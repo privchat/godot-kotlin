@@ -10,14 +10,20 @@
 | 绑定与属性 | 类型化节点、资源、数学类型、枚举、位标志和已覆盖的容器签名。导出属性可通过引擎读写、回退和保存重载。已测标量及列表、字典的位标志默认值可用同类型命名常量组合。生成清单为 1,058 类、8,844 方法和 3,797 属性，实际行为按矩阵逐项验收。 | [API 清单](API_SURFACE.md)、[最新运行时探针](../logs/development/p5-277-audio-parameters-runtime.log) |
 | 编辑器与构建 | Inspector 占位、撤销与恢复、工具脚本、信号及已覆盖的菜单、导入和导出扩展。编辑器可保留现场重建，真实失败路径验证部署回滚。CPU 资源预览覆盖工作线程、空闲调度、脚本换代与清理。 | [macOS 核销表](MACOS_SIGNOFF.md)、[资源预览](KOTLIN_RESOURCE_PREVIEW.md) |
 | Kotlin 分析与导航 | 在实际无头 CodeEdit 验证未保存代码、项目源码、Gradle 源集、匹配的 Native KLIB 源码和实参重载。作用域覆盖实例、lambda、已测初始化器、构造委托和默认参数。上下文扩展覆盖具体要求及由不变接收者位置或兼容的不变上下文参数确定的泛型要求，验证缺失、同层歧义和最近匹配。超过总文件预算时，索引优先纳入已追踪依赖。 | [编译器工具](../binding/compiler-tools/editor-completion/README.md)、[CodeEdit 探针](../logs/development/p5-277-analysis-codeedit-enabled.log) |
-| 调试与分析 | 已验证真实引擎内的断点、调用栈、已测局部值和单步。续行停点覆盖已验证的调用、分支、循环及跨行 `throw`、`return` 操作数，核对执行顺序与跳过路径。函数体及带源码的花括号块内，已初始化及在该路径上确定已赋值的可变标量可在续行停点读取更新值。 | [macOS 核销表](MACOS_SIGNOFF.md)、[续行局部值](../logs/development/p5-280-debugger-floating-subject-locals.log) |
+| 调试与分析 | 已验证真实引擎内的断点、调用栈、已测局部值和单步。续行停点覆盖已验证的调用、分支、循环及跨行 `throw`、`return` 操作数，核对执行顺序与跳过路径。函数体及带源码的花括号块内，已初始化及在该路径上确定已赋值的可变标量可在续行停点读取更新值。 | [macOS 核销表](MACOS_SIGNOFF.md)、[续行局部值](../logs/development/p5-281-debugger-floating-arithmetic-locals.log) |
 | Git 与冲突 | 真实临时仓库覆盖状态、历史、差异、已授权传输、异树快进、分叉合并与原生合并面板。已测冲突支持预览和按端处理。多合并基的重叠重命名只接受所有实际祖先均与暂存对象和模式一致的布局。 | [VCS 流程](../logs/development/vcs-workflow.md)、[164 个协议用例](../logs/development/p5-274-vcs.json)、[HTTPS 验收](../logs/development/p5-280-vcs-advanced.json) |
-| 构建与交付 | 干净副本七步无头验收，Debug 与 Release 各运行 26 个产物内场景。核对 PCK、构建变体、Kotlin 源码隔离和 JVM 门禁。示例及历史发布归档另有实跑记录。 | [P5-280 验收](../logs/development/p5-280-signoff.json)、[发布归档验收](../logs/development/p5-223-release-verify.json) |
+| 构建与交付 | 干净副本七步无头验收，Debug 与 Release 各运行 26 个产物内场景。核对 PCK、构建变体、Kotlin 源码隔离和 JVM 门禁。示例及历史发布归档另有实跑记录。 | [P5-281 验收](../logs/development/p5-281-signoff.json)、[发布归档验收](../logs/development/p5-223-release-verify.json) |
 | C# 对照 | 锁定的官方 .NET 版本执行四个共享探针，27 条行为输出一致。矩阵当前为 71 完整、12 部分、0 阻塞、5 范围外。 | [C# 参照](../logs/development/csharp-reference.json)、[对等矩阵](CSHARP_PARITY_MATRIX.md) |
 
 验收规则见 [SPEC](SPEC.md)，后续工作见 [TODO](../TODO.md)。
 
 ## 近期交付批次
+
+- [x] **P5-281 统一无头验收**。功能提交 `244b4bf0` 在干净副本通过七步。Debug 和 Release 各运行 26 个包内场景，PCK 摘要一致。Debug 包核对 21 个续行停点，Release 按预期拒绝调试。另通过 11 个目录预览用例及 202 个生成器拒绝用例。见 [验收索引](../logs/development/p5-281-signoff.json)和[七步记录](../logs/development/p5-281-ci.json)。
+- [x] **P5-281 KLIB Unicode 组合字符声明跳转**。真实 CodeEdit 按精确 Unicode 拼写解析分解形式的函数重载和别名属性。另用实际 KLIB 验证构造器及含补充平面字符的 UTF-16 坐标，拒绝等宽但改成预组字符的源码。见 [编辑器实跑](../logs/development/p5-281-analysis-binary-green.log)和[规范化伪造对照](../logs/development/p5-281-analysis-binary-mismatch.log)。
+- [x] **P5-281 浮点算术续行断点**。在真实引擎中核对 Float 和 Double 同宽加减乘除及余数进入条件与 when 主体的行为，包括有符号零除法、无穷大和 NaN。十四个停点刷新局部值，七个含不透明调用的停点保留语句快照。见 [调试日志](../logs/development/p5-281-debugger-floating-arithmetic-locals.log)。
+- [x] **P5-281 可空 Int64 二维列表无损 Inspector 编辑**。直接可写 `List<List<Long?>>` 可通过 `@Export(exactInt64Inspector = true)` 启用。逐行编辑带括号的行，保留 Int64 极值、空行列表与 null 单元。无效行或超限输入保留原值。实测撤销、重做、保存回读和超限只读显示。见 [Inspector](../logs/development/p5-281-int64-inspector.log)和[官方控件对照](../logs/development/p5-281-int64-inspector-red.log)。
+- [x] **P5-281 Git 嵌套目录预览**。明确授权的目录可选最多四层，整次扫描仍限 128 项且最多显示 16 个选中文件。无头原生面板实测三层文件可预览，无授权、非法深度、预算超限及嵌套仓库等路径保持隐藏。丢弃拒绝且索引和文件保持原样。见 [面板验收](../logs/development/p5-281-vcs-file-remotes.json)。
 
 - [x] **P5-280 统一无头验收**。功能提交 `d76343b6` 在干净副本通过七步。Debug 和 Release 各运行 26 个包内场景，PCK 摘要一致。Debug 包核对 21 个续行停点，Release 按预期拒绝调试。另通过 130 个 VCS 进阶用例及 201 个生成器拒绝用例。见 [验收索引](../logs/development/p5-280-signoff.json)和[七步记录](../logs/development/p5-280-ci.json)。
 - [x] **P5-280 KLIB 含空格声明源码跳转**。真实 CodeEdit 验证带 ASCII 空格的反引号函数重载及别名属性的准确跳转，覆盖多行 UTF-16 坐标。源码归档名称不符、缺失转义或非法协议名称均拒绝。见 [编辑器对照](../logs/development/p5-280-analysis-binary-green.log)和[伪造归档](../logs/development/p5-280-analysis-binary-mismatch.log)。

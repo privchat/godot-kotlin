@@ -1,0 +1,13 @@
+KOTLIN_UNICODE_SOURCE precomposed backend=baseline preview=true line=2
+KOTLIN_UNICODE_SOURCE precomposed backend=current preview=true line=2
+KOTLIN_UNICODE_SOURCE precomposed backend=normalized preview=true line=2
+KOTLIN_UNICODE_SOURCE decomposed backend=baseline preview=false
+KOTLIN_UNICODE_SOURCE decomposed backend=current preview=true line=4
+KOTLIN_UNICODE_SOURCE decomposed backend=normalized preview=false
+KOTLIN_UNICODE_SOURCE property backend=baseline preview=false
+KOTLIN_UNICODE_SOURCE property backend=current preview=true line=5
+KOTLIN_UNICODE_SOURCE property backend=normalized preview=false
+KOTLIN_UNICODE_SOURCE constructor backend=baseline preview=false
+KOTLIN_UNICODE_SOURCE constructor backend=current preview=true line=6
+KOTLIN_UNICODE_SOURCE constructor backend=normalized preview=false
+KOTLIN_UNICODE_SOURCE exact_utf16=139 code_points=138 same_span_width=true

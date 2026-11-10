@@ -170,6 +170,17 @@ for row, evidence in {
     status, previous, gap = rows[row]
     rows[row] = status, f'{previous}。{evidence}', gap
 
+status, previous, gap = rows['3.9']
+rows['3.9'] = status, f'{previous}。P5-281 实测有界嵌套目录 Git 预览、深度与扫描预算，见 p5-281-vcs-file-remotes.json。', gap
+
+for row, evidence in {
+    '3.4': 'P5-281 实测可空 Int64 二维列表无损编辑、撤销重做及持久化，见 p5-281-int64-inspector.log。',
+    '5.1': 'P5-281 实测同宽浮点算术条件的 21 个停点。',
+    '5.4': 'P5-281 验证十四次浮点算术局部值刷新及七次语句快照，见 p5-281-debugger-floating-arithmetic-locals.log。',
+}.items():
+    status, previous, gap = rows[row]
+    rows[row] = status, f'{previous}。{evidence}', gap
+
 titles={}
 for line in open('docs/CSHARP_PARITY_MATRIX.md',encoding='utf-8'):
     m=re.match(r'\| (\d+\.\d+) ([^|]*)\|', line)
