@@ -20,6 +20,7 @@
 ## 近期交付批次
 
 - [x] **P5-270 统一无头验收**。功能提交 `81dd26c0` 在干净副本通过七步。Debug 和 Release 各运行 26 个包内场景，PCK 摘要一致。Debug 包核对 21 个续行停点，Release 按预期拒绝调试。384 个 Git 用例及 181 个生成器拒绝用例通过。首轮触及 CodeEdit 整套测试的 720 秒上限，调整总时限后从干净副本复跑。示例导入后的已知引擎退出崩溃重试一次后通过。见 [验收索引](../logs/development/p5-270-signoff.json)和[七步记录](../logs/development/p5-270-ci.json)。
+- [x] **P5-270 无头导入退出崩溃规避**。Godot 4.8-beta2 的快速导入结束后可能仍有待处理的编辑器文档任务。项目导入保留引擎的首次扫描等待，将退出延后到第 120 帧。无头实测四次隔离缓存导入、两次已有缓存导入，以及示例完整构建、导出和产物运行均通过，导入未触发重试。见 [导入复验](../logs/development/p5-270-headless-import-shutdown.log)。
 - [x] **P5-270 接收者确定泛型后的实参校验**。CodeEdit 实测包含非尾部投影变参、默认参数和显式尾随 lambda 的调用。拒绝错型投影及错型 lambda，合法调用省略默认参数后仍能补全与跳转。结果与同版本 Kotlin 编译器一致。见 [修复前](../logs/development/p5-270-k2-receiver-bound-red.log)和[修复后](../logs/development/p5-270-k2-receiver-bound-green.log)。
 - [x] **P5-270 混合整数范围端点的续行断点**。实测 Int 和 Long 的内置加减乘法、两种操作数顺序及 Long 溢出回绕。十四个停点刷新局部值，另七个未知端点使用语句快照。副作用按原顺序求值一次或跳过。见 [调试日志](../logs/development/p5-270-debugger-mixed-integer-range-locals.log)。
 - [x] **P5-270 可空 Int64 行的字符串键字典**。`Map<String, List<Long?>>` 支持有界方法参数、返回及仅存储导出。验证 Unicode 和空键、Int64 极值、NIL、默认值回退、独立副本、保存回读、错型及超限拒绝。见 [编辑器](../logs/development/p5-270-bounded-nullable-long-row-map-storage-editor.log)和[运行时](../logs/development/p5-270-bounded-nullable-long-row-map-storage-runtime.log)。

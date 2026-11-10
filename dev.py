@@ -82,10 +82,10 @@ EXPECTED_GLOBAL_CLASSES = {
 # takes a loaded GDExtension to crash. Symbolized on a self-built editor of the same commit:
 # handle_crash ← HashMap<String, ClassDoc>::operator[] ← DocTools::generate ← EditorHelp::_gen_extensions_docs ←
 # CallQueue::flush ← Main::cleanup (logs/qoder-parity/p5-3-first-import-crash.log). Timing decides it: a small project
-# imports fast enough to quit before the deferred call runs. The pinned engine is not patched; this one signature —
-# a crash report whose log shows the import finished — is rerun once, said out loud, and the rerun must be clean.
+# imports fast enough to quit before the deferred call runs. Keep import's first-scan wait, but override its
+# one-frame exit so the editor can process deferred documentation work before shutdown. The engine stays pinned.
 def import_project(project, name):
-    command = [str(ENGINE), "--headless", "--path", str(project), "--import"]
+    command = [str(ENGINE), "--headless", "--path", str(project), "--import", "--quit-after", "120"]
     try:
         return execute(command, name, timeout=300)
     except RuntimeError:

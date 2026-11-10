@@ -1,0 +1,14 @@
+Godot 4.8-beta2 official cafc17a19 on macOS arm64
+BEFORE --headless --import
+ISOLATED_GODOT_IMPORT project=examples/kotlin-dodge run=1 exit=-6 cache_isolated=True class_cache=True crash=True
+AFTER --headless --import --quit-after 120
+ISOLATED_GODOT_IMPORT project=examples/kotlin-dodge run=1 exit=0 cache_isolated=True class_cache=True crash=False
+ISOLATED_GODOT_IMPORT project=examples/kotlin-dodge run=2 exit=0 cache_isolated=True class_cache=True crash=False
+ISOLATED_GODOT_IMPORT project=examples/kotlin-dodge run=3 exit=0 cache_isolated=True class_cache=True crash=False
+ISOLATED_GODOT_IMPORT project=test-project run=4 exit=0 cache_isolated=True class_cache=True crash=False
+WARM_CACHE_IMPORT project=global-class-import exit=0 crash=False
+WARM_CACHE_IMPORT project=demo-import exit=0 crash=False
+demo build: 7 Kotlin files, library 470d01fc8956febe
+demo play: DEMO_GAME script=GameRoot score=11 spawned=1 over=false / DEMO_OVER Score 11  Best 11
+demo product: DEMO_BEGIN godot=4.8-beta2 (official) / DEMO_GAME script=GameRoot score=11 spawned=1 over=false / DEMO_OVER Score 11  Best 11 / DEMO_HITS 3 / DEMO_RESULT failures=0
+demo window: skipped (headless)
