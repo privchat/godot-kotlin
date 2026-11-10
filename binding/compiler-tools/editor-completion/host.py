@@ -783,7 +783,7 @@ def project_sources(project, paths, scratch, overlays, configured="", prefix="",
 
     indexed = [source for source in indexed if source.digest not in seen_content]
     selected = {}
-    file_limit, byte_limit, depth_limit = (768, 12 if extra_bytes else 6, 64) if large else (256, 2, 8)
+    file_limit, byte_limit, depth_limit = (768, 12 if extra_bytes else 6, 128) if large else (256, 2, 8)
     remaining = byte_limit * 1024 * 1024
     prioritized = prioritize_sources(indexed, headers, prefix, file_limit, depth_limit)
     complete = complete and len(prioritized) == len(indexed)

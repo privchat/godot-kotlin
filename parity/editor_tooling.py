@@ -280,6 +280,35 @@ gradle.projectsEvaluated {
     return model
 
 
+def prepare_mirror_depth_fixture(project):
+    # Hidden until the dedicated probe so this workload does not inflate earlier requests.
+    mirrors = project / ".p5268-index-mirrors"
+    mirrors.mkdir()
+    integer_factory = (
+        "package p5268.layer\nfun makeP5268Receiver(value: Int) = P5268Ignored(value)\n"
+        "class P5268Ignored(val value: Int) { fun p5268PickWrong() = value }\n"
+    )
+    for index in range(800):
+        (mirrors / f"Mirror{index:03}.kt").write_text(integer_factory)
+    (mirrors / "ZZFactory.kt").write_text(
+        "package p5268.layer\nfun makeP5268Receiver(value: String) =\n"
+        "    p5268.target.\n        buildP5268Receiver(value)\n")
+    (mirrors / "Target.kt").write_text(
+        "package p5268.target\nfun buildP5268Receiver(value: String) = P5268Receiver(value)\n"
+        "class P5268Receiver(value: String) : p5268.depth.level00.Layer00(value)\n")
+    for index in range(89):
+        (mirrors / f"Depth{index:02}.kt").write_text(
+            f"package p5268.depth.level{index:02}\n"
+            f"open class Layer{index:02}(value: String) : p5268.depth.level{index + 1:02}.Layer{index + 1:02}(value)\n")
+    (mirrors / "Depth89.kt").write_text(
+        "package p5268.depth.level89\n"
+        "open class Layer89(private val value: String) { fun p5268PickExact() = value }\n")
+    # Distinct packages exceed the small-project fallback even in the isolated fixture.
+    for index in range(192):
+        (mirrors / f"Noise{index:03}.kt").write_text(
+            f"package p5268.unrelated.noise{index:03}\nfun noise{index:03}() = {index}\n")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--mixed-errors-engine", type=Path, help="editor built with the mixed Errors and native highlighter patches")
@@ -368,21 +397,7 @@ fun libraryLabel() = "library source"
                 (budget / "ZZIndexReceiver.kt").write_text(
                     "package p5234.budget\nfun createP5260Subject() = P5260Subject()\n"
                     "class P5260Subject { fun p5260PickExact() = 260 }\n")
-                # Hidden until the dedicated probe so this workload does not inflate earlier requests.
-                mirrors = project / ".p5268-index-mirrors"
-                mirrors.mkdir()
-                integer_factory = (
-                    "package p5268.layer\nfun makeP5268Receiver(value: Int) = P5268Ignored(value)\n"
-                    "class P5268Ignored(val value: Int) { fun p5268PickWrong() = value }\n"
-                )
-                for index in range(800):
-                    (mirrors / f"Mirror{index:03}.kt").write_text(integer_factory)
-                (mirrors / "ZZFactory.kt").write_text(
-                    "package p5268.layer\nfun makeP5268Receiver(value: String) =\n"
-                    "    p5268.target.\n        buildP5268Receiver(value)\n")
-                (mirrors / "Target.kt").write_text(
-                    "package p5268.target\nfun buildP5268Receiver(value: String) = P5268Receiver(value)\n"
-                    "class P5268Receiver(val value: String) { fun p5268PickExact() = value }\n")
+                prepare_mirror_depth_fixture(project)
                 noise = discovered / "aa-unrelated"
                 noise.mkdir()
                 for index in range(320):

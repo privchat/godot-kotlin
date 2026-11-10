@@ -6797,7 +6797,7 @@ fun inspect() {
 	var selected := await _await_compiler_options(editor, source, 4, "p5268Pick", ["p5268PickExact"], 28000)
 	var restored := DirAccess.rename_absolute(exposed, hidden) == OK
 	print("KOTLIN_COMPILER_MIRROR_DEPENDENCY_BUDGET string_overload=", selected,
-		" fixture_restored=", restored, " mirrors=800 file_budget=768 dependency_form=qualified")
+		" fixture_restored=", restored, " mirrors=800 file_budget=768 dependency_form=qualified inherited_layers=90")
 	return selected and restored
 
 func _await_compiler_options(editor: CodeEdit, source: String, row: int, prefix: String, expected: Array, timeout := 18000) -> bool:
