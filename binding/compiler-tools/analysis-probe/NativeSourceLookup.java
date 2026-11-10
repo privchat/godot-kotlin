@@ -1,11 +1,14 @@
 import java.nio.file.Path;
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
 import org.jetbrains.kotlin.KtNodeTypes;
 import org.jetbrains.kotlin.analysis.api.AnalyzeKt;
 import org.jetbrains.kotlin.analysis.api.KaSession;
 import org.jetbrains.kotlin.analysis.api.resolution.KaFunctionCall;
+import org.jetbrains.kotlin.analysis.api.signatures.KaVariableSignature;
 import org.jetbrains.kotlin.analysis.api.symbols.KaNamedFunctionSymbol;
+import org.jetbrains.kotlin.analysis.api.symbols.KaValueParameterSymbol;
 import org.jetbrains.kotlin.com.intellij.psi.util.PsiTreeUtil;
 import org.jetbrains.kotlin.psi.KtCallExpression;
 import org.jetbrains.kotlin.psi.KtConstantExpression;
@@ -15,6 +18,7 @@ import org.jetbrains.kotlin.psi.KtNameReferenceExpression;
 import org.jetbrains.kotlin.psi.KtNamedFunction;
 import org.jetbrains.kotlin.psi.KtQualifiedExpression;
 import org.jetbrains.kotlin.psi.KtStringTemplateExpression;
+import org.jetbrains.kotlin.psi.KtValueArgument;
 
 public final class NativeSourceLookup {
     public static void main(String[] args) {
@@ -40,28 +44,26 @@ public final class NativeSourceLookup {
                 || leaf.getTextRange().getEndOffset() != end
                 || !(reference.getParent() instanceof KtCallExpression call)
                 || call.getCalleeExpression() != reference
-                || call.getValueArgumentList() == null || call.getValueArguments().size() > 1
+                || call.getValueArgumentList() == null || call.getValueArguments().size() > 2
                 || !call.getLambdaArguments().isEmpty() || !call.getTypeArguments().isEmpty()
                 || call.getParent() instanceof KtQualifiedExpression qualified && qualified.getSelectorExpression() == call
                 || PsiTreeUtil.hasErrorElements(file)) return "";
-        var argument = call.getValueArguments().isEmpty() ? null : call.getValueArguments().get(0);
-        var literal = argument == null ? null : argument.getArgumentExpression();
-        if (argument != null && (argument.isNamed() || argument.getSpreadElement() != null
-                || !(literal instanceof KtConstantExpression constant && constant.getNode().getElementType() == KtNodeTypes.INTEGER_CONSTANT
-                || literal instanceof KtStringTemplateExpression string && !string.hasInterpolation()))) return "";
+        var arguments = call.getValueArguments();
+        if (arguments.stream().anyMatch(argument -> argument.getSpreadElement() != null
+                || !isLiteral(argument.getArgumentExpression()))) return "";
         return AnalyzeKt.analyze(file, session -> {
             var resolved = session.resolveCall(call);
             if (resolved == null || !(resolved.getSignature().getSymbol() instanceof KaNamedFunctionSymbol symbol)
                     || symbol.isSuspend() || symbol.getReceiverParameter() != null
-                    || !symbol.getTypeParameters().isEmpty() || symbol.getValueParameters().size() != (literal == null ? 0 : 1)
-                    || literal != null && !matchesLiteral(session, resolved, literal)
+                    || !symbol.getTypeParameters().isEmpty() || symbol.getValueParameters().size() != arguments.size()
+                    || !matchesArguments(session, resolved, arguments)
                     || !symbol.getContextParameters().isEmpty()
                     || !(symbol.getPsi() instanceof KtNamedFunction declaration)
                     || !(declaration.getContainingFile() instanceof KtFile target)
                     || declaration.getNameIdentifier() == null) return "";
             String fileName;
             if (target == file) {
-                if (literal != null || !declaration.isLocal()) return "";
+                if (!arguments.isEmpty() || !declaration.isLocal()) return "";
                 fileName = "buffer.kt";
             } else {
                 if (declaration.getParent() != target || target.getVirtualFile() == null || !files.contains(target)
@@ -81,9 +83,29 @@ public final class NativeSourceLookup {
         });
     }
 
-    private static boolean matchesLiteral(KaSession session, KaFunctionCall<?> call, KtExpression literal) {
-        var parameter = call.getValueArgumentMapping().get(literal);
-        if (parameter == null || parameter.getSymbol().isVararg()) return false;
+    private static boolean isLiteral(KtExpression expression) {
+        return expression instanceof KtConstantExpression constant
+                && constant.getNode().getElementType() == KtNodeTypes.INTEGER_CONSTANT
+                || expression instanceof KtStringTemplateExpression string && !string.hasInterpolation();
+    }
+
+    private static boolean matchesArguments(KaSession session, KaFunctionCall<?> call, List<KtValueArgument> arguments) {
+        var mapping = call.getValueArgumentMapping();
+        if (mapping.size() != arguments.size()) return false;
+        var seen = new HashSet<KaValueParameterSymbol>();
+        for (var argument : arguments) {
+            var literal = argument.getArgumentExpression();
+            var parameter = mapping.get(literal);
+            var label = argument.getArgumentName();
+            if (parameter == null || parameter.getSymbol().isVararg() || !seen.add(parameter.getSymbol())
+                    || label != null && !label.getAsName().equals(parameter.getSymbol().getName())
+                    || !matchesLiteral(session, parameter, literal)) return false;
+        }
+        return true;
+    }
+
+    private static boolean matchesLiteral(KaSession session, KaVariableSignature<KaValueParameterSymbol> parameter,
+                                          KtExpression literal) {
         var actual = session.getExpressionType(literal);
         if (actual == null) return false;
         var expected = parameter.getReturnType();

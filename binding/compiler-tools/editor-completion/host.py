@@ -377,10 +377,10 @@ def analysis_lookup(sources, scratch, compiler, build, env, deadline, cross_file
         after = encoded[end * 2:].decode("utf-16-le")
     except (OSError, UnicodeError):
         return ""
-    call = re.match(r'\s*\(\s*([)"0-9])', after)
+    call = re.match(r'\s*\(\s*(?:(?P<empty>\))|(?:[^\W\d]\w*\s*=\s*)?["0-9])', after)
     if not IDENTIFIER.fullmatch(symbol) or before.rstrip().endswith(".") or not call:
         return ""
-    has_argument = call[1] != ")"
+    has_argument = call["empty"] is None
     if has_argument and (not cross_file_scope or len(sources) <= 1):
         return ""
     trace = env.get("GODOT_KOTLIN_COMPLETION_ANALYSIS_API_TRACE") == "1"
