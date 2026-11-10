@@ -1927,6 +1927,56 @@ class BreakStore : GodotScript() {
         return first + second + third + calls + reads + count
     }
 
+    private fun continuationFloatSubjectScalar(value: Long): Long = value
+    private fun continuationDoubleSubjectScalar(value: Long): Long = value
+    private fun continuationOpaqueDoubleLabelScalar(value: Long): Long = value
+
+    fun kotlin_continuation_floating_subject_locals(n: Long): Long {
+        val value = when (n) {
+            0L -> Double.NEGATIVE_INFINITY
+            1L -> -1.0
+            2L -> -0.0
+            3L -> 0.0
+            4L -> 1.0
+            5L -> Double.POSITIVE_INFINITY
+            else -> Double.NaN
+        }
+        var count = n
+        var calls = 0L
+        val first = continuationModuleFloatSubject(
+            value.toFloat(), 0.0f, 1.0f, Float.NaN, 11L, 15L, 13L,
+        ) { count ->
+            var delta = 2L
+            val subtotal = listOf(
+                run { calls += 1L; delta += 5L; count },
+                continuationFloatSubjectScalar(count + calls + delta),
+            ).sum()
+            subtotal
+        }
+        val second = continuationModuleDoubleSubject(
+            value, 0.0, Double.POSITIVE_INFINITY, Double.NaN, 17L, 21L, 19L,
+        ) { count ->
+            var delta = 2L
+            val subtotal = listOf(
+                run { calls += 1L; delta += 5L; count },
+                continuationDoubleSubjectScalar(count + calls + delta),
+            ).sum()
+            subtotal
+        }
+        var reads = 0L
+        val third = continuationModuleOpaqueDoubleLabel(
+            value, 0.0, 23L, 29L, { reads += 1L; Double.POSITIVE_INFINITY },
+        ) { count ->
+            var delta = 2L
+            val subtotal = listOf(
+                run { calls += 1L; delta += 5L; count },
+                continuationOpaqueDoubleLabelScalar(count + calls + delta),
+            ).sum()
+            subtotal
+        }
+        return first + second + third + calls + reads + count
+    }
+
 }
 
 private class ContinuationEqualitySubject(private val value: Int, private val onRead: () -> Unit) {

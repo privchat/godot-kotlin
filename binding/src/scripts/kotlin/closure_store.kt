@@ -558,3 +558,26 @@ internal inline fun continuationModuleDoubleGuard(value: Double, zero: Double, u
 internal inline fun continuationModuleOpaqueFloatGuard(enabled: Boolean, end: Float, hit: Long, miss: Long,
                                                        value: () -> Float, block: (Long) -> Long): Long =
     if (enabled && value() <= end) block(hit) else block(miss)
+
+internal inline fun continuationModuleFloatSubject(value: Float, zero: Float, one: Float, nan: Float,
+                                                   hit: Long, other: Long, miss: Long, block: (Long) -> Long): Long =
+    when (-value) {
+        -zero, one -> block(hit)
+        -one, nan -> block(other)
+        else -> block(miss)
+    }
+
+internal inline fun continuationModuleDoubleSubject(value: Double, zero: Double, infinity: Double, nan: Double,
+                                                    hit: Long, other: Long, miss: Long, block: (Long) -> Long): Long =
+    when (value) {
+        -zero, infinity -> block(hit)
+        nan -> block(other)
+        else -> block(miss)
+    }
+
+internal inline fun continuationModuleOpaqueDoubleLabel(value: Double, zero: Double, hit: Long, miss: Long,
+                                                        label: () -> Double, block: (Long) -> Long): Long =
+    when (value) {
+        zero, label() -> block(hit)
+        else -> block(miss)
+    }

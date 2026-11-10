@@ -499,6 +499,14 @@ func _ready() -> void:
 		failures += 1
 		print("BREAK_FAIL kotlin_continuation_floating_guard_locals answered %s" % str(floating_guard_locals))
 
+	var floating_subject_locals: Array = []
+	for n in range(7):
+		floating_subject_locals.append(store.call("kotlin_continuation_floating_subject_locals", n))
+	print("BREAK_CONTINUATION_FLOATING_SUBJECT_LOCALS ", floating_subject_locals)
+	if floating_subject_locals != [153, 150, 134, 135, 161, 142, 159]:
+		failures += 1
+		print("BREAK_FAIL kotlin_continuation_floating_subject_locals answered %s" % str(floating_subject_locals))
+
 	# P5-127 — brace-less bodies and when-branch bodies: the same answers with or without the line hooks.
 	var branches = [store.call("kotlin_branches", 5), store.call("kotlin_branches", 1), store.call("kotlin_branches", -1)]
 	print("BREAK_BRANCHES ", branches)

@@ -421,6 +421,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if (type.equals(types.getIntType())) return isRangeEndpoint(initializer, type, "kotlin.Int", parameters);
             if (type.equals(types.getLongType())) return isRangeEndpoint(initializer, type, "kotlin.Long", parameters);
             if (type.equals(types.getCharType())) return isRangeEndpoint(initializer, type, "kotlin.Char", parameters);
+            var floatingOwner = floatingPointOwner(type);
+            if (floatingOwner != null) return isRangeEndpoint(initializer, type, floatingOwner, parameters);
             return (type.equals(types.getAnyType()) || type.equals(types.getAnyNType())) &&
                 initializer instanceof IrGetValue read && parameters.contains(read.getSymbol().getOwner());
         }
@@ -460,13 +462,17 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             }
             if (!(guard instanceof IrCall equal)) return false;
             var types = context.getIrBuiltIns();
-            if (equal.getSymbol() != types.getEqeqSymbol())
+            var type = subject.getType();
+            var floatingOwner = floatingPointOwner(type);
+            // Float and Double labels use IEEE equality, including NaN and signed zero.
+            var equality = floatingOwner != null && type instanceof IrSimpleType simple
+                ? types.getIeee754equalsFunByOperandType().get(simple.getClassifier()) : types.getEqeqSymbol();
+            if (equal.getSymbol() != equality)
                 return isPrimitiveRangeSubjectCase(equal, subject, call.getSymbol().getOwner());
             if (equal.getArguments().size() != 2) return false;
             var left = primitiveEqualityOperand(equal.getArguments().get(0));
             if (!(left instanceof IrGetValue read) || read.getSymbol() != subject.getSymbol()) return false;
             var right = primitiveEqualityOperand(equal.getArguments().get(1));
-            var type = subject.getType();
             var callee = call.getSymbol().getOwner();
             var parameters = callee.getParameters();
             // Keep the case test in its original branch and prove its label
@@ -474,7 +480,15 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if (type.equals(types.getBooleanType())) return right != null && isPureBooleanGuard(right, call);
             if (type.equals(types.getIntType())) return isRangeEndpoint(right, type, "kotlin.Int", parameters);
             if (type.equals(types.getLongType())) return isRangeEndpoint(right, type, "kotlin.Long", parameters);
+            if (floatingOwner != null) return isRangeEndpoint(right, type, floatingOwner, parameters);
             return type.equals(types.getCharType()) && isRangeEndpoint(right, type, "kotlin.Char", parameters);
+        }
+
+        private String floatingPointOwner(IrType type) {
+            var types = context.getIrBuiltIns();
+            if (type.equals(types.getFloatType())) return "kotlin.Float";
+            if (type.equals(types.getDoubleType())) return "kotlin.Double";
+            return null;
         }
 
         private static boolean isInstanceTest(IrTypeOperatorCall call) {
