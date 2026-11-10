@@ -159,6 +159,17 @@ for row, evidence in {
     status, previous, gap = rows[row]
     rows[row] = status, f'{previous}。{evidence}', gap
 
+status, previous, gap = rows['3.9']
+rows['3.9'] = status, f'{previous}。P5-280 实测回环 HTTP CONNECT Digest 鉴权及独立 HTTPS 源站校验，见 p5-280-vcs-advanced.json。', gap
+
+for row, evidence in {
+    '3.4': 'P5-280 实测 Int64 键可空 Int64 字典的无损编辑、撤销、重做及保存，见 p5-280-int64-inspector.log。',
+    '5.1': 'P5-280 实测浮点 when 主体和标签的 21 个停点。',
+    '5.4': 'P5-280 实测十四次浮点 when 局部值刷新和七次语句快照，见 p5-280-debugger-floating-subject-locals.log。',
+}.items():
+    status, previous, gap = rows[row]
+    rows[row] = status, f'{previous}。{evidence}', gap
+
 titles={}
 for line in open('docs/CSHARP_PARITY_MATRIX.md',encoding='utf-8'):
     m=re.match(r'\| (\d+\.\d+) ([^|]*)\|', line)

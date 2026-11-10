@@ -10,14 +10,20 @@
 | 绑定与属性 | 类型化节点、资源、数学类型、枚举、位标志和已覆盖的容器签名。导出属性可通过引擎读写、回退和保存重载。已测标量及列表、字典的位标志默认值可用同类型命名常量组合。生成清单为 1,058 类、8,844 方法和 3,797 属性，实际行为按矩阵逐项验收。 | [API 清单](API_SURFACE.md)、[最新运行时探针](../logs/development/p5-277-audio-parameters-runtime.log) |
 | 编辑器与构建 | Inspector 占位、撤销与恢复、工具脚本、信号及已覆盖的菜单、导入和导出扩展。编辑器可保留现场重建，真实失败路径验证部署回滚。CPU 资源预览覆盖工作线程、空闲调度、脚本换代与清理。 | [macOS 核销表](MACOS_SIGNOFF.md)、[资源预览](KOTLIN_RESOURCE_PREVIEW.md) |
 | Kotlin 分析与导航 | 在实际无头 CodeEdit 验证未保存代码、项目源码、Gradle 源集、匹配的 Native KLIB 源码和实参重载。作用域覆盖实例、lambda、已测初始化器、构造委托和默认参数。上下文扩展覆盖具体要求及由不变接收者位置或兼容的不变上下文参数确定的泛型要求，验证缺失、同层歧义和最近匹配。超过总文件预算时，索引优先纳入已追踪依赖。 | [编译器工具](../binding/compiler-tools/editor-completion/README.md)、[CodeEdit 探针](../logs/development/p5-277-analysis-codeedit-enabled.log) |
-| 调试与分析 | 已验证真实引擎内的断点、调用栈、已测局部值和单步。续行停点覆盖已验证的调用、分支、循环及跨行 `throw`、`return` 操作数，核对执行顺序与跳过路径。函数体及带源码的花括号块内，已初始化及在该路径上确定已赋值的可变标量可在续行停点读取更新值。 | [macOS 核销表](MACOS_SIGNOFF.md)、[续行局部值](../logs/development/p5-279-debugger-floating-guard-locals.log) |
-| Git 与冲突 | 真实临时仓库覆盖状态、历史、差异、已授权传输、异树快进、分叉合并与原生合并面板。已测冲突支持预览和按端处理。多合并基的重叠重命名只接受所有实际祖先均与暂存对象和模式一致的布局。 | [VCS 流程](../logs/development/vcs-workflow.md)、[164 个协议用例](../logs/development/p5-274-vcs.json)、[HTTPS 验收](../logs/development/p5-275-vcs-advanced.json) |
-| 构建与交付 | 干净副本七步无头验收，Debug 与 Release 各运行 26 个产物内场景。核对 PCK、构建变体、Kotlin 源码隔离和 JVM 门禁。示例及历史发布归档另有实跑记录。 | [P5-279 验收](../logs/development/p5-279-signoff.json)、[发布归档验收](../logs/development/p5-223-release-verify.json) |
+| 调试与分析 | 已验证真实引擎内的断点、调用栈、已测局部值和单步。续行停点覆盖已验证的调用、分支、循环及跨行 `throw`、`return` 操作数，核对执行顺序与跳过路径。函数体及带源码的花括号块内，已初始化及在该路径上确定已赋值的可变标量可在续行停点读取更新值。 | [macOS 核销表](MACOS_SIGNOFF.md)、[续行局部值](../logs/development/p5-280-debugger-floating-subject-locals.log) |
+| Git 与冲突 | 真实临时仓库覆盖状态、历史、差异、已授权传输、异树快进、分叉合并与原生合并面板。已测冲突支持预览和按端处理。多合并基的重叠重命名只接受所有实际祖先均与暂存对象和模式一致的布局。 | [VCS 流程](../logs/development/vcs-workflow.md)、[164 个协议用例](../logs/development/p5-274-vcs.json)、[HTTPS 验收](../logs/development/p5-280-vcs-advanced.json) |
+| 构建与交付 | 干净副本七步无头验收，Debug 与 Release 各运行 26 个产物内场景。核对 PCK、构建变体、Kotlin 源码隔离和 JVM 门禁。示例及历史发布归档另有实跑记录。 | [P5-280 验收](../logs/development/p5-280-signoff.json)、[发布归档验收](../logs/development/p5-223-release-verify.json) |
 | C# 对照 | 锁定的官方 .NET 版本执行四个共享探针，27 条行为输出一致。矩阵当前为 71 完整、12 部分、0 阻塞、5 范围外。 | [C# 参照](../logs/development/csharp-reference.json)、[对等矩阵](CSHARP_PARITY_MATRIX.md) |
 
 验收规则见 [SPEC](SPEC.md)，后续工作见 [TODO](../TODO.md)。
 
 ## 近期交付批次
+
+- [x] **P5-280 统一无头验收**。功能提交 `d76343b6` 在干净副本通过七步。Debug 和 Release 各运行 26 个包内场景，PCK 摘要一致。Debug 包核对 21 个续行停点，Release 按预期拒绝调试。另通过 130 个 VCS 进阶用例及 201 个生成器拒绝用例。见 [验收索引](../logs/development/p5-280-signoff.json)和[七步记录](../logs/development/p5-280-ci.json)。
+- [x] **P5-280 KLIB 含空格声明源码跳转**。真实 CodeEdit 验证带 ASCII 空格的反引号函数重载及别名属性的准确跳转，覆盖多行 UTF-16 坐标。源码归档名称不符、缺失转义或非法协议名称均拒绝。见 [编辑器对照](../logs/development/p5-280-analysis-binary-green.log)和[伪造归档](../logs/development/p5-280-analysis-binary-mismatch.log)。
+- [x] **P5-280 浮点 when 主体的续行断点**。实测 Float 和 Double 主体、计算标签、合组标签、NaN、无穷大及有符号零。十四个停点刷新局部值，七个含不透明调用的停点保留语句快照。见 [调试日志](../logs/development/p5-280-debugger-floating-subject-locals.log)。
+- [x] **P5-280 Int64 键字典无损 Inspector 编辑**。直接可写 `Map<Long, Long?>` 可使用 `@Export(exactInt64Inspector = true)`。实测相邻大整数键和 Int64 极值、空值、重复数字键及越界拒绝，以及撤销、重做和保存回读。未启用插件时保持仅存储。见 [Inspector](../logs/development/p5-280-int64-inspector.log)和[官方控件对照](../logs/development/p5-280-int64-inspector-red.log)。
+- [x] **P5-280 回环 HTTP CONNECT 的 Digest 鉴权**。显式指定 Digest 和独立凭据助手后，实测 IPv4 与 IPv6 回环代理的 HTTPS Fetch 和同树快进。缺省方法、Basic 和错密码拒绝，源站凭据和 TLS 校验独立。见 [VCS 传输验收](../logs/development/p5-280-vcs-advanced.json)。
 
 - [x] **P5-279 统一无头验收**。功能提交 `21cdb3e9` 在干净副本通过七步。Debug 和 Release 各运行 26 个包内场景，PCK 摘要一致。Debug 包核对 21 个续行停点，Release 按预期拒绝调试。见 [验收索引](../logs/development/p5-279-signoff.json)和[七步记录](../logs/development/p5-279-ci.json)。
 - [x] **P5-279 KLIB 转义函数和属性源码跳转**。真实 CodeEdit 验证反引号关键字命名的两个函数重载、多行 UTF-16 位置及别名属性安全调用。等长伪造名称和未转义关键字被拒绝。见 [编辑器对照](../logs/development/p5-279-analysis-binary-green.log)和[伪造归档](../logs/development/p5-279-analysis-binary-mismatch.log)。

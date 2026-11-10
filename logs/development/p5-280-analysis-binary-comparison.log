@@ -1,0 +1,16 @@
+KOTLIN_SPACED_SOURCE int backend=baseline preview=false
+KOTLIN_SPACED_SOURCE int backend=current preview=true line=2
+KOTLIN_SPACED_SOURCE int backend=forged preview=false
+KOTLIN_SPACED_SOURCE int backend=bare preview=false
+KOTLIN_SPACED_SOURCE string backend=baseline preview=false
+KOTLIN_SPACED_SOURCE string backend=current preview=true line=3
+KOTLIN_SPACED_SOURCE string backend=forged preview=false
+KOTLIN_SPACED_SOURCE string backend=bare preview=false
+KOTLIN_SPACED_SOURCE property backend=baseline preview=false
+KOTLIN_SPACED_SOURCE property backend=current preview=true line=4
+KOTLIN_SPACED_SOURCE property backend=forged preview=false
+KOTLIN_SPACED_SOURCE property backend=bare preview=false
+KOTLIN_SPACED_SOURCE constructor backend=baseline preview=false
+KOTLIN_SPACED_SOURCE constructor backend=current preview=true line=5
+KOTLIN_SPACED_SOURCE constructor backend=forged preview=false
+KOTLIN_SPACED_SOURCE constructor backend=bare preview=false

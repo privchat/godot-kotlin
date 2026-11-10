@@ -1,0 +1,7 @@
+KOTLIN_SPACED_NAME_PROTOCOL invalid_alphabet=refused
+KOTLIN_SPACED_NAME_PROTOCOL invalid_utf8=refused
+KOTLIN_SPACED_NAME_PROTOCOL tab_separated=refused
+KOTLIN_SPACED_NAME_PROTOCOL repeated_space=refused
+KOTLIN_SPACED_NAME_PROTOCOL oversized=refused
+KOTLIN_SPACED_NAME_PROTOCOL noncanonical=refused
+KOTLIN_SPACED_NAME_PROTOCOL same_bytes_noncanonical_alternate=refused
