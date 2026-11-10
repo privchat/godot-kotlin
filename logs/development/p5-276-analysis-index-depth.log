@@ -1,0 +1,4 @@
+KOTLIN_INDEX_DEPTH backend=baseline profile=default selected=9 layers=6 leaf=false mirrors=1 foreign_decoys=0 elapsed_ms=58.8
+KOTLIN_INDEX_DEPTH backend=baseline profile=large selected=65 layers=62 leaf=false mirrors=1 foreign_decoys=0 elapsed_ms=48.6
+KOTLIN_INDEX_DEPTH backend=expanded profile=default selected=9 layers=6 leaf=false mirrors=1 foreign_decoys=0 elapsed_ms=54.4
+KOTLIN_INDEX_DEPTH backend=expanded profile=large selected=93 layers=90 leaf=true mirrors=1 foreign_decoys=0 elapsed_ms=49.8

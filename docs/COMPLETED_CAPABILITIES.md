@@ -7,17 +7,23 @@
 | 能力 | 已实测范围 | 证据 |
 | --- | --- | --- |
 | 原生脚本运行 | 官方 GDExtension 加载，节点和资源挂载真实 `.kt`，按路径派发多个脚本，处理生命周期、回调异常、销毁和过期引用。双精度 ABI 不兼容时明确拒绝注册，单精度正对照正常运行。 | [脚本 ABI](M2_SCRIPT_LANGUAGE_ABI.md)、[精度探针](../logs/development/abi-precision.json) |
-| 绑定与属性 | 类型化节点、资源、数学类型、枚举、位标志和已覆盖的容器签名。导出属性可通过引擎读写、回退和保存重载。已测标量及列表、字典的位标志默认值可用同类型命名常量组合。生成清单为 1,058 类、8,844 方法和 3,797 属性，实际行为按矩阵逐项验收。 | [API 清单](API_SURFACE.md)、[最新运行时探针](../logs/development/p5-275-gltf-parse-runtime.log) |
+| 绑定与属性 | 类型化节点、资源、数学类型、枚举、位标志和已覆盖的容器签名。导出属性可通过引擎读写、回退和保存重载。已测标量及列表、字典的位标志默认值可用同类型命名常量组合。生成清单为 1,058 类、8,844 方法和 3,797 属性，实际行为按矩阵逐项验收。 | [API 清单](API_SURFACE.md)、[最新运行时探针](../logs/development/p5-276-gltf-texture-runtime.log) |
 | 编辑器与构建 | Inspector 占位、撤销与恢复、工具脚本、信号及已覆盖的菜单、导入和导出扩展。编辑器可保留现场重建，真实失败路径验证部署回滚。CPU 资源预览覆盖工作线程、空闲调度、脚本换代与清理。 | [macOS 核销表](MACOS_SIGNOFF.md)、[资源预览](KOTLIN_RESOURCE_PREVIEW.md) |
-| Kotlin 分析与导航 | 在实际无头 CodeEdit 验证未保存代码、项目源码、Gradle 源集、匹配的 Native KLIB 源码和实参重载。作用域覆盖实例、lambda、已测初始化器、构造委托和默认参数。上下文扩展覆盖具体要求及由不变接收者位置或兼容的不变上下文参数确定的泛型要求，验证缺失、同层歧义和最近匹配。超过总文件预算时，索引优先纳入已追踪依赖。 | [编译器工具](../binding/compiler-tools/editor-completion/README.md)、[CodeEdit 探针](../logs/development/p5-275-analysis-codeedit-enabled.log) |
-| 调试与分析 | 已验证真实引擎内的断点、调用栈、已测局部值和单步。续行停点覆盖已验证的调用、分支、循环及跨行 `throw`、`return` 操作数，核对执行顺序与跳过路径。函数体及带源码的花括号块内，已初始化及在该路径上确定已赋值的可变标量可在续行停点读取更新值。 | [macOS 核销表](MACOS_SIGNOFF.md)、[续行局部值](../logs/development/p5-275-debugger-subjectless-type-guard-locals.log) |
+| Kotlin 分析与导航 | 在实际无头 CodeEdit 验证未保存代码、项目源码、Gradle 源集、匹配的 Native KLIB 源码和实参重载。作用域覆盖实例、lambda、已测初始化器、构造委托和默认参数。上下文扩展覆盖具体要求及由不变接收者位置或兼容的不变上下文参数确定的泛型要求，验证缺失、同层歧义和最近匹配。超过总文件预算时，索引优先纳入已追踪依赖。 | [编译器工具](../binding/compiler-tools/editor-completion/README.md)、[CodeEdit 探针](../logs/development/p5-276-analysis-index-green.log) |
+| 调试与分析 | 已验证真实引擎内的断点、调用栈、已测局部值和单步。续行停点覆盖已验证的调用、分支、循环及跨行 `throw`、`return` 操作数，核对执行顺序与跳过路径。函数体及带源码的花括号块内，已初始化及在该路径上确定已赋值的可变标量可在续行停点读取更新值。 | [macOS 核销表](MACOS_SIGNOFF.md)、[续行局部值](../logs/development/p5-276-debugger-eager-boolean-guard-locals.log) |
 | Git 与冲突 | 真实临时仓库覆盖状态、历史、差异、已授权传输、异树快进、分叉合并与原生合并面板。已测冲突支持预览和按端处理。多合并基的重叠重命名只接受所有实际祖先均与暂存对象和模式一致的布局。 | [VCS 流程](../logs/development/vcs-workflow.md)、[164 个协议用例](../logs/development/p5-274-vcs.json)、[HTTPS 验收](../logs/development/p5-275-vcs-advanced.json) |
-| 构建与交付 | 干净副本七步无头验收，Debug 与 Release 各运行 26 个产物内场景。核对 PCK、构建变体、Kotlin 源码隔离和 JVM 门禁。示例及历史发布归档另有实跑记录。 | [P5-275 验收](../logs/development/p5-275-signoff.json)、[发布归档验收](../logs/development/p5-223-release-verify.json) |
+| 构建与交付 | 干净副本七步无头验收，Debug 与 Release 各运行 26 个产物内场景。核对 PCK、构建变体、Kotlin 源码隔离和 JVM 门禁。示例及历史发布归档另有实跑记录。 | [P5-276 验收](../logs/development/p5-276-signoff.json)、[发布归档验收](../logs/development/p5-223-release-verify.json) |
 | C# 对照 | 锁定的官方 .NET 版本执行四个共享探针，27 条行为输出一致。矩阵当前为 71 完整、12 部分、0 阻塞、5 范围外。 | [C# 参照](../logs/development/csharp-reference.json)、[对等矩阵](CSHARP_PARITY_MATRIX.md) |
 
 验收规则见 [SPEC](SPEC.md)，后续工作见 [TODO](../TODO.md)。
 
 ## 近期交付批次
+
+- [x] **P5-276 统一无头验收**。功能提交 `79f7bb88` 在干净副本通过七步。Debug 和 Release 各运行 26 个包内场景，PCK 摘要一致。Debug 包核对 21 个续行停点，Release 按预期拒绝调试。另通过 16 个 Unicode 分隔符远端用例和 195 个生成器拒绝用例。首次回归触及文件远端组时限，调整后在另一干净副本重跑。见 [验收索引](../logs/development/p5-276-signoff.json)和[七步记录](../logs/development/p5-276-ci.json)。
+- [x] **P5-276 大型项目索引依赖深度**。扩展档位的遍历深度从 64 层提高到 128 层。真实 CodeEdit 在大量镜像和干扰文件中验证 90 层跨包继承成员补全。默认档位、文件和字节限额及查询时限沿用原值。见 [编辑器对照](../logs/development/p5-276-analysis-index-green.log)和[索引取样](../logs/development/p5-276-analysis-index-depth.log)。
+- [x] **P5-276 Boolean 急切求值分支的续行断点**。验证内置 `and`、`or`、`xor` 的两端按原顺序求值。十四个停点刷新可证明的局部值，七个带副作用的操作数保留语句快照。见 [调试日志](../logs/development/p5-276-debugger-eager-boolean-guard-locals.log)。
+- [x] **P5-276 glTF 纹理 JSON 解析回调**。真实导入调用 Kotlin `_parse_texture_json`，从独立 JSON 快照读取扩展并选择备用图像。无头测试核对源图像索引、生成纹理的实际像素、停用和注销、无效数据拒绝及清理。见 [引擎对照](../logs/development/p5-276-gltf-texture-stock.log)和[运行时](../logs/development/p5-276-gltf-texture-runtime.log)。
+- [x] **P5-276 Unicode 行与段落分隔符文件远端**。含 U+2028 和 U+2029 的裸仓库路径可用规范大写编码进行 Push、Fetch 和同树快进。实测字面、非规范编码和错根授权拒绝。见 [文件远端验收](../logs/development/p5-276-vcs-file-remotes.json)。
 
 - [x] **P5-275 统一无头验收**。功能提交 `59eb03d3` 在干净副本通过七步。Debug 和 Release 各运行 26 个包内场景，PCK 摘要一致。Debug 包核对 21 个续行停点，Release 按预期拒绝调试。118 个 VCS 进阶用例及 194 个生成器拒绝用例通过。见 [验收索引](../logs/development/p5-275-signoff.json)和[七步记录](../logs/development/p5-275-ci.json)。
 - [x] **P5-275 Analysis API 命名实参导航**。可选后端可用最多两个 Int 或无插值 String 字面量区分显式导入的顶层重载，支持重排命名实参。真实 CodeEdit 核对跨文件未保存和索引源码的准确跳转，以及未知参数名和歧义拒绝。默认和超预算场景继续用 FIR。见 [CodeEdit](../logs/development/p5-275-analysis-codeedit-enabled.log)和[后端对照](../logs/development/p5-275-analysis-comparison.log)。

@@ -119,6 +119,15 @@ for row, evidence in {
     status, previous, gap = rows[row]
     rows[row] = status, f'{previous}。{evidence}', gap
 
+for row, evidence in {
+    '1.15': 'P5-276 实测 glTF 纹理解析回调、源图像索引及实际像素，见 p5-276-gltf-texture-runtime.log。',
+    '3.9': 'P5-276 验证含 Unicode 行和段落分隔符的规范 file URL，见 p5-276-vcs-file-remotes.json。',
+    '5.1': 'P5-276 实测急切求值 Boolean 分支的 21 个停点。',
+    '5.4': 'P5-276 实测内置 Boolean and、or、xor 两端求值及局部快照，见 p5-276-debugger-eager-boolean-guard-locals.log。',
+}.items():
+    status, previous, gap = rows[row]
+    rows[row] = status, f'{previous}。{evidence}', gap
+
 titles={}
 for line in open('docs/CSHARP_PARITY_MATRIX.md',encoding='utf-8'):
     m=re.match(r'\| (\d+\.\d+) ([^|]*)\|', line)

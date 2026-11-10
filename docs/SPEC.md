@@ -31,7 +31,7 @@
 | Kotlin PSI | 提供官方语法树，定位光标处表达式、声明、注释、字符串及精确源码范围。保留实际使用位置及 UTF-16 坐标。 |
 | Kotlin Analysis API / K2 | 在目标模块与依赖中解析作用域、类型、实际重载和声明。跳转时保持 KLIB 与源码附件的唯一配对，并核对声明范围。缺少证据、有歧义或过期时拒绝跳转。 |
 
-目前交付的独立分析器使用固定版本的 Native K2 编译器和现有查询协议。先在同一版本的 Analysis API Standalone 中核对 `macosArm64` 模块、实际 KLIB 和未保存缓冲区。迁移按功能逐项进行。某项只有在真实无头 CodeEdit 对照中通过类型、补全、准确跳转、拒绝分支、取消和时间预算后，才切到新后端。旧后端继续处理其已验收的功能。单独验证 Analysis API 无法提供的 Native 二进制源码坐标能力。项目的作用域和类型判断以 Kotlin 工具链结果为准。可选 Analysis API 已在有界 CodeEdit 会话验证局部无参调用，以及显式导入、最多两个 Int 或无插值 String 字面量的顶层调用。带实参的跳转须由 K2 解析唯一调用、确认位置或命名实参与不同形参的映射并核对具体类型。其余调用继续由 FIR 处理。
+目前交付的独立分析器使用固定版本的 Native K2 编译器和现有查询协议。先在同一版本的 Analysis API Standalone 中核对 `macosArm64` 模块、实际 KLIB 和未保存缓冲区。迁移按功能逐项进行。某项只有在真实无头 CodeEdit 对照中通过类型、补全、准确跳转、拒绝分支、取消和时间预算后，才切到新后端。旧后端继续处理其已验收的功能。单独验证 Analysis API 无法提供的 Native 二进制源码坐标能力。项目的作用域和类型判断以 Kotlin 工具链结果为准。可选 Analysis API 已在有界 CodeEdit 会话验证局部无参调用，以及显式导入、最多两个 Int 或无插值 String 字面量的顶层调用。带实参的跳转须由 K2 解析唯一调用、确认位置或命名实参与不同形参的映射并核对具体类型。其余调用继续由 FIR 处理。 大型项目可显式启用扩展索引，依赖遍历最多 128 层，文件数、字节数和查询时限继续独立限制。
 
 Detekt `2.0.0-alpha.6` 用于可选代码质量检查。ktlint 用于可选格式化。两者独立于编辑器语义协议。参考 [Kotlin Analysis API](https://analysis-api.kotlinlang.org/) 和 [现有编辑器工具](../binding/compiler-tools/editor-completion/README.md)。
 
