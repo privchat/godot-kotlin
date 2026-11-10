@@ -415,11 +415,12 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var types = context.getIrBuiltIns();
             var parameters = callee.getParameters();
 
-            // Reuse the integer proof for a computed subject without moving its
-            // evaluation. Char and Any subjects keep the direct-read boundary.
+            // Prove a computed primitive subject without moving its evaluation.
+            // Any subjects keep the direct-read boundary.
             if (type.equals(types.getIntType())) return isRangeEndpoint(initializer, type, "kotlin.Int", parameters);
             if (type.equals(types.getLongType())) return isRangeEndpoint(initializer, type, "kotlin.Long", parameters);
-            return (type.equals(types.getCharType()) || type.equals(types.getAnyType()) || type.equals(types.getAnyNType())) &&
+            if (type.equals(types.getCharType())) return isRangeEndpoint(initializer, type, "kotlin.Char", parameters);
+            return (type.equals(types.getAnyType()) || type.equals(types.getAnyNType())) &&
                 initializer instanceof IrGetValue read && parameters.contains(read.getSymbol().getOwner());
         }
 
@@ -472,8 +473,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             // cannot invoke user code before the block.
             if (type.equals(types.getIntType())) return isRangeEndpoint(right, type, "kotlin.Int", parameters);
             if (type.equals(types.getLongType())) return isRangeEndpoint(right, type, "kotlin.Long", parameters);
-            return type.equals(types.getCharType()) && right instanceof IrConst constant &&
-                right.getType().equals(type) && constant.getValue() instanceof Character;
+            return type.equals(types.getCharType()) && isRangeEndpoint(right, type, "kotlin.Char", parameters);
         }
 
         private static boolean isConcreteTypeTest(IrType type, IrCall call) {

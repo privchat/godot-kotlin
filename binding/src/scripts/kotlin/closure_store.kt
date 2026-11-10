@@ -435,3 +435,27 @@ internal inline fun continuationModuleOpaqueCharRange(selector: Char, start: Cha
         in (start + offset())..end -> block(hit)
         else -> block(miss)
     }
+
+internal inline fun continuationModuleComputedCharSubject(selector: Char, offset: Int, hit: Long, miss: Long,
+                                                          block: (Long) -> Long): Long =
+    when (val subject = selector + offset) {
+        '\u0000', 'c' -> block(hit)
+        else -> block(miss)
+    }
+
+internal inline fun continuationModuleComputedCharLabel(selector: Char, first: Char, second: Char, offset: Int,
+                                                        hit: Long, alternate: Long, miss: Long,
+                                                        block: (Long) -> Long): Long =
+    when (selector) {
+        first + offset -> block(hit)
+        second - offset -> block(alternate)
+        else -> block(miss)
+    }
+
+internal inline fun continuationModuleOpaqueCharLabel(selector: Char, base: Char, hit: Long, miss: Long,
+                                                      offset: () -> Int, block: (Long) -> Long): Long =
+    when (selector) {
+        '\uffff' -> block(hit)
+        base + offset() -> block(hit)
+        else -> block(miss)
+    }

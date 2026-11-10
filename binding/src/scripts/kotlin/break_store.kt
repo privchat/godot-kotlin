@@ -1644,6 +1644,45 @@ class BreakStore : GodotScript() {
         return first + second + third + calls + reads + count
     }
 
+    private fun continuationComputedCharSubjectScalar(value: Long): Long = value
+    private fun continuationComputedCharLabelScalar(value: Long): Long = value
+    private fun continuationOpaqueCharLabelScalar(value: Long): Long = value
+
+    fun kotlin_continuation_computed_char_cases_locals(n: Long): Long {
+        var count = n
+        var calls = 0L
+        val first = continuationModuleComputedCharSubject(continuationCharRangeSelector(n), 1, 11L, 13L) { count ->
+            var delta = 2L
+            val subtotal = listOf(
+                run { calls += 1L; delta += 5L; count },
+                continuationComputedCharSubjectScalar(count + calls + delta),
+            ).sum()
+            subtotal
+        }
+        val second = continuationModuleComputedCharLabel(
+            continuationCharRangeSelector(n), '\uffff', 'd', 1, 17L, 21L, 19L,
+        ) { count ->
+            var delta = 2L
+            val subtotal = listOf(
+                run { calls += 1L; delta += 5L; count },
+                continuationComputedCharLabelScalar(count + calls + delta),
+            ).sum()
+            subtotal
+        }
+        var reads = 0L
+        val third = continuationModuleOpaqueCharLabel(
+            continuationCharRangeSelector(n), 'a', 23L, 29L, { reads += 1L; 1 },
+        ) { count ->
+            var delta = 2L
+            val subtotal = listOf(
+                run { calls += 1L; delta += 5L; count },
+                continuationOpaqueCharLabelScalar(count + calls + delta),
+            ).sum()
+            subtotal
+        }
+        return first + second + third + calls + reads + count
+    }
+
 }
 
 private class ContinuationEqualitySubject(private val value: Int, private val onRead: () -> Unit) {

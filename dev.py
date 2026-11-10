@@ -5660,6 +5660,25 @@ def verify_debugger_break(log_name="debugger-break"):
         "computed-char-range-locals", "kotlin_continuation_computed_char_range_locals", computed_char_range_sites * 7,
         computed_char_range_snapshots, "BREAK_CONTINUATION_COMPUTED_CHAR_RANGE_LOCALS [149, 138, 139, 140, 145, 158, 158]")
 
+    computed_char_cases_sites = tuple(next(i + 1 for i, line in enumerate(source)
+                                              if line.strip() == f"continuation{kind}Scalar(count + calls + delta),")
+                                         for kind in ("ComputedCharSubject", "ComputedCharLabel", "OpaqueCharLabel"))
+    computed_char_cases_snapshots = []
+    for n in range(7):
+        subject_count = 11 if n in (2, 6) else 13
+        label_count = {0: 17, 3: 21}.get(n, 19)
+        first, second = 2 * subject_count + 8, 2 * label_count + 9
+        reads = int(n != 6)
+        opaque_count = 23 if n in (2, 6) else 29
+        computed_char_cases_snapshots.extend([
+            f"n: {n}\ncalls: 1\ncount: {subject_count}\ndelta: 7",
+            f"n: {n}\ncalls: 2\nfirst: {first}\ncount: {label_count}\ndelta: 7",
+            f"n: {n}\ncalls: 2\nfirst: {first}\nsecond: {second}\nreads: {reads}\ncount: {opaque_count}\ndelta: 2",
+        ])
+    verify_continuation_locals(
+        "computed-char-cases-locals", "kotlin_continuation_computed_char_cases_locals", computed_char_cases_sites * 7,
+        computed_char_cases_snapshots, "BREAK_CONTINUATION_COMPUTED_CHAR_CASES_LOCALS [149, 154, 139, 160, 157, 158, 142]")
+
     # P5-127 — brace-less bodies and when-branch bodies are breakpoint sites (each wrapped as `kotlin.run { hook; … }`),
     # and the answers are the ones the unhooked code gives: an `else` body, a `when` branch value, a `while` body and a
     # `continue` all stop, with their locals, and kotlin_branches still answers big:4:33 / small:0:33 / negative.
