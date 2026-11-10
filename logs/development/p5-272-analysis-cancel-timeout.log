@@ -1,0 +1,2 @@
+KOTLIN_ANALYSIS_CANCELLED response_absent=true worker_exited=true elapsed_ms=180.4
+KOTLIN_ANALYSIS_TIMEOUT fallback=true worker_exited=true elapsed_ms=5035.1

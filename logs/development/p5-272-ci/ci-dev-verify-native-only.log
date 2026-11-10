@@ -1,0 +1,11 @@
+Build and deployment verified: 53d022cb65706f36
+native-only-annotation-handwritten: refused — src/scripts/kotlin/tmp_jvm_probe.kt:3: JVM-only annotation `@JvmInline`
+native-only-annotation-use-site: refused — src/scripts/kotlin/tmp_jvm_probe.kt:4: JVM-only annotation `@get:JvmName`
+native-only-annotation-file-target: refused — src/nativeMain/kotlin/tmp_jvm_probe.kt:1: JVM-only annotation `@file:JvmName`
+native-only-annotation-array: refused — src/nativeMain/kotlin/tmp_jvm_probe.kt:4: JVM-only annotation `JvmName` in `@get:[JvmName("x") JvmSynthetic]`
+native-only-star-import-kotlin-jvm: refused — src/scripts/kotlin/tmp_jvm_probe.kt:3: JVM-only API `kotlin.jvm.*`
+native-only-star-import-java: refused — src/scripts/kotlin/tmp_jvm_probe.kt:3: JVM-only API `java.util.*`
+native-only-annotation-generated: refused — build/generated/godotApi/engine-openxrspatialcomponentmarkerlist.kt:26: JVM-only annotation `@kotlin.jvm.JvmInline`
+native-only-jvm-target: refused — JVM compilation target `jvm` (jvm) — this product is Kotlin/Native only
+native-only-jvm-dependency: refused — JVM runtime dependency `org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm` in `nativeMainImplementation`
+verify-native-only: clean tree passes; JVM annotation (hand-written, use-site, file target, array, generated), kotlin.jvm/java star imports, JVM target and JVM dependency each refused; products link no JVM (debug: 7 libraries)

@@ -7,19 +7,25 @@
 | 能力 | 已实测范围 | 证据 |
 | --- | --- | --- |
 | 原生脚本运行 | 官方 GDExtension 加载，节点和资源挂载真实 `.kt`，按路径派发多个脚本，处理生命周期、回调异常、销毁和过期引用。双精度 ABI 不兼容时明确拒绝注册，单精度正对照正常运行。 | [脚本 ABI](M2_SCRIPT_LANGUAGE_ABI.md)、[精度探针](../logs/development/abi-precision.json) |
-| 绑定与属性 | 类型化节点、资源、数学类型、枚举、位标志和已覆盖的容器签名。导出属性可通过引擎读写、回退和保存重载。已测标量及列表、字典的位标志默认值可用同类型命名常量组合。生成清单为 1,058 类、8,844 方法和 3,797 属性，实际行为按矩阵逐项验收。 | [API 清单](API_SURFACE.md)、[最新运行时探针](../logs/development/p5-271-bounded-int-key-nullable-long-row-map-storage-runtime.log) |
+| 绑定与属性 | 类型化节点、资源、数学类型、枚举、位标志和已覆盖的容器签名。导出属性可通过引擎读写、回退和保存重载。已测标量及列表、字典的位标志默认值可用同类型命名常量组合。生成清单为 1,058 类、8,844 方法和 3,797 属性，实际行为按矩阵逐项验收。 | [API 清单](API_SURFACE.md)、[最新运行时探针](../logs/development/p5-272-bounded-nullable-string-row-storage-runtime.log) |
 | 编辑器与构建 | Inspector 占位、撤销与恢复、工具脚本、信号及已覆盖的菜单、导入和导出扩展。编辑器可保留现场重建，真实失败路径验证部署回滚。CPU 资源预览覆盖工作线程、空闲调度、脚本换代与清理。 | [macOS 核销表](MACOS_SIGNOFF.md)、[资源预览](KOTLIN_RESOURCE_PREVIEW.md) |
-| Kotlin 分析与导航 | 在实际无头 CodeEdit 验证未保存代码、项目源码、Gradle 源集、匹配的 Native KLIB 源码和实参重载。作用域覆盖实例、lambda、已测初始化器、构造委托和默认参数。上下文扩展覆盖具体要求及由不变接收者位置或兼容的不变上下文参数确定的泛型要求，验证缺失、同层歧义和最近匹配。超过总文件预算时，索引优先纳入已追踪依赖。 | [编译器工具](../binding/compiler-tools/editor-completion/README.md)、[CodeEdit 探针](../logs/development/p5-271-k2.log) |
-| 调试与分析 | 已验证真实引擎内的断点、调用栈、已测局部值和单步。续行停点覆盖已验证的调用、分支、循环及跨行 `throw`、`return` 操作数，核对执行顺序与跳过路径。函数体及带源码的花括号块内，已初始化及在该路径上确定已赋值的可变标量可在续行停点读取更新值。 | [macOS 核销表](MACOS_SIGNOFF.md)、[续行局部值](../logs/development/p5-271-debugger-mixed-quotient-range-locals.log) |
-| Git 与冲突 | 真实临时仓库覆盖状态、历史、差异、已授权传输、异树快进、分叉合并与原生合并面板。已测冲突支持预览和按端处理。多合并基的重叠重命名只接受所有实际祖先均与暂存对象和模式一致的布局。 | [VCS 流程](../logs/development/vcs-workflow.md)、[156 个协议用例](../logs/development/p5-271-vcs.json)、[HTTPS 验收](../logs/development/p5-271-vcs-advanced.json) |
-| 构建与交付 | 干净副本七步无头验收，Debug 与 Release 各运行 26 个产物内场景。核对 PCK、构建变体、Kotlin 源码隔离和 JVM 门禁。示例及历史发布归档另有实跑记录。 | [P5-271 验收](../logs/development/p5-271-signoff.json)、[发布归档验收](../logs/development/p5-223-release-verify.json) |
+| Kotlin 分析与导航 | 在实际无头 CodeEdit 验证未保存代码、项目源码、Gradle 源集、匹配的 Native KLIB 源码和实参重载。作用域覆盖实例、lambda、已测初始化器、构造委托和默认参数。上下文扩展覆盖具体要求及由不变接收者位置或兼容的不变上下文参数确定的泛型要求，验证缺失、同层歧义和最近匹配。超过总文件预算时，索引优先纳入已追踪依赖。 | [编译器工具](../binding/compiler-tools/editor-completion/README.md)、[CodeEdit 探针](../logs/development/p5-272-k2.log) |
+| 调试与分析 | 已验证真实引擎内的断点、调用栈、已测局部值和单步。续行停点覆盖已验证的调用、分支、循环及跨行 `throw`、`return` 操作数，核对执行顺序与跳过路径。函数体及带源码的花括号块内，已初始化及在该路径上确定已赋值的可变标量可在续行停点读取更新值。 | [macOS 核销表](MACOS_SIGNOFF.md)、[续行局部值](../logs/development/p5-272-debugger-computed-char-range-locals.log) |
+| Git 与冲突 | 真实临时仓库覆盖状态、历史、差异、已授权传输、异树快进、分叉合并与原生合并面板。已测冲突支持预览和按端处理。多合并基的重叠重命名只接受所有实际祖先均与暂存对象和模式一致的布局。 | [VCS 流程](../logs/development/vcs-workflow.md)、[156 个协议用例](../logs/development/p5-272-vcs.json)、[HTTPS 验收](../logs/development/p5-272-vcs-advanced.json) |
+| 构建与交付 | 干净副本七步无头验收，Debug 与 Release 各运行 26 个产物内场景。核对 PCK、构建变体、Kotlin 源码隔离和 JVM 门禁。示例及历史发布归档另有实跑记录。 | [P5-272 验收](../logs/development/p5-272-signoff.json)、[发布归档验收](../logs/development/p5-223-release-verify.json) |
 | C# 对照 | 锁定的官方 .NET 版本执行四个共享探针，27 条行为输出一致。矩阵当前为 71 完整、12 部分、0 阻塞、5 范围外。 | [C# 参照](../logs/development/csharp-reference.json)、[对等矩阵](CSHARP_PARITY_MATRIX.md) |
 
 验收规则见 [SPEC](SPEC.md)，后续工作见 [TODO](../TODO.md)。
 
 ## 近期交付批次
 
-- [x] **独立 Kotlin Analysis API 原型**。固定版本 2.4.21 实测以 PSI 读取未保存缓冲区，保存版和未保存版分别解析到 `maxOf(Int)` 与 `maxOf(Double)`。Native 绑定 KLIB 可解析 `Vector2.length()` 为 `Double`。移除绑定 KLIB 后该调用无法解析。磁盘源码保持原样，篡改依赖按摘要拒绝。当前探针不提供二进制声明的源码坐标，CodeEdit 后端切换仍待验证。见 [探针](../binding/compiler-tools/analysis-probe/README.md)和[运行日志](../logs/development/kotlin-analysis-api-native-probe.log)。
+- [x] **P5-272 统一无头验收**。功能提交 `de0a8b0f` 在干净副本通过七步。Debug 和 Release 各运行 26 个包内场景，PCK 摘要一致。Debug 包核对 21 个续行停点，Release 按预期拒绝调试。408 个 Git 用例及 188 个生成器拒绝用例通过。见 [验收索引](../logs/development/p5-272-signoff.json)和[七步记录](../logs/development/p5-272-ci.json)。
+- [x] **P5-272 CodeEdit 可选 Analysis API 局部跳转**。显式选择固定摘要的工具依赖后，当前未保存缓冲区中可解析的无参局部函数可跳到声明。非局部与歧义仍按现有流程处理。依赖校验失败或超时回退到现有后端，取消时进程退出且无响应，磁盘源码保持原样。默认仍使用现有后端。见 [启用对照](../logs/development/p5-272-analysis-codeedit-enabled.log)、[默认对照](../logs/development/p5-272-analysis-codeedit-default.log)和[取消与超时](../logs/development/p5-272-analysis-cancel-timeout.log)。
+- [x] **P5-272 计算型 Char 范围端点**。实测内置 Char 加减 Int、U+FFFF 回绕到 NUL 和闭区间与半开区间边界。十四个续行停点刷新局部值，七个未知偏移保留语句快照，核对副作用执行一次或跳过。见 [调试日志](../logs/development/p5-272-debugger-computed-char-range-locals.log)。
+- [x] **P5-272 有界可空 String 二维列表**。`List<List<String?>>` 支持方法参数、返回及仅存储导出。实测空字符串、Unicode、换行和 NIL，拒绝 StringName、错型及超限。核对分离副本、默认值回退、保存回读和清理。见 [编辑器](../logs/development/p5-272-bounded-nullable-string-row-storage-editor.log)和[运行时](../logs/development/p5-272-bounded-nullable-string-row-storage-runtime.log)。
+- [x] **P5-272 预览折叠目录内的指定未跟踪文件**。在根目录授权之外指定一个相对路径，原生面板能预览差异，另外授权后可暂存和撤回。验证未授权、忽略文件、符号链接、路径穿越及丢弃拒绝，兄弟文件和 HEAD 保持原样。见 [修复前](../logs/development/p5-272-vcs-selected-red.log)和[原生面板验收](../logs/development/p5-272-vcs-file-remotes.json)。
+
+- [x] **独立 Kotlin Analysis API 原型**。固定版本 2.4.21 实测以 PSI 读取未保存缓冲区，保存版和未保存版分别解析到 `maxOf(Int)` 与 `maxOf(Double)`。Native 绑定 KLIB 可解析 `Vector2.length()` 为 `Double`。移除绑定 KLIB 后该调用无法解析。磁盘源码保持原样，篡改依赖按摘要拒绝。该探针不提供二进制声明的源码坐标。P5-272 已独立验收可选的同缓冲区局部跳转。见 [探针](../binding/compiler-tools/analysis-probe/README.md)和[运行日志](../logs/development/kotlin-analysis-api-native-probe.log)。
 
 - [x] **P5-271 统一无头验收**。功能提交 `688a2b68` 在干净副本通过七步。Debug 和 Release 各运行 26 个包内场景，PCK 摘要一致。Debug 包核对 21 个续行停点，Release 按预期拒绝调试。399 个 Git 用例及 185 个生成器拒绝用例通过。示例导入零重试。见 [验收索引](../logs/development/p5-271-signoff.json)和[七步记录](../logs/development/p5-271-ci.json)。
 - [x] **P5-271 从可空容器形参的实参绑定泛型**。无头 CodeEdit 实测可空或非空的已知类型实参可确定上下文扩展的类型参数，保持空值和投影校验，合法调用仍可精确跳转。直接 Kotlin 编译器对照一致。见 [修复前](../logs/development/p5-271-k2-nullable-argument-red.log)和[修复后](../logs/development/p5-271-k2-nullable-argument-green.log)。
