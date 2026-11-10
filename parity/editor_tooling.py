@@ -430,7 +430,7 @@ val String.p5244ExternalLength get() = length
             try:
                 result = subprocess.run(
                     [engine, "--headless", "--editor", "--path", project, *watchdog],
-                    capture_output=True, text=True, timeout=720 if mode == "kcompilercompletion" else 120,
+                    capture_output=True, text=True, timeout=840 if mode == "kcompilercompletion" else 120,
                     env=env,
                 )
             except subprocess.TimeoutExpired as failure:

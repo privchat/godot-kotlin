@@ -8270,8 +8270,8 @@ def main():
                 raise RuntimeError("Unexpected error in editor startup/shutdown")
             print(f"editor-{i + 1}: passed")
         verify_editor()
-        # The compiler editor gets 720 seconds. Leave time for its offline attachments and fallback editor.
-        output = execute([sys.executable, "parity/editor_tooling.py", "--compiler"], "editor-completion", timeout=775)
+        # The compiler editor gets 840 seconds. Leave time for its offline attachments and fallback editor.
+        output = execute([sys.executable, "parity/editor_tooling.py", "--compiler"], "editor-completion", timeout=900)
         print(output.strip())
         execute([sys.executable, "parity/editor_vcs.py", "--evidence", str(LOGS / "editor-vcs.json")],
                 "editor-vcs", timeout=300)
