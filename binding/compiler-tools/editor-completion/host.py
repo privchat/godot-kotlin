@@ -342,6 +342,67 @@ def binary_source(compiler, pin, record, attachments, property_read=False):
     return f"LIB\t{title}/{entry}\t{line}\t{base64.b64encode(content).decode('ascii')}"
 
 
+def run_cancellable(command, env, source, deadline):
+    process = subprocess.Popen(command, env=env, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
+                               start_new_session=True)
+    while True:
+        try:
+            stdout, _ = process.communicate(timeout=0.2)
+            return process.returncode, stdout
+        except subprocess.TimeoutExpired:
+            if time.monotonic() >= deadline or not source.is_file():
+                try:
+                    os.killpg(process.pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+                process.communicate()
+                return -1, ""
+
+
+def analysis_lookup(source, scratch, compiler, build, env, deadline):
+    configured = env.get("GODOT_KOTLIN_COMPLETION_ANALYSIS_API_DIR", "")
+    offsets = env.get("GODOT_KOTLIN_COMPLETION_LOOKUP", "")
+    if not Path(configured).is_absolute() or not LOOKUP.fullmatch(offsets):
+        return ""
+    # The editor supplies UTF-16 offsets. Decode at both boundaries so a
+    # malformed range cannot reach the PSI worker.
+    start, end = map(int, offsets.split(":"))
+    try:
+        encoded = source.read_bytes().decode("utf-8").encode("utf-16-le")
+        if not 0 <= start < end <= len(encoded) // 2:
+            return ""
+        symbol = encoded[start * 2:end * 2].decode("utf-16-le")
+        before = encoded[:start * 2].decode("utf-16-le")
+        after = encoded[end * 2:].decode("utf-16-le")
+    except (OSError, UnicodeError):
+        return ""
+    if not IDENTIFIER.fullmatch(symbol) or before.rstrip().endswith(".") or not re.match(r"\s*\(\s*\)", after):
+        return ""
+    trace = env.get("GODOT_KOTLIN_COMPLETION_ANALYSIS_API_TRACE") == "1"
+    result = ""
+    status = "unavailable"
+    try:
+        work = scratch / "analysis"
+        work.mkdir()
+        runner = ROOT / "binding/compiler-tools/analysis-probe/lookup.py"
+        # Keep the existing compiler deadline, including fallback.
+        budget = min(deadline, time.monotonic() + 3.5)
+        code, answer = run_cancellable([sys.executable, "-B", runner, source, work, configured, env["JAVA_HOME"],
+                                        compiler.resolve().parents[1], build, str(start), str(end)], env, source, budget)
+        if code == 0:
+            match = re.fullmatch(r"LOOKUP false false\n1 ([^\s]+) buffer\.kt ([1-9][0-9]{0,5})", answer)
+            if match and match[1] == symbol and int(match[2]) <= before.count("\n") + after.count("\n") + 1:
+                result = answer
+                status = "selected"
+            else:
+                status = "declined"
+    except (OSError, KeyError, UnicodeError):
+        pass
+    if trace:
+        print(f"KOTLIN_ANALYSIS_CODEEDIT {status}", file=sys.stderr, flush=True)
+    return result
+
+
 def infer(sources, output, env, overlay_count, project):
     source = sources[0]
     build = Path(env.get("GODOT_KOTLIN_COMPLETION_BUILD_DIR", ROOT / "binding/build")).resolve()
@@ -374,24 +435,14 @@ def infer(sources, output, env, overlay_count, project):
     # editor buffers only, and accept the IR coordinates if FIR selects the same signature.
     deadline = time.monotonic() + (23 if env.get("GODOT_KOTLIN_COMPLETION_LARGE_INDEX") == "1" else 15)
 
+    answer = analysis_lookup(source, output.parent, compiler, build, env, deadline) if pin == "2.4.21" else ""
+    if answer or not source.is_file():
+        return answer
+
     def compile_sources(inputs):
-        process = subprocess.Popen([compiler, "-produce", "library", "-module-name", "godot_editor_probe",
-                                    "-library", klib, "-library", interop, "-friend-modules", klib,
-                                    f"-Xplugin={plugin}", *libraries, *inputs, "-o", output], env=env,
-                                   stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
-                                   start_new_session=True)
-        while True:
-            try:
-                stdout, _ = process.communicate(timeout=0.2)
-                return process.returncode, stdout
-            except subprocess.TimeoutExpired:
-                if time.monotonic() >= deadline or not source.is_file():
-                    try:
-                        os.killpg(process.pid, signal.SIGKILL)
-                    except ProcessLookupError:
-                        pass
-                    process.communicate()
-                    return -1, ""
+        return run_cancellable([compiler, "-produce", "library", "-module-name", "godot_editor_probe",
+                                "-library", klib, "-library", interop, "-friend-modules", klib,
+                                f"-Xplugin={plugin}", *libraries, *inputs, "-o", output], env, source, deadline)
 
     exit_code, stdout = compile_sources(sources)
     members = sorted(set(MEMBER.findall(stdout)))

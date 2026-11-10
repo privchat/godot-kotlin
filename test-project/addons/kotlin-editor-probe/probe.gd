@@ -26,6 +26,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_completion")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kcompilercompletion":
 		call_deferred("_kotlin_compiler_completion")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysislookup":
+		call_deferred("_kotlin_analysis_lookup")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "knativehighlight":
 		call_deferred("_kotlin_native_highlighter")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kmixederrors":
@@ -4960,6 +4962,61 @@ func _kotlin_completion() -> void:
 	print("KOTLIN_COMPLETION_INFERENCE locals=true generics=true safe_calls=true smart_casts=true edited_buffer=true")
 	print("KOTLIN_COMPLETION_RESULT failures=", failures)
 	get_tree().quit(failures)
+
+func _kotlin_analysis_lookup() -> void:
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var path := "res://scripts/debug_store.kt"
+	get_editor_interface().edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := get_editor_interface().get_script_editor().get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "standalone Analysis API CodeEdit unavailable")
+	if editor != null:
+		var disk := FileAccess.get_file_as_string(path)
+		var original := editor.text
+		var local := """package test.project
+fun inspect(): Int {
+    fun standaloneJump(): Int = 17
+    val prefix = "🎮"; return standaloneJump()
+}
+"""
+		var local_jump := await _analysis_probe_lookup(editor, local, "standaloneJump", 3, 2)
+		var nonlocal := """package test.project
+fun standaloneOutside(): Int = 23
+fun inspect(): Int = standaloneOutside()
+"""
+		var nonlocal_jump := await _analysis_probe_lookup(editor, nonlocal, "standaloneOutside", 2, 1)
+		var ambiguous := """package test.project
+fun inspect(): Int {
+    fun standaloneConflict(): Int = 31
+    fun standaloneConflict(): Int = 37
+    return standaloneConflict()
+}
+"""
+		editor.set_caret_line(0)
+		editor.set_v_scroll(0)
+		editor.text = ambiguous
+		var column := editor.get_line(4).find("standaloneConflict") + 1
+		editor.symbol_lookup.emit("standaloneConflict", 4, column)
+		var host_deadline := 31000 if OS.get_environment("GODOT_KOTLIN_COMPLETION_LARGE_INDEX") == "1" else 21000
+		var ambiguous_unchanged := not await _until_ms(func(): return editor.get_caret_line() != 0, host_deadline)
+		var disk_unchanged := FileAccess.get_file_as_string(path) == disk
+		_check(local_jump, "standalone same-buffer lookup did not land at the local declaration")
+		_check(nonlocal_jump, "standalone refusal did not fall back to the nonlocal declaration")
+		_check(ambiguous_unchanged and disk_unchanged, "ambiguous lookup moved the caret or saved the buffer")
+		print("KOTLIN_ANALYSIS_CODEEDIT_RESULT local_jump=", local_jump, " nonlocal_jump=", nonlocal_jump,
+			" ambiguous_unchanged=", ambiguous_unchanged, " disk_unchanged=", disk_unchanged)
+		editor.text = original
+		editor.tag_saved_version()
+	get_tree().quit(failures)
+
+func _analysis_probe_lookup(editor: CodeEdit, source: String, symbol: String, row: int, expected_row: int) -> bool:
+	editor.set_caret_line(0)
+	editor.set_v_scroll(0)
+	editor.text = source
+	editor.symbol_lookup.emit(symbol, row, editor.get_line(row).find(symbol) + 1)
+	return await _until_ms(func(): return editor.get_caret_line() == expected_row, 18000)
 
 func _kotlin_compiler_completion() -> void:
 	await _frames(15)

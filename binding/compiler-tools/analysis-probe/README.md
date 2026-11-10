@@ -27,3 +27,11 @@ python3 binding/compiler-tools/analysis-probe/run.py \
 | `com.google.errorprone:error_prone_annotations:2.28.0` | [Maven Central](https://repo.maven.apache.org/maven2/com/google/errorprone/error_prone_annotations/2.28.0/), Apache-2.0 |
 
 JetBrains' Swift Export JAR packages the relocated Standalone Analysis API and its Native support. Use it with the same-version embeddable compiler on this isolated classpath. Kotlin 2.4.21's Analysis API version catalog identifies the patched IntelliJ coroutines variant. The ordinary coroutines artifact causes background executor failures in this embedding. [Swift Export 2.4.21 POM](https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/swift-export-embeddable/2.4.21/swift-export-embeddable-2.4.21.pom), [Kotlin 2.4.21 dependency catalog](https://github.com/JetBrains/kotlin/blob/v2.4.21/gradle/libs.versions.toml), [JetBrains KT-84410](https://youtrack.jetbrains.com/issue/KT-84410).
+
+## Opt-in editor lookup
+
+Set `GODOT_KOTLIN_COMPLETION_ANALYSIS_API_DIR` to the absolute JAR directory when launching the editor with the existing compiler host configured. The host verifies and copies the pinned JARs into the request's temporary directory before launching Java. This path accepts a bare zero-argument call only when the Analysis API finds its exact local named declaration in the active buffer. The declaration must have no value, type, or context parameters, no receiver, and no suspend modifier. The worker returns the existing line-based navigation response. The editor's existing response checks still protect against changed text and editor tabs.
+
+The worker gets up to 3.5 seconds within the existing compiler deadline. Unavailable dependencies, worker failure, unsupported syntax, and declined lookups fall through to the existing FIR resolver. Unset `GODOT_KOTLIN_COMPLETION_ANALYSIS_API_DIR` to use the default FIR path throughout. Optional `GODOT_KOTLIN_COMPLETION_ANALYSIS_API_TRACE=1` reports only which branch ran. The worker classpath lives in the developer's separate dependency directory and temporary request directory.
+
+The headless editor fixture is selected with `GODOT_KOTLIN_EDITOR_PROBE=kanalysislookup`. It drives CodeEdit's symbol lookup with an unsaved buffer, verifies a local jump and a top-level fallback, and checks that an ambiguous call keeps the caret and disk source unchanged.
