@@ -1461,9 +1461,10 @@ func _verify_exact_int64_map_inspector() -> void:
 	var name := &"exactIntegerMap"
 	var inspector := EditorInterface.get_inspector()
 	EditorInterface.inspect_object(resource)
-	await _until(func(): return inspector.find_child("KotlinExactInt64StringMap", true, false) != null)
-	var field := inspector.find_child("KotlinExactInt64StringMap", true, false) as TextEdit
-	var apply := inspector.find_child("KotlinApplyExactInt64StringMap", true, false) as Button
+	await _until(func(): return _inspector_property("exactIntegerMap") != null)
+	var property := _inspector_property("exactIntegerMap")
+	var field := property.find_child("KotlinExactInt64StringMap", true, false) as TextEdit if property != null else null
+	var apply := property.find_child("KotlinApplyExactInt64StringMap", true, false) as Button if property != null else null
 	var mounted: bool = (field != null and apply != null and field.text == "\"wide\": 9007199254740992\n\"unset\": null"
 		and resource.get(name) == initial)
 	if not mounted:
@@ -1702,6 +1703,71 @@ func _verify_exact_int64_enum_inspector() -> void:
 	_check(mounted and stock_hidden and exact and refused and undo and redo and persisted and cleaned,
 		"exact generated enum and bitfield list edit, refusal, undo/redo, persistence or cleanup failed")
 
+func _verify_exact_int64_enum_map_inspector() -> void:
+	var resource := Resource.new()
+	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
+	var mask := ImageFormatLoader.FLAG_CONVERT_COLORS | ImageFormatLoader.FLAG_FORCE_LINEAR
+	var low := -9223372036854775807 - 1
+	var high := 9223372036854775807
+	var special := "行🎮:,\"\\\nsecond"
+	var initials := {"exactEnumMap": {"known": ERR_BUSY, "unset": null}, "exactFlagMap": {"known": mask, "unset": null}}
+	var values := {"exactEnumMap": {"known": ERR_UNAVAILABLE, special: high, "": null},
+		"exactFlagMap": {"known": mask, special: low, "": null}}
+	var inspector := EditorInterface.get_inspector()
+	EditorInterface.inspect_object(resource)
+	await _until(func(): return _inspector_property("exactEnumMap") != null and _inspector_property("exactFlagMap") != null)
+	var rows := _property_rows(inspector)
+	var stock_hidden := not rows.has("nullableNamedErrors") and not rows.has("nullableNamedFlags")
+	var mounted := true
+	var exact := true
+	var refused := true
+	var undo := true
+	var redo := true
+	var control_ids: Array[int] = []
+	var manager := get_undo_redo()
+	for name in initials:
+		var property := _inspector_property(name)
+		var field := property.find_child("KotlinExactInt64StringMap", true, false) as TextEdit if property != null else null
+		var apply := property.find_child("KotlinApplyExactInt64StringMap", true, false) as Button if property != null else null
+		var initial_text := '"known": %d\n"unset": null' % initials[name]["known"]
+		mounted = mounted and field != null and apply != null and field.text == initial_text and resource.get(name) == initials[name]
+		if field == null or apply == null:
+			continue
+		control_ids.append(field.get_instance_id())
+		for invalid in ['"known": 9223372036854775808', '"known": -9223372036854775809', '"known": false',
+				'"known": 1\n"\\u006bnown": 2', 'bad: null']:
+			field.text = invalid
+			apply.pressed.emit()
+			refused = refused and resource.get(name) == initials[name]
+		var expected: Dictionary = values[name]
+		field.text = '"known": %d\n%s: %d\n"": null' % [expected["known"], JSON.stringify(special), expected[special]]
+		apply.pressed.emit()
+		var edited: Variant = resource.get(name)
+		exact = (exact and edited is Dictionary and edited == expected and edited.get_typed_key_builtin() == TYPE_STRING
+			and edited.get_typed_value_builtin() == TYPE_NIL and typeof(edited[special]) == TYPE_INT)
+		var history := manager.get_history_undo_redo(manager.get_object_history_id(resource))
+		if history != null and history.has_undo():
+			history.undo()
+			undo = undo and resource.get(name) == initials[name]
+			history.redo()
+			redo = redo and resource.get(name) == expected
+		else:
+			undo = false
+			redo = false
+	var path := "user://p5-283-exact-int64-enum-map-inspector-%d.tres" % OS.get_process_id()
+	var saved := ResourceSaver.save(resource, path) == OK
+	var loaded := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) if saved else null
+	var persisted: bool = (loaded != null and loaded.get("exactEnumMap") == values["exactEnumMap"]
+		and loaded.get("exactFlagMap") == values["exactFlagMap"])
+	var deleted := saved and DirAccess.remove_absolute(path) == OK
+	EditorInterface.inspect_object(null)
+	await _frames(4)
+	var cleaned := deleted and control_ids.size() == 2 and control_ids.all(func(id): return not is_instance_id_valid(id))
+	print("EDITOR_EXACT_INT64_ENUM_MAPS mounted=", mounted, " stock_hidden=", stock_hidden, " exact=", exact, " refused=", refused,
+		" undo=", undo, " redo=", redo, " persisted=", persisted, " cleaned=", cleaned)
+	_check(mounted and stock_hidden and exact and refused and undo and redo and persisted and cleaned,
+		"exact generated enum and bitfield map edit, refusal, undo/redo, persistence or cleanup failed")
+
 func _verify() -> void:
 	# P5-159 — as in _verify_tool: wait for the edited scene, bounded, rather than a fixed 10 frames.
 	await _frames(10)
@@ -1756,6 +1822,7 @@ func _verify() -> void:
 		await _verify_exact_int64_key_map_inspector()
 		await _verify_exact_int64_rows_inspector()
 		await _verify_exact_int64_enum_inspector()
+		await _verify_exact_int64_enum_map_inspector()
 		_verify_container_literal_defaults()
 		var probe = KotlinScript.new()
 		var state: String = probe.probe_state()
