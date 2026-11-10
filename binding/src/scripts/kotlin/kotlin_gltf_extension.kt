@@ -12,6 +12,8 @@ import godot.scripting.PackedStringArray
 class KotlinGltfExtension : GLTFDocumentExtension() {
     private var lastNodeJson: GltfNodeJson? = null
 
+    fun kotlin_state(): String = "script=KotlinGltfExtension"
+
     fun _import_preflight(state: GLTFState, extensions: PackedStringArray): GodotError =
         if (state.instanceId != 0L && "EXT_kotlin_probe" in extensions.values) GodotError.OK else GodotError.ERR_SKIP
 
