@@ -31,6 +31,11 @@ QUALIFIED_SEPARATOR = re.compile(r"\s*\.\s*")
 PACKAGE_OR_IMPORT = re.compile(r"(?m)^[ \t]*(?:package|import)[ \t]+[\w.]+\*?")
 DECLARATION = re.compile(r"\b(?:class|interface|object|typealias|val|var)\s+([^\W\d]\w*)|"
                          r"\bfun\s+[^(){}=;\n]*?\b([^\W\d]\w*)\s*\(|([{}])")
+# Single-word hard keywords from the pinned Kotlin lexer.
+KOTLIN_HARD_KEYWORDS = frozenset(
+    "as break class continue do else false for fun if in interface is null object package return "
+    "super this throw true try typealias typeof val var when while".split()
+)
 CLASS_MODIFIERS = re.compile(
     r"(?:(?:public|internal|protected|private|final|open|abstract|sealed|data|value|inner|enum|annotation|expect|actual|external)\s+)*"
 )
@@ -252,6 +257,12 @@ def visible_setter(source, offset):
     return bool(re.match(r"set\s*\(", setter))
 
 
+def source_identifier_pattern(name):
+    escaped = re.escape(name)
+    quoted = r"`" + escaped + r"`"
+    return quoted if name in KOTLIN_HARD_KEYWORDS else r"(?:\b" + escaped + r"\b|" + quoted + r")"
+
+
 def binary_source(compiler, pin, record, attachments, property_read=False):
     identifier, encoded_path, name, start, end, line, qualifier = record
     ir_path = base64.urlsafe_b64decode(encoded_path + "=" * (-len(encoded_path) % 4)).decode("utf-8")
@@ -319,7 +330,10 @@ def binary_source(compiler, pin, record, attachments, property_read=False):
     declaration = HIDDEN_TEXT.sub(" ", declaration_text[:SOURCE_HEADER_BYTES])
     explicit_setter = qualifier.startswith(("setter:", "compound:"))
     keyword = ("var" if qualifier == "write" or explicit_setter else "(?:val|var)") if property_read else "fun"
-    header = keyword + r"\s+[^=;{]*?\b"
+    # Consume quoted receiver/type names as complete tokens, so a name-like
+    # substring inside a different escaped token cannot become an anchor.
+    header = keyword + r"\s+(?:[^`=;{]|`[^`\r\n]*`)*?"
+    identifier_pattern = source_identifier_pattern(name)
     suffix = r"(?=\s*(?::|=|\b(?:by|get|set)\b|$))" if property_read else r"\s*\("
     if before.count("\n") + 1 != line:
         return ""
@@ -329,13 +343,12 @@ def binary_source(compiler, pin, record, attachments, property_read=False):
             return ""
         owner = HIDDEN_TEXT.sub(" ", source[owner_start * 2:start * 2].decode("utf-16-le")[:16_384])
         owner = constructor_owner_header(owner)
-        class_name = re.escape(name)
-        if not re.match(r"class\s+(?:" + class_name + r"\b|`" + class_name + r"`)", owner):
+        if not re.match(r"class\s+" + identifier_pattern, owner):
             return ""
         if not re.match(r"constructor\s*\(", declaration) and (
                 not declaration.startswith("(") or start - owner_start > 16_384 or re.search(r"[{=;]", owner)):
             return ""
-    elif not re.match(header + re.escape(name) + suffix, declaration):
+    elif not re.match(header + identifier_pattern + suffix, declaration):
         return ""
     if explicit_setter:
         setter_start = int(qualifier.partition(":")[2])

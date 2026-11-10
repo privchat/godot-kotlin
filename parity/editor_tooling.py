@@ -37,11 +37,11 @@ def attached_library(scratch, env):
     declaration.parent.mkdir(parents=True)
     declaration.write_text("""package p5233.external
 
-fun String.p5233Format(value: Int): String = "int:" + value
+fun String.`object`(value: Int): String = "int:" + value
 
 // 🧪 The multiline overload follows a supplementary UTF-16 character.
 fun String.
-    p5233Format(
+    `object`(
         value: String,
     ): String = "text:" + value
 
@@ -57,7 +57,7 @@ class P5256Accumulator {
     operator fun plusAssign(value: Int) { check(value >= 0) }
 }
 
-val String.p5247BinaryExtension: Int get() = length
+val String.`in`: Int get() = length
 
 var String.p5249BinaryExtension: Int
     get() = length
@@ -109,7 +109,7 @@ data class `when`(val label: String)
     with zipfile.ZipFile(mismatched, "w") as archive:
         archive.writestr("attached/p5233/External.kt", "\n" + declaration.read_text())
     buffer = scratch / "buffer.kt"
-    content = 'import p5233.external.p5233Format\nfun inspect() = "sample".p5233Format(7)\n'
+    content = 'import p5233.external.`object` as p5233Format\nfun inspect() = "sample".p5233Format(7)\n'
     buffer.write_text(content)
     start = content.rindex("p5233Format")
     output = scratch / "answer"
@@ -147,10 +147,20 @@ data class `when`(val label: String)
 
     # Retain the same UTF-16 length and line positions in each mismatched archive.
     text = declaration.read_text()
-    misleading = text.replace("    p5233Format(", "  /*p5233Format(")
+    misleading = text.replace("    `object`(", "  /*`object`(")
     misleading = misleading.replace("        value: String,", "      */value: String,")
     refuse_source("comment-only-sources.zip", misleading,
                   content.replace("p5233Format(7)", 'p5233Format("value")'), "p5233Format", 1)
+    refuse_source("wrong-escaped-function.zip", text.replace("`object`(", "`objeck`("),
+                  content, "p5233Format", 1)
+    refuse_source("bare-function-keyword.zip", text.replace("`object`(", " object ("),
+                  content, "p5233Format", 1)
+    property_call = ('import p5233.external.`in` as p5247BinaryAlias\n'
+                     'fun inspect(text: String?) = text?.p5247BinaryAlias\n')
+    refuse_source("wrong-escaped-property.zip", text.replace("String.`in`:", "String.`is`:"),
+                  property_call, "p5247BinaryAlias", 4)
+    refuse_source("bare-property-keyword.zip", text.replace("String.`in`:", "String. in :"),
+                  property_call, "p5247BinaryAlias", 4)
     name = "P5248ConstructorModel"
     refuse_source("wrong-constructor-owner.zip", text.replace(f"class {name}", "class X5248ConstructorModel"),
                   f"import p5233.external.{name}\nfun inspect() = {name}(7)\n", name, 1)
@@ -181,7 +191,8 @@ data class `when`(val label: String)
                   f"import p5233.external.{name}\nfun inspect(text: String) {{ text.{name} = 7 }}\n", name, 4)
     print("KOTLIN_COMPILER_ATTACHMENT_REFUSALS binary_digest=true source_digest=true coordinates=true comment_only=true "
           "constructor_owner=true property_mutability=true compound_setter=true direct_setter=true modified_constructor_owner=true "
-          "annotated_constructor_owner=true escaped_constructor_owner=true commented_setter=true")
+          "annotated_constructor_owner=true escaped_constructor_owner=true commented_setter=true "
+          "escaped_function_name=true escaped_property_name=true bare_keywords=true")
     return manifest
 
 
