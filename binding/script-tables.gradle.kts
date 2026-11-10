@@ -350,7 +350,7 @@ val engineTypes = mapOf(
         "packedColorArrayArg", "returnPackedColorArray", false),
     // Method-channel snapshots for bounded integer rows and the engine translation parser’s packed text rows.
     "List<List<String>>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "packedStringRowsArg", "returnPackedStringRows", false),
-    "List<List<Long>>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "longRowsArg", "returnLongRows", false),
+    "List<List<Long>>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", "LongRowsValue", "longRowsArg", "returnLongRows", true),
     "Map<String, List<Long>>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "longRowMapArg", "returnLongRowMap", false),
     "Map<Long, List<Long>>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "intKeyLongRowMapArg", "returnIntKeyLongRowMap", false),
     // An editor highlighter returns the engine's integer-column Dictionary of color records. Return only.
@@ -1412,6 +1412,7 @@ fun exportShape(type: String): ExportShape? = when {
         "PROPERTY_HINT_DICTIONARY_TYPE",
         "${if (hasIntegerDictionaryKeys(type)) "int" else "String"};Variant", "",
         if (hasIntegerDictionaryKeys(type)) "" else "GDEXTENSION_VARIANT_TYPE_INT.toLong()", "")
+    type == "List<List<Long>>" -> ExportShape("", "", "", "GDEXTENSION_VARIANT_TYPE_ARRAY.toLong()", "")
     isNullableIntegerList(type) -> ExportShape("", "", "", "GDEXTENSION_VARIANT_TYPE_INT.toLong()", "")
     nullableScalarElement(type) != null -> {
         val builtin = when (containerElementType(type)) {
@@ -6227,7 +6228,9 @@ fun readEngineEnumConstant(c: Cursor, type: String, what: String): String? {
 }
 
 /** Read the same literals accepted for scalar exports, with literal text keys for a map. */
-fun readExportCollectionLiteral(c: Cursor, element: String, name: String, list: Boolean, intKeys: Boolean): String? {
+fun readExportCollectionLiteral(
+    c: Cursor, element: String, name: String, list: Boolean, intKeys: Boolean, maxEntries: Int? = null,
+): String? {
     val factory = if (list) "listOf" else "mapOf"
     val what = "exported default for `$name`"
     if (!c.isWord(factory)) {
@@ -6258,9 +6261,17 @@ fun readExportCollectionLiteral(c: Cursor, element: String, name: String, list: 
             c.pos += 2
             c.slice(token)
         }
-        val value = if (element.endsWith("?") && c.eatWord("null")) "null"
-            else readExportValue(c, element.removeSuffix("?"), name, inMapPair = key != null) ?: return null
+        val value = when {
+            element == "List<Long>" && maxEntries != null ->
+                readExportCollectionLiteral(c, "Long", name, list = true, intKeys = false, maxEntries = maxEntries) ?: return null
+            element.endsWith("?") && c.eatWord("null") -> "null"
+            else -> readExportValue(c, element.removeSuffix("?"), name, inMapPair = key != null) ?: return null
+        }
         entries.add(if (key == null) value else "$key to $value")
+        if (maxEntries != null && entries.size > maxEntries) {
+            c.fail("$what exceeds $maxEntries entries in the outer list or an integer row")
+            return null
+        }
         if (!c.eatPunct(",") && !c.isPunct(")")) {
             c.fail("$what must separate literal values with commas")
             return null
@@ -6377,6 +6388,10 @@ fun readExportValue(c: Cursor, type: String, name: String, inMapPair: Boolean = 
             }
             c.pos++
             spelled
+        }
+        type == "List<List<Long>>" && !negative -> {
+            // Match MAX_LONG_ROW_SIZE in the runtime bridge for nested method and storage snapshots.
+            return readExportCollectionLiteral(c, "List<Long>", name, list = true, intKeys = false, maxEntries = 256)
         }
         type.startsWith("List<") || type.startsWith("Map<") -> {
             val list = type.startsWith("List<")
@@ -7894,7 +7909,8 @@ fun render(script: ParsedScript, types: Map<String, EngineType>, scriptResRoot: 
         val bitfield = engineEnum?.second == true || engineEnumDescriptor(containerElementType(property.type))?.second == true
         val intDictionaryKeys = hasIntegerDictionaryKeys(property.type)
         val baseUsage = if (bitfield || intDictionaryKeys || isNullableIntegerDictionary(property.type) ||
-            isNullableIntegerList(property.type) || nullableScalarElement(property.type) != null)
+            isNullableIntegerList(property.type) || nullableScalarElement(property.type) != null ||
+            property.type == "List<List<Long>>")
             "PROPERTY_USAGE_STORAGE" else "PROPERTY_USAGE_DEFAULT"
         val enumUsage = when {
             engineEnum?.second == true -> " or PROPERTY_USAGE_CLASS_IS_BITFIELD"

@@ -437,6 +437,7 @@ internal fun updatePlaceholder(placeholder: GDExtensionScriptInstancePtr, proper
                      * scene would lose the element rule. A nested container has no element rule to carry, so it
                      * refuses the whole entry — the generator never produces one.
                      */
+                    is LongRowsValue -> CValue.Prop(default)
                     is ArrayValue -> CValue.Items(
                         default.items.map { it.toContainerElement() ?: return@mapNotNull null },
                         default.elementBuiltin,
@@ -1084,6 +1085,20 @@ internal fun walkIndexed(mem: MemScope, self: GDExtensionConstVariantPtr?): List
 }
 
 internal const val MAX_LONG_ROW_SIZE = 256
+
+internal fun longRowValue(row: List<Long>): CValue.Items =
+    CValue.Items(row.map { CValue.Number(it) }, elementBuiltin = GDEXTENSION_VARIANT_TYPE_INT.toLong())
+
+internal fun boundedLongRows(rows: Collection<List<Long>>): Boolean {
+    val bounded = rows.size <= MAX_LONG_ROW_SIZE && rows.all { it.size <= MAX_LONG_ROW_SIZE }
+    if (!bounded) KotlinScriptType.count("container_fail")
+    return bounded
+}
+
+internal fun buildLongRows(mem: MemScope, rows: List<List<Long>>): VariantSlot? {
+    if (!boundedLongRows(rows)) return null
+    return CValue.Items(rows.map(::longRowValue), elementBuiltin = GDEXTENSION_VARIANT_TYPE_ARRAY.toLong()).build(mem)
+}
 
 /** Copy an Array of Array rows with exact INT cells, bounded in both dimensions. */
 internal fun readLongRows(self: GDExtensionConstVariantPtr?): List<List<Long>>? {

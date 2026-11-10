@@ -523,7 +523,7 @@ internal fun nullableStringVector2iDictionaryValue(entries: Map<String, Vector2i
 internal class IntKeyIntegerDictionaryValue(
     val entries: Map<Long, Long?>, private val nullableValues: Boolean = false,
 ) : PropValue(GDEXTENSION_VARIANT_TYPE_DICTIONARY) {
-    override fun writeInto(slot: GDExtensionVariantPtr?): Boolean = writeIntKeyDictionary(slot) {
+    override fun writeInto(slot: GDExtensionVariantPtr?): Boolean = writePropertyContainer(slot) {
         val valueType = if (nullableValues) GDEXTENSION_VARIANT_TYPE_NIL else GDEXTENSION_VARIANT_TYPE_INT
         buildIntKeyLongDictionary(this, entries, valueType)
     }
@@ -532,43 +532,49 @@ internal class IntKeyIntegerDictionaryValue(
 /** Typed INT keys and only FLOAT/NIL values, held in an independent storage snapshot. */
 internal class IntKeyDoubleDictionaryValue(val entries: Map<Long, Double?>) : PropValue(GDEXTENSION_VARIANT_TYPE_DICTIONARY) {
     override fun writeInto(slot: GDExtensionVariantPtr?): Boolean =
-        writeIntKeyDictionary(slot) { buildIntKeyNullableDoubleDictionary(this, entries) }
+        writePropertyContainer(slot) { buildIntKeyNullableDoubleDictionary(this, entries) }
 }
 
 /** Typed INT keys and only BOOL/NIL values. */
 internal class IntKeyBooleanDictionaryValue(val entries: Map<Long, Boolean?>) : PropValue(GDEXTENSION_VARIANT_TYPE_DICTIONARY) {
     override fun writeInto(slot: GDExtensionVariantPtr?): Boolean =
-        writeIntKeyDictionary(slot) { buildIntKeyNullableBooleanDictionary(this, entries) }
+        writePropertyContainer(slot) { buildIntKeyNullableBooleanDictionary(this, entries) }
 }
 
 /** Typed INT keys and text/NIL values. */
 internal class IntKeyStringDictionaryValue(val entries: Map<Long, String?>) : PropValue(GDEXTENSION_VARIANT_TYPE_DICTIONARY) {
     override fun writeInto(slot: GDExtensionVariantPtr?): Boolean =
-        writeIntKeyDictionary(slot) { buildIntKeyNullableStringDictionary(this, entries) }
+        writePropertyContainer(slot) { buildIntKeyNullableStringDictionary(this, entries) }
 }
 
 /** Typed INT keys and actual STRING_NAME/NIL values. */
 internal class IntKeyStringNameDictionaryValue(val entries: Map<Long, StringName?>) : PropValue(GDEXTENSION_VARIANT_TYPE_DICTIONARY) {
     override fun writeInto(slot: GDExtensionVariantPtr?): Boolean =
-        writeIntKeyDictionary(slot) { buildIntKeyNullableStringNameDictionary(this, entries) }
+        writePropertyContainer(slot) { buildIntKeyNullableStringNameDictionary(this, entries) }
 }
 
 internal class IntKeyNodePathDictionaryValue(val entries: Map<Long, NodePath?>) : PropValue(GDEXTENSION_VARIANT_TYPE_DICTIONARY) {
     override fun writeInto(slot: GDExtensionVariantPtr?): Boolean =
-        writeIntKeyDictionary(slot) { buildIntKeyNullableNodePathDictionary(this, entries) }
+        writePropertyContainer(slot) { buildIntKeyNullableNodePathDictionary(this, entries) }
 }
 
 internal class IntKeyVector2DictionaryValue(val entries: Map<Long, Vector2?>) : PropValue(GDEXTENSION_VARIANT_TYPE_DICTIONARY) {
     override fun writeInto(slot: GDExtensionVariantPtr?): Boolean =
-        writeIntKeyDictionary(slot) { buildIntKeyNullableVector2Dictionary(this, entries) }
+        writePropertyContainer(slot) { buildIntKeyNullableVector2Dictionary(this, entries) }
 }
 
 internal class IntKeyVector2iDictionaryValue(val entries: Map<Long, Vector2i?>) : PropValue(GDEXTENSION_VARIANT_TYPE_DICTIONARY) {
     override fun writeInto(slot: GDExtensionVariantPtr?): Boolean =
-        writeIntKeyDictionary(slot) { buildIntKeyNullableVector2iDictionary(this, entries) }
+        writePropertyContainer(slot) { buildIntKeyNullableVector2iDictionary(this, entries) }
 }
 
-private fun writeIntKeyDictionary(slot: GDExtensionVariantPtr?, build: MemScope.() -> VariantSlot?): Boolean {
+/** Bounded storage snapshot for a nested integer-row export. Every engine read rebuilds independent rows. */
+internal class LongRowsValue(val value: List<List<Long>>) : PropValue(GDEXTENSION_VARIANT_TYPE_ARRAY) {
+    override fun writeInto(slot: GDExtensionVariantPtr?): Boolean =
+        writePropertyContainer(slot) { buildLongRows(this, value) }
+}
+
+private fun writePropertyContainer(slot: GDExtensionVariantPtr?, build: MemScope.() -> VariantSlot?): Boolean {
     if (slot == null) return false
     val duplicate = Gd.variantDuplicate ?: return false
     return memScoped {
@@ -671,6 +677,9 @@ private fun readArrayProperty(
     property: ScriptProperty,
 ): PropValue? {
     if (actual != GDEXTENSION_VARIANT_TYPE_ARRAY) return null
+    if (property.elementBuiltin == GDEXTENSION_VARIANT_TYPE_ARRAY.toLong()) {
+        return readLongRows(slot)?.let(::LongRowsValue)
+    }
     // P5-96 — Callable/Signal elements: read from the live element Variants, which the CValue walk cannot carry.
     if (property.elementBuiltin == GDEXTENSION_VARIANT_TYPE_CALLABLE.toLong()) {
         val copies = ArrayList<Long>()

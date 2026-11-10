@@ -1860,19 +1860,7 @@ internal class ScriptCallFrame(
     fun returnPackedColorArray(value: PackedColorArray) =
         returnContainer(CValue.Packed(GDEXTENSION_VARIANT_TYPE_PACKED_COLOR_ARRAY, value.values.map { CValue.Prop(ColorValue(it)) }))
 
-    private fun longRowValue(row: List<Long>): CValue.Items =
-        CValue.Items(row.map { CValue.Number(it) }, elementBuiltin = GDEXTENSION_VARIANT_TYPE_INT.toLong())
-
-    private fun boundedLongRows(rows: Collection<List<Long>>): Boolean {
-        val bounded = rows.size <= MAX_LONG_ROW_SIZE && rows.all { it.size <= MAX_LONG_ROW_SIZE }
-        if (!bounded) KotlinScriptType.count("container_fail")
-        return bounded
-    }
-
-    fun returnLongRows(value: List<List<Long>>) = returnContainer {
-        if (!boundedLongRows(value)) return@returnContainer null
-        CValue.Items(value.map(::longRowValue), elementBuiltin = GDEXTENSION_VARIANT_TYPE_ARRAY.toLong()).build(this)
-    }
+    fun returnLongRows(value: List<List<Long>>) = returnContainer { buildLongRows(this, value) }
 
     fun returnLongRowMap(value: Map<String, List<Long>>) = returnContainer {
         if (!boundedLongRows(value.values)) return@returnContainer null

@@ -1507,11 +1507,22 @@ class WrongSyntaxHighlightingArgument : GodotScript() {
      "    @Export var rows: Map<String, List<Long>> = mapOf()\n"
      "}\n",
      "has no Inspector widget on this boundary yet"),
-    ("nested-long-rows-export",
-     "class TmpNestedLongRowsExport : GodotScript() {\n"
-     "    @Export var rows: List<List<Long>> = listOf()\n"
+    ("nested-long-rows-export-computed-cell",
+     "class TmpNestedLongRowsExportComputedCell : GodotScript() {\n"
+     "    private val value = 1L\n"
+     "    @Export var rows: List<List<Long>> = listOf(listOf(value))\n"
      "}\n",
-     "has no Inspector widget on this boundary yet"),
+     "must be an integer literal"),
+    ("nested-long-rows-export-too-many-rows",
+     "class TmpNestedLongRowsExportTooManyRows : GodotScript() {\n"
+     "    @Export var rows: List<List<Long>> = listOf(" + ", ".join(["listOf(0L)"] * 257) + ")\n"
+     "}\n",
+     "exceeds 256 entries in the outer list or an integer row"),
+    ("nested-long-rows-export-too-many-cells",
+     "class TmpNestedLongRowsExportTooManyCells : GodotScript() {\n"
+     "    @Export var rows: List<List<Long>> = listOf(listOf(" + ", ".join(["0L"] * 257) + "))\n"
+     "}\n",
+     "exceeds 256 entries in the outer list or an integer row"),
     # P5-30/matrix 2.6 — `Int`/`Float`/`Short`/`Byte` cross (range-checked, narrowed); a default that does not fit
     # the declared width is refused at the declaration rather than left to the compiler.
     ("byte-default-out-of-range",
