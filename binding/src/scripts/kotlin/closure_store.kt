@@ -366,3 +366,26 @@ internal inline fun <reified T> continuationModuleOpaqueReifiedSubject(enabled: 
         is T -> block(hit)
         else -> block(miss)
     }
+
+internal inline fun continuationModuleLongIntRange(selector: Long, start: Long, end: Long, offset: Int,
+                                                   hit: Long, miss: Long, block: (Long) -> Long): Long =
+    when (selector) {
+        in (start + offset)..<(end - offset) -> block(hit)
+        else -> block(miss)
+    }
+
+internal inline fun continuationModuleIntLongRange(selector: Long, scale: Int, factor: Long, offset: Int,
+                                                   end: Long, hit: Long, miss: Long, block: (Long) -> Long): Long =
+    when (selector) {
+        in (scale * factor)..(offset + end) -> block(hit)
+        else -> block(miss)
+    }
+
+internal inline fun continuationModuleOpaqueMixedRange(selector: Long, start: Long, end: Long,
+                                                        hit: Long, miss: Long, offset: () -> Int,
+                                                        block: (Long) -> Long): Long =
+    when (selector) {
+        3L -> block(miss)
+        in (start + offset())..end -> block(hit)
+        else -> block(miss)
+    }

@@ -537,6 +537,21 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 return isRangeEndpoint(operation.getArguments().get(0), context.getIrBuiltIns().getIntType(),
                                        "kotlin.Int", parameters);
             }
+            if (owner.equals("kotlin.Long") && operation.getArguments().size() == 2) {
+                // Mixed Int/Long arithmetic has a Long result. Check each
+                // operand at its own width and retain Kotlin's original overflow.
+                var left = operation.getArguments().get(0);
+                var right = operation.getArguments().get(1);
+                var intType = context.getIrBuiltIns().getIntType();
+                if (left != null && left.getType().equals(intType) && isBasicIntegerArithmetic(operation, "kotlin.Int")) {
+                    return isRangeEndpoint(left, intType, "kotlin.Int", parameters) &&
+                        isRangeEndpoint(right, type, owner, parameters);
+                }
+                if (right != null && right.getType().equals(intType) && isBasicIntegerArithmetic(operation, owner)) {
+                    return isRangeEndpoint(left, type, owner, parameters) &&
+                        isRangeEndpoint(right, intType, "kotlin.Int", parameters);
+                }
+            }
             if (isNamedCall(operation, owner + ".shl", 2) || isNamedCall(operation, owner + ".shr", 2) ||
                 isNamedCall(operation, owner + ".ushr", 2)) {
                 // Both receiver widths take an Int distance. Keep Kotlin's original
@@ -549,8 +564,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 // A literal nonzero divisor proves there is no divide-by-zero path.
                 // Keep the resolved operation so Kotlin also owns signed overflow.
                 if (!isNonzeroRangeDivisor(operation.getArguments().get(1), owner)) return false;
-            } else if (!isNamedCall(operation, owner + ".plus", 2) && !isNamedCall(operation, owner + ".minus", 2) &&
-                !isNamedCall(operation, owner + ".times", 2) &&
+            } else if (!isBasicIntegerArithmetic(operation, owner) &&
                 !isNamedCall(operation, owner + ".and", 2) &&
                 !isNamedCall(operation, owner + ".or", 2) &&
                 !isNamedCall(operation, owner + ".xor", 2) &&
@@ -559,6 +573,11 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 return false;
             }
             return operation.getArguments().stream().allMatch(operand -> isRangeEndpoint(operand, type, owner, parameters));
+        }
+
+        private static boolean isBasicIntegerArithmetic(IrCall call, String owner) {
+            return isNamedCall(call, owner + ".plus", 2) || isNamedCall(call, owner + ".minus", 2) ||
+                isNamedCall(call, owner + ".times", 2);
         }
 
         private static boolean isNonzeroRangeDivisor(IrExpression divisor, String owner) {

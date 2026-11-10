@@ -5549,6 +5549,24 @@ def verify_debugger_break(log_name="debugger-break"):
         "parameterized-reified-locals", "kotlin_continuation_parameterized_reified_locals", parameterized_reified_sites * 7,
         parameterized_reified_snapshots, "BREAK_CONTINUATION_PARAMETERIZED_REIFIED_LOCALS [182, 183, 176, 185, 178, 203, 199]")
 
+    mixed_integer_range_sites = tuple(next(i + 1 for i, line in enumerate(source)
+                                             if line.strip() == f"continuation{kind}RangeScalar(count + calls + delta),")
+                                        for kind in ("LongInt", "IntLong", "OpaqueMixed"))
+    mixed_integer_range_snapshots = []
+    for n in range(-3, 4):
+        long_int_count = 11 if n <= 1 else 13
+        int_long_count = 17 if n >= -2 else 19
+        first, second = 2 * long_int_count + 8, 2 * int_long_count + 9
+        reads, opaque_count = (1, 23) if n != 3 else (0, 29)
+        mixed_integer_range_snapshots.extend([
+            f"n: {n}\ncalls: 1\ncount: {long_int_count}\ndelta: 7",
+            f"n: {n}\ncalls: 2\nfirst: {first}\ncount: {int_long_count}\ndelta: 7",
+            f"n: {n}\ncalls: 2\nfirst: {first}\nsecond: {second}\nreads: {reads}\ncount: {opaque_count}\ndelta: 2",
+        ])
+    verify_continuation_locals(
+        "mixed-integer-range-locals", "kotlin_continuation_mixed_integer_range_locals", mixed_integer_range_sites * 7,
+        mixed_integer_range_snapshots, "BREAK_CONTINUATION_MIXED_INTEGER_RANGE_LOCALS [134, 131, 132, 133, 134, 139, 151]")
+
     # P5-127 — brace-less bodies and when-branch bodies are breakpoint sites (each wrapped as `kotlin.run { hook; … }`),
     # and the answers are the ones the unhooked code gives: an `else` body, a `when` branch value, a `while` body and a
     # `continue` all stop, with their locals, and kotlin_branches still answers big:4:33 / small:0:33 / negative.

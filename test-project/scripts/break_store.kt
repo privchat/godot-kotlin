@@ -1529,6 +1529,41 @@ class BreakStore : GodotScript() {
         return first + second + third + calls + reads + count
     }
 
+    private fun continuationLongIntRangeScalar(value: Long): Long = value
+    private fun continuationIntLongRangeScalar(value: Long): Long = value
+    private fun continuationOpaqueMixedRangeScalar(value: Long): Long = value
+
+    fun kotlin_continuation_mixed_integer_range_locals(n: Long): Long {
+        var count = n
+        var calls = 0L
+        val first = continuationModuleLongIntRange(n, Long.MAX_VALUE, 3L, 1, 11L, 13L) { count ->
+            var delta = 2L
+            val subtotal = listOf(
+                run { calls += 1L; delta += 5L; count },
+                continuationLongIntRangeScalar(count + calls + delta),
+            ).sum()
+            subtotal
+        }
+        val second = continuationModuleIntLongRange(n, -2, 1L, 1, 2L, 17L, 19L) { count ->
+            var delta = 2L
+            val subtotal = listOf(
+                run { calls += 1L; delta += 5L; count },
+                continuationIntLongRangeScalar(count + calls + delta),
+            ).sum()
+            subtotal
+        }
+        var reads = 0L
+        val third = continuationModuleOpaqueMixedRange(n, -6L, 2L, 23L, 29L, { reads += 1L; 2 }) { count ->
+            var delta = 2L
+            val subtotal = listOf(
+                run { calls += 1L; delta += 5L; count },
+                continuationOpaqueMixedRangeScalar(count + calls + delta),
+            ).sum()
+            subtotal
+        }
+        return first + second + third + calls + reads + count
+    }
+
 }
 
 private class ContinuationEqualitySubject(private val value: Int, private val onRead: () -> Unit) {
