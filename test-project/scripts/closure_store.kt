@@ -412,3 +412,26 @@ internal inline fun continuationModuleOpaqueQuotientRange(selector: Long, start:
         in (start / divisor())..end -> block(hit)
         else -> block(miss)
     }
+
+internal inline fun continuationModuleComputedCharRange(selector: Char, start: Char, end: Char, offset: Int,
+                                                        hit: Long, miss: Long, block: (Long) -> Long): Long =
+    when (selector) {
+        in (start + offset)..<(end - offset) -> block(hit)
+        else -> block(miss)
+    }
+
+internal inline fun continuationModuleWrappedCharRange(selector: Char, start: Char, end: Char, offset: Int,
+                                                       hit: Long, miss: Long, block: (Long) -> Long): Long =
+    when (selector) {
+        in (start + offset)..(end - offset) -> block(hit)
+        else -> block(miss)
+    }
+
+internal inline fun continuationModuleOpaqueCharRange(selector: Char, start: Char, end: Char,
+                                                      hit: Long, miss: Long, offset: () -> Int,
+                                                      block: (Long) -> Long): Long =
+    when (selector) {
+        '\uffff' -> block(miss)
+        in (start + offset())..end -> block(hit)
+        else -> block(miss)
+    }

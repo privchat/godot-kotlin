@@ -526,7 +526,16 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if (endpoint == null || !endpoint.getType().equals(type)) return false;
             if (endpoint instanceof IrConst) return true;
             if (endpoint instanceof IrGetValue read) return parameters.contains(read.getSymbol().getOwner());
-            if (!(endpoint instanceof IrCall operation) || owner.equals("kotlin.Char")) return false;
+            if (!(endpoint instanceof IrCall operation)) return false;
+            if (owner.equals("kotlin.Char")) {
+                // These built-ins take an Int offset and return a wrapping Char.
+                // Char.minus(Char) returns Int and cannot be this endpoint.
+                if (!isNamedCall(operation, "kotlin.Char.plus", 2) &&
+                    !isNamedCall(operation, "kotlin.Char.minus", 2)) return false;
+                return isRangeEndpoint(operation.getArguments().get(0), type, owner, parameters) &&
+                    isRangeEndpoint(operation.getArguments().get(1), context.getIrBuiltIns().getIntType(),
+                                    "kotlin.Int", parameters);
+            }
             // Prove the original primitive conversion's input at its own width.
             // Leave narrowing and sign extension to the resolved Kotlin operation.
             if (owner.equals("kotlin.Int") && isNamedCall(operation, "kotlin.Long.toInt", 1)) {

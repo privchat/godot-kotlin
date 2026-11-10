@@ -1599,6 +1599,51 @@ class BreakStore : GodotScript() {
         return first + second + third + calls + reads + count
     }
 
+    private fun continuationComputedCharRangeScalar(value: Long): Long = value
+    private fun continuationWrappedCharRangeScalar(value: Long): Long = value
+    private fun continuationOpaqueCharRangeScalar(value: Long): Long = value
+
+    private fun continuationCharRangeSelector(n: Long): Char = when (n) {
+        0L -> '\u0000'
+        1L -> 'a'
+        2L -> 'b'
+        3L -> 'c'
+        4L -> 'd'
+        5L -> 'β'
+        else -> '\uffff'
+    }
+
+    fun kotlin_continuation_computed_char_range_locals(n: Long): Long {
+        var count = n
+        var calls = 0L
+        val first = continuationModuleComputedCharRange(continuationCharRangeSelector(n), 'a', 'e', 1, 11L, 13L) { count ->
+            var delta = 2L
+            val subtotal = listOf(
+                run { calls += 1L; delta += 5L; count },
+                continuationComputedCharRangeScalar(count + calls + delta),
+            ).sum()
+            subtotal
+        }
+        val second = continuationModuleWrappedCharRange(continuationCharRangeSelector(n), '\uffff', 'b', 1, 17L, 19L) { count ->
+            var delta = 2L
+            val subtotal = listOf(
+                run { calls += 1L; delta += 5L; count },
+                continuationWrappedCharRangeScalar(count + calls + delta),
+            ).sum()
+            subtotal
+        }
+        var reads = 0L
+        val third = continuationModuleOpaqueCharRange(continuationCharRangeSelector(n), 'a', 'd', 23L, 29L, { reads += 1L; 0 }) { count ->
+            var delta = 2L
+            val subtotal = listOf(
+                run { calls += 1L; delta += 5L; count },
+                continuationOpaqueCharRangeScalar(count + calls + delta),
+            ).sum()
+            subtotal
+        }
+        return first + second + third + calls + reads + count
+    }
+
 }
 
 private class ContinuationEqualitySubject(private val value: Int, private val onRead: () -> Unit) {
