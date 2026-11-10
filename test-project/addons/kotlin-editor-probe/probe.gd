@@ -1400,6 +1400,53 @@ func _verify_container_literal_defaults() -> void:
 	print("EDITOR_CONTAINER_LITERAL_DEFAULTS typed=", typed, " seeded=", seeded)
 	_check(typed and seeded, "editor placeholder did not seed typed scalar and math containers")
 
+func _verify_exact_int64_inspector() -> void:
+	var resource := Resource.new()
+	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
+	var initial := [9007199254740992, null]
+	var expected := [9007199254740993, -9223372036854775807 - 1, null, 9223372036854775807]
+	var name := &"exactIntegerList"
+	var inspector := EditorInterface.get_inspector()
+	EditorInterface.inspect_object(resource)
+	await _until(func(): return inspector.find_child("KotlinExactInt64List", true, false) != null)
+	var field := inspector.find_child("KotlinExactInt64List", true, false) as LineEdit
+	var mounted: bool = field != null and field.text == "9007199254740992, null" and resource.get(name) == initial
+	if not mounted:
+		_check(false, "exact Int64 Inspector field did not mount with its signed decimal values")
+		return
+	var field_id := field.get_instance_id()
+	var stock_hidden := not _property_rows(inspector).has("optionalLongs")
+	var refused := true
+	var too_many := PackedStringArray()
+	too_many.resize(257)
+	too_many.fill("0")
+	for invalid in ["9223372036854775808", "-9223372036854775809", "1e3", "0,,1", "1,", ",".join(too_many), "0".repeat(8193)]:
+		field.text_submitted.emit(invalid)
+		refused = refused and resource.get(name) == initial
+	field.text_submitted.emit("9007199254740993, -9223372036854775808, null, 9223372036854775807")
+	var exact: bool = resource.get(name) == expected
+	var manager := get_undo_redo()
+	var history := manager.get_history_undo_redo(manager.get_object_history_id(resource))
+	var undo := false
+	var redo := false
+	if history != null and history.has_undo():
+		history.undo()
+		undo = resource.get(name) == initial
+		history.redo()
+		redo = resource.get(name) == expected
+	var path := "user://p5-278-exact-int64-inspector-%d.tres" % OS.get_process_id()
+	var saved := ResourceSaver.save(resource, path) == OK
+	var loaded := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) if saved else null
+	var persisted: bool = loaded != null and loaded.get(name) == expected
+	var deleted := saved and DirAccess.remove_absolute(path) == OK
+	EditorInterface.inspect_object(null)
+	await _frames(4)
+	var cleaned := deleted and not is_instance_id_valid(field_id)
+	print("EDITOR_EXACT_INT64_LIST mounted=", mounted, " stock_hidden=", stock_hidden, " exact=", exact, " refused=", refused,
+		" undo=", undo, " redo=", redo, " persisted=", persisted, " cleaned=", cleaned)
+	_check(mounted and stock_hidden and exact and refused and undo and redo and persisted and cleaned,
+		"exact Int64 Inspector edit, refusal, undo/redo, persistence or cleanup failed")
+
 func _verify() -> void:
 	# P5-159 — as in _verify_tool: wait for the edited scene, bounded, rather than a fixed 10 frames.
 	await _frames(10)
@@ -1449,6 +1496,7 @@ func _verify() -> void:
 		else:
 			_check(false, "editor scene reload failed")
 		await _verify_engine_enum_exports()
+		await _verify_exact_int64_inspector()
 		_verify_container_literal_defaults()
 		var probe = KotlinScript.new()
 		var state: String = probe.probe_state()

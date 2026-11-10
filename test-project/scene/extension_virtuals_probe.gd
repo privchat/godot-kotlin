@@ -655,6 +655,22 @@ func _nullable_enum_list_export() -> void:
 	_check(defaults and detached and rejected and method and released and persisted and cleaned,
 		"nullable enum list export lost NIL positions, exact values, atomic writes or persistence")
 
+func _exact_int64_export_runtime() -> void:
+	var resource := Resource.new()
+	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
+	var name := &"exactIntegerList"
+	var storage := false
+	for info in resource.get_property_list():
+		if info.name == name:
+			storage = (info.hint_string == "godot_kotlin:nullable_int64_list"
+				and (int(info.usage) & (PROPERTY_USAGE_STORAGE | PROPERTY_USAGE_EDITOR)) == PROPERTY_USAGE_STORAGE)
+	var values := [9007199254740993, -9223372036854775807 - 1, null, 9223372036854775807]
+	var default_ok: bool = resource.get(name) == [9007199254740992, null]
+	resource.set(name, values)
+	var exact: bool = resource.get(name) == values
+	print("EXTENSION_EXACT_INT64_LIST storage_only=", storage, " defaults=", default_ok, " exact=", exact)
+	_check(storage and default_ok and exact, "opt-in Inspector field changed the runtime Int64 storage contract")
+
 func _nullable_integer_collections() -> void:
 	var resource := Resource.new()
 	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
@@ -2240,6 +2256,7 @@ func _enum_resource() -> void:
 	_string_key_nullable_enum_export()
 	_nullable_enum_list_export()
 	_nullable_integer_collections()
+	_exact_int64_export_runtime()
 	_nullable_double_collections()
 	_int_key_nullable_double_collections()
 	_nullable_boolean_collections()

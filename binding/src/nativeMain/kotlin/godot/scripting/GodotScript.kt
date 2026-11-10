@@ -13,10 +13,10 @@ import kotlin.reflect.KFunction4
  */
 
 /**
- * Marks an exported property.
+ * Marks an exported property. [exactInt64Inspector] opts a writable List<Long?> into the editor's decimal text field.
  */
 @Target(AnnotationTarget.PROPERTY)
-annotation class Export(val range: String = "")
+annotation class Export(val range: String = "", val exactInt64Inspector: Boolean = false)
 
 /**
  * Publishes the script class under its own name as a global class (P1-8) — the Kotlin spelling of GDScript's

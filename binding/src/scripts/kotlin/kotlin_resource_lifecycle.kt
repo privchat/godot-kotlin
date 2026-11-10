@@ -45,6 +45,7 @@ class KotlinResourceLifecycle : Resource() {
         null,
     )
     @Export var nullableErrorList: List<GodotError?> = listOf()
+    @Export(exactInt64Inspector = true) var exactIntegerList: List<Long?> = listOf(9007199254740992L, null)
     @Export var optionalLongs: List<Long?> = listOf(null, -13L, 0L)
     @Export var optionalNamedLongs: Map<String, Long?> = mapOf("missing" to null, "value" to -13L)
     @Export var optionalIndexedLongs: Map<Long, Long?> = mapOf()

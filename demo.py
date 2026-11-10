@@ -28,7 +28,7 @@ BUILT = BUILD_DIR / "bin/macosArm64/debugShared/libgodot_kotlin_binding.dylib"
 DEPLOYED = DEMO / "addons/godot-kotlin/bin/debug/libgodot_kotlin_binding.dylib"
 PRODUCT = BUILD_DIR / "macos/KotlinDodge.app"
 ADDON_FILES = ("plugin.cfg", "godot_kotlin.gdextension", "kotlin_editor_plugin.gd", "kotlin_export_plugin.gd",
-               "kotlin_build_panel.gd")
+               "kotlin_build_panel.gd", "kotlin_exact_int64_inspector.gd")
 
 
 def sync_addon():

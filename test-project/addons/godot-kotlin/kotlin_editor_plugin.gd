@@ -15,14 +15,18 @@ extends EditorPlugin
 # as a list, and "open at file:line".
 
 const KotlinExportPlugin := preload("res://addons/godot-kotlin/kotlin_export_plugin.gd")
+const KotlinExactInt64Inspector := preload("res://addons/godot-kotlin/kotlin_exact_int64_inspector.gd")
 const KotlinBuildPanel := preload("res://addons/godot-kotlin/kotlin_build_panel.gd")
 
 var _export_plugin: EditorExportPlugin = null
+var _exact_int64_inspector: EditorInspectorPlugin = null
 var _build_panel: Control = null
 
 func _enter_tree() -> void:
 	_export_plugin = KotlinExportPlugin.new()
 	add_export_plugin(_export_plugin)
+	_exact_int64_inspector = KotlinExactInt64Inspector.new()
+	add_inspector_plugin(_exact_int64_inspector)
 	_build_panel = KotlinBuildPanel.new()
 	add_control_to_bottom_panel(_build_panel, "Kotlin Build")
 	Engine.set_meta("godot_kotlin_build_panel", _build_panel)
@@ -46,6 +50,9 @@ func show_build_panel() -> void:
 		make_bottom_panel_item_visible(_build_panel)
 
 func _exit_tree() -> void:
+	if _exact_int64_inspector != null:
+		remove_inspector_plugin(_exact_int64_inspector)
+		_exact_int64_inspector = null
 	if _export_plugin != null:
 		remove_export_plugin(_export_plugin)
 		_export_plugin = null

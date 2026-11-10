@@ -1525,6 +1525,7 @@ class ParsedProperty(
      * ([setterOwnershipEdits]) instead of appended as a second setter.
      */
     val setterBody: IntRange? = null,
+    val exactInt64Inspector: Boolean = false,
 )
 
 /**
@@ -5967,7 +5968,16 @@ fun parseExportProperty(c: Cursor, writable: Boolean, baseType: String, export: 
     // An empty string means "no range"; the refusal case sets `c.failed`. Returning null for "no range" — which an
     // earlier draft did — makes a bare `@Export` look like a failed parse, and the file then drops out of the
     // registry without a message.
-    val range = readExportRange(c, export)
+    val arguments = c.annotationArguments(export)
+    val exactInt64Option = arguments.map { it.text }.let {
+        it == listOf("exactInt64Inspector", "=", "true") || it == listOf("exactInt64Inspector", "=", "false")
+    }
+    val exactInt64Inspector = exactInt64Option && arguments[2].text == "true"
+    if (exactInt64Inspector && (!writable || declared != "List<Long?>")) {
+        c.failAt(nameToken, "exactInt64Inspector requires a writable List<Long?> export")
+        return null
+    }
+    val range = if (exactInt64Option) "" else readExportRange(c, export)
     if (c.failed) return null
     val nullable = declared.endsWith("?")
     val rawType = declared.removeSuffix("?")
@@ -6087,6 +6097,7 @@ fun parseExportProperty(c: Cursor, writable: Boolean, baseType: String, export: 
     return ParsedProperty(
         name, type, literal, range.takeIf { it.isNotEmpty() }, writable, declarationEnd = declarationEnd,
         customAccessors = accessors, elementNullable = elementNullable, setterBody = accessorInfo.setterBody,
+        exactInt64Inspector = exactInt64Inspector,
     )
 }
 
@@ -6197,8 +6208,7 @@ fun readExportRange(c: Cursor, export: Annotation): String {
     ) {
         c.failAt(
             c.toks[export.argsStart],
-            "@Export supports only `range = \"min,max,step\"` today (a hint the generator dropped would be an " +
-                "Inspector slider the author believes exists)",
+            "@Export supports `range = \"min,max,step\"` or `exactInt64Inspector = true` as a single named option",
         )
         return ""
     }
@@ -6912,7 +6922,7 @@ fun ParsedProperty.ownedBy(
 ): ParsedProperty =
     ParsedProperty(
         name, type, literal, range, writable, open, overrides, final, owner, fileName, line, declarationEnd,
-        customAccessors, elementNullable, setterBody,
+        customAccessors, elementNullable, setterBody, exactInt64Inspector,
     )
 
 /**
@@ -7956,6 +7966,8 @@ fun render(script: ParsedScript, types: Map<String, EngineType>, scriptResRoot: 
         if (property.range != null) {
             line("            hint = PROPERTY_HINT_RANGE,")
             line("            hintString = \"${property.range}\",")
+        } else if (property.exactInt64Inspector) {
+            line("            hintString = \"godot_kotlin:nullable_int64_list\",")
         } else if (shape.hint.isNotEmpty()) {
             line("            hint = ${shape.hint},")
             line("            hintString = \"${shape.hintString}\",")
