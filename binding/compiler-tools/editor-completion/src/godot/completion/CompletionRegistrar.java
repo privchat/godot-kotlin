@@ -455,9 +455,10 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
             }
             if (!entry.packed()) argumentTypes.add(new ArgumentTypes(actual, formal));
             // Keep projected arguments and resolved lambdas for the final subtype check.
-            // Only the existing invariant proof may supply bindings.
+            // Only the invariant proof may supply bindings. The final subtype check also
+            // checks container nullability.
             if (entry.trailingLambda() || !unresolvedContextType(formal)
-                    || !(formal instanceof ConeClassLikeType shape) || ConeTypeUtilsKt.isMarkedOrFlexiblyNullable(shape)) continue;
+                    || !(formal instanceof ConeClassLikeType shape)) continue;
             // Matching the pattern against itself identifies the same nested invariant
             // slots that must match the actual type. Other slots only constrain validation.
             var expected = new LinkedHashMap<FirTypeParameterSymbol, ConeKotlinType>();
