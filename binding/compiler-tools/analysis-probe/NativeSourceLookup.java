@@ -102,7 +102,8 @@ public final class NativeSourceLookup {
     private static boolean isLiteral(KtExpression expression) {
         if (expression instanceof KtConstantExpression constant) {
             var token = constant.getNode().getElementType();
-            return token == KtNodeTypes.INTEGER_CONSTANT || token == KtNodeTypes.BOOLEAN_CONSTANT;
+            return token == KtNodeTypes.INTEGER_CONSTANT || token == KtNodeTypes.BOOLEAN_CONSTANT
+                    || token == KtNodeTypes.FLOAT_CONSTANT;
         }
         return expression instanceof KtStringTemplateExpression string && !string.hasInterpolation();
     }
@@ -141,6 +142,13 @@ public final class NativeSourceLookup {
         if (literal instanceof KtStringTemplateExpression) return session.isStringType(type);
         if (!(literal instanceof KtConstantExpression constant)) return false;
         if (constant.getNode().getElementType() == KtNodeTypes.BOOLEAN_CONSTANT) return session.isBooleanType(type);
-        return constant.getText().endsWith("L") ? session.isLongType(type) : session.isIntType(type);
+        var text = constant.getText();
+        if (constant.getNode().getElementType() == KtNodeTypes.FLOAT_CONSTANT) {
+            var number = text.replace("_", "");
+            boolean single = number.endsWith("f") || number.endsWith("F");
+            return single ? session.isFloatType(type) && Float.isFinite(Float.parseFloat(number))
+                    : session.isDoubleType(type) && Double.isFinite(Double.parseDouble(number));
+        }
+        return text.endsWith("L") ? session.isLongType(type) : session.isIntType(type);
     }
 }
