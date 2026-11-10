@@ -1,0 +1,5 @@
+string baseline=fir current=selected indexed answers_equal=true 1 navigateNow indexed-0.kt 2
+int baseline=fir current=selected indexed answers_equal=true 1 navigateNow indexed-0.kt 3
+wrong baseline=fir current=declined answers_equal=true no_answer
+long baseline=fir current=declined answers_equal=true 1 longsOnly indexed-0.kt 5
+vararg baseline=fir current=declined answers_equal=true 1 varargOnly indexed-0.kt 6

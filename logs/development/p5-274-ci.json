@@ -1,0 +1,50 @@
+{
+  "commit": "3a4eb5d64021239f71aab23b25f34b5be9b4e5b8",
+  "steps": [
+    {
+      "command": "dev.py setup --from {tools}",
+      "exit": 0,
+      "seconds": 2,
+      "log": "logs/development/p5-274-ci/ci-dev-setup.log"
+    },
+    {
+      "command": "dev.py build",
+      "exit": 0,
+      "seconds": 103,
+      "log": "logs/development/p5-274-ci/ci-dev-build.log"
+    },
+    {
+      "command": "dev.py verify-native-only",
+      "exit": 0,
+      "seconds": 70,
+      "log": "logs/development/p5-274-ci/ci-dev-verify-native-only.log"
+    },
+    {
+      "command": "dev.py check --headless",
+      "exit": 0,
+      "seconds": 2263,
+      "log": "logs/development/p5-274-ci/ci-dev-check.log"
+    },
+    {
+      "command": "dev.py export-macos",
+      "exit": 0,
+      "seconds": 43,
+      "log": "logs/development/p5-274-ci/ci-dev-export-macos.log"
+    },
+    {
+      "command": "dev.py export-macos-release",
+      "exit": 0,
+      "seconds": 168,
+      "log": "logs/development/p5-274-ci/ci-dev-export-macos-release.log"
+    },
+    {
+      "command": "demo.py check --headless",
+      "exit": 0,
+      "seconds": 59,
+      "log": "logs/development/p5-274-ci/ci-demo-check.log"
+    }
+  ],
+  "mode": "headless",
+  "window_checks_skipped": true,
+  "passed": true
+}

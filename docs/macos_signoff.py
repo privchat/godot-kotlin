@@ -101,6 +101,15 @@ for row, evidence in {
     status, previous, gap = rows[row]
     rows[row] = status, f'{previous}。{evidence}', gap
 
+for row, evidence in {
+    '1.15': 'P5-274 通过 GLTFDocument 实际生成场景触发 Kotlin 节点导入虚回调，验证分离 JSON 快照、拒绝和注销，见 p5-274-gltf-runtime.log。',
+    '3.9': 'P5-274 验证独立仓库根授权下 512 个合并基的冲突预览与应用，并拒绝 513 个合并基和 65 棵不同树，见 p5-274-vcs.json。',
+    '5.1': 'P5-274 实测计算型 Boolean when 主体及标签的 21 个有序停点。',
+    '5.4': 'P5-274 实测十四次局部值刷新及七次含副作用标签的语句快照，见 p5-274-debugger-computed-boolean-cases-locals.log。',
+}.items():
+    status, previous, gap = rows[row]
+    rows[row] = status, f'{previous}。{evidence}', gap
+
 titles={}
 for line in open('docs/CSHARP_PARITY_MATRIX.md',encoding='utf-8'):
     m=re.match(r'\| (\d+\.\d+) ([^|]*)\|', line)
