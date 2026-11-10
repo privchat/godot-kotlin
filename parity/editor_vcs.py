@@ -258,7 +258,9 @@ func _run() -> void:
                 if check_other and name == other:
                     other_matches += 1
                 if name in ["preview-symlink.txt", "preview-ignored.txt", "preview-large.txt", "preview-folder/"] \
-                    or (name == "preview-folder/sibling.txt" and mode != "unstage"):
+                    or (name == "preview-folder/sibling.txt" and mode != "unstage") \
+                    or name in ["approved-dir/ignored.txt", "approved-dir/link.txt",
+                        "approved-dir/large.txt", "approved-dir/nested/hidden.txt"]:
                     refused = false
         elif node is Button and node.accessibility_name == "Unstage all changes":
             unstage_button = node
@@ -591,6 +593,67 @@ def verify_selected_untracked_file(engine, scratch, extension_dir):
     return outcomes
 
 
+def verify_selected_untracked_directory(engine, scratch, extension_dir):
+    project = scratch / "selected-untracked-directory"
+    prepare(project, extension_dir, True)
+    git(project, "reset", "--hard", "-q")
+    (project / "addons/probe/probe.gd").write_text(UNTRACKED_PROBE)
+    (project / ".git/info/exclude").write_text(
+        "preview_case\npreview_path\npreview_other\npreview_other_visible\nignored.txt\n")
+    directory = project / "approved-dir"
+    directory.mkdir()
+    path = "approved-dir/first.txt"
+    other = "approved-dir/second.txt"
+    contents = "preview line one\npreview line two\n"
+    (project / path).write_text(contents)
+    (project / other).write_text("second file")
+    (directory / "ignored.txt").write_text("ignored")
+    (directory / "large.txt").write_bytes(b"x" * 256_001)
+    (directory / "link.txt").symlink_to("first.txt")
+    (directory / "nested").mkdir()
+    (directory / "nested/hidden.txt").write_text("deeper file")
+    (project / "directory-link").symlink_to(directory.name)
+    (project / "preview_path").write_text(path)
+    (project / "preview_other").write_text(other)
+    head = git(project, "rev-parse", "HEAD")
+    index = (project / ".git/index").read_bytes()
+    root_key = "GODOT_KOTLIN_VCS_SHOW_UNTRACKED_ROOT"
+    directory_key = "GODOT_KOTLIN_VCS_SHOW_UNTRACKED_DIR"
+    options = {root_key: str(project.resolve()), directory_key: directory.name}
+    outcomes = {}
+
+    def check(name, visible, grants):
+        (project / "preview_case").write_text("discard" if visible else "hide")
+        expected_other = project / "preview_other_visible"
+        if visible:
+            expected_other.touch()
+        else:
+            expected_other.unlink(missing_ok=True)
+        print("VCS_SELECTED_UNTRACKED_DIR case=" + name, flush=True)
+        result = run(engine, project, "--editor", write=True, launch_options=grants)
+        count = int(visible)
+        marker = f"VCS_MULTI_UNTRACKED primary_rows={count} secondary_rows={count} ok=true"
+        assert marker in result["output"] and "ERROR:" not in result["output"], result["output"]
+        assert (not visible or "KotlinGitStatus refused operation:" in result["output"])
+        assert git(project, "rev-parse", "HEAD") == head and (project / ".git/index").read_bytes() == index
+        assert (project / path).read_text() == contents and (project / other).read_text() == "second file"
+        outcomes[name] = {"exit": result["exit"], "witness": [marker]}
+
+    check("no-root", False, {directory_key: directory.name})
+    check("symlink", False, {**options, directory_key: "directory-link"})
+    check("traversal", False, {**options, directory_key: "../approved-dir"})
+    check("selected", True, options)
+    for i in range(15):
+        (directory / f"candidate-{i:02}.txt").touch()
+    check("too-many-files", False, options)
+    for i in range(15):
+        (directory / f"candidate-{i:02}.txt").unlink()
+    for i in range(128):
+        (directory / f"ignored-folder-{i:03}").mkdir()
+    check("too-many-entries", False, options)
+    return outcomes
+
+
 def verify_transport(engine, scratch, extension_dir, *, bare_name="transport.git"):
     project = scratch / "transport-worktree"
     bare = scratch / bare_name
@@ -873,6 +936,7 @@ def main() -> int:
         assert not list(scratch.rglob(FILE_SHELL_MARKER)), "file URL triggered shell substitution"
         untracked_preview = verify_untracked_preview(engine, scratch, args.extension_dir)
         selected_untracked = verify_selected_untracked_file(engine, scratch, args.extension_dir)
+        selected_untracked_directory = verify_selected_untracked_directory(engine, scratch, args.extension_dir)
     positive_buffer = "VCS_BUFFER_DIFF positive=true identical_dispatch=true rows=true clean=true refused=true disk_unchanged=true ok=true"
     negative_buffer = positive_buffer.replace("positive=true", "positive=false")
     refusal_markers = ("VCS_EDITOR positive=false", negative_buffer, "KotlinGitStatus refused initialization",
@@ -919,6 +983,7 @@ def main() -> int:
         "public_indexed_buffer_diff_verified": True,
         "untracked_preview": untracked_preview,
         "selected_untracked": selected_untracked,
+        "selected_untracked_directory": selected_untracked_directory,
         "file_remote_transport": transport,
         "file_remote_encoded_space_transport": encoded_transport,
         "file_remote_encoded_reserved_transport": reserved_transport,

@@ -17,6 +17,7 @@ import kotlinx.cinterop.*
 import platform.posix.AF_INET6
 import platform.posix.AI_NUMERICHOST
 import platform.posix.PATH_MAX
+import platform.posix.O_DIRECTORY
 import platform.posix.O_NOFOLLOW
 import platform.posix.O_NONBLOCK
 import platform.posix.O_RDONLY
@@ -33,6 +34,8 @@ import platform.posix.X_OK
 import platform.posix.access
 import platform.posix.addrinfo
 import platform.posix.close
+import platform.posix.closedir
+import platform.posix.fdopendir
 import platform.posix.fclose
 import platform.posix.feof
 import platform.posix.ferror
@@ -48,6 +51,7 @@ import platform.posix.lstat
 import platform.posix.mkdtemp
 import platform.posix.open
 import platform.posix.realpath
+import platform.posix.readdir
 import platform.posix.rmdir
 import platform.posix.stat
 import platform.posix.unlink
@@ -532,6 +536,7 @@ private fun previewableUntrackedFile(project: String, path: String): Boolean = m
 }
 
 private const val maxSelectedUntrackedFiles = 16
+private const val maxSelectedDirectoryEntries = 128
 
 private fun selectedUntrackedFiles(project: String): MutableSet<String> {
     val selected = linkedSetOf<String>()
@@ -542,7 +547,38 @@ private fun selectedUntrackedFiles(project: String): MutableSet<String> {
         if (selected.size + paths.size <= maxSelectedUntrackedFiles) selected.addAll(paths)
     }
     selected.removeAll { '/' !in it || !previewableUntrackedFile(project, it) }
+    getenv("GODOT_KOTLIN_VCS_SHOW_UNTRACKED_DIR")?.toKString()?.let { path ->
+        val candidates = untrackedDirectoryCandidates(project, path)
+        val directoryFiles = untrackedPaths(project, candidates)
+        if ((selected + directoryFiles).size <= maxSelectedUntrackedFiles) selected.addAll(directoryFiles)
+    }
     return selected
+}
+
+/** Enumerate only immediate children of an explicitly selected directory. */
+private fun untrackedDirectoryCandidates(project: String, path: String): Set<String> {
+    if (!isProjectPath(path)) return emptySet()
+    val absolute = "$project/$path"
+    if (!isCanonical(absolute)) return emptySet()
+    val descriptor = open(absolute, O_RDONLY or O_DIRECTORY or O_NOFOLLOW or O_NONBLOCK)
+    if (descriptor < 0) return emptySet()
+    val directory = fdopendir(descriptor) ?: run {
+        close(descriptor)
+        return emptySet()
+    }
+    try {
+        val candidates = linkedSetOf<String>()
+        var count = 0
+        while (true) {
+            val name = readdir(directory)?.pointed?.d_name?.toKString() ?: return candidates
+            if (name == "." || name == "..") continue
+            if (++count > maxSelectedDirectoryEntries) return emptySet()
+            val child = "$path/$name"
+            if (previewableUntrackedFile(project, child)) candidates.add(child)
+        }
+    } finally {
+        closedir(directory)
+    }
 }
 
 private fun untrackedPaths(project: String, selected: Set<String>): List<String> {
