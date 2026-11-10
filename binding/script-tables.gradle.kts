@@ -6664,7 +6664,7 @@ fun buildScript(file: FileShape, chain: Chain, report: GeneratorReport): ParsedS
                 }
                 if (method.arguments.any { it.type == "GltfNodeJson" } &&
                     (chain.baseType != "GLTFDocumentExtension" || method.name != "_import_node" || signaled ||
-                        rpcAnnotation != null || method.returnType != "GodotError" ||
+                        rpcAnnotation != null || method.returnType != "godot.api.GodotError" ||
                         method.arguments.map { it.type } != listOf("GLTFState", "GLTFNode", "GltfNodeJson", "Node") ||
                         method.arguments.any { it.vararg || it.default != null })
                 ) {
