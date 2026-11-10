@@ -1,0 +1,9 @@
+KOTLIN_ESCAPED_SOURCE int backend=baseline preview=false
+KOTLIN_ESCAPED_SOURCE int backend=current preview=true line=3
+KOTLIN_ESCAPED_SOURCE int backend=forged preview=false
+KOTLIN_ESCAPED_SOURCE string backend=baseline preview=false
+KOTLIN_ESCAPED_SOURCE string backend=current preview=true line=6
+KOTLIN_ESCAPED_SOURCE string backend=forged preview=false
+KOTLIN_ESCAPED_SOURCE property backend=baseline preview=false
+KOTLIN_ESCAPED_SOURCE property backend=current preview=true line=23
+KOTLIN_ESCAPED_SOURCE property backend=forged preview=false

@@ -148,6 +148,17 @@ for row, evidence in {
     status, previous, gap = rows[row]
     rows[row] = status, f'{previous}。{evidence}', gap
 
+status, previous, gap = rows['3.9']
+rows['3.9'] = status, f'{previous}。P5-279 实测审查面板 CRLF 手工编辑、字节预算及混合换行整侧选择，见 p5-279-vcs.json。', gap
+
+for row, evidence in {
+    '3.4': 'P5-279 实测 Map<String, Long?> 无损 Inspector 编辑及持久化，见 p5-279-int64-inspector.log。',
+    '5.1': 'P5-279 实测浮点比较分支的 21 个停点。',
+    '5.4': 'P5-279 验证浮点比较分支的十四次局部值刷新和七次语句快照，见 p5-279-debugger-floating-guard-locals.log。',
+}.items():
+    status, previous, gap = rows[row]
+    rows[row] = status, f'{previous}。{evidence}', gap
+
 titles={}
 for line in open('docs/CSHARP_PARITY_MATRIX.md',encoding='utf-8'):
     m=re.match(r'\| (\d+\.\d+) ([^|]*)\|', line)

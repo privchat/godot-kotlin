@@ -20,7 +20,7 @@
 
 可选引擎补丁按各自的版本、构建和证据单独记录。遇到缺口时先区分绑定实现、Kotlin/Native 工具链限制和 Godot 扩展接口不可达。引擎改动需要最小复现、具体不可达接口与已尝试的绕过。优先采用窄范围补丁，正式引擎分叉另行评估维护成本与实测收益。
 
-可写的直接 `List<Long?>` 属性可用 `@Export(exactInt64Inspector = true)` 启用无损十进制编辑。Godot 元数据仍仅用于存储。启用 Kotlin 编辑器插件时，Inspector 以逗号分隔的十进制整数或 `null` 编辑最多 256 项，支持撤销、重做和保存。插件关闭时该属性仅存储。
+可写的直接 `List<Long?>` 和 `Map<String, Long?>` 属性可用 `@Export(exactInt64Inspector = true)` 启用无损十进制编辑。Godot 元数据仍仅用于存储。启用 Kotlin 编辑器插件时，列表输入逗号分隔的整数或 `null`，字典逐行输入带 JSON 引号的键及十进制整数或 `null`，例如 `"score": 9007199254740993`。每次最多编辑 256 项，支持撤销、重做和保存。插件关闭时属性仅存储。
 
 ## Godot 内置 Kotlin 编辑器
 
