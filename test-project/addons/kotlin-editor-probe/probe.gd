@@ -36,6 +36,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_analysis_cross_lookup", "named")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysislocallookup":
 		call_deferred("_kotlin_analysis_cross_lookup", "locals")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisaliaslookup":
+		call_deferred("_kotlin_analysis_cross_lookup", "alias")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "knativehighlight":
 		call_deferred("_kotlin_native_highlighter")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kmixederrors":
@@ -5249,7 +5251,8 @@ func _kotlin_completion() -> void:
 func _kotlin_analysis_cross_lookup(argument_mode := "") -> void:
 	var argument_overloads := not argument_mode.is_empty()
 	var local_references := argument_mode == "locals"
-	var reordered_arguments := argument_mode == "named" or local_references
+	var aliased := argument_mode == "alias"
+	var reordered_arguments := argument_mode == "named" or local_references or aliased
 	await _frames(15)
 	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
 	var scripts := get_editor_interface().get_script_editor()
@@ -5274,8 +5277,15 @@ func _kotlin_analysis_cross_lookup(argument_mode := "") -> void:
 		declaration = "fun standaloneAcross(count: Int, label: String): Int = count"
 		overlay_decoy = "fun standaloneAcross(count: String, label: Int): String = count\n"
 		positional = '7, "overlay"'
+	var overlay_import := "import analysis.support.standaloneAcross"
+	var indexed_import := "import analysis.support.standaloneIndexed"
+	if aliased:
+		overlay_import = "import analysis.support.`overlay target` as standaloneAcross"
+		indexed_import = "import analysis.support.`indexed target` as standaloneIndexed"
+		declaration = declaration.replace("standaloneAcross", "`overlay target`")
+		overlay_decoy = overlay_decoy.replace("standaloneAcross", "`overlay target`")
 	var overlay_prefix := "package analysis.support\n" + overlay_decoy
-	var source := "package test.project\nimport analysis.support.standaloneAcross\nfun inspect()"
+	var source := "package test.project\n" + overlay_import + "\nfun inspect()"
 	if local_references:
 		positional = "actualNumber, actualLabel"
 		source += ': Int { val actualNumber: Int = 7; val actualLabel = "local"; return '
@@ -5330,18 +5340,22 @@ func _kotlin_analysis_cross_lookup(argument_mode := "") -> void:
 	if reordered_arguments:
 		indexed_declaration = "fun standaloneIndexed(count: Int, label: String): Int = count"
 		indexed_decoy = "fun standaloneIndexed(count: String, label: Int): String = count"
+	if aliased:
+		indexed_declaration = indexed_declaration.replace("standaloneIndexed", "`indexed target`")
+		indexed_decoy = indexed_decoy.replace("standaloneIndexed", "`indexed target`")
 	var indexed_source := "package analysis.support\n\n" + indexed_decoy + "\n" + indexed_declaration + "\n"
 	_check(not FileAccess.file_exists(indexed_path), "temporary indexed fixture already exists")
 	var file := FileAccess.open(indexed_path, FileAccess.WRITE) if not FileAccess.file_exists(indexed_path) else null
 	var indexed_jump := false
 	var stale_refused := false
 	var ambiguous_refused := false
+	var collision_fallback := false
 	if file != null:
 		file.store_string(indexed_source)
 		file.close()
 		active.set_caret_line(0)
 		active.set_v_scroll(0)
-		active.text = source.replace("standaloneAcross", "standaloneIndexed")
+		active.text = source.replace(overlay_import, indexed_import).replace("standaloneAcross(", "standaloneIndexed(")
 		if argument_overloads:
 			var indexed_arguments := 'label = "text", count = 7' if reordered_arguments else '"text"'
 			if local_references:
@@ -5366,6 +5380,21 @@ func _kotlin_analysis_cross_lookup(argument_mode := "") -> void:
 			file.close()
 			_analysis_cross_click(active, "standaloneIndexed")
 			stale_refused = not await _until_ms(func(): return dialog != null and dialog.visible, 1000)
+
+		if aliased:
+			file = FileAccess.open(indexed_path, FileAccess.WRITE)
+			if file != null:
+				file.store_string("package analysis.alternative\nfun alternate(count: String, label: Int): String = count\n")
+				file.close()
+				active.text = source.replace(overlay_import, overlay_import + "\nimport analysis.alternative.alternate as standaloneAcross")
+				_analysis_cross_click(active, "standaloneAcross", 3)
+				collision_fallback = await _until_ms(func():
+					return (scripts.get_current_script().resource_path == overlay_path and overlay.get_caret_line() == 4
+						and overlay.get_line(4) == declaration)
+				, 18000)
+				_check(collision_fallback, "competing alias import fallback missed the applicable overload")
+				get_editor_interface().edit_script(load(active_path), 1, 0, false)
+				await _frames(10)
 
 		file = FileAccess.open(indexed_path, FileAccess.WRITE)
 		if file != null:
@@ -5394,6 +5423,9 @@ func _kotlin_analysis_cross_lookup(argument_mode := "") -> void:
 		if local_references:
 			print("KOTLIN_ANALYSIS_LOCAL_LOOKUP val_overlay=", overlay_jump, " val_indexed=", indexed_jump,
 				" mutable_fallback=", mutable_fallback, " wrong_name_refused=", wrong_refused)
+		elif aliased:
+			print("KOTLIN_ANALYSIS_ALIAS_LOOKUP overlay_alias=", overlay_jump, " reordered_indexed_alias=", indexed_jump,
+				" collision_fallback=", collision_fallback, " wrong_name_refused=", wrong_refused)
 		elif reordered_arguments:
 			print("KOTLIN_ANALYSIS_NAMED_LOOKUP positional_overlay=", overlay_jump, " reordered_indexed=", indexed_jump,
 				" wrong_name_refused=", wrong_refused)
@@ -5416,8 +5448,8 @@ func _kotlin_analysis_cross_lookup(argument_mode := "") -> void:
 	overlay.tag_saved_version()
 	get_tree().quit(failures)
 
-func _analysis_cross_click(editor: CodeEdit, symbol: String) -> void:
-	editor.symbol_lookup.emit(symbol, 2, editor.get_line(2).find(symbol) + 1)
+func _analysis_cross_click(editor: CodeEdit, symbol: String, row := 2) -> void:
+	editor.symbol_lookup.emit(symbol, row, editor.get_line(row).find(symbol) + 1)
 
 func _kotlin_analysis_lookup() -> void:
 	await _frames(15)

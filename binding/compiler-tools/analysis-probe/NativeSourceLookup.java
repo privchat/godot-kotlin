@@ -16,6 +16,7 @@ import org.jetbrains.kotlin.psi.KtCallExpression;
 import org.jetbrains.kotlin.psi.KtConstantExpression;
 import org.jetbrains.kotlin.psi.KtExpression;
 import org.jetbrains.kotlin.psi.KtFile;
+import org.jetbrains.kotlin.psi.KtImportDirective;
 import org.jetbrains.kotlin.psi.KtNameReferenceExpression;
 import org.jetbrains.kotlin.psi.KtNamedFunction;
 import org.jetbrains.kotlin.psi.KtProperty;
@@ -65,26 +66,37 @@ public final class NativeSourceLookup {
                     || !(symbol.getPsi() instanceof KtNamedFunction declaration)
                     || !(declaration.getContainingFile() instanceof KtFile target)
                     || declaration.getNameIdentifier() == null) return "";
+            var name = declaration.getNameIdentifier();
+            var requestedName = leaf.getText();
             String fileName;
             if (target == file) {
-                if (!arguments.isEmpty() || !declaration.isLocal()) return "";
+                if (!arguments.isEmpty() || !declaration.isLocal() || !name.getText().equals(requestedName)) return "";
                 fileName = "buffer.kt";
             } else {
                 if (declaration.getParent() != target || target.getVirtualFile() == null || !files.contains(target)
                         || files.stream().anyMatch(PsiTreeUtil::hasErrorElements) || symbol.getCallableId() == null) return "";
                 var path = Path.of(target.getVirtualFile().getPath());
-                var callable = symbol.getCallableId().asSingleFqName();
-                if (file.getImportDirectives().stream().filter(directive -> !directive.isAllUnder()
-                        && directive.getAliasName() == null && callable.equals(directive.getImportedFqName())).count() != 1) {
-                    return "";
-                }
+                var callable = symbol.getCallableId();
+                var canonicalName = callable.getCallableName().asString();
+                if (!name.getText().equals(canonicalName) && !name.getText().equals("`" + canonicalName + "`")) return "";
+                var visibleImports = file.getImportDirectives().stream()
+                        .filter(directive -> requestedName.equals(visibleImportName(directive))).toList();
+                var exactImports = visibleImports.stream()
+                        .filter(directive -> callable.asSingleFqName().equals(directive.getImportedFqName())).toList();
+                if (exactImports.size() != 1 || visibleImports.size() > 1
+                        && visibleImports.stream().anyMatch(directive -> directive.getAliasName() != null)) return "";
                 fileName = path.getFileName().toString();
             }
-            var name = declaration.getNameIdentifier();
-            if (!name.getText().equals(leaf.getText())) return "";
             long line = 1 + target.getText().substring(0, name.getTextOffset()).chars().filter(c -> c == '\n').count();
-            return "LOOKUP false false\n1 " + name.getText() + " " + fileName + " " + line;
+            return "LOOKUP false false\n1 " + requestedName + " " + fileName + " " + line;
         });
+    }
+
+    private static String visibleImportName(KtImportDirective directive) {
+        var imported = directive.getImportedFqName();
+        if (imported == null || directive.isAllUnder()) return null;
+        var alias = directive.getAliasName();
+        return alias == null ? imported.shortName().asString() : alias;
     }
 
     private static boolean isLiteral(KtExpression expression) {
