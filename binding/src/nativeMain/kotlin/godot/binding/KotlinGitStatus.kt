@@ -250,10 +250,8 @@ private fun gitStatusFiles(instance: GDExtensionClassInstancePtr?, args: CPointe
     val untracked = if (showUntracked) "--untracked-files=normal" else "--untracked-files=no"
     val status = gitRead(instance, "status", "--porcelain=v1", untracked, "--no-renames", "--ignore-submodules=all")
         ?: return
-    // Normal status keeps untracked directories collapsed. An exact leaf may be revealed
-    // without scanning or adding its siblings.
-    var selected = if (showUntracked) getenv("GODOT_KOTLIN_VCS_SHOW_UNTRACKED_FILE")?.toKString()
-        ?.takeIf { '/' in it && previewableUntrackedFile(project, it) } else null
+    // Normal status keeps untracked directories collapsed. Reveal only explicitly selected leaves.
+    val selected = if (showUntracked) selectedUntrackedFiles(project) else mutableSetOf()
     val rows = mutableListOf<CValue>()
     for (line in status.lineSequence().filter { it.isNotEmpty() }) {
         if (line.length < 4 || line[2] != ' ') {
@@ -265,7 +263,7 @@ private fun gitStatusFiles(instance: GDExtensionClassInstancePtr?, args: CPointe
             report("KotlinGitStatus refused an invalid Git path")
             return
         }
-        if (path == selected) selected = null
+        selected.remove(path)
         val index = line[0]
         val workTree = line[1]
         if ("$index$workTree" in unmergedCodes) {
@@ -279,7 +277,7 @@ private fun gitStatusFiles(instance: GDExtensionClassInstancePtr?, args: CPointe
             statusType(if (workTree == 'A') 'M' else workTree)?.let { rows.add(statusFile(path, it, 2L)) }
         }
     }
-    selected?.takeIf { isUntrackedFile(project, it) }?.let { rows.add(statusFile(it, 1L, 2L)) }
+    untrackedPaths(project, selected).forEach { rows.add(statusFile(it, 1L, 2L)) }
     if (fillDictionaryArray(result, rows) != rows.size) report("KotlinGitStatus could not return the status rows")
 }
 
@@ -531,6 +529,27 @@ private fun previewableUntrackedFile(project: String, path: String): Boolean = m
     val info = alloc<stat>()
     isCanonical(absolute) && lstat(absolute, info.ptr) == 0 &&
         info.st_mode.toInt() and S_IFMT == S_IFREG && info.st_size in 0L..maxUntrackedPreviewBytes.toLong()
+}
+
+private const val maxSelectedUntrackedFiles = 16
+
+private fun selectedUntrackedFiles(project: String): MutableSet<String> {
+    val selected = linkedSetOf<String>()
+    getenv("GODOT_KOTLIN_VCS_SHOW_UNTRACKED_FILE")?.toKString()?.let(selected::add)
+    val multiple = getenv("GODOT_KOTLIN_VCS_SHOW_UNTRACKED_FILES")?.toKString()
+    if (multiple != null && multiple.length <= 32_768) {
+        val paths = multiple.lineSequence().filter(String::isNotEmpty).take(maxSelectedUntrackedFiles + 1).toList()
+        if (selected.size + paths.size <= maxSelectedUntrackedFiles) selected.addAll(paths)
+    }
+    selected.removeAll { '/' !in it || !previewableUntrackedFile(project, it) }
+    return selected
+}
+
+private fun untrackedPaths(project: String, selected: Set<String>): List<String> {
+    if (selected.isEmpty()) return emptyList()
+    val answer = runGit(project, "ls-files", "--others", "--exclude-standard", "--", *selected.toTypedArray())
+        ?: return emptyList()
+    return answer.lineSequence().mapNotNull(::decodeGitPath).filter { it in selected }.distinct().toList()
 }
 
 private fun isUntrackedFile(project: String, path: String): Boolean =

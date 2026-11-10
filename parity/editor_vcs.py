@@ -241,14 +241,22 @@ func _run() -> void:
     var file_item: TreeItem
     var unstage_button: Button
     var path := FileAccess.get_file_as_string("res://preview_path")
+    var check_other := FileAccess.file_exists("res://preview_other")
+    var other := FileAccess.get_file_as_string("res://preview_other") if check_other else ""
+    var other_expected := FileAccess.file_exists("res://preview_other_visible")
+    var matches := 0
+    var other_matches := 0
     for node in _descendants(get_editor_interface().get_base_control()):
         if node is Tree and node.get_root() != null:
             for item in node.get_root().get_children():
                 var name: String = item.get_meta(&"file_path", "")
                 if name == path:
+                    matches += 1
                     visible = true
                     file_tree = node
                     file_item = item
+                if check_other and name == other:
+                    other_matches += 1
                 if name in ["preview-symlink.txt", "preview-ignored.txt", "preview-large.txt", "preview-folder/"] \
                     or (name == "preview-folder/sibling.txt" and mode != "unstage"):
                     refused = false
@@ -270,7 +278,10 @@ func _run() -> void:
         unstage_button.pressed.emit()
     var preserved := FileAccess.file_exists("res://" + path)
     var visibility_ok := visible if mode == "unstage" else visible == expected
-    var ok := visibility_ok and diff_ok == expected and refused and unstage_button != null and preserved
+    var other_ok := not check_other or other_matches == int(other_expected)
+    var ok := visibility_ok and diff_ok == expected and refused and unstage_button != null and preserved and matches <= 1 and other_ok
+    if check_other:
+        print("VCS_MULTI_UNTRACKED primary_rows=", matches, " secondary_rows=", other_matches, " ok=", ok)
     print("VCS_UNTRACKED_PREVIEW mode=", mode, " visible=", visible, " diff=", diff_ok,
         " filtered=", refused, " preserved=", preserved, " ok=", ok)
     get_tree().quit(int(not ok))
@@ -494,7 +505,7 @@ def verify_selected_untracked_file(engine, scratch, extension_dir):
     prepare(project, extension_dir, True)
     git(project, "reset", "--hard", "-q")
     (project / "addons/probe/probe.gd").write_text(UNTRACKED_PROBE)
-    (project / ".git/info/exclude").write_text("preview_case\npreview_path\nignored.txt\n")
+    (project / ".git/info/exclude").write_text("preview_case\npreview_path\npreview_other\npreview_other_visible\nignored.txt\n")
     directory = project / "preview-folder"
     directory.mkdir()
     nested = directory / '路径 "quoted".txt'
@@ -546,6 +557,36 @@ def verify_selected_untracked_file(engine, scratch, extension_dir):
         assert git(project, "rev-parse", "HEAD") == head and nested.read_bytes() == contents
         assert (directory / "sibling.txt").read_text() == "not selected"
         assert not list((project / ".git").glob("kotlin-stage-*"))
+        outcomes[name] = {"exit": result["exit"], "witness": [marker]}
+    extra = project / "another-folder/second.txt"
+    extra.parent.mkdir()
+    extra.write_text("other selected file")
+    extra_path = extra.relative_to(project).as_posix()
+    (project / "preview_path").write_text(path)
+    (project / "preview_other").write_text(extra_path)
+    expected_other = project / "preview_other_visible"
+    multi = "GODOT_KOTLIN_VCS_SHOW_UNTRACKED_FILES"
+    multi_index = (project / ".git/index").read_bytes()
+    for name, mode, other_visible, options in (
+        ("multiple", "discard", True, {**preview_grant, multi: f"{path}\n{extra_path}\n{path}"}),
+        ("multiple-with-single", "discard", True, {**selected, multi: f"{extra_path}\n{path}"}),
+        ("multiple-over-limit", "hide", False, {**preview_grant, multi: "\n".join([path, extra_path] * 9)}),
+        ("multiple-no-root", "hide", False, {multi: f"{path}\n{extra_path}"}),
+    ):
+        (project / "preview_case").write_text(mode)
+        if other_visible:
+            expected_other.touch()
+        else:
+            expected_other.unlink(missing_ok=True)
+        print("VCS_SELECTED_UNTRACKED case=" + name, flush=True)
+        result = run(engine, project, "--editor", write=True, launch_options=options)
+        count = int(other_visible)
+        marker = f"VCS_MULTI_UNTRACKED primary_rows={count} secondary_rows={count} ok=true"
+        assert marker in result["output"] and "ERROR:" not in result["output"]
+        if other_visible:
+            assert "KotlinGitStatus refused operation:" in result["output"]
+        assert git(project, "rev-parse", "HEAD") == head and nested.read_bytes() == contents
+        assert extra.read_text() == "other selected file" and (project / ".git/index").read_bytes() == multi_index
         outcomes[name] = {"exit": result["exit"], "witness": [marker]}
     return outcomes
 
