@@ -1194,6 +1194,65 @@ func _generate_gltf_marker(input: Dictionary, expected: String) -> bool:
 	node.free()
 	return matched and not is_instance_id_valid(id)
 
+func _gltf_parse_node_extensions() -> void:
+	var extension := GLTFDocumentExtension.new()
+	extension.set_script(load("res://scripts/kotlin_gltf_extension.kt"))
+	var original := Vector3(1.0, 2.0, 3.0)
+	var offset := Vector3(4.5, -2.0, 1.25)
+	var payload := {"enabled": true, "offset": [4.5, -2.0, 1.25]}
+	var extensions := {"EXT_kotlin_probe": payload}
+	var input := {"asset": {"version": "2.0"}, "scene": 0, "scenes": [{"nodes": [0]}],
+		"extensionsUsed": ["EXT_kotlin_probe"], "nodes": [{"name": "TransformProbe", "translation": [1.0, 2.0, 3.0],
+			"extensions": extensions}]}
+	GLTFDocument.register_gltf_document_extension(extension, true)
+	var exact := _generate_gltf_position(input, offset)
+	payload["enabled"] = false
+	var gated := _generate_gltf_position(input, original)
+	payload["enabled"] = true
+	GLTFDocument.unregister_gltf_document_extension(extension)
+	var unregistered := _generate_gltf_position(input, original)
+
+	var state := GLTFState.new()
+	var gltf_node := GLTFNode.new()
+	var id := gltf_node.get_instance_id()
+	var direct: Variant = extension.call("_parse_node_extensions", state, gltf_node, extensions)
+	payload["offset"][0] = -100.0
+	var detached: bool = (direct == OK and gltf_node.position == offset
+		and extension.call("kotlin_extension_snapshot_position") == offset)
+	var cycle := {}
+	cycle["cycle"] = cycle
+	var too_many := []
+	too_many.resize(4096)
+	var non_json_object := Node.new()
+	var before := _invalid_argument_count()
+	var refused := true
+	for bad in [{&"bad": null}, {"bad": INF}, {"bad": cycle}, {"bad": too_many}, {"bad": non_json_object}]:
+		refused = extension.callv("_parse_node_extensions", [state, gltf_node, bad]) == null and refused
+	cycle.clear()
+	refused = refused and _invalid_argument_count() == before + 5 and gltf_node.position == offset
+	var object_id := non_json_object.get_instance_id()
+	non_json_object.free()
+	gltf_node = null
+	var cleaned := not is_instance_id_valid(id) and not is_instance_id_valid(object_id)
+	print("EXTENSION_GLTF_PARSE_NODE_EXTENSIONS exact=", exact, " gated=", gated, " unregistered=", unregistered,
+		" detached=", detached, " refused=", refused, " cleaned=", cleaned)
+	_check(exact and gated and unregistered and detached and refused and cleaned,
+		"glTF parse-node extension lost transform, registration, detached values, refusal or cleanup")
+
+func _generate_gltf_position(input: Dictionary, expected: Vector3) -> bool:
+	var state := GLTFState.new()
+	var document := GLTFDocument.new()
+	if document.append_from_buffer(JSON.stringify(input).to_utf8_buffer(), "res://fixture.gltf", state) != OK:
+		return false
+	var root := document.generate_scene(state)
+	if root == null:
+		return false
+	var node := root as Node3D if root.name == &"TransformProbe" else root.get_node_or_null("TransformProbe") as Node3D
+	var matched := node != null and node.position == expected and state.get_nodes()[0].position == expected
+	var id := root.get_instance_id()
+	root.free()
+	return matched and not is_instance_id_valid(id)
+
 func _bounded_long_rows() -> void:
 	var resource := Resource.new()
 	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
@@ -2078,6 +2137,7 @@ func _enum_resource() -> void:
 	_nullable_vector2_collections()
 	_nullable_vector2i_collections()
 	_gltf_import_node()
+	_gltf_parse_node_extensions()
 	_bounded_long_rows()
 	_bounded_nullable_long_rows()
 	_bounded_nullable_string_rows()

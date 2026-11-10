@@ -6662,15 +6662,22 @@ fun buildScript(file: FileShape, chain: Chain, report: GeneratorReport): ParsedS
                         "_get_line_syntax_highlighting(line: Long)")
                     return null
                 }
-                if (method.arguments.any { it.type == "GltfNodeJson" } &&
-                    (chain.baseType != "GLTFDocumentExtension" || method.name != "_import_node" || signaled ||
-                        rpcAnnotation != null || method.returnType != "godot.api.GodotError" ||
-                        method.arguments.map { it.type } != listOf("GLTFState", "GLTFNode", "GltfNodeJson", "Node") ||
-                        method.arguments.any { it.vararg || it.default != null })
-                ) {
-                    body.failAt(parsed.nameToken, "GltfNodeJson requires GLTFDocumentExtension._import_node" +
-                        "(state: GLTFState, gltfNode: GLTFNode, json: GltfNodeJson, node: Node): GodotError")
-                    return null
+                if (method.arguments.any { it.type == "GltfNodeJson" }) {
+                    val expected = when (method.name) {
+                        "_import_node" -> listOf("GLTFState", "GLTFNode", "GltfNodeJson", "Node")
+                        "_parse_node_extensions" -> listOf("GLTFState", "GLTFNode", "GltfNodeJson")
+                        else -> emptyList()
+                    }
+                    if (chain.baseType != "GLTFDocumentExtension" || signaled || rpcAnnotation != null ||
+                        method.returnType != "godot.api.GodotError" || method.arguments.map { it.type } != expected ||
+                        method.arguments.any { it.vararg || it.default != null }
+                    ) {
+                        body.failAt(parsed.nameToken, "GltfNodeJson requires GLTFDocumentExtension._import_node" +
+                            "(state: GLTFState, gltfNode: GLTFNode, json: GltfNodeJson, node: Node) or " +
+                            "_parse_node_extensions(state: GLTFState, gltfNode: GLTFNode, extensions: GltfNodeJson), " +
+                            "each returning GodotError")
+                        return null
+                    }
                 }
                 if (method.arguments.any { it.type == "FileSystemMenuContext" } &&
                     (chain.baseType != "EditorContextMenuPlugin" || method.name != "_get_menu_options" ||

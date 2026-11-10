@@ -8,14 +8,37 @@ import godot.scripting.GltfNodeJson
 import godot.scripting.GltfNodeJson.Value
 import godot.scripting.Node
 import godot.scripting.PackedStringArray
+import godot.scripting.Vector3
 
 class KotlinGltfExtension : GLTFDocumentExtension() {
     private var lastNodeJson: GltfNodeJson? = null
+    private var lastExtensions: GltfNodeJson? = null
 
     fun kotlin_state(): String = "script=KotlinGltfExtension"
 
     fun _import_preflight(state: GLTFState, extensions: PackedStringArray): GodotError =
         if (state.instanceId != 0L && "EXT_kotlin_probe" in extensions.values) GodotError.OK else GodotError.ERR_SKIP
+
+    fun _parse_node_extensions(state: GLTFState, gltfNode: GLTFNode, extensions: GltfNodeJson): GodotError {
+        if (state.instanceId == 0L || gltfNode.instanceId == 0L) return GodotError.ERR_INVALID_PARAMETER
+        val position = extensionPosition(extensions) ?: return GodotError.OK
+        lastExtensions = extensions
+        gltfNode.position = position
+        return GodotError.OK
+    }
+
+    fun kotlin_extension_snapshot_position(): Vector3 = lastExtensions?.let(::extensionPosition) ?: Vector3(0.0, 0.0, 0.0)
+
+    private fun extensionPosition(extensions: GltfNodeJson): Vector3? {
+        val payload = (extensions["EXT_kotlin_probe"] as? Value.Object)?.value ?: return null
+        if (payload["enabled"] != Value.Flag(true)) return null
+        val offset = payload["offset"] as? Value.Array ?: return null
+        if (offset.size != 3) return null
+        val x = (offset[0] as? Value.Number)?.value ?: return null
+        val y = (offset[1] as? Value.Number)?.value ?: return null
+        val z = (offset[2] as? Value.Number)?.value ?: return null
+        return Vector3(x, y, z)
+    }
 
     fun _import_node(state: GLTFState, gltfNode: GLTFNode, json: GltfNodeJson, node: Node): GodotError {
         if (state.instanceId == 0L || gltfNode.instanceId == 0L) return GodotError.ERR_INVALID_PARAMETER
