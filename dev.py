@@ -1500,6 +1500,16 @@ class WrongSyntaxHighlightingArgument : GodotScript() {
      "}\n",
      "cannot be mounted",
      []),
+    ("audio-stream-parameters-wrong-callback",
+     "class TmpAudioStreamWrongCallback : GodotScript() {\n"
+     "    fun kotlin_parameters(): AudioStreamParameters = error(\"unreachable\")\n"
+     "}\n",
+     "AudioStreamParameters requires AudioStream._get_parameter_list()"),
+    ("audio-stream-parameters-argument",
+     "class TmpAudioStreamParameterArgument : GodotScript() {\n"
+     "    fun kotlin_parameters(value: AudioStreamParameters): Long = 0L\n"
+     "}\n",
+     "AudioStreamParameters is a return type only"),
     ("gltf-node-json-wrong-method",
      "class TmpGltfNodeJsonWrongMethod : GodotScript() {\n"
      "    fun kotlin_wrong(json: GltfNodeJson): Long = 0L\n"

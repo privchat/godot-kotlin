@@ -294,6 +294,55 @@ func _multiplayer_dispatch() -> void:
 	_check(poll_ok and added and removed and rpc_ok and held and replaced and cleared and owner_released,
 		"MultiplayerAPI virtual dispatch or peer ownership differed from the Kotlin implementation")
 
+func _audio_stream_parameters() -> void:
+	var stream := AudioStream.new()
+	stream.set_script(load("res://scripts/kotlin_audio_parameters.kt"))
+	var stream_id := stream.get_instance_id()
+	var player := AudioStreamPlayer.new()
+	var player_id := player.get_instance_id()
+	player.stream = stream
+	var raw: Variant = stream.call("_get_parameter_list")
+	var defaults: bool = (raw is Array and raw.get_typed_builtin() == TYPE_DICTIONARY and raw.size() == 4
+		and typeof(player.get("parameters/enabled")) == TYPE_BOOL and player.get("parameters/enabled") == false
+		and typeof(player.get("parameters/counter")) == TYPE_INT and player.get("parameters/counter") == 9223372036854775807
+		and typeof(player.get("parameters/gain")) == TYPE_FLOAT and player.get("parameters/gain") == 0.125
+		and typeof(player.get("parameters/label")) == TYPE_STRING and player.get("parameters/label") == "行🎮")
+	var listed: bool = (_audio_parameter_type(player, &"parameters/enabled") == TYPE_BOOL
+		and _audio_parameter_type(player, &"parameters/counter") == TYPE_INT
+		and _audio_parameter_type(player, &"parameters/gain") == TYPE_FLOAT
+		and _audio_parameter_type(player, &"parameters/label") == TYPE_STRING)
+	player.set("parameters/counter", -9223372036854775807 - 1)
+	var edited: bool = player.get("parameters/counter") == -9223372036854775807 - 1
+	player.stream = null
+	var removed := _audio_parameter_type(player, &"parameters/counter") == TYPE_NIL
+	var refused := true
+	for mode in range(1, 6):
+		stream.call("kotlin_mode", mode)
+		player.stream = stream
+		var invalid: Variant = stream.call("_get_parameter_list")
+		refused = (refused and invalid is Array and invalid.is_empty()
+			and invalid.get_typed_builtin() == TYPE_DICTIONARY and _audio_parameter_type(player, &"parameters/enabled") == TYPE_NIL)
+		player.stream = null
+	stream.call("kotlin_mode", 6)
+	player.stream = stream
+	var maximum: Variant = stream.call("_get_parameter_list")
+	var limits: bool = (maximum is Array and maximum.size() == 64
+		and player.get("parameters/text") == "x".repeat(4096) and player.get("parameters/value_62") == 62)
+	var dispatched: bool = stream.call("kotlin_parameter_calls") >= 20 and not player.playing
+	player.free()
+	stream = null
+	var cleaned := not is_instance_id_valid(stream_id) and not is_instance_id_valid(player_id)
+	print("EXTENSION_AUDIO_STREAM_PARAMETERS defaults=", defaults, " listed=", listed, " edited=", edited,
+		" removed=", removed, " refused=", refused, " limits=", limits, " dispatched=", dispatched, " cleaned=", cleaned)
+	_check(defaults and listed and edited and removed and refused and limits and dispatched and cleaned,
+		"AudioStream parameter virtual lost typed defaults, metadata, atomic refusal or cleanup")
+
+func _audio_parameter_type(player: AudioStreamPlayer, path: StringName) -> int:
+	for info in player.get_property_list():
+		if info.name == path:
+			return info.type
+	return TYPE_NIL
+
 func _packed_animation_and_xr() -> void:
 	var extension := AnimationNodeExtension.new()
 	extension.set_script(load("res://scripts/kotlin_animation_extension.kt"))
@@ -2504,6 +2553,7 @@ func _run() -> void:
 	_packed_virtuals()
 	_multiplayer_dispatch()
 	_image_loader()
+	_audio_stream_parameters()
 	_packed_animation_and_xr()
 	_resource_lifecycle()
 	_enum_resource()

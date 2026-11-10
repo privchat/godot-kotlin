@@ -2,6 +2,8 @@
 
 package godot.binding
 
+import godot.scripting.AudioStreamParameters
+import godot.scripting.AudioStreamParameters.Default
 import godot.scripting.GltfNodeJson
 import godot.scripting.GltfNodeJson.Value as GltfJsonValue
 import godot.gdext.*
@@ -1378,6 +1380,33 @@ private class GltfJsonReader {
             read(it, depth + 1)
         } ?: return null
         return GltfJsonValue.Object(GltfNodeJson(fields))
+    }
+}
+
+/** Match AudioStream::get_parameter_list: PropertyInfo plus an exact default value in each dictionary. */
+internal fun audioStreamParameterItems(value: AudioStreamParameters): List<CValue.Entries>? {
+    val parameters = value.parameters
+    if (parameters.size > 64) return null
+    val names = HashSet<String>()
+    return parameters.map { parameter ->
+        val name = parameter.name
+        if (name.length !in 1..64 || name.first() in '0'..'9' ||
+            name.any { it != '_' && it !in 'a'..'z' && it !in 'A'..'Z' && it !in '0'..'9' } || !names.add(name)
+        ) return null
+        val (type, default) = when (val item = parameter.default) {
+            is Default.Toggle -> GDEXTENSION_VARIANT_TYPE_BOOL to CValue.Flag(item.value)
+            is Default.Integer -> GDEXTENSION_VARIANT_TYPE_INT to CValue.Number(item.value)
+            is Default.Decimal -> GDEXTENSION_VARIANT_TYPE_FLOAT to
+                CValue.Decimal(item.value.takeIf { it.isFinite() } ?: return null)
+            is Default.Text -> GDEXTENSION_VARIANT_TYPE_STRING to
+                CValue.Text(item.value.takeIf { it.length <= 4096 } ?: return null)
+        }
+        CValue.Entries(listOf(
+            "name" to CValue.Text(name),
+            "type" to CValue.Number(type.toLong()),
+            "usage" to CValue.Number(PROPERTY_USAGE_DEFAULT.toLong()),
+            "default_value" to default,
+        ))
     }
 }
 

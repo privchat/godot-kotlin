@@ -3,6 +3,7 @@
 package godot.binding
 
 import godot.gdext.*
+import godot.scripting.AudioStreamParameters
 import godot.scripting.Callable
 import godot.scripting.GodotObject
 import godot.scripting.Node
@@ -1923,6 +1924,12 @@ internal class ScriptCallFrame(
     /** P5-187 — a declared `List<List<String>>` return: a typed `Array[PackedStringArray]`, the engine's own shape. */
     fun returnPackedStringRows(value: List<List<String>>) = returnContainer(
         CValue.Items(value.map { CValue.PackedTexts(it) }, elementBuiltin = GDEXTENSION_VARIANT_TYPE_PACKED_STRING_ARRAY.toLong()))
+
+    fun returnAudioStreamParameters(value: AudioStreamParameters) {
+        val items = audioStreamParameterItems(value)
+        if (items == null) KotlinScriptType.count("container_fail")
+        returnContainer(CValue.Items(items.orEmpty(), elementBuiltin = GDEXTENSION_VARIANT_TYPE_DICTIONARY.toLong()))
+    }
 
     /** Color transitions for one line. Refuse invalid columns before constructing any Variant. */
     fun returnSyntaxHighlighting(value: godot.scripting.SyntaxHighlighting) {
