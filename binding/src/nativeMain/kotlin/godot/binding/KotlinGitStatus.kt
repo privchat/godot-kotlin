@@ -855,20 +855,23 @@ private fun allowedFileRemote(url: String): String? {
             }
         }
     }
-    // Keep the existing literal Unicode spelling and accept the canonical UTF-8 URI spelling.
-    if (url != encoded && url != encodeFileRemoteUtf8(encoded)) return null
+    // Match only exact spellings of the granted path, including the two existing URI forms.
+    if (url != encoded && url != encodeFileRemoteBytes(encoded) &&
+        url != "file://${encodeFileRemoteBytes(path, escapeAscii = true)}") return null
     if (!isCanonical(path)) return null
     val location = runGit(path, "rev-parse", "--absolute-git-dir", "--is-bare-repository", pinRepository = false)
         ?.removeSuffix("\n")?.split('\n')
     return path.takeIf { location == listOf(path, "true") }
 }
 
-private fun encodeFileRemoteUtf8(url: String): String = buildString {
+private fun encodeFileRemoteBytes(text: String, escapeAscii: Boolean = false): String = buildString {
     val hex = "0123456789ABCDEF"
-    for (byte in url.encodeToByteArray()) {
+    for (byte in text.encodeToByteArray()) {
         val value = byte.toInt() and 0xff
-        if (value < 0x80) {
-            append(value.toChar())
+        val character = value.toChar()
+        if (value < 0x80 && (!escapeAscii || character in 'a'..'z' || character in 'A'..'Z' ||
+                character in '0'..'9' || character in "-._~/")) {
+            append(character)
         } else {
             append('%').append(hex[value shr 4]).append(hex[value and 0xf])
         }

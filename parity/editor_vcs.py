@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 EXTENSION = "res://addons/godot-kotlin/godot_kotlin.gdextension"
 EXPECTED_VERSION = "4.8.beta2.official.cafc17a19"
 SHELL_MARKER = "P5_220_SHELL_MARKER"
+FILE_SHELL_MARKER = "P5_264_FILE_SHELL_MARKER"
 FILTER_MARKER = "P5_220_FILTER_MARKER"
 PROJECT = """config_version=5
 [application]
@@ -375,6 +376,12 @@ def verify_transport(engine, scratch, extension_dir, *, bare_name="transport.git
                 ("invalid-utf8-refused", approved.replace("%E8", "%FF", 1)),
                 ("mixed-utf8-spelling-refused", approved.replace("%E8%BF%9C", "远", 1)),
             ])
+        if FILE_SHELL_MARKER in bare_name:
+            assert all(escape in approved for escape in ("%22", "%5B", "%24%28"))
+            refused_spellings.extend([
+                ("encoded-separator-refused", approved.replace("/transport%20", "%2Ftransport%20", 1)),
+                ("mixed-punctuation-refused", approved.replace("%22", '"', 1)),
+            ])
         for case, url in refused_spellings:
             git(project, "config", "remote.transfer.url", url)
             action(case, "Push", "refused push:")
@@ -398,10 +405,11 @@ def verify_transport(engine, scratch, extension_dir, *, bare_name="transport.git
     assert git(bare, "rev-parse", branch).strip() == original
     action("fetch", "Fetch", "fetched authorized local branch")
     assert git(project, "rev-parse", tracking).strip() == original
-    if not bare_name.isascii():
+    if not bare_name.isascii() or FILE_SHELL_MARKER in bare_name:
         raw = str(bare.resolve()).replace(" ", "%20")
         git(project, "config", "remote.transfer.url", f"file://{raw}")
-        action("literal-unicode-fetch", "Fetch", "fetched authorized local branch")
+        case = "literal-punctuation-fetch" if FILE_SHELL_MARKER in bare_name else "literal-unicode-fetch"
+        action(case, "Fetch", "fetched authorized local branch")
         assert git(project, "rev-parse", tracking).strip() == original
         git(project, "config", "remote.transfer.url", bare.resolve().as_uri())
 
@@ -513,6 +521,11 @@ def main() -> int:
         (unicode_scratch / "home").mkdir(parents=True)
         unicode_transport = verify_transport(engine, unicode_scratch, args.extension_dir,
                                              bare_name="远端 🙂.git")
+        punctuation_scratch = scratch / "punctuation-file-remote"
+        (punctuation_scratch / "home").mkdir(parents=True)
+        punctuation_transport = verify_transport(engine, punctuation_scratch, args.extension_dir,
+                                                 bare_name=f'transport "[$(touch {FILE_SHELL_MARKER})]".git')
+        assert not list(scratch.rglob(FILE_SHELL_MARKER)), "file URL triggered shell substitution"
     positive_buffer = "VCS_BUFFER_DIFF positive=true identical_dispatch=true rows=true clean=true refused=true disk_unchanged=true ok=true"
     negative_buffer = positive_buffer.replace("positive=true", "positive=false")
     refusal_markers = ("VCS_EDITOR positive=false", negative_buffer, "KotlinGitStatus refused initialization",
@@ -561,6 +574,7 @@ def main() -> int:
         "file_remote_encoded_space_transport": encoded_transport,
         "file_remote_encoded_reserved_transport": reserved_transport,
         "file_remote_encoded_utf8_transport": unicode_transport,
+        "file_remote_encoded_punctuation_transport": punctuation_transport,
         "runs": {
             name: {"exit": result["exit"], "witness": [
                 line for line in result["output"].splitlines() if line.startswith(("VCS_", "[godot-kotlin] KotlinGitStatus", "ERROR:"))
