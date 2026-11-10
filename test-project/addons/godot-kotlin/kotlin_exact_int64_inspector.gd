@@ -2,6 +2,7 @@
 extends EditorInspectorPlugin
 
 const INT64_LIST_HINT := "godot_kotlin:nullable_int64_list"
+const INT64_ROWS_HINT := "godot_kotlin:nullable_int64_rows"
 const INT64_STRING_MAP_HINT := "godot_kotlin:nullable_int64_string_map"
 const INT64_KEY_MAP_HINT := "godot_kotlin:nullable_int64_key_map"
 
@@ -17,6 +18,8 @@ func _parse_begin(object: Object) -> void:
 		var label := str(info.name).capitalize()
 		if info.type == TYPE_ARRAY and info.hint_string == INT64_LIST_HINT:
 			add_property_editor(info.name, ExactIntegerList.new(), false, label)
+		elif info.type == TYPE_ARRAY and info.hint_string == INT64_ROWS_HINT:
+			add_property_editor(info.name, ExactIntegerRows.new(), false, label)
 		elif info.type == TYPE_DICTIONARY and info.hint_string == INT64_STRING_MAP_HINT:
 			add_property_editor(info.name, ExactIntegerMap.new(false), false, label)
 		elif info.type == TYPE_DICTIONARY and info.hint_string == INT64_KEY_MAP_HINT:
@@ -51,6 +54,25 @@ class ExactIntegerProperty extends EditorProperty:
 		if digits.length() > limit.length() or (digits.length() == limit.length() and digits > limit):
 			return null
 		return ("-" + digits if negative else digits).to_int()
+
+
+	func _parse_cells(text: String, label: String) -> Variant:
+		var values := []
+		var trimmed := text.strip_edges()
+		if trimmed.is_empty():
+			return values
+		var parts := trimmed.split(",", true, MAX_ROWS)
+		if parts.size() > MAX_ROWS:
+			_report("%s can contain at most %d entries." % [label, MAX_ROWS])
+			return null
+		for part in parts:
+			var token := part.strip_edges()
+			var number: Variant = _int64(token) if token != "null" else null
+			if number == null and token != "null":
+				_report("%s entry %d must be a signed 64-bit integer or null." % [label, values.size() + 1])
+				return null
+			values.append(number)
+		return values
 
 
 class ExactIntegerList extends ExactIntegerProperty:
@@ -92,41 +114,23 @@ class ExactIntegerList extends ExactIntegerProperty:
 		if text.length() > MAX_TEXT:
 			_report("The list exceeds %d characters." % MAX_TEXT)
 			return
-		var values := []
-		var trimmed := text.strip_edges()
-		if not trimmed.is_empty():
-			var parts := trimmed.split(",", true, MAX_ROWS)
-			if parts.size() > MAX_ROWS:
-				_report("This field can edit at most %d entries." % MAX_ROWS)
-				return
-			for part in parts:
-				var token := part.strip_edges()
-				if token == "null":
-					values.append(null)
-					continue
-				var number: Variant = _int64(token)
-				if number == null:
-					_report("Entry %d must be a signed 64-bit integer or null." % (values.size() + 1))
-					return
-				values.append(number)
+		var values: Variant = _parse_cells(text, "The list")
+		if values == null:
+			return
 		_report("")
 		emit_changed(get_edited_property(), values)
 
 
-class ExactIntegerMap extends ExactIntegerProperty:
+class ExactIntegerMultiline extends ExactIntegerProperty:
 	var _field := TextEdit.new()
 	var _apply := Button.new()
-	var _integer_keys: bool
 
-	func _init(integer_keys: bool) -> void:
-		_integer_keys = integer_keys
+	func _configure(kind: String, placeholder: String, tooltip: String) -> void:
 		var rows := VBoxContainer.new()
-		var kind := "KeyMap" if integer_keys else "StringMap"
 		_field.name = "KotlinExactInt64" + kind
 		_field.custom_minimum_size.y = 96
-		_field.placeholder_text = "1: 0\n2: null" if integer_keys else '"name": 0\n"unset": null'
-		_field.tooltip_text = ("Enter one signed 64-bit integer key and a signed 64-bit integer or null per line."
-			if integer_keys else "Enter one quoted string key and a signed 64-bit integer or null per line.")
+		_field.placeholder_text = placeholder
+		_field.tooltip_text = tooltip
 		_apply.name = "KotlinApplyExactInt64" + kind
 		_apply.text = "Apply"
 		rows.add_child(_field)
@@ -138,6 +142,80 @@ class ExactIntegerMap extends ExactIntegerProperty:
 		add_focusable(_field)
 		add_focusable(_apply)
 		_apply.pressed.connect(_submit)
+
+	func _set_read_only(read_only: bool) -> void:
+		_field.editable = _bounded and not read_only
+		_apply.disabled = not _field.editable
+
+	func _submit() -> void:
+		pass
+
+
+class ExactIntegerRows extends ExactIntegerMultiline:
+	func _init() -> void:
+		_configure("Rows", "[0, null]\n[]", "Enter one bracketed row of signed 64-bit integers or null per line.")
+
+	func _update_property() -> void:
+		var values: Variant = get_edited_object().get(get_edited_property())
+		_bounded = values is Array and values.size() <= MAX_ROWS
+		var lines := PackedStringArray()
+		var length := 0
+		if _bounded:
+			for row in values:
+				if not row is Array or row.size() > MAX_ROWS:
+					_bounded = false
+					break
+				var cells := PackedStringArray()
+				for cell in row:
+					cells.append("null" if cell == null else str(cell))
+				var text := "[" + ", ".join(cells) + "]"
+				length += text.length() + (0 if lines.is_empty() else 1)
+				if length > MAX_TEXT:
+					_bounded = false
+					break
+				lines.append(text)
+		_field.text = "\n".join(lines) if _bounded else ""
+		_set_read_only(is_read_only())
+		_report("" if _bounded else "This field can edit at most %d rows, %d cells per row and %d characters." %
+			[MAX_ROWS, MAX_ROWS, MAX_TEXT])
+
+	func _submit() -> void:
+		if not _bounded or is_read_only():
+			return
+		var text := _field.text
+		if text.length() > MAX_TEXT:
+			_report("The rows exceed %d characters." % MAX_TEXT)
+			return
+		var values: Array[Array] = []
+		var trimmed := text.strip_edges()
+		if not trimmed.is_empty():
+			var lines := trimmed.split("\n", true, MAX_ROWS)
+			if lines.size() > MAX_ROWS:
+				_report("This field can edit at most %d rows." % MAX_ROWS)
+				return
+			for index in range(lines.size()):
+				var row := lines[index].strip_edges()
+				if not row.begins_with("[") or not row.ends_with("]"):
+					_report("Line %d must use one bracketed row." % (index + 1))
+					return
+				var cells: Variant = _parse_cells(row.substr(1, row.length() - 2), "Row %d" % (index + 1))
+				if cells == null:
+					return
+				values.append(cells)
+		_report("")
+		emit_changed(get_edited_property(), values)
+
+
+class ExactIntegerMap extends ExactIntegerMultiline:
+	var _integer_keys: bool
+
+	func _init(integer_keys: bool) -> void:
+		_integer_keys = integer_keys
+		var kind := "KeyMap" if integer_keys else "StringMap"
+		var placeholder := "1: 0\n2: null" if integer_keys else '"name": 0\n"unset": null'
+		var tooltip := ("Enter one signed 64-bit integer key and a signed 64-bit integer or null per line."
+			if integer_keys else "Enter one quoted string key and a signed 64-bit integer or null per line.")
+		_configure(kind, placeholder, tooltip)
 
 	func _update_property() -> void:
 		var values: Variant = get_edited_object().get(get_edited_property())
@@ -157,10 +235,6 @@ class ExactIntegerMap extends ExactIntegerProperty:
 		_field.text = "\n".join(lines) if _bounded else ""
 		_set_read_only(is_read_only())
 		_report("" if _bounded else "This field can edit at most %d entries and %d characters." % [MAX_ROWS, MAX_TEXT])
-
-	func _set_read_only(read_only: bool) -> void:
-		_field.editable = _bounded and not read_only
-		_apply.disabled = not _field.editable
 
 	func _submit() -> void:
 		if not _bounded or is_read_only():

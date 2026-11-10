@@ -1564,6 +1564,81 @@ func _verify_exact_int64_key_map_inspector() -> void:
 	_check(mounted and stock_hidden and exact and refused and undo and redo and persisted and cleaned,
 		"exact Int64 map Inspector edit, refusal, undo/redo, persistence or cleanup failed")
 
+func _verify_exact_int64_rows_inspector() -> void:
+	var resource := Resource.new()
+	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
+	var adjacent := 9007199254740992
+	var low := -9223372036854775807 - 1
+	var high := 9223372036854775807
+	var initial := [[adjacent, null], [], [null]]
+	var expected := [[adjacent, adjacent + 1], [], [null, low, high]]
+	var name := &"exactIntegerRows"
+	var inspector := EditorInterface.get_inspector()
+	EditorInterface.inspect_object(resource)
+	await _until(func(): return inspector.find_child("KotlinExactInt64Rows", true, false) != null)
+	var field := inspector.find_child("KotlinExactInt64Rows", true, false) as TextEdit
+	var apply := inspector.find_child("KotlinApplyExactInt64Rows", true, false) as Button
+	var mounted: bool = (field != null and apply != null and field.text == "[9007199254740992, null]\n[]\n[null]"
+		and resource.get(name) == initial)
+	if not mounted:
+		_check(false, "exact Int64 rows Inspector field did not mount with empty and NIL rows")
+		return
+	var field_id := field.get_instance_id()
+	var stock_hidden := not _property_rows(inspector).has("nullableLongRowStorage")
+	var too_many_rows := PackedStringArray()
+	too_many_rows.resize(257)
+	too_many_rows.fill("[]")
+	var too_many_cells := PackedStringArray()
+	too_many_cells.resize(257)
+	too_many_cells.fill("null")
+	var refused := true
+	for invalid in ["[9223372036854775808]", "[-9223372036854775809]", "[1e3]", "[1]\nnull", "[[1]]",
+			"[1,]", "[1]\n\n[0]", "\n".join(too_many_rows), "[" + ",".join(too_many_cells) + "]", "x".repeat(8193)]:
+		field.text = invalid
+		apply.pressed.emit()
+		refused = refused and resource.get(name) == initial
+	var exact_text := "[9007199254740992, 9007199254740993]\n[]\n[null, -9223372036854775808, 9223372036854775807]"
+	field.text = exact_text
+	apply.pressed.emit()
+	var edited: Variant = resource.get(name)
+	var exact: bool = (edited is Array and edited == expected and edited.get_typed_builtin() == TYPE_ARRAY
+		and edited[0].get_typed_builtin() == TYPE_NIL and typeof(edited[2][0]) == TYPE_NIL)
+	var manager := get_undo_redo()
+	var history := manager.get_history_undo_redo(manager.get_object_history_id(resource))
+	var undo := false
+	var redo := false
+	if history != null and history.has_undo():
+		history.undo()
+		undo = resource.get(name) == initial
+		history.redo()
+		redo = resource.get(name) == expected
+	var path := "user://p5-281-exact-int64-rows-inspector-%d.tres" % OS.get_process_id()
+	var saved := ResourceSaver.save(resource, path) == OK
+	var loaded := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) if saved else null
+	var persisted: bool = loaded != null and loaded.get(name) == expected
+	var deleted := saved and DirAccess.remove_absolute(path) == OK
+	field.text = ""
+	apply.pressed.emit()
+	var empty: Variant = resource.get(name)
+	var empty_exact: bool = empty is Array and empty.is_empty() and empty.get_typed_builtin() == TYPE_ARRAY
+	var large := []
+	large.resize(256)
+	large.fill([low, high])
+	resource.set(name, large)
+	var property := _inspector_property("exactIntegerRows")
+	if property != null:
+		property.update_property()
+	field.text = "[1]"
+	apply.pressed.emit()
+	var bounded: bool = not field.editable and apply.disabled and resource.get(name) == large
+	EditorInterface.inspect_object(null)
+	await _frames(4)
+	var cleaned := deleted and not is_instance_id_valid(field_id)
+	print("EDITOR_EXACT_INT64_ROWS mounted=", mounted, " stock_hidden=", stock_hidden, " exact=", exact, " refused=", refused,
+		" undo=", undo, " redo=", redo, " persisted=", persisted, " empty=", empty_exact, " bounded=", bounded, " cleaned=", cleaned)
+	_check(mounted and stock_hidden and exact and refused and undo and redo and persisted and empty_exact and bounded and cleaned,
+		"exact Int64 rows Inspector edit, refusal, undo/redo, persistence or cleanup failed")
+
 func _verify() -> void:
 	# P5-159 — as in _verify_tool: wait for the edited scene, bounded, rather than a fixed 10 frames.
 	await _frames(10)
@@ -1616,6 +1691,7 @@ func _verify() -> void:
 		await _verify_exact_int64_inspector()
 		await _verify_exact_int64_map_inspector()
 		await _verify_exact_int64_key_map_inspector()
+		await _verify_exact_int64_rows_inspector()
 		_verify_container_literal_defaults()
 		var probe = KotlinScript.new()
 		var state: String = probe.probe_state()

@@ -5974,8 +5974,9 @@ fun parseExportProperty(c: Cursor, writable: Boolean, baseType: String, export: 
     }
     val exactInt64Inspector = exactInt64Option && arguments[2].text == "true"
     if (exactInt64Inspector && (!writable ||
-            declared !in setOf("List<Long?>", "Map<String, Long?>", "Map<Long, Long?>"))) {
-        c.failAt(nameToken, "exactInt64Inspector requires a writable List<Long?>, Map<String, Long?> or Map<Long, Long?> export")
+            declared !in setOf("List<Long?>", "List<List<Long?>>", "Map<String, Long?>", "Map<Long, Long?>"))) {
+        c.failAt(nameToken, "exactInt64Inspector requires a writable List<Long?>, List<List<Long?>>, " +
+            "Map<String, Long?> or Map<Long, Long?> export")
         return null
     }
     val range = if (exactInt64Option) "" else readExportRange(c, export)
@@ -7970,6 +7971,7 @@ fun render(script: ParsedScript, types: Map<String, EngineType>, scriptResRoot: 
         } else if (property.exactInt64Inspector) {
             val kind = when (property.type) {
                 "List<Long?>" -> "list"
+                "List<List<Long?>>" -> "rows"
                 "Map<String, Long?>" -> "string_map"
                 else -> "key_map"
             }

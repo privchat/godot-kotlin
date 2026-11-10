@@ -710,6 +710,27 @@ func _exact_int64_key_map_export_runtime() -> void:
 	print("EXTENSION_EXACT_INT64_KEY_MAP storage_only=", storage, " defaults=", default_ok, " exact=", exact)
 	_check(storage and default_ok and exact, "opt-in Inspector field changed the runtime Int64 map storage contract")
 
+func _exact_int64_rows_export_runtime() -> void:
+	var resource := Resource.new()
+	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
+	var name := &"exactIntegerRows"
+	var storage := false
+	for info in resource.get_property_list():
+		if info.name == name:
+			storage = (info.hint_string == "godot_kotlin:nullable_int64_rows"
+				and (int(info.usage) & (PROPERTY_USAGE_STORAGE | PROPERTY_USAGE_EDITOR)) == PROPERTY_USAGE_STORAGE)
+	var adjacent := 9007199254740992
+	var low := -9223372036854775807 - 1
+	var high := 9223372036854775807
+	var values := [[adjacent, adjacent + 1], [], [null, low, high]]
+	var default_ok: bool = resource.get(name) == [[adjacent, null], [], [null]]
+	resource.set(name, values)
+	var edited: Variant = resource.get(name)
+	var exact: bool = (edited is Array and edited == values and edited.get_typed_builtin() == TYPE_ARRAY
+		and edited[0].get_typed_builtin() == TYPE_NIL and typeof(edited[2][0]) == TYPE_NIL)
+	print("EXTENSION_EXACT_INT64_ROWS storage_only=", storage, " defaults=", default_ok, " exact=", exact)
+	_check(storage and default_ok and exact, "opt-in Inspector field changed runtime Int64 row storage")
+
 func _nullable_integer_collections() -> void:
 	var resource := Resource.new()
 	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
@@ -2298,6 +2319,7 @@ func _enum_resource() -> void:
 	_exact_int64_export_runtime()
 	_exact_int64_map_export_runtime()
 	_exact_int64_key_map_export_runtime()
+	_exact_int64_rows_export_runtime()
 	_nullable_double_collections()
 	_int_key_nullable_double_collections()
 	_nullable_boolean_collections()

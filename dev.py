@@ -1504,22 +1504,27 @@ class WrongSyntaxHighlightingArgument : GodotScript() {
      "class TmpExactInt64WrongType : GodotScript() {\n"
      "    @Export(exactInt64Inspector = true) var rows: List<Long> = listOf()\n"
      "}\n",
-     "exactInt64Inspector requires a writable List<Long?>, Map<String, Long?> or Map<Long, Long?> export"),
+     "exactInt64Inspector requires a writable List<Long?>, List<List<Long?>>, Map<String, Long?> or Map<Long, Long?> export"),
     ("exact-int64-inspector-read-only",
      "class TmpExactInt64ReadOnly : GodotScript() {\n"
      "    @Export(exactInt64Inspector = true) val rows: List<Long?> = listOf()\n"
      "}\n",
-     "exactInt64Inspector requires a writable List<Long?>, Map<String, Long?> or Map<Long, Long?> export"),
+     "exactInt64Inspector requires a writable List<Long?>, List<List<Long?>>, Map<String, Long?> or Map<Long, Long?> export"),
     ("exact-int64-inspector-wrong-map-key",
      "class TmpExactInt64WrongMapKey : GodotScript() {\n"
      "    @Export(exactInt64Inspector = true) var rows: Map<Int, Long?> = mapOf()\n"
      "}\n",
-     "exactInt64Inspector requires a writable List<Long?>, Map<String, Long?> or Map<Long, Long?> export"),
+     "exactInt64Inspector requires a writable List<Long?>, List<List<Long?>>, Map<String, Long?> or Map<Long, Long?> export"),
     ("exact-int64-inspector-wrong-map-value",
      "class TmpExactInt64WrongMapValue : GodotScript() {\n"
      "    @Export(exactInt64Inspector = true) var rows: Map<Long, Int?> = mapOf()\n"
      "}\n",
-     "exactInt64Inspector requires a writable List<Long?>, Map<String, Long?> or Map<Long, Long?> export"),
+     "exactInt64Inspector requires a writable List<Long?>, List<List<Long?>>, Map<String, Long?> or Map<Long, Long?> export"),
+    ("exact-int64-inspector-wrong-row-type",
+     "class TmpExactInt64WrongRowType : GodotScript() {\n"
+     "    @Export(exactInt64Inspector = true) var rows: List<List<Long>> = listOf()\n"
+     "}\n",
+     "exactInt64Inspector requires a writable List<Long?>, List<List<Long?>>, Map<String, Long?> or Map<Long, Long?> export"),
     ("audio-stream-parameters-wrong-callback",
      "class TmpAudioStreamWrongCallback : GodotScript() {\n"
      "    fun kotlin_parameters(): AudioStreamParameters = error(\"unreachable\")\n"
