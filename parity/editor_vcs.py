@@ -53,6 +53,8 @@ func _run() -> void:
 	var history_ok := false
 	var rename_tree: Tree
 	var rename_item: TreeItem
+	var delete_tree: Tree
+	var delete_item: TreeItem
 	var branch_ok := false
 	for node in _descendants(get_editor_interface().get_base_control()):
 		if node is Tree and node.get_root() != null:
@@ -67,6 +69,9 @@ func _run() -> void:
 				if history is Dictionary and history.get(&"commit_title") == "Rename committed files":
 					rename_tree = node
 					rename_item = item
+				if history is Dictionary and history.get(&"commit_title") == "Delete committed files":
+					delete_tree = node
+					delete_item = item
 				if history is Dictionary and history.get(&"commit_title") == "Isolated baseline":
 					history_ok = history.get(&"commit_author") == "Parity Probe"
 					history_ok = history_ok and history.get(&"commit_subtitle") == "Parity commit body"
@@ -112,6 +117,20 @@ func _run() -> void:
 					metadata_ok = metadata_ok and history_diff.count("File: data b/nested binary.bin") == 1
 					metadata_ok = metadata_ok and history_diff.count("File: added empty.txt") == 1
 					metadata_ok = metadata_ok and history_diff.count("@@") == 2 and "binary payload" not in history_diff
+	var delete_ok := false
+	if positive and delete_item != null:
+		delete_item.select(0)
+		delete_tree.item_selected.emit()
+		for node in _descendants(get_editor_interface().get_base_control()):
+			if node is RichTextLabel:
+				var deletion_diff: String = node.get_parsed_text()
+				if 'File: deleted "旧".bin' in deletion_diff:
+					delete_ok = deletion_diff.count('File: deleted "旧".bin') == 1
+					delete_ok = delete_ok and deletion_diff.count("File: deleted empty.txt") == 1
+					delete_ok = delete_ok and deletion_diff.count("File: deleted text.txt") == 1
+					delete_ok = delete_ok and "File: /dev/null" not in deletion_diff
+					delete_ok = delete_ok and "removed text payload" in deletion_diff and "deleted binary payload" not in deletion_diff
+					delete_ok = delete_ok and deletion_diff.count("@@") == 2
 	var mode := FileAccess.get_file_as_string("res://mutation_mode") if FileAccess.file_exists("res://mutation_mode") else ""
 	var reload_ok := false
 	var local_actions_ok := false
@@ -131,12 +150,12 @@ func _run() -> void:
 			stage_button.pressed.emit()
 			mutation_requested = true
 	var result := DisplayServer.get_name() == "headless" and native and discoverable and constructed and buffer_diff_ok
-	result = result and (rows_ok and branch_ok and history_ok and diff_ok and rename_ok and metadata_ok and mutation_requested if positive else trees.is_empty())
+	result = result and (rows_ok and branch_ok and history_ok and diff_ok and rename_ok and metadata_ok and delete_ok and mutation_requested if positive else trees.is_empty())
 	result = result and (mode != "write" or (reload_ok and local_actions_ok))
 	print("VCS_EDITOR positive=", positive, " native=", native, " discoverable=", discoverable,
 		" constructed=", constructed, " rows=", JSON.stringify(trees), " branch=", branch_ok,
 		" history=", history_ok, " diff=", diff_ok, " mode=", mode, " reload=", reload_ok,
-		" mutation_requested=", mutation_requested, " local_actions=", local_actions_ok, " history_rename=", rename_ok, " history_metadata=", metadata_ok, " ok=", result)
+		" mutation_requested=", mutation_requested, " local_actions=", local_actions_ok, " history_rename=", rename_ok, " history_metadata=", metadata_ok, " history_delete=", delete_ok, " ok=", result)
 	get_tree().quit(int(not result))
 
 func _indexed_buffer_probe(adapter: KotlinGitStatus, positive: bool) -> bool:
@@ -384,6 +403,14 @@ def prepare(project: Path, extension_dir: Path, positive: bool) -> None:
     quoted = project / '含引号 "quoted".txt'
     quoted.write_text("baseline")
     (project / "binary.bin").write_bytes(b"before\0after")
+    removed_files = {
+        'deleted "旧".bin': b"deleted binary payload\0before",
+        "deleted empty.txt": b"",
+        "deleted text.txt": b"removed text payload\n",
+    }
+    for name, contents in removed_files.items():
+        (project / name).write_bytes(contents)
+    git(project, "add", "--", *removed_files)
     mode_file = project / 'mode "純".sh'
     mode_file.write_text("#!/bin/sh\n")
     binary = project / "data b/nested binary.bin"
@@ -409,6 +436,11 @@ def prepare(project: Path, extension_dir: Path, positive: bool) -> None:
         mode_file.name, str(binary.relative_to(project)), empty.name)
     git(project, "-c", "user.name=Parity Probe", "-c", "user.email=parity@example.invalid",
         "commit", "-qm", "Rename committed files")
+    for name in removed_files:
+        (project / name).unlink()
+    git(project, "add", "-u", "--", *removed_files)
+    git(project, "-c", "user.name=Parity Probe", "-c", "user.email=parity@example.invalid",
+        "commit", "-qm", "Delete committed files")
     (project / "shared.txt").write_text("staged")
     (project / "new.txt").write_text("new staged file")
     git(project, "add", "--", "shared.txt", "new.txt")
@@ -1052,6 +1084,7 @@ def main() -> int:
         "public_indexed_buffer_diff_verified": True,
         "commit_panel_exact_and_edited_rename_verified": True,
         "commit_panel_metadata_only_files_verified": True,
+        "commit_panel_deleted_binary_empty_text_paths_verified": True,
         "untracked_preview": untracked_preview,
         "selected_untracked": selected_untracked,
         "selected_untracked_directory": selected_untracked_directory,

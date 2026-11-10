@@ -18,7 +18,7 @@ private fun gitLine(old: Int, new: Int, text: String, status: Char) = CValue.Ent
 
 private val header = Regex("^@@ -(\\d+)(?:,(\\d+))? \\+(\\d+)(?:,(\\d+))? @@.*$")
 
-internal fun gitPatch(patch: String, includeMetadataOnly: Boolean): List<CValue>? {
+internal fun gitPatch(patch: String, commitHistory: Boolean): List<CValue>? {
     val files = ArrayList<CValue>()
     var oldFile: String? = null
     var newFile: String? = null
@@ -35,14 +35,16 @@ internal fun gitPatch(patch: String, includeMetadataOnly: Boolean): List<CValue>
         if (renameTo != null && newFile != null && renameTo != newFile) return false
         var from = oldFile ?: renameFrom
         var to = newFile ?: renameTo
-        if (includeMetadataOnly && from == null && to == null && metadataChanged) {
+        if (commitHistory && from == null && to == null && metadataChanged) {
             val path = samePatchPath(fileHeader) ?: return false
             from = if (added) "/dev/null" else path
             to = if (deleted) "/dev/null" else path
         }
         if (from != null && to != null) {
+            // Godot titles each history entry with new_file, including deletions.
+            val title = if (commitHistory && to == "/dev/null") from else to
             files.add(CValue.Entries(listOf(
-                "old_file" to CValue.Text(from), "new_file" to CValue.Text(to),
+                "old_file" to CValue.Text(from), "new_file" to CValue.Text(title),
                 "diff_hunks" to vcsRows(hunks.toList()),
             )))
         }

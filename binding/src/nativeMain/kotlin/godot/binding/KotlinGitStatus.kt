@@ -515,7 +515,7 @@ private fun gitFileDiff(instance: GDExtensionClassInstancePtr?, args: CPointer<G
     if (!permitsStatus(project)) return
     val patch = gitRead(instance, *query.toTypedArray()) ?: return
     val files = if (area == 2L && patch.isEmpty() && hasUntrackedPreviewGrant(project))
-        untrackedFileDiff(project, id) else gitPatch(patch, includeMetadataOnly = area == 0L)
+        untrackedFileDiff(project, id) else gitPatch(patch, commitHistory = area == 0L)
     if (files == null) {
         report("KotlinGitStatus refused malformed patch")
         return
