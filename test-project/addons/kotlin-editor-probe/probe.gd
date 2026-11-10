@@ -6308,18 +6308,22 @@ func _p5259_trailing_lambda_context_extensions(editor: CodeEdit) -> bool:
 	var source := """package test.project
 class P5259Ticket<T>(val value: T)
 class P5259Box<T>(val value: T)
-fun String.p5259Ordinary() = 1
+class P5259Subject<T>
+fun P5259Subject<String>.p5259Ordinary() = 1
 context(ticket: P5259Ticket<T>)
-fun <T> String.p5259Vararg(vararg payload: P5259Box<T>, finish: (T) -> String): String = finish(ticket.value)
+fun <T> P5259Subject<*>.p5259Vararg(vararg payload: P5259Box<T>, finish: (T) -> String): String = finish(ticket.value)
+context(ticket: P5259Ticket<T>)
+fun <T> P5259Subject<T>.p5259Receiver(vararg payload: P5259Box<out T>, label: String = "default", finish: (T) -> String): String =
+    label + finish(ticket.value)
 context(ctxText: P5259Ticket<String>, ctxNumber: P5259Ticket<Int>)
-fun use(box: P5259Box<String>) = "".length
+fun use(subject: P5259Subject<String>, box: P5259Box<String>) = subject.p5259Ordinary()
 """
-	var usage := 'fun use(box: P5259Box<String>) = "".length'
-	var row := source.left(source.find(usage)).count("\n")
-	var correct := usage.replace(".length", ".p5259(box) { value: String -> value }")
-	var wrong := usage.replace(".length", ".p5259(box) { value: Int -> value.toString() }")
+	var row := source.left(source.find("fun use(")).count("\n")
+	var usage := source.split("\n")[row]
+	var correct := usage.replace(".p5259Ordinary()", ".p5259(box) { value: String -> value }")
+	var wrong := usage.replace(".p5259Ordinary()", ".p5259(box) { value: Int -> value.toString() }")
 	var inferred := await _await_compiler_options(editor, source.replace(usage, correct), row,
-		"p5259", ["p5259Ordinary", "p5259Vararg"])
+		"p5259", ["p5259Ordinary", "p5259Receiver", "p5259Vararg"])
 	var refused := await _await_compiler_options(editor, source.replace(usage, wrong), row,
 		"p5259", ["p5259Ordinary"])
 	var invocation := correct.replace(".p5259(", ".p5259Vararg(")
@@ -6327,10 +6331,10 @@ fun use(box: P5259Box<String>) = "".length
 	editor.set_caret_line(0)
 	editor.symbol_lookup.emit("p5259Vararg", row, invocation.find("p5259Vararg") + 1)
 	var lookup := await _until_ms(func():
-		return editor.get_line(editor.get_caret_line()).contains("fun <T> String.p5259Vararg(")
+		return editor.get_line(editor.get_caret_line()).contains("fun <T> P5259Subject<*>.p5259Vararg(")
 	, 25000)
 	print("KOTLIN_COMPILER_TRAILING_LAMBDA_CONTEXT_EXTENSIONS vararg_then_lambda=", inferred,
-		" wrong_type_refusal=", refused, " exact_lookup=", lookup)
+		" wrong_type_refusal=", refused, " exact_lookup=", lookup, " receiver_fixed_candidate=", inferred)
 	return inferred and refused and lookup
 
 func _p5260_prefix_budget(editor: CodeEdit) -> bool:

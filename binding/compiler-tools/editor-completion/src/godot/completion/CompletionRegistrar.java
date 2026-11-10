@@ -420,7 +420,7 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
         return contextsInferExtension(context, scope, receiver, symbol, requirements, resolved, bindings);
     }
 
-    // Only an ordinary argument in invariant type slots pins a type variable before context lookup.
+    // Invariant receiver or ordinary argument slots can pin a type variable before context lookup.
     // A null result leaves completion without a supported complete argument binding.
     private static Boolean contextFromCallArguments(CheckerContext context, CallScope scope, ConeClassLikeType receiver,
                                                     FirCallableSymbol<?> symbol, List<ConeKotlinType> requirements,
@@ -434,7 +434,6 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
         if (mapped.isEmpty()) return false;
         var bindings = new LinkedHashMap<>(receiverBindings);
         var argumentTypes = new ArrayList<ArgumentTypes>();
-        boolean argumentBindsVariable = false;
         for (var entry : mapped) {
             var actual = entry.expression().getConeTypeOrNull();
             var formal = entry.parameter().getResolvedReturnType();
@@ -472,13 +471,12 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                     || !observed.keySet().equals(expected.keySet())
                     || observed.values().stream().anyMatch(type -> unresolvedContextType(type)
                         || ConeTypeUtilsKt.contains(type, item -> item instanceof ConeCapturedType))) return null;
-            argumentBindsVariable = true;
             for (var binding : observed.entrySet()) {
                 var previous = bindings.putIfAbsent(binding.getKey(), binding.getValue());
                 if (previous != null && !previous.equals(binding.getValue())) return false;
             }
         }
-        if (!argumentBindsVariable || bindings.size() != variables.size()) return null;
+        if (bindings.size() != variables.size()) return null;
         var substitutor = ConeSubstitutorByMap.Companion.create(bindings, context.getSession(), false);
         if (!validReceiverBindings(context, receiver, symbol.getResolvedReceiverType(), bindings, substitutor)) return false;
         var types = TypeComponentsKt.getTypeContext(context.getSession());
