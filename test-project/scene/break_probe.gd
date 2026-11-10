@@ -411,6 +411,14 @@ func _ready() -> void:
 		failures += 1
 		print("BREAK_FAIL kotlin_continuation_computed_label_locals answered %s" % str(computed_label_locals))
 
+	var parameterized_reified_locals: Array = []
+	for n in range(-3, 4):
+		parameterized_reified_locals.append(store.call("kotlin_continuation_parameterized_reified_locals", n))
+	print("BREAK_CONTINUATION_PARAMETERIZED_REIFIED_LOCALS ", parameterized_reified_locals)
+	if parameterized_reified_locals != [182, 183, 176, 185, 178, 203, 199]:
+		failures += 1
+		print("BREAK_FAIL kotlin_continuation_parameterized_reified_locals answered %s" % str(parameterized_reified_locals))
+
 	# P5-127 — brace-less bodies and when-branch bodies: the same answers with or without the line hooks.
 	var branches = [store.call("kotlin_branches", 5), store.call("kotlin_branches", 1), store.call("kotlin_branches", -1)]
 	print("BREAK_BRANCHES ", branches)

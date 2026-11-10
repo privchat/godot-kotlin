@@ -1483,6 +1483,52 @@ class BreakStore : GodotScript() {
         return first + second + third + calls + reads + count
     }
 
+    private fun continuationStarReifiedScalar(value: Long): Long = value
+    private fun continuationNestedReifiedScalar(value: Long): Long = value
+    private fun continuationOpaqueReifiedScalar(value: Long): Long = value
+
+    fun kotlin_continuation_parameterized_reified_locals(n: Long): Long {
+        var count = n
+        var calls = 0L
+        val payload: Any? = when (n) {
+            -3L -> listOf("text")
+            -2L -> listOf(42L)
+            -1L -> mapOf("key" to listOf(8L))
+            0L -> null
+            1L -> mapOf(1 to listOf("text"))
+            2L -> 42L
+            else -> "text"
+        }
+        val first = continuationModuleReifiedSubject<List<*>>(payload, 11L, 13L, 17L) { count ->
+            var delta = 2L
+            val subtotal = listOf(
+                run { calls += 1L; delta += 5L; count },
+                continuationStarReifiedScalar(count + calls + delta),
+            ).sum()
+            subtotal
+        }
+        val second = continuationModuleReifiedSubject<Map<String, List<Long>>?>(payload, 23L, 29L, 31L) { count ->
+            var delta = 2L
+            val subtotal = listOf(
+                run { calls += 1L; delta += 5L; count },
+                continuationNestedReifiedScalar(count + calls + delta),
+            ).sum()
+            subtotal
+        }
+        var reads = 0L
+        val third = continuationModuleOpaqueReifiedSubject<List<String>>(
+            n != 3L, 37L, 41L, { reads += 1L; listOf(0L) },
+        ) { count ->
+            var delta = 2L
+            val subtotal = listOf(
+                run { calls += 1L; delta += 5L; count },
+                continuationOpaqueReifiedScalar(count + calls + delta),
+            ).sum()
+            subtotal
+        }
+        return first + second + third + calls + reads + count
+    }
+
 }
 
 private class ContinuationEqualitySubject(private val value: Int, private val onRead: () -> Unit) {

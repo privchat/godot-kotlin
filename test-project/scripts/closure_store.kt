@@ -358,3 +358,11 @@ internal inline fun continuationModuleOpaqueLabel(selector: Long, staticLabel: L
         dynamicLabel() -> block(hit)
         else -> block(miss)
     }
+
+internal inline fun <reified T> continuationModuleOpaqueReifiedSubject(enabled: Boolean, hit: Long, miss: Long,
+                                                                      value: () -> Any?,
+                                                                      block: (Long) -> Long): Long =
+    when (if (enabled) value() else null) {
+        is T -> block(hit)
+        else -> block(miss)
+    }

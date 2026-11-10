@@ -63,7 +63,9 @@ import org.jetbrains.kotlin.ir.symbols.IrClassSymbol;
 import org.jetbrains.kotlin.ir.symbols.IrSimpleFunctionSymbol;
 import org.jetbrains.kotlin.ir.symbols.IrTypeParameterSymbol;
 import org.jetbrains.kotlin.ir.types.IrSimpleType;
+import org.jetbrains.kotlin.ir.types.IrStarProjection;
 import org.jetbrains.kotlin.ir.types.IrType;
+import org.jetbrains.kotlin.ir.types.IrTypeProjection;
 import org.jetbrains.kotlin.ir.types.IrTypesKt;
 import org.jetbrains.kotlin.ir.util.IrUtilsKt;
 import org.jetbrains.kotlin.ir.visitors.IrElementTransformerVoid;
@@ -479,15 +481,19 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if (target.getClassifier() instanceof IrClassSymbol) return true;
             if (!(target.getClassifier() instanceof IrTypeParameterSymbol parameter) ||
                 !parameter.getOwner().isReified()) return false;
-            // A reified test is only a concrete class check when this call supplies
-            // an exact class type, including its nullability. Generic substitutions
-            // and still-unresolved type parameters keep the statement snapshot.
+            // Keep Kotlin's original type test, including its nullability and
+            // erasure. Any unresolved parameter inside the actual still falls back.
             var typeParameters = call.getSymbol().getOwner().getTypeParameters();
             int index = typeParameters.indexOf(parameter.getOwner());
             var typeArguments = call.getTypeArguments();
             return index >= 0 && typeArguments.size() == typeParameters.size() &&
-                typeArguments.get(index) instanceof IrSimpleType actual &&
-                actual.getClassifier() instanceof IrClassSymbol && actual.getArguments().isEmpty();
+                isResolvedReifiedClass(typeArguments.get(index));
+        }
+
+        private static boolean isResolvedReifiedClass(IrType type) {
+            return type instanceof IrSimpleType simple && simple.getClassifier() instanceof IrClassSymbol &&
+                simple.getArguments().stream().allMatch(argument -> argument instanceof IrStarProjection ||
+                    argument instanceof IrTypeProjection projection && isResolvedReifiedClass(projection.getType()));
         }
 
         private boolean isPrimitiveRangeSubjectCase(IrCall guard, IrVariable subject, IrSimpleFunction callee) {

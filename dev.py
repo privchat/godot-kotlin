@@ -5520,6 +5520,24 @@ def verify_debugger_break(log_name="debugger-break"):
         "computed-label-locals", "kotlin_continuation_computed_label_locals", computed_label_sites * 7,
         computed_label_snapshots, "BREAK_CONTINUATION_COMPUTED_LABEL_LOCALS [150, 147, 148, 141, 158, 151, 143]")
 
+    parameterized_reified_sites = tuple(next(i + 1 for i, line in enumerate(source)
+                                              if line.strip() == f"continuation{kind}ReifiedScalar(count + calls + delta),")
+                                         for kind in ("Star", "Nested", "Opaque"))
+    parameterized_reified_snapshots = []
+    payloads = ['["text"]', '[42]', '{ "key": [8] }', '<null>', '{1=[text]}', '42', 'text']
+    for n, list_count, map_count in [(-3, 11, 29), (-2, 11, 29), (-1, 13, 23), (0, 17, 23), (1, 13, 23),
+                                      (2, 17, 31), (3, 13, 29)]:
+        first, second = 2 * list_count + 8, 2 * map_count + 9
+        reads, opaque_count = (1, 37) if n != 3 else (0, 41)
+        parameterized_reified_snapshots.extend([
+            f"n: {n}\ncalls: 1\npayload: {payloads[n + 3]}\ncount: {list_count}\ndelta: 7",
+            f"n: {n}\ncalls: 2\npayload: {payloads[n + 3]}\nfirst: {first}\ncount: {map_count}\ndelta: 7",
+            f"n: {n}\ncalls: 2\npayload: {payloads[n + 3]}\nfirst: {first}\nsecond: {second}\nreads: {reads}\ncount: {opaque_count}\ndelta: 2",
+        ])
+    verify_continuation_locals(
+        "parameterized-reified-locals", "kotlin_continuation_parameterized_reified_locals", parameterized_reified_sites * 7,
+        parameterized_reified_snapshots, "BREAK_CONTINUATION_PARAMETERIZED_REIFIED_LOCALS [182, 183, 176, 185, 178, 203, 199]")
+
     # P5-127 — brace-less bodies and when-branch bodies are breakpoint sites (each wrapped as `kotlin.run { hook; … }`),
     # and the answers are the ones the unhooked code gives: an `else` body, a `when` branch value, a `while` body and a
     # `continue` all stop, with their locals, and kotlin_branches still answers big:4:33 / small:0:33 / negative.
