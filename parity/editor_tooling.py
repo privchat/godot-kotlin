@@ -378,8 +378,8 @@ fun libraryLabel() = "library source"
                 for index in range(800):
                     (mirrors / f"Mirror{index:03}.kt").write_text(integer_factory)
                 (mirrors / "ZZFactory.kt").write_text(
-                    "package p5268.layer\nimport p5268.target.buildP5268Receiver\n"
-                    "fun makeP5268Receiver(value: String) = buildP5268Receiver(value)\n")
+                    "package p5268.layer\nfun makeP5268Receiver(value: String) =\n"
+                    "    p5268.target.\n        buildP5268Receiver(value)\n")
                 (mirrors / "Target.kt").write_text(
                     "package p5268.target\nfun buildP5268Receiver(value: String) = P5268Receiver(value)\n"
                     "class P5268Receiver(val value: String) { fun p5268PickExact() = value }\n")

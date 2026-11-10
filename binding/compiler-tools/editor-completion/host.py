@@ -26,6 +26,9 @@ PACKAGE = re.compile(r"(?m)^\s*package\s+([\w.]+)")
 IMPORT = re.compile(r"(?m)^\s*import\s+([\w.]+\*?)")
 HIDDEN_TEXT = re.compile(r"""(?s)/\*.*?(?:\*/|\Z)|//[^\r\n]*|"{3}.*?(?:"{3}|\Z)|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'""")
 IDENTIFIER = re.compile(r"[^\W\d]\w*")
+QUALIFIED_REFERENCE = re.compile(r"(?<![\w.])[^\W\d]\w*(?:\s*\.\s*[^\W\d]\w*)+")
+QUALIFIED_SEPARATOR = re.compile(r"\s*\.\s*")
+PACKAGE_OR_IMPORT = re.compile(r"(?m)^[ \t]*(?:package|import)[ \t]+[\w.]+\*?")
 DECLARATION = re.compile(r"\b(?:class|interface|object|typealias|val|var)\s+([^\W\d]\w*)|"
                          r"\bfun\s+[^(){}=;\n]*?\b([^\W\d]\w*)\s*\(|([{}])")
 CLASS_MODIFIERS = re.compile(
@@ -506,6 +509,7 @@ class SourceHeader:
     imports: set[str]
     names: set[str]
     references: set[str]
+    qualified: set[tuple[str, ...]]
 
 
 def source_header(content, *, complete_references=False):
@@ -526,7 +530,10 @@ def source_header(content, *, complete_references=False):
     references = header
     if complete_references and len(content) > SOURCE_HEADER_BYTES:
         references = HIDDEN_TEXT.sub(" ", content.decode("utf-8", errors="replace"))
-    return SourceHeader(package.group(1) if package else "", imports, names, set(IDENTIFIER.findall(references)))
+    # Imports and the package declaration already have their own lexical rules.
+    qualified = {tuple(QUALIFIED_SEPARATOR.split(name))
+                 for name in QUALIFIED_REFERENCE.findall(PACKAGE_OR_IMPORT.sub(" ", references))}
+    return SourceHeader(package.group(1) if package else "", imports, names, set(IDENTIFIER.findall(references)), qualified)
 
 
 @dataclass
@@ -568,6 +575,12 @@ def prioritize_sources(indexed, overlays, prefix, file_limit, depth_limit):
             for name in header.references:
                 for package in search_packages:
                     candidates.update(declarations.get((package, name), ()))
+            for package, *selectors in header.qualified:
+                # Keep each prefix that names an actual indexed declaration.
+                # K2 decides whether the qualifier denotes a package or an expression.
+                for selector in selectors[:16]:
+                    candidates.update(declarations.get((package, selector), ()))
+                    package += "." + selector
             for imported in header.imports:
                 package, _, name = imported.rpartition(".")
                 if name != "*":
