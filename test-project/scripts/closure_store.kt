@@ -481,3 +481,19 @@ internal inline fun continuationModuleOpaqueBooleanLabel(selector: Boolean, hit:
         value() -> block(hit)
         else -> block(miss)
     }
+
+internal inline fun continuationModuleDirectTypeGuard(value: Any?, hit: Long, miss: Long,
+                                                     block: (Long) -> Long): Long =
+    when {
+        value is String || value is Boolean -> block(hit)
+        else -> block(miss)
+    }
+
+internal inline fun <reified T> continuationModuleReifiedTypeGuard(value: Any?, enabled: Boolean,
+                                                                  hit: Long, miss: Long,
+                                                                  block: (Long) -> Long): Long =
+    if (value !is T && enabled) block(hit) else block(miss)
+
+internal inline fun continuationModuleOpaqueTypeGuard(enabled: Boolean, hit: Long, miss: Long,
+                                                     value: () -> Any?, block: (Long) -> Long): Long =
+    if (enabled && value() is String) block(hit) else block(miss)

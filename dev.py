@@ -5726,6 +5726,25 @@ def verify_debugger_break(log_name="debugger-break"):
         "computed-boolean-cases-locals", "kotlin_continuation_computed_boolean_cases_locals", computed_boolean_cases_sites * 7,
         computed_boolean_cases_snapshots, "BREAK_CONTINUATION_COMPUTED_BOOLEAN_CASES_LOCALS [136, 142, 134, 156, 140, 142, 142]")
 
+    subjectless_type_guard_sites = tuple(next(i + 1 for i, line in enumerate(source)
+                                               if line.strip() == f"continuation{kind}TypeGuardScalar(count + calls + delta),")
+                                          for kind in ("Direct", "Reified", "Opaque"))
+    subjectless_type_guard_snapshots = []
+    for n in range(7):
+        direct_count = 11 if n in (0, 4, 6) else 13
+        reified_count = 19 if n in (2, 3, 4) else 17
+        first, second = 2 * direct_count + 8, 2 * reified_count + 9
+        reads = int(n != 6)
+        opaque_count = 23 if n in (0, 2, 4) else 29
+        subjectless_type_guard_snapshots.extend([
+            f"n: {n}\ncalls: 1\ncount: {direct_count}\ndelta: 7",
+            f"n: {n}\ncalls: 2\nfirst: {first}\ncount: {reified_count}\ndelta: 7",
+            f"n: {n}\ncalls: 2\nfirst: {first}\nsecond: {second}\nreads: {reads}\ncount: {opaque_count}\ndelta: 2",
+        ])
+    verify_continuation_locals(
+        "subjectless-type-guard-locals", "kotlin_continuation_subjectless_type_guard_locals", subjectless_type_guard_sites * 7,
+        subjectless_type_guard_snapshots, "BREAK_CONTINUATION_SUBJECTLESS_TYPE_GUARD_LOCALS [133, 150, 143, 156, 141, 154, 150]")
+
     # P5-127 — brace-less bodies and when-branch bodies are breakpoint sites (each wrapped as `kotlin.run { hook; … }`),
     # and the answers are the ones the unhooked code gives: an `else` body, a `when` branch value, a `while` body and a
     # `continue` all stop, with their locals, and kotlin_branches still answers big:4:33 / small:0:33 / negative.

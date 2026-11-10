@@ -1718,6 +1718,52 @@ class BreakStore : GodotScript() {
         return first + second + third + calls + reads + count
     }
 
+    private fun continuationDirectTypeGuardScalar(value: Long): Long = value
+    private fun continuationReifiedTypeGuardScalar(value: Long): Long = value
+    private fun continuationOpaqueTypeGuardScalar(value: Long): Long = value
+
+    private fun continuationTypeGuardPayload(n: Long): Any? = when (n) {
+        0L, 6L -> "text"
+        1L -> 42L
+        2L -> listOf("text")
+        3L -> null
+        4L -> true
+        else -> mapOf("text" to 1L)
+    }
+
+    fun kotlin_continuation_subjectless_type_guard_locals(n: Long): Long {
+        var count = n
+        var calls = 0L
+        val first = continuationModuleDirectTypeGuard(continuationTypeGuardPayload(n), 11L, 13L) { count ->
+            var delta = 2L
+            val subtotal = listOf(
+                run { calls += 1L; delta += 5L; count },
+                continuationDirectTypeGuardScalar(count + calls + delta),
+            ).sum()
+            subtotal
+        }
+        val second = continuationModuleReifiedTypeGuard<List<Long>?>(
+            continuationTypeGuardPayload(n), n != 4L, 17L, 19L,
+        ) { count ->
+            var delta = 2L
+            val subtotal = listOf(
+                run { calls += 1L; delta += 5L; count },
+                continuationReifiedTypeGuardScalar(count + calls + delta),
+            ).sum()
+            subtotal
+        }
+        var reads = 0L
+        val third = continuationModuleOpaqueTypeGuard(n != 6L, 23L, 29L, { reads += 1L; continuationTypeGuardPayload(n % 2L) }) { count ->
+            var delta = 2L
+            val subtotal = listOf(
+                run { calls += 1L; delta += 5L; count },
+                continuationOpaqueTypeGuardScalar(count + calls + delta),
+            ).sum()
+            subtotal
+        }
+        return first + second + third + calls + reads + count
+    }
+
 }
 
 private class ContinuationEqualitySubject(private val value: Int, private val onRead: () -> Unit) {

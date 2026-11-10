@@ -396,7 +396,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if (result instanceof IrBlock lowered && lowered.getOrigin() == IrStatementOrigin.Companion.getWHEN()) {
                 var statements = lowered.getStatements();
                 if (statements.size() != 2 || !(statements.get(0) instanceof IrVariable subject) ||
-                    subject.isVar() || !isPureWhenSubject(subject, callee) ||
+                    subject.isVar() || !isPureWhenSubject(subject, call) ||
                     !(statements.get(1) instanceof IrWhen conditional) ||
                     conditional.getOrigin() != IrStatementOrigin.Companion.getWHEN()) return false;
                 return invokesBlockInBranches(conditional, call, block, subject);
@@ -408,16 +408,16 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             return invokesBlockInBranches(conditional, call, block, null);
         }
 
-        private boolean isPureWhenSubject(IrVariable subject, IrSimpleFunction callee) {
+        private boolean isPureWhenSubject(IrVariable subject, IrCall call) {
             var type = subject.getType();
             var initializer = subject.getInitializer();
             if (initializer == null || !initializer.getType().equals(type)) return false;
             var types = context.getIrBuiltIns();
-            var parameters = callee.getParameters();
+            var parameters = call.getSymbol().getOwner().getParameters();
 
             // Prove a computed primitive subject without moving its evaluation.
             // Any subjects keep the direct-read boundary.
-            if (type.equals(types.getBooleanType())) return isPureBooleanGuard(initializer, callee);
+            if (type.equals(types.getBooleanType())) return isPureBooleanGuard(initializer, call);
             if (type.equals(types.getIntType())) return isRangeEndpoint(initializer, type, "kotlin.Int", parameters);
             if (type.equals(types.getLongType())) return isRangeEndpoint(initializer, type, "kotlin.Long", parameters);
             if (type.equals(types.getCharType())) return isRangeEndpoint(initializer, type, "kotlin.Char", parameters);
@@ -427,7 +427,6 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
 
         private boolean invokesBlockInBranches(IrWhen conditional, IrCall call, IrValueParameter block,
                                                IrVariable subject) {
-            var callee = call.getSymbol().getOwner();
             var branches = conditional.getBranches();
             if (branches.isEmpty() || !(branches.get(branches.size() - 1) instanceof IrElseBranch)) return false;
             // Every path must reach one invoke. Guards may only use operations
@@ -435,7 +434,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             for (var branch : branches) {
                 if (!(branch instanceof IrElseBranch)) {
                     var guard = branch.getCondition();
-                    if (subject == null ? !isPureBooleanGuard(guard, callee) : !isSubjectCase(guard, subject, call))
+                    if (subject == null ? !isPureBooleanGuard(guard, call) : !isSubjectCase(guard, subject, call))
                         return false;
                 }
                 if (!invokesBlockOnEveryPath(branch.getResult(), call, block)) return false;
@@ -455,8 +454,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     isSubjectCase(branches.get(0).getCondition(), subject, call) &&
                     isSubjectCase(branches.get(1).getResult(), subject, call);
             }
-            if (guard instanceof IrTypeOperatorCall test &&
-                (test.getOperator() == IrTypeOperator.INSTANCEOF || test.getOperator() == IrTypeOperator.NOT_INSTANCEOF)) {
+            if (guard instanceof IrTypeOperatorCall test && isInstanceTest(test)) {
                 return test.getArgument() instanceof IrGetValue read && read.getSymbol() == subject.getSymbol() &&
                     isConcreteTypeTest(test.getTypeOperand(), call);
             }
@@ -473,10 +471,14 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var parameters = callee.getParameters();
             // Keep the case test in its original branch and prove its label
             // cannot invoke user code before the block.
-            if (type.equals(types.getBooleanType())) return right != null && isPureBooleanGuard(right, callee);
+            if (type.equals(types.getBooleanType())) return right != null && isPureBooleanGuard(right, call);
             if (type.equals(types.getIntType())) return isRangeEndpoint(right, type, "kotlin.Int", parameters);
             if (type.equals(types.getLongType())) return isRangeEndpoint(right, type, "kotlin.Long", parameters);
             return type.equals(types.getCharType()) && isRangeEndpoint(right, type, "kotlin.Char", parameters);
+        }
+
+        private static boolean isInstanceTest(IrTypeOperatorCall call) {
+            return call.getOperator() == IrTypeOperator.INSTANCEOF || call.getOperator() == IrTypeOperator.NOT_INSTANCEOF;
         }
 
         private static boolean isConcreteTypeTest(IrType type, IrCall call) {
@@ -627,15 +629,20 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             return operand;
         }
 
-        private boolean isPureBooleanGuard(IrExpression guard, IrSimpleFunction callee) {
+        private boolean isPureBooleanGuard(IrExpression guard, IrCall enclosingCall) {
             if (!guard.getType().equals(context.getIrBuiltIns().getBooleanType())) return false;
-            if (guard instanceof IrGetValue read) return callee.getParameters().contains(read.getSymbol().getOwner());
+            var parameters = enclosingCall.getSymbol().getOwner().getParameters();
+            if (guard instanceof IrGetValue read) return parameters.contains(read.getSymbol().getOwner());
             if (guard instanceof IrConst constant) return constant.getValue() instanceof Boolean;
+            if (guard instanceof IrTypeOperatorCall test && isInstanceTest(test)) {
+                return test.getArgument() instanceof IrGetValue read && parameters.contains(read.getSymbol().getOwner()) &&
+                    isConcreteTypeTest(test.getTypeOperand(), enclosingCall);
+            }
             if (guard instanceof IrCall call) {
                 var receiver = call.getDispatchReceiver();
                 if (isNamedCall(call, "kotlin.Boolean.not", 1) && receiver != null)
-                    return isPureBooleanGuard(receiver, callee);
-                return isPrimitiveComparisonGuard(call, callee);
+                    return isPureBooleanGuard(receiver, enclosingCall);
+                return isPrimitiveComparisonGuard(call, enclosingCall);
             }
             if (!(guard instanceof IrWhen shortCircuit)) return false;
             var origin = shortCircuit.getOrigin();
@@ -643,14 +650,15 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if (!and && origin != IrStatementOrigin.Companion.getOROR()) return false;
             var branches = shortCircuit.getBranches();
             if (branches.size() != 2 || !(branches.get(1) instanceof IrElseBranch) ||
-                !isPureBooleanGuard(branches.get(0).getCondition(), callee)) return false;
+                !isPureBooleanGuard(branches.get(0).getCondition(), enclosingCall)) return false;
             var skipped = branches.get(and ? 1 : 0).getResult();
             var evaluated = branches.get(and ? 0 : 1).getResult();
             return skipped instanceof IrConst constant && Boolean.valueOf(!and).equals(constant.getValue()) &&
-                isPureBooleanGuard(evaluated, callee);
+                isPureBooleanGuard(evaluated, enclosingCall);
         }
 
-        private boolean isPrimitiveComparisonGuard(IrCall call, IrSimpleFunction callee) {
+        private boolean isPrimitiveComparisonGuard(IrCall call, IrCall enclosingCall) {
+            var callee = enclosingCall.getSymbol().getOwner();
             var arguments = call.getArguments();
             if (call.getSuperQualifierSymbol() != null || arguments.size() != 2) return false;
             var types = context.getIrBuiltIns();
@@ -663,7 +671,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                                    isPrimitiveNullCheck(right, left, callee))) return true;
             if (left == null || !(left.getType() instanceof IrSimpleType type)) return false;
             if (equality && type.equals(types.getBooleanType())) {
-                return right != null && isPureBooleanGuard(left, callee) && isPureBooleanGuard(right, callee);
+                return right != null && isPureBooleanGuard(left, enclosingCall) && isPureBooleanGuard(right, enclosingCall);
             }
             String owner;
             if (type.equals(types.getIntType())) owner = "kotlin.Int";
