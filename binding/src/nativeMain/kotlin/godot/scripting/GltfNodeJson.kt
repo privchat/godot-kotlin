@@ -1,7 +1,7 @@
 package godot.scripting
 
 /**
- * Detached node JSON or per-node extension JSON from GLTFDocumentExtension's import callbacks.
+ * Detached node, node-extension or texture JSON from GLTFDocumentExtension's import callbacks.
  * Engine objects are never stored in this snapshot.
  */
 class GltfNodeJson internal constructor(private val fields: Map<String, Value>) {

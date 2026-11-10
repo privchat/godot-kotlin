@@ -3,6 +3,7 @@ package test.project
 import godot.api.GLTFDocumentExtension
 import godot.api.GLTFNode
 import godot.api.GLTFState
+import godot.api.GLTFTexture
 import godot.api.GodotError
 import godot.scripting.GltfNodeJson
 import godot.scripting.GltfNodeJson.Value
@@ -13,6 +14,7 @@ import godot.scripting.Vector3
 class KotlinGltfExtension : GLTFDocumentExtension() {
     private var lastNodeJson: GltfNodeJson? = null
     private var lastExtensions: GltfNodeJson? = null
+    private var lastTextureJson: GltfNodeJson? = null
 
     fun kotlin_state(): String = "script=KotlinGltfExtension"
 
@@ -38,6 +40,23 @@ class KotlinGltfExtension : GLTFDocumentExtension() {
         val y = (offset[1] as? Value.Number)?.value ?: return null
         val z = (offset[2] as? Value.Number)?.value ?: return null
         return Vector3(x, y, z)
+    }
+
+    fun _parse_texture_json(state: GLTFState, json: GltfNodeJson, texture: GLTFTexture): GodotError {
+        if (state.instanceId == 0L || texture.instanceId == 0L) return GodotError.ERR_INVALID_PARAMETER
+        val source = replacementImage(json) ?: return GodotError.OK
+        lastTextureJson = json
+        texture.srcImage = source
+        return GodotError.OK
+    }
+
+    fun kotlin_texture_snapshot_source(): Long = lastTextureJson?.let(::replacementImage) ?: -1L
+
+    private fun replacementImage(json: GltfNodeJson): Long? {
+        val extensions = (json["extensions"] as? Value.Object)?.value ?: return null
+        val payload = (extensions["EXT_kotlin_probe"] as? Value.Object)?.value ?: return null
+        if (payload["enabled"] != Value.Flag(true) || payload["replacement"] != Value.Number(1.0)) return null
+        return 1L
     }
 
     fun _import_node(state: GLTFState, gltfNode: GLTFNode, json: GltfNodeJson, node: Node): GodotError {

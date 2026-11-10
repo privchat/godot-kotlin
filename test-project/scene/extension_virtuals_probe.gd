@@ -1253,6 +1253,69 @@ func _generate_gltf_position(input: Dictionary, expected: Vector3) -> bool:
 	root.free()
 	return matched and not is_instance_id_valid(id)
 
+func _gltf_parse_texture_json() -> void:
+	var extension := GLTFDocumentExtension.new()
+	extension.set_script(load("res://scripts/kotlin_gltf_extension.kt"))
+	var payload := {"enabled": true, "replacement": 1.0}
+	var texture_json := {"source": 0, "extensions": {"EXT_kotlin_probe": payload}}
+	var input := {"asset": {"version": "2.0"}, "scene": 0, "scenes": [{"nodes": [0]}], "nodes": [{"name": "Plain"}],
+		"extensionsUsed": ["EXT_kotlin_probe"], "images": [{"uri": _gltf_pixel_uri(Color.RED)}, {"uri": _gltf_pixel_uri(Color.BLUE)}],
+		"textures": [texture_json]}
+	GLTFDocument.register_gltf_document_extension(extension, true)
+	var exact := _gltf_texture_source(input) == 1
+	payload["enabled"] = false
+	var gated := _gltf_texture_source(input) == 0
+	GLTFDocument.unregister_gltf_document_extension(extension)
+	payload["enabled"] = true
+	var unregistered := _gltf_texture_source(input) == 0
+
+	var state := GLTFState.new()
+	var texture := GLTFTexture.new()
+	var id := texture.get_instance_id()
+	var direct: Variant = extension.call("_parse_texture_json", state, texture_json, texture)
+	payload["replacement"] = 0.0
+	var detached: bool = (direct == OK and texture.src_image == 1
+		and extension.call("kotlin_texture_snapshot_source") == 1)
+	var cycle := {}
+	cycle["cycle"] = cycle
+	var too_many := []
+	too_many.resize(4096)
+	var non_json_object := Node.new()
+	var before := _invalid_argument_count()
+	var refused := true
+	for bad in [{&"bad": null}, {"bad": NAN}, {"bad": cycle}, {"bad": too_many}, {"bad": non_json_object}]:
+		refused = extension.callv("_parse_texture_json", [state, bad, texture]) == null and refused
+	cycle.clear()
+	refused = refused and _invalid_argument_count() == before + 5 and texture.src_image == 1
+	var object_id := non_json_object.get_instance_id()
+	non_json_object.free()
+	texture = null
+	var cleaned := not is_instance_id_valid(id) and not is_instance_id_valid(object_id)
+	print("EXTENSION_GLTF_PARSE_TEXTURE_JSON exact=", exact, " gated=", gated, " unregistered=", unregistered,
+		" detached=", detached, " refused=", refused, " cleaned=", cleaned)
+	_check(exact and gated and unregistered and detached and refused and cleaned,
+		"glTF parse-texture callback lost pixel, registration, detached values, refusal or cleanup")
+
+func _gltf_pixel_uri(color: Color) -> String:
+	var image := Image.create_empty(1, 1, false, Image.FORMAT_RGBA8)
+	image.fill(color)
+	return "data:image/png;base64," + Marshalls.raw_to_base64(image.save_png_to_buffer())
+
+func _gltf_texture_source(input: Dictionary) -> int:
+	var state := GLTFState.new()
+	var document := GLTFDocument.new()
+	if document.append_from_buffer(JSON.stringify(input).to_utf8_buffer(), "res://fixture.gltf", state) != OK:
+		return -1
+	var textures := state.get_textures()
+	var images := state.get_images()
+	if textures.size() != 1 or images.size() != 2:
+		return -1
+	var source: int = textures[0].src_image
+	if source < 0 or source >= images.size():
+		return -1
+	var expected := Color.RED if source == 0 else Color.BLUE
+	return source if images[source].get_image().get_pixel(0, 0) == expected else -1
+
 func _bounded_long_rows() -> void:
 	var resource := Resource.new()
 	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
@@ -2138,6 +2201,7 @@ func _enum_resource() -> void:
 	_nullable_vector2i_collections()
 	_gltf_import_node()
 	_gltf_parse_node_extensions()
+	_gltf_parse_texture_json()
 	_bounded_long_rows()
 	_bounded_nullable_long_rows()
 	_bounded_nullable_string_rows()

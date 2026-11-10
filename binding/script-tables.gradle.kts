@@ -6666,6 +6666,7 @@ fun buildScript(file: FileShape, chain: Chain, report: GeneratorReport): ParsedS
                     val expected = when (method.name) {
                         "_import_node" -> listOf("GLTFState", "GLTFNode", "GltfNodeJson", "Node")
                         "_parse_node_extensions" -> listOf("GLTFState", "GLTFNode", "GltfNodeJson")
+                        "_parse_texture_json" -> listOf("GLTFState", "GltfNodeJson", "GLTFTexture")
                         else -> emptyList()
                     }
                     if (chain.baseType != "GLTFDocumentExtension" || signaled || rpcAnnotation != null ||
@@ -6674,7 +6675,8 @@ fun buildScript(file: FileShape, chain: Chain, report: GeneratorReport): ParsedS
                     ) {
                         body.failAt(parsed.nameToken, "GltfNodeJson requires GLTFDocumentExtension._import_node" +
                             "(state: GLTFState, gltfNode: GLTFNode, json: GltfNodeJson, node: Node) or " +
-                            "_parse_node_extensions(state: GLTFState, gltfNode: GLTFNode, extensions: GltfNodeJson), " +
+                            "_parse_node_extensions(state: GLTFState, gltfNode: GLTFNode, extensions: GltfNodeJson) or " +
+                            "_parse_texture_json(state: GLTFState, json: GltfNodeJson, texture: GLTFTexture), " +
                             "each returning GodotError")
                         return null
                     }
