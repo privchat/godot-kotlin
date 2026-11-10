@@ -8464,8 +8464,9 @@ def main():
         # The compiler editor gets 840 seconds. Leave time for its offline attachments and fallback editor.
         output = execute([sys.executable, "parity/editor_tooling.py", "--compiler"], "editor-completion", timeout=900)
         print(output.strip())
+        # This group launches an isolated editor per file transport and panel case.
         execute([sys.executable, "parity/editor_vcs.py", "--evidence", str(LOGS / "editor-vcs.json")],
-                "editor-vcs", timeout=300)
+                "editor-vcs", timeout=390)
         print("editor-vcs: headless repository and file transport checks passed")
         advanced_vcs = execute([sys.executable, "parity/editor_vcs_advanced.py", "--evidence",
                                 str(LOGS / "editor-vcs-advanced.json")], "editor-vcs-advanced", timeout=300)
