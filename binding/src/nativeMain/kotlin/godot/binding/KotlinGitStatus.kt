@@ -937,11 +937,11 @@ private val remoteName = Regex("[A-Za-z0-9][A-Za-z0-9._-]{0,99}")
 private fun allowedFileRemote(url: String): String? {
     val path = getenv("GODOT_KOTLIN_VCS_FILE_REMOTE_ROOT")?.toKString() ?: return null
     if (!path.startsWith('/') ||
-        path.any { it.isISOControl() || (it.isWhitespace() && it.category != CharCategory.SPACE_SEPARATOR) }) return null
+        path.any { it != '\t' && (it.isISOControl() || (it.isWhitespace() && it.category != CharCategory.SPACE_SEPARATOR)) }) return null
     val canonicalUrl = "file://${encodeFileRemoteBytes(path, escapeAscii = true)}"
     if (url != canonicalUrl) {
-        // Unicode spaces only use the canonical byte spelling, never legacy literal forms.
-        if (path.any { it != ' ' && it.category == CharCategory.SPACE_SEPARATOR }) return null
+        // Tabs and Unicode spaces only use the canonical byte spelling.
+        if (path.any { it == '\t' || (it != ' ' && it.category == CharCategory.SPACE_SEPARATOR) }) return null
         val legacyUrl = buildString {
             append("file://")
             for (character in path) {
