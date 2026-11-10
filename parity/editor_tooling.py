@@ -150,8 +150,11 @@ class P5248ConstructorModel {
     refuse_source("wrong-compound-setter.zip", text.replace("set(value) { field = value }", "get(value) { field = value }"),
                   "import p5233.external.P5247BinaryModel\n"
                   f"fun inspect(model: P5247BinaryModel) {{ model.{name} += 7 }}\n", name, 4)
+    refuse_source("wrong-direct-setter.zip", text.replace("set(value) { field = value }", "get(value) { field = value }"),
+                  "import p5233.external.P5247BinaryModel\n"
+                  f"fun inspect(model: P5247BinaryModel) {{ model.{name} = 7 }}\n", name, 4)
     print("KOTLIN_COMPILER_ATTACHMENT_REFUSALS binary_digest=true source_digest=true coordinates=true comment_only=true "
-          "constructor_owner=true property_mutability=true compound_setter=true")
+          "constructor_owner=true property_mutability=true compound_setter=true direct_setter=true")
     return manifest
 
 

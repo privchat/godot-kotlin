@@ -5162,14 +5162,18 @@ import p5233.external.p5249BinaryExtension as p5249WriteAlias
 fun inspect(model: P5247BinaryModel, text: String?) {
     model.p5249BinaryMember = 7
     text?.p5249WriteAlias = 7
+    model.p5256Compound = 7
 }
 """
 	var base := get_editor_interface().get_base_control()
 	var results := []
 	editor.text = source
-	for row in [5, 6]:
-		var symbol := "p5249BinaryMember" if row == 5 else "p5249WriteAlias"
-		var expected := "var p5249BinaryMember:" if row == 5 else "var String.p5249BinaryExtension:"
+	var symbols := ["p5249BinaryMember", "p5249WriteAlias", "p5256Compound"]
+	var anchors := ["var p5249BinaryMember:", "set(value) { check(value >= 0) }", "set(value) { field = value }"]
+	for index in range(symbols.size()):
+		var row := 5 + index
+		var symbol: String = symbols[index]
+		var expected: String = anchors[index]
 		var column := source.split("\n")[row].find(symbol) + 1
 		editor.symbol_lookup.emit(symbol, row, column)
 		results.append(await _until_ms(func():
@@ -5182,8 +5186,9 @@ fun inspect(model: P5247BinaryModel, text: String?) {
 		var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
 		if dialog != null:
 			dialog.hide()
-	print("KOTLIN_COMPILER_BINARY_SETTER_SOURCE member_write=", results[0], " safe_alias_write=", results[1])
-	return results == [true, true]
+	print("KOTLIN_COMPILER_BINARY_DIRECT_SETTER_ANCHORS default_declaration=", results[0],
+		" explicit_alias_setter=", results[1], " explicit_member_setter=", results[2])
+	return results == [true, true, true]
 
 func _p5256_attached_compound_writes(editor: CodeEdit) -> bool:
 	var source := """package test.project

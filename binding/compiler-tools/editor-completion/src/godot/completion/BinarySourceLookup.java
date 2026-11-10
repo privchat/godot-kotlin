@@ -166,8 +166,8 @@ final class BinarySourceLookup implements IrGenerationExtension {
             var file = Base64.getUrlEncoder().withoutPadding().encodeToString(location.file().getBytes(StandardCharsets.UTF_8));
             var qualifier = switch (target.kind()) {
                 case CONSTRUCTOR -> " " + location.ownerStart();
-                case PROPERTY_WRITE -> " write";
-                case COMPOUND_WRITE -> location.setterStart() > location.start() ? " compound:" + location.setterStart() : " write";
+                case PROPERTY_WRITE, COMPOUND_WRITE ->
+                    location.setterStart() > location.start() ? " setter:" + location.setterStart() : " write";
                 default -> "";
             };
             System.out.println("GODOT_K2_BINARY " + target.attachment() + " " + file + " " + target.sourceName()
@@ -230,7 +230,7 @@ final class BinarySourceLookup implements IrGenerationExtension {
         int line = entry.getLineNumber(start) + 1;
         if (entry.getSupportsDebugInfo() && line > 0) {
             int setterStart = -1;
-            if (target.kind() == Kind.COMPOUND_WRITE) {
+            if (isWrite(target.kind())) {
                 var setter = declaration.getIrProperty().getSetter().getBase().getBase();
                 var setterCoordinate = BinaryCoordinatesEncoding.INSTANCE.decode(setter.hasGlobalCoordinates()
                         ? setter.getGlobalCoordinates() : setter.getLocalCoordinates(), !setter.hasGlobalCoordinates());
