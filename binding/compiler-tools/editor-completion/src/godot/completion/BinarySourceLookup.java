@@ -163,14 +163,19 @@ final class BinarySourceLookup implements IrGenerationExtension {
         }
         if (matches.size() == 1) {
             var location = matches.get(0);
-            var file = Base64.getUrlEncoder().withoutPadding().encodeToString(location.file().getBytes(StandardCharsets.UTF_8));
+            var encoder = Base64.getUrlEncoder().withoutPadding();
+            var file = encoder.encodeToString(location.file().getBytes(StandardCharsets.UTF_8));
+            var sourceName = target.sourceName();
+            if (sourceName.indexOf(' ') >= 0) {
+                sourceName = "~" + encoder.encodeToString(sourceName.getBytes(StandardCharsets.UTF_8));
+            }
             var qualifier = switch (target.kind()) {
                 case CONSTRUCTOR -> " " + location.ownerStart();
                 case PROPERTY_WRITE, COMPOUND_WRITE ->
                     location.setterStart() > location.start() ? " setter:" + location.setterStart() : " write";
                 default -> "";
             };
-            System.out.println("GODOT_K2_BINARY " + target.attachment() + " " + file + " " + target.sourceName()
+            System.out.println("GODOT_K2_BINARY " + target.attachment() + " " + file + " " + sourceName
                     + " " + location.start() + " " + location.end() + " " + location.line() + qualifier);
         }
     }

@@ -45,6 +45,14 @@ fun String.
         value: String,
     ): String = "text:" + value
 
+fun String.`format label`(value: Int): String = "int:" + value
+
+// 🧪 This overload also exercises the source span after a supplementary character.
+fun String.
+    `format label`(
+        value: String,
+    ): String = "text:" + value
+
 class P5247BinaryModel {
     val p5247BinaryMember: Int get() = 7
     var p5249BinaryMember: Int = 0
@@ -58,6 +66,7 @@ class P5256Accumulator {
 }
 
 val String.`in`: Int get() = length
+val String.`item count`: Int get() = length
 
 var String.p5249BinaryExtension: Int
     get() = length
@@ -161,6 +170,12 @@ data class `when`(val label: String)
                   property_call, "p5247BinaryAlias", 4)
     refuse_source("bare-property-keyword.zip", text.replace("String.`in`:", "String. in :"),
                   property_call, "p5247BinaryAlias", 4)
+    spaced_function_call = content.replace("`object` as", "`format label` as")
+    refuse_source("wrong-spaced-function.zip", text.replace("`format label`(", "`format table`("),
+                  spaced_function_call, "p5233Format", 1)
+    spaced_property_call = property_call.replace("`in` as", "`item count` as")
+    refuse_source("wrong-spaced-property.zip", text.replace("String.`item count`:", "String.`item mount`:"),
+                  spaced_property_call, "p5247BinaryAlias", 4)
     name = "P5248ConstructorModel"
     refuse_source("wrong-constructor-owner.zip", text.replace(f"class {name}", "class X5248ConstructorModel"),
                   f"import p5233.external.{name}\nfun inspect() = {name}(7)\n", name, 1)
@@ -192,7 +207,8 @@ data class `when`(val label: String)
     print("KOTLIN_COMPILER_ATTACHMENT_REFUSALS binary_digest=true source_digest=true coordinates=true comment_only=true "
           "constructor_owner=true property_mutability=true compound_setter=true direct_setter=true modified_constructor_owner=true "
           "annotated_constructor_owner=true escaped_constructor_owner=true commented_setter=true "
-          "escaped_function_name=true escaped_property_name=true bare_keywords=true")
+          "escaped_function_name=true escaped_property_name=true bare_keywords=true "
+          "spaced_function_name=true spaced_property_name=true")
     return manifest
 
 

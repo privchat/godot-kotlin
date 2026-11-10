@@ -49,6 +49,8 @@ BINARY_CANDIDATE = re.compile(r"^GODOT_K2_BINARY_CANDIDATE ([0-9a-f]{64})$", re.
 ATTACHMENT_ID = re.compile(r"[a-z][a-z0-9_-]{0,31}")
 SHA256 = re.compile(r"[0-9a-f]{64}")
 BINARY = re.compile(r"^GODOT_K2_BINARY ([a-z][a-z0-9_-]{0,31}) ([A-Za-z0-9_-]+) ([^\s]+) ([0-9]+) ([0-9]+) ([0-9]+)(?: ([0-9]+|write|(?:setter|compound):[0-9]+))?$", re.MULTILINE)
+BINARY_ENCODED_NAME = re.compile(r"[A-Za-z0-9_-]{1,512}")
+BINARY_SPACED_NAME = re.compile(r"[^\W\d]\w*(?: \w+)+")
 STDLIB_ARCHIVES = {"2.4.21": (
     "10b80809a548bc0e8def867889c10428ff5cb03779b18d0d79593873d38d3efa",
     "3c378d554692ececce8c489d6bdca154a2758e7f355b760c16d9abc20aa93bd4",
@@ -260,11 +262,25 @@ def visible_setter(source, offset):
 def source_identifier_pattern(name):
     escaped = re.escape(name)
     quoted = r"`" + escaped + r"`"
-    return quoted if name in KOTLIN_HARD_KEYWORDS else r"(?:\b" + escaped + r"\b|" + quoted + r")"
+    return quoted if " " in name or name in KOTLIN_HARD_KEYWORDS else r"(?:\b" + escaped + r"\b|" + quoted + r")"
 
 
 def binary_source(compiler, pin, record, attachments, property_read=False):
     identifier, encoded_path, name, start, end, line, qualifier = record
+    if name.startswith("~"):
+        encoded = name[1:]
+        if not BINARY_ENCODED_NAME.fullmatch(encoded):
+            return ""
+        try:
+            name_bytes = base64.urlsafe_b64decode(encoded + "=" * (-len(encoded) % 4))
+            name = name_bytes.decode("utf-8")
+        except ValueError:
+            return ""
+        if (len(name) > 128 or not BINARY_SPACED_NAME.fullmatch(name)
+                or base64.urlsafe_b64encode(name_bytes).decode("ascii").rstrip("=") != encoded):
+            return ""
+    elif not IDENTIFIER.fullmatch(name):
+        return ""
     ir_path = base64.urlsafe_b64decode(encoded_path + "=" * (-len(encoded_path) % 4)).decode("utf-8")
     if identifier == "stdlib":
         paths = [prefix + ir_path.removeprefix(origin) for origin, prefix in STDLIB_PATHS.items()
@@ -288,7 +304,7 @@ def binary_source(compiler, pin, record, attachments, property_read=False):
         if attachment.archive_prefix:
             entry = attachment.archive_prefix + "/" + entry
         archive, title = attachment.sources, "library/" + identifier
-    if archive is None or not IDENTIFIER.fullmatch(name) or not entry.endswith(".kt") or not safe_relative(entry):
+    if archive is None or not entry.endswith(".kt") or not safe_relative(entry):
         return ""
     try:
         with zipfile.ZipFile(io.BytesIO(archive)) as sources:

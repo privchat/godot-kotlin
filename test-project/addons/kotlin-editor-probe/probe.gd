@@ -5697,7 +5697,7 @@ class DebugStore : GodotScript() {
 func _p5233_attached_library_lookup(editor: CodeEdit) -> bool:
 	var source := """package test.project
 import godot.scripting.GodotScript
-import p5233.external.`object` as p5233Format
+import p5233.external.`format label` as p5233Format
 
 class DebugStore : GodotScript() {
     fun inspect() {
@@ -5721,8 +5721,8 @@ class DebugStore : GodotScript() {
 				return false
 			var line := code.get_caret_line()
 			if row == 6:
-				return code.get_line(line).contains("`object`(value: Int)")
-			return code.get_line(line) == "fun String." and code.get_line(line + 1).strip_edges() == "`object`(" \
+				return code.get_line(line).contains("`format label`(value: Int)")
+			return code.get_line(line) == "fun String." and code.get_line(line + 1).strip_edges() == "`format label`(" \
 				and code.get_line(line + 2).strip_edges() == "value: String,"
 		, 19500)
 		results.append(opened)
@@ -5730,13 +5730,13 @@ class DebugStore : GodotScript() {
 		if dialog != null:
 			dialog.hide()
 	print("KOTLIN_COMPILER_ATTACHED_LIBRARY int_overload=", results[0], " string_overload=", results[1],
-		" multiline_utf16=", results[1], " escaped_overloads=", results == [true, true])
+		" multiline_utf16=", results[1], " escaped_overloads=", results == [true, true], " spaced_overloads=", results == [true, true])
 	return results == [true, true]
 
 func _p5247_attached_library_properties(editor: CodeEdit) -> bool:
 	var source := """package test.project
 import p5233.external.P5247BinaryModel
-import p5233.external.`in` as p5247BinaryAlias
+import p5233.external.`item count` as p5247BinaryAlias
 
 fun inspect(model: P5247BinaryModel, text: String?) {
     val member = model.p5247BinaryMember
@@ -5748,7 +5748,7 @@ fun inspect(model: P5247BinaryModel, text: String?) {
 	editor.text = source
 	for row in [5, 6]:
 		var symbol := "p5247BinaryMember" if row == 5 else "p5247BinaryAlias"
-		var expected := "val p5247BinaryMember:" if row == 5 else "val String.`in`:"
+		var expected := "val p5247BinaryMember:" if row == 5 else "val String.`item count`:"
 		var column := source.split("\n")[row].find(symbol) + 1
 		editor.symbol_lookup.emit(symbol, row, column)
 		results.append(await _until_ms(func():
@@ -5761,7 +5761,7 @@ fun inspect(model: P5247BinaryModel, text: String?) {
 		var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
 		if dialog != null:
 			dialog.hide()
-	print("KOTLIN_COMPILER_BINARY_PROPERTY_SOURCE member=", results[0], " safe_alias_extension=", results[1], " escaped_property_alias=", results[1])
+	print("KOTLIN_COMPILER_BINARY_PROPERTY_SOURCE member=", results[0], " safe_alias_extension=", results[1], " escaped_property_alias=", results[1], " spaced_property_alias=", results[1])
 	return results == [true, true]
 
 func _p5249_attached_library_writes(editor: CodeEdit) -> bool:
