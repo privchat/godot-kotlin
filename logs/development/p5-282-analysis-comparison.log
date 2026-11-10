@@ -1,0 +1,6 @@
+ordinary old=selected indexed new=selected indexed answer_equal=true 1 ordinary indexed-0.kt 2
+alias old=declined new=selected indexed answer_equal=true 1 RegularAlias indexed-0.kt 2
+escaped old=declined new=selected indexed answer_equal=true 1 PlainAlias indexed-0.kt 4
+collision old=declined new=declined answer_equal=true 1 PlainAlias indexed-1.kt 4
+wrong old=declined new=declined answer_equal=true no_answer
+mixed_alias_collision old=selected indexed new=declined answer_equal=true

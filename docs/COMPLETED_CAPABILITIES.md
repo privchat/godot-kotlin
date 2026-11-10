@@ -12,12 +12,18 @@
 | Kotlin 分析与导航 | 在实际无头 CodeEdit 验证未保存代码、项目源码、Gradle 源集、匹配的 Native KLIB 源码和实参重载。作用域覆盖实例、lambda、已测初始化器、构造委托和默认参数。上下文扩展覆盖具体要求及由不变接收者位置或兼容的不变上下文参数确定的泛型要求，验证缺失、同层歧义和最近匹配。超过总文件预算时，索引优先纳入已追踪依赖。 | [编译器工具](../binding/compiler-tools/editor-completion/README.md)、[CodeEdit 探针](../logs/development/p5-277-analysis-codeedit-enabled.log) |
 | 调试与分析 | 已验证真实引擎内的断点、调用栈、已测局部值和单步。续行停点覆盖已验证的调用、分支、循环及跨行 `throw`、`return` 操作数，核对执行顺序与跳过路径。函数体及带源码的花括号块内，已初始化及在该路径上确定已赋值的可变标量可在续行停点读取更新值。 | [macOS 核销表](MACOS_SIGNOFF.md)、[续行局部值](../logs/development/p5-281-debugger-floating-arithmetic-locals.log) |
 | Git 与冲突 | 真实临时仓库覆盖状态、历史、差异、已授权传输、异树快进、分叉合并与原生合并面板。已测冲突支持预览和按端处理。多合并基的重叠重命名只接受所有实际祖先均与暂存对象和模式一致的布局。 | [VCS 流程](../logs/development/vcs-workflow.md)、[164 个协议用例](../logs/development/p5-274-vcs.json)、[HTTPS 验收](../logs/development/p5-280-vcs-advanced.json) |
-| 构建与交付 | 干净副本七步无头验收，Debug 与 Release 各运行 26 个产物内场景。核对 PCK、构建变体、Kotlin 源码隔离和 JVM 门禁。示例及历史发布归档另有实跑记录。 | [P5-281 验收](../logs/development/p5-281-signoff.json)、[发布归档验收](../logs/development/p5-223-release-verify.json) |
+| 构建与交付 | 干净副本七步无头验收，Debug 与 Release 各运行 26 个产物内场景。核对 PCK、构建变体、Kotlin 源码隔离和 JVM 门禁。示例及历史发布归档另有实跑记录。 | [P5-282 验收](../logs/development/p5-282-signoff.json)、[发布归档验收](../logs/development/p5-223-release-verify.json) |
 | C# 对照 | 锁定的官方 .NET 版本执行四个共享探针，27 条行为输出一致。矩阵当前为 71 完整、12 部分、0 阻塞、5 范围外。 | [C# 参照](../logs/development/csharp-reference.json)、[对等矩阵](CSHARP_PARITY_MATRIX.md) |
 
 验收规则见 [SPEC](SPEC.md)，后续工作见 [TODO](../TODO.md)。
 
 ## 近期交付批次
+
+- [x] **P5-282 统一无头验收**。功能提交 `743de310` 在干净副本通过七步。Debug 和 Release 各运行 26 个包内场景，PCK 摘要一致。Debug 包核对 21 个续行停点，Release 按预期拒绝调试。见 [验收索引](../logs/development/p5-282-signoff.json)和[七步记录](../logs/development/p5-282-ci.json)。
+- [x] **P5-282 Analysis API 显式导入别名跳转**。无头 CodeEdit 核对未保存的目标源码和磁盘索引，支持转义别名、命名实参重排。别名冲突交给 FIR，错误参数名及过期缓冲区拒绝跳转，超出 Analysis API 文件预算时继续使用旧后端。见 [CodeEdit 对照](../logs/development/p5-282-analysis-enabled.log)。
+- [x] **P5-282 浮点精度转换续行断点**。实测 Float 与 Double 互转、窄化舍入和混合宽度比较，覆盖零、无穷大和 NaN。十四个停点刷新局部值，七个含不透明调用的停点保留语句快照。见 [调试日志](../logs/development/p5-282-debugger-floating-conversion-locals.log)。
+- [x] **P5-282 可空枚举及位标志列表无损 Inspector 编辑**。用 `@Export(exactInt64Inspector = true)` 在真实 Inspector 编辑 `List<GodotError?>` 和 `List<ImageFormatLoader.LoaderFlags?>`，验证超出双精度整数精确范围的值、`null`、撤销重做、保存回读、拒绝及清理。见 [Inspector](../logs/development/p5-282-enum-inspector.log)和[官方控件对照](../logs/development/p5-282-enum-inspector-red.log)。
+- [x] **P5-282 Git 历史重命名差异**。无头原生面板通过实际提交验证纯重命名、带编辑的重命名及 Unicode 引号路径。状态与索引保持原样。见 [面板验收](../logs/development/p5-282-vcs-file-remotes.json)。
 
 - [x] **P5-281 统一无头验收**。功能提交 `244b4bf0` 在干净副本通过七步。Debug 和 Release 各运行 26 个包内场景，PCK 摘要一致。Debug 包核对 21 个续行停点，Release 按预期拒绝调试。另通过 11 个目录预览用例及 202 个生成器拒绝用例。见 [验收索引](../logs/development/p5-281-signoff.json)和[七步记录](../logs/development/p5-281-ci.json)。
 - [x] **P5-281 KLIB Unicode 组合字符声明跳转**。真实 CodeEdit 按精确 Unicode 拼写解析分解形式的函数重载和别名属性。另用实际 KLIB 验证构造器及含补充平面字符的 UTF-16 坐标，拒绝等宽但改成预组字符的源码。见 [编辑器实跑](../logs/development/p5-281-analysis-binary-green.log)和[规范化伪造对照](../logs/development/p5-281-analysis-binary-mismatch.log)。
