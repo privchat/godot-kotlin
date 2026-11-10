@@ -507,6 +507,7 @@ def verify_transport(engine, scratch, extension_dir, *, bare_name="transport.git
     outcomes = {}
     unicode_space = "\u00a0" in bare_name
     tab_path = "\t" in bare_name
+    newline_path = "\n" in bare_name
 
     def action(case, label, expected, *, grant=True, remote=bare):
         (project / "transport_action").write_text(label)
@@ -579,11 +580,23 @@ def verify_transport(engine, scratch, extension_dir, *, bare_name="transport.git
         ):
             git(project, "config", "remote.transfer.url", url)
             action(case, "Push", "refused push:")
-        rejected = scratch / "line\nremote.git"
+        rejected = scratch / "return\rremote.git"
         git(scratch, "init", "--bare", "-q", str(rejected))
         git(project, "config", "remote.transfer.url", rejected.resolve().as_uri())
-        action("newline-path-refused", "Push", "refused push:", remote=rejected)
+        action("carriage-return-path-refused", "Push", "refused push:", remote=rejected)
         assert git(rejected, "for-each-ref", "--format=%(refname)") == ""
+        git(project, "config", "remote.transfer.url", approved)
+    if newline_path:
+        approved = bare.resolve().as_uri()
+        assert "%0A" in approved
+        for case, url in (
+            ("literal-newline-refused", approved.replace("%0A", "\n")),
+            ("lowercase-newline-refused", approved.replace("%0A", "%0a")),
+            ("double-encoded-newline-refused", approved.replace("%0A", "%250A")),
+            ("encoded-separator-refused", approved.replace("/transport", "%2Ftransport", 1)),
+        ):
+            git(project, "config", "remote.transfer.url", url)
+            action(case, "Push", "refused push:")
         git(project, "config", "remote.transfer.url", approved)
     git(project, "config", f"url.{other.resolve().as_uri()}.insteadOf", bare.resolve().as_uri())
     action("url-rewrite", "Push", "refused push:")
@@ -731,6 +744,10 @@ def main() -> int:
         tab_scratch = scratch / "tab-file-remote"
         (tab_scratch / "home").mkdir(parents=True)
         tab_transport = verify_transport(engine, tab_scratch, args.extension_dir, bare_name="transport\tgap.git")
+        newline_scratch = scratch / "newline-file-remote"
+        (newline_scratch / "home").mkdir(parents=True)
+        newline_transport = verify_transport(engine, newline_scratch, args.extension_dir,
+                                             bare_name="transport\nline.git")
         assert not list(scratch.rglob(FILE_SHELL_MARKER)), "file URL triggered shell substitution"
         untracked_preview = verify_untracked_preview(engine, scratch, args.extension_dir)
     positive_buffer = "VCS_BUFFER_DIFF positive=true identical_dispatch=true rows=true clean=true refused=true disk_unchanged=true ok=true"
@@ -785,6 +802,7 @@ def main() -> int:
         "file_remote_encoded_punctuation_transport": punctuation_transport,
         "file_remote_encoded_unicode_space_transport": unicode_space_transport,
         "file_remote_encoded_tab_transport": tab_transport,
+        "file_remote_encoded_newline_transport": newline_transport,
         "runs": {
             name: {"exit": result["exit"], "witness": [
                 line for line in result["output"].splitlines() if line.startswith(("VCS_", "[godot-kotlin] KotlinGitStatus", "ERROR:"))
