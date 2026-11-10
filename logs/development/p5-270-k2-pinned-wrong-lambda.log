@@ -1,0 +1,4 @@
+/Users/brian/.codex/visualizations/2026/10/31/01a1912c-69f2-7702-8aa9-9df3531a32d0/godot-p5270/semantic-focus/k2-wrong-lambda.kt:12:94: error: parameter type mismatch: actual type is 'Int', but 'String' was expected.
+fun use(subject: P5259Subject<String>, box: P5259Box<String>) = subject.p5259Receiver(box) { value: Int -> value.toString() }
+                                                                                             ^^^^^^^^^^
+PINNED_KOTLIN_RECEIVER_BOUND_ARGUMENTS variant=wrong-lambda exit=1

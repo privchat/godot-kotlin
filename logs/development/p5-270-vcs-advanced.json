@@ -1,0 +1,1136 @@
+{
+  "engine": "4.8.beta2.official.cafc17a19",
+  "library_sha256": "1608ab761e835fe2af3ea27cc6d3ca9e0d10f7e627f8af0e0d53369aca2fe0a9",
+  "checkout": {
+    "missing-worktree-grant": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus checkout preflight refused: worktree authorization is missing",
+        "[godot-kotlin] KotlinGitStatus refused checkout: local write grant or Git preconditions failed",
+        "VCS_CHECKOUT target=changed switched=false unsaved=false preserved=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=2 freed=2 live=0"
+      ]
+    },
+    "existing-head-lock": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus checkout preflight refused: Git already holds a checkout lock",
+        "[godot-kotlin] KotlinGitStatus refused checkout: local write grant or Git preconditions failed",
+        "VCS_CHECKOUT target=changed switched=false unsaved=false preserved=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=2 freed=2 live=0"
+      ]
+    },
+    "dirty-tracked-file": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused checkout: local write grant or Git preconditions failed",
+        "VCS_CHECKOUT target=changed switched=false unsaved=false preserved=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=2 freed=2 live=0"
+      ]
+    },
+    "untracked-collision": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused checkout: local write grant or Git preconditions failed",
+        "VCS_CHECKOUT target=changed switched=false unsaved=false preserved=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=2 freed=2 live=0"
+      ]
+    },
+    "ignored-collision": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused checkout: local write grant or Git preconditions failed",
+        "VCS_CHECKOUT target=changed switched=false unsaved=false preserved=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=2 freed=2 live=0"
+      ]
+    },
+    "nonregular-target": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus checkout preflight refused: the branch changes a nonregular path",
+        "[godot-kotlin] KotlinGitStatus refused checkout: local write grant or Git preconditions failed",
+        "VCS_CHECKOUT target=unsafe-link switched=false unsaved=false preserved=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=2 freed=2 live=0"
+      ]
+    },
+    "unsaved-editor-buffer": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus checkout preflight refused: an editor buffer or running scene prevents switching",
+        "[godot-kotlin] KotlinGitStatus refused checkout: local write grant or Git preconditions failed",
+        "VCS_CHECKOUT target=changed switched=false unsaved=true preserved=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=2 freed=2 live=0"
+      ]
+    },
+    "switch-different-tree": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus switched authorized different tree",
+        "VCS_CHECKOUT target=changed switched=true unsaved=false preserved=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=2 freed=2 live=0"
+      ]
+    },
+    "switch-back": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus switched authorized different tree",
+        "VCS_CHECKOUT target=parity-main switched=true unsaved=false preserved=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=2 freed=2 live=0"
+      ]
+    }
+  },
+  "https": {
+    "unauthorized-url": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "unknown-ca": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "no-credential-helper": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "project-http-config-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "redirect-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "https-push": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus pushed authorized HTTPS branch",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "https-fetch": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus fetched authorized HTTPS branch",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "https-pull": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus pulled authorized same-tree fast-forward",
+        "VCS_TRANSPORT action=Pull invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "proxy-credentials-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused fetch: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "proxy-unapproved-address-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused fetch: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "proxy-untrusted-ca-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused fetch: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "proxy-fetch": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus fetched authorized HTTPS branch",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "socks5h-credentials-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused fetch: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "socks5h-unapproved-address-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused fetch: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "socks4a-scheme-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused fetch: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "socks5h-proxy-auth-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused fetch: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "socks5h-proxy-ca-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused fetch: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "socks5h-fetch": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus fetched authorized HTTPS branch",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "socks5h-untrusted-origin-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused fetch: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "socks5-path-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused fetch: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "socks5-fetch": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus fetched authorized HTTPS branch",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "socks5-pull": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus pulled authorized same-tree fast-forward",
+        "VCS_TRANSPORT action=Pull invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "socks5-untrusted-origin-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused fetch: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "tcp-http-auth-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused fetch: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "tcp-socks5h-auth-missing-helper-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused fetch: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "tcp-socks5h-auth-missing-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused fetch: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "tcp-socks5h-auth-wrong-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused fetch: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "tcp-socks5h-auth-fetch": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus fetched authorized HTTPS branch",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "tcp-socks5-auth-pull": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus pulled authorized same-tree fast-forward",
+        "VCS_TRANSPORT action=Pull invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "unix-socks5-symlink-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused fetch: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "unix-socks5-regular-file-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused fetch: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "unix-socks5-public-parent-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused fetch: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "unix-socks5-fetch": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus fetched authorized HTTPS branch",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "unix-socks5-untrusted-origin-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused fetch: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "unix-socks5h-fetch": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus fetched authorized HTTPS branch",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "unix-socks-auth-missing-helper-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused fetch: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "unix-socks-auth-http-method-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused fetch: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "unix-socks-auth-missing-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused fetch: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "unix-socks-auth-wrong-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused fetch: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "unix-socks-auth-fetch": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus fetched authorized HTTPS branch",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "scoped-tls-proxy-raw-zone-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused fetch: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "scoped-tls-proxy-unknown-interface-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused fetch: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "scoped-tls-proxy-missing-helper-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused fetch: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "scoped-tls-proxy-unknown-ca-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused fetch: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "scoped-tls-proxy-fetch": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus fetched authorized HTTPS branch",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "scoped-tls-proxy-untrusted-origin-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused fetch: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "scoped-tls-proxy-unsupported-auth-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused fetch: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "scoped-tls-proxy-basic-fetch": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus fetched authorized HTTPS branch",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "scoped-tls-proxy-digest-fetch": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus fetched authorized HTTPS branch",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "scoped-socks-raw-zone-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused fetch: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "scoped-socks-unknown-interface-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused fetch: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "scoped-socks-inline-user-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused fetch: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "scoped-socks-auth-helper-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused fetch: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "scoped-socks5h-fetch": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus fetched authorized HTTPS branch",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "scoped-socks-untrusted-origin-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused fetch: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "scoped-socks5-fetch": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus fetched authorized HTTPS branch",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "tls-proxy-untrusted-ca-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused fetch: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "tls-proxy-wrong-host-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused fetch: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "tls-proxy-untrusted-origin-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused fetch: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "tls-proxy-fetch": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus fetched authorized HTTPS branch",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "tls-proxy-missing-auth-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused fetch: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "tls-proxy-missing-helper-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused fetch: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "tls-proxy-project-override-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused fetch: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "tls-proxy-authenticated-fetch": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus fetched authorized HTTPS branch",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "tls-proxy-digest-no-basic-fallback": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused fetch: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "tls-proxy-digest-fetch": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus fetched authorized HTTPS branch",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "tls-proxy-unsupported-method-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused fetch: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    }
+  },
+  "https_ipv6": {
+    "unauthorized-url": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "alternate-address-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "unknown-ca": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "no-credential-helper": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "project-http-config-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "redirect-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "https-push": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus pushed authorized HTTPS branch",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "https-fetch": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus fetched authorized HTTPS branch",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "https-pull": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus pulled authorized same-tree fast-forward",
+        "VCS_TRANSPORT action=Pull invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "proxy-credentials-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused fetch: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "proxy-unapproved-address-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused fetch: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "proxy-untrusted-ca-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused fetch: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "proxy-fetch": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus fetched authorized HTTPS branch",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "socks5h-credentials-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused fetch: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "socks5h-unapproved-address-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused fetch: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "socks4a-scheme-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused fetch: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "socks5h-proxy-auth-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused fetch: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "socks5h-proxy-ca-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused fetch: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "socks5h-fetch": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus fetched authorized HTTPS branch",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "socks5h-untrusted-origin-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused fetch: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "socks5-path-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused fetch: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "socks5-fetch": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus fetched authorized HTTPS branch",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "socks5-pull": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus pulled authorized same-tree fast-forward",
+        "VCS_TRANSPORT action=Pull invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "socks5-untrusted-origin-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused fetch: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "tcp-http-auth-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused fetch: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "tcp-socks5h-auth-missing-helper-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused fetch: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "tcp-socks5h-auth-missing-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused fetch: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "tcp-socks5h-auth-wrong-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused fetch: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "tcp-socks5h-auth-fetch": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus fetched authorized HTTPS branch",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "tcp-socks5-auth-pull": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus pulled authorized same-tree fast-forward",
+        "VCS_TRANSPORT action=Pull invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    }
+  },
+  "https_scoped_ipv6": {
+    "different-spelling-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused fetch: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "raw-zone-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused fetch: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "unknown-interface-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused fetch: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "proxy-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused fetch: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "unknown-ca-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused fetch: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "fetch": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus fetched authorized HTTPS branch",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    }
+  }
+}

@@ -1,0 +1,4 @@
+/Users/brian/.codex/visualizations/2026/10/31/01a1912c-69f2-7702-8aa9-9df3531a32d0/godot-p5270/semantic-focus/k2-wrong-projection.kt:12:87: error: argument type mismatch: actual type is 'P5259Box<Int>', but 'P5259Box<out String>' was expected.
+fun use(subject: P5259Subject<String>, box: P5259Box<String>) = subject.p5259Receiver(P5259Box(7)) { value: String -> value }
+                                                                                      ^^^^^^^^^^^
+PINNED_KOTLIN_RECEIVER_BOUND_ARGUMENTS variant=wrong-projection exit=1
