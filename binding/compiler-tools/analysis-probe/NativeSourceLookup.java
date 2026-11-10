@@ -100,9 +100,11 @@ public final class NativeSourceLookup {
     }
 
     private static boolean isLiteral(KtExpression expression) {
-        return expression instanceof KtConstantExpression constant
-                && constant.getNode().getElementType() == KtNodeTypes.INTEGER_CONSTANT
-                || expression instanceof KtStringTemplateExpression string && !string.hasInterpolation();
+        if (expression instanceof KtConstantExpression constant) {
+            var token = constant.getNode().getElementType();
+            return token == KtNodeTypes.INTEGER_CONSTANT || token == KtNodeTypes.BOOLEAN_CONSTANT;
+        }
+        return expression instanceof KtStringTemplateExpression string && !string.hasInterpolation();
     }
 
     private static boolean matchesArguments(KaSession session, KaFunctionCall<?> call, List<KtValueArgument> arguments) {
@@ -136,6 +138,9 @@ public final class NativeSourceLookup {
 
     private static boolean matchesLiteralType(KaSession session, KaType type, KtExpression literal) {
         if (type == null || session.isNullable(type)) return false;
-        return literal instanceof KtStringTemplateExpression ? session.isStringType(type) : session.isIntType(type);
+        if (literal instanceof KtStringTemplateExpression) return session.isStringType(type);
+        if (!(literal instanceof KtConstantExpression constant)) return false;
+        if (constant.getNode().getElementType() == KtNodeTypes.BOOLEAN_CONSTANT) return session.isBooleanType(type);
+        return constant.getText().endsWith("L") ? session.isLongType(type) : session.isIntType(type);
     }
 }
