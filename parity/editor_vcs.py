@@ -483,13 +483,14 @@ def verify_transport(engine, scratch, extension_dir, *, bare_name="transport.git
     state = (project / "shared.txt").read_bytes()
     index = (project / ".git/index").read_bytes()
     outcomes = {}
+    unicode_space = "\u00a0" in bare_name
 
     def action(case, label, expected, *, grant=True, remote=bare):
         (project / "transport_action").write_text(label)
         result = run(engine, project, "--editor", write=grant, remote_root=remote)
         output = result["output"]
         assert f"VCS_TRANSPORT action={label} invoked=true" in output, output
-        assert expected in output and "KotlinGitStatus factory: allocated=1 freed=1 live=0" in output
+        assert expected in output and "KotlinGitStatus factory: allocated=1 freed=1 live=0" in output, (case, expected, output)
         assert "ERROR:" not in output, output
         assert (project / "shared.txt").read_bytes() == state
         assert (project / ".git/index").read_bytes() == index
@@ -527,6 +528,24 @@ def verify_transport(engine, scratch, extension_dir, *, bare_name="transport.git
             git(project, "config", "remote.transfer.url", url)
             action(case, "Push", "refused push:")
         git(project, "config", "remote.transfer.url", approved)
+    if unicode_space:
+        approved = bare.resolve().as_uri()
+        assert "%C2%A0" in approved and "%E2%80%83" in approved
+        for case, url in (
+            ("literal-unicode-space-refused", approved.replace("%C2%A0", "\u00a0")),
+            ("lowercase-unicode-space-refused", approved.replace("%C2%A0", "%c2%a0")),
+            ("double-encoded-unicode-space-refused", approved.replace("%C2%A0", "%25C2%25A0")),
+        ):
+            git(project, "config", "remote.transfer.url", url)
+            action(case, "Push", "refused push:")
+        for case, unsafe in (("control-path-refused", "tab\tremote.git"),
+                             ("line-separator-path-refused", "line\u2028remote.git")):
+            rejected = scratch / unsafe
+            git(scratch, "init", "--bare", "-q", str(rejected))
+            git(project, "config", "remote.transfer.url", rejected.resolve().as_uri())
+            action(case, "Push", "refused push:", remote=rejected)
+            assert git(rejected, "for-each-ref", "--format=%(refname)") == ""
+        git(project, "config", "remote.transfer.url", approved)
     git(project, "config", f"url.{other.resolve().as_uri()}.insteadOf", bare.resolve().as_uri())
     action("url-rewrite", "Push", "refused push:")
     git(project, "config", "--remove-section", f"url.{other.resolve().as_uri()}")
@@ -546,7 +565,7 @@ def verify_transport(engine, scratch, extension_dir, *, bare_name="transport.git
     assert git(bare, "rev-parse", branch).strip() == original
     action("fetch", "Fetch", "fetched authorized local branch")
     assert git(project, "rev-parse", tracking).strip() == original
-    if not bare_name.isascii() or FILE_SHELL_MARKER in bare_name:
+    if not unicode_space and (not bare_name.isascii() or FILE_SHELL_MARKER in bare_name):
         raw = str(bare.resolve()).replace(" ", "%20")
         git(project, "config", "remote.transfer.url", f"file://{raw}")
         case = "literal-punctuation-fetch" if FILE_SHELL_MARKER in bare_name else "literal-unicode-fetch"
@@ -666,6 +685,10 @@ def main() -> int:
         (punctuation_scratch / "home").mkdir(parents=True)
         punctuation_transport = verify_transport(engine, punctuation_scratch, args.extension_dir,
                                                  bare_name=f'transport "[$(touch {FILE_SHELL_MARKER})]".git')
+        unicode_space_scratch = scratch / "unicode-space-file-remote"
+        (unicode_space_scratch / "home").mkdir(parents=True)
+        unicode_space_transport = verify_transport(engine, unicode_space_scratch, args.extension_dir,
+                                                   bare_name="transport\u00a0\u2003gap.git")
         assert not list(scratch.rglob(FILE_SHELL_MARKER)), "file URL triggered shell substitution"
         untracked_preview = verify_untracked_preview(engine, scratch, args.extension_dir)
     positive_buffer = "VCS_BUFFER_DIFF positive=true identical_dispatch=true rows=true clean=true refused=true disk_unchanged=true ok=true"
@@ -718,6 +741,7 @@ def main() -> int:
         "file_remote_encoded_reserved_transport": reserved_transport,
         "file_remote_encoded_utf8_transport": unicode_transport,
         "file_remote_encoded_punctuation_transport": punctuation_transport,
+        "file_remote_encoded_unicode_space_transport": unicode_space_transport,
         "runs": {
             name: {"exit": result["exit"], "witness": [
                 line for line in result["output"].splitlines() if line.startswith(("VCS_", "[godot-kotlin] KotlinGitStatus", "ERROR:"))
