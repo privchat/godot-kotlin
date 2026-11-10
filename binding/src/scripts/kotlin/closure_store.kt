@@ -459,3 +459,25 @@ internal inline fun continuationModuleOpaqueCharLabel(selector: Char, base: Char
         base + offset() -> block(hit)
         else -> block(miss)
     }
+
+internal inline fun continuationModuleComputedBooleanSubject(first: Boolean, second: Boolean,
+                                                             hit: Long, miss: Long, block: (Long) -> Long): Long =
+    when (val subject = first && !second) {
+        true -> block(hit)
+        else -> block(miss)
+    }
+
+internal inline fun continuationModuleComputedBooleanLabel(selector: Boolean, first: Boolean, second: Boolean,
+                                                           hit: Long, miss: Long, block: (Long) -> Long): Long =
+    when (selector) {
+        (first || !second) -> block(hit)
+        else -> block(miss)
+    }
+
+internal inline fun continuationModuleOpaqueBooleanLabel(selector: Boolean, hit: Long, miss: Long,
+                                                         value: () -> Boolean, block: (Long) -> Long): Long =
+    when (selector) {
+        true -> block(hit)
+        value() -> block(hit)
+        else -> block(miss)
+    }

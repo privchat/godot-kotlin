@@ -451,6 +451,14 @@ func _ready() -> void:
 		failures += 1
 		print("BREAK_FAIL kotlin_continuation_computed_char_cases_locals answered %s" % str(computed_char_cases_locals))
 
+	var computed_boolean_cases_locals: Array = []
+	for n in range(7):
+		computed_boolean_cases_locals.append(store.call("kotlin_continuation_computed_boolean_cases_locals", n))
+	print("BREAK_CONTINUATION_COMPUTED_BOOLEAN_CASES_LOCALS ", computed_boolean_cases_locals)
+	if computed_boolean_cases_locals != [136, 142, 134, 156, 140, 142, 142]:
+		failures += 1
+		print("BREAK_FAIL kotlin_continuation_computed_boolean_cases_locals answered %s" % str(computed_boolean_cases_locals))
+
 	# P5-127 — brace-less bodies and when-branch bodies: the same answers with or without the line hooks.
 	var branches = [store.call("kotlin_branches", 5), store.call("kotlin_branches", 1), store.call("kotlin_branches", -1)]
 	print("BREAK_BRANCHES ", branches)

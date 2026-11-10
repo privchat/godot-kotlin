@@ -417,6 +417,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
 
             // Prove a computed primitive subject without moving its evaluation.
             // Any subjects keep the direct-read boundary.
+            if (type.equals(types.getBooleanType())) return isPureBooleanGuard(initializer, callee);
             if (type.equals(types.getIntType())) return isRangeEndpoint(initializer, type, "kotlin.Int", parameters);
             if (type.equals(types.getLongType())) return isRangeEndpoint(initializer, type, "kotlin.Long", parameters);
             if (type.equals(types.getCharType())) return isRangeEndpoint(initializer, type, "kotlin.Char", parameters);
@@ -468,9 +469,11 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if (!(left instanceof IrGetValue read) || read.getSymbol() != subject.getSymbol()) return false;
             var right = primitiveEqualityOperand(equal.getArguments().get(1));
             var type = subject.getType();
-            var parameters = call.getSymbol().getOwner().getParameters();
+            var callee = call.getSymbol().getOwner();
+            var parameters = callee.getParameters();
             // Keep the case test in its original branch and prove its label
             // cannot invoke user code before the block.
+            if (type.equals(types.getBooleanType())) return right != null && isPureBooleanGuard(right, callee);
             if (type.equals(types.getIntType())) return isRangeEndpoint(right, type, "kotlin.Int", parameters);
             if (type.equals(types.getLongType())) return isRangeEndpoint(right, type, "kotlin.Long", parameters);
             return type.equals(types.getCharType()) && isRangeEndpoint(right, type, "kotlin.Char", parameters);
