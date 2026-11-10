@@ -1,0 +1,29 @@
+# Standalone Kotlin/Native Analysis API probe
+
+This opt-in development probe uses Kotlin PSI and K2 Analysis API 2.4.21 on macOS Apple Silicon. A fresh standalone session reads an unpacked Native stdlib, POSIX library, Godot binding KLIB and its cinterop KLIB. It checks the actual overload and inferred expression type for `maxOf(Int, Int)` in the saved file and `maxOf(Double, Double)` in an in-memory contextual `KtFile`. Both resolve `godot.scripting.Vector2.length(): Double` from the binding module. The second fresh process omits the binding and cinterop KLIBs and requires the Godot call to stay unresolved while stdlib overloads still resolve. Both checks compare the file on disk with its original contents.
+
+The probe reports KLIB source filenames separately from symbol resolution. The tested Godot member returned no source filename. Session setup, first saved analysis and subsequent in-memory analysis are measured separately. Each lane disposes its project and exits its own headless JVM. The normal editor, build and export paths have no dependency on this probe or its JVM classpath.
+
+## Run locally
+
+Provide Python 3.11 or later, JDK 17, an installed Kotlin/Native 2.4.21 distribution, a macOS arm64 binding build, and the exact JARs in [the dependency lock](dependencies.sha256). Place the JARs in a separate directory under the listed filenames. The runner checks SHA-256 before launching Java and uses temporary files for the source and classes. It runs offline and requires no Gradle project setup.
+
+```sh
+python3 binding/compiler-tools/analysis-probe/run.py \
+  --dependencies /absolute/path/to/pinned-analysis-jars \
+  --jdk /absolute/path/to/jdk-17 \
+  --konan-home /absolute/path/to/kotlin-native-prebuilt-macos-aarch64-2.4.21 \
+  --binding-build /absolute/path/to/godot-kotlin/binding/build
+```
+
+| Maven coordinates | Repository and declared license |
+| --- | --- |
+| `org.jetbrains.kotlin:swift-export-embeddable:2.4.21`, `org.jetbrains.kotlin:kotlin-compiler-embeddable:2.4.21`, `org.jetbrains.kotlin:kotlin-stdlib:2.4.21` | [Maven Central](https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/), Apache-2.0 |
+| `com.intellij.platform:kotlinx-coroutines-core-jvm:1.8.0-intellij-13` | [JetBrains IntelliJ Dependencies](https://packages.jetbrains.team/maven/p/ij/intellij-dependencies/com/intellij/platform/kotlinx-coroutines-core-jvm/1.8.0-intellij-13/), Apache-2.0 |
+| `org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.7.3` | [Maven Central](https://repo.maven.apache.org/maven2/org/jetbrains/kotlinx/kotlinx-serialization-core-jvm/1.7.3/), Apache-2.0 |
+| `com.github.ben-manes.caffeine:caffeine:2.9.3` | [Maven Central](https://repo.maven.apache.org/maven2/com/github/ben-manes/caffeine/caffeine/2.9.3/), Apache-2.0 |
+| `io.opentelemetry:opentelemetry-api:1.41.0`, `io.opentelemetry:opentelemetry-context:1.41.0` | [Maven Central](https://repo.maven.apache.org/maven2/io/opentelemetry/), Apache-2.0 |
+| `org.checkerframework:checker-qual:3.43.0` | [Maven Central](https://repo.maven.apache.org/maven2/org/checkerframework/checker-qual/3.43.0/), MIT |
+| `com.google.errorprone:error_prone_annotations:2.28.0` | [Maven Central](https://repo.maven.apache.org/maven2/com/google/errorprone/error_prone_annotations/2.28.0/), Apache-2.0 |
+
+JetBrains' Swift Export JAR packages the relocated Standalone Analysis API and its Native support. Use it with the same-version embeddable compiler on this isolated classpath. Kotlin 2.4.21's Analysis API version catalog identifies the patched IntelliJ coroutines variant. The ordinary coroutines artifact causes background executor failures in this embedding. [Swift Export 2.4.21 POM](https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/swift-export-embeddable/2.4.21/swift-export-embeddable-2.4.21.pom), [Kotlin 2.4.21 dependency catalog](https://github.com/JetBrains/kotlin/blob/v2.4.21/gradle/libs.versions.toml), [JetBrains KT-84410](https://youtrack.jetbrains.com/issue/KT-84410).
