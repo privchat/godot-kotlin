@@ -1,0 +1,8 @@
+local baseline=fir current=selected indexed answers_equal=true 1 navigateNow indexed-0.kt 3
+named baseline=fir current=selected indexed answers_equal=true 1 navigateNow indexed-0.kt 3
+shadow baseline=fir current=selected indexed answers_equal=true 1 navigateNow indexed-0.kt 3
+mutable baseline=fir current=declined answers_equal=true 1 navigateNow indexed-0.kt 3
+computed baseline=fir current=declined answers_equal=true 1 navigateNow indexed-0.kt 3
+parameter baseline=fir current=declined answers_equal=true 1 navigateNow indexed-0.kt 3
+wrong baseline=fir current=declined answers_equal=true no_answer
+smarts baseline=fir current=declined answers_equal=true 1 intsOnly indexed-0.kt 4

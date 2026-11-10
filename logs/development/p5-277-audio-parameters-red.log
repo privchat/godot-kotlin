@@ -1,0 +1,21 @@
+Starting a Gradle Daemon, 2 busy Daemons could not be reused, use --status for details
+> Task :generateScriptTables FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':generateScriptTables' (registered in script 'script-tables.gradle.kts').
+> script table generation failed — the supported subset is documented in binding/script-tables.gradle.kts:
+  kotlin_audio_parameters.kt:19: `_get_parameter_list` returns `AudioStreamParameters`, which is outside the subset (Long, Double, Boolean, String, StringName, Node, Node2D, RefCounted, GodotObject, Callable, a top-level plain `enum class` of the script sources or a generated Godot enum/bitfield (as INT), a generated engine wrapper class (InputEvent, CharacterBody2D, Texture2D, …; method parameters and returns), List<Long|Double|Boolean|String|Node|Node2D|RefCounted|GodotObject>, Map<String, Long|Double|Boolean|String|Node|Node2D|RefCounted|GodotObject>)
+
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 6s
+1 actionable task: 1 executed
+
+RED_AUDIO_STREAM_PARAMETERS unsupported=true generator_exit=1

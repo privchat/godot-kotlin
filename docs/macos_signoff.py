@@ -128,6 +128,17 @@ for row, evidence in {
     status, previous, gap = rows[row]
     rows[row] = status, f'{previous}。{evidence}', gap
 
+status, previous, gap = rows['3.9']
+rows['3.9'] = status, f'{previous}。P5-277 实测指定目录的有界 Git 预览及原生丢弃拒绝，见 p5-277-vcs-file-remotes.json。', gap
+
+for row, evidence in {
+    '1.15': 'P5-277 通过 AudioStreamPlayer 实测 Kotlin 参数列表虚回调、默认值、编辑和移除，见 p5-277-audio-parameters-runtime.log。',
+    '5.1': 'P5-277 实测 Char 关系比较条件的 21 个停点。',
+    '5.4': 'P5-277 验证 Char 条件中十四次局部值刷新和七次语句快照，见 p5-277-debugger-char-relation-guard-locals.log。',
+}.items():
+    status, previous, gap = rows[row]
+    rows[row] = status, f'{previous}。{evidence}', gap
+
 titles={}
 for line in open('docs/CSHARP_PARITY_MATRIX.md',encoding='utf-8'):
     m=re.match(r'\| (\d+\.\d+) ([^|]*)\|', line)
