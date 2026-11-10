@@ -351,6 +351,7 @@ val engineTypes = mapOf(
     // Method-channel snapshots for bounded integer rows and the engine translation parser’s packed text rows.
     "List<List<String>>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "packedStringRowsArg", "returnPackedStringRows", false),
     "List<List<Long>>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", "LongRowsValue", "longRowsArg", "returnLongRows", true),
+    "List<List<Long?>>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "nullableLongRowsArg", "returnNullableLongRows", false),
     "Map<String, List<Long>>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", "LongRowMapValue", "longRowMapArg", "returnLongRowMap", true),
     "Map<Long, List<Long>>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", "IntKeyLongRowMapValue", "intKeyLongRowMapArg", "returnIntKeyLongRowMap", true),
     // An editor highlighter returns the engine's integer-column Dictionary of color records. Return only.

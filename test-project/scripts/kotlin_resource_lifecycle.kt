@@ -157,6 +157,10 @@ class KotlinResourceLifecycle : Resource() {
 
     fun kotlin_oversized_long_rows(): List<List<Long>> = listOf(List(257) { 0L })
 
+    fun kotlin_nullable_long_rows(rows: List<List<Long?>>): List<List<Long?>> = rows.asReversed()
+
+    fun kotlin_oversized_nullable_long_rows(): List<List<Long?>> = List(257) { listOf(null) }
+
     fun kotlin_long_row_map(rows: Map<String, List<Long>>): Map<String, List<Long>> =
         rows.mapValues { (_, row) -> row.asReversed() }
 

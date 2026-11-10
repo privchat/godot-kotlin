@@ -1089,7 +1089,7 @@ internal const val MAX_LONG_ROW_SIZE = 256
 internal fun longRowValue(row: List<Long>): CValue.Items =
     CValue.Items(row.map { CValue.Number(it) }, elementBuiltin = GDEXTENSION_VARIANT_TYPE_INT.toLong())
 
-internal fun boundedLongRows(rows: Collection<List<Long>>): Boolean {
+internal fun boundedLongRows(rows: Collection<List<Long?>>): Boolean {
     val bounded = rows.size <= MAX_LONG_ROW_SIZE && rows.all { it.size <= MAX_LONG_ROW_SIZE }
     if (!bounded) KotlinScriptType.count("container_fail")
     return bounded
@@ -1098,6 +1098,15 @@ internal fun boundedLongRows(rows: Collection<List<Long>>): Boolean {
 internal fun buildLongRows(mem: MemScope, rows: List<List<Long>>): VariantSlot? {
     if (!boundedLongRows(rows)) return null
     return CValue.Items(rows.map(::longRowValue), elementBuiltin = GDEXTENSION_VARIANT_TYPE_ARRAY.toLong()).build(mem)
+}
+
+internal fun buildNullableLongRows(mem: MemScope, rows: List<List<Long?>>): VariantSlot? {
+    if (!boundedLongRows(rows)) return null
+    // Godot's typed INT array cannot carry NIL. The outer Array still enforces that every row is an Array.
+    val values = rows.map { row ->
+        CValue.Items(row.map { cell -> cell?.let { CValue.Number(it) } ?: CValue.Nil })
+    }
+    return CValue.Items(values, elementBuiltin = GDEXTENSION_VARIANT_TYPE_ARRAY.toLong()).build(mem)
 }
 
 internal fun buildLongRowMap(mem: MemScope, rows: Map<String, List<Long>>): VariantSlot? {
@@ -1119,13 +1128,21 @@ internal fun buildIntKeyLongRowMap(mem: MemScope, rows: Map<Long, List<Long>>): 
 }
 
 /** Copy an Array of Array rows with exact INT cells, bounded in both dimensions. */
-internal fun readLongRows(self: GDExtensionConstVariantPtr?): List<List<Long>>? {
-    if (self == null || variantTypeOf(self) != GDEXTENSION_VARIANT_TYPE_ARRAY) return null
-    var rowCount = 0
-    return walkIndexedWith(self) { row ->
-        if (++rowCount > MAX_LONG_ROW_SIZE) null else readLongRow(row)
+internal fun readLongRows(self: GDExtensionConstVariantPtr?): List<List<Long>>? =
+    readBoundedLongArray(self, ::readLongRow)
+
+/** Preserve explicit NIL cells while keeping the same strict Array-only and size requirements. */
+internal fun readNullableLongRows(self: GDExtensionConstVariantPtr?): List<List<Long?>>? =
+    readBoundedLongArray(self) outer@{ row ->
+        val cells = readBoundedLongArray(row) { cell ->
+            when (variantTypeOf(cell)) {
+                GDEXTENSION_VARIANT_TYPE_INT -> variantReadInt(cell)?.let { CValue.Number(it) }
+                GDEXTENSION_VARIANT_TYPE_NIL -> CValue.Nil
+                else -> null
+            }
+        } ?: return@outer null
+        ContainerRules.nullableLongs(cells)
     }
-}
 
 /** Snapshot a Dictionary with real STRING keys and the same bounded Int64 rows as an Array of rows. */
 internal fun readLongRowMap(self: GDExtensionConstVariantPtr?): Map<String, List<Long>>? {
@@ -1152,12 +1169,19 @@ private fun boundedLongRowMap(self: GDExtensionConstVariantPtr?): Boolean {
     return bounded
 }
 
-private fun readLongRow(row: GDExtensionConstVariantPtr): List<Long>? {
-    if (variantTypeOf(row) != GDEXTENSION_VARIANT_TYPE_ARRAY) return null
-    var cellCount = 0
+private fun readLongRow(row: GDExtensionConstVariantPtr): List<Long>? =
+    readBoundedLongArray(row) { cell ->
+        if (variantTypeOf(cell) == GDEXTENSION_VARIANT_TYPE_INT) variantReadInt(cell) else null
+    }
+
+private fun <T> readBoundedLongArray(
+    row: GDExtensionConstVariantPtr?,
+    read: (GDExtensionConstVariantPtr) -> T?,
+): List<T>? {
+    if (row == null || variantTypeOf(row) != GDEXTENSION_VARIANT_TYPE_ARRAY) return null
+    var count = 0
     return walkIndexedWith(row) { cell ->
-        if (++cellCount > MAX_LONG_ROW_SIZE || variantTypeOf(cell) != GDEXTENSION_VARIANT_TYPE_INT) null
-        else variantReadInt(cell)
+        if (++count > MAX_LONG_ROW_SIZE) null else read(cell)
     }
 }
 

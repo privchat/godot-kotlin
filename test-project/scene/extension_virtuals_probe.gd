@@ -1179,6 +1179,52 @@ func _bounded_long_rows() -> void:
 	print("EXTENSION_BOUNDED_LONG_ROWS exact=", exact, " detached=", detached, " limits=", limits, " refused=", refused)
 	_check(exact and detached and limits and refused, "nested Long rows lost shape, isolation, limits or refusal")
 
+func _bounded_nullable_long_rows() -> void:
+	var resource := Resource.new()
+	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
+	var low := -9223372036854775807 - 1
+	var high := 9223372036854775807
+	var shared := [low, null, high]
+	var strict: Array[int] = [0]
+	var rows: Array[Array] = [shared, [], strict, shared]
+	var returned: Variant = resource.call("kotlin_nullable_long_rows", rows)
+	var empty: Variant = resource.call("kotlin_nullable_long_rows", [])
+	var exact: bool = (returned is Array and empty is Array
+		and returned == [[low, null, high], [0], [], [low, null, high]]
+		and returned.get_typed_builtin() == TYPE_ARRAY and empty.is_empty()
+		and empty.get_typed_builtin() == TYPE_ARRAY)
+	var detached := false
+	if exact:
+		for row in returned:
+			exact = exact and row.get_typed_builtin() == TYPE_NIL
+		returned[0][1] = 99
+		detached = shared[1] == null and returned[3][1] == null
+	var bounded_row := []
+	bounded_row.resize(256)
+	bounded_row[255] = high
+	var bounded_rows := []
+	bounded_rows.resize(256)
+	bounded_rows.fill([])
+	bounded_rows[0] = bounded_row
+	var at_limit: Variant = resource.call("kotlin_nullable_long_rows", bounded_rows)
+	var limits: bool = (at_limit is Array and at_limit.size() == 256 and at_limit.back() == bounded_row
+		and resource.call("kotlin_oversized_nullable_long_rows") == null)
+	bounded_rows[0] = []
+	bounded_rows.append([])
+	bounded_row.append(low)
+	var cycle := []
+	cycle.append(cycle)
+	var before := _invalid_argument_count()
+	var refused := true
+	for bad in [[null], [PackedInt64Array([0])], [[1.0]], [[true]], cycle, [bounded_row], bounded_rows]:
+		refused = resource.callv("kotlin_nullable_long_rows", [bad]) == null and refused
+	cycle.clear()
+	refused = refused and _invalid_argument_count() == before + 7
+	print("EXTENSION_BOUNDED_NULLABLE_LONG_ROWS exact=", exact, " detached=", detached,
+		" limits=", limits, " refused=", refused)
+	_check(exact and detached and limits and refused,
+		"nested nullable Long rows lost shape, isolation, limits or refusal")
+
 func _bounded_long_row_map() -> void:
 	var resource := Resource.new()
 	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
@@ -1543,6 +1589,7 @@ func _enum_resource() -> void:
 	_nullable_vector2_collections()
 	_nullable_vector2i_collections()
 	_bounded_long_rows()
+	_bounded_nullable_long_rows()
 	_bounded_long_row_map()
 	_bounded_int_key_long_row_map()
 	_bounded_long_row_storage()

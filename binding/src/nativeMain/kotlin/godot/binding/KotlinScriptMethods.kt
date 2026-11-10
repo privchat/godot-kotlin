@@ -1151,6 +1151,14 @@ internal class ScriptCallFrame(
         return rows
     }
 
+    fun nullableLongRowsArg(index: Int): List<List<Long?>>? {
+        val arguments = args ?: return null
+        if (index < 0 || index.toLong() >= argumentCount) return null
+        val rows = readNullableLongRows(arguments[index.toLong()]) ?: return null
+        KotlinScriptType.count("arg_reads")
+        return rows
+    }
+
     fun longRowMapArg(index: Int): Map<String, List<Long>>? {
         val arguments = args ?: return null
         if (index < 0 || index.toLong() >= argumentCount) return null
@@ -1861,6 +1869,8 @@ internal class ScriptCallFrame(
         returnContainer(CValue.Packed(GDEXTENSION_VARIANT_TYPE_PACKED_COLOR_ARRAY, value.values.map { CValue.Prop(ColorValue(it)) }))
 
     fun returnLongRows(value: List<List<Long>>) = returnContainer { buildLongRows(this, value) }
+
+    fun returnNullableLongRows(value: List<List<Long?>>) = returnContainer { buildNullableLongRows(this, value) }
 
     fun returnLongRowMap(value: Map<String, List<Long>>) = returnContainer { buildLongRowMap(this, value) }
 
