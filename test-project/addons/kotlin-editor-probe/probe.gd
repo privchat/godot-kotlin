@@ -31,9 +31,11 @@ func _enter_tree() -> void:
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysiscrosslookup":
 		call_deferred("_kotlin_analysis_cross_lookup")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisargumentlookup":
-		call_deferred("_kotlin_analysis_cross_lookup", true)
+		call_deferred("_kotlin_analysis_cross_lookup", "literal")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisnamedlookup":
-		call_deferred("_kotlin_analysis_cross_lookup", true, true)
+		call_deferred("_kotlin_analysis_cross_lookup", "named")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysislocallookup":
+		call_deferred("_kotlin_analysis_cross_lookup", "locals")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "knativehighlight":
 		call_deferred("_kotlin_native_highlighter")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kmixederrors":
@@ -5001,7 +5003,10 @@ func _kotlin_completion() -> void:
 	print("KOTLIN_COMPLETION_RESULT failures=", failures)
 	get_tree().quit(failures)
 
-func _kotlin_analysis_cross_lookup(argument_overloads := false, reordered_arguments := false) -> void:
+func _kotlin_analysis_cross_lookup(argument_mode := "") -> void:
+	var argument_overloads := not argument_mode.is_empty()
+	var local_references := argument_mode == "locals"
+	var reordered_arguments := argument_mode == "named" or local_references
 	await _frames(15)
 	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
 	var scripts := get_editor_interface().get_script_editor()
@@ -5027,7 +5032,13 @@ func _kotlin_analysis_cross_lookup(argument_overloads := false, reordered_argume
 		overlay_decoy = "fun standaloneAcross(count: String, label: Int): String = count\n"
 		positional = '7, "overlay"'
 	var overlay_prefix := "package analysis.support\n" + overlay_decoy
-	var source := "package test.project\nimport analysis.support.standaloneAcross\nfun inspect() = standaloneAcross(" + positional + ")\n"
+	var source := "package test.project\nimport analysis.support.standaloneAcross\nfun inspect()"
+	if local_references:
+		positional = "actualNumber, actualLabel"
+		source += ': Int { val actualNumber: Int = 7; val actualLabel = "local"; return '
+	else:
+		source += " = "
+	source += "standaloneAcross(" + positional + ")" + (" }" if local_references else "") + "\n"
 	var deadline := 31000 if OS.get_environment("GODOT_KOTLIN_COMPLETION_LARGE_INDEX") == "1" else 21000
 	overlay.tag_saved_version()
 	overlay.text = overlay_prefix + declaration + "\n"
@@ -5060,6 +5071,17 @@ func _kotlin_analysis_cross_lookup(argument_overloads := false, reordered_argume
 
 	get_editor_interface().edit_script(load(active_path), 1, 0, false)
 	await _frames(10)
+	var mutable_fallback := false
+	if local_references:
+		active.text = source.replace("val actualNumber", "var actualNumber")
+		_analysis_cross_click(active, "standaloneAcross")
+		mutable_fallback = await _until_ms(func():
+			return (scripts.get_current_script().resource_path == overlay_path and overlay.get_caret_line() == 4
+				and overlay.get_line(4) == declaration)
+		, 18000)
+		_check(mutable_fallback, "mutable local fallback missed the correct declaration")
+		get_editor_interface().edit_script(load(active_path), 1, 0, false)
+		await _frames(10)
 	var indexed_declaration := "fun standaloneIndexed(value: String): String = value" if argument_overloads else "fun standaloneIndexed(): Int = 23"
 	var indexed_decoy := "fun standaloneIndexed(value: Int): Int = value" if argument_overloads else "// Indexed source."
 	if reordered_arguments:
@@ -5079,6 +5101,8 @@ func _kotlin_analysis_cross_lookup(argument_overloads := false, reordered_argume
 		active.text = source.replace("standaloneAcross", "standaloneIndexed")
 		if argument_overloads:
 			var indexed_arguments := 'label = "text", count = 7' if reordered_arguments else '"text"'
+			if local_references:
+				indexed_arguments = "label = actualLabel, count = actualNumber"
 			active.text = active.text.replace("(" + positional + ")", "(" + indexed_arguments + ")")
 		_analysis_cross_click(active, "standaloneIndexed")
 		var base := get_editor_interface().get_base_control()
@@ -5116,13 +5140,18 @@ func _kotlin_analysis_cross_lookup(argument_overloads := false, reordered_argume
 		overlay.set_v_scroll(0)
 		overlay.text = "package analysis.support\n" + declaration + "\n"
 		var wrong_arguments := 'note = "wrong", count = 7' if reordered_arguments else '"wrong"'
+		if local_references:
+			wrong_arguments = "note = actualLabel, count = actualNumber"
 		active.text = source.replace("(" + positional + ")", "(" + wrong_arguments + ")")
 		_analysis_cross_click(active, "standaloneAcross")
 		var wrong_refused := not await _until_ms(func():
 			return scripts.get_current_script().resource_path != active_path
 		, deadline)
-		_check(wrong_refused, "invalid literal arguments selected an overload")
-		if reordered_arguments:
+		_check(wrong_refused, "invalid arguments selected an overload")
+		if local_references:
+			print("KOTLIN_ANALYSIS_LOCAL_LOOKUP val_overlay=", overlay_jump, " val_indexed=", indexed_jump,
+				" mutable_fallback=", mutable_fallback, " wrong_name_refused=", wrong_refused)
+		elif reordered_arguments:
 			print("KOTLIN_ANALYSIS_NAMED_LOOKUP positional_overlay=", overlay_jump, " reordered_indexed=", indexed_jump,
 				" wrong_name_refused=", wrong_refused)
 		else:

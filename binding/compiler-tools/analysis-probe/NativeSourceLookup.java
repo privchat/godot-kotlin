@@ -7,8 +7,10 @@ import org.jetbrains.kotlin.analysis.api.AnalyzeKt;
 import org.jetbrains.kotlin.analysis.api.KaSession;
 import org.jetbrains.kotlin.analysis.api.resolution.KaFunctionCall;
 import org.jetbrains.kotlin.analysis.api.signatures.KaVariableSignature;
+import org.jetbrains.kotlin.analysis.api.symbols.KaLocalVariableSymbol;
 import org.jetbrains.kotlin.analysis.api.symbols.KaNamedFunctionSymbol;
 import org.jetbrains.kotlin.analysis.api.symbols.KaValueParameterSymbol;
+import org.jetbrains.kotlin.analysis.api.types.KaType;
 import org.jetbrains.kotlin.com.intellij.psi.util.PsiTreeUtil;
 import org.jetbrains.kotlin.psi.KtCallExpression;
 import org.jetbrains.kotlin.psi.KtConstantExpression;
@@ -16,6 +18,7 @@ import org.jetbrains.kotlin.psi.KtExpression;
 import org.jetbrains.kotlin.psi.KtFile;
 import org.jetbrains.kotlin.psi.KtNameReferenceExpression;
 import org.jetbrains.kotlin.psi.KtNamedFunction;
+import org.jetbrains.kotlin.psi.KtProperty;
 import org.jetbrains.kotlin.psi.KtQualifiedExpression;
 import org.jetbrains.kotlin.psi.KtStringTemplateExpression;
 import org.jetbrains.kotlin.psi.KtValueArgument;
@@ -50,7 +53,8 @@ public final class NativeSourceLookup {
                 || PsiTreeUtil.hasErrorElements(file)) return "";
         var arguments = call.getValueArguments();
         if (arguments.stream().anyMatch(argument -> argument.getSpreadElement() != null
-                || !isLiteral(argument.getArgumentExpression()))) return "";
+                || !isLiteral(argument.getArgumentExpression())
+                && !(argument.getArgumentExpression() instanceof KtNameReferenceExpression))) return "";
         return AnalyzeKt.analyze(file, session -> {
             var resolved = session.resolveCall(call);
             if (resolved == null || !(resolved.getSignature().getSymbol() instanceof KaNamedFunctionSymbol symbol)
@@ -94,24 +98,32 @@ public final class NativeSourceLookup {
         if (mapping.size() != arguments.size()) return false;
         var seen = new HashSet<KaValueParameterSymbol>();
         for (var argument : arguments) {
-            var literal = argument.getArgumentExpression();
-            var parameter = mapping.get(literal);
+            var expression = argument.getArgumentExpression();
+            var parameter = mapping.get(expression);
             var label = argument.getArgumentName();
             if (parameter == null || parameter.getSymbol().isVararg() || !seen.add(parameter.getSymbol())
                     || label != null && !label.getAsName().equals(parameter.getSymbol().getName())
-                    || !matchesLiteral(session, parameter, literal)) return false;
+                    || !matchesArgumentType(session, parameter, expression)) return false;
         }
         return true;
     }
 
-    private static boolean matchesLiteral(KaSession session, KaVariableSignature<KaValueParameterSymbol> parameter,
-                                          KtExpression literal) {
-        var actual = session.getExpressionType(literal);
-        if (actual == null) return false;
-        var expected = parameter.getReturnType();
-        if (session.isNullable(actual) || session.isNullable(expected)) return false;
-        return literal instanceof KtStringTemplateExpression
-                ? session.isStringType(actual) && session.isStringType(expected)
-                : session.isIntType(actual) && session.isIntType(expected);
+    private static boolean matchesArgumentType(KaSession session, KaVariableSignature<KaValueParameterSymbol> parameter,
+                                               KtExpression expression) {
+        var literal = expression;
+        if (expression instanceof KtNameReferenceExpression reference) {
+            if (!(session.resolveSymbol(reference) instanceof KaLocalVariableSymbol variable)
+                    || !(variable.getPsi() instanceof KtProperty property) || !property.isLocal() || property.isVar()
+                    || property.getContainingFile() != expression.getContainingFile()) return false;
+            literal = property.getInitializer();
+            if (!isLiteral(literal) || !matchesLiteralType(session, variable.getReturnType(), literal)) return false;
+        }
+        return matchesLiteralType(session, session.getExpressionType(expression), literal)
+                && matchesLiteralType(session, parameter.getReturnType(), literal);
+    }
+
+    private static boolean matchesLiteralType(KaSession session, KaType type, KtExpression literal) {
+        if (type == null || session.isNullable(type)) return false;
+        return literal instanceof KtStringTemplateExpression ? session.isStringType(type) : session.isIntType(type);
     }
 }
