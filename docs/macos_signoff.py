@@ -262,6 +262,15 @@ for row, evidence in {
     status, previous, gap = rows[row]
     rows[row] = status, f'{previous}。{evidence}', gap
 
+for row, evidence in {
+    '3.4': 'P5-291 实测可空生成枚举行字典编辑，见 p5-291-exact-enum-row-maps-inspector.log。',
+    '3.9': 'P5-291 实测子模块指针历史面板的新增、更新和删除，见 p5-291-vcs-gitlinks.json。',
+    '5.1': 'P5-291 实测短路布尔选择器驱动条件值的 28 个停点。',
+    '5.4': 'P5-291 验证十四次局部值刷新及十四次回退，见 p5-291-debugger-short-circuit-value-locals.log。',
+}.items():
+    status, previous, gap = rows[row]
+    rows[row] = status, f'{previous}。{evidence}', gap
+
 titles={}
 for line in open('docs/CSHARP_PARITY_MATRIX.md',encoding='utf-8'):
     m=re.match(r'\| (\d+\.\d+) ([^|]*)\|', line)

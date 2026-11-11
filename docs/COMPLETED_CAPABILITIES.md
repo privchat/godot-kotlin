@@ -12,12 +12,18 @@
 | Kotlin 分析与导航 | 在实际无头 CodeEdit 验证未保存代码、项目源码、Gradle 源集、匹配的 Native KLIB 源码和实参重载。作用域覆盖实例、lambda、已测初始化器、构造委托和默认参数。上下文扩展覆盖具体要求及由不变接收者位置或兼容的不变上下文参数确定的泛型要求，验证缺失、同层歧义和最近匹配。超过总文件预算时，索引优先纳入已追踪依赖。 | [编译器工具](../binding/compiler-tools/editor-completion/README.md)、[CodeEdit 探针](../logs/development/p5-277-analysis-codeedit-enabled.log) |
 | 调试与分析 | 已验证真实引擎内的断点、调用栈、已测局部值和单步。续行停点覆盖已验证的调用、分支、循环及跨行 `throw`、`return` 操作数，核对执行顺序与跳过路径。函数体及带源码的花括号块内，已初始化及在该路径上确定已赋值的可变标量可在续行停点读取更新值。 | [macOS 核销表](MACOS_SIGNOFF.md)、[续行局部值](../logs/development/p5-281-debugger-floating-arithmetic-locals.log) |
 | Git 与冲突 | 真实临时仓库覆盖状态、历史、差异、已授权传输、异树快进、分叉合并与原生合并面板。已测冲突支持预览和按端处理。多合并基的重叠重命名只接受所有实际祖先均与暂存对象和模式一致的布局。 | [VCS 流程](../logs/development/vcs-workflow.md)、[164 个协议用例](../logs/development/p5-274-vcs.json)、[HTTPS 验收](../logs/development/p5-280-vcs-advanced.json) |
-| 构建与交付 | 干净副本七步无头验收，Debug 与 Release 各运行 26 个产物内场景。核对 PCK、构建变体、Kotlin 源码隔离和 JVM 门禁。示例及历史发布归档另有实跑记录。 | [P5-290 验收](../logs/development/p5-290-signoff.json)、[发布归档验收](../logs/development/p5-223-release-verify.json) |
+| 构建与交付 | 干净副本七步无头验收，Debug 与 Release 各运行 26 个产物内场景。核对 PCK、构建变体、Kotlin 源码隔离和 JVM 门禁。示例及历史发布归档另有实跑记录。 | [P5-291 验收](../logs/development/p5-291-signoff.json)、[发布归档验收](../logs/development/p5-223-release-verify.json) |
 | C# 对照 | 锁定的官方 .NET 版本执行四个共享探针，27 条行为输出一致。矩阵当前为 71 完整、12 部分、0 阻塞、5 范围外。 | [C# 参照](../logs/development/csharp-reference.json)、[对等矩阵](CSHARP_PARITY_MATRIX.md) |
 
 验收规则见 [SPEC](SPEC.md)，后续工作见 [TODO](../TODO.md)。
 
 ## 近期交付批次
+
+- [x] **P5-291 统一无头验收**。功能提交 `c77a3bb6` 在干净副本通过七步。Debug 和 Release 各通过 26 个包内场景，PCK 摘要一致。Debug 包核对 28 个停点及全部局部变量，Release 按模板约定拒绝断点调试。见 [验收索引](../logs/development/p5-291-signoff.json)和[七步记录](../logs/development/p5-291-ci.json)。
+- [x] **P5-291 大型镜像提前去重**。扩展索引在依赖排序前完整核对相同大小和头部摘要的候选。真实 CodeEdit 使用 800 份各 17,148 字节的镜像，旧版耗尽图排序名额后缺少目标，新版在 768 文件、6 MiB 档位补全第 90 层继承成员。相同头部而尾部不同、读取不稳定和预算未覆盖的候选均保留。16 MiB 额外读取与既有四秒扫描时限一并核对。见 [修前](../logs/development/p5-291-index-mirrors-red.log)、[修后](../logs/development/p5-291-index-mirrors-green.log)和[候选对照](../logs/development/p5-291-index-mirrors-selection.log)。
+- [x] **P5-291 短路布尔选择器续行断点**。实测由布尔形参构成的嵌套 `&&`、`||` 选择纯 Int 区间端点和 Char `when` 主体、标签，核对十四次局部值刷新与十四次回退。含回调的选择器或分支仍按原执行顺序和短路规则运行。修前修后场景值一致。见 [修前](../logs/development/p5-291-debugger-red.log)、[修后](../logs/development/p5-291-debugger-focused.log)和[统一回归](../logs/development/p5-291-debugger-short-circuit-value-locals.log)。
+- [x] **P5-291 可空枚举行字典无损编辑**。String 和 Int64 键可写字典显式启用现有行字典编辑器，验证枚举与位标志默认值、未知 Int64 值和位掩码、空单元、错型拒绝、类型化清空、撤销重做和保存回读。217 项生成器拒绝例通过。见 [Inspector](../logs/development/p5-291-exact-enum-row-maps-inspector.log)、[运行时](../logs/development/p5-291-exact-enum-row-maps-runtime.log)、[生成器](../logs/development/p5-291-generator.json)和[覆盖门禁](../logs/development/p5-291-coverage.log)。
+- [x] **P5-291 子模块指针历史差异**。真实 Git 历史面板实测新增、更新和删除，包含带空格、引号和 Unicode 的路径。显示提交对象 ID，删除保留原路径。查询前后分支、索引和工作区状态一致，子模块目录保持未初始化。写入与锁测试采用独立仓库夹具，复跑保留原有工作树保护。见 [修前](../logs/development/p5-291-vcs-gitlinks-red.log)、[专项](../logs/development/p5-291-vcs-gitlinks.json)和[统一回归](../logs/development/p5-291-vcs-file-remotes.json)。
 
 - [x] **P5-290 统一无头验收**。功能提交 `6e486277` 在干净副本通过七步。Debug 和 Release 各通过 26 个包内场景，PCK 摘要一致。Debug 包核对 28 个停点及全部局部变量，Release 按模板约定拒绝断点调试。见 [验收索引](../logs/development/p5-290-signoff.json)和[七步记录](../logs/development/p5-290-ci.json)。
 - [x] **P5-290 KLIB 附件连字符声明导航**。真实 CodeEdit 通过普通别名定位单独编译的 Native KLIB 的反引号声明，接受词段之间的 ASCII 单连字符。核对两个重载、属性读取和带注解类的主构造器位置，并分别校验构造器的所有者和参数范围。同宽错名附件通过摘要检查但拒绝预览。16 项新旧及错名对照和两项旧名称兼容对照通过。见 [实跑](../logs/development/p5-290-binary-hyphen-enabled.log)、[旧版](../logs/development/p5-290-binary-hyphen-baseline.log)、[错名](../logs/development/p5-290-binary-hyphen-mismatch.log)、[对照](../logs/development/p5-290-binary-hyphen-comparison.log)和[兼容对照](../logs/development/p5-290-binary-hyphen-legacy.log)。

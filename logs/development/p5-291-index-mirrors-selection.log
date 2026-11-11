@@ -1,0 +1,5 @@
+baseline mirrors=800 bytes_per_mirror=17148 selected=2 exact_mirrors=1 factory=True target=False leaf=False complete=False elapsed_ms=173
+current mirrors=800 bytes_per_mirror=17148 selected=93 exact_mirrors=1 factory=True target=True leaf=True complete=False elapsed_ms=174
+same_prefix_distinct_tail retained_a=true retained_b=true removed_exact_c=true complete=true
+unstable_snapshot_retained=true expired_budget_retained=true
+bounded_verification read_limit=16777216 verified=7 duplicates=6 unverified_retained=2
