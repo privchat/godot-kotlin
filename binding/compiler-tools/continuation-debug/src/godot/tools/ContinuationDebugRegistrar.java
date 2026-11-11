@@ -749,6 +749,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if (!guard.getType().equals(context.getIrBuiltIns().getBooleanType())) return false;
             if (guard instanceof IrGetValue read) return parameters.contains(read.getSymbol().getOwner());
             if (guard instanceof IrConst constant) return constant.getValue() instanceof Boolean;
+            if (guard instanceof IrCall call)
+                return isPrimitiveComparisonGuard(call, parameters, operand -> isParameterBooleanGuard(operand, parameters));
             return guard instanceof IrWhen shortCircuit &&
                 isShortCircuitGuard(shortCircuit, operand -> isParameterBooleanGuard(operand, parameters));
         }
@@ -776,7 +778,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                             isPureBooleanGuard(right, enclosingCall);
                     }
                 }
-                return isPrimitiveComparisonGuard(call, enclosingCall);
+                return isPrimitiveComparisonGuard(call, parameters, operand -> isPureBooleanGuard(operand, enclosingCall));
             }
             return guard instanceof IrWhen shortCircuit &&
                 isShortCircuitGuard(shortCircuit, operand -> isPureBooleanGuard(operand, enclosingCall));
@@ -795,8 +797,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 acceptsOperand.test(evaluated);
         }
 
-        private boolean isPrimitiveComparisonGuard(IrCall call, IrCall enclosingCall) {
-            var callee = enclosingCall.getSymbol().getOwner();
+        private boolean isPrimitiveComparisonGuard(IrCall call, List<IrValueParameter> parameters,
+                                                   Predicate<IrExpression> acceptsBooleanOperand) {
             var arguments = call.getArguments();
             if (call.getSuperQualifierSymbol() != null || arguments.size() != 2) return false;
             var types = context.getIrBuiltIns();
@@ -805,11 +807,11 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             boolean nullComparable = equality || symbol == types.getEqeqeqSymbol();
             var left = nullComparable ? primitiveEqualityOperand(arguments.get(0)) : arguments.get(0);
             var right = nullComparable ? primitiveEqualityOperand(arguments.get(1)) : arguments.get(1);
-            if (nullComparable && (isPrimitiveNullCheck(left, right, callee) ||
-                                   isPrimitiveNullCheck(right, left, callee))) return true;
+            if (nullComparable && (isPrimitiveNullCheck(left, right, parameters) ||
+                                   isPrimitiveNullCheck(right, left, parameters))) return true;
             if (left == null || !(left.getType() instanceof IrSimpleType type)) return false;
             if (equality && type.equals(types.getBooleanType())) {
-                return right != null && isPureBooleanGuard(left, enclosingCall) && isPureBooleanGuard(right, enclosingCall);
+                return right != null && acceptsBooleanOperand.test(left) && acceptsBooleanOperand.test(right);
             }
             String owner;
             if (type.equals(types.getIntType())) owner = "kotlin.Int";
@@ -828,7 +830,6 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 symbol != types.getLessOrEqualFunByOperandType().get(classifier) &&
                 symbol != types.getGreaterFunByOperandType().get(classifier) &&
                 symbol != types.getGreaterOrEqualFunByOperandType().get(classifier)) return false;
-            var parameters = callee.getParameters();
             // K2 lowers Char relations to an Int comparison of Char.compareTo against zero.
             if (!equality && type.equals(types.getIntType()) && left instanceof IrCall comparison &&
                 isNamedCall(comparison, "kotlin.Char.compareTo", 2) &&
@@ -839,9 +840,10 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             return isRangeEndpoint(left, type, owner, parameters) && isRangeEndpoint(right, type, owner, parameters);
         }
 
-        private boolean isPrimitiveNullCheck(IrExpression value, IrExpression nullOperand, IrSimpleFunction callee) {
+        private boolean isPrimitiveNullCheck(IrExpression value, IrExpression nullOperand,
+                                             List<IrValueParameter> parameters) {
             if (!(nullOperand instanceof IrConst constant) || constant.getValue() != null ||
-                !(value instanceof IrGetValue read) || !callee.getParameters().contains(read.getSymbol().getOwner()))
+                !(value instanceof IrGetValue read) || !parameters.contains(read.getSymbol().getOwner()))
                 return false;
 
             // Literal null and a nullable built-in parameter read cannot dispatch

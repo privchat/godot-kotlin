@@ -603,6 +603,14 @@ func _ready() -> void:
 		failures += 1
 		print("BREAK_FAIL kotlin_continuation_subjectless_value_locals answered %s" % str(subjectless_value_locals))
 
+	var comparison_value_locals: Array = []
+	for n in range(7):
+		comparison_value_locals.append(store.call("kotlin_continuation_comparison_value_locals", n))
+	print("BREAK_CONTINUATION_COMPARISON_VALUE_LOCALS ", comparison_value_locals)
+	if comparison_value_locals != [239, 240, 229, 239, 224, 229, 241]:
+		failures += 1
+		print("BREAK_FAIL kotlin_continuation_comparison_value_locals answered %s" % str(comparison_value_locals))
+
 	# P5-127 — brace-less bodies and when-branch bodies: the same answers with or without the line hooks.
 	var branches = [store.call("kotlin_branches", 5), store.call("kotlin_branches", 1), store.call("kotlin_branches", -1)]
 	print("BREAK_BRANCHES ", branches)

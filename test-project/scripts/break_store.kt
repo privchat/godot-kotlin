@@ -2652,6 +2652,61 @@ class BreakStore : GodotScript() {
         return first + second + third + fourth + calls + reads + armReads + count
     }
 
+    private fun continuationComparisonIntRangeScalar(value: Long): Long = value
+    private fun continuationComparisonCharCaseScalar(value: Long): Long = value
+    private fun continuationOpaqueComparisonSelectorScalar(value: Long): Long = value
+    private fun continuationOpaqueComparisonArmScalar(value: Long): Long = value
+
+    fun kotlin_continuation_comparison_value_locals(n: Long): Long {
+        val value = n.toInt()
+        var count = n
+        var calls = 0L
+        val first = continuationModuleComparisonIntRange(
+            value, 4L, 2, 6, 1, 11L, 13L,
+        ) { count ->
+            var delta = 2L
+            val subtotal = listOf(
+                run { calls += 1L; delta += 5L; count },
+                continuationComparisonIntRangeScalar(count + calls + delta),
+            ).sum()
+            subtotal
+        }
+        val second = continuationModuleComparisonCharCase(
+            'a' + value, 'c', n.toDouble(), 4.0, 'c', value, 4, 1, 17L, 19L,
+        ) { count ->
+            var delta = 2L
+            val subtotal = listOf(
+                run { calls += 1L; delta += 5L; count },
+                continuationComparisonCharCaseScalar(count + calls + delta),
+            ).sum()
+            subtotal
+        }
+        var reads = 0L
+        val third = continuationModuleOpaqueComparisonSelector(
+            n != 6L, value, ContinuationEqualitySubject(value) { reads += 1L },
+            ContinuationEqualitySubject(2) {}, 23L, 29L,
+        ) { count ->
+            var delta = 2L
+            val subtotal = listOf(
+                run { calls += 1L; delta += 5L; count },
+                continuationOpaqueComparisonSelectorScalar(count + calls + delta),
+            ).sum()
+            subtotal
+        }
+        var armReads = 0L
+        val fourth = continuationModuleOpaqueComparisonArm(
+            3, value, 31L, 37L, { armReads += 1L; value - 2 },
+        ) { count ->
+            var delta = 2L
+            val subtotal = listOf(
+                run { calls += 1L; delta += 5L; count },
+                continuationOpaqueComparisonArmScalar(count + calls + delta),
+            ).sum()
+            subtotal
+        }
+        return first + second + third + fourth + calls + reads + armReads + count
+    }
+
 }
 
 private class ContinuationEqualitySubject(private val value: Int, private val onRead: () -> Unit) {

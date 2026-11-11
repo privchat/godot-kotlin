@@ -853,3 +853,34 @@ internal inline fun continuationModuleOpaqueSubjectlessArm(first: Boolean, secon
         second -> read()
         else -> value - 1
     }) == 3) block(hit) else block(miss)
+
+internal inline fun continuationModuleComparisonIntRange(value: Int, threshold: Long, lower: Int, upper: Int,
+                                                           offset: Int, hit: Long, miss: Long,
+                                                           block: (Long) -> Long): Long =
+    when (value) {
+        in (if (value >= threshold) lower - offset else lower + offset)..
+           (if (value >= threshold) upper - offset else upper + offset) -> block(hit)
+        else -> block(miss)
+    }
+
+internal inline fun continuationModuleComparisonCharCase(base: Char, threshold: Char, key: Double, expected: Double,
+                                                           label: Char, labelKey: Int, labelLimit: Int,
+                                                           offset: Int, hit: Long, miss: Long,
+                                                           block: (Long) -> Long): Long =
+    when (if (base > threshold && key == expected) base + offset else base - offset) {
+        (if (labelKey < labelLimit) label + offset else label + 3) -> block(hit)
+        else -> block(miss)
+    }
+
+internal inline fun continuationModuleOpaqueComparisonSelector(enabled: Boolean, value: Int,
+                                                                subject: Any, target: Any, hit: Long, miss: Long,
+                                                                block: (Long) -> Long): Long =
+    if (enabled && (if (subject == target) value + 1 else value - 1) == 3) block(hit) else block(miss)
+
+internal inline fun continuationModuleOpaqueComparisonArm(threshold: Int, value: Int,
+                                                           hit: Long, miss: Long, read: () -> Int,
+                                                           block: (Long) -> Long): Long =
+    if ((when {
+        threshold <= value -> read()
+        else -> value - 1
+    }) == 3) block(hit) else block(miss)
