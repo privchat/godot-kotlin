@@ -25,7 +25,10 @@ func _enter_tree() -> void:
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kcompletion":
 		call_deferred("_kotlin_completion")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kcompilercompletion":
-		call_deferred("_kotlin_compiler_completion")
+		if OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE_FOCUS") == "caretindexbudget":
+			call_deferred("_p5295_caret_index_budget_focus")
+		else:
+			call_deferred("_kotlin_compiler_completion")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysislookup":
 		call_deferred("_kotlin_analysis_lookup")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysiscrosslookup":
@@ -6537,6 +6540,8 @@ class DebugStore : GodotScript() {
 		_check(nested_projection, "K2 did not fix an invariant type inside a projected argument")
 		var mirror_budget := await _p5268_mirror_dependency_budget(editor)
 		_check(mirror_budget, "byte-identical closed mirrors hid the selected overload's dependency")
+		var caret_budget := await _p5295_caret_index_budget(editor)
+		_check(caret_budget, "an over-budget jump lost the declaration under the caret or accepted a refused name")
 
 
 
@@ -7035,8 +7040,14 @@ func _p5234_large_dependency_graph(editor: CodeEdit, scripts: ScriptEditor, path
 	competing.text = original
 	competing.tag_saved_version()
 	var closed := scripts.close_file(competing_path) == OK
+	var budget_dir := DirAccess.open("res://gradle-custom/native-kotlin/zz-budget")
+	var package_files := 0
+	if budget_dir != null:
+		for file in budget_dir.get_files():
+			if file.ends_with(".kt"):
+				package_files += 1
 	print("KOTLIN_COMPILER_LARGE_DEPENDENCY_GRAPH inferred=", complete, " lookup=", lookup,
-		" files=1114 dependency_depth=34 file_budget=768 reachable_bytes_gt_6mib=true requested_profile_mib=",
+		" files=", package_files, " dependency_depth=34 file_budget=768 reachable_bytes_gt_6mib=true requested_profile_mib=",
 		OS.get_environment("GODOT_KOTLIN_COMPLETION_LARGE_INDEX_MIB"),
 		" dirty_competing_references=800 dirty_visible=", dirty_visible)
 	return complete and lookup and dirty_visible and closed
@@ -7855,6 +7866,111 @@ func _p5261_late_buffer_reference(editor: CodeEdit) -> bool:
 		dialog.hide()
 	print("KOTLIN_COMPILER_LATE_BUFFER_REFERENCE receiver_dependency=", completed, " exact_lookup=", lookup)
 	return completed and lookup
+
+func _p5295_caret_index_budget_focus() -> void:
+	# Focused entry for the caret selection budget, so the case can be re-run on its own against the
+	# same Gradle-discovered fixture without the rest of the compiler session.
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	get_editor_interface().edit_script(load("res://scripts/debug_store.kt"), 1, 0, false)
+	await _frames(10)
+	var tab := get_editor_interface().get_script_editor().get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "caret budget CodeEdit unavailable")
+	if editor == null:
+		get_tree().quit(failures)
+		return
+	var original := editor.text
+	_check(await _p5295_caret_index_budget(editor),
+		"an over-budget jump lost the declaration under the caret or accepted a refused name")
+	editor.text = original
+	editor.tag_saved_version()
+	_check(get_editor_interface().get_script_editor().close_file("res://scripts/debug_store.kt") == OK,
+		"failed to close caret budget probe")
+	await _frames(3)
+	print("KOTLIN_COMPILER_COMPLETION_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+func _p5295_caret_index_budget(editor: CodeEdit) -> bool:
+	# The named calls reach more files than the 768-file budget, and the caret's declaration
+	# sorts last. Scan order alone must not decide whether the jump can resolve.
+	var lines: Array[String] = [
+		"package test.project",
+		"import godot.scripting.GodotScript",
+		"import p5234.budget.*",
+		"class DebugStore : GodotScript() {",
+		"    fun inspect() {",
+	]
+	for index in range(280):
+		lines.append("        budget%03d()" % index)
+	for index in range(800):
+		lines.append("        p5260PickNoise%03d()" % index)
+	var caret_row := lines.size()
+	lines.append("        val subject = createP5260Subject()")
+	var hidden_row := lines.size()
+	lines.append("        p5295HiddenTarget()")
+	var absent_row := lines.size()
+	lines.append("        p5295AbsentTarget()")
+	lines.append("        subject.p5260PickExact()")
+	lines.append("    }")
+	lines.append("}")
+	var source := "\n".join(lines)
+	var named_calls := 0
+	for line in lines:
+		if line.ends_with("()"):
+			named_calls += 1
+	editor.set_caret_line(0)
+	editor.set_v_scroll(0)
+	editor.text = source
+	await _frames(3)
+	var base := get_editor_interface().get_base_control()
+	editor.symbol_lookup.emit("createP5260Subject", caret_row, lines[caret_row].find("createP5260Subject") + 1)
+	var opened := await _until_ms(func():
+		var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
+		if dialog == null or not dialog.visible or not dialog.title.ends_with("/ZZIndexReceiver.kt"):
+			return false
+		var code := dialog.get_node_or_null("KotlinSourceCode") as CodeEdit
+		return code != null and not code.editable and code.get_line(code.get_caret_line()).contains("fun createP5260Subject(")
+	, 25000)
+	var preview := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
+	if preview != null:
+		preview.hide()
+	await _frames(3)
+	var hidden_refused := await _p5295_lookup_refused(editor, base, "p5295HiddenTarget", hidden_row,
+		lines[hidden_row].find("p5295HiddenTarget") + 1)
+	var absent_refused := await _p5295_lookup_refused(editor, base, "p5295AbsentTarget", absent_row,
+		lines[absent_row].find("p5295AbsentTarget") + 1)
+	var package_names: Array[String] = []
+	var package_dir := DirAccess.open("res://gradle-custom/native-kotlin/zz-budget")
+	if package_dir != null:
+		for file in package_dir.get_files():
+			if file.ends_with(".kt"):
+				package_names.append(file)
+	package_names.sort()
+	print("KOTLIN_COMPILER_CARET_INDEX_BUDGET exact_lookup=", opened, " private_refusal=", hidden_refused,
+		" absent_refusal=", absent_refused, " named_calls=", named_calls, " file_budget=768 caret_file_sorts_last=",
+		package_names.size() > 0 and package_names[-1] == "ZZIndexReceiver.kt",
+		" package_files=", package_names.size())
+	return opened and hidden_refused and absent_refused
+
+func _p5295_lookup_refused(editor: CodeEdit, base: Control, symbol: String, row: int, column: int) -> bool:
+	# The coordinator stops waiting for the host after 30 seconds in the expanded profile, so waiting past
+	# that covers every answer it can still deliver. A wrong jump opens its preview well inside the window.
+	var deadline := 31000 if OS.get_environment("GODOT_KOTLIN_COMPLETION_LARGE_INDEX") == "1" else 21000
+	var scripts := get_editor_interface().get_script_editor()
+	var path := scripts.get_current_script().resource_path
+	var source := editor.text
+	editor.set_caret_line(0)
+	editor.symbol_lookup.emit(symbol, row, column)
+	var previewed := await _until_ms(func():
+		var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
+		return dialog != null and dialog.visible
+	, deadline)
+	var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
+	if dialog != null:
+		dialog.hide()
+	var unchanged := editor.text == source and editor.get_caret_line() == 0
+	return not previewed and unchanged and scripts.get_current_script().resource_path == path
 
 func _p5262_projected_context_arguments(editor: CodeEdit) -> bool:
 	var source := """package test.project

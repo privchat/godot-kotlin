@@ -674,7 +674,36 @@ class IndexedSource:
     digest: str | None
 
 
-def prioritize_sources(indexed, overlays, prefix, file_limit, depth_limit):
+def caret_names(source, lookup):
+    """The declaration name a jump request points at, or nothing when the range is unusable."""
+    if not lookup:
+        return ()
+    start, _, end = lookup.partition(":")
+    if not start.isdigit() or not end.isdigit():
+        return ()
+    start, end = int(start), int(end)
+    if start > end or end > 256_000:
+        return ()
+    try:
+        # ScriptCompletion.kt reports UTF-16 code units of the buffer with the caret marker removed.
+        units = source.read_bytes().decode("utf-8", errors="replace").encode("utf-16-le", errors="surrogatepass")
+    except OSError:
+        return ()
+    if end * 2 > len(units):
+        return ()
+    for boundary in (start * 2, end * 2):
+        if 0 < boundary < len(units) and 0xDC00 <= int.from_bytes(units[boundary:boundary + 2], "little") <= 0xDFFF:
+            return ()
+    segment = units[start * 2:end * 2].decode("utf-16-le", errors="replace")
+    if "`" in segment:
+        # An escaped name is not one identifier: splitting it would seed an unrelated trailing word run.
+        return ()
+    names = IDENTIFIER.findall(segment)
+    # A qualified reference ends in the declaration name; the leading segments are its package.
+    return (names[-1],) if names else ()
+
+
+def prioritize_sources(indexed, overlays, prefix, file_limit, depth_limit, caret=()):
     packages = defaultdict(list)
     declarations = defaultdict(list)
     for index, source in enumerate(indexed):
@@ -728,6 +757,24 @@ def prioritize_sources(indexed, overlays, prefix, file_limit, depth_limit):
     if overlays:
         active = overlays[0]
         visited_overlays.add(-1)
+        # A jump names the declaration it needs. An over-budget closure must not drop that file
+        # because of directory order, and the byte allowance must not be spent before it is read,
+        # so its whole closure ranks ahead of every ordinary band. This is still lexical: K2
+        # resolves the call and refuses ambiguous or invisible candidates exactly as before.
+        if caret:
+            seeded = deque()
+            caret_rank = -depth_limit - 1
+            for package in sorted(visible_packages(active)):
+                for name in caret:
+                    for index in declarations.get((package, name), ()):
+                        if index < 0:
+                            if index not in visited_overlays:
+                                visited_overlays.add(index)
+                                seeded.append((overlays[-index - 1], 0))
+                        elif index not in priorities and len(priorities) < file_limit:
+                            priorities[index] = caret_rank
+                            seeded.append((indexed[index].header, 0))
+            expand(seeded, caret_rank)
         # A broad completion prefix can match more files than the entire budget.
         # Resolve the active buffer's explicit names before spending slots on those candidates.
         expand(deque([(active, 0)]), 0)
@@ -807,7 +854,7 @@ def verified_large_mirrors(groups, deadline):
 
 
 def project_sources(project, paths, scratch, overlays, configured="", prefix="", large=False, external_roots=(),
-                    *, extra_bytes=False):
+                    *, extra_bytes=False, caret=()):
     excluded = set(paths)
     headers = [source_header(overlay.read_bytes(), complete_references=True) for overlay in overlays]
     indexed = []
@@ -901,7 +948,7 @@ def project_sources(project, paths, scratch, overlays, configured="", prefix="",
     selected = {}
     file_limit, byte_limit, depth_limit = (768, 12 if extra_bytes else 6, 128) if large else (256, 2, 8)
     remaining = byte_limit * 1024 * 1024
-    prioritized = prioritize_sources(indexed, headers, prefix, file_limit, depth_limit)
+    prioritized = prioritize_sources(indexed, headers, prefix, file_limit, depth_limit, caret)
     complete = complete and len(prioritized) == len(indexed)
     for source in prioritized:
         candidate, resource, metadata = source.path, source.resource, source.metadata
@@ -985,6 +1032,7 @@ def main():
                 env = os.environ.copy()
                 env.pop("GODOT_KOTLIN_COMPLETION_LOOKUP", None)
                 prefix = ""
+                caret = ()
                 if paths and paths[0].startswith("--prefix="):
                     prefix = paths.pop(0).removeprefix("--prefix=")
                     if len(prefix) > 256 or not IDENTIFIER.fullmatch(prefix):
@@ -994,6 +1042,7 @@ def main():
                     if not LOOKUP.fullmatch(lookup):
                         raise ValueError("invalid Kotlin lookup offset")
                     env["GODOT_KOTLIN_COMPLETION_LOOKUP"] = lookup
+                    caret = caret_names(source, lookup)
                 large = env.get("GODOT_KOTLIN_COMPLETION_LARGE_INDEX") == "1"
                 extra_bytes = env.get("GODOT_KOTLIN_COMPLETION_LARGE_INDEX_MIB") == "12"
                 indexed, complete = {}, False
@@ -1005,7 +1054,7 @@ def main():
                     )
                     if project is not None:
                         indexed, complete = project_sources(project, paths, scratch, sources, configured, prefix, large,
-                                                            external, extra_bytes=extra_bytes)
+                                                            external, extra_bytes=extra_bytes, caret=caret)
                 except OSError:
                     pass
                 result = infer([*sources, *indexed], scratch / "probe", env, len(sources), project, complete)

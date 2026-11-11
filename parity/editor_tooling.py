@@ -447,6 +447,9 @@ fun libraryLabel() = "library source"
                 (budget / "ZZIndexReceiver.kt").write_text(
                     "package p5234.budget\nfun createP5260Subject() = P5260Subject()\n"
                     "class P5260Subject { fun p5260PickExact() = 260 }\n")
+                # The private refusal target still sorts before the receiver, so the caret's file stays last.
+                (budget / "ZZHiddenRefusal.kt").write_text(
+                    "package p5234.budget\nprivate fun p5295HiddenTarget() = 295\n")
                 prepare_mirror_depth_fixture(project)
                 noise = discovered / "aa-unrelated"
                 noise.mkdir()

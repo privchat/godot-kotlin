@@ -1,0 +1,12 @@
+$ python3 parity/editor_index_selection_compiler.py --baseline-host <pre-change host.py>
+fixture_files=1082 buffer_chars=28272 named_calls=1084 decoys=800
+[after] rc=0 elapsed=2.6s lookup=28155:28173 answer_rows=4 bytes=343
+[after]   LOOKUP false false
+[after]   1 createP5260Subject indexed-0.kt 2
+[after-private] rc=0 elapsed=1.9s lookup=28184:28201 answer_rows=0 bytes=0
+[after-absent] rc=0 elapsed=1.9s lookup=28212:28229 answer_rows=0 bytes=0
+[before] rc=0 elapsed=1.8s lookup=28155:28173 answer_rows=0 bytes=0
+[before-private] rc=0 elapsed=1.8s lookup=28184:28201 answer_rows=0 bytes=0
+[before-absent] rc=0 elapsed=1.9s lookup=28212:28229 answer_rows=0 bytes=0
+INDEX_SELECTION_COMPILER_RESULT hosts=2 failures=0
+compiler_control_rc=0

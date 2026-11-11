@@ -1,0 +1,20 @@
+$ python3 parity/editor_index_selection.py --host <pre-change host.py> --evidence logs/qoder-parity/p5295-index-selection-before-merged.json
+INDEX_SELECTION_FAILURE over_budget_file_limit/seed_names_caret: ()
+INDEX_SELECTION_FAILURE over_budget_file_limit/after_selects_caret
+INDEX_SELECTION_FAILURE over_budget_file_limit/after_ranks_caret_first: 900
+INDEX_SELECTION_FAILURE disk_file_budget/after_selects_caret
+INDEX_SELECTION_FAILURE disk_file_budget/after_snapshots_caret_first
+INDEX_SELECTION_FAILURE disk_byte_budget/seed_names_caret: ()
+INDEX_SELECTION_FAILURE disk_byte_budget/after_selects_caret
+INDEX_SELECTION_FAILURE disk_byte_budget/after_snapshots_caret_first
+INDEX_SELECTION_FAILURE invalid_lookup/word_run_seed_would_displace: (900, 900)
+INDEX_SELECTION_FAILURE utf16_offsets/supplementary_seed
+INDEX_SELECTION_FAILURE utf16_offsets/composed_and_supplementary_seed
+INDEX_SELECTION_FAILURE utf16_offsets/qualified_reference_names_declaration
+INDEX_SELECTION_FAILURE ambiguous_name/both_candidates_seeded: ['A000.kt', 'A001.kt']
+INDEX_SELECTION_FAILURE ambiguous_name/host_does_not_pick_a_winner
+INDEX_SELECTION_FAILURE invisible_declaration/lexical_seed_still_selects
+INDEX_SELECTION_FAILURE depth_limit/caret_selected
+INDEX_SELECTION_FAILURE depth_limit/closure_within_limit: ['A000.kt', 'A001.kt', 'A002.kt', 'A003.kt', 'A004.kt', 'A005.kt', 'A006.kt', 'A007.kt', 'A008.kt', 'A009.kt']
+INDEX_SELECTION_RESULT cases=11 checks=101 failures=17
+gate_rc=1

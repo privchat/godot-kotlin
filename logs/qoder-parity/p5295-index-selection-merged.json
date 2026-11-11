@@ -1,0 +1,137 @@
+{
+  "probe": "editor-index-selection",
+  "host": "/Users/brian/projects/MMORPG/.qoder-p5295/semantic/binding/compiler-tools/editor-completion/host.py",
+  "baseline_host": "/tmp/p5295-baseline-host.py",
+  "cases": {
+    "over_budget_file_limit": {
+      "seed_names_caret": true,
+      "before_drops_caret": true,
+      "before_position_is_last": true,
+      "after_selects_caret": true,
+      "after_ranks_caret_first": true,
+      "file_budget_respected": true,
+      "reachable_closure_exceeds_budget": true,
+      "reachable": 901,
+      "budget": 768,
+      "lookup": "28730:28746",
+      "before_position": 900,
+      "after_position": 0
+    },
+    "disk_file_budget": {
+      "before_drops_caret": true,
+      "after_selects_caret": true,
+      "after_snapshots_caret_first": true,
+      "before_honours_file_limit": true,
+      "after_honours_file_limit": true,
+      "before_marks_incomplete": true,
+      "after_marks_incomplete": true,
+      "before_files": 768,
+      "after_files": 768
+    },
+    "disk_byte_budget": {
+      "seed_names_caret": true,
+      "fixtures_fill_allowance": true,
+      "before_drops_caret": true,
+      "after_selects_caret": true,
+      "after_snapshots_caret_first": true,
+      "before_within_byte_limit": true,
+      "before_within_file_limit": true,
+      "after_within_byte_limit": true,
+      "after_within_file_limit": true,
+      "before_marks_incomplete": true,
+      "after_marks_incomplete": true,
+      "before_files": 64,
+      "after_files": 64,
+      "allowance": 12582912
+    },
+    "invalid_lookup": {
+      "no_seed[buffer][]": true,
+      "no_seed[emoji][]": true,
+      "no_seed[buffer][abc]": true,
+      "no_seed[emoji][abc]": true,
+      "no_seed[buffer][12]": true,
+      "no_seed[emoji][12]": true,
+      "no_seed[buffer][5:3]": true,
+      "no_seed[emoji][5:3]": true,
+      "no_seed[buffer][-1:5]": true,
+      "no_seed[emoji][-1:5]": true,
+      "no_seed[buffer][0:256001]": true,
+      "no_seed[emoji][0:256001]": true,
+      "no_seed[buffer][1e3:5]": true,
+      "no_seed[emoji][1e3:5]": true,
+      "no_seed[buffer][ 5:9]": true,
+      "no_seed[emoji][ 5:9]": true,
+      "no_seed[buffer][5:9:11]": true,
+      "no_seed[emoji][5:9:11]": true,
+      "no_seed[buffer][0:]": true,
+      "no_seed[emoji][0:]": true,
+      "no_seed[buffer][:9]": true,
+      "no_seed[emoji][:9]": true,
+      "no_seed[buffer][0:28752]": true,
+      "no_seed[emoji][0:28752]": true,
+      "no_seed[surrogate][4:26]": true,
+      "no_seed[surrogate][0:4]": true,
+      "engine_gate_rejects_malformed": true,
+      "selection_matches_unseeded[]": true,
+      "selection_matches_unseeded[abc]": true,
+      "selection_matches_unseeded[12]": true,
+      "selection_matches_unseeded[5:3]": true,
+      "selection_matches_unseeded[-1:5]": true,
+      "selection_matches_unseeded[0:256001]": true,
+      "selection_matches_unseeded[1e3:5]": true,
+      "selection_matches_unseeded[ 5:9]": true,
+      "selection_matches_unseeded[5:9:11]": true,
+      "selection_matches_unseeded[0:]": true,
+      "selection_matches_unseeded[:9]": true,
+      "selection_matches_unseeded[0:28752]": true,
+      "selection_matches_unseeded[4:26]": true,
+      "selection_matches_unseeded[0:4]": true,
+      "no_seed[escaped]": true,
+      "selection_matches_unseeded[escaped]": true,
+      "word_run_seed_would_displace": true
+    },
+    "utf16_offsets": {
+      "supplementary_seed": true,
+      "byte_offsets_differ": true,
+      "byte_offsets_do_not_name_caret": true,
+      "composed_and_supplementary_seed": true,
+      "qualified_reference_names_declaration": true
+    },
+    "ambiguous_name": {
+      "both_candidates_seeded": true,
+      "unimported_package_not_seeded": true,
+      "host_does_not_pick_a_winner": true
+    },
+    "invisible_declaration": {
+      "lexical_seed_still_selects": true,
+      "refusal_left_to_compiler": true
+    },
+    "fitting_graph": {
+      "same_selected_set": true,
+      "same_file_count": true,
+      "same_disk_resources": true,
+      "disk_stays_complete": true
+    },
+    "depth_limit": {
+      "caret_selected": true,
+      "closure_within_limit": true,
+      "closure_beyond_limit_dropped": true,
+      "file_budget_respected": true
+    },
+    "cancelled_buffer": {
+      "missing_file_yields_no_seed": true,
+      "directory_yields_no_seed": true,
+      "removed_after_range_yields_no_seed": true
+    },
+    "completion_unchanged": {
+      "shape0_identical_order": true,
+      "shape1_identical_order": true,
+      "shape2_identical_order": true,
+      "shape3_identical_order": true,
+      "shape4_identical_order": true,
+      "baseline_reproduces_defect": true,
+      "baseline_has_no_caret_parameter": true
+    }
+  },
+  "failures": []
+}

@@ -8973,6 +8973,10 @@ def main():
                 raise RuntimeError("Unexpected error in editor startup/shutdown")
             print(f"editor-{i + 1}: passed")
         verify_editor()
+        # Selection-only checks: no compiler and no engine, so they run before the expensive probe.
+        index_selection = execute([sys.executable, "parity/editor_index_selection.py", "--evidence",
+                                   str(LOGS / "editor-index-selection.json")], "editor-index-selection", timeout=120)
+        print(index_selection.rstrip().splitlines()[-1])
         # The compiler editor gets 1080 seconds for the expanded workflow matrix.
         # Leave time for its offline attachments and fallback editor.
         output = execute([sys.executable, "parity/editor_tooling.py", "--compiler"], "editor-completion", timeout=1170)
