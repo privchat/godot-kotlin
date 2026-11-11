@@ -1,0 +1,16 @@
+int lane=baseline source=[] compiler_symbol=True
+int lane=current source=[['LIB', 'library/external/attached/p5290/External.kt', '3']] compiler_symbol=True
+int lane=wrong_token source=[] compiler_symbol=True
+string lane=baseline source=[] compiler_symbol=True
+string lane=current source=[['LIB', 'library/external/attached/p5290/External.kt', '5']] compiler_symbol=True
+string lane=wrong_token source=[] compiler_symbol=True
+property lane=baseline source=[] compiler_symbol=True
+property lane=current source=[['LIB', 'library/external/attached/p5290/External.kt', '10']] compiler_symbol=True
+property lane=wrong_token source=[] compiler_symbol=True
+constructor lane=baseline source=[] compiler_symbol=True
+constructor lane=current source=[['LIB', 'library/external/attached/p5290/External.kt', '14']] compiler_symbol=True
+constructor lane=wrong_token source=[] compiler_symbol=True
+adjacent lane=baseline source=[] compiler_symbol=True
+adjacent lane=current source=[] compiler_symbol=True
+unsupported lane=baseline source=[] compiler_symbol=True
+unsupported lane=current source=[] compiler_symbol=True

@@ -12,12 +12,18 @@
 | Kotlin 分析与导航 | 在实际无头 CodeEdit 验证未保存代码、项目源码、Gradle 源集、匹配的 Native KLIB 源码和实参重载。作用域覆盖实例、lambda、已测初始化器、构造委托和默认参数。上下文扩展覆盖具体要求及由不变接收者位置或兼容的不变上下文参数确定的泛型要求，验证缺失、同层歧义和最近匹配。超过总文件预算时，索引优先纳入已追踪依赖。 | [编译器工具](../binding/compiler-tools/editor-completion/README.md)、[CodeEdit 探针](../logs/development/p5-277-analysis-codeedit-enabled.log) |
 | 调试与分析 | 已验证真实引擎内的断点、调用栈、已测局部值和单步。续行停点覆盖已验证的调用、分支、循环及跨行 `throw`、`return` 操作数，核对执行顺序与跳过路径。函数体及带源码的花括号块内，已初始化及在该路径上确定已赋值的可变标量可在续行停点读取更新值。 | [macOS 核销表](MACOS_SIGNOFF.md)、[续行局部值](../logs/development/p5-281-debugger-floating-arithmetic-locals.log) |
 | Git 与冲突 | 真实临时仓库覆盖状态、历史、差异、已授权传输、异树快进、分叉合并与原生合并面板。已测冲突支持预览和按端处理。多合并基的重叠重命名只接受所有实际祖先均与暂存对象和模式一致的布局。 | [VCS 流程](../logs/development/vcs-workflow.md)、[164 个协议用例](../logs/development/p5-274-vcs.json)、[HTTPS 验收](../logs/development/p5-280-vcs-advanced.json) |
-| 构建与交付 | 干净副本七步无头验收，Debug 与 Release 各运行 26 个产物内场景。核对 PCK、构建变体、Kotlin 源码隔离和 JVM 门禁。示例及历史发布归档另有实跑记录。 | [P5-289 验收](../logs/development/p5-289-signoff.json)、[发布归档验收](../logs/development/p5-223-release-verify.json) |
+| 构建与交付 | 干净副本七步无头验收，Debug 与 Release 各运行 26 个产物内场景。核对 PCK、构建变体、Kotlin 源码隔离和 JVM 门禁。示例及历史发布归档另有实跑记录。 | [P5-290 验收](../logs/development/p5-290-signoff.json)、[发布归档验收](../logs/development/p5-223-release-verify.json) |
 | C# 对照 | 锁定的官方 .NET 版本执行四个共享探针，27 条行为输出一致。矩阵当前为 71 完整、12 部分、0 阻塞、5 范围外。 | [C# 参照](../logs/development/csharp-reference.json)、[对等矩阵](CSHARP_PARITY_MATRIX.md) |
 
 验收规则见 [SPEC](SPEC.md)，后续工作见 [TODO](../TODO.md)。
 
 ## 近期交付批次
+
+- [x] **P5-290 统一无头验收**。功能提交 `6e486277` 在干净副本通过七步。Debug 和 Release 各通过 26 个包内场景，PCK 摘要一致。Debug 包核对 28 个停点及全部局部变量，Release 按模板约定拒绝断点调试。见 [验收索引](../logs/development/p5-290-signoff.json)和[七步记录](../logs/development/p5-290-ci.json)。
+- [x] **P5-290 KLIB 附件连字符声明导航**。真实 CodeEdit 通过普通别名定位单独编译的 Native KLIB 的反引号声明，接受词段之间的 ASCII 单连字符。核对两个重载、属性读取和带注解类的主构造器位置，并分别校验构造器的所有者和参数范围。同宽错名附件通过摘要检查但拒绝预览。16 项新旧及错名对照和两项旧名称兼容对照通过。见 [实跑](../logs/development/p5-290-binary-hyphen-enabled.log)、[旧版](../logs/development/p5-290-binary-hyphen-baseline.log)、[错名](../logs/development/p5-290-binary-hyphen-mismatch.log)、[对照](../logs/development/p5-290-binary-hyphen-comparison.log)和[兼容对照](../logs/development/p5-290-binary-hyphen-legacy.log)。
+- [x] **P5-290 纯条件值续行断点**。内置 `if` 的条件是直接布尔形参且两臂可证明纯时，支持在条件值参与区间和分支时刷新局部变量。真实调试器核对 Int 区间端点和 Char `when` 主体及标签，十四次刷新与十四次回退，确认未执行分支和回调次数。修前修后场景值相同。见 [修前](../logs/development/p5-290-debugger-red.log)、[修后](../logs/development/p5-290-debugger-focused.log)和[统一回归](../logs/development/p5-290-debugger-conditional-value-locals.log)。
+- [x] **P5-290 可空 Int64 行字典无损编辑**。String 键和 Int64 键的可写字典可以显式启用逐行编辑，精确处理超过双精度整数范围的键及单元。验证重复键和错型拒绝、超限、类型化清空、撤销重做、保存回读及清理。216 项生成器拒绝例通过，覆盖清单为 1,058 类、8,844 方法、3,797 属性。见 [Inspector](../logs/development/p5-290-exact-row-maps-inspector.log)、[运行时](../logs/development/p5-290-exact-row-maps-runtime.log)、[生成器](../logs/development/p5-290-generator.json)和[覆盖门禁](../logs/development/p5-290-coverage.log)。
+- [x] **P5-290 ASCII 控制字符冲突路径**。真实无头编辑器核对除 NUL、LF、CR 外的 ASCII 控制字符及 C1 路径预览、应用与索引清理。16 项解决探针包括 LF 与 CR 独立拒绝、目录重命名；审查面板按转义显示普通冲突与结构布局，提交保留精确路径。见 [修前](../logs/development/p5-290-vcs-conflict-red.log)、[专项](../logs/development/p5-290-vcs-conflict-paths.json)和[面板与统一回归](../logs/development/p5-290-vcs.json)。
 
 - [x] **P5-289 统一无头验收**。功能提交 `3e95b42d` 在干净副本通过七步。Debug 和 Release 各通过 26 个包内场景，PCK 摘要一致。Debug 包逐项核对 28 个续行停点，Release 按模板约定拒绝断点调试。见 [验收索引](../logs/development/p5-289-signoff.json)和[七步记录](../logs/development/p5-289-ci.json)。
 - [x] **P5-289 包限定名导航**。可选 Analysis API 对授权快照内紧凑包限定名解析顶层调用，真实 CodeEdit 核对未保存覆盖、磁盘索引、重载、命名和省略实参。启用、FIR 基线、超预算三组通过，16 项对照答案一致。成员和扩展同名、私有声明、安全调用及包名段之间有空白的限定名走已有回退或拒绝。见 [启用](../logs/development/p5-289-analysis-enabled.log)、[基线](../logs/development/p5-289-analysis-baseline.log)、[预算](../logs/development/p5-289-analysis-overbudget.log)、[调用对照](../logs/development/p5-289-analysis-comparison.log)、[限定形状](../logs/development/p5-289-analysis-qualifier-controls.log)和[可见性](../logs/development/p5-289-analysis-visibility.log)。
