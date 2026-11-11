@@ -652,3 +652,25 @@ internal inline fun continuationModuleIntegerDoubleGuard(value: Long, rounded: D
 internal inline fun continuationModuleOpaqueIntegerFloat(enabled: Boolean, hit: Long, miss: Long,
                                                          value: () -> Long, block: (Long) -> Long): Long =
     if (enabled && value().toDouble() == 0.0) block(hit) else block(miss)
+
+internal inline fun continuationModuleNarrowIntSubject(value: Int, lower: Long, upper: Long,
+                                                       hit: Long, zero: Long, miss: Long,
+                                                       block: (Long) -> Long): Long =
+    when (value.toShort().toByte().toInt()) {
+        lower.toByte().toShort().toInt(), upper.toByte().toShort().toInt() -> block(hit)
+        0 -> block(zero)
+        else -> block(miss)
+    }
+
+internal inline fun continuationModuleNarrowLongSubject(value: Long, lower: Int, upper: Int,
+                                                        hit: Long, limit: Long, miss: Long,
+                                                        block: (Long) -> Long): Long =
+    when (value.toShort().toLong()) {
+        lower.toByte().toLong(), upper.toByte().toLong() -> block(hit)
+        -32768L, 32767L -> block(limit)
+        else -> block(miss)
+    }
+
+internal inline fun continuationModuleOpaqueNarrowInteger(enabled: Boolean, hit: Long, miss: Long,
+                                                          value: () -> Long, block: (Long) -> Long): Long =
+    if (enabled && value().toShort().toInt() == 0) block(hit) else block(miss)

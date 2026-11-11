@@ -2186,6 +2186,65 @@ class BreakStore : GodotScript() {
         return first + second + third + calls + reads + count
     }
 
+    private fun continuationNarrowIntSubjectScalar(value: Long): Long = value
+    private fun continuationNarrowLongSubjectScalar(value: Long): Long = value
+    private fun continuationOpaqueNarrowIntegerScalar(value: Long): Long = value
+
+    fun kotlin_continuation_narrow_integer_locals(n: Long): Long {
+        val value = when (n) {
+            0L -> Long.MIN_VALUE
+            1L -> -32769L
+            2L -> -32768L
+            3L -> 32767L
+            4L -> 32768L
+            5L -> 65535L
+            else -> Long.MAX_VALUE
+        }
+        val small = when (n) {
+            0L -> Int.MIN_VALUE
+            1L -> -129
+            2L -> -128
+            3L -> 127
+            4L -> 128
+            5L -> 65535
+            else -> Int.MAX_VALUE
+        }
+        var count = n
+        var calls = 0L
+        val first = continuationModuleNarrowIntSubject(
+            small, -128L, 127L, 11L, 15L, 13L,
+        ) { count ->
+            var delta = 2L
+            val subtotal = listOf(
+                run { calls += 1L; delta += 5L; count },
+                continuationNarrowIntSubjectScalar(count + calls + delta),
+            ).sum()
+            subtotal
+        }
+        val second = continuationModuleNarrowLongSubject(
+            value, -1, 0, 17L, 21L, 19L,
+        ) { count ->
+            var delta = 2L
+            val subtotal = listOf(
+                run { calls += 1L; delta += 5L; count },
+                continuationNarrowLongSubjectScalar(count + calls + delta),
+            ).sum()
+            subtotal
+        }
+        var reads = 0L
+        val third = continuationModuleOpaqueNarrowInteger(
+            n != 6L, 23L, 29L, { reads += 1L; value },
+        ) { count ->
+            var delta = 2L
+            val subtotal = listOf(
+                run { calls += 1L; delta += 5L; count },
+                continuationOpaqueNarrowIntegerScalar(count + calls + delta),
+            ).sum()
+            subtotal
+        }
+        return first + second + third + calls + reads + count
+    }
+
 }
 
 private class ContinuationEqualitySubject(private val value: Int, private val onRead: () -> Unit) {

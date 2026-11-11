@@ -484,6 +484,15 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             return type.equals(types.getCharType()) && isRangeEndpoint(right, type, "kotlin.Char", parameters);
         }
 
+        private String signedIntegerOwner(IrType type) {
+            var types = context.getIrBuiltIns();
+            if (type.equals(types.getByteType())) return "kotlin.Byte";
+            if (type.equals(types.getShortType())) return "kotlin.Short";
+            if (type.equals(types.getIntType())) return "kotlin.Int";
+            if (type.equals(types.getLongType())) return "kotlin.Long";
+            return null;
+        }
+
         private String floatingPointOwner(IrType type) {
             var types = context.getIrBuiltIns();
             if (type.equals(types.getFloatType())) return "kotlin.Float";
@@ -595,6 +604,13 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             // Kotlin owns rounding, saturation and NaN conversion.
             if (operation.getArguments().size() == 1) {
                 var operand = operation.getArguments().get(0);
+                var sourceInteger = operand == null ? null : signedIntegerOwner(operand.getType());
+                var targetInteger = signedIntegerOwner(type);
+                if (sourceInteger != null && targetInteger != null &&
+                    isNamedCall(operation, sourceInteger + ".to" + targetInteger.substring("kotlin.".length()), 1)) {
+                    // Retain Kotlin's low-bit narrowing and signed widening.
+                    return isRangeEndpoint(operand, operand.getType(), sourceInteger, parameters);
+                }
                 var floatingOwner = operand == null ? null : floatingPointOwner(operand.getType());
                 if (floatingOwner != null &&
                     (owner.equals("kotlin.Int") && isNamedCall(operation, floatingOwner + ".toInt", 1) ||
@@ -605,14 +621,6 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if (owner.equals("kotlin.Int") && isNamedCall(operation, "kotlin.<get-code>", 1)) {
                 return isRangeEndpoint(operation.getArguments().get(0), context.getIrBuiltIns().getCharType(),
                                        "kotlin.Char", parameters);
-            }
-            if (owner.equals("kotlin.Int") && isNamedCall(operation, "kotlin.Long.toInt", 1)) {
-                return isRangeEndpoint(operation.getArguments().get(0), context.getIrBuiltIns().getLongType(),
-                                       "kotlin.Long", parameters);
-            }
-            if (owner.equals("kotlin.Long") && isNamedCall(operation, "kotlin.Int.toLong", 1)) {
-                return isRangeEndpoint(operation.getArguments().get(0), context.getIrBuiltIns().getIntType(),
-                                       "kotlin.Int", parameters);
             }
             if (owner.equals("kotlin.Long") && operation.getArguments().size() == 2) {
                 // Mixed Int/Long arithmetic has a Long result. Check each
