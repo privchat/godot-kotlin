@@ -1911,7 +1911,7 @@ func _verify_nullable_value_rows_inspector() -> void:
 	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
 	var initials := {"editableBooleanRows": [[true, null, false], []], "editableStringRows": [["行🎮", null, ""], []]}
 	var values := {"editableBooleanRows": [[false, null, true], [], [null]],
-		"editableStringRows": [["猫,🎮", "quote\"\nnext", null, ""], [], ["\\unicode"]]}
+		"editableStringRows": [["猫,🎮", "quote\"\nnext", null, ""], [], ["\\unicode", "\\u0000"]]}
 	EditorInterface.inspect_object(resource)
 	await _until(func(): return _inspector_property("editableBooleanRows") != null and _inspector_property("editableStringRows") != null)
 	var stock_hidden := not _property_rows(EditorInterface.get_inspector()).has("nullableStringRowStorage")

@@ -251,6 +251,19 @@ class NullableValueRows extends ExactIntegerMultiline:
 		_set_read_only(is_read_only())
 		_report("" if _bounded else "This editor accepts at most %d rows, %d typed cells per row and %d characters." % [MAX_ROWS, MAX_ROWS, MAX_TEXT])
 
+	# Godot JSON replaces a NUL escape with U+FFFD. Inspect escapes before parsing so this editor never silently
+	# changes a supplied string; an escaped backslash followed by the literal text "u0000" remains valid.
+	func _has_nul_escape(text: String) -> bool:
+		var escaped := false
+		for index in range(text.length()):
+			if escaped:
+				if text.substr(index, 5).to_lower() == "u0000":
+					return true
+				escaped = false
+			elif text.substr(index, 1) == "\\":
+				escaped = true
+		return false
+
 	func _submit() -> void:
 		if not _bounded or is_read_only():
 			return
@@ -266,7 +279,7 @@ class NullableValueRows extends ExactIntegerMultiline:
 				return
 			for index in range(lines.size()):
 				var json := JSON.new()
-				if json.parse(lines[index]) != OK or not _valid_cells(json.data):
+				if _has_nul_escape(lines[index]) or json.parse(lines[index]) != OK or not _valid_cells(json.data):
 					_report("Row %d must be a JSON array with at most %d null or %s cells." % [index + 1, MAX_ROWS, "boolean" if _boolean else "string (without NUL)"])
 					return
 				values.append(json.data)

@@ -792,7 +792,7 @@ func _nullable_value_rows_export_runtime() -> void:
 				found = info.hint_string == "godot_kotlin:nullable_" + ("boolean" if name == &"editableBooleanRows" else "string") + "_rows" and (int(info.usage) & (PROPERTY_USAGE_STORAGE | PROPERTY_USAGE_EDITOR)) == PROPERTY_USAGE_STORAGE
 		storage = storage and found
 	var booleans := [[false, null, true], [], [null]]
-	var strings := [["猫,🎮", "quote\"\nnext", null, ""], [], ["\\unicode"]]
+	var strings := [["猫,🎮", "quote\"\nnext", null, ""], [], ["\\unicode", "\\u0000"]]
 	resource.set("editableBooleanRows", booleans)
 	resource.set("editableStringRows", strings)
 	var exact: bool = resource.get("editableBooleanRows") == booleans and resource.get("editableStringRows") == strings
