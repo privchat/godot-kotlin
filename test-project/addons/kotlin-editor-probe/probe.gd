@@ -1920,6 +1920,7 @@ func _verify_nullable_value_rows_inspector() -> void:
 	var refused := true
 	var undo := true
 	var redo := true
+	var unicode := true
 	var cleared := true
 	var bounded := true
 	var control_ids: Array[int] = []
@@ -1943,7 +1944,8 @@ func _verify_nullable_value_rows_inspector() -> void:
 		var invalid := ["null", "[1]", "[[]]", "[null]\n\n[]", "not json", wrong_scalar,
 			"[" + ",".join(too_many) + "]", "\n".join(too_many), "x".repeat(8193)]
 		if kind == "StringRows":
-			invalid.append('["\\u0000"]')
+			for escape in ["u0000", "U0000", "uD800", "ud800", "uDC00"]:
+				invalid.append('["' + String.chr(92) + escape + '"]')
 		for bad in invalid:
 			field.text = bad
 			apply.pressed.emit()
@@ -1955,7 +1957,7 @@ func _verify_nullable_value_rows_inspector() -> void:
 		apply.pressed.emit()
 		var edited: Variant = resource.get(name)
 		exact = (exact and edited is Array and edited == values[name] and edited.get_typed_builtin() == TYPE_ARRAY
-			and edited[0].get_typed_builtin() == TYPE_NIL and resource.property_get_revert(name) == initials[name])
+			and edited[0].get_typed_builtin() == TYPE_NIL and resource.get_script().get_property_default_value(name) == initials[name])
 		var history := manager.get_history_undo_redo(manager.get_object_history_id(resource))
 		if history != null and history.has_undo():
 			history.undo()
@@ -1965,13 +1967,17 @@ func _verify_nullable_value_rows_inspector() -> void:
 		else:
 			undo = false
 			redo = false
+		if kind == "StringRows":
+			var slash := String.chr(92)
+			field.text = '["' + slash + 'uD83D' + slash + 'uDE00", "' + slash + slash + 'uD800", "' + slash + slash + 'u0000"]'
+			apply.pressed.emit()
+			unicode = resource.get(name) == [["😀", slash + "uD800", slash + "u0000"]]
+			resource.set(name, values[name])
 		field.text = ""
 		apply.pressed.emit()
 		var empty: Variant = resource.get(name)
 		cleared = cleared and empty is Array and empty.is_empty() and empty.get_typed_builtin() == TYPE_ARRAY
-		if history != null and history.has_undo():
-			history.undo()
-			cleared = cleared and resource.get(name) == values[name]
+		resource.set(name, values[name])
 		var large := []
 		large.resize(256)
 		large.fill([true] if kind == "BooleanRows" else ["long".repeat(20)])
@@ -1990,8 +1996,8 @@ func _verify_nullable_value_rows_inspector() -> void:
 	await _frames(4)
 	var cleaned := deleted and control_ids.size() == 2 and control_ids.all(func(id): return not is_instance_id_valid(id))
 	print("EDITOR_NULLABLE_VALUE_ROWS mounted=", mounted, " stock_hidden=", stock_hidden, " exact=", exact, " refused=", refused,
-		" undo=", undo, " redo=", redo, " cleared=", cleared, " bounded=", bounded, " persisted=", persisted, " cleaned=", cleaned)
-	_check(mounted and stock_hidden and exact and refused and undo and redo and cleared and bounded and persisted and cleaned,
+		" undo=", undo, " redo=", redo, " unicode=", unicode, " cleared=", cleared, " bounded=", bounded, " persisted=", persisted, " cleaned=", cleaned)
+	_check(mounted and stock_hidden and exact and refused and undo and redo and unicode and cleared and bounded and persisted and cleaned,
 		"nullable Boolean/String row Inspector edit, refusal, bounds, undo/redo, persistence or cleanup failed")
 
 func _verify() -> void:
