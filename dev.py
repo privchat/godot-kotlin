@@ -8980,8 +8980,9 @@ def main():
         execute([sys.executable, "parity/editor_vcs.py", "--evidence", str(LOGS / "editor-vcs.json")],
                 "editor-vcs", timeout=480)
         print("editor-vcs: headless repository and file transport checks passed")
+        # The advanced transport matrix launches 130 headless cases serially.
         advanced_vcs = execute([sys.executable, "parity/editor_vcs_advanced.py", "--evidence",
-                                str(LOGS / "editor-vcs-advanced.json")], "editor-vcs-advanced", timeout=300)
+                                str(LOGS / "editor-vcs-advanced.json")], "editor-vcs-advanced", timeout=420)
         print(advanced_vcs.rstrip().splitlines()[-1])
         protocols_vcs = execute([sys.executable, "parity/editor_vcs_protocols.py", "--evidence",
                                  str(LOGS / "editor-vcs-protocols.json")], "editor-vcs-protocols", timeout=525)
