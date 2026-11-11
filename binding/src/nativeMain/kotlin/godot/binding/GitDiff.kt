@@ -96,17 +96,19 @@ internal fun gitPatch(patch: String, commitHistory: Boolean): List<CValue>? {
                 val changes = ArrayList<CValue>()
                 var consumedOld = 0
                 var consumedNew = 0
-                while (consumedOld < removed || consumedNew < added || lines.getOrNull(index) == noFinalNewline) {
+                while (consumedOld < removed || consumedNew < added) {
                     val raw = lines.getOrNull(index++) ?: return null
-                    if (raw == noFinalNewline) {
-                        if (commitHistory) changes.add(gitLine(-1, -1, raw, ' '))
-                        continue
-                    }
                     val status = raw.firstOrNull() ?: return null
                     val old = if (status == '+') -1 else from + consumedOld++
                     val new = if (status == '-') -1 else to + consumedNew++
                     if (status !in " +-" || consumedOld > removed || consumedNew > added) return null
-                    changes.add(gitLine(old, new, raw.substring(1), status))
+                    var text = raw.substring(1)
+                    if (lines.getOrNull(index) == noFinalNewline) {
+                        index++
+                        // The native panel displays only numbered rows. Keep the marker with its line.
+                        if (commitHistory) text += "\n$noFinalNewline\n"
+                    }
+                    changes.add(gitLine(old, new, text, status))
                 }
                 hunks.add(GitHunk(from, to, removed, added, changes).value())
             }
