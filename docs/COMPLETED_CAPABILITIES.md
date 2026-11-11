@@ -12,12 +12,18 @@
 | Kotlin 分析与导航 | 在实际无头 CodeEdit 验证未保存代码、项目源码、Gradle 源集、匹配的 Native KLIB 源码和实参重载。作用域覆盖实例、lambda、已测初始化器、构造委托和默认参数。上下文扩展覆盖具体要求及由不变接收者位置或兼容的不变上下文参数确定的泛型要求，验证缺失、同层歧义和最近匹配。超过总文件预算时，索引优先纳入已追踪依赖。 | [编译器工具](../binding/compiler-tools/editor-completion/README.md)、[CodeEdit 探针](../logs/development/p5-277-analysis-codeedit-enabled.log) |
 | 调试与分析 | 已验证真实引擎内的断点、调用栈、已测局部值和单步。续行停点覆盖已验证的调用、分支、循环及跨行 `throw`、`return` 操作数，核对执行顺序与跳过路径。函数体及带源码的花括号块内，已初始化及在该路径上确定已赋值的可变标量可在续行停点读取更新值。 | [macOS 核销表](MACOS_SIGNOFF.md)、[续行局部值](../logs/development/p5-281-debugger-floating-arithmetic-locals.log) |
 | Git 与冲突 | 真实临时仓库覆盖状态、历史、差异、已授权传输、异树快进、分叉合并与原生合并面板。已测冲突支持预览和按端处理。多合并基的重叠重命名只接受所有实际祖先均与暂存对象和模式一致的布局。 | [VCS 流程](../logs/development/vcs-workflow.md)、[164 个协议用例](../logs/development/p5-274-vcs.json)、[HTTPS 验收](../logs/development/p5-280-vcs-advanced.json) |
-| 构建与交付 | 干净副本七步无头验收，Debug 与 Release 各运行 26 个产物内场景。核对 PCK、构建变体、Kotlin 源码隔离和 JVM 门禁。示例及历史发布归档另有实跑记录。 | [P5-284 验收](../logs/development/p5-284-signoff.json)、[发布归档验收](../logs/development/p5-223-release-verify.json) |
+| 构建与交付 | 干净副本七步无头验收，Debug 与 Release 各运行 26 个产物内场景。核对 PCK、构建变体、Kotlin 源码隔离和 JVM 门禁。示例及历史发布归档另有实跑记录。 | [P5-285 验收](../logs/development/p5-285-signoff.json)、[发布归档验收](../logs/development/p5-223-release-verify.json) |
 | C# 对照 | 锁定的官方 .NET 版本执行四个共享探针，27 条行为输出一致。矩阵当前为 71 完整、12 部分、0 阻塞、5 范围外。 | [C# 参照](../logs/development/csharp-reference.json)、[对等矩阵](CSHARP_PARITY_MATRIX.md) |
 
 验收规则见 [SPEC](SPEC.md)，后续工作见 [TODO](../TODO.md)。
 
 ## 近期交付批次
+
+- [x] **P5-285 统一无头验收**。功能提交 `f9960c26` 在干净副本通过七步。Debug 和 Release 各通过 26 个包内场景，PCK 摘要一致。Debug 包核对 21 个续行停点，Release 按预期拒绝调试。见 [验收索引](../logs/development/p5-285-signoff.json)和[七步记录](../logs/development/p5-285-ci.json)。
+- [x] **P5-285 Analysis API 带符号数值实参跳转**。真实 CodeEdit 验证单一一元正负号的内置数值实参和由它们初始化的局部不可变值，覆盖命名实参重排和精确重载。Long 最小值及未证明的表达式使用 FIR。见 [CodeEdit 证据](../logs/development/p5-285-analysis-enabled.log)。
+- [x] **P5-285 整数窄化与符号扩展续行断点**。实测有界的 Byte、Short、Int、Long 内置转换链，包括低位截断和符号扩展。十四个停点刷新局部值，七个含不透明调用的停点保留语句快照。见 [调试日志](../logs/development/p5-285-debugger-narrow-integer-locals.log)。
+- [x] **P5-285 可空枚举二维列表无损编辑**。可写的生成枚举和位标志二维列表可用 `@Export(exactInt64Inspector = true)`，在真实 Inspector 验证整数、空值和空行、空默认值、方法往返和快照分离、撤销重做、保存回读、错误拒绝与清理。见 [Inspector](../logs/development/p5-285-enum-inspector.log)和[控件对照](../logs/development/p5-285-enum-inspector-red.log)。
+- [x] **P5-285 Git 历史复制差异**。原生面板实测未修改来源的纯复制和带编辑复制，保留来源与目标路径，正文仅显示改动区块。带引号和 Unicode 的路径、来源文件及索引保持检查通过。见 [面板验收](../logs/development/p5-285-vcs-file-remotes.json)。
 
 - [x] **P5-284 统一无头验收**。功能提交 `e2e538bf` 在干净副本通过七步。Debug 和 Release 各通过 26 个包内场景，PCK 摘要一致。Debug 包核对 21 个续行停点，Release 按预期拒绝调试。见 [验收索引](../logs/development/p5-284-signoff.json)和[七步记录](../logs/development/p5-284-ci.json)。
 - [x] **P5-284 Analysis API 浮点实参跳转**。真实 CodeEdit 实测有限 Float、Double 字面量及由它们初始化的局部不可变值，包含命名参数重排、指数和下划线字面量。编译器核对具体类型及目标声明。非有限、可空、可变、计算值及错型对照继续使用 FIR。见 [CodeEdit 证据](../logs/development/p5-284-analysis-enabled.log)。

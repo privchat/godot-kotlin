@@ -208,6 +208,15 @@ for row, evidence in {
     status, previous, gap = rows[row]
     rows[row] = status, f'{previous}。{evidence}', gap
 
+for row, evidence in {
+    '3.4': 'P5-285 实测可空生成枚举及位标志二维列表无损编辑，见 p5-285-enum-inspector.log。',
+    '3.9': 'P5-285 实测 Git 历史中的复制来源和文本差异，见 p5-285-vcs-file-remotes.json。',
+    '5.1': 'P5-285 实测有界整数窄化与符号扩展的 21 个停点。',
+    '5.4': 'P5-285 验证十四次转换后的局部值刷新及七次语句快照，见 p5-285-debugger-narrow-integer-locals.log。',
+}.items():
+    status, previous, gap = rows[row]
+    rows[row] = status, f'{previous}。{evidence}', gap
+
 titles={}
 for line in open('docs/CSHARP_PARITY_MATRIX.md',encoding='utf-8'):
     m=re.match(r'\| (\d+\.\d+) ([^|]*)\|', line)
