@@ -40,6 +40,8 @@ func _run() -> void:
 	var temporary := ClassDB.instantiate(&"KotlinGitStatus") as KotlinGitStatus
 	var constructed := temporary != null and temporary.get_class() == "KotlinGitStatus"
 	var buffer_diff_ok := temporary != null and _indexed_buffer_probe(temporary, positive)
+	if temporary != null and positive and FileAccess.file_exists("res://large-buffer.txt"):
+		buffer_diff_ok = _large_indexed_buffer_probe(temporary) and buffer_diff_ok
 	if temporary != null:
 		temporary.free()
 	var trees: Array[Dictionary] = []
@@ -233,6 +235,42 @@ func _indexed_buffer_probe(adapter: KotlinGitStatus, positive: bool) -> bool:
 	var ok: bool = direct == dynamic and clean_ok and rows_ok and refusal_ok and disk_unchanged
 	print("VCS_BUFFER_DIFF positive=", positive, " identical_dispatch=", direct == dynamic, " rows=", rows_ok,
 		" clean=", clean_ok, " refused=", refusal_ok, " disk_unchanged=", disk_unchanged, " ok=", ok)
+	return ok
+
+func _large_indexed_buffer_probe(adapter: KotlinGitStatus) -> bool:
+	var path := "large-buffer.txt"
+	var saved := FileAccess.get_file_as_string("res://" + path)
+	var edit := TextEdit.new()
+	edit.text = saved.replace("line 1501\n", "changed 1501\n")
+	var changed: Dictionary = adapter.indexed_buffer_diff(path, edit.text)
+	var typed: Dictionary = adapter.call(&"indexed_buffer_diff", path, edit.text)
+	edit.free()
+	var hunks: Array = changed.get("hunks", [])
+	var local_edit := changed.get("ok") == true and hunks.size() == 1
+	if local_edit:
+		var hunk: Dictionary = hunks[0]
+		local_edit = hunk.get("old_start") == 1501 and hunk.get("new_start") == 1501
+		local_edit = local_edit and hunk.get("old_lines") == 1 and hunk.get("new_lines") == 1
+		local_edit = local_edit and hunk.get("diff_lines") == [
+			{"old_line_no": 1501, "new_line_no": -1, "content": "line 1501", "status": "-"},
+			{"old_line_no": -1, "new_line_no": 1501, "content": "changed 1501", "status": "+"},
+		]
+	var newline: Dictionary = adapter.indexed_buffer_diff(path, saved.trim_suffix("\n"))
+	var newline_hunks: Array = newline.get("hunks", [])
+	var eof := newline.get("ok") == true and newline_hunks.size() == 1
+	if eof:
+		var hunk: Dictionary = newline_hunks[0]
+		eof = hunk.get("old_start") == 3000 and hunk.get("new_start") == 3000
+		eof = eof and hunk.get("diff_lines") == [
+			{"old_line_no": 3000, "new_line_no": -1, "content": "line 3000", "status": "-"},
+			{"old_line_no": -1, "new_line_no": 3000, "content": "line 3000", "status": "+"},
+		]
+	var broad: Dictionary = adapter.indexed_buffer_diff(path, "replacement\n".repeat(3000))
+	var refused := broad.get("ok") == false and broad.get("hunks") == []
+	var disk_unchanged := FileAccess.get_file_as_string("res://" + path) == saved
+	var ok: bool = local_edit and eof and refused and disk_unchanged and changed == typed
+	print("VCS_LARGE_BUFFER_DIFF local_edit=", local_edit, " eof=", eof, " refused=", refused,
+		" disk_unchanged=", disk_unchanged, " identical_dispatch=", changed == typed, " ok=", ok)
 	return ok
 
 func _local_actions() -> bool:
@@ -444,6 +482,8 @@ def prepare(project: Path, extension_dir: Path, positive: bool, *, gitlink_histo
     (project / "positive").touch()
     if gitlink_history:
         (project / "gitlink_history").touch()
+        (project / "large-buffer.txt").write_text("".join(f"line {n}\n" for n in range(1, 3001)))
+        git(project, "add", "--", "large-buffer.txt")
         (project / "eof newline.txt").write_bytes(b"same final content")
         (project / "eof no newline.txt").write_bytes(b"second final content\n")
         git(project, "add", "--", "eof newline.txt", "eof no newline.txt")
@@ -1216,6 +1256,7 @@ def main() -> int:
         "commit_panel_exact_and_edited_copies_verified": True,
         "commit_panel_gitlink_add_change_delete_verified": True,
         "commit_panel_eof_newline_verified": True,
+        "large_indexed_buffer_window_verified": True,
         "untracked_preview": untracked_preview,
         "selected_untracked": selected_untracked,
         "selected_untracked_directory": selected_untracked_directory,

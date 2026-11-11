@@ -142,11 +142,32 @@ internal fun gitBufferDiff(before: String, after: String): List<CValue>? {
     fun lines(text: String): List<String> = if (text.isEmpty()) emptyList() else text.split('\n').let {
         if (text.endsWith('\n')) it.dropLast(1) else it
     }
-    val old = lines(before)
-    val new = lines(after)
+    val indexed = lines(before)
+    val buffer = lines(after)
+    val changedFinalNewline = before.endsWith('\n') != after.endsWith('\n')
+    val maxCells = 1_000_000L
+    var leading = 0
+    var oldEnd = indexed.size
+    var newEnd = buffer.size
+    if ((oldEnd + 1L) * (newEnd + 1) > maxCells) {
+        // Keep the existing alignment for small diffs. For larger ones, put only
+        // the unmatched window in the matrix and carry its original line offset.
+        while (leading < oldEnd && leading < newEnd && indexed[leading] == buffer[leading]) {
+            if (changedFinalNewline && leading == oldEnd - 1 && leading == newEnd - 1) break
+            leading++
+        }
+        if (!changedFinalNewline) {
+            while (oldEnd > leading && newEnd > leading && indexed[oldEnd - 1] == buffer[newEnd - 1]) {
+                oldEnd--
+                newEnd--
+            }
+        }
+    }
+    val old = indexed.subList(leading, oldEnd)
+    val new = buffer.subList(leading, newEnd)
     val stride = new.size + 1
     val cells = (old.size + 1L) * stride
-    if (cells > 1_000_000L) return null
+    if (cells > maxCells) return null
     val lengths = IntArray(cells.toInt())
     for (i in old.indices.reversed()) for (j in new.indices.reversed()) {
         val offset = i * stride + j
@@ -164,17 +185,17 @@ internal fun gitBufferDiff(before: String, after: String): List<CValue>? {
         if (changes.isEmpty()) return
         val removed = i - startI
         val added = j - startJ
-        hunks.add(GitHunk(startI + if (removed > 0) 1 else 0, startJ + if (added > 0) 1 else 0,
+        hunks.add(GitHunk(leading + startI + if (removed > 0) 1 else 0, leading + startJ + if (added > 0) 1 else 0,
             removed, added, changes.toList()).value())
         changes.clear()
     }
     while (i < old.size || j < new.size) {
         if (i < old.size && j < new.size && old[i] == new[j]) {
             // An EOF newline-only change still produces a replacement for the final line.
-            if (i == old.lastIndex && j == new.lastIndex && before.endsWith('\n') != after.endsWith('\n')) {
+            if (i == old.lastIndex && j == new.lastIndex && changedFinalNewline) {
                 finishHunk()
-                changes.add(gitLine(i + 1, -1, old[i], '-'))
-                changes.add(gitLine(-1, j + 1, new[j], '+'))
+                changes.add(gitLine(leading + i + 1, -1, old[i], '-'))
+                changes.add(gitLine(-1, leading + j + 1, new[j], '+'))
             } else {
                 finishHunk()
                 i++
@@ -186,10 +207,10 @@ internal fun gitBufferDiff(before: String, after: String): List<CValue>? {
             i++
             j++
         } else if (i < old.size && (j == new.size || lengths[(i + 1) * stride + j] >= lengths[i * stride + j + 1])) {
-            changes.add(gitLine(i + 1, -1, old[i], '-'))
+            changes.add(gitLine(leading + i + 1, -1, old[i], '-'))
             i++
         } else {
-            changes.add(gitLine(-1, j + 1, new[j], '+'))
+            changes.add(gitLine(-1, leading + j + 1, new[j], '+'))
             j++
         }
     }
