@@ -975,7 +975,7 @@ def verify_transport(engine, scratch, extension_dir, *, bare_name="transport.git
     assert git(bare, "rev-parse", branch).strip() == original
     action("fetch", "Fetch", "fetched authorized local branch")
     assert git(project, "rev-parse", tracking).strip() == original
-    if not (unicode_space or unicode_lines) and (not bare_name.isascii() or FILE_SHELL_MARKER in bare_name):
+    if not (unicode_space or unicode_lines or c1_controls) and (not bare_name.isascii() or FILE_SHELL_MARKER in bare_name):
         raw = str(bare.resolve()).replace(" ", "%20")
         git(project, "config", "remote.transfer.url", f"file://{raw}")
         case = "literal-punctuation-fetch" if FILE_SHELL_MARKER in bare_name else "literal-unicode-fetch"
