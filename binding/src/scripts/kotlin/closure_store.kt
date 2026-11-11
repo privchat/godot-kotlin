@@ -752,3 +752,27 @@ internal inline fun continuationModuleOpaqueAndDivisor(enabled: Boolean, value: 
 internal inline fun continuationModuleUnprovenAndDivisor(enabled: Boolean, value: Long, bits: Int,
                                                           hit: Long, miss: Long, block: (Long) -> Long): Long =
     if (enabled && value % ((bits and -1) + 1) == 0L) block(hit) else block(miss)
+
+internal inline fun continuationModuleConditionalIntRange(value: Int, pick: Boolean, lower: Int, upper: Int,
+                                                           offset: Int, hit: Long, miss: Long,
+                                                           block: (Long) -> Long): Long =
+    when (value) {
+        in (if (pick) lower - offset else lower + offset)..(if (pick) upper - offset else upper + offset) -> block(hit)
+        else -> block(miss)
+    }
+
+internal inline fun continuationModuleConditionalCharCase(base: Char, pick: Boolean, label: Char,
+                                                           labelPick: Boolean, offset: Int, hit: Long,
+                                                           miss: Long, block: (Long) -> Long): Long =
+    when (if (pick) base + offset else base - offset) {
+        (if (labelPick) label + offset else label + 3) -> block(hit)
+        else -> block(miss)
+    }
+
+internal inline fun continuationModuleOpaqueConditionalSelector(enabled: Boolean, value: Int, hit: Long, miss: Long,
+                                                                choose: () -> Boolean, block: (Long) -> Long): Long =
+    if (enabled && (if (choose()) value + 1 else value - 1) == 3) block(hit) else block(miss)
+
+internal inline fun continuationModuleOpaqueConditionalArm(pick: Boolean, value: Int, hit: Long, miss: Long,
+                                                           read: () -> Int, block: (Long) -> Long): Long =
+    if ((if (pick) read() else value - 1) == 3) block(hit) else block(miss)

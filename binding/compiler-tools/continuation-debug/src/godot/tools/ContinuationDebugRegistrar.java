@@ -554,6 +554,19 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if (endpoint == null || !endpoint.getType().equals(type)) return false;
             if (endpoint instanceof IrConst) return true;
             if (endpoint instanceof IrGetValue read) return parameters.contains(read.getSymbol().getOwner());
+            if (endpoint instanceof IrWhen choice) {
+                var branches = choice.getBranches();
+                if (choice.getOrigin() != IrStatementOrigin.Companion.getIF() || branches.size() != 2 ||
+                    !(branches.get(1) instanceof IrElseBranch)) return false;
+                var condition = branches.get(0).getCondition();
+                if (!condition.getType().equals(context.getIrBuiltIns().getBooleanType())) return false;
+                boolean directCondition = condition instanceof IrConst literal && literal.getValue() instanceof Boolean ||
+                    condition instanceof IrGetValue flag && parameters.contains(flag.getSymbol().getOwner());
+                // Check both arms independently. Kotlin still selects and
+                // evaluates just one arm in its original position.
+                return directCondition && branches.stream()
+                    .allMatch(branch -> isRangeEndpoint(branch.getResult(), type, owner, parameters));
+            }
             if (!(endpoint instanceof IrCall operation)) return false;
             if (owner.equals("kotlin.Float") || owner.equals("kotlin.Double")) {
                 if (operation.getArguments().size() == 1) {

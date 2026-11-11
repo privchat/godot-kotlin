@@ -2490,6 +2490,60 @@ class BreakStore : GodotScript() {
         return first + second + third + fourth + calls + reads + count
     }
 
+    private fun continuationConditionalIntRangeScalar(value: Long): Long = value
+    private fun continuationConditionalCharCaseScalar(value: Long): Long = value
+    private fun continuationOpaqueConditionalSelectorScalar(value: Long): Long = value
+    private fun continuationOpaqueConditionalArmScalar(value: Long): Long = value
+
+    fun kotlin_continuation_conditional_value_locals(n: Long): Long {
+        val value = n.toInt()
+        var count = n
+        var calls = 0L
+        val first = continuationModuleConditionalIntRange(
+            value, n % 2L == 0L, 2, 4, 1, 11L, 13L,
+        ) { count ->
+            var delta = 2L
+            val subtotal = listOf(
+                run { calls += 1L; delta += 5L; count },
+                continuationConditionalIntRangeScalar(count + calls + delta),
+            ).sum()
+            subtotal
+        }
+        val second = continuationModuleConditionalCharCase(
+            'a' + value, n % 2L == 0L, 'c', n < 4L, 1, 17L, 19L,
+        ) { count ->
+            var delta = 2L
+            val subtotal = listOf(
+                run { calls += 1L; delta += 5L; count },
+                continuationConditionalCharCaseScalar(count + calls + delta),
+            ).sum()
+            subtotal
+        }
+        var reads = 0L
+        val third = continuationModuleOpaqueConditionalSelector(
+            n != 6L, value, 23L, 29L, { reads += 1L; n % 2L == 0L },
+        ) { count ->
+            var delta = 2L
+            val subtotal = listOf(
+                run { calls += 1L; delta += 5L; count },
+                continuationOpaqueConditionalSelectorScalar(count + calls + delta),
+            ).sum()
+            subtotal
+        }
+        var armReads = 0L
+        val fourth = continuationModuleOpaqueConditionalArm(
+            n % 2L == 0L, value, 31L, 37L, { armReads += 1L; value + 1 },
+        ) { count ->
+            var delta = 2L
+            val subtotal = listOf(
+                run { calls += 1L; delta += 5L; count },
+                continuationOpaqueConditionalArmScalar(count + calls + delta),
+            ).sum()
+            subtotal
+        }
+        return first + second + third + fourth + calls + reads + armReads + count
+    }
+
 }
 
 private class ContinuationEqualitySubject(private val value: Int, private val onRead: () -> Unit) {

@@ -579,6 +579,14 @@ func _ready() -> void:
 		failures += 1
 		print("BREAK_FAIL kotlin_continuation_and_divisor_locals answered %s" % str(and_divisor_locals))
 
+	var conditional_value_locals: Array = []
+	for n in range(7):
+		conditional_value_locals.append(store.call("kotlin_continuation_conditional_value_locals", n))
+	print("BREAK_CONTINUATION_CONDITIONAL_VALUE_LOCALS ", conditional_value_locals)
+	if conditional_value_locals != [240, 240, 210, 238, 240, 240, 245]:
+		failures += 1
+		print("BREAK_FAIL kotlin_continuation_conditional_value_locals answered %s" % str(conditional_value_locals))
+
 	# P5-127 — brace-less bodies and when-branch bodies: the same answers with or without the line hooks.
 	var branches = [store.call("kotlin_branches", 5), store.call("kotlin_branches", 1), store.call("kotlin_branches", -1)]
 	print("BREAK_BRANCHES ", branches)
