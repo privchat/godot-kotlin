@@ -433,7 +433,7 @@ def analysis_lookup(sources, scratch, compiler, build, env, deadline, cross_file
         after = encoded[end * 2:].decode("utf-16-le")
     except (OSError, UnicodeError):
         return ""
-    call = re.match(r'\s*\(\s*(?:(?P<empty>\))|(?:[^\W\d]\w*\s*=\s*)?(?:["\'0-9]|[+-]\s*[0-9]|[^\W\d]\w*(?=\s*[,)])))', after)
+    call = re.match(r'\s*\(\s*(?:(?P<empty>\))|(?:[^\W\d]\w*\s*=\s*)?(?:["\'0-9]|[+-]\s*[0-9]|(?:\*\s*)?[^\W\d]\w*(?=\s*[,)])))', after)
     qualified = before.rstrip().endswith(".")
     package = LOOKUP_PACKAGE.search(before) if qualified else None
     if not IDENTIFIER.fullmatch(symbol) or not call or qualified and not package:

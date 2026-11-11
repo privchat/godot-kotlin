@@ -60,8 +60,7 @@ public final class NativeSourceLookup {
                 ? parent : null;
         if (qualified != null && !(qualified instanceof KtDotQualifiedExpression)) return "";
         var arguments = call.getValueArguments();
-        if (arguments.stream().anyMatch(argument -> argument.getSpreadElement() != null
-                || !isLiteral(argument.getArgumentExpression())
+        if (arguments.stream().anyMatch(argument -> !isLiteral(argument.getArgumentExpression())
                 && !(argument.getArgumentExpression() instanceof KtNameReferenceExpression))) return "";
         return AnalyzeKt.analyze(file, session -> {
             var resolved = session.resolveCall(call);
@@ -137,8 +136,15 @@ public final class NativeSourceLookup {
             var label = argument.getArgumentName();
             if (parameter == null) return false;
             var symbol = parameter.getSymbol();
-            if (label != null && (symbol.isVararg() || !label.getAsName().equals(symbol.getName()))) return false;
-            if ((!seen.add(symbol) && !symbol.isVararg()) || !matchesArgumentType(session, parameter, expression)) return false;
+            boolean spread = argument.getSpreadElement() != null;
+            if (label != null && (spread || !label.getAsName().equals(symbol.getName()))) return false;
+            boolean arrayArgument = symbol.isVararg() && (spread || label != null);
+            if (spread && !arrayArgument) return false;
+            if (arrayArgument && mapping.values().stream().filter(mapped -> mapped.getSymbol().equals(symbol)).count() != 1) {
+                return false;
+            }
+            if ((!seen.add(symbol) && !symbol.isVararg())
+                    || !matchesArgumentType(session, parameter, expression, arrayArgument)) return false;
         }
         return call.getSignature().getValueParameters().stream().allMatch(parameter ->
                 seen.contains(parameter.getSymbol())
@@ -146,14 +152,30 @@ public final class NativeSourceLookup {
     }
 
     private static boolean matchesArgumentType(KaSession session, KaVariableSignature<KaValueParameterSymbol> parameter,
-                                               KtExpression expression) {
+                                               KtExpression expression, boolean arrayArgument) {
         var literal = expression;
         if (expression instanceof KtNameReferenceExpression reference) {
             if (!(session.resolveSymbol(reference) instanceof KaLocalVariableSymbol variable)
                     || !(variable.getPsi() instanceof KtProperty property) || !property.isLocal() || property.isVar()
                     || property.getContainingFile() != expression.getContainingFile()) return false;
             literal = property.getInitializer();
+            if (arrayArgument) {
+                var elementType = parameter.getReturnType();
+                if (literal == null || !session.isIntType(elementType) || session.isNullable(elementType)) return false;
+                var expressionType = session.getExpressionType(expression);
+                // K2 can retain the declared type when the initializer is invalid.
+                var initializerType = session.getExpressionType(literal);
+                var arrayType = session.getVarargArrayType(parameter.getSymbol());
+                var strict = KaSubtypingErrorTypePolicy.STRICT;
+                return expressionType != null && initializerType != null && arrayType != null
+                        && !session.isNullable(arrayType)
+                        && session.semanticallyEquals(arrayType, expressionType, strict)
+                        && session.semanticallyEquals(arrayType, variable.getReturnType(), strict)
+                        && session.semanticallyEquals(arrayType, initializerType, strict);
+            }
             if (!isLiteral(literal) || !matchesLiteralType(session, variable.getReturnType(), literal)) return false;
+        } else if (arrayArgument) {
+            return false;
         }
         var expressionType = session.getExpressionType(expression);
         // A positional vararg signature exposes the element type.
