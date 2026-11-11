@@ -558,10 +558,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if (owner.equals("kotlin.Float") || owner.equals("kotlin.Double")) {
                 if (operation.getArguments().size() == 1) {
                     var operand = operation.getArguments().get(0);
-                    var types = context.getIrBuiltIns();
-                    String integerOwner = null;
-                    if (operand != null && operand.getType().equals(types.getIntType())) integerOwner = "kotlin.Int";
-                    else if (operand != null && operand.getType().equals(types.getLongType())) integerOwner = "kotlin.Long";
+                    var integerOwner = operand == null ? null : signedIntegerOwner(operand.getType());
                     var conversion = owner.equals("kotlin.Float") ? ".toFloat" : ".toDouble";
                     // Prove the input at its original integer width. The resolved
                     // conversion retains Kotlin's floating-point rounding.

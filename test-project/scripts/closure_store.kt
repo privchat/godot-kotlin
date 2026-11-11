@@ -674,3 +674,19 @@ internal inline fun continuationModuleNarrowLongSubject(value: Long, lower: Int,
 internal inline fun continuationModuleOpaqueNarrowInteger(enabled: Boolean, hit: Long, miss: Long,
                                                           value: () -> Long, block: (Long) -> Long): Long =
     if (enabled && value().toShort().toInt() == 0) block(hit) else block(miss)
+
+internal inline fun continuationModuleSmallFloatSubject(value: Long, lower: Int, upper: Int,
+                                                        hit: Long, miss: Long, block: (Long) -> Long): Long =
+    when (value.toShort().toFloat()) {
+        lower.toByte().toFloat(), upper.toByte().toFloat() -> block(hit)
+        else -> block(miss)
+    }
+
+internal inline fun continuationModuleSmallDoubleGuard(value: Int, lower: Long, upper: Long,
+                                                       hit: Long, miss: Long, block: (Long) -> Long): Long =
+    if (value.toByte().toDouble() >= lower.toShort().toDouble() &&
+        value.toByte().toDouble() <= upper.toShort().toDouble()) block(hit) else block(miss)
+
+internal inline fun continuationModuleOpaqueSmallFloat(enabled: Boolean, hit: Long, miss: Long,
+                                                      value: () -> Long, block: (Long) -> Long): Long =
+    if (enabled && value().toByte().toFloat() == 0.0f) block(hit) else block(miss)

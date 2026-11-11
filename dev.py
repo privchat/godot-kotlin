@@ -6006,6 +6006,26 @@ def verify_debugger_break(log_name="debugger-break"):
         "narrow-integer-locals", "kotlin_continuation_narrow_integer_locals", narrow_integer_sites * 7,
         narrow_integer_snapshots, "BREAK_CONTINUATION_NARROW_INTEGER_LOCALS [141, 154, 155, 156, 157, 154, 154]")
 
+    small_floating_sites = tuple(next(i + 1 for i, line in enumerate(source)
+                                            if line.strip() == f"continuation{kind}Scalar(count + calls + delta),")
+                                       for kind in ("SmallFloatSubject", "SmallDoubleGuard", "OpaqueSmallFloat"))
+    small_floating_snapshots = []
+    for n, value in enumerate(("-9223372036854775808", "-32769", "-32768", "32767", "32768", "65535", "9223372036854775807")):
+        small = (-2147483648, -129, -128, 127, 128, 65535, 2147483647)[n]
+        int_count = 11 if n in (0, 5, 6) else 13
+        long_count = 17 if n in (0, 2, 4, 5, 6) else 19
+        first, second = 2 * int_count + 8, 2 * long_count + 9
+        reads = int(n != 6)
+        opaque_count = 23 if n in (0, 2, 4) else 29
+        small_floating_snapshots.extend([
+            f"n: {n}\nvalue: {value}\nsmall: {small}\ncalls: 1\ncount: {int_count}\ndelta: 7",
+            f"n: {n}\nvalue: {value}\nsmall: {small}\ncalls: 2\nfirst: {first}\ncount: {long_count}\ndelta: 7",
+            f"n: {n}\nvalue: {value}\nsmall: {small}\ncalls: 2\nfirst: {first}\nsecond: {second}\nreads: {reads}\ncount: {opaque_count}\ndelta: 2",
+        ])
+    verify_continuation_locals(
+        "small-floating-locals", "kotlin_continuation_small_floating_locals", small_floating_sites * 7,
+        small_floating_snapshots, "BREAK_CONTINUATION_SMALL_FLOATING_LOCALS [133, 154, 139, 156, 141, 150, 150]")
+
     # P5-127 — brace-less bodies and when-branch bodies are breakpoint sites (each wrapped as `kotlin.run { hook; … }`),
     # and the answers are the ones the unhooked code gives: an `else` body, a `when` branch value, a `while` body and a
     # `continue` all stop, with their locals, and kotlin_branches still answers big:4:33 / small:0:33 / negative.
