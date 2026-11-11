@@ -7,6 +7,9 @@ const INT64_STRING_MAP_HINT := "godot_kotlin:nullable_int64_string_map"
 const INT64_KEY_MAP_HINT := "godot_kotlin:nullable_int64_key_map"
 const INT64_STRING_ROW_MAP_HINT := "godot_kotlin:nullable_int64_string_row_map"
 const INT64_KEY_ROW_MAP_HINT := "godot_kotlin:nullable_int64_key_row_map"
+const INT64_NONNULL_ROWS_HINT := "godot_kotlin:nonnull_int64_rows"
+const INT64_NONNULL_STRING_ROW_MAP_HINT := "godot_kotlin:nonnull_int64_string_row_map"
+const INT64_NONNULL_KEY_ROW_MAP_HINT := "godot_kotlin:nonnull_int64_key_row_map"
 # Each entry stores [boolean_cells, nullable_cells].
 const VALUE_ROWS_HINTS := {
 	"godot_kotlin:nullable_boolean_rows": [true, true],
@@ -29,6 +32,8 @@ func _parse_begin(object: Object) -> void:
 			add_property_editor(info.name, ExactIntegerList.new(), false, label)
 		elif info.type == TYPE_ARRAY and info.hint_string == INT64_ROWS_HINT:
 			add_property_editor(info.name, ExactIntegerRows.new(), false, label)
+		elif info.type == TYPE_ARRAY and info.hint_string == INT64_NONNULL_ROWS_HINT:
+			add_property_editor(info.name, ExactIntegerRows.new(false), false, label)
 		elif info.type == TYPE_ARRAY and VALUE_ROWS_HINTS.has(info.hint_string):
 			var shape: Array = VALUE_ROWS_HINTS[info.hint_string]
 			add_property_editor(info.name, ValueRows.new(shape[0], shape[1]), false, label)
@@ -38,6 +43,8 @@ func _parse_begin(object: Object) -> void:
 			add_property_editor(info.name, ExactIntegerMap.new(true), false, label)
 		elif info.type == TYPE_DICTIONARY and info.hint_string in [INT64_STRING_ROW_MAP_HINT, INT64_KEY_ROW_MAP_HINT]:
 			add_property_editor(info.name, ExactIntegerMap.new(info.hint_string == INT64_KEY_ROW_MAP_HINT, true), false, label)
+		elif info.type == TYPE_DICTIONARY and info.hint_string in [INT64_NONNULL_STRING_ROW_MAP_HINT, INT64_NONNULL_KEY_ROW_MAP_HINT]:
+			add_property_editor(info.name, ExactIntegerMap.new(info.hint_string == INT64_NONNULL_KEY_ROW_MAP_HINT, true, false), false, label)
 
 class ExactIntegerProperty extends EditorProperty:
 	const MAX_ROWS := 256
@@ -70,7 +77,7 @@ class ExactIntegerProperty extends EditorProperty:
 		return ("-" + digits if negative else digits).to_int()
 
 
-	func _parse_cells(text: String, label: String) -> Variant:
+	func _parse_cells(text: String, label: String, nullable_cells: bool = true) -> Variant:
 		var values := []
 		var trimmed := text.strip_edges()
 		if trimmed.is_empty():
@@ -82,28 +89,34 @@ class ExactIntegerProperty extends EditorProperty:
 		for part in parts:
 			var token := part.strip_edges()
 			var number: Variant = _int64(token) if token != "null" else null
-			if number == null and token != "null":
-				_report("%s entry %d must be a signed 64-bit integer or null." % [label, values.size() + 1])
+			if number == null and (token != "null" or not nullable_cells):
+				var expected := "a signed 64-bit integer or null" if nullable_cells else "a signed 64-bit integer"
+				_report("%s entry %d must be %s." % [label, values.size() + 1, expected])
 				return null
 			values.append(number)
 		return values
 
 
-	func _format_integer_row(row: Variant) -> String:
+	func _format_integer_row(row: Variant, nullable_cells: bool) -> String:
 		if not row is Array or row.size() > MAX_ROWS:
 			return ""
 		var cells := PackedStringArray()
 		for cell in row:
-			if cell != null and typeof(cell) != TYPE_INT:
+			if typeof(cell) != TYPE_INT and (cell != null or not nullable_cells):
 				return ""
 			cells.append("null" if cell == null else str(cell))
 		return "[" + ", ".join(cells) + "]"
 
-	func _parse_integer_row(row: String, label: String) -> Variant:
+	func _parse_integer_row(row: String, label: String, nullable_cells: bool) -> Variant:
 		if not row.begins_with("[") or not row.ends_with("]"):
 			_report("%s must use one bracketed row." % label)
 			return null
-		return _parse_cells(row.substr(1, row.length() - 2), label)
+		var values: Variant = _parse_cells(row.substr(1, row.length() - 2), label, nullable_cells)
+		if values == null or nullable_cells:
+			return values
+		var typed: Array[int] = []
+		typed.assign(values)
+		return typed
 
 
 class ExactIntegerList extends ExactIntegerProperty:
@@ -183,8 +196,14 @@ class ExactIntegerMultiline extends ExactIntegerProperty:
 
 
 class ExactIntegerRows extends ExactIntegerMultiline:
-	func _init() -> void:
-		_configure("Rows", "[0, null]\n[]", "Enter one bracketed row of signed 64-bit integers or null per line.")
+	var _nullable_cells: bool
+
+	func _init(nullable_cells: bool = true) -> void:
+		_nullable_cells = nullable_cells
+		var kind := "Rows" if _nullable_cells else "NonNullRows"
+		var example := "[0, null]\n[]" if _nullable_cells else "[0, -1]\n[]"
+		var cell_kind := "signed 64-bit integers or null" if _nullable_cells else "signed 64-bit integers"
+		_configure(kind, example, "Enter one bracketed row of %s per line." % cell_kind)
 
 	func _update_property() -> void:
 		var values: Variant = get_edited_object().get(get_edited_property())
@@ -193,7 +212,7 @@ class ExactIntegerRows extends ExactIntegerMultiline:
 		var length := 0
 		if _bounded:
 			for row in values:
-				var text := _format_integer_row(row)
+				var text := _format_integer_row(row, _nullable_cells)
 				if text.is_empty():
 					_bounded = false
 					break
@@ -223,7 +242,7 @@ class ExactIntegerRows extends ExactIntegerMultiline:
 				return
 			for index in range(lines.size()):
 				var row := lines[index].strip_edges()
-				var cells: Variant = _parse_integer_row(row, "Row %d" % (index + 1))
+				var cells: Variant = _parse_integer_row(row, "Row %d" % (index + 1), _nullable_cells)
 				if cells == null:
 					return
 				values.append(cells)
@@ -336,10 +355,12 @@ class ValueRows extends ExactIntegerMultiline:
 class ExactIntegerMap extends ExactIntegerMultiline:
 	var _integer_keys: bool
 	var _row_values: bool
+	var _nullable_cells: bool
 
-	func _init(integer_keys: bool, row_values: bool = false) -> void:
+	func _init(integer_keys: bool, row_values: bool = false, nullable_cells: bool = true) -> void:
 		_integer_keys = integer_keys
 		_row_values = row_values
+		_nullable_cells = nullable_cells
 		var kind := "KeyMap" if integer_keys else "StringMap"
 		var placeholder := "1: 0\n2: null" if integer_keys else '"name": 0\n"unset": null'
 		var tooltip := ("Enter one signed 64-bit integer key and a signed 64-bit integer or null per line."
@@ -347,8 +368,12 @@ class ExactIntegerMap extends ExactIntegerMultiline:
 		if _row_values:
 			kind = "KeyRowMap" if _integer_keys else "StringRowMap"
 			placeholder = "1: [0, null]\n2: []" if _integer_keys else '"name": [0, null]\n"unset": []'
+			if not _nullable_cells:
+				kind = "NonNull" + kind
+				placeholder = placeholder.replace("null", "-1")
 			var key_kind := "a signed 64-bit integer" if _integer_keys else "a quoted string"
-			tooltip = "Enter %s key and a bracketed row of signed 64-bit integers or null per line." % key_kind
+			var cell_kind := "signed 64-bit integers or null" if _nullable_cells else "signed 64-bit integers"
+			tooltip = "Enter %s key and a bracketed row of %s per line." % [key_kind, cell_kind]
 		_configure(kind, placeholder, tooltip)
 
 	func _update_property() -> void:
@@ -360,7 +385,7 @@ class ExactIntegerMap extends ExactIntegerMultiline:
 			for key in values:
 				var value: Variant = values[key]
 				var key_text := str(key) if _integer_keys else JSON.stringify(key)
-				var value_text := _format_integer_row(value) if _row_values else ("null" if value == null else str(value))
+				var value_text := _format_integer_row(value, _nullable_cells) if _row_values else ("null" if value == null else str(value))
 				if _row_values and value_text.is_empty():
 					_bounded = false
 					break
@@ -414,7 +439,7 @@ class ExactIntegerMap extends ExactIntegerMultiline:
 					_report("Line %d repeats a key." % (index + 1))
 					return
 				if _row_values:
-					var row: Variant = _parse_integer_row(token, "Row %d" % (index + 1))
+					var row: Variant = _parse_integer_row(token, "Row %d" % (index + 1), _nullable_cells)
 					if row == null:
 						return
 					values[key] = row

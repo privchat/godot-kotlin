@@ -2189,27 +2189,40 @@ func _bounded_int_key_long_row_map() -> void:
 	print("EXTENSION_BOUNDED_INT_KEY_LONG_ROW_MAP exact=", exact, " detached=", detached, " limits=", limits, " refused=", refused)
 	_check(exact and detached and limits and refused, "nested Long row map lost Int64 keys, isolation, limits or refusal")
 
+func _nonnull_int64_row_inspector_metadata() -> void:
+	var resource := Resource.new()
+	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
+	var expected := {"editableLongRows": "godot_kotlin:nonnull_int64_rows",
+		"editableNamedNonnullLongRowMap": "godot_kotlin:nonnull_int64_string_row_map",
+		"editableIndexedNonnullLongRowMap": "godot_kotlin:nonnull_int64_key_row_map"}
+	for info in resource.get_property_list():
+		if info.name in expected and info.hint_string == expected[info.name] and (int(info.usage) & (PROPERTY_USAGE_STORAGE | PROPERTY_USAGE_EDITOR)) == PROPERTY_USAGE_STORAGE:
+			expected.erase(info.name)
+	var storage_only := expected.is_empty()
+	print("EXTENSION_EXACT_INT64_NONNULL_ROWS storage_only=", storage_only)
+	_check(storage_only, "nonnullable Int64 Inspector opt-in changed storage metadata")
+
 func _bounded_long_row_storage() -> void:
 	var resource := Resource.new()
 	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
-	var initial: Array = resource.get("longRowStorage")
-	var revert: Array = resource.property_get_revert("longRowStorage")
+	var initial: Array = resource.get("editableLongRows")
+	var revert: Array = resource.property_get_revert("editableLongRows")
 	var expected := [[-17, 9223372036854775807], []]
 	var defaults: bool = (initial == expected and revert == expected and initial.get_typed_builtin() == TYPE_ARRAY
 		and initial[0].get_typed_builtin() == TYPE_INT and initial[1].get_typed_builtin() == TYPE_INT)
 	initial[0][0] = 99
 	revert[0].clear()
-	var detached: bool = resource.get("longRowStorage") == expected and resource.property_get_revert("longRowStorage") == expected
+	var detached: bool = resource.get("editableLongRows") == expected and resource.property_get_revert("editableLongRows") == expected
 	var low := -9223372036854775807 - 1
 	var high := 9223372036854775807
 	var shared := [low, high]
 	var input_rows := [shared, [], shared]
-	resource.set("longRowStorage", input_rows)
+	resource.set("editableLongRows", input_rows)
 	shared[0] = 99
-	var stored: Array = resource.get("longRowStorage")
+	var stored: Array = resource.get("editableLongRows")
 	stored[0][0] = 42
 	var exact := [[low, high], [], [low, high]]
-	detached = detached and resource.get("longRowStorage") == exact and stored[2] == [low, high]
+	detached = detached and resource.get("editableLongRows") == exact and stored[2] == [low, high]
 	var long_row := []
 	long_row.resize(257)
 	long_row.fill(0)
@@ -2220,13 +2233,13 @@ func _bounded_long_row_storage() -> void:
 	cycle.append(cycle)
 	var refused := true
 	for bad in [null, [0], [PackedInt64Array([0])], [[1.0]], [[null]], cycle, [long_row], too_many_rows]:
-		resource.set("longRowStorage", bad)
-		refused = refused and resource.get("longRowStorage") == exact
+		resource.set("editableLongRows", bad)
+		refused = refused and resource.get("editableLongRows") == exact
 	cycle.clear()
 	var path := "user://p5-265-bounded-long-row-storage-%d.tres" % OS.get_process_id()
 	var saved := ResourceSaver.save(resource, path) == OK
 	var loaded := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) if saved else null
-	var from_disk: Variant = loaded.get("longRowStorage") if loaded != null else null
+	var from_disk: Variant = loaded.get("editableLongRows") if loaded != null else null
 	var persisted: bool = (from_disk == exact and from_disk.get_typed_builtin() == TYPE_ARRAY
 		and from_disk[0].get_typed_builtin() == TYPE_INT and from_disk[1].get_typed_builtin() == TYPE_INT)
 	var cleaned := DirAccess.remove_absolute(path) == OK
@@ -2414,26 +2427,26 @@ func _bounded_nullable_boolean_row_storage() -> void:
 func _bounded_named_long_row_storage() -> void:
 	var resource := Resource.new()
 	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
-	var initial: Dictionary = resource.get("namedLongRowStorage")
-	var revert: Dictionary = resource.property_get_revert("namedLongRowStorage")
+	var initial: Dictionary = resource.get("editableNamedNonnullLongRowMap")
+	var revert: Dictionary = resource.property_get_revert("editableNamedNonnullLongRowMap")
 	var expected := {"行🎮": [-17, 9223372036854775807], "": []}
 	var defaults: bool = (initial == expected and revert == expected and initial.get_typed_key_builtin() == TYPE_STRING
 		and initial.get_typed_value_builtin() == TYPE_ARRAY and initial["行🎮"].get_typed_builtin() == TYPE_INT
 		and initial[""].get_typed_builtin() == TYPE_INT)
 	initial["行🎮"][0] = 99
 	revert["行🎮"].clear()
-	var detached: bool = (resource.get("namedLongRowStorage") == expected
-		and resource.property_get_revert("namedLongRowStorage") == expected)
+	var detached: bool = (resource.get("editableNamedNonnullLongRowMap") == expected
+		and resource.property_get_revert("editableNamedNonnullLongRowMap") == expected)
 	var low := -9223372036854775807 - 1
 	var high := 9223372036854775807
 	var shared := [low, high]
 	var input_rows := {"行🎮": shared, "": [], "alias": shared}
-	resource.set("namedLongRowStorage", input_rows)
+	resource.set("editableNamedNonnullLongRowMap", input_rows)
 	shared[0] = 99
-	var stored: Dictionary = resource.get("namedLongRowStorage")
+	var stored: Dictionary = resource.get("editableNamedNonnullLongRowMap")
 	stored["行🎮"][0] = 42
 	var exact := {"行🎮": [low, high], "": [], "alias": [low, high]}
-	detached = detached and resource.get("namedLongRowStorage") == exact and stored["alias"] == [low, high]
+	detached = detached and resource.get("editableNamedNonnullLongRowMap") == exact and stored["alias"] == [low, high]
 	var long_row := []
 	long_row.resize(257)
 	long_row.fill(0)
@@ -2445,13 +2458,13 @@ func _bounded_named_long_row_storage() -> void:
 	var refused := true
 	for bad in [null, {&"name": []}, {1: []}, {"row": null}, {"row": PackedInt64Array([0])},
 		{"row": [1.0]}, {"row": cycle}, {"row": long_row}, too_many_rows]:
-		resource.set("namedLongRowStorage", bad)
-		refused = refused and resource.get("namedLongRowStorage") == exact
+		resource.set("editableNamedNonnullLongRowMap", bad)
+		refused = refused and resource.get("editableNamedNonnullLongRowMap") == exact
 	cycle.clear()
 	var path := "user://p5-266-bounded-named-long-row-storage-%d.tres" % OS.get_process_id()
 	var saved := ResourceSaver.save(resource, path) == OK
 	var loaded := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) if saved else null
-	var from_disk: Variant = loaded.get("namedLongRowStorage") if loaded != null else null
+	var from_disk: Variant = loaded.get("editableNamedNonnullLongRowMap") if loaded != null else null
 	var persisted: bool = (from_disk == exact and from_disk.get_typed_key_builtin() == TYPE_STRING
 		and from_disk.get_typed_value_builtin() == TYPE_ARRAY and from_disk["行🎮"].get_typed_builtin() == TYPE_INT
 		and from_disk[""].get_typed_builtin() == TYPE_INT)
@@ -2463,27 +2476,27 @@ func _bounded_named_long_row_storage() -> void:
 func _bounded_int_key_long_row_storage() -> void:
 	var resource := Resource.new()
 	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
-	var initial: Dictionary = resource.get("indexedLongRowStorage")
-	var revert: Dictionary = resource.property_get_revert("indexedLongRowStorage")
+	var initial: Dictionary = resource.get("editableIndexedNonnullLongRowMap")
+	var revert: Dictionary = resource.property_get_revert("editableIndexedNonnullLongRowMap")
 	var expected := {-17: [-17, 9223372036854775807], 0: []}
 	var defaults: bool = (initial == expected and revert == expected and initial.get_typed_key_builtin() == TYPE_INT
 		and initial.get_typed_value_builtin() == TYPE_ARRAY and initial[-17].get_typed_builtin() == TYPE_INT
 		and initial[0].get_typed_builtin() == TYPE_INT)
 	initial[-17][0] = 99
 	revert[-17].clear()
-	var detached: bool = (resource.get("indexedLongRowStorage") == expected
-		and resource.property_get_revert("indexedLongRowStorage") == expected)
+	var detached: bool = (resource.get("editableIndexedNonnullLongRowMap") == expected
+		and resource.property_get_revert("editableIndexedNonnullLongRowMap") == expected)
 	var low := -9223372036854775807 - 1
 	var high := 9223372036854775807
 	var adjacent := 9007199254740992
 	var shared := [low, high]
 	var input_rows := {low: [], high: [high], adjacent: shared, adjacent + 1: shared}
-	resource.set("indexedLongRowStorage", input_rows)
+	resource.set("editableIndexedNonnullLongRowMap", input_rows)
 	shared[0] = 99
-	var stored: Dictionary = resource.get("indexedLongRowStorage")
+	var stored: Dictionary = resource.get("editableIndexedNonnullLongRowMap")
 	stored[adjacent][0] = 42
 	var exact := {low: [], high: [high], adjacent: [low, high], adjacent + 1: [low, high]}
-	detached = detached and resource.get("indexedLongRowStorage") == exact and stored[adjacent + 1] == [low, high]
+	detached = detached and resource.get("editableIndexedNonnullLongRowMap") == exact and stored[adjacent + 1] == [low, high]
 	var long_row := []
 	long_row.resize(257)
 	long_row.fill(0)
@@ -2495,13 +2508,13 @@ func _bounded_int_key_long_row_storage() -> void:
 	var refused := true
 	for bad in [null, {"0": []}, {1.0: []}, {true: []}, {0: null}, {0: PackedInt64Array([0])},
 		{0: [1.0]}, {0: cycle}, {0: long_row}, too_many_rows]:
-		resource.set("indexedLongRowStorage", bad)
-		refused = refused and resource.get("indexedLongRowStorage") == exact
+		resource.set("editableIndexedNonnullLongRowMap", bad)
+		refused = refused and resource.get("editableIndexedNonnullLongRowMap") == exact
 	cycle.clear()
 	var path := "user://p5-267-bounded-int-key-long-row-storage-%d.tres" % OS.get_process_id()
 	var saved := ResourceSaver.save(resource, path) == OK
 	var loaded := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) if saved else null
-	var from_disk: Variant = loaded.get("indexedLongRowStorage") if loaded != null else null
+	var from_disk: Variant = loaded.get("editableIndexedNonnullLongRowMap") if loaded != null else null
 	var persisted: bool = (from_disk == exact and from_disk.get_typed_key_builtin() == TYPE_INT
 		and from_disk.get_typed_value_builtin() == TYPE_ARRAY and from_disk[adjacent + 1].get_typed_builtin() == TYPE_INT
 		and from_disk[low].get_typed_builtin() == TYPE_INT)
@@ -2669,6 +2682,7 @@ func _enum_resource() -> void:
 	_bounded_nullable_enum_row_maps()
 	_nonnull_scalar_rows()
 	_bounded_int_key_long_row_map()
+	_nonnull_int64_row_inspector_metadata()
 	_bounded_long_row_storage()
 	_bounded_nullable_long_row_storage()
 	_bounded_nullable_string_row_storage()

@@ -1587,46 +1587,53 @@ func _verify_exact_int64_key_map_inspector() -> void:
 	_check(mounted and stock_hidden and exact and refused and undo and redo and persisted and cleaned,
 		"exact Int64 map Inspector edit, refusal, undo/redo, persistence or cleanup failed")
 
-func _verify_exact_int64_rows_inspector() -> void:
+func _verify_exact_int64_rows_inspector(nullable_cells: bool = true) -> void:
 	var resource := Resource.new()
 	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
 	var adjacent := 9007199254740992
 	var low := -9223372036854775807 - 1
 	var high := 9223372036854775807
-	var initial := [[adjacent, null], [], [null]]
-	var expected := [[adjacent, adjacent + 1], [], [null, low, high]]
-	var name := &"exactIntegerRows"
+	var initial := [[adjacent, null], [], [null]] if nullable_cells else [[-17, high], []]
+	var expected := [[adjacent, adjacent + 1], [], [null, low, high]] if nullable_cells else [[adjacent, adjacent + 1], [], [low, high]]
+	var name := &"exactIntegerRows" if nullable_cells else &"editableLongRows"
+	var kind := "Rows" if nullable_cells else "NonNullRows"
+	var initial_text := "[9007199254740992, null]\n[]\n[null]" if nullable_cells else "[-17, 9223372036854775807]\n[]"
+	var inner_type := TYPE_NIL if nullable_cells else TYPE_INT
 	var inspector := EditorInterface.get_inspector()
 	EditorInterface.inspect_object(resource)
-	await _until(func(): return _inspector_property("exactIntegerRows") != null)
-	var rows_property := _inspector_property("exactIntegerRows")
-	var field := rows_property.find_child("KotlinExactInt64Rows", true, false) as TextEdit if rows_property != null else null
-	var apply := rows_property.find_child("KotlinApplyExactInt64Rows", true, false) as Button if rows_property != null else null
-	var mounted: bool = (field != null and apply != null and field.text == "[9007199254740992, null]\n[]\n[null]"
+	await _until(func(): return _inspector_property(name) != null)
+	var rows_property := _inspector_property(name)
+	var field := rows_property.find_child("KotlinExactInt64" + kind, true, false) as TextEdit if rows_property != null else null
+	var apply := rows_property.find_child("KotlinApplyExactInt64" + kind, true, false) as Button if rows_property != null else null
+	var mounted: bool = (field != null and apply != null and field.text == initial_text
 		and resource.get(name) == initial)
 	if not mounted:
-		_check(false, "exact Int64 rows Inspector field did not mount with empty and NIL rows")
+		_check(false, "exact Int64 rows Inspector field did not mount with its default rows")
 		return
 	var field_id := field.get_instance_id()
-	var stock_hidden := not _property_rows(inspector).has("nullableLongRowStorage")
+	var stock_hidden := not _property_rows(inspector).has("nullableLongRowStorage" if nullable_cells else "longRowStorage")
 	var too_many_rows := PackedStringArray()
 	too_many_rows.resize(257)
 	too_many_rows.fill("[]")
 	var too_many_cells := PackedStringArray()
 	too_many_cells.resize(257)
-	too_many_cells.fill("null")
+	too_many_cells.fill("null" if nullable_cells else "0")
 	var refused := true
-	for invalid in ["[9223372036854775808]", "[-9223372036854775809]", "[1e3]", "[1]\nnull", "[[1]]",
-			"[1,]", "[1]\n\n[0]", "\n".join(too_many_rows), "[" + ",".join(too_many_cells) + "]", "x".repeat(8193)]:
+	var invalid_inputs := ["[9223372036854775808]", "[-9223372036854775809]", "[1e3]", "[1]\nnull", "[[1]]",
+			"[1,]", "[1]\n\n[0]", "\n".join(too_many_rows), "[" + ",".join(too_many_cells) + "]", "x".repeat(8193)]
+	if not nullable_cells:
+		invalid_inputs.append("[1]\n[null]")
+	for invalid in invalid_inputs:
 		field.text = invalid
 		apply.pressed.emit()
 		refused = refused and resource.get(name) == initial
-	var exact_text := "[9007199254740992, 9007199254740993]\n[]\n[null, -9223372036854775808, 9223372036854775807]"
+	var exact_text := "[9007199254740992, 9007199254740993]\n[]\n[%s-9223372036854775808, 9223372036854775807]" % ("null, " if nullable_cells else "")
 	field.text = exact_text
 	apply.pressed.emit()
 	var edited: Variant = resource.get(name)
 	var exact: bool = (edited is Array and edited == expected and edited.get_typed_builtin() == TYPE_ARRAY
-		and edited[0].get_typed_builtin() == TYPE_NIL and typeof(edited[2][0]) == TYPE_NIL)
+		and edited.all(func(row): return row.get_typed_builtin() == inner_type)
+		and (not nullable_cells or typeof(edited[2][0]) == TYPE_NIL))
 	var manager := get_undo_redo()
 	var history := manager.get_history_undo_redo(manager.get_object_history_id(resource))
 	var undo := false
@@ -1636,10 +1643,11 @@ func _verify_exact_int64_rows_inspector() -> void:
 		undo = resource.get(name) == initial
 		history.redo()
 		redo = resource.get(name) == expected
-	var path := "user://p5-281-exact-int64-rows-inspector-%d.tres" % OS.get_process_id()
+	var path := "user://p5-292-exact-int64-rows-inspector-%d-%s.tres" % [OS.get_process_id(), name]
 	var saved := ResourceSaver.save(resource, path) == OK
 	var loaded := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) if saved else null
-	var persisted: bool = loaded != null and loaded.get(name) == expected
+	var persisted: bool = (loaded != null and loaded.get(name) == expected
+		and loaded.get(name).all(func(row): return row.get_typed_builtin() == inner_type))
 	var deleted := saved and DirAccess.remove_absolute(path) == OK
 	field.text = ""
 	apply.pressed.emit()
@@ -1649,7 +1657,7 @@ func _verify_exact_int64_rows_inspector() -> void:
 	large.resize(256)
 	large.fill([low, high])
 	resource.set(name, large)
-	var property := _inspector_property("exactIntegerRows")
+	var property := _inspector_property(name)
 	if property != null:
 		property.update_property()
 	field.text = "[1]"
@@ -1658,7 +1666,8 @@ func _verify_exact_int64_rows_inspector() -> void:
 	EditorInterface.inspect_object(null)
 	await _frames(4)
 	var cleaned := deleted and not is_instance_id_valid(field_id)
-	print("EDITOR_EXACT_INT64_ROWS mounted=", mounted, " stock_hidden=", stock_hidden, " exact=", exact, " refused=", refused,
+	var marker := "EDITOR_EXACT_INT64_ROWS" if nullable_cells else "EDITOR_EXACT_INT64_NONNULL_ROWS"
+	print(marker, " mounted=", mounted, " stock_hidden=", stock_hidden, " exact=", exact, " refused=", refused,
 		" undo=", undo, " redo=", redo, " persisted=", persisted, " empty=", empty_exact, " bounded=", bounded, " cleaned=", cleaned)
 	_check(mounted and stock_hidden and exact and refused and undo and redo and persisted and empty_exact and bounded and cleaned,
 		"exact Int64 rows Inspector edit, refusal, undo/redo, persistence or cleanup failed")
@@ -1852,7 +1861,7 @@ func _verify_exact_int64_enum_key_map_inspector() -> void:
 	_check(mounted and stock_hidden and exact and refused and undo and redo and persisted and cleaned,
 		"exact generated enum and bitfield key map edit, refusal, undo/redo, persistence or cleanup failed")
 
-func _verify_exact_int64_row_map_inspector(enum_cells: bool = false) -> void:
+func _verify_exact_int64_row_map_inspector(enum_cells: bool = false, nullable_cells: bool = true) -> void:
 	var resource := Resource.new()
 	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
 	var low := -9223372036854775807 - 1
@@ -1861,22 +1870,33 @@ func _verify_exact_int64_row_map_inspector(enum_cells: bool = false) -> void:
 	var quoted_key := "a:\"行🎮\\\n"
 	var named := "editableNamedErrorRowMap" if enum_cells else "editableNamedLongRowMap"
 	var indexed := "editableIndexedFlagRowMap" if enum_cells else "editableIndexedLongRowMap"
+	if not nullable_cells:
+		named = "editableNamedNonnullLongRowMap"
+		indexed = "editableIndexedNonnullLongRowMap"
 	var mask := ImageFormatLoader.FLAG_CONVERT_COLORS | ImageFormatLoader.FLAG_FORCE_LINEAR
-	var named_default := [ERR_BUSY, null] if enum_cells else [-17, null, high]
-	var indexed_default := [mask, null] if enum_cells else [-17, null, high]
+	var numeric_default := [-17, null, high] if nullable_cells else [-17, high]
+	var named_default := [ERR_BUSY, null] if enum_cells else numeric_default
+	var indexed_default := [mask, null] if enum_cells else numeric_default
 	var indexed_key := adjacent + 1 if enum_cells else -17
 	var initials := {named: {"行🎮": named_default, "": []}, indexed: {indexed_key: indexed_default, 0: []}}
 	var named_value := ERR_UNAVAILABLE if enum_cells else low
+	var named_cells := [named_value, null, high] if nullable_cells else [named_value, high]
+	var indexed_cells := [low, null] if nullable_cells else [low]
 	var expected := {
-		named: {quoted_key: [named_value, null, high], "": []},
-		indexed: {adjacent: [low, null], adjacent + 1: [high], low: [], high: [adjacent + 1]},
+		named: {quoted_key: named_cells, "": []},
+		indexed: {adjacent: indexed_cells, adjacent + 1: [high], low: [], high: [adjacent + 1]},
 	}
+	var inner_type := TYPE_NIL if nullable_cells else TYPE_INT
+	var nil_suffix := ", null" if nullable_cells else ""
 	EditorInterface.inspect_object(resource)
 	await _until(func(): return _inspector_property(named) != null and _inspector_property(indexed) != null)
 	var mounted := true
 	if enum_cells:
 		var rows := _property_rows(EditorInterface.get_inspector())
 		mounted = not rows.has("namedErrorRows") and not rows.has("indexedFlagRows")
+	elif not nullable_cells:
+		var rows := _property_rows(EditorInterface.get_inspector())
+		mounted = not rows.has("namedLongRowStorage") and not rows.has("indexedLongRowStorage")
 	var exact := true
 	var refused := true
 	var undo := true
@@ -1889,14 +1909,16 @@ func _verify_exact_int64_row_map_inspector(enum_cells: bool = false) -> void:
 		var integer_keys: bool = name == indexed
 		var key_type := TYPE_INT if integer_keys else TYPE_STRING
 		var kind := "KeyRowMap" if integer_keys else "StringRowMap"
+		if not nullable_cells:
+			kind = "NonNull" + kind
 		var property := _inspector_property(name)
 		var field := property.find_child("KotlinExactInt64" + kind, true, false) as TextEdit if property != null else null
 		var apply := property.find_child("KotlinApplyExactInt64" + kind, true, false) as Button if property != null else null
 		var initial_text: String
 		if integer_keys:
-			initial_text = "%d: [%d, null]\n0: []" % [indexed_key, mask] if enum_cells else "-17: [-17, null, %d]\n0: []" % high
+			initial_text = "%d: [%d, null]\n0: []" % [indexed_key, mask] if enum_cells else "-17: [-17%s, %d]\n0: []" % [nil_suffix, high]
 		else:
-			initial_text = '"行🎮": [%d, null]\n"": []' % ERR_BUSY if enum_cells else '"行🎮": [-17, null, %d]\n"": []' % high
+			initial_text = '"行🎮": [%d, null]\n"": []' % ERR_BUSY if enum_cells else '"行🎮": [-17%s, %d]\n"": []' % [nil_suffix, high]
 		mounted = mounted and field != null and apply != null and field.text == initial_text and resource.get(name) == initials[name]
 		if field == null or apply == null:
 			continue
@@ -1904,7 +1926,7 @@ func _verify_exact_int64_row_map_inspector(enum_cells: bool = false) -> void:
 		var key := "1" if integer_keys else '"row"'
 		var cells := PackedStringArray()
 		cells.resize(257)
-		cells.fill("null")
+		cells.fill("null" if nullable_cells else "0")
 		var too_many_rows := PackedStringArray()
 		for index in range(257):
 			too_many_rows.append((str(index) if integer_keys else JSON.stringify(str(index))) + ": []")
@@ -1916,21 +1938,23 @@ func _verify_exact_int64_row_map_inspector(enum_cells: bool = false) -> void:
 		else:
 			var slash := String.chr(92)
 			invalid.append_array(['row: []', '"a": []\n"' + slash + 'u0061": []', '"' + slash + 'u0000": []', '"' + slash + 'uD800": []'])
+		if not nullable_cells:
+			invalid.append(key + ": [null]")
 		for bad in invalid:
 			field.text = bad
 			apply.pressed.emit()
 			refused = refused and resource.get(name) == initials[name]
 		var text: String
 		if integer_keys:
-			text = "%d: [%d, null]\n%d: [%d]\n%d: []\n%d: [%d]" % [adjacent, low, adjacent + 1, high, low, high, adjacent + 1]
+			text = "%d: [%d%s]\n%d: [%d]\n%d: []\n%d: [%d]" % [adjacent, low, nil_suffix, adjacent + 1, high, low, high, adjacent + 1]
 		else:
-			text = '%s: [%d, null, %d]\n"": []' % [JSON.stringify(quoted_key), named_value, high]
+			text = '%s: [%d%s, %d]\n"": []' % [JSON.stringify(quoted_key), named_value, nil_suffix, high]
 		field.text = text
 		apply.pressed.emit()
 		var edited: Variant = resource.get(name)
 		exact = (exact and edited is Dictionary and edited == expected[name]
 			and edited.get_typed_key_builtin() == key_type and edited.get_typed_value_builtin() == TYPE_ARRAY
-			and edited[adjacent if integer_keys else quoted_key].get_typed_builtin() == TYPE_NIL
+			and edited.values().all(func(row): return row.get_typed_builtin() == inner_type)
 			and resource.get_script().get_property_default_value(name) == initials[name])
 		var history := manager.get_history_undo_redo(manager.get_object_history_id(resource))
 		if history != null and history.has_undo():
@@ -1968,16 +1992,19 @@ func _verify_exact_int64_row_map_inspector(enum_cells: bool = false) -> void:
 		var stored: Variant = loaded.get(name)
 		var key_type := TYPE_INT if name == indexed else TYPE_STRING
 		persisted = (stored == expected[name] and stored.get_typed_key_builtin() == key_type
-			and stored.get_typed_value_builtin() == TYPE_ARRAY)
+			and stored.get_typed_value_builtin() == TYPE_ARRAY
+			and stored.values().all(func(row): return row.get_typed_builtin() == inner_type))
 	var deleted := saved and DirAccess.remove_absolute(path) == OK
 	EditorInterface.inspect_object(null)
 	await _frames(4)
 	var cleaned := deleted and control_ids.size() == 2 and control_ids.all(func(id): return not is_instance_id_valid(id))
 	var marker := "EDITOR_EXACT_INT64_ENUM_ROW_MAPS" if enum_cells else "EDITOR_EXACT_INT64_ROW_MAPS"
+	if not nullable_cells:
+		marker = "EDITOR_EXACT_INT64_NONNULL_ROW_MAPS"
 	print(marker, " mounted=", mounted, " exact=", exact, " refused=", refused,
 		" undo=", undo, " redo=", redo, " cleared=", cleared, " bounded=", bounded, " persisted=", persisted, " cleaned=", cleaned)
 	_check(mounted and exact and refused and undo and redo and cleared and bounded and persisted and cleaned,
-		"nullable Int64 row-map Inspector edit, refusal, bounds, undo/redo, persistence or cleanup failed")
+		"Int64 row-map Inspector edit, refusal, bounds, undo/redo, persistence or cleanup failed")
 
 func _verify_exact_int64_enum_rows_inspector() -> void:
 	var resource := Resource.new()
@@ -2222,12 +2249,14 @@ func _verify() -> void:
 		await _verify_exact_int64_map_inspector()
 		await _verify_exact_int64_key_map_inspector()
 		await _verify_exact_int64_rows_inspector()
+		await _verify_exact_int64_rows_inspector(false)
 		await _verify_exact_int64_enum_inspector()
 		await _verify_exact_int64_enum_map_inspector()
 		await _verify_exact_int64_enum_key_map_inspector()
 		await _verify_exact_int64_enum_rows_inspector()
 		await _verify_exact_int64_row_map_inspector()
 		await _verify_exact_int64_row_map_inspector(true)
+		await _verify_exact_int64_row_map_inspector(false, false)
 		await _verify_value_rows_inspector(true)
 		await _verify_value_rows_inspector(false)
 		_verify_container_literal_defaults()

@@ -90,6 +90,7 @@ class KotlinResourceLifecycle : Resource() {
     @Export(valueRowsInspector = true) var booleanRowStorage: List<List<Boolean>> = listOf(listOf(true, false), listOf())
     @Export(valueRowsInspector = true) var packedStringRowStorage: List<List<String>> = listOf(listOf("行🎮", ""), listOf())
     @Export var longRowStorage: List<List<Long>> = listOf(listOf(-17L, 9223372036854775807L), listOf())
+    @Export(exactInt64Inspector = true) var editableLongRows: List<List<Long>> = listOf(listOf(-17L, 9223372036854775807L), listOf())
     @Export(exactInt64Inspector = true) var exactIntegerRows: List<List<Long?>> =
         listOf(listOf(9007199254740992L, null), listOf(), listOf(null))
     @Export(exactInt64Inspector = true) var exactEnumRows: List<List<GodotError?>> =
@@ -113,9 +114,11 @@ class KotlinResourceLifecycle : Resource() {
     @Export var emptyNamedErrorRows: Map<String, List<GodotError?>> = mapOf()
     @Export var emptyIndexedFlagRows: Map<Long, List<ImageFormatLoader.LoaderFlags?>> = mapOf()
     @Export var namedLongRowStorage: Map<String, List<Long>> = mapOf("行🎮" to listOf(-17L, 9223372036854775807L), "" to listOf())
+    @Export(exactInt64Inspector = true) var editableNamedNonnullLongRowMap: Map<String, List<Long>> = mapOf("行🎮" to listOf(-17L, 9223372036854775807L), "" to listOf())
     @Export var namedNullableLongRowStorage: Map<String, List<Long?>> = mapOf("行🎮" to listOf(-17L, null, 9223372036854775807L), "" to listOf())
     @Export(exactInt64Inspector = true) var editableNamedLongRowMap: Map<String, List<Long?>> = mapOf("行🎮" to listOf(-17L, null, 9223372036854775807L), "" to listOf())
     @Export var indexedLongRowStorage: Map<Long, List<Long>> = mapOf(-17L to listOf(-17L, 9223372036854775807L), 0L to listOf())
+    @Export(exactInt64Inspector = true) var editableIndexedNonnullLongRowMap: Map<Long, List<Long>> = mapOf(-17L to listOf(-17L, 9223372036854775807L), 0L to listOf())
     @Export var indexedNullableLongRowStorage: Map<Long, List<Long?>> = mapOf(-17L to listOf(-17L, null, 9223372036854775807L), 0L to listOf())
     @Export(exactInt64Inspector = true) var editableIndexedLongRowMap: Map<Long, List<Long?>> = mapOf(-17L to listOf(-17L, null, 9223372036854775807L), 0L to listOf())
     @Export var optionalNamedStringNames: Map<String, StringName?> = mapOf("unset" to null, "empty" to StringName(""))

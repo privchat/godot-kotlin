@@ -1388,24 +1388,27 @@ fun valueRowsInspectorKind(type: String): String? = when (type) {
     else -> null
 }
 
-fun exactInt64InspectorKind(type: String): String? = when (type) {
-    "List<Long?>" -> "list"
-    "List<List<Long?>>" -> "rows"
-    "Map<String, Long?>" -> "string_map"
-    "Map<Long, Long?>" -> "key_map"
-    "Map<String, List<Long?>>" -> "string_row_map"
-    "Map<Long, List<Long?>>" -> "key_row_map"
+fun exactInt64InspectorHint(type: String): String? = when (type) {
+    "List<Long?>" -> "nullable_int64_list"
+    "List<List<Long?>>" -> "nullable_int64_rows"
+    "Map<String, Long?>" -> "nullable_int64_string_map"
+    "Map<Long, Long?>" -> "nullable_int64_key_map"
+    "Map<String, List<Long?>>" -> "nullable_int64_string_row_map"
+    "Map<Long, List<Long?>>" -> "nullable_int64_key_row_map"
+    "List<List<Long>>" -> "nonnull_int64_rows"
+    "Map<String, List<Long>>" -> "nonnull_int64_string_row_map"
+    "Map<Long, List<Long>>" -> "nonnull_int64_key_row_map"
     else -> when {
-        nullableEngineEnumRowsElement(type) != null -> "rows"
+        nullableEngineEnumRowsElement(type) != null -> "nullable_int64_rows"
         nullableEngineEnumRowMapElement(type) != null ->
-            if (hasIntegerDictionaryKeys(type)) "key_row_map" else "string_row_map"
+            if (hasIntegerDictionaryKeys(type)) "nullable_int64_key_row_map" else "nullable_int64_string_row_map"
         else -> {
             val element = containerElementType(type)
             if (!element.endsWith("?") || engineEnumDescriptor(element.removeSuffix("?")) == null) null
             else when {
-                type.startsWith("List<") -> "list"
-                type.startsWith("Map<String, ") -> "string_map"
-                type.startsWith("Map<Long, ") -> "key_map"
+                type.startsWith("List<") -> "nullable_int64_list"
+                type.startsWith("Map<String, ") -> "nullable_int64_string_map"
+                type.startsWith("Map<Long, ") -> "nullable_int64_key_map"
                 else -> null
             }
         }
@@ -6042,9 +6045,9 @@ fun parseExportProperty(c: Cursor, writable: Boolean, baseType: String, export: 
         c.failAt(nameToken, "valueRowsInspector requires a writable List<List<Boolean?>> or List<List<String?>> or their nonnullable counterparts")
         return null
     }
-    if (exactInt64Inspector && (!writable || exactInt64InspectorKind(declared) == null)) {
-        c.failAt(nameToken, "exactInt64Inspector requires a writable nullable Int64 list, row list, " +
-            "String/Int64-key nullable Int64 map or row map, or the corresponding nullable generated enum shape")
+    if (exactInt64Inspector && (!writable || exactInt64InspectorHint(declared) == null)) {
+        c.failAt(nameToken, "exactInt64Inspector requires a writable nullable Int64 list, nullable scalar map, " +
+            "Int64 row list or row map, or the corresponding nullable generated enum shape")
         return null
     }
     val range = if (exactInt64Option || valueRowsOption) "" else readExportRange(c, export)
@@ -8057,8 +8060,8 @@ fun render(script: ParsedScript, types: Map<String, EngineType>, scriptResRoot: 
             line("            hint = PROPERTY_HINT_RANGE,")
             line("            hintString = \"${property.range}\",")
         } else if (property.exactInt64Inspector) {
-            val kind = requireNotNull(exactInt64InspectorKind(property.type))
-            line("            hintString = \"godot_kotlin:nullable_int64_$kind\",")
+            val hint = requireNotNull(exactInt64InspectorHint(property.type))
+            line("            hintString = \"godot_kotlin:$hint\",")
         } else if (property.valueRowsInspector) {
             val kind = requireNotNull(valueRowsInspectorKind(property.type))
             line("            hintString = \"godot_kotlin:$kind\",")
