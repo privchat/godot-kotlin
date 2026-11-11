@@ -55,6 +55,8 @@ func _run() -> void:
 	var rename_item: TreeItem
 	var delete_tree: Tree
 	var delete_item: TreeItem
+	var copy_tree: Tree
+	var copy_item: TreeItem
 	var branch_ok := false
 	for node in _descendants(get_editor_interface().get_base_control()):
 		if node is Tree and node.get_root() != null:
@@ -72,6 +74,9 @@ func _run() -> void:
 				if history is Dictionary and history.get(&"commit_title") == "Delete committed files":
 					delete_tree = node
 					delete_item = item
+				if history is Dictionary and history.get(&"commit_title") == "Copy committed files":
+					copy_tree = node
+					copy_item = item
 				if history is Dictionary and history.get(&"commit_title") == "Isolated baseline":
 					history_ok = history.get(&"commit_author") == "Parity Probe"
 					history_ok = history_ok and history.get(&"commit_subtitle") == "Parity commit body"
@@ -131,6 +136,19 @@ func _run() -> void:
 					delete_ok = delete_ok and "File: /dev/null" not in deletion_diff
 					delete_ok = delete_ok and "removed text payload" in deletion_diff and "deleted binary payload" not in deletion_diff
 					delete_ok = delete_ok and deletion_diff.count("@@") == 2
+	var copy_ok := false
+	if positive and copy_item != null:
+		copy_item.select(0)
+		copy_tree.item_selected.emit()
+		for node in _descendants(get_editor_interface().get_base_control()):
+			if node is RichTextLabel:
+				var copy_diff: String = node.get_parsed_text()
+				if 'File: copied "複".txt' in copy_diff and "File: copied edit.txt" in copy_diff:
+					copy_ok = copy_diff.count('File: copied "複".txt') == 1
+					copy_ok = copy_ok and copy_diff.count("File: copied edit.txt") == 1
+					copy_ok = copy_ok and "copy original content" in copy_diff and "copy updated content" in copy_diff
+					copy_ok = copy_ok and "copy unchanged outside hunk" not in copy_diff and "copy source payload" not in copy_diff
+					copy_ok = copy_ok and copy_diff.count("@@") == 2
 	var mode := FileAccess.get_file_as_string("res://mutation_mode") if FileAccess.file_exists("res://mutation_mode") else ""
 	var reload_ok := false
 	var local_actions_ok := false
@@ -150,12 +168,12 @@ func _run() -> void:
 			stage_button.pressed.emit()
 			mutation_requested = true
 	var result := DisplayServer.get_name() == "headless" and native and discoverable and constructed and buffer_diff_ok
-	result = result and (rows_ok and branch_ok and history_ok and diff_ok and rename_ok and metadata_ok and delete_ok and mutation_requested if positive else trees.is_empty())
+	result = result and (rows_ok and branch_ok and history_ok and diff_ok and rename_ok and metadata_ok and delete_ok and copy_ok and mutation_requested if positive else trees.is_empty())
 	result = result and (mode != "write" or (reload_ok and local_actions_ok))
 	print("VCS_EDITOR positive=", positive, " native=", native, " discoverable=", discoverable,
 		" constructed=", constructed, " rows=", JSON.stringify(trees), " branch=", branch_ok,
 		" history=", history_ok, " diff=", diff_ok, " mode=", mode, " reload=", reload_ok,
-		" mutation_requested=", mutation_requested, " local_actions=", local_actions_ok, " history_rename=", rename_ok, " history_metadata=", metadata_ok, " history_delete=", delete_ok, " ok=", result)
+		" mutation_requested=", mutation_requested, " local_actions=", local_actions_ok, " history_rename=", rename_ok, " history_metadata=", metadata_ok, " history_delete=", delete_ok, " history_copy=", copy_ok, " ok=", result)
 	get_tree().quit(int(not result))
 
 func _indexed_buffer_probe(adapter: KotlinGitStatus, positive: bool) -> bool:
@@ -403,6 +421,12 @@ def prepare(project: Path, extension_dir: Path, positive: bool) -> None:
     quoted = project / '含引号 "quoted".txt'
     quoted.write_text("baseline")
     (project / "binary.bin").write_bytes(b"before\0after")
+    copy_source = project / 'copy "原".txt'
+    copy_source.write_text("copy source payload\n")
+    copy_edited = project / "copy before edit.txt"
+    copy_initial = "copy unchanged outside hunk\n" + "".join(f"copy preserved line {i}\n" for i in range(24))
+    copy_edited.write_text(copy_initial + "copy original content\n")
+    git(project, "add", "--", copy_source.name, copy_edited.name)
     removed_files = {
         'deleted "旧".bin': b"deleted binary payload\0before",
         "deleted empty.txt": b"",
@@ -441,6 +465,11 @@ def prepare(project: Path, extension_dir: Path, positive: bool) -> None:
     git(project, "add", "-u", "--", *removed_files)
     git(project, "-c", "user.name=Parity Probe", "-c", "user.email=parity@example.invalid",
         "commit", "-qm", "Delete committed files")
+    shutil.copyfile(copy_source, project / 'copied "複".txt')
+    (project / "copied edit.txt").write_text(copy_initial + "copy updated content\n")
+    git(project, "add", "--", 'copied "複".txt', "copied edit.txt")
+    git(project, "-c", "user.name=Parity Probe", "-c", "user.email=parity@example.invalid",
+        "commit", "-qm", "Copy committed files")
     (project / "shared.txt").write_text("staged")
     (project / "new.txt").write_text("new staged file")
     git(project, "add", "--", "shared.txt", "new.txt")
@@ -1085,6 +1114,7 @@ def main() -> int:
         "commit_panel_exact_and_edited_rename_verified": True,
         "commit_panel_metadata_only_files_verified": True,
         "commit_panel_deleted_binary_empty_text_paths_verified": True,
+        "commit_panel_exact_and_edited_copies_verified": True,
         "untracked_preview": untracked_preview,
         "selected_untracked": selected_untracked,
         "selected_untracked_directory": selected_untracked_directory,

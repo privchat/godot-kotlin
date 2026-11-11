@@ -502,7 +502,7 @@ private fun gitFileDiff(instance: GDExtensionClassInstancePtr?, args: CPointer<G
     val query = when (area) {
         0L -> if (gitOid.matches(id)) {
             listOf("show", "--format=", "--root", "--diff-merges=first-parent") + patchFlags +
-                listOf("--find-renames=50%", "-l256", id, "--")
+                listOf("--find-renames=50%", "--find-copies=50%", "--find-copies-harder", "-l256", id, "--")
         } else return
         1L, 2L -> {
             if (!isProjectPath(id)) return

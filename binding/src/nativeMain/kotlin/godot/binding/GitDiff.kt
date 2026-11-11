@@ -22,19 +22,19 @@ internal fun gitPatch(patch: String, commitHistory: Boolean): List<CValue>? {
     val files = ArrayList<CValue>()
     var oldFile: String? = null
     var newFile: String? = null
-    var renameFrom: String? = null
-    var renameTo: String? = null
+    var previousPath: String? = null
+    var resultPath: String? = null
     var fileHeader = ""
     var added = false
     var deleted = false
     var metadataChanged = false
     val hunks = ArrayList<CValue>()
     fun finishFile(): Boolean {
-        if ((renameFrom == null) != (renameTo == null)) return false
-        if (renameFrom != null && oldFile != null && renameFrom != oldFile) return false
-        if (renameTo != null && newFile != null && renameTo != newFile) return false
-        var from = oldFile ?: renameFrom
-        var to = newFile ?: renameTo
+        if ((previousPath == null) != (resultPath == null)) return false
+        if (previousPath != null && oldFile != null && previousPath != oldFile) return false
+        if (resultPath != null && newFile != null && resultPath != newFile) return false
+        var from = oldFile ?: previousPath
+        var to = newFile ?: resultPath
         if (commitHistory && from == null && to == null && metadataChanged) {
             val path = samePatchPath(fileHeader) ?: return false
             from = if (added) "/dev/null" else path
@@ -51,8 +51,8 @@ internal fun gitPatch(patch: String, commitHistory: Boolean): List<CValue>? {
         hunks.clear()
         oldFile = null
         newFile = null
-        renameFrom = null
-        renameTo = null
+        previousPath = null
+        resultPath = null
         added = false
         deleted = false
         metadataChanged = false
@@ -78,8 +78,10 @@ internal fun gitPatch(patch: String, commitHistory: Boolean): List<CValue>? {
             }
             line.startsWith("new mode ") ||
                 (line.startsWith("Binary files ") && line.endsWith(" differ")) -> metadataChanged = true
-            line.startsWith("rename from ") -> renameFrom = decodeGitPath(line.removePrefix("rename from ")) ?: return null
-            line.startsWith("rename to ") -> renameTo = decodeGitPath(line.removePrefix("rename to ")) ?: return null
+            line.startsWith("rename from ") -> previousPath = decodeGitPath(line.removePrefix("rename from ")) ?: return null
+            line.startsWith("rename to ") -> resultPath = decodeGitPath(line.removePrefix("rename to ")) ?: return null
+            line.startsWith("copy from ") -> previousPath = decodeGitPath(line.removePrefix("copy from ")) ?: return null
+            line.startsWith("copy to ") -> resultPath = decodeGitPath(line.removePrefix("copy to ")) ?: return null
             line.startsWith("--- ") -> oldFile = patchPath(line.substring(4), "a/") ?: return null
             line.startsWith("+++ ") -> newFile = patchPath(line.substring(4), "b/") ?: return null
             line.startsWith("@@ ") -> {
