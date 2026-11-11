@@ -112,7 +112,7 @@ public final class NativeSourceLookup {
         if (expression instanceof KtConstantExpression constant) {
             var token = constant.getNode().getElementType();
             return token == KtNodeTypes.INTEGER_CONSTANT || token == KtNodeTypes.BOOLEAN_CONSTANT
-                    || token == KtNodeTypes.FLOAT_CONSTANT;
+                    || token == KtNodeTypes.FLOAT_CONSTANT || token == KtNodeTypes.CHARACTER_CONSTANT;
         }
         return expression instanceof KtStringTemplateExpression string && !string.hasInterpolation();
     }
@@ -152,6 +152,9 @@ public final class NativeSourceLookup {
         if (literal instanceof KtStringTemplateExpression) return session.isStringType(type);
         if (!(literal instanceof KtConstantExpression constant)) return false;
         if (constant.getNode().getElementType() == KtNodeTypes.BOOLEAN_CONSTANT) return session.isBooleanType(type);
+        if (constant.getNode().getElementType() == KtNodeTypes.CHARACTER_CONSTANT) {
+            return session.isCharType(type) && validCharacterLiteral(constant.getText());
+        }
         var text = constant.getText();
         if (constant.getNode().getElementType() == KtNodeTypes.FLOAT_CONSTANT) {
             var number = text.replace("_", "");
@@ -160,5 +163,13 @@ public final class NativeSourceLookup {
                     : session.isDoubleType(type) && Double.isFinite(Double.parseDouble(number));
         }
         return text.endsWith("L") ? session.isLongType(type) : session.isIntType(type);
+    }
+
+    private static boolean validCharacterLiteral(String text) {
+        if (text.length() < 3 || text.charAt(0) != '\'' || text.charAt(text.length() - 1) != '\'') return false;
+        var body = text.substring(1, text.length() - 1);
+        if (body.length() == 1) return "'\\\r\n".indexOf(body.charAt(0)) < 0;
+        return body.length() == 2 && body.charAt(0) == '\\' && "tbnr'\"\\$".indexOf(body.charAt(1)) >= 0
+                || body.length() == 6 && body.startsWith("\\u") && body.substring(2).matches("[0-9a-fA-F]{4}");
     }
 }
