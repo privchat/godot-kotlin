@@ -1147,6 +1147,14 @@ internal class ScriptCallFrame(
         packedMathArgument<godot.scripting.Color>(index, GDEXTENSION_VARIANT_TYPE_PACKED_COLOR_ARRAY, MathKind.COLOR)
             ?.let(::PackedColorArray)
 
+    fun booleanRowsArg(index: Int): List<List<Boolean>>? {
+        val arguments = args ?: return null
+        if (index < 0 || index.toLong() >= argumentCount) return null
+        val rows = readBooleanRows(arguments[index.toLong()]) ?: return null
+        KotlinScriptType.count("arg_reads")
+        return rows
+    }
+
     fun longRowsArg(index: Int): List<List<Long>>? {
         val arguments = args ?: return null
         if (index < 0 || index.toLong() >= argumentCount) return null
@@ -1903,6 +1911,8 @@ internal class ScriptCallFrame(
 
     fun returnPackedColorArray(value: PackedColorArray) =
         returnContainer(CValue.Packed(GDEXTENSION_VARIANT_TYPE_PACKED_COLOR_ARRAY, value.values.map { CValue.Prop(ColorValue(it)) }))
+
+    fun returnBooleanRows(value: List<List<Boolean>>) = returnContainer { buildBooleanRows(this, value) }
 
     fun returnLongRows(value: List<List<Long>>) = returnContainer { buildLongRows(this, value) }
 

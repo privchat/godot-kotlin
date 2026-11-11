@@ -558,6 +558,8 @@ def validate_scene_output(scene, name, output, *, expected=None, extra_env=None,
             r"Error calling method from 'callv': 'Resource\(kotlin_resource_lifecycle\.kt\)::kotlin_int_key_nullable_long_row_map': Cannot convert argument 1 from Dictionary to Dictionary",
             r"Error calling method from 'callv': 'Resource\(kotlin_resource_lifecycle\.kt\)::kotlin_echo_named_error_rows': Cannot convert argument 1 from Dictionary to Dictionary",
             r"Error calling method from 'callv': 'Resource\(kotlin_resource_lifecycle\.kt\)::kotlin_echo_indexed_flag_rows': Cannot convert argument 1 from Dictionary to Dictionary",
+            r"Error calling method from 'callv': 'Resource\(kotlin_resource_lifecycle\.kt\)::kotlin_boolean_rows': Cannot convert argument 1 from Array to Array",
+            r"Error calling method from 'callv': 'Resource\(kotlin_resource_lifecycle\.kt\)::kotlin_packed_string_rows': Cannot convert argument 1 from Array to Array",
             r"Error calling method from 'callv': 'Resource\(kotlin_resource_lifecycle\.kt\)::kotlin_nullable_node_path_names': Cannot convert argument 1 from Dictionary to Dictionary",
             r"Error calling method from 'callv': 'Resource\(kotlin_resource_lifecycle\.kt\)::kotlin_nullable_vector2_names': Cannot convert argument 1 from Dictionary to Dictionary",
             r"Error calling method from 'callv': 'Resource\(kotlin_resource_lifecycle\.kt\)::kotlin_nullable_vector2i_names': Cannot convert argument 1 from Dictionary to Dictionary",
@@ -1542,6 +1544,14 @@ class WrongSyntaxHighlightingArgument : GodotScript() {
      "    @Export(exactInt64Inspector = true) var rows: Map<Long, GodotError> = mapOf()\n"
      "}\n",
      "exactInt64Inspector requires a writable nullable Int64 list"),
+    ("nonnull-boolean-rows-nil-default",
+     "class TmpBooleanRowsNil : GodotScript() {\n"
+     "    @Export var rows: List<List<Boolean>> = listOf(listOf(null))\n"
+     "}\n", "must be a literal of type Boolean"),
+    ("packed-string-rows-too-many-cells",
+     "class TmpPackedStringRowsTooMany : GodotScript() {\n"
+     "    @Export var rows: List<List<String>> = listOf(listOf(" + ", ".join(['\"x\"'] * 257) + "))\n"
+     "}\n", "exceeds 256 entries in the outer collection or a row"),
     ("nested-enum-row-map-wrong-owner",
      "class TmpEnumRowMapWrongOwner : GodotScript() {\n"
      "    @Export var rows: Map<String, List<GodotError?>> = mapOf(\"row\" to listOf(ImageFormatLoader.LoaderFlags.CONVERT_COLORS))\n"
@@ -7269,7 +7279,7 @@ RELEASE_ERROR_LINES = {
     # P5-144: plus X9's two refused typed-array element conversions (ERR_FAIL in core/variant/array.cpp, not debug-gated).
     "api_probe": 4,
     # Both templates report the deliberately corrupt image in addition to the six callv refusals.
-    "extension_virtuals_probe": 139,
+    "extension_virtuals_probe": 142,
     "syntax_probe": 0,
     "chain_probe": 0,
     "arity_probe": 1,
@@ -8697,7 +8707,7 @@ def main():
         run_scene("physics_virtuals_probe", "physics-virtuals-probe", expected="PHYSICS_VIRTUALS_RESULT failures=0")
         # P5-160 (matrix 1.15): StyleBox drawing, RichTextEffect per glyph, cursor shape, SubViewportContainer gating,
         # an AnimationRootNode processed by an AnimationTree — each through its engine caller.
-        run_scene("extension_virtuals_probe", "extension-virtuals-probe", expected="EXTENSION_RESULT failures=0", error_lines=139)
+        run_scene("extension_virtuals_probe", "extension-virtuals-probe", expected="EXTENSION_RESULT failures=0", error_lines=142)
         run_scene("signal_probe", "signal-probe", expected="SIGNAL_RESULT failures=0")
         run_scene("signal_args_probe", "signal-args-probe", expected="ARGS_RESULT failures=0")
         run_scene("stress_probe", "stress-probe", expected="STRESS_RESULT failures=0")

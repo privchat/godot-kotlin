@@ -1926,6 +1926,82 @@ func _bounded_int_key_nullable_long_row_map() -> void:
 	_check(defaults and storage_detached and storage_limits and storage_refused and persisted and cleaned,
 		"storage-only nullable Long row map lost default, isolation, limits, refusal or persistence")
 
+func _nonnull_scalar_rows() -> void:
+	var resource := Resource.new()
+	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
+	var storage := true
+	for name in [&"booleanRowStorage", &"packedStringRowStorage"]:
+		var found := false
+		for info in resource.get_property_list():
+			if info.name == name:
+				found = (int(info.usage) & (PROPERTY_USAGE_STORAGE | PROPERTY_USAGE_EDITOR)) == PROPERTY_USAGE_STORAGE
+		storage = storage and found
+	var boolean_default := [[true, false], []]
+	var string_default: Array[PackedStringArray] = [PackedStringArray(["行🎮", ""]), PackedStringArray()]
+	var defaults: bool = resource.property_get_revert("booleanRowStorage") == boolean_default and resource.property_get_revert("packedStringRowStorage") == string_default
+	var shared := [true, false]
+	var booleans := [shared, shared, []]
+	var boolean_expected := [[true, false], [true, false], []]
+	var boolean_result: Variant = resource.call("kotlin_boolean_rows", booleans)
+	var exact: bool = (boolean_result == [[], [true, false], [true, false]] and boolean_result.get_typed_builtin() == TYPE_ARRAY
+		and boolean_result[1].get_typed_builtin() == TYPE_BOOL)
+	boolean_result[1][0] = false
+	var detached: bool = shared[0] and boolean_result[2][0]
+	resource.set("booleanRowStorage", booleans)
+	shared[0] = false
+	detached = detached and resource.get("booleanRowStorage") == boolean_expected
+	var packed := PackedStringArray(["猫🎮", "quote\"\nnext", ""])
+	var strings: Array[PackedStringArray] = [packed, packed, PackedStringArray()]
+	var string_expected: Array[PackedStringArray] = [packed.duplicate(), packed.duplicate(), PackedStringArray()]
+	var string_result: Variant = resource.call("kotlin_packed_string_rows", strings)
+	var packed_abi: bool = string_result == [PackedStringArray(), packed, packed] and string_result.get_typed_builtin() == TYPE_PACKED_STRING_ARRAY and string_result[1] is PackedStringArray
+	string_result[1][0] = "changed"
+	detached = detached and string_result[2][0] == "猫🎮" and packed[0] == "猫🎮"
+	resource.set("packedStringRowStorage", strings)
+	packed[0] = "source changed"
+	var snapshot: Variant = resource.get("packedStringRowStorage")
+	snapshot[0][0] = "snapshot changed"
+	detached = detached and snapshot[1][0] == "猫🎮" and resource.get("packedStringRowStorage") == string_expected
+	var before := _invalid_argument_count()
+	var refused: bool = (resource.callv("kotlin_boolean_rows", [[[null]]]) == null
+		and resource.callv("kotlin_boolean_rows", [[[0]]]) == null
+		and resource.callv("kotlin_packed_string_rows", [[["wrong shape"]]]) == null
+		and _invalid_argument_count() == before + 3)
+	for bad in [[[null]], [[1]], [null], [PackedByteArray([1])]]:
+		resource.set("booleanRowStorage", bad)
+		refused = refused and resource.get("booleanRowStorage") == boolean_expected
+	for bad in [[["wrong shape"]], [null], [PackedByteArray([1])]]:
+		resource.set("packedStringRowStorage", bad)
+		refused = refused and resource.get("packedStringRowStorage") == string_expected
+	var boolean_row := []
+	boolean_row.resize(256)
+	boolean_row.fill(true)
+	var strings_row := PackedStringArray()
+	strings_row.resize(256)
+	strings_row.fill("行🎮")
+	var string_limit: Array[PackedStringArray] = [strings_row]
+	resource.set("booleanRowStorage", [boolean_row])
+	resource.set("packedStringRowStorage", string_limit)
+	var limits: bool = resource.get("booleanRowStorage") == [boolean_row] and resource.get("packedStringRowStorage") == string_limit
+	boolean_row.append(false)
+	strings_row.append("over")
+	var too_long: Array[PackedStringArray] = [strings_row]
+	resource.set("booleanRowStorage", [boolean_row])
+	resource.set("packedStringRowStorage", too_long)
+	limits = limits and resource.get("booleanRowStorage")[0].size() == 256 and resource.get("packedStringRowStorage")[0].size() == 256
+	resource.set("booleanRowStorage", boolean_expected)
+	resource.set("packedStringRowStorage", string_expected)
+	var path := "user://p5-288-nonnull-scalar-rows-%d.tres" % OS.get_process_id()
+	var saved := ResourceSaver.save(resource, path) == OK
+	var loaded := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) if saved else null
+	var persisted: bool = (loaded != null and loaded.get("booleanRowStorage") == boolean_expected
+		and loaded.get("packedStringRowStorage") == string_expected and loaded.get("packedStringRowStorage").get_typed_builtin() == TYPE_PACKED_STRING_ARRAY)
+	var cleaned := saved and DirAccess.remove_absolute(path) == OK
+	print("EXTENSION_NONNULL_SCALAR_ROWS storage_only=", storage, " defaults=", defaults, " exact=", exact,
+		" packed_abi=", packed_abi, " detached=", detached, " limits=", limits, " refused=", refused, " persisted=", persisted, " cleaned=", cleaned)
+	_check(storage and defaults and exact and packed_abi and detached and limits and refused and persisted and cleaned,
+		"nonnullable Boolean rows or packed String row storage lost shape, isolation, limits, refusal or persistence")
+
 func _bounded_nullable_enum_row_maps() -> void:
 	var resource := Resource.new()
 	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
@@ -2576,6 +2652,7 @@ func _enum_resource() -> void:
 	_bounded_nullable_long_row_map()
 	_bounded_int_key_nullable_long_row_map()
 	_bounded_nullable_enum_row_maps()
+	_nonnull_scalar_rows()
 	_bounded_int_key_long_row_map()
 	_bounded_long_row_storage()
 	_bounded_nullable_long_row_storage()

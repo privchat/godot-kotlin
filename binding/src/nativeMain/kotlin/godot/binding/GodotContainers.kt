@@ -440,7 +440,7 @@ internal fun updatePlaceholder(placeholder: GDExtensionScriptInstancePtr, proper
                      * arrive as a typed empty array or the Inspector would offer the untyped widget and the saved
                      * scene would lose the element rule. Bounded nested exports write through their own value codec.
                      */
-                    is LongRowsValue, is NullableLongRowsValue, is NullableStringRowsValue, is NullableBooleanRowsValue,
+                    is BooleanRowsValue, is PackedStringRowsValue, is LongRowsValue, is NullableLongRowsValue, is NullableStringRowsValue, is NullableBooleanRowsValue,
                     is LongRowMapValue,
                     is NullableLongRowMapValue, is IntKeyLongRowMapValue, is IntKeyNullableLongRowMapValue -> CValue.Prop(default)
                     is ArrayValue -> CValue.Items(
@@ -1093,6 +1093,21 @@ internal fun boundedValueRows(rows: Collection<List<*>>): Boolean {
     return bounded
 }
 
+internal fun buildBooleanRows(mem: MemScope, rows: List<List<Boolean>>): VariantSlot? {
+    if (!boundedValueRows(rows)) return null
+    val values = rows.map { row ->
+        CValue.Items(row.map { CValue.Flag(it) }, elementBuiltin = GDEXTENSION_VARIANT_TYPE_BOOL.toLong())
+    }
+    return CValue.Items(values, elementBuiltin = GDEXTENSION_VARIANT_TYPE_ARRAY.toLong()).build(mem)
+}
+
+/** Storage uses the existing Array[PackedStringArray] method ABI, with the bounded property contract. */
+internal fun buildPackedStringRows(mem: MemScope, rows: List<List<String>>): VariantSlot? {
+    if (!boundedValueRows(rows)) return null
+    return CValue.Items(rows.map { CValue.PackedTexts(it) },
+        elementBuiltin = GDEXTENSION_VARIANT_TYPE_PACKED_STRING_ARRAY.toLong()).build(mem)
+}
+
 internal fun buildLongRows(mem: MemScope, rows: List<List<Long>>): VariantSlot? {
     if (!boundedValueRows(rows)) return null
     return CValue.Items(rows.map(::longRowValue), elementBuiltin = GDEXTENSION_VARIANT_TYPE_ARRAY.toLong()).build(mem)
@@ -1166,6 +1181,14 @@ internal fun readLongRows(self: GDExtensionConstVariantPtr?): List<List<Long>>? 
     readBoundedRowArray(self, ::readLongRow)
 
 /** Preserve explicit NIL cells while keeping the same strict Array-only and size requirements. */
+internal fun readBooleanRows(self: GDExtensionConstVariantPtr?): List<List<Boolean>>? =
+    readBoundedRowArray(self) { row ->
+        readBoundedRowArray(row) { cell ->
+            if (variantTypeOf(cell) == GDEXTENSION_VARIANT_TYPE_BOOL) variantReadBoolean(cell)
+            else null
+        }
+    }
+
 internal fun readNullableLongRows(self: GDExtensionConstVariantPtr?): List<List<Long?>>? =
     readBoundedRowArray(self, ::readNullableLongRow)
 
@@ -1278,7 +1301,7 @@ private fun <T> readBoundedRowArray(
  * Strict on purpose: an untyped Array — even one holding only PackedStringArrays — is refused, as GDScript's typed
  * `Array[PackedStringArray]` parameter refuses it. The reader also refuses every other element type.
  */
-internal fun readPackedStringRows(self: GDExtensionConstVariantPtr?): List<List<String>>? {
+internal fun readPackedStringRows(self: GDExtensionConstVariantPtr?, bounded: Boolean = false): List<List<String>>? {
     if (self == null || variantTypeOf(self) != GDEXTENSION_VARIANT_TYPE_ARRAY) return null
     val typed = memScoped {
         val slot = callNoArgs(this, self, "get_typed_builtin") ?: return@memScoped null
@@ -1290,7 +1313,15 @@ internal fun readPackedStringRows(self: GDExtensionConstVariantPtr?): List<List<
         KotlinScriptType.count("container_fail")
         return null
     }
-    return walkIndexedWith(self) { element -> packedStringRow(element) }
+    if (!bounded) return walkIndexedWith(self) { element -> packedStringRow(element) }
+    return readBoundedRowArray(self) { row ->
+        if (variantTypeOf(row) != GDEXTENSION_VARIANT_TYPE_PACKED_STRING_ARRAY) return@readBoundedRowArray null
+        var count = 0
+        walkIndexedWith(row) { cell ->
+            if (++count > MAX_VALUE_ROW_SIZE || variantTypeOf(cell) != GDEXTENSION_VARIANT_TYPE_STRING) null
+            else variantText(cell)
+        }
+    }
 }
 
 /**

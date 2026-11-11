@@ -87,6 +87,8 @@ class KotlinResourceLifecycle : Resource() {
     @Export var optionalIndexedNodePaths: Map<Long, NodePath?> = mapOf()
     @Export var optionalIndexedVector2s: Map<Long, Vector2?> = mapOf()
     @Export var optionalIndexedVector2is: Map<Long, Vector2i?> = mapOf()
+    @Export var booleanRowStorage: List<List<Boolean>> = listOf(listOf(true, false), listOf())
+    @Export var packedStringRowStorage: List<List<String>> = listOf(listOf("行🎮", ""), listOf())
     @Export var longRowStorage: List<List<Long>> = listOf(listOf(-17L, 9223372036854775807L), listOf())
     @Export(exactInt64Inspector = true) var exactIntegerRows: List<List<Long?>> =
         listOf(listOf(9007199254740992L, null), listOf(), listOf(null))
@@ -198,6 +200,9 @@ class KotlinResourceLifecycle : Resource() {
     fun kotlin_nullable_long_rows(rows: List<List<Long?>>): List<List<Long?>> = rows.asReversed()
 
     fun kotlin_oversized_nullable_long_rows(): List<List<Long?>> = List(257) { listOf(null) }
+
+    fun kotlin_boolean_rows(rows: List<List<Boolean>>): List<List<Boolean>> = rows.asReversed()
+    fun kotlin_packed_string_rows(rows: List<List<String>>): List<List<String>> = rows.asReversed()
 
     fun kotlin_nullable_string_rows(rows: List<List<String?>>): List<List<String?>> = rows.asReversed()
 
