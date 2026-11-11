@@ -135,13 +135,14 @@ public final class NativeSourceLookup {
             var expression = argument.getArgumentExpression();
             var parameter = mapping.get(expression);
             var label = argument.getArgumentName();
-            if (parameter == null || parameter.getSymbol().isVararg() || !seen.add(parameter.getSymbol())
-                    || label != null && !label.getAsName().equals(parameter.getSymbol().getName())
-                    || !matchesArgumentType(session, parameter, expression)) return false;
+            if (parameter == null) return false;
+            var symbol = parameter.getSymbol();
+            if (label != null && (symbol.isVararg() || !label.getAsName().equals(symbol.getName()))) return false;
+            if ((!seen.add(symbol) && !symbol.isVararg()) || !matchesArgumentType(session, parameter, expression)) return false;
         }
         return call.getSignature().getValueParameters().stream().allMatch(parameter ->
-                !parameter.getSymbol().isVararg()
-                        && (seen.contains(parameter.getSymbol()) || parameter.getSymbol().getHasDefaultValue()));
+                seen.contains(parameter.getSymbol())
+                        || !parameter.getSymbol().isVararg() && parameter.getSymbol().getHasDefaultValue());
     }
 
     private static boolean matchesArgumentType(KaSession session, KaVariableSignature<KaValueParameterSymbol> parameter,
@@ -155,6 +156,7 @@ public final class NativeSourceLookup {
             if (!isLiteral(literal) || !matchesLiteralType(session, variable.getReturnType(), literal)) return false;
         }
         var expressionType = session.getExpressionType(expression);
+        // A positional vararg signature exposes the element type.
         var parameterType = parameter.getReturnType();
         return matchesLiteralType(session, expressionType, literal)
                 && session.semanticallyEquals(expressionType, parameterType, KaSubtypingErrorTypePolicy.STRICT);
