@@ -8725,7 +8725,7 @@ def main():
         print(output.strip())
         # This group launches an isolated editor per file transport and panel case.
         execute([sys.executable, "parity/editor_vcs.py", "--evidence", str(LOGS / "editor-vcs.json")],
-                "editor-vcs", timeout=390)
+                "editor-vcs", timeout=420)
         print("editor-vcs: headless repository and file transport checks passed")
         advanced_vcs = execute([sys.executable, "parity/editor_vcs_advanced.py", "--evidence",
                                 str(LOGS / "editor-vcs-advanced.json")], "editor-vcs-advanced", timeout=300)

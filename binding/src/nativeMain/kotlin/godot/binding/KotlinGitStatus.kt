@@ -1009,7 +1009,7 @@ private fun checkoutPreflightRefused(reason: String): Boolean {
 private val remoteName = Regex("[A-Za-z0-9][A-Za-z0-9._-]{0,99}")
 
 private fun requiresFileRemoteEncoding(character: Char): Boolean =
-    character == '\t' || character == '\n' || character == '\u2028' || character == '\u2029' ||
+    character == '\t' || character == '\n' || character == '\u000b' || character == '\u000c' || character == '\u2028' || character == '\u2029' ||
         (character != ' ' && character.category == CharCategory.SPACE_SEPARATOR)
 
 private fun allowedFileRemote(url: String): String? {

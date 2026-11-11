@@ -806,6 +806,7 @@ def verify_transport(engine, scratch, extension_dir, *, bare_name="transport.git
     tab_path = "\t" in bare_name
     newline_path = "\n" in bare_name
     unicode_lines = "\u2028" in bare_name or "\u2029" in bare_name
+    ascii_controls = "\v" in bare_name or "\f" in bare_name
 
     def action(case, label, expected, *, grant=True, remote=bare):
         (project / "transport_action").write_text(label)
@@ -904,6 +905,21 @@ def verify_transport(engine, scratch, extension_dir, *, bare_name="transport.git
             ("literal-paragraph-separator-refused", approved.replace("%E2%80%A9", "\u2029")),
             ("lowercase-line-separator-refused", approved.replace("%E2%80%A8", "%e2%80%a8")),
             ("double-encoded-paragraph-separator-refused", approved.replace("%E2%80%A9", "%25E2%2580%25A9")),
+            ("encoded-separator-refused", approved.replace("/transport", "%2Ftransport", 1)),
+        ):
+            git(project, "config", "remote.transfer.url", url)
+            action(case, "Push", "refused push:")
+        git(project, "config", "remote.transfer.url", approved)
+    if ascii_controls:
+        approved = bare.resolve().as_uri()
+        assert "%0B" in approved and "%0C" in approved
+        for case, url in (
+            ("literal-vtab-refused", approved.replace("%0B", "\v")),
+            ("literal-formfeed-refused", approved.replace("%0C", "\f")),
+            ("lowercase-vtab-refused", approved.replace("%0B", "%0b")),
+            ("lowercase-formfeed-refused", approved.replace("%0C", "%0c")),
+            ("double-encoded-vtab-refused", approved.replace("%0B", "%250B")),
+            ("double-encoded-formfeed-refused", approved.replace("%0C", "%250C")),
             ("encoded-separator-refused", approved.replace("/transport", "%2Ftransport", 1)),
         ):
             git(project, "config", "remote.transfer.url", url)
@@ -1063,6 +1079,10 @@ def main() -> int:
         (unicode_lines_scratch / "home").mkdir(parents=True)
         unicode_lines_transport = verify_transport(engine, unicode_lines_scratch, args.extension_dir,
                                                   bare_name="transport\u2028line\u2029paragraph.git")
+        control_scratch = scratch / "ascii-control-file-remote"
+        (control_scratch / "home").mkdir(parents=True)
+        control_transport = verify_transport(engine, control_scratch, args.extension_dir,
+                                             bare_name="transport\vsegment\fremote.git")
         assert not list(scratch.rglob(FILE_SHELL_MARKER)), "file URL triggered shell substitution"
         untracked_preview = verify_untracked_preview(engine, scratch, args.extension_dir)
         selected_untracked = verify_selected_untracked_file(engine, scratch, args.extension_dir)
@@ -1127,6 +1147,7 @@ def main() -> int:
         "file_remote_encoded_tab_transport": tab_transport,
         "file_remote_encoded_newline_transport": newline_transport,
         "file_remote_encoded_unicode_lines_transport": unicode_lines_transport,
+        "file_remote_encoded_ascii_controls_transport": control_transport,
         "runs": {
             name: {"exit": result["exit"], "witness": [
                 line for line in result["output"].splitlines() if line.startswith(("VCS_", "[godot-kotlin] KotlinGitStatus", "ERROR:"))
