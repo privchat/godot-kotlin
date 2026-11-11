@@ -44,6 +44,7 @@ CLASS_MODIFIERS = re.compile(
 CLASS_ANNOTATION = re.compile(r"@[^\W\d]\w*(?:\.[^\W\d]\w*)*")
 BLOCK_COMMENT_DELIMITER = re.compile(r"/\*|\*/")
 SOURCE_HEADER_BYTES = 16_384
+LARGE_MIRROR_VERIFY_BYTES = 16 * 1024 * 1024
 GRADLE_ROOTS = ".godot/kotlin-source-roots.txt"
 KOTLIN_VERSION = re.compile(r'kotlin\("multiplatform"\) version "([^"]+)"')
 
@@ -756,12 +757,62 @@ def prioritize_sources(indexed, overlays, prefix, file_limit, depth_limit):
     return [indexed[index] for index in sorted(preferred, key=lambda index: priorities.get(index, 3 * depth_limit))]
 
 
+def mirror_snapshot_matches(expected, actual):
+    return (stat.S_ISREG(actual.st_mode) and os.path.samestat(expected, actual)
+            and (actual.st_size, actual.st_mtime_ns, actual.st_ctime_ns)
+            == (expected.st_size, expected.st_mtime_ns, expected.st_ctime_ns))
+
+
+def verified_mirror_digest(source):
+    metadata = source.metadata
+    try:
+        if not source.resource.startswith("res://") and source.path.resolve(strict=True) != source.path:
+            return None
+        fd = os.open(source.path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+        with os.fdopen(fd, "rb") as stream:
+            if not mirror_snapshot_matches(metadata, os.fstat(stream.fileno())):
+                return None
+            content = stream.read(metadata.st_size + 1)
+            if len(content) != metadata.st_size or not mirror_snapshot_matches(metadata, os.fstat(stream.fileno())):
+                return None
+        return hashlib.sha256(content).hexdigest()
+    except OSError:
+        return None
+
+
+def verified_large_mirrors(groups, deadline):
+    # Prefix matches only nominate candidates. Verify complete snapshots before
+    # duplicates can consume the active dependency graph's file slots.
+    remaining = LARGE_MIRROR_VERIFY_BYTES
+    duplicates = set()
+    for group in groups.values():
+        if len(group) < 2:
+            continue
+        seen = set()
+        for source in group:
+            if time.monotonic() >= deadline:
+                return duplicates
+            read_size = source.metadata.st_size + 1
+            if read_size > remaining:
+                break
+            remaining -= read_size
+            digest = verified_mirror_digest(source)
+            if digest is None:
+                continue
+            source.digest = digest
+            if digest in seen:
+                duplicates.add(source.path)
+            seen.add(digest)
+    return duplicates
+
+
 def project_sources(project, paths, scratch, overlays, configured="", prefix="", large=False, external_roots=(),
                     *, extra_bytes=False):
     excluded = set(paths)
     headers = [source_header(overlay.read_bytes(), complete_references=True) for overlay in overlays]
     indexed = []
     seen_small = set()
+    large_mirror_groups = defaultdict(list)
     seen_content = set()
     seen_paths = set()
     entries = 0
@@ -835,13 +886,18 @@ def project_sources(project, paths, scratch, overlays, configured="", prefix="",
                         if digest in seen_small:
                             continue
                         seen_small.add(digest)
-                    indexed.append(IndexedSource(candidate, resource, source_header(content), metadata, digest))
+                    source = IndexedSource(candidate, resource, source_header(content), metadata, digest)
+                    indexed.append(source)
+                    if large and metadata.st_size > SOURCE_HEADER_BYTES and len(content) == SOURCE_HEADER_BYTES + 1:
+                        key = (metadata.st_size, hashlib.sha256(content).digest())
+                        large_mirror_groups[key].append(source)
                 except OSError:
                     complete = False
                     continue
         covered_roots.add(root)
 
-    indexed = [source for source in indexed if source.digest not in seen_content]
+    duplicate_paths = verified_large_mirrors(large_mirror_groups, deadline)
+    indexed = [source for source in indexed if source.path not in duplicate_paths and source.digest not in seen_content]
     selected = {}
     file_limit, byte_limit, depth_limit = (768, 12 if extra_bytes else 6, 128) if large else (256, 2, 8)
     remaining = byte_limit * 1024 * 1024
