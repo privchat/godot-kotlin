@@ -12,12 +12,18 @@
 | Kotlin 分析与导航 | 在实际无头 CodeEdit 验证未保存代码、项目源码、Gradle 源集、匹配的 Native KLIB 源码和实参重载。作用域覆盖实例、lambda、已测初始化器、构造委托和默认参数。上下文扩展覆盖具体要求及由不变接收者位置或兼容的不变上下文参数确定的泛型要求，验证缺失、同层歧义和最近匹配。超过总文件预算时，索引优先纳入已追踪依赖。 | [编译器工具](../binding/compiler-tools/editor-completion/README.md)、[CodeEdit 探针](../logs/development/p5-277-analysis-codeedit-enabled.log) |
 | 调试与分析 | 已验证真实引擎内的断点、调用栈、已测局部值和单步。续行停点覆盖已验证的调用、分支、循环及跨行 `throw`、`return` 操作数，核对执行顺序与跳过路径。函数体及带源码的花括号块内，已初始化及在该路径上确定已赋值的可变标量可在续行停点读取更新值。 | [macOS 核销表](MACOS_SIGNOFF.md)、[续行局部值](../logs/development/p5-281-debugger-floating-arithmetic-locals.log) |
 | Git 与冲突 | 真实临时仓库覆盖状态、历史、差异、已授权传输、异树快进、分叉合并与原生合并面板。已测冲突支持预览和按端处理。多合并基的重叠重命名只接受所有实际祖先均与暂存对象和模式一致的布局。 | [VCS 流程](../logs/development/vcs-workflow.md)、[164 个协议用例](../logs/development/p5-274-vcs.json)、[HTTPS 验收](../logs/development/p5-280-vcs-advanced.json) |
-| 构建与交付 | 干净副本七步无头验收，Debug 与 Release 各运行 26 个产物内场景。核对 PCK、构建变体、Kotlin 源码隔离和 JVM 门禁。示例及历史发布归档另有实跑记录。 | [P5-291 验收](../logs/development/p5-291-signoff.json)、[发布归档验收](../logs/development/p5-223-release-verify.json) |
+| 构建与交付 | 干净副本七步无头验收，Debug 与 Release 各运行 26 个产物内场景。核对 PCK、构建变体、Kotlin 源码隔离和 JVM 门禁。示例及历史发布归档另有实跑记录。 | [P5-292 验收](../logs/development/p5-292-signoff.json)、[发布归档验收](../logs/development/p5-223-release-verify.json) |
 | C# 对照 | 锁定的官方 .NET 版本执行四个共享探针，27 条行为输出一致。矩阵当前为 71 完整、12 部分、0 阻塞、5 范围外。 | [C# 参照](../logs/development/csharp-reference.json)、[对等矩阵](CSHARP_PARITY_MATRIX.md) |
 
 验收规则见 [SPEC](SPEC.md)，后续工作见 [TODO](../TODO.md)。
 
 ## 近期交付批次
+
+- [x] **P5-292 统一无头验收**。功能提交 `296f2903` 在干净副本通过七步。Debug 和 Release 各通过 26 个包内场景，PCK 摘要一致。Debug 包核对 28 个停点及全部局部变量，Release 按模板约定拒绝断点调试。见 [验收索引](../logs/development/p5-292-signoff.json)和[七步记录](../logs/development/p5-292-ci.json)。
+- [x] **P5-292 有界位置变参跳转**。真实 CodeEdit 核对有 String 竞争签名的 Int 位置变参及其后的命名尾参。启用、FIR 基线、超预算三组均通过。17 项直接编译器对照另核对 String 重载和省略默认尾参，答案一致。展开、空变参、命名数组、混合元素和超过两个实参保留已有路径。见 [启用](../logs/development/p5-292-analysis-vararg-enabled.log)、[基线](../logs/development/p5-292-analysis-vararg-baseline.log)、[超预算](../logs/development/p5-292-analysis-vararg-overbudget.log)、[对照](../logs/development/p5-292-analysis-vararg-comparison.log)和[边界](../logs/development/p5-292-analysis-vararg-limits.log)。
+- [x] **P5-292 纯无主体 when 续行断点**。带 `else` 的无主体 `when` 在守卫为已覆盖的布尔形参、常量或短路组合且各臂可证明纯时用于 Int 区间端点或 Char 的 `when` 主体与标签，核对首个匹配和跳过顺序。实测十四次局部值刷新与十四次回退，不透明守卫和分支回调按原语义调用。修前修后场景值一致。见 [修前](../logs/development/p5-292-debugger-red.log)、[修后](../logs/development/p5-292-debugger-focused.log)和[统一回归](../logs/development/p5-292-debugger-subjectless-value-locals.log)。
+- [x] **P5-292 非空 Int64 二维列表与行字典无损编辑**。可写二维列表以及 String、Int64 键字典显式启用十进制编辑，验证完整 Int64 精度、NIL 与错型拒绝、空行类型、撤销重做、保存回读和清理。原有可空与枚举行编辑回归通过。218 项生成器拒绝例通过。见 [Inspector](../logs/development/p5-292-nonnull-int64-rows-inspector.log)、[运行时](../logs/development/p5-292-nonnull-int64-rows-runtime.log)、[生成器](../logs/development/p5-292-generator.json)和[覆盖门禁](../logs/development/p5-292-coverage.log)。
+- [x] **P5-292 文件末尾换行历史差异**。实测末尾换行新增与删除，标记附于对应的原生面板差异行，核对增删行号和顺序。查询前后仓库分支、索引与工作区状态一致。见 [修前](../logs/development/p5-292-vcs-eof-red.log)、[面板实跑](../logs/development/p5-292-vcs-eof-render.log)和[统一回归](../logs/development/p5-292-vcs-file-remotes.json)。
 
 - [x] **P5-291 统一无头验收**。功能提交 `c77a3bb6` 在干净副本通过七步。Debug 和 Release 各通过 26 个包内场景，PCK 摘要一致。Debug 包核对 28 个停点及全部局部变量，Release 按模板约定拒绝断点调试。见 [验收索引](../logs/development/p5-291-signoff.json)和[七步记录](../logs/development/p5-291-ci.json)。
 - [x] **P5-291 大型镜像提前去重**。扩展索引在依赖排序前完整核对相同大小和头部摘要的候选。真实 CodeEdit 使用 800 份各 17,148 字节的镜像，旧版耗尽图排序名额后缺少目标，新版在 768 文件、6 MiB 档位补全第 90 层继承成员。相同头部而尾部不同、读取不稳定和预算未覆盖的候选均保留。16 MiB 额外读取与既有四秒扫描时限一并核对。见 [修前](../logs/development/p5-291-index-mirrors-red.log)、[修后](../logs/development/p5-291-index-mirrors-green.log)和[候选对照](../logs/development/p5-291-index-mirrors-selection.log)。

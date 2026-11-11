@@ -66,6 +66,8 @@ python3 parity/editor_vcs_protocols.py --evidence logs/development/editor-vcs-pr
 
 P5-291 历史面板实测 Git 子模块指针新增、更新和删除。历史查询固定使用短格式，显示对应的提交对象 ID，并保留删除路径标题。探针以未检出的指针和相反的仓库 diff 配置运行，核对分支、暂存区、工作区和子模块目录。见 [历史面板验收](p5-291-vcs-gitlinks.json)。
 
+P5-292 历史面板实测同一提交中分别新增、删除末尾换行的两个文件。Git 的缺少末尾换行标记显示在对应增删行内，行号和区块计数仍对应 Git 文本。见 [历史面板验收](p5-292-vcs-eof.json)。
+
 探针检查真实提交列表和差异面板、活跃 VCS 对象的 GDExtension 重载及状态恢复、明确授权后的暂存、提交、同树分支切换和文件远端配置、无授权时的拒绝、已有索引锁的保留，以及上一轮的仓库边界和游戏模式隔离。缓冲区探针通过类型化调用和动态调用读取同一份未保存的 `TextEdit` 文本，核对返回结构、相同文本、拒绝路径以及磁盘和索引保持原样。脚本通过后才生成本轮证据文件。
 
 HTTPS 和异树切换的独立复跑命令为 `python3 parity/editor_vcs_advanced.py --evidence /tmp/vcs-advanced.json`。探针使用一次性 TLS Git 服务、凭据和仓库。

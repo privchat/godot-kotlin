@@ -1,0 +1,14 @@
+two_int old=KOTLIN_ANALYSIS_CODEEDIT declined new=KOTLIN_ANALYSIS_CODEEDIT selected indexed answer_equal=True expected=1 pick indexed-0.kt 3
+two_string old=KOTLIN_ANALYSIS_CODEEDIT declined new=KOTLIN_ANALYSIS_CODEEDIT selected indexed answer_equal=True expected=1 pick indexed-0.kt 2
+named_tail old=KOTLIN_ANALYSIS_CODEEDIT declined new=KOTLIN_ANALYSIS_CODEEDIT selected indexed answer_equal=True expected=1 namedTail indexed-0.kt 4
+default_tail old=KOTLIN_ANALYSIS_CODEEDIT declined new=KOTLIN_ANALYSIS_CODEEDIT selected indexed answer_equal=True expected=1 defaultTail indexed-0.kt 5
+local_val old=KOTLIN_ANALYSIS_CODEEDIT declined new=KOTLIN_ANALYSIS_CODEEDIT selected indexed answer_equal=True expected=1 namedTail indexed-0.kt 4
+empty_vararg old=KOTLIN_ANALYSIS_CODEEDIT declined new=KOTLIN_ANALYSIS_CODEEDIT declined answer_equal=True expected=1 emptyOnly indexed-0.kt 6
+nullable_element old=KOTLIN_ANALYSIS_CODEEDIT declined new=KOTLIN_ANALYSIS_CODEEDIT declined answer_equal=True expected=1 nullable indexed-0.kt 7
+spread old= new= answer_equal=True expected=1 pick indexed-0.kt 3
+named_array old=KOTLIN_ANALYSIS_CODEEDIT declined new=KOTLIN_ANALYSIS_CODEEDIT declined answer_equal=True expected=1 pick indexed-0.kt 3
+computed old=KOTLIN_ANALYSIS_CODEEDIT declined new=KOTLIN_ANALYSIS_CODEEDIT declined answer_equal=True expected=1 pick indexed-0.kt 3
+missing_tail old=KOTLIN_ANALYSIS_CODEEDIT declined new=KOTLIN_ANALYSIS_CODEEDIT declined answer_equal=True expected=no_answer
+unknown_tail old=KOTLIN_ANALYSIS_CODEEDIT declined new=KOTLIN_ANALYSIS_CODEEDIT declined answer_equal=True expected=no_answer
+ambiguous old=KOTLIN_ANALYSIS_CODEEDIT declined new=KOTLIN_ANALYSIS_CODEEDIT declined answer_equal=True expected=no_answer
+legacy_normal old=KOTLIN_ANALYSIS_CODEEDIT selected indexed new=KOTLIN_ANALYSIS_CODEEDIT selected indexed answer_equal=True expected=1 legacy indexed-0.kt 10

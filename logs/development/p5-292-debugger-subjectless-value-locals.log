@@ -1,0 +1,417 @@
+[godot-kotlin] entry ok, godot=Godot Engine v4.8.beta2.official
+Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
+
+[godot-kotlin] abi witness: ObjectID=8 CaretInfo=40 variant=24 slot=32 real_t=float
+[godot-kotlin] registered NativeHello
+[godot-kotlin] registered NativeNode2D : Node2D
+[godot-kotlin] registered NativeCounter : RefCounted
+[godot-kotlin] registered NativeSprite : Sprite2D
+[godot-kotlin] registered KotlinScriptLanguage : ScriptLanguageExtension
+[godot-kotlin] language registered as 'Kotlin' (extension 'kt')
+[godot-kotlin] registered KotlinScript : ScriptExtension
+[godot-kotlin] KotlinScript registered (parent ScriptExtension), base script probe unavailable
+[godot-kotlin] registered KotlinFormatLoader : ResourceFormatLoader
+[godot-kotlin] KotlinFormatLoader registered (parent ResourceFormatLoader)
+[godot-kotlin] registered KotlinFormatSaver : ResourceFormatSaver
+[godot-kotlin] automatic Kotlin resource loader started
+BREAK_ANSWER outer:probe:3:true state=script=BreakStore label=under-debugger hits=6
+BREAK_TALLY 15
+BREAK_DEFERRED 41
+BREAK_WRAPPED 12
+BREAK_BRANCH_ASSIGNED 1007
+BREAK_WHEN_ASSIGNED 101
+BREAK_COMPOUND 160
+BREAK_STRUCTURED [1050, 1157, 999]
+BREAK_CONDITIONS [115, 120, 999]
+BREAK_CONTINUATIONS ["5:72:14:BC:psfr", "5:72:14:fallback:psfre"]
+BREAK_INLINE_CONTINUATIONS ["0:false:true:5:a", "early:in", "4:true:true:5:ilboa"]
+BREAK_CALLABLE_CONTINUATIONS ["length:5:4:6:false:true:brsr", "length:5:4:6:true:true:brslsr"]
+BREAK_TYPE_CONTINUATIONS ["null:false:true:-1:cin", "abc:true:false:3:cins"]
+BREAK_SYNTHETIC_CONTINUATIONS ["skipped", "interpolated:2/3:plri"]
+BREAK_INDEXED_CONTINUATIONS ["4:", "6:xv"]
+BREAK_INDEXED_UPDATES ["20:-1:-1:-1:-1:", "2:3:3:1:1:abcdefghijkl"]
+BREAK_SPLIT_ELVIS ["present:s", "replacement:sf"]
+BREAK_SPLIT_OPERATORS ["false:true:null:8:acr", "true:true:EXT:3:abcdr"]
+BREAK_OPERATOR_TRIVIA ["replacement:11:rfr", "ext:3:rr"]
+BREAK_TRAILING_OPERATORS ["replacement:11:rfr", "ext:3:rr"]
+BREAK_UNBRACED_OPERATORS ["3:5:bd", "-2:4:ac"]
+BREAK_UNBRACED_LOOPS ["1:1:wbd", "3:2:wawawbdbdcc"]
+BREAK_LOOP_HEADER_AND_DESTRUCTURING ["1:1:xby", "3:2:xaxaxbybylrzlrz"]
+BREAK_FOR_SOURCES ["0:rvih", "6:rvihnhnh"]
+BREAK_THROW_SOURCES ["snf", "sacf", "sbcf"]
+BREAK_RETURN_SOURCES ["0:0:snlf", "1:2:sabf", "3:4:scdlf"]
+BREAK_CONTINUATION_LIVE_LOCALS 24
+BREAK_CONTINUATION_SCOPED_LOCALS 73
+BREAK_CONTINUATION_DELAYED_LOCALS 23
+BREAK_CONTINUATION_CAPTURED_LOCALS 41
+BREAK_CONTINUATION_SCOPE_FUNCTION_LOCALS 396
+BREAK_CONTINUATION_CUSTOM_INLINE_LOCALS 79
+BREAK_CONTINUATION_CROSS_FILE_LOCALS 98
+BREAK_CONTINUATION_BRANCH_INLINE_LOCALS [34, 32]
+BREAK_CONTINUATION_NESTED_BRANCH_INLINE_LOCALS [34, 35, 40]
+BREAK_CONTINUATION_COMPUTED_GUARD_LOCALS [36, 31, 30, 33]
+BREAK_CONTINUATION_SUBJECT_GUARD_LOCALS [32, 37, 41]
+BREAK_CONTINUATION_GROUPED_SUBJECT_LOCALS [79, 76, 82]
+BREAK_CONTINUATION_RANGE_SUBJECT_LOCALS [32, 34, 39, 48, 51]
+BREAK_CONTINUATION_BUILTIN_RANGE_LOCALS [136, 145, 151, 144]
+BREAK_CONTINUATION_PARAMETER_RANGE_LOCALS [155, 157, 170, 171, 166]
+BREAK_CONTINUATION_TYPE_SUBJECT_LOCALS [32, 45, 38, 47]
+BREAK_CONTINUATION_COMPUTED_RANGE_LOCALS [32, 34, 39, 48, 51, 44]
+BREAK_CONTINUATION_REIFIED_SUBJECT_LOCALS [32, 45, 38, 35]
+BREAK_CONTINUATION_PRODUCT_RANGE_LOCALS [80, 73, 75, 80, 85]
+BREAK_CONTINUATION_DIVISION_RANGE_LOCALS [129, 134, 139]
+BREAK_CONTINUATION_BITWISE_RANGE_LOCALS [80, 77, 77, 79, 84, 89]
+BREAK_CONTINUATION_SHIFT_RANGE_LOCALS [136, 133, 131, 133, 138, 141, 146]
+BREAK_CONTINUATION_CONVERSION_RANGE_LOCALS [135, 132, 130, 134, 139, 141, 146]
+BREAK_CONTINUATION_RELATION_GUARD_LOCALS [136, 133, 131, 134, 139, 141, 157]
+BREAK_CONTINUATION_EQUALITY_GUARD_LOCALS [136, 133, 131, 138, 135, 145, 153]
+BREAK_CONTINUATION_BOOLEAN_CHAR_GUARD_LOCALS [135, 136, 137, 138, 143, 144, 152]
+BREAK_CONTINUATION_PRIMITIVE_NULL_GUARD_LOCALS [137, 138, 139, 140, 141, 142, 154]
+BREAK_CONTINUATION_COMPUTED_SUBJECT_LOCALS [138, 131, 136, 137, 134, 139, 155]
+BREAK_CONTINUATION_COMPUTED_LABEL_LOCALS [150, 147, 148, 141, 158, 151, 143]
+BREAK_CONTINUATION_PARAMETERIZED_REIFIED_LOCALS [182, 183, 176, 185, 178, 203, 199]
+BREAK_CONTINUATION_MIXED_INTEGER_RANGE_LOCALS [134, 131, 132, 133, 134, 139, 151]
+BREAK_CONTINUATION_MIXED_QUOTIENT_RANGE_LOCALS [130, 131, 136, 137, 138, 143, 155]
+BREAK_CONTINUATION_COMPUTED_CHAR_RANGE_LOCALS [149, 138, 139, 140, 145, 158, 158]
+BREAK_CONTINUATION_COMPUTED_CHAR_CASES_LOCALS [149, 154, 139, 160, 157, 158, 142]
+BREAK_CONTINUATION_COMPUTED_BOOLEAN_CASES_LOCALS [136, 142, 134, 156, 140, 142, 142]
+BREAK_CONTINUATION_SUBJECTLESS_TYPE_GUARD_LOCALS [133, 150, 143, 156, 141, 154, 150]
+BREAK_CONTINUATION_EAGER_BOOLEAN_GUARD_LOCALS [148, 165, 162, 159, 148, 165, 166]
+BREAK_CONTINUATION_CHAR_RELATION_GUARD_LOCALS [137, 142, 139, 148, 153, 154, 154]
+BREAK_CONTINUATION_CHAR_CONVERSION_LOCALS [137, 138, 135, 148, 153, 158, 158]
+BREAK_CONTINUATION_FLOATING_GUARD_LOCALS [141, 138, 135, 136, 153, 154, 154]
+BREAK_CONTINUATION_FLOATING_SUBJECT_LOCALS [153, 150, 134, 135, 161, 142, 159]
+BREAK_CONTINUATION_FLOATING_ARITHMETIC_LOCALS [137, 138, 139, 136, 157, 154, 158]
+BREAK_CONTINUATION_FLOATING_CONVERSION_LOCALS [153, 150, 135, 136, 153, 158, 158]
+BREAK_CONTINUATION_FLOATING_INTEGER_LOCALS [145, 150, 159, 148, 161, 150, 162]
+BREAK_CONTINUATION_INTEGER_FLOATING_LOCALS [153, 150, 151, 148, 157, 150, 158]
+BREAK_CONTINUATION_NARROW_INTEGER_LOCALS [141, 154, 155, 156, 157, 154, 154]
+BREAK_CONTINUATION_SMALL_FLOATING_LOCALS [133, 154, 139, 156, 141, 150, 150]
+BREAK_CONTINUATION_MASKED_DIVISOR_LOCALS [207, 220, 237, 238, 223, 244, 240]
+BREAK_CONTINUATION_SHIFT_DIVISOR_LOCALS [231, 236, 209, 210, 227, 244, 228]
+BREAK_CONTINUATION_AND_DIVISOR_LOCALS [219, 236, 213, 218, 219, 240, 224]
+BREAK_CONTINUATION_CONDITIONAL_VALUE_LOCALS [240, 240, 210, 238, 240, 240, 245]
+BREAK_CONTINUATION_SHORT_CIRCUIT_VALUE_LOCALS [240, 239, 210, 238, 236, 239, 242]
+
+Debugger Break, Reason: 'Breakpoint'
+*Frame 0 - res://scripts/break_store.kt:2616 in function 'kotlin_continuation_subjectless_value_locals'
+Enter "help" for assistance.
+debug> n: 0
+value: 0
+calls: 1
+count: 13
+delta: 7
+debug>
+Debugger Break, Reason: 'Breakpoint'
+*Frame 0 - res://scripts/break_store.kt:2626 in function 'kotlin_continuation_subjectless_value_locals'
+Enter "help" for assistance.
+debug> n: 0
+value: 0
+calls: 2
+first: 34
+count: 19
+delta: 7
+debug>
+Debugger Break, Reason: 'Breakpoint'
+*Frame 0 - res://scripts/break_store.kt:2637 in function 'kotlin_continuation_subjectless_value_locals'
+Enter "help" for assistance.
+debug> n: 0
+value: 0
+calls: 2
+first: 34
+second: 47
+reads: 0
+count: 29
+delta: 2
+debug>
+Debugger Break, Reason: 'Breakpoint'
+*Frame 0 - res://scripts/break_store.kt:2648 in function 'kotlin_continuation_subjectless_value_locals'
+Enter "help" for assistance.
+debug> n: 0
+value: 0
+calls: 3
+first: 34
+second: 47
+reads: 0
+third: 68
+armReads: 0
+count: 37
+delta: 2
+debug>
+Debugger Break, Reason: 'Breakpoint'
+*Frame 0 - res://scripts/break_store.kt:2616 in function 'kotlin_continuation_subjectless_value_locals'
+Enter "help" for assistance.
+debug> n: 1
+value: 1
+calls: 1
+count: 13
+delta: 7
+debug>
+Debugger Break, Reason: 'Breakpoint'
+*Frame 0 - res://scripts/break_store.kt:2626 in function 'kotlin_continuation_subjectless_value_locals'
+Enter "help" for assistance.
+debug> n: 1
+value: 1
+calls: 2
+first: 34
+count: 19
+delta: 7
+debug>
+Debugger Break, Reason: 'Breakpoint'
+*Frame 0 - res://scripts/break_store.kt:2637 in function 'kotlin_continuation_subjectless_value_locals'
+Enter "help" for assistance.
+debug> n: 1
+value: 1
+calls: 2
+first: 34
+second: 47
+reads: 1
+count: 29
+delta: 2
+debug>
+Debugger Break, Reason: 'Breakpoint'
+*Frame 0 - res://scripts/break_store.kt:2648 in function 'kotlin_continuation_subjectless_value_locals'
+Enter "help" for assistance.
+debug> n: 1
+value: 1
+calls: 3
+first: 34
+second: 47
+reads: 1
+third: 68
+armReads: 0
+count: 37
+delta: 2
+debug>
+Debugger Break, Reason: 'Breakpoint'
+*Frame 0 - res://scripts/break_store.kt:2616 in function 'kotlin_continuation_subjectless_value_locals'
+Enter "help" for assistance.
+debug> n: 2
+value: 2
+calls: 1
+count: 11
+delta: 7
+debug>
+Debugger Break, Reason: 'Breakpoint'
+*Frame 0 - res://scripts/break_store.kt:2626 in function 'kotlin_continuation_subjectless_value_locals'
+Enter "help" for assistance.
+debug> n: 2
+value: 2
+calls: 2
+first: 30
+count: 17
+delta: 7
+debug>
+Debugger Break, Reason: 'Breakpoint'
+*Frame 0 - res://scripts/break_store.kt:2637 in function 'kotlin_continuation_subjectless_value_locals'
+Enter "help" for assistance.
+debug> n: 2
+value: 2
+calls: 2
+first: 30
+second: 43
+reads: 0
+count: 23
+delta: 2
+debug>
+Debugger Break, Reason: 'Breakpoint'
+*Frame 0 - res://scripts/break_store.kt:2648 in function 'kotlin_continuation_subjectless_value_locals'
+Enter "help" for assistance.
+debug> n: 2
+value: 2
+calls: 3
+first: 30
+second: 43
+reads: 0
+third: 56
+armReads: 0
+count: 31
+delta: 2
+debug>
+Debugger Break, Reason: 'Breakpoint'
+*Frame 0 - res://scripts/break_store.kt:2616 in function 'kotlin_continuation_subjectless_value_locals'
+Enter "help" for assistance.
+debug> n: 3
+value: 3
+calls: 1
+count: 11
+delta: 7
+debug>
+Debugger Break, Reason: 'Breakpoint'
+*Frame 0 - res://scripts/break_store.kt:2626 in function 'kotlin_continuation_subjectless_value_locals'
+Enter "help" for assistance.
+debug> n: 3
+value: 3
+calls: 2
+first: 30
+count: 17
+delta: 7
+debug>
+Debugger Break, Reason: 'Breakpoint'
+*Frame 0 - res://scripts/break_store.kt:2637 in function 'kotlin_continuation_subjectless_value_locals'
+Enter "help" for assistance.
+debug> n: 3
+value: 3
+calls: 2
+first: 30
+second: 43
+reads: 1
+count: 29
+delta: 2
+debug>
+Debugger Break, Reason: 'Breakpoint'
+*Frame 0 - res://scripts/break_store.kt:2648 in function 'kotlin_continuation_subjectless_value_locals'
+Enter "help" for assistance.
+debug> n: 3
+value: 3
+calls: 3
+first: 30
+second: 43
+reads: 1
+third: 68
+armReads: 1
+count: 37
+delta: 2
+debug>
+Debugger Break, Reason: 'Breakpoint'
+*Frame 0 - res://scripts/break_store.kt:2616 in function 'kotlin_continuation_subjectless_value_locals'
+Enter "help" for assistance.
+debug> n: 4
+value: 4
+calls: 1
+count: 13
+delta: 7
+debug>
+Debugger Break, Reason: 'Breakpoint'
+*Frame 0 - res://scripts/break_store.kt:2626 in function 'kotlin_continuation_subjectless_value_locals'
+Enter "help" for assistance.
+debug> n: 4
+value: 4
+calls: 2
+first: 34
+count: 17
+delta: 7
+debug>
+Debugger Break, Reason: 'Breakpoint'
+*Frame 0 - res://scripts/break_store.kt:2637 in function 'kotlin_continuation_subjectless_value_locals'
+Enter "help" for assistance.
+debug> n: 4
+value: 4
+calls: 2
+first: 34
+second: 43
+reads: 0
+count: 29
+delta: 2
+debug>
+Debugger Break, Reason: 'Breakpoint'
+*Frame 0 - res://scripts/break_store.kt:2648 in function 'kotlin_continuation_subjectless_value_locals'
+Enter "help" for assistance.
+debug> n: 4
+value: 4
+calls: 3
+first: 34
+second: 43
+reads: 0
+third: 68
+armReads: 0
+count: 37
+delta: 2
+debug>
+Debugger Break, Reason: 'Breakpoint'
+*Frame 0 - res://scripts/break_store.kt:2616 in function 'kotlin_continuation_subjectless_value_locals'
+Enter "help" for assistance.
+debug> n: 5
+value: 5
+calls: 1
+count: 11
+delta: 7
+debug>
+Debugger Break, Reason: 'Breakpoint'
+*Frame 0 - res://scripts/break_store.kt:2626 in function 'kotlin_continuation_subjectless_value_locals'
+Enter "help" for assistance.
+debug> n: 5
+value: 5
+calls: 2
+first: 30
+count: 17
+delta: 7
+debug>
+Debugger Break, Reason: 'Breakpoint'
+*Frame 0 - res://scripts/break_store.kt:2637 in function 'kotlin_continuation_subjectless_value_locals'
+Enter "help" for assistance.
+debug> n: 5
+value: 5
+calls: 2
+first: 30
+second: 43
+reads: 1
+count: 29
+delta: 2
+debug>
+Debugger Break, Reason: 'Breakpoint'
+*Frame 0 - res://scripts/break_store.kt:2648 in function 'kotlin_continuation_subjectless_value_locals'
+Enter "help" for assistance.
+debug> n: 5
+value: 5
+calls: 3
+first: 30
+second: 43
+reads: 1
+third: 68
+armReads: 1
+count: 31
+delta: 2
+debug>
+Debugger Break, Reason: 'Breakpoint'
+*Frame 0 - res://scripts/break_store.kt:2616 in function 'kotlin_continuation_subjectless_value_locals'
+Enter "help" for assistance.
+debug> n: 6
+value: 6
+calls: 1
+count: 13
+delta: 7
+debug>
+Debugger Break, Reason: 'Breakpoint'
+*Frame 0 - res://scripts/break_store.kt:2626 in function 'kotlin_continuation_subjectless_value_locals'
+Enter "help" for assistance.
+debug> n: 6
+value: 6
+calls: 2
+first: 34
+count: 19
+delta: 7
+debug>
+Debugger Break, Reason: 'Breakpoint'
+*Frame 0 - res://scripts/break_store.kt:2637 in function 'kotlin_continuation_subjectless_value_locals'
+Enter "help" for assistance.
+debug> n: 6
+value: 6
+calls: 2
+first: 34
+second: 47
+reads: 0
+count: 29
+delta: 2
+debug>
+Debugger Break, Reason: 'Breakpoint'
+*Frame 0 - res://scripts/break_store.kt:2648 in function 'kotlin_continuation_subjectless_value_locals'
+Enter "help" for assistance.
+debug> n: 6
+value: 6
+calls: 3
+first: 34
+second: 47
+reads: 0
+third: 68
+armReads: 0
+count: 37
+delta: 2
+debug> BREAK_CONTINUATION_SUBJECTLESS_VALUE_LOCALS [238, 240, 208, 235, 238, 225, 244]
+BREAK_BRANCHES ["big:4:33", "small:0:33", "negative"]
+BREAK_RESULT failures=0
+[godot-kotlin] automatic Kotlin resource loader stopped: created=1 freed=1
+[godot-kotlin] Kotlin resource savers at shutdown: created=0 freed=0 reclaimed=0
+[godot-kotlin] script counters: created=1 freed=1 recreated=0 instance_create=1 instance_create_fail=0 base_refused=0 instance_free=1 notification=2 ready=0 user_notification=0 user_notification_fail=0 last_notification=3 has_method=0 call=690 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=0 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=343 table_miss=347 hits=kotlin_branch_assigned:1,kotlin_branches:3,kotlin_callable_continuations:2,kotlin_compound:1,kotlin_condition_sites:3,kotlin_continuation_and_divisor_locals:7,kotlin_continuation_bitwise_range_locals:6,kotlin_continuation_boolean_char_guard_locals:7,kotlin_continuation_branch_inline_locals:2,kotlin_continuation_builtin_range_locals:4,kotlin_continuation_captured_locals:1,kotlin_continuation_char_conversion_locals:7,kotlin_continuation_char_relation_guard_locals:7,kotlin_continuation_computed_boolean_cases_locals:7,kotlin_continuation_computed_char_cases_locals:7,kotlin_continuation_computed_char_range_locals:7,kotlin_continuation_computed_guard_locals:4,kotlin_continuation_computed_label_locals:7,kotlin_continuation_computed_range_locals:6,kotlin_continuation_computed_subject_locals:7,kotlin_continuation_conditional_value_locals:7,kotlin_continuation_conversion_range_locals:7,kotlin_continuation_cross_file_locals:1,kotlin_continuation_custom_inline_locals:1,kotlin_continuation_delayed_locals:1,kotlin_continuation_division_range_locals:3,kotlin_continuation_eager_boolean_guard_locals:7,kotlin_continuation_equality_guard_locals:7,kotlin_continuation_floating_arithmetic_locals:7,kotlin_continuation_floating_conversion_locals:7,kotlin_continuation_floating_guard_locals:7,kotlin_continuation_floating_integer_locals:7,kotlin_continuation_floating_subject_locals:7,kotlin_continuation_grouped_subject_locals:3,kotlin_continuation_integer_floating_locals:7,kotlin_continuation_live_locals:1,kotlin_continuation_masked_divisor_locals:7,kotlin_continuation_mixed_integer_range_locals:7,kotlin_continuation_mixed_quotient_range_locals:7,kotlin_continuation_narrow_integer_locals:7,kotlin_continuation_nested_branch_inline_locals:3,kotlin_continuation_parameter_range_locals:5,kotlin_continuation_parameterized_reified_locals:7,kotlin_continuation_primitive_null_guard_locals:7,kotlin_continuation_product_range_locals:5,kotlin_continuation_range_subject_locals:5,kotlin_continuation_reified_subject_locals:4,kotlin_continuation_relation_guard_locals:7,kotlin_continuation_scope_function_locals:1,kotlin_continuation_scoped_locals:1,kotlin_continuation_shift_divisor_locals:7,kotlin_continuation_shift_range_locals:7,kotlin_continuation_short_circuit_value_locals:7,kotlin_continuation_sites:2,kotlin_continuation_small_floating_locals:7,kotlin_continuation_subject_guard_locals:3,kotlin_continuation_subjectless_type_guard_locals:7,kotlin_continuation_subjectless_value_locals:7,kotlin_continuation_type_subject_locals:4,kotlin_deferred:1,kotlin_for_sources:2,kotlin_indexed_continuations:2,kotlin_indexed_updates:2,kotlin_inline_continuation:3,kotlin_inner:1,kotlin_loop_header_and_destructuring:2,kotlin_operator_trivia:2,kotlin_outer:1,kotlin_return_sources:3,kotlin_split_elvis:2,kotlin_split_operators:2,kotlin_state:1,kotlin_structured_body:3,kotlin_synthetic_continuations:2,kotlin_tally:1,kotlin_throw_sources:3,kotlin_trailing_operators:2,kotlin_type_continuations:2,kotlin_unbraced_loops:2,kotlin_unbraced_operators:2,kotlin_when_assigned:1,kotlin_wrapped:1 miss_names=call:343,get:3,set:1 arg_reads=347 dispatch_error=347 instances_alive=0 err_invalid_method=347 err_invalid_argument=0 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=0 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=1 ref_take_fail=0 ref_release=3 ref_destroy=2 pending_release=0 ref_bind_fail=0] owned[owned_open=0 owned_released=0 owned_dropped_on_free=0 owned_gone=0 owned_live=0] conn[conn_created=0 conn_open=0 conn_disconnected=0 conn_dropped_on_free=0 conn_refused_connect=0 conn_live=0 conn_calls=0 conn_miss=0 conn_dead_owner=0 conn_bad_arg=0 conn_engine_freed=0 conn_bind_fail=0 conn_handouts=0 conn_handout_drops=0 conn_handout_live=0 conn_slot_bad=0 cb_held=0 cb_held_drops=0 cb_hold_fail=0 cb_held_live=0 cb_borrowed=1 cb_invoke=1 cb_invoke_fail=0 cb_stale=0 cb_elem_copies=0 cb_elem_drops=0 cb_elem_live=0] ref_empty=0 ref_hit=0 prop_set=1 prop_get=3 prop_list=0 prop_free=0 prop_type=0 prop_validate=0 can_revert=0 get_revert=0 prop_miss=0 prop_set_ok=1 prop_set_fail=0 prop_get_ok=3 prop_get_fail=0 method_get_ok=0 method_get_fail=0 signal_get_ok=0 signal_get_fail=0 arity_ok=0 arity_miss=0 arity_ambiguous=0 nil_args=2 new_ok=1 new_fail=0 api_owned_return=0 defaults_applied=0 variant_longs=3 slot_alloc=187606 slot_destroyed=187606 slot_destroy_skipped=0 slot_destroy_repeat=0 slot_return_carved=3 slot_return_unconstructed=0 props=continuationTrace:3,label:1 method_list=0 method_free=0 signal_list=0 signal_appended=0 has_signal=0 has_signal_true=0 container_fail=0 name_fail=0 obj_gone=0 typed_array_fail=0 typed_dict_fail=0 prop_get_dead=0 prop_lease_fail=0 prop_reconcile_take=0 prop_reconcile_drop=0 prop_reconcile_fail=0 prop_reconcile_skip=0 prop_write_take=0 prop_write_release=0 prop_write_detached=0 prop_settle_changed=0 prop_container_take=0 prop_container_release=0 prop_container_attach=0 prop_container_detach=0 prop_container_raw=0 prop_container_unheld=0 prop_take_dead=0 prop_write_raw_refused=0 sig_emits=0 sig_emit_refused=0 sig_emit_quiet=0 sig_emit_handler_failed=0 user_prop_fallback=0 user_prop_fallback_miss=0 sig_emit_deferred=0 sig_reads=0 sig_arg_refused=0 script_methods=0 script_methods_appended=0 null_instance=0 last_create_error=0 unbound=0 api_call_refused=0 api_call_arity_refused=0 api_editor_refused=0 bind_ok=1 bind_miss=0 bind_miss_names=
+[godot-kotlin] language counters: name=Kotlin type=KotlinScript ext=kt alt=false init=1 finish=1 frame=1 thread_enter=0 thread_exit=0 name_calls=1 type_calls=1 ext_calls=1 null_instance=0 register_error=0 unregister_error=-1 second_unregister=-1
+[godot-kotlin] unregister_script_language returned 0
