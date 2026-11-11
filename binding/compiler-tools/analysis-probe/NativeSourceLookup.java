@@ -64,7 +64,7 @@ public final class NativeSourceLookup {
             var resolved = session.resolveCall(call);
             if (resolved == null || !(resolved.getSignature().getSymbol() instanceof KaNamedFunctionSymbol symbol)
                     || symbol.isSuspend() || symbol.getReceiverParameter() != null
-                    || !symbol.getTypeParameters().isEmpty() || symbol.getValueParameters().size() != arguments.size()
+                    || !symbol.getTypeParameters().isEmpty() || symbol.getValueParameters().size() > 2
                     || !matchesArguments(session, resolved, arguments)
                     || !symbol.getContextParameters().isEmpty()
                     || !(symbol.getPsi() instanceof KtNamedFunction declaration)
@@ -131,7 +131,9 @@ public final class NativeSourceLookup {
                     || label != null && !label.getAsName().equals(parameter.getSymbol().getName())
                     || !matchesArgumentType(session, parameter, expression)) return false;
         }
-        return true;
+        return call.getSignature().getValueParameters().stream().allMatch(parameter ->
+                !parameter.getSymbol().isVararg()
+                        && (seen.contains(parameter.getSymbol()) || parameter.getSymbol().getHasDefaultValue()));
     }
 
     private static boolean matchesArgumentType(KaSession session, KaVariableSignature<KaValueParameterSymbol> parameter,
