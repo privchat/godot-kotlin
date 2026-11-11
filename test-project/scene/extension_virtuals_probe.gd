@@ -2066,6 +2066,114 @@ func _nonnull_scalar_rows() -> void:
 	_check(storage and defaults and exact and packed_abi and detached and limits and refused and persisted and cleaned,
 		"nonnullable Boolean rows or packed String row storage lost shape, isolation, limits, refusal or persistence")
 
+func _bounded_boolean_row_maps() -> void:
+	var resource := Resource.new()
+	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
+	var adjacent := 9007199254740992
+	var high := 9223372036854775807
+	var low := -9223372036854775807 - 1
+	var cases := [
+		["namedBooleanRows", "kotlin_named_boolean_rows", TYPE_STRING, false, "行🎮", "alias", "", &"wrong"],
+		["namedNullableBooleanRows", "kotlin_named_nullable_boolean_rows", TYPE_STRING, true, "行🎮", "alias", "", &"wrong"],
+		["indexedBooleanRows", "kotlin_indexed_boolean_rows", TYPE_INT, false, adjacent + 1, adjacent, 0, "wrong"],
+		["indexedNullableBooleanRows", "kotlin_indexed_nullable_boolean_rows", TYPE_INT, true, adjacent + 1, adjacent, 0, "wrong"],
+	]
+	var storage := true
+	var defaults := true
+	var exact := true
+	var detached := true
+	var bounds := true
+	var refused := true
+	var before := _invalid_argument_count()
+	var expected_saved := {}
+	for row_case in cases:
+		var name: String = row_case[0]
+		var method: String = row_case[1]
+		var key_type: int = row_case[2]
+		var nullable: bool = row_case[3]
+		var key: Variant = row_case[4]
+		var alias: Variant = row_case[5]
+		var empty_key: Variant = row_case[6]
+		var wrong_key: Variant = row_case[7]
+		var row_type := TYPE_NIL if nullable else TYPE_BOOL
+		var initial := {key: [true, null, false] if nullable else [true, false], empty_key: []}
+		var meta_found := false
+		for info in resource.get_property_list():
+			if info.name == name:
+				var hint := "int;Array" if key_type == TYPE_INT else "String;Array"
+				meta_found = (info.type == TYPE_DICTIONARY and info.hint == PROPERTY_HINT_DICTIONARY_TYPE
+					and info.hint_string == hint
+					and (int(info.usage) & (PROPERTY_USAGE_STORAGE | PROPERTY_USAGE_EDITOR)) == PROPERTY_USAGE_STORAGE)
+		storage = storage and meta_found
+		var revert: Dictionary = resource.property_get_revert(name)
+		defaults = defaults and revert == initial and _typed_long_row_map_shape(revert, key_type, row_type)
+		var shared := [false, null, true] if nullable else [false, true]
+		var input := {key: shared, alias: shared, empty_key: []}
+		if key_type == TYPE_INT:
+			input[high] = [true]
+			input[low] = [false]
+		var expected := input.duplicate(true)
+		var reversed := {}
+		for entry_key in expected:
+			var row: Array = expected[entry_key].duplicate()
+			row.reverse()
+			reversed[entry_key] = row
+		var returned: Dictionary = resource.call(method, input)
+		var empty: Dictionary = resource.call(method, {})
+		exact = (exact and returned == reversed and _typed_long_row_map_shape(returned, key_type, row_type)
+			and empty.is_empty() and _typed_long_row_map_shape(empty, key_type, row_type))
+		returned[key][0] = false
+		resource.set(name, input)
+		shared[0] = true
+		var snapshot: Dictionary = resource.get(name)
+		snapshot[key][0] = true
+		detached = (detached and returned[alias][0] == true and snapshot[alias][0] == false
+			and resource.get(name) == expected)
+		var row_at_limit := []
+		row_at_limit.resize(256)
+		row_at_limit.fill(false)
+		var at_limit := {}
+		for index in 256:
+			var boundary_key: Variant = index if key_type == TYPE_INT else str(index)
+			at_limit[boundary_key] = row_at_limit if index == 255 else []
+		var limit_result: Dictionary = resource.call(method, at_limit)
+		bounds = bounds and limit_result == at_limit and _typed_long_row_map_shape(limit_result, key_type, row_type)
+		var extra_key: Variant = 256 if key_type == TYPE_INT else "256"
+		at_limit[extra_key] = []
+		row_at_limit = row_at_limit.duplicate()
+		row_at_limit.append(false)
+		var wrong_cell: Variant = 0 if nullable else null
+		var wrong_argument := {key: [true], alias: [wrong_cell]}
+		var wrong_key_argument := {key: [true], wrong_key: [false]}
+		refused = resource.callv(method, [wrong_argument]) == null and refused
+		refused = resource.callv(method, [wrong_key_argument]) == null and refused
+		var cycle := []
+		cycle.append(cycle)
+		for bad in [wrong_argument, wrong_key_argument, {key: [1]}, {key: [1.0]}, {key: null},
+				{key: PackedByteArray([1])}, {key: cycle}, {key: row_at_limit}, at_limit]:
+			resource.set(name, bad)
+			refused = refused and resource.get(name) == expected
+		cycle.clear()
+		expected_saved[name] = [expected, key_type, row_type]
+	refused = refused and _invalid_argument_count() == before + cases.size() * 2
+	bounds = (bounds and resource.call("kotlin_oversized_named_boolean_rows") == null
+		and resource.call("kotlin_oversized_indexed_nullable_boolean_rows") == null)
+	var path := "user://p5-294-boolean-row-maps-%d.tres" % OS.get_process_id()
+	var saved := ResourceSaver.save(resource, path) == OK
+	var loaded := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) if saved else null
+	var persisted: bool = loaded != null
+	for name in expected_saved:
+		if not persisted:
+			break
+		var value: Dictionary = loaded.get(name)
+		var entry: Array = expected_saved[name]
+		persisted = value == entry[0] and _typed_long_row_map_shape(value, entry[1], entry[2])
+	var cleaned := saved and DirAccess.remove_absolute(path) == OK
+	print("EXTENSION_BOOLEAN_ROW_MAPS storage_only=", storage, " defaults=", defaults, " exact=", exact,
+		" detached=", detached, " bounds=", bounds, " refused=", refused, " persisted=", persisted, " cleaned=", cleaned)
+	_check(storage and defaults and exact and detached and bounds and refused and persisted and cleaned,
+		"Boolean row maps lost types, detached ownership, refusal, bounds or storage")
+
 func _bounded_enum_row_maps(nullable_cells: bool = true) -> void:
 	var resource := Resource.new()
 	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
@@ -2753,6 +2861,7 @@ func _enum_resource() -> void:
 	_exact_int64_row_map_metadata()
 	_bounded_nullable_long_row_map()
 	_bounded_int_key_nullable_long_row_map()
+	_bounded_boolean_row_maps()
 	_bounded_enum_row_maps()
 	_bounded_enum_row_maps(false)
 	_nonnull_scalar_rows()

@@ -599,6 +599,26 @@ internal class NullableBooleanRowsValue(val value: List<List<Boolean?>>) : PropV
         writePropertyContainer(slot) { buildNullableBooleanRows(this, value) }
 }
 
+internal class BooleanRowMapValue(val value: Map<String, List<Boolean>>) : PropValue(GDEXTENSION_VARIANT_TYPE_DICTIONARY) {
+    override fun writeInto(slot: GDExtensionVariantPtr?): Boolean =
+        writePropertyContainer(slot) { buildBooleanRowMap(this, value) }
+}
+
+internal class NullableBooleanRowMapValue(val value: Map<String, List<Boolean?>>) : PropValue(GDEXTENSION_VARIANT_TYPE_DICTIONARY) {
+    override fun writeInto(slot: GDExtensionVariantPtr?): Boolean =
+        writePropertyContainer(slot) { buildNullableBooleanRowMap(this, value) }
+}
+
+internal class IntKeyBooleanRowMapValue(val value: Map<Long, List<Boolean>>) : PropValue(GDEXTENSION_VARIANT_TYPE_DICTIONARY) {
+    override fun writeInto(slot: GDExtensionVariantPtr?): Boolean =
+        writePropertyContainer(slot) { buildIntKeyBooleanRowMap(this, value) }
+}
+
+internal class IntKeyNullableBooleanRowMapValue(val value: Map<Long, List<Boolean?>>) : PropValue(GDEXTENSION_VARIANT_TYPE_DICTIONARY) {
+    override fun writeInto(slot: GDExtensionVariantPtr?): Boolean =
+        writePropertyContainer(slot) { buildIntKeyNullableBooleanRowMap(this, value) }
+}
+
 /** Bounded storage snapshot for STRING keys and typed Int64 rows. */
 internal class LongRowMapValue(val value: Map<String, List<Long>>) : PropValue(GDEXTENSION_VARIANT_TYPE_DICTIONARY) {
     override fun writeInto(slot: GDExtensionVariantPtr?): Boolean =
@@ -802,6 +822,10 @@ private fun readDictionaryProperty(
     if (actual != GDEXTENSION_VARIANT_TYPE_DICTIONARY) return null
     if (property.elementBuiltin == GDEXTENSION_VARIANT_TYPE_ARRAY.toLong()) {
         return when {
+            property.default is BooleanRowMapValue -> readBooleanRowMap(slot)?.let(::BooleanRowMapValue)
+            property.default is NullableBooleanRowMapValue -> readNullableBooleanRowMap(slot)?.let(::NullableBooleanRowMapValue)
+            property.default is IntKeyBooleanRowMapValue -> readIntKeyBooleanRowMap(slot)?.let(::IntKeyBooleanRowMapValue)
+            property.default is IntKeyNullableBooleanRowMapValue -> readIntKeyNullableBooleanRowMap(slot)?.let(::IntKeyNullableBooleanRowMapValue)
             property.default is IntKeyNullableLongRowMapValue ->
                 readIntKeyNullableLongRowMap(slot)?.let(::IntKeyNullableLongRowMapValue)
             property.intDictionaryKeys -> readIntKeyLongRowMap(slot)?.let(::IntKeyLongRowMapValue)

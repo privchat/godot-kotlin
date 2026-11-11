@@ -357,6 +357,14 @@ val engineTypes = mapOf(
         "nullableStringRowsArg", "returnNullableStringRows", true),
     "List<List<Boolean?>>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", "NullableBooleanRowsValue",
         "nullableBooleanRowsArg", "returnNullableBooleanRows", true),
+    "Map<String, List<Boolean>>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", "BooleanRowMapValue",
+        "booleanRowMapArg", "returnBooleanRowMap", true),
+    "Map<String, List<Boolean?>>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", "NullableBooleanRowMapValue",
+        "nullableBooleanRowMapArg", "returnNullableBooleanRowMap", true),
+    "Map<Long, List<Boolean>>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", "IntKeyBooleanRowMapValue",
+        "intKeyBooleanRowMapArg", "returnIntKeyBooleanRowMap", true),
+    "Map<Long, List<Boolean?>>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", "IntKeyNullableBooleanRowMapValue",
+        "intKeyNullableBooleanRowMapArg", "returnIntKeyNullableBooleanRowMap", true),
     "Map<String, List<Long>>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", "LongRowMapValue", "longRowMapArg", "returnLongRowMap", true),
     "Map<String, List<Long?>>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", "NullableLongRowMapValue", "nullableLongRowMapArg", "returnNullableLongRowMap", true),
     "Map<Long, List<Long>>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", "IntKeyLongRowMapValue", "intKeyLongRowMapArg", "returnIntKeyLongRowMap", true),
@@ -1416,6 +1424,12 @@ fun engineEnumRowShape(type: String): EngineEnumRowShape? {
     return shape.takeIf { it.typeName(enumType) == type }
 }
 
+fun isBooleanRowMap(type: String): Boolean = when (type) {
+    "Map<String, List<Boolean>>", "Map<String, List<Boolean?>>",
+    "Map<Long, List<Boolean>>", "Map<Long, List<Boolean?>>" -> true
+    else -> false
+}
+
 fun valueRowsInspectorKind(type: String): String? = when (type) {
     "List<List<Boolean?>>" -> "nullable_boolean_rows"
     "List<List<String?>>" -> "nullable_string_rows"
@@ -1518,7 +1532,7 @@ fun exportShape(type: String): ExportShape? = when {
         if (hasIntegerDictionaryKeys(type)) "" else "GDEXTENSION_VARIANT_TYPE_INT.toLong()", "")
     engineEnumRowShape(type)?.let { it.keyType == null } == true || type == "List<List<Boolean>>" || type == "List<List<Long>>" || type == "List<List<Long?>>" || type == "List<List<String?>>" ||
         type == "List<List<Boolean?>>" -> ExportShape("", "", "", "GDEXTENSION_VARIANT_TYPE_ARRAY.toLong()", "")
-    engineEnumRowShape(type)?.keyType != null || type == "Map<String, List<Long>>" || type == "Map<String, List<Long?>>" ||
+    engineEnumRowShape(type)?.keyType != null || isBooleanRowMap(type) || type == "Map<String, List<Long>>" || type == "Map<String, List<Long?>>" ||
         type == "Map<Long, List<Long>>" || type == "Map<Long, List<Long?>>" -> ExportShape(
         "PROPERTY_HINT_DICTIONARY_TYPE",
         "${if (hasIntegerDictionaryKeys(type)) "int" else "String"};Array", "", "GDEXTENSION_VARIANT_TYPE_ARRAY.toLong()", "",
@@ -5794,7 +5808,7 @@ fun parseFunction(c: Cursor): MethodShape? {
                     "parameter `$parameterName: $type` of `$name` needs a supported type ($supportedBoundaryTypes)" +
                         if (type.contains("<")) {
                             " — a container carries either the four scalars or one declared object class, so " +
-                                "nested integer rows support lists and String- or Long-keyed maps; text rows use List<List<String>>. " +
+                                "nested integer and Boolean rows support lists and String- or Long-keyed maps; text rows use List<List<String>>. " +
                                 "other maps use text keys or Long keys with supported nullable scalars or generated Godot enum values"
                         } else "",
                 )
@@ -6527,7 +6541,7 @@ fun readExportValue(c: Cursor, type: String, name: String, inMapPair: Boolean = 
             c.pos++
             spelled
         }
-        !negative && (type == "List<List<Boolean>>" || type == "List<List<String>>" || engineEnumRowShape(type) != null || type == "List<List<Long>>" || type == "List<List<Long?>>" || type == "List<List<String?>>" ||
+        !negative && (isBooleanRowMap(type) || type == "List<List<Boolean>>" || type == "List<List<String>>" || engineEnumRowShape(type) != null || type == "List<List<Long>>" || type == "List<List<Long?>>" || type == "List<List<String?>>" ||
             type == "List<List<Boolean?>>" || type == "Map<String, List<Long>>" || type == "Map<String, List<Long?>>" ||
             type == "Map<Long, List<Long>>" || type == "Map<Long, List<Long?>>") -> {
             // Match MAX_VALUE_ROW_SIZE in the runtime bridge for nested method and storage snapshots.
@@ -8106,7 +8120,7 @@ fun render(script: ParsedScript, types: Map<String, EngineType>, scriptResRoot: 
         // The Inspector's numeric widgets cannot preserve all 64 bits of flags or integer dictionary keys.
         val bitfield = engineEnum?.second == true || engineEnumDescriptor(containerElementType(property.type))?.second == true
         val intDictionaryKeys = hasIntegerDictionaryKeys(property.type)
-        val baseUsage = if (property.type == "List<List<Boolean>>" || property.type == "List<List<String>>" || engineEnumRowShape(property.type) != null || bitfield || intDictionaryKeys || isNullableIntegerDictionary(property.type) ||
+        val baseUsage = if (isBooleanRowMap(property.type) || property.type == "List<List<Boolean>>" || property.type == "List<List<String>>" || engineEnumRowShape(property.type) != null || bitfield || intDictionaryKeys || isNullableIntegerDictionary(property.type) ||
             isNullableIntegerList(property.type) || nullableScalarElement(property.type) != null ||
             property.type == "List<List<Long>>" || property.type == "List<List<Long?>>" || property.type == "List<List<String?>>" ||
             property.type == "List<List<Boolean?>>" || property.type == "Map<String, List<Long>>" || property.type == "Map<String, List<Long?>>")
