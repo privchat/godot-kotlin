@@ -2024,9 +2024,9 @@ func _bounded_nullable_enum_row_maps() -> void:
 	var high := 9223372036854775807
 	var low := -9223372036854775807 - 1
 	var cases := [
-		["namedErrorRows", "emptyNamedErrorRows", "kotlin_echo_named_error_rows", TYPE_STRING,
+		["editableNamedErrorRowMap", "emptyNamedErrorRows", "kotlin_echo_named_error_rows", TYPE_STRING,
 			"行🎮", "alias", "", ERR_BUSY, ERR_UNAVAILABLE, {&"wrong": [null]}],
-		["indexedFlagRows", "emptyIndexedFlagRows", "kotlin_echo_indexed_flag_rows", TYPE_INT,
+		["editableIndexedFlagRowMap", "emptyIndexedFlagRows", "kotlin_echo_indexed_flag_rows", TYPE_INT,
 			adjacent + 1, adjacent, 0, mask, high, {"wrong": [null]}],
 	]
 	var storage := true
@@ -2049,7 +2049,7 @@ func _bounded_nullable_enum_row_maps() -> void:
 		var meta_found := false
 		for info in resource.get_property_list():
 			if info.name == name:
-				var expected_hint := "int;Array" if key_type == TYPE_INT else "String;Array"
+				var expected_hint := "godot_kotlin:nullable_int64_key_row_map" if key_type == TYPE_INT else "godot_kotlin:nullable_int64_string_row_map"
 				meta_found = (info.hint_string == expected_hint
 					and (int(info.usage) & (PROPERTY_USAGE_STORAGE | PROPERTY_USAGE_EDITOR)) == PROPERTY_USAGE_STORAGE)
 		storage = storage and meta_found

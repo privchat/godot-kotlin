@@ -1568,9 +1568,13 @@ class WrongSyntaxHighlightingArgument : GodotScript() {
      "class TmpEnumRowMapTooManyCells : GodotScript() {\n"
      "    @Export var rows: Map<Long, List<GodotError?>> = mapOf(1L to listOf(" + ", ".join(["null"] * 257) + "))\n"
      "}\n", "exceeds 256 entries in the outer collection or a row"),
-    ("nested-enum-row-map-inspector-option",
+    ("nonnull-enum-row-map-inspector-option",
      "class TmpEnumRowMapInspectorOption : GodotScript() {\n"
-     "    @Export(exactInt64Inspector = true) var rows: Map<Long, List<GodotError?>> = mapOf()\n"
+     "    @Export(exactInt64Inspector = true) var rows: Map<Long, List<GodotError>> = mapOf()\n"
+     "}\n", "exactInt64Inspector requires a writable nullable Int64 list"),
+    ("nullable-enum-row-map-inspector-read-only",
+     "class TmpEnumRowMapInspectorReadOnly : GodotScript() {\n"
+     "    @Export(exactInt64Inspector = true) val rows: Map<String, List<GodotError?>> = mapOf()\n"
      "}\n", "exactInt64Inspector requires a writable nullable Int64 list"),
     ("nested-enum-rows-export-wrong-owner",
      "class TmpNestedEnumRowsWrongOwner : GodotScript() {\n"

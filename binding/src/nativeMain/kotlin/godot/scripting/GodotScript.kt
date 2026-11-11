@@ -15,7 +15,7 @@ import kotlin.reflect.KFunction4
 /**
  * Marks an exported property. [exactInt64Inspector] opts a writable List<Long?>, List<List<Long?>>, Map<String, Long?>,
  * Map<Long, Long?>, or String/Int64-key maps of nullable Int64 rows into exact decimal Inspector editing.
- * Nullable generated enum lists, rows and scalar maps also support this editor.
+ * Nullable generated enum lists, rows, scalar maps and row maps also support this editor.
  * [valueRowsInspector] opts writable Boolean or String row lists into bounded JSON-row editing.
  * Cells accept null only when declared nullable. Nonnullable String rows retain the packed-string ABI.
  */

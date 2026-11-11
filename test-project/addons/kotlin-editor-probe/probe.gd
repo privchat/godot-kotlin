@@ -1850,24 +1850,31 @@ func _verify_exact_int64_enum_key_map_inspector() -> void:
 	_check(mounted and stock_hidden and exact and refused and undo and redo and persisted and cleaned,
 		"exact generated enum and bitfield key map edit, refusal, undo/redo, persistence or cleanup failed")
 
-func _verify_exact_int64_row_map_inspector() -> void:
+func _verify_exact_int64_row_map_inspector(enum_cells: bool = false) -> void:
 	var resource := Resource.new()
 	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
 	var low := -9223372036854775807 - 1
 	var high := 9223372036854775807
 	var adjacent := 9007199254740992
 	var quoted_key := "a:\"行🎮\\\n"
-	var initials := {
-		"editableNamedLongRowMap": {"行🎮": [-17, null, high], "": []},
-		"editableIndexedLongRowMap": {-17: [-17, null, high], 0: []},
-	}
+	var named := "editableNamedErrorRowMap" if enum_cells else "editableNamedLongRowMap"
+	var indexed := "editableIndexedFlagRowMap" if enum_cells else "editableIndexedLongRowMap"
+	var mask := ImageFormatLoader.FLAG_CONVERT_COLORS | ImageFormatLoader.FLAG_FORCE_LINEAR
+	var named_default := [ERR_BUSY, null] if enum_cells else [-17, null, high]
+	var indexed_default := [mask, null] if enum_cells else [-17, null, high]
+	var indexed_key := adjacent + 1 if enum_cells else -17
+	var initials := {named: {"行🎮": named_default, "": []}, indexed: {indexed_key: indexed_default, 0: []}}
+	var named_value := ERR_UNAVAILABLE if enum_cells else low
 	var expected := {
-		"editableNamedLongRowMap": {quoted_key: [low, null, high], "": []},
-		"editableIndexedLongRowMap": {adjacent: [low, null], adjacent + 1: [high], low: [], high: [adjacent + 1]},
+		named: {quoted_key: [named_value, null, high], "": []},
+		indexed: {adjacent: [low, null], adjacent + 1: [high], low: [], high: [adjacent + 1]},
 	}
 	EditorInterface.inspect_object(resource)
-	await _until(func(): return _inspector_property("editableNamedLongRowMap") != null and _inspector_property("editableIndexedLongRowMap") != null)
+	await _until(func(): return _inspector_property(named) != null and _inspector_property(indexed) != null)
 	var mounted := true
+	if enum_cells:
+		var rows := _property_rows(EditorInterface.get_inspector())
+		mounted = not rows.has("namedErrorRows") and not rows.has("indexedFlagRows")
 	var exact := true
 	var refused := true
 	var undo := true
@@ -1877,13 +1884,17 @@ func _verify_exact_int64_row_map_inspector() -> void:
 	var control_ids: Array[int] = []
 	var manager := get_undo_redo()
 	for name in initials:
-		var integer_keys: bool = name == "editableIndexedLongRowMap"
+		var integer_keys: bool = name == indexed
 		var key_type := TYPE_INT if integer_keys else TYPE_STRING
 		var kind := "KeyRowMap" if integer_keys else "StringRowMap"
 		var property := _inspector_property(name)
 		var field := property.find_child("KotlinExactInt64" + kind, true, false) as TextEdit if property != null else null
 		var apply := property.find_child("KotlinApplyExactInt64" + kind, true, false) as Button if property != null else null
-		var initial_text := '-17: [-17, null, %d]\n0: []' % high if integer_keys else '"行🎮": [-17, null, %d]\n"": []' % high
+		var initial_text: String
+		if integer_keys:
+			initial_text = "%d: [%d, null]\n0: []" % [indexed_key, mask] if enum_cells else "-17: [-17, null, %d]\n0: []" % high
+		else:
+			initial_text = '"行🎮": [%d, null]\n"": []' % ERR_BUSY if enum_cells else '"行🎮": [-17, null, %d]\n"": []' % high
 		mounted = mounted and field != null and apply != null and field.text == initial_text and resource.get(name) == initials[name]
 		if field == null or apply == null:
 			continue
@@ -1911,7 +1922,7 @@ func _verify_exact_int64_row_map_inspector() -> void:
 		if integer_keys:
 			text = "%d: [%d, null]\n%d: [%d]\n%d: []\n%d: [%d]" % [adjacent, low, adjacent + 1, high, low, high, adjacent + 1]
 		else:
-			text = '%s: [%d, null, %d]\n"": []' % [JSON.stringify(quoted_key), low, high]
+			text = '%s: [%d, null, %d]\n"": []' % [JSON.stringify(quoted_key), named_value, high]
 		field.text = text
 		apply.pressed.emit()
 		var edited: Variant = resource.get(name)
@@ -1945,7 +1956,7 @@ func _verify_exact_int64_row_map_inspector() -> void:
 		property.update_property()
 		field.text = text
 		apply.pressed.emit()
-	var path := "user://p5-290-int64-row-map-inspector-%d.tres" % OS.get_process_id()
+	var path := "user://p5-291-int64-row-map-inspector-%d-%s.tres" % [OS.get_process_id(), named]
 	var saved := ResourceSaver.save(resource, path) == OK
 	var loaded := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) if saved else null
 	var persisted: bool = loaded != null
@@ -1953,14 +1964,15 @@ func _verify_exact_int64_row_map_inspector() -> void:
 		if not persisted:
 			break
 		var stored: Variant = loaded.get(name)
-		var key_type := TYPE_INT if name == "editableIndexedLongRowMap" else TYPE_STRING
+		var key_type := TYPE_INT if name == indexed else TYPE_STRING
 		persisted = (stored == expected[name] and stored.get_typed_key_builtin() == key_type
 			and stored.get_typed_value_builtin() == TYPE_ARRAY)
 	var deleted := saved and DirAccess.remove_absolute(path) == OK
 	EditorInterface.inspect_object(null)
 	await _frames(4)
 	var cleaned := deleted and control_ids.size() == 2 and control_ids.all(func(id): return not is_instance_id_valid(id))
-	print("EDITOR_EXACT_INT64_ROW_MAPS mounted=", mounted, " exact=", exact, " refused=", refused,
+	var marker := "EDITOR_EXACT_INT64_ENUM_ROW_MAPS" if enum_cells else "EDITOR_EXACT_INT64_ROW_MAPS"
+	print(marker, " mounted=", mounted, " exact=", exact, " refused=", refused,
 		" undo=", undo, " redo=", redo, " cleared=", cleared, " bounded=", bounded, " persisted=", persisted, " cleaned=", cleaned)
 	_check(mounted and exact and refused and undo and redo and cleared and bounded and persisted and cleaned,
 		"nullable Int64 row-map Inspector edit, refusal, bounds, undo/redo, persistence or cleanup failed")
@@ -2213,6 +2225,7 @@ func _verify() -> void:
 		await _verify_exact_int64_enum_key_map_inspector()
 		await _verify_exact_int64_enum_rows_inspector()
 		await _verify_exact_int64_row_map_inspector()
+		await _verify_exact_int64_row_map_inspector(true)
 		await _verify_value_rows_inspector(true)
 		await _verify_value_rows_inspector(false)
 		_verify_container_literal_defaults()
