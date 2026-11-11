@@ -1906,6 +1906,94 @@ func _verify_exact_int64_enum_rows_inspector() -> void:
 	_check(mounted and stock_hidden and exact and refused and undo and redo and persisted and cleaned,
 		"exact generated enum and bitfield key map edit, refusal, undo/redo, persistence or cleanup failed")
 
+func _verify_nullable_value_rows_inspector() -> void:
+	var resource := Resource.new()
+	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
+	var initials := {"editableBooleanRows": [[true, null, false], []], "editableStringRows": [["行🎮", null, ""], []]}
+	var values := {"editableBooleanRows": [[false, null, true], [], [null]],
+		"editableStringRows": [["猫,🎮", "quote\"\nnext", null, ""], [], ["\\unicode"]]}
+	EditorInterface.inspect_object(resource)
+	await _until(func(): return _inspector_property("editableBooleanRows") != null and _inspector_property("editableStringRows") != null)
+	var stock_hidden := not _property_rows(EditorInterface.get_inspector()).has("nullableStringRowStorage")
+	var mounted := true
+	var exact := true
+	var refused := true
+	var undo := true
+	var redo := true
+	var cleared := true
+	var bounded := true
+	var control_ids: Array[int] = []
+	var manager := get_undo_redo()
+	for name in initials:
+		var property := _inspector_property(name)
+		var kind := "BooleanRows" if name == "editableBooleanRows" else "StringRows"
+		var field := property.find_child("KotlinValue" + kind, true, false) as TextEdit if property != null else null
+		var apply := property.find_child("KotlinApplyValue" + kind, true, false) as Button if property != null else null
+		var text := PackedStringArray()
+		for row in initials[name]:
+			text.append(JSON.stringify(row))
+		mounted = mounted and field != null and apply != null and field.text == "\n".join(text) and resource.get(name) == initials[name]
+		if field == null or apply == null:
+			continue
+		control_ids.append(field.get_instance_id())
+		var too_many := PackedStringArray()
+		too_many.resize(257)
+		too_many.fill("null")
+		var wrong_scalar := '["true"]' if kind == "BooleanRows" else '[true]'
+		var invalid := ["null", "[1]", "[[]]", "[null]\n\n[]", "not json", wrong_scalar,
+			"[" + ",".join(too_many) + "]", "\n".join(too_many), "x".repeat(8193)]
+		if kind == "StringRows":
+			invalid.append('["\\u0000"]')
+		for bad in invalid:
+			field.text = bad
+			apply.pressed.emit()
+			refused = refused and resource.get(name) == initials[name]
+		text.clear()
+		for row in values[name]:
+			text.append(JSON.stringify(row))
+		field.text = "\n".join(text)
+		apply.pressed.emit()
+		var edited: Variant = resource.get(name)
+		exact = (exact and edited is Array and edited == values[name] and edited.get_typed_builtin() == TYPE_ARRAY
+			and edited[0].get_typed_builtin() == TYPE_NIL and resource.property_get_revert(name) == initials[name])
+		var history := manager.get_history_undo_redo(manager.get_object_history_id(resource))
+		if history != null and history.has_undo():
+			history.undo()
+			undo = undo and resource.get(name) == initials[name]
+			history.redo()
+			redo = redo and resource.get(name) == values[name]
+		else:
+			undo = false
+			redo = false
+		field.text = ""
+		apply.pressed.emit()
+		var empty: Variant = resource.get(name)
+		cleared = cleared and empty is Array and empty.is_empty() and empty.get_typed_builtin() == TYPE_ARRAY
+		if history != null and history.has_undo():
+			history.undo()
+			cleared = cleared and resource.get(name) == values[name]
+		var large := []
+		large.resize(256)
+		large.fill([true] if kind == "BooleanRows" else ["long".repeat(20)])
+		if kind == "BooleanRows":
+			large.fill([true, false, true, false, true, false, true, false])
+		resource.set(name, large)
+		property.update_property()
+		bounded = bounded and not field.editable and apply.disabled
+		resource.set(name, values[name])
+	var path := "user://p5-286-value-rows-inspector-%d.tres" % OS.get_process_id()
+	var saved := ResourceSaver.save(resource, path) == OK
+	var loaded := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) if saved else null
+	var persisted: bool = loaded != null and loaded.get("editableBooleanRows") == values["editableBooleanRows"] and loaded.get("editableStringRows") == values["editableStringRows"]
+	var deleted := saved and DirAccess.remove_absolute(path) == OK
+	EditorInterface.inspect_object(null)
+	await _frames(4)
+	var cleaned := deleted and control_ids.size() == 2 and control_ids.all(func(id): return not is_instance_id_valid(id))
+	print("EDITOR_NULLABLE_VALUE_ROWS mounted=", mounted, " stock_hidden=", stock_hidden, " exact=", exact, " refused=", refused,
+		" undo=", undo, " redo=", redo, " cleared=", cleared, " bounded=", bounded, " persisted=", persisted, " cleaned=", cleaned)
+	_check(mounted and stock_hidden and exact and refused and undo and redo and cleared and bounded and persisted and cleaned,
+		"nullable Boolean/String row Inspector edit, refusal, bounds, undo/redo, persistence or cleanup failed")
+
 func _verify() -> void:
 	# P5-159 — as in _verify_tool: wait for the edited scene, bounded, rather than a fixed 10 frames.
 	await _frames(10)
@@ -1963,6 +2051,7 @@ func _verify() -> void:
 		await _verify_exact_int64_enum_map_inspector()
 		await _verify_exact_int64_enum_key_map_inspector()
 		await _verify_exact_int64_enum_rows_inspector()
+		await _verify_nullable_value_rows_inspector()
 		_verify_container_literal_defaults()
 		var probe = KotlinScript.new()
 		var state: String = probe.probe_state()

@@ -96,6 +96,8 @@ class KotlinResourceLifecycle : Resource() {
         listOf(listOf((ImageFormatLoader.LoaderFlags.CONVERT_COLORS or ImageFormatLoader.LoaderFlags.FORCE_LINEAR), null), listOf(), listOf(null))
     @Export var emptyEnumRows: List<List<GodotError?>> = listOf()
     @Export var nullableLongRowStorage: List<List<Long?>> = listOf(listOf(-17L, null, 9223372036854775807L), listOf())
+    @Export(valueRowsInspector = true) var editableBooleanRows: List<List<Boolean?>> = listOf(listOf(true, null, false), listOf())
+    @Export(valueRowsInspector = true) var editableStringRows: List<List<String?>> = listOf(listOf("行🎮", null, ""), listOf())
     @Export var nullableStringRowStorage: List<List<String?>> = listOf(listOf("行🎮", null, ""), listOf())
     @Export var nullableBooleanRowStorage: List<List<Boolean?>> = listOf(listOf(true, null, false), listOf())
     @Export var namedLongRowStorage: Map<String, List<Long>> = mapOf("行🎮" to listOf(-17L, 9223372036854775807L), "" to listOf())

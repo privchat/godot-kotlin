@@ -1548,6 +1548,14 @@ class WrongSyntaxHighlightingArgument : GodotScript() {
      "class TmpNestedEnumRowsTooMany : GodotScript() {\n"
      "    @Export var rows: List<List<GodotError?>> = listOf(" + ", ".join("listOf(null)" for _ in range(257)) + ")\n"
      "}\n", "exceeds 256 entries"),
+    ("value-rows-inspector-wrong-type",
+     "class TmpValueRowsWrongType : GodotScript() {\n"
+     "    @Export(valueRowsInspector = true) var rows: List<List<Long?>> = listOf()\n"
+     "}\n", "valueRowsInspector requires a writable List<List<Boolean?>> or List<List<String?>>"),
+    ("value-rows-inspector-read-only",
+     "class TmpValueRowsReadOnly : GodotScript() {\n"
+     "    @Export(valueRowsInspector = true) val rows: List<List<String?>> = listOf()\n"
+     "}\n", "valueRowsInspector requires a writable List<List<Boolean?>> or List<List<String?>>"),
     ("audio-stream-parameters-wrong-callback",
      "class TmpAudioStreamWrongCallback : GodotScript() {\n"
      "    fun kotlin_parameters(): AudioStreamParameters = error(\"unreachable\")\n"

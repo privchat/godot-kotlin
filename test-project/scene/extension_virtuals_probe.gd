@@ -780,6 +780,32 @@ func _exact_int64_enum_map_export_runtime() -> void:
 		" typed=", typed, " refused=", refused)
 	_check(storage and defaults and exact and typed and refused, "opt-in Inspector changed generated enum map type or exact storage")
 
+func _nullable_value_rows_export_runtime() -> void:
+	var resource := Resource.new()
+	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
+	var defaults: bool = resource.get("editableBooleanRows") == [[true, null, false], []] and resource.get("editableStringRows") == [["行🎮", null, ""], []]
+	var storage := true
+	for name in [&"editableBooleanRows", &"editableStringRows"]:
+		var found := false
+		for info in resource.get_property_list():
+			if info.name == name:
+				found = info.hint_string == "godot_kotlin:nullable_" + ("boolean" if name == &"editableBooleanRows" else "string") + "_rows" and (int(info.usage) & (PROPERTY_USAGE_STORAGE | PROPERTY_USAGE_EDITOR)) == PROPERTY_USAGE_STORAGE
+		storage = storage and found
+	var booleans := [[false, null, true], [], [null]]
+	var strings := [["猫,🎮", "quote\"\nnext", null, ""], [], ["\\unicode"]]
+	resource.set("editableBooleanRows", booleans)
+	resource.set("editableStringRows", strings)
+	var exact: bool = resource.get("editableBooleanRows") == booleans and resource.get("editableStringRows") == strings
+	var methods: bool = resource.call("kotlin_nullable_boolean_rows", booleans) == [[null], [], booleans[0]] and resource.call("kotlin_nullable_string_rows", strings) == [strings[2], [], strings[0]]
+	var snapshot: Variant = resource.get("editableStringRows")
+	snapshot[0][0] = "changed"
+	var detached: bool = resource.get("editableStringRows") == strings
+	resource.set("editableBooleanRows", [[true], [1]])
+	resource.set("editableStringRows", [["ok"], [true]])
+	var refused: bool = resource.get("editableBooleanRows") == booleans and resource.get("editableStringRows") == strings
+	print("EXTENSION_NULLABLE_VALUE_ROWS storage_only=", storage, " defaults=", defaults, " exact=", exact, " methods=", methods, " detached=", detached, " refused=", refused)
+	_check(storage and defaults and exact and methods and detached and refused, "nullable scalar rows opt-in changed native contract")
+
 func _exact_int64_enum_rows_export_runtime() -> void:
 	var resource := Resource.new()
 	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
@@ -2448,6 +2474,7 @@ func _enum_resource() -> void:
 	_exact_int64_enum_map_export_runtime()
 	_exact_int64_enum_key_map_export_runtime()
 	_exact_int64_enum_rows_export_runtime()
+	_nullable_value_rows_export_runtime()
 	_nullable_double_collections()
 	_int_key_nullable_double_collections()
 	_nullable_boolean_collections()

@@ -1555,6 +1555,7 @@ class ParsedProperty(
      */
     val setterBody: IntRange? = null,
     val exactInt64Inspector: Boolean = false,
+    val valueRowsInspector: Boolean = false,
 )
 
 /**
@@ -6002,12 +6003,20 @@ fun parseExportProperty(c: Cursor, writable: Boolean, baseType: String, export: 
         it == listOf("exactInt64Inspector", "=", "true") || it == listOf("exactInt64Inspector", "=", "false")
     }
     val exactInt64Inspector = exactInt64Option && arguments[2].text == "true"
+    val valueRowsOption = arguments.map { it.text }.let {
+        it == listOf("valueRowsInspector", "=", "true") || it == listOf("valueRowsInspector", "=", "false")
+    }
+    val valueRowsInspector = valueRowsOption && arguments[2].text == "true"
+    if (valueRowsInspector && (!writable || declared !in setOf("List<List<Boolean?>>", "List<List<String?>>"))) {
+        c.failAt(nameToken, "valueRowsInspector requires a writable List<List<Boolean?>> or List<List<String?>>")
+        return null
+    }
     if (exactInt64Inspector && (!writable || exactInt64InspectorKind(declared) == null)) {
         c.failAt(nameToken, "exactInt64Inspector requires a writable nullable Int64 list, row list, " +
             "String/Int64-key nullable Int64 map, or nullable generated enum list/rows or String/Int64-key map")
         return null
     }
-    val range = if (exactInt64Option) "" else readExportRange(c, export)
+    val range = if (exactInt64Option || valueRowsOption) "" else readExportRange(c, export)
     if (c.failed) return null
     val nullable = declared.endsWith("?")
     val rawType = declared.removeSuffix("?")
@@ -6127,7 +6136,7 @@ fun parseExportProperty(c: Cursor, writable: Boolean, baseType: String, export: 
     return ParsedProperty(
         name, type, literal, range.takeIf { it.isNotEmpty() }, writable, declarationEnd = declarationEnd,
         customAccessors = accessors, elementNullable = elementNullable, setterBody = accessorInfo.setterBody,
-        exactInt64Inspector = exactInt64Inspector,
+        exactInt64Inspector = exactInt64Inspector, valueRowsInspector = valueRowsInspector,
     )
 }
 
@@ -6238,7 +6247,7 @@ fun readExportRange(c: Cursor, export: Annotation): String {
     ) {
         c.failAt(
             c.toks[export.argsStart],
-            "@Export supports `range = \"min,max,step\"` or `exactInt64Inspector = true` as a single named option",
+            "@Export supports `range = \"min,max,step\"` or `exactInt64Inspector = true` or `valueRowsInspector = true` as a single named option",
         )
         return ""
     }
@@ -6952,7 +6961,7 @@ fun ParsedProperty.ownedBy(
 ): ParsedProperty =
     ParsedProperty(
         name, type, literal, range, writable, open, overrides, final, owner, fileName, line, declarationEnd,
-        customAccessors, elementNullable, setterBody, exactInt64Inspector,
+        customAccessors, elementNullable, setterBody, exactInt64Inspector, valueRowsInspector,
     )
 
 /**
@@ -8008,6 +8017,9 @@ fun render(script: ParsedScript, types: Map<String, EngineType>, scriptResRoot: 
         } else if (property.exactInt64Inspector) {
             val kind = requireNotNull(exactInt64InspectorKind(property.type))
             line("            hintString = \"godot_kotlin:nullable_int64_$kind\",")
+        } else if (property.valueRowsInspector) {
+            val kind = if (property.type == "List<List<Boolean?>>") "boolean" else "string"
+            line("            hintString = \"godot_kotlin:nullable_${kind}_rows\",")
         } else if (shape.hint.isNotEmpty()) {
             line("            hint = ${shape.hint},")
             line("            hintString = \"${shape.hintString}\",")

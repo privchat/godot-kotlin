@@ -5,6 +5,8 @@ const INT64_LIST_HINT := "godot_kotlin:nullable_int64_list"
 const INT64_ROWS_HINT := "godot_kotlin:nullable_int64_rows"
 const INT64_STRING_MAP_HINT := "godot_kotlin:nullable_int64_string_map"
 const INT64_KEY_MAP_HINT := "godot_kotlin:nullable_int64_key_map"
+const BOOLEAN_ROWS_HINT := "godot_kotlin:nullable_boolean_rows"
+const STRING_ROWS_HINT := "godot_kotlin:nullable_string_rows"
 
 func _can_handle(object: Object) -> bool:
 	var script: Variant = object.get_script()
@@ -20,6 +22,8 @@ func _parse_begin(object: Object) -> void:
 			add_property_editor(info.name, ExactIntegerList.new(), false, label)
 		elif info.type == TYPE_ARRAY and info.hint_string == INT64_ROWS_HINT:
 			add_property_editor(info.name, ExactIntegerRows.new(), false, label)
+		elif info.type == TYPE_ARRAY and info.hint_string in [BOOLEAN_ROWS_HINT, STRING_ROWS_HINT]:
+			add_property_editor(info.name, NullableValueRows.new(info.hint_string == BOOLEAN_ROWS_HINT), false, label)
 		elif info.type == TYPE_DICTIONARY and info.hint_string == INT64_STRING_MAP_HINT:
 			add_property_editor(info.name, ExactIntegerMap.new(false), false, label)
 		elif info.type == TYPE_DICTIONARY and info.hint_string == INT64_KEY_MAP_HINT:
@@ -125,13 +129,13 @@ class ExactIntegerMultiline extends ExactIntegerProperty:
 	var _field := TextEdit.new()
 	var _apply := Button.new()
 
-	func _configure(kind: String, placeholder: String, tooltip: String) -> void:
+	func _configure(kind: String, placeholder: String, tooltip: String, prefix: String = "KotlinExactInt64") -> void:
 		var rows := VBoxContainer.new()
-		_field.name = "KotlinExactInt64" + kind
+		_field.name = prefix + kind
 		_field.custom_minimum_size.y = 96
 		_field.placeholder_text = placeholder
 		_field.tooltip_text = tooltip
-		_apply.name = "KotlinApplyExactInt64" + kind
+		_apply.name = prefix.replace("Kotlin", "KotlinApply") + kind
 		_apply.text = "Apply"
 		rows.add_child(_field)
 		rows.add_child(_apply)
@@ -202,6 +206,70 @@ class ExactIntegerRows extends ExactIntegerMultiline:
 				if cells == null:
 					return
 				values.append(cells)
+		_report("")
+		emit_changed(get_edited_property(), values)
+
+
+# JSON is used only for Boolean/String cells: numeric tokens are never accepted or coerced.
+class NullableValueRows extends ExactIntegerMultiline:
+	var _boolean: bool
+
+	func _init(boolean_cells: bool) -> void:
+		_boolean = boolean_cells
+		_configure("BooleanRows" if _boolean else "StringRows", '[true, null]\n[]' if _boolean else '["text", null]\n[]',
+			"One JSON row per line. Cells must be null or " + ("booleans." if _boolean else "strings without NUL."), "KotlinValue")
+
+	func _valid_cells(row: Variant) -> bool:
+		if not row is Array or row.size() > MAX_ROWS:
+			return false
+		for cell in row:
+			if cell == null:
+				continue
+			if typeof(cell) != (TYPE_BOOL if _boolean else TYPE_STRING):
+				return false
+			if not _boolean and cell.to_utf8_buffer().has(0):
+				return false
+		return true
+
+	func _update_property() -> void:
+		var values: Variant = get_edited_object().get(get_edited_property())
+		_bounded = values is Array and values.size() <= MAX_ROWS
+		var lines := PackedStringArray()
+		var length := 0
+		if _bounded:
+			for row in values:
+				if not _valid_cells(row):
+					_bounded = false
+					break
+				var text := JSON.stringify(row)
+				length += text.length() + (0 if lines.is_empty() else 1)
+				if length > MAX_TEXT:
+					_bounded = false
+					break
+				lines.append(text)
+		_field.text = "\n".join(lines) if _bounded else ""
+		_set_read_only(is_read_only())
+		_report("" if _bounded else "This editor accepts at most %d rows, %d typed cells per row and %d characters." % [MAX_ROWS, MAX_ROWS, MAX_TEXT])
+
+	func _submit() -> void:
+		if not _bounded or is_read_only():
+			return
+		if _field.text.length() > MAX_TEXT:
+			_report("The rows exceed %d characters." % MAX_TEXT)
+			return
+		var values: Array[Array] = []
+		var text := _field.text.strip_edges()
+		if not text.is_empty():
+			var lines := text.split("\n", true, MAX_ROWS)
+			if lines.size() > MAX_ROWS:
+				_report("This editor accepts at most %d rows." % MAX_ROWS)
+				return
+			for index in range(lines.size()):
+				var json := JSON.new()
+				if json.parse(lines[index]) != OK or not _valid_cells(json.data):
+					_report("Row %d must be a JSON array with at most %d null or %s cells." % [index + 1, MAX_ROWS, "boolean" if _boolean else "string (without NUL)"])
+					return
+				values.append(json.data)
 		_report("")
 		emit_changed(get_edited_property(), values)
 

@@ -15,9 +15,10 @@ import kotlin.reflect.KFunction4
 /**
  * Marks an exported property. [exactInt64Inspector] opts a writable List<Long?>, List<List<Long?>>, Map<String, Long?>,
  * Map<Long, Long?>, nullable generated enum list or rows or String/Int64-key nullable generated enum map into exact decimal Inspector editing.
+ * [valueRowsInspector] opts a writable List<List<Boolean?>> or List<List<String?>> into bounded JSON-row editing.
  */
 @Target(AnnotationTarget.PROPERTY)
-annotation class Export(val range: String = "", val exactInt64Inspector: Boolean = false)
+annotation class Export(val range: String = "", val exactInt64Inspector: Boolean = false, val valueRowsInspector: Boolean = false)
 
 /**
  * Publishes the script class under its own name as a global class (P1-8) — the Kotlin spelling of GDScript's
