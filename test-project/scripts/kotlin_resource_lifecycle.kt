@@ -87,8 +87,8 @@ class KotlinResourceLifecycle : Resource() {
     @Export var optionalIndexedNodePaths: Map<Long, NodePath?> = mapOf()
     @Export var optionalIndexedVector2s: Map<Long, Vector2?> = mapOf()
     @Export var optionalIndexedVector2is: Map<Long, Vector2i?> = mapOf()
-    @Export var booleanRowStorage: List<List<Boolean>> = listOf(listOf(true, false), listOf())
-    @Export var packedStringRowStorage: List<List<String>> = listOf(listOf("行🎮", ""), listOf())
+    @Export(valueRowsInspector = true) var booleanRowStorage: List<List<Boolean>> = listOf(listOf(true, false), listOf())
+    @Export(valueRowsInspector = true) var packedStringRowStorage: List<List<String>> = listOf(listOf("行🎮", ""), listOf())
     @Export var longRowStorage: List<List<Long>> = listOf(listOf(-17L, 9223372036854775807L), listOf())
     @Export(exactInt64Inspector = true) var exactIntegerRows: List<List<Long?>> =
         listOf(listOf(9007199254740992L, null), listOf(), listOf(null))

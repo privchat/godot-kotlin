@@ -5,8 +5,13 @@ const INT64_LIST_HINT := "godot_kotlin:nullable_int64_list"
 const INT64_ROWS_HINT := "godot_kotlin:nullable_int64_rows"
 const INT64_STRING_MAP_HINT := "godot_kotlin:nullable_int64_string_map"
 const INT64_KEY_MAP_HINT := "godot_kotlin:nullable_int64_key_map"
-const BOOLEAN_ROWS_HINT := "godot_kotlin:nullable_boolean_rows"
-const STRING_ROWS_HINT := "godot_kotlin:nullable_string_rows"
+# Each entry stores [boolean_cells, nullable_cells].
+const VALUE_ROWS_HINTS := {
+	"godot_kotlin:nullable_boolean_rows": [true, true],
+	"godot_kotlin:nullable_string_rows": [false, true],
+	"godot_kotlin:nonnull_boolean_rows": [true, false],
+	"godot_kotlin:packed_string_rows": [false, false],
+}
 
 func _can_handle(object: Object) -> bool:
 	var script: Variant = object.get_script()
@@ -22,8 +27,9 @@ func _parse_begin(object: Object) -> void:
 			add_property_editor(info.name, ExactIntegerList.new(), false, label)
 		elif info.type == TYPE_ARRAY and info.hint_string == INT64_ROWS_HINT:
 			add_property_editor(info.name, ExactIntegerRows.new(), false, label)
-		elif info.type == TYPE_ARRAY and info.hint_string in [BOOLEAN_ROWS_HINT, STRING_ROWS_HINT]:
-			add_property_editor(info.name, NullableValueRows.new(info.hint_string == BOOLEAN_ROWS_HINT), false, label)
+		elif info.type == TYPE_ARRAY and VALUE_ROWS_HINTS.has(info.hint_string):
+			var shape: Array = VALUE_ROWS_HINTS[info.hint_string]
+			add_property_editor(info.name, ValueRows.new(shape[0], shape[1]), false, label)
 		elif info.type == TYPE_DICTIONARY and info.hint_string == INT64_STRING_MAP_HINT:
 			add_property_editor(info.name, ExactIntegerMap.new(false), false, label)
 		elif info.type == TYPE_DICTIONARY and info.hint_string == INT64_KEY_MAP_HINT:
@@ -211,19 +217,31 @@ class ExactIntegerRows extends ExactIntegerMultiline:
 
 
 # JSON is used only for Boolean/String cells: numeric tokens are never accepted or coerced.
-class NullableValueRows extends ExactIntegerMultiline:
+class ValueRows extends ExactIntegerMultiline:
 	var _boolean: bool
+	var _nullable: bool
+	var _packed: bool
 
-	func _init(boolean_cells: bool) -> void:
+	func _init(boolean_cells: bool, nullable_cells: bool) -> void:
 		_boolean = boolean_cells
-		_configure("BooleanRows" if _boolean else "StringRows", '[true, null]\n[]' if _boolean else '["text", null]\n[]',
-			"One JSON row per line. Cells must be null or " + ("booleans." if _boolean else "strings without NUL."), "KotlinValue")
+		_nullable = nullable_cells
+		_packed = not _boolean and not _nullable
+		var kind := "BooleanRows" if _boolean else "StringRows"
+		if not _nullable:
+			kind = "NonNullBooleanRows" if _boolean else "PackedStringRows"
+		var cell := "true" if _boolean else '"text"'
+		var example := "[" + cell + (", null" if _nullable else "") + "]\n[]"
+		_configure(kind, example, "One JSON row per line. Each cell must be " + _cell_description() + ".", "KotlinValue")
+
+	func _cell_description() -> String:
+		var cell := "a boolean" if _boolean else "a string without NUL"
+		return "null or " + cell if _nullable else cell
 
 	func _valid_cells(row: Variant) -> bool:
 		if not row is Array or row.size() > MAX_ROWS:
 			return false
 		for cell in row:
-			if cell == null:
+			if cell == null and _nullable:
 				continue
 			if typeof(cell) != (TYPE_BOOL if _boolean else TYPE_STRING):
 				return false
@@ -238,10 +256,14 @@ class NullableValueRows extends ExactIntegerMultiline:
 		var length := 0
 		if _bounded:
 			for row in values:
-				if not _valid_cells(row):
+				if _packed and not row is PackedStringArray:
 					_bounded = false
 					break
-				var text := JSON.stringify(row)
+				var cells: Variant = Array(row) if _packed else row
+				if not _valid_cells(cells):
+					_bounded = false
+					break
+				var text := JSON.stringify(cells)
 				length += text.length() + (0 if lines.is_empty() else 1)
 				if length > MAX_TEXT:
 					_bounded = false
@@ -271,6 +293,7 @@ class NullableValueRows extends ExactIntegerMultiline:
 			_report("The rows exceed %d characters." % MAX_TEXT)
 			return
 		var values: Array[Array] = []
+		var packed_values: Array[PackedStringArray] = []
 		var text := _field.text.strip_edges()
 		if not text.is_empty():
 			var lines := text.split("\n", true, MAX_ROWS)
@@ -280,11 +303,19 @@ class NullableValueRows extends ExactIntegerMultiline:
 			for index in range(lines.size()):
 				var json := JSON.new()
 				if _has_nul_escape(lines[index]) or json.parse(lines[index]) != OK or not _valid_cells(json.data):
-					_report("Row %d must be a JSON array with at most %d null or %s cells." % [index + 1, MAX_ROWS, "boolean" if _boolean else "string (without NUL)"])
+					_report("Row %d must be a JSON array with at most %d cells. Each cell must be %s." %
+						[index + 1, MAX_ROWS, _cell_description()])
 					return
-				values.append(json.data)
+				if _packed:
+					packed_values.append(PackedStringArray(json.data))
+				elif not _nullable:
+					var bool_row: Array[bool] = []
+					bool_row.assign(json.data)
+					values.append(bool_row)
+				else:
+					values.append(json.data)
 		_report("")
-		emit_changed(get_edited_property(), values)
+		emit_changed(get_edited_property(), packed_values if _packed else values)
 
 
 class ExactIntegerMap extends ExactIntegerMultiline:

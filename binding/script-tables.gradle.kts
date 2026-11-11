@@ -1380,6 +1380,14 @@ fun nullableEngineEnumRowMapElement(type: String): String? =
 fun nullableEnumRowMapValueClass(type: String): String =
     if (hasIntegerDictionaryKeys(type)) "IntKeyNullableLongRowMapValue" else "NullableLongRowMapValue"
 
+fun valueRowsInspectorKind(type: String): String? = when (type) {
+    "List<List<Boolean?>>" -> "nullable_boolean_rows"
+    "List<List<String?>>" -> "nullable_string_rows"
+    "List<List<Boolean>>" -> "nonnull_boolean_rows"
+    "List<List<String>>" -> "packed_string_rows"
+    else -> null
+}
+
 fun exactInt64InspectorKind(type: String): String? = when (type) {
     "List<Long?>" -> "list"
     "List<List<Long?>>" -> "rows"
@@ -6025,8 +6033,8 @@ fun parseExportProperty(c: Cursor, writable: Boolean, baseType: String, export: 
         it == listOf("valueRowsInspector", "=", "true") || it == listOf("valueRowsInspector", "=", "false")
     }
     val valueRowsInspector = valueRowsOption && arguments[2].text == "true"
-    if (valueRowsInspector && (!writable || declared !in setOf("List<List<Boolean?>>", "List<List<String?>>"))) {
-        c.failAt(nameToken, "valueRowsInspector requires a writable List<List<Boolean?>> or List<List<String?>>")
+    if (valueRowsInspector && (!writable || valueRowsInspectorKind(declared) == null)) {
+        c.failAt(nameToken, "valueRowsInspector requires a writable List<List<Boolean?>> or List<List<String?>> or their nonnullable counterparts")
         return null
     }
     if (exactInt64Inspector && (!writable || exactInt64InspectorKind(declared) == null)) {
@@ -8047,8 +8055,8 @@ fun render(script: ParsedScript, types: Map<String, EngineType>, scriptResRoot: 
             val kind = requireNotNull(exactInt64InspectorKind(property.type))
             line("            hintString = \"godot_kotlin:nullable_int64_$kind\",")
         } else if (property.valueRowsInspector) {
-            val kind = if (property.type == "List<List<Boolean?>>") "boolean" else "string"
-            line("            hintString = \"godot_kotlin:nullable_${kind}_rows\",")
+            val kind = requireNotNull(valueRowsInspectorKind(property.type))
+            line("            hintString = \"godot_kotlin:$kind\",")
         } else if (shape.hint.isNotEmpty()) {
             line("            hint = ${shape.hint},")
             line("            hintString = \"${shape.hintString}\",")

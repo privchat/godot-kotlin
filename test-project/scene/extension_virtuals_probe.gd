@@ -1934,7 +1934,9 @@ func _nonnull_scalar_rows() -> void:
 		var found := false
 		for info in resource.get_property_list():
 			if info.name == name:
-				found = (int(info.usage) & (PROPERTY_USAGE_STORAGE | PROPERTY_USAGE_EDITOR)) == PROPERTY_USAGE_STORAGE
+				var hint := "godot_kotlin:nonnull_boolean_rows" if name == &"booleanRowStorage" else "godot_kotlin:packed_string_rows"
+				found = ((int(info.usage) & (PROPERTY_USAGE_STORAGE | PROPERTY_USAGE_EDITOR)) == PROPERTY_USAGE_STORAGE
+					and info.hint_string == hint)
 		storage = storage and found
 	var boolean_default := [[true, false], []]
 	var string_default: Array[PackedStringArray] = [PackedStringArray(["行🎮", ""]), PackedStringArray()]

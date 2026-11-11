@@ -1544,6 +1544,10 @@ class WrongSyntaxHighlightingArgument : GodotScript() {
      "    @Export(exactInt64Inspector = true) var rows: Map<Long, GodotError> = mapOf()\n"
      "}\n",
      "exactInt64Inspector requires a writable nullable Int64 list"),
+    ("nonnull-value-rows-inspector-read-only",
+     "class TmpNonnullValueRowsReadOnly : GodotScript() {\n"
+     "    @Export(valueRowsInspector = true) val rows: List<List<Boolean>> = listOf()\n"
+     "}\n", "valueRowsInspector requires a writable List<List<Boolean?>> or List<List<String?>>"),
     ("nonnull-boolean-rows-nil-default",
      "class TmpBooleanRowsNil : GodotScript() {\n"
      "    @Export var rows: List<List<Boolean>> = listOf(listOf(null))\n"
