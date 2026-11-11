@@ -6246,6 +6246,26 @@ def verify_debugger_break(log_name="debugger-break"):
         "comparison-value-locals", "kotlin_continuation_comparison_value_locals", comparison_value_sites * 7,
         comparison_value_snapshots, "BREAK_CONTINUATION_COMPARISON_VALUE_LOCALS [239, 240, 229, 239, 224, 229, 241]")
 
+    boolean_value_sites = tuple(next(i + 1 for i, line in enumerate(source)
+                                      if line.strip() == f"continuation{kind}Scalar(count + calls + delta),")
+                                for kind in ("BooleanValueRange", "BooleanValueCase", "OpaqueBooleanValue"))
+    boolean_value_snapshots = []
+    for n, (range_count, case_count, opaque_count, trace) in enumerate((
+        (13, 19, 29, "LR"), (13, 19, 29, "R"), (13, 17, 23, "LR"), (11, 17, 29, "R"),
+        (11, 19, 23, "LR"), (13, 19, 29, "R"), (13, 19, 29, "LR"),
+    )):
+        prefix = f"n: {n}\nvalue: {n}"
+        first, second = 2 * range_count + 8, 2 * case_count + 9
+        boolean_value_snapshots.extend([
+            f"{prefix}\ncalls: 1\ncount: {range_count}\ndelta: 7",
+            f"{prefix}\ncalls: 2\nfirst: {first}\ncount: {case_count}\ndelta: 7",
+            f"{prefix}\ncalls: 2\nfirst: {first}\nsecond: {second}\ntrace: {trace}\ncount: {opaque_count}\ndelta: 2",
+        ])
+    verify_continuation_locals(
+        "boolean-value-locals", "kotlin_continuation_boolean_value_locals", boolean_value_sites * 7,
+        boolean_value_snapshots,
+        'BREAK_CONTINUATION_BOOLEAN_VALUE_LOCALS ["149:LR", "149:R", "133:LR", "141:R", "133:LR", "149:R", "149:LR"]')
+
     # P5-127 — brace-less bodies and when-branch bodies are breakpoint sites (each wrapped as `kotlin.run { hook; … }`),
     # and the answers are the ones the unhooked code gives: an `else` body, a `when` branch value, a `while` body and a
     # `continue` all stop, with their locals, and kotlin_branches still answers big:4:33 / small:0:33 / negative.

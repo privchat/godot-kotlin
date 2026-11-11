@@ -884,3 +884,29 @@ internal inline fun continuationModuleOpaqueComparisonArm(threshold: Int, value:
         threshold <= value -> read()
         else -> value - 1
     }) == 3) block(hit) else block(miss)
+
+internal inline fun continuationModuleBooleanValueRange(value: Int, threshold: Int, enabled: Boolean,
+                                                        lower: Int, upper: Int, offset: Int, hit: Long, miss: Long,
+                                                        block: (Long) -> Long): Long =
+    when (value) {
+        in (if (!(value < threshold) and enabled) lower - offset else lower + offset)..
+           (if (!(value < threshold) and enabled) upper - offset else upper + offset) -> block(hit)
+        else -> block(miss)
+    }
+
+internal inline fun continuationModuleBooleanValueCase(base: Char, edge: Char, first: Boolean, second: Boolean,
+                                                       label: Char, hit: Long, miss: Long,
+                                                       block: (Long) -> Long): Long =
+    when (when {
+        (first xor second) && ((base > edge) or first) -> base + 1
+        first or second -> base
+        else -> base - 1
+    }) {
+        label -> block(hit)
+        else -> block(miss)
+    }
+
+internal inline fun continuationModuleOpaqueBooleanValue(value: Int, pick: Boolean, hit: Long, miss: Long,
+                                                        left: () -> Boolean, right: () -> Boolean,
+                                                        block: (Long) -> Long): Long =
+    if ((if ((pick && left()) and right()) value + 1 else value - 1) == 3) block(hit) else block(miss)

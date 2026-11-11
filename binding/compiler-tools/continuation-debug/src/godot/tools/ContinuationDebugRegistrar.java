@@ -750,7 +750,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if (guard instanceof IrGetValue read) return parameters.contains(read.getSymbol().getOwner());
             if (guard instanceof IrConst constant) return constant.getValue() instanceof Boolean;
             if (guard instanceof IrCall call)
-                return isPrimitiveComparisonGuard(call, parameters, operand -> isParameterBooleanGuard(operand, parameters));
+                return isPrimitiveBooleanCall(call, parameters, operand -> isParameterBooleanGuard(operand, parameters));
             return guard instanceof IrWhen shortCircuit &&
                 isShortCircuitGuard(shortCircuit, operand -> isParameterBooleanGuard(operand, parameters));
         }
@@ -764,24 +764,26 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 return test.getArgument() instanceof IrGetValue read && parameters.contains(read.getSymbol().getOwner()) &&
                     isConcreteTypeTest(test.getTypeOperand(), enclosingCall);
             }
-            if (guard instanceof IrCall call) {
-                var receiver = call.getDispatchReceiver();
-                if (receiver != null) {
-                    if (isNamedCall(call, "kotlin.Boolean.not", 1))
-                        return isPureBooleanGuard(receiver, enclosingCall);
-                    if (isNamedCall(call, "kotlin.Boolean.and", 2) || isNamedCall(call, "kotlin.Boolean.or", 2) ||
-                        isNamedCall(call, "kotlin.Boolean.xor", 2)) {
-                        // These members evaluate both operands. Keep the call in
-                        // place and prove each operand independently.
-                        var right = call.getArguments().get(1);
-                        return right != null && isPureBooleanGuard(receiver, enclosingCall) &&
-                            isPureBooleanGuard(right, enclosingCall);
-                    }
-                }
-                return isPrimitiveComparisonGuard(call, parameters, operand -> isPureBooleanGuard(operand, enclosingCall));
-            }
+            if (guard instanceof IrCall call)
+                return isPrimitiveBooleanCall(call, parameters, operand -> isPureBooleanGuard(operand, enclosingCall));
             return guard instanceof IrWhen shortCircuit &&
                 isShortCircuitGuard(shortCircuit, operand -> isPureBooleanGuard(operand, enclosingCall));
+        }
+
+        private boolean isPrimitiveBooleanCall(IrCall call, List<IrValueParameter> parameters,
+                                                Predicate<IrExpression> acceptsOperand) {
+            var receiver = call.getDispatchReceiver();
+            if (receiver != null) {
+                if (isNamedCall(call, "kotlin.Boolean.not", 1)) return acceptsOperand.test(receiver);
+                if (isNamedCall(call, "kotlin.Boolean.and", 2) || isNamedCall(call, "kotlin.Boolean.or", 2) ||
+                    isNamedCall(call, "kotlin.Boolean.xor", 2)) {
+                    // Eager Boolean members evaluate both operands. Prove both
+                    // independently and leave the original call in place.
+                    var right = call.getArguments().get(1);
+                    return right != null && acceptsOperand.test(receiver) && acceptsOperand.test(right);
+                }
+            }
+            return isPrimitiveComparisonGuard(call, parameters, acceptsOperand);
         }
 
         private static boolean isShortCircuitGuard(IrWhen shortCircuit, Predicate<IrExpression> acceptsOperand) {

@@ -2707,6 +2707,43 @@ class BreakStore : GodotScript() {
         return first + second + third + fourth + calls + reads + armReads + count
     }
 
+    private fun continuationBooleanValueRangeScalar(value: Long): Long = value
+    private fun continuationBooleanValueCaseScalar(value: Long): Long = value
+    private fun continuationOpaqueBooleanValueScalar(value: Long): Long = value
+
+    fun kotlin_continuation_boolean_value_locals(n: Long): String {
+        val value = n.toInt()
+        var calls = 0L
+        val first = continuationModuleBooleanValueRange(value, 3, n % 2L == 1L, 2, 4, 1, 11L, 13L) { count ->
+            var delta = 2L
+            val subtotal = listOf(
+                run { calls += 1L; delta += 5L; count },
+                continuationBooleanValueRangeScalar(count + calls + delta),
+            ).sum()
+            subtotal
+        }
+        val second = continuationModuleBooleanValueCase('a' + value, 'b', n % 2L == 0L, n < 3L, 'c', 17L, 19L) { count ->
+            var delta = 2L
+            val subtotal = listOf(
+                run { calls += 1L; delta += 5L; count },
+                continuationBooleanValueCaseScalar(count + calls + delta),
+            ).sum()
+            subtotal
+        }
+        var trace = ""
+        val third = continuationModuleOpaqueBooleanValue(
+            value, n % 2L == 0L, 23L, 29L,
+            { trace += "L"; n < 3L }, { trace += "R"; n != 0L },
+        ) { count ->
+            var delta = 2L
+            val subtotal = listOf(
+                run { calls += 1L; delta += 5L; count },
+                continuationOpaqueBooleanValueScalar(count + calls + delta),
+            ).sum()
+            subtotal
+        }
+        return "${first + second + third}:$trace"
+    }
 }
 
 private class ContinuationEqualitySubject(private val value: Int, private val onRead: () -> Unit) {
