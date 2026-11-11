@@ -169,8 +169,9 @@ func _preview() -> void:
 
 func _display_conflict_path(path: String) -> String:
 	var display := path.replace("\\", "\\\\").replace("\t", "\\t")
-	for code in range(0x80, 0xA0):
-		display = display.replace(String.chr(code), "\\u%04X" % code)
+	for code in range(1, 0xA0):
+		if code < 0x20 or code >= 0x7F:
+			display = display.replace(String.chr(code), "\\u%04X" % code)
 	return display
 
 
