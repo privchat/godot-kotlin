@@ -5869,7 +5869,7 @@ func _kotlin_analysis_cross_lookup(argument_mode := "") -> void:
 
 		file = FileAccess.open(indexed_path, FileAccess.WRITE)
 		if file != null:
-			file.store_string("package analysis.support\n" + declaration.get_slice(" = ", 0) + " = 59\n")
+			file.store_string("package analysis.support\n" + declaration.left(declaration.rfind(" = ")) + " = 59\n")
 			file.close()
 			# Change the request text to avoid reusing the preceding overlay result.
 			active.text = source + "// Two different source snapshots now declare the imported callable.\n"
