@@ -961,7 +961,7 @@ func _run() -> void:
 	preview.pressed.emit()
 	var unchanged := (
 		FileAccess.get_file_as_string("res://manual.txt") == "local manual.txt\n"
-		and FileAccess.get_file_as_string("res://side\tchoice.txt") == "local side\tchoice.txt\n"
+		and FileAccess.get_file_as_string("res://side\tchoice\u0085.txt") == "local side\tchoice\u0085.txt\n"
 	)
 	var rows := conflicts.get_children()
 	var staged := rows.size() == 6 and apply.disabled
@@ -971,7 +971,7 @@ func _run() -> void:
 	var crlf_editor := false
 	var crlf_budget := false
 	var mixed_side_only := false
-	var tab_display := false
+	var control_display := false
 	var structural_layout := false
 	var overlapping_layout := false
 	var manual: VBoxContainer
@@ -980,8 +980,8 @@ func _run() -> void:
 			manual = row as VBoxContainer
 		else:
 			var choose := row.get_node("Choice") as OptionButton
-			if row.get_child(0).text == "side\\tchoice.txt":
-				tab_display = true
+			if row.get_child(0).text == "side\\tchoice\\u0085.txt":
+				control_display = true
 			if row.get_child(0).text == "crlf.txt":
 				var text := row.get_node("MergedText") as TextEdit
 				crlf_editor = (
@@ -997,7 +997,7 @@ func _run() -> void:
 			if row.get_child(0).text == "Rename / rename: renamed.txt":
 				structural_layout = (
 					choose.item_count == 3 and choose.get_item_text(2) == "Use incoming layout"
-					and row.get_child(1).text == "Local: panel-local.txt\nIncoming: panel-incoming.txt"
+					and row.get_child(1).text == "Local: panel-local.txt\nIncoming: panel-incoming\\u009F.txt"
 				)
 			if row.get_child(0).text == "Overlapping structural conflicts: panel-collision":
 				overlapping_layout = (
@@ -1047,11 +1047,11 @@ func _run() -> void:
 	repeated = repeated and _panel() == null and _menu_action().is_empty()
 	var ok := (
 		DisplayServer.get_name() == "headless" and visible and unchanged and staged and markers
-		and refused_markers and budget and crlf_editor and crlf_budget and mixed_side_only and tab_display and structural_layout and overlapping_layout and ready and applied and removed and repeated and native_selected
+		and refused_markers and budget and crlf_editor and crlf_budget and mixed_side_only and control_display and structural_layout and overlapping_layout and ready and applied and removed and repeated and native_selected
 	)
 	print("VCS_MERGE_PANEL native_selected=", native_selected, " visible=", visible, " unchanged=", unchanged, " staged=", staged,
 		" markers=", markers, " refused_markers=", refused_markers, " budget=", budget, " crlf_editor=", crlf_editor, " crlf_budget=", crlf_budget, " mixed_side_only=", mixed_side_only,
-		" tab_display=", tab_display, " structural_layout=", structural_layout, " overlapping_layout=", overlapping_layout, " ready=", ready, " applied=", applied, " removed=", removed, " repeated=", repeated, " ok=", ok)
+		" control_display=", control_display, " structural_layout=", structural_layout, " overlapping_layout=", overlapping_layout, " ready=", ready, " applied=", applied, " removed=", removed, " repeated=", repeated, " ok=", ok)
 	get_tree().quit(int(not ok))
 '''
 
@@ -1060,7 +1060,7 @@ def check_merge_panel(engine, scratch, extension):
     addon = "kotlin-merge-review"
     project = initialize(scratch, extension, "merge-panel")
     bare, peer = scratch / "merge-panel.git", scratch / "merge-panel-peer"
-    names = ("manual.txt", "side\tchoice.txt", "crlf.txt", "mixed.txt")
+    names = ("manual.txt", "side\tchoice\u0085.txt", "crlf.txt", "mixed.txt")
     for name in names:
         (project / name).write_bytes(b"base\r\n" if name in ("crlf.txt", "mixed.txt") else b"base\n")
     (project / ".gitattributes").write_text("manual.txt conflict-marker-size=2\n")
@@ -1081,7 +1081,7 @@ def check_merge_panel(engine, scratch, extension):
         (project / name).write_bytes(f"local {name}{ending}".encode())
         (peer / name).write_bytes(f"remote {name}{ending}".encode())
     git(project, "mv", "renamed.txt", "panel-local.txt")
-    git(peer, "mv", "renamed.txt", "panel-incoming.txt")
+    git(peer, "mv", "renamed.txt", "panel-incoming\u009f.txt")
     (project / "panel-collision").mkdir()
     git(project, "mv", "panel-overlap-original.txt", "panel-collision/item.txt")
     git(peer, "mv", "panel-overlap-original.txt", "panel-overlap-incoming.txt")
@@ -1096,13 +1096,13 @@ def check_merge_panel(engine, scratch, extension):
     }
     result = run(engine, project, "--editor", write=True, remote_root=bare, launch_options=options)
     marker = ("VCS_MERGE_PANEL native_selected=true visible=true unchanged=true staged=true markers=true refused_markers=true "
-              "budget=true crlf_editor=true crlf_budget=true mixed_side_only=true tab_display=true structural_layout=true overlapping_layout=true ready=true applied=true removed=true repeated=true ok=true")
+              "budget=true crlf_editor=true crlf_budget=true mixed_side_only=true control_display=true structural_layout=true overlapping_layout=true ready=true applied=true removed=true repeated=true ok=true")
     assert git(project, "rev-parse", "HEAD^1", "HEAD^2").split() == [local, incoming]
     assert (project / "manual.txt").read_bytes() == b"resolved by editor"
-    assert (project / "side\tchoice.txt").read_text() == "remote side\tchoice.txt\n"
+    assert (project / "side\tchoice\u0085.txt").read_text() == "remote side\tchoice\u0085.txt\n"
     assert (project / "crlf.txt").read_bytes() == b"CRLF resolution\r\nsecond row\r\n"
     assert (project / "mixed.txt").read_bytes() == b"remote mixed.txt\r\nunchanged\n"
-    assert (project / "panel-incoming.txt").read_text() == "choose exactly one layout"
+    assert (project / "panel-incoming\u009f.txt").read_text() == "choose exactly one layout"
     assert not (project / "panel-local.txt").exists()
     assert (project / "panel-overlap-incoming.txt").read_text() == "choose the overlapping layout as one group"
     assert (project / "panel-collision").read_bytes() == b"overlapping file\x00"
