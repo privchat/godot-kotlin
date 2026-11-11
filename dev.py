@@ -6187,6 +6187,30 @@ def verify_debugger_break(log_name="debugger-break"):
         "short-circuit-value-locals", "kotlin_continuation_short_circuit_value_locals", short_circuit_value_sites * 7,
         short_circuit_value_snapshots, "BREAK_CONTINUATION_SHORT_CIRCUIT_VALUE_LOCALS [240, 239, 210, 238, 236, 239, 242]")
 
+    subjectless_value_sites = tuple(next(i + 1 for i, line in enumerate(source)
+                                         if line.strip() == f"continuation{kind}Scalar(count + calls + delta),")
+                                     for kind in ("SubjectlessIntRange", "SubjectlessCharCase",
+                                                  "OpaqueSubjectlessSelector", "OpaqueSubjectlessArm"))
+    subjectless_value_snapshots = []
+    for n in range(7):
+        prefix = f"n: {n}\nvalue: {n}"
+        range_count = 11 if n in (2, 3, 5) else 13
+        char_count = 17 if n in (2, 3, 4, 5) else 19
+        selector_count = 23 if n == 2 else 29
+        arm_count = 31 if n in (2, 5) else 37
+        first, second, third = 2 * range_count + 8, 2 * char_count + 9, 2 * selector_count + 10
+        reads = int(n % 2 != 0)
+        arm_reads = int(n in (3, 5))
+        subjectless_value_snapshots.extend([
+            f"{prefix}\ncalls: 1\ncount: {range_count}\ndelta: 7",
+            f"{prefix}\ncalls: 2\nfirst: {first}\ncount: {char_count}\ndelta: 7",
+            f"{prefix}\ncalls: 2\nfirst: {first}\nsecond: {second}\nreads: {reads}\ncount: {selector_count}\ndelta: 2",
+            f"{prefix}\ncalls: 3\nfirst: {first}\nsecond: {second}\nreads: {reads}\nthird: {third}\narmReads: {arm_reads}\ncount: {arm_count}\ndelta: 2",
+        ])
+    verify_continuation_locals(
+        "subjectless-value-locals", "kotlin_continuation_subjectless_value_locals", subjectless_value_sites * 7,
+        subjectless_value_snapshots, "BREAK_CONTINUATION_SUBJECTLESS_VALUE_LOCALS [238, 240, 208, 235, 238, 225, 244]")
+
     # P5-127 — brace-less bodies and when-branch bodies are breakpoint sites (each wrapped as `kotlin.run { hook; … }`),
     # and the answers are the ones the unhooked code gives: an `else` body, a `when` branch value, a `while` body and a
     # `continue` all stop, with their locals, and kotlin_branches still answers big:4:33 / small:0:33 / negative.

@@ -803,3 +803,53 @@ internal inline fun continuationModuleOpaqueShortCircuitArm(pick: Boolean, alter
                                                             hit: Long, miss: Long, read: () -> Int,
                                                             block: (Long) -> Long): Long =
     if ((if (pick || alternate) read() else value - 1) == 3) block(hit) else block(miss)
+
+internal inline fun continuationModuleSubjectlessIntRange(value: Int, first: Boolean, second: Boolean, third: Boolean,
+                                                           lower: Int, upper: Int, offset: Int,
+                                                           hit: Long, miss: Long, block: (Long) -> Long): Long =
+    when (value) {
+        in (when {
+            first -> lower - offset
+            second || third -> lower
+            else -> lower + offset
+        })..(when {
+            first -> upper - offset
+            second || third -> upper
+            else -> upper + offset
+        }) -> block(hit)
+        else -> block(miss)
+    }
+
+internal inline fun continuationModuleSubjectlessCharCase(base: Char, first: Boolean, second: Boolean,
+                                                           label: Char, labelFirst: Boolean, labelSecond: Boolean,
+                                                           offset: Int, hit: Long, miss: Long,
+                                                           block: (Long) -> Long): Long =
+    when (when {
+        first -> base + offset
+        second -> base
+        else -> base - offset
+    }) {
+        (when {
+            labelFirst && labelSecond -> label + offset
+            labelSecond -> label + 3
+            else -> label
+        }) -> block(hit)
+        else -> block(miss)
+    }
+
+internal inline fun continuationModuleOpaqueSubjectlessSelector(first: Boolean, value: Int, hit: Long, miss: Long,
+                                                                choose: () -> Boolean, block: (Long) -> Long): Long =
+    if ((when {
+        first -> value + 1
+        choose() -> value - 1
+        else -> value
+    }) == 3) block(hit) else block(miss)
+
+internal inline fun continuationModuleOpaqueSubjectlessArm(first: Boolean, second: Boolean, value: Int,
+                                                           hit: Long, miss: Long, read: () -> Int,
+                                                           block: (Long) -> Long): Long =
+    if ((when {
+        first -> value + 1
+        second -> read()
+        else -> value - 1
+    }) == 3) block(hit) else block(miss)

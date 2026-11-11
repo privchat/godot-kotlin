@@ -557,12 +557,18 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if (endpoint instanceof IrGetValue read) return parameters.contains(read.getSymbol().getOwner());
             if (endpoint instanceof IrWhen choice) {
                 var branches = choice.getBranches();
-                if (choice.getOrigin() != IrStatementOrigin.Companion.getIF() || branches.size() != 2 ||
-                    !(branches.get(1) instanceof IrElseBranch)) return false;
-                // Check both arms independently. Kotlin still selects and
-                // evaluates just one arm in its original position.
-                return isParameterBooleanGuard(branches.get(0).getCondition(), parameters) && branches.stream()
-                    .allMatch(branch -> isRangeEndpoint(branch.getResult(), type, owner, parameters));
+                var origin = choice.getOrigin();
+                if (origin == IrStatementOrigin.Companion.getIF()) {
+                    if (branches.size() != 2) return false;
+                } else if (origin != IrStatementOrigin.Companion.getWHEN() || branches.size() < 2) {
+                    return false;
+                }
+                if (!(branches.get(branches.size() - 1) instanceof IrElseBranch)) return false;
+                // Prove every guard and result independently. Kotlin keeps
+                // first-match order and evaluates only the selected result.
+                return branches.stream().allMatch(branch ->
+                    (branch instanceof IrElseBranch || isParameterBooleanGuard(branch.getCondition(), parameters)) &&
+                    isRangeEndpoint(branch.getResult(), type, owner, parameters));
             }
             if (!(endpoint instanceof IrCall operation)) return false;
             if (owner.equals("kotlin.Float") || owner.equals("kotlin.Double")) {

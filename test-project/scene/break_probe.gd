@@ -595,6 +595,14 @@ func _ready() -> void:
 		failures += 1
 		print("BREAK_FAIL kotlin_continuation_short_circuit_value_locals answered %s" % str(short_circuit_value_locals))
 
+	var subjectless_value_locals: Array = []
+	for n in range(7):
+		subjectless_value_locals.append(store.call("kotlin_continuation_subjectless_value_locals", n))
+	print("BREAK_CONTINUATION_SUBJECTLESS_VALUE_LOCALS ", subjectless_value_locals)
+	if subjectless_value_locals != [238, 240, 208, 235, 238, 225, 244]:
+		failures += 1
+		print("BREAK_FAIL kotlin_continuation_subjectless_value_locals answered %s" % str(subjectless_value_locals))
+
 	# P5-127 — brace-less bodies and when-branch bodies: the same answers with or without the line hooks.
 	var branches = [store.call("kotlin_branches", 5), store.call("kotlin_branches", 1), store.call("kotlin_branches", -1)]
 	print("BREAK_BRANCHES ", branches)

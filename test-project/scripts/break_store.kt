@@ -2598,6 +2598,60 @@ class BreakStore : GodotScript() {
         return first + second + third + fourth + calls + reads + armReads + count
     }
 
+    private fun continuationSubjectlessIntRangeScalar(value: Long): Long = value
+    private fun continuationSubjectlessCharCaseScalar(value: Long): Long = value
+    private fun continuationOpaqueSubjectlessSelectorScalar(value: Long): Long = value
+    private fun continuationOpaqueSubjectlessArmScalar(value: Long): Long = value
+
+    fun kotlin_continuation_subjectless_value_locals(n: Long): Long {
+        val value = n.toInt()
+        var count = n
+        var calls = 0L
+        val first = continuationModuleSubjectlessIntRange(
+            value, n % 2L == 0L, n in 3L..4L, n == 1L, 2, 4, 1, 11L, 13L,
+        ) { count ->
+            var delta = 2L
+            val subtotal = listOf(
+                run { calls += 1L; delta += 5L; count },
+                continuationSubjectlessIntRangeScalar(count + calls + delta),
+            ).sum()
+            subtotal
+        }
+        val second = continuationModuleSubjectlessCharCase(
+            'a' + value, n % 2L == 0L, n >= 3L, 'c', n < 4L, n != 1L, 1, 17L, 19L,
+        ) { count ->
+            var delta = 2L
+            val subtotal = listOf(
+                run { calls += 1L; delta += 5L; count },
+                continuationSubjectlessCharCaseScalar(count + calls + delta),
+            ).sum()
+            subtotal
+        }
+        var reads = 0L
+        val third = continuationModuleOpaqueSubjectlessSelector(
+            n % 2L == 0L, value, 23L, 29L, { reads += 1L; n < 5L },
+        ) { count ->
+            var delta = 2L
+            val subtotal = listOf(
+                run { calls += 1L; delta += 5L; count },
+                continuationOpaqueSubjectlessSelectorScalar(count + calls + delta),
+            ).sum()
+            subtotal
+        }
+        var armReads = 0L
+        val fourth = continuationModuleOpaqueSubjectlessArm(
+            n % 2L == 0L, n >= 3L, value, 31L, 37L, { armReads += 1L; value - 2 },
+        ) { count ->
+            var delta = 2L
+            val subtotal = listOf(
+                run { calls += 1L; delta += 5L; count },
+                continuationOpaqueSubjectlessArmScalar(count + calls + delta),
+            ).sum()
+            subtotal
+        }
+        return first + second + third + fourth + calls + reads + armReads + count
+    }
+
 }
 
 private class ContinuationEqualitySubject(private val value: Int, private val onRead: () -> Unit) {
