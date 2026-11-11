@@ -690,3 +690,23 @@ internal inline fun continuationModuleSmallDoubleGuard(value: Int, lower: Long, 
 internal inline fun continuationModuleOpaqueSmallFloat(enabled: Boolean, hit: Long, miss: Long,
                                                       value: () -> Long, block: (Long) -> Long): Long =
     if (enabled && value().toByte().toFloat() == 0.0f) block(hit) else block(miss)
+
+internal inline fun continuationModuleMaskedIntDivision(value: Int, bits: Int, minimum: Int,
+                                                        hit: Long, miss: Long, block: (Long) -> Long): Long =
+    when (value / (bits or 1)) {
+        minimum, 6, -36 -> block(hit)
+        else -> block(miss)
+    }
+
+internal inline fun continuationModuleMaskedLongRemainder(value: Long, bits: Int, wideBits: Long,
+                                                         hit: Long, miss: Long, block: (Long) -> Long): Long =
+    if (value % (1 or bits) == 0L || value % (wideBits or 1L) == 4L) block(hit) else block(miss)
+
+internal inline fun continuationModuleOpaqueMaskedDivisor(enabled: Boolean, value: Long,
+                                                          hit: Long, miss: Long, bits: () -> Int,
+                                                          block: (Long) -> Long): Long =
+    if (enabled && value % (bits() or 1) == 0L) block(hit) else block(miss)
+
+internal inline fun continuationModuleUnprovenMaskedDivisor(enabled: Boolean, value: Long, bits: Int,
+                                                            hit: Long, miss: Long, block: (Long) -> Long): Long =
+    if (enabled && value % (bits or 0) == 0L) block(hit) else block(miss)

@@ -6034,6 +6034,29 @@ def verify_debugger_break(log_name="debugger-break"):
         "small-floating-locals", "kotlin_continuation_small_floating_locals", small_floating_sites * 7,
         small_floating_snapshots, "BREAK_CONTINUATION_SMALL_FLOATING_LOCALS [133, 154, 139, 156, 141, 150, 150]")
 
+    masked_divisor_sites = tuple(next(i + 1 for i, line in enumerate(source)
+                                     if line.strip() == f"continuation{kind}Scalar(count + calls + delta),")
+                                 for kind in ("MaskedIntDivision", "MaskedLongRemainder",
+                                              "OpaqueMaskedDivisor", "UnprovenMaskedDivisor"))
+    masked_divisor_snapshots = []
+    for n, bits in enumerate((-1, 0, 2, 3, -2, -3, 5)):
+        prefix = f"n: {n}\nbits: {bits}\nvalue: {n * 11 + 1}"
+        division_count = 11 if n in (0, 1, 2, 4) else 13
+        remainder_count = 17 if n in (0, 1, 3, 4, 6) else 19
+        opaque_count = 23 if n in (0, 1, 4) else 29
+        unproven_count = 31 if n == 0 else 37
+        first, second, third = 2 * division_count + 8, 2 * remainder_count + 9, 2 * opaque_count + 10
+        reads = int(n != 6)
+        masked_divisor_snapshots.extend([
+            f"{prefix}\ncalls: 1\ncount: {division_count}\ndelta: 7",
+            f"{prefix}\ncalls: 2\nfirst: {first}\ncount: {remainder_count}\ndelta: 7",
+            f"{prefix}\ncalls: 2\nfirst: {first}\nsecond: {second}\nreads: {reads}\ncount: {opaque_count}\ndelta: 2",
+            f"{prefix}\ncalls: 3\nfirst: {first}\nsecond: {second}\nreads: {reads}\nthird: {third}\ncount: {unproven_count}\ndelta: 2",
+        ])
+    verify_continuation_locals(
+        "masked-divisor-locals", "kotlin_continuation_masked_divisor_locals", masked_divisor_sites * 7,
+        masked_divisor_snapshots, "BREAK_CONTINUATION_MASKED_DIVISOR_LOCALS [207, 220, 237, 238, 223, 244, 240]")
+
     # P5-127 — brace-less bodies and when-branch bodies are breakpoint sites (each wrapped as `kotlin.run { hook; … }`),
     # and the answers are the ones the unhooked code gives: an `else` body, a `when` branch value, a `while` body and a
     # `continue` all stop, with their locals, and kotlin_branches still answers big:4:33 / small:0:33 / negative.

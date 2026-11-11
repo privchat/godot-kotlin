@@ -645,8 +645,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                                     "kotlin.Int", parameters);
             }
             if (isDivisionOrRemainder(operation, owner)) {
-                // A literal nonzero divisor proves there is no divide-by-zero path.
-                // Keep the resolved operation so Kotlin also owns signed overflow.
+                // Keep the resolved operation, including Kotlin's signed overflow behavior.
+                // The divisor must be nonzero and both operands must still be pure.
                 if (!isNonzeroRangeDivisor(operation.getArguments().get(1), owner)) return false;
             } else if (!isBasicArithmetic(operation, owner) &&
                 !isNamedCall(operation, owner + ".and", 2) &&
@@ -676,10 +676,15 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         private static boolean isNonzeroRangeDivisor(IrExpression divisor, String owner) {
             if (divisor instanceof IrConst constant)
                 return constant.getValue() instanceof Number number && number.longValue() != 0L;
-            // Kotlin may retain a signed literal as a unary call. Negating even
-            // MIN_VALUE cannot turn a nonzero integer into zero.
-            return divisor instanceof IrCall negate && isNamedCall(negate, owner + ".unaryMinus", 1) &&
-                isNonzeroRangeDivisor(negate.getArguments().get(0), owner);
+            if (!(divisor instanceof IrCall operation)) return false;
+            // Negating even MIN_VALUE cannot turn a nonzero integer into zero.
+            if (isNamedCall(operation, owner + ".unaryMinus", 1))
+                return isNonzeroRangeDivisor(operation.getArguments().get(0), owner);
+            // OR keeps every set bit from either operand. The caller also proves
+            // purity for both operands, including the side with unknown bits.
+            return isNamedCall(operation, owner + ".or", 2) &&
+                (isNonzeroRangeDivisor(operation.getArguments().get(0), owner) ||
+                 isNonzeroRangeDivisor(operation.getArguments().get(1), owner));
         }
 
         private static boolean isNamedCall(IrCall call, String qualifiedName, int argumentCount) {
