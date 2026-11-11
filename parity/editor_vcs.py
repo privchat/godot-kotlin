@@ -156,6 +156,7 @@ func _run() -> void:
 					copy_ok = copy_ok and copy_diff.count("@@") == 2
 	var gitlink_requested := FileAccess.file_exists("res://gitlink_history")
 	var gitlink_ok := false
+	var eof_ok := false
 	if positive and gitlink_item != null:
 		gitlink_item.select(0)
 		gitlink_tree.item_selected.emit()
@@ -170,6 +171,9 @@ func _run() -> void:
 					gitlink_ok = gitlink_ok and link_diff.count("Subproject commit ") == 4
 					for digit in ["1", "2", "3", "4"]:
 						gitlink_ok = gitlink_ok and ("Subproject commit " + digit.repeat(40)) in link_diff
+					eof_ok = link_diff.count("File: eof newline.txt") == 1
+					eof_ok = eof_ok and link_diff.count("same final content") == 2
+					eof_ok = eof_ok and link_diff.count("No newline at end of file") == 1
 	var mode := FileAccess.get_file_as_string("res://mutation_mode") if FileAccess.file_exists("res://mutation_mode") else ""
 	var reload_ok := false
 	var local_actions_ok := false
@@ -189,12 +193,12 @@ func _run() -> void:
 			stage_button.pressed.emit()
 			mutation_requested = true
 	var result := DisplayServer.get_name() == "headless" and native and discoverable and constructed and buffer_diff_ok
-	result = result and (rows_ok and branch_ok and history_ok and diff_ok and rename_ok and metadata_ok and delete_ok and copy_ok and (not gitlink_requested or gitlink_ok) and mutation_requested if positive else trees.is_empty())
+	result = result and (rows_ok and branch_ok and history_ok and diff_ok and rename_ok and metadata_ok and delete_ok and copy_ok and (not gitlink_requested or (gitlink_ok and eof_ok)) and mutation_requested if positive else trees.is_empty())
 	result = result and (mode != "write" or (reload_ok and local_actions_ok))
 	print("VCS_EDITOR positive=", positive, " native=", native, " discoverable=", discoverable,
 		" constructed=", constructed, " rows=", JSON.stringify(trees), " branch=", branch_ok,
 		" history=", history_ok, " diff=", diff_ok, " mode=", mode, " reload=", reload_ok,
-		" mutation_requested=", mutation_requested, " local_actions=", local_actions_ok, " history_rename=", rename_ok, " history_metadata=", metadata_ok, " history_delete=", delete_ok, " history_copy=", copy_ok, " history_gitlinks=", gitlink_ok, " ok=", result)
+		" mutation_requested=", mutation_requested, " local_actions=", local_actions_ok, " history_rename=", rename_ok, " history_metadata=", metadata_ok, " history_delete=", delete_ok, " history_copy=", copy_ok, " history_gitlinks=", gitlink_ok, " history_eof=", eof_ok, " ok=", result)
 	get_tree().quit(int(not result))
 
 func _indexed_buffer_probe(adapter: KotlinGitStatus, positive: bool) -> bool:
@@ -440,6 +444,8 @@ def prepare(project: Path, extension_dir: Path, positive: bool, *, gitlink_histo
     (project / "positive").touch()
     if gitlink_history:
         (project / "gitlink_history").touch()
+        (project / "eof newline.txt").write_bytes(b"same final content")
+        git(project, "add", "--", "eof newline.txt")
         for name, digit in (("modules/changed", "1"), ("modules/deleted", "2")):
             git(project, "update-index", "--add", "--cacheinfo", "160000", digit * 40, name)
     (project / "shared.txt").write_text("baseline")
@@ -496,6 +502,8 @@ def prepare(project: Path, extension_dir: Path, positive: bool, *, gitlink_histo
     git(project, "-c", "user.name=Parity Probe", "-c", "user.email=parity@example.invalid",
         "commit", "-qm", "Copy committed files")
     if gitlink_history:
+        (project / "eof newline.txt").write_bytes(b"same final content\n")
+        git(project, "add", "--", "eof newline.txt")
         git(project, "update-index", "--force-remove", "--", "modules/deleted")
         for name, digit in (("modules/changed", "3"), ('modules/added "新"', "4")):
             git(project, "update-index", "--add", "--cacheinfo", "160000", digit * 40, name)
@@ -1205,6 +1213,7 @@ def main() -> int:
         "commit_panel_deleted_binary_empty_text_paths_verified": True,
         "commit_panel_exact_and_edited_copies_verified": True,
         "commit_panel_gitlink_add_change_delete_verified": True,
+        "commit_panel_eof_newline_verified": True,
         "untracked_preview": untracked_preview,
         "selected_untracked": selected_untracked,
         "selected_untracked_directory": selected_untracked_directory,

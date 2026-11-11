@@ -16,6 +16,8 @@ private fun gitLine(old: Int, new: Int, text: String, status: Char) = CValue.Ent
     "content" to CValue.Text(text), "status" to CValue.Text(status.toString()),
 ))
 
+private const val noFinalNewline = "\\ No newline at end of file"
+
 private val header = Regex("^@@ -(\\d+)(?:,(\\d+))? \\+(\\d+)(?:,(\\d+))? @@.*$")
 
 internal fun gitPatch(patch: String, commitHistory: Boolean): List<CValue>? {
@@ -94,10 +96,13 @@ internal fun gitPatch(patch: String, commitHistory: Boolean): List<CValue>? {
                 val changes = ArrayList<CValue>()
                 var consumedOld = 0
                 var consumedNew = 0
-                while (consumedOld < removed || consumedNew < added) {
+                while (consumedOld < removed || consumedNew < added || lines.getOrNull(index) == noFinalNewline) {
                     val raw = lines.getOrNull(index++) ?: return null
+                    if (raw == noFinalNewline) {
+                        if (commitHistory) changes.add(gitLine(-1, -1, raw, ' '))
+                        continue
+                    }
                     val status = raw.firstOrNull() ?: return null
-                    if (raw == "\\ No newline at end of file") continue
                     val old = if (status == '+') -1 else from + consumedOld++
                     val new = if (status == '-') -1 else to + consumedNew++
                     if (status !in " +-" || consumedOld > removed || consumedNew > added) return null
