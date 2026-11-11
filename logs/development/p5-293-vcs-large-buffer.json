@@ -1,0 +1,6 @@
+{
+  "exit": 0,
+  "witness": "VCS_EDITOR positive=true native=true discoverable=true constructed=true rows=[{\"shared.txt\":1,\"\u542b\u5f15\u53f7 \\\"quoted\\\".txt\":1},{\"new.txt\":0,\"shared.txt\":1}] branch=true history=true diff=true mode= reload=false mutation_requested=true local_actions=false history_rename=true history_metadata=true history_delete=true history_copy=true history_gitlinks=true history_eof=true ok=true",
+  "no_checkout": true,
+  "index_and_status_unchanged": true
+}

@@ -1,0 +1,20 @@
+spread old= new=KOTLIN_ANALYSIS_CODEEDIT selected indexed answer_equal=True expected=1 pick indexed-0.kt 3
+named old=KOTLIN_ANALYSIS_CODEEDIT declined new=KOTLIN_ANALYSIS_CODEEDIT selected indexed answer_equal=True expected=1 pick indexed-0.kt 3
+spread_tail old= new=KOTLIN_ANALYSIS_CODEEDIT selected indexed answer_equal=True expected=1 namedTail indexed-0.kt 4
+named_tail old=KOTLIN_ANALYSIS_CODEEDIT declined new=KOTLIN_ANALYSIS_CODEEDIT selected indexed answer_equal=True expected=1 namedTail indexed-0.kt 4
+reordered_tail old=KOTLIN_ANALYSIS_CODEEDIT declined new=KOTLIN_ANALYSIS_CODEEDIT selected indexed answer_equal=True expected=1 namedTail indexed-0.kt 4
+initializer_type old= new=KOTLIN_ANALYSIS_CODEEDIT selected indexed answer_equal=True expected=1 pick indexed-0.kt 3
+initializer_unproven old= new=KOTLIN_ANALYSIS_CODEEDIT declined answer_equal=True expected=1 pick indexed-0.kt 3
+wrong_initializer old= new=KOTLIN_ANALYSIS_CODEEDIT declined answer_equal=True expected=1 pick indexed-0.kt 3
+nullable_smartcast old= new=KOTLIN_ANALYSIS_CODEEDIT declined answer_equal=True expected=1 pick indexed-0.kt 3
+late_assignment old= new=KOTLIN_ANALYSIS_CODEEDIT declined answer_equal=True expected=1 pick indexed-0.kt 3
+mutable old= new=KOTLIN_ANALYSIS_CODEEDIT declined answer_equal=True expected=1 pick indexed-0.kt 3
+nonlocal old= new=KOTLIN_ANALYSIS_CODEEDIT declined answer_equal=True expected=1 pick indexed-0.kt 3
+other_primitive old= new=KOTLIN_ANALYSIS_CODEEDIT declined answer_equal=True expected=1 longPick indexed-0.kt 5
+reference_array old=KOTLIN_ANALYSIS_CODEEDIT declined new=KOTLIN_ANALYSIS_CODEEDIT declined answer_equal=True expected=1 pick indexed-0.kt 2
+spread_expression old= new= answer_equal=True expected=1 pick indexed-0.kt 3
+mixed_spread old= new=KOTLIN_ANALYSIS_CODEEDIT declined answer_equal=True expected=1 pick indexed-0.kt 3
+two_spreads old= new=KOTLIN_ANALYSIS_CODEEDIT declined answer_equal=True expected=1 pick indexed-0.kt 3
+wrong_name old=KOTLIN_ANALYSIS_CODEEDIT declined new=KOTLIN_ANALYSIS_CODEEDIT declined answer_equal=True expected=no_answer
+empty old=KOTLIN_ANALYSIS_CODEEDIT declined new=KOTLIN_ANALYSIS_CODEEDIT declined answer_equal=True expected=1 emptyOnly indexed-0.kt 6
+legacy_elements old=KOTLIN_ANALYSIS_CODEEDIT selected indexed new=KOTLIN_ANALYSIS_CODEEDIT selected indexed answer_equal=True expected=1 pick indexed-0.kt 3

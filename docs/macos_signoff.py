@@ -280,6 +280,16 @@ for row, evidence in {
     status, previous, gap = rows[row]
     rows[row] = status, f'{previous}。{evidence}', gap
 
+for row, evidence in {
+    '1.3': 'P5-293 实测非空生成枚举行容器桥接，见 p5-293-nonnull-enum-rows-runtime.log。',
+    '3.4': 'P5-293 实测非空生成枚举行容器无损编辑，见 p5-293-nonnull-enum-rows-inspector.log。',
+    '3.9': 'P5-293 实测 3000 行缓冲区的局部差异，见 p5-293-vcs-large-buffer.json。',
+    '5.1': 'P5-293 实测内置比较选择条件值的 28 个停点。',
+    '5.4': 'P5-293 验证十四次局部值刷新及十四次回退，见 p5-293-debugger-comparison-value-locals.log。',
+}.items():
+    status, previous, gap = rows[row]
+    rows[row] = status, f'{previous}。{evidence}', gap
+
 titles={}
 for line in open('docs/CSHARP_PARITY_MATRIX.md',encoding='utf-8'):
     m=re.match(r'\| (\d+\.\d+) ([^|]*)\|', line)
