@@ -5928,7 +5928,8 @@ func _kotlin_analysis_cross_lookup(argument_mode := "", array_element := "Int", 
 	await _frames(10)
 	tab = scripts.get_current_editor()
 	var active := tab.get_base_editor() as CodeEdit if tab != null else null
-	_check(active != null and scripts.get_unsaved_files().has(overlay_path), "dirty overlay was not available")
+	var overlay_ready := await _until_ms(func(): return scripts.get_unsaved_files().has(overlay_path), 2000)
+	_check(active != null and overlay_ready, "dirty overlay was not available")
 	if active == null:
 		get_tree().quit(failures)
 		return
@@ -6217,6 +6218,7 @@ func _kotlin_analysis_cross_lookup(argument_mode := "", array_element := "Int", 
 	overlay.set_v_scroll(0)
 	overlay.text = overlay_original
 	overlay.tag_saved_version()
+	await _frames(3)
 	get_tree().quit(failures)
 
 func _analysis_cross_click(editor: CodeEdit, symbol: String, row := 2) -> void:
