@@ -100,6 +100,12 @@ class KotlinResourceLifecycle : Resource() {
     @Export(valueRowsInspector = true) var editableStringRows: List<List<String?>> = listOf(listOf("行🎮", null, ""), listOf())
     @Export var nullableStringRowStorage: List<List<String?>> = listOf(listOf("行🎮", null, ""), listOf())
     @Export var nullableBooleanRowStorage: List<List<Boolean?>> = listOf(listOf(true, null, false), listOf())
+    @Export var namedErrorRows: Map<String, List<GodotError?>> =
+        mapOf("行🎮" to listOf(GodotError.ERR_BUSY, null), "" to listOf())
+    @Export var indexedFlagRows: Map<Long, List<ImageFormatLoader.LoaderFlags?>> =
+        mapOf(9007199254740993L to listOf((ImageFormatLoader.LoaderFlags.CONVERT_COLORS or ImageFormatLoader.LoaderFlags.FORCE_LINEAR), null), 0L to listOf())
+    @Export var emptyNamedErrorRows: Map<String, List<GodotError?>> = mapOf()
+    @Export var emptyIndexedFlagRows: Map<Long, List<ImageFormatLoader.LoaderFlags?>> = mapOf()
     @Export var namedLongRowStorage: Map<String, List<Long>> = mapOf("行🎮" to listOf(-17L, 9223372036854775807L), "" to listOf())
     @Export var namedNullableLongRowStorage: Map<String, List<Long?>> = mapOf("行🎮" to listOf(-17L, null, 9223372036854775807L), "" to listOf())
     @Export var indexedLongRowStorage: Map<Long, List<Long>> = mapOf(-17L to listOf(-17L, 9223372036854775807L), 0L to listOf())
@@ -233,6 +239,11 @@ class KotlinResourceLifecycle : Resource() {
 
     fun kotlin_exact_enum_rows(): String =
         "${exactEnumRows[0][0]?.value},${exactEnumRows[0][1]?.value};${exactFlagRows[0][0]?.value},${exactFlagRows[0][1]?.value}"
+
+    fun kotlin_echo_named_error_rows(rows: Map<String, List<GodotError?>>): Map<String, List<GodotError?>> = rows
+    fun kotlin_echo_indexed_flag_rows(rows: Map<Long, List<ImageFormatLoader.LoaderFlags?>>): Map<Long, List<ImageFormatLoader.LoaderFlags?>> = rows
+    fun kotlin_enum_row_map_cells(): String =
+        "${namedErrorRows["行🎮"]?.get(0)?.value};${indexedFlagRows[9007199254740993L]?.get(0)?.value}"
 
     fun kotlin_echo_enum_rows(rows: List<List<GodotError?>>): List<List<GodotError?>> = rows
     fun kotlin_echo_flag_rows(rows: List<List<ImageFormatLoader.LoaderFlags?>>): List<List<ImageFormatLoader.LoaderFlags?>> = rows
