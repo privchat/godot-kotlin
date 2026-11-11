@@ -12,12 +12,18 @@
 | Kotlin 分析与导航 | 在实际无头 CodeEdit 验证未保存代码、项目源码、Gradle 源集、匹配的 Native KLIB 源码和实参重载。作用域覆盖实例、lambda、已测初始化器、构造委托和默认参数。上下文扩展覆盖具体要求及由不变接收者位置或兼容的不变上下文参数确定的泛型要求，验证缺失、同层歧义和最近匹配。超过总文件预算时，索引优先纳入已追踪依赖。 | [编译器工具](../binding/compiler-tools/editor-completion/README.md)、[CodeEdit 探针](../logs/development/p5-277-analysis-codeedit-enabled.log) |
 | 调试与分析 | 已验证真实引擎内的断点、调用栈、已测局部值和单步。续行停点覆盖已验证的调用、分支、循环及跨行 `throw`、`return` 操作数，核对执行顺序与跳过路径。函数体及带源码的花括号块内，已初始化及在该路径上确定已赋值的可变标量可在续行停点读取更新值。 | [macOS 核销表](MACOS_SIGNOFF.md)、[续行局部值](../logs/development/p5-281-debugger-floating-arithmetic-locals.log) |
 | Git 与冲突 | 真实临时仓库覆盖状态、历史、差异、已授权传输、异树快进、分叉合并与原生合并面板。已测冲突支持预览和按端处理。多合并基的重叠重命名只接受所有实际祖先均与暂存对象和模式一致的布局。 | [VCS 流程](../logs/development/vcs-workflow.md)、[164 个协议用例](../logs/development/p5-274-vcs.json)、[HTTPS 验收](../logs/development/p5-280-vcs-advanced.json) |
-| 构建与交付 | 干净副本七步无头验收，Debug 与 Release 各运行 26 个产物内场景。核对 PCK、构建变体、Kotlin 源码隔离和 JVM 门禁。示例及历史发布归档另有实跑记录。 | [P5-293 验收](../logs/development/p5-293-signoff.json)、[发布归档验收](../logs/development/p5-223-release-verify.json) |
+| 构建与交付 | 干净副本七步无头验收，Debug 与 Release 各运行 26 个产物内场景。核对 PCK、构建变体、Kotlin 源码隔离和 JVM 门禁。示例及历史发布归档另有实跑记录。 | [P5-294 验收](../logs/development/p5-294-signoff.json)、[发布归档验收](../logs/development/p5-223-release-verify.json) |
 | C# 对照 | 锁定的官方 .NET 版本执行四个共享探针，27 条行为输出一致。矩阵当前为 71 完整、12 部分、0 阻塞、5 范围外。 | [C# 参照](../logs/development/csharp-reference.json)、[对等矩阵](CSHARP_PARITY_MATRIX.md) |
 
 验收规则见 [SPEC](SPEC.md)，后续工作见 [TODO](../TODO.md)。
 
 ## 近期交付批次
+
+- [x] **P5-294 统一无头验收**。功能提交 `dc903ece` 在干净副本通过七步。Debug 和 Release 各通过 26 个包内场景，PCK 摘要一致。Debug 包核对 21 个停点和局部变量，Release 按模板约定拒绝断点调试。高级 VCS 的 130 项串行探针首轮达到 300 秒总时限，保留单项时限和断言，将总时限调到 420 秒。重跑在编译器编辑器验收到达 840 秒时限，保留查询级预算，将该整组时限调到 1080 秒。第三轮通过 CodeEdit，串行本地 VCS 验收达到 480 秒总时限。最终复验按实际串行规模提高 VCS 三组的总时限，保留各探针时限和断言。见 [第三轮记录](../logs/development/p5-294-ci-third-attempt.log)、[第二轮记录](../logs/development/p5-294-ci-second-attempt.log)、[首轮记录](../logs/development/p5-294-ci-first-attempt.log)、[验收索引](../logs/development/p5-294-signoff.json)和[七步记录](../logs/development/p5-294-ci.json)。
+- [x] **P5-294 基本类型数组变参跳转**。扩大到八种 Kotlin 基本类型数组。真实 CodeEdit 以 LongArray 验证展开、命名、普通尾参、未保存源码与回退。29 项直接对照一致，16 项由可选 Analysis API 新解析。见 [启用](../logs/development/p5-294-analysis-vararg-array-enabled.log)、[基线](../logs/development/p5-294-analysis-vararg-array-baseline.log)、[超预算](../logs/development/p5-294-analysis-vararg-array-overbudget.log)和[对照](../logs/development/p5-294-analysis-vararg-array-comparison.log)。
+- [x] **P5-294 纯内置布尔守卫续行断点**。含 `!`、`and`、`or`、`xor` 的纯守卫可用于条件值，实测十四次局部值刷新和七次含副作用操作数的回退。修前修后场景值与急切、短路求值顺序一致。见 [修前](../logs/development/p5-294-debugger-red.log)、[修后](../logs/development/p5-294-debugger-focused.log)和[统一回归](../logs/development/p5-294-debugger-boolean-value-locals.log)。
+- [x] **P5-294 布尔行字典**。String 或 Int64 键的可空和非空布尔行支持方法与只用于存储的导出属性。实测有界分离快照、准确键和单元类型、错型整次拒绝、保存回读及清理。见 [运行时](../logs/development/p5-294-boolean-row-maps-runtime.log)和[生成器](../logs/development/p5-294-generator.json)。
+- [x] **P5-294 大缓冲区稀疏差异**。在 3000 行缓冲区中同时插入、删除并更改末尾换行，保持原始行号和索引不变。修复相邻行替换与末尾换行同时变化时的范围计数，超出搜索预算的大范围改动仍拒绝。见 [修前](../logs/development/p5-294-vcs-large-buffer-red.log)、[修后](../logs/development/p5-294-vcs-large-buffer-green.log)和[统一回归](../logs/development/p5-294-vcs-file-remotes.json)。
 
 - [x] **P5-293 统一无头验收**。功能提交 `74092948` 在干净副本通过七步。Debug 和 Release 各通过 26 个包内场景，PCK 摘要一致。Debug 包核对 28 个停点和全部局部变量，Release 按模板约定拒绝断点调试。见 [验收索引](../logs/development/p5-293-signoff.json)和[七步记录](../logs/development/p5-293-ci.json)。
 - [x] **P5-293 局部 IntArray 变参跳转**。真实 CodeEdit 核对同缓冲区已初始化的局部 val 作为展开或命名变参数组，支持再带一个普通实参。K2 核对声明、引用与初始化器三处确切类型。错型初始化、可变变量和不受支持的展开表达式走已有路径。启用、FIR 基线、超预算三组通过，20 项直接对照一致。见 [启用](../logs/development/p5-293-analysis-vararg-array-enabled.log)、[基线](../logs/development/p5-293-analysis-vararg-array-baseline.log)、[超预算](../logs/development/p5-293-analysis-vararg-array-overbudget.log)和[对照](../logs/development/p5-293-analysis-vararg-array-comparison.log)。

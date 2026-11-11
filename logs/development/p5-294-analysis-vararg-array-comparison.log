@@ -1,0 +1,30 @@
+spread_Boolean old=KOTLIN_ANALYSIS_CODEEDIT declined new=KOTLIN_ANALYSIS_CODEEDIT selected indexed answer_equal=True expected=1 pickBoolean indexed-0.kt 3
+named_Boolean old=KOTLIN_ANALYSIS_CODEEDIT declined new=KOTLIN_ANALYSIS_CODEEDIT selected indexed answer_equal=True expected=1 pickBoolean indexed-0.kt 3
+spread_Char old=KOTLIN_ANALYSIS_CODEEDIT declined new=KOTLIN_ANALYSIS_CODEEDIT selected indexed answer_equal=True expected=1 pickChar indexed-0.kt 5
+named_Char old=KOTLIN_ANALYSIS_CODEEDIT declined new=KOTLIN_ANALYSIS_CODEEDIT selected indexed answer_equal=True expected=1 pickChar indexed-0.kt 5
+spread_Byte old=KOTLIN_ANALYSIS_CODEEDIT declined new=KOTLIN_ANALYSIS_CODEEDIT selected indexed answer_equal=True expected=1 pickByte indexed-0.kt 7
+named_Byte old=KOTLIN_ANALYSIS_CODEEDIT declined new=KOTLIN_ANALYSIS_CODEEDIT selected indexed answer_equal=True expected=1 pickByte indexed-0.kt 7
+spread_Short old=KOTLIN_ANALYSIS_CODEEDIT declined new=KOTLIN_ANALYSIS_CODEEDIT selected indexed answer_equal=True expected=1 pickShort indexed-0.kt 9
+named_Short old=KOTLIN_ANALYSIS_CODEEDIT declined new=KOTLIN_ANALYSIS_CODEEDIT selected indexed answer_equal=True expected=1 pickShort indexed-0.kt 9
+spread_Int old=KOTLIN_ANALYSIS_CODEEDIT selected indexed new=KOTLIN_ANALYSIS_CODEEDIT selected indexed answer_equal=True expected=1 pickInt indexed-0.kt 11
+named_Int old=KOTLIN_ANALYSIS_CODEEDIT selected indexed new=KOTLIN_ANALYSIS_CODEEDIT selected indexed answer_equal=True expected=1 pickInt indexed-0.kt 11
+spread_Long old=KOTLIN_ANALYSIS_CODEEDIT declined new=KOTLIN_ANALYSIS_CODEEDIT selected indexed answer_equal=True expected=1 pickLong indexed-0.kt 13
+named_Long old=KOTLIN_ANALYSIS_CODEEDIT declined new=KOTLIN_ANALYSIS_CODEEDIT selected indexed answer_equal=True expected=1 pickLong indexed-0.kt 13
+spread_Float old=KOTLIN_ANALYSIS_CODEEDIT declined new=KOTLIN_ANALYSIS_CODEEDIT selected indexed answer_equal=True expected=1 pickFloat indexed-0.kt 15
+named_Float old=KOTLIN_ANALYSIS_CODEEDIT declined new=KOTLIN_ANALYSIS_CODEEDIT selected indexed answer_equal=True expected=1 pickFloat indexed-0.kt 15
+spread_Double old=KOTLIN_ANALYSIS_CODEEDIT declined new=KOTLIN_ANALYSIS_CODEEDIT selected indexed answer_equal=True expected=1 pickDouble indexed-0.kt 17
+named_Double old=KOTLIN_ANALYSIS_CODEEDIT declined new=KOTLIN_ANALYSIS_CODEEDIT selected indexed answer_equal=True expected=1 pickDouble indexed-0.kt 17
+named_tail old=KOTLIN_ANALYSIS_CODEEDIT declined new=KOTLIN_ANALYSIS_CODEEDIT selected indexed answer_equal=True expected=1 tail indexed-0.kt 18
+default_tail old=KOTLIN_ANALYSIS_CODEEDIT declined new=KOTLIN_ANALYSIS_CODEEDIT selected indexed answer_equal=True expected=1 tail indexed-0.kt 18
+mutable old=KOTLIN_ANALYSIS_CODEEDIT declined new=KOTLIN_ANALYSIS_CODEEDIT declined answer_equal=True expected=1 onlyLong indexed-0.kt 21
+wrong_initializer old=KOTLIN_ANALYSIS_CODEEDIT declined new=KOTLIN_ANALYSIS_CODEEDIT declined answer_equal=True expected=1 onlyLong indexed-0.kt 21
+wrong_array old=KOTLIN_ANALYSIS_CODEEDIT declined new=KOTLIN_ANALYSIS_CODEEDIT declined answer_equal=True expected=no_answer
+smart_cast_nullable old=KOTLIN_ANALYSIS_CODEEDIT declined new=KOTLIN_ANALYSIS_CODEEDIT declined answer_equal=True expected=1 onlyLong indexed-0.kt 21
+wrong_name old=KOTLIN_ANALYSIS_CODEEDIT declined new=KOTLIN_ANALYSIS_CODEEDIT declined answer_equal=True expected=no_answer
+empty old=KOTLIN_ANALYSIS_CODEEDIT declined new=KOTLIN_ANALYSIS_CODEEDIT declined answer_equal=True expected=1 onlyLong indexed-0.kt 21
+expression old= new= answer_equal=True expected=1 onlyLong indexed-0.kt 21
+mixed old=KOTLIN_ANALYSIS_CODEEDIT declined new=KOTLIN_ANALYSIS_CODEEDIT declined answer_equal=True expected=1 onlyLong indexed-0.kt 21
+boxed old=KOTLIN_ANALYSIS_CODEEDIT declined new=KOTLIN_ANALYSIS_CODEEDIT declined answer_equal=True expected=1 boxed indexed-0.kt 19
+reference_array old=KOTLIN_ANALYSIS_CODEEDIT declined new=KOTLIN_ANALYSIS_CODEEDIT declined answer_equal=True expected=1 pickLong indexed-0.kt 12
+unsigned old=KOTLIN_ANALYSIS_CODEEDIT declined new=KOTLIN_ANALYSIS_CODEEDIT declined answer_equal=True expected=1 unsigned indexed-0.kt 20
+PRIMITIVE_ARRAY_LOOKUP_COMPARISON total=29 new_selections=16 passed=true

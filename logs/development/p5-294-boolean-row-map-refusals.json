@@ -1,0 +1,30 @@
+{
+  "nested-boolean-row-map-export-null-cell": {
+    "file": "tmp_nested_boolean_row_map_export_null_cell.kt",
+    "line": 8,
+    "exit": 1,
+    "diagnostic": "must be a literal of type Boolean",
+    "deployed_unchanged": true
+  },
+  "nested-nullable-boolean-row-map-export-wrong-cell": {
+    "file": "tmp_nested_nullable_boolean_row_map_export_wrong_cell.kt",
+    "line": 8,
+    "exit": 1,
+    "diagnostic": "must be a literal of type Boolean",
+    "deployed_unchanged": true
+  },
+  "nested-int-key-boolean-row-map-export-wrong-key": {
+    "file": "tmp_nested_int_key_boolean_row_map_export_wrong_key.kt",
+    "line": 8,
+    "exit": 1,
+    "diagnostic": "must be an integer literal",
+    "deployed_unchanged": true
+  },
+  "nested-boolean-row-map-inspector-shape": {
+    "file": "tmp_nested_boolean_row_map_inspector_shape.kt",
+    "line": 8,
+    "exit": 1,
+    "diagnostic": "valueRowsInspector requires a writable List",
+    "deployed_unchanged": true
+  }
+}

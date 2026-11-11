@@ -1,0 +1,5 @@
+dev.py setup --from {tools}: exit 0 (2 s)
+dev.py build: exit 0 (89 s)
+dev.py verify-native-only: exit 0 (65 s)
+dev.py check --headless: exit 1 (1018 s)
+CI_RESULT failed
