@@ -27,6 +27,8 @@ func _enter_tree() -> void:
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kcompilercompletion":
 		if OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE_FOCUS") == "caretindexbudget":
 			call_deferred("_p5295_caret_index_budget_focus")
+		elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE_FOCUS") == "caretoverload":
+			call_deferred("_p5295_overload_jump_focus")
 		else:
 			call_deferred("_kotlin_compiler_completion")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysislookup":
@@ -7971,6 +7973,185 @@ func _p5295_lookup_refused(editor: CodeEdit, base: Control, symbol: String, row:
 		dialog.hide()
 	var unchanged := editor.text == source and editor.get_caret_line() == 0
 	return not previewed and unchanged and scripts.get_current_script().resource_path == path
+
+func _p5295_overload_jump_focus() -> void:
+	# One corpus per engine launch: a file or byte budget is global to a request, so the two sides of the
+	# same budget cannot share a project. The runner names the cases this launch is allowed to ask about.
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	get_editor_interface().edit_script(load("res://scripts/debug_store.kt"), 1, 0, false)
+	await _frames(10)
+	var tab := get_editor_interface().get_script_editor().get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "overload jump CodeEdit unavailable")
+	if editor == null:
+		print("KOTLIN_OVERLOAD_JUMP_RESULT failures=", failures)
+		get_tree().quit(failures)
+		return
+	var original := editor.text
+	for case in OS.get_environment("GODOT_KOTLIN_OVERLOAD_CASES").split(",", false):
+		await _p5295_overload_jump(editor, case)
+	editor.text = original
+	editor.tag_saved_version()
+	_check(get_editor_interface().get_script_editor().close_file("res://scripts/debug_store.kt") == OK,
+		"failed to close overload jump probe")
+	await _frames(3)
+	print("KOTLIN_OVERLOAD_JUMP_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+func _p5295_overload_buffer(symbol: String, imports: Array[String]) -> Dictionary:
+	var lines: Array[String] = ["package test.project", "import godot.scripting.GodotScript"]
+	lines.append_array(imports)
+	lines.append("class DebugStore : GodotScript() {")
+	lines.append("    fun inspect() {")
+	var row := lines.size()
+	lines.append("        %s(1)" % symbol)
+	lines.append("    }")
+	lines.append("}")
+	return {"source": "\n".join(lines), "row": row, "column": lines[row].find(symbol) + 1}
+
+func _p5295_overload_jump(editor: CodeEdit, case: String) -> void:
+	# A unique FIR answer out of a truncated corpus is a wrong coordinate, so the over-budget sides must
+	# refuse here exactly as they do in the headless compiler control. The reported location is measured,
+	# never assumed: a refusal has to leave the buffer, the caret and the open script alone.
+	var scripts := get_editor_interface().get_script_editor()
+	var base := get_editor_interface().get_base_control()
+	var buffer_path := "res://scripts/debug_store.kt"
+	var overlay_path := "res://scripts/chain_middle.kt"
+	var symbol := "reviewPick"
+	var imports: Array[String] = ["import p5295.overload.*"]
+	var expect := "refused"
+	var target := ""
+	var declaration := ""
+	var dirty := false
+	var measure_only := OS.get_environment("GODOT_KOTLIN_OVERLOAD_MEASURE_ONLY") == "1"
+	match case:
+		"file-within", "byte-within":
+			expect = "preview"
+			target = "res://p5295-overload-sources/ZExact.kt"
+			declaration = "fun reviewPick(x: Int) = 2"
+		"file-over", "byte-over":
+			pass
+		"overlay-over":
+			dirty = true
+		"ambiguous":
+			symbol = "p5295Ambig"
+			imports = ["import p5295.left.*", "import p5295.right.*"]
+		"private":
+			symbol = "p5295Private"
+		"absent":
+			symbol = "p5295Absent"
+		"overlay":
+			imports = []
+			expect = "tab"
+			target = overlay_path
+			declaration = "fun reviewPick(x: Int) = 295"
+			dirty = true
+		_:
+			_check(false, "unknown overload jump case " + case)
+			return
+	var overlay: CodeEdit = null
+	var overlay_original := ""
+	if dirty:
+		get_editor_interface().edit_script(load(overlay_path), 1, 0, false)
+		await _frames(3)
+		var opened := scripts.get_current_editor()
+		overlay = opened.get_base_editor() as CodeEdit if opened != null else null
+		_check(overlay != null, case + ": overlay tab unavailable")
+		if overlay == null:
+			return
+		overlay_original = overlay.text
+		overlay.tag_saved_version()
+		overlay.text = overlay_original + "\nfun reviewPick(x: Int) = 295\n"
+		await _frames(3)
+		_check(scripts.get_unsaved_files().has(overlay_path), case + ": editor did not mark the overlay tab dirty")
+		get_editor_interface().edit_script(load(buffer_path), 1, 0, false)
+		await _frames(3)
+	var buffer := _p5295_overload_buffer(symbol, imports)
+	var source: String = buffer["source"]
+	var row: int = buffer["row"]
+	var column: int = buffer["column"]
+	editor.set_caret_line(0)
+	editor.set_v_scroll(0)
+	editor.text = source
+	await _frames(3)
+	# The coordinator stops waiting for the host after 30 seconds in the expanded profile, so a refusal
+	# waits the whole window: a wrong jump opens its preview well inside it.
+	var deadline := 31000 if OS.get_environment("GODOT_KOTLIN_COMPLETION_LARGE_INDEX") == "1" else 21000
+	editor.symbol_lookup.emit(symbol, row, column)
+	var arrived := await _until_ms(func():
+		var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
+		if dialog != null and dialog.visible:
+			return true
+		var current := scripts.get_current_script()
+		return current != null and current.resource_path != buffer_path
+	, deadline)
+	var location := ""
+	var line := 0
+	var found := ""
+	var readonly := false
+	var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
+	if dialog != null and dialog.visible:
+		location = dialog.title
+		var code := dialog.get_node_or_null("KotlinSourceCode") as CodeEdit
+		if code != null:
+			line = code.get_caret_line() + 1
+			found = code.get_line(code.get_caret_line()).strip_edges()
+			readonly = not code.editable
+		dialog.hide()
+	else:
+		var current := scripts.get_current_script()
+		if current != null and current.resource_path != buffer_path:
+			location = current.resource_path
+			var landed := scripts.get_current_editor()
+			var code := landed.get_base_editor() as CodeEdit if landed != null else null
+			if code != null:
+				line = code.get_caret_line() + 1
+				found = code.get_line(code.get_caret_line()).strip_edges()
+	var actual := "refused"
+	if location != "":
+		actual = "tab" if location == overlay_path else "preview"
+	var unchanged := editor.text == source and editor.get_caret_line() == 0
+	var stayed := unchanged and scripts.get_current_script() != null \
+		and scripts.get_current_script().resource_path == buffer_path
+	if actual == "tab":
+		# Navigation legitimately leaves the buffer tab, so read the buffer back from its own tab
+		# instead of trusting the widget the request started in.
+		var widget_text := editor.text == source
+		var widget_caret := editor.get_caret_line()
+		get_editor_interface().edit_script(load(buffer_path), 1, 0, false)
+		await _frames(3)
+		var back := scripts.get_current_editor()
+		var code := back.get_base_editor() as CodeEdit if back != null else null
+		var back_text := code.text if code != null else ""
+		var back_caret := code.get_caret_line() if code != null else -1
+		unchanged = back_text == source and back_caret == 0
+		if not unchanged:
+			print("KOTLIN_OVERLOAD_JUMP_BUFFER case=", case, " widget_text=", widget_text,
+				" widget_caret=", widget_caret, " buffer_text=", back_text == source, " buffer_caret=", back_caret)
+	if not measure_only:
+		_check(arrived == (expect != "refused"), case + ": arrival disagreed with the expectation")
+		_check(actual == expect, case + ": expected " + expect + " got " + actual)
+		_check(location == target and found == declaration,
+			case + ": wrong declaration at " + location + ":" + str(line) + " " + found)
+		if expect == "preview":
+			_check(readonly, case + ": the source preview was editable")
+	_check(unchanged if actual == "tab" else stayed, case + ": the request changed the buffer")
+	print("KOTLIN_OVERLOAD_JUMP case=", case, " expect=", "measure" if measure_only else expect,
+		" actual=", actual,
+		" location=", location if location != "" else "-", " line=", line,
+		" declaration=", found if found != "" else "-", " buffer_unchanged=", unchanged, " readonly=", readonly)
+	if dirty:
+		get_editor_interface().edit_script(load(overlay_path), 1, 0, false)
+		await _frames(3)
+		overlay.text = overlay_original
+		overlay.tag_saved_version()
+		_check(scripts.close_file(overlay_path) == OK, case + ": failed to close the overlay tab")
+		await _frames(3)
+	var current := scripts.get_current_script()
+	if current == null or current.resource_path != buffer_path:
+		get_editor_interface().edit_script(load(buffer_path), 1, 0, false)
+		await _frames(3)
 
 func _p5262_projected_context_arguments(editor: CodeEdit) -> bool:
 	var source := """package test.project

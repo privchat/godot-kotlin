@@ -1,0 +1,5 @@
+$ python3 parity/editor_index_selection.py
+INDEX_SELECTION_FAILURE relevance_filter_member/jump_scope: False
+INDEX_SELECTION_FAILURE relevance_filter_qualified/jump_scope: False
+INDEX_SELECTION_RESULT cases=37 checks=256 failures=2
+gate_rc=1

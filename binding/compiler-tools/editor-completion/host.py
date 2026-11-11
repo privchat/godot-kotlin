@@ -45,6 +45,9 @@ CLASS_ANNOTATION = re.compile(r"@[^\W\d]\w*(?:\.[^\W\d]\w*)*")
 BLOCK_COMMENT_DELIMITER = re.compile(r"/\*|\*/")
 SOURCE_HEADER_BYTES = 16_384
 LARGE_MIRROR_VERIFY_BYTES = 16 * 1024 * 1024
+# What a jump proof may read of the files the compiler budget excluded, to enumerate their declarations.
+# It never reaches the compiler: the selected snapshot keeps its own file and byte limits.
+JUMP_PROOF_READ_BYTES = 16 * 1024 * 1024
 GRADLE_ROOTS = ".godot/kotlin-source-roots.txt"
 KOTLIN_VERSION = re.compile(r'kotlin\("multiplatform"\) version "([^"]+)"')
 
@@ -639,15 +642,21 @@ class SourceHeader:
     names: set[str]
     references: set[str]
     qualified: set[tuple[str, ...]]
+    escaped: bool = False
 
 
-def source_header(content, *, complete_references=False):
+def source_header(content, *, complete_references=False, complete_names=False):
     header = HIDDEN_TEXT.sub(" ", content[:SOURCE_HEADER_BYTES].decode("utf-8", errors="replace"))
     package = PACKAGE.search(header)
     imports = set(IMPORT.findall(header))
     names = set()
     depth = 0
-    for classifier_or_property, function, brace in DECLARATION.findall(header):
+    declarations = header
+    if complete_names and len(content) > SOURCE_HEADER_BYTES:
+        # An excluded file's declarations past the header still decide a jump, so the proof enumerates
+        # the whole file rather than treating the header as everything it declares.
+        declarations = HIDDEN_TEXT.sub(" ", content.decode("utf-8", errors="replace"))
+    for classifier_or_property, function, brace in DECLARATION.findall(declarations):
         if brace == "{":
             depth += 1
         elif brace == "}":
@@ -658,11 +667,13 @@ def source_header(content, *, complete_references=False):
     # references still need disk declarations, even though the disk scan is header-only.
     references = header
     if complete_references and len(content) > SOURCE_HEADER_BYTES:
-        references = HIDDEN_TEXT.sub(" ", content.decode("utf-8", errors="replace"))
+        references = declarations if complete_names else HIDDEN_TEXT.sub(
+            " ", content.decode("utf-8", errors="replace"))
     # Imports and the package declaration already have their own lexical rules.
     qualified = {tuple(QUALIFIED_SEPARATOR.split(name))
                  for name in QUALIFIED_REFERENCE.findall(PACKAGE_OR_IMPORT.sub(" ", references))}
-    return SourceHeader(package.group(1) if package else "", imports, names, set(IDENTIFIER.findall(references)), qualified)
+    return SourceHeader(package.group(1) if package else "", imports, names, set(IDENTIFIER.findall(references)),
+                        qualified, "`" in references)
 
 
 @dataclass
@@ -703,7 +714,323 @@ def caret_names(source, lookup):
     return (names[-1],) if names else ()
 
 
-def prioritize_sources(indexed, overlays, prefix, file_limit, depth_limit, caret=()):
+IMPORT_ALIAS = re.compile(r"(?m)^[ \t]*import\s+[\w.]+\*?[ \t]+as[ \t]+")
+FUNCTION_SCOPE = re.compile(
+    r"(?:(?:public|internal|protected|private|final|open|abstract|sealed|expect|actual|external"
+    r"|inline|suspend|operator|infix|tailrec)\s+)*fun\b")
+CLASS_SCOPE = re.compile(CLASS_MODIFIERS.pattern + r"(?:class|interface|object)\s+[^\W\d]\w*")
+LOCAL_BINDING = re.compile(r"\b(?:val|var)\s+([^\W\d]\w*)\s*(:[^=\n;]*)?(=[^\n;]*)?")
+DESTRUCTURED = re.compile(r"\b(?:val|var)\s*\(")
+FUNCTION_NAME = re.compile(r"^\s*(?:<[^>]*>\s*)?[^\W\d]\w*")
+RECEIVER = re.compile(r"([^\W\d]\w*)\s*\.\s*$")
+
+
+def preserved_mask(text):
+    """Mask comments and literals without moving any offset the editor reported."""
+    return HIDDEN_TEXT.sub(lambda match: " " * len(match.group()), text)
+
+
+def visible_packages(header):
+    return {header.package, *(name.rpartition(".")[0] for name in header.imports)}
+
+
+def scope_types(header):
+    """The names the innermost surrounding declaration introduces, or None for an unreadable shape.
+
+    A class contributes its constructor and supertypes, a function its parameter and return types.
+    Parameter names come along too; they resolve to nothing and cost only a lookup.
+    """
+    matches = [*FUNCTION_SCOPE.finditer(header), *CLASS_SCOPE.finditer(header)]
+    if not matches:
+        return None
+    match = max(matches, key=lambda item: item.start())
+    tail = header[match.end():]
+    if match.group().endswith("fun"):
+        # The enclosing function's own name is not a type the call depends on.
+        tail = FUNCTION_NAME.sub("", tail, count=1)
+    depth = 0
+    for char in tail:
+        if char in "([":
+            depth += 1
+        elif char in ")]":
+            depth -= 1
+        elif char == "=" and depth == 0:
+            # An expression body can open a lambda with its own receiver, which this reader skips.
+            return None
+    return set(IDENTIFIER.findall(tail))
+
+
+def enclosing_scopes(masked, offset):
+    """The declaration headers around a buffer offset, or None when one is not a plain declaration."""
+    scopes = []
+    boundary = 0
+    parens = 0
+    for index, char in enumerate(masked[:offset]):
+        if char in "([":
+            parens += 1
+        elif char in ")]":
+            parens = max(0, parens - 1)
+        elif char in "{};" and not parens:
+            if char == "{":
+                header = PACKAGE_OR_IMPORT.sub(" ", masked[boundary:index]).strip()
+                if scope_types(header) is None:
+                    return None
+                scopes.append(header)
+            elif char == "}":
+                if not scopes:
+                    return None
+                scopes.pop()
+            boundary = index + 1
+        elif char == "{":
+            # A block argument can carry its own receiver, which this reader does not model.
+            return None
+    return scopes
+
+
+def local_bindings(masked):
+    """The buffer's own val/var types, None for one whose declaration this reader cannot finish."""
+    bindings = {}
+    for match in LOCAL_BINDING.finditer(masked):
+        text = (match.group(2) or "") + (match.group(3) or "")
+        opened = sum(text.count(char) for char in "([{")
+        closed = sum(text.count(char) for char in ")]}")
+        bindings[match.group(1)] = (set(IDENTIFIER.findall(text))
+                                    if text.lstrip(":=").strip() and opened == closed else None)
+    return bindings
+
+
+def call_arguments(masked, offset):
+    """Identifiers in the call's type arguments and argument list, or None when the shape is unreadable."""
+    cursor = offset
+    while cursor < len(masked) and masked[cursor].isspace():
+        cursor += 1
+    type_arguments = ""
+    if cursor < len(masked) and masked[cursor] == "<":
+        closing = masked.find(">", cursor)
+        if closing < 0:
+            return None
+        type_arguments = masked[cursor:closing + 1]
+        cursor = closing + 1
+        while cursor < len(masked) and masked[cursor].isspace():
+            cursor += 1
+    if cursor >= len(masked) or masked[cursor] != "(":
+        return None
+    depth = 0
+    for index in range(cursor, min(len(masked), cursor + SOURCE_HEADER_BYTES)):
+        char = masked[index]
+        if char in "([":
+            depth += 1
+        elif char in ")]":
+            depth -= 1
+            if depth == 0:
+                return set(IDENTIFIER.findall(type_arguments + masked[cursor:index + 1]))
+    return None
+
+
+def call_receiver(masked, offset):
+    """() for an unqualified call, the receiver's name for `name.member(...)`, None for any other shape.
+
+    A package path, a safe call and an expression receiver all name something this reader cannot resolve
+    to a declaration, so they refuse rather than guess which members are in scope.
+    """
+    prefix = masked[:offset]
+    if not prefix.rstrip().endswith("."):
+        return ()
+    match = RECEIVER.search(prefix)
+    if match is None:
+        return None
+    before = prefix[:match.start(1)].rstrip()
+    if before and (before[-1].isalnum() or before[-1] in "_.?"):
+        return None
+    return match.group(1)
+
+
+def declaration_signature(masked, start):
+    """One callable's parameter list and declared return type, or None when the shape is unreadable."""
+    depth = 0
+    for index in range(start, min(len(masked), start + SOURCE_HEADER_BYTES)):
+        char = masked[index]
+        if char in "([":
+            depth += 1
+        elif char in ")]":
+            depth -= 1
+            if depth < 0:
+                return None
+        elif depth == 0 and char in "={;":
+            return masked[start:index]
+    return None
+
+
+def function_candidates(content, name):
+    """Signatures of every top-level `fun name(...)`, or None when a declaration has another shape."""
+    masked = preserved_mask(content.decode("utf-8", errors="replace"))
+    depth = 0
+    signatures = []
+    for match in DECLARATION.finditer(masked):
+        classifier, function, brace = match.groups()
+        if brace == "{":
+            depth += 1
+        elif brace == "}":
+            depth = max(0, depth - 1)
+        elif depth == 0 and (classifier or function) == name:
+            if not function:
+                return None
+            signature = declaration_signature(masked, match.end() - 1)
+            if signature is None:
+                return None
+            signatures.append(signature)
+    return signatures
+
+
+def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit):
+    """Whether the corpus alone decides the caret's call, so a unique FIR answer is a real coordinate.
+
+    Only consulted after the scan or a budget dropped something. Every declaration that could win the
+    call must be provably present, together with the types it needs; a shape this reader cannot model
+    refuses the jump rather than trusting a partial answer.
+    """
+    if len(caret) != 1 or not LOOKUP.fullmatch(lookup or ""):
+        return False
+    name = caret[0]
+    try:
+        overlay_bytes = [path.read_bytes() for path in overlays]
+    except OSError:
+        return False
+    active_text = overlay_bytes[0].decode("utf-8", errors="replace")
+    units = active_text.encode("utf-16-le", errors="surrogatepass")
+    start, end = map(int, lookup.split(":"))
+    if end * 2 > len(units):
+        return False
+    offset = len(units[:start * 2].decode("utf-16-le", errors="replace"))
+    stop = len(units[:end * 2].decode("utf-16-le", errors="replace"))
+    masked = preserved_mask(active_text)
+    # An alias renames a declaration this reader looks up by name. A member call is provable only through
+    # a receiver whose own declaration the buffer spells out; any other qualifier refuses.
+    receiver = call_receiver(masked, offset)
+    if IMPORT_ALIAS.search(masked) or DESTRUCTURED.search(masked) or receiver is None:
+        return False
+    scopes = enclosing_scopes(masked, offset)
+    arguments = call_arguments(masked, stop)
+    if scopes is None or arguments is None:
+        return False
+    active = source_header(overlay_bytes[0], complete_references=True)
+    if active.escaped:
+        return False
+    call_scope = visible_packages(active)
+
+    views = {}
+    proof_bytes = JUMP_PROOF_READ_BYTES
+
+    def disk_view(index):
+        nonlocal proof_bytes
+        if index in views:
+            return views[index]
+        source = indexed[index]
+        if source.metadata.st_size <= SOURCE_HEADER_BYTES:
+            views[index] = source.header
+            return views[index]
+        # A header is not the whole file. A declaration past it still decides the call, so an excluded
+        # file is read within the proof's own allowance, and an allowance that runs out refuses.
+        snapshot = chosen.get(index)
+        try:
+            if snapshot is not None:
+                content = snapshot.read_bytes()
+            else:
+                if source.metadata.st_size > proof_bytes:
+                    views[index] = None
+                    return None
+                fd = os.open(source.path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+                with os.fdopen(fd, "rb") as stream:
+                    if not os.path.samestat(source.metadata, os.fstat(stream.fileno())):
+                        views[index] = None
+                        return None
+                    content = stream.read(proof_bytes + 1)
+                if len(content) > proof_bytes:
+                    views[index] = None
+                    return None
+                proof_bytes -= len(content)
+        except OSError:
+            views[index] = None
+            return None
+        views[index] = source_header(content, complete_references=True, complete_names=True)
+        return views[index]
+
+    entries = []
+    declarations = defaultdict(list)
+    for index, source in enumerate(indexed):
+        view = disk_view(index)
+        if view is None or view.escaped:
+            return False
+        entries.append((view, index in chosen, True))
+        for declared in view.names:
+            declarations[view.package, declared].append(len(entries) - 1)
+    candidate_paths = []
+    for path, content in zip(overlays, overlay_bytes):
+        view = source_header(content, complete_references=True)
+        if view.escaped:
+            return False
+        # A buffer reaches the compiler whole, so its unrelated references are not this call's closure.
+        # The candidates below still contribute their own signature types.
+        entries.append((view, True, False))
+        for declared in view.names:
+            declarations[view.package, declared].append(len(entries) - 1)
+        if view.package in call_scope and name in view.names:
+            candidate_paths.append(path)
+    for index, source in enumerate(indexed):
+        if index in chosen and source.header.package in call_scope and name in entries[index][0].names:
+            candidate_paths.append(chosen[index])
+
+    # The call's own name belongs to the closure: an excluded top-level declaration of it, including an
+    # extension on the receiver, could win the call instead.
+    required = set(arguments) | {name}
+    for header in scopes:
+        required.update(scope_types(header))
+    # An argument's or a receiver's type decides which overload wins, so a local's own declaration has to
+    # be in the corpus too. Names this reader cannot finish refuse rather than assume a built-in type.
+    bindings = local_bindings(masked)
+    if receiver and bindings.get(receiver) is None:
+        return False
+    pending = deque(sorted(set(arguments) | ({receiver} if receiver else set())))
+    expanded = set()
+    while pending:
+        item = pending.popleft()
+        if item in expanded or item not in bindings:
+            continue
+        if len(expanded) >= 4096 or bindings[item] is None:
+            return False
+        expanded.add(item)
+        required.update(bindings[item])
+        pending.extend(sorted(bindings[item]))
+    for path in candidate_paths:
+        try:
+            content = path.read_bytes()
+        except OSError:
+            return False
+        # A property, typealias or classifier of the same name is not a callable this reader can compare.
+        if not function_candidates(content, name):
+            return False
+        required.update(source_header(content, complete_references=True).references)
+
+    queue = deque((item, package, 0) for item in sorted(required) for package in sorted(call_scope))
+    seen = set()
+    while queue:
+        item, package, distance = queue.popleft()
+        if (item, package) in seen:
+            continue
+        if len(seen) >= 4096 or distance >= depth_limit:
+            return False
+        seen.add((item, package))
+        for entry in declarations.get((package, item), ()):
+            view, present, expand = entries[entry]
+            if not present:
+                return False
+            if expand:
+                queue.extend((reference, nested, distance + 1)
+                             for reference in sorted(view.references) for nested in sorted(visible_packages(view)))
+    return True
+
+
+def prioritize_sources(indexed, overlays, prefix, file_limit, depth_limit, caret=(), *, drops=None):
     packages = defaultdict(list)
     declarations = defaultdict(list)
     for index, source in enumerate(indexed):
@@ -715,9 +1042,6 @@ def prioritize_sources(indexed, overlays, prefix, file_limit, depth_limit, caret
         for name in header.names:
             declarations[header.package, name].append(-index - 1)
 
-    def visible_packages(header):
-        return {header.package, *(name.rpartition(".")[0] for name in header.imports)}
-
     known_packages = set().union(*(visible_packages(header) for header in overlays))
     priorities = {}
     visited_overlays = set()
@@ -726,6 +1050,9 @@ def prioritize_sources(indexed, overlays, prefix, file_limit, depth_limit, caret
         while queue and len(priorities) < file_limit:
             header, distance = queue.popleft()
             if distance >= depth_limit:
+                # A cut closure can leave a declaration in a package nothing else made visible.
+                if drops is not None:
+                    drops.append("depth")
                 continue
             imports = {name.rpartition(".")[0] for name in header.imports if name.endswith(".*")}
             candidates = set()
@@ -854,7 +1181,7 @@ def verified_large_mirrors(groups, deadline):
 
 
 def project_sources(project, paths, scratch, overlays, configured="", prefix="", large=False, external_roots=(),
-                    *, extra_bytes=False, caret=()):
+                    *, extra_bytes=False, caret=(), lookup=""):
     excluded = set(paths)
     headers = [source_header(overlay.read_bytes(), complete_references=True) for overlay in overlays]
     indexed = []
@@ -868,32 +1195,44 @@ def project_sources(project, paths, scratch, overlays, configured="", prefix="",
     project_roots = source_roots(project, configured)
     # The standalone slice models the ordinary single Native scripts module.
     complete = project_roots == [project / "scripts"] and not external_roots
+    truncated = False
+    scan_dropped = False
+
+    def dropped():
+        nonlocal complete, truncated, scan_dropped
+        complete = False
+        truncated = True
+        scan_dropped = True
+
+    def budget_dropped():
+        nonlocal complete, truncated
+        complete = False
+        truncated = True
 
     def incomplete(_error):
-        nonlocal complete
-        complete = False
+        dropped()
 
     roots = [(root, "res://") for root in project_roots]
     for root, namespace in [*roots, *external_roots]:
         external = namespace != "res://"
         if entries > 32_768 or time.monotonic() >= deadline:
-            complete = False
+            dropped()
             break
         for directory, folders, files, directory_fd in os.fwalk(root, follow_symlinks=False, onerror=incomplete):
             entries += len(folders) + len(files)
             if entries > 32_768 or time.monotonic() >= deadline or not overlays[0].is_file():
-                complete = False
+                dropped()
                 break
             base = Path(directory)
             folders[:] = sorted(folder for folder in folders if not folder.startswith(".")
                                 and base / folder not in covered_roots
                                 and not (base / folder / ".gdignore").exists())
             if len(base.relative_to(root).parts) >= 16 and folders:
-                complete = False
+                dropped()
                 folders.clear()
             for name in sorted(files):
                 if time.monotonic() >= deadline:
-                    complete = False
+                    dropped()
                     break
                 candidate = base / name
                 relative = candidate.relative_to(root if external else project).as_posix()
@@ -908,14 +1247,14 @@ def project_sources(project, paths, scratch, overlays, configured="", prefix="",
                     if not stat.S_ISREG(metadata.st_mode):
                         continue
                     if metadata.st_size > 2 * 1024 * 1024:
-                        complete = False
+                        dropped()
                         continue
                     fd = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=directory_fd)
                     with os.fdopen(fd, "rb") as stream:
                         actual = os.fstat(stream.fileno())
                         if (not stat.S_ISREG(actual.st_mode) or not os.path.samestat(metadata, actual)
                                 or metadata.st_size != actual.st_size):
-                            complete = False
+                            dropped()
                             continue
                         if resource in excluded:
                             # An open buffer supersedes the disk file and its byte-identical mirrors.
@@ -923,7 +1262,7 @@ def project_sources(project, paths, scratch, overlays, configured="", prefix="",
                             if len(content) == metadata.st_size:
                                 seen_content.add(hashlib.sha256(content).hexdigest())
                             else:
-                                complete = False
+                                dropped()
                             continue
                         content = stream.read(SOURCE_HEADER_BYTES + 1)
                     digest = None
@@ -939,7 +1278,7 @@ def project_sources(project, paths, scratch, overlays, configured="", prefix="",
                         key = (metadata.st_size, hashlib.sha256(content).digest())
                         large_mirror_groups[key].append(source)
                 except OSError:
-                    complete = False
+                    dropped()
                     continue
         covered_roots.add(root)
 
@@ -948,35 +1287,43 @@ def project_sources(project, paths, scratch, overlays, configured="", prefix="",
     selected = {}
     file_limit, byte_limit, depth_limit = (768, 12 if extra_bytes else 6, 128) if large else (256, 2, 8)
     remaining = byte_limit * 1024 * 1024
-    prioritized = prioritize_sources(indexed, headers, prefix, file_limit, depth_limit, caret)
+    drops = []
+    prioritized = prioritize_sources(indexed, headers, prefix, file_limit, depth_limit, caret, drops=drops)
+    # Past 256 indexed files the selection also keeps only prioritized files and packages visible at the
+    # call. That relevance filter never drops a package the call can see, so it is not a lost declaration.
+    if drops:
+        budget_dropped()
     complete = complete and len(prioritized) == len(indexed)
+    positions = {id(source): index for index, source in enumerate(indexed)}
+    chosen = {}
     for source in prioritized:
         candidate, resource, metadata = source.path, source.resource, source.metadata
         if len(selected) == file_limit:
-            complete = False
+            budget_dropped()
             break
         if metadata.st_size > remaining:
-            complete = False
+            budget_dropped()
             continue
         try:
             if not resource.startswith("res://") and candidate.resolve(strict=True) != candidate:
+                dropped()
                 continue
             fd = os.open(candidate, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
             with os.fdopen(fd, "rb") as stream:
                 actual = os.fstat(stream.fileno())
                 if not stat.S_ISREG(actual.st_mode) or not os.path.samestat(metadata, actual):
-                    complete = False
+                    dropped()
                     continue
                 content = stream.read(remaining + 1)
         except OSError:
-            complete = False
+            dropped()
             continue
         if len(content) > remaining:
-            complete = False
+            budget_dropped()
             continue
         digest = hashlib.sha256(content).hexdigest()
         if source.digest is not None and source.digest != digest:
-            complete = False
+            dropped()
             continue
         if digest in seen_content:
             continue
@@ -985,7 +1332,13 @@ def project_sources(project, paths, scratch, overlays, configured="", prefix="",
         target = scratch / f"indexed-{len(selected)}.kt"
         target.write_bytes(content)
         selected[target] = (resource, digest)
-    return selected, complete
+        chosen[positions[id(source)]] = target
+    # A jump may only trust a unique answer when nothing that decides the call was left out. Completion
+    # and hover keep the truncated corpus, because they list candidates instead of naming one coordinate.
+    # A lost scan leaves declarations nobody enumerated, so only a budget drop can still be proven.
+    jump_scope = not truncated or (not scan_dropped
+                                   and jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit))
+    return selected, complete, jump_scope
 
 
 def indexed_answer(result, indexed, lookup):
@@ -1033,6 +1386,7 @@ def main():
                 env.pop("GODOT_KOTLIN_COMPLETION_LOOKUP", None)
                 prefix = ""
                 caret = ()
+                lookup = ""
                 if paths and paths[0].startswith("--prefix="):
                     prefix = paths.pop(0).removeprefix("--prefix=")
                     if len(prefix) > 256 or not IDENTIFIER.fullmatch(prefix):
@@ -1045,7 +1399,7 @@ def main():
                     caret = caret_names(source, lookup)
                 large = env.get("GODOT_KOTLIN_COMPLETION_LARGE_INDEX") == "1"
                 extra_bytes = env.get("GODOT_KOTLIN_COMPLETION_LARGE_INDEX_MIB") == "12"
-                indexed, complete = {}, False
+                indexed, complete, jump_scope = {}, False, True
                 try:
                     external = external_source_roots(
                         project, env.get("GODOT_KOTLIN_COMPLETION_EXTERNAL_PROJECT", ""),
@@ -1053,13 +1407,19 @@ def main():
                         env.get("GODOT_KOTLIN_COMPLETION_EXTERNAL_GRADLE_BASES", ""),
                     )
                     if project is not None:
-                        indexed, complete = project_sources(project, paths, scratch, sources, configured, prefix, large,
-                                                            external, extra_bytes=extra_bytes, caret=caret)
+                        indexed, complete, jump_scope = project_sources(
+                            project, paths, scratch, sources, configured, prefix, large, external,
+                            extra_bytes=extra_bytes, caret=caret, lookup=lookup)
                 except OSError:
                     pass
-                result = infer([*sources, *indexed], scratch / "probe", env, len(sources), project, complete)
-                if result:
-                    result = indexed_answer(result, indexed, bool(env.get("GODOT_KOTLIN_COMPLETION_LOOKUP")))
+                if lookup and not jump_scope:
+                    # The corpus cannot decide this call. A unique FIR candidate out of a truncated
+                    # index is a wrong coordinate, so the request is refused instead of answered.
+                    result = ""
+                else:
+                    result = infer([*sources, *indexed], scratch / "probe", env, len(sources), project, complete)
+                    if result:
+                        result = indexed_answer(result, indexed, bool(lookup))
     except (OSError, AttributeError, UnicodeError, ValueError):
         pass
     partial = response.with_suffix(".partial")

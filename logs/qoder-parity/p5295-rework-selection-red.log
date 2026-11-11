@@ -1,0 +1,26 @@
+$ python3 parity/editor_index_selection.py --host /tmp/p5295-rework/host-baseline.py --evidence logs/qoder-parity/p5295-rework-selection-red.json
+INDEX_SELECTION_FAILURE disk_file_budget/before_refuses_jump
+INDEX_SELECTION_FAILURE disk_byte_budget/before_refuses_jump
+INDEX_SELECTION_FAILURE overload_file_budget_over/jump_scope: True
+INDEX_SELECTION_FAILURE overload_byte_budget_over/jump_scope: True
+INDEX_SELECTION_FAILURE argument_type_closure_dropped/jump_scope: True
+INDEX_SELECTION_FAILURE local_type_closure_dropped/jump_scope: True
+INDEX_SELECTION_FAILURE local_type_closure_multiline/jump_scope: True
+INDEX_SELECTION_FAILURE parameter_type_closure_dropped/jump_scope: True
+INDEX_SELECTION_FAILURE alias_and_qualified_import_alias/jump_scope: True
+INDEX_SELECTION_FAILURE alias_and_qualified_qualified_name/jump_scope: True
+INDEX_SELECTION_FAILURE unknown_shape/property_candidate_refuses: True
+INDEX_SELECTION_FAILURE unknown_shape/with_receiver_refuses: True
+INDEX_SELECTION_FAILURE unknown_shape/run_block_refuses: True
+INDEX_SELECTION_FAILURE unknown_shape/lambda_value_refuses: True
+INDEX_SELECTION_FAILURE unknown_shape/expression_body_refuses: True
+INDEX_SELECTION_FAILURE unsaved_overlay_property/jump_scope: True
+INDEX_SELECTION_FAILURE late_excluded_overload_excluded/jump_scope: True
+INDEX_SELECTION_FAILURE proof_read_allowance_over/jump_scope: True
+INDEX_SELECTION_FAILURE member_receiver_closure_dropped/jump_scope: True
+INDEX_SELECTION_FAILURE member_receiver_dotted/jump_scope: True
+INDEX_SELECTION_FAILURE member_receiver_safe/jump_scope: True
+INDEX_SELECTION_FAILURE member_receiver_expression/jump_scope: True
+INDEX_SELECTION_FAILURE member_receiver_unknown/jump_scope: True
+INDEX_SELECTION_RESULT cases=43 checks=294 failures=23
+gate_rc=1

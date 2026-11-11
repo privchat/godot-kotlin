@@ -1,0 +1,217 @@
+#!/usr/bin/env python3
+"""Headless CodeEdit acceptance for the P5-295 overload mis-jump.
+
+Needs a built binding (`dev.py build`) and the official Godot 4.8-beta2 editor under tools/. Each session
+launches the real headless editor over a disposable copy of test-project with one overload corpus, because
+a file or byte budget is global to a request and its two sides cannot share a project. The probe emits a
+real `symbol_lookup` from a CodeEdit and reports the coordinate it actually reached, or that it refused.
+
+`--baseline-host` re-runs the two over-budget sides against the pre-fix host, where the same click must
+still open the wrong `Any` overload.
+"""
+
+import argparse
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+HOST = ROOT / "binding/compiler-tools/editor-completion/host.py"
+ENGINE = ROOT / "tools/Godot.app/Contents/MacOS/Godot"
+MARKER = "KOTLIN_OVERLOAD_JUMP_RESULT"
+SOURCES = "p5295-overload-sources"
+PACKAGE = "p5295.overload"
+EXACT = f"res://{SOURCES}/ZExact.kt"
+WRONG = f"res://{SOURCES}/BAny.kt"
+OVERLAY = "res://scripts/chain_middle.kt"
+# The read-only preview accepts at most 256,000 bytes, so the byte tier crosses the same 12 MiB budget
+# with many previewable candidates instead of a few 1.6 MB ones. 50 fit; the 51st sorts last and is dropped.
+BYTE_PADDING = 249_900
+ROW = re.compile(r"^KOTLIN_OVERLOAD_JUMP case=(\S+) expect=(\S+) actual=(\S+) location=(\S+) line=(\d+) "
+                 r"declaration=(.*?) buffer_unchanged=(\S+) readonly=(\S+)$")
+
+
+def overload_corpus(directory, count, padding=0):
+    """The review's overload set: an applicable Any, unrelated class overloads, the exact Int sorting last."""
+    directory.mkdir(parents=True)
+    suffix = "/*" + " " * padding + "*/\n" if padding else ""
+    (directory / "BAny.kt").write_text(f"package {PACKAGE}\nfun reviewPick(x: Any) = 1\n" + suffix)
+    for index in range(count - 2):
+        (directory / f"C{index:03}.kt").write_text(
+            f"package {PACKAGE}\nclass Input{index}\nfun reviewPick(x: Input{index}) = {index}\n" + suffix)
+    (directory / "ZExact.kt").write_text(f"package {PACKAGE}\nfun reviewPick(x: Int) = 2\n" + suffix)
+    return len(list(directory.iterdir()))
+
+
+def small_corpus(directory):
+    """Ambiguity, a private candidate and an unsaved-tab overload, none of them near a budget."""
+    directory.mkdir(parents=True)
+    (directory / "AnyOnly.kt").write_text("package test.project\nfun reviewPick(x: Any) = 1\n")
+    (directory / "Left.kt").write_text("package p5295.left\nfun p5295Ambig(x: Int) = 1\n")
+    (directory / "Right.kt").write_text("package p5295.right\nfun p5295Ambig(x: Int) = 2\n")
+    (directory / "Hidden.kt").write_text(f"package {PACKAGE}\nprivate fun p5295Private(x: Int) = 295\n")
+    return len(list(directory.iterdir()))
+
+
+def preview(path, declaration, line=2):
+    return {"actual": "preview", "location": path, "declaration": declaration, "line": line, "readonly": "true"}
+
+
+def tab(path, declaration, line=2):
+    return {"actual": "tab", "location": path, "declaration": declaration, "line": line}
+
+
+REFUSED = {"actual": "refused", "location": "-", "declaration": "-", "line": 0}
+EXACT_DECLARATION = "fun reviewPick(x: Int) = 2"
+WRONG_DECLARATION = "fun reviewPick(x: Any) = 1"
+OVERLAY_DECLARATION = "fun reviewPick(x: Int) = 295"
+# The probe appends "\nfun reviewPick(x: Int) = 295\n" to the saved tab, so the declaration lands here.
+OVERLAY_LINE = (ROOT / "test-project/scripts/chain_middle.kt").read_text().count("\n") + 2
+
+# name, corpus builder, extra source root, cases, what the fixed host reaches, what the pre-fix host reaches.
+SESSIONS = [
+    ("file-768", lambda project: overload_corpus(project / SOURCES, 768), SOURCES, ["file-within"],
+     {"file-within": preview(EXACT, EXACT_DECLARATION)}, {}),
+    ("file-769", lambda project: overload_corpus(project / SOURCES, 769), SOURCES, ["file-over", "overlay-over"],
+     {"file-over": REFUSED, "overlay-over": REFUSED},
+     {"file-over": preview(WRONG, WRONG_DECLARATION)}),
+    ("byte-50", lambda project: overload_corpus(project / SOURCES, 50, BYTE_PADDING), SOURCES, ["byte-within"],
+     {"byte-within": preview(EXACT, EXACT_DECLARATION)}, {}),
+    ("byte-51", lambda project: overload_corpus(project / SOURCES, 51, BYTE_PADDING), SOURCES, ["byte-over"],
+     {"byte-over": REFUSED}, {"byte-over": preview(WRONG, WRONG_DECLARATION)}),
+    # The review's own 1.6 MB shape: over budget it must refuse. Its coordinate is not measurable in the
+    # editor because every candidate is past the preview cap, so the real-K2 control carries that side.
+    ("byte-8", lambda project: overload_corpus(project / SOURCES, 8, 1_600_000), SOURCES, ["byte-over"],
+     {"byte-over": REFUSED}, {}),
+    ("small", lambda project: small_corpus(project / SOURCES), SOURCES,
+     ["ambiguous", "private", "absent", "overlay"],
+     {"ambiguous": REFUSED, "private": REFUSED, "absent": REFUSED,
+      "overlay": tab(OVERLAY, OVERLAY_DECLARATION, OVERLAY_LINE)}, {}),
+]
+
+
+def mirrored_host(scratch, host, label):
+    """The editor spawns the host directly: it needs the executable bit and host.py's own ROOT layout."""
+    if host == HOST:
+        return host
+    root = scratch / f"host-{label}"
+    shutil.copytree(ROOT / "binding/compiler-tools", root / "binding/compiler-tools")
+    shutil.copyfile(ROOT / "binding/build.gradle.kts", root / "binding/build.gradle.kts")
+    mirror = root / "binding/compiler-tools/editor-completion/host.py"
+    shutil.copyfile(host, mirror)
+    mirror.chmod(0o755)
+    return mirror
+
+
+def launch(scratch, engine, name, build, roots, cases, host, expectations, measure_only, failures):
+    project = scratch / f"project-{name}"
+    subprocess.run(["cp", "-cR", ROOT / "test-project", project], check=True)
+    files = build(project)
+    env = dict(os.environ, GODOT_KOTLIN_EDITOR_PROBE="kcompilercompletion",
+               GODOT_KOTLIN_EDITOR_PROBE_FOCUS="caretoverload",
+               GODOT_KOTLIN_OVERLOAD_CASES=",".join(cases),
+               GODOT_KOTLIN_COMPLETION_HOST=str(host),
+               GODOT_KOTLIN_COMPLETION_BUILD_DIR=str(ROOT / "binding/build"),
+               GODOT_KOTLIN_COMPLETION_LARGE_INDEX="1",
+               GODOT_KOTLIN_COMPLETION_LARGE_INDEX_MIB="12",
+               GODOT_KOTLIN_COMPLETION_SOURCE_ROOTS=roots,
+               GODOT_KOTLIN_TEST_OPENER=str(scratch / "editor-opener.log"))
+    if measure_only:
+        # The pre-fix host is expected to mis-jump, so the probe measures and the runner asserts.
+        env["GODOT_KOTLIN_OVERLOAD_MEASURE_ONLY"] = "1"
+    for variable in ("GODOT_KOTLIN_COMPLETION_EXTERNAL_PROJECT", "GODOT_KOTLIN_COMPLETION_EXTERNAL_SOURCE_ROOTS",
+                     "GODOT_KOTLIN_COMPLETION_EXTERNAL_GRADLE_BASES", "GODOT_KOTLIN_COMPLETION_LIBRARY_ATTACHMENTS",
+                     "GODOT_KOTLIN_COMPLETION_LOOKUP"):
+        env.pop(variable, None)
+    began = time.monotonic()
+    result = subprocess.run([engine, "--headless", "--editor", "--path", str(project)],
+                            capture_output=True, text=True, timeout=900, env=env)
+    elapsed = time.monotonic() - began
+    output = result.stdout + result.stderr
+    print(f"[{name}] rc={result.returncode} elapsed={elapsed:.1f}s corpus_files={files} cases={','.join(cases)}")
+    reached = {}
+    for line in output.splitlines():
+        if line.startswith("KOTLIN_OVERLOAD_JUMP ") or line.startswith("KOTLIN_OVERLOAD_JUMP_BUFFER "):
+            print(f"[{name}]   {line}")
+        if line.startswith("KOTLIN_OVERLOAD_JUMP "):
+            match = ROW.match(line)
+            if match is None:
+                failures.append(f"{name}/unparsable_row: {line}")
+                continue
+            case, expect, actual, location, line_no, declaration, unchanged, readonly = match.groups()
+            reached[case] = {"actual": actual, "location": location, "declaration": declaration,
+                             "line": int(line_no), "readonly": readonly}
+            wanted = expectations.get(case)
+            if wanted is None:
+                failures.append(f"{name}/{case}: no expectation")
+                continue
+            if not measure_only and expect != wanted["actual"]:
+                failures.append(f"{name}/{case}: probe expected {expect}, runner expected {wanted['actual']}")
+            for field in ("actual", "location", "declaration"):
+                if reached[case][field] != wanted[field]:
+                    failures.append(f"{name}/{case}/{field}: {reached[case][field]!r} != {wanted[field]!r}")
+            if "line" in wanted and reached[case]["line"] != wanted["line"]:
+                failures.append(f"{name}/{case}/line: {reached[case]['line']} != {wanted['line']}")
+            if "readonly" in wanted and readonly != wanted["readonly"]:
+                failures.append(f"{name}/{case}/readonly: {readonly}")
+            if unchanged != "true":
+                failures.append(f"{name}/{case}: the request changed the buffer")
+        elif line.startswith("EDITOR_PLACEHOLDER_FAIL:"):
+            print(f"[{name}]   {line}")
+            failures.append(f"{name}/{line}")
+    for case in expectations:
+        if case not in reached:
+            failures.append(f"{name}/{case}: the probe never reported it")
+    if result.returncode or f"{MARKER} failures=0" not in output:
+        failures.append(f"{name}/engine: rc={result.returncode} marker absent or non-zero")
+    unexpected = [line for line in output.splitlines()
+                  if "ERROR:" in line or "Leaked instance" in line or "leaked at exit" in line
+                  or ("[godot-kotlin] save " in line and not line.endswith(" result=0"))]
+    if unexpected:
+        failures.append(f"{name}/engine_errors: {unexpected[0]}")
+    return output
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--host", type=Path, default=HOST)
+    parser.add_argument("--baseline-host", type=Path,
+                        help="pre-fix host.py (45668c20); the over-budget click must still open the Any overload")
+    parser.add_argument("--session", action="append", choices=[name for name, *_ in SESSIONS],
+                        help="run only these sessions (default: all)")
+    parser.add_argument("--log-dir", type=Path, default=ROOT / "logs/development")
+    args = parser.parse_args()
+
+    failures = []
+    runs = []
+    with tempfile.TemporaryDirectory(prefix="godot-kotlin-overload-jump-") as temp:
+        # macOS temporary directories live behind /var, and the host only scans canonical roots.
+        scratch = Path(temp).resolve()
+        app = scratch / "Godot.app"
+        subprocess.run(["cp", "-cR", ENGINE.parents[2], app], check=True)
+        engine = app / "Contents/MacOS/Godot"
+        for name, build, roots, cases, fixed, broken in SESSIONS:
+            if args.session and name not in args.session:
+                continue
+            runs.append((name, build, roots, args.host.resolve(), cases, fixed, False))
+            if args.baseline_host and broken:
+                runs.append((f"{name}-before", build, roots, args.baseline_host.resolve(), list(broken), broken, True))
+        for name, build, roots, host, cases, expectations, measure_only in runs:
+            spawned = mirrored_host(scratch, host, name)
+            output = launch(scratch, engine, name, build, roots, cases, spawned, expectations, measure_only, failures)
+            (args.log_dir / f"kcaretoverload-{name}.log").write_text(
+                output + f"\n[session {name}]\n[host {host}]\n[spawned {spawned}]\n")
+
+    for failure in failures:
+        print("OVERLOAD_JUMP_FAILURE", failure)
+    print(f"OVERLOAD_JUMP_RESULT sessions={len(runs)} failures={len(failures)}")
+    return 1 if failures else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

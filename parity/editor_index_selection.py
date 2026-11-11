@@ -35,15 +35,27 @@ def adapters(module):
             return module.prioritize_sources(indexed, overlays, prefix, file_limit, depth_limit, caret)
         return module.prioritize_sources(indexed, overlays, prefix, file_limit, depth_limit)
 
-    def disk(project, scratch, buffer, caret, *, large=True, extra_bytes=True, prefix=""):
+    def disk(project, scratch, buffer, caret, *, large=True, extra_bytes=True, prefix="", lookup="",
+             extra_overlays=()):
         overlay = scratch / "buffer.kt"
         overlay.write_text(buffer)
+        overlays = [overlay]
+        for index, text in enumerate(extra_overlays):
+            extra = scratch / f"overlay-{index}.kt"
+            extra.write_text(text)
+            overlays.append(extra)
         workspace = scratch / "snapshot"
         workspace.mkdir(exist_ok=True)
         kwargs = {"extra_bytes": extra_bytes}
         if "caret" in module.project_sources.__code__.co_varnames:
             kwargs["caret"] = caret
-        return module.project_sources(project, [], workspace, [overlay], "", prefix, large, (), **kwargs)
+        if "lookup" in module.project_sources.__code__.co_varnames:
+            kwargs["lookup"] = lookup
+        result = module.project_sources(project, [], workspace, overlays, "", prefix, large, (), **kwargs)
+        if len(result) == 2:
+            # A pre-change host trusted whatever it selected: it never refused a jump.
+            return (*result, True)
+        return result
 
     return (getattr(module, "caret_names", lambda source, lookup: ()), select, disk)
 
@@ -109,6 +121,23 @@ def write_project(scratch, files):
     return project
 
 
+def caret_range(text, call, name):
+    """UTF-16 range of `name` inside the first occurrence of `call`, which must contain it."""
+    begin, _ = utf16_range(text, call)
+    start = begin + call.index(name)
+    return start, start + len(name)
+
+
+def overload_files(name, count, padding=0):
+    """One applicable Any overload, unrelated class overloads, and the exact Int overload sorting last."""
+    suffix = "/*" + " " * padding + "*/\n" if padding else ""
+    files = [("BAny.kt", f"package {PACKAGE}\nfun {name}(x: Any) = 1\n" + suffix)]
+    files += [(f"C{index:03}.kt", f"package {PACKAGE}\nclass Input{index}\nfun {name}(x: Input{index}) = {index}\n" + suffix)
+              for index in range(count - 2)]
+    files.append(("ZExact.kt", f"package {PACKAGE}\nfun {name}(x: Int) = 2\n" + suffix))
+    return files
+
+
 def resources(selected):
     return {resource for resource, _ in selected.values()}
 
@@ -137,6 +166,19 @@ def main():
         caret_names, select, disk = adapters(host)
         if args.baseline_host:
             baseline = load_mirrored(args.baseline_host, scratch, "kotlin_host_baseline")
+
+        def jump(project, directory, body, name, call=None, *, extra_overlays=()):
+            """One jump request through the real scanner, caret on `name` inside its call."""
+            call = call if call is not None else f"    {name}("
+            directory.mkdir(parents=True, exist_ok=True)
+            buffer = directory / "buffer.kt"
+            buffer.write_text(body)
+            begin, finish = caret_range(body, call, name)
+            ranged = f"{begin}:{finish}"
+            seed = caret_names(buffer, ranged)
+            selected, complete, scope = disk(project, directory, body, seed, lookup=ranged,
+                                             extra_overlays=extra_overlays)
+            return selected, complete, scope, seed
 
         # 1. The reported defect: a genuinely reachable closure larger than the expanded tier.
         dependencies, limit, depth = 900, 768, 128
@@ -169,8 +211,8 @@ def main():
                  for index in range(dependencies)]
         files.append((CARET_FILE, f"package {PACKAGE}\nfun {CARET_NAME}() = 295\n"))
         project = write_project(scratch / "disk-files", files)
-        before_selected, before_complete = disk(project, scratch / "disk-files", text, ())
-        after_selected, after_complete = disk(project, scratch / "disk-files", text, seed)
+        before_selected, before_complete, before_scope = disk(project, scratch / "disk-files", text, (), lookup=lookup)
+        after_selected, after_complete, after_scope = disk(project, scratch / "disk-files", text, seed, lookup=lookup)
         caret_resource = f"res://scripts/{CARET_FILE}"
         check("disk_file_budget", "before_drops_caret", caret_resource not in resources(before_selected))
         check("disk_file_budget", "after_selects_caret", caret_resource in resources(after_selected))
@@ -180,7 +222,11 @@ def main():
         check("disk_file_budget", "after_honours_file_limit", len(after_selected) == limit, len(after_selected))
         check("disk_file_budget", "before_marks_incomplete", before_complete is False)
         check("disk_file_budget", "after_marks_incomplete", after_complete is False)
-        cases["disk_file_budget"].update(before_files=len(before_selected), after_files=len(after_selected))
+        # The review's rule: a dropped corpus may only answer a jump when the call's own closure is provable.
+        check("disk_file_budget", "before_refuses_jump", before_scope is False)
+        check("disk_file_budget", "after_proves_jump", after_scope is True)
+        cases["disk_file_budget"].update(before_files=len(before_selected), after_files=len(after_selected),
+                                         before_jump_scope=before_scope, after_jump_scope=after_scope)
 
         # 3. The byte allowance: 64 files of exactly 192 KiB fill the 12 MiB tier to the byte.
         block = 192 * 1024
@@ -198,10 +244,10 @@ def main():
         byte_buffer = scratch / "byte-buffer.kt"
         byte_buffer.write_text(byte_text)
         byte_seed = caret_names(byte_buffer, f"{byte_start}:{byte_end}")
-        before_bytes, before_byte_complete = disk(byte_project, scratch / "disk-bytes",
-                                                           byte_text, ())
-        after_bytes, after_byte_complete = disk(byte_project, scratch / "disk-bytes",
-                                                         byte_text, byte_seed)
+        before_bytes, before_byte_complete, before_byte_scope = disk(
+            byte_project, scratch / "disk-bytes", byte_text, (), lookup=f"{byte_start}:{byte_end}")
+        after_bytes, after_byte_complete, after_byte_scope = disk(
+            byte_project, scratch / "disk-bytes", byte_text, byte_seed, lookup=f"{byte_start}:{byte_end}")
         check("disk_byte_budget", "seed_names_caret", byte_seed == (CARET_NAME,), byte_seed)
         check("disk_byte_budget", "fixtures_fill_allowance",
               sum((byte_project / "scripts" / name).stat().st_size for name, _ in large_files[:64])
@@ -216,8 +262,13 @@ def main():
             check("disk_byte_budget", f"{label}_within_file_limit", len(selected) <= limit, len(selected))
         check("disk_byte_budget", "before_marks_incomplete", before_byte_complete is False)
         check("disk_byte_budget", "after_marks_incomplete", after_byte_complete is False)
+        # Without a seed the proof has no caret name to reason about, so it refuses. With one, the excluded
+        # 192 KiB file is read in full and nothing it declares is reachable, so the jump stays provable.
+        check("disk_byte_budget", "before_refuses_jump", before_byte_scope is False)
+        check("disk_byte_budget", "after_proves_jump", after_byte_scope is True)
         cases["disk_byte_budget"].update(before_files=len(before_bytes), after_files=len(after_bytes),
-                                         allowance=12 * 1024 * 1024)
+                                         allowance=12 * 1024 * 1024,
+                                         before_jump_scope=before_byte_scope, after_jump_scope=after_byte_scope)
 
         # 4. Unusable ranges must not guess a name, including escaped names. The request keeps the
         # ordinary graph order.
@@ -329,13 +380,16 @@ def main():
                                        for index in range(12)]
                                       + [(CARET_FILE, f"package {PACKAGE}\nfun {CARET_NAME}() = 295\n")])
         small_text = active_text(12)
-        small_disk_before, small_complete_before = disk(small_project, scratch / "disk-small",
-                                                                 small_text, (), large=False, extra_bytes=False)
-        small_disk_after, small_complete_after = disk(small_project, scratch / "disk-small",
-                                                               small_text, seed, large=False, extra_bytes=False)
+        small_start, small_end = utf16_range(small_text, CARET_NAME)
+        small_lookup = f"{small_start}:{small_end}"
+        small_disk_before, small_complete_before, small_scope_before = disk(
+            small_project, scratch / "disk-small", small_text, (), large=False, extra_bytes=False, lookup=small_lookup)
+        small_disk_after, small_complete_after, small_scope_after = disk(
+            small_project, scratch / "disk-small", small_text, seed, large=False, extra_bytes=False, lookup=small_lookup)
         check("fitting_graph", "same_disk_resources",
               resources(small_disk_before) == resources(small_disk_after))
         check("fitting_graph", "disk_stays_complete", small_complete_before is True and small_complete_after is True)
+        check("fitting_graph", "whole_corpus_proves_jump", small_scope_before is True and small_scope_after is True)
 
         # 9. The caret's own dependency closure still stops at the depth limit.
         chain = [(f"Chain{index:02}.kt", f"package {PACKAGE}\nfun chain{index:02}() = chain{index + 1:02}()")
@@ -359,7 +413,287 @@ def main():
         vanished.unlink()
         check("cancelled_buffer", "removed_after_range_yields_no_seed", caret_names(vanished, lookup) == ())
 
-        # 11. Completion and hover keep the pre-change selection exactly.
+        # 11. The review's mis-jump: an applicable Any overload, unrelated class overloads, and the
+        # exact Int overload sorting last. Both sides of the file budget, through the real scanner.
+        pick = "p5295ReviewPick"
+        exact, wrong = "res://scripts/ZExact.kt", "res://scripts/BAny.kt"
+        inspect_body = f"package {PACKAGE}\nfun inspect() {{\n    {pick}(1)\n}}\n"
+        for count, label, proven in ((768, "within", True), (769, "over", False)):
+            case = f"overload_file_budget_{label}"
+            directory = scratch / f"overload-files-{label}"
+            overload_project = write_project(directory, overload_files(pick, count))
+            selected, complete, scope, seeded = jump(overload_project, directory, inspect_body, pick)
+            check(case, "seed_names_call", seeded == (pick,), seeded)
+            check(case, "jump_scope", scope is proven, scope)
+            check(case, "exact_overload_selected", (exact in resources(selected)) is proven)
+            check(case, "applicable_any_overload_selected", wrong in resources(selected))
+            check(case, "file_budget_respected", len(selected) == min(count, limit), len(selected))
+            check(case, "completeness_flag", complete is (count <= limit), complete)
+            cases[case].update(candidates=count, selected=len(selected), jump_scope=scope)
+
+        # 12. The same overload set at the 12 MiB byte tier: seven ~1.6 MB candidates fit, eight do not.
+        for count, label, proven in ((7, "within", True), (8, "over", False)):
+            case = f"overload_byte_budget_{label}"
+            directory = scratch / f"overload-bytes-{label}"
+            overload_project = write_project(directory, overload_files(pick, count, padding=1_600_000))
+            selected, complete, scope, seeded = jump(overload_project, directory, inspect_body, pick)
+            spent = sum(path.stat().st_size for path in selected)
+            check(case, "jump_scope", scope is proven, scope)
+            check(case, "exact_overload_selected", (exact in resources(selected)) is proven)
+            check(case, "applicable_any_overload_selected", wrong in resources(selected))
+            check(case, "byte_budget_respected", spent <= 12 * 1024 * 1024, spent)
+            check(case, "completeness_flag", complete is (count <= 7), complete)
+            cases[case].update(candidates=count, selected=len(selected), bytes=spent, jump_scope=scope)
+
+        # 13. An over-budget closure stays provable while the call's own type dependencies are present,
+        # and refuses when the argument's declaration is the file the budget dropped.
+        for argument, label, proven in (("dep000()", "present", True), ("dep899()", "dropped", False)):
+            case = f"argument_type_closure_{label}"
+            directory = scratch / f"argument-{label}"
+            body = text.replace(f"    {CARET_NAME}()", f"    {CARET_NAME}({argument})")
+            selected, complete, scope, seeded = jump(project, directory, body, CARET_NAME)
+            check(case, "seed_names_call", seeded == (CARET_NAME,), seeded)
+            check(case, "caret_declaration_selected", caret_resource in resources(selected))
+            check(case, "jump_scope", scope is proven, scope)
+            check(case, "file_budget_respected", len(selected) == limit, len(selected))
+            cases[case].update(argument=argument, jump_scope=scope)
+
+        # 14. A local's own declaration carries the argument's type, so it belongs to the closure too.
+        for initialiser, label, proven in (("dep000()", "present", True), ("dep899()", "dropped", False),
+                                           ("\n        dep899()", "multiline", False)):
+            case = f"local_type_closure_{label}"
+            directory = scratch / f"local-{label}"
+            body = text.replace(f"    {CARET_NAME}()",
+                                f"    val subject = {initialiser}\n    {CARET_NAME}(subject)")
+            selected, complete, scope, seeded = jump(project, directory, body, CARET_NAME)
+            check(case, "jump_scope", scope is proven, scope)
+            check(case, "caret_declaration_selected", caret_resource in resources(selected))
+            cases[case].update(initialiser=initialiser.replace("\n", "\\n"), jump_scope=scope)
+
+        # 15. An enclosing function's parameter type decides the overload just as an argument does.
+        type_files = list(files)
+        for index in (0, 899):
+            name, body = type_files[index]
+            type_files[index] = (name, body.replace(f"fun dep{index:03}()",
+                                                    f"class Input{index:03}\nfun dep{index:03}()"))
+        type_project = write_project(scratch / "parameter-types", type_files)
+        for index, label, proven in ((0, "present", True), (899, "dropped", False)):
+            case = f"parameter_type_closure_{label}"
+            directory = scratch / f"parameter-{label}"
+            body = text.replace("fun active() {", f"fun active(subject: Input{index:03}) {{")
+            body = body.replace(f"    {CARET_NAME}()", f"    {CARET_NAME}(subject)")
+            selected, complete, scope, seeded = jump(type_project, directory, body, CARET_NAME)
+            check(case, "jump_scope", scope is proven, scope)
+            cases[case].update(parameter=f"Input{index:03}", jump_scope=scope)
+
+        # 16. An alias renames the declaration and a qualifier can name an expression: neither is
+        # provable by name. A plain import of the same declaration still proves.
+        imported = text.replace(f"package {PACKAGE}\n", f"package {PACKAGE}\nimport {PACKAGE}.{CARET_NAME}\n", 1)
+        aliased = imported.replace(f"import {PACKAGE}.{CARET_NAME}\n",
+                                   f"import {PACKAGE}.{CARET_NAME} as renamed\n")
+        aliased = aliased.replace(f"    {CARET_NAME}()", "    renamed()")
+        qualified = text.replace(f"    {CARET_NAME}()", f"    {PACKAGE}.{CARET_NAME}()")
+        for body, name, call, label, proven, caret_in in (
+                (imported, CARET_NAME, None, "plain_import", True, True),
+                (aliased, "renamed", None, "import_alias", False, False),
+                (qualified, CARET_NAME, f"    {PACKAGE}.{CARET_NAME}(", "qualified_name", False, True)):
+            case = f"alias_and_qualified_{label}"
+            directory = scratch / f"alias-{label}"
+            selected, complete, scope, seeded = jump(project, directory, body, name, call)
+            check(case, "seed_names_call", seeded == (name,), seeded)
+            check(case, "jump_scope", scope is proven, scope)
+            check(case, "caret_declaration_selected", (caret_resource in resources(selected)) is caret_in)
+            check(case, "file_budget_respected", len(selected) == limit, len(selected))
+            cases[case].update(jump_scope=scope)
+
+        # 17. Declaration shapes this reader cannot model refuse instead of trusting a unique candidate.
+        property_files = files[:-1] + [(CARET_FILE, f"package {PACKAGE}\nval {CARET_NAME} = 1\n")]
+        property_project = write_project(scratch / "shape-property", property_files)
+        selected, complete, scope, seeded = jump(property_project, scratch / "shape-property", text, CARET_NAME)
+        check("unknown_shape", "property_candidate_refuses", scope is False, scope)
+        check("unknown_shape", "property_candidate_still_selected", caret_resource in resources(selected))
+        for label, replacement in (
+                ("with_receiver", f"    with(helper) {{\n        {CARET_NAME}()\n    }}"),
+                ("run_block", f"    run {{\n        {CARET_NAME}()\n    }}"),
+                ("lambda_value", f"    val action = {{\n        {CARET_NAME}()\n    }}")):
+            directory = scratch / f"shape-{label}"
+            body = text.replace(f"    {CARET_NAME}()", replacement)
+            selected, complete, scope, seeded = jump(project, directory, body, CARET_NAME,
+                                                     f"        {CARET_NAME}(")
+            check("unknown_shape", f"{label}_refuses", scope is False, scope)
+        expression = text.replace("fun active() {", "fun active() = run {")
+        selected, complete, scope, seeded = jump(project, scratch / "shape-expression", expression, CARET_NAME)
+        check("unknown_shape", "expression_body_refuses", scope is False, scope)
+        selected, complete, scope, seeded = jump(project, scratch / "shape-control", text, CARET_NAME)
+        check("unknown_shape", "plain_function_proves", scope is True, scope)
+
+        # 18. An unsaved buffer reaches the compiler whole, so it can be proven; an unreadable one cannot.
+        for label, overlays, proven in (("declaring", (f"package {PACKAGE}\nfun {CARET_NAME}() = 7\n",), True),
+                                        ("property", (f"package {PACKAGE}\nval {CARET_NAME} = 7\n",), False),
+                                        ("none", (), True)):
+            case = f"unsaved_overlay_{label}"
+            directory = scratch / f"overlay-{label}"
+            selected, complete, scope, seeded = jump(project, directory, text, CARET_NAME,
+                                                     extra_overlays=overlays)
+            check(case, "jump_scope", scope is proven, scope)
+            check(case, "caret_declaration_selected", caret_resource in resources(selected))
+            check(case, "file_budget_respected", len(selected) == limit, len(selected))
+            cases[case].update(overlays=len(overlays), jump_scope=scope)
+
+        # 19. Ambiguity and invisibility stay with K2: a provable corpus is still offered, and the host
+        # neither picks a winner nor filters a private declaration.
+        ambiguous_files = [(f"A{index:03}.kt", f"package {PACKAGE}\nfun dep{index:03}() = {index}\n")
+                           for index in range(900)]
+        ambiguous_files += [("Left.kt", f"package test.left\nfun {CARET_NAME}() = 1\n"),
+                            ("Right.kt", f"package test.right\nfun {CARET_NAME}() = 2\n"),
+                            (CARET_FILE, f"package test.unrelated\nfun {CARET_NAME}() = 3\n")]
+        ambiguous_project = write_project(scratch / "disk-ambiguous", ambiguous_files)
+        ambiguous_body = active_text(900, imports=(f"test.left.{CARET_NAME}", f"test.right.{CARET_NAME}"))
+        selected, complete, scope, seeded = jump(ambiguous_project, scratch / "disk-ambiguous",
+                                                 ambiguous_body, CARET_NAME)
+        check("ambiguity_and_visibility", "both_candidates_proven", scope is True, scope)
+        check("ambiguity_and_visibility", "both_candidates_selected",
+              {"res://scripts/Left.kt", "res://scripts/Right.kt"} <= resources(selected))
+        check("ambiguity_and_visibility", "unimported_declaration_dropped",
+              caret_resource not in resources(selected))
+        private_files = files[:-1] + [(CARET_FILE, f"package {PACKAGE}\nprivate fun {CARET_NAME}() = 295\n")]
+        private_project = write_project(scratch / "disk-private", private_files)
+        selected, complete, scope, seeded = jump(private_project, scratch / "disk-private", text, CARET_NAME)
+        check("ambiguity_and_visibility", "private_candidate_proven", scope is True, scope)
+        check("ambiguity_and_visibility", "private_candidate_selected", caret_resource in resources(selected))
+
+        # 20. A declaration past the 16 KiB header still decides the call. The better overload hides behind
+        # a full byte budget, so only a complete read of the excluded file can refuse the wrong winner.
+        def padded(body):
+            return body + "// " + "x" * (block - len(body) - 4) + "\n"
+
+        def late_body(declaration):
+            head = f"package {PACKAGE}\n"
+            return head + "// " + "x" * (block - len(head) - len(declaration) - 4) + "\n" + declaration
+
+        for label, hidden, proven in (("excluded", True, False), ("headered", False, True)):
+            case = f"late_excluded_overload_{label}"
+            directory = scratch / f"late-overload-{label}"
+            declaration = f"fun {pick}(x: Int) = 1\n"
+            late_files = [(f"B{index:02}.kt", padded(f"package {PACKAGE}\nfun big{index:02}() = {index}\n"))
+                          for index in range(64)]
+            late_files.append(("ZExact.kt", f"package {PACKAGE}\nfun {pick}(x: Any) = 295\n"))
+            late_files.append(("ZLate.kt", late_body(declaration) if hidden
+                               else f"package {PACKAGE}\n{declaration}"))
+            late_project = write_project(directory, late_files)
+            calls = "\n".join(f"    big{index:02}()" for index in range(64))
+            late_body_text = f"package {PACKAGE}\nfun inspect() {{\n{calls}\n    {pick}(1)\n}}\n"
+            selected, complete, scope, seeded = jump(late_project, directory, late_body_text, pick)
+            late_path = late_project / "scripts" / "ZLate.kt"
+            check(case, "seed_names_call", seeded == (pick,), seeded)
+            check(case, "jump_scope", scope is proven, scope)
+            check(case, "applicable_any_overload_selected", "res://scripts/ZExact.kt" in resources(selected))
+            check(case, "better_overload_excluded",
+                  ("res://scripts/ZLate.kt" not in resources(selected)) is hidden)
+            check(case, "header_hides_declaration",
+                  (host.source_header(late_path.read_bytes()).names == set()) is hidden)
+            check(case, "byte_budget_respected",
+                  sum(path.stat().st_size for path in selected) <= 12 * 1024 * 1024)
+            cases[case].update(declaration_past_header=hidden, jump_scope=scope)
+
+        # 21. The proof's own read allowance. Excluded source it can still enumerate stays provable; an
+        # allowance that runs out refuses instead of assuming the unread declarations are absent.
+        for count, label, proven in ((100, "within", True), (150, "over", False)):
+            case = f"proof_read_allowance_{label}"
+            directory = scratch / f"proof-read-{label}"
+            allowance_files = [(f"B{index:03}.kt", padded(f"package {PACKAGE}\nfun big{index:03}() = {index}\n"))
+                               for index in range(count)]
+            allowance_files.append(("ZExact.kt", f"package {PACKAGE}\nfun {pick}(x: Int) = 295\n"))
+            allowance_project = write_project(directory, allowance_files)
+            calls = "\n".join(f"    big{index:03}()" for index in range(count))
+            allowance_body = f"package {PACKAGE}\nfun inspect() {{\n{calls}\n    {pick}(1)\n}}\n"
+            selected, complete, scope, seeded = jump(allowance_project, directory, allowance_body, pick)
+            excluded = [name for name, _ in allowance_files
+                        if f"res://scripts/{name}" not in resources(selected)]
+            excluded_bytes = sum((allowance_project / "scripts" / name).stat().st_size for name in excluded)
+            check(case, "jump_scope", scope is proven, scope)
+            check(case, "caret_declaration_selected", "res://scripts/ZExact.kt" in resources(selected))
+            check(case, "byte_budget_respected",
+                  sum(path.stat().st_size for path in selected) <= 12 * 1024 * 1024)
+            check(case, "excluded_bytes_cross_allowance",
+                  (excluded_bytes > 16 * 1024 * 1024) is (not proven), excluded_bytes)
+            cases[case].update(files=count, excluded=len(excluded), excluded_bytes=excluded_bytes,
+                               jump_scope=scope)
+
+        # 22. The relevance filter is not a budget drop. Past 256 indexed files the selection keeps only
+        # prioritized files and packages visible at the call, so a large project of unrelated packages
+        # loses files while every budget still holds. Member and qualified jumps must survive that: the
+        # filter never drops a package the call can see, and refusing here costs the whole host deadline.
+        relevance_files = [("Target.kt", f"package {PACKAGE}\nclass Subject {{ fun pick(x: Int) = 2 }}\n"
+                                         "fun makeSubject() = Subject()\n")]
+        relevance_files += [(f"Unrelated{index:03}.kt", f"package other.pkg{index}\nfun unrelated{index}() = {index}\n")
+                            for index in range(398)]
+        relevance_project = write_project(scratch / "relevance", relevance_files)
+        member_body = (f"package {PACKAGE}\nfun inspect() {{\n    val subject = makeSubject()\n"
+                       "    subject.pick(1)\n}\n")
+        qualified_body = f"package {PACKAGE}\nfun inspect() {{\n    {PACKAGE}.makeSubject()\n}}\n"
+        for label, body, name, call in (("plain", f"package {PACKAGE}\nfun inspect() {{\n    makeSubject()\n}}\n",
+                                         "makeSubject", "    makeSubject("),
+                                        ("member", member_body, "pick", "    subject.pick("),
+                                        ("qualified", qualified_body, "makeSubject", f"    {PACKAGE}.makeSubject(")):
+            case = f"relevance_filter_{label}"
+            directory = scratch / f"relevance-{label}"
+            selected, complete, scope, seeded = jump(relevance_project, directory, body, name, call)
+            check(case, "seed_names_call", seeded == (name,), seeded)
+            check(case, "jump_scope", scope is True, scope)
+            check(case, "target_selected", "res://scripts/Target.kt" in resources(selected))
+            check(case, "unrelated_files_filtered", len(selected) < len(relevance_files), len(selected))
+            check(case, "file_budget_respected", len(selected) <= 768, len(selected))
+            check(case, "byte_budget_respected",
+                  sum(path.stat().st_size for path in selected) <= 12 * 1024 * 1024)
+            cases[case].update(disk_files=len(relevance_files), selected=len(selected),
+                               completeness_flag=complete, jump_scope=scope)
+
+        # 23. A member call on a local val is provable through the receiver's own closure, which is how the
+        # 34-file chain jump survives an over-budget package. A receiver closure that itself exceeds the
+        # budget, and every qualifier this reader cannot resolve to a declaration, still refuse.
+        chain_files = [(f"Chain{index:02}.kt", f"package {PACKAGE}\nfun chain{index:02}() = chain{index + 1:02}()\n")
+                       for index in range(9)]
+        chain_files.append(("Leaf.kt", f"package {PACKAGE}\nfun chain09() = Leaf()\n"
+                                       "class Leaf { fun memberPick() = 1 }\n"))
+        chain_files += [(f"Filler{index:03}.kt", f"package {PACKAGE}\nfun filler{index:03}() = {index}\n")
+                        for index in range(800)]
+        member_body = (f"package {PACKAGE}\nfun inspect() {{\n    val chosen = chain00()\n"
+                       "    chosen.memberPick()\n}\n")
+        # A receiver closure that outruns the file and depth budgets loses its far links, so the
+        # receiver's own type is no longer provably in the corpus.
+        long_chain = [(f"Chain{index:03}.kt", f"package {PACKAGE}\nfun chain{index:03}() = chain{index + 1:03}()\n")
+                      for index in range(800)]
+        long_chain.append(("Leaf.kt", f"package {PACKAGE}\nfun chain800() = Leaf()\n"
+                                      "class Leaf { fun memberPick() = 1 }\n"))
+        long_body = (f"package {PACKAGE}\nfun inspect() {{\n    val chosen = chain000()\n"
+                     "    chosen.memberPick()\n}\n")
+        for label, base, body, name, call, proven in (
+                ("present", chain_files, member_body, "memberPick", "    chosen.memberPick(", True),
+                ("closure_dropped", long_chain, long_body, "memberPick", "    chosen.memberPick(", False),
+                ("dotted", chain_files, f"package {PACKAGE}\nfun inspect() {{\n    {PACKAGE}.chain00()\n}}\n",
+                 "chain00", f"    {PACKAGE}.chain00(", False),
+                ("safe", chain_files, f"package {PACKAGE}\nfun inspect() {{\n    val chosen = chain00()\n"
+                                      "    chosen?.memberPick()\n}\n", "memberPick", "    chosen?.memberPick(", False),
+                ("expression", chain_files, f"package {PACKAGE}\nfun inspect() {{\n    chain00().memberPick()\n}}\n",
+                 "memberPick", "    chain00().memberPick(", False),
+                ("unknown", chain_files, f"package {PACKAGE}\nfun inspect() {{\n    absent.memberPick()\n}}\n",
+                 "memberPick", "    absent.memberPick(", False)):
+            case = f"member_receiver_{label}"
+            directory = scratch / f"member-{label}"
+            member_project = write_project(directory, base)
+            selected, complete, scope, seeded = jump(member_project, directory, body, name, call)
+            check(case, "seed_names_call", seeded == (name,), seeded)
+            check(case, "jump_scope", scope is proven, scope)
+            check(case, "file_budget_respected", len(selected) == 768, len(selected))
+            check(case, "package_over_budget", len(base) > 768)
+            if proven:
+                check(case, "receiver_closure_selected",
+                      all(f"res://scripts/Chain{index:02}.kt" in resources(selected) for index in range(9)))
+                check(case, "leaf_selected", "res://scripts/Leaf.kt" in resources(selected))
+            cases[case].update(files=len(base), selected=len(selected), jump_scope=scope)
+
+        # 24. Completion and hover keep the pre-change selection exactly.
         if baseline is not None:
             shapes = [
                 (synthetic_index(host, dependencies), active, "", 768, 128),
@@ -376,8 +710,8 @@ def main():
                       [source.path.name for source in current] == [source.path.name for source in previous])
             check("completion_unchanged", "baseline_reproduces_defect",
                   CARET_FILE not in names(baseline.prioritize_sources(indexed, [active], "", 768, 128), 768))
-            check("completion_unchanged", "baseline_has_no_caret_parameter",
-                  "caret" not in baseline.prioritize_sources.__code__.co_varnames)
+            check("completion_unchanged", "baseline_has_no_jump_proof",
+                  not hasattr(baseline, "jump_scope_proven"))
         else:
             cases["completion_unchanged"] = {"skipped": "no --baseline-host supplied"}
 

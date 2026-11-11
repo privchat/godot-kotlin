@@ -3,6 +3,6 @@ fixture_files=1082 buffer_chars=28272 named_calls=1084 decoys=800
 [after] rc=0 elapsed=1.8s lookup=28155:28173 answer_rows=0 bytes=0
 [after-private] rc=0 elapsed=1.8s lookup=28184:28201 answer_rows=0 bytes=0
 [after-absent] rc=0 elapsed=1.9s lookup=28212:28229 answer_rows=0 bytes=0
-INDEX_SELECTION_COMPILER_FAILURE after/k2_answers_caret: 
+INDEX_SELECTION_COMPILER_FAILURE after/k2_answers_caret
 INDEX_SELECTION_COMPILER_RESULT hosts=1 failures=1
 compiler_control_rc=1
