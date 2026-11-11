@@ -1009,7 +1009,7 @@ private fun checkoutPreflightRefused(reason: String): Boolean {
 private val remoteName = Regex("[A-Za-z0-9][A-Za-z0-9._-]{0,99}")
 
 private fun requiresFileRemoteEncoding(character: Char): Boolean =
-    character == '\t' || character == '\n' || character == '\u000b' || character == '\u000c' || character == '\u2028' || character == '\u2029' ||
+    character in '\u0001'..'\u001f' || character == '\u007f' || character == '\u2028' || character == '\u2029' ||
         (character != ' ' && character.category == CharCategory.SPACE_SEPARATOR)
 
 private fun allowedFileRemote(url: String): String? {
@@ -1019,7 +1019,7 @@ private fun allowedFileRemote(url: String): String? {
             (it.isISOControl() || (it != ' ' && it.isWhitespace())) }) return null
     val canonicalUrl = "file://${encodeFileRemoteBytes(path, escapeAscii = true)}"
     if (url != canonicalUrl) {
-        // Non-ASCII spaces and line separators only use the canonical byte spelling.
+        // Control characters and non-ASCII spaces require the canonical byte spelling.
         if (path.any(::requiresFileRemoteEncoding)) return null
         val legacyUrl = buildString {
             append("file://")

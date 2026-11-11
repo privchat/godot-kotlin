@@ -784,6 +784,11 @@ def verify_selected_untracked_directory(engine, scratch, extension_dir):
     return outcomes
 
 
+# Horizontal tab and line feed have their own transport fixtures.
+ASCII_CONTROL_CODES = tuple(code for code in range(1, 32) if code not in (9, 10)) + (127,)
+ASCII_CONTROL_REMOTE_NAME = "transport" + "".join(chr(code) for code in ASCII_CONTROL_CODES) + ".git"
+
+
 def verify_transport(engine, scratch, extension_dir, *, bare_name="transport.git"):
     project = scratch / "transport-worktree"
     bare = scratch / bare_name
@@ -806,7 +811,7 @@ def verify_transport(engine, scratch, extension_dir, *, bare_name="transport.git
     tab_path = "\t" in bare_name
     newline_path = "\n" in bare_name
     unicode_lines = "\u2028" in bare_name or "\u2029" in bare_name
-    ascii_controls = "\v" in bare_name or "\f" in bare_name
+    ascii_controls = bare_name == ASCII_CONTROL_REMOTE_NAME
 
     def action(case, label, expected, *, grant=True, remote=bare):
         (project / "transport_action").write_text(label)
@@ -861,7 +866,7 @@ def verify_transport(engine, scratch, extension_dir, *, bare_name="transport.git
         ):
             git(project, "config", "remote.transfer.url", url)
             action(case, "Push", "refused push:")
-        for case, unsafe in (("control-path-refused", "return\rremote.git"),
+        for case, unsafe in (("control-path-refused", "control\u0081remote.git"),
                              ("next-line-control-path-refused", "line\u0085remote.git")):
             rejected = scratch / unsafe
             git(scratch, "init", "--bare", "-q", str(rejected))
@@ -881,7 +886,8 @@ def verify_transport(engine, scratch, extension_dir, *, bare_name="transport.git
             action(case, "Push", "refused push:")
         rejected = scratch / "return\rremote.git"
         git(scratch, "init", "--bare", "-q", str(rejected))
-        git(project, "config", "remote.transfer.url", rejected.resolve().as_uri())
+        raw_return_url = rejected.resolve().as_uri().replace("%0D", "\r")
+        git(project, "config", "remote.transfer.url", raw_return_url)
         action("carriage-return-path-refused", "Push", "refused push:", remote=rejected)
         assert git(rejected, "for-each-ref", "--format=%(refname)") == ""
         git(project, "config", "remote.transfer.url", approved)
@@ -912,7 +918,7 @@ def verify_transport(engine, scratch, extension_dir, *, bare_name="transport.git
         git(project, "config", "remote.transfer.url", approved)
     if ascii_controls:
         approved = bare.resolve().as_uri()
-        assert "%0B" in approved and "%0C" in approved
+        assert all(f"%{code:02X}" in approved for code in ASCII_CONTROL_CODES)
         for case, url in (
             ("literal-vtab-refused", approved.replace("%0B", "\v")),
             ("literal-formfeed-refused", approved.replace("%0C", "\f")),
@@ -920,6 +926,13 @@ def verify_transport(engine, scratch, extension_dir, *, bare_name="transport.git
             ("lowercase-formfeed-refused", approved.replace("%0C", "%0c")),
             ("double-encoded-vtab-refused", approved.replace("%0B", "%250B")),
             ("double-encoded-formfeed-refused", approved.replace("%0C", "%250C")),
+            ("literal-return-refused", approved.replace("%0D", "\r")),
+            ("lowercase-return-refused", approved.replace("%0D", "%0d")),
+            ("double-encoded-return-refused", approved.replace("%0D", "%250D")),
+            ("literal-delete-refused", approved.replace("%7F", "\x7f")),
+            ("lowercase-delete-refused", approved.replace("%7F", "%7f")),
+            ("double-encoded-delete-refused", approved.replace("%7F", "%257F")),
+            ("encoded-nul-refused", approved.replace("%01", "%00")),
             ("encoded-separator-refused", approved.replace("/transport", "%2Ftransport", 1)),
         ):
             git(project, "config", "remote.transfer.url", url)
@@ -1082,7 +1095,7 @@ def main() -> int:
         control_scratch = scratch / "ascii-control-file-remote"
         (control_scratch / "home").mkdir(parents=True)
         control_transport = verify_transport(engine, control_scratch, args.extension_dir,
-                                             bare_name="transport\vsegment\fremote.git")
+                                             bare_name=ASCII_CONTROL_REMOTE_NAME)
         assert not list(scratch.rglob(FILE_SHELL_MARKER)), "file URL triggered shell substitution"
         untracked_preview = verify_untracked_preview(engine, scratch, args.extension_dir)
         selected_untracked = verify_selected_untracked_file(engine, scratch, args.extension_dir)
