@@ -65,7 +65,7 @@ def witness(result, marker, expected, *, allocations=1):
     assert f"KotlinGitStatus factory: allocated={allocations} freed={allocations} live=0" in output
     assert "ERROR:" not in output
     return {"exit": result["exit"], "witness": [
-        line for line in output.splitlines() if line.startswith(("VCS_", "[godot-kotlin] KotlinGitStatus"))
+        line for line in output.split("\n") if line.startswith(("VCS_", "[godot-kotlin] KotlinGitStatus"))
     ]}
 
 

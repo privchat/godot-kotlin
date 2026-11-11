@@ -400,13 +400,14 @@ def check_conflict_resolution(engine, scratch, extension, *, refused_control=Fal
     prefix = "resolution-control" if refused_control else "resolution"
     project = initialize(scratch, extension, f"{prefix}-client")
     bare, peer = scratch / f"{prefix}.git", scratch / f"{prefix}-peer"
-    names = ("ours\tchoice.txt", "theirs\tchoice.txt", '含引号 "manual".txt', "deleted.txt")
+    c1_controls = "".join(chr(code) for code in range(0x80, 0xA0))
+    names = ("ours\tchoice.txt", f"theirs\t{c1_controls}.txt", '含引号 "manual".txt', "deleted.txt")
     if refused_control:
         ignored = project / "nonresources"
         ignored.mkdir()
         (ignored / ".gdignore").touch()
         git(project, "add", "--", "nonresources/.gdignore")
-        names = ("nonresources/carriage\rreturn.txt", *names[1:])
+        names = ("nonresources/carriage\rreturn.txt", "theirs\tchoice.txt", *names[2:])
     for name in names:
         (project / name).write_text("base\n")
     git(project, "add", "--", *names)
@@ -451,7 +452,7 @@ def check_conflict_resolution(engine, scratch, extension, *, refused_control=Fal
             return {name: (project / name).read_bytes() if (project / name).is_file() else None for name in names}
         file_bytes = files()
         result = run(engine, project, "--editor", write=write, remote_root=bare, launch_options=options)
-        marker = next(line for line in result["output"].splitlines() if line.startswith("VCS_RESOLUTION "))
+        marker = next(line for line in result["output"].split("\n") if line.startswith("VCS_RESOLUTION "))
         response = json.loads(marker.removeprefix("VCS_RESOLUTION "))
         assert response["ok"] == ok and response.get("applied", False) == applied, response
         results[case] = witness(result, "VCS_RESOLUTION ", marker, allocations=2)
@@ -517,6 +518,8 @@ def check_conflict_resolution(engine, scratch, extension, *, refused_control=Fal
     assert (project / "peer-new.txt").read_text() == "new remote commit\n"
     assert git(project, "status", "--porcelain=v1", "--untracked-files=no") == ""
     # Exercise a structural rename conflict alongside an ordinary staged content conflict.
+    added = "new\u0085line.txt"
+    original_path, moved_path = f"original/{added}", f"moved/{added}"
     original_dir = project / "original"
     original_dir.mkdir()
     (original_dir / "a").write_text("a")
@@ -529,24 +532,24 @@ def check_conflict_resolution(engine, scratch, extension, *, refused_control=Fal
     (peer / names[0]).write_text("peer text conflict")
     structural_peer = commit(peer, "-am", "Peer directory rename and text conflict")
     git(peer, "push", "-q", "origin", "parity-main")
-    (original_dir / "c").write_text("new file within renamed directory")
+    (original_dir / added).write_text("new file within renamed directory")
     (project / names[0]).write_text("local text conflict")
-    git(project, "add", "original/c")
+    git(project, "add", original_path)
     local = commit(project, "-am", "Local file addition and text conflict")
     structural = action("mixed-structural-preview", {}, ok=True)
     paths = {row["path"]: row for row in structural["conflicts"]}
-    assert paths["original/c"]["structure"] == "Directory rename"
-    assert paths["original/c"]["ours_paths"] == ["original/c"]
-    assert paths["original/c"]["theirs_paths"] == ["moved/c"]
+    assert paths[original_path]["structure"] == "Directory rename"
+    assert paths[original_path]["ours_paths"] == [original_path]
+    assert paths[original_path]["theirs_paths"] == [moved_path]
     assert git(project, "rev-parse", tracking).strip() == structural_peer
-    assert (original_dir / "c").read_text() == "new file within renamed directory"
+    assert (original_dir / added).read_text() == "new file within renamed directory"
     assert not (project / "moved").exists()
     resolution = {"local": local, "incoming": structural_peer,
-                  "choices": {"original/c": "theirs", names[0]: "ours"}}
+                  "choices": {original_path: "theirs", names[0]: "ours"}}
     action("mixed-structural-resolution", resolution, ok=True, applied=True)
     assert git(project, "rev-parse", "HEAD^1", "HEAD^2").split() == [local, structural_peer]
     assert not original_dir.exists()
-    assert (project / "moved/c").read_text() == "new file within renamed directory"
+    assert (project / moved_path).read_text() == "new file within renamed directory"
     assert (project / "moved/a").read_text() == "a"
     assert (project / names[0]).read_text() == "local text conflict"
     return results
