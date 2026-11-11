@@ -167,12 +167,14 @@ internal fun gitBufferDiff(before: String, after: String): List<CValue>? {
     val new = buffer.subList(leading, newEnd)
     val stride = new.size + 1
     val cells = (old.size + 1L) * stride
-    if (cells > maxCells) return null
-    val lengths = IntArray(cells.toInt())
-    for (i in old.indices.reversed()) for (j in new.indices.reversed()) {
-        val offset = i * stride + j
-        lengths[offset] = if (old[i] == new[j]) 1 + lengths[offset + stride + 1]
-            else maxOf(lengths[offset + stride], lengths[offset + 1])
+    val lengths = if (cells <= maxCells) IntArray(cells.toInt()) else null
+    val matches = if (lengths == null) boundedBufferMatches(old, new, maxCells) ?: return null else null
+    if (lengths != null) {
+        for (i in old.indices.reversed()) for (j in new.indices.reversed()) {
+            val offset = i * stride + j
+            lengths[offset] = if (old[i] == new[j]) 1 + lengths[offset + stride + 1]
+                else maxOf(lengths[offset + stride], lengths[offset + 1])
+        }
     }
 
     val hunks = ArrayList<CValue>()
@@ -190,10 +192,12 @@ internal fun gitBufferDiff(before: String, after: String): List<CValue>? {
         changes.clear()
     }
     while (i < old.size || j < new.size) {
-        if (i < old.size && j < new.size && old[i] == new[j]) {
+        if (i < old.size && j < new.size && (matches?.let { it[i] == j } ?: (old[i] == new[j]))) {
             // An EOF newline-only change still produces a replacement for the final line.
             if (i == old.lastIndex && j == new.lastIndex && changedFinalNewline) {
                 finishHunk()
+                startI = i
+                startJ = j
                 changes.add(gitLine(leading + i + 1, -1, old[i], '-'))
                 changes.add(gitLine(-1, leading + j + 1, new[j], '+'))
             } else {
@@ -206,7 +210,8 @@ internal fun gitBufferDiff(before: String, after: String): List<CValue>? {
             }
             i++
             j++
-        } else if (i < old.size && (j == new.size || lengths[(i + 1) * stride + j] >= lengths[i * stride + j + 1])) {
+        } else if (i < old.size && (j == new.size ||
+                (matches?.let { it[i] < 0 } ?: (lengths!![(i + 1) * stride + j] >= lengths[i * stride + j + 1])))) {
             changes.add(gitLine(leading + i + 1, -1, old[i], '-'))
             i++
         } else {
@@ -216,4 +221,53 @@ internal fun gitBufferDiff(before: String, after: String): List<CValue>? {
     }
     finishHunk()
     return hunks
+}
+
+/**
+ * A bounded Myers search for sparse edits outside the matrix budget.
+ * Each frontier stores the furthest old position reached on each diagonal.
+ */
+private fun boundedBufferMatches(old: List<String>, new: List<String>, comparisonBudget: Long): IntArray? {
+    val maxEdits = 128
+    val offset = maxEdits + 1
+    if (kotlin.math.abs(old.size - new.size) > maxEdits) return null
+    val frontier = IntArray(offset * 2 + 1)
+    val history = ArrayList<IntArray>()
+    var remaining = comparisonBudget
+
+    fun insert(previous: IntArray, diagonal: Int, distance: Int): Boolean =
+        diagonal == -distance || (diagonal != distance && previous[offset + diagonal - 1] < previous[offset + diagonal + 1])
+
+    for (distance in 0..maxEdits) {
+        history.add(frontier.copyOf())
+        for (diagonal in -distance..distance step 2) {
+            val slot = offset + diagonal
+            var x = if (insert(frontier, diagonal, distance)) frontier[slot + 1] else frontier[slot - 1] + 1
+            var y = x - diagonal
+            while (x < old.size && y < new.size) {
+                if (remaining-- == 0L) return null
+                if (old[x] != new[y]) break
+                x++
+                y++
+            }
+            frontier[slot] = x
+            if (x != old.size || y != new.size) continue
+
+            val matches = IntArray(old.size) { -1 }
+            for (step in distance downTo 0) {
+                val current = x - y
+                val previous = history[step]
+                val previousDiagonal = if (insert(previous, current, step)) current + 1 else current - 1
+                val previousX = if (step == 0) 0 else previous[offset + previousDiagonal]
+                val previousY = if (step == 0) 0 else previousX - previousDiagonal
+                while (x > previousX && y > previousY) {
+                    matches[--x] = --y
+                }
+                x = previousX
+                y = previousY
+            }
+            return matches
+        }
+    }
+    return null
 }

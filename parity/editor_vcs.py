@@ -265,11 +265,42 @@ func _large_indexed_buffer_probe(adapter: KotlinGitStatus) -> bool:
 			{"old_line_no": 3000, "new_line_no": -1, "content": "line 3000", "status": "-"},
 			{"old_line_no": -1, "new_line_no": 3000, "content": "line 3000", "status": "+"},
 		]
+	edit = TextEdit.new()
+	edit.text = saved.replace("line 5\n", "").replace("line 2990\n", "inserted\nline 2990\n").trim_suffix("\n")
+	var sparse: Dictionary = adapter.indexed_buffer_diff(path, edit.text)
+	edit.free()
+	var sparse_hunks: Array = sparse.get("hunks", [])
+	var sparse_ok: bool = sparse.get("ok") == true and sparse_hunks.size() == 3
+	if sparse_ok:
+		var expected := [
+			[5, 4, 1, 0, [{"old_line_no": 5, "new_line_no": -1, "content": "line 5", "status": "-"}]],
+			[2989, 2989, 0, 1, [{"old_line_no": -1, "new_line_no": 2989, "content": "inserted", "status": "+"}]],
+			[3000, 3000, 1, 1, [
+				{"old_line_no": 3000, "new_line_no": -1, "content": "line 3000", "status": "-"},
+				{"old_line_no": -1, "new_line_no": 3000, "content": "line 3000", "status": "+"},
+			]],
+		]
+		for index in range(expected.size()):
+			var hunk: Dictionary = sparse_hunks[index]
+			sparse_ok = sparse_ok and [
+				hunk.get("old_start"), hunk.get("new_start"), hunk.get("old_lines"),
+				hunk.get("new_lines"), hunk.get("diff_lines"),
+			] == expected[index]
+	var adjacent: Dictionary = adapter.indexed_buffer_diff(
+		path, saved.replace("line 2999\n", "changed 2999\n").trim_suffix("\n"))
+	var adjacent_hunks: Array = adjacent.get("hunks", [])
+	var adjacent_ok: bool = adjacent.get("ok") == true and adjacent_hunks.size() == 2
+	if adjacent_ok:
+		for index in range(2):
+			var hunk: Dictionary = adjacent_hunks[index]
+			var row := 2999 + index
+			adjacent_ok = adjacent_ok and hunk.get("old_start") == row and hunk.get("new_start") == row
+			adjacent_ok = adjacent_ok and hunk.get("old_lines") == 1 and hunk.get("new_lines") == 1
 	var broad: Dictionary = adapter.indexed_buffer_diff(path, "replacement\n".repeat(3000))
 	var refused: bool = broad.get("ok") == false and broad.get("hunks") == []
 	var disk_unchanged := FileAccess.get_file_as_string("res://" + path) == saved
-	var ok: bool = local_edit and eof and refused and disk_unchanged and changed == typed
-	print("VCS_LARGE_BUFFER_DIFF local_edit=", local_edit, " eof=", eof, " refused=", refused,
+	var ok: bool = local_edit and eof and sparse_ok and adjacent_ok and refused and disk_unchanged and changed == typed
+	print("VCS_LARGE_BUFFER_DIFF local_edit=", local_edit, " eof=", eof, " sparse=", sparse_ok, " adjacent=", adjacent_ok, " refused=", refused,
 		" disk_unchanged=", disk_unchanged, " identical_dispatch=", changed == typed, " ok=", ok)
 	return ok
 
@@ -1207,11 +1238,14 @@ def main() -> int:
         selected_untracked = verify_selected_untracked_file(engine, scratch, args.extension_dir)
         selected_untracked_directory = verify_selected_untracked_directory(engine, scratch, args.extension_dir)
     positive_buffer = "VCS_BUFFER_DIFF positive=true identical_dispatch=true rows=true clean=true refused=true disk_unchanged=true ok=true"
+    large_buffer = ("VCS_LARGE_BUFFER_DIFF local_edit=true eof=true sparse=true adjacent=true refused=true "
+                    "disk_unchanged=true identical_dispatch=true ok=true")
     negative_buffer = positive_buffer.replace("positive=true", "positive=false")
     refusal_markers = ("VCS_EDITOR positive=false", negative_buffer, "KotlinGitStatus refused initialization",
                        "Could not initialize KotlinGitStatus", "KotlinGitStatus factory: allocated=2 freed=2 live=0")
     expected = (
-        (editor, ("VCS_EDITOR positive=true", positive_buffer, "KotlinGitStatus initialized", "KotlinGitStatus refused stage:",
+        (editor, ("VCS_EDITOR positive=true", positive_buffer, large_buffer, "KotlinGitStatus initialized",
+                  "KotlinGitStatus refused stage:",
                   "KotlinGitStatus shut down", "KotlinGitStatus factory: allocated=2 freed=2 live=0")),
         (refusal, refusal_markers),
         (filter_refusal, refusal_markers),
@@ -1257,6 +1291,7 @@ def main() -> int:
         "commit_panel_gitlink_add_change_delete_verified": True,
         "commit_panel_eof_newline_verified": True,
         "large_indexed_buffer_window_verified": True,
+        "sparse_indexed_buffer_diff_verified": True,
         "untracked_preview": untracked_preview,
         "selected_untracked": selected_untracked,
         "selected_untracked_directory": selected_untracked_directory,
