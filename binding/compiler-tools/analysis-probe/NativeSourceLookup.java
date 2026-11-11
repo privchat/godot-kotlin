@@ -5,6 +5,8 @@ import java.util.List;
 import org.jetbrains.kotlin.KtNodeTypes;
 import org.jetbrains.kotlin.analysis.api.AnalyzeKt;
 import org.jetbrains.kotlin.analysis.api.KaSession;
+import org.jetbrains.kotlin.analysis.api.base.KaConstantValue;
+import org.jetbrains.kotlin.analysis.api.components.KaSubtypingErrorTypePolicy;
 import org.jetbrains.kotlin.analysis.api.resolution.KaFunctionCall;
 import org.jetbrains.kotlin.analysis.api.signatures.KaVariableSignature;
 import org.jetbrains.kotlin.analysis.api.symbols.KaLocalVariableSymbol;
@@ -142,15 +144,17 @@ public final class NativeSourceLookup {
             literal = property.getInitializer();
             if (!isLiteral(literal) || !matchesLiteralType(session, variable.getReturnType(), literal)) return false;
         }
-        return matchesLiteralType(session, session.getExpressionType(expression), literal)
-                && matchesLiteralType(session, parameter.getReturnType(), literal);
+        var expressionType = session.getExpressionType(expression);
+        var parameterType = parameter.getReturnType();
+        return matchesLiteralType(session, expressionType, literal)
+                && session.semanticallyEquals(expressionType, parameterType, KaSubtypingErrorTypePolicy.STRICT);
     }
 
     private static boolean matchesLiteralType(KaSession session, KaType type, KtExpression literal) {
         if (type == null || session.isNullable(type)) return false;
-        if (literal instanceof KtPrefixExpression prefix) literal = prefix.getBaseExpression();
-        if (literal instanceof KtStringTemplateExpression) return session.isStringType(type);
-        if (!(literal instanceof KtConstantExpression constant)) return false;
+        var base = literal instanceof KtPrefixExpression prefix ? prefix.getBaseExpression() : literal;
+        if (base instanceof KtStringTemplateExpression) return session.isStringType(type);
+        if (!(base instanceof KtConstantExpression constant)) return false;
         if (constant.getNode().getElementType() == KtNodeTypes.BOOLEAN_CONSTANT) return session.isBooleanType(type);
         if (constant.getNode().getElementType() == KtNodeTypes.CHARACTER_CONSTANT) {
             return session.isCharType(type) && validCharacterLiteral(constant.getText());
@@ -162,7 +166,13 @@ public final class NativeSourceLookup {
             return single ? session.isFloatType(type) && Float.isFinite(Float.parseFloat(number))
                     : session.isDoubleType(type) && Double.isFinite(Double.parseDouble(number));
         }
-        return text.endsWith("L") ? session.isLongType(type) : session.isIntType(type);
+        if (text.endsWith("L")) return session.isLongType(type);
+        if (session.isIntType(type)) return true;
+        if (!session.isLongType(type) && !session.isByteType(type) && !session.isShortType(type)) return false;
+        var value = session.evaluate(literal);
+        return session.isLongType(type) && value instanceof KaConstantValue.LongValue
+                || session.isByteType(type) && value instanceof KaConstantValue.ByteValue
+                || session.isShortType(type) && value instanceof KaConstantValue.ShortValue;
     }
 
     private static boolean validCharacterLiteral(String text) {
