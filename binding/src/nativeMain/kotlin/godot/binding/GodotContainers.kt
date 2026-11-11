@@ -1180,7 +1180,7 @@ private fun <T> buildIntKeyRowMap(
 internal fun readLongRows(self: GDExtensionConstVariantPtr?): List<List<Long>>? =
     readBoundedRowArray(self, ::readLongRow)
 
-/** Preserve explicit NIL cells while keeping the same strict Array-only and size requirements. */
+/** Copy bounded Array rows with exact BOOL cells, rejecting NIL. */
 internal fun readBooleanRows(self: GDExtensionConstVariantPtr?): List<List<Boolean>>? =
     readBoundedRowArray(self) { row ->
         readBoundedRowArray(row) { cell ->
@@ -1189,6 +1189,7 @@ internal fun readBooleanRows(self: GDExtensionConstVariantPtr?): List<List<Boole
         }
     }
 
+/** Preserve explicit NIL cells while keeping the same strict Array-only and size requirements. */
 internal fun readNullableLongRows(self: GDExtensionConstVariantPtr?): List<List<Long?>>? =
     readBoundedRowArray(self, ::readNullableLongRow)
 
