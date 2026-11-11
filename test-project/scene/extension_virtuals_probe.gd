@@ -796,7 +796,8 @@ func _exact_int64_enum_rows_export_runtime() -> void:
 					and (int(info.usage) & (PROPERTY_USAGE_STORAGE | PROPERTY_USAGE_EDITOR)) == PROPERTY_USAGE_STORAGE)
 		storage = storage and found
 	var defaults: bool = (resource.get("exactEnumRows") == [[ERR_BUSY, null], [], [null]]
-		and resource.get("exactFlagRows") == [[mask, null], [], [null]])
+		and resource.get("exactFlagRows") == [[mask, null], [], [null]]
+		and resource.get("emptyEnumRows") == [] and resource.property_get_revert("emptyEnumRows") == [])
 	var errors := [[ERR_UNAVAILABLE, high], [], [null, low, adjacent + 1]]
 	var flags := [[mask, low], [], [null, high, adjacent]]
 	resource.set("exactEnumRows", errors)
@@ -809,7 +810,11 @@ func _exact_int64_enum_rows_export_runtime() -> void:
 	var methods: bool = echoed == errors and resource.call("kotlin_echo_flag_rows", flags) == flags
 	if echoed is Array:
 		echoed[0][0] = 0
-	var detached: bool = resource.get("exactEnumRows") == errors
+	var revert: Variant = resource.property_get_revert("exactEnumRows")
+	if revert is Array:
+		revert[0][0] = 0
+	var detached: bool = (resource.get("exactEnumRows") == errors
+		and resource.property_get_revert("exactEnumRows") == [[ERR_BUSY, null], [], [null]])
 	for bad in [[[ERR_BUSY], [false]], [null], [[1.0]], [["1"]], [[[1]]]]:
 		resource.set("exactEnumRows", bad)
 		resource.set("exactFlagRows", bad)

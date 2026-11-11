@@ -94,6 +94,7 @@ class KotlinResourceLifecycle : Resource() {
         listOf(listOf(GodotError.ERR_BUSY, null), listOf(), listOf(null))
     @Export(exactInt64Inspector = true) var exactFlagRows: List<List<ImageFormatLoader.LoaderFlags?>> =
         listOf(listOf((ImageFormatLoader.LoaderFlags.CONVERT_COLORS or ImageFormatLoader.LoaderFlags.FORCE_LINEAR), null), listOf(), listOf(null))
+    @Export var emptyEnumRows: List<List<GodotError?>> = listOf()
     @Export var nullableLongRowStorage: List<List<Long?>> = listOf(listOf(-17L, null, 9223372036854775807L), listOf())
     @Export var nullableStringRowStorage: List<List<String?>> = listOf(listOf("行🎮", null, ""), listOf())
     @Export var nullableBooleanRowStorage: List<List<Boolean?>> = listOf(listOf(true, null, false), listOf())

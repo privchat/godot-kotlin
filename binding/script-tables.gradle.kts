@@ -1370,14 +1370,14 @@ fun exactInt64InspectorKind(type: String): String? = when (type) {
     "Map<Long, Long?>" -> "key_map"
     else -> {
         if (nullableEngineEnumRowsElement(type) != null) "rows" else {
-        val element = containerElementType(type)
-        if (!element.endsWith("?") || engineEnumDescriptor(element.removeSuffix("?")) == null) null
-        else when {
-            type.startsWith("List<") -> "list"
-            type.startsWith("Map<String, ") -> "string_map"
-            type.startsWith("Map<Long, ") -> "key_map"
-            else -> null
-        }
+            val element = containerElementType(type)
+            if (!element.endsWith("?") || engineEnumDescriptor(element.removeSuffix("?")) == null) null
+            else when {
+                type.startsWith("List<") -> "list"
+                type.startsWith("Map<String, ") -> "string_map"
+                type.startsWith("Map<Long, ") -> "key_map"
+                else -> null
+            }
         }
     }
 }
@@ -7626,7 +7626,9 @@ fun seedLiteral(property: ParsedProperty): String = when {
  * compromise: it is the same reason GDScript's `@export var x: Node2D` reverts to `null`.
  */
 fun exportDefaultExpression(property: ParsedProperty, engine: EngineType, shape: ExportShape): String = when {
-    nullableEngineEnumRowsElement(property.type) != null -> exportReadExpression(property, engine, property.literal)
+    nullableEngineEnumRowsElement(property.type) != null ->
+        if (property.literal == "listOf()") "NullableLongRowsValue(emptyList())"
+        else exportReadExpression(property, engine, property.literal)
     engine.propValueClass != null -> "${engine.propValueClass}(${property.literal})"
     isScriptEnum(property.type) -> "IntValue(${property.literal}.ordinal.toLong())"
     property.type in scriptEngineEnums -> "IntValue(${property.literal}.value)"
