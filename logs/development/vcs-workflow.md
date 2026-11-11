@@ -53,6 +53,8 @@ SSH 需要精确的 `GODOT_KOTLIN_VCS_SSH_REMOTE_URL`（`ssh://user@host/path`�
 
 P5-287 将同一规则覆盖到全部非 NUL ASCII 控制字符。无头实测一次性裸仓库的路径包含除已有独立探针覆盖的横向制表符和换行符以外的其余 ASCII 控制字符，包括回车和 DEL。大写规范 URL 通过 Push、Fetch 和同树 Pull，原始字符、小写、重复编码、编码 NUL 与分隔符等拒绝用例通过。见 [25 个路径用例](p5-287-vcs-file-remotes.json)。
 
+P5-288 覆盖 UTF-8 编码的全部 C1 控制字符（U+0080–U+009F）。一次性裸仓库的大写规范 URL 通过 Push、Fetch 和同树 Pull。十八个用例还验证原始 C1 字符、小写 UTF-8 转义、重复编码、非法 UTF-8、编码 NUL 与分隔符、错误授权及活动钩子均被拒绝。既有 ASCII 控制字符用例继续通过。见 [C1 路径验收](p5-288-vcs-file-remotes.json)和[独立实跑](p5-288-vcs-controls-green.log)。
+
 统一测试阶段使用已构建的 debug 扩展执行以下命令。探针只使用无头编辑器及一次性 Git 仓库，传输使用本机路径或回环服务。
 
 ```sh

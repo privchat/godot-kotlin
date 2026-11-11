@@ -1,0 +1,16 @@
+positional old=KOTLIN_ANALYSIS_CODEEDIT declined new=KOTLIN_ANALYSIS_CODEEDIT selected indexed answer_equal=True expected=1 select indexed-0.kt 3
+named old=KOTLIN_ANALYSIS_CODEEDIT declined new=KOTLIN_ANALYSIS_CODEEDIT selected indexed answer_equal=True expected=1 select indexed-0.kt 3
+local_val old=KOTLIN_ANALYSIS_CODEEDIT declined new=KOTLIN_ANALYSIS_CODEEDIT selected indexed answer_equal=True expected=1 select indexed-0.kt 3
+all_default old=KOTLIN_ANALYSIS_CODEEDIT declined new=KOTLIN_ANALYSIS_CODEEDIT selected indexed answer_equal=True expected=1 allDefault indexed-0.kt 4
+first_default old=KOTLIN_ANALYSIS_CODEEDIT declined new=KOTLIN_ANALYSIS_CODEEDIT selected indexed answer_equal=True expected=1 firstDefault indexed-0.kt 5
+expression_default old=KOTLIN_ANALYSIS_CODEEDIT declined new=KOTLIN_ANALYSIS_CODEEDIT selected indexed answer_equal=True expected=1 expressionDefault indexed-0.kt 13
+computed_val old=KOTLIN_ANALYSIS_CODEEDIT declined new=KOTLIN_ANALYSIS_CODEEDIT declined answer_equal=True expected=1 select indexed-0.kt 3
+mutable old=KOTLIN_ANALYSIS_CODEEDIT declined new=KOTLIN_ANALYSIS_CODEEDIT declined answer_equal=True expected=1 select indexed-0.kt 3
+missing_required old=KOTLIN_ANALYSIS_CODEEDIT declined new=KOTLIN_ANALYSIS_CODEEDIT declined answer_equal=True expected=no_answer
+unknown_name old=KOTLIN_ANALYSIS_CODEEDIT declined new=KOTLIN_ANALYSIS_CODEEDIT declined answer_equal=True expected=no_answer
+duplicate_name old=KOTLIN_ANALYSIS_CODEEDIT declined new=KOTLIN_ANALYSIS_CODEEDIT declined answer_equal=True expected=no_answer
+too_many old=KOTLIN_ANALYSIS_CODEEDIT declined new=KOTLIN_ANALYSIS_CODEEDIT declined answer_equal=True expected=1 tooMany indexed-0.kt 7
+vararg old=KOTLIN_ANALYSIS_CODEEDIT declined new=KOTLIN_ANALYSIS_CODEEDIT declined answer_equal=True expected=1 withVararg indexed-0.kt 8
+ambiguous old=KOTLIN_ANALYSIS_CODEEDIT declined new=KOTLIN_ANALYSIS_CODEEDIT declined answer_equal=True expected=no_answer
+legacy_exact old=KOTLIN_ANALYSIS_CODEEDIT selected indexed new=KOTLIN_ANALYSIS_CODEEDIT selected indexed answer_equal=True expected=1 exact indexed-0.kt 11
+legacy_full old=KOTLIN_ANALYSIS_CODEEDIT selected indexed new=KOTLIN_ANALYSIS_CODEEDIT selected indexed answer_equal=True expected=1 select indexed-0.kt 3

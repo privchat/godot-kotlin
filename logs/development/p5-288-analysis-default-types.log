@@ -1,0 +1,2 @@
+nullable_default old=KOTLIN_ANALYSIS_CODEEDIT declined new=KOTLIN_ANALYSIS_CODEEDIT selected indexed answer_equal=True expected=1 nullableDefault indexed-0.kt 14
+lambda_default old=KOTLIN_ANALYSIS_CODEEDIT declined new=KOTLIN_ANALYSIS_CODEEDIT selected indexed answer_equal=True expected=1 lambdaDefault indexed-0.kt 15

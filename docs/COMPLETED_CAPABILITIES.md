@@ -12,12 +12,18 @@
 | Kotlin 分析与导航 | 在实际无头 CodeEdit 验证未保存代码、项目源码、Gradle 源集、匹配的 Native KLIB 源码和实参重载。作用域覆盖实例、lambda、已测初始化器、构造委托和默认参数。上下文扩展覆盖具体要求及由不变接收者位置或兼容的不变上下文参数确定的泛型要求，验证缺失、同层歧义和最近匹配。超过总文件预算时，索引优先纳入已追踪依赖。 | [编译器工具](../binding/compiler-tools/editor-completion/README.md)、[CodeEdit 探针](../logs/development/p5-277-analysis-codeedit-enabled.log) |
 | 调试与分析 | 已验证真实引擎内的断点、调用栈、已测局部值和单步。续行停点覆盖已验证的调用、分支、循环及跨行 `throw`、`return` 操作数，核对执行顺序与跳过路径。函数体及带源码的花括号块内，已初始化及在该路径上确定已赋值的可变标量可在续行停点读取更新值。 | [macOS 核销表](MACOS_SIGNOFF.md)、[续行局部值](../logs/development/p5-281-debugger-floating-arithmetic-locals.log) |
 | Git 与冲突 | 真实临时仓库覆盖状态、历史、差异、已授权传输、异树快进、分叉合并与原生合并面板。已测冲突支持预览和按端处理。多合并基的重叠重命名只接受所有实际祖先均与暂存对象和模式一致的布局。 | [VCS 流程](../logs/development/vcs-workflow.md)、[164 个协议用例](../logs/development/p5-274-vcs.json)、[HTTPS 验收](../logs/development/p5-280-vcs-advanced.json) |
-| 构建与交付 | 干净副本七步无头验收，Debug 与 Release 各运行 26 个产物内场景。核对 PCK、构建变体、Kotlin 源码隔离和 JVM 门禁。示例及历史发布归档另有实跑记录。 | [P5-287 验收](../logs/development/p5-287-signoff.json)、[发布归档验收](../logs/development/p5-223-release-verify.json) |
+| 构建与交付 | 干净副本七步无头验收，Debug 与 Release 各运行 26 个产物内场景。核对 PCK、构建变体、Kotlin 源码隔离和 JVM 门禁。示例及历史发布归档另有实跑记录。 | [P5-288 验收](../logs/development/p5-288-signoff.json)、[发布归档验收](../logs/development/p5-223-release-verify.json) |
 | C# 对照 | 锁定的官方 .NET 版本执行四个共享探针，27 条行为输出一致。矩阵当前为 71 完整、12 部分、0 阻塞、5 范围外。 | [C# 参照](../logs/development/csharp-reference.json)、[对等矩阵](CSHARP_PARITY_MATRIX.md) |
 
 验收规则见 [SPEC](SPEC.md)，后续工作见 [TODO](../TODO.md)。
 
 ## 近期交付批次
+
+- [x] **P5-288 统一无头验收**。功能提交 `d1313493` 在干净副本通过七步，后续 `187768bb` 仅调整注释。Debug 和 Release 各通过 26 个包内场景，PCK 摘要一致。Debug 包核对 28 个续行停点，Release 按预期拒绝调试，产物无编译器工具与 JVM 链接。见 [验收索引](../logs/development/p5-288-signoff.json)和[七步记录](../logs/development/p5-288-ci.json)。
+- [x] **P5-288 Analysis API 声明默认参数跳转**。最多两个非变参值形参时，K2 核对已提供实参的类型及映射，并证明所有省略形参具有声明默认值。真实 CodeEdit 验证省略尾部位置参数、按名称省略前部、局部值实参及全部省略，保留计算实参、错误参数名与歧义的 FIR 路径。直接对照 16 项答案一致，补验可空及 lambda 默认表达式、局部函数全部默认值和缺失必填参数。见 [启用记录](../logs/development/p5-288-analysis-enabled.log)、[基线](../logs/development/p5-288-analysis-baseline.log)、[预算回退](../logs/development/p5-288-analysis-overbudget.log)、[对照](../logs/development/p5-288-analysis-comparison.log)、[默认表达式](../logs/development/p5-288-analysis-default-types.log)和[局部默认值](../logs/development/p5-288-analysis-local-defaults.log)。
+- [x] **P5-288 右移非零除数续行断点**。Int、Long 及混合宽度的 `(bits ushr 位移字面量) + 1` 作为整数除法或余数的除数时，核对掩码后的有效位移非零，并证明除数非零。真实调试器验证十四次局部值刷新与十四次回退，核对 Int 33 和 Long 65 的位移掩码、有效零位移和用户回调边界。修复前后场景结果一致，28 个停点逐项核对局部值。见 [修前](../logs/development/p5-288-debugger-red.log)、[修后](../logs/development/p5-288-debugger-focused.log)和[统一回归](../logs/development/p5-288-debugger-shift-divisor-locals.log)。
+- [x] **P5-288 非空标量二维容器**。新增非空 Boolean 二维列表方法和存储，String 二维列表存储沿用 `Array[PackedStringArray]` 方法 ABI。新增存储最多 256 行、每行 256 单元，实测精确类型、NIL 拒绝、错型拒绝、快照分离、超限、包含空行的默认值、保存重载及清理。双配置包内实跑通过，214 个生成器拒绝例验证部署保持，清单仍为 1,058 类、8,844 方法和 3,797 属性。见 [运行时](../logs/development/p5-288-nonnull-rows-runtime.log)、[生成器](../logs/development/p5-288-generator.json)和[覆盖门禁](../logs/development/p5-288-coverage.log)。
+- [x] **P5-288 C1 控制字符文件远端**。全部 U+0080–U+009F 的 UTF-8 大写规范转义通过授权 Push、Fetch 和同树 Pull。十八个用例核对原始字符、小写、重复编码、非法 UTF-8、NUL、分隔符、授权及钩子边界，既有二十五个 ASCII 控制字符用例继续通过。见 [修前](../logs/development/p5-288-vcs-controls-red.log)、[修后](../logs/development/p5-288-vcs-controls-green.log)和[统一回归](../logs/development/p5-288-vcs-file-remotes.json)。
 
 - [x] **P5-287 统一无头验收**。功能提交 `9a473d9a` 在干净副本通过七步。Debug 和 Release 各通过 26 个包内场景，PCK 摘要一致。Debug 包核对 28 个续行停点，Release 按预期拒绝调试。见 [验收索引](../logs/development/p5-287-signoff.json)和[七步记录](../logs/development/p5-287-ci.json)。
 - [x] **P5-287 Analysis API 按目标类型解析整数实参**。真实 CodeEdit 验证无后缀 Long、Byte 和 Short，覆盖命名参数重排、类型明确的局部值、十进制和十六进制常量。超出范围、可空、歧义和 Long 最小值保留 FIR 行为。见 [CodeEdit 证据](../logs/development/p5-287-analysis-enabled.log)和[边界对照](../logs/development/p5-287-analysis-boundaries.log)。

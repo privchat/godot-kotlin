@@ -1,0 +1,383 @@
+[godot-kotlin] entry ok, godot=Godot Engine v4.8.beta2.official
+[godot-kotlin] abi witness: ObjectID=8 CaretInfo=40 variant=24 slot=32 real_t=float
+[godot-kotlin] registered NativeHello
+[godot-kotlin] registered NativeNode2D : Node2D
+[godot-kotlin] registered NativeCounter : RefCounted
+[godot-kotlin] registered NativeSprite : Sprite2D
+[godot-kotlin] registered KotlinScriptLanguage : ScriptLanguageExtension
+[godot-kotlin] language registered as 'Kotlin' (extension 'kt')
+[godot-kotlin] registered KotlinScript : ScriptExtension
+[godot-kotlin] KotlinScript registered (parent ScriptExtension), base script probe unavailable
+[godot-kotlin] registered KotlinFormatLoader : ResourceFormatLoader
+[godot-kotlin] KotlinFormatLoader registered (parent ResourceFormatLoader)
+[godot-kotlin] registered KotlinFormatSaver : ResourceFormatSaver
+[godot-kotlin] automatic Kotlin resource loader started
+ERROR: Error calling method from 'callv': 'MultiplayerPeerExtension(kotlin_packet_peer.kt)::kotlin_echo_packet': Cannot convert argument 1 from PackedInt32Array to PackedByteArray.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'ImageFormatLoaderExtension(kotlin_image_format_loader.kt)::kotlin_echo_flags': Cannot convert argument 1 from float to int.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'ImageFormatLoaderExtension(kotlin_image_format_loader.kt)::kotlin_optional_flags': Cannot convert argument 1 from String to int.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'ImageFormatLoaderExtension(kotlin_image_format_loader.kt)::kotlin_nullable_default_flags': Cannot convert argument 1 from String to int.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error loading image: 'user://p5-231-bad-50856.kpix'.
+   at: load_image (core/io/image_loader.cpp:102)
+ERROR: Error calling method from 'callv': 'AnimationNodeExtension(kotlin_animation_extension.kt)::kotlin_echo_float64': Cannot convert argument 1 from PackedFloat32Array to PackedFloat64Array.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_longs': Cannot convert argument 1 from Array to Array.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_long_names': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_long_indices': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_doubles': Cannot convert argument 1 from Array to Array.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_double_names': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_double_indices': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_booleans': Cannot convert argument 1 from Array to Array.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_boolean_names': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_boolean_indices': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_strings': Cannot convert argument 1 from Array to Array.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_string_names': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_string_indices': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_string_names_list': Cannot convert argument 1 from Array to Array.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_string_name_values': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_string_name_indices': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_node_paths': Cannot convert argument 1 from Array to Array.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_node_path_names': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_node_path_indices': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_vector2s': Cannot convert argument 1 from Array to Array.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_vector2_names': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_vector2_indices': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_vector2is': Cannot convert argument 1 from Array to Array.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_vector2i_names': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_vector2i_indices': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'GLTFDocumentExtension(kotlin_gltf_extension.kt)::_import_node': Cannot convert argument 3 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'GLTFDocumentExtension(kotlin_gltf_extension.kt)::_import_node': Cannot convert argument 3 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'GLTFDocumentExtension(kotlin_gltf_extension.kt)::_import_node': Cannot convert argument 3 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'GLTFDocumentExtension(kotlin_gltf_extension.kt)::_import_node': Cannot convert argument 3 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'GLTFDocumentExtension(kotlin_gltf_extension.kt)::_import_node': Cannot convert argument 3 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'GLTFDocumentExtension(kotlin_gltf_extension.kt)::_parse_node_extensions': Cannot convert argument 3 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'GLTFDocumentExtension(kotlin_gltf_extension.kt)::_parse_node_extensions': Cannot convert argument 3 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'GLTFDocumentExtension(kotlin_gltf_extension.kt)::_parse_node_extensions': Cannot convert argument 3 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'GLTFDocumentExtension(kotlin_gltf_extension.kt)::_parse_node_extensions': Cannot convert argument 3 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'GLTFDocumentExtension(kotlin_gltf_extension.kt)::_parse_node_extensions': Cannot convert argument 3 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'GLTFDocumentExtension(kotlin_gltf_extension.kt)::_parse_texture_json': Cannot convert argument 2 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'GLTFDocumentExtension(kotlin_gltf_extension.kt)::_parse_texture_json': Cannot convert argument 2 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'GLTFDocumentExtension(kotlin_gltf_extension.kt)::_parse_texture_json': Cannot convert argument 2 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'GLTFDocumentExtension(kotlin_gltf_extension.kt)::_parse_texture_json': Cannot convert argument 2 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'GLTFDocumentExtension(kotlin_gltf_extension.kt)::_parse_texture_json': Cannot convert argument 2 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_long_rows': Cannot convert argument 1 from Array to Array.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_long_rows': Cannot convert argument 1 from Array to Array.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_long_rows': Cannot convert argument 1 from Array to Array.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_long_rows': Cannot convert argument 1 from Array to Array.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_long_rows': Cannot convert argument 1 from Array to Array.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_long_rows': Cannot convert argument 1 from Array to Array.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_long_rows': Cannot convert argument 1 from Array to Array.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_long_rows': Cannot convert argument 1 from Array to Array.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_long_rows': Cannot convert argument 1 from Array to Array.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_long_rows': Cannot convert argument 1 from Array to Array.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_long_rows': Cannot convert argument 1 from Array to Array.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_long_rows': Cannot convert argument 1 from Array to Array.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_long_rows': Cannot convert argument 1 from Array to Array.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_long_rows': Cannot convert argument 1 from Array to Array.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_string_rows': Cannot convert argument 1 from Array to Array.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_string_rows': Cannot convert argument 1 from Array to Array.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_string_rows': Cannot convert argument 1 from Array to Array.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_string_rows': Cannot convert argument 1 from Array to Array.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_string_rows': Cannot convert argument 1 from Array to Array.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_string_rows': Cannot convert argument 1 from Array to Array.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_string_rows': Cannot convert argument 1 from Array to Array.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_boolean_rows': Cannot convert argument 1 from Array to Array.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_boolean_rows': Cannot convert argument 1 from Array to Array.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_boolean_rows': Cannot convert argument 1 from Array to Array.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_boolean_rows': Cannot convert argument 1 from Array to Array.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_boolean_rows': Cannot convert argument 1 from Array to Array.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_boolean_rows': Cannot convert argument 1 from Array to Array.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_boolean_rows': Cannot convert argument 1 from Array to Array.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_long_row_map': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_long_row_map': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_long_row_map': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_long_row_map': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_long_row_map': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_long_row_map': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_long_row_map': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_long_row_map': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_long_row_map': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_long_row_map': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_long_row_map': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_long_row_map': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_long_row_map': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_long_row_map': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_long_row_map': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_long_row_map': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_long_row_map': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_int_key_nullable_long_row_map': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_int_key_nullable_long_row_map': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_int_key_nullable_long_row_map': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_int_key_nullable_long_row_map': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_int_key_nullable_long_row_map': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_int_key_nullable_long_row_map': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_int_key_nullable_long_row_map': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_int_key_nullable_long_row_map': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_int_key_nullable_long_row_map': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_echo_named_error_rows': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_echo_indexed_flag_rows': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_boolean_rows': Cannot convert argument 1 from Array to Array.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_boolean_rows': Cannot convert argument 1 from Array to Array.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_packed_string_rows': Cannot convert argument 1 from Array to Array.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_int_key_long_row_map': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_int_key_long_row_map': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_int_key_long_row_map': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_int_key_long_row_map': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_int_key_long_row_map': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_int_key_long_row_map': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_int_key_long_row_map': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_int_key_long_row_map': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_int_key_long_row_map': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_ints': Cannot convert argument 1 from Array to Array.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_int_names': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_int_indices': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_shorts': Cannot convert argument 1 from Array to Array.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_short_names': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_short_indices': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_bytes': Cannot convert argument 1 from Array to Array.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_byte_names': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_byte_indices': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_ubytes': Cannot convert argument 1 from Array to Array.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_ubyte_names': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_ubyte_indices': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_ushorts': Cannot convert argument 1 from Array to Array.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_ushort_names': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_ushort_indices': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_uints': Cannot convert argument 1 from Array to Array.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_uint_names': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_uint_indices': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_reverse_nullable_errors': Cannot convert argument 1 from Array to Array.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_echo_nullable_flag_map': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_echo_nullable_flag_map': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_int_key_flags': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_int_key_flags': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_int_key_flags': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_int_key_nullable_flags': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_int_key_nullable_flags': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_int_key_nullable_flags': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_reverse_errors': Cannot convert argument 1 from Array to Array.
+   at: callv (core/object/object.cpp:846)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_echo_flag_map': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+[godot-kotlin] automatic Kotlin resource loader stopped: created=1 freed=1
+[godot-kotlin] Kotlin resource savers at shutdown: created=0 freed=0 reclaimed=0
+[godot-kotlin] script counters: created=90 freed=90 recreated=0 instance_create=100 instance_create_fail=0 base_refused=0 instance_free=100 notification=244 ready=2 user_notification=0 user_notification_fail=0 last_notification=3 has_method=17 call=613 ref_inc=293 ref_dec=397 to_string=0 owner=0 script=2848 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=538 table_miss=87 hits=_compute_cost:19,_draw:2,_estimate_cost:24,_filter_neighbor:3,_get_connection_line:1,_get_cursor_shape:2,_get_minimum_size:7,_get_multiplayer_peer:3,_get_packet_script:1,_get_parameter_list:23,_get_peer_ids:1,_get_play_area:1,_get_projection_for_view:1,_get_recognized_extensions:3,_get_remote_sender_id:1,_get_rid:1,_get_unique_id:1,_import_node:9,_import_preflight:6,_load_image:3,_object_configuration_add:1,_object_configuration_remove:1,_parse_node_extensions:8,_parse_texture_json:8,_poll:1,_process:5,_process_animation_node:3,_process_custom_fx:20,_propagate_input_event:4,_put_packet_script:1,_reset_state:1,_rpc:3,_set_multiplayer_peer:5,_set_path_cache:60,_setup_local_to_scene:1,_test_mask:2,install:3,kotlin_astar_state:3,kotlin_boolean_rows:3,kotlin_cached_path:1,kotlin_close:1,kotlin_default_error:2,kotlin_default_flags:2,kotlin_echo_color:1,kotlin_echo_enum_rows:1,kotlin_echo_flag_map:3,kotlin_echo_flag_rows:1,kotlin_echo_flags:2,kotlin_echo_float32:1,kotlin_echo_float64:2,kotlin_echo_indexed_flag_rows:4,kotlin_echo_int64:1,kotlin_echo_line:1,kotlin_echo_named_error_rows:4,kotlin_echo_nullable_flag_map:5,kotlin_echo_packet:2,kotlin_echo_peer_ids:1,kotlin_echo_vector3:2,kotlin_echo_vector4:1,kotlin_enum_row_map_cells:1,kotlin_exact_enum_key_maps:1,kotlin_exact_enum_lists:1,kotlin_exact_enum_maps:1,kotlin_exact_enum_rows:1,kotlin_extension_snapshot_position:1,kotlin_int_key_flag_calls:5,kotlin_int_key_flags:6,kotlin_int_key_long_row_map:12,kotlin_int_key_nullable_flags:6,kotlin_int_key_nullable_long_row_map:12,kotlin_long_row_map:11,kotlin_long_rows:10,kotlin_mode:6,kotlin_nullable_boolean_indices:2,kotlin_nullable_boolean_names:2,kotlin_nullable_boolean_rows:11,kotlin_nullable_booleans:2,kotlin_nullable_byte_indices:2,kotlin_nullable_byte_names:2,kotlin_nullable_bytes:2,kotlin_nullable_default_flags:4,kotlin_nullable_double_indices:3,kotlin_nullable_double_names:2,kotlin_nullable_doubles:2,kotlin_nullable_enum_calls:2,kotlin_nullable_int_indices:2,kotlin_nullable_int_names:2,kotlin_nullable_ints:2,kotlin_nullable_long_indices:2,kotlin_nullable_long_names:2,kotlin_nullable_long_row_map:12,kotlin_nullable_long_rows:10,kotlin_nullable_longs:2,kotlin_nullable_node_path_indices:2,kotlin_nullable_node_path_names:2,kotlin_nullable_node_paths:2,kotlin_nullable_short_indices:2,kotlin_nullable_short_names:2,kotlin_nullable_shorts:2,kotlin_nullable_string_indices:2,kotlin_nullable_string_name_indices:2,kotlin_nullable_string_name_values:2,kotlin_nullable_string_names:2,kotlin_nullable_string_names_list:2,kotlin_nullable_string_rows:11,kotlin_nullable_strings:3,kotlin_nullable_ubyte_indices:2,kotlin_nullable_ubyte_names:2,kotlin_nullable_ubytes:2,kotlin_nullable_uint_indices:2,kotlin_nullable_uint_names:2,kotlin_nullable_uints:2,kotlin_nullable_ushort_indices:2,kotlin_nullable_ushort_names:2,kotlin_nullable_ushorts:2,kotlin_nullable_vector2_indices:2,kotlin_nullable_vector2_names:2,kotlin_nullable_vector2i_indices:2,kotlin_nullable_vector2i_names:2,kotlin_nullable_vector2is:2,kotlin_nullable_vector2s:2,kotlin_optional_errors:4,kotlin_optional_flags:5,kotlin_oversized_int_key_long_row_map:1,kotlin_oversized_int_key_nullable_long_row_map:1,kotlin_oversized_long_row_map:1,kotlin_oversized_long_rows:1,kotlin_oversized_nullable_boolean_rows:1,kotlin_oversized_nullable_long_row_map:1,kotlin_oversized_nullable_long_rows:1,kotlin_oversized_nullable_string_rows:1,kotlin_packed_string_rows:2,kotlin_parameter_calls:1,kotlin_reset_count:2,kotlin_reverse_errors:3,kotlin_reverse_nullable_errors:4,kotlin_scene_id:1,kotlin_set_rid:2,kotlin_snapshot_marker:1,kotlin_state:8,kotlin_texture_snapshot_source:1,uninstall:3 miss_names=_has_point:9,_get_maximum_size:6,_is_parameter_read_only:6,_get_supported_extensions:6,_gui_input:5,_import_post_parse:5,_get_parameter_list:4,_parse_image_data:4,_get_minimum_size:3,_draw:3,_input:3,_import_pre_generate:3,_generate_scene_node:3,_import_post:3,_enter_tree:2,_ready:2,_top_level_raise_self:2,_exit_tree:2,_get_child_nodes:2,_put_packet:1,_get_packet:1 arg_reads=500 dispatch_error=216 instances_alive=0 err_invalid_method=75 err_invalid_argument=141 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=0 script_refs_destroyed=5 script_ref_fails=0 base_script_gone=0 refcount[ref_take=104 ref_take_fail=0 ref_release=121 ref_destroy=20 pending_release=0 ref_bind_fail=0] owned[owned_open=4 owned_released=3 owned_dropped_on_free=1 owned_gone=0 owned_live=0] conn[conn_created=0 conn_open=0 conn_disconnected=0 conn_dropped_on_free=0 conn_refused_connect=0 conn_live=0 conn_calls=0 conn_miss=0 conn_dead_owner=0 conn_bad_arg=0 conn_engine_freed=0 conn_bind_fail=0 conn_handouts=0 conn_handout_drops=0 conn_handout_live=0 conn_slot_bad=0 cb_held=0 cb_held_drops=0 cb_hold_fail=0 cb_held_live=0 cb_borrowed=0 cb_invoke=0 cb_invoke_fail=0 cb_stale=0 cb_elem_copies=0 cb_elem_drops=0 cb_elem_live=0] ref_empty=0 ref_hit=0 prop_set=462 prop_get=5892 prop_list=80 prop_free=80 prop_type=0 prop_validate=400 can_revert=7 get_revert=102 prop_miss=222 prop_set_ok=251 prop_set_fail=181 prop_get_ok=5700 prop_get_fail=0 method_get_ok=0 method_get_fail=0 signal_get_ok=0 signal_get_fail=0 arity_ok=0 arity_miss=0 arity_ambiguous=0 nil_args=5 new_ok=0 new_fail=0 api_owned_return=0 defaults_applied=5 variant_longs=3 slot_alloc=2061335 slot_destroyed=2092308 slot_destroy_skipped=0 slot_destroy_repeat=0 slot_return_carved=85 slot_return_unconstructed=0 props=bbcode:3,booleanRowStorage:73,editableBooleanRows:64,editableStringRows:66,emptyEnumRows:61,emptyIndexedFlagRows:60,emptyNamedErrorRows:60,exactEnumKeyMap:64,exactEnumList:63,exactEnumMap:64,exactEnumRows:65,exactFlagKeyMap:64,exactFlagList:63,exactFlagMap:64,exactFlagRows:64,exactIntegerKeyMap:63,exactIntegerList:63,exactIntegerMap:63,exactIntegerRows:63,imageFlagSets:68,imageFlags:65,importFlags:66,importMasks:67,indexedErrors:66,indexedFlagRows:72,indexedFlags:68,indexedLongRowStorage:78,indexedNullableLongRowStorage:77,loadError:65,loadErrors:68,longRowStorage:76,namedErrorRows:72,namedLongRowStorage:77,namedNullableLongRowStorage:77,nullableBooleanRowStorage:78,nullableErrorList:67,nullableFlagList:67,nullableIndexedErrors:66,nullableIndexedFlags:68,nullableLongRowStorage:78,nullableNamedErrors:66,nullableNamedFlags:68,nullableStringRowStorage:78,optionalBooleans:68,optionalBytes:68,optionalDoubles:68,optionalEmptyDoubles:61,optionalEmptyIndexedDoubles:65,optionalIndexedBooleans:67,optionalIndexedBytes:67,optionalIndexedDoubles:68,optionalIndexedInts:67,optionalIndexedLongs:67,optionalIndexedNodePaths:68,optionalIndexedShorts:67,optionalIndexedStringNames:68,optionalIndexedStrings:67,optionalIndexedUBytes:67,optionalIndexedUInts:67,optionalIndexedUShorts:67,optionalIndexedVector2is:68,optionalIndexedVector2s:68,optionalInts:68,optionalLongs:68,optionalNamedBooleans:67,optionalNamedBytes:67,optionalNamedDoubles:67,optionalNamedInts:67,optionalNamedLongs:68,optionalNamedNodePaths:68,optionalNamedShorts:67,optionalNamedStringNames:68,optionalNamedStrings:67,optionalNamedUBytes:67,optionalNamedUInts:67,optionalNamedUShorts:67,optionalNamedVector2is:68,optionalNamedVector2s:68,optionalNodePaths:68,optionalShorts:68,optionalStringNames:68,optionalStrings:68,optionalUBytes:68,optionalUInts:68,optionalUShorts:68,optionalVector2is:68,optionalVector2s:68,packedStringRowStorage:74,preferredErrors:65 method_list=2 method_free=2 signal_list=0 signal_appended=0 has_signal=0 has_signal_true=0 container_fail=335 name_fail=0 obj_gone=0 typed_array_fail=0 typed_dict_fail=0 prop_get_dead=0 prop_lease_fail=0 prop_reconcile_take=0 prop_reconcile_drop=0 prop_reconcile_fail=0 prop_reconcile_skip=0 prop_write_take=0 prop_write_release=0 prop_write_detached=0 prop_settle_changed=0 prop_container_take=0 prop_container_release=0 prop_container_attach=0 prop_container_detach=0 prop_container_raw=0 prop_container_unheld=0 prop_take_dead=0 prop_write_raw_refused=0 sig_emits=0 sig_emit_refused=0 sig_emit_quiet=0 sig_emit_handler_failed=0 user_prop_fallback=0 user_prop_fallback_miss=0 sig_emit_deferred=0 sig_reads=0 sig_arg_refused=0 script_methods=3 script_methods_appended=30 null_instance=0 last_create_error=0 unbound=0 api_call_refused=0 api_call_arity_refused=0 api_editor_refused=0 bind_ok=16 bind_miss=0 bind_miss_names=
+[godot-kotlin] language counters: name=Kotlin type=KotlinScript ext=kt alt=false init=1 finish=1 frame=29 thread_enter=0 thread_exit=0 name_calls=143 type_calls=1 ext_calls=1 null_instance=0 register_error=0 unregister_error=-1 second_unregister=-1
+[godot-kotlin] unregister_script_language returned 0
+Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
+
+PROBE_REQUEST channel=env scene=extension_virtuals_probe
+EXTENSION_STYLE script=KotlinStyleBox draws=true rects=30x20,80x40 canvas=true minimum=true minimum=(30.0, 20.0) mask=[true, false] plain=(0.0, 0.0)/true
+EXTENSION_FX script=KotlinCharFx glyphs=true max_index=3 gdscript_max_index=3 untagged=script=KotlinCharFx glyphs=false max_index=-1 effect_bbcode=kfx
+EXTENSION_CURSOR script=CursorControl asks=true last=10,10 native=2
+EXTENSION_GATE script=GateContainer asks=4 open=false presses_after_open=1 after_closed=1
+EXTENSION_ANIM script=KotlinAnimNode processed=true
+EXTENSION_ASTAR stock=[1099511627776, 1099511627777, 1099511627779] weighted=[1099511627776, 1099511627778, 1099511627779] filtered=[1099511627776, 1099511627777, 1099511627779] restored=[1099511627776, 1099511627778, 1099511627779] estimated=true penalized=true rejected=true
+EXTENSION_ASTAR_GRID stock=[(-2, 0), (-1, 0), (0, 0)] weighted=[(-2, 0), (-2, -1), (-1, -1), (0, -1), (0, 0)] estimated=true penalized=true
+EXTENSION_PACKED packets=true bytes=[255, 128, 1, 0] ids=[1, 2147483647] refused=true geometry=true path=[(-10.0, 2.0), (-10.0, 13.0), (7.0, 13.0)]
+EXTENSION_MULTIPLAYER poll=true config=true rpc=true held=true replaced=true cleared=true owner_released=true
+EXTENSION_ENGINE_ENUMS flags=true refused=true flag_metadata=true error_metadata=true
+EXTENSION_BITFIELD_METHOD_DEFAULTS combined=true explicit_nil=true rejected=true script_meta=true object_meta=true
+EXTENSION_ENUM_DEFAULTS defaults=true nullable=true rejected=true script_meta=true object_meta=true
+EXTENSION_IMAGE_LOADER unavailable=true held=true decoded=true rejected=true borrowed=true removed=true reinstalled=true counted=true freed=true fixtures_removed=true
+EXTENSION_AUDIO_STREAM_PARAMETERS defaults=true listed=true edited=true removed=true refused=true limits=true dispatched=true cleaned=true
+EXTENSION_PACKED_WIDE playback=true timing=true refused=true area=true projection=true snapshots=true
+EXTENSION_RESOURCE packed=true setup=true rid=true reset=true path=true released=true
+EXTENSION_INT_KEY_ENUM_EXPORT defaults=true detached=true rejected=true method=true released=true persisted=true cleaned=true
+EXTENSION_INT_KEY_NULLABLE_ENUM_EXPORT defaults=true detached=true rejected=true method=true released=true persisted=true cleaned=true
+EXTENSION_STRING_KEY_NULLABLE_ENUM_EXPORT defaults=true detached=true rejected=true method=true released=true persisted=true cleaned=true
+EXTENSION_NULLABLE_ENUM_LIST_EXPORT defaults=true detached=true rejected=true method=true released=true persisted=true cleaned=true
+EXTENSION_NULLABLE_LONG_COLLECTIONS defaults=true detached=true methods=true rejected=true released=true persisted=true cleaned=true
+EXTENSION_EXACT_INT64_LIST storage_only=true defaults=true exact=true
+EXTENSION_EXACT_INT64_STRING_MAP storage_only=true defaults=true exact=true
+EXTENSION_EXACT_INT64_KEY_MAP storage_only=true defaults=true exact=true
+EXTENSION_EXACT_INT64_ROWS storage_only=true defaults=true exact=true
+EXTENSION_EXACT_INT64_ENUM_LISTS storage_only=true defaults=true exact=true typed=true
+EXTENSION_EXACT_INT64_ENUM_MAPS storage_only=true defaults=true exact=true typed=true refused=true
+EXTENSION_EXACT_INT64_ENUM_KEY_MAPS storage_only=true defaults=true exact=true typed=true refused=true
+EXTENSION_EXACT_INT64_ENUM_ROWS storage_only=true defaults=true exact=true typed=true methods=true detached=true refused=true
+EXTENSION_NULLABLE_VALUE_ROWS storage_only=true defaults=true exact=true methods=true detached=true refused=true
+EXTENSION_NULLABLE_DOUBLE_COLLECTIONS defaults=true detached=true methods=true rejected=true released=true persisted=true cleaned=true
+EXTENSION_INT_KEY_NULLABLE_DOUBLE_MAP defaults=true detached=true methods=true rejected=true released=true persisted=true cleaned=true
+EXTENSION_NULLABLE_BOOLEAN_COLLECTIONS defaults=true detached=true methods=true rejected=true released=true persisted=true cleaned=true
+EXTENSION_NULLABLE_STRING_COLLECTIONS defaults=true detached=true methods=true normalized=true rejected=true released=true persisted=true cleaned=true
+EXTENSION_NULLABLE_STRING_NAME_COLLECTIONS defaults=true detached=true methods=true rejected=true released=true persisted=true cleaned=true
+EXTENSION_NULLABLE_NODE_PATH_COLLECTIONS defaults=true detached=true methods=true rejected=true released=true persisted=true cleaned=true
+EXTENSION_NULLABLE_VECTOR2_COLLECTIONS defaults=true detached=true methods=true rejected=true released=true persisted=true cleaned=true
+EXTENSION_NULLABLE_VECTOR2I_COLLECTIONS defaults=true detached=true methods=true rejected=true released=true persisted=true cleaned=true
+EXTENSION_GLTF_IMPORT_NODE exact=true gated=true unregistered=true detached=true refused=true cleaned=true
+EXTENSION_GLTF_PARSE_NODE_EXTENSIONS exact=true gated=true unregistered=true detached=true refused=true cleaned=true
+EXTENSION_GLTF_PARSE_TEXTURE_JSON exact=true gated=true unregistered=true detached=true refused=true cleaned=true
+EXTENSION_BOUNDED_LONG_ROWS exact=true detached=true limits=true refused=true
+EXTENSION_BOUNDED_NULLABLE_LONG_ROWS exact=true detached=true limits=true refused=true
+EXTENSION_BOUNDED_NULLABLE_STRING_ROWS exact=true detached=true limits=true refused=true
+EXTENSION_BOUNDED_NULLABLE_BOOLEAN_ROWS exact=true detached=true limits=true refused=true
+EXTENSION_BOUNDED_LONG_ROW_MAP exact=true detached=true limits=true refused=true
+EXTENSION_BOUNDED_NULLABLE_LONG_ROW_MAP exact=true detached=true limits=true refused=true
+EXTENSION_BOUNDED_NULLABLE_LONG_ROW_MAP_STORAGE defaults=true detached=true limits=true refused=true persisted=true cleaned=true
+EXTENSION_BOUNDED_INT_KEY_NULLABLE_LONG_ROW_MAP exact=true detached=true limits=true refused=true
+EXTENSION_BOUNDED_INT_KEY_NULLABLE_LONG_ROW_MAP_STORAGE defaults=true detached=true limits=true refused=true persisted=true cleaned=true
+EXTENSION_NULLABLE_ENUM_ROW_MAPS storage_only=true defaults=true exact=true detached=true limits=true refused=true persisted=true cleaned=true
+EXTENSION_NONNULL_SCALAR_ROWS storage_only=true defaults=true exact=true packed_abi=true detached=true limits=true refused=true persisted=true cleaned=true
+EXTENSION_BOUNDED_INT_KEY_LONG_ROW_MAP exact=true detached=true limits=true refused=true
+EXTENSION_BOUNDED_LONG_ROW_STORAGE defaults=true detached=true refused=true persisted=true cleaned=true
+EXTENSION_BOUNDED_NULLABLE_LONG_ROW_STORAGE defaults=true detached=true limits=true refused=true persisted=true cleaned=true
+EXTENSION_BOUNDED_NULLABLE_STRING_ROW_STORAGE defaults=true detached=true limits=true refused=true persisted=true cleaned=true
+EXTENSION_BOUNDED_NULLABLE_BOOLEAN_ROW_STORAGE defaults=true detached=true limits=true refused=true persisted=true cleaned=true
+EXTENSION_BOUNDED_NAMED_LONG_ROW_STORAGE defaults=true detached=true refused=true persisted=true cleaned=true
+EXTENSION_BOUNDED_INT_KEY_LONG_ROW_STORAGE defaults=true detached=true refused=true persisted=true cleaned=true
+EXTENSION_NULLABLE_NARROW_INT_COLLECTIONS defaults=true detached=true methods=true rejected=true released=true persisted=true cleaned=true
+EXTENSION_NULLABLE_SMALL_SIGNED_COLLECTIONS kind=short defaults=true detached=true methods=true rejected=true released=true persisted=true cleaned=true
+EXTENSION_NULLABLE_SMALL_SIGNED_COLLECTIONS kind=byte defaults=true detached=true methods=true rejected=true released=true persisted=true cleaned=true
+EXTENSION_NULLABLE_UNSIGNED_COLLECTIONS kind=ubyte defaults=true detached=true methods=true rejected=true released=true persisted=true cleaned=true
+EXTENSION_NULLABLE_UNSIGNED_COLLECTIONS kind=ushort defaults=true detached=true methods=true rejected=true released=true persisted=true cleaned=true
+EXTENSION_NULLABLE_UNSIGNED_COLLECTIONS kind=uint defaults=true detached=true methods=true rejected=true released=true persisted=true cleaned=true
+EXTENSION_NULLABLE_ENUM_ELEMENTS roundtrip=true detached=true empty=true rejected=true released=true
+EXTENSION_INT_KEY_ENUM_MAP typed=true roundtrip=true detached=true rejected=true released=true
+EXTENSION_INT_KEY_NULLABLE_ENUM_MAP typed_keys=true roundtrip=true detached=true rejected=true released=true
+EXTENSION_BITFIELD_EXPORT_DEFAULT combined=true revert=true persisted=true
+EXTENSION_ENUM_RESOURCE collections=true rejected=true defaults=true revert=true writes=true persisted=true released=true cleaned=true
+EXTENSION_ENUM_COLLECTION_EXPORTS empty=true revert=true optional=true writes=true detached=true persisted=true
+EXTENSION_ENUM_COLLECTION_DEFAULTS seeded=true revert=true detached=true persisted=true
+EXTENSION_BITFIELD_COLLECTION_DEFAULTS seeded=true revert=true detached=true rejected=true persisted=true cleaned=true
+EXTENSION_RESULT failures=0
+PROBE_REQUEST channel=env scene=extension_virtuals_probe
+PROBE_CLEANUP scene=extension_virtuals_probe failures=0
+DEVELOPMENT_EXIT_CODE=0
