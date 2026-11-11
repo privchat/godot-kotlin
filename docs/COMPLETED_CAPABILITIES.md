@@ -12,12 +12,18 @@
 | Kotlin 分析与导航 | 在实际无头 CodeEdit 验证未保存代码、项目源码、Gradle 源集、匹配的 Native KLIB 源码和实参重载。作用域覆盖实例、lambda、已测初始化器、构造委托和默认参数。上下文扩展覆盖具体要求及由不变接收者位置或兼容的不变上下文参数确定的泛型要求，验证缺失、同层歧义和最近匹配。超过总文件预算时，索引优先纳入已追踪依赖。 | [编译器工具](../binding/compiler-tools/editor-completion/README.md)、[CodeEdit 探针](../logs/development/p5-277-analysis-codeedit-enabled.log) |
 | 调试与分析 | 已验证真实引擎内的断点、调用栈、已测局部值和单步。续行停点覆盖已验证的调用、分支、循环及跨行 `throw`、`return` 操作数，核对执行顺序与跳过路径。函数体及带源码的花括号块内，已初始化及在该路径上确定已赋值的可变标量可在续行停点读取更新值。 | [macOS 核销表](MACOS_SIGNOFF.md)、[续行局部值](../logs/development/p5-281-debugger-floating-arithmetic-locals.log) |
 | Git 与冲突 | 真实临时仓库覆盖状态、历史、差异、已授权传输、异树快进、分叉合并与原生合并面板。已测冲突支持预览和按端处理。多合并基的重叠重命名只接受所有实际祖先均与暂存对象和模式一致的布局。 | [VCS 流程](../logs/development/vcs-workflow.md)、[164 个协议用例](../logs/development/p5-274-vcs.json)、[HTTPS 验收](../logs/development/p5-280-vcs-advanced.json) |
-| 构建与交付 | 干净副本七步无头验收，Debug 与 Release 各运行 26 个产物内场景。核对 PCK、构建变体、Kotlin 源码隔离和 JVM 门禁。示例及历史发布归档另有实跑记录。 | [P5-285 验收](../logs/development/p5-285-signoff.json)、[发布归档验收](../logs/development/p5-223-release-verify.json) |
+| 构建与交付 | 干净副本七步无头验收，Debug 与 Release 各运行 26 个产物内场景。核对 PCK、构建变体、Kotlin 源码隔离和 JVM 门禁。示例及历史发布归档另有实跑记录。 | [P5-286 验收](../logs/development/p5-286-signoff.json)、[发布归档验收](../logs/development/p5-223-release-verify.json) |
 | C# 对照 | 锁定的官方 .NET 版本执行四个共享探针，27 条行为输出一致。矩阵当前为 71 完整、12 部分、0 阻塞、5 范围外。 | [C# 参照](../logs/development/csharp-reference.json)、[对等矩阵](CSHARP_PARITY_MATRIX.md) |
 
 验收规则见 [SPEC](SPEC.md)，后续工作见 [TODO](../TODO.md)。
 
 ## 近期交付批次
+
+- [x] **P5-286 统一无头验收**。功能提交 `a730ea15` 在干净副本通过七步。Debug 和 Release 各通过 26 个包内场景，PCK 摘要一致。Debug 包核对 21 个续行停点，Release 按预期拒绝调试。见 [验收索引](../logs/development/p5-286-signoff.json)和[七步记录](../logs/development/p5-286-ci.json)。
+- [x] **P5-286 Analysis API 字符实参跳转**。真实 CodeEdit 验证普通 Char、Unicode 与反斜杠转义及由它们初始化的局部不可变值，覆盖重排命名参数与精确重载。增加字符文本语法保护，错误或未覆盖的形状交由 FIR。见 [CodeEdit 证据](../logs/development/p5-286-analysis-enabled.log)。
+- [x] **P5-286 小整数转浮点续行断点**。实测 Byte 和 Short 转 Float 或 Double 的条件及 when 分支。十四个停点刷新局部值，七个含不透明调用的停点保留语句快照。见 [调试日志](../logs/development/p5-286-debugger-small-floating-locals.log)。
+- [x] **P5-286 可空 Boolean 和 String 二维列表编辑**。`@Export(valueRowsInspector = true)` 在真实 Inspector 提供有界的逐行 JSON 编辑，验证合法 Unicode、引号、换行、空值与空行、清空、撤销重做、默认值、保存回读及清理。NUL 转义拒绝以避免 Godot JSON 的替换行为。见 [Inspector](../logs/development/p5-286-value-rows-inspector.log)和[JSON 原生行为](../logs/development/p5-286-json-stock.log)。
+- [x] **P5-286 纵向制表符和换页符文件远端**。仅接受规范大写编码和明确路径授权。18 个真实编辑器用例覆盖 Push、Fetch、同树 Pull，以及拼写、授权、钩子拒绝和本地状态保留。见 [文件远端验收](../logs/development/p5-286-vcs-file-remotes.json)。
 
 - [x] **P5-285 统一无头验收**。功能提交 `f9960c26` 在干净副本通过七步。Debug 和 Release 各通过 26 个包内场景，PCK 摘要一致。Debug 包核对 21 个续行停点，Release 按预期拒绝调试。见 [验收索引](../logs/development/p5-285-signoff.json)和[七步记录](../logs/development/p5-285-ci.json)。
 - [x] **P5-285 Analysis API 带符号数值实参跳转**。真实 CodeEdit 验证单一一元正负号的内置数值实参和由它们初始化的局部不可变值，覆盖命名实参重排和精确重载。Long 最小值及未证明的表达式使用 FIR。见 [CodeEdit 证据](../logs/development/p5-285-analysis-enabled.log)。

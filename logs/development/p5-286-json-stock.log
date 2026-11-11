@@ -1,0 +1,30 @@
+Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
+
+[   0% ] [90m[1mfirst_scan_filesystem[22m | Started Project initialization (5 steps)[39m[0m
+[   0% ] [90m[1mfirst_scan_filesystem[22m | Scanning file structure...[39m[0m
+[  16% ] [90m[1mfirst_scan_filesystem[22m | Loading global class names...[39m[0m
+[  33% ] [90m[1mfirst_scan_filesystem[22m | Verifying GDExtensions...[39m[0m
+[  50% ] [90m[1mfirst_scan_filesystem[22m | Creating autoload scripts...[39m[0m
+[  66% ] [90m[1mfirst_scan_filesystem[22m | Initializing plugins...[39m[0m
+[  83% ] [90m[1mfirst_scan_filesystem[22m | Starting file scan...[39m[0m
+[92m[ DONE ][39m [1mfirst_scan_filesystem[22m
+[0m
+[   0% ] [90m[1mloading_editor_layout[22m | Started Loading editor (5 steps)[39m[0m
+[   0% ] [90m[1mloading_editor_layout[22m | Loading editor layout...[39m[0m
+[  16% ] [90m[1mloading_editor_layout[22m | Loading docks...[39m[0m
+[  33% ] [90m[1mloading_editor_layout[22m | Reopening scenes...[39m[0m
+[  50% ] [90m[1mloading_editor_layout[22m | Loading central editor layout...[39m[0m
+[  66% ] [90m[1mloading_editor_layout[22m | Loading plugin window layout...[39m[0m
+[  83% ] [90m[1mloading_editor_layout[22m | Editor layout ready.[39m[0m
+[92m[ DONE ][39m [1mloading_editor_layout[22m
+[0m
+STOCK_NULLABLE_VALUE_ROWS_STORAGE hidden=true values=true
+Unicode parsing error, some characters were replaced with � (U+FFFD): Unexpected NUL character
+STOCK_VALUE_ROWS_JSON text="\u0000" exit=0 value="�" bytes=[239, 191, 189]
+STOCK_VALUE_ROWS_JSON text="\U0000" exit=43 value=null bytes=[]
+STOCK_VALUE_ROWS_JSON text="\uD800" exit=43 value=null bytes=[]
+STOCK_VALUE_ROWS_JSON text="\ud800" exit=43 value=null bytes=[]
+STOCK_VALUE_ROWS_JSON text="\uDC00" exit=43 value=null bytes=[]
+STOCK_VALUE_ROWS_JSON text="\uD83D\uDE00" exit=0 value="😀" bytes=[240, 159, 152, 128]
+STOCK_VALUE_ROWS_JSON text="\\uD800" exit=0 value="\\uD800" bytes=[92, 117, 68, 56, 48, 48]
+STOCK_VALUE_ROWS_JSON text="\\u0000" exit=0 value="\\u0000" bytes=[92, 117, 48, 48, 48, 48]

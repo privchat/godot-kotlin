@@ -217,6 +217,15 @@ for row, evidence in {
     status, previous, gap = rows[row]
     rows[row] = status, f'{previous}。{evidence}', gap
 
+for row, evidence in {
+    '3.4': 'P5-286 实测可空 Boolean 和 String 二维列表编辑，见 p5-286-value-rows-inspector.log。',
+    '3.9': 'P5-286 实测纵向制表符和换页符文件远端的规范编码，见 p5-286-vcs-file-remotes.json。',
+    '5.1': 'P5-286 实测 Byte 和 Short 转 Float 或 Double 的 21 个停点。',
+    '5.4': 'P5-286 验证十四次转换后的局部值刷新及七次语句快照，见 p5-286-debugger-small-floating-locals.log。',
+}.items():
+    status, previous, gap = rows[row]
+    rows[row] = status, f'{previous}。{evidence}', gap
+
 titles={}
 for line in open('docs/CSHARP_PARITY_MATRIX.md',encoding='utf-8'):
     m=re.match(r'\| (\d+\.\d+) ([^|]*)\|', line)
