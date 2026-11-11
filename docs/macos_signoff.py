@@ -226,6 +226,15 @@ for row, evidence in {
     status, previous, gap = rows[row]
     rows[row] = status, f'{previous}。{evidence}', gap
 
+for row, evidence in {
+    '1.3': 'P5-287 实测 String 或 Int64 键可空枚举行字典的方法与存储，见 p5-287-enum-row-maps-runtime.log。',
+    '3.9': 'P5-287 实测非 NUL ASCII 控制字符文件远端，见 p5-287-vcs-file-remotes.json。',
+    '5.1': 'P5-287 实测按位或证明非零的动态除数及 28 个停点。',
+    '5.4': 'P5-287 验证十四次局部值刷新及十四次回退，见 p5-287-debugger-masked-divisor-locals.log。',
+}.items():
+    status, previous, gap = rows[row]
+    rows[row] = status, f'{previous}。{evidence}', gap
+
 titles={}
 for line in open('docs/CSHARP_PARITY_MATRIX.md',encoding='utf-8'):
     m=re.match(r'\| (\d+\.\d+) ([^|]*)\|', line)

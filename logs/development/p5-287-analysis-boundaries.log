@@ -1,0 +1,7 @@
+long_min_member old= new= answer_equal=True expected=1 longOnly indexed-0.kt 6
+long_min_explicit old=KOTLIN_ANALYSIS_CODEEDIT declined new=KOTLIN_ANALYSIS_CODEEDIT declined answer_equal=True expected=1 longOnly indexed-0.kt 6
+long_min_unsuffixed old=KOTLIN_ANALYSIS_CODEEDIT declined new=KOTLIN_ANALYSIS_CODEEDIT declined answer_equal=True expected=1 longOnly indexed-0.kt 6
+long_signed_decimal old=KOTLIN_ANALYSIS_CODEEDIT declined new=KOTLIN_ANALYSIS_CODEEDIT selected indexed answer_equal=True expected=1 longOnly indexed-0.kt 6
+long_signed_hex old=KOTLIN_ANALYSIS_CODEEDIT declined new=KOTLIN_ANALYSIS_CODEEDIT selected indexed answer_equal=True expected=1 longOnly indexed-0.kt 6
+byte_local_over old=KOTLIN_ANALYSIS_CODEEDIT declined new=KOTLIN_ANALYSIS_CODEEDIT declined answer_equal=True expected=1 byteOnly indexed-0.kt 4
+short_local_over old=KOTLIN_ANALYSIS_CODEEDIT declined new=KOTLIN_ANALYSIS_CODEEDIT declined answer_equal=True expected=1 shortOnly indexed-0.kt 5

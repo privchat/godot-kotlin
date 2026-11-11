@@ -1,0 +1,4 @@
+short_overload old=KOTLIN_ANALYSIS_CODEEDIT declined new=KOTLIN_ANALYSIS_CODEEDIT selected indexed answer_equal=True expected=1 ambiguity indexed-0.kt 9
+ambiguous_pair old=KOTLIN_ANALYSIS_CODEEDIT declined new=KOTLIN_ANALYSIS_CODEEDIT declined answer_equal=True expected=no_answer
+legacy_long old=KOTLIN_ANALYSIS_CODEEDIT selected indexed new=KOTLIN_ANALYSIS_CODEEDIT selected indexed answer_equal=True expected=1 select indexed-0.kt 3
+legacy_int old=KOTLIN_ANALYSIS_CODEEDIT selected indexed new=KOTLIN_ANALYSIS_CODEEDIT selected indexed answer_equal=True expected=1 select indexed-0.kt 2
