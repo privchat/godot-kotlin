@@ -2366,6 +2366,68 @@ class BreakStore : GodotScript() {
         return first + second + third + fourth + calls + reads + count
     }
 
+    private fun continuationShiftIntDivisionScalar(value: Long): Long = value
+    private fun continuationShiftLongRemainderScalar(value: Long): Long = value
+    private fun continuationOpaqueShiftDivisorScalar(value: Long): Long = value
+    private fun continuationUnprovenShiftDivisorScalar(value: Long): Long = value
+
+    fun kotlin_continuation_shift_divisor_locals(n: Long): Long {
+        val bits = when (n) {
+            0L -> Int.MIN_VALUE
+            1L -> -1
+            2L -> 0
+            3L -> 1
+            4L -> 2
+            5L -> Int.MAX_VALUE
+            else -> -2
+        }
+        val value = n * 11L + 1L
+        var count = n
+        var calls = 0L
+        val first = continuationModuleShiftIntDivision(
+            Int.MIN_VALUE, bits, Int.MIN_VALUE, 11L, 13L,
+        ) { count ->
+            var delta = 2L
+            val subtotal = listOf(
+                run { calls += 1L; delta += 5L; count },
+                continuationShiftIntDivisionScalar(count + calls + delta),
+            ).sum()
+            subtotal
+        }
+        val second = continuationModuleShiftLongRemainder(
+            value, bits, bits.toLong(), 17L, 19L,
+        ) { count ->
+            var delta = 2L
+            val subtotal = listOf(
+                run { calls += 1L; delta += 5L; count },
+                continuationShiftLongRemainderScalar(count + calls + delta),
+            ).sum()
+            subtotal
+        }
+        var reads = 0L
+        val third = continuationModuleOpaqueShiftDivisor(
+            n != 6L, value, 23L, 29L, { reads += 1L; bits },
+        ) { count ->
+            var delta = 2L
+            val subtotal = listOf(
+                run { calls += 1L; delta += 5L; count },
+                continuationOpaqueShiftDivisorScalar(count + calls + delta),
+            ).sum()
+            subtotal
+        }
+        val fourth = continuationModuleUnprovenShiftDivisor(
+            n != 1L, value, bits, 31L, 37L,
+        ) { count ->
+            var delta = 2L
+            val subtotal = listOf(
+                run { calls += 1L; delta += 5L; count },
+                continuationUnprovenShiftDivisorScalar(count + calls + delta),
+            ).sum()
+            subtotal
+        }
+        return first + second + third + fourth + calls + reads + count
+    }
+
 }
 
 private class ContinuationEqualitySubject(private val value: Int, private val onRead: () -> Unit) {

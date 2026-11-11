@@ -710,3 +710,24 @@ internal inline fun continuationModuleOpaqueMaskedDivisor(enabled: Boolean, valu
 internal inline fun continuationModuleUnprovenMaskedDivisor(enabled: Boolean, value: Long, bits: Int,
                                                             hit: Long, miss: Long, block: (Long) -> Long): Long =
     if (enabled && value % (bits or 0) == 0L) block(hit) else block(miss)
+
+internal inline fun continuationModuleShiftIntDivision(value: Int, bits: Int, minimum: Int,
+                                                       hit: Long, miss: Long, block: (Long) -> Long): Long =
+    when (value / ((bits ushr 1) + 1)) {
+        minimum, -1, 1 -> block(hit)
+        else -> block(miss)
+    }
+
+internal inline fun continuationModuleShiftLongRemainder(value: Long, bits: Int, wideBits: Long,
+                                                        hit: Long, miss: Long, block: (Long) -> Long): Long =
+    if (value % (1 + (bits ushr 33)) == 0L ||
+        value % (1L + (wideBits ushr 65)) == 1L) block(hit) else block(miss)
+
+internal inline fun continuationModuleOpaqueShiftDivisor(enabled: Boolean, value: Long,
+                                                         hit: Long, miss: Long, bits: () -> Int,
+                                                         block: (Long) -> Long): Long =
+    if (enabled && value % ((bits() ushr 1) + 1) == 0L) block(hit) else block(miss)
+
+internal inline fun continuationModuleUnprovenShiftDivisor(enabled: Boolean, value: Long, bits: Int,
+                                                           hit: Long, miss: Long, block: (Long) -> Long): Long =
+    if (enabled && value % ((bits ushr 0) + 1) == 0L) block(hit) else block(miss)

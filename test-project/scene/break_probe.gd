@@ -563,6 +563,14 @@ func _ready() -> void:
 		failures += 1
 		print("BREAK_FAIL kotlin_continuation_masked_divisor_locals answered %s" % str(masked_divisor_locals))
 
+	var shift_divisor_locals: Array = []
+	for n in range(7):
+		shift_divisor_locals.append(store.call("kotlin_continuation_shift_divisor_locals", n))
+	print("BREAK_CONTINUATION_SHIFT_DIVISOR_LOCALS ", shift_divisor_locals)
+	if shift_divisor_locals != [231, 236, 209, 210, 227, 244, 228]:
+		failures += 1
+		print("BREAK_FAIL kotlin_continuation_shift_divisor_locals answered %s" % str(shift_divisor_locals))
+
 	# P5-127 — brace-less bodies and when-branch bodies: the same answers with or without the line hooks.
 	var branches = [store.call("kotlin_branches", 5), store.call("kotlin_branches", 1), store.call("kotlin_branches", -1)]
 	print("BREAK_BRANCHES ", branches)
