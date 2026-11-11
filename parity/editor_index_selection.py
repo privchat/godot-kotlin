@@ -68,6 +68,13 @@ def load_mirrored(path, scratch, name):
     return load(mirror, name)
 
 
+def full_header(module, content):
+    """Whole-file declarations, on a host that predates the complete_names parameter."""
+    if "complete_names" in module.source_header.__code__.co_varnames:
+        return module.source_header(content, complete_names=True)
+    return module.source_header(content)
+
+
 def utf16_range(text, needle):
     start = text.index(needle)
     end = start + len(needle)
@@ -693,7 +700,53 @@ def main():
                 check(case, "leaf_selected", "res://scripts/Leaf.kt" in resources(selected))
             cases[case].update(files=len(base), selected=len(selected), jump_scope=scope)
 
-        # 24. Completion and hover keep the pre-change selection exactly.
+        # 24. A type parameter list may wrap before the function name, and the review's Int overload does.
+        # The reader has to see that candidate to seed it and to prove it present. Where it cannot
+        # enumerate every `fun` in a file, "not recognized" may never stand in for "does not exist".
+        multiline_body = f'package {PACKAGE}\nfun inspect() {{\n    {pick}(1, "text")\n}}\n'
+        for label, style, anonymous, exact_selected, proven in (
+                ("within_budget", "pair", False, True, True),
+                ("over_budget", "review", False, False, False),
+                ("enumerable_proves", "filler", False, True, True),
+                ("unenumerable_refuses", "filler", True, True, False)):
+            case = f"multiline_{label}"
+            directory = scratch / f"multiline-{label}"
+            multiline_files = [("AAny.kt", f"package {PACKAGE}\nfun <T> {pick}(x: Any, y: T) = 1\n")]
+            if style == "review":
+                multiline_files += [(f"C{index:03}.kt", f"package {PACKAGE}\nclass Input{index}\n"
+                                                        f"fun {pick}(x: Input{index}, y: String) = {index}\n")
+                                    for index in range(767)]
+            elif style == "filler":
+                multiline_files += [(f"C{index:03}.kt", f"package {PACKAGE}\nfun filler{index:03}() = {index}\n"
+                                                        + ("val anonymous = fun(x: Int) = x\n"
+                                                           if anonymous and index == 0 else ""))
+                                    for index in range(767)]
+            multiline_files.append(("ZExact.kt", f"package {PACKAGE}\nfun <T>\n{pick}(x: Int, y: T) = 2\n"))
+            multiline_project = write_project(directory, multiline_files)
+            buffer = directory / "buffer.kt"
+            buffer.write_text(multiline_body)
+            begin, finish = caret_range(multiline_body, f"    {pick}(", pick)
+            ranged = f"{begin}:{finish}"
+            seed = caret_names(buffer, ranged)
+            selected, complete, scope = disk(multiline_project, directory, multiline_body, seed, lookup=ranged)
+            exact = "res://scripts/ZExact.kt"
+            wrapped = full_header(host, (multiline_project / "scripts" / "ZExact.kt").read_bytes())
+            check(case, "wrapped_declaration_recognized", pick in wrapped.names, sorted(wrapped.names))
+            check(case, "seed_names_call", seed == (pick,), seed)
+            check(case, "jump_scope", scope is proven, scope)
+            # The review's mis-jump in one line: a proved jump may never leave the Int overload out.
+            check(case, "no_proof_without_exact", not (scope and exact not in resources(selected)), scope)
+            check(case, "exact_overload_selected", (exact in resources(selected)) is exact_selected)
+            check(case, "file_budget_respected", len(selected) <= 768, len(selected))
+            check(case, "package_over_budget", (len(multiline_files) > 768) is not complete,
+                  len(multiline_files))
+            if anonymous:
+                unreadable = full_header(host, (multiline_project / "scripts" / "C000.kt").read_bytes())
+                check(case, "unenumerable_fun_flagged", getattr(unreadable, "unparsed_fun", False) is True)
+            cases[case].update(files=len(multiline_files), selected=len(selected),
+                               completeness_flag=complete, jump_scope=scope)
+
+        # 25. Completion and hover keep the pre-change selection exactly.
         if baseline is not None:
             shapes = [
                 (synthetic_index(host, dependencies), active, "", 768, 128),

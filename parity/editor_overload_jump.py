@@ -48,6 +48,29 @@ def overload_corpus(directory, count, padding=0):
     return len(list(directory.iterdir()))
 
 
+def multiline_corpus(directory, count):
+    """The review's wrapped Int overload: `fun <T>` alone on a line, among inapplicable two-arg overloads."""
+    directory.mkdir(parents=True)
+    (directory / "AAny.kt").write_text(f"package {PACKAGE}\nfun <T> reviewPick(x: Any, y: T) = 1\n")
+    for index in range(count - 2):
+        (directory / f"C{index:03}.kt").write_text(
+            f"package {PACKAGE}\nclass Input{index}\nfun reviewPick(x: Input{index}, y: String) = {index}\n")
+    (directory / "ZExact.kt").write_text(f"package {PACKAGE}\nfun <T>\nreviewPick(x: Int, y: T) = 2\n")
+    return len(list(directory.iterdir()))
+
+
+def enumerable_corpus(directory, anonymous):
+    """A wrapped Int overload that caret seeding reaches over budget, plus one unenumerable `fun`."""
+    directory.mkdir(parents=True)
+    (directory / "AAny.kt").write_text(f"package {PACKAGE}\nfun <T> reviewPick(x: Any, y: T) = 1\n")
+    for index in range(767):
+        extra = "val anonymous = fun(x: Int) = x\n" if anonymous and index == 0 else ""
+        (directory / f"C{index:03}.kt").write_text(
+            f"package {PACKAGE}\nfun filler{index:03}() = {index}\n" + extra)
+    (directory / "ZExact.kt").write_text(f"package {PACKAGE}\nfun <T>\nreviewPick(x: Int, y: T) = 2\n")
+    return len(list(directory.iterdir()))
+
+
 def small_corpus(directory):
     """Ambiguity, a private candidate and an unsaved-tab overload, none of them near a budget."""
     directory.mkdir(parents=True)
@@ -69,6 +92,10 @@ def tab(path, declaration, line=2):
 REFUSED = {"actual": "refused", "location": "-", "declaration": "-", "line": 0}
 EXACT_DECLARATION = "fun reviewPick(x: Int) = 2"
 WRONG_DECLARATION = "fun reviewPick(x: Any) = 1"
+# The wrapped declaration's own line, which is where the preview caret lands.
+MULTILINE_EXACT_DECLARATION = "reviewPick(x: Int, y: T) = 2"
+MULTILINE_WRONG_DECLARATION = "fun <T> reviewPick(x: Any, y: T) = 1"
+MULTILINE_WRONG = f"res://{SOURCES}/AAny.kt"
 OVERLAY_DECLARATION = "fun reviewPick(x: Int) = 295"
 # The probe appends "\nfun reviewPick(x: Int) = 295\n" to the saved tab, so the declaration lands here.
 OVERLAY_LINE = (ROOT / "test-project/scripts/chain_middle.kt").read_text().count("\n") + 2
@@ -92,6 +119,18 @@ SESSIONS = [
      ["ambiguous", "private", "absent", "overlay"],
      {"ambiguous": REFUSED, "private": REFUSED, "absent": REFUSED,
       "overlay": tab(OVERLAY, OVERLAY_DECLARATION, OVERLAY_LINE)}, {}),
+    # The review's wrapped type parameter list. Over budget the Int overload cannot be seeded into a full
+    # file budget, so the click must refuse; the pre-fix host read the unrecognized declaration as absent
+    # and opened the Any overload instead.
+    ("multiline-769", lambda project: multiline_corpus(project / SOURCES, 769), SOURCES, ["multiline-over"],
+     {"multiline-over": REFUSED},
+     {"multiline-over": preview(MULTILINE_WRONG, MULTILINE_WRONG_DECLARATION)}),
+    # Seeding reaches the wrapped Int overload here, so the same over-budget corpus is a provable positive
+    # until one selected file carries a `fun` this reader cannot enumerate.
+    ("multiline-enumerable", lambda project: enumerable_corpus(project / SOURCES, False), SOURCES,
+     ["multiline-enumerable"], {"multiline-enumerable": preview(EXACT, MULTILINE_EXACT_DECLARATION, 3)}, {}),
+    ("multiline-unenumerable", lambda project: enumerable_corpus(project / SOURCES, True), SOURCES,
+     ["multiline-unenumerable"], {"multiline-unenumerable": REFUSED}, {}),
 ]
 
 

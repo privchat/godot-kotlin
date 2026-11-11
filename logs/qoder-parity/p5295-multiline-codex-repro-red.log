@@ -1,0 +1,12 @@
+$ cd /Users/brian/.codex/visualizations/2026/10/31/01a1912c-69f2-7702-8aa9-9df3531a32d0/godot-p5294 && JAVA_HOME=... python3 p5295_review_multiline.py /Users/brian/projects/MMORPG/godot-kotlin
+host_sha256=d6918c71674befc8448f9c97ad188a946bdcb2ad17662c23f95aec5540d781f1
+[answer-full] rc=0 elapsed=2.1s lookup=31:41 answer_rows=4 bytes=246
+[answer-full]   LOOKUP false false
+[answer-full]   1 reviewPick indexed-1.kt 3
+full targets=[('res://scripts/ZExact.kt', 3)] pass=True
+[answer-over] rc=0 elapsed=5.3s lookup=31:41 answer_rows=4 bytes=244
+[answer-over]   LOOKUP false false
+[answer-over]   1 reviewPick indexed-0.kt 2
+over targets=[('res://scripts/AAny.kt', 2)] pass=False
+MULTILINE_OVERLOAD_RESULT failures=1
+multiline_rc=1

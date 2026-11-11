@@ -1,0 +1,6 @@
+$ python3 /tmp/p5295-multiline/blast.py
+files=270 name_set_diffs=0 newly_recognized=0 unparsed_fun=0
+review_old_names= [] review_new_names= ['reviewPick'] review_new_flag= False
+anon_flag= True
+fun_interface_flag= False names= ['ContinuationSam']
+scan_rc=0

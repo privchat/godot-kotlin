@@ -1,0 +1,4 @@
+$ python3 parity/editor_index_selection.py
+INDEX_SELECTION_RESULT cases=47 checks=335 failures=0
+python3 parity/editor_index_selection.py  3.13s user 6.04s system 99% cpu 9.241 total
+gate_rc=0

@@ -7999,13 +7999,13 @@ func _p5295_overload_jump_focus() -> void:
 	print("KOTLIN_OVERLOAD_JUMP_RESULT failures=", failures)
 	get_tree().quit(failures)
 
-func _p5295_overload_buffer(symbol: String, imports: Array[String]) -> Dictionary:
+func _p5295_overload_buffer(symbol: String, imports: Array[String], arguments: String = "1") -> Dictionary:
 	var lines: Array[String] = ["package test.project", "import godot.scripting.GodotScript"]
 	lines.append_array(imports)
 	lines.append("class DebugStore : GodotScript() {")
 	lines.append("    fun inspect() {")
 	var row := lines.size()
-	lines.append("        %s(1)" % symbol)
+	lines.append("        %s(%s)" % [symbol, arguments])
 	lines.append("    }")
 	lines.append("}")
 	return {"source": "\n".join(lines), "row": row, "column": lines[row].find(symbol) + 1}
@@ -8024,6 +8024,7 @@ func _p5295_overload_jump(editor: CodeEdit, case: String) -> void:
 	var target := ""
 	var declaration := ""
 	var dirty := false
+	var arguments := "1"
 	var measure_only := OS.get_environment("GODOT_KOTLIN_OVERLOAD_MEASURE_ONLY") == "1"
 	match case:
 		"file-within", "byte-within":
@@ -8032,6 +8033,14 @@ func _p5295_overload_jump(editor: CodeEdit, case: String) -> void:
 			declaration = "fun reviewPick(x: Int) = 2"
 		"file-over", "byte-over":
 			pass
+		# The Int overload's type parameter list wraps onto its own line, so the call needs both arguments.
+		"multiline-over", "multiline-unenumerable":
+			arguments = "1, \"text\""
+		"multiline-enumerable":
+			arguments = "1, \"text\""
+			expect = "preview"
+			target = "res://p5295-overload-sources/ZExact.kt"
+			declaration = "reviewPick(x: Int, y: T) = 2"
 		"overlay-over":
 			dirty = true
 		"ambiguous":
@@ -8067,7 +8076,7 @@ func _p5295_overload_jump(editor: CodeEdit, case: String) -> void:
 		_check(scripts.get_unsaved_files().has(overlay_path), case + ": editor did not mark the overlay tab dirty")
 		get_editor_interface().edit_script(load(buffer_path), 1, 0, false)
 		await _frames(3)
-	var buffer := _p5295_overload_buffer(symbol, imports)
+	var buffer := _p5295_overload_buffer(symbol, imports, arguments)
 	var source: String = buffer["source"]
 	var row: int = buffer["row"]
 	var column: int = buffer["column"]

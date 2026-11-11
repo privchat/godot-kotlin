@@ -4,8 +4,9 @@
 Needs a built binding (`dev.py build`): the host runs the pinned Kotlin compiler out of binding/build.
 Builds a disposable project whose same-package closure exceeds the expanded file budget, asks K2 for the
 declaration under the caret, and asks for a private and an absent name. Then rebuilds the review's overload
-set on both sides of the file and byte budgets. `--baseline-host` adds the pre-fix host, where the same
-over-budget jump must still land on the wrong Any overload.
+set on both sides of the file and byte budgets, and once more with the Int overload's type parameter list
+wrapped onto its own line. `--baseline-host` adds the pre-fix host, where the same over-budget jump must
+still land on the wrong Any overload.
 """
 
 import argparse
@@ -80,6 +81,22 @@ def overload_buffer():
     return f"package {PACKAGE}\nfun inspect() {{\nreviewPick(1)\n}}\n"
 
 
+def multiline_fixture(project, count):
+    """The review's wrapped type parameter list: `fun <T>` alone on a line before the Int overload."""
+    scripts = project / "scripts"
+    scripts.mkdir(parents=True)
+    (scripts / "AAny.kt").write_text(f"package {PACKAGE}\nfun <T> reviewPick(x: Any, y: T) = 1\n")
+    for index in range(count - 2):
+        (scripts / f"C{index:03}.kt").write_text(f"package {PACKAGE}\nclass Input{index}\n"
+                                                f"fun reviewPick(x: Input{index}, y: String) = {index}\n")
+    (scripts / "ZExact.kt").write_text(f"package {PACKAGE}\nfun <T>\nreviewPick(x: Int, y: T) = 2\n")
+    return scripts
+
+
+def multiline_buffer():
+    return f'package {PACKAGE}\nfun inspect() {{\nreviewPick(1, "text")\n}}\n'
+
+
 def coordinates(body, symbol):
     """The declaration coordinates K2 actually answered, resolved through the snapshot file table."""
     locations = re.findall(rf"^1 {symbol} (\S+) (\d+)$", body, re.M)
@@ -152,12 +169,19 @@ def main():
             hosts.append(("before", args.baseline_host.resolve()))
         exact = [("res://scripts/ZExact.kt", 2)]
         wrong = [("res://scripts/BAny.kt", 2)]
+        tiers = (("file", (768, 769), lambda directory, count: overload_fixture(directory, count),
+                  overload_buffer(), exact, wrong),
+                 ("byte", (7, 8), lambda directory, count: overload_fixture(directory, count, 1_600_000),
+                  overload_buffer(), exact, wrong),
+                 ("multiline", (2, 769), multiline_fixture, multiline_buffer(),
+                  [("res://scripts/ZExact.kt", 3)], [("res://scripts/AAny.kt", 2)]))
         overloads = {}
-        for tier, counts, padding in (("file", (768, 769), 0), ("byte", (7, 8), 1_600_000)):
+        for tier, counts, build, buffer, tier_exact, tier_wrong in tiers:
             for count in counts:
                 directory = scratch / f"overload-{tier}-{count}"
-                files = overload_fixture(directory, count, padding)
-                overloads[tier, count] = (directory, count == counts[0], len(list(files.iterdir())))
+                files = build(directory, count)
+                overloads[tier, count] = (directory, count == counts[0], len(list(files.iterdir())),
+                                          buffer, tier_exact, tier_wrong)
         for label, host in hosts:
             mirror = mirrored(host, scratch, label)
             code, body = run(mirror, project, scratch, text, CARET, label)
@@ -169,9 +193,9 @@ def main():
                 code, body = run(mirror, project, scratch, text, symbol, f"{label}-{name}")
                 check(f"{label}-{name}/compiler_exit", code == 0, code)
                 check(f"{label}-{name}/refused", body == "", body[:160])
-            for (tier, count), (overload, within, files) in overloads.items():
+            for (tier, count), (overload, within, files, buffer, exact, wrong) in overloads.items():
                 case = f"{label}-{tier}-{count}"
-                code, body = run(mirror, overload, scratch, overload_buffer(), "reviewPick", case)
+                code, body = run(mirror, overload, scratch, buffer, "reviewPick", case)
                 actual = coordinates(body, "reviewPick")
                 check(f"{case}/compiler_exit", code == 0, code)
                 print(f"[{case}] candidates={files} coordinates={actual}")

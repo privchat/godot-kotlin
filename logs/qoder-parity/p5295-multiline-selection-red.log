@@ -1,0 +1,15 @@
+$ python3 parity/editor_index_selection.py --host /tmp/p5295-multiline/host-prev.py --evidence /tmp/p5295-multiline/selection-red.json
+INDEX_SELECTION_FAILURE multiline_within_budget/wrapped_declaration_recognized: []
+INDEX_SELECTION_FAILURE multiline_over_budget/wrapped_declaration_recognized: []
+INDEX_SELECTION_FAILURE multiline_over_budget/jump_scope: True
+INDEX_SELECTION_FAILURE multiline_over_budget/no_proof_without_exact: True
+INDEX_SELECTION_FAILURE multiline_enumerable_proves/wrapped_declaration_recognized: []
+INDEX_SELECTION_FAILURE multiline_enumerable_proves/no_proof_without_exact: True
+INDEX_SELECTION_FAILURE multiline_enumerable_proves/exact_overload_selected
+INDEX_SELECTION_FAILURE multiline_unenumerable_refuses/wrapped_declaration_recognized: []
+INDEX_SELECTION_FAILURE multiline_unenumerable_refuses/jump_scope: True
+INDEX_SELECTION_FAILURE multiline_unenumerable_refuses/no_proof_without_exact: True
+INDEX_SELECTION_FAILURE multiline_unenumerable_refuses/exact_overload_selected
+INDEX_SELECTION_FAILURE multiline_unenumerable_refuses/unenumerable_fun_flagged
+INDEX_SELECTION_RESULT cases=47 checks=335 failures=12
+gate_rc=1

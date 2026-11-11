@@ -1,0 +1,7 @@
+$ python3 parity/editor_overload_jump.py --session multiline-769 --baseline-host /tmp/p5295-multiline/host-prev.py
+[multiline-769] rc=0 elapsed=36.2s corpus_files=769 cases=multiline-over
+[multiline-769]   KOTLIN_OVERLOAD_JUMP case=multiline-over expect=refused actual=refused location=- line=0 declaration=- buffer_unchanged=true readonly=false
+[multiline-769-before] rc=0 elapsed=9.0s corpus_files=769 cases=multiline-over
+[multiline-769-before]   KOTLIN_OVERLOAD_JUMP case=multiline-over expect=measure actual=preview location=res://p5295-overload-sources/AAny.kt line=2 declaration=fun <T> reviewPick(x: Any, y: T) = 1 buffer_unchanged=true readonly=true
+OVERLOAD_JUMP_RESULT sessions=2 failures=0
+probe_rc=0

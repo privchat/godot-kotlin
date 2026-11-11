@@ -31,8 +31,11 @@ IDENTIFIER = re.compile(r"[^\W\d]\w*")
 QUALIFIED_REFERENCE = re.compile(r"(?<![\w.])[^\W\d]\w*(?:\s*\.\s*[^\W\d]\w*)+")
 QUALIFIED_SEPARATOR = re.compile(r"\s*\.\s*")
 PACKAGE_OR_IMPORT = re.compile(r"(?m)^[ \t]*(?:package|import)[ \t]+[\w.]+\*?")
+# A type parameter list may wrap before the function name, so the prefix crosses newlines.
 DECLARATION = re.compile(r"\b(?:class|interface|object|typealias|val|var)\s+([^\W\d]\w*)|"
-                         r"\bfun\s+[^(){}=;\n]*?\b([^\W\d]\w*)\s*\(|([{}])")
+                         r"\bfun\s+[^(){}=;]*?\b([^\W\d]\w*)\s*\(|([{}])")
+# A `fun interface` declares a classifier, not a callable, so it is not a function this reader owes a name.
+FUN_KEYWORD = re.compile(r"\bfun\b(?!\s+interface\b)")
 # Single-word hard keywords from the pinned Kotlin lexer.
 KOTLIN_HARD_KEYWORDS = frozenset(
     "as break class continue do else false for fun if in interface is null object package return "
@@ -643,6 +646,7 @@ class SourceHeader:
     references: set[str]
     qualified: set[tuple[str, ...]]
     escaped: bool = False
+    unparsed_fun: bool = False
 
 
 def source_header(content, *, complete_references=False, complete_names=False):
@@ -656,13 +660,17 @@ def source_header(content, *, complete_references=False, complete_names=False):
         # An excluded file's declarations past the header still decide a jump, so the proof enumerates
         # the whole file rather than treating the header as everything it declares.
         declarations = HIDDEN_TEXT.sub(" ", content.decode("utf-8", errors="replace"))
-    for classifier_or_property, function, brace in DECLARATION.findall(declarations):
+    matches = DECLARATION.findall(declarations)
+    for classifier_or_property, function, brace in matches:
         if brace == "{":
             depth += 1
         elif brace == "}":
             depth = max(0, depth - 1)
         elif depth == 0:
             names.add(classifier_or_property or function)
+    # A `fun` that yielded no name is a declaration this reader cannot enumerate, so its file may never
+    # be used to prove a candidate absent.
+    unparsed_fun = sum(1 for _, function, _ in matches if function) != len(FUN_KEYWORD.findall(declarations))
     # Unsaved sources already fit the request's aggregate byte cap. Their late
     # references still need disk declarations, even though the disk scan is header-only.
     references = header
@@ -673,7 +681,7 @@ def source_header(content, *, complete_references=False, complete_names=False):
     qualified = {tuple(QUALIFIED_SEPARATOR.split(name))
                  for name in QUALIFIED_REFERENCE.findall(PACKAGE_OR_IMPORT.sub(" ", references))}
     return SourceHeader(package.group(1) if package else "", imports, names, set(IDENTIFIER.findall(references)),
-                        qualified, "`" in references)
+                        qualified, "`" in references, unparsed_fun)
 
 
 @dataclass
@@ -913,8 +921,8 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit):
     arguments = call_arguments(masked, stop)
     if scopes is None or arguments is None:
         return False
-    active = source_header(overlay_bytes[0], complete_references=True)
-    if active.escaped:
+    active = source_header(overlay_bytes[0], complete_references=True, complete_names=True)
+    if active.escaped or active.unparsed_fun:
         return False
     call_scope = visible_packages(active)
 
@@ -959,15 +967,15 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit):
     declarations = defaultdict(list)
     for index, source in enumerate(indexed):
         view = disk_view(index)
-        if view is None or view.escaped:
+        if view is None or view.escaped or view.unparsed_fun:
             return False
         entries.append((view, index in chosen, True))
         for declared in view.names:
             declarations[view.package, declared].append(len(entries) - 1)
     candidate_paths = []
     for path, content in zip(overlays, overlay_bytes):
-        view = source_header(content, complete_references=True)
-        if view.escaped:
+        view = source_header(content, complete_references=True, complete_names=True)
+        if view.escaped or view.unparsed_fun:
             return False
         # A buffer reaches the compiler whole, so its unrelated references are not this call's closure.
         # The candidates below still contribute their own signature types.
