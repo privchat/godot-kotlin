@@ -17,6 +17,7 @@ import org.jetbrains.kotlin.com.intellij.psi.util.PsiTreeUtil;
 import org.jetbrains.kotlin.lexer.KtTokens;
 import org.jetbrains.kotlin.psi.KtCallExpression;
 import org.jetbrains.kotlin.psi.KtConstantExpression;
+import org.jetbrains.kotlin.psi.KtDotQualifiedExpression;
 import org.jetbrains.kotlin.psi.KtExpression;
 import org.jetbrains.kotlin.psi.KtFile;
 import org.jetbrains.kotlin.psi.KtImportDirective;
@@ -54,8 +55,10 @@ public final class NativeSourceLookup {
                 || call.getCalleeExpression() != reference
                 || call.getValueArgumentList() == null || call.getValueArguments().size() > 2
                 || !call.getLambdaArguments().isEmpty() || !call.getTypeArguments().isEmpty()
-                || call.getParent() instanceof KtQualifiedExpression qualified && qualified.getSelectorExpression() == call
                 || PsiTreeUtil.hasErrorElements(file)) return "";
+        var qualified = call.getParent() instanceof KtQualifiedExpression parent && parent.getSelectorExpression() == call
+                ? parent : null;
+        if (qualified != null && !(qualified instanceof KtDotQualifiedExpression)) return "";
         var arguments = call.getValueArguments();
         if (arguments.stream().anyMatch(argument -> argument.getSpreadElement() != null
                 || !isLiteral(argument.getArgumentExpression())
@@ -74,7 +77,7 @@ public final class NativeSourceLookup {
             var requestedName = leaf.getText();
             String fileName;
             if (target == file) {
-                if (!arguments.isEmpty() || !declaration.isLocal() || !name.getText().equals(requestedName)) return "";
+                if (qualified != null || !arguments.isEmpty() || !declaration.isLocal() || !name.getText().equals(requestedName)) return "";
                 fileName = "buffer.kt";
             } else {
                 if (declaration.getParent() != target || target.getVirtualFile() == null || !files.contains(target)
@@ -83,12 +86,17 @@ public final class NativeSourceLookup {
                 var callable = symbol.getCallableId();
                 var canonicalName = callable.getCallableName().asString();
                 if (!name.getText().equals(canonicalName) && !name.getText().equals("`" + canonicalName + "`")) return "";
-                var visibleImports = file.getImportDirectives().stream()
-                        .filter(directive -> requestedName.equals(visibleImportName(directive))).toList();
-                var exactImports = visibleImports.stream()
-                        .filter(directive -> callable.asSingleFqName().equals(directive.getImportedFqName())).toList();
-                if (exactImports.size() != 1 || visibleImports.size() > 1
-                        && visibleImports.stream().anyMatch(directive -> directive.getAliasName() != null)) return "";
+                if (qualified != null) {
+                    if (!requestedName.equals(canonicalName)
+                            || !qualified.getReceiverExpression().getText().equals(callable.getPackageName().asString())) return "";
+                } else {
+                    var visibleImports = file.getImportDirectives().stream()
+                            .filter(directive -> requestedName.equals(visibleImportName(directive))).toList();
+                    var exactImports = visibleImports.stream()
+                            .filter(directive -> callable.asSingleFqName().equals(directive.getImportedFqName())).toList();
+                    if (exactImports.size() != 1 || visibleImports.size() > 1
+                            && visibleImports.stream().anyMatch(directive -> directive.getAliasName() != null)) return "";
+                }
                 fileName = path.getFileName().toString();
             }
             long line = 1 + target.getText().substring(0, name.getTextOffset()).chars().filter(c -> c == '\n').count();

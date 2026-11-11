@@ -38,6 +38,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_analysis_cross_lookup", "locals")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisaliaslookup":
 		call_deferred("_kotlin_analysis_cross_lookup", "alias")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisqualifiedlookup":
+		call_deferred("_kotlin_analysis_cross_lookup", "qualified")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisdefaultlookup":
 		call_deferred("_kotlin_analysis_cross_lookup", "defaults")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisintegrallookup":
@@ -5620,7 +5622,8 @@ func _kotlin_analysis_cross_lookup(argument_mode := "") -> void:
 	var argument_overloads := not argument_mode.is_empty()
 	var local_references := argument_mode == "locals"
 	var aliased := argument_mode == "alias"
-	var default_arguments := argument_mode == "defaults"
+	var package_qualified := argument_mode == "qualified"
+	var default_arguments := argument_mode == "defaults" or package_qualified
 	var contextual_integrals := argument_mode == "integral"
 	var character_literals := argument_mode == "character"
 	var signed_literals := argument_mode == "signed"
@@ -5682,6 +5685,10 @@ func _kotlin_analysis_cross_lookup(argument_mode := "") -> void:
 		indexed_import = "import analysis.support.`indexed target` as standaloneIndexed"
 		declaration = declaration.replace("standaloneAcross", "`overlay target`")
 		overlay_decoy = overlay_decoy.replace("standaloneAcross", "`overlay target`")
+	if package_qualified:
+		overlay_import = "// No import for the package-qualified call."
+		indexed_import = overlay_import
+	var qualifier := "analysis.support." if package_qualified else ""
 	var overlay_prefix := "package analysis.support\n" + overlay_decoy
 	var source := "package test.project\n" + overlay_import + "\nfun inspect()"
 	if local_references:
@@ -5689,7 +5696,7 @@ func _kotlin_analysis_cross_lookup(argument_mode := "") -> void:
 		source += ': Int { val actualNumber: Int = 7; val actualLabel = "local"; return '
 	else:
 		source += " = "
-	source += "standaloneAcross(" + positional + ")" + (" }" if local_references else "") + "\n"
+	source += qualifier + "standaloneAcross(" + positional + ")" + (" }" if local_references else "") + "\n"
 	var deadline := 31000 if OS.get_environment("GODOT_KOTLIN_COMPLETION_LARGE_INDEX") == "1" else 21000
 	overlay.tag_saved_version()
 	overlay.text = overlay_prefix + declaration + "\n"
@@ -5907,6 +5914,10 @@ func _kotlin_analysis_cross_lookup(argument_mode := "") -> void:
 		elif aliased:
 			print("KOTLIN_ANALYSIS_ALIAS_LOOKUP overlay_alias=", overlay_jump, " reordered_indexed_alias=", indexed_jump,
 				" collision_fallback=", collision_fallback, " wrong_name_refused=", wrong_refused)
+		elif package_qualified:
+			print("KOTLIN_ANALYSIS_QUALIFIED_LOOKUP package_overlay=", overlay_jump, " package_indexed=", indexed_jump,
+				" local_vals=", wide_controls[0], " computed_fallback=", wide_controls[1],
+				" qualified_noargs=", wide_controls[2], " wrong_name_refused=", wrong_refused)
 		elif default_arguments:
 			print("KOTLIN_ANALYSIS_DEFAULT_LOOKUP omitted_tail_overlay=", overlay_jump, " omitted_first_named_indexed=", indexed_jump,
 				" local_vals=", wide_controls[0], " computed_fallback=", wide_controls[1],

@@ -23,6 +23,7 @@ ROOT = Path(__file__).resolve().parents[3]
 ANSWER = re.compile(r"^GODOT_K2_RECEIVER ([^\s]+) (true|false) (true|false)$", re.MULTILINE)
 MEMBER = re.compile(r"^GODOT_K2_MEMBER ([14]) ([^\s]+) (-|buffer\.kt|overlay-[0-7]\.kt|indexed-[0-9]{1,3}\.kt) ([0-9]+)$", re.MULTILINE)
 LOOKUP = re.compile(r"[0-9]{1,6}:[0-9]{1,6}")
+LOOKUP_PACKAGE = re.compile(r"(?<![\w.`])([^\W\d]\w*(?:\.[^\W\d]\w*)*)\.\s*\Z")
 PACKAGE = re.compile(r"(?m)^\s*package\s+([\w.]+)")
 IMPORT = re.compile(r"(?m)^\s*import\s+([\w.]+\*?)")
 HIDDEN_TEXT = re.compile(r"""(?s)/\*.*?(?:\*/|\Z)|//[^\r\n]*|"{3}.*?(?:"{3}|\Z)|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'""")
@@ -432,10 +433,12 @@ def analysis_lookup(sources, scratch, compiler, build, env, deadline, cross_file
     except (OSError, UnicodeError):
         return ""
     call = re.match(r'\s*\(\s*(?:(?P<empty>\))|(?:[^\W\d]\w*\s*=\s*)?(?:["\'0-9]|[+-]\s*[0-9]|[^\W\d]\w*(?=\s*[,)])))', after)
-    if not IDENTIFIER.fullmatch(symbol) or before.rstrip().endswith(".") or not call:
+    qualified = before.rstrip().endswith(".")
+    package = LOOKUP_PACKAGE.search(before) if qualified else None
+    if not IDENTIFIER.fullmatch(symbol) or not call or qualified and not package:
         return ""
-    has_argument = call["empty"] is None
-    if has_argument and (not cross_file_scope or len(sources) <= 1):
+    needs_cross_file = call["empty"] is None or qualified
+    if needs_cross_file and (not cross_file_scope or len(sources) <= 1):
         return ""
     trace = env.get("GODOT_KOTLIN_COMPLETION_ANALYSIS_API_TRACE") == "1"
     result = ""
@@ -449,7 +452,10 @@ def analysis_lookup(sources, scratch, compiler, build, env, deadline, cross_file
                 and all(re.fullmatch(r"(?:overlay-[0-7]|indexed-[0-9]{1,3})\.kt", path.name) for path in sources[1:])
                 and sum(path.stat().st_size for path in sources) <= 384 * 1024):
             candidates.update({path.name: path for path in sources[1:]})
-        if has_argument and len(candidates) <= 1:
+        if needs_cross_file and len(candidates) <= 1:
+            return ""
+        if package and not any(source_header(path.read_bytes()).package == package[1]
+                               for path in candidates.values() if path != source):
             return ""
         # Keep the existing compiler deadline, including fallback.
         budget = min(deadline, time.monotonic() + 3.5)
