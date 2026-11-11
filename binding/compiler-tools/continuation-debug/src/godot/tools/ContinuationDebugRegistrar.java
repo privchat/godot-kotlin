@@ -681,8 +681,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if (isNamedCall(operation, owner + ".unaryMinus", 1))
                 return isNonzeroRangeDivisor(operation.getArguments().get(0), owner);
             if (isNamedCall(operation, owner + ".plus", 2) &&
-                (isIncrementedUnsignedShift(operation.getArguments().get(0), operation.getArguments().get(1), owner) ||
-                 isIncrementedUnsignedShift(operation.getArguments().get(1), operation.getArguments().get(0), owner)))
+                (isIncrementedBoundedBits(operation.getArguments().get(0), operation.getArguments().get(1), owner) ||
+                 isIncrementedBoundedBits(operation.getArguments().get(1), operation.getArguments().get(0), owner)))
                 return true;
             // OR keeps every set bit from either operand. The caller also proves
             // purity for both operands, including the side with unknown bits.
@@ -691,16 +691,27 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                  isNonzeroRangeDivisor(operation.getArguments().get(1), owner));
         }
 
-        private static boolean isIncrementedUnsignedShift(IrExpression shifted, IrExpression increment, String owner) {
+        private static boolean isIncrementedBoundedBits(IrExpression value, IrExpression increment, String owner) {
             if (!(increment instanceof IrConst one) || !(one.getValue() instanceof Number number) ||
-                number.longValue() != 1L || !(shifted instanceof IrCall shift) ||
-                !isNamedCall(shift, owner + ".ushr", 2) ||
-                !(shift.getArguments().get(1) instanceof IrConst distance) ||
+                number.longValue() != 1L || !(value instanceof IrCall operation)) return false;
+            // AND with a mask containing a clear bit cannot produce -1.
+            // Therefore incrementing that result cannot wrap to zero.
+            if (isNamedCall(operation, owner + ".and", 2))
+                return maskClearsBit(operation.getArguments().get(0)) || maskClearsBit(operation.getArguments().get(1));
+            if (!isNamedCall(operation, owner + ".ushr", 2) ||
+                !(operation.getArguments().get(1) instanceof IrConst distance) ||
                 !(distance.getValue() instanceof Integer amount)) return false;
             // A nonzero masked distance leaves a result in 0..MAX_VALUE.
             // Adding one produces 1..MAX_VALUE or MIN_VALUE, never zero.
             int mask = owner.equals("kotlin.Long") ? 63 : 31;
             return (amount & mask) != 0;
+        }
+
+        private static boolean maskClearsBit(IrExpression operand) {
+            if (!(operand instanceof IrConst constant)) return false;
+            var value = constant.getValue();
+            return value instanceof Integer intMask && intMask != -1 ||
+                value instanceof Long longMask && longMask != -1L;
         }
 
         private static boolean isNamedCall(IrCall call, String qualifiedName, int argumentCount) {

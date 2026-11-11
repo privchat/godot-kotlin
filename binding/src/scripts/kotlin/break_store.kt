@@ -2428,6 +2428,68 @@ class BreakStore : GodotScript() {
         return first + second + third + fourth + calls + reads + count
     }
 
+    private fun continuationAndIntDivisionScalar(value: Long): Long = value
+    private fun continuationAndLongRemainderScalar(value: Long): Long = value
+    private fun continuationOpaqueAndDivisorScalar(value: Long): Long = value
+    private fun continuationUnprovenAndDivisorScalar(value: Long): Long = value
+
+    fun kotlin_continuation_and_divisor_locals(n: Long): Long {
+        val bits = when (n) {
+            0L -> Int.MIN_VALUE
+            1L -> -1
+            2L -> 0
+            3L -> 1
+            4L -> 2
+            5L -> Int.MAX_VALUE
+            else -> -2
+        }
+        val value = n * 11L + 1L
+        var count = n
+        var calls = 0L
+        val first = continuationModuleAndIntDivision(
+            Int.MIN_VALUE, bits, Int.MIN_VALUE, 11L, 13L,
+        ) { count ->
+            var delta = 2L
+            val subtotal = listOf(
+                run { calls += 1L; delta += 5L; count },
+                continuationAndIntDivisionScalar(count + calls + delta),
+            ).sum()
+            subtotal
+        }
+        val second = continuationModuleAndLongRemainder(
+            value, bits, bits.toLong(), 17L, 19L,
+        ) { count ->
+            var delta = 2L
+            val subtotal = listOf(
+                run { calls += 1L; delta += 5L; count },
+                continuationAndLongRemainderScalar(count + calls + delta),
+            ).sum()
+            subtotal
+        }
+        var reads = 0L
+        val third = continuationModuleOpaqueAndDivisor(
+            n != 6L, value, 23L, 29L, { reads += 1L; bits },
+        ) { count ->
+            var delta = 2L
+            val subtotal = listOf(
+                run { calls += 1L; delta += 5L; count },
+                continuationOpaqueAndDivisorScalar(count + calls + delta),
+            ).sum()
+            subtotal
+        }
+        val fourth = continuationModuleUnprovenAndDivisor(
+            n != 1L, value, bits, 31L, 37L,
+        ) { count ->
+            var delta = 2L
+            val subtotal = listOf(
+                run { calls += 1L; delta += 5L; count },
+                continuationUnprovenAndDivisorScalar(count + calls + delta),
+            ).sum()
+            subtotal
+        }
+        return first + second + third + fourth + calls + reads + count
+    }
+
 }
 
 private class ContinuationEqualitySubject(private val value: Int, private val onRead: () -> Unit) {
