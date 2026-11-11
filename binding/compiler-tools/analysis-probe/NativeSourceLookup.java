@@ -12,6 +12,7 @@ import org.jetbrains.kotlin.analysis.api.symbols.KaNamedFunctionSymbol;
 import org.jetbrains.kotlin.analysis.api.symbols.KaValueParameterSymbol;
 import org.jetbrains.kotlin.analysis.api.types.KaType;
 import org.jetbrains.kotlin.com.intellij.psi.util.PsiTreeUtil;
+import org.jetbrains.kotlin.lexer.KtTokens;
 import org.jetbrains.kotlin.psi.KtCallExpression;
 import org.jetbrains.kotlin.psi.KtConstantExpression;
 import org.jetbrains.kotlin.psi.KtExpression;
@@ -19,6 +20,7 @@ import org.jetbrains.kotlin.psi.KtFile;
 import org.jetbrains.kotlin.psi.KtImportDirective;
 import org.jetbrains.kotlin.psi.KtNameReferenceExpression;
 import org.jetbrains.kotlin.psi.KtNamedFunction;
+import org.jetbrains.kotlin.psi.KtPrefixExpression;
 import org.jetbrains.kotlin.psi.KtProperty;
 import org.jetbrains.kotlin.psi.KtQualifiedExpression;
 import org.jetbrains.kotlin.psi.KtStringTemplateExpression;
@@ -100,6 +102,13 @@ public final class NativeSourceLookup {
     }
 
     private static boolean isLiteral(KtExpression expression) {
+        if (expression instanceof KtPrefixExpression prefix) {
+            var operator = prefix.getOperationToken();
+            if (operator != KtTokens.PLUS && operator != KtTokens.MINUS
+                    || !(prefix.getBaseExpression() instanceof KtConstantExpression constant)) return false;
+            var token = constant.getNode().getElementType();
+            return token == KtNodeTypes.INTEGER_CONSTANT || token == KtNodeTypes.FLOAT_CONSTANT;
+        }
         if (expression instanceof KtConstantExpression constant) {
             var token = constant.getNode().getElementType();
             return token == KtNodeTypes.INTEGER_CONSTANT || token == KtNodeTypes.BOOLEAN_CONSTANT
@@ -139,6 +148,7 @@ public final class NativeSourceLookup {
 
     private static boolean matchesLiteralType(KaSession session, KaType type, KtExpression literal) {
         if (type == null || session.isNullable(type)) return false;
+        if (literal instanceof KtPrefixExpression prefix) literal = prefix.getBaseExpression();
         if (literal instanceof KtStringTemplateExpression) return session.isStringType(type);
         if (!(literal instanceof KtConstantExpression constant)) return false;
         if (constant.getNode().getElementType() == KtNodeTypes.BOOLEAN_CONSTANT) return session.isBooleanType(type);
