@@ -895,15 +895,14 @@ val engineEnumTypes: Map<String, EngineType> by lazy {
             put("Map<Long, $type?>", EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null,
                 "intKeyNullableLongMapArg(%i)?.mapValues { it.value?.let { value -> $type(value) } }",
                 "returnIntKeyNullableLongMap", true))
-            put("List<List<$type?>>", EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null,
-                "nullableLongRowsArg(%i)?.map { row -> row.map { it?.let { value -> $type(value) } } }",
-                "returnNullableLongRows", true))
-            put("Map<String, List<$type?>>", EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null,
-                "nullableLongRowMapArg(%i)?.mapValues { (_, row) -> row.map { it?.let { value -> $type(value) } } }",
-                "returnNullableLongRowMap", true))
-            put("Map<Long, List<$type?>>", EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null,
-                "intKeyNullableLongRowMapArg(%i)?.mapValues { (_, row) -> row.map { it?.let { value -> $type(value) } } }",
-                "returnIntKeyNullableLongRowMap", true))
+            for (keys in listOf(null, "String", "Long")) {
+                for (nullableCells in listOf(false, true)) {
+                    val shape = EngineEnumRowShape(type, nullableCells, keys)
+                    val codec = shape.codec
+                    put(shape.typeName(type), EngineType(codec.variantEnum, null,
+                        shape.decode("${codec.reader}(%i)", safe = true), codec.writer, true))
+                }
+            }
         }
     }
 }
@@ -916,18 +915,19 @@ fun engineEnumHint(constants: Map<String, Long>): String =
     constants.entries.joinToString(",") { (name, value) -> "$name:$value" }
 
 /** Engine enum and narrow nullable integer values use INT Variants. */
-fun methodBoundaryWriteValue(type: String?, value: String): String = when {
-    type == null -> value
-    type.startsWith("List<") && nullableNarrowIntegerElement(containerElementType(type)) != null -> "$value.map { it?.toLong() }"
-    type.startsWith("Map<") && nullableNarrowIntegerElement(containerElementType(type)) != null -> "$value.mapValues { it.value?.toLong() }"
-    nullableEngineEnumRowsElement(type) != null -> "$value.map { row -> row.map { it?.value } }"
-    nullableEngineEnumRowMapElement(type) != null -> "$value.mapValues { (_, row) -> row.map { it?.value } }"
-    type in scriptEngineEnums -> "$value.value"
-    type.startsWith("List<") && containerElementType(type) in scriptEngineEnums -> "$value.map { it.value }"
-    type.startsWith("Map<") && containerElementType(type) in scriptEngineEnums -> "$value.mapValues { it.value.value }"
-    type.startsWith("List<") && containerElementType(type).removeSuffix("?") in scriptEngineEnums -> "$value.map { it?.value }"
-    type.startsWith("Map<") && containerElementType(type).removeSuffix("?") in scriptEngineEnums -> "$value.mapValues { it.value?.value }"
-    else -> value
+fun methodBoundaryWriteValue(type: String?, value: String): String {
+    if (type == null) return value
+    engineEnumRowShape(type)?.let { return it.encode(value) }
+    return when {
+        type.startsWith("List<") && nullableNarrowIntegerElement(containerElementType(type)) != null -> "$value.map { it?.toLong() }"
+        type.startsWith("Map<") && nullableNarrowIntegerElement(containerElementType(type)) != null -> "$value.mapValues { it.value?.toLong() }"
+        type in scriptEngineEnums -> "$value.value"
+        type.startsWith("List<") && containerElementType(type) in scriptEngineEnums -> "$value.map { it.value }"
+        type.startsWith("Map<") && containerElementType(type) in scriptEngineEnums -> "$value.mapValues { it.value.value }"
+        type.startsWith("List<") && containerElementType(type).removeSuffix("?") in scriptEngineEnums -> "$value.map { it?.value }"
+        type.startsWith("Map<") && containerElementType(type).removeSuffix("?") in scriptEngineEnums -> "$value.mapValues { it.value?.value }"
+        else -> value
+    }
 }
 
 /**
@@ -1365,20 +1365,56 @@ fun isNullableIntegerList(type: String): Boolean {
         (element.endsWith("?") && engineEnumDescriptor(element.removeSuffix("?")) != null)
 }
 
-/** Exactly two list levels; the inner NIL/INT row uses the existing bounded detached bridge. */
-fun nullableEngineEnumRowsElement(type: String): String? {
-    if (!type.startsWith("List<List<") || !type.endsWith("?>>")) return null
-    return type.removePrefix("List<List<").removeSuffix("?>>").takeIf { engineEnumDescriptor(it) != null }
+/** Generated enum rows reuse the detached Long codec for their key type and cell nullability. */
+data class EngineEnumRowShape(val enumType: String, val nullableCells: Boolean, val keyType: String?) {
+    fun typeName(cell: String): String {
+        val row = "List<$cell${if (nullableCells) "?" else ""}>"
+        return if (keyType == null) "List<$row>" else "Map<$keyType, $row>"
+    }
+
+    val codec: EngineType get() = engineTypes.getValue(typeName("Long"))
+    val valueClass: String get() = requireNotNull(codec.propValueClass)
+
+    val inspectorHint: String
+        get() {
+            val prefix = if (nullableCells) "nullable" else "nonnull"
+            val kind = when (keyType) {
+                null -> "rows"
+                "Long" -> "key_row_map"
+                else -> "string_row_map"
+            }
+            return "${prefix}_int64_$kind"
+        }
+
+    fun encode(value: String): String = transform(value, if (nullableCells) "it?.value" else "it.value")
+
+    fun decode(value: String, safe: Boolean = false): String {
+        val cell = if (nullableCells) "it?.let { raw -> $enumType(raw) }" else "$enumType(it)"
+        return transform(value, cell, safe)
+    }
+
+    private fun transform(value: String, cell: String, safe: Boolean = false): String {
+        val access = if (safe) "?." else "."
+        return if (keyType == null) "$value${access}map { row -> row.map { $cell } }"
+        else "$value${access}mapValues { (_, row) -> row.map { $cell } }"
+    }
 }
 
-/** Only STRING/INT keys with detached NIL/INT rows have a matching Variant bridge. */
-fun nullableEngineEnumRowMapElement(type: String): String? =
-    if (type.startsWith("Map<String, ") || hasIntegerDictionaryKeys(type))
-        nullableEngineEnumRowsElement("List<${containerElementType(type)}>")
-    else null
-
-fun nullableEnumRowMapValueClass(type: String): String =
-    if (hasIntegerDictionaryKeys(type)) "IntKeyNullableLongRowMapValue" else "NullableLongRowMapValue"
+fun engineEnumRowShape(type: String): EngineEnumRowShape? {
+    val key = when {
+        type.startsWith("List<") -> null
+        type.startsWith("Map<String, ") -> "String"
+        hasIntegerDictionaryKeys(type) -> "Long"
+        else -> return null
+    }
+    val row = containerElementType(type)
+    if (!row.startsWith("List<") || !row.endsWith(">")) return null
+    val cell = containerElementType(row)
+    val enumType = cell.removeSuffix("?")
+    if (engineEnumDescriptor(enumType) == null) return null
+    val shape = EngineEnumRowShape(enumType, cell.endsWith("?"), key)
+    return shape.takeIf { it.typeName(enumType) == type }
+}
 
 fun valueRowsInspectorKind(type: String): String? = when (type) {
     "List<List<Boolean?>>" -> "nullable_boolean_rows"
@@ -1398,19 +1434,14 @@ fun exactInt64InspectorHint(type: String): String? = when (type) {
     "List<List<Long>>" -> "nonnull_int64_rows"
     "Map<String, List<Long>>" -> "nonnull_int64_string_row_map"
     "Map<Long, List<Long>>" -> "nonnull_int64_key_row_map"
-    else -> when {
-        nullableEngineEnumRowsElement(type) != null -> "nullable_int64_rows"
-        nullableEngineEnumRowMapElement(type) != null ->
-            if (hasIntegerDictionaryKeys(type)) "nullable_int64_key_row_map" else "nullable_int64_string_row_map"
-        else -> {
-            val element = containerElementType(type)
-            if (!element.endsWith("?") || engineEnumDescriptor(element.removeSuffix("?")) == null) null
-            else when {
-                type.startsWith("List<") -> "nullable_int64_list"
-                type.startsWith("Map<String, ") -> "nullable_int64_string_map"
-                type.startsWith("Map<Long, ") -> "nullable_int64_key_map"
-                else -> null
-            }
+    else -> engineEnumRowShape(type)?.inspectorHint ?: run {
+        val element = containerElementType(type)
+        if (!element.endsWith("?") || engineEnumDescriptor(element.removeSuffix("?")) == null) null
+        else when {
+            type.startsWith("List<") -> "nullable_int64_list"
+            type.startsWith("Map<String, ") -> "nullable_int64_string_map"
+            type.startsWith("Map<Long, ") -> "nullable_int64_key_map"
+            else -> null
         }
     }
 }
@@ -1485,9 +1516,9 @@ fun exportShape(type: String): ExportShape? = when {
         "PROPERTY_HINT_DICTIONARY_TYPE",
         "${if (hasIntegerDictionaryKeys(type)) "int" else "String"};Variant", "",
         if (hasIntegerDictionaryKeys(type)) "" else "GDEXTENSION_VARIANT_TYPE_INT.toLong()", "")
-    nullableEngineEnumRowsElement(type) != null || type == "List<List<Boolean>>" || type == "List<List<Long>>" || type == "List<List<Long?>>" || type == "List<List<String?>>" ||
+    engineEnumRowShape(type)?.let { it.keyType == null } == true || type == "List<List<Boolean>>" || type == "List<List<Long>>" || type == "List<List<Long?>>" || type == "List<List<String?>>" ||
         type == "List<List<Boolean?>>" -> ExportShape("", "", "", "GDEXTENSION_VARIANT_TYPE_ARRAY.toLong()", "")
-    nullableEngineEnumRowMapElement(type) != null || type == "Map<String, List<Long>>" || type == "Map<String, List<Long?>>" ||
+    engineEnumRowShape(type)?.keyType != null || type == "Map<String, List<Long>>" || type == "Map<String, List<Long?>>" ||
         type == "Map<Long, List<Long>>" || type == "Map<Long, List<Long?>>" -> ExportShape(
         "PROPERTY_HINT_DICTIONARY_TYPE",
         "${if (hasIntegerDictionaryKeys(type)) "int" else "String"};Array", "", "GDEXTENSION_VARIANT_TYPE_ARRAY.toLong()", "",
@@ -6047,7 +6078,7 @@ fun parseExportProperty(c: Cursor, writable: Boolean, baseType: String, export: 
     }
     if (exactInt64Inspector && (!writable || exactInt64InspectorHint(declared) == null)) {
         c.failAt(nameToken, "exactInt64Inspector requires a writable nullable Int64 list, nullable scalar map, " +
-            "Int64 row list or row map, or the corresponding nullable generated enum shape")
+            "Int64 row list or row map, or a supported generated enum shape")
         return null
     }
     val range = if (exactInt64Option || valueRowsOption) "" else readExportRange(c, export)
@@ -6366,7 +6397,7 @@ fun readExportCollectionLiteral(
             c.slice(token)
         }
         val value = when {
-            (nullableEngineEnumRowsElement("List<$element>") != null || element == "List<Boolean>" || element == "List<String>" || element == "List<Long>" || element == "List<Long?>" || element == "List<String?>" || element == "List<Boolean?>") &&
+            (engineEnumRowShape("List<$element>") != null || element == "List<Boolean>" || element == "List<String>" || element == "List<Long>" || element == "List<Long?>" || element == "List<String?>" || element == "List<Boolean?>") &&
                 maxEntries != null ->
                 readExportCollectionLiteral(
                     c, containerElementType(element), name, list = true, intKeys = false, maxEntries = maxEntries,
@@ -6496,7 +6527,7 @@ fun readExportValue(c: Cursor, type: String, name: String, inMapPair: Boolean = 
             c.pos++
             spelled
         }
-        !negative && (type == "List<List<Boolean>>" || type == "List<List<String>>" || nullableEngineEnumRowsElement(type) != null || nullableEngineEnumRowMapElement(type) != null || type == "List<List<Long>>" || type == "List<List<Long?>>" || type == "List<List<String?>>" ||
+        !negative && (type == "List<List<Boolean>>" || type == "List<List<String>>" || engineEnumRowShape(type) != null || type == "List<List<Long>>" || type == "List<List<Long?>>" || type == "List<List<String?>>" ||
             type == "List<List<Boolean?>>" || type == "Map<String, List<Long>>" || type == "Map<String, List<Long?>>" ||
             type == "Map<Long, List<Long>>" || type == "Map<Long, List<Long?>>") -> {
             // Match MAX_VALUE_ROW_SIZE in the runtime bridge for nested method and storage snapshots.
@@ -7312,10 +7343,9 @@ fun exportReadExpression(property: ParsedProperty, engine: EngineType, field: St
     val element = containerElementType(property.type)
     val nullableScalar = nullableScalarElement(property.type)
     val nullableNarrow = nullableNarrowIntegerElement(element)
+    val enumRows = engineEnumRowShape(property.type)
     return when {
-        nullableEngineEnumRowsElement(property.type) != null -> "NullableLongRowsValue($field.map { row -> row.map { it?.value } })"
-        nullableEngineEnumRowMapElement(property.type) != null ->
-            "${nullableEnumRowMapValueClass(property.type)}($field.mapValues { (_, row) -> row.map { it?.value } })"
+        enumRows != null -> "${enumRows.valueClass}(${enumRows.encode(field)})"
         engine.propValueClass != null -> "${engine.propValueClass}($field)"
         isScriptEnum(property.type) -> "IntValue($field.ordinal.toLong())"
         property.type in scriptEngineEnums -> "IntValue($field.value)"
@@ -7372,16 +7402,11 @@ fun exportWriteStatements(property: ParsedProperty, engine: EngineType, field: S
     val element = containerElementType(property.type)
     val nullableScalar = nullableScalarElement(property.type)
     val nullableNarrow = nullableNarrowIntegerElement(element)
-    val rowMapEnum = nullableEngineEnumRowMapElement(property.type)
+    val enumRows = engineEnumRowShape(property.type)
     return when {
-        rowMapEnum != null -> listOf(
-            "    val rows = (value as? ${nullableEnumRowMapValueClass(property.type)})?.value ?: return false",
-            "    $field = rows.mapValues { (_, row) -> row.map { it?.let { raw -> $rowMapEnum(raw) } } }",
-            "    return true",
-        )
-        nullableEngineEnumRowsElement(property.type) != null -> listOf(
-            "    val rows = (value as? NullableLongRowsValue)?.value ?: return false",
-            "    $field = rows.map { row -> row.map { it?.let { raw -> ${nullableEngineEnumRowsElement(property.type)}(raw) } } }",
+        enumRows != null -> listOf(
+            "    val rows = (value as? ${enumRows.valueClass})?.value ?: return false",
+            "    $field = ${enumRows.decode("rows")}",
             "    return true",
         )
         engine.propValueClass != null -> listOf(
@@ -7676,31 +7701,36 @@ fun seedLiteral(property: ParsedProperty): String = when {
  * `mapOf()` — because a script source cannot name an object that only exists once a scene runs. That is not a
  * compromise: it is the same reason GDScript's `@export var x: Node2D` reverts to `null`.
  */
-fun exportDefaultExpression(property: ParsedProperty, engine: EngineType, shape: ExportShape): String = when {
-    nullableEngineEnumRowMapElement(property.type) != null ->
-        if (property.literal == "mapOf()") "${nullableEnumRowMapValueClass(property.type)}(emptyMap())"
+fun exportDefaultExpression(property: ParsedProperty, engine: EngineType, shape: ExportShape): String {
+    val enumRows = engineEnumRowShape(property.type)
+    if (enumRows != null) {
+        val map = enumRows.keyType != null
+        val emptyLiteral = if (map) "mapOf()" else "listOf()"
+        val emptyValue = if (map) "emptyMap()" else "emptyList()"
+        return if (property.literal == emptyLiteral) "${enumRows.valueClass}($emptyValue)"
         else exportReadExpression(property, engine, property.literal)
-    nullableEngineEnumRowsElement(property.type) != null ->
-        if (property.literal == "listOf()") "NullableLongRowsValue(emptyList())"
-        else exportReadExpression(property, engine, property.literal)
-    engine.propValueClass != null -> "${engine.propValueClass}(${property.literal})"
-    isScriptEnum(property.type) -> "IntValue(${property.literal}.ordinal.toLong())"
-    property.type in scriptEngineEnums -> "IntValue(${property.literal}.value)"
-    narrowInteger(property.type) -> "IntValue(${property.literal}.toLong())"
-    property.type == "Float" -> "FloatValue(${property.literal}.toDouble())"
-    property.type == "Callable" -> "CallableValue(null)"
-    property.type == "GodotSignal" -> "SignalValue(null)"
-    isObjectExport(property.type) -> "ObjectValue(0L)"
-    property.literal.startsWith("kotlin.collections.") ->
-        exportReadExpression(property, engine, property.literal)
-    nullableScalarElement(property.type) != null ->
-        exportReadExpression(property, engine, if (property.type.startsWith("List<")) "emptyList()" else "emptyMap()")
-    isNullableIntegerList(property.type) -> "nullableIntegerArrayValue(emptyList())"
-    property.type.startsWith("List<") -> "ArrayValue(emptyList(), ${shape.elementBuiltin}, \"${shape.elementClass}\")"
-    hasIntegerDictionaryKeys(property.type) -> "IntKeyIntegerDictionaryValue(emptyMap(), nullableValues = ${property.elementNullable})"
-    isNullableIntegerDictionary(property.type) -> "nullableStringIntegerDictionaryValue(emptyMap())"
-    else -> "DictionaryValue(emptyMap(), ${shape.elementBuiltin}, \"${shape.elementClass}\")"
+    }
+    return when {
+        engine.propValueClass != null -> "${engine.propValueClass}(${property.literal})"
+        isScriptEnum(property.type) -> "IntValue(${property.literal}.ordinal.toLong())"
+        property.type in scriptEngineEnums -> "IntValue(${property.literal}.value)"
+        narrowInteger(property.type) -> "IntValue(${property.literal}.toLong())"
+        property.type == "Float" -> "FloatValue(${property.literal}.toDouble())"
+        property.type == "Callable" -> "CallableValue(null)"
+        property.type == "GodotSignal" -> "SignalValue(null)"
+        isObjectExport(property.type) -> "ObjectValue(0L)"
+        property.literal.startsWith("kotlin.collections.") ->
+            exportReadExpression(property, engine, property.literal)
+        nullableScalarElement(property.type) != null ->
+            exportReadExpression(property, engine, if (property.type.startsWith("List<")) "emptyList()" else "emptyMap()")
+        isNullableIntegerList(property.type) -> "nullableIntegerArrayValue(emptyList())"
+        property.type.startsWith("List<") -> "ArrayValue(emptyList(), ${shape.elementBuiltin}, \"${shape.elementClass}\")"
+        hasIntegerDictionaryKeys(property.type) -> "IntKeyIntegerDictionaryValue(emptyMap(), nullableValues = ${property.elementNullable})"
+        isNullableIntegerDictionary(property.type) -> "nullableStringIntegerDictionaryValue(emptyMap())"
+        else -> "DictionaryValue(emptyMap(), ${shape.elementBuiltin}, \"${shape.elementClass}\")"
+    }
 }
+
 /**
  * The engine-facing table for one script class. Every entry calls the **user's** class — nothing here
  * re-implements script behaviour (clause ③: the hand-written mirror carried a second copy of
@@ -8076,7 +8106,7 @@ fun render(script: ParsedScript, types: Map<String, EngineType>, scriptResRoot: 
         // The Inspector's numeric widgets cannot preserve all 64 bits of flags or integer dictionary keys.
         val bitfield = engineEnum?.second == true || engineEnumDescriptor(containerElementType(property.type))?.second == true
         val intDictionaryKeys = hasIntegerDictionaryKeys(property.type)
-        val baseUsage = if (property.type == "List<List<Boolean>>" || property.type == "List<List<String>>" || nullableEngineEnumRowsElement(property.type) != null || nullableEngineEnumRowMapElement(property.type) != null || bitfield || intDictionaryKeys || isNullableIntegerDictionary(property.type) ||
+        val baseUsage = if (property.type == "List<List<Boolean>>" || property.type == "List<List<String>>" || engineEnumRowShape(property.type) != null || bitfield || intDictionaryKeys || isNullableIntegerDictionary(property.type) ||
             isNullableIntegerList(property.type) || nullableScalarElement(property.type) != null ||
             property.type == "List<List<Long>>" || property.type == "List<List<Long?>>" || property.type == "List<List<String?>>" ||
             property.type == "List<List<Boolean?>>" || property.type == "Map<String, List<Long>>" || property.type == "Map<String, List<Long?>>")

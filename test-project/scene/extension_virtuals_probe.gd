@@ -853,6 +853,56 @@ func _exact_int64_enum_rows_export_runtime() -> void:
 		" methods=", methods, " detached=", detached, " refused=", refused)
 	_check(storage and defaults and exact and typed and methods and detached and refused, "nested generated enum row contract failed")
 
+func _nonnull_enum_rows_export_runtime() -> void:
+	var resource := Resource.new()
+	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
+	var name := &"editableNonnullEnumRows"
+	var high := 9223372036854775807
+	var low := -9223372036854775807 - 1
+	var storage := false
+	for info in resource.get_property_list():
+		if info.name == name:
+			storage = (info.hint_string == "godot_kotlin:nonnull_int64_rows"
+				and (int(info.usage) & (PROPERTY_USAGE_STORAGE | PROPERTY_USAGE_EDITOR)) == PROPERTY_USAGE_STORAGE)
+	var initial: Array = resource.property_get_revert(name)
+	var empty: Array = resource.property_get_revert("emptyNonnullEnumRows")
+	var defaults: bool = (initial == [[ERR_BUSY], []] and initial.get_typed_builtin() == TYPE_ARRAY
+		and initial.all(func(row): return row.get_typed_builtin() == TYPE_INT)
+		and empty.is_empty() and empty.get_typed_builtin() == TYPE_ARRAY)
+	var shared := [ERR_UNAVAILABLE, high]
+	var input := [shared, shared, [low]]
+	var expected := [[ERR_UNAVAILABLE, high], [ERR_UNAVAILABLE, high], [low]]
+	var echoed: Array = resource.call("kotlin_echo_nonnull_enum_rows", input)
+	var methods: bool = (echoed == [[low], expected[0], expected[1]] and echoed.get_typed_builtin() == TYPE_ARRAY
+		and echoed.all(func(row): return row.get_typed_builtin() == TYPE_INT))
+	echoed[1][1] = 7
+	resource.set(name, input)
+	shared[1] = 0
+	var stored: Array = resource.get(name)
+	var exact: bool = (stored == expected and stored.get_typed_builtin() == TYPE_ARRAY
+		and stored.all(func(row): return row.get_typed_builtin() == TYPE_INT))
+	stored[0][1] = 42
+	var detached: bool = echoed[2][1] == high and stored[1][1] == high and resource.get(name) == expected
+	var before := _invalid_argument_count()
+	var refused: bool = (resource.callv("kotlin_echo_nonnull_enum_rows", [[[null]]]) == null
+		and _invalid_argument_count() == before + 1)
+	var oversized := []
+	oversized.resize(257)
+	oversized.fill([ERR_BUSY])
+	for bad in [[[null]], [[true]], [[1.0]], [null], oversized]:
+		resource.set(name, bad)
+		refused = refused and resource.get(name) == expected
+	var path := "user://p5-293-nonnull-enum-rows-%d.tres" % OS.get_process_id()
+	var saved := ResourceSaver.save(resource, path) == OK
+	var loaded := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) if saved else null
+	var persisted: bool = (loaded != null and loaded.get(name) == expected
+		and loaded.get(name).all(func(row): return row.get_typed_builtin() == TYPE_INT))
+	var cleaned := saved and DirAccess.remove_absolute(path) == OK
+	print("EXTENSION_NONNULL_ENUM_ROWS storage_only=", storage, " defaults=", defaults, " exact=", exact,
+		" methods=", methods, " detached=", detached, " refused=", refused, " persisted=", persisted, " cleaned=", cleaned)
+	_check(storage and defaults and exact and methods and detached and refused and persisted and cleaned,
+		"nonnullable generated enum rows lost type, method data, detached storage or persistence")
+
 func _exact_int64_enum_key_map_export_runtime() -> void:
 	var resource := Resource.new()
 	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
@@ -1794,7 +1844,7 @@ func _bounded_nullable_long_row_map() -> void:
 	var exact: bool = (returned is Dictionary and empty is Dictionary
 		and returned == {"": [], "行🎮": [high, null, low], "alias": [high, null, low]}
 		and empty.is_empty() and empty.get_typed_key_builtin() == TYPE_STRING
-		and empty.get_typed_value_builtin() == TYPE_ARRAY and _nullable_long_row_map_shape(returned))
+		and empty.get_typed_value_builtin() == TYPE_ARRAY and _typed_long_row_map_shape(returned))
 	var detached := false
 	if exact:
 		returned["行🎮"][1] = 99
@@ -1830,7 +1880,7 @@ func _bounded_nullable_long_row_map() -> void:
 	var expected := {"行🎮": [-17, null, high], "": []}
 	var revert: Variant = resource.property_get_revert(name)
 	var defaults: bool = (resource.property_can_revert(name) and revert == expected
-		and _nullable_long_row_map_shape(revert))
+		and _typed_long_row_map_shape(revert))
 	if defaults:
 		revert["行🎮"][1] = 99
 		defaults = resource.property_get_revert(name) == expected
@@ -1851,7 +1901,7 @@ func _bounded_nullable_long_row_map() -> void:
 	var saved := ResourceSaver.save(resource, path) == OK
 	var loaded := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) if saved else null
 	var from_disk: Variant = loaded.get(name) if loaded != null else null
-	var persisted: bool = (from_disk == stored_exact and _nullable_long_row_map_shape(from_disk)
+	var persisted: bool = (from_disk == stored_exact and _typed_long_row_map_shape(from_disk)
 		and typeof(from_disk["行🎮"][0]) == TYPE_INT and typeof(from_disk["行🎮"][1]) == TYPE_NIL)
 	var cleaned := saved and DirAccess.remove_absolute(path) == OK
 	print("EXTENSION_BOUNDED_NULLABLE_LONG_ROW_MAP_STORAGE defaults=", defaults, " detached=", storage_detached,
@@ -1873,7 +1923,7 @@ func _bounded_int_key_nullable_long_row_map() -> void:
 	var exact: bool = (returned is Dictionary and empty is Dictionary
 		and returned == {low: [], high: [0], adjacent: [high, null, low], adjacent + 1: [high, null, low]}
 		and empty.is_empty() and empty.get_typed_key_builtin() == TYPE_INT
-		and empty.get_typed_value_builtin() == TYPE_ARRAY and _nullable_long_row_map_shape(returned, TYPE_INT))
+		and empty.get_typed_value_builtin() == TYPE_ARRAY and _typed_long_row_map_shape(returned, TYPE_INT))
 	var detached := false
 	if exact:
 		returned[adjacent][1] = 99
@@ -1909,7 +1959,7 @@ func _bounded_int_key_nullable_long_row_map() -> void:
 	var expected := {-17: [-17, null, high], 0: []}
 	var revert: Variant = resource.property_get_revert(name)
 	var defaults: bool = (resource.property_can_revert(name) and revert == expected
-		and _nullable_long_row_map_shape(revert, TYPE_INT))
+		and _typed_long_row_map_shape(revert, TYPE_INT))
 	if defaults:
 		revert[-17][1] = 99
 		defaults = resource.property_get_revert(name) == expected
@@ -1930,7 +1980,7 @@ func _bounded_int_key_nullable_long_row_map() -> void:
 	var saved := ResourceSaver.save(resource, path) == OK
 	var loaded := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) if saved else null
 	var from_disk: Variant = loaded.get(name) if loaded != null else null
-	var persisted: bool = (from_disk == stored_exact and _nullable_long_row_map_shape(from_disk, TYPE_INT)
+	var persisted: bool = (from_disk == stored_exact and _typed_long_row_map_shape(from_disk, TYPE_INT)
 		and typeof(from_disk[adjacent][0]) == TYPE_INT and typeof(from_disk[adjacent][1]) == TYPE_NIL)
 	var cleaned := saved and DirAccess.remove_absolute(path) == OK
 	print("EXTENSION_BOUNDED_INT_KEY_NULLABLE_LONG_ROW_MAP_STORAGE defaults=", defaults, " detached=", storage_detached,
@@ -2016,7 +2066,7 @@ func _nonnull_scalar_rows() -> void:
 	_check(storage and defaults and exact and packed_abi and detached and limits and refused and persisted and cleaned,
 		"nonnullable Boolean rows or packed String row storage lost shape, isolation, limits, refusal or persistence")
 
-func _bounded_nullable_enum_row_maps() -> void:
+func _bounded_enum_row_maps(nullable_cells: bool = true) -> void:
 	var resource := Resource.new()
 	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
 	var mask := ImageFormatLoader.FLAG_CONVERT_COLORS | ImageFormatLoader.FLAG_FORCE_LINEAR
@@ -2029,6 +2079,14 @@ func _bounded_nullable_enum_row_maps() -> void:
 		["editableIndexedFlagRowMap", "emptyIndexedFlagRows", "kotlin_echo_indexed_flag_rows", TYPE_INT,
 			adjacent + 1, adjacent, 0, mask, high, {"wrong": [null]}],
 	]
+	if not nullable_cells:
+		cases = [
+			["editableNamedNonnullErrorRowMap", "emptyNamedNonnullErrorRowMap", "kotlin_echo_named_nonnull_error_rows", TYPE_STRING,
+				"行🎮", "alias", "", ERR_BUSY, ERR_UNAVAILABLE, {&"wrong": [ERR_BUSY]}],
+			["editableIndexedNonnullFlagRowMap", "emptyIndexedNonnullFlagRowMap", "kotlin_echo_indexed_nonnull_flag_rows", TYPE_INT,
+				adjacent + 1, adjacent, 0, mask, high, {"wrong": [mask]}],
+		]
+	var row_type := TYPE_NIL if nullable_cells else TYPE_INT
 	var storage := true
 	var defaults := true
 	var exact := true
@@ -2045,64 +2103,79 @@ func _bounded_nullable_enum_row_maps() -> void:
 		var key: Variant = row_case[4]
 		var alias: Variant = row_case[5]
 		var empty_key: Variant = row_case[6]
-		var initial := {key: [row_case[7], null], empty_key: []}
+		var initial := {key: [row_case[7], null] if nullable_cells else [row_case[7]], empty_key: []}
 		var meta_found := false
 		for info in resource.get_property_list():
 			if info.name == name:
-				var expected_hint := "godot_kotlin:nullable_int64_key_row_map" if key_type == TYPE_INT else "godot_kotlin:nullable_int64_string_row_map"
+				var nullability := "nullable" if nullable_cells else "nonnull"
+				var key_kind := "key" if key_type == TYPE_INT else "string"
+				var expected_hint := "godot_kotlin:%s_int64_%s_row_map" % [nullability, key_kind]
 				meta_found = (info.hint_string == expected_hint
 					and (int(info.usage) & (PROPERTY_USAGE_STORAGE | PROPERTY_USAGE_EDITOR)) == PROPERTY_USAGE_STORAGE)
 		storage = storage and meta_found
 		var revert: Dictionary = resource.property_get_revert(name)
 		var empty_default: Dictionary = resource.property_get_revert(empty_name)
-		defaults = (defaults and revert == initial and _nullable_long_row_map_shape(revert, key_type)
-			and empty_default.is_empty() and _nullable_long_row_map_shape(empty_default, key_type))
-		var shared := [row_case[8], null, low]
+		defaults = (defaults and revert == initial and _typed_long_row_map_shape(revert, key_type, row_type)
+			and empty_default.is_empty() and _typed_long_row_map_shape(empty_default, key_type, row_type))
+		var shared := [row_case[8], null, low] if nullable_cells else [row_case[8], low]
+		var shared_cell: Variant = shared[1]
 		var input := {key: shared, alias: shared, empty_key: []}
 		var expected := {key: shared.duplicate(), alias: shared.duplicate(), empty_key: []}
 		var returned: Dictionary = resource.call(method, input)
 		var empty_result: Dictionary = resource.call(method, {})
-		exact = (exact and returned == expected and _nullable_long_row_map_shape(returned, key_type)
-			and empty_result.is_empty() and _nullable_long_row_map_shape(empty_result, key_type))
+		exact = (exact and returned == expected and _typed_long_row_map_shape(returned, key_type, row_type)
+			and empty_result.is_empty() and _typed_long_row_map_shape(empty_result, key_type, row_type))
 		returned[key][1] = 99
 		resource.set(name, input)
 		shared[1] = 42
 		var snapshot: Dictionary = resource.get(name)
 		snapshot[key][1] = 7
-		detached = detached and returned[alias][1] == null and snapshot[alias][1] == null and resource.get(name) == expected
-		refused = resource.callv(method, [row_case[9]]) == null and refused
+		detached = detached and returned[alias][1] == shared_cell and snapshot[alias][1] == shared_cell and resource.get(name) == expected
+		var invalid_argument: Dictionary = row_case[9] if nullable_cells else {key: [null]}
+		refused = resource.callv(method, [invalid_argument]) == null and refused
 		var long_row := []
 		long_row.resize(256)
+		if not nullable_cells:
+			long_row.fill(0)
 		long_row[255] = high
 		var at_limit: Dictionary = resource.call(method, {key: long_row})
 		limits = limits and at_limit.get(key) == long_row
 		long_row.append(low)
 		var cycle := []
 		cycle.append(cycle)
-		for bad in [row_case[9], {key: [true]}, {key: [1.0]}, {key: null}, {key: cycle}, {key: long_row}]:
+		var invalid_rows: Array = [row_case[9], {key: [true]}, {key: [1.0]}, {key: null}, {key: cycle}, {key: long_row}]
+		if not nullable_cells:
+			invalid_rows.append({key: [null]})
+		for bad in invalid_rows:
 			resource.set(name, bad)
 			refused = refused and resource.get(name) == expected
 		cycle.clear()
 		expected_saved[name] = expected
 	refused = refused and _invalid_argument_count() == before + 2
-	exact = exact and resource.call("kotlin_enum_row_map_cells") == "%d;%d" % [ERR_UNAVAILABLE, high]
-	var path := "user://p5-287-enum-row-maps-%d.tres" % OS.get_process_id()
+	var read_cells := "kotlin_enum_row_map_cells" if nullable_cells else "kotlin_nonnull_enum_row_map_cells"
+	exact = exact and resource.call(read_cells) == "%d;%d" % [ERR_UNAVAILABLE, high]
+	var path := "user://p5-293-enum-row-maps-%d-%d.tres" % [OS.get_process_id(), int(nullable_cells)]
 	var saved := ResourceSaver.save(resource, path) == OK
 	var loaded := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) if saved else null
 	var persisted: bool = loaded != null
 	for name in expected_saved:
-		persisted = persisted and loaded.get(name) == expected_saved[name]
+		if not persisted:
+			break
+		var value: Dictionary = loaded.get(name)
+		var key_type := TYPE_INT if name.begins_with("editableIndexed") else TYPE_STRING
+		persisted = value == expected_saved[name] and _typed_long_row_map_shape(value, key_type, row_type)
 	var cleaned := saved and DirAccess.remove_absolute(path) == OK
-	print("EXTENSION_NULLABLE_ENUM_ROW_MAPS storage_only=", storage, " defaults=", defaults, " exact=", exact,
+	var marker := "EXTENSION_NULLABLE_ENUM_ROW_MAPS" if nullable_cells else "EXTENSION_NONNULL_ENUM_ROW_MAPS"
+	print(marker, " storage_only=", storage, " defaults=", defaults, " exact=", exact,
 		" detached=", detached, " limits=", limits, " refused=", refused, " persisted=", persisted, " cleaned=", cleaned)
 	_check(storage and defaults and exact and detached and limits and refused and persisted and cleaned,
-		"nullable generated enum row maps lost types, detached ownership, refusal, limits or storage")
+		"generated enum row maps lost types, detached ownership, refusal, limits or storage")
 
-func _nullable_long_row_map_shape(value: Dictionary, key_type: int = TYPE_STRING) -> bool:
+func _typed_long_row_map_shape(value: Dictionary, key_type: int = TYPE_STRING, row_type: int = TYPE_NIL) -> bool:
 	if value.get_typed_key_builtin() != key_type or value.get_typed_value_builtin() != TYPE_ARRAY:
 		return false
 	for row in value.values():
-		if row.get_typed_builtin() != TYPE_NIL:
+		if row.get_typed_builtin() != row_type:
 			return false
 	return true
 
@@ -2659,6 +2732,7 @@ func _enum_resource() -> void:
 	_exact_int64_enum_map_export_runtime()
 	_exact_int64_enum_key_map_export_runtime()
 	_exact_int64_enum_rows_export_runtime()
+	_nonnull_enum_rows_export_runtime()
 	_nullable_value_rows_export_runtime()
 	_nullable_double_collections()
 	_int_key_nullable_double_collections()
@@ -2679,7 +2753,8 @@ func _enum_resource() -> void:
 	_exact_int64_row_map_metadata()
 	_bounded_nullable_long_row_map()
 	_bounded_int_key_nullable_long_row_map()
-	_bounded_nullable_enum_row_maps()
+	_bounded_enum_row_maps()
+	_bounded_enum_row_maps(false)
 	_nonnull_scalar_rows()
 	_bounded_int_key_long_row_map()
 	_nonnull_int64_row_inspector_metadata()

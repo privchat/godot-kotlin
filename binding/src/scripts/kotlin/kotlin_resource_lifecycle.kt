@@ -97,6 +97,9 @@ class KotlinResourceLifecycle : Resource() {
         listOf(listOf(GodotError.ERR_BUSY, null), listOf(), listOf(null))
     @Export(exactInt64Inspector = true) var exactFlagRows: List<List<ImageFormatLoader.LoaderFlags?>> =
         listOf(listOf((ImageFormatLoader.LoaderFlags.CONVERT_COLORS or ImageFormatLoader.LoaderFlags.FORCE_LINEAR), null), listOf(), listOf(null))
+    @Export(exactInt64Inspector = true) var editableNonnullEnumRows: List<List<GodotError>> =
+        listOf(listOf(GodotError.ERR_BUSY), listOf())
+    @Export var emptyNonnullEnumRows: List<List<GodotError>> = listOf()
     @Export var emptyEnumRows: List<List<GodotError?>> = listOf()
     @Export var nullableLongRowStorage: List<List<Long?>> = listOf(listOf(-17L, null, 9223372036854775807L), listOf())
     @Export(valueRowsInspector = true) var editableBooleanRows: List<List<Boolean?>> = listOf(listOf(true, null, false), listOf())
@@ -111,6 +114,12 @@ class KotlinResourceLifecycle : Resource() {
         mapOf(9007199254740993L to listOf((ImageFormatLoader.LoaderFlags.CONVERT_COLORS or ImageFormatLoader.LoaderFlags.FORCE_LINEAR), null), 0L to listOf())
     @Export(exactInt64Inspector = true) var editableIndexedFlagRowMap: Map<Long, List<ImageFormatLoader.LoaderFlags?>> =
         mapOf(9007199254740993L to listOf((ImageFormatLoader.LoaderFlags.CONVERT_COLORS or ImageFormatLoader.LoaderFlags.FORCE_LINEAR), null), 0L to listOf())
+    @Export(exactInt64Inspector = true) var editableNamedNonnullErrorRowMap: Map<String, List<GodotError>> =
+        mapOf("行🎮" to listOf(GodotError.ERR_BUSY), "" to listOf())
+    @Export(exactInt64Inspector = true) var editableIndexedNonnullFlagRowMap: Map<Long, List<ImageFormatLoader.LoaderFlags>> =
+        mapOf(9007199254740993L to listOf(ImageFormatLoader.LoaderFlags.CONVERT_COLORS or ImageFormatLoader.LoaderFlags.FORCE_LINEAR), 0L to listOf())
+    @Export var emptyNamedNonnullErrorRowMap: Map<String, List<GodotError>> = mapOf()
+    @Export var emptyIndexedNonnullFlagRowMap: Map<Long, List<ImageFormatLoader.LoaderFlags>> = mapOf()
     @Export var emptyNamedErrorRows: Map<String, List<GodotError?>> = mapOf()
     @Export var emptyIndexedFlagRows: Map<Long, List<ImageFormatLoader.LoaderFlags?>> = mapOf()
     @Export var namedLongRowStorage: Map<String, List<Long>> = mapOf("行🎮" to listOf(-17L, 9223372036854775807L), "" to listOf())
@@ -258,6 +267,12 @@ class KotlinResourceLifecycle : Resource() {
     fun kotlin_echo_indexed_flag_rows(rows: Map<Long, List<ImageFormatLoader.LoaderFlags?>>): Map<Long, List<ImageFormatLoader.LoaderFlags?>> = rows
     fun kotlin_enum_row_map_cells(): String =
         "${editableNamedErrorRowMap["行🎮"]?.get(0)?.value};${editableIndexedFlagRowMap[9007199254740993L]?.get(0)?.value}"
+
+    fun kotlin_echo_nonnull_enum_rows(rows: List<List<GodotError>>): List<List<GodotError>> = rows.asReversed()
+    fun kotlin_echo_named_nonnull_error_rows(rows: Map<String, List<GodotError>>): Map<String, List<GodotError>> = rows
+    fun kotlin_echo_indexed_nonnull_flag_rows(rows: Map<Long, List<ImageFormatLoader.LoaderFlags>>): Map<Long, List<ImageFormatLoader.LoaderFlags>> = rows
+    fun kotlin_nonnull_enum_row_map_cells(): String =
+        "${editableNamedNonnullErrorRowMap["行🎮"]?.get(0)?.value};${editableIndexedNonnullFlagRowMap[9007199254740993L]?.get(0)?.value}"
 
     fun kotlin_echo_enum_rows(rows: List<List<GodotError?>>): List<List<GodotError?>> = rows
     fun kotlin_echo_flag_rows(rows: List<List<ImageFormatLoader.LoaderFlags?>>): List<List<ImageFormatLoader.LoaderFlags?>> = rows
