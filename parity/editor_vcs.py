@@ -246,7 +246,7 @@ func _large_indexed_buffer_probe(adapter: KotlinGitStatus) -> bool:
 	var typed: Dictionary = adapter.call(&"indexed_buffer_diff", path, edit.text)
 	edit.free()
 	var hunks: Array = changed.get("hunks", [])
-	var local_edit := changed.get("ok") == true and hunks.size() == 1
+	var local_edit: bool = changed.get("ok") == true and hunks.size() == 1
 	if local_edit:
 		var hunk: Dictionary = hunks[0]
 		local_edit = hunk.get("old_start") == 1501 and hunk.get("new_start") == 1501
@@ -257,7 +257,7 @@ func _large_indexed_buffer_probe(adapter: KotlinGitStatus) -> bool:
 		]
 	var newline: Dictionary = adapter.indexed_buffer_diff(path, saved.trim_suffix("\n"))
 	var newline_hunks: Array = newline.get("hunks", [])
-	var eof := newline.get("ok") == true and newline_hunks.size() == 1
+	var eof: bool = newline.get("ok") == true and newline_hunks.size() == 1
 	if eof:
 		var hunk: Dictionary = newline_hunks[0]
 		eof = hunk.get("old_start") == 3000 and hunk.get("new_start") == 3000
@@ -266,7 +266,7 @@ func _large_indexed_buffer_probe(adapter: KotlinGitStatus) -> bool:
 			{"old_line_no": -1, "new_line_no": 3000, "content": "line 3000", "status": "+"},
 		]
 	var broad: Dictionary = adapter.indexed_buffer_diff(path, "replacement\n".repeat(3000))
-	var refused := broad.get("ok") == false and broad.get("hunks") == []
+	var refused: bool = broad.get("ok") == false and broad.get("hunks") == []
 	var disk_unchanged := FileAccess.get_file_as_string("res://" + path) == saved
 	var ok: bool = local_edit and eof and refused and disk_unchanged and changed == typed
 	print("VCS_LARGE_BUFFER_DIFF local_edit=", local_edit, " eof=", eof, " refused=", refused,
