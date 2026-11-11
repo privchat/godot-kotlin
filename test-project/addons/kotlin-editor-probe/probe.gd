@@ -40,6 +40,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_analysis_cross_lookup", "alias")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbinaryhyphenlookup":
 		call_deferred("_p5290_binary_hyphen_lookup")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisvararglongarraylookup":
+		call_deferred("_kotlin_analysis_cross_lookup", "vararg_array", "Long", "longArrayOf(7L, 8L)")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisvarargarraylookup":
 		call_deferred("_kotlin_analysis_cross_lookup", "vararg_array")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisvararglookup":
@@ -5829,7 +5831,7 @@ func _kotlin_completion() -> void:
 	print("KOTLIN_COMPLETION_RESULT failures=", failures)
 	get_tree().quit(failures)
 
-func _kotlin_analysis_cross_lookup(argument_mode := "") -> void:
+func _kotlin_analysis_cross_lookup(argument_mode := "", array_element := "Int", array_initializer := "intArrayOf(7, 8)") -> void:
 	var argument_overloads := not argument_mode.is_empty()
 	var local_references := argument_mode == "locals"
 	var aliased := argument_mode == "alias"
@@ -5895,6 +5897,8 @@ func _kotlin_analysis_cross_lookup(argument_mode := "") -> void:
 		declaration = "fun standaloneAcross(vararg values: Int): Int = values.sum()"
 		overlay_decoy = "fun standaloneAcross(vararg values: String): String = values.first()\n"
 		positional = "7, 8"
+	if vararg_arrays:
+		declaration = declaration.replace("Int", array_element)
 	var overlay_import := "import analysis.support.standaloneAcross"
 	var indexed_import := "import analysis.support.standaloneIndexed"
 	if aliased:
@@ -5913,7 +5917,7 @@ func _kotlin_analysis_cross_lookup(argument_mode := "") -> void:
 		source += ': Int { val actualNumber: Int = 7; val actualLabel = "local"; return '
 	elif vararg_arrays:
 		positional = "*items"
-		source += " { val items = intArrayOf(7, 8); "
+		source += " { val items = " + array_initializer + "; "
 	else:
 		source += " = "
 	source += qualifier + "standaloneAcross(" + positional + ")" + (" }" if local_references or vararg_arrays else "") + "\n"
@@ -5996,13 +6000,13 @@ func _kotlin_analysis_cross_lookup(argument_mode := "") -> void:
 			fallback_source = source.replace("fun inspect() = ", "fun inspect(): Int { val number = 3 + 4; return ")
 			fallback_source = fallback_source.replace("(" + positional + ")", "(number, 8)").strip_edges() + " }\n"
 		if vararg_arrays:
-			local = source.replace("val items =", "val items: IntArray =").replace("(*items)", "(values = items)")
+			local = source.replace("val items =", "val items: " + array_element + "Array =").replace("(*items)", "(values = items)")
 			fallback_source = source.replace("val items =", "var items =")
 		var witnesses := [local, fallback_source]
 		if vararg_arguments:
-			witnesses.append(source.replace("(" + positional + ")", "(*intArrayOf(7, 8))"))
+			witnesses.append(source.replace("(" + positional + ")", "(*" + array_initializer + ")"))
 		if vararg_arrays:
-			witnesses.append(source.replace("val items = intArrayOf(7, 8)", "val items: IntArray = \"invalid\""))
+			witnesses.append(source.replace("val items = " + array_initializer, "val items: " + array_element + "Array = \"invalid\""))
 		if default_arguments:
 			witnesses.append(source.replace("(" + positional + ")", "()"))
 		if character_literals:
@@ -6043,6 +6047,8 @@ func _kotlin_analysis_cross_lookup(argument_mode := "") -> void:
 	if vararg_arguments:
 		indexed_declaration = "fun standaloneIndexed(vararg values: Int, label: String): String = label"
 		indexed_decoy = "fun standaloneIndexed(vararg values: String, label: String): String = label"
+	if vararg_arrays:
+		indexed_declaration = indexed_declaration.replace("values: Int", "values: " + array_element)
 	if aliased:
 		indexed_declaration = indexed_declaration.replace("standaloneIndexed", "`indexed target`")
 		indexed_decoy = indexed_decoy.replace("standaloneIndexed", "`indexed target`")
@@ -6158,7 +6164,8 @@ func _kotlin_analysis_cross_lookup(argument_mode := "") -> void:
 			print("KOTLIN_ANALYSIS_ALIAS_LOOKUP overlay_alias=", overlay_jump, " reordered_indexed_alias=", indexed_jump,
 				" collision_fallback=", collision_fallback, " wrong_name_refused=", wrong_refused)
 		elif vararg_arrays:
-			print("KOTLIN_ANALYSIS_VARARG_ARRAY_LOOKUP spread_overlay=", overlay_jump, " named_tail_indexed=", indexed_jump,
+			var marker := "KOTLIN_ANALYSIS_VARARG_ARRAY_LOOKUP" if array_element == "Int" else "KOTLIN_ANALYSIS_VARARG_LONG_ARRAY_LOOKUP"
+			print(marker, " spread_overlay=", overlay_jump, " named_tail_indexed=", indexed_jump,
 				" typed_named_overlay=", wide_controls[0], " mutable_fallback=", wide_controls[1],
 				" expression_fallback=", wide_controls[2], " invalid_initializer_fallback=", wide_controls[3],
 				" wrong_name_refused=", wrong_refused)

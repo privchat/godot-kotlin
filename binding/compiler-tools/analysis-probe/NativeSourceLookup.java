@@ -161,7 +161,8 @@ public final class NativeSourceLookup {
             literal = property.getInitializer();
             if (arrayArgument) {
                 var elementType = parameter.getReturnType();
-                if (literal == null || !session.isIntType(elementType) || session.isNullable(elementType)) return false;
+                if (literal == null || session.isNullable(elementType)
+                        || !isPrimitiveArrayElementType(session, elementType)) return false;
                 var expressionType = session.getExpressionType(expression);
                 // K2 can retain the declared type when the initializer is invalid.
                 var initializerType = session.getExpressionType(literal);
@@ -182,6 +183,13 @@ public final class NativeSourceLookup {
         var parameterType = parameter.getReturnType();
         return matchesLiteralType(session, expressionType, literal)
                 && session.semanticallyEquals(expressionType, parameterType, KaSubtypingErrorTypePolicy.STRICT);
+    }
+
+    private static boolean isPrimitiveArrayElementType(KaSession session, KaType type) {
+        return session.isBooleanType(type) || session.isCharType(type)
+                || session.isByteType(type) || session.isShortType(type)
+                || session.isIntType(type) || session.isLongType(type)
+                || session.isFloatType(type) || session.isDoubleType(type);
     }
 
     private static boolean matchesLiteralType(KaSession session, KaType type, KtExpression literal) {
