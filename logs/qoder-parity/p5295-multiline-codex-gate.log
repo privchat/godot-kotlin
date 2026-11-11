@@ -1,10 +1,11 @@
 $ python3 p5295_review_gate.py /Users/brian/projects/MMORPG/godot-kotlin
-tested_commit=b068f440e867b691783383d80f6de0e4a5c97b3e
-[small] rc=0 elapsed=1.7s lookup=31:41 answer_rows=4 bytes=230
+[HEAD 69406b44aefdbaf9833d2f2e5ee4ea9c03b5883f]
+tested_commit=69406b44aefdbaf9833d2f2e5ee4ea9c03b5883f
+[small] rc=0 elapsed=2.2s lookup=31:41 answer_rows=4 bytes=230
 [small]   LOOKUP false false
 [small]   1 reviewPick indexed-7.kt 2
 small candidates=8 dependencies=0 target=[('res://scripts/ZExact.kt', 2)] accepted=True
-[within-file-cap] rc=0 elapsed=4.9s lookup=31:41 answer_rows=4 bytes=236
+[within-file-cap] rc=0 elapsed=5.0s lookup=31:41 answer_rows=4 bytes=236
 [within-file-cap]   LOOKUP false false
 [within-file-cap]   1 reviewPick indexed-767.kt 2
 within-file-cap candidates=768 dependencies=0 target=[('res://scripts/ZExact.kt', 2)] accepted=True
