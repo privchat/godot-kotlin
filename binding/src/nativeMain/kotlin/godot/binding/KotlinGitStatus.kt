@@ -491,7 +491,7 @@ private fun gitHistory(instance: GDExtensionClassInstancePtr?, args: CPointer<GD
 private val gitOid = Regex("(?:[a-f0-9]{40}|[a-f0-9]{64})")
 private val gitTimezone = Regex("[+-][0-9]{4}")
 private val patchFlags = listOf(
-    "--no-ext-diff", "--no-textconv", "--no-color", "--no-renames", "--ignore-submodules=all",
+    "--no-ext-diff", "--no-textconv", "--no-color", "--no-renames",
     "--src-prefix=a/", "--dst-prefix=b/", "--unified=3", "--no-indent-heuristic", "--no-relative",
     "--output-indicator-new=+", "--output-indicator-old=-", "--output-indicator-context= ",
 )
@@ -501,13 +501,14 @@ private fun gitFileDiff(instance: GDExtensionClassInstancePtr?, args: CPointer<G
     val area = args?.get(1)?.reinterpret<LongVar>()?.pointed?.value
     val query = when (area) {
         0L -> if (gitOid.matches(id)) {
-            listOf("show", "--format=", "--root", "--diff-merges=first-parent") + patchFlags +
+            listOf("show", "--format=", "--root", "--diff-merges=first-parent", "--ignore-submodules=none",
+                "--submodule=short") + patchFlags +
                 listOf("--find-renames=50%", "--find-copies=50%", "--find-copies-harder", "-l256", id, "--")
         } else return
         1L, 2L -> {
             if (!isProjectPath(id)) return
             val areaFlags = if (area == 1L) listOf("--cached") else emptyList()
-            listOf("diff") + areaFlags + patchFlags + listOf("--", id)
+            listOf("diff", "--ignore-submodules=all") + areaFlags + patchFlags + listOf("--", id)
         }
         else -> return
     }
@@ -768,7 +769,8 @@ private fun stageUntrackedFile(project: String, path: String): Boolean = memScop
         val emptyTree = runGit(project, "hash-object", "-t", "tree", "--", "/dev/null")
             ?.trim()?.takeIf(gitOid::matches) ?: return false
         // Applying a creation patch lets Git reject a path staged by another writer under the real index lock.
-        val generated = runGitResult(project, "diff", "--cached", "--binary", "--full-index", *patchFlags.toTypedArray(),
+        val generated = runGitResult(project, "diff", "--cached", "--binary", "--full-index", "--ignore-submodules=all",
+            *patchFlags.toTypedArray(),
             emptyTree, "--", path, temporaryIndex = index, captureFile = patch)
         if (generated?.code != 0L) return false
         val summary = runGit(project, "apply", "--summary", "--", patch)?.trimEnd('\n') ?: return false

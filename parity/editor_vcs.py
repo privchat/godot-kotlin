@@ -57,6 +57,8 @@ func _run() -> void:
 	var delete_item: TreeItem
 	var copy_tree: Tree
 	var copy_item: TreeItem
+	var gitlink_tree: Tree
+	var gitlink_item: TreeItem
 	var branch_ok := false
 	for node in _descendants(get_editor_interface().get_base_control()):
 		if node is Tree and node.get_root() != null:
@@ -77,6 +79,9 @@ func _run() -> void:
 				if history is Dictionary and history.get(&"commit_title") == "Copy committed files":
 					copy_tree = node
 					copy_item = item
+				if history is Dictionary and history.get(&"commit_title") == "Change committed Git links":
+					gitlink_tree = node
+					gitlink_item = item
 				if history is Dictionary and history.get(&"commit_title") == "Isolated baseline":
 					history_ok = history.get(&"commit_author") == "Parity Probe"
 					history_ok = history_ok and history.get(&"commit_subtitle") == "Parity commit body"
@@ -149,6 +154,21 @@ func _run() -> void:
 					copy_ok = copy_ok and "copy original content" in copy_diff and "copy updated content" in copy_diff
 					copy_ok = copy_ok and "copy unchanged outside hunk" not in copy_diff and "copy source payload" not in copy_diff
 					copy_ok = copy_ok and copy_diff.count("@@") == 2
+	var gitlink_ok := not FileAccess.file_exists("res://gitlink_history")
+	if positive and gitlink_item != null:
+		gitlink_item.select(0)
+		gitlink_tree.item_selected.emit()
+		for node in _descendants(get_editor_interface().get_base_control()):
+			if node is RichTextLabel:
+				var link_diff: String = node.get_parsed_text()
+				if 'File: modules/added "新"' in link_diff:
+					gitlink_ok = link_diff.count('File: modules/added "新"') == 1
+					gitlink_ok = gitlink_ok and link_diff.count("File: modules/changed") == 1
+					gitlink_ok = gitlink_ok and link_diff.count("File: modules/deleted") == 1
+					gitlink_ok = gitlink_ok and "File: /dev/null" not in link_diff
+					gitlink_ok = gitlink_ok and link_diff.count("Subproject commit ") == 4
+					for digit in ["1", "2", "3", "4"]:
+						gitlink_ok = gitlink_ok and ("Subproject commit " + digit.repeat(40)) in link_diff
 	var mode := FileAccess.get_file_as_string("res://mutation_mode") if FileAccess.file_exists("res://mutation_mode") else ""
 	var reload_ok := false
 	var local_actions_ok := false
@@ -168,12 +188,12 @@ func _run() -> void:
 			stage_button.pressed.emit()
 			mutation_requested = true
 	var result := DisplayServer.get_name() == "headless" and native and discoverable and constructed and buffer_diff_ok
-	result = result and (rows_ok and branch_ok and history_ok and diff_ok and rename_ok and metadata_ok and delete_ok and copy_ok and mutation_requested if positive else trees.is_empty())
+	result = result and (rows_ok and branch_ok and history_ok and diff_ok and rename_ok and metadata_ok and delete_ok and copy_ok and gitlink_ok and mutation_requested if positive else trees.is_empty())
 	result = result and (mode != "write" or (reload_ok and local_actions_ok))
 	print("VCS_EDITOR positive=", positive, " native=", native, " discoverable=", discoverable,
 		" constructed=", constructed, " rows=", JSON.stringify(trees), " branch=", branch_ok,
 		" history=", history_ok, " diff=", diff_ok, " mode=", mode, " reload=", reload_ok,
-		" mutation_requested=", mutation_requested, " local_actions=", local_actions_ok, " history_rename=", rename_ok, " history_metadata=", metadata_ok, " history_delete=", delete_ok, " history_copy=", copy_ok, " ok=", result)
+		" mutation_requested=", mutation_requested, " local_actions=", local_actions_ok, " history_rename=", rename_ok, " history_metadata=", metadata_ok, " history_delete=", delete_ok, " history_copy=", copy_ok, " history_gitlinks=", gitlink_ok, " ok=", result)
 	get_tree().quit(int(not result))
 
 func _indexed_buffer_probe(adapter: KotlinGitStatus, positive: bool) -> bool:
@@ -399,7 +419,7 @@ def git(project: Path, *args: str) -> str:
     return subprocess.check_output(["/usr/bin/git", "--no-optional-locks", "-C", str(project), *args], text=True, env=env)
 
 
-def prepare(project: Path, extension_dir: Path, positive: bool) -> None:
+def prepare(project: Path, extension_dir: Path, positive: bool, *, gitlink_history=False) -> None:
     addon = project / "addons/probe"
     addon.mkdir(parents=True)
     ext = project / "addons/godot-kotlin"
@@ -417,6 +437,10 @@ def prepare(project: Path, extension_dir: Path, positive: bool) -> None:
         return
     git(project, "init", "-q", "-b", "parity-main")
     (project / "positive").touch()
+    if gitlink_history:
+        (project / "gitlink_history").touch()
+        for name, digit in (("modules/changed", "1"), ("modules/deleted", "2")):
+            git(project, "update-index", "--add", "--cacheinfo", "160000", digit * 40, name)
     (project / "shared.txt").write_text("baseline")
     quoted = project / '含引号 "quoted".txt'
     quoted.write_text("baseline")
@@ -470,6 +494,14 @@ def prepare(project: Path, extension_dir: Path, positive: bool) -> None:
     git(project, "add", "--", 'copied "複".txt', "copied edit.txt")
     git(project, "-c", "user.name=Parity Probe", "-c", "user.email=parity@example.invalid",
         "commit", "-qm", "Copy committed files")
+    if gitlink_history:
+        git(project, "update-index", "--force-remove", "--", "modules/deleted")
+        for name, digit in (("modules/changed", "3"), ('modules/added "新"', "4")):
+            git(project, "update-index", "--add", "--cacheinfo", "160000", digit * 40, name)
+        git(project, "-c", "user.name=Parity Probe", "-c", "user.email=parity@example.invalid",
+            "commit", "-qm", "Change committed Git links")
+        git(project, "config", "diff.submodule", "log")
+        git(project, "config", "diff.ignoreSubmodules", "all")
     (project / "shared.txt").write_text("staged")
     (project / "new.txt").write_text("new staged file")
     git(project, "add", "--", "shared.txt", "new.txt")
@@ -1034,9 +1066,9 @@ def main() -> int:
         bare = scratch / "disposable-bare.git"
         git(scratch, "init", "--bare", "-q", str(bare))
         bare_config = (bare / "config").read_bytes()
-        prepare(good, args.extension_dir, True)
-        prepare(writable, args.extension_dir, True)
-        prepare(locked, args.extension_dir, True)
+        prepare(good, args.extension_dir, True, gitlink_history=True)
+        prepare(writable, args.extension_dir, True, gitlink_history=True)
+        prepare(locked, args.extension_dir, True, gitlink_history=True)
         (writable / "mutation_mode").write_text("write")
         (writable / "remote_uri").write_text(bare.resolve().as_uri())
         (locked / "mutation_mode").write_text("lock")
@@ -1057,6 +1089,7 @@ def main() -> int:
         git_status = ("status", "--porcelain=v1", "--untracked-files=no", "--no-renames")
         status_before = git(good, *git_status)
         editor = run(engine, good, "--editor")
+        assert not (good / "modules").exists() and not (good / ".git/modules").exists()
         refusal = run(engine, bad, "--editor")
         filter_refusal = run(engine, filtered, "--editor")
         linked_refusal = run(engine, linked, "--editor")
@@ -1170,6 +1203,7 @@ def main() -> int:
         "commit_panel_metadata_only_files_verified": True,
         "commit_panel_deleted_binary_empty_text_paths_verified": True,
         "commit_panel_exact_and_edited_copies_verified": True,
+        "commit_panel_gitlink_add_change_delete_verified": True,
         "untracked_preview": untracked_preview,
         "selected_untracked": selected_untracked,
         "selected_untracked_directory": selected_untracked_directory,
