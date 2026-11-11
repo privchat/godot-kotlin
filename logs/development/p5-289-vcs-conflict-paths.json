@@ -1,0 +1,147 @@
+{
+  "preview-without-write-grant": {
+    "exit": 0,
+    "witness": [
+      "[godot-kotlin] KotlinGitStatus initialized",
+      "[godot-kotlin] KotlinGitStatus refused worktree conflict resolution: local write grant or Git preconditions failed",
+      "VCS_RESOLUTION {\"ok\":false}",
+      "[godot-kotlin] KotlinGitStatus shut down",
+      "[godot-kotlin] KotlinGitStatus factory: allocated=2 freed=2 live=0"
+    ]
+  },
+  "typed-preview": {
+    "exit": 0,
+    "witness": [
+      "[godot-kotlin] KotlinGitStatus initialized",
+      "VCS_RESOLUTION {\"applied\":false,\"conflicts\":[{\"can_edit\":false,\"ours\":\"0ebe729654eb6e96d8989688842198d6e495c9ab\",\"path\":\"deleted.txt\",\"theirs\":\"\"},{\"can_edit\":true,\"merge_text\":\"<<<<<<< 12e0ec90386ed093032bd9e6ae7b9b21ded3ab0a\\nlocal ours\\tchoice.txt\\n=======\\nremote ours\\tchoice.txt\\n>>>>>>> e3495fe9a4c6bfd19cf1965fa56ba599979375bb\\n\",\"ours\":\"0bda2688e2d061b7a3826bd80ee5c7031c3ee604\",\"path\":\"ours\\tchoice.txt\",\"theirs\":\"87a4713b97cc171a036fd531bcbe1e5066bd5c9a\"},{\"can_edit\":true,\"merge_text\":\"<<<<<<< 12e0ec90386ed093032bd9e6ae7b9b21ded3ab0a\\nlocal theirs\\t\u0080\u0081\u0082\u0083\u0084\u0085\u0086\u0087\u0088\u0089\u008a\u008b\u008c\u008d\u008e\u008f\u0090\u0091\u0092\u0093\u0094\u0095\u0096\u0097\u0098\u0099\u009a\u009b\u009c\u009d\u009e\u009f.txt\\n=======\\nremote theirs\\t\u0080\u0081\u0082\u0083\u0084\u0085\u0086\u0087\u0088\u0089\u008a\u008b\u008c\u008d\u008e\u008f\u0090\u0091\u0092\u0093\u0094\u0095\u0096\u0097\u0098\u0099\u009a\u009b\u009c\u009d\u009e\u009f.txt\\n>>>>>>> e3495fe9a4c6bfd19cf1965fa56ba599979375bb\\n\",\"ours\":\"21b620ac344f656e81a065841c71d7417cb583ce\",\"path\":\"theirs\\t\u0080\u0081\u0082\u0083\u0084\u0085\u0086\u0087\u0088\u0089\u008a\u008b\u008c\u008d\u008e\u008f\u0090\u0091\u0092\u0093\u0094\u0095\u0096\u0097\u0098\u0099\u009a\u009b\u009c\u009d\u009e\u009f.txt\",\"theirs\":\"2664f555f667e2149eca7223cc26b1aa97ea8c37\"},{\"can_edit\":true,\"merge_text\":\"<<<<<<< 12e0ec90386ed093032bd9e6ae7b9b21ded3ab0a\\nlocal \u542b\u5f15\u53f7 \\\"manual\\\".txt\\n=======\\nremote \u542b\u5f15\u53f7 \\\"manual\\\".txt\\n>>>>>>> e3495fe9a4c6bfd19cf1965fa56ba599979375bb\\n\",\"ours\":\"c7e2c4688a3fdcbc21f93a06c6feae86517ce9cd\",\"path\":\"\u542b\u5f15\u53f7 \\\"manual\\\".txt\",\"theirs\":\"07effef8cb7d4bfd8556f218fd7d425892463c0b\"}],\"incoming\":\"e3495fe9a4c6bfd19cf1965fa56ba599979375bb\",\"local\":\"12e0ec90386ed093032bd9e6ae7b9b21ded3ab0a\",\"ok\":true}",
+      "[godot-kotlin] KotlinGitStatus shut down",
+      "[godot-kotlin] KotlinGitStatus factory: allocated=2 freed=2 live=0"
+    ]
+  },
+  "stale-local": {
+    "exit": 0,
+    "witness": [
+      "[godot-kotlin] KotlinGitStatus initialized",
+      "[godot-kotlin] KotlinGitStatus refused worktree conflict resolution: local write grant or Git preconditions failed",
+      "VCS_RESOLUTION {\"ok\":false}",
+      "[godot-kotlin] KotlinGitStatus shut down",
+      "[godot-kotlin] KotlinGitStatus factory: allocated=2 freed=2 live=0"
+    ]
+  },
+  "partial-selection": {
+    "exit": 0,
+    "witness": [
+      "[godot-kotlin] KotlinGitStatus initialized",
+      "[godot-kotlin] KotlinGitStatus refused worktree conflict resolution: local write grant or Git preconditions failed",
+      "VCS_RESOLUTION {\"ok\":false}",
+      "[godot-kotlin] KotlinGitStatus shut down",
+      "[godot-kotlin] KotlinGitStatus factory: allocated=2 freed=2 live=0"
+    ]
+  },
+  "unexpected-path": {
+    "exit": 0,
+    "witness": [
+      "[godot-kotlin] KotlinGitStatus initialized",
+      "[godot-kotlin] KotlinGitStatus refused worktree conflict resolution: local write grant or Git preconditions failed",
+      "VCS_RESOLUTION {\"ok\":false}",
+      "[godot-kotlin] KotlinGitStatus shut down",
+      "[godot-kotlin] KotlinGitStatus factory: allocated=2 freed=2 live=0"
+    ]
+  },
+  "invalid-choice-type": {
+    "exit": 0,
+    "witness": [
+      "[godot-kotlin] KotlinGitStatus initialized",
+      "VCS_RESOLUTION {\"ok\":false}",
+      "[godot-kotlin] KotlinGitStatus shut down",
+      "[godot-kotlin] KotlinGitStatus factory: allocated=2 freed=2 live=0"
+    ]
+  },
+  "text-over-budget": {
+    "exit": 0,
+    "witness": [
+      "[godot-kotlin] KotlinGitStatus initialized",
+      "VCS_RESOLUTION {\"ok\":false}",
+      "[godot-kotlin] KotlinGitStatus shut down",
+      "[godot-kotlin] KotlinGitStatus factory: allocated=2 freed=2 live=0"
+    ]
+  },
+  "text-for-deletion": {
+    "exit": 0,
+    "witness": [
+      "[godot-kotlin] KotlinGitStatus initialized",
+      "[godot-kotlin] KotlinGitStatus refused worktree conflict resolution: local write grant or Git preconditions failed",
+      "VCS_RESOLUTION {\"ok\":false}",
+      "[godot-kotlin] KotlinGitStatus shut down",
+      "[godot-kotlin] KotlinGitStatus factory: allocated=2 freed=2 live=0"
+    ]
+  },
+  "stale-incoming": {
+    "exit": 0,
+    "witness": [
+      "[godot-kotlin] KotlinGitStatus initialized",
+      "[godot-kotlin] KotlinGitStatus refused worktree conflict resolution: local write grant or Git preconditions failed",
+      "VCS_RESOLUTION {\"ok\":false}",
+      "[godot-kotlin] KotlinGitStatus shut down",
+      "[godot-kotlin] KotlinGitStatus factory: allocated=2 freed=2 live=0"
+    ]
+  },
+  "dynamic-preview": {
+    "exit": 0,
+    "witness": [
+      "[godot-kotlin] KotlinGitStatus initialized",
+      "VCS_RESOLUTION {\"applied\":false,\"conflicts\":[{\"can_edit\":false,\"ours\":\"0ebe729654eb6e96d8989688842198d6e495c9ab\",\"path\":\"deleted.txt\",\"theirs\":\"\"},{\"can_edit\":true,\"merge_text\":\"<<<<<<< 12e0ec90386ed093032bd9e6ae7b9b21ded3ab0a\\nlocal ours\\tchoice.txt\\n=======\\nremote ours\\tchoice.txt\\n>>>>>>> 1fc3a977e26c25c9830e51f9fe3f210bb019ff79\\n\",\"ours\":\"0bda2688e2d061b7a3826bd80ee5c7031c3ee604\",\"path\":\"ours\\tchoice.txt\",\"theirs\":\"87a4713b97cc171a036fd531bcbe1e5066bd5c9a\"},{\"can_edit\":true,\"merge_text\":\"<<<<<<< 12e0ec90386ed093032bd9e6ae7b9b21ded3ab0a\\nlocal theirs\\t\u0080\u0081\u0082\u0083\u0084\u0085\u0086\u0087\u0088\u0089\u008a\u008b\u008c\u008d\u008e\u008f\u0090\u0091\u0092\u0093\u0094\u0095\u0096\u0097\u0098\u0099\u009a\u009b\u009c\u009d\u009e\u009f.txt\\n=======\\nremote theirs\\t\u0080\u0081\u0082\u0083\u0084\u0085\u0086\u0087\u0088\u0089\u008a\u008b\u008c\u008d\u008e\u008f\u0090\u0091\u0092\u0093\u0094\u0095\u0096\u0097\u0098\u0099\u009a\u009b\u009c\u009d\u009e\u009f.txt\\n>>>>>>> 1fc3a977e26c25c9830e51f9fe3f210bb019ff79\\n\",\"ours\":\"21b620ac344f656e81a065841c71d7417cb583ce\",\"path\":\"theirs\\t\u0080\u0081\u0082\u0083\u0084\u0085\u0086\u0087\u0088\u0089\u008a\u008b\u008c\u008d\u008e\u008f\u0090\u0091\u0092\u0093\u0094\u0095\u0096\u0097\u0098\u0099\u009a\u009b\u009c\u009d\u009e\u009f.txt\",\"theirs\":\"2664f555f667e2149eca7223cc26b1aa97ea8c37\"},{\"can_edit\":true,\"merge_text\":\"<<<<<<< 12e0ec90386ed093032bd9e6ae7b9b21ded3ab0a\\nlocal \u542b\u5f15\u53f7 \\\"manual\\\".txt\\n=======\\nremote \u542b\u5f15\u53f7 \\\"manual\\\".txt\\n>>>>>>> 1fc3a977e26c25c9830e51f9fe3f210bb019ff79\\n\",\"ours\":\"c7e2c4688a3fdcbc21f93a06c6feae86517ce9cd\",\"path\":\"\u542b\u5f15\u53f7 \\\"manual\\\".txt\",\"theirs\":\"07effef8cb7d4bfd8556f218fd7d425892463c0b\"}],\"incoming\":\"1fc3a977e26c25c9830e51f9fe3f210bb019ff79\",\"local\":\"12e0ec90386ed093032bd9e6ae7b9b21ded3ab0a\",\"ok\":true}",
+      "[godot-kotlin] KotlinGitStatus shut down",
+      "[godot-kotlin] KotlinGitStatus factory: allocated=2 freed=2 live=0"
+    ]
+  },
+  "ignored-collision": {
+    "exit": 0,
+    "witness": [
+      "[godot-kotlin] KotlinGitStatus initialized",
+      "[godot-kotlin] KotlinGitStatus refused worktree conflict resolution: local write grant or Git preconditions failed",
+      "VCS_RESOLUTION {\"ok\":false}",
+      "[godot-kotlin] KotlinGitStatus shut down",
+      "[godot-kotlin] KotlinGitStatus factory: allocated=2 freed=2 live=0"
+    ]
+  },
+  "dynamic-resolution": {
+    "exit": 0,
+    "witness": [
+      "[godot-kotlin] KotlinGitStatus initialized",
+      "[godot-kotlin] KotlinGitStatus resolved authorized divergent branch",
+      "VCS_RESOLUTION {\"applied\":true,\"ok\":true}",
+      "[godot-kotlin] KotlinGitStatus shut down",
+      "[godot-kotlin] KotlinGitStatus factory: allocated=2 freed=2 live=0"
+    ]
+  },
+  "mixed-structural-preview": {
+    "exit": 0,
+    "witness": [
+      "[godot-kotlin] KotlinGitStatus initialized",
+      "VCS_RESOLUTION {\"applied\":false,\"conflicts\":[{\"can_edit\":false,\"ours\":\"\",\"ours_paths\":[\"original/new\u0085line.txt\"],\"path\":\"original/new\u0085line.txt\",\"structure\":\"Directory rename\",\"theirs\":\"\",\"theirs_paths\":[\"moved/new\u0085line.txt\"]},{\"can_edit\":true,\"merge_text\":\"<<<<<<< 0bcb589a880afe8f365f860bd9c95a6503086053\\nlocal text conflict\\n=======\\npeer text conflict\\n>>>>>>> 2f1b7909f7db117e91ae34fcdb635f4456bee500\\n\",\"ours\":\"6639b356ecfbd3db32175aabb59b9113d95fc55f\",\"path\":\"ours\\tchoice.txt\",\"theirs\":\"324942a8cfdd607bde33e8c37f7078c344912176\"}],\"incoming\":\"2f1b7909f7db117e91ae34fcdb635f4456bee500\",\"local\":\"0bcb589a880afe8f365f860bd9c95a6503086053\",\"ok\":true}",
+      "[godot-kotlin] KotlinGitStatus shut down",
+      "[godot-kotlin] KotlinGitStatus factory: allocated=2 freed=2 live=0"
+    ]
+  },
+  "mixed-structural-resolution": {
+    "exit": 0,
+    "witness": [
+      "[godot-kotlin] KotlinGitStatus initialized",
+      "[godot-kotlin] KotlinGitStatus resolved authorized divergent branch",
+      "VCS_RESOLUTION {\"applied\":true,\"ok\":true}",
+      "[godot-kotlin] KotlinGitStatus shut down",
+      "[godot-kotlin] KotlinGitStatus factory: allocated=2 freed=2 live=0"
+    ]
+  },
+  "carriage-return-path-refused": {
+    "exit": 0,
+    "witness": [
+      "[godot-kotlin] KotlinGitStatus initialized",
+      "[godot-kotlin] KotlinGitStatus refused worktree conflict resolution: local write grant or Git preconditions failed",
+      "VCS_RESOLUTION {\"ok\":false}",
+      "[godot-kotlin] KotlinGitStatus shut down",
+      "[godot-kotlin] KotlinGitStatus factory: allocated=2 freed=2 live=0"
+    ]
+  }
+}

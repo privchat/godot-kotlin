@@ -1,0 +1,4 @@
+member_shadow old=bypass new=KOTLIN_ANALYSIS_CODEEDIT declined answer_equal=True target=1 select buffer.kt 2
+extension_shadow old=bypass new=KOTLIN_ANALYSIS_CODEEDIT declined answer_equal=True target=1 select buffer.kt 2
+safe_call old=bypass new=bypass answer_equal=True target=1 select buffer.kt 2
+spaced_qualifier old=bypass new=bypass answer_equal=True target=1 select indexed-0.kt 3

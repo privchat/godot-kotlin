@@ -1,0 +1,10 @@
+positional old= new=KOTLIN_ANALYSIS_CODEEDIT selected indexed answer_equal=True expected=1 select indexed-0.kt 3
+named old= new=KOTLIN_ANALYSIS_CODEEDIT selected indexed answer_equal=True expected=1 select indexed-0.kt 3
+default old= new=KOTLIN_ANALYSIS_CODEEDIT selected indexed answer_equal=True expected=1 allDefault indexed-0.kt 4
+local_val old= new=KOTLIN_ANALYSIS_CODEEDIT selected indexed answer_equal=True expected=1 select indexed-0.kt 3
+computed_val old= new=KOTLIN_ANALYSIS_CODEEDIT declined answer_equal=True expected=1 select indexed-0.kt 3
+wrong_name old= new=KOTLIN_ANALYSIS_CODEEDIT declined answer_equal=True expected=no_answer
+unknown_package old= new= answer_equal=True expected=no_answer
+missing_required old= new=KOTLIN_ANALYSIS_CODEEDIT declined answer_equal=True expected=no_answer
+ambiguous old= new=KOTLIN_ANALYSIS_CODEEDIT declined answer_equal=True expected=no_answer
+legacy_import old=KOTLIN_ANALYSIS_CODEEDIT selected indexed new=KOTLIN_ANALYSIS_CODEEDIT selected indexed answer_equal=True expected=1 select indexed-0.kt 3
