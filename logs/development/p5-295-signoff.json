@@ -1,0 +1,136 @@
+{
+  "tested_commit": "64dbeae69a130cccf6d6a924195d597b5aa59bb7",
+  "engine": "Godot 4.8-beta2 official cafc17a19, macOS arm64",
+  "headless": true,
+  "ci": {
+    "passed": true,
+    "steps": 7,
+    "record": "logs/development/p5-295-ci.json",
+    "logs": [
+      {
+        "path": "logs/development/p5-295-ci/ci-dev-setup.log",
+        "sha256": "ea8696812b3c502a658b79777e63706b41e1da0c003a7854898a978e6a5dde3a"
+      },
+      {
+        "path": "logs/development/p5-295-ci/ci-dev-build.log",
+        "sha256": "0923b613f73e5908f12055dcb958029ad96be02b2fcb54076c8ead6c6dd157cc"
+      },
+      {
+        "path": "logs/development/p5-295-ci/ci-dev-verify-native-only.log",
+        "sha256": "1fdb137c81d47535d21191f19b2ad395369d3e1f3d40ea3888e0d3ff3762005f"
+      },
+      {
+        "path": "logs/development/p5-295-ci/ci-dev-check.log",
+        "sha256": "79d7cecf0d719b0f78973c1d3b49d1e4823bd68568a20b3da50ce75c30d702a7"
+      },
+      {
+        "path": "logs/development/p5-295-ci/ci-dev-export-macos.log",
+        "sha256": "0176c79e874de0cc5731a597510bacaad3e32ec63392b2dcdc2b98488f4f5088"
+      },
+      {
+        "path": "logs/development/p5-295-ci/ci-dev-export-macos-release.log",
+        "sha256": "91a0f2d0b5d7fff6bf02177c32985e98e2225bae2c008ee66ecf94105eea64dc"
+      },
+      {
+        "path": "logs/development/p5-295-ci/ci-demo-check.log",
+        "sha256": "3bf23eca99323fdcc85a5f29667a439dd5dda4c597f40d0d0a48d9c371e13bba"
+      }
+    ],
+    "seconds_total": 3313
+  },
+  "exports": {
+    "debug": {
+      "probe_count": 26,
+      "library_sha256": "407e2b387c2cbac796ecbd1640e7b668cd7e6be5f8d16c87d48e4396d971938f",
+      "record": {
+        "path": "logs/development/p5-295-debug-export.json",
+        "sha256": "3bc0a5a586260988a9d20462661d53817b21d856d24e95d836aaacc507f9d688"
+      },
+      "virtuals": {
+        "path": "logs/development/p5-295-debug-product-virtuals.log",
+        "sha256": "c3b1faee6f2aa4eed8d491a60f5023e67a0ec213c8e06f9e32e0c6700df5da3a"
+      },
+      "all_failures_zero": true,
+      "callables_balanced": true,
+      "cleanup_cells_zero": true,
+      "cross_variant_checks": "skipped: library 39d6ea4d95b140c0 against a deployed 67bd733d1f9bf642, project 7fead8f2f96379e9 against a current 72a4419291ae488a — re-export both variants after touching a source to keep the compare live"
+    },
+    "release": {
+      "probe_count": 26,
+      "library_sha256": "78fafba25bf3d1e9cf1d18bbc12ca3c33f892a32cb1ca5574e7c6f5da6b2157d",
+      "record": {
+        "path": "logs/development/p5-295-release-export.json",
+        "sha256": "013e26baa206e472718b9ecd2aa7817b6cee82090cd0ef620e05e15ca3b6da74"
+      },
+      "virtuals": {
+        "path": "logs/development/p5-295-release-product-virtuals.log",
+        "sha256": "950fa0ae33fc58d98f81a130d631c317076a5abaa8c2d014210e26e5c4fa2fe3"
+      },
+      "all_failures_zero": true,
+      "callables_balanced": true,
+      "cleanup_cells_zero": true,
+      "cross_variant_checks": "both variants exported from the current build and the current project"
+    },
+    "same_pck_sha256": "49038e4d3876ccd51c12e86328f01f55ea2dbe4f59c0e72c636f3d8591ecfef0",
+    "pck_bytes": 811992,
+    "packed_kotlin_sources": 0,
+    "deployed_kotlin_sources": 106
+  },
+  "targeted": {
+    "index_selection_after": {
+      "path": "logs/qoder-parity/p5295-index-selection-merged.log",
+      "sha256": "d09ae68f4959ab7d579dd99c25ab14c1fce40479e78bdfa0aa3eeafcbf03a0ec",
+      "cases": 11,
+      "checks": 107,
+      "failures": 0
+    },
+    "index_selection_before": {
+      "path": "logs/qoder-parity/p5295-index-selection-before-merged.log",
+      "sha256": "69c95de2a4427621c91f990b08ebe46f40d735af8db944f511c5dd17a340ad00",
+      "cases": 11,
+      "checks": 101,
+      "failures": 17
+    },
+    "compiler_control_after": {
+      "path": "logs/qoder-parity/p5295-host-repro-merged.log",
+      "sha256": "28b7e3e6457d7dd5c5dd32db95074328f6571396cb86913b12184ea7ab9cd66d",
+      "hosts": 2,
+      "failures": 0
+    },
+    "compiler_control_before": {
+      "path": "logs/qoder-parity/p5295-host-repro-red-merged.log",
+      "sha256": "0797cfcb2cb86d0857a95d12daf91734abb89a9a3deb071403e35b8ab7237f22",
+      "hosts": 1,
+      "failures": 1
+    },
+    "codeedit_full": {
+      "path": "logs/qoder-parity/p5295-k2-merged-codeedit.log",
+      "sha256": "77a4f8be2b44b4f648d350a3320b0add9ce888a175af23e6b456e6c39c0d88b8",
+      "engine_seconds": 866.3,
+      "total_seconds": 905.8
+    },
+    "codeedit_focus": {
+      "path": "logs/qoder-parity/p5295-caret-focus-codeedit.log",
+      "sha256": "c1d1b0c1174eb7c956bf5fe1512cc1c64728a0ee9acbf188d73b50b9d64d4af4",
+      "engine_seconds": 69.3,
+      "total_seconds": 106.7
+    },
+    "clean_copy_codeedit": {
+      "path": "logs/development/p5-295-clean-codeedit.log",
+      "sha256": "73e7926edccfcebad236987bbe9b89b497effbfced1d924edc0f6e02c49ccfe2",
+      "engine_seconds": 871.9,
+      "total_seconds": 913.0
+    },
+    "clean_copy_index_selection": {
+      "path": "logs/development/p5-295-ci-index-selection.json",
+      "sha256": "9b540290cc10b9b8a8a19d21662e246c6da58e5385ce5329ff1b8d93b39d746c"
+    }
+  },
+  "window_checks_skipped": true,
+  "remaining_gaps": [
+    "光标闭包本身超过 768 文件、128 层或 12 MiB 扩展档位时的索引策略",
+    "其他 Gradle 编译目标",
+    "未覆盖的外部源码集模型",
+    "窗口化 editor-workflow / editor-gui / editor-debug-panel / editor-build / editor-loop / editor-new-script 与 verify-macos-app：--headless 跳过，需真实窗口复验"
+  ]
+}
