@@ -171,9 +171,9 @@ func _run() -> void:
 					gitlink_ok = gitlink_ok and link_diff.count("Subproject commit ") == 4
 					for digit in ["1", "2", "3", "4"]:
 						gitlink_ok = gitlink_ok and ("Subproject commit " + digit.repeat(40)) in link_diff
-					eof_ok = link_diff.count("File: eof newline.txt") == 1
-					eof_ok = eof_ok and link_diff.count("same final content") == 2
-					eof_ok = eof_ok and link_diff.count("No newline at end of file") == 1
+					eof_ok = link_diff.count("File: eof newline.txt") == 1 and link_diff.count("File: eof no newline.txt") == 1
+					eof_ok = eof_ok and link_diff.count("same final content") == 2 and link_diff.count("second final content") == 2
+					eof_ok = eof_ok and link_diff.count("No newline at end of file") == 2
 	var mode := FileAccess.get_file_as_string("res://mutation_mode") if FileAccess.file_exists("res://mutation_mode") else ""
 	var reload_ok := false
 	var local_actions_ok := false
@@ -445,7 +445,8 @@ def prepare(project: Path, extension_dir: Path, positive: bool, *, gitlink_histo
     if gitlink_history:
         (project / "gitlink_history").touch()
         (project / "eof newline.txt").write_bytes(b"same final content")
-        git(project, "add", "--", "eof newline.txt")
+        (project / "eof no newline.txt").write_bytes(b"second final content\n")
+        git(project, "add", "--", "eof newline.txt", "eof no newline.txt")
         for name, digit in (("modules/changed", "1"), ("modules/deleted", "2")):
             git(project, "update-index", "--add", "--cacheinfo", "160000", digit * 40, name)
     (project / "shared.txt").write_text("baseline")
@@ -503,7 +504,8 @@ def prepare(project: Path, extension_dir: Path, positive: bool, *, gitlink_histo
         "commit", "-qm", "Copy committed files")
     if gitlink_history:
         (project / "eof newline.txt").write_bytes(b"same final content\n")
-        git(project, "add", "--", "eof newline.txt")
+        (project / "eof no newline.txt").write_bytes(b"second final content")
+        git(project, "add", "--", "eof newline.txt", "eof no newline.txt")
         git(project, "update-index", "--force-remove", "--", "modules/deleted")
         for name, digit in (("modules/changed", "3"), ('modules/added "新"', "4")):
             git(project, "update-index", "--add", "--cacheinfo", "160000", digit * 40, name)
