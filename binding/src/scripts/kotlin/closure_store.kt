@@ -776,3 +776,30 @@ internal inline fun continuationModuleOpaqueConditionalSelector(enabled: Boolean
 internal inline fun continuationModuleOpaqueConditionalArm(pick: Boolean, value: Int, hit: Long, miss: Long,
                                                            read: () -> Int, block: (Long) -> Long): Long =
     if ((if (pick) read() else value - 1) == 3) block(hit) else block(miss)
+
+internal inline fun continuationModuleShortCircuitIntRange(value: Int, first: Boolean, second: Boolean, third: Boolean,
+                                                            lower: Int, upper: Int, offset: Int,
+                                                            hit: Long, miss: Long, block: (Long) -> Long): Long =
+    when (value) {
+        in (if (first && (second || third)) lower - offset else lower + offset)..
+           (if (first && (second || third)) upper - offset else upper + offset) -> block(hit)
+        else -> block(miss)
+    }
+
+internal inline fun continuationModuleShortCircuitCharCase(base: Char, first: Boolean, second: Boolean, third: Boolean,
+                                                            label: Char, labelFirst: Boolean, labelSecond: Boolean,
+                                                            offset: Int, hit: Long, miss: Long,
+                                                            block: (Long) -> Long): Long =
+    when (if (first || (second && third)) base + offset else base - offset) {
+        (if (labelFirst && labelSecond) label + offset else label + 3) -> block(hit)
+        else -> block(miss)
+    }
+
+internal inline fun continuationModuleOpaqueShortCircuitSelector(pick: Boolean, value: Int, hit: Long, miss: Long,
+                                                                 choose: () -> Boolean, block: (Long) -> Long): Long =
+    if ((if (pick && choose()) value + 1 else value - 1) == 3) block(hit) else block(miss)
+
+internal inline fun continuationModuleOpaqueShortCircuitArm(pick: Boolean, alternate: Boolean, value: Int,
+                                                            hit: Long, miss: Long, read: () -> Int,
+                                                            block: (Long) -> Long): Long =
+    if ((if (pick || alternate) read() else value - 1) == 3) block(hit) else block(miss)

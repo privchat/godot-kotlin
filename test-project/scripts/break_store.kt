@@ -2544,6 +2544,60 @@ class BreakStore : GodotScript() {
         return first + second + third + fourth + calls + reads + armReads + count
     }
 
+    private fun continuationShortCircuitIntRangeScalar(value: Long): Long = value
+    private fun continuationShortCircuitCharCaseScalar(value: Long): Long = value
+    private fun continuationOpaqueShortCircuitSelectorScalar(value: Long): Long = value
+    private fun continuationOpaqueShortCircuitArmScalar(value: Long): Long = value
+
+    fun kotlin_continuation_short_circuit_value_locals(n: Long): Long {
+        val value = n.toInt()
+        var count = n
+        var calls = 0L
+        val first = continuationModuleShortCircuitIntRange(
+            value, n % 2L == 0L, n < 3L, n == 4L, 2, 6, 1, 11L, 13L,
+        ) { count ->
+            var delta = 2L
+            val subtotal = listOf(
+                run { calls += 1L; delta += 5L; count },
+                continuationShortCircuitIntRangeScalar(count + calls + delta),
+            ).sum()
+            subtotal
+        }
+        val second = continuationModuleShortCircuitCharCase(
+            'a' + value, n % 2L == 0L, n >= 3L, n == 5L, 'c', n < 4L, n != 3L, 1, 17L, 19L,
+        ) { count ->
+            var delta = 2L
+            val subtotal = listOf(
+                run { calls += 1L; delta += 5L; count },
+                continuationShortCircuitCharCaseScalar(count + calls + delta),
+            ).sum()
+            subtotal
+        }
+        var reads = 0L
+        val third = continuationModuleOpaqueShortCircuitSelector(
+            n % 2L == 0L, value, 23L, 29L, { reads += 1L; n < 5L },
+        ) { count ->
+            var delta = 2L
+            val subtotal = listOf(
+                run { calls += 1L; delta += 5L; count },
+                continuationOpaqueShortCircuitSelectorScalar(count + calls + delta),
+            ).sum()
+            subtotal
+        }
+        var armReads = 0L
+        val fourth = continuationModuleOpaqueShortCircuitArm(
+            n % 2L == 0L, n == 3L, value, 31L, 37L, { armReads += 1L; value + 1 },
+        ) { count ->
+            var delta = 2L
+            val subtotal = listOf(
+                run { calls += 1L; delta += 5L; count },
+                continuationOpaqueShortCircuitArmScalar(count + calls + delta),
+            ).sum()
+            subtotal
+        }
+        return first + second + third + fourth + calls + reads + armReads + count
+    }
+
 }
 
 private class ContinuationEqualitySubject(private val value: Int, private val onRead: () -> Unit) {

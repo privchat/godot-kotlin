@@ -9,6 +9,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Predicate;
 import java.util.regex.Pattern;
 import org.jetbrains.kotlin.backend.common.extensions.IrGenerationExtension;
 import org.jetbrains.kotlin.backend.common.extensions.IrPluginContext;
@@ -558,13 +559,9 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 var branches = choice.getBranches();
                 if (choice.getOrigin() != IrStatementOrigin.Companion.getIF() || branches.size() != 2 ||
                     !(branches.get(1) instanceof IrElseBranch)) return false;
-                var condition = branches.get(0).getCondition();
-                if (!condition.getType().equals(context.getIrBuiltIns().getBooleanType())) return false;
-                boolean directCondition = condition instanceof IrConst literal && literal.getValue() instanceof Boolean ||
-                    condition instanceof IrGetValue flag && parameters.contains(flag.getSymbol().getOwner());
                 // Check both arms independently. Kotlin still selects and
                 // evaluates just one arm in its original position.
-                return directCondition && branches.stream()
+                return isParameterBooleanGuard(branches.get(0).getCondition(), parameters) && branches.stream()
                     .allMatch(branch -> isRangeEndpoint(branch.getResult(), type, owner, parameters));
             }
             if (!(endpoint instanceof IrCall operation)) return false;
@@ -742,6 +739,14 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             return operand;
         }
 
+        private boolean isParameterBooleanGuard(IrExpression guard, List<IrValueParameter> parameters) {
+            if (!guard.getType().equals(context.getIrBuiltIns().getBooleanType())) return false;
+            if (guard instanceof IrGetValue read) return parameters.contains(read.getSymbol().getOwner());
+            if (guard instanceof IrConst constant) return constant.getValue() instanceof Boolean;
+            return guard instanceof IrWhen shortCircuit &&
+                isShortCircuitGuard(shortCircuit, operand -> isParameterBooleanGuard(operand, parameters));
+        }
+
         private boolean isPureBooleanGuard(IrExpression guard, IrCall enclosingCall) {
             if (!guard.getType().equals(context.getIrBuiltIns().getBooleanType())) return false;
             var parameters = enclosingCall.getSymbol().getOwner().getParameters();
@@ -767,17 +772,21 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 }
                 return isPrimitiveComparisonGuard(call, enclosingCall);
             }
-            if (!(guard instanceof IrWhen shortCircuit)) return false;
+            return guard instanceof IrWhen shortCircuit &&
+                isShortCircuitGuard(shortCircuit, operand -> isPureBooleanGuard(operand, enclosingCall));
+        }
+
+        private static boolean isShortCircuitGuard(IrWhen shortCircuit, Predicate<IrExpression> acceptsOperand) {
             var origin = shortCircuit.getOrigin();
             boolean and = origin == IrStatementOrigin.Companion.getANDAND();
             if (!and && origin != IrStatementOrigin.Companion.getOROR()) return false;
             var branches = shortCircuit.getBranches();
             if (branches.size() != 2 || !(branches.get(1) instanceof IrElseBranch) ||
-                !isPureBooleanGuard(branches.get(0).getCondition(), enclosingCall)) return false;
+                !acceptsOperand.test(branches.get(0).getCondition())) return false;
             var skipped = branches.get(and ? 1 : 0).getResult();
             var evaluated = branches.get(and ? 0 : 1).getResult();
             return skipped instanceof IrConst constant && Boolean.valueOf(!and).equals(constant.getValue()) &&
-                isPureBooleanGuard(evaluated, enclosingCall);
+                acceptsOperand.test(evaluated);
         }
 
         private boolean isPrimitiveComparisonGuard(IrCall call, IrCall enclosingCall) {
