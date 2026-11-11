@@ -787,6 +787,7 @@ def verify_selected_untracked_directory(engine, scratch, extension_dir):
 # Horizontal tab and line feed have their own transport fixtures.
 ASCII_CONTROL_CODES = tuple(code for code in range(1, 32) if code not in (9, 10)) + (127,)
 ASCII_CONTROL_REMOTE_NAME = "transport" + "".join(chr(code) for code in ASCII_CONTROL_CODES) + ".git"
+C1_CONTROL_REMOTE_NAME = "transport" + "".join(chr(code) for code in range(0x80, 0xA0)) + ".git"
 
 
 def verify_transport(engine, scratch, extension_dir, *, bare_name="transport.git"):
@@ -812,6 +813,7 @@ def verify_transport(engine, scratch, extension_dir, *, bare_name="transport.git
     newline_path = "\n" in bare_name
     unicode_lines = "\u2028" in bare_name or "\u2029" in bare_name
     ascii_controls = bare_name == ASCII_CONTROL_REMOTE_NAME
+    c1_controls = bare_name == C1_CONTROL_REMOTE_NAME
 
     def action(case, label, expected, *, grant=True, remote=bare):
         (project / "transport_action").write_text(label)
@@ -870,7 +872,8 @@ def verify_transport(engine, scratch, extension_dir, *, bare_name="transport.git
                              ("next-line-control-path-refused", "line\u0085remote.git")):
             rejected = scratch / unsafe
             git(scratch, "init", "--bare", "-q", str(rejected))
-            git(project, "config", "remote.transfer.url", rejected.resolve().as_uri())
+            literal_url = rejected.resolve().as_uri().replace("%C2%81", "\u0081").replace("%C2%85", "\u0085")
+            git(project, "config", "remote.transfer.url", literal_url)
             action(case, "Push", "refused push:", remote=rejected)
             assert git(rejected, "for-each-ref", "--format=%(refname)") == ""
         git(project, "config", "remote.transfer.url", approved)
@@ -933,6 +936,21 @@ def verify_transport(engine, scratch, extension_dir, *, bare_name="transport.git
             ("lowercase-delete-refused", approved.replace("%7F", "%7f")),
             ("double-encoded-delete-refused", approved.replace("%7F", "%257F")),
             ("encoded-nul-refused", approved.replace("%01", "%00")),
+            ("encoded-separator-refused", approved.replace("/transport", "%2Ftransport", 1)),
+        ):
+            git(project, "config", "remote.transfer.url", url)
+            action(case, "Push", "refused push:")
+        git(project, "config", "remote.transfer.url", approved)
+    if c1_controls:
+        approved = bare.resolve().as_uri()
+        assert all(f"%C2%{code:02X}" in approved for code in range(0x80, 0xA0))
+        for case, url in (
+            ("literal-c1-refused", approved.replace("%C2%81", "\u0081")),
+            ("literal-next-line-refused", approved.replace("%C2%85", "\u0085")),
+            ("lowercase-utf8-refused", approved.replace("%C2%8F", "%c2%8f")),
+            ("double-encoded-c1-refused", approved.replace("%C2%81", "%25C2%2581")),
+            ("invalid-utf8-refused", approved.replace("%C2%81", "%FF")),
+            ("encoded-nul-refused", approved.replace("%C2%81", "%00")),
             ("encoded-separator-refused", approved.replace("/transport", "%2Ftransport", 1)),
         ):
             git(project, "config", "remote.transfer.url", url)
@@ -1096,6 +1114,10 @@ def main() -> int:
         (control_scratch / "home").mkdir(parents=True)
         control_transport = verify_transport(engine, control_scratch, args.extension_dir,
                                              bare_name=ASCII_CONTROL_REMOTE_NAME)
+        c1_scratch = scratch / "c1-control-file-remote"
+        (c1_scratch / "home").mkdir(parents=True)
+        c1_transport = verify_transport(engine, c1_scratch, args.extension_dir,
+                                        bare_name=C1_CONTROL_REMOTE_NAME)
         assert not list(scratch.rglob(FILE_SHELL_MARKER)), "file URL triggered shell substitution"
         untracked_preview = verify_untracked_preview(engine, scratch, args.extension_dir)
         selected_untracked = verify_selected_untracked_file(engine, scratch, args.extension_dir)
@@ -1161,6 +1183,7 @@ def main() -> int:
         "file_remote_encoded_newline_transport": newline_transport,
         "file_remote_encoded_unicode_lines_transport": unicode_lines_transport,
         "file_remote_encoded_ascii_controls_transport": control_transport,
+        "file_remote_encoded_c1_controls_transport": c1_transport,
         "runs": {
             name: {"exit": result["exit"], "witness": [
                 line for line in result["output"].splitlines() if line.startswith(("VCS_", "[godot-kotlin] KotlinGitStatus", "ERROR:"))
