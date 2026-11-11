@@ -38,6 +38,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_analysis_cross_lookup", "locals")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisaliaslookup":
 		call_deferred("_kotlin_analysis_cross_lookup", "alias")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbinaryhyphenlookup":
+		call_deferred("_p5290_binary_hyphen_lookup")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisqualifiedlookup":
 		call_deferred("_kotlin_analysis_cross_lookup", "qualified")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisdefaultlookup":
@@ -6407,6 +6409,64 @@ class DebugStore : GodotScript() {
 			dialog.hide()
 	print("KOTLIN_COMPILER_BINARY_SOURCE transform_overload=", results[0], " plain_overload=", results[1])
 	return results == [true, true]
+
+func _p5290_binary_hyphen_lookup() -> void:
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var path := "res://scripts/debug_store.kt"
+	get_editor_interface().edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := get_editor_interface().get_script_editor().get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "hyphenated library CodeEdit unavailable")
+	if editor == null:
+		get_tree().quit(failures)
+		return
+	var original := editor.text
+	var source := """package test.project
+import p5290.external.`format-label` as FormatAlias
+import p5290.external.`item-count` as CountAlias
+import p5290.external.`P5290-Model` as ModelAlias
+fun inspect() {
+	val numeric = "one".FormatAlias(7)
+	val textual = "two".FormatAlias("value")
+	val count = "three".CountAlias
+	val model = ModelAlias("value")
+}
+"""
+	var base := get_editor_interface().get_base_control()
+	var results := []
+	editor.text = source
+	for witness in [
+		[5, "FormatAlias", "fun String.`format-label`(value: Int)"],
+		[6, "FormatAlias", "fun String."],
+		[7, "CountAlias", "val String.`item-count`: Int"],
+		[8, "ModelAlias", "data class `P5290-Model`(val label: String)"],
+	]:
+		var row: int = witness[0]
+		var symbol: String = witness[1]
+		var expected: String = witness[2]
+		editor.symbol_lookup.emit(symbol, row, editor.get_line(row).find(symbol) + 1)
+		results.append(await _until_ms(func():
+			var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
+			if dialog == null or not dialog.visible or dialog.title != "library/external/attached/p5290/External.kt":
+				return false
+			var code := dialog.get_node_or_null("KotlinSourceCode") as CodeEdit
+			if code == null or code.editable or not code.get_line(code.get_caret_line()).begins_with(expected):
+				return false
+			var line := code.get_caret_line()
+			return row != 6 or (code.get_line(line + 1).strip_edges() == "`format-label`("
+				and code.get_line(line + 2).strip_edges() == "value: String,")
+		, 19500))
+		var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
+		if dialog != null:
+			dialog.hide()
+	_check(results == [true, true, true, true], "hyphenated library lookup missed the exact declaration")
+	print("KOTLIN_COMPILER_HYPHENATED_SOURCE int_overload=", results[0], " string_overload=", results[1],
+		" property=", results[2], " constructor=", results[3])
+	editor.text = original
+	editor.tag_saved_version()
+	get_tree().quit(failures)
 
 func _p5233_attached_library_lookup(editor: CodeEdit) -> bool:
 	var source := """package test.project
