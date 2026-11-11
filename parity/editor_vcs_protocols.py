@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import pwd
+import re
 import shutil
 import socket
 import subprocess
@@ -396,6 +397,15 @@ func _run() -> void:
 '''
 
 
+def escape_resolution_log_controls(match):
+    token = match[0]
+    if token == r"\v":
+        return r"\u000B"
+    if len(token) == 1:
+        return f"\\u{ord(token):04X}"
+    return token
+
+
 def check_conflict_resolution(engine, scratch, extension, *, refused_control=None):
     prefix = f"resolution-control-{ord(refused_control)}" if refused_control else "resolution"
     project = initialize(scratch, extension, f"{prefix}-client")
@@ -454,9 +464,13 @@ def check_conflict_resolution(engine, scratch, extension, *, refused_control=Non
         file_bytes = files()
         result = run(engine, project, "--editor", write=write, remote_root=bare, launch_options=options)
         marker = next(line for line in result["output"].split("\n") if line.startswith("VCS_RESOLUTION "))
-        response = json.loads(marker.removeprefix("VCS_RESOLUTION "))
+        # Godot's JSON stringify emits raw C0 bytes and the C-style vertical tab escape.
+        # Preserve the exact response values while producing portable JSON witnesses.
+        encoded = re.sub(r"\\.|[\x00-\x1f\x7f-\x9f]", escape_resolution_log_controls, marker)
+        response = json.loads(encoded.removeprefix("VCS_RESOLUTION "))
         assert response["ok"] == ok and response.get("applied", False) == applied, response
-        results[case] = witness(result, "VCS_RESOLUTION ", marker, allocations=2)
+        normalized = {**result, "output": result["output"].replace(marker, encoded, 1)}
+        results[case] = witness(normalized, "VCS_RESOLUTION ", encoded, allocations=2)
         assert not (project / ".git/MERGE_HEAD").exists()
         assert not list((project / ".git").glob("kotlin-merge-*"))
         assert git(project, "ls-files", "--unmerged") == ""
