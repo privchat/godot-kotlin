@@ -1393,6 +1393,8 @@ fun exactInt64InspectorKind(type: String): String? = when (type) {
     "List<List<Long?>>" -> "rows"
     "Map<String, Long?>" -> "string_map"
     "Map<Long, Long?>" -> "key_map"
+    "Map<String, List<Long?>>" -> "string_row_map"
+    "Map<Long, List<Long?>>" -> "key_row_map"
     else -> {
         if (nullableEngineEnumRowsElement(type) != null) "rows" else {
             val element = containerElementType(type)
@@ -6039,7 +6041,7 @@ fun parseExportProperty(c: Cursor, writable: Boolean, baseType: String, export: 
     }
     if (exactInt64Inspector && (!writable || exactInt64InspectorKind(declared) == null)) {
         c.failAt(nameToken, "exactInt64Inspector requires a writable nullable Int64 list, row list, " +
-            "String/Int64-key nullable Int64 map, or nullable generated enum list/rows or String/Int64-key map")
+            "String/Int64-key nullable Int64 map or row map, or nullable generated enum list/rows or String/Int64-key map")
         return null
     }
     val range = if (exactInt64Option || valueRowsOption) "" else readExportRange(c, export)

@@ -1769,10 +1769,22 @@ func _bounded_nullable_boolean_rows() -> void:
 	_check(exact and detached and limits and refused,
 		"nested nullable Boolean rows lost shape, isolation, limits or refusal")
 
+func _exact_int64_row_map_metadata() -> void:
+	var resource := Resource.new()
+	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
+	var expected := {"editableNamedLongRowMap": "godot_kotlin:nullable_int64_string_row_map",
+		"editableIndexedLongRowMap": "godot_kotlin:nullable_int64_key_row_map"}
+	for info in resource.get_property_list():
+		if info.name in expected and info.hint_string == expected[info.name] and (int(info.usage) & (PROPERTY_USAGE_STORAGE | PROPERTY_USAGE_EDITOR)) == PROPERTY_USAGE_STORAGE:
+			expected.erase(info.name)
+	var storage_only := expected.is_empty()
+	print("EXTENSION_EXACT_INT64_ROW_MAPS storage_only=", storage_only)
+	_check(storage_only, "nullable Int64 row-map Inspector opt-in changed storage metadata")
+
 func _bounded_nullable_long_row_map() -> void:
 	var resource := Resource.new()
 	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
-	var name := &"namedNullableLongRowStorage"
+	var name := &"editableNamedLongRowMap"
 	var low := -9223372036854775807 - 1
 	var high := 9223372036854775807
 	var shared := [low, null, high]
@@ -1850,7 +1862,7 @@ func _bounded_nullable_long_row_map() -> void:
 func _bounded_int_key_nullable_long_row_map() -> void:
 	var resource := Resource.new()
 	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
-	var name := &"indexedNullableLongRowStorage"
+	var name := &"editableIndexedLongRowMap"
 	var low := -9223372036854775807 - 1
 	var high := 9223372036854775807
 	var shared := [low, null, high]
@@ -2651,6 +2663,7 @@ func _enum_resource() -> void:
 	_bounded_nullable_string_rows()
 	_bounded_nullable_boolean_rows()
 	_bounded_long_row_map()
+	_exact_int64_row_map_metadata()
 	_bounded_nullable_long_row_map()
 	_bounded_int_key_nullable_long_row_map()
 	_bounded_nullable_enum_row_maps()

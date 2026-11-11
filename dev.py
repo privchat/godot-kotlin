@@ -1524,6 +1524,10 @@ class WrongSyntaxHighlightingArgument : GodotScript() {
      "    @Export(exactInt64Inspector = true) var rows: Map<Long, Int?> = mapOf()\n"
      "}\n",
      "exactInt64Inspector requires a writable nullable Int64 list"),
+    ("exact-int64-row-map-inspector-read-only",
+     "class TmpExactInt64RowMapReadOnly : GodotScript() {\n"
+     "    @Export(exactInt64Inspector = true) val rows: Map<Long, List<Long?>> = mapOf()\n"
+     "}\n", "exactInt64Inspector requires a writable nullable Int64 list"),
     ("exact-int64-inspector-wrong-row-type",
      "class TmpExactInt64WrongRowType : GodotScript() {\n"
      "    @Export(exactInt64Inspector = true) var rows: List<List<Long>> = listOf()\n"

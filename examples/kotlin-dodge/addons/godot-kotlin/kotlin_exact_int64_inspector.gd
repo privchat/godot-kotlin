@@ -5,6 +5,8 @@ const INT64_LIST_HINT := "godot_kotlin:nullable_int64_list"
 const INT64_ROWS_HINT := "godot_kotlin:nullable_int64_rows"
 const INT64_STRING_MAP_HINT := "godot_kotlin:nullable_int64_string_map"
 const INT64_KEY_MAP_HINT := "godot_kotlin:nullable_int64_key_map"
+const INT64_STRING_ROW_MAP_HINT := "godot_kotlin:nullable_int64_string_row_map"
+const INT64_KEY_ROW_MAP_HINT := "godot_kotlin:nullable_int64_key_row_map"
 # Each entry stores [boolean_cells, nullable_cells].
 const VALUE_ROWS_HINTS := {
 	"godot_kotlin:nullable_boolean_rows": [true, true],
@@ -34,6 +36,8 @@ func _parse_begin(object: Object) -> void:
 			add_property_editor(info.name, ExactIntegerMap.new(false), false, label)
 		elif info.type == TYPE_DICTIONARY and info.hint_string == INT64_KEY_MAP_HINT:
 			add_property_editor(info.name, ExactIntegerMap.new(true), false, label)
+		elif info.type == TYPE_DICTIONARY and info.hint_string in [INT64_STRING_ROW_MAP_HINT, INT64_KEY_ROW_MAP_HINT]:
+			add_property_editor(info.name, ExactIntegerMap.new(info.hint_string == INT64_KEY_ROW_MAP_HINT, true), false, label)
 
 class ExactIntegerProperty extends EditorProperty:
 	const MAX_ROWS := 256
@@ -83,6 +87,23 @@ class ExactIntegerProperty extends EditorProperty:
 				return null
 			values.append(number)
 		return values
+
+
+	func _format_integer_row(row: Variant) -> String:
+		if not row is Array or row.size() > MAX_ROWS:
+			return ""
+		var cells := PackedStringArray()
+		for cell in row:
+			if cell != null and typeof(cell) != TYPE_INT:
+				return ""
+			cells.append("null" if cell == null else str(cell))
+		return "[" + ", ".join(cells) + "]"
+
+	func _parse_integer_row(row: String, label: String) -> Variant:
+		if not row.begins_with("[") or not row.ends_with("]"):
+			_report("%s must use one bracketed row." % label)
+			return null
+		return _parse_cells(row.substr(1, row.length() - 2), label)
 
 
 class ExactIntegerList extends ExactIntegerProperty:
@@ -172,13 +193,10 @@ class ExactIntegerRows extends ExactIntegerMultiline:
 		var length := 0
 		if _bounded:
 			for row in values:
-				if not row is Array or row.size() > MAX_ROWS:
+				var text := _format_integer_row(row)
+				if text.is_empty():
 					_bounded = false
 					break
-				var cells := PackedStringArray()
-				for cell in row:
-					cells.append("null" if cell == null else str(cell))
-				var text := "[" + ", ".join(cells) + "]"
 				length += text.length() + (0 if lines.is_empty() else 1)
 				if length > MAX_TEXT:
 					_bounded = false
@@ -205,10 +223,7 @@ class ExactIntegerRows extends ExactIntegerMultiline:
 				return
 			for index in range(lines.size()):
 				var row := lines[index].strip_edges()
-				if not row.begins_with("[") or not row.ends_with("]"):
-					_report("Line %d must use one bracketed row." % (index + 1))
-					return
-				var cells: Variant = _parse_cells(row.substr(1, row.length() - 2), "Row %d" % (index + 1))
+				var cells: Variant = _parse_integer_row(row, "Row %d" % (index + 1))
 				if cells == null:
 					return
 				values.append(cells)
@@ -320,13 +335,20 @@ class ValueRows extends ExactIntegerMultiline:
 
 class ExactIntegerMap extends ExactIntegerMultiline:
 	var _integer_keys: bool
+	var _row_values: bool
 
-	func _init(integer_keys: bool) -> void:
+	func _init(integer_keys: bool, row_values: bool = false) -> void:
 		_integer_keys = integer_keys
+		_row_values = row_values
 		var kind := "KeyMap" if integer_keys else "StringMap"
 		var placeholder := "1: 0\n2: null" if integer_keys else '"name": 0\n"unset": null'
 		var tooltip := ("Enter one signed 64-bit integer key and a signed 64-bit integer or null per line."
 			if integer_keys else "Enter one quoted string key and a signed 64-bit integer or null per line.")
+		if _row_values:
+			kind = "KeyRowMap" if _integer_keys else "StringRowMap"
+			placeholder = "1: [0, null]\n2: []" if _integer_keys else '"name": [0, null]\n"unset": []'
+			var key_kind := "a signed 64-bit integer" if _integer_keys else "a quoted string"
+			tooltip = "Enter %s key and a bracketed row of signed 64-bit integers or null per line." % key_kind
 		_configure(kind, placeholder, tooltip)
 
 	func _update_property() -> void:
@@ -338,7 +360,11 @@ class ExactIntegerMap extends ExactIntegerMultiline:
 			for key in values:
 				var value: Variant = values[key]
 				var key_text := str(key) if _integer_keys else JSON.stringify(key)
-				var row := "%s: %s" % [key_text, "null" if value == null else str(value)]
+				var value_text := _format_integer_row(value) if _row_values else ("null" if value == null else str(value))
+				if _row_values and value_text.is_empty():
+					_bounded = false
+					break
+				var row := "%s: %s" % [key_text, value_text]
 				length += row.length() + (0 if lines.is_empty() else 1)
 				if length > MAX_TEXT:
 					_bounded = false
@@ -346,7 +372,9 @@ class ExactIntegerMap extends ExactIntegerMultiline:
 				lines.append(row)
 		_field.text = "\n".join(lines) if _bounded else ""
 		_set_read_only(is_read_only())
-		_report("" if _bounded else "This field can edit at most %d entries and %d characters." % [MAX_ROWS, MAX_TEXT])
+		var limit := ("This field can edit at most %d entries, %d cells per row and %d characters." % [MAX_ROWS, MAX_ROWS, MAX_TEXT]
+			if _row_values else "This field can edit at most %d entries and %d characters." % [MAX_ROWS, MAX_TEXT])
+		_report("" if _bounded else limit)
 
 	func _submit() -> void:
 		if not _bounded or is_read_only():
@@ -355,9 +383,7 @@ class ExactIntegerMap extends ExactIntegerMultiline:
 		if text.length() > MAX_TEXT:
 			_report("The map exceeds %d characters." % MAX_TEXT)
 			return
-		var int_values: Dictionary[int, Variant] = {}
-		var string_values: Dictionary[String, Variant] = {}
-		var values: Dictionary = int_values if _integer_keys else string_values
+		var values := _empty_values()
 		var trimmed := text.strip_edges()
 		if not trimmed.is_empty():
 			var lines := trimmed.split("\n", true, MAX_ROWS)
@@ -387,13 +413,28 @@ class ExactIntegerMap extends ExactIntegerMultiline:
 				if values.has(key):
 					_report("Line %d repeats a key." % (index + 1))
 					return
-				var number: Variant = _int64(token) if token != "null" else null
-				if number == null and token != "null":
-					_report("Line %d must use a signed 64-bit integer or null." % (index + 1))
-					return
-				values[key] = number
+				if _row_values:
+					var row: Variant = _parse_integer_row(token, "Row %d" % (index + 1))
+					if row == null:
+						return
+					values[key] = row
+				else:
+					var number: Variant = _int64(token) if token != "null" else null
+					if number == null and token != "null":
+						_report("Line %d must use a signed 64-bit integer or null." % (index + 1))
+						return
+					values[key] = number
 		_report("")
 		emit_changed(get_edited_property(), values)
+
+	func _empty_values() -> Dictionary:
+		if _row_values:
+			var int_rows: Dictionary[int, Array] = {}
+			var string_rows: Dictionary[String, Array] = {}
+			return int_rows if _integer_keys else string_rows
+		var int_values: Dictionary[int, Variant] = {}
+		var string_values: Dictionary[String, Variant] = {}
+		return int_values if _integer_keys else string_values
 
 	func _closing_quote(text: String) -> int:
 		if not text.begins_with('"'):

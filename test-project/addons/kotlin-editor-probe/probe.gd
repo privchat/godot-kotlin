@@ -1850,6 +1850,121 @@ func _verify_exact_int64_enum_key_map_inspector() -> void:
 	_check(mounted and stock_hidden and exact and refused and undo and redo and persisted and cleaned,
 		"exact generated enum and bitfield key map edit, refusal, undo/redo, persistence or cleanup failed")
 
+func _verify_exact_int64_row_map_inspector() -> void:
+	var resource := Resource.new()
+	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
+	var low := -9223372036854775807 - 1
+	var high := 9223372036854775807
+	var adjacent := 9007199254740992
+	var quoted_key := "a:\"行🎮\\\n"
+	var initials := {
+		"editableNamedLongRowMap": {"行🎮": [-17, null, high], "": []},
+		"editableIndexedLongRowMap": {-17: [-17, null, high], 0: []},
+	}
+	var expected := {
+		"editableNamedLongRowMap": {quoted_key: [low, null, high], "": []},
+		"editableIndexedLongRowMap": {adjacent: [low, null], adjacent + 1: [high], low: [], high: [adjacent + 1]},
+	}
+	EditorInterface.inspect_object(resource)
+	await _until(func(): return _inspector_property("editableNamedLongRowMap") != null and _inspector_property("editableIndexedLongRowMap") != null)
+	var mounted := true
+	var exact := true
+	var refused := true
+	var undo := true
+	var redo := true
+	var cleared := true
+	var bounded := true
+	var control_ids: Array[int] = []
+	var manager := get_undo_redo()
+	for name in initials:
+		var integer_keys: bool = name == "editableIndexedLongRowMap"
+		var key_type := TYPE_INT if integer_keys else TYPE_STRING
+		var kind := "KeyRowMap" if integer_keys else "StringRowMap"
+		var property := _inspector_property(name)
+		var field := property.find_child("KotlinExactInt64" + kind, true, false) as TextEdit if property != null else null
+		var apply := property.find_child("KotlinApplyExactInt64" + kind, true, false) as Button if property != null else null
+		var initial_text := '-17: [-17, null, %d]\n0: []' % high if integer_keys else '"行🎮": [-17, null, %d]\n"": []' % high
+		mounted = mounted and field != null and apply != null and field.text == initial_text and resource.get(name) == initials[name]
+		if field == null or apply == null:
+			continue
+		control_ids.append(field.get_instance_id())
+		var key := "1" if integer_keys else '"row"'
+		var cells := PackedStringArray()
+		cells.resize(257)
+		cells.fill("null")
+		var too_many_rows := PackedStringArray()
+		for index in range(257):
+			too_many_rows.append((str(index) if integer_keys else JSON.stringify(str(index))) + ": []")
+		var invalid := [key + ": null", key + ": [[1]]", key + ": [1,]", key + ": [true]",
+			key + ": [1e3]", key + ": [9223372036854775808]", key + ": [-9223372036854775809]",
+			key + ": [" + ",".join(cells) + "]", "\n".join(too_many_rows), "x".repeat(8193)]
+		if integer_keys:
+			invalid.append_array(["9223372036854775808: []", "-9223372036854775809: []", "1.0: []", "0: []\n-0: []"])
+		else:
+			var slash := String.chr(92)
+			invalid.append_array(['row: []', '"a": []\n"' + slash + 'u0061": []', '"' + slash + 'u0000": []', '"' + slash + 'uD800": []'])
+		for bad in invalid:
+			field.text = bad
+			apply.pressed.emit()
+			refused = refused and resource.get(name) == initials[name]
+		var text: String
+		if integer_keys:
+			text = "%d: [%d, null]\n%d: [%d]\n%d: []\n%d: [%d]" % [adjacent, low, adjacent + 1, high, low, high, adjacent + 1]
+		else:
+			text = '%s: [%d, null, %d]\n"": []' % [JSON.stringify(quoted_key), low, high]
+		field.text = text
+		apply.pressed.emit()
+		var edited: Variant = resource.get(name)
+		exact = (exact and edited is Dictionary and edited == expected[name]
+			and edited.get_typed_key_builtin() == key_type and edited.get_typed_value_builtin() == TYPE_ARRAY
+			and edited[adjacent if integer_keys else quoted_key].get_typed_builtin() == TYPE_NIL
+			and resource.get_script().get_property_default_value(name) == initials[name])
+		var history := manager.get_history_undo_redo(manager.get_object_history_id(resource))
+		if history != null and history.has_undo():
+			history.undo()
+			undo = undo and resource.get(name) == initials[name]
+			history.redo()
+			redo = redo and resource.get(name) == expected[name]
+		else:
+			undo = false
+			redo = false
+		field.text = ""
+		apply.pressed.emit()
+		var empty: Variant = resource.get(name)
+		cleared = (cleared and empty is Dictionary and empty.is_empty()
+			and empty.get_typed_key_builtin() == key_type and empty.get_typed_value_builtin() == TYPE_ARRAY)
+		var int_rows: Dictionary[int, Array] = {}
+		var string_rows: Dictionary[String, Array] = {}
+		var large: Dictionary = int_rows if integer_keys else string_rows
+		for index in range(256):
+			large[index if integer_keys else str(index)] = [low, high]
+		resource.set(name, large)
+		property.update_property()
+		bounded = bounded and not field.editable and apply.disabled
+		resource.set(name, initials[name])
+		property.update_property()
+		field.text = text
+		apply.pressed.emit()
+	var path := "user://p5-290-int64-row-map-inspector-%d.tres" % OS.get_process_id()
+	var saved := ResourceSaver.save(resource, path) == OK
+	var loaded := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) if saved else null
+	var persisted: bool = loaded != null
+	for name in expected:
+		if not persisted:
+			break
+		var stored: Variant = loaded.get(name)
+		var key_type := TYPE_INT if name == "editableIndexedLongRowMap" else TYPE_STRING
+		persisted = (stored == expected[name] and stored.get_typed_key_builtin() == key_type
+			and stored.get_typed_value_builtin() == TYPE_ARRAY)
+	var deleted := saved and DirAccess.remove_absolute(path) == OK
+	EditorInterface.inspect_object(null)
+	await _frames(4)
+	var cleaned := deleted and control_ids.size() == 2 and control_ids.all(func(id): return not is_instance_id_valid(id))
+	print("EDITOR_EXACT_INT64_ROW_MAPS mounted=", mounted, " exact=", exact, " refused=", refused,
+		" undo=", undo, " redo=", redo, " cleared=", cleared, " bounded=", bounded, " persisted=", persisted, " cleaned=", cleaned)
+	_check(mounted and exact and refused and undo and redo and cleared and bounded and persisted and cleaned,
+		"nullable Int64 row-map Inspector edit, refusal, bounds, undo/redo, persistence or cleanup failed")
+
 func _verify_exact_int64_enum_rows_inspector() -> void:
 	var resource := Resource.new()
 	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
@@ -2097,6 +2212,7 @@ func _verify() -> void:
 		await _verify_exact_int64_enum_map_inspector()
 		await _verify_exact_int64_enum_key_map_inspector()
 		await _verify_exact_int64_enum_rows_inspector()
+		await _verify_exact_int64_row_map_inspector()
 		await _verify_value_rows_inspector(true)
 		await _verify_value_rows_inspector(false)
 		_verify_container_literal_defaults()
