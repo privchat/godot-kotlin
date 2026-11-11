@@ -1540,6 +1540,14 @@ class WrongSyntaxHighlightingArgument : GodotScript() {
      "    @Export(exactInt64Inspector = true) var rows: Map<Long, GodotError> = mapOf()\n"
      "}\n",
      "exactInt64Inspector requires a writable nullable Int64 list"),
+    ("nested-enum-rows-export-wrong-owner",
+     "class TmpNestedEnumRowsWrongOwner : GodotScript() {\n"
+     "    @Export(exactInt64Inspector = true) var rows: List<List<GodotError?>> = listOf(listOf(ImageFormatLoader.LoaderFlags.CONVERT_COLORS))\n"
+     "}\n", "must name a constant as `GodotError.<CONSTANT>`"),
+    ("nested-enum-rows-export-too-many-rows",
+     "class TmpNestedEnumRowsTooMany : GodotScript() {\n"
+     "    @Export var rows: List<List<GodotError?>> = listOf(" + ", ".join("listOf(null)" for _ in range(257)) + ")\n"
+     "}\n", "exceeds 256 entries"),
     ("audio-stream-parameters-wrong-callback",
      "class TmpAudioStreamWrongCallback : GodotScript() {\n"
      "    fun kotlin_parameters(): AudioStreamParameters = error(\"unreachable\")\n"

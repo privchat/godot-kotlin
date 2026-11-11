@@ -1586,9 +1586,10 @@ func _verify_exact_int64_rows_inspector() -> void:
 	var name := &"exactIntegerRows"
 	var inspector := EditorInterface.get_inspector()
 	EditorInterface.inspect_object(resource)
-	await _until(func(): return inspector.find_child("KotlinExactInt64Rows", true, false) != null)
-	var field := inspector.find_child("KotlinExactInt64Rows", true, false) as TextEdit
-	var apply := inspector.find_child("KotlinApplyExactInt64Rows", true, false) as Button
+	await _until(func(): return _inspector_property("exactIntegerRows") != null)
+	var rows_property := _inspector_property("exactIntegerRows")
+	var field := rows_property.find_child("KotlinExactInt64Rows", true, false) as TextEdit if rows_property != null else null
+	var apply := rows_property.find_child("KotlinApplyExactInt64Rows", true, false) as Button if rows_property != null else null
 	var mounted: bool = (field != null and apply != null and field.text == "[9007199254740992, null]\n[]\n[null]"
 		and resource.get(name) == initial)
 	if not mounted:
@@ -1839,6 +1840,70 @@ func _verify_exact_int64_enum_key_map_inspector() -> void:
 	_check(mounted and stock_hidden and exact and refused and undo and redo and persisted and cleaned,
 		"exact generated enum and bitfield key map edit, refusal, undo/redo, persistence or cleanup failed")
 
+func _verify_exact_int64_enum_rows_inspector() -> void:
+	var resource := Resource.new()
+	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
+	var mask := ImageFormatLoader.FLAG_CONVERT_COLORS | ImageFormatLoader.FLAG_FORCE_LINEAR
+	var low := -9223372036854775807 - 1
+	var high := 9223372036854775807
+	var adjacent := 9007199254740992
+	var initials := {"exactEnumRows": [[ERR_BUSY, null], [], [null]], "exactFlagRows": [[mask, null], [], [null]]}
+	var values := {"exactEnumRows": [[ERR_UNAVAILABLE, high], [], [null, low, adjacent + 1]],
+		"exactFlagRows": [[mask, low], [], [null, high, adjacent]]}
+	var inspector := EditorInterface.get_inspector()
+	EditorInterface.inspect_object(resource)
+	await _until(func(): return _inspector_property("exactEnumRows") != null and _inspector_property("exactFlagRows") != null)
+	var rows := _property_rows(inspector)
+	var stock_hidden := not rows.has("nullableIndexedErrors") and not rows.has("nullableIndexedFlags")
+	var mounted := true
+	var exact := true
+	var refused := true
+	var undo := true
+	var redo := true
+	var control_ids: Array[int] = []
+	var manager := get_undo_redo()
+	for name in initials:
+		var property := _inspector_property(name)
+		var field := property.find_child("KotlinExactInt64Rows", true, false) as TextEdit if property != null else null
+		var apply := property.find_child("KotlinApplyExactInt64Rows", true, false) as Button if property != null else null
+		var initial_text := "[%d, null]\n[]\n[null]" % initials[name][0][0]
+		mounted = mounted and field != null and apply != null and field.text == initial_text and resource.get(name) == initials[name]
+		if field == null or apply == null:
+			continue
+		control_ids.append(field.get_instance_id())
+		for invalid in ["[9223372036854775808]", "[-9223372036854775809]", "[false]", "[1e3]", "[[0]]", "[0]\nnull", "[1,]"]:
+			field.text = invalid
+			apply.pressed.emit()
+			refused = refused and resource.get(name) == initials[name]
+		var expected: Array = values[name]
+		field.text = "[%d, %d]\n[]\n[null, %d, %d]" % [expected[0][0], expected[0][1], expected[2][1], expected[2][2]]
+		apply.pressed.emit()
+		var edited: Variant = resource.get(name)
+		exact = (exact and edited is Array and edited == expected and edited.get_typed_builtin() == TYPE_ARRAY
+			and edited[0].get_typed_builtin() == TYPE_NIL and typeof(edited[0][0]) == TYPE_INT)
+		var history := manager.get_history_undo_redo(manager.get_object_history_id(resource))
+		if history != null and history.has_undo():
+			history.undo()
+			undo = undo and resource.get(name) == initials[name]
+			history.redo()
+			redo = redo and resource.get(name) == expected
+		else:
+			undo = false
+			redo = false
+	var path := "user://p5-285-exact-int64-enum-key-map-inspector-%d.tres" % OS.get_process_id()
+	var saved := ResourceSaver.save(resource, path) == OK
+	var loaded := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) if saved else null
+	var persisted: bool = (loaded != null and loaded.get("exactEnumRows") == values["exactEnumRows"]
+		and loaded.get("exactFlagRows") == values["exactFlagRows"])
+	var deleted := saved and DirAccess.remove_absolute(path) == OK
+	EditorInterface.inspect_object(null)
+	await _frames(4)
+	var cleaned := deleted and control_ids.size() == 2 and control_ids.all(func(id): return not is_instance_id_valid(id))
+	print("EDITOR_EXACT_INT64_ENUM_ROWS mounted=", mounted, " stock_hidden=", stock_hidden, " exact=", exact, " refused=", refused,
+		" undo=", undo, " redo=", redo, " persisted=", persisted, " cleaned=", cleaned)
+	_check(mounted and stock_hidden and exact and refused and undo and redo and persisted and cleaned,
+		"exact generated enum and bitfield key map edit, refusal, undo/redo, persistence or cleanup failed")
+
 func _verify() -> void:
 	# P5-159 — as in _verify_tool: wait for the edited scene, bounded, rather than a fixed 10 frames.
 	await _frames(10)
@@ -1895,6 +1960,7 @@ func _verify() -> void:
 		await _verify_exact_int64_enum_inspector()
 		await _verify_exact_int64_enum_map_inspector()
 		await _verify_exact_int64_enum_key_map_inspector()
+		await _verify_exact_int64_enum_rows_inspector()
 		_verify_container_literal_defaults()
 		var probe = KotlinScript.new()
 		var state: String = probe.probe_state()

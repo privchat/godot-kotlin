@@ -90,6 +90,10 @@ class KotlinResourceLifecycle : Resource() {
     @Export var longRowStorage: List<List<Long>> = listOf(listOf(-17L, 9223372036854775807L), listOf())
     @Export(exactInt64Inspector = true) var exactIntegerRows: List<List<Long?>> =
         listOf(listOf(9007199254740992L, null), listOf(), listOf(null))
+    @Export(exactInt64Inspector = true) var exactEnumRows: List<List<GodotError?>> =
+        listOf(listOf(GodotError.ERR_BUSY, null), listOf(), listOf(null))
+    @Export(exactInt64Inspector = true) var exactFlagRows: List<List<ImageFormatLoader.LoaderFlags?>> =
+        listOf(listOf((ImageFormatLoader.LoaderFlags.CONVERT_COLORS or ImageFormatLoader.LoaderFlags.FORCE_LINEAR), null), listOf(), listOf(null))
     @Export var nullableLongRowStorage: List<List<Long?>> = listOf(listOf(-17L, null, 9223372036854775807L), listOf())
     @Export var nullableStringRowStorage: List<List<String?>> = listOf(listOf("行🎮", null, ""), listOf())
     @Export var nullableBooleanRowStorage: List<List<Boolean?>> = listOf(listOf(true, null, false), listOf())
@@ -223,6 +227,12 @@ class KotlinResourceLifecycle : Resource() {
     fun kotlin_exact_enum_maps(key: String): String =
         "${exactEnumMap["known"]?.value},${exactEnumMap[key]?.value};" +
             "${exactFlagMap["known"]?.value},${exactFlagMap[key]?.value}"
+
+    fun kotlin_exact_enum_rows(): String =
+        "${exactEnumRows[0][0]?.value},${exactEnumRows[0][1]?.value};${exactFlagRows[0][0]?.value},${exactFlagRows[0][1]?.value}"
+
+    fun kotlin_echo_enum_rows(rows: List<List<GodotError?>>): List<List<GodotError?>> = rows
+    fun kotlin_echo_flag_rows(rows: List<List<ImageFormatLoader.LoaderFlags?>>): List<List<ImageFormatLoader.LoaderFlags?>> = rows
 
     fun kotlin_exact_enum_key_maps(key: Long): String =
         "${exactEnumKeyMap[0L]?.value},${exactEnumKeyMap[key]?.value};" +

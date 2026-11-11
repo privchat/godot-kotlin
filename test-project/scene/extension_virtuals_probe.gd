@@ -780,6 +780,48 @@ func _exact_int64_enum_map_export_runtime() -> void:
 		" typed=", typed, " refused=", refused)
 	_check(storage and defaults and exact and typed and refused, "opt-in Inspector changed generated enum map type or exact storage")
 
+func _exact_int64_enum_rows_export_runtime() -> void:
+	var resource := Resource.new()
+	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
+	var mask := ImageFormatLoader.FLAG_CONVERT_COLORS | ImageFormatLoader.FLAG_FORCE_LINEAR
+	var low := -9223372036854775807 - 1
+	var high := 9223372036854775807
+	var adjacent := 9007199254740992
+	var storage := true
+	for name in [&"exactEnumRows", &"exactFlagRows"]:
+		var found := false
+		for info in resource.get_property_list():
+			if info.name == name:
+				found = (info.hint_string == "godot_kotlin:nullable_int64_rows"
+					and (int(info.usage) & (PROPERTY_USAGE_STORAGE | PROPERTY_USAGE_EDITOR)) == PROPERTY_USAGE_STORAGE)
+		storage = storage and found
+	var defaults: bool = (resource.get("exactEnumRows") == [[ERR_BUSY, null], [], [null]]
+		and resource.get("exactFlagRows") == [[mask, null], [], [null]])
+	var errors := [[ERR_UNAVAILABLE, high], [], [null, low, adjacent + 1]]
+	var flags := [[mask, low], [], [null, high, adjacent]]
+	resource.set("exactEnumRows", errors)
+	resource.set("exactFlagRows", flags)
+	var edited: Variant = resource.get("exactEnumRows")
+	var exact: bool = (edited is Array and edited == errors and edited.get_typed_builtin() == TYPE_ARRAY
+		and edited[0].get_typed_builtin() == TYPE_NIL and resource.get("exactFlagRows") == flags)
+	var typed: bool = resource.call("kotlin_exact_enum_rows") == "%d,%d;%d,%d" % [ERR_UNAVAILABLE, high, mask, low]
+	var echoed: Variant = resource.call("kotlin_echo_enum_rows", errors)
+	var methods: bool = echoed == errors and resource.call("kotlin_echo_flag_rows", flags) == flags
+	if echoed is Array:
+		echoed[0][0] = 0
+	var detached: bool = resource.get("exactEnumRows") == errors
+	for bad in [[[ERR_BUSY], [false]], [null], [[1.0]], [["1"]], [[[1]]]]:
+		resource.set("exactEnumRows", bad)
+		resource.set("exactFlagRows", bad)
+	var huge := []
+	huge.resize(257)
+	huge.fill([])
+	resource.set("exactEnumRows", huge)
+	var refused: bool = resource.get("exactEnumRows") == errors and resource.get("exactFlagRows") == flags
+	print("EXTENSION_EXACT_INT64_ENUM_ROWS storage_only=", storage, " defaults=", defaults, " exact=", exact, " typed=", typed,
+		" methods=", methods, " detached=", detached, " refused=", refused)
+	_check(storage and defaults and exact and typed and methods and detached and refused, "nested generated enum row contract failed")
+
 func _exact_int64_enum_key_map_export_runtime() -> void:
 	var resource := Resource.new()
 	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
@@ -2400,6 +2442,7 @@ func _enum_resource() -> void:
 	_exact_int64_enum_export_runtime()
 	_exact_int64_enum_map_export_runtime()
 	_exact_int64_enum_key_map_export_runtime()
+	_exact_int64_enum_rows_export_runtime()
 	_nullable_double_collections()
 	_int_key_nullable_double_collections()
 	_nullable_boolean_collections()

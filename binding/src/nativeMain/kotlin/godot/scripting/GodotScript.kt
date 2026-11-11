@@ -14,7 +14,7 @@ import kotlin.reflect.KFunction4
 
 /**
  * Marks an exported property. [exactInt64Inspector] opts a writable List<Long?>, List<List<Long?>>, Map<String, Long?>,
- * Map<Long, Long?>, nullable generated enum list or String/Int64-key nullable generated enum map into exact decimal Inspector editing.
+ * Map<Long, Long?>, nullable generated enum list or rows or String/Int64-key nullable generated enum map into exact decimal Inspector editing.
  */
 @Target(AnnotationTarget.PROPERTY)
 annotation class Export(val range: String = "", val exactInt64Inspector: Boolean = false)
