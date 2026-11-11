@@ -154,7 +154,8 @@ func _run() -> void:
 					copy_ok = copy_ok and "copy original content" in copy_diff and "copy updated content" in copy_diff
 					copy_ok = copy_ok and "copy unchanged outside hunk" not in copy_diff and "copy source payload" not in copy_diff
 					copy_ok = copy_ok and copy_diff.count("@@") == 2
-	var gitlink_ok := not FileAccess.file_exists("res://gitlink_history")
+	var gitlink_requested := FileAccess.file_exists("res://gitlink_history")
+	var gitlink_ok := false
 	if positive and gitlink_item != null:
 		gitlink_item.select(0)
 		gitlink_tree.item_selected.emit()
@@ -188,7 +189,7 @@ func _run() -> void:
 			stage_button.pressed.emit()
 			mutation_requested = true
 	var result := DisplayServer.get_name() == "headless" and native and discoverable and constructed and buffer_diff_ok
-	result = result and (rows_ok and branch_ok and history_ok and diff_ok and rename_ok and metadata_ok and delete_ok and copy_ok and gitlink_ok and mutation_requested if positive else trees.is_empty())
+	result = result and (rows_ok and branch_ok and history_ok and diff_ok and rename_ok and metadata_ok and delete_ok and copy_ok and (not gitlink_requested or gitlink_ok) and mutation_requested if positive else trees.is_empty())
 	result = result and (mode != "write" or (reload_ok and local_actions_ok))
 	print("VCS_EDITOR positive=", positive, " native=", native, " discoverable=", discoverable,
 		" constructed=", constructed, " rows=", JSON.stringify(trees), " branch=", branch_ok,
@@ -1067,8 +1068,8 @@ def main() -> int:
         git(scratch, "init", "--bare", "-q", str(bare))
         bare_config = (bare / "config").read_bytes()
         prepare(good, args.extension_dir, True, gitlink_history=True)
-        prepare(writable, args.extension_dir, True, gitlink_history=True)
-        prepare(locked, args.extension_dir, True, gitlink_history=True)
+        prepare(writable, args.extension_dir, True)
+        prepare(locked, args.extension_dir, True)
         (writable / "mutation_mode").write_text("write")
         (writable / "remote_uri").write_text(bare.resolve().as_uri())
         (locked / "mutation_mode").write_text("lock")
