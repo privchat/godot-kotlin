@@ -32,9 +32,11 @@
 
 可写的 `List<List<Boolean?>>`、`List<List<String?>>`、`List<List<Boolean>>` 和 `List<List<String>>` 可用 `@Export(valueRowsInspector = true)` 启用逐行 JSON 编辑。每行输入一个数组，单元只接受声明的类型，可空单元另外接受 `null`。最多 256 行、每行 256 单元、8192 字符。非空 Boolean 行保留 `Array[bool]`，非空 String 行保留 `PackedStringArray`。空输入清空列表。超限现有值显示只读，错误输入保留原值。字符串 NUL 转义在解析前拒绝，合法 Unicode 转义和字面反斜杠文本按实际 JSON 字符串处理。支持撤销、重做、保存和默认值读取。
 
+同一开关也接受 `Map<String, List<Boolean>>`、`Map<String, List<Boolean?>>`、`Map<Long, List<Boolean>>` 和 `Map<Long, List<Boolean?>>`，由既有无损字典编辑器接管：每行一个键加一个 JSON 布尔行，String 键写成带引号的 JSON 字符串，Int64 键写成十进制整数并按位比较，不经过浮点。重复键、越界键、未加引号的键、控制字符与 `\u0000` 转义在解析前拒绝；单元只接受 BOOL，可空行另外接受 `null`，非空行仍写出 `Array[bool]`。最多 256 个键、每行 256 单元、8192 字符，任一行不合格即整次拒绝并保留原值。空输入清空为对应的类型化字典。超限现有值显示只读，支持撤销、重做、保存和默认值读取。布尔行的 JSON 解析沿用列表编辑器同一个解析器，因此尾随逗号等该解析器接受的写法同样被接受。
+
 非空 `List<List<Boolean>>` 的方法和存储属性使用有界的 `Array[Array[bool]]`，空单元或错型单元使整次操作失败。非空 `List<List<String>>` 的存储属性使用既有的 `Array[PackedStringArray]` ABI，方法继续遵循原有约定。两种新增存储形状最多 256 行、每行最多 256 单元，读写快照与来源分离，拒绝时属性保持原值。生成的存储元数据和默认值保留相应容器类型。
 
-`Map<String, List<Boolean>>`、`Map<Long, List<Boolean>>` 及其可空单元形状支持方法参数、返回值和只用于存储的导出属性。键必须是 STRING 或原值 Int64。非空行写出类型化 `Array[bool]`，可空行允许 BOOL 和显式 NIL。最多 256 个键、每行最多 256 个单元。读写使用分离快照，错型或超限使整次操作失败。
+`Map<String, List<Boolean>>`、`Map<Long, List<Boolean>>` 及其可空单元形状支持方法参数、返回值和导出属性。未启用 Inspector 开关时属性只用于存储，保留 `PROPERTY_HINT_DICTIONARY_TYPE` 与 `int;Array`／`String;Array` 提示；显式启用 `@Export(valueRowsInspector = true)` 后改由上述无损字典编辑器接管，存储与方法 ABI 不变。键必须是 STRING 或原值 Int64。非空行写出类型化 `Array[bool]`，可空行允许 BOOL 和显式 NIL。最多 256 个键、每行最多 256 个单元。读写使用分离快照，错型或超限使整次操作失败。
 
 ## Godot 内置 Kotlin 编辑器
 

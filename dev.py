@@ -1654,9 +1654,29 @@ class WrongSyntaxHighlightingArgument : GodotScript() {
      "    @Export var rows: Map<Long, List<Boolean>> = mapOf(\"1\" to listOf(false))\n"
      "}\n",
      "must be an integer literal"),
-    ("nested-boolean-row-map-inspector-shape",
-     "class TmpNestedBooleanRowMapInspectorShape : GodotScript() {\n"
-     "    @Export(valueRowsInspector = true) var rows: Map<String, List<Boolean>> = mapOf()\n"
+    ("nested-string-row-map-inspector-shape",
+     "class TmpNestedStringRowMapInspectorShape : GodotScript() {\n"
+     "    @Export(valueRowsInspector = true) var rows: Map<String, List<String>> = mapOf()\n"
+     "}\n",
+     "valueRowsInspector requires a writable List"),
+    ("nested-boolean-row-map-inspector-read-only",
+     "class TmpNestedBooleanRowMapInspectorReadOnly : GodotScript() {\n"
+     "    @Export(valueRowsInspector = true) val rows: Map<String, List<Boolean>> = mapOf()\n"
+     "}\n",
+     "valueRowsInspector requires a writable List"),
+    ("nested-int-key-boolean-row-map-inspector-read-only",
+     "class TmpNestedIntKeyBooleanRowMapInspectorReadOnly : GodotScript() {\n"
+     "    @Export(valueRowsInspector = true) val rows: Map<Long, List<Boolean?>> = mapOf()\n"
+     "}\n",
+     "valueRowsInspector requires a writable List"),
+    ("nested-boolean-row-map-inspector-wrong-cell",
+     "class TmpNestedBooleanRowMapInspectorWrongCell : GodotScript() {\n"
+     "    @Export(valueRowsInspector = true) var rows: Map<String, List<Long>> = mapOf()\n"
+     "}\n",
+     "valueRowsInspector requires a writable List"),
+    ("nested-boolean-row-map-inspector-wrong-key",
+     "class TmpNestedBooleanRowMapInspectorWrongKey : GodotScript() {\n"
+     "    @Export(valueRowsInspector = true) var rows: Map<Double, List<Boolean>> = mapOf()\n"
      "}\n",
      "valueRowsInspector requires a writable List"),
     ("nested-int-key-long-row-map-export-computed-key",
@@ -2976,6 +2996,18 @@ CASE_ACCEPTED_NULLABLE = (
     "TmpAcceptedNullable(6 methods, 0 properties)",
 )
 
+CASE_ACCEPTED_BOOLEAN_ROW_MAP_INSPECTOR = (
+    "accepted-boolean-row-map-inspector",
+    [("tmp_accepted_boolean_row_map_inspector.kt",
+      "class TmpAcceptedBooleanRowMapInspector : GodotScript() {\n"
+      "    @Export(valueRowsInspector = true) var named: Map<String, List<Boolean>> = mapOf(\"行🎮\" to listOf(true, false), \"\" to listOf())\n"
+      "    @Export(valueRowsInspector = true) var namedNullable: Map<String, List<Boolean?>> = mapOf(\"行🎮\" to listOf(true, null), \"\" to listOf())\n"
+      "    @Export(valueRowsInspector = true) var indexed: Map<Long, List<Boolean>> = mapOf(9007199254740993L to listOf(false), 0L to listOf())\n"
+      "    @Export(valueRowsInspector = true) var indexedNullable: Map<Long, List<Boolean?>> = mapOf(-9223372036854775808L to listOf(null), 9223372036854775807L to listOf())\n"
+      "}\n")],
+    "TmpAcceptedBooleanRowMapInspector(0 methods, 4 properties)",
+)
+
 # The inheritance half of the same rules, written legally: the leaf overrides a defaulted method *without* restating
 # the value — Kotlin's rule, and the reason `carryInheritedDefaults` moves the base's `b = 4` onto the leaf's entry —
 # and adds a second window under an inherited name at an arity the base does not answer. Both entries belong to the
@@ -3483,7 +3515,7 @@ def verify_generator():
                      CASE_ACCEPTED_ACCESSORS, CASE_ACCEPTED_GLOBAL, CASE_ACCEPTED_RPC, CASE_ACCEPTED_ENGINE_BASE,
                      CASE_ACCEPTED_WRAPPED_PARAMS,
                      CASE_ACCEPTED_GENERIC_HELPERS, CASE_ACCEPTED_MATH,
-                     CASE_ACCEPTED_INHERITED,
+                     CASE_ACCEPTED_INHERITED, CASE_ACCEPTED_BOOLEAN_ROW_MAP_INSPECTOR,
                         CASE_ACCEPTED_CHAIN_WINDOWS, CASE_ACCEPTED_IMPLICIT_OPEN, CASE_ACCEPTED_FINAL_OVERRIDE):
         case, expected = accepted[0], accepted[-1]
         bodies = accepted[1] if isinstance(accepted[1], list) else [("tmp_" + case.replace("-", "_") + ".kt", accepted[1])]

@@ -2073,10 +2073,19 @@ func _bounded_boolean_row_maps() -> void:
 	var high := 9223372036854775807
 	var low := -9223372036854775807 - 1
 	var cases := [
-		["namedBooleanRows", "kotlin_named_boolean_rows", TYPE_STRING, false, "行🎮", "alias", "", &"wrong"],
-		["namedNullableBooleanRows", "kotlin_named_nullable_boolean_rows", TYPE_STRING, true, "行🎮", "alias", "", &"wrong"],
-		["indexedBooleanRows", "kotlin_indexed_boolean_rows", TYPE_INT, false, adjacent + 1, adjacent, 0, "wrong"],
-		["indexedNullableBooleanRows", "kotlin_indexed_nullable_boolean_rows", TYPE_INT, true, adjacent + 1, adjacent, 0, "wrong"],
+		["namedBooleanRows", "kotlin_named_boolean_rows", TYPE_STRING, false, "行🎮", "alias", "", &"wrong", ""],
+		["namedNullableBooleanRows", "kotlin_named_nullable_boolean_rows", TYPE_STRING, true, "行🎮", "alias", "", &"wrong", ""],
+		["indexedBooleanRows", "kotlin_indexed_boolean_rows", TYPE_INT, false, adjacent + 1, adjacent, 0, "wrong", ""],
+		["indexedNullableBooleanRows", "kotlin_indexed_nullable_boolean_rows", TYPE_INT, true, adjacent + 1, adjacent, 0, "wrong", ""],
+		# P5-296 — Inspector-enabled spellings of the same four types: same methods, same writers, different hint.
+		["editableNamedNonnullBooleanRowMap", "kotlin_named_boolean_rows", TYPE_STRING, false, "行🎮", "alias", "", &"wrong",
+			"godot_kotlin:nonnull_boolean_string_row_map"],
+		["editableNamedBooleanRowMap", "kotlin_named_nullable_boolean_rows", TYPE_STRING, true, "行🎮", "alias", "", &"wrong",
+			"godot_kotlin:nullable_boolean_string_row_map"],
+		["editableIndexedNonnullBooleanRowMap", "kotlin_indexed_boolean_rows", TYPE_INT, false, adjacent + 1, adjacent, 0, "wrong",
+			"godot_kotlin:nonnull_boolean_key_row_map"],
+		["editableIndexedBooleanRowMap", "kotlin_indexed_nullable_boolean_rows", TYPE_INT, true, adjacent + 1, adjacent, 0, "wrong",
+			"godot_kotlin:nullable_boolean_key_row_map"],
 	]
 	var storage := true
 	var defaults := true
@@ -2085,6 +2094,7 @@ func _bounded_boolean_row_maps() -> void:
 	var bounds := true
 	var refused := true
 	var before := _invalid_argument_count()
+	var refusals := 0
 	var expected_saved := {}
 	for row_case in cases:
 		var name: String = row_case[0]
@@ -2095,14 +2105,16 @@ func _bounded_boolean_row_maps() -> void:
 		var alias: Variant = row_case[5]
 		var empty_key: Variant = row_case[6]
 		var wrong_key: Variant = row_case[7]
+		var inspector_hint: String = row_case[8]
 		var row_type := TYPE_NIL if nullable else TYPE_BOOL
 		var initial := {key: [true, null, false] if nullable else [true, false], empty_key: []}
 		var meta_found := false
 		for info in resource.get_property_list():
 			if info.name == name:
 				var hint := "int;Array" if key_type == TYPE_INT else "String;Array"
-				meta_found = (info.type == TYPE_DICTIONARY and info.hint == PROPERTY_HINT_DICTIONARY_TYPE
-					and info.hint_string == hint
+				meta_found = (info.type == TYPE_DICTIONARY
+					and info.hint == (PROPERTY_HINT_DICTIONARY_TYPE if inspector_hint.is_empty() else PROPERTY_HINT_NONE)
+					and info.hint_string == (hint if inspector_hint.is_empty() else inspector_hint)
 					and (int(info.usage) & (PROPERTY_USAGE_STORAGE | PROPERTY_USAGE_EDITOR)) == PROPERTY_USAGE_STORAGE)
 		storage = storage and meta_found
 		var revert: Dictionary = resource.property_get_revert(name)
@@ -2145,8 +2157,11 @@ func _bounded_boolean_row_maps() -> void:
 		var wrong_cell: Variant = 0 if nullable else null
 		var wrong_argument := {key: [true], alias: [wrong_cell]}
 		var wrong_key_argument := {key: [true], wrong_key: [false]}
-		refused = resource.callv(method, [wrong_argument]) == null and refused
-		refused = resource.callv(method, [wrong_key_argument]) == null and refused
+		# Same Kotlin methods as the stock spellings: re-refusing would only add ERROR lines to the pinned count.
+		if inspector_hint.is_empty():
+			refused = resource.callv(method, [wrong_argument]) == null and refused
+			refused = resource.callv(method, [wrong_key_argument]) == null and refused
+			refusals += 2
 		var cycle := []
 		cycle.append(cycle)
 		for bad in [wrong_argument, wrong_key_argument, {key: [1]}, {key: [1.0]}, {key: null},
@@ -2155,7 +2170,7 @@ func _bounded_boolean_row_maps() -> void:
 			refused = refused and resource.get(name) == expected
 		cycle.clear()
 		expected_saved[name] = [expected, key_type, row_type]
-	refused = refused and _invalid_argument_count() == before + cases.size() * 2
+	refused = refused and _invalid_argument_count() == before + refusals
 	bounds = (bounds and resource.call("kotlin_oversized_named_boolean_rows") == null
 		and resource.call("kotlin_oversized_indexed_nullable_boolean_rows") == null)
 	var path := "user://p5-294-boolean-row-maps-%d.tres" % OS.get_process_id()

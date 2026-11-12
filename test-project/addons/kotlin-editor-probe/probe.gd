@@ -2217,6 +2217,176 @@ func _verify_value_rows_inspector(nullable_cells: bool) -> void:
 	_check(mounted and stock_hidden and exact and refused and undo and redo and unicode and cleared and bounded and persisted and cleaned,
 		"Boolean/String row Inspector edit, refusal, bounds, undo/redo, persistence or cleanup failed")
 
+# P5-296 — the four Inspector-enabled Boolean row maps, plus the four storage-only spellings that must stay hidden.
+func _verify_boolean_row_map_inspector(nullable_cells: bool) -> void:
+	var resource := Resource.new()
+	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
+	var low := -9223372036854775807 - 1
+	var high := 9223372036854775807
+	var adjacent := 9007199254740992
+	var quoted_key := "a:\"行🎮\\\n"
+	var named := "editableNamedBooleanRowMap" if nullable_cells else "editableNamedNonnullBooleanRowMap"
+	var indexed := "editableIndexedBooleanRowMap" if nullable_cells else "editableIndexedNonnullBooleanRowMap"
+	var inner_type := TYPE_NIL if nullable_cells else TYPE_BOOL
+	var initial_cells := [true, null, false] if nullable_cells else [true, false]
+	var named_cells := [false, null, true] if nullable_cells else [false, true]
+	var adjacent_cells := [false, null] if nullable_cells else [false]
+	var next_cells := [null] if nullable_cells else [true]
+	var initials := {named: {"行🎮": initial_cells, "": []}, indexed: {adjacent + 1: initial_cells, 0: []}}
+	var expected := {
+		named: {"行🎮": [true], quoted_key: named_cells, "": []},
+		indexed: {adjacent: adjacent_cells, adjacent + 1: next_cells, low: [], high: [true, false]},
+	}
+	EditorInterface.inspect_object(resource)
+	await _until(func(): return _inspector_property(named) != null and _inspector_property(indexed) != null)
+	var rows := _property_rows(EditorInterface.get_inspector())
+	var stock_hidden := (not rows.has("namedBooleanRows") and not rows.has("namedNullableBooleanRows")
+		and not rows.has("indexedBooleanRows") and not rows.has("indexedNullableBooleanRows"))
+	var mounted := true
+	var metadata := true
+	var exact := true
+	var refused := true
+	var undo := true
+	var redo := true
+	var cleared := true
+	var bounded := true
+	var control_ids: Array[int] = []
+	var manager := get_undo_redo()
+	for name in initials:
+		var integer_keys: bool = name == indexed
+		var key_type := TYPE_INT if integer_keys else TYPE_STRING
+		var render := func(map: Dictionary) -> String:
+			var lines := PackedStringArray()
+			for entry_key in map:
+				lines.append("%s: %s" % [str(entry_key) if integer_keys else JSON.stringify(entry_key), JSON.stringify(map[entry_key])])
+			return "\n".join(lines)
+		var kind := "BooleanKeyRowMap" if integer_keys else "BooleanStringRowMap"
+		if not nullable_cells:
+			kind = "NonNull" + kind
+		var hint := ("nullable" if nullable_cells else "nonnull") + "_boolean_" + ("key" if integer_keys else "string") + "_row_map"
+		var published := false
+		for info in resource.get_property_list():
+			if info.name == name:
+				published = (info.type == TYPE_DICTIONARY and info.hint == PROPERTY_HINT_NONE
+					and info.hint_string == "godot_kotlin:" + hint
+					and (int(info.usage) & (PROPERTY_USAGE_STORAGE | PROPERTY_USAGE_EDITOR)) == PROPERTY_USAGE_STORAGE)
+		metadata = metadata and published
+		var property := _inspector_property(name)
+		var field := property.find_child("KotlinValue" + kind, true, false) as TextEdit if property != null else null
+		var apply := property.find_child("KotlinApplyValue" + kind, true, false) as Button if property != null else null
+		var initial_text := render.call(initials[name])
+		mounted = mounted and field != null and apply != null and field.text == initial_text and resource.get(name) == initials[name]
+		if field == null or apply == null:
+			continue
+		control_ids.append(field.get_instance_id())
+		var key := "1" if integer_keys else '"row"'
+		var other := "2" if integer_keys else '"other"'
+		var cells := PackedStringArray()
+		cells.resize(257)
+		cells.fill("false")
+		var too_many_rows := PackedStringArray()
+		for index in range(257):
+			too_many_rows.append((str(index) if integer_keys else JSON.stringify(str(index))) + ": []")
+		var invalid := [key + ": null", key + ": [[true]]", key + ": [true", key + ": [true] trailing", key + ": ]true[",
+			key + ": [1]", key + ": [1.0]",
+			key + ": [1e3]", key + ': ["true"]', key + ": [TRUE]", key + ": true",
+			key + ": [" + ",".join(cells) + "]", "\n".join(too_many_rows), "x".repeat(8193),
+			key + ": [true]\n" + other + ": [1]"]
+		if integer_keys:
+			invalid.append_array(["9223372036854775808: []", "-9223372036854775809: []", "1.0: []", '"1": []',
+				"0: []\n-0: []", "1: [true]\n9223372036854775808: []",
+				"%d: []\n%d: []\n%d: []" % [adjacent, adjacent + 1, adjacent]])
+		else:
+			var escape := String.chr(92)
+			invalid.append_array(['row: []', '"a" []', '"a": []\n"' + escape + 'u0061": []',
+				'"' + escape + 'u0000": []', '"' + escape + 'uD800": []',
+				'"a": [true]\n"' + escape + 'u0000": []'])
+		if not nullable_cells:
+			invalid.append_array([key + ": [null]", key + ": [true]\n" + other + ": [null]"])
+		var accepted_bad := ""
+		for bad in invalid:
+			field.text = bad
+			apply.pressed.emit()
+			if resource.get(name) != initials[name]:
+				refused = false
+				if accepted_bad.is_empty():
+					accepted_bad = bad
+		if not accepted_bad.is_empty():
+			print("P5296_REFUSED_DETAIL ", name, " accepted=", accepted_bad.substr(0, 160).replace("\n", "\\n"))
+		var text := render.call(expected[name])
+		field.text = text
+		apply.pressed.emit()
+		var edited: Variant = resource.get(name)
+		# Revert belongs to extension_virtuals_probe: the editor's Object.property_get_revert answers null here.
+		exact = (exact and edited is Dictionary and edited == expected[name]
+			and edited.get_typed_key_builtin() == key_type and edited.get_typed_value_builtin() == TYPE_ARRAY
+			and edited.values().all(func(row): return row.get_typed_builtin() == inner_type)
+			and resource.get_script().get_property_default_value(name) == initials[name])
+		if not exact:
+			print("P5296_EXACT_DETAIL ", name, " edited=", edited, " keys=", edited.get_typed_key_builtin(),
+				" values=", edited.get_typed_value_builtin(), " rows=", edited.values().map(func(row): return row.get_typed_builtin()),
+				" default=", resource.get_script().get_property_default_value(name))
+		var history := manager.get_history_undo_redo(manager.get_object_history_id(resource))
+		if history != null and history.has_undo():
+			history.undo()
+			undo = undo and resource.get(name) == initials[name]
+			history.redo()
+			redo = redo and resource.get(name) == expected[name]
+		else:
+			undo = false
+			redo = false
+		field.text = ""
+		apply.pressed.emit()
+		var empty: Variant = resource.get(name)
+		cleared = (cleared and empty is Dictionary and empty.is_empty()
+			and empty.get_typed_key_builtin() == key_type and empty.get_typed_value_builtin() == TYPE_ARRAY)
+		var empty_map := func():
+			var int_rows: Dictionary[int, Array] = {}
+			var string_rows: Dictionary[String, Array] = {}
+			return int_rows if integer_keys else string_rows
+		# The bridge stores at most 256 keys of 256 cells, so the only over-limit value that can exist is one whose
+		# text exceeds the editor's own 8192 characters. At the limit the widget stays editable.
+		var at_limit: Dictionary = empty_map.call()
+		for index in range(256):
+			at_limit[index if integer_keys else str(index)] = [true, false]
+		resource.set(name, at_limit)
+		property.update_property()
+		bounded = bounded and field.editable and not apply.disabled
+		var long_row: Array = []
+		long_row.resize(256)
+		long_row.fill(false)
+		var over_text: Dictionary = empty_map.call()
+		for index in range(8):
+			over_text[index if integer_keys else str(index)] = long_row
+		resource.set(name, over_text)
+		property.update_property()
+		bounded = bounded and not field.editable and apply.disabled
+		resource.set(name, initials[name])
+		property.update_property()
+		field.text = text
+		apply.pressed.emit()
+	var path := "user://p5-296-boolean-row-map-inspector-%d-%s.tres" % [OS.get_process_id(), named]
+	var saved := ResourceSaver.save(resource, path) == OK
+	var loaded := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) if saved else null
+	var persisted: bool = loaded != null
+	for name in expected:
+		if not persisted:
+			break
+		var stored: Variant = loaded.get(name)
+		persisted = (stored == expected[name] and stored.get_typed_key_builtin() == (TYPE_INT if name == indexed else TYPE_STRING)
+			and stored.get_typed_value_builtin() == TYPE_ARRAY
+			and stored.values().all(func(row): return row.get_typed_builtin() == inner_type))
+	var deleted := saved and DirAccess.remove_absolute(path) == OK
+	EditorInterface.inspect_object(null)
+	await _frames(4)
+	var cleaned := deleted and control_ids.size() == 2 and control_ids.all(func(id): return not is_instance_id_valid(id))
+	var marker := "EDITOR_BOOLEAN_ROW_MAPS" if nullable_cells else "EDITOR_NONNULL_BOOLEAN_ROW_MAPS"
+	print(marker, " mounted=", mounted, " metadata=", metadata, " stock_hidden=", stock_hidden, " exact=", exact,
+		" refused=", refused, " undo=", undo, " redo=", redo, " cleared=", cleared, " bounded=", bounded,
+		" persisted=", persisted, " cleaned=", cleaned)
+	_check(mounted and metadata and stock_hidden and exact and refused and undo and redo and cleared and bounded and persisted and cleaned,
+		"Boolean row-map Inspector edit, refusal, bounds, undo/redo, persistence or cleanup failed")
+
 func _verify() -> void:
 	# P5-159 — as in _verify_tool: wait for the edited scene, bounded, rather than a fixed 10 frames.
 	await _frames(10)
@@ -2282,6 +2452,8 @@ func _verify() -> void:
 		await _verify_exact_int64_row_map_inspector(true, false)
 		await _verify_value_rows_inspector(true)
 		await _verify_value_rows_inspector(false)
+		await _verify_boolean_row_map_inspector(true)
+		await _verify_boolean_row_map_inspector(false)
 		_verify_container_literal_defaults()
 		var probe = KotlinScript.new()
 		var state: String = probe.probe_state()

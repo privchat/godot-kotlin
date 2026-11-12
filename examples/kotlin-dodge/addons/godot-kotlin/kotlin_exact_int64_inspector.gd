@@ -17,6 +17,13 @@ const VALUE_ROWS_HINTS := {
 	"godot_kotlin:nonnull_boolean_rows": [true, false],
 	"godot_kotlin:packed_string_rows": [false, false],
 }
+# Each entry stores [integer_keys, nullable_cells].
+const VALUE_ROW_MAP_HINTS := {
+	"godot_kotlin:nullable_boolean_string_row_map": [false, true],
+	"godot_kotlin:nonnull_boolean_string_row_map": [false, false],
+	"godot_kotlin:nullable_boolean_key_row_map": [true, true],
+	"godot_kotlin:nonnull_boolean_key_row_map": [true, false],
+}
 
 func _can_handle(object: Object) -> bool:
 	var script: Variant = object.get_script()
@@ -45,6 +52,9 @@ func _parse_begin(object: Object) -> void:
 			add_property_editor(info.name, ExactIntegerMap.new(info.hint_string == INT64_KEY_ROW_MAP_HINT, true), false, label)
 		elif info.type == TYPE_DICTIONARY and info.hint_string in [INT64_NONNULL_STRING_ROW_MAP_HINT, INT64_NONNULL_KEY_ROW_MAP_HINT]:
 			add_property_editor(info.name, ExactIntegerMap.new(info.hint_string == INT64_NONNULL_KEY_ROW_MAP_HINT, true, false), false, label)
+		elif info.type == TYPE_DICTIONARY and VALUE_ROW_MAP_HINTS.has(info.hint_string):
+			var map_shape: Array = VALUE_ROW_MAP_HINTS[info.hint_string]
+			add_property_editor(info.name, ExactIntegerMap.new(map_shape[0], true, map_shape[1], true), false, label)
 
 class ExactIntegerProperty extends EditorProperty:
 	const MAX_ROWS := 256
@@ -116,6 +126,42 @@ class ExactIntegerProperty extends EditorProperty:
 			return values
 		var typed: Array[int] = []
 		typed.assign(values)
+		return typed
+
+	func _value_cell_description(boolean_cells: bool, nullable_cells: bool) -> String:
+		var cell := "a boolean" if boolean_cells else "a string without NUL"
+		return "null or " + cell if nullable_cells else cell
+
+	func _valid_value_cells(row: Variant, boolean_cells: bool, nullable_cells: bool) -> bool:
+		if not row is Array or row.size() > MAX_ROWS:
+			return false
+		for cell in row:
+			if cell == null and nullable_cells:
+				continue
+			if typeof(cell) != (TYPE_BOOL if boolean_cells else TYPE_STRING):
+				return false
+			if not boolean_cells and cell.to_utf8_buffer().has(0):
+				return false
+		return true
+
+	func _format_boolean_row(row: Variant, nullable_cells: bool) -> String:
+		if not _valid_value_cells(row, true, nullable_cells):
+			return ""
+		return JSON.stringify(row)
+
+	func _parse_boolean_row(row: String, label: String, nullable_cells: bool) -> Variant:
+		if not row.begins_with("[") or not row.ends_with("]"):
+			_report("%s must use one bracketed row." % label)
+			return null
+		var json := JSON.new()
+		if json.parse(row) != OK or not _valid_value_cells(json.data, true, nullable_cells):
+			_report("%s must be a JSON array with at most %d cells. Each cell must be %s." %
+				[label, MAX_ROWS, _value_cell_description(true, nullable_cells)])
+			return null
+		if nullable_cells:
+			return json.data
+		var typed: Array[bool] = []
+		typed.assign(json.data)
 		return typed
 
 
@@ -268,20 +314,10 @@ class ValueRows extends ExactIntegerMultiline:
 		_configure(kind, example, "One JSON row per line. Each cell must be " + _cell_description() + ".", "KotlinValue")
 
 	func _cell_description() -> String:
-		var cell := "a boolean" if _boolean else "a string without NUL"
-		return "null or " + cell if _nullable else cell
+		return _value_cell_description(_boolean, _nullable)
 
 	func _valid_cells(row: Variant) -> bool:
-		if not row is Array or row.size() > MAX_ROWS:
-			return false
-		for cell in row:
-			if cell == null and _nullable:
-				continue
-			if typeof(cell) != (TYPE_BOOL if _boolean else TYPE_STRING):
-				return false
-			if not _boolean and cell.to_utf8_buffer().has(0):
-				return false
-		return true
+		return _valid_value_cells(row, _boolean, _nullable)
 
 	func _update_property() -> void:
 		var values: Variant = get_edited_object().get(get_edited_property())
@@ -356,11 +392,13 @@ class ExactIntegerMap extends ExactIntegerMultiline:
 	var _integer_keys: bool
 	var _row_values: bool
 	var _nullable_cells: bool
+	var _boolean_cells: bool
 
-	func _init(integer_keys: bool, row_values: bool = false, nullable_cells: bool = true) -> void:
+	func _init(integer_keys: bool, row_values: bool = false, nullable_cells: bool = true, boolean_cells: bool = false) -> void:
 		_integer_keys = integer_keys
 		_row_values = row_values
 		_nullable_cells = nullable_cells
+		_boolean_cells = boolean_cells
 		var kind := "KeyMap" if integer_keys else "StringMap"
 		var placeholder := "1: 0\n2: null" if integer_keys else '"name": 0\n"unset": null'
 		var tooltip := ("Enter one signed 64-bit integer key and a signed 64-bit integer or null per line."
@@ -368,13 +406,17 @@ class ExactIntegerMap extends ExactIntegerMultiline:
 		if _row_values:
 			kind = "KeyRowMap" if _integer_keys else "StringRowMap"
 			placeholder = "1: [0, null]\n2: []" if _integer_keys else '"name": [0, null]\n"unset": []'
-			if not _nullable_cells:
-				kind = "NonNull" + kind
-				placeholder = placeholder.replace("null", "-1")
 			var key_kind := "a signed 64-bit integer" if _integer_keys else "a quoted string"
 			var cell_kind := "signed 64-bit integers or null" if _nullable_cells else "signed 64-bit integers"
-			tooltip = "Enter %s key and a bracketed row of %s per line." % [key_kind, cell_kind]
-		_configure(kind, placeholder, tooltip)
+			if _boolean_cells:
+				kind = "Boolean" + kind
+				placeholder = "1: [true, null]\n2: []" if _integer_keys else '"name": [true, null]\n"unset": []'
+				cell_kind = "booleans or null" if _nullable_cells else "booleans"
+			if not _nullable_cells:
+				kind = "NonNull" + kind
+				placeholder = placeholder.replace("null", "false" if _boolean_cells else "-1")
+			tooltip = "Enter %s key and a bracketed %srow of %s per line." % [key_kind, "JSON " if _boolean_cells else "", cell_kind]
+		_configure(kind, placeholder, tooltip, "KotlinValue" if _boolean_cells else "KotlinExactInt64")
 
 	func _update_property() -> void:
 		var values: Variant = get_edited_object().get(get_edited_property())
@@ -385,7 +427,13 @@ class ExactIntegerMap extends ExactIntegerMultiline:
 			for key in values:
 				var value: Variant = values[key]
 				var key_text := str(key) if _integer_keys else JSON.stringify(key)
-				var value_text := _format_integer_row(value, _nullable_cells) if _row_values else ("null" if value == null else str(value))
+				var value_text: String
+				if _boolean_cells:
+					value_text = _format_boolean_row(value, _nullable_cells)
+				elif _row_values:
+					value_text = _format_integer_row(value, _nullable_cells)
+				else:
+					value_text = "null" if value == null else str(value)
 				if _row_values and value_text.is_empty():
 					_bounded = false
 					break
@@ -439,7 +487,8 @@ class ExactIntegerMap extends ExactIntegerMultiline:
 					_report("Line %d repeats a key." % (index + 1))
 					return
 				if _row_values:
-					var row: Variant = _parse_integer_row(token, "Row %d" % (index + 1), _nullable_cells)
+					var row: Variant = (_parse_boolean_row(token, "Row %d" % (index + 1), _nullable_cells) if _boolean_cells
+						else _parse_integer_row(token, "Row %d" % (index + 1), _nullable_cells))
 					if row == null:
 						return
 					values[key] = row

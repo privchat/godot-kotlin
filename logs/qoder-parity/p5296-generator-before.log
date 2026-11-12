@@ -1,0 +1,13 @@
+P5296_OK   nested-string-row-map-inspector-shape refused at tmp_nested_string_row_map_inspector_shape.kt:8: valueRowsInspector requires a writable List (exit 1)
+P5296_OK   nested-string-row-map-inspector-shape left the deployed artifacts unchanged
+P5296_OK   nested-boolean-row-map-inspector-read-only refused at tmp_nested_boolean_row_map_inspector_read_only.kt:8: valueRowsInspector requires a writable List (exit 1)
+P5296_OK   nested-boolean-row-map-inspector-read-only left the deployed artifacts unchanged
+P5296_OK   nested-int-key-boolean-row-map-inspector-read-only refused at tmp_nested_int_key_boolean_row_map_inspector_read_only.kt:8: valueRowsInspector requires a writable List (exit 1)
+P5296_OK   nested-int-key-boolean-row-map-inspector-read-only left the deployed artifacts unchanged
+P5296_OK   nested-boolean-row-map-inspector-wrong-cell refused at tmp_nested_boolean_row_map_inspector_wrong_cell.kt:8: valueRowsInspector requires a writable List (exit 1)
+P5296_OK   nested-boolean-row-map-inspector-wrong-cell left the deployed artifacts unchanged
+P5296_OK   nested-boolean-row-map-inspector-wrong-key refused at tmp_nested_boolean_row_map_inspector_wrong_key.kt:8: valueRowsInspector requires a writable List (exit 1)
+P5296_OK   nested-boolean-row-map-inspector-wrong-key left the deployed artifacts unchanged
+P5296_FAIL accepted-boolean-row-map-inspector exit 1 carrying 'TmpAcceptedBooleanRowMapInspector(0 methods, 4 properties)' (saw None)
+P5296_SPECIAL phase=before failures=1
+p5296_generator_before_rc=1

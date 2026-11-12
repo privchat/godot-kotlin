@@ -1435,6 +1435,10 @@ fun valueRowsInspectorKind(type: String): String? = when (type) {
     "List<List<String?>>" -> "nullable_string_rows"
     "List<List<Boolean>>" -> "nonnull_boolean_rows"
     "List<List<String>>" -> "packed_string_rows"
+    "Map<String, List<Boolean?>>" -> "nullable_boolean_string_row_map"
+    "Map<String, List<Boolean>>" -> "nonnull_boolean_string_row_map"
+    "Map<Long, List<Boolean?>>" -> "nullable_boolean_key_row_map"
+    "Map<Long, List<Boolean>>" -> "nonnull_boolean_key_row_map"
     else -> null
 }
 
@@ -6087,7 +6091,8 @@ fun parseExportProperty(c: Cursor, writable: Boolean, baseType: String, export: 
     }
     val valueRowsInspector = valueRowsOption && arguments[2].text == "true"
     if (valueRowsInspector && (!writable || valueRowsInspectorKind(declared) == null)) {
-        c.failAt(nameToken, "valueRowsInspector requires a writable List<List<Boolean?>> or List<List<String?>> or their nonnullable counterparts")
+        c.failAt(nameToken, "valueRowsInspector requires a writable List<List<Boolean?>> or List<List<String?>> or their nonnullable counterparts, " +
+            "or a Boolean row map keyed by String or Int64")
         return null
     }
     if (exactInt64Inspector && (!writable || exactInt64InspectorHint(declared) == null)) {
