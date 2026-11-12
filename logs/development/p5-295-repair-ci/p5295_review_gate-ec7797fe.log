@@ -1,0 +1,19 @@
+tested_commit=ec7797fecc895751da3d1175c89399defcab458d
+[small] rc=0 elapsed=1.5s lookup=31:41 answer_rows=4 bytes=230
+[small]   LOOKUP false false
+[small]   1 reviewPick indexed-7.kt 2
+small candidates=8 dependencies=0 target=[('res://scripts/ZExact.kt', 2)] accepted=True
+[within-file-cap] rc=0 elapsed=4.5s lookup=31:41 answer_rows=4 bytes=236
+[within-file-cap]   LOOKUP false false
+[within-file-cap]   1 reviewPick indexed-767.kt 2
+within-file-cap candidates=768 dependencies=0 target=[('res://scripts/ZExact.kt', 2)] accepted=True
+[over-file-cap] rc=0 elapsed=0.2s lookup=31:41 answer_rows=0 bytes=0
+over-file-cap candidates=769 dependencies=0 target=[] accepted=True
+[original-regression] rc=0 elapsed=0.3s lookup=6833:6843 answer_rows=0 bytes=0
+original-regression candidates=769 dependencies=768 target=[] accepted=True
+[within-byte-cap] rc=0 elapsed=1.7s lookup=31:41 answer_rows=3 bytes=153
+[within-byte-cap]   LOOKUP false false
+[within-byte-cap]   1 reviewPick indexed-6.kt 2
+within-byte-cap candidates=7 dependencies=0 target=[('res://scripts/ZExact.kt', 2)] accepted=True
+[over-byte-cap] rc=0 elapsed=0.9s lookup=31:41 answer_rows=0 bytes=0
+over-byte-cap candidates=8 dependencies=0 target=[] accepted=True

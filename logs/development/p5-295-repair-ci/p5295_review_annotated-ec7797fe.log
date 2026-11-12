@@ -1,0 +1,8 @@
+host_sha256=91cf5f8da031e9ea600208aeed85c95d6e78286b9a4cd2b3df35896cf3268d65
+[answer-full] rc=0 elapsed=1.9s lookup=31:41 answer_rows=4 bytes=386
+[answer-full]   LOOKUP false false
+[answer-full]   1 reviewPick indexed-1.kt 5
+full targets=[('res://scripts/ZExact.kt', 5)] pass=True
+[answer-over] rc=0 elapsed=0.2s lookup=31:41 answer_rows=0 bytes=0
+over targets=[] pass=True
+ANNOTATED_OVERLOAD_RESULT failures=0

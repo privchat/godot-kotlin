@@ -1,0 +1,135 @@
+{
+  "tested_commit": "ec7797fecc895751da3d1175c89399defcab458d",
+  "engine": "Godot 4.8-beta2 official cafc17a19, macOS arm64",
+  "ci": {
+    "commit": "ec7797fecc895751da3d1175c89399defcab458d",
+    "steps": [
+      {
+        "command": "dev.py setup --from {tools}",
+        "exit": 0,
+        "seconds": 2,
+        "log": "logs/development/p5-295-repair-ci/ci-dev-setup.log"
+      },
+      {
+        "command": "dev.py build",
+        "exit": 0,
+        "seconds": 98,
+        "log": "logs/development/p5-295-repair-ci/ci-dev-build.log"
+      },
+      {
+        "command": "dev.py verify-native-only",
+        "exit": 0,
+        "seconds": 58,
+        "log": "logs/development/p5-295-repair-ci/ci-dev-verify-native-only.log"
+      },
+      {
+        "command": "dev.py check --headless",
+        "exit": 0,
+        "seconds": 2797,
+        "log": "logs/development/p5-295-repair-ci/ci-dev-check.log"
+      },
+      {
+        "command": "dev.py export-macos",
+        "exit": 0,
+        "seconds": 57,
+        "log": "logs/development/p5-295-repair-ci/ci-dev-export-macos.log"
+      },
+      {
+        "command": "dev.py export-macos-release",
+        "exit": 0,
+        "seconds": 190,
+        "log": "logs/development/p5-295-repair-ci/ci-dev-export-macos-release.log"
+      },
+      {
+        "command": "demo.py check --headless",
+        "exit": 0,
+        "seconds": 60,
+        "log": "logs/development/p5-295-repair-ci/ci-demo-check.log"
+      }
+    ],
+    "mode": "headless",
+    "window_checks_skipped": true,
+    "passed": true
+  },
+  "total_step_seconds": 3262,
+  "exports": {
+    "same_pck_sha256": "49038e4d3876ccd51c12e86328f01f55ea2dbe4f59c0e72c636f3d8591ecfef0",
+    "packed_kotlin_sources": 0,
+    "probes_per_variant": 26,
+    "debug_library_sha256": "ef12d314e2f9fa34543bdadc435109444c113c885ec30ed0f84bf71941887887",
+    "release_library_sha256": "bdcf37fef4fe53f784608ec991339cd55a785684ee8a4cf1f76cf2566833b48c",
+    "all_failures_zero": true,
+    "callables_balanced": true,
+    "cleanup_cells_zero": true
+  },
+  "artifacts": {
+    "ci-dev-setup.log": {
+      "path": "logs/development/p5-295-repair-ci/ci-dev-setup.log",
+      "sha256": "ea8696812b3c502a658b79777e63706b41e1da0c003a7854898a978e6a5dde3a"
+    },
+    "ci-dev-build.log": {
+      "path": "logs/development/p5-295-repair-ci/ci-dev-build.log",
+      "sha256": "a593963770bc9c78670f7a99df1f23f2ecaa8677d7ca9859655f26cb4db9530c"
+    },
+    "ci-dev-verify-native-only.log": {
+      "path": "logs/development/p5-295-repair-ci/ci-dev-verify-native-only.log",
+      "sha256": "c3553f08a1cd05aebbbc1a1095f2c5b3ad6aa046379554ff84228e68cff80612"
+    },
+    "ci-dev-check.log": {
+      "path": "logs/development/p5-295-repair-ci/ci-dev-check.log",
+      "sha256": "17ab3a991b0e99ce48a49764a9fe85486020962ced523842af1959a1897430e2"
+    },
+    "ci-dev-export-macos.log": {
+      "path": "logs/development/p5-295-repair-ci/ci-dev-export-macos.log",
+      "sha256": "50563c894e3874b5a8ee76403180de7f1914508cc9392f85fc2fe971cf5355f6"
+    },
+    "ci-dev-export-macos-release.log": {
+      "path": "logs/development/p5-295-repair-ci/ci-dev-export-macos-release.log",
+      "sha256": "011f4b1aba0e43c56616e13365aa07ead22bca3b1a62b90abdc137fb5e8d941e"
+    },
+    "ci-demo-check.log": {
+      "path": "logs/development/p5-295-repair-ci/ci-demo-check.log",
+      "sha256": "62cca9ba82e88b1e2193ab9ab3cb41e6e52311baecc8a8f7a2f9b64f6bcbf3c2"
+    },
+    "editor-index-selection.json": {
+      "path": "logs/development/p5-295-repair-ci/editor-index-selection.json",
+      "sha256": "0da926753d99cf79a16f76af4804a14f9f132eda10449c98f28018c3bfaf30b9"
+    },
+    "kcompilercompletion.log": {
+      "path": "logs/development/p5-295-repair-ci/kcompilercompletion.log",
+      "sha256": "c42fb8f057e00b6320edb4db2eee3a827b14ca33c8bde3b1d5089a22db06a32c"
+    },
+    "macos-export.json": {
+      "path": "logs/development/p5-295-repair-ci/macos-export.json",
+      "sha256": "989ed1ab12b3fbee699b0d5eee863a5aa1ac29c1d3d1b536a63ffe9fa9b8dc5d"
+    },
+    "macos-release-export.json": {
+      "path": "logs/development/p5-295-repair-ci/macos-release-export.json",
+      "sha256": "01b4290e48038a67422f80389a0a160ef49a9c82df35d8fcc648414358dab655"
+    },
+    "macos-product-extension_virtuals_probe.log": {
+      "path": "logs/development/p5-295-repair-ci/macos-product-extension_virtuals_probe.log",
+      "sha256": "7b2a43a789dd2988b55ac596ea62d93ede1d1534e538e5b0b5246dd07733b0c4"
+    },
+    "macos-release-product-extension_virtuals_probe.log": {
+      "path": "logs/development/p5-295-repair-ci/macos-release-product-extension_virtuals_probe.log",
+      "sha256": "8e08f0414ec0ba16e62449f4894b6f71198efb27dfeae80d2a5a53c0ea4322f9"
+    },
+    "p5295-ci-ec7797fe.log": {
+      "path": "logs/development/p5-295-repair-ci/p5295-ci-ec7797fe.log",
+      "sha256": "26a5b65a376b1a7b8a9dd43bb975499cf5efc9d52c88d2f3b14370d14f168d13"
+    },
+    "p5295_review_multiline-ec7797fe.log": {
+      "path": "logs/development/p5-295-repair-ci/p5295_review_multiline-ec7797fe.log",
+      "sha256": "6e33897fc6d757cdebf9b6cdd2908fd600d1274c355db744a2dacf49d6f2fe25"
+    },
+    "p5295_review_gate-ec7797fe.log": {
+      "path": "logs/development/p5-295-repair-ci/p5295_review_gate-ec7797fe.log",
+      "sha256": "45e6324be388e589b43d0cadf54c5012f4c1b0a9107a915731dd356a7e102803"
+    },
+    "p5295_review_annotated-ec7797fe.log": {
+      "path": "logs/development/p5-295-repair-ci/p5295_review_annotated-ec7797fe.log",
+      "sha256": "03df059ffd79f9007f5b1710cb3b5cc4c760a9b194ba2ff5d84955c5f08d4612"
+    }
+  }
+}
