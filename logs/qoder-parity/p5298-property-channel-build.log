@@ -1,0 +1,38 @@
+> Task :kmpPartiallyResolvedDependenciesChecker
+> Task :checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :cinteropGodotMacosArm64 UP-TO-DATE
+> Task :compileContinuationTools UP-TO-DATE
+> Task :continuationPluginJar UP-TO-DATE
+> Task :downloadKotlinNativeDistribution UP-TO-DATE
+
+> Task :verifyEngineApi
+verifyEngineApi: 45 hand-written method hashes match the pinned 4.8-beta2 dump
+
+> Task :generateEngineApi
+generateEngineApi: 1058 classes, 8839 methods and 3832 properties emitted; 1137 methods and 438 properties skipped with reasons in api-coverage.json
+generateEngineApi: 21107 member(s) listed one by one (input 0cbfa0d2cffa47b0, generated a7e6d5c53715ebed); the report's counts were re-derived from that list and from the emitted sources
+
+> Task :generateScriptTables UP-TO-DATE
+
+> Task :verifyNativeOnly
+verifyNativeOnly: 1649 Kotlin file(s) clean; targets androidNativeArm64:native,iosArm64:native,iosSimulatorArm64:native,linuxX64:native,macosArm64:native,metadata:common,mingwX64:native; 10 declared dependency(ies), none JVM
+
+> Task :compileKotlinMacosArm64 FAILED
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:341:30 Unresolved reference 'getSize' on receiver of type 'Label'.
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':compileKotlinMacosArm64' (registered in build file 'build.gradle.kts').
+> Compilation finished with errors
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 17s
+10 actionable tasks: 5 executed, 5 up-to-date
+
+FAILED: build: exit 1; see /Users/brian/projects/MMORPG/godot-kotlin/logs/development/build.log

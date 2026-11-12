@@ -38,6 +38,8 @@
 
 `Map<String, List<Boolean>>`、`Map<Long, List<Boolean>>` 及其可空单元形状支持方法参数、返回值和导出属性。未启用 Inspector 开关时属性只用于存储，保留 `PROPERTY_HINT_DICTIONARY_TYPE` 与 `int;Array`／`String;Array` 提示；显式启用 `@Export(valueRowsInspector = true)` 后改由上述无损字典编辑器接管，存储与方法 ABI 不变。键必须是 STRING 或原值 Int64。非空行写出类型化 `Array[bool]`，可空行允许 BOOL 和显式 NIL。最多 256 个键、每行最多 256 个单元。读写使用分离快照，错型或超限使整次操作失败。
 
+生成 API 的属性访问器以引擎自己的属性通道为准。dump 会丢弃名字以 `_` 开头的非虚方法（`core/extension/extension_api_dump.cpp:1096-1098`），但属性条目仍指名它们（`:1245-1256`）；这类属性缺哪侧就路由哪侧到 `Object.get`／`Object.set`，由 `Object::get_native`／`set_native`（`core/object/object.cpp:395-427`、`:349-378`）转发到 dump 点名的同一个 MethodBind 并自动补上属性自己的 index，与 C# 发出的直接访问器调用同一条通道（`modules/mono/editor/bindings_generator.cpp:2792-2824`）。调用三元组保留属性自己的类而不是 `Object`，bind 经继承链找到（`core/object/class_db.cpp:1073-1103`），因此接收者类测试与编辑器类护栏不变。通道侧不认领已绑定那侧的访问器，方法拼写全部保留——C# 同样两种拼写都在，不抑制任何访问器。属性语法的前置问题仍是「读出的引用归谁」：RefCounted 类型属性没有 owner 形参时不得静默借用也不得提前释放，须先给出可证明的所有权入口，否则按名拒绝并保留访问器。
+
 ## Godot 内置 Kotlin 编辑器
 
 内置编辑器采用 **Kotlin Compiler PSI + Kotlin Analysis API（K2）** 作为目标架构。分析工具在独立进程运行，通过 Godot 的 `ScriptLanguageExtension` 补全和符号跳转入口提供结果。游戏运行与导出不加载编辑器工具，导出包保持原生运行且无 JVM 依赖。
@@ -65,6 +67,8 @@ Detekt `2.0.0-alpha.6` 用于可选代码质量检查。ktlint 用于可选格�
 
 - 重载分派和引擎按名查询的元数据分别验收。按名查询当前只返回一个签名。
 - 非空对象容器拒绝空槽。允许空槽的接口需声明可空元素。所有权回滚和清理仍按整个调用或写入验证。
+- 引擎答案的 Dictionary 只承载 String 键。`Translation.messages` 的读因此按名拒绝（`_get_messages` 恒以 `[msgctxt, msgid]` Array 作键，`core/string/translation.cpp:60-72`；拒绝点是 `GodotContainers.kt:1005`），写不受影响。同通道的 `Image.data` 是 String 键，读回成功。C# 的 `Godot.Collections.Dictionary` 键是 `Variant`，不受此限。
+- MultiMesh 的逐实例分量值在无头不可观测：dummy 渲染存储的 setter 是空实现、getter 返回默认值（`servers/rendering/dummy/storage/mesh_storage.h:196-199`、`:207-210`）。packed 数组是否越过以与渲染器无关的证据判定——`set_instance_transform_2d` 的 `changed` 发射计数（`scene/resources/multimesh.cpp:268`），并以 GDScript 自己写同样被丢弃作为对照。分量读回留待提供 RenderingDevice 的环境。
 - 编辑器重载与运行中游戏状态迁移分别验收。运行中的游戏进程由引擎拒绝重载。
 - 明确授权的本地文件远端支持大写百分号编码的非 NUL ASCII 控制字符及 UTF-8 编码的 C1 控制字符（U+0080–U+009F）。规范转义必须大写，拒绝原始控制字符、重复编码、非法 UTF-8、编码 NUL 和分隔符。
 - 合并预览与应用使用精确路径，支持除 NUL、LF、CR 之外的 ASCII 控制字符及 C1。审查面板将制表符显示为 `\t`，其余控制字符显示为大写 Unicode 转义，提交使用原始路径键。官方编辑器的文件扫描缓存以换行为记录边界，LF 与 CR 路径继续拒绝。

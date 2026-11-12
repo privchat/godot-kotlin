@@ -905,6 +905,7 @@ func _ready() -> void:
 	p_target.free()
 
 	_indexed_properties_and_engine_constraints()
+	await _property_channel()
 	_packed_engine_rows()
 	_typed_array_engine_rows()
 	_typed_engine_dictionaries()
@@ -1297,6 +1298,128 @@ func _owned_signal_tweener() -> void:
 	var released := not is_instance_id_valid(tweener_id) and _value(_probe(), "owned_live=") == before
 	print("API_SIGNAL_TWEEN awaited=", awaited, " resumed=", resumed, " pinned=", pinned, " released=", released)
 	_check(awaited and resumed and pinned and released, "X", "Tween must consume Kotlin's Signal and release its owner-held Tweener")
+
+func _property_channel() -> void:
+	# X16 (P5-298): the 35 properties whose accessor the dump names but the engine never published
+	# (`extension_api_dump.cpp:1096` hides every non-virtual `_` method). Kotlin reaches them through `Object.get` /
+	# `Object.set`; GDScript reads and writes the *same* objects through its own property syntax, which is the same
+	# engine channel. Both halves are asserted: the exact Kotlin read-back, and the engine state GDScript sees.
+	var pos := Control.new()
+	pos.name = "ProbeChannelPos"
+	add_child(pos)
+	var glob := Control.new()
+	glob.name = "ProbeChannelGlobal"
+	add_child(glob)
+	var anchor := Control.new()
+	anchor.name = "ProbeChannelAnchor"
+	pos.add_child(anchor)
+	var option := OptionButton.new()
+	for item in ["a", "b", "c"]:
+		option.add_item(item)
+	add_child(option)
+	var modifier := LimitAngularVelocityModifier3D.new()
+	add_child(modifier)
+	var timer := Timer.new()
+	add_child(timer)
+	var reroute := VisualShaderNodeReroute.new()
+	var vec4 := VisualShaderNodeVec4Constant.new()
+	var translation := Translation.new()
+	var mesh2 := MultiMesh.new()
+	mesh2.transform_format = MultiMesh.TRANSFORM_2D
+	# `set_use_colors` refuses a non-zero instance count (multimesh.cpp:339), so the flag goes first.
+	mesh2.use_colors = true
+	mesh2.instance_count = 2
+	var mesh3 := MultiMesh.new()
+	mesh3.transform_format = MultiMesh.TRANSFORM_3D
+	mesh3.instance_count = 1
+	var custom := VisualShaderNodeCustom.new()
+	var image := Image.create(2, 1, false, Image.FORMAT_RGBA8)
+	var loaded := ResourcePreloader.new()
+	loaded.add_resource("held", LabelSettings.new())
+	var empty := ResourcePreloader.new()
+	# MultiMesh keeps instance transforms and colours in the RenderingServer, and headless runs the dummy storage:
+	# the setters are empty bodies and the getters answer `Transform2D()` / `Color()`
+	# (servers/rendering/dummy/storage/mesh_storage.h:196-199, :207-210). `set_instance_transform_2d` still emits `changed`
+	# (multimesh.cpp:268), so the emission count is the renderer-independent proof that the packed array crossed
+	# with six elements and the setter looped once per instance.
+	var xform2_hits := []
+	mesh2.changed.connect(func(): xform2_hits.append(1))
+	var before := _probe()
+	var answer := str(store.call("api_property_channel", pos.get_instance_id(), glob.get_instance_id(),
+		anchor.get_instance_id(), option.get_instance_id(), reroute.get_instance_id()))
+	var values := str(store.call("api_property_channel_values", modifier.get_instance_id(), vec4.get_instance_id(),
+		translation.get_instance_id(), mesh2.get_instance_id(), mesh3.get_instance_id(), custom.get_instance_id(),
+		image.get_instance_id()))
+	var refusals := str(store.call("api_property_channel_refusals", timer.get_instance_id(),
+		loaded.get_instance_id(), empty.get_instance_id()))
+	var after := _probe()
+	print("API_PROPERTY_CHANNEL=", answer)
+	print("API_PROPERTY_CHANNEL_VALUES=", values)
+	print("API_PROPERTY_CHANNEL_REFUSALS=", refusals)
+	_check(answer == "anchor_left=0.25 pos=12.5/-3.25 size=140.0/90.0 global=7.0/8.0 layout=1 preset=15 selected=2 port=1",
+		"X16", "the channel properties read back %s" % answer)
+	_check(pos.anchor_left == 0.25 and pos.position == Vector2(12.5, -3.25) and pos.size == Vector2(140, 90)
+			and glob.global_position == Vector2(7, 8) and glob.position == Vector2(7, 8)
+			and anchor.layout_mode == 1 and anchor.anchors_preset == 15
+			and option.selected == 2 and option.get_item_text(option.selected) == "c" and reroute.port_type == 1,
+		"X16", "GDScript disagrees with the channel writes: %s" % str([pos.anchor_left, pos.position, pos.size,
+			glob.global_position, anchor.layout_mode, anchor.anchors_preset, option.selected, reroute.port_type]))
+	_check(values == "joints=0 v4=1.0,2.0,3.0,4.0 expanded=[0] messages=ERROR Translation.get answered a DICTIONARY Variant, which has no Kotlin value here xforms2=6 colors=2 xforms3=4 initialized=true properties=review-channel image_keys=data,format,height,mipmaps,width image_wh=2/1 image_format=RGBA8 image_mipmaps=false image_bytes=8",
+		"X16", "the channel values read back %s" % values)
+	_check(modifier.joint_count == 0 and vec4.constant_v4 == Vector4(1, 2, 3, 4)
+			and vec4.expanded_output_ports == [0] and translation.messages.size() == 2
+			and translation.get_message("hello") == "bonjour" and translation.get_message("bye") == "adieu"
+			and custom.initialized == true and custom.properties == "review-channel",
+		"X16", "GDScript disagrees with the channel values: %s" % str([modifier.joint_count, vec4.constant_v4,
+			vec4.expanded_output_ports, translation.messages, custom.initialized, custom.properties]))
+	# The packed families: two `changed` emissions prove the 2D array reached `_set_transform_2d_array` with
+	# `len / 3 == instance_count` (multimesh.cpp:96-109). The shapes below are `instance_count`-derived, and the
+	# component values are not assertable headless — GDScript's own write is discarded by the same dummy storage,
+	# which is the control that separates "the binding lost it" from "the engine does not store it here".
+	_check(xform2_hits.size() == 2 and mesh2.transform_2d_array.size() == 6 and mesh2.color_array.size() == 2
+			and mesh3.transform_array.size() == 4,
+		"X16", "the packed channel writes answered %s" % str([xform2_hits.size(),
+			mesh2.transform_2d_array.size(), mesh2.color_array.size(), mesh3.transform_array.size()]))
+	mesh2.set_instance_transform_2d(1, Transform2D(0.0, Vector2(-2, 3)))
+	mesh2.set_instance_color(0, Color(1, 0, 0, 1))
+	mesh3.set_instance_transform(0, Transform3D(Basis(), Vector3(4, 5, 6)))
+	_check(mesh2.get_instance_transform_2d(1) == Transform2D() and mesh2.get_instance_color(0) == Color()
+			and mesh3.get_instance_transform(0) == Transform3D(),
+		"X16", "the dummy storage kept a value GDScript wrote itself: %s" % str([mesh2.get_instance_transform_2d(1),
+			mesh2.get_instance_color(0), mesh3.get_instance_transform(0)]))
+	# The Dictionary pair is the control for the key rule, not for the channel: `Image.data` goes through the same
+	# `Object.get` triple and the same reader and answers String keys (image.cpp:3495), while `_get_messages` builds
+	# `[msgctxt, msgid]` Array keys (translation.cpp:63) that `CValue.Entries` cannot carry (GodotContainers.kt:1005).
+	# The write crossed — GDScript reads both messages back above — so only the read's key shape is bounded.
+	_check(image.data["width"] == 2 and image.data["height"] == 1 and image.data["format"] == "RGBA8"
+			and image.data["data"].size() == 8 and translation.messages.keys()[0] is Array,
+		"X16", "the Dictionary control disagrees: %s" % str([image.data, translation.messages.keys()]))
+	# The empty preloader is the control for the element refusal: the same property, the same channel, no RefCounted
+	# inside — so a refusal that fired for the property rather than its element would fail here.
+	_check(refusals.contains("is not a Control") and refusals.contains("RefCounted inside a Variant")
+			and refusals.ends_with("empty=2/0") and not refusals.contains("UNEXPECTED"),
+		"X16", "the channel refusals answered %s" % refusals)
+	_check(_value(after, "obj_gone=") == _value(before, "obj_gone=")
+			and _value(after, "api_call_refused=") == _value(before, "api_call_refused=")
+			and _value(after, "boundary=") == 0.0,
+		"X16", "a channel refusal moved the ledger: %s" % after)
+	timer.free()
+	option.free()
+	modifier.free()
+	glob.free()
+	pos.free()
+	reroute = null
+	vec4 = null
+	translation = null
+	mesh2 = null
+	mesh3 = null
+	custom = null
+	image = null
+	# `ResourcePreloader` is a Node (engine-resourcepreloader.kt:24), so nulling the reference would leak it and the
+	# LabelSettings it holds; it is out of the tree, so `free()` is the release.
+	loaded.free()
+	empty.free()
+	await get_tree().process_frame
 
 func _check(condition: bool, case: String, detail: String) -> void:
 	if not condition:

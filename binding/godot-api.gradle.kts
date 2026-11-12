@@ -799,7 +799,17 @@ class GenMethod(
     val isStatic: Boolean = false,
 )
 
-/** A property read and written through an accessor pair, which is what every ClassDB property is. */
+/**
+ * A property read and written through an accessor pair, which is what every ClassDB property is.
+ *
+ * P5-298 — [channelRead] / [channelWrite] mark a side whose dump accessor the engine never published
+ * (`extension_api_dump.cpp:1096` hides every non-virtual method whose name starts with `_`). That side goes through
+ * `Object.get` / `Object.set` with [engineName]; `Object::get_native` and `Object::set_native`
+ * (core/object/object.cpp:395, :349) forward to the very accessor the dump names, supplying the property's own
+ * index, so a channel side passes no index argument. The triple keeps the property's class rather than `Object`:
+ * the bind is found through the inherits chain (class_db.cpp:1103) and the receiver class test stays the one the
+ * property promises.
+ */
 class GenProperty(
     val receiver: String,
     val kotlinName: String,
@@ -807,6 +817,9 @@ class GenProperty(
     val getter: Pair<String, ApiMethod>,
     val setter: Pair<String, ApiMethod>?,
     val index: Long?,
+    val engineName: String,
+    val channelRead: Boolean,
+    val channelWrite: Boolean,
 )
 
 /**
@@ -1346,6 +1359,9 @@ fun buildModel(api: Map<String, ApiClass>, handWrittenMembers: Map<String, Set<S
     val methods = ArrayList<GenMethod>()
     val properties = ArrayList<GenProperty>()
     val reports = ArrayList<ClassReport>()
+    // P5-298 — the engine's own property channel, for an accessor the dump names but never publishes.
+    val channelGet = api.getValue("Object").methods.first { it.name == "get" }
+    val channelSet = api.getValue("Object").methods.first { it.name == "set" }
 
     for (className in apiClasses) {
         val engine = api[className] ?: error("the pinned dump has no class $className")
@@ -1405,38 +1421,52 @@ fun buildModel(api: Map<String, ApiClass>, handWrittenMembers: Map<String, Set<S
                 skipped(blocker)
                 continue
             }
-            val getter = resolveMethod(api, className, property.getter!!)
-            if (getter == null) {
-                skipped("getter ${property.getter} not found")
-                continue
-            }
-            if (!getterFits(property, getter.second)) {
+            // P5-298 — an accessor the dump names but the engine never published is not a hole in the surface: the
+            // property channel reaches the same MethodBind. Only the missing side is routed, so a bound getter keeps
+            // its own signature and its own (possibly enum) return type.
+            val boundGetter = resolveMethod(api, className, property.getter!!)
+            val channelRead = boundGetter == null
+            val getter = boundGetter ?: (className to channelGet)
+            if (boundGetter != null && !getterFits(property, boundGetter.second)) {
                 skipped("getter ${property.getter} has an incompatible signature")
                 continue
             }
             var setter: Pair<String, ApiMethod>? = null
+            var channelWrite = false
             if (property.setter != null) {
                 val found = resolveMethod(api, className, property.setter)
                 if (found == null) {
-                    skipped("setter ${property.setter} not found")
-                    continue
+                    setter = className to channelSet
+                    channelWrite = true
+                } else {
+                    if (!setterFits(property, found.second) ||
+                        (property.index != null && boundGetter != null &&
+                            boundGetter.second.arguments.first().type != found.second.arguments.first().type)
+                    ) {
+                        skipped("setter ${property.setter} has an incompatible signature")
+                        continue
+                    }
+                    setter = found
                 }
-                if (!setterFits(property, found.second) ||
-                    (property.index != null && getter.second.arguments.first().type != found.second.arguments.first().type)
-                ) {
-                    skipped("setter ${property.setter} has an incompatible signature")
-                    continue
-                }
-                setter = found
-                if (property.index == null && property.type !in typedDictionaryShapes && property.type != graphConnectionsHint) coveredAccessors[property.setter] = property.name
             }
             // P5-29 — the dump states an enum property as `int` and its getter as `enum::X`; the property takes the
-            // getter's (typed) enum, so `event.keycode = Key.A` is checked by the compiler.
-            val engineType = getter.second.returnType?.takeIf { property.type == "int" && isEnumLike(it) } ?: property.type
-            val generated = GenProperty(receiver, kotlinName, engineType, getter, setter, property.index)
+            // getter's (typed) enum, so `event.keycode = Key.A` is checked by the compiler. A channel read has no
+            // published getter to take that from, so it keeps the dump's own `int`.
+            val engineType = boundGetter?.second?.returnType?.takeIf { property.type == "int" && isEnumLike(it) } ?: property.type
+            val generated = GenProperty(
+                receiver, kotlinName, engineType, getter, setter, property.index,
+                property.name, channelRead, channelWrite,
+            )
             properties.add(generated)
             // Indexed properties expose individual slots. Keep the callable accessor for arbitrary indices.
-            if (property.index == null && property.type !in typedDictionaryShapes && property.type != graphConnectionsHint) coveredAccessors[property.getter] = property.name
+            // P5-298 — a channel-routed side means this property is not an accessor-pair wrapper, so the bound side
+            // stays on the direct-call surface: `Control.size` writes through `Object.set` and must not delete
+            // `getSize()`. C# keeps both spellings for every property (bindings_generator.cpp suppresses no accessor).
+            val directPair = !channelRead && !channelWrite
+            if (directPair && property.index == null && property.type !in typedDictionaryShapes && property.type != graphConnectionsHint) {
+                coveredAccessors[property.getter] = property.name
+                if (property.setter != null) coveredAccessors[property.setter] = property.name
+            }
             propertiesGenerated++
             members.add(
                 MemberReport("property", property.name, signature, "generated", null, kotlinSignatureOf(generated)),
@@ -1753,13 +1783,16 @@ fun renderProperty(property: GenProperty, extension: Boolean): String {
     val target = if (extension) "${property.receiver}." else ""
     val type = kotlinResultType(property.engineType)!!
     val getter = property.getter
+    val setter = property.setter
     val indexArgument = property.index?.let { "SArg.Number(${it}L)" }
+    // P5-298 — the channel takes the property name and the engine supplies the index itself (object.cpp:364, :410).
+    val nameArgument = "SArg.Name(\"" + property.engineName + "\")"
     val read = callExpression(
         triple("instanceId", getter.first, getter.second.name, getter.second.hash, getter.second.arguments.size),
-        listOfNotNull(indexArgument),
+        if (property.channelRead) listOf(nameArgument) else listOfNotNull(indexArgument),
         property.engineType,
     )
-    val written = property.setter?.let { accessor ->
+    val written = setter?.let { accessor ->
         // Every object property is declared nullable here, so its setter writes the NIL form the engine's own
         // `set_owner(null)` spelling reaches.
         val writer = when (property.engineType) {
@@ -1767,18 +1800,28 @@ fun renderProperty(property: GenProperty, extension: Boolean): String {
             in typedDictionaryShapes -> typedDictionaryWriter(property.engineType, "value")
             else -> sArgFor(property.engineType, "value", !isValueType(property.engineType))
         }
+        val values = if (property.channelWrite) listOf(nameArgument, writer) else listOfNotNull(indexArgument, writer)
         val arguments =
             triple("instanceId", accessor.first, accessor.second.name, accessor.second.hash, accessor.second.arguments.size) +
-                ", " + listOfNotNull(indexArgument, writer).joinToString(", ")
+                ", " + values.joinToString(", ")
         "\n$indent    set(value) { EngineCall.void($arguments) }"
     } ?: ""
     return buildString {
-        append(indent).append("/** `").append(property.engineType)
-        append("`, read by `").append(getter.second.name).append('`')
-        append(property.setter?.let { ", written by `${it.second.name}`" } ?: ", with no setter in the dump")
+        append(indent).append("/** `").append(property.engineType).append("`, ")
+        append(
+            if (property.channelRead) "read through `Object.get(\"" + property.engineName + "\")`"
+            else "read by `" + getter.second.name + "`",
+        )
+        append(
+            when {
+                setter == null -> ", with no setter in the dump"
+                property.channelWrite -> ", written through `Object.set(\"" + property.engineName + "\")`"
+                else -> ", written by `" + setter.second.name + "`"
+            },
+        )
         property.index?.let { append(", index ").append(it) }
         append(" — generated from the pinned ").append(apiVersion).append(" dump. */\n")
-        append(indent).append(if (property.setter == null) "val " else "var ")
+        append(indent).append(if (setter == null) "val " else "var ")
         append(target).append(property.kotlinName).append(": ").append(type).append('\n')
         append(indent).append("    get() = ").append(read).append(written).append('\n')
     }

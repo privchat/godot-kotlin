@@ -1194,6 +1194,109 @@ class ApiStore : Node2D() {
         }
     }
 
+    // Matrix 1.2/1.3 (P5-298) — the properties whose dump accessor the engine never published.
+    // `extension_api_dump.cpp:1096` drops every non-virtual method whose name starts with `_`, so `_set_position`,
+    // `_get_layout_mode` and friends are named by the property entry and absent from the method list. They are
+    // generated through the engine's own property channel (`Object.get`/`Object.set`), which `Object::get_native`
+    // and `Object::set_native` (core/object/object.cpp:395, :349) forward to that same accessor with the property's
+    // own index — the call C# emits directly (modules/mono/editor/bindings_generator.cpp:2792-2824). Every write
+    // below is read back by GDScript on the same object, so a write that never crossed is still caught.
+    fun api_property_channel(posId: Long, globalId: Long, anchorId: Long, optionId: Long, rerouteId: Long): String {
+        val pos = godot.scripting.GodotObject.wrap(posId).asControl()
+        pos.anchorLeft = 0.25
+        pos.position = godot.scripting.Vector2(12.5, -3.25)
+        pos.size = godot.scripting.Vector2(140.0, 90.0)
+        val global = godot.scripting.GodotObject.wrap(globalId).asControl()
+        global.globalPosition = godot.scripting.Vector2(7.0, 8.0)
+        // `layout_mode` reads UNCONTROLLED without a parent Control (control.cpp:1065), and the anchor preset only
+        // operates in ANCHORS or UNCONTROLLED (:1110), so the driver parents this one under `pos`.
+        val anchor = godot.scripting.GodotObject.wrap(anchorId).asControl()
+        anchor.layoutMode = 1L
+        anchor.anchorsPreset = 15L
+        val option = godot.scripting.GodotObject.wrap(optionId).asOptionButton()
+        option.selected = 2L
+        val reroute = godot.scripting.GodotObject.wrap(rerouteId).asVisualShaderNodeReroute()
+        reroute.portType = VisualShaderNode.PortType(1L)
+        return "anchor_left=" + pos.anchorLeft + " pos=" + pos.position.x + "/" + pos.position.y +
+            " size=" + pos.size.x + "/" + pos.size.y + " global=" + global.globalPosition.x + "/" + global.globalPosition.y +
+            " layout=" + anchor.layoutMode + " preset=" + anchor.anchorsPreset +
+            " selected=" + option.selected + " port=" + reroute.portType.value
+    }
+
+    /**
+     * The value and container families of the same channel, the one read-only property among the 35, and the
+     * Dictionary pair that separates the channel from the binding's key rule: `Image.data` answers String keys and
+     * reads back, `Translation.messages` answers the storage form's `[context, msgid]` Array keys
+     * (translation.cpp:63) and is refused by the walk that only carries String keys (GodotContainers.kt:1005).
+     */
+    fun api_property_channel_values(
+        modifierId: Long,
+        vec4Id: Long,
+        translationId: Long,
+        mesh2Id: Long,
+        mesh3Id: Long,
+        customId: Long,
+        imageId: Long,
+    ): String {
+        val modifier = godot.scripting.GodotObject.wrap(modifierId).asLimitAngularVelocityModifier3D()
+        val vec4 = godot.scripting.GodotObject.wrap(vec4Id).asVisualShaderNodeVec4Constant()
+        vec4.constantV4 = godot.scripting.Vector4(1.0, 2.0, 3.0, 4.0)
+        vec4.expandedOutputPorts = listOf(0L)
+        val translation = godot.scripting.GodotObject.wrap(translationId).asTranslation()
+        translation.messages = mapOf("hello" to "bonjour", "bye" to "adieu")
+        val messages = attempt { "UNEXPECTED " + translation.messages.size }
+        val image = godot.scripting.GodotObject.wrap(imageId).asImage()
+        val imageData = image.data
+        val pixels = imageData["data"] as List<*>
+        val mesh2 = godot.scripting.GodotObject.wrap(mesh2Id).asMultiMesh()
+        mesh2.transform2dArray = listOf(
+            godot.scripting.Vector2(1.0, 0.0), godot.scripting.Vector2(0.0, 1.0), godot.scripting.Vector2(5.0, 6.0),
+            godot.scripting.Vector2(1.0, 0.0), godot.scripting.Vector2(0.0, 1.0), godot.scripting.Vector2(-2.0, 3.0),
+        )
+        mesh2.colorArray = listOf(godot.scripting.Color(1.0, 0.0, 0.0), godot.scripting.Color(0.0, 1.0, 0.0))
+        val mesh3 = godot.scripting.GodotObject.wrap(mesh3Id).asMultiMesh()
+        mesh3.transformArray = listOf(
+            godot.scripting.Vector3(1.0, 0.0, 0.0), godot.scripting.Vector3(0.0, 1.0, 0.0),
+            godot.scripting.Vector3(0.0, 0.0, 1.0), godot.scripting.Vector3(4.0, 5.0, 6.0),
+        )
+        val custom = godot.scripting.GodotObject.wrap(customId).asVisualShaderNodeCustom()
+        custom.initialized = true
+        custom.properties = "review-channel"
+        val v4 = vec4.constantV4
+        return "joints=" + modifier.jointCount + " v4=" + v4.x + "," + v4.y + "," + v4.z + "," + v4.w +
+            " expanded=" + vec4.expandedOutputPorts + " messages=" + messages +
+            " xforms2=" + mesh2.transform2dArray.size + " colors=" + mesh2.colorArray.size +
+            " xforms3=" + mesh3.transformArray.size + " initialized=" + custom.initialized +
+            " properties=" + custom.properties +
+            " image_keys=" + imageData.keys.map { it.toString() }.sorted().joinToString(",") +
+            " image_wh=" + imageData["width"] + "/" + imageData["height"] +
+            " image_format=" + imageData["format"] + " image_mipmaps=" + imageData["mipmaps"] +
+            " image_bytes=" + pixels.size
+    }
+
+    /**
+     * The refusals the channel has to keep: the receiver class test (the triple names the property's own class, so
+     * `Object.get` is looked up through it — class_db.cpp:1103 walks the inherits chain), a RefCounted element inside
+     * an `Array` answer, and the same property on an empty preloader, which must *not* refuse.
+     */
+    fun api_property_channel_refusals(timerId: Long, loadedId: Long, emptyId: Long): String {
+        // `Control.wrap` is the unchecked wrapper `api_wrong_class` uses: `asControl()` would refuse at the cast, and
+        // the refusal this case has to prove is the channel's own receiver test inside `objectOf`.
+        val wrong = Control.wrap(timerId)
+        val read = attempt { "UNEXPECTED " + wrong.layoutMode }
+        val write = attempt {
+            wrong.size = godot.scripting.Vector2(1.0, 2.0)
+            "UNEXPECTED"
+        }
+        val loaded = godot.scripting.GodotObject.wrap(loadedId).asResourcePreloader()
+        val element = attempt { "UNEXPECTED " + loaded.resources.size }
+        val empty = godot.scripting.GodotObject.wrap(emptyId).asResourcePreloader()
+        // `_get_resources` answers the pair `[names, resources]` (resource_preloader.cpp:73), so the outer size is 2
+        // even when nothing is held; the inner array is the one that carries no RefCounted here.
+        return "read=" + read + " write=" + write + " element=" + element +
+            " empty=" + empty.resources.size + "/" + (empty.resources[1] as List<*>).size
+    }
+
     private fun measured(block: () -> String): String {
         val before = SlotLedger.reading()
         val answer = block()
