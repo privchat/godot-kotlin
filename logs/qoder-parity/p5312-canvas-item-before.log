@@ -1,0 +1,219 @@
+FAILED: build: exit 1; see /Users/brian/projects/MMORPG/godot-kotlin/logs/development/build.log
+ver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2036:208 Unresolved reference 'isVisibleInTree' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2037:191 Unresolved reference 'show' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2038:203 Unresolved reference 'isVisible' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2038:223 Unresolved reference 'isVisibleInTree' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2039:207 Unresolved reference 'moveToFront' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2040:207 Unresolved reference 'queueRedraw' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2041:219 Unresolved reference 'makeCanvasPositionLocal' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2042:241 Unresolved reference 'getGlobalMousePosition' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2043:268 Unresolved reference 'getLocalMousePosition' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2045:307 Unresolved reference 'makeInputLocal' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2052:34 Unresolved reference 'getCanvasLayerNode' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2053:36 Unresolved reference 'getCanvasLayerNode' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/canvas_draw_store.kt:63:414 Unresolved reference 'drawAnimationSlice'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/canvas_draw_store.kt:64:414 Unresolved reference 'drawArc'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/canvas_draw_store.kt:65:414 Unresolved reference 'drawChar'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/canvas_draw_store.kt:66:414 Unresolved reference 'drawCharOutline'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/canvas_draw_store.kt:67:414 Unresolved reference 'drawCircle'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/canvas_draw_store.kt:68:414 Unresolved reference 'drawColoredPolygon'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/canvas_draw_store.kt:69:414 Unresolved reference 'drawDashedLine'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/canvas_draw_store.kt:70:414 Unresolved reference 'drawEllipse'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/canvas_draw_store.kt:71:414 Unresolved reference 'drawEllipseArc'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/canvas_draw_store.kt:72:414 Unresolved reference 'drawEndAnimation'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/canvas_draw_store.kt:73:414 Unresolved reference 'drawLcdTextureRectRegion'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/canvas_draw_store.kt:74:414 Unresolved reference 'drawLine'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/canvas_draw_store.kt:75:414 Unresolved reference 'drawMesh'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/canvas_draw_store.kt:76:414 Unresolved reference 'drawMsdfTextureRectRegion'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/canvas_draw_store.kt:77:414 Unresolved reference 'drawMultiline'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/canvas_draw_store.kt:78:414 Unresolved reference 'drawMultilineColors'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/canvas_draw_store.kt:79:414 Unresolved reference 'drawMultilineString'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/canvas_draw_store.kt:80:414 Unresolved reference 'drawMultilineStringOutline'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/canvas_draw_store.kt:81:414 Unresolved reference 'drawMultimesh'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/canvas_draw_store.kt:82:414 Unresolved reference 'drawPolygon'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/canvas_draw_store.kt:83:414 Unresolved reference 'drawPolyline'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/canvas_draw_store.kt:84:414 Unresolved reference 'drawPolylineColors'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/canvas_draw_store.kt:85:414 Unresolved reference 'drawPrimitive'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/canvas_draw_store.kt:86:414 Unresolved reference 'drawRect'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/canvas_draw_store.kt:87:414 Unresolved reference 'drawString'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/canvas_draw_store.kt:88:414 Unresolved reference 'drawStringOutline'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/canvas_draw_store.kt:89:414 Unresolved reference 'drawStyleBox'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/canvas_draw_store.kt:90:414 Unresolved reference 'drawTexture'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/canvas_draw_store.kt:91:414 Unresolved reference 'drawTextureRect'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/canvas_draw_store.kt:92:414 Unresolved reference 'drawTextureRectRegion'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/canvas_draw_store.kt:94:414 Unresolved reference 'drawSetTransform'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/canvas_draw_store.kt:95:414 Unresolved reference 'drawSetTransformMatrix'.
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':compileKotlinMacosArm64' (registered in build file 'build.gradle.kts').
+> Compilation finished with errors
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 16s
+10 actionable tasks: 6 executed, 4 up-to-date
+
+build-rc=1
+
+# every unique `e:` line from logs/development/build.log (154), sorted
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1863:153 Unresolved reference 'setVisible' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1866:209 Unresolved reference 'isVisible' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1867:221 Unresolved reference 'setDrawBehindParent' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1868:242 Unresolved reference 'showBehindParent' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1869:255 Unresolved reference 'showBehindParent' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1870:274 Unresolved reference 'isDrawBehindParentEnabled' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1871:285 Unresolved reference 'setAsTopLevel' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1872:303 Unresolved reference 'topLevel' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1873:313 Unresolved reference 'topLevel' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1874:329 Unresolved reference 'isSetAsTopLevel' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1875:337 Unresolved reference 'setUseParentMaterial' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1876:358 Unresolved reference 'useParentMaterial' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1877:371 Unresolved reference 'useParentMaterial' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1878:390 Unresolved reference 'getUseParentMaterial' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1879:401 Unresolved reference 'setYSortEnabled' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1880:420 Unresolved reference 'ySortEnabled' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1881:431 Unresolved reference 'ySortEnabled' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1882:448 Unresolved reference 'isYSortEnabled' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1883:457 Unresolved reference 'setZAsRelative' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1884:480 Unresolved reference 'zAsRelative' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1885:495 Unresolved reference 'zAsRelative' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1886:516 Unresolved reference 'isZRelative' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1887:529 Unresolved reference 'setZIndex' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1888:545 Unresolved reference 'zIndex' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1889:553 Unresolved reference 'zIndex' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1890:567 Unresolved reference 'getZIndex' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1891:573 Unresolved reference 'setLightMask' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1892:592 Unresolved reference 'lightMask' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1893:603 Unresolved reference 'lightMask' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1894:620 Unresolved reference 'getLightMask' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1895:629 Unresolved reference 'setVisibilityLayer' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1896:649 Unresolved reference 'visibilityLayer' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1897:661 Unresolved reference 'visibilityLayer' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1898:679 Unresolved reference 'getVisibilityLayer' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1899:689 Unresolved reference 'setVisibilityLayerBit' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1909:32 Unresolved reference 'getVisibilityLayerBit' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1909:68 Unresolved reference 'getVisibilityLayerBit' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1910:25 Unresolved reference 'getVisibilityLayerBit' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1910:61 Unresolved reference 'visibilityLayer' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1924:153 Unresolved reference 'setModulate' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1925:176 Unresolved reference 'modulate' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1926:191 Unresolved reference 'modulate' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1927:212 Unresolved reference 'getModulate' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1928:225 Unresolved reference 'setSelfModulate' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1929:244 Unresolved reference 'selfModulate' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1930:255 Unresolved reference 'selfModulate' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1931:272 Unresolved reference 'getSelfModulate' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1932:281 Unresolved reference 'setTextureFilter' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1933:302 Unresolved reference 'textureFilter' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1934:315 Unresolved reference 'textureFilter' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1935:334 Unresolved reference 'getTextureFilter' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1936:345 Unresolved reference 'setTextureRepeat' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1937:366 Unresolved reference 'textureRepeat' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1938:379 Unresolved reference 'textureRepeat' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1939:398 Unresolved reference 'getTextureRepeat' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1940:409 Unresolved reference 'setClipChildrenMode' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1941:428 Unresolved reference 'clipChildren' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1942:439 Unresolved reference 'clipChildren' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1943:456 Unresolved reference 'getClipChildrenMode' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1944:465 Unresolved reference 'setOversamplingWithScale' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1945:492 Unresolved reference 'oversamplingWithScale' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1946:511 Unresolved reference 'oversamplingWithScale' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1947:536 Unresolved reference 'getOversamplingWithScale' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1948:565 Unresolved reference 'getWorld2d' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1949:585 Unresolved reference 'getCanvas' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1950:607 Unresolved reference 'getCanvasItem' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1951:624 Unresolved reference 'getViewportRect' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1953:653 Unresolved reference 'setInstanceShaderParameter' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1954:670 Unresolved reference 'getInstanceShaderParameter' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1956:683 Unresolved reference 'setInstanceShaderParameter' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1960:733 Unresolved reference 'setMaterial' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1961:751 Unresolved reference 'getMaterial' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1961:770 Cannot infer type for type parameter 'R'. Specify it explicitly.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1961:770 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1961:776 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1962:19 Unresolved reference 'instanceId'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1962:66 Unresolved reference 'release'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1964:761 Unresolved reference 'setMaterial' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1965:783 Unresolved reference 'getMaterial' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1980:63 Unresolved reference 'canvas' on receiver of type 'Any'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1999:169 Unresolved reference 'setNotifyTransform' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2000:169 Unresolved reference 'setNotifyLocalTransform' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2001:169 Unresolved reference 'forceUpdateTransform' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2002:173 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2003:20 Unresolved reference 'getTransform' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2003:43 Unresolved reference 'getGlobalTransform' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2003:72 Unresolved reference 'getCanvasTransform' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2004:20 Unresolved reference 'getViewportTransform' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2004:51 Unresolved reference 'getScreenTransform' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2004:80 Unresolved reference 'getGlobalTransformWithCanvas' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2006:120 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2007:120 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2008:124 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2008:240 Unresolved reference 'x'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2008:266 Unresolved reference 'x'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2009:124 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2009:240 Unresolved reference 'y'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2009:266 Unresolved reference 'y'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2010:124 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2010:240 Unresolved reference 'origin'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2010:271 Unresolved reference 'origin'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2012:120 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2013:120 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2014:34 Unresolved reference 'origin'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2015:35 Unresolved reference 'origin'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2016:51 Unresolved reference 'getCanvasTransform' on receiver of type 'Node2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2017:34 Unresolved reference 'isTransformNotificationEnabled' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2017:77 Unresolved reference 'isLocalTransformNotificationEnabled' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2035:173 Unresolved reference 'hide' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2036:187 Unresolved reference 'isVisible' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2036:208 Unresolved reference 'isVisibleInTree' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2037:191 Unresolved reference 'show' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2038:203 Unresolved reference 'isVisible' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2038:223 Unresolved reference 'isVisibleInTree' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2039:207 Unresolved reference 'moveToFront' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2040:207 Unresolved reference 'queueRedraw' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2041:219 Unresolved reference 'makeCanvasPositionLocal' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2042:241 Unresolved reference 'getGlobalMousePosition' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2043:268 Unresolved reference 'getLocalMousePosition' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2045:307 Unresolved reference 'makeInputLocal' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2052:34 Unresolved reference 'getCanvasLayerNode' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2053:36 Unresolved reference 'getCanvasLayerNode' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/canvas_draw_store.kt:63:414 Unresolved reference 'drawAnimationSlice'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/canvas_draw_store.kt:64:414 Unresolved reference 'drawArc'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/canvas_draw_store.kt:65:414 Unresolved reference 'drawChar'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/canvas_draw_store.kt:66:414 Unresolved reference 'drawCharOutline'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/canvas_draw_store.kt:67:414 Unresolved reference 'drawCircle'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/canvas_draw_store.kt:68:414 Unresolved reference 'drawColoredPolygon'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/canvas_draw_store.kt:69:414 Unresolved reference 'drawDashedLine'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/canvas_draw_store.kt:70:414 Unresolved reference 'drawEllipse'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/canvas_draw_store.kt:71:414 Unresolved reference 'drawEllipseArc'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/canvas_draw_store.kt:72:414 Unresolved reference 'drawEndAnimation'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/canvas_draw_store.kt:73:414 Unresolved reference 'drawLcdTextureRectRegion'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/canvas_draw_store.kt:74:414 Unresolved reference 'drawLine'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/canvas_draw_store.kt:75:414 Unresolved reference 'drawMesh'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/canvas_draw_store.kt:76:414 Unresolved reference 'drawMsdfTextureRectRegion'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/canvas_draw_store.kt:77:414 Unresolved reference 'drawMultiline'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/canvas_draw_store.kt:78:414 Unresolved reference 'drawMultilineColors'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/canvas_draw_store.kt:79:414 Unresolved reference 'drawMultilineString'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/canvas_draw_store.kt:80:414 Unresolved reference 'drawMultilineStringOutline'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/canvas_draw_store.kt:81:414 Unresolved reference 'drawMultimesh'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/canvas_draw_store.kt:82:414 Unresolved reference 'drawPolygon'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/canvas_draw_store.kt:83:414 Unresolved reference 'drawPolyline'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/canvas_draw_store.kt:84:414 Unresolved reference 'drawPolylineColors'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/canvas_draw_store.kt:85:414 Unresolved reference 'drawPrimitive'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/canvas_draw_store.kt:86:414 Unresolved reference 'drawRect'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/canvas_draw_store.kt:87:414 Unresolved reference 'drawString'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/canvas_draw_store.kt:88:414 Unresolved reference 'drawStringOutline'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/canvas_draw_store.kt:89:414 Unresolved reference 'drawStyleBox'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/canvas_draw_store.kt:90:414 Unresolved reference 'drawTexture'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/canvas_draw_store.kt:91:414 Unresolved reference 'drawTextureRect'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/canvas_draw_store.kt:92:414 Unresolved reference 'drawTextureRectRegion'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/canvas_draw_store.kt:94:414 Unresolved reference 'drawSetTransform'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/canvas_draw_store.kt:95:414 Unresolved reference 'drawSetTransformMatrix'.

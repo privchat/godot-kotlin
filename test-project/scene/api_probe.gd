@@ -908,6 +908,7 @@ func _ready() -> void:
 	await _property_channel()
 	await _accessor_types()
 	await _accessor_methods()
+	await _canvas_item_members()
 	_packed_engine_rows()
 	_typed_array_engine_rows()
 	_typed_engine_dictionaries()
@@ -1134,6 +1135,14 @@ func _value(state: String, key: String) -> float:
 	if index < 0:
 		return -1.0
 	return float(state.substr(index + key.length()).split(" ")[0])
+
+# 64-bit ids do not survive `float()`: a World2D instance id loses its low bits (measured: -9223372009608575505
+# becomes -9223372009608576000). Ids are compared as the engine's own decimal text instead.
+func _token(state: String, key: String) -> String:
+	var index := state.find(key)
+	if index < 0:
+		return ""
+	return state.substr(index + key.length()).split(" ")[0]
 
 func _packed_engine_rows() -> void:
 	var navigation := NavigationMeshSourceGeometryData2D.new()
@@ -1767,6 +1776,132 @@ func _accessor_methods() -> void:
 	wav = null
 	params = null
 	polygon.free()
+	await get_tree().process_frame
+
+# X19 (P5-312): CanvasItem's 108 generated members, reached through a Marker2D — a Node2D descendant that adds no
+# behaviour of its own. While the hand-written Node2D wrapper extended Node instead of CanvasItem, every Kotlin
+# spelling the four drivers below use was `Unresolved reference`, and so were the 32 `draw_*` calls in
+# canvas_draw_store.kt. The marker hangs under a pivot at (100, 200) so the local and global origins differ, and the
+# transforms and input points are compared as *numbers* GDScript read from the same object, never as formatted text.
+func _canvas_item_members() -> void:
+	var pivot := Node2D.new()
+	pivot.position = Vector2(100, 200)
+	add_child(pivot)
+	var marker := Marker2D.new()
+	pivot.add_child(marker)
+	var sibling := Marker2D.new()
+	pivot.add_child(sibling)
+	var flags := str(store.call("api_canvas_item_flags", marker.get_instance_id()))
+	print("API_CANVAS_ITEM_FLAGS=", flags)
+	_check(flags == "visible=true behind=true top=true parent_material=true ysort=true z_relative=true z=true mask=true layer=true bits=true",
+		"X19", "the CanvasItem flag pairs read back %s" % flags)
+	_check(marker.visible and not marker.show_behind_parent and not marker.top_level
+			and not marker.use_parent_material and not marker.y_sort_enabled and marker.z_as_relative
+			and marker.z_index == 9 and marker.light_mask == 10 and marker.visibility_layer == 12,
+		"X19", "GDScript disagrees with the flag writes: %s" % str([marker.visible, marker.show_behind_parent,
+			marker.top_level, marker.use_parent_material, marker.y_sort_enabled, marker.z_as_relative,
+			marker.z_index, marker.light_mask, marker.visibility_layer]))
+	var paint := str(store.call("api_canvas_item_paint", marker.get_instance_id()))
+	print("API_CANVAS_ITEM_PAINT=", paint)
+	_check(paint.begins_with("modulate=true self=true filter=true repeat=true clip=true oversampling=true world=true canvas=true item=true viewport_rect=true shader=true shader_cleared=true material=true")
+			and paint.contains("shader_refused=ERROR ")
+			and paint.contains("has no Variant spelling on this boundary")
+			and _token(paint, "shader_read=") == "0.5",
+		"X19", "the CanvasItem paint pairs read back %s" % paint)
+	_check(marker.modulate == Color(1, 0, 0, 0.5) and marker.self_modulate == Color(0.5, 0.625, 0.75, 0.875)
+			and marker.texture_filter == CanvasItem.TEXTURE_FILTER_LINEAR
+			and marker.texture_repeat == CanvasItem.TEXTURE_REPEAT_ENABLED
+			and marker.clip_children == CanvasItem.CLIP_CHILDREN_ONLY
+			and marker.oversampling_with_scale == CanvasItem.OVERSAMPLING_WITH_SCALE_ENABLED
+			and marker.material == null,
+		"X19", "GDScript disagrees with the paint writes: %s" % str([marker.modulate, marker.self_modulate,
+			marker.texture_filter, marker.texture_repeat, marker.clip_children, marker.oversampling_with_scale]))
+	# The driver cleared the parameter, so NIL here is the cleared state, not a renderer that cannot store one:
+	# GDScript writes its own value and must read it back, which is what proves the CPU-side uniform map is live.
+	_check(marker.get_instance_shader_parameter(&"probe_amount") == null,
+		"X19", "GDScript reads a shader parameter the Kotlin side cleared: %s" % paint)
+	marker.set_instance_shader_parameter(&"probe_amount", 0.25)
+	_check(marker.get_instance_shader_parameter(&"probe_amount") == 0.25,
+		"X19", "the RenderingServer did not store GDScript's own shader parameter")
+	marker.set_instance_shader_parameter(&"probe_amount", null)
+	_check(_token(paint, "canvas_id=") == str(marker.get_canvas().get_id())
+			and _token(paint, "item_id=") == str(marker.get_canvas_item().get_id())
+			and _token(paint, "world_id=") == str(get_viewport().find_world_2d().get_instance_id()),
+		"X19", "the RIDs and World2D Kotlin read are not the engine's own: %s" % paint)
+	marker.position = Vector2(11, 13)
+	var transforms_read := [marker.get_transform(), marker.get_global_transform(), marker.get_canvas_transform(),
+		marker.get_viewport_transform(), marker.get_screen_transform(), marker.get_global_transform_with_canvas()]
+	var expected := []
+	for t in transforms_read:
+		expected.append_array([t.x.x, t.x.y, t.y.x, t.y.y, t.origin.x, t.origin.y])
+	var transforms := str(store.call("api_canvas_item_transforms", marker.get_instance_id(),
+		pivot.get_instance_id(), expected))
+	print("API_CANVAS_ITEM_TRANSFORMS=", transforms)
+	_check(transforms == "expected=36 same=true local=true global=true parent_canvas=true notify=true",
+		"X19", "the CanvasItem transforms read back %s" % transforms)
+	_check(marker.position == Vector2(11, 13) and marker.global_position == Vector2(111, 213),
+		"X19", "GDScript disagrees with the transform write: %s" % str([marker.position, marker.global_position]))
+	var layer := CanvasLayer.new()
+	add_child(layer)
+	var layered := Marker2D.new()
+	layer.add_child(layered)
+	var event := InputEventMouseButton.new()
+	event.position = Vector2(31, 37)
+	event.button_index = MOUSE_BUTTON_LEFT
+	event.pressed = true
+	var local_point := marker.make_canvas_position_local(Vector2(17, 23))
+	var global_mouse := marker.get_global_mouse_position()
+	var local_mouse := marker.get_local_mouse_position()
+	var xformed := marker.make_input_local(event)
+	var call_expected := [local_point.x, local_point.y, global_mouse.x, global_mouse.y,
+		local_mouse.x, local_mouse.y, xformed.position.x, xformed.position.y]
+	var calls := str(store.call("api_canvas_item_calls", marker.get_instance_id(), layered.get_instance_id(),
+		layer.get_instance_id(), event.get_instance_id(), call_expected))
+	print("API_CANVAS_ITEM_CALLS=", calls)
+	_check(calls == "hidden=true shown=true expected=8 same=true xformed=true layer=true no_layer=true",
+		"X19", "the CanvasItem calls read back %s" % calls)
+	_check(marker.get_index() == 1 and sibling.get_index() == 0,
+		"X19", "move_to_front did not reorder: %s" % str([marker.get_index(), sibling.get_index()]))
+	# The 32 draw_* calls need a real draw context: ERR_DRAW_GUARD (scene/main/canvas_item.cpp:56) refuses them
+	# anywhere else, and drawing is only set around NOTIFICATION_DRAW (:155-178).
+	var draw_node := Node2D.new()
+	draw_node.set_script(load("res://scripts/canvas_draw_store.kt"))
+	add_child(draw_node)
+	var font := ThemeDB.fallback_font
+	var image := Image.create(4, 4, false, Image.FORMAT_RGBA8)
+	image.fill(Color(1, 1, 1, 1))
+	var texture := ImageTexture.create_from_image(image)
+	var mesh := QuadMesh.new()
+	var multimesh := MultiMesh.new()
+	multimesh.transform_format = MultiMesh.TRANSFORM_2D
+	multimesh.mesh = mesh
+	multimesh.instance_count = 1
+	var style_box := StyleBoxFlat.new()
+	draw_node.call("kotlin_draw_resources", font.get_instance_id(), texture.get_instance_id(),
+		mesh.get_instance_id(), multimesh.get_instance_id(), style_box.get_instance_id())
+	draw_node.queue_redraw()
+	for i in 5:
+		await get_tree().process_frame
+	var report := str(draw_node.call("kotlin_state"))
+	print("API_CANVAS_ITEM_DRAW=", report)
+	_check(report.begins_with("script=CanvasDrawStore ") and _value(report, "draws=") >= 1.0
+			and _value(report, "painted=") == _value(report, "draws="),
+		"X19", "the 32 draw_* calls did not all run: %s" % report)
+	_check(_value(_probe(), "boundary=") == 0.0, "X19", "a CanvasItem refusal moved the ledger")
+	remove_child(draw_node)
+	draw_node.free()
+	remove_child(layer)
+	layer.free()
+	remove_child(pivot)
+	pivot.free()
+	font = null
+	image = null
+	texture = null
+	mesh = null
+	multimesh = null
+	style_box = null
+	event = null
+	xformed = null
 	await get_tree().process_frame
 
 func _check(condition: bool, case: String, detail: String) -> void:

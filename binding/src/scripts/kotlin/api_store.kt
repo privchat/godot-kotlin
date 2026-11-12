@@ -2,7 +2,7 @@
 //
 // Everything below is written against `godot.api`: the classes, properties and methods `:generateEngineApi` emitted
 // from `godot-api/4.8-beta2/extension_api.json`. The build-time half is already believed — `verifyEngineApi` says
-// the 22 hand-written triples match the dump and the generator reads that same file. The open question is whether a
+// the 43 hand-written triples match the dump and the generator reads that same file. The open question is whether a
 // *running* Godot answers those triples: whether `(Label, get_text, 201670096)` resolves to a real `MethodBind` on a
 // real Label, whether a `float` property comes back as a `Double` instead of a refusal, whether an enum-shaped
 // property crosses as the engine's own INT, and whether an answer this binding cannot name fails loudly.
@@ -1849,6 +1849,222 @@ class ApiStore : Node2D() {
             " owner=" + (ownerProperty == ownerId && ownerMethod == null && owned.getOwner()?.instanceId == ownerId) +
             " tags_refused=" + tagsRefused + " polygons_refused=" + polygonsRefused +
             " kept=" + (wav.tags == mapOf<Any?, Any?>("title" to "property") && polygon.polygons == polygonsProperty)
+    }
+
+    /**
+     * X19 (P5-312) — CanvasItem's own members reached through a `Marker2D`: a Node2D descendant that adds no
+     * behaviour of its own, so every spelling below is CanvasItem's and nothing else's. While the hand-written
+     * `godot.scripting.Node2D` extended `Node` rather than `godot.api.CanvasItem`, all 108 of them were
+     * `Unresolved reference` here. Each pair writes through one spelling and reads through the other; the driver
+     * then reads the same object through GDScript, so a write that never reached the engine cannot pass.
+     */
+    fun api_canvas_item_flags(markerId: Long): String {
+        val marker = godot.scripting.GodotObject.wrap(markerId).asMarker2D()
+        marker.setVisible(false)
+        val visibleProperty = marker.visible
+        marker.visible = true
+        val visibleMethod = marker.isVisible()
+        marker.setDrawBehindParent(true)
+        val behindProperty = marker.showBehindParent
+        marker.showBehindParent = false
+        val behindMethod = marker.isDrawBehindParentEnabled()
+        marker.setAsTopLevel(true)
+        val topProperty = marker.topLevel
+        marker.topLevel = false
+        val topMethod = marker.isSetAsTopLevel()
+        marker.setUseParentMaterial(true)
+        val parentProperty = marker.useParentMaterial
+        marker.useParentMaterial = false
+        val parentMethod = marker.getUseParentMaterial()
+        marker.setYSortEnabled(true)
+        val sortProperty = marker.ySortEnabled
+        marker.ySortEnabled = false
+        val sortMethod = marker.isYSortEnabled()
+        marker.setZAsRelative(false)
+        val relativeProperty = marker.zAsRelative
+        marker.zAsRelative = true
+        val relativeMethod = marker.isZRelative()
+        marker.setZIndex(7L)
+        val zProperty = marker.zIndex
+        marker.zIndex = 9L
+        val zMethod = marker.getZIndex()
+        marker.setLightMask(5L)
+        val maskProperty = marker.lightMask
+        marker.lightMask = 10L
+        val maskMethod = marker.getLightMask()
+        marker.setVisibilityLayer(3L)
+        val layerProperty = marker.visibilityLayer
+        marker.visibilityLayer = 8L
+        val layerMethod = marker.getVisibilityLayer()
+        marker.setVisibilityLayerBit(2L, true)
+        return "visible=" + (!visibleProperty && visibleMethod) +
+            " behind=" + (behindProperty && !behindMethod) +
+            " top=" + (topProperty && !topMethod) +
+            " parent_material=" + (parentProperty && !parentMethod) +
+            " ysort=" + (sortProperty && !sortMethod) +
+            " z_relative=" + (!relativeProperty && relativeMethod) +
+            " z=" + (zProperty == 7L && zMethod == 9L) +
+            " mask=" + (maskProperty == 5L && maskMethod == 10L) +
+            " layer=" + (layerProperty == 3L && layerMethod == 8L) +
+            " bits=" + (marker.getVisibilityLayerBit(2L) && marker.getVisibilityLayerBit(3L) &&
+                !marker.getVisibilityLayerBit(0L) && marker.visibilityLayer == 12L)
+    }
+
+    /**
+     * The two Color pairs, the four enum pairs, and the members that answer something other than a scalar: two RIDs,
+     * the World2D, the viewport rect, the instance shader parameter, and the material pair whose *property* spelling
+     * is still refused for reference-counted ownership (P5-301) while both accessors are generated and run.
+     * `set_instance_shader_parameter`/`get_instance_shader_parameter` have no guard at all
+     * ([scene/main/canvas_item.cpp:1313-1332](file:///Users/brian/projects/MMORPG/godot/scene/main/canvas_item.cpp#L1313)),
+     * so they reach the RenderingServer directly. Headless swaps only the rasterizer: canvas items still go to
+     * `RendererCanvasCull`, which keeps instance uniforms in a CPU-side map
+     * ([servers/rendering/renderer_canvas_cull.cpp:1993-2005](file:///Users/brian/projects/MMORPG/godot/servers/rendering/renderer_canvas_cull.cpp#L1993)),
+     * so the written value really is stored and read back — the driver asserts 0.5, then NIL after clearing.
+     */
+    fun api_canvas_item_paint(markerId: Long): String {
+        val marker = godot.scripting.GodotObject.wrap(markerId).asMarker2D()
+        marker.setModulate(godot.scripting.Color(0.25, 0.5, 0.75, 1.0))
+        val modulateProperty = marker.modulate
+        marker.modulate = godot.scripting.Color(1.0, 0.0, 0.0, 0.5)
+        val modulateMethod = marker.getModulate()
+        // `real_t` is float, so a Color component survives the round trip only at float width: 0.1 comes back as
+        // 0.10000000149011612. The pairs below use exactly representable components, and the quantisation itself is
+        // asserted rather than avoided, so the channel's width is a checked fact.
+        marker.setSelfModulate(godot.scripting.Color(0.125, 0.25, 0.375, 0.5))
+        val selfProperty = marker.selfModulate
+        marker.selfModulate = godot.scripting.Color(0.5, 0.625, 0.75, 0.875)
+        val selfMethod = marker.getSelfModulate()
+        marker.setSelfModulate(godot.scripting.Color(0.1, 0.2, 0.3, 0.4))
+        val quantized = marker.getSelfModulate()
+        val quantizedAsFloat = quantized.r == 0.1.toFloat().toDouble() && quantized.g == 0.2.toFloat().toDouble() &&
+            quantized.b == 0.3.toFloat().toDouble() && quantized.a == 0.4.toFloat().toDouble()
+        marker.selfModulate = godot.scripting.Color(0.5, 0.625, 0.75, 0.875)
+        marker.setTextureFilter(CanvasItem.TextureFilter.NEAREST)
+        val filterProperty = marker.textureFilter
+        marker.textureFilter = CanvasItem.TextureFilter.LINEAR
+        val filterMethod = marker.getTextureFilter()
+        marker.setTextureRepeat(CanvasItem.TextureRepeat.DISABLED)
+        val repeatProperty = marker.textureRepeat
+        marker.textureRepeat = CanvasItem.TextureRepeat.ENABLED
+        val repeatMethod = marker.getTextureRepeat()
+        marker.setClipChildrenMode(CanvasItem.ClipChildrenMode.DISABLED)
+        val clipProperty = marker.clipChildren
+        marker.clipChildren = CanvasItem.ClipChildrenMode.ONLY
+        val clipMethod = marker.getClipChildrenMode()
+        marker.setOversamplingWithScale(CanvasItem.OversamplingWithScale.DISABLED)
+        val oversamplingProperty = marker.oversamplingWithScale
+        marker.oversamplingWithScale = CanvasItem.OversamplingWithScale.ENABLED
+        val oversamplingMethod = marker.getOversamplingWithScale()
+        val world = marker.getWorld2d(this)
+        val canvasRid = marker.getCanvas()
+        val itemRid = marker.getCanvasItem()
+        val rect = marker.getViewportRect()
+        val shaderName = StringName("probe_amount")
+        marker.setInstanceShaderParameter(shaderName, 0.5)
+        val shaderRead = marker.getInstanceShaderParameter(shaderName)
+        marker.setInstanceShaderParameter(shaderName, null)
+        val shaderCleared = marker.getInstanceShaderParameter(shaderName) == null
+        val shaderRefused = attempt {
+            marker.setInstanceShaderParameter(shaderName, Any())
+            "UNEXPECTED"
+        }
+        val material = Godot.instantiateRef("CanvasItemMaterial", this)
+        marker.setMaterial(material.asCanvasItemMaterial())
+        val materialSet = marker.getMaterial(this)?.let { held ->
+            (held.instanceId == material.instanceId).also { held.release() }
+        }
+        marker.setMaterial(null)
+        val materialCleared = marker.getMaterial(this) == null
+        material.release()
+        return "modulate=" + (modulateProperty == godot.scripting.Color(0.25, 0.5, 0.75, 1.0) &&
+            modulateMethod == godot.scripting.Color(1.0, 0.0, 0.0, 0.5)) +
+            " self=" + (selfProperty == godot.scripting.Color(0.125, 0.25, 0.375, 0.5) &&
+                selfMethod == godot.scripting.Color(0.5, 0.625, 0.75, 0.875) && quantizedAsFloat) +
+            " filter=" + (filterProperty == CanvasItem.TextureFilter.NEAREST &&
+                filterMethod == CanvasItem.TextureFilter.LINEAR) +
+            " repeat=" + (repeatProperty == CanvasItem.TextureRepeat.DISABLED &&
+                repeatMethod == CanvasItem.TextureRepeat.ENABLED) +
+            " clip=" + (clipProperty == CanvasItem.ClipChildrenMode.DISABLED &&
+                clipMethod == CanvasItem.ClipChildrenMode.ONLY) +
+            " oversampling=" + (oversamplingProperty == CanvasItem.OversamplingWithScale.DISABLED &&
+                oversamplingMethod == CanvasItem.OversamplingWithScale.ENABLED) +
+            " world=" + (world != null) +
+            " canvas=" + (world != null && canvasRid == world.canvas) +
+            " item=" + (itemRid.id != 0L) +
+            " viewport_rect=" + (marker.getViewport()?.let { rect == it.getVisibleRect() } ?: false) +
+            " shader=" + (shaderRead == 0.5) +
+            " shader_cleared=" + shaderCleared +
+            " material=" + (materialSet == true && materialCleared) +
+            " shader_refused=" + shaderRefused +
+            " shader_read=" + shaderRead +
+            " canvas_id=" + canvasRid.id + " item_id=" + itemRid.id + " world_id=" + (world?.instanceId ?: 0L)
+    }
+
+    /**
+     * The six transform reads, compared component-for-component with the six GDScript read on the same object in the
+     * same frame — [expected] is those 36 doubles in dump order, so no float ever crosses as text. The marker sits
+     * under a pivot at (100, 200), which makes the local and global origins differ and gives `get_canvas_transform`
+     * a CanvasItem parent to delegate to ([scene/main/canvas_item.cpp:1637-1648](file:///Users/brian/projects/MMORPG/godot/scene/main/canvas_item.cpp#L1637)).
+     */
+    fun api_canvas_item_transforms(markerId: Long, pivotId: Long, expected: List<Double>): String {
+        val marker = godot.scripting.GodotObject.wrap(markerId).asMarker2D()
+        val pivot = godot.scripting.GodotObject.wrap(pivotId).asNode2D()
+        marker.position = godot.scripting.Vector2(11.0, 13.0)
+        marker.setNotifyTransform(true)
+        marker.setNotifyLocalTransform(true)
+        marker.forceUpdateTransform()
+        val read = listOf(
+            marker.getTransform(), marker.getGlobalTransform(), marker.getCanvasTransform(),
+            marker.getViewportTransform(), marker.getScreenTransform(), marker.getGlobalTransformWithCanvas(),
+        )
+        val cells = ArrayList<Double>(36)
+        for (transform in read) {
+            cells.add(transform.x.x); cells.add(transform.x.y)
+            cells.add(transform.y.x); cells.add(transform.y.y)
+            cells.add(transform.origin.x); cells.add(transform.origin.y)
+        }
+        val same = expected.size == 36 && cells.indices.all { cells[it] == expected[it] }
+        return "expected=" + expected.size + " same=" + same +
+            " local=" + (read[0].origin == godot.scripting.Vector2(11.0, 13.0)) +
+            " global=" + (read[1].origin == godot.scripting.Vector2(111.0, 213.0)) +
+            " parent_canvas=" + (read[2] == pivot.getCanvasTransform()) +
+            " notify=" + (marker.isTransformNotificationEnabled() && marker.isLocalTransformNotificationEnabled())
+    }
+
+    /**
+     * The visibility-tree and input calls. [expected] carries, in order, the two components of
+     * `make_canvas_position_local(Vector2(17, 23))`, of `get_global_mouse_position()`, of `get_local_mouse_position()`
+     * and of `make_input_local(event).position`, each computed by GDScript on the same object. The second marker sits
+     * under a CanvasLayer so `get_canvas_layer_node` has a real answer to give, and the first has none.
+     */
+    fun api_canvas_item_calls(
+        markerId: Long,
+        layerMarkerId: Long,
+        layerId: Long,
+        eventId: Long,
+        expected: List<Double>,
+    ): String {
+        val marker = godot.scripting.GodotObject.wrap(markerId).asMarker2D()
+        val layered = godot.scripting.GodotObject.wrap(layerMarkerId).asMarker2D()
+        marker.hide()
+        val hidden = !marker.isVisible() && !marker.isVisibleInTree()
+        marker.show()
+        val shown = marker.isVisible() && marker.isVisibleInTree()
+        marker.moveToFront()
+        marker.queueRedraw()
+        val local = marker.makeCanvasPositionLocal(godot.scripting.Vector2(17.0, 23.0))
+        val globalMouse = marker.getGlobalMousePosition()
+        val localMouse = marker.getLocalMousePosition()
+        val event = godot.scripting.GodotObject.wrap(eventId).asInputEvent()
+        val xformed = marker.makeInputLocal(this, event)?.asInputEventMouseButtonOrNull()?.position
+        val points = listOf(local, globalMouse, localMouse, xformed ?: godot.scripting.Vector2(0.0, 0.0))
+        val cells = ArrayList<Double>(8)
+        for (point in points) { cells.add(point.x); cells.add(point.y) }
+        val same = expected.size == 8 && cells.indices.all { cells[it] == expected[it] }
+        return "hidden=" + hidden + " shown=" + shown + " expected=" + expected.size + " same=" + same +
+            " xformed=" + (xformed != null) +
+            " layer=" + (layered.getCanvasLayerNode()?.instanceId == layerId) +
+            " no_layer=" + (marker.getCanvasLayerNode() == null)
     }
 
     private fun measured(block: () -> String): String {

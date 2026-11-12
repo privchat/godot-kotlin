@@ -357,14 +357,6 @@ internal object NodeAccess {
 
     fun isNodeReady(id: Long): Boolean = byteFlag(id, "Node", "is_node_ready", 36873697L)
 
-    fun isVisible(id: Long): Boolean = byteFlag(id, "CanvasItem", "is_visible", 36873697L)
-
-    fun setVisible(id: Long, value: Boolean) = memScoped {
-        val flag = alloc<UByteVar>().also { it.value = if (value) 1u else 0u }
-        val args = allocArray<GDExtensionConstTypePtrVar>(1).also { it[0] = flag.ptr }
-        ptrcall(id, "CanvasItem", "set_visible", 2586408642L, args)
-    }
-
     private fun byteFlag(id: Long, type: String, name: String, hash: Long): Boolean = memScoped {
         val result = alloc<UByteVar>().also { it.value = 0u }
         ptrcall(id, type, name, hash, null, result.ptr)

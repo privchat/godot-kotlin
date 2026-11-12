@@ -1,0 +1,16 @@
+# P5-312 signoff regeneration
+$ python3 docs/macos_signoff.py
+88 {'完整': 73, '部分': 10, '阻塞': 0, '范围外': 5}
+
+## stale count repair
+docs/macos_signoff.py row '1.2' evidence said '1058 类/8844 方法/3797 属性' (P5-298 era).
+Recounted from the final build's logs/development/api-coverage.json totals:
+  classes=1058 methodsGenerated=15700 propertiesGenerated=3888
+Replaced with '1058 类/15700 方法/3888 属性'. grep -c '8844|3797' docs/MACOS_SIGNOFF.md = 0
+
+## diff vs the committed table (backup taken before regenerating)
+$ diff /tmp/signoff-before-p5312.md docs/MACOS_SIGNOFF.md
+changed lines: 4 (rows 1.2 and 1.3 only, 2 old + 2 new)
+row count and classification unchanged: 88 = 73 完整 / 10 部分 / 0 阻塞 / 5 范围外
+P5-312 evidence is declared in the generator (append block), not hand-written into the table,
+so a later regeneration cannot drop it — the P5-305 drift lesson applied.

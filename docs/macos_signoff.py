@@ -3,7 +3,7 @@ import re
 F,P,B,O='完整','部分','阻塞','范围外'
 rows={
 '1.1':(F,'`dev.py verify-coverage`（manifest 与产物 `API_STATS` 一致）',''),
-'1.2':(P,'`desktop:api_probe` 双通道逐格；`verify-coverage` 1058 类/8844 方法/3797 属性（当前产物 `API_STATS`，数量只作清单依据；清单与阻断原因 `docs/API_SURFACE.md`）；X6（P5-128）、X7（P5-136 成批类与 GDScript 逐值相等）、X8（P5-137 Array/Dictionary/typedarray 参数）、X9（P5-144 容器属性：Kotlin 写、GDScript 读，非 String 键在调用前拒绝且值不变，错型元素与 GDScript 同被引擎拒绝）、X10（P5-145 RefCounted 属性经访问器：设置、owned 读取并释放、以 null 清除，weakref 证实清除后无残留引用）、X11（P5-150 RefCounted 元素类型化数组：owned 列表读取、写入、替换、清空，替换与清空后旧元素已释放；死包装写入在调用前被拒、原数组不变；错类元素使整次 owned 读取失败且不留引用；签名清单 `logs/development/refcounted-array-signatures.json`）、X12（P5-155 `Object` 与 `Callable` 返回经 owner：碰撞体按 id 借用、释放后按名拒绝，RefCounted 答复取票据并归还；Callable 为保留副本，空值/持有/替换/过期/释放逐项与引擎对照，`cb_held_live`/`owned_live` 前后相等；清单 `logs/development/callable-object-signatures.json`；P5-158 `verify-native-menu` 在真实 macOS 窗口（非 headless、隔离副本）中实测 DisplayServer/NativeMenu 其余 6 个 Callable 读取）、X13（P5-156 vararg：`call`/`callDeferred`/`SceneTree.callGroup`/`GDScript.new` 尾参经 Variant 路径，未知方法与参数不足答引擎调用错误 1/4，RefCounted 的 Variant 答复在存活期间按名拒绝——修复了此前读取晚于返回槽销毁、拒绝落空的缺陷）、X14（P5-164 编辑器 API 在编辑器外按名拒绝：桌面游戏与 Debug/Release 产品内实测，产品中编辑器类不存在；编辑器内工具脚本实测选择/文件系统/路径/撤销重做）','dump 中未生成 11 类，逐类原因见 `logs/development/ungenerated-classes.json`（其他平台桥 5、服务器注册单例 4、单例派生 2）；编辑器类在导出产品中不存在（实测）；成员级仍跳过：RefCounted 类型属性的**属性语法**（Variant 路径不持有引用；读写经 `getX(owner)`/`setX(value?)` 访问器，P5-145）、RefCounted 元素的类型化数组属性的属性语法（经 `getX(owner)`/`setX(list)` 访问器，P5-150）；`emit_signal` 走手写 `emitSignal`'),
+'1.2':(P,'`desktop:api_probe` 双通道逐格；`verify-coverage` 1058 类/15700 方法/3888 属性（当前产物 `API_STATS`，数量只作清单依据；清单与阻断原因 `docs/API_SURFACE.md`）；X6（P5-128）、X7（P5-136 成批类与 GDScript 逐值相等）、X8（P5-137 Array/Dictionary/typedarray 参数）、X9（P5-144 容器属性：Kotlin 写、GDScript 读，非 String 键在调用前拒绝且值不变，错型元素与 GDScript 同被引擎拒绝）、X10（P5-145 RefCounted 属性经访问器：设置、owned 读取并释放、以 null 清除，weakref 证实清除后无残留引用）、X11（P5-150 RefCounted 元素类型化数组：owned 列表读取、写入、替换、清空，替换与清空后旧元素已释放；死包装写入在调用前被拒、原数组不变；错类元素使整次 owned 读取失败且不留引用；签名清单 `logs/development/refcounted-array-signatures.json`）、X12（P5-155 `Object` 与 `Callable` 返回经 owner：碰撞体按 id 借用、释放后按名拒绝，RefCounted 答复取票据并归还；Callable 为保留副本，空值/持有/替换/过期/释放逐项与引擎对照，`cb_held_live`/`owned_live` 前后相等；清单 `logs/development/callable-object-signatures.json`；P5-158 `verify-native-menu` 在真实 macOS 窗口（非 headless、隔离副本）中实测 DisplayServer/NativeMenu 其余 6 个 Callable 读取）、X13（P5-156 vararg：`call`/`callDeferred`/`SceneTree.callGroup`/`GDScript.new` 尾参经 Variant 路径，未知方法与参数不足答引擎调用错误 1/4，RefCounted 的 Variant 答复在存活期间按名拒绝——修复了此前读取晚于返回槽销毁、拒绝落空的缺陷）、X14（P5-164 编辑器 API 在编辑器外按名拒绝：桌面游戏与 Debug/Release 产品内实测，产品中编辑器类不存在；编辑器内工具脚本实测选择/文件系统/路径/撤销重做）','dump 中未生成 11 类，逐类原因见 `logs/development/ungenerated-classes.json`（其他平台桥 5、服务器注册单例 4、单例派生 2）；编辑器类在导出产品中不存在（实测）；成员级仍跳过：RefCounted 类型属性的**属性语法**（Variant 路径不持有引用；读写经 `getX(owner)`/`setX(value?)` 访问器，P5-145）、RefCounted 元素的类型化数组属性的属性语法（经 `getX(owner)`/`setX(list)` 访问器，P5-150）；`emit_signal` 走手写 `emitSignal`'),
 '1.3':(P,'`desktop:game_probe` A–C、J；`creation_smoke`；`query_probe`（2D/3D 物理查询，查询参数的 `exclude` 自 P5-144 起为类型化属性）','同 1.2 的成员级跳过（以 RefCounted 类型属性为主，如 `Sprite2D.texture`、`MeshInstance3D.mesh`，经通用调用可达）；【就地更正：P5-137 起 Array/Dictionary/typedarray 参数已生成，P5-144 起容器属性已生成，不再是缺口】'),
 '1.4':(F,'`desktop:math_probe`（16 种结构体全通道）；P5-39 参数默认值；P5-56/P5-80 全部数学结构体作 `List<T>`、P5-85 作 `Map<String, T>`（方法与导出，`container_export_probe`）；P2-7/P2-15 Packed/NodePath/RID',''),
 '1.5':(F,'`game_probe` F；`query_probe`（P5-26 AnimatedSprite2D；P5-54 AnimationTree 状态机 travel/start，红例 p5-54；P5-61 BlendTree/BlendSpace1D 参数摆位，灵敏度 p5-61）；`demo.py check`',''),
@@ -303,6 +303,15 @@ for row, evidence in {
 for row, evidence in {
     '2.5': 'P5-305 源码裁定（未新增运行）：引擎按名键控（`core/object/script_language.cpp:122-136`）、C# 首条匹配即返回（`modules/mono/csharp_script.cpp:2741-2762`）、Kotlin `lookup` 同形并另计 `arity_ambiguous`（`KotlinScriptMethods.kt:380-396`、`KotlinScript.kt:1772`），本行由部分改判为完整。',
     '4.6': 'P5-305 源码裁定（未新增运行）：扩展重载只在编辑器进程开启（`core/extension/gdextension_manager.cpp:161-169`、`main/main.cpp:2210-2213`、`core/config/engine.h:189-190` 对 `:177-178`），C# 自身另有编辑器门禁（`modules/mono/csharp_script.cpp:625`、`:631-635`、`:580`），本行由部分改判为完整。',
+}.items():
+    status, previous, gap = rows[row]
+    rows[row] = status, f'{previous}。{evidence}', gap
+
+# P5-312 — the hand-written Node2D wrapper bypassed CanvasItem, so 51 classes could not see its 108 generated
+# members. Both rows stay 部分: the 372 RefCounted property-syntax refusals are untouched by this batch.
+for row, evidence in {
+    '1.2': 'P5-312 手写 `Node2D` 改继承 `CanvasItem`，51 个类（Node2D 自身＋50 个后代）恢复可见 CanvasItem 的 108 条已生成成员；X19 五条判据行在 `Marker2D` 上双通道实测（标量与枚举、绘制材质与 shader 参数写读清、变换 36 值、8 条调用、32 条 `draw_*` 经真实 `_draw`），GDScript 对同一只对象独立核对，`visible` 改由生成成员提供，手写 witness 三元组 45 → 43。',
+    '1.3': 'P5-312 同上：`CanvasItem.material` 仍因 RefCounted 所有权跳过属性语法（经访问器读写已实测），本批未改属性拒绝面（3888 生成／382 跳过逐字未变）。',
 }.items():
     status, previous, gap = rows[row]
     rows[row] = status, f'{previous}。{evidence}', gap

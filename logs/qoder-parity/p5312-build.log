@@ -1,0 +1,43 @@
+> Task :kmpPartiallyResolvedDependenciesChecker
+> Task :checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :cinteropGodotMacosArm64 UP-TO-DATE
+> Task :compileContinuationTools UP-TO-DATE
+> Task :continuationPluginJar UP-TO-DATE
+> Task :downloadKotlinNativeDistribution UP-TO-DATE
+
+> Task :verifyEngineApi
+verifyEngineApi: 43 hand-written method hashes match the pinned 4.8-beta2 dump
+
+> Task :generateEngineApi UP-TO-DATE
+
+> Task :generateScriptTables
+generateScriptTables: 107 source file(s) → ApiStore(86 methods, 0 properties), ArityBase(5 methods, 1 properties), ArityChild(8 methods, 2 properties, inherits ArityBase), ArityStore(24 methods, 1 properties), ArrayStore(18 methods, 1 properties), BindStore(16 methods, 0 properties), BoundaryStore(22 methods, 1 properties), BreakStore(85 methods, 3 properties), ButtonVirtuals(3 methods, 0 properties), CallableStore(34 methods, 7 properties), CanvasDrawStore(3 methods, 0 properties), ChainBase(6 methods, 5 properties), ChainChild(9 methods, 7 properties, inherits ChainMiddle → ChainBase), ChainMiddle(8 methods, 6 properties, inherits ChainBase), ClosureStore(10 methods, 1 properties), ContainerExports(14 methods, 29 properties), ControlVirtuals(10 methods, 0 properties), CursorControl(2 methods, 0 properties), DebugStore(4 methods, 5 properties), DefectProbeStore(12 methods, 0 properties), DynamicStore(4 methods, 1 properties), Enemy(8 methods, 2 properties), ExportHolder(54 methods, 13 properties), FaultProbe(3 methods, 1 properties), GateContainer(3 methods, 0 properties), GenericStore(4 methods, 1 properties), HeroBody(4 methods, 1 properties), HudPanel(9 methods, 2 properties), KotlinAnimNode(2 methods, 0 properties), KotlinAnimationExtension(4 methods, 0 properties), KotlinAStar2D(5 methods, 0 properties), KotlinAStarGrid2D(4 methods, 0 properties), KotlinAudioParameters(4 methods, 0 properties), KotlinCharFx(2 methods, 1 properties), KotlinContextMenu(4 methods, 0 properties), KotlinContextMenuHost(3 methods, 0 properties), KotlinConverterHost(3 methods, 0 properties), KotlinCustomExportPlatform(14 methods, 0 properties), KotlinCustomExportPlatformHost(4 methods, 0 properties), KotlinDebuggerHost(3 methods, 0 properties), KotlinDebuggerPlugin(4 methods, 0 properties), KotlinEditorScriptProbe(2 methods, 0 properties), KotlinExportPlugin(6 methods, 0 properties), KotlinGizmoHost(3 methods, 0 properties), KotlinGizmoPlugin(4 methods, 0 properties), KotlinGltfExtension(8 methods, 0 properties), KotlinGraphLines(3 methods, 0 properties), KotlinImageFormatLoader(10 methods, 0 properties), KotlinImportPlugin(15 methods, 0 properties), KotlinInspectorHost(3 methods, 0 properties), KotlinInspectorProbe(5 methods, 0 properties), KotlinItem(2 methods, 3 properties), KotlinMainScreenProbe(9 methods, 0 properties), KotlinMultiplayerApi(11 methods, 0 properties), KotlinPacketPeer(4 methods, 0 properties), KotlinPipelineHost(3 methods, 0 properties), KotlinPluginProbe(8 methods, 0 properties), KotlinPostImportHost(3 methods, 0 properties), KotlinPostImportPlugin(5 methods, 0 properties), KotlinPostImportScript(2 methods, 0 properties), KotlinPreviewGenerator(6 methods, 0 properties), KotlinResourceConverter(4 methods, 0 properties), KotlinResourceLifecycle(97 methods, 109 properties), KotlinSceneImporter(3 methods, 0 properties), KotlinSceneImporterHost(3 methods, 0 properties), KotlinStyleBox(4 methods, 0 properties), KotlinSyntaxHighlighter(3 methods, 0 properties), KotlinSyntaxHighlighterHost(3 methods, 0 properties), KotlinTexture(7 methods, 0 properties), KotlinTooltip(3 methods, 0 properties), KotlinTooltipHost(3 methods, 0 properties), KotlinTranslationHost(3 methods, 0 properties), KotlinTranslationParser(4 methods, 0 properties), KotlinXrArea(7 methods, 0 properties), LeakStore(8 methods, 1 properties), LevelStore(12 methods, 0 properties), LifecycleStore(7 methods, 0 properties), Loadout(78 methods, 30 properties), MathStore(33 methods, 17 properties), MaxSizeControl(2 methods, 0 properties), MemberStore(8 methods, 1 properties), MemberStoreB(2 methods, 0 properties), MenuStore(6 methods, 0 properties), MeshLodsProbe(9 methods, 0 properties), ObjectListStore(19 methods, 1 properties), ObjectVirtuals(6 methods, 0 properties), PhysicsVirtuals(3 methods, 0 properties), PhysicsVirtuals3D(2 methods, 0 properties), PickArea(2 methods, 0 properties), PickArea3D(4 methods, 0 properties), Player(37 methods, 4 properties), QueryStore(13 methods, 0 properties), RangeVirtuals(2 methods, 0 properties), RefStore(13 methods, 1 properties), RpcStore(3 methods, 0 properties), Runner(3 methods, 1 properties), Runner3D(3 methods, 0 properties), SignalArgsStore(25 methods, 1 properties), SignalStore(9 methods, 1 properties), Spinner3D(3 methods, 1 properties), StressStore(7 methods, 1 properties), Switcher(3 methods, 1 properties), SyntaxStore(8 methods, 6 properties), ThreadRefStore(7 methods, 1 properties), ToolStore(13 methods, 1 properties)
+generateScriptTables: 5 source file(s) carry 21 ownership accessor(s) and 7 carry 34 owning-container factory call(s) in godotScriptSources/
+
+> Task :verifyNativeOnly
+verifyNativeOnly: 1654 Kotlin file(s) clean; targets androidNativeArm64:native,iosArm64:native,iosSimulatorArm64:native,linuxX64:native,macosArm64:native,metadata:common,mingwX64:native; 10 declared dependency(ies), none JVM
+
+> Task :compileKotlinMacosArm64 UP-TO-DATE
+> Task :validateLocalSwiftPMDependencies
+> Task :computeLocalPackageDependencyInputFiles UP-TO-DATE
+> Task :fingerprintSyntheticPackage UP-TO-DATE
+> Task :generateSyntheticLinkageSwiftPMImportProjectForCinteropsAndLdDump SKIPPED
+> Task :serializeSwiftPMDependenciesMetadataForLockFiles UP-TO-DATE
+> Task :generateUmbrellaPackageIdentifierBasedResolutionForDefault SKIPPED
+> Task :fetchUmbrellaPackageIdentifierForDefault SKIPPED
+> Task :syncPersistedPackageResolvedToSynthetic SKIPPED
+> Task :fetchSyntheticImportProjectPackages SKIPPED
+> Task :fingerprintXcodebuildMacosx UP-TO-DATE
+> Task :dumpXcodebuildArgsMacosx SKIPPED
+> Task :convertSyntheticImportProjectIntoDefFileMacosx UP-TO-DATE
+> Task :linkDebugSharedMacosArm64 UP-TO-DATE
+> Task :deployScriptSources UP-TO-DATE
+> Task :compileCompletionTool UP-TO-DATE
+> Task :editorCompletionPluginJar UP-TO-DATE
+> Task :writeEditorCompletionSourceRoots UP-TO-DATE
+> Task :deployDebugMacos UP-TO-DATE
+
+BUILD SUCCESSFUL in 5s
+22 actionable tasks: 5 executed, 17 up-to-date
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.7.1/userguide/configuration_cache_enabling.html
+DEVELOPMENT_EXIT_CODE=0

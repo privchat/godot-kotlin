@@ -164,7 +164,13 @@ data class Vector2(val x: Double, val y: Double) {
     fun length(): Double = kotlin.math.sqrt(x * x + y * y)
 }
 
-open class Node2D : Node() {
+/**
+ * The engine's own chain is `Node2D : CanvasItem : Node`, and the wrapper has to sit on it: `CanvasItem` is a
+ * generated wrapper holding 108 members, so deriving from `Node` directly hid every one of them from this class and
+ * its 50 descendants (P5-312). `visible` is deliberately not redeclared here — the inherited `CanvasItem.visible`
+ * reads and writes the same `is_visible`/`set_visible` pair this wrapper used to call by hand.
+ */
+open class Node2D : godot.api.CanvasItem() {
     var position: Vector2
         get() = NodeAccess.position(instanceId)
         set(value) = NodeAccess.setPosition(instanceId, value)
@@ -181,10 +187,6 @@ open class Node2D : Node() {
     var rotation: Double
         get() = NodeAccess.rotation(instanceId)
         set(value) = NodeAccess.setRotation(instanceId, value)
-
-    var visible: Boolean
-        get() = NodeAccess.isVisible(instanceId)
-        set(value) = NodeAccess.setVisible(instanceId, value)
 }
 
 /**
