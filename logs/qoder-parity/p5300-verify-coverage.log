@@ -1,0 +1,28 @@
+Build and deployment verified: 7ac02b0a15c504c8
+verify-coverage/baseline: report, dump and generated sources agree
+verify-coverage: 21107 member(s) listed one by one across 1058 classes (input 0cbfa0d2cffa47b0, generated 04c86669910265f2)
+verify-coverage/accessor-type: 56 properties declare their accessor's type and keep their accessor pair; 20 stay refused for ownership
+verify-coverage/accessor-type/widened-type: caught — Camera2D.custom_viewport: declared 'var Camera2D.customViewport: Viewport?', expected 'var Camera2D.customViewport: Node?'
+verify-coverage/accessor-type/swallowed-accessor: caught — GLTFState.get_buffers: coveredByProperty — an accessor-type property keeps its pair
+verify-coverage/accessor-type/unrefused-ownership: caught — GLTFState.accessors: generated (None), expected the ownership refusal
+verify-coverage/accessor-type/unrefused-resource-hint: caught — OpenXRActionMap.action_sets: generated (None), expected the ownership refusal
+verify-coverage/accessor-type/signature-refusal-returns: caught — XRPose.transform: getter get_transform has an incompatible signature — the accessor's type is the property's type
+verify-coverage/accessor-method: 6856 swallowed accessors are emitted beside their property; methodsGenerated=15700 coveredByProperty=0
+verify-coverage/accessor-method/swallowed-again: caught — Label.get_text: coveredByProperty (accessor of the generated property `text`), expected both spellings
+verify-coverage/accessor-method/wrapper-receiver: caught — Node.get_owner: declared 'fun GodotObject.getOwner(): Node?', expected it to start 'fun Node.getOwner('
+verify-coverage/accessor-method/last-accessor: caught — ZIPPacker.set_compression_level: skipped (virtual (an override, not a call)), expected both spellings
+verify-coverage/accessor-method/dropped-accessor: caught — AStar2D.is_neighbor_filter_enabled: the report no longer lists the accessor at all
+verify-coverage/accessor-method/property-moved: caught — Label.text: the property moved — P5-300 emits methods only
+verify-coverage/accessor-method/skip-reason-changed: caught — Object.emit_signal: skip reason changed from 'already on the hand-written wrapper' to 'a different refusal'
+verify-coverage/accessor-method/totals-drift: caught — totals.methodsGenerated is 15699, expected 15700
+verify-coverage/edited-source restored: report, dump and generated sources agree
+verify-coverage/edited-source: caught — the generated sources on disk digest to a1889b71eb43f7b26782c76033313a77df8a51600ddc4382d9eaf130f1812168 but the report recorded 04c86669910265f209057
+verify-coverage/inflated-total: caught — totals.methodsGenerated is 15701 but the per-class summaries add to 15700
+verify-coverage/dropped-member: caught — the classes list 21106 member(s) but totals.membersListed says 21107
+verify-coverage/malformed: caught — verify-coverage/malformed: logs/development/api-coverage.json is not valid JSON (Expecting ':' delimiter: line 10 column 13 (char 919))
+verify-coverage/unlisted-member: caught — the report lists 15684 generated method(s) but this build emitted 15700; emitted and not listed: fun Timer.getTimeLeft(): Double, fun Timer.getTimerPr
+Build and deployment verified: 7ac02b0a15c504c8
+verify-coverage/recovered: report, dump and generated sources agree
+coverage-api-probe: passed
+verify-coverage/product: the binary states API_STATS=classes=1058 methods=15700 properties=3888 skipped=1519 manifest=04c86669910265f2
+rc=0

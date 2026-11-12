@@ -907,6 +907,7 @@ func _ready() -> void:
 	_indexed_properties_and_engine_constraints()
 	await _property_channel()
 	await _accessor_types()
+	await _accessor_methods()
 	_packed_engine_rows()
 	_typed_array_engine_rows()
 	_typed_engine_dictionaries()
@@ -1642,6 +1643,130 @@ func _accessor_types() -> void:
 	regex_match = null
 	regex = null
 	convex = null
+	await get_tree().process_frame
+
+# X18 (P5-300): the accessor method spellings the generated property used to swallow. Each Kotlin driver writes
+# through one spelling and reads through the other; this side then reads the *same* objects through GDScript, so a
+# method that reached a different store than the property cannot pass. Before the generator change every one of these
+# `store.call` targets fails to compile with `Unresolved reference 'getText'` and siblings.
+func _accessor_methods() -> void:
+	var label := Label.new()
+	var timer := Timer.new()
+	var plain := Node.new()
+	var scalars := str(store.call("api_accessor_methods_scalars", label.get_instance_id(),
+		timer.get_instance_id(), plain.get_instance_id()))
+	print("API_ACCESSOR_METHODS_SCALARS=", scalars)
+	_check(scalars == "text=true align=true wait=true one=true priority=true mode=true",
+		"X18", "the scalar accessor methods read back %s" % scalars)
+	_check(label.text == "property" and label.horizontal_alignment == HORIZONTAL_ALIGNMENT_CENTER
+			and timer.wait_time == 3.5 and timer.one_shot == false
+			and plain.process_priority == 9 and plain.process_mode == Node.PROCESS_MODE_ALWAYS,
+		"X18", "GDScript disagrees with the scalar writes: %s" % str([label.text, label.horizontal_alignment,
+			timer.wait_time, timer.one_shot, plain.process_priority, plain.process_mode]))
+	var node2 := Node2D.new()
+	var node3 := Node3D.new()
+	var sprite := Sprite2D.new()
+	# Sprite2D::set_frame_coords (scene/2d/sprite_2d.cpp:312-317) is ERR_FAIL_INDEX against hframes/vframes, which
+	# default to 1, so the coords the driver writes need a real frame grid or the whole call is refused.
+	sprite.hframes = 8
+	sprite.vframes = 8
+	var layer := CanvasLayer.new()
+	# CanvasItem's modulate is reached through a Control: the hand-written Node2D wrapper extends Node, not
+	# CanvasItem, so Sprite2D cannot see it (a separate gap, recorded in TODO).
+	var canvas_control := Control.new()
+	var math := str(store.call("api_accessor_methods_math", node2.get_instance_id(), node3.get_instance_id(),
+		sprite.get_instance_id(), layer.get_instance_id(), canvas_control.get_instance_id()))
+	print("API_ACCESSOR_METHODS_MATH=", math)
+	_check(math == "scale=true position=true transform=true modulate=true rect=true coords=true layer=true",
+		"X18", "the math accessor methods read back %s" % math)
+	# set_transform ran last, so the position the driver read mid-way is no longer the stored one.
+	_check(node2.global_scale == Vector2(4, 5) and node3.transform == Transform3D()
+			and node3.position == Vector3() and canvas_control.modulate == Color(1, 0, 0, 0.5)
+			and sprite.region_rect == Rect2(5, 6, 7, 8) and sprite.frame_coords == Vector2i(4, 5)
+			and layer.transform == Transform2D(),
+		"X18", "GDScript disagrees with the math writes: %s" % str([node2.global_scale, node3.transform,
+			canvas_control.modulate, sprite.region_rect, sprite.frame_coords, layer.transform]))
+	var control := Control.new()
+	var player := AudioStreamPlayer.new()
+	var world := get_viewport().find_world_2d()
+	_check(world != null, "X18", "the viewport has no World2D to read canvas from")
+	var resource := Resource.new()
+	# AudioStreamPlayerInternal::get_bus (scene/audio/audio_stream_player_internal.cpp:335-343) resolves the stored
+	# name against AudioServer's bus list and answers Master when it is absent, so "Music" has to be a real bus.
+	var music_bus := AudioServer.bus_count
+	AudioServer.add_bus(music_bus)
+	AudioServer.set_bus_name(music_bus, "Music")
+	var names := str(store.call("api_accessor_methods_names", control.get_instance_id(), player.get_instance_id(),
+		world.get_instance_id(), world.canvas.get_id(), resource.get_instance_id()))
+	print("API_ACCESSOR_METHODS_NAMES=", names)
+	_check(names == "path=true bus=true canvas=true name=true",
+		"X18", "the name accessor methods read back %s" % names)
+	_check(control.focus_next == NodePath("../other") and player.bus == &"Music"
+			and world.canvas == world.get_canvas() and resource.resource_name == "property"
+			and resource.get_name() == "property",
+		"X18", "GDScript disagrees with the name writes: %s" % str([control.focus_next, player.bus,
+			world.canvas, resource.resource_name]))
+	AudioServer.remove_bus(music_bus)
+	var line := Line2D.new()
+	var state := GLTFState.new()
+	var wav := AudioStreamWAV.new()
+	var params := PhysicsRayQueryParameters2D.new()
+	var polygon := Polygon2D.new()
+	var rid_a := RenderingServer.canvas_create()
+	var rid_b := RenderingServer.canvas_create()
+	params.exclude = [rid_a, rid_b]
+	polygon.polygons = [PackedInt32Array([0, 1, 2]), PackedInt32Array([3, 4, 5])]
+	var owner_parent := Node.new()
+	var owned := Node.new()
+	add_child(owner_parent)
+	owner_parent.add_child(owned)
+	owned.owner = owner_parent
+	var containers := str(store.call("api_accessor_methods_containers", line.get_instance_id(),
+		state.get_instance_id(), wav.get_instance_id(), params.get_instance_id(), polygon.get_instance_id(),
+		owned.get_instance_id(), owner_parent.get_instance_id()))
+	print("API_ACCESSOR_METHODS_CONTAINERS=", containers)
+	# The refusal cause is pinned, not the runtime class name: variantSArg (PackedMarshalling.kt:133) names the
+	# container it was handed after signalArgument gave up on the element (SignalArguments.kt:202/211).
+	var tags_refused := containers.substr(containers.find("tags_refused=") + 13,
+		containers.find(" polygons_refused=") - containers.find("tags_refused=") - 13)
+	var polygons_refused := containers.substr(containers.find("polygons_refused=") + 17,
+		containers.find(" kept=") - containers.find("polygons_refused=") - 17)
+	_check(tags_refused.begins_with("ERROR ") and tags_refused.ends_with("has no Variant spelling on this boundary")
+			and polygons_refused == "ERROR ArrayList has no Variant spelling on this boundary"
+			and containers.ends_with("kept=true")
+			and containers.begins_with("points=true roots=true tags=true exclude=true polygons=true owner=true"),
+		"X18", "the container accessor methods read back %s" % containers)
+	_check(line.points == PackedVector2Array([Vector2(5, 6)]) and state.root_nodes == PackedInt32Array([3])
+			and wav.tags == {"title": "property"} and params.exclude == [rid_a, rid_b]
+			and polygon.polygons == [PackedInt32Array([0, 1, 2]), PackedInt32Array([3, 4, 5])]
+			and owned.owner == owner_parent and owned.get_owner() == owner_parent,
+		"X18", "GDScript disagrees with the container writes: %s" % str([line.points, state.root_nodes,
+			wav.tags, params.exclude, polygon.polygons, owned.owner]))
+	_check(_value(_probe(), "boundary=") == 0.0, "X18", "an accessor-method refusal moved the ledger")
+	owner_parent.remove_child(owned)
+	remove_child(owner_parent)
+	owned.free()
+	owner_parent.free()
+	if rid_a.is_valid():
+		RenderingServer.free_rid(rid_a)
+	if rid_b.is_valid():
+		RenderingServer.free_rid(rid_b)
+	label.free()
+	timer.free()
+	plain.free()
+	node2.free()
+	node3.free()
+	sprite.free()
+	layer.free()
+	canvas_control.free()
+	control.free()
+	player.free()
+	resource = null
+	line.free()
+	state = null
+	wav = null
+	params = null
+	polygon.free()
 	await get_tree().process_frame
 
 func _check(condition: bool, case: String, detail: String) -> void:

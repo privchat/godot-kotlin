@@ -1372,8 +1372,6 @@ fun buildModel(api: Map<String, ApiClass>, handWrittenMembers: Map<String, Set<S
         val engine = api[className] ?: error("the pinned dump has no class $className")
         val receiver = handWrittenWrappers[className] ?: className
         val occupied = occupiedNames(api, handWrittenMembers, className)
-        // Accessor name → the property it belongs to, so a method the property covers can say which one.
-        val coveredAccessors = LinkedHashMap<String, String>()
         val propertySkips = LinkedHashMap<String, Int>()
         // P5-145 — setters of properties refused for being reference counted (see [generatedMethod]).
         val clearableSetters = HashSet<String>()
@@ -1482,18 +1480,11 @@ fun buildModel(api: Map<String, ApiClass>, handWrittenMembers: Map<String, Set<S
                 property.name, channelRead, channelWrite,
             )
             properties.add(generated)
-            // Indexed properties expose individual slots. Keep the callable accessor for arbitrary indices.
-            // P5-298 — a channel-routed side means this property is not an accessor-pair wrapper, so the bound side
-            // stays on the direct-call surface: `Control.size` writes through `Object.set` and must not delete
-            // `getSize()`. C# keeps both spellings for every property (bindings_generator.cpp suppresses no accessor).
-            // P5-299 — a property whose type had to be taken from the accessor is an added spelling, so its pair stays
-            // too: `GLTFState.getBuffers()` and `CodeEdit.getCodeCompletionPrefixes()` are existing call sites.
-            val declarationAlreadyFit = boundGetter != null && getterFits(property, boundGetter.second)
-            val directPair = !channelRead && !channelWrite && declarationAlreadyFit
-            if (directPair && property.index == null && engineType !in typedDictionaryShapes && engineType != graphConnectionsHint) {
-                coveredAccessors[property.getter] = property.name
-                if (property.setter != null) coveredAccessors[property.setter] = property.name
-            }
+            // P5-300 — the property does not swallow its accessors. C# registers the pair for every non-INTERNAL
+            // property (bindings_generator.cpp:3954-3963) and then only marks a same-class accessor `is_hidden`
+            // (:4170-4176), which emits `[EditorBrowsable(EditorBrowsableState.Never)]` on a still-`public` method
+            // (:3077-3082) — an IntelliSense hint, not a removal. Kotlin has no equivalent attribute, so both
+            // spellings are emitted plainly. Indexed properties still expose individual slots beside the pair.
             propertiesGenerated++
             members.add(
                 MemberReport("property", property.name, signature, "generated", null, kotlinSignatureOf(generated)),
@@ -1502,21 +1493,9 @@ fun buildModel(api: Map<String, ApiClass>, handWrittenMembers: Map<String, Set<S
 
         val methodSkips = LinkedHashMap<String, Int>()
         var methodsGenerated = 0
-        var coveredByProperty = 0
         for (dumpMethod in engine.methods.sortedBy { it.name }) {
             val signature = signatureOf(className, dumpMethod)
             val method = hintAccessorTypes[dumpMethod.name]?.let { typed -> withHintedArray(dumpMethod, typed) } ?: dumpMethod
-            val covering = coveredAccessors[method.name]
-            if (covering != null) {
-                coveredByProperty++
-                members.add(
-                    MemberReport(
-                        "method", method.name, signature, "coveredByProperty",
-                        "accessor of the generated property `$covering`", null,
-                    ),
-                )
-                continue
-            }
             val blocker = methodShapeBlocker(api, method)
             val kotlinName = if (className == "Object") when (method.name) {
                 "get" -> "getPropertyValue"
@@ -1557,6 +1536,9 @@ fun buildModel(api: Map<String, ApiClass>, handWrittenMembers: Map<String, Set<S
             )
         }
 
+        // Always 0 now that both spellings are emitted; derived from the list so it cannot drift, and [reconcile]
+        // stops the build if a member ever lands in this bucket again.
+        val coveredByProperty = members.count { it.kind == "method" && it.status == "coveredByProperty" }
         reports.add(
             ClassReport(
                 className, receiver,
@@ -1610,6 +1592,10 @@ fun reconcile(result: GenerationResult): List<String> {
         if (covered != report.methodsCoveredByProperty) {
             problems += "${report.name}: $covered method(s) listed as covered by a property, summary says " +
                 report.methodsCoveredByProperty
+        }
+        if (covered != 0) {
+            problems += "${report.name}: $covered method(s) were swallowed by a property; C# emits both spellings " +
+                "(bindings_generator.cpp:4170-4176 only sets is_hidden, :3077-3082 still emits public)"
         }
         if (skips != report.methodsSkipped) {
             problems += "${report.name}: method skip reasons listed $skips, summary says ${report.methodsSkipped}"

@@ -1631,6 +1631,226 @@ class ApiStore : Node2D() {
                 control.getShortcutContext() == null && quad.getLayerViewport() == null)
     }
 
+    /**
+     * P5-300 — the accessor *method* spellings the property used to swallow. Every pair below writes through one
+     * spelling and reads through the other, so a method that reached a different store than the property cannot pass.
+     * Scalars and the two enum families: String, Double, Boolean, Long, `HorizontalAlignment`, `NodeProcessMode`.
+     */
+    fun api_accessor_methods_scalars(labelId: Long, timerId: Long, nodeId: Long): String {
+        val label = godot.scripting.GodotObject.wrap(labelId).asLabel()
+        label.setText("method")
+        val textProperty = label.text
+        label.text = "property"
+        val textMethod = label.getText()
+        label.setHorizontalAlignment(HorizontalAlignment.RIGHT)
+        val alignProperty = label.horizontalAlignment
+        label.horizontalAlignment = HorizontalAlignment.CENTER
+        val alignMethod = label.getHorizontalAlignment()
+        val timer = godot.scripting.GodotObject.wrap(timerId).asTimer()
+        timer.setWaitTime(2.5)
+        val waitProperty = timer.waitTime
+        timer.waitTime = 3.5
+        val waitMethod = timer.getWaitTime()
+        timer.setOneShot(true)
+        val oneProperty = timer.oneShot
+        timer.oneShot = false
+        val oneMethod = timer.isOneShot()
+        val node = godot.scripting.GodotObject.wrap(nodeId).asNode()
+        node.setProcessPriority(7L)
+        val priorityProperty = node.processPriority
+        node.processPriority = 9L
+        val priorityMethod = node.getProcessPriority()
+        node.setProcessMode(NodeProcessMode.WHEN_PAUSED)
+        val modeProperty = node.processMode
+        node.processMode = NodeProcessMode.ALWAYS
+        val modeMethod = node.getProcessMode()
+        return "text=" + (textProperty == "method" && textMethod == "property") +
+            " align=" + (alignProperty == HorizontalAlignment.RIGHT && alignMethod == HorizontalAlignment.CENTER) +
+            " wait=" + (waitProperty == 2.5 && waitMethod == 3.5) +
+            " one=" + (oneProperty && !oneMethod) +
+            " priority=" + (priorityProperty == 7L && priorityMethod == 9L) +
+            " mode=" + (modeProperty == NodeProcessMode.WHEN_PAUSED && modeMethod == NodeProcessMode.ALWAYS)
+    }
+
+    /**
+     * The math families, each a data class so `==` is a real component comparison: Vector2, Vector3, Transform3D,
+     * Color, Rect2, Vector2i and Transform2D. `modulate` is CanvasItem's and is reached through a Control: the
+     * hand-written `godot.scripting.Node2D` extends `Node`, not `CanvasItem` (Node.kt:167), so Sprite2D cannot see it.
+     */
+    fun api_accessor_methods_math(
+        node2Id: Long,
+        node3Id: Long,
+        spriteId: Long,
+        layerId: Long,
+        controlId: Long,
+    ): String {
+        val node2 = godot.scripting.GodotObject.wrap(node2Id).asNode2D()
+        node2.setGlobalScale(godot.scripting.Vector2(2.0, 3.0))
+        val scaleProperty = node2.globalScale
+        node2.globalScale = godot.scripting.Vector2(4.0, 5.0)
+        val scaleMethod = node2.getGlobalScale()
+        val node3 = godot.scripting.GodotObject.wrap(node3Id).asNode3D()
+        node3.setPosition(godot.scripting.Vector3(1.0, 2.0, 3.0))
+        val positionProperty = node3.position
+        node3.position = godot.scripting.Vector3(4.0, 5.0, 6.0)
+        val positionMethod = node3.getPosition()
+        val moved = godot.scripting.Transform3D(
+            godot.scripting.Basis(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0),
+            godot.scripting.Vector3(7.0, 8.0, 9.0),
+        )
+        node3.setTransform(moved)
+        val transformProperty = node3.transform
+        val identity = godot.scripting.Transform3D(
+            godot.scripting.Basis(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0),
+            godot.scripting.Vector3(0.0, 0.0, 0.0),
+        )
+        node3.transform = identity
+        val transformMethod = node3.getTransform()
+        val canvas = godot.scripting.GodotObject.wrap(controlId).asControl()
+        canvas.setModulate(godot.scripting.Color(0.25, 0.5, 0.75, 1.0))
+        val modulateProperty = canvas.modulate
+        canvas.modulate = godot.scripting.Color(1.0, 0.0, 0.0, 0.5)
+        val modulateMethod = canvas.getModulate()
+        val sprite = godot.scripting.GodotObject.wrap(spriteId).asSprite2D()
+        sprite.setRegionRect(godot.scripting.Rect2(godot.scripting.Vector2(1.0, 2.0), godot.scripting.Vector2(3.0, 4.0)))
+        val rectProperty = sprite.regionRect
+        sprite.regionRect = godot.scripting.Rect2(godot.scripting.Vector2(5.0, 6.0), godot.scripting.Vector2(7.0, 8.0))
+        val rectMethod = sprite.getRegionRect()
+        sprite.setFrameCoords(godot.scripting.Vector2i(2, 3))
+        val coordsProperty = sprite.frameCoords
+        sprite.frameCoords = godot.scripting.Vector2i(4, 5)
+        val coordsMethod = sprite.getFrameCoords()
+        val layer = godot.scripting.GodotObject.wrap(layerId).asCanvasLayer()
+        val shifted = godot.scripting.Transform2D(
+            godot.scripting.Vector2(1.0, 0.0), godot.scripting.Vector2(0.0, 1.0), godot.scripting.Vector2(9.0, 10.0),
+        )
+        layer.setTransform(shifted)
+        val layerProperty = layer.transform
+        val plain = godot.scripting.Transform2D(
+            godot.scripting.Vector2(1.0, 0.0), godot.scripting.Vector2(0.0, 1.0), godot.scripting.Vector2(0.0, 0.0),
+        )
+        layer.transform = plain
+        val layerMethod = layer.getTransform()
+        return "scale=" + (scaleProperty == godot.scripting.Vector2(2.0, 3.0) &&
+            scaleMethod == godot.scripting.Vector2(4.0, 5.0)) +
+            " position=" + (positionProperty == godot.scripting.Vector3(1.0, 2.0, 3.0) &&
+                positionMethod == godot.scripting.Vector3(4.0, 5.0, 6.0)) +
+            " transform=" + (transformProperty == moved && transformMethod == identity) +
+            " modulate=" + (modulateProperty == godot.scripting.Color(0.25, 0.5, 0.75, 1.0) &&
+                modulateMethod == godot.scripting.Color(1.0, 0.0, 0.0, 0.5)) +
+            " rect=" + (rectProperty == godot.scripting.Rect2(
+                godot.scripting.Vector2(1.0, 2.0), godot.scripting.Vector2(3.0, 4.0)) &&
+                rectMethod == godot.scripting.Rect2(
+                    godot.scripting.Vector2(5.0, 6.0), godot.scripting.Vector2(7.0, 8.0))) +
+            " coords=" + (coordsProperty == godot.scripting.Vector2i(2, 3) &&
+                coordsMethod == godot.scripting.Vector2i(4, 5)) +
+            " layer=" + (layerProperty == shifted && layerMethod == plain)
+    }
+
+    /**
+     * The name-shaped families and the read-only one. `Resource.resource_name` is the pair whose accessors are named
+     * `get_name`/`set_name`, so the method spelling is `getName()`/`setName()` while the property is `resourceName` —
+     * the two spellings do not even share a stem. `World2D.canvas` has no setter at all
+     * (world_2d.cpp:85 binds `""`), so both spellings are reads against the id GDScript observed.
+     */
+    fun api_accessor_methods_names(
+        controlId: Long,
+        playerId: Long,
+        worldId: Long,
+        canvasId: Long,
+        resourceId: Long,
+    ): String {
+        val control = godot.scripting.GodotObject.wrap(controlId).asControl()
+        control.setFocusNext(godot.scripting.NodePath("../sibling"))
+        val pathProperty = control.focusNext
+        control.focusNext = godot.scripting.NodePath("../other")
+        val pathMethod = control.getFocusNext()
+        val player = godot.scripting.GodotObject.wrap(playerId).asAudioStreamPlayer()
+        player.setBus(godot.scripting.StringName("Master"))
+        val busProperty = player.bus
+        player.bus = godot.scripting.StringName("Music")
+        val busMethod = player.getBus()
+        val world = godot.scripting.GodotObject.wrap(worldId).asWorld2D()
+        val canvasProperty = world.canvas
+        val canvasMethod = world.getCanvas()
+        val resource = godot.scripting.GodotObject.wrap(resourceId).asResource()
+        resource.setName("method")
+        val nameProperty = resource.resourceName
+        resource.resourceName = "property"
+        val nameMethod = resource.getName()
+        return "path=" + (pathProperty == godot.scripting.NodePath("../sibling") &&
+            pathMethod == godot.scripting.NodePath("../other")) +
+            " bus=" + (busProperty == godot.scripting.StringName("Master") &&
+                busMethod == godot.scripting.StringName("Music")) +
+            " canvas=" + (canvasProperty.id == canvasId && canvasMethod.id == canvasId) +
+            " name=" + (nameProperty == "method" && nameMethod == "property")
+    }
+
+    /**
+     * Containers, row containers and the nullable object. `points`/`root_nodes`/`tags`/`owner` are written both ways;
+     * `exclude` (typedarray::RID) and `polygons` (Array of PackedInt32Array) are read both ways against what GDScript
+     * wrote, because their element writers are not part of this slice. The two refusals go through the *method*
+     * spelling: `Any()` has no Variant spelling, so the whole call must fail before the engine is reached and the
+     * previous value must survive.
+     */
+    fun api_accessor_methods_containers(
+        lineId: Long,
+        stateId: Long,
+        wavId: Long,
+        paramsId: Long,
+        polygonId: Long,
+        ownedId: Long,
+        ownerId: Long,
+    ): String {
+        val line = godot.scripting.GodotObject.wrap(lineId).asLine2D()
+        val first = listOf(godot.scripting.Vector2(0.0, 0.0), godot.scripting.Vector2(3.0, 4.0))
+        val second = listOf(godot.scripting.Vector2(5.0, 6.0))
+        line.setPoints(first)
+        val pointsProperty = line.points
+        line.points = second
+        val pointsMethod = line.getPoints()
+        val state = godot.scripting.GodotObject.wrap(stateId).asGLTFState()
+        state.setRootNodes(listOf(1L, 2L))
+        val rootsProperty = state.rootNodes
+        state.rootNodes = listOf(3L)
+        val rootsMethod = state.getRootNodes()
+        val wav = godot.scripting.GodotObject.wrap(wavId).asAudioStreamWAV()
+        wav.setTags(mapOf("title" to "method"))
+        val tagsProperty = wav.tags
+        wav.tags = mapOf("title" to "property")
+        val tagsMethod = wav.getTags()
+        val params = godot.scripting.GodotObject.wrap(paramsId).asPhysicsRayQueryParameters2D()
+        val excludeProperty = params.exclude
+        val excludeMethod = params.getExclude()
+        val polygon = godot.scripting.GodotObject.wrap(polygonId).asPolygon2D()
+        val polygonsProperty = polygon.polygons
+        val polygonsMethod = polygon.getPolygons()
+        val owned = godot.scripting.GodotObject.wrap(ownedId).asNode()
+        val owner = godot.scripting.GodotObject.wrap(ownerId).asNode()
+        owned.setOwner(owner)
+        val ownerProperty = owned.owner?.instanceId
+        owned.owner = null
+        val ownerMethod = owned.getOwner()
+        owned.owner = owner
+        val tagsRefused = attempt {
+            wav.setTags(mapOf("title" to Any()))
+            "UNEXPECTED"
+        }
+        val polygonsRefused = attempt {
+            polygon.setPolygons(listOf(Any()))
+            "UNEXPECTED"
+        }
+        return "points=" + (pointsProperty == first && pointsMethod == second) +
+            " roots=" + (rootsProperty == listOf(1L, 2L) && rootsMethod == listOf(3L)) +
+            " tags=" + (tagsProperty == mapOf<Any?, Any?>("title" to "method") &&
+                tagsMethod == mapOf<Any?, Any?>("title" to "property")) +
+            " exclude=" + (excludeProperty == excludeMethod && excludeProperty.size == 2) +
+            " polygons=" + (polygonsProperty == polygonsMethod && polygonsProperty.size == 2) +
+            " owner=" + (ownerProperty == ownerId && ownerMethod == null && owned.getOwner()?.instanceId == ownerId) +
+            " tags_refused=" + tagsRefused + " polygons_refused=" + polygonsRefused +
+            " kept=" + (wav.tags == mapOf<Any?, Any?>("title" to "property") && polygon.polygons == polygonsProperty)
+    }
+
     private fun measured(block: () -> String): String {
         val before = SlotLedger.reading()
         val answer = block()

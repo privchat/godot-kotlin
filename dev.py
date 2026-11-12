@@ -3811,6 +3811,113 @@ def accessor_type_problems(report):
     return problems
 
 
+# P5-300 — the report the accessors came back from. Archived from the P5-299 build before the suppression was
+# removed, so the 6856 accessors below are enumerated from a real build rather than sampled or re-derived.
+ACCESSOR_METHOD_BASELINE = ROOT / "logs/qoder-parity/p5300-coverage-before.json"
+ACCESSOR_METHOD_WRAPPERS = {"Object": "GodotObject", "RefCounted": "RefCounted", "Node": "Node", "Node2D": "Node2D"}
+
+
+def _camel_case(snake):
+    parts = [part for part in snake.split("_") if part]
+    if not parts:
+        return snake
+    return parts[0].lower() + "".join(part[0].upper() + part[1:] for part in parts[1:])
+
+
+def accessor_method_problems(report):
+    """P5-300 — every accessor a property used to swallow is emitted again, and nothing else moved.
+
+    C# keeps both spellings. `modules/mono/editor/bindings_generator.cpp:4170-4176` marks a same-class accessor
+    `is_hidden`, and `:3077-3082` turns that into `[EditorBrowsable(EditorBrowsableState.Never)]` on a method that
+    is still emitted `public` — hiding is an IntelliSense hint, not a removal. Kotlin has no equivalent attribute,
+    so the parity spelling is a public function beside the property.
+
+    The baseline is the archived P5-299 report. Each of its 6856 `coveredByProperty` methods is named here and
+    required back as `generated` with the receiver and camelCase name the generator's own rule produces; the
+    generated and skipped method sets and every property member are required to be otherwise unchanged.
+    """
+    problems = []
+    baseline = json.loads(ACCESSOR_METHOD_BASELINE.read_text())
+    listed = {(entry["name"], member["kind"], member["name"]): member
+              for entry in report["classes"] for member in entry["members"]}
+    was = {(entry["name"], member["kind"], member["name"]): member
+           for entry in baseline["classes"] for member in entry["members"]}
+
+    swallowed = sorted(key for key, member in was.items()
+                       if key[1] == "method" and member["status"] == "coveredByProperty")
+    for cls, _, name in swallowed:
+        member = listed.get((cls, "method", name))
+        receiver = ACCESSOR_METHOD_WRAPPERS.get(cls, cls)
+        spelling = f"fun {receiver}.{_camel_case(name)}("
+        if member is None:
+            problems.append(f"{cls}.{name}: the report no longer lists the accessor at all")
+        elif member["status"] != "generated":
+            problems.append(f"{cls}.{name}: {member['status']} ({member['reason']}), expected both spellings")
+        elif not (member["kotlin"] or "").startswith(spelling):
+            problems.append(f"{cls}.{name}: declared {member['kotlin']!r}, expected it to start {spelling!r}")
+
+    for key, member in sorted(listed.items()):
+        if member["status"] == "coveredByProperty":
+            problems.append(f"{key[0]}.{key[2]}: still coveredByProperty — C# emits the accessor as well")
+
+    for status in ("generated", "skipped"):
+        before = {key for key, member in was.items() if key[1] == "method" and member["status"] == status}
+        if status == "generated":
+            before |= set(swallowed)
+        after = {key for key, member in listed.items() if key[1] == "method" and member["status"] == status}
+        for key in sorted(before - after):
+            problems.append(f"{key[0]}.{key[2]}: was a {status} method, is not one now")
+        for key in sorted(after - before):
+            problems.append(f"{key[0]}.{key[2]}: is a {status} method now, was not one before")
+    for key, member in sorted(was.items()):
+        if key[1] != "method" or member["status"] != "skipped":
+            continue
+        now = listed.get(key)
+        if now is not None and now["status"] == "skipped" and now["reason"] != member["reason"]:
+            problems.append(f"{key[0]}.{key[2]}: skip reason changed from {member['reason']!r} to {now['reason']!r}")
+
+    for key, member in sorted(was.items()):
+        if key[1] != "property":
+            continue
+        now = listed.get(key)
+        if now is None:
+            problems.append(f"{key[0]}.{key[2]}: the property is no longer listed")
+        elif (now["status"], now["reason"], now["kotlin"], now["signature"]) != (
+                member["status"], member["reason"], member["kotlin"], member["signature"]):
+            problems.append(f"{key[0]}.{key[2]}: the property moved — P5-300 emits methods only")
+    for key in sorted(set(listed) - set(was)):
+        if key[1] == "property":
+            problems.append(f"{key[0]}.{key[2]}: a property appeared that the baseline did not have")
+
+    totals = report["totals"]
+    expected = dict(baseline["totals"])
+    expected["methodsGenerated"] = expected["methodsGenerated"] + len(swallowed)
+    expected["methodsCoveredByProperty"] = 0
+    for field, want in sorted(expected.items()):
+        if totals.get(field) != want:
+            problems.append(f"totals.{field} is {totals.get(field)}, expected {want}")
+    return problems
+
+
+def _accessor_method_member(report, cls, name):
+    for entry in report["classes"]:
+        if entry["name"] != cls:
+            continue
+        for member in entry["members"]:
+            if member["kind"] == "method" and member["name"] == name:
+                return member
+    raise RuntimeError(f"the report has no method {cls}.{name}")
+
+
+def _drop_accessor_method(report, cls, name):
+    for entry in report["classes"]:
+        if entry["name"] == cls:
+            entry["members"] = [member for member in entry["members"]
+                                if not (member["kind"] == "method" and member["name"] == name)]
+            return
+    raise RuntimeError(f"the report has no class {cls}")
+
+
 def coverage_problems(report):
     """Re-derive every count in the report from its own member list, and every spelling from the emitted bytes."""
     problems = []
@@ -3970,6 +4077,50 @@ def verify_coverage():
         if not caught:
             raise RuntimeError(f"verify-coverage/accessor-type/{step}: the mutation was not caught")
         print(f"verify-coverage/accessor-type/{step}: caught — {caught[0][:150]}")
+
+    # P5-300 — the 6856 accessors the properties used to swallow, each named. The negatives are report mutations, so
+    # they prove the gate reads the member it names rather than passing on a report that happens to be consistent.
+    method_problems = accessor_method_problems(report)
+    if method_problems:
+        raise RuntimeError("verify-coverage/accessor-method: " + "; ".join(method_problems[:4]))
+    swallowed_total = sum(1 for entry in json.loads(ACCESSOR_METHOD_BASELINE.read_text())["classes"]
+                          for member in entry["members"]
+                          if member["kind"] == "method" and member["status"] == "coveredByProperty")
+    print(f"verify-coverage/accessor-method: {swallowed_total} swallowed accessors are emitted beside their "
+          f"property; methodsGenerated={report['totals']['methodsGenerated']} "
+          f"coveredByProperty={report['totals']['methodsCoveredByProperty']}")
+    evidence["accessorMethod"] = {"emitted": swallowed_total,
+                                  "methodsGenerated": report["totals"]["methodsGenerated"],
+                                  "coveredByProperty": report["totals"]["methodsCoveredByProperty"]}
+    for step, mutate, expected in (
+        ("swallowed-again", lambda r: _accessor_method_member(r, "Label", "get_text").update(
+            status="coveredByProperty", reason="accessor of the generated property `text`", kotlin=None),
+         "expected both spellings"),
+        # Node is a hand-written wrapper, so the receiver the gate requires is `Node`, not the declaring class name
+        # read straight from the report. A wrong receiver here must be caught by the spelling branch.
+        ("wrapper-receiver", lambda r: _accessor_method_member(r, "Node", "get_owner").update(
+            kotlin="fun GodotObject.getOwner(): Node?"),
+         "expected it to start 'fun Node.getOwner('"),
+        # The last key in sorted order: a gate that sampled the head of the list would miss this one.
+        ("last-accessor", lambda r: _accessor_method_member(r, "ZIPPacker", "set_compression_level").update(
+            status="skipped", reason="virtual (an override, not a call)", kotlin=None),
+         "expected both spellings"),
+        ("dropped-accessor", lambda r: _drop_accessor_method(r, "AStar2D", "is_neighbor_filter_enabled"),
+         "no longer lists the accessor at all"),
+        ("property-moved", lambda r: _accessor_member(r, "Label", "text").update(kotlin="var Label.text: Int"),
+         "the property moved"),
+        ("skip-reason-changed", lambda r: _accessor_method_member(r, "Object", "emit_signal").update(
+            reason="a different refusal"),
+         "skip reason changed"),
+        ("totals-drift", lambda r: r["totals"].update(methodsGenerated=r["totals"]["methodsGenerated"] - 1),
+         "totals.methodsGenerated is"),
+    ):
+        mutated = json.loads(json.dumps(report))
+        mutate(mutated)
+        caught = [problem for problem in accessor_method_problems(mutated) if expected in problem]
+        if not caught:
+            raise RuntimeError(f"verify-coverage/accessor-method/{step}: the mutation was not caught")
+        print(f"verify-coverage/accessor-method/{step}: caught — {caught[0][:150]}")
 
     report_bytes = COVERAGE_REPORT.read_bytes()
     timer = GENERATED_API / "engine-timer.kt"

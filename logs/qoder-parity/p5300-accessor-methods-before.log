@@ -1,0 +1,140 @@
+FAILED: build: exit 1; see /Users/brian/projects/MMORPG/godot-kotlin/logs/development/build.log
+MORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1657:382 Unresolved reference 'isOneShot' on receiver of type 'Timer'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1659:403 Unresolved reference 'setProcessPriority' on receiver of type 'Node'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1662:462 Unresolved reference 'getProcessPriority' on receiver of type 'Node'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1663:475 Unresolved reference 'setProcessMode' on receiver of type 'Node'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1666:522 Unresolved reference 'getProcessMode' on receiver of type 'Node'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1688:150 Unresolved reference 'setGlobalScale' on receiver of type 'Node2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1691:200 Unresolved reference 'getGlobalScale' on receiver of type 'Node2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1693:226 Candidate 'fun Node2D.setPosition(position: Vector2): Unit' is inapplicable because of a receiver type mismatch.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1696:285 Candidate 'fun Node2D.getPosition(): Vector2' is inapplicable because of a receiver type mismatch.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1701:314 Unresolved reference 'setTransform' on receiver of type 'Node3D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1708:398 Unresolved reference 'getTransform' on receiver of type 'Node3D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1710:431 Unresolved reference 'setModulate' on receiver of type 'Control'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1713:490 Unresolved reference 'getModulate' on receiver of type 'Control'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1715:521 Unresolved reference 'setRegionRect' on receiver of type 'Sprite2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1718:568 Unresolved reference 'getRegionRect' on receiver of type 'Sprite2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1719:577 Unresolved reference 'setFrameCoords' on receiver of type 'Sprite2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1722:630 Unresolved reference 'getFrameCoords' on receiver of type 'Sprite2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1727:676 Unresolved reference 'setTransform' on receiver of type 'CanvasLayer'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1733:742 Unresolved reference 'getTransform' on receiver of type 'CanvasLayer'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1764:156 Unresolved reference 'setFocusNext' on receiver of type 'Control'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1767:203 Unresolved reference 'getFocusNext' on receiver of type 'Control'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1769:229 Unresolved reference 'setBus' on receiver of type 'AudioStreamPlayer'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1772:273 Unresolved reference 'getBus' on receiver of type 'AudioStreamPlayer'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1775:349 Unresolved reference 'getCanvas' on receiver of type 'World2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1777:385 Candidate 'fun Node.setName(name: StringName): Unit' is inapplicable because of a receiver type mismatch.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1780:432 Candidate 'fun Node.getName(): StringName' is inapplicable because of a receiver type mismatch.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1786:53 Operator '==' cannot be applied to 'StringName' and 'String'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1808:181 Unresolved reference 'setPoints' on receiver of type 'Line2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1811:234 Unresolved reference 'getPoints' on receiver of type 'Line2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1813:262 Unresolved reference 'setRootNodes' on receiver of type 'GLTFState'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1816:312 Unresolved reference 'getRootNodes' on receiver of type 'GLTFState'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1818:332 Unresolved reference 'setTags' on receiver of type 'AudioStreamWAV'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1821:379 Unresolved reference 'getTags' on receiver of type 'AudioStreamWAV'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1824:465 Unresolved reference 'getExclude' on receiver of type 'PhysicsRayQueryParameters2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1827:557 Unresolved reference 'getPolygons' on receiver of type 'Polygon2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1830:600 Unresolved reference 'setOwner' on receiver of type 'Node'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1833:650 Unresolved reference 'getOwner' on receiver of type 'Node'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1836:662 Unresolved reference 'setTags' on receiver of type 'AudioStreamWAV'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1840:694 Unresolved reference 'setPolygons' on receiver of type 'Polygon2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1849:83 Unresolved reference 'getOwner' on receiver of type 'Node'.
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':compileKotlinMacosArm64' (registered in build file 'build.gradle.kts').
+> Compilation finished with errors
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 11s
+10 actionable tasks: 5 executed, 5 up-to-date
+
+> Task :kmpPartiallyResolvedDependenciesChecker
+> Task :checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :cinteropGodotMacosArm64 UP-TO-DATE
+> Task :compileContinuationTools UP-TO-DATE
+> Task :continuationPluginJar UP-TO-DATE
+> Task :downloadKotlinNativeDistribution UP-TO-DATE
+
+> Task :verifyEngineApi
+verifyEngineApi: 45 hand-written method hashes match the pinned 4.8-beta2 dump
+
+> Task :generateEngineApi UP-TO-DATE
+
+> Task :generateScriptTables
+generateScriptTables: 106 source file(s) → ApiStore(82 methods, 0 properties), ArityBase(5 methods, 1 properties), ArityChild(8 methods, 2 properties, inherits ArityBase), ArityStore(24 methods, 1 properties), ArrayStore(18 methods, 1 properties), BindStore(16 methods, 0 properties), BoundaryStore(22 methods, 1 properties), BreakStore(85 methods, 3 properties), ButtonVirtuals(3 methods, 0 properties), CallableStore(34 methods, 7 properties), ChainBase(6 methods, 5 properties), ChainChild(9 methods, 7 properties, inherits ChainMiddle → ChainBase), ChainMiddle(8 methods, 6 properties, inherits ChainBase), ClosureStore(10 methods, 1 properties), ContainerExports(14 methods, 29 properties), ControlVirtuals(10 methods, 0 properties), CursorControl(2 methods, 0 properties), DebugStore(4 methods, 5 properties), DefectProbeStore(12 methods, 0 properties), DynamicStore(4 methods, 1 properties), Enemy(8 methods, 2 properties), ExportHolder(54 methods, 13 properties), FaultProbe(3 methods, 1 properties), GateContainer(3 methods, 0 properties), GenericStore(4 methods, 1 properties), HeroBody(4 methods, 1 properties), HudPanel(9 methods, 2 properties), KotlinAnimNode(2 methods, 0 properties), KotlinAnimationExtension(4 methods, 0 properties), KotlinAStar2D(5 methods, 0 properties), KotlinAStarGrid2D(4 methods, 0 properties), KotlinAudioParameters(4 methods, 0 properties), KotlinCharFx(2 methods, 1 properties), KotlinContextMenu(4 methods, 0 properties), KotlinContextMenuHost(3 methods, 0 properties), KotlinConverterHost(3 methods, 0 properties), KotlinCustomExportPlatform(14 methods, 0 properties), KotlinCustomExportPlatformHost(4 methods, 0 properties), KotlinDebuggerHost(3 methods, 0 properties), KotlinDebuggerPlugin(4 methods, 0 properties), KotlinEditorScriptProbe(2 methods, 0 properties), KotlinExportPlugin(6 methods, 0 properties), KotlinGizmoHost(3 methods, 0 properties), KotlinGizmoPlugin(4 methods, 0 properties), KotlinGltfExtension(8 methods, 0 properties), KotlinGraphLines(3 methods, 0 properties), KotlinImageFormatLoader(10 methods, 0 properties), KotlinImportPlugin(15 methods, 0 properties), KotlinInspectorHost(3 methods, 0 properties), KotlinInspectorProbe(5 methods, 0 properties), KotlinItem(2 methods, 3 properties), KotlinMainScreenProbe(9 methods, 0 properties), KotlinMultiplayerApi(11 methods, 0 properties), KotlinPacketPeer(4 methods, 0 properties), KotlinPipelineHost(3 methods, 0 properties), KotlinPluginProbe(8 methods, 0 properties), KotlinPostImportHost(3 methods, 0 properties), KotlinPostImportPlugin(5 methods, 0 properties), KotlinPostImportScript(2 methods, 0 properties), KotlinPreviewGenerator(6 methods, 0 properties), KotlinResourceConverter(4 methods, 0 properties), KotlinResourceLifecycle(97 methods, 109 properties), KotlinSceneImporter(3 methods, 0 properties), KotlinSceneImporterHost(3 methods, 0 properties), KotlinStyleBox(4 methods, 0 properties), KotlinSyntaxHighlighter(3 methods, 0 properties), KotlinSyntaxHighlighterHost(3 methods, 0 properties), KotlinTexture(7 methods, 0 properties), KotlinTooltip(3 methods, 0 properties), KotlinTooltipHost(3 methods, 0 properties), KotlinTranslationHost(3 methods, 0 properties), KotlinTranslationParser(4 methods, 0 properties), KotlinXrArea(7 methods, 0 properties), LeakStore(8 methods, 1 properties), LevelStore(12 methods, 0 properties), LifecycleStore(7 methods, 0 properties), Loadout(78 methods, 30 properties), MathStore(33 methods, 17 properties), MaxSizeControl(2 methods, 0 properties), MemberStore(8 methods, 1 properties), MemberStoreB(2 methods, 0 properties), MenuStore(6 methods, 0 properties), MeshLodsProbe(9 methods, 0 properties), ObjectListStore(19 methods, 1 properties), ObjectVirtuals(6 methods, 0 properties), PhysicsVirtuals(3 methods, 0 properties), PhysicsVirtuals3D(2 methods, 0 properties), PickArea(2 methods, 0 properties), PickArea3D(4 methods, 0 properties), Player(37 methods, 4 properties), QueryStore(13 methods, 0 properties), RangeVirtuals(2 methods, 0 properties), RefStore(13 methods, 1 properties), RpcStore(3 methods, 0 properties), Runner(3 methods, 1 properties), Runner3D(3 methods, 0 properties), SignalArgsStore(25 methods, 1 properties), SignalStore(9 methods, 1 properties), Spinner3D(3 methods, 1 properties), StressStore(7 methods, 1 properties), Switcher(3 methods, 1 properties), SyntaxStore(8 methods, 6 properties), ThreadRefStore(7 methods, 1 properties), ToolStore(13 methods, 1 properties)
+generateScriptTables: 5 source file(s) carry 21 ownership accessor(s) and 7 carry 34 owning-container factory call(s) in godotScriptSources/
+
+> Task :verifyNativeOnly
+verifyNativeOnly: 1649 Kotlin file(s) clean; targets androidNativeArm64:native,iosArm64:native,iosSimulatorArm64:native,linuxX64:native,macosArm64:native,metadata:common,mingwX64:native; 10 declared dependency(ies), none JVM
+
+> Task :compileKotlinMacosArm64 FAILED
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1641:150 Unresolved reference 'setText' on receiver of type 'Label'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1644:197 Unresolved reference 'getText' on receiver of type 'Label'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1645:206 Unresolved reference 'setHorizontalAlignment' on receiver of type 'Label'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1648:256 Unresolved reference 'getHorizontalAlignment' on receiver of type 'Label'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1650:282 Unresolved reference 'setWaitTime' on receiver of type 'Timer'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1653:329 Unresolved reference 'getWaitTime' on receiver of type 'Timer'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1654:338 Unresolved reference 'setOneShot' on receiver of type 'Timer'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1657:382 Unresolved reference 'isOneShot' on receiver of type 'Timer'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1659:403 Unresolved reference 'setProcessPriority' on receiver of type 'Node'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1662:462 Unresolved reference 'getProcessPriority' on receiver of type 'Node'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1663:475 Unresolved reference 'setProcessMode' on receiver of type 'Node'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1666:522 Unresolved reference 'getProcessMode' on receiver of type 'Node'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1688:150 Unresolved reference 'setGlobalScale' on receiver of type 'Node2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1691:200 Unresolved reference 'getGlobalScale' on receiver of type 'Node2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1693:226 Candidate 'fun Node2D.setPosition(position: Vector2): Unit' is inapplicable because of a receiver type mismatch.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1696:285 Candidate 'fun Node2D.getPosition(): Vector2' is inapplicable because of a receiver type mismatch.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1701:314 Unresolved reference 'setTransform' on receiver of type 'Node3D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1708:398 Unresolved reference 'getTransform' on receiver of type 'Node3D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1710:431 Unresolved reference 'setModulate' on receiver of type 'Control'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1713:490 Unresolved reference 'getModulate' on receiver of type 'Control'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1715:521 Unresolved reference 'setRegionRect' on receiver of type 'Sprite2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1718:568 Unresolved reference 'getRegionRect' on receiver of type 'Sprite2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1719:577 Unresolved reference 'setFrameCoords' on receiver of type 'Sprite2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1722:630 Unresolved reference 'getFrameCoords' on receiver of type 'Sprite2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1727:676 Unresolved reference 'setTransform' on receiver of type 'CanvasLayer'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1733:742 Unresolved reference 'getTransform' on receiver of type 'CanvasLayer'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1764:156 Unresolved reference 'setFocusNext' on receiver of type 'Control'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1767:203 Unresolved reference 'getFocusNext' on receiver of type 'Control'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1769:229 Unresolved reference 'setBus' on receiver of type 'AudioStreamPlayer'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1772:273 Unresolved reference 'getBus' on receiver of type 'AudioStreamPlayer'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1775:349 Unresolved reference 'getCanvas' on receiver of type 'World2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1777:385 Candidate 'fun Node.setName(name: StringName): Unit' is inapplicable because of a receiver type mismatch.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1780:432 Candidate 'fun Node.getName(): StringName' is inapplicable because of a receiver type mismatch.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1786:53 Operator '==' cannot be applied to 'StringName' and 'String'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1808:181 Unresolved reference 'setPoints' on receiver of type 'Line2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1811:234 Unresolved reference 'getPoints' on receiver of type 'Line2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1813:262 Unresolved reference 'setRootNodes' on receiver of type 'GLTFState'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1816:312 Unresolved reference 'getRootNodes' on receiver of type 'GLTFState'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1818:332 Unresolved reference 'setTags' on receiver of type 'AudioStreamWAV'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1821:379 Unresolved reference 'getTags' on receiver of type 'AudioStreamWAV'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1824:465 Unresolved reference 'getExclude' on receiver of type 'PhysicsRayQueryParameters2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1827:557 Unresolved reference 'getPolygons' on receiver of type 'Polygon2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1830:600 Unresolved reference 'setOwner' on receiver of type 'Node'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1833:650 Unresolved reference 'getOwner' on receiver of type 'Node'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1836:662 Unresolved reference 'setTags' on receiver of type 'AudioStreamWAV'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1840:694 Unresolved reference 'setPolygons' on receiver of type 'Polygon2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1849:83 Unresolved reference 'getOwner' on receiver of type 'Node'.
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':compileKotlinMacosArm64' (registered in build file 'build.gradle.kts').
+> Compilation finished with errors
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 11s
+10 actionable tasks: 5 executed, 5 up-to-date
+DEVELOPMENT_EXIT_CODE=1
