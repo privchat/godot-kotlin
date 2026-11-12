@@ -1,0 +1,28 @@
+P5-305 — source ruling for matrix rows 2.5 and 4.6, plus repair of a signoff generator drift.
+No engine run in this batch: both rows keep their existing measured evidence verbatim.
+
+$ python3 docs/macos_signoff.py   (before the ruling, committed table)
+88 {'完整': 71, '部分': 12, '阻塞': 0, '范围外': 5}
+
+Drift found before editing: the committed MACOS_SIGNOFF.md carried four P5-294 sentences that
+docs/macos_signoff.py did not produce, so regenerating would have dropped them silently.
+Committed-only fragments (row: text):
+  1.3: 。 P5-294 实测 String、Int64 键的可空和非空布尔行字典，覆盖调用、保存回读和拒绝
+  3.9: P5-294 实测 3000 行未保存缓冲区的稀疏差异与超预算拒绝。
+  5.1: P5-294 核对纯内置布尔守卫的 21 个续行停点。
+  5.4: P5-294 刷新纯内置布尔守卫的局部值，保留含副作用急切操作数的执行顺序。
+All four are now declared in the generator. Regeneration keeps every one of them:
+  KEPT  P5-294 实测 String、Int64 键的可空和非空布尔行字典，覆盖调用、保存回读和拒绝
+  KEPT  P5-294 实测 3000 行未保存缓冲区的稀疏差异与超预算拒绝
+  KEPT  P5-294 核对纯内置布尔守卫的 21 个续行停点
+  KEPT  P5-294 刷新纯内置布尔守卫的局部值，保留含副作用急切操作数的执行顺序
+
+$ python3 docs/macos_signoff.py   (after the ruling)
+88 {'完整': 73, '部分': 10, '阻塞': 0, '范围外': 5}
+
+Reclassified rows (分类 column):
+   2.5  -> 完整 
+   4.6  -> 完整 
+
+Only cosmetic change to the four repaired rows: the hand-written '。 ' join became the generator's '。。'.
+Row count unchanged at 88; 阻塞 0 and 范围外 5 unchanged.

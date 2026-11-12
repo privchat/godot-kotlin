@@ -22,7 +22,7 @@ rows={
 '2.2':(F,'`verify-generator`',''),
 '2.3':(F,'`verify-generator:class-name-collision`；`regression-1l`（明确拒绝即设计答案）',''),
 '2.4':(F,'`desktop:chain_probe`（P5-41 `get_base_script()` 答父脚本；P5-64 Q 按脚本分节）、`arity_probe` H；`verify-editor-gui`（P5-63 继承导出 GUI 编辑；P5-64 Inspector 三个脚本分节，截图）',''),
-'2.5':(P,'`desktop:arity_probe` A–J；`verify-editor-gui`（P5-109 Connections 方法选择器逐重载一行、兼容过滤只留匹配重载）','`get_script_method_argument_count` 按名只能答一条（引擎接口形状，`arity_probe` F 实测）'),
+'2.5':(F,'`desktop:arity_probe` A–J；`verify-editor-gui`（P5-109 Connections 方法选择器逐重载一行、兼容过滤只留匹配重载）','无 Kotlin 侧缺口：`get_script_method_argument_count` 按名只能答一条是引擎接口形状，C# 同样只答首条匹配（P5-305 源码裁定，判据见 SPEC）'),
 '2.6':(F,'`verify-editor-gui`（P5-109 默认参数在 Connections 方法选择器：签名不画默认值同 GDScript，兼容过滤计入默认值）；`arity_probe`、`base_probe` G/H（P5-30/P5-45/P5-46/P5-47 窄数值与可空、P5-70 `Any?`、P5-86 无符号、P5-97 无符号容器元素）、`container_export_probe`（P5-48）；vararg P5-11、P5-98（Callable/容器/数学/StringName/窄数值元素，`callable_probe` Q）',''),
 '2.7':(F,'`syntax_probe` N（P5-31 value class/自定义注解辅助类；P5-81 起不用 `@JvmInline`）；`verify-generator`','需编译器插件的注解（`@Serializable`）取决于用户构建是否启用插件'),
 '2.8':(F,'`base_probe` G（P5-10）、H（P5-32 可空信号参数）；P1-6 可空对象；P5-196 不含对象的 OBJECT Variant 按 null（`arity_probe` N2）','C# 对照见“C# 对照环境”'),
@@ -49,7 +49,7 @@ rows={
 '4.3':(F,'`dev.py verify-failure`',''),
 '4.4':(F,'`dev.py check` 部署摘要；`export-macos` UUID 比对',''),
 '4.5':(F,'`dev.py verify-editor-rebuild`、`verify-editor-loop`',''),
-'4.6':(P,'`dev.py verify-editor-hot-reload`（P5-16）；`reload_limit_probe`（P5-116 运行中游戏调用 reload_extension 被引擎拒绝，源工程与两种产品实测）','运行中游戏不做进程内换码（引擎限制：扩展重载只在编辑器进程开启，已实证）'),
+'4.6':(F,'`dev.py verify-editor-hot-reload`（P5-16）；`reload_limit_probe`（P5-116 运行中游戏调用 reload_extension 被引擎拒绝，源工程与两种产品实测）','无 Kotlin 侧缺口：运行中游戏不做进程内换码是引擎限制，C# 自身同样只在编辑器重载（P5-305 源码裁定，判据见 SPEC）'),
 '5.1':(P,'`verify-debugger-break`（P5-25 终端调试器）；`verify-editor-debug-panel`（P5-44 编辑器 Debugger 面板 GUI，红例 p5-44）；`verify-ide-debug`（LLDB）；P5-111 语句行钩子：函数体内的行断点（`verify-debugger-break` 第二段，红例 p5-111）；P5-127 无花括号体与 when 分支体（`kotlin.run` 包裹，红绿证明语义不变）；P5-161 `for`/`while` 作无花括号体（循环自身的 break/continue 仍归该循环，红例 p5-161）；P5-147 跨行的无花括号体（括号在首行打开、后续行闭合，整条语句包进 `kotlin.run`，红例 p5-147）','`if`/`when`/`try`/`do` 作无花括号体（包裹 `if` 会改变下一行 `else` 的归属）、尚未覆盖任意 when 条件、一般续行与有歧义的无花括号体；内置编辑器断点槽与完整 Kotlin 编译器级位置映射另验收'),
 '5.2':(P,'`verify-debugger-break`（P5-111 step 逐语句行：入口→:17→:18→GDScript lambda→kotlin_inner；next 跨过含调用的行落到 :19）；`verify-ide-debug`；P5-127 无花括号体与 when 分支体；`verify-editor-debug-panel`（P5-130 面板 Step Over 按钮逐行）；P5-147 跨行无花括号体上 `next` 越过整条两行语句','不可安插钩子的行（同 5.1）不计为单步落点'),
 '5.3':(F,'`desktop:debugger_probe`；产物同场',''),
@@ -286,6 +286,23 @@ for row, evidence in {
     '3.9': 'P5-293 实测 3000 行缓冲区的局部差异，见 p5-293-vcs-large-buffer.json。',
     '5.1': 'P5-293 实测内置比较选择条件值的 28 个停点。',
     '5.4': 'P5-293 验证十四次局部值刷新及十四次回退，见 p5-293-debugger-comparison-value-locals.log。',
+}.items():
+    status, previous, gap = rows[row]
+    rows[row] = status, f'{previous}。{evidence}', gap
+
+# P5-294's four sentences were written straight into MACOS_SIGNOFF.md, so regenerating dropped them. They live here now.
+for row, evidence in {
+    '1.3': 'P5-294 实测 String、Int64 键的可空和非空布尔行字典，覆盖调用、保存回读和拒绝。',
+    '3.9': 'P5-294 实测 3000 行未保存缓冲区的稀疏差异与超预算拒绝。',
+    '5.1': 'P5-294 核对纯内置布尔守卫的 21 个续行停点。',
+    '5.4': 'P5-294 刷新纯内置布尔守卫的局部值，保留含副作用急切操作数的执行顺序。',
+}.items():
+    status, previous, gap = rows[row]
+    rows[row] = status, f'{previous}。{evidence}', gap
+
+for row, evidence in {
+    '2.5': 'P5-305 源码裁定（未新增运行）：引擎按名键控（`core/object/script_language.cpp:122-136`）、C# 首条匹配即返回（`modules/mono/csharp_script.cpp:2741-2762`）、Kotlin `lookup` 同形并另计 `arity_ambiguous`（`KotlinScriptMethods.kt:380-396`、`KotlinScript.kt:1772`），本行由部分改判为完整。',
+    '4.6': 'P5-305 源码裁定（未新增运行）：扩展重载只在编辑器进程开启（`core/extension/gdextension_manager.cpp:161-169`、`main/main.cpp:2210-2213`、`core/config/engine.h:189-190` 对 `:177-178`），C# 自身另有编辑器门禁（`modules/mono/csharp_script.cpp:625`、`:631-635`、`:580`），本行由部分改判为完整。',
 }.items():
     status, previous, gap = rows[row]
     rows[row] = status, f'{previous}。{evidence}', gap
