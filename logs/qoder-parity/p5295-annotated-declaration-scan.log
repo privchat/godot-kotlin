@@ -1,0 +1,7 @@
+files=270 name_set_diffs=0 newly_flagged=0 newly_unflagged=0 newly_recognized=0
+review_multiline old_names=['ReviewMark', 'label'] old_flag=False new_names=['ReviewMark', 'label', 'reviewPick'] new_flag=False new_candidates=['(x: Int, y: T) ']
+review_singleline old_names=['ReviewMark', 'label'] old_flag=False new_names=['ReviewMark', 'label', 'reviewPick'] new_flag=False new_candidates=['(x: Int, y: T) ']
+anonymous old_names=['anonymous'] old_flag=True new_names=['anonymous'] new_flag=True new_candidates=[]
+fun_interface old_names=['ContinuationSam'] old_flag=False new_names=['ContinuationSam'] new_flag=False new_candidates=[]
+function_type_bound old_names=[] old_flag=True new_names=['reviewPick'] new_flag=False new_candidates=['(x: Int, y: T) ']
+DECLARATION_SCAN_RESULT files=270 failures=0

@@ -1,0 +1,34 @@
+host=/Users/brian/projects/MMORPG/godot-kotlin/binding/compiler-tools/editor-completion/host.py
+DECLARATION=\b(?:class|interface|object|typealias|val|var)\s+([^\W\d]\w*)|\bfun\s+[^(){}=;]*?\b([^\W\d]\w*)\s*\(|([{}])
+[review_multiline] names=['ReviewMark', 'label'] unparsed_fun=False escaped=False regex_fun_names=['ReviewMark'] fun_keywords=1 reviewPick_seen=False
+[review_multiline]   function_candidates(reviewPick)=[]
+[review_singleline] names=['ReviewMark', 'label'] unparsed_fun=False escaped=False regex_fun_names=['ReviewMark'] fun_keywords=1 reviewPick_seen=False
+[review_singleline]   function_candidates(reviewPick)=[]
+[plain_multiline] names=['reviewPick'] unparsed_fun=False escaped=False regex_fun_names=['reviewPick'] fun_keywords=1 reviewPick_seen=True
+[plain_multiline]   function_candidates(reviewPick)=['(x: Int, y: T) ']
+[plain_singleline] names=['reviewPick'] unparsed_fun=False escaped=False regex_fun_names=['reviewPick'] fun_keywords=1 reviewPick_seen=True
+[plain_singleline]   function_candidates(reviewPick)=['(x: Int, y: T) ']
+[annotated_no_args] names=['ReviewMark', 'label', 'reviewPick'] unparsed_fun=False escaped=False regex_fun_names=['reviewPick'] fun_keywords=1 reviewPick_seen=True
+[annotated_no_args]   function_candidates(reviewPick)=['(x: Int, y: T) ']
+[nested_generic_bound] names=['reviewPick'] unparsed_fun=False escaped=False regex_fun_names=['reviewPick'] fun_keywords=1 reviewPick_seen=True
+[nested_generic_bound]   function_candidates(reviewPick)=['(x: Int, y: T) ']
+[function_type_bound] names=[] unparsed_fun=True escaped=False regex_fun_names=[] fun_keywords=1 reviewPick_seen=False
+[function_type_bound]   function_candidates(reviewPick)=[]
+[extension_receiver] names=['reviewPick'] unparsed_fun=False escaped=False regex_fun_names=['reviewPick'] fun_keywords=1 reviewPick_seen=True
+[extension_receiver]   function_candidates(reviewPick)=['(x: Int, y: T) ']
+[nullable_receiver] names=['reviewPick'] unparsed_fun=False escaped=False regex_fun_names=['reviewPick'] fun_keywords=1 reviewPick_seen=True
+[nullable_receiver]   function_candidates(reviewPick)=['(x: Int) ']
+[anonymous_fun] names=['anonymous'] unparsed_fun=True escaped=False regex_fun_names=[] fun_keywords=1 reviewPick_seen=False
+[anonymous_fun]   function_candidates(reviewPick)=[]
+[fun_interface] names=['ContinuationSam'] unparsed_fun=False escaped=False regex_fun_names=['resume'] fun_keywords=1 reviewPick_seen=False
+[fun_interface]   function_candidates(reviewPick)=[]
+[nested_member] names=['Box'] unparsed_fun=False escaped=False regex_fun_names=['reviewPick'] fun_keywords=1 reviewPick_seen=False
+[nested_member]   function_candidates(reviewPick)=[]
+[local_fun] names=['outer'] unparsed_fun=False escaped=False regex_fun_names=['outer', 'reviewPick'] fun_keywords=2 reviewPick_seen=False
+[local_fun]   function_candidates(reviewPick)=[]
+[backtick] names=[] unparsed_fun=True escaped=True regex_fun_names=[] fun_keywords=1 reviewPick_seen=False
+[backtick]   function_candidates(reviewPick)=[]
+[suspend_inline] names=['reviewPick'] unparsed_fun=False escaped=False regex_fun_names=['reviewPick'] fun_keywords=1 reviewPick_seen=True
+[suspend_inline]   function_candidates(reviewPick)=['(x: Int, y: T) ']
+[annotated_receiver] names=['ReviewMark', 'label'] unparsed_fun=False escaped=False regex_fun_names=['ReviewMark'] fun_keywords=1 reviewPick_seen=False
+[annotated_receiver]   function_candidates(reviewPick)=[]

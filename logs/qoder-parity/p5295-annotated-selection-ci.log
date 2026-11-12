@@ -1,0 +1,4 @@
+$ python3 parity/editor_index_selection.py
+INDEX_SELECTION_RESULT cases=53 checks=414 failures=0
+       10.18 real         3.47 user         6.65 sys
+gate_ci_rc=0

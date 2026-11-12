@@ -746,7 +746,69 @@ def main():
             cases[case].update(files=len(multiline_files), selected=len(selected),
                                completeness_flag=complete, jump_scope=scope)
 
-        # 25. Completion and hover keep the pre-change selection exactly.
+        # 25. An annotation carrying arguments inside a type parameter list is not the function's name.
+        # The regex head stops at the first `(`, so it yields the annotation and still counts one name per
+        # `fun`: only confirming each declaration individually tells a misread head from a real one.
+        annotation = ("@Target(AnnotationTarget.TYPE_PARAMETER)\n"
+                      "annotation class ReviewMark(val label: String)\n")
+        for label, style, wrap, anonymous, exact_selected, proven in (
+                ("within_multiline", "pair", True, False, True, True),
+                ("within_singleline", "pair", False, False, True, True),
+                ("over_multiline", "review", True, False, False, False),
+                ("over_singleline", "review", False, False, False, False),
+                ("enumerable_proves", "filler", True, False, True, True),
+                ("unenumerable_refuses", "filler", True, True, True, False)):
+            case = f"annotated_{label}"
+            directory = scratch / f"annotated-{label}"
+            head = 'fun <@ReviewMark("x") T>' + ("\n" if wrap else " ")
+            annotated_files = [("AAny.kt", f"package {PACKAGE}\nfun <T> {pick}(x: Any, y: T) = 1\n")]
+            if style == "review":
+                annotated_files += [(f"C{index:03}.kt", f"package {PACKAGE}\nclass Input{index}\n"
+                                                        f"fun {pick}(x: Input{index}, y: String) = {index}\n")
+                                    for index in range(767)]
+            elif style == "filler":
+                annotated_files += [(f"C{index:03}.kt", f"package {PACKAGE}\nfun filler{index:03}() = {index}\n"
+                                                        + ("val anonymous = fun(x: Int) = x\n"
+                                                           if anonymous and index == 0 else ""))
+                                    for index in range(767)]
+            annotated_files.append(("ZExact.kt",
+                                    f"package {PACKAGE}\n{annotation}{head}{pick}(x: Int, y: T) = 2\n"))
+            annotated_project = write_project(directory, annotated_files)
+            buffer = directory / "buffer.kt"
+            buffer.write_text(multiline_body)
+            begin, finish = caret_range(multiline_body, f"    {pick}(", pick)
+            ranged = f"{begin}:{finish}"
+            seed = caret_names(buffer, ranged)
+            selected, complete, scope = disk(annotated_project, directory, multiline_body, seed, lookup=ranged)
+            exact = "res://scripts/ZExact.kt"
+            content = (annotated_project / "scripts" / "ZExact.kt").read_bytes()
+            confirmed = full_header(host, content)
+            check(case, "annotated_declaration_recognized", pick in confirmed.names, sorted(confirmed.names))
+            check(case, "seed_names_call", seed == (pick,), seed)
+            check(case, "jump_scope", scope is proven, scope)
+            check(case, "no_proof_without_exact", not (scope and exact not in resources(selected)), scope)
+            check(case, "exact_overload_selected", (exact in resources(selected)) is exact_selected)
+            check(case, "file_budget_respected", len(selected) <= 768, len(selected))
+            check(case, "package_over_budget", (len(annotated_files) > 768) is not complete,
+                  len(annotated_files))
+            # The signature is the candidate's own: a reader that named the annotation cannot produce it.
+            candidates = getattr(host, "function_candidates", lambda text, symbol: None)
+            check(case, "candidate_signature_confirmed", bool(candidates(content, pick)),
+                  candidates(content, pick))
+            masked = host.HIDDEN_TEXT.sub(" ", content.decode())
+            heads = [match.group(2) for match in host.DECLARATION.finditer(masked) if match.group(2)]
+            keyword = getattr(host, "FUN_KEYWORD", None)
+            if keyword is not None:
+                # Why a count cannot carry this proof: the misread head still matches one name per `fun`.
+                check(case, "count_alone_would_pass", len(heads) == len(keyword.findall(masked)), heads)
+                check(case, "regex_head_is_the_annotation", heads == ["ReviewMark"], heads)
+            if anonymous:
+                unreadable = full_header(host, (annotated_project / "scripts" / "C000.kt").read_bytes())
+                check(case, "unenumerable_fun_flagged", getattr(unreadable, "unparsed_fun", False) is True)
+            cases[case].update(files=len(annotated_files), selected=len(selected),
+                               completeness_flag=complete, jump_scope=scope)
+
+        # 26. Completion and hover keep the pre-change selection exactly.
         if baseline is not None:
             shapes = [
                 (synthetic_index(host, dependencies), active, "", 768, 128),

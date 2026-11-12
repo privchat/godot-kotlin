@@ -1,0 +1,84 @@
+$ python3 parity/editor_index_selection_compiler.py --baseline-host /tmp/p5295-rework/host-baseline.py
+fixture_files=1082 buffer_chars=28272 named_calls=1084 decoys=800
+[after] rc=0 elapsed=2.1s lookup=28155:28173 answer_rows=4 bytes=343
+[after]   LOOKUP false false
+[after]   1 createP5260Subject indexed-0.kt 2
+[after-private] rc=0 elapsed=2.1s lookup=28184:28201 answer_rows=0 bytes=0
+[after-absent] rc=0 elapsed=2.0s lookup=28212:28229 answer_rows=0 bytes=0
+[after-file-768] rc=0 elapsed=5.0s lookup=37:47 answer_rows=4 bytes=244
+[after-file-768]   LOOKUP false false
+[after-file-768]   1 reviewPick indexed-767.kt 2
+[after-file-768] candidates=768 coordinates=[('res://scripts/ZExact.kt', 2)]
+[after-file-769] rc=0 elapsed=0.3s lookup=37:47 answer_rows=0 bytes=0
+[after-file-769] candidates=769 coordinates=[]
+[after-byte-7] rc=0 elapsed=1.9s lookup=37:47 answer_rows=3 bytes=153
+[after-byte-7]   LOOKUP false false
+[after-byte-7]   1 reviewPick indexed-6.kt 2
+[after-byte-7] candidates=7 coordinates=[('res://scripts/ZExact.kt', 2)]
+[after-byte-8] rc=0 elapsed=0.9s lookup=37:47 answer_rows=0 bytes=0
+[after-byte-8] candidates=8 coordinates=[]
+[after-multiline-2] rc=0 elapsed=1.7s lookup=37:47 answer_rows=4 bytes=254
+[after-multiline-2]   LOOKUP false false
+[after-multiline-2]   1 reviewPick indexed-1.kt 3
+[after-multiline-2] candidates=2 coordinates=[('res://scripts/ZExact.kt', 3)]
+[after-multiline-769] rc=0 elapsed=0.3s lookup=37:47 answer_rows=0 bytes=0
+[after-multiline-769] candidates=769 coordinates=[]
+[after-annotated-2] rc=0 elapsed=1.9s lookup=37:47 answer_rows=4 bytes=394
+[after-annotated-2]   LOOKUP false false
+[after-annotated-2]   1 reviewPick indexed-1.kt 5
+[after-annotated-2] candidates=2 coordinates=[('res://scripts/ZExact.kt', 5)]
+[after-annotated-769] rc=0 elapsed=0.2s lookup=37:47 answer_rows=0 bytes=0
+[after-annotated-769] candidates=769 coordinates=[]
+[after-annotated-single-2] rc=0 elapsed=1.7s lookup=37:47 answer_rows=4 bytes=394
+[after-annotated-single-2]   LOOKUP false false
+[after-annotated-single-2]   1 reviewPick indexed-1.kt 4
+[after-annotated-single-2] candidates=2 coordinates=[('res://scripts/ZExact.kt', 4)]
+[after-annotated-single-769] rc=0 elapsed=0.3s lookup=37:47 answer_rows=0 bytes=0
+[after-annotated-single-769] candidates=769 coordinates=[]
+[before] rc=0 elapsed=2.0s lookup=28155:28173 answer_rows=4 bytes=343
+[before]   LOOKUP false false
+[before]   1 createP5260Subject indexed-0.kt 2
+[before-private] rc=0 elapsed=2.0s lookup=28184:28201 answer_rows=0 bytes=0
+[before-absent] rc=0 elapsed=2.0s lookup=28212:28229 answer_rows=0 bytes=0
+[before-file-768] rc=0 elapsed=5.1s lookup=37:47 answer_rows=4 bytes=244
+[before-file-768]   LOOKUP false false
+[before-file-768]   1 reviewPick indexed-767.kt 2
+[before-file-768] candidates=768 coordinates=[('res://scripts/ZExact.kt', 2)]
+[before-file-769] rc=0 elapsed=5.0s lookup=37:47 answer_rows=4 bytes=236
+[before-file-769]   LOOKUP false false
+[before-file-769]   1 reviewPick indexed-0.kt 2
+[before-file-769] candidates=769 coordinates=[('res://scripts/BAny.kt', 2)]
+[before-byte-7] rc=0 elapsed=1.9s lookup=37:47 answer_rows=3 bytes=153
+[before-byte-7]   LOOKUP false false
+[before-byte-7]   1 reviewPick indexed-6.kt 2
+[before-byte-7] candidates=7 coordinates=[('res://scripts/ZExact.kt', 2)]
+[before-byte-8] rc=0 elapsed=1.9s lookup=37:47 answer_rows=3 bytes=151
+[before-byte-8]   LOOKUP false false
+[before-byte-8]   1 reviewPick indexed-0.kt 2
+[before-byte-8] candidates=8 coordinates=[('res://scripts/BAny.kt', 2)]
+[before-multiline-2] rc=0 elapsed=1.7s lookup=37:47 answer_rows=4 bytes=254
+[before-multiline-2]   LOOKUP false false
+[before-multiline-2]   1 reviewPick indexed-1.kt 3
+[before-multiline-2] candidates=2 coordinates=[('res://scripts/ZExact.kt', 3)]
+[before-multiline-769] rc=0 elapsed=5.3s lookup=37:47 answer_rows=4 bytes=252
+[before-multiline-769]   LOOKUP false false
+[before-multiline-769]   1 reviewPick indexed-0.kt 2
+[before-multiline-769] candidates=769 coordinates=[('res://scripts/AAny.kt', 2)]
+[before-annotated-2] rc=0 elapsed=1.8s lookup=37:47 answer_rows=4 bytes=394
+[before-annotated-2]   LOOKUP false false
+[before-annotated-2]   1 reviewPick indexed-1.kt 5
+[before-annotated-2] candidates=2 coordinates=[('res://scripts/ZExact.kt', 5)]
+[before-annotated-769] rc=0 elapsed=5.2s lookup=37:47 answer_rows=4 bytes=252
+[before-annotated-769]   LOOKUP false false
+[before-annotated-769]   1 reviewPick indexed-0.kt 2
+[before-annotated-769] candidates=769 coordinates=[('res://scripts/AAny.kt', 2)]
+[before-annotated-single-2] rc=0 elapsed=1.7s lookup=37:47 answer_rows=4 bytes=394
+[before-annotated-single-2]   LOOKUP false false
+[before-annotated-single-2]   1 reviewPick indexed-1.kt 4
+[before-annotated-single-2] candidates=2 coordinates=[('res://scripts/ZExact.kt', 4)]
+[before-annotated-single-769] rc=0 elapsed=5.2s lookup=37:47 answer_rows=4 bytes=252
+[before-annotated-single-769]   LOOKUP false false
+[before-annotated-single-769]   1 reviewPick indexed-0.kt 2
+[before-annotated-single-769] candidates=769 coordinates=[('res://scripts/AAny.kt', 2)]
+INDEX_SELECTION_COMPILER_RESULT hosts=2 failures=0
+compiler_control_rc=0

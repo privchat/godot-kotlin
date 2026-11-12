@@ -1,0 +1,22 @@
+$ python3 parity/editor_index_selection.py --host /tmp/p5295-annotated/host-prev.py --evidence /tmp/p5295-annotated/selection-red.json
+INDEX_SELECTION_FAILURE annotated_within_multiline/annotated_declaration_recognized: ['ReviewMark', 'label']
+INDEX_SELECTION_FAILURE annotated_within_multiline/candidate_signature_confirmed: []
+INDEX_SELECTION_FAILURE annotated_within_singleline/annotated_declaration_recognized: ['ReviewMark', 'label']
+INDEX_SELECTION_FAILURE annotated_within_singleline/candidate_signature_confirmed: []
+INDEX_SELECTION_FAILURE annotated_over_multiline/annotated_declaration_recognized: ['ReviewMark', 'label']
+INDEX_SELECTION_FAILURE annotated_over_multiline/jump_scope: True
+INDEX_SELECTION_FAILURE annotated_over_multiline/no_proof_without_exact: True
+INDEX_SELECTION_FAILURE annotated_over_multiline/candidate_signature_confirmed: []
+INDEX_SELECTION_FAILURE annotated_over_singleline/annotated_declaration_recognized: ['ReviewMark', 'label']
+INDEX_SELECTION_FAILURE annotated_over_singleline/jump_scope: True
+INDEX_SELECTION_FAILURE annotated_over_singleline/no_proof_without_exact: True
+INDEX_SELECTION_FAILURE annotated_over_singleline/candidate_signature_confirmed: []
+INDEX_SELECTION_FAILURE annotated_enumerable_proves/annotated_declaration_recognized: ['ReviewMark', 'label']
+INDEX_SELECTION_FAILURE annotated_enumerable_proves/no_proof_without_exact: True
+INDEX_SELECTION_FAILURE annotated_enumerable_proves/exact_overload_selected
+INDEX_SELECTION_FAILURE annotated_enumerable_proves/candidate_signature_confirmed: []
+INDEX_SELECTION_FAILURE annotated_unenumerable_refuses/annotated_declaration_recognized: ['ReviewMark', 'label']
+INDEX_SELECTION_FAILURE annotated_unenumerable_refuses/exact_overload_selected
+INDEX_SELECTION_FAILURE annotated_unenumerable_refuses/candidate_signature_confirmed: []
+INDEX_SELECTION_RESULT cases=53 checks=414 failures=19
+gate_red_rc=1

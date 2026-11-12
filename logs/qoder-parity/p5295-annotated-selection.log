@@ -1,0 +1,4 @@
+$ python3 parity/editor_index_selection.py --baseline-host /tmp/p5295-rework/host-baseline.py --evidence /tmp/p5295-annotated/selection.json
+INDEX_SELECTION_RESULT cases=53 checks=420 failures=0
+       10.30 real         3.52 user         6.68 sys
+gate_baseline_rc=0

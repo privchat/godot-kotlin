@@ -1,0 +1,11 @@
+$ python3 parity/editor_overload_jump.py --session annotated-769 --session annotated-single-769 --baseline-host /tmp/p5295-annotated/host-prev.py
+[annotated-769] rc=0 elapsed=35.8s corpus_files=769 cases=annotated-over
+[annotated-769]   KOTLIN_OVERLOAD_JUMP case=annotated-over expect=refused actual=refused location=- line=0 declaration=- buffer_unchanged=true readonly=false
+[annotated-769-before] rc=0 elapsed=8.5s corpus_files=769 cases=annotated-over
+[annotated-769-before]   KOTLIN_OVERLOAD_JUMP case=annotated-over expect=measure actual=preview location=res://p5295-overload-sources/AAny.kt line=2 declaration=fun <T> reviewPick(x: Any, y: T) = 1 buffer_unchanged=true readonly=true
+[annotated-single-769] rc=0 elapsed=34.2s corpus_files=769 cases=annotated-single-over
+[annotated-single-769]   KOTLIN_OVERLOAD_JUMP case=annotated-single-over expect=refused actual=refused location=- line=0 declaration=- buffer_unchanged=true readonly=false
+[annotated-single-769-before] rc=0 elapsed=8.8s corpus_files=769 cases=annotated-single-over
+[annotated-single-769-before]   KOTLIN_OVERLOAD_JUMP case=annotated-single-over expect=measure actual=preview location=res://p5295-overload-sources/AAny.kt line=2 declaration=fun <T> reviewPick(x: Any, y: T) = 1 buffer_unchanged=true readonly=true
+OVERLOAD_JUMP_RESULT sessions=4 failures=0
+probe_prev_rc=0

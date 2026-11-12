@@ -31,7 +31,8 @@ IDENTIFIER = re.compile(r"[^\W\d]\w*")
 QUALIFIED_REFERENCE = re.compile(r"(?<![\w.])[^\W\d]\w*(?:\s*\.\s*[^\W\d]\w*)+")
 QUALIFIED_SEPARATOR = re.compile(r"\s*\.\s*")
 PACKAGE_OR_IMPORT = re.compile(r"(?m)^[ \t]*(?:package|import)[ \t]+[\w.]+\*?")
-# A type parameter list may wrap before the function name, so the prefix crosses newlines.
+# The `fun` branch only delimits a declaration head so classifier scanning is unchanged; its captured name
+# is never trusted, because the prefix stops at the first `(`. `function_name` confirms each one instead.
 DECLARATION = re.compile(r"\b(?:class|interface|object|typealias|val|var)\s+([^\W\d]\w*)|"
                          r"\bfun\s+[^(){}=;]*?\b([^\W\d]\w*)\s*\(|([{}])")
 # A `fun interface` declares a classifier, not a callable, so it is not a function this reader owes a name.
@@ -638,6 +639,117 @@ def external_source_roots(project, configured_project, configured, configured_gr
     return roots
 
 
+def skip_whitespace(text, index):
+    while index < len(text) and text[index].isspace():
+        index += 1
+    return index
+
+
+def angle_brackets_end(text, index):
+    """Index past a balanced `<...>`, or None. `->` is one token, and parentheses nest inside it."""
+    depth = 0
+    parens = 0
+    while index < len(text):
+        char = text[index]
+        if char == "(":
+            parens += 1
+        elif char == ")":
+            if not parens:
+                return None
+            parens -= 1
+        elif not parens:
+            if text.startswith("->", index):
+                index += 2
+                continue
+            if char == "<":
+                depth += 1
+            elif char == ">":
+                depth -= 1
+                if not depth:
+                    return index + 1
+        index += 1
+    return None
+
+
+def parentheses_end(text, index):
+    depth = 0
+    while index < len(text):
+        if text[index] in "([":
+            depth += 1
+        elif text[index] in ")]":
+            depth -= 1
+            if not depth:
+                return index + 1
+        index += 1
+    return None
+
+
+def function_name(text, start):
+    """The name one `fun` keyword declares and the index of its `(`, or (None, None) when unconfirmable.
+
+    Every declaration is confirmed on its own: a type parameter list, an annotation carrying arguments
+    and a receiver type are walked structurally. A name this reader cannot pin down refuses the whole
+    file, so a misread head may never stand in for a candidate that is not there.
+    """
+    index = skip_whitespace(text, start)
+    if index < len(text) and text[index] == "<":
+        index = angle_brackets_end(text, index)
+        if index is None:
+            return None, None
+        index = skip_whitespace(text, index)
+    declared = None
+    while True:
+        while index < len(text) and text[index] == "@":
+            annotation = CLASS_ANNOTATION.match(text, index)
+            if annotation is None:
+                return None, None
+            index = skip_whitespace(text, annotation.end())
+            if index < len(text) and text[index] == "(":
+                index = parentheses_end(text, index)
+                if index is None:
+                    return None, None
+                index = skip_whitespace(text, index)
+        word = IDENTIFIER.match(text, index)
+        if word is None or word.group() in KOTLIN_HARD_KEYWORDS:
+            return None, None
+        declared = word.group()
+        index = skip_whitespace(text, word.end())
+        if index < len(text) and text[index] == "<":
+            index = angle_brackets_end(text, index)
+            if index is None:
+                return None, None
+            index = skip_whitespace(text, index)
+        if index < len(text) and text[index] == "?":
+            index = skip_whitespace(text, index + 1)
+        if index >= len(text) or text[index] != ".":
+            break
+        index = skip_whitespace(text, index + 1)
+    if index >= len(text) or text[index] != "(":
+        return None, None
+    return declared, index
+
+
+def declaration_scan(text):
+    """Declaration events in source order: braces, classifier/property names, and each `fun`'s own name.
+
+    The regex's `fun` branch stops at the first `(`, so an annotation with arguments inside a type
+    parameter list supplies the annotation's name instead of the function's. Only the structural walk
+    decides a function's name; the regex still supplies classifiers, properties and brace depth.
+    """
+    events = []
+    for match in DECLARATION.finditer(text):
+        classifier, _function, brace = match.groups()
+        if brace:
+            events.append((match.start(), (brace,)))
+        elif classifier:
+            events.append((match.start(), ("name", classifier)))
+    for match in FUN_KEYWORD.finditer(text):
+        declared, paren = function_name(text, match.end())
+        events.append((match.start(), ("fun", declared, paren)))
+    events.sort(key=lambda event: event[0])
+    return [event for _, event in events]
+
+
 @dataclass
 class SourceHeader:
     package: str
@@ -655,22 +767,26 @@ def source_header(content, *, complete_references=False, complete_names=False):
     imports = set(IMPORT.findall(header))
     names = set()
     depth = 0
+    unparsed_fun = False
     declarations = header
     if complete_names and len(content) > SOURCE_HEADER_BYTES:
         # An excluded file's declarations past the header still decide a jump, so the proof enumerates
         # the whole file rather than treating the header as everything it declares.
         declarations = HIDDEN_TEXT.sub(" ", content.decode("utf-8", errors="replace"))
-    matches = DECLARATION.findall(declarations)
-    for classifier_or_property, function, brace in matches:
-        if brace == "{":
+    for event in declaration_scan(declarations):
+        if event[0] == "{":
             depth += 1
-        elif brace == "}":
+        elif event[0] == "}":
             depth = max(0, depth - 1)
+        elif event[0] == "fun":
+            # A `fun` whose own name is unconfirmed is a declaration this reader cannot enumerate, so its
+            # file may never be used to prove a candidate absent. Counting matches cannot see a misread head.
+            if event[1] is None:
+                unparsed_fun = True
+            elif depth == 0:
+                names.add(event[1])
         elif depth == 0:
-            names.add(classifier_or_property or function)
-    # A `fun` that yielded no name is a declaration this reader cannot enumerate, so its file may never
-    # be used to prove a candidate absent.
-    unparsed_fun = sum(1 for _, function, _ in matches if function) != len(FUN_KEYWORD.findall(declarations))
+            names.add(event[1])
     # Unsaved sources already fit the request's aggregate byte cap. Their late
     # references still need disk declarations, even though the disk scan is header-only.
     references = header
@@ -874,16 +990,15 @@ def function_candidates(content, name):
     masked = preserved_mask(content.decode("utf-8", errors="replace"))
     depth = 0
     signatures = []
-    for match in DECLARATION.finditer(masked):
-        classifier, function, brace = match.groups()
-        if brace == "{":
+    for event in declaration_scan(masked):
+        if event[0] == "{":
             depth += 1
-        elif brace == "}":
+        elif event[0] == "}":
             depth = max(0, depth - 1)
-        elif depth == 0 and (classifier or function) == name:
-            if not function:
+        elif depth == 0 and event[1] == name:
+            if event[0] != "fun":
                 return None
-            signature = declaration_signature(masked, match.end() - 1)
+            signature = declaration_signature(masked, event[2])
             if signature is None:
                 return None
             signatures.append(signature)

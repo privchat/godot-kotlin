@@ -1,0 +1,10 @@
+host_sha256=f4b9ad5c50ac128596b3f0ee2069b9a23fe70379ab7bbef0040650a931d57d01
+[answer-full] rc=0 elapsed=1.9s lookup=31:41 answer_rows=4 bytes=386
+[answer-full]   LOOKUP false false
+[answer-full]   1 reviewPick indexed-1.kt 5
+full targets=[('res://scripts/ZExact.kt', 5)] pass=True
+[answer-over] rc=0 elapsed=5.4s lookup=31:41 answer_rows=4 bytes=244
+[answer-over]   LOOKUP false false
+[answer-over]   1 reviewPick indexed-0.kt 2
+over targets=[('res://scripts/AAny.kt', 2)] pass=False
+ANNOTATED_OVERLOAD_RESULT failures=1

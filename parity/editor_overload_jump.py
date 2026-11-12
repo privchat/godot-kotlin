@@ -71,6 +71,31 @@ def enumerable_corpus(directory, anonymous):
     return len(list(directory.iterdir()))
 
 
+def annotated_corpus(directory, count, wrap=True):
+    """The review's annotated type parameter list: a regex head names the annotation, not the function."""
+    directory.mkdir(parents=True)
+    (directory / "AAny.kt").write_text(f"package {PACKAGE}\nfun <T> reviewPick(x: Any, y: T) = 1\n")
+    for index in range(count - 2):
+        (directory / f"C{index:03}.kt").write_text(
+            f"package {PACKAGE}\nclass Input{index}\nfun reviewPick(x: Input{index}, y: String) = {index}\n")
+    head = 'fun <@ReviewMark("x") T>' + ("\n" if wrap else " ")
+    (directory / "ZExact.kt").write_text(f"package {PACKAGE}\n{ANNOTATION}{head}reviewPick(x: Int, y: T) = 2\n")
+    return len(list(directory.iterdir()))
+
+
+def annotated_enumerable_corpus(directory, anonymous):
+    """Seeding reaches the annotated Int overload over budget, until one file's `fun` is unenumerable."""
+    directory.mkdir(parents=True)
+    (directory / "AAny.kt").write_text(f"package {PACKAGE}\nfun <T> reviewPick(x: Any, y: T) = 1\n")
+    for index in range(767):
+        extra = "val anonymous = fun(x: Int) = x\n" if anonymous and index == 0 else ""
+        (directory / f"C{index:03}.kt").write_text(
+            f"package {PACKAGE}\nfun filler{index:03}() = {index}\n" + extra)
+    (directory / "ZExact.kt").write_text(
+        f"package {PACKAGE}\n{ANNOTATION}fun <@ReviewMark(\"x\") T>\nreviewPick(x: Int, y: T) = 2\n")
+    return len(list(directory.iterdir()))
+
+
 def small_corpus(directory):
     """Ambiguity, a private candidate and an unsaved-tab overload, none of them near a budget."""
     directory.mkdir(parents=True)
@@ -96,6 +121,15 @@ WRONG_DECLARATION = "fun reviewPick(x: Any) = 1"
 MULTILINE_EXACT_DECLARATION = "reviewPick(x: Int, y: T) = 2"
 MULTILINE_WRONG_DECLARATION = "fun <T> reviewPick(x: Any, y: T) = 1"
 MULTILINE_WRONG = f"res://{SOURCES}/AAny.kt"
+# The annotation the review puts inside the type parameter list, whose name a regex head mistakes for the
+# function's. The Int overload's own line is 5 when the head wraps and 4 when it does not.
+ANNOTATION = ('@Target(AnnotationTarget.TYPE_PARAMETER)\n'
+              'annotation class ReviewMark(val label: String)\n')
+ANNOTATED_EXACT_LINE = 5
+ANNOTATED_SINGLE_EXACT_LINE = 4
+# On one line the declaration the preview shows carries the annotation, exactly as the wrapped shape's
+# wrong-overload line carries `fun <T>`.
+ANNOTATED_SINGLE_DECLARATION = 'fun <@ReviewMark("x") T> reviewPick(x: Int, y: T) = 2'
 OVERLAY_DECLARATION = "fun reviewPick(x: Int) = 295"
 # The probe appends "\nfun reviewPick(x: Int) = 295\n" to the saved tab, so the declaration lands here.
 OVERLAY_LINE = (ROOT / "test-project/scripts/chain_middle.kt").read_text().count("\n") + 2
@@ -131,6 +165,24 @@ SESSIONS = [
      ["multiline-enumerable"], {"multiline-enumerable": preview(EXACT, MULTILINE_EXACT_DECLARATION, 3)}, {}),
     ("multiline-unenumerable", lambda project: enumerable_corpus(project / SOURCES, True), SOURCES,
      ["multiline-unenumerable"], {"multiline-unenumerable": REFUSED}, {}),
+    # The review's annotated type parameter list, wrapped and on one line. The regex head names the
+    # annotation and still counts one name per `fun`, so a count could not tell this file was misread.
+    ("annotated-769", lambda project: annotated_corpus(project / SOURCES, 769), SOURCES, ["annotated-over"],
+     {"annotated-over": REFUSED},
+     {"annotated-over": preview(MULTILINE_WRONG, MULTILINE_WRONG_DECLARATION)}),
+    ("annotated-single-769", lambda project: annotated_corpus(project / SOURCES, 769, wrap=False), SOURCES,
+     ["annotated-single-over"], {"annotated-single-over": REFUSED},
+     {"annotated-single-over": preview(MULTILINE_WRONG, MULTILINE_WRONG_DECLARATION)}),
+    ("annotated-2", lambda project: annotated_corpus(project / SOURCES, 2), SOURCES, ["annotated-within"],
+     {"annotated-within": preview(EXACT, MULTILINE_EXACT_DECLARATION, ANNOTATED_EXACT_LINE)}, {}),
+    ("annotated-single-2", lambda project: annotated_corpus(project / SOURCES, 2, wrap=False), SOURCES,
+     ["annotated-single-within"],
+     {"annotated-single-within": preview(EXACT, ANNOTATED_SINGLE_DECLARATION, ANNOTATED_SINGLE_EXACT_LINE)}, {}),
+    ("annotated-enumerable", lambda project: annotated_enumerable_corpus(project / SOURCES, False), SOURCES,
+     ["annotated-enumerable"],
+     {"annotated-enumerable": preview(EXACT, MULTILINE_EXACT_DECLARATION, ANNOTATED_EXACT_LINE)}, {}),
+    ("annotated-unenumerable", lambda project: annotated_enumerable_corpus(project / SOURCES, True), SOURCES,
+     ["annotated-unenumerable"], {"annotated-unenumerable": REFUSED}, {}),
 ]
 
 

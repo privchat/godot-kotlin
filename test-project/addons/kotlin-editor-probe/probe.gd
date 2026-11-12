@@ -8034,13 +8034,20 @@ func _p5295_overload_jump(editor: CodeEdit, case: String) -> void:
 		"file-over", "byte-over":
 			pass
 		# The Int overload's type parameter list wraps onto its own line, so the call needs both arguments.
-		"multiline-over", "multiline-unenumerable":
+		# An annotation inside that list does not change the call, only what the declaration reader sees.
+		"multiline-over", "multiline-unenumerable", "annotated-over", "annotated-single-over", "annotated-unenumerable":
 			arguments = "1, \"text\""
-		"multiline-enumerable":
+		"multiline-enumerable", "annotated-within", "annotated-enumerable":
 			arguments = "1, \"text\""
 			expect = "preview"
 			target = "res://p5295-overload-sources/ZExact.kt"
 			declaration = "reviewPick(x: Int, y: T) = 2"
+		# On one line the preview shows the whole declaration, annotation included.
+		"annotated-single-within":
+			arguments = "1, \"text\""
+			expect = "preview"
+			target = "res://p5295-overload-sources/ZExact.kt"
+			declaration = "fun <@ReviewMark(\"x\") T> reviewPick(x: Int, y: T) = 2"
 		"overlay-over":
 			dirty = true
 		"ambiguous":

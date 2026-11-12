@@ -97,6 +97,21 @@ def multiline_buffer():
     return f'package {PACKAGE}\nfun inspect() {{\nreviewPick(1, "text")\n}}\n'
 
 
+def annotated_fixture(project, count, wrap=True):
+    """The review's annotated type parameter list, which supplies the annotation's name to a regex head."""
+    scripts = project / "scripts"
+    scripts.mkdir(parents=True)
+    (scripts / "AAny.kt").write_text(f"package {PACKAGE}\nfun <T> reviewPick(x: Any, y: T) = 1\n")
+    for index in range(count - 2):
+        (scripts / f"C{index:03}.kt").write_text(f"package {PACKAGE}\nclass Input{index}\n"
+                                                f"fun reviewPick(x: Input{index}, y: String) = {index}\n")
+    head = 'fun <@ReviewMark("x") T>' + ("\n" if wrap else " ")
+    (scripts / "ZExact.kt").write_text(
+        f"package {PACKAGE}\n@Target(AnnotationTarget.TYPE_PARAMETER)\n"
+        f"annotation class ReviewMark(val label: String)\n{head}reviewPick(x: Int, y: T) = 2\n")
+    return scripts
+
+
 def coordinates(body, symbol):
     """The declaration coordinates K2 actually answered, resolved through the snapshot file table."""
     locations = re.findall(rf"^1 {symbol} (\S+) (\d+)$", body, re.M)
@@ -174,7 +189,12 @@ def main():
                  ("byte", (7, 8), lambda directory, count: overload_fixture(directory, count, 1_600_000),
                   overload_buffer(), exact, wrong),
                  ("multiline", (2, 769), multiline_fixture, multiline_buffer(),
-                  [("res://scripts/ZExact.kt", 3)], [("res://scripts/AAny.kt", 2)]))
+                  [("res://scripts/ZExact.kt", 3)], [("res://scripts/AAny.kt", 2)]),
+                 ("annotated", (2, 769), annotated_fixture, multiline_buffer(),
+                  [("res://scripts/ZExact.kt", 5)], [("res://scripts/AAny.kt", 2)]),
+                 ("annotated-single", (2, 769),
+                  lambda directory, count: annotated_fixture(directory, count, wrap=False), multiline_buffer(),
+                  [("res://scripts/ZExact.kt", 4)], [("res://scripts/AAny.kt", 2)]))
         overloads = {}
         for tier, counts, build, buffer, tier_exact, tier_wrong in tiers:
             for count in counts:

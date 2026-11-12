@@ -1,0 +1,534 @@
+{
+  "probe": "editor-index-selection",
+  "host": "/Users/brian/projects/MMORPG/godot-kotlin/binding/compiler-tools/editor-completion/host.py",
+  "baseline_host": "/tmp/p5295-rework/host-baseline.py",
+  "cases": {
+    "over_budget_file_limit": {
+      "seed_names_caret": true,
+      "before_drops_caret": true,
+      "before_position_is_last": true,
+      "after_selects_caret": true,
+      "after_ranks_caret_first": true,
+      "file_budget_respected": true,
+      "reachable_closure_exceeds_budget": true,
+      "reachable": 901,
+      "budget": 768,
+      "lookup": "28730:28746",
+      "before_position": 900,
+      "after_position": 0
+    },
+    "disk_file_budget": {
+      "before_drops_caret": true,
+      "after_selects_caret": true,
+      "after_snapshots_caret_first": true,
+      "before_honours_file_limit": true,
+      "after_honours_file_limit": true,
+      "before_marks_incomplete": true,
+      "after_marks_incomplete": true,
+      "before_refuses_jump": true,
+      "after_proves_jump": true,
+      "before_files": 768,
+      "after_files": 768,
+      "before_jump_scope": false,
+      "after_jump_scope": true
+    },
+    "disk_byte_budget": {
+      "seed_names_caret": true,
+      "fixtures_fill_allowance": true,
+      "before_drops_caret": true,
+      "after_selects_caret": true,
+      "after_snapshots_caret_first": true,
+      "before_within_byte_limit": true,
+      "before_within_file_limit": true,
+      "after_within_byte_limit": true,
+      "after_within_file_limit": true,
+      "before_marks_incomplete": true,
+      "after_marks_incomplete": true,
+      "before_refuses_jump": true,
+      "after_proves_jump": true,
+      "before_files": 64,
+      "after_files": 64,
+      "allowance": 12582912,
+      "before_jump_scope": false,
+      "after_jump_scope": true
+    },
+    "invalid_lookup": {
+      "no_seed[buffer][]": true,
+      "no_seed[emoji][]": true,
+      "no_seed[buffer][abc]": true,
+      "no_seed[emoji][abc]": true,
+      "no_seed[buffer][12]": true,
+      "no_seed[emoji][12]": true,
+      "no_seed[buffer][5:3]": true,
+      "no_seed[emoji][5:3]": true,
+      "no_seed[buffer][-1:5]": true,
+      "no_seed[emoji][-1:5]": true,
+      "no_seed[buffer][0:256001]": true,
+      "no_seed[emoji][0:256001]": true,
+      "no_seed[buffer][1e3:5]": true,
+      "no_seed[emoji][1e3:5]": true,
+      "no_seed[buffer][ 5:9]": true,
+      "no_seed[emoji][ 5:9]": true,
+      "no_seed[buffer][5:9:11]": true,
+      "no_seed[emoji][5:9:11]": true,
+      "no_seed[buffer][0:]": true,
+      "no_seed[emoji][0:]": true,
+      "no_seed[buffer][:9]": true,
+      "no_seed[emoji][:9]": true,
+      "no_seed[buffer][0:28752]": true,
+      "no_seed[emoji][0:28752]": true,
+      "no_seed[surrogate][4:26]": true,
+      "no_seed[surrogate][0:4]": true,
+      "engine_gate_rejects_malformed": true,
+      "selection_matches_unseeded[]": true,
+      "selection_matches_unseeded[abc]": true,
+      "selection_matches_unseeded[12]": true,
+      "selection_matches_unseeded[5:3]": true,
+      "selection_matches_unseeded[-1:5]": true,
+      "selection_matches_unseeded[0:256001]": true,
+      "selection_matches_unseeded[1e3:5]": true,
+      "selection_matches_unseeded[ 5:9]": true,
+      "selection_matches_unseeded[5:9:11]": true,
+      "selection_matches_unseeded[0:]": true,
+      "selection_matches_unseeded[:9]": true,
+      "selection_matches_unseeded[0:28752]": true,
+      "selection_matches_unseeded[4:26]": true,
+      "selection_matches_unseeded[0:4]": true,
+      "no_seed[escaped]": true,
+      "selection_matches_unseeded[escaped]": true,
+      "word_run_seed_would_displace": true
+    },
+    "utf16_offsets": {
+      "supplementary_seed": true,
+      "byte_offsets_differ": true,
+      "byte_offsets_do_not_name_caret": true,
+      "composed_and_supplementary_seed": true,
+      "qualified_reference_names_declaration": true
+    },
+    "ambiguous_name": {
+      "both_candidates_seeded": true,
+      "unimported_package_not_seeded": true,
+      "host_does_not_pick_a_winner": true
+    },
+    "invisible_declaration": {
+      "lexical_seed_still_selects": true,
+      "refusal_left_to_compiler": true
+    },
+    "fitting_graph": {
+      "same_selected_set": true,
+      "same_file_count": true,
+      "same_disk_resources": true,
+      "disk_stays_complete": true,
+      "whole_corpus_proves_jump": true
+    },
+    "depth_limit": {
+      "caret_selected": true,
+      "closure_within_limit": true,
+      "closure_beyond_limit_dropped": true,
+      "file_budget_respected": true
+    },
+    "cancelled_buffer": {
+      "missing_file_yields_no_seed": true,
+      "directory_yields_no_seed": true,
+      "removed_after_range_yields_no_seed": true
+    },
+    "overload_file_budget_within": {
+      "seed_names_call": true,
+      "jump_scope": true,
+      "exact_overload_selected": true,
+      "applicable_any_overload_selected": true,
+      "file_budget_respected": true,
+      "completeness_flag": true,
+      "candidates": 768,
+      "selected": 768
+    },
+    "overload_file_budget_over": {
+      "seed_names_call": true,
+      "jump_scope": false,
+      "exact_overload_selected": true,
+      "applicable_any_overload_selected": true,
+      "file_budget_respected": true,
+      "completeness_flag": true,
+      "candidates": 769,
+      "selected": 768
+    },
+    "overload_byte_budget_within": {
+      "jump_scope": true,
+      "exact_overload_selected": true,
+      "applicable_any_overload_selected": true,
+      "byte_budget_respected": true,
+      "completeness_flag": true,
+      "candidates": 7,
+      "selected": 7,
+      "bytes": 11200479
+    },
+    "overload_byte_budget_over": {
+      "jump_scope": false,
+      "exact_overload_selected": true,
+      "applicable_any_overload_selected": true,
+      "byte_budget_respected": true,
+      "completeness_flag": true,
+      "candidates": 8,
+      "selected": 7,
+      "bytes": 11200495
+    },
+    "argument_type_closure_present": {
+      "seed_names_call": true,
+      "caret_declaration_selected": true,
+      "jump_scope": true,
+      "file_budget_respected": true,
+      "argument": "dep000()"
+    },
+    "argument_type_closure_dropped": {
+      "seed_names_call": true,
+      "caret_declaration_selected": true,
+      "jump_scope": false,
+      "file_budget_respected": true,
+      "argument": "dep899()"
+    },
+    "local_type_closure_present": {
+      "jump_scope": true,
+      "caret_declaration_selected": true,
+      "initialiser": "dep000()"
+    },
+    "local_type_closure_dropped": {
+      "jump_scope": false,
+      "caret_declaration_selected": true,
+      "initialiser": "dep899()"
+    },
+    "local_type_closure_multiline": {
+      "jump_scope": false,
+      "caret_declaration_selected": true,
+      "initialiser": "\\n        dep899()"
+    },
+    "parameter_type_closure_present": {
+      "jump_scope": true,
+      "parameter": "Input000"
+    },
+    "parameter_type_closure_dropped": {
+      "jump_scope": false,
+      "parameter": "Input899"
+    },
+    "alias_and_qualified_plain_import": {
+      "seed_names_call": true,
+      "jump_scope": true,
+      "caret_declaration_selected": true,
+      "file_budget_respected": true
+    },
+    "alias_and_qualified_import_alias": {
+      "seed_names_call": true,
+      "jump_scope": false,
+      "caret_declaration_selected": true,
+      "file_budget_respected": true
+    },
+    "alias_and_qualified_qualified_name": {
+      "seed_names_call": true,
+      "jump_scope": false,
+      "caret_declaration_selected": true,
+      "file_budget_respected": true
+    },
+    "unknown_shape": {
+      "property_candidate_refuses": true,
+      "property_candidate_still_selected": true,
+      "with_receiver_refuses": true,
+      "run_block_refuses": true,
+      "lambda_value_refuses": true,
+      "expression_body_refuses": true,
+      "plain_function_proves": true
+    },
+    "unsaved_overlay_declaring": {
+      "jump_scope": true,
+      "caret_declaration_selected": true,
+      "file_budget_respected": true,
+      "overlays": 1
+    },
+    "unsaved_overlay_property": {
+      "jump_scope": false,
+      "caret_declaration_selected": true,
+      "file_budget_respected": true,
+      "overlays": 1
+    },
+    "unsaved_overlay_none": {
+      "jump_scope": true,
+      "caret_declaration_selected": true,
+      "file_budget_respected": true,
+      "overlays": 0
+    },
+    "ambiguity_and_visibility": {
+      "both_candidates_proven": true,
+      "both_candidates_selected": true,
+      "unimported_declaration_dropped": true,
+      "private_candidate_proven": true,
+      "private_candidate_selected": true
+    },
+    "late_excluded_overload_excluded": {
+      "seed_names_call": true,
+      "jump_scope": false,
+      "applicable_any_overload_selected": true,
+      "better_overload_excluded": true,
+      "header_hides_declaration": true,
+      "byte_budget_respected": true,
+      "declaration_past_header": true
+    },
+    "late_excluded_overload_headered": {
+      "seed_names_call": true,
+      "jump_scope": true,
+      "applicable_any_overload_selected": true,
+      "better_overload_excluded": true,
+      "header_hides_declaration": true,
+      "byte_budget_respected": true,
+      "declaration_past_header": false
+    },
+    "proof_read_allowance_within": {
+      "jump_scope": true,
+      "caret_declaration_selected": true,
+      "byte_budget_respected": true,
+      "excluded_bytes_cross_allowance": true,
+      "files": 100,
+      "excluded": 37,
+      "excluded_bytes": 7274496
+    },
+    "proof_read_allowance_over": {
+      "jump_scope": false,
+      "caret_declaration_selected": true,
+      "byte_budget_respected": true,
+      "excluded_bytes_cross_allowance": true,
+      "files": 150,
+      "excluded": 87,
+      "excluded_bytes": 17104896
+    },
+    "relevance_filter_plain": {
+      "seed_names_call": true,
+      "jump_scope": true,
+      "target_selected": true,
+      "unrelated_files_filtered": true,
+      "file_budget_respected": true,
+      "byte_budget_respected": true,
+      "disk_files": 399,
+      "selected": 1,
+      "completeness_flag": false
+    },
+    "relevance_filter_member": {
+      "seed_names_call": true,
+      "jump_scope": true,
+      "target_selected": true,
+      "unrelated_files_filtered": true,
+      "file_budget_respected": true,
+      "byte_budget_respected": true,
+      "disk_files": 399,
+      "selected": 1,
+      "completeness_flag": false
+    },
+    "relevance_filter_qualified": {
+      "seed_names_call": true,
+      "jump_scope": true,
+      "target_selected": true,
+      "unrelated_files_filtered": true,
+      "file_budget_respected": true,
+      "byte_budget_respected": true,
+      "disk_files": 399,
+      "selected": 1,
+      "completeness_flag": false
+    },
+    "member_receiver_present": {
+      "seed_names_call": true,
+      "jump_scope": true,
+      "file_budget_respected": true,
+      "package_over_budget": true,
+      "receiver_closure_selected": true,
+      "leaf_selected": true,
+      "files": 810,
+      "selected": 768
+    },
+    "member_receiver_closure_dropped": {
+      "seed_names_call": true,
+      "jump_scope": false,
+      "file_budget_respected": true,
+      "package_over_budget": true,
+      "files": 801,
+      "selected": 768
+    },
+    "member_receiver_dotted": {
+      "seed_names_call": true,
+      "jump_scope": false,
+      "file_budget_respected": true,
+      "package_over_budget": true,
+      "files": 810,
+      "selected": 768
+    },
+    "member_receiver_safe": {
+      "seed_names_call": true,
+      "jump_scope": false,
+      "file_budget_respected": true,
+      "package_over_budget": true,
+      "files": 810,
+      "selected": 768
+    },
+    "member_receiver_expression": {
+      "seed_names_call": true,
+      "jump_scope": false,
+      "file_budget_respected": true,
+      "package_over_budget": true,
+      "files": 810,
+      "selected": 768
+    },
+    "member_receiver_unknown": {
+      "seed_names_call": true,
+      "jump_scope": false,
+      "file_budget_respected": true,
+      "package_over_budget": true,
+      "files": 810,
+      "selected": 768
+    },
+    "multiline_within_budget": {
+      "wrapped_declaration_recognized": true,
+      "seed_names_call": true,
+      "jump_scope": true,
+      "no_proof_without_exact": true,
+      "exact_overload_selected": true,
+      "file_budget_respected": true,
+      "package_over_budget": true,
+      "files": 2,
+      "selected": 2,
+      "completeness_flag": true
+    },
+    "multiline_over_budget": {
+      "wrapped_declaration_recognized": true,
+      "seed_names_call": true,
+      "jump_scope": false,
+      "no_proof_without_exact": true,
+      "exact_overload_selected": true,
+      "file_budget_respected": true,
+      "package_over_budget": true,
+      "files": 769,
+      "selected": 768,
+      "completeness_flag": false
+    },
+    "multiline_enumerable_proves": {
+      "wrapped_declaration_recognized": true,
+      "seed_names_call": true,
+      "jump_scope": true,
+      "no_proof_without_exact": true,
+      "exact_overload_selected": true,
+      "file_budget_respected": true,
+      "package_over_budget": true,
+      "files": 769,
+      "selected": 768,
+      "completeness_flag": false
+    },
+    "multiline_unenumerable_refuses": {
+      "wrapped_declaration_recognized": true,
+      "seed_names_call": true,
+      "jump_scope": false,
+      "no_proof_without_exact": true,
+      "exact_overload_selected": true,
+      "file_budget_respected": true,
+      "package_over_budget": true,
+      "unenumerable_fun_flagged": true,
+      "files": 769,
+      "selected": 768,
+      "completeness_flag": false
+    },
+    "annotated_within_multiline": {
+      "annotated_declaration_recognized": true,
+      "seed_names_call": true,
+      "jump_scope": true,
+      "no_proof_without_exact": true,
+      "exact_overload_selected": true,
+      "file_budget_respected": true,
+      "package_over_budget": true,
+      "candidate_signature_confirmed": true,
+      "count_alone_would_pass": true,
+      "regex_head_is_the_annotation": true,
+      "files": 2,
+      "selected": 2,
+      "completeness_flag": true
+    },
+    "annotated_within_singleline": {
+      "annotated_declaration_recognized": true,
+      "seed_names_call": true,
+      "jump_scope": true,
+      "no_proof_without_exact": true,
+      "exact_overload_selected": true,
+      "file_budget_respected": true,
+      "package_over_budget": true,
+      "candidate_signature_confirmed": true,
+      "count_alone_would_pass": true,
+      "regex_head_is_the_annotation": true,
+      "files": 2,
+      "selected": 2,
+      "completeness_flag": true
+    },
+    "annotated_over_multiline": {
+      "annotated_declaration_recognized": true,
+      "seed_names_call": true,
+      "jump_scope": false,
+      "no_proof_without_exact": true,
+      "exact_overload_selected": true,
+      "file_budget_respected": true,
+      "package_over_budget": true,
+      "candidate_signature_confirmed": true,
+      "count_alone_would_pass": true,
+      "regex_head_is_the_annotation": true,
+      "files": 769,
+      "selected": 768,
+      "completeness_flag": false
+    },
+    "annotated_over_singleline": {
+      "annotated_declaration_recognized": true,
+      "seed_names_call": true,
+      "jump_scope": false,
+      "no_proof_without_exact": true,
+      "exact_overload_selected": true,
+      "file_budget_respected": true,
+      "package_over_budget": true,
+      "candidate_signature_confirmed": true,
+      "count_alone_would_pass": true,
+      "regex_head_is_the_annotation": true,
+      "files": 769,
+      "selected": 768,
+      "completeness_flag": false
+    },
+    "annotated_enumerable_proves": {
+      "annotated_declaration_recognized": true,
+      "seed_names_call": true,
+      "jump_scope": true,
+      "no_proof_without_exact": true,
+      "exact_overload_selected": true,
+      "file_budget_respected": true,
+      "package_over_budget": true,
+      "candidate_signature_confirmed": true,
+      "count_alone_would_pass": true,
+      "regex_head_is_the_annotation": true,
+      "files": 769,
+      "selected": 768,
+      "completeness_flag": false
+    },
+    "annotated_unenumerable_refuses": {
+      "annotated_declaration_recognized": true,
+      "seed_names_call": true,
+      "jump_scope": false,
+      "no_proof_without_exact": true,
+      "exact_overload_selected": true,
+      "file_budget_respected": true,
+      "package_over_budget": true,
+      "candidate_signature_confirmed": true,
+      "count_alone_would_pass": true,
+      "regex_head_is_the_annotation": true,
+      "unenumerable_fun_flagged": true,
+      "files": 769,
+      "selected": 768,
+      "completeness_flag": false
+    },
+    "completion_unchanged": {
+      "shape0_identical_order": true,
+      "shape1_identical_order": true,
+      "shape2_identical_order": true,
+      "shape3_identical_order": true,
+      "shape4_identical_order": true,
+      "baseline_reproduces_defect": true,
+      "baseline_has_no_jump_proof": true
+    }
+  },
+  "failures": []
+}
