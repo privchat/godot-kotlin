@@ -906,6 +906,7 @@ func _ready() -> void:
 
 	_indexed_properties_and_engine_constraints()
 	await _property_channel()
+	await _accessor_types()
 	_packed_engine_rows()
 	_typed_array_engine_rows()
 	_typed_engine_dictionaries()
@@ -1419,6 +1420,228 @@ func _property_channel() -> void:
 	# LabelSettings it holds; it is out of the tree, so `free()` is the release.
 	loaded.free()
 	empty.free()
+	await get_tree().process_frame
+
+func _accessor_types() -> void:
+	# X17 (P5-299): the 56 properties whose dump declaration disagrees with their own accessor. C# takes the type
+	# from the accessor (`modules/mono/editor/bindings_generator.cpp:2732`), and the engine really does ship
+	# contradictory declarations — `servers/xr/xr_pose.cpp:51` says STRING for `transform` while `:86` answers
+	# Transform3D, `servers/rendering/storage/render_scene_buffers.cpp:67` says BOOL for `fsr_sharpness` while
+	# `render_scene_buffers.h:81` is a float. Kotlin writes each one through the new property spelling; GDScript
+	# reads the *same* objects through its own property syntax, which reaches the same MethodBind.
+	var control := Control.new()
+	var window := get_tree().root
+	var sprite2 := AnimatedSprite2D.new()
+	var sprite3 := AnimatedSprite3D.new()
+	var bone := BoneAttachment3D.new()
+	var spring := SpringBoneCollision3D.new()
+	var touch := TouchScreenButton.new()
+	var input := VisualShaderNodeInput.new()
+	var names_a := str(store.call("api_accessor_names_a", control.get_instance_id(), window.get_instance_id(),
+		sprite2.get_instance_id(), sprite3.get_instance_id(), bone.get_instance_id(), spring.get_instance_id(),
+		touch.get_instance_id(), input.get_instance_id()))
+	print("API_ACCESSOR_NAMES_A=", names_a)
+	_check(names_a == "variation=ProbeVariation window=ProbeWindowVariation autoplay2=probe_anim autoplay3=probe_anim3 bone=ProbeBone spring=ProbeSpringBone action=probe_action input=probe_input accessors=true",
+		"X17", "the name properties read back %s" % names_a)
+	_check(control.theme_type_variation == &"ProbeVariation" and window.theme_type_variation == &"ProbeWindowVariation"
+			and sprite2.autoplay == "probe_anim" and sprite3.autoplay == "probe_anim3"
+			and bone.bone_name == "ProbeBone" and spring.bone_name == "ProbeSpringBone"
+			and touch.action == "probe_action" and input.input_name == "probe_input",
+		"X17", "GDScript disagrees with the name writes: %s" % str([control.theme_type_variation,
+			window.theme_type_variation, sprite2.autoplay, sprite3.autoplay, bone.bone_name, spring.bone_name,
+			touch.action, input.input_name]))
+	var float_param := VisualShaderNodeFloatParameter.new()
+	var param_ref := VisualShaderNodeParameterRef.new()
+	var varying := VisualShaderNodeVaryingGetter.new()
+	var nav_mesh := NavigationMesh.new()
+	var nav_poly := NavigationPolygon.new()
+	var marker := OpenXRMarkerTracker.new()
+	var xr_node := XRNode3D.new()
+	var pose := XRPose.new()
+	var names_b := str(store.call("api_accessor_names_b", float_param.get_instance_id(), param_ref.get_instance_id(),
+		varying.get_instance_id(), nav_mesh.get_instance_id(), nav_poly.get_instance_id(), marker.get_instance_id(),
+		xr_node.get_instance_id(), pose.get_instance_id()))
+	print("API_ACCESSOR_NAMES_B=", names_b)
+	_check(names_b == "float=probe_float ref=probe_ref varying=probe_varying navmesh=probe_source navpoly=probe_geometry marker=probe_marker bounds=2.5/3.5 pose=probe_pose tracker=probe_tracker posename=probe_pose_name xform=4.0,5.0,6.0 diag=1.0,2.0,3.0 linear=1.0,2.0,3.0 angular=4.0,5.0,6.0 accessors=true",
+		"X17", "the XR and navigation properties read back %s" % names_b)
+	_check(float_param.parameter_name == "probe_float" and param_ref.parameter_name == "probe_ref"
+			and varying.varying_name == "probe_varying" and nav_mesh.geometry_source_group_name == &"probe_source"
+			and nav_poly.source_geometry_group_name == &"probe_geometry" and marker.name == &"probe_marker"
+			and marker.bounds_size == Vector2(2.5, 3.5) and xr_node.pose == &"probe_pose"
+			and xr_node.tracker == &"probe_tracker" and pose.name == &"probe_pose_name"
+			and pose.transform == Transform3D(Basis(Vector3(1, 0, 0), Vector3(0, 2, 0), Vector3(0, 0, 3)), Vector3(4, 5, 6))
+			and pose.linear_velocity == Vector3(1, 2, 3) and pose.angular_velocity == Vector3(4, 5, 6),
+		"X17", "GDScript disagrees with the XR writes: %s" % str([float_param.parameter_name, marker.name,
+			marker.bounds_size, xr_node.pose, pose.name, pose.transform, pose.linear_velocity, pose.angular_velocity]))
+	var xr_camera := XRCamera3D.new()
+	var xr_body := XRBodyModifier3D.new()
+	var xr_face := XRFaceModifier3D.new()
+	var xr_hand := XRHandModifier3D.new()
+	var plane := OpenXRPlaneTracker.new()
+	var names_c := str(store.call("api_accessor_names_c", xr_camera.get_instance_id(), xr_body.get_instance_id(),
+		xr_face.get_instance_id(), xr_hand.get_instance_id(), plane.get_instance_id()))
+	print("API_ACCESSOR_NAMES_C=", names_c)
+	_check(names_c == "head=probe_head body=probe_body face=probe_face hand=probe_hand plane=6.5/7.5 accessors=true",
+		"X17", "the remaining XR names read back %s" % names_c)
+	_check(xr_camera.tracker == &"probe_head" and xr_body.body_tracker == &"probe_body"
+			and xr_face.face_tracker == &"probe_face" and xr_hand.hand_tracker == &"probe_hand"
+			and plane.bounds_size == Vector2(6.5, 7.5),
+		"X17", "GDScript disagrees with the remaining XR names: %s" % str([xr_camera.tracker, xr_body.body_tracker,
+			xr_face.face_tracker, xr_hand.hand_tracker, plane.bounds_size]))
+	var pitch := AudioEffectPitchShift.new()
+	var socket := WebSocketPeer.new()
+	var config := RenderSceneBuffersConfiguration.new()
+	var scalars := str(store.call("api_accessor_scalars", pitch.get_instance_id(), socket.get_instance_id(),
+		config.get_instance_id()))
+	print("API_ACCESSOR_SCALARS=", scalars)
+	_check(scalars == "oversampling=8 heartbeat=2.5 sharpness=0.5 bias=1.5 origin=7.0,8.0,9.0 restored=true accessors=true",
+		"X17", "the scalar properties read back %s" % scalars)
+	# `oversampling` is declared float and answered int, `heartbeat_interval` the other way round, and both
+	# RenderSceneBuffersConfiguration values are declared BOOL while the accessors are float. GDScript sees the
+	# accessor's type too, which is the control that the declaration — not the binding — is what disagrees.
+	# 8 rather than 3: set_oversampling refuses anything below 4 (audio_effect_pitch_shift.cpp:335).
+	_check(pitch.oversampling == 8 and socket.heartbeat_interval == 2.5 and config.fsr_sharpness == 0.5
+			and config.texture_mipmap_bias == 1.5 and typeof(config.fsr_sharpness) == TYPE_FLOAT
+			and typeof(pitch.oversampling) == TYPE_INT,
+		"X17", "GDScript disagrees with the scalar writes: %s" % str([pitch.oversampling, socket.heartbeat_interval,
+			config.fsr_sharpness, config.texture_mipmap_bias, typeof(config.fsr_sharpness)]))
+	# The fifth scalar is a singleton property: Kotlin wrote it and restored it, GDScript does the same round trip
+	# on the same singleton so the accessor's Transform3D answer is observed through both spellings. The value goes
+	# through a Variant local because GDScript's analyzer types the property from the declaration, which says
+	# VECTOR3 (xr_server.cpp:70) while the accessors answer Transform3D (:157, :170) — the same disagreement Kotlin
+	# resolves by taking the accessor's type. The property syntax is still what reads and writes it.
+	var previous_origin: Variant = XRServer.world_origin
+	var written_origin: Variant = Transform3D(Basis(), Vector3(7, 8, 9))
+	XRServer.world_origin = written_origin
+	_check(XRServer.world_origin == written_origin,
+		"X17", "GDScript could not write XRServer.world_origin: %s" % str(XRServer.world_origin))
+	XRServer.world_origin = previous_origin
+	_check(XRServer.world_origin == previous_origin, "X17", "GDScript could not restore XRServer.world_origin")
+	var code := CodeEdit.new()
+	var state := GLTFState.new()
+	var skeleton := GLTFSkeleton.new()
+	var skin := GLTFSkin.new()
+	var model := GLTFObjectModelProperty.new()
+	var ogg := OggPacketSequence.new()
+	var containers_a := str(store.call("api_accessor_containers_a", code.get_instance_id(), state.get_instance_id(),
+		skeleton.get_instance_id(), skin.get_instance_id(), model.get_instance_id(), ogg.get_instance_id()))
+	print("API_ACCESSOR_CONTAINERS_A=", containers_a)
+	_check(containers_a == "prefixes=true comments=true strings=true indent=true guidelines=[80, 120] buffers=true names=[nodes/0, meshes/1] animations=[idle, walk] skeleton=[bone/0] binds=true pointers=true paths=true packets=true name_refused=ERROR ArrayList has no Variant spelling on this boundary guideline_refused=ERROR ArrayList has no Variant spelling on this boundary kept=true accessors=true",
+		"X17", "the container properties read back %s" % containers_a)
+	# The read-back order is the engine's, not the write order: `_add_delimiter` keeps delimiters sorted by
+	# descending start-key length (code_edit.cpp:3708-3723), so "#" then "//" answers ["//", "#"] and the two
+	# quote delimiters answer ["'", "\""]. The two prefix lists are HashSet<char32_t> (code_edit.h:70, :254).
+	_check(code.code_completion_prefixes == [".", "("] and code.delimiter_comments == ["//", "#"]
+			and code.delimiter_strings == ["'", "\""] and code.indent_automatic_prefixes == [":", "{"]
+			and code.line_length_guidelines == [80, 120]
+			and state.buffers == [PackedByteArray([0, 127, 255]), PackedByteArray()]
+			and state.unique_names == ["nodes/0", "meshes/1"] and state.unique_animation_names == ["idle", "walk"]
+			and skeleton.unique_names == ["bone/0"]
+			and skin.inverse_binds == [Transform3D(Basis(), Vector3(1, 2, 3))]
+			and model.json_pointers == [PackedStringArray(["nodes", "0"]), PackedStringArray(["materials", "1"])]
+			and model.node_paths == [NodePath("nodes/0")]
+			and ogg.packet_data == [[PackedByteArray([0, 127, 255])], []],
+		"X17", "GDScript disagrees with the container writes: %s" % str([code.code_completion_prefixes,
+			code.delimiter_comments, code.delimiter_strings, code.indent_automatic_prefixes,
+			code.line_length_guidelines, state.buffers, state.unique_names, state.unique_animation_names,
+			skeleton.unique_names, skin.inverse_binds, model.json_pointers, model.node_paths, ogg.packet_data]))
+	var source2 := NavigationMeshSourceGeometryData2D.new()
+	var source3 := NavigationMeshSourceGeometryData3D.new()
+	var params2 := PhysicsTestMotionParameters2D.new()
+	var params3 := PhysicsTestMotionParameters3D.new()
+	var regex := RegEx.create_from_string("(\\w+) (\\w+)")
+	var regex_match := regex.search("hello world")
+	var convex := ConvexPolygonShape3D.new()
+	var containers_b := str(store.call("api_accessor_containers_b", source2.get_instance_id(),
+		source3.get_instance_id(), params2.get_instance_id(), params3.get_instance_id(), regex_match.get_instance_id(),
+		convex.get_instance_id()))
+	print("API_ACCESSOR_CONTAINERS_B=", containers_b)
+	_check(containers_b == "traversable=true obstruction=true vertices=[1.0, 2.0, 3.0, 4.0, 5.0, 6.0] exclude2=[11, 22] exclude3=[33] strings=[hello world, hello, world] points=true accessors=true",
+		"X17", "the remaining containers read back %s" % containers_b)
+	var outline := PackedVector2Array([Vector2(0, 0), Vector2(3, 0), Vector2(0, 4)])
+	var reversed := PackedVector2Array([Vector2(0, 4), Vector2(3, 0), Vector2(0, 0)])
+	_check(source2.traversable_outlines == [outline] and source2.obstruction_outlines == [reversed]
+			and source3.vertices == PackedFloat32Array([1, 2, 3, 4, 5, 6])
+			and params2.exclude_objects == [11, 22] and params3.exclude_objects == [33]
+			and regex_match.strings == PackedStringArray(["hello world", "hello", "world"])
+			and convex.points == PackedVector3Array([Vector3(0, 0, 0), Vector3(2, 0, 0), Vector3(0, 3, 0), Vector3(0, 0, 4)]),
+		"X17", "GDScript disagrees with the remaining containers: %s" % str([source2.traversable_outlines,
+			source3.vertices, params2.exclude_objects, regex_match.strings, convex.points]))
+	var camera := Camera2D.new()
+	var layer := CanvasLayer.new()
+	var viewport := SubViewport.new()
+	# UPDATE_WHEN_VISIBLE would make set_layer_viewport WARN_PRINT_ONCE (openxr_composition_layer.cpp:361).
+	# The property is `render_target_update_mode`; `update_mode` is the accessor's name, not the property's.
+	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	var plain := Node.new()
+	var context_control := Control.new()
+	var quad := OpenXRCompositionLayerQuad.new()
+	var objects := str(store.call("api_accessor_objects", camera.get_instance_id(), layer.get_instance_id(),
+		viewport.get_instance_id(), plain.get_instance_id(), get_tree().get_instance_id(),
+		context_control.get_instance_id(), quad.get_instance_id()))
+	print("API_ACCESSOR_OBJECTS=", objects)
+	_check(objects == "camera=true layer=true plain=true root=true root_title=true context=true context_cleared=true quad=true quad_cleared=true accessors=true",
+		"X17", "the object properties read back %s" % objects)
+	# The accessor says `Node`, so Kotlin accepts a plain Node and the engine's own cast stores null
+	# (camera_2d.cpp:821). GDScript performs the identical assignment as the control: the widened static type is
+	# the accessor's, not the declaration's `Viewport`.
+	camera.custom_viewport = plain
+	# The two `Object` declarations narrow instead: the accessors answer Node and SubViewport, so GDScript can
+	# assign the same objects Kotlin did and read the same cleared null back.
+	context_control.shortcut_context = plain
+	quad.layer_viewport = viewport
+	_check(camera.custom_viewport == null and layer.custom_viewport == viewport
+			and get_tree().root is Window and get_tree().root == get_tree().get_root()
+			and context_control.shortcut_context == plain and quad.layer_viewport == viewport,
+		"X17", "GDScript disagrees with the object writes: %s" % str([camera.custom_viewport,
+			layer.custom_viewport, get_tree().root, context_control.shortcut_context, quad.layer_viewport]))
+	context_control.shortcut_context = null
+	quad.layer_viewport = null
+	_check(context_control.shortcut_context == null and quad.layer_viewport == null,
+		"X17", "GDScript could not clear the two Object-declared properties")
+	_check(_value(_probe(), "boundary=") == 0.0, "X17", "an accessor-type refusal moved the ledger")
+	control.free()
+	sprite2.free()
+	sprite3.free()
+	bone.free()
+	spring.free()
+	touch.free()
+	xr_node.free()
+	xr_camera.free()
+	xr_body.free()
+	xr_face.free()
+	xr_hand.free()
+	code.free()
+	camera.free()
+	layer.free()
+	quad.free()
+	context_control.free()
+	viewport.free()
+	plain.free()
+	input = null
+	float_param = null
+	param_ref = null
+	varying = null
+	nav_mesh = null
+	nav_poly = null
+	marker = null
+	pose = null
+	plane = null
+	pitch = null
+	socket = null
+	config = null
+	state = null
+	skeleton = null
+	skin = null
+	model = null
+	ogg = null
+	source2 = null
+	source3 = null
+	params2 = null
+	params3 = null
+	regex_match = null
+	regex = null
+	convex = null
 	await get_tree().process_frame
 
 func _check(condition: bool, case: String, detail: String) -> void:

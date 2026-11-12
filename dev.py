@@ -3645,6 +3645,172 @@ def coverage_generated_manifest(directory=GENERATED_API):
         f"{path.name}\t{hashlib.sha256(path.read_bytes()).hexdigest()}\n" for path in files).encode()).hexdigest()
 
 
+# P5-299 — the properties whose dump declaration disagrees with their own accessor. C# takes the type from
+# the accessor (`modules/mono/editor/bindings_generator.cpp:2732`); these 56 are the ones the pinned 4.8-beta2
+# dump lets through, each pinned to the Kotlin type the accessor answers. Enumerated one by one, not counted.
+ACCESSOR_TYPE_GENERATED = {
+    ("AnimatedSprite2D", "autoplay"): "var AnimatedSprite2D.autoplay: String",
+    ("AnimatedSprite3D", "autoplay"): "var AnimatedSprite3D.autoplay: String",
+    ("AudioEffectPitchShift", "oversampling"): "var AudioEffectPitchShift.oversampling: Long",
+    ("BoneAttachment3D", "bone_name"): "var BoneAttachment3D.boneName: String",
+    ("Camera2D", "custom_viewport"): "var Camera2D.customViewport: Node?",
+    ("CanvasLayer", "custom_viewport"): "var CanvasLayer.customViewport: Node?",
+    ("CodeEdit", "code_completion_prefixes"): "var CodeEdit.codeCompletionPrefixes: List<Any?>",
+    ("CodeEdit", "delimiter_comments"): "var CodeEdit.delimiterComments: List<Any?>",
+    ("CodeEdit", "delimiter_strings"): "var CodeEdit.delimiterStrings: List<Any?>",
+    ("CodeEdit", "indent_automatic_prefixes"): "var CodeEdit.indentAutomaticPrefixes: List<Any?>",
+    ("CodeEdit", "line_length_guidelines"): "var CodeEdit.lineLengthGuidelines: List<Any?>",
+    ("Control", "shortcut_context"): "var Control.shortcutContext: Node?",
+    ("Control", "theme_type_variation"): "var Control.themeTypeVariation: StringName",
+    ("ConvexPolygonShape3D", "points"): "var ConvexPolygonShape3D.points: List<godot.scripting.Vector3>",
+    ("GLTFObjectModelProperty", "json_pointers"): "var GLTFObjectModelProperty.jsonPointers: List<List<String>>",
+    ("GLTFObjectModelProperty", "node_paths"): "var GLTFObjectModelProperty.nodePaths: List<Any?>",
+    ("GLTFSkeleton", "unique_names"): "var GLTFSkeleton.uniqueNames: List<Any?>",
+    ("GLTFSkin", "inverse_binds"): "var GLTFSkin.inverseBinds: List<Any?>",
+    ("GLTFState", "buffers"): "var GLTFState.buffers: List<List<Long>>",
+    ("GLTFState", "unique_animation_names"): "var GLTFState.uniqueAnimationNames: List<Any?>",
+    ("GLTFState", "unique_names"): "var GLTFState.uniqueNames: List<Any?>",
+    ("NavigationMesh", "geometry_source_group_name"): "var NavigationMesh.geometrySourceGroupName: StringName",
+    ("NavigationMeshSourceGeometryData2D", "obstruction_outlines"): "var NavigationMeshSourceGeometryData2D.obstructionOutlines: List<List<godot.scripting.Vector2>>",
+    ("NavigationMeshSourceGeometryData2D", "traversable_outlines"): "var NavigationMeshSourceGeometryData2D.traversableOutlines: List<List<godot.scripting.Vector2>>",
+    ("NavigationMeshSourceGeometryData3D", "vertices"): "var NavigationMeshSourceGeometryData3D.vertices: List<Double>",
+    ("NavigationPolygon", "source_geometry_group_name"): "var NavigationPolygon.sourceGeometryGroupName: StringName",
+    ("OggPacketSequence", "packet_data"): "var OggPacketSequence.packetData: List<List<Any?>>",
+    ("OpenXRCompositionLayer", "layer_viewport"): "var OpenXRCompositionLayer.layerViewport: SubViewport?",
+    ("OpenXRMarkerTracker", "bounds_size"): "var OpenXRMarkerTracker.boundsSize: godot.scripting.Vector2",
+    ("OpenXRPlaneTracker", "bounds_size"): "var OpenXRPlaneTracker.boundsSize: godot.scripting.Vector2",
+    ("PhysicsTestMotionParameters2D", "exclude_objects"): "var PhysicsTestMotionParameters2D.excludeObjects: List<Any?>",
+    ("PhysicsTestMotionParameters3D", "exclude_objects"): "var PhysicsTestMotionParameters3D.excludeObjects: List<Any?>",
+    ("RegExMatch", "strings"): "val RegExMatch.strings: List<String>",
+    ("RenderSceneBuffersConfiguration", "fsr_sharpness"): "var RenderSceneBuffersConfiguration.fsrSharpness: Double",
+    ("RenderSceneBuffersConfiguration", "texture_mipmap_bias"): "var RenderSceneBuffersConfiguration.textureMipmapBias: Double",
+    ("SceneTree", "root"): "val SceneTree.root: Window?",
+    ("SpringBoneCollision3D", "bone_name"): "var SpringBoneCollision3D.boneName: String",
+    ("TouchScreenButton", "action"): "var TouchScreenButton.action: String",
+    ("VisualShaderNodeInput", "input_name"): "var VisualShaderNodeInput.inputName: String",
+    ("VisualShaderNodeParameter", "parameter_name"): "var VisualShaderNodeParameter.parameterName: String",
+    ("VisualShaderNodeParameterRef", "parameter_name"): "var VisualShaderNodeParameterRef.parameterName: String",
+    ("VisualShaderNodeVarying", "varying_name"): "var VisualShaderNodeVarying.varyingName: String",
+    ("WebSocketPeer", "heartbeat_interval"): "var WebSocketPeer.heartbeatInterval: Double",
+    ("Window", "theme_type_variation"): "var Window.themeTypeVariation: StringName",
+    ("XRBodyModifier3D", "body_tracker"): "var XRBodyModifier3D.bodyTracker: StringName",
+    ("XRCamera3D", "tracker"): "var XRCamera3D.tracker: StringName",
+    ("XRFaceModifier3D", "face_tracker"): "var XRFaceModifier3D.faceTracker: StringName",
+    ("XRHandModifier3D", "hand_tracker"): "var XRHandModifier3D.handTracker: StringName",
+    ("XRNode3D", "pose"): "var XRNode3D.pose: StringName",
+    ("XRNode3D", "tracker"): "var XRNode3D.tracker: StringName",
+    ("XRPose", "angular_velocity"): "var XRPose.angularVelocity: godot.scripting.Vector3",
+    ("XRPose", "linear_velocity"): "var XRPose.linearVelocity: godot.scripting.Vector3",
+    ("XRPose", "name"): "var XRPose.name: StringName",
+    ("XRPose", "transform"): "var XRPose.transform: godot.scripting.Transform3D",
+    ("XRServer", "world_origin"): "var XRServer.worldOrigin: godot.scripting.Transform3D",
+    ("XRTracker", "name"): "var XRTracker.name: StringName",
+}
+
+# The 20 that stay refused: the accessor answers a container of reference counted elements, so a property
+# read would hand out references with no owner. 14 are `typedarray::X` answers; 6 are declared with
+# PROPERTY_HINT_RESOURCE_TYPE, which makes the dump record the element class instead of the answer type
+# (`modules/openxr/action_map/openxr_action_map.cpp:40`). Both keep the declaration's refusal.
+ACCESSOR_TYPE_REFUSED = {
+    ("GLTFMesh", "instance_materials"): "type typedarray::Material: reference counted elements, read through the accessor with an owner",
+    ("GLTFState", "accessors"): "type typedarray::GLTFAccessor: reference counted elements, read through the accessor with an owner",
+    ("GLTFState", "animations"): "type typedarray::GLTFAnimation: reference counted elements, read through the accessor with an owner",
+    ("GLTFState", "buffer_views"): "type typedarray::GLTFBufferView: reference counted elements, read through the accessor with an owner",
+    ("GLTFState", "cameras"): "type typedarray::GLTFCamera: reference counted elements, read through the accessor with an owner",
+    ("GLTFState", "images"): "type typedarray::Texture2D: reference counted elements, read through the accessor with an owner",
+    ("GLTFState", "lights"): "type typedarray::GLTFLight: reference counted elements, read through the accessor with an owner",
+    ("GLTFState", "materials"): "type typedarray::Material: reference counted elements, read through the accessor with an owner",
+    ("GLTFState", "meshes"): "type typedarray::GLTFMesh: reference counted elements, read through the accessor with an owner",
+    ("GLTFState", "nodes"): "type typedarray::GLTFNode: reference counted elements, read through the accessor with an owner",
+    ("GLTFState", "skeletons"): "type typedarray::GLTFSkeleton: reference counted elements, read through the accessor with an owner",
+    ("GLTFState", "skins"): "type typedarray::GLTFSkin: reference counted elements, read through the accessor with an owner",
+    ("GLTFState", "texture_samplers"): "type typedarray::GLTFTextureSampler: reference counted elements, read through the accessor with an owner",
+    ("GLTFState", "textures"): "type typedarray::GLTFTexture: reference counted elements, read through the accessor with an owner",
+    ("OpenXRActionMap", "action_sets"): "type OpenXRActionSet is reference counted: the Variant path keeps no reference",
+    ("OpenXRActionMap", "interaction_profiles"): "type OpenXRInteractionProfile is reference counted: the Variant path keeps no reference",
+    ("OpenXRActionSet", "actions"): "type OpenXRAction is reference counted: the Variant path keeps no reference",
+    ("OpenXRIPBinding", "binding_modifiers"): "type OpenXRActionBindingModifier is reference counted: the Variant path keeps no reference",
+    ("OpenXRInteractionProfile", "binding_modifiers"): "type OpenXRIPBindingModifier is reference counted: the Variant path keeps no reference",
+    ("OpenXRInteractionProfile", "bindings"): "type OpenXRIPBinding is reference counted: the Variant path keeps no reference",
+}
+
+
+def _accessor_member(report, cls, prop, kind="property"):
+    """The one member dict the accessor-type negatives mutate, found by name rather than by position."""
+    for entry in report["classes"]:
+        if entry["name"] != cls:
+            continue
+        for member in entry["members"]:
+            if member["kind"] == kind and member["name"] == prop:
+                return member
+    raise RuntimeError(f"verify-coverage/accessor-type: {cls}.{prop} ({kind}) is not in the report, "
+                       f"so the negative has nothing to mutate")
+
+
+def _accessor_method(report, cls, method):
+    return _accessor_member(report, cls, method, kind="method")
+
+
+def accessor_type_problems(report):
+    """P5-299 — every accessor-type decision named one by one, and the accessor pair each one must keep.
+
+    The generator takes a property's type from its accessor. This re-reads the pinned dump to find the accessor
+    names by its own walk of `inherits`, so a property that swallowed its own getter or setter fails here instead
+    of agreeing with the generator that swallowed it.
+    """
+    problems = []
+    listed = {(entry["name"], member["kind"], member["name"]): member
+              for entry in report["classes"] for member in entry["members"]}
+    dump = json.loads((ROOT / report["dump"]).read_text())
+    classes = {entry["name"]: entry for entry in dump["classes"]}
+
+    def owner_of(cls, name):
+        while cls:
+            engine = classes.get(cls)
+            if engine is None:
+                return None
+            if any(method.get("name") == name for method in engine.get("methods", [])):
+                return cls
+            cls = engine.get("inherits")
+        return None
+
+    for (cls, prop), spelling in sorted(ACCESSOR_TYPE_GENERATED.items()):
+        member = listed.get((cls, "property", prop))
+        if member is None:
+            problems.append(f"{cls}.{prop}: the report does not list it")
+            continue
+        if member["status"] != "generated":
+            problems.append(f"{cls}.{prop}: {member['status']} ({member['reason']}), expected the accessor's type")
+        elif member["kotlin"] != spelling:
+            problems.append(f"{cls}.{prop}: declared {member['kotlin']!r}, expected {spelling!r}")
+        declared = next(p for p in classes[cls].get("properties", []) if p["name"] == prop)
+        for accessor in (declared.get("getter"), declared.get("setter")):
+            if not accessor:
+                continue
+            owner = owner_of(cls, accessor)
+            method = listed.get((owner, "method", accessor)) if owner else None
+            if method is None:
+                problems.append(f"{cls}.{accessor}: the accessor of {prop} is not listed as a generated method")
+            elif method["status"] != "generated":
+                problems.append(f"{cls}.{accessor}: {method['status']} — an accessor-type property keeps its pair")
+    for (cls, prop), reason in sorted(ACCESSOR_TYPE_REFUSED.items()):
+        member = listed.get((cls, "property", prop))
+        if member is None:
+            problems.append(f"{cls}.{prop}: the report does not list it")
+        elif member["status"] != "skipped" or member["reason"] != reason:
+            problems.append(f"{cls}.{prop}: {member['status']} ({member['reason']}), expected the ownership refusal")
+    # P5-299 emptied the incompatible-signature bucket: 54 of the 56 additions came out of it, and none of the
+    # 4162 two-accessor pairs in the pinned dump disagrees on type. Any refusal left in that bucket is the
+    # regression the accessor-type rule exists to prevent, so it is counted here rather than trusted to the totals.
+    for entry in report["classes"]:
+        for member in entry["members"]:
+            if (member["kind"] == "property" and member["status"] == "skipped"
+                    and "incompatible signature" in (member["reason"] or "")):
+                problems.append(f"{entry['name']}.{member['name']}: {member['reason']} — "
+                                f"the accessor's type is the property's type")
+    return problems
+
+
 def coverage_problems(report):
     """Re-derive every count in the report from its own member list, and every spelling from the emitted bytes."""
     problems = []
@@ -3767,6 +3933,43 @@ def verify_coverage():
     }
     print(f"verify-coverage: {members} member(s) listed one by one across {report['totals']['classes']} classes "
           f"(input {report['manifest']['input'][:16]}, generated {report['manifest']['generated'][:16]})")
+
+    # P5-299 — the accessor-type decisions, each named. The negatives below are report mutations, so they prove
+    # the gate reads the member it names rather than passing on a report that happens to be consistent.
+    accessor_problems = accessor_type_problems(report)
+    if accessor_problems:
+        raise RuntimeError("verify-coverage/accessor-type: " + "; ".join(accessor_problems[:4]))
+    print(f"verify-coverage/accessor-type: {len(ACCESSOR_TYPE_GENERATED)} properties declare their accessor's type "
+          f"and keep their accessor pair; {len(ACCESSOR_TYPE_REFUSED)} stay refused for ownership")
+    evidence["accessorType"] = {"generated": len(ACCESSOR_TYPE_GENERATED), "refused": len(ACCESSOR_TYPE_REFUSED)}
+    for step, mutate, expected in (
+        # Widening keeps status=generated, so this reaches the spelling branch, not the status branch: the
+        # expected text pins both the widened type handed in and the accessor's type required back.
+        ("widened-type", lambda r: _accessor_member(r, "Camera2D", "custom_viewport").update(
+            kotlin="var Camera2D.customViewport: Viewport?"),
+         "declared 'var Camera2D.customViewport: Viewport?', expected 'var Camera2D.customViewport: Node?'"),
+        ("swallowed-accessor", lambda r: _accessor_method(r, "GLTFState", "get_buffers").update(
+            status="coveredByProperty", reason="covered by property buffers"), "keeps its pair"),
+        ("unrefused-ownership", lambda r: _accessor_member(r, "GLTFState", "accessors").update(
+            status="generated", reason=None, kotlin="var GLTFState.accessors: List<Any?>"),
+         "expected the ownership refusal"),
+        # The six PROPERTY_HINT_RESOURCE_TYPE declarations already carried this refusal before P5-299, so the
+        # before/after run cannot prove the gate reads them. This mutation can.
+        ("unrefused-resource-hint", lambda r: _accessor_member(r, "OpenXRActionMap", "action_sets").update(
+            status="generated", reason=None, kotlin="var OpenXRActionMap.actionSets: List<Any?>"),
+         "expected the ownership refusal"),
+        # The incompatible-signature bucket is empty after P5-299, so a before/after run cannot prove the gate
+        # reads it. Putting one property back into that bucket can.
+        ("signature-refusal-returns", lambda r: _accessor_member(r, "XRPose", "transform").update(
+            status="skipped", reason="getter get_transform has an incompatible signature", kotlin=None),
+         "the accessor's type is the property's type"),
+    ):
+        mutated = json.loads(json.dumps(report))
+        mutate(mutated)
+        caught = [problem for problem in accessor_type_problems(mutated) if expected in problem]
+        if not caught:
+            raise RuntimeError(f"verify-coverage/accessor-type/{step}: the mutation was not caught")
+        print(f"verify-coverage/accessor-type/{step}: caught — {caught[0][:150]}")
 
     report_bytes = COVERAGE_REPORT.read_bytes()
     timer = GENERATED_API / "engine-timer.kt"

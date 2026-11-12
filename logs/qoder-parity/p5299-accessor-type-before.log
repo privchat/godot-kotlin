@@ -1,0 +1,56 @@
+FAILED: build: exit 1; see /Users/brian/projects/MMORPG/godot-kotlin/logs/development/build.log
+ames' on receiver of type 'GLTFSkeleton'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1516:31 Unresolved reference 'inverseBinds' on receiver of type 'GLTFSkin'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1517:35 Unresolved reference 'jsonPointers' on receiver of type 'GLTFObjectModelProperty'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1518:32 Unresolved reference 'nodePaths' on receiver of type 'GLTFObjectModelProperty'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1519:32 Unresolved reference 'packetData' on receiver of type 'OggPacketSequence'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1521:31 Unresolved reference 'uniqueNames' on receiver of type 'GLTFState'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1522:22 Unresolved reference 'lineLengthGuidelines' on receiver of type 'CodeEdit'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1523:58 Unresolved reference 'buffers' on receiver of type 'GLTFState'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1524:58 Unresolved reference 'codeCompletionPrefixes' on receiver of type 'CodeEdit'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1525:50 Unresolved reference 'jsonPointers' on receiver of type 'GLTFObjectModelProperty'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1525:93 Unresolved reference 'packetData' on receiver of type 'OggPacketSequence'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1546:176 Unresolved reference 'traversableOutlines' on receiver of type 'NavigationMeshSourceGeometryData2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1547:176 Unresolved reference 'obstructionOutlines' on receiver of type 'NavigationMeshSourceGeometryData2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1549:196 Unresolved reference 'vertices' on receiver of type 'NavigationMeshSourceGeometryData3D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1551:216 Unresolved reference 'excludeObjects' on receiver of type 'PhysicsTestMotionParameters2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1553:236 Unresolved reference 'excludeObjects' on receiver of type 'PhysicsTestMotionParameters3D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1560:287 Unresolved reference 'points' on receiver of type 'ConvexPolygonShape3D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1561:313 Unresolved reference 'traversableOutlines' on receiver of type 'NavigationMeshSourceGeometryData2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1562:40 Unresolved reference 'obstructionOutlines' on receiver of type 'NavigationMeshSourceGeometryData2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1563:36 Unresolved reference 'vertices' on receiver of type 'NavigationMeshSourceGeometryData3D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1563:70 Unresolved reference 'excludeObjects' on receiver of type 'PhysicsTestMotionParameters2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1564:36 Unresolved reference 'excludeObjects' on receiver of type 'PhysicsTestMotionParameters3D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1564:73 Unresolved reference 'strings' on receiver of type 'RegExMatch'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1565:34 Unresolved reference 'points' on receiver of type 'ConvexPolygonShape3D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1566:74 Unresolved reference 'traversableOutlines' on receiver of type 'NavigationMeshSourceGeometryData2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1567:50 Unresolved reference 'vertices' on receiver of type 'NavigationMeshSourceGeometryData3D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1567:101 Unresolved reference 'excludeObjects' on receiver of type 'PhysicsTestMotionParameters2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1568:45 Unresolved reference 'strings' on receiver of type 'RegExMatch'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1568:85 Unresolved reference 'points' on receiver of type 'ConvexPolygonShape3D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1583:227 Unresolved reference 'customViewport' on receiver of type 'Camera2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1584:226 Unresolved reference 'customViewport' on receiver of type 'CanvasLayer'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1585:243 Unresolved reference 'customViewport' on receiver of type 'Camera2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1586:265 Unresolved reference 'customViewport' on receiver of type 'CanvasLayer'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1587:273 Unresolved reference 'customViewport' on receiver of type 'Camera2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1589:296 Unresolved reference 'root' on receiver of type 'SceneTree'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1591:33 Unresolved reference 'customViewport' on receiver of type 'Camera2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1592:46 Unresolved reference 'instanceId' on receiver of type 'Any'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1594:79 Unresolved reference 'customViewport' on receiver of type 'Camera2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:1595:64 Unresolved reference 'customViewport' on receiver of type 'CanvasLayer'.
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':compileKotlinMacosArm64' (registered in build file 'build.gradle.kts').
+> Compilation finished with errors
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 12s
+10 actionable tasks: 5 executed, 5 up-to-date
+

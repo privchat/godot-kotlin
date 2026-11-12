@@ -1,0 +1,75 @@
+P5-299 gate against the pre-change coverage report (the ec58c2df generator's own output)
+named decisions: 56 generated + 20 refused = 76
+problems: 70
+   AnimatedSprite2D.autoplay: skipped (getter get_autoplay has an incompatible signature), expected the accessor's type
+   AnimatedSprite3D.autoplay: skipped (getter get_autoplay has an incompatible signature), expected the accessor's type
+   AudioEffectPitchShift.oversampling: skipped (getter get_oversampling has an incompatible signature), expected the accessor's type
+   BoneAttachment3D.bone_name: skipped (getter get_bone_name has an incompatible signature), expected the accessor's type
+   Camera2D.custom_viewport: skipped (getter get_custom_viewport has an incompatible signature), expected the accessor's type
+   CanvasLayer.custom_viewport: skipped (getter get_custom_viewport has an incompatible signature), expected the accessor's type
+   CodeEdit.code_completion_prefixes: skipped (getter get_code_completion_prefixes has an incompatible signature), expected the accessor's type
+   CodeEdit.delimiter_comments: skipped (getter get_comment_delimiters has an incompatible signature), expected the accessor's type
+   CodeEdit.delimiter_strings: skipped (getter get_string_delimiters has an incompatible signature), expected the accessor's type
+   CodeEdit.indent_automatic_prefixes: skipped (getter get_auto_indent_prefixes has an incompatible signature), expected the accessor's type
+   CodeEdit.line_length_guidelines: skipped (getter get_line_length_guidelines has an incompatible signature), expected the accessor's type
+   Control.shortcut_context: skipped (type Object: the class is unknown, read through the accessor with an owner), expected the accessor's type
+   Control.theme_type_variation: skipped (getter get_theme_type_variation has an incompatible signature), expected the accessor's type
+   ConvexPolygonShape3D.points: skipped (getter get_points has an incompatible signature), expected the accessor's type
+   GLTFObjectModelProperty.json_pointers: skipped (getter get_json_pointers has an incompatible signature), expected the accessor's type
+   GLTFObjectModelProperty.node_paths: skipped (getter get_node_paths has an incompatible signature), expected the accessor's type
+   GLTFSkeleton.unique_names: skipped (getter get_unique_names has an incompatible signature), expected the accessor's type
+   GLTFSkin.inverse_binds: skipped (getter get_inverse_binds has an incompatible signature), expected the accessor's type
+   GLTFState.buffers: skipped (getter get_buffers has an incompatible signature), expected the accessor's type
+   GLTFState.unique_animation_names: skipped (getter get_unique_animation_names has an incompatible signature), expected the accessor's type
+   GLTFState.unique_names: skipped (getter get_unique_names has an incompatible signature), expected the accessor's type
+   NavigationMesh.geometry_source_group_name: skipped (getter get_source_group_name has an incompatible signature), expected the accessor's type
+   NavigationMeshSourceGeometryData2D.obstruction_outlines: skipped (getter get_obstruction_outlines has an incompatible signature), expected the accessor's type
+   NavigationMeshSourceGeometryData2D.traversable_outlines: skipped (getter get_traversable_outlines has an incompatible signature), expected the accessor's type
+   NavigationMeshSourceGeometryData3D.vertices: skipped (getter get_vertices has an incompatible signature), expected the accessor's type
+   NavigationPolygon.source_geometry_group_name: skipped (getter get_source_geometry_group_name has an incompatible signature), expected the accessor's type
+   OggPacketSequence.packet_data: skipped (getter get_packet_data has an incompatible signature), expected the accessor's type
+   OpenXRCompositionLayer.layer_viewport: skipped (type Object: the class is unknown, read through the accessor with an owner), expected the accessor's type
+   OpenXRMarkerTracker.bounds_size: skipped (getter get_bounds_size has an incompatible signature), expected the accessor's type
+   OpenXRPlaneTracker.bounds_size: skipped (getter get_bounds_size has an incompatible signature), expected the accessor's type
+   PhysicsTestMotionParameters2D.exclude_objects: skipped (getter get_exclude_objects has an incompatible signature), expected the accessor's type
+   PhysicsTestMotionParameters3D.exclude_objects: skipped (getter get_exclude_objects has an incompatible signature), expected the accessor's type
+   RegExMatch.strings: skipped (getter get_strings has an incompatible signature), expected the accessor's type
+   RenderSceneBuffersConfiguration.fsr_sharpness: skipped (getter get_fsr_sharpness has an incompatible signature), expected the accessor's type
+   RenderSceneBuffersConfiguration.texture_mipmap_bias: skipped (getter get_texture_mipmap_bias has an incompatible signature), expected the accessor's type
+   SceneTree.root: skipped (getter get_root has an incompatible signature), expected the accessor's type
+   SpringBoneCollision3D.bone_name: skipped (getter get_bone_name has an incompatible signature), expected the accessor's type
+   TouchScreenButton.action: skipped (getter get_action has an incompatible signature), expected the accessor's type
+   VisualShaderNodeInput.input_name: skipped (getter get_input_name has an incompatible signature), expected the accessor's type
+   VisualShaderNodeParameter.parameter_name: skipped (getter get_parameter_name has an incompatible signature), expected the accessor's type
+   VisualShaderNodeParameterRef.parameter_name: skipped (getter get_parameter_name has an incompatible signature), expected the accessor's type
+   VisualShaderNodeVarying.varying_name: skipped (getter get_varying_name has an incompatible signature), expected the accessor's type
+   WebSocketPeer.heartbeat_interval: skipped (getter get_heartbeat_interval has an incompatible signature), expected the accessor's type
+   Window.theme_type_variation: skipped (getter get_theme_type_variation has an incompatible signature), expected the accessor's type
+   XRBodyModifier3D.body_tracker: skipped (getter get_body_tracker has an incompatible signature), expected the accessor's type
+   XRCamera3D.tracker: skipped (getter get_tracker has an incompatible signature), expected the accessor's type
+   XRFaceModifier3D.face_tracker: skipped (getter get_face_tracker has an incompatible signature), expected the accessor's type
+   XRHandModifier3D.hand_tracker: skipped (getter get_hand_tracker has an incompatible signature), expected the accessor's type
+   XRNode3D.pose: skipped (getter get_pose_name has an incompatible signature), expected the accessor's type
+   XRNode3D.tracker: skipped (getter get_tracker has an incompatible signature), expected the accessor's type
+   XRPose.angular_velocity: skipped (getter get_angular_velocity has an incompatible signature), expected the accessor's type
+   XRPose.linear_velocity: skipped (getter get_linear_velocity has an incompatible signature), expected the accessor's type
+   XRPose.name: skipped (getter get_name has an incompatible signature), expected the accessor's type
+   XRPose.transform: skipped (getter get_transform has an incompatible signature), expected the accessor's type
+   XRServer.world_origin: skipped (getter get_world_origin has an incompatible signature), expected the accessor's type
+   XRTracker.name: skipped (getter get_tracker_name has an incompatible signature), expected the accessor's type
+   GLTFMesh.instance_materials: skipped (getter get_instance_materials has an incompatible signature), expected the ownership refusal
+   GLTFState.accessors: skipped (getter get_accessors has an incompatible signature), expected the ownership refusal
+   GLTFState.animations: skipped (getter get_animations has an incompatible signature), expected the ownership refusal
+   GLTFState.buffer_views: skipped (getter get_buffer_views has an incompatible signature), expected the ownership refusal
+   GLTFState.cameras: skipped (getter get_cameras has an incompatible signature), expected the ownership refusal
+   GLTFState.images: skipped (getter get_images has an incompatible signature), expected the ownership refusal
+   GLTFState.lights: skipped (getter get_lights has an incompatible signature), expected the ownership refusal
+   GLTFState.materials: skipped (getter get_materials has an incompatible signature), expected the ownership refusal
+   GLTFState.meshes: skipped (getter get_meshes has an incompatible signature), expected the ownership refusal
+   GLTFState.nodes: skipped (getter get_nodes has an incompatible signature), expected the ownership refusal
+   GLTFState.skeletons: skipped (getter get_skeletons has an incompatible signature), expected the ownership refusal
+   GLTFState.skins: skipped (getter get_skins has an incompatible signature), expected the ownership refusal
+   GLTFState.texture_samplers: skipped (getter get_texture_samplers has an incompatible signature), expected the ownership refusal
+   GLTFState.textures: skipped (getter get_textures has an incompatible signature), expected the ownership refusal
+already carried this exact refusal before the change: 6 [('OpenXRActionMap', 'action_sets'), ('OpenXRActionMap', 'interaction_profiles'), ('OpenXRActionSet', 'actions'), ('OpenXRIPBinding', 'binding_modifiers'), ('OpenXRInteractionProfile', 'binding_modifiers'), ('OpenXRInteractionProfile', 'bindings')]
+GATE_RED_CONFIRMED: 56 additions + 14 new refusals fail on the old output; the 6 resource-hint refusals already held

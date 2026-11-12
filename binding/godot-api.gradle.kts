@@ -1350,10 +1350,15 @@ fun kotlinSignatureOf(member: GenMethod): String {
         (if (returnType == null) "" else ": $returnType")
 }
 
+/** The one Kotlin type a property declares for both directions; a row property needs its writer's row type. */
+fun propertyKotlinType(property: GenProperty): String =
+    if (propertyRowElement(property.engineType) == null) kotlinResultType(property.engineType)!!
+    else containerArgumentType(property.engineType)!!
+
 /** The Kotlin declaration a generated property really got: `val`/`var` is the dump's own accessor pair. */
 fun kotlinSignatureOf(property: GenProperty): String =
     (if (property.setter == null) "val " else "var ") + property.receiver + "." + property.kotlinName +
-        ": " + kotlinResultType(property.engineType)
+        ": " + propertyKotlinType(property)
 
 fun buildModel(api: Map<String, ApiClass>, handWrittenMembers: Map<String, Set<String>>): GenerationResult {
     val methods = ArrayList<GenMethod>()
@@ -1386,35 +1391,57 @@ fun buildModel(api: Map<String, ApiClass>, handWrittenMembers: Map<String, Set<S
                 propertySkips.merge(reason, 1, Int::plus)
                 members.add(MemberReport("property", property.name, signature, "skipped", reason, null))
             }
+            // P5-299 — C# takes the property type from the accessor, never from the dump declaration
+            // (`bindings_generator.cpp:2732`: `getter ? getter->return_type : setter->arguments.back()->get().type`).
+            // The declaration is a hint the engine's own ADD_PROPERTY macro fills in by hand: 697 of the 4270
+            // properties in the pinned dump declare a type their bound getter does not answer. Resolve the accessors
+            // first, then decide the type, then the blocker: deciding the blocker from the declaration refused
+            // properties the engine publishes with another type.
+            val boundGetter = property.getter?.let { resolveMethod(api, className, it) }
+            val boundSetter = property.setter?.let { resolveMethod(api, className, it) }
+            // The declaration is kept where it states *more* than the accessor: the typed Dictionary and GraphEdit
+            // hints name element types the accessor's plain `Dictionary`/`typedarray::Dictionary` drops, a
+            // `PROPERTY_HINT_RESOURCE_TYPE` declaration names the element class of a plain `Array`
+            // (`openxr_action_map.cpp:40`), and a channel read has no published getter to take a type from.
+            // P5-29's enum rule is the same rule: an `int` declaration whose getter answers `enum::X` takes the enum,
+            // so `event.keycode = Key.A` is compiler-checked.
+            val declarationType = property.type
+            val accessorType = boundGetter?.second?.returnType
+            val engineType = if (
+                boundGetter == null || declarationType in typedDictionaryShapes ||
+                declarationType == graphConnectionsHint || resourceHintElement(api, declarationType) != null ||
+                (declarationType in knownObjectTypes && accessorType != null && isContainerResult(accessorType))
+            ) declarationType else accessorType ?: declarationType
+            val typed = ApiProperty(property.name, engineType, property.getter, property.setter, property.index)
             val blocker = when {
                 property.getter == null -> "no getter"
                 kotlinName in reservedKotlinNames -> "reserved Kotlin name"
                 kotlinName in occupied -> "already on the hand-written wrapper"
-                isValueType(property.type) || property.type in typedDictionaryShapes -> null
-                className == "GraphEdit" && property.name == "connections" && property.type == graphConnectionsHint -> null
-                property.type in knownObjectTypes && wrapperName(property.type) == null ->
-                    "type ${property.type} has no wrapper yet"
+                isValueType(engineType) || engineType in typedDictionaryShapes -> null
+                className == "GraphEdit" && property.name == "connections" && engineType == graphConnectionsHint -> null
+                engineType in knownObjectTypes && wrapperName(engineType) == null ->
+                    "type $engineType has no wrapper yet"
                 // The same ownership gap [methodShapeBlocker] states for a return value — and a property read *is* a
                 // return value: the getter's Variant is the only reference the engine hands this side.
                 // P5-155 — an `Object` property's class is unknown until it is read, so whether the answer carries a
                 // reference is too: property syntax has no place for the owner, the accessor takes one.
-                property.type == "Object" -> "type Object: the class is unknown, read through the accessor with an owner"
-                property.type in knownObjectTypes && isRefCountedClass(api, property.type) ->
-                    "type ${property.type} is reference counted: the Variant path keeps no reference"
-                property.type in knownObjectTypes -> null
+                engineType == "Object" -> "type Object: the class is unknown, read through the accessor with an owner"
+                engineType in knownObjectTypes && isRefCountedClass(api, engineType) ->
+                    "type $engineType is reference counted: the Variant path keeps no reference"
+                engineType in knownObjectTypes -> null
                 // P5-144 — an Array / Dictionary / typedarray property: read through the same Variant path a container
                 // answer takes (`EngineCall.array`/`dictionary`), written through the P5-137 container writer.
-                isContainerResult(property.type) -> containerPropertyBlocker(api, property.type)
-                else -> "type ${property.type}"
+                isContainerResult(engineType) -> containerPropertyBlocker(api, engineType)
+                else -> "type $engineType"
             }
-            resourceHintElement(api, property.type)?.let { element ->
+            resourceHintElement(api, declarationType)?.let { element ->
                 property.getter?.let { hintAccessorTypes[it] = "typedarray::$element" }
                 property.setter?.let { hintAccessorTypes[it] = "typedarray::$element" }
             }
             if (blocker != null) {
                 // Decided by the setter itself: one argument whose type is a reference counted class (the dump spells
                 // some such properties as a hint list, `QuadMesh,BoxMesh,…`, so the property type cannot decide it).
-                val setterArgument = property.setter?.let { resolveMethod(api, className, it) }?.second?.arguments?.singleOrNull()?.type
+                val setterArgument = boundSetter?.second?.arguments?.singleOrNull()?.type
                 if (setterArgument != null && setterArgument in knownObjectTypes && isRefCountedClass(api, setterArgument)) {
                     clearableSetters.add(property.setter!!)
                 }
@@ -1424,35 +1451,32 @@ fun buildModel(api: Map<String, ApiClass>, handWrittenMembers: Map<String, Set<S
             // P5-298 — an accessor the dump names but the engine never published is not a hole in the surface: the
             // property channel reaches the same MethodBind. Only the missing side is routed, so a bound getter keeps
             // its own signature and its own (possibly enum) return type.
-            val boundGetter = resolveMethod(api, className, property.getter!!)
             val channelRead = boundGetter == null
             val getter = boundGetter ?: (className to channelGet)
-            if (boundGetter != null && !getterFits(property, boundGetter.second)) {
+            if (boundGetter != null && !getterFits(typed, boundGetter.second)) {
                 skipped("getter ${property.getter} has an incompatible signature")
                 continue
             }
             var setter: Pair<String, ApiMethod>? = null
             var channelWrite = false
             if (property.setter != null) {
-                val found = resolveMethod(api, className, property.setter)
-                if (found == null) {
+                if (boundSetter == null) {
                     setter = className to channelSet
                     channelWrite = true
                 } else {
-                    if (!setterFits(property, found.second) ||
+                    // `bindings_generator.cpp:2723-2730` — C# refuses the whole property when the getter's return type
+                    // and the setter's last argument disagree. None of the 4162 two-accessor pairs in the pinned dump does.
+                    if (!setterFits(typed, boundSetter.second) ||
+                        (boundGetter != null && boundGetter.second.returnType != boundSetter.second.arguments.last().type) ||
                         (property.index != null && boundGetter != null &&
-                            boundGetter.second.arguments.first().type != found.second.arguments.first().type)
+                            boundGetter.second.arguments.first().type != boundSetter.second.arguments.first().type)
                     ) {
                         skipped("setter ${property.setter} has an incompatible signature")
                         continue
                     }
-                    setter = found
+                    setter = boundSetter
                 }
             }
-            // P5-29 — the dump states an enum property as `int` and its getter as `enum::X`; the property takes the
-            // getter's (typed) enum, so `event.keycode = Key.A` is checked by the compiler. A channel read has no
-            // published getter to take that from, so it keeps the dump's own `int`.
-            val engineType = boundGetter?.second?.returnType?.takeIf { property.type == "int" && isEnumLike(it) } ?: property.type
             val generated = GenProperty(
                 receiver, kotlinName, engineType, getter, setter, property.index,
                 property.name, channelRead, channelWrite,
@@ -1462,8 +1486,11 @@ fun buildModel(api: Map<String, ApiClass>, handWrittenMembers: Map<String, Set<S
             // P5-298 — a channel-routed side means this property is not an accessor-pair wrapper, so the bound side
             // stays on the direct-call surface: `Control.size` writes through `Object.set` and must not delete
             // `getSize()`. C# keeps both spellings for every property (bindings_generator.cpp suppresses no accessor).
-            val directPair = !channelRead && !channelWrite
-            if (directPair && property.index == null && property.type !in typedDictionaryShapes && property.type != graphConnectionsHint) {
+            // P5-299 — a property whose type had to be taken from the accessor is an added spelling, so its pair stays
+            // too: `GLTFState.getBuffers()` and `CodeEdit.getCodeCompletionPrefixes()` are existing call sites.
+            val declarationAlreadyFit = boundGetter != null && getterFits(property, boundGetter.second)
+            val directPair = !channelRead && !channelWrite && declarationAlreadyFit
+            if (directPair && property.index == null && engineType !in typedDictionaryShapes && engineType != graphConnectionsHint) {
                 coveredAccessors[property.getter] = property.name
                 if (property.setter != null) coveredAccessors[property.setter] = property.name
             }
@@ -1778,20 +1805,49 @@ fun renderMethod(member: GenMethod, extension: Boolean): String {
     }
 }
 
+/**
+ * P5-299 — the element of a `typedarray::X` property that is itself a container, so the property is a list of rows.
+ * The row writers ([godot.binding.packedRowsSArg] / [godot.binding.arrayRowsSArg]) need the row type, which a method
+ * answer's untyped `List<Any?>` cannot supply: a property declares one type for both directions.
+ */
+fun propertyRowElement(type: String): String? {
+    if (!type.startsWith("typedarray::")) return null
+    val element = type.removePrefix("typedarray::")
+    return if (element == "Array" || element in apiPackedTypes) element else null
+}
+
+/** The Kotlin element type of one Packed array, from the same reader [callExpression] reads a whole array with. */
+fun packedElementType(type: String): String = when (val reader = apiPackedTypes.getValue(type).second) {
+    "packedLongs" -> "Long"
+    "packedDoubles" -> "Double"
+    "packedStrings" -> "String"
+    else -> "godot.scripting.$reader"
+}
+
+/** The checked read of a row property: every row must be a list and every element the declared Kotlin type. */
+fun rowPropertyRead(array: String, element: String, site: String): String {
+    val rowCheck = "check(row is List<*>) { \"$site expected a list row but the engine answered \$row\" }"
+    return if (element == "Array") "$array.map { row -> $rowCheck; row.toList() }"
+    else "$array.map { row -> $rowCheck; row.map { value -> value as ${packedElementType(element)} } }"
+}
+
 fun renderProperty(property: GenProperty, extension: Boolean): String {
     val indent = if (extension) "" else "    "
     val target = if (extension) "${property.receiver}." else ""
-    val type = kotlinResultType(property.engineType)!!
+    val rowElement = propertyRowElement(property.engineType)
+    val type = propertyKotlinType(property)
     val getter = property.getter
     val setter = property.setter
     val indexArgument = property.index?.let { "SArg.Number(${it}L)" }
     // P5-298 — the channel takes the property name and the engine supplies the index itself (object.cpp:364, :410).
     val nameArgument = "SArg.Name(\"" + property.engineName + "\")"
-    val read = callExpression(
+    val arrayRead = callExpression(
         triple("instanceId", getter.first, getter.second.name, getter.second.hash, getter.second.arguments.size),
         if (property.channelRead) listOf(nameArgument) else listOfNotNull(indexArgument),
         property.engineType,
     )
+    val read = if (rowElement == null) arrayRead
+    else rowPropertyRead(arrayRead, rowElement, getter.first + "." + property.engineName)
     val written = setter?.let { accessor ->
         // Every object property is declared nullable here, so its setter writes the NIL form the engine's own
         // `set_owner(null)` spelling reaches.

@@ -1297,6 +1297,340 @@ class ApiStore : Node2D() {
             " empty=" + empty.resources.size + "/" + (empty.resources[1] as List<*>).size
     }
 
+    /**
+     * X17 (P5-299) — the property type comes from the accessor, never from the dump declaration
+     * (`modules/mono/editor/bindings_generator.cpp:2732`). The engine ships declarations that contradict their own
+     * accessors: `servers/xr/xr_pose.cpp:47` declares `name` as STRING and `:51` `transform` as STRING, while `:86`
+     * answers Transform3D. Every spelling below was refused by the old type-equality rule. GDScript reads and writes
+     * the same objects through its own property syntax, and the accessor spelling is asserted to survive beside the
+     * new property rather than being covered by it.
+     */
+    fun api_accessor_names_a(
+        controlId: Long,
+        windowId: Long,
+        sprite2Id: Long,
+        sprite3Id: Long,
+        boneId: Long,
+        springId: Long,
+        touchId: Long,
+        inputId: Long,
+    ): String {
+        val control = godot.scripting.GodotObject.wrap(controlId).asControl()
+        control.themeTypeVariation = StringName("ProbeVariation")
+        val window = godot.scripting.GodotObject.wrap(windowId).asWindow()
+        window.themeTypeVariation = StringName("ProbeWindowVariation")
+        val sprite2 = godot.scripting.GodotObject.wrap(sprite2Id).asAnimatedSprite2D()
+        sprite2.autoplay = "probe_anim"
+        val sprite3 = godot.scripting.GodotObject.wrap(sprite3Id).asAnimatedSprite3D()
+        sprite3.autoplay = "probe_anim3"
+        val bone = godot.scripting.GodotObject.wrap(boneId).asBoneAttachment3D()
+        bone.boneName = "ProbeBone"
+        val spring = godot.scripting.GodotObject.wrap(springId).asSpringBoneCollision3D()
+        spring.boneName = "ProbeSpringBone"
+        val touch = godot.scripting.GodotObject.wrap(touchId).asTouchScreenButton()
+        touch.action = "probe_action"
+        val input = godot.scripting.GodotObject.wrap(inputId).asVisualShaderNodeInput()
+        input.inputName = "probe_input"
+        return "variation=" + control.themeTypeVariation.text + " window=" + window.themeTypeVariation.text +
+            " autoplay2=" + sprite2.autoplay + " autoplay3=" + sprite3.autoplay +
+            " bone=" + bone.boneName + " spring=" + spring.boneName +
+            " action=" + touch.action + " input=" + input.inputName +
+            " accessors=" + (control.getThemeTypeVariation().text == control.themeTypeVariation.text &&
+                window.getThemeTypeVariation().text == window.themeTypeVariation.text &&
+                sprite2.getAutoplay() == sprite2.autoplay && sprite3.getAutoplay() == sprite3.autoplay &&
+                bone.getBoneName() == bone.boneName && spring.getBoneName() == spring.boneName &&
+                touch.getAction() == touch.action && input.getInputName() == input.inputName)
+    }
+
+    /**
+     * The same rule on the XR and navigation names, plus the four XRPose/OpenXR values whose declaration is a
+     * different type altogether. `XRTracker.name` is declared on an abstract class and reached here through
+     * OpenXRMarkerTracker; `VisualShaderNodeParameter.parameter_name` through VisualShaderNodeFloatParameter and
+     * `VisualShaderNodeVarying.varying_name` through VisualShaderNodeVaryingGetter.
+     */
+    fun api_accessor_names_b(
+        floatParamId: Long,
+        paramRefId: Long,
+        varyingId: Long,
+        navMeshId: Long,
+        navPolyId: Long,
+        markerId: Long,
+        xrNodeId: Long,
+        poseId: Long,
+    ): String {
+        val floatParam = godot.scripting.GodotObject.wrap(floatParamId).asVisualShaderNodeFloatParameter()
+        floatParam.parameterName = "probe_float"
+        val paramRef = godot.scripting.GodotObject.wrap(paramRefId).asVisualShaderNodeParameterRef()
+        paramRef.parameterName = "probe_ref"
+        val varying = godot.scripting.GodotObject.wrap(varyingId).asVisualShaderNodeVaryingGetter()
+        varying.varyingName = "probe_varying"
+        val navMesh = godot.scripting.GodotObject.wrap(navMeshId).asNavigationMesh()
+        navMesh.geometrySourceGroupName = StringName("probe_source")
+        val navPoly = godot.scripting.GodotObject.wrap(navPolyId).asNavigationPolygon()
+        navPoly.sourceGeometryGroupName = StringName("probe_geometry")
+        val marker = godot.scripting.GodotObject.wrap(markerId).asOpenXRMarkerTracker()
+        marker.name = StringName("probe_marker")
+        marker.boundsSize = godot.scripting.Vector2(2.5, 3.5)
+        val xrNode = godot.scripting.GodotObject.wrap(xrNodeId).asXRNode3D()
+        // set_tracker resets pose_name to "default" (xr_nodes.cpp:421), so the tracker has to be written first.
+        xrNode.tracker = StringName("probe_tracker")
+        xrNode.pose = StringName("probe_pose")
+        val pose = godot.scripting.GodotObject.wrap(poseId).asXRPose()
+        pose.name = StringName("probe_pose_name")
+        pose.transform = godot.scripting.Transform3D(
+            godot.scripting.Basis(1.0, 0.0, 0.0, 0.0, 2.0, 0.0, 0.0, 0.0, 3.0),
+            godot.scripting.Vector3(4.0, 5.0, 6.0),
+        )
+        pose.linearVelocity = godot.scripting.Vector3(1.0, 2.0, 3.0)
+        pose.angularVelocity = godot.scripting.Vector3(4.0, 5.0, 6.0)
+        val xform = pose.transform
+        return "float=" + floatParam.parameterName + " ref=" + paramRef.parameterName +
+            " varying=" + varying.varyingName + " navmesh=" + navMesh.geometrySourceGroupName.text +
+            " navpoly=" + navPoly.sourceGeometryGroupName.text + " marker=" + marker.name.text +
+            " bounds=" + marker.boundsSize.x + "/" + marker.boundsSize.y +
+            " pose=" + xrNode.pose.text + " tracker=" + xrNode.tracker.text +
+            " posename=" + pose.name.text +
+            " xform=" + xform.origin.x + "," + xform.origin.y + "," + xform.origin.z +
+            " diag=" + xform.basis.x.x + "," + xform.basis.y.y + "," + xform.basis.z.z +
+            " linear=" + pose.linearVelocity.x + "," + pose.linearVelocity.y + "," + pose.linearVelocity.z +
+            " angular=" + pose.angularVelocity.x + "," + pose.angularVelocity.y + "," + pose.angularVelocity.z +
+            " accessors=" + (marker.getTrackerName().text == marker.name.text && pose.getName().text == pose.name.text &&
+                pose.getTransform() == xform && pose.getLinearVelocity() == pose.linearVelocity &&
+                xrNode.getPoseName().text == xrNode.pose.text && xrNode.getTracker().text == xrNode.tracker.text)
+    }
+
+    fun api_accessor_names_c(
+        cameraId: Long,
+        bodyId: Long,
+        faceId: Long,
+        handId: Long,
+        planeId: Long,
+    ): String {
+        val camera = godot.scripting.GodotObject.wrap(cameraId).asXRCamera3D()
+        camera.tracker = StringName("probe_head")
+        val body = godot.scripting.GodotObject.wrap(bodyId).asXRBodyModifier3D()
+        body.bodyTracker = StringName("probe_body")
+        val face = godot.scripting.GodotObject.wrap(faceId).asXRFaceModifier3D()
+        face.faceTracker = StringName("probe_face")
+        val hand = godot.scripting.GodotObject.wrap(handId).asXRHandModifier3D()
+        hand.handTracker = StringName("probe_hand")
+        val plane = godot.scripting.GodotObject.wrap(planeId).asOpenXRPlaneTracker()
+        plane.boundsSize = godot.scripting.Vector2(6.5, 7.5)
+        return "head=" + camera.tracker.text + " body=" + body.bodyTracker.text +
+            " face=" + face.faceTracker.text + " hand=" + hand.handTracker.text +
+            " plane=" + plane.boundsSize.x + "/" + plane.boundsSize.y +
+            " accessors=" + (camera.getTracker().text == camera.tracker.text &&
+                body.getBodyTracker().text == body.bodyTracker.text &&
+                face.getFaceTracker().text == face.faceTracker.text &&
+                hand.getHandTracker().text == hand.handTracker.text &&
+                plane.getBoundsSize() == plane.boundsSize)
+    }
+
+    /**
+     * The scalar and math declarations that disagree with their accessor: `float`/`int`
+     * (AudioEffectPitchShift.oversampling), `int`/`float` (WebSocketPeer.heartbeat_interval), `bool`/`float`
+     * (RenderSceneBuffersConfiguration, declared BOOL at render_scene_buffers.cpp:67 and :71 while the accessors at
+     * render_scene_buffers.h:81-85 are float), `int`/`Vector2` (the two OpenXR bounds_size, declared INT at
+     * openxr_spatial_marker_tracking.cpp:401 and openxr_spatial_plane_tracking.cpp:282) and `Vector3`/`Transform3D`
+     * (XRServer.world_origin). The singleton's own value is restored before returning.
+     */
+    fun api_accessor_scalars(pitchId: Long, socketId: Long, configId: Long): String {
+        val pitch = godot.scripting.GodotObject.wrap(pitchId).asAudioEffectPitchShift()
+        // The declaration says float, the accessor answers int, and set_oversampling refuses anything below 4
+        // (audio_effect_pitch_shift.cpp:335). 8 is the smallest write that exercises the int spelling without
+        // tripping that guard and adding an engine ERROR line.
+        pitch.oversampling = 8L
+        val socket = godot.scripting.GodotObject.wrap(socketId).asWebSocketPeer()
+        socket.heartbeatInterval = 2.5
+        val config = godot.scripting.GodotObject.wrap(configId).asRenderSceneBuffersConfiguration()
+        config.fsrSharpness = 0.5
+        config.textureMipmapBias = 1.5
+        val previous = XRServer.worldOrigin
+        XRServer.worldOrigin = godot.scripting.Transform3D(
+            godot.scripting.Basis(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0),
+            godot.scripting.Vector3(7.0, 8.0, 9.0),
+        )
+        val origin = XRServer.worldOrigin
+        XRServer.worldOrigin = previous
+        return "oversampling=" + pitch.oversampling + " heartbeat=" + socket.heartbeatInterval +
+            " sharpness=" + config.fsrSharpness + " bias=" + config.textureMipmapBias +
+            " origin=" + origin.origin.x + "," + origin.origin.y + "," + origin.origin.z +
+            " restored=" + (XRServer.worldOrigin == previous) +
+            " accessors=" + (pitch.getOversampling() == pitch.oversampling &&
+                socket.getHeartbeatInterval() == socket.heartbeatInterval &&
+                config.getFsrSharpness() == config.fsrSharpness &&
+                config.getTextureMipmapBias() == config.textureMipmapBias)
+    }
+
+    /**
+     * The container declarations that disagree: `PackedStringArray`/`typedarray::String` (the four CodeEdit lists),
+     * `PackedInt32Array`/`typedarray::int`, `Array`/`typedarray::PackedByteArray` (GLTFState.buffers),
+     * `Array`/`typedarray::String`, `Array`/`typedarray::Transform3D`, `Array`/`typedarray::NodePath`,
+     * `PackedStringArray`/`typedarray::PackedStringArray` and `typedarray::PackedByteArray`/`typedarray::Array`.
+     * The two refusals write a wrong element type into a `List<Any?>` property, which the static type cannot catch.
+     * The read-back order is the engine's, not the write order: `_add_delimiter` keeps the delimiters sorted by
+     * descending start-key length (code_edit.cpp:3708-3723), so `["#", "//"]` answers `["//", "#"]`, while the two
+     * prefix lists come out of a `HashSet<char32_t>` (code_edit.h:70 and :254) in its iteration order.
+     */
+    fun api_accessor_containers_a(
+        codeId: Long,
+        stateId: Long,
+        skeletonId: Long,
+        skinId: Long,
+        modelId: Long,
+        oggId: Long,
+    ): String {
+        val code = godot.scripting.GodotObject.wrap(codeId).asCodeEdit()
+        code.codeCompletionPrefixes = listOf(".", "(")
+        code.delimiterComments = listOf("#", "//")
+        code.delimiterStrings = listOf("\"", "'")
+        code.indentAutomaticPrefixes = listOf(":", "{")
+        code.lineLengthGuidelines = listOf(80L, 120L)
+        val state = godot.scripting.GodotObject.wrap(stateId).asGLTFState()
+        val buffers = listOf(listOf(0L, 127L, 255L), emptyList())
+        state.buffers = buffers
+        state.uniqueNames = listOf("nodes/0", "meshes/1")
+        state.uniqueAnimationNames = listOf("idle", "walk")
+        val skeleton = godot.scripting.GodotObject.wrap(skeletonId).asGLTFSkeleton()
+        skeleton.uniqueNames = listOf("bone/0")
+        val skin = godot.scripting.GodotObject.wrap(skinId).asGLTFSkin()
+        val bind = godot.scripting.Transform3D(
+            godot.scripting.Basis(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0),
+            godot.scripting.Vector3(1.0, 2.0, 3.0),
+        )
+        skin.inverseBinds = listOf(bind)
+        val model = godot.scripting.GodotObject.wrap(modelId).asGLTFObjectModelProperty()
+        val pointers = listOf(listOf("nodes", "0"), listOf("materials", "1"))
+        model.jsonPointers = pointers
+        model.nodePaths = listOf(godot.scripting.NodePath("nodes/0"))
+        val ogg = godot.scripting.GodotObject.wrap(oggId).asOggPacketSequence()
+        val bytes = listOf(0L, 127L, 255L)
+        ogg.packetData = listOf(listOf(godot.scripting.PackedArray.bytes(bytes)), emptyList())
+        // `Any()` has no Variant spelling: containerValue answers null for it, signalArgument gives up on the whole
+        // list (SignalArguments.kt:202) and variantSArg names the value it was handed — the ArrayList, not the element
+        // (PackedMarshalling.kt:133). The writer refuses before any engine call, so the previous value stays.
+        val nameRefused = attempt {
+            state.uniqueNames = listOf(Any())
+            "UNEXPECTED"
+        }
+        val guidelineRefused = attempt {
+            code.lineLengthGuidelines = listOf(Any())
+            "UNEXPECTED"
+        }
+        return "prefixes=" + (code.codeCompletionPrefixes == listOf(".", "(")) +
+            " comments=" + (code.delimiterComments == listOf("//", "#")) +
+            " strings=" + (code.delimiterStrings == listOf("'", "\"")) +
+            " indent=" + (code.indentAutomaticPrefixes == listOf(":", "{")) +
+            " guidelines=" + code.lineLengthGuidelines +
+            " buffers=" + (state.buffers == buffers) + " names=" + state.uniqueNames +
+            " animations=" + state.uniqueAnimationNames + " skeleton=" + skeleton.uniqueNames +
+            " binds=" + (skin.inverseBinds == listOf(bind)) +
+            " pointers=" + (model.jsonPointers == pointers) +
+            " paths=" + (model.nodePaths == listOf(godot.scripting.NodePath("nodes/0"))) +
+            " packets=" + (ogg.packetData == listOf(listOf(bytes), emptyList())) +
+            " name_refused=" + nameRefused + " guideline_refused=" + guidelineRefused +
+            " kept=" + (state.uniqueNames == listOf("nodes/0", "meshes/1") &&
+                code.lineLengthGuidelines == listOf(80L, 120L)) +
+            " accessors=" + (state.getBuffers() == state.buffers &&
+                code.getCodeCompletionPrefixes() == code.codeCompletionPrefixes &&
+                model.getJsonPointers() == model.jsonPointers && ogg.getPacketData() == ogg.packetData)
+    }
+
+    /**
+     * The remaining containers: `Array`/`typedarray::PackedVector2Array` (both navigation outlines),
+     * `PackedVector3Array`/`PackedFloat32Array` (the 3D source vertices), `Array`/`typedarray::int` (both motion
+     * exclusions), `Array`/`PackedVector3Array` (the convex points) and the read-only `Array`/`PackedStringArray`
+     * (RegExMatch.strings, answered by a real match GDScript ran).
+     */
+    fun api_accessor_containers_b(
+        source2Id: Long,
+        source3Id: Long,
+        params2Id: Long,
+        params3Id: Long,
+        matchId: Long,
+        convexId: Long,
+    ): String {
+        val source2 = godot.scripting.GodotObject.wrap(source2Id).asNavigationMeshSourceGeometryData2D()
+        val outline = listOf(
+            godot.scripting.Vector2(0.0, 0.0), godot.scripting.Vector2(3.0, 0.0), godot.scripting.Vector2(0.0, 4.0),
+        )
+        source2.traversableOutlines = listOf(outline)
+        source2.obstructionOutlines = listOf(outline.reversed())
+        val source3 = godot.scripting.GodotObject.wrap(source3Id).asNavigationMeshSourceGeometryData3D()
+        source3.vertices = listOf(1.0, 2.0, 3.0, 4.0, 5.0, 6.0)
+        val params2 = godot.scripting.GodotObject.wrap(params2Id).asPhysicsTestMotionParameters2D()
+        params2.excludeObjects = listOf(11L, 22L)
+        val params3 = godot.scripting.GodotObject.wrap(params3Id).asPhysicsTestMotionParameters3D()
+        params3.excludeObjects = listOf(33L)
+        val match = godot.scripting.GodotObject.wrap(matchId).asRegExMatch()
+        val convex = godot.scripting.GodotObject.wrap(convexId).asConvexPolygonShape3D()
+        val points = listOf(
+            godot.scripting.Vector3(0.0, 0.0, 0.0), godot.scripting.Vector3(2.0, 0.0, 0.0),
+            godot.scripting.Vector3(0.0, 3.0, 0.0), godot.scripting.Vector3(0.0, 0.0, 4.0),
+        )
+        convex.points = points
+        return "traversable=" + (source2.traversableOutlines == listOf(outline)) +
+            " obstruction=" + (source2.obstructionOutlines == listOf(outline.reversed())) +
+            " vertices=" + source3.vertices + " exclude2=" + params2.excludeObjects +
+            " exclude3=" + params3.excludeObjects + " strings=" + match.strings +
+            " points=" + (convex.points == points) +
+            " accessors=" + (source2.getTraversableOutlines() == source2.traversableOutlines &&
+                source3.getVertices() == source3.vertices && params2.getExcludeObjects() == params2.excludeObjects &&
+                match.getStrings() == match.strings && convex.getPoints() == convex.points)
+    }
+
+    /**
+     * The object declarations that disagree: `Viewport`/`Node` for both custom_viewport properties and `Node`/`Window`
+     * for the read-only SceneTree.root. Because the accessor says `Node`, a plain Node is assignable here — the engine
+     * casts it to Viewport and stores null (camera_2d.cpp:821), which is what C#'s `Node CustomViewport` does too.
+     * GDScript performs the same assignment as the control.
+     *
+     * The two `Object` declarations are the same rule read the other way: `Control.shortcut_context` and
+     * `OpenXRCompositionLayer.layer_viewport` are declared `Object` (control.cpp:5188, openxr_composition_layer.cpp)
+     * while their accessors answer `Node` and `SubViewport`, so the property is narrower than the dump, not wider.
+     * The layer is reached through OpenXRCompositionLayerQuad because the declaring class has pure virtuals
+     * (openxr_composition_layer.h:148-149).
+     */
+    fun api_accessor_objects(
+        cameraId: Long,
+        layerId: Long,
+        viewportId: Long,
+        plainId: Long,
+        treeId: Long,
+        controlId: Long,
+        quadId: Long,
+    ): String {
+        val camera = godot.scripting.GodotObject.wrap(cameraId).asCamera2D()
+        val layer = godot.scripting.GodotObject.wrap(layerId).asCanvasLayer()
+        val viewport = godot.scripting.GodotObject.wrap(viewportId).asSubViewport()
+        val plain = godot.scripting.GodotObject.wrap(plainId).asNode()
+        val widened: godot.scripting.Node? = viewport
+        camera.customViewport = widened
+        layer.customViewport = widened
+        val cameraId2 = camera.customViewport?.instanceId
+        val layerHit = layer.customViewport?.instanceId == viewportId
+        camera.customViewport = plain
+        val tree = godot.scripting.GodotObject.wrap(treeId).asSceneTree()
+        val root = tree.root
+        val control = godot.scripting.GodotObject.wrap(controlId).asControl()
+        control.shortcutContext = plain
+        val contextHit = control.shortcutContext?.instanceId == plainId
+        control.shortcutContext = null
+        val quad = godot.scripting.GodotObject.wrap(quadId).asOpenXRCompositionLayerQuad()
+        quad.layerViewport = viewport
+        val quadHit = quad.layerViewport?.instanceId == viewportId
+        quad.layerViewport = null
+        return "camera=" + (cameraId2 == viewportId) + " layer=" + layerHit +
+            " plain=" + (camera.customViewport == null) +
+            " root=" + (root != null && root.instanceId == tree.getRoot()?.instanceId) +
+            " root_title=" + (root?.title != null) +
+            " context=" + contextHit + " context_cleared=" + (control.shortcutContext == null) +
+            " quad=" + quadHit + " quad_cleared=" + (quad.layerViewport == null) +
+            " accessors=" + (camera.getCustomViewport()?.instanceId == camera.customViewport?.instanceId &&
+                layer.getCustomViewport()?.instanceId == layer.customViewport?.instanceId &&
+                control.getShortcutContext() == null && quad.getLayerViewport() == null)
+    }
+
     private fun measured(block: () -> String): String {
         val before = SlotLedger.reading()
         val answer = block()

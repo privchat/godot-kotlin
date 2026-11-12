@@ -1,0 +1,98 @@
+P5-299 coverage delta: the P5-298 report (manifest 73f2250cc73f5545, cross-checked against
+logs/qoder-parity/p5298-api-probe-final.log's own API_STATS) versus the P5-299 report.
+Categories are keyed on the DUMP DECLARATION, which the generator cannot change, not on the
+report's own signature or reason text (both now reflect the accessor's type).
+before totals: {"classes": 1058, "membersListed": 21107, "methodsTotal": 16837, "methodsGenerated": 8844, "methodsCoveredByProperty": 6856, "methodsSkipped": 1137, "propertiesTotal": 4270, "propertiesGenerated": 3832, "propertiesSkipped": 438}
+after  totals: {"classes": 1058, "membersListed": 21107, "methodsTotal": 16837, "methodsGenerated": 8844, "methodsCoveredByProperty": 6856, "methodsSkipped": 1137, "propertiesTotal": 4270, "propertiesGenerated": 3888, "propertiesSkipped": 382}
+keys lost: 0 keys added: 0
+status changes: 56 {('skipped', 'generated'): 56}
+previously-generated members whose Kotlin spelling changed: 0
+--- the 56 skipped -> generated, one by one ---
+   AnimatedSprite2D.autoplay: skipped -> generated | var AnimatedSprite2D.autoplay: String
+   AnimatedSprite3D.autoplay: skipped -> generated | var AnimatedSprite3D.autoplay: String
+   AudioEffectPitchShift.oversampling: skipped -> generated | var AudioEffectPitchShift.oversampling: Long
+   BoneAttachment3D.bone_name: skipped -> generated | var BoneAttachment3D.boneName: String
+   Camera2D.custom_viewport: skipped -> generated | var Camera2D.customViewport: Node?
+   CanvasLayer.custom_viewport: skipped -> generated | var CanvasLayer.customViewport: Node?
+   CodeEdit.code_completion_prefixes: skipped -> generated | var CodeEdit.codeCompletionPrefixes: List<Any?>
+   CodeEdit.delimiter_comments: skipped -> generated | var CodeEdit.delimiterComments: List<Any?>
+   CodeEdit.delimiter_strings: skipped -> generated | var CodeEdit.delimiterStrings: List<Any?>
+   CodeEdit.indent_automatic_prefixes: skipped -> generated | var CodeEdit.indentAutomaticPrefixes: List<Any?>
+   CodeEdit.line_length_guidelines: skipped -> generated | var CodeEdit.lineLengthGuidelines: List<Any?>
+   Control.shortcut_context: skipped -> generated | var Control.shortcutContext: Node?
+   Control.theme_type_variation: skipped -> generated | var Control.themeTypeVariation: StringName
+   ConvexPolygonShape3D.points: skipped -> generated | var ConvexPolygonShape3D.points: List<godot.scripting.Vector3>
+   GLTFObjectModelProperty.json_pointers: skipped -> generated | var GLTFObjectModelProperty.jsonPointers: List<List<String>>
+   GLTFObjectModelProperty.node_paths: skipped -> generated | var GLTFObjectModelProperty.nodePaths: List<Any?>
+   GLTFSkeleton.unique_names: skipped -> generated | var GLTFSkeleton.uniqueNames: List<Any?>
+   GLTFSkin.inverse_binds: skipped -> generated | var GLTFSkin.inverseBinds: List<Any?>
+   GLTFState.buffers: skipped -> generated | var GLTFState.buffers: List<List<Long>>
+   GLTFState.unique_animation_names: skipped -> generated | var GLTFState.uniqueAnimationNames: List<Any?>
+   GLTFState.unique_names: skipped -> generated | var GLTFState.uniqueNames: List<Any?>
+   NavigationMesh.geometry_source_group_name: skipped -> generated | var NavigationMesh.geometrySourceGroupName: StringName
+   NavigationMeshSourceGeometryData2D.obstruction_outlines: skipped -> generated | var NavigationMeshSourceGeometryData2D.obstructionOutlines: List<List<godot.scripting.Vector2>>
+   NavigationMeshSourceGeometryData2D.traversable_outlines: skipped -> generated | var NavigationMeshSourceGeometryData2D.traversableOutlines: List<List<godot.scripting.Vector2>>
+   NavigationMeshSourceGeometryData3D.vertices: skipped -> generated | var NavigationMeshSourceGeometryData3D.vertices: List<Double>
+   NavigationPolygon.source_geometry_group_name: skipped -> generated | var NavigationPolygon.sourceGeometryGroupName: StringName
+   OggPacketSequence.packet_data: skipped -> generated | var OggPacketSequence.packetData: List<List<Any?>>
+   OpenXRCompositionLayer.layer_viewport: skipped -> generated | var OpenXRCompositionLayer.layerViewport: SubViewport?
+   OpenXRMarkerTracker.bounds_size: skipped -> generated | var OpenXRMarkerTracker.boundsSize: godot.scripting.Vector2
+   OpenXRPlaneTracker.bounds_size: skipped -> generated | var OpenXRPlaneTracker.boundsSize: godot.scripting.Vector2
+   PhysicsTestMotionParameters2D.exclude_objects: skipped -> generated | var PhysicsTestMotionParameters2D.excludeObjects: List<Any?>
+   PhysicsTestMotionParameters3D.exclude_objects: skipped -> generated | var PhysicsTestMotionParameters3D.excludeObjects: List<Any?>
+   RegExMatch.strings: skipped -> generated | val RegExMatch.strings: List<String>
+   RenderSceneBuffersConfiguration.fsr_sharpness: skipped -> generated | var RenderSceneBuffersConfiguration.fsrSharpness: Double
+   RenderSceneBuffersConfiguration.texture_mipmap_bias: skipped -> generated | var RenderSceneBuffersConfiguration.textureMipmapBias: Double
+   SceneTree.root: skipped -> generated | val SceneTree.root: Window?
+   SpringBoneCollision3D.bone_name: skipped -> generated | var SpringBoneCollision3D.boneName: String
+   TouchScreenButton.action: skipped -> generated | var TouchScreenButton.action: String
+   VisualShaderNodeInput.input_name: skipped -> generated | var VisualShaderNodeInput.inputName: String
+   VisualShaderNodeParameter.parameter_name: skipped -> generated | var VisualShaderNodeParameter.parameterName: String
+   VisualShaderNodeParameterRef.parameter_name: skipped -> generated | var VisualShaderNodeParameterRef.parameterName: String
+   VisualShaderNodeVarying.varying_name: skipped -> generated | var VisualShaderNodeVarying.varyingName: String
+   WebSocketPeer.heartbeat_interval: skipped -> generated | var WebSocketPeer.heartbeatInterval: Double
+   Window.theme_type_variation: skipped -> generated | var Window.themeTypeVariation: StringName
+   XRBodyModifier3D.body_tracker: skipped -> generated | var XRBodyModifier3D.bodyTracker: StringName
+   XRCamera3D.tracker: skipped -> generated | var XRCamera3D.tracker: StringName
+   XRFaceModifier3D.face_tracker: skipped -> generated | var XRFaceModifier3D.faceTracker: StringName
+   XRHandModifier3D.hand_tracker: skipped -> generated | var XRHandModifier3D.handTracker: StringName
+   XRNode3D.pose: skipped -> generated | var XRNode3D.pose: StringName
+   XRNode3D.tracker: skipped -> generated | var XRNode3D.tracker: StringName
+   XRPose.angular_velocity: skipped -> generated | var XRPose.angularVelocity: godot.scripting.Vector3
+   XRPose.linear_velocity: skipped -> generated | var XRPose.linearVelocity: godot.scripting.Vector3
+   XRPose.name: skipped -> generated | var XRPose.name: StringName
+   XRPose.transform: skipped -> generated | var XRPose.transform: godot.scripting.Transform3D
+   XRServer.world_origin: skipped -> generated | var XRServer.worldOrigin: godot.scripting.Transform3D
+   XRTracker.name: skipped -> generated | var XRTracker.name: StringName
+--- method surface, before vs after ---
+   methodsTotal: 16837 -> 16837
+   methodsGenerated: 8844 -> 8844
+   methodsCoveredByProperty: 6856 -> 6856
+   methodsSkipped: 1137 -> 1137
+--- before property skips by dump declaration (total 438) ---
+    296  RefCounted: scalar declaration
+     68  incompatible signature
+     46  union (multi-class list)
+     12  Object declaration
+      8  RefCounted: typedarray declaration
+      6  hand-written wrapper
+      2  Callable
+--- after property skips by dump declaration (total 382) ---
+    296  RefCounted: scalar declaration
+     46  union (multi-class list)
+     14  RefCounted: Array declaration, typedarray accessor
+     10  Object declaration
+      8  RefCounted: typedarray declaration
+      6  hand-written wrapper
+      2  Callable
+   the 10 Object-declared skips, across 7 classes:
+      AudioStreamOggVorbis.packet_sequence
+      GLTFMesh.mesh
+      GLTFSpecGloss.diffuse_img
+      GLTFSpecGloss.spec_gloss_img
+      PhysicsIntersectRayResult2D.collider
+      PhysicsIntersectRayResult3D.collider
+      RDHitGroup.any_hit_shader
+      RDHitGroup.closest_hit_shader
+      RDHitGroup.intersection_shader
+      XRServer.primary_interface

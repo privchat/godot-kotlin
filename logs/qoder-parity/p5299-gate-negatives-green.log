@@ -1,0 +1,8 @@
+P5-299 accessor-type gate: the five mutation negatives, each run against the committed report
+baseline problems: []
+CAUGHT  widened-type: Camera2D.custom_viewport: declared 'var Camera2D.customViewport: Viewport?', expected 'var Camera2D.customViewport: Node?'
+CAUGHT  swallowed-accessor: GLTFState.get_buffers: coveredByProperty — an accessor-type property keeps its pair
+CAUGHT  unrefused-ownership: GLTFState.accessors: generated (None), expected the ownership refusal
+CAUGHT  unrefused-resource-hint: OpenXRActionMap.action_sets: generated (None), expected the ownership refusal
+CAUGHT  signature-refusal-returns: XRPose.transform: getter get_transform has an incompatible signature — the accessor's type is the property's type
+negatives: 5 missed: 0
