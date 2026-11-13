@@ -1,0 +1,60 @@
+> Task :kmpPartiallyResolvedDependenciesChecker
+> Task :checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :cinteropGodotMacosArm64 UP-TO-DATE
+> Task :compileContinuationTools UP-TO-DATE
+> Task :continuationPluginJar UP-TO-DATE
+> Task :downloadKotlinNativeDistribution UP-TO-DATE
+
+> Task :verifyEngineApi
+verifyEngineApi: 43 hand-written method hashes match the pinned 4.8-beta2 dump
+
+> Task :generateEngineApi
+generateEngineApi: 1058 classes, 15700 methods and 4260 properties emitted; 1137 methods and 10 properties skipped with reasons in api-coverage.json
+generateEngineApi: 21107 member(s) listed one by one (input 0cbfa0d2cffa47b0, generated 716bc4533cfdad6e); the report's counts were re-derived from that list and from the emitted sources
+
+> Task :generateScriptTables UP-TO-DATE
+
+> Task :verifyNativeOnly
+verifyNativeOnly: 1665 Kotlin file(s) clean; targets androidNativeArm64:native,iosArm64:native,iosSimulatorArm64:native,linuxX64:native,macosArm64:native,metadata:common,mingwX64:native; 10 declared dependency(ies), none JVM
+
+> Task :compileKotlinMacosArm64 FAILED
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2283:218 Unresolved reference 'spawnFunction' on receiver of type 'MultiplayerSpawner'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2283:255 Unresolved reference 'authCallback' on receiver of type 'SceneMultiplayer'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2285:208 Unresolved reference 'spawnFunction' on receiver of type 'MultiplayerSpawner'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2286:211 Unresolved reference 'authCallback' on receiver of type 'SceneMultiplayer'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2292:209 Unresolved reference 'spawnFunction' on receiver of type 'MultiplayerSpawner'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2293:238 Unresolved reference 'authCallback' on receiver of type 'SceneMultiplayer'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2300:212 Unresolved reference 'spawnFunction' on receiver of type 'MultiplayerSpawner'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2301:247 Unresolved reference 'authCallback' on receiver of type 'SceneMultiplayer'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2320:200 Unresolved reference 'spawnFunction' on receiver of type 'MultiplayerSpawner'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2321:227 Unresolved reference 'authCallback' on receiver of type 'SceneMultiplayer'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2322:230 Unresolved reference 'spawnFunction' on receiver of type 'MultiplayerSpawner'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2323:234 Unresolved reference 'authCallback' on receiver of type 'SceneMultiplayer'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2324:244 Unresolved reference 'spawnFunction' on receiver of type 'MultiplayerSpawner'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2324:281 Unresolved reference 'authCallback' on receiver of type 'SceneMultiplayer'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2325:250 Unresolved reference 'spawnFunction' on receiver of type 'MultiplayerSpawner'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2326:254 Unresolved reference 'authCallback' on receiver of type 'SceneMultiplayer'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2327:270 Unresolved reference 'spawnFunction' on receiver of type 'MultiplayerSpawner'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2328:305 Unresolved reference 'authCallback' on receiver of type 'SceneMultiplayer'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2345:214 Unresolved reference 'collider' on receiver of type 'PhysicsIntersectRayResult2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2355:209 Unresolved reference 'collider' on receiver of type 'PhysicsIntersectRayResult2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2364:214 Unresolved reference 'collider' on receiver of type 'PhysicsIntersectRayResult3D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2374:209 Unresolved reference 'collider' on receiver of type 'PhysicsIntersectRayResult3D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2384:158 Cannot infer type for type parameter 'R'. Specify it explicitly.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2384:178 Unresolved reference 'collider' on receiver of type 'PhysicsIntersectRayResult2D'.
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':compileKotlinMacosArm64' (registered in build file 'build.gradle.kts').
+> Compilation finished with errors
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 17s
+10 actionable tasks: 5 executed, 5 up-to-date
+DEVELOPMENT_EXIT_CODE=1

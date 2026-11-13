@@ -1167,14 +1167,16 @@ fun containerPropertyBlocker(api: Map<String, ApiClass>, type: String): String? 
  * P5-301 — does this property's read hand back a reference the engine's Variant alone owns?
  *
  * A property read *is* a return value, so this is the same question [methodShapeBlocker] asks of a method's answer,
- * and it decides whether the generated getter takes a lease for the ambient owner. The two shapes are the class
- * itself being reference counted, and a typed array whose elements are — including the resource-hint spelling
+ * and it decides whether the generated getter takes a lease for the ambient owner. The shapes are the class itself
+ * being reference counted, and a typed array whose elements are — including the resource-hint spelling
  * `typedarray::24/17:X`, which [resourceHintElement] already resolves only for reference counted classes.
  *
- * `Object` is deliberately absent: its class is unknown until the answer arrives, so whether it carries a reference
- * is too, and that pair stays with the accessor (P5-302).
+ * P5-302 — the two answers whose class is unknown until read are owned too, mirroring the method side's `owned`
+ * decision exactly: `Callable` is copied into a hold for the owner ([EngineCall.heldCallable]) and `Object` is
+ * decided while the Variant is alive ([EngineCall.ownedObject]: reference counted gets a ticket, else id-only).
  */
 fun ownedPropertyRead(api: Map<String, ApiClass>, type: String): Boolean {
+    if (type == "Callable" || type == "Object") return true
     if (type in knownObjectTypes) return isRefCountedClass(api, type)
     if (!type.startsWith("typedarray::")) return false
     if (resourceHintElement(api, type) != null) return true
@@ -1468,9 +1470,11 @@ fun buildModel(api: Map<String, ApiClass>, handWrittenMembers: Map<String, Set<S
                 // return value: the getter's Variant is the only reference the engine hands this side. P5-301 closed
                 // it for a known reference counted class: the read takes its lease for the ambient owner
                 // (`ScriptOwner`), so `collider.shape` owns its answer exactly as `getShape(owner)` does.
-                // P5-155 — an `Object` property's class is unknown until it is read, so whether the answer carries a
-                // reference is too: that pair stays with the accessor, which takes an explicit owner (P5-302).
-                engineType == "Object" -> "type Object: the class is unknown, read through the accessor with an owner"
+                // P5-302 — the two unknown-class answers close the same way: `Object` is decided while the Variant is
+                // alive (`EngineCall.ownedObject`: reference counted gets a ticket, anything else is id-only) and
+                // `Callable` is copied into a hold for the owner (`EngineCall.heldCallable`), each for the ambient
+                // `ScriptOwner` the dispatcher mounted, exactly as the accessor's explicit-owner read does.
+                engineType == "Object" || engineType == "Callable" -> null
                 engineType in knownObjectTypes -> null
                 // P5-144 — an Array / Dictionary / typedarray property: read through the same Variant path a container
                 // answer takes (`EngineCall.array`/`dictionary`), written through the P5-137 container writer.

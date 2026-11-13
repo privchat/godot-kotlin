@@ -1,0 +1,28 @@
+members_before=21107 members_after=21107
+lost=0 new=0
+field_change_counts={"kotlin": 4, "reason": 4, "status": 4}
+status_transitions={"skipped -> generated": 4}
+kotlin_changes_by_kind={"property": 4}
+method_spelling_changes=0
+totals_changed={"propertiesGenerated": [4260, 4264], "propertiesSkipped": [10, 6]}
+handWrittenHashesChecked=[43, 43]
+input_manifest_unchanged=True (0cbfa0d2cffa47b0)
+generated_manifest 716bc4533cfdad6e -> b27aff8497662a9d
+changed_signatures (4):
+  property MultiplayerSpawner.spawn_function: Callable get=get_spawn_function set=set_spawn_function
+    kotlin: None -> 'var MultiplayerSpawner.spawnFunction: godot.scripting.Callable?'
+    reason: 'type Callable' -> None
+    status: 'skipped' -> 'generated'
+  property PhysicsIntersectRayResult2D.collider: Object get=get_collider set=-
+    kotlin: None -> 'val PhysicsIntersectRayResult2D.collider: godot.scripting.GodotObject?'
+    reason: 'type Object: the class is unknown, read through the accessor with an owner' -> None
+    status: 'skipped' -> 'generated'
+  property PhysicsIntersectRayResult3D.collider: Object get=get_collider set=-
+    kotlin: None -> 'val PhysicsIntersectRayResult3D.collider: godot.scripting.GodotObject?'
+    reason: 'type Object: the class is unknown, read through the accessor with an owner' -> None
+    status: 'skipped' -> 'generated'
+  property SceneMultiplayer.auth_callback: Callable get=get_auth_callback set=set_auth_callback
+    kotlin: None -> 'var SceneMultiplayer.authCallback: godot.scripting.Callable?'
+    reason: 'type Callable' -> None
+    status: 'skipped' -> 'generated'
+DELTA_DONE out=/tmp/p5302-coverage-delta.json

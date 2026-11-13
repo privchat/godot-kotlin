@@ -2268,6 +2268,123 @@ class ApiStore : Node2D() {
         return "circle=$isCircle radius=$radius owns=$owns"
     }
 
+    // X22 (P5-302) — the two answers whose class is unknown until read, through *property syntax*. X12 (P5-155)
+    // proved the accessor spelling; the property spelling P5-302 generates takes the same owned channel: a Callable
+    // read is copied into a hold for the ambient owner (EngineCall.heldCallable), an Object read is decided while the
+    // Variant is alive (EngineCall.ownedObject) — a physics body is a node, answered id-only. Each is compared with
+    // GDScript on the same object. The held copies live in fields so they survive the call boundary, exactly as X12's.
+    private var heldSpawnProp: godot.scripting.Callable? = null
+    private var heldAuthProp: godot.scripting.Callable? = null
+
+    fun api_callable_property_read(spawnerId: Long, multiplayerId: Long, phase: Long): String {
+        val spawner = godot.scripting.GodotObject.wrap(spawnerId).asMultiplayerSpawner()
+        val multiplayer = godot.scripting.GodotObject.wrap(multiplayerId).asSceneMultiplayer()
+        return when (phase) {
+            0L -> "empty=${spawner.spawnFunction == null && multiplayer.authCallback == null}"
+            1L -> {
+                heldSpawnProp = spawner.spawnFunction
+                heldAuthProp = multiplayer.authCallback
+                "spawn_held=${heldSpawnProp?.isRetained} auth_held=${heldAuthProp?.isRetained} " +
+                    "spawn_ran=${heldSpawnProp?.callWith(21L)} auth_ran=${heldAuthProp?.callWith(1L, 21L)} " +
+                    "valid=${heldSpawnProp?.isValid() == true && heldAuthProp?.isValid() == true}"
+            }
+            2L -> {
+                val freshSpawn = spawner.spawnFunction
+                val freshAuth = multiplayer.authCallback
+                val answer = "old_spawn=${heldSpawnProp?.callWith(5L)} new_spawn=${freshSpawn?.callWith(5L)} " +
+                    "old_auth=${heldAuthProp?.callWith(1L, 5L)} new_auth=${freshAuth?.callWith(1L, 5L)} " +
+                    "fresh_released=${freshSpawn?.release() == true && freshAuth?.release() == true}"
+                answer
+            }
+            3L -> {
+                val expiringSpawn = spawner.spawnFunction
+                val expiringAuth = multiplayer.authCallback
+                heldSpawnProp?.release()
+                heldAuthProp?.release()
+                heldSpawnProp = expiringSpawn
+                heldAuthProp = expiringAuth
+                "kept=${expiringSpawn?.isValid() == true && expiringAuth?.isValid() == true}"
+            }
+            else -> "expired_valid=${heldSpawnProp?.isValid() == true || heldAuthProp?.isValid() == true} " +
+                "released=${heldSpawnProp?.release() == true && heldAuthProp?.release() == true} " +
+                "again=${heldSpawnProp?.release() == true || heldAuthProp?.release() == true}"
+        }
+    }
+
+    // The write side through property syntax: clear (SArg.EmptyCallable) then restore (SArg.CallableArg) the same
+    // retained copy the read took — the identical marshalling api_optional_callables proves through the accessor.
+    // Every read here takes a hold, so every one is released: the four copies balance to zero.
+    fun api_callable_property_write(spawnerId: Long, multiplayerId: Long): String {
+        val spawner = godot.scripting.GodotObject.wrap(spawnerId).asMultiplayerSpawner()
+        val multiplayer = godot.scripting.GodotObject.wrap(multiplayerId).asSceneMultiplayer()
+        val spawnCopy = spawner.spawnFunction
+        val authCopy = multiplayer.authCallback
+        spawner.spawnFunction = null
+        multiplayer.authCallback = null
+        val cleared = spawner.spawnFunction == null && multiplayer.authCallback == null
+        spawner.spawnFunction = spawnCopy
+        multiplayer.authCallback = authCopy
+        val restoredSpawn = spawner.spawnFunction
+        val restoredAuth = multiplayer.authCallback
+        val restored = restoredSpawn != null && restoredAuth != null
+        spawnCopy?.release()
+        authCopy?.release()
+        restoredSpawn?.release()
+        restoredAuth?.release()
+        return "cleared=$cleared restored=$restored"
+    }
+
+    // A real physics ray query through property syntax: intersect_ray_into fills the result, then `.collider` (the
+    // Object answer whose class is unknown until read) is decided while the Variant is alive — a body is a node, so
+    // it comes back id-only, not a reference. The no-hit query answers NIL. 2D and 3D are the same generated shape.
+    fun api_collider_property(spaceId: Long, paramsId: Long, resultId: Long, bodyId: Long): String {
+        val space = godot.scripting.GodotObject.wrap(spaceId).asPhysicsDirectSpaceState2D()
+        val params = godot.scripting.GodotObject.wrap(paramsId).asPhysicsRayQueryParameters2D()
+        val result = godot.api.PhysicsIntersectRayResult2D.wrap(resultId)
+        val hit = space.intersectRayInto(params, result)
+        val collider = result.collider
+        val rightClass = collider?.instanceId == bodyId && collider !is godot.scripting.RefCounted
+        return "hit=$hit collider=$rightClass"
+    }
+
+    fun api_collider_property_miss(spaceId: Long, paramsId: Long, resultId: Long): String {
+        val space = godot.scripting.GodotObject.wrap(spaceId).asPhysicsDirectSpaceState2D()
+        val params = godot.scripting.GodotObject.wrap(paramsId).asPhysicsRayQueryParameters2D()
+        val result = godot.api.PhysicsIntersectRayResult2D.wrap(resultId)
+        val hit = space.intersectRayInto(params, result)
+        val nil = result.collider == null
+        return "hit=$hit nil=$nil"
+    }
+
+    fun api_collider_property3d(spaceId: Long, paramsId: Long, resultId: Long, bodyId: Long): String {
+        val space = godot.scripting.GodotObject.wrap(spaceId).asPhysicsDirectSpaceState3D()
+        val params = godot.scripting.GodotObject.wrap(paramsId).asPhysicsRayQueryParameters3D()
+        val result = godot.api.PhysicsIntersectRayResult3D.wrap(resultId)
+        val hit = space.intersectRayInto(params, result)
+        val collider = result.collider
+        val rightClass = collider?.instanceId == bodyId && collider !is godot.scripting.RefCounted
+        return "hit=$hit collider=$rightClass"
+    }
+
+    fun api_collider_property3d_miss(spaceId: Long, paramsId: Long, resultId: Long): String {
+        val space = godot.scripting.GodotObject.wrap(spaceId).asPhysicsDirectSpaceState3D()
+        val params = godot.scripting.GodotObject.wrap(paramsId).asPhysicsRayQueryParameters3D()
+        val result = godot.api.PhysicsIntersectRayResult3D.wrap(resultId)
+        val hit = space.intersectRayInto(params, result)
+        val nil = result.collider == null
+        return "hit=$hit nil=$nil"
+    }
+
+    // The whole-call refusal on the property read: a wrapper pointed at an ordinary node is refused by name at the
+    // receiver cast (NodeAccess.objectOf, "is not a PhysicsIntersectRayResult2D") before anything is sent to the
+    // engine. runCatching, not attempt, so a non-IllegalStateException cannot escape and abort the driver (X20's
+    // lesson); the refusal is caught inside the function, so boundary stays 0 and no slot is carved.
+    fun api_collider_property_wrong(nodeId: Long): String {
+        val wrong = godot.api.PhysicsIntersectRayResult2D.wrap(nodeId)
+        val failure = runCatching { wrong.collider }.exceptionOrNull()
+        return "refused=${failure != null} named=${failure?.message?.contains("is not a PhysicsIntersectRayResult2D") == true}"
+    }
+
     private fun measured(block: () -> String): String {
         val before = SlotLedger.reading()
         val answer = block()

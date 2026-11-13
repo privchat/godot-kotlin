@@ -1,0 +1,298 @@
+{
+  "acceptance_boundary": "all 4 target properties are generated and all 4 are runtime-driven by X22 (2 Callable via heldCallable, 2 read-only unknown-Object collider via ownedObject); the 1114 virtual methods, the 11 ungenerated classes, and the 6 remaining hand-written-wrapper property skips are out of scope for this batch",
+  "api_result": "API_RESULT failures=0",
+  "api_stats": "API_STATS=classes=1058 methods=15700 properties=4264 skipped=1143 manifest=b27aff8497662a9d",
+  "api_surface_rc": 0,
+  "api_surface_stdout": "docs/API_SURFACE.md: 1058 generated, 11 not generated, 1143 member skips in 8 reasons",
+  "archived_check_lines": 154,
+  "baseline_non_main_lines": [
+    87,
+    90,
+    99
+  ],
+  "baseline_passed": 80,
+  "batch": "P5-302",
+  "before_red": {
+    "all_on_target_properties": true,
+    "archive": "logs/qoder-parity/p5302-before-red.log",
+    "by_name": {
+      "authCallback": 9,
+      "cannot_infer_R": 1,
+      "collider": 5,
+      "spawnFunction": 9
+    },
+    "cannot_infer_type": 1,
+    "e_lines_raw": 24,
+    "e_lines_uniq": 24,
+    "unresolved_reference": 23
+  },
+  "changed_signatures": [
+    "property MultiplayerSpawner.spawn_function: Callable get=get_spawn_function set=set_spawn_function",
+    "property PhysicsIntersectRayResult2D.collider: Object get=get_collider set=-",
+    "property PhysicsIntersectRayResult3D.collider: Object get=get_collider set=-",
+    "property SceneMultiplayer.auth_callback: Callable get=get_auth_callback set=set_auth_callback"
+  ],
+  "check_digests": [
+    "31a38642f9acac1a",
+    "8fe0be5d0a00f0f6",
+    "b33f0bd42c98cc70",
+    "e472cd4cbdd1ea48"
+  ],
+  "check_lines": 154,
+  "check_main_digest": "e472cd4cbdd1ea48",
+  "check_markers": {
+    "API_FAIL": 0,
+    "ERROR: automatic": 0,
+    "FAILED": 0,
+    "Leaked instance": 0,
+    "REJECTED": 0,
+    "SCRIPT ERROR": 0,
+    "Traceback": 0,
+    "failures=[1-9]": 0,
+    "leaked at exit": 0
+  },
+  "check_non_main_lines": [
+    87,
+    90,
+    99
+  ],
+  "check_passed": 80,
+  "check_rc": 0,
+  "deployment": {
+    "debug_uuid": "A3B17449-4DF4-3086-90A4-84CACAACB1F5",
+    "dylib_sha256": "e472cd4cbdd1ea48c5ac8d37a6223dd3e00c8eba5d67c046f035773a5fbdbbe6"
+  },
+  "field_change_counts": {
+    "kotlin": 4,
+    "reason": 4,
+    "signature": 0,
+    "status": 4
+  },
+  "generated_manifest": [
+    "716bc4533cfdad6e6a059d7bee2666ba9fe4ac7773c895e99cf4b92608e3357e",
+    "b27aff8497662a9d3170d3348f7a79299ddc46bdc9ec5ab39858645701c1959e"
+  ],
+  "handWrittenHashesChecked": [
+    43,
+    43
+  ],
+  "input_manifest": [
+    {
+      "generated": "716bc4533cfdad6e6a059d7bee2666ba9fe4ac7773c895e99cf4b92608e3357e",
+      "input": "0cbfa0d2cffa47b0d1200832c13c36f72358e6810763a6865a0e7c888fb6954b",
+      "rule": "input = SHA-256 over one canonical line per declared member of every class in apiClasses (sorted inside its class, classes in apiClasses order); generated = SHA-256 over one line per emitted .kt except engine-api-stats.kt, which carries the digest and so cannot be inside it, each line naming the file and the SHA-256 of its bytes. dev.py verify-coverage rebuilds both from the dump and from the sources on disk with its own reader, and EngineApiStats.MANIFEST compiles the second one into the binary, so api_probe's manifest= field is the product stating which sources it was built from."
+    },
+    {
+      "generated": "b27aff8497662a9d3170d3348f7a79299ddc46bdc9ec5ab39858645701c1959e",
+      "input": "0cbfa0d2cffa47b0d1200832c13c36f72358e6810763a6865a0e7c888fb6954b",
+      "rule": "input = SHA-256 over one canonical line per declared member of every class in apiClasses (sorted inside its class, classes in apiClasses order); generated = SHA-256 over one line per emitted .kt except engine-api-stats.kt, which carries the digest and so cannot be inside it, each line naming the file and the SHA-256 of its bytes. dev.py verify-coverage rebuilds both from the dump and from the sources on disk with its own reader, and EngineApiStats.MANIFEST compiles the second one into the binary, so api_probe's manifest= field is the product stating which sources it was built from."
+    }
+  ],
+  "input_manifest_unchanged": true,
+  "kotlin_changes_by_kind": {
+    "property": 4
+  },
+  "lost_keys": 0,
+  "members_after": 21107,
+  "members_before": 21107,
+  "method_spelling_changes": [],
+  "mutation_red": {
+    "all_X22": true,
+    "assertions": [
+      "API_FAIL X22: the held Callable properties read spawn_held=true auth_held=true spawn_ran=false auth_ran=false valid=false",
+      "API_FAIL X22: the replaced Callable properties read old_spawn=false new_spawn=true old_auth=false new_auth=true fresh_released=true",
+      "API_FAIL X22: the property copies and the native restore called [\"spawn2:5\", \"auth2:1:5\", \"spawn2:99\", \"auth2:1:99\"]",
+      "API_FAIL X22: the 2D collider property read hit=true collider=false",
+      "API_FAIL X22: GDScript disagrees with the 2D collider: <Object#null>"
+    ],
+    "boundary": 0,
+    "development_exit_code": 1,
+    "failures": 5,
+    "ledger_attribution": "the owned ledger is unchanged from green (83/60/23/0, boundary=0, refused=2): mutation A releases Callable holds (cb_held channel) and mutation B skips the ray-query fill (collider read); neither touches the owned-ref leases, so all 5 failures are X22 assertion failures for the intended causes, not tail-ledger collateral and not a crash",
+    "mutate_rc": 0,
+    "mutated_sha256": "0c1a59a8289fb18513f7c6a783b3e840cc9f721b62ecccfcd261c36b28e01b28",
+    "mutations": [
+      "A (Callable half): in binding/src/scripts/kotlin/api_store.kt, append heldSpawnProp?.release() and heldAuthProp?.release() right after the two generated property reads, so the held copies are no longer retained (signature-anchored, unique)",
+      "B (Object half): in api_collider_property, replace 'val hit = space.intersectRayInto(params, result)' with 'val hit = true', skipping the ray-query fill so the 2D result carries no collider (signature-anchored, unique)"
+    ],
+    "mutations_applied": 2,
+    "no_traceback": true,
+    "pristine_source_sha256": "e0f202c9d12fafb7f50c8b616e9f83c0dddfdcd177e1316b0035089ab3c0ca12",
+    "red_tail_ledger": {
+      "api_call_refused": 2,
+      "boundary": 0,
+      "owned_dropped_on_free": 23,
+      "owned_live": 0,
+      "owned_open": 83,
+      "owned_released": 60
+    },
+    "script_errors": 0,
+    "source_restored_identical": true,
+    "uniqueness": {
+      "A": 1,
+      "B": 1
+    },
+    "verdict_note": "the original /tmp/p5302-mutate.py ok-criterion tested 'spawn_held=false', but releasing the hold flips spawn_ran/auth_ran/valid while the hold flag stays true; the red is judged by the intended-cause effects (spawn_ran=false, auth_ran=false, valid=false, collider=false) plus failures=5 all X22, boundary=0, DEVELOPMENT_EXIT_CODE=1, no Traceback, no SCRIPT ERROR, and source restored identical. The corrected verdict MUTATE_RC=0 was computed against the archived red log without a rebuild; the archived log is byte-identical to /tmp/p5302-mutation-probe.log (sha256 713046702b097bd56b8329ad11a86cb3370f569ecfbf2a12723112713b029eef)."
+  },
+  "new_assertion_total": 18,
+  "new_assertions": {
+    "X22": [
+      "the empty Callable properties read %s",
+      "the held Callable properties read %s",
+      "the replaced Callable properties read %s",
+      "the Callable property write read %s",
+      "the host-bound Callable properties read %s",
+      "the expired Callable properties read %s",
+      "the property copies and the native restore called %s",
+      "%s moved %s -> %s across the Callable properties",
+      "the 2D collider property read %s",
+      "GDScript disagrees with the 2D collider: %s",
+      "the 2D no-hit collider property read %s",
+      "GDScript disagrees with the 2D no-hit collider",
+      "the 3D collider property read %s",
+      "GDScript disagrees with the 3D collider: %s",
+      "the 3D no-hit collider property read %s",
+      "GDScript disagrees with the 3D no-hit collider",
+      "the wrong-class collider property read %s",
+      "a property refusal moved the boundary ledger"
+    ]
+  },
+  "new_keys": 0,
+  "passed_added": [],
+  "passed_lost": [],
+  "probe_API_FAIL": 0,
+  "probe_Leaked_instance": 0,
+  "probe_SCRIPT_ERROR": 0,
+  "probe_engine_errors": 4,
+  "probe_engine_errors_whitelist": [
+    "Label.get_text compatibility (x2)",
+    "array index String->RID conversion (x2)"
+  ],
+  "probe_leaked_at_exit": 0,
+  "regression_api_probe": {
+    "archive": "logs/qoder-parity/p5302-regression-api-probe.log",
+    "diff_vs_standalone_green": "only the language-counters line: frame=57 (regression) vs frame=60 (standalone green); all other bytes identical",
+    "lines": 171,
+    "sha256": "f5ff349ad77e1a83b44009a686bdeba04400a15e78776e742919b5dbd958fac4",
+    "standalone_green_sha256": "214094706170a2dd0e66c5607b3d70294ecaee8ccfbfea9ea1eaa93d105f0904",
+    "why_archived_separately": "the check log carries only \"api-probe: passed\"; the regression's own api-probe.log is the sole artifact with its API_STATS/criterion lines, and logs/development/* is restored before commit"
+  },
+  "remaining_skipped_properties": [
+    "property AudioEffectHardLimiter.release: float get=get_release set=set_release :: already on the hand-written wrapper",
+    "property Node.name: StringName get=get_name set=set_name :: already on the hand-written wrapper",
+    "property Node2D.global_position: Vector2 get=get_global_position set=set_global_position :: already on the hand-written wrapper",
+    "property Node2D.position: Vector2 get=get_position set=set_position :: already on the hand-written wrapper",
+    "property Node2D.rotation: float get=get_rotation set=set_rotation :: already on the hand-written wrapper",
+    "property Node2D.scale: Vector2 get=get_scale set=set_scale :: already on the hand-written wrapper"
+  ],
+  "status_transitions": {
+    "skipped -> generated": 4
+  },
+  "tail_ledger": {
+    "api_call_refused": 2,
+    "boundary": 0,
+    "owned_dropped_on_free": 23,
+    "owned_live": 0,
+    "owned_open": 83,
+    "owned_released": 60
+  },
+  "tail_ledger_balance": "owned_open 83 = owned_released 60 + owned_dropped_on_free 23 + owned_live 0; boundary=0",
+  "title": "Callable properties (2) and read-only unknown-Object properties (2) gain property syntax; the last 4 ownership refusals close (4260 -> 4264)",
+  "totals_after": {
+    "classes": 1058,
+    "membersListed": 21107,
+    "methodsCoveredByProperty": 0,
+    "methodsGenerated": 15700,
+    "methodsSkipped": 1137,
+    "methodsTotal": 16837,
+    "propertiesGenerated": 4264,
+    "propertiesSkipped": 6,
+    "propertiesTotal": 4270
+  },
+  "totals_before": {
+    "classes": 1058,
+    "membersListed": 21107,
+    "methodsCoveredByProperty": 0,
+    "methodsGenerated": 15700,
+    "methodsSkipped": 1137,
+    "methodsTotal": 16837,
+    "propertiesGenerated": 4260,
+    "propertiesSkipped": 10,
+    "propertiesTotal": 4270
+  },
+  "totals_changed": {
+    "propertiesGenerated": [
+      4260,
+      4264
+    ],
+    "propertiesSkipped": [
+      10,
+      6
+    ]
+  },
+  "verify_coverage_negative_groups": {
+    "accessor-method": 7,
+    "accessor-type": 6,
+    "callable-object-property": 7,
+    "owner-mount": 11,
+    "refcounted-property": 8,
+    "report-level": 5
+  },
+  "verify_coverage_negative_names": [
+    "verify-coverage/accessor-method/dropped-accessor",
+    "verify-coverage/accessor-method/last-accessor",
+    "verify-coverage/accessor-method/property-moved",
+    "verify-coverage/accessor-method/skip-reason-changed",
+    "verify-coverage/accessor-method/swallowed-again",
+    "verify-coverage/accessor-method/totals-drift",
+    "verify-coverage/accessor-method/wrapper-receiver",
+    "verify-coverage/accessor-type/callable-widened",
+    "verify-coverage/accessor-type/collider-readonly-lost",
+    "verify-coverage/accessor-type/signature-refusal-returns",
+    "verify-coverage/accessor-type/swallowed-accessor",
+    "verify-coverage/accessor-type/unlocked-element-widened",
+    "verify-coverage/accessor-type/widened-type",
+    "verify-coverage/callable-object-property/callable-widened",
+    "verify-coverage/callable-object-property/collider-readonly-lost",
+    "verify-coverage/callable-object-property/dropped-property",
+    "verify-coverage/callable-object-property/owner-dropped",
+    "verify-coverage/callable-object-property/read-rerouted",
+    "verify-coverage/callable-object-property/refusal-bucket-returns",
+    "verify-coverage/callable-object-property/refused-again",
+    "verify-coverage/dropped-member",
+    "verify-coverage/edited-source",
+    "verify-coverage/inflated-total",
+    "verify-coverage/malformed",
+    "verify-coverage/owner-mount/boundary-dropped",
+    "verify-coverage/owner-mount/call-reconcile[0]",
+    "verify-coverage/owner-mount/closure-reconcile[0]",
+    "verify-coverage/owner-mount/closure[0]",
+    "verify-coverage/owner-mount/construct[0]",
+    "verify-coverage/owner-mount/siCall[0]",
+    "verify-coverage/owner-mount/siGet[0]",
+    "verify-coverage/owner-mount/siSet[0]",
+    "verify-coverage/owner-mount/snapshot[0]",
+    "verify-coverage/owner-mount/snapshot[1]",
+    "verify-coverage/owner-mount/stray-mount",
+    "verify-coverage/refcounted-property/dropped-property",
+    "verify-coverage/refcounted-property/element-widened",
+    "verify-coverage/refcounted-property/last-unlocked",
+    "verify-coverage/refcounted-property/owner-dropped",
+    "verify-coverage/refcounted-property/read-rerouted",
+    "verify-coverage/refcounted-property/refusal-bucket-returns",
+    "verify-coverage/refcounted-property/refused-again",
+    "verify-coverage/refcounted-property/totals-drift",
+    "verify-coverage/unlisted-member"
+  ],
+  "verify_coverage_negatives": 44,
+  "verify_coverage_rc": 0,
+  "verify_generator_rc": 0,
+  "verify_generator_refused": 227,
+  "verify_generator_unchanged": 227,
+  "x22_green_criteria": {
+    "API_CALLABLE_PROPERTY": "API_CALLABLE_PROPERTY=empty=true | spawn_held=true auth_held=true spawn_ran=true auth_ran=true valid=true | old_spawn=true new_spawn=true old_auth=true new_auth=true fresh_released=true | cleared=true restored=true | kept=true | expired_valid=false released=true again=false calls=[\"spawn:21\", \"auth:1:21\", \"spawn:5\", \"spawn2:5\", \"auth:1:5\", \"auth2:1:5\", \"spawn2:99\", \"auth2:1:99\"]",
+    "API_COLLIDER_PROPERTY": "API_COLLIDER_PROPERTY=hit=true collider=true miss=hit=false nil=true native=@StaticBody2D@87:<StaticBody2D#40651195981>",
+    "API_COLLIDER_PROPERTY3D": "API_COLLIDER_PROPERTY3D=hit=true collider=true miss=hit=false nil=true native=@StaticBody3D@90:<StaticBody3D#40902854278>",
+    "API_COLLIDER_PROPERTY_WRONG": "API_COLLIDER_PROPERTY_WRONG=refused=true named=true"
+  }
+}

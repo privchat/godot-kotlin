@@ -912,6 +912,7 @@ func _ready() -> void:
 	await _accessor_methods()
 	await _canvas_item_members()
 	await _refcounted_properties()
+	await _unknown_class_properties()
 	_packed_engine_rows()
 	_typed_array_engine_rows()
 	_typed_engine_dictionaries()
@@ -2148,6 +2149,131 @@ func _refcounted_properties() -> void:
 	_check(owner_after == owner_before, "X21", "the leases did not die with the script instance")
 	remove_child(owner_collider)
 	owner_collider.free()
+	await get_tree().process_frame
+
+# X22 (P5-302): the two unknown-class answers through *property syntax* — Callable (MultiplayerSpawner.spawn_function,
+# SceneMultiplayer.auth_callback) and Object (a ray result's collider, 2D and 3D). X12 proved the accessor spelling;
+# this proves the property spelling P5-302 generates takes the same owned channel, dual-channel with GDScript on the
+# same objects: the empty / held / replaced / host-death / released Callable states, the hit / no-hit collider, and the
+# wrong-class whole-call refusal. The held-copy and owned-reference ledgers must balance afterwards.
+func _unknown_class_properties() -> void:
+	var x22_spawner := MultiplayerSpawner.new()
+	var x22_multiplayer := SceneMultiplayer.new()
+	add_child(x22_spawner)
+	var x22_calls := []
+	var x22_ledger_before := _probe()
+	var x22_empty := str(store.call("api_callable_property_read", x22_spawner.get_instance_id(), x22_multiplayer.get_instance_id(), 0))
+	# The engine stores these closures; the retained copy Kotlin reads through the property runs them.
+	x22_spawner.spawn_function = func(data): x22_calls.append("spawn:%s" % data)
+	x22_multiplayer.auth_callback = func(peer_id, data): x22_calls.append("auth:%s:%s" % [peer_id, data])
+	var x22_held := str(store.call("api_callable_property_read", x22_spawner.get_instance_id(), x22_multiplayer.get_instance_id(), 1))
+	x22_spawner.spawn_function = func(data): x22_calls.append("spawn2:%s" % data)
+	x22_multiplayer.auth_callback = func(peer_id, data): x22_calls.append("auth2:%s:%s" % [peer_id, data])
+	var x22_replaced := str(store.call("api_callable_property_read", x22_spawner.get_instance_id(), x22_multiplayer.get_instance_id(), 2))
+	# Write side: Kotlin clears and restores through property syntax; GDScript then calls the restored callable natively.
+	var x22_write := str(store.call("api_callable_property_write", x22_spawner.get_instance_id(), x22_multiplayer.get_instance_id()))
+	x22_spawner.spawn_function.call(99)
+	x22_multiplayer.auth_callback.call(1, 99)
+	# Host-death: a callable bound to a node that is then freed reads invalid and gives its hold back.
+	var x22_target := Node.new()
+	x22_spawner.spawn_function = Callable(x22_target, "get_name")
+	x22_multiplayer.auth_callback = Callable(x22_target, "get_name")
+	var x22_kept := str(store.call("api_callable_property_read", x22_spawner.get_instance_id(), x22_multiplayer.get_instance_id(), 3))
+	x22_target.free()
+	var x22_expired := str(store.call("api_callable_property_read", x22_spawner.get_instance_id(), x22_multiplayer.get_instance_id(), 4))
+	var x22_ledger_after := _probe()
+	print("API_CALLABLE_PROPERTY=", x22_empty, " | ", x22_held, " | ", x22_replaced, " | ", x22_write, " | ", x22_kept, " | ", x22_expired, " calls=", x22_calls)
+	_check(x22_empty == "empty=true", "X22", "the empty Callable properties read %s" % x22_empty)
+	_check(x22_held == "spawn_held=true auth_held=true spawn_ran=true auth_ran=true valid=true", "X22",
+		"the held Callable properties read %s" % x22_held)
+	_check(x22_replaced == "old_spawn=true new_spawn=true old_auth=true new_auth=true fresh_released=true", "X22",
+		"the replaced Callable properties read %s" % x22_replaced)
+	_check(x22_write == "cleared=true restored=true", "X22", "the Callable property write read %s" % x22_write)
+	_check(x22_kept == "kept=true", "X22", "the host-bound Callable properties read %s" % x22_kept)
+	_check(x22_expired == "expired_valid=false released=true again=false", "X22", "the expired Callable properties read %s" % x22_expired)
+	_check(x22_calls == ["spawn:21", "auth:1:21", "spawn:5", "spawn2:5", "auth:1:5", "auth2:1:5", "spawn2:99", "auth2:1:99"],
+		"X22", "the property copies and the native restore called %s" % str(x22_calls))
+	for key in ["cb_held_live=", "owned_live="]:
+		_check(_value(x22_ledger_after, key) == _value(x22_ledger_before, key), "X22",
+			"%s moved %s -> %s across the Callable properties" % [key, _value(x22_ledger_before, key), _value(x22_ledger_after, key)])
+	x22_spawner.free()
+	x22_multiplayer = null
+
+	# Collider 2D: a real ray query that hits a StaticBody2D, the collider read back through property syntax as the
+	# right class (a node, id-only), and a no-hit query answering NIL — each compared with GDScript on the same result.
+	var x22_wall := StaticBody2D.new()
+	x22_wall.position = Vector2(100, 0)
+	var x22_wall_shape := CollisionShape2D.new()
+	var x22_rect := RectangleShape2D.new()
+	x22_rect.size = Vector2(20, 100)
+	x22_wall_shape.shape = x22_rect
+	x22_wall.add_child(x22_wall_shape)
+	add_child(x22_wall)
+	for i in 3:
+		await get_tree().physics_frame
+	var x22_space := get_viewport().find_world_2d().direct_space_state
+	var x22_params := PhysicsRayQueryParameters2D.create(Vector2(0, 0), Vector2(300, 0))
+	var x22_result := PhysicsIntersectRayResult2D.new()
+	var x22_hit := str(store.call("api_collider_property", x22_space.get_instance_id(), x22_params.get_instance_id(), x22_result.get_instance_id(), x22_wall.get_instance_id()))
+	var x22_native_collider = x22_result.collider
+	var x22_miss_params := PhysicsRayQueryParameters2D.create(Vector2(0, 0), Vector2(0, 300))
+	var x22_miss_result := PhysicsIntersectRayResult2D.new()
+	var x22_miss := str(store.call("api_collider_property_miss", x22_space.get_instance_id(), x22_miss_params.get_instance_id(), x22_miss_result.get_instance_id()))
+	print("API_COLLIDER_PROPERTY=", x22_hit, " miss=", x22_miss, " native=", x22_native_collider)
+	_check(x22_hit == "hit=true collider=true", "X22", "the 2D collider property read %s" % x22_hit)
+	_check(x22_native_collider == x22_wall, "X22", "GDScript disagrees with the 2D collider: %s" % str(x22_native_collider))
+	_check(x22_miss == "hit=false nil=true", "X22", "the 2D no-hit collider property read %s" % x22_miss)
+	_check(x22_miss_result.collider == null, "X22", "GDScript disagrees with the 2D no-hit collider")
+
+	# Collider 3D: a dedicated SubViewport owns a World3D so the query is self-contained, the same generated shape.
+	var x22_viewport := SubViewport.new()
+	x22_viewport.own_world_3d = true
+	add_child(x22_viewport)
+	var x22_wall3 := StaticBody3D.new()
+	x22_wall3.position = Vector3(100, 0, 0)
+	var x22_shape3 := CollisionShape3D.new()
+	var x22_box := BoxShape3D.new()
+	x22_box.size = Vector3(20, 100, 100)
+	x22_shape3.shape = x22_box
+	x22_wall3.add_child(x22_shape3)
+	x22_viewport.add_child(x22_wall3)
+	for i in 3:
+		await get_tree().physics_frame
+	var x22_space3 := x22_viewport.find_world_3d().direct_space_state
+	var x22_params3 := PhysicsRayQueryParameters3D.create(Vector3(0, 0, 0), Vector3(300, 0, 0))
+	var x22_result3 := PhysicsIntersectRayResult3D.new()
+	var x22_hit3 := str(store.call("api_collider_property3d", x22_space3.get_instance_id(), x22_params3.get_instance_id(), x22_result3.get_instance_id(), x22_wall3.get_instance_id()))
+	var x22_native3 = x22_result3.collider
+	var x22_miss_params3 := PhysicsRayQueryParameters3D.create(Vector3(0, 0, 0), Vector3(0, 300, 0))
+	var x22_miss_result3 := PhysicsIntersectRayResult3D.new()
+	var x22_miss3 := str(store.call("api_collider_property3d_miss", x22_space3.get_instance_id(), x22_miss_params3.get_instance_id(), x22_miss_result3.get_instance_id()))
+	print("API_COLLIDER_PROPERTY3D=", x22_hit3, " miss=", x22_miss3, " native=", x22_native3)
+	_check(x22_hit3 == "hit=true collider=true", "X22", "the 3D collider property read %s" % x22_hit3)
+	_check(x22_native3 == x22_wall3, "X22", "GDScript disagrees with the 3D collider: %s" % str(x22_native3))
+	_check(x22_miss3 == "hit=false nil=true", "X22", "the 3D no-hit collider property read %s" % x22_miss3)
+	_check(x22_miss_result3.collider == null, "X22", "GDScript disagrees with the 3D no-hit collider")
+
+	# Wrong-class whole-call refusal: a wrapper pointed at an ordinary node, read through the collider property, is
+	# refused by name at the receiver cast — caught inside the Kotlin function, so the boundary ledger stays at 0.
+	var x22_plain := Node.new()
+	var x22_wrong := str(store.call("api_collider_property_wrong", x22_plain.get_instance_id()))
+	print("API_COLLIDER_PROPERTY_WRONG=", x22_wrong)
+	_check(x22_wrong == "refused=true named=true", "X22", "the wrong-class collider property read %s" % x22_wrong)
+	_check(_value(_probe(), "boundary=") == 0.0, "X22", "a property refusal moved the boundary ledger")
+	x22_plain.free()
+	x22_wall.free()
+	x22_viewport.remove_child(x22_wall3)
+	x22_wall3.free()
+	remove_child(x22_viewport)
+	x22_viewport.free()
+	x22_params = null
+	x22_result = null
+	x22_miss_params = null
+	x22_miss_result = null
+	x22_params3 = null
+	x22_result3 = null
+	x22_miss_params3 = null
+	x22_miss_result3 = null
 	await get_tree().process_frame
 
 func _check(condition: bool, case: String, detail: String) -> void:

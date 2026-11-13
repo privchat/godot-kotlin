@@ -3728,17 +3728,19 @@ ACCESSOR_TYPE_GENERATED = {
     ("OpenXRIPBinding", "binding_modifiers"): "var OpenXRIPBinding.bindingModifiers: List<OpenXRActionBindingModifier?>",
     ("OpenXRInteractionProfile", "binding_modifiers"): "var OpenXRInteractionProfile.bindingModifiers: List<OpenXRIPBindingModifier?>",
     ("OpenXRInteractionProfile", "bindings"): "var OpenXRInteractionProfile.bindings: List<OpenXRIPBinding?>",
+    # P5-302 — the four P5-301 left refused. Two `Callable` reads copy the callable into a hold for the ambient
+    # owner (`heldCallable`); two read-only `Object` reads decide the class while the Variant is alive (`ownedObject`,
+    # a physics body is a node answered id-only). `callable_object_property_problems` pins each channel in the bytes.
+    ("MultiplayerSpawner", "spawn_function"): "var MultiplayerSpawner.spawnFunction: godot.scripting.Callable?",
+    ("PhysicsIntersectRayResult2D", "collider"): "val PhysicsIntersectRayResult2D.collider: godot.scripting.GodotObject?",
+    ("PhysicsIntersectRayResult3D", "collider"): "val PhysicsIntersectRayResult3D.collider: godot.scripting.GodotObject?",
+    ("SceneMultiplayer", "auth_callback"): "var SceneMultiplayer.authCallback: godot.scripting.Callable?",
 }
 
-# P5-301 — the ownership refusal is now bounded to the four properties whose answer this side cannot type yet:
-# two `Callable` (a closure needs the P5-302 owner handover) and two `Object` whose class is unknown until read.
-# Every reference counted class the dump names is generated; `refcounted_property_problems` pins that boundary.
-ACCESSOR_TYPE_REFUSED = {
-    ("MultiplayerSpawner", "spawn_function"): "type Callable",
-    ("SceneMultiplayer", "auth_callback"): "type Callable",
-    ("PhysicsIntersectRayResult2D", "collider"): "type Object: the class is unknown, read through the accessor with an owner",
-    ("PhysicsIntersectRayResult3D", "collider"): "type Object: the class is unknown, read through the accessor with an owner",
-}
+# P5-302 closed the last four ownership refusals (two Callable, two read-only Object), so this table is empty.
+# `callable_object_property_problems` pins the four as generated with their read channel. The six properties still
+# skipped are hand-written wrapper members ("already on the hand-written wrapper"), a different reason, not ownership.
+ACCESSOR_TYPE_REFUSED = {}
 
 
 def _accessor_member(report, cls, prop, kind="property"):
@@ -3883,10 +3885,11 @@ def accessor_method_problems(report):
         if now is not None and now["status"] == "skipped" and now["reason"] != member["reason"]:
             problems.append(f"{key[0]}.{key[2]}: skip reason changed from {member['reason']!r} to {now['reason']!r}")
 
-    # P5-301 moved exactly the properties the baseline refused for ownership. The exemption is enumerated from
-    # that baseline by refusal reason, and `refcounted_property_problems` asserts each one's new spelling, element
-    # type and owner read — so this is a named handover between two layers, not a hole in the pin.
-    unlocked = set(refcounted_property_unlocked())
+    # P5-301 moved the 372 properties the baseline refused for reference counted ownership; P5-302 moved the four
+    # it left refused (two Callable, two read-only Object). Both exemptions are enumerated from their archived
+    # baselines by refusal reason, and `refcounted_property_problems` / `callable_object_property_problems` assert
+    # each one's new spelling, element type and owner read — a named handover between layers, not a hole in the pin.
+    unlocked = set(refcounted_property_unlocked()) | set(callable_object_property_unlocked())
     for key, member in sorted(was.items()):
         if key[1] != "property":
             continue
@@ -4025,11 +4028,117 @@ def refcounted_property_problems(report):
                 problems.append(f"{entry['name']}.{member['name']}: still refused for ownership — "
                                 f"the ambient owner reads it")
     baseline_totals = json.loads(ACCESSOR_METHOD_BASELINE.read_text())["totals"]
-    for field, delta in (("propertiesGenerated", REFCOUNTED_PROPERTY_TOTAL),
-                         ("propertiesSkipped", -REFCOUNTED_PROPERTY_TOTAL)):
+    # The grand total carries both proven unlocks: P5-301's 372 reference counted reads and P5-302's four
+    # callable/object reads. Each is enumerated from its own archived baseline, so the sum cannot drift silently.
+    unlock_total = REFCOUNTED_PROPERTY_TOTAL + len(callable_object_property_unlocked())
+    for field, delta in (("propertiesGenerated", unlock_total),
+                         ("propertiesSkipped", -unlock_total)):
         want = baseline_totals[field] + delta
         if report["totals"].get(field) != want:
             problems.append(f"totals.{field} is {report['totals'].get(field)}, expected {want} after the owner read")
+    return problems
+
+
+# P5-302 — the four properties P5-301 left refused: two `Callable` (the read copies the callable into a hold for
+# the ambient owner) and two read-only `Object` whose class is unknown until the answer is read (a physics body is
+# a node, answered id-only; a resource takes a ticket). Both channels already existed on the accessor side; P5-302
+# routes property syntax through them. The denominator is enumerated from the P5-301 after-report by refusal reason,
+# so this layer cannot agree with a generator that quietly dropped one of them.
+CALLABLE_OBJECT_BASELINE = ROOT / "logs/qoder-parity/p5301-coverage-after.json"
+CALLABLE_OBJECT_PROPERTY_REASONS = (
+    "type Callable",
+    "type Object: the class is unknown, read through the accessor with an owner",
+)
+CALLABLE_OBJECT_PROPERTY_TOTAL = 4
+CALLABLE_OBJECT_PROPERTY_READS = {"heldCallable": 2, "ownedObject": 2}
+CALLABLE_OBJECT_PROPERTY_SPELLINGS = {
+    ("MultiplayerSpawner", "spawn_function"): "var MultiplayerSpawner.spawnFunction: godot.scripting.Callable?",
+    ("SceneMultiplayer", "auth_callback"): "var SceneMultiplayer.authCallback: godot.scripting.Callable?",
+    ("PhysicsIntersectRayResult2D", "collider"): "val PhysicsIntersectRayResult2D.collider: godot.scripting.GodotObject?",
+    ("PhysicsIntersectRayResult3D", "collider"): "val PhysicsIntersectRayResult3D.collider: godot.scripting.GodotObject?",
+}
+# The channel each read must take, pinned by what the answer is: a Callable is copied into a hold, an Object is
+# decided while the Variant is alive. A reference counted `ownedRef` here would be the wrong handover.
+CALLABLE_OBJECT_PROPERTY_CHANNEL = {
+    ("MultiplayerSpawner", "spawn_function"): "heldCallable",
+    ("SceneMultiplayer", "auth_callback"): "heldCallable",
+    ("PhysicsIntersectRayResult2D", "collider"): "ownedObject",
+    ("PhysicsIntersectRayResult3D", "collider"): "ownedObject",
+}
+
+
+def callable_object_property_unlocked():
+    """The four callable/object properties the P5-301 after-report refused, enumerated from it by reason."""
+    baseline = json.loads(CALLABLE_OBJECT_BASELINE.read_text())
+    unlocked = {}
+    for entry in baseline["classes"]:
+        for member in entry["members"]:
+            if member["kind"] != "property" or member["status"] != "skipped":
+                continue
+            if (member["reason"] or "") in CALLABLE_OBJECT_PROPERTY_REASONS:
+                unlocked[(entry["name"], member["name"])] = member["reason"]
+    return unlocked
+
+
+def callable_object_property_problems(report):
+    """P5-302 — each callable/object property takes its read for the ambient owner through its own channel.
+
+    The report pins the spelling; the emitted bytes pin the channel. A Callable read must copy into a hold
+    (`heldCallable`), an Object read must decide the class while the Variant is alive (`ownedObject`), and both
+    must name `ScriptOwner.require()` rather than a bare Variant read or a reference counted `ownedRef` lease.
+    """
+    problems = []
+    unlocked = callable_object_property_unlocked()
+    if len(unlocked) != CALLABLE_OBJECT_PROPERTY_TOTAL:
+        problems.append(f"the baseline names {len(unlocked)} callable/object refusals, "
+                        f"expected {CALLABLE_OBJECT_PROPERTY_TOTAL}")
+    if set(unlocked) != set(CALLABLE_OBJECT_PROPERTY_SPELLINGS):
+        problems.append(f"the unlocked callable/object set {sorted(unlocked)} does not match the pinned "
+                        f"spellings {sorted(CALLABLE_OBJECT_PROPERTY_SPELLINGS)}")
+    listed = {(entry["name"], member["kind"], member["name"]): member
+              for entry in report["classes"] for member in entry["members"]}
+    wrappers = {entry["name"]: entry["wrapperKind"] for entry in report["classes"]}
+    reads = dict.fromkeys(CALLABLE_OBJECT_PROPERTY_READS, 0)
+    for (cls, prop), spelling in sorted(CALLABLE_OBJECT_PROPERTY_SPELLINGS.items()):
+        member = listed.get((cls, "property", prop))
+        if member is None:
+            problems.append(f"{cls}.{prop}: the report no longer lists the unlocked property")
+            continue
+        if member["status"] != "generated":
+            problems.append(f"{cls}.{prop}: {member['status']} ({member['reason']}), expected the owner read")
+            continue
+        if member["kotlin"] != spelling:
+            problems.append(f"{cls}.{prop}: declared {member['kotlin']!r}, expected {spelling!r}")
+        declaration = spelling
+        if wrappers[cls] == "class":
+            head, rest = declaration.split(" ", 1)
+            declaration = head + " " + rest.split(".", 1)[1]
+        lines = (GENERATED_API / f"engine-{cls.lower()}.kt").read_text().splitlines()
+        start = next((i for i, line in enumerate(lines) if line.strip().startswith(declaration)), None)
+        if start is None:
+            problems.append(f"{cls}.{prop}: engine-{cls.lower()}.kt does not contain `{declaration}`")
+            continue
+        getter = next((line for line in lines[start + 1:start + 4] if line.strip().startswith("get()")), None)
+        if getter is None:
+            problems.append(f"{cls}.{prop}: the emitted property has no `get()` to take a lease in")
+            continue
+        if "godot.binding.ScriptOwner.require()" not in getter:
+            problems.append(f"{cls}.{prop}: the read takes no lease for the ambient owner — {getter.strip()}")
+        channel = CALLABLE_OBJECT_PROPERTY_CHANNEL[(cls, prop)]
+        call = re.search(r"EngineCall\.(\w+)\(", getter)
+        name = call.group(1) if call else None
+        if name != channel:
+            problems.append(f"{cls}.{prop}: the read calls {name!r}, expected {channel}")
+        elif name in reads:
+            reads[name] += 1
+    for name, want in sorted(CALLABLE_OBJECT_PROPERTY_READS.items()):
+        if reads[name] != want:
+            problems.append(f"{reads[name]} properties read through {name}, expected {want}")
+    for entry in report["classes"]:
+        for member in entry["members"]:
+            if (member["kind"] == "property" and member["status"] == "skipped"
+                    and (member["reason"] or "") in CALLABLE_OBJECT_PROPERTY_REASONS):
+                problems.append(f"{entry['name']}.{member['name']}: still refused — the ambient owner reads it")
     return problems
 
 
@@ -4253,15 +4362,14 @@ def verify_coverage():
          "declared 'var Camera2D.customViewport: Viewport?', expected 'var Camera2D.customViewport: Node?'"),
         ("swallowed-accessor", lambda r: _accessor_method(r, "GLTFState", "get_buffers").update(
             status="coveredByProperty", reason="covered by property buffers"), "keeps its pair"),
-        # P5-301 generated the 20 that used to be refused, so the refusal branch is now proved on the four that
-        # stay refused. Both already carried their refusal in the baseline, so a before/after run cannot prove the
-        # gate reads them; these mutations can.
-        ("unrefused-ownership", lambda r: _accessor_member(r, "MultiplayerSpawner", "spawn_function").update(
-            status="generated", reason=None, kotlin="var MultiplayerSpawner.spawnFunction: godot.scripting.Callable?"),
-         "expected the ownership refusal"),
-        ("unrefused-unknown-object", lambda r: _accessor_member(r, "PhysicsIntersectRayResult2D", "collider").update(
-            status="generated", reason=None, kotlin="var PhysicsIntersectRayResult2D.collider: godot.scripting.GodotObject?"),
-         "expected the ownership refusal"),
+        # P5-302 generated the four P5-301 left refused, so the ownership-refusal branch is empty. These prove the
+        # gate reads the newly-generated spelling: widening the Callable answer and losing the read-only `val`.
+        ("callable-widened", lambda r: _accessor_member(r, "MultiplayerSpawner", "spawn_function").update(
+            kotlin="var MultiplayerSpawner.spawnFunction: Any?"),
+         "expected 'var MultiplayerSpawner.spawnFunction: godot.scripting.Callable?'"),
+        ("collider-readonly-lost", lambda r: _accessor_member(r, "PhysicsIntersectRayResult2D", "collider").update(
+            kotlin="var PhysicsIntersectRayResult2D.collider: godot.scripting.GodotObject?"),
+         "expected 'val PhysicsIntersectRayResult2D.collider: godot.scripting.GodotObject?'"),
         # One of the 20 P5-301 unlocked: the element class must survive, not widen to Any?.
         ("unlocked-element-widened", lambda r: _accessor_member(r, "GLTFState", "accessors").update(
             kotlin="var GLTFState.accessors: List<Any?>"),
@@ -4396,6 +4504,77 @@ def verify_coverage():
             collider.write_bytes(collider_bytes)
     finally:
         collider.write_bytes(collider_bytes)
+
+    # P5-302 — the four callable/object properties P5-301 left refused, each named with the channel its read takes.
+    # The denominator is enumerated from the P5-301 after-report by refusal reason, so it cannot shrink to agree.
+    co_problems = callable_object_property_problems(report)
+    if co_problems:
+        raise RuntimeError("verify-coverage/callable-object-property: " + "; ".join(co_problems[:4]))
+    print(f"verify-coverage/callable-object-property: {CALLABLE_OBJECT_PROPERTY_TOTAL} callable/object properties read "
+          f"through the ambient owner (heldCallable={CALLABLE_OBJECT_PROPERTY_READS['heldCallable']}, "
+          f"ownedObject={CALLABLE_OBJECT_PROPERTY_READS['ownedObject']})")
+    evidence["callableObjectProperty"] = {"unlocked": CALLABLE_OBJECT_PROPERTY_TOTAL,
+                                          "reads": dict(CALLABLE_OBJECT_PROPERTY_READS)}
+    for step, mutate, expected in (
+        ("refused-again", lambda r: _accessor_member(r, "SceneMultiplayer", "auth_callback").update(
+            status="skipped", reason="type Callable", kotlin=None),
+         "expected the owner read"),
+        ("callable-widened", lambda r: _accessor_member(r, "MultiplayerSpawner", "spawn_function").update(
+            kotlin="var MultiplayerSpawner.spawnFunction: Any?"),
+         "expected 'var MultiplayerSpawner.spawnFunction: godot.scripting.Callable?'"),
+        # The last key in sorted order: a gate that sampled the head of the list would miss this one.
+        ("collider-readonly-lost", lambda r: _accessor_member(r, "PhysicsIntersectRayResult3D", "collider").update(
+            kotlin="var PhysicsIntersectRayResult3D.collider: godot.scripting.GodotObject?"),
+         "expected 'val PhysicsIntersectRayResult3D.collider: godot.scripting.GodotObject?'"),
+        ("dropped-property", lambda r: _drop_property(r, "PhysicsIntersectRayResult2D", "collider"),
+         "no longer lists the unlocked property"),
+        # The bucket is empty after P5-302, so a before/after run cannot prove the gate reads it. Putting an
+        # unrelated property back into it can.
+        ("refusal-bucket-returns", lambda r: _accessor_member(r, "Label", "text").update(
+            status="skipped", reason="type Callable", kotlin=None),
+         "still refused"),
+    ):
+        mutated = json.loads(json.dumps(report))
+        mutate(mutated)
+        caught = [problem for problem in callable_object_property_problems(mutated) if expected in problem]
+        if not caught:
+            raise RuntimeError(f"verify-coverage/callable-object-property/{step}: the mutation was not caught")
+        print(f"verify-coverage/callable-object-property/{step}: caught — {caught[0][:150]}")
+
+    # The channel lives in the emitted bytes, not in the report, so a report mutation cannot reach it. These two
+    # edit the generated source and are restored afterwards: dropping the ambient owner, and rerouting an Object
+    # read through the reference counted `ownedRef` lease instead of `ownedObject`.
+    spawner = GENERATED_API / "engine-multiplayerspawner.kt"
+    spawner_bytes = spawner.read_bytes()
+    callable_read = ('EngineCall.heldCallable(godot.binding.ScriptOwner.require(), instanceId, '
+                     '"MultiplayerSpawner", "get_spawn_function"')
+    result2d = GENERATED_API / "engine-physicsintersectrayresult2d.kt"
+    result2d_bytes = result2d.read_bytes()
+    object_read = ('EngineCall.ownedObject(godot.binding.ScriptOwner.require(), instanceId, '
+                   '"PhysicsIntersectRayResult2D", "get_collider"')
+    try:
+        for step, path, original, needle, replacement, expected in (
+            ("owner-dropped", spawner, spawner_bytes, callable_read,
+             'EngineCall.heldCallable(this, instanceId, "MultiplayerSpawner", "get_spawn_function"',
+             "takes no lease for the ambient owner"),
+            ("read-rerouted", result2d, result2d_bytes, object_read,
+             'EngineCall.ownedRef(godot.binding.ScriptOwner.require(), instanceId, '
+             '"PhysicsIntersectRayResult2D", "get_collider"',
+             "expected ownedObject"),
+        ):
+            text = original.decode()
+            if needle not in text:
+                raise RuntimeError(f"verify-coverage/callable-object-property/{step}: {path.name} no longer reads "
+                                   f"through the ambient owner, so the negative has nothing to mutate")
+            path.write_text(text.replace(needle, replacement, 1))
+            caught = [problem for problem in callable_object_property_problems(report) if expected in problem]
+            if not caught:
+                raise RuntimeError(f"verify-coverage/callable-object-property/{step}: the mutation was not caught")
+            print(f"verify-coverage/callable-object-property/{step}: caught — {caught[0][:150]}")
+            path.write_bytes(original)
+    finally:
+        spawner.write_bytes(spawner_bytes)
+        result2d.write_bytes(result2d_bytes)
 
     # P5-301 — the ambient owner has to be mounted at every boundary that runs the author's code, including the ones
     # no probe can reach. Each enumerated site gets its own negative in the real source: the mount naming it is
