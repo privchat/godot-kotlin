@@ -1,0 +1,11 @@
+lifecycle-probe: passed
+physics-virtuals-probe: passed
+query-probe: passed
+game-probe: passed
+null-slot-probe: passed
+lifecycle_probe: C# exit 0 LIFECYCLE_RESULT failures=0 | Kotlin passed | same 8, C#-only 0, Kotlin-only 0
+physics_virtuals_probe: C# exit 0 PHYSICS_VIRTUALS_RESULT failures=0 | Kotlin passed | same 7, C#-only 0, Kotlin-only 0
+query_probe: C# exit 0 QUERY_RESULT failures=0 | Kotlin passed | same 10, C#-only 0, Kotlin-only 0
+game_probe: C# exit 0 GAME_RESULT failures=0 | Kotlin passed | same 6, C#-only 0, Kotlin-only 0
+null_slot_probe: C# exit 0 NULL_SLOT_RESULT failures=0 | Kotlin passed | same 4, C#-only 5, Kotlin-only 5
+CSHARP_REFERENCE passed -> /private/tmp/godot-p5307-final.3QWJMZ3t/logs/development/csharp-reference.json

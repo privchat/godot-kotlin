@@ -1,0 +1,160 @@
+{
+  "tested_commit": "9952d89b63aebcee7c89818ae409af7f65cf09bc",
+  "engine": "Godot 4.8-beta2 official cafc17a19, macOS arm64",
+  "ci": {
+    "commit": "9952d89b63aebcee7c89818ae409af7f65cf09bc",
+    "steps": [
+      {
+        "command": "dev.py setup --from {tools}",
+        "exit": 0,
+        "seconds": 3,
+        "log": "logs/development/p5-307-signoff/ci-dev-setup.log"
+      },
+      {
+        "command": "dev.py build",
+        "exit": 0,
+        "seconds": 94,
+        "log": "logs/development/p5-307-signoff/ci-dev-build.log"
+      },
+      {
+        "command": "dev.py verify-native-only",
+        "exit": 0,
+        "seconds": 65,
+        "log": "logs/development/p5-307-signoff/ci-dev-verify-native-only.log"
+      },
+      {
+        "command": "dev.py check --headless",
+        "exit": 0,
+        "seconds": 2894,
+        "log": "logs/development/p5-307-signoff/ci-dev-check.log"
+      },
+      {
+        "command": "dev.py export-macos",
+        "exit": 0,
+        "seconds": 58,
+        "log": "logs/development/p5-307-signoff/ci-dev-export-macos.log"
+      },
+      {
+        "command": "dev.py export-macos-release",
+        "exit": 0,
+        "seconds": 226,
+        "log": "logs/development/p5-307-signoff/ci-dev-export-macos-release.log"
+      },
+      {
+        "command": "demo.py check --headless",
+        "exit": 0,
+        "seconds": 72,
+        "log": "logs/development/p5-307-signoff/ci-demo-check.log"
+      }
+    ],
+    "mode": "headless",
+    "window_checks_skipped": true,
+    "passed": true
+  },
+  "total_step_seconds": 3412,
+  "exports": {
+    "same_pck_sha256": "9646526bedaa44442d03386c67acba68ca4422c4bacb5ef102d71ecf6d625a11",
+    "packed_kotlin_sources": 0,
+    "probes_per_variant": 28,
+    "debug_library_sha256": "ed947658f8b79251fb70bfee4004b9d8bdfc1b041227de8480fd26ea17cdd07b",
+    "release_library_sha256": "98a4f147c6db3704b72ef065651a5895b9ebc6f6f7ce5348498a88b50dac3073",
+    "all_failures_zero": true,
+    "callables_balanced": true,
+    "cleanup_cells_zero": true
+  },
+  "csharp_null_slot": {
+    "historical_shared_lines": 31,
+    "shared_lines": 4,
+    "per_language_differences": 5
+  },
+  "artifacts": {
+    "ci-dev-setup.log": {
+      "path": "logs/development/p5-307-signoff/ci-dev-setup.log",
+      "sha256": "ea8696812b3c502a658b79777e63706b41e1da0c003a7854898a978e6a5dde3a"
+    },
+    "ci-dev-build.log": {
+      "path": "logs/development/p5-307-signoff/ci-dev-build.log",
+      "sha256": "83b61a8c2c4bf8f6c9740d78bde59c4873b6a35a5cfc7ee40a3a555a9b309e21"
+    },
+    "ci-dev-verify-native-only.log": {
+      "path": "logs/development/p5-307-signoff/ci-dev-verify-native-only.log",
+      "sha256": "7064e25c431e95f3ceeb43db40c3306b4f83e1424c2c7156357703639db07cd0"
+    },
+    "ci-dev-check.log": {
+      "path": "logs/development/p5-307-signoff/ci-dev-check.log",
+      "sha256": "36838b0fb596ba4a8f2e39c3918ad202807d795db41d70549b910d65118ed197"
+    },
+    "ci-dev-export-macos.log": {
+      "path": "logs/development/p5-307-signoff/ci-dev-export-macos.log",
+      "sha256": "6fe082151a9444918c104083a6c569d82599628c304c3170ac5328a9a6eaecfe"
+    },
+    "ci-dev-export-macos-release.log": {
+      "path": "logs/development/p5-307-signoff/ci-dev-export-macos-release.log",
+      "sha256": "a889352a977912a5d6c5c18ecd4e2044223ba0442711af06c300cb97a7ab8748"
+    },
+    "ci-demo-check.log": {
+      "path": "logs/development/p5-307-signoff/ci-demo-check.log",
+      "sha256": "da9678f029357759b8b5b5c3a1da630cba5b655bbcbae822879d7884863e1a30"
+    },
+    "editor-index-selection.json": {
+      "path": "logs/development/p5-307-signoff/editor-index-selection.json",
+      "sha256": "f497bfe828a18f5d3b92fe8d34519a9576eae6c79a51a9d57cc86870e6fe72af"
+    },
+    "kcompilercompletion.log": {
+      "path": "logs/development/p5-307-signoff/kcompilercompletion.log",
+      "sha256": "aeae89d478018f30375441b5c0c133ce3bd21608ff9d4bcef6b83655c532acfe"
+    },
+    "macos-export.json": {
+      "path": "logs/development/p5-307-signoff/macos-export.json",
+      "sha256": "9d2c1e3a4521d6054dcbe1a66e8ddcc4f7aef8e2982546bc3c3e2eb39b318cdb"
+    },
+    "macos-release-export.json": {
+      "path": "logs/development/p5-307-signoff/macos-release-export.json",
+      "sha256": "fa709521f194376d752e2a95988246d9831b23378a2b6afb0abb21926f786be0"
+    },
+    "macos-product-extension_virtuals_probe.log": {
+      "path": "logs/development/p5-307-signoff/macos-product-extension_virtuals_probe.log",
+      "sha256": "1d2b9864c019933c918be7ca0e833f1a34eb3b9d0f573c40d032af35897dab40"
+    },
+    "macos-release-product-extension_virtuals_probe.log": {
+      "path": "logs/development/p5-307-signoff/macos-release-product-extension_virtuals_probe.log",
+      "sha256": "e39b674940f4f3e3af9df4219b61d18374a134d116759b76a9d20b89dd1aa0b9"
+    },
+    "null-slot-probe.log": {
+      "path": "logs/development/p5-307-signoff/null-slot-probe.log",
+      "sha256": "e2216fdc94b76d6cb7d2f741b26625247c6008ed476d7e5c5aa654fe373f3109"
+    },
+    "macos-product-null_slot_probe.log": {
+      "path": "logs/development/p5-307-signoff/macos-product-null_slot_probe.log",
+      "sha256": "e45220a2a34c695c841557c91d5fe896073909a2178468c832e0a2102cd37599"
+    },
+    "macos-release-product-null_slot_probe.log": {
+      "path": "logs/development/p5-307-signoff/macos-release-product-null_slot_probe.log",
+      "sha256": "ba2a8800e2adb4cfe25c40de2310967b8241a1d89e2dfe47980bec1177b7cf61"
+    },
+    "csharp-reference.json": {
+      "path": "logs/development/p5-307-signoff/csharp-reference.json",
+      "sha256": "8a28f9574715639eefe313a3ef740fbf97c68e979523f4d11236d5f562ac9fb7"
+    },
+    "csharp-reference-codesign.log": {
+      "path": "logs/development/p5-307-signoff/csharp-reference-codesign.log",
+      "sha256": "d6de47d9c6432f030fbc7900451c2e4a0995a3620195351d7d79a8402f8112b8"
+    },
+    "csharp-reference-build.log": {
+      "path": "logs/development/p5-307-signoff/csharp-reference-build.log",
+      "sha256": "52b6caa68111409e960010f70dfdaab546ba8bedb3e0963e439a863f263110fb"
+    },
+    "csharp-reference-null_slot_probe.log": {
+      "path": "logs/development/p5-307-signoff/csharp-reference-null_slot_probe.log",
+      "sha256": "8afde56b3b131c81d65393d8d7881cc131dcf34c6710f9c6629db5d4a7eb8092"
+    },
+    "p5307-ci-9952d89b.log": {
+      "path": "logs/development/p5-307-signoff/p5307-ci-9952d89b.log",
+      "sha256": "7a540351f48b94adedddc0532f8992f3feb5a77f2fa94d684a7dc95d35f8c767"
+    },
+    "p5307-csharp-9952d89b.log": {
+      "path": "logs/development/p5-307-signoff/p5307-csharp-9952d89b.log",
+      "sha256": "0eb15890035f17cad088aa8214984797daaa295b49416a02621a53b71aa8ab4c"
+    }
+  }
+}
