@@ -1,0 +1,1169 @@
+[godot-kotlin] entry ok, godot=Godot Engine v4.8.beta2.official
+Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
+
+[godot-kotlin] abi witness: ObjectID=8 CaretInfo=40 variant=24 slot=32 real_t=float
+[godot-kotlin] registered NativeHello
+[godot-kotlin] registered NativeNode2D : Node2D
+[godot-kotlin] registered NativeCounter : RefCounted
+[godot-kotlin] registered NativeSprite : Sprite2D
+[godot-kotlin] registered KotlinScriptLanguage : ScriptLanguageExtension
+[godot-kotlin] language registered as 'Kotlin' (extension 'kt')
+[godot-kotlin] registered KotlinScript : ScriptExtension
+[godot-kotlin] KotlinScript registered (parent ScriptExtension), base script probe unavailable
+[godot-kotlin] registered KotlinFormatLoader : ResourceFormatLoader
+[godot-kotlin] KotlinFormatLoader registered (parent ResourceFormatLoader)
+[godot-kotlin] registered KotlinFormatSaver : ResourceFormatSaver
+[godot-kotlin] automatic Kotlin resource loader started
+PROBE_REQUEST channel=env scene=extension_virtuals_probe
+EXTENSION_STYLE script=KotlinStyleBox draws=true rects=30x20,80x40 canvas=true minimum=true minimum=(30.0, 20.0) mask=[true, false] plain=(0.0, 0.0)/true
+EXTENSION_FX script=KotlinCharFx glyphs=true max_index=3 gdscript_max_index=3 untagged=script=KotlinCharFx glyphs=false max_index=-1 effect_bbcode=kfx
+EXTENSION_CURSOR script=CursorControl asks=true last=10,10 native=2
+EXTENSION_GATE script=GateContainer asks=4 open=false presses_after_open=1 after_closed=1
+EXTENSION_ANIM script=KotlinAnimNode processed=true
+EXTENSION_ASTAR stock=[1099511627776, 1099511627777, 1099511627779] weighted=[1099511627776, 1099511627778, 1099511627779] filtered=[1099511627776, 1099511627777, 1099511627779] restored=[1099511627776, 1099511627778, 1099511627779] estimated=true penalized=true rejected=true
+EXTENSION_ASTAR_GRID stock=[(-2, 0), (-1, 0), (0, 0)] weighted=[(-2, 0), (-2, -1), (-1, -1), (0, -1), (0, 0)] estimated=true penalized=true
+ERROR: Error calling method from 'callv': 'MultiplayerPeerExtension(kotlin_packet_peer.kt)::kotlin_echo_packet': Cannot convert argument 1 from PackedInt32Array to PackedByteArray.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _packed_virtuals (res://scene/extension_virtuals_probe.gd:93)
+       [1] _run (res://scene/extension_virtuals_probe.gd:3176)
+       [2] _frames (res://scene/extension_virtuals_probe.gd:21)
+EXTENSION_PACKED packets=true bytes=[255, 128, 1, 0] ids=[1, 2147483647] refused=true geometry=true path=[(-10.0, 2.0), (-10.0, 13.0), (7.0, 13.0)]
+EXTENSION_MULTIPLAYER poll=true config=true rpc=true held=true replaced=true cleared=true owner_released=true
+ERROR: Error calling method from 'callv': 'ImageFormatLoaderExtension(kotlin_image_format_loader.kt)::kotlin_echo_flags': Cannot convert argument 1 from float to int.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _image_loader (res://scene/extension_virtuals_probe.gd:219)
+       [1] _run (res://scene/extension_virtuals_probe.gd:3178)
+       [2] _frames (res://scene/extension_virtuals_probe.gd:21)
+EXTENSION_ENGINE_ENUMS flags=true refused=true flag_metadata=true error_metadata=true
+ERROR: Error calling method from 'callv': 'ImageFormatLoaderExtension(kotlin_image_format_loader.kt)::kotlin_optional_flags': Cannot convert argument 1 from String to int.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _enum_defaults (res://scene/extension_virtuals_probe.gd:177)
+       [1] _image_loader (res://scene/extension_virtuals_probe.gd:225)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3178)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'ImageFormatLoaderExtension(kotlin_image_format_loader.kt)::kotlin_nullable_default_flags': Cannot convert argument 1 from String to int.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _enum_defaults (res://scene/extension_virtuals_probe.gd:182)
+       [1] _image_loader (res://scene/extension_virtuals_probe.gd:225)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3178)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+EXTENSION_BITFIELD_METHOD_DEFAULTS combined=true explicit_nil=true rejected=true script_meta=true object_meta=true
+EXTENSION_ENUM_DEFAULTS defaults=true nullable=true rejected=true script_meta=true object_meta=true
+ERROR: Error loading image: 'user://p5-231-bad-8801.kpix'.
+   at: load_image (core/io/image_loader.cpp:102)
+   GDScript backtrace (most recent call first):
+       [0] _image_loader (res://scene/extension_virtuals_probe.gd:237)
+       [1] _run (res://scene/extension_virtuals_probe.gd:3178)
+       [2] _frames (res://scene/extension_virtuals_probe.gd:21)
+EXTENSION_IMAGE_LOADER unavailable=true held=true decoded=true rejected=true borrowed=true removed=true reinstalled=true counted=true freed=true fixtures_removed=true
+EXTENSION_AUDIO_STREAM_PARAMETERS defaults=true listed=true edited=true removed=true refused=true limits=true dispatched=true cleaned=true
+ERROR: Error calling method from 'callv': 'AnimationNodeExtension(kotlin_animation_extension.kt)::kotlin_echo_float64': Cannot convert argument 1 from PackedFloat32Array to PackedFloat64Array.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _packed_animation_and_xr (res://scene/extension_virtuals_probe.gd:374)
+       [1] _run (res://scene/extension_virtuals_probe.gd:3180)
+       [2] _frames (res://scene/extension_virtuals_probe.gd:21)
+EXTENSION_PACKED_WIDE playback=true timing=true refused=true area=true projection=true snapshots=true
+EXTENSION_RESOURCE packed=true setup=true rid=true reset=true path=true released=true
+EXTENSION_INT_KEY_ENUM_EXPORT defaults=true detached=true rejected=true method=true released=true persisted=true cleaned=true
+EXTENSION_INT_KEY_NULLABLE_ENUM_EXPORT defaults=true detached=true rejected=true method=true released=true persisted=true cleaned=true
+EXTENSION_STRING_KEY_NULLABLE_ENUM_EXPORT defaults=true detached=true rejected=true method=true released=true persisted=true cleaned=true
+EXTENSION_NULLABLE_ENUM_LIST_EXPORT defaults=true detached=true rejected=true method=true released=true persisted=true cleaned=true
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_longs': Cannot convert argument 1 from Array to Array.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _nullable_integer_collections (res://scene/extension_virtuals_probe.gd:970)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2849)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_long_names': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _nullable_integer_collections (res://scene/extension_virtuals_probe.gd:971)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2849)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_long_indices': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _nullable_integer_collections (res://scene/extension_virtuals_probe.gd:972)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2849)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+EXTENSION_NULLABLE_LONG_COLLECTIONS defaults=true detached=true methods=true rejected=true released=true persisted=true cleaned=true
+EXTENSION_EXACT_INT64_LIST storage_only=true defaults=true exact=true
+EXTENSION_EXACT_INT64_STRING_MAP storage_only=true defaults=true exact=true
+EXTENSION_EXACT_INT64_KEY_MAP storage_only=true defaults=true exact=true
+EXTENSION_EXACT_INT64_ROWS storage_only=true defaults=true exact=true
+EXTENSION_EXACT_INT64_ENUM_LISTS storage_only=true defaults=true exact=true typed=true
+EXTENSION_EXACT_INT64_ENUM_MAPS storage_only=true defaults=true exact=true typed=true refused=true
+EXTENSION_EXACT_INT64_ENUM_KEY_MAPS storage_only=true defaults=true exact=true typed=true refused=true
+EXTENSION_EXACT_INT64_ENUM_ROWS storage_only=true defaults=true exact=true typed=true methods=true detached=true refused=true
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_echo_nonnull_enum_rows': Cannot convert argument 1 from Array to Array.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _nonnull_enum_rows_export_runtime (res://scene/extension_virtuals_probe.gd:887)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2858)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+EXTENSION_NONNULL_ENUM_ROWS storage_only=true defaults=true exact=true methods=true detached=true refused=true persisted=true cleaned=true
+EXTENSION_NULLABLE_VALUE_ROWS storage_only=true defaults=true exact=true methods=true detached=true refused=true
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_doubles': Cannot convert argument 1 from Array to Array.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _nullable_double_collections (res://scene/extension_virtuals_probe.gd:1023)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2860)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_double_names': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _nullable_double_collections (res://scene/extension_virtuals_probe.gd:1024)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2860)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+EXTENSION_NULLABLE_DOUBLE_COLLECTIONS defaults=true detached=true methods=true rejected=true released=true persisted=true cleaned=true
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_double_indices': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _int_key_nullable_double_collections (res://scene/extension_virtuals_probe.gd:1072)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2861)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+EXTENSION_INT_KEY_NULLABLE_DOUBLE_MAP defaults=true detached=true methods=true rejected=true released=true persisted=true cleaned=true
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_booleans': Cannot convert argument 1 from Array to Array.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _nullable_boolean_collections (res://scene/extension_virtuals_probe.gd:1125)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2862)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_boolean_names': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _nullable_boolean_collections (res://scene/extension_virtuals_probe.gd:1126)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2862)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_boolean_indices': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _nullable_boolean_collections (res://scene/extension_virtuals_probe.gd:1127)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2862)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+EXTENSION_NULLABLE_BOOLEAN_COLLECTIONS defaults=true detached=true methods=true rejected=true released=true persisted=true cleaned=true
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_strings': Cannot convert argument 1 from Array to Array.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _nullable_string_collections (res://scene/extension_virtuals_probe.gd:1186)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2863)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_string_names': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _nullable_string_collections (res://scene/extension_virtuals_probe.gd:1187)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2863)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_string_indices': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _nullable_string_collections (res://scene/extension_virtuals_probe.gd:1188)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2863)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+EXTENSION_NULLABLE_STRING_COLLECTIONS defaults=true detached=true methods=true normalized=true rejected=true released=true persisted=true cleaned=true
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_string_names_list': Cannot convert argument 1 from Array to Array.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _nullable_string_name_collections (res://scene/extension_virtuals_probe.gd:1248)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2864)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_string_name_values': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _nullable_string_name_collections (res://scene/extension_virtuals_probe.gd:1249)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2864)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_string_name_indices': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _nullable_string_name_collections (res://scene/extension_virtuals_probe.gd:1250)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2864)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+EXTENSION_NULLABLE_STRING_NAME_COLLECTIONS defaults=true detached=true methods=true rejected=true released=true persisted=true cleaned=true
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_node_paths': Cannot convert argument 1 from Array to Array.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _nullable_node_path_collections (res://scene/extension_virtuals_probe.gd:1313)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2865)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_node_path_names': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _nullable_node_path_collections (res://scene/extension_virtuals_probe.gd:1314)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2865)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_node_path_indices': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _nullable_node_path_collections (res://scene/extension_virtuals_probe.gd:1315)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2865)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+EXTENSION_NULLABLE_NODE_PATH_COLLECTIONS defaults=true detached=true methods=true rejected=true released=true persisted=true cleaned=true
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_vector2s': Cannot convert argument 1 from Array to Array.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _nullable_vector2_collections (res://scene/extension_virtuals_probe.gd:1378)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2866)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_vector2_names': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _nullable_vector2_collections (res://scene/extension_virtuals_probe.gd:1379)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2866)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_vector2_indices': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _nullable_vector2_collections (res://scene/extension_virtuals_probe.gd:1380)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2866)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+EXTENSION_NULLABLE_VECTOR2_COLLECTIONS defaults=true detached=true methods=true rejected=true released=true persisted=true cleaned=true
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_vector2is': Cannot convert argument 1 from Array to Array.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _nullable_vector2i_collections (res://scene/extension_virtuals_probe.gd:1443)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2867)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_vector2i_names': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _nullable_vector2i_collections (res://scene/extension_virtuals_probe.gd:1444)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2867)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_vector2i_indices': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _nullable_vector2i_collections (res://scene/extension_virtuals_probe.gd:1445)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2867)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+EXTENSION_NULLABLE_VECTOR2I_COLLECTIONS defaults=true detached=true methods=true rejected=true released=true persisted=true cleaned=true
+ERROR: Error calling method from 'callv': 'GLTFDocumentExtension(kotlin_gltf_extension.kt)::_import_node': Cannot convert argument 3 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _gltf_import_node (res://scene/extension_virtuals_probe.gd:1499)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2868)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'GLTFDocumentExtension(kotlin_gltf_extension.kt)::_import_node': Cannot convert argument 3 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _gltf_import_node (res://scene/extension_virtuals_probe.gd:1499)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2868)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'GLTFDocumentExtension(kotlin_gltf_extension.kt)::_import_node': Cannot convert argument 3 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _gltf_import_node (res://scene/extension_virtuals_probe.gd:1499)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2868)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'GLTFDocumentExtension(kotlin_gltf_extension.kt)::_import_node': Cannot convert argument 3 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _gltf_import_node (res://scene/extension_virtuals_probe.gd:1499)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2868)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'GLTFDocumentExtension(kotlin_gltf_extension.kt)::_import_node': Cannot convert argument 3 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _gltf_import_node (res://scene/extension_virtuals_probe.gd:1499)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2868)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+EXTENSION_GLTF_IMPORT_NODE exact=true gated=true unregistered=true detached=true refused=true cleaned=true
+ERROR: Error calling method from 'callv': 'GLTFDocumentExtension(kotlin_gltf_extension.kt)::_parse_node_extensions': Cannot convert argument 3 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _gltf_parse_node_extensions (res://scene/extension_virtuals_probe.gd:1555)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2869)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'GLTFDocumentExtension(kotlin_gltf_extension.kt)::_parse_node_extensions': Cannot convert argument 3 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _gltf_parse_node_extensions (res://scene/extension_virtuals_probe.gd:1555)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2869)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'GLTFDocumentExtension(kotlin_gltf_extension.kt)::_parse_node_extensions': Cannot convert argument 3 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _gltf_parse_node_extensions (res://scene/extension_virtuals_probe.gd:1555)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2869)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'GLTFDocumentExtension(kotlin_gltf_extension.kt)::_parse_node_extensions': Cannot convert argument 3 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _gltf_parse_node_extensions (res://scene/extension_virtuals_probe.gd:1555)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2869)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'GLTFDocumentExtension(kotlin_gltf_extension.kt)::_parse_node_extensions': Cannot convert argument 3 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _gltf_parse_node_extensions (res://scene/extension_virtuals_probe.gd:1555)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2869)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+EXTENSION_GLTF_PARSE_NODE_EXTENSIONS exact=true gated=true unregistered=true detached=true refused=true cleaned=true
+ERROR: Error calling method from 'callv': 'GLTFDocumentExtension(kotlin_gltf_extension.kt)::_parse_texture_json': Cannot convert argument 2 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _gltf_parse_texture_json (res://scene/extension_virtuals_probe.gd:1612)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2870)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'GLTFDocumentExtension(kotlin_gltf_extension.kt)::_parse_texture_json': Cannot convert argument 2 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _gltf_parse_texture_json (res://scene/extension_virtuals_probe.gd:1612)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2870)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'GLTFDocumentExtension(kotlin_gltf_extension.kt)::_parse_texture_json': Cannot convert argument 2 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _gltf_parse_texture_json (res://scene/extension_virtuals_probe.gd:1612)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2870)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'GLTFDocumentExtension(kotlin_gltf_extension.kt)::_parse_texture_json': Cannot convert argument 2 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _gltf_parse_texture_json (res://scene/extension_virtuals_probe.gd:1612)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2870)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'GLTFDocumentExtension(kotlin_gltf_extension.kt)::_parse_texture_json': Cannot convert argument 2 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _gltf_parse_texture_json (res://scene/extension_virtuals_probe.gd:1612)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2870)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+EXTENSION_GLTF_PARSE_TEXTURE_JSON exact=true gated=true unregistered=true detached=true refused=true cleaned=true
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_long_rows': Cannot convert argument 1 from Array to Array.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _bounded_long_rows (res://scene/extension_virtuals_probe.gd:1677)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2871)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_long_rows': Cannot convert argument 1 from Array to Array.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _bounded_long_rows (res://scene/extension_virtuals_probe.gd:1677)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2871)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_long_rows': Cannot convert argument 1 from Array to Array.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _bounded_long_rows (res://scene/extension_virtuals_probe.gd:1677)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2871)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_long_rows': Cannot convert argument 1 from Array to Array.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _bounded_long_rows (res://scene/extension_virtuals_probe.gd:1677)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2871)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_long_rows': Cannot convert argument 1 from Array to Array.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _bounded_long_rows (res://scene/extension_virtuals_probe.gd:1677)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2871)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_long_rows': Cannot convert argument 1 from Array to Array.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _bounded_long_rows (res://scene/extension_virtuals_probe.gd:1677)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2871)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_long_rows': Cannot convert argument 1 from Array to Array.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _bounded_long_rows (res://scene/extension_virtuals_probe.gd:1677)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2871)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+EXTENSION_BOUNDED_LONG_ROWS exact=true detached=true limits=true refused=true
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_long_rows': Cannot convert argument 1 from Array to Array.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _bounded_nullable_long_rows (res://scene/extension_virtuals_probe.gd:1721)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2872)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_long_rows': Cannot convert argument 1 from Array to Array.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _bounded_nullable_long_rows (res://scene/extension_virtuals_probe.gd:1721)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2872)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_long_rows': Cannot convert argument 1 from Array to Array.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _bounded_nullable_long_rows (res://scene/extension_virtuals_probe.gd:1721)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2872)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_long_rows': Cannot convert argument 1 from Array to Array.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _bounded_nullable_long_rows (res://scene/extension_virtuals_probe.gd:1721)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2872)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_long_rows': Cannot convert argument 1 from Array to Array.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _bounded_nullable_long_rows (res://scene/extension_virtuals_probe.gd:1721)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2872)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_long_rows': Cannot convert argument 1 from Array to Array.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _bounded_nullable_long_rows (res://scene/extension_virtuals_probe.gd:1721)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2872)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_long_rows': Cannot convert argument 1 from Array to Array.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _bounded_nullable_long_rows (res://scene/extension_virtuals_probe.gd:1721)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2872)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+EXTENSION_BOUNDED_NULLABLE_LONG_ROWS exact=true detached=true limits=true refused=true
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_string_rows': Cannot convert argument 1 from Array to Array.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _bounded_nullable_string_rows (res://scene/extension_virtuals_probe.gd:1767)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2873)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_string_rows': Cannot convert argument 1 from Array to Array.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _bounded_nullable_string_rows (res://scene/extension_virtuals_probe.gd:1767)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2873)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_string_rows': Cannot convert argument 1 from Array to Array.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _bounded_nullable_string_rows (res://scene/extension_virtuals_probe.gd:1767)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2873)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_string_rows': Cannot convert argument 1 from Array to Array.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _bounded_nullable_string_rows (res://scene/extension_virtuals_probe.gd:1767)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2873)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_string_rows': Cannot convert argument 1 from Array to Array.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _bounded_nullable_string_rows (res://scene/extension_virtuals_probe.gd:1767)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2873)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_string_rows': Cannot convert argument 1 from Array to Array.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _bounded_nullable_string_rows (res://scene/extension_virtuals_probe.gd:1767)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2873)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_string_rows': Cannot convert argument 1 from Array to Array.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _bounded_nullable_string_rows (res://scene/extension_virtuals_probe.gd:1767)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2873)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+EXTENSION_BOUNDED_NULLABLE_STRING_ROWS exact=true detached=true limits=true refused=true
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_boolean_rows': Cannot convert argument 1 from Array to Array.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _bounded_nullable_boolean_rows (res://scene/extension_virtuals_probe.gd:1814)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2874)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_boolean_rows': Cannot convert argument 1 from Array to Array.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _bounded_nullable_boolean_rows (res://scene/extension_virtuals_probe.gd:1814)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2874)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_boolean_rows': Cannot convert argument 1 from Array to Array.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _bounded_nullable_boolean_rows (res://scene/extension_virtuals_probe.gd:1814)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2874)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_boolean_rows': Cannot convert argument 1 from Array to Array.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _bounded_nullable_boolean_rows (res://scene/extension_virtuals_probe.gd:1814)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2874)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_boolean_rows': Cannot convert argument 1 from Array to Array.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _bounded_nullable_boolean_rows (res://scene/extension_virtuals_probe.gd:1814)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2874)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_boolean_rows': Cannot convert argument 1 from Array to Array.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _bounded_nullable_boolean_rows (res://scene/extension_virtuals_probe.gd:1814)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2874)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_boolean_rows': Cannot convert argument 1 from Array to Array.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _bounded_nullable_boolean_rows (res://scene/extension_virtuals_probe.gd:1814)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2874)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+EXTENSION_BOUNDED_NULLABLE_BOOLEAN_ROWS exact=true detached=true limits=true refused=true
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_long_row_map': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _bounded_long_row_map (res://scene/extension_virtuals_probe.gd:2340)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2875)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_long_row_map': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _bounded_long_row_map (res://scene/extension_virtuals_probe.gd:2340)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2875)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_long_row_map': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _bounded_long_row_map (res://scene/extension_virtuals_probe.gd:2340)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2875)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_long_row_map': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _bounded_long_row_map (res://scene/extension_virtuals_probe.gd:2340)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2875)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_long_row_map': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _bounded_long_row_map (res://scene/extension_virtuals_probe.gd:2340)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2875)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_long_row_map': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _bounded_long_row_map (res://scene/extension_virtuals_probe.gd:2340)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2875)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_long_row_map': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _bounded_long_row_map (res://scene/extension_virtuals_probe.gd:2340)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2875)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_long_row_map': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _bounded_long_row_map (res://scene/extension_virtuals_probe.gd:2340)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2875)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+EXTENSION_BOUNDED_LONG_ROW_MAP exact=true detached=true limits=true refused=true
+EXTENSION_EXACT_INT64_ROW_MAPS storage_only=true
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_long_row_map': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _bounded_nullable_long_row_map (res://scene/extension_virtuals_probe.gd:1874)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2877)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_long_row_map': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _bounded_nullable_long_row_map (res://scene/extension_virtuals_probe.gd:1874)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2877)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_long_row_map': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _bounded_nullable_long_row_map (res://scene/extension_virtuals_probe.gd:1874)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2877)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_long_row_map': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _bounded_nullable_long_row_map (res://scene/extension_virtuals_probe.gd:1874)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2877)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_long_row_map': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _bounded_nullable_long_row_map (res://scene/extension_virtuals_probe.gd:1874)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2877)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_long_row_map': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _bounded_nullable_long_row_map (res://scene/extension_virtuals_probe.gd:1874)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2877)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_long_row_map': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _bounded_nullable_long_row_map (res://scene/extension_virtuals_probe.gd:1874)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2877)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_long_row_map': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _bounded_nullable_long_row_map (res://scene/extension_virtuals_probe.gd:1874)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2877)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_long_row_map': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _bounded_nullable_long_row_map (res://scene/extension_virtuals_probe.gd:1874)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2877)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+EXTENSION_BOUNDED_NULLABLE_LONG_ROW_MAP exact=true detached=true limits=true refused=true
+EXTENSION_BOUNDED_NULLABLE_LONG_ROW_MAP_STORAGE defaults=true detached=true limits=true refused=true persisted=true cleaned=true
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_int_key_nullable_long_row_map': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _bounded_int_key_nullable_long_row_map (res://scene/extension_virtuals_probe.gd:1953)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2878)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_int_key_nullable_long_row_map': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _bounded_int_key_nullable_long_row_map (res://scene/extension_virtuals_probe.gd:1953)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2878)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_int_key_nullable_long_row_map': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _bounded_int_key_nullable_long_row_map (res://scene/extension_virtuals_probe.gd:1953)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2878)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_int_key_nullable_long_row_map': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _bounded_int_key_nullable_long_row_map (res://scene/extension_virtuals_probe.gd:1953)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2878)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_int_key_nullable_long_row_map': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _bounded_int_key_nullable_long_row_map (res://scene/extension_virtuals_probe.gd:1953)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2878)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_int_key_nullable_long_row_map': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _bounded_int_key_nullable_long_row_map (res://scene/extension_virtuals_probe.gd:1953)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2878)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_int_key_nullable_long_row_map': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _bounded_int_key_nullable_long_row_map (res://scene/extension_virtuals_probe.gd:1953)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2878)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_int_key_nullable_long_row_map': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _bounded_int_key_nullable_long_row_map (res://scene/extension_virtuals_probe.gd:1953)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2878)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_int_key_nullable_long_row_map': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _bounded_int_key_nullable_long_row_map (res://scene/extension_virtuals_probe.gd:1953)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2878)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+EXTENSION_BOUNDED_INT_KEY_NULLABLE_LONG_ROW_MAP exact=true detached=true limits=true refused=true
+EXTENSION_BOUNDED_INT_KEY_NULLABLE_LONG_ROW_MAP_STORAGE defaults=true detached=true limits=true refused=true persisted=true cleaned=true
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_named_boolean_rows': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _bounded_boolean_row_maps (res://scene/extension_virtuals_probe.gd:2162)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2879)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_named_boolean_rows': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _bounded_boolean_row_maps (res://scene/extension_virtuals_probe.gd:2163)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2879)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_named_nullable_boolean_rows': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _bounded_boolean_row_maps (res://scene/extension_virtuals_probe.gd:2162)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2879)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_named_nullable_boolean_rows': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _bounded_boolean_row_maps (res://scene/extension_virtuals_probe.gd:2163)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2879)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_indexed_boolean_rows': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _bounded_boolean_row_maps (res://scene/extension_virtuals_probe.gd:2162)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2879)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_indexed_boolean_rows': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _bounded_boolean_row_maps (res://scene/extension_virtuals_probe.gd:2163)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2879)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_indexed_nullable_boolean_rows': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _bounded_boolean_row_maps (res://scene/extension_virtuals_probe.gd:2162)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2879)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_indexed_nullable_boolean_rows': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _bounded_boolean_row_maps (res://scene/extension_virtuals_probe.gd:2163)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2879)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+EXTENSION_BOOLEAN_ROW_MAPS storage_only=true defaults=true exact=true detached=true bounds=true refused=true persisted=true cleaned=true
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_echo_named_error_rows': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _bounded_enum_row_maps (res://scene/extension_virtuals_probe.gd:2258)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2880)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_echo_indexed_flag_rows': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _bounded_enum_row_maps (res://scene/extension_virtuals_probe.gd:2258)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2880)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+EXTENSION_NULLABLE_ENUM_ROW_MAPS storage_only=true defaults=true exact=true detached=true limits=true refused=true persisted=true cleaned=true
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_echo_named_nonnull_error_rows': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _bounded_enum_row_maps (res://scene/extension_virtuals_probe.gd:2258)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2881)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_echo_indexed_nonnull_flag_rows': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _bounded_enum_row_maps (res://scene/extension_virtuals_probe.gd:2258)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2881)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+EXTENSION_NONNULL_ENUM_ROW_MAPS storage_only=true defaults=true exact=true detached=true limits=true refused=true persisted=true cleaned=true
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_boolean_rows': Cannot convert argument 1 from Array to Array.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _nonnull_scalar_rows (res://scene/extension_virtuals_probe.gd:2030)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2882)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_boolean_rows': Cannot convert argument 1 from Array to Array.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _nonnull_scalar_rows (res://scene/extension_virtuals_probe.gd:2030)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2882)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_packed_string_rows': Cannot convert argument 1 from Array to Array.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _nonnull_scalar_rows (res://scene/extension_virtuals_probe.gd:2030)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2882)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+EXTENSION_NONNULL_SCALAR_ROWS storage_only=true defaults=true exact=true packed_abi=true detached=true limits=true refused=true persisted=true cleaned=true
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_int_key_long_row_map': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _bounded_int_key_long_row_map (res://scene/extension_virtuals_probe.gd:2382)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2883)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_int_key_long_row_map': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _bounded_int_key_long_row_map (res://scene/extension_virtuals_probe.gd:2382)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2883)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_int_key_long_row_map': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _bounded_int_key_long_row_map (res://scene/extension_virtuals_probe.gd:2382)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2883)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_int_key_long_row_map': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _bounded_int_key_long_row_map (res://scene/extension_virtuals_probe.gd:2382)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2883)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_int_key_long_row_map': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _bounded_int_key_long_row_map (res://scene/extension_virtuals_probe.gd:2382)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2883)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_int_key_long_row_map': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _bounded_int_key_long_row_map (res://scene/extension_virtuals_probe.gd:2382)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2883)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_int_key_long_row_map': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _bounded_int_key_long_row_map (res://scene/extension_virtuals_probe.gd:2382)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2883)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_int_key_long_row_map': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _bounded_int_key_long_row_map (res://scene/extension_virtuals_probe.gd:2382)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2883)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_int_key_long_row_map': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _bounded_int_key_long_row_map (res://scene/extension_virtuals_probe.gd:2382)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2883)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+EXTENSION_BOUNDED_INT_KEY_LONG_ROW_MAP exact=true detached=true limits=true refused=true
+EXTENSION_EXACT_INT64_NONNULL_ROWS storage_only=true
+EXTENSION_BOUNDED_LONG_ROW_STORAGE defaults=true detached=true refused=true persisted=true cleaned=true
+EXTENSION_BOUNDED_NULLABLE_LONG_ROW_STORAGE defaults=true detached=true limits=true refused=true persisted=true cleaned=true
+EXTENSION_BOUNDED_NULLABLE_STRING_ROW_STORAGE defaults=true detached=true limits=true refused=true persisted=true cleaned=true
+EXTENSION_BOUNDED_NULLABLE_BOOLEAN_ROW_STORAGE defaults=true detached=true limits=true refused=true persisted=true cleaned=true
+EXTENSION_BOUNDED_NAMED_LONG_ROW_STORAGE defaults=true detached=true refused=true persisted=true cleaned=true
+EXTENSION_BOUNDED_INT_KEY_LONG_ROW_STORAGE defaults=true detached=true refused=true persisted=true cleaned=true
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_ints': Cannot convert argument 1 from Array to Array.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _nullable_narrow_int_collections (res://scene/extension_virtuals_probe.gd:2757)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2891)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_int_names': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _nullable_narrow_int_collections (res://scene/extension_virtuals_probe.gd:2758)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2891)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_int_indices': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _nullable_narrow_int_collections (res://scene/extension_virtuals_probe.gd:2759)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2891)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+EXTENSION_NULLABLE_NARROW_INT_COLLECTIONS defaults=true detached=true methods=true rejected=true released=true persisted=true cleaned=true
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_shorts': Cannot convert argument 1 from Array to Array.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _nullable_narrow_integer_collections (res://scene/extension_virtuals_probe.gd:2820)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2892)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_short_names': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _nullable_narrow_integer_collections (res://scene/extension_virtuals_probe.gd:2821)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2892)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_short_indices': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _nullable_narrow_integer_collections (res://scene/extension_virtuals_probe.gd:2822)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2892)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+EXTENSION_NULLABLE_SMALL_SIGNED_COLLECTIONS kind=short defaults=true detached=true methods=true rejected=true released=true persisted=true cleaned=true
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_bytes': Cannot convert argument 1 from Array to Array.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _nullable_narrow_integer_collections (res://scene/extension_virtuals_probe.gd:2820)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2893)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_byte_names': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _nullable_narrow_integer_collections (res://scene/extension_virtuals_probe.gd:2821)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2893)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_byte_indices': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _nullable_narrow_integer_collections (res://scene/extension_virtuals_probe.gd:2822)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2893)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+EXTENSION_NULLABLE_SMALL_SIGNED_COLLECTIONS kind=byte defaults=true detached=true methods=true rejected=true released=true persisted=true cleaned=true
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_ubytes': Cannot convert argument 1 from Array to Array.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _nullable_narrow_integer_collections (res://scene/extension_virtuals_probe.gd:2820)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2894)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_ubyte_names': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _nullable_narrow_integer_collections (res://scene/extension_virtuals_probe.gd:2821)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2894)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_ubyte_indices': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _nullable_narrow_integer_collections (res://scene/extension_virtuals_probe.gd:2822)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2894)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+EXTENSION_NULLABLE_UNSIGNED_COLLECTIONS kind=ubyte defaults=true detached=true methods=true rejected=true released=true persisted=true cleaned=true
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_ushorts': Cannot convert argument 1 from Array to Array.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _nullable_narrow_integer_collections (res://scene/extension_virtuals_probe.gd:2820)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2895)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_ushort_names': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _nullable_narrow_integer_collections (res://scene/extension_virtuals_probe.gd:2821)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2895)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_ushort_indices': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _nullable_narrow_integer_collections (res://scene/extension_virtuals_probe.gd:2822)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2895)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+EXTENSION_NULLABLE_UNSIGNED_COLLECTIONS kind=ushort defaults=true detached=true methods=true rejected=true released=true persisted=true cleaned=true
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_uints': Cannot convert argument 1 from Array to Array.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _nullable_narrow_integer_collections (res://scene/extension_virtuals_probe.gd:2820)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2896)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_uint_names': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _nullable_narrow_integer_collections (res://scene/extension_virtuals_probe.gd:2821)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2896)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_nullable_uint_indices': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _nullable_narrow_integer_collections (res://scene/extension_virtuals_probe.gd:2822)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2896)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+EXTENSION_NULLABLE_UNSIGNED_COLLECTIONS kind=uint defaults=true detached=true methods=true rejected=true released=true persisted=true cleaned=true
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_reverse_nullable_errors': Cannot convert argument 1 from Array to Array.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _nullable_enum_collections (res://scene/extension_virtuals_probe.gd:431)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2901)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_echo_nullable_flag_map': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _nullable_enum_collections (res://scene/extension_virtuals_probe.gd:432)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2901)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_echo_nullable_flag_map': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _nullable_enum_collections (res://scene/extension_virtuals_probe.gd:433)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2901)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+EXTENSION_NULLABLE_ENUM_ELEMENTS roundtrip=true detached=true empty=true rejected=true released=true
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_int_key_flags': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _int_key_flag_collection (res://scene/extension_virtuals_probe.gd:461)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2902)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_int_key_flags': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _int_key_flag_collection (res://scene/extension_virtuals_probe.gd:462)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2902)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_int_key_flags': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _int_key_flag_collection (res://scene/extension_virtuals_probe.gd:463)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2902)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+EXTENSION_INT_KEY_ENUM_MAP typed=true roundtrip=true detached=true rejected=true released=true
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_int_key_nullable_flags': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _int_key_nullable_flag_collection (res://scene/extension_virtuals_probe.gd:493)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2903)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_int_key_nullable_flags': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _int_key_nullable_flag_collection (res://scene/extension_virtuals_probe.gd:494)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2903)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_int_key_nullable_flags': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _int_key_nullable_flag_collection (res://scene/extension_virtuals_probe.gd:495)
+       [1] _enum_resource (res://scene/extension_virtuals_probe.gd:2903)
+       [2] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [3] _frames (res://scene/extension_virtuals_probe.gd:21)
+EXTENSION_INT_KEY_NULLABLE_ENUM_MAP typed_keys=true roundtrip=true detached=true rejected=true released=true
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_reverse_errors': Cannot convert argument 1 from Array to Array.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _enum_resource (res://scene/extension_virtuals_probe.gd:2911)
+       [1] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [2] _frames (res://scene/extension_virtuals_probe.gd:21)
+ERROR: Error calling method from 'callv': 'Resource(kotlin_resource_lifecycle.kt)::kotlin_echo_flag_map': Cannot convert argument 1 from Dictionary to Dictionary.
+   at: callv (core/object/object.cpp:846)
+   GDScript backtrace (most recent call first):
+       [0] _enum_resource (res://scene/extension_virtuals_probe.gd:2912)
+       [1] _run (res://scene/extension_virtuals_probe.gd:3182)
+       [2] _frames (res://scene/extension_virtuals_probe.gd:21)
+EXTENSION_BITFIELD_EXPORT_DEFAULT combined=true revert=true persisted=true
+EXTENSION_ENUM_RESOURCE collections=true rejected=true defaults=true revert=true writes=true persisted=true released=true cleaned=true
+EXTENSION_ENUM_COLLECTION_EXPORTS empty=true revert=true optional=true writes=true detached=true persisted=true
+EXTENSION_ENUM_COLLECTION_DEFAULTS seeded=true revert=true detached=true persisted=true
+EXTENSION_BITFIELD_COLLECTION_DEFAULTS seeded=true revert=true detached=true rejected=true persisted=true cleaned=true
+EXTENSION_RESULT failures=0
+PROBE_REQUEST channel=env scene=extension_virtuals_probe
+PROBE_CLEANUP scene=extension_virtuals_probe failures=0
+[godot-kotlin] automatic Kotlin resource loader stopped: created=1 freed=1
+[godot-kotlin] Kotlin resource savers at shutdown: created=0 freed=0 reclaimed=0
+[godot-kotlin] script counters: created=96 freed=96 recreated=0 instance_create=108 instance_create_fail=0 base_refused=0 instance_free=108 notification=260 ready=2 user_notification=0 user_notification_fail=0 last_notification=3 has_method=17 call=664 ref_inc=314 ref_dec=426 to_string=0 owner=0 script=3810 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=589 table_miss=87 hits=_compute_cost:19,_draw:2,_estimate_cost:24,_filter_neighbor:3,_get_connection_line:1,_get_cursor_shape:2,_get_minimum_size:7,_get_multiplayer_peer:3,_get_packet_script:1,_get_parameter_list:23,_get_peer_ids:1,_get_play_area:1,_get_projection_for_view:1,_get_recognized_extensions:3,_get_remote_sender_id:1,_get_rid:1,_get_unique_id:1,_import_node:9,_import_preflight:6,_load_image:3,_object_configuration_add:1,_object_configuration_remove:1,_parse_node_extensions:8,_parse_texture_json:8,_poll:1,_process:5,_process_animation_node:3,_process_custom_fx:20,_propagate_input_event:4,_put_packet_script:1,_reset_state:1,_rpc:3,_set_multiplayer_peer:5,_set_path_cache:66,_setup_local_to_scene:1,_test_mask:2,install:3,kotlin_astar_state:3,kotlin_boolean_rows:3,kotlin_cached_path:1,kotlin_close:1,kotlin_default_error:2,kotlin_default_flags:2,kotlin_echo_color:1,kotlin_echo_enum_rows:1,kotlin_echo_flag_map:3,kotlin_echo_flag_rows:1,kotlin_echo_flags:2,kotlin_echo_float32:1,kotlin_echo_float64:2,kotlin_echo_indexed_flag_rows:4,kotlin_echo_indexed_nonnull_flag_rows:4,kotlin_echo_int64:1,kotlin_echo_line:1,kotlin_echo_named_error_rows:4,kotlin_echo_named_nonnull_error_rows:4,kotlin_echo_nonnull_enum_rows:2,kotlin_echo_nullable_flag_map:5,kotlin_echo_packet:2,kotlin_echo_peer_ids:1,kotlin_echo_vector3:2,kotlin_echo_vector4:1,kotlin_enum_row_map_cells:1,kotlin_exact_enum_key_maps:1,kotlin_exact_enum_lists:1,kotlin_exact_enum_maps:1,kotlin_exact_enum_rows:1,kotlin_extension_snapshot_position:1,kotlin_indexed_boolean_rows:8,kotlin_indexed_nullable_boolean_rows:8,kotlin_int_key_flag_calls:5,kotlin_int_key_flags:6,kotlin_int_key_long_row_map:12,kotlin_int_key_nullable_flags:6,kotlin_int_key_nullable_long_row_map:12,kotlin_long_row_map:11,kotlin_long_rows:10,kotlin_mode:6,kotlin_named_boolean_rows:8,kotlin_named_nullable_boolean_rows:8,kotlin_nonnull_enum_row_map_cells:1,kotlin_nullable_boolean_indices:2,kotlin_nullable_boolean_names:2,kotlin_nullable_boolean_rows:11,kotlin_nullable_booleans:2,kotlin_nullable_byte_indices:2,kotlin_nullable_byte_names:2,kotlin_nullable_bytes:2,kotlin_nullable_default_flags:4,kotlin_nullable_double_indices:3,kotlin_nullable_double_names:2,kotlin_nullable_doubles:2,kotlin_nullable_enum_calls:2,kotlin_nullable_int_indices:2,kotlin_nullable_int_names:2,kotlin_nullable_ints:2,kotlin_nullable_long_indices:2,kotlin_nullable_long_names:2,kotlin_nullable_long_row_map:12,kotlin_nullable_long_rows:10,kotlin_nullable_longs:2,kotlin_nullable_node_path_indices:2,kotlin_nullable_node_path_names:2,kotlin_nullable_node_paths:2,kotlin_nullable_short_indices:2,kotlin_nullable_short_names:2,kotlin_nullable_shorts:2,kotlin_nullable_string_indices:2,kotlin_nullable_string_name_indices:2,kotlin_nullable_string_name_values:2,kotlin_nullable_string_names:2,kotlin_nullable_string_names_list:2,kotlin_nullable_string_rows:11,kotlin_nullable_strings:3,kotlin_nullable_ubyte_indices:2,kotlin_nullable_ubyte_names:2,kotlin_nullable_ubytes:2,kotlin_nullable_uint_indices:2,kotlin_nullable_uint_names:2,kotlin_nullable_uints:2,kotlin_nullable_ushort_indices:2,kotlin_nullable_ushort_names:2,kotlin_nullable_ushorts:2,kotlin_nullable_vector2_indices:2,kotlin_nullable_vector2_names:2,kotlin_nullable_vector2i_indices:2,kotlin_nullable_vector2i_names:2,kotlin_nullable_vector2is:2,kotlin_nullable_vector2s:2,kotlin_optional_errors:4,kotlin_optional_flags:5,kotlin_oversized_indexed_nullable_boolean_rows:1,kotlin_oversized_int_key_long_row_map:1,kotlin_oversized_int_key_nullable_long_row_map:1,kotlin_oversized_long_row_map:1,kotlin_oversized_long_rows:1,kotlin_oversized_named_boolean_rows:1,kotlin_oversized_nullable_boolean_rows:1,kotlin_oversized_nullable_long_row_map:1,kotlin_oversized_nullable_long_rows:1,kotlin_oversized_nullable_string_rows:1,kotlin_packed_string_rows:2,kotlin_parameter_calls:1,kotlin_reset_count:2,kotlin_reverse_errors:3,kotlin_reverse_nullable_errors:4,kotlin_scene_id:1,kotlin_set_rid:2,kotlin_snapshot_marker:1,kotlin_state:8,kotlin_texture_snapshot_source:1,uninstall:3 miss_names=_has_point:9,_get_maximum_size:6,_is_parameter_read_only:6,_get_supported_extensions:6,_gui_input:5,_import_post_parse:5,_get_parameter_list:4,_parse_image_data:4,_get_minimum_size:3,_draw:3,_input:3,_import_pre_generate:3,_generate_scene_node:3,_import_post:3,_enter_tree:2,_ready:2,_top_level_raise_self:2,_exit_tree:2,_get_child_nodes:2,_put_packet:1,_get_packet:1 arg_reads=537 dispatch_error=227 instances_alive=0 err_invalid_method=75 err_invalid_argument=152 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=0 script_refs_destroyed=5 script_ref_fails=0 base_script_gone=0 refcount[ref_take=112 ref_take_fail=0 ref_release=129 ref_destroy=20 pending_release=0 ref_bind_fail=0] owned[owned_open=4 owned_released=3 owned_dropped_on_free=1 owned_gone=0 owned_live=0] conn[conn_created=0 conn_open=0 conn_disconnected=0 conn_dropped_on_free=0 conn_refused_connect=0 conn_live=0 conn_calls=0 conn_miss=0 conn_dead_owner=0 conn_bad_arg=0 conn_engine_freed=0 conn_bind_fail=0 conn_handouts=0 conn_handout_drops=0 conn_handout_live=0 conn_slot_bad=0 cb_held=0 cb_held_drops=0 cb_hold_fail=0 cb_held_live=0 cb_borrowed=0 cb_invoke=0 cb_invoke_fail=0 cb_stale=0 cb_elem_copies=0 cb_elem_drops=0 cb_elem_live=0] ref_empty=0 ref_hit=0 prop_set=596 prop_get=7939 prop_list=99 prop_free=99 prop_type=0 prop_validate=495 can_revert=7 get_revert=116 prop_miss=240 prop_set_ok=294 prop_set_fail=272 prop_get_ok=7729 prop_get_fail=0 method_get_ok=0 method_get_fail=0 signal_get_ok=0 signal_get_fail=0 arity_ok=0 arity_miss=0 arity_ambiguous=0 nil_args=5 new_ok=0 new_fail=0 api_owned_return=0 defaults_applied=5 variant_longs=3 slot_alloc=3292421 slot_destroyed=3333707 slot_destroy_skipped=0 slot_destroy_repeat=0 slot_return_carved=85 slot_return_unconstructed=0 props=bbcode:3,booleanRowStorage:79,editableBooleanRows:70,editableIndexedBooleanRowMap:81,editableIndexedFlagRowMap:78,editableIndexedLongRowMap:83,editableIndexedNonnullBooleanRowMap:81,editableIndexedNonnullFlagRowMap:79,editableIndexedNonnullLongRowMap:84,editableLongRows:82,editableNamedBooleanRowMap:81,editableNamedErrorRowMap:78,editableNamedLongRowMap:83,editableNamedNonnullBooleanRowMap:81,editableNamedNonnullErrorRowMap:79,editableNamedNonnullLongRowMap:83,editableNonnullEnumRows:78,editableStringRows:72,emptyEnumRows:67,emptyIndexedFlagRows:66,emptyIndexedNonnullFlagRowMap:66,emptyNamedErrorRows:66,emptyNamedNonnullErrorRowMap:66,emptyNonnullEnumRows:66,exactEnumKeyMap:70,exactEnumList:69,exactEnumMap:70,exactEnumRows:71,exactFlagKeyMap:70,exactFlagList:69,exactFlagMap:70,exactFlagRows:70,exactIntegerKeyMap:69,exactIntegerList:69,exactIntegerMap:69,exactIntegerRows:69,imageFlagSets:74,imageFlags:71,importFlags:72,importMasks:73,indexedBooleanRows:81,indexedErrors:72,indexedFlagRows:66,indexedFlags:74,indexedLongRowStorage:66,indexedNullableBooleanRows:81,indexedNullableLongRowStorage:66,loadError:71,loadErrors:74,longRowStorage:66,namedBooleanRows:81,namedErrorRows:66,namedLongRowStorage:66,namedNullableBooleanRows:81,namedNullableLongRowStorage:66,nullableBooleanRowStorage:84,nullableErrorList:73,nullableFlagList:73,nullableIndexedErrors:72,nullableIndexedFlags:74,nullableLongRowStorage:84,nullableNamedErrors:72,nullableNamedFlags:74,nullableStringRowStorage:84,optionalBooleans:74,optionalBytes:74,optionalDoubles:74,optionalEmptyDoubles:67,optionalEmptyIndexedDoubles:71,optionalIndexedBooleans:73,optionalIndexedBytes:73,optionalIndexedDoubles:74,optionalIndexedInts:73,optionalIndexedLongs:73,optionalIndexedNodePaths:74,optionalIndexedShorts:73,optionalIndexedStringNames:74,optionalIndexedStrings:73,optionalIndexedUBytes:73,optionalIndexedUInts:73,optionalIndexedUShorts:73,optionalIndexedVector2is:74,optionalIndexedVector2s:74,optionalInts:74,optionalLongs:74,optionalNamedBooleans:73,optionalNamedBytes:73,optionalNamedDoubles:73,optionalNamedInts:73,optionalNamedLongs:74,optionalNamedNodePaths:74,optionalNamedShorts:73,optionalNamedStringNames:74,optionalNamedStrings:73,optionalNamedUBytes:73,optionalNamedUInts:73,optionalNamedUShorts:73,optionalNamedVector2is:74,optionalNamedVector2s:74,optionalNodePaths:74,optionalShorts:74,optionalStringNames:74,optionalStrings:74,optionalUBytes:74,optionalUInts:74,optionalUShorts:74,optionalVector2is:74,optionalVector2s:74,packedStringRowStorage:80,preferredErrors:71 method_list=2 method_free=2 signal_list=0 signal_appended=0 has_signal=0 has_signal_true=0 container_fail=499 name_fail=0 obj_gone=0 typed_array_fail=0 typed_dict_fail=0 prop_get_dead=0 prop_lease_fail=0 prop_reconcile_take=0 prop_reconcile_drop=0 prop_reconcile_fail=0 prop_reconcile_skip=0 prop_write_take=0 prop_write_release=0 prop_write_detached=0 prop_settle_changed=0 prop_container_take=0 prop_container_release=0 prop_container_attach=0 prop_container_detach=0 prop_container_raw=0 prop_container_unheld=0 prop_take_dead=0 prop_write_raw_refused=0 sig_emits=0 sig_emit_refused=0 sig_emit_quiet=0 sig_emit_handler_failed=0 user_prop_fallback=0 user_prop_fallback_miss=0 sig_emit_deferred=0 sig_reads=0 sig_arg_refused=0 script_methods=3 script_methods_appended=30 null_instance=0 last_create_error=0 unbound=0 api_call_refused=0 api_call_arity_refused=0 api_editor_refused=0 bind_ok=16 bind_miss=0 bind_miss_names=
+[godot-kotlin] language counters: name=Kotlin type=KotlinScript ext=kt alt=false init=1 finish=1 frame=29 thread_enter=0 thread_exit=0 name_calls=154 type_calls=1 ext_calls=1 null_instance=0 register_error=0 unregister_error=-1 second_unregister=-1
+[godot-kotlin] unregister_script_language returned 0
+DEVELOPMENT_EXIT_CODE=0
