@@ -8392,6 +8392,9 @@ PROBES = {
     "reload_limit_probe": "RELOAD_LIMIT_RESULT failures=0",
     # P5-129 (matrix 1.15): `_integrate_forces` called by the physics server, `_input_event` by physics picking.
     "physics_virtuals_probe": "PHYSICS_VIRTUALS_RESULT failures=0",
+    # P5-306 (matrix 1.15): ResourceFormatLoader/ResourceFormatSaver/Translation virtuals through their public engine
+    # callers (ResourceLoader.load/exists/…, ResourceSaver.save/set_uid, TranslationServer.translate/Object.tr).
+    "resource_virtuals_probe": "RESOURCE_VIRTUALS_RESULT failures=0",
     "lifecycle_probe": "LIFECYCLE_RESULT failures=0",
     # P5-18 (matrix 3.4): the eight container export spellings no scene had run before.
     "container_export_probe": "CONTAINER_EXPORT_RESULT failures=0",
@@ -8461,6 +8464,9 @@ RELEASE_ERROR_LINES = {
     "thread_signal_probe": 0,
     "reload_limit_probe": 1,
     "physics_virtuals_probe": 0,
+    # P5-306: every refusal is a silent return-code/bool answer (saver ERR_UNAVAILABLE, loader false bools via the
+    # query APIs, translation fallback), so neither variant prints an engine ERROR line — measured 0, not assumed.
+    "resource_virtuals_probe": 0,
     "lifecycle_probe": 0,
     "container_export_probe": 0,
     "bind_probe": 4,
@@ -9869,6 +9875,8 @@ def main():
         run_scene("callable_probe", "callable-probe", expected="CALLABLE_RESULT failures=0")
         run_scene("reload_limit_probe", "reload-limit-probe", expected="RELOAD_LIMIT_RESULT failures=0")
         run_scene("physics_virtuals_probe", "physics-virtuals-probe", expected="PHYSICS_VIRTUALS_RESULT failures=0")
+        # P5-306 (matrix 1.15): resource & translation virtuals through ResourceLoader/ResourceSaver/TranslationServer.
+        run_scene("resource_virtuals_probe", "resource-virtuals-probe", expected="RESOURCE_VIRTUALS_RESULT failures=0", error_lines=0)
         # P5-160 (matrix 1.15): StyleBox drawing, RichTextEffect per glyph, cursor shape, SubViewportContainer gating,
         # an AnimationRootNode processed by an AnimationTree — each through its engine caller.
         run_scene("extension_virtuals_probe", "extension-virtuals-probe", expected="EXTENSION_RESULT failures=0", error_lines=153)

@@ -354,6 +354,16 @@ for row, evidence in {
     status, previous, gap = rows[row]
     rows[row] = status, f'{previous}。{evidence}', gap
 
+# P5-306 — 14 user-script virtuals reached through the engine's own public callers (resource loader/saver + translation),
+# proven via the generic script-table dispatch, not the hand-written native loaders. 1.15 stays 部分: the 1114-virtual
+# denominator is untouched (zero generator/binding change), only these 14 are now driven one by one; _get_resource_uid is
+# a measured editor-gated boundary, not driven in game mode.
+for row, evidence in {
+    '1.15': 'P5-306 经引擎自己的公开调用方实测 **14** 个用户脚本虚方法（同一通用脚本表分派，`set_script` 挂载，非手写原生加载器）：ResourceFormatLoader **7**（`_recognize_path`/`_handles_type`/`_exists`/`_get_resource_type`/`_get_recognized_extensions`/`_get_dependencies`/`_load`，经 `ResourceLoader.load`/`exists`/`get_resource_type`/`get_recognized_extensions_for_type`/`get_dependencies`，`core/io/resource_loader.cpp:285-291`/`1257-1263`/`1390`/`1354`）、ResourceFormatSaver **5**（`_recognize`/`_recognize_path`/`_get_recognized_extensions`/`_save`/`_set_uid`，经 `ResourceSaver.save`/`get_recognized_extensions`/`set_uid`，`core/io/resource_saver.cpp:113-129`/`66`/`54`）、Translation **2**（`_get_message`/`_get_plural_message`，经 `TranslationServer.translate`/`translate_plural`、`Translation.get_message`/`get_plural_message` 与 `Object.tr`，`core/string/translation.cpp:166`/`181`）。`resource_virtuals_probe` 三族各正例＋GDScript 对同一只对象双通道＋静默返回拒绝（loader `accept=false` 三个 bool 查询拒答；saver `_save` 答 `ERR_UNAVAILABLE` 引擎传播 `fail_err=2` 且文件未写、`_recognize=false` 跳过 `decline_err=15`）＋注册/注销生命周期（引用计数 +1→还原、对象 freed、translation 移除后回退源消息 `after=hello`）。`_get_resource_uid` 声明且可分派，但唯一脚本调用方 `ResourceLoader.get_resource_uid` 编辑器门禁（`resource_loader.cpp:1414-1416` 非编辑器答 `ResourceUID::get_path_id`），游戏模式实测为**有界边界**（`uid=-1`、计数 0），非分派失败。绿 `RESOURCE_VIRTUALS_RESULT failures=0`／`PROBE_CLEANUP failures=0`、`table_hits=35 table_miss=0`、`boundary=0`、`instances_alive=0`、`owned_live=0`、引擎 ERROR 行 **0**；改名负例（`_load`/`_save`/`_get_message` 改名）`failures=7` 由断言判定而非崩溃（引擎报 `Required virtual method ResourceFormatLoader::_load must be overridden`，`miss_names=_get_message:5,_save:2,_load:1`，未改名的 `_get_plural_message` 仍 `plurals=2`）。分母仍 `api-coverage.json` 的 **1114** 条虚方法跳过（本批不改生成器/绑定，覆盖面 `API_STATS classes=1058 methods=15700 properties=4264 skipped=1143 manifest=98f06305ff96ca3e` 逐字未动）；整份 `dev.py check --headless` `CHECK_RC=0`、`resource-virtuals-probe: passed`。证据 `logs/qoder-parity/p5306-*`（七步干净副本 CI 与双配置导出留 Codex 独立复验）。',
+}.items():
+    status, previous, gap = rows[row]
+    rows[row] = status, f'{previous}。{evidence}', gap
+
 titles={}
 for line in open('docs/CSHARP_PARITY_MATRIX.md',encoding='utf-8'):
     m=re.match(r'\| (\d+\.\d+) ([^|]*)\|', line)

@@ -1,0 +1,98 @@
+// P5-306 (matrix 1.15) — ResourceFormatLoader virtuals reached through the engine's own public callers, not called
+// from Kotlin. A user script (this class, mounted with set_script) answers the virtuals through the same generic
+// script-table dispatch as every other override; the binding's hand-written KotlinFormatLoader is a different
+// mechanism (explicit native virtual table) and is not what this proves. `ResourceLoader.load` asks `_recognize_path`
+// then `_load` (core/io/resource_loader.cpp:285-291); `exists` asks `_recognize_path`+`_exists` (:1257-1263);
+// `get_resource_type` asks `_get_resource_type` (:1390); `get_recognized_extensions_for_type` asks `_handles_type`+
+// `_get_recognized_extensions`; `get_dependencies` asks `_get_dependencies` (:1354). `_get_resource_uid` is declared
+// and dispatch-capable but its only script caller `ResourceLoader.get_resource_uid` is editor-gated (:1414-1416
+// returns get_path_id when !is_editor_hint), so it is a measured bounded boundary in this game-mode run, not driven.
+// `accept` lets the driver make the loader decline a path so the bool returns are proven to be
+// honored (silent query APIs, no failed-load print). `_load` hands back a Resource the engine adopts as Ref<Resource>.
+package test.project
+
+import godot.api.ResourceFormatLoader
+import godot.api.asResource
+import godot.scripting.Godot
+import godot.scripting.PackedStringArray
+import godot.scripting.StringName
+
+class KotlinResourceLoader : ResourceFormatLoader() {
+    var accept = true
+    var recognizePathCalls = 0L
+    var handlesTypeCalls = 0L
+    var existsCalls = 0L
+    var getResourceTypeCalls = 0L
+    var recognizedExtensionsCalls = 0L
+    var dependenciesCalls = 0L
+    var resourceUidCalls = 0L
+    var loadCalls = 0L
+    var lastAddTypes = false
+    var lastCacheMode = -1L
+    var lastUseSubThreads = false
+    var lastOriginalPath = ""
+    var loadedName = ""
+
+    fun kotlin_set_accept(value: Boolean) {
+        accept = value
+    }
+
+    fun kotlin_state(): String =
+        "script=KotlinResourceLoader accept=$accept recognize_path=$recognizePathCalls handles_type=$handlesTypeCalls " +
+            "exists=$existsCalls get_resource_type=$getResourceTypeCalls recognized_extensions=$recognizedExtensionsCalls " +
+            "dependencies=$dependenciesCalls resource_uid=$resourceUidCalls load=$loadCalls " +
+            "add_types=$lastAddTypes cache_mode=$lastCacheMode sub_threads=$lastUseSubThreads " +
+            "original_path=$lastOriginalPath loaded_name=$loadedName"
+
+    fun _get_recognized_extensions(): PackedStringArray {
+        recognizedExtensionsCalls++
+        return PackedStringArray(listOf("kres"))
+    }
+
+    fun _handles_type(type: StringName): Boolean {
+        handlesTypeCalls++
+        return accept && (type == StringName("Resource") || type == StringName("KotlinResource"))
+    }
+
+    fun _recognize_path(path: String, type: StringName): Boolean {
+        recognizePathCalls++
+        return accept && path.endsWith(".kres")
+    }
+
+    fun _exists(path: String): Boolean {
+        existsCalls++
+        return accept && path.endsWith(".kres")
+    }
+
+    fun _get_resource_type(path: String): String {
+        getResourceTypeCalls++
+        return if (accept && path.endsWith(".kres")) "Resource" else ""
+    }
+
+    fun _get_resource_uid(path: String): Long {
+        resourceUidCalls++
+        return if (accept && path.endsWith(".kres")) 424242L else -1L
+    }
+
+    fun _get_dependencies(path: String, addTypes: Boolean): PackedStringArray {
+        dependenciesCalls++
+        lastAddTypes = addTypes
+        return if (accept && path.endsWith(".kres")) {
+            PackedStringArray(listOf("res://dep_a.kres", "res://dep_b.kres"))
+        } else {
+            PackedStringArray(listOf())
+        }
+    }
+
+    fun _load(path: String, originalPath: String, useSubThreads: Boolean, cacheMode: Int): Any? {
+        loadCalls++
+        lastOriginalPath = originalPath
+        lastUseSubThreads = useSubThreads
+        lastCacheMode = cacheMode.toLong()
+        if (!accept || !path.endsWith(".kres")) return null
+        val resource = Godot.instantiateRef("Resource", this).asResource()
+        loadedName = "kotlin-loaded-$loadCalls"
+        resource.resourceName = loadedName
+        return resource
+    }
+}
