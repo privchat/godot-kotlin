@@ -1,0 +1,80 @@
+> Task :kmpPartiallyResolvedDependenciesChecker
+> Task :checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :cinteropGodotMacosArm64 UP-TO-DATE
+> Task :compileContinuationTools UP-TO-DATE
+> Task :continuationPluginJar UP-TO-DATE
+> Task :downloadKotlinNativeDistribution UP-TO-DATE
+
+> Task :verifyEngineApi
+verifyEngineApi: 43 hand-written method hashes match the pinned 4.8-beta2 dump
+
+> Task :generateEngineApi
+generateEngineApi: 1058 classes, 15700 methods and 3888 properties emitted; 1137 methods and 382 properties skipped with reasons in api-coverage.json
+generateEngineApi: 21107 member(s) listed one by one (input 0cbfa0d2cffa47b0, generated 04c86669910265f2); the report's counts were re-derived from that list and from the emitted sources
+
+> Task :generateScriptTables
+generateScriptTables: 108 source file(s) → ApiStore(91 methods, 0 properties), ArityBase(5 methods, 1 properties), ArityChild(8 methods, 2 properties, inherits ArityBase), ArityStore(24 methods, 1 properties), ArrayStore(18 methods, 1 properties), BindStore(16 methods, 0 properties), BoundaryStore(22 methods, 1 properties), BreakStore(85 methods, 3 properties), ButtonVirtuals(3 methods, 0 properties), CallableStore(34 methods, 7 properties), CanvasDrawStore(3 methods, 0 properties), ChainBase(6 methods, 5 properties), ChainChild(9 methods, 7 properties, inherits ChainMiddle → ChainBase), ChainMiddle(8 methods, 6 properties, inherits ChainBase), ClosureStore(10 methods, 1 properties), ContainerExports(14 methods, 29 properties), ControlVirtuals(10 methods, 0 properties), CursorControl(2 methods, 0 properties), DebugStore(4 methods, 5 properties), DefectProbeStore(12 methods, 0 properties), DynamicStore(4 methods, 1 properties), Enemy(8 methods, 2 properties), ExportHolder(54 methods, 13 properties), FaultProbe(3 methods, 1 properties), GateContainer(3 methods, 0 properties), GenericStore(4 methods, 1 properties), HeroBody(4 methods, 1 properties), HudPanel(9 methods, 2 properties), KotlinAnimNode(2 methods, 0 properties), KotlinAnimationExtension(4 methods, 0 properties), KotlinAStar2D(5 methods, 0 properties), KotlinAStarGrid2D(4 methods, 0 properties), KotlinAudioParameters(4 methods, 0 properties), KotlinCharFx(2 methods, 1 properties), KotlinContextMenu(4 methods, 0 properties), KotlinContextMenuHost(3 methods, 0 properties), KotlinConverterHost(3 methods, 0 properties), KotlinCustomExportPlatform(14 methods, 0 properties), KotlinCustomExportPlatformHost(4 methods, 0 properties), KotlinDebuggerHost(3 methods, 0 properties), KotlinDebuggerPlugin(4 methods, 0 properties), KotlinEditorScriptProbe(2 methods, 0 properties), KotlinExportPlugin(6 methods, 0 properties), KotlinGizmoHost(3 methods, 0 properties), KotlinGizmoPlugin(4 methods, 0 properties), KotlinGltfExtension(8 methods, 0 properties), KotlinGraphLines(3 methods, 0 properties), KotlinImageFormatLoader(10 methods, 0 properties), KotlinImportPlugin(15 methods, 0 properties), KotlinInspectorHost(3 methods, 0 properties), KotlinInspectorProbe(5 methods, 0 properties), KotlinItem(2 methods, 3 properties), KotlinMainScreenProbe(9 methods, 0 properties), KotlinMultiplayerApi(11 methods, 0 properties), KotlinPacketPeer(4 methods, 0 properties), KotlinPipelineHost(3 methods, 0 properties), KotlinPluginProbe(8 methods, 0 properties), KotlinPostImportHost(3 methods, 0 properties), KotlinPostImportPlugin(5 methods, 0 properties), KotlinPostImportScript(2 methods, 0 properties), KotlinPreviewGenerator(6 methods, 0 properties), KotlinResourceConverter(4 methods, 0 properties), KotlinResourceLifecycle(97 methods, 109 properties), KotlinSceneImporter(3 methods, 0 properties), KotlinSceneImporterHost(3 methods, 0 properties), KotlinStyleBox(4 methods, 0 properties), KotlinSyntaxHighlighter(3 methods, 0 properties), KotlinSyntaxHighlighterHost(3 methods, 0 properties), KotlinTexture(7 methods, 0 properties), KotlinTooltip(3 methods, 0 properties), KotlinTooltipHost(3 methods, 0 properties), KotlinTranslationHost(3 methods, 0 properties), KotlinTranslationParser(4 methods, 0 properties), KotlinXrArea(7 methods, 0 properties), LeakStore(8 methods, 1 properties), LevelStore(12 methods, 0 properties), LifecycleStore(7 methods, 0 properties), Loadout(78 methods, 30 properties), MathStore(33 methods, 17 properties), MaxSizeControl(2 methods, 0 properties), MemberStore(8 methods, 1 properties), MemberStoreB(2 methods, 0 properties), MenuStore(6 methods, 0 properties), MeshLodsProbe(9 methods, 0 properties), ObjectListStore(19 methods, 1 properties), ObjectVirtuals(6 methods, 0 properties), PhysicsVirtuals(3 methods, 0 properties), PhysicsVirtuals3D(2 methods, 0 properties), PickArea(2 methods, 0 properties), PickArea3D(4 methods, 0 properties), Player(37 methods, 4 properties), QueryStore(13 methods, 0 properties), RangeVirtuals(2 methods, 0 properties), RefStore(13 methods, 1 properties), RefcountedCtorStore(1 methods, 0 properties), RpcStore(3 methods, 0 properties), Runner(3 methods, 1 properties), Runner3D(3 methods, 0 properties), SignalArgsStore(25 methods, 1 properties), SignalStore(9 methods, 1 properties), Spinner3D(3 methods, 1 properties), StressStore(7 methods, 1 properties), Switcher(3 methods, 1 properties), SyntaxStore(8 methods, 6 properties), ThreadRefStore(7 methods, 1 properties), ToolStore(13 methods, 1 properties)
+generateScriptTables: 5 source file(s) carry 21 ownership accessor(s) and 7 carry 34 owning-container factory call(s) in godotScriptSources/
+
+> Task :verifyNativeOnly
+verifyNativeOnly: 1658 Kotlin file(s) clean; targets androidNativeArm64:native,iosArm64:native,iosSimulatorArm64:native,linuxX64:native,macosArm64:native,metadata:common,mingwX64:native; 10 declared dependency(ies), none JVM
+
+> Task :compileKotlinMacosArm64 FAILED
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2084:195 Unresolved reference 'shape' on receiver of type 'CollisionShape2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2087:235 Unresolved reference 'shape' on receiver of type 'CollisionShape2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2092:305 Unresolved reference 'shape' on receiver of type 'CollisionShape2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2095:337 Unresolved reference 'shape' on receiver of type 'CollisionShape2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2096:359 Unresolved reference 'shape' on receiver of type 'CollisionShape2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2118:169 Unresolved reference 'texture' on receiver of type 'Sprite2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2122:224 Unresolved reference 'labelSettings' on receiver of type 'Label'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2123:243 Unresolved reference 'labelSettings' on receiver of type 'Label'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2126:285 Unresolved reference 'material' on receiver of type 'Sprite2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2127:304 Unresolved reference 'material' on receiver of type 'Sprite2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2130:345 Unresolved reference 'texture' on receiver of type 'Sprite2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2131:344 Unresolved reference 'labelSettings' on receiver of type 'Label'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2132:345 Unresolved reference 'material' on receiver of type 'Sprite2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2133:359 Unresolved reference 'texture' on receiver of type 'Sprite2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2133:384 Unresolved reference 'labelSettings' on receiver of type 'Label'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2133:416 Unresolved reference 'material' on receiver of type 'Sprite2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2157:199 Unresolved reference 'mesh' on receiver of type 'MeshInstance3D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2161:241 Unresolved reference 'curve' on receiver of type 'Path2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2162:257 Unresolved reference 'curve' on receiver of type 'Path2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2165:289 Unresolved reference 'gradient' on receiver of type 'Line2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2169:369 Unresolved reference 'multiplayer' on receiver of type 'Marker2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2173:447 Unresolved reference 'mesh' on receiver of type 'MeshInstance3D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2174:445 Unresolved reference 'curve' on receiver of type 'Path2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2175:445 Unresolved reference 'gradient' on receiver of type 'Line2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2176:461 Unresolved reference 'mesh' on receiver of type 'MeshInstance3D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2176:482 Unresolved reference 'curve' on receiver of type 'Path2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2176:504 Unresolved reference 'gradient' on receiver of type 'Line2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2193:204 Unresolved reference 'events' on receiver of type 'Shortcut'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2194:231 Cannot infer type for type parameter 'V'. Specify it explicitly.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2194:240 Unresolved reference 'instanceId'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2194:265 Cannot infer type for type parameter 'V'. Specify it explicitly.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2194:274 Unresolved reference 'instanceId'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2195:264 Unresolved reference 'it'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2196:269 Unresolved reference 'release' on receiver of type 'Char'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2197:251 Unresolved reference 'events' on receiver of type 'Shortcut'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2202:303 Unresolved reference 'events' on receiver of type 'Shortcut'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2202:312 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2203:317 Unresolved reference 'events' on receiver of type 'Shortcut'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2205:372 Unresolved reference 'release' on receiver of type 'Char'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2217:171 Unresolved reference 'shape' on receiver of type 'CollisionShape2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2219:175 Unresolved reference 'shape' on receiver of type 'CollisionShape2D'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/refcounted_ctor_store.kt:26:184 Unresolved reference 'shape' on receiver of type 'CollisionShape2D'.
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':compileKotlinMacosArm64' (registered in build file 'build.gradle.kts').
+> Compilation finished with errors
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 16s
+10 actionable tasks: 6 executed, 4 up-to-date
+DEVELOPMENT_EXIT_CODE=1

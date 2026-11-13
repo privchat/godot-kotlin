@@ -3648,6 +3648,7 @@ def coverage_generated_manifest(directory=GENERATED_API):
 # P5-299 — the properties whose dump declaration disagrees with their own accessor. C# takes the type from
 # the accessor (`modules/mono/editor/bindings_generator.cpp:2732`); these 56 are the ones the pinned 4.8-beta2
 # dump lets through, each pinned to the Kotlin type the accessor answers. Enumerated one by one, not counted.
+# P5-301 appends the 20 whose refusal was ownership rather than type: 76 in total.
 ACCESSOR_TYPE_GENERATED = {
     ("AnimatedSprite2D", "autoplay"): "var AnimatedSprite2D.autoplay: String",
     ("AnimatedSprite3D", "autoplay"): "var AnimatedSprite3D.autoplay: String",
@@ -3705,33 +3706,38 @@ ACCESSOR_TYPE_GENERATED = {
     ("XRPose", "transform"): "var XRPose.transform: godot.scripting.Transform3D",
     ("XRServer", "world_origin"): "var XRServer.worldOrigin: godot.scripting.Transform3D",
     ("XRTracker", "name"): "var XRTracker.name: StringName",
+    # P5-301 — the 20 that used to be refused for ownership. The read now takes its lease for the ambient owner
+    # (`ScriptOwner`), so each is emitted with the element class its accessor answers and keeps its accessor pair.
+    ("GLTFMesh", "instance_materials"): "var GLTFMesh.instanceMaterials: List<Material?>",
+    ("GLTFState", "accessors"): "var GLTFState.accessors: List<GLTFAccessor?>",
+    ("GLTFState", "animations"): "var GLTFState.animations: List<GLTFAnimation?>",
+    ("GLTFState", "buffer_views"): "var GLTFState.bufferViews: List<GLTFBufferView?>",
+    ("GLTFState", "cameras"): "var GLTFState.cameras: List<GLTFCamera?>",
+    ("GLTFState", "images"): "var GLTFState.images: List<Texture2D?>",
+    ("GLTFState", "lights"): "var GLTFState.lights: List<GLTFLight?>",
+    ("GLTFState", "materials"): "var GLTFState.materials: List<Material?>",
+    ("GLTFState", "meshes"): "var GLTFState.meshes: List<GLTFMesh?>",
+    ("GLTFState", "nodes"): "var GLTFState.nodes: List<GLTFNode?>",
+    ("GLTFState", "skeletons"): "var GLTFState.skeletons: List<GLTFSkeleton?>",
+    ("GLTFState", "skins"): "var GLTFState.skins: List<GLTFSkin?>",
+    ("GLTFState", "texture_samplers"): "var GLTFState.textureSamplers: List<GLTFTextureSampler?>",
+    ("GLTFState", "textures"): "var GLTFState.textures: List<GLTFTexture?>",
+    ("OpenXRActionMap", "action_sets"): "var OpenXRActionMap.actionSets: List<OpenXRActionSet?>",
+    ("OpenXRActionMap", "interaction_profiles"): "var OpenXRActionMap.interactionProfiles: List<OpenXRInteractionProfile?>",
+    ("OpenXRActionSet", "actions"): "var OpenXRActionSet.actions: List<OpenXRAction?>",
+    ("OpenXRIPBinding", "binding_modifiers"): "var OpenXRIPBinding.bindingModifiers: List<OpenXRActionBindingModifier?>",
+    ("OpenXRInteractionProfile", "binding_modifiers"): "var OpenXRInteractionProfile.bindingModifiers: List<OpenXRIPBindingModifier?>",
+    ("OpenXRInteractionProfile", "bindings"): "var OpenXRInteractionProfile.bindings: List<OpenXRIPBinding?>",
 }
 
-# The 20 that stay refused: the accessor answers a container of reference counted elements, so a property
-# read would hand out references with no owner. 14 are `typedarray::X` answers; 6 are declared with
-# PROPERTY_HINT_RESOURCE_TYPE, which makes the dump record the element class instead of the answer type
-# (`modules/openxr/action_map/openxr_action_map.cpp:40`). Both keep the declaration's refusal.
+# P5-301 — the ownership refusal is now bounded to the four properties whose answer this side cannot type yet:
+# two `Callable` (a closure needs the P5-302 owner handover) and two `Object` whose class is unknown until read.
+# Every reference counted class the dump names is generated; `refcounted_property_problems` pins that boundary.
 ACCESSOR_TYPE_REFUSED = {
-    ("GLTFMesh", "instance_materials"): "type typedarray::Material: reference counted elements, read through the accessor with an owner",
-    ("GLTFState", "accessors"): "type typedarray::GLTFAccessor: reference counted elements, read through the accessor with an owner",
-    ("GLTFState", "animations"): "type typedarray::GLTFAnimation: reference counted elements, read through the accessor with an owner",
-    ("GLTFState", "buffer_views"): "type typedarray::GLTFBufferView: reference counted elements, read through the accessor with an owner",
-    ("GLTFState", "cameras"): "type typedarray::GLTFCamera: reference counted elements, read through the accessor with an owner",
-    ("GLTFState", "images"): "type typedarray::Texture2D: reference counted elements, read through the accessor with an owner",
-    ("GLTFState", "lights"): "type typedarray::GLTFLight: reference counted elements, read through the accessor with an owner",
-    ("GLTFState", "materials"): "type typedarray::Material: reference counted elements, read through the accessor with an owner",
-    ("GLTFState", "meshes"): "type typedarray::GLTFMesh: reference counted elements, read through the accessor with an owner",
-    ("GLTFState", "nodes"): "type typedarray::GLTFNode: reference counted elements, read through the accessor with an owner",
-    ("GLTFState", "skeletons"): "type typedarray::GLTFSkeleton: reference counted elements, read through the accessor with an owner",
-    ("GLTFState", "skins"): "type typedarray::GLTFSkin: reference counted elements, read through the accessor with an owner",
-    ("GLTFState", "texture_samplers"): "type typedarray::GLTFTextureSampler: reference counted elements, read through the accessor with an owner",
-    ("GLTFState", "textures"): "type typedarray::GLTFTexture: reference counted elements, read through the accessor with an owner",
-    ("OpenXRActionMap", "action_sets"): "type OpenXRActionSet is reference counted: the Variant path keeps no reference",
-    ("OpenXRActionMap", "interaction_profiles"): "type OpenXRInteractionProfile is reference counted: the Variant path keeps no reference",
-    ("OpenXRActionSet", "actions"): "type OpenXRAction is reference counted: the Variant path keeps no reference",
-    ("OpenXRIPBinding", "binding_modifiers"): "type OpenXRActionBindingModifier is reference counted: the Variant path keeps no reference",
-    ("OpenXRInteractionProfile", "binding_modifiers"): "type OpenXRIPBindingModifier is reference counted: the Variant path keeps no reference",
-    ("OpenXRInteractionProfile", "bindings"): "type OpenXRIPBinding is reference counted: the Variant path keeps no reference",
+    ("MultiplayerSpawner", "spawn_function"): "type Callable",
+    ("SceneMultiplayer", "auth_callback"): "type Callable",
+    ("PhysicsIntersectRayResult2D", "collider"): "type Object: the class is unknown, read through the accessor with an owner",
+    ("PhysicsIntersectRayResult3D", "collider"): "type Object: the class is unknown, read through the accessor with an owner",
 }
 
 
@@ -3834,7 +3840,8 @@ def accessor_method_problems(report):
 
     The baseline is the archived P5-299 report. Each of its 6856 `coveredByProperty` methods is named here and
     required back as `generated` with the receiver and camelCase name the generator's own rule produces; the
-    generated and skipped method sets and every property member are required to be otherwise unchanged.
+    generated and skipped method sets are required to be otherwise unchanged, and so is every property outside
+    the P5-301 ownership handover that `refcounted_property_problems` names and asserts instead.
     """
     problems = []
     baseline = json.loads(ACCESSOR_METHOD_BASELINE.read_text())
@@ -3876,12 +3883,18 @@ def accessor_method_problems(report):
         if now is not None and now["status"] == "skipped" and now["reason"] != member["reason"]:
             problems.append(f"{key[0]}.{key[2]}: skip reason changed from {member['reason']!r} to {now['reason']!r}")
 
+    # P5-301 moved exactly the properties the baseline refused for ownership. The exemption is enumerated from
+    # that baseline by refusal reason, and `refcounted_property_problems` asserts each one's new spelling, element
+    # type and owner read — so this is a named handover between two layers, not a hole in the pin.
+    unlocked = set(refcounted_property_unlocked())
     for key, member in sorted(was.items()):
         if key[1] != "property":
             continue
         now = listed.get(key)
         if now is None:
             problems.append(f"{key[0]}.{key[2]}: the property is no longer listed")
+        elif (key[0], key[2]) in unlocked:
+            continue
         elif (now["status"], now["reason"], now["kotlin"], now["signature"]) != (
                 member["status"], member["reason"], member["kotlin"], member["signature"]):
             problems.append(f"{key[0]}.{key[2]}: the property moved — P5-300 emits methods only")
@@ -3893,9 +3906,130 @@ def accessor_method_problems(report):
     expected = dict(baseline["totals"])
     expected["methodsGenerated"] = expected["methodsGenerated"] + len(swallowed)
     expected["methodsCoveredByProperty"] = 0
+    expected["propertiesGenerated"] = expected["propertiesGenerated"] + len(unlocked)
+    expected["propertiesSkipped"] = expected["propertiesSkipped"] - len(unlocked)
     for field, want in sorted(expected.items()):
         if totals.get(field) != want:
             problems.append(f"totals.{field} is {totals.get(field)}, expected {want}")
+    return problems
+
+
+# P5-301 — the two refusal reasons the ambient owner closed. Both name a reference counted type. The `Object`
+# refusal is deliberately not among them: its class is unknown until the answer is read, so it stays with the
+# accessor (P5-302).
+REFCOUNTED_PROPERTY_REASONS = (
+    "is reference counted: the Variant path keeps no reference",
+    "reference counted elements, read through the accessor with an owner",
+)
+REFCOUNTED_PROPERTY_TOTAL = 372
+# 350 scalar refusals less the 6 OpenXR properties the engine registers as `Variant::ARRAY` with a resource hint
+# (`openxr_action_map.cpp:40`), plus 22 array refusals and those same 6: 344 single objects and 28 lists.
+REFCOUNTED_PROPERTY_READS = {"ownedRef": 344, "ownedRefList": 28}
+
+
+def refcounted_property_unlocked():
+    """The properties the pre-change report refused for ownership, enumerated from that report by reason.
+
+    The denominator is fixed by the archived baseline before the report under test is read, so this layer cannot
+    agree with a generator that quietly dropped one of them.
+    """
+    baseline = json.loads(ACCESSOR_METHOD_BASELINE.read_text())
+    unlocked = {}
+    for entry in baseline["classes"]:
+        for member in entry["members"]:
+            if member["kind"] != "property" or member["status"] != "skipped":
+                continue
+            reason = member["reason"] or ""
+            if any(part in reason for part in REFCOUNTED_PROPERTY_REASONS):
+                unlocked[(entry["name"], member["name"])] = reason
+    return unlocked
+
+
+def refcounted_property_problems(report):
+    """P5-301 — every reference counted property takes its read lease for the ambient owner, named one by one.
+
+    A property read is a return value: the getter's Variant is the only reference the engine hands this side. An
+    accessor spells the owner as a parameter; property syntax cannot, so `ScriptOwner` carries it into the read.
+    Each of the 372 the baseline refused must be generated with the element class the dump's own getter answers,
+    and the emitted bytes must show the lease taken for `ScriptOwner.require()` rather than a bare Variant read.
+    """
+    problems = []
+    unlocked = refcounted_property_unlocked()
+    if len(unlocked) != REFCOUNTED_PROPERTY_TOTAL:
+        problems.append(f"the baseline names {len(unlocked)} reference counted refusals, "
+                        f"expected {REFCOUNTED_PROPERTY_TOTAL}")
+    listed = {(entry["name"], member["kind"], member["name"]): member
+              for entry in report["classes"] for member in entry["members"]}
+    wrappers = {entry["name"]: entry["wrapperKind"] for entry in report["classes"]}
+    dump = json.loads((ROOT / report["dump"]).read_text())
+    classes = {entry["name"]: entry for entry in dump["classes"]}
+
+    def getter_answer(cls, prop):
+        declared = next(p for p in classes[cls].get("properties", []) if p["name"] == prop)
+        name = declared.get("getter")
+        while cls and name:
+            engine = classes.get(cls)
+            if engine is None:
+                return None
+            for method in engine.get("methods", []):
+                if method.get("name") == name:
+                    return (method.get("return_value") or {}).get("type")
+            cls = engine.get("inherits")
+        return None
+
+    reads = dict.fromkeys(REFCOUNTED_PROPERTY_READS, 0)
+    for (cls, prop), reason in sorted(unlocked.items()):
+        member = listed.get((cls, "property", prop))
+        if member is None:
+            problems.append(f"{cls}.{prop}: the report no longer lists the unlocked property")
+            continue
+        if member["status"] != "generated":
+            problems.append(f"{cls}.{prop}: {member['status']} ({member['reason']}), expected the owner read")
+            continue
+        # The element class is the one the baseline's refusal named; whether the answer is one object or a list
+        # of them comes from the pinned dump's getter, not from the generator under test.
+        element = reason.split(" ", 2)[1].rstrip(":").split(":")[-1]
+        answer = getter_answer(cls, prop)
+        container = answer == "Array" or (answer or "").startswith("typedarray::")
+        want = f"List<{element}?>" if container else f"{element}?"
+        if not (member["kotlin"] or "").endswith(": " + want):
+            problems.append(f"{cls}.{prop}: declared {member['kotlin']!r}, expected the owner read to answer {want}")
+        declaration = member["kotlin"]
+        if wrappers[cls] == "class":
+            head, rest = declaration.split(" ", 1)
+            declaration = head + " " + rest.split(".", 1)[1]
+        lines = (GENERATED_API / f"engine-{cls.lower()}.kt").read_text().splitlines()
+        start = next((i for i, line in enumerate(lines) if line.strip().startswith(declaration)), None)
+        if start is None:
+            problems.append(f"{cls}.{prop}: engine-{cls.lower()}.kt does not contain `{declaration}`")
+            continue
+        getter = next((line for line in lines[start + 1:start + 4] if line.strip().startswith("get()")), None)
+        if getter is None:
+            problems.append(f"{cls}.{prop}: the emitted property has no `get()` to take a lease in")
+            continue
+        if "godot.binding.ScriptOwner.require()" not in getter:
+            problems.append(f"{cls}.{prop}: the read takes no lease for the ambient owner — {getter.strip()}")
+        call = re.search(r"EngineCall\.(\w+)\(", getter)
+        name = call.group(1) if call else None
+        if name not in reads:
+            problems.append(f"{cls}.{prop}: the read calls {name!r}, expected ownedRef or ownedRefList")
+        else:
+            reads[name] += 1
+    for name, want in sorted(REFCOUNTED_PROPERTY_READS.items()):
+        if reads[name] != want:
+            problems.append(f"{reads[name]} properties read through {name}, expected {want}")
+    for entry in report["classes"]:
+        for member in entry["members"]:
+            if (member["kind"] == "property" and member["status"] == "skipped"
+                    and any(part in (member["reason"] or "") for part in REFCOUNTED_PROPERTY_REASONS)):
+                problems.append(f"{entry['name']}.{member['name']}: still refused for ownership — "
+                                f"the ambient owner reads it")
+    baseline_totals = json.loads(ACCESSOR_METHOD_BASELINE.read_text())["totals"]
+    for field, delta in (("propertiesGenerated", REFCOUNTED_PROPERTY_TOTAL),
+                         ("propertiesSkipped", -REFCOUNTED_PROPERTY_TOTAL)):
+        want = baseline_totals[field] + delta
+        if report["totals"].get(field) != want:
+            problems.append(f"totals.{field} is {report['totals'].get(field)}, expected {want} after the owner read")
     return problems
 
 
@@ -3916,6 +4050,68 @@ def _drop_accessor_method(report, cls, name):
                                 if not (member["kind"] == "method" and member["name"] == name)]
             return
     raise RuntimeError(f"the report has no class {cls}")
+
+
+def _drop_property(report, cls, prop):
+    for entry in report["classes"]:
+        if entry["name"] == cls:
+            entry["members"] = [member for member in entry["members"]
+                                if not (member["kind"] == "property" and member["name"] == prop)]
+            return
+    raise RuntimeError(f"the report has no class {cls}")
+
+
+# P5-301 — every boundary that runs the author's code mounts the ambient script owner, enumerated by the user-code
+# call it must enclose. A runtime case only reaches the boundaries GDScript can drive, and one of them (the closure
+# channel's reconcile) is masked whenever the emission happens inside a script call, because the outer mount is
+# still ambient. This pins all of them at the source, so dropping a mount is caught even where no probe can reach it.
+#
+# Each rule names the call, the exact mount text that must enclose it, and how many times the call occurs. The
+# occurrence count is the denominator, and every single site is checked on its own: "the number of mounts matches"
+# is never the proof, since a stray mount elsewhere would balance a missing one here.
+OWNER_BOUNDARIES = (
+    ("KotlinScript.kt", "construct", "scriptClass.newState(", "ScriptOwner.withOwner(null)", 1),
+    ("KotlinScript.kt", "siCall", "answer.method.invoke(", "ScriptOwner.withOwner(instance.state.scriptUser)", 1),
+    ("KotlinScript.kt", "siSet", "property.write(instance.state, incoming)",
+     "ScriptOwner.withOwner(instance.state.scriptUser)", 1),
+    ("KotlinScript.kt", "siGet", "property.read(instance.state)",
+     "ScriptOwner.withOwner(instance.state.scriptUser)", 1),
+    ("KotlinScript.kt", "call-reconcile",
+     "PropertyRefs.reconcile(instance.state, instance.scriptClass.refBearingProperties)",
+     "ScriptOwner.withOwner(instance.state.scriptUser)", 1),
+    ("KotlinScript.kt", "closure-reconcile", "PropertyRefs.reconcile(state, scriptClass.refBearingProperties)",
+     "ScriptOwner.withOwner(state.scriptUser)", 1),
+    # Both instance_state entries: the Variant `call` and the `ptrcall` twin recompute the same author method.
+    ("KotlinScript.kt", "snapshot", "state.snapshot()", "ScriptOwner.withOwner(state.scriptUser)", 2),
+    ("CallableBridge.kt", "closure", "{ run() }",
+     "ScriptOwner.withOwner(KotlinScriptType.instanceState(connection.ownerId)?.scriptUser)", 1),
+)
+
+
+def owner_mount_problems(root):
+    """Every enumerated user-code call site is enclosed by a mount naming its own running instance."""
+    problems = []
+    native = root / "binding/src/nativeMain/kotlin/godot/binding"
+    texts = {name: (native / name).read_text().splitlines() for name in {rule[0] for rule in OWNER_BOUNDARIES}}
+    enclosed = {name: 0 for name in texts}
+    for name, label, call, mount, occurrences in OWNER_BOUNDARIES:
+        lines = texts[name]
+        sites = [index for index, line in enumerate(lines) if call in line]
+        if len(sites) != occurrences:
+            problems.append(f"{name}/{label}: `{call}` occurs {len(sites)} times, expected {occurrences}")
+            continue
+        for ordinal, site in enumerate(sites):
+            # The mount shares the line, or opens the block the call runs in.
+            if not any(mount in lines[index] for index in range(max(0, site - 3), site + 1)):
+                problems.append(f"{name}/{label}[{ordinal}]: `{call}` at line {site + 1} is not enclosed by {mount}")
+                continue
+            enclosed[name] += 1
+    for name, lines in texts.items():
+        total = sum(1 for line in lines if "ScriptOwner.withOwner(" in line)
+        if total != enclosed[name]:
+            problems.append(f"{name}: {total} ScriptOwner.withOwner sites but {enclosed[name]} enclose an enumerated "
+                            f"boundary — enumerate the rest or remove the stray")
+    return problems
 
 
 def coverage_problems(report):
@@ -4057,14 +4253,19 @@ def verify_coverage():
          "declared 'var Camera2D.customViewport: Viewport?', expected 'var Camera2D.customViewport: Node?'"),
         ("swallowed-accessor", lambda r: _accessor_method(r, "GLTFState", "get_buffers").update(
             status="coveredByProperty", reason="covered by property buffers"), "keeps its pair"),
-        ("unrefused-ownership", lambda r: _accessor_member(r, "GLTFState", "accessors").update(
-            status="generated", reason=None, kotlin="var GLTFState.accessors: List<Any?>"),
+        # P5-301 generated the 20 that used to be refused, so the refusal branch is now proved on the four that
+        # stay refused. Both already carried their refusal in the baseline, so a before/after run cannot prove the
+        # gate reads them; these mutations can.
+        ("unrefused-ownership", lambda r: _accessor_member(r, "MultiplayerSpawner", "spawn_function").update(
+            status="generated", reason=None, kotlin="var MultiplayerSpawner.spawnFunction: godot.scripting.Callable?"),
          "expected the ownership refusal"),
-        # The six PROPERTY_HINT_RESOURCE_TYPE declarations already carried this refusal before P5-299, so the
-        # before/after run cannot prove the gate reads them. This mutation can.
-        ("unrefused-resource-hint", lambda r: _accessor_member(r, "OpenXRActionMap", "action_sets").update(
-            status="generated", reason=None, kotlin="var OpenXRActionMap.actionSets: List<Any?>"),
+        ("unrefused-unknown-object", lambda r: _accessor_member(r, "PhysicsIntersectRayResult2D", "collider").update(
+            status="generated", reason=None, kotlin="var PhysicsIntersectRayResult2D.collider: godot.scripting.GodotObject?"),
          "expected the ownership refusal"),
+        # One of the 20 P5-301 unlocked: the element class must survive, not widen to Any?.
+        ("unlocked-element-widened", lambda r: _accessor_member(r, "GLTFState", "accessors").update(
+            kotlin="var GLTFState.accessors: List<Any?>"),
+         "expected 'var GLTFState.accessors: List<GLTFAccessor?>'"),
         # The incompatible-signature bucket is empty after P5-299, so a before/after run cannot prove the gate
         # reads it. Putting one property back into that bucket can.
         ("signature-refusal-returns", lambda r: _accessor_member(r, "XRPose", "transform").update(
@@ -4121,6 +4322,128 @@ def verify_coverage():
         if not caught:
             raise RuntimeError(f"verify-coverage/accessor-method/{step}: the mutation was not caught")
         print(f"verify-coverage/accessor-method/{step}: caught — {caught[0][:150]}")
+
+    # P5-301 — the 372 reference counted properties the ambient owner unlocked, each named. The denominator is
+    # enumerated from the pre-change baseline by refusal reason, so it cannot shrink to agree with the new report.
+    owner_problems = refcounted_property_problems(report)
+    if owner_problems:
+        raise RuntimeError("verify-coverage/refcounted-property: " + "; ".join(owner_problems[:4]))
+    print(f"verify-coverage/refcounted-property: {REFCOUNTED_PROPERTY_TOTAL} reference counted properties read "
+          f"through the ambient owner; propertiesGenerated={report['totals']['propertiesGenerated']} "
+          f"propertiesSkipped={report['totals']['propertiesSkipped']}")
+    evidence["refcountedProperty"] = {"unlocked": REFCOUNTED_PROPERTY_TOTAL,
+                                      "reads": dict(REFCOUNTED_PROPERTY_READS),
+                                      "propertiesGenerated": report["totals"]["propertiesGenerated"],
+                                      "propertiesSkipped": report["totals"]["propertiesSkipped"]}
+    for step, mutate, expected in (
+        ("refused-again", lambda r: _accessor_member(r, "CollisionShape2D", "shape").update(
+            status="skipped", reason="type Shape2D is reference counted: the Variant path keeps no reference",
+            kotlin=None),
+         "expected the owner read"),
+        ("element-widened", lambda r: _accessor_member(r, "Shortcut", "events").update(
+            kotlin="var Shortcut.events: List<Any?>"),
+         "expected the owner read to answer List<InputEvent?>"),
+        # The last key in sorted order: a gate that sampled the head of the list would miss this one.
+        ("last-unlocked", lambda r: _accessor_member(r, "XRServer", "primary_interface").update(
+            status="skipped", reason="type XRInterface is reference counted: the Variant path keeps no reference",
+            kotlin=None),
+         "expected the owner read"),
+        ("dropped-property", lambda r: _drop_property(r, "AnimatedSprite2D", "sprite_frames"),
+         "no longer lists the unlocked property"),
+        # The bucket is empty after P5-301, so a before/after run cannot prove the gate reads it. Putting an
+        # unrelated property back into it can.
+        ("refusal-bucket-returns", lambda r: _accessor_member(r, "Label", "text").update(
+            status="skipped", reason="type Texture2D is reference counted: the Variant path keeps no reference",
+            kotlin=None),
+         "still refused for ownership"),
+        ("totals-drift", lambda r: r["totals"].update(
+            propertiesGenerated=r["totals"]["propertiesGenerated"] - 1),
+         "totals.propertiesGenerated is"),
+    ):
+        mutated = json.loads(json.dumps(report))
+        mutate(mutated)
+        caught = [problem for problem in refcounted_property_problems(mutated) if expected in problem]
+        if not caught:
+            raise RuntimeError(f"verify-coverage/refcounted-property/{step}: the mutation was not caught")
+        print(f"verify-coverage/refcounted-property/{step}: caught — {caught[0][:150]}")
+
+    # The lease lives in the emitted bytes, not in the report, so a report mutation cannot reach it. These two edit
+    # the generated source and are restored afterwards.
+    collider = GENERATED_API / "engine-collisionshape2d.kt"
+    collider_bytes = collider.read_bytes()
+    shape_read = ('EngineCall.ownedRef(godot.binding.ScriptOwner.require(), instanceId, '
+                  '"CollisionShape2D", "get_shape"')
+    try:
+        for step, replacement, expected in (
+            ("owner-dropped",
+             'EngineCall.ownedRef(this, instanceId, "CollisionShape2D", "get_shape"',
+             "takes no lease for the ambient owner"),
+            ("read-rerouted",
+             'EngineCall.ownedRefList(godot.binding.ScriptOwner.require(), "Shape2D", instanceId, '
+             '"CollisionShape2D", "get_shape"',
+             "properties read through ownedRef, expected 344"),
+        ):
+            text = collider_bytes.decode()
+            if shape_read not in text:
+                raise RuntimeError(f"verify-coverage/refcounted-property/{step}: {collider.name} no longer reads "
+                                   f"the shape property through the ambient owner, so the negative has nothing "
+                                   f"to mutate")
+            collider.write_text(text.replace(shape_read, replacement, 1))
+            caught = [problem for problem in refcounted_property_problems(report) if expected in problem]
+            if not caught:
+                raise RuntimeError(f"verify-coverage/refcounted-property/{step}: the mutation was not caught")
+            print(f"verify-coverage/refcounted-property/{step}: caught — {caught[0][:150]}")
+            collider.write_bytes(collider_bytes)
+    finally:
+        collider.write_bytes(collider_bytes)
+
+    # P5-301 — the ambient owner has to be mounted at every boundary that runs the author's code, including the ones
+    # no probe can reach. Each enumerated site gets its own negative in the real source: the mount naming it is
+    # renamed to the wrong owner, which proves the gate reads that site rather than a neighbour that also matches.
+    mount_problems = owner_mount_problems(ROOT)
+    if mount_problems:
+        raise RuntimeError("verify-coverage/owner-mount: " + "; ".join(mount_problems[:4]))
+    boundary_count = sum(rule[4] for rule in OWNER_BOUNDARIES)
+    print(f"verify-coverage/owner-mount: {boundary_count} user-code boundaries mount the ambient owner")
+    evidence["ownerMount"] = {"boundaries": boundary_count,
+                              "sites": [f"{rule[0]}/{rule[1]}" for rule in OWNER_BOUNDARIES]}
+    native = BINDING / "src/nativeMain/kotlin/godot/binding"
+    originals = {name: (native / name).read_bytes() for name in {rule[0] for rule in OWNER_BOUNDARIES}}
+    try:
+        for name, label, call, mount, occurrences in OWNER_BOUNDARIES:
+            path = native / name
+            wrong = ("ScriptOwner.withOwner(state.scriptUser)" if mount == "ScriptOwner.withOwner(null)"
+                     else "ScriptOwner.withOwner(null)")
+            for ordinal in range(occurrences):
+                lines = originals[name].decode().splitlines(keepends=True)
+                sites = [index for index, line in enumerate(lines) if call in line]
+                target = next(index for index in range(max(0, sites[ordinal] - 3), sites[ordinal] + 1)
+                              if mount in lines[index])
+                lines[target] = lines[target].replace(mount, wrong, 1)
+                path.write_text("".join(lines))
+                caught = [problem for problem in owner_mount_problems(ROOT)
+                          if f"{name}/{label}[{ordinal}]" in problem]
+                if not caught:
+                    raise RuntimeError(f"verify-coverage/owner-mount/{label}[{ordinal}]: the mutation was not caught")
+                print(f"verify-coverage/owner-mount/{label}[{ordinal}]: caught — {caught[0][:150]}")
+                path.write_bytes(originals[name])
+        # A mount that encloses nothing enumerated, and a boundary that disappears: neither may pass unnoticed.
+        for step, mutate, expected in (
+            ("stray-mount", lambda text: text + "\nprivate fun strayMount() = ScriptOwner.withOwner(null) { }\n",
+             "enclose an enumerated boundary"),
+            ("boundary-dropped", lambda text: text.replace("state.snapshot()", "state.snapshotGone()", 1),
+             "occurs 1 times, expected 2"),
+        ):
+            path = native / "KotlinScript.kt"
+            path.write_text(mutate(originals["KotlinScript.kt"].decode()))
+            caught = [problem for problem in owner_mount_problems(ROOT) if expected in problem]
+            if not caught:
+                raise RuntimeError(f"verify-coverage/owner-mount/{step}: the mutation was not caught")
+            print(f"verify-coverage/owner-mount/{step}: caught — {caught[0][:150]}")
+            path.write_bytes(originals["KotlinScript.kt"])
+    finally:
+        for name, data in originals.items():
+            (native / name).write_bytes(data)
 
     report_bytes = COVERAGE_REPORT.read_bytes()
     timer = GENERATED_API / "engine-timer.kt"

@@ -1,0 +1,262 @@
+{
+  "API_REFCOUNTED_DEAD_WRITE": "API_REFCOUNTED_DEAD_WRITE=ERROR Godot could not call CollisionShape2D.set_shape: argument 0 (OBJECT) cannot be written refused=1.0",
+  "API_REFCOUNTED_ROUNDTRIP": "API_REFCOUNTED_ROUNDTRIP=written=true pack=0 save=0 read=circle=true radius=2.5 owns=true",
+  "api_result": "API_RESULT failures=0",
+  "api_stats": "API_STATS=classes=1058 methods=15700 properties=4260 skipped=1147 manifest=716bc4533cfdad6e",
+  "api_surface_rc": 0,
+  "api_surface_stdout": "docs/API_SURFACE.md: 1058 generated, 11 not generated, 1147 member skips in 10 reasons",
+  "archived_check_lines": 153,
+  "baseline_non_main_lines": [
+    87,
+    90,
+    99
+  ],
+  "baseline_passed": 80,
+  "check_digests": [
+    "279fb78ae5f3aa43",
+    "7b8b43c9b984e328",
+    "cd95169daeaef518",
+    "d9994e8946ca7158"
+  ],
+  "check_lines": 153,
+  "check_main_digest": "7b8b43c9b984e328",
+  "check_markers": {
+    "API_FAIL": 0,
+    "ERROR: automatic": 0,
+    "FAILED": 0,
+    "Leaked instance": 0,
+    "REJECTED": 0,
+    "SCRIPT ERROR": 0,
+    "Traceback": 0,
+    "failures=[1-9]": 0,
+    "leaked at exit": 0
+  },
+  "check_non_main_lines": [
+    87,
+    90,
+    99
+  ],
+  "check_passed": 80,
+  "check_rc": 0,
+  "field_change_counts": {
+    "kotlin": 384,
+    "reason": 372,
+    "signature": 0,
+    "status": 372
+  },
+  "handWrittenHashesChecked": [
+    43,
+    43
+  ],
+  "input_manifest": [
+    {
+      "generated": "04c86669910265f20905751169f65bfa7713fe0be003e5cecae806ef44586360",
+      "input": "0cbfa0d2cffa47b0d1200832c13c36f72358e6810763a6865a0e7c888fb6954b",
+      "rule": "input = SHA-256 over one canonical line per declared member of every class in apiClasses (sorted inside its class, classes in apiClasses order); generated = SHA-256 over one line per emitted .kt except engine-api-stats.kt, which carries the digest and so cannot be inside it, each line naming the file and the SHA-256 of its bytes. dev.py verify-coverage rebuilds both from the dump and from the sources on disk with its own reader, and EngineApiStats.MANIFEST compiles the second one into the binary, so api_probe's manifest= field is the product stating which sources it was built from."
+    },
+    {
+      "generated": "716bc4533cfdad6e6a059d7bee2666ba9fe4ac7773c895e99cf4b92608e3357e",
+      "input": "0cbfa0d2cffa47b0d1200832c13c36f72358e6810763a6865a0e7c888fb6954b",
+      "rule": "input = SHA-256 over one canonical line per declared member of every class in apiClasses (sorted inside its class, classes in apiClasses order); generated = SHA-256 over one line per emitted .kt except engine-api-stats.kt, which carries the digest and so cannot be inside it, each line naming the file and the SHA-256 of its bytes. dev.py verify-coverage rebuilds both from the dump and from the sources on disk with its own reader, and EngineApiStats.MANIFEST compiles the second one into the binary, so api_probe's manifest= field is the product stating which sources it was built from."
+    }
+  ],
+  "kotlin_changes_by_kind": {
+    "method": 12,
+    "property": 372
+  },
+  "members_after": 21107,
+  "members_before": 21107,
+  "method_spelling_changes": [
+    "OpenXRActionMap.method OpenXRActionMap.get_action_sets(): Array #3995934104 [const]",
+    "OpenXRActionMap.method OpenXRActionMap.get_interaction_profiles(): Array #3995934104 [const]",
+    "OpenXRActionMap.method OpenXRActionMap.set_action_sets(Array action_sets): void #381264803",
+    "OpenXRActionMap.method OpenXRActionMap.set_interaction_profiles(Array interaction_profiles): void #381264803",
+    "OpenXRActionSet.method OpenXRActionSet.get_actions(): Array #3995934104 [const]",
+    "OpenXRActionSet.method OpenXRActionSet.set_actions(Array actions): void #381264803",
+    "OpenXRIPBinding.method OpenXRIPBinding.get_binding_modifiers(): Array #3995934104 [const]",
+    "OpenXRIPBinding.method OpenXRIPBinding.set_binding_modifiers(Array binding_modifiers): void #381264803",
+    "OpenXRInteractionProfile.method OpenXRInteractionProfile.get_binding_modifiers(): Array #3995934104 [const]",
+    "OpenXRInteractionProfile.method OpenXRInteractionProfile.get_bindings(): Array #3995934104 [const]",
+    "OpenXRInteractionProfile.method OpenXRInteractionProfile.set_binding_modifiers(Array binding_modifiers): void #381264803",
+    "OpenXRInteractionProfile.method OpenXRInteractionProfile.set_bindings(Array bindings): void #381264803"
+  ],
+  "mutation_red": {
+    "all_X20": true,
+    "assertions": [
+      "API_FAIL X20: a dead-wrapper property write must refuse by name: written",
+      "API_FAIL X20: the refused property write changed the slot",
+      "API_FAIL X20: the refused write did not count exactly one api_call_refused: 0.0",
+      "API_FAIL X20: the property write did not survive save and reload: class=none",
+      "API_FAIL X20: GDScript disagrees with the reloaded shape: <Object#null>"
+    ],
+    "failures": 5,
+    "ledger_attribution": "open -2 and released -2 from the two property-read leases that no longer happen; released -1 and dropped +1 from the construction ref no longer released; refused -1",
+    "mutated_sha256": "17ecad973fcc9f2e0eb9f1385927782233a1014828c233f9fcf1ebc55d10e3b7",
+    "mutations": [
+      "api_refcounted_dead_write: doomed.release() removed inside the function body only, so the write succeeds",
+      "api_refcounted_write_shape: collider.shape = circle.asShape2D() removed, so nothing is saved"
+    ],
+    "red_tail_ledger": {
+      "api_call_refused": 1,
+      "boundary": 0,
+      "owned_dropped_on_free": 24,
+      "owned_live": 0,
+      "owned_open": 81,
+      "owned_released": 57
+    },
+    "script_errors": 0
+  },
+  "new_assertion_total": 24,
+  "new_assertions": {
+    "X20": [
+      "the CollisionShape2D.shape property channels read back %s",
+      "GDScript disagrees with the shape clear",
+      "the texture/label_settings/material property channels read back %s",
+      "GDScript disagrees with the paint clears: %s",
+      "the mesh/curve/gradient/multiplayer property channels read back %s",
+      "GDScript disagrees with the scene clears",
+      "the Shortcut.events element leases read back %s",
+      "GDScript disagrees with the events clear",
+      "a property-read lease must survive clearing the property and die with the script instance",
+      "a construction-time property read must refuse by name: %s",
+      "a property refusal moved the ledger",
+      "a dead-wrapper property write must refuse by name: %s",
+      "the refused property write changed the slot",
+      "the refused write did not count exactly one api_call_refused: %s",
+      "a property write refusal moved the ledger",
+      "the property write did not survive save and reload: %s",
+      "GDScript disagrees with the reloaded shape: %s"
+    ],
+    "X21": [
+      "the mounted control read did not own its lease: %s",
+      "the two instance_state channels disagree",
+      "the reconcile never read the export back, so the case proves nothing: %s",
+      "the closure did not run once nested and once engine-fired: %s",
+      "an unmounted boundary refused a read the instance owns: %s",
+      "a boundary refusal was counted",
+      "the leases did not die with the script instance"
+    ]
+  },
+  "passed_added": [],
+  "passed_lost": [],
+  "pristine_source_sha256": "e7cac4477abb2e11c65bd7df84686fc0387bdf3d8023aa706b2d1f23d167d2b1",
+  "probe_API_FAIL": 0,
+  "probe_Leaked_instance": 0,
+  "probe_SCRIPT_ERROR": 0,
+  "probe_engine_errors": 4,
+  "probe_leaked_at_exit": 0,
+  "regression_api_probe": {
+    "archive": "logs/qoder-parity/p5301-regression-api-probe.log",
+    "diff_vs_standalone_green": "only the language-counters line: frame=45 (regression) vs frame=46 (standalone green); all other bytes identical",
+    "lines": 167,
+    "sha256": "ee17b6044e762e726580d244e6ec20cfc5e8249a2979f59899d135b55bba9f59",
+    "why_archived_separately": "the check log carries only \"api-probe: passed\"; the regression's own api-probe.log is the sole artifact with its API_STATS/criterion lines, and logs/development/* is restored before commit"
+  },
+  "rejected_red_attempts": [
+    {
+      "log": "p5301-x20-mutation-red-rejected.log",
+      "why": "release() moved before the cast: asShape2D() on a dead wrapper throws a non-IllegalStateException, escapes `attempt`, reaches the boundary (boundary=1) and aborts the GDScript coroutine. Neither new criterion line printed; all 4 failures were tail-ledger collateral. Proves nothing about the assertions."
+    },
+    {
+      "log": null,
+      "why": "the mutation was never applied: `doomed.release()` occurs twice file-wide (the other is X12's InputEventKey at :642) and the uniqueness assertion refused it (MUTATE_RC=1). That run was green (failures=0) and cannot serve as red evidence."
+    }
+  ],
+  "remaining_skipped_properties": [
+    "AudioEffectHardLimiter.property AudioEffectHardLimiter.release: float get=get_release set=set_release :: already on the hand-written wrapper",
+    "MultiplayerSpawner.property MultiplayerSpawner.spawn_function: Callable get=get_spawn_function set=set_spawn_function :: type Callable",
+    "Node.property Node.name: StringName get=get_name set=set_name :: already on the hand-written wrapper",
+    "Node2D.property Node2D.global_position: Vector2 get=get_global_position set=set_global_position :: already on the hand-written wrapper",
+    "Node2D.property Node2D.position: Vector2 get=get_position set=set_position :: already on the hand-written wrapper",
+    "Node2D.property Node2D.rotation: float get=get_rotation set=set_rotation :: already on the hand-written wrapper",
+    "Node2D.property Node2D.scale: Vector2 get=get_scale set=set_scale :: already on the hand-written wrapper",
+    "PhysicsIntersectRayResult2D.property PhysicsIntersectRayResult2D.collider: Object get=get_collider set=- :: type Object: the class is unknown, read through the accessor with an owner",
+    "PhysicsIntersectRayResult3D.property PhysicsIntersectRayResult3D.collider: Object get=get_collider set=- :: type Object: the class is unknown, read through the accessor with an owner",
+    "SceneMultiplayer.property SceneMultiplayer.auth_callback: Callable get=get_auth_callback set=set_auth_callback :: type Callable"
+  ],
+  "status_transitions": {
+    "skipped -> generated": 372
+  },
+  "tail_ledger": {
+    "api_call_refused": 2,
+    "boundary": 0,
+    "owned_dropped_on_free": 23,
+    "owned_live": 0,
+    "owned_open": 83,
+    "owned_released": 60
+  },
+  "totals_after": {
+    "classes": 1058,
+    "membersListed": 21107,
+    "methodsCoveredByProperty": 0,
+    "methodsGenerated": 15700,
+    "methodsSkipped": 1137,
+    "methodsTotal": 16837,
+    "propertiesGenerated": 4260,
+    "propertiesSkipped": 10,
+    "propertiesTotal": 4270
+  },
+  "totals_before": {
+    "classes": 1058,
+    "membersListed": 21107,
+    "methodsCoveredByProperty": 0,
+    "methodsGenerated": 15700,
+    "methodsSkipped": 1137,
+    "methodsTotal": 16837,
+    "propertiesGenerated": 3888,
+    "propertiesSkipped": 382,
+    "propertiesTotal": 4270
+  },
+  "totals_changed": {
+    "propertiesGenerated": [
+      3888,
+      4260
+    ],
+    "propertiesSkipped": [
+      382,
+      10
+    ]
+  },
+  "verify_coverage_negative_names": [
+    "verify-coverage/accessor-method/dropped-accessor",
+    "verify-coverage/accessor-method/last-accessor",
+    "verify-coverage/accessor-method/property-moved",
+    "verify-coverage/accessor-method/skip-reason-changed",
+    "verify-coverage/accessor-method/swallowed-again",
+    "verify-coverage/accessor-method/totals-drift",
+    "verify-coverage/accessor-method/wrapper-receiver",
+    "verify-coverage/accessor-type/signature-refusal-returns",
+    "verify-coverage/accessor-type/swallowed-accessor",
+    "verify-coverage/accessor-type/unlocked-element-widened",
+    "verify-coverage/accessor-type/unrefused-ownership",
+    "verify-coverage/accessor-type/unrefused-unknown-object",
+    "verify-coverage/accessor-type/widened-type",
+    "verify-coverage/dropped-member",
+    "verify-coverage/edited-source",
+    "verify-coverage/inflated-total",
+    "verify-coverage/malformed",
+    "verify-coverage/owner-mount/boundary-dropped",
+    "verify-coverage/owner-mount/call-reconcile[0]",
+    "verify-coverage/owner-mount/closure-reconcile[0]",
+    "verify-coverage/owner-mount/closure[0]",
+    "verify-coverage/owner-mount/construct[0]",
+    "verify-coverage/owner-mount/siCall[0]",
+    "verify-coverage/owner-mount/siGet[0]",
+    "verify-coverage/owner-mount/siSet[0]",
+    "verify-coverage/owner-mount/snapshot[0]",
+    "verify-coverage/owner-mount/snapshot[1]",
+    "verify-coverage/owner-mount/stray-mount",
+    "verify-coverage/refcounted-property/dropped-property",
+    "verify-coverage/refcounted-property/element-widened",
+    "verify-coverage/refcounted-property/last-unlocked",
+    "verify-coverage/refcounted-property/owner-dropped",
+    "verify-coverage/refcounted-property/read-rerouted",
+    "verify-coverage/refcounted-property/refusal-bucket-returns",
+    "verify-coverage/refcounted-property/refused-again",
+    "verify-coverage/refcounted-property/totals-drift",
+    "verify-coverage/unlisted-member"
+  ],
+  "verify_coverage_negatives": 37,
+  "verify_generator_refused": 227,
+  "verify_generator_unchanged": 227
+}

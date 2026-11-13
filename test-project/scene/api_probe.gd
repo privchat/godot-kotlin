@@ -67,6 +67,8 @@ var failures := 0
 # P5-150 — X11's one deliberate write naming a dead wrapper, measured there and accounted for in case L.
 var x11_dead_named := 0.0
 var x11_refused := 0.0
+# P5-301 — X20's deliberate write through *property syntax*, accounted for in case L alongside X11's.
+var x20_dead_refused := 0.0
 var store_script = null
 var store = null
 var host = null
@@ -909,6 +911,7 @@ func _ready() -> void:
 	await _accessor_types()
 	await _accessor_methods()
 	await _canvas_item_members()
+	await _refcounted_properties()
 	_packed_engine_rows()
 	_typed_array_engine_rows()
 	_typed_engine_dictionaries()
@@ -1004,9 +1007,11 @@ func _ready() -> void:
 	_check(_value(tail, "obj_gone=") == x11_dead_named, "L",
 		"a dead object was named after the host went away: %s" % tail)
 	# Nothing in this generated surface has an argument the boundary cannot write, so a refusal *before* the engine
-	# is called would mean the table declares a shape the callers do not implement. 0 is the assertion; a future
-	# type family that lands in the generator without a writer is what would move it.
-	_check(_value(tail, "api_call_refused=") == x11_refused, "L", "a generated call refused to write an argument: %s" % tail)
+	# is called would mean the table declares a shape the callers do not implement. The assertion is the exact sum of
+	# the two deliberate refusals — X11's accessor write and X20's property write, both naming a wrapper whose object
+	# is already gone — so any unexpected refusal still fails it. A future type family that lands in the generator
+	# without a writer is what would move it.
+	_check(_value(tail, "api_call_refused=") == x11_refused + x20_dead_refused, "L", "a generated call refused to write an argument: %s" % tail)
 	_check(_value(tail, "owned_open=") == _value(tail, "owned_released=") + _value(tail, "owned_dropped_on_free="),
 		"L", "an owned reference never closed: %s" % tail)
 	# The two slot cells that must never move, asserted on the tail rather than only per case, so a run that moved
@@ -1902,6 +1907,247 @@ func _canvas_item_members() -> void:
 	style_box = null
 	event = null
 	xformed = null
+	await get_tree().process_frame
+
+# X20 (P5-301): reference counted properties through *property syntax*. The generator refused all 372 of them until
+# an ambient owner existed: a property read is a return value, and the getter's Variant is the only reference the
+# engine hands this side, so `collider.shape` had nowhere to put the lease and every spelling was `Unresolved
+# reference`. Each case crosses two channels that share nothing but the engine object — property syntax against the
+# generated accessor — and the shape case adds a third: GDScript writes the rectangle itself before the call, so
+# neither Kotlin write can account for what Kotlin reads back.
+func _refcounted_properties() -> void:
+	var collider := CollisionShape2D.new()
+	add_child(collider)
+	var rectangle := RectangleShape2D.new()
+	var circle := CircleShape2D.new()
+	collider.shape = rectangle
+	var shape := str(store.call("api_refcounted_shape", collider.get_instance_id(),
+		rectangle.get_instance_id(), circle.get_instance_id()))
+	print("API_REFCOUNTED_SHAPE=", shape)
+	_check(shape == "gdscript=true write=true read=true owns=true accessor_clear=true cleared=true",
+		"X20", "the CollisionShape2D.shape property channels read back %s" % shape)
+	_check(collider.shape == null, "X20", "GDScript disagrees with the shape clear")
+
+	var sprite := Sprite2D.new()
+	add_child(sprite)
+	var label := Label.new()
+	add_child(label)
+	var image := Image.create(4, 4, false, Image.FORMAT_RGBA8)
+	image.fill(Color(1, 1, 1, 1))
+	var texture := ImageTexture.create_from_image(image)
+	var settings := LabelSettings.new()
+	var material := ShaderMaterial.new()
+	var paint := str(store.call("api_refcounted_paint", sprite.get_instance_id(), label.get_instance_id(),
+		texture.get_instance_id(), settings.get_instance_id(), material.get_instance_id()))
+	print("API_REFCOUNTED_PAINT=", paint)
+	_check(paint == "texture=true settings=true material=true cleared=true",
+		"X20", "the texture/label_settings/material property channels read back %s" % paint)
+	# `material` is CanvasItem's, reached through a Sprite2D: the inheritance P5-312 restored has to carry the
+	# property spelling too, not only the method spelling.
+	_check(sprite.texture == null and label.label_settings == null and sprite.material == null,
+		"X20", "GDScript disagrees with the paint clears: %s" % str([sprite.texture, label.label_settings,
+			sprite.material]))
+
+	var holder := MeshInstance3D.new()
+	add_child(holder)
+	var path := Path2D.new()
+	add_child(path)
+	var line := Line2D.new()
+	add_child(line)
+	var marker := Marker2D.new()
+	add_child(marker)
+	var mesh := BoxMesh.new()
+	var curve := Curve2D.new()
+	var gradient := Gradient.new()
+	var scene := str(store.call("api_refcounted_scene", holder.get_instance_id(), path.get_instance_id(),
+		line.get_instance_id(), marker.get_instance_id(), mesh.get_instance_id(), curve.get_instance_id(),
+		gradient.get_instance_id()))
+	print("API_REFCOUNTED_SCENE=", scene)
+	# `multiplayer` is the read-only pair of the 372: no setter in the dump, so the engine's own SceneTree answer is
+	# what it has to equal, compared as decimal text because a 64-bit id does not survive float().
+	_check(scene.begins_with("mesh=true curve=true gradient=true multiplayer=")
+			and _token(scene, "multiplayer=") == str(marker.multiplayer.get_instance_id())
+			and scene.contains(" multiplayer_owns=true ") and scene.ends_with(" cleared=true"),
+		"X20", "the mesh/curve/gradient/multiplayer property channels read back %s" % scene)
+	_check(holder.mesh == null and path.curve == null and line.gradient == null,
+		"X20", "GDScript disagrees with the scene clears")
+
+	var shortcut := Shortcut.new()
+	var first := InputEventKey.new()
+	var second := InputEventKey.new()
+	second.keycode = KEY_B
+	var events := str(store.call("api_refcounted_events", shortcut.get_instance_id(),
+		first.get_instance_id(), second.get_instance_id()))
+	print("API_REFCOUNTED_EVENTS=", events)
+	_check(events == "read=true owns=true write=true cleared=true",
+		"X20", "the Shortcut.events element leases read back %s" % events)
+	_check(shortcut.events.is_empty(), "X20", "GDScript disagrees with the events clear")
+
+	# The lease outliving the engine's own property, and dying with the script instance that took it. The shape is
+	# created inline so no GDScript local holds a reference: after the clear the Kotlin lease is the only one left.
+	var lease_owner := Node2D.new()
+	lease_owner.set_script(store_script)
+	add_child(lease_owner)
+	var lease_collider := CollisionShape2D.new()
+	add_child(lease_collider)
+	lease_collider.shape = RectangleShape2D.new()
+	var lease_id := lease_collider.shape.get_instance_id()
+	var weak: WeakRef = weakref(lease_collider.shape)
+	var before := _value(_probe(), "owned_live=")
+	var held := int(lease_owner.call("api_pin_shape_after_clear", lease_collider.get_instance_id()))
+	await get_tree().process_frame
+	var alive_after_clear := is_instance_id_valid(lease_id) and weak.get_ref() != null
+	var live_with_owner := _value(_probe(), "owned_live=")
+	lease_owner.free()
+	await get_tree().process_frame
+	var dead_after_free := not is_instance_id_valid(lease_id) and weak.get_ref() == null
+	var live_after_free := _value(_probe(), "owned_live=")
+	print("API_REFCOUNTED_LEASE same=", held == lease_id, " cleared=", lease_collider.shape == null,
+		" held=", alive_after_clear, " released=", dead_after_free,
+		" ledger=", before, "/", live_with_owner, "/", live_after_free)
+	_check(held == lease_id and lease_collider.shape == null and alive_after_clear and dead_after_free
+			and live_with_owner == before + 1.0 and live_after_free == before, "X20",
+		"a property-read lease must survive clearing the property and die with the script instance")
+
+	# The bounded capability: during construction the engine has not registered the instance yet, so there is no
+	# owner to take a lease for and the read must refuse by name. The instance still attaches.
+	var ctor_node := Node2D.new()
+	ctor_node.set_script(load("res://scripts/refcounted_ctor_store.kt"))
+	add_child(ctor_node)
+	var ctor := str(ctor_node.call("kotlin_state"))
+	print("API_REFCOUNTED_CTOR=", ctor)
+	_check(ctor.begins_with("script=RefcountedCtorStore ctor=ERROR ")
+			and ctor.contains("no script instance is running"),
+		"X20", "a construction-time property read must refuse by name: %s" % ctor)
+	_check(_value(_probe(), "boundary=") == 0.0, "X20", "a property refusal moved the ledger")
+
+	# The whole-call refusal on a property write. The Kotlin side casts the wrapper while its object is alive and
+	# only then drops the last reference, so the refusal comes from the write itself and not from an earlier class
+	# test — a negative that failed at the cast would prove nothing about the property channel.
+	# This is a *deliberate* refusal, so it is accounted for like X11's: the tail pin below asserts the total equals
+	# the sum of the deliberate ones, and any unexpected refusal still fails it.
+	collider.shape = rectangle
+	var dead_before := _value(_probe(), "api_call_refused=")
+	var dead_write := str(store.call("api_refcounted_dead_write", collider.get_instance_id()))
+	x20_dead_refused = _value(_probe(), "api_call_refused=") - dead_before
+	print("API_REFCOUNTED_DEAD_WRITE=", dead_write, " refused=", x20_dead_refused)
+	_check(dead_write == "ERROR Godot could not call CollisionShape2D.set_shape: argument 0 (OBJECT) cannot be written",
+		"X20", "a dead-wrapper property write must refuse by name: %s" % dead_write)
+	_check(collider.shape == rectangle, "X20", "the refused property write changed the slot")
+	_check(x20_dead_refused == 1.0, "X20",
+		"the refused write did not count exactly one api_call_refused: %s" % x20_dead_refused)
+	_check(_value(_probe(), "boundary=") == 0.0, "X20", "a property write refusal moved the ledger")
+
+	# Save and reload. The value Kotlin wrote through property syntax has to survive the engine's own serializer, and
+	# Kotlin has to read it back through property syntax on the reloaded instance — a different object. `pack` only
+	# keeps children whose owner is set, so the collider is owned by the parent before packing.
+	var saved_parent := Node2D.new()
+	var saved_collider := CollisionShape2D.new()
+	saved_parent.add_child(saved_collider)
+	saved_collider.owner = saved_parent
+	add_child(saved_parent)
+	var written := str(store.call("api_refcounted_write_shape", saved_collider.get_instance_id(), 2.5))
+	var packed := PackedScene.new()
+	var pack_error := packed.pack(saved_parent)
+	var save_path := "user://p5301_shape_roundtrip.tscn"
+	var save_error := ResourceSaver.save(packed, save_path)
+	remove_child(saved_parent)
+	saved_parent.free()
+	await get_tree().process_frame
+	var reloaded_parent = ResourceLoader.load(save_path, "", ResourceLoader.CACHE_MODE_IGNORE).instantiate()
+	add_child(reloaded_parent)
+	var reloaded_collider := reloaded_parent.get_child(0) as CollisionShape2D
+	var read_back := str(store.call("api_refcounted_read_shape", reloaded_collider.get_instance_id()))
+	print("API_REFCOUNTED_ROUNDTRIP=", written, " pack=", pack_error, " save=", save_error, " read=", read_back)
+	_check(written == "written=true" and pack_error == OK and save_error == OK
+			and read_back == "circle=true radius=2.5 owns=true",
+		"X20", "the property write did not survive save and reload: %s" % read_back)
+	_check(reloaded_collider.shape is CircleShape2D and reloaded_collider.shape.radius == 2.5,
+		"X20", "GDScript disagrees with the reloaded shape: %s" % str(reloaded_collider.shape))
+	remove_child(reloaded_parent)
+	reloaded_parent.free()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(save_path))
+	await get_tree().process_frame
+
+	remove_child(ctor_node)
+	ctor_node.free()
+	remove_child(lease_collider)
+	lease_collider.free()
+	remove_child(marker)
+	marker.free()
+	remove_child(line)
+	line.free()
+	remove_child(path)
+	path.free()
+	remove_child(holder)
+	holder.free()
+	remove_child(label)
+	label.free()
+	remove_child(sprite)
+	sprite.free()
+	remove_child(collider)
+	collider.free()
+	rectangle = null
+	circle = null
+	image = null
+	texture = null
+	settings = null
+	material = null
+	mesh = null
+	curve = null
+	gradient = null
+	shortcut = null
+	first = null
+	second = null
+	await get_tree().process_frame
+
+	# X21 (P5-301) — the user-code boundaries that are not an ordinary method call. `instance_state` recomputes the
+	# state string from the class side, and the property reconcile reads each reference bearing export back through
+	# the author's getter *after* the dispatch has returned. Neither is an ordinary call, so neither inherits its
+	# mount, and a reference counted property read inside them has no instance to take a lease for.
+	var owner_script := load("res://scripts/owner_boundary_store.kt")
+	var owner_node := Node2D.new()
+	owner_node.set_script(owner_script)
+	add_child(owner_node)
+	var owner_collider := CollisionShape2D.new()
+	add_child(owner_collider)
+	owner_collider.shape = RectangleShape2D.new()
+	var owner_before := _value(_probe(), "owned_live=")
+	var armed := str(owner_node.call("kotlin_arm", owner_collider.get_instance_id()))
+	var listened := str(owner_node.call("kotlin_listen"))
+	# The positive control: the same property, the same instance, read from an ordinary call, which is mounted.
+	var direct := str(owner_node.call("kotlin_read_now"))
+	# The emission runs the closure (mounted) and then the closure channel's reconcile; the call's own reconcile
+	# follows it. Both reconciles are outside the mount.
+	var pinged := str(owner_node.call("kotlin_ping", 7))
+	# Fired by the engine with no script call around it. Inside `kotlin_ping` the call's own mount is still ambient
+	# when the closure returns, so a nested emission cannot show whether the closure channel mounts an owner for
+	# its own reconcile — the outer mount answers for it. This one leaves nothing ambient.
+	owner_node.emit_signal("kotlin_ping", 9)
+	var owner_state := str(owner_script.instance_state(owner_node.get_instance_id()))
+	var owner_called := str(owner_script.call("instance_state", owner_node.get_instance_id()))
+	print("API_OWNER_BOUNDARY armed=", armed, " listened=", listened, " direct=", direct, " ping=", pinged)
+	print("API_OWNER_STATE=", owner_state)
+	_check(direct == "direct:shape=owned", "X21",
+		"the mounted control read did not own its lease: %s" % direct)
+	_check(owner_state == owner_called, "X21", "the two instance_state channels disagree")
+	# Without this the case could pass vacuously: `reconcile` returns early on an empty property list, so a getter
+	# that never ran would show no refusal at all.
+	_check(_token(owner_state, "getterRuns=") != "0", "X21",
+		"the reconcile never read the export back, so the case proves nothing: %s" % owner_state)
+	_check(_token(owner_state, "closureRuns=") == "2", "X21",
+		"the closure did not run once nested and once engine-fired: %s" % owner_state)
+	_check(owner_state.contains("snapshot=shape=owned") and not owner_state.contains("ERROR"),
+		"X21", "an unmounted boundary refused a read the instance owns: %s" % owner_state)
+	_check(_value(_probe(), "boundary=") == 0.0, "X21", "a boundary refusal was counted")
+	remove_child(owner_node)
+	owner_node.free()
+	await get_tree().process_frame
+	var owner_after := _value(_probe(), "owned_live=")
+	print("API_OWNER_LEDGER=", owner_before, "/", owner_after)
+	_check(owner_after == owner_before, "X21", "the leases did not die with the script instance")
+	remove_child(owner_collider)
+	owner_collider.free()
 	await get_tree().process_frame
 
 func _check(condition: bool, case: String, detail: String) -> void:

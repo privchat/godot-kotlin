@@ -1,0 +1,41 @@
+P5-301 coverage reconciliation
+baseline: logs/qoder-parity/p5312-coverage-after.json (HEAD 23bcd020 own archive)
+after:    logs/development/api-coverage.json written by this batch's full headless regression
+keys: before=21107 after=21107 (asserted equal to totals.membersListed on BOTH sides before comparing)
+lost=0 added=0
+fields compared: status, kotlin, reason, signature (comparing status alone would miss the 12 method spellings)
+  status: 372 changed
+  kotlin: 384 changed
+  reason: 372 changed
+  signature: 0 changed
+status transitions: {'skipped -> generated': 372}
+kotlin changes by kind: {'property': 372, 'method': 12}
+the 12 method spelling changes (all OpenXR, status stays generated):
+  OpenXRActionMap.method OpenXRActionMap.get_action_sets(): Array #3995934104 [const]
+  OpenXRActionMap.method OpenXRActionMap.get_interaction_profiles(): Array #3995934104 [const]
+  OpenXRActionMap.method OpenXRActionMap.set_action_sets(Array action_sets): void #381264803
+  OpenXRActionMap.method OpenXRActionMap.set_interaction_profiles(Array interaction_profiles): void #381264803
+  OpenXRActionSet.method OpenXRActionSet.get_actions(): Array #3995934104 [const]
+  OpenXRActionSet.method OpenXRActionSet.set_actions(Array actions): void #381264803
+  OpenXRIPBinding.method OpenXRIPBinding.get_binding_modifiers(): Array #3995934104 [const]
+  OpenXRIPBinding.method OpenXRIPBinding.set_binding_modifiers(Array binding_modifiers): void #381264803
+  OpenXRInteractionProfile.method OpenXRInteractionProfile.get_binding_modifiers(): Array #3995934104 [const]
+  OpenXRInteractionProfile.method OpenXRInteractionProfile.get_bindings(): Array #3995934104 [const]
+  OpenXRInteractionProfile.method OpenXRInteractionProfile.set_binding_modifiers(Array binding_modifiers): void #381264803
+  OpenXRInteractionProfile.method OpenXRInteractionProfile.set_bindings(Array bindings): void #381264803
+totals changed: {'propertiesGenerated': [3888, 4260], 'propertiesSkipped': [382, 10]}
+totals unchanged: ['classes', 'membersListed', 'methodsCoveredByProperty', 'methodsGenerated', 'methodsSkipped', 'methodsTotal', 'propertiesTotal']
+handWrittenHashesChecked: [43, 43]
+input manifest: [{'input': '0cbfa0d2cffa47b0d1200832c13c36f72358e6810763a6865a0e7c888fb6954b', 'generated': '04c86669910265f20905751169f65bfa7713fe0be003e5cecae806ef44586360', 'rule': "input = SHA-256 over one canonical line per declared member of every class in apiClasses (sorted inside its class, classes in apiClasses order); generated = SHA-256 over one line per emitted .kt except engine-api-stats.kt, which carries the digest and so cannot be inside it, each line naming the file and the SHA-256 of its bytes. dev.py verify-coverage rebuilds both from the dump and from the sources on disk with its own reader, and EngineApiStats.MANIFEST compiles the second one into the binary, so api_probe's manifest= field is the product stating which sources it was built from."}, {'input': '0cbfa0d2cffa47b0d1200832c13c36f72358e6810763a6865a0e7c888fb6954b', 'generated': '716bc4533cfdad6e6a059d7bee2666ba9fe4ac7773c895e99cf4b92608e3357e', 'rule': "input = SHA-256 over one canonical line per declared member of every class in apiClasses (sorted inside its class, classes in apiClasses order); generated = SHA-256 over one line per emitted .kt except engine-api-stats.kt, which carries the digest and so cannot be inside it, each line naming the file and the SHA-256 of its bytes. dev.py verify-coverage rebuilds both from the dump and from the sources on disk with its own reader, and EngineApiStats.MANIFEST compiles the second one into the binary, so api_probe's manifest= field is the product stating which sources it was built from."}]
+generated manifest: {'input': '0cbfa0d2cffa47b0d1200832c13c36f72358e6810763a6865a0e7c888fb6954b', 'generated': '716bc4533cfdad6e6a059d7bee2666ba9fe4ac7773c895e99cf4b92608e3357e', 'rule': "input = SHA-256 over one canonical line per declared member of every class in apiClasses (sorted inside its class, classes in apiClasses order); generated = SHA-256 over one line per emitted .kt except engine-api-stats.kt, which carries the digest and so cannot be inside it, each line naming the file and the SHA-256 of its bytes. dev.py verify-coverage rebuilds both from the dump and from the sources on disk with its own reader, and EngineApiStats.MANIFEST compiles the second one into the binary, so api_probe's manifest= field is the product stating which sources it was built from."}
+the 10 remaining skipped properties, one by one with the real refusal reason:
+  AudioEffectHardLimiter.property AudioEffectHardLimiter.release: float get=get_release set=set_release :: already on the hand-written wrapper
+  MultiplayerSpawner.property MultiplayerSpawner.spawn_function: Callable get=get_spawn_function set=set_spawn_function :: type Callable
+  Node.property Node.name: StringName get=get_name set=set_name :: already on the hand-written wrapper
+  Node2D.property Node2D.global_position: Vector2 get=get_global_position set=set_global_position :: already on the hand-written wrapper
+  Node2D.property Node2D.position: Vector2 get=get_position set=set_position :: already on the hand-written wrapper
+  Node2D.property Node2D.rotation: float get=get_rotation set=set_rotation :: already on the hand-written wrapper
+  Node2D.property Node2D.scale: Vector2 get=get_scale set=set_scale :: already on the hand-written wrapper
+  PhysicsIntersectRayResult2D.property PhysicsIntersectRayResult2D.collider: Object get=get_collider set=- :: type Object: the class is unknown, read through the accessor with an owner
+  PhysicsIntersectRayResult3D.property PhysicsIntersectRayResult3D.collider: Object get=get_collider set=- :: type Object: the class is unknown, read through the accessor with an owner
+  SceneMultiplayer.property SceneMultiplayer.auth_callback: Callable get=get_auth_callback set=set_auth_callback :: type Callable

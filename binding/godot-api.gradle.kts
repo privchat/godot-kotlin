@@ -820,6 +820,8 @@ class GenProperty(
     val engineName: String,
     val channelRead: Boolean,
     val channelWrite: Boolean,
+    /** P5-301 — the read takes a lease for the ambient owner; see [ownedPropertyRead]. */
+    val ownedRead: Boolean,
 )
 
 /**
@@ -1152,15 +1154,32 @@ fun isContainerResult(type: String): Boolean = type == "Dictionary" || type == "
  */
 fun containerPropertyBlocker(api: Map<String, ApiClass>, type: String): String? {
     if (!type.startsWith("typedarray::")) return null
-    // P5-150 — reference counted elements (plain or resource-hint spelling): a read needs an owner, which property
-    // syntax has no place for; the accessors are generated, `getX(owner)` answering owned wrappers.
-    if (resourceHintElement(api, type) != null) return "type $type: reference counted elements, read through the accessor with an owner"
+    // P5-301 — reference counted elements no longer refuse. The read takes one lease per element for the ambient
+    // owner, all of them or none (`EngineCall.ownedRefList`), which is the rule the accessor's `getX(owner)` already
+    // applied; property syntax now reaches the same owner through `ScriptOwner` instead of a parameter.
+    if (resourceHintElement(api, type) != null) return null
     val element = type.removePrefix("typedarray::")
     if (containerArgumentElement(element) == null) return "type $type"
-    if (element in knownObjectTypes && isRefCountedClass(api, element)) {
-        return "type $type: reference counted elements, read through the accessor with an owner"
-    }
     return null
+}
+
+/**
+ * P5-301 — does this property's read hand back a reference the engine's Variant alone owns?
+ *
+ * A property read *is* a return value, so this is the same question [methodShapeBlocker] asks of a method's answer,
+ * and it decides whether the generated getter takes a lease for the ambient owner. The two shapes are the class
+ * itself being reference counted, and a typed array whose elements are — including the resource-hint spelling
+ * `typedarray::24/17:X`, which [resourceHintElement] already resolves only for reference counted classes.
+ *
+ * `Object` is deliberately absent: its class is unknown until the answer arrives, so whether it carries a reference
+ * is too, and that pair stays with the accessor (P5-302).
+ */
+fun ownedPropertyRead(api: Map<String, ApiClass>, type: String): Boolean {
+    if (type in knownObjectTypes) return isRefCountedClass(api, type)
+    if (!type.startsWith("typedarray::")) return false
+    if (resourceHintElement(api, type) != null) return true
+    val element = type.removePrefix("typedarray::")
+    return element in knownObjectTypes && isRefCountedClass(api, element)
 }
 
 /**
@@ -1182,6 +1201,22 @@ fun resourceHintElement(api: Map<String, ApiClass>, type: String): String? {
     val element = match.groupValues[1]
     if (element !in knownObjectTypes || wrapperName(element) == null || !isRefCountedClass(api, element)) return null
     return element
+}
+
+/**
+ * P5-301 — the reference counted element class a resource-hint declaration names, in either dump spelling.
+ *
+ * `typedarray::24/17:X` states it in the type (`Shortcut.events`). A bare `X` states it in the hint while the
+ * accessor answers a container: `openxr_action_map.cpp:40` registers `Variant::ARRAY` with
+ * `PROPERTY_HINT_RESOURCE_TYPE`, so the declaration names the *element*, not the property. Both are arrays.
+ */
+fun hintedArrayElement(api: Map<String, ApiClass>, declaration: String, accessorType: String?): String? {
+    resourceHintElement(api, declaration)?.let { return it }
+    if (declaration !in knownObjectTypes || wrapperName(declaration) == null ||
+        !isRefCountedClass(api, declaration)
+    ) return null
+    if (accessorType != "Array" && accessorType?.startsWith("typedarray::") != true) return null
+    return declaration
 }
 
 /** P5-150 — [method] with its plain `Array` answer or single `Array` argument spelled as [typed]; otherwise unchanged. */
@@ -1352,7 +1387,7 @@ fun kotlinSignatureOf(member: GenMethod): String {
 
 /** The one Kotlin type a property declares for both directions; a row property needs its writer's row type. */
 fun propertyKotlinType(property: GenProperty): String =
-    if (propertyRowElement(property.engineType) == null) kotlinResultType(property.engineType)!!
+    if (propertyRowElement(property.engineType) == null) kotlinResultType(property.engineType, property.ownedRead)!!
     else containerArgumentType(property.engineType)!!
 
 /** The Kotlin declaration a generated property really got: `val`/`var` is the dump's own accessor pair. */
@@ -1395,19 +1430,29 @@ fun buildModel(api: Map<String, ApiClass>, handWrittenMembers: Map<String, Set<S
             // properties in the pinned dump declare a type their bound getter does not answer. Resolve the accessors
             // first, then decide the type, then the blocker: deciding the blocker from the declaration refused
             // properties the engine publishes with another type.
-            val boundGetter = property.getter?.let { resolveMethod(api, className, it) }
-            val boundSetter = property.setter?.let { resolveMethod(api, className, it) }
+            val rawGetter = property.getter?.let { resolveMethod(api, className, it) }
+            val rawSetter = property.setter?.let { resolveMethod(api, className, it) }
             // The declaration is kept where it states *more* than the accessor: the typed Dictionary and GraphEdit
-            // hints name element types the accessor's plain `Dictionary`/`typedarray::Dictionary` drops, a
-            // `PROPERTY_HINT_RESOURCE_TYPE` declaration names the element class of a plain `Array`
-            // (`openxr_action_map.cpp:40`), and a channel read has no published getter to take a type from.
+            // hints name element types the accessor's plain `Dictionary`/`typedarray::Dictionary` drops, and a
+            // channel read has no published getter to take a type from.
             // P5-29's enum rule is the same rule: an `int` declaration whose getter answers `enum::X` takes the enum,
             // so `event.keycode = Key.A` is compiler-checked.
             val declarationType = property.type
-            val accessorType = boundGetter?.second?.returnType
-            val engineType = if (
+            val accessorType = rawGetter?.second?.returnType
+            // P5-301 — a resource-hint declaration names an element class, so the property is an array of it and
+            // both accessors are spelled with that element. Normalizing here is what lets the compatibility check
+            // below compare like with like: the container blocker used to refuse these before it ever ran.
+            val hintElement = hintedArrayElement(api, declarationType, accessorType)
+            val hintedType = hintElement?.let { "typedarray::$it" }
+            val boundGetter = rawGetter?.let { (owner, method) ->
+                owner to (hintedType?.let { withHintedArray(method, it) } ?: method)
+            }
+            val boundSetter = rawSetter?.let { (owner, method) ->
+                owner to (hintedType?.let { withHintedArray(method, it) } ?: method)
+            }
+            val engineType = hintedType ?: if (
                 boundGetter == null || declarationType in typedDictionaryShapes ||
-                declarationType == graphConnectionsHint || resourceHintElement(api, declarationType) != null ||
+                declarationType == graphConnectionsHint ||
                 (declarationType in knownObjectTypes && accessorType != null && isContainerResult(accessorType))
             ) declarationType else accessorType ?: declarationType
             val typed = ApiProperty(property.name, engineType, property.getter, property.setter, property.index)
@@ -1420,29 +1465,34 @@ fun buildModel(api: Map<String, ApiClass>, handWrittenMembers: Map<String, Set<S
                 engineType in knownObjectTypes && wrapperName(engineType) == null ->
                     "type $engineType has no wrapper yet"
                 // The same ownership gap [methodShapeBlocker] states for a return value — and a property read *is* a
-                // return value: the getter's Variant is the only reference the engine hands this side.
+                // return value: the getter's Variant is the only reference the engine hands this side. P5-301 closed
+                // it for a known reference counted class: the read takes its lease for the ambient owner
+                // (`ScriptOwner`), so `collider.shape` owns its answer exactly as `getShape(owner)` does.
                 // P5-155 — an `Object` property's class is unknown until it is read, so whether the answer carries a
-                // reference is too: property syntax has no place for the owner, the accessor takes one.
+                // reference is too: that pair stays with the accessor, which takes an explicit owner (P5-302).
                 engineType == "Object" -> "type Object: the class is unknown, read through the accessor with an owner"
-                engineType in knownObjectTypes && isRefCountedClass(api, engineType) ->
-                    "type $engineType is reference counted: the Variant path keeps no reference"
                 engineType in knownObjectTypes -> null
                 // P5-144 — an Array / Dictionary / typedarray property: read through the same Variant path a container
                 // answer takes (`EngineCall.array`/`dictionary`), written through the P5-137 container writer.
                 isContainerResult(engineType) -> containerPropertyBlocker(api, engineType)
                 else -> "type $engineType"
             }
-            resourceHintElement(api, declarationType)?.let { element ->
+            hintElement?.let { element ->
                 property.getter?.let { hintAccessorTypes[it] = "typedarray::$element" }
                 property.setter?.let { hintAccessorTypes[it] = "typedarray::$element" }
             }
+            // Decided by the setter itself: one argument whose type is a reference counted class (the dump spells
+            // some such properties as a hint list, `QuadMesh,BoxMesh,…`, so the property type cannot decide it).
+            // P5-301 — this is a fact about the engine's own setter, not about whether the property was emitted, so
+            // it holds for a generated property too: `set_mesh(null)` clears the slot exactly as `mesh = null` does,
+            // and the accessor keeps the nullable argument it had while the property was refused.
+            val clearableArgument = boundSetter?.second?.arguments?.singleOrNull()?.type
+            if (clearableArgument != null && clearableArgument in knownObjectTypes &&
+                isRefCountedClass(api, clearableArgument)
+            ) {
+                clearableSetters.add(property.setter!!)
+            }
             if (blocker != null) {
-                // Decided by the setter itself: one argument whose type is a reference counted class (the dump spells
-                // some such properties as a hint list, `QuadMesh,BoxMesh,…`, so the property type cannot decide it).
-                val setterArgument = boundSetter?.second?.arguments?.singleOrNull()?.type
-                if (setterArgument != null && setterArgument in knownObjectTypes && isRefCountedClass(api, setterArgument)) {
-                    clearableSetters.add(property.setter!!)
-                }
                 skipped(blocker)
                 continue
             }
@@ -1477,7 +1527,7 @@ fun buildModel(api: Map<String, ApiClass>, handWrittenMembers: Map<String, Set<S
             }
             val generated = GenProperty(
                 receiver, kotlinName, engineType, getter, setter, property.index,
-                property.name, channelRead, channelWrite,
+                property.name, channelRead, channelWrite, ownedPropertyRead(api, engineType),
             )
             properties.add(generated)
             // P5-300 — the property does not swallow its accessors. C# registers the pair for every non-INTERNAL
@@ -1711,25 +1761,36 @@ val generationHeader = "// Generated by :generateEngineApi from godot-api/$apiVe
 fun triple(receiver: String, declaring: String, name: String, hash: Long, declaredArgs: Int): String =
     "$receiver, \"$declaring\", \"$name\", ${hash}L, $declaredArgs"
 
-/** The reader for one declared return type, refusing anything else the engine might answer. */
-fun callExpression(triple: String, writers: List<String>, returnType: String?, ownedReturn: Boolean = false): String {
+/**
+ * The reader for one declared return type, refusing anything else the engine might answer.
+ *
+ * [ownerExpression] is who an owned answer's reference is taken for. A method spells it as its own `owner`
+ * parameter; a property has no parameter to spell it with, so P5-301 passes the ambient `ScriptOwner.require()`.
+ */
+fun callExpression(
+    triple: String,
+    writers: List<String>,
+    returnType: String?,
+    ownedReturn: Boolean = false,
+    ownerExpression: String = "owner",
+): String {
     val arguments = if (writers.isEmpty()) triple else "$triple, " + writers.joinToString(", ")
-    if (ownedReturn && returnType == "Callable") return "EngineCall.heldCallable(owner, $arguments)"
+    if (ownedReturn && returnType == "Callable") return "EngineCall.heldCallable($ownerExpression, $arguments)"
     if (ownedReturn && returnType == "Object") {
-        return "EngineCall.ownedObject(owner, $arguments)?.let { (id, ticket) -> if (ticket == null) " +
+        return "EngineCall.ownedObject($ownerExpression, $arguments)?.let { (id, ticket) -> if (ticket == null) " +
             "godot.scripting.GodotObject.wrap(id) else godot.scripting.RefCounted().also { value -> " +
             "value.instanceId = id; value.referenceTicket = ticket } }"
     }
     if (ownedReturn && returnType!!.startsWith("typedarray::")) {
-        // P5-150 — every element's reference is taken for [owner] while the answer is alive (all or none).
+        // P5-150 — every element's reference is taken for [ownerExpression] while the answer is alive (all or none).
         val element = returnType.removePrefix("typedarray::")
         val wrapper = wrapperName(element)
-        return "EngineCall.ownedRefList(owner, \"$element\", $arguments).map { taken -> taken?.let { (id, ticket) -> " +
+        return "EngineCall.ownedRefList($ownerExpression, \"$element\", $arguments).map { taken -> taken?.let { (id, ticket) -> " +
             "$wrapper().also { value -> value.instanceId = id; value.referenceTicket = ticket } } }"
     }
     if (ownedReturn) {
         val wrapper = wrapperName(returnType!!)
-        return "EngineCall.ownedRef(owner, $arguments)?.let { (id, ticket) -> " +
+        return "EngineCall.ownedRef($ownerExpression, $arguments)?.let { (id, ticket) -> " +
             "$wrapper().also { value -> value.instanceId = id; value.referenceTicket = ticket } }"
     }
     return when (returnType) {
@@ -1831,6 +1892,9 @@ fun renderProperty(property: GenProperty, extension: Boolean): String {
         triple("instanceId", getter.first, getter.second.name, getter.second.hash, getter.second.arguments.size),
         if (property.channelRead) listOf(nameArgument) else listOfNotNull(indexArgument),
         property.engineType,
+        // P5-301 — property syntax has no owner parameter, so the read takes the ambient one the dispatcher mounted.
+        property.ownedRead,
+        "godot.binding.ScriptOwner.require()",
     )
     val read = if (rowElement == null) arrayRead
     else rowPropertyRead(arrayRead, rowElement, getter.first + "." + property.engineName)

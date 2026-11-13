@@ -770,7 +770,11 @@ internal object KotlinScriptType {
     fun reconcilePropertyLeases(ownerId: Long) {
         val state = instanceState(ownerId) ?: return
         val scriptClass = generatedScriptClasses[state.scriptName] ?: return
-        PropertyRefs.reconcile(state, scriptClass.refBearingProperties)
+        // Reached after the closure's boundary has closed, so nothing is ambient here: an emission the engine fires
+        // outside any script call has no outer mount to borrow, and the getter still needs an owner.
+        ScriptOwner.withOwner(state.scriptUser) {
+            PropertyRefs.reconcile(state, scriptClass.refBearingProperties)
+        }
     }
 
     /**
@@ -1636,7 +1640,10 @@ private fun gdVirtualInstanceCreate(
         return
     }
     val state = userBoundary("${scriptClass.name}.<init>", null, scriptClass.sourcePath) {
-        scriptClass.newState(scriptClass.name, ownerId)
+        // P5-301 — no owner is mounted here: `noteInstanceCreated` below runs only after this returns, so a
+        // reference counted property read in a constructor or a property initializer refuses by name instead of
+        // charging its lease to whichever script instance happened to create this one.
+        ScriptOwner.withOwner(null) { scriptClass.newState(scriptClass.name, ownerId) }
     }
     if (state == null) {
         // The user constructor (or one of its property initializers) threw. `_instance_create` answers "no
@@ -1873,7 +1880,9 @@ private fun siCall(
                 userBoundary("${instance.scriptClass.name}.${answer.method.name}", false, answer.method.sourcePath, answer.method.line) {
                     val sample = ScriptProfiler.enter(answer.method)
                     try {
-                        answer.method.invoke(instance.state, frame)
+                        ScriptOwner.withOwner(instance.state.scriptUser) {
+                            answer.method.invoke(instance.state, frame)
+                        }
                         true
                     } finally {
                         ScriptProfiler.exit(sample)
@@ -1920,7 +1929,11 @@ private fun siCall(
     // language, and a reentrant dispatch must not find this frame's `Callable` borrows still live.
     if (ranUserBody) {
         userBoundary("${instance.scriptClass.name}.property-reconcile", Unit) {
-            PropertyRefs.reconcile(instance.state, instance.scriptClass.refBearingProperties)
+            // The reconcile reads each export back through the author's getter, so it is user code too and needs
+            // the same ambient owner the call itself had — the frame is gone by now, the instance is not.
+            ScriptOwner.withOwner(instance.state.scriptUser) {
+                PropertyRefs.reconcile(instance.state, instance.scriptClass.refBearingProperties)
+            }
         }
     }
 }
@@ -1984,7 +1997,7 @@ private fun siSet(
     // replaced lease back. So this channel needs no lease bookkeeping of its own, and a refusal costs nothing
     // because both refusals above happen *before* the assignment. [godot.binding.ExportedRefs] is the rule.
     val written = try {
-        property.write(instance.state, incoming)
+        ScriptOwner.withOwner(instance.state.scriptUser) { property.write(instance.state, incoming) }
     } finally {
         // P5-96 — the borrowed copies of a `List<Callable>` value's elements end here, kept or refused.
         incoming.expireElementCopies()
@@ -2025,7 +2038,7 @@ private fun siGet(
         // "not handled", as GDScript's `_get` returning null is.
         return if (userPropertyFallback(data, instance, "_get", name, null, rRet)) 1.toUByte() else 0.toUByte()
     }
-    val current = property.read(instance.state)
+    val current = ScriptOwner.withOwner(instance.state.scriptUser) { property.read(instance.state) }
     if (current == null || !current.writeInto(rRet)) {
         KotlinScriptType.count("prop_get_fail")
         return 0.toUByte()
@@ -2576,7 +2589,9 @@ private fun gdScriptInstanceStateCall(
     val state = KotlinScriptType.instanceState(ownerId)
     frame.returnString(
         if (state == null) "missing"
-        else userBoundary("${state.scriptName}.snapshot", "state-error") { state.snapshot() }
+        else userBoundary("${state.scriptName}.snapshot", "state-error") {
+            ScriptOwner.withOwner(state.scriptUser) { state.snapshot() }
+        }
     )
 }
 
@@ -2736,7 +2751,9 @@ private fun gdScriptInstanceStatePtrCall(
     stringConstructInPlace(
         rReturn,
         if (state == null) "missing"
-        else userBoundary("${state.scriptName}.snapshot", "state-error") { state.snapshot() },
+        else userBoundary("${state.scriptName}.snapshot", "state-error") {
+            ScriptOwner.withOwner(state.scriptUser) { state.snapshot() }
+        },
     )
 }
 

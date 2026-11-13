@@ -2067,6 +2067,207 @@ class ApiStore : Node2D() {
             " no_layer=" + (marker.getCanvasLayerNode() == null)
     }
 
+    /**
+     * X20 (P5-301) — reference counted properties through *property syntax*, which the generator refused outright
+     * until an ambient owner existed: a property read is a return value, and the getter's Variant is the only
+     * reference the engine hands this side, so `collider.shape` had nowhere to put the lease and every one of the
+     * 372 spellings below was `Unresolved reference`. Each pair writes through one channel and reads through the
+     * other, and the GDScript driver reads the same object a third time, so a write that never reached the engine
+     * cannot pass. Every lease taken here is given back before the call returns — [api_pin_shape_after_clear] is
+     * the one that deliberately keeps it.
+     */
+    fun api_refcounted_shape(colliderId: Long, rectangleId: Long, circleId: Long): String {
+        val collider = godot.scripting.GodotObject.wrap(colliderId).asCollisionShape2D()
+        val circle = godot.scripting.GodotObject.wrap(circleId).asCircleShape2D()
+        // GDScript put the rectangle here through its own property channel before this call, so reading it back
+        // through property syntax is the third channel: neither Kotlin write below can account for it.
+        val preexisting = collider.shape
+        val gdscriptSame = preexisting?.instanceId == rectangleId
+        preexisting?.release()
+        collider.shape = circle
+        val viaAccessor = collider.getShape(this)
+        val writeSame = viaAccessor?.instanceId == circleId
+        viaAccessor?.release()
+        // The ownership read has to happen while the slot is still filled: a cleared slot answers null, which
+        // carries no reference to own.
+        val viaProperty = collider.shape
+        val readSame = viaProperty?.instanceId == circleId
+        val readOwns = viaProperty?.ownsReference == true
+        viaProperty?.release()
+        collider.setShape(null)
+        val accessorCleared = collider.shape == null
+        collider.shape = circle
+        collider.shape = null
+        val clearedProperty = collider.shape
+        val clearedAccessor = collider.getShape(this)
+        val cleared = clearedProperty == null && clearedAccessor == null
+        clearedProperty?.release()
+        clearedAccessor?.release()
+        return "gdscript=" + gdscriptSame + " write=" + writeSame + " read=" + readSame + " owns=" + readOwns +
+            " accessor_clear=" + accessorCleared + " cleared=" + cleared
+    }
+
+    /**
+     * The three paint properties, one of them inherited: `Sprite2D.texture` and `Label.label_settings` are the
+     * class's own, while `material` is `CanvasItem`'s reached through a `Sprite2D` — the chain P5-312 restored, so
+     * this also says the inherited property spelling resolves and not just the inherited method spelling.
+     */
+    fun api_refcounted_paint(
+        spriteId: Long,
+        labelId: Long,
+        textureId: Long,
+        settingsId: Long,
+        materialId: Long,
+    ): String {
+        val sprite = godot.scripting.GodotObject.wrap(spriteId).asSprite2D()
+        val label = godot.scripting.GodotObject.wrap(labelId).asLabel()
+        sprite.texture = godot.scripting.GodotObject.wrap(textureId).asTexture2D()
+        val textureRead = sprite.getTexture(this)
+        val textureSame = textureRead?.instanceId == textureId
+        textureRead?.release()
+        label.labelSettings = godot.scripting.GodotObject.wrap(settingsId).asLabelSettings()
+        val settingsRead = label.labelSettings
+        val settingsSame = settingsRead?.instanceId == settingsId
+        settingsRead?.release()
+        sprite.material = godot.scripting.GodotObject.wrap(materialId).asShaderMaterial()
+        val materialRead = sprite.material
+        val materialSame = materialRead?.instanceId == materialId
+        materialRead?.release()
+        sprite.texture = null
+        label.labelSettings = null
+        sprite.material = null
+        val cleared = sprite.texture == null && label.labelSettings == null && sprite.material == null
+        return "texture=" + textureSame + " settings=" + settingsSame + " material=" + materialSame +
+            " cleared=" + cleared
+    }
+
+    /**
+     * The 3D and curve properties, plus the one read-only pair in the 372: `Node.multiplayer` has no setter in the
+     * dump, so it is a `val` and the engine's own `SceneTree.multiplayer` is what GDScript compares it against.
+     * `mesh` is written through property syntax and read through the accessor, `curve` the other way round, so
+     * neither direction can pass on the strength of the other.
+     */
+    fun api_refcounted_scene(
+        meshInstanceId: Long,
+        pathId: Long,
+        lineId: Long,
+        markerId: Long,
+        meshId: Long,
+        curveId: Long,
+        gradientId: Long,
+    ): String {
+        val holder = godot.scripting.GodotObject.wrap(meshInstanceId).asMeshInstance3D()
+        val path = godot.scripting.GodotObject.wrap(pathId).asPath2D()
+        val line = godot.scripting.GodotObject.wrap(lineId).asLine2D()
+        val marker = godot.scripting.GodotObject.wrap(markerId).asMarker2D()
+        holder.mesh = godot.scripting.GodotObject.wrap(meshId).asBoxMesh()
+        val meshRead = holder.getMesh(this)
+        val meshSame = meshRead?.instanceId == meshId
+        meshRead?.release()
+        path.curve = godot.scripting.GodotObject.wrap(curveId).asCurve2D()
+        val curveRead = path.curve
+        val curveSame = curveRead?.instanceId == curveId
+        curveRead?.release()
+        line.gradient = godot.scripting.GodotObject.wrap(gradientId).asGradient()
+        val gradientRead = line.getGradient(this)
+        val gradientSame = gradientRead?.instanceId == gradientId
+        gradientRead?.release()
+        val multiplayer = marker.multiplayer
+        val multiplayerId = multiplayer?.instanceId ?: 0L
+        val multiplayerOwns = multiplayer?.ownsReference == true
+        multiplayer?.release()
+        holder.mesh = null
+        path.curve = null
+        line.gradient = null
+        val cleared = holder.mesh == null && path.curve == null && line.gradient == null
+        return "mesh=" + meshSame + " curve=" + curveSame + " gradient=" + gradientSame +
+            " multiplayer=" + multiplayerId + " multiplayer_owns=" + multiplayerOwns + " cleared=" + cleared
+    }
+
+    /**
+     * The typedarray element shape, which is 22 of the 372 and refuses for a different reason: the *elements* are
+     * reference counted, so the read takes one lease per element and all of them or none
+     * (`EngineCall.ownedRefList`). `Shortcut.events` is written through the accessor and read through property
+     * syntax, then written through property syntax and read through the accessor, so both directions of the
+     * element list are exercised. The declared type is `List<InputEvent?>`, not `List<Any?>`.
+     */
+    fun api_refcounted_events(shortcutId: Long, firstId: Long, secondId: Long): String {
+        val shortcut = godot.scripting.GodotObject.wrap(shortcutId).asShortcut()
+        val first = godot.scripting.GodotObject.wrap(firstId).asInputEvent()
+        val second = godot.scripting.GodotObject.wrap(secondId).asInputEvent()
+        shortcut.setEvents(listOf(first, second))
+        val read = shortcut.events
+        val readSame = read.size == 2 && read[0]?.instanceId == firstId && read[1]?.instanceId == secondId
+        val readOwns = read.size == 2 && read.all { it?.ownsReference == true }
+        for (event in read) event?.release()
+        shortcut.events = listOf(first, second)
+        val viaAccessor = shortcut.getEvents(this)
+        val writeSame = viaAccessor.size == 2 && viaAccessor[0]?.instanceId == firstId &&
+            viaAccessor[1]?.instanceId == secondId
+        for (event in viaAccessor) event?.release()
+        shortcut.events = emptyList()
+        val cleared = shortcut.events
+        val clearedSize = cleared.size
+        for (event in cleared) event?.release()
+        return "read=" + readSame + " owns=" + readOwns + " write=" + writeSame + " cleared=" + (clearedSize == 0)
+    }
+
+    /**
+     * The lease outliving the engine's own property: the read takes a reference for this script instance, the
+     * property is then cleared, and the id is handed back so GDScript can show with a weakref that the shape is
+     * still alive. Freeing the owner is what releases it — the same shape `api_pin_mesh_after_clear` proves
+     * through the accessor, here through property syntax.
+     */
+    fun api_pin_shape_after_clear(colliderId: Long): Long {
+        val collider = godot.scripting.GodotObject.wrap(colliderId).asCollisionShape2D()
+        val owned = collider.shape ?: return 0L
+        if (!owned.ownsReference) return 0L
+        collider.shape = null
+        return owned.instanceId
+    }
+
+    /**
+     * The whole-call refusal on a property write. The wrapper is cast while its object is still alive and only then
+     * loses its last reference, so what refuses is the write itself — `NodeAccess.callGenerated`'s argument guard
+     * (`NodeAccess.kt:528-531`, counted as `api_call_refused`) — and not an earlier class test. A negative that died
+     * at the cast would say nothing about the property channel.
+     */
+    fun api_refcounted_dead_write(colliderId: Long): String {
+        val collider = godot.scripting.GodotObject.wrap(colliderId).asCollisionShape2D()
+        val doomed = Godot.instantiateRef("CircleShape2D", this)
+        val dead = doomed.asShape2D()
+        doomed.release()
+        return attempt {
+            collider.shape = dead
+            "written"
+        }
+    }
+
+    /** Writes a circle through property syntax so the engine's own serializer has something to save. */
+    fun api_refcounted_write_shape(colliderId: Long, radius: Double): String {
+        val collider = godot.scripting.GodotObject.wrap(colliderId).asCollisionShape2D()
+        val circle = Godot.instantiateRef("CircleShape2D", this)
+        circle.asCircleShape2D().radius = radius
+        collider.shape = circle.asShape2D()
+        circle.release()
+        val read = collider.shape
+        val written = read != null
+        read?.release()
+        return "written=$written"
+    }
+
+    /** Reads the reloaded instance back through property syntax: a different object than the one written. */
+    fun api_refcounted_read_shape(colliderId: Long): String {
+        val collider = godot.scripting.GodotObject.wrap(colliderId).asCollisionShape2D()
+        val shape = collider.shape ?: return "class=none"
+        val circle = shape.asCircleShape2DOrNull()
+        val isCircle = circle != null
+        val radius = circle?.radius ?: -1.0
+        val owns = shape.ownsReference
+        shape.release()
+        return "circle=$isCircle radius=$radius owns=$owns"
+    }
+
     private fun measured(block: () -> String): String {
         val before = SlotLedger.reading()
         val answer = block()

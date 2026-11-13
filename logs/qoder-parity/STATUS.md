@@ -3,6 +3,14 @@
 任务书：`docs/QODER_CSH_PARITY_EXECUTION.md`。完成判据：`docs/CSHARP_PARITY_MATRIX.md`。
 本文件是上下文压缩后的续接入口：先读它，再读矩阵与 `TODO.md`，然后继续当前批次，不要重新计划或询问下一步。
 
+## 当前交付（2026-11-13）
+
+**本文件此前停在 P5-239（2026-11-08），P5-240 至 P5-300 各批未回填**；下面的历史小节按原样保留，不追溯补写。当前进度以 [根 TODO](../../TODO.md)、[对等矩阵](../../docs/CSHARP_PARITY_MATRIX.md)、[macOS 逐格核销](../../docs/MACOS_SIGNOFF.md) 和 [已验收能力](../../docs/COMPLETED_CAPABILITIES.md) 为准。
+
+**P5-301（本批，本地 main，未推送）**：RefCounted 属性取得可证明的所有权入口。新增 `ScriptOwner` 环境所有者，属性读经 `EngineCall.ownedRef`／`ownedRefList` 为当前脚本实例取租约，**372** 条属性（344 标量＋28 列表）由拒绝转生成：属性面 **3888 → 4260 生成／382 → 10 跳过**，方法面 **15700／1137／0** 逐字未动。剩余 10 条＝已在手写包装 6＋`Callable` 2＋只读且类未知的 `Object` 2。X21 补齐 9 处非普通调用的用户代码边界漏挂（各配改错 owner 的负例）；X20 在 9 条属性上双通道实测，并补上此前缺的**错型整次拒绝**与**存盘重载**。`verify-coverage` 负例 **17 → 37** 条逐条 caught，`verify-generator` **227** 拒绝＝**227** 部署产物未变。覆盖率对账基线是 `p5312-coverage-after.json`（**不是**停在 P5-231 的 `logs/development/api-coverage.json`，也不是 `p5300-coverage-before.json`）：21107 键两侧相等、0 丢失／0 新增、372 条 `skipped → generated`，另 **12** 条 OpenXR 方法拼写变化（只比 `status` 会漏掉）。核销表重算仍 **88 行＝73 完整／10 部分／0 阻塞／5 范围外**，1.2／1.3 仍判部分（1114 虚方法、11 未生成类、4 条属性拒绝未动）。证据索引 `p5301-evidence.json`，红证据两份（编译红 42 条去重 `e:` 行；断言红 `failures=5` 全为 X20、0 条 `SCRIPT ERROR`）。**两次不合格的红尝试已判废并重做**，理由见已验收能力条目。
+
+**下一步（按 TODO 顺序，不需询问）**：P5-302（2 条 `Callable`＋2 条只读未知 `Object` 属性）→ P5-303（`Translation.messages` 的非 String 键，按名 opt-in）→ P5-304（`PhysicsServer2D/3DExtension` 的可继承表示）→ P5-305 剩余的 3.4（真实 Inspector 空槽在可空／非可空对象容器声明下的表现）→ P5-306（1114 虚方法按可触发选取）→ P5-307（C# 对照从 4 驱动／27 行扩面）→ P5-308/309/310/311。窗口与系统交互（7.1／3.8）、GPU 资源预览、发布签名与公证、远端 CI（8.5）受环境所限，如实记为阻塞，不强行造绿。**推送由 Codex 独立复验后处理，本轮不推送。**
+
 ## 当前交付（2026-11-08）
 
 P5-239 验证构造委托和默认参数中的初始化器、上下文参数扩展、跨行 return 断点、位标志导出默认值，以及多合并基下的重叠重命名冲突。见 [根 TODO](../../TODO.md) 和 [验收索引](../development/p5-239-signoff.json)。

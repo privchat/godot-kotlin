@@ -914,7 +914,9 @@ internal object CallableBridge {
         // Matrix 5.7 — a closure has no declaration line of its own; its owner's file is the source it reports.
         val ownerFile = KotlinScriptType.instanceState(connection.ownerId)?.let { generatedScriptClasses[it.scriptName]?.sourcePath }.orEmpty()
         val ran = userBoundary("Callable.${connection.signal}", false, ownerFile) {
-            run()
+            // P5-301 — a closure is the second entry into user code, so it mounts its owner too: a reference
+            // counted property read inside a signal handler takes its lease for the instance that connected it.
+            ScriptOwner.withOwner(KotlinScriptType.instanceState(connection.ownerId)?.scriptUser) { run() }
             true
         }
         // P0-2 — a closure is the second entry point into user code, and a field it assigns goes stale exactly like
