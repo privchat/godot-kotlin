@@ -432,6 +432,7 @@ internal fun readSignalArguments(args: CPointer<GDExtensionConstVariantPtrVar>?,
  */
 internal fun readSignalArgument(
     value: GDExtensionConstVariantPtr?, borrows: MutableList<Long>, allowDictionaryValueKeys: Boolean = false,
+    allowDictionaryArrayKeys: Boolean = false,
 ): SArg {
     if (value == null) return SArg.Nil
     val type = variantTypeOf(value) ?: return SArg.Unsupported("UNKNOWN")
@@ -483,7 +484,8 @@ internal fun readSignalArgument(
         GDEXTENSION_VARIANT_TYPE_ARRAY ->
             memScoped { walkIndexed(this, value) }?.let { SArg.Items(it) } ?: SArg.Unsupported("ARRAY")
         GDEXTENSION_VARIANT_TYPE_DICTIONARY ->
-            readDictionary(value, allowDictionaryValueKeys)?.let { SArg.Entries(it) } ?: SArg.Unsupported("DICTIONARY")
+            (if (allowDictionaryArrayKeys) readArrayKeyDictionary(value) else readDictionary(value, allowDictionaryValueKeys))
+                ?.let { SArg.Entries(it) } ?: SArg.Unsupported("DICTIONARY")
         GDEXTENSION_VARIANT_TYPE_CALLABLE -> {
             // A ticket, not a copy: valid until the dispatcher ends this snapshot's borrows. A handler that keeps it
             // past the call gets `cb_stale` from [CallableBridge], never a read of the emitter's stack.

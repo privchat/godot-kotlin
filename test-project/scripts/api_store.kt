@@ -1244,7 +1244,15 @@ class ApiStore : Node2D() {
         vec4.expandedOutputPorts = listOf(0L)
         val translation = godot.scripting.GodotObject.wrap(translationId).asTranslation()
         translation.messages = mapOf("hello" to "bonjour", "bye" to "adieu")
-        val messages = attempt { "UNEXPECTED " + translation.messages.size }
+        // P5-303 — the read now carries the storage form's `[context, msgid]` Array keys (a String-key write is
+        // normalised to `["", msgid]` by `_get_messages`, translation.cpp:63). attempt keeps a refused read an
+        // assertion failure rather than a crash, so the before-red is the report string, not a SCRIPT ERROR.
+        val messages = attempt {
+            val messagesMap = translation.messages
+            "size=" + messagesMap.size +
+                " hello=" + (messagesMap[listOf("", "hello")] as List<*>).joinToString(",") +
+                " bye=" + (messagesMap[listOf("", "bye")] as List<*>).joinToString(",")
+        }
         val image = godot.scripting.GodotObject.wrap(imageId).asImage()
         val imageData = image.data
         val pixels = imageData["data"] as List<*>
@@ -2383,6 +2391,36 @@ class ApiStore : Node2D() {
         val wrong = godot.api.PhysicsIntersectRayResult2D.wrap(nodeId)
         val failure = runCatching { wrong.collider }.exceptionOrNull()
         return "refused=${failure != null} named=${failure?.message?.contains("is not a PhysicsIntersectRayResult2D") == true}"
+    }
+
+    // X23 (P5-303) — the one Dictionary property whose engine answer keys are Arrays: `Translation.messages`
+    // builds `[msgctxt, msgid]` keys (translation.cpp:63) and an Array of translated strings as each value. The
+    // named opt-in read (EngineCall.arrayKeyDictionary) carries those Array keys as Kotlin Lists; every other
+    // Dictionary path keeps its text/value-key rule. GDScript writes the multi-context Array keys, this reads them
+    // back, and GDScript independently reads the same object. attempt keeps a refused read an assertion failure.
+    fun api_array_key_dictionary(translationId: Long): String {
+        val translation = godot.scripting.GodotObject.wrap(translationId).asTranslation()
+        return attempt {
+            val messages = translation.messages
+            val rows = messages.entries.map { (key, value) ->
+                (key as List<*>).joinToString("|") + "=>" + (value as List<*>).joinToString(",")
+            }.sorted()
+            "size=" + messages.size + " rows=" + rows.joinToString(";") +
+                " ctx1=" + (messages[listOf("ctx1", "shared")] as List<*>).joinToString(",") +
+                " key_is_list=" + (messages.keys.first() is List<*>)
+        }
+    }
+
+    // X23 edges — the empty dictionary round-trips, and a wrong-type key write is refused *whole* by the unchanged
+    // write path (signalArgument's Map rule still requires String keys, SignalArguments.kt:210), leaving the prior
+    // value intact. This proves the read-only opt-in did not widen writes. The read back is the Array-key form.
+    fun api_array_key_dictionary_edges(translationId: Long): String {
+        val translation = godot.scripting.GodotObject.wrap(translationId).asTranslation()
+        val empty = attempt { translation.messages = emptyMap(); "size=" + translation.messages.size }
+        val setup = attempt { translation.messages = mapOf("keep" to "kept"); "ok" }
+        val wrong = attempt { translation.messages = mapOf(123L to "x"); "UNEXPECTED" }
+        val kept = attempt { (translation.messages[listOf("", "keep")] as List<*>).joinToString(",") }
+        return "empty=$empty setup=$setup wrong=$wrong kept=$kept"
     }
 
     private fun measured(block: () -> String): String {

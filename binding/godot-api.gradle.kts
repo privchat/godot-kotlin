@@ -1766,6 +1766,14 @@ fun triple(receiver: String, declaring: String, name: String, hash: Long, declar
     "$receiver, \"$declaring\", \"$name\", ${hash}L, $declaredArgs"
 
 /**
+ * P5-303 — the properties whose engine Dictionary keys are Arrays rather than text. `Translation.messages` stores
+ * every entry under a `[context, msgid]` Array of StringNames (translation.cpp:60-73); the read keeps the engine's
+ * own key Variant for the value lookup so the Array key matches exactly. Named, not a widening of every Dictionary:
+ * every other Dictionary property keeps the text-key contract.
+ */
+val arrayKeyDictionaryProperties = setOf("Translation.messages")
+
+/**
  * The reader for one declared return type, refusing anything else the engine might answer.
  *
  * [ownerExpression] is who an owned answer's reference is taken for. A method spells it as its own `owner`
@@ -1777,6 +1785,7 @@ fun callExpression(
     returnType: String?,
     ownedReturn: Boolean = false,
     ownerExpression: String = "owner",
+    arrayKeySite: Boolean = false,
 ): String {
     val arguments = if (writers.isEmpty()) triple else "$triple, " + writers.joinToString(", ")
     if (ownedReturn && returnType == "Callable") return "EngineCall.heldCallable($ownerExpression, $arguments)"
@@ -1810,7 +1819,7 @@ fun callExpression(
         in apiMathTypes -> "EngineCall.math(${mathKindOf(returnType!!)}, $arguments) as godot.scripting.$returnType"
         "NodePath" -> "EngineCall.nodePath($arguments)"
         "Variant" -> "EngineCall.variant($arguments)"
-        "Dictionary" -> "EngineCall.dictionary($arguments)"
+        "Dictionary" -> if (arrayKeySite) "EngineCall.arrayKeyDictionary($arguments)" else "EngineCall.dictionary($arguments)"
         in typedDictionaryShapes -> "EngineCall.typedDictionary<${typedDictionaryShapes.getValue(returnType!!).first}>($arguments)"
         "Array" -> "EngineCall.array($arguments)"
         graphConnectionsHint -> "godot.binding.graphConnections(EngineCall.array($arguments))"
@@ -1899,6 +1908,8 @@ fun renderProperty(property: GenProperty, extension: Boolean): String {
         // P5-301 — property syntax has no owner parameter, so the read takes the ambient one the dispatcher mounted.
         property.ownedRead,
         "godot.binding.ScriptOwner.require()",
+        // P5-303 — only the named Array-key properties read through the key-preserving Dictionary reader.
+        "${property.receiver}.${property.engineName}" in arrayKeyDictionaryProperties,
     )
     val read = if (rowElement == null) arrayRead
     else rowPropertyRead(arrayRead, rowElement, getter.first + "." + property.engineName)

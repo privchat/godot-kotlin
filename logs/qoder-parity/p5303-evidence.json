@@ -1,0 +1,131 @@
+{
+  "acceptance_boundary": "only Translation.messages (the 1 of 5 Dictionary channel properties whose engine answer keys are Arrays) gains a named opt-in read via EngineCall.arrayKeyDictionary; the other 4 String-key Dictionary properties and the general nested-container refusal face are byte-unchanged; the 1114 virtual methods, 11 ungenerated classes and 6 hand-written-wrapper property skips are out of scope",
+  "after_green": {
+    "archive": "logs/qoder-parity/p5303-x23-after-green.log",
+    "probe_rc": 0,
+    "script_error": 0
+  },
+  "api_result": "API_RESULT failures=0",
+  "api_stats": "API_STATS=classes=1058 methods=15700 properties=4264 skipped=1143 manifest=98f06305ff96ca3e",
+  "api_surface": {
+    "rc": 0,
+    "stdout": "docs/API_SURFACE.md: 1058 generated, 11 not generated, 1143 member skips in 8 reasons"
+  },
+  "batch": "P5-303",
+  "before_red": {
+    "api_result": "API_RESULT failures=3",
+    "archive": "logs/qoder-parity/p5303-x23-before-red.log",
+    "probe_rc": 1
+  },
+  "build": {
+    "archive": "logs/qoder-parity/p5303-build-after.log",
+    "build_rc": 0,
+    "deployment": "d4fee200faf955a2"
+  },
+  "coverage_reconciliation": {
+    "added": 0,
+    "baseline": "logs/qoder-parity/p5302-coverage-after.json",
+    "changed": 0,
+    "changed_detail": [],
+    "current": "logs/qoder-parity/p5303-coverage-after.json",
+    "generated_base": "b27aff8497662a9d3170d3348f7a79299ddc46bdc9ec5ab39858645701c1959e",
+    "generated_current": "98f06305ff96ca3e40d57320cc4b85cc0752ba84ccf5bae172f85cf0ae6a51af",
+    "handWrittenHashesChecked": 43,
+    "handWrittenHashesChecked_equal": true,
+    "input_base": "0cbfa0d2cffa47b0d1200832c13c36f72358e6810763a6865a0e7c888fb6954b",
+    "input_current": "0cbfa0d2cffa47b0d1200832c13c36f72358e6810763a6865a0e7c888fb6954b",
+    "input_unchanged": true,
+    "keys_base": 21107,
+    "keys_current": 21107,
+    "lost": 0,
+    "totals": {
+      "classes": 1058,
+      "membersListed": 21107,
+      "methodsCoveredByProperty": 0,
+      "methodsGenerated": 15700,
+      "methodsSkipped": 1137,
+      "methodsTotal": 16837,
+      "propertiesGenerated": 4264,
+      "propertiesSkipped": 6,
+      "propertiesTotal": 4270
+    },
+    "totals_equal": true
+  },
+  "deployment_after_verify": "d4fee200faf955a2",
+  "full_check": {
+    "archive": "logs/qoder-parity/p5303-full-check.log",
+    "check_rc": 0,
+    "markers": {
+      "API_FAIL": 0,
+      "ERROR: automatic": 0,
+      "FAILED": 0,
+      "Leaked instance": 0,
+      "REJECTED": 0,
+      "SCRIPT ERROR": 0,
+      "Traceback": 0,
+      "failures=[1-9]": 0,
+      "leaked at exit": 0
+    },
+    "note": "full dev.py check (GUI matrix superset of the 80-line headless baseline)",
+    "passed_lines": 85
+  },
+  "named_opt_in": {
+    "bounding": "ContainerNesting.allowing, MAX_CONTAINER_NESTING=8, self-reference past depth refused, all-or-nothing",
+    "call_expression_param": "arrayKeySite",
+    "engine_comparator_evidence": [
+      "variant.cpp:3437-3448 StringLikeVariantComparator top-level only",
+      "array.cpp:154 Array::recursive_equal type-strict per element"
+    ],
+    "generator_set": "arrayKeyDictionaryProperties = setOf(\"Translation.messages\")",
+    "key_lookup": "original key Variant from engine keys() handed to variant_get_keyed (Array[StringName] matches engine key type-exactly)",
+    "kotlin_facing_key": "containerElement -> List<String> (Kotlin List equality is element-wise, engine-type independent)",
+    "runtime_entry": "EngineCall.arrayKeyDictionary (EngineCall.kt:367) -> readArrayKeyDictionary (GodotContainers.kt:1671)",
+    "unchanged": [
+      "containerElement",
+      "cvalueToKotlin",
+      "readDictionary",
+      "write path (non-String key refused whole)"
+    ]
+  },
+  "reconciliation_crosscheck": {
+    "compare_log_mentions_21107": true,
+    "compare_log_zero_lost": true
+  },
+  "signoff": {
+    "counts": "88 {'完整': 73, '部分': 10, '阻塞': 0, '范围外': 5}",
+    "rc": 0,
+    "rows_changed": [
+      "1.2",
+      "1.11"
+    ],
+    "verdicts_unchanged": true
+  },
+  "verify_coverage": {
+    "by_category": {
+      "accessor-method": 7,
+      "accessor-type": 6,
+      "callable-object-property": 7,
+      "owner-mount": 11,
+      "refcounted-property": 8
+    },
+    "caught": 44,
+    "listed": "verify-coverage: 21107 member(s) listed one by one across 1058 classes (input 0cbfa0d2cffa47b0, generated 98f06305ff96ca3e)",
+    "rc": 0,
+    "report_level": {
+      "dropped-member": 1,
+      "edited-source": 1,
+      "inflated-total": 1,
+      "malformed": 1,
+      "unlisted-member": 1
+    }
+  },
+  "verify_generator": {
+    "accepted_positives": 22,
+    "deployed_artifacts_unchanged": 227,
+    "rc": 0,
+    "refused_cases": 28
+  },
+  "x16_messages_read": "messages=size=2 hello=bonjour bye=adieu",
+  "x23_criterion": "API_ARRAY_KEY_DICTIONARY=size=2 rows=ctx1|shared=>翻译1;ctx2|shared=>翻译2 ctx1=翻译1 key_is_list=true",
+  "x23_edges_criterion": "API_ARRAY_KEY_DICTIONARY_EDGES=empty=size=0 setup=ok wrong=ERROR HashMap has no Variant spelling on this boundary kept=kept"
+}

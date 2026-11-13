@@ -334,6 +334,16 @@ for row, evidence in {
     status, previous, gap = rows[row]
     rows[row] = status, f'{previous}。{evidence}', gap
 
+# P5-303 — the one Dictionary channel property whose engine answer keys are Arrays (Translation.messages). Both rows
+# keep their verdict: 1.2 stays 部分 (the 1114 virtuals and 11 ungenerated classes are untouched, the 6 property
+# refusals are all hand-written wrappers), 1.11 stays 完整. The other 4 String-key Dictionary properties are unchanged.
+for row, evidence in {
+    '1.2': 'P5-303 给引擎答案 Array 键 Dictionary 一个**命名 opt-in** 读：35 条通道属性里 5 条 Dictionary 逐个读源码核定 **4** 条 String 键（`Image.data`／`BitMap.data`／`LightmapGIData.probe_data`／`PolygonPathFinder.data`，仍走 `readDictionary` 逐字未动）、**1** 条 Array 键（`Translation.messages`，`_get_messages` 恒以 `[msgctxt, msgid]` Array 作键、元素 StringName，`core/string/translation.cpp:60-73`）。新增 `EngineCall.arrayKeyDictionary`（`EngineCall.kt:367`）→`readArrayKeyDictionary`（`GodotContainers.kt:1671`）：值查找用引擎 `keys()` 取回的**原始键 Variant**（`Array[StringName]` 与引擎键逐类型相等——`StringLikeVariantComparator::compare` 只在顶层等价 String↔StringName、不递归进 Array，`variant.cpp:3437-3448`；`Array::recursive_equal` 逐元素 `hash_compare` 类型严格，`array.cpp:154`），Kotlin 面 Map 键经 `containerElement` 产 `List<String>`（Kotlin List 相等逐元素、与引擎类型无关）；`containerElement`／`cvalueToKotlin` 逐字未改，写路径未改（String 键照写、非 String 键整次拒绝「HashMap has no Variant spelling on this boundary」）。X23 双通道实测：多上下文同 msgid（ctx1/ctx2 共享 `shared`）、空字典、键错型整次拒绝且原值不变，GDScript 经引擎 `get_message` 对同一只对象独立核对（不直接 `messages[[String 字面量]]` 查找——引擎键是 `Array[StringName]`），`boundary=0`，Translation 是 Resource 故置 null 即释放；X16 同通道 `messages` 读由拒绝转成功（`messages=size=2 hello=bonjour bye=adieu`）。读经 `ContainerNesting.allowing` 有界（`MAX_CONTAINER_NESTING=8`、自引用越界拒绝）。属性面 **4264 生成／6 跳过**、方法面 **15700／1137／0**、`handWrittenHashesChecked` **43** 逐字未动。`verify-coverage` **44** 条变异负例逐条 caught（accessor-type 6／accessor-method 7／refcounted-property 8／callable-object-property 7／owner-mount 11＋报告级 5），`verify-generator` **227** 拒绝＝**227** 部署产物未变（28 案例／22 正例）。与 `logs/qoder-parity/p5302-coverage-after.json` 逐条对账 **21107** 键两侧相等、0 丢失／0 新增／0 变化，input `0cbfa0d2cffa47b0` 不变、generated `b27aff8497662a9d → 98f06305ff96ca3e`（唯一差异 `engine-translation.kt` 的 messages reader）。改前断言红 `failures=3`（`p5303-x23-before-red.log`）→改后绿 `failures=0`；整份回归 `CHECK_RC=0`、**85** 条 `: passed`、九类失败标记各 **0**。',
+    '1.11': 'P5-303 同上：`Translation.messages` 的 Array 键 Dictionary 读经命名 opt-in（`EngineCall.arrayKeyDictionary`）双通道实测（多上下文同 msgid、空字典、键错型整次拒绝），键与值的所有权及元素映射有界（`ContainerNesting.allowing`，`MAX_CONTAINER_NESTING=8`、自引用 Array 越界拒绝、整次拒绝）；其余 4 条 String 键 Dictionary 与通用嵌套容器拒绝面逐字未动。',
+}.items():
+    status, previous, gap = rows[row]
+    rows[row] = status, f'{previous}。{evidence}', gap
+
 titles={}
 for line in open('docs/CSHARP_PARITY_MATRIX.md',encoding='utf-8'):
     m=re.match(r'\| (\d+\.\d+) ([^|]*)\|', line)

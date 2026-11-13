@@ -913,6 +913,7 @@ func _ready() -> void:
 	await _canvas_item_members()
 	await _refcounted_properties()
 	await _unknown_class_properties()
+	await _array_key_dictionary()
 	_packed_engine_rows()
 	_typed_array_engine_rows()
 	_typed_engine_dictionaries()
@@ -1381,7 +1382,7 @@ func _property_channel() -> void:
 			and option.selected == 2 and option.get_item_text(option.selected) == "c" and reroute.port_type == 1,
 		"X16", "GDScript disagrees with the channel writes: %s" % str([pos.anchor_left, pos.position, pos.size,
 			glob.global_position, anchor.layout_mode, anchor.anchors_preset, option.selected, reroute.port_type]))
-	_check(values == "joints=0 v4=1.0,2.0,3.0,4.0 expanded=[0] messages=ERROR Translation.get answered a DICTIONARY Variant, which has no Kotlin value here xforms2=6 colors=2 xforms3=4 initialized=true properties=review-channel image_keys=data,format,height,mipmaps,width image_wh=2/1 image_format=RGBA8 image_mipmaps=false image_bytes=8",
+	_check(values == "joints=0 v4=1.0,2.0,3.0,4.0 expanded=[0] messages=size=2 hello=bonjour bye=adieu xforms2=6 colors=2 xforms3=4 initialized=true properties=review-channel image_keys=data,format,height,mipmaps,width image_wh=2/1 image_format=RGBA8 image_mipmaps=false image_bytes=8",
 		"X16", "the channel values read back %s" % values)
 	_check(modifier.joint_count == 0 and vec4.constant_v4 == Vector4(1, 2, 3, 4)
 			and vec4.expanded_output_ports == [0] and translation.messages.size() == 2
@@ -1406,8 +1407,9 @@ func _property_channel() -> void:
 			mesh2.get_instance_color(0), mesh3.get_instance_transform(0)]))
 	# The Dictionary pair is the control for the key rule, not for the channel: `Image.data` goes through the same
 	# `Object.get` triple and the same reader and answers String keys (image.cpp:3495), while `_get_messages` builds
-	# `[msgctxt, msgid]` Array keys (translation.cpp:63) that `CValue.Entries` cannot carry (GodotContainers.kt:1005).
-	# The write crossed — GDScript reads both messages back above — so only the read's key shape is bounded.
+	# `[msgctxt, msgid]` Array keys (translation.cpp:63). P5-303 gave that one property a named opt-in read
+	# (EngineCall.arrayKeyDictionary) that carries the Array keys as Kotlin Lists; the String-key control is unchanged.
+	# GDScript still sees Array keys here, and the Kotlin read above now agrees instead of being refused.
 	_check(image.data["width"] == 2 and image.data["height"] == 1 and image.data["format"] == "RGBA8"
 			and image.data["data"].size() == 8 and translation.messages.keys()[0] is Array,
 		"X16", "the Dictionary control disagrees: %s" % str([image.data, translation.messages.keys()]))
@@ -2274,6 +2276,44 @@ func _unknown_class_properties() -> void:
 	x22_result3 = null
 	x22_miss_params3 = null
 	x22_miss_result3 = null
+	await get_tree().process_frame
+
+# X23 (P5-303): the one Dictionary property whose engine answer keys are Arrays — `Translation.messages` builds
+# `[msgctxt, msgid]` keys (translation.cpp:63) and an Array of translated strings per value. GDScript writes
+# multi-context Array keys (the same msgid under two contexts), Kotlin reads them back through the named opt-in
+# (EngineCall.arrayKeyDictionary), and GDScript independently reads the same object. Then the empty dictionary and a
+# wrong-type key write, refused whole by the unchanged write path (SignalArguments.kt:210 still requires String keys).
+func _array_key_dictionary() -> void:
+	var x23_tr := Translation.new()
+	x23_tr.messages = {["ctx1", "shared"]: ["翻译1"], ["ctx2", "shared"]: ["翻译2"]}
+	_check(x23_tr.messages.size() == 2 and x23_tr.messages.keys()[0] is Array,
+		"X23", "the multi-context setup wrote %s" % str(x23_tr.messages))
+	var x23_read := str(store.call("api_array_key_dictionary", x23_tr.get_instance_id()))
+	print("API_ARRAY_KEY_DICTIONARY=", x23_read)
+	_check(x23_read == "size=2 rows=ctx1|shared=>翻译1;ctx2|shared=>翻译2 ctx1=翻译1 key_is_list=true",
+		"X23", "the Array-key Dictionary read %s" % x23_read)
+	# GDScript independently reads the same object through the engine's own get_message (StringName context), and
+	# confirms the keys really are two-element Arrays. A direct `messages[["ctx1", "shared"]]` lookup is not used:
+	# the engine's key Array holds StringName elements, which a GDScript String-literal Array does not equal.
+	var x23_keys := x23_tr.messages.keys()
+	_check(x23_tr.messages.size() == 2
+			and x23_keys[0] is Array and x23_keys[0].size() == 2
+			and x23_tr.get_message("shared", "ctx1") == "翻译1"
+			and x23_tr.get_message("shared", "ctx2") == "翻译2",
+		"X23", "GDScript disagrees with the multi-context read: %s" % str(x23_tr.messages))
+	# Edges: the empty dictionary round-trips, and a wrong-type key write is refused whole with the prior value intact.
+	var x23_edges := str(store.call("api_array_key_dictionary_edges", x23_tr.get_instance_id()))
+	var x23_after := _probe()
+	print("API_ARRAY_KEY_DICTIONARY_EDGES=", x23_edges)
+	_check(x23_edges == "empty=size=0 setup=ok wrong=ERROR HashMap has no Variant spelling on this boundary kept=kept",
+		"X23", "the Array-key Dictionary edges read %s" % x23_edges)
+	# GDScript independently confirms the refused write left the prior value intact (the keep entry survived).
+	_check(x23_tr.messages.size() == 1 and x23_tr.get_message("keep") == "kept",
+		"X23", "GDScript disagrees with the kept value: %s" % str(x23_tr.messages))
+	_check(_value(x23_after, "boundary=") == 0.0,
+		"X23", "an Array-key refusal moved the boundary ledger: %s" % x23_after)
+	# Translation is a Resource (RefCounted): nulling the reference is the release, not free().
+	x23_tr = null
 	await get_tree().process_frame
 
 func _check(condition: bool, case: String, detail: String) -> void:

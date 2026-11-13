@@ -493,6 +493,7 @@ internal object NodeAccess {
         declaredArgs: Int,
         values: List<SArg>,
         allowDictionaryValueKeys: Boolean = false,
+        allowDictionaryArrayKeys: Boolean = false,
         /** P2-3 — runs with the read answer while the engine's returned Variant (and any reference it holds) is alive. */
         whileAlive: ((SArg) -> Unit)? = null,
     ): SArg = memScoped {
@@ -549,7 +550,7 @@ internal object NodeAccess {
                 // The borrows list is dropped unread: a generated return type is a scalar or an object, so a
                 // CALLABLE ticket can only appear here if the dump and the engine disagree about the signature,
                 // and `EngineCall`'s reader refuses that answer by name.
-                readSignalArgument(result.pointer, ArrayList(), allowDictionaryValueKeys)
+                readSignalArgument(result.pointer, ArrayList(), allowDictionaryValueKeys, allowDictionaryArrayKeys)
                     .also { answer -> whileAlive?.invoke(answer) }
             } finally { result.destroy() }
         } finally { for (slot in built) slot.destroy() }

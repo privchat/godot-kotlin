@@ -1650,3 +1650,58 @@ internal fun readDictionary(
     }
     out
 }
+
+/**
+ * P5-303 — a Dictionary whose keys are not text, read for the one named property that needs it
+ * (`Translation.messages`, whose storage form keys every entry by a `[context, msgid]` Array).
+ *
+ * The difference from [readDictionary] is the key handed to `variant_get_keyed`: this reads each key Variant the
+ * engine's own `keys()` answers and looks the value up with **that original Variant**, not a rebuild from a
+ * [CValue]. The rebuild loses the key's element types — `containerElement` folds STRING_NAME into [CValue.Text] —
+ * and a rebuilt `Array[String]` does not match the engine's `Array[StringName]` key: `Variant::hash_compare` is
+ * type-strict per element (`Array::recursive_equal`, array.cpp:154) and `StringLikeVariantComparator::compare`
+ * equates STRING with STRING_NAME only at the top level, never inside an Array (variant.cpp:3437-3448). Keeping
+ * the original key Variant makes the lookup exact whatever the key's shape.
+ *
+ * The Kotlin-facing key is still the [CValue] [containerElement] reads (an Array becomes a `List` of its text
+ * elements), so the map a driver sees has `List<String>` keys it can look up with `listOf(...)`; only the internal
+ * value lookup needs the engine's own key type. Bounded by the same [ContainerNesting] rule as any nested API
+ * answer, and all-or-nothing: a key or value the walk cannot read refuses the whole dictionary.
+ */
+internal fun readArrayKeyDictionary(self: GDExtensionConstVariantPtr?): List<Pair<CValue, CValue>>? = memScoped {
+    val getKeyed = Gd.variantGetKeyed ?: return null
+    val getIndexed = Gd.variantGetIndexed ?: return null
+    val keys = callNoArgs(this, self, "keys") ?: return null
+    val keySlot = VariantSlot.raw(this)
+    val value = VariantSlot.raw(this)
+    val valid = alloc<UByteVar>()
+    val oob = alloc<UByteVar>()
+    val out = ArrayList<Pair<CValue, CValue>>()
+    var index = 0L
+    while (true) {
+        valid.value = 0.toUByte()
+        oob.value = 0.toUByte()
+        getIndexed.invoke(keys.pointer, index, keySlot.pointer, valid.ptr, oob.ptr)
+        keySlot.markConstructed()
+        if (oob.value != 0.toUByte() || valid.value == 0.toUByte()) {
+            keySlot.destroy()
+            break
+        }
+        val key = containerElement(keySlot)
+        valid.value = 0.toUByte()
+        getKeyed.invoke(self, keySlot.pointer, value.pointer, valid.ptr)
+        value.markConstructed()
+        val held = if (valid.value != 0.toUByte()) containerElement(value) else null
+        value.destroy()
+        keySlot.destroy()
+        if (key == null || held == null) {
+            keys.destroy()
+            KotlinScriptType.count("container_fail")
+            return null
+        }
+        out.add(key to held)
+        index++
+    }
+    keys.destroy()
+    out
+}

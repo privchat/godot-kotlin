@@ -358,6 +358,26 @@ internal object EngineCall {
             else -> error("Generated API call ${site(type, name)} expected DICTIONARY but the engine answered $value")
         }
 
+    /**
+     * P5-303 — a `Dictionary` answer whose keys are Arrays, for the one named property that stores them
+     * (`Translation.messages`). The read keeps the engine's own key Variant for the value lookup
+     * ([godot.binding.readArrayKeyDictionary]); the Kotlin map still has `List` keys. Every other Dictionary
+     * property keeps [dictionary]'s text-key contract.
+     */
+    fun arrayKeyDictionary(id: Long, type: String, name: String, hash: Long, declaredArgs: Int, vararg args: SArg): Map<Any?, Any?> {
+        var result: Map<Any?, Any?> = emptyMap()
+        ContainerNesting.allowing {
+            NodeAccess.callGenerated(id, type, name, hash, declaredArgs, args.toList(), allowDictionaryArrayKeys = true) { answer ->
+                result = when (val value = variantValue(answer) { site(type, name) }) {
+                    is Map<*, *> -> value.entries.associate { it.key to it.value }
+                    null -> emptyMap()
+                    else -> error("Generated API call ${site(type, name)} expected DICTIONARY but the engine answered $value")
+                }
+            }
+        }
+        return result
+    }
+
     /** Strict typed Dictionary property view. Dynamic and script/signal Dictionary paths keep their old key rules. */
     inline fun <reified K : Any, reified V : Any> typedDictionary(
         id: Long, type: String, name: String, hash: Long, declaredArgs: Int, vararg args: SArg,
