@@ -39,7 +39,9 @@ for name, c in classes.items():
     elif name.startswith(("Java", "JavaScript")):
         excluded[name] = "other platforms' bridge class"
     elif any(p in singletons for p in chain(name)[1:]):
-        excluded[name] = "derives from a singleton (an engine-server implementation base); the singleton is a Kotlin `object`"
+        excluded[name] = ("derives from a singleton (an engine-server implementation base, a Kotlin `object`); the custom-server "
+                          "creation callback is startup-only and not script-bound, with no unregister API — untriggerable headless "
+                          "for C# too (P5-304 named refusal, see docs/SPEC.md)")
     else:
         excluded[name] = "not generated (see the generator's bulk rule)"
 

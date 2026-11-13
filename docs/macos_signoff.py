@@ -344,6 +344,16 @@ for row, evidence in {
     status, previous, gap = rows[row]
     rows[row] = status, f'{previous}。{evidence}', gap
 
+# P5-304 — the two singleton-derived classes (PhysicsServer2DExtension / PhysicsServer3DExtension). 1.2 stays 部分
+# (the 11 ungenerated classes and 1114 virtuals remain; this batch rules the 2 singleton-derivation classes as a named
+# refusal with an untriggerability proof, not a silent drop). 1.14 stays 完整 (the singletons themselves are unchanged).
+for row, evidence in {
+    '1.2': 'P5-304 把单例派生 2 类（`PhysicsServer2DExtension`／`PhysicsServer3DExtension`）由泛化拒绝改为**点名拒绝＋不可触发证明**（TODO 明许的「证明当前范围不可触发并点名拒绝」一支）。自定义服务器注册→回调→注销链在无头单进程不可触发、C# 同样：活动服务器只在启动时由 `PhysicsServer2DManager::initialize_server`（`main/main.cpp:3893`，先于 `ScriptServer::init_languages` `:3902` 与任何游戏脚本）按 `physics/2d/physics_engine` 设置创建，创建回调只经 `new_server`／`new_default_server`（`servers/physics_2d/physics_server_2d_manager.cpp:142/154`）调用，二者都不向脚本绑定（`_bind_methods` 只绑 `register_server`／`set_default_server`，`:94-95`），设置 restart-if-changed（`:89`，默认 "DEFAULT"，`register_server_types.cpp:322`），引擎无 `unregister_server`／`remove_server` API。X24（`api_probe._physics_server_registration`）实测 `fired_on_register=false fired_on_default=false active_ok=true`、`boundary=0`、引擎错误行仍恰 **4**；改前红模拟回调触发证明断言非空（`API_FAIL X24`、`failures=1`、`PROBE_RC=1`，非崩溃），存储证明（重复名 `ERR_FAIL_COND(find_server_id != -1)`）见 `p5304-registration-probe.log`。生成器拒绝点 `bulkCoreClasses.add`（父类在 `apiSingletons` 即拒）逻辑未动，精确理由记入 `docs/API_SURFACE.md` 与 `docs/SPEC.md`。本批不改 Kotlin 与生成器行为（只 GDScript 探针＋文档＋拒绝理由），属性面 **4264／6**、方法面 **15700／1137／0**、`handWrittenHashesChecked` **43** 逐字未动。可继承表示（C# `<Name>Instance` 拆分，`bindings_generator.cpp:4443-4454`）连同 334 条含原生指针出参（`RayResult*` 等）的虚方法 marshalling 留待可触发环境；11 未生成类与 1114 虚方法仍是 1.2 缺口，本批只把其中单例派生 2 类裁定为引擎范围限制下的点名拒绝。',
+    '1.14': 'P5-304 澄清：33 个单例本身（含 `PhysicsServer2D`／`PhysicsServer3D`）的访问与调用验收不变（仍完整）；其派生链 `PhysicsServer2DExtension`／`PhysicsServer3DExtension` 的可继承表示按引擎范围限制点名拒绝（自定义服务器回调启动期唯一、不向脚本绑定、无注销 API，无头不可触发，C# 同样），证明与裁定见 1.2 的 P5-304 条与 `docs/SPEC.md`，不影响单例本身的核销。',
+}.items():
+    status, previous, gap = rows[row]
+    rows[row] = status, f'{previous}。{evidence}', gap
+
 titles={}
 for line in open('docs/CSHARP_PARITY_MATRIX.md',encoding='utf-8'):
     m=re.match(r'\| (\d+\.\d+) ([^|]*)\|', line)

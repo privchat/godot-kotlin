@@ -1,0 +1,169 @@
+{
+  "acceptance_boundary": "P5-304 takes the TODO's explicit alternative branch ('prove the current scope untriggerable and refuse by name') for the 2 singleton-derived classes PhysicsServer2DExtension / PhysicsServer3DExtension. It changes no Kotlin and no generator behavior (GDScript probe + docs + a gradle comment + an editor-probe timeout reliability fix only). The inheritable representation (C# <Name>Instance split) together with the 334 virtual methods carrying native-pointer out-params (RayResult* etc.) is deferred to a triggerable environment; the 11 ungenerated classes and 1114 virtual methods remain 1.2 gaps. The 33 singletons themselves (incl. PhysicsServer2D/3D) keep their unchanged 1.14 acceptance.",
+  "after_green": {
+    "archive": "logs/qoder-parity/p5304-x24-green.log",
+    "api_result": "API_RESULT failures=0",
+    "criterion": "API_PHYSICS_SERVER_REGISTER fired_on_register=false fired_on_default=false active_ok=true",
+    "engine_error_lines": 4,
+    "script_error": 0
+  },
+  "api_result": "API_RESULT failures=0",
+  "api_stats": "API_STATS=classes=1058 methods=15700 properties=4264 skipped=1143 manifest=98f06305ff96ca3e",
+  "api_surface": {
+    "rc": 0,
+    "stdout": "docs/API_SURFACE.md: 1058 generated, 11 not generated, 1143 member skips in 8 reasons"
+  },
+  "batch": "P5-304",
+  "before_red": {
+    "api_fail": "API_FAIL X24: the creation callback fired in-process: register=true default=true",
+    "api_result": "API_RESULT failures=1",
+    "archive": "logs/qoder-parity/p5304-x24-red.log",
+    "criterion": "API_PHYSICS_SERVER_REGISTER fired_on_register=true fired_on_default=true active_ok=true",
+    "note": "assertion-driven (API_FAIL X24), not a crash or early-exit guard; the mutation simulates the creation callback firing to prove the X24 assertion is non-empty",
+    "script_error": 0
+  },
+  "build": {
+    "build_rc": 0,
+    "deployment": "d4fee200faf955a2",
+    "note": "P5-304 changes no Kotlin; the dylib is byte-identical to P5-303 (d4fee200faf955a2). verify-coverage and verify-generator each rebuild and report 'Build and deployment verified: d4fee200faf955a2'; no separate build step was needed.",
+    "verified_in": "logs/qoder-parity/p5304-verify-coverage.log"
+  },
+  "coverage_reconciliation": {
+    "added": 0,
+    "baseline": "logs/qoder-parity/p5303-coverage-after.json",
+    "changed": 0,
+    "changed_detail": [],
+    "class_level_field_diffs": 0,
+    "class_set_added": 0,
+    "class_set_lost": 0,
+    "current": "logs/qoder-parity/p5304-coverage-after.json",
+    "generated_base": "98f06305ff96ca3e40d57320cc4b85cc0752ba84ccf5bae172f85cf0ae6a51af",
+    "generated_current": "98f06305ff96ca3e40d57320cc4b85cc0752ba84ccf5bae172f85cf0ae6a51af",
+    "handWrittenHashesChecked": 43,
+    "handWrittenHashesChecked_equal": true,
+    "input_base": "0cbfa0d2cffa47b0d1200832c13c36f72358e6810763a6865a0e7c888fb6954b",
+    "input_current": "0cbfa0d2cffa47b0d1200832c13c36f72358e6810763a6865a0e7c888fb6954b",
+    "input_unchanged": true,
+    "keys_base": 21107,
+    "keys_current": 21107,
+    "lost": 0,
+    "note": "double-path reconciliation (/tmp/p5304_reconcile.py, RECONCILE_ASSERTIONS_OK): generated manifest digest unchanged from P5-303, so 0 member added/removed/status-changed is the expected and observed result; key collisions base=0 cur=0",
+    "totals": {
+      "classes": 1058,
+      "membersListed": 21107,
+      "methodsCoveredByProperty": 0,
+      "methodsGenerated": 15700,
+      "methodsSkipped": 1137,
+      "methodsTotal": 16837,
+      "propertiesGenerated": 4264,
+      "propertiesSkipped": 6,
+      "propertiesTotal": 4270
+    },
+    "totals_equal": true
+  },
+  "decision": "Path B: prove untriggerable headless (for C# too) + named refusal + ruling, the TODO's explicit alternative to generating an inheritable representation. The inheritable <Name>Instance split is deferred.",
+  "deployment_after_verify": "d4fee200faf955a2",
+  "editor_timeout_reliability_fix": {
+    "acceptance_assertions_unchanged": true,
+    "after": {
+      "archive": "logs/qoder-parity/p5304-editor-timeout-after.log",
+      "verdict": [
+        "Editor placeholders: passed",
+        "Editor tool script: passed"
+      ]
+    },
+    "before": {
+      "archive": "logs/qoder-parity/p5304-editor-timeout-before.log",
+      "check_rc": 1,
+      "verdict": "FAILED: editor-placeholder: timed out"
+    },
+    "classification": "red-gate reconciliation / reliability repair (in-scope upkeep), not correctness-gate weakening; the probe printed failures=0 but exited at ~59s against a 60s ceiling, leaving ~1s headroom that timed out under load",
+    "measured_exit_seconds": 59.2,
+    "new_ceiling_seconds": 120,
+    "old_ceiling_seconds": 60,
+    "scope": "dev.py verify_editor editor-placeholder and editor-tool timeouts 60 -> 120; acceptance markers unchanged",
+    "timing_archive": "logs/qoder-parity/p5304-editor-exit-timing.log"
+  },
+  "engine_proof": {
+    "active_server_creation": "main/main.cpp:3893 PhysicsServer2DManager::initialize_server() (3D at :3896), in Main::start after 'Main: Load Physics', BEFORE ScriptServer::init_languages() at :3902 and any game script",
+    "bound_methods": "physics_server_2d_manager.cpp _bind_methods binds ONLY register_server + set_default_server (:94-95); new_server / new_default_server are not script-bound",
+    "creation_callback_sites": "servers/physics_2d/physics_server_2d_manager.cpp:142 new_default_server / :154 new_server (create_callback.callp)",
+    "csharp_split": "modules/mono/editor/bindings_generator.cpp:4443-4454 splits a singleton into a static class + inheritable <Name>Instance (CS_SINGLETON_INSTANCE_SUFFIX 'Instance' :90)",
+    "default_engine_setting": "register_server_types.cpp:322 default 'DEFAULT'",
+    "derived_class_count": 2,
+    "no_unregister_api": true,
+    "restart_if_changed": "physics_server_2d_manager.cpp:89 set_restart_if_changed(setting_property_name, true)",
+    "storage_guard": "register_server ERR_FAIL_COND(find_server_id(p_name) != -1) at physics_server_2d_manager.cpp:104, then physics_2d_servers.push_back(ClassInfo) + on_servers_changed(); proven by p5304-registration-probe.log",
+    "virtual_count": 334
+  },
+  "full_check": {
+    "archive": "logs/qoder-parity/p5304-headless-check.log",
+    "before_archive": "logs/qoder-parity/p5304-headless-check-before.log",
+    "before_check_rc": 1,
+    "before_failure": "FAILED: editor-placeholder: timed out (the reliability defect, not a P5-304 regression; editor-1/2/3 passed before it)",
+    "check_rc": 0,
+    "markers": {
+      "API_FAIL": 0,
+      "ERROR: automatic": 0,
+      "FAILED": 0,
+      "Leaked instance": 0,
+      "REJECTED": 0,
+      "SCRIPT ERROR": 0,
+      "Traceback": 0,
+      "failures=[1-9]": 0,
+      "leaked at exit": 0
+    },
+    "note": "full dev.py check --headless after the timeout fix; 80 ': passed' identical to the P5-302 headless baseline set (0 added / 0 lost); window-only probes skipped per the headless convention",
+    "passed_lines": 80
+  },
+  "named_refusal": {
+    "api_surface": "docs/api_surface.py:42-44 singleton-derivation reason now states the startup-only, not-script-bound, no-unregister, untriggerable-headless-for-C#-too ruling",
+    "generator": "binding/godot-api.gradle.kts:415-420 bulkCoreClasses.add refuses when parent in apiSingletons; refusal logic UNCHANGED, comment cites the P5-304 ruling",
+    "spec": "docs/SPEC.md:73 confirmed-behavior-boundary ruling with engine citations + X24 evidence + deferred inheritable representation"
+  },
+  "registration_probe": {
+    "archive": "logs/qoder-parity/p5304-registration-probe.log",
+    "criterion": "P5304_CALLBACK fired_on_register=false fired_on_default=false active_ok=true",
+    "driver": "logs/qoder-parity/p5304-registration-probe.gd",
+    "storage_proof": "ERROR: Condition \"find_server_id(p_name) != -1\" is true. at: register_server (servers/physics_2d/physics_server_2d_manager.cpp:104) — duplicate-name registration refused, callback never fired"
+  },
+  "signoff": {
+    "counts": "88 {'完整': 73, '部分': 10, '阻塞': 0, '范围外': 5}",
+    "rc": 0,
+    "rows_changed": [
+      "1.2",
+      "1.14"
+    ],
+    "verdicts_unchanged": true
+  },
+  "verify_coverage": {
+    "by_category": {
+      "accessor-method": 7,
+      "accessor-type": 6,
+      "callable-object-property": 7,
+      "owner-mount": 11,
+      "refcounted-property": 8
+    },
+    "caught": 44,
+    "listed": "verify-coverage: 21107 member(s) listed one by one across 1058 classes (input 0cbfa0d2cffa47b0, generated 98f06305ff96ca3e)",
+    "rc": 0,
+    "report_level": {
+      "dropped-member": 1,
+      "edited-source": 1,
+      "inflated-total": 1,
+      "malformed": 1,
+      "unlisted-member": 1
+    }
+  },
+  "verify_generator": {
+    "accepted_positives": 22,
+    "accepted_positives_breakdown": "17 generateScriptTables table positives + 5 CASE_REWRITE_POSITIVES compiled-line positives",
+    "deployed_artifacts_unchanged": 227,
+    "full_build_control": "generator-full-build: deploy refused, library and sources byte-identical to the last good build",
+    "rc": 0,
+    "refused_cases": 227,
+    "refused_cases_double_path": "len(CASE_REFUSALS)=227 (dev.py AST) == 227 distinct refused case names in the log == 227 'refused at' lines == 227 'deployed artifacts unchanged' lines; the inherited '28' in prior evidence was an unconfirmed expectation and does not match the run",
+    "tmp_leftovers": 0
+  },
+  "x24_criterion": "API_PHYSICS_SERVER_REGISTER fired_on_register=false fired_on_default=false active_ok=true"
+}

@@ -1,0 +1,7 @@
+Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
+
+ERROR: Condition "find_server_id(p_name) != -1" is true.
+   at: register_server (servers/physics_2d/physics_server_2d_manager.cpp:104)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://probe.gd:22)
+P5304_CALLBACK fired_on_register=false fired_on_default=false active_ok=true

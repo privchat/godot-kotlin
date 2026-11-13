@@ -413,8 +413,14 @@ val bulkCoreClasses: List<String> by lazy {
         if (name in known) return true
         val json = classes[name] ?: return false
         if (json["api_type"] == "editor" || name in bulkExcluded) return false
-        // A class deriving from a singleton (`PhysicsServer2DExtension`) is for engine-server implementers, and the
-        // singleton is a Kotlin `object` here, which nothing can extend.
+        // A class deriving from a singleton (`PhysicsServer2DExtension`, `PhysicsServer3DExtension`) is for engine-server
+        // implementers, and the singleton is a Kotlin `object` here, which nothing can extend. P5-304 ruled this a named
+        // refusal rather than an inheritable representation: the custom-server creation callback is startup-only
+        // (PhysicsServer2DManager::initialize_server, main.cpp:3893, before any script), fires only from the unbound
+        // new_server/new_default_server (physics_server_2d_manager.cpp:142/154; _bind_methods binds only register_server
+        // and set_default_server, :94-95), the physics_engine setting is restart-if-changed (:89), and no unregister API
+        // exists — so registration -> callback -> unregistration cannot be triggered through a real engine entry headless,
+        // for C# either. X24 (api_probe) and logs/qoder-parity/p5304-* prove it; see docs/SPEC.md.
         val parent = json["inherits"] as String?
         if (parent != null && parent in apiSingletons) return false
         if (parent != null && !add(parent)) return false

@@ -1,0 +1,13 @@
+P5-304 coverage double-path reconciliation
+baseline: logs/qoder-parity/p5303-coverage-after.json (immutable P5-303 archive)
+current:  logs/qoder-parity/p5304-coverage-after.json (rebuilt by dev.py check --headless, deployment d4fee200faf955a2)
+key collisions: base=0 cur=0 (must be 0 for a clean key)
+member keys: base=21107 cur=21107 lost=0 added=0 changed=0
+totals equal: True
+totals: {"classes": 1058, "membersListed": 21107, "methodsTotal": 16837, "methodsGenerated": 15700, "methodsCoveredByProperty": 0, "methodsSkipped": 1137, "propertiesTotal": 4270, "propertiesGenerated": 4264, "propertiesSkipped": 6}
+handWrittenHashesChecked: base=43 cur=43
+manifest input: base=0cbfa0d2cffa47b0 cur=0cbfa0d2cffa47b0 equal=True
+manifest generated: base=98f06305ff96ca3e cur=98f06305ff96ca3e equal=True
+class set: lost=0 added=0
+class-level field diffs (inherits/methods/properties/wrapper/wrapperKind): 0
+attribution: P5-304 changes no Kotlin and no generator behavior (GDScript probe + docs + gradle comment + editor-probe timeout only); generated manifest digest unchanged from P5-303, so 0 member added/removed/status-changed is the expected and observed result.

@@ -69,6 +69,8 @@ var x11_dead_named := 0.0
 var x11_refused := 0.0
 # P5-301 — X20's deliberate write through *property syntax*, accounted for in case L alongside X11's.
 var x20_dead_refused := 0.0
+# P5-304 — X24's custom physics server creation callback flips this if the engine ever calls it in-process.
+var p5304_created := false
 var store_script = null
 var store = null
 var host = null
@@ -914,6 +916,7 @@ func _ready() -> void:
 	await _refcounted_properties()
 	await _unknown_class_properties()
 	await _array_key_dictionary()
+	await _physics_server_registration()
 	_packed_engine_rows()
 	_typed_array_engine_rows()
 	_typed_engine_dictionaries()
@@ -2315,6 +2318,36 @@ func _array_key_dictionary() -> void:
 	# Translation is a Resource (RefCounted): nulling the reference is the release, not free().
 	x23_tr = null
 	await get_tree().process_frame
+
+# P5-304 — the creation callback a custom physics server registration stores. The engine calls it only from
+# PhysicsServer2DManager::new_server / new_default_server (physics_server_2d_manager.cpp:142/154), which run once at
+# startup (Main::start, main.cpp:3893) before any script; neither is script-bound (_bind_methods binds only
+# register_server / set_default_server, :94-95). So a runtime registration can never fire it in-process.
+func _p5304_make_server() -> Object:
+	p5304_created = true
+	return PhysicsServer2DExtension.new()
+
+# X24 (P5-304) — proves the custom-server registration -> callback -> unregistration path is untriggerable in the
+# headless single-process scope, the TODO's named-refusal alternative for the PhysicsServer2D/3DExtension chain.
+# Registration stores the callable (the archived duplicate-name ERR_FAIL_COND in p5304-registration-probe.log is the
+# storage proof; set_default_server here succeeds only for a stored name, ERR_FAIL_COND(id == -1) otherwise). The
+# callback fires neither on register nor on set_default ("no callback after disable"), the active PhysicsServer2D stays
+# the startup default, and no unregister API exists. This is an engine-scope limit C# shares, not a binding gap.
+func _physics_server_registration() -> void:
+	p5304_created = false
+	PhysicsServer2DManager.register_server("P5304KotlinProbe", _p5304_make_server)
+	var fired_register: bool = p5304_created
+	PhysicsServer2DManager.set_default_server("P5304KotlinProbe", 1000)
+	var fired_default: bool = p5304_created
+	var rid: RID = PhysicsServer2D.body_create()
+	var active_ok: bool = rid.is_valid()
+	PhysicsServer2D.free_rid(rid)
+	print("API_PHYSICS_SERVER_REGISTER fired_on_register=%s fired_on_default=%s active_ok=%s"
+			% [fired_register, fired_default, active_ok])
+	_check(not fired_register and not fired_default, "X24",
+		"the creation callback fired in-process: register=%s default=%s" % [fired_register, fired_default])
+	_check(active_ok, "X24", "the active PhysicsServer2D is not the startup default")
+	_check(_value(_probe(), "boundary=") == 0.0, "X24", "the registration probe moved the boundary ledger")
 
 func _check(condition: bool, case: String, detail: String) -> void:
 	if not condition:
