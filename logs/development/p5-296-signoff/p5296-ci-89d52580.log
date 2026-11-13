@@ -1,0 +1,8 @@
+dev.py setup --from {tools}: exit 0 (2 s)
+dev.py build: exit 0 (75 s)
+dev.py verify-native-only: exit 0 (56 s)
+dev.py check --headless: exit 0 (2810 s)
+dev.py export-macos: exit 0 (57 s)
+dev.py export-macos-release: exit 0 (185 s)
+demo.py check --headless: exit 0 (61 s)
+CI_RESULT passed
