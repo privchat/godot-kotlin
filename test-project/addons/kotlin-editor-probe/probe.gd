@@ -3387,11 +3387,14 @@ func _gui_resource_rows(edited: Node) -> void:
 		await _frames(20)
 		var after = loadout.get(name)
 		print("EDITOR_GUI ", name, " after Add Element: ", after)
+		# Matrix 3.4 (P5-305) — "Add Element" inserts a null slot for BOTH spellings: the generator strips the element
+		# `?` before computing metadata (script-tables.gradle.kts:6113), so `List<LabelSettings>` and
+		# `List<LabelSettings?>` publish the same `Array[LabelSettings]` and the editor placeholder stores [null] for
+		# each. Kotlin's non-null contract is enforced only at the Kotlin write boundary, checked where Kotlin runs.
+		_check(after is Array and after.size() == 1 and after[0] == null,
+			"Add Element did not store one empty slot in `%s`: %s" % [name, str(after)])
 		if name == "strictLooks":
-			# The placeholder stores what the Inspector writes; the Kotlin contract is checked where Kotlin runs.
-			_check(after is Array, "`strictLooks` is not an Array after Add Element: %s" % str(after))
 			continue
-		_check(after is Array and after.size() == 1 and after[0] == null, "Add Element did not store one empty slot in `looks`: %s" % str(after))
 		var find_row_picker := func() -> EditorResourcePicker:
 			var current := _inspector_property("looks")
 			if current == null:

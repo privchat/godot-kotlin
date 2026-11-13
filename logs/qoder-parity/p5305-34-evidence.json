@@ -1,0 +1,178 @@
+{
+  "acceptance_boundary": "P5-305 (3.4 continuation) rules matrix row 3.4 — a non-null object container refusing a null slot — a Kotlin non-null TYPE CONTRACT at parity with C#, not a binding gap. GDScript Array[W] and C# Array<T> both admit NIL at the engine layer; Kotlin non-null List<W> refuses the whole write at the binding boundary (stricter null-safety), while List<W?> gives the engine-default allow-null. All three publish identical metadata (the generator strips the element '?' before publishing, nullability is not encoded). This batch changes NO Kotlin and NO generator behavior: a GDScript export_probe twin (n1-n4), a strengthened editor-probe Inspector assertion, docs, and the signoff generator only. The live C# Array<T> null-slot driver is deferred to P5-307 (recorded honestly, not silently exempted). Rows 2.5 and 4.6 were already closed in 0e1a4d88 (on origin/main); with 3.4 the three rows are all ruled closed.",
+  "api_stats": "API_STATS=classes=1058 methods=15700 properties=4264 skipped=1143 manifest=98f06305ff96ca3e",
+  "batch": "P5-305 (3.4)",
+  "build": {
+    "archive": "logs/qoder-parity/p5305-34-build.log",
+    "build_rc": 0,
+    "deployment": "d4fee200faf955a2",
+    "note": "3.4 changes no Kotlin; dev.py build found nothing to rebuild and verified the existing deployment d4fee200faf955a2 (byte-identical to P5-304). verify-coverage and verify-generator each independently report 'Build and deployment verified: d4fee200faf955a2'."
+  },
+  "coverage_reconciliation": {
+    "added": 0,
+    "archive": "logs/qoder-parity/p5305-34-coverage-compare.log",
+    "baseline": "logs/qoder-parity/p5304-coverage-after.json",
+    "changed": 0,
+    "class_level_field_diffs": 0,
+    "class_set_added": 0,
+    "class_set_lost": 0,
+    "current": "logs/qoder-parity/p5305-34-coverage-after.json",
+    "generated_base": "98f06305ff96ca3e40d57320cc4b85cc0752ba84ccf5bae172f85cf0ae6a51af",
+    "generated_current": "98f06305ff96ca3e40d57320cc4b85cc0752ba84ccf5bae172f85cf0ae6a51af",
+    "handWrittenHashesChecked": 43,
+    "handWrittenHashesChecked_equal": true,
+    "input_base": "0cbfa0d2cffa47b0d1200832c13c36f72358e6810763a6865a0e7c888fb6954b",
+    "input_current": "0cbfa0d2cffa47b0d1200832c13c36f72358e6810763a6865a0e7c888fb6954b",
+    "key_collisions_base": 0,
+    "key_collisions_current": 0,
+    "keys_base": 21107,
+    "keys_current": 21107,
+    "lost": 0,
+    "note": "double-path reconciliation (/tmp/p5305_34_reconcile.py, RECONCILE_ASSERTIONS_OK, rc=0): key=(class,kind,name,sig_hash); generated manifest digest unchanged from P5-304, so 0 member added/removed/status-changed is the expected and observed result; class-level fields inherits/methods/properties/wrapper/wrapperKind all 0 diffs",
+    "result": "RECONCILE_ASSERTIONS_OK",
+    "totals": {
+      "classes": 1058,
+      "membersListed": 21107,
+      "methodsCoveredByProperty": 0,
+      "methodsGenerated": 15700,
+      "methodsSkipped": 1137,
+      "methodsTotal": 16837,
+      "propertiesGenerated": 4264,
+      "propertiesSkipped": 6,
+      "propertiesTotal": 4270
+    },
+    "totals_equal": true
+  },
+  "decision": "Rule 3.4 a Kotlin non-null type contract at parity with C# (the matrix row moves 部分 -> 完整). Source ruling + live GDScript twin per-cell measurement + strengthened Inspector assertion; the live C# Array<T> null driver is deferred to P5-307.",
+  "deferred": {
+    "item": "live C# Array<T> null-slot driver (run the official .NET reference to measure the same null element cell-by-cell)",
+    "reason": "3.4-C ruled C# parity from locked source (Array.cs indexer/Add no null check, VariantUtils CreateFrom/ConvertToGodotObjectPtr null<->IntPtr.Zero); a live driver belongs to the P5-307 C# reference expansion",
+    "tracked_in": "P5-307 (#98)"
+  },
+  "deployment_after_verify": "d4fee200faf955a2",
+  "docs_updated": {
+    "completed_capabilities": "docs/COMPLETED_CAPABILITIES.md overview count 73/10 -> 74/9, new 'P5-305 续（3.4）' delivery entry, first-batch P5-305 entry pointer 3.4 仍未关闭 -> 已于本批续作关闭",
+    "matrix": "docs/CSHARP_PARITY_MATRIX.md row 3.4 closing ruling with source citations + twin n1-n4 + negative control + editor-gui dual channel + P5-307 deferral; verdict 部分 -> 平级（Kotlin 非空类型契约）",
+    "signoff_generator": "docs/macos_signoff.py:38 '3.4' entry P -> F with evidence written into the generator",
+    "signoff_md": "docs/MACOS_SIGNOFF.md regenerated (3.4 row 完整, summary 74 完整 / 9 部分); diff exactly 3 lines",
+    "spec": "docs/SPEC.md:69 confirmed-behavior-boundary ruling with engine + C# + Kotlin citations",
+    "todo": "TODO.md lead [ ] -> [x], rewritten closing + new 'P5-305 已完成（3.4）' sub-item"
+  },
+  "editor_gui_assertion": {
+    "after_green": [
+      "EDITOR_GUI looks after Add Element: [<null>] (p5305-34-editor-gui.log:59)",
+      "EDITOR_GUI strictLooks after Add Element: [<null>] (p5305-34-editor-gui.log:62)",
+      "EDITOR_GUI_RESULT failures=0",
+      "EDITOR_GUI_RUN accessor=...strict=0 (p5305-34-editor-gui-run.log:21, the non-null strictLooks stored value survives the refused null write)",
+      "EDITOR_GUI_RUN_RESULT failures=0 (prop_set_fail=1, strictLooks:1)"
+    ],
+    "archives": [
+      "logs/qoder-parity/p5305-34-editor-gui.log",
+      "logs/qoder-parity/p5305-34-editor-gui-run.log"
+    ],
+    "change": "test-project/addons/kotlin-editor-probe/probe.gd _gui_resource_rows: the Add Element assertion now requires after is Array and after.size()==1 and after[0]==null for BOTH spellings (looks and strictLooks) BEFORE the 'if name == \"strictLooks\": continue' skip; previously strictLooks only asserted 'after is Array'. Comment cites script-tables.gradle.kts:6113.",
+    "in_suite": "editor-gui: passed and editor-gui-run: passed in the full dev.py check (p5305-34-check.log)"
+  },
+  "full_check": {
+    "archive": "logs/qoder-parity/p5305-34-check.log",
+    "baseline": "logs/qoder-parity/p5303-full-check.log",
+    "baseline_passed_lines": 85,
+    "baseline_unique_labels": 82,
+    "check_rc": 0,
+    "labels_added": 0,
+    "labels_lost": 0,
+    "markers": {
+      "API_FAIL": 0,
+      "ERROR: automatic": 0,
+      "FAILED": 0,
+      "Leaked instance": 0,
+      "REJECTED": 0,
+      "SCRIPT ERROR": 0,
+      "Traceback": 0,
+      "failures=[1-9]": 0,
+      "leaked at exit": 0
+    },
+    "note": "full GUI dev.py check (no --headless); 85 ': passed' lines / 82 unique labels, set identical to the P5-303 full-check baseline (0 added / 0 lost; 85 lines vs 82 labels = 3 duplicate-label lines). The 3.4 probes pass in-suite: export-probe (twin n1-n4), editor-gui (strictLooks assertion), editor-gui-run.",
+    "passed_lines": 85,
+    "sets_identical": true,
+    "unique_labels": 82
+  },
+  "null_slot_twin": {
+    "after_green": {
+      "archive": "logs/qoder-parity/p5305-34-nullslot-after.log",
+      "criterion": "EXPORT_RESULT failures=0",
+      "typed_array_fail": 0,
+      "typed_dict_fail": 0
+    },
+    "cells": {
+      "n1": "GDScript Node2D twin twin_allies=[slot_a,null]: size==2, [1]==null, is_typed and typed class Node2D (engine admits NIL, container_type_validate.h:59-62 / array.cpp:235)",
+      "n2": "GDScript Resource twin twin_pack=[twin_res,null]: size==2, [1]==null, is_typed and typed class Resource",
+      "n3": "Kotlin non-null Node2D list holder.set('allies',[slot_a,null]): prop_set_fail delta==1 (whole write refused), kotlin_allies_text unchanged (stored node list survives)",
+      "n4": "Kotlin non-null RefCounted list holder.set('pack',[res,null]): prop_set_fail delta==1, kotlin_pack_text=='<id>/1' unchanged; res=null BEFORE the read so the property lease keeps referenceCount 1 (the n4 driver fix)"
+    },
+    "driver": "test-project/scene/export_probe.gd _null_slot_twin(), wired into _ready after _containers()",
+    "negative_control": {
+      "archive": "logs/qoder-parity/p5305-34-nullslot-negative-control.log",
+      "assertion_driven": true,
+      "criterion": "EXPORT_FAIL n1: the GDScript Node2D twin dropped the null slot: [SlotA:<Node2D#28051506683>, <null>]",
+      "note": "the red is an EXPORT_FAIL n1 assertion contributing to failures=1, not a crash or early-exit guard; the only SCRIPT ERROR in the log is the pre-existing deliberate ExportHolder.kotlin_write_then_fail throw (export_holder.kt:492), unrelated to 3.4. Proves the n1 twin assertion is live and wired to EXPORT_FAIL/failures.",
+      "result": "EXPORT_RESULT failures=1"
+    }
+  },
+  "signoff": {
+    "archive": "logs/qoder-parity/p5305-34-signoff-regen.log",
+    "before_counts": "88 {'完整': 73, '部分': 10, '阻塞': 0, '范围外': 5}",
+    "counts": "88 {'完整': 74, '部分': 9, '阻塞': 0, '范围外': 5}",
+    "rc": 0,
+    "rows_changed": [
+      "3.4"
+    ],
+    "verdicts_unchanged_except_3_4": true
+  },
+  "source_ruling": {
+    "csharp_allows_null": "modules/mono/glue/GodotSharp/GodotSharp/Core/Array.cs:1466-1486 (indexer setter *itemPtr = VariantUtils.CreateFrom(value), no null check) / :1651-1658 (Add); VariantUtils.cs:336-339 (CreateFromGodotObjectPtr: from==IntPtr.Zero -> new godot_variant()) / :345-346 (CreateFromGodotObject: from!=null ? ... : default) / :493-497 (ConvertToGodotObjectPtr: Type!=Object || ObjectId==0 -> IntPtr.Zero)",
+    "csharp_metadata_no_nullability": "modules/mono/editor/GodotTools/GodotTools/Build/ScriptPropertiesGenerator.cs:907-918 (hintString carries no nullability)",
+    "engine_admits_nil": "core/variant/container_type_validate.h:59-62 (p_variant.get_type()==Variant::NIL && variant_type==Variant::OBJECT -> return &p_variant); core/variant/array.cpp:235 (element.get_type()!=Variant::NIL && (... || !typed.validate_object(...)) — NIL admitted)",
+    "kotlin_metadata_strips_nullable": "binding/script-tables.gradle.kts:6113 (rawType.replace('?>', '>')) / :8159-8160 (elementNullable = true); both Kotlin spellings publish the identical Array[W]",
+    "kotlin_nonnull_refuses": "runtime/src/main/kotlin/godot/core/GodotContainers.kt:886 memberIds -> :806 ids -> scalars rejects a Nil that is not an Instance; :896 nullableMemberIds (Nil -> 0L) accepts; KotlinScriptProperties.kt:801-803 readPropertyValue answers null; KotlinScript.kt:1990-1993 siSet counts prop_set_fail"
+  },
+  "verify_coverage": {
+    "archive": "logs/qoder-parity/p5305-34-verify-coverage.log",
+    "by_category": {
+      "accessor-method": 7,
+      "accessor-type": 6,
+      "callable-object-property": 7,
+      "owner-mount": 11,
+      "refcounted-property": 8
+    },
+    "caught": 44,
+    "listed": "verify-coverage: 21107 member(s) listed one by one across 1058 classes (input 0cbfa0d2cffa47b0, generated 98f06305ff96ca3e)",
+    "rc": 0,
+    "report_level": {
+      "dropped-member": 1,
+      "edited-source": 1,
+      "inflated-total": 1,
+      "malformed": 1,
+      "unlisted-member": 1
+    }
+  },
+  "verify_generator": {
+    "accepted_positives": 22,
+    "accepted_positives_breakdown": "17 generateScriptTables table positives + 5 CASE_REWRITE_POSITIVES compiled-line positives",
+    "archive": "logs/qoder-parity/p5305-34-verify-generator.log",
+    "deployed_artifacts_unchanged": 227,
+    "distinct_refused_case_names": 227,
+    "full_build_control": "generator-full-build: deploy refused, library and sources byte-identical to the last good build",
+    "rc": 0,
+    "refused_cases": 227,
+    "refused_cases_double_path": "227 'refused at' lines == 227 'deployed artifacts unchanged' lines == 227 distinct refused case names (grep -oE '^generator-[a-z0-9-]+: refused at' | sort -u)",
+    "rewrite_positives": [
+      "generator-accepted-ownership-rewrite",
+      "generator-accepted-generic-helper-ownership",
+      "generator-accepted-shadow-scope",
+      "generator-accepted-expression-tail",
+      "generator-accepted-nonlocal-return-local"
+    ],
+    "tmp_leftovers": 0
+  }
+}

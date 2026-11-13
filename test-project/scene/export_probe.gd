@@ -105,6 +105,7 @@ func _ready() -> void:
 	_object_hold()
 	_refused_writes()
 	_containers()
+	_null_slot_twin()
 	_editor_contract()
 	_scene_roundtrip()
 	# P0-2 owns its own host and awaits frames for the argument wrappers to drain, so it is awaited like `_write_time`.
@@ -465,6 +466,54 @@ func _containers() -> void:
 	holder.set("buddies", {})
 	holder.set("queue", [])
 	holder.set("rates", {})
+
+# --- 3.4 (P5-305): the null-slot divergence, GDScript twin vs Kotlin non-null, per cell ----------------------
+#
+# A typed OBJECT container admits NIL at the engine layer (core/variant/container_type_validate.h:59-62, array.cpp:235),
+# so GDScript's `Array[Node2D]` / `Array[Resource]` keep a null element and stay typed. Kotlin's non-null
+# `List<Node2D>` / `List<RefCounted>` refuse the whole write at the binding boundary: GodotContainers.kt:886 memberIds
+# -> :806 ids -> scalars rejects a Nil that is not an Instance, readPropertyValue answers null and siSet counts
+# prop_set_fail (KotlinScript.kt:1992). The nullable spelling accepts the same slot (nullableMemberIds, :896 Nil -> 0L).
+# This is the language-contract difference C# spells `Array<T>` (allows null) vs a non-null `List<T>`; the generator
+# strips the element `?` before publishing metadata (script-tables.gradle.kts:6113), so both Kotlin spellings name the
+# identical `Array[W]` and nullability is enforced only where Kotlin runs. n1/n2 are the GDScript-accepts half, n3/n4
+# the Kotlin-refuses half, over the same null element in the same driver.
+func _null_slot_twin() -> void:
+	# GDScript twin: a null element is accepted and retained, and the array keeps its element type.
+	twin_allies = [slot_a, null]
+	_check(twin_allies.size() == 2, "n1", "the GDScript Node2D twin dropped the null slot: %s" % str(twin_allies))
+	_check(twin_allies[1] == null, "n1", "the GDScript Node2D twin did not retain null at [1]")
+	_check(twin_allies.is_typed() and str(twin_allies.get_typed_class_name()) == "Node2D", "n1",
+		"the GDScript Node2D twin lost its type after a null slot: %s" % str(twin_allies.get_typed_class_name()))
+	var twin_res = LabelSettings.new()
+	twin_pack = [twin_res, null]
+	_check(twin_pack.size() == 2 and twin_pack[1] == null, "n2",
+		"the GDScript Resource twin did not retain the null slot: %s" % str(twin_pack))
+	_check(twin_pack.is_typed() and str(twin_pack.get_typed_class_name()) == "Resource", "n2",
+		"the GDScript Resource twin lost its type after a null slot")
+	twin_allies = []
+	twin_pack = []
+	twin_res = null
+
+	# Kotlin non-null: the same null element refuses the whole write, and the stored list survives untouched.
+	holder.set("allies", [slot_a, slot_b])
+	var want = "%d-%d" % [slot_a.get_instance_id(), slot_b.get_instance_id()]
+	var mark = _script_probe()
+	holder.set("allies", [slot_a, null])
+	var after = _script_probe()
+	_check(_delta(mark, after, "prop_set_fail=") == 1.0, "n3", "a null element in a non-null Node2D list was accepted")
+	_check(holder.call("kotlin_allies_text") == want, "n3", "the refused null replaced the stored node list")
+	var res = LabelSettings.new()
+	holder.set("pack", [res])
+	var res_id = res.get_instance_id()
+	mark = _script_probe()
+	holder.set("pack", [res, null])
+	after = _script_probe()
+	_check(_delta(mark, after, "prop_set_fail=") == 1.0, "n4", "a null element in a non-null RefCounted list was accepted")
+	res = null
+	_check(holder.call("kotlin_pack_text") == "%d/1" % res_id, "n4", "the refused null replaced the stored resource list")
+	holder.set("allies", [])
+	holder.set("pack", [])
 
 # --- ③ + connections: save, destroy the original, reopen, and prove the reference moved ---------------------
 
