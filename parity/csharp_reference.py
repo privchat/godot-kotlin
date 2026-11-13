@@ -10,8 +10,8 @@
    parity/csharp-reference/, NuGet's package folder and the dotnet CLI home. NuGet restores only from the editor's own
    GodotSharp/Tools/nupkgs (a project nuget.config with <clear/>), so nothing is fetched from the network. The Kotlin
    side runs from test-project/ with the Kotlin/Native library exactly as `dev.py check` does.
-3. Shared probes: the four GDScript drivers (lifecycle, physics_virtuals, query, game) are copied unchanged from
-   test-project/scene/ except for the script paths (`res://scripts/<name>.kt` → `res://scripts/<Class>.cs`) and one
+3. Shared probes: the five GDScript drivers (lifecycle, physics_virtuals, query, game, null_slot) are copied unchanged
+   from test-project/scene/ except for the script paths (`res://scripts/<name>.kt` → `res://scripts/<Class>.cs`) and one
    never-executed line of probe_result.gd that names the Kotlin-only `KotlinScript` class (a GDScript parse error in
    a project without it). The criterion is the driver's own: `<PREFIX>_RESULT failures=0` and exit 0.
 4. Comparison: every line the driver prints with its prefix is compared between the C# run and a Kotlin run of the
@@ -44,7 +44,7 @@ SCRIPTS = {
     "pick_area": "PickArea", "physics_virtuals_3d": "PhysicsVirtuals3D", "pick_area_3d": "PickArea3D",
     "kotlin_texture": "KotlinTexture", "query_store": "QueryStore", "runner": "Runner", "runner3d": "Runner3D",
     "level_store": "LevelStore", "object_virtuals": "ObjectVirtuals", "button_virtuals": "ButtonVirtuals",
-    "range_virtuals": "RangeVirtuals",
+    "range_virtuals": "RangeVirtuals", "null_slot_store": "NullSlotStore",
 }
 # driver scene, Kotlin log name, printed-line prefix, quit-after frames (the values dev.py check uses)
 PROBES = [
@@ -52,6 +52,9 @@ PROBES = [
     ("physics_virtuals_probe", "physics-virtuals-probe", "PHYSICS_VIRTUALS", 600),
     ("query_probe", "query-probe", "QUERY_", 600),
     ("game_probe", "game-probe", "GAME_", 3000),
+    # P5-307 (matrix 3.4): the null-slot parity cell — declaration metadata, nullable acceptance, non-null divergence,
+    # replacement/read-back and ownership, over the engine's real property path in both languages.
+    ("null_slot_probe", "null-slot-probe", "NULL_SLOT", 600),
 ]
 EXTRA_SCENES = ["room_a.tscn", "room_b.tscn"]
 

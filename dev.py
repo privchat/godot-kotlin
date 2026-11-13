@@ -8398,6 +8398,10 @@ PROBES = {
     "lifecycle_probe": "LIFECYCLE_RESULT failures=0",
     # P5-18 (matrix 3.4): the eight container export spellings no scene had run before.
     "container_export_probe": "CONTAINER_EXPORT_RESULT failures=0",
+    # P5-307 (matrix 3.4): the null-slot parity cell, also run against the official C# reference by
+    # parity/csharp_reference.py. The nullable list keeps the empty slot, the non-null list refuses it (a silent
+    # prop_set_fail before the assignment); metadata, replacement/read-back and ownership are shared assertions.
+    "null_slot_probe": "NULL_SLOT_RESULT failures=0",
     # P5-20 (matrix 6.11c): bound arguments reach Kotlin methods and closures, deferred and after the receiver died.
     "bind_probe": "BIND_RESULT failures=0",
     # P5-26 (matrix 1.5/1.6): a physics ray query (Dictionary answer) and a sprite animation, driven from Kotlin.
@@ -8469,6 +8473,11 @@ RELEASE_ERROR_LINES = {
     "resource_virtuals_probe": 0,
     "lifecycle_probe": 0,
     "container_export_probe": 0,
+    # P5-307 (matrix 3.4): the non-null null-slot refusal is a silent siSet return — KotlinScript.kt:1995-1998 counts
+    # prop_set_fail and returns 0 before the assignment, with no ERR_PRINT — and the nullable acceptance, replacement
+    # and ownership cells are ordinary property operations. Measured 0 engine ERROR lines on the debug side
+    # (logs/development/null-slot-probe.log); the release gate is set to 0 on that basis, product CI to confirm.
+    "null_slot_probe": 0,
     "bind_probe": 4,
     "query_probe": 0,
     "stress_probe": 0,
@@ -9915,6 +9924,8 @@ def main():
         run_scene("thread_signal_probe", "thread-signal-probe", expected="THREAD_SIGNAL_RESULT failures=0")
         run_scene("lifecycle_probe", "lifecycle-probe", expected="LIFECYCLE_RESULT failures=0")
         run_scene("container_export_probe", "container-export-probe", expected="CONTAINER_EXPORT_RESULT failures=0")
+        # P5-307 (matrix 3.4): the null-slot parity cell, shared with the official C# reference run.
+        run_scene("null_slot_probe", "null-slot-probe", expected="NULL_SLOT_RESULT failures=0")
         run_scene("bind_probe", "bind-probe", expected="BIND_RESULT failures=0")
         run_scene("query_probe", "query-probe", expected="QUERY_RESULT failures=0")
         # P2-12: user code that leaves its own KotlinFormatLoader registered must not crash shutdown. The binding

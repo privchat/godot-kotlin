@@ -1,0 +1,14 @@
+$ /Users/brian/projects/MMORPG/godot-kotlin-csharp-work/editor/Godot_mono.app/Contents/MacOS/Godot --headless --path /Users/brian/projects/MMORPG/godot-kotlin-csharp-work/project --quit-after 600 res://scene/null_slot_probe.tscn
+Godot Engine v4.8.beta2.mono.official.cafc17a19 - https://godotengine.org
+
+NULL_SLOT_BEGIN godot=4.8-beta2 (official)
+NULL_SLOT_META looks=24/17:LabelSettings strict=24/17:LabelSettings squad=24/34:Node2D strictSquad=24/34:Node2D
+NULL_SLOT_NULLABLE looks=looks=7+- squad=squad=Slot+- looks_typed=false: squad_typed=false:
+NULL_SLOT_NONNULL looks_size=2 null_kept=true read=strict=7+- typed=false:
+NULL_SLOT_NONNULL squad_size=2 null_kept=true read=strictSquad=Strict+- typed=false:
+NULL_SLOT_REPLACE read=looks=9
+NULL_SLOT_OWN held=true refs=2 size=1 id_alive=true
+NULL_SLOT_CLEAR id_alive=true
+NULL_SLOT_RESULT failures=0
+
+[exit 0]

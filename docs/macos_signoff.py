@@ -364,6 +364,17 @@ for row, evidence in {
     status, previous, gap = rows[row]
     rows[row] = status, f'{previous}。{evidence}', gap
 
+# P5-307 — matrix 3.4 null-slot cell upgraded from [C#文档] to [C#实测]: a fifth shared driver (null_slot_probe) runs
+# in BOTH the official 4.8-beta2 .NET reference and the Kotlin product over the engine's real property path. 3.4 stays
+# 完整 (the Kotlin non-null contract is unchanged); 8.1 stays 完整 (the coverage doc is recomputed). The prior four
+# drivers' identical-line count is corrected from the stale 27 to the measured 31 (lifecycle grew in P5-146/P5-151).
+for row, evidence in {
+    '3.4': 'P5-307 把 3.4 空槽的 C# 列由 [C#文档] 升为 **[C#实测]**：第五个共享驱动 `null_slot_probe`（`NullSlotStore.kt`／`NullSlotStore.cs`／同文件 GDScript 孪生 `Array[LabelSettings]`/`Array[Node2D]`），经引擎真实属性通道（`Object.set`/`get`/`get_property_list`）在官方 4.8-beta2 .NET 与 Kotlin 下都 `failures=0`、退出码 0。**4 行共享格逐字相同**（版本见证 `godot=4.8-beta2 (official)`、声明元数据 `looks/strict=24/17:LabelSettings`＋`squad/strictSquad=24/34:Node2D`、替换读回 `looks=9`、`failures=0`）；**5 行语言差异如实记录而非当作共享断言**：① 非空拒绝 Kotlin 整次拒 `size=1 null_kept=false read=strict=7`／C# 保留 `size=2 null_kept=true read=strict=7+-`（Kotlin 拒绝点 `KotlinScript.kt:1995-1998` 静默 `prop_set_fail` 返回，引擎 ERROR 行 0）；② 运行期原生读回类型化 Kotlin `true:LabelSettings`/`true:Node2D`／C# `false:`——C# setter `ConvertToArray<T>` 经 `Array<T>(Array)` 包裹未类型化入参副本、**不重设类型**（`GodotSharp Core/Array.cs:1188-1197` 该构造器只 `_underlyingArray=array`、不调 `SetTypedForUnderlyingArray`，`VariantUtils.cs:576-577`），声明元数据仍三语言全等；③ 所有权 `held=true` 两侧同、`refs` Kotlin 1／C# 2；④ 清空后 Kotlin 确定性释放 `id_alive=false`／C# GC 延迟 `id_alive=true`。C# 负对照把 `kotlin_looks()` 改成错值后 `dotnet build -c Debug` exit 0／0 错误 0 警告、引擎照常启动打印 BEGIN/META、驱动 3 条 `NULL_SLOT_FAIL` 断言失败 `failures=3`、进程 exit 1（无 handle_crash/SIGSEGV），**区分断言失败与编译/环境失败**。此前四驱动同次重跑仍 **31 行**逐字相同（C#-only 0／Kotlin-only 0；更正 P5-142 旧记 27——lifecycle 在 P5-146/P5-151 加 OBJECT/VALIDATE/BUTTON/RANGE 四行）。本批不改 Kotlin 与生成器行为（只新增共享驱动＋C# 脚本＋探针注册），属性面/方法面/`handWrittenHashesChecked` 逐字未动；`null_slot_probe` 进 `dev.PROBES` 与 `RELEASE_ERROR_LINES`（实测 0）。整份 `dev.py check --headless` `CHECK_RC=0`、**83** 条 `: passed`（含 `null-slot-probe: passed`）、`verify-scene-uids`/`verify-native-only` 通过、窗口探针无头跳过，覆盖面 `API_STATS classes=1058 methods=15700 properties=4264 skipped=1143 manifest=98f06305ff96ca3e` 与 `handWrittenHashesChecked` 43 逐字未动。证据 `logs/qoder-parity/p5307-*`、`logs/development/csharp-reference.json`（七步干净副本 CI 与双配置导出留 Codex 独立复验）。',
+    '8.1': 'P5-307 真实 C# 实测对照由四驱动扩到五驱动（新增 `null_slot_probe`，矩阵 3.4 空槽升 [C#实测]）：此前四驱动 31 行逐字相同（更正 P5-142 旧记 27 行）、3.4 的 C# 列由 [C#文档] 升 [C#实测]，C# 负对照区分断言/编译/环境失败；本核销表“C# 对照环境”节与 `CSHARP_PARITY_MATRIX.md` 头节同步重算，其余矩阵行 C# 列仍 [C#文档]。',
+}.items():
+    status, previous, gap = rows[row]
+    rows[row] = status, f'{previous}。{evidence}', gap
+
 titles={}
 for line in open('docs/CSHARP_PARITY_MATRIX.md',encoding='utf-8'):
     m=re.match(r'\| (\d+\.\d+) ([^|]*)\|', line)
@@ -382,14 +393,15 @@ f'- **范围外**：{cnt[O]} 行——用户决定仅 macOS（2026-11-05 13:56Z�
 for r in order:
     k,e,g=rows[r]
     out.append(f'| {r} | {titles[r]} | {k} | {e} | {g} |')
-out+=['','## C# 对照环境（P5-142，实跑，2026-11-07）','',
+out+=['','## C# 对照环境（P5-142 起，P5-307 扩面，实跑）','',
 '- 编辑器：`tools/godot-mono/Godot_v4.8-beta2_mono_macos.arm64.zip`，91,615,605 B，SHA-256 `f8f1cae2543e8dc6…`，与官方 godotengine/godot-builds 4.8-beta2 发布（GodotBuilder 上传）对该资产公布的 digest 与大小一致；解包后 `codesign --verify --deep --strict` 通过，签名 Developer ID Application: Prehensile Tales B.V. (6K46PWY5DM)；`--version` 答 `4.8.beta2.mono.official.cafc17a19`。',
-'- 工程：`parity/csharp-reference/`（11 个 C# 脚本，与 Kotlin 脚本同名同方法、同状态串格式），由 `parity/csharp_reference.py` 复制到仓库外 `godot-kotlin-csharp-work/` 构建运行；.NET SDK 10.0.403 `dotnet build` 0 警告 0 错误，NuGet 只从编辑器自带 `GodotSharp/Tools/nupkgs` 还原（godot.net.sdk、godot.sourcegenerators、godotsharp、godotsharpeditor），不联网。',
-'- 共享探针：lifecycle、physics_virtuals、query、game 四个 GDScript 驱动原样复用（仅脚本路径 `.kt`→`.cs`，及 probe_result.gd 一行永不执行的 `KotlinScript.new()`），判据同为驱动自身的 `*_RESULT failures=0` 与退出码 0。C# 四场全部通过，Kotlin 同次重跑四场全部通过；驱动打印的 27 行逐字相同（含物理帧数、浮点位置、拖放坐标）。',
-'- 负对照：C# 副本里去掉 `_IntegrateForces`/`_DrawRect`/`_SetupLocalToScene` 覆盖后同一驱动 4 项失败、进程 exit 1（`csharp-reference-negative.log`）。',
+'- 工程：`parity/csharp-reference/`（15 个 C# 脚本类＋`KFormat.cs` 格式助手，共 16 个 `.cs`，与 Kotlin 脚本同名同方法、同状态串格式），由 `parity/csharp_reference.py` 复制到仓库外 `godot-kotlin-csharp-work/` 构建运行；.NET SDK 10.0.403 `dotnet build -c Debug` 0 警告 0 错误，NuGet 只从编辑器自带 `GodotSharp/Tools/nupkgs` 还原（godot.net.sdk、godot.sourcegenerators、godotsharp、godotsharpeditor），不联网。',
+'- 共享探针：lifecycle、physics_virtuals、query、game、null_slot 五个 GDScript 驱动原样复用（仅脚本路径 `.kt`→`.cs`，及 probe_result.gd 一行永不执行的 `KotlinScript.new()`），判据同为驱动自身的 `*_RESULT failures=0` 与退出码 0。C# 五场全部通过，Kotlin 同次重跑五场全部通过；此前四驱动打印的 **31 行**逐字相同（含物理帧数、浮点位置、拖放坐标；P5-142 旧记 27 行，lifecycle 在 P5-146/P5-151 加 OBJECT/VALIDATE/BUTTON/RANGE 四行后增至 31，P5-307 重跑核实 C#-only 0／Kotlin-only 0）。',
+'- 第五驱动 null_slot（P5-307，矩阵 3.4 空槽）：`NullSlotStore.kt`／`NullSlotStore.cs`／同文件 GDScript 孪生，经引擎真实属性通道逐格实测。**4 行共享格逐字相同**（版本见证、声明元数据 `24/17:LabelSettings`＋`24/34:Node2D`、替换读回 `looks=9`、`failures=0`）；**5 行语言差异如实记录**（非空拒绝 Kotlin 整次拒 `size=1`／C# 保留 `size=2`；运行期原生读回类型化 Kotlin `true`／C# `false`——`Array<T>(Array)` 构造器不重设类型，`GodotSharp Core/Array.cs:1188-1197`＋`VariantUtils.cs:576-577`；所有权 `refs` Kotlin 1／C# 2，都 `held=true`；清空后 Kotlin 确定性释放 `id_alive=false`／C# GC 延迟 `true`）。',
+'- 负对照：① P5-142 在 C# 副本里去掉 `_IntegrateForces`/`_DrawRect`/`_SetupLocalToScene` 覆盖后同一驱动 4 项失败、进程 exit 1（`csharp-reference-negative.log`）。② P5-307 把 `NullSlotStore.cs` 的 `kotlin_looks()` 改成错值后 `dotnet build` exit 0／0 错误 0 警告（非编译失败）、引擎照常启动打印 BEGIN/META（非环境失败）、驱动 3 条 `NULL_SLOT_FAIL` 断言失败 `failures=3`、进程 exit 1 无崩溃签名（`logs/qoder-parity/p5307-negative-{build,run}.log`），区分断言失败与编译/环境失败。',
 '- 语言差异（记录，不影响判据）：C# 脚本不能把 `this` 下转为另一原生类，`Runner`/`Runner3D` 声明 CharacterBody2D/3D 基类（Kotlin 声明 Node2D/GodotScript 再读回）；`connect` 在 C# 答 `Error`，`kotlin_watch` 以“已连接数”回答驱动的“已连接”判据；状态串中布尔、浮点、列表、Color 按 Kotlin 的 toString 书写（`KFormat.cs`）。',
 '- 引擎问题：首次 `--import` 时 .NET 编辑器偶发在退出阶段于 ANGLE `ScopedGlobalMutexLock` SIGSEGV（exit −6），与 GDScript 版 `demo-import-exit-crash.log` 同一签名；运行器记录后再导入一次。',
-'- 范围：只覆盖这四个驱动；其余矩阵行的 C# 列仍是 [C#文档]。',
+'- 范围：覆盖这五个驱动（含 P5-307 的 3.4 空槽）；其余矩阵行的 C# 列仍是 [C#文档]。',
 '','## 6.10 双精度 ABI 拒绝（P5-143，实跑，2026-11-07）','',
 '- 源码：本机 Godot 仓库的固定提交 `cafc17a192acf67903910a68aeb3c076c0907a4b` 经 `git archive` 导出到仓库外 `godot-kotlin-abi-work/src`（原工作副本与工具锁未动；导出无 `.git`，写入一行 `.git/HEAD` 使引擎记下该提交）。',
 '- 构建：SCons 4.11.1，`BUILD_NAME=kotlin_abi_test scons platform=macos arch=arm64 target=editor precision=double vulkan=no -j14` exit 0（188 s），同命令 `precision=single` exit 0（186 s）；产物 `godot.macos.editor.double.arm64`（104,210,944 B，SHA-256 `16145ca3eaee005d…`，`4.8.beta.double.kotlin_abi_test.cafc17a19`）与 `godot.macos.editor.arm64`（103,896,776 B，`146e460831e8291c…`）。',

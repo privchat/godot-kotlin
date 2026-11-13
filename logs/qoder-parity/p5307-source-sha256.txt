@@ -1,0 +1,7 @@
+# P5-307 source provenance (sha256), 2026-11-13T22:23:09Z
+ec740e31cba3e92d33e0aca0cbf93ba8d2d737d5171bf341feac500d677dfb5e  binding/src/scripts/kotlin/null_slot_store.kt
+ec740e31cba3e92d33e0aca0cbf93ba8d2d737d5171bf341feac500d677dfb5e  test-project/scripts/null_slot_store.kt
+9011e57e3f0e43dafe4660712ef95163115e7118580db0bc9ab57f9c17aa5750  test-project/scene/null_slot_probe.gd
+b783a3f4e2d3c51b2f2fb8ae3a53bf75860b6c04860edacfc53d30c7bea5c1a5  test-project/scene/null_slot_probe.tscn
+589fe9e35d8c216e5ab98fbae1abc4ef4ba75ca91e4d3dc4005a72417ed8e2ef  parity/csharp-reference/scripts/NullSlotStore.cs
+bbeab3cc76c368b86b7e44de10f147ea9e78fed312ad08219229957ae9e6c269  parity/csharp_reference.py
