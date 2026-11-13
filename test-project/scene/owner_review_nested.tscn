@@ -1,6 +1,6 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=2 format=3 uid="uid://dp8apl0ypkp1d"]
 
 [ext_resource type="Script" path="res://scene/owner_review_nested.gd" id="1"]
 
-[node name="OwnerReviewNested" type="Node"]
+[node name="OwnerReviewNested" type="Node" unique_id=506132629]
 script = ExtResource("1")

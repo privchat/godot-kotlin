@@ -1,6 +1,6 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=2 format=3 uid="uid://ehppkbks5uie"]
 
 [ext_resource type="Script" path="res://scene/owner_throw_probe.gd" id="1"]
 
-[node name="OwnerThrowProbe" type="Node"]
+[node name="OwnerThrowProbe" type="Node" unique_id=482007992]
 script = ExtResource("1")
