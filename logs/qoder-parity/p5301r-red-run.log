@@ -1,0 +1,8 @@
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    import dev; dev.verify_owner_debug()
+                ~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/Users/brian/projects/MMORPG/godot-kotlin/dev.py", line 7291, in verify_owner_debug
+    raise RuntimeError(f"{log_name}: " + "; ".join(failures))
+RuntimeError: owner-debug: owner-debug-top.log: exit 0, missing [], forbidden ['no script instance is running on this thread']; owner-debug-nested.log: exit 0, missing ['REVIEW_AFTER_INNER false'], forbidden []; owner-debug-throw.log: exit -6, missing ['Kotlin script OwnerThrowStore.badge.get failed: getter-boom', 'Kotlin script OwnerThrowStore.trigger.set failed: setter-boom', 'THROW_GET_ARMED'], forbidden []; owner-debug-throwdebug.log: exit -6, missing ['badge: <IllegalStateException>', 'THROW_DEBUG_RETURN paused'], forbidden []
+RED_RC=1

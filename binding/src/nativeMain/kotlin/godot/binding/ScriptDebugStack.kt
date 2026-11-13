@@ -89,14 +89,32 @@ internal class ScriptStackFrame(
         } + bodyLocals.map { (name, value) -> name to debugValue(value) }
 
     /**
+     * P5-301R — a debugger value read runs the author's accessor, so it mounts the *selected frame's* own owner and
+     * restores the previous context. The stop happens before [siCall] mounts the owner, and a nested stop must charge
+     * the inner instance rather than whichever owner is ambient, so a reference counted read inside the getter takes
+     * its lease for this frame's instance. The read is reached from a bare C callback
+     * ([godot.binding.gdVirtualDebugStackMembers] / [godot.binding.gdVirtualDebugParseExpression]), where an escaping
+     * exception ends the process, so a throwing accessor is contained and answered as an error value instead.
+     */
+    private fun debugRead(read: () -> PropValue?): PropValue? =
+        ScriptOwner.withOwner(state.scriptUser) {
+            try {
+                read()
+            } catch (failure: Throwable) {
+                ScriptDebugStack.count("member_read_error")
+                DynamicDebugValue("<${failure::class.simpleName ?: "error"}>")
+            }
+        }
+
+    /**
      * The instance's `@Export` values, read through the property channel's own readers, then its plain public
      * scalar fields (matrix 5.5) through the generated read-only readers.
      */
     fun members(): List<Pair<String, CValue>> =
         scriptClass.properties.map { property ->
-            property.name to (property.read(state)?.let { CValue.Prop(it) } ?: CValue.Nil)
+            property.name to (debugRead { property.read(state) }?.let { CValue.Prop(it) } ?: CValue.Nil)
         } + scriptClass.debugFields.map { field ->
-            field.name to (field.read(state)?.let { CValue.Prop(it) } ?: CValue.Nil)
+            field.name to (debugRead { field.read(state) }?.let { CValue.Prop(it) } ?: CValue.Nil)
         }
 
     /**
@@ -149,8 +167,8 @@ internal class ScriptStackFrame(
     }
 
     private fun memberValue(name: String): PropValue? =
-        scriptClass.properties.firstOrNull { it.name == name }?.read(state)
-            ?: scriptClass.debugFields.firstOrNull { it.name == name }?.read(state)
+        debugRead { scriptClass.properties.firstOrNull { it.name == name }?.read(state) }
+            ?: debugRead { scriptClass.debugFields.firstOrNull { it.name == name }?.read(state) }
 
     /**
      * `_debug_parse_stack_level_expression` for the one expression shape this binding can answer honestly: a bare

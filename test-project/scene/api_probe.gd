@@ -2156,6 +2156,24 @@ func _refcounted_properties() -> void:
 	owner_collider.free()
 	await get_tree().process_frame
 
+	# X25 (P5-301R) — the OpenXR reference-counted list accessors on the engine's own classes. P5-301 changed six
+	# getters from zero-arg `List<Any?>` to `getX(owner): List<Wrapper?>` and narrowed six setters to `List<Wrapper>`;
+	# the compatible path is the property spelling (ambient owner). This exercises OpenXRActionSet.actions both ways
+	# and the typed setter, then refuses a foreign owner by name — the same ownedRefList channel X20 proves on Shortcut.
+	var xr_set := OpenXRActionSet.new()
+	var xr_action := OpenXRAction.new()
+	var xr_before := _value(_probe(), "owned_live=")
+	var xr := str(store.call("api_openxr_accessors", xr_set.get_instance_id(), xr_action.get_instance_id()))
+	print("API_OPENXR_ACCESSORS=", xr)
+	_check(xr == "empty=true prop=true owns=true method=true cleared=true refused=true", "X25",
+		"the OpenXR list accessors read back %s" % xr)
+	_check(_value(_probe(), "owned_live=") == xr_before, "X25", "the OpenXR read leases did not return to baseline")
+	_check(_value(_probe(), "boundary=") == 0.0, "X25", "an OpenXR refusal moved the boundary ledger")
+	_check(xr_set.actions.is_empty(), "X25", "GDScript disagrees with the OpenXR actions clear")
+	xr_action = null
+	xr_set = null
+	await get_tree().process_frame
+
 # X22 (P5-302): the two unknown-class answers through *property syntax* — Callable (MultiplayerSpawner.spawn_function,
 # SceneMultiplayer.auth_callback) and Object (a ray result's collider, 2D and 3D). X12 proved the accessor spelling;
 # this proves the property spelling P5-302 generates takes the same owned channel, dual-channel with GDScript on the

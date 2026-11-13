@@ -1,0 +1,2 @@
+owner-debug: passed (top-level mv shape=owned; nested fr0/fr1 labels + expression, WeakRef dies with inner; siGet/siSet/closure-reconcile throws reported by name at exit 0; debugger mv contains the throw)
+GREEN_RC=0

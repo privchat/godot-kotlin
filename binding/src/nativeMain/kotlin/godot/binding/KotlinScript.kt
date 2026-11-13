@@ -771,9 +771,13 @@ internal object KotlinScriptType {
         val state = instanceState(ownerId) ?: return
         val scriptClass = generatedScriptClasses[state.scriptName] ?: return
         // Reached after the closure's boundary has closed, so nothing is ambient here: an emission the engine fires
-        // outside any script call has no outer mount to borrow, and the getter still needs an owner.
-        ScriptOwner.withOwner(state.scriptUser) {
-            PropertyRefs.reconcile(state, scriptClass.refBearingProperties)
+        // outside any script call has no outer mount to borrow, and the getter still needs an owner. The reconcile
+        // reads each export back through the author's getter, which can throw; this channel is reached from a bare C
+        // callback ([CallableBridge.invokeHandler]), so the throw is contained here rather than unwinding into it.
+        userBoundary("${state.scriptName}.property-reconcile", Unit, scriptClass.sourcePath) {
+            ScriptOwner.withOwner(state.scriptUser) {
+                PropertyRefs.reconcile(state, scriptClass.refBearingProperties)
+            }
         }
     }
 
@@ -1794,10 +1798,11 @@ private fun siGetMethodArgumentCount(
  * lifecycle overrides the engine dispatches through `GDVIRTUAL_CALL`), [gdVirtualInstanceCreate] (the class
  * constructor and its property initializers, via `ScriptClass.newState`), the `instance_state` channel
  * (`snapshot()` recomputes by calling the user's own `kotlin_state`) and `CallableBridge.dispatch` (a Kotlin
- * closure the engine reaches from `emit_signal` through a custom `Callable`'s `call_func`). Everything else
- * across this boundary is generated or binding code: an `@Export` property is a plain field with a literal
- * default, so [siGet]/[siSet] read and write it directly and run no user logic — auditing them is the finding
- * that they need no guard, not a place to add one.
+ * closure the engine reaches from `emit_signal` through a custom `Callable`'s `call_func`). P5-301 added two
+ * more: [siGet]/[siSet] run the author's own `get()`/`set(value)` when an `@Export` declares a custom accessor,
+ * and `reconcilePropertyLeases` reads each reference-bearing export back through that getter after a closure —
+ * all three are user code and now run inside this funnel. A plain field with a literal default still runs no
+ * user logic, but the boundary cannot tell the two apart by name, so it guards every property access.
  *
  * [site] is the qualified member name, so the report line and the [KotlinScriptType.noteBoundary] histogram
  * both point at one declaration.
@@ -1996,8 +2001,12 @@ private fun siSet(
     // appends to every reference-bearing `@Export var` — takes the new lease, installs the field and gives the
     // replaced lease back. So this channel needs no lease bookkeeping of its own, and a refusal costs nothing
     // because both refusals above happen *before* the assignment. [godot.binding.ExportedRefs] is the rule.
+    // P5-301 — an author's own `set(value)` is user code, so the write runs inside [userBoundary]: a setter that
+    // throws is reported by name and refused (`false`), never unwound across this C callback.
     val written = try {
-        ScriptOwner.withOwner(instance.state.scriptUser) { property.write(instance.state, incoming) }
+        userBoundary("${instance.scriptClass.name}.${property.name}.set", false, property.ownerPath, property.line) {
+            ScriptOwner.withOwner(instance.state.scriptUser) { property.write(instance.state, incoming) }
+        }
     } finally {
         // P5-96 — the borrowed copies of a `List<Callable>` value's elements end here, kept or refused.
         incoming.expireElementCopies()
@@ -2038,7 +2047,11 @@ private fun siGet(
         // "not handled", as GDScript's `_get` returning null is.
         return if (userPropertyFallback(data, instance, "_get", name, null, rRet)) 1.toUByte() else 0.toUByte()
     }
-    val current = ScriptOwner.withOwner(instance.state.scriptUser) { property.read(instance.state) }
+    // P5-301 — an author's own `get()` is user code, so the read runs inside [userBoundary]: a getter that throws
+    // is reported by name and answers nothing (`null` → `prop_get_fail`), never unwound across this C callback.
+    val current = userBoundary("${instance.scriptClass.name}.${property.name}.get", null, property.ownerPath, property.line) {
+        ScriptOwner.withOwner(instance.state.scriptUser) { property.read(instance.state) }
+    }
     if (current == null || !current.writeInto(rRet)) {
         KotlinScriptType.count("prop_get_fail")
         return 0.toUByte()

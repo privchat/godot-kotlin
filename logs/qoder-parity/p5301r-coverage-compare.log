@@ -1,0 +1,11 @@
+coverage reconciliation: after=logs/development/api-coverage.json baseline=logs/qoder-parity/p5305-34-coverage-after.json (P5-305 = HEAD 61ec7fde)
+totals keys=9 diffs=0 {}
+manifest.input: base=0cbfa0d2cffa47b0 after=0cbfa0d2cffa47b0 equal=True
+manifest.generated: base=98f06305ff96ca3e after=98f06305ff96ca3e equal=True
+handWrittenHashesChecked: base=43 after=43
+member keys: after=21107 (collisions 0) baseline=21107 (collisions 0) membersListed after=21107 base=21107
+member keys lost=0 added=0
+member field changes: status=0, kotlin=0, reason=0, signature=0
+class set: after=1058 base=1058 lost=0 added=0
+class-level field diffs: inherits=0, methods=0, properties=0, wrapper=0, wrapperKind=0
+RECONCILE_ASSERTIONS_OK: 21107 keys both sides, 0 lost / 0 added / 0 changed; 9 totals equal; manifest input+generated unchanged; class set 0/0; class-level fields 0 diff

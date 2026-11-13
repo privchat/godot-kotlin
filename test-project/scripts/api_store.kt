@@ -2221,6 +2221,40 @@ class ApiStore : Node2D() {
     }
 
     /**
+     * X25 (P5-301R) — the OpenXR reference-counted list accessors on the engine's own classes. P5-301 turned six
+     * zero-arg `List<Any?>` getters into `getX(owner): List<Wrapper?>` and narrowed six setters from `List<Any?>` to
+     * `List<Wrapper>`; the property spelling keeps the ambient-owner path, so `set.actions` is the compatible call.
+     * This reads `OpenXRActionSet.actions` both ways, writes through the typed setter, and refuses a foreign owner by
+     * name — the same `EngineCall.ownedRefList` channel [api_refcounted_events] proves on `Shortcut.events`. The
+     * foreign owner is a fresh wrapper for the set's own id: not the mounted script user, so `OwnedRefs.requireOwner`
+     * refuses before any lease is taken. Every read lease is released, so the owned ledger returns to baseline.
+     */
+    fun api_openxr_accessors(setId: Long, actionId: Long): String {
+        val set = godot.scripting.GodotObject.wrap(setId).asOpenXRActionSet()
+        val action = godot.scripting.GodotObject.wrap(actionId).asOpenXRAction()
+        val emptyOk = set.actions.isEmpty()
+        set.setActions(listOf(action))
+        val viaProperty = set.actions
+        val propOk = viaProperty.size == 1 && viaProperty[0]?.instanceId == actionId
+        val propOwns = viaProperty.size == 1 && viaProperty.all { it?.ownsReference == true }
+        for (element in viaProperty) element?.release()
+        val viaMethod = set.getActions(this)
+        val methodOk = viaMethod.size == 1 && viaMethod[0]?.instanceId == actionId
+        for (element in viaMethod) element?.release()
+        val refused = attempt {
+            set.getActions(godot.scripting.GodotObject.wrap(setId))
+            "read"
+        }
+        val refusedOk = refused.startsWith("ERROR Reference owner ") &&
+            refused.contains("not the current mounted Kotlin script instance")
+        set.setActions(emptyList())
+        val cleared = set.actions
+        val clearedOk = cleared.isEmpty()
+        for (element in cleared) element?.release()
+        return "empty=$emptyOk prop=$propOk owns=$propOwns method=$methodOk cleared=$clearedOk refused=$refusedOk"
+    }
+
+    /**
      * The lease outliving the engine's own property: the read takes a reference for this script instance, the
      * property is then cleared, and the id is handed back so GDScript can show with a weakref that the shape is
      * still alive. Freeing the owner is what releases it — the same shape `api_pin_mesh_after_clear` proves
