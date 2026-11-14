@@ -45,6 +45,7 @@ SCRIPTS = {
     "kotlin_texture": "KotlinTexture", "query_store": "QueryStore", "runner": "Runner", "runner3d": "Runner3D",
     "level_store": "LevelStore", "object_virtuals": "ObjectVirtuals", "button_virtuals": "ButtonVirtuals",
     "range_virtuals": "RangeVirtuals", "null_slot_store": "NullSlotStore",
+    "export_scalar_store": "ExportScalarStore",
 }
 # driver scene, Kotlin log name, printed-line prefix, quit-after frames (the values dev.py check uses)
 PROBES = [
@@ -55,6 +56,10 @@ PROBES = [
     # P5-307 (matrix 3.4): the null-slot parity cell — declaration metadata, nullable acceptance, non-null divergence,
     # replacement/read-back and ownership, over the engine's real property path in both languages.
     ("null_slot_probe", "null-slot-probe", "NULL_SLOT", 600),
+    # P5-313 (matrix 3.2 + 3.5): the scalar-export parity cell — declaration metadata, defaults/revert, set/get
+    # round-trip, range and enum hints, over the engine's real property path in both languages. The enum hint
+    # spelling, class_name, CLASS_IS_ENUM usage and the Int out-of-range write are recorded differences.
+    ("export_scalar_probe", "export-scalar-probe", "EXPORT_SCALAR", 600),
 ]
 EXTRA_SCENES = ["room_a.tscn", "room_b.tscn"]
 

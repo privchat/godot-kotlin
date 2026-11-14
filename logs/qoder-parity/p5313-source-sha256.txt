@@ -1,0 +1,7 @@
+# P5-313 source provenance (sha256), 2026-11-14T14:59:17Z
+0f7dcd8e21df608ada4d787dca1dee22cc3f81c07d3e644056ee3fab63d3c475  binding/src/scripts/kotlin/export_scalar_store.kt
+0f7dcd8e21df608ada4d787dca1dee22cc3f81c07d3e644056ee3fab63d3c475  test-project/scripts/export_scalar_store.kt
+9e84cddd264957e3e3e75d16bb500bdf51b10f13d0b6422675ceb73221e3d4c6  test-project/scene/export_scalar_probe.gd
+4f2f333a0722e65af7658074cc1f98ee85a908956b0b38797058807ac67d54bd  test-project/scene/export_scalar_probe.tscn
+0aa7bf70b5ba51e68aeb10fef14e21bd6ca581f991dd38097947430eb9c42e1b  parity/csharp-reference/scripts/ExportScalarStore.cs
+d73a6605ff8d560942f602b3f4e89de2ccf9f37e95fff609a15b06aafb6ee4a2  parity/csharp_reference.py

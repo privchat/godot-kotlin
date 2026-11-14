@@ -8402,6 +8402,11 @@ PROBES = {
     # parity/csharp_reference.py. The nullable list keeps the empty slot, the non-null list refuses it (a silent
     # prop_set_fail before the assignment); metadata, replacement/read-back and ownership are shared assertions.
     "null_slot_probe": "NULL_SLOT_RESULT failures=0",
+    # P5-313 (matrix 3.2 + 3.5): the scalar-export parity cell, also run against the official C# reference by
+    # parity/csharp_reference.py. Scalar metadata, defaults/revert, set/get round-trip and the range/enum hints are
+    # shared assertions; the enum hint spelling, class_name, CLASS_IS_ENUM usage and the Int out-of-range write are
+    # recorded language differences.
+    "export_scalar_probe": "EXPORT_SCALAR_RESULT failures=0",
     # P5-20 (matrix 6.11c): bound arguments reach Kotlin methods and closures, deferred and after the receiver died.
     "bind_probe": "BIND_RESULT failures=0",
     # P5-26 (matrix 1.5/1.6): a physics ray query (Dictionary answer) and a sprite animation, driven from Kotlin.
@@ -8478,6 +8483,11 @@ RELEASE_ERROR_LINES = {
     # and ownership cells are ordinary property operations. Measured 0 engine ERROR lines on the debug side
     # (logs/development/null-slot-probe.log); the release gate is set to 0 on that basis, product CI to confirm.
     "null_slot_probe": 0,
+    # P5-313 (matrix 3.2 + 3.5): the scalar refusals (Int out-of-range, enum out-of-range ordinal) are silent siSet
+    # returns with no ERR_PRINT, and the metadata/default/round-trip cells are ordinary property operations. Expected
+    # 0 engine ERROR lines on the debug side (logs/development/export-scalar-probe.log); the release gate is set to 0
+    # on that basis, product CI to confirm.
+    "export_scalar_probe": 0,
     "bind_probe": 4,
     "query_probe": 0,
     "stress_probe": 0,
@@ -9926,6 +9936,8 @@ def main():
         run_scene("container_export_probe", "container-export-probe", expected="CONTAINER_EXPORT_RESULT failures=0")
         # P5-307 (matrix 3.4): the null-slot parity cell, shared with the official C# reference run.
         run_scene("null_slot_probe", "null-slot-probe", expected="NULL_SLOT_RESULT failures=0")
+        # P5-313 (matrix 3.2 + 3.5): the scalar-export parity cell, shared with the official C# reference run.
+        run_scene("export_scalar_probe", "export-scalar-probe", expected="EXPORT_SCALAR_RESULT failures=0")
         run_scene("bind_probe", "bind-probe", expected="BIND_RESULT failures=0")
         run_scene("query_probe", "query-probe", expected="QUERY_RESULT failures=0")
         # P2-12: user code that leaves its own KotlinFormatLoader registered must not crash shutdown. The binding

@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3 uid="uid://exportscalar5313"]
+
+[ext_resource type="Script" path="res://scene/export_scalar_probe.gd" id="1"]
+
+[node name="ExportScalarProbe" type="Node2D" unique_id=1755313313]
+script = ExtResource("1")
