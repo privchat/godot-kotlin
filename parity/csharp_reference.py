@@ -10,10 +10,10 @@
    parity/csharp-reference/, NuGet's package folder and the dotnet CLI home. NuGet restores only from the editor's own
    GodotSharp/Tools/nupkgs (a project nuget.config with <clear/>), so nothing is fetched from the network. The Kotlin
    side runs from test-project/ with the Kotlin/Native library exactly as `dev.py check` does.
-3. Shared probes: the nine GDScript drivers (lifecycle, physics_virtuals, query, game, null_slot, export_scalar,
-   export_object, method_meta, signal_meta) are copied unchanged from test-project/scene/ except for the script paths
-   (`res://scripts/<name>.kt` → `res://scripts/<Class>.cs`) and one never-executed line of probe_result.gd that names
-   the Kotlin-only `KotlinScript` class (a GDScript parse error in a project without it). The criterion is the
+3. Shared probes: the ten GDScript drivers (lifecycle, physics_virtuals, query, game, null_slot, export_scalar,
+   export_object, method_meta, signal_meta, member_meta) are copied unchanged from test-project/scene/ except for the
+   script paths (`res://scripts/<name>.kt` → `res://scripts/<Class>.cs`) and one never-executed line of probe_result.gd
+   that names the Kotlin-only `KotlinScript` class (a GDScript parse error in a project without it). The criterion is the
    driver's own: `<PREFIX>_RESULT failures=0` and exit 0.
 4. Comparison: every line the driver prints with its prefix is compared between the C# run and a Kotlin run of the
    same driver made in this invocation; equal and different lines are both recorded.
@@ -50,6 +50,7 @@ SCRIPTS = {
     "export_object_store": "ExportObjectStore",
     "method_meta_store": "MethodMetaStore",
     "signal_meta_store": "SignalMetaStore",
+    "member_meta_store": "MemberMetaStore",
 }
 # driver scene, Kotlin log name, printed-line prefix, quit-after frames (the values dev.py check uses)
 PROBES = [
@@ -80,6 +81,13 @@ PROBES = [
     # argument names, signal flags and per-argument usage are recorded as data; this cell measured zero language
     # differences (all ten lines identical), the GDScript twin's arg usage=0 being a GDScript-vs-script-language note.
     ("signal_meta_probe", "signal-meta-probe", "SIGNAL_META", 600),
+    # P5-317 (matrix 2.14): the property-form handle parity cell — a method name read as an attribute (holder.kotlin_hello
+    # / kotlin_add) yields a real Callable that is_valid(), answers get_argument_count() from the published method list
+    # (0 and 2) and calls through; a signal name (holder.kotlin_pinged) yields a real Signal whose get_name() is the
+    # signal; a declared @Export property (holder.label) still reads its String value. These are shared assertions over
+    # the engine's real named-property path (CSharpInstance::get csharp_script.cpp:1522-1582 / Kotlin siGet). The GDScript
+    # twin's own native attribute answers are recorded as data, anchoring what the engine's native language publishes.
+    ("member_meta_probe", "member-meta-probe", "MEMBER_META", 600),
 ]
 EXTRA_SCENES = ["room_a.tscn", "room_b.tscn"]
 

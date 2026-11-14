@@ -1,0 +1,13 @@
+$ /Users/brian/projects/MMORPG/godot-kotlin-csharp-work/editor/Godot_mono.app/Contents/MacOS/Godot --headless --path /Users/brian/projects/MMORPG/godot-kotlin-csharp-work/project --quit-after 600 res://scene/member_meta_probe.tscn
+Godot Engine v4.8.beta2.mono.official.cafc17a19 - https://godotengine.org
+
+MEMBER_META_BEGIN godot=4.8-beta2 (official)
+MEMBER_META_HELLO type=25 valid=true args=0 call=hello
+MEMBER_META_FAIL kotlin_add handle call(3,4)=8 want=7
+MEMBER_META_ADD type=25 args=2 call=8
+MEMBER_META_SIGNAL type=26 name=kotlin_pinged
+MEMBER_META_PROP type=4 label=membermeta
+MEMBER_META_TWIN hello_type=25 hello_args=0 add_args=2 signal_type=26 prop_type=4
+MEMBER_META_RESULT failures=1
+
+[exit 1]

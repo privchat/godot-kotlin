@@ -8421,6 +8421,10 @@ PROBES = {
     # three published signal names with their argument counts/types, a connect/emit/disconnect round trip, a Callable
     # is_valid + call and the freed-host refusal are shared assertions; the argument names, flags and usage are data.
     "signal_meta_probe": "SIGNAL_META_RESULT failures=0",
+    # P5-317 (matrix 2.14): the property-form handle parity cell, shared with the official C# reference run. A method
+    # name read as an attribute yields a valid Callable whose arity comes from the method list (0 and 2) and calls
+    # through; a signal name yields a Signal; a declared @Export property still reads its value. The twin anchors data.
+    "member_meta_probe": "MEMBER_META_RESULT failures=0",
     # P5-20 (matrix 6.11c): bound arguments reach Kotlin methods and closures, deferred and after the receiver died.
     "bind_probe": "BIND_RESULT failures=0",
     # P5-26 (matrix 1.5/1.6): a physics ray query (Dictionary answer) and a sprite animation, driven from Kotlin.
@@ -8518,6 +8522,11 @@ RELEASE_ERROR_LINES = {
     # (core/object/object.cpp:1279-1282) — no ERROR line. The freed-host cell only reads Callable.is_valid(), never
     # calls through. Expected 0 engine ERROR lines on the debug side (logs/development/signal-meta-probe.log).
     "signal_meta_probe": 0,
+    # P5-317 (matrix 2.14): every attribute the driver reads (kotlin_hello, kotlin_add, kotlin_pinged, label and the
+    # twin spellings) is a declared method/signal/property, so the named-property path answers a handle or a value and
+    # never falls through to an "Invalid get index" error; both Callable calls succeed. Expected 0 engine ERROR lines
+    # on the debug side (logs/development/member-meta-probe.log); the release gate is set to 0 on that basis.
+    "member_meta_probe": 0,
     "bind_probe": 4,
     "query_probe": 0,
     "stress_probe": 0,
@@ -9974,6 +9983,8 @@ def main():
         run_scene("method_meta_probe", "method-meta-probe", expected="METHOD_META_RESULT failures=0")
         # P5-316 (matrix 1.13 + 6.3): the signal & Callable parity cell, shared with the official C# reference run.
         run_scene("signal_meta_probe", "signal-meta-probe", expected="SIGNAL_META_RESULT failures=0")
+        # P5-317 (matrix 2.14): the property-form handle parity cell, shared with the official C# reference run.
+        run_scene("member_meta_probe", "member-meta-probe", expected="MEMBER_META_RESULT failures=0")
         run_scene("bind_probe", "bind-probe", expected="BIND_RESULT failures=0")
         run_scene("query_probe", "query-probe", expected="QUERY_RESULT failures=0")
         # P2-12: user code that leaves its own KotlinFormatLoader registered must not crash shutdown. The binding
