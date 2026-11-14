@@ -8412,6 +8412,11 @@ PROBES = {
     # class_name, usage), the set/get round-trip and null clearing are shared assertions; the wrong-class write and
     # the RefCounted reference lease are recorded language differences.
     "export_object_probe": "EXPORT_OBJECT_RESULT failures=0",
+    # P5-315 (matrix 2.5 + 2.6): the method-metadata parity cell, also run against the official C# reference by
+    # parity/csharp_reference.py. Overload windows [0,1,2] and count dispatch, the INT argument type, the name-keyed
+    # arity answering one published width, a default-free control and a full defaulted call are shared assertions;
+    # the published defaults, the omitted-argument substitution and the vararg shape are recorded language differences.
+    "method_meta_probe": "METHOD_META_RESULT failures=0",
     # P5-20 (matrix 6.11c): bound arguments reach Kotlin methods and closures, deferred and after the receiver died.
     "bind_probe": "BIND_RESULT failures=0",
     # P5-26 (matrix 1.5/1.6): a physics ray query (Dictionary answer) and a sprite animation, driven from Kotlin.
@@ -8498,6 +8503,12 @@ RELEASE_ERROR_LINES = {
     # lines on the debug side (logs/development/export-object-probe.log); the release gate is set to 0 on that basis,
     # product CI to confirm.
     "export_object_probe": 0,
+    # P5-315 (matrix 2.5 + 2.6): every call this driver makes succeeds on the Kotlin side — Kotlin substitutes the
+    # omitted default and collects the positional vararg — so the debug engine prints no error line. The two C#
+    # refusals (omitted argument, positional vararg) live only in the reference run, recorded there as data. Expected
+    # 0 engine ERROR lines on the debug side (logs/development/method-meta-probe.log); the release gate is set to 0 on
+    # that basis, product CI to confirm.
+    "method_meta_probe": 0,
     "bind_probe": 4,
     "query_probe": 0,
     "stress_probe": 0,
@@ -9950,6 +9961,8 @@ def main():
         run_scene("export_scalar_probe", "export-scalar-probe", expected="EXPORT_SCALAR_RESULT failures=0")
         # P5-314 (matrix 3.3): the object/resource-export parity cell, shared with the official C# reference run.
         run_scene("export_object_probe", "export-object-probe", expected="EXPORT_OBJECT_RESULT failures=0")
+        # P5-315 (matrix 2.5 + 2.6): the method-metadata parity cell, shared with the official C# reference run.
+        run_scene("method_meta_probe", "method-meta-probe", expected="METHOD_META_RESULT failures=0")
         run_scene("bind_probe", "bind-probe", expected="BIND_RESULT failures=0")
         run_scene("query_probe", "query-probe", expected="QUERY_RESULT failures=0")
         # P2-12: user code that leaves its own KotlinFormatLoader registered must not crash shutdown. The binding

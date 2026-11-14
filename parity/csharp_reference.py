@@ -10,8 +10,8 @@
    parity/csharp-reference/, NuGet's package folder and the dotnet CLI home. NuGet restores only from the editor's own
    GodotSharp/Tools/nupkgs (a project nuget.config with <clear/>), so nothing is fetched from the network. The Kotlin
    side runs from test-project/ with the Kotlin/Native library exactly as `dev.py check` does.
-3. Shared probes: the seven GDScript drivers (lifecycle, physics_virtuals, query, game, null_slot, export_scalar,
-   export_object) are copied unchanged from test-project/scene/ except for the script paths
+3. Shared probes: the eight GDScript drivers (lifecycle, physics_virtuals, query, game, null_slot, export_scalar,
+   export_object, method_meta) are copied unchanged from test-project/scene/ except for the script paths
    (`res://scripts/<name>.kt` → `res://scripts/<Class>.cs`) and one never-executed line of probe_result.gd that names
    the Kotlin-only `KotlinScript` class (a GDScript parse error in a project without it). The criterion is the
    driver's own: `<PREFIX>_RESULT failures=0` and exit 0.
@@ -48,6 +48,7 @@ SCRIPTS = {
     "range_virtuals": "RangeVirtuals", "null_slot_store": "NullSlotStore",
     "export_scalar_store": "ExportScalarStore",
     "export_object_store": "ExportObjectStore",
+    "method_meta_store": "MethodMetaStore",
 }
 # driver scene, Kotlin log name, printed-line prefix, quit-after frames (the values dev.py check uses)
 PROBES = [
@@ -66,6 +67,11 @@ PROBES = [
     # clearing, over the engine's real property path in both languages. The wrong-class write and the RefCounted
     # reference lease are recorded differences.
     ("export_object_probe", "export-object-probe", "EXPORT_OBJECT", 600),
+    # P5-315 (matrix 2.5 + 2.6): the method-metadata parity cell — overload windows and count dispatch, a default-free
+    # control, the INT argument type and a full defaulted call are shared assertions over Script.get_script_method_list
+    # / Callable.get_argument_count / Object.call. The published defaults, the omitted-argument substitution and the
+    # vararg shape (METHOD_FLAG_VARARG vs a single PACKED_INT64_ARRAY arg) are recorded language differences.
+    ("method_meta_probe", "method-meta-probe", "METHOD_META", 600),
 ]
 EXTRA_SCENES = ["room_a.tscn", "room_b.tscn"]
 

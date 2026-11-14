@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3 uid="uid://methodmeta5315"]
+
+[ext_resource type="Script" path="res://scene/method_meta_probe.gd" id="1"]
+
+[node name="MethodMetaProbe" type="Node2D" unique_id=1755315315]
+script = ExtResource("1")
