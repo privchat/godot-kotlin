@@ -1,0 +1,7 @@
+# P5-314 source provenance (sha256), 2026-11-14T16:15:54Z
+df96f0353e95b158ce24f63a5a199aa8742ea9b7575295aefd5b5b9927fd824e  binding/src/scripts/kotlin/export_object_store.kt
+df96f0353e95b158ce24f63a5a199aa8742ea9b7575295aefd5b5b9927fd824e  test-project/scripts/export_object_store.kt
+0686ab3d0c1a62c4a08c58f4f2ba95342d477e46f2a8d1aa90c77c335ab64314  test-project/scene/export_object_probe.gd
+0c24d95be1575ce472f977271d5e98b581c2b785a21c46acb62a86f7bca67039  test-project/scene/export_object_probe.tscn
+93572776d2e40e6f036d6056b6b07da2c8c039b42f50b029e2d6c0df1e1a7ad2  parity/csharp-reference/scripts/ExportObjectStore.cs
+9ef62f688df2a9778ff0176f9e472e292a225f890bcfb0aadc8a29b95d332b45  parity/csharp_reference.py

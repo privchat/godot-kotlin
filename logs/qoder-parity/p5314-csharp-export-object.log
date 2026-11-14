@@ -1,0 +1,23 @@
+$ /Users/brian/projects/MMORPG/godot-kotlin-csharp-work/editor/Godot_mono.app/Contents/MacOS/Godot --headless --path /Users/brian/projects/MMORPG/godot-kotlin-csharp-work/project --quit-after 600 res://scene/export_object_probe.tscn
+Godot Engine v4.8.beta2.mono.official.cafc17a19 - https://godotengine.org
+
+EXPORT_OBJECT_BEGIN godot=4.8-beta2 (official)
+EXPORT_OBJECT_META icon=24:17:Texture2D:Texture2D:4102 body=24:34:Node2D:Node2D:4102 settings=24:17:LabelSettings:LabelSettings:4102 twin_icon=24:17:Texture2D:Texture2D:4102 twin_body=24:34:Node2D:Node2D:4102 twin_settings=24:17:LabelSettings:LabelSettings:4102
+EXPORT_OBJECT_ROUNDTRIP icon=8x4 body=Body settings=24 icon_same=true body_same=true settings_same=true
+EXPORT_OBJECT_OWNERSHIP refs_after_set=2 refs_after_null=2 read=8x4
+ERROR: System.InvalidCastException: Unable to cast object of type 'Godot.LabelSettings' to type 'Godot.Texture2D'.
+   at ExportObjectStore.GodotInternal.<GetGodotPropertyTrampolines>g__trampoline_set_icon|1_1(Object godotObject, godot_variant& value) in /Users/brian/projects/MMORPG/godot-kotlin-csharp-work/project/.godot/mono/temp/obj/Debug/Godot.SourceGenerators/Godot.SourceGenerators.ScriptPropertiesGenerator/ExportObjectStore_ScriptProperties.generated.cs:line 35
+   at Godot.Bridge.CSharpInstanceBridge.SetViaTrampoline( setterTrampoline, IntPtr godotObjectGCHandle, godot_variant* value) in /root/godot/modules/mono/glue/GodotSharp/GodotSharp/Core/Bridge/CSharpInstanceBridge.cs:line 184
+   at: void Godot.NativeInterop.ExceptionUtils.LogException(System.Exception) (/root/godot/modules/mono/glue/GodotSharp/GodotSharp/Core/NativeInterop/ExceptionUtils.cs:118)
+   GDScript backtrace (most recent call first):
+       [0] _wrong_class (res://scene/export_object_probe.gd:112)
+       [1] _ready (res://scene/export_object_probe.gd:58)
+   C# backtrace (most recent call first):
+       [0] void Godot.GD.PushError(string) (/root/godot/modules/mono/glue/GodotSharp/GodotSharp/Core/GD.cs:366)
+       [1] void Godot.NativeInterop.ExceptionUtils.LogException(System.Exception) (/root/godot/modules/mono/glue/GodotSharp/GodotSharp/Core/NativeInterop/ExceptionUtils.cs:118)
+       [2] Godot.NativeInterop.godot_bool Godot.Bridge.CSharpInstanceBridge.SetViaTrampoline(System.Void(System.Object, Godot.NativeInterop.godot_variant&), nint, Godot.NativeInterop.godot_variant*) (/root/godot/modules/mono/glue/GodotSharp/GodotSharp/Core/Bridge/CSharpInstanceBridge.cs:184)
+EXPORT_OBJECT_WRONG_CLASS icon_after=8x4 same=true
+EXPORT_OBJECT_NULL icon=none body=none settings=none
+EXPORT_OBJECT_RESULT failures=0
+
+[exit 0]

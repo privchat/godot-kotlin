@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3 uid="uid://exportobject5314"]
+
+[ext_resource type="Script" path="res://scene/export_object_probe.gd" id="1"]
+
+[node name="ExportObjectProbe" type="Node2D" unique_id=1755314314]
+script = ExtResource("1")

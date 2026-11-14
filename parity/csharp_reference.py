@@ -10,10 +10,11 @@
    parity/csharp-reference/, NuGet's package folder and the dotnet CLI home. NuGet restores only from the editor's own
    GodotSharp/Tools/nupkgs (a project nuget.config with <clear/>), so nothing is fetched from the network. The Kotlin
    side runs from test-project/ with the Kotlin/Native library exactly as `dev.py check` does.
-3. Shared probes: the five GDScript drivers (lifecycle, physics_virtuals, query, game, null_slot) are copied unchanged
-   from test-project/scene/ except for the script paths (`res://scripts/<name>.kt` → `res://scripts/<Class>.cs`) and one
-   never-executed line of probe_result.gd that names the Kotlin-only `KotlinScript` class (a GDScript parse error in
-   a project without it). The criterion is the driver's own: `<PREFIX>_RESULT failures=0` and exit 0.
+3. Shared probes: the seven GDScript drivers (lifecycle, physics_virtuals, query, game, null_slot, export_scalar,
+   export_object) are copied unchanged from test-project/scene/ except for the script paths
+   (`res://scripts/<name>.kt` → `res://scripts/<Class>.cs`) and one never-executed line of probe_result.gd that names
+   the Kotlin-only `KotlinScript` class (a GDScript parse error in a project without it). The criterion is the
+   driver's own: `<PREFIX>_RESULT failures=0` and exit 0.
 4. Comparison: every line the driver prints with its prefix is compared between the C# run and a Kotlin run of the
    same driver made in this invocation; equal and different lines are both recorded.
 
@@ -46,6 +47,7 @@ SCRIPTS = {
     "level_store": "LevelStore", "object_virtuals": "ObjectVirtuals", "button_virtuals": "ButtonVirtuals",
     "range_virtuals": "RangeVirtuals", "null_slot_store": "NullSlotStore",
     "export_scalar_store": "ExportScalarStore",
+    "export_object_store": "ExportObjectStore",
 }
 # driver scene, Kotlin log name, printed-line prefix, quit-after frames (the values dev.py check uses)
 PROBES = [
@@ -60,6 +62,10 @@ PROBES = [
     # round-trip, range and enum hints, over the engine's real property path in both languages. The enum hint
     # spelling, class_name, CLASS_IS_ENUM usage and the Int out-of-range write are recorded differences.
     ("export_scalar_probe", "export-scalar-probe", "EXPORT_SCALAR", 600),
+    # P5-314 (matrix 3.3): the object/resource-export parity cell — declaration metadata, set/get round-trip and null
+    # clearing, over the engine's real property path in both languages. The wrong-class write and the RefCounted
+    # reference lease are recorded differences.
+    ("export_object_probe", "export-object-probe", "EXPORT_OBJECT", 600),
 ]
 EXTRA_SCENES = ["room_a.tscn", "room_b.tscn"]
 

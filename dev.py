@@ -8407,6 +8407,11 @@ PROBES = {
     # shared assertions; the enum hint spelling, class_name, CLASS_IS_ENUM usage and the Int out-of-range write are
     # recorded language differences.
     "export_scalar_probe": "EXPORT_SCALAR_RESULT failures=0",
+    # P5-314 (matrix 3.3): the object/resource-export parity cell, also run against the official C# reference by
+    # parity/csharp_reference.py. Declaration metadata (type OBJECT, hint RESOURCE_TYPE/NODE_TYPE, hint_string =
+    # class_name, usage), the set/get round-trip and null clearing are shared assertions; the wrong-class write and
+    # the RefCounted reference lease are recorded language differences.
+    "export_object_probe": "EXPORT_OBJECT_RESULT failures=0",
     # P5-20 (matrix 6.11c): bound arguments reach Kotlin methods and closures, deferred and after the receiver died.
     "bind_probe": "BIND_RESULT failures=0",
     # P5-26 (matrix 1.5/1.6): a physics ray query (Dictionary answer) and a sprite animation, driven from Kotlin.
@@ -8488,6 +8493,11 @@ RELEASE_ERROR_LINES = {
     # 0 engine ERROR lines on the debug side (logs/development/export-scalar-probe.log); the release gate is set to 0
     # on that basis, product CI to confirm.
     "export_scalar_probe": 0,
+    # P5-314 (matrix 3.3): the wrong-class object/resource refusal is a silent siSet return (prop_set_fail, no
+    # ERR_PRINT), and the metadata/round-trip/null cells are ordinary property operations. Expected 0 engine ERROR
+    # lines on the debug side (logs/development/export-object-probe.log); the release gate is set to 0 on that basis,
+    # product CI to confirm.
+    "export_object_probe": 0,
     "bind_probe": 4,
     "query_probe": 0,
     "stress_probe": 0,
@@ -9938,6 +9948,8 @@ def main():
         run_scene("null_slot_probe", "null-slot-probe", expected="NULL_SLOT_RESULT failures=0")
         # P5-313 (matrix 3.2 + 3.5): the scalar-export parity cell, shared with the official C# reference run.
         run_scene("export_scalar_probe", "export-scalar-probe", expected="EXPORT_SCALAR_RESULT failures=0")
+        # P5-314 (matrix 3.3): the object/resource-export parity cell, shared with the official C# reference run.
+        run_scene("export_object_probe", "export-object-probe", expected="EXPORT_OBJECT_RESULT failures=0")
         run_scene("bind_probe", "bind-probe", expected="BIND_RESULT failures=0")
         run_scene("query_probe", "query-probe", expected="QUERY_RESULT failures=0")
         # P2-12: user code that leaves its own KotlinFormatLoader registered must not crash shutdown. The binding
