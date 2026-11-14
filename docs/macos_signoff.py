@@ -375,6 +375,17 @@ for row, evidence in {
     status, previous, gap = rows[row]
     rows[row] = status, f'{previous}。{evidence}', gap
 
+# P5-308 — LF-in-filename untracked staging boundary. git apply --summary emits the created path verbatim
+# (control characters included), so the old "'\n' in summary" guard wrongly refused a previewable file whose
+# name contains a line feed. The guard is now a whole-line exact match (strictly stronger than the prefix
+# check). 3.9 stays 完整: this is one more measured staging shape, not a denominator change; the generated
+# surface and handWrittenHashesChecked are untouched (only the hand-written KotlinGitStatus.kt guard changed).
+for row, evidence in {
+    '3.9': 'P5-308 实测文件名含换行符（LF）的未跟踪文件经原生 VCS 入口预览并暂存：`git apply --summary` 逐字发出创建路径（含控制字符），原 `\'\\n\' in summary` 守卫误拒可预览的 LF 名文件，改为整行精确匹配（` create mode 100644/100755 <path>\\n`，严格强于前缀检查）；正例暂存到 Git 自身 OID `c9ff2130…`／模式 100644，权限拒绝（仅预览授权、无暂存授权）时分支、索引、工作区逐项无副作用，既有未跟踪暂存回归 10 条预览守卫 `ok=true` 不回退。改前红 `RED_EXIT=3`（正例 `AssertionError: b\'\'`）、改后绿 `GREEN_EXIT=0`，整份 `editor_vcs.py` `EDITOR_VCS_EXIT=0`、`dev.py check --headless` `CHECK_RC=0`／83 条 passed，覆盖面 `API_STATS classes=1058 methods=15700 properties=4264 skipped=1143 manifest=98f06305ff96ca3e`／`handWrittenHashesChecked` 43 逐字未动，见 `p5308-editor-vcs.json`（七步干净副本 CI 与双配置导出留 Codex 独立复验）。',
+}.items():
+    status, previous, gap = rows[row]
+    rows[row] = status, f'{previous}。{evidence}', gap
+
 titles={}
 for line in open('docs/CSHARP_PARITY_MATRIX.md',encoding='utf-8'):
     m=re.match(r'\| (\d+\.\d+) ([^|]*)\|', line)

@@ -773,9 +773,10 @@ private fun stageUntrackedFile(project: String, path: String): Boolean = memScop
             *patchFlags.toTypedArray(),
             emptyTree, "--", path, temporaryIndex = index, captureFile = patch)
         if (generated?.code != 0L) return false
-        val summary = runGit(project, "apply", "--summary", "--", patch)?.trimEnd('\n') ?: return false
-        if ('\n' in summary || !(summary.startsWith(" create mode 100644 ") ||
-                summary.startsWith(" create mode 100755 "))) return false
+        val summary = runGit(project, "apply", "--summary", "--", patch) ?: return false
+        // apply --summary emits the created path verbatim, control characters included, so match the
+        // whole line: a single created file at exactly this path and mode, never a multi-line summary.
+        if (summary != " create mode 100644 $path\n" && summary != " create mode 100755 $path\n") return false
         val stats = runGit(project, "apply", "--numstat", "--", patch)?.trimEnd('\n') ?: return false
         if ('\n' in stats || decodeGitPath(stats.split('\t', limit = 3).getOrNull(2) ?: return false) != path ||
             !previewableUntrackedFile(project, path) || !isUntrackedFile(project, path)) return false

@@ -719,6 +719,74 @@ def verify_untracked_preview(engine, scratch, extension_dir):
     return results
 
 
+# Godot's filesystem scanner (editor/file_system/editor_file_system.cpp:454) intermittently logs this
+# non-fatal condition when a directory entry name contains a control character. It is engine-side and
+# independent of the VCS adapter; staging correctness is asserted against Git directly.
+GODOT_CONTROL_NAME_SCAN_ERROR = 'ERROR: Condition "split.size() < 9" is true. Continuing.'
+
+
+def _control_name_errors(output: str) -> list:
+    return [line for line in output.splitlines()
+            if "ERROR:" in line and line != GODOT_CONTROL_NAME_SCAN_ERROR]
+
+
+def verify_untracked_control_name(engine, scratch, extension_dir):
+    # git apply --summary emits the created path verbatim, so a line feed inside the name is not a
+    # second summary line. The adapter must stage such a previewable file exactly as Git would.
+    project = scratch / "untracked-control-name"
+    prepare(project, extension_dir, True)
+    git(project, "reset", "--hard", "-q")
+    (project / "addons/probe/probe.gd").write_text(UNTRACKED_PROBE)
+    (project / ".git/info/exclude").write_text("preview_case\npreview_path\n")
+    name = "pre\npost.txt"
+    target = project / name
+    contents = b"preview line one\npreview line two\n"
+    target.write_bytes(contents)
+    (project / "preview_path").write_text(name)
+    canonical_project = str(project.resolve())
+    preview_grant = "GODOT_KOTLIN_VCS_SHOW_UNTRACKED_ROOT"
+    stage_grant = "GODOT_KOTLIN_VCS_STAGE_UNTRACKED_ROOT"
+    head = git(project, "rev-parse", "HEAD")
+    index_before = (project / ".git/index").read_bytes()
+    marker = "VCS_UNTRACKED_PREVIEW mode=stage visible=true diff=true filtered=true preserved=true ok=true"
+    outcomes = {}
+
+    def staged_names() -> bytes:
+        # -z emits the path verbatim; read raw bytes so the line feed is not newline-translated.
+        return subprocess.check_output(
+            ["/usr/bin/git", "--no-optional-locks", "-C", str(project), "diff", "--cached", "--name-only", "-z"],
+            env={"PATH": "/usr/bin:/bin", "LC_ALL": "C", "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": "/dev/null"})
+
+    # Permission refusal: preview granted, staging not granted -> refused, branch/index/worktree untouched.
+    (project / "preview_case").write_text("stage")
+    result = run(engine, project, "--editor", write=True, launch_options={preview_grant: canonical_project})
+    assert marker in result["output"] and not _control_name_errors(result["output"]), result["output"]
+    assert "KotlinGitStatus refused stage:" in result["output"]
+    assert staged_names() == b""
+    assert (project / ".git/index").read_bytes() == index_before
+    assert git(project, "rev-parse", "HEAD") == head
+    assert target.read_bytes() == contents
+    assert not list((project / ".git").glob("kotlin-stage-*"))
+    outcomes["stage-no-grant"] = {"exit": result["exit"],
+                                  "witness": [marker, "KotlinGitStatus refused stage:"]}
+
+    # Positive: with both grants the line-feed-named file stages to Git's own OID and mode.
+    result = run(engine, project, "--editor", write=True,
+                 launch_options={preview_grant: canonical_project, stage_grant: canonical_project})
+    assert marker in result["output"] and not _control_name_errors(result["output"]), result["output"]
+    assert staged_names() == name.encode() + b"\x00", staged_names()
+    expected_oid = git(project, "hash-object", "--path=" + name, "--", name).strip()
+    assert git(project, "rev-parse", ":" + name).strip() == expected_oid
+    assert git(project, "ls-files", "--stage", "--", name).split(" ", 1)[0] == "100644"
+    assert git(project, "rev-parse", "HEAD") == head
+    assert target.read_bytes() == contents
+    assert not list((project / ".git").glob("kotlin-stage-*"))
+    witness = f"VCS_CONTROL_NAME_STAGE staged_oid={expected_oid} index_mode=100644"
+    print(witness)
+    outcomes["stage"] = {"exit": result["exit"], "witness": [marker, witness]}
+    return outcomes
+
+
 def verify_selected_untracked_file(engine, scratch, extension_dir):
     project = scratch / "selected-untracked"
     prepare(project, extension_dir, True)
@@ -1235,6 +1303,7 @@ def main() -> int:
                                         bare_name=C1_CONTROL_REMOTE_NAME)
         assert not list(scratch.rglob(FILE_SHELL_MARKER)), "file URL triggered shell substitution"
         untracked_preview = verify_untracked_preview(engine, scratch, args.extension_dir)
+        untracked_control_name = verify_untracked_control_name(engine, scratch, args.extension_dir)
         selected_untracked = verify_selected_untracked_file(engine, scratch, args.extension_dir)
         selected_untracked_directory = verify_selected_untracked_directory(engine, scratch, args.extension_dir)
     positive_buffer = "VCS_BUFFER_DIFF positive=true identical_dispatch=true rows=true clean=true refused=true disk_unchanged=true ok=true"
@@ -1293,6 +1362,7 @@ def main() -> int:
         "large_indexed_buffer_window_verified": True,
         "sparse_indexed_buffer_diff_verified": True,
         "untracked_preview": untracked_preview,
+        "untracked_control_name": untracked_control_name,
         "selected_untracked": selected_untracked,
         "selected_untracked_directory": selected_untracked_directory,
         "file_remote_transport": transport,
