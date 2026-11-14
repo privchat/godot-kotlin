@@ -8417,6 +8417,10 @@ PROBES = {
     # arity answering one published width, a default-free control and a full defaulted call are shared assertions;
     # the published defaults, the omitted-argument substitution and the vararg shape are recorded language differences.
     "method_meta_probe": "METHOD_META_RESULT failures=0",
+    # P5-316 (matrix 1.13 + 6.3): the signal & Callable parity cell, shared with the official C# reference run. The
+    # three published signal names with their argument counts/types, a connect/emit/disconnect round trip, a Callable
+    # is_valid + call and the freed-host refusal are shared assertions; the argument names, flags and usage are data.
+    "signal_meta_probe": "SIGNAL_META_RESULT failures=0",
     # P5-20 (matrix 6.11c): bound arguments reach Kotlin methods and closures, deferred and after the receiver died.
     "bind_probe": "BIND_RESULT failures=0",
     # P5-26 (matrix 1.5/1.6): a physics ray query (Dictionary answer) and a sprite animation, driven from Kotlin.
@@ -8509,6 +8513,11 @@ RELEASE_ERROR_LINES = {
     # 0 engine ERROR lines on the debug side (logs/development/method-meta-probe.log); the release gate is set to 0 on
     # that basis, product CI to confirm.
     "method_meta_probe": 0,
+    # P5-316 (matrix 1.13 + 6.3): every emission here is connected (two hits) or a declared-but-unconnected script
+    # signal, which Object::emit_signalp answers ERR_UNAVAILABLE silently because has_script_signal is true
+    # (core/object/object.cpp:1279-1282) — no ERROR line. The freed-host cell only reads Callable.is_valid(), never
+    # calls through. Expected 0 engine ERROR lines on the debug side (logs/development/signal-meta-probe.log).
+    "signal_meta_probe": 0,
     "bind_probe": 4,
     "query_probe": 0,
     "stress_probe": 0,
@@ -9963,6 +9972,8 @@ def main():
         run_scene("export_object_probe", "export-object-probe", expected="EXPORT_OBJECT_RESULT failures=0")
         # P5-315 (matrix 2.5 + 2.6): the method-metadata parity cell, shared with the official C# reference run.
         run_scene("method_meta_probe", "method-meta-probe", expected="METHOD_META_RESULT failures=0")
+        # P5-316 (matrix 1.13 + 6.3): the signal & Callable parity cell, shared with the official C# reference run.
+        run_scene("signal_meta_probe", "signal-meta-probe", expected="SIGNAL_META_RESULT failures=0")
         run_scene("bind_probe", "bind-probe", expected="BIND_RESULT failures=0")
         run_scene("query_probe", "query-probe", expected="QUERY_RESULT failures=0")
         # P2-12: user code that leaves its own KotlinFormatLoader registered must not crash shutdown. The binding

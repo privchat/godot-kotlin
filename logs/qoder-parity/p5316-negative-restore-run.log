@@ -1,0 +1,13 @@
+Godot Engine v4.8.beta2.mono.official.cafc17a19 - https://godotengine.org
+
+SIGNAL_META_BEGIN godot=4.8-beta2 (official)
+SIGNAL_META_SHAPES ping=1 pair=2 bare=0
+SIGNAL_META_TYPES ping0=2 pair0=2 pair1=4
+SIGNAL_META_PING flags=1 arg0_name=amount arg0_usage=6
+SIGNAL_META_PAIR flags=1 arg0_name=amount arg1_name=tag
+SIGNAL_META_TWIN flags=1 arg0_name=amount arg0_usage=0
+SIGNAL_META_CONNECT hits=2 after_disconnect=2
+SIGNAL_META_CALLABLE valid=true call=6
+SIGNAL_META_FREED before=true after=false
+SIGNAL_META_RESULT failures=0
+[exit 0]

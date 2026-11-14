@@ -10,8 +10,8 @@
    parity/csharp-reference/, NuGet's package folder and the dotnet CLI home. NuGet restores only from the editor's own
    GodotSharp/Tools/nupkgs (a project nuget.config with <clear/>), so nothing is fetched from the network. The Kotlin
    side runs from test-project/ with the Kotlin/Native library exactly as `dev.py check` does.
-3. Shared probes: the eight GDScript drivers (lifecycle, physics_virtuals, query, game, null_slot, export_scalar,
-   export_object, method_meta) are copied unchanged from test-project/scene/ except for the script paths
+3. Shared probes: the nine GDScript drivers (lifecycle, physics_virtuals, query, game, null_slot, export_scalar,
+   export_object, method_meta, signal_meta) are copied unchanged from test-project/scene/ except for the script paths
    (`res://scripts/<name>.kt` → `res://scripts/<Class>.cs`) and one never-executed line of probe_result.gd that names
    the Kotlin-only `KotlinScript` class (a GDScript parse error in a project without it). The criterion is the
    driver's own: `<PREFIX>_RESULT failures=0` and exit 0.
@@ -49,6 +49,7 @@ SCRIPTS = {
     "export_scalar_store": "ExportScalarStore",
     "export_object_store": "ExportObjectStore",
     "method_meta_store": "MethodMetaStore",
+    "signal_meta_store": "SignalMetaStore",
 }
 # driver scene, Kotlin log name, printed-line prefix, quit-after frames (the values dev.py check uses)
 PROBES = [
@@ -72,6 +73,13 @@ PROBES = [
     # / Callable.get_argument_count / Object.call. The published defaults, the omitted-argument substitution and the
     # vararg shape (METHOD_FLAG_VARARG vs a single PACKED_INT64_ARRAY arg) are recorded language differences.
     ("method_meta_probe", "method-meta-probe", "METHOD_META", 600),
+    # P5-316 (matrix 1.13 + 6.3): the signal & Callable parity cell — the three published signal names with their
+    # argument counts and Variant types, a connect/emit/disconnect round trip counted by a GDScript handler, a Callable
+    # built from a script method (is_valid + call) and the engine refusing a Callable whose host was freed are shared
+    # assertions over Object.get_signal_list / connect / emit_signal / disconnect and Callable.is_valid. The published
+    # argument names, signal flags and per-argument usage are recorded as data; this cell measured zero language
+    # differences (all ten lines identical), the GDScript twin's arg usage=0 being a GDScript-vs-script-language note.
+    ("signal_meta_probe", "signal-meta-probe", "SIGNAL_META", 600),
 ]
 EXTRA_SCENES = ["room_a.tscn", "room_b.tscn"]
 
