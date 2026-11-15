@@ -1,0 +1,14 @@
+Build and deployment verified: 6b1d98262c854e58
+Traceback (most recent call last):
+  File "<string>", line 4, in <module>
+    dev.run_scene('null_semantics_probe', 'null-semantics-probe', expected='NULL_RESULT failures=0')
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/brian/projects/MMORPG/godot-kotlin/dev.py", line 500, in run_scene
+    validate_scene_output(scene, name, output, expected=expected, extra_env=extra_env, residue=residue,
+    ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                          error_lines=error_lines)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/brian/projects/MMORPG/godot-kotlin/dev.py", line 728, in validate_scene_output
+    raise RuntimeError(f"{name}: unexpected engine error: {line}")
+RuntimeError: null-semantics-probe: unexpected engine error: SCRIPT ERROR: Invalid type in function 'kotlin_take_node (via call)' in base 'Resource (null_semantics_store.kt)'. Cannot convert argument 2 from Nil to Object.
+RC=1

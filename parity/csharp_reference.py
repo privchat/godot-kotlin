@@ -10,9 +10,9 @@
    parity/csharp-reference/, NuGet's package folder and the dotnet CLI home. NuGet restores only from the editor's own
    GodotSharp/Tools/nupkgs (a project nuget.config with <clear/>), so nothing is fetched from the network. The Kotlin
    side runs from test-project/ with the Kotlin/Native library exactly as `dev.py check` does.
-3. Shared probes: the eighteen GDScript drivers (lifecycle, physics_virtuals, query, game, null_slot, export_scalar,
+3. Shared probes: the nineteen GDScript drivers (lifecycle, physics_virtuals, query, game, null_slot, export_scalar,
    export_object, method_meta, signal_meta, member_meta, container_meta, enum_meta, math_meta, bind_meta,
-   accessor_meta, cross_script, swap, ref_life) are copied
+   accessor_meta, cross_script, swap, ref_life, null_semantics) are copied
    unchanged from test-project/scene/ except for the script paths (`res://scripts/<name>.kt` → `res://scripts/<Class>.cs`)
    and one never-executed line of probe_result.gd that names the Kotlin-only `KotlinScript` class (a GDScript parse error
    in a project without it). The criterion is the driver's own: `<PREFIX>_RESULT failures=0` and exit 0.
@@ -63,6 +63,7 @@ SCRIPTS = {
     "swap_store_a": "SwapStoreA",
     "swap_store_b": "SwapStoreB",
     "ref_life_store": "RefLifeStore",
+    "null_semantics_store": "NullSemanticsStore",
 }
 # driver scene, Kotlin log name, printed-line prefix, quit-after frames (the values dev.py check uses)
 PROBES = [
@@ -242,6 +243,16 @@ PROBES = [
     # spell; typed cross-script borrows are cross_script_probe's cell (2.11); closure ownership is signal_meta's (6.3).
     ("swap_probe", "swap-probe", "SWAP_", 600),
     ("ref_life_probe", "ref-life-probe", "REF2_", 600),
+    # P5-326 (matrix 2.8): nullability. The C# rule is not "reference types may be null" as a language courtesy —
+    # VariantUtils.ConvertToGodotObjectPtr returns IntPtr.Zero for a NIL Variant and for an OBJECT Variant whose id
+    # is 0 (glue/GodotSharp/GodotSharp/Core/NativeInterop/VariantUtils.cs:495-501), and ConvertToGodotObject feeds
+    # that straight into UnmanagedGetManaged (:503-505), so a reference-typed parameter receives null with no class
+    # check at all. Kotlin instead promises non-null by default and refuses NIL on a non-null parameter; that
+    # refusal, the `string` channel (ConvertToString maps NIL to "" at :507-512, not null) and the unpublished
+    # `= null` default (ScriptMethodsGenerator.cs:355-356 always emits `defaultArguments: null`) are printed as
+    # language differences. Nullable-object reception, the nullable return, the OBJECT-shaped metadata and the
+    # GDScript twin are shared assertions in both languages.
+    ("null_semantics_probe", "null-semantics-probe", "NULL_", 600),
 ]
 EXTRA_SCENES = ["room_a.tscn", "room_b.tscn"]
 

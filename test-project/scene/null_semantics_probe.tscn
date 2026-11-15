@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3 uid="uid://nullsemprobe5326"]
+
+[ext_resource type="Script" path="res://scene/null_semantics_probe.gd" id="1"]
+
+[node name="NullSemanticsProbe" type="Node2D" unique_id=1755326321]
+script = ExtResource("1")

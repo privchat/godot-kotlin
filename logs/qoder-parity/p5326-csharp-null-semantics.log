@@ -1,0 +1,15 @@
+$ /Users/brian/projects/MMORPG/godot-kotlin-csharp-work/editor/Godot_mono.app/Contents/MacOS/Godot --headless --path /Users/brian/projects/MMORPG/godot-kotlin-csharp-work/project --quit-after 600 res://scene/null_semantics_probe.tscn
+Godot Engine v4.8.beta2.mono.official.cafc17a19 - https://godotengine.org
+
+NULL_BEGIN godot=4.8-beta2 (official)
+NULL_MAYBE node=null ref=null object=null
+NULL_LIVE node=node ref=ref object=object
+NULL_ECHO nil=true same=true
+NULL_STRING answer=text:
+NULL_DEFAULT_META size=0
+NULL_NONNULL answer=node
+NULL_META maybe_arg=24 echo_ret=24 take_arg=24
+NULL_TWIN maybe=null take=node
+NULL_RESULT failures=0
+
+[exit 0]

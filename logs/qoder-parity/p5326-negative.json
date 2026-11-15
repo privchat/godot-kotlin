@@ -1,0 +1,109 @@
+{
+  "mutation": "NullSemanticsStore.kotlin_maybe_node() reports what crossed -> constant \"node\" (both languages)",
+  "checks": {
+    "green_kt_refusal_pinned": true,
+    "green_kt_one_refusal": true,
+    "green_kt_release_count_zero": true,
+    "kt_green_build_ok": true,
+    "cs_neg_build_exit0": true,
+    "cs_neg_build_clean": true,
+    "cs_neg_assembly_changed": true,
+    "cs_neg_run_exit1": true,
+    "cs_neg_failures1": true,
+    "cs_neg_exactly_one_fail": true,
+    "cs_neg_fail_is_target": true,
+    "cs_neg_mutation_visible": true,
+    "cs_neg_all_lines_printed": true,
+    "cs_neg_zero_engine_errors": true,
+    "cs_neg_no_crash": true,
+    "kt_neg_build_ok": true,
+    "kt_neg_run_refused": true,
+    "kt_neg_exit1": true,
+    "kt_neg_failures1": true,
+    "kt_neg_exactly_one_fail": true,
+    "kt_neg_fail_is_target": true,
+    "kt_neg_mutation_visible": true,
+    "kt_neg_all_lines_printed": true,
+    "kt_neg_only_pinned_refusal": true,
+    "kt_neg_refusal_set_unchanged": true,
+    "kt_neg_no_crash": true,
+    "kt_neg_ledger_clean": true,
+    "kt_neg_ledger_counts_refusal": true,
+    "sources_restored": true,
+    "cs_restore_build_exit0": true,
+    "cs_restore_assembly_identical": true,
+    "cs_restore_run_exit0": true,
+    "cs_restore_scene_identical": true,
+    "kt_restore_hash_back": true,
+    "kt_restore_run_passed": true,
+    "kt_restore_scene_identical": true,
+    "mirrors_equal": true
+  },
+  "facts": {
+    "green_assembly_sha256": "1566e120a070fa076d4fed32dbf85a7171c82949a2daee95d0b8e7393640ce4e",
+    "green_cs_scene_bytes": 646,
+    "green_kt_scene_bytes": 5089,
+    "green_kt_engine_errors": [
+      "SCRIPT ERROR: Invalid type in function 'kotlin_take_node (via call)' in base 'Resource (null_semantics_store.kt)'. Cannot convert argument 2 from Nil to Object."
+    ],
+    "green_kt_ledger": {
+      "instances_alive": 0,
+      "boundary": 0,
+      "err_invalid_argument": 1,
+      "nil_args": 5,
+      "owned_live": 0,
+      "script_refs_held": 0
+    },
+    "release_error_lines": 0,
+    "pinned_patterns": [
+      "Invalid type in function 'kotlin_take_node \\(via call\\)' in base 'Resource \\(null_semantics_store\\.kt\\)'\\. Cannot convert argument 2 from Nil to Object\\."
+    ],
+    "kt_green_hash": "6b1d98262c854e58",
+    "negative_build": {
+      "exit": 0,
+      "seconds": 1.3,
+      "warnings": 0,
+      "errors": 0,
+      "assembly_sha256": "320f4e72ae257abbc0f9416a5ed8409293eb03caa85e3c69fa99af7f1fce8180"
+    },
+    "negative_run": {
+      "exit": 1,
+      "seconds": 0.3
+    },
+    "cs_neg_fail_line": "NULL_FAIL a nullable Node parameter did not receive null: node",
+    "cs_neg_maybe_line": "NULL_MAYBE node=node ref=null object=null",
+    "kt_negative_hash": "54ece8a1e1e94c62",
+    "kt_negative_error": "null-semantics-probe: exit 1; see /Users/brian/projects/MMORPG/godot-kotlin/logs/development/null-semantics-probe.log",
+    "kt_neg_engine_errors": {
+      "lines": [
+        "SCRIPT ERROR: Invalid type in function 'kotlin_take_node (via call)' in base 'Resource (null_semantics_store.kt)'. Cannot convert argument 2 from Nil to Object."
+      ],
+      "unmatched": [],
+      "patterns": [
+        "Invalid type in function 'kotlin_take_node \\(via call\\)' in base 'Resource \\(null_semantics_store\\.kt\\)'\\. Cannot convert argument 2 from Nil to Object\\."
+      ],
+      "release_count": 0
+    },
+    "kt_neg_fail_line": "NULL_FAIL a nullable Node parameter did not receive null: node",
+    "kt_neg_scene_bytes": 5152,
+    "kt_neg_ledger": {
+      "instances_alive": 0,
+      "boundary": 0,
+      "err_invalid_argument": 1,
+      "nil_args": 5,
+      "owned_live": 0,
+      "script_refs_held": 0
+    },
+    "negative_restore_build": {
+      "exit": 0,
+      "seconds": 1.3,
+      "warnings": 0,
+      "errors": 0,
+      "assembly_sha256": "1566e120a070fa076d4fed32dbf85a7171c82949a2daee95d0b8e7393640ce4e"
+    },
+    "kt_restore_hash": "6b1d98262c854e58",
+    "kt_restore_error": null
+  },
+  "all_ok": true,
+  "check_count": 37
+}

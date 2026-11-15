@@ -627,6 +627,11 @@ def validate_scene_output(scene, name, output, *, expected=None, extra_env=None,
         "ownership_smoke": [r"Kotlin script \w+\.\S+ failed: ", r"Error calling deferred method: 'Node2D\(player\.kt\)::kotlin_use_captured': Method not found"],
         "fault_probe": [r"Kotlin script \w+\.\S+ failed: ", r"Invalid call\. Nonexistent function 'kotlin_(state|ping) \(via call\)' in base 'Node2D \(fault_probe\.kt\)'"],
         "refcount_probe": [r"Invalid type in function 'kotlin_(take_node|count) \(via call\)"],
+        # P5-326 (matrix 2.8) — the ONE refusal this driver asks for: NIL handed to the NON-NULL `Node` spelling.
+        # Wording observed in logs/development/null-semantics-probe.log, not guessed. "argument 2" is the `call`
+        # builtin's own offset: gdscript_vm.cpp:1983-1984 adds 1 because argument 1 is the method name. The whole
+        # report block (:1964-2016) is `#ifdef DEBUG_ENABLED`, so a release template prints nothing here.
+        "null_semantics_probe": [r"Invalid type in function 'kotlin_take_node \(via call\)' in base 'Resource \(null_semantics_store\.kt\)'\. Cannot convert argument 2 from Nil to Object\."],
         # A-h hands nine arguments the container boundary refuses. Each one is the engine reporting a refusal we
         # asked for; the wording for an ARRAY/DICTIONARY-vs-ARRAY miss is gdscript_vm.cpp:138-143's own.
         "array_probe": [r"Invalid type in function 'kotlin_\w+ \(via call\)'"],
@@ -8481,6 +8486,11 @@ PROBES = {
     # itself until one edge is broken from the reachable side. Whether a bare parameter pins the object is a
     # language difference (data); liveness is read by the driver through ObjectDB, never by either twin.
     "ref_life_probe": "REF2_RESULT failures=0",
+    # P5-326 (matrix 2.8): nullability and null semantics. A nullable object parameter receives NIL as a Kotlin
+    # null in the body, a nullable return hands NIL back, the published metadata stays OBJECT on both sides, and a
+    # GDScript twin defined in the driver answers identically. What NIL becomes for a non-null parameter, for a
+    # `string`, and whether `= null` is published as a default are language differences (data, not gates).
+    "null_semantics_probe": "NULL_RESULT failures=0",
     # P5-20 (matrix 6.11c): bound arguments reach Kotlin methods and closures, deferred and after the receiver died.
     "bind_probe": "BIND_RESULT failures=0",
     # P5-26 (matrix 1.5/1.6): a physics ray query (Dictionary answer) and a sprite animation, driven from Kotlin.
@@ -8634,6 +8644,15 @@ RELEASE_ERROR_LINES = {
     # is_instance_id_valid (ObjectDB lookup, no r_valid error path). No argument is refused and no dead object is
     # dereferenced: each case owns a fresh subject and reads its id before dropping the handle.
     "ref_life_probe": 0,
+    # P5-326 (matrix 2.8): the debug side prints exactly ONE engine error line — the deliberate NIL-to-non-null
+    # refusal, whose text `expected_errors` pins. It is 0 here because that line cannot exist in a release
+    # template: both the wording (`GDScriptFunction::_get_call_error`, modules/gdscript/gdscript_vm.cpp:121-154)
+    # and its only call site for this path (:1964-2016, ending in OPCODE_BREAK at :2014) are inside
+    # `#ifdef DEBUG_ENABLED`. Compiled out, the call answers NIL and the driver continues — which is also why the
+    # refusal sits in its own `_call1` wrapper: in debug, OPCODE_BREAK leaves the calling function. Source ruling,
+    # product CI to confirm; every other channel here (load/set_script/call/get_script_method_list/LabelSettings.new)
+    # is silent, measured 0 further lines in logs/development/null-semantics-probe.log.
+    "null_semantics_probe": 0,
     "bind_probe": 4,
     "query_probe": 0,
     "stress_probe": 0,
@@ -10108,6 +10127,8 @@ def main():
         run_scene("swap_probe", "swap-probe", expected="SWAP_RESULT failures=0")
         # P5-325 (matrix 6.1): the reference-responsibility parity cell, shared with the official C# reference run.
         run_scene("ref_life_probe", "ref-life-probe", expected="REF2_RESULT failures=0")
+        # P5-326 (matrix 2.8): the nullability/null-semantics parity cell, shared with the official C# reference run.
+        run_scene("null_semantics_probe", "null-semantics-probe", expected="NULL_RESULT failures=0")
         run_scene("bind_probe", "bind-probe", expected="BIND_RESULT failures=0")
         run_scene("query_probe", "query-probe", expected="QUERY_RESULT failures=0")
         # P2-12: user code that leaves its own KotlinFormatLoader registered must not crash shutdown. The binding
