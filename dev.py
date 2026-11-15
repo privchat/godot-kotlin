@@ -731,6 +731,18 @@ def validate_scene_output(scene, name, output, *, expected=None, extra_env=None,
         "bind_probe": [r"Kotlin script \w+\.\S+ failed: ", r"Error calling from signal 'pinged' to callable: 'Object\(bind_store\.kt\)::kotlin_bound_throw': Method not found\."],
         "debugger_probe": [r"Kotlin script \w+\.\S+ failed: ", r"debugger_probe: deliberate engine error inside a Kotlin frame",
                            r"Invalid call\. Nonexistent function 'debug_throw \(via call\)' in base 'Node \(debug_store\.kt\)'"],
+        # P5-331 (matrix 6.5): exactly one refusal is asked for — the missing-file cell of the background-loading
+        # driver — and it is a PAIR, not the line a first reading of _load predicts. The base
+        # ResourceFormatLoader::recognize_path matches by extension (core/io/resource_loader.cpp:62-80), so the text
+        # loader claims .tres, :285-288 sets found = true and :317's ERR_FAIL_COND_V_MSG(found, …) fires before the
+        # `Resource file not found` branch at :325 is ever reached. Measured in logs/development/threaded-probe.log:
+        # the inner `Cannot open file '<path>'.` (scene/resources/resource_format_text.cpp:1404) and the outer
+        # `Failed loading resource: <path>.` (:317). The path stays `user://…` in both projects — the engine prints
+        # the resource path, not the localized one — so these patterns are project-stable. Every other cell is
+        # silent: token erasure and unknown-path lookups are print_verbose (resource_loader.cpp:893-896, :941-948)
+        # and the scripting get wrapper drops the Error (core/core_bind.cpp:73-77).
+        "threaded_probe": [r"Cannot open file 'user://thr_probe/missing\.tres'\.",
+                           r"Failed loading resource: user://thr_probe/missing\.tres\."],
     }
     # Both scans below go through `engine_diagnostic_lines`, so a diagnostic the merged stdout/stderr pipe glued to
     # the tail of another line is counted here exactly where the release table counted it.
@@ -8539,6 +8551,18 @@ PROBES = {
     # FileAccess/DirAccess open is silent (core/io/file_access.cpp:160-195, core/io/dir_access.cpp:236-258), so
     # `expected_errors` has no entry and any engine diagnostic at all fails the scene.
     "fileio_probe": "FIO_RESULT failures=0",
+    # P5-331 (matrix 6.5): the threaded resource-loading contract. C# emits ResourceLoader as `static partial class`
+    # (bindings_generator.cpp:2183-2184) with `public enum ThreadLoadStatus : long` (:2259) whose THREAD_LOAD_ prefix
+    # is stripped (:1457-1489, :1522); Kotlin emits an `object` and a `value class ThreadLoadStatus(val value: Long)`.
+    # The progress out-channel is a REAL language difference the driver prints rather than hides: core_bind.cpp:59-71
+    # writes into the caller's Array, Godot's Array is a shared mutable reference (array.cpp operator= only _ref's,
+    # resize mutates in place) and C# passes its own native handle (bindings_generator.cpp:5001-5003), so C# reads
+    # size=1; Kotlin's generated `List<Any?>` is marshalled into a FRESH native Array (PackedMarshalling.kt:127-134 ->
+    # SignalArguments.kt SArg.Items) that the immutable list can never observe, so Kotlin reads size=0. The driver
+    # saves its OWN .tres references and hands every expected integer, name and instance id in, wipes its scratch
+    # directory at both ends, and prints no absolute path or project name. ONE refusal is asked for: the missing-file
+    # cell, whose engine line is pinned in `expected_errors` and counted in `RELEASE_ERROR_LINES`.
+    "threaded_probe": "THR_RESULT failures=0",
     # P5-20 (matrix 6.11c): bound arguments reach Kotlin methods and closures, deferred and after the receiver died.
     "bind_probe": "BIND_RESULT failures=0",
     # P5-26 (matrix 1.5/1.6): a physics ray query (Dictionary answer) and a sprite animation, driven from Kotlin.
@@ -8735,6 +8759,13 @@ RELEASE_ERROR_LINES = {
     # DirAccess helpers (:280-308) are thin silent wrappers, and get_files_at/get_directories_at (:572-586) do print,
     # but only on a directory that exists. Measured 0 lines in logs/development/fileio-probe.log.
     "fileio_probe": 0,
+    # P5-331 (matrix 6.5): two, and both survive into a release template. The missing-file cell's pair is
+    # ERR_FAIL_COND_V_MSG at scene/resources/resource_format_text.cpp:1404 and core/io/resource_loader.cpp:317;
+    # neither is `#ifdef DEBUG_ENABLED`-gated (unlike GDScript's `_get_call_error` wording), so the release engine
+    # prints the same two lines the debug one does. Every other cell is silent by construction — see the
+    # `expected_errors` entry above for the print_verbose / swallowed-Error citations. Measured 2 lines in
+    # logs/development/threaded-probe.log.
+    "threaded_probe": 2,
     "bind_probe": 4,
     "query_probe": 0,
     "stress_probe": 0,
@@ -10219,6 +10250,8 @@ def main():
         run_scene("transform_probe", "transform-probe", expected="XFORM_RESULT failures=0")
         # P5-330 (matrix 1.9): the file/resource parity cell, shared with the official C# reference run.
         run_scene("fileio_probe", "fileio-probe", expected="FIO_RESULT failures=0")
+        # P5-331 (matrix 6.5): the background-loading parity cell, shared with the official C# reference run.
+        run_scene("threaded_probe", "threaded-probe", expected="THR_RESULT failures=0")
         run_scene("bind_probe", "bind-probe", expected="BIND_RESULT failures=0")
         run_scene("query_probe", "query-probe", expected="QUERY_RESULT failures=0")
         # P2-12: user code that leaves its own KotlinFormatLoader registered must not crash shutdown. The binding

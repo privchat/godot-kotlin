@@ -1,0 +1,3 @@
+Build and deployment verified: 8912f114dd28c959
+verify-scene-uids: 102 committed scenes carry their own uid and a unique_id on every node (guard refused a uid-less scene and an id-less node)
+UIDS_RC=0

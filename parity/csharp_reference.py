@@ -10,9 +10,10 @@
    parity/csharp-reference/, NuGet's package folder and the dotnet CLI home. NuGet restores only from the editor's own
    GodotSharp/Tools/nupkgs (a project nuget.config with <clear/>), so nothing is fetched from the network. The Kotlin
    side runs from test-project/ with the Kotlin/Native library exactly as `dev.py check` does.
-3. Shared probes: the twenty-three GDScript drivers (lifecycle, physics_virtuals, query, game, null_slot, export_scalar,
+3. Shared probes: the twenty-four GDScript drivers (lifecycle, physics_virtuals, query, game, null_slot, export_scalar,
    export_object, method_meta, signal_meta, member_meta, container_meta, enum_meta, math_meta, bind_meta,
-   accessor_meta, cross_script, swap, ref_life, null_semantics, signal_ownership, singleton, transform, fileio) are
+   accessor_meta, cross_script, swap, ref_life, null_semantics, signal_ownership, singleton, transform, fileio,
+   threaded) are
    copied unchanged from test-project/scene/ except for the script paths (`res://scripts/<name>.kt` → `res://scripts/<Class>.cs`)
    and one never-executed line of probe_result.gd that names the Kotlin-only `KotlinScript` class (a GDScript parse error
    in a project without it). The criterion is the driver's own: `<PREFIX>_RESULT failures=0` and exit 0.
@@ -68,6 +69,7 @@ SCRIPTS = {
     "singleton_store": "SingletonStore",
     "transform_store": "TransformStore",
     "fileio_store": "FileioStore",
+    "threaded_store": "ThreadedStore",
 }
 # driver scene, Kotlin log name, printed-line prefix, quit-after frames (the values dev.py check uses)
 PROBES = [
@@ -313,6 +315,44 @@ PROBES = [
     # DirAccess::open prints only when create_for_path fails, returning nullptr silently for a missing directory
     # (core/io/dir_access.cpp:236-248, :250-258). The lease ledger (`owns=`) is Kotlin-only and stays with 6.1.
     ("fileio_probe", "fileio-probe", "FIO_", 600),
+    # P5-331 (matrix 6.5): background loading threads. The C# column said only "引擎侧线程限制", a document inference,
+    # and the evidence cell named only desktop:threaded_load — a Kotlin-only driver that measures
+    # KotlinFormatLoader._load's thread and the binding's ledgers, never the language-facing threaded contract.
+    # C# emits ResourceLoader as `static partial class` (modules/mono/editor/bindings_generator.cpp:2183-2184) with
+    # `public enum ThreadLoadStatus : long` (:2259) whose common THREAD_LOAD_ prefix is stripped (:1457-1489
+    # _determine_enum_prefix, :1522 snake_to_pascal_case) -> InvalidResource/InProgress/Failed/Loaded; Kotlin emits
+    # `object ResourceLoader` and a `value class ThreadLoadStatus(val value: Long)` keeping the dump's suffixes
+    # (engine-resourceloader.kt:21-29). All 15 of the dump's ResourceLoader methods are generated and all 15
+    # (class, name, hash) triples were re-checked against the pinned dump with zero mismatches; the threaded subset
+    # is load_threaded_request (enum::Error), load_threaded_get_status (nested enum + progress Array) and
+    # load_threaded_get (Resource). THE PROGRESS OUT-CHANNEL IS A REAL LANGUAGE DIFFERENCE, printed by THR_PROGRESS
+    # rather than hidden: core/core_bind.cpp:59-71 resizes the caller's Array to 1 and writes r_progress[0]; Godot's
+    # Array is a shared mutable reference (core/variant/array.cpp `operator=` only `_ref`s, `resize` mutates
+    # `_p->array` in place with no copy-on-write detach) and the generator passes the caller's OWN native handle
+    # (:5001-5003, cs_type Godot.Collections.Array, cs_in_expr `(%1)(%0 ?? new()).NativeValue`, c_arg_in `&%s`), so
+    # C# observes size=1 value=1.0. Kotlin's generated parameter is an immutable `List<Any?>`
+    # (engine-resourceloader.kt:88-89) and variantSArg -> signalArgument builds a FRESH native Array from it
+    # (PackedMarshalling.kt:127-134, SignalArguments.kt `is List<*> -> SArg.Items`), so the engine writes into a
+    # temporary the Kotlin list can never see: size=0 value=<none>. A second consequence of the same shape:
+    # ClassDB::is_default_array_arg compares by IDENTITY (core/object/class_db.cpp:2084-2087, a read-only sentinel),
+    # so Kotlin's emptyList() default is not the sentinel and a default-argument call still computes progress.
+    # The engine semantics the cells lean on (core/io/resource_loader.cpp): CACHE_MODE_REUSE on a cached path never
+    # reaches a worker (:800-810 sets THREAD_LOAD_LOADED and progress 1.0 from ResourceCache) while CACHE_MODE_IGNORE
+    # always spawns one (:845 add_native_task) and answers a DISTINCT instance; collecting erases the user token
+    # (:985-996) so afterwards status is INVALID_RESOURCE (:893-896) and get is an empty Ref (:941-948), both
+    # print_verbose i.e. silent, and the scripting get wrapper SWALLOWS the error (core/core_bind.cpp:73-77).
+    # Main-thread polling is explicitly supported (:917-927 get_status, :963-981 get), so the driver measures BOTH
+    # userland patterns: engine-frame polling for request/status/progress/get and the language's own bounded
+    # synchronous loop for spin/sub/missing/cache/script. THR_SUB passes use_sub_threads = true (LOAD_THREAD_DISTRIBUTE).
+    # ONE refusal pair is asked for: the missing-file cell. It is NOT _load's `Resource file not found` (:325) —
+    # the base recognize_path matches by extension (:62-80) so the text loader claims .tres, :285-288 sets
+    # found = true and :317 ERR_FAIL_COND_V_MSG(found, …) fires first. Measured: `Cannot open file '<path>'.`
+    # (scene/resources/resource_format_text.cpp:1404) + `Failed loading resource: <path>.` (:317), pinned in
+    # dev.expected_errors and counted in dev.RELEASE_ERROR_LINES. The driver saves its OWN .tres
+    # references and hands every expected integer, name and instance id IN, wipes user://thr_probe (distinct from
+    # fileio_probe's and game_probe's) at both ends, and prints no absolute path or project name. The Kotlin loader's
+    # worker-thread identity itself stays with desktop:threaded_load, which measures it quantitatively.
+    ("threaded_probe", "threaded-probe", "THR_", 600),
 ]
 EXTRA_SCENES = ["room_a.tscn", "room_b.tscn"]
 

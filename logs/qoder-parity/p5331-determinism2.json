@@ -1,0 +1,338 @@
+{
+  "root": "/Users/brian/projects/MMORPG/godot-kotlin",
+  "kotlin": {
+    "threaded_probe": {
+      "runs": 6,
+      "exit_codes": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "byte_identical": false,
+      "cells_identical": true,
+      "cell_line_count": 14,
+      "shas": [
+        "0ce7b957ae002f40",
+        "7a132af1ecf8bd5c",
+        "2e478c1ff17f6701",
+        "1c01b02f39b0d2f1",
+        "235c6456b1c69341",
+        "b3208b2b680ff9d1"
+      ],
+      "sizes": [
+        5208
+      ],
+      "total_counter_fields": 158,
+      "varying_counter_fields": {
+        "ref_destroy": [
+          "6",
+          "7"
+        ],
+        "slot_alloc": [
+          "3252",
+          "3255",
+          "3258",
+          "3267",
+          "3273",
+          "3279"
+        ],
+        "slot_destroyed": [
+          "3252",
+          "3255",
+          "3258",
+          "3267",
+          "3273",
+          "3279"
+        ],
+        "slot_return_carved": [
+          "84",
+          "85",
+          "86",
+          "89",
+          "91",
+          "93"
+        ]
+      },
+      "varying_field_count": 4,
+      "gated_all_zero": true,
+      "gated_values": {
+        "instances_alive": [
+          "0"
+        ],
+        "boundary": [
+          "0"
+        ],
+        "err_invalid_argument": [
+          "0"
+        ],
+        "owned_live": [
+          "0"
+        ],
+        "script_refs_held": [
+          "0"
+        ],
+        "conn_live": [
+          "0"
+        ],
+        "conn_handout_live": [
+          "0"
+        ],
+        "cb_held_live": [
+          "0"
+        ],
+        "pending_release": [
+          "0"
+        ]
+      },
+      "alloc_minus_3x_return_carved": [
+        3000
+      ],
+      "alloc_equals_destroyed": true,
+      "slot_alloc_values": [
+        3252,
+        3255,
+        3258,
+        3267,
+        3273,
+        3279
+      ],
+      "slot_return_carved_values": [
+        84,
+        85,
+        86,
+        89,
+        91,
+        93
+      ],
+      "ref_destroy_values": [
+        6,
+        7
+      ],
+      "ref_take_values": [
+        9
+      ],
+      "alloc_ref_destroy_pairs": [
+        [
+          3252,
+          6
+        ],
+        [
+          3255,
+          7
+        ],
+        [
+          3258,
+          7
+        ],
+        [
+          3267,
+          7
+        ],
+        [
+          3273,
+          6
+        ],
+        [
+          3279,
+          6
+        ]
+      ],
+      "ref_destroy_independent_of_alloc": false
+    },
+    "threaded_load": {
+      "runs": 6,
+      "exit_codes": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "byte_identical": false,
+      "cells_identical": false,
+      "cell_line_count": 4,
+      "shas": [
+        "cb0938b6d695fb38",
+        "2f02ba8200437d2b",
+        "cb0938b6d695fb38",
+        "2f02ba8200437d2b",
+        "2f02ba8200437d2b",
+        "2f02ba8200437d2b"
+      ],
+      "sizes": [
+        7594
+      ],
+      "total_counter_fields": 158,
+      "varying_counter_fields": {
+        "ref_destroy": [
+          "8",
+          "9"
+        ]
+      },
+      "varying_field_count": 1,
+      "gated_all_zero": true,
+      "gated_values": {
+        "instances_alive": [
+          "0"
+        ],
+        "boundary": [
+          "0"
+        ],
+        "err_invalid_argument": [
+          "0"
+        ],
+        "owned_live": [
+          "0"
+        ],
+        "script_refs_held": [
+          "0"
+        ],
+        "conn_live": [
+          "0"
+        ],
+        "conn_handout_live": [
+          "0"
+        ],
+        "cb_held_live": [
+          "0"
+        ],
+        "pending_release": [
+          "0"
+        ]
+      },
+      "alloc_minus_3x_return_carved": [
+        16870
+      ],
+      "alloc_equals_destroyed": true,
+      "slot_alloc_values": [
+        16879
+      ],
+      "slot_return_carved_values": [
+        3
+      ],
+      "ref_destroy_values": [
+        8,
+        9
+      ],
+      "ref_take_values": [
+        10
+      ],
+      "alloc_ref_destroy_pairs": [
+        [
+          16879,
+          8
+        ],
+        [
+          16879,
+          9
+        ]
+      ],
+      "ref_destroy_independent_of_alloc": true
+    },
+    "fileio_probe": {
+      "runs": 4,
+      "exit_codes": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "byte_identical": true,
+      "cells_identical": true,
+      "cell_line_count": 14,
+      "shas": [
+        "abdb74cee55bb108",
+        "abdb74cee55bb108",
+        "abdb74cee55bb108",
+        "abdb74cee55bb108"
+      ],
+      "sizes": [
+        5277
+      ],
+      "total_counter_fields": 158,
+      "varying_counter_fields": {},
+      "varying_field_count": 0,
+      "gated_all_zero": true,
+      "gated_values": {
+        "instances_alive": [
+          "0"
+        ],
+        "boundary": [
+          "0"
+        ],
+        "err_invalid_argument": [
+          "0"
+        ],
+        "owned_live": [
+          "0"
+        ],
+        "script_refs_held": [
+          "0"
+        ],
+        "conn_live": [
+          "0"
+        ],
+        "conn_handout_live": [
+          "0"
+        ],
+        "cb_held_live": [
+          "0"
+        ],
+        "pending_release": [
+          "0"
+        ]
+      },
+      "alloc_minus_3x_return_carved": [
+        1695
+      ],
+      "alloc_equals_destroyed": false,
+      "slot_alloc_values": [
+        2016
+      ],
+      "slot_return_carved_values": [
+        107
+      ],
+      "ref_destroy_values": [
+        17
+      ],
+      "ref_take_values": [
+        20
+      ],
+      "alloc_ref_destroy_pairs": [
+        [
+          2016,
+          17
+        ]
+      ],
+      "ref_destroy_independent_of_alloc": false
+    }
+  },
+  "csharp": {
+    "threaded_probe": {
+      "runs": 3,
+      "exit_codes": [
+        0,
+        0,
+        0
+      ],
+      "byte_identical": true,
+      "cells_identical": true,
+      "cell_line_count": 14,
+      "shas": [
+        "eb01919d65a88eaa",
+        "eb01919d65a88eaa",
+        "eb01919d65a88eaa"
+      ],
+      "sizes": [
+        1132
+      ],
+      "total_counter_fields": 0,
+      "varying_counter_fields": {},
+      "varying_field_count": 0
+    }
+  }
+}

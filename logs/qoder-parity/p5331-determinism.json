@@ -1,0 +1,72 @@
+{
+  "threaded_probe": {
+    "runs": 3,
+    "errors": [
+      null,
+      null,
+      null
+    ],
+    "byte_identical": false,
+    "cells_identical": true,
+    "varying_counter_fields": {
+      "ref_destroy": [
+        "6",
+        "7"
+      ],
+      "slot_alloc": [
+        "3264",
+        "3276",
+        "3279"
+      ],
+      "slot_destroyed": [
+        "3264",
+        "3276",
+        "3279"
+      ],
+      "slot_return_carved": [
+        "88",
+        "92",
+        "93"
+      ]
+    },
+    "varying_field_count": 4,
+    "total_counter_fields": 158,
+    "shas": [
+      "dd4a9062ea4b4276",
+      "e6761d147c772351",
+      "2e478c1ff17f6701"
+    ]
+  },
+  "threaded_load": {
+    "runs": 2,
+    "errors": [
+      null,
+      null
+    ],
+    "byte_identical": true,
+    "cells_identical": true,
+    "varying_counter_fields": {},
+    "varying_field_count": 0,
+    "total_counter_fields": 158,
+    "shas": [
+      "88aa273f4c078635",
+      "88aa273f4c078635"
+    ]
+  },
+  "fileio_probe": {
+    "runs": 2,
+    "errors": [
+      null,
+      null
+    ],
+    "byte_identical": true,
+    "cells_identical": true,
+    "varying_counter_fields": {},
+    "varying_field_count": 0,
+    "total_counter_fields": 158,
+    "shas": [
+      "abdb74cee55bb108",
+      "abdb74cee55bb108"
+    ]
+  }
+}

@@ -1,0 +1,41 @@
+threaded-probe: passed
+threaded-probe run 1: exit=0 error=None
+threaded-probe: passed
+threaded-probe run 2: exit=0 error=None
+threaded-probe: passed
+threaded-probe run 3: exit=0 error=None
+threaded-probe: passed
+threaded-probe run 4: exit=0 error=None
+threaded-probe: passed
+threaded-probe run 5: exit=0 error=None
+threaded-probe: passed
+threaded-probe run 6: exit=0 error=None
+threaded_probe byte_identical=False cells_identical=True varying=4/158 ['ref_destroy', 'slot_alloc', 'slot_destroyed', 'slot_return_carved']
+threaded-load: passed
+threaded-load run 1: exit=0 error=None
+threaded-load: passed
+threaded-load run 2: exit=0 error=None
+threaded-load: passed
+threaded-load run 3: exit=0 error=None
+threaded-load: passed
+threaded-load run 4: exit=0 error=None
+threaded-load: passed
+threaded-load run 5: exit=0 error=None
+threaded-load: passed
+threaded-load run 6: exit=0 error=None
+threaded_load byte_identical=False cells_identical=False varying=1/158 ['ref_destroy']
+fileio-probe: passed
+fileio-probe run 1: exit=0 error=None
+fileio-probe: passed
+fileio-probe run 2: exit=0 error=None
+fileio-probe: passed
+fileio-probe run 3: exit=0 error=None
+fileio-probe: passed
+fileio-probe run 4: exit=0 error=None
+fileio_probe byte_identical=True cells_identical=True varying=0/158 []
+csharp threaded_probe run 1: exit=0 seconds=0.4
+csharp threaded_probe run 2: exit=0 seconds=0.4
+csharp threaded_probe run 3: exit=0 seconds=0.3
+csharp threaded_probe byte_identical=True cells_identical=True
+WROTE p5331-determinism2.json
+WRAPPER_RC=0

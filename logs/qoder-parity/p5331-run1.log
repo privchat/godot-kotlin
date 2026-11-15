@@ -1,0 +1,2 @@
+RUN_RAISED: threaded-probe: missing success marker 'THR_RESULT failures=0'
+RUN_RC=0

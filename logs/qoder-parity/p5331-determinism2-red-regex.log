@@ -1,0 +1,10 @@
+threaded-probe: passed
+Traceback (most recent call last):
+  File "/Users/brian/projects/MMORPG/godot-kotlin/logs/qoder-parity/p5331-determinism2.py", line 133, in <module>
+    sys.exit(main())
+             ~~~~^^
+  File "/Users/brian/projects/MMORPG/godot-kotlin/logs/qoder-parity/p5331-determinism2.py", line 102, in main
+    exit_code = int(re.search(r"\[exit (-?\d+)\]\s*$", data.decode()).group(1))
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'group'
+WRAPPER_RC=1

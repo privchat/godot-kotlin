@@ -1,0 +1,12 @@
+threaded-probe: passed
+threaded-probe: passed
+threaded-probe: passed
+threaded_probe byte_identical=False cells_identical=True varying=4/158 ['ref_destroy', 'slot_alloc', 'slot_destroyed', 'slot_return_carved']
+threaded-load: passed
+threaded-load: passed
+threaded_load byte_identical=True cells_identical=True varying=0/158 []
+fileio-probe: passed
+fileio-probe: passed
+fileio_probe byte_identical=True cells_identical=True varying=0/158 []
+WROTE p5331-determinism.json
+WRAPPER_RC=0

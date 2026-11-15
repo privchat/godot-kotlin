@@ -1,0 +1,21 @@
+Godot Engine v4.8.beta2.mono.official.cafc17a19 - https://godotengine.org
+
+THR_BEGIN godot=4.8-beta2 (official)
+THR_ENUM invalid=true progress=true failed=true loaded=true
+THR_REQUEST ok=true
+THR_STATUS loaded=true value=true
+THR_PROGRESS size=1 value=1.0 loaded=true
+THR_FAIL the language's threaded collection did not answer the saved resource: non_null=true name=false
+THR_GET non_null=true name=false
+THR_AFTER status_invalid=true get_null=true
+THR_UNKNOWN status_invalid=true get_null=true
+THR_SPIN ok=true loaded=true got=true
+THR_SUB ok=true loaded=true got=true
+ERROR: Cannot open file 'user://thr_probe/missing.tres'.
+   at: load (scene/resources/resource_format_text.cpp:1404)
+ERROR: Failed loading resource: user://thr_probe/missing.tres.
+   at: _load (core/io/resource_loader.cpp:317)
+THR_MISSING ok=true failed=true get_null=true
+THR_CACHE cached=true ref=true ignore_distinct=true reuse_same=true requests=true
+THR_SCRIPT non_null=true requested=true loaded=true
+THR_RESULT failures=1
