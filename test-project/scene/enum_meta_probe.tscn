@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3 uid="uid://enummeta5319"]
+
+[ext_resource type="Script" path="res://scene/enum_meta_probe.gd" id="1"]
+
+[node name="EnumMetaProbe" type="Node2D" unique_id=1755319319]
+script = ExtResource("1")

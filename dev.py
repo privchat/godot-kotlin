@@ -8430,6 +8430,11 @@ PROBES = {
     # empty hint_string and no vararg flag, and the element values round-trip (sum/scale/total/tally, empty included);
     # the name-keyed Callable answers the published arity. The usage bits and the GDScript twin's shape are data.
     "container_meta_probe": "CONTAINER_META_RESULT failures=0",
+    # P5-319 (matrix 1.12): the enum parity cell, shared with the official C# reference run. A script `enum class`
+    # parameter and return publish INT(2) with hint=NONE/empty hint_string and no vararg flag, and the in-range ordinal
+    # round-trips (rank reads it, next advances wrapping at the end); the name-keyed Callable answers the published
+    # arity. The usage bits (Kotlin CLASS_IS_ENUM vs C# Default), class_name and the GDScript twin's shape are data.
+    "enum_meta_probe": "ENUM_META_RESULT failures=0",
     # P5-20 (matrix 6.11c): bound arguments reach Kotlin methods and closures, deferred and after the receiver died.
     "bind_probe": "BIND_RESULT failures=0",
     # P5-26 (matrix 1.5/1.6): a physics ray query (Dictionary answer) and a sprite animation, driven from Kotlin.
@@ -8537,6 +8542,12 @@ RELEASE_ERROR_LINES = {
     # printed. Expected 0 engine ERROR lines on the debug side (logs/development/container-meta-probe.log); the release
     # gate is set to 0 on that basis, product CI to confirm.
     "container_meta_probe": 0,
+    # P5-319 (matrix 1.12): every enum call here uses an in-range ordinal, which both the binding's enumArg
+    # (KotlinScriptMethods.kt:660-663) and C#'s ConvertTo<Posture> accept, so no INVALID_ARGUMENT or other engine ERROR
+    # line is printed. The out-of-range refusal (Kotlin only) is a source-level difference, not called here. Expected 0
+    # engine ERROR lines on the debug side (logs/development/enum-meta-probe.log); the release gate is set to 0 on that
+    # basis, product CI to confirm.
+    "enum_meta_probe": 0,
     "bind_probe": 4,
     "query_probe": 0,
     "stress_probe": 0,
@@ -9997,6 +10008,8 @@ def main():
         run_scene("member_meta_probe", "member-meta-probe", expected="MEMBER_META_RESULT failures=0")
         # P5-318 (matrix 1.10): the container-API parity cell, shared with the official C# reference run.
         run_scene("container_meta_probe", "container-meta-probe", expected="CONTAINER_META_RESULT failures=0")
+        # P5-319 (matrix 1.12): the enum parity cell, shared with the official C# reference run.
+        run_scene("enum_meta_probe", "enum-meta-probe", expected="ENUM_META_RESULT failures=0")
         run_scene("bind_probe", "bind-probe", expected="BIND_RESULT failures=0")
         run_scene("query_probe", "query-probe", expected="QUERY_RESULT failures=0")
         # P2-12: user code that leaves its own KotlinFormatLoader registered must not crash shutdown. The binding

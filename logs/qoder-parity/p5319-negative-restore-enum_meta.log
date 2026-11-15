@@ -1,0 +1,16 @@
+$ /Users/brian/projects/MMORPG/godot-kotlin-csharp-work/editor/Godot_mono.app/Contents/MacOS/Godot --headless --path /Users/brian/projects/MMORPG/godot-kotlin-csharp-work/project --quit-after 600 res://scene/enum_meta_probe.tscn
+Godot Engine v4.8.beta2.mono.official.cafc17a19 - https://godotengine.org
+
+ENUM_META_BEGIN godot=4.8-beta2 (official)
+ENUM_META_STATE call=script=EnumMetaStore label=enummeta
+ENUM_META_RANK arg_type=2 arg_hint=0 ret_type=2 ret_hint=0 flags=1 idle=0 guard=1 charge=2 twin=2
+ENUM_META_NEXT arg_type=2 arg_hint=0 ret_type=2 ret_hint=0 flags=1 n0=1 n1=2 n2=0 twin=0
+ENUM_META_PLAIN args=1 call=6
+ENUM_META_ARITY rank=1 next=1
+ENUM_META_HINTS hint_none=true hint_string_empty=true
+ENUM_META_USAGE rank_arg=6 rank_ret=6 next_arg=6 next_ret=6 plain_arg=6 plain_ret=6
+ENUM_META_CLASS rank_arg= rank_ret= next_arg= next_ret=
+ENUM_META_TWIN_TYPES rank_arg=2/0 next_arg=2/0
+ENUM_META_RESULT failures=0
+
+[exit 0]
