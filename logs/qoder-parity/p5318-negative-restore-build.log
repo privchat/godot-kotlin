@@ -1,0 +1,12 @@
+$ /usr/local/share/dotnet/dotnet build /Users/brian/projects/MMORPG/godot-kotlin-csharp-work/project/CSharpReference.csproj -c Debug
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  CSharpReference -> /Users/brian/projects/MMORPG/godot-kotlin-csharp-work/project/.godot/mono/temp/bin/Debug/CSharpReference.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:00.68
+
+[exit 0]

@@ -1,0 +1,48 @@
+// P5-318 — the C# side of the matrix 1.10 container-API parity cell. The shared driver container_meta_probe.gd loads
+// this class in the official .NET reference project exactly where the Kotlin project loads ContainerMetaStore.kt.
+// Every method crosses a container boundary through Godot.Collections.Array<T>/Dictionary<K,V>: the source generator
+// maps those to Variant ARRAY(28)/DICTIONARY(27) and hardcodes hint=PropertyHint.None(0)/hint_string="" for every
+// method arg/return (ScriptMethodsGenerator.cs:359-376, MarshalUtils.cs:81-84), the same shape Kotlin publishes for
+// List<T>/Map<K,V>. The trampoline bare-wraps an incoming untyped GDScript array (VariantUtils.ConvertToArray<T>,
+// Array.cs:1188-1193) and coerces each element on access (_to_int), so the round-trip values match Kotlin. A List<T>
+// parameter is NOT accepted here — ConvertManagedTypeToMarshalType has no List case and HasGodotCompatibleSignature
+// silently drops the whole method (MarshalUtils.cs:88-249, ExtensionMethods.cs:338-344); that direct-List capability
+// is Kotlin-only, recorded as the language difference.
+using Godot;
+using Godot.Collections;
+
+public partial class ContainerMetaStore : Node2D
+{
+    [Export] public string label = "containermeta";
+
+    public string kotlin_state() => "script=ContainerMetaStore label=" + label;
+
+    public long kotlin_sum(Array<long> items)
+    {
+        long total = 0;
+        foreach (long item in items) total += item;
+        return total;
+    }
+
+    public Array<long> kotlin_scale(Array<long> items, long factor)
+    {
+        var result = new Array<long>();
+        foreach (long item in items) result.Add(item * factor);
+        return result;
+    }
+
+    public long kotlin_total(Dictionary<string, long> values)
+    {
+        long total = 0;
+        foreach (var entry in values) total += entry.Value;
+        return total;
+    }
+
+    public Dictionary<string, long> kotlin_tally(Array<string> items)
+    {
+        var result = new Dictionary<string, long>();
+        foreach (string item in items)
+            result[item] = result.TryGetValue(item, out long previous) ? previous + 1 : 1;
+        return result;
+    }
+}

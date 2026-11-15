@@ -10,8 +10,8 @@
    parity/csharp-reference/, NuGet's package folder and the dotnet CLI home. NuGet restores only from the editor's own
    GodotSharp/Tools/nupkgs (a project nuget.config with <clear/>), so nothing is fetched from the network. The Kotlin
    side runs from test-project/ with the Kotlin/Native library exactly as `dev.py check` does.
-3. Shared probes: the ten GDScript drivers (lifecycle, physics_virtuals, query, game, null_slot, export_scalar,
-   export_object, method_meta, signal_meta, member_meta) are copied unchanged from test-project/scene/ except for the
+3. Shared probes: the eleven GDScript drivers (lifecycle, physics_virtuals, query, game, null_slot, export_scalar,
+   export_object, method_meta, signal_meta, member_meta, container_meta) are copied unchanged from test-project/scene/ except for the
    script paths (`res://scripts/<name>.kt` → `res://scripts/<Class>.cs`) and one never-executed line of probe_result.gd
    that names the Kotlin-only `KotlinScript` class (a GDScript parse error in a project without it). The criterion is the
    driver's own: `<PREFIX>_RESULT failures=0` and exit 0.
@@ -51,6 +51,7 @@ SCRIPTS = {
     "method_meta_store": "MethodMetaStore",
     "signal_meta_store": "SignalMetaStore",
     "member_meta_store": "MemberMetaStore",
+    "container_meta_store": "ContainerMetaStore",
 }
 # driver scene, Kotlin log name, printed-line prefix, quit-after frames (the values dev.py check uses)
 PROBES = [
@@ -88,6 +89,16 @@ PROBES = [
     # the engine's real named-property path (CSharpInstance::get csharp_script.cpp:1522-1582 / Kotlin siGet). The GDScript
     # twin's own native attribute answers are recorded as data, anchoring what the engine's native language publishes.
     ("member_meta_probe", "member-meta-probe", "MEMBER_META", 600),
+    # P5-318 (matrix 1.10): the container-API parity cell — a List<Long>/List<String> parameter and a List<Long>/
+    # Map<String,Long> return publish Variant ARRAY(28)/DICTIONARY(27) with hint=NONE(0)/empty hint_string and no vararg
+    # flag, and the element values round-trip (sum/scale/total/tally, the empty container included); the name-keyed
+    # Callable answers the published arity. These are shared assertions over Script.get_script_method_list /
+    # Callable.get_argument_count / Object.call. C# hardcodes the same hint=0/"" for every method arg/return
+    # (ScriptMethodsGenerator.cs:359-376) and bare-wraps the incoming untyped array (VariantUtils.ConvertToArray<T>); the
+    # per-argument/return usage bits and the GDScript twin's published shape are recorded as data. The declared source
+    # type is the language difference: Kotlin takes List<T>/Map<K,V> directly, C# silently drops a List<T> method
+    # (MarshalUtils.cs:88-249 + ExtensionMethods.cs:338-344) and must use Godot.Collections containers.
+    ("container_meta_probe", "container-meta-probe", "CONTAINER_META", 600),
 ]
 EXTRA_SCENES = ["room_a.tscn", "room_b.tscn"]
 

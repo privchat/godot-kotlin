@@ -8425,6 +8425,11 @@ PROBES = {
     # name read as an attribute yields a valid Callable whose arity comes from the method list (0 and 2) and calls
     # through; a signal name yields a Signal; a declared @Export property still reads its value. The twin anchors data.
     "member_meta_probe": "MEMBER_META_RESULT failures=0",
+    # P5-318 (matrix 1.10): the container-API parity cell, shared with the official C# reference run. A List<Long>/
+    # List<String> parameter and a List<Long>/Map<String,Long> return publish ARRAY(28)/DICTIONARY(27) with hint=NONE/
+    # empty hint_string and no vararg flag, and the element values round-trip (sum/scale/total/tally, empty included);
+    # the name-keyed Callable answers the published arity. The usage bits and the GDScript twin's shape are data.
+    "container_meta_probe": "CONTAINER_META_RESULT failures=0",
     # P5-20 (matrix 6.11c): bound arguments reach Kotlin methods and closures, deferred and after the receiver died.
     "bind_probe": "BIND_RESULT failures=0",
     # P5-26 (matrix 1.5/1.6): a physics ray query (Dictionary answer) and a sprite animation, driven from Kotlin.
@@ -8527,6 +8532,11 @@ RELEASE_ERROR_LINES = {
     # never falls through to an "Invalid get index" error; both Callable calls succeed. Expected 0 engine ERROR lines
     # on the debug side (logs/development/member-meta-probe.log); the release gate is set to 0 on that basis.
     "member_meta_probe": 0,
+    # P5-318 (matrix 1.10): every container call here succeeds on the Kotlin side — the binding accepts the untyped
+    # incoming GDScript array/dictionary and walks its elements — so no INVALID_ARGUMENT or other engine ERROR line is
+    # printed. Expected 0 engine ERROR lines on the debug side (logs/development/container-meta-probe.log); the release
+    # gate is set to 0 on that basis, product CI to confirm.
+    "container_meta_probe": 0,
     "bind_probe": 4,
     "query_probe": 0,
     "stress_probe": 0,
@@ -9985,6 +9995,8 @@ def main():
         run_scene("signal_meta_probe", "signal-meta-probe", expected="SIGNAL_META_RESULT failures=0")
         # P5-317 (matrix 2.14): the property-form handle parity cell, shared with the official C# reference run.
         run_scene("member_meta_probe", "member-meta-probe", expected="MEMBER_META_RESULT failures=0")
+        # P5-318 (matrix 1.10): the container-API parity cell, shared with the official C# reference run.
+        run_scene("container_meta_probe", "container-meta-probe", expected="CONTAINER_META_RESULT failures=0")
         run_scene("bind_probe", "bind-probe", expected="BIND_RESULT failures=0")
         run_scene("query_probe", "query-probe", expected="QUERY_RESULT failures=0")
         # P2-12: user code that leaves its own KotlinFormatLoader registered must not crash shutdown. The binding

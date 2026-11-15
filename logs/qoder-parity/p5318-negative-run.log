@@ -1,0 +1,17 @@
+$ /Users/brian/projects/MMORPG/godot-kotlin-csharp-work/editor/Godot_mono.app/Contents/MacOS/Godot --headless --path /Users/brian/projects/MMORPG/godot-kotlin-csharp-work/project --quit-after 600 res://scene/container_meta_probe.tscn
+Godot Engine v4.8.beta2.mono.official.cafc17a19 - https://godotengine.org
+
+CONTAINER_META_BEGIN godot=4.8-beta2 (official)
+CONTAINER_META_STATE call=script=ContainerMetaStore label=containermeta
+CONTAINER_META_FAIL kotlin_sum([1,2,3])=9 want=6
+CONTAINER_META_SUM arg_type=28 arg_hint=0 ret_type=2 ret_hint=0 flags=1 call=9 empty=0 twin=6
+CONTAINER_META_SCALE arg0_type=28 arg0_hint=0 arg1_type=2 ret_type=28 ret_hint=0 flags=1 call=[2, 4, 6] empty=[] twin=[2, 4, 6]
+CONTAINER_META_TOTAL arg_type=27 arg_hint=0 ret_type=2 ret_hint=0 flags=1 call=42 empty=0 twin=42
+CONTAINER_META_TALLY arg_type=28 arg_hint=0 ret_type=27 ret_hint=0 flags=1 call_size=3 a=3 b=2 c=1 empty_size=0 twin_size=3
+CONTAINER_META_ARITY scale=2
+CONTAINER_META_HINTS hint_none=true hint_string_empty=true
+CONTAINER_META_USAGE sum_arg=6 scale_arg0=6 scale_arg1=6 total_arg=6 tally_arg=6 sum_ret=6 scale_ret=6 total_ret=6 tally_ret=6
+CONTAINER_META_TWIN_TYPES sum_arg=28/0 scale_arg0=28/0 total_arg=27/0 tally_arg=28/0
+CONTAINER_META_RESULT failures=1
+
+[exit 1]
