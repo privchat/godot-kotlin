@@ -10,10 +10,10 @@
    parity/csharp-reference/, NuGet's package folder and the dotnet CLI home. NuGet restores only from the editor's own
    GodotSharp/Tools/nupkgs (a project nuget.config with <clear/>), so nothing is fetched from the network. The Kotlin
    side runs from test-project/ with the Kotlin/Native library exactly as `dev.py check` does.
-3. Shared probes: the thirteen GDScript drivers (lifecycle, physics_virtuals, query, game, null_slot, export_scalar,
-   export_object, method_meta, signal_meta, member_meta, container_meta, enum_meta, math_meta) are copied unchanged
-   from test-project/scene/ except for the script paths (`res://scripts/<name>.kt` → `res://scripts/<Class>.cs`) and
-   one never-executed line of probe_result.gd that names the Kotlin-only `KotlinScript` class (a GDScript parse error
+3. Shared probes: the fourteen GDScript drivers (lifecycle, physics_virtuals, query, game, null_slot, export_scalar,
+   export_object, method_meta, signal_meta, member_meta, container_meta, enum_meta, math_meta, bind_meta) are copied
+   unchanged from test-project/scene/ except for the script paths (`res://scripts/<name>.kt` → `res://scripts/<Class>.cs`)
+   and one never-executed line of probe_result.gd that names the Kotlin-only `KotlinScript` class (a GDScript parse error
    in a project without it). The criterion is the driver's own: `<PREFIX>_RESULT failures=0` and exit 0.
 4. Comparison: every line the driver prints with its prefix is compared between the C# run and a Kotlin run of the
    same driver made in this invocation; equal and different lines are both recorded.
@@ -54,6 +54,7 @@ SCRIPTS = {
     "container_meta_store": "ContainerMetaStore",
     "enum_meta_store": "EnumMetaStore",
     "math_meta_store": "MathMetaStore",
+    "bind_meta_store": "BindMetaStore",
 }
 # driver scene, Kotlin log name, printed-line prefix, quit-after frames (the values dev.py check uses)
 PROBES = [
@@ -120,6 +121,29 @@ PROBES = [
     # class_name (empty on both sides) and the GDScript twin's published shape are recorded as data. Every call is
     # well-typed, so neither side errors; the wrong-type refusal is math_probe E's cell, not this driver's.
     ("math_meta_probe", "math-meta-probe", "MATH_META", 600),
+    # P5-321 (matrix 6.11): the bind / connect-flag parity cell — a fully bound one-argument Callable answers remaining
+    # arity 0, bound count 1, calls through to 42 and is_valid(); a signal connected to a bound method delivers the
+    # caller's amount first and the two bound tails after it; the four connect flags read back bit for bit;
+    # CONNECT_ONE_SHOT fires once and drops the connection; call_deferred and CONNECT_DEFERRED deliver nothing in the
+    # emitting frame and the same values later; a freed receiver makes the bound Callable invalid with arity 0 and the
+    # engine drops its connection; and a CONNECT_PERSIST connection survives PackedScene.pack / ResourceSaver.save /
+    # free / load / instantiate with its persist bit, its method and its two bound arguments while the connection
+    # without that bit does not come back. These are shared assertions over the engine's own Callable and Object
+    # channels: CallableCustomBind::call appends the binds after the caller's arguments
+    # (core/variant/callable_bind.cpp:141-150), get_argument_count subtracts them (:94-100) and
+    # get_bound_arguments_count adds them (:102-104); the flag values are core/object/object.h:356-359; ONE_SHOT
+    # disconnects after the call (core/object/object.cpp:1303-1312), DEFERRED pushes to the MessageQueue (:1361-1362);
+    # a freed object disconnects everything aimed at it (:2419-2427) so Callable::is_valid answers false
+    # (core/variant/callable.cpp:150-155); SceneState keeps only CONNECT_PERSIST connections
+    # (scene/resources/packed_scene.cpp:1241), stores the bind tail (:1255-1266, :1399-1404) and rebuilds it on
+    # instantiate (:747-763). The remaining arity is asked of the script instance on both sides
+    # (CSharpInstance::get_method_argument_count modules/mono/csharp_script.cpp:1736-1762 / Kotlin siGetMethodArgumentCount
+    # KotlinScript.kt:1767-1787). The text writer's omission of `flags=` for a plain CONNECT_PERSIST connection
+    # (scene/resources/resource_format_text.cpp:1824-1827, reader default :337) and the GDScript twin's bound method and
+    # bound lambda are recorded as data. The Kotlin-closure face of 6.11(c) and the interrupted-emission cases E/F stay
+    # in the Kotlin-only bind_probe: a throwing handler prints engine ERROR lines and C# reports an exception
+    # differently, so neither is a shared cell.
+    ("bind_meta_probe", "bind-meta-probe", "BIND_META", 600),
 ]
 EXTRA_SCENES = ["room_a.tscn", "room_b.tscn"]
 

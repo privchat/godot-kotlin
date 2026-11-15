@@ -1,0 +1,147 @@
+{
+  "green_assembly_sha256": "35b049f8d5521aaefa1b61b64911d1bdaa4c3ffea259118e3a39caf6ead3c867",
+  "cs_baseline_sha256": "65cbb0fca0e50a1742f43a5f6be56c2344d1f4e4439d31016426cc65a6ad6f9a",
+  "cs_negative_build": {
+    "log": "p5321-negative-build.log",
+    "exit": 0,
+    "seconds": 0.7,
+    "errors": 0,
+    "warnings": 0,
+    "assembly_sha256": "d94c7011aacc27b324c69c75b77e01baf103766fcb3d82a0f24992566b9ed3ae"
+  },
+  "cs_negative_run": {
+    "log": "p5321-negative-run.log",
+    "exit": 1,
+    "seconds": 0.3,
+    "cells": [
+      "BIND_META_BEGIN godot=4.8-beta2 (official)",
+      "BIND_META_STATE script=BindMetaStore label=bindmeta",
+      "BIND_META_RELAY relay=1",
+      "BIND_META_FAIL bound call()=63 want=42",
+      "BIND_META_BIND plain_args=1 bound_args=0 bound_count=1 call=63 valid=true",
+      "BIND_META_DELIVER log=5:tag:7",
+      "BIND_META_FLAGS plain=0 deferred=1 persist=2 one_shot=4",
+      "BIND_META_ONE_SHOT log=3:once:1 left=0",
+      "BIND_META_DEFERRED call_now= signal_now= after=1:later:9|2:def:8",
+      "BIND_META_FREED valid=false args=0 left=0 log=",
+      "BIND_META_SAVED conns=1 binds=1 flags_attr=false",
+      "BIND_META_PERSIST conns=1 flags=34 method=kotlin_on_ping bound=2 after=5:saved:3 helper=",
+      "BIND_META_TWIN plain_args=1 plain=42 lambda=5:twin:7",
+      "BIND_META_RESULT failures=1"
+    ],
+    "fails": [
+      "BIND_META_FAIL bound call()=63 want=42"
+    ],
+    "engine_errors": [],
+    "crash_signature": false
+  },
+  "cs_negative_fail_line": "BIND_META_FAIL bound call()=63 want=42",
+  "cs_restore_build": {
+    "log": "p5321-negative-restore-build.log",
+    "exit": 0,
+    "seconds": 0.7,
+    "errors": 0,
+    "warnings": 0,
+    "assembly_sha256": "35b049f8d5521aaefa1b61b64911d1bdaa4c3ffea259118e3a39caf6ead3c867"
+  },
+  "cs_restore_run": {
+    "log": "p5321-negative-restore-run.log",
+    "exit": 0,
+    "seconds": 0.3,
+    "cells": [
+      "BIND_META_BEGIN godot=4.8-beta2 (official)",
+      "BIND_META_STATE script=BindMetaStore label=bindmeta",
+      "BIND_META_RELAY relay=1",
+      "BIND_META_BIND plain_args=1 bound_args=0 bound_count=1 call=42 valid=true",
+      "BIND_META_DELIVER log=5:tag:7",
+      "BIND_META_FLAGS plain=0 deferred=1 persist=2 one_shot=4",
+      "BIND_META_ONE_SHOT log=3:once:1 left=0",
+      "BIND_META_DEFERRED call_now= signal_now= after=1:later:9|2:def:8",
+      "BIND_META_FREED valid=false args=0 left=0 log=",
+      "BIND_META_SAVED conns=1 binds=1 flags_attr=false",
+      "BIND_META_PERSIST conns=1 flags=34 method=kotlin_on_ping bound=2 after=5:saved:3 helper=",
+      "BIND_META_TWIN plain_args=1 plain=42 lambda=5:twin:7",
+      "BIND_META_RESULT failures=0"
+    ],
+    "fails": [],
+    "engine_errors": [],
+    "crash_signature": false
+  },
+  "cs_restore_log_identical": true,
+  "cs_restored_sha256": "65cbb0fca0e50a1742f43a5f6be56c2344d1f4e4439d31016426cc65a6ad6f9a",
+  "kt_baseline_sha256": "17efadde1e139adde33d6da54ba994d3e3eb9dd557d3873918649cc8a601241c",
+  "kt_negative_build": {
+    "log": "p5321-kt-negative.log",
+    "build_hash": "88890365f9d183d9"
+  },
+  "kt_negative_run": {
+    "log": "p5321-kt-negative-scene.log",
+    "run_scene_error": "bind-meta-probe: exit 1; see /Users/brian/projects/MMORPG/godot-kotlin/logs/development/bind-meta-probe.log",
+    "cells": [
+      "BIND_META_BEGIN godot=4.8-beta2 (official)",
+      "BIND_META_STATE script=BindMetaStore label=bindmeta",
+      "BIND_META_RELAY relay=0",
+      "BIND_META_FAIL bound call()=63 want=42",
+      "BIND_META_BIND plain_args=1 bound_args=0 bound_count=1 call=63 valid=true",
+      "BIND_META_DELIVER log=5:tag:7",
+      "BIND_META_FLAGS plain=0 deferred=1 persist=2 one_shot=4",
+      "BIND_META_ONE_SHOT log=3:once:1 left=0",
+      "BIND_META_DEFERRED call_now= signal_now= after=1:later:9|2:def:8",
+      "BIND_META_FREED valid=false args=0 left=0 log=",
+      "BIND_META_SAVED conns=1 binds=1 flags_attr=false",
+      "BIND_META_PERSIST conns=1 flags=34 method=kotlin_on_ping bound=2 after=5:saved:3 helper=",
+      "BIND_META_TWIN plain_args=1 plain=42 lambda=5:twin:7",
+      "BIND_META_RESULT failures=1"
+    ],
+    "fails": [
+      "BIND_META_FAIL bound call()=63 want=42"
+    ],
+    "engine_errors": [],
+    "crash_signature": false,
+    "development_exit": "1",
+    "ledger": {
+      "instances_alive": 0,
+      "boundary": 0,
+      "err_invalid_argument": 0
+    },
+    "scene_log_bytes": 5079
+  },
+  "kt_negative_fail_line": "BIND_META_FAIL bound call()=63 want=42",
+  "kt_restore_build": {
+    "log": "p5321-kt-restore.log",
+    "build_hash": "b10d16aa84537e0f"
+  },
+  "kt_restore_run": {
+    "log": "p5321-kt-restore-scene.log",
+    "run_scene_error": null,
+    "cells": [
+      "BIND_META_BEGIN godot=4.8-beta2 (official)",
+      "BIND_META_STATE script=BindMetaStore label=bindmeta",
+      "BIND_META_RELAY relay=0",
+      "BIND_META_BIND plain_args=1 bound_args=0 bound_count=1 call=42 valid=true",
+      "BIND_META_DELIVER log=5:tag:7",
+      "BIND_META_FLAGS plain=0 deferred=1 persist=2 one_shot=4",
+      "BIND_META_ONE_SHOT log=3:once:1 left=0",
+      "BIND_META_DEFERRED call_now= signal_now= after=1:later:9|2:def:8",
+      "BIND_META_FREED valid=false args=0 left=0 log=",
+      "BIND_META_SAVED conns=1 binds=1 flags_attr=false",
+      "BIND_META_PERSIST conns=1 flags=34 method=kotlin_on_ping bound=2 after=5:saved:3 helper=",
+      "BIND_META_TWIN plain_args=1 plain=42 lambda=5:twin:7",
+      "BIND_META_RESULT failures=0"
+    ],
+    "fails": [],
+    "engine_errors": [],
+    "crash_signature": false,
+    "development_exit": "0",
+    "ledger": {
+      "instances_alive": 0,
+      "boundary": 0,
+      "err_invalid_argument": 0
+    },
+    "scene_log_bytes": 5040
+  },
+  "kt_restore_log_identical": true,
+  "kt_restored_sha256": "17efadde1e139adde33d6da54ba994d3e3eb9dd557d3873918649cc8a601241c",
+  "kt_mirrors_equal": true,
+  "passed": true
+}

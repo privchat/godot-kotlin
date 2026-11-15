@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3 uid="uid://bindmeta5321"]
+
+[ext_resource type="Script" path="res://scene/bind_meta_probe.gd" id="1"]
+
+[node name="BindMetaProbe" type="Node2D" unique_id=1755321321]
+script = ExtResource("1")

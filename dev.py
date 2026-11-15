@@ -8441,6 +8441,12 @@ PROBES = {
     # a non-symmetric basis so a transposed apply answers a different vector. The name-keyed Callable answers the
     # published arity. The usage bits, class_name and the GDScript twin's shape are data.
     "math_meta_probe": "MATH_META_RESULT failures=0",
+    # P5-321 (matrix 6.11): the bind/connect-flag parity cell, shared with the official C# reference run. A fully bound
+    # Callable answers the remaining arity and the bound count and calls through; a bound signal handler receives the
+    # caller's argument first and the tail after it; the four connect flags read back bit for bit; ONE_SHOT fires once;
+    # DEFERRED and call_deferred deliver a frame later; a freed receiver invalidates the callable and drops the
+    # connection; a CONNECT_PERSIST connection survives pack/save/free/load/instantiate with its bind tail.
+    "bind_meta_probe": "BIND_META_RESULT failures=0",
     # P5-20 (matrix 6.11c): bound arguments reach Kotlin methods and closures, deferred and after the receiver died.
     "bind_probe": "BIND_RESULT failures=0",
     # P5-26 (matrix 1.5/1.6): a physics ray query (Dictionary answer) and a sprite animation, driven from Kotlin.
@@ -8560,6 +8566,13 @@ RELEASE_ERROR_LINES = {
     # math_probe E, not called here. Expected 0 engine ERROR lines on the debug side
     # (logs/development/math-meta-probe.log); the release gate is set to 0 on that basis, product CI to confirm.
     "math_meta_probe": 0,
+    # P5-321 (matrix 6.11): every connect uses a method the script really publishes with the arity the bind tail leaves,
+    # every emission is well-typed, and the freed-receiver cell lets the engine drop the connection in ~Object
+    # (core/object/object.cpp:2419-2427) instead of calling a dead callable, so no INVALID_ARGUMENT, no
+    # "Error calling from signal" and no other engine ERROR line is printed. The interrupted-emission cases that do
+    # print errors stay in bind_probe (4 lines), not here. Expected 0 engine ERROR lines on the debug side
+    # (logs/development/bind-meta-probe.log); the release gate is set to 0 on that basis, product CI to confirm.
+    "bind_meta_probe": 0,
     "bind_probe": 4,
     "query_probe": 0,
     "stress_probe": 0,
@@ -10024,6 +10037,8 @@ def main():
         run_scene("enum_meta_probe", "enum-meta-probe", expected="ENUM_META_RESULT failures=0")
         # P5-320 (matrix 1.4): the builtin-math-struct parity cell, shared with the official C# reference run.
         run_scene("math_meta_probe", "math-meta-probe", expected="MATH_META_RESULT failures=0")
+        # P5-321 (matrix 6.11): the bind/connect-flag parity cell, shared with the official C# reference run.
+        run_scene("bind_meta_probe", "bind-meta-probe", expected="BIND_META_RESULT failures=0")
         run_scene("bind_probe", "bind-probe", expected="BIND_RESULT failures=0")
         run_scene("query_probe", "query-probe", expected="QUERY_RESULT failures=0")
         # P2-12: user code that leaves its own KotlinFormatLoader registered must not crash shutdown. The binding

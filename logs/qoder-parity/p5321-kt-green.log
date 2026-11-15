@@ -1,0 +1,3 @@
+bind-meta-probe: passed
+BIND_META_KT_GREEN rc=0
+EXIT=0
