@@ -1,0 +1,36 @@
+reported classes=1058  listed members before=21107 after=21107
+appeared=0  vanished=0
+typedarray answers/properties in the dump over those classes=302 ({'method': 245, 'property': 57})
+distinct element spellings=60
+class split={'a': 205, 'b': 15, 'c': 82}
+  ('a', 'generated'): 172
+  ('a', 'skipped'): 33
+  ('b', 'generated'): 14
+  ('b', 'skipped'): 1
+  ('c', 'generated'): 81
+  ('c', 'skipped'): 1
+generated typedarray face=267
+  a-class generated=172  moved this batch=166  still erased=6
+  b-class generated=14  moved this batch=0  still erased=14
+  c-class generated=81  moved this batch=0  still erased=81
+moved=166 ({'method': 135, 'property': 31})  distinct elements=17
+moved is a subset of the dump rows: True
+a-class generated already typed before this batch=6
+  GLTFObjectModelProperty.json_pointers element=PackedStringArray kotlin=var GLTFObjectModelProperty.jsonPointers: List<List<String>>
+  GLTFState.buffers element=PackedByteArray kotlin=var GLTFState.buffers: List<List<Long>>
+  GraphEdit.connections element=Dictionary kotlin=var GraphEdit.connections: List<godot.scripting.GraphConnection>
+  NavigationMeshSourceGeometryData2D.obstruction_outlines element=PackedVector2Array kotlin=var NavigationMeshSourceGeometryData2D.obstructionOutlines: List<List<godot.scripting.Vector2>>
+  NavigationMeshSourceGeometryData2D.traversable_outlines element=PackedVector2Array kotlin=var NavigationMeshSourceGeometryData2D.traversableOutlines: List<List<godot.scripting.Vector2>>
+  OggPacketSequence.packet_data element=Array kotlin=var OggPacketSequence.packetData: List<List<Any?>>
+a-class skipped reasons: {'virtual (an override, not a call)': 33}
+b-class generated elements: {'StringName': 14}
+c-class generated=81 distinct object element classes=42 all are dump classes=True
+moved element distribution: {'RID': 41, 'Dictionary': 35, 'Vector2i': 15, 'String': 14, 'PackedVector2Array': 12, 'int': 11, 'NodePath': 11, 'Vector3i': 9, 'Plane': 4, 'Transform3D': 4, 'Array': 3, 'Projection': 2, 'Vector2': 1, 'PackedStringArray': 1, 'Vector3': 1, 'PackedByteArray': 1, 'Rect2': 1}
+distribution sum: 166
+totals before: {'classes': 1058, 'membersListed': 21107, 'methodsTotal': 16837, 'methodsGenerated': 15700, 'methodsCoveredByProperty': 0, 'methodsSkipped': 1137, 'propertiesTotal': 4270, 'propertiesGenerated': 4264, 'propertiesSkipped': 6}
+totals after : {'classes': 1058, 'membersListed': 21107, 'methodsTotal': 16837, 'methodsGenerated': 15700, 'methodsCoveredByProperty': 0, 'methodsSkipped': 1137, 'propertiesTotal': 4270, 'propertiesGenerated': 4264, 'propertiesSkipped': 6}
+totals identical: True
+manifest before: 98f06305ff96ca3e after: 5da69a8ee7317238
+handWrittenHashesChecked: 43
+fields changed besides kotlin: []
+CENSUS_RC=0

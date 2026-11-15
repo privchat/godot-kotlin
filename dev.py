@@ -3678,7 +3678,9 @@ def coverage_generated_manifest(directory=GENERATED_API):
 # P5-299 — the properties whose dump declaration disagrees with their own accessor. C# takes the type from
 # the accessor (`modules/mono/editor/bindings_generator.cpp:2732`); these 56 are the ones the pinned 4.8-beta2
 # dump lets through, each pinned to the Kotlin type the accessor answers. Enumerated one by one, not counted.
-# P5-301 appends the 20 whose refusal was ownership rather than type: 76 in total.
+# P5-301 appends the 20 whose refusal was ownership rather than type and P5-302 the 4 it left: 80 in total.
+# P5-332 advances 12 of the 56 from `List<Any?>` to the element type their accessor's typed array answers;
+# `typed_array_member_problems` names all 166 members that batch moved and pins each one's reader.
 ACCESSOR_TYPE_GENERATED = {
     ("AnimatedSprite2D", "autoplay"): "var AnimatedSprite2D.autoplay: String",
     ("AnimatedSprite3D", "autoplay"): "var AnimatedSprite3D.autoplay: String",
@@ -3686,21 +3688,21 @@ ACCESSOR_TYPE_GENERATED = {
     ("BoneAttachment3D", "bone_name"): "var BoneAttachment3D.boneName: String",
     ("Camera2D", "custom_viewport"): "var Camera2D.customViewport: Node?",
     ("CanvasLayer", "custom_viewport"): "var CanvasLayer.customViewport: Node?",
-    ("CodeEdit", "code_completion_prefixes"): "var CodeEdit.codeCompletionPrefixes: List<Any?>",
-    ("CodeEdit", "delimiter_comments"): "var CodeEdit.delimiterComments: List<Any?>",
-    ("CodeEdit", "delimiter_strings"): "var CodeEdit.delimiterStrings: List<Any?>",
-    ("CodeEdit", "indent_automatic_prefixes"): "var CodeEdit.indentAutomaticPrefixes: List<Any?>",
-    ("CodeEdit", "line_length_guidelines"): "var CodeEdit.lineLengthGuidelines: List<Any?>",
+    ("CodeEdit", "code_completion_prefixes"): "var CodeEdit.codeCompletionPrefixes: List<String>",
+    ("CodeEdit", "delimiter_comments"): "var CodeEdit.delimiterComments: List<String>",
+    ("CodeEdit", "delimiter_strings"): "var CodeEdit.delimiterStrings: List<String>",
+    ("CodeEdit", "indent_automatic_prefixes"): "var CodeEdit.indentAutomaticPrefixes: List<String>",
+    ("CodeEdit", "line_length_guidelines"): "var CodeEdit.lineLengthGuidelines: List<Long>",
     ("Control", "shortcut_context"): "var Control.shortcutContext: Node?",
     ("Control", "theme_type_variation"): "var Control.themeTypeVariation: StringName",
     ("ConvexPolygonShape3D", "points"): "var ConvexPolygonShape3D.points: List<godot.scripting.Vector3>",
     ("GLTFObjectModelProperty", "json_pointers"): "var GLTFObjectModelProperty.jsonPointers: List<List<String>>",
-    ("GLTFObjectModelProperty", "node_paths"): "var GLTFObjectModelProperty.nodePaths: List<Any?>",
-    ("GLTFSkeleton", "unique_names"): "var GLTFSkeleton.uniqueNames: List<Any?>",
-    ("GLTFSkin", "inverse_binds"): "var GLTFSkin.inverseBinds: List<Any?>",
+    ("GLTFObjectModelProperty", "node_paths"): "var GLTFObjectModelProperty.nodePaths: List<godot.scripting.NodePath>",
+    ("GLTFSkeleton", "unique_names"): "var GLTFSkeleton.uniqueNames: List<String>",
+    ("GLTFSkin", "inverse_binds"): "var GLTFSkin.inverseBinds: List<godot.scripting.Transform3D>",
     ("GLTFState", "buffers"): "var GLTFState.buffers: List<List<Long>>",
-    ("GLTFState", "unique_animation_names"): "var GLTFState.uniqueAnimationNames: List<Any?>",
-    ("GLTFState", "unique_names"): "var GLTFState.uniqueNames: List<Any?>",
+    ("GLTFState", "unique_animation_names"): "var GLTFState.uniqueAnimationNames: List<String>",
+    ("GLTFState", "unique_names"): "var GLTFState.uniqueNames: List<String>",
     ("NavigationMesh", "geometry_source_group_name"): "var NavigationMesh.geometrySourceGroupName: StringName",
     ("NavigationMeshSourceGeometryData2D", "obstruction_outlines"): "var NavigationMeshSourceGeometryData2D.obstructionOutlines: List<List<godot.scripting.Vector2>>",
     ("NavigationMeshSourceGeometryData2D", "traversable_outlines"): "var NavigationMeshSourceGeometryData2D.traversableOutlines: List<List<godot.scripting.Vector2>>",
@@ -3710,8 +3712,8 @@ ACCESSOR_TYPE_GENERATED = {
     ("OpenXRCompositionLayer", "layer_viewport"): "var OpenXRCompositionLayer.layerViewport: SubViewport?",
     ("OpenXRMarkerTracker", "bounds_size"): "var OpenXRMarkerTracker.boundsSize: godot.scripting.Vector2",
     ("OpenXRPlaneTracker", "bounds_size"): "var OpenXRPlaneTracker.boundsSize: godot.scripting.Vector2",
-    ("PhysicsTestMotionParameters2D", "exclude_objects"): "var PhysicsTestMotionParameters2D.excludeObjects: List<Any?>",
-    ("PhysicsTestMotionParameters3D", "exclude_objects"): "var PhysicsTestMotionParameters3D.excludeObjects: List<Any?>",
+    ("PhysicsTestMotionParameters2D", "exclude_objects"): "var PhysicsTestMotionParameters2D.excludeObjects: List<Long>",
+    ("PhysicsTestMotionParameters3D", "exclude_objects"): "var PhysicsTestMotionParameters3D.excludeObjects: List<Long>",
     ("RegExMatch", "strings"): "val RegExMatch.strings: List<String>",
     ("RenderSceneBuffersConfiguration", "fsr_sharpness"): "var RenderSceneBuffersConfiguration.fsrSharpness: Double",
     ("RenderSceneBuffersConfiguration", "texture_mipmap_bias"): "var RenderSceneBuffersConfiguration.textureMipmapBias: Double",
@@ -3920,13 +3922,20 @@ def accessor_method_problems(report):
     # baselines by refusal reason, and `refcounted_property_problems` / `callable_object_property_problems` assert
     # each one's new spelling, element type and owner read — a named handover between layers, not a hole in the pin.
     unlocked = set(refcounted_property_unlocked()) | set(callable_object_property_unlocked())
+    # P5-332 changed the element declaration of 31 already-generated properties (and 135 methods). No status moves,
+    # so the totals below are untouched and this exemption is deliberately separate from `unlocked`. It is keyed to
+    # the pin, not to "anything that moved": a member is exempt only when P5-332 names it AND it currently declares
+    # the pinned spelling, so an unrelated property edit still trips this freeze and a named one that reverted does
+    # too. `typed_array_member_problems` separately asserts the moved set is exactly the named 166.
+    typed_moved = {key for key in typed_array_member_moved(report) & set(TYPED_ARRAY_MEMBER_SPELLINGS)
+                   if listed.get(key, {}).get("kotlin") == TYPED_ARRAY_MEMBER_SPELLINGS[key][0]}
     for key, member in sorted(was.items()):
         if key[1] != "property":
             continue
         now = listed.get(key)
         if now is None:
             problems.append(f"{key[0]}.{key[2]}: the property is no longer listed")
-        elif (key[0], key[2]) in unlocked:
+        elif (key[0], key[2]) in unlocked or key in typed_moved:
             continue
         elif (now["status"], now["reason"], now["kotlin"], now["signature"]) != (
                 member["status"], member["reason"], member["kotlin"], member["signature"]):
@@ -4169,6 +4178,263 @@ def callable_object_property_problems(report):
             if (member["kind"] == "property" and member["status"] == "skipped"
                     and (member["reason"] or "") in CALLABLE_OBJECT_PROPERTY_REASONS):
                 problems.append(f"{entry['name']}.{member['name']}: still refused — the ambient owner reads it")
+    return problems
+
+
+# P5-332 — the typed-array answers that now declare their element. C# emits `Godot.Collections.Array<T>` for every
+# `typedarray::T` the dump declares (`modules/mono/editor/bindings_generator.cpp:5012-5020`, appended to the property
+# type at `:2785`); this binding erased 166 of them to `List<Any?>`, so every caller had to cast each element by hand.
+# The moved set is enumerated from the archived before-report by comparing declarations, not sampled: a 167th member
+# cannot move unnoticed and a named one cannot quietly revert. Each entry pins the new spelling read out of the
+# after-report and the reader read out of the emitted bytes — a declaration the read does not check is the failure
+# this catches, and the three reader counts are the element census (149 value, 14 packed row, 3 untyped row).
+#
+# Only the element kinds the read path can actually produce are declared. A `StringName` answers text
+# (GodotContainers.kt:987-988), an object answers the base `GodotObject` (:995-997) and a `Variant` answers `Any?`,
+# so those keep the erased spelling. They are a later batch, not part of this 166.
+TYPED_ARRAY_BASELINE = ROOT / "logs/qoder-parity/p5332-coverage-before.json"
+TYPED_ARRAY_MEMBER_TOTAL = 166
+TYPED_ARRAY_PROPERTY_TOTAL = 31
+TYPED_ARRAY_READS = {"typedArray": 149, "typedArrayRows": 14, "typedArrayAnyRows": 3}
+TYPED_ARRAY_MEMBER_SPELLINGS = {
+    ("AStarGrid2D", "method", "get_id_path"): ("fun AStarGrid2D.getIdPath(fromId: godot.scripting.Vector2i, toId: godot.scripting.Vector2i, allowPartialPath: Boolean = false): List<godot.scripting.Vector2i>", "typedArray"),
+    ("AStarGrid2D", "method", "get_point_data_in_region"): ("fun AStarGrid2D.getPointDataInRegion(region: godot.scripting.Rect2i): List<Map<String, Any?>>", "typedArray"),
+    ("BitMap", "method", "opaque_to_polygons"): ("fun BitMap.opaqueToPolygons(rect: godot.scripting.Rect2i, epsilon: Double = 2.0): List<List<godot.scripting.Vector2>>", "typedArrayRows"),
+    ("Camera3D", "method", "get_frustum"): ("fun Camera3D.getFrustum(): List<godot.scripting.Plane>", "typedArray"),
+    ("ClassDB", "method", "class_get_method_list"): ("fun ClassDB.classGetMethodList(arg0: StringName, noInheritance: Boolean = false): List<Map<String, Any?>>", "typedArray"),
+    ("ClassDB", "method", "class_get_property_list"): ("fun ClassDB.classGetPropertyList(arg0: StringName, noInheritance: Boolean = false): List<Map<String, Any?>>", "typedArray"),
+    ("ClassDB", "method", "class_get_signal_list"): ("fun ClassDB.classGetSignalList(arg0: StringName, noInheritance: Boolean = false): List<Map<String, Any?>>", "typedArray"),
+    ("CodeEdit", "method", "get_auto_indent_prefixes"): ("fun CodeEdit.getAutoIndentPrefixes(): List<String>", "typedArray"),
+    ("CodeEdit", "method", "get_code_completion_options"): ("fun CodeEdit.getCodeCompletionOptions(): List<Map<String, Any?>>", "typedArray"),
+    ("CodeEdit", "method", "get_code_completion_prefixes"): ("fun CodeEdit.getCodeCompletionPrefixes(): List<String>", "typedArray"),
+    ("CodeEdit", "method", "get_comment_delimiters"): ("fun CodeEdit.getCommentDelimiters(): List<String>", "typedArray"),
+    ("CodeEdit", "method", "get_folded_lines"): ("fun CodeEdit.getFoldedLines(): List<Long>", "typedArray"),
+    ("CodeEdit", "method", "get_line_length_guidelines"): ("fun CodeEdit.getLineLengthGuidelines(): List<Long>", "typedArray"),
+    ("CodeEdit", "method", "get_string_delimiters"): ("fun CodeEdit.getStringDelimiters(): List<String>", "typedArray"),
+    ("CodeEdit", "property", "code_completion_prefixes"): ("var CodeEdit.codeCompletionPrefixes: List<String>", "typedArray"),
+    ("CodeEdit", "property", "delimiter_comments"): ("var CodeEdit.delimiterComments: List<String>", "typedArray"),
+    ("CodeEdit", "property", "delimiter_strings"): ("var CodeEdit.delimiterStrings: List<String>", "typedArray"),
+    ("CodeEdit", "property", "indent_automatic_prefixes"): ("var CodeEdit.indentAutomaticPrefixes: List<String>", "typedArray"),
+    ("CodeEdit", "property", "line_length_guidelines"): ("var CodeEdit.lineLengthGuidelines: List<Long>", "typedArray"),
+    ("Control", "method", "get_accessibility_controls_nodes"): ("fun Control.getAccessibilityControlsNodes(): List<godot.scripting.NodePath>", "typedArray"),
+    ("Control", "method", "get_accessibility_described_by_nodes"): ("fun Control.getAccessibilityDescribedByNodes(): List<godot.scripting.NodePath>", "typedArray"),
+    ("Control", "method", "get_accessibility_flow_to_nodes"): ("fun Control.getAccessibilityFlowToNodes(): List<godot.scripting.NodePath>", "typedArray"),
+    ("Control", "method", "get_accessibility_labeled_by_nodes"): ("fun Control.getAccessibilityLabeledByNodes(): List<godot.scripting.NodePath>", "typedArray"),
+    ("Control", "property", "accessibility_controls_nodes"): ("var Control.accessibilityControlsNodes: List<godot.scripting.NodePath>", "typedArray"),
+    ("Control", "property", "accessibility_described_by_nodes"): ("var Control.accessibilityDescribedByNodes: List<godot.scripting.NodePath>", "typedArray"),
+    ("Control", "property", "accessibility_flow_to_nodes"): ("var Control.accessibilityFlowToNodes: List<godot.scripting.NodePath>", "typedArray"),
+    ("Control", "property", "accessibility_labeled_by_nodes"): ("var Control.accessibilityLabeledByNodes: List<godot.scripting.NodePath>", "typedArray"),
+    ("DisplayServer", "method", "get_display_cutouts"): ("fun DisplayServer.getDisplayCutouts(screen: Long = -1L): List<godot.scripting.Rect2>", "typedArray"),
+    ("DisplayServer", "method", "tts_get_voices"): ("fun DisplayServer.ttsGetVoices(): List<Map<String, Any?>>", "typedArray"),
+    ("Engine", "method", "get_copyright_info"): ("fun Engine.getCopyrightInfo(): List<Map<String, Any?>>", "typedArray"),
+    ("Font", "method", "get_rids"): ("fun Font.getRids(): List<godot.scripting.RID>", "typedArray"),
+    ("FontFile", "method", "get_kerning_list"): ("fun FontFile.getKerningList(cacheIndex: Long, size: Long): List<godot.scripting.Vector2i>", "typedArray"),
+    ("FontFile", "method", "get_size_cache_list"): ("fun FontFile.getSizeCacheList(cacheIndex: Long): List<godot.scripting.Vector2i>", "typedArray"),
+    ("FuzzySearchMatch", "method", "get_matched_substrings"): ("fun FuzzySearchMatch.getMatchedSubstrings(): List<godot.scripting.Vector2i>", "typedArray"),
+    ("GLTFObjectModelProperty", "method", "get_json_pointers"): ("fun GLTFObjectModelProperty.getJsonPointers(): List<List<String>>", "typedArrayRows"),
+    ("GLTFObjectModelProperty", "method", "get_node_paths"): ("fun GLTFObjectModelProperty.getNodePaths(): List<godot.scripting.NodePath>", "typedArray"),
+    ("GLTFObjectModelProperty", "property", "node_paths"): ("var GLTFObjectModelProperty.nodePaths: List<godot.scripting.NodePath>", "typedArray"),
+    ("GLTFSkeleton", "method", "get_unique_names"): ("fun GLTFSkeleton.getUniqueNames(): List<String>", "typedArray"),
+    ("GLTFSkeleton", "property", "unique_names"): ("var GLTFSkeleton.uniqueNames: List<String>", "typedArray"),
+    ("GLTFSkin", "method", "get_inverse_binds"): ("fun GLTFSkin.getInverseBinds(): List<godot.scripting.Transform3D>", "typedArray"),
+    ("GLTFSkin", "property", "inverse_binds"): ("var GLTFSkin.inverseBinds: List<godot.scripting.Transform3D>", "typedArray"),
+    ("GLTFState", "method", "get_buffers"): ("fun GLTFState.getBuffers(): List<List<Long>>", "typedArrayRows"),
+    ("GLTFState", "method", "get_unique_animation_names"): ("fun GLTFState.getUniqueAnimationNames(): List<String>", "typedArray"),
+    ("GLTFState", "method", "get_unique_names"): ("fun GLTFState.getUniqueNames(): List<String>", "typedArray"),
+    ("GLTFState", "property", "unique_animation_names"): ("var GLTFState.uniqueAnimationNames: List<String>", "typedArray"),
+    ("GLTFState", "property", "unique_names"): ("var GLTFState.uniqueNames: List<String>", "typedArray"),
+    ("Geometry2D", "method", "bresenham_line"): ("fun Geometry2D.bresenhamLine(from: godot.scripting.Vector2i, to: godot.scripting.Vector2i): List<godot.scripting.Vector2i>", "typedArray"),
+    ("Geometry2D", "method", "clip_polygons"): ("fun Geometry2D.clipPolygons(polygonA: List<godot.scripting.Vector2>, polygonB: List<godot.scripting.Vector2>): List<List<godot.scripting.Vector2>>", "typedArrayRows"),
+    ("Geometry2D", "method", "clip_polyline_with_polygon"): ("fun Geometry2D.clipPolylineWithPolygon(polyline: List<godot.scripting.Vector2>, polygon: List<godot.scripting.Vector2>): List<List<godot.scripting.Vector2>>", "typedArrayRows"),
+    ("Geometry2D", "method", "decompose_polygon_in_convex"): ("fun Geometry2D.decomposePolygonInConvex(polygon: List<godot.scripting.Vector2>): List<List<godot.scripting.Vector2>>", "typedArrayRows"),
+    ("Geometry2D", "method", "exclude_polygons"): ("fun Geometry2D.excludePolygons(polygonA: List<godot.scripting.Vector2>, polygonB: List<godot.scripting.Vector2>): List<List<godot.scripting.Vector2>>", "typedArrayRows"),
+    ("Geometry2D", "method", "intersect_polygons"): ("fun Geometry2D.intersectPolygons(polygonA: List<godot.scripting.Vector2>, polygonB: List<godot.scripting.Vector2>): List<List<godot.scripting.Vector2>>", "typedArrayRows"),
+    ("Geometry2D", "method", "intersect_polyline_with_polygon"): ("fun Geometry2D.intersectPolylineWithPolygon(polyline: List<godot.scripting.Vector2>, polygon: List<godot.scripting.Vector2>): List<List<godot.scripting.Vector2>>", "typedArrayRows"),
+    ("Geometry2D", "method", "merge_polygons"): ("fun Geometry2D.mergePolygons(polygonA: List<godot.scripting.Vector2>, polygonB: List<godot.scripting.Vector2>): List<List<godot.scripting.Vector2>>", "typedArrayRows"),
+    ("Geometry2D", "method", "offset_polygon"): ("fun Geometry2D.offsetPolygon(polygon: List<godot.scripting.Vector2>, delta: Double, joinType: Geometry2D.PolyJoinType = Geometry2D.PolyJoinType(0L)): List<List<godot.scripting.Vector2>>", "typedArrayRows"),
+    ("Geometry2D", "method", "offset_polyline"): ("fun Geometry2D.offsetPolyline(polyline: List<godot.scripting.Vector2>, delta: Double, joinType: Geometry2D.PolyJoinType = Geometry2D.PolyJoinType(0L), endType: Geometry2D.PolyEndType = Geometry2D.PolyEndType(3L)): List<List<godot.scripting.Vector2>>", "typedArrayRows"),
+    ("Geometry3D", "method", "build_box_planes"): ("fun Geometry3D.buildBoxPlanes(extents: godot.scripting.Vector3): List<godot.scripting.Plane>", "typedArray"),
+    ("Geometry3D", "method", "build_capsule_planes"): ("fun Geometry3D.buildCapsulePlanes(radius: Double, height: Double, sides: Long, lats: Long, axis: Vector3Axis = Vector3Axis(2L)): List<godot.scripting.Plane>", "typedArray"),
+    ("Geometry3D", "method", "build_cylinder_planes"): ("fun Geometry3D.buildCylinderPlanes(radius: Double, height: Double, sides: Long, axis: Vector3Axis = Vector3Axis(2L)): List<godot.scripting.Plane>", "typedArray"),
+    ("GraphEdit", "method", "get_connection_list"): ("fun GraphEdit.getConnectionList(): List<Map<String, Any?>>", "typedArray"),
+    ("GraphEdit", "method", "get_connection_list_from_node"): ("fun GraphEdit.getConnectionListFromNode(node: StringName): List<Map<String, Any?>>", "typedArray"),
+    ("GraphEdit", "method", "get_connections_intersecting_with_rect"): ("fun GraphEdit.getConnectionsIntersectingWithRect(rect: godot.scripting.Rect2): List<Map<String, Any?>>", "typedArray"),
+    ("GridMap", "method", "get_octants_in_bounds"): ("fun GridMap.getOctantsInBounds(bounds: godot.scripting.AABB): List<godot.scripting.Vector3i>", "typedArray"),
+    ("GridMap", "method", "get_used_cells"): ("fun GridMap.getUsedCells(): List<godot.scripting.Vector3i>", "typedArray"),
+    ("GridMap", "method", "get_used_cells_by_item"): ("fun GridMap.getUsedCellsByItem(item: Long): List<godot.scripting.Vector3i>", "typedArray"),
+    ("GridMap", "method", "get_used_cells_in_octant"): ("fun GridMap.getUsedCellsInOctant(octantCoords: godot.scripting.Vector3i): List<godot.scripting.Vector3i>", "typedArray"),
+    ("GridMap", "method", "get_used_cells_in_octant_by_item"): ("fun GridMap.getUsedCellsInOctantByItem(octantCoords: godot.scripting.Vector3i, item: Long): List<godot.scripting.Vector3i>", "typedArray"),
+    ("GridMap", "method", "get_used_octants"): ("fun GridMap.getUsedOctants(): List<godot.scripting.Vector3i>", "typedArray"),
+    ("GridMap", "method", "get_used_octants_by_item"): ("fun GridMap.getUsedOctantsByItem(item: Long): List<godot.scripting.Vector3i>", "typedArray"),
+    ("GridMap", "method", "get_used_octants_in_bounds"): ("fun GridMap.getUsedOctantsInBounds(bounds: godot.scripting.AABB): List<godot.scripting.Vector3i>", "typedArray"),
+    ("IP", "method", "get_local_interfaces"): ("fun IP.getLocalInterfaces(): List<Map<String, Any?>>", "typedArray"),
+    ("Input", "method", "get_connected_joypads"): ("fun Input.getConnectedJoypads(): List<Long>", "typedArray"),
+    ("Mesh", "method", "surface_get_blend_shape_arrays"): ("fun Mesh.surfaceGetBlendShapeArrays(surfIdx: Long): List<List<Any?>>", "typedArrayAnyRows"),
+    ("NavigationMeshSourceGeometryData2D", "method", "get_obstruction_outlines"): ("fun NavigationMeshSourceGeometryData2D.getObstructionOutlines(): List<List<godot.scripting.Vector2>>", "typedArrayRows"),
+    ("NavigationMeshSourceGeometryData2D", "method", "get_traversable_outlines"): ("fun NavigationMeshSourceGeometryData2D.getTraversableOutlines(): List<List<godot.scripting.Vector2>>", "typedArrayRows"),
+    ("NavigationPathQueryParameters2D", "method", "get_excluded_regions"): ("fun NavigationPathQueryParameters2D.getExcludedRegions(): List<godot.scripting.RID>", "typedArray"),
+    ("NavigationPathQueryParameters2D", "method", "get_included_regions"): ("fun NavigationPathQueryParameters2D.getIncludedRegions(): List<godot.scripting.RID>", "typedArray"),
+    ("NavigationPathQueryParameters2D", "property", "excluded_regions"): ("var NavigationPathQueryParameters2D.excludedRegions: List<godot.scripting.RID>", "typedArray"),
+    ("NavigationPathQueryParameters2D", "property", "included_regions"): ("var NavigationPathQueryParameters2D.includedRegions: List<godot.scripting.RID>", "typedArray"),
+    ("NavigationPathQueryParameters3D", "method", "get_excluded_regions"): ("fun NavigationPathQueryParameters3D.getExcludedRegions(): List<godot.scripting.RID>", "typedArray"),
+    ("NavigationPathQueryParameters3D", "method", "get_included_regions"): ("fun NavigationPathQueryParameters3D.getIncludedRegions(): List<godot.scripting.RID>", "typedArray"),
+    ("NavigationPathQueryParameters3D", "property", "excluded_regions"): ("var NavigationPathQueryParameters3D.excludedRegions: List<godot.scripting.RID>", "typedArray"),
+    ("NavigationPathQueryParameters3D", "property", "included_regions"): ("var NavigationPathQueryParameters3D.includedRegions: List<godot.scripting.RID>", "typedArray"),
+    ("NavigationPathQueryResult2D", "method", "get_path_rids"): ("fun NavigationPathQueryResult2D.getPathRids(): List<godot.scripting.RID>", "typedArray"),
+    ("NavigationPathQueryResult2D", "property", "path_rids"): ("var NavigationPathQueryResult2D.pathRids: List<godot.scripting.RID>", "typedArray"),
+    ("NavigationPathQueryResult3D", "method", "get_path_rids"): ("fun NavigationPathQueryResult3D.getPathRids(): List<godot.scripting.RID>", "typedArray"),
+    ("NavigationPathQueryResult3D", "property", "path_rids"): ("var NavigationPathQueryResult3D.pathRids: List<godot.scripting.RID>", "typedArray"),
+    ("NavigationServer2D", "method", "get_maps"): ("fun NavigationServer2D.getMaps(): List<godot.scripting.RID>", "typedArray"),
+    ("NavigationServer2D", "method", "map_get_agents"): ("fun NavigationServer2D.mapGetAgents(map: godot.scripting.RID): List<godot.scripting.RID>", "typedArray"),
+    ("NavigationServer2D", "method", "map_get_links"): ("fun NavigationServer2D.mapGetLinks(map: godot.scripting.RID): List<godot.scripting.RID>", "typedArray"),
+    ("NavigationServer2D", "method", "map_get_obstacles"): ("fun NavigationServer2D.mapGetObstacles(map: godot.scripting.RID): List<godot.scripting.RID>", "typedArray"),
+    ("NavigationServer2D", "method", "map_get_regions"): ("fun NavigationServer2D.mapGetRegions(map: godot.scripting.RID): List<godot.scripting.RID>", "typedArray"),
+    ("NavigationServer3D", "method", "get_maps"): ("fun NavigationServer3D.getMaps(): List<godot.scripting.RID>", "typedArray"),
+    ("NavigationServer3D", "method", "map_get_agents"): ("fun NavigationServer3D.mapGetAgents(map: godot.scripting.RID): List<godot.scripting.RID>", "typedArray"),
+    ("NavigationServer3D", "method", "map_get_links"): ("fun NavigationServer3D.mapGetLinks(map: godot.scripting.RID): List<godot.scripting.RID>", "typedArray"),
+    ("NavigationServer3D", "method", "map_get_obstacles"): ("fun NavigationServer3D.mapGetObstacles(map: godot.scripting.RID): List<godot.scripting.RID>", "typedArray"),
+    ("NavigationServer3D", "method", "map_get_regions"): ("fun NavigationServer3D.mapGetRegions(map: godot.scripting.RID): List<godot.scripting.RID>", "typedArray"),
+    ("Node", "method", "get_orphan_node_ids"): ("fun Node.Companion.getOrphanNodeIds(): List<Long>", "typedArray"),
+    ("Object", "method", "get_incoming_connections"): ("fun GodotObject.getIncomingConnections(): List<Map<String, Any?>>", "typedArray"),
+    ("Object", "method", "get_method_list"): ("fun GodotObject.getMethodList(): List<Map<String, Any?>>", "typedArray"),
+    ("Object", "method", "get_property_list"): ("fun GodotObject.getPropertyList(): List<Map<String, Any?>>", "typedArray"),
+    ("Object", "method", "get_signal_connection_list"): ("fun GodotObject.getSignalConnectionList(signal: StringName): List<Map<String, Any?>>", "typedArray"),
+    ("Object", "method", "get_signal_list"): ("fun GodotObject.getSignalList(): List<Map<String, Any?>>", "typedArray"),
+    ("OggPacketSequence", "method", "get_packet_data"): ("fun OggPacketSequence.getPacketData(): List<List<Any?>>", "typedArrayAnyRows"),
+    ("OpenXRRenderModelExtension", "method", "render_model_get_all"): ("fun OpenXRRenderModelExtension.renderModelGetAll(): List<godot.scripting.RID>", "typedArray"),
+    ("PhysicsDirectSpaceState2D", "method", "collide_shape"): ("fun PhysicsDirectSpaceState2D.collideShape(parameters: PhysicsShapeQueryParameters2D, maxResults: Long = 32L): List<godot.scripting.Vector2>", "typedArray"),
+    ("PhysicsDirectSpaceState2D", "method", "intersect_point"): ("fun PhysicsDirectSpaceState2D.intersectPoint(parameters: PhysicsPointQueryParameters2D, maxResults: Long = 32L): List<Map<String, Any?>>", "typedArray"),
+    ("PhysicsDirectSpaceState2D", "method", "intersect_shape"): ("fun PhysicsDirectSpaceState2D.intersectShape(parameters: PhysicsShapeQueryParameters2D, maxResults: Long = 32L): List<Map<String, Any?>>", "typedArray"),
+    ("PhysicsDirectSpaceState3D", "method", "collide_shape"): ("fun PhysicsDirectSpaceState3D.collideShape(parameters: PhysicsShapeQueryParameters3D, maxResults: Long = 32L): List<godot.scripting.Vector3>", "typedArray"),
+    ("PhysicsDirectSpaceState3D", "method", "intersect_point"): ("fun PhysicsDirectSpaceState3D.intersectPoint(parameters: PhysicsPointQueryParameters3D, maxResults: Long = 32L): List<Map<String, Any?>>", "typedArray"),
+    ("PhysicsDirectSpaceState3D", "method", "intersect_shape"): ("fun PhysicsDirectSpaceState3D.intersectShape(parameters: PhysicsShapeQueryParameters3D, maxResults: Long = 32L): List<Map<String, Any?>>", "typedArray"),
+    ("PhysicsPointQueryParameters2D", "method", "get_exclude"): ("fun PhysicsPointQueryParameters2D.getExclude(): List<godot.scripting.RID>", "typedArray"),
+    ("PhysicsPointQueryParameters2D", "property", "exclude"): ("var PhysicsPointQueryParameters2D.exclude: List<godot.scripting.RID>", "typedArray"),
+    ("PhysicsPointQueryParameters3D", "method", "get_exclude"): ("fun PhysicsPointQueryParameters3D.getExclude(): List<godot.scripting.RID>", "typedArray"),
+    ("PhysicsPointQueryParameters3D", "property", "exclude"): ("var PhysicsPointQueryParameters3D.exclude: List<godot.scripting.RID>", "typedArray"),
+    ("PhysicsRayQueryParameters2D", "method", "get_exclude"): ("fun PhysicsRayQueryParameters2D.getExclude(): List<godot.scripting.RID>", "typedArray"),
+    ("PhysicsRayQueryParameters2D", "property", "exclude"): ("var PhysicsRayQueryParameters2D.exclude: List<godot.scripting.RID>", "typedArray"),
+    ("PhysicsRayQueryParameters3D", "method", "get_exclude"): ("fun PhysicsRayQueryParameters3D.getExclude(): List<godot.scripting.RID>", "typedArray"),
+    ("PhysicsRayQueryParameters3D", "property", "exclude"): ("var PhysicsRayQueryParameters3D.exclude: List<godot.scripting.RID>", "typedArray"),
+    ("PhysicsShapeQueryParameters2D", "method", "get_exclude"): ("fun PhysicsShapeQueryParameters2D.getExclude(): List<godot.scripting.RID>", "typedArray"),
+    ("PhysicsShapeQueryParameters2D", "property", "exclude"): ("var PhysicsShapeQueryParameters2D.exclude: List<godot.scripting.RID>", "typedArray"),
+    ("PhysicsShapeQueryParameters3D", "method", "get_exclude"): ("fun PhysicsShapeQueryParameters3D.getExclude(): List<godot.scripting.RID>", "typedArray"),
+    ("PhysicsShapeQueryParameters3D", "property", "exclude"): ("var PhysicsShapeQueryParameters3D.exclude: List<godot.scripting.RID>", "typedArray"),
+    ("PhysicsTestMotionParameters2D", "method", "get_exclude_bodies"): ("fun PhysicsTestMotionParameters2D.getExcludeBodies(): List<godot.scripting.RID>", "typedArray"),
+    ("PhysicsTestMotionParameters2D", "method", "get_exclude_objects"): ("fun PhysicsTestMotionParameters2D.getExcludeObjects(): List<Long>", "typedArray"),
+    ("PhysicsTestMotionParameters2D", "property", "exclude_bodies"): ("var PhysicsTestMotionParameters2D.excludeBodies: List<godot.scripting.RID>", "typedArray"),
+    ("PhysicsTestMotionParameters2D", "property", "exclude_objects"): ("var PhysicsTestMotionParameters2D.excludeObjects: List<Long>", "typedArray"),
+    ("PhysicsTestMotionParameters3D", "method", "get_exclude_bodies"): ("fun PhysicsTestMotionParameters3D.getExcludeBodies(): List<godot.scripting.RID>", "typedArray"),
+    ("PhysicsTestMotionParameters3D", "method", "get_exclude_objects"): ("fun PhysicsTestMotionParameters3D.getExcludeObjects(): List<Long>", "typedArray"),
+    ("PhysicsTestMotionParameters3D", "property", "exclude_bodies"): ("var PhysicsTestMotionParameters3D.excludeBodies: List<godot.scripting.RID>", "typedArray"),
+    ("PhysicsTestMotionParameters3D", "property", "exclude_objects"): ("var PhysicsTestMotionParameters3D.excludeObjects: List<Long>", "typedArray"),
+    ("ProjectSettings", "method", "get_global_class_list"): ("fun ProjectSettings.getGlobalClassList(): List<Map<String, Any?>>", "typedArray"),
+    ("RDPipelineMultisampleState", "method", "get_sample_masks"): ("fun RDPipelineMultisampleState.getSampleMasks(): List<Long>", "typedArray"),
+    ("RDPipelineMultisampleState", "property", "sample_masks"): ("var RDPipelineMultisampleState.sampleMasks: List<Long>", "typedArray"),
+    ("RDUniform", "method", "get_ids"): ("fun RDUniform.getIds(): List<godot.scripting.RID>", "typedArray"),
+    ("RenderingServer", "method", "canvas_item_get_instance_shader_parameter_list"): ("fun RenderingServer.canvasItemGetInstanceShaderParameterList(instance: godot.scripting.RID): List<Map<String, Any?>>", "typedArray"),
+    ("RenderingServer", "method", "get_shader_parameter_list"): ("fun RenderingServer.getShaderParameterList(shader: godot.scripting.RID): List<Map<String, Any?>>", "typedArray"),
+    ("RenderingServer", "method", "instance_geometry_get_shader_parameter_list"): ("fun RenderingServer.instanceGeometryGetShaderParameterList(instance: godot.scripting.RID): List<Map<String, Any?>>", "typedArray"),
+    ("RenderingServer", "method", "mesh_surface_get_blend_shape_arrays"): ("fun RenderingServer.meshSurfaceGetBlendShapeArrays(mesh: godot.scripting.RID, surface: Long): List<List<Any?>>", "typedArrayAnyRows"),
+    ("SceneReplicationConfig", "method", "get_properties"): ("fun SceneReplicationConfig.getProperties(): List<godot.scripting.NodePath>", "typedArray"),
+    ("Script", "method", "get_script_method_list"): ("fun Script.getScriptMethodList(): List<Map<String, Any?>>", "typedArray"),
+    ("Script", "method", "get_script_property_list"): ("fun Script.getScriptPropertyList(): List<Map<String, Any?>>", "typedArray"),
+    ("Script", "method", "get_script_signal_list"): ("fun Script.getScriptSignalList(): List<Map<String, Any?>>", "typedArray"),
+    ("TextEdit", "method", "get_line_ranges_from_carets"): ("fun TextEdit.getLineRangesFromCarets(onlySelections: Boolean = false, mergeAdjacent: Boolean = true): List<godot.scripting.Vector2i>", "typedArray"),
+    ("TextServer", "method", "font_get_kerning_list"): ("fun TextServer.fontGetKerningList(fontRid: godot.scripting.RID, size: Long): List<godot.scripting.Vector2i>", "typedArray"),
+    ("TextServer", "method", "font_get_size_cache_info"): ("fun TextServer.fontGetSizeCacheInfo(fontRid: godot.scripting.RID): List<Map<String, Any?>>", "typedArray"),
+    ("TextServer", "method", "font_get_size_cache_list"): ("fun TextServer.fontGetSizeCacheList(fontRid: godot.scripting.RID): List<godot.scripting.Vector2i>", "typedArray"),
+    ("TextServer", "method", "parse_structured_text"): ("fun TextServer.parseStructuredText(parserType: TextServer.StructuredTextParser, args: List<Any?>, text: String): List<godot.scripting.Vector3i>", "typedArray"),
+    ("TextServer", "method", "shaped_text_get_ellipsis_glyphs"): ("fun TextServer.shapedTextGetEllipsisGlyphs(shaped: godot.scripting.RID): List<Map<String, Any?>>", "typedArray"),
+    ("TextServer", "method", "shaped_text_get_glyphs"): ("fun TextServer.shapedTextGetGlyphs(shaped: godot.scripting.RID): List<Map<String, Any?>>", "typedArray"),
+    ("TextServer", "method", "shaped_text_sort_logical"): ("fun TextServer.shapedTextSortLogical(shaped: godot.scripting.RID): List<Map<String, Any?>>", "typedArray"),
+    ("TextServerManager", "method", "get_interfaces"): ("fun TextServerManager.getInterfaces(): List<Map<String, Any?>>", "typedArray"),
+    ("TileMap", "method", "get_surrounding_cells"): ("fun TileMap.getSurroundingCells(coords: godot.scripting.Vector2i): List<godot.scripting.Vector2i>", "typedArray"),
+    ("TileMap", "method", "get_used_cells"): ("fun TileMap.getUsedCells(layer: Long): List<godot.scripting.Vector2i>", "typedArray"),
+    ("TileMap", "method", "get_used_cells_by_id"): ("fun TileMap.getUsedCellsById(layer: Long, sourceId: Long = -1L, atlasCoords: godot.scripting.Vector2i = godot.scripting.Vector2i(-1, -1), alternativeTile: Long = -1L): List<godot.scripting.Vector2i>", "typedArray"),
+    ("TileMapLayer", "method", "get_surrounding_cells"): ("fun TileMapLayer.getSurroundingCells(coords: godot.scripting.Vector2i): List<godot.scripting.Vector2i>", "typedArray"),
+    ("TileMapLayer", "method", "get_used_cells"): ("fun TileMapLayer.getUsedCells(): List<godot.scripting.Vector2i>", "typedArray"),
+    ("TileMapLayer", "method", "get_used_cells_by_id"): ("fun TileMapLayer.getUsedCellsById(sourceId: Long = -1L, atlasCoords: godot.scripting.Vector2i = godot.scripting.Vector2i(-1, -1), alternativeTile: Long = -1L): List<godot.scripting.Vector2i>", "typedArray"),
+    ("TileMapPattern", "method", "get_used_cells"): ("fun TileMapPattern.getUsedCells(): List<godot.scripting.Vector2i>", "typedArray"),
+    ("VisualShader", "method", "get_node_connections"): ("fun VisualShader.getNodeConnections(type: VisualShader.Type): List<Map<String, Any?>>", "typedArray"),
+    ("VisualShaderGroup", "method", "get_node_connections"): ("fun VisualShaderGroup.getNodeConnections(): List<Map<String, Any?>>", "typedArray"),
+    ("XRInterface", "method", "get_camera_offsets"): ("fun XRInterface.getCameraOffsets(trackerName: StringName): List<godot.scripting.Transform3D>", "typedArray"),
+    ("XRInterface", "method", "get_camera_projections"): ("fun XRInterface.getCameraProjections(trackerName: StringName, aspect: Double, near: Double, far: Double): List<godot.scripting.Projection>", "typedArray"),
+    ("XRServer", "method", "get_camera_offsets"): ("fun XRServer.getCameraOffsets(trackerName: StringName): List<godot.scripting.Transform3D>", "typedArray"),
+    ("XRServer", "method", "get_camera_projections"): ("fun XRServer.getCameraProjections(trackerName: StringName, aspect: Double, near: Double, far: Double): List<godot.scripting.Projection>", "typedArray"),
+    ("XRServer", "method", "get_interfaces"): ("fun XRServer.getInterfaces(): List<Map<String, Any?>>", "typedArray"),
+}
+
+
+def typed_array_member_moved(report):
+    """The members whose declaration changed since the archived P5-332 before-report, enumerated from both."""
+    baseline = json.loads(TYPED_ARRAY_BASELINE.read_text())
+    was = {(entry["name"], member["kind"], member["name"]): member
+           for entry in baseline["classes"] for member in entry["members"]}
+    now = {(entry["name"], member["kind"], member["name"]): member
+           for entry in report["classes"] for member in entry["members"]}
+    return {key for key in was.keys() & now.keys() if was[key]["kotlin"] != now[key]["kotlin"]}
+
+
+def _typed_array_declaration(lines, kind, spelling):
+    """The line the emitted file declares this member on — a class member or an extension, whichever it is."""
+    head, rest = spelling.split(" ", 1)
+    qualified = rest.split("(", 1)[0]
+    bare = rest.split(".", 1)[1] if "." in qualified else rest
+    if kind == "property":
+        forms = {head + " " + rest, head + " " + bare}
+        return next((i for i, line in enumerate(lines) if line.strip() in forms), None)
+    forms = ("fun " + qualified + "(", "fun " + bare.split("(", 1)[0] + "(")
+    return next((i for i, line in enumerate(lines) if line.strip().startswith(forms)), None)
+
+
+def typed_array_member_problems(report):
+    """P5-332 — every typed-array answer declares its element, and the emitted read checks each one.
+
+    The report pins the spelling; the emitted bytes pin the reader. A value element is checked one by one
+    (`typedArray<E>`), a packed row row by row (`typedArrayRows<E>`), and an untyped `Array` row only has to be a
+    list (`typedArrayAnyRows`). The plain `array` read is the erasure this batch removed, so a member routed back
+    through it is caught even when its declaration still looks right.
+    """
+    problems = []
+    moved = typed_array_member_moved(report)
+    named = set(TYPED_ARRAY_MEMBER_SPELLINGS)
+    if len(moved) != TYPED_ARRAY_MEMBER_TOTAL:
+        problems.append(f"{len(moved)} members changed declaration, expected {TYPED_ARRAY_MEMBER_TOTAL}")
+    properties = {key for key in moved if key[1] == "property"}
+    if len(properties) != TYPED_ARRAY_PROPERTY_TOTAL:
+        problems.append(f"{len(properties)} properties changed declaration, expected {TYPED_ARRAY_PROPERTY_TOTAL}")
+    for key in sorted(moved - named):
+        problems.append(f"{key[0]}.{key[2]}: changed declaration but P5-332 does not name it")
+    for key in sorted(named - moved):
+        problems.append(f"{key[0]}.{key[2]}: P5-332 names it but its declaration did not change")
+    listed = {(entry["name"], member["kind"], member["name"]): member
+              for entry in report["classes"] for member in entry["members"]}
+    reads = dict.fromkeys(TYPED_ARRAY_READS, 0)
+    for (cls, kind, name), (spelling, channel) in sorted(TYPED_ARRAY_MEMBER_SPELLINGS.items()):
+        member = listed.get((cls, kind, name))
+        if member is None:
+            problems.append(f"{cls}.{name}: the report no longer lists the typed-array member")
+            continue
+        if member["status"] != "generated":
+            problems.append(f"{cls}.{name}: {member['status']} ({member['reason']}), expected the typed element read")
+            continue
+        if member["kotlin"] != spelling:
+            problems.append(f"{cls}.{name}: declared {member['kotlin']!r}, expected {spelling!r}")
+        lines = (GENERATED_API / f"engine-{cls.lower()}.kt").read_text().splitlines()
+        start = _typed_array_declaration(lines, kind, spelling)
+        if start is None:
+            problems.append(f"{cls}.{name}: engine-{cls.lower()}.kt does not declare {spelling!r}")
+            continue
+        reader = next((match.group(1) for line in lines[start:start + 8]
+                       for match in [re.search(r"EngineCall\.(\w+)", line)] if match), None)
+        if reader != channel:
+            problems.append(f"{cls}.{name}: the read calls {reader!r}, expected {channel}")
+        elif reader in reads:
+            reads[reader] += 1
+    for reader, want in sorted(TYPED_ARRAY_READS.items()):
+        if reads[reader] != want:
+            problems.append(f"{reads[reader]} members read through {reader}, expected {want}")
     return problems
 
 
@@ -4605,6 +4871,83 @@ def verify_coverage():
     finally:
         spawner.write_bytes(spawner_bytes)
         result2d.write_bytes(result2d_bytes)
+
+    # P5-332 — the 166 typed-array answers that now declare their element, each named with the reader its emitted
+    # bytes must take. The denominator is the before/after declaration delta, so it cannot shrink to agree.
+    ta_problems = typed_array_member_problems(report)
+    if ta_problems:
+        raise RuntimeError("verify-coverage/typed-array-element: " + "; ".join(ta_problems[:4]))
+    print(f"verify-coverage/typed-array-element: {TYPED_ARRAY_MEMBER_TOTAL} typed-array answers declare their element "
+          f"({TYPED_ARRAY_PROPERTY_TOTAL} properties, typedArray={TYPED_ARRAY_READS['typedArray']}, "
+          f"typedArrayRows={TYPED_ARRAY_READS['typedArrayRows']}, "
+          f"typedArrayAnyRows={TYPED_ARRAY_READS['typedArrayAnyRows']})")
+    evidence["typedArrayElement"] = {"members": TYPED_ARRAY_MEMBER_TOTAL, "properties": TYPED_ARRAY_PROPERTY_TOTAL,
+                                     "reads": dict(TYPED_ARRAY_READS)}
+    for step, mutate, expected in (
+        ("erased-again", lambda r: _accessor_member(r, "CodeEdit", "line_length_guidelines").update(
+            kotlin="var CodeEdit.lineLengthGuidelines: List<Any?>"),
+         "expected 'var CodeEdit.lineLengthGuidelines: List<Long>'"),
+        ("wrong-element", lambda r: _accessor_member(r, "GridMap", "get_used_cells", kind="method").update(
+            kotlin="fun GridMap.getUsedCells(): List<godot.scripting.Vector2i>"),
+         "expected 'fun GridMap.getUsedCells(): List<godot.scripting.Vector3i>'"),
+        ("unnamed-moved", lambda r: _accessor_member(r, "Label", "text").update(kotlin="var Label.text: String?"),
+         "changed declaration but P5-332 does not name it"),
+        ("dropped-member", lambda r: _drop_property(r, "CodeEdit", "code_completion_prefixes"),
+         "no longer lists the typed-array member"),
+        ("refused-again", lambda r: _accessor_member(r, "XRServer", "get_interfaces", kind="method").update(
+            status="skipped", reason="type Array", kotlin=None),
+         "expected the typed element read"),
+        # The last key in sorted order: a gate that sampled the head of the list would miss this one.
+        ("last-key-erased", lambda r: _accessor_member(r, "XRServer", "get_interfaces", kind="method").update(
+            kotlin="fun XRServer.getInterfaces(): List<Any?>"),
+         "expected 'fun XRServer.getInterfaces(): List<Map<String, Any?>>'"),
+    ):
+        mutated = json.loads(json.dumps(report))
+        mutate(mutated)
+        caught = [problem for problem in typed_array_member_problems(mutated) if expected in problem]
+        if not caught:
+            raise RuntimeError(f"verify-coverage/typed-array-element/{step}: the mutation was not caught")
+        print(f"verify-coverage/typed-array-element/{step}: caught — {caught[0][:150]}")
+
+    # The reader lives in the emitted bytes, not in the report, so a report mutation cannot reach it. These two edit
+    # the generated source and are restored afterwards: routing a value element back through the plain erased read,
+    # and dropping a packed row's per-element check while keeping its list shape. Each needle carries the method's
+    # declaration line because the same engine read is also emitted as the property getter, and that twin is not
+    # always one of the named 166 — mutating it would leave the checked site untouched.
+    query2d = GENERATED_API / "engine-physicsrayqueryparameters2d.kt"
+    query2d_bytes = query2d.read_bytes()
+    rid_read = ('fun getExclude(): List<godot.scripting.RID> =\n        '
+                'EngineCall.typedArray<godot.scripting.RID>(instanceId, '
+                '"PhysicsRayQueryParameters2D", "get_exclude"')
+    gltf_state = GENERATED_API / "engine-gltfstate.kt"
+    gltf_state_bytes = gltf_state.read_bytes()
+    row_read = ('fun getBuffers(): List<List<Long>> =\n        '
+                'EngineCall.typedArrayRows<Long>(instanceId, "GLTFState", "get_buffers"')
+    try:
+        for step, path, original, needle, replacement, expected in (
+            ("read-rerouted", query2d, query2d_bytes, rid_read,
+             'fun getExclude(): List<godot.scripting.RID> =\n        '
+             'EngineCall.array(instanceId, "PhysicsRayQueryParameters2D", "get_exclude"',
+             "the read calls 'array', expected typedArray"),
+            ("row-check-dropped", gltf_state, gltf_state_bytes, row_read,
+             'fun getBuffers(): List<List<Long>> =\n        '
+             'EngineCall.typedArrayAnyRows(instanceId, "GLTFState", "get_buffers"',
+             "expected typedArrayRows"),
+        ):
+            text = original.decode()
+            hits = text.count(needle)
+            if hits != 1:
+                raise RuntimeError(f"verify-coverage/typed-array-element/{step}: {path.name} spells the checked read "
+                                   f"{hits} time(s), expected exactly 1, so the negative cannot name its site")
+            path.write_text(text.replace(needle, replacement, 1))
+            caught = [problem for problem in typed_array_member_problems(report) if expected in problem]
+            if not caught:
+                raise RuntimeError(f"verify-coverage/typed-array-element/{step}: the mutation was not caught")
+            print(f"verify-coverage/typed-array-element/{step}: caught — {caught[0][:150]}")
+            path.write_bytes(original)
+    finally:
+        query2d.write_bytes(query2d_bytes)
+        gltf_state.write_bytes(gltf_state_bytes)
 
     # P5-301 — the ambient owner has to be mounted at every boundary that runs the author's code, including the ones
     # no probe can reach. Each enumerated site gets its own negative in the real source: the mount naming it is

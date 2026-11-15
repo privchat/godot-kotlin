@@ -1,0 +1,21 @@
+raw emitted call sites=171  by reader={'typedArray': 149, 'typedArrayRows': 18, 'typedArrayAnyRows': 4}
+raw sites by declaration kind={'method': 135, 'property-getter': 36}
+raw sites by reader and kind:
+  ('typedArray', 'method'): 118
+  ('typedArray', 'property-getter'): 31
+  ('typedArrayAnyRows', 'method'): 3
+  ('typedArrayAnyRows', 'property-getter'): 1
+  ('typedArrayRows', 'method'): 14
+  ('typedArrayRows', 'property-getter'): 4
+named members=166  per-member reader tally={'typedArray': 149, 'typedArrayRows': 14, 'typedArrayAnyRows': 3}  sum=166
+sites the batch did not move=5  (raw 171 - named 166 = 5)
+  GLTFObjectModelProperty.json_pointers already typed before this batch: var GLTFObjectModelProperty.jsonPointers: List<List<String>>  [engine-gltfobjectmodelproperty.kt:55]
+  GLTFState.buffers already typed before this batch: var GLTFState.buffers: List<List<Long>>  [engine-gltfstate.kt:63]
+  NavigationMeshSourceGeometryData2D.obstruction_outlines already typed before this batch: var NavigationMeshSourceGeometryData2D.obstructionOutlines: List<List<godot.scripting.Vector2>>  [engine-navigationmeshsourcegeometrydata2d.kt:27]
+  NavigationMeshSourceGeometryData2D.traversable_outlines already typed before this batch: var NavigationMeshSourceGeometryData2D.traversableOutlines: List<List<godot.scripting.Vector2>>  [engine-navigationmeshsourcegeometrydata2d.kt:37]
+Traceback (most recent call last):
+  File "/Users/brian/projects/MMORPG/godot-kotlin/logs/qoder-parity/p5332-reader-sites.py", line 89, in <module>
+    assert member["status"] == "generated" and "List<Any?>" not in member["kotlin"], member
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: {'kind': 'property', 'name': 'packet_data', 'status': 'generated', 'signature': 'property OggPacketSequence.packet_data: typedarray::PackedByteArray get=get_packet_data set=set_packet_data', 'reason': None, 'kotlin': 'var OggPacketSequence.packetData: List<List<Any?>>'}
+READER_SITES_RC=1

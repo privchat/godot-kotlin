@@ -1,0 +1,69 @@
+ACCESSOR_TYPE_GENERATED: HEAD 80 entries, now 80 entries
+keys added=0  keys removed=0  spellings changed=12  preserved verbatim=68
+  CodeEdit.code_completion_prefixes
+    HEAD pin : var CodeEdit.codeCompletionPrefixes: List<Any?>
+    new pin  : var CodeEdit.codeCompletionPrefixes: List<String>
+    report   : var CodeEdit.codeCompletionPrefixes: List<String>
+    emitted  : engine-codeedit.kt:75 var codeCompletionPrefixes: List<String>
+  CodeEdit.delimiter_comments
+    HEAD pin : var CodeEdit.delimiterComments: List<Any?>
+    new pin  : var CodeEdit.delimiterComments: List<String>
+    report   : var CodeEdit.delimiterComments: List<String>
+    emitted  : engine-codeedit.kt:80 var delimiterComments: List<String>
+  CodeEdit.delimiter_strings
+    HEAD pin : var CodeEdit.delimiterStrings: List<Any?>
+    new pin  : var CodeEdit.delimiterStrings: List<String>
+    report   : var CodeEdit.delimiterStrings: List<String>
+    emitted  : engine-codeedit.kt:85 var delimiterStrings: List<String>
+  CodeEdit.indent_automatic_prefixes
+    HEAD pin : var CodeEdit.indentAutomaticPrefixes: List<Any?>
+    new pin  : var CodeEdit.indentAutomaticPrefixes: List<String>
+    report   : var CodeEdit.indentAutomaticPrefixes: List<String>
+    emitted  : engine-codeedit.kt:130 var indentAutomaticPrefixes: List<String>
+  CodeEdit.line_length_guidelines
+    HEAD pin : var CodeEdit.lineLengthGuidelines: List<Any?>
+    new pin  : var CodeEdit.lineLengthGuidelines: List<Long>
+    report   : var CodeEdit.lineLengthGuidelines: List<Long>
+    emitted  : engine-codeedit.kt:150 var lineLengthGuidelines: List<Long>
+  GLTFObjectModelProperty.node_paths
+    HEAD pin : var GLTFObjectModelProperty.nodePaths: List<Any?>
+    new pin  : var GLTFObjectModelProperty.nodePaths: List<godot.scripting.NodePath>
+    report   : var GLTFObjectModelProperty.nodePaths: List<godot.scripting.NodePath>
+    emitted  : engine-gltfobjectmodelproperty.kt:59 var nodePaths: List<godot.scripting.NodePath>
+  GLTFSkeleton.unique_names
+    HEAD pin : var GLTFSkeleton.uniqueNames: List<Any?>
+    new pin  : var GLTFSkeleton.uniqueNames: List<String>
+    report   : var GLTFSkeleton.uniqueNames: List<String>
+    emitted  : engine-gltfskeleton.kt:41 var uniqueNames: List<String>
+  GLTFSkin.inverse_binds
+    HEAD pin : var GLTFSkin.inverseBinds: List<Any?>
+    new pin  : var GLTFSkin.inverseBinds: List<godot.scripting.Transform3D>
+    report   : var GLTFSkin.inverseBinds: List<godot.scripting.Transform3D>
+    emitted  : engine-gltfskin.kt:31 var inverseBinds: List<godot.scripting.Transform3D>
+  GLTFState.unique_animation_names
+    HEAD pin : var GLTFState.uniqueAnimationNames: List<Any?>
+    new pin  : var GLTFState.uniqueAnimationNames: List<String>
+    report   : var GLTFState.uniqueAnimationNames: List<String>
+    emitted  : engine-gltfstate.kt:177 var uniqueAnimationNames: List<String>
+  GLTFState.unique_names
+    HEAD pin : var GLTFState.uniqueNames: List<Any?>
+    new pin  : var GLTFState.uniqueNames: List<String>
+    report   : var GLTFState.uniqueNames: List<String>
+    emitted  : engine-gltfstate.kt:182 var uniqueNames: List<String>
+  PhysicsTestMotionParameters2D.exclude_objects
+    HEAD pin : var PhysicsTestMotionParameters2D.excludeObjects: List<Any?>
+    new pin  : var PhysicsTestMotionParameters2D.excludeObjects: List<Long>
+    report   : var PhysicsTestMotionParameters2D.excludeObjects: List<Long>
+    emitted  : engine-physicstestmotionparameters2d.kt:36 var excludeObjects: List<Long>
+  PhysicsTestMotionParameters3D.exclude_objects
+    HEAD pin : var PhysicsTestMotionParameters3D.excludeObjects: List<Any?>
+    new pin  : var PhysicsTestMotionParameters3D.excludeObjects: List<Long>
+    report   : var PhysicsTestMotionParameters3D.excludeObjects: List<Long>
+    emitted  : engine-physicstestmotionparameters3d.kt:36 var excludeObjects: List<Long>
+properties whose declaration moved=31  changed pins=12
+Traceback (most recent call last):
+  File "/Users/brian/projects/MMORPG/godot-kotlin/logs/qoder-parity/p5332-gate-pins.py", line 82, in <module>
+    assert moved_properties == {(cls, "property", prop) for cls, prop in changed}, sorted(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: [('Control', 'property', 'accessibility_controls_nodes'), ('Control', 'property', 'accessibility_described_by_nodes'), ('Control', 'property', 'accessibility_flow_to_nodes'), ('Control', 'property', 'accessibility_labeled_by_nodes'), ('NavigationPathQueryParameters2D', 'property', 'excluded_regions'), ('NavigationPathQueryParameters2D', 'property', 'included_regions'), ('NavigationPathQueryParameters3D', 'property', 'excluded_regions'), ('NavigationPathQueryParameters3D', 'property', 'included_regions'), ('NavigationPathQueryResult2D', 'property', 'path_rids'), ('NavigationPathQueryResult3D', 'property', 'path_rids'), ('PhysicsPointQueryParameters2D', 'property', 'exclude'), ('PhysicsPointQueryParameters3D', 'property', 'exclude'), ('PhysicsRayQueryParameters2D', 'property', 'exclude'), ('PhysicsRayQueryParameters3D', 'property', 'exclude'), ('PhysicsShapeQueryParameters2D', 'property', 'exclude'), ('PhysicsShapeQueryParameters3D', 'property', 'exclude'), ('PhysicsTestMotionParameters2D', 'property', 'exclude_bodies'), ('PhysicsTestMotionParameters3D', 'property', 'exclude_bodies'), ('RDPipelineMultisampleState', 'property', 'sample_masks')]
+GATE_PINS_RC=1

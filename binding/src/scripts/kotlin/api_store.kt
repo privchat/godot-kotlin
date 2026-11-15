@@ -518,7 +518,7 @@ class ApiStore : Node2D() {
         val prefixes = code.getCodeCompletionPrefixes().size
         val label = Godot.instantiate("Label").asLabel()
         label.callv(StringName("set_text"), listOf("via callv"))
-        val answer = "unix=$unix excluded=${excluded.size}/${(excluded.firstOrNull() as? godot.scripting.RID)?.id == body.id} " +
+        val answer = "unix=$unix excluded=${excluded.size}/${excluded.firstOrNull()?.id == body.id} " +
             "prefixes=$prefixes text=${label.text}"
         code.free()
         label.free()
@@ -548,8 +548,8 @@ class ApiStore : Node2D() {
         val regex = requireNotNull(RegEx.createFromString(this, "(?<word>[a-z]+)-(?<num>\\d+)"))
         val match = requireNotNull(regex.search(this, "id abc-42"))
         val names = match.names.entries.map { "${it.key}=${it.value}" }.sorted().joinToString(",")
-        val answer = "options=${label.structuredTextBidiOverrideOptions} nodes=${control.accessibilityControlsNodes.map { (it as godot.scripting.NodePath).path }} " +
-            "exclude=${query.exclude.size}/${(query.exclude.firstOrNull() as? godot.scripting.RID)?.id == body.id} " +
+        val answer = "options=${label.structuredTextBidiOverrideOptions} nodes=${control.accessibilityControlsNodes.map { it.path }} " +
+            "exclude=${query.exclude.size}/${query.exclude.firstOrNull()?.id == body.id} " +
             "pairs_before=$before pairs_after=$after refused=${refused != null} names=$names"
         match.release()
         regex.release()
@@ -769,7 +769,9 @@ class ApiStore : Node2D() {
 
     fun api_container_wrong_element(queryId: Long): String {
         val query = godot.scripting.GodotObject.wrap(queryId).asPhysicsRayQueryParameters2D()
-        query.exclude = listOf("not-a-rid")
+        // The property declares List<RID> now, so a text element only reaches the engine through Object.set — the
+        // same channel the GDScript control uses.
+        query.setPropertyValue(StringName("exclude"), listOf("not-a-rid"))
         return "exclude=${query.exclude.size}"
     }
 
@@ -842,7 +844,7 @@ class ApiStore : Node2D() {
 
     fun api_orphan_ids(printOrphans: Boolean): List<Long> {
         if (printOrphans) Node.printOrphanNodes()
-        return Node.getOrphanNodeIds().map { it as Long }
+        return Node.getOrphanNodeIds()
     }
 
     // Matrix 1.14 (P5-117) — WorkerThreadPool with a Kotlin Callable: the task runs on a pool thread (not the main
@@ -1475,7 +1477,9 @@ class ApiStore : Node2D() {
      * `PackedInt32Array`/`typedarray::int`, `Array`/`typedarray::PackedByteArray` (GLTFState.buffers),
      * `Array`/`typedarray::String`, `Array`/`typedarray::Transform3D`, `Array`/`typedarray::NodePath`,
      * `PackedStringArray`/`typedarray::PackedStringArray` and `typedarray::PackedByteArray`/`typedarray::Array`.
-     * The two refusals write a wrong element type into a `List<Any?>` property, which the static type cannot catch.
+     * P5-332 — the two refusals write a wrong element type through `Object.set`, the same channel the GDScript
+     * control uses: the property now declares `List<String>`/`List<Long>`, so the static type catches the mistake
+     * at compile time and the runtime refusal is reached through the untyped spelling instead.
      * The read-back order is the engine's, not the write order: `_add_delimiter` keeps the delimiters sorted by
      * descending start-key length (code_edit.cpp:3708-3723), so `["#", "//"]` answers `["//", "#"]`, while the two
      * prefix lists come out of a `HashSet<char32_t>` (code_edit.h:70 and :254) in its iteration order.
@@ -1518,11 +1522,11 @@ class ApiStore : Node2D() {
         // list (SignalArguments.kt:202) and variantSArg names the value it was handed — the ArrayList, not the element
         // (PackedMarshalling.kt:133). The writer refuses before any engine call, so the previous value stays.
         val nameRefused = attempt {
-            state.uniqueNames = listOf(Any())
+            state.setPropertyValue(StringName("unique_names"), listOf(Any()))
             "UNEXPECTED"
         }
         val guidelineRefused = attempt {
-            code.lineLengthGuidelines = listOf(Any())
+            code.setPropertyValue(StringName("line_length_guidelines"), listOf(Any()))
             "UNEXPECTED"
         }
         return "prefixes=" + (code.codeCompletionPrefixes == listOf(".", "(")) +
@@ -2455,6 +2459,100 @@ class ApiStore : Node2D() {
         val wrong = attempt { translation.messages = mapOf(123L to "x"); "UNEXPECTED" }
         val kept = attempt { (translation.messages[listOf("", "keep")] as List<*>).joinToString(",") }
         return "empty=$empty setup=$setup wrong=$wrong kept=$kept"
+    }
+
+    /**
+     * X25 (P5-332) — a typed-array answer carries its element type. C# emits `Godot.Collections.Array<T>` for every
+     * `typedarray::T` the dump declares (bindings_generator.cpp:5012-5020, appended to the property type at :2785);
+     * this binding erased all 166 of them to `List<Any?>`, so every caller had to cast each element by hand.
+     *
+     * Each declaration below names the element type and casts nothing, which is the compile-time half of the claim:
+     * against the erased surface every one of them is a type mismatch. The values are the runtime half, and the
+     * driver reads the same objects through GDScript. `Projection` and `Rect2` answer empty here — no XR interface
+     * is initialized and the headless DisplayServer keeps the base's empty cutout list (display_server.h:309) — so
+     * the driver compares its own count rather than a non-empty one.
+     */
+    fun api_typed_array_elements(codeId: Long, controlId: Long, gridId: Long, cameraId: Long): String {
+        val code = godot.scripting.GodotObject.wrap(codeId).asCodeEdit()
+        val control = godot.scripting.GodotObject.wrap(controlId).asControl()
+        val grid = godot.scripting.GodotObject.wrap(gridId).asGridMap()
+        val camera = godot.scripting.GodotObject.wrap(cameraId).asCamera3D()
+        val prefixes: List<String> = code.codeCompletionPrefixes
+        val prefixesMethod: List<String> = code.getCodeCompletionPrefixes()
+        val guidelines: List<Long> = code.lineLengthGuidelines
+        val guidelinesMethod: List<Long> = code.getLineLengthGuidelines()
+        val nodes: List<godot.scripting.NodePath> = control.accessibilityControlsNodes
+        val nodesMethod: List<godot.scripting.NodePath> = control.getAccessibilityControlsNodes()
+        val properties: List<Map<String, Any?>> = control.getPropertyList()
+        val cells: List<godot.scripting.Vector3i> = grid.getUsedCells()
+        val cellsByItem: List<godot.scripting.Vector3i> = grid.getUsedCellsByItem(0L)
+        val frustum: List<godot.scripting.Plane> = camera.getFrustum()
+        val line: List<godot.scripting.Vector2i> =
+            Geometry2D.bresenhamLine(godot.scripting.Vector2i(0, 0), godot.scripting.Vector2i(3, 1))
+        val projections: List<godot.scripting.Projection> =
+            XRServer.getCameraProjections(StringName(""), 1.0, 0.1, 100.0)
+        val cutouts: List<godot.scripting.Rect2> = DisplayServer.getDisplayCutouts()
+        return "prefixes=" + (prefixes == listOf(".", "(") && prefixesMethod == prefixes) +
+            " guidelines=" + (guidelines == listOf(80L, 120L) && guidelinesMethod == guidelines) +
+            " nodes=" + (nodes.map { it.path } == listOf("../Peer", "Child") && nodesMethod == nodes) +
+            " dict=" + (properties.isNotEmpty() && properties.all { it["name"] is String } &&
+                properties.any { it["name"] == "tooltip_text" }) +
+            " cells=" + cells.joinToString(",") { "${it.x}:${it.y}:${it.z}" } +
+            " cells_by_item=" + (cellsByItem == cells) +
+            " frustum=" + frustum.size +
+            " line=" + line.joinToString(",") { "${it.x}:${it.y}" } +
+            " projections=" + projections.size + " cutouts=" + cutouts.size
+    }
+
+    /**
+     * X25 containers — the same element rule where the element is itself a container. A `Dictionary` element is
+     * `Map<String, Any?>` because the container walk keeps only text keys (GodotContainers.kt:1005); a packed-array
+     * or untyped `Array` element is a row, and the walk answers each row as `List<Any?>` (GodotContainers.kt:1002),
+     * so the generated read checks every row element rather than trusting the outer list.
+     */
+    fun api_typed_array_containers(queryId: Long, skinId: Long, modelId: Long, stateId: Long, oggId: Long): String {
+        val query = godot.scripting.GodotObject.wrap(queryId).asPhysicsRayQueryParameters2D()
+        val skin = godot.scripting.GodotObject.wrap(skinId).asGLTFSkin()
+        val model = godot.scripting.GodotObject.wrap(modelId).asGLTFObjectModelProperty()
+        val state = godot.scripting.GodotObject.wrap(stateId).asGLTFState()
+        val ogg = godot.scripting.GodotObject.wrap(oggId).asOggPacketSequence()
+        val excluded: List<godot.scripting.RID> = query.exclude
+        val excludedMethod: List<godot.scripting.RID> = query.getExclude()
+        val binds: List<godot.scripting.Transform3D> = skin.inverseBinds
+        val bindsMethod: List<godot.scripting.Transform3D> = skin.getInverseBinds()
+        val pointers: List<List<String>> = model.getJsonPointers()
+        val buffers: List<List<Long>> = state.getBuffers()
+        val packets: List<List<Any?>> = ogg.getPacketData()
+        val square = listOf(
+            godot.scripting.Vector2(0.0, 0.0), godot.scripting.Vector2(4.0, 0.0),
+            godot.scripting.Vector2(4.0, 4.0), godot.scripting.Vector2(0.0, 4.0),
+        )
+        val shifted = square.map { godot.scripting.Vector2(it.x + 2.0, it.y + 2.0) }
+        val clipped: List<List<godot.scripting.Vector2>> = Geometry2D.intersectPolygons(square, shifted)
+        val bind = godot.scripting.Transform3D(
+            godot.scripting.Basis(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0),
+            godot.scripting.Vector3(1.0, 2.0, 3.0),
+        )
+        return "exclude=" + (excluded.size == 1 && excludedMethod == excluded &&
+            excluded.first().id != 0L) +
+            " binds=" + (binds == listOf(bind) && bindsMethod == binds) +
+            " pointers=" + (pointers == listOf(listOf("nodes", "0"), listOf("materials", "1"))) +
+            " buffers=" + (buffers == listOf(listOf(0L, 127L, 255L), emptyList())) +
+            " packets=" + (packets == listOf(listOf(listOf(0L, 127L, 255L)), emptyList())) +
+            " clipped=" + clipped.size + "/" + (clipped.firstOrNull()?.size ?: -1)
+    }
+
+    /** X25 contacts — `collide_shape` answers the contact points themselves, a `Vector2`/`Vector3` per element. */
+    fun api_typed_array_shape(space2Id: Long, params2Id: Long, space3Id: Long, params3Id: Long): String {
+        val space2 = godot.scripting.GodotObject.wrap(space2Id).asPhysicsDirectSpaceState2D()
+        val params2 = godot.scripting.GodotObject.wrap(params2Id).asPhysicsShapeQueryParameters2D()
+        val space3 = godot.scripting.GodotObject.wrap(space3Id).asPhysicsDirectSpaceState3D()
+        val params3 = godot.scripting.GodotObject.wrap(params3Id).asPhysicsShapeQueryParameters3D()
+        val contacts2: List<godot.scripting.Vector2> = space2.collideShape(params2)
+        val contacts3: List<godot.scripting.Vector3> = space3.collideShape(params3)
+        return "contacts2=" + contacts2.size + " contacts3=" + contacts3.size +
+            " finite2=" + contacts2.all { it.x.isFinite() && it.y.isFinite() } +
+            " finite3=" + contacts3.all { it.x.isFinite() && it.y.isFinite() && it.z.isFinite() }
     }
 
     private fun measured(block: () -> String): String {

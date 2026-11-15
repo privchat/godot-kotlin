@@ -1,0 +1,93 @@
+ACCESSOR_TYPE_GENERATED: HEAD 80 entries, now 80 entries
+keys added=0  keys removed=0  spellings changed=12  preserved verbatim=68
+  CodeEdit.code_completion_prefixes
+    HEAD pin : var CodeEdit.codeCompletionPrefixes: List<Any?>
+    new pin  : var CodeEdit.codeCompletionPrefixes: List<String>
+    report   : var CodeEdit.codeCompletionPrefixes: List<String>
+    emitted  : engine-codeedit.kt:75 var codeCompletionPrefixes: List<String>
+  CodeEdit.delimiter_comments
+    HEAD pin : var CodeEdit.delimiterComments: List<Any?>
+    new pin  : var CodeEdit.delimiterComments: List<String>
+    report   : var CodeEdit.delimiterComments: List<String>
+    emitted  : engine-codeedit.kt:80 var delimiterComments: List<String>
+  CodeEdit.delimiter_strings
+    HEAD pin : var CodeEdit.delimiterStrings: List<Any?>
+    new pin  : var CodeEdit.delimiterStrings: List<String>
+    report   : var CodeEdit.delimiterStrings: List<String>
+    emitted  : engine-codeedit.kt:85 var delimiterStrings: List<String>
+  CodeEdit.indent_automatic_prefixes
+    HEAD pin : var CodeEdit.indentAutomaticPrefixes: List<Any?>
+    new pin  : var CodeEdit.indentAutomaticPrefixes: List<String>
+    report   : var CodeEdit.indentAutomaticPrefixes: List<String>
+    emitted  : engine-codeedit.kt:130 var indentAutomaticPrefixes: List<String>
+  CodeEdit.line_length_guidelines
+    HEAD pin : var CodeEdit.lineLengthGuidelines: List<Any?>
+    new pin  : var CodeEdit.lineLengthGuidelines: List<Long>
+    report   : var CodeEdit.lineLengthGuidelines: List<Long>
+    emitted  : engine-codeedit.kt:150 var lineLengthGuidelines: List<Long>
+  GLTFObjectModelProperty.node_paths
+    HEAD pin : var GLTFObjectModelProperty.nodePaths: List<Any?>
+    new pin  : var GLTFObjectModelProperty.nodePaths: List<godot.scripting.NodePath>
+    report   : var GLTFObjectModelProperty.nodePaths: List<godot.scripting.NodePath>
+    emitted  : engine-gltfobjectmodelproperty.kt:59 var nodePaths: List<godot.scripting.NodePath>
+  GLTFSkeleton.unique_names
+    HEAD pin : var GLTFSkeleton.uniqueNames: List<Any?>
+    new pin  : var GLTFSkeleton.uniqueNames: List<String>
+    report   : var GLTFSkeleton.uniqueNames: List<String>
+    emitted  : engine-gltfskeleton.kt:41 var uniqueNames: List<String>
+  GLTFSkin.inverse_binds
+    HEAD pin : var GLTFSkin.inverseBinds: List<Any?>
+    new pin  : var GLTFSkin.inverseBinds: List<godot.scripting.Transform3D>
+    report   : var GLTFSkin.inverseBinds: List<godot.scripting.Transform3D>
+    emitted  : engine-gltfskin.kt:31 var inverseBinds: List<godot.scripting.Transform3D>
+  GLTFState.unique_animation_names
+    HEAD pin : var GLTFState.uniqueAnimationNames: List<Any?>
+    new pin  : var GLTFState.uniqueAnimationNames: List<String>
+    report   : var GLTFState.uniqueAnimationNames: List<String>
+    emitted  : engine-gltfstate.kt:177 var uniqueAnimationNames: List<String>
+  GLTFState.unique_names
+    HEAD pin : var GLTFState.uniqueNames: List<Any?>
+    new pin  : var GLTFState.uniqueNames: List<String>
+    report   : var GLTFState.uniqueNames: List<String>
+    emitted  : engine-gltfstate.kt:182 var uniqueNames: List<String>
+  PhysicsTestMotionParameters2D.exclude_objects
+    HEAD pin : var PhysicsTestMotionParameters2D.excludeObjects: List<Any?>
+    new pin  : var PhysicsTestMotionParameters2D.excludeObjects: List<Long>
+    report   : var PhysicsTestMotionParameters2D.excludeObjects: List<Long>
+    emitted  : engine-physicstestmotionparameters2d.kt:36 var excludeObjects: List<Long>
+  PhysicsTestMotionParameters3D.exclude_objects
+    HEAD pin : var PhysicsTestMotionParameters3D.excludeObjects: List<Any?>
+    new pin  : var PhysicsTestMotionParameters3D.excludeObjects: List<Long>
+    report   : var PhysicsTestMotionParameters3D.excludeObjects: List<Long>
+    emitted  : engine-physicstestmotionparameters3d.kt:36 var excludeObjects: List<Long>
+properties whose declaration moved=31  pins advanced=12  named properties=31  named methods=135
+moved properties already pinned at HEAD=12 — each advanced verbatim above
+moved properties never pinned at HEAD=19 — covered by TYPED_ARRAY_MEMBER_SPELLINGS:
+  Control.accessibility_controls_nodes
+  Control.accessibility_described_by_nodes
+  Control.accessibility_flow_to_nodes
+  Control.accessibility_labeled_by_nodes
+  NavigationPathQueryParameters2D.excluded_regions
+  NavigationPathQueryParameters2D.included_regions
+  NavigationPathQueryParameters3D.excluded_regions
+  NavigationPathQueryParameters3D.included_regions
+  NavigationPathQueryResult2D.path_rids
+  NavigationPathQueryResult3D.path_rids
+  PhysicsPointQueryParameters2D.exclude
+  PhysicsPointQueryParameters3D.exclude
+  PhysicsRayQueryParameters2D.exclude
+  PhysicsRayQueryParameters3D.exclude
+  PhysicsShapeQueryParameters2D.exclude
+  PhysicsShapeQueryParameters3D.exclude
+  PhysicsTestMotionParameters2D.exclude_bodies
+  PhysicsTestMotionParameters3D.exclude_bodies
+  RDPipelineMultisampleState.sample_masks
+ACCESSOR_TYPE_REFUSED unchanged: {}
+CALLABLE_OBJECT_PROPERTY_TOTAL unchanged: 4
+CALLABLE_OBJECT_PROPERTY_READS unchanged: {'heldCallable': 2, 'ownedObject': 2}
+EXPECTED_GLOBAL_CLASSES unchanged: {'SyntaxStore': {'path': 'res://scripts/syntax_store.kt', 'base': 'Object', 'icon': 'res://icon.svg', 'language': 'Kotlin'}, 'KotlinItem': {'path': 'res://scripts/kotlin_item.kt', 'base': 'Resource', 'icon': '', 'language': 'Kotlin'}, 'KotlinEditorScriptProbe': {'path': 'res://scripts/kotlin_editor_script.kt', 'base': 'EditorScript', 'icon': '', 'language': 'Kotlin'}}
+ACCESSOR_METHOD_BASELINE unchanged: logs/qoder-parity/p5300-coverage-before.json
+CALLABLE_OBJECT_BASELINE unchanged: logs/qoder-parity/p5301-coverage-after.json
+TYPED_ARRAY_MEMBER_TOTAL=166 TYPED_ARRAY_PROPERTY_TOTAL=31 reads={'typedArray': 149, 'typedArrayRows': 14, 'typedArrayAnyRows': 3}
+typed_array_member_problems(after-report) = [] — the new gate is green on the archived after-report
+GATE_PINS_RC=0

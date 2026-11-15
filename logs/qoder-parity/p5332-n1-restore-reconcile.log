@@ -1,0 +1,13 @@
+P5-332 N1 restore reconciliation — green archive vs post-restore run.
+lines: green=178 restore=178; byte-identical lines=177
+differing lines=1
+  L176 green  : [godot-kotlin] language counters: name=Kotlin type=KotlinScript ext=kt alt=false init=1 finish=1 frame=73 thread_enter=2 thread_exit=2 name_calls=5 type_calls=1 ext_calls=1 null_instance=0 register_error=0 unregister_error=-1 second_unregister=-1
+  L176 restore: [godot-kotlin] language counters: name=Kotlin type=KotlinScript ext=kt alt=false init=1 finish=1 frame=71 thread_enter=2 thread_exit=2 name_calls=5 type_calls=1 ext_calls=1 null_instance=0 register_error=0 unregister_error=-1 second_unregister=-1
+The only difference is the language counter's frame= (73 vs 71). All 85 API_ criterion lines, both
+named refusals in API_ACCESSOR_CONTAINERS_A, API_CONTAINER_WRONG and the nine cleanup keys are byte-identical.
+Whole-log byte identity is therefore NOT claimed; criterion identity is.
+refusal occurrences: 0
+Leaked instance: 0
+API_FAIL: 0
+EngineCall.kt restored: 25293 c65eeaa305839234 (pre-negative original c65eeaa305839234 / 25293)
+dylib back to 480337fdffba9951, the pre-negative green build hash.

@@ -920,6 +920,9 @@ func _ready() -> void:
 	_packed_engine_rows()
 	_typed_array_engine_rows()
 	_typed_engine_dictionaries()
+	await _typed_array_elements()
+	await _typed_array_containers()
+	await _typed_array_shape()
 	_graph_connections()
 	_mesh_lod_virtual()
 	await _owned_mesh_after_clear()
@@ -2366,6 +2369,162 @@ func _physics_server_registration() -> void:
 		"the creation callback fired in-process: register=%s default=%s" % [fired_register, fired_default])
 	_check(active_ok, "X24", "the active PhysicsServer2D is not the startup default")
 	_check(_value(_probe(), "boundary=") == 0.0, "X24", "the registration probe moved the boundary ledger")
+
+# X25 (P5-332): a typed-array answer carries its element type. C# emits Godot.Collections.Array<T> for every
+# typedarray::T the dump declares; the Kotlin surface erased all 166 of them to List<Any?>, so each caller had to
+# cast every element. The Kotlin cells declare the element type and cast nothing — against the erased surface that
+# is 23 compile errors, archived in p5332-red-build.log. These three drivers are the runtime half: GDScript builds
+# the same objects, reads them back through its own typed arrays, and compares.
+func _typed_array_elements() -> void:
+	var x25_code := CodeEdit.new()
+	x25_code.code_completion_prefixes = PackedStringArray([".", "("])
+	x25_code.line_length_guidelines = PackedInt32Array([80, 120])
+	add_child(x25_code)
+	var x25_control := Control.new()
+	x25_control.accessibility_controls_nodes = [NodePath("../Peer"), NodePath("Child")]
+	add_child(x25_control)
+	var x25_library := MeshLibrary.new()
+	x25_library.create_item(0)
+	x25_library.set_item_mesh(0, BoxMesh.new())
+	var x25_grid := GridMap.new()
+	x25_grid.mesh_library = x25_library
+	add_child(x25_grid)
+	x25_grid.set_cell_item(Vector3i(1, 0, 2), 0)
+	var x25_camera := Camera3D.new()
+	add_child(x25_camera)
+	await get_tree().process_frame
+	var x25_answer := str(store.call("api_typed_array_elements", x25_code.get_instance_id(),
+		x25_control.get_instance_id(), x25_grid.get_instance_id(), x25_camera.get_instance_id()))
+	print("API_TYPED_ARRAY_ELEMENTS=", x25_answer)
+	# GDScript's own typed arrays, rendered the same way — an independent read of the same engine answers.
+	var x25_cells_text := ""
+	for cell in x25_grid.get_used_cells():
+		x25_cells_text += "%d:%d:%d," % [cell.x, cell.y, cell.z]
+	var x25_line_text := ""
+	for point in Geometry2D.bresenham_line(Vector2i(0, 0), Vector2i(3, 1)):
+		x25_line_text += "%d:%d," % [point.x, point.y]
+	var x25_expected := ("prefixes=true guidelines=true nodes=true dict=true cells=%s cells_by_item=true"
+		+ " frustum=%d line=%s projections=%d cutouts=%d") % [
+			x25_cells_text.trim_suffix(","), x25_camera.get_frustum().size(), x25_line_text.trim_suffix(","),
+			XRServer.get_camera_projections(&"", 1.0, 0.1, 100.0).size(), DisplayServer.get_display_cutouts().size()]
+	_check(x25_answer == x25_expected, "X25",
+		"the typed element answers read %s, GDScript expects %s" % [x25_answer, x25_expected])
+	# The element type is the engine's own declaration, not a guess: GDScript asks the same arrays what they hold.
+	_check(x25_grid.get_used_cells().get_typed_builtin() == TYPE_VECTOR3I
+			and Geometry2D.bresenham_line(Vector2i(0, 0), Vector2i(3, 1)).get_typed_builtin() == TYPE_VECTOR2I
+			and x25_camera.get_frustum().get_typed_builtin() == TYPE_PLANE
+			and x25_control.accessibility_controls_nodes.get_typed_builtin() == TYPE_NODE_PATH,
+		"X25", "the engine's own element declarations disagree with the typed reads")
+	_check(_value(_probe(), "boundary=") == 0.0, "X25", "a typed element read moved the boundary ledger")
+	x25_code.free()
+	x25_control.free()
+	x25_grid.free()
+	x25_camera.free()
+	x25_library = null
+	await get_tree().process_frame
+
+# X25 containers: a Dictionary element (String keys), a Transform3D element, and the three row shapes — packed
+# String, packed Byte and untyped Array. GDScript writes every value, Kotlin reads it back through the element type.
+func _typed_array_containers() -> void:
+	var x25_body := PhysicsServer2D.body_create()
+	var x25_query := PhysicsRayQueryParameters2D.create(Vector2.ZERO, Vector2(10, 0))
+	x25_query.exclude = [x25_body]
+	var x25_skin := GLTFSkin.new()
+	x25_skin.inverse_binds = [Transform3D(Basis.IDENTITY, Vector3(1, 2, 3))]
+	var x25_model := GLTFObjectModelProperty.new()
+	x25_model.json_pointers = [PackedStringArray(["nodes", "0"]), PackedStringArray(["materials", "1"])]
+	var x25_state := GLTFState.new()
+	x25_state.buffers = [PackedByteArray([0, 127, 255]), PackedByteArray()]
+	var x25_ogg := OggPacketSequence.new()
+	x25_ogg.packet_data = [[PackedByteArray([0, 127, 255])], []]
+	var x25_answer := str(store.call("api_typed_array_containers", x25_query.get_instance_id(),
+		x25_skin.get_instance_id(), x25_model.get_instance_id(), x25_state.get_instance_id(),
+		x25_ogg.get_instance_id()))
+	print("API_TYPED_ARRAY_CONTAINERS=", x25_answer)
+	var x25_square := PackedVector2Array([Vector2(0, 0), Vector2(4, 0), Vector2(4, 4), Vector2(0, 4)])
+	var x25_shifted := PackedVector2Array([Vector2(2, 2), Vector2(6, 2), Vector2(6, 6), Vector2(2, 6)])
+	var x25_clipped := Geometry2D.intersect_polygons(x25_square, x25_shifted)
+	var x25_clipped_row := x25_clipped[0].size() if x25_clipped.size() > 0 else -1
+	var x25_expected := "exclude=true binds=true pointers=true buffers=true packets=true clipped=%d/%d" % [
+		x25_clipped.size(), x25_clipped_row]
+	_check(x25_answer == x25_expected, "X25",
+		"the typed container answers read %s, GDScript expects %s" % [x25_answer, x25_expected])
+	_check(x25_query.exclude.get_typed_builtin() == TYPE_RID
+			and x25_skin.inverse_binds.get_typed_builtin() == TYPE_TRANSFORM3D
+			and x25_model.json_pointers.get_typed_builtin() == TYPE_PACKED_STRING_ARRAY
+			and x25_state.buffers.get_typed_builtin() == TYPE_PACKED_BYTE_ARRAY
+			and x25_ogg.packet_data.get_typed_builtin() == TYPE_ARRAY
+			and x25_clipped.get_typed_builtin() == TYPE_PACKED_VECTOR2_ARRAY,
+		"X25", "the engine's own container element declarations disagree with the typed reads")
+	_check(_value(_probe(), "boundary=") == 0.0, "X25", "a typed container read moved the boundary ledger")
+	PhysicsServer2D.free_rid(x25_body)
+	x25_query = null
+	x25_skin = null
+	x25_model = null
+	x25_state = null
+	x25_ogg = null
+	await get_tree().process_frame
+
+# X25 contacts: collide_shape answers the contact points themselves. A circle overlapping the 2D wall and a sphere
+# overlapping the 3D wall, each in its own world; GDScript counts the same contacts through its own typed array.
+func _typed_array_shape() -> void:
+	var x25_wall := StaticBody2D.new()
+	var x25_wall_shape := CollisionShape2D.new()
+	var x25_rect := RectangleShape2D.new()
+	x25_rect.size = Vector2(20, 100)
+	x25_wall_shape.shape = x25_rect
+	x25_wall.add_child(x25_wall_shape)
+	x25_wall.position = Vector2(30, 0)
+	add_child(x25_wall)
+	var x25_circle := CircleShape2D.new()
+	x25_circle.radius = 10.0
+	var x25_params := PhysicsShapeQueryParameters2D.new()
+	x25_params.shape = x25_circle
+	x25_params.transform = Transform2D(0.0, Vector2(30, 0))
+	var x25_viewport := SubViewport.new()
+	x25_viewport.own_world_3d = true
+	add_child(x25_viewport)
+	var x25_wall3 := StaticBody3D.new()
+	x25_wall3.position = Vector3(30, 0, 0)
+	var x25_shape3 := CollisionShape3D.new()
+	var x25_box := BoxShape3D.new()
+	x25_box.size = Vector3(20, 100, 100)
+	x25_shape3.shape = x25_box
+	x25_wall3.add_child(x25_shape3)
+	x25_viewport.add_child(x25_wall3)
+	var x25_sphere := SphereShape3D.new()
+	x25_sphere.radius = 10.0
+	var x25_params3 := PhysicsShapeQueryParameters3D.new()
+	x25_params3.shape = x25_sphere
+	x25_params3.transform = Transform3D(Basis.IDENTITY, Vector3(30, 0, 0))
+	for i in 3:
+		await get_tree().physics_frame
+	var x25_space := get_viewport().find_world_2d().direct_space_state
+	var x25_space3 := x25_viewport.find_world_3d().direct_space_state
+	var x25_answer := str(store.call("api_typed_array_shape", x25_space.get_instance_id(),
+		x25_params.get_instance_id(), x25_space3.get_instance_id(), x25_params3.get_instance_id()))
+	print("API_TYPED_ARRAY_SHAPE=", x25_answer)
+	var x25_contacts := x25_space.collide_shape(x25_params)
+	var x25_contacts3 := x25_space3.collide_shape(x25_params3)
+	var x25_expected := "contacts2=%d contacts3=%d finite2=true finite3=true" % [
+		x25_contacts.size(), x25_contacts3.size()]
+	_check(x25_answer == x25_expected, "X25",
+		"the typed contact answers read %s, GDScript expects %s" % [x25_answer, x25_expected])
+	_check(x25_contacts.size() > 0 and x25_contacts3.size() > 0
+			and x25_contacts.get_typed_builtin() == TYPE_VECTOR2
+			and x25_contacts3.get_typed_builtin() == TYPE_VECTOR3,
+		"X25", "the contact arrays are empty or not the element type the dump declares")
+	_check(_value(_probe(), "boundary=") == 0.0, "X25", "a typed contact read moved the boundary ledger")
+	x25_wall.free()
+	x25_viewport.remove_child(x25_wall3)
+	x25_wall3.free()
+	remove_child(x25_viewport)
+	x25_viewport.free()
+	x25_params = null
+	x25_params3 = null
+	x25_circle = null
+	x25_sphere = null
+	await get_tree().process_frame
 
 func _check(condition: bool, case: String, detail: String) -> void:
 	if not condition:

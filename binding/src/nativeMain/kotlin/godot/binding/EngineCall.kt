@@ -402,6 +402,45 @@ internal object EngineCall {
             else -> error("Generated API call ${site(type, name)} expected ARRAY but the engine answered $value")
         }
 
+    /**
+     * P5-332 — a `typedarray::E` answer whose element is a value, declared as `List<E>` the way C# declares
+     * `Godot.Collections.Array<E>` for the same dump entry (bindings_generator.cpp:5012-5020). Every element is
+     * checked here, so an engine answer of the wrong type is a refusal naming the member rather than a
+     * `ClassCastException` wherever the caller happened to cast it.
+     *
+     * A `Dictionary` element is `Map<String, Any?>`: the container walk keeps only text keys
+     * (GodotContainers.kt:1005), so the String key type is that rule's, not this check's — `is E` erases to `Map<*, *>`.
+     */
+    inline fun <reified E : Any> typedArray(
+        id: Long, type: String, name: String, hash: Long, declaredArgs: Int, vararg args: SArg,
+    ): List<E> = array(id, type, name, hash, declaredArgs, *args).map { value ->
+        check(value is E) {
+            "$type.$name expected every element to be ${E::class.simpleName} but the engine answered $value"
+        }
+        value
+    }
+
+    /** The same for a `typedarray::PackedX` answer: each row is a list, and each row element the packed element type. */
+    inline fun <reified E : Any> typedArrayRows(
+        id: Long, type: String, name: String, hash: Long, declaredArgs: Int, vararg args: SArg,
+    ): List<List<E>> = array(id, type, name, hash, declaredArgs, *args).map { row ->
+        check(row is List<*>) { "$type.$name expected a list row but the engine answered $row" }
+        row.map { value ->
+            check(value is E) {
+                "$type.$name expected every row element to be ${E::class.simpleName} but the engine answered $value"
+            }
+            value
+        }
+    }
+
+    /** A `typedarray::Array` answer: each row is a list, and its elements keep the Variant path's own nullable type. */
+    fun typedArrayAnyRows(
+        id: Long, type: String, name: String, hash: Long, declaredArgs: Int, vararg args: SArg,
+    ): List<List<Any?>> = array(id, type, name, hash, declaredArgs, *args).map { row ->
+        check(row is List<*>) { "$type.$name expected a list row but the engine answered $row" }
+        row.toList()
+    }
+
     fun objectId(id: Long, type: String, name: String, hash: Long, declaredArgs: Int, vararg args: SArg): Long =
         when (val answer = call(id, type, name, hash, declaredArgs, *args)) {
             is SArg.Object -> answer.instanceId

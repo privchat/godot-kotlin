@@ -1,0 +1,90 @@
+{
+  "baseline": {
+    "classes": 1058,
+    "membersListed": 21107,
+    "methodsTotal": 16837,
+    "methodsGenerated": 15700,
+    "methodsCoveredByProperty": 0,
+    "methodsSkipped": 1137,
+    "propertiesTotal": 4270,
+    "propertiesGenerated": 4264,
+    "propertiesSkipped": 6,
+    "input": "0cbfa0d2cffa47b0d1200832c13c36f72358e6810763a6865a0e7c888fb6954b",
+    "generated": "5da69a8ee7317238a4fe8b8371ae9211f5d4e247b10d5ea9e180391f63eeec3e",
+    "distinctSkipReasons": 9
+  },
+  "accessorType": {
+    "generated": 80,
+    "refused": 0
+  },
+  "accessorMethod": {
+    "emitted": 6856,
+    "methodsGenerated": 15700,
+    "coveredByProperty": 0
+  },
+  "refcountedProperty": {
+    "unlocked": 372,
+    "reads": {
+      "ownedRef": 344,
+      "ownedRefList": 28
+    },
+    "propertiesGenerated": 4264,
+    "propertiesSkipped": 6
+  },
+  "callableObjectProperty": {
+    "unlocked": 4,
+    "reads": {
+      "heldCallable": 2,
+      "ownedObject": 2
+    }
+  },
+  "typedArrayElement": {
+    "members": 166,
+    "properties": 31,
+    "reads": {
+      "typedArray": 149,
+      "typedArrayRows": 14,
+      "typedArrayAnyRows": 3
+    }
+  },
+  "ownerMount": {
+    "boundaries": 9,
+    "sites": [
+      "KotlinScript.kt/construct",
+      "KotlinScript.kt/siCall",
+      "KotlinScript.kt/siSet",
+      "KotlinScript.kt/siGet",
+      "KotlinScript.kt/call-reconcile",
+      "KotlinScript.kt/closure-reconcile",
+      "KotlinScript.kt/snapshot",
+      "CallableBridge.kt/closure"
+    ]
+  },
+  "negatives": [
+    {
+      "step": "edited-source",
+      "problem": "the generated sources on disk digest to f94178b04054b54df9fc6fb58105dd587cfe92a37f33de252a87f29f69c7b087 but the report recorded 5da69a8ee7317238a4fe8b8371ae9211f5d4e247b10d5ea9e180391f63eeec3e"
+    },
+    {
+      "step": "inflated-total",
+      "problem": "totals.methodsGenerated is 15701 but the per-class summaries add to 15700"
+    },
+    {
+      "step": "dropped-member",
+      "problem": "the classes list 21106 member(s) but totals.membersListed says 21107"
+    },
+    {
+      "step": "malformed",
+      "problem": "verify-coverage/malformed: logs/development/api-coverage.json is not valid JSON (Expecting ':' delimiter: line 10 column 13 (char 919))"
+    },
+    {
+      "step": "unlisted-member",
+      "problem": "the report lists 15684 generated method(s) but this build emitted 15700; emitted and not listed: fun Timer.getTimeLeft(): Double, fun Timer.getTimerProcessCallback(): Timer.TimerProcessCallback, fun Timer.getWaitTime(): Double, fun Timer.hasAutostart(): Boolean"
+    }
+  ],
+  "recovered": {
+    "input": "0cbfa0d2cffa47b0d1200832c13c36f72358e6810763a6865a0e7c888fb6954b",
+    "generated": "5da69a8ee7317238a4fe8b8371ae9211f5d4e247b10d5ea9e180391f63eeec3e"
+  },
+  "product": "API_STATS=classes=1058 methods=15700 properties=4264 skipped=1143 manifest=5da69a8ee7317238"
+}

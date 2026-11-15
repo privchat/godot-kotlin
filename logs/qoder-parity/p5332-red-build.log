@@ -1,0 +1,48 @@
+linPreviewGenerator(6 methods, 0 properties), KotlinResourceConverter(4 methods, 0 properties), KotlinResourceLifecycle(97 methods, 109 properties), KotlinResourceLoader(10 methods, 0 properties), KotlinResourceSaver(8 methods, 0 properties), KotlinSceneImporter(3 methods, 0 properties), KotlinSceneImporterHost(3 methods, 0 properties), KotlinStyleBox(4 methods, 0 properties), KotlinSyntaxHighlighter(3 methods, 0 properties), KotlinSyntaxHighlighterHost(3 methods, 0 properties), KotlinTexture(7 methods, 0 properties), KotlinTooltip(3 methods, 0 properties), KotlinTooltipHost(3 methods, 0 properties), KotlinTranslation(3 methods, 0 properties), KotlinTranslationHost(3 methods, 0 properties), KotlinTranslationParser(4 methods, 0 properties), KotlinXrArea(7 methods, 0 properties), LeakStore(8 methods, 1 properties), LevelStore(12 methods, 0 properties), LifecycleStore(7 methods, 0 properties), Loadout(78 methods, 30 properties), MathMetaStore(8 methods, 1 properties), MathStore(33 methods, 17 properties), MaxSizeControl(2 methods, 0 properties), MemberMetaStore(4 methods, 1 properties), MemberStore(8 methods, 1 properties), MemberStoreB(2 methods, 0 properties), MenuStore(6 methods, 0 properties), MeshLodsProbe(9 methods, 0 properties), MethodMetaStore(7 methods, 0 properties), NullSemanticsStore(8 methods, 1 properties), NullSlotStore(6 methods, 4 properties), ObjectListStore(19 methods, 1 properties), ObjectVirtuals(6 methods, 0 properties), OwnerBoundaryStore(5 methods, 2 properties), OwnerThrowStore(5 methods, 3 properties), PhysicsVirtuals(3 methods, 0 properties), PhysicsVirtuals3D(2 methods, 0 properties), PickArea(2 methods, 0 properties), PickArea3D(4 methods, 0 properties), Player(37 methods, 4 properties), QueryStore(13 methods, 0 properties), RangeVirtuals(2 methods, 0 properties), RefLifeStore(8 methods, 1 properties), RefStore(13 methods, 1 properties), RefcountedCtorStore(1 methods, 0 properties), RpcStore(3 methods, 0 properties), Runner(3 methods, 1 properties), Runner3D(3 methods, 0 properties), SignalArgsStore(25 methods, 1 properties), SignalMetaStore(5 methods, 0 properties), SignalOwnershipStore(6 methods, 0 properties), SignalStore(9 methods, 1 properties), SingletonStore(10 methods, 0 properties), Spinner3D(3 methods, 1 properties), StressStore(7 methods, 1 properties), SwapStoreA(4 methods, 2 properties), SwapStoreB(4 methods, 2 properties), Switcher(3 methods, 1 properties), SyntaxStore(8 methods, 6 properties), ThreadRefStore(7 methods, 1 properties), ThreadedStore(13 methods, 0 properties), ToolStore(13 methods, 1 properties), TransformStore(13 methods, 0 properties)
+generateScriptTables: 9 source file(s) carry 27 ownership accessor(s) and 9 carry 37 owning-container factory call(s) in godotScriptSources/
+
+> Task :verifyNativeOnly
+verifyNativeOnly: 1800 Kotlin file(s) clean; targets androidNativeArm64:native,iosArm64:native,iosSimulatorArm64:native,linuxX64:native,macosArm64:native,metadata:common,mingwX64:native; 10 declared dependency(ies), none JVM
+
+> Task :compileKotlinMacosArm64 FAILED
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2476:221 Initializer type mismatch: expected 'List<String>', actual 'List<Any?>'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2477:249 Initializer type mismatch: expected 'List<String>', actual 'List<Any?>'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2478:277 Initializer type mismatch: expected 'List<Long>', actual 'List<Any?>'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2479:309 Initializer type mismatch: expected 'List<Long>', actual 'List<Any?>'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2480:356 Initializer type mismatch: expected 'List<NodePath>', actual 'List<Any?>'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2481:378 Initializer type mismatch: expected 'List<NodePath>', actual 'List<Any?>'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2482:398 Initializer type mismatch: expected 'List<Map<String, Any?>>', actual 'List<Any?>'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2483:426 Initializer type mismatch: expected 'List<Vector3i>', actual 'List<Any?>'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2484:448 Initializer type mismatch: expected 'List<Vector3i>', actual 'List<Any?>'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2485:469 Initializer type mismatch: expected 'List<Plane>', actual 'List<Any?>'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2486:489 Initializer type mismatch: expected 'List<Vector2i>', actual 'List<Any?>'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2488:512 Initializer type mismatch: expected 'List<Projection>', actual 'List<Any?>'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2490:531 Initializer type mismatch: expected 'List<Rect2>', actual 'List<Any?>'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2515:242 Initializer type mismatch: expected 'List<RID>', actual 'List<Any?>'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2516:270 Initializer type mismatch: expected 'List<RID>', actual 'List<Any?>'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2517:303 Initializer type mismatch: expected 'List<Transform3D>', actual 'List<Any?>'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2518:325 Initializer type mismatch: expected 'List<Transform3D>', actual 'List<Any?>'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2519:335 Initializer type mismatch: expected 'List<List<String>>', actual 'List<Any?>'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2520:354 Initializer type mismatch: expected 'List<List<Long>>', actual 'List<Any?>'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2521:374 Initializer type mismatch: expected 'List<List<Any?>>', actual 'List<Any?>'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2527:451 Initializer type mismatch: expected 'List<List<Vector2>>', actual 'List<Any?>'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2547:249 Initializer type mismatch: expected 'List<Vector2>', actual 'List<Any?>'.
+e: file:///Users/brian/projects/MMORPG/godot-kotlin/binding/build/generated/godotScriptSources/api_store.kt:2548:273 Initializer type mismatch: expected 'List<Vector3>', actual 'List<Any?>'.
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':compileKotlinMacosArm64' (registered in build file 'build.gradle.kts').
+> Compilation finished with errors
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 16s
+10 actionable tasks: 6 executed, 4 up-to-date
+
+FAILED: build: exit 1; see /Users/brian/projects/MMORPG/godot-kotlin/logs/development/build.log
+RED_BUILD_RC=1

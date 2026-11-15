@@ -1046,6 +1046,19 @@ fun containerArgumentElement(type: String): String? = when {
     else -> null
 }
 
+/**
+ * P5-332 — the Kotlin element type of a `typedarray::E` *answer*, or null when the read path does not produce it.
+ *
+ * C# declares `Godot.Collections.Array<E>` for every typed array the dump names (bindings_generator.cpp:5012-5020,
+ * appended to the property type at :2785 and the argument type at :2924); this binding erased all of them to
+ * `List<Any?>`. The element spelling is the argument one ([containerArgumentElement]) because the write and the read
+ * agree on it — except for the three kinds they do not: the container walk answers text for a `StringName`
+ * (GodotContainers.kt:987-988), a base `GodotObject` for an object (:995-997, `GodotObject.wrap` at Node.kt:87), and
+ * `Any?` for a `Variant`, which is the erasure already. Declaring those would promise a type the read cannot keep.
+ */
+fun typedArrayAnswerElement(type: String): String? =
+    if (type == "StringName" || type == "Variant" || type in knownObjectTypes) null else containerArgumentElement(type)
+
 /** P5-137 — the Kotlin parameter type of an `Array`, `Dictionary` or `typedarray::X` argument, or null. */
 fun containerArgumentType(type: String): String? = when {
     type == "Array" -> "List<Any?>"
@@ -1268,6 +1281,11 @@ fun kotlinResultType(type: String, owned: Boolean = false): String? =
         ?: (if (type == "Dictionary") "Map<Any?, Any?>" else null)
         ?: typedDictionaryShapes[type]?.first?.let { "Map<$it>" }
         ?: (if (type == graphConnectionsHint) "List<godot.scripting.GraphConnection>" else null)
+        // P5-332 — a typed array declares its element, the way C#'s Array<T> does; only the kinds the read path
+        // cannot produce (StringName, an object class, Variant) keep the erased spelling below.
+        ?: (if (type.startsWith("typedarray::")) {
+            typedArrayAnswerElement(type.removePrefix("typedarray::"))?.let { "List<$it>" }
+        } else null)
         ?: (if (type == "Array" || type.startsWith("typedarray::")) "List<Any?>" else null)
         ?: wrapperName(type)?.plus("?")
 
@@ -1393,10 +1411,12 @@ fun kotlinSignatureOf(member: GenMethod): String {
         (if (returnType == null) "" else ": $returnType")
 }
 
-/** The one Kotlin type a property declares for both directions; a row property needs its writer's row type. */
-fun propertyKotlinType(property: GenProperty): String =
-    if (propertyRowElement(property.engineType) == null) kotlinResultType(property.engineType, property.ownedRead)!!
-    else containerArgumentType(property.engineType)!!
+/**
+ * The one Kotlin type a property declares for both directions. P5-332 — the answer type and the writer's container
+ * type now agree on every row shape (`typedarray::PackedByteArray` is `List<List<Long>>` either way), so the read
+ * declaration is the single source and the writer keeps using [containerArgumentType] through [sArgFor].
+ */
+fun propertyKotlinType(property: GenProperty): String = kotlinResultType(property.engineType, property.ownedRead)!!
 
 /** The Kotlin declaration a generated property really got: `val`/`var` is the dump's own accessor pair. */
 fun kotlinSignatureOf(property: GenProperty): String =
@@ -1829,7 +1849,20 @@ fun callExpression(
         in typedDictionaryShapes -> "EngineCall.typedDictionary<${typedDictionaryShapes.getValue(returnType!!).first}>($arguments)"
         "Array" -> "EngineCall.array($arguments)"
         graphConnectionsHint -> "godot.binding.graphConnections(EngineCall.array($arguments))"
-        in TypedArrayResults -> "EngineCall.array($arguments)"
+        in TypedArrayResults -> {
+            // P5-332 — the element type decides the reader: a value element is checked one by one, a packed row is
+            // checked row by row, an untyped Array row only has to be a list. The kinds with no answer element keep
+            // the plain read, so their declaration and their reader still agree.
+            val kind = returnType!!.removePrefix("typedarray::")
+            when (val element = typedArrayAnswerElement(kind)) {
+                null -> "EngineCall.array($arguments)"
+                else -> when {
+                    kind == "Array" -> "EngineCall.typedArrayAnyRows($arguments)"
+                    kind in apiPackedTypes -> "EngineCall.typedArrayRows<${packedElementType(kind)}>($arguments)"
+                    else -> "EngineCall.typedArray<$element>($arguments)"
+                }
+            }
+        }
         "RID" -> "EngineCall.rid($arguments)"
         in apiPackedTypes -> {
             val (kotlin, reader) = apiPackedTypes.getValue(returnType!!)
@@ -1871,17 +1904,6 @@ fun renderMethod(member: GenMethod, extension: Boolean): String {
     }
 }
 
-/**
- * P5-299 — the element of a `typedarray::X` property that is itself a container, so the property is a list of rows.
- * The row writers ([godot.binding.packedRowsSArg] / [godot.binding.arrayRowsSArg]) need the row type, which a method
- * answer's untyped `List<Any?>` cannot supply: a property declares one type for both directions.
- */
-fun propertyRowElement(type: String): String? {
-    if (!type.startsWith("typedarray::")) return null
-    val element = type.removePrefix("typedarray::")
-    return if (element == "Array" || element in apiPackedTypes) element else null
-}
-
 /** The Kotlin element type of one Packed array, from the same reader [callExpression] reads a whole array with. */
 fun packedElementType(type: String): String = when (val reader = apiPackedTypes.getValue(type).second) {
     "packedLongs" -> "Long"
@@ -1890,24 +1912,16 @@ fun packedElementType(type: String): String = when (val reader = apiPackedTypes.
     else -> "godot.scripting.$reader"
 }
 
-/** The checked read of a row property: every row must be a list and every element the declared Kotlin type. */
-fun rowPropertyRead(array: String, element: String, site: String): String {
-    val rowCheck = "check(row is List<*>) { \"$site expected a list row but the engine answered \$row\" }"
-    return if (element == "Array") "$array.map { row -> $rowCheck; row.toList() }"
-    else "$array.map { row -> $rowCheck; row.map { value -> value as ${packedElementType(element)} } }"
-}
-
 fun renderProperty(property: GenProperty, extension: Boolean): String {
     val indent = if (extension) "" else "    "
     val target = if (extension) "${property.receiver}." else ""
-    val rowElement = propertyRowElement(property.engineType)
     val type = propertyKotlinType(property)
     val getter = property.getter
     val setter = property.setter
     val indexArgument = property.index?.let { "SArg.Number(${it}L)" }
     // P5-298 — the channel takes the property name and the engine supplies the index itself (object.cpp:364, :410).
     val nameArgument = "SArg.Name(\"" + property.engineName + "\")"
-    val arrayRead = callExpression(
+    val read = callExpression(
         triple("instanceId", getter.first, getter.second.name, getter.second.hash, getter.second.arguments.size),
         if (property.channelRead) listOf(nameArgument) else listOfNotNull(indexArgument),
         property.engineType,
@@ -1917,8 +1931,6 @@ fun renderProperty(property: GenProperty, extension: Boolean): String {
         // P5-303 — only the named Array-key properties read through the key-preserving Dictionary reader.
         "${property.receiver}.${property.engineName}" in arrayKeyDictionaryProperties,
     )
-    val read = if (rowElement == null) arrayRead
-    else rowPropertyRead(arrayRead, rowElement, getter.first + "." + property.engineName)
     val written = setter?.let { accessor ->
         // Every object property is declared nullable here, so its setter writes the NIL form the engine's own
         // `set_owner(null)` spelling reaches.
