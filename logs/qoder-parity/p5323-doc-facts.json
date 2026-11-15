@@ -1,0 +1,95 @@
+{
+ "check_rc": 0,
+ "check": 94,
+ "prev_check": 93,
+ "added": [
+  "cross-script-probe"
+ ],
+ "lost": [],
+ "uids_rc": 0,
+ "uids": 94,
+ "tracked": 94,
+ "distinct_uid": 94,
+ "duplicate_uid": 0,
+ "node_lines": 130,
+ "node_lines_with_id": 130,
+ "coverage_rc": 0,
+ "members": "21107",
+ "classes": "1058",
+ "cov_input": "0cbfa0d2cffa47b0",
+ "cov_generated": "98f06305ff96ca3e",
+ "stats": "classes=1058 methods=15700 properties=4264 skipped=1143 manifest=98f06305ff96ca3e",
+ "hand": 43,
+ "cov_bytes": 6212897,
+ "cov_byte_identical_to_p5322": true,
+ "harness_rc": 0,
+ "harness_passed": true,
+ "drivers": 16,
+ "total": 142,
+ "same": [
+  8,
+  7,
+  10,
+  6,
+  4,
+  7,
+  6,
+  7,
+  10,
+  7,
+  11,
+  9,
+  15,
+  12,
+  11,
+  12
+ ],
+ "assembly": "528767334b59b4ee07bb21b11a3ef63307b27d82bf6ba5719cf7fc09abcaff9c",
+ "build_exit": 0,
+ "warnings": 0,
+ "errors": 0,
+ "nuget": [
+  "godot.net.sdk",
+  "godot.sourcegenerators",
+  "godotsharp",
+  "godotsharpeditor"
+ ],
+ "imports": 3,
+ "import_exits": [
+  -6,
+  0
+ ],
+ "swapped": 4,
+ "driver_copies": 17,
+ "kt_bytes": 5225,
+ "cs_bytes": 1135,
+ "cross_cell": {
+  "csharp_exit": 0,
+  "csharp_passed": true,
+  "kotlin_passed": true,
+  "kotlin_error": null
+ },
+ "cross_engine_errors": [],
+ "cross_only_cs": [
+  "CROSS_SCRIPT_HARD answer=InvalidCastException",
+  "CROSS_SCRIPT_HEIR base=true leaf=true"
+ ],
+ "cross_only_kt": [
+  "CROSS_SCRIPT_HARD answer=null",
+  "CROSS_SCRIPT_HEIR base=false leaf=true"
+ ],
+ "negative_passed": true,
+ "negative_checks": 18,
+ "negative_all_ok": true,
+ "neg_assembly": "8fe87fa8001536d5f1122112ebc2e4c92700e3e1aea64f38af3b485f5975d6e5",
+ "neg_build_exit": 0,
+ "neg_run_exit": 1,
+ "neg_fails": [
+  "CROSS_SCRIPT_FAIL the wrong-script child was not refused"
+ ],
+ "restore_assembly_matches_green": true,
+ "cs_scene_byte_identical": true,
+ "kt_scene_byte_identical": true,
+ "cs_files": 29,
+ "signoff_rows": 88
+}

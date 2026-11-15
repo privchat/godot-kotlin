@@ -8459,6 +8459,16 @@ PROBES = {
     # (:2226) — so `doubled`, which C# cannot spell as a get-only [Export] (a compile error,
     # ScriptPropertyDefValGenerator.cs:158-176), publishes no row there while Kotlin's read-only export does.
     "accessor_meta_probe": "ACCESSOR_META_RESULT failures=0",
+    # P5-323 (matrix 2.11): the cross-script-call parity cell, shared with the official C# reference run. A typed child
+    # borrow calls the sibling script's body, a scriptless child is refused, a path lookup calls the target and refuses
+    # a missing path / a scriptless node / a native Node / a node carrying a different script class, the native Node2D
+    # filter accepts self and a parent path, a cross-script write is visible through Object.get with the hit counter
+    # proving the live instance ran, two borrows of one node are the same instance, the self node borrows as its own
+    # class only, and a freed target stops resolving. The hard-cast and inheritance faces are data: C# also spells a
+    # throwing GetNode<T> (NodeExtensions.cs:45-48) where Kotlin generates only the null-returning as<Class>()
+    # (script-tables.gradle.kts:7825), and C#'s `as Base` succeeds on a subclass by CLR identity while Kotlin's cast
+    # compares the per-instance holder type (:7827), so a CrossHeir node borrows as CrossHeir but not as CrossTarget.
+    "cross_script_probe": "CROSS_SCRIPT_RESULT failures=0",
     # P5-20 (matrix 6.11c): bound arguments reach Kotlin methods and closures, deferred and after the receiver died.
     "bind_probe": "BIND_RESULT failures=0",
     # P5-26 (matrix 1.5/1.6): a physics ray query (Dictionary answer) and a sprite animation, driven from Kotlin.
@@ -8592,6 +8602,13 @@ RELEASE_ERROR_LINES = {
     # :342-345). Expected 0 engine ERROR lines on the debug side (logs/development/accessor-meta-probe.log); the
     # release gate is set to 0 on that basis, product CI to confirm.
     "accessor_meta_probe": 0,
+    # P5-323 (matrix 2.11): every lookup goes through Node.get_node_or_null (NodeAccess.kt:419-425), which answers null
+    # for a missing path without printing, and every refusal is the generated cast's own null branch
+    # (script-tables.gradle.kts:7826-7827) rather than an engine error. The wrong-script and scriptless nodes are live
+    # objects, so no INVALID_ARGUMENT and no freed-object access is involved; the one free() is a normal tree removal.
+    # Expected 0 engine ERROR lines on the debug side (logs/development/cross-script-probe.log); the release gate is set
+    # to 0 on that basis, product CI to confirm.
+    "cross_script_probe": 0,
     "bind_probe": 4,
     "query_probe": 0,
     "stress_probe": 0,
@@ -10060,6 +10077,8 @@ def main():
         run_scene("bind_meta_probe", "bind-meta-probe", expected="BIND_META_RESULT failures=0")
         # P5-322 (matrix 2.9): the property-accessor parity cell, shared with the official C# reference run.
         run_scene("accessor_meta_probe", "accessor-meta-probe", expected="ACCESSOR_META_RESULT failures=0")
+        # P5-323 (matrix 2.11): the cross-script-call parity cell, shared with the official C# reference run.
+        run_scene("cross_script_probe", "cross-script-probe", expected="CROSS_SCRIPT_RESULT failures=0")
         run_scene("bind_probe", "bind-probe", expected="BIND_RESULT failures=0")
         run_scene("query_probe", "query-probe", expected="QUERY_RESULT failures=0")
         # P2-12: user code that leaves its own KotlinFormatLoader registered must not crash shutdown. The binding

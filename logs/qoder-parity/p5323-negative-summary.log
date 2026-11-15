@@ -1,0 +1,19 @@
+P5-323 negative control: passed
+  [ok] csharp_negative_build_clean: {"exit": 0, "seconds": 0.9, "warnings": 0, "errors": 0, "assembly_sha256": "8fe87fa8001536d5f1122112ebc2e4c92700e3e1aea64f38af3b485f5975d6e5"}
+  [ok] csharp_negative_assembly_changed: 8fe87fa8001536d5f1122112ebc2e4c92700e3e1aea64f38af3b485f5975d6e5 vs green 528767334b59b4ee07bb21b11a3ef63307b27d82bf6ba5719cf7fc09abcaff9c
+  [ok] csharp_negative_exit_1: exit=1
+  [ok] csharp_negative_one_intended_fail: ["CROSS_SCRIPT_FAIL the wrong-script child was not refused"]
+  [ok] csharp_negative_mutation_took_effect: ["CROSS_SCRIPT_CHILD attack=target attacks for 15 wrong=false"]
+  [ok] csharp_negative_no_engine_error: []
+  [ok] csharp_negative_result_failures_1: ["CROSS_SCRIPT_RESULT failures=1"]
+  [ok] csharp_restore_assembly_matches_green: 528767334b59b4ee07bb21b11a3ef63307b27d82bf6ba5719cf7fc09abcaff9c
+  [ok] csharp_restore_exit_0: exit=0
+  [ok] csharp_restore_byte_identical: 1135 vs 1135 bytes
+  [ok] kotlin_negative_failed: cross-script-probe: exit 1; see /Users/brian/projects/MMORPG/godot-kotlin/logs/development/cross-script-probe.log
+  [ok] kotlin_negative_one_intended_fail: ["CROSS_SCRIPT_FAIL the wrong-script child was not refused"]
+  [ok] kotlin_negative_mutation_took_effect: ["CROSS_SCRIPT_CHILD attack=target attacks for 15 wrong=false"]
+  [ok] kotlin_negative_no_engine_error: []
+  [ok] kotlin_negative_result_failures_1: ["CROSS_SCRIPT_RESULT failures=1"]
+  [ok] kotlin_restore_passed: None
+  [ok] kotlin_restore_byte_identical: 5225 vs 5225 bytes
+  [ok] sources_restored: byte comparison against the saved baselines

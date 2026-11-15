@@ -10,9 +10,9 @@
    parity/csharp-reference/, NuGet's package folder and the dotnet CLI home. NuGet restores only from the editor's own
    GodotSharp/Tools/nupkgs (a project nuget.config with <clear/>), so nothing is fetched from the network. The Kotlin
    side runs from test-project/ with the Kotlin/Native library exactly as `dev.py check` does.
-3. Shared probes: the fifteen GDScript drivers (lifecycle, physics_virtuals, query, game, null_slot, export_scalar,
+3. Shared probes: the sixteen GDScript drivers (lifecycle, physics_virtuals, query, game, null_slot, export_scalar,
    export_object, method_meta, signal_meta, member_meta, container_meta, enum_meta, math_meta, bind_meta,
-   accessor_meta) are copied
+   accessor_meta, cross_script) are copied
    unchanged from test-project/scene/ except for the script paths (`res://scripts/<name>.kt` → `res://scripts/<Class>.cs`)
    and one never-executed line of probe_result.gd that names the Kotlin-only `KotlinScript` class (a GDScript parse error
    in a project without it). The criterion is the driver's own: `<PREFIX>_RESULT failures=0` and exit 0.
@@ -57,6 +57,9 @@ SCRIPTS = {
     "math_meta_store": "MathMetaStore",
     "bind_meta_store": "BindMetaStore",
     "accessor_meta_store": "AccessorMetaStore",
+    "cross_actor": "CrossActor",
+    "cross_target": "CrossTarget",
+    "cross_heir": "CrossHeir",
 }
 # driver scene, Kotlin log name, printed-line prefix, quit-after frames (the values dev.py check uses)
 PROBES = [
@@ -180,6 +183,37 @@ PROBES = [
     # for the same unpublished member. The reference-bearing accessor ownership composition (P5-103) and
     # the Inspector GUI edit of an accessor-backed export (P5-108) stay Kotlin-only evidence, not shared cells.
     ("accessor_meta_probe", "accessor-meta-probe", "ACCESSOR_META", 600),
+    # P5-323 (matrix 2.11): the cross-script-call parity cell — a typed child borrow calls the sibling script's body
+    # ("target attacks for 15"), a scriptless child is refused, a path lookup calls the target and refuses a missing
+    # path / a scriptless node / a native Node / a node carrying a DIFFERENT script class, the native Node2D filter
+    # accepts self and a parent path and refuses a plain Node and a missing path, a cross-script write is visible
+    # through Object.get with the hit counter proving the calls ran on the live instance (hits=3), two borrows of one
+    # node are the same instance rather than two copies, the self node borrows as its own class and not as the
+    # sibling's, the typed getter answers ok/null/null, and a freed target stops resolving. These are shared assertions
+    # over the engine's own node tree: Object.call reaches the caller, the caller borrows and calls directly, Object.get
+    # reads the exported property. The two languages reach the same answers by different routes. C# hands back the
+    # script class's OWN managed object — InteropUtils.UnmanagedGetManaged asks for the CSharpInstance's tied handle
+    # first (GodotSharp/Core/NativeInterop/InteropUtils.cs:22-26), and that object was created as the script's CLR type
+    # (Bridge/ScriptManagerBridge.cs:145/:158/:160, from CSharpInstance::_internal_new_managed,
+    # modules/mono/csharp_script.cpp:1879-1900) — so `as CrossTarget` is ordinary CLR type identity, and the soft
+    # getters are `GetNodeOrNull(path) as T` (NodeExtensions.cs:80-83) and a bounds-checked `GetChild(idx) as T`
+    # (:126-130). Kotlin has no managed wrapper per node: the generated cast guards liveness (NodeAccess.kt:30) then
+    # compares the per-instance HOLDER type (`KotlinScriptType.instanceState(instanceId) as? holder`,
+    # script-tables.gradle.kts:7824-7828, KotlinScript.kt:742), and its getNodeOrNull / getNode2DOrNull (Node.kt:146-155)
+    # resolve through Node.get_node_or_null (NodeAccess.kt:419-425, silent on a missing path) and filter the native
+    # class with an object cast (:412-416). Two faces are language differences and are recorded as data, never as a
+    # shared pass/fail: (1) the hard cast — C# also spells a THROWING getter, `GetNode<T>` = `(T)(object)GetNode(path)`
+    # (NodeExtensions.cs:45-48, InvalidCastException documented at :38-40), so a node carrying a different script class
+    # raises InvalidCastException there, while Kotlin generates only the null-returning `as<Class>(): <Class>?`
+    # (script-tables.gradle.kts:7825) and has no throwing generic node getter; (2) inheritance — C#'s `as CrossTarget`
+    # succeeds on a CrossHeir node because CLR identity includes base types, while Kotlin's holder comparison is
+    # exact-type, so the same node borrows as CrossHeir but not as CrossTarget even though the holder's `user` IS a
+    # CrossTarget by Kotlin inheritance. Making that cast inheritance-aware is its own slice (it changes every emitted
+    # table). The GDScript twin's own `as TwinTarget` / get_node_or_null answers are shared assertions anchoring what
+    # the engine's native scripting language answers for the same shapes. The captured-borrow-after-free ownership face
+    # and the wrong-argument-type refusal stay in the Kotlin-only typed_node / boundary evidence; inheritance CHAINS
+    # (method/property/signal merging) are chain_probe's cell.
+    ("cross_script_probe", "cross-script-probe", "CROSS_SCRIPT", 600),
 ]
 EXTRA_SCENES = ["room_a.tscn", "room_b.tscn"]
 

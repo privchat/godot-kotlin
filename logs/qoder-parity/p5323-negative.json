@@ -1,0 +1,220 @@
+{
+  "green_assembly_sha256": "528767334b59b4ee07bb21b11a3ef63307b27d82bf6ba5719cf7fc09abcaff9c",
+  "green_csharp_exit": 0,
+  "green_same_lines": 12,
+  "mutation": {
+    "kotlin": [
+      "fun kotlin_wrong_child_type(): Boolean = getChild(0).asCrossTarget() == null",
+      "fun kotlin_wrong_child_type(): Boolean = getChild(1).asCrossTarget() == null"
+    ],
+    "csharp": [
+      "public bool kotlin_wrong_child_type() => GetChildOrNull<CrossTarget>(0) == null;",
+      "public bool kotlin_wrong_child_type() => GetChildOrNull<CrossTarget>(1) == null;"
+    ]
+  },
+  "csharp_negative_build": {
+    "exit": 0,
+    "seconds": 0.9,
+    "warnings": 0,
+    "errors": 0,
+    "assembly_sha256": "8fe87fa8001536d5f1122112ebc2e4c92700e3e1aea64f38af3b485f5975d6e5"
+  },
+  "csharp_negative_run": {
+    "exit": 1,
+    "seconds": 0.3,
+    "lines": [
+      "CROSS_SCRIPT_BEGIN godot=4.8-beta2 (official)",
+      "CROSS_SCRIPT_FAIL the wrong-script child was not refused",
+      "CROSS_SCRIPT_CHILD attack=target attacks for 15 wrong=false",
+      "CROSS_SCRIPT_PATH foe=target attacks for 15 unknown=missing visual=missing plain=missing ally=missing",
+      "CROSS_SCRIPT_NATIVE self=true parent=true plain=false unknown=false",
+      "CROSS_SCRIPT_BUFF power=20 attack=target attacks for 20 hits=3 engine=20",
+      "CROSS_SCRIPT_IDENTITY same=true tag=borrowed",
+      "CROSS_SCRIPT_SELF actor=true target=false",
+      "CROSS_SCRIPT_TYPED foe=ok ally=null visual=null",
+      "CROSS_SCRIPT_HARD answer=InvalidCastException",
+      "CROSS_SCRIPT_HEIR base=true leaf=true",
+      "CROSS_SCRIPT_FREED foe=missing path=false",
+      "CROSS_SCRIPT_TWIN attack=target attacks for 15 unknown=missing visual=missing plain=missing self=true wrong=true same=true tag=borrowed power=15",
+      "CROSS_SCRIPT_PLAIN args=1 call=6",
+      "CROSS_SCRIPT_RESULT failures=1"
+    ],
+    "fails": [
+      "CROSS_SCRIPT_FAIL the wrong-script child was not refused"
+    ],
+    "engine_errors": [],
+    "log": "logs/qoder-parity/p5323-negative-run.log"
+  },
+  "csharp_restore_build": {
+    "exit": 0,
+    "seconds": 0.9,
+    "warnings": 0,
+    "errors": 0,
+    "assembly_sha256": "528767334b59b4ee07bb21b11a3ef63307b27d82bf6ba5719cf7fc09abcaff9c"
+  },
+  "csharp_restore_run": {
+    "exit": 0,
+    "seconds": 0.3,
+    "lines": [
+      "CROSS_SCRIPT_BEGIN godot=4.8-beta2 (official)",
+      "CROSS_SCRIPT_CHILD attack=target attacks for 15 wrong=true",
+      "CROSS_SCRIPT_PATH foe=target attacks for 15 unknown=missing visual=missing plain=missing ally=missing",
+      "CROSS_SCRIPT_NATIVE self=true parent=true plain=false unknown=false",
+      "CROSS_SCRIPT_BUFF power=20 attack=target attacks for 20 hits=3 engine=20",
+      "CROSS_SCRIPT_IDENTITY same=true tag=borrowed",
+      "CROSS_SCRIPT_SELF actor=true target=false",
+      "CROSS_SCRIPT_TYPED foe=ok ally=null visual=null",
+      "CROSS_SCRIPT_HARD answer=InvalidCastException",
+      "CROSS_SCRIPT_HEIR base=true leaf=true",
+      "CROSS_SCRIPT_FREED foe=missing path=false",
+      "CROSS_SCRIPT_TWIN attack=target attacks for 15 unknown=missing visual=missing plain=missing self=true wrong=true same=true tag=borrowed power=15",
+      "CROSS_SCRIPT_PLAIN args=1 call=6",
+      "CROSS_SCRIPT_RESULT failures=0"
+    ],
+    "fails": [],
+    "engine_errors": [],
+    "log": "logs/qoder-parity/p5323-negative-restore-run.log"
+  },
+  "kotlin_negative": {
+    "error": "cross-script-probe: exit 1; see /Users/brian/projects/MMORPG/godot-kotlin/logs/development/cross-script-probe.log",
+    "seconds": 87.9,
+    "lines": [
+      "CROSS_SCRIPT_BEGIN godot=4.8-beta2 (official)",
+      "CROSS_SCRIPT_FAIL the wrong-script child was not refused",
+      "CROSS_SCRIPT_CHILD attack=target attacks for 15 wrong=false",
+      "CROSS_SCRIPT_PATH foe=target attacks for 15 unknown=missing visual=missing plain=missing ally=missing",
+      "CROSS_SCRIPT_NATIVE self=true parent=true plain=false unknown=false",
+      "CROSS_SCRIPT_BUFF power=20 attack=target attacks for 20 hits=3 engine=20",
+      "CROSS_SCRIPT_IDENTITY same=true tag=borrowed",
+      "CROSS_SCRIPT_SELF actor=true target=false",
+      "CROSS_SCRIPT_TYPED foe=ok ally=null visual=null",
+      "CROSS_SCRIPT_HARD answer=null",
+      "CROSS_SCRIPT_HEIR base=false leaf=true",
+      "CROSS_SCRIPT_FREED foe=missing path=false",
+      "CROSS_SCRIPT_TWIN attack=target attacks for 15 unknown=missing visual=missing plain=missing self=true wrong=true same=true tag=borrowed power=15",
+      "CROSS_SCRIPT_PLAIN args=1 call=6",
+      "CROSS_SCRIPT_RESULT failures=1"
+    ],
+    "fails": [
+      "CROSS_SCRIPT_FAIL the wrong-script child was not refused"
+    ],
+    "engine_errors": [],
+    "scene_log": "logs/qoder-parity/p5323-kt-negative-scene.log"
+  },
+  "kotlin_restore": {
+    "error": null,
+    "seconds": 25.3,
+    "lines": [
+      "CROSS_SCRIPT_BEGIN godot=4.8-beta2 (official)",
+      "CROSS_SCRIPT_CHILD attack=target attacks for 15 wrong=true",
+      "CROSS_SCRIPT_PATH foe=target attacks for 15 unknown=missing visual=missing plain=missing ally=missing",
+      "CROSS_SCRIPT_NATIVE self=true parent=true plain=false unknown=false",
+      "CROSS_SCRIPT_BUFF power=20 attack=target attacks for 20 hits=3 engine=20",
+      "CROSS_SCRIPT_IDENTITY same=true tag=borrowed",
+      "CROSS_SCRIPT_SELF actor=true target=false",
+      "CROSS_SCRIPT_TYPED foe=ok ally=null visual=null",
+      "CROSS_SCRIPT_HARD answer=null",
+      "CROSS_SCRIPT_HEIR base=false leaf=true",
+      "CROSS_SCRIPT_FREED foe=missing path=false",
+      "CROSS_SCRIPT_TWIN attack=target attacks for 15 unknown=missing visual=missing plain=missing self=true wrong=true same=true tag=borrowed power=15",
+      "CROSS_SCRIPT_PLAIN args=1 call=6",
+      "CROSS_SCRIPT_RESULT failures=0"
+    ],
+    "fails": [],
+    "engine_errors": [],
+    "scene_log": "logs/qoder-parity/p5323-kt-restore-scene.log"
+  },
+  "checks": [
+    {
+      "name": "csharp_negative_build_clean",
+      "ok": true,
+      "detail": "{\"exit\": 0, \"seconds\": 0.9, \"warnings\": 0, \"errors\": 0, \"assembly_sha256\": \"8fe87fa8001536d5f1122112ebc2e4c92700e3e1aea64f38af3b485f5975d6e5\"}"
+    },
+    {
+      "name": "csharp_negative_assembly_changed",
+      "ok": true,
+      "detail": "8fe87fa8001536d5f1122112ebc2e4c92700e3e1aea64f38af3b485f5975d6e5 vs green 528767334b59b4ee07bb21b11a3ef63307b27d82bf6ba5719cf7fc09abcaff9c"
+    },
+    {
+      "name": "csharp_negative_exit_1",
+      "ok": true,
+      "detail": "exit=1"
+    },
+    {
+      "name": "csharp_negative_one_intended_fail",
+      "ok": true,
+      "detail": "[\"CROSS_SCRIPT_FAIL the wrong-script child was not refused\"]"
+    },
+    {
+      "name": "csharp_negative_mutation_took_effect",
+      "ok": true,
+      "detail": "[\"CROSS_SCRIPT_CHILD attack=target attacks for 15 wrong=false\"]"
+    },
+    {
+      "name": "csharp_negative_no_engine_error",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "csharp_negative_result_failures_1",
+      "ok": true,
+      "detail": "[\"CROSS_SCRIPT_RESULT failures=1\"]"
+    },
+    {
+      "name": "csharp_restore_assembly_matches_green",
+      "ok": true,
+      "detail": "528767334b59b4ee07bb21b11a3ef63307b27d82bf6ba5719cf7fc09abcaff9c"
+    },
+    {
+      "name": "csharp_restore_exit_0",
+      "ok": true,
+      "detail": "exit=0"
+    },
+    {
+      "name": "csharp_restore_byte_identical",
+      "ok": true,
+      "detail": "1135 vs 1135 bytes"
+    },
+    {
+      "name": "kotlin_negative_failed",
+      "ok": true,
+      "detail": "cross-script-probe: exit 1; see /Users/brian/projects/MMORPG/godot-kotlin/logs/development/cross-script-probe.log"
+    },
+    {
+      "name": "kotlin_negative_one_intended_fail",
+      "ok": true,
+      "detail": "[\"CROSS_SCRIPT_FAIL the wrong-script child was not refused\"]"
+    },
+    {
+      "name": "kotlin_negative_mutation_took_effect",
+      "ok": true,
+      "detail": "[\"CROSS_SCRIPT_CHILD attack=target attacks for 15 wrong=false\"]"
+    },
+    {
+      "name": "kotlin_negative_no_engine_error",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "kotlin_negative_result_failures_1",
+      "ok": true,
+      "detail": "[\"CROSS_SCRIPT_RESULT failures=1\"]"
+    },
+    {
+      "name": "kotlin_restore_passed",
+      "ok": true,
+      "detail": "None"
+    },
+    {
+      "name": "kotlin_restore_byte_identical",
+      "ok": true,
+      "detail": "5225 vs 5225 bytes"
+    },
+    {
+      "name": "sources_restored",
+      "ok": true,
+      "detail": "byte comparison against the saved baselines"
+    }
+  ],
+  "passed": true
+}

@@ -1,0 +1,20 @@
+$ /Users/brian/projects/MMORPG/godot-kotlin-csharp-work/editor/Godot_mono.app/Contents/MacOS/Godot --headless --path /Users/brian/projects/MMORPG/godot-kotlin-csharp-work/project --quit-after 600 res://scene/cross_script_probe.tscn
+Godot Engine v4.8.beta2.mono.official.cafc17a19 - https://godotengine.org
+
+CROSS_SCRIPT_BEGIN godot=4.8-beta2 (official)
+CROSS_SCRIPT_FAIL the wrong-script child was not refused
+CROSS_SCRIPT_CHILD attack=target attacks for 15 wrong=false
+CROSS_SCRIPT_PATH foe=target attacks for 15 unknown=missing visual=missing plain=missing ally=missing
+CROSS_SCRIPT_NATIVE self=true parent=true plain=false unknown=false
+CROSS_SCRIPT_BUFF power=20 attack=target attacks for 20 hits=3 engine=20
+CROSS_SCRIPT_IDENTITY same=true tag=borrowed
+CROSS_SCRIPT_SELF actor=true target=false
+CROSS_SCRIPT_TYPED foe=ok ally=null visual=null
+CROSS_SCRIPT_HARD answer=InvalidCastException
+CROSS_SCRIPT_HEIR base=true leaf=true
+CROSS_SCRIPT_FREED foe=missing path=false
+CROSS_SCRIPT_TWIN attack=target attacks for 15 unknown=missing visual=missing plain=missing self=true wrong=true same=true tag=borrowed power=15
+CROSS_SCRIPT_PLAIN args=1 call=6
+CROSS_SCRIPT_RESULT failures=1
+
+[exit 1]

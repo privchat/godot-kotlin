@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3 uid="uid://crossscript5323"]
+
+[ext_resource type="Script" path="res://scene/cross_script_probe.gd" id="1"]
+
+[node name="CrossScriptProbe" type="Node2D" unique_id=1755323321]
+script = ExtResource("1")
