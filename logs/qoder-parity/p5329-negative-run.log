@@ -1,0 +1,20 @@
+$ /Users/brian/projects/MMORPG/godot-kotlin-csharp-work/editor/Godot_mono.app/Contents/MacOS/Godot --headless --path /Users/brian/projects/MMORPG/godot-kotlin-csharp-work/project --quit-after 600 res://scene/transform_probe.tscn
+Godot Engine v4.8.beta2.mono.official.cafc17a19 - https://godotengine.org
+
+XFORM_BEGIN godot=4.8-beta2 (official)
+XFORM_LOCAL2D pos=true rot=true scale=true
+XFORM_FAIL the language's transform channels disagree with each other or with the engine: rot=true pos=true scale=true gpos=true deg=false grot=true gscale=true
+XFORM_CHANNEL2D rot=true pos=true scale=true gpos=true deg=false grot=true gscale=true
+XFORM_GLOBAL2D pos=true rot=true scale=true
+XFORM_TRANSFORM2D local=true global=true origin=true gorigin=true
+XFORM_SKEW2D wrote=true restored=true changed=true
+XFORM_WRITEGLOBAL2D local=true moved=true readback=pos=true rot=true scale=true
+XFORM_ROUNDTRIP2D back=true moved=true
+XFORM_LOCAL3D pos=true rot=true scale=true chan=true
+XFORM_GLOBAL3D pos=true rot=true chan=true
+XFORM_TRANSFORM3D local=true global=true origin=true gorigin=true
+XFORM_ROUNDTRIP3D back=true moved=true
+XFORM_PRECISION pos=true rot=true narrowed=true
+XFORM_RESULT failures=1
+
+[exit 1]

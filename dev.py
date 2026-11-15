@@ -8519,6 +8519,15 @@ PROBES = {
     # an absolute id, path or project name. No refusal is asked for, so `expected_errors` has no entry and any
     # engine diagnostic at all fails the scene.
     "singleton_probe": "SINGLE_RESULT failures=0",
+    # P5-329 (matrix 1.3): the node transform surface. C# emits every member as a property delegating to the
+    # generated accessor (bindings_generator.cpp:2792-2827) over one ptrcall channel where float marshals as
+    # double (:4812-4817); Kotlin's Node2D SPLITS between four hand-written raw-ptrcall properties
+    # (NodeAccess.kt:371-408, :660-676) and the generated Variant surface, while Node3D is entirely generated.
+    # The channel cell measures whether the two routes agree, and the rest measure local/global reads and writes,
+    # Transform2D/Transform3D as wholes, skew, toGlobal/toLocal and the float32 narrowing, under a transformed
+    # parent so global != local. Every engine-computed value is handed in by the driver. No refusal is asked for,
+    # so `expected_errors` has no entry and any engine diagnostic at all fails the scene.
+    "transform_probe": "XFORM_RESULT failures=0",
     # P5-20 (matrix 6.11c): bound arguments reach Kotlin methods and closures, deferred and after the receiver died.
     "bind_probe": "BIND_RESULT failures=0",
     # P5-26 (matrix 1.5/1.6): a physics ray query (Dictionary answer) and a sprite animation, driven from Kotlin.
@@ -8696,6 +8705,14 @@ RELEASE_ERROR_LINES = {
     # diagnostic for a malformed uid (core/io/resource_uid.cpp:92-111, the `_` hits the else at :106-108). The
     # timeScale write is a plain setter. Measured 0 lines in logs/development/singleton-probe.log.
     "singleton_probe": 0,
+    # P5-329 (matrix 1.3): zero, and this driver asks for no refusal either. Every channel is a silent accessor:
+    # Node2D caches rotation/scale/skew as members and its setters only carry ERR_THREAD_GUARD
+    # (scene/2d/node_2d.cpp:159-205), set_scale's near-zero clamp is silent (:191-203), and set_global_position is
+    # the parent's affine_inverse applied to the target (:298-307). Node3D's get_global_transform does refuse
+    # outside the tree (scene/3d/node_3d.cpp:640-641), which is why the driver adds both 3D nodes before reading.
+    # The matrices stay non-singular (no zero scale), so affine_inverse prints nothing. Measured 0 lines in
+    # logs/development/transform-probe.log.
+    "transform_probe": 0,
     "bind_probe": 4,
     "query_probe": 0,
     "stress_probe": 0,
@@ -10176,6 +10193,8 @@ def main():
         run_scene("signal_ownership_probe", "signal-ownership-probe", expected="OWN_RESULT failures=0")
         # P5-328 (matrix 1.14): the singleton parity cell, shared with the official C# reference run.
         run_scene("singleton_probe", "singleton-probe", expected="SINGLE_RESULT failures=0")
+        # P5-329 (matrix 1.3): the node transform parity cell, shared with the official C# reference run.
+        run_scene("transform_probe", "transform-probe", expected="XFORM_RESULT failures=0")
         run_scene("bind_probe", "bind-probe", expected="BIND_RESULT failures=0")
         run_scene("query_probe", "query-probe", expected="QUERY_RESULT failures=0")
         # P2-12: user code that leaves its own KotlinFormatLoader registered must not crash shutdown. The binding

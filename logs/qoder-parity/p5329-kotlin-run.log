@@ -1,0 +1,3 @@
+transform-probe: passed
+KOTLIN_TRANSFORM_OK
+KRUN_RC=0

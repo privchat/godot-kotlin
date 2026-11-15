@@ -10,9 +10,9 @@
    parity/csharp-reference/, NuGet's package folder and the dotnet CLI home. NuGet restores only from the editor's own
    GodotSharp/Tools/nupkgs (a project nuget.config with <clear/>), so nothing is fetched from the network. The Kotlin
    side runs from test-project/ with the Kotlin/Native library exactly as `dev.py check` does.
-3. Shared probes: the twenty-one GDScript drivers (lifecycle, physics_virtuals, query, game, null_slot, export_scalar,
+3. Shared probes: the twenty-two GDScript drivers (lifecycle, physics_virtuals, query, game, null_slot, export_scalar,
    export_object, method_meta, signal_meta, member_meta, container_meta, enum_meta, math_meta, bind_meta,
-   accessor_meta, cross_script, swap, ref_life, null_semantics, signal_ownership, singleton) are copied
+   accessor_meta, cross_script, swap, ref_life, null_semantics, signal_ownership, singleton, transform) are copied
    unchanged from test-project/scene/ except for the script paths (`res://scripts/<name>.kt` → `res://scripts/<Class>.cs`)
    and one never-executed line of probe_result.gd that names the Kotlin-only `KotlinScript` class (a GDScript parse error
    in a project without it). The criterion is the driver's own: `<PREFIX>_RESULT failures=0` and exit 0.
@@ -66,6 +66,7 @@ SCRIPTS = {
     "null_semantics_store": "NullSemanticsStore",
     "signal_ownership_store": "SignalOwnershipStore",
     "singleton_store": "SingletonStore",
+    "transform_store": "TransformStore",
 }
 # driver scene, Kotlin log name, printed-line prefix, quit-after frames (the values dev.py check uses)
 PROBES = [
@@ -278,6 +279,17 @@ PROBES = [
     # two projects are named differently and live in different directories. No GDScript twin class is needed: the
     # driver's own reads are the language-neutral witness.
     ("singleton_probe", "singleton-probe", "SINGLE_", 600),
+    # P5-329 (matrix 1.3): the node transform surface. C# emits every member as a property whose body delegates to
+    # the generated accessor method (modules/mono/editor/bindings_generator.cpp:2792-2827), typed from the getter's
+    # return (:2733) with real_t -> float (:3745-3757), and the accessor ptrcalls where float is marshalled as
+    # double (:4812-4817) — ONE channel per member. Kotlin's Node2D SPLITS: position/rotation/scale/globalPosition
+    # are hand-written over a raw ptrcall (NodeAccess.kt:371-408, :660-676) while eight more properties and 34
+    # functions are generated over Variant; Node3D is entirely generated. The channel cell measures whether the two
+    # routes agree. The driver hands every engine-computed value IN from GDScript's own node reads and hangs the
+    # store under a transformed parent so global != local; write/readback literals are exact in float32 because
+    # both Node2D and Node3D cache rotation/scale/skew as members (scene/2d/node_2d.cpp:168-205,
+    # scene/3d/node_3d.cpp:788-826). No GDScript twin class is needed.
+    ("transform_probe", "transform-probe", "XFORM_", 600),
 ]
 EXTRA_SCENES = ["room_a.tscn", "room_b.tscn"]
 
