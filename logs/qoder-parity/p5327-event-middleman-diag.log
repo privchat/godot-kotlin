@@ -1,0 +1,11 @@
+Godot Engine v4.8.beta2.mono.official.cafc17a19 - https://godotengine.org
+
+DIAG res=(res://scripts/SignalOwnershipStore.cs):<CSharpScript#-9223372009189145096>
+DIAG zero=1
+DIAG zero_dump=[{ "signal": Node(SignalOwnershipStore.cs)::[signal]kotlin_ping, "callable": Node(SignalOwnershipStore.cs)::EventSignalMiddleman::kotlin_ping, "flags": 0 }]
+DIAG connect=0
+DIAG one=2
+DIAG one_dump=[{ "signal": Node(SignalOwnershipStore.cs)::[signal]kotlin_ping, "callable": Node(SignalOwnershipStore.cs)::EventSignalMiddleman::kotlin_ping, "flags": 0 }, { "signal": Node(SignalOwnershipStore.cs)::[signal]kotlin_ping, "callable": Node(SignalOwnershipStore.cs)::kotlin_on_ping, "flags": 0 }]
+DIAG incoming=2
+DIAG plain_zero=0
+DIAG_RC=0

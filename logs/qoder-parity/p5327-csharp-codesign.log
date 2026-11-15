@@ -1,0 +1,5 @@
+$ codesign --verify --deep --strict --verbose=2 /Users/brian/projects/MMORPG/godot-kotlin-csharp-work/editor/Godot_mono.app
+/Users/brian/projects/MMORPG/godot-kotlin-csharp-work/editor/Godot_mono.app: valid on disk
+/Users/brian/projects/MMORPG/godot-kotlin-csharp-work/editor/Godot_mono.app: satisfies its Designated Requirement
+
+[exit 0]

@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3 uid="uid://signalown5327"]
+
+[ext_resource type="Script" path="res://scene/signal_ownership_probe.gd" id="1"]
+
+[node name="SignalOwnershipProbe" type="Node" unique_id=1755327321]
+script = ExtResource("1")

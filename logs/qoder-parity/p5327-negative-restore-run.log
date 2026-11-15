@@ -1,0 +1,35 @@
+$ /Users/brian/projects/MMORPG/godot-kotlin-csharp-work/editor/Godot_mono.app/Contents/MacOS/Godot --headless --path /Users/brian/projects/MMORPG/godot-kotlin-csharp-work/project --quit-after 600 res://scene/signal_ownership_probe.tscn
+Godot Engine v4.8.beta2.mono.official.cafc17a19 - https://godotengine.org
+
+OWN_BEGIN godot=4.8-beta2 (official)
+OWN_EVENT_BASELINE connections=1 middleman=true
+ERROR: Signal 'kotlin_ping' is already connected to given callable 'Node(SignalOwnershipStore.cs)::kotlin_on_ping' in that object.
+   at: connect (core/object/object.cpp:1630)
+   GDScript backtrace (most recent call first):
+       [0] _method_identity (res://scene/signal_ownership_probe.gd:113)
+       [1] _ready (res://scene/signal_ownership_probe.gd:89)
+OWN_METHOD_DUP second=31 explicit=1 hits=2
+ERROR: Signal 'kotlin_ping' is already connected to given callable 'Node(SignalOwnershipStore.cs)::kotlin_plain' in that object.
+   at: connect (core/object/object.cpp:1630)
+   GDScript backtrace (most recent call first):
+       [0] _bind_identity (res://scene/signal_ownership_probe.gd:135)
+       [1] _ready (res://scene/signal_ownership_probe.gd:90)
+OWN_BIND_IDENTITY first=0 second=31 explicit=1
+OWN_REFCOUNT first=0 second=0 explicit=1 after_one=true after_two=false explicit_after=0
+OWN_EMITTER_FREE handler_alive=true callable_valid=true signal_gone=true signal_conns=0 id_kept=true manual=6
+OWN_HOST_FREE before=2 after=1 emit=0 tally=1
+ERROR: Signal 'kotlin_ping' is already connected to given callable 'Delegate::Invoke' in that object.
+   at: connect (core/object/object.cpp:1630)
+   GDScript backtrace (most recent call first):
+       [0] _language_callable (res://scene/signal_ownership_probe.gd:239)
+       [1] _ready (res://scene/signal_ownership_probe.gd:94)
+OWN_LANG_DUP second=31 explicit=1 args=1 valid=true
+ERROR: Signal 'twin_ping' is already connected to given callable 'Node(signal_ownership_probe.gd)::_tally_ping' in that object.
+   at: connect (core/object/object.cpp:1630)
+   GDScript backtrace (most recent call first):
+       [0] _twin_identity (res://scene/signal_ownership_probe.gd:251)
+       [1] _ready (res://scene/signal_ownership_probe.gd:95)
+OWN_TWIN_DUP second=31 connections=1
+OWN_RESULT failures=0
+
+[exit 0]

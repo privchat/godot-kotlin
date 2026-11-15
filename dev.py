@@ -632,6 +632,13 @@ def validate_scene_output(scene, name, output, *, expected=None, extra_env=None,
         # builtin's own offset: gdscript_vm.cpp:1983-1984 adds 1 because argument 1 is the method name. The whole
         # report block (:1964-2016) is `#ifdef DEBUG_ENABLED`, so a release template prints nothing here.
         "null_semantics_probe": [r"Invalid type in function 'kotlin_take_node \(via call\)' in base 'Resource \(null_semantics_store\.kt\)'\. Cannot convert argument 2 from Nil to Object\."],
+        # P5-327 (matrix 6.3) — the THREE duplicate-connect refusals this driver asks for: the same method callable
+        # twice, a second bind of one method, and the GDScript twin twice. Wording observed in
+        # logs/development/signal-ownership-probe.log, not guessed. `ERR_FAIL_V_MSG` (core/object/object.cpp:1630) is
+        # NOT inside `#ifdef DEBUG_ENABLED` — the only nearby conditional is TOOLS_ENABLED at :1608-1615 — so a
+        # release template prints the same three, pinned in `RELEASE_ERROR_LINES`.
+        "signal_ownership_probe": [r"Signal 'kotlin_ping' is already connected to given callable 'Node\(signal_ownership_store\.kt\)::kotlin_(on_ping|plain)' in that object\.",
+                                   r"Signal 'twin_ping' is already connected to given callable 'Node\(signal_ownership_probe\.gd\)::_tally_ping' in that object\."],
         # A-h hands nine arguments the container boundary refuses. Each one is the engine reporting a refusal we
         # asked for; the wording for an ARRAY/DICTIONARY-vs-ARRAY miss is gdscript_vm.cpp:138-143's own.
         "array_probe": [r"Invalid type in function 'kotlin_\w+ \(via call\)'"],
@@ -763,6 +770,12 @@ def validate_scene_output(scene, name, output, *, expected=None, extra_env=None,
         # X9 (P5-144) asks for two refused typed-array element conversions.
         if reported != 4:
             raise RuntimeError(f"{name}: {reported} engine error lines, expected the two stale-hash lookups and the two X9 refusals")
+    elif scene == "signal_ownership_probe":
+        # P5-327 (matrix 6.3): exactly the three duplicate-connect refusals the cases ask for. The count is what
+        # makes the whitelist say "identity was exercised three times" rather than "a refusal happened somewhere":
+        # a driver that skipped `_bind_identity` or `_twin_identity` would still print `failures=0`.
+        if reported != 3:
+            raise RuntimeError(f"{name}: {reported} engine error lines, expected the three duplicate-connect refusals")
     if scene == "api_probe":
         # M is the Variant-slot accounting case, and the markers are what make it load-bearing — a driver that never
         # reached them would still print `failures=0`. The arithmetic is re-derived here rather than trusted from the
@@ -8491,6 +8504,13 @@ PROBES = {
     # GDScript twin defined in the driver answers identically. What NIL becomes for a non-null parameter, for a
     # `string`, and whether `= null` is published as a default are language differences (data, not gates).
     "null_semantics_probe": "NULL_RESULT failures=0",
+    # P5-327 (matrix 6.3): connection identity and the two teardown orders. One method callable twice is refused and
+    # stays one connection, two binds of one method are still one connection, CONNECT_REFERENCE_COUNTED needs two
+    # disconnects, freeing the emitter leaves the handler and its callable alive while the Signal value no longer
+    # resolves its object, and freeing the handler makes the engine drop the incoming connection. The per-emitter
+    # connection baseline (C# self-connects an EventSignalMiddleman for every [Signal]) and what each language's own
+    # "same handler" callable does when connected twice are language differences (data, not gates).
+    "signal_ownership_probe": "OWN_RESULT failures=0",
     # P5-20 (matrix 6.11c): bound arguments reach Kotlin methods and closures, deferred and after the receiver died.
     "bind_probe": "BIND_RESULT failures=0",
     # P5-26 (matrix 1.5/1.6): a physics ray query (Dictionary answer) and a sprite animation, driven from Kotlin.
@@ -8653,6 +8673,14 @@ RELEASE_ERROR_LINES = {
     # product CI to confirm; every other channel here (load/set_script/call/get_script_method_list/LabelSettings.new)
     # is silent, measured 0 further lines in logs/development/null-semantics-probe.log.
     "null_semantics_probe": 0,
+    # P5-327 (matrix 6.3): the same THREE lines as debug. Every one is `ERR_FAIL_V_MSG` in `Object::connect`
+    # (core/object/object.cpp:1630), which is not inside `#ifdef DEBUG_ENABLED` — the only conditional in that
+    # region is TOOLS_ENABLED at :1608-1615, and it guards the invalid-script allowance, not the refusal. Nothing
+    # else in this driver prints: `Signal.get_connections()` returns an empty Array without a diagnostic when its
+    # object is gone (core/variant/callable.cpp:568-572), which is why the freed-emitter cell uses it instead of
+    # `is_connected()` (:554-556, `ERR_FAIL_NULL_V`). Source ruling, product CI to confirm; measured 3 lines in
+    # logs/development/signal-ownership-probe.log.
+    "signal_ownership_probe": 3,
     "bind_probe": 4,
     "query_probe": 0,
     "stress_probe": 0,
@@ -10129,6 +10157,8 @@ def main():
         run_scene("ref_life_probe", "ref-life-probe", expected="REF2_RESULT failures=0")
         # P5-326 (matrix 2.8): the nullability/null-semantics parity cell, shared with the official C# reference run.
         run_scene("null_semantics_probe", "null-semantics-probe", expected="NULL_RESULT failures=0")
+        # P5-327 (matrix 6.3): the connection-identity/ownership parity cell, shared with the official C# reference run.
+        run_scene("signal_ownership_probe", "signal-ownership-probe", expected="OWN_RESULT failures=0")
         run_scene("bind_probe", "bind-probe", expected="BIND_RESULT failures=0")
         run_scene("query_probe", "query-probe", expected="QUERY_RESULT failures=0")
         # P2-12: user code that leaves its own KotlinFormatLoader registered must not crash shutdown. The binding

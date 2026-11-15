@@ -10,9 +10,9 @@
    parity/csharp-reference/, NuGet's package folder and the dotnet CLI home. NuGet restores only from the editor's own
    GodotSharp/Tools/nupkgs (a project nuget.config with <clear/>), so nothing is fetched from the network. The Kotlin
    side runs from test-project/ with the Kotlin/Native library exactly as `dev.py check` does.
-3. Shared probes: the nineteen GDScript drivers (lifecycle, physics_virtuals, query, game, null_slot, export_scalar,
+3. Shared probes: the twenty GDScript drivers (lifecycle, physics_virtuals, query, game, null_slot, export_scalar,
    export_object, method_meta, signal_meta, member_meta, container_meta, enum_meta, math_meta, bind_meta,
-   accessor_meta, cross_script, swap, ref_life, null_semantics) are copied
+   accessor_meta, cross_script, swap, ref_life, null_semantics, signal_ownership) are copied
    unchanged from test-project/scene/ except for the script paths (`res://scripts/<name>.kt` → `res://scripts/<Class>.cs`)
    and one never-executed line of probe_result.gd that names the Kotlin-only `KotlinScript` class (a GDScript parse error
    in a project without it). The criterion is the driver's own: `<PREFIX>_RESULT failures=0` and exit 0.
@@ -64,6 +64,7 @@ SCRIPTS = {
     "swap_store_b": "SwapStoreB",
     "ref_life_store": "RefLifeStore",
     "null_semantics_store": "NullSemanticsStore",
+    "signal_ownership_store": "SignalOwnershipStore",
 }
 # driver scene, Kotlin log name, printed-line prefix, quit-after frames (the values dev.py check uses)
 PROBES = [
@@ -253,6 +254,19 @@ PROBES = [
     # language differences. Nullable-object reception, the nullable return, the OBJECT-shaped metadata and the
     # GDScript twin are shared assertions in both languages.
     ("null_semantics_probe", "null-semantics-probe", "NULL_", 600),
+    # P5-327 (matrix 6.3): connection identity and teardown order. The engine keys the slot map by the callable's
+    # base comparator, so binds are ignored (core/object/object.cpp:1624-1632) and CONNECT_REFERENCE_COUNTED counts
+    # instead of refusing (:1626-1628, :1717-1722); an incoming connection lives on the target object (:1641-1643),
+    # which is why freeing the handler shrinks the emitter's list (~Object, :2419-2427) while freeing the emitter
+    # leaves the handler's callable valid (:2402-2417). Those are shared assertions, measured as DELTAS over a
+    # per-emitter baseline: C# self-connects an EventSignalMiddleman for every [Signal] when the instance is tied
+    # (csharp_script.cpp:1429 -> :1949-1964, no flags), so its absolute connection count is one higher everywhere.
+    # That baseline is the first language-shaped cell. The second is each store's own "callable for the same
+    # handler": C# Callable.From<long>(method group) becomes a ManagedCallable whose compare_equal falls through to
+    # Delegate.Equals (managed_callable.cpp:42-56, DelegateUtils.cs:24), so two of them are ONE connection; the
+    # Kotlin handout leaves equal_func null (CallableBridge.kt:782-784) and compares by call_func + userdata
+    # (gdextension_interface.cpp:65-73), so two of them are TWO. Both are printed as data.
+    ("signal_ownership_probe", "signal-ownership-probe", "OWN_", 600),
 ]
 EXTRA_SCENES = ["room_a.tscn", "room_b.tscn"]
 
