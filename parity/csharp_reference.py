@@ -10,9 +10,9 @@
    parity/csharp-reference/, NuGet's package folder and the dotnet CLI home. NuGet restores only from the editor's own
    GodotSharp/Tools/nupkgs (a project nuget.config with <clear/>), so nothing is fetched from the network. The Kotlin
    side runs from test-project/ with the Kotlin/Native library exactly as `dev.py check` does.
-3. Shared probes: the seventeen GDScript drivers (lifecycle, physics_virtuals, query, game, null_slot, export_scalar,
+3. Shared probes: the eighteen GDScript drivers (lifecycle, physics_virtuals, query, game, null_slot, export_scalar,
    export_object, method_meta, signal_meta, member_meta, container_meta, enum_meta, math_meta, bind_meta,
-   accessor_meta, cross_script, swap) are copied
+   accessor_meta, cross_script, swap, ref_life) are copied
    unchanged from test-project/scene/ except for the script paths (`res://scripts/<name>.kt` → `res://scripts/<Class>.cs`)
    and one never-executed line of probe_result.gd that names the Kotlin-only `KotlinScript` class (a GDScript parse error
    in a project without it). The criterion is the driver's own: `<PREFIX>_RESULT failures=0` and exit 0.
@@ -62,6 +62,7 @@ SCRIPTS = {
     "cross_heir": "CrossHeir",
     "swap_store_a": "SwapStoreA",
     "swap_store_b": "SwapStoreB",
+    "ref_life_store": "RefLifeStore",
 }
 # driver scene, Kotlin log name, printed-line prefix, quit-after frames (the values dev.py check uses)
 PROBES = [
@@ -240,6 +241,7 @@ PROBES = [
     # scripting language. The exception boundary (6.4) stays with fault_probe, whose Kotlin-ledger criteria C# cannot
     # spell; typed cross-script borrows are cross_script_probe's cell (2.11); closure ownership is signal_meta's (6.3).
     ("swap_probe", "swap-probe", "SWAP_", 600),
+    ("ref_life_probe", "ref-life-probe", "REF2_", 600),
 ]
 EXTRA_SCENES = ["room_a.tscn", "room_b.tscn"]
 

@@ -1,0 +1,77 @@
+{
+  "mutation": "RefLifeStore.kotlin_borrow() reports the engine count -> constant \"count=0\" (both languages)",
+  "checks": {
+    "kt_green_build_ok": true,
+    "cs_neg_build_exit0": true,
+    "cs_neg_build_clean": true,
+    "cs_neg_assembly_changed": true,
+    "cs_neg_run_exit1": true,
+    "cs_neg_failures1": true,
+    "cs_neg_exactly_one_fail": true,
+    "cs_neg_fail_is_target": true,
+    "cs_neg_mutation_visible": true,
+    "cs_neg_all_lines_printed": true,
+    "cs_neg_zero_engine_errors": true,
+    "cs_neg_no_crash": true,
+    "kt_neg_build_ok": true,
+    "kt_neg_run_refused": true,
+    "kt_neg_exit1": true,
+    "kt_neg_failures1": true,
+    "kt_neg_exactly_one_fail": true,
+    "kt_neg_fail_is_target": true,
+    "kt_neg_mutation_visible": true,
+    "kt_neg_all_lines_printed": true,
+    "kt_neg_zero_engine_errors": true,
+    "kt_neg_ledger_clean": true,
+    "sources_restored": true,
+    "cs_restore_build_exit0": true,
+    "cs_restore_assembly_identical": true,
+    "cs_restore_run_exit0": true,
+    "cs_restore_scene_identical": true,
+    "kt_restore_hash_back": true,
+    "kt_restore_run_passed": true,
+    "kt_restore_scene_identical": true,
+    "mirrors_equal": true
+  },
+  "facts": {
+    "green_assembly_sha256": "ccd872a04f8dc5d138c5f8a738ea50c6598be919d4e223032721ce9305b97442",
+    "green_cs_scene_bytes": 664,
+    "green_kt_scene_bytes": 4631,
+    "kt_green_hash": "7ce88cf952760099",
+    "negative_build": {
+      "exit": 0,
+      "seconds": 0.9,
+      "warnings": 0,
+      "errors": 0,
+      "assembly_sha256": "fa49a33a371441534695936b53afa479ea032488840830e585b735f97d0e28f3"
+    },
+    "negative_run": {
+      "exit": 1,
+      "seconds": 0.2
+    },
+    "cs_neg_fail_line": "REF2_FAIL a live parameter was reported at 0 references: count=0",
+    "cs_neg_borrow_line": "REF2_BORROW count=0",
+    "kt_negative_hash": "5dd1ce29e8d9b23c",
+    "kt_negative_error": "ref-life-probe: exit 1; see /Users/brian/projects/MMORPG/godot-kotlin/logs/development/ref-life-probe.log",
+    "kt_neg_fail_line": "REF2_FAIL a live parameter was reported at 0 references: count=0",
+    "kt_neg_scene_bytes": 4696,
+    "kt_neg_ledger": {
+      "instances_alive": 0,
+      "boundary": 0,
+      "err_invalid_argument": 0,
+      "owned_live": 0,
+      "script_refs_held": 0
+    },
+    "negative-restore_build": {
+      "exit": 0,
+      "seconds": 0.9,
+      "warnings": 0,
+      "errors": 0,
+      "assembly_sha256": "ccd872a04f8dc5d138c5f8a738ea50c6598be919d4e223032721ce9305b97442"
+    },
+    "kt_restore_hash": "7ce88cf952760099",
+    "kt_restore_error": null
+  },
+  "all_ok": true,
+  "check_count": 31
+}

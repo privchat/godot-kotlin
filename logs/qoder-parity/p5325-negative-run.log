@@ -1,0 +1,19 @@
+$ /Users/brian/projects/MMORPG/godot-kotlin-csharp-work/editor/Godot_mono.app/Contents/MacOS/Godot --headless --path /Users/brian/projects/MMORPG/godot-kotlin-csharp-work/project --quit-after 600 res://scene/ref_life_probe.tscn
+Godot Engine v4.8.beta2.mono.official.cafc17a19 - https://godotengine.org
+
+REF2_BEGIN godot=4.8-beta2 (official)
+REF2_FAIL a live parameter was reported at 0 references: count=0
+REF2_BORROW count=0
+REF2_BORROW_DROP alive=true
+REF2_HOLD count=2
+REF2_HOLD_DROP alive=true
+REF2_DISPOSE alive=false
+REF2_RETURN count=2
+REF2_RETURN_DROP alive=true
+REF2_RETURN_DISPOSE alive=false
+REF2_CYCLE alive=true
+REF2_CYCLE_BREAK peer_alive=false self_alive=true
+REF2_TAIL alive=true
+REF2_RESULT failures=1
+
+[exit 1]

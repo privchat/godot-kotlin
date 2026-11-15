@@ -8475,6 +8475,12 @@ PROBES = {
     # remount builds another fresh instance. The mounted Script-reference count is a language difference (data);
     # the release back to baseline is shared.
     "swap_probe": "SWAP_RESULT failures=0",
+    # P5-325 (matrix 6.1): reference responsibility for parameter and return-value lifetime. An explicit hold
+    # outlives the caller's handle, the disposal entry point returns the last reference deterministically (C#
+    # IDisposable.Dispose, Kotlin release()), a returned object keeps the store's own hold, and a closed loop holds
+    # itself until one edge is broken from the reachable side. Whether a bare parameter pins the object is a
+    # language difference (data); liveness is read by the driver through ObjectDB, never by either twin.
+    "ref_life_probe": "REF2_RESULT failures=0",
     # P5-20 (matrix 6.11c): bound arguments reach Kotlin methods and closures, deferred and after the receiver died.
     "bind_probe": "BIND_RESULT failures=0",
     # P5-26 (matrix 1.5/1.6): a physics ray query (Dictionary answer) and a sprite animation, driven from Kotlin.
@@ -8623,6 +8629,11 @@ RELEASE_ERROR_LINES = {
     # (logs/development/swap-probe.log) and 0 on the C# side (csharp-reference-swap_probe.log); the release gate is
     # set to 0 on that basis — a release template prints a subset of debug, product CI to confirm.
     "swap_probe": 0,
+    # P5-325 (matrix 6.1): every channel here is silent — LabelSettings.new / Resource.new / set_script with a
+    # concrete non-abstract script, Object.call on methods the instance publishes, get_instance_id, and GDScript's
+    # is_instance_id_valid (ObjectDB lookup, no r_valid error path). No argument is refused and no dead object is
+    # dereferenced: each case owns a fresh subject and reads its id before dropping the handle.
+    "ref_life_probe": 0,
     "bind_probe": 4,
     "query_probe": 0,
     "stress_probe": 0,
@@ -10095,6 +10106,8 @@ def main():
         run_scene("cross_script_probe", "cross-script-probe", expected="CROSS_SCRIPT_RESULT failures=0")
         # P5-324 (matrix 6.2): the script-swap/reclaim parity cell, shared with the official C# reference run.
         run_scene("swap_probe", "swap-probe", expected="SWAP_RESULT failures=0")
+        # P5-325 (matrix 6.1): the reference-responsibility parity cell, shared with the official C# reference run.
+        run_scene("ref_life_probe", "ref-life-probe", expected="REF2_RESULT failures=0")
         run_scene("bind_probe", "bind-probe", expected="BIND_RESULT failures=0")
         run_scene("query_probe", "query-probe", expected="QUERY_RESULT failures=0")
         # P2-12: user code that leaves its own KotlinFormatLoader registered must not crash shutdown. The binding

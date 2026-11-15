@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3 uid="uid://reflifeprobe5325"]
+
+[ext_resource type="Script" path="res://scene/ref_life_probe.gd" id="1"]
+
+[node name="RefLifeProbe" type="Node2D" unique_id=1755325321]
+script = ExtResource("1")
