@@ -1,0 +1,2 @@
+dotnet build failed (exit 1); see /Users/brian/projects/MMORPG/godot-kotlin/logs/development/csharp-reference-build.log
+HARNESS_RC=1

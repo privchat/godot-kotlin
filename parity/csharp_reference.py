@@ -10,9 +10,9 @@
    parity/csharp-reference/, NuGet's package folder and the dotnet CLI home. NuGet restores only from the editor's own
    GodotSharp/Tools/nupkgs (a project nuget.config with <clear/>), so nothing is fetched from the network. The Kotlin
    side runs from test-project/ with the Kotlin/Native library exactly as `dev.py check` does.
-3. Shared probes: the twenty GDScript drivers (lifecycle, physics_virtuals, query, game, null_slot, export_scalar,
+3. Shared probes: the twenty-one GDScript drivers (lifecycle, physics_virtuals, query, game, null_slot, export_scalar,
    export_object, method_meta, signal_meta, member_meta, container_meta, enum_meta, math_meta, bind_meta,
-   accessor_meta, cross_script, swap, ref_life, null_semantics, signal_ownership) are copied
+   accessor_meta, cross_script, swap, ref_life, null_semantics, signal_ownership, singleton) are copied
    unchanged from test-project/scene/ except for the script paths (`res://scripts/<name>.kt` → `res://scripts/<Class>.cs`)
    and one never-executed line of probe_result.gd that names the Kotlin-only `KotlinScript` class (a GDScript parse error
    in a project without it). The criterion is the driver's own: `<PREFIX>_RESULT failures=0` and exit 0.
@@ -65,6 +65,7 @@ SCRIPTS = {
     "ref_life_store": "RefLifeStore",
     "null_semantics_store": "NullSemanticsStore",
     "signal_ownership_store": "SignalOwnershipStore",
+    "singleton_store": "SingletonStore",
 }
 # driver scene, Kotlin log name, printed-line prefix, quit-after frames (the values dev.py check uses)
 PROBES = [
@@ -267,6 +268,16 @@ PROBES = [
     # Kotlin handout leaves equal_func null (CallableBridge.kt:782-784) and compares by call_func + userdata
     # (gdextension_interface.cpp:65-73), so two of them are TWO. Both are printed as data.
     ("signal_ownership_probe", "signal-ownership-probe", "OWN_", 600),
+    # P5-328 (matrix 1.14): the typed singleton entry points. C# does not emit a Kotlin-shaped `object`: a singleton
+    # becomes `static partial class` plus a separate `<Name>Instance` type and a lazily fetched `Singleton` property
+    # (modules/mono/editor/bindings_generator.cpp:2183-2184, :4443-4453, :2316-2334, suffix "Instance" at :90), with
+    # `is_singleton` read from the engine's own registry at generation time (:3896) and EditorInterface the only
+    # compat singleton demoted to a normal class (:3911-3914, :5202-5204). Kotlin emits one `object` per singleton
+    # holding the real engine id (NodeAccess.kt:12-16). The driver hands every engine-owned value IN from GDScript's
+    # own singleton globals, so the cells compare reach and value, never an absolute id, path or project name — the
+    # two projects are named differently and live in different directories. No GDScript twin class is needed: the
+    # driver's own reads are the language-neutral witness.
+    ("singleton_probe", "singleton-probe", "SINGLE_", 600),
 ]
 EXTRA_SCENES = ["room_a.tscn", "room_b.tscn"]
 

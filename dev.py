@@ -8511,6 +8511,14 @@ PROBES = {
     # connection baseline (C# self-connects an EventSignalMiddleman for every [Signal]) and what each language's own
     # "same handler" callable does when connected twice are language differences (data, not gates).
     "signal_ownership_probe": "OWN_RESULT failures=0",
+    # P5-328 (matrix 1.14): the typed singleton entry points. Each language's own surface (Kotlin `object` holding
+    # the engine id, C# `static partial class` + `<Name>Instance` + `Singleton`) must reach the engine's OWN object
+    # and the engine's OWN value: the registry list, three instance ids, a timeScale write/read/restore witnessed
+    # again from GDScript, OS/ProjectSettings/Time/AudioServer/DisplayServer/TranslationServer reads, five utility
+    # channels and the version dictionary. Every engine-owned value is handed in by the driver, so no cell carries
+    # an absolute id, path or project name. No refusal is asked for, so `expected_errors` has no entry and any
+    # engine diagnostic at all fails the scene.
+    "singleton_probe": "SINGLE_RESULT failures=0",
     # P5-20 (matrix 6.11c): bound arguments reach Kotlin methods and closures, deferred and after the receiver died.
     "bind_probe": "BIND_RESULT failures=0",
     # P5-26 (matrix 1.5/1.6): a physics ray query (Dictionary answer) and a sprite animation, driven from Kotlin.
@@ -8681,6 +8689,13 @@ RELEASE_ERROR_LINES = {
     # `is_connected()` (:554-556, `ERR_FAIL_NULL_V`). Source ruling, product CI to confirm; measured 3 lines in
     # logs/development/signal-ownership-probe.log.
     "signal_ownership_probe": 3,
+    # P5-328 (matrix 1.14): zero, and not because a refusal is debug-gated — this driver asks for none. Every
+    # channel it touches is a silent query or a silent setter: `Engine::has_singleton` is a map lookup
+    # (core/config/engine.cpp:392-394), `get_singletons` only skips editor-only entries (:396-401),
+    # `ProjectSettings::has_setting` is a props lookup, and `ResourceUID::text_to_id` answers INVALID_ID without a
+    # diagnostic for a malformed uid (core/io/resource_uid.cpp:92-111, the `_` hits the else at :106-108). The
+    # timeScale write is a plain setter. Measured 0 lines in logs/development/singleton-probe.log.
+    "singleton_probe": 0,
     "bind_probe": 4,
     "query_probe": 0,
     "stress_probe": 0,
@@ -10159,6 +10174,8 @@ def main():
         run_scene("null_semantics_probe", "null-semantics-probe", expected="NULL_RESULT failures=0")
         # P5-327 (matrix 6.3): the connection-identity/ownership parity cell, shared with the official C# reference run.
         run_scene("signal_ownership_probe", "signal-ownership-probe", expected="OWN_RESULT failures=0")
+        # P5-328 (matrix 1.14): the singleton parity cell, shared with the official C# reference run.
+        run_scene("singleton_probe", "singleton-probe", expected="SINGLE_RESULT failures=0")
         run_scene("bind_probe", "bind-probe", expected="BIND_RESULT failures=0")
         run_scene("query_probe", "query-probe", expected="QUERY_RESULT failures=0")
         # P2-12: user code that leaves its own KotlinFormatLoader registered must not crash shutdown. The binding

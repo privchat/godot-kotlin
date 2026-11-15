@@ -1,0 +1,16 @@
+$ /usr/local/share/dotnet/dotnet build /Users/brian/projects/MMORPG/godot-kotlin-csharp-work/project/CSharpReference.csproj -c Debug
+  Determining projects to restore...
+  Restored /Users/brian/projects/MMORPG/godot-kotlin-csharp-work/project/CSharpReference.csproj (in 112 ms).
+/Users/brian/projects/MMORPG/godot-kotlin-csharp-work/project/scripts/SingletonStore.cs(23,32): error CS1061: 'string[]' does not contain a definition for 'Count' and no accessible extension method 'Count' accepting a first argument of type 'string[]' could be found (are you missing a using directive or an assembly reference?) [/Users/brian/projects/MMORPG/godot-kotlin-csharp-work/project/CSharpReference.csproj]
+/Users/brian/projects/MMORPG/godot-kotlin-csharp-work/project/scripts/SingletonStore.cs(78,20): error CS0103: The name 'ResourceUID' does not exist in the current context [/Users/brian/projects/MMORPG/godot-kotlin-csharp-work/project/CSharpReference.csproj]
+
+Build FAILED.
+
+/Users/brian/projects/MMORPG/godot-kotlin-csharp-work/project/scripts/SingletonStore.cs(23,32): error CS1061: 'string[]' does not contain a definition for 'Count' and no accessible extension method 'Count' accepting a first argument of type 'string[]' could be found (are you missing a using directive or an assembly reference?) [/Users/brian/projects/MMORPG/godot-kotlin-csharp-work/project/CSharpReference.csproj]
+/Users/brian/projects/MMORPG/godot-kotlin-csharp-work/project/scripts/SingletonStore.cs(78,20): error CS0103: The name 'ResourceUID' does not exist in the current context [/Users/brian/projects/MMORPG/godot-kotlin-csharp-work/project/CSharpReference.csproj]
+    0 Warning(s)
+    2 Error(s)
+
+Time Elapsed 00:00:01.66
+
+[exit 1]
