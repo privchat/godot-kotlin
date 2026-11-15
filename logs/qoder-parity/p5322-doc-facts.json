@@ -1,0 +1,48 @@
+{
+ "check": 93,
+ "prev_check": 92,
+ "added": [
+  "accessor-meta-probe"
+ ],
+ "lost": [],
+ "uids": 93,
+ "tracked": 93,
+ "distinct_uid": 93,
+ "node_lines": 129,
+ "members": "21107",
+ "classes": "1058",
+ "cov_input": "0cbfa0d2cffa47b0",
+ "cov_generated": "98f06305ff96ca3e",
+ "stats": "classes=1058 methods=15700 properties=4264 skipped=1143 manifest=98f06305ff96ca3e",
+ "hand": 43,
+ "cov_bytes": 6212897,
+ "total": 130,
+ "same": [
+  8,
+  7,
+  10,
+  6,
+  4,
+  7,
+  6,
+  7,
+  10,
+  7,
+  11,
+  9,
+  15,
+  12,
+  11
+ ],
+ "assembly": "c16642929e02853b1accf026a7d18b090a89f1f99a6bc8369edf93f0869ebdab",
+ "nuget": [
+  "godot.net.sdk",
+  "godot.sourcegenerators",
+  "godotsharp",
+  "godotsharpeditor"
+ ],
+ "swapped": 2,
+ "kt_bytes": 5288,
+ "cs_bytes": 1223,
+ "imports": 3
+}

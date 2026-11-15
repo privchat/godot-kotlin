@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3 uid="uid://accessormeta5322"]
+
+[ext_resource type="Script" path="res://scene/accessor_meta_probe.gd" id="1"]
+
+[node name="AccessorMetaProbe" type="Node2D" unique_id=1755322321]
+script = ExtResource("1")

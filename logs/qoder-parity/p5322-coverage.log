@@ -1,0 +1,58 @@
+Build and deployment verified: 450546e556d40352
+verify-coverage/baseline: report, dump and generated sources agree
+verify-coverage: 21107 member(s) listed one by one across 1058 classes (input 0cbfa0d2cffa47b0, generated 98f06305ff96ca3e)
+verify-coverage/accessor-type: 80 properties declare their accessor's type and keep their accessor pair; 0 stay refused for ownership
+verify-coverage/accessor-type/widened-type: caught — Camera2D.custom_viewport: declared 'var Camera2D.customViewport: Viewport?', expected 'var Camera2D.customViewport: Node?'
+verify-coverage/accessor-type/swallowed-accessor: caught — GLTFState.get_buffers: coveredByProperty — an accessor-type property keeps its pair
+verify-coverage/accessor-type/callable-widened: caught — MultiplayerSpawner.spawn_function: declared 'var MultiplayerSpawner.spawnFunction: Any?', expected 'var MultiplayerSpawner.spawnFunction: godot.script
+verify-coverage/accessor-type/collider-readonly-lost: caught — PhysicsIntersectRayResult2D.collider: declared 'var PhysicsIntersectRayResult2D.collider: godot.scripting.GodotObject?', expected 'val PhysicsIntersec
+verify-coverage/accessor-type/unlocked-element-widened: caught — GLTFState.accessors: declared 'var GLTFState.accessors: List<Any?>', expected 'var GLTFState.accessors: List<GLTFAccessor?>'
+verify-coverage/accessor-type/signature-refusal-returns: caught — XRPose.transform: getter get_transform has an incompatible signature — the accessor's type is the property's type
+verify-coverage/accessor-method: 6856 swallowed accessors are emitted beside their property; methodsGenerated=15700 coveredByProperty=0
+verify-coverage/accessor-method/swallowed-again: caught — Label.get_text: coveredByProperty (accessor of the generated property `text`), expected both spellings
+verify-coverage/accessor-method/wrapper-receiver: caught — Node.get_owner: declared 'fun GodotObject.getOwner(): Node?', expected it to start 'fun Node.getOwner('
+verify-coverage/accessor-method/last-accessor: caught — ZIPPacker.set_compression_level: skipped (virtual (an override, not a call)), expected both spellings
+verify-coverage/accessor-method/dropped-accessor: caught — AStar2D.is_neighbor_filter_enabled: the report no longer lists the accessor at all
+verify-coverage/accessor-method/property-moved: caught — Label.text: the property moved — P5-300 emits methods only
+verify-coverage/accessor-method/skip-reason-changed: caught — Object.emit_signal: skip reason changed from 'already on the hand-written wrapper' to 'a different refusal'
+verify-coverage/accessor-method/totals-drift: caught — totals.methodsGenerated is 15699, expected 15700
+verify-coverage/refcounted-property: 372 reference counted properties read through the ambient owner; propertiesGenerated=4264 propertiesSkipped=6
+verify-coverage/refcounted-property/refused-again: caught — CollisionShape2D.shape: skipped (type Shape2D is reference counted: the Variant path keeps no reference), expected the owner read
+verify-coverage/refcounted-property/element-widened: caught — Shortcut.events: declared 'var Shortcut.events: List<Any?>', expected the owner read to answer List<InputEvent?>
+verify-coverage/refcounted-property/last-unlocked: caught — XRServer.primary_interface: skipped (type XRInterface is reference counted: the Variant path keeps no reference), expected the owner read
+verify-coverage/refcounted-property/dropped-property: caught — AnimatedSprite2D.sprite_frames: the report no longer lists the unlocked property
+verify-coverage/refcounted-property/refusal-bucket-returns: caught — Label.text: still refused for ownership — the ambient owner reads it
+verify-coverage/refcounted-property/totals-drift: caught — totals.propertiesGenerated is 4263, expected 4264 after the owner read
+verify-coverage/refcounted-property/owner-dropped: caught — CollisionShape2D.shape: the read takes no lease for the ambient owner — get() = EngineCall.ownedRef(this, instanceId, "CollisionShape2D", "get_shape",
+verify-coverage/refcounted-property/read-rerouted: caught — 343 properties read through ownedRef, expected 344
+verify-coverage/callable-object-property: 4 callable/object properties read through the ambient owner (heldCallable=2, ownedObject=2)
+verify-coverage/callable-object-property/refused-again: caught — SceneMultiplayer.auth_callback: skipped (type Callable), expected the owner read
+verify-coverage/callable-object-property/callable-widened: caught — MultiplayerSpawner.spawn_function: declared 'var MultiplayerSpawner.spawnFunction: Any?', expected 'var MultiplayerSpawner.spawnFunction: godot.script
+verify-coverage/callable-object-property/collider-readonly-lost: caught — PhysicsIntersectRayResult3D.collider: declared 'var PhysicsIntersectRayResult3D.collider: godot.scripting.GodotObject?', expected 'val PhysicsIntersec
+verify-coverage/callable-object-property/dropped-property: caught — PhysicsIntersectRayResult2D.collider: the report no longer lists the unlocked property
+verify-coverage/callable-object-property/refusal-bucket-returns: caught — Label.text: still refused — the ambient owner reads it
+verify-coverage/callable-object-property/owner-dropped: caught — MultiplayerSpawner.spawn_function: the read takes no lease for the ambient owner — get() = EngineCall.heldCallable(this, instanceId, "MultiplayerSpawn
+verify-coverage/callable-object-property/read-rerouted: caught — PhysicsIntersectRayResult2D.collider: the read calls 'ownedRef', expected ownedObject
+verify-coverage/owner-mount: 9 user-code boundaries mount the ambient owner
+verify-coverage/owner-mount/construct[0]: caught — KotlinScript.kt/construct[0]: `scriptClass.newState(` at line 1650 is not enclosed by ScriptOwner.withOwner(null)
+verify-coverage/owner-mount/siCall[0]: caught — KotlinScript.kt/siCall[0]: `answer.method.invoke(` at line 1889 is not enclosed by ScriptOwner.withOwner(instance.state.scriptUser)
+verify-coverage/owner-mount/siSet[0]: caught — KotlinScript.kt/siSet[0]: `property.write(instance.state, incoming)` at line 2008 is not enclosed by ScriptOwner.withOwner(instance.state.scriptUser)
+verify-coverage/owner-mount/siGet[0]: caught — KotlinScript.kt/siGet[0]: `property.read(instance.state)` at line 2053 is not enclosed by ScriptOwner.withOwner(instance.state.scriptUser)
+verify-coverage/owner-mount/call-reconcile[0]: caught — KotlinScript.kt/call-reconcile[0]: `PropertyRefs.reconcile(instance.state, instance.scriptClass.refBearingProperties)` at line 1940 is not enclosed by
+verify-coverage/owner-mount/closure-reconcile[0]: caught — KotlinScript.kt/closure-reconcile[0]: `PropertyRefs.reconcile(state, scriptClass.refBearingProperties)` at line 779 is not enclosed by ScriptOwner.wit
+verify-coverage/owner-mount/snapshot[0]: caught — KotlinScript.kt/snapshot[0]: `state.snapshot()` at line 2606 is not enclosed by ScriptOwner.withOwner(state.scriptUser)
+verify-coverage/owner-mount/snapshot[1]: caught — KotlinScript.kt/snapshot[1]: `state.snapshot()` at line 2768 is not enclosed by ScriptOwner.withOwner(state.scriptUser)
+verify-coverage/owner-mount/closure[0]: caught — CallableBridge.kt/closure[0]: `{ run() }` at line 919 is not enclosed by ScriptOwner.withOwner(KotlinScriptType.instanceState(connection.ownerId)?.scr
+verify-coverage/owner-mount/stray-mount: caught — KotlinScript.kt: 9 ScriptOwner.withOwner sites but 8 enclose an enumerated boundary — enumerate the rest or remove the stray
+verify-coverage/owner-mount/boundary-dropped: caught — KotlinScript.kt/snapshot: `state.snapshot()` occurs 1 times, expected 2
+verify-coverage/edited-source restored: report, dump and generated sources agree
+verify-coverage/edited-source: caught — the generated sources on disk digest to 13fcd1c3c7b9cc6dc713a76c7d7ca9c8586e39cb19f262baa9dd9f2dd2d80e83 but the report recorded 98f06305ff96ca3e40d57
+verify-coverage/inflated-total: caught — totals.methodsGenerated is 15701 but the per-class summaries add to 15700
+verify-coverage/dropped-member: caught — the classes list 21106 member(s) but totals.membersListed says 21107
+verify-coverage/malformed: caught — verify-coverage/malformed: logs/development/api-coverage.json is not valid JSON (Expecting ':' delimiter: line 10 column 13 (char 919))
+verify-coverage/unlisted-member: caught — the report lists 15684 generated method(s) but this build emitted 15700; emitted and not listed: fun Timer.getTimeLeft(): Double, fun Timer.getTimerPr
+Build and deployment verified: 450546e556d40352
+verify-coverage/recovered: report, dump and generated sources agree
+coverage-api-probe: passed
+verify-coverage/product: the binary states API_STATS=classes=1058 methods=15700 properties=4264 skipped=1143 manifest=98f06305ff96ca3e
+COVERAGE_RC=0

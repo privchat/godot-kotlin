@@ -8447,6 +8447,18 @@ PROBES = {
     # DEFERRED and call_deferred deliver a frame later; a freed receiver invalidates the callable and drops the
     # connection; a CONNECT_PERSIST connection survives pack/save/free/load/instantiate with its bind tail.
     "bind_meta_probe": "BIND_META_RESULT failures=0",
+    # P5-322 (matrix 2.9): the property-accessor parity cell, shared with the official C# reference run. The
+    # construction seed does not run the author's setter (writes=0 at mount), an engine write runs the clamping and
+    # the normalising setter, an engine read runs the transforming getter twice, a getter deriving from another
+    # property re-evaluates, the accessor-backed exports keep hint NONE/empty hint_string/empty class_name and the
+    # GDScript twin's usage, and a read-only computed property reads through the engine. Revert, the property-list
+    # membership/category label and the read-only export's usage bits are data: C# generates no revert override
+    # (csharp_script.cpp:1658-1705 only _callp an author override, and Object::property_can_revert never falls back to
+    # the script default-value table), and in this TOOLS editor both C# list entries walk only exported_members_cache
+    # (csharp_script.cpp:2953-2961 / :1587-1590) even though the generator builds a row for every compatible member
+    # (:2226) — so `doubled`, which C# cannot spell as a get-only [Export] (a compile error,
+    # ScriptPropertyDefValGenerator.cs:158-176), publishes no row there while Kotlin's read-only export does.
+    "accessor_meta_probe": "ACCESSOR_META_RESULT failures=0",
     # P5-20 (matrix 6.11c): bound arguments reach Kotlin methods and closures, deferred and after the receiver died.
     "bind_probe": "BIND_RESULT failures=0",
     # P5-26 (matrix 1.5/1.6): a physics ray query (Dictionary answer) and a sprite animation, driven from Kotlin.
@@ -8573,6 +8585,13 @@ RELEASE_ERROR_LINES = {
     # print errors stay in bind_probe (4 lines), not here. Expected 0 engine ERROR lines on the debug side
     # (logs/development/bind-meta-probe.log); the release gate is set to 0 on that basis, product CI to confirm.
     "bind_meta_probe": 0,
+    # P5-322 (matrix 2.9): every write passes the declared scalar type, so the author's accessors run without an
+    # INVALID_ARGUMENT. The one read of a name Kotlin does not publish (`derived`, a non-exported accessor) goes
+    # through Object::get, which falls past the script instance, the extension, the native getter and _getv and then
+    # answers null with r_valid=false without printing anything (core/object/object.cpp:271-347, silent tail at
+    # :342-345). Expected 0 engine ERROR lines on the debug side (logs/development/accessor-meta-probe.log); the
+    # release gate is set to 0 on that basis, product CI to confirm.
+    "accessor_meta_probe": 0,
     "bind_probe": 4,
     "query_probe": 0,
     "stress_probe": 0,
@@ -10039,6 +10058,8 @@ def main():
         run_scene("math_meta_probe", "math-meta-probe", expected="MATH_META_RESULT failures=0")
         # P5-321 (matrix 6.11): the bind/connect-flag parity cell, shared with the official C# reference run.
         run_scene("bind_meta_probe", "bind-meta-probe", expected="BIND_META_RESULT failures=0")
+        # P5-322 (matrix 2.9): the property-accessor parity cell, shared with the official C# reference run.
+        run_scene("accessor_meta_probe", "accessor-meta-probe", expected="ACCESSOR_META_RESULT failures=0")
         run_scene("bind_probe", "bind-probe", expected="BIND_RESULT failures=0")
         run_scene("query_probe", "query-probe", expected="QUERY_RESULT failures=0")
         # P2-12: user code that leaves its own KotlinFormatLoader registered must not crash shutdown. The binding

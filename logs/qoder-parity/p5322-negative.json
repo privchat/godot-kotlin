@@ -1,0 +1,151 @@
+{
+  "green_assembly_sha256": "c16642929e02853b1accf026a7d18b090a89f1f99a6bc8369edf93f0869ebdab",
+  "cs_baseline_sha256": "d99deb43c373a43556bd45ac3e9f92e228cee3a3c46c8186564a6f7637abc692",
+  "kt_baseline_sha256": "bc143ec46c293b6e05c2b8afddf6222d2992cf06f652713210e545df8f281195",
+  "cs_negative_build": {
+    "log": "p5322-negative-build.log",
+    "exit": 0,
+    "seconds": 1.0,
+    "errors": 0,
+    "warnings": 0,
+    "assembly_sha256": "4c619114c7dcc5f182a5ac9094d74f928488ee349e01fc8b54e681f8f694565c"
+  },
+  "cs_negative_run": {
+    "log": "p5322-negative-run.log",
+    "exit": 1,
+    "seconds": 0.3,
+    "cells": [
+      "ACCESSOR_META_BEGIN godot=4.8-beta2 (official)",
+      "ACCESSOR_META_SEED hp=10 writes=0 title=KNIGHT doubled=8",
+      "ACCESSOR_META_FAIL the setter did not clamp an engine write: 150 want=100",
+      "ACCESSOR_META_CLAMP high=150 low=0 writes=2",
+      "ACCESSOR_META_NORMALIZE first=MA_GE second=ROGUE_",
+      "ACCESSOR_META_DERIVED hp=50 method=100 writes=3",
+      "ACCESSOR_META_META hp_type=2 hp_hint=0 title_type=4 title_hint=0 hp_usage=4102 title_usage=4102 twin_hp_usage=4102 twin_title_usage=4102",
+      "ACCESSOR_META_SCRIPT hp=true title=true hp_usage=4102",
+      "ACCESSOR_META_READONLY doubled=8 method=8",
+      "ACCESSOR_META_REVERT hp:false/<null> title:false/<null> doubled:false/<null>",
+      "ACCESSOR_META_LIST names=AccessorMetaStore,label,hp,title doubled_listed=false derived_listed=false derived_get=100 hpWrites_listed=false",
+      "ACCESSOR_META_USAGE doubled=<null> derived=<null> hpWrites=<null>",
+      "ACCESSOR_META_TWIN seed_writes=0 high=100 low=0 writes=2 title=MA_GE doubled=8",
+      "ACCESSOR_META_PLAIN args=1 call=6",
+      "ACCESSOR_META_RESULT failures=1"
+    ],
+    "fails": [
+      "ACCESSOR_META_FAIL the setter did not clamp an engine write: 150 want=100"
+    ],
+    "engine_errors": [],
+    "crash_signature": false
+  },
+  "cs_negative_fail_line": "ACCESSOR_META_FAIL the setter did not clamp an engine write: 150 want=100",
+  "cs_restore_build": {
+    "log": "p5322-negative-restore-build.log",
+    "exit": 0,
+    "seconds": 0.8,
+    "errors": 0,
+    "warnings": 0,
+    "assembly_sha256": "c16642929e02853b1accf026a7d18b090a89f1f99a6bc8369edf93f0869ebdab"
+  },
+  "cs_restore_run": {
+    "log": "p5322-negative-restore-run.log",
+    "exit": 0,
+    "seconds": 0.3,
+    "cells": [
+      "ACCESSOR_META_BEGIN godot=4.8-beta2 (official)",
+      "ACCESSOR_META_SEED hp=10 writes=0 title=KNIGHT doubled=8",
+      "ACCESSOR_META_CLAMP high=100 low=0 writes=2",
+      "ACCESSOR_META_NORMALIZE first=MA_GE second=ROGUE_",
+      "ACCESSOR_META_DERIVED hp=50 method=100 writes=3",
+      "ACCESSOR_META_META hp_type=2 hp_hint=0 title_type=4 title_hint=0 hp_usage=4102 title_usage=4102 twin_hp_usage=4102 twin_title_usage=4102",
+      "ACCESSOR_META_SCRIPT hp=true title=true hp_usage=4102",
+      "ACCESSOR_META_READONLY doubled=8 method=8",
+      "ACCESSOR_META_REVERT hp:false/<null> title:false/<null> doubled:false/<null>",
+      "ACCESSOR_META_LIST names=AccessorMetaStore,label,hp,title doubled_listed=false derived_listed=false derived_get=100 hpWrites_listed=false",
+      "ACCESSOR_META_USAGE doubled=<null> derived=<null> hpWrites=<null>",
+      "ACCESSOR_META_TWIN seed_writes=0 high=100 low=0 writes=2 title=MA_GE doubled=8",
+      "ACCESSOR_META_PLAIN args=1 call=6",
+      "ACCESSOR_META_RESULT failures=0"
+    ],
+    "fails": [],
+    "engine_errors": [],
+    "crash_signature": false
+  },
+  "cs_restore_log_identical": true,
+  "cs_restored_sha256": "d99deb43c373a43556bd45ac3e9f92e228cee3a3c46c8186564a6f7637abc692",
+  "kt_negative_build": {
+    "log": "p5322-kt-negative.log",
+    "build_hash": "b9d61f235ef560c9"
+  },
+  "kt_negative_run": {
+    "log": "p5322-kt-negative-scene.log",
+    "run_scene_error": "accessor-meta-probe: exit 1; see /Users/brian/projects/MMORPG/godot-kotlin/logs/development/accessor-meta-probe.log",
+    "cells": [
+      "ACCESSOR_META_BEGIN godot=4.8-beta2 (official)",
+      "ACCESSOR_META_SEED hp=10 writes=0 title=KNIGHT doubled=8",
+      "ACCESSOR_META_FAIL the setter did not clamp an engine write: 150 want=100",
+      "ACCESSOR_META_CLAMP high=150 low=0 writes=2",
+      "ACCESSOR_META_NORMALIZE first=MA_GE second=ROGUE_",
+      "ACCESSOR_META_DERIVED hp=50 method=100 writes=3",
+      "ACCESSOR_META_META hp_type=2 hp_hint=0 title_type=4 title_hint=0 hp_usage=4102 title_usage=4102 twin_hp_usage=4102 twin_title_usage=4102",
+      "ACCESSOR_META_SCRIPT hp=true title=true hp_usage=4102",
+      "ACCESSOR_META_READONLY doubled=8 method=8",
+      "ACCESSOR_META_REVERT hp:true/10 title:true/Knight doubled:true/4",
+      "ACCESSOR_META_LIST names=accessor_meta_store.kt,label,hp,title,doubled doubled_listed=true derived_listed=false derived_get=<null> hpWrites_listed=false",
+      "ACCESSOR_META_USAGE doubled=4102 derived=<null> hpWrites=<null>",
+      "ACCESSOR_META_TWIN seed_writes=0 high=100 low=0 writes=2 title=MA_GE doubled=8",
+      "ACCESSOR_META_PLAIN args=1 call=6",
+      "ACCESSOR_META_RESULT failures=1"
+    ],
+    "fails": [
+      "ACCESSOR_META_FAIL the setter did not clamp an engine write: 150 want=100"
+    ],
+    "engine_errors": [],
+    "crash_signature": false,
+    "development_exit": "1",
+    "ledger": {
+      "instances_alive": 0,
+      "boundary": 0,
+      "err_invalid_argument": 0
+    },
+    "scene_log_bytes": 5362
+  },
+  "kt_negative_fail_line": "ACCESSOR_META_FAIL the setter did not clamp an engine write: 150 want=100",
+  "kt_restore_build": {
+    "log": "p5322-kt-restore.log",
+    "build_hash": "450546e556d40352"
+  },
+  "kt_restore_run": {
+    "log": "p5322-kt-restore-scene.log",
+    "run_scene_error": null,
+    "cells": [
+      "ACCESSOR_META_BEGIN godot=4.8-beta2 (official)",
+      "ACCESSOR_META_SEED hp=10 writes=0 title=KNIGHT doubled=8",
+      "ACCESSOR_META_CLAMP high=100 low=0 writes=2",
+      "ACCESSOR_META_NORMALIZE first=MA_GE second=ROGUE_",
+      "ACCESSOR_META_DERIVED hp=50 method=100 writes=3",
+      "ACCESSOR_META_META hp_type=2 hp_hint=0 title_type=4 title_hint=0 hp_usage=4102 title_usage=4102 twin_hp_usage=4102 twin_title_usage=4102",
+      "ACCESSOR_META_SCRIPT hp=true title=true hp_usage=4102",
+      "ACCESSOR_META_READONLY doubled=8 method=8",
+      "ACCESSOR_META_REVERT hp:true/10 title:true/Knight doubled:true/4",
+      "ACCESSOR_META_LIST names=accessor_meta_store.kt,label,hp,title,doubled doubled_listed=true derived_listed=false derived_get=<null> hpWrites_listed=false",
+      "ACCESSOR_META_USAGE doubled=4102 derived=<null> hpWrites=<null>",
+      "ACCESSOR_META_TWIN seed_writes=0 high=100 low=0 writes=2 title=MA_GE doubled=8",
+      "ACCESSOR_META_PLAIN args=1 call=6",
+      "ACCESSOR_META_RESULT failures=0"
+    ],
+    "fails": [],
+    "engine_errors": [],
+    "crash_signature": false,
+    "development_exit": "0",
+    "ledger": {
+      "instances_alive": 0,
+      "boundary": 0,
+      "err_invalid_argument": 0
+    },
+    "scene_log_bytes": 5288
+  },
+  "kt_restore_log_identical": true,
+  "kt_restored_sha256": "bc143ec46c293b6e05c2b8afddf6222d2992cf06f652713210e545df8f281195",
+  "kt_mirrors_equal": true,
+  "passed": true
+}

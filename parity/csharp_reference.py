@@ -10,8 +10,9 @@
    parity/csharp-reference/, NuGet's package folder and the dotnet CLI home. NuGet restores only from the editor's own
    GodotSharp/Tools/nupkgs (a project nuget.config with <clear/>), so nothing is fetched from the network. The Kotlin
    side runs from test-project/ with the Kotlin/Native library exactly as `dev.py check` does.
-3. Shared probes: the fourteen GDScript drivers (lifecycle, physics_virtuals, query, game, null_slot, export_scalar,
-   export_object, method_meta, signal_meta, member_meta, container_meta, enum_meta, math_meta, bind_meta) are copied
+3. Shared probes: the fifteen GDScript drivers (lifecycle, physics_virtuals, query, game, null_slot, export_scalar,
+   export_object, method_meta, signal_meta, member_meta, container_meta, enum_meta, math_meta, bind_meta,
+   accessor_meta) are copied
    unchanged from test-project/scene/ except for the script paths (`res://scripts/<name>.kt` → `res://scripts/<Class>.cs`)
    and one never-executed line of probe_result.gd that names the Kotlin-only `KotlinScript` class (a GDScript parse error
    in a project without it). The criterion is the driver's own: `<PREFIX>_RESULT failures=0` and exit 0.
@@ -55,6 +56,7 @@ SCRIPTS = {
     "enum_meta_store": "EnumMetaStore",
     "math_meta_store": "MathMetaStore",
     "bind_meta_store": "BindMetaStore",
+    "accessor_meta_store": "AccessorMetaStore",
 }
 # driver scene, Kotlin log name, printed-line prefix, quit-after frames (the values dev.py check uses)
 PROBES = [
@@ -144,6 +146,40 @@ PROBES = [
     # in the Kotlin-only bind_probe: a throwing handler prints engine ERROR lines and C# reports an exception
     # differently, so neither is a shared cell.
     ("bind_meta_probe", "bind-meta-probe", "BIND_META", 600),
+    # P5-322 (matrix 2.9): the property-accessor parity cell — an export carrying the author's own get()/set(value)
+    # runs the setter on every engine write and the getter on every engine read, and the construction seed does not
+    # run the setter at all (writes=0 at mount). These are shared assertions over the engine's own named-property
+    # channel: C#'s generated trampolines spell `((AccessorMetaStore)godotObject).@hp`
+    # (ScriptPropertiesGenerator.cs:374-419) so they go through the property, and a C# property initializer writes the
+    # backing store directly; Kotlin's generated read/write go through the Kotlin property and the seed is skipped for
+    # an accessor-backed export (script-tables.gradle.kts:7809, the flag documented at :1619-1627); GDScript's member
+    # initializer does not call the setter either, which the twin in the same file anchors. The accessor-backed
+    # exports still publish hint NONE / empty hint_string / empty class_name and Default|ScriptVariable usage
+    # (ScriptPropertiesGenerator.cs:697), the same bits the GDScript twin answers. Three faces are language
+    # differences and are recorded as data, never as a shared pass/fail: (1) revert — Kotlin answers
+    # property_can_revert / property_get_revert with the declared literal, C# generates no revert override and
+    # Object::property_can_revert (core/object/object.cpp:652-666) has no fallback to the script's default-value
+    # table, so C# answers false/null; C#'s GetGodotPropertyDefaultValues (ScriptPropertyDefValGenerator.cs:374-402,
+    # TOOLS-only) reaches the editor through CSharpScript::get_property_default_value (csharp_script.cpp:2860), not
+    # this channel. (2) A get-only [Export] is a C# compile error (ScriptPropertyDefValGenerator.cs:158-176
+    # ExportedPropertyIsWriteOnlyRule / ExportedMemberIsReadOnlyRule, ScriptPropertiesGenerator.cs:512-521), so the
+    # read-only computed property is spelled without [Export] on the C# side; Kotlin's read-only export answers
+    # Default|ScriptVariable = 4102 (STORAGE 2 | EDITOR 4 | SCRIPT_VARIABLE 4096, core/object/property_info.h:94-124)
+    # while C# publishes no row for it in this build, so its usage reads null. (3) Both languages publish only their
+    # exports in the editor, by different routes and with a different category label. Kotlin lists only @Export
+    # properties (script-tables.gradle.kts:6949-6966) and names the leading category after the file
+    # (withScriptCategories, KotlinScriptProperties.kt:1292-1314, :1301/:1304, via listedProperties
+    # KotlinScriptMethods.kt:356). C# generates a row for EVERY compatible property and field, exported or not,
+    # private or public (ScriptPropertiesGenerator.cs:120-130, no accessibility filter in
+    # ExtensionMethods.cs:365-396) and stores them all in member_info (csharp_script.cpp:2226), but pushes only
+    # `prop.exported` into exported_members_cache (:2228-2231); the official editor is a TOOLS build, so both
+    # CSharpScript::get_script_property_list (:2953-2961) and CSharpInstance::get_property_list (:1587-1590) walk that
+    # export-only cache, where the non-TOOLS branch (:2962-2976 / :1591-1594) would walk member_info. The category is
+    # the CLASS name there (:2207-2209). The read path consults neither list: CSharpInstance::get (:1522-1582) still
+    # runs the trampoline, so the non-exported accessor reads 100 through Object.get in C# while Kotlin answers null
+    # for the same unpublished member. The reference-bearing accessor ownership composition (P5-103) and
+    # the Inspector GUI edit of an accessor-backed export (P5-108) stay Kotlin-only evidence, not shared cells.
+    ("accessor_meta_probe", "accessor-meta-probe", "ACCESSOR_META", 600),
 ]
 EXTRA_SCENES = ["room_a.tscn", "room_b.tscn"]
 
