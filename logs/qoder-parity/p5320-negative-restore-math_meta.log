@@ -1,0 +1,20 @@
+$ /Users/brian/projects/MMORPG/godot-kotlin-csharp-work/editor/Godot_mono.app/Contents/MacOS/Godot --headless --path /Users/brian/projects/MMORPG/godot-kotlin-csharp-work/project --quit-after 600 res://scene/math_meta_probe.tscn
+Godot Engine v4.8.beta2.mono.official.cafc17a19 - https://godotengine.org
+
+MATH_META_BEGIN godot=4.8-beta2 (official)
+MATH_META_STATE call=script=MathMetaStore label=mathmeta
+MATH_META_ADD arg0_type=5 arg0_hint=0 arg1_type=5 arg1_hint=0 ret_type=5 ret_hint=0 flags=1 call=(1.0, 6.25) twin=(1.0, 6.25)
+MATH_META_STEP arg0_type=6 arg0_hint=0 arg1_type=2 arg1_hint=0 ret_type=6 ret_hint=0 flags=1 call=(5, -2) twin=(5, -2)
+MATH_META_GROW arg0_type=7 arg0_hint=0 arg1_type=3 arg1_hint=0 ret_type=7 ret_hint=0 flags=1 call=[P: (-1.0, -1.0), S: (10.0, 6.0)] twin=[P: (-1.0, -1.0), S: (10.0, 6.0)]
+MATH_META_LERP arg0_type=20 arg0_hint=0 arg1_type=20 arg1_hint=0 arg2_type=3 arg2_hint=0 ret_type=20 ret_hint=0 flags=1 call=(0.5, 0.0, 0.5, 1.0) twin=(0.5, 0.0, 0.5, 1.0)
+MATH_META_XFORM2 arg0_type=11 arg0_hint=0 arg1_type=5 arg1_hint=0 ret_type=5 ret_hint=0 flags=1 call=(1.0, -1.0) twin=(1.0, -1.0)
+MATH_META_XFORM3 arg0_type=18 arg0_hint=0 arg1_type=9 arg1_hint=0 ret_type=9 ret_hint=0 flags=1 call=(10.0, 9.0, 11.0) twin=(10.0, 9.0, 11.0)
+MATH_META_PLAIN args=1 call=6
+MATH_META_ARITY add=2 step=2 grow=2 lerp=3 xform2=2 xform3=2
+MATH_META_HINTS hint_none=true hint_string_empty=true
+MATH_META_USAGE add_arg0=6 add_ret=6 grow_arg0=6 grow_arg1=6 grow_ret=6 xform3_arg0=6 xform3_ret=6
+MATH_META_CLASS add_arg0= add_ret= xform3_arg0= xform3_ret=
+MATH_META_TWIN_TYPES add_arg0=5/0 step_arg0=6/0 grow_arg0=7/0 lerp_arg0=20/0 xform2_arg0=11/0 xform3_arg0=18/0
+MATH_META_RESULT failures=0
+
+[exit 0]

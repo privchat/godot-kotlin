@@ -10,11 +10,11 @@
    parity/csharp-reference/, NuGet's package folder and the dotnet CLI home. NuGet restores only from the editor's own
    GodotSharp/Tools/nupkgs (a project nuget.config with <clear/>), so nothing is fetched from the network. The Kotlin
    side runs from test-project/ with the Kotlin/Native library exactly as `dev.py check` does.
-3. Shared probes: the twelve GDScript drivers (lifecycle, physics_virtuals, query, game, null_slot, export_scalar,
-   export_object, method_meta, signal_meta, member_meta, container_meta, enum_meta) are copied unchanged from
-   test-project/scene/ except for the script paths (`res://scripts/<name>.kt` → `res://scripts/<Class>.cs`) and one
-   never-executed line of probe_result.gd that names the Kotlin-only `KotlinScript` class (a GDScript parse error in a
-   project without it). The criterion is the driver's own: `<PREFIX>_RESULT failures=0` and exit 0.
+3. Shared probes: the thirteen GDScript drivers (lifecycle, physics_virtuals, query, game, null_slot, export_scalar,
+   export_object, method_meta, signal_meta, member_meta, container_meta, enum_meta, math_meta) are copied unchanged
+   from test-project/scene/ except for the script paths (`res://scripts/<name>.kt` → `res://scripts/<Class>.cs`) and
+   one never-executed line of probe_result.gd that names the Kotlin-only `KotlinScript` class (a GDScript parse error
+   in a project without it). The criterion is the driver's own: `<PREFIX>_RESULT failures=0` and exit 0.
 4. Comparison: every line the driver prints with its prefix is compared between the C# run and a Kotlin run of the
    same driver made in this invocation; equal and different lines are both recorded.
 
@@ -53,6 +53,7 @@ SCRIPTS = {
     "member_meta_store": "MemberMetaStore",
     "container_meta_store": "ContainerMetaStore",
     "enum_meta_store": "EnumMetaStore",
+    "math_meta_store": "MathMetaStore",
 }
 # driver scene, Kotlin log name, printed-line prefix, quit-after frames (the values dev.py check uses)
 PROBES = [
@@ -109,6 +110,16 @@ PROBES = [
     # Kotlin's enumArg refuses it (KotlinScriptMethods.kt:660-663), C#'s ConvertTo<T> reinterprets it without
     # validation (VariantUtils.generic.cs:402-415); the driver only calls in-range, so neither side errors.
     ("enum_meta_probe", "enum-meta-probe", "ENUM_META", 600),
+    # P5-320 (matrix 1.4): the builtin math structs cross as their own Variant types. These are shared assertions over
+    # Script.get_script_method_list / Callable.get_argument_count / Object.call. C# recognizes a GodotSharp struct by
+    # name (MarshalUtils.cs:127, :134-148) and maps it to the matching VariantType (:43-:57, a C# double is Float :41),
+    # hardcoding the same hint=0/"" for every method arg/return (ScriptMethodsGenerator.cs:361-375); Kotlin's single
+    # math codec (MathMarshalling.kt) publishes the same codes and the float32-exact values round-trip. `t * p` is the
+    # engine's column-major apply on both sides (C# Transform2D.cs:483 / Transform3D.cs:422, Kotlin `xform`) and the
+    # bases are non-symmetric, so a transposed apply fails. The usage bits (DEFAULT on both sides for a math slot),
+    # class_name (empty on both sides) and the GDScript twin's published shape are recorded as data. Every call is
+    # well-typed, so neither side errors; the wrong-type refusal is math_probe E's cell, not this driver's.
+    ("math_meta_probe", "math-meta-probe", "MATH_META", 600),
 ]
 EXTRA_SCENES = ["room_a.tscn", "room_b.tscn"]
 
