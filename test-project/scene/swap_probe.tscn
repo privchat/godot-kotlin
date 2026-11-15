@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3 uid="uid://swapprobe5324"]
+
+[ext_resource type="Script" path="res://scene/swap_probe.gd" id="1"]
+
+[node name="SwapProbe" type="Node2D" unique_id=1755324321]
+script = ExtResource("1")

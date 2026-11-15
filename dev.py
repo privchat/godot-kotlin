@@ -8469,6 +8469,12 @@ PROBES = {
     # (script-tables.gradle.kts:7825), and C#'s `as Base` succeeds on a subclass by CLR identity while Kotlin's cast
     # compares the per-instance holder type (:7827), so a CrossHeir node borrows as CrossHeir but not as CrossTarget.
     "cross_script_probe": "CROSS_SCRIPT_RESULT failures=0",
+    # P5-324 (matrix 6.2): the script-swap parity cell, shared with the official C# reference run. A handle formed
+    # while one script was mounted re-resolves by name after set_script, the swapped-in instance is fresh and its
+    # lifecycle override has not re-run, removing the script leaves the node alive but answering nothing, and a
+    # remount builds another fresh instance. The mounted Script-reference count is a language difference (data);
+    # the release back to baseline is shared.
+    "swap_probe": "SWAP_RESULT failures=0",
     # P5-20 (matrix 6.11c): bound arguments reach Kotlin methods and closures, deferred and after the receiver died.
     "bind_probe": "BIND_RESULT failures=0",
     # P5-26 (matrix 1.5/1.6): a physics ray query (Dictionary answer) and a sprite animation, driven from Kotlin.
@@ -8609,6 +8615,14 @@ RELEASE_ERROR_LINES = {
     # Expected 0 engine ERROR lines on the debug side (logs/development/cross-script-probe.log); the release gate is set
     # to 0 on that basis, product CI to confirm.
     "cross_script_probe": 0,
+    # P5-324 (matrix 6.2): every channel this driver uses is silent on refusal — Object::_get_bind / _set_bind call
+    # get/set without an r_valid out-param (core/object/object.cpp:1756-1762), Callable::is_valid for a name-keyed
+    # callable is `get_object() && get_object()->has_method(get_method())` (core/variant/callable.cpp), and no call
+    # is made through a handle whose method has gone away. set_script itself only ERR_FAILs on an abstract or
+    # non-Script argument, neither of which happens here. Measured 0 engine ERROR lines on the debug side
+    # (logs/development/swap-probe.log) and 0 on the C# side (csharp-reference-swap_probe.log); the release gate is
+    # set to 0 on that basis — a release template prints a subset of debug, product CI to confirm.
+    "swap_probe": 0,
     "bind_probe": 4,
     "query_probe": 0,
     "stress_probe": 0,
@@ -10079,6 +10093,8 @@ def main():
         run_scene("accessor_meta_probe", "accessor-meta-probe", expected="ACCESSOR_META_RESULT failures=0")
         # P5-323 (matrix 2.11): the cross-script-call parity cell, shared with the official C# reference run.
         run_scene("cross_script_probe", "cross-script-probe", expected="CROSS_SCRIPT_RESULT failures=0")
+        # P5-324 (matrix 6.2): the script-swap/reclaim parity cell, shared with the official C# reference run.
+        run_scene("swap_probe", "swap-probe", expected="SWAP_RESULT failures=0")
         run_scene("bind_probe", "bind-probe", expected="BIND_RESULT failures=0")
         run_scene("query_probe", "query-probe", expected="QUERY_RESULT failures=0")
         # P2-12: user code that leaves its own KotlinFormatLoader registered must not crash shutdown. The binding

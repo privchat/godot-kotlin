@@ -10,9 +10,9 @@
    parity/csharp-reference/, NuGet's package folder and the dotnet CLI home. NuGet restores only from the editor's own
    GodotSharp/Tools/nupkgs (a project nuget.config with <clear/>), so nothing is fetched from the network. The Kotlin
    side runs from test-project/ with the Kotlin/Native library exactly as `dev.py check` does.
-3. Shared probes: the sixteen GDScript drivers (lifecycle, physics_virtuals, query, game, null_slot, export_scalar,
+3. Shared probes: the seventeen GDScript drivers (lifecycle, physics_virtuals, query, game, null_slot, export_scalar,
    export_object, method_meta, signal_meta, member_meta, container_meta, enum_meta, math_meta, bind_meta,
-   accessor_meta, cross_script) are copied
+   accessor_meta, cross_script, swap) are copied
    unchanged from test-project/scene/ except for the script paths (`res://scripts/<name>.kt` → `res://scripts/<Class>.cs`)
    and one never-executed line of probe_result.gd that names the Kotlin-only `KotlinScript` class (a GDScript parse error
    in a project without it). The criterion is the driver's own: `<PREFIX>_RESULT failures=0` and exit 0.
@@ -60,6 +60,8 @@ SCRIPTS = {
     "cross_actor": "CrossActor",
     "cross_target": "CrossTarget",
     "cross_heir": "CrossHeir",
+    "swap_store_a": "SwapStoreA",
+    "swap_store_b": "SwapStoreB",
 }
 # driver scene, Kotlin log name, printed-line prefix, quit-after frames (the values dev.py check uses)
 PROBES = [
@@ -214,6 +216,30 @@ PROBES = [
     # and the wrong-argument-type refusal stay in the Kotlin-only typed_node / boundary evidence; inheritance CHAINS
     # (method/property/signal merging) are chain_probe's cell.
     ("cross_script_probe", "cross-script-probe", "CROSS_SCRIPT", 600),
+    # P5-324 (matrix 6.2): the script-swap/reclaim parity cell. The matrix's C# column said only "GC 处理", a document
+    # inference; this driver measures what actually happens. Shared assertions over the engine's own mount channel:
+    # the first incarnation runs its lifecycle override once on tree entry, an `(object, name)` handle formed BEFORE
+    # the swap re-resolves to the new script's body afterwards, the swapped-in instance is fresh (its own exported
+    # defaults and its own hit counter) and its lifecycle override has NOT re-run, removing the script leaves the node
+    # alive but answering nothing through has_method / get_script / Object.get / Callable.is_valid, and a remount
+    # builds another fresh instance rather than restoring the old one. The swap itself is engine code in both
+    # languages: Object::set_script memdeletes the incumbent ScriptInstance synchronously before instance_create and
+    # never re-sends NOTIFICATION_READY (core/object/object.cpp), which is why the declared default — not the
+    # lifecycle value — is the shared read after a swap. Every channel used is silent on refusal
+    # (Object::_get_bind/_set_bind pass no r_valid, core/object/object.cpp:1756-1762; Callable::is_valid for a
+    # name-keyed callable is get_object() && has_method(get_method()), core/variant/callable.cpp), and no call is made
+    # through a handle whose method has gone away, so the driver prints zero engine ERROR lines in both variants.
+    # The cell measured ZERO language differences (all eleven lines byte-identical), and the ownership count is part
+    # of that: the matrix's "GC 处理" inference is corrected by measurement, because in 4.8 the Object keeps no
+    # counted Ref<Script> of its own (core/object/object.h:451 is only `ScriptInstance *script_instance`;
+    # Object::get_script answers script_instance->get_script(), core/object/object.cpp:1089-1091). The ONE counted
+    # reference lives in the instance — CSharpInstance::script (modules/mono/csharp_script.h:374, taken at
+    # csharp_script.cpp:2587) and Kotlin's ScriptInstanceData (KotlinScript.kt:1664-1671) — so SWAP_REFS asserts a
+    # mount delta of 1 in both languages and SWAP_RELEASE asserts the synchronous return to baseline when the
+    # instance goes. The GDScript twin's own set_script answers anchor the same contract in the engine's native
+    # scripting language. The exception boundary (6.4) stays with fault_probe, whose Kotlin-ledger criteria C# cannot
+    # spell; typed cross-script borrows are cross_script_probe's cell (2.11); closure ownership is signal_meta's (6.3).
+    ("swap_probe", "swap-probe", "SWAP_", 600),
 ]
 EXTRA_SCENES = ["room_a.tscn", "room_b.tscn"]
 

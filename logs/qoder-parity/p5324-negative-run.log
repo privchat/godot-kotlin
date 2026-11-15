@@ -1,0 +1,17 @@
+$ /Users/brian/projects/MMORPG/godot-kotlin-csharp-work/editor/Godot_mono.app/Contents/MacOS/Godot --headless --path /Users/brian/projects/MMORPG/godot-kotlin-csharp-work/project --quit-after 600 res://scene/swap_probe.tscn
+Godot Engine v4.8.beta2.mono.official.cafc17a19 - https://godotengine.org
+
+SWAP_BEGIN godot=4.8-beta2 (official)
+SWAP_MOUNT hello=hello-a label=alpha power=15 has=true
+SWAP_FAIL a handle formed before the swap did not resolve to the new script: after=hello-a fresh=hello-a want=hello-b
+SWAP_HANDLE before=hello-a after=hello-a fresh=hello-a method=kotlin_hello valid=true
+SWAP_STATE state=script=SwapStoreB label=beta power=20 hits=2 ready=false
+SWAP_REFS a_mounted=1 b_mounted=1 a_remount=1
+SWAP_RELEASE a_swapped=0 b_null=0
+SWAP_NULL has=false script=<null> label=<null> attribute=<null> valid=false
+SWAP_REMOUNT hello=hello-a label=alpha power=10 ready=false
+SWAP_TWIN before=twin-a after=twin-b fresh=twin-b null_has=false null_valid=false remount=twin-a power=10
+SWAP_PLAIN args=1 call=6
+SWAP_RESULT failures=1
+
+[exit 1]

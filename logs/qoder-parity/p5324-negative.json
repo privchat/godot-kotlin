@@ -1,0 +1,72 @@
+{
+  "mutation": "SwapStoreB.kotlin_hello() return \"hello-b\" -> \"hello-a\" (both languages)",
+  "checks": {
+    "cs_neg_build_exit0": true,
+    "cs_neg_build_clean": true,
+    "cs_neg_assembly_changed": true,
+    "cs_neg_run_exit1": true,
+    "cs_neg_failures1": true,
+    "cs_neg_exactly_one_fail": true,
+    "cs_neg_fail_is_target": true,
+    "cs_neg_mutation_visible": true,
+    "cs_neg_all_lines_printed": true,
+    "cs_neg_zero_engine_errors": true,
+    "cs_neg_no_crash": true,
+    "kt_neg_build_ok": true,
+    "kt_neg_run_refused": true,
+    "kt_neg_exit1": true,
+    "kt_neg_failures1": true,
+    "kt_neg_exactly_one_fail": true,
+    "kt_neg_fail_is_target": true,
+    "kt_neg_mutation_visible": true,
+    "kt_neg_all_lines_printed": true,
+    "kt_neg_zero_engine_errors": true,
+    "kt_neg_ledger_clean": true,
+    "cs_restore_build_exit0": true,
+    "cs_restore_assembly_identical": true,
+    "cs_restore_run_exit0": true,
+    "cs_restore_scene_identical": true,
+    "kt_restore_hash_back": true,
+    "kt_restore_run_passed": true,
+    "kt_restore_scene_identical": true,
+    "mirrors_equal": true,
+    "sources_restored": true
+  },
+  "facts": {
+    "negative_build": {
+      "exit": 0,
+      "seconds": 0.7,
+      "warnings": 0,
+      "errors": 0,
+      "assembly_sha256": "2bb98c7e8b4666614c25348e905f7861ae56348410b664844a1b037671951426"
+    },
+    "negative_run": {
+      "exit": 1,
+      "seconds": 0.3
+    },
+    "cs_neg_fail_line": "SWAP_FAIL a handle formed before the swap did not resolve to the new script: after=hello-a fresh=hello-a want=hello-b",
+    "cs_neg_handle_line": "SWAP_HANDLE before=hello-a after=hello-a fresh=hello-a method=kotlin_hello valid=true",
+    "kt_negative_hash": "55a8615540d7a4f2",
+    "kt_negative_error": "swap-probe: exit 1; see /Users/brian/projects/MMORPG/godot-kotlin/logs/development/swap-probe.log",
+    "kt_neg_fail_line": "SWAP_FAIL a handle formed before the swap did not resolve to the new script: after=hello-a fresh=hello-a want=hello-b",
+    "kt_neg_scene_bytes": 5022,
+    "negative-restore_build": {
+      "exit": 0,
+      "seconds": 0.7,
+      "warnings": 0,
+      "errors": 0,
+      "assembly_sha256": "fa23b0137da9f9fca33087d728516f01c0c5a740c233ed93068930e1dd5013dc"
+    },
+    "negative-restore_run": {
+      "exit": 0,
+      "seconds": 0.3
+    },
+    "kt_restore_hash": "a1b96e94a70e5bce",
+    "kt_restore_error": null,
+    "green_assembly_sha256": "fa23b0137da9f9fca33087d728516f01c0c5a740c233ed93068930e1dd5013dc",
+    "green_kt_scene_bytes": 4904,
+    "green_cs_scene_bytes": 932
+  },
+  "all_ok": true,
+  "check_count": 30
+}
