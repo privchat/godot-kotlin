@@ -8528,6 +8528,17 @@ PROBES = {
     # parent so global != local. Every engine-computed value is handed in by the driver. No refusal is asked for,
     # so `expected_errors` has no entry and any engine diagnostic at all fails the scene.
     "transform_probe": "XFORM_RESULT failures=0",
+    # P5-330 (matrix 1.9): the typed file and resource surface. C# emits ResourceLoader/ResourceSaver as
+    # `static partial class` (bindings_generator.cpp:2183-2184) and FileAccess/DirAccess as RefCounted classes
+    # carrying 26/14 static methods, with PackedStringArray as `string[]` (:4986 -> :4964); Kotlin emits `object`
+    # singletons and owner-first companion statics. `ResourceLoader.Load<T>` is HAND-WRITTEN
+    # (ResourceLoaderExtensions.cs:25-28, a CLR hard cast that throws InvalidCastException) where Kotlin's generated
+    # downcast asks the engine's class test and answers null — the same observable by a different mechanism. The
+    # driver writes its OWN reference files and hands every read-back value in, wipes its scratch directory at both
+    # ends, and prints no absolute path, uid literal or project name. No refusal is asked for: a failed
+    # FileAccess/DirAccess open is silent (core/io/file_access.cpp:160-195, core/io/dir_access.cpp:236-258), so
+    # `expected_errors` has no entry and any engine diagnostic at all fails the scene.
+    "fileio_probe": "FIO_RESULT failures=0",
     # P5-20 (matrix 6.11c): bound arguments reach Kotlin methods and closures, deferred and after the receiver died.
     "bind_probe": "BIND_RESULT failures=0",
     # P5-26 (matrix 1.5/1.6): a physics ray query (Dictionary answer) and a sprite animation, driven from Kotlin.
@@ -8713,6 +8724,17 @@ RELEASE_ERROR_LINES = {
     # The matrices stay non-singular (no zero scale), so affine_inverse prints nothing. Measured 0 lines in
     # logs/development/transform-probe.log.
     "transform_probe": 0,
+    # P5-330 (matrix 1.9): zero, and this driver asks for no refusal either. Every channel it touches is silent:
+    # `FileAccess::open` returns an empty Ref without a diagnostic and records the reason in the static open-error
+    # slot (core/io/file_access.cpp:160-195), `DirAccess::open` only prints when create_for_path fails (:236-258 of
+    # core/io/dir_access.cpp), `FileAccessUnix::check_errors` writes last_error and prints nothing unless f == null
+    # (drivers/unix/file_access_unix.cpp:48-62), and the scripting ResourceLoader/ResourceSaver entries are core_bind
+    # wrappers whose has_cached/get_cached_ref (core/core_bind.cpp:123-131) and save (:181-183) are silent lookups and
+    # pass-throughs. The one refusal channel that EXISTS but is never exercised is core_bind.cpp:82's
+    # `Error loading resource: '%s'.` — every path this driver loads was just saved successfully. The absolute
+    # DirAccess helpers (:280-308) are thin silent wrappers, and get_files_at/get_directories_at (:572-586) do print,
+    # but only on a directory that exists. Measured 0 lines in logs/development/fileio-probe.log.
+    "fileio_probe": 0,
     "bind_probe": 4,
     "query_probe": 0,
     "stress_probe": 0,
@@ -10195,6 +10217,8 @@ def main():
         run_scene("singleton_probe", "singleton-probe", expected="SINGLE_RESULT failures=0")
         # P5-329 (matrix 1.3): the node transform parity cell, shared with the official C# reference run.
         run_scene("transform_probe", "transform-probe", expected="XFORM_RESULT failures=0")
+        # P5-330 (matrix 1.9): the file/resource parity cell, shared with the official C# reference run.
+        run_scene("fileio_probe", "fileio-probe", expected="FIO_RESULT failures=0")
         run_scene("bind_probe", "bind-probe", expected="BIND_RESULT failures=0")
         run_scene("query_probe", "query-probe", expected="QUERY_RESULT failures=0")
         # P2-12: user code that leaves its own KotlinFormatLoader registered must not crash shutdown. The binding

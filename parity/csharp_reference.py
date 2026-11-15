@@ -10,10 +10,10 @@
    parity/csharp-reference/, NuGet's package folder and the dotnet CLI home. NuGet restores only from the editor's own
    GodotSharp/Tools/nupkgs (a project nuget.config with <clear/>), so nothing is fetched from the network. The Kotlin
    side runs from test-project/ with the Kotlin/Native library exactly as `dev.py check` does.
-3. Shared probes: the twenty-two GDScript drivers (lifecycle, physics_virtuals, query, game, null_slot, export_scalar,
+3. Shared probes: the twenty-three GDScript drivers (lifecycle, physics_virtuals, query, game, null_slot, export_scalar,
    export_object, method_meta, signal_meta, member_meta, container_meta, enum_meta, math_meta, bind_meta,
-   accessor_meta, cross_script, swap, ref_life, null_semantics, signal_ownership, singleton, transform) are copied
-   unchanged from test-project/scene/ except for the script paths (`res://scripts/<name>.kt` → `res://scripts/<Class>.cs`)
+   accessor_meta, cross_script, swap, ref_life, null_semantics, signal_ownership, singleton, transform, fileio) are
+   copied unchanged from test-project/scene/ except for the script paths (`res://scripts/<name>.kt` → `res://scripts/<Class>.cs`)
    and one never-executed line of probe_result.gd that names the Kotlin-only `KotlinScript` class (a GDScript parse error
    in a project without it). The criterion is the driver's own: `<PREFIX>_RESULT failures=0` and exit 0.
 4. Comparison: every line the driver prints with its prefix is compared between the C# run and a Kotlin run of the
@@ -67,6 +67,7 @@ SCRIPTS = {
     "signal_ownership_store": "SignalOwnershipStore",
     "singleton_store": "SingletonStore",
     "transform_store": "TransformStore",
+    "fileio_store": "FileioStore",
 }
 # driver scene, Kotlin log name, printed-line prefix, quit-after frames (the values dev.py check uses)
 PROBES = [
@@ -290,6 +291,28 @@ PROBES = [
     # both Node2D and Node3D cache rotation/scale/skew as members (scene/2d/node_2d.cpp:168-205,
     # scene/3d/node_3d.cpp:788-826). No GDScript twin class is needed.
     ("transform_probe", "transform-probe", "XFORM_", 600),
+    # P5-330 (matrix 1.9): files and resources. The C# column said only "全", a document inference. C# emits
+    # ResourceLoader/ResourceSaver as `static partial class` because the dump marks them singletons
+    # (modules/mono/editor/bindings_generator.cpp:2183-2184) and FileAccess/DirAccess as `partial class : RefCounted`
+    # carrying the dump's 26 and 14 static methods beside the instance ones; PackedStringArray maps to `string[]`
+    # (INSERT_ARRAY :4986 -> INSERT_ARRAY_FULL :4964) where Kotlin answers List<String>. Kotlin emits the same split as
+    # an `object : GodotObject()` for the two singletons and a `companion object` whose statics take an explicit
+    # `owner: GodotScript` first, because a RefCounted handout needs somewhere to register its lease
+    # (EngineCall.ownedRef). The ONE hand-written face is `ResourceLoader.Load<T>`:
+    # Core/Extensions/ResourceLoaderExtensions.cs:25-28 is `(T)(object)Load(path, typeHint, cacheMode)` under
+    # `where T : class`, and its own doc names InvalidCastException (:21-23). Kotlin has no generic load — `load`
+    # answers `Resource?` and the generated downcast asks the engine's own class test (engine-api-stats.kt
+    # asPackedSceneOrNull -> NodeAccess.isClassOf), so it answers null instead of throwing. FIO_CAST catches the
+    # exception on the C# side, which makes the OBSERVABLE shared and the MECHANISM the recorded language difference.
+    # The driver writes its own reference files (ref.txt/ref.bin/ref.csv/ref.var/refsub/inner.txt) with the same engine
+    # calls and hands every read-back value IN, so no expectation is derived from the file the language under test just
+    # wrote; the resource-metadata witnesses are read from the saved .tres AFTER the save because the uid is generated
+    # per save. No cell prints an absolute path, a uid literal or a project name, and the scratch directory
+    # (user://fio_probe, distinct from game_probe's) is wiped at both ends. Zero refusals are asked for: a failed
+    # FileAccess::open is silent (core/io/file_access.cpp:160-185 unrefs, :187-195 records last_file_open_error) and
+    # DirAccess::open prints only when create_for_path fails, returning nullptr silently for a missing directory
+    # (core/io/dir_access.cpp:236-248, :250-258). The lease ledger (`owns=`) is Kotlin-only and stays with 6.1.
+    ("fileio_probe", "fileio-probe", "FIO_", 600),
 ]
 EXTRA_SCENES = ["room_a.tscn", "room_b.tscn"]
 
