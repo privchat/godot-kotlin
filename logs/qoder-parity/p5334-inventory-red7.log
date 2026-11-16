@@ -1,0 +1,501 @@
+P5334_DUMP path=/Users/brian/projects/MMORPG/godot-kotlin/godot-api/4.8-beta2/extension_api.json bytes=7115491 sha256=f44ba46a874368b716dd7c713ffccec27afaa2dbaaf6b32b625c309524a730ba
+P5334_REPORT path=/Users/brian/projects/MMORPG/godot-kotlin/logs/qoder-parity/p5333-coverage-after.json bytes=6215286 sha256=d68dff67460ee225359b3475a12dc3156d90824972b68392a40fb3ba143a8afc
+P5334_REPORT_WORKTREE /Users/brian/projects/MMORPG/godot-kotlin/logs/development/api-coverage.json bytes=6271678 sha256=ea6f00ef5217911b85b531789f8e93ca33e502f8741177d695f0452b368dcee4 same_as_archived=False
+P5334_DUMP classes=1069 builtin=38 global_enums=22
+P5334_FACE path=/Users/brian/projects/MMORPG/godot-kotlin/logs/qoder-parity/p5334-csharp-face.json bytes=514866 sha256=b1fbc8757654a5a06ffcfeac74a7a3c94a2772f9f940da639d68120029b12d50
+P5334_FACE assembly=GodotSharp version=4.8.0.0 bytes=6157824 sha256=a1b43d53b1fe0279234a5a83cff4348b95d0cd483131c8a0ca17f049da28f03c mvid=e085b2e7-7cee-4647-a3c0-2ae9fa002efb typedefs=5306
+P5334_FACE source=/Users/brian/projects/MMORPG/godot-kotlin-csharp-work/editor/Godot_mono.app/Contents/Resources/GodotSharp/Api/Release/GodotSharp.dll (the locked 4.8-beta2 mono editor's own GodotSharp/Api/Release assembly; read offline with System.Reflection.Metadata — no engine run, no NuGet, no project build)
+P5334_FAMILY classes=33 (30 Animation* + AnimatedSprite2D + AnimatedSprite3D + SpriteFrames)
+P5334_DENOM class inherits methods properties enums | report generated coveredByProperty skipped
+P5334_DENOM AnimatedSprite2D Node2D 27 10 0 | 37 0 0
+P5334_DENOM AnimatedSprite3D SpriteBase3D 19 6 0 | 25 0 0
+P5334_DENOM Animation Resource 85 4 6 | 89 0 0
+P5334_DENOM AnimationLibrary Resource 7 0 0 | 7 0 0
+P5334_DENOM AnimationMixer Node 41 10 3 | 50 0 1
+P5334_DENOM AnimationNode Resource 25 2 1 | 19 0 8
+P5334_DENOM AnimationNodeAdd2 AnimationNodeSync 0 0 0 | 0 0 0
+P5334_DENOM AnimationNodeAdd3 AnimationNodeSync 0 0 0 | 0 0 0
+P5334_DENOM AnimationNodeAnimation AnimationRootNode 16 8 1 | 24 0 0
+P5334_DENOM AnimationNodeBlend2 AnimationNodeSync 0 0 0 | 0 0 0
+P5334_DENOM AnimationNodeBlend3 AnimationNodeSync 0 0 0 | 0 0 0
+P5334_DENOM AnimationNodeBlendSpace1D AnimationRootNode 27 8 2 | 35 0 0
+P5334_DENOM AnimationNodeBlendSpace2D AnimationRootNode 35 10 2 | 45 0 0
+P5334_DENOM AnimationNodeBlendTree AnimationRootNode 12 1 0 | 13 0 0
+P5334_DENOM AnimationNodeExtension AnimationNode 3 0 0 | 2 0 1
+P5334_DENOM AnimationNodeObserver Resource 0 0 0 | 0 0 0
+P5334_DENOM AnimationNodeObserverBlendSpace AnimationNodeObserver 0 0 0 | 0 0 0
+P5334_DENOM AnimationNodeObserverOneShot AnimationNodeObserver 0 0 0 | 0 0 0
+P5334_DENOM AnimationNodeObserverTransition AnimationNodeObserver 0 0 0 | 0 0 0
+P5334_DENOM AnimationNodeOneShot AnimationNodeSync 20 10 2 | 30 0 0
+P5334_DENOM AnimationNodeOutput AnimationNode 0 0 0 | 0 0 0
+P5334_DENOM AnimationNodeStateMachine AnimationRootNode 26 3 1 | 29 0 0
+P5334_DENOM AnimationNodeStateMachinePlayback Resource 14 0 0 | 14 0 0
+P5334_DENOM AnimationNodeStateMachineTransition Resource 18 9 2 | 27 0 0
+P5334_DENOM AnimationNodeSub2 AnimationNodeSync 0 0 0 | 0 0 0
+P5334_DENOM AnimationNodeSync AnimationNode 2 1 0 | 3 0 0
+P5334_DENOM AnimationNodeTimeScale AnimationNode 0 0 0 | 0 0 0
+P5334_DENOM AnimationNodeTimeSeek AnimationNode 2 1 0 | 3 0 0
+P5334_DENOM AnimationNodeTransition AnimationNodeSync 13 4 0 | 17 0 0
+P5334_DENOM AnimationPlayer AnimationMixer 56 13 2 | 69 0 0
+P5334_DENOM AnimationRootNode AnimationNode 0 0 0 | 0 0 0
+P5334_DENOM AnimationTree AnimationMixer 8 3 1 | 11 0 0
+P5334_DENOM SpriteFrames Resource 20 1 1 | 21 0 0
+P5334_TOTALS {"coveredByProperty": 0, "enums": 24, "generated": 570, "methods": 476, "properties": 104, "skipped": 10}
+P5334_TWEEN_EXCLUDED classes=8 AwaitTweener, CallbackTweener, IntervalTweener, MethodTweener, PropertyTweener, SubtweenTweener, Tween, Tweener
+P5334_TWEEN_EXCLUDED_TOTALS {"coveredByProperty": 0, "enums": 4, "generated": 41, "methods": 41, "properties": 0, "skipped": 0}
+P5334_TWEEN_EXCLUDED_NOTE the Tween family's 41 members (41 methods, all generated, 0 skipped) are NOT in this row's denominator; tweening is a separate capability. Its four nested enums are still measured in §4 because AnimationMixer.capture's arguments reach Tween.TransitionType / Tween.EaseType — excluding members does not exclude types. All 8 Tween-family classes ARE present in the coverage report, so the exclusion is a scoping decision, not a coverage hole.
+P5334_SKIPPED 10 of 580 members across the 33 animation classes:
+P5334_SKIPPED AnimationMixer._post_process_key_value (method) status=skipped reason=virtual (an override, not a call)
+P5334_SKIPPED   signature=method AnimationMixer._post_process_key_value(Animation animation, int track, Variant value, int object_id, int object_sub_idx): Variant #2716908335 [const,virtual] kotlin=None
+P5334_SKIPPED AnimationNode._get_caption (method) status=skipped reason=virtual (an override, not a call)
+P5334_SKIPPED   signature=method AnimationNode._get_caption(): String #201670096 [const,virtual] kotlin=None
+P5334_SKIPPED AnimationNode._get_child_by_name (method) status=skipped reason=virtual (an override, not a call)
+P5334_SKIPPED   signature=method AnimationNode._get_child_by_name(StringName name): AnimationNode #625644256 [const,virtual] kotlin=None
+P5334_SKIPPED AnimationNode._get_child_nodes (method) status=skipped reason=virtual (an override, not a call)
+P5334_SKIPPED   signature=method AnimationNode._get_child_nodes(): Dictionary #3102165223 [const,virtual] kotlin=None
+P5334_SKIPPED AnimationNode._get_parameter_default_value (method) status=skipped reason=virtual (an override, not a call)
+P5334_SKIPPED   signature=method AnimationNode._get_parameter_default_value(StringName parameter): Variant #2760726917 [const,virtual] kotlin=None
+P5334_SKIPPED AnimationNode._get_parameter_list (method) status=skipped reason=virtual (an override, not a call)
+P5334_SKIPPED   signature=method AnimationNode._get_parameter_list(): Array #3995934104 [const,virtual] kotlin=None
+P5334_SKIPPED AnimationNode._has_filter (method) status=skipped reason=virtual (an override, not a call)
+P5334_SKIPPED   signature=method AnimationNode._has_filter(): bool #36873697 [const,virtual] kotlin=None
+P5334_SKIPPED AnimationNode._is_parameter_read_only (method) status=skipped reason=virtual (an override, not a call)
+P5334_SKIPPED   signature=method AnimationNode._is_parameter_read_only(StringName parameter): bool #2619796661 [const,virtual] kotlin=None
+P5334_SKIPPED AnimationNode._process (method) status=skipped reason=virtual (an override, not a call)
+P5334_SKIPPED   signature=method AnimationNode._process(float time, bool seek, bool is_external_seeking, bool test_only): float #2139827523 [virtual] kotlin=None
+P5334_SKIPPED AnimationNodeExtension._process_animation_node (method) status=skipped reason=virtual (an override, not a call)
+P5334_SKIPPED   signature=method AnimationNodeExtension._process_animation_node(PackedFloat64Array playback_info, bool test_only): PackedFloat32Array #912931771 [virtual] kotlin=None
+P5334_SKIPPED_KIND all 10 are methods refused as virtuals; 0 properties are skipped and 0 accessors are folded into a property in this family (coveredByProperty=0), unlike the input family
+P5334_EMIT AnimatedSprite2D open class AnimatedSprite2D : Node2D() { funs=27 props=10 lines=187 statics=-
+P5334_EMIT AnimatedSprite3D open class AnimatedSprite3D : SpriteBase3D() { funs=19 props=6 lines=135 statics=-
+P5334_EMIT Animation open class Animation : Resource() { funs=85 props=4 lines=458 statics=-
+P5334_EMIT AnimationLibrary open class AnimationLibrary : Resource() { funs=7 props=0 lines=57 statics=-
+P5334_EMIT AnimationMixer open class AnimationMixer : Node() { funs=40 props=10 lines=268 statics=-
+P5334_EMIT AnimationNode open class AnimationNode : Resource() { funs=17 props=2 lines=118 statics=-
+P5334_EMIT AnimationNodeAdd2 open class AnimationNodeAdd2 : AnimationNodeSync() { funs=0 props=0 lines=29 statics=-
+P5334_EMIT AnimationNodeAdd3 open class AnimationNodeAdd3 : AnimationNodeSync() { funs=0 props=0 lines=29 statics=-
+P5334_EMIT AnimationNodeAnimation open class AnimationNodeAnimation : AnimationRootNode() { funs=16 props=8 lines=142 statics=-
+P5334_EMIT AnimationNodeBlend2 open class AnimationNodeBlend2 : AnimationNodeSync() { funs=0 props=0 lines=29 statics=-
+P5334_EMIT AnimationNodeBlend3 open class AnimationNodeBlend3 : AnimationNodeSync() { funs=0 props=0 lines=29 statics=-
+P5334_EMIT AnimationNodeBlendSpace1D open class AnimationNodeBlendSpace1D : AnimationRootNode() { funs=27 props=8 lines=198 statics=-
+P5334_EMIT AnimationNodeBlendSpace2D open class AnimationNodeBlendSpace2D : AnimationRootNode() { funs=35 props=10 lines=240 statics=-
+P5334_EMIT AnimationNodeBlendTree open class AnimationNodeBlendTree : AnimationRootNode() { funs=12 props=1 lines=82 statics=-
+P5334_EMIT AnimationNodeExtension open class AnimationNodeExtension : AnimationNode() { funs=2 props=0 lines=37 statics=get_remaining_time,is_looping
+P5334_EMIT AnimationNodeObserver open class AnimationNodeObserver : Resource() { funs=0 props=0 lines=29 statics=-
+P5334_EMIT AnimationNodeObserverBlendSpace open class AnimationNodeObserverBlendSpace : AnimationNodeObserver() { funs=0 props=0 lines=29 statics=-
+P5334_EMIT AnimationNodeObserverOneShot open class AnimationNodeObserverOneShot : AnimationNodeObserver() { funs=0 props=0 lines=29 statics=-
+P5334_EMIT AnimationNodeObserverTransition open class AnimationNodeObserverTransition : AnimationNodeObserver() { funs=0 props=0 lines=29 statics=-
+P5334_EMIT AnimationNodeOneShot open class AnimationNodeOneShot : AnimationNodeSync() { funs=20 props=10 lines=179 statics=-
+P5334_EMIT AnimationNodeOutput open class AnimationNodeOutput : AnimationNode() { funs=0 props=0 lines=29 statics=-
+P5334_EMIT AnimationNodeStateMachine open class AnimationNodeStateMachine : AnimationRootNode() { funs=26 props=3 lines=158 statics=-
+P5334_EMIT AnimationNodeStateMachinePlayback open class AnimationNodeStateMachinePlayback : Resource() { funs=14 props=0 lines=85 statics=-
+P5334_EMIT AnimationNodeStateMachineTransition open class AnimationNodeStateMachineTransition : Resource() { funs=18 props=9 lines=166 statics=-
+P5334_EMIT AnimationNodeSub2 open class AnimationNodeSub2 : AnimationNodeSync() { funs=0 props=0 lines=29 statics=-
+P5334_EMIT AnimationNodeSync open class AnimationNodeSync : AnimationNode() { funs=2 props=1 lines=42 statics=-
+P5334_EMIT AnimationNodeTimeScale open class AnimationNodeTimeScale : AnimationNode() { funs=0 props=0 lines=29 statics=-
+P5334_EMIT AnimationNodeTimeSeek open class AnimationNodeTimeSeek : AnimationNode() { funs=2 props=1 lines=42 statics=-
+P5334_EMIT AnimationNodeTransition open class AnimationNodeTransition : AnimationNodeSync() { funs=13 props=4 lines=101 statics=-
+P5334_EMIT AnimationPlayer open class AnimationPlayer : AnimationMixer() { funs=56 props=13 lines=335 statics=-
+P5334_EMIT AnimationRootNode open class AnimationRootNode : AnimationNode() { funs=0 props=0 lines=29 statics=-
+P5334_EMIT AnimationTree open class AnimationTree : AnimationMixer() { funs=8 props=3 lines=86 statics=-
+P5334_EMIT SpriteFrames open class SpriteFrames : Resource() { funs=20 props=1 lines=124 statics=-
+P5334_CROSSCHECK every 'generated' member of all 33 classes is declared in its emitted file (report spelling and member spelling both tried); mismatches=0
+P5334_EMIT_TOTALS funs=466 props=104 (report generated=570)
+P5334_EMPTY_CLASSES 12 of the 33 classes declare 0 methods and 0 properties of their own (they inherit everything): AnimationNodeAdd2, AnimationNodeAdd3, AnimationNodeBlend2, AnimationNodeBlend3, AnimationNodeObserver, AnimationNodeObserverBlendSpace, AnimationNodeObserverOneShot, AnimationNodeObserverTransition, AnimationNodeOutput, AnimationNodeSub2, AnimationNodeTimeScale, AnimationRootNode
+P5334_STATICS family=2 of the dump's 119 static methods: AnimationNodeExtension.get_remaining_time; AnimationNodeExtension.is_looping
+P5334_STATIC AnimationNodeExtension.get_remaining_time C#=static double GetRemainingTime(float[] nodeInfo, bool breakLoop) Kotlin=fun getRemainingTime(nodeInfo: List<Double>, breakLoop: Boolean): Double =
+P5334_STATIC AnimationNodeExtension.is_looping C#=static bool IsLooping(float[] nodeInfo) Kotlin=fun isLooping(nodeInfo: List<Double>): Boolean =
+P5334_PACKED_ARGS 3 packed-array arguments in the family (the other packed usage is all RETURNS, which get no span overload):
+P5334_PACKED_ARG AnimationNodeExtension.is_looping node_info:PackedFloat32Array virtual=False static=True
+P5334_PACKED_ARG AnimationNodeExtension.get_remaining_time node_info:PackedFloat32Array virtual=False static=True
+P5334_PACKED_ARG AnimationNodeExtension._process_animation_node playback_info:PackedFloat64Array virtual=True static=False
+P5334_SPAN_OVERLOADS C#=2 AnimationNodeExtension.GetRemainingTime; AnimationNodeExtension.IsLooping; the virtual _process_animation_node is refused a span overload by BG:2851-2853 and is also the one Kotlin skips
+P5334_SPAN AnimationNodeExtension.get_remaining_time C# array=static double GetRemainingTime(float[] nodeInfo, bool breakLoop) | C# span=static double GetRemainingTime(System.ReadOnlySpan<float> nodeInfo, bool breakLoop) | Kotlin single=fun getRemainingTime(nodeInfo: List<Double>, breakLoop: Boolean): Double =
+P5334_SPAN AnimationNodeExtension.is_looping C# array=static bool IsLooping(float[] nodeInfo) | C# span=static bool IsLooping(System.ReadOnlySpan<float> nodeInfo) | Kotlin single=fun isLooping(nodeInfo: List<Double>): Boolean =
+P5334_SPAN_NOTE this is a marshalling convenience, not a missing capability: Kotlin's List<Double> reaches the same method bind. It is recorded because the C# face has 4 declarations where Kotlin has 2 for these two methods.
+P5334_TYPED_ARRAYS 6 typed-array answers in the animation family:
+P5334_TYPED_ARRAY AnimationLibrary.get_animation_list dump=typedarray::StringName
+P5334_TYPED_ARRAY   kotlin: fun getAnimationList(): List<Any?> =
+P5334_TYPED_ARRAY   csharp[measured]: public Godot.Collections.Array<Godot.StringName> GetAnimationList()  [the element is TypeReference(hint_string), the PLAIN builtin, so it never passes through _get_type_name_from_meta: modules/mono/editor/bindings_generator.cpp:4095-4097 vs :4110; StringName cs_type at :4856-4859]
+P5334_TYPED_ARRAY AnimationMixer.get_animation_library_list dump=typedarray::StringName
+P5334_TYPED_ARRAY   kotlin: fun getAnimationLibraryList(): List<Any?> =
+P5334_TYPED_ARRAY   csharp[measured]: public Godot.Collections.Array<Godot.StringName> GetAnimationLibraryList()  [the element is TypeReference(hint_string), the PLAIN builtin, so it never passes through _get_type_name_from_meta: modules/mono/editor/bindings_generator.cpp:4095-4097 vs :4110; StringName cs_type at :4856-4859]
+P5334_TYPED_ARRAY AnimationNodeBlendTree.get_node_list dump=typedarray::StringName
+P5334_TYPED_ARRAY   kotlin: fun getNodeList(): List<Any?> =
+P5334_TYPED_ARRAY   csharp[measured]: public Godot.Collections.Array<Godot.StringName> GetNodeList()  [the element is TypeReference(hint_string), the PLAIN builtin, so it never passes through _get_type_name_from_meta: modules/mono/editor/bindings_generator.cpp:4095-4097 vs :4110; StringName cs_type at :4856-4859]
+P5334_TYPED_ARRAY AnimationNodeStateMachine.get_node_list dump=typedarray::StringName
+P5334_TYPED_ARRAY   kotlin: fun getNodeList(): List<Any?> =
+P5334_TYPED_ARRAY   csharp[measured]: public Godot.Collections.Array<Godot.StringName> GetNodeList()  [the element is TypeReference(hint_string), the PLAIN builtin, so it never passes through _get_type_name_from_meta: modules/mono/editor/bindings_generator.cpp:4095-4097 vs :4110; StringName cs_type at :4856-4859]
+P5334_TYPED_ARRAY AnimationNodeStateMachinePlayback.get_travel_path dump=typedarray::StringName
+P5334_TYPED_ARRAY   kotlin: fun getTravelPath(): List<Any?> =
+P5334_TYPED_ARRAY   csharp[measured]: public Godot.Collections.Array<Godot.StringName> GetTravelPath()  [the element is TypeReference(hint_string), the PLAIN builtin, so it never passes through _get_type_name_from_meta: modules/mono/editor/bindings_generator.cpp:4095-4097 vs :4110; StringName cs_type at :4856-4859]
+P5334_TYPED_ARRAY AnimationPlayer.get_queue dump=typedarray::StringName
+P5334_TYPED_ARRAY   kotlin: fun getQueue(): List<Any?> =
+P5334_TYPED_ARRAY   csharp[measured]: public Godot.Collections.Array<Godot.StringName> GetQueue()  [the element is TypeReference(hint_string), the PLAIN builtin, so it never passes through _get_type_name_from_meta: modules/mono/editor/bindings_generator.cpp:4095-4097 vs :4110; StringName cs_type at :4856-4859]
+P5334_TYPED_ARRAY_GAP all 6 answers are StringName-element arrays: C# declares Array<StringName> and Kotlin still erases to List<Any?>. This is exactly the P5-332 part (b) gap that the input row witnessed once (InputMap.getActions); the animation row witnesses it SIX times, in six different classes. The cell reads the elements through the erased list and compares their STRING spelling, so the shared criterion holds while the declaration difference is recorded as a named gap, not claimed as parity.
+P5334_PACKED 4 packed-array answers in the animation family:
+P5334_PACKED Animation.get_marker_names dump=PackedStringArray
+P5334_PACKED   kotlin: fun getMarkerNames(): List<String> =
+P5334_PACKED   csharp[measured]: public string[] GetMarkerNames()  [INSERT_ARRAY at modules/mono/editor/bindings_generator.cpp:4979 ff.]
+P5334_PACKED AnimationMixer.get_animation_list dump=PackedStringArray
+P5334_PACKED   kotlin: fun getAnimationList(): List<String> =
+P5334_PACKED   csharp[measured]: public string[] GetAnimationList()  [INSERT_ARRAY at modules/mono/editor/bindings_generator.cpp:4979 ff.]
+P5334_PACKED AnimationNodeExtension._process_animation_node dump=PackedFloat32Array -> csharp[measured] float[]; NOT emitted in Kotlin (the virtual is refused, §5)
+P5334_PACKED SpriteFrames.get_animation_names dump=PackedStringArray
+P5334_PACKED   kotlin: fun getAnimationNames(): List<String> =
+P5334_PACKED   csharp[measured]: public string[] GetAnimationNames()  [INSERT_ARRAY at modules/mono/editor/bindings_generator.cpp:4979 ff.]
+P5334_PACKED_DIFFERENCE a packed answer is a managed array in C# (string[]) and a List<String> in Kotlin: the container kind differs, the element type does not. The float-packed pair belongs to the refused AnimationNodeExtension virtual, where C# answers float[] from a double[] argument and Kotlin emits nothing at all.
+P5334_META 325 animation-family scalar slots carry a width `meta` (of 476 methods across 33 classes); 0 object argument slots and 0 object return slots carry meta=required:
+P5334_META_REQUIRED_NONE 0 of the 476 methods carries meta=required (METADATA_OBJECT_IS_REQUIRED, core/variant/type_info.h:54), so the input row's xformed_by nullability difference has NO counterpart here. Denominator: every argument and every return of all 476 methods was scanned.
+P5334_META_VIRTUAL_SLOTS 5 of the 325 width slots belong to the 10 refused virtuals: C# declares them with the engine's width, Kotlin declares nothing. They are excluded from the two-language width census below and enumerated here instead.
+P5334_META_VIRTUAL_SLOT AnimationMixer._post_process_key_value arg:track dump=int meta=int32 -> csharp[measured]=int kotlin=ABSENT
+P5334_META_VIRTUAL_SLOT AnimationMixer._post_process_key_value arg:object_id dump=int meta=uint64 -> csharp[measured]=ulong kotlin=ABSENT
+P5334_META_VIRTUAL_SLOT AnimationMixer._post_process_key_value arg:object_sub_idx dump=int meta=int32 -> csharp[measured]=int kotlin=ABSENT
+P5334_META_VIRTUAL_SLOT AnimationNode._process return dump=float meta=double -> csharp[measured]=double kotlin=ABSENT
+P5334_META_VIRTUAL_SLOT AnimationNode._process arg:time dump=float meta=double -> csharp[measured]=double kotlin=ABSENT
+P5334_META_KIND dump=float meta=double -> csharp[measured]=double (real64) kotlin=Double (real64) slots=79  (same width, different spelling)
+P5334_META_KIND dump=float meta=float -> csharp[measured]=float (real32) kotlin=Double (real64) slots=66  <-- WIDTH DIFFERENCE
+P5334_META_KIND dump=int meta=int32 -> csharp[measured]=int (int32) kotlin=Long (int64) slots=172  <-- WIDTH DIFFERENCE
+P5334_META_KIND dump=int meta=uint32 -> csharp[measured]=uint (uint32) kotlin=Long (int64) slots=2  <-- WIDTH DIFFERENCE
+P5334_META_KIND dump=int meta=uint64 -> csharp[measured]=ulong (uint64) kotlin=Long (int64) slots=1  <-- WIDTH DIFFERENCE
+P5334_META_WIDTH_TOTAL 241 of the 320 TWO-LANGUAGE scalar slots differ in width between the two languages; 79 carry the same width under a different spelling. (The other 5 slots belong to the refused virtuals and have no Kotlin side; see P5334_META_VIRTUAL_SLOTS.) The differing slots are enumerated by kind above, not just counted.
+P5334_META_DIFFERENCE C# honours the engine's per-slot width metadata (int32 -> int, float -> float, uint64 -> ulong, modules/mono/editor/bindings_generator.cpp:3697-3757 applied at :4110/:4139/:4290); Kotlin widens every int to Long and every float to Double (godot-api.gradle.kts:260-266). Animation.length, every key time and every interpolate answer is a 32-bit float in C# and a 64-bit Double in Kotlin, so the ANIM_WIDTH cell uses values exactly representable in both and the width difference itself is carried by this declaration measurement.
+P5334_META_PROPERTY Animation.Length csharp[measured]=double Length { get=get_Length set=set_Length } kotlin=var length: Double
+P5334_META_PROPERTY AnimationPlayer.SpeedScale csharp[measured]=float SpeedScale { get=get_SpeedScale set=set_SpeedScale } kotlin=var speedScale: Double
+P5334_META_PROPERTY AnimationMixer.AudioMaxPolyphony csharp[measured]=int AudioMaxPolyphony { get=get_AudioMaxPolyphony set=set_AudioMaxPolyphony } kotlin=var audioMaxPolyphony: Long
+P5334_COMPAT 41 animation-family methods carry hash_compatibility in the dump:
+P5334_COMPAT AnimatedSprite2D.play hash=3269405555 compat=[2372066587] -> csharp[measured] overloads=1 kotlin declarations=1
+P5334_COMPAT AnimatedSprite2D.play_backwards hash=3323268493 compat=[1421762485] -> csharp[measured] overloads=1 kotlin declarations=1
+P5334_COMPAT AnimatedSprite3D.play hash=3269405555 compat=[2372066587] -> csharp[measured] overloads=1 kotlin declarations=1
+P5334_COMPAT AnimatedSprite3D.play_backwards hash=3323268493 compat=[1421762485] -> csharp[measured] overloads=1 kotlin declarations=1
+P5334_COMPAT Animation.add_track hash=3843682357 compat=[2393815928] -> csharp[measured] overloads=1 kotlin declarations=1
+P5334_COMPAT Animation.position_track_interpolate hash=3530011197 compat=[3285246857] -> csharp[measured] overloads=2 kotlin declarations=1
+P5334_COMPAT   current: public Godot.Vector3 PositionTrackInterpolate(int trackIdx, double timeSec, bool backward = …)
+P5334_COMPAT   compat[measured]: public Godot.Vector3 PositionTrackInterpolate(int trackIdx, double timeSec)  (no default arguments, BG:2953; is_hidden, BG:4216)
+P5334_COMPAT   kotlin: fun positionTrackInterpolate(trackIdx: Long, timeSec: Double, backward: Boolean = false): godot.scripting.Vector3 =
+P5334_COMPAT Animation.rotation_track_interpolate hash=2915876792 compat=[1988711975] -> csharp[measured] overloads=2 kotlin declarations=1
+P5334_COMPAT   current: public Godot.Quaternion RotationTrackInterpolate(int trackIdx, double timeSec, bool backward = …)
+P5334_COMPAT   compat[measured]: public Godot.Quaternion RotationTrackInterpolate(int trackIdx, double timeSec)  (no default arguments, BG:2953; is_hidden, BG:4216)
+P5334_COMPAT   kotlin: fun rotationTrackInterpolate(trackIdx: Long, timeSec: Double, backward: Boolean = false): godot.scripting.Quaternion =
+P5334_COMPAT Animation.scale_track_interpolate hash=3530011197 compat=[3285246857] -> csharp[measured] overloads=2 kotlin declarations=1
+P5334_COMPAT   current: public Godot.Vector3 ScaleTrackInterpolate(int trackIdx, double timeSec, bool backward = …)
+P5334_COMPAT   compat[measured]: public Godot.Vector3 ScaleTrackInterpolate(int trackIdx, double timeSec)  (no default arguments, BG:2953; is_hidden, BG:4216)
+P5334_COMPAT   kotlin: fun scaleTrackInterpolate(trackIdx: Long, timeSec: Double, backward: Boolean = false): godot.scripting.Vector3 =
+P5334_COMPAT Animation.blend_shape_track_interpolate hash=2482365182 compat=[1900462983] -> csharp[measured] overloads=2 kotlin declarations=1
+P5334_COMPAT   current: public float BlendShapeTrackInterpolate(int trackIdx, double timeSec, bool backward = …)
+P5334_COMPAT   compat[measured]: public float BlendShapeTrackInterpolate(int trackIdx, double timeSec)  (no default arguments, BG:2953; is_hidden, BG:4216)
+P5334_COMPAT   kotlin: fun blendShapeTrackInterpolate(trackIdx: Long, timeSec: Double, backward: Boolean = false): Double =
+P5334_COMPAT Animation.track_insert_key hash=808952278 compat=[1985425300] -> csharp[measured] overloads=1 kotlin declarations=1
+P5334_COMPAT Animation.track_find_key hash=4230953007 compat=[3245197284, 3898229885] -> csharp[measured] overloads=2 kotlin declarations=1
+P5334_COMPAT   current: public int TrackFindKey(int trackIdx, double time, Godot.Animation.FindMode findMode = …, bool limit = …, bool backward = …)
+P5334_COMPAT   compat[measured]: public int TrackFindKey(int trackIdx, double time, Godot.Animation.FindMode findMode)  (no default arguments, BG:2953; is_hidden, BG:4216)
+P5334_COMPAT   kotlin: fun trackFindKey(trackIdx: Long, time: Double, findMode: Animation.FindMode = Animation.FindMode(0L), limit: Boolean = false, backward: Boolean = false): Long =
+P5334_COMPAT Animation.value_track_interpolate hash=747269075 compat=[491147702] -> csharp[measured] overloads=2 kotlin declarations=1
+P5334_COMPAT   current: public Godot.Variant ValueTrackInterpolate(int trackIdx, double timeSec, bool backward = …)
+P5334_COMPAT   compat[measured]: public Godot.Variant ValueTrackInterpolate(int trackIdx, double timeSec)  (no default arguments, BG:2953; is_hidden, BG:4216)
+P5334_COMPAT   kotlin: fun valueTrackInterpolate(trackIdx: Long, timeSec: Double, backward: Boolean = false): Any? =
+P5334_COMPAT Animation.bezier_track_insert_key hash=3656773645 compat=[1057544502] -> csharp[measured] overloads=1 kotlin declarations=1
+P5334_COMPAT Animation.bezier_track_set_key_in_handle hash=1719223284 compat=[1028302688] -> csharp[measured] overloads=1 kotlin declarations=1
+P5334_COMPAT Animation.bezier_track_set_key_out_handle hash=1719223284 compat=[1028302688] -> csharp[measured] overloads=1 kotlin declarations=1
+P5334_COMPAT Animation.audio_track_insert_key hash=4021027286 compat=[3489962123] -> csharp[measured] overloads=1 kotlin declarations=1
+P5334_COMPAT AnimationNode.blend_animation hash=1630801826 compat=[11797022] -> csharp[measured] overloads=1 kotlin declarations=1
+P5334_COMPAT AnimationNode.blend_node hash=1746075988 compat=[263389446] -> csharp[measured] overloads=2 kotlin declarations=1
+P5334_COMPAT   current: public double BlendNode(Godot.StringName name, Godot.AnimationNode node, double time, bool seek, bool isExternalSeeking, float blend, Godot.AnimationNode.FilterAction filter = …, bool sync = …, bool testOnly = …)
+P5334_COMPAT   compat[measured]: public double BlendNode(Godot.StringName name, Godot.AnimationNode node, double time, bool seek, bool isExternalSeeking, float blend, Godot.AnimationNode.FilterAction filter, bool sync)  (no default arguments, BG:2953; is_hidden, BG:4216)
+P5334_COMPAT   kotlin: fun blendNode(name: StringName, node: AnimationNode, time: Double, seek: Boolean, isExternalSeeking: Boolean, blend: Double, filter: AnimationNode.FilterAction = AnimationNode.FilterAction(0L), sync: Boolean = true, testOnly: Boolean = false): Double =
+P5334_COMPAT AnimationNode.blend_input hash=1361527350 compat=[2709059328] -> csharp[measured] overloads=2 kotlin declarations=1
+P5334_COMPAT   current: public double BlendInput(int inputIndex, double time, bool seek, bool isExternalSeeking, float blend, Godot.AnimationNode.FilterAction filter = …, bool sync = …, bool testOnly = …)
+P5334_COMPAT   compat[measured]: public double BlendInput(int inputIndex, double time, bool seek, bool isExternalSeeking, float blend, Godot.AnimationNode.FilterAction filter, bool sync)  (no default arguments, BG:2953; is_hidden, BG:4216)
+P5334_COMPAT   kotlin: fun blendInput(inputIndex: Long, time: Double, seek: Boolean, isExternalSeeking: Boolean, blend: Double, filter: AnimationNode.FilterAction = AnimationNode.FilterAction(0L), sync: Boolean = true, testOnly: Boolean = false): Double =
+P5334_COMPAT AnimationNodeBlendSpace1D.add_blend_point hash=398361042 compat=[285050433, 4069484420] -> csharp[measured] overloads=2 kotlin declarations=1
+P5334_COMPAT   current: public void AddBlendPoint(Godot.AnimationRootNode node, float pos, int atIndex = …, Godot.StringName name = …)
+P5334_COMPAT   compat[measured]: public void AddBlendPoint(Godot.AnimationRootNode node, float pos, int atIndex)  (no default arguments, BG:2953; is_hidden, BG:4216)
+P5334_COMPAT   kotlin: fun addBlendPoint(node: AnimationRootNode, pos: Double, atIndex: Long = -1L, name: StringName = StringName("")) =
+P5334_COMPAT AnimationNodeBlendSpace2D.add_blend_point hash=768750458 compat=[402261981, 1533588937] -> csharp[measured] overloads=2 kotlin declarations=1
+P5334_COMPAT   current: public void AddBlendPoint(Godot.AnimationRootNode node, Godot.Vector2 pos, int atIndex = …, Godot.StringName name = …)
+P5334_COMPAT   compat[measured]: public void AddBlendPoint(Godot.AnimationRootNode node, Godot.Vector2 pos, int atIndex)  (no default arguments, BG:2953; is_hidden, BG:4216)
+P5334_COMPAT   kotlin: fun addBlendPoint(node: AnimationRootNode, pos: godot.scripting.Vector2, atIndex: Long = -1L, name: StringName = StringName("")) =
+P5334_COMPAT AnimationNodeBlendSpace2D.add_triangle hash=753017335 compat=[642454959] -> csharp[measured] overloads=1 kotlin declarations=1
+P5334_COMPAT AnimationNodeBlendTree.add_node hash=1980270704 compat=[2055804584] -> csharp[measured] overloads=1 kotlin declarations=1
+P5334_COMPAT AnimationNodeStateMachine.add_node hash=1980270704 compat=[2055804584] -> csharp[measured] overloads=1 kotlin declarations=1
+P5334_COMPAT AnimationNodeStateMachinePlayback.travel hash=3823612587 compat=[3683006648] -> csharp[measured] overloads=1 kotlin declarations=1
+P5334_COMPAT AnimationNodeStateMachinePlayback.start hash=3823612587 compat=[3683006648] -> csharp[measured] overloads=1 kotlin declarations=1
+P5334_COMPAT AnimationPlayer.play hash=3118260607 compat=[3697947785, 2221377757] -> csharp[measured] overloads=1 kotlin declarations=1
+P5334_COMPAT AnimationPlayer.play_backwards hash=2787282401 compat=[3890664824] -> csharp[measured] overloads=1 kotlin declarations=1
+P5334_COMPAT AnimationPlayer.play_with_capture hash=1572969103 compat=[3180464118] -> csharp[measured] overloads=1 kotlin declarations=1
+P5334_COMPAT AnimationPlayer.set_current_animation hash=3304788590 compat=[83702148] -> csharp[measured] overloads=2 kotlin declarations=1
+P5334_COMPAT   current: public void SetCurrentAnimation(Godot.StringName animation)
+P5334_COMPAT   compat[measured]: public void SetCurrentAnimation(string animation)  (no default arguments, BG:2953; is_hidden, BG:4216)
+P5334_COMPAT   kotlin: fun setCurrentAnimation(animation: StringName) =
+P5334_COMPAT AnimationPlayer.get_current_animation hash=2002593661 compat=[201670096] -> csharp[measured] overloads=1 kotlin declarations=1
+P5334_COMPAT AnimationPlayer.set_assigned_animation hash=3304788590 compat=[83702148] -> csharp[measured] overloads=2 kotlin declarations=1
+P5334_COMPAT   current: public void SetAssignedAnimation(Godot.StringName animation)
+P5334_COMPAT   compat[measured]: public void SetAssignedAnimation(string animation)  (no default arguments, BG:2953; is_hidden, BG:4216)
+P5334_COMPAT   kotlin: fun setAssignedAnimation(animation: StringName) =
+P5334_COMPAT AnimationPlayer.get_assigned_animation hash=2002593661 compat=[201670096] -> csharp[measured] overloads=1 kotlin declarations=1
+P5334_COMPAT AnimationPlayer.get_queue hash=2915620761 compat=[2981934095] -> csharp[measured] overloads=1 kotlin declarations=1
+P5334_COMPAT AnimationPlayer.set_autoplay hash=3304788590 compat=[83702148] -> csharp[measured] overloads=2 kotlin declarations=1
+P5334_COMPAT   current: public void SetAutoplay(Godot.StringName name)
+P5334_COMPAT   compat[measured]: public void SetAutoplay(string name)  (no default arguments, BG:2953; is_hidden, BG:4216)
+P5334_COMPAT   kotlin: fun setAutoplay(name: StringName) =
+P5334_COMPAT AnimationPlayer.get_autoplay hash=2002593661 compat=[201670096] -> csharp[measured] overloads=1 kotlin declarations=1
+P5334_COMPAT AnimationPlayer.seek hash=1807872683 compat=[2087892650] -> csharp[measured] overloads=2 kotlin declarations=1
+P5334_COMPAT   current: public void Seek(double seconds, bool update = …, bool updateOnly = …)
+P5334_COMPAT   compat[measured]: public void Seek(double seconds, bool update)  (no default arguments, BG:2953; is_hidden, BG:4216)
+P5334_COMPAT   kotlin: fun seek(seconds: Double, update: Boolean = false, updateOnly: Boolean = false) =
+P5334_COMPAT AnimationTree.set_tree_root hash=2581683800 compat=[712869711] -> csharp[measured] overloads=2 kotlin declarations=1
+P5334_COMPAT   current: public void SetTreeRoot(Godot.AnimationRootNode animationNode)
+P5334_COMPAT   compat[measured]: public void SetTreeRoot(Godot.AnimationNode root)  (no default arguments, BG:2953; is_hidden, BG:4216)
+P5334_COMPAT   kotlin: fun setTreeRoot(animationNode: AnimationRootNode?) =
+P5334_COMPAT AnimationTree.get_tree_root hash=4110384712 compat=[1462070895] -> csharp[measured] overloads=1 kotlin declarations=1
+P5334_COMPAT SpriteFrames.add_frame hash=1351332740 compat=[407562921] -> csharp[measured] overloads=1 kotlin declarations=1
+P5334_COMPAT SpriteFrames.set_frame hash=56804795 compat=[3155743884] -> csharp[measured] overloads=1 kotlin declarations=1
+P5334_COMPAT_TOTAL 15 of the 41 compat-carrying methods produce an extra C# overload; the other 26 produce none. ClassDB lists every compat bind and the only drop rules on that path are the blacklist (BG:5196-5200, Object.to_string/_to_string/_init only — none of these 41 names) and the pointer filter (BG:4027-4031 — none takes a pointer), so the conflict rule at BG:5168-5193 is what fired: those compat signatures have the same arity AND the same per-position types as the current one. The compat MethodInfo itself was NOT read (that needs an engine run); the per-method cause is derived from the cited rule plus the measured absence, not measured directly.
+P5334_COMPAT_SAME_ARITY 4 of the 15 extra overloads have the SAME argument count as the current signature and differ only in a parameter TYPE — the conflict rule cannot drop them because the types differ:
+P5334_COMPAT_SAME_ARITY AnimationPlayer.set_current_animation current=[('Godot.StringName', 'animation')] compat=[('string', 'animation')] differing positions=[('animation', 'Godot.StringName', 'string')]
+P5334_COMPAT_SAME_ARITY AnimationPlayer.set_assigned_animation current=[('Godot.StringName', 'animation')] compat=[('string', 'animation')] differing positions=[('animation', 'Godot.StringName', 'string')]
+P5334_COMPAT_SAME_ARITY AnimationPlayer.set_autoplay current=[('Godot.StringName', 'name')] compat=[('string', 'name')] differing positions=[('name', 'Godot.StringName', 'string')]
+P5334_COMPAT_SAME_ARITY AnimationTree.set_tree_root current=[('Godot.AnimationRootNode', 'animationNode')] compat=[('Godot.AnimationNode', 'root')] differing positions=[('animationNode', 'Godot.AnimationRootNode', 'Godot.AnimationNode')]
+P5334_COMPAT_DIFFERENCE C# exposes TWO overloads for 15 of these methods while Kotlin exposes ONE declaration with Kotlin defaults. Four of the fifteen are same-arity type pairs (StringName vs string for AnimationPlayer.setCurrentAnimation/setAssignedAnimation/setAutoplay, AnimationRootNode vs AnimationNode for AnimationTree.setTreeRoot), so a C# call site that passes a bare string literal or a base-typed node binds by overload resolution, not by the engine hash. WHICH overload binds was NOT measured (that needs a compile against the assembly); the driver therefore passes an explicitly typed StringName / AnimationRootNode on the C# side so both languages exercise the SAME current hash, and the ambiguity is recorded as a language difference rather than resolved by guesswork.
+P5334_NULLABLE_DEFAULT 4 animation-family parameters are rendered Nullable<T> in C#:
+P5334_NULLABLE_DEFAULT Animation.bezier_track_insert_key arg inHandle csharp[measured]=System.Nullable<Godot.Vector2> inHandle = null kotlin=fun bezierTrackInsertKey(trackIdx: Long, time: Double, value: Double, inHandle: godot.scripting.Vector2 = godot.scripting.Vector2(0.0, 0.0), outHandle: godot.scripting.Vector2 = godot.scripting.Vector2(0.0, 0.0)): Long =
+P5334_NULLABLE_DEFAULT Animation.bezier_track_insert_key arg outHandle csharp[measured]=System.Nullable<Godot.Vector2> outHandle = null kotlin=fun bezierTrackInsertKey(trackIdx: Long, time: Double, value: Double, inHandle: godot.scripting.Vector2 = godot.scripting.Vector2(0.0, 0.0), outHandle: godot.scripting.Vector2 = godot.scripting.Vector2(0.0, 0.0)): Long =
+P5334_NULLABLE_DEFAULT AnimationNodeBlendTree.add_node arg position csharp[measured]=System.Nullable<Godot.Vector2> position = null kotlin=fun addNode(name: StringName, node: AnimationNode, position: godot.scripting.Vector2 = godot.scripting.Vector2(0.0, 0.0)) =
+P5334_NULLABLE_DEFAULT AnimationNodeStateMachine.add_node arg position csharp[measured]=System.Nullable<Godot.Vector2> position = null kotlin=fun addNode(name: StringName, node: AnimationNode, position: godot.scripting.Vector2 = godot.scripting.Vector2(0.0, 0.0)) =
+P5334_NULLABLE_DEFAULT_DIFFERENCE C# cannot put `new Vector2(0, 0)` in a default-argument position (it is not a compile-time constant), so a defaulted math-struct parameter becomes Nullable<T> = null and the icall substitutes the engine default; Kotlin emits the value itself (modules/mono/editor/bindings_generator.cpp:4539-4572, :2935-2945). All four are Vector2: Animation.bezierTrackInsertKey's inHandle/outHandle and the blend-point position of AnimationNodeBlendTree.addNode / AnimationNodeStateMachine.addNode.
+P5334_ENUM_DENOMINATOR 27 enum TYPES = 24 declared by the family + 3 reached from outside it; the census below covers exactly that set, each with its first witness:
+P5334_ENUM_WITNESS <global>.Error <- AnimationLibrary.add_animation ret  [EXTERNAL to the family]
+P5334_ENUM_WITNESS Animation.FindMode <- Animation nested enum
+P5334_ENUM_WITNESS Animation.InterpolationType <- Animation nested enum
+P5334_ENUM_WITNESS Animation.LoopMode <- Animation nested enum
+P5334_ENUM_WITNESS Animation.LoopedFlag <- Animation nested enum
+P5334_ENUM_WITNESS Animation.TrackType <- Animation nested enum
+P5334_ENUM_WITNESS Animation.UpdateMode <- Animation nested enum
+P5334_ENUM_WITNESS AnimationMixer.AnimationCallbackModeDiscrete <- AnimationMixer nested enum
+P5334_ENUM_WITNESS AnimationMixer.AnimationCallbackModeMethod <- AnimationMixer nested enum
+P5334_ENUM_WITNESS AnimationMixer.AnimationCallbackModeProcess <- AnimationMixer nested enum
+P5334_ENUM_WITNESS AnimationNode.FilterAction <- AnimationNode nested enum
+P5334_ENUM_WITNESS AnimationNodeAnimation.PlayMode <- AnimationNodeAnimation nested enum
+P5334_ENUM_WITNESS AnimationNodeBlendSpace1D.BlendMode <- AnimationNodeBlendSpace1D nested enum
+P5334_ENUM_WITNESS AnimationNodeBlendSpace1D.SyncMode <- AnimationNodeBlendSpace1D nested enum
+P5334_ENUM_WITNESS AnimationNodeBlendSpace2D.BlendMode <- AnimationNodeBlendSpace2D nested enum
+P5334_ENUM_WITNESS AnimationNodeBlendSpace2D.SyncMode <- AnimationNodeBlendSpace2D nested enum
+P5334_ENUM_WITNESS AnimationNodeOneShot.MixMode <- AnimationNodeOneShot nested enum
+P5334_ENUM_WITNESS AnimationNodeOneShot.OneShotRequest <- AnimationNodeOneShot nested enum
+P5334_ENUM_WITNESS AnimationNodeStateMachine.StateMachineType <- AnimationNodeStateMachine nested enum
+P5334_ENUM_WITNESS AnimationNodeStateMachineTransition.AdvanceMode <- AnimationNodeStateMachineTransition nested enum
+P5334_ENUM_WITNESS AnimationNodeStateMachineTransition.SwitchMode <- AnimationNodeStateMachineTransition nested enum
+P5334_ENUM_WITNESS AnimationPlayer.AnimationMethodCallMode <- AnimationPlayer nested enum
+P5334_ENUM_WITNESS AnimationPlayer.AnimationProcessCallback <- AnimationPlayer nested enum
+P5334_ENUM_WITNESS AnimationTree.AnimationProcessCallback <- AnimationTree nested enum
+P5334_ENUM_WITNESS SpriteFrames.LoopMode <- SpriteFrames nested enum
+P5334_ENUM_WITNESS Tween.EaseType <- AnimationMixer.capture arg ease_type  [EXTERNAL to the family]
+P5334_ENUM_WITNESS Tween.TransitionType <- AnimationMixer.capture arg trans_type  [EXTERNAL to the family]
+P5334_ENUM_EXTERNAL the three external types are reached by name: AnimationLibrary.add_animation answers enum::Error, and AnimationMixer.capture takes enum::Tween.TransitionType / enum::Tween.EaseType. Excluding the Tween family's MEMBERS (§1) therefore does not exclude its enum TYPES from this row's face.
+P5334_ENUM <global>.Error values=49 bitfield=False kotlin=GodotError value class + 49 companion constants
+P5334_ENUM   csharp[measured]: public enum Error : long  [modules/mono/editor/bindings_generator.cpp:1653/:1717-1719 (top-level in namespace Godot), members at :1737-1741; the ERR_ prefix is HARDCODED at :5115-5122 (prefix_length = 1, OK/FAILED untouched)]
+P5334_ENUM   naming differences=49 of 49: OK->Ok, FAILED->Failed, ERR_UNAVAILABLE->Unavailable, ERR_UNCONFIGURED->Unconfigured, ERR_UNAUTHORIZED->Unauthorized, ERR_PARAMETER_RANGE_ERROR->ParameterRangeError …
+P5334_ENUM Animation.FindMode values=3 bitfield=False kotlin=Animation.FindMode value class + 3 companion constants
+P5334_ENUM   csharp[measured]: public enum Animation.FindMode : long  [modules/mono/editor/bindings_generator.cpp:2250-2259 nested, proxy_name = itype.proxy_name + "." + enum at :4396-4398]
+P5334_ENUM   naming differences=3 of 3: NEAREST->Nearest, APPROX->Approx, EXACT->Exact
+P5334_ENUM Animation.InterpolationType values=7 bitfield=False kotlin=Animation.InterpolationType value class + 7 companion constants
+P5334_ENUM   csharp[measured]: public enum Animation.InterpolationType : long  [modules/mono/editor/bindings_generator.cpp:2250-2259 nested, proxy_name = itype.proxy_name + "." + enum at :4396-4398]
+P5334_ENUM   naming differences=7 of 7: NEAREST->Nearest, LINEAR->Linear, CUBIC->Cubic, LINEAR_ANGLE->LinearAngle, CUBIC_ANGLE->CubicAngle, MAKIMA->Makima …
+P5334_ENUM Animation.LoopMode values=3 bitfield=False kotlin=Animation.LoopMode value class + 3 companion constants
+P5334_ENUM   csharp[measured]: public enum Animation.LoopModeEnum : long  [modules/mono/editor/bindings_generator.cpp:2250-2259 nested, proxy_name = itype.proxy_name + "." + enum at :4396-4398; the name takes the Enum suffix because the property Animation.loop_mode already occupies the PascalCase name LoopMode (:4351-4357)]
+P5334_ENUM   naming differences=3 of 3: NONE->None, LINEAR->Linear, PINGPONG->Pingpong
+P5334_ENUM Animation.LoopedFlag values=3 bitfield=False kotlin=Animation.LoopedFlag value class + 3 companion constants
+P5334_ENUM   csharp[measured]: public enum Animation.LoopedFlag : long  [modules/mono/editor/bindings_generator.cpp:2250-2259 nested, proxy_name = itype.proxy_name + "." + enum at :4396-4398]
+P5334_ENUM   naming differences=3 of 3: NONE->None, END->End, START->Start
+P5334_ENUM Animation.TrackType values=9 bitfield=False kotlin=Animation.TrackType value class + 9 companion constants
+P5334_ENUM   csharp[measured]: public enum Animation.TrackType : long  [modules/mono/editor/bindings_generator.cpp:2250-2259 nested, proxy_name = itype.proxy_name + "." + enum at :4396-4398]
+P5334_ENUM   naming differences=9 of 9: VALUE->Value, POSITION_3D->Position3D, ROTATION_3D->Rotation3D, SCALE_3D->Scale3D, BLEND_SHAPE->BlendShape, METHOD->Method …
+P5334_ENUM Animation.UpdateMode values=3 bitfield=False kotlin=Animation.UpdateMode value class + 3 companion constants
+P5334_ENUM   csharp[measured]: public enum Animation.UpdateMode : long  [modules/mono/editor/bindings_generator.cpp:2250-2259 nested, proxy_name = itype.proxy_name + "." + enum at :4396-4398]
+P5334_ENUM   naming differences=3 of 3: CONTINUOUS->Continuous, DISCRETE->Discrete, CAPTURE->Capture
+P5334_ENUM AnimationMixer.AnimationCallbackModeDiscrete values=3 bitfield=False kotlin=AnimationMixer.AnimationCallbackModeDiscrete value class + 3 companion constants
+P5334_ENUM   csharp[measured]: public enum AnimationMixer.AnimationCallbackModeDiscrete : long  [modules/mono/editor/bindings_generator.cpp:2250-2259 nested, proxy_name = itype.proxy_name + "." + enum at :4396-4398]
+P5334_ENUM   naming differences=3 of 3: DOMINANT->Dominant, RECESSIVE->Recessive, FORCE_CONTINUOUS->ForceContinuous
+P5334_ENUM AnimationMixer.AnimationCallbackModeMethod values=2 bitfield=False kotlin=AnimationMixer.AnimationCallbackModeMethod value class + 2 companion constants
+P5334_ENUM   csharp[measured]: public enum AnimationMixer.AnimationCallbackModeMethod : long  [modules/mono/editor/bindings_generator.cpp:2250-2259 nested, proxy_name = itype.proxy_name + "." + enum at :4396-4398]
+P5334_ENUM   naming differences=2 of 2: DEFERRED->Deferred, IMMEDIATE->Immediate
+P5334_ENUM AnimationMixer.AnimationCallbackModeProcess values=3 bitfield=False kotlin=AnimationMixer.AnimationCallbackModeProcess value class + 3 companion constants
+P5334_ENUM   csharp[measured]: public enum AnimationMixer.AnimationCallbackModeProcess : long  [modules/mono/editor/bindings_generator.cpp:2250-2259 nested, proxy_name = itype.proxy_name + "." + enum at :4396-4398]
+P5334_ENUM   naming differences=3 of 3: PHYSICS->Physics, IDLE->Idle, MANUAL->Manual
+P5334_ENUM AnimationNode.FilterAction values=4 bitfield=False kotlin=AnimationNode.FilterAction value class + 4 companion constants
+P5334_ENUM   csharp[measured]: public enum AnimationNode.FilterAction : long  [modules/mono/editor/bindings_generator.cpp:2250-2259 nested, proxy_name = itype.proxy_name + "." + enum at :4396-4398]
+P5334_ENUM   naming differences=4 of 4: IGNORE->Ignore, PASS->Pass, STOP->Stop, BLEND->Blend
+P5334_ENUM AnimationNodeAnimation.PlayMode values=2 bitfield=False kotlin=AnimationNodeAnimation.PlayMode value class + 2 companion constants
+P5334_ENUM   csharp[measured]: public enum AnimationNodeAnimation.PlayModeEnum : long  [modules/mono/editor/bindings_generator.cpp:2250-2259 nested, proxy_name = itype.proxy_name + "." + enum at :4396-4398; the name takes the Enum suffix because the property AnimationNodeAnimation.play_mode already occupies the PascalCase name PlayMode (:4351-4357)]
+P5334_ENUM   naming differences=2 of 2: FORWARD->Forward, BACKWARD->Backward
+P5334_ENUM AnimationNodeBlendSpace1D.BlendMode values=3 bitfield=False kotlin=AnimationNodeBlendSpace1D.BlendMode value class + 3 companion constants
+P5334_ENUM   csharp[measured]: public enum AnimationNodeBlendSpace1D.BlendModeEnum : long  [modules/mono/editor/bindings_generator.cpp:2250-2259 nested, proxy_name = itype.proxy_name + "." + enum at :4396-4398; the name takes the Enum suffix because the property AnimationNodeBlendSpace1D.blend_mode already occupies the PascalCase name BlendMode (:4351-4357)]
+P5334_ENUM   naming differences=3 of 3: INTERPOLATED->Interpolated, DISCRETE->Discrete, DISCRETE_CARRY->DiscreteCarry
+P5334_ENUM AnimationNodeBlendSpace1D.SyncMode values=4 bitfield=False kotlin=AnimationNodeBlendSpace1D.SyncMode value class + 4 companion constants
+P5334_ENUM   csharp[measured]: public enum AnimationNodeBlendSpace1D.SyncModeEnum : long  [modules/mono/editor/bindings_generator.cpp:2250-2259 nested, proxy_name = itype.proxy_name + "." + enum at :4396-4398; the name takes the Enum suffix because the property AnimationNodeBlendSpace1D.sync_mode already occupies the PascalCase name SyncMode (:4351-4357)]
+P5334_ENUM   naming differences=4 of 4: NONE->None, INDEPENDENT->Independent, CYCLIC_MUTABLE->CyclicMutable, CYCLIC_CONSTANT->CyclicConstant
+P5334_ENUM AnimationNodeBlendSpace2D.BlendMode values=3 bitfield=False kotlin=AnimationNodeBlendSpace2D.BlendMode value class + 3 companion constants
+P5334_ENUM   csharp[measured]: public enum AnimationNodeBlendSpace2D.BlendModeEnum : long  [modules/mono/editor/bindings_generator.cpp:2250-2259 nested, proxy_name = itype.proxy_name + "." + enum at :4396-4398; the name takes the Enum suffix because the property AnimationNodeBlendSpace2D.blend_mode already occupies the PascalCase name BlendMode (:4351-4357)]
+P5334_ENUM   naming differences=3 of 3: INTERPOLATED->Interpolated, DISCRETE->Discrete, DISCRETE_CARRY->DiscreteCarry
+P5334_ENUM AnimationNodeBlendSpace2D.SyncMode values=4 bitfield=False kotlin=AnimationNodeBlendSpace2D.SyncMode value class + 4 companion constants
+P5334_ENUM   csharp[measured]: public enum AnimationNodeBlendSpace2D.SyncModeEnum : long  [modules/mono/editor/bindings_generator.cpp:2250-2259 nested, proxy_name = itype.proxy_name + "." + enum at :4396-4398; the name takes the Enum suffix because the property AnimationNodeBlendSpace2D.sync_mode already occupies the PascalCase name SyncMode (:4351-4357)]
+P5334_ENUM   naming differences=4 of 4: NONE->None, INDEPENDENT->Independent, CYCLIC_MUTABLE->CyclicMutable, CYCLIC_CONSTANT->CyclicConstant
+P5334_ENUM AnimationNodeOneShot.MixMode values=2 bitfield=False kotlin=AnimationNodeOneShot.MixMode value class + 2 companion constants
+P5334_ENUM   csharp[measured]: public enum AnimationNodeOneShot.MixModeEnum : long  [modules/mono/editor/bindings_generator.cpp:2250-2259 nested, proxy_name = itype.proxy_name + "." + enum at :4396-4398; the name takes the Enum suffix because the property AnimationNodeOneShot.mix_mode already occupies the PascalCase name MixMode (:4351-4357)]
+P5334_ENUM   naming differences=2 of 2: BLEND->Blend, ADD->Add
+P5334_ENUM AnimationNodeOneShot.OneShotRequest values=4 bitfield=False kotlin=AnimationNodeOneShot.OneShotRequest value class + 4 companion constants
+P5334_ENUM   csharp[measured]: public enum AnimationNodeOneShot.OneShotRequest : long  [modules/mono/editor/bindings_generator.cpp:2250-2259 nested, proxy_name = itype.proxy_name + "." + enum at :4396-4398]
+P5334_ENUM   naming differences=4 of 4: NONE->None, FIRE->Fire, ABORT->Abort, FADE_OUT->FadeOut
+P5334_ENUM AnimationNodeStateMachine.StateMachineType values=3 bitfield=False kotlin=AnimationNodeStateMachine.StateMachineType value class + 3 companion constants
+P5334_ENUM   csharp[measured]: public enum AnimationNodeStateMachine.StateMachineTypeEnum : long  [modules/mono/editor/bindings_generator.cpp:2250-2259 nested, proxy_name = itype.proxy_name + "." + enum at :4396-4398; the name takes the Enum suffix because the property AnimationNodeStateMachine.state_machine_type already occupies the PascalCase name StateMachineType (:4351-4357)]
+P5334_ENUM   naming differences=3 of 3: ROOT->Root, NESTED->Nested, GROUPED->Grouped
+P5334_ENUM AnimationNodeStateMachineTransition.AdvanceMode values=3 bitfield=False kotlin=AnimationNodeStateMachineTransition.AdvanceMode value class + 3 companion constants
+P5334_ENUM   csharp[measured]: public enum AnimationNodeStateMachineTransition.AdvanceModeEnum : long  [modules/mono/editor/bindings_generator.cpp:2250-2259 nested, proxy_name = itype.proxy_name + "." + enum at :4396-4398; the name takes the Enum suffix because the property AnimationNodeStateMachineTransition.advance_mode already occupies the PascalCase name AdvanceMode (:4351-4357)]
+P5334_ENUM   naming differences=3 of 3: DISABLED->Disabled, ENABLED->Enabled, AUTO->Auto
+P5334_ENUM AnimationNodeStateMachineTransition.SwitchMode values=3 bitfield=False kotlin=AnimationNodeStateMachineTransition.SwitchMode value class + 3 companion constants
+P5334_ENUM   csharp[measured]: public enum AnimationNodeStateMachineTransition.SwitchModeEnum : long  [modules/mono/editor/bindings_generator.cpp:2250-2259 nested, proxy_name = itype.proxy_name + "." + enum at :4396-4398; the name takes the Enum suffix because the property AnimationNodeStateMachineTransition.switch_mode already occupies the PascalCase name SwitchMode (:4351-4357)]
+P5334_ENUM   naming differences=3 of 3: IMMEDIATE->Immediate, SYNC->Sync, AT_END->AtEnd
+P5334_ENUM AnimationPlayer.AnimationMethodCallMode values=2 bitfield=False kotlin=AnimationPlayer.AnimationMethodCallMode value class + 2 companion constants
+P5334_ENUM   csharp[measured]: public enum AnimationPlayer.AnimationMethodCallMode : long  [modules/mono/editor/bindings_generator.cpp:2250-2259 nested, proxy_name = itype.proxy_name + "." + enum at :4396-4398]
+P5334_ENUM   naming differences=2 of 2: DEFERRED->Deferred, IMMEDIATE->Immediate
+P5334_ENUM AnimationPlayer.AnimationProcessCallback values=3 bitfield=False kotlin=AnimationPlayer.AnimationProcessCallback value class + 3 companion constants
+P5334_ENUM   csharp[measured]: public enum AnimationPlayer.AnimationProcessCallback : long  [modules/mono/editor/bindings_generator.cpp:2250-2259 nested, proxy_name = itype.proxy_name + "." + enum at :4396-4398]
+P5334_ENUM   naming differences=3 of 3: PHYSICS->Physics, IDLE->Idle, MANUAL->Manual
+P5334_ENUM AnimationTree.AnimationProcessCallback values=3 bitfield=False kotlin=AnimationTree.AnimationProcessCallback value class + 3 companion constants
+P5334_ENUM   csharp[measured]: public enum AnimationTree.AnimationProcessCallback : long  [modules/mono/editor/bindings_generator.cpp:2250-2259 nested, proxy_name = itype.proxy_name + "." + enum at :4396-4398]
+P5334_ENUM   naming differences=3 of 3: PHYSICS->Physics, IDLE->Idle, MANUAL->Manual
+P5334_ENUM SpriteFrames.LoopMode values=3 bitfield=False kotlin=SpriteFrames.LoopMode value class + 3 companion constants
+P5334_ENUM   csharp[measured]: public enum SpriteFrames.LoopMode : long  [modules/mono/editor/bindings_generator.cpp:2250-2259 nested, proxy_name = itype.proxy_name + "." + enum at :4396-4398]
+P5334_ENUM   naming differences=3 of 3: NONE->None, LINEAR->Linear, PINGPONG->Pingpong
+P5334_ENUM Tween.EaseType values=4 bitfield=False kotlin=Tween.EaseType value class + 4 companion constants
+P5334_ENUM   csharp[measured]: public enum Tween.EaseType : long  [modules/mono/editor/bindings_generator.cpp:2250-2259 nested, proxy_name = itype.proxy_name + "." + enum at :4396-4398]
+P5334_ENUM   naming differences=4 of 4: IN->In, OUT->Out, IN_OUT->InOut, OUT_IN->OutIn
+P5334_ENUM Tween.TransitionType values=12 bitfield=False kotlin=Tween.TransitionType value class + 12 companion constants
+P5334_ENUM   csharp[measured]: public enum Tween.TransitionType : long  [modules/mono/editor/bindings_generator.cpp:2250-2259 nested, proxy_name = itype.proxy_name + "." + enum at :4396-4398]
+P5334_ENUM   naming differences=12 of 12: LINEAR->Linear, SINE->Sine, QUINT->Quint, QUART->Quart, QUAD->Quad, EXPO->Expo …
+P5334_ENUM_SUFFIX 10 of the 24 nested enum TYPES take the C# `Enum` suffix because a PascalCase property of the same name already occupies it (modules/mono/editor/bindings_generator.cpp:4351-4357); Kotlin keeps the engine name and nests it inside the class, so the two languages disagree on the TYPE name while every integer agrees:
+P5334_ENUM_SUFFIX Animation.LoopMode (collides with the property Animation.loop_mode) -> kotlin Animation.LoopMode / csharp Godot.Animation.LoopModeEnum
+P5334_ENUM_SUFFIX AnimationNodeAnimation.PlayMode (collides with the property AnimationNodeAnimation.play_mode) -> kotlin AnimationNodeAnimation.PlayMode / csharp Godot.AnimationNodeAnimation.PlayModeEnum
+P5334_ENUM_SUFFIX AnimationNodeBlendSpace1D.BlendMode (collides with the property AnimationNodeBlendSpace1D.blend_mode) -> kotlin AnimationNodeBlendSpace1D.BlendMode / csharp Godot.AnimationNodeBlendSpace1D.BlendModeEnum
+P5334_ENUM_SUFFIX AnimationNodeBlendSpace1D.SyncMode (collides with the property AnimationNodeBlendSpace1D.sync_mode) -> kotlin AnimationNodeBlendSpace1D.SyncMode / csharp Godot.AnimationNodeBlendSpace1D.SyncModeEnum
+P5334_ENUM_SUFFIX AnimationNodeBlendSpace2D.BlendMode (collides with the property AnimationNodeBlendSpace2D.blend_mode) -> kotlin AnimationNodeBlendSpace2D.BlendMode / csharp Godot.AnimationNodeBlendSpace2D.BlendModeEnum
+P5334_ENUM_SUFFIX AnimationNodeBlendSpace2D.SyncMode (collides with the property AnimationNodeBlendSpace2D.sync_mode) -> kotlin AnimationNodeBlendSpace2D.SyncMode / csharp Godot.AnimationNodeBlendSpace2D.SyncModeEnum
+P5334_ENUM_SUFFIX AnimationNodeOneShot.MixMode (collides with the property AnimationNodeOneShot.mix_mode) -> kotlin AnimationNodeOneShot.MixMode / csharp Godot.AnimationNodeOneShot.MixModeEnum
+P5334_ENUM_SUFFIX AnimationNodeStateMachine.StateMachineType (collides with the property AnimationNodeStateMachine.state_machine_type) -> kotlin AnimationNodeStateMachine.StateMachineType / csharp Godot.AnimationNodeStateMachine.StateMachineTypeEnum
+P5334_ENUM_SUFFIX AnimationNodeStateMachineTransition.AdvanceMode (collides with the property AnimationNodeStateMachineTransition.advance_mode) -> kotlin AnimationNodeStateMachineTransition.AdvanceMode / csharp Godot.AnimationNodeStateMachineTransition.AdvanceModeEnum
+P5334_ENUM_SUFFIX AnimationNodeStateMachineTransition.SwitchMode (collides with the property AnimationNodeStateMachineTransition.switch_mode) -> kotlin AnimationNodeStateMachineTransition.SwitchMode / csharp Godot.AnimationNodeStateMachineTransition.SwitchModeEnum
+P5334_ENUM_NAME_COLLISION 4 engine enum names are declared by MORE THAN ONE class in this family, so a bare-name lookup is ambiguous and the face is keyed by (declaring class, name): AnimationProcessCallback -> AnimationPlayer/AnimationTree, BlendMode -> AnimationNodeBlendSpace1D/AnimationNodeBlendSpace2D, LoopMode -> Animation/SpriteFrames, SyncMode -> AnimationNodeBlendSpace1D/AnimationNodeBlendSpace2D
+P5334_ENUM_RELATED 35 declarations of the requested names exist in the whole assembly (nested AND top-level), enumerated so a same-named type elsewhere cannot be mistaken for this row's:
+P5334_ENUM_RELATED Godot.Error declaring=<global> isEnum=True constants=49
+P5334_ENUM_RELATED Godot.AnimationNode.FilterAction declaring=AnimationNode isEnum=True constants=4
+P5334_ENUM_RELATED Godot.AnimationPlayer.AnimationProcessCallback declaring=AnimationPlayer isEnum=True constants=3
+P5334_ENUM_RELATED Godot.AnimationPlayer.AnimationMethodCallMode declaring=AnimationPlayer isEnum=True constants=2
+P5334_ENUM_RELATED Godot.AnimationTree.AnimationProcessCallback declaring=AnimationTree isEnum=True constants=3
+P5334_ENUM_RELATED Godot.Animation.TrackType declaring=Animation isEnum=True constants=9
+P5334_ENUM_RELATED Godot.Animation.InterpolationType declaring=Animation isEnum=True constants=7
+P5334_ENUM_RELATED Godot.Animation.UpdateMode declaring=Animation isEnum=True constants=3
+P5334_ENUM_RELATED Godot.Animation.LoopModeEnum declaring=Animation isEnum=True constants=3
+P5334_ENUM_RELATED Godot.Animation.LoopedFlag declaring=Animation isEnum=True constants=3
+P5334_ENUM_RELATED Godot.Animation.FindMode declaring=Animation isEnum=True constants=3
+P5334_ENUM_RELATED Godot.AnimationMixer.AnimationCallbackModeProcess declaring=AnimationMixer isEnum=True constants=3
+P5334_ENUM_RELATED Godot.AnimationMixer.AnimationCallbackModeMethod declaring=AnimationMixer isEnum=True constants=2
+P5334_ENUM_RELATED Godot.AnimationMixer.AnimationCallbackModeDiscrete declaring=AnimationMixer isEnum=True constants=3
+P5334_ENUM_RELATED Godot.AnimationNodeAnimation.PlayModeEnum declaring=AnimationNodeAnimation isEnum=True constants=2
+P5334_ENUM_RELATED Godot.AnimationNodeBlendSpace1D.BlendModeEnum declaring=AnimationNodeBlendSpace1D isEnum=True constants=3
+P5334_ENUM_RELATED Godot.AnimationNodeBlendSpace1D.SyncModeEnum declaring=AnimationNodeBlendSpace1D isEnum=True constants=4
+P5334_ENUM_RELATED Godot.AnimationNodeBlendSpace2D.BlendModeEnum declaring=AnimationNodeBlendSpace2D isEnum=True constants=3
+P5334_ENUM_RELATED Godot.AnimationNodeBlendSpace2D.SyncModeEnum declaring=AnimationNodeBlendSpace2D isEnum=True constants=4
+P5334_ENUM_RELATED Godot.AnimationNodeOneShot.OneShotRequest declaring=AnimationNodeOneShot isEnum=True constants=4
+P5334_ENUM_RELATED Godot.AnimationNodeOneShot.MixModeEnum declaring=AnimationNodeOneShot isEnum=True constants=2
+P5334_ENUM_RELATED Godot.AnimationNodeStateMachine.StateMachineTypeEnum declaring=AnimationNodeStateMachine isEnum=True constants=3
+P5334_ENUM_RELATED Godot.AnimationNodeStateMachineTransition.SwitchModeEnum declaring=AnimationNodeStateMachineTransition isEnum=True constants=3
+P5334_ENUM_RELATED Godot.AnimationNodeStateMachineTransition.AdvanceModeEnum declaring=AnimationNodeStateMachineTransition isEnum=True constants=3
+P5334_ENUM_RELATED Godot.AudioStreamWav.LoopModeEnum declaring=AudioStreamWav isEnum=True constants=4
+P5334_ENUM_RELATED Godot.BaseMaterial3D.BlendModeEnum declaring=BaseMaterial3D isEnum=True constants=5
+P5334_ENUM_RELATED Godot.BlitMaterial.BlendModeEnum declaring=BlitMaterial isEnum=True constants=6
+P5334_ENUM_RELATED Godot.CanvasItemMaterial.BlendModeEnum declaring=CanvasItemMaterial isEnum=True constants=5
+P5334_ENUM_RELATED Godot.GpuParticlesCollisionHeightField3D.UpdateModeEnum declaring=GpuParticlesCollisionHeightField3D isEnum=True constants=2
+P5334_ENUM_RELATED Godot.Light2D.BlendModeEnum declaring=Light2D isEnum=True constants=3
+P5334_ENUM_RELATED Godot.ReflectionProbe.UpdateModeEnum declaring=ReflectionProbe isEnum=True constants=2
+P5334_ENUM_RELATED Godot.SpriteFrames.LoopMode declaring=SpriteFrames isEnum=True constants=3
+P5334_ENUM_RELATED Godot.SubViewport.UpdateMode declaring=SubViewport isEnum=True constants=5
+P5334_ENUM_RELATED Godot.Tween.TransitionType declaring=Tween isEnum=True constants=12
+P5334_ENUM_RELATED Godot.Tween.EaseType declaring=Tween isEnum=True constants=4
+P5334_ENUM_KOTLIN_RENAME Kotlin renames the global Error enum to GodotError (godot-api.gradle.kts:892 and the literal map at :2062) because kotlin.Error is a built-in; C# keeps Godot.Error and strips ERR_ by the hardcoded rule. AnimationLibrary.add_animation therefore answers GodotError in Kotlin and Godot.Error in C# — the same 49 integers under two type names and two constant spellings (OK -> OK / Ok, ERR_UNAVAILABLE -> ERR_UNAVAILABLE / Unavailable).
+P5334_ENUM_DIFFERENCE Kotlin keeps UPPER_SNAKE and drops the shared prefix unless that would leave a non-identifier (godot-api.gradle.kts:571-589); C# PascalCases the same engine name and shortens the prefix by one word for a digit (modules/mono/editor/bindings_generator.cpp:1504-1512 + naming_utils.cpp:196-240). No enum in this family is a bitfield (all 27 measured flags=False), so there is no or/and/contains algebra to compare — unlike the input row's three masks.
+P5334_ENUM_TOTALS types=27 constants=147 naming_differences=147 suffixes=10 kotlin_renames=1
+P5334_CLASS_RENAME 0 of 33 measured classes carry a different C# name — unlike the input family's InputEventMIDI -> InputEventMidi, no animation class name contains an acronym longer than two letters, so pascal_to_pascal_case (naming_utils.cpp:145-190) is the identity on all 33.
+P5334_CLASS AnimatedSprite2D kotlin=open class AnimatedSprite2D : Node2D csharp=Godot.AnimatedSprite2D base=Godot.Node2D instantiable=True publicParameterlessCtor=True ctors=3
+P5334_CLASS AnimatedSprite3D kotlin=open class AnimatedSprite3D : SpriteBase3D csharp=Godot.AnimatedSprite3D base=Godot.SpriteBase3D instantiable=True publicParameterlessCtor=True ctors=3
+P5334_CLASS Animation kotlin=open class Animation : Resource csharp=Godot.Animation base=Godot.Resource instantiable=True publicParameterlessCtor=True ctors=3
+P5334_CLASS AnimationLibrary kotlin=open class AnimationLibrary : Resource csharp=Godot.AnimationLibrary base=Godot.Resource instantiable=True publicParameterlessCtor=True ctors=3
+P5334_CLASS AnimationMixer kotlin=open class AnimationMixer : Node csharp=Godot.AnimationMixer base=Godot.Node instantiable=False publicParameterlessCtor=False ctors=3
+P5334_CLASS AnimationNode kotlin=open class AnimationNode : Resource csharp=Godot.AnimationNode base=Godot.Resource instantiable=True publicParameterlessCtor=True ctors=3
+P5334_CLASS AnimationNodeAdd2 kotlin=open class AnimationNodeAdd2 : AnimationNodeSync csharp=Godot.AnimationNodeAdd2 base=Godot.AnimationNodeSync instantiable=True publicParameterlessCtor=True ctors=3
+P5334_CLASS AnimationNodeAdd3 kotlin=open class AnimationNodeAdd3 : AnimationNodeSync csharp=Godot.AnimationNodeAdd3 base=Godot.AnimationNodeSync instantiable=True publicParameterlessCtor=True ctors=3
+P5334_CLASS AnimationNodeAnimation kotlin=open class AnimationNodeAnimation : AnimationRootNode csharp=Godot.AnimationNodeAnimation base=Godot.AnimationRootNode instantiable=True publicParameterlessCtor=True ctors=3
+P5334_CLASS AnimationNodeBlend2 kotlin=open class AnimationNodeBlend2 : AnimationNodeSync csharp=Godot.AnimationNodeBlend2 base=Godot.AnimationNodeSync instantiable=True publicParameterlessCtor=True ctors=3
+P5334_CLASS AnimationNodeBlend3 kotlin=open class AnimationNodeBlend3 : AnimationNodeSync csharp=Godot.AnimationNodeBlend3 base=Godot.AnimationNodeSync instantiable=True publicParameterlessCtor=True ctors=3
+P5334_CLASS AnimationNodeBlendSpace1D kotlin=open class AnimationNodeBlendSpace1D : AnimationRootNode csharp=Godot.AnimationNodeBlendSpace1D base=Godot.AnimationRootNode instantiable=True publicParameterlessCtor=True ctors=3
+P5334_CLASS AnimationNodeBlendSpace2D kotlin=open class AnimationNodeBlendSpace2D : AnimationRootNode csharp=Godot.AnimationNodeBlendSpace2D base=Godot.AnimationRootNode instantiable=True publicParameterlessCtor=True ctors=3
+P5334_CLASS AnimationNodeBlendTree kotlin=open class AnimationNodeBlendTree : AnimationRootNode csharp=Godot.AnimationNodeBlendTree base=Godot.AnimationRootNode instantiable=True publicParameterlessCtor=True ctors=3
+P5334_CLASS AnimationNodeExtension kotlin=open class AnimationNodeExtension : AnimationNode csharp=Godot.AnimationNodeExtension base=Godot.AnimationNode instantiable=True publicParameterlessCtor=True ctors=3
+P5334_CLASS AnimationNodeObserver kotlin=open class AnimationNodeObserver : Resource csharp=Godot.AnimationNodeObserver base=Godot.Resource instantiable=False publicParameterlessCtor=False ctors=3
+P5334_CLASS AnimationNodeObserverBlendSpace kotlin=open class AnimationNodeObserverBlendSpace : AnimationNodeObserver csharp=Godot.AnimationNodeObserverBlendSpace base=Godot.AnimationNodeObserver instantiable=True publicParameterlessCtor=True ctors=3
+P5334_CLASS AnimationNodeObserverOneShot kotlin=open class AnimationNodeObserverOneShot : AnimationNodeObserver csharp=Godot.AnimationNodeObserverOneShot base=Godot.AnimationNodeObserver instantiable=True publicParameterlessCtor=True ctors=3
+P5334_CLASS AnimationNodeObserverTransition kotlin=open class AnimationNodeObserverTransition : AnimationNodeObserver csharp=Godot.AnimationNodeObserverTransition base=Godot.AnimationNodeObserver instantiable=True publicParameterlessCtor=True ctors=3
+P5334_CLASS AnimationNodeOneShot kotlin=open class AnimationNodeOneShot : AnimationNodeSync csharp=Godot.AnimationNodeOneShot base=Godot.AnimationNodeSync instantiable=True publicParameterlessCtor=True ctors=3
+P5334_CLASS AnimationNodeOutput kotlin=open class AnimationNodeOutput : AnimationNode csharp=Godot.AnimationNodeOutput base=Godot.AnimationNode instantiable=True publicParameterlessCtor=True ctors=3
+P5334_CLASS AnimationNodeStateMachine kotlin=open class AnimationNodeStateMachine : AnimationRootNode csharp=Godot.AnimationNodeStateMachine base=Godot.AnimationRootNode instantiable=True publicParameterlessCtor=True ctors=3
+P5334_CLASS AnimationNodeStateMachinePlayback kotlin=open class AnimationNodeStateMachinePlayback : Resource csharp=Godot.AnimationNodeStateMachinePlayback base=Godot.Resource instantiable=True publicParameterlessCtor=True ctors=3
+P5334_CLASS AnimationNodeStateMachineTransition kotlin=open class AnimationNodeStateMachineTransition : Resource csharp=Godot.AnimationNodeStateMachineTransition base=Godot.Resource instantiable=True publicParameterlessCtor=True ctors=3
+P5334_CLASS AnimationNodeSub2 kotlin=open class AnimationNodeSub2 : AnimationNodeSync csharp=Godot.AnimationNodeSub2 base=Godot.AnimationNodeSync instantiable=True publicParameterlessCtor=True ctors=3
+P5334_CLASS AnimationNodeSync kotlin=open class AnimationNodeSync : AnimationNode csharp=Godot.AnimationNodeSync base=Godot.AnimationNode instantiable=True publicParameterlessCtor=True ctors=3
+P5334_CLASS AnimationNodeTimeScale kotlin=open class AnimationNodeTimeScale : AnimationNode csharp=Godot.AnimationNodeTimeScale base=Godot.AnimationNode instantiable=True publicParameterlessCtor=True ctors=3
+P5334_CLASS AnimationNodeTimeSeek kotlin=open class AnimationNodeTimeSeek : AnimationNode csharp=Godot.AnimationNodeTimeSeek base=Godot.AnimationNode instantiable=True publicParameterlessCtor=True ctors=3
+P5334_CLASS AnimationNodeTransition kotlin=open class AnimationNodeTransition : AnimationNodeSync csharp=Godot.AnimationNodeTransition base=Godot.AnimationNodeSync instantiable=True publicParameterlessCtor=True ctors=3
+P5334_CLASS AnimationPlayer kotlin=open class AnimationPlayer : AnimationMixer csharp=Godot.AnimationPlayer base=Godot.AnimationMixer instantiable=True publicParameterlessCtor=True ctors=3
+P5334_CLASS AnimationRootNode kotlin=open class AnimationRootNode : AnimationNode csharp=Godot.AnimationRootNode base=Godot.AnimationNode instantiable=True publicParameterlessCtor=True ctors=3
+P5334_CLASS AnimationTree kotlin=open class AnimationTree : AnimationMixer csharp=Godot.AnimationTree base=Godot.AnimationMixer instantiable=True publicParameterlessCtor=True ctors=3
+P5334_CLASS SpriteFrames kotlin=open class SpriteFrames : Resource csharp=Godot.SpriteFrames base=Godot.Resource instantiable=True publicParameterlessCtor=True ctors=3
+P5334_KOTLIN_WRAP all 33 animation classes each emit BOTH `companion object { fun wrap(id: Long) }` and `fun GodotObject.as<Cls>OrNull(): <Cls>?` (engine-api-stats.kt), regardless of the dump's is_instantiable
+P5334_KOTLIN_INSTANTIABLE ApiClass.isInstantiable is declared in godot-api.gradle.kts and populated from json["is_instantiable"], and the identifier occurs 1 time(s) in the whole generator — its declaration only, so it has ZERO readers. The flag therefore does not gate the emitted Kotlin class head.
+P5334_CLASS_DIFFERENCE an instantiable class gets a public parameterless C# constructor (modules/mono/editor/bindings_generator.cpp:2355-2362) so `new Animation()` is legal; a non-instantiable one gets an internal constructor (:2365) so `new AnimationMixer()` does not compile from user code. Kotlin draws no such line: all 33 classes are emitted as an openly constructible `open class <Cls> : <Base>()`. The 2 non-instantiable classes in this family, enumerated: AnimationMixer, AnimationNodeObserver — for these the C# side refuses a construction the Kotlin side accepts. AnimationMixer is the base of both AnimationPlayer and AnimationTree, so the refusal is about constructing the BASE directly, not about using the derived players.
+P5334_CLASS_COUNT_NOTE the measured C# methodCount EXCEEDS the dump's per-class method count for every class that inherits plumbing (e.g. Animation 105 vs 85, AnimationPlayer 105 vs 56, AnimationNodeAdd2 7 vs 0): the assembly carries the inherited GodotObject/Resource/Node members and the signal add_/remove_ pairs on each type. The two counts are therefore NOT comparable, and the denominator in §1 is the dump's own, cross-checked against the coverage report and the emitted bytes — never against methodCount.
+P5334_CLASS_COUNT Animation dump methods=85 csharp[measured] methodCount=105 properties=4/4 ctors=3
+P5334_CLASS_COUNT AnimationPlayer dump methods=56 csharp[measured] methodCount=105 properties=13/16 ctors=3
+P5334_CLASS_COUNT AnimationNodeAdd2 dump methods=0 csharp[measured] methodCount=7 properties=0/0 ctors=3
+P5334_VIRTUALS 10 animation-node authoring virtuals — the report's 10 skips, each measured on both sides:
+P5334_VIRTUAL AnimationMixer._post_process_key_value -> csharp[measured] public virtual Godot.Variant _PostProcessKeyValue(Godot.Animation animation, int track, Godot.Variant value, ulong objectId, int objectSubIdx)  [scene/animation/animation_mixer.h:366 GDVIRTUAL5RC(Variant, _post_process_key_value, Ref<Animation>, int, Variant, ObjectID, int); modules/mono/editor/bindings_generator.cpp:4040-4043 METHOD_FLAG_VIRTUAL, :3082/:3090-3091 public virtual, naming_utils.cpp:225-227 keeps the leading underscore]
+P5334_VIRTUAL   kotlin: NO declaration — engine-animationmixer.kt declares exactly 40 funs, all 40 reconciled one-by-one with the report's generated methods, and the generator's own spelling 'postProcessKeyValue' (godot-api.gradle.kts:872-876 camelCase drops the leading underscore that C# keeps) is not among them; the engine name occurs 0 time(s) in the file, all inside other members' doc comments. The coverage report refuses it as 'virtual (an override, not a call)'
+P5334_VIRTUAL   compat[measured]: public Godot.Variant _PostProcessKeyValue(Godot.Animation animation, int track, Godot.Variant value, Godot.GodotObject object, int objectIdx) (non-virtual)
+P5334_VIRTUAL AnimationNode._get_caption -> csharp[measured] public virtual string _GetCaption()  [scene/animation/animation_tree.h:198 GDVIRTUAL0RC(String, _get_caption); modules/mono/editor/bindings_generator.cpp:4040-4043 METHOD_FLAG_VIRTUAL, :3082/:3090-3091 public virtual, naming_utils.cpp:225-227 keeps the leading underscore]
+P5334_VIRTUAL   kotlin: NO declaration — engine-animationnode.kt declares exactly 17 funs, all 17 reconciled one-by-one with the report's generated methods, and the generator's own spelling 'getCaption' (godot-api.gradle.kts:872-876 camelCase drops the leading underscore that C# keeps) is not among them; the engine name occurs 0 time(s) in the file, all inside other members' doc comments. The coverage report refuses it as 'virtual (an override, not a call)'
+P5334_VIRTUAL AnimationNode._get_child_by_name -> csharp[measured] public virtual Godot.AnimationNode _GetChildByName(Godot.StringName name)  [scene/animation/animation_tree.h:194 GDVIRTUAL1RC(Ref<AnimationNode>, _get_child_by_name, StringName); modules/mono/editor/bindings_generator.cpp:4040-4043 METHOD_FLAG_VIRTUAL, :3082/:3090-3091 public virtual, naming_utils.cpp:225-227 keeps the leading underscore]
+P5334_VIRTUAL   kotlin: NO declaration — engine-animationnode.kt declares exactly 17 funs, all 17 reconciled one-by-one with the report's generated methods, and the generator's own spelling 'getChildByName' (godot-api.gradle.kts:872-876 camelCase drops the leading underscore that C# keeps) is not among them; the engine name occurs 0 time(s) in the file, all inside other members' doc comments. The coverage report refuses it as 'virtual (an override, not a call)'
+P5334_VIRTUAL AnimationNode._get_child_nodes -> csharp[measured] public virtual Godot.Collections.Dictionary _GetChildNodes()  [scene/animation/animation_tree.h:192 GDVIRTUAL0RC(Dictionary, _get_child_nodes); modules/mono/editor/bindings_generator.cpp:4040-4043 METHOD_FLAG_VIRTUAL, :3082/:3090-3091 public virtual, naming_utils.cpp:225-227 keeps the leading underscore]
+P5334_VIRTUAL   kotlin: NO declaration — engine-animationnode.kt declares exactly 17 funs, all 17 reconciled one-by-one with the report's generated methods, and the generator's own spelling 'getChildNodes' (godot-api.gradle.kts:872-876 camelCase drops the leading underscore that C# keeps) is not among them; the engine name occurs 0 time(s) in the file, all inside other members' doc comments. The coverage report refuses it as 'virtual (an override, not a call)'
+P5334_VIRTUAL AnimationNode._get_parameter_default_value -> csharp[measured] public virtual Godot.Variant _GetParameterDefaultValue(Godot.StringName parameter)  [scene/animation/animation_tree.h:195 GDVIRTUAL1RC(Variant, _get_parameter_default_value, StringName); modules/mono/editor/bindings_generator.cpp:4040-4043 METHOD_FLAG_VIRTUAL, :3082/:3090-3091 public virtual, naming_utils.cpp:225-227 keeps the leading underscore]
+P5334_VIRTUAL   kotlin: NO declaration — engine-animationnode.kt declares exactly 17 funs, all 17 reconciled one-by-one with the report's generated methods, and the generator's own spelling 'getParameterDefaultValue' (godot-api.gradle.kts:872-876 camelCase drops the leading underscore that C# keeps) is not among them; the engine name occurs 0 time(s) in the file, all inside other members' doc comments. The coverage report refuses it as 'virtual (an override, not a call)'
+P5334_VIRTUAL AnimationNode._get_parameter_list -> csharp[measured] public virtual Godot.Collections.Array _GetParameterList()  [scene/animation/animation_tree.h:193 GDVIRTUAL0RC(Array, _get_parameter_list); modules/mono/editor/bindings_generator.cpp:4040-4043 METHOD_FLAG_VIRTUAL, :3082/:3090-3091 public virtual, naming_utils.cpp:225-227 keeps the leading underscore]
+P5334_VIRTUAL   kotlin: NO declaration — engine-animationnode.kt declares exactly 17 funs, all 17 reconciled one-by-one with the report's generated methods, and the generator's own spelling 'getParameterList' (godot-api.gradle.kts:872-876 camelCase drops the leading underscore that C# keeps) is not among them; the engine name occurs 0 time(s) in the file, all inside other members' doc comments. The coverage report refuses it as 'virtual (an override, not a call)'
+P5334_VIRTUAL AnimationNode._has_filter -> csharp[measured] public virtual bool _HasFilter()  [scene/animation/animation_tree.h:199 GDVIRTUAL0RC(bool, _has_filter); modules/mono/editor/bindings_generator.cpp:4040-4043 METHOD_FLAG_VIRTUAL, :3082/:3090-3091 public virtual, naming_utils.cpp:225-227 keeps the leading underscore]
+P5334_VIRTUAL   kotlin: NO declaration — engine-animationnode.kt declares exactly 17 funs, all 17 reconciled one-by-one with the report's generated methods, and the generator's own spelling 'hasFilter' (godot-api.gradle.kts:872-876 camelCase drops the leading underscore that C# keeps) is not among them; the engine name occurs 0 time(s) in the file, all inside other members' doc comments. The coverage report refuses it as 'virtual (an override, not a call)'
+P5334_VIRTUAL AnimationNode._is_parameter_read_only -> csharp[measured] public virtual bool _IsParameterReadOnly(Godot.StringName parameter)  [scene/animation/animation_tree.h:196 GDVIRTUAL1RC(bool, _is_parameter_read_only, StringName); modules/mono/editor/bindings_generator.cpp:4040-4043 METHOD_FLAG_VIRTUAL, :3082/:3090-3091 public virtual, naming_utils.cpp:225-227 keeps the leading underscore]
+P5334_VIRTUAL   kotlin: NO declaration — engine-animationnode.kt declares exactly 17 funs, all 17 reconciled one-by-one with the report's generated methods, and the generator's own spelling 'isParameterReadOnly' (godot-api.gradle.kts:872-876 camelCase drops the leading underscore that C# keeps) is not among them; the engine name occurs 0 time(s) in the file, all inside other members' doc comments. The coverage report refuses it as 'virtual (an override, not a call)'
+P5334_VIRTUAL AnimationNode._process -> csharp[measured] public virtual double _Process(double time, bool seek, bool isExternalSeeking, bool testOnly)  [scene/animation/animation_tree.h:197 GDVIRTUAL4R(double, _process, double, bool, bool, bool); modules/mono/editor/bindings_generator.cpp:4040-4043 METHOD_FLAG_VIRTUAL, :3082/:3090-3091 public virtual, naming_utils.cpp:225-227 keeps the leading underscore]
+P5334_VIRTUAL   kotlin: NO declaration — engine-animationnode.kt declares exactly 17 funs, all 17 reconciled one-by-one with the report's generated methods, and the generator's own spelling 'process' (godot-api.gradle.kts:872-876 camelCase drops the leading underscore that C# keeps) is not among them; the engine name occurs 4 time(s) in the file, all inside other members' doc comments. The coverage report refuses it as 'virtual (an override, not a call)'
+P5334_VIRTUAL AnimationNodeExtension._process_animation_node -> csharp[measured] public virtual float[] _ProcessAnimationNode(double[] playbackInfo, bool testOnly)  [scene/animation/animation_node_extension.h:47 GDVIRTUAL2R_REQUIRED(PackedFloat32Array, _process_animation_node, PackedFloat64Array, bool); modules/mono/editor/bindings_generator.cpp:4040-4043 METHOD_FLAG_VIRTUAL, :3082/:3090-3091 public virtual, naming_utils.cpp:225-227 keeps the leading underscore]
+P5334_VIRTUAL   kotlin: NO declaration — engine-animationnodeextension.kt declares exactly 2 funs, all 2 reconciled one-by-one with the report's generated methods, and the generator's own spelling 'processAnimationNode' (godot-api.gradle.kts:872-876 camelCase drops the leading underscore that C# keeps) is not among them; the engine name occurs 0 time(s) in the file, all inside other members' doc comments. The coverage report refuses it as 'virtual (an override, not a call)'
+P5334_VIRTUAL_GAP all 10 virtuals are `public virtual` in the measured C# face and are emitted NOWHERE in Kotlin (0 of 10 have a declaration). A C# script can therefore subclass AnimationNode / AnimationNodeExtension / AnimationMixer and override _Process / _ProcessAnimationNode / _PostProcessKeyValue to author a custom animation node; a Kotlin script cannot — the generated class offers no open member to override. This is a NAMED CAPABILITY GAP of matrix row 1.5, not a parity claim: the row's C# baseline is upgraded to [C#实测] for the 570 generated members, and the gap is recorded beside it. Denominator: the 10 virtuals are exactly the report's 10 skips for this family, and no other animation member is refused.
+P5334_VIRTUAL_COMPAT_UNNAMED AnimationMixer._post_process_key_value carries NO hash_compatibility in the dump (measured: the key is absent from its 9-key record) yet C# declares TWO overloads — the virtual ulong objectId form and a non-virtual Godot.GodotObject object form. The engine does register that compat bind (scene/animation/animation_mixer.compat.inc:37-45, _post_process_key_value_bind_compat_86687 forwards to the ObjectID form), so the C# face is right and the DUMP under-predicts it. Why the dump omits the compat hash for this virtual was NOT investigated in this slice; the consequence is recorded: a dump-only prediction of the C# face would miss this overload, which is why the face is measured from the assembly.
+P5334_VIRTUAL_CALL_CHANNEL Kotlin's generated `fun GodotObject.call(method: StringName, vararg args: Any?): Any?` (engine-object.kt, the dump's Object.call) reaches the same engine virtuals through the untyped channel, so the ANIM_VIRTUAL cell can compare the ENGINE's base answers on both sides — C# through the typed public virtual member, Kotlin through call(). That witnesses the shared engine behaviour while the declaration gap above stays recorded; it does NOT close the gap, because an override still cannot be declared in Kotlin.
+P5334_SINGLETON_NONE 0 of the 33 animation classes is a singleton: the Kotlin generator's apiSingletons set (34 names) contains none of them, and all 33 measured C# classes are non-static instance classes. Every entry point in this row is therefore an instance call on a constructed or scene-owned object, unlike the input row's Input/InputMap statics.
+Traceback (most recent call last):
+  File "/Users/brian/projects/MMORPG/godot-kotlin/logs/qoder-parity/p5334-inventory.py", line 910, in <module>
+    enum_value("Animation", "LoopMode", "LOOP_MODE_LINEAR"),
+    ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/brian/projects/MMORPG/godot-kotlin/logs/qoder-parity/p5334-inventory.py", line 892, in enum_value
+    return next(v["value"] for v in e["values"] if v["name"] == constant)
+StopIteration
+INVENTORY_RC=1

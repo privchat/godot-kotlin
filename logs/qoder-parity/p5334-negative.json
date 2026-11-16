@@ -1,0 +1,618 @@
+{
+ "batch": "P5-334",
+ "matrix_row": "1.5",
+ "checks": {
+  "archive_present:p5334-inventory.py": {
+   "ok": true,
+   "detail": "96891"
+  },
+  "archive_present:p5334-inventory.log": {
+   "ok": true,
+   "detail": "101997"
+  },
+  "archive_present:p5334-csharp-face.cs": {
+   "ok": true,
+   "detail": "20786"
+  },
+  "archive_present:p5334-csharp-face.json": {
+   "ok": true,
+   "detail": "514866"
+  },
+  "archive_present:p5334-csharp-face.log": {
+   "ok": true,
+   "detail": "1318"
+  },
+  "archive_present:p5334-csharp-reference.json": {
+   "ok": true,
+   "detail": "45671"
+  },
+  "archive_present:p5334-csharp-reference.log": {
+   "ok": true,
+   "detail": "3522"
+  },
+  "archive_present:p5334-csharp-animation.log": {
+   "ok": true,
+   "detail": "5424"
+  },
+  "archive_present:p5334-AnimationStore-original.cs": {
+   "ok": true,
+   "detail": "59268"
+  },
+  "archive_present:p5334-animation_store-original.kt": {
+   "ok": true,
+   "detail": "56592"
+  },
+  "archive_present:p5334-kt-green.log": {
+   "ok": true,
+   "detail": "9548"
+  },
+  "archive_present:p5334-kt-neg-build.log": {
+   "ok": true,
+   "detail": "63"
+  },
+  "archive_present:p5334-kt-neg-run.log": {
+   "ok": true,
+   "detail": "10620"
+  },
+  "archive_present:p5334-kt-restore-build.log": {
+   "ok": true,
+   "detail": "67"
+  },
+  "archive_present:p5334-kt-restore-run.log": {
+   "ok": true,
+   "detail": "9572"
+  },
+  "archive_present:p5334-cs-neg-build.log": {
+   "ok": true,
+   "detail": "16105"
+  },
+  "archive_present:p5334-cs-neg-run.log": {
+   "ok": true,
+   "detail": "6481"
+  },
+  "archive_present:p5334-cs-restore-build.log": {
+   "ok": true,
+   "detail": "16105"
+  },
+  "archive_present:p5334-cs-restore-run.log": {
+   "ok": true,
+   "detail": "5433"
+  },
+  "inventory_written": {
+   "ok": true,
+   "detail": ""
+  },
+  "face_rc_zero": {
+   "ok": true,
+   "detail": ""
+  },
+  "harness_passed_marker": {
+   "ok": true,
+   "detail": ""
+  },
+  "cs_neg_build_exit0": {
+   "ok": true,
+   "detail": "0"
+  },
+  "cs_neg_build_zero_errors": {
+   "ok": true,
+   "detail": ""
+  },
+  "cs_neg_build_succeeded": {
+   "ok": true,
+   "detail": ""
+  },
+  "cs_neg_run_exit1": {
+   "ok": true,
+   "detail": "1"
+  },
+  "cs_neg_engine_started": {
+   "ok": true,
+   "detail": ""
+  },
+  "cs_neg_begin_printed": {
+   "ok": true,
+   "detail": ""
+  },
+  "cs_neg_exactly_one_fail": {
+   "ok": true,
+   "detail": "1"
+  },
+  "cs_neg_fail_names_resource": {
+   "ok": true,
+   "detail": ""
+  },
+  "cs_neg_fail_keyval_false_in_got": {
+   "ok": true,
+   "detail": ""
+  },
+  "cs_neg_fail_keyval_true_in_want": {
+   "ok": true,
+   "detail": ""
+  },
+  "cs_neg_resource_line_unchanged_from_green": {
+   "ok": true,
+   "detail": "the engine-view RESOURCE line is byte-identical between green and neg; the mutation shows only in FAIL got"
+  },
+  "cs_neg_result_failures1": {
+   "ok": true,
+   "detail": ""
+  },
+  "cs_neg_anim_line_count_17": {
+   "ok": true,
+   "detail": "17"
+  },
+  "cs_neg_crash_free": {
+   "ok": true,
+   "detail": ""
+  },
+  "cs_neg_zero_engine_errors": {
+   "ok": true,
+   "detail": "[]"
+  },
+  "cs_neg_exit_markers_identical_1": {
+   "ok": true,
+   "detail": "['[exit 1]', '[exit 1]']"
+  },
+  "cs_neg_only_addition": {
+   "ok": true,
+   "detail": "untouched=14"
+  },
+  "cs_neg_removed_exactly_one": {
+   "ok": true,
+   "detail": "['ANIM_RESULT failures=0']"
+  },
+  "cs_neg_added_exactly_two": {
+   "ok": true,
+   "detail": "[\"ANIM_FAIL the Animation resource surface differs from the engine's own: got len=true step=true loop=1 tracks=2 type=0 path=Target:position find=1 o1=Target:rotation,Target:position o2=Target:position,Target:rotation o3=Target:rotation,Target:position o4=Target:position,Target:rotation o5=Target:rotation,Target:position enabled=false imported=true keys=2 keyval=false keytime=true trans=true findkey=1 interp=1 wrap=true update=1 aftertime=1 afterkey=0 marker=true at=mid next=mid prev=mid mtime=true names=start,mid color=true names2=mid removed=1 cleared=0 want len=true step=true loop=1 tracks=2 type=0 path=Target:position find=1 o1=Target:rotation,Target:position o2=Target:position,Target:rotation o3=Target:rotation,Target:position o4=Target:position,Target:rotation o5=Target:rotation,Target:position enabled=false imported=true keys=2 keyval=true keytime=true trans=true findkey=1 interp=1 wrap=true update=1 aftertime=1 afterkey=0 marker=true at=mid next=mid prev=mid mtime=true names=start,mid color=true names2=mid removed=1 cleared=0\", 'ANIM_RESULT failures=1']"
+  },
+  "cs_restore_build_exit0": {
+   "ok": true,
+   "detail": "0"
+  },
+  "cs_restore_build_zero_errors": {
+   "ok": true,
+   "detail": ""
+  },
+  "cs_restore_run_exit0": {
+   "ok": true,
+   "detail": "0"
+  },
+  "cs_restore_result_failures0": {
+   "ok": true,
+   "detail": ""
+  },
+  "cs_restore_zero_fail": {
+   "ok": true,
+   "detail": ""
+  },
+  "cs_restore_engine_lines_equal_green": {
+   "ok": true,
+   "detail": "archive minus blank lines minus exit markers == the green engine log, line for line (both sides filtered)"
+  },
+  "cs_restore_exit_markers_identical_0": {
+   "ok": true,
+   "detail": "['[exit 0]', '[exit 0]']"
+  },
+  "cs_restore_prefix_sha": {
+   "ok": true,
+   "detail": "efdc03ed8f347244"
+  },
+  "kt_restore_build_carries_green_digest": {
+   "ok": true,
+   "detail": "f91306ca71eabe7d"
+  },
+  "kt_neg_build_rc0": {
+   "ok": true,
+   "detail": ""
+  },
+  "kt_neg_build_digest_present": {
+   "ok": true,
+   "detail": "47b87a69c73dcf26"
+  },
+  "kt_neg_digest_differs_from_green": {
+   "ok": true,
+   "detail": "47b87a69c73dcf26 vs f91306ca71eabe7d"
+  },
+  "kt_neg_exit1": {
+   "ok": true,
+   "detail": "1"
+  },
+  "kt_neg_engine_started": {
+   "ok": true,
+   "detail": ""
+  },
+  "kt_neg_begin_printed": {
+   "ok": true,
+   "detail": ""
+  },
+  "kt_neg_exactly_one_fail": {
+   "ok": true,
+   "detail": "1"
+  },
+  "kt_neg_fail_text_matches_cs": {
+   "ok": true,
+   "detail": "both sides print the byte-identical assertion line"
+  },
+  "kt_neg_keyval_false_in_got": {
+   "ok": true,
+   "detail": ""
+  },
+  "kt_neg_resource_line_unchanged_from_green": {
+   "ok": true,
+   "detail": "the engine-view RESOURCE line is byte-identical between green and neg; the mutation shows only in FAIL got"
+  },
+  "kt_neg_result_failures1": {
+   "ok": true,
+   "detail": ""
+  },
+  "kt_neg_anim_line_count_17": {
+   "ok": true,
+   "detail": "17"
+  },
+  "kt_neg_crash_free": {
+   "ok": true,
+   "detail": ""
+  },
+  "kt_neg_zero_engine_errors": {
+   "ok": true,
+   "detail": "[]"
+  },
+  "kt_neg_dev_markers_identical_1": {
+   "ok": true,
+   "detail": "['DEVELOPMENT_EXIT_CODE=1', 'DEVELOPMENT_EXIT_CODE=1']"
+  },
+  "kt_neg_only_addition": {
+   "ok": true,
+   "detail": "untouched=14"
+  },
+  "kt_neg_removed_exactly_one": {
+   "ok": true,
+   "detail": "['ANIM_RESULT failures=0']"
+  },
+  "kt_neg_added_exactly_two": {
+   "ok": true,
+   "detail": "[\"ANIM_FAIL the Animation resource surface differs from the engine's own: got len=true step=true loop=1 tracks=2 type=0 path=Target:position find=1 o1=Target:rotation,Target:position o2=Target:position,Target:rotation o3=Target:rotation,Target:position o4=Target:position,Target:rotation o5=Target:rotation,Target:position enabled=false imported=true keys=2 keyval=false keytime=true trans=true findkey=1 interp=1 wrap=true update=1 aftertime=1 afterkey=0 marker=true at=mid next=mid prev=mid mtime=true names=start,mid color=true names2=mid removed=1 cleared=0 want len=true step=true loop=1 tracks=2 type=0 path=Target:position find=1 o1=Target:rotation,Target:position o2=Target:position,Target:rotation o3=Target:rotation,Target:position o4=Target:position,Target:rotation o5=Target:rotation,Target:position enabled=false imported=true keys=2 keyval=true keytime=true trans=true findkey=1 interp=1 wrap=true update=1 aftertime=1 afterkey=0 marker=true at=mid next=mid prev=mid mtime=true names=start,mid color=true names2=mid removed=1 cleared=0\", 'ANIM_RESULT failures=1']"
+  },
+  "kt_green_anim_line_count_16": {
+   "ok": true,
+   "detail": "16"
+  },
+  "kt_green_ledger_present": {
+   "ok": true,
+   "detail": "{'instances_alive': 0, 'script_refs_held': 0, 'pending_release': 0, 'owned_live': 0, 'conn_live': 0, 'conn_handout_live': 0, 'cb_held_live': 0, 'boundary': 0, 'err_invalid_argument': 0}"
+  },
+  "kt_neg_ledger_present": {
+   "ok": true,
+   "detail": "{'instances_alive': 0, 'script_refs_held': 0, 'pending_release': 0, 'owned_live': 0, 'conn_live': 0, 'conn_handout_live': 0, 'cb_held_live': 0, 'boundary': 0, 'err_invalid_argument': 0}"
+  },
+  "kt_neg_ledger_all_zero": {
+   "ok": true,
+   "detail": "{'instances_alive': 0, 'script_refs_held': 0, 'pending_release': 0, 'owned_live': 0, 'conn_live': 0, 'conn_handout_live': 0, 'cb_held_live': 0, 'boundary': 0, 'err_invalid_argument': 0}"
+  },
+  "kt_neg_ledger_equals_green": {
+   "ok": true,
+   "detail": "{'instances_alive': 0, 'script_refs_held': 0, 'pending_release': 0, 'owned_live': 0, 'conn_live': 0, 'conn_handout_live': 0, 'cb_held_live': 0, 'boundary': 0, 'err_invalid_argument': 0} vs {'instances_alive': 0, 'script_refs_held': 0, 'pending_release': 0, 'owned_live': 0, 'conn_live': 0, 'conn_handout_live': 0, 'cb_held_live': 0, 'boundary': 0, 'err_invalid_argument': 0}"
+  },
+  "kt_restore_build_rc0": {
+   "ok": true,
+   "detail": ""
+  },
+  "kt_restore_exit0": {
+   "ok": true,
+   "detail": "0"
+  },
+  "kt_restore_result_failures0": {
+   "ok": true,
+   "detail": ""
+  },
+  "kt_restore_zero_fail": {
+   "ok": true,
+   "detail": ""
+  },
+  "kt_restore_engine_lines_equal_green": {
+   "ok": true,
+   "detail": "archive minus blank lines minus exit markers == the green engine log, line for line (both sides filtered)"
+  },
+  "kt_restore_dev_markers_identical_0": {
+   "ok": true,
+   "detail": "['DEVELOPMENT_EXIT_CODE=0', 'DEVELOPMENT_EXIT_CODE=0']"
+  },
+  "kt_restore_prefix_sha": {
+   "ok": true,
+   "detail": "c3e5a260356b7300"
+  },
+  "kt_restore_ledger_equals_green": {
+   "ok": true,
+   "detail": "{'instances_alive': 0, 'script_refs_held': 0, 'pending_release': 0, 'owned_live': 0, 'conn_live': 0, 'conn_handout_live': 0, 'cb_held_live': 0, 'boundary': 0, 'err_invalid_argument': 0}"
+  },
+  "kt_source_matches_original": {
+   "ok": true,
+   "detail": "56592"
+  },
+  "kt_mirror_matches_source": {
+   "ok": true,
+   "detail": "56592"
+  },
+  "cs_source_matches_original": {
+   "ok": true,
+   "detail": "59268"
+  },
+  "cs_work_matches_source": {
+   "ok": true,
+   "detail": "59268"
+  },
+  "kt_original_set_site_30": {
+   "ok": true,
+   "detail": ""
+  },
+  "kt_original_no_31": {
+   "ok": true,
+   "detail": ""
+  },
+  "cs_original_set_site_30": {
+   "ok": true,
+   "detail": ""
+  },
+  "cs_original_no_31": {
+   "ok": true,
+   "detail": ""
+  },
+  "kt_original_get_params_channel": {
+   "ok": true,
+   "detail": ""
+  },
+  "cs_original_variant_channel": {
+   "ok": true,
+   "detail": ""
+  },
+  "live_deployment_dylib_digest_is_green": {
+   "ok": true,
+   "detail": "f91306ca71eabe7dd0a667eb83ff49da3e698bcb27421d2509a98dc88c99f2ba"
+  },
+  "live_deployment_animation_store_sha_matches_source": {
+   "ok": true,
+   "detail": "deployed scripts entry == sha256 of the restored binding source"
+  },
+  "mirror_deployment_animation_store_sha_matches_source": {
+   "ok": true,
+   "detail": "the test-project mirror deploys the same bytes"
+  },
+  "harness_passed": {
+   "ok": true,
+   "detail": ""
+  },
+  "harness_26_probes": {
+   "ok": true,
+   "detail": "26"
+  },
+  "harness_all_csharp_passed": {
+   "ok": true,
+   "detail": ""
+  },
+  "harness_all_kotlin_passed": {
+   "ok": true,
+   "detail": ""
+  },
+  "harness_no_kotlin_error": {
+   "ok": true,
+   "detail": ""
+  },
+  "harness_animation_probe_present": {
+   "ok": true,
+   "detail": ""
+  },
+  "anim_csharp_exit0": {
+   "ok": true,
+   "detail": "0"
+  },
+  "anim_csharp_result": {
+   "ok": true,
+   "detail": "ANIM_RESULT failures=0"
+  },
+  "anim_same_16": {
+   "ok": true,
+   "detail": "16"
+  },
+  "anim_csharp_only_0": {
+   "ok": true,
+   "detail": ""
+  },
+  "anim_kotlin_only_0": {
+   "ok": true,
+   "detail": ""
+  },
+  "anim_csharp_zero_engine_errors": {
+   "ok": true,
+   "detail": ""
+  },
+  "anim_same_lines_equal_kt_green": {
+   "ok": true,
+   "detail": "harness membership == the Kotlin green run"
+  },
+  "harness_total_same_263": {
+   "ok": true,
+   "detail": "263"
+  },
+  "harness_total_double_path": {
+   "ok": true,
+   "detail": "247 prior (p5333) + 16 animation = 263"
+  },
+  "harness_zero_diff_14": {
+   "ok": true,
+   "detail": "14"
+  },
+  "harness_animation_is_zero_diff": {
+   "ok": true,
+   "detail": ""
+  },
+  "harness_driver_copies_27": {
+   "ok": true,
+   "detail": "27"
+  },
+  "harness_animation_driver_copy": {
+   "ok": true,
+   "detail": "['animation_probe.gd']"
+  },
+  "harness_nuget_offline": {
+   "ok": true,
+   "detail": "['godot.net.sdk', 'godot.sourcegenerators', 'godotsharp', 'godotsharpeditor']"
+  },
+  "harness_build_step_one": {
+   "ok": true,
+   "detail": "1"
+  },
+  "harness_build_exit0": {
+   "ok": true,
+   "detail": "0"
+  },
+  "harness_build_zero_errors": {
+   "ok": true,
+   "detail": "0"
+  },
+  "harness_build_warnings_48": {
+   "ok": true,
+   "detail": "48"
+  },
+  "harness_assembly_sha": {
+   "ok": true,
+   "detail": "749e0a9cac7af01051755c603b500f0c1441b94dea9bb33cb013d59405767fed"
+  },
+  "harness_import_one_step_exit0": {
+   "ok": true,
+   "detail": "[(0, None)]"
+  },
+  "harness_editor_version": {
+   "ok": true,
+   "detail": ""
+  },
+  "harness_editor_codesign0": {
+   "ok": true,
+   "detail": ""
+  },
+  "harness_editor_team": {
+   "ok": true,
+   "detail": ""
+  },
+  "harness_dotnet_sdk": {
+   "ok": true,
+   "detail": "{'path': '/usr/local/share/dotnet/dotnet', 'version': '10.0.403'}"
+  },
+  "harness_json_live_present": {
+   "ok": true,
+   "detail": "45671 B"
+  },
+  "harness_json_live_passed": {
+   "ok": true,
+   "detail": ""
+  },
+  "harness_json_equal_ignoring_seconds": {
+   "ok": true,
+   "detail": "timing fields seconds/csharp_seconds are the only measured variance"
+  },
+  "harness_json_live_assembly_equals_archive": {
+   "ok": true,
+   "detail": "749e0a9cac7af01051755c603b500f0c1441b94dea9bb33cb013d59405767fed"
+  },
+  "harness_json_live_anim_same_16": {
+   "ok": true,
+   "detail": "16"
+  },
+  "dev_probe_registered": {
+   "ok": true,
+   "detail": ""
+  },
+  "dev_release_error_lines_zero": {
+   "ok": true,
+   "detail": ""
+  },
+  "dev_run_scene_registered": {
+   "ok": true,
+   "detail": ""
+  },
+  "harness_script_registered": {
+   "ok": true,
+   "detail": ""
+  },
+  "harness_probe_registered": {
+   "ok": true,
+   "detail": ""
+  },
+  "driver_expectation_cites_engine_source": {
+   "ok": true,
+   "detail": "citations as measured in the driver header and comments"
+  },
+  "driver_fail_mechanism": {
+   "ok": true,
+   "detail": "on mismatch the driver prints a named FAIL line and the result line carries failures=N"
+  },
+  "driver_store_path_is_kt": {
+   "ok": true,
+   "detail": "the harness swaps this one constant to AnimationStore.cs; no cell embeds an absolute id"
+  },
+  "scene_tscn_present": {
+   "ok": true,
+   "detail": "217"
+  },
+  "scene_uid_unique": {
+   "ok": true,
+   "detail": ""
+  },
+  "scene_tscn_staged": {
+   "ok": true,
+   "detail": "test-project/scene/animation_probe.tscn"
+  },
+  "inventory_classes_33": {
+   "ok": true,
+   "detail": ""
+  },
+  "inventory_members_580": {
+   "ok": true,
+   "detail": ""
+  },
+  "inventory_generated_570": {
+   "ok": true,
+   "detail": ""
+  },
+  "inventory_skipped_10": {
+   "ok": true,
+   "detail": ""
+  },
+  "inventory_typed_arrays_6": {
+   "ok": true,
+   "detail": ""
+  },
+  "inventory_packed_4": {
+   "ok": true,
+   "detail": ""
+  },
+  "inventory_compat_41": {
+   "ok": true,
+   "detail": ""
+  },
+  "inventory_extra_overloads_15": {
+   "ok": true,
+   "detail": ""
+  },
+  "inventory_enum_types_27": {
+   "ok": true,
+   "detail": ""
+  },
+  "inventory_enum_suffixes_10": {
+   "ok": true,
+   "detail": ""
+  },
+  "inventory_virtuals_10": {
+   "ok": true,
+   "detail": ""
+  },
+  "inventory_cells_16": {
+   "ok": true,
+   "detail": ""
+  }
+ },
+ "total": 152,
+ "ok": 152,
+ "all_ok": true,
+ "failed": []
+}

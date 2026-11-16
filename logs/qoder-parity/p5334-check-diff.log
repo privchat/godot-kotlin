@@ -1,0 +1,30 @@
+lines p5334 178 p5333 177
+removed 22 added 23
+--- removed NOT deploy ---
+'verify-scene-uids: 103 committed scenes carry their own uid and a unique_id on every node (guard refused a uid-less scene and an id-less node)'
+--- added NOT deploy ---
+'animation-probe: passed'
+'verify-scene-uids: 104 committed scenes carry their own uid and a unique_id on every node (guard refused a uid-less scene and an id-less node)'
+--- deploy digests removed --- Counter({'e084a521e70babb8': 18, 'dc91f7a353eb4d1a': 1, 'dadb4e386c762331': 1, 'f6d959df21b1bc7f': 1})
+--- deploy digests added --- Counter({'f91306ca71eabe7d': 18, 'bd9625c56c6c4171': 1, '075d159681bff5cb': 1, 'd466981c7f4217f4': 1})
+pos_same 57
+passed 104 103 distinct 101 100
+added names ['animation-probe'] lost []
+cross 100
+# measured ': passed' marker shapes (the endswith reading undercounts by the annotated ones)
+p5334 lines 178 markers 104 endswith 98 distinct 101
+  annotated: path-lifecycle-added: passed (res://scripts/tmp_path_life_a.kt=TmpPathLife;res://scripts/tmp_path_life_b.kt=-)
+  annotated: path-lifecycle-renamed: passed (res://scripts/tmp_path_life_a.kt=-;res://scripts/tmp_path_life_b.kt=TmpPathLife)
+  annotated: path-lifecycle-deleted: passed (res://scripts/tmp_path_life_a.kt=-;res://scripts/tmp_path_life_b.kt=-)
+  annotated: editor-hot-reload: passed (tool instance on the rebuilt code with its edit, placeholder edit kept, unchanged focus-in di
+  annotated: debugger-break: passed (breakpoint at break_store.kt:16, step through :17/:18 into kotlin_inner:22; body-line breakpoint
+  annotated: owner-debug: passed (top-level mv shape=owned; nested fr0/fr1 labels + expression, WeakRef dies with inner; siGet/siSet/
+p5333 lines 177 markers 103 endswith 97 distinct 100
+  annotated: path-lifecycle-added: passed (res://scripts/tmp_path_life_a.kt=TmpPathLife;res://scripts/tmp_path_life_b.kt=-)
+  annotated: path-lifecycle-renamed: passed (res://scripts/tmp_path_life_a.kt=-;res://scripts/tmp_path_life_b.kt=TmpPathLife)
+  annotated: path-lifecycle-deleted: passed (res://scripts/tmp_path_life_a.kt=-;res://scripts/tmp_path_life_b.kt=-)
+  annotated: editor-hot-reload: passed (tool instance on the rebuilt code with its edit, placeholder edit kept, unchanged focus-in di
+  annotated: debugger-break: passed (breakpoint at break_store.kt:16, step through :17/:18 into kotlin_inner:22; body-line breakpoint
+  annotated: owner-debug: passed (top-level mv shape=owned; nested fr0/fr1 labels + expression, WeakRef dies with inner; siGet/siSet/
+MARKERS_RC=0
+MARKERS_RC=0

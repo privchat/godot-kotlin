@@ -8912,6 +8912,17 @@ PROBES = {
     # HashMap insertion (hash_map.h:572-580) satisfies their ERR_FAIL_COND_V (input.cpp:2408-2416), every other
     # missing-device query is silent by construction, and no InputMap call names a missing action.
     "input_probe": "INPUT_RESULT failures=0",
+    # P5-334 (matrix 1.5): the animation parity cell, shared with the official C# reference run. Fourteen cells over
+    # the 33-class animation family (30 Animation* + AnimatedSprite2D/3D + SpriteFrames; 580 members, 570 generated,
+    # 10 skipped virtuals) and zero refusals asked for: every track readback is captured BEFORE the destructive tail
+    # (remove_track(0) invalidates index 1 — ERR_FAIL_UNSIGNED_INDEX_V at animation.cpp:1042 prints "Index (uint32_t)
+    # p_track = 1 is out of bounds"), the autoplay readback uses a detached AnimationPlayer that is never added to the
+    # tree (set_autoplay WARN_PRINTs "Setting autoplay after the node has been added to the scene has no effect." —
+    # animation_player.cpp:784-789), BlendSpace2D names every blend point (WARN_PRINT_ED at
+    # animation_blend_space_2d.cpp:75) and sets auto_triangles=false before add_triangle, and each cell frees its own
+    # rig so Godot never auto-renames a second "Target"/"Player"/"Tree". Measured silent in
+    # logs/qoder-parity/p5334-preflight.log.
+    "animation_probe": "ANIM_RESULT failures=0",
     # P5-20 (matrix 6.11c): bound arguments reach Kotlin methods and closures, deferred and after the receiver died.
     "bind_probe": "BIND_RESULT failures=0",
     # P5-26 (matrix 1.5/1.6): a physics ray query (Dictionary answer) and a sprite animation, driven from Kotlin.
@@ -9119,6 +9130,11 @@ RELEASE_ERROR_LINES = {
     # so the two ERR_FAIL_COND_V getters (input.cpp:2408-2416) never fire. None of the cells' engine calls is
     # `#ifdef DEBUG_ENABLED`-gated wording, so the debug and release variants print the same silence.
     "input_probe": 0,
+    # P5-334 (matrix 1.5): zero, by construction — the driver asks for no refusal, and the debug pre-flight printed
+    # no engine ERROR or WARNING line at all (logs/qoder-parity/p5334-preflight.log, 14 ANIM_FAIL against the stub
+    # store and nothing else). With no diagnostic wording emitted there is nothing for `#ifdef DEBUG_ENABLED` to
+    # gate, so the release variant prints the same silence.
+    "animation_probe": 0,
     "bind_probe": 4,
     "query_probe": 0,
     "stress_probe": 0,
@@ -10607,6 +10623,8 @@ def main():
         run_scene("threaded_probe", "threaded-probe", expected="THR_RESULT failures=0")
         # P5-333 (matrix 1.8): the input parity cell, shared with the official C# reference run.
         run_scene("input_probe", "input-probe", expected="INPUT_RESULT failures=0")
+        # P5-334 (matrix 1.5): the animation parity cell, shared with the official C# reference run.
+        run_scene("animation_probe", "animation-probe", expected="ANIM_RESULT failures=0")
         run_scene("bind_probe", "bind-probe", expected="BIND_RESULT failures=0")
         run_scene("query_probe", "query-probe", expected="QUERY_RESULT failures=0")
         # P2-12: user code that leaves its own KotlinFormatLoader registered must not crash shutdown. The binding

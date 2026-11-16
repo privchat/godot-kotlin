@@ -1,0 +1,51 @@
+[godot-kotlin] entry ok, godot=Godot Engine v4.8.beta2.official
+Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
+
+[godot-kotlin] abi witness: ObjectID=8 CaretInfo=40 variant=24 slot=32 real_t=float
+[godot-kotlin] registered NativeHello
+[godot-kotlin] registered NativeNode2D : Node2D
+[godot-kotlin] registered NativeCounter : RefCounted
+[godot-kotlin] registered NativeSprite : Sprite2D
+[godot-kotlin] registered KotlinScriptLanguage : ScriptLanguageExtension
+[godot-kotlin] language registered as 'Kotlin' (extension 'kt')
+[godot-kotlin] registered KotlinScript : ScriptExtension
+[godot-kotlin] KotlinScript registered (parent ScriptExtension), base script probe unavailable
+[godot-kotlin] registered KotlinFormatLoader : ResourceFormatLoader
+[godot-kotlin] KotlinFormatLoader registered (parent ResourceFormatLoader)
+[godot-kotlin] registered KotlinFormatSaver : ResourceFormatSaver
+[godot-kotlin] automatic Kotlin resource loader started
+S4_BEGIN
+S4 libadd=0
+S4 pb node=walk playing=true pos=0.0 len=2.0 travel=[] fadelen=0.0 fadepos=0.0 fadelength=0.0 fadeposition=0.0 fadenode= target=(0.0, 0.0)
+S4 travel path=[]
+S4 after travel node=walk pos=0.5 len=2.0 travel=[&"idle"]
+S4 stopped playing=true node=walk
+S4 restart pos=0.75 treeparam=0.75
+S4 filters type=0 []
+S4 na filters=["Target:position"] typeof=4 filtered=true
+S4 os in=0.25 out=0.5 mix=0 auto=true delay=1.0 rand=0.5 break=true abort=true setin=0.25
+S4 tr count=2 xfade=0.25 reset=true auto=true break=true self=false
+S4 smt xfade=0.25 prio=2 switch=2 advance=2 cond=go expr=x > 1 break=true reset=false
+S4 markers names=["start", "mid"] at=mid next=mid prev=mid time=1.0 color=(1.0, 0.0, 0.0, 1.0) has=true
+S4 markers after=["mid"]
+S4 bezier val=5.0 in=(-0.25, 0.0) out=(0.25, 0.0) keyval=10.0
+S4 rot=(0, 0, 0.707107, 0.707107)
+S4 scale=(2.0, 2.0, 2.0)
+S4 blendshape=0.5
+S4 pos=(5.0, 10.0, 15.0) tracks=5 type=1
+S4 sf names=["default", "run"] speed=8.0 frames=1 dur=0.5 tex=true loop=true mode=1 anims=[{ "name": &"default", "speed": 5.0, "loop": 1, "frames": [] }, { "name": &"run", "speed": 8.0, "loop": 1, "frames": [{ "texture": ():<ImageTexture#-9223372008937486833>, "duration": 0.5 }] }]
+S4 sf setframe dur=0.25
+S4 sf dup names=["copy2", "default", "run"]
+S4 sf after names=["default", "run"] frames=1
+S4 sp2 playing=true frame=0 speed=2.0 progress=0.0 centered=false offset=(1.0, 2.0) flip=true autoplay=
+S4 sp2 setfp frame=0 progress=0.5
+S4 sp2 paused=false
+S4 sp2 stopped=false
+S4 sp3 class=AnimatedSprite3D anim=run playing=true frame=0 speed=1.0
+S4 sf clearall=1
+S4_END
+[godot-kotlin] automatic Kotlin resource loader stopped: created=1 freed=1
+[godot-kotlin] Kotlin resource savers at shutdown: created=0 freed=0 reclaimed=0
+[godot-kotlin] script counters: created=0 freed=0 recreated=0 instance_create=0 instance_create_fail=0 base_refused=0 instance_free=0 notification=0 ready=0 user_notification=0 user_notification_fail=0 last_notification=-1 has_method=0 call=0 ref_inc=0 ref_dec=0 to_string=0 owner=0 script=0 language=0 base_calls=0 base_sets=0 lang_virtual=0 base_live=0 table_hits=0 table_miss=0 hits= miss_names= arg_reads=0 dispatch_error=0 instances_alive=0 err_invalid_method=0 err_invalid_argument=0 err_too_few=0 err_too_many=0 boundary=0 boundary_sites= script_refs_held=0 script_refs_destroyed=0 script_ref_fails=0 base_script_gone=0 refcount[ref_take=0 ref_take_fail=0 ref_release=1 ref_destroy=1 pending_release=0 ref_bind_fail=0] owned[owned_open=0 owned_released=0 owned_dropped_on_free=0 owned_gone=0 owned_live=0] conn[conn_created=0 conn_open=0 conn_disconnected=0 conn_dropped_on_free=0 conn_refused_connect=0 conn_live=0 conn_calls=0 conn_miss=0 conn_dead_owner=0 conn_bad_arg=0 conn_engine_freed=0 conn_bind_fail=0 conn_handouts=0 conn_handout_drops=0 conn_handout_live=0 conn_slot_bad=0 cb_held=0 cb_held_drops=0 cb_hold_fail=0 cb_held_live=0 cb_borrowed=0 cb_invoke=0 cb_invoke_fail=0 cb_stale=0 cb_elem_copies=0 cb_elem_drops=0 cb_elem_live=0] ref_empty=0 ref_hit=0 prop_set=0 prop_get=0 prop_list=0 prop_free=0 prop_type=0 prop_validate=0 can_revert=0 get_revert=0 prop_miss=0 prop_set_ok=0 prop_set_fail=0 prop_get_ok=0 prop_get_fail=0 method_get_ok=0 method_get_fail=0 signal_get_ok=0 signal_get_fail=0 arity_ok=0 arity_miss=0 arity_ambiguous=0 nil_args=0 new_ok=0 new_fail=0 api_owned_return=0 defaults_applied=0 variant_longs=3 slot_alloc=107 slot_destroyed=107 slot_destroy_skipped=0 slot_destroy_repeat=0 slot_return_carved=3 slot_return_unconstructed=0 props= method_list=0 method_free=0 signal_list=0 signal_appended=0 has_signal=0 has_signal_true=0 container_fail=0 name_fail=0 obj_gone=0 typed_array_fail=0 typed_dict_fail=0 prop_get_dead=0 prop_lease_fail=0 prop_reconcile_take=0 prop_reconcile_drop=0 prop_reconcile_fail=0 prop_reconcile_skip=0 prop_write_take=0 prop_write_release=0 prop_write_detached=0 prop_settle_changed=0 prop_container_take=0 prop_container_release=0 prop_container_attach=0 prop_container_detach=0 prop_container_raw=0 prop_container_unheld=0 prop_take_dead=0 prop_write_raw_refused=0 sig_emits=0 sig_emit_refused=0 sig_emit_quiet=0 sig_emit_handler_failed=0 user_prop_fallback=0 user_prop_fallback_miss=0 sig_emit_deferred=0 sig_reads=0 sig_arg_refused=0 script_methods=0 script_methods_appended=0 null_instance=0 last_create_error=-1 unbound=0 api_call_refused=0 api_call_arity_refused=0 api_editor_refused=0 bind_ok=0 bind_miss=0 bind_miss_names=
+[godot-kotlin] language counters: name=Kotlin type=KotlinScript ext=kt alt=false init=1 finish=1 frame=1 thread_enter=0 thread_exit=0 name_calls=1 type_calls=1 ext_calls=1 null_instance=0 register_error=0 unregister_error=-1 second_unregister=-1
+[godot-kotlin] unregister_script_language returned 0

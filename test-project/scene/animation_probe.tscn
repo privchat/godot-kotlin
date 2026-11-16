@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3 uid="uid://anim5334"]
+
+[ext_resource type="Script" path="res://scene/animation_probe.gd" id="1"]
+
+[node name="AnimationProbe" type="Node" unique_id=1755334321]
+script = ExtResource("1")

@@ -1,0 +1,107 @@
+P5334_DUMP path=/Users/brian/projects/MMORPG/godot-kotlin/godot-api/4.8-beta2/extension_api.json bytes=7115491 sha256=f44ba46a874368b716dd7c713ffccec27afaa2dbaaf6b32b625c309524a730ba
+P5334_REPORT path=/Users/brian/projects/MMORPG/godot-kotlin/logs/qoder-parity/p5333-coverage-after.json bytes=6215286 sha256=d68dff67460ee225359b3475a12dc3156d90824972b68392a40fb3ba143a8afc
+P5334_REPORT_WORKTREE /Users/brian/projects/MMORPG/godot-kotlin/logs/development/api-coverage.json bytes=6271678 sha256=ea6f00ef5217911b85b531789f8e93ca33e502f8741177d695f0452b368dcee4 same_as_archived=False
+P5334_DUMP classes=1069 builtin=38 global_enums=22
+P5334_FACE path=/Users/brian/projects/MMORPG/godot-kotlin/logs/qoder-parity/p5334-csharp-face.json bytes=514866 sha256=b1fbc8757654a5a06ffcfeac74a7a3c94a2772f9f940da639d68120029b12d50
+P5334_FACE assembly=GodotSharp version=4.8.0.0 bytes=6157824 sha256=a1b43d53b1fe0279234a5a83cff4348b95d0cd483131c8a0ca17f049da28f03c mvid=e085b2e7-7cee-4647-a3c0-2ae9fa002efb typedefs=5306
+P5334_FACE source=/Users/brian/projects/MMORPG/godot-kotlin-csharp-work/editor/Godot_mono.app/Contents/Resources/GodotSharp/Api/Release/GodotSharp.dll (the locked 4.8-beta2 mono editor's own GodotSharp/Api/Release assembly; read offline with System.Reflection.Metadata — no engine run, no NuGet, no project build)
+P5334_FAMILY classes=33 (30 Animation* + AnimatedSprite2D + AnimatedSprite3D + SpriteFrames)
+P5334_DENOM class inherits methods properties enums | report generated coveredByProperty skipped
+P5334_DENOM AnimatedSprite2D Node2D 27 10 0 | 37 0 0
+P5334_DENOM AnimatedSprite3D SpriteBase3D 19 6 0 | 25 0 0
+P5334_DENOM Animation Resource 85 4 6 | 89 0 0
+P5334_DENOM AnimationLibrary Resource 7 0 0 | 7 0 0
+P5334_DENOM AnimationMixer Node 41 10 3 | 50 0 1
+P5334_DENOM AnimationNode Resource 25 2 1 | 19 0 8
+P5334_DENOM AnimationNodeAdd2 AnimationNodeSync 0 0 0 | 0 0 0
+P5334_DENOM AnimationNodeAdd3 AnimationNodeSync 0 0 0 | 0 0 0
+P5334_DENOM AnimationNodeAnimation AnimationRootNode 16 8 1 | 24 0 0
+P5334_DENOM AnimationNodeBlend2 AnimationNodeSync 0 0 0 | 0 0 0
+P5334_DENOM AnimationNodeBlend3 AnimationNodeSync 0 0 0 | 0 0 0
+P5334_DENOM AnimationNodeBlendSpace1D AnimationRootNode 27 8 2 | 35 0 0
+P5334_DENOM AnimationNodeBlendSpace2D AnimationRootNode 35 10 2 | 45 0 0
+P5334_DENOM AnimationNodeBlendTree AnimationRootNode 12 1 0 | 13 0 0
+P5334_DENOM AnimationNodeExtension AnimationNode 3 0 0 | 2 0 1
+P5334_DENOM AnimationNodeObserver Resource 0 0 0 | 0 0 0
+P5334_DENOM AnimationNodeObserverBlendSpace AnimationNodeObserver 0 0 0 | 0 0 0
+P5334_DENOM AnimationNodeObserverOneShot AnimationNodeObserver 0 0 0 | 0 0 0
+P5334_DENOM AnimationNodeObserverTransition AnimationNodeObserver 0 0 0 | 0 0 0
+P5334_DENOM AnimationNodeOneShot AnimationNodeSync 20 10 2 | 30 0 0
+P5334_DENOM AnimationNodeOutput AnimationNode 0 0 0 | 0 0 0
+P5334_DENOM AnimationNodeStateMachine AnimationRootNode 26 3 1 | 29 0 0
+P5334_DENOM AnimationNodeStateMachinePlayback Resource 14 0 0 | 14 0 0
+P5334_DENOM AnimationNodeStateMachineTransition Resource 18 9 2 | 27 0 0
+P5334_DENOM AnimationNodeSub2 AnimationNodeSync 0 0 0 | 0 0 0
+P5334_DENOM AnimationNodeSync AnimationNode 2 1 0 | 3 0 0
+P5334_DENOM AnimationNodeTimeScale AnimationNode 0 0 0 | 0 0 0
+P5334_DENOM AnimationNodeTimeSeek AnimationNode 2 1 0 | 3 0 0
+P5334_DENOM AnimationNodeTransition AnimationNodeSync 13 4 0 | 17 0 0
+P5334_DENOM AnimationPlayer AnimationMixer 56 13 2 | 69 0 0
+P5334_DENOM AnimationRootNode AnimationNode 0 0 0 | 0 0 0
+P5334_DENOM AnimationTree AnimationMixer 8 3 1 | 11 0 0
+P5334_DENOM SpriteFrames Resource 20 1 1 | 21 0 0
+P5334_TOTALS {"coveredByProperty": 0, "enums": 24, "generated": 570, "methods": 476, "properties": 104, "skipped": 10}
+P5334_TWEEN_EXCLUDED classes=8 AwaitTweener, CallbackTweener, IntervalTweener, MethodTweener, PropertyTweener, SubtweenTweener, Tween, Tweener
+P5334_TWEEN_EXCLUDED_TOTALS {"coveredByProperty": 0, "enums": 4, "generated": 41, "methods": 41, "properties": 0, "skipped": 0}
+P5334_TWEEN_EXCLUDED_NOTE the Tween family's 41 members (41 methods, all generated, 0 skipped) are NOT in this row's denominator; tweening is a separate capability. Its four nested enums are still measured in §4 because AnimationMixer.capture's arguments reach Tween.TransitionType / Tween.EaseType — excluding members does not exclude types. All 8 Tween-family classes ARE present in the coverage report, so the exclusion is a scoping decision, not a coverage hole.
+P5334_SKIPPED 10 of 580 members across the 33 animation classes:
+P5334_SKIPPED AnimationMixer._post_process_key_value (method) status=skipped reason=virtual (an override, not a call)
+P5334_SKIPPED   signature=method AnimationMixer._post_process_key_value(Animation animation, int track, Variant value, int object_id, int object_sub_idx): Variant #2716908335 [const,virtual] kotlin=None
+P5334_SKIPPED AnimationNode._get_caption (method) status=skipped reason=virtual (an override, not a call)
+P5334_SKIPPED   signature=method AnimationNode._get_caption(): String #201670096 [const,virtual] kotlin=None
+P5334_SKIPPED AnimationNode._get_child_by_name (method) status=skipped reason=virtual (an override, not a call)
+P5334_SKIPPED   signature=method AnimationNode._get_child_by_name(StringName name): AnimationNode #625644256 [const,virtual] kotlin=None
+P5334_SKIPPED AnimationNode._get_child_nodes (method) status=skipped reason=virtual (an override, not a call)
+P5334_SKIPPED   signature=method AnimationNode._get_child_nodes(): Dictionary #3102165223 [const,virtual] kotlin=None
+P5334_SKIPPED AnimationNode._get_parameter_default_value (method) status=skipped reason=virtual (an override, not a call)
+P5334_SKIPPED   signature=method AnimationNode._get_parameter_default_value(StringName parameter): Variant #2760726917 [const,virtual] kotlin=None
+P5334_SKIPPED AnimationNode._get_parameter_list (method) status=skipped reason=virtual (an override, not a call)
+P5334_SKIPPED   signature=method AnimationNode._get_parameter_list(): Array #3995934104 [const,virtual] kotlin=None
+P5334_SKIPPED AnimationNode._has_filter (method) status=skipped reason=virtual (an override, not a call)
+P5334_SKIPPED   signature=method AnimationNode._has_filter(): bool #36873697 [const,virtual] kotlin=None
+P5334_SKIPPED AnimationNode._is_parameter_read_only (method) status=skipped reason=virtual (an override, not a call)
+P5334_SKIPPED   signature=method AnimationNode._is_parameter_read_only(StringName parameter): bool #2619796661 [const,virtual] kotlin=None
+P5334_SKIPPED AnimationNode._process (method) status=skipped reason=virtual (an override, not a call)
+P5334_SKIPPED   signature=method AnimationNode._process(float time, bool seek, bool is_external_seeking, bool test_only): float #2139827523 [virtual] kotlin=None
+P5334_SKIPPED AnimationNodeExtension._process_animation_node (method) status=skipped reason=virtual (an override, not a call)
+P5334_SKIPPED   signature=method AnimationNodeExtension._process_animation_node(PackedFloat64Array playback_info, bool test_only): PackedFloat32Array #912931771 [virtual] kotlin=None
+P5334_SKIPPED_KIND all 10 are methods refused as virtuals; 0 properties are skipped and 0 accessors are folded into a property in this family (coveredByProperty=0), unlike the input family
+P5334_EMIT AnimatedSprite2D open class AnimatedSprite2D : Node2D() { funs=27 props=10 lines=187
+P5334_EMIT AnimatedSprite3D open class AnimatedSprite3D : SpriteBase3D() { funs=19 props=6 lines=135
+P5334_EMIT Animation open class Animation : Resource() { funs=85 props=4 lines=458
+P5334_EMIT AnimationLibrary open class AnimationLibrary : Resource() { funs=7 props=0 lines=57
+P5334_EMIT AnimationMixer open class AnimationMixer : Node() { funs=40 props=10 lines=268
+P5334_EMIT AnimationNode open class AnimationNode : Resource() { funs=17 props=2 lines=118
+P5334_EMIT AnimationNodeAdd2 open class AnimationNodeAdd2 : AnimationNodeSync() { funs=0 props=0 lines=29
+P5334_EMIT AnimationNodeAdd3 open class AnimationNodeAdd3 : AnimationNodeSync() { funs=0 props=0 lines=29
+P5334_EMIT AnimationNodeAnimation open class AnimationNodeAnimation : AnimationRootNode() { funs=16 props=8 lines=142
+P5334_EMIT AnimationNodeBlend2 open class AnimationNodeBlend2 : AnimationNodeSync() { funs=0 props=0 lines=29
+P5334_EMIT AnimationNodeBlend3 open class AnimationNodeBlend3 : AnimationNodeSync() { funs=0 props=0 lines=29
+P5334_EMIT AnimationNodeBlendSpace1D open class AnimationNodeBlendSpace1D : AnimationRootNode() { funs=27 props=8 lines=198
+P5334_EMIT AnimationNodeBlendSpace2D open class AnimationNodeBlendSpace2D : AnimationRootNode() { funs=35 props=10 lines=240
+P5334_EMIT AnimationNodeBlendTree open class AnimationNodeBlendTree : AnimationRootNode() { funs=12 props=1 lines=82
+P5334_EMIT AnimationNodeExtension open class AnimationNodeExtension : AnimationNode() { funs=0 props=0 lines=37
+P5334_EMIT AnimationNodeObserver open class AnimationNodeObserver : Resource() { funs=0 props=0 lines=29
+P5334_EMIT AnimationNodeObserverBlendSpace open class AnimationNodeObserverBlendSpace : AnimationNodeObserver() { funs=0 props=0 lines=29
+P5334_EMIT AnimationNodeObserverOneShot open class AnimationNodeObserverOneShot : AnimationNodeObserver() { funs=0 props=0 lines=29
+P5334_EMIT AnimationNodeObserverTransition open class AnimationNodeObserverTransition : AnimationNodeObserver() { funs=0 props=0 lines=29
+P5334_EMIT AnimationNodeOneShot open class AnimationNodeOneShot : AnimationNodeSync() { funs=20 props=10 lines=179
+P5334_EMIT AnimationNodeOutput open class AnimationNodeOutput : AnimationNode() { funs=0 props=0 lines=29
+P5334_EMIT AnimationNodeStateMachine open class AnimationNodeStateMachine : AnimationRootNode() { funs=26 props=3 lines=158
+P5334_EMIT AnimationNodeStateMachinePlayback open class AnimationNodeStateMachinePlayback : Resource() { funs=14 props=0 lines=85
+P5334_EMIT AnimationNodeStateMachineTransition open class AnimationNodeStateMachineTransition : Resource() { funs=18 props=9 lines=166
+P5334_EMIT AnimationNodeSub2 open class AnimationNodeSub2 : AnimationNodeSync() { funs=0 props=0 lines=29
+P5334_EMIT AnimationNodeSync open class AnimationNodeSync : AnimationNode() { funs=2 props=1 lines=42
+P5334_EMIT AnimationNodeTimeScale open class AnimationNodeTimeScale : AnimationNode() { funs=0 props=0 lines=29
+P5334_EMIT AnimationNodeTimeSeek open class AnimationNodeTimeSeek : AnimationNode() { funs=2 props=1 lines=42
+P5334_EMIT AnimationNodeTransition open class AnimationNodeTransition : AnimationNodeSync() { funs=13 props=4 lines=101
+P5334_EMIT AnimationPlayer open class AnimationPlayer : AnimationMixer() { funs=56 props=13 lines=335
+P5334_EMIT AnimationRootNode open class AnimationRootNode : AnimationNode() { funs=0 props=0 lines=29
+P5334_EMIT AnimationTree open class AnimationTree : AnimationMixer() { funs=8 props=3 lines=86
+P5334_EMIT SpriteFrames open class SpriteFrames : Resource() { funs=20 props=1 lines=124
+Traceback (most recent call last):
+  File "/Users/brian/projects/MMORPG/godot-kotlin/logs/qoder-parity/p5334-inventory.py", line 277, in <module>
+    assert not mismatch, mismatch[:10]
+           ^^^^^^^^^^^^
+AssertionError: [('AnimationNodeExtension', 'method', 'get_remaining_time', 'fun AnimationNodeExtension.getRemainingTime(nodeInfo: List<Double>, breakLoop: Boolean): Double', 'getRemainingTime'), ('AnimationNodeExtension', 'method', 'is_looping', 'fun AnimationNodeExtension.isLooping(nodeInfo: List<Double>): Boolean', 'isLooping')]
+INVENTORY_RC=1

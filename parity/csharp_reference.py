@@ -71,6 +71,7 @@ SCRIPTS = {
     "fileio_store": "FileioStore",
     "threaded_store": "ThreadedStore",
     "input_store": "InputStore",
+    "animation_store": "AnimationStore",
 }
 # driver scene, Kotlin log name, printed-line prefix, quit-after frames (the values dev.py check uses)
 PROBES = [
@@ -374,6 +375,33 @@ PROBES = [
     # release edge is a duplicate(); GUI presses need push_input(e, true) (viewport.cpp:3520-3584). Zero refusals
     # asked for; every engine-owned value is handed IN by the GDScript twin.
     ("input_probe", "input-probe", "INPUT_", 600),
+    # P5-334 (matrix 1.5): the animation parity cell over the 33-class animation family (30 Animation* +
+    # AnimatedSprite2D/3D + SpriteFrames; 580 members, 570 generated, 10 skipped). The C# generation mechanism is
+    # MEASURED from the shipped GodotSharp.dll (offline metadata reader, logs/qoder-parity/p5334-csharp-face.json)
+    # and cited against the peer checkout's bindings_generator.cpp: ten enum TYPES take an `Enum` suffix because
+    # the PascalCase name collides with a property of the same name (:4351-4357) — Animation.LoopModeEnum,
+    # AnimationNodeAnimation.PlayModeEnum, BlendSpace1D/2D.BlendModeEnum+SyncModeEnum, OneShot.MixModeEnum,
+    # StateMachine.StateMachineTypeEnum, Transition.SwitchModeEnum+AdvanceModeEnum; the other 17 keep the bare name.
+    # Six typedarray::StringName answers become Array<StringName> (:4095-4097, :4794) where Kotlin still emits
+    # List<Any?> — the P5-332(b) gap, witnessed six times by this row; four packed answers become string[]/float[]
+    # (:4979). Scalar widths come from the dump's meta (:3697-3757), so FOUR of the eight probed slots narrow to
+    # float in C# (Animation.Step, track_get_key_transition, AnimationPlayer.SpeedScale/GetPlayingSpeed) and four
+    # keep Kotlin's Double width. AnimationNodeExtension's two statics become `public static` plus a
+    # ReadOnlySpan<float> overload (:2393-2405, :4959-4975); 41 compat-carrying methods give C# 15 extra overloads,
+    # four of them same-arity type pairs (SetCurrentAnimation/SetAssignedAnimation/SetAutoplay StringName vs string,
+    # SetTreeRoot AnimationRootNode vs AnimationNode). The row's NAMED GAP: all ten skipped virtuals are
+    # `public virtual` + `return default;` in C# (:3090-3092, :3104-3113) and emitted NOWHERE in Kotlin, so
+    # kotlin_virtual compares only the engine's REGISTRATION predicates (has_method false, listed once, flags
+    # 12/8/136) which both languages can reach. Headless engine facts the driver orders around: track_move_up(p)
+    # swaps with p+1 and track_move_down(p) with p-1 (animation.cpp:4020-4060) — the opposite of the intuitive
+    # reading; every track readback is captured BEFORE remove_track/clear (ERR_FAIL_UNSIGNED_INDEX_V at
+    # animation.cpp:1042); Animation.clear() also resets length and loop_mode; BlendTree's built-in "output" node
+    # makes get_node_list() return anim,output (animation_blend_tree.cpp:1545); set_autoplay WARNs on a tree-resident
+    # player (animation_player.cpp:784-789) so the readback uses a detached one; BlendSpace2D names every point
+    # (animation_blend_space_2d.cpp:75) and sets auto_triangles=false before add_triangle; the extension statics
+    # ERR_FAIL unless node_info has exactly six floats (animation_node_extension.cpp:48-77). Zero refusals asked
+    # for; every engine-computed float is handed IN by the GDScript twin and answered with a boolean.
+    ("animation_probe", "animation-probe", "ANIM_", 600),
 ]
 EXTRA_SCENES = ["room_a.tscn", "room_b.tscn"]
 
