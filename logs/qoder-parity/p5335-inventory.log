@@ -1,0 +1,402 @@
+{
+ "family": 29,
+ "dump_sha": "f44ba46a874368b7",
+ "report_sha": "d68dff67460ee225",
+ "face_sha": "bca6bc0ea4fca980",
+ "signals_total": 34,
+ "signals_by_class": {
+  "Area2D": 8,
+  "Area3D": 8,
+  "CollisionObject2D": 5,
+  "CollisionObject3D": 3,
+  "RigidBody2D": 5,
+  "RigidBody3D": 5
+ },
+ "signal_arg_types": {
+  "RID": 12,
+  "Node2D": 4,
+  "int": 28,
+  "Area2D": 4,
+  "Node3D": 4,
+  "Area3D": 4,
+  "Node": 10,
+  "InputEvent": 2,
+  "Vector3": 2
+ },
+ "body_entered_decl": [
+  "Area2D",
+  "Area3D",
+  "RigidBody2D",
+  "RigidBody3D"
+ ],
+ "body_entered_args": {
+  "Area2D": [
+   [
+    "Node2D",
+    "body"
+   ]
+  ],
+  "Area3D": [
+   [
+    "Node3D",
+    "body"
+   ]
+  ],
+  "RigidBody2D": [
+   [
+    "Node",
+    "body"
+   ]
+  ],
+  "RigidBody3D": [
+   [
+    "Node",
+    "body"
+   ]
+  ]
+ },
+ "kotlin_status": {
+  "generated": 951,
+  "skipped": 108
+ },
+ "kotlin_members_total": 1059,
+ "kotlin_skipped": [
+  "CollisionObject2D._input_event",
+  "CollisionObject2D._mouse_enter",
+  "CollisionObject2D._mouse_exit",
+  "CollisionObject2D._mouse_shape_enter",
+  "CollisionObject2D._mouse_shape_exit",
+  "CollisionObject3D._input_event",
+  "CollisionObject3D._mouse_enter",
+  "CollisionObject3D._mouse_exit",
+  "PhysicsDirectBodyState2DExtension._add_constant_central_force",
+  "PhysicsDirectBodyState2DExtension._add_constant_force",
+  "PhysicsDirectBodyState2DExtension._add_constant_torque",
+  "PhysicsDirectBodyState2DExtension._apply_central_force",
+  "PhysicsDirectBodyState2DExtension._apply_central_impulse",
+  "PhysicsDirectBodyState2DExtension._apply_force",
+  "PhysicsDirectBodyState2DExtension._apply_impulse",
+  "PhysicsDirectBodyState2DExtension._apply_torque",
+  "PhysicsDirectBodyState2DExtension._apply_torque_impulse",
+  "PhysicsDirectBodyState2DExtension._get_angular_velocity",
+  "PhysicsDirectBodyState2DExtension._get_center_of_mass",
+  "PhysicsDirectBodyState2DExtension._get_center_of_mass_local",
+  "PhysicsDirectBodyState2DExtension._get_collision_layer",
+  "PhysicsDirectBodyState2DExtension._get_collision_mask",
+  "PhysicsDirectBodyState2DExtension._get_constant_force",
+  "PhysicsDirectBodyState2DExtension._get_constant_torque",
+  "PhysicsDirectBodyState2DExtension._get_contact_collider",
+  "PhysicsDirectBodyState2DExtension._get_contact_collider_id",
+  "PhysicsDirectBodyState2DExtension._get_contact_collider_object",
+  "PhysicsDirectBodyState2DExtension._get_contact_collider_position",
+  "PhysicsDirectBodyState2DExtension._get_contact_collider_shape",
+  "PhysicsDirectBodyState2DExtension._get_contact_collider_velocity_at_position",
+  "PhysicsDirectBodyState2DExtension._get_contact_count",
+  "PhysicsDirectBodyState2DExtension._get_contact_impulse",
+  "PhysicsDirectBodyState2DExtension._get_contact_local_normal",
+  "PhysicsDirectBodyState2DExtension._get_contact_local_position",
+  "PhysicsDirectBodyState2DExtension._get_contact_local_shape",
+  "PhysicsDirectBodyState2DExtension._get_contact_local_velocity_at_position",
+  "PhysicsDirectBodyState2DExtension._get_inverse_inertia",
+  "PhysicsDirectBodyState2DExtension._get_inverse_mass",
+  "PhysicsDirectBodyState2DExtension._get_linear_velocity",
+  "PhysicsDirectBodyState2DExtension._get_space_state",
+  "PhysicsDirectBodyState2DExtension._get_step",
+  "PhysicsDirectBodyState2DExtension._get_total_angular_damp",
+  "PhysicsDirectBodyState2DExtension._get_total_gravity",
+  "PhysicsDirectBodyState2DExtension._get_total_linear_damp",
+  "PhysicsDirectBodyState2DExtension._get_transform",
+  "PhysicsDirectBodyState2DExtension._get_velocity_at_local_position",
+  "PhysicsDirectBodyState2DExtension._integrate_forces",
+  "PhysicsDirectBodyState2DExtension._is_sleeping",
+  "PhysicsDirectBodyState2DExtension._set_angular_velocity",
+  "PhysicsDirectBodyState2DExtension._set_collision_layer",
+  "PhysicsDirectBodyState2DExtension._set_collision_mask",
+  "PhysicsDirectBodyState2DExtension._set_constant_force",
+  "PhysicsDirectBodyState2DExtension._set_constant_torque",
+  "PhysicsDirectBodyState2DExtension._set_linear_velocity",
+  "PhysicsDirectBodyState2DExtension._set_sleep_state",
+  "PhysicsDirectBodyState2DExtension._set_transform",
+  "PhysicsDirectBodyState3DExtension._add_constant_central_force",
+  "PhysicsDirectBodyState3DExtension._add_constant_force",
+  "PhysicsDirectBodyState3DExtension._add_constant_torque",
+  "PhysicsDirectBodyState3DExtension._apply_central_force",
+  "PhysicsDirectBodyState3DExtension._apply_central_impulse",
+  "PhysicsDirectBodyState3DExtension._apply_force",
+  "PhysicsDirectBodyState3DExtension._apply_impulse",
+  "PhysicsDirectBodyState3DExtension._apply_torque",
+  "PhysicsDirectBodyState3DExtension._apply_torque_impulse",
+  "PhysicsDirectBodyState3DExtension._get_angular_velocity",
+  "PhysicsDirectBodyState3DExtension._get_center_of_mass",
+  "PhysicsDirectBodyState3DExtension._get_center_of_mass_local",
+  "PhysicsDirectBodyState3DExtension._get_collision_layer",
+  "PhysicsDirectBodyState3DExtension._get_collision_mask",
+  "PhysicsDirectBodyState3DExtension._get_constant_force",
+  "PhysicsDirectBodyState3DExtension._get_constant_torque",
+  "PhysicsDirectBodyState3DExtension._get_contact_collider",
+  "PhysicsDirectBodyState3DExtension._get_contact_collider_id",
+  "PhysicsDirectBodyState3DExtension._get_contact_collider_object",
+  "PhysicsDirectBodyState3DExtension._get_contact_collider_position",
+  "PhysicsDirectBodyState3DExtension._get_contact_collider_shape",
+  "PhysicsDirectBodyState3DExtension._get_contact_collider_velocity_at_position",
+  "PhysicsDirectBodyState3DExtension._get_contact_count",
+  "PhysicsDirectBodyState3DExtension._get_contact_impulse",
+  "PhysicsDirectBodyState3DExtension._get_contact_local_normal",
+  "PhysicsDirectBodyState3DExtension._get_contact_local_position",
+  "PhysicsDirectBodyState3DExtension._get_contact_local_shape",
+  "PhysicsDirectBodyState3DExtension._get_contact_local_velocity_at_position",
+  "PhysicsDirectBodyState3DExtension._get_inverse_inertia",
+  "PhysicsDirectBodyState3DExtension._get_inverse_inertia_tensor",
+  "PhysicsDirectBodyState3DExtension._get_inverse_mass",
+  "PhysicsDirectBodyState3DExtension._get_linear_velocity",
+  "PhysicsDirectBodyState3DExtension._get_principal_inertia_axes",
+  "PhysicsDirectBodyState3DExtension._get_space_state",
+  "PhysicsDirectBodyState3DExtension._get_step",
+  "PhysicsDirectBodyState3DExtension._get_total_angular_damp",
+  "PhysicsDirectBodyState3DExtension._get_total_gravity",
+  "PhysicsDirectBodyState3DExtension._get_total_linear_damp",
+  "PhysicsDirectBodyState3DExtension._get_transform",
+  "PhysicsDirectBodyState3DExtension._get_velocity_at_local_position",
+  "PhysicsDirectBodyState3DExtension._integrate_forces",
+  "PhysicsDirectBodyState3DExtension._is_sleeping",
+  "PhysicsDirectBodyState3DExtension._set_angular_velocity",
+  "PhysicsDirectBodyState3DExtension._set_collision_layer",
+  "PhysicsDirectBodyState3DExtension._set_collision_mask",
+  "PhysicsDirectBodyState3DExtension._set_constant_force",
+  "PhysicsDirectBodyState3DExtension._set_constant_torque",
+  "PhysicsDirectBodyState3DExtension._set_linear_velocity",
+  "PhysicsDirectBodyState3DExtension._set_sleep_state",
+  "PhysicsDirectBodyState3DExtension._set_transform",
+  "RigidBody2D._integrate_forces",
+  "RigidBody3D._integrate_forces"
+ ],
+ "kotlin_decl_funs": 719,
+ "kotlin_decl_props": 232,
+ "csharp_methods_total": 1606,
+ "csharp_classified_total": 1490,
+ "csharp_hidden_cctors": 29,
+ "csharp_engine_methods_total": 721,
+ "csharp_virtuals": {
+  "AnimatableBody2D": 3,
+  "AnimatableBody3D": 3,
+  "Area2D": 3,
+  "Area3D": 3,
+  "CharacterBody2D": 3,
+  "CharacterBody3D": 3,
+  "CollisionObject2D": 8,
+  "CollisionObject3D": 6,
+  "CollisionPolygon2D": 3,
+  "CollisionPolygon3D": 3,
+  "CollisionShape2D": 3,
+  "CollisionShape3D": 3,
+  "KinematicCollision2D": 3,
+  "KinematicCollision3D": 3,
+  "PhysicsBody2D": 3,
+  "PhysicsBody3D": 3,
+  "PhysicsDirectBodyState2D": 3,
+  "PhysicsDirectBodyState2DExtension": 51,
+  "PhysicsDirectBodyState3D": 3,
+  "PhysicsDirectBodyState3DExtension": 53,
+  "PhysicsMaterial": 3,
+  "RayCast2D": 3,
+  "RayCast3D": 3,
+  "RigidBody2D": 4,
+  "RigidBody3D": 4,
+  "ShapeCast2D": 3,
+  "ShapeCast3D": 3,
+  "StaticBody2D": 3,
+  "StaticBody3D": 3
+ },
+ "parity_misses": [],
+ "parity_fun_total": 719,
+ "enums": [
+  {
+   "class": "Area2D",
+   "engine": "SpaceOverride",
+   "csharp": "SpaceOverride",
+   "suffix": false,
+   "renamed": false,
+   "values": 5
+  },
+  {
+   "class": "Area3D",
+   "engine": "SpaceOverride",
+   "csharp": "SpaceOverride",
+   "suffix": false,
+   "renamed": false,
+   "values": 5
+  },
+  {
+   "class": "CharacterBody2D",
+   "engine": "MotionMode",
+   "csharp": "MotionModeEnum",
+   "suffix": true,
+   "renamed": false,
+   "values": 2
+  },
+  {
+   "class": "CharacterBody2D",
+   "engine": "PlatformOnLeave",
+   "csharp": "PlatformOnLeaveEnum",
+   "suffix": true,
+   "renamed": false,
+   "values": 3
+  },
+  {
+   "class": "CharacterBody3D",
+   "engine": "MotionMode",
+   "csharp": "MotionModeEnum",
+   "suffix": true,
+   "renamed": false,
+   "values": 2
+  },
+  {
+   "class": "CharacterBody3D",
+   "engine": "PlatformOnLeave",
+   "csharp": "PlatformOnLeaveEnum",
+   "suffix": true,
+   "renamed": false,
+   "values": 3
+  },
+  {
+   "class": "CollisionObject2D",
+   "engine": "DisableMode",
+   "csharp": "DisableModeEnum",
+   "suffix": true,
+   "renamed": false,
+   "values": 3
+  },
+  {
+   "class": "CollisionObject3D",
+   "engine": "DisableMode",
+   "csharp": "DisableModeEnum",
+   "suffix": true,
+   "renamed": false,
+   "values": 3
+  },
+  {
+   "class": "CollisionPolygon2D",
+   "engine": "BuildMode",
+   "csharp": "BuildModeEnum",
+   "suffix": true,
+   "renamed": false,
+   "values": 2
+  },
+  {
+   "class": "RigidBody2D",
+   "engine": "FreezeMode",
+   "csharp": "FreezeModeEnum",
+   "suffix": true,
+   "renamed": false,
+   "values": 2
+  },
+  {
+   "class": "RigidBody2D",
+   "engine": "CenterOfMassMode",
+   "csharp": "CenterOfMassModeEnum",
+   "suffix": true,
+   "renamed": false,
+   "values": 2
+  },
+  {
+   "class": "RigidBody2D",
+   "engine": "DampMode",
+   "csharp": "DampMode",
+   "suffix": false,
+   "renamed": false,
+   "values": 2
+  },
+  {
+   "class": "RigidBody2D",
+   "engine": "CCDMode",
+   "csharp": "CcdMode",
+   "suffix": false,
+   "renamed": true,
+   "values": 3
+  },
+  {
+   "class": "RigidBody3D",
+   "engine": "FreezeMode",
+   "csharp": "FreezeModeEnum",
+   "suffix": true,
+   "renamed": false,
+   "values": 2
+  },
+  {
+   "class": "RigidBody3D",
+   "engine": "CenterOfMassMode",
+   "csharp": "CenterOfMassModeEnum",
+   "suffix": true,
+   "renamed": false,
+   "values": 2
+  },
+  {
+   "class": "RigidBody3D",
+   "engine": "DampMode",
+   "csharp": "DampMode",
+   "suffix": false,
+   "renamed": false,
+   "values": 2
+  }
+ ],
+ "enum_suffix_count": 11,
+ "enum_renamed_nosuffix": [
+  {
+   "class": "RigidBody2D",
+   "engine": "CCDMode",
+   "csharp": "CcdMode",
+   "suffix": false,
+   "renamed": true,
+   "values": 3
+  }
+ ],
+ "naming_divergence": "naming_utils.cpp:145-191 pascal_to_pascal_case on 'CCDMode' splits [CC, DMode] and yields 'CCDmode'; the shipped 4.8-beta2 editor's GodotSharp.dll measures 'CcdMode'. The assembly wins; the repo source diverges (recorded, not reconciled).",
+ "matrix_16_criterion": "信号参数为对象的引擎声明信号已能接收（S 组测非物理信号）；物理信号实测缺",
+ "criterion_stale": true,
+ "game_probe_state": "GAME_STATE=script=Runner frames=119 x=179.99948120117188 wall=true collisions_seen=true entered=Runner;",
+ "red_summary": {
+  "criterion": "信号参数为对象的引擎声明信号已能接收（S 组测非物理信号）；物理信号实测缺",
+  "contradiction": "criterion says 物理信号实测缺 while the archived C#-parity run measures Area2D.body_entered with object parameter (entered=Runner) and the 3D Area3D entry (entered=Faller) — both on the SAME shared-driver harness (game_probe), i.e. measured, not document inference",
+  "evidence": [
+   "logs/qoder-parity/p5334-csharp-reference.json game_probe.same_lines GAME_STATE=",
+   "docs/CSHARP_PARITY_MATRIX.md row 1.6 col4"
+  ]
+ },
+ "game_probe_3d": "GAME_3D=script=Runner3D frames=179 floor=true y=0.5002230405807495 entered=Faller;",
+ "driver_cells": {
+  "signals_2d": [
+   "body_entered",
+   "body_exited",
+   "area_entered",
+   "area_exited"
+  ],
+  "signals_3d": [
+   "body_entered",
+   "body_exited",
+   "area_entered",
+   "area_exited"
+  ],
+  "slide": [
+   "moveAndSlide",
+   "isOnFloor",
+   "isOnWall",
+   "getSlideCollisionCount",
+   "getSlideCollision"
+  ],
+  "accessors": [
+   "collision_layer",
+   "collision_mask",
+   "monitoring",
+   "monitorable",
+   "gravity_scale",
+   "freeze",
+   "lock_rotation",
+   "sleeping"
+  ],
+  "material": [
+   "friction",
+   "bounce"
+  ]
+ }
+}
+INVENTORY_RC=0

@@ -1,0 +1,55 @@
+lifecycle-probe: passed
+physics-virtuals-probe: passed
+query-probe: passed
+game-probe: passed
+null-slot-probe: passed
+export-scalar-probe: passed
+export-object-probe: passed
+method-meta-probe: passed
+signal-meta-probe: passed
+member-meta-probe: passed
+container-meta-probe: passed
+enum-meta-probe: passed
+math-meta-probe: passed
+bind-meta-probe: passed
+accessor-meta-probe: passed
+cross-script-probe: passed
+swap-probe: passed
+ref-life-probe: passed
+null-semantics-probe: passed
+signal-ownership-probe: passed
+singleton-probe: passed
+transform-probe: passed
+fileio-probe: passed
+threaded-probe: passed
+input-probe: passed
+animation-probe: passed
+physics-probe: passed
+lifecycle_probe: C# exit 0 LIFECYCLE_RESULT failures=0 | Kotlin passed | same 8, C#-only 0, Kotlin-only 0
+physics_virtuals_probe: C# exit 0 PHYSICS_VIRTUALS_RESULT failures=0 | Kotlin passed | same 7, C#-only 0, Kotlin-only 0
+query_probe: C# exit 0 QUERY_RESULT failures=0 | Kotlin passed | same 10, C#-only 0, Kotlin-only 0
+game_probe: C# exit 0 GAME_RESULT failures=0 | Kotlin passed | same 6, C#-only 0, Kotlin-only 0
+null_slot_probe: C# exit 0 NULL_SLOT_RESULT failures=0 | Kotlin passed | same 4, C#-only 5, Kotlin-only 5
+export_scalar_probe: C# exit 0 EXPORT_SCALAR_RESULT failures=0 | Kotlin passed | same 7, C#-only 4, Kotlin-only 4
+export_object_probe: C# exit 0 EXPORT_OBJECT_RESULT failures=0 | Kotlin passed | same 6, C#-only 1, Kotlin-only 1
+method_meta_probe: C# exit 0 METHOD_META_RESULT failures=0 | Kotlin passed | same 7, C#-only 4, Kotlin-only 4
+signal_meta_probe: C# exit 0 SIGNAL_META_RESULT failures=0 | Kotlin passed | same 10, C#-only 0, Kotlin-only 0
+member_meta_probe: C# exit 0 MEMBER_META_RESULT failures=0 | Kotlin passed | same 7, C#-only 0, Kotlin-only 0
+container_meta_probe: C# exit 0 CONTAINER_META_RESULT failures=0 | Kotlin passed | same 11, C#-only 0, Kotlin-only 0
+enum_meta_probe: C# exit 0 ENUM_META_RESULT failures=0 | Kotlin passed | same 9, C#-only 2, Kotlin-only 2
+math_meta_probe: C# exit 0 MATH_META_RESULT failures=0 | Kotlin passed | same 15, C#-only 0, Kotlin-only 0
+bind_meta_probe: C# exit 0 BIND_META_RESULT failures=0 | Kotlin passed | same 12, C#-only 1, Kotlin-only 1
+accessor_meta_probe: C# exit 0 ACCESSOR_META_RESULT failures=0 | Kotlin passed | same 11, C#-only 3, Kotlin-only 3
+cross_script_probe: C# exit 0 CROSS_SCRIPT_RESULT failures=0 | Kotlin passed | same 12, C#-only 2, Kotlin-only 2
+swap_probe: C# exit 0 SWAP_RESULT failures=0 | Kotlin passed | same 11, C#-only 0, Kotlin-only 0
+ref_life_probe: C# exit 0 REF2_RESULT failures=0 | Kotlin passed | same 10, C#-only 3, Kotlin-only 3
+null_semantics_probe: C# exit 0 NULL_RESULT failures=0 | Kotlin passed | same 7, C#-only 3, Kotlin-only 3
+signal_ownership_probe: C# exit 0 OWN_RESULT failures=0 | Kotlin passed | same 8, C#-only 2, Kotlin-only 2
+singleton_probe: C# exit 0 SINGLE_RESULT failures=0 | Kotlin passed | same 11, C#-only 0, Kotlin-only 0
+transform_probe: C# exit 0 XFORM_RESULT failures=0 | Kotlin passed | same 14, C#-only 0, Kotlin-only 0
+fileio_probe: C# exit 0 FIO_RESULT failures=0 | Kotlin passed | same 14, C#-only 0, Kotlin-only 0
+threaded_probe: C# exit 0 THR_RESULT failures=0 | Kotlin passed | same 13, C#-only 1, Kotlin-only 1
+input_probe: C# exit 0 INPUT_RESULT failures=0 | Kotlin passed | same 17, C#-only 0, Kotlin-only 0
+animation_probe: C# exit 0 ANIM_RESULT failures=0 | Kotlin passed | same 16, C#-only 0, Kotlin-only 0
+physics_probe: C# exit 0 PHYS_RESULT failures=0 | Kotlin passed | same 9, C#-only 0, Kotlin-only 0
+CSHARP_REFERENCE passed -> /Users/brian/projects/MMORPG/godot-kotlin/logs/development/csharp-reference.json

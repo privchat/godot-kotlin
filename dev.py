@@ -8923,6 +8923,11 @@ PROBES = {
     # rig so Godot never auto-renames a second "Target"/"Player"/"Tree". Measured silent in
     # logs/qoder-parity/p5334-preflight.log.
     "animation_probe": "ANIM_RESULT failures=0",
+    # P5-335 (matrix 1.6): the physics parity cell. Measured silent in the first green run — the Area2D
+    # overlaps a StaticBody2D with collision_layer 4 (mask match), the slide rig spawns above the floor and
+    # lands inside one synchronous move_and_slide, and every numeric answer is handed IN and answered
+    # with a boolean, so no engine diagnostic wording is printed.
+    "physics_probe": "PHYS_RESULT failures=0",
     # P5-20 (matrix 6.11c): bound arguments reach Kotlin methods and closures, deferred and after the receiver died.
     "bind_probe": "BIND_RESULT failures=0",
     # P5-26 (matrix 1.5/1.6): a physics ray query (Dictionary answer) and a sprite animation, driven from Kotlin.
@@ -9135,6 +9140,11 @@ RELEASE_ERROR_LINES = {
     # store and nothing else). With no diagnostic wording emitted there is nothing for `#ifdef DEBUG_ENABLED` to
     # gate, so the release variant prints the same silence.
     "animation_probe": 0,
+    # P5-335 (matrix 1.6): zero, by construction — the driver asks for no refusal: the Area rigs overlap by
+    # layer/mask match, the slide rigs land in one synchronous move_and_slide, every property write is in-range,
+    # and the store answers booleans the driver computed, so no engine diagnostic wording is printed. Measured
+    # 0 lines in the first green run (logs/development/p5335-run4.log, PHYS_RESULT failures=0 and nothing else).
+    "physics_probe": 0,
     "bind_probe": 4,
     "query_probe": 0,
     "stress_probe": 0,
@@ -10625,6 +10635,8 @@ def main():
         run_scene("input_probe", "input-probe", expected="INPUT_RESULT failures=0")
         # P5-334 (matrix 1.5): the animation parity cell, shared with the official C# reference run.
         run_scene("animation_probe", "animation-probe", expected="ANIM_RESULT failures=0")
+        # P5-335 (matrix 1.6): the physics parity cell, shared with the official C# reference run.
+        run_scene("physics_probe", "physics-probe", expected="PHYS_RESULT failures=0")
         run_scene("bind_probe", "bind-probe", expected="BIND_RESULT failures=0")
         run_scene("query_probe", "query-probe", expected="QUERY_RESULT failures=0")
         # P2-12: user code that leaves its own KotlinFormatLoader registered must not crash shutdown. The binding

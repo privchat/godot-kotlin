@@ -72,6 +72,7 @@ SCRIPTS = {
     "threaded_store": "ThreadedStore",
     "input_store": "InputStore",
     "animation_store": "AnimationStore",
+    "physics_store": "PhysicsStore",
 }
 # driver scene, Kotlin log name, printed-line prefix, quit-after frames (the values dev.py check uses)
 PROBES = [
@@ -402,6 +403,10 @@ PROBES = [
     # ERR_FAIL unless node_info has exactly six floats (animation_node_extension.cpp:48-77). Zero refusals asked
     # for; every engine-computed float is handed IN by the GDScript twin and answered with a boolean.
     ("animation_probe", "animation-probe", "ANIM_", 600),
+    # P5-335 (matrix 1.6): the physics parity cell — Area2D/Area3D signal families with the object parameter
+    # readable, CharacterBody2D/3D move_and_slide details, the body property accessors and PhysicsMaterial
+    # friction/bounce, over the engine's real physics step in both languages.
+    ("physics_probe", "physics-probe", "PHYS_", 600),
 ]
 EXTRA_SCENES = ["room_a.tscn", "room_b.tscn"]
 

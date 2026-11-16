@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3 uid="uid://phys5335"]
+
+[ext_resource type="Script" path="res://scene/physics_probe.gd" id="1"]
+
+[node name="PhysicsProbe" type="Node" unique_id=1755335001]
+script = ExtResource("1")
