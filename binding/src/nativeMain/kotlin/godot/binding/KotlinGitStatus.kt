@@ -144,6 +144,14 @@ internal object KotlinGitStatus {
                 call = staticCFunction(::gitMergeResolutionCall),
                 ptrcall = staticCFunction(::gitMergeResolutionPtrCall),
             )
+            registerNativeMethod(
+                it,
+                "commit_history_diff",
+                arguments = listOf("commit_id" to GDEXTENSION_VARIANT_TYPE_STRING),
+                returnType = GDEXTENSION_VARIANT_TYPE_DICTIONARY,
+                call = staticCFunction(::gitCommitHistoryDiffCall),
+                ptrcall = staticCFunction(::gitCommitHistoryDiffPtrCall),
+            )
         }
     }
 
@@ -495,29 +503,89 @@ private val patchFlags = listOf(
 private fun gitFileDiff(instance: GDExtensionClassInstancePtr?, args: CPointer<GDExtensionConstTypePtrVar>?, result: GDExtensionTypePtr?) {
     val id = stringFromSlot(args?.get(0)) ?: return
     val area = args?.get(1)?.reinterpret<LongVar>()?.pointed?.value
-    val query = when (area) {
-        0L -> if (gitOid.matches(id)) {
-            listOf("show", "--format=", "--root", "--diff-merges=first-parent", "--ignore-submodules=none",
-                "--submodule=short") + patchFlags +
-                listOf("--find-renames=50%", "--find-copies=50%", "--find-copies-harder", "-l256", id, "--")
-        } else return
+    val project = runCatching { instance.gitState()?.activeProject() }.getOrNull() ?: return
+    if (!permitsStatus(project)) return
+    val files = when (area) {
+        0L -> {
+            if (!gitOid.matches(id)) return
+            val patch = gitRead(instance, *commitHistoryQuery(id)) ?: return
+            gitPatch(patch, commitHistory = true)
+        }
         1L, 2L -> {
             if (!isProjectPath(id)) return
             val areaFlags = if (area == 1L) listOf("--cached") else emptyList()
-            listOf("diff", "--ignore-submodules=all") + areaFlags + patchFlags + listOf("--", id)
+            val query = (listOf("diff", "--ignore-submodules=all") + areaFlags + patchFlags + listOf("--", id)).toTypedArray()
+            val patch = gitRead(instance, *query) ?: return
+            if (area == 2L && patch.isEmpty() && hasUntrackedPreviewGrant(project))
+                untrackedFileDiff(project, id) else gitPatch(patch, commitHistory = false)
         }
         else -> return
     }
-    val project = runCatching { instance.gitState()?.activeProject() }.getOrNull() ?: return
-    if (!permitsStatus(project)) return
-    val patch = gitRead(instance, *query.toTypedArray()) ?: return
-    val files = if (area == 2L && patch.isEmpty() && hasUntrackedPreviewGrant(project))
-        untrackedFileDiff(project, id) else gitPatch(patch, commitHistory = area == 0L)
     if (files == null) {
         report("KotlinGitStatus refused malformed patch")
         return
     }
     fillVirtualArray(result, files)
+}
+
+/**
+ * Git pairs a rename or a copy only while the candidate count fits `-l256` and the similarity reaches 50%.
+ * A history outside either budget comes back as separate additions and deletions instead of one entry per pair.
+ */
+private fun commitHistoryQuery(id: String): Array<String> = (
+    listOf("show", "--format=", "--root", "--diff-merges=first-parent", "--ignore-submodules=none",
+        "--submodule=short") + patchFlags +
+        listOf("--find-renames=50%", "--find-copies=50%", "--find-copies-harder", "-l256", id, "--")
+    ).toTypedArray()
+
+/** The same rows the panel renders for one commit, for callers that must count them without drawing thousands. */
+private fun publicCommitHistoryDiff(id: String?): List<Pair<String, CValue>> {
+    val files = runCatching {
+        if (id == null || !gitOid.matches(id) || !MainThread.isCurrent()) return@runCatching null
+        val project = projectGitRoot(ProjectSettings.globalizePath("res://").trimEnd('/'))?.takeIf(::permitsStatus)
+            ?: return@runCatching null
+        val patch = runGit(project, *commitHistoryQuery(id)) ?: run {
+            report("KotlinGitStatus local Git query failed: show")
+            return@runCatching null
+        }
+        gitPatch(patch, commitHistory = true) ?: run {
+            report("KotlinGitStatus refused malformed patch")
+            return@runCatching null
+        }
+    }.getOrNull()
+    return listOf("ok" to CValue.Flag(files != null), "files" to vcsRows(files.orEmpty()))
+}
+
+private fun gitCommitHistoryDiffCall(
+    methodUserdata: COpaquePointer?,
+    instance: GDExtensionClassInstancePtr?,
+    args: CPointer<GDExtensionConstVariantPtrVar>?,
+    count: GDExtensionInt,
+    result: GDExtensionVariantPtr?,
+    error: CPointer<GDExtensionCallError>?,
+) {
+    if (result == null) return
+    val id = worktreeMethodArgument(args, count, error) ?: return
+    val copy = Gd.variantNewCopy ?: return
+    memScoped {
+        val dictionary = CValue.Entries(publicCommitHistoryDiff(id)).build(this) ?: return
+        try {
+            // The GDExtension method bind starts this Variant return as NIL.
+            copy.invoke(result, dictionary.pointer)
+        } finally {
+            dictionary.destroy()
+        }
+    }
+}
+
+private fun gitCommitHistoryDiffPtrCall(
+    methodUserdata: COpaquePointer?,
+    instance: GDExtensionClassInstancePtr?,
+    args: CPointer<GDExtensionConstTypePtrVar>?,
+    result: GDExtensionTypePtr?,
+) {
+    if (result == null) return
+    fillDictionary(result, publicCommitHistoryDiff(stringFromSlot(args?.get(0))))
 }
 
 private const val maxUntrackedPreviewBytes = 256_000

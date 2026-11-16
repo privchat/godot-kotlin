@@ -489,6 +489,120 @@ func _descendants(root: Node) -> Array[Node]:
 '''
 
 
+# The three fixture commits, spelled the same way the probe looks them up by and the harness counts them with.
+RENAME_TITLES = (
+    "Rename committed files below similarity threshold",
+    "Rename committed files within rename detection budget",
+    "Rename committed files beyond rename detection budget",
+)
+
+# The adapter asks Git for one commit as a patch with these arguments; repeating the query is the second opinion
+# on what Git was willing to pair, because a rename is decided inside the patch the adapter then parses.
+RENAME_QUERY_FLAGS = (
+    "-c", "core.quotePath=true", "--literal-pathspecs",
+    "show", "--format=", "--root", "--diff-merges=first-parent", "--ignore-submodules=none", "--submodule=short",
+    "--unified=3", "--dirstat=changes,0", "--no-color", "--no-ext-diff", "--no-textconv", "--src-prefix=a/",
+    "--dst-prefix=b/", "--no-relative", "--line-prefix=", "--patch-with-stat", "--find-renames=50%",
+    "--find-copies=50%", "--find-copies-harder", "--color=never", "--output-indicator-context= ", "-l256",
+)
+
+RENAME_BUDGET_PROBE = (
+    r'''@tool
+extends EditorPlugin
+
+func _enter_tree() -> void:
+    _run.call_deferred()
+
+func _run() -> void:
+    await get_tree().process_frame
+    await get_tree().process_frame
+    var adapter := ClassDB.instantiate(&"KotlinGitStatus") as KotlinGitStatus
+    var titles := []
+    var commits := {}
+    var budget_tree: Tree
+    var below_item: TreeItem
+    for node in _descendants(get_editor_interface().get_base_control()):
+        if not (node is Tree) or node.get_root() == null:
+            continue
+        for item in node.get_root().get_children():
+            var history = item.get_metadata(0)
+            if not (history is Dictionary) or not history.has(&"commit_id"):
+                continue
+            var title := String(history.get(&"commit_title"))
+            commits[title] = String(history.get(&"commit_id"))
+            if title == titles[0]:
+                budget_tree = node
+                below_item = item
+    var shapes := []
+    for title in titles:
+        shapes.append(_shape(adapter.commit_history_diff(String(commits.get(title, "")))))
+    var refused := true
+    for bad in ["", "not-a-commit", "0".repeat(40), "res://rename_budget_history"]:
+        var answer: Dictionary = adapter.commit_history_diff(bad)
+        refused = refused and bool(answer.get("ok")) and _files(answer).is_empty()
+    adapter.free()
+    var expected := [{"ok": true, "entries": 6, "paired": 0, "added": 3, "removed": 3, "hunks": 6, "lines": 120}, {"ok": true, "entries": 16, "paired": 16, "added": 0, "removed": 0, "hunks": 16, "lines": 128}, {"ok": true, "entries": 600, "paired": 0, "added": 300, "removed": 300, "hunks": 600, "lines": 12000}]
+    var budget := shapes == expected
+    var panel := false
+    if below_item != null and budget_tree != null:
+        below_item.select(0)
+        budget_tree.item_selected.emit()
+        panel = _panel(budget_tree)
+    print("VCS_RENAME_BUDGET shapes=", budget, " panel=", panel, " refused=", refused)
+    print("VCS_RENAME_BUDGET ", JSON.stringify(shapes), " ok=", budget and panel and refused)
+    get_tree().quit(int(not (budget and panel and refused)))
+
+# Git pairs one deletion with one addition into a rename entry, so the two path columns say which shape arrived.
+func _shape(answer: Dictionary) -> Dictionary:
+    var rows := _files(answer)
+    var shape := {"ok": bool(answer.get("ok")), "entries": rows.size(), "paired": 0, "added": 0, "removed": 0, "hunks": 0, "lines": 0}
+    for row in rows:
+        var before := String(row.get("old_file", ""))
+        var after := String(row.get("new_file", ""))
+        if before == after:
+            shape["removed"] += 1
+        elif before == "/dev/null":
+            shape["added"] += 1
+        else:
+            shape["paired"] += 1
+        var hunks: Array = row.get("diff_hunks", [])
+        shape["hunks"] += hunks.size()
+        for hunk in hunks:
+            shape["lines"] += (hunk.get("diff_lines", []) as Array).size()
+    return shape
+
+func _files(answer: Dictionary) -> Array:
+    var rows = answer.get("files", [])
+    return rows if rows is Array else []
+
+func _panel(budget_tree: Tree) -> bool:
+    var shown := ""
+    for node in _descendants(budget_tree):
+        if node is RichTextLabel:
+            var text := String(node.get_parsed_text())
+            if "File: tiny-after/target-000.txt" in text:
+                shown = text
+    var rows := shown.count("File: ")
+    var placeholders := shown.count("File: /dev/null")
+    var halves := ("File: tiny-before/source-000.txt" in shown) and ("File: tiny-after/target-000.txt" in shown)
+    var contents := ("tiny target 000 row 0 content" in shown) and ("tiny source 002 row 19 content" in shown)
+    var scoped := not ("File: beyond-after/source-000.txt" in shown)
+    print("VCS_RENAME_PANEL rows=", rows, " placeholders=", placeholders, " halves=", halves,
+        " contents=", contents, " scoped=", scoped)
+    return rows == 6 and placeholders == 0 and halves and contents and scoped
+
+func _descendants(root: Node) -> Array[Node]:
+    var nodes: Array[Node] = [root]
+    for child in root.get_children(true):
+        nodes.append_array(_descendants(child))
+    return nodes
+'''.replace(
+        "    var titles := []",
+        "    var titles := [" + ", ".join(f'"{title}"' for title in RENAME_TITLES) + "]",
+    )
+)
+
+
 TRANSPORT_PROBE = r'''@tool
 extends EditorPlugin
 
@@ -535,7 +649,8 @@ def git(project: Path, *args: str) -> str:
     return subprocess.check_output(["/usr/bin/git", "--no-optional-locks", "-C", str(project), *args], text=True, env=env)
 
 
-def prepare(project: Path, extension_dir: Path, positive: bool, *, gitlink_history=False) -> None:
+def prepare(project: Path, extension_dir: Path, positive: bool, *, gitlink_history=False,
+            rename_budget_history=False) -> None:
     addon = project / "addons/probe"
     addon.mkdir(parents=True)
     ext = project / "addons/godot-kotlin"
@@ -615,6 +730,51 @@ def prepare(project: Path, extension_dir: Path, positive: bool, *, gitlink_histo
     git(project, "add", "--", 'copied "複".txt', "copied edit.txt")
     git(project, "-c", "user.name=Parity Probe", "-c", "user.email=parity@example.invalid",
         "commit", "-qm", "Copy committed files")
+    if rename_budget_history:
+        (project / "rename_budget_history").touch()
+
+        def record(message: str) -> None:
+            git(project, "-c", "user.name=Parity Probe", "-c", "user.email=parity@example.invalid",
+                "commit", "-qm", message)
+
+        def budget_lines(tag: str, index: int, edited: bool = False) -> str:
+            # The group, the file and the row appear in every line, so no two blobs in the project match exactly.
+            return "".join(
+                f"{tag} {index:03d} row {row} edited marker\n" if edited and row == 7
+                else f"{tag} {index:03d} row {row} content\n"
+                for row in range(20)
+            )
+
+        def write_group(directory: str, prefix: str, tag: str, count: int, edited: bool = False) -> None:
+            (project / directory).mkdir(exist_ok=True)
+            for index in range(count):
+                (project / directory / f"{prefix}-{index:03d}.txt").write_bytes(
+                    budget_lines(tag, index, edited).encode()
+                )
+
+        write_group("tiny-before", "source", "tiny source", 3)
+        write_group("within-before", "source", "within source", 16)
+        write_group("beyond-before", "source", "beyond source", 300)
+        git(project, "add", "-A", "--", "tiny-before", "within-before", "beyond-before")
+        record("Rename budget baseline")
+        # Below half similarity Git prints one addition and one deletion, however few candidates there are.
+        for index in range(3):
+            (project / "tiny-before" / f"source-{index:03d}.txt").unlink()
+        write_group("tiny-after", "target", "tiny target", 3)
+        git(project, "add", "-A", "--", "tiny-before", "tiny-after")
+        record(RENAME_TITLES[0])
+        # Sixteen pairs stay inside the 256 comparisons the adapter budgets with -l256, so the edits pair up.
+        for index in range(16):
+            (project / "within-before" / f"source-{index:03d}.txt").unlink()
+        write_group("within-after", "source", "within source", 16, edited=True)
+        git(project, "add", "-A", "--", "within-before", "within-after")
+        record(RENAME_TITLES[1])
+        # Three hundred pairs would cost 90,000 comparisons, so detection is skipped and only the shapes arrive.
+        for index in range(300):
+            (project / "beyond-before" / f"source-{index:03d}.txt").unlink()
+        write_group("beyond-after", "source", "beyond source", 300, edited=True)
+        git(project, "add", "-A", "--", "beyond-before", "beyond-after")
+        record(RENAME_TITLES[2])
     if gitlink_history:
         (project / "eof newline.txt").write_bytes(b"same final content\n")
         (project / "eof no newline.txt").write_bytes(b"second final content")
@@ -1102,6 +1262,48 @@ def verify_worktree_discard(engine, scratch, extension_dir):
     return outcomes
 
 
+def verify_rename_budget_history(engine, scratch, extension_dir):
+    """Compare the adapter against Git on histories that leave the budgets Git uses to pair renames and copies."""
+    project = scratch / "rename-budget-history"
+    prepare(project, extension_dir, True, rename_budget_history=True)
+    (project / "addons/probe").mkdir(parents=True, exist_ok=True)
+    (project / "addons/probe/probe.gd").write_text(RENAME_BUDGET_PROBE)
+    git(project, "-c", "user.name=Parity Probe", "-c", "user.email=parity@example.invalid", "add", "-A")
+    git(project, "-c", "user.name=Parity Probe", "-c", "user.email=parity@example.invalid",
+        "commit", "-qm", "Probe commits the project")
+    result = run(engine, project, "--editor")
+    output = result["output"]
+    assert "ERROR:" not in output, output
+    assert "KotlinGitStatus refused malformed patch" not in output, output
+    assert "VCS_RENAME_BUDGET shapes=true panel=true refused=true" in output, output
+    assert "VCS_RENAME_PANEL rows=6 placeholders=0 halves=true contents=true scoped=true" in output, output
+    shapes = next((line for line in output.splitlines() if line.startswith("VCS_RENAME_BUDGET [")), "")
+    assert shapes, output
+    # Asking Git the way the adapter asks it is the second opinion on the shapes the panel was given.
+    subjects = {}
+    for row in git(project, "log", "--format=%H\x1f%s").strip().splitlines():
+        oid, title = row.split("\x1f", 1)
+        subjects.setdefault(title, oid)
+    counts = {}
+    for title in RENAME_TITLES:
+        patch = git(project, *RENAME_QUERY_FLAGS, subjects.get(title, ""), "--")
+        counts[title] = {
+            "entries": patch.count("diff --git "),
+            "renames": patch.count("\nrename from "),
+            "copies": patch.count("\ncopy from "),
+            "additions": patch.count("\nnew file mode "),
+            "deletions": patch.count("\ndeleted file mode "),
+        }
+    assert counts[RENAME_TITLES[0]] == {"entries": 6, "renames": 0, "copies": 0, "additions": 3, "deletions": 3}, counts
+    assert counts[RENAME_TITLES[1]] == {"entries": 16, "renames": 16, "copies": 0, "additions": 0, "deletions": 0}, counts
+    assert counts[RENAME_TITLES[2]] == {"entries": 600, "renames": 0, "copies": 0, "additions": 300, "deletions": 300}, counts
+    return {
+        "exit": result["exit"],
+        "witness": [shapes, "VCS_RENAME_BUDGET shapes=true panel=true refused=true ok=true"],
+        "git": counts,
+    }
+
+
 # Horizontal tab and line feed have their own transport fixtures.
 ASCII_CONTROL_CODES = tuple(code for code in range(1, 32) if code not in (9, 10)) + (127,)
 ASCII_CONTROL_REMOTE_NAME = "transport" + "".join(chr(code) for code in ASCII_CONTROL_CODES) + ".git"
@@ -1443,6 +1645,7 @@ def main() -> int:
         selected_untracked = verify_selected_untracked_file(engine, scratch, args.extension_dir)
         selected_untracked_directory = verify_selected_untracked_directory(engine, scratch, args.extension_dir)
         worktree_discard = verify_worktree_discard(engine, scratch, args.extension_dir)
+        rename_budget_history = verify_rename_budget_history(engine, scratch, args.extension_dir)
     positive_buffer = "VCS_BUFFER_DIFF positive=true identical_dispatch=true rows=true clean=true refused=true disk_unchanged=true ok=true"
     large_buffer = ("VCS_LARGE_BUFFER_DIFF local_edit=true eof=true sparse=true adjacent=true refused=true "
                     "disk_unchanged=true identical_dispatch=true ok=true")
@@ -1503,6 +1706,7 @@ def main() -> int:
         "selected_untracked": selected_untracked,
         "selected_untracked_directory": selected_untracked_directory,
         "worktree_discard": worktree_discard,
+        "rename_budget_history": rename_budget_history,
         "file_remote_transport": transport,
         "file_remote_encoded_space_transport": encoded_transport,
         "file_remote_encoded_reserved_transport": reserved_transport,
