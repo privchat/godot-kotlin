@@ -3638,6 +3638,15 @@ def verify_generator():
 
 GENERATED_API = BINDING / "build/generated/godotApi"
 COVERAGE_REPORT = LOGS / "api-coverage.json"
+VIRTUAL_CENSUS = LOGS / "api-virtual-census.json"
+ENGINE_SOURCE = ROOT.parent / "godot"
+# The split `parity/api_virtual_census.py` computes for the pinned dump. A move here means the engine changed what it
+# asks a script to override, so the work list behind matrix 1.x/5.x has to be re-derived — not silently re-pinned.
+VIRTUAL_CENSUS_BASELINE = {
+    "denominator": 1114,
+    "buckets": {"bound-not-called": 254, "engine-calls-it": 560, "engine-calls-it-editor-or-module-only": 300},
+    "triggerableDistinctNames": 764,
+}
 
 
 def coverage_input_manifest(report):
@@ -5242,6 +5251,96 @@ def verify_coverage():
     evidence["product"] = printed.group(0)
     print(f"verify-coverage/product: the binary states {printed.group(0)}")
     (LOGS / "coverage-evidence.json").write_text(json.dumps(evidence, indent=2) + "\n")
+
+
+def virtual_census_problems(census):
+    """Every claim in `logs/development/api-virtual-census.json` re-derived from the engine source on disk."""
+    problems = []
+    if sum(census["buckets"].values()) != census["denominator"]:
+        problems.append(f"the buckets hold {sum(census['buckets'].values())} of {census['denominator']} members")
+    if census["buckets"] != VIRTUAL_CENSUS_BASELINE["buckets"]:
+        problems.append(f"the split moved: {census['buckets']} against the pinned "
+                        f"{VIRTUAL_CENSUS_BASELINE['buckets']} — re-derive the work list, then re-pin")
+    if census["triggerableDistinctNames"] != VIRTUAL_CENSUS_BASELINE["triggerableDistinctNames"]:
+        problems.append(f"{census['triggerableDistinctNames']} distinct triggerable names against the pinned "
+                        f"{VIRTUAL_CENSUS_BASELINE['triggerableDistinctNames']}")
+    if census["bindsOutsideBindMethods"]:
+        problems.append(f"{census['bindsOutsideBindMethods']} GDVIRTUAL_BIND line(s) sit outside any _bind_methods() "
+                        "body, so their binder was guessed")
+    if json.loads((ROOT / "tools.lock.json").read_text())["engine_commit"] != census["engineCommit"]:
+        problems.append(f"the census describes {census['engineCommit'][:9]} but the lock pins a different commit")
+    lines, unread = {}, []
+    for row in census["members"]:
+        if not row["bucket"].startswith("engine-calls-it"):
+            continue
+        if not row["callers"]:
+            problems.append(f"{row['class']}.{row['method']}: no caller cited")
+            continue
+        for caller in row["callers"]:
+            path, _, number = caller.rpartition(":")
+            if path not in lines:
+                source = ENGINE_SOURCE / path
+                lines[path] = source.read_text(errors="replace").splitlines() if source.is_file() else None
+            cited = lines[path]
+            if cited is None:
+                unread.append(caller)
+            elif not re.search(rf"GDVIRTUAL_CALL(?:_PTR)?\(\s*(?:[^,()]+,\s*)?{row['method']}\s*[,)]",
+                               cited[int(number) - 1]):
+                problems.append(f"{row['class']}.{row['method']}: {caller} is not a call site for it")
+    if unread:
+        problems.append(f"cited callers missing from {ENGINE_SOURCE}: {', '.join(unread[:3])}")
+    return problems
+
+
+def verify_virtual_census():
+    """P5-342 — the `virtual (an override, not a call)` denominator split into lists that recompute from the engine.
+
+    The coverage report skips one member per inherited virtual because the *engine*, not the wrapper, is the caller.
+    That skip used to be a single number, so matrix 1.x/5.x's "pick what a current platform can trigger and cite the
+    caller" had no work list under it. `parity/api_virtual_census.py` reads `GDVIRTUAL_BIND`/`GDVIRTUAL_CALL` out of
+    the pinned engine tree and says, per member, whether anything asks for the override and where.
+
+    This gate re-runs it, pins the split, and then reads the cited caller lines back out of the engine — a row whose
+    file:line does not actually contain `GDVIRTUAL_CALL(<name>` is a fabrication, not evidence. The negatives mutate a
+    loaded copy in memory, so they prove those branches run rather than passing on a self-consistent file.
+    """
+    execute([sys.executable, "parity/api_virtual_census.py", "--write"], "virtual-census", timeout=900)
+    census = json.loads(VIRTUAL_CENSUS.read_text())
+    problems = virtual_census_problems(census)
+    if problems:
+        raise RuntimeError("verify-virtual-census: " + "; ".join(problems[:4]))
+    print(f"verify-virtual-census: {census['denominator']} skipped virtual(s) placed by "
+          f"{census['engineCommit'][:9]} in {len(census['members'])} rows; "
+          + ", ".join(f"{bucket}={count}" for bucket, count in sorted(census["buckets"].items())) +
+          f"; {census['triggerableDistinctNames']} distinct names, {census['triggerableNamedInAProbe']} of them a "
+          "probe already names")
+
+    first = next(row for row in census["members"] if row["bucket"] == "engine-calls-it")
+    for step, mutate, needle in (
+        # A cited caller that says something else: the row is the whole evidence, so this has to be caught.
+        ("caller-not-a-call", lambda: {**first, "callers": ["scene/main/node.cpp:1"]},
+         f"{first['class']}.{first['method']}: scene/main/node.cpp:1 is not a call site"),
+        ("caller-missing", lambda: {**first, "callers": ["scene/main/not_a_file.cpp:1"]},
+         "cited callers missing from"),
+    ):
+        mutated = {**census, "members": [mutate() if row is first else row for row in census["members"]]}
+        caught = [problem for problem in virtual_census_problems(mutated) if needle in problem]
+        if not caught:
+            raise RuntimeError(f"verify-virtual-census/{step}: the mutation was not caught")
+        print(f"verify-virtual-census/{step}: caught — {caught[0][:150]}")
+    # The bucket counts are the work list, so a silent move has to read as a decision rather than a re-pin.
+    shifted = {**census, "buckets": {**census["buckets"],
+                                     "engine-calls-it": census["buckets"]["engine-calls-it"] - 1}}
+    caught = [problem for problem in virtual_census_problems(shifted) if "the split moved" in problem]
+    if not caught:
+        raise RuntimeError("verify-virtual-census/split-moved: the mutation was not caught")
+    print(f"verify-virtual-census/split-moved: caught — {caught[0][:150]}")
+    (LOGS / "virtual-census-evidence.json").write_text(json.dumps(
+        {"engineCommit": census["engineCommit"], "dumpVersion": census["dumpVersion"],
+         "denominator": census["denominator"], "buckets": census["buckets"],
+         "triggerableDistinctNames": census["triggerableDistinctNames"],
+         "triggerableNamedInAProbe": census["triggerableNamedInAProbe"],
+         "names": census["names"]}, indent=1) + "\n")
 
 
 def verify_rebuild():
@@ -10663,7 +10762,7 @@ def main():
     parser.add_argument("command", choices=("setup", "build", "build-staged", "build-release", "run", "preview", "check",
                                             "verify-failure", "verify-rebuild", "verify-editor-rebuild", "verify-path-lifecycle", "verify-editor-workflow", "verify-editor-gui", "verify-editor-hot-reload", "verify-debugger-break", "verify-owner-debug", "verify-editor-debug-panel", "verify-editor-breakpoint-gutter", "verify-native-only", "verify-scene-uids", "verify-macos-app", "verify-editor-opener", "verify-native-menu", "verify-editor-plugin", "verify-editor-pipeline", "verify-editor-gizmo", "verify-editor-debugger", "verify-editor-translation", "verify-editor-import-presets", "verify-editor-scene-importer", "verify-editor-converter", "verify-editor-post-import", "verify-editor-post-import-script", "verify-editor-context-menu", "verify-editor-syntax-highlighting", "verify-editor-script", "verify-editor-build", "verify-editor-loop", "verify-editor-new-script", "verify-ide-debug",
                                             "export-linux", "export-linux-release", "export-windows", "export-windows-release",
-                                            "verify-deploy-transaction", "verify-coverage",
+                                            "verify-deploy-transaction", "verify-coverage", "verify-virtual-census",
                                             "verify-editor", "verify-generator", "export-macos",
                                             "export-macos-release", "symbolicate", "build-android",
                                             "export-android", "export-android-release"))
@@ -10762,6 +10861,8 @@ def main():
         verify_deploy_transaction()
     elif args.command == "verify-coverage":
         verify_coverage()
+    elif args.command == "verify-virtual-census":
+        verify_virtual_census()
     elif args.command == "verify-editor":
         verify_editor()
     elif args.command == "verify-generator":
@@ -10930,6 +11031,8 @@ def main():
                 raise RuntimeError("Unexpected error in editor startup/shutdown")
             print(f"editor-{i + 1}: passed")
         verify_editor()
+        # P5-342: the skipped-virtual denominator split into engine-cited lists, re-derived from the pinned engine tree.
+        verify_virtual_census()
         # Selection-only checks: no compiler and no engine, so they run before the expensive probe.
         index_selection = execute([sys.executable, "parity/editor_index_selection.py", "--evidence",
                                    str(LOGS / "editor-index-selection.json")], "editor-index-selection", timeout=120)

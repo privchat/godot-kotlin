@@ -411,7 +411,7 @@ C# 基线：新建/挂载 `.cs`、Inspector 对全部导出类型（标量、对
 | 编辑器脚本工具 | P5-278 实测反引号所有者的 KLIB 构造器跳转和伪造归档拒绝。 | 其他所有者形状另验。 |
 | 编辑器脚本工具 | P5-277 实测局部 val 作为实参的跨文件重载跳转。 | 其他实参形状另验。 |
 | 5.1、5.2、5.4 | P5-277 实测 Char 关系比较条件、局部值刷新和不透明操作数回退。 | 未覆盖条件另验。 |
-| 1.15 | P5-306 经 `ResourceLoader`/`ResourceSaver`/`TranslationServer` 公开调用方实测 14 个用户脚本虚方法（加载器 7、保存器 5、翻译 2，同一通用脚本表分派），三族各正例＋GDScript 对同一只对象双通道＋静默返回拒绝（saver `fail_err=2`/`decline_err=15`）＋注册注销生命周期；`_get_resource_uid` 编辑器门禁（`resource_loader.cpp:1414-1416`）游戏模式实测为有界边界（`uid=-1`、计数 0）。绿 `failures=0`、`table_miss=0`、`boundary=0`、引擎 ERROR 0，改名负例 `failures=7` 由断言判定而非崩溃。 | 其余 ClassDB 虚方法仍按同一通用分派、未逐个实测；分母 1114 与覆盖面（`manifest=98f06305ff96ca3e`）逐字未动，七步 CI 与双配置导出留 Codex。 |
+| 1.15 | P5-306 经 `ResourceLoader`/`ResourceSaver`/`TranslationServer` 公开调用方实测 14 个用户脚本虚方法（加载器 7、保存器 5、翻译 2，同一通用脚本表分派），三族各正例＋GDScript 对同一只对象双通道＋静默返回拒绝（saver `fail_err=2`/`decline_err=15`）＋注册注销生命周期；`_get_resource_uid` 编辑器门禁（`resource_loader.cpp:1414-1416`）游戏模式实测为有界边界（`uid=-1`、计数 0）。绿 `failures=0`、`table_miss=0`、`boundary=0`、引擎 ERROR 0，改名负例 `failures=7` 由断言判定而非崩溃。 | 其余 ClassDB 虚方法仍按同一通用分派、未逐个实测；覆盖面（`manifest=98f06305ff96ca3e`）逐字未动，七步 CI 与双配置导出留 Codex。分母 1114 已由 P5-342 拆解为可复算的三桶清单（**560** 调用方编译进每份产物、**300** 只在 `editor/`／`modules/`／`platform/` 或预处理器保护内、**254** 绑定了但本引擎树无调用方；去重 **764** 名字，其中 **153** 已被现有探针点名），见 `dev.py verify-virtual-census` 与 `logs/development/api-virtual-census.json`——本行"未逐个实测"指的是运行期验收，选取名单本身不再是需要估的分母。 |
 | 1.15 | P5-277 通过真实 AudioStreamPlayer 属性入口验证 Kotlin 参数列表虚回调。 | 播放线程的虚回调独立验证。 |
 | 3.9 | P5-277 实测原生 Git 面板有界查看指定目录的直接子文件。 | 暂存沿用独立授权。 |
 | 编辑器脚本工具 | P5-276 在 128 层扩展索引中实测 90 层跨包继承的补全。 | 超过扩展预算和其他源集模型另验。 |

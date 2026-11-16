@@ -76,8 +76,30 @@ for n, r in sorted(excluded.items()):
     by_reason[r].append(n)
 for r, names in sorted(by_reason.items(), key=lambda kv: -len(kv[1])):
     lines.append(f"- **{r}** ({len(names)}): " + ", ".join(names))
+VIRTUAL_REASON = "virtual (an override, not a call)"
+notes = {}
+census_path = ROOT / "logs/development/api-virtual-census.json"
+if census_path.is_file():
+    # `parity/api_virtual_census.py` places every one of those skipped members by the caller the engine itself writes
+    # down, so the note quotes that census rather than repeating a number that would then drift from it.
+    census = json.loads(census_path.read_text())
+    buckets = census["buckets"]
+    notes[VIRTUAL_REASON] = [
+        "The engine, not the wrapper, is the caller for every one of these, so `parity/api_virtual_census.py` places each "
+        "member by reading `GDVIRTUAL_BIND`/`GDVIRTUAL_CALL` out of the pinned tree (`dev.py verify-virtual-census` "
+        f"re-derives and cites the caller file:line). For `{census['engineCommit'][:9]}` that is "
+        f"{buckets.get('engine-calls-it', 0)} call sites compiled into every product, "
+        f"{buckets.get('engine-calls-it-editor-or-module-only', 0)} whose only callers live under `editor/`, "
+        "`modules/<x>/`, `platform/` or a preprocessor guard, and "
+        f"{buckets.get('bound-not-called', 0)} bound by the inheritance chain with no caller at all in this tree — "
+        f"{census['triggerableDistinctNames']} distinct names in the first two buckets, of which the probes already name "
+        f"{census['triggerableNamedInAProbe']}. Per-member detail: `logs/development/api-virtual-census.json`. Note "
+        "`GDVIRTUAL_BIND` itself only compiles under `DEBUG_ENABLED` (`core/object/object.h:141-145`): a release "
+        "template still dispatches to the override, it just does not advertise it.",
+    ]
 lines += ["", "## Member-level skips, by reason (examples)", ""]
 for r, members in sorted(reasons.items(), key=lambda kv: -len(kv[1])):
     lines.append(f"- {len(members)} × {r} — e.g. " + ", ".join(members[:4]))
+    lines += [f"  {n}" for n in notes.get(r, [])]
 (ROOT / "docs/API_SURFACE.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 print(f"docs/API_SURFACE.md: {len(generated)} generated, {len(excluded)} not generated, {sum(len(v) for v in reasons.values())} member skips in {len(reasons)} reasons")
