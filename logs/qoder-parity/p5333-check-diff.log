@@ -1,0 +1,42 @@
+lines p5333 177 p5332 176
+removed 22 added 23
+--- removed NOT deploy ---
+'verify-scene-uids: 102 committed scenes carry their own uid and a unique_id on every node (guard refused a uid-less scene and an id-less node)'
+--- added NOT deploy ---
+'input-probe: passed'
+'verify-scene-uids: 103 committed scenes carry their own uid and a unique_id on every node (guard refused a uid-less scene and an id-less node)'
+--- deploy digests removed --- Counter({'480337fdffba9951': 18, 'aefa5e12b86e8145': 1, '222bb05d88f1bcb8': 1, '250798450108d39e': 1})
+--- deploy digests added --- Counter({'e084a521e70babb8': 18, 'dc91f7a353eb4d1a': 1, 'dadb4e386c762331': 1, 'f6d959df21b1bc7f': 1})
+pos_same 56
+passed 97 96 distinct 97 96
+added names ['input-probe'] lost []
+cross 103
+# measured ': passed' marker shapes (the endswith reading undercounts by 6)
+p5333 lines 177 markers 103 endswith 97 distinct 100
+  annotated: path-lifecycle-added: passed (res://scripts/tmp_path_life_a.kt=TmpPathLife;res://scripts/tmp_path_life_b.kt=-)
+  annotated: path-lifecycle-renamed: passed (res://scripts/tmp_path_life_a.kt=-;res://scripts/tmp_path_life_b.kt=TmpPathLif
+  annotated: path-lifecycle-deleted: passed (res://scripts/tmp_path_life_a.kt=-;res://scripts/tmp_path_life_b.kt=-)
+  annotated: editor-hot-reload: passed (tool instance on the rebuilt code with its edit, placeholder edit kept, unchanged f
+  annotated: debugger-break: passed (breakpoint at break_store.kt:16, step through :17/:18 into kotlin_inner:22; body-line 
+  annotated: owner-debug: passed (top-level mv shape=owned; nested fr0/fr1 labels + expression, WeakRef dies with inner; si
+p5332 lines 176 markers 102 endswith 96 distinct 99
+  annotated: path-lifecycle-added: passed (res://scripts/tmp_path_life_a.kt=TmpPathLife;res://scripts/tmp_path_life_b.kt=-)
+  annotated: path-lifecycle-renamed: passed (res://scripts/tmp_path_life_a.kt=-;res://scripts/tmp_path_life_b.kt=TmpPathLif
+  annotated: path-lifecycle-deleted: passed (res://scripts/tmp_path_life_a.kt=-;res://scripts/tmp_path_life_b.kt=-)
+  annotated: editor-hot-reload: passed (tool instance on the rebuilt code with its edit, placeholder edit kept, unchanged f
+  annotated: debugger-break: passed (breakpoint at break_store.kt:16, step through :17/:18 into kotlin_inner:22; body-line 
+  annotated: owner-debug: passed (top-level mv shape=owned; nested fr0/fr1 labels + expression, WeakRef dies with inner; si
+MARKERS_RC=0
+
+## how to reproduce the archived writer red byte-for-byte
+# p5333-finish-expectbug.log (1448 B, FINISH_ORIG_RC=1) is the FIRST run of the doc writer,
+# which stopped at its own over-strict line-diff assertion before writing anything.
+# The script is archived as p5333-finish-orig.py; the corrected writer is p5333-finish.py.
+# Repro (the traceback embeds the script path, so run it from /tmp under that exact name):
+#   cp logs/qoder-parity/p5333-finish-orig.py /tmp/p5333_finish_orig.py
+#   { PYTHONDONTWRITEBYTECODE=1 python3 -u /tmp/p5333_finish_orig.py; echo "FINISH_ORIG_RC=$?"; } > red.log 2>&1
+# measured: red.log == p5333-finish-expectbug.log byte-for-byte (1448 B both).
+# Running the archived copy in place yields the same assertion but a different File path in
+# the traceback, so it is NOT byte-identical; that difference is the path string only.
+# The writer red is a control-script expectation bug, not a product defect: the three gates
+# were already green (CHECK_RC=0 / UIDS_RC=0 / COVERAGE_RC=0) when it fired.

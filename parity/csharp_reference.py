@@ -70,6 +70,7 @@ SCRIPTS = {
     "transform_store": "TransformStore",
     "fileio_store": "FileioStore",
     "threaded_store": "ThreadedStore",
+    "input_store": "InputStore",
 }
 # driver scene, Kotlin log name, printed-line prefix, quit-after frames (the values dev.py check uses)
 PROBES = [
@@ -353,6 +354,26 @@ PROBES = [
     # fileio_probe's and game_probe's) at both ends, and prints no absolute path or project name. The Kotlin loader's
     # worker-thread identity itself stays with desktop:threaded_load, which measures it quantitatively.
     ("threaded_probe", "threaded-probe", "THR_", 600),
+    # P5-333 (matrix 1.8): the input parity cell over the 19-class input family. The C# generation mechanism is
+    # MEASURED from the shipped GodotSharp.dll (offline metadata reader, logs/qoder-parity/p5333-csharp-face.json)
+    # and cited against the peer checkout's bindings_generator.cpp: singletons are `public static partial class`
+    # with NO base class (:2182-2194) plus a `Singleton` accessor of type <Name>Instance (:2316-2334, :4443-4453);
+    # properties become static typed via the getter's return cs_type (:2775-2789); scalar widths come from the
+    # dump's meta (:3697-3757: int32->int, char32/int64->long, float->float) EXCEPT typed-array returns
+    # (:4095-4097, :4794 INSERT_INT_TYPE int->Int32) and packed arrays (:4979 PackedInt32Array->int[]);
+    # Input.MouseMode collides with the MouseMode property so the enum TYPE is Input.MouseModeEnum (:4351-4357),
+    # InputEventMIDI/MIDIMessage rename to InputEventMidi/MidiMessage (naming_utils.cpp:145-190), KEY_0 becomes
+    # Key.Key0 while KEY_A becomes A on both sides (:1457-1525 digit rule). The five virtuals (_Input,
+    # _ShortcutInput, _UnhandledKeyInput, _UnhandledInput, Control._GuiInput) are engine-declared
+    # (node.h:441-444, control.h:501) and the ENGINE turns processing on at NOTIFICATION_READY
+    # (node.cpp:255-270), not the binding. Headless engine facts the driver orders around: get_joy_name's
+    # non-const HashMap operator[] inserts a default entry (input.cpp:627-630, hash_map.h:572-580) so it runs
+    # FIRST and silences get_joy_guid/get_joy_info's ERR_FAIL_COND_V (:2408-2416); action_add_event normalizes
+    # device 0 to DEVICE_ID_KEYBOARD (input_map.cpp:203-215) so event_is_action gets a SECOND identical probe;
+    # accumulate mutates so as_text/is_match are read first; one event object per parse (input.cpp:1648) so every
+    # release edge is a duplicate(); GUI presses need push_input(e, true) (viewport.cpp:3520-3584). Zero refusals
+    # asked for; every engine-owned value is handed IN by the GDScript twin.
+    ("input_probe", "input-probe", "INPUT_", 600),
 ]
 EXTRA_SCENES = ["room_a.tscn", "room_b.tscn"]
 

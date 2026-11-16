@@ -1,0 +1,698 @@
+{
+ "batch": "P5-333",
+ "matrix_row": "1.8",
+ "checks": {
+  "archive_present:p5333-inventory.py": {
+   "ok": true,
+   "detail": "65380"
+  },
+  "archive_present:p5333-inventory.log": {
+   "ok": true,
+   "detail": "44183"
+  },
+  "archive_present:p5333-csharp-face.cs": {
+   "ok": true,
+   "detail": "18974"
+  },
+  "archive_present:p5333-csharp-face.json": {
+   "ok": true,
+   "detail": "267133"
+  },
+  "archive_present:p5333-csharp-face.log": {
+   "ok": true,
+   "detail": "1317"
+  },
+  "archive_present:p5333-csharp-reference.json": {
+   "ok": true,
+   "detail": "40008"
+  },
+  "archive_present:p5333-csharp-reference.log": {
+   "ok": true,
+   "detail": "3408"
+  },
+  "archive_present:p5333-csharp-input.log": {
+   "ok": true,
+   "detail": "2276"
+  },
+  "archive_present:p5333-InputStore-original.cs": {
+   "ok": true,
+   "detail": "24823"
+  },
+  "archive_present:p5333-input-store-original.kt": {
+   "ok": true,
+   "detail": "29572"
+  },
+  "archive_present:p5333-cs-neg-build.log": {
+   "ok": true,
+   "detail": "1648"
+  },
+  "archive_present:p5333-cs-neg-run.log": {
+   "ok": true,
+   "detail": "2467"
+  },
+  "archive_present:p5333-cs-restore-build.log": {
+   "ok": true,
+   "detail": "1648"
+  },
+  "archive_present:p5333-cs-restore-run.log": {
+   "ok": true,
+   "detail": "2276"
+  },
+  "archive_present:p5333-kt-green.log": {
+   "ok": true,
+   "detail": "6591"
+  },
+  "archive_present:p5333-kt-red-actiontype.log": {
+   "ok": true,
+   "detail": "6872"
+  },
+  "archive_present:p5333-kt-neg-build.log": {
+   "ok": true,
+   "detail": "63"
+  },
+  "archive_present:p5333-kt-neg-run.log": {
+   "ok": true,
+   "detail": "6782"
+  },
+  "archive_present:p5333-kt-restore-build.log": {
+   "ok": true,
+   "detail": "67"
+  },
+  "archive_present:p5333-kt-restore-run.log": {
+   "ok": true,
+   "detail": "6591"
+  },
+  "inventory_rc_zero": {
+   "ok": true,
+   "detail": ""
+  },
+  "face_rc_zero": {
+   "ok": true,
+   "detail": ""
+  },
+  "harness_rc_zero": {
+   "ok": true,
+   "detail": ""
+  },
+  "cs_neg_build_exit0": {
+   "ok": true,
+   "detail": "0"
+  },
+  "cs_neg_build_zero_errors": {
+   "ok": true,
+   "detail": ""
+  },
+  "cs_neg_build_succeeded": {
+   "ok": true,
+   "detail": ""
+  },
+  "cs_neg_run_exit1": {
+   "ok": true,
+   "detail": "1"
+  },
+  "cs_neg_engine_started": {
+   "ok": true,
+   "detail": ""
+  },
+  "cs_neg_begin_printed": {
+   "ok": true,
+   "detail": ""
+  },
+  "cs_neg_exactly_one_fail": {
+   "ok": true,
+   "detail": "1"
+  },
+  "cs_neg_fail_names_midi": {
+   "ok": true,
+   "detail": "INPUT_FAIL the MIDI surface differs from the engine's own: message=true channel=false pitch=true velocity=true instrument=true pressure=true cnumber=true cvalue=true text=false chan=false"
+  },
+  "cs_neg_fail_channel": {
+   "ok": true,
+   "detail": ""
+  },
+  "cs_neg_fail_text": {
+   "ok": true,
+   "detail": ""
+  },
+  "cs_neg_fail_chan": {
+   "ok": true,
+   "detail": ""
+  },
+  "cs_neg_fail_other_fields_true": {
+   "ok": true,
+   "detail": ""
+  },
+  "cs_neg_result_failures1": {
+   "ok": true,
+   "detail": ""
+  },
+  "cs_neg_all_17_criteria": {
+   "ok": true,
+   "detail": "18"
+  },
+  "cs_neg_mutation_visible": {
+   "ok": true,
+   "detail": ""
+  },
+  "cs_neg_crash_free": {
+   "ok": true,
+   "detail": ""
+  },
+  "cs_neg_zero_engine_errors": {
+   "ok": true,
+   "detail": "[]"
+  },
+  "cs_neg_only_addition": {
+   "ok": true,
+   "detail": "untouched=15"
+  },
+  "cs_neg_removed_exactly_two": {
+   "ok": true,
+   "detail": "['INPUT_MIDI message=true channel=true pitch=true velocity=true instrument=true pressure=true cnumber=true cvalue=true text=true chan=true', 'INPUT_RESULT failures=0']"
+  },
+  "cs_neg_added_exactly_three": {
+   "ok": true,
+   "detail": "[\"INPUT_FAIL the MIDI surface differs from the engine's own: message=true channel=false pitch=true velocity=true instrument=true pressure=true cnumber=true cvalue=true text=false chan=false\", 'INPUT_MIDI message=true channel=false pitch=true velocity=true instrument=true pressure=true cnumber=true cvalue=true text=false chan=false', 'INPUT_RESULT failures=1']"
+  },
+  "cs_neg_untouched_15_lines": {
+   "ok": true,
+   "detail": "15"
+  },
+  "cs_restore_build_exit0": {
+   "ok": true,
+   "detail": "0"
+  },
+  "cs_restore_build_zero_errors": {
+   "ok": true,
+   "detail": ""
+  },
+  "cs_restore_run_exit0": {
+   "ok": true,
+   "detail": "0"
+  },
+  "cs_restore_result_failures0": {
+   "ok": true,
+   "detail": ""
+  },
+  "cs_restore_zero_fail": {
+   "ok": true,
+   "detail": ""
+  },
+  "cs_restore_byte_identical_to_green": {
+   "ok": true,
+   "detail": "2276 vs 2276 B"
+  },
+  "cs_restore_sha": {
+   "ok": true,
+   "detail": "4bacf0f3d6c91a65"
+  },
+  "cs_neg_build_cs0618_lines": {
+   "ok": true,
+   "detail": "4"
+  },
+  "cs_neg_build_cs0618_two_sites": {
+   "ok": true,
+   "detail": "[('232', '9'), ('239', '48')]"
+  },
+  "cs_neg_build_cs0618_message": {
+   "ok": true,
+   "detail": ""
+  },
+  "cs_restore_build_cs0618_lines": {
+   "ok": true,
+   "detail": "4"
+  },
+  "cs_restore_build_cs0618_two_sites": {
+   "ok": true,
+   "detail": "[('232', '9'), ('239', '48')]"
+  },
+  "cs_restore_build_cs0618_message": {
+   "ok": true,
+   "detail": ""
+  },
+  "cs_neg_build_msbuild_summary_2_warnings": {
+   "ok": true,
+   "detail": "MSBuild counts unique warnings; the harness counts \": warning \" LINES (parity/csharp_reference.py:495)"
+  },
+  "cs_neg_build_warning_lines_4": {
+   "ok": true,
+   "detail": "4"
+  },
+  "cs_neg_build_4_lines_are_2_sites_twice": {
+   "ok": true,
+   "detail": "each site is echoed once during CoreCompile and once in the end-of-build summary"
+  },
+  "peer_generator_present": {
+   "ok": true,
+   "detail": "197133"
+  },
+  "peer_generator_no_obsolete_string": {
+   "ok": true,
+   "detail": "hits=0 denominator=197133 B"
+  },
+  "godotsharp_xml_present": {
+   "ok": true,
+   "detail": "/Users/brian/projects/MMORPG/godot-kotlin-csharp-work/editor/Godot_mono.app/Contents/Resources/GodotSharp/Api/Release/GodotSharp.xml"
+  },
+  "godotsharp_xml_no_obsolete_string": {
+   "ok": true,
+   "detail": "hits=0 denominator=16828167 B"
+  },
+  "kt_neg_build_rc0": {
+   "ok": true,
+   "detail": ""
+  },
+  "kt_neg_build_digest_present": {
+   "ok": true,
+   "detail": "0aaf7d28feab94d7"
+  },
+  "kt_neg_digest_differs_from_green": {
+   "ok": true,
+   "detail": "0aaf7d28feab94d7 vs e084a521e70babb8"
+  },
+  "kt_neg_exit1": {
+   "ok": true,
+   "detail": "1"
+  },
+  "kt_neg_engine_started": {
+   "ok": true,
+   "detail": ""
+  },
+  "kt_neg_begin_printed": {
+   "ok": true,
+   "detail": ""
+  },
+  "kt_neg_exactly_one_fail": {
+   "ok": true,
+   "detail": "1"
+  },
+  "kt_neg_fail_names_midi": {
+   "ok": true,
+   "detail": "INPUT_FAIL the MIDI surface differs from the engine's own: message=true channel=false pitch=true velocity=true instrument=true pressure=true cnumber=true cvalue=true text=false chan=false"
+  },
+  "kt_neg_fail_channel": {
+   "ok": true,
+   "detail": ""
+  },
+  "kt_neg_fail_text": {
+   "ok": true,
+   "detail": ""
+  },
+  "kt_neg_fail_chan": {
+   "ok": true,
+   "detail": ""
+  },
+  "kt_neg_fail_other_fields_true": {
+   "ok": true,
+   "detail": ""
+  },
+  "kt_neg_fail_text_matches_cs": {
+   "ok": true,
+   "detail": "both sides print the identical assertion text"
+  },
+  "kt_neg_result_failures1": {
+   "ok": true,
+   "detail": ""
+  },
+  "kt_neg_all_17_criteria": {
+   "ok": true,
+   "detail": "18"
+  },
+  "kt_neg_mutation_visible": {
+   "ok": true,
+   "detail": ""
+  },
+  "kt_neg_crash_free": {
+   "ok": true,
+   "detail": ""
+  },
+  "kt_neg_zero_engine_errors": {
+   "ok": true,
+   "detail": "[]"
+  },
+  "kt_neg_only_addition": {
+   "ok": true,
+   "detail": "untouched=15"
+  },
+  "kt_neg_removed_exactly_two": {
+   "ok": true,
+   "detail": "['INPUT_MIDI message=true channel=true pitch=true velocity=true instrument=true pressure=true cnumber=true cvalue=true text=true chan=true', 'INPUT_RESULT failures=0']"
+  },
+  "kt_neg_added_exactly_three": {
+   "ok": true,
+   "detail": "[\"INPUT_FAIL the MIDI surface differs from the engine's own: message=true channel=false pitch=true velocity=true instrument=true pressure=true cnumber=true cvalue=true text=false chan=false\", 'INPUT_MIDI message=true channel=false pitch=true velocity=true instrument=true pressure=true cnumber=true cvalue=true text=false chan=false', 'INPUT_RESULT failures=1']"
+  },
+  "kt_neg_untouched_15_lines": {
+   "ok": true,
+   "detail": "15"
+  },
+  "kt_green_ledger_present": {
+   "ok": true,
+   "detail": "{'instances_alive': 0, 'script_refs_held': 0, 'pending_release': 0, 'owned_live': 0, 'conn_live': 0, 'conn_handout_live': 0, 'cb_held_live': 0, 'boundary': 0, 'err_invalid_argument': 0}"
+  },
+  "kt_neg_ledger_present": {
+   "ok": true,
+   "detail": "{'instances_alive': 0, 'script_refs_held': 0, 'pending_release': 0, 'owned_live': 0, 'conn_live': 0, 'conn_handout_live': 0, 'cb_held_live': 0, 'boundary': 0, 'err_invalid_argument': 0}"
+  },
+  "kt_neg_ledger_all_zero": {
+   "ok": true,
+   "detail": "{'instances_alive': 0, 'script_refs_held': 0, 'pending_release': 0, 'owned_live': 0, 'conn_live': 0, 'conn_handout_live': 0, 'cb_held_live': 0, 'boundary': 0, 'err_invalid_argument': 0}"
+  },
+  "kt_neg_ledger_equals_green": {
+   "ok": true,
+   "detail": "{'instances_alive': 0, 'script_refs_held': 0, 'pending_release': 0, 'owned_live': 0, 'conn_live': 0, 'conn_handout_live': 0, 'cb_held_live': 0, 'boundary': 0, 'err_invalid_argument': 0} vs {'instances_alive': 0, 'script_refs_held': 0, 'pending_release': 0, 'owned_live': 0, 'conn_live': 0, 'conn_handout_live': 0, 'cb_held_live': 0, 'boundary': 0, 'err_invalid_argument': 0}"
+  },
+  "kt_restore_build_rc0": {
+   "ok": true,
+   "detail": ""
+  },
+  "kt_restore_digest_equals_green_build": {
+   "ok": true,
+   "detail": "e084a521e70babb8"
+  },
+  "kt_restore_passed_marker": {
+   "ok": true,
+   "detail": ""
+  },
+  "kt_restore_result_failures0": {
+   "ok": true,
+   "detail": ""
+  },
+  "kt_restore_zero_fail": {
+   "ok": true,
+   "detail": ""
+  },
+  "kt_restore_byte_identical_to_green": {
+   "ok": true,
+   "detail": "6591 vs 6591 B"
+  },
+  "kt_restore_sha": {
+   "ok": true,
+   "detail": "9e2e95496ac8f279"
+  },
+  "kt_restore_exit0": {
+   "ok": true,
+   "detail": "0"
+  },
+  "kt_restore_ledger_equals_green": {
+   "ok": true,
+   "detail": "{'instances_alive': 0, 'script_refs_held': 0, 'pending_release': 0, 'owned_live': 0, 'conn_live': 0, 'conn_handout_live': 0, 'cb_held_live': 0, 'boundary': 0, 'err_invalid_argument': 0}"
+  },
+  "kt_red_actiontype_archived": {
+   "ok": true,
+   "detail": ""
+  },
+  "kt_red_actiontype_one_fail": {
+   "ok": true,
+   "detail": "1"
+  },
+  "kt_red_actiontype_names_key": {
+   "ok": true,
+   "detail": "INPUT_FAIL the InputEventKey surface differs from the engine's own: code=true physical=true label=true unicode=true location=true echo=true pressed=true device=true text=true ktext=true ptext=true ltext=true mods=true pmods=true lmods=true chan=true released=false actiontype=true"
+  },
+  "kt_red_fail_prints_engine_answer_true": {
+   "ok": true,
+   "detail": "the store prints the raw engine value; the WRONG side was the driver expectation, not the store"
+  },
+  "kt_green_actiontype_true": {
+   "ok": true,
+   "detail": ""
+  },
+  "kt_red_key_line_equals_green": {
+   "ok": true,
+   "detail": "the store was never edited for this red — only input_probe.gd's expectation was corrected"
+  },
+  "kt_red_only_expectation_changed": {
+   "ok": true,
+   "detail": "untouched=15"
+  },
+  "kt_red_removed_exactly_result": {
+   "ok": true,
+   "detail": "['INPUT_RESULT failures=0']"
+  },
+  "kt_red_added_fail_and_result": {
+   "ok": true,
+   "detail": "[\"INPUT_FAIL the InputEventKey surface differs from the engine's own: code=true physical=true label=true unicode=true location=true echo=true pressed=true device=true text=true ktext=true ptext=true ltext=true mods=true pmods=true lmods=true chan=true released=false actiontype=true\", 'INPUT_RESULT failures=1']"
+  },
+  "kt_red_exit1": {
+   "ok": true,
+   "detail": "1"
+  },
+  "kt_red_crash_free": {
+   "ok": true,
+   "detail": ""
+  },
+  "kt_source_matches_original": {
+   "ok": true,
+   "detail": "29572"
+  },
+  "kt_mirror_matches_source": {
+   "ok": true,
+   "detail": "29572"
+  },
+  "cs_source_matches_original": {
+   "ok": true,
+   "detail": "24823"
+  },
+  "cs_work_matches_source": {
+   "ok": true,
+   "detail": "24823"
+  },
+  "kt_original_channel_1": {
+   "ok": true,
+   "detail": ""
+  },
+  "kt_original_no_channel_2": {
+   "ok": true,
+   "detail": ""
+  },
+  "cs_original_channel_1": {
+   "ok": true,
+   "detail": ""
+  },
+  "cs_original_no_channel_2": {
+   "ok": true,
+   "detail": ""
+  },
+  "kt_width_cell_untouched": {
+   "ok": true,
+   "detail": ""
+  },
+  "harness_passed": {
+   "ok": true,
+   "detail": ""
+  },
+  "harness_25_probes": {
+   "ok": true,
+   "detail": "25"
+  },
+  "harness_all_csharp_passed": {
+   "ok": true,
+   "detail": ""
+  },
+  "harness_all_kotlin_passed": {
+   "ok": true,
+   "detail": ""
+  },
+  "harness_no_kotlin_error": {
+   "ok": true,
+   "detail": ""
+  },
+  "harness_input_probe_present": {
+   "ok": true,
+   "detail": ""
+  },
+  "input_csharp_exit0": {
+   "ok": true,
+   "detail": "0"
+  },
+  "input_csharp_result": {
+   "ok": true,
+   "detail": "INPUT_RESULT failures=0"
+  },
+  "input_same_17": {
+   "ok": true,
+   "detail": "17"
+  },
+  "input_csharp_only_0": {
+   "ok": true,
+   "detail": "[]"
+  },
+  "input_kotlin_only_0": {
+   "ok": true,
+   "detail": "[]"
+  },
+  "input_csharp_zero_engine_errors": {
+   "ok": true,
+   "detail": "[]"
+  },
+  "input_same_lines_equal_kt_green": {
+   "ok": true,
+   "detail": "harness membership == the Kotlin green run"
+  },
+  "harness_total_same_247": {
+   "ok": true,
+   "detail": "247"
+  },
+  "harness_total_double_path": {
+   "ok": true,
+   "detail": "230 prior + 17 input = 247"
+  },
+  "harness_zero_diff_13": {
+   "ok": true,
+   "detail": "13"
+  },
+  "harness_input_is_zero_diff": {
+   "ok": true,
+   "detail": ""
+  },
+  "harness_driver_copies_26": {
+   "ok": true,
+   "detail": "26"
+  },
+  "harness_input_driver_copy": {
+   "ok": true,
+   "detail": "[{'file': 'input_probe.gd', 'script_paths_swapped': 2}]"
+  },
+  "harness_nuget_offline": {
+   "ok": true,
+   "detail": "['godot.net.sdk', 'godot.sourcegenerators', 'godotsharp', 'godotsharpeditor']"
+  },
+  "harness_build_step_one": {
+   "ok": true,
+   "detail": ""
+  },
+  "harness_build_exit0": {
+   "ok": true,
+   "detail": "0"
+  },
+  "harness_build_zero_errors": {
+   "ok": true,
+   "detail": "0"
+  },
+  "harness_build_warnings4": {
+   "ok": true,
+   "detail": "4"
+  },
+  "harness_assembly_sha": {
+   "ok": true,
+   "detail": "d2958c7362a1d9607ecdd8a3003f803331319752aaea809c8b4a8234decc55cb"
+  },
+  "harness_import_two_steps": {
+   "ok": true,
+   "detail": "2"
+  },
+  "harness_import_angle_crash_recorded": {
+   "ok": true,
+   "detail": "{'step': 'godot --headless --import', 'exit': -6, 'seconds': 2.2, 'known_engine_exit_crash': True}"
+  },
+  "harness_import_retry_exit0": {
+   "ok": true,
+   "detail": "{'step': 'godot --headless --import (second run)', 'exit': 0, 'seconds': 2.0}"
+  },
+  "harness_editor_version": {
+   "ok": true,
+   "detail": ""
+  },
+  "harness_editor_codesign0": {
+   "ok": true,
+   "detail": ""
+  },
+  "harness_editor_team": {
+   "ok": true,
+   "detail": ""
+  },
+  "harness_dotnet_sdk": {
+   "ok": true,
+   "detail": "{'path': '/usr/local/share/dotnet/dotnet', 'version': '10.0.403'}"
+  },
+  "harness_json_archived_byte_identical": {
+   "ok": true,
+   "detail": "40008 B"
+  },
+  "dev_probe_registered": {
+   "ok": true,
+   "detail": ""
+  },
+  "dev_release_error_lines_zero": {
+   "ok": true,
+   "detail": ""
+  },
+  "dev_run_scene_registered": {
+   "ok": true,
+   "detail": ""
+  },
+  "dev_no_expected_errors_entry": {
+   "ok": true,
+   "detail": ""
+  },
+  "harness_script_registered": {
+   "ok": true,
+   "detail": ""
+  },
+  "harness_probe_registered": {
+   "ok": true,
+   "detail": ""
+  },
+  "driver_expectation_cites_engine_source": {
+   "ok": true,
+   "detail": ""
+  },
+  "driver_expectation_actiontype_true": {
+   "ok": true,
+   "detail": ""
+  },
+  "driver_expectation_hasevent_true": {
+   "ok": true,
+   "detail": ""
+  },
+  "driver_hands_engine_ids_in": {
+   "ok": true,
+   "detail": ""
+  },
+  "driver_store_path_is_kt": {
+   "ok": true,
+   "detail": "the harness swaps this one constant to InputStore.cs; no cell embeds an absolute id"
+  },
+  "scene_tscn_present": {
+   "ok": true,
+   "detail": "210"
+  },
+  "scene_uid_unique": {
+   "ok": true,
+   "detail": ""
+  },
+  "scene_tscn_staged": {
+   "ok": true,
+   "detail": "test-project/scene/input_probe.tscn"
+  },
+  "inventory_mentions_19": {
+   "ok": true,
+   "detail": ""
+  },
+  "inventory_mentions_313": {
+   "ok": true,
+   "detail": ""
+  },
+  "inventory_mentions_102": {
+   "ok": true,
+   "detail": ""
+  },
+  "inventory_mentions_235": {
+   "ok": true,
+   "detail": ""
+  },
+  "inventory_mentions_300": {
+   "ok": true,
+   "detail": ""
+  },
+  "inventory_15_cells": {
+   "ok": true,
+   "detail": "['P5333_PACKED_DIFFERENCE a packed answer is a managed array in C# (int[]) and a List<Long> in Kotlin: the element width differs (32-bit vs 64-bit) and the container kind differs (array vs list), both measured by the same cell', \"P5333_META_DIFFERENCE C# honours the engine's per-slot width metadata (int32 -> int, float -> float, modules/mono/editor/bindings_generator.cpp:3697-3757 applied at :4110/:4139/:4290); Kotlin widens every int to Long and every float to Double (godot-api.gradle.kts:260-266). A float answer therefore loses precision in C# at the boundary and keeps it in Kotlin — the INPUT_WIDTH cell measures the same engine value through both using float-exact values.\", 'P5333_COMPAT_DIFFERENCE C# exposes TWO VibrateHandheld overloads — VibrateHandheld(int durationMs, float amplitude = …) and the hidden compat VibrateHandheld(int durationMs) with no default — while Kotlin exposes ONE, vibrateHandheld(durationMs: Long = 500L, amplitude: Double = -1.0). A one-argument call site compiles in both languages, but by different mechanisms: C# has two applicable overloads, Kotlin fills the default. WHICH C# overload binds for a one-argument call was NOT measured (that needs a compile against the assembly), so no claim is made about it; the cell calls the two-argument form explicitly so both sides exercise the same engine hash.']"
+  }
+ },
+ "total": 172,
+ "ok": 172,
+ "all_ok": true,
+ "failed": []
+}

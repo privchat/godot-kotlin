@@ -1,0 +1,6 @@
+NEGATIVE_CHECKS 155/159 all_ok=False
+CHECK_FAIL cs_neg_untouched_14_lines :: 15
+CHECK_FAIL cs_neg_build_warning_count4 :: 
+CHECK_FAIL kt_neg_untouched_14_lines :: 15
+CHECK_FAIL kt_red_actiontype_was_false :: 
+NEG_RC=1

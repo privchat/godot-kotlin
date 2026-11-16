@@ -1,0 +1,17 @@
+$ /usr/local/share/dotnet/dotnet build /Users/brian/projects/MMORPG/godot-kotlin-csharp-work/project/CSharpReference.csproj -c Debug
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+/Users/brian/projects/MMORPG/godot-kotlin-csharp-work/project/scripts/InputStore.cs(232,9): warning CS0618: 'InputEventJoypadButton.Pressure' is obsolete: 'This property is never set by the engine and is always '0'.' [/Users/brian/projects/MMORPG/godot-kotlin-csharp-work/project/CSharpReference.csproj]
+/Users/brian/projects/MMORPG/godot-kotlin-csharp-work/project/scripts/InputStore.cs(239,48): warning CS0618: 'InputEventJoypadButton.Pressure' is obsolete: 'This property is never set by the engine and is always '0'.' [/Users/brian/projects/MMORPG/godot-kotlin-csharp-work/project/CSharpReference.csproj]
+  CSharpReference -> /Users/brian/projects/MMORPG/godot-kotlin-csharp-work/project/.godot/mono/temp/bin/Debug/CSharpReference.dll
+
+Build succeeded.
+
+/Users/brian/projects/MMORPG/godot-kotlin-csharp-work/project/scripts/InputStore.cs(232,9): warning CS0618: 'InputEventJoypadButton.Pressure' is obsolete: 'This property is never set by the engine and is always '0'.' [/Users/brian/projects/MMORPG/godot-kotlin-csharp-work/project/CSharpReference.csproj]
+/Users/brian/projects/MMORPG/godot-kotlin-csharp-work/project/scripts/InputStore.cs(239,48): warning CS0618: 'InputEventJoypadButton.Pressure' is obsolete: 'This property is never set by the engine and is always '0'.' [/Users/brian/projects/MMORPG/godot-kotlin-csharp-work/project/CSharpReference.csproj]
+    2 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:01.03
+
+[exit 0]

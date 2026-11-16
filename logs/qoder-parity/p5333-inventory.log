@@ -1,0 +1,240 @@
+P5333_DUMP path=/Users/brian/projects/MMORPG/godot-kotlin/godot-api/4.8-beta2/extension_api.json bytes=7115491 sha256=f44ba46a874368b716dd7c713ffccec27afaa2dbaaf6b32b625c309524a730ba
+P5333_REPORT path=/Users/brian/projects/MMORPG/godot-kotlin/logs/qoder-parity/p5332-coverage-after.json bytes=6215286 sha256=d68dff67460ee225359b3475a12dc3156d90824972b68392a40fb3ba143a8afc
+P5333_REPORT_WORKTREE /Users/brian/projects/MMORPG/godot-kotlin/logs/development/api-coverage.json bytes=6271678 sha256=ea6f00ef5217911b85b531789f8e93ca33e502f8741177d695f0452b368dcee4 same_as_archived=False
+P5333_DUMP classes=1069 builtin=38 global_enums=22
+P5333_SINGLETON_KEY absent from all 1069 dump classes (Kotlin: godot-api.gradle.kts:915-933 apiSingletons; C#: modules/mono/editor/bindings_generator.cpp:3896 ClassDB)
+P5333_FAMILY classes=19 (Input, InputMap + InputEvent and its 16 descendants)
+P5333_DENOM class inherits methods properties enums | report generated coveredByProperty skipped
+P5333_DENOM Input Object 85 5 2 | 90 0 0
+P5333_DENOM InputMap Object 14 0 0 | 14 0 0
+P5333_DENOM InputEvent Resource 15 1 0 | 16 0 0
+P5333_DENOM InputEventAction InputEvent 7 4 0 | 11 0 0
+P5333_DENOM InputEventFromWindow InputEvent 2 1 0 | 3 0 0
+P5333_DENOM InputEventGesture InputEventWithModifiers 2 1 0 | 3 0 0
+P5333_DENOM InputEventJoypadButton InputEvent 5 3 0 | 8 0 0
+P5333_DENOM InputEventJoypadMotion InputEvent 4 2 0 | 6 0 0
+P5333_DENOM InputEventKey InputEventWithModifiers 19 7 0 | 26 0 0
+P5333_DENOM InputEventMIDI InputEvent 16 8 0 | 24 0 0
+P5333_DENOM InputEventMagnifyGesture InputEventGesture 2 1 0 | 3 0 0
+P5333_DENOM InputEventMouse InputEventWithModifiers 6 3 0 | 9 0 0
+P5333_DENOM InputEventMouseButton InputEventMouse 8 5 0 | 13 0 0
+P5333_DENOM InputEventMouseMotion InputEventMouse 14 7 0 | 21 0 0
+P5333_DENOM InputEventPanGesture InputEventGesture 2 1 0 | 3 0 0
+P5333_DENOM InputEventScreenDrag InputEventFromWindow 18 9 0 | 27 0 0
+P5333_DENOM InputEventScreenTouch InputEventFromWindow 10 6 0 | 16 0 0
+P5333_DENOM InputEventShortcut InputEvent 2 1 0 | 3 0 0
+P5333_DENOM InputEventWithModifiers InputEventFromWindow 12 5 0 | 17 0 0
+P5333_TOTALS {"coveredByProperty": 0, "enums": 2, "generated": 313, "methods": 243, "properties": 70, "skipped": 0}
+P5333_SKIPPED 0 of 313 members across the 19 input classes:
+P5333_STALE_RESOLVED InputEventShortcut.shortcut worktree_status=skipped reason=type Shortcut is reference counted: the Variant path keeps no reference -> live status=generated
+P5333_STALE_RESOLVED   live kotlin=var InputEventShortcut.shortcut: Shortcut?
+P5333_STALE_RESOLVED 1 input-family skips named by the working-tree report, 0 still skipped in the live post-P5-332 report
+P5333_EMIT Input object Input : GodotObject() { funs=85 props=5 lines=422
+P5333_EMIT InputMap object InputMap : GodotObject() { funs=14 props=0 lines=76
+P5333_EMIT InputEvent open class InputEvent : Resource() { funs=15 props=1 lines=94
+P5333_EMIT InputEventAction open class InputEventAction : InputEvent() { funs=7 props=4 lines=77
+P5333_EMIT InputEventFromWindow open class InputEventFromWindow : InputEvent() { funs=2 props=1 lines=42
+P5333_EMIT InputEventGesture open class InputEventGesture : InputEventWithModifiers() { funs=2 props=1 lines=42
+P5333_EMIT InputEventJoypadButton open class InputEventJoypadButton : InputEvent() { funs=5 props=3 lines=64
+P5333_EMIT InputEventJoypadMotion open class InputEventJoypadMotion : InputEvent() { funs=4 props=2 lines=55
+P5333_EMIT InputEventKey open class InputEventKey : InputEventWithModifiers() { funs=19 props=7 lines=140
+P5333_EMIT InputEventMIDI open class InputEventMIDI : InputEvent() { funs=16 props=8 lines=133
+P5333_EMIT InputEventMagnifyGesture open class InputEventMagnifyGesture : InputEventGesture() { funs=2 props=1 lines=42
+P5333_EMIT InputEventMouse open class InputEventMouse : InputEventWithModifiers() { funs=6 props=3 lines=68
+P5333_EMIT InputEventMouseButton open class InputEventMouseButton : InputEventMouse() { funs=8 props=5 lines=86
+P5333_EMIT InputEventMouseMotion open class InputEventMouseMotion : InputEventMouse() { funs=14 props=7 lines=120
+P5333_EMIT InputEventPanGesture open class InputEventPanGesture : InputEventGesture() { funs=2 props=1 lines=42
+P5333_EMIT InputEventScreenDrag open class InputEventScreenDrag : InputEventFromWindow() { funs=18 props=9 lines=146
+P5333_EMIT InputEventScreenTouch open class InputEventScreenTouch : InputEventFromWindow() { funs=10 props=6 lines=99
+P5333_EMIT InputEventShortcut open class InputEventShortcut : InputEvent() { funs=2 props=1 lines=42
+P5333_EMIT InputEventWithModifiers open class InputEventWithModifiers : InputEventFromWindow() { funs=12 props=5 lines=102
+P5333_CROSSCHECK every 'generated' member of all 19 classes is declared in its emitted file (report spelling and member spelling both tried); mismatches=0
+P5333_EMIT_TOTALS funs=243 props=70 (report generated=313)
+P5333_FOLDED 0 accessor methods folded into generated properties:
+P5333_FACE path=/Users/brian/projects/MMORPG/godot-kotlin/logs/qoder-parity/p5333-csharp-face.json bytes=267133 sha256=9be5f57fd414b1f99905499b7d244f5f556b772be5965c79b415be8694854a61
+P5333_FACE assembly=GodotSharp version=4.8.0.0 bytes=6157824 sha256=a1b43d53b1fe0279234a5a83cff4348b95d0cd483131c8a0ca17f049da28f03c mvid=e085b2e7-7cee-4647-a3c0-2ae9fa002efb typedefs=5306
+P5333_FACE source=/Users/brian/projects/MMORPG/godot-kotlin-csharp-work/editor/Godot_mono.app/Contents/Resources/GodotSharp/Api/Release/GodotSharp.dll (the locked 4.8-beta2 mono editor's own GodotSharp/Api/Release assembly; read offline with System.Reflection.Metadata, no engine run and no NuGet)
+P5333_TYPED_ARRAYS 3 answers in the input family:
+P5333_TYPED_ARRAY Input.get_connected_joypads dump=typedarray::int
+P5333_TYPED_ARRAY   kotlin: fun getConnectedJoypads(): List<Long> =
+P5333_TYPED_ARRAY   csharp[measured]: public static Godot.Collections.Array<int> GetConnectedJoypads()  [the element bypasses the metadata widening: modules/mono/editor/bindings_generator.cpp:4095-4097 TypeReference(return_info.hint_string) vs :4110 _get_type_name_from_meta; the plain int builtin is INSERT_INT_TYPE("int", "Int32") at :4794]
+P5333_TYPED_ARRAY InputMap.get_actions dump=typedarray::StringName
+P5333_TYPED_ARRAY   kotlin: fun getActions(): List<Any?> =
+P5333_TYPED_ARRAY   csharp[measured]: public static Godot.Collections.Array<Godot.StringName> GetActions()  [StringName cs_type at modules/mono/editor/bindings_generator.cpp:4856-4859]
+P5333_TYPED_ARRAY InputMap.action_get_events dump=typedarray::InputEvent
+P5333_TYPED_ARRAY   kotlin: fun actionGetEvents(owner: godot.scripting.GodotScript, action: StringName): List<InputEvent?> =
+P5333_TYPED_ARRAY   csharp[measured]: public static Godot.Collections.Array<Godot.InputEvent> ActionGetEvents(Godot.StringName action)  [object cs_type = proxy_name at modules/mono/editor/bindings_generator.cpp:3920]
+P5333_TYPED_ARRAY_GAP InputMap.getActions is still erased to List<Any?> on the Kotlin side while C# declares Array<StringName>: the StringName element reader is P5-332 part (b), not this slice
+P5333_TYPED_ARRAY_SHAPE InputMap.actionGetEvents answers an OWNED List<InputEvent?> in Kotlin (the generator adds an owner parameter) vs a bare Array<InputEvent> in C#; the element is nullable in Kotlin and non-nullable in C#
+P5333_TYPED_ARRAY_WIDTH Input.getConnectedJoypads answers List<Long> in Kotlin and Array<int> in C#: the Kotlin generator widens every int to Long (godot-api.gradle.kts:260-266) while the C# element keeps the engine's 32-bit width
+P5333_PACKED Input.get_joy_touchpad_fingers dump=PackedInt32Array
+P5333_PACKED   kotlin: fun getJoyTouchpadFingers(device: Long, touchpad: Long = 0L): List<Long> =  (apiPackedTypes at godot-api.gradle.kts:287-289 widens int32 to Long)
+P5333_PACKED   csharp[measured]: public static int[] GetJoyTouchpadFingers(int device, int touchpad = …)  [INSERT_ARRAY(PackedInt32Array, godot_packed_int32_array, int) at modules/mono/editor/bindings_generator.cpp:4979]
+P5333_PACKED_DIFFERENCE a packed answer is a managed array in C# (int[]) and a List<Long> in Kotlin: the element width differs (32-bit vs 64-bit) and the container kind differs (array vs list), both measured by the same cell
+P5333_META 102 input-family scalar slots carry a width `meta` (of 243 methods across 19 classes); 7 object argument slots and 1 object return slots carry meta=required:
+P5333_META_KIND dump=float meta=float -> csharp[measured]=float (real32) kotlin=Double (real64) slots=32  <-- WIDTH DIFFERENCE
+P5333_META_KIND dump=int meta=char32 -> csharp[measured]=long (int64) kotlin=Long (int64) slots=2  (same width, different spelling)
+P5333_META_KIND dump=int meta=int32 -> csharp[measured]=int (int32) kotlin=Long (int64) slots=66  <-- WIDTH DIFFERENCE
+P5333_META_KIND dump=int meta=int64 -> csharp[measured]=long (int64) kotlin=Long (int64) slots=2  (same width, different spelling)
+P5333_META_WIDTH_TOTAL 98 of the 102 scalar slots differ in width between the two languages; 4 carry the same width under a different spelling. The differing slots are enumerated by kind above, not just counted.
+P5333_META_REQUIRED Input.is_action_just_pressed_by_event arg event dump=InputEvent meta=required -> csharp[measured]=Godot.InputEvent (non-optional, no default) kotlin=event: InputEvent
+P5333_META_REQUIRED Input.is_action_just_released_by_event arg event dump=InputEvent meta=required -> csharp[measured]=Godot.InputEvent (non-optional, no default) kotlin=event: InputEvent
+P5333_META_REQUIRED Input.parse_input_event arg event dump=InputEvent meta=required -> csharp[measured]=Godot.InputEvent (non-optional, no default) kotlin=event: InputEvent
+P5333_META_REQUIRED InputMap.action_add_event arg event dump=InputEvent meta=required -> csharp[measured]=Godot.InputEvent (non-optional, no default) kotlin=event: InputEvent
+P5333_META_REQUIRED InputMap.action_has_event arg event dump=InputEvent meta=required -> csharp[measured]=Godot.InputEvent (non-optional, no default) kotlin=event: InputEvent
+P5333_META_REQUIRED InputMap.action_erase_event arg event dump=InputEvent meta=required -> csharp[measured]=Godot.InputEvent (non-optional, no default) kotlin=event: InputEvent
+P5333_META_REQUIRED InputMap.event_is_action arg event dump=InputEvent meta=required -> csharp[measured]=Godot.InputEvent (non-optional, no default) kotlin=event: InputEvent
+P5333_META_REQUIRED_NOTE meta=required is METADATA_OBJECT_IS_REQUIRED (core/variant/type_info.h:54, dumped at core/extension/extension_api_dump.cpp:92 argmeta[13]); C# takes the object branch at modules/mono/editor/bindings_generator.cpp:4124-4125 so the marker never reaches _get_type_name_from_meta, and the parameter stays non-optional with no default. Kotlin declares the same non-nullable object type. No width difference here — the two kinds must not be conflated.
+P5333_META_REQUIRED_RETURN InputEvent.xformed_by dump=InputEvent meta=required -> csharp[measured]=Godot.InputEvent (non-nullable) kotlin=fun xformedBy(owner: godot.scripting.GodotScript, xform: godot.scripting.Transform2D, localOfs: godot.scripting.Vector2 = godot.scripting.Vector2(0.0, 0.0)): InputEvent? =
+P5333_REQUIRED_RETURN_DIFFERENCE the engine marks InputEvent.xformed_by's answer METADATA_OBJECT_IS_REQUIRED, and C# honours it with a non-nullable Godot.InputEvent return; the Kotlin declaration for this same member is InputEvent?, so a Kotlin caller must null-check a value the engine promises is never null. Denominator: this is the ONLY required-return slot among the 243 methods of the 19 input-family classes (enumerated above); whether the Kotlin generator honours the marker elsewhere in the API was NOT surveyed in this slice. The difference is a Kotlin-side nullability widening on this member, not an engine difference.
+P5333_META_DIFFERENCE C# honours the engine's per-slot width metadata (int32 -> int, float -> float, modules/mono/editor/bindings_generator.cpp:3697-3757 applied at :4110/:4139/:4290); Kotlin widens every int to Long and every float to Double (godot-api.gradle.kts:260-266). A float answer therefore loses precision in C# at the boundary and keeps it in Kotlin — the INPUT_WIDTH cell measures the same engine value through both using float-exact values.
+P5333_META_PROPERTY Input.MouseMode csharp[measured]=static Godot.Input.MouseModeEnum MouseMode kotlin=var mouseMode: Input.MouseMode
+P5333_COMPAT 8 input-family methods carry hash_compatibility in the dump:
+P5333_COMPAT Input.get_vector hash=2479607902 compat=[1517139831] -> csharp[measured] overloads=1 kotlin declarations=1
+P5333_COMPAT   current: public static Godot.Vector2 GetVector(Godot.StringName negativeX, Godot.StringName positiveX, Godot.StringName negativeY, Godot.StringName positiveY, float deadzone = …)
+P5333_COMPAT   kotlin: fun getVector(negativeX: StringName, positiveX: StringName, negativeY: StringName, positiveY: StringName, deadzone: Double = -1.0): godot.scripting.Vector2 =
+P5333_COMPAT Input.start_joy_vibration hash=2576575033 compat=[1890603622] -> csharp[measured] overloads=1 kotlin declarations=1
+P5333_COMPAT   current: public static void StartJoyVibration(int device, float weakMagnitude, float strongMagnitude, float duration = …)
+P5333_COMPAT   kotlin: fun startJoyVibration(device: Long, weakMagnitude: Double, strongMagnitude: Double, duration: Double = 0.0) =
+P5333_COMPAT Input.vibrate_handheld hash=544894297 compat=[955504365] -> csharp[measured] overloads=2 kotlin declarations=1
+P5333_COMPAT   current: public static void VibrateHandheld(int durationMs = …, float amplitude = …)
+P5333_COMPAT   compat[measured]: public static void VibrateHandheld(int durationMs)  (no default arguments, BG:2953; is_hidden, BG:4216)
+P5333_COMPAT   kotlin: fun vibrateHandheld(durationMs: Long = 500L, amplitude: Double = -1.0) =
+P5333_COMPAT Input.action_press hash=1713091165 compat=[573731101] -> csharp[measured] overloads=1 kotlin declarations=1
+P5333_COMPAT   current: public static void ActionPress(Godot.StringName action, float strength = …)
+P5333_COMPAT   kotlin: fun actionPress(action: StringName, strength: Double = 1.0) =
+P5333_COMPAT Input.set_custom_mouse_cursor hash=703945977 compat=[3489634142] -> csharp[measured] overloads=1 kotlin declarations=1
+P5333_COMPAT   current: public static void SetCustomMouseCursor(Godot.Resource image, Godot.Input.CursorShape shape = …, System.Nullable<Godot.Vector2> hotspot = …)
+P5333_COMPAT   kotlin: fun setCustomMouseCursor(image: Resource, shape: Input.CursorShape = Input.CursorShape(0L), hotspot: godot.scripting.Vector2 = godot.scripting.Vector2(0.0, 0.0)) =
+P5333_COMPAT InputMap.add_action hash=1195233573 compat=[4100757082, 573731101] -> csharp[measured] overloads=1 kotlin declarations=1
+P5333_COMPAT   current: public static void AddAction(Godot.StringName action, float deadzone = …)
+P5333_COMPAT   kotlin: fun addAction(action: StringName, deadzone: Double = 0.2) =
+P5333_COMPAT InputEvent.is_match hash=1754951977 compat=[3392494811] -> csharp[measured] overloads=1 kotlin declarations=1
+P5333_COMPAT   current: public bool IsMatch(Godot.InputEvent event, bool exactMatch = …)
+P5333_COMPAT   kotlin: fun isMatch(event: InputEvent, exactMatch: Boolean = true): Boolean =
+P5333_COMPAT InputEvent.xformed_by hash=1282766827 compat=[2747409789] -> csharp[measured] overloads=1 kotlin declarations=1
+P5333_COMPAT   current: public Godot.InputEvent XformedBy(Godot.Transform2D xform, System.Nullable<Godot.Vector2> localOfs = …)
+P5333_COMPAT   kotlin: fun xformedBy(owner: godot.scripting.GodotScript, xform: godot.scripting.Transform2D, localOfs: godot.scripting.Vector2 = godot.scripting.Vector2(0.0, 0.0)): InputEvent? =
+P5333_COMPAT_TOTAL 1 of the 8 compat-carrying methods produce an extra C# overload; the other 7 produce none. ClassDB lists every compat bind and the only drop rules on that path are the blacklist (BG:5196-5200, Object.to_string/_to_string/_init only — none of these 8 names) and the pointer filter (BG:4027-4031 — none takes a pointer), so the conflict rule at BG:5168-5193 is what fired: those compat signatures have the same arity and per-position types as the current one. The compat MethodInfo itself was NOT read (that needs an engine run); the per-method cause is derived from the cited rule plus the measured absence, not measured directly.
+P5333_COMPAT_DIFFERENCE C# exposes TWO VibrateHandheld overloads — VibrateHandheld(int durationMs, float amplitude = …) and the hidden compat VibrateHandheld(int durationMs) with no default — while Kotlin exposes ONE, vibrateHandheld(durationMs: Long = 500L, amplitude: Double = -1.0). A one-argument call site compiles in both languages, but by different mechanisms: C# has two applicable overloads, Kotlin fills the default. WHICH C# overload binds for a one-argument call was NOT measured (that needs a compile against the assembly), so no claim is made about it; the cell calls the two-argument form explicitly so both sides exercise the same engine hash.
+P5333_NULLABLE_DEFAULT 2 input-family parameters are rendered Nullable<T> in C#:
+P5333_NULLABLE_DEFAULT Input.set_custom_mouse_cursor arg hotspot csharp[measured]=System.Nullable<Godot.Vector2> hotspot = null kotlin=fun setCustomMouseCursor(image: Resource, shape: Input.CursorShape = Input.CursorShape(0L), hotspot: godot.scripting.Vector2 = godot.scripting.Vector2(0.0, 0.0)) =
+P5333_NULLABLE_DEFAULT InputEvent.xformed_by arg localOfs csharp[measured]=System.Nullable<Godot.Vector2> localOfs = null kotlin=fun xformedBy(owner: godot.scripting.GodotScript, xform: godot.scripting.Transform2D, localOfs: godot.scripting.Vector2 = godot.scripting.Vector2(0.0, 0.0)): InputEvent? =
+P5333_NULLABLE_DEFAULT_DIFFERENCE C# cannot put `new Vector2(0, 0)` in a default-argument position (it is not a compile-time constant), so a defaulted math-struct parameter becomes Nullable<T> = null and the icall substitutes the engine default; Kotlin emits the value itself. Both call sites omit the argument and get the same engine answer, but the C# signature carries a nullable wrapper the Kotlin signature does not — measured, not inferred (modules/mono/editor/bindings_generator.cpp:4539-4572, :2935-2945).
+P5333_ENUM_DENOMINATOR 10 enums are reachable from the 19 input-family classes' own signatures (method returns, method arguments, property getters) and nested declarations; the census below covers exactly that set, each with its first witness:
+P5333_ENUM_WITNESS Key <- Input.is_key_label_pressed arg keycode
+P5333_ENUM_WITNESS KeyLocation <- InputEventKey.get_location ret
+P5333_ENUM_WITNESS KeyModifierMask <- InputEventWithModifiers.get_modifiers_mask ret
+P5333_ENUM_WITNESS MouseButton <- Input.is_mouse_button_pressed arg button
+P5333_ENUM_WITNESS MouseButtonMask <- Input.get_mouse_button_mask ret
+P5333_ENUM_WITNESS JoyButton <- Input.is_joy_button_pressed arg button
+P5333_ENUM_WITNESS JoyAxis <- Input.get_joy_axis arg axis
+P5333_ENUM_WITNESS MIDIMessage <- InputEventMIDI.get_message ret
+P5333_ENUM_WITNESS MouseMode <- Input nested enum
+P5333_ENUM_WITNESS CursorShape <- Input nested enum
+P5333_ENUMS 10 enums reach the input cells:
+P5333_ENUM Key (global) values=193 bitfield=False kotlin=value class + 193 companion constants
+P5333_ENUM   csharp[measured]: public enum Key : long  [modules/mono/editor/bindings_generator.cpp:1653/:1717-1719 (top-level in namespace Godot), [Flags] at :1711-1713, members at :1737-1741]
+P5333_ENUM   naming differences=132 of 193: NONE->None, SPECIAL->Special, ESCAPE->Escape, TAB->Tab, BACKTAB->Backtab, BACKSPACE->Backspace …
+P5333_ENUM KeyLocation (global) values=3 bitfield=False kotlin=value class + 3 companion constants
+P5333_ENUM   csharp[measured]: public enum KeyLocation : long  [modules/mono/editor/bindings_generator.cpp:1653/:1717-1719 (top-level in namespace Godot), [Flags] at :1711-1713, members at :1737-1741]
+P5333_ENUM   naming differences=3 of 3: UNSPECIFIED->Unspecified, LEFT->Left, RIGHT->Right
+P5333_ENUM KeyModifierMask (global) values=9 bitfield=True kotlin=value class + 9 companion constants + or/and/contains
+P5333_ENUM   csharp[measured]: [System.Flags] public enum KeyModifierMask : long  [modules/mono/editor/bindings_generator.cpp:1653/:1717-1719 (top-level in namespace Godot), [Flags] at :1711-1713, members at :1737-1741]
+P5333_ENUM   naming differences=9 of 9: CODE_MASK->CodeMask, MODIFIER_MASK->ModifierMask, MASK_CMD_OR_CTRL->MaskCmdOrCtrl, MASK_SHIFT->MaskShift, MASK_ALT->MaskAlt, MASK_META->MaskMeta …
+P5333_ENUM MouseButton (global) values=10 bitfield=False kotlin=value class + 10 companion constants
+P5333_ENUM   csharp[measured]: public enum MouseButton : long  [modules/mono/editor/bindings_generator.cpp:1653/:1717-1719 (top-level in namespace Godot), [Flags] at :1711-1713, members at :1737-1741]
+P5333_ENUM   naming differences=10 of 10: NONE->None, LEFT->Left, RIGHT->Right, MIDDLE->Middle, WHEEL_UP->WheelUp, WHEEL_DOWN->WheelDown …
+P5333_ENUM MouseButtonMask (global) values=5 bitfield=True kotlin=value class + 5 companion constants + or/and/contains
+P5333_ENUM   csharp[measured]: [System.Flags] public enum MouseButtonMask : long  [modules/mono/editor/bindings_generator.cpp:1653/:1717-1719 (top-level in namespace Godot), [Flags] at :1711-1713, members at :1737-1741]
+P5333_ENUM   naming differences=5 of 5: LEFT->Left, RIGHT->Right, MIDDLE->Middle, MB_XBUTTON1->MbXbutton1, MB_XBUTTON2->MbXbutton2
+P5333_ENUM JoyButton (global) values=29 bitfield=False kotlin=value class + 29 companion constants
+P5333_ENUM   csharp[measured]: public enum JoyButton : long  [modules/mono/editor/bindings_generator.cpp:1653/:1717-1719 (top-level in namespace Godot), [Flags] at :1711-1713, members at :1737-1741]
+P5333_ENUM   naming differences=25 of 29: INVALID->Invalid, BACK->Back, GUIDE->Guide, START->Start, LEFT_STICK->LeftStick, RIGHT_STICK->RightStick …
+P5333_ENUM JoyAxis (global) values=9 bitfield=False kotlin=value class + 9 companion constants
+P5333_ENUM   csharp[measured]: public enum JoyAxis : long  [modules/mono/editor/bindings_generator.cpp:1653/:1717-1719 (top-level in namespace Godot), [Flags] at :1711-1713, members at :1737-1741]
+P5333_ENUM   naming differences=9 of 9: INVALID->Invalid, LEFT_X->LeftX, LEFT_Y->LeftY, RIGHT_X->RightX, RIGHT_Y->RightY, TRIGGER_LEFT->TriggerLeft …
+P5333_ENUM MIDIMessage (global) values=19 bitfield=False kotlin=value class + 19 companion constants
+P5333_ENUM   csharp[measured]: public enum MidiMessage : long  [modules/mono/editor/bindings_generator.cpp:1653/:1717-1719 (top-level in namespace Godot), [Flags] at :1711-1713, members at :1737-1741]
+P5333_ENUM   naming differences=19 of 19: NONE->None, NOTE_OFF->NoteOff, NOTE_ON->NoteOn, AFTERTOUCH->Aftertouch, CONTROL_CHANGE->ControlChange, PROGRAM_CHANGE->ProgramChange …
+P5333_ENUM MouseMode (Input) values=6 bitfield=False kotlin=value class + 6 companion constants
+P5333_ENUM   csharp[measured]: public enum Input.MouseModeEnum : long  [modules/mono/editor/bindings_generator.cpp:2250-2259 nested, proxy_name = itype.proxy_name + "." + enum at :4396-4398; the name takes the Enum suffix because it collides with the PascalCase property Input.MouseMode (:4351-4357)]
+P5333_ENUM   naming differences=6 of 6: VISIBLE->Visible, HIDDEN->Hidden, CAPTURED->Captured, CONFINED->Confined, CONFINED_HIDDEN->ConfinedHidden, MAX->Max
+P5333_ENUM CursorShape (Input) values=17 bitfield=False kotlin=value class + 17 companion constants
+P5333_ENUM   csharp[measured]: public enum Input.CursorShape : long  [modules/mono/editor/bindings_generator.cpp:2250-2259 nested, proxy_name = itype.proxy_name + "." + enum at :4396-4398]
+P5333_ENUM   naming differences=17 of 17: ARROW->Arrow, IBEAM->Ibeam, POINTING_HAND->PointingHand, CROSS->Cross, WAIT->Wait, BUSY->Busy …
+P5333_ENUM_DIFFERENCE Kotlin keeps UPPER_SNAKE and drops the shared prefix unless that would leave a non-identifier (engine KEY_A -> Kotlin Key.A, engine MOUSE_BUTTON_MASK_LEFT -> Kotlin MouseButtonMask.LEFT, engine KEY_0 stays KEY_0 because stripping would leave a digit, godot-api.gradle.kts:585); C# PascalCases the same engine name and shortens the prefix by one word for a digit (KEY_A -> Key.A, KEY_0 -> Key.Key0, modules/mono/editor/bindings_generator.cpp:1504-1512 + naming_utils.cpp:196-240). A bitfield is a Kotlin value class with infix or/and + operator contains vs a C# [System.Flags] enum with | & HasFlag. Both carry the same engine integer.
+P5333_ENUM_TOTALS constants=300 naming_differences=235
+P5333_ENUM_CELL_SPELLINGS 8 constants named by the INPUT_ENUM cell, each measured in all three spellings (engine -> Kotlin emitted bytes -> C# assembly): KEY_0 -> Key.KEY_0 -> Key.Key0, MOUSE_BUTTON_MASK_LEFT -> MouseButtonMask.LEFT -> MouseButtonMask.Left, MOUSE_BUTTON_MASK_RIGHT -> MouseButtonMask.RIGHT -> MouseButtonMask.Right, KEY_MASK_SHIFT -> KeyModifierMask.MASK_SHIFT -> KeyModifierMask.MaskShift, KEY_MASK_CTRL -> KeyModifierMask.MASK_CTRL -> KeyModifierMask.MaskCtrl, JOY_BUTTON_INVALID -> JoyButton.INVALID -> JoyButton.Invalid, JOY_AXIS_INVALID -> JoyAxis.INVALID -> JoyAxis.Invalid, MIDI_MESSAGE_NOTE_ON -> MIDIMessage.NOTE_ON -> MidiMessage.NoteOn
+P5333_ENUM_RENAME 1 of the 10 measured enum TYPES carry a different C# name: MIDIMessage -> MidiMessage — the same pascal_to_pascal_case acronym rule that renames the class InputEventMIDI (naming_utils.cpp:145-190). Kotlin keeps the engine spelling MIDIMessage (engine-global-enums.kt:415).
+P5333_ENUM_PROPERTY InputEventMIDI.message dump declaration type=int but its getter answers enum::MIDIMessage; BOTH languages resolve the property through the getter (the P5-299 rule): csharp[measured]=Godot.MidiMessage Message kotlin=var message: MIDIMessage. The declaration type would have given int on both sides.
+P5333_ENUM_NAME_DIFFERENCE the enum TYPE name differs too: Kotlin nests `Input.MouseMode`, C# names it `Input.MouseModeEnum` because the PascalCase property Input.MouseMode already occupies that name (modules/mono/editor/bindings_generator.cpp:4351-4357). Input.CursorShape has no such collision and keeps its name on both sides. The other declaration of the same engine enum, Godot.DisplayServer.MouseMode, is a separate type with the same six values.
+P5333_ENUM_RELATED Godot.DisplayServer.MouseMode isEnum=True constants=6
+P5333_ENUM_RELATED Godot.DisplayServer.CursorShape isEnum=True constants=18
+P5333_ENUM_RELATED Godot.Control.CursorShape isEnum=True constants=17
+P5333_ENUM_RELATED Godot.Input.MouseModeEnum isEnum=True constants=6
+P5333_ENUM_RELATED Godot.Input.CursorShape isEnum=True constants=17
+P5333_CLASS_RENAME 1 of 21 measured classes carry a different C# name: InputEventMIDI -> InputEventMidi
+P5333_CLASS_RENAME   cause: pascal_to_pascal_case lowercases an acronym longer than two letters (naming_utils.cpp:145-190, _split_pascal_case :102-143); Kotlin keeps the engine's own spelling InputEventMIDI (engine-inputeventmidi.kt)
+P5333_CLASS_CTOR Input dump is_instantiable=False but the C# class is static and declares 0 constructors; Kotlin emits `object Input` (one shared instance), not a class with a constructor
+P5333_CLASS Input kotlin=object Input : GodotObject csharp=Godot.Input base=System.Object instantiable=False publicParameterlessCtor=False
+P5333_CLASS_CTOR InputMap dump is_instantiable=True but the C# class is static and declares 0 constructors; Kotlin emits `object InputMap` (one shared instance), not a class with a constructor
+P5333_CLASS InputMap kotlin=object InputMap : GodotObject csharp=Godot.InputMap base=System.Object instantiable=True publicParameterlessCtor=False
+P5333_CLASS InputEvent kotlin=open class InputEvent : Resource csharp=Godot.InputEvent base=Godot.Resource instantiable=False publicParameterlessCtor=False
+P5333_CLASS InputEventAction kotlin=open class InputEventAction : InputEvent csharp=Godot.InputEventAction base=Godot.InputEvent instantiable=True publicParameterlessCtor=True
+P5333_CLASS InputEventFromWindow kotlin=open class InputEventFromWindow : InputEvent csharp=Godot.InputEventFromWindow base=Godot.InputEvent instantiable=False publicParameterlessCtor=False
+P5333_CLASS InputEventGesture kotlin=open class InputEventGesture : InputEventWithModifiers csharp=Godot.InputEventGesture base=Godot.InputEventWithModifiers instantiable=False publicParameterlessCtor=False
+P5333_CLASS InputEventJoypadButton kotlin=open class InputEventJoypadButton : InputEvent csharp=Godot.InputEventJoypadButton base=Godot.InputEvent instantiable=True publicParameterlessCtor=True
+P5333_CLASS InputEventJoypadMotion kotlin=open class InputEventJoypadMotion : InputEvent csharp=Godot.InputEventJoypadMotion base=Godot.InputEvent instantiable=True publicParameterlessCtor=True
+P5333_CLASS InputEventKey kotlin=open class InputEventKey : InputEventWithModifiers csharp=Godot.InputEventKey base=Godot.InputEventWithModifiers instantiable=True publicParameterlessCtor=True
+P5333_CLASS InputEventMIDI kotlin=open class InputEventMIDI : InputEvent csharp=Godot.InputEventMidi base=Godot.InputEvent instantiable=True publicParameterlessCtor=True
+P5333_CLASS InputEventMagnifyGesture kotlin=open class InputEventMagnifyGesture : InputEventGesture csharp=Godot.InputEventMagnifyGesture base=Godot.InputEventGesture instantiable=True publicParameterlessCtor=True
+P5333_CLASS InputEventMouse kotlin=open class InputEventMouse : InputEventWithModifiers csharp=Godot.InputEventMouse base=Godot.InputEventWithModifiers instantiable=False publicParameterlessCtor=False
+P5333_CLASS InputEventMouseButton kotlin=open class InputEventMouseButton : InputEventMouse csharp=Godot.InputEventMouseButton base=Godot.InputEventMouse instantiable=True publicParameterlessCtor=True
+P5333_CLASS InputEventMouseMotion kotlin=open class InputEventMouseMotion : InputEventMouse csharp=Godot.InputEventMouseMotion base=Godot.InputEventMouse instantiable=True publicParameterlessCtor=True
+P5333_CLASS InputEventPanGesture kotlin=open class InputEventPanGesture : InputEventGesture csharp=Godot.InputEventPanGesture base=Godot.InputEventGesture instantiable=True publicParameterlessCtor=True
+P5333_CLASS InputEventScreenDrag kotlin=open class InputEventScreenDrag : InputEventFromWindow csharp=Godot.InputEventScreenDrag base=Godot.InputEventFromWindow instantiable=True publicParameterlessCtor=True
+P5333_CLASS InputEventScreenTouch kotlin=open class InputEventScreenTouch : InputEventFromWindow csharp=Godot.InputEventScreenTouch base=Godot.InputEventFromWindow instantiable=True publicParameterlessCtor=True
+P5333_CLASS InputEventShortcut kotlin=open class InputEventShortcut : InputEvent csharp=Godot.InputEventShortcut base=Godot.InputEvent instantiable=True publicParameterlessCtor=True
+P5333_CLASS InputEventWithModifiers kotlin=open class InputEventWithModifiers : InputEventFromWindow csharp=Godot.InputEventWithModifiers base=Godot.InputEventFromWindow instantiable=False publicParameterlessCtor=False
+P5333_KOTLIN_WRAP 17 of the 17 non-singleton input classes each emit BOTH `companion object { fun wrap(id: Long) }` and `fun GodotObject.as<Cls>OrNull(): <Cls>?` (engine-api-stats.kt), regardless of the dump's is_instantiable
+P5333_KOTLIN_INSTANTIABLE ApiClass.isInstantiable is declared at godot-api.gradle.kts:526 and populated positionally at :685 from json["is_instantiable"], and the identifier occurs 1 time(s) in the whole generator — its declaration only, so it has ZERO readers. The flag therefore does not gate the emitted Kotlin class head.
+P5333_CLASS_DIFFERENCE an instantiable event class gets a public parameterless C# constructor (modules/mono/editor/bindings_generator.cpp:2355-2362) so `new InputEventKey()` is legal; a non-instantiable one gets an internal constructor (:2365) so `new InputEvent()` does not compile from user code. Kotlin draws no such line: all 17 non-singleton classes are emitted as an openly constructible `open class <Cls> : <Base>()` with wrap(id) and as<Cls>OrNull() alongside, because isInstantiable has no reader in the generator (measured above). The 5 non-instantiable classes in this family, enumerated: InputEvent, InputEventFromWindow, InputEventGesture, InputEventMouse, InputEventWithModifiers — for these the C# side refuses a construction the Kotlin side accepts.
+P5333_VIRTUALS 5 input virtuals:
+P5333_VIRTUAL Node._input -> kotlin fun _input(event: InputEvent) / csharp[measured] public virtual void _Input(Godot.InputEvent event)  [scene/main/node.h:441-444 GDVIRTUAL1(_input, RequiredParam<InputEvent>); modules/mono/editor/bindings_generator.cpp:4040-4043 METHOD_FLAG_VIRTUAL, :3082/:3090-3091 public virtual, naming_utils.cpp:225-227 keeps the leading underscore, string_utils.cpp:142-144 escapes the C# keyword `event` in source only — the metadata name stays `event`]
+P5333_VIRTUAL Node._unhandled_input -> kotlin fun _unhandled_input(event: InputEvent) / csharp[measured] public virtual void _UnhandledInput(Godot.InputEvent event)  [scene/main/node.h GDVIRTUAL1(_unhandled_input, …); modules/mono/editor/bindings_generator.cpp:4040-4043 METHOD_FLAG_VIRTUAL, :3082/:3090-3091 public virtual, naming_utils.cpp:225-227 keeps the leading underscore, string_utils.cpp:142-144 escapes the C# keyword `event` in source only — the metadata name stays `event`]
+P5333_VIRTUAL Node._unhandled_key_input -> kotlin fun _unhandled_key_input(event: InputEvent) / csharp[measured] public virtual void _UnhandledKeyInput(Godot.InputEvent event)  [scene/main/node.h GDVIRTUAL1(_unhandled_key_input, …); modules/mono/editor/bindings_generator.cpp:4040-4043 METHOD_FLAG_VIRTUAL, :3082/:3090-3091 public virtual, naming_utils.cpp:225-227 keeps the leading underscore, string_utils.cpp:142-144 escapes the C# keyword `event` in source only — the metadata name stays `event`]
+P5333_VIRTUAL Node._shortcut_input -> kotlin fun _shortcut_input(event: InputEvent) / csharp[measured] public virtual void _ShortcutInput(Godot.InputEvent event)  [scene/main/node.h GDVIRTUAL1(_shortcut_input, …); modules/mono/editor/bindings_generator.cpp:4040-4043 METHOD_FLAG_VIRTUAL, :3082/:3090-3091 public virtual, naming_utils.cpp:225-227 keeps the leading underscore, string_utils.cpp:142-144 escapes the C# keyword `event` in source only — the metadata name stays `event`]
+P5333_VIRTUAL Control._gui_input -> kotlin fun _gui_input(event: InputEvent) / csharp[measured] public virtual void _GuiInput(Godot.InputEvent event)  [scene/gui/control.h:501 GDVIRTUAL1(_gui_input, RequiredParam<InputEvent>); modules/mono/editor/bindings_generator.cpp:4040-4043 METHOD_FLAG_VIRTUAL, :3082/:3090-3091 public virtual, naming_utils.cpp:225-227 keeps the leading underscore, string_utils.cpp:142-144 escapes the C# keyword `event` in source only — the metadata name stays `event`]
+P5333_VIRTUAL_PROCESSING the input-processing flags are turned on by the ENGINE, not by either language binding: scene/main/node.cpp:255-270 `case NOTIFICATION_READY` calls set_process_input/set_process_shortcut_input/set_process_unhandled_input/set_process_unhandled_key_input(true) under GDVIRTUAL_IS_OVERRIDDEN(<virtual>). Both languages reach the same gate through their script instance's virtual table; lifecycle_probe.gd:65-66 witnesses the four flags on a Kotlin store.
+P5333_VIRTUAL_DIFFERENCE the only declaration difference is that C# needs `override` on a generated `public virtual` base and escapes the parameter to @event in source, while Kotlin declares a plain `fun _input(event: InputEvent)`; the processing turn-on itself is shared engine behaviour (measured above), not a Kotlin-side mechanism.
+P5333_SINGLETON_SHAPE kotlin: object Input / object InputMap, instanceId = NodeAccess.singletonId(name) (godot-api.gradle.kts:915-933, :1986-1992)
+P5333_SINGLETON_MEASURED Input: static=True base=System.Object methods=100 (all static; 99 public, 1 private signal trampoline) properties=6 (all static) Singleton: Godot.InputInstance { get=get_Singleton }
+P5333_SINGLETON_SIGNAL Input.JoyConnectionChanged arguments=2 csharp[measured] add_JoyConnectionChanged/remove_JoyConnectionChanged trampoline=True (modules/mono/editor/bindings_generator.cpp:3204-3209 parameterless -> System.Action, no delegate/trampoline; :3225 delegate, :3237 private static trampoline)
+P5333_SINGLETON_SIGNAL_KOTLIN Input emitted file mentions the signal name 0 time(s); the Kotlin singleton exposes methods and properties only — no event/delegate surface is generated for engine signals
+P5333_SINGLETON_MEASURED InputMap: static=True base=System.Object methods=17 (all static; 17 public, 0 private signal trampoline) properties=1 (all static) Singleton: Godot.InputMapInstance { get=get_Singleton }
+P5333_SINGLETON_SIGNAL InputMap.ProjectSettingsLoaded arguments=0 csharp[measured] add_ProjectSettingsLoaded/remove_ProjectSettingsLoaded trampoline=False (modules/mono/editor/bindings_generator.cpp:3204-3209 parameterless -> System.Action, no delegate/trampoline; :3225 delegate, :3237 private static trampoline)
+P5333_SINGLETON_SIGNAL_KOTLIN InputMap emitted file mentions the signal name 0 time(s); the Kotlin singleton exposes methods and properties only — no event/delegate surface is generated for engine signals
+P5333_SINGLETON_SHAPE csharp[measured]: public static partial class Input / InputMap (modules/mono/editor/bindings_generator.cpp:2182-2184), no base class (:2194), static methods (:3082/:3088-3089) whose icall passes the singleton pointer internally (:3039-3043), static properties (:2775/:2781-2783) typed via the getter (:2785-2789), nested enums kept (:2250-2259), plus a public InputInstance/InputMapInstance (:4443-4453) and a lazy `Singleton` accessor (:2316-2334, suffix :90)
+P5333_SINGLETON_CALL both languages call Input.IsActionPressed("x") / InputMap.HasAction("x") as a plain static call; C# does not need the Singleton accessor at the call site
+P5333_SINGLETON_DIFFERENCE Kotlin's `object Input : GodotObject()` is a real instance carrying instanceId, so it can be passed where a GodotObject is expected and its id compared with GDScript's Input singleton; C#'s static Input has no instance at all and exposes the engine object only through the separate InputInstance type via Input.Singleton. The INPUT_SINGLETON cell measures the Kotlin id against the id GDScript reads, and the C# side against Input.Singleton.GetInstanceId().
+P5333_CELLS 15 selected, all headless-triggerable:
+P5333_CELL INPUT_BEGIN — the engine version witness, printed by the driver itself
+P5333_CELL INPUT_SINGLETON — Input/InputMap typed entry points hold the engine's own instance ids (handed IN from GDScript); InputMap.hasAction("ui_accept") agrees with GDScript; a static property round-trips (useAccumulatedInput) and is restored
+P5333_CELL INPUT_KEY — construct InputEventKey, write keycode/physicalKeycode/unicode/echo/location/pressed, read every one back, asText()/asTextKeycode()/asTextPhysicalKeycode()/asTextLocation()/getKeycodeWithModifiers(); the GDScript twin's own as_text() is handed IN as the expected string
+P5333_CELL INPUT_MODIFIERS — InputEventWithModifiers shift/ctrl/alt/meta round-trip, getModifiersMask() (KeyModifierMask bitfield) and isCommandOrControlPressed(); the mask integer is handed IN from the GDScript twin
+P5333_CELL INPUT_MOUSE — InputEventMouseButton buttonIndex (MouseButton enum) / position / globalPosition / buttonMask (MouseButtonMask bitfield) / doubleClick / factor; InputEventMouseMotion relative / velocity / screenRelative; isMatch() and accumulate() against the GDScript twin's own answers
+P5333_CELL INPUT_JOYPAD — InputEventJoypadButton/Motion construction and round-trip; Input.getConnectedJoypads() (typed List<Long> vs the measured Array<int>), isJoyKnown(0), getJoyAxis(0, JoyAxis.LEFT_X), getJoyName(0), getJoyInfo(0) — headless has no pad, so the empty/zero answers are the measurement
+P5333_CELL INPUT_ACTION_MAP — InputMap.addAction / actionAddEvent / actionHasEvent / actionGetEvents (owned List<InputEvent?> vs Array<InputEvent>) / actionSetDeadzone / actionGetDeadzone / getActionDescription / eventIsAction / actionEraseEvent / actionEraseEvents / eraseAction / getActions (erased List<Any?> vs Array<StringName>)
+P5333_CELL INPUT_ACTION_STATE — Input.actionPress / actionRelease and isActionPressed / isActionJustPressed / isActionJustReleased / getActionStrength / getActionRawStrength / getAxis / getVector / isAnythingPressed / isKeyPressed / isPhysicalKeyPressed / isMouseButtonPressed, each witnessed against GDScript's own read of the same engine state
+P5333_CELL INPUT_ENUM — the ten enums' engine integers and the bitfield algebra, each named engine -> Kotlin -> C#: KEY_0 -> Key.KEY_0 -> Key.Key0 carries 48; MOUSE_BUTTON_MASK_LEFT|MOUSE_BUTTON_MASK_RIGHT -> MouseButtonMask.LEFT or RIGHT -> MouseButtonMask.Left | Right carries 3 and contains LEFT/Left; KEY_MASK_SHIFT|KEY_MASK_CTRL -> KeyModifierMask.MASK_SHIFT or MASK_CTRL -> KeyModifierMask.MaskShift | MaskCtrl carries 301989888; JOY_BUTTON_INVALID and JOY_AXIS_INVALID -> JoyButton.INVALID / JoyAxis.INVALID -> JoyButton.Invalid / JoyAxis.Invalid both carry -1; MIDI_MESSAGE_NOTE_ON -> MIDIMessage.NOTE_ON -> MidiMessage.NoteOn carries 9. Every line prints the INTEGER, so the 235 constant-naming differences and the 1 enum-type rename cannot break the shared cell; the Kotlin spellings named here are asserted against the emitted bytes below
+P5333_CELL INPUT_MIDI — construct InputEventMIDI (C# InputEventMidi), write message/channel/pitch/velocity/instrument/pressure/controllerNumber/controllerValue and read every one back; the message property is typed MIDIMessage / Godot.MidiMessage on both sides although the dump declares it int (P5333_ENUM_PROPERTY); asText() reaches the engine's own InputEventMIDI::as_text (core/input/input_event.cpp:1883) and is witnessed against the GDScript twin's own as_text()
+P5333_CELL INPUT_WIDTH — the meta-driven scalar widths measured behaviourally with float-exact values: actionPress(action, 0.5) then getActionStrength / getActionRawStrength / getAxis / getVector, and getJoyTouchpadFingers(0).size; C# reads them as float/int and Kotlin as Double/Long, so the cell uses values exactly representable in both and the width difference itself is carried by the declaration measurement (P5333_META)
+P5333_CELL INPUT_INJECT — Input.parseInputEvent + flushBufferedEvents delivers a typed InputEventKey into the store's _input and _unhandled_input virtuals; the store records the runtime class through the generated downcast and the keycode; Input.isKeyPressed afterwards agrees with GDScript
+P5333_CELL INPUT_GUI — a Control store receives _gui_input through the viewport's own picking (push_input(e, true)) and downcasts the event to InputEventMouseButton; the wrong-class downcast answers null in Kotlin and fails the `is` pattern in C# (the FIO_CAST shape)
+P5333_CELL INPUT_FLAGS — the emulateMouseFromTouch / emulateTouchFromMouse / ignoreJoypadOnUnfocusedApplication boolean properties round-trip and restore; mouseMode and the cursor shape are READ only (a headless DisplayServer refuses the writes, so they are not exercised)
+P5333_CELL INPUT_RESULT — failures=0, then probe_result.gd's seven cleanup keys
+P5333_OUT_OF_SCOPE mobile touch activating a Button (the user's macOS-only ruling 2026-11-05 13:56Z, matrix 1.8 p[4], attribution logs/qoder-parity/p2-17-touch-button-attribution.log); real OS pointer posting (macOS 'post events' permission not granted, logs/development/p5-macos-input-permission.log); mouseMode/cursor writes, warpMouse, setCustomMouseCursor and joy vibration under DisplayServerHeadless — read-only or not exercised, to be measured rather than guessed
+P5333_EXISTING_EVIDENCE lifecycle_probe.gd:51/:54 (Input.parse_input_event, already C#-measured through LifecycleStore.cs), level_store.kt:34-48/:75-82/:104-116/:130-131 (action/mouse/joypad/touch), hud_panel.kt:31-32/:47 and control_virtuals.kt:37-38 (_gui_input typed downcast), mouse_probe.gd (WINDOW-only, matrix 7.1 — its _send injection pattern is reused but the probe itself is not a headless template)
+P5333_INVENTORY classes=19 members=313 generated=313 folded=0 skipped=0 typed_arrays=3 packed=1 meta_slots=102 enums=10 enum_constants=300 class_renames=1 enum_renames=1 virtuals=5 cells=15
+INVENTORY_RC=0

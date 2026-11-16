@@ -1,0 +1,51 @@
+generator rc 0
+88 {'完整': 74, '部分': 9, '阻塞': 0, '范围外': 5}
+
+{
+ "CHECK_RC": 0,
+ "UIDS_RC": 0,
+ "COVERAGE_RC": 0,
+ "uids_check_old": 102,
+ "uids_check_new": 103,
+ "insert_at": 58,
+ "passed": 103,
+ "distinct": 100,
+ "passed_prev": 102,
+ "distinct_prev": 99,
+ "annotated": 6,
+ "check_lines": 177,
+ "check_lines_prev": 176,
+ "norm_identical": 176,
+ "rem_total": 22,
+ "add_total": 23,
+ "deploy_rem": 21,
+ "deploy_add": 21,
+ "digest": "e084a521e70babb8",
+ "scenes": 103,
+ "uids_unique": 103,
+ "node_lines": 139,
+ "node_ids_unique": 139,
+ "caught": 52,
+ "members": 21107,
+ "classes": 1058,
+ "manifest_input": "0cbfa0d2cffa47b0",
+ "manifest": "5da69a8ee7317238",
+ "api_stats": "classes=1058 methods=15700 properties=4264 skipped=1143 manifest=5da69a8ee7317238",
+ "report_bytes": 6215286,
+ "report_sha": "d68dff67460ee225",
+ "report_same_as_p5332": true,
+ "hand_written": 43,
+ "totals": {
+  "classes": 1058,
+  "membersListed": 21107,
+  "methodsTotal": 16837,
+  "methodsGenerated": 15700,
+  "methodsCoveredByProperty": 0,
+  "methodsSkipped": 1137,
+  "propertiesTotal": 4270,
+  "propertiesGenerated": 4264,
+  "propertiesSkipped": 6
+ }
+}
+P5333_DOCS_OK
+FINISH_RC=0

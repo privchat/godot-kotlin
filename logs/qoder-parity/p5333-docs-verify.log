@@ -1,0 +1,177 @@
+{
+ "signoff_rows": 88,
+ "signoff_status": {
+  "完整": 74,
+  "部分": 9,
+  "阻塞": 0,
+  "范围外": 5
+ },
+ "signoff_status_keys": [
+  "完整",
+  "范围外",
+  "部分"
+ ],
+ "signoff_18_evidence_chars": 4354,
+ "signoff_81_cells": 7,
+ "signoff_81_chars": 34943,
+ "signoff_81_p5333_hits": 2,
+ "signoff_malformed": [],
+ "matrix_lines": 489,
+ "matrix_main_rows": 88,
+ "matrix_well": 72,
+ "matrix_meta": 6,
+ "matrix_malformed": [
+  "1.2",
+  "1.13",
+  "2.3",
+  "2.4",
+  "2.6",
+  "3.3",
+  "3.4",
+  "3.9",
+  "5.4",
+  "6.15"
+ ],
+ "matrix_capability": 82,
+ "matrix_measured_capability": [
+  "1.10",
+  "1.12",
+  "1.14",
+  "1.3",
+  "1.4",
+  "1.8",
+  "1.9",
+  "2.11",
+  "2.14",
+  "2.8",
+  "2.9",
+  "6.1",
+  "6.11",
+  "6.2",
+  "6.3",
+  "6.5"
+ ],
+ "matrix_measured_count": 16,
+ "matrix_remaining_capability": 66,
+ "matrix_idx3_count": 17,
+ "matrix_idx3_remaining": 71,
+ "matrix_marker_elsewhere": [
+  [
+   "1.13",
+   [
+    7
+   ]
+  ],
+  [
+   "2.5",
+   [
+    6
+   ]
+  ],
+  [
+   "2.6",
+   [
+    15
+   ]
+  ],
+  [
+   "3.2",
+   [
+    6
+   ]
+  ],
+  [
+   "3.3",
+   [
+    7
+   ]
+  ],
+  [
+   "3.5",
+   [
+    6
+   ]
+  ]
+ ],
+ "matrix_changed_lines": [
+  45
+ ],
+ "matrix_18_p3_chars": 7053,
+ "matrix_18_p6_chars": 246,
+ "matrix_18_line_chars": 7919,
+ "todo_lines": 44,
+ "todo_l34_chars": 73647,
+ "todo_unchecked": 11,
+ "completed_lines": 842,
+ "completed_l16_chars": 36105,
+ "coverage_bytes": 6215286,
+ "coverage_sha256": "d68dff67460ee225359b3475a12dc3156d90824972b68392a40fb3ba143a8afc",
+ "hand_written": 43,
+ "totals": {
+  "classes": 1058,
+  "membersListed": 21107,
+  "methodsTotal": 16837,
+  "methodsGenerated": 15700,
+  "methodsCoveredByProperty": 0,
+  "methodsSkipped": 1137,
+  "propertiesTotal": 4270,
+  "propertiesGenerated": 4264,
+  "propertiesSkipped": 6
+ },
+ "kotlin_store_bytes": 29572,
+ "kotlin_store_sha": "fd6836d134aff4f5",
+ "csharp_work_copy": "/Users/brian/projects/MMORPG/godot-kotlin-csharp-work/project/scripts/InputStore.cs",
+ "csharp_store_bytes": 24823,
+ "csharp_store_sha": "bbf170ffaf2b7a8e",
+ "kotlin_entry_points": 17,
+ "csharp_entry_points": 17,
+ "harness_probes": 25,
+ "harness_driver_copies": 26,
+ "harness_passed": true,
+ "harness_total_same": 247,
+ "harness_zero_diff": 13,
+ "input_same_lines": 17,
+ "input_csharp_only": 0,
+ "input_kotlin_only": 0,
+ "input_csharp_exit": 0,
+ "harness_per_driver": [
+  8,
+  7,
+  10,
+  6,
+  4,
+  7,
+  6,
+  7,
+  10,
+  7,
+  11,
+  9,
+  15,
+  12,
+  11,
+  12,
+  11,
+  10,
+  7,
+  8,
+  11,
+  14,
+  14,
+  13,
+  17
+ ],
+ "negative_checks": 172,
+ "negative_ok": 172,
+ "negative_all_ok": true,
+ "negative_failed": [],
+ "CHECK_RC": 0,
+ "p5333-check.log_bytes": 12694,
+ "UIDS_RC": 0,
+ "p5333-uids.log_bytes": 201,
+ "COVERAGE_RC": 0,
+ "p5333-coverage.log_bytes": 10265,
+ "caught": 52
+}
+P5333_DOCS_VERIFY_OK
+DOCS_VERIFY_RC=0

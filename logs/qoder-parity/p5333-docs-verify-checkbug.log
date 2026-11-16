@@ -1,0 +1,36 @@
+# P5-333 doc-verification control script: two parser bugs of my own, observed then fixed.
+# These never touched a claim written into the docs (the writer had already finished green);
+# they are recorded so the green verify log is not read as a first-run result.
+# The tracebacks below are verbatim as observed at the time. After the fix they no longer
+# reproduce, so this file is an observation record, not a repro command.
+
+## red 1 — a zero-count status key is absent from collections.Counter
+$ python3 -u /tmp/p5333_docs_verify.py
+Traceback (most recent call last):
+  File "/tmp/p5333_docs_verify.py", line 28, in <module>
+    assert dict(stat) == {'完整': 74, '部分': 9, '阻塞': 0, '范围外': 5}, stat
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Counter({'完整': 74, '部分': 9, '范围外': 5})
+DOCS_VERIFY_RC=1
+cause: 阻塞 has 0 rows, so Counter never creates the key; dict(Counter) != the four-key census.
+fix: project the Counter onto all four status keys with .get(k, 0) and assert set(stat) <= set(keys).
+note: the generator itself prints the four-key dict (88 {'完整': 74, '部分': 9, '阻塞': 0, '范围外': 5}),
+      so the doc was right and only my comparison was wrong.
+
+## red 2 — the matrix id cell is "id + capability name", not a bare id
+$ python3 -u /tmp/p5333_docs_verify.py
+Traceback (most recent call last):
+  File "/tmp/p5333_docs_verify.py", line 55, in <module>
+    assert len(main) == 88
+           ~~~~^^^^^^^^^^^^
+AssertionError
+DOCS_VERIFY_RC=1
+cause: I matched r'^\| (\d+\.\d+) \|' (id alone in its own cell). That is the MACOS_SIGNOFF.md
+       shape; CSHARP_PARITY_MATRIX.md writes '| 1.8 输入 | ...', so the strict form matched 0 rows.
+measurement at the time: range L32-L168 holds 137 lines, 88 loose id-lines, 0 strict id-lines;
+       first loose id-line L38 (1.1), row 1.8 at L45.
+fix: match r'^\| (\d+\.\d+) ' for the matrix (4 sites incl. 2 non-capturing), keep the strict
+       r'^\| (\d+\.\d+) \|' for the signoff table. A blanket replace first broke the signoff
+       matcher too; that was caught and reverted before the green run.
+invariant after the fix: matrix 88 main rows = 72 well-formed + 6 five-cell meta + 10 malformed,
+       malformed set byte-identical to HEAD, only L45 differs from HEAD.
