@@ -7877,6 +7877,109 @@ def verify_editor_debug_panel():
     print("verify-editor-debug-panel: two Kotlin stops shown in the editor's Debugger panel, caller frame clicked, continued")
 
 
+def verify_editor_breakpoint_gutter():
+    """P5-341 — matrix 5.1's other door: a Kotlin breakpoint placed by *clicking* the built-in editor's gutter.
+
+    `verify-editor-debug-panel` proves the call the gutter's click makes (`EditorDebuggerSession.set_breakpoint`); this
+    opens `break_store.kt` in the editor's own CodeEdit and injects the mouse presses into its breakpoint band, at
+    points taken from the engine's own geometry (`get_pos_at_line_column` minus `get_total_gutter_width`, the main
+    gutter being one line-height wide). Each press runs the language-agnostic chain `TextEdit::_gui_input` →
+    `gutter_clicked` → `CodeEdit::set_line_as_breakpoint` → `ScriptTextEditor::_breakpoint_toggled` →
+    `EditorDebuggerNode::set_breakpoint`, which lists `Line %d` under the file in the Debugger panel's Breakpoints tree
+    and replays its whole map to the session a played scene connects to. The gate reads the editor's mark list back
+    through `get_breakpointed_lines`, the panel's tree, and — for the removals — the played scene's own
+    `EngineDebugger.is_breakpoint` table, so one click has to move the mark in all three at once.
+
+    Runs drawn, not headless: `get_pos_at_line_column` only has geometry for a laid-out editor, the same reason
+    `verify-editor-debug-panel` needs a window.
+    """
+    layout = preserved_editor_layout().__enter__()
+    env = os.environ.copy()
+    env.pop("GODOT_KOTLIN_MANUAL_LOADER", None)
+    env["GODOT_KOTLIN_SHOT_DIR"] = str(LOGS)
+    env["GODOT_KOTLIN_EDITOR_PROBE"] = "kgutterbreak"
+    command = [str(ENGINE), "--editor", "--single-window", "--path", str(PROJECT), "--quit-after", "20000"]
+    lines = (SCRIPT_COPIES / "break_store.kt").read_text().splitlines()
+    outer = next(i + 1 for i, line in enumerate(lines) if "fun kotlin_outer(" in line)
+    inner = next(i + 1 for i, line in enumerate(lines) if "fun kotlin_inner(" in line)
+    both = f"['Line {outer}', 'Line {inner}']"
+    try:
+        output = execute(command, "editor-breakpoint-gutter", env=env, timeout=420)
+        if re.search(r"EDITOR_PLACEHOLDER_FAIL|Leaked instance", output):
+            raise RuntimeError("editor-breakpoint-gutter: the probe reported a failed assertion; "
+                               "see logs/development/editor-breakpoint-gutter.log")
+        setup = re.search(r"EDITOR_BREAKPOINT_GUTTER setup display=(\S+) gutter=(-?\d+) drawn=(\S+) height=(\d+) "
+                          r"total=(\d+) rows=(\d+) outer=(\d+) inner=(\d+) comment=(\d+)", output)
+        if setup is None:
+            raise RuntimeError("editor-breakpoint-gutter: the phase never reached its setup line")
+        display, gutter, drawn, height, rows, got_outer, got_inner, got_comment = (
+            setup.group(1), int(setup.group(2)), setup.group(3), int(setup.group(4)),
+            int(setup.group(6)), int(setup.group(7)), int(setup.group(8)), int(setup.group(9)))
+        if display == "headless" or drawn != "true" or gutter < 0 or height <= 0:
+            raise RuntimeError(f"editor-breakpoint-gutter: display={display}, breakpoint gutter {gutter} drawn={drawn} "
+                               f"at {height}px — the click needs a drawn editor with a breakpoint band")
+        if (got_outer, got_inner, got_comment) != (outer, inner, 1) or rows < inner:
+            raise RuntimeError(f"editor-breakpoint-gutter: the probe's break_store.kt is not the deployed copy "
+                               f"(outer={got_outer} inner={got_inner} comment={got_comment} rows={rows})")
+        if "EDITOR_BREAKPOINT_GUTTER stale=[]" not in output:
+            raise RuntimeError("editor-breakpoint-gutter: the Kotlin tab opened with marks already on it, so a click "
+                               "cannot be attributed to the press that made it")
+        # Six presses: mark both method rows, mark the header comment, unmark it, unmark kotlin_inner, unmark
+        # kotlin_outer. Any other answer (a row that got away, a press that hit a neighbour) is a failure.
+        clicks = re.findall(r"EDITOR_BREAKPOINT_GUTTER_CLICK row=(\d+) x=(-?\d+) y=(-?\d+) tries=(\d+) .*detail=(\S+)", output)
+        wanted = [str(row) for row in (outer - 1, inner - 1, 0, 0, inner - 1, outer - 1)]
+        if [c[0] for c in clicks] != wanted or any(c[4] != "ok" or int(c[1]) < 0 or int(c[3]) > 3 for c in clicks):
+            raise RuntimeError(f"editor-breakpoint-gutter: the gutter presses were {clicks}, wanted one successful click "
+                               f"each on rows {wanted}")
+        if re.findall(r"EDITOR_BREAKPOINT_GUTTER_SET marks=(\[[^\]]*\]) panel=(\[[^\]]*\])", output) != [
+                (f"[{outer - 1}, {inner - 1}]", both)]:
+            raise RuntimeError("editor-breakpoint-gutter: the two clicks did not leave both the tab's marks and the "
+                               "Debugger panel's Breakpoints tree on the Kotlin methods")
+        comment = re.findall(r"EDITOR_BREAKPOINT_GUTTER_COMMENT marks=(\[[^\]]*\]) panel=(\[[^\]]*\])", output)
+        if comment != [(f"[0, {outer - 1}, {inner - 1}]", f"['Line 1', 'Line {outer}', 'Line {inner}']")]:
+            raise RuntimeError(f"editor-breakpoint-gutter: the comment row's click left {comment}")
+        cleared = re.findall(r"EDITOR_BREAKPOINT_GUTTER_CLEAR marks=(\[[^\]]*\]) panel=(\[[^\]]*\])", output)
+        if cleared != [(f"[{outer - 1}]", f"['Line {outer}']")]:
+            raise RuntimeError(f"editor-breakpoint-gutter: unmarking left {cleared}")
+        if "EDITOR_BREAKPOINT_GUTTER_CLEARED marks=[] panel=[]" not in output:
+            raise RuntimeError("editor-breakpoint-gutter: the last click left a mark in the tab or the panel's tree")
+        # What the three played runs did with those marks: two stops naming the Kotlin functions, the same two with an
+        # unhittable mark on a comment line, and after the removal exactly one stop with the game itself reporting the
+        # missing breakpoint (`BREAK_PANEL_FAIL`, expected only in that third run).
+        stops = re.findall(r"EDITOR_BREAKPOINT_GUTTER_STOP play=(\d+) stop=(\d+) line=(\d+) function=(\S+) "
+                           r"breaks=(\d+) .*detail=(\S+)", output)
+        if stops != [("1", "1", str(outer), "kotlin_outer", "1", "ok"),
+                     ("1", "2", str(inner), "kotlin_inner", "2", "ok"),
+                     ("2", "1", str(outer), "kotlin_outer", "1", "ok"),
+                     ("2", "2", str(inner), "kotlin_inner", "2", "ok"),
+                     ("3", "1", str(outer), "kotlin_outer", "1", "ok")]:
+            raise RuntimeError(f"editor-breakpoint-gutter: the panel's stops were {stops}")
+        plays = re.findall(r"EDITOR_BREAKPOINT_GUTTER_PLAY index=(\d+) stops=(\d+) arrived=(\d) answer=(.*?) "
+                           r"failures=(\S+) detail=(\S+)", output)
+        if [(p[0], p[1], p[2], p[4], p[5]) for p in plays] != [("1", "2", "1", "0", "finished"),
+                                                              ("2", "2", "1", "0", "finished"),
+                                                              ("3", "1", "0", "1", "finished")]:
+            raise RuntimeError(f"editor-breakpoint-gutter: the played runs were {plays}")
+        if any("outer:panel:4:true" not in p[3] for p in plays):
+            raise RuntimeError(f"editor-breakpoint-gutter: a run did not answer through the clicked breakpoints: {plays}")
+        if output.count("BREAK_PANEL_FAIL the editor's breakpoints never arrived") != 1:
+            raise RuntimeError("editor-breakpoint-gutter: the game's own breakpoint table disagrees with the panel's "
+                               "tree about which lines are stopped on")
+        # P5-138 — with the built-in editor forced for this phase, no open may reach the system; if the Kotlin plugin
+        # still hands one out, it has to be recorded by the test opener.
+        vias = re.findall(r"open_in_external_editor .* via=(\S+)", output)
+        if any(v != "test-opener" for v in vias):
+            raise RuntimeError(f"editor-breakpoint-gutter: an external-editor open did not go to the test opener: {vias}")
+        shot = LOGS / "editor-breakpoint-gutter.png"
+        if not shot.exists() or shot.stat().st_size < 20000:
+            raise RuntimeError("editor-breakpoint-gutter: no screenshot of the marked-up editor")
+    finally:
+        layout.__exit__(None, None, None)
+    print(f"verify-editor-breakpoint-gutter: {len(clicks)} gutter clicks set and cleared breakpoints on "
+          f"break_store.kt:{outer} and :{inner} in the tab, the Debugger panel and the played game together "
+          f"({len(vias)} external-editor opens, all through the test opener)")
+
+
 def verify_scene_uids():
     """P5-88 — every committed scene names its own UID in its header.
 
@@ -10558,7 +10661,7 @@ def setup(source_dir):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=("setup", "build", "build-staged", "build-release", "run", "preview", "check",
-                                            "verify-failure", "verify-rebuild", "verify-editor-rebuild", "verify-path-lifecycle", "verify-editor-workflow", "verify-editor-gui", "verify-editor-hot-reload", "verify-debugger-break", "verify-owner-debug", "verify-editor-debug-panel", "verify-native-only", "verify-scene-uids", "verify-macos-app", "verify-editor-opener", "verify-native-menu", "verify-editor-plugin", "verify-editor-pipeline", "verify-editor-gizmo", "verify-editor-debugger", "verify-editor-translation", "verify-editor-import-presets", "verify-editor-scene-importer", "verify-editor-converter", "verify-editor-post-import", "verify-editor-post-import-script", "verify-editor-context-menu", "verify-editor-syntax-highlighting", "verify-editor-script", "verify-editor-build", "verify-editor-loop", "verify-editor-new-script", "verify-ide-debug",
+                                            "verify-failure", "verify-rebuild", "verify-editor-rebuild", "verify-path-lifecycle", "verify-editor-workflow", "verify-editor-gui", "verify-editor-hot-reload", "verify-debugger-break", "verify-owner-debug", "verify-editor-debug-panel", "verify-editor-breakpoint-gutter", "verify-native-only", "verify-scene-uids", "verify-macos-app", "verify-editor-opener", "verify-native-menu", "verify-editor-plugin", "verify-editor-pipeline", "verify-editor-gizmo", "verify-editor-debugger", "verify-editor-translation", "verify-editor-import-presets", "verify-editor-scene-importer", "verify-editor-converter", "verify-editor-post-import", "verify-editor-post-import-script", "verify-editor-context-menu", "verify-editor-syntax-highlighting", "verify-editor-script", "verify-editor-build", "verify-editor-loop", "verify-editor-new-script", "verify-ide-debug",
                                             "export-linux", "export-linux-release", "export-windows", "export-windows-release",
                                             "verify-deploy-transaction", "verify-coverage",
                                             "verify-editor", "verify-generator", "export-macos",
@@ -10598,6 +10701,8 @@ def main():
         verify_owner_debug()
     elif args.command == "verify-editor-debug-panel":
         verify_editor_debug_panel()
+    elif args.command == "verify-editor-breakpoint-gutter":
+        verify_editor_breakpoint_gutter()
     elif args.command == "verify-native-only":
         verify_native_only()
     elif args.command == "verify-scene-uids":
@@ -10854,6 +10959,7 @@ def main():
         verify_owner_debug()
         if not args.headless:
             verify_editor_debug_panel()
+            verify_editor_breakpoint_gutter()
         verify_editor_opener()
         verify_editor_plugin()
         verify_editor_pipeline()
@@ -10876,7 +10982,7 @@ def main():
             verify_editor_new_script()
         else:
             print("check: window-only probes skipped (editor-workflow, editor-gui, editor-debug-panel, "
-                  "editor-build, editor-loop, editor-new-script)")
+                  "editor-breakpoint-gutter, editor-build, editor-loop, editor-new-script)")
         verify_ide_debug()
 
 

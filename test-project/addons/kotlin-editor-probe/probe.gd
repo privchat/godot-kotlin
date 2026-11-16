@@ -77,6 +77,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_mixed_errors")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "debugpanel":
 		call_deferred("_debug_panel_phase")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kgutterbreak":
+		call_deferred("_kotlin_breakpoint_gutter")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "khighlight":
 		call_deferred("_kotlin_syntax_highlighting_phase")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kscript":
@@ -4327,6 +4329,266 @@ func _debug_panel_done(plugin: EditorDebuggerPlugin) -> void:
 	remove_debugger_plugin(plugin)
 	print("DEBUG_PANEL_RESULT failures=", failures)
 	get_tree().quit(1 if failures else 0)
+
+
+# P5-341 — matrix 5.1's other door: a Kotlin breakpoint placed by *clicking* the built-in script editor's gutter.
+# `dev.py verify-editor-debug-panel` proves the call the gutter makes (`EditorDebuggerSession.set_breakpoint`); this
+# phase makes the click itself. The chain it drives is language-agnostic — `TextEdit::_gui_input` hit-tests the gutter
+# band under the mouse and emits `gutter_clicked`, `CodeEdit::_gutter_clicked` toggles that row's breakpoint metadata
+# and emits `breakpoint_toggled`, `ScriptTextEditor::_breakpoint_toggled` answers with
+# `EditorDebuggerNode::set_breakpoint(path, row + 1, enabled)`, which lists `Line %d` in the Debugger panel's
+# Breakpoints tree and replays its whole map to the session a played scene connects to. Nothing there asks GDScript's
+# leave, so what has to be earned is that a Kotlin row goes through it: the mark lands, the game stops at it, a mark on
+# a Kotlin line that carries no hook stops nothing, and a second click takes the breakpoint out of the editor's marks,
+# the panel's list and the game's table at once.
+#
+# The click point is derived from the engine's own geometry, not guessed: `get_pos_at_line_column(row, 0).x` is
+# `total gutter width + line start margin - h scroll`, so the main gutter — the first CodeEdit adds, found here by its
+# name because ScriptTextEditor appends its own connection gutter — spans x in [margin, margin + line height) while
+# breakpoints are drawn. A press left of that band is dropped by the engine before it touches the caret, and a press
+# right of it would be the line-number gutter, so the candidates stay inside one line height and can only reach this
+# gutter or nothing. The answer is read back from `get_breakpointed_lines()` — the same metadata
+# `ScriptTextEditor::_breakpoint_toggled` consults — so a miss is reported as a miss rather than papered over.
+#
+# Like the Debugger panel phase, this needs an editor that draws (`--editor --single-window`, no `--headless`):
+# `get_pos_at_line_column` answers only for rows the text layout cache has drawn.
+
+# The gutter index the engine draws breakpoint marks in, found by name for the reason above.
+func _gutter_main_index(code: CodeEdit) -> int:
+	for index in code.get_gutter_count():
+		if code.get_gutter_name(index) == "main_gutter":
+			return index
+	return -1
+
+# The rows the editor's own CodeEdit has marked, ascending. `get_breakpointed_lines` answers a PackedInt32Array, which
+# has no list conversion here, so the rows are collected one by one.
+func _gutter_marks(code: CodeEdit) -> Array:
+	var out := []
+	for row in code.get_breakpointed_lines():
+		out.append(int(row))
+	return out
+
+# The rows one click changed: the symmetric difference of the mark lists before and after it.
+func _gutter_changed(before: Array, after: Array) -> Array:
+	var out := []
+	for row in after:
+		if not before.has(row):
+			out.append(row)
+	for row in before:
+		if not after.has(row):
+			out.append(row)
+	return out
+
+# The Debugger panel's Breakpoints list for the Kotlin file — `Line %d` per breakpoint under the file's own item,
+# ascending by line, and no item at all once the last one was cleared, which is what `set_breakpoint(…, false)`
+# leaves behind. This is the engine-side bookkeeping a gutter click has to reach.
+func _gutter_panel_lines(debugger: Node) -> Array:
+	if debugger == null:
+		return []
+	for tree in debugger.find_children("*", "Tree", true, false):
+		if tree.get_root() == null:
+			continue
+		var file := _tree_find(tree, func(i): return i.get_text(0) == PANEL_STORE)
+		if file == null:
+			continue
+		var lines := []
+		var child := file.get_first_child()
+		while child != null:
+			lines.append(child.get_text(0))
+			child = child.get_next()
+		return lines
+	return []
+
+func _gutter_after(text: String, needle: String) -> String:
+	var at := text.find(needle)
+	if at < 0:
+		return ""
+	return text.substr(at + needle.length()).split("\n")[0].strip_edges()
+
+# One real click in [row]'s breakpoint gutter: a motion and a left-button press and release pushed through the root,
+# the way the window delivers them. Returns the point that made the editor's own mark list differ from the state
+# before by exactly [row] — which covers marking an unmarked row and unmarking a marked one. The centre of the main
+# gutter's band goes first, its two edges after; a point that changed some *other* row undoes itself and is reported,
+# a point that changed nothing moves on.
+func _gutter_click(code: CodeEdit, row: int) -> Dictionary:
+	var before := _gutter_marks(code)
+	var height: int = code.get_line_height()
+	code.unfold_line(row)
+	# `can_be_hidden` false: the row has to be drawn for the engine to have geometry for it.
+	code.set_caret_line(row, true, false)
+	var point := Vector2(-1, -1)
+	for _wait in 60:
+		await _frames(1)
+		point = code.get_pos_at_line_column(row, 0)
+		if height > 0 and point.x >= 0:
+			break
+	if height <= 0 or point.x < 0:
+		print("EDITOR_BREAKPOINT_GUTTER_CLICK row=", row, " height=", height, " pos=", str(point),
+			" visible=", code.get_first_visible_line(), "-", code.get_last_full_visible_line(), " detail=no-geometry")
+		return {"detail": "no-geometry", "marks": _gutter_marks(code)}
+	var margin := int(point.x - code.get_total_gutter_width() + code.get_h_scroll())
+	var y := int(point.y - height / 2.0)
+	var tries := 0
+	for x in [margin + int(height / 2.0), margin + 2, margin + height - 3]:
+		tries += 1
+		await _press_at(code.get_viewport(), code.get_global_rect().position + Vector2(x, y))
+		var marks := _gutter_marks(code)
+		var changed := _gutter_changed(before, marks)
+		if changed == [row]:
+			print("EDITOR_BREAKPOINT_GUTTER_CLICK row=", row, " x=", x, " y=", y, " tries=", tries,
+				" marks=", str(marks), " detail=ok")
+			return {"detail": "ok", "marks": marks}
+		if changed.is_empty():
+			continue
+		await _press_at(code.get_viewport(), code.get_global_rect().position + Vector2(x, y))
+		print("EDITOR_BREAKPOINT_GUTTER_CLICK row=", row, " x=", x, " y=", y, " tries=", tries,
+			" marks=", str(_gutter_marks(code)), " hit=", str(changed), " detail=other-row")
+		return {"detail": "other-row", "marks": _gutter_marks(code)}
+	print("EDITOR_BREAKPOINT_GUTTER_CLICK row=", row, " x=-1 y=", y, " tries=", tries, " margin=", margin,
+		" height=", height, " marks=", str(_gutter_marks(code)), " detail=no-answer")
+	return {"detail": "no-answer", "marks": _gutter_marks(code)}
+
+# Plays the panel scene with whatever marks the editor holds, continues every stop it causes, and reports the run:
+# whether the game answered that the breakpoints had arrived, how many new stops the editor counted, at which Kotlin
+# function each stopped (the panel's own top "Stack Frames" row), and the scene's answer and failure count.
+func _gutter_play(plugin, debugger, index: int, expect: Array) -> Dictionary:
+	var out := {"connected": false, "finished": false, "stops": 0, "arrived": false, "answer": "", "failures": "-"}
+	var base: int = plugin.breaks
+	var output_base: int = plugin.output.size()
+	# The previous session's object stays alive after its scene ends; dropping the reference is what makes the wait
+	# below answer for *this* play rather than for the last one.
+	plugin.session = null
+	get_editor_interface().play_custom_scene(PANEL_SCENE)
+	if not await _until(func(): return plugin.session != null and plugin.session.is_active(), 1800):
+		print("EDITOR_BREAKPOINT_GUTTER_PLAY index=", index, " detail=no-session")
+		_check(false, "play %d of %s never connected to the editor's debugger" % [index, PANEL_SCENE])
+		return out
+	out["connected"] = true
+	for want in expect:
+		var line: int = want[0]
+		var function: String = want[1]
+		var top := "0 - %s:%d - at function: %s" % [PANEL_STORE, line, function]
+		if not await _until(func(): return plugin.breaks > base + out["stops"], 2400):
+			print("EDITOR_BREAKPOINT_GUTTER_STOP play=", index, " stop=", int(out["stops"]) + 1, " line=", line,
+				" function=", function, " breaks=", plugin.breaks - base, " detail=missing")
+			_check(false, "play %d never stopped at the Kotlin breakpoint on %s:%d" % [index, PANEL_STORE, line])
+			return out
+		out["stops"] = int(out["stops"]) + 1
+		await _until(func(): return not _panel_stack_rows(debugger).is_empty() and _panel_stack_rows(debugger)[0].get_text(0) == top, 900)
+		var rows := _panel_stack_rows(debugger).map(func(i): return i.get_text(0))
+		var detail := "ok"
+		if rows.is_empty() or rows[0] != top:
+			detail = "top=%s" % str(rows.slice(0, 1))
+			_check(false, "play %d stop %d's top frame row is %s, not %s" % [index, out["stops"], str(rows.slice(0, 1)), top])
+		print("EDITOR_BREAKPOINT_GUTTER_STOP play=", index, " stop=", out["stops"], " line=", line, " function=", function,
+			" breaks=", plugin.breaks - base, " panel=", str(_gutter_panel_lines(debugger)), " detail=", detail)
+		await _panel_click_continue(debugger, plugin)
+	out["finished"] = await _until(func(): return not plugin.session.is_active(), 3600)
+	var text := ""
+	for i in range(output_base, plugin.output.size()):
+		text += plugin.output[i] + "\n"
+	out["arrived"] = not text.contains("the editor's breakpoints never arrived")
+	out["answer"] = _gutter_after(text, "BREAK_PANEL_ANSWER ")
+	out["failures"] = _gutter_after(text, "BREAK_PANEL_RESULT failures=")
+	print("EDITOR_BREAKPOINT_GUTTER_PLAY index=", index, " stops=", out["stops"], " arrived=", int(out["arrived"]),
+		" answer=", out["answer"], " failures=", out["failures"], " detail=", "finished" if out["finished"] else "did-not-finish")
+	if not out["finished"]:
+		_check(false, "play %d did not finish after its continues" % index)
+	return out
+
+func _gutter_done(plugin) -> void:
+	if get_editor_interface().is_playing_scene():
+		get_editor_interface().stop_playing_scene()
+	for text in plugin.output:
+		print("EDITOR_BREAKPOINT_GUTTER_GAME ", text.strip_edges())
+	remove_debugger_plugin(plugin)
+	print("EDITOR_BREAKPOINT_GUTTER_RESULT failures=", failures)
+	get_tree().quit(1 if failures else 0)
+
+func _kotlin_breakpoint_gutter() -> void:
+	await _frames(30)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var outer := _panel_line("fun kotlin_outer(")
+	var inner := _panel_line("fun kotlin_inner(")
+	var comment := _panel_line("// P5-25 — the target of")
+	_check(outer > 0 and inner > outer and comment == 1,
+		"break_store.kt read as outer=%d inner=%d comment=%d" % [outer, inner, comment])
+	var plugin := PanelPlugin.new()
+	add_debugger_plugin(plugin)
+	var script_editor := get_editor_interface().get_script_editor()
+	get_editor_interface().edit_script(load(PANEL_STORE), outer, 1, false)
+	await _frames(10)
+	var tab := script_editor.get_current_editor()
+	var code := tab.get_base_editor() as CodeEdit if tab != null else null
+	if code == null:
+		_check(false, "no built-in CodeEdit tab for %s" % PANEL_STORE)
+		_gutter_done(plugin)
+		return
+	_check(script_editor.get_current_script() != null and script_editor.get_current_script().resource_path == PANEL_STORE,
+		"the current script tab is not the Kotlin store")
+	_check(code.is_drawing_breakpoints_gutter(), "the Kotlin tab draws no breakpoint gutter")
+	_check(_gutter_main_index(code) >= 0, "no gutter of the Kotlin tab is named main_gutter")
+	# The marks, the panel's list and the game's table all count the same lines, so the tab has to be showing this file.
+	_check(code.get_line(outer - 1).contains("fun kotlin_outer(") and code.get_line(comment - 1).contains("// P5-25"),
+		"the tab is not showing break_store.kt: row %d reads %s" % [outer - 1, code.get_line(outer - 1)])
+	# The click sequence below attributes every mark to one of its own presses, so the tab has to start unmarked.
+	var stale := _gutter_marks(code)
+	print("EDITOR_BREAKPOINT_GUTTER stale=", str(stale))
+	if not stale.is_empty():
+		code.clear_breakpointed_lines()
+	var debugger := _panel_debugger()
+	if debugger == null:
+		_check(false, "the Debugger panel was not found")
+		_gutter_done(plugin)
+		return
+	debugger.debug_data.connect(func(msg, data):
+		if msg == "output" and data.size() > 0:
+			for text in data[0]:
+				plugin.output.append(str(text)))
+	print("EDITOR_BREAKPOINT_GUTTER setup display=", DisplayServer.get_name(), " gutter=", _gutter_main_index(code),
+		" drawn=", code.is_drawing_breakpoints_gutter(), " height=", code.get_line_height(),
+		" total=", code.get_total_gutter_width(), " rows=", code.get_line_count(),
+		" outer=", outer, " inner=", inner, " comment=", comment)
+	# 1 — click the declaration row of each of the two Kotlin methods the played scene calls.
+	var set_outer := await _gutter_click(code, outer - 1)
+	var set_inner := await _gutter_click(code, inner - 1)
+	_check(set_outer["detail"] == "ok" and set_inner["detail"] == "ok", "the two gutter clicks did not both mark their row")
+	_check(_gutter_marks(code) == [outer - 1, inner - 1], "the tab's marks after the clicks are %s, not %s" % [str(_gutter_marks(code)), str([outer - 1, inner - 1])])
+	_check(_gutter_panel_lines(debugger) == ["Line %d" % outer, "Line %d" % inner],
+		"the Debugger panel lists %s" % str(_gutter_panel_lines(debugger)))
+	print("EDITOR_BREAKPOINT_GUTTER_SET marks=", str(_gutter_marks(code)), " panel=", str(_gutter_panel_lines(debugger)))
+	var first := await _gutter_play(plugin, debugger, 1, [[outer, "kotlin_outer"], [inner, "kotlin_inner"]])
+	_check(first["arrived"] and first["answer"].contains("outer:panel:4:true") and first["failures"] == "0",
+		"the played scene did not accept the clicked breakpoints: %s" % str(first))
+	# 2 — a mark on a Kotlin line that carries no hook: the file's own header comment. The editor marks it, as it marks
+	# a GDScript comment; the parity claim is that the run does not stop there, so the stop count stays at two.
+	var mark_comment := await _gutter_click(code, comment - 1)
+	_check(mark_comment["detail"] == "ok" and _gutter_marks(code) == [comment - 1, outer - 1, inner - 1],
+		"the comment row's click left the marks at %s" % str(_gutter_marks(code)))
+	print("EDITOR_BREAKPOINT_GUTTER_COMMENT marks=", str(_gutter_marks(code)), " panel=", str(_gutter_panel_lines(debugger)))
+	var second := await _gutter_play(plugin, debugger, 2, [[outer, "kotlin_outer"], [inner, "kotlin_inner"]])
+	_check(second["stops"] == 2 and second["arrived"] and second["answer"].contains("outer:panel:4:true") and second["failures"] == "0",
+		"the extra mark on the comment line changed the run: %s" % str(second))
+	# 3 — a second click on a marked row removes it, and the removal has to leave the editor's marks, the panel's list
+	# and the game's own table together: kotlin_inner answers no more, kotlin_outer still stops, and the scene's own
+	# `EngineDebugger.is_breakpoint` check reports the missing one.
+	var unmark_comment := await _gutter_click(code, comment - 1)
+	_check(unmark_comment["detail"] == "ok" and _gutter_marks(code) == [outer - 1, inner - 1],
+		"the comment row's second click left the marks at %s" % str(_gutter_marks(code)))
+	var unmark_inner := await _gutter_click(code, inner - 1)
+	_check(unmark_inner["detail"] == "ok" and _gutter_marks(code) == [outer - 1],
+		"the click on kotlin_inner's row left the marks at %s" % str(_gutter_marks(code)))
+	_check(_gutter_panel_lines(debugger) == ["Line %d" % outer], "the Debugger panel still lists %s" % str(_gutter_panel_lines(debugger)))
+	print("EDITOR_BREAKPOINT_GUTTER_CLEAR marks=", str(_gutter_marks(code)), " panel=", str(_gutter_panel_lines(debugger)))
+	var third := await _gutter_play(plugin, debugger, 3, [[outer, "kotlin_outer"]])
+	_check(third["stops"] == 1 and not third["arrived"] and third["answer"].contains("outer:panel:4:true") and third["failures"] == "1",
+		"the removed mark did not reach the game: %s" % str(third))
+	var unmark_outer := await _gutter_click(code, outer - 1)
+	_check(unmark_outer["detail"] == "ok" and _gutter_marks(code).is_empty() and _gutter_panel_lines(debugger).is_empty(),
+		"the last row's click left marks=%s panel=%s" % [str(_gutter_marks(code)), str(_gutter_panel_lines(debugger))])
+	print("EDITOR_BREAKPOINT_GUTTER_CLEARED marks=", str(_gutter_marks(code)), " panel=", str(_gutter_panel_lines(debugger)))
+	_shot_window(get_tree().root, "editor-breakpoint-gutter.png")
+	_gutter_done(plugin)
 
 
 # P5-169 — a Kotlin EditorPlugin through the engine's normal addon path, in an isolated project copy (dev.py
