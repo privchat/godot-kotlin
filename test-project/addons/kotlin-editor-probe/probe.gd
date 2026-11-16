@@ -45,12 +45,18 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_analysis_cross_lookup", "alias")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbinaryhyphenlookup":
 		call_deferred("_p5290_binary_hyphen_lookup")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisvarargstringarraylookup":
+		call_deferred("_kotlin_analysis_cross_lookup", "vararg_array", "String", "arrayOf(\"overlay\")")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisvararglongarraylookup":
 		call_deferred("_kotlin_analysis_cross_lookup", "vararg_array", "Long", "longArrayOf(7L, 8L)")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisvarargarraylookup":
 		call_deferred("_kotlin_analysis_cross_lookup", "vararg_array")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisvararglookup":
 		call_deferred("_kotlin_analysis_cross_lookup", "vararg")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisvarargwidelookup":
+		call_deferred("_kotlin_analysis_cross_lookup", "vararg_wide")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisvarargemptylookup":
+		call_deferred("_kotlin_analysis_cross_lookup", "vararg_empty")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisqualifiedlookup":
 		call_deferred("_kotlin_analysis_cross_lookup", "qualified")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisdefaultlookup":
@@ -6016,7 +6022,10 @@ func _kotlin_analysis_cross_lookup(argument_mode := "", array_element := "Int", 
 	var local_references := argument_mode == "locals"
 	var aliased := argument_mode == "alias"
 	var vararg_arrays := argument_mode == "vararg_array"
-	var vararg_arguments := argument_mode == "vararg" or vararg_arrays
+	var vararg_wide := argument_mode == "vararg_wide"
+	var vararg_empty := argument_mode == "vararg_empty"
+	var vararg_arguments := argument_mode == "vararg" or vararg_arrays or vararg_wide or vararg_empty
+	var array_type := "Array<String>" if array_element == "String" else array_element + "Array"
 	var package_qualified := argument_mode == "qualified"
 	var default_arguments := argument_mode == "defaults" or package_qualified
 	var contextual_integrals := argument_mode == "integral"
@@ -6079,6 +6088,15 @@ func _kotlin_analysis_cross_lookup(argument_mode := "", array_element := "Int", 
 		positional = "7, 8"
 	if vararg_arrays:
 		declaration = declaration.replace("Int", array_element)
+	if vararg_wide:
+		positional = "7, 8, 9, 10, 11"
+	if vararg_empty:
+		declaration = "fun standaloneAcross(label: String = \"default\", vararg values: Int): Int = values.sum()"
+		overlay_decoy = "fun standaloneAcross(label: String, vararg values: String): String = label\n"
+		positional = ""
+	if array_element == "String":
+		declaration = "fun standaloneAcross(vararg values: String): Int = values.size"
+		overlay_decoy = "fun standaloneAcross(vararg values: Int): Int = values.sum()\n"
 	var overlay_import := "import analysis.support.standaloneAcross"
 	var indexed_import := "import analysis.support.standaloneIndexed"
 	if aliased:
@@ -6175,19 +6193,29 @@ func _kotlin_analysis_cross_lookup(argument_mode := "", array_element := "Int", 
 			local = local.replace("(" + positional + ")", "(number)").strip_edges() + " }\n"
 			fallback_source = source.replace("fun inspect() = ", "fun inspect(): Int { val number = 3 + 4; return ")
 			fallback_source = fallback_source.replace("(" + positional + ")", "(number)").strip_edges() + " }\n"
-		if vararg_arguments:
+		if argument_mode == "vararg" or vararg_arrays:
 			local = source.replace("fun inspect() = ", "fun inspect(): Int { val number = 7; return ")
 			local = local.replace("(" + positional + ")", "(number, 8)").strip_edges() + " }\n"
 			fallback_source = source.replace("fun inspect() = ", "fun inspect(): Int { val number = 3 + 4; return ")
 			fallback_source = fallback_source.replace("(" + positional + ")", "(number, 8)").strip_edges() + " }\n"
+		if vararg_wide:
+			local = source.replace("fun inspect() = ", "fun inspect(): Int { val number = 7; return ")
+			local = local.replace("(" + positional + ")", "(number, 8, 9, 10, 11)").strip_edges() + " }\n"
+			fallback_source = source.replace("fun inspect() = ", "fun inspect(): Int { val number = 3 + 4; return ")
+			fallback_source = fallback_source.replace("(" + positional + ")", "(number, 8, 9, 10, 11)").strip_edges() + " }\n"
+		if vararg_empty:
+			local = source.replace("standaloneAcross()", "standaloneAcross(values = intArrayOf(7, 8))")
+			fallback_source = source.replace("standaloneAcross()", "standaloneAcross(\"named\", 7)")
 		if vararg_arrays:
-			local = source.replace("val items =", "val items: " + array_element + "Array =").replace("(*items)", "(values = items)")
+			local = source.replace("val items =", "val items: " + array_type + " =").replace("(*items)", "(values = items)")
 			fallback_source = source.replace("val items =", "var items =")
 		var witnesses := [local, fallback_source]
-		if vararg_arguments:
+		if vararg_arguments and not vararg_empty:
 			witnesses.append(source.replace("(" + positional + ")", "(*" + array_initializer + ")"))
+		if vararg_wide:
+			witnesses.append(source.replace("(" + positional + ")", "(7" + ", 7".repeat(16) + ")"))
 		if vararg_arrays:
-			witnesses.append(source.replace("val items = " + array_initializer, "val items: " + array_element + "Array = \"invalid\""))
+			witnesses.append(source.replace("val items = " + array_initializer, "val items: " + array_type + " = \"invalid\""))
 		if default_arguments:
 			witnesses.append(source.replace("(" + positional + ")", "()"))
 		if character_literals:
@@ -6230,6 +6258,12 @@ func _kotlin_analysis_cross_lookup(argument_mode := "", array_element := "Int", 
 		indexed_decoy = "fun standaloneIndexed(vararg values: String, label: String): String = label"
 	if vararg_arrays:
 		indexed_declaration = indexed_declaration.replace("values: Int", "values: " + array_element)
+	if vararg_empty:
+		indexed_declaration = "fun standaloneIndexed(label: String = \"default\", vararg values: Int): String = label"
+		indexed_decoy = "fun standaloneIndexed(label: String, vararg values: String): String = label"
+	if array_element == "String":
+		indexed_declaration = "fun standaloneIndexed(vararg values: String, label: String): String = label"
+		indexed_decoy = "fun standaloneIndexed(vararg values: Int, label: String): String = label"
 	if aliased:
 		indexed_declaration = indexed_declaration.replace("standaloneIndexed", "`indexed target`")
 		indexed_decoy = indexed_decoy.replace("standaloneIndexed", "`indexed target`")
@@ -6262,9 +6296,16 @@ func _kotlin_analysis_cross_lookup(argument_mode := "", array_element := "Int", 
 				indexed_arguments = "label = \"indexed\""
 			if vararg_arguments:
 				indexed_arguments = "7, label = \"indexed\""
+			if vararg_wide:
+				indexed_arguments = "7, 8, 9, label = \"indexed\""
+			if vararg_empty:
+				indexed_arguments = "label = \"indexed\""
 			if vararg_arrays:
 				indexed_arguments = "values = items, label = \"indexed\""
-			active.text = active.text.replace("(" + positional + ")", "(" + indexed_arguments + ")")
+			if vararg_empty:
+				active.text = active.text.replace("standaloneIndexed()", "standaloneIndexed(" + indexed_arguments + ")")
+			else:
+				active.text = active.text.replace("(" + positional + ")", "(" + indexed_arguments + ")")
 		_analysis_cross_click(active, "standaloneIndexed")
 		var base := get_editor_interface().get_base_control()
 		indexed_jump = await _until_ms(func():
@@ -6332,7 +6373,10 @@ func _kotlin_analysis_cross_lookup(argument_mode := "", array_element := "Int", 
 			wrong_arguments = "note = 7"
 		if vararg_arrays:
 			wrong_arguments = "note = items"
-		active.text = source.replace("(" + positional + ")", "(" + wrong_arguments + ")")
+		if vararg_empty:
+			active.text = source.replace("standaloneAcross()", "standaloneAcross(" + wrong_arguments + ")")
+		else:
+			active.text = source.replace("(" + positional + ")", "(" + wrong_arguments + ")")
 		_analysis_cross_click(active, "standaloneAcross")
 		var wrong_refused := not await _until_ms(func():
 			return scripts.get_current_script().resource_path != active_path
@@ -6345,11 +6389,22 @@ func _kotlin_analysis_cross_lookup(argument_mode := "", array_element := "Int", 
 			print("KOTLIN_ANALYSIS_ALIAS_LOOKUP overlay_alias=", overlay_jump, " reordered_indexed_alias=", indexed_jump,
 				" collision_fallback=", collision_fallback, " wrong_name_refused=", wrong_refused)
 		elif vararg_arrays:
-			var marker := "KOTLIN_ANALYSIS_VARARG_ARRAY_LOOKUP" if array_element == "Int" else "KOTLIN_ANALYSIS_VARARG_LONG_ARRAY_LOOKUP"
+			var marker := "KOTLIN_ANALYSIS_VARARG_ARRAY_LOOKUP"
+			if array_element != "Int":
+				marker = "KOTLIN_ANALYSIS_VARARG_" + array_element.to_upper() + "_ARRAY_LOOKUP"
 			print(marker, " spread_overlay=", overlay_jump, " named_tail_indexed=", indexed_jump,
 				" typed_named_overlay=", wide_controls[0], " mutable_fallback=", wide_controls[1],
 				" expression_fallback=", wide_controls[2], " invalid_initializer_fallback=", wide_controls[3],
 				" wrong_name_refused=", wrong_refused)
+		elif vararg_wide:
+			print("KOTLIN_ANALYSIS_VARARG_WIDE_LOOKUP positional_overlay=", overlay_jump, " named_tail_indexed=", indexed_jump,
+				" local_vals=", wide_controls[0], " computed_fallback=", wide_controls[1],
+				" spread_fallback=", wide_controls[2], " ceiling_fallback=", wide_controls[3],
+				" wrong_name_refused=", wrong_refused)
+		elif vararg_empty:
+			print("KOTLIN_ANALYSIS_VARARG_EMPTY_LOOKUP omitted_overlay=", overlay_jump, " omitted_indexed=", indexed_jump,
+				" named_array_fallback=", wide_controls[0], " element_and_default=", wide_controls[1],
+				" spread_fallback=", wide_controls[2], " wrong_name_refused=", wrong_refused)
 		elif vararg_arguments:
 			print("KOTLIN_ANALYSIS_VARARG_LOOKUP positional_overlay=", overlay_jump, " named_tail_indexed=", indexed_jump,
 				" local_vals=", wide_controls[0], " computed_fallback=", wide_controls[1],

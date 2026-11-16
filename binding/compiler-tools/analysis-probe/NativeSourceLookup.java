@@ -30,6 +30,10 @@ import org.jetbrains.kotlin.psi.KtStringTemplateExpression;
 import org.jetbrains.kotlin.psi.KtValueArgument;
 
 public final class NativeSourceLookup {
+    // Surplus arguments exist only to fill one vararg slot, so the shape stays bounded even though the
+    // accepted arity no longer stops at two.
+    private static final int ARGUMENT_CEILING = 16;
+
     public static void main(String[] args) {
         try {
             String result;
@@ -53,7 +57,7 @@ public final class NativeSourceLookup {
                 || leaf.getTextRange().getEndOffset() != end
                 || !(reference.getParent() instanceof KtCallExpression call)
                 || call.getCalleeExpression() != reference
-                || call.getValueArgumentList() == null || call.getValueArguments().size() > 2
+                || call.getValueArgumentList() == null || call.getValueArguments().size() > ARGUMENT_CEILING
                 || !call.getLambdaArguments().isEmpty() || !call.getTypeArguments().isEmpty()
                 || PsiTreeUtil.hasErrorElements(file)) return "";
         var qualified = call.getParent() instanceof KtQualifiedExpression parent && parent.getSelectorExpression() == call
@@ -66,7 +70,7 @@ public final class NativeSourceLookup {
             var resolved = session.resolveCall(call);
             if (resolved == null || !(resolved.getSignature().getSymbol() instanceof KaNamedFunctionSymbol symbol)
                     || symbol.isSuspend() || symbol.getReceiverParameter() != null
-                    || !symbol.getTypeParameters().isEmpty() || symbol.getValueParameters().size() > 2
+                    || !symbol.getTypeParameters().isEmpty() || !withinSignature(symbol, arguments.size())
                     || !matchesArguments(session, resolved, arguments)
                     || !symbol.getContextParameters().isEmpty()
                     || !(symbol.getPsi() instanceof KtNamedFunction declaration)
@@ -101,6 +105,13 @@ public final class NativeSourceLookup {
             long line = 1 + target.getText().substring(0, name.getTextOffset()).chars().filter(c -> c == '\n').count();
             return "LOOKUP false false\n1 " + requestedName + " " + fileName + " " + line;
         });
+    }
+
+    /** Two ordinary parameters plus at most one vararg slot; arguments beyond the accepted pair land in that vararg. */
+    private static boolean withinSignature(KaNamedFunctionSymbol symbol, int arguments) {
+        var parameters = symbol.getValueParameters();
+        var varargs = parameters.stream().filter(KaValueParameterSymbol::isVararg).count();
+        return varargs <= 1 && parameters.size() - varargs <= 2 && (arguments <= 2 || varargs == 1);
     }
 
     private static String visibleImportName(KtImportDirective directive) {
@@ -148,7 +159,9 @@ public final class NativeSourceLookup {
         }
         return call.getSignature().getValueParameters().stream().allMatch(parameter ->
                 seen.contains(parameter.getSymbol())
-                        || !parameter.getSymbol().isVararg() && parameter.getSymbol().getHasDefaultValue());
+                        // K2 fills an omitted vararg with an empty array, so no element mapping is left to prove.
+                        || parameter.getSymbol().isVararg()
+                        || parameter.getSymbol().getHasDefaultValue());
     }
 
     private static boolean matchesArgumentType(KaSession session, KaVariableSignature<KaValueParameterSymbol> parameter,
@@ -185,8 +198,9 @@ public final class NativeSourceLookup {
                 && session.semanticallyEquals(expressionType, parameterType, KaSubtypingErrorTypePolicy.STRICT);
     }
 
+    /** Element types whose array the worker names exactly: the primitive arrays and a non-null `String`. */
     private static boolean isPrimitiveArrayElementType(KaSession session, KaType type) {
-        return session.isBooleanType(type) || session.isCharType(type)
+        return session.isStringType(type) || session.isBooleanType(type) || session.isCharType(type)
                 || session.isByteType(type) || session.isShortType(type)
                 || session.isIntType(type) || session.isLongType(type)
                 || session.isFloatType(type) || session.isDoubleType(type);
