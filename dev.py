@@ -989,6 +989,19 @@ def validate_scene_output(scene, name, output, *, expected=None, extra_env=None,
         if printed.search(output) is None:
             raise RuntimeError(f"{name}: the engine printed no Kotlin backtrace for the error raised inside a Kotlin frame; "
                                f"see {LOGS / (name + '.log')}")
+        # P5-338 — the delegated member rows, and the reason the marker is required here: the scene lists them, and the
+        # only thing that distinguishes "a row naming the field" from "a row that read the field" is whether the
+        # delegate's own `getValue` ran. `debug_delegate_reads` counts exactly that, and the rows are what the panel
+        # actually received rather than what the expectation says they should be.
+        delegate = re.search(r"^DEBUGGER_B_DELEGATE reads=(\d+) rows=(\[.*\])$", output, re.MULTILINE)
+        if delegate is None:
+            raise RuntimeError(f"{name}: case B printed no delegate marker, so the delegated fields were never listed")
+        if delegate.group(1) != "0":
+            raise RuntimeError(f"{name}: listing the member rows ran a delegated getter {delegate.group(1)} time(s) — "
+                               f"a breakpoint is not a place to run the author's code")
+        if delegate.group(2) != '[["counted", "<delegated value>"], ["hidden", "<delegated value>"]]':
+            raise RuntimeError(f"{name}: the two last member rows are {delegate.group(2)}, expected the public and the "
+                               f"private delegated field each showing the marker instead of a value")
         # Case F's own marker, and the reason it is required rather than left to the driver's `failures=0`. The
         # engine refuses the throwing call and GDScript's VM aborts the function that made it, so when that call sat
         # inline among its assertions the case printed `failures=0` having run none of them — measured, in
@@ -5939,8 +5952,8 @@ def lldb_session(name, commands, scene):
 def verify_ide_debug():
     """P5-1: breakpoints, stepping, arguments/locals, object fields, the call stack and the throw site of user Kotlin
     code, in a running Godot, through LLDB (the debugger Kotlin/Native's DWARF targets; VS Code's CodeLLDB drives the
-    same one — `.vscode/launch.json`). The debugger_probe scene is the driver: it calls `DebugStore.debug_capture`
-    (debug_store.kt:33-36) and `debug_throw` (:43-46)."""
+    same one — `.vscode/launch.json`). The debugger_probe scene is the driver: it calls `DebugStore.debug_capture` and
+    `debug_throw`, and both stop lines are found by searching `debug_store.kt` rather than assumed."""
     source = (SCRIPT_SOURCES / "debug_store.kt").read_text().splitlines()
     call_line = next(i + 1 for i, text in enumerate(source) if "val fired = hook.callWith(note, times)" in text)
     throw_line = next(i + 1 for i, text in enumerate(source) if 'error("debug-boom")' in text)

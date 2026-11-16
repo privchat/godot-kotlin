@@ -165,9 +165,12 @@ func _case_frame() -> void:
 		["hits", 5], ["ratio", 0.25], ["mode", "busy"], ["armed", true], ["small", 10], ["note", "seen"], ["secret", 9],
 		["lazyTotal", "<lazy: not initialized>"], ["derived", 1],
 		# P5-67 — non-scalar fields through the export readers: a null object, a container, a math struct.
-		["buddy", null], ["path", [2, 4]], ["spot", Vector2(1.5, -2.0)]]
+		["buddy", null], ["path", [2, 4]], ["spot", Vector2(1.5, -2.0)],
+		# P5-338 — delegates that are not `lazy`: listed by name, value withheld. A row that read through the delegate
+		# would run `getValue`, which is why `debug_delegate_reads` has to stay at zero below.
+		["counted", "<delegated value>"], ["hidden", "<delegated value>"]]
 	_check(trace.get_member_variable_count(0) == members.size(), "B",
-		"%d members, expected %d (five @Export, twelve plain fields): %s" % [trace.get_member_variable_count(0), members.size(),
+		"%d members, expected %d (five @Export, fourteen plain fields): %s" % [trace.get_member_variable_count(0), members.size(),
 			str(range(trace.get_member_variable_count(0)).map(func(i): return trace.get_member_variable_name(0, i)))])
 	# P5-24 — nested members arrive as the Variants the debugger front end expands: an Array with its elements, a
 	# Dictionary with its keys and values, the very Object the field holds (its own properties then readable).
@@ -183,6 +186,15 @@ func _case_frame() -> void:
 			"member %d is '%s'" % [index, trace.get_member_variable_name(0, index)])
 		_check(trace.get_member_variable_value(0, index) == members[index][1], "B",
 			"member '%s' read back as %s" % [members[index][0], str(trace.get_member_variable_value(0, index))])
+	# P5-338 — the two delegated rows are in that list, and putting them there must not have run their delegate:
+	# `getValue` is the author's code, and a breakpoint is not a place to run it.
+	var reads: int = store.call("debug_delegate_reads")
+	var delegate_rows := []
+	if trace.get_member_variable_count(0) == members.size():
+		for index in [members.size() - 2, members.size() - 1]:
+			delegate_rows.append([trace.get_member_variable_name(0, index), trace.get_member_variable_value(0, index)])
+	print("DEBUGGER_B_DELEGATE reads=", reads, " rows=", str(delegate_rows))
+	_check(reads == 0, "B", "listing the members ran a delegated getter %d time(s)" % reads)
 	var text: String = trace.format()
 	print("DEBUGGER_B_FORMAT=", text.replace("\n", " | "))
 	_check(text.contains(LANGUAGE + " backtrace (most recent call first):"), "B", "format() did not name the language: %s" % text)

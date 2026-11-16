@@ -4218,6 +4218,12 @@ val DYNAMIC_DEBUG_TYPE = "<dynamic>"
 val LAZY_DEBUG_TYPE = "<lazy>"
 
 /**
+ * Matrix 5.5 (P5-338) — a field delegated to anything but `lazy`. The row exists so the debugger lists the field, and
+ * the value is a marker: `getValue` is the author's own code, and running it from inside a breakpoint is a side effect.
+ */
+val DELEGATED_DEBUG_TYPE = "<delegated>"
+
+/**
  * Matrix 5.5 — per source file, the accessor insertions private debug fields need: each is placed just before the
  * class's closing brace **on the same line**, so the rewrite keeps every line number (the invariant
  * `generateScriptTables` checks). Filled while the classes are parsed, applied with the other source edits.
@@ -4241,14 +4247,16 @@ val debugFieldConversions = mapOf(
 )
 
 /**
- * Matrix 5.5 — the debugger member row for `var|val name[: T] [= literal]`, read without moving [c].
+ * Matrix 5.5 — the debugger member row for `var|val name[: T] [= literal] [by delegate]`, read without moving [c].
  *
- * C#'s debugger lists every field; this one can only list what generated code can read from outside the class, so a
- * `private`/`protected` field is left out (the caller does not ask), and so is anything whose type the table cannot
- * name without the compiler: the type is the declared one, or — with no declaration — the type of a lone literal
- * initializer (`0L`, `0`, `0.5`, `1f`, `true`, a plain string). A delegate (`by lazy`) is left out too: reading it
- * would run the initializer from inside a breakpoint. Nothing here refuses — a plain field stays outside the subset's
- * rules — it only decides whether the field gets a member row.
+ * C#'s debugger lists every field, and so does this one since P5-43/P5-66/P5-114/P5-338: the type is the declared one
+ * or, with no declaration, that of a lone literal initializer (`0L`, `0`, `0.5`, `1f`, `true`, a plain string); a
+ * `private`/`protected` field is read through the accessor the rewrite inserts on the class's closing line (the caller
+ * asks, see [privateDebugEdits]); a type this reading cannot name is read at run time instead ([DYNAMIC_DEBUG_TYPE]);
+ * and a delegated property gets a row but never a value — `by lazy` is peeked through [DebugLazy] without being
+ * initialized, and any other delegate would have to run its own `getValue` from inside a breakpoint
+ * ([DELEGATED_DEBUG_TYPE]). Nothing here refuses — a plain field stays outside the subset's rules — it only decides
+ * which row the field gets.
  */
 fun readDebugField(c: Cursor): DebugField? {
     val keyword = c.toks[c.pos]
@@ -4263,16 +4271,20 @@ fun readDebugField(c: Cursor): DebugField? {
         index = read.second
     }
     if (index < c.end && c.toks[index].kind == TokKind.ID && c.toks[index].text == "by") {
+        // P5-338 — anything after `by` that this reading cannot recognise is still a listed field; only its value is
+        // withheld. The wrap below is the single case where the delegate can be read safely.
+        val delegated = DebugField(name, DELEGATED_DEBUG_TYPE, keyword.line)
         // Matrix 5.5 (P5-115) — `by lazy { … }`: the delegate is wrapped so the debugger can peek at it without
         // initializing it; any other delegate stays out (reading it could run arbitrary code).
-        val lazyTok = c.toks.getOrNull(index + 1)?.takeIf { index + 1 < c.end && it.kind == TokKind.ID && it.text == "lazy" } ?: return null
+        val lazyTok = c.toks.getOrNull(index + 1)?.takeIf { index + 1 < c.end && it.kind == TokKind.ID && it.text == "lazy" }
+            ?: return delegated
         var k = index + 2
         if (k < c.end && c.toks[k].text == "(") {
             var depth = 0
             while (k < c.end) { if (c.toks[k].text == "(") depth++; if (c.toks[k].text == ")" && --depth == 0) break; k++ }
             k++
         }
-        if (k >= c.end || c.toks[k].text != "{") return null
+        if (k >= c.end || c.toks[k].text != "{") return delegated
         var depth = 0
         var close = -1
         while (k < c.end) {
@@ -4280,7 +4292,7 @@ fun readDebugField(c: Cursor): DebugField? {
             if (c.toks[k].text == "}" && --depth == 0) { close = k; break }
             k++
         }
-        if (close < 0) return null
+        if (close < 0) return delegated
         privateDebugEdits.getOrPut(c.fileName) { mutableListOf() }.apply {
             add(SourceEdit(lazyTok.start, 0, "godot.binding.DebugLazy.track(this, \"$name\", "))
             add(SourceEdit(c.toks[close].end, 0, ")"))
@@ -7959,7 +7971,10 @@ fun render(script: ParsedScript, types: Map<String, EngineType>, scriptResRoot: 
         line("/** Debugger member `${field.name}` (matrix 5.5) — a plain field, read only, never written. */")
         line("private fun ${instance}Field${accessor}Read(state: ScriptObject): PropValue? =")
         val exportType = debugExportShape(field.type)
-        if (field.type == LAZY_DEBUG_TYPE) {
+        if (field.type == DELEGATED_DEBUG_TYPE) {
+            // P5-338 — the delegate's own `getValue` is user code; a breakpoint must not run it to name a field.
+            line("    DynamicDebugValue(\"<delegated value>\")")
+        } else if (field.type == LAZY_DEBUG_TYPE) {
             line("    DynamicDebugValue(godot.binding.DebugLazy.peek((state as $holder).user, \"${field.name}\"))")
         } else if (field.type == DYNAMIC_DEBUG_TYPE) {
             // P5-114 — read at run time; a read that throws becomes the exception's name, never a crash in a break.

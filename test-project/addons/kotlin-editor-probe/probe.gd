@@ -5935,7 +5935,7 @@ func _kotlin_completion() -> void:
 	_check(editor != null and DisplayServer.get_name() == "headless", "Kotlin CodeEdit tab unavailable")
 	if editor != null:
 		var original := editor.text
-		_check(_completion_choices(editor, "debug_") == ["debug_bump", "debug_capture", "debug_throw"], "missing compiled Kotlin functions")
+		_check(_completion_choices(editor, "debug_") == ["debug_bump", "debug_capture", "debug_delegate_reads", "debug_throw"], "missing compiled Kotlin functions")
 		_check(_completion_choices(editor, "this.la").has("label"), "missing this-qualified exported property")
 		_check(_completion_choices(editor, "ret").has("return"), "missing Kotlin keyword")
 		_check(_completion_choices(editor, "other.debug_").is_empty(), "arbitrary receiver suggestions")
