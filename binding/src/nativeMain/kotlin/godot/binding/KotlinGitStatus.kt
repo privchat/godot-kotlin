@@ -89,7 +89,7 @@ internal object KotlinGitStatus {
                 NativeVirtual("_get_line_diff", staticCFunction(::gitLineDiff)),
                 NativeVirtual("_stage_file", staticCFunction(::gitStage)),
                 NativeVirtual("_unstage_file", staticCFunction(::gitUnstage)),
-                NativeVirtual("_discard_file", staticCFunction(::gitStatusUnsupported)),
+                NativeVirtual("_discard_file", staticCFunction(::gitDiscard)),
                 NativeVirtual("_commit", staticCFunction(::gitCommit)),
                 NativeVirtual("_create_branch", staticCFunction(::gitCreateBranch)),
                 NativeVirtual("_remove_branch", staticCFunction(::gitRemoveBranch)),
@@ -238,10 +238,6 @@ private fun shutdownGitStatus(instance: GDExtensionClassInstancePtr?, args: CPoi
 private fun gitStatusName(instance: GDExtensionClassInstancePtr?, args: CPointer<GDExtensionConstTypePtrVar>?, result: GDExtensionTypePtr?) {
     val writable = runCatching { instance.gitState()?.activeProject()?.let(::hasWriteGrant) }.getOrNull() == true
     writeStringSlot(result, if (writable) "Kotlin Git (local writes enabled)" else "Kotlin Git (read-only)")
-}
-
-private fun gitStatusUnsupported(instance: GDExtensionClassInstancePtr?, args: CPointer<GDExtensionConstTypePtrVar>?, result: GDExtensionTypePtr?) {
-    report("KotlinGitStatus refused operation: this Git operation is unavailable")
 }
 
 private fun gitStatusFiles(instance: GDExtensionClassInstancePtr?, args: CPointer<GDExtensionConstTypePtrVar>?, result: GDExtensionTypePtr?) {
@@ -795,6 +791,41 @@ private fun gitUnstage(instance: GDExtensionClassInstancePtr?, args: CPointer<GD
         isProjectPath(path) && (isBlob(project, ":0:$path") || isBlob(project, "HEAD:$path")) &&
             runGit(project, "reset", "--quiet", "HEAD", "--", path) != null
     }
+}
+
+/** Rewriting the work tree discards unsaved edits, so the write grant alone does not open it. */
+private fun hasDiscardGrant(project: String): Boolean =
+    getenv("GODOT_KOTLIN_VCS_DISCARD_ROOT")?.toKString() == project
+
+/**
+ * One porcelain row pins the exact path, so a discardable change is a work-tree modification or
+ * deletion of a file the index still holds. An untracked file has no row without the untracked
+ * switch, and an intent-to-add file reads as a work-tree A whose index blob is empty.
+ */
+private fun workTreeChange(project: String, path: String): Boolean {
+    val status = runGit(project, "status", "--porcelain=v1", "--untracked-files=no", "--", path) ?: return false
+    val line = status.trimEnd('\n')
+    return '\n' !in line && line.length >= 4 && line[2] == ' ' && line[0] !in "UT" &&
+        line[1] in "MD" && decodeGitPath(line.substring(3)) == path
+}
+
+private fun gitDiscard(instance: GDExtensionClassInstancePtr?, args: CPointer<GDExtensionConstTypePtrVar>?, result: GDExtensionTypePtr?) {
+    val path = stringFromSlot(args?.get(0)) ?: return
+    gitWrite(instance, "discard") { project ->
+        isProjectPath(path) && hasDiscardGrant(project) && isBlob(project, ":0:$path") &&
+            workTreeChange(project, path) && restoreFromIndex(project, path)
+    }
+}
+
+/** The result is proven by the work tree matching the index again while the staged half, HEAD and branch stand still. */
+private fun restoreFromIndex(project: String, path: String): Boolean {
+    val head = runGit(project, "rev-parse", "HEAD") ?: return false
+    val branch = runGit(project, "branch", "--show-current") ?: return false
+    val staged = runGit(project, "diff", "--cached", "--name-only", "--", path) ?: return false
+    if (runGit(project, "checkout", "--", path) == null) return false
+    return runGit(project, "diff", "--name-only", "--", path) == "" &&
+        runGit(project, "diff", "--cached", "--name-only", "--", path) == staged &&
+        runGit(project, "rev-parse", "HEAD") == head && runGit(project, "branch", "--show-current") == branch
 }
 
 private fun gitCommit(instance: GDExtensionClassInstancePtr?, args: CPointer<GDExtensionConstTypePtrVar>?, result: GDExtensionTypePtr?) {

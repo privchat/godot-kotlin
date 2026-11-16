@@ -447,6 +447,48 @@ func _descendants(root: Node) -> Array[Node]:
 '''
 
 
+DISCARD_PROBE = r'''@tool
+extends EditorPlugin
+
+func _enter_tree() -> void:
+    _run.call_deferred()
+
+func _run() -> void:
+    await get_tree().process_frame
+    await get_tree().process_frame
+    var path := FileAccess.get_file_as_string("res://discard_path")
+    var rows := 0
+    var discard_rows := 0
+    var discard_tree: Tree
+    var discard_item: TreeItem
+    for node in _descendants(get_editor_interface().get_base_control()):
+        if node is Tree and node.get_root() != null:
+            for item in node.get_root().get_children():
+                if str(item.get_meta(&"file_path", "")) != path:
+                    continue
+                rows += 1
+                # Only the unstaged area carries the discard button; a staged row would open the file instead.
+                if item.get_button_count(0) >= 2 and item.get_button_id(0, 1) == 1:
+                    discard_rows += 1
+                    discard_tree = node
+                    discard_item = item
+    var clicked := false
+    if discard_item != null:
+        discard_item.select(0)
+        discard_tree.item_selected.emit()
+        discard_tree.button_clicked.emit(discard_item, 0, 1, MOUSE_BUTTON_LEFT)
+        clicked = true
+    print("VCS_DISCARD rows=", rows, " discard_rows=", discard_rows, " clicked=", clicked, " ok=", clicked)
+    get_tree().quit(int(not clicked))
+
+func _descendants(root: Node) -> Array[Node]:
+    var nodes: Array[Node] = [root]
+    for child in root.get_children(true):
+        nodes.append_array(_descendants(child))
+    return nodes
+'''
+
+
 TRANSPORT_PROBE = r'''@tool
 extends EditorPlugin
 
@@ -665,7 +707,7 @@ def verify_untracked_preview(engine, scratch, extension_dir):
                   "filtered=true preserved=true ok=true")
         assert marker in result["output"] and "ERROR:" not in result["output"]
         if name == "granted":
-            assert "KotlinGitStatus refused operation:" in result["output"]
+            assert "KotlinGitStatus refused discard:" in result["output"]
         if name in ("stage-no-grant", "stage-wrong-root", "stage-index-lock"):
             assert "KotlinGitStatus refused stage:" in result["output"]
         if name == "stage-index-lock":
@@ -706,7 +748,7 @@ def verify_untracked_preview(engine, scratch, extension_dir):
                   "filtered=true preserved=true ok=true")
         assert marker in result["output"] and "ERROR:" not in result["output"]
         if mode == "discard":
-            assert "KotlinGitStatus refused operation:" in result["output"]
+            assert "KotlinGitStatus refused discard:" in result["output"]
             assert (project / ".git/index").read_bytes() == intent_index
         elif mode == "stage":
             assert git(project, "diff", "--cached", "--name-only", "-z") == preview.name + "\0"
@@ -831,7 +873,7 @@ def verify_selected_untracked_file(engine, scratch, extension_dir):
         output = result["output"]
         assert marker in output and "ERROR:" not in output
         if name == "discard-refused":
-            assert "KotlinGitStatus refused operation:" in output
+            assert "KotlinGitStatus refused discard:" in output
         if name == "stage-refused":
             assert "KotlinGitStatus refused stage:" in output
         if name == "stage":
@@ -871,7 +913,7 @@ def verify_selected_untracked_file(engine, scratch, extension_dir):
         marker = f"VCS_MULTI_UNTRACKED primary_rows={count} secondary_rows={count} ok=true"
         assert marker in result["output"] and "ERROR:" not in result["output"]
         if other_visible:
-            assert "KotlinGitStatus refused operation:" in result["output"]
+            assert "KotlinGitStatus refused discard:" in result["output"]
         assert git(project, "rev-parse", "HEAD") == head and nested.read_bytes() == contents
         assert extra.read_text() == "other selected file" and (project / ".git/index").read_bytes() == multi_index
         outcomes[name] = {"exit": result["exit"], "witness": [marker]}
@@ -919,7 +961,7 @@ def verify_selected_untracked_directory(engine, scratch, extension_dir):
         count = int(visible)
         marker = f"VCS_MULTI_UNTRACKED primary_rows={count} secondary_rows={count} ok=true"
         assert marker in result["output"] and "ERROR:" not in result["output"], result["output"]
-        assert (not visible or "KotlinGitStatus refused operation:" in result["output"])
+        assert (not visible or "KotlinGitStatus refused discard:" in result["output"])
         assert git(project, "rev-parse", "HEAD") == head and (project / ".git/index").read_bytes() == index
         assert (project / path).read_text() == contents and (project / other).read_text() == "second file"
         outcomes[name] = {"exit": result["exit"], "witness": [marker]}
@@ -963,6 +1005,100 @@ def verify_selected_untracked_directory(engine, scratch, extension_dir):
     for i in range(128):
         (deeper / f"ignored-folder-{i:03}").mkdir()
     check("nested-entry-budget", False, {**options, depth_key: "3"})
+    return outcomes
+
+
+def verify_worktree_discard(engine, scratch, extension_dir):
+    project = scratch / "worktree-discard"
+    prepare(project, extension_dir, True)
+    (project / "addons/probe/probe.gd").write_text(DISCARD_PROBE)
+    root = str(project.resolve())
+    discard_grant = "GODOT_KOTLIN_VCS_DISCARD_ROOT"
+    preview_grant = "GODOT_KOTLIN_VCS_SHOW_UNTRACKED_ROOT"
+    quoted = '含引号 "quoted".txt'
+    target = "discard-target.txt"
+    baseline = "discard baseline\n"
+    staged = "shared.txt"
+    # A tracked file of our own gives the deletion and type-change shapes a known content to come back to.
+    (project / target).write_text(baseline)
+    git(project, "add", "--", target)
+    git(project, "-c", "user.name=Parity Probe", "-c", "user.email=parity@example.invalid",
+        "commit", "-qm", "Discard fixture", "--", target)
+    # The pathspec-limited commit must leave the shapes prepare() staged behind: shared.txt is still half written.
+    head = git(project, "rev-parse", "HEAD")
+    branch = git(project, "branch", "--show-current")
+    outcomes = {}
+
+    def drive(name, path, expect_refusal, grants, contents, *, write=True):
+        (project / "discard_path").write_text(path)
+        print("VCS_WORKTREE_DISCARD case=" + name, flush=True)
+        result = run(engine, project, "--editor", write=write, launch_options=grants)
+        refused = "KotlinGitStatus refused discard:" in result["output"]
+        assert "ERROR:" not in result["output"], result["output"]
+        assert "VCS_DISCARD clicked=true discard_rows=1 ok=true" in result["output"], result["output"]
+        assert refused == expect_refusal, (name, refused)
+        assert git(project, "rev-parse", "HEAD") == head, name
+        assert git(project, "branch", "--show-current") == branch, name
+        for tracked, text in contents.items():
+            present = project / tracked
+            actual = present.read_text() if present.is_file() else None
+            assert actual == text, (name, tracked, actual)
+        witness = f"VCS_WORKTREE_DISCARD case={name} refused={str(refused).lower()} preserved=true"
+        print(witness, flush=True)
+        outcomes[name] = {"exit": result["exit"],
+                          "witness": [witness, "VCS_DISCARD clicked=true discard_rows=1 ok=true"]}
+        return result
+
+    def porcelain(path):
+        # NUL termination keeps Git from quoting the non-ASCII fixture path, so the two status columns stay readable.
+        rows = [row for row in git(project, "status", "--porcelain=v1", "-z", "--untracked-files=no", "--", path)
+                .split("\0") if row]
+        assert len(rows) <= 1, (path, rows)
+        return rows[0][:2] if rows else ""
+
+    assert porcelain(staged) == "MM" and porcelain(quoted) == " M" and porcelain(target) == ""
+    # The write grant alone never rewrites the work tree, and a discard grant naming another directory does not either.
+    drive("no-discard-grant", quoted, True, {}, {quoted: "unstaged"})
+    drive("wrong-discard-root", quoted, True, {discard_grant: str(scratch)}, {quoted: "unstaged"})
+    drive("read-only", quoted, True, {discard_grant: root}, {quoted: "unstaged"}, write=False)
+    # A file the index does not hold stays on disk: discard never deletes what it cannot restore.
+    (project / "discarded-untracked.txt").write_text("keep me")
+    drive("untracked", "discarded-untracked.txt", True, {discard_grant: root, preview_grant: root},
+          {"discarded-untracked.txt": "keep me"})
+    (project / "intent-to-add.txt").write_text("keep me too")
+    git(project, "add", "--intent-to-add", "--", "intent-to-add.txt")
+    drive("intent-to-add", "intent-to-add.txt", True, {discard_grant: root}, {"intent-to-add.txt": "keep me too"})
+    assert porcelain("intent-to-add.txt") == " A"
+    git(project, "reset", "--quiet", "--", "intent-to-add.txt")
+    (project / "intent-to-add.txt").unlink()
+    (project / target).unlink()
+    (project / target).symlink_to(quoted)
+    drive("type-change", target, True, {discard_grant: root}, {quoted: "unstaged"})
+    assert (project / target).is_symlink() and porcelain(target) == " T"
+    (project / target).unlink()
+    git(project, "checkout", "--", target)
+    # With no index blob there is nothing to restore from, so the refusal leaves the on-disk edit alone.
+    git(project, "rm", "--cached", "-q", "--", target)
+    (project / target).write_text("edited outside the index")
+    drive("staged-deletion", target, True, {discard_grant: root, preview_grant: root},
+          {target: "edited outside the index"})
+    assert porcelain(target) == "D "
+    git(project, "reset", "--quiet", "--", target)
+    (project / target).write_text(baseline)
+    assert porcelain(target) == "" and porcelain(quoted) == " M"
+    # The accepted shapes: a work-tree edit returns to the index blob and a deleted file comes back.
+    drive("modified", quoted, False, {discard_grant: root}, {quoted: "baseline"})
+    assert porcelain(quoted) == ""
+    (project / target).unlink()
+    drive("deleted", target, False, {discard_grant: root}, {target: baseline})
+    assert porcelain(target) == "" and porcelain(staged) == "MM"
+    # A discard only rewrites the work-tree half; the staged half, HEAD and the branch stay where they were.
+    staged_entry = git(project, "ls-files", "--stage", "--", staged)
+    drive("staged-and-worktree", staged, False, {discard_grant: root}, {staged: "staged"})
+    assert git(project, "ls-files", "--stage", "--", staged) == staged_entry
+    assert porcelain(staged) == "M "
+    assert git(project, "diff", "--name-only", "-z", "--", staged) == ""
+    assert git(project, "rev-parse", "HEAD") == head and git(project, "branch", "--show-current") == branch
     return outcomes
 
 
@@ -1306,6 +1442,7 @@ def main() -> int:
         untracked_control_name = verify_untracked_control_name(engine, scratch, args.extension_dir)
         selected_untracked = verify_selected_untracked_file(engine, scratch, args.extension_dir)
         selected_untracked_directory = verify_selected_untracked_directory(engine, scratch, args.extension_dir)
+        worktree_discard = verify_worktree_discard(engine, scratch, args.extension_dir)
     positive_buffer = "VCS_BUFFER_DIFF positive=true identical_dispatch=true rows=true clean=true refused=true disk_unchanged=true ok=true"
     large_buffer = ("VCS_LARGE_BUFFER_DIFF local_edit=true eof=true sparse=true adjacent=true refused=true "
                     "disk_unchanged=true identical_dispatch=true ok=true")
@@ -1365,6 +1502,7 @@ def main() -> int:
         "untracked_control_name": untracked_control_name,
         "selected_untracked": selected_untracked,
         "selected_untracked_directory": selected_untracked_directory,
+        "worktree_discard": worktree_discard,
         "file_remote_transport": transport,
         "file_remote_encoded_space_transport": encoded_transport,
         "file_remote_encoded_reserved_transport": reserved_transport,
