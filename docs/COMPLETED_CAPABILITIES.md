@@ -1,6 +1,6 @@
 # Godot Kotlin 已验收能力
 
-验收基线为 macOS Apple Silicon、官方 Godot 4.8-beta2（`cafc17a19`）及 Kotlin/Native 2.4.21。以下按能力组织已实测的范围，后附交付批次和原始执行记录。其他平台及窗口模式的历史记录以各自当时的环境为准。
+验收基线为 macOS Apple Silicon、官方 Godot 4.8-beta3（引擎提交 `c51ff06e8`）及 Kotlin/Native 2.4.21；P5-336 已在该基线下复跑整份 `check --headless`（105 条 `: passed` 与 P5-335 基线集合逐条相同、CHECK_RC=0、0 条脚本/用户错误标记）与 27 驱动 C# 对照（beta3 mono 编辑器）。此前各批能力逐行实测于 4.8-beta2（`cafc17a19`）。以下按能力组织已实测的范围，后附交付批次和原始执行记录。其他平台及窗口模式的历史记录以各自当时的环境为准。
 
 ## 能力概览
 

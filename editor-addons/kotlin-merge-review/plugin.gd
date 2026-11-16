@@ -56,7 +56,7 @@ func _sync_native_dock() -> void:
 	if ProjectSettings.get_setting("editor/version_control/plugin_name", "") != "KotlinGitStatus":
 		return
 	var version := Engine.get_version_info()
-	if not str(version.get("hash", "")).begins_with("cafc17a19"):
+	if not str(version.get("hash", "")).begins_with("c51ff06e8"):
 		return
 	for dock in EditorInterface.get_base_control().find_children("*", "EditorDock", true, false):
 		if dock.layout_key != "VersionCommit":

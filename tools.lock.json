@@ -1,19 +1,19 @@
 {
-  "comment": "P5-4 — the external archives a clean checkout needs, pinned by the SHA-256 GitHub publishes for the official Godot 4.8-beta2 release (godotengine/godot-builds, tag 4.8-beta2). `python3 dev.py setup --from <dir>` takes them from a directory you downloaded them into, verifies these digests, and installs them; nothing is fetched or executed before the digest matches.",
-  "godot_release": "4.8-beta2",
-  "engine_commit": "cafc17a192acf67903910a68aeb3c076c0907a4b",
+  "comment": "P5-336 — the external archives a clean checkout needs, pinned by the size and SHA-256 that the GitHub release asset API publishes for the official Godot 4.8-beta3 release (godotengine/godot-builds, tag 4.8-beta3, tools/release-4.8-beta3.json kept in the repository). `python3 dev.py setup --from <dir>` takes them from a directory you downloaded them into, verifies these digests, and installs them; nothing is fetched or executed before the digest matches.",
+  "godot_release": "4.8-beta3",
+  "engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
   "required": {
     "editor": {
-      "name": "Godot_v4.8-beta2_macos.arm64.zip",
-      "url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta2/Godot_v4.8-beta2_macos.arm64.zip",
-      "size": 61048120,
-      "sha256": "12b5c0c4b9fb273aefa9e57ee0c52658df4ac04cbf14384e365bf54f1b4f1c47"
+      "name": "Godot_v4.8-beta3_macos.arm64.zip",
+      "url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta3/Godot_v4.8-beta3_macos.arm64.zip",
+      "size": 61116821,
+      "sha256": "b944642ab358432d3843859adb7d764fbee64187d3bffc8333d3ccf2ac6cf8ab"
     },
     "export_templates": {
-      "name": "Godot_v4.8-beta2_export_templates.tpz",
-      "url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta2/Godot_v4.8-beta2_export_templates.tpz",
-      "size": 1349622957,
-      "sha256": "a00314a9b0df570dc51d446e216d705c828e2caf33be30590a8f6acc6afe412a"
+      "name": "Godot_v4.8-beta3_export_templates.tpz",
+      "url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta3/Godot_v4.8-beta3_export_templates.tpz",
+      "size": 1354701894,
+      "sha256": "bd6ee33da077c870f413e8eca82faddf1b5523ee596ff6f032caeba6bb69c3e3"
     }
   },
   "toolchains_fetched_by_the_build": {

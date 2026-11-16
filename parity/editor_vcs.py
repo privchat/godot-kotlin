@@ -12,7 +12,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 EXTENSION = "res://addons/godot-kotlin/godot_kotlin.gdextension"
-EXPECTED_VERSION = "4.8.beta2.official.cafc17a19"
+EXPECTED_VERSION = "4.8.beta3.official.c51ff06e"
 SHELL_MARKER = "P5_220_SHELL_MARKER"
 FILE_SHELL_MARKER = "P5_264_FILE_SHELL_MARKER"
 FILTER_MARKER = "P5_220_FILTER_MARKER"

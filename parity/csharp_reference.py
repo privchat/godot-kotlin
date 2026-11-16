@@ -3,8 +3,8 @@
 
   python3 parity/csharp_reference.py
 
-1. Provenance: tools/godot-mono/Godot_v4.8-beta2_mono_macos.arm64.zip must have the size and SHA-256 that GitHub
-   publishes for that asset of the official godotengine/godot-builds 4.8-beta2 release (tools/release-4.8-beta2.json,
+1. Provenance: tools/godot-mono/Godot_v4.8-beta3_mono_macos.arm64.zip must have the size and SHA-256 that GitHub
+   publishes for that asset of the official godotengine/godot-builds 4.8-beta3 release (tools/release-4.8-beta3.json,
    the release API answer kept in the repository), and the unpacked Godot_mono.app must pass `codesign --verify`.
 2. Isolation: everything is built and run under WORK (outside the repository): the unpacked .NET editor, a copy of
    parity/csharp-reference/, NuGet's package folder and the dotnet CLI home. NuGet restores only from the editor's own
@@ -35,8 +35,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 LOGS = ROOT / "logs" / "development"
-ZIP = ROOT / "tools" / "godot-mono" / "Godot_v4.8-beta2_mono_macos.arm64.zip"
-RELEASE = ROOT / "tools" / "release-4.8-beta2.json"
+ZIP = ROOT / "tools" / "godot-mono" / "Godot_v4.8-beta3_mono_macos.arm64.zip"
+RELEASE = ROOT / "tools" / "release-4.8-beta3.json"
 SOURCE = ROOT / "parity" / "csharp-reference"
 DRIVERS = ROOT / "test-project" / "scene"
 WORK = Path(os.environ.get("GODOT_KOTLIN_CSHARP_WORK", ROOT.parent / "godot-kotlin-csharp-work"))

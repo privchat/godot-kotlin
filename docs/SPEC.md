@@ -4,7 +4,7 @@
 
 ## 范围与版本
 
-- 支持 **macOS Apple Silicon**。引擎和导出模板固定为官方 Godot **4.8-beta2**（`cafc17a19`），Kotlin/Native 固定为 **2.4.21**。官方归档由 [工具锁](../tools.lock.json) 记录并校验。
+- 支持 **macOS Apple Silicon**。引擎和导出模板固定为官方 Godot **4.8-beta3**（引擎提交 `c51ff06e8`），Kotlin/Native 固定为 **2.4.21**。官方归档由 [工具锁](../tools.lock.json) 记录并校验。
 - 集成目标是让标准 Kotlin 脚本参与 Godot 的节点生命周期、属性、信号、编辑器开发流程及原生导出。C# 用于对照引擎行为与开发工作流，.NET 生态和其他平台属于范围外。其他平台的历史证据随对应记录保留。
 - 版本向前推进。升级时同步官方引擎、导出模板、GDExtension 头文件与 API dump，重跑 Debug、Release 和目标平台验收后再更新基线。Godot 4.7.2 和旧 ABI 兼容分支属于范围外。
 

@@ -6,8 +6,8 @@ import kotlinx.cinterop.*
 /**
  * Loading of Godot's GDExtension interface functions.
  *
- * Every proc name and signature comes from `gdextension_interface.h` (Godot 4.8-beta2, MIT);
- * see docs/GDEXTENSION_ABI_4.8-BETA2.md for line references.
+ * Every proc name and signature comes from `gdextension_interface.h` (Godot 4.8-beta3, MIT);
+ * see docs/GDEXTENSION_ABI_4.8-BETA2.md for line references (enumerated against the 4.8-beta2 header).
  */
 @OptIn(ExperimentalForeignApi::class)
 internal object Gd {
@@ -85,9 +85,9 @@ internal object Gd {
     /** Builds the engine-side `ScriptInstanceExtension` wrapper around our callback table. */
     val scriptInstanceCreate3: GDExtensionInterfaceScriptInstanceCreate3?
         get() = proc("script_instance_create3")
-    val placeholderCreate: GDExtensionInterfacePlaceHolderScriptInstanceCreate?
+    val placeholderCreate: GDExtensionInterfacePlaceholderScriptInstanceCreate?
         get() = proc("placeholder_script_instance_create")
-    val placeholderUpdate: GDExtensionInterfacePlaceHolderScriptInstanceUpdate?
+    val placeholderUpdate: GDExtensionInterfacePlaceholderScriptInstanceUpdate?
         get() = proc("placeholder_script_instance_update")
 
     /** Fills a `Ref<T>` return slot. */

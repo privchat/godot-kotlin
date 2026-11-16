@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-dump = json.loads((ROOT / "godot-api/4.8-beta2/extension_api.json").read_text())
+dump = json.loads((ROOT / "godot-api/4.8-beta3/extension_api.json").read_text())
 coverage = json.loads((ROOT / "logs/development/api-coverage.json").read_text())
 status = {(c["name"], m["kind"], m["name"]): (m["status"], m.get("reason"), m.get("kotlin"))
           for c in coverage["classes"] for m in c["members"]}

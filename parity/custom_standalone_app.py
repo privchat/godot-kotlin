@@ -20,7 +20,7 @@ from custom_export_platform import (
 )
 
 
-DEFAULT_TEMPLATE = Path.home() / "Library/Application Support/Godot/export_templates/4.8.beta2/macos.zip"
+DEFAULT_TEMPLATE = Path.home() / "Library/Application Support/Godot/export_templates/4.8.beta3/macos.zip"
 TEMPLATE_SHA256 = "f34137578a4930317824aa13cb426e440c4959269f7b66154442c947c49e576c"
 RELEASE_BINDING = BINDING.parent.parent / "release" / BINDING.name
 FEATURES = "kotlin_pack,kotlin_macos_app"
@@ -237,7 +237,7 @@ def verify_tool_menu(engine, app, logs, temp):
 
 def verify(engine, template, logs, temp):
     version = subprocess.check_output([engine, "--headless", "--version"], text=True).strip()
-    require(version == "4.8.beta2.official.cafc17a19", f"unexpected Godot version {version}")
+    require(version == "4.8.beta3.official.c51ff06e", f"unexpected Godot version {version}")
     require(digest(template) == TEMPLATE_SHA256, "input template differs from the pinned archive")
     report = {"godot": version, "engine_sha256": digest(engine), "template_sha256": TEMPLATE_SHA256, "apps": {}}
     runtime = temp / "runtime"
@@ -280,7 +280,7 @@ def verify(engine, template, logs, temp):
     bad_template.write_bytes(b"intentionally incompatible")
     report["rejections"] = {}
     for case, opts, debug, archive, diagnostic in (
-        ("missing-template", {}, True, temp / "missing.zip", "require the official Godot 4.8-beta2 macos.zip"),
+        ("missing-template", {}, True, temp / "missing.zip", "require the official Godot 4.8-beta3 macos.zip"),
         ("wrong-template", {}, True, bad_template, "template SHA-256 mismatch"),
         ("missing-runtime", {"missing_release": True}, False, template, "runtime is missing"),
         ("broken-runtime", {"broken_release": True}, False, template, "requires a thin arm64 executable and Kotlin dylib"),

@@ -74,7 +74,7 @@ EXPECTED_GLOBAL_CLASSES = {
 }
 
 
-# P5-3 — Godot 4.8-beta2's editor can crash while *exiting* an `--import` run, after the import has completed: the
+# P5-3 — the 4.8 editor can crash while *exiting* an `--import` run, after the import has completed: the
 # editor-help doc cache load (global, ~/Library/Caches/Godot/editor_doc_cache-4.8.res) queues `_gen_extensions_docs`
 # with call_deferred (editor/doc/editor_help.cpp:3116); a quick `--import` quits first, the EditorNode destructor runs
 # `EditorHelp::cleanup_doc()` (editor/editor_node.cpp:9886, doc = nullptr), and Main::cleanup's CallQueue flush then
@@ -82,7 +82,8 @@ EXPECTED_GLOBAL_CLASSES = {
 # takes a loaded GDExtension to crash. Symbolized on a self-built editor of the same commit:
 # handle_crash ← HashMap<String, ClassDoc>::operator[] ← DocTools::generate ← EditorHelp::_gen_extensions_docs ←
 # CallQueue::flush ← Main::cleanup (logs/qoder-parity/p5-3-first-import-crash.log). Timing decides it: a small project
-# imports fast enough to quit before the deferred call runs. Keep import's first-scan wait, but override its
+# imports fast enough to quit before the deferred call runs. Measured on 4.8-beta2; the mechanism is line-identical
+# in the 4.8-beta3 source, so the guard stays. Keep import's first-scan wait, but override its
 # one-frame exit so the editor can process deferred documentation work before shutdown. The engine stays pinned.
 def import_project(project, name):
     command = [str(ENGINE), "--headless", "--path", str(project), "--import", "--quit-after", "120"]
@@ -94,7 +95,7 @@ def import_project(project, name):
         if not finished:
             raise
         (LOGS / (name + "-exit-crash.log")).write_text(log)
-        print(f"{name}: the editor crashed while exiting after the import finished (Godot 4.8-beta2 "
+        print(f"{name}: the editor crashed while exiting after the import finished (4.8 "
               f"_gen_extensions_docs after cleanup_doc, see dev.import_project); rerunning the import once")
         output = execute(command, name, timeout=300)
         if "handle_crash" in output:
@@ -3676,8 +3677,9 @@ def coverage_generated_manifest(directory=GENERATED_API):
 
 
 # P5-299 — the properties whose dump declaration disagrees with their own accessor. C# takes the type from
-# the accessor (`modules/mono/editor/bindings_generator.cpp:2732`); these 56 are the ones the pinned 4.8-beta2
-# dump lets through, each pinned to the Kotlin type the accessor answers. Enumerated one by one, not counted.
+# the accessor (`modules/mono/editor/bindings_generator.cpp:2732`); these 56 are the ones the 4.8-beta2 dump
+# (the engine pin when the list was enumerated) lets through, each pinned to the Kotlin type the accessor
+# answers. Enumerated one by one, not counted.
 # P5-301 appends the 20 whose refusal was ownership rather than type and P5-302 the 4 it left: 80 in total.
 # P5-332 advances 12 of the 56 from `List<Any?>` to the element type their accessor's typed array answers;
 # `typed_array_member_problems` names all 166 members that batch moved and pins each one's reader.
@@ -3856,6 +3858,83 @@ def accessor_type_problems(report):
 ACCESSOR_METHOD_BASELINE = ROOT / "logs/qoder-parity/p5300-coverage-before.json"
 ACCESSOR_METHOD_WRAPPERS = {"Object": "GodotObject", "RefCounted": "RefCounted", "Node": "Node", "Node2D": "Node2D"}
 
+# beta3 renamed the Line3D class to LineBase3D (godotengine/godot c51ff06e8), and Trail3D's three enum-typed
+# properties changed namespace with it: `Line3D.X` → `LineBase3D.X`. Everything else about the members — status,
+# reason, dump signature, accessors — is unchanged. The freeze below only lets a member through when the baseline
+# carries the old spelling AND the report carries the new one, so an unrelated property edit still trips and a
+# rename that widened does too; `beta3_renamed_member_problems` separately pins the moved set to exactly these
+# three, so a named one that reverted (silently equal to the baseline again) is caught there.
+BETA3_RENAMED_PROPERTY_SPELLINGS = {
+    ("Trail3D", "property", "material_mode"): ("var Trail3D.materialMode: Line3D.MaterialMode",
+                                   "var Trail3D.materialMode: LineBase3D.MaterialMode"),
+    ("Trail3D", "property", "mesh_alignment"): ("var Trail3D.meshAlignment: Line3D.MeshAlignment",
+                                    "var Trail3D.meshAlignment: LineBase3D.MeshAlignment"),
+    ("Trail3D", "property", "tiling_mode"): ("var Trail3D.tilingMode: Line3D.TilingMode",
+                                 "var Trail3D.tilingMode: LineBase3D.TilingMode"),
+}
+
+# The same rename also re-spells the six Trail3D accessors, and replace_by lost its third parameter
+# (godotengine/godot c51ff06e8). Against the P5-332 before-report these ten movers change declaration too,
+# but they belong to the beta3 handover, not to P5-332: `typed_array_member_problems` exempts one only
+# while it currently declares this pinned spelling, so an unrelated edit still trips that freeze and a
+# mover that reverted does too.
+BETA3_RENAMED_MEMBER_SPELLINGS = {key: pair[1] for key, pair in BETA3_RENAMED_PROPERTY_SPELLINGS.items()}
+BETA3_RENAMED_MEMBER_SPELLINGS.update({
+    ("Trail3D", "method", "get_material_mode"): "fun Trail3D.getMaterialMode(): LineBase3D.MaterialMode",
+    ("Trail3D", "method", "get_mesh_alignment"): "fun Trail3D.getMeshAlignment(): LineBase3D.MeshAlignment",
+    ("Trail3D", "method", "get_tiling_mode"): "fun Trail3D.getTilingMode(): LineBase3D.TilingMode",
+    ("Trail3D", "method", "set_material_mode"): "fun Trail3D.setMaterialMode(materialMode: LineBase3D.MaterialMode)",
+    ("Trail3D", "method", "set_mesh_alignment"): "fun Trail3D.setMeshAlignment(alignment: LineBase3D.MeshAlignment)",
+    ("Trail3D", "method", "set_tiling_mode"): "fun Trail3D.setTilingMode(tilingMode: LineBase3D.TilingMode)",
+    ("Node", "method", "replace_by"): "fun Node.replaceBy(node: Node, keepGroups: Boolean = false)",
+})
+
+
+def beta3_renamed_property_moved(report):
+    """The properties whose declaration changed since the P5-300 baseline, with status, reason and dump signature held."""
+    baseline = json.loads(ACCESSOR_METHOD_BASELINE.read_text())
+    was = {(entry["name"], member["kind"], member["name"]): member
+           for entry in baseline["classes"] for member in entry["members"]}
+    now = {(entry["name"], member["kind"], member["name"]): member
+           for entry in report["classes"] for member in entry["members"]}
+    return {key for key in was.keys() & now.keys()
+            if key[1] == "property"
+            and was[key]["kotlin"] != now[key]["kotlin"]
+            and (was[key]["status"], was[key]["reason"], was[key]["signature"])
+            == (now[key]["status"], now[key]["reason"], now[key]["signature"])}
+
+
+def beta3_renamed_member_problems(report):
+    """beta3 — ten pinned member spellings (Line3D → LineBase3D, replace_by minus keepOwnedChildren), and the
+    rename moves exactly the named three Trail3D properties."""
+    problems = []
+    moved = beta3_renamed_property_moved(report)
+    listed = {(entry["name"], member["kind"], member["name"]): member
+              for entry in report["classes"] for member in entry["members"]}
+    # The P5-332 typed-array handover names its own 31 property movers (asserted by typed_array_member_problems);
+    # they are kotlin-only changes against the P5-300 baseline too, so they belong to that gate, not this one.
+    # Same condition as the freeze's typed_moved, so a named one that stopped declaring the pinned P5-332 spelling
+    # stays visible here instead of being silently attributed to that gate.
+    typed_moved = {key for key in typed_array_member_moved(report) & set(TYPED_ARRAY_MEMBER_SPELLINGS)
+                   if listed.get(key, {}).get("kotlin") == TYPED_ARRAY_MEMBER_SPELLINGS[key][0]}
+    moved -= typed_moved
+    named = set(BETA3_RENAMED_PROPERTY_SPELLINGS)
+    if len(moved) != len(BETA3_RENAMED_PROPERTY_SPELLINGS):
+        problems.append(f"{len(moved)} properties changed declaration, "
+                        f"expected {len(BETA3_RENAMED_PROPERTY_SPELLINGS)}")
+    for key in sorted(moved - named):
+        problems.append(f"{key[0]}.{key[2]}: changed declaration but the beta3 rename does not name it")
+    for key in sorted(named - moved):
+        problems.append(f"{key[0]}.{key[2]}: the beta3 rename names it but its declaration did not change")
+    for key, new_spelling in sorted(BETA3_RENAMED_MEMBER_SPELLINGS.items()):
+        member = listed.get(key)
+        if member is None:
+            problems.append(f"{key[0]}.{key[2]}: the report no longer lists the beta3 renamed member")
+        elif member["kotlin"] != new_spelling:
+            problems.append(f"{key[0]}.{key[2]}: declared {member['kotlin']!r}, "
+                            f"expected the pinned beta3 spelling {new_spelling!r}")
+    return problems
+
 
 def _camel_case(snake):
     parts = [part for part in snake.split("_") if part]
@@ -3936,6 +4015,8 @@ def accessor_method_problems(report):
         if now is None:
             problems.append(f"{key[0]}.{key[2]}: the property is no longer listed")
         elif (key[0], key[2]) in unlocked or key in typed_moved:
+            continue
+        elif BETA3_RENAMED_PROPERTY_SPELLINGS.get(key) == (member["kotlin"], now["kotlin"]):
             continue
         elif (now["status"], now["reason"], now["kotlin"], now["signature"]) != (
                 member["status"], member["reason"], member["kotlin"], member["signature"]):
@@ -4398,6 +4479,13 @@ def typed_array_member_problems(report):
     """
     problems = []
     moved = typed_array_member_moved(report)
+    listed = {(entry["name"], member["kind"], member["name"]): member
+              for entry in report["classes"] for member in entry["members"]}
+    # beta3 (Line3D → LineBase3D + replace_by's dropped parameter) moves ten more members against the P5-332
+    # before-report; they are named and pinned by BETA3_RENAMED_MEMBER_SPELLINGS, and exempted only while they
+    # declare that spelling — a revert or an unrelated edit stays in the moved set and trips the totals below.
+    moved -= {key for key in set(BETA3_RENAMED_MEMBER_SPELLINGS) & moved
+              if listed.get(key, {}).get("kotlin") == BETA3_RENAMED_MEMBER_SPELLINGS[key]}
     named = set(TYPED_ARRAY_MEMBER_SPELLINGS)
     if len(moved) != TYPED_ARRAY_MEMBER_TOTAL:
         problems.append(f"{len(moved)} members changed declaration, expected {TYPED_ARRAY_MEMBER_TOTAL}")
@@ -4408,8 +4496,6 @@ def typed_array_member_problems(report):
         problems.append(f"{key[0]}.{key[2]}: changed declaration but P5-332 does not name it")
     for key in sorted(named - moved):
         problems.append(f"{key[0]}.{key[2]}: P5-332 names it but its declaration did not change")
-    listed = {(entry["name"], member["kind"], member["name"]): member
-              for entry in report["classes"] for member in entry["members"]}
     reads = dict.fromkeys(TYPED_ARRAY_READS, 0)
     for (cls, kind, name), (spelling, channel) in sorted(TYPED_ARRAY_MEMBER_SPELLINGS.items()):
         member = listed.get((cls, kind, name))
@@ -4714,6 +4800,12 @@ def verify_coverage():
          "no longer lists the accessor at all"),
         ("property-moved", lambda r: _accessor_member(r, "Label", "text").update(kotlin="var Label.text: Int"),
          "the property moved"),
+        # beta3 renamed Line3D → LineBase3D; the three enum-typed Trail3D properties are exempt exactly on the
+        # pinned old/new spelling pair. Widening the type must still trip the freeze (the reverted case is caught
+        # by the beta3-rename moved-set gate below).
+        ("renamed-widened", lambda r: _accessor_member(r, "Trail3D", "material_mode").update(
+            kotlin="var Trail3D.materialMode: Long"),
+         "the property moved"),
         ("skip-reason-changed", lambda r: _accessor_method_member(r, "Object", "emit_signal").update(
             reason="a different refusal"),
          "skip reason changed"),
@@ -4726,6 +4818,36 @@ def verify_coverage():
         if not caught:
             raise RuntimeError(f"verify-coverage/accessor-method/{step}: the mutation was not caught")
         print(f"verify-coverage/accessor-method/{step}: caught — {caught[0][:150]}")
+
+    # beta3 — the Line3D → LineBase3D rename must move exactly the named three Trail3D enum-typed properties,
+    # and only on the pinned pair of spellings. A named one that reverted is silently equal to the baseline again,
+    # so the freeze cannot see it; the moved-set total here does, mirroring the P5-332 handover. The six renamed
+    # accessors and replace_by's dropped parameter are not moved-set-visible either (methods freeze nowhere else),
+    # so all ten members are positively pinned to their beta3 spelling.
+    rename_problems = beta3_renamed_member_problems(report)
+    if rename_problems:
+        raise RuntimeError("verify-coverage/beta3-rename: " + "; ".join(rename_problems[:4]))
+    print(f"verify-coverage/beta3-rename: {len(BETA3_RENAMED_PROPERTY_SPELLINGS)} Trail3D properties renamed "
+          f"Line3D.* → LineBase3D.*, {len(BETA3_RENAMED_MEMBER_SPELLINGS)} members pinned to the beta3 spellings")
+    evidence["beta3Rename"] = {"moved": len(BETA3_RENAMED_PROPERTY_SPELLINGS),
+                               "members": len(BETA3_RENAMED_MEMBER_SPELLINGS)}
+    for step, mutate, expected in (
+        ("reverted", lambda r: _accessor_member(r, "Trail3D", "material_mode").update(
+            kotlin="var Trail3D.materialMode: Line3D.MaterialMode"),
+         "properties changed declaration, expected 3"),
+        ("widened", lambda r: _accessor_member(r, "Trail3D", "material_mode").update(
+            kotlin="var Trail3D.materialMode: Long"),
+         "declared 'var Trail3D.materialMode: Long'"),
+        ("accessor-reverted", lambda r: _accessor_member(r, "Trail3D", "get_material_mode", kind="method").update(
+            kotlin="fun Trail3D.getMaterialMode(): Line3D.MaterialMode"),
+         "expected the pinned beta3 spelling"),
+    ):
+        mutated = json.loads(json.dumps(report))
+        mutate(mutated)
+        caught = [problem for problem in beta3_renamed_member_problems(mutated) if expected in problem]
+        if not caught:
+            raise RuntimeError(f"verify-coverage/beta3-rename/{step}: the mutation was not caught")
+        print(f"verify-coverage/beta3-rename/{step}: caught — {caught[0][:150]}")
 
     # P5-301 — the 372 reference counted properties the ambient owner unlocked, each named. The denominator is
     # enumerated from the pre-change baseline by refusal reason, so it cannot shrink to agree with the new report.
@@ -4901,6 +5023,12 @@ def verify_coverage():
         ("last-key-erased", lambda r: _accessor_member(r, "XRServer", "get_interfaces", kind="method").update(
             kotlin="fun XRServer.getInterfaces(): List<Any?>"),
          "expected 'fun XRServer.getInterfaces(): List<Map<String, Any?>>'"),
+        # A beta3 mover that declares something other than the pinned spelling stops being exempted and stays in
+        # the moved set, so the totals catch it. (A pure revert to the baseline spelling drops out of the moved
+        # set entirely — that case is caught by the beta3-rename pin instead.)
+        ("renamed-widened", lambda r: _accessor_member(r, "Trail3D", "get_material_mode", kind="method").update(
+            kotlin="fun Trail3D.getMaterialMode(): Int"),
+         "167 members changed declaration, expected 166"),
     ):
         mutated = json.loads(json.dumps(report))
         mutate(mutated)
@@ -7873,7 +8001,7 @@ def verify_editor_translation():
         shutil.rmtree(work, ignore_errors=True)
     semantics = re.search(r"EDITOR_TRANSLATION_SEMANTICS .*", out).group(0)
     (LOGS / "customize-strings-semantics.txt").write_text(
-        "EditorTranslationParserPlugin._customize_strings on the locked 4.8-beta2 (cafc17a19)\n"
+        "EditorTranslationParserPlugin._customize_strings on the locked 4.8-beta3 (c51ff06e)\n"
         "signature (extension_api.json): _customize_strings(strings: typedarray::PackedStringArray) -> typedarray::PackedStringArray, const\n"
         "declaration: editor/translations/editor_translation_parser.h:45 GDVIRTUAL1RC(TypedArray<PackedStringArray>, _customize_strings, TypedArray<PackedStringArray>)\n"
         "call: editor_translation_parser.cpp:93-108 — new_strings built from the parsed list, GDVIRTUAL_CALL(_customize_strings, new_strings, new_strings),\n"
@@ -7940,7 +8068,7 @@ def verify_editor_scene_importer():
     twin = re.search(r"EDITOR_SCENE_TWIN .*", out)
     if twin:
         (LOGS / "scene-import-options-semantics.txt").write_text(
-            "EditorSceneFormatImporter._import_scene(path, flags, options) on the locked 4.8-beta2 (cafc17a19)\n"
+            "EditorSceneFormatImporter._import_scene(path, flags, options) on the locked 4.8-beta3 (c51ff06e)\n"
             "signature (extension_api.json): _import_scene(path: String, flags: int, options: Dictionary) -> Object\n"
             "call: editor/import/3d/resource_importer_scene.cpp:72-80 — options_dict is a NEW Dictionary filled per call\n"
             "      from the importer's HashMap<StringName, Variant> p_options (options_dict[key] = value: Variant copies, so a\n"
@@ -8698,9 +8826,9 @@ MACOS_RELEASE_PRESET = "macOS Release"
 MACOS_RELEASE_APP = BINDING / "build/macos-release/KotlinPreview.app"
 RELEASE_BUILT = BINDING / "build/bin/macosArm64/releaseShared/libgodot_kotlin_binding.dylib"
 RELEASE_DEPLOYED = PROJECT / "addons/godot-kotlin/bin/release" / RELEASE_BUILT.name
-# The engine looks for GODOT_VERSION_FULL_CONFIG ("4.8.beta2"), not "4.8.beta2.official" — measured, the
-# first install to the longer name was not found.
-TEMPLATE_DIR = Path.home() / "Library/Application Support/Godot/export_templates/4.8.beta2"
+# The engine looks for GODOT_VERSION_FULL_CONFIG as the directory name: on beta2 the first install to the
+# longer "4.8.beta2.official" was not found; beta3's shipped version.txt reads "4.8.beta3" (setup.json).
+TEMPLATE_DIR = Path.home() / "Library/Application Support/Godot/export_templates/4.8.beta3"
 CLEANUP_CELLS = ("instances_alive", "script_refs_held", "pending_release", "owned_live",
                  "conn_live", "conn_handout_live", "cb_held_live")
 
@@ -9244,7 +9372,7 @@ DESKTOP_TARGETS = {
                 "entry_check": None},
 }
 DESKTOP_TEMPLATES = ROOT / "tools/desktop-templates"
-TEMPLATE_TPZ = ROOT / "tools/Godot_v4.8-beta2_export_templates.tpz"
+TEMPLATE_TPZ = ROOT / "tools/Godot_v4.8-beta3_export_templates.tpz"
 
 # What running these products needs, and why this host cannot: written into every export summary so the gap is the
 # record's own field, not a sentence somewhere else.
@@ -10360,7 +10488,7 @@ def export_android(release=False, probe=None, apk=None, summary_name=None, negat
 
 
 TOOLS_LOCK = ROOT / "tools.lock.json"
-TEMPLATES_DIR = Path.home() / "Library/Application Support/Godot/export_templates/4.8.beta2"
+TEMPLATES_DIR = Path.home() / "Library/Application Support/Godot/export_templates/4.8.beta3"
 
 
 def setup(source_dir):

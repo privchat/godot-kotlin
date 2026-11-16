@@ -16,7 +16,7 @@
 // `NodeAccess.kt`; it is also why an engine signature change can silently re-point a hand-written number at a
 // different method of the same shape. Only the dump can tell the two apart, and this task reads it.
 //
-// Input:  `godot-api/4.8-beta2/extension_api.json` (7.1 MB, committed, pinned by `apiVersion`).
+// Input:  `godot-api/4.8-beta3/extension_api.json` (7.1 MB, committed, pinned by `apiVersion`).
 // Output: `build/generated/godotApi/*.kt`, added to `nativeMain` by build.gradle.kts, and
 //         `logs/development/api-coverage.json` — the report `desktop:api_probe` cross-checks against the
 //         numbers the generated table carries into the binary (`godot.api.EngineApiStats`, printed as

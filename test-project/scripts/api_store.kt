@@ -1,7 +1,7 @@
 // Generated-API driver for scene/api_probe.gd (B4 — the table the pinned dump emitted has to run).
 //
 // Everything below is written against `godot.api`: the classes, properties and methods `:generateEngineApi` emitted
-// from `godot-api/4.8-beta2/extension_api.json`. The build-time half is already believed — `verifyEngineApi` says
+// from `godot-api/4.8-beta3/extension_api.json`. The build-time half is already believed — `verifyEngineApi` says
 // the 43 hand-written triples match the dump and the generator reads that same file. The open question is whether a
 // *running* Godot answers those triples: whether `(Label, get_text, 201670096)` resolves to a real `MethodBind` on a
 // real Label, whether a `float` property comes back as a `Double` instead of a refusal, whether an enum-shaped

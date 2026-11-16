@@ -132,7 +132,7 @@ class KotlinCustomExportPlatform : EditorExportPlatformExtension() {
             mainScenePath(preset).isBlank() ->
                 "Kotlin standalone apps require a project main scene."
             !template.endsWith(".zip") || !FileAccess.fileExists(template) ->
-                "Kotlin standalone apps require the official Godot 4.8-beta2 macos.zip template."
+                "Kotlin standalone apps require the official Godot 4.8-beta3 macos.zip template."
             !FileAccess.fileExists("res://addons/godot-kotlin/godot_kotlin.gdextension") ||
                 !FileAccess.fileExists(variantLibrary(debug)) ->
                 "Kotlin standalone app runtime is missing: ${variantLibrary(debug)} or its extension manifest."
@@ -143,8 +143,8 @@ class KotlinCustomExportPlatform : EditorExportPlatformExtension() {
     private fun exportStandalone(preset: EditorExportPreset, debug: Boolean, path: String, flags: Long): GodotError {
         standaloneProblem(preset, debug)?.let { return standaloneError(GodotError.ERR_UNCONFIGURED, it) }
         val template = templatePath()
-        // SHA-256 of templates/macos.zip inside the verified 4.8-beta2 archive in tools.lock.json.
-        if (FileAccess.getSha256(template) != "f34137578a4930317824aa13cb426e440c4959269f7b66154442c947c49e576c") {
+        // SHA-256 of templates/macos.zip inside the verified archive in tools.lock.json.
+        if (FileAccess.getSha256(template) != "9f311ef9cadf62027e9ba59043555edb03eb663c0792e4e414a2a7ac22b172a7") {
             return standaloneError(GodotError.ERR_INVALID_DATA, "Kotlin standalone app template SHA-256 mismatch.")
         }
         val output = ProjectSettings.globalizePath(path)

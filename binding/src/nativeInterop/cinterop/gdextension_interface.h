@@ -119,22 +119,6 @@ typedef enum {
 	GDEXTENSION_VARIANT_OP_MAX = 25,
 } GDExtensionVariantOperator;
 
-/* In this API there are multiple functions which expect the caller to pass a pointer
- * on return value as parameter.
- * In order to make it clear if the caller should initialize the return value or not
- * we have two flavor of types:
- * - `GDExtensionXXXPtr` for pointer on an initialized value
- * - `GDExtensionUninitializedXXXPtr` for pointer on uninitialized value
- *
- * Notes:
- * - Not respecting those requirements can seems harmless, but will lead to unexpected
- * segfault or memory leak (for instance with a specific compiler/OS, or when two
- * native extensions start doing ptrcall on each other).
- * - Initialization must be done with the function pointer returned by `variant_get_ptr_constructor`,
- * zero-initializing the variable should not be considered a valid initialization method here !
- * - Some types have no destructor (see `extension_api.json`'s `has_destructor` field), for
- * them it is always safe to skip the constructor for the return value if you are in a hurry ;-)
- */
 typedef void *GDExtensionVariantPtr;
 typedef const void *GDExtensionConstVariantPtr;
 typedef void *GDExtensionUninitializedVariantPtr;
@@ -242,17 +226,8 @@ typedef void (*GDExtensionClassToString)(GDExtensionClassInstancePtr p_instance,
 typedef void (*GDExtensionClassReference)(GDExtensionClassInstancePtr p_instance);
 typedef void (*GDExtensionClassUnreference)(GDExtensionClassInstancePtr p_instance);
 typedef void (*GDExtensionClassCallVirtual)(GDExtensionClassInstancePtr p_instance, const GDExtensionConstTypePtr *p_args, GDExtensionTypePtr r_ret);
-/* Called to construct an instance of the class.
- * For classes descending from RefCounted, the reference count should be zero.
- */
 typedef GDExtensionObjectPtr (*GDExtensionClassCreateInstance)(void *p_class_userdata); /* Deprecated in Godot 4.4. Use `GDExtensionClassCreateInstance3` instead. */
-/* Called to construct an instance of the class.
- * For classes descending from RefCounted, the reference count should be zero.
- */
 typedef GDExtensionObjectPtr (*GDExtensionClassCreateInstance2)(void *p_class_userdata, GDExtensionBool p_notify_postinitialize); /* Deprecated in Godot 4.7. Use `GDExtensionClassCreateInstance3` instead. */
-/* Called to construct an instance of the class.
- * For classes descending from RefCounted, the reference count should already be incremented by 1.
- */
 typedef GDExtensionObjectPtr (*GDExtensionClassCreateInstance3)(void *p_class_userdata, GDExtensionBool p_notify_postinitialize);
 typedef void (*GDExtensionClassFreeInstance)(void *p_class_userdata, GDExtensionClassInstancePtr p_instance);
 typedef GDExtensionClassInstancePtr (*GDExtensionClassRecreateInstance)(void *p_class_userdata, GDExtensionObjectPtr p_object);
@@ -438,7 +413,6 @@ typedef struct {
 } GDExtensionClassCreationInfo6;
 
 typedef void *GDExtensionClassLibraryPtr;
-/* Passed a pointer to a PackedStringArray that should be filled with the classes that may be used by the GDExtension. */
 typedef void (*GDExtensionEditorGetClassesUsedCallback)(GDExtensionTypePtr p_packed_string_array);
 typedef enum {
 	GDEXTENSION_METHOD_FLAG_NORMAL = 1,
@@ -517,20 +491,6 @@ typedef GDExtensionBool (*GDExtensionCallableCustomEqual)(void *callable_userdat
 typedef GDExtensionBool (*GDExtensionCallableCustomLessThan)(void *callable_userdata_a, void *callable_userdata_b);
 typedef void (*GDExtensionCallableCustomToString)(void *callable_userdata, GDExtensionBool *r_is_valid, GDExtensionStringPtr r_out);
 typedef GDExtensionInt (*GDExtensionCallableCustomGetArgumentCount)(void *callable_userdata, GDExtensionBool *r_is_valid);
-/* Only `call_func` and `token` are strictly required, however, `object_id` should be passed if its not a static method.
- *
- * `token` should point to an address that uniquely identifies the GDExtension (for example, the
- * `GDExtensionClassLibraryPtr` passed to the entry symbol function.
- *
- * `hash_func`, `equal_func`, and `less_than_func` are optional. If not provided both `call_func` and
- * `callable_userdata` together are used as the identity of the callable for hashing and comparison purposes.
- *
- * The hash returned by `hash_func` is cached, `hash_func` will not be called more than once per callable.
- *
- * `is_valid_func` is necessary if the validity of the callable can change before destruction.
- *
- * `free_func` is necessary if `callable_userdata` needs to be cleaned up when the callable is freed.
- */
 typedef struct {
 	void *callable_userdata;
 	void *token;
@@ -544,20 +504,6 @@ typedef struct {
 	GDExtensionCallableCustomToString to_string_func;
 } GDExtensionCallableCustomInfo; /* Deprecated in Godot 4.3. Use `GDExtensionCallableCustomInfo2` instead. */
 
-/* Only `call_func` and `token` are strictly required, however, `object_id` should be passed if its not a static method.
- *
- * `token` should point to an address that uniquely identifies the GDExtension (for example, the
- * `GDExtensionClassLibraryPtr` passed to the entry symbol function.
- *
- * `hash_func`, `equal_func`, and `less_than_func` are optional. If not provided both `call_func` and
- * `callable_userdata` together are used as the identity of the callable for hashing and comparison purposes.
- *
- * The hash returned by `hash_func` is cached, `hash_func` will not be called more than once per callable.
- *
- * `is_valid_func` is necessary if the validity of the callable can change before destruction.
- *
- * `free_func` is necessary if `callable_userdata` needs to be cleaned up when the callable is freed.
- */
 typedef struct {
 	void *callable_userdata;
 	void *token;
@@ -572,7 +518,6 @@ typedef struct {
 	GDExtensionCallableCustomGetArgumentCount get_argument_count_func;
 } GDExtensionCallableCustomInfo2;
 
-/* Pointer to custom ScriptInstance native implementation. */
 typedef void *GDExtensionScriptInstanceDataPtr;
 typedef GDExtensionBool (*GDExtensionScriptInstanceSet)(GDExtensionScriptInstanceDataPtr p_instance, GDExtensionConstStringNamePtr p_name, GDExtensionConstVariantPtr p_value);
 typedef GDExtensionBool (*GDExtensionScriptInstanceGet)(GDExtensionScriptInstanceDataPtr p_instance, GDExtensionConstStringNamePtr p_name, GDExtensionVariantPtr r_ret);
@@ -603,7 +548,6 @@ typedef GDExtensionBool (*GDExtensionScriptInstanceIsPlaceholder)(GDExtensionScr
 typedef void *GDExtensionScriptLanguagePtr;
 typedef GDExtensionScriptLanguagePtr (*GDExtensionScriptInstanceGetLanguage)(GDExtensionScriptInstanceDataPtr p_instance);
 typedef void (*GDExtensionScriptInstanceFree)(GDExtensionScriptInstanceDataPtr p_instance);
-/* Pointer to ScriptInstance. */
 typedef void *GDExtensionScriptInstancePtr;
 typedef struct {
 	GDExtensionScriptInstanceSet set_func;
@@ -716,39 +660,6 @@ typedef struct {
 
 typedef void (*GDExtensionInterfaceFunctionPtr)();
 typedef GDExtensionInterfaceFunctionPtr (*GDExtensionInterfaceGetProcAddress)(const char *p_function_name);
-/* Each GDExtension should define a C function that matches the signature of GDExtensionInitializationFunction,
- * and export it so that it can be loaded via dlopen() or equivalent for the given platform.
- *
- * For example:
- *
- *   GDExtensionBool my_extension_init(GDExtensionInterfaceGetProcAddress p_get_proc_address, GDExtensionClassLibraryPtr p_library, GDExtensionInitialization *r_initialization);
- *
- * This function's name must be specified as the 'entry_symbol' in the .gdextension file.
- *
- * This makes it the entry point of the GDExtension and will be called on initialization.
- *
- * The GDExtension can then modify the r_initialization structure, setting the minimum initialization level,
- * and providing pointers to functions that will be called at various stages of initialization/shutdown.
- *
- * The rest of the GDExtension's interface to Godot consists of function pointers that can be loaded
- * by calling p_get_proc_address("...") with the name of the function.
- *
- * For example:
- *
- *   GDExtensionInterfaceGetGodotVersion get_godot_version = (GDExtensionInterfaceGetGodotVersion)p_get_proc_address("get_godot_version");
- *
- * (Note that snippet may cause "cast between incompatible function types" on some compilers, you can
- * silence this by adding an intermediary `void*` cast.)
- *
- * You can then call it like a normal function:
- *
- *   GDExtensionGodotVersion godot_version;
- *   get_godot_version(&godot_version);
- *   printf("Godot v%d.%d.%d\n", godot_version.major, godot_version.minor, godot_version.patch);
- *
- * All of these interface functions are described below, together with the name that's used to load it,
- * and the function pointer typedef that shows its signature.
- */
 typedef GDExtensionBool (*GDExtensionInitializationFunction)(GDExtensionInterfaceGetProcAddress p_get_proc_address, GDExtensionClassLibraryPtr p_library, GDExtensionInitialization *r_initialization);
 typedef struct {
 	uint32_t major;
@@ -775,11 +686,8 @@ typedef struct {
 	const char *string;
 } GDExtensionGodotVersion2;
 
-/* Called when starting the main loop. */
 typedef void (*GDExtensionMainLoopStartupCallback)();
-/* Called when shutting down the main loop. */
 typedef void (*GDExtensionMainLoopShutdownCallback)();
-/* Called for every frame iteration of the main loop. */
 typedef void (*GDExtensionMainLoopFrameCallback)();
 typedef struct {
 	/* Will be called after Godot is started and is fully initialized. */
@@ -1463,7 +1371,7 @@ typedef GDExtensionTypeFromVariantConstructorFunc (*GDExtensionInterfaceGetVaria
  *
  * @return A pointer to a type-specific function that returns a pointer to the internal value of a variant. Check the implementation of this function (gdextension_variant_get_ptr_internal_getter) for pointee type info of each variant type.
  */
-typedef GDExtensionVariantGetInternalPtrFunc (*GDExtensionInterfaceGetVariantGetInternalPtrFunc)(GDExtensionVariantType p_type);
+typedef GDExtensionVariantGetInternalPtrFunc (*GDExtensionInterfaceVariantGetPtrInternalGetter)(GDExtensionVariantType p_type);
 
 /**
  * @name variant_get_ptr_operator_evaluator
@@ -2735,7 +2643,7 @@ typedef GDExtensionScriptInstancePtr (*GDExtensionInterfaceScriptInstanceCreate3
  *
  * @return A pointer to a PlaceHolderScriptInstance object.
  */
-typedef GDExtensionScriptInstancePtr (*GDExtensionInterfacePlaceHolderScriptInstanceCreate)(GDExtensionObjectPtr p_language, GDExtensionObjectPtr p_script, GDExtensionObjectPtr p_owner);
+typedef GDExtensionScriptInstancePtr (*GDExtensionInterfacePlaceholderScriptInstanceCreate)(GDExtensionObjectPtr p_language, GDExtensionObjectPtr p_script, GDExtensionObjectPtr p_owner);
 
 /**
  * @name placeholder_script_instance_update
@@ -2750,7 +2658,7 @@ typedef GDExtensionScriptInstancePtr (*GDExtensionInterfacePlaceHolderScriptInst
  * @param p_properties A pointer to an Array of Dictionary representing PropertyInfo.
  * @param p_values A pointer to a Dictionary mapping StringName to Variant values.
  */
-typedef void (*GDExtensionInterfacePlaceHolderScriptInstanceUpdate)(GDExtensionScriptInstancePtr p_placeholder, GDExtensionConstTypePtr p_properties, GDExtensionConstTypePtr p_values);
+typedef void (*GDExtensionInterfacePlaceholderScriptInstanceUpdate)(GDExtensionScriptInstancePtr p_placeholder, GDExtensionConstTypePtr p_properties, GDExtensionConstTypePtr p_values);
 
 /**
  * @name object_get_script_instance
@@ -2816,7 +2724,7 @@ typedef void (*GDExtensionInterfaceCallableCustomCreate2)(GDExtensionUninitializ
  *
  * @return The userdata pointer given when creating this custom Callable.
  */
-typedef void *(*GDExtensionInterfaceCallableCustomGetUserData)(GDExtensionConstTypePtr p_callable, void *p_token);
+typedef void *(*GDExtensionInterfaceCallableCustomGetUserdata)(GDExtensionConstTypePtr p_callable, void *p_token);
 
 /**
  * @name classdb_construct_object
@@ -3167,7 +3075,7 @@ typedef void (*GDExtensionInterfaceEditorRemovePlugin)(GDExtensionConstStringNam
  *
  * @param p_data A pointer to a UTF-8 encoded C string (null terminated).
  */
-typedef void (*GDExtensionsInterfaceEditorHelpLoadXmlFromUtf8Chars)(const char *p_data);
+typedef void (*GDExtensionInterfaceEditorHelpLoadXmlFromUtf8Chars)(const char *p_data);
 
 /**
  * @name editor_help_load_xml_from_utf8_chars_and_len
@@ -3180,7 +3088,7 @@ typedef void (*GDExtensionsInterfaceEditorHelpLoadXmlFromUtf8Chars)(const char *
  * @param p_data A pointer to a UTF-8 encoded C string.
  * @param p_size The number of bytes (not code units).
  */
-typedef void (*GDExtensionsInterfaceEditorHelpLoadXmlFromUtf8CharsAndLen)(const char *p_data, GDExtensionInt p_size);
+typedef void (*GDExtensionInterfaceEditorHelpLoadXmlFromUtf8CharsAndLen)(const char *p_data, GDExtensionInt p_size);
 
 /**
  * @name editor_register_get_classes_used_callback

@@ -206,7 +206,7 @@ def verify(engine, logs, temp):
         ),
         "exports": {},
     }
-    require(report["godot"].startswith("4.8.beta2.official.cafc17a19"), f"unexpected engine {report['godot']}")
+    require(report["godot"].startswith("4.8.beta3.official.c51ff06e"), f"unexpected engine {report['godot']}")
     for kind, flag in (("debug", "--export-debug"), ("release", "--export-release"), ("pack", "--export-pack")):
         project = temp / kind
         make_project(project, "kotlin_pack")
