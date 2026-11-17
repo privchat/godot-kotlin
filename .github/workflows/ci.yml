@@ -41,6 +41,25 @@ jobs:
               print("verified", item["name"])
           PY
 
+      - name: Check out the pinned Godot source for the virtual API census
+        run: |
+          python3 - <<'PY'
+          import json, subprocess
+          from pathlib import Path
+
+          commit = json.loads(Path("tools.lock.json").read_text())["engine_commit"]
+          source = Path("../godot")
+          source.mkdir()
+          subprocess.run(["git", "init", "--quiet", str(source)], check=True)
+          subprocess.run(["git", "-C", str(source), "fetch", "--no-tags", "--depth=1",
+                          "https://github.com/godotengine/godot.git", commit], check=True)
+          subprocess.run(["git", "-C", str(source), "checkout", "--quiet", "--detach", "FETCH_HEAD"], check=True)
+          actual = subprocess.check_output(["git", "-C", str(source), "rev-parse", "HEAD"], text=True).strip()
+          if actual != commit:
+              raise SystemExit(f"Expected Godot source {commit}, checked out {actual}")
+          print("Verified Godot source", actual)
+          PY
+
       - name: Clean-checkout acceptance
         run: python3 ci.py --headless --tools ../godot-archives
 
