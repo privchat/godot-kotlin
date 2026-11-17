@@ -1181,6 +1181,39 @@ class WrongParametersName : AnimationNode() {
     fun kotlin_parameters(): AnimationNodeParameters = AnimationNodeParameters(emptyList())
 }
 """, "AnimationNodeParameters requires AnimationNode._get_parameter_list()", [], 1),
+    # P5-347b — `AnimationNodeChildren` names the engine's `GDVIRTUAL0RC(Dictionary, _get_child_nodes)`
+    # (scene/animation/animation_tree.h:192, bound at scene/animation/animation_tree.cpp:578, asked at :98 from the C++
+    # reader `AnimationNode::get_child_nodes` (:96-105) that the hub calls at :857). The same two-part rule as the block
+    # above, with the opposite reason in each half: the argument trigger fires because the *engine* never hands a script a
+    # child table — `get_child_nodes` is not `bind_method`-ed, the only name in `_bind_methods` is the `GDVIRTUAL_BIND` —
+    # so a reader for the type could not be mounted even if a caller existed; the base-class trigger fires because four
+    # C++ classes replace the reader *without* chaining to the base (animation_blend_tree.cpp:1584,
+    # animation_node_state_machine.cpp:1390, animation_blend_space_1d.cpp:153, animation_blend_space_2d.cpp:59), so a
+    # script hung on one of those answers a call the hub can never reach. Requiring the literal `AnimationNode` base keeps
+    # the spelling to the class this round drove; a non-shadowing subclass (an `AnimationNodeOneShot` script) would be
+    # asked too and is deliberately not accepted until a driver shows it.
+    ("animation-node-children-as-argument", """
+import godot.scripting.AnimationNodeChildren
+class WrongChildrenArgument : GodotScript() {
+    fun kotlin_remember(children: AnimationNodeChildren) {}
+}
+""", "AnimationNodeChildren is a return type only", [], 1),
+    ("animation-node-children-on-blend-tree", """
+import godot.api.AnimationNodeBlendTree
+import godot.scripting.AnimationNodeChildren
+class WrongChildrenBase : AnimationNodeBlendTree() {
+    fun _get_child_nodes(): AnimationNodeChildren = AnimationNodeChildren(emptyList())
+}
+""", "AnimationNodeChildren requires AnimationNode._get_child_nodes()", [], 1),
+    # The name-negative: right chain, right type, another name — and, as in the quartet above, no renamed carrier can be
+    # accepted instead, because a return-only argument-less type cannot carry its shape without claiming the call site.
+    ("animation-node-children-renamed", """
+import godot.api.AnimationNode
+import godot.scripting.AnimationNodeChildren
+class WrongChildrenName : AnimationNode() {
+    fun kotlin_children(): AnimationNodeChildren = AnimationNodeChildren(emptyList())
+}
+""", "AnimationNodeChildren requires AnimationNode._get_child_nodes()", [], 1),
     # `MethodBind` models a default as the trailing run of the parameter list (core/object/method_bind.h:71) and a
     # script call arrives positionally, so a required parameter after a defaulted one has no caller.
     ("default-not-trailing",
@@ -3121,6 +3154,32 @@ CASE_ACCEPTED_ANIMATION_NODE_PARAMETERS = (
     "TmpAcceptedAnimationNode(4 methods, 0 properties)",
 )
 
+# P5-347b — the positive control for the rule above: the one spelling the hub can use, and it has to coexist with the
+# quartet of P5-347a in the *same* class and the same generator run. One rebuild asks a reached node both calls — the
+# child table at animation_tree.cpp:857 and the parameter list at :840 — so two rules keyed on one type name each would
+# otherwise be satisfiable by a scanner that only ever looked at one of them. The child table is a *list* of pairs, which
+# is what makes the naming refusals above expressible: GDScript cannot write a repeated key at all.
+CASE_ACCEPTED_ANIMATION_NODE_CHILDREN = (
+    "accepted-animation-node-children",
+    [("tmp_accepted_animation_node_children.kt",
+      "import godot.api.AnimationNode\n"
+      "import godot.api.PropertyHint\n"
+      "import godot.api.PropertyUsageFlags\n"
+      "import godot.api.VariantType\n"
+      "import godot.scripting.AnimationNodeChildren\n"
+      "import godot.scripting.AnimationNodeChildren.Child\n"
+      "import godot.scripting.AnimationNodeParameters\n"
+      "import godot.scripting.AnimationNodeParameters.Parameter\n"
+      "class TmpAcceptedAnimationNodeChildren : AnimationNode() {\n"
+      "    fun _get_parameter_list(): AnimationNodeParameters = AnimationNodeParameters(\n"
+      "        listOf(Parameter(\"gain\", VariantType.FLOAT.value, \"\", PropertyHint.NONE.value, \"\",\n"
+      "            PropertyUsageFlags.DEFAULT.value)))\n"
+      "\n"
+      "    fun _get_child_nodes(): AnimationNodeChildren = AnimationNodeChildren(listOf(Child(\"alpha\", 0L)))\n"
+      "}\n")],
+    "TmpAcceptedAnimationNodeChildren(2 methods, 0 properties)",
+)
+
 # P3-2c's positive control: wrapper classes as parameters (plain, nullable with a `null` default) and returns, and an
 # engine virtual whose parameter is one.
 CASE_ACCEPTED_WRAPPED_PARAMS = (
@@ -3716,6 +3775,7 @@ def verify_generator():
                      CASE_ACCEPTED_ACCESSORS, CASE_ACCEPTED_GLOBAL, CASE_ACCEPTED_RPC, CASE_ACCEPTED_ENGINE_BASE,
                      CASE_ACCEPTED_HIGHLIGHTER, CASE_ACCEPTED_CODE_COMPLETION,
                      CASE_ACCEPTED_ANIMATION_NODE_PARAMETERS,
+                     CASE_ACCEPTED_ANIMATION_NODE_CHILDREN,
                      CASE_ACCEPTED_WRAPPED_PARAMS,
                      CASE_ACCEPTED_GENERIC_HELPERS, CASE_ACCEPTED_MATH,
                      CASE_ACCEPTED_INHERITED, CASE_ACCEPTED_BOOLEAN_ROW_MAP_INSPECTOR,
@@ -9367,6 +9427,18 @@ PROBES = {
     # and `filters` through `_validate_property` (:449-453). Answered, unbound, cross-channel, and the four writer
     # refusals read out of the ledger — with modes 2-4 shown reaching the engine on the GDScript channel instead.
     "animation_node_virtuals_probe": "ANIMATION_NODE_VIRTUALS_RESULT failures=0",
+    # P5-347b (matrix 1.5): the fifth AnimationNode virtual, `_get_child_nodes` (h:192, bound cpp:578), whose answer the
+    # hub walks instead of reading. `AnimationNode::get_child_nodes` (cpp:96-105) copies a Dictionary of
+    # name -> node pairs, in iteration order (:99-103), into the recursion queue, so the table the script returns *is* the
+    # walk that builds `parameters/custom/`: a refused call leaves it empty and silently turns the node into a leaf; a
+    # non-string key becomes an empty name through `Variant::operator StringName()` (variant.cpp:1571-1579); a
+    # non-node value becomes a silent null through `Ref<T>::operator=(Variant)` (ref_counted.h:156-164). Naming rules
+    # 2-4 are the engine's own: a duplicate name rewrites `child_path` twice (cpp:866-867), an empty name makes the
+    # first sweep skip it (:861) while the instance loop still recurses and clobbers the parent's `instance_map` entry
+    # (:824) — which is where `list = 2 x reach` stops holding, because the second ask (:903) then lands on the child.
+    # Plus the two order cells: swapping the table re-orders the directories, and `rename_node` re-keys in place
+    # (:779-794) and rebuilds eagerly inside the signal (:797-798) before `_tree_changed` (:760-767) defers a third.
+    "animation_node_children_probe": "ANIMATION_NODE_CHILDREN_RESULT failures=0",
     "lifecycle_probe": "LIFECYCLE_RESULT failures=0",
     # P5-18 (matrix 3.4): the eight container export spellings no scene had run before.
     "container_export_probe": "CONTAINER_EXPORT_RESULT failures=0",
@@ -9636,6 +9708,17 @@ RELEASE_ERROR_LINES = {
     # that our method table interferes with would show up as an engine line — record what was measured rather than
     # editing the scene to hide it.
     "animation_node_virtuals_probe": 0,
+    # P5-347b (matrix 1.5): `_get_child_nodes` is a `GDVIRTUAL0RC` with no arguments, so the only refusal this call can
+    # produce is the answer-boundary one, and it is silent by construction — `readDictionary` counts `container_fail`
+    # and returns CALL_ERROR_INVALID_METHOD before the engine's `Dictionary` is ever touched (GodotContainers.kt:1613-1652),
+    # and the class test answers false without building a Variant (NodeAccess.kt:41-52), so `obj_gone` cannot move
+    # either. The three value refusals (id 0, a dead id, a live non-AnimationNode) stay Kotlin-only for exactly this
+    # gate: on the GDScript channel nothing stops them, and a null child reaches `ERR_FAIL_COND(p_node.is_null())`
+    # (animation_tree.cpp:818), which prints into a run that must stay error-free. As in the round before, the number is
+    # what the first run measures: the `CONNECT_REFERENCE_COUNTED` connections `AnimationRootNode::_add_node`
+    # (:606-609) now also attach to the nodes the script *named*, so a signal route our table interferes with would show
+    # up here as an engine line — record it rather than editing the scene to hide it.
+    "animation_node_children_probe": 0,
     "lifecycle_probe": 0,
     "container_export_probe": 0,
     # P5-307 (matrix 3.4): the non-null null-slot refusal is a silent siSet return — KotlinScript.kt:1995-1998 counts
@@ -11215,6 +11298,14 @@ def main():
         # Answered, unbound, cross-channel, plus the four refusals of this binding's own writer against the same answers
         # reaching the engine from GDScript.
         run_scene("animation_node_virtuals_probe", "animation-node-virtuals-probe", expected="ANIMATION_NODE_VIRTUALS_RESULT failures=0", error_lines=0)
+        # P5-347b (matrix 1.5): AnimationNode._get_child_nodes, the fifth virtual of the same class and the only one whose
+        # answer the hub *walks* (animation_tree.cpp:96-105 -> :857 -> :865-867) instead of reading. The cells are the four
+        # consequences of that: the pair order is the listing order, one rebuild asks a reached node for its parameter list
+        # twice (:840 and :903) while its child table is asked once, a name that collides with another child hands the
+        # second ask to whichever node wrote the path last (:824), and a rename re-keys and rebuilds from inside the signal
+        # (:779-798) before `_tree_changed` defers a third sweep (:760-767). Value refusals stay Kotlin-only because a null
+        # child hits `ERR_FAIL_COND` (:818) and would print.
+        run_scene("animation_node_children_probe", "animation-node-children-probe", expected="ANIMATION_NODE_CHILDREN_RESULT failures=0", error_lines=0)
         # P5-160 (matrix 1.15): StyleBox drawing, RichTextEffect per glyph, cursor shape, SubViewportContainer gating,
         # an AnimationRootNode processed by an AnimationTree — each through its engine caller.
         run_scene("extension_virtuals_probe", "extension-virtuals-probe", expected="EXTENSION_RESULT failures=0", error_lines=153)

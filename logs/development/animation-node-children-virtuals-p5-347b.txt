@@ -1,0 +1,238 @@
+P5-347b — AnimationNode._get_child_nodes, the fifth virtual of the same class, handed back to the hub that walks it
+====================================================================================================================
+
+THIS ROUND IS CODE ONLY: nothing below was built, deployed, or run. The deployed dylib predates this round, so running
+`animation_node_children_probe` today would be misleadingly red — which is consistent with the instruction for this
+series (先不用编译). Every number below is derived from the pinned engine source (Godot 4.8-beta3,
+`c51ff06e8836a70ea905701c081bf94124dcd6ce`, `tools.lock.json["engine_commit"]`), from the pinned dump
+(`godot-api/4.8-beta3/extension_api.json`), and from `dev.py`/`binding/script-tables.gradle.kts` as they now read. None
+of it is a measurement yet. The judgement lines are what the probe is *expected* to print on the first run; they are
+written down here so the run is checked against a prediction rather than against whatever the engine answers.
+
+Denominator this tranche works inside
+-------------------------------------
+P5-346a re-cut the 1114 `virtual (an override, not a call)` skips into 557 reachable in every product, 301 whose
+callers sit behind `editor/`, `modules/<x>/`, `platform/` or a preprocessor guard, 2 in
+`engine-calls-it-editor-hint-only`, and 254 bound with no caller in the tree. P5-346b took CodeEdit's completion trio
+out of the 557 bucket; P5-347a took `AnimationNode`'s parameter quartet out of it. This round takes one more —
+`_get_child_nodes`, declared at scene/animation/animation_tree.h:192 (`GDVIRTUAL0RC(Dictionary, _get_child_nodes)`),
+bound at scene/animation/animation_tree.cpp:578. Its census row already read `engine-calls-it`, so the bucket does not
+change shape, only membership: 557 -> 556 on the first real run.
+
+Limitation found while re-reading citations, registered as P5-348 and NOT fixed this round:
+`parity/api_virtual_census.py`'s `scan_members` (:245-275) attributes a call site to a virtual **by method name**, and its
+own docstring (:254-256) states the trade as deliberate — "Matching is by method name, never by class … an unprovable
+chain stays in the bigger bucket". That bias is not the bug and this round does not touch it. The bug is on the consumer
+side: nobody re-checks which class the cited `at` line belongs to, so when one name is declared by two unrelated classes
+(`AnimationNode::get_caption`, animation_tree.cpp:272-276, and `VisualShaderNode::get_caption`,
+modules/visual_shader/visual_shader.h:309) one class's evidence line cites the other's callers — which is how P5-346a's
+`_get_caption` row recorded three `modules/visual_shader/editor/` sites while the wrapper's only real caller is
+editor/animation/animation_blend_tree_editor_plugin.cpp:182. Both caller sets sit in editor areas here, so `557` / `301`
+/ `254` are unchanged and nothing caught it. A collision whose two sides fall in *different* buckets would put a wrong
+file:line into SPEC/matrix/STATUS as if it were engine evidence. The fix keeps the reachability policy and only qualifies
+the evidence: count how many classes hold the name, mark such rows `nameShared`, require a `nameShared` row's caller file
+to belong to the holder class or a subclass before it may be cited, and make `dev.py verify-virtual-census` refuse a
+documented evidence line that is `nameShared` and unreviewed. Details in TODO.md's P5-348 bullet.
+
+NOT taken this round, and now with a corrected verdict rather than a bare deferral:
+  * `_get_child_by_name` (animation_tree.h:194, bound animation_tree.cpp:580). P5-347a already overturned P5-342's
+    "no caller in the tree" claim; this round pinned the caller lines down exactly. The wrapper is
+    `AnimationNode::get_child_by_name` (:455-459, the `GDVIRTUAL_CALL` at :457), and the product caller of the *base*
+    implementation is `AnimationNode::find_node_by_path` (:461-471) whose per-hop `ret->get_child_by_name(split[i])`
+    is :465. `find_node_by_path` is reached from the state-machine playback paths —
+    scene/animation/animation_node_state_machine.cpp:208 (`_set_current`), :412 (`_start_children`), :444 and :467
+    (`_travel_children`), :535 (`_validate_path`), :543 (`_make_travel_path`), :676, :1024
+    (`_can_transition_to_next`) and :1204 (`_get_parent_state_machine`), plus one editor site,
+    editor/animation/animation_state_machine_editor.cpp:98. Three more sites call `get_child_by_name`
+    **directly** instead of going through `find_node_by_path`: scene/animation/animation_tree.h:552
+    (`AnimationTree::get_animation_node_by_path`, inside `#if TOOLS_ENABLED`, :542-556) and
+    editor/animation/animation_tree_editor_plugin.cpp:168 and :367. Four C++ classes replace
+    `get_child_by_name` **without** chaining: animation_node_state_machine.cpp:1666, animation_blend_tree.cpp:1780, animation_blend_space_1d.cpp:57,
+    animation_blend_space_2d.cpp:838. So the ask only lands on a script when a path segment *after* the first hop
+    resolves to a node that is none of those four — which is why the drive still needs a state-machine root, a script
+    registered as a state, `travel("stateA/stateB")` and real frames. Deferred to P5-347c, not because the caller is
+    unknown but because the rig is a different one.
+  * `_get_caption` — `AnimationNode::get_caption` (:272-276, `GDVIRTUAL_CALL(_get_caption, ret)` at :274) assigns the
+    answer over the default `"Node"`. It has **one** caller in the pinned tree, and it is editor chrome:
+    editor/animation/animation_blend_tree_editor_plugin.cpp:182, `node->set_title(agnode->get_caption())` where
+    `agnode` is a `Ref<AnimationNode>` (:177). So no headless product path asks it, and the bucket verdict stands.
+    P5-346a's note here is corrected by this round: it cited
+    `modules/visual_shader/editor/visual_shader_editor_plugin.cpp:1053`/`:1061`/`:6614` as "the three callers of
+    `AnimationNode::get_caption`", but those call `VisualShaderNode::get_caption`, a different class's pure virtual
+    (`modules/visual_shader/visual_shader.h:309`). See the tool defect below.
+  * `_process` (animation_tree.h:197) — unchanged from P5-347a's note; needs an activated tree, which this family's
+    MANUAL-callback rig deliberately avoids.
+
+Engine entries that do the driving (pinned source)
+--------------------------------------------------
+scene/animation/animation_tree.cpp:
+  :96-105  `AnimationNode::get_child_nodes(LocalVector<ChildNode> *r_child_nodes)`: `Dictionary cn;` (:97), the
+           `GDVIRTUAL_CALL(_get_child_nodes, cn)` at :98, then `for (const KeyValue<Variant, Variant> &kv : cn)` (:99)
+           copying `child.name = kv.key` (:101) and `child.node = kv.value` (:102) and `push_back` (:103). Two
+           marshallings and neither can fail loudly: the key crosses `Variant::operator StringName()`
+           (core/variant/variant.cpp:1571-1579), which answers an **empty** StringName for every non-string type, and
+           the value crosses `Ref<T>::operator=(Variant)` (core/object/ref_counted.h:156-164), which answers a **null**
+           Ref for anything that is not an `AnimationNode`. A refused call leaves the vector empty and silently makes
+           the node a leaf — that is a *different* fact from "the script named nothing" only because of the ledger and
+           the fixture's own `cn=` counter, which is exactly why both are read.
+  :857     the only product caller of the above, inside `AnimationTree::_update_properties_for_node`.
+  :860-863 pass 1 records the child pointers: `ERR_CONTINUE(E.name.is_empty())` (:861) then
+           `instance.child_instances[E.name] = nullptr` (:862).
+  :865-868 pass 2 recurses: `const StringName child_path = base_path_str + E.name + "/"` (:866) and
+           `_update_properties_for_node(child_path, E.node)` (:867) — unconditionally, with no empty-name guard.
+  :818     `ERR_FAIL_COND(p_node.is_null())` at the top of the same function: a null child prints an engine ERROR and
+           returns. This is the line that decides which refusals can exist on the GDScript channel (see below).
+  :840     the sweep's `p_node->get_parameter_list(&plist)`.
+  :843-853 the key is `base_path + name`, `property_map.getptr(key)` (:845) with default (:848) and read-only (:849)
+           evaluated only when the key was absent, and `properties.push_back` (:853) done for every record.
+  :824     `AnimationNodeInstance &instance = instance_map[p_base_path];` — the path, not the node, is the identity.
+  :894     `CRASH_COND(!kv.value)` in the instance loop, i.e. an entry whose node pointer is null.
+  :898-917 the instance loop: `const Ref<AnimationNode> &node = instance.resource;` (:898),
+           `node->get_parameter_list(&plist)` (:903) — the **second** ask of the same rebuild — `property_map.getptr(
+           instance_path + pname)` (:907) and `CRASH_COND(!pair)` (:908).
+  :871-873 `_update_properties()` returns immediately when `!properties_dirty`, which is the cache every cell reads.
+  :760-767 `_tree_changed()` — sets `properties_dirty = true` (:766).
+  :777-799 `_animation_node_renamed()` — rewrites `property_map` keys in place (:779-794), then `properties_dirty =
+           true` (:797) **and** `_update_properties()` (:798) from inside the signal handler.
+  :654     `set_root_animation_node` only marks dirty (no eager rebuild).
+scene/animation/animation_blend_tree.cpp:
+  :1629    `AnimationNodeBlendTree::rename_node` (bound :1954) — emits `animation_node_renamed` (:1652) then
+           `tree_changed` (:1653). `_tree_changed` (:760-767 of animation_tree.cpp) runs *after* the eager rebuild and
+           finds the map clean, so it marks dirty again and defers one more sweep. A driver that reads the list
+           synchronously across a rename therefore sees **three** sweeps, not two.
+  :1584-1590 `AnimationNodeBlendTree::get_child_nodes` lists **every** entry of `nodes`, including the implicit
+           `output` node, and `nodes` is a `HashMap` whose iteration order is not defined. The shadow cell asserts
+           *absence* of the scripted child, never a directory list, because there is nothing stable to assert about
+           order here.
+  :1553    `add_node` refuses a `/` in a node name with `ERR_FAIL_COND` — a print. Documented as the contrast to the
+           hub's concatenation rule (:866) and deliberately **not** exercised, because a print cannot enter a run this
+           probe requires to be error-free.
+Shadowing, per class, re-verified this round:
+  get_child_nodes — animation_blend_tree.cpp:1584, animation_node_state_machine.cpp:1390,
+                    animation_blend_space_1d.cpp:153, animation_blend_space_2d.cpp:59. Four overrides, none chains.
+  parameter quartet — `AnimationNodeBlendTree` defines none of them (so a script on it IS asked);
+                    `AnimationNodeStateMachine` chains to the base at :1261 (list), :1278 (default), :1293 (read-only).
+  `AnimationRootNode : public AnimationNode` (animation_tree.h:256) — a **subclass**, not a sibling; a scripted plain
+  `AnimationNode` can only ever be a child, which is why every path this round builds starts at `parameters/custom/`.
+
+The ask model the expectations are derived from (single source: NEST / NEST_SWAPPED / NEST_DROPPED / FLAT_READINGS)
+-------------------------------------------------------------------------------------------------------------------
+For one `_update_properties()` rebuild over a rig whose reachable nodes are `reach` and whose `instance_map` entries
+are `owned`:
+  cn(node)   = 1 per sweep visit that reaches it (:857), scaled by the number of rebuilds the read actually triggers;
+  list(node) = reach(node) + owned(node), where `owned` is 1 iff `instance_map[path].resource` names that node (:903);
+  def/ro     = 1 per key **ever** (:845 short-circuits the second and later rebuilds);
+  counts[dir] = 8 per visit that pushes records (:853), so a path visited twice reads 16;
+  dirs       = the concatenation order of :866, i.e. the order of the answered pairs.
+The `empty` cell is where `list = 2 x reach` stops holding: the child named `""` yields `child_path = base` (:866),
+pass 1 skips it (:861) while pass 2 recurses anyway, so `instance_map[base].resource` is overwritten by the child
+(:824). Consequences asserted: the parent's 8 records appear twice (`counts=16`), the extra `:903` ask moves from
+parent to child, and the parent's list becomes `[1,4,2]` instead of `[2,4,2]`. No crash: `property_map` still answers
+every `instance_path + pname`, so `CRASH_COND(!pair)` (:908) is safe. `dup` and `slash` are the other two naming rules
+and the two channels read them differently **on purpose** (GDScript's Dictionary literal collapses a repeated key and
+keeps its position; Kotlin's writer emits a list of pairs, which can express the doubled path, and is therefore the
+only channel that can refuse it).
+
+Judgement lines (predicted, to be measured)
+-------------------------------------------
+The probe prints one summary line and calls `probe_result.gd.finish(...)`, which requires the seven cleanup ledgers at
+0 and `conn_created == conn_engine_freed`; `RELEASE_ERROR_LINES["animation_node_children_probe"] = 0` and the
+`run_scene(..., error_lines=0)` gate are registered accordingly.
+
+  ANIMATION_NODE_CHILDREN_RESULT failures=0 nested=<dirs=… counts=… wv=… ro=… cn=… list=… kids=…>
+      order=swapped=<dirs> moved=<dirs> refused=clean=2/2 dup=0/2 slash=0/3 empty=0/3 zero=0/none dead=0/none
+      class=0/none local=3_from_4_dirs shadow=list=2,cn=0
+
+Cell by cell (label → assertion → the line that makes it a prediction and not a tautology):
+  * `channel_nest` — the Kotlin and GDScript rigs produce byte-identical observations for NEST; the two channels differ
+    only in the modes below.
+  * `nest_listing` — the derived observation, including `dirs=` carrying `parameters/custom/alpha/`,
+    `parameters/custom/alpha/grand/` and `parameters/custom/bravo/` in table order, `cn` per reachable node and
+    `list = reach + owned` per node.
+  * `nest_bare_1`, `nest_bare_2` — the nested nodes' `defs=` strings hold **bare** parameter names, proving the hub
+    keys by path but asks by name (:848/:849 pass `pname`, not the path).
+  * `nest_ro_outside`, `nest_outside_dirs` — the same rig outside the scene tree: the read-only answers still arrive,
+    the write guard still refuses (`AnimationTree::_set` returns a plain `false`, :1072-1074), and the directories are
+    unchanged.
+  * `order_swapped`, `order_visible` — NEST_SWAPPED reorders `dirs=`, and the two `dirs=` strings are asserted
+    *different*, so the order assertion cannot be satisfied by a listing that ignores the answer order.
+  * `order_cached`, `order_asked_before` — four reads with nothing dirtied give `cn=[1,1,1,1]`: the cache at
+    :871-873 is real, so `cn` counts rebuilds and not reads.
+  * `rename_moves`, `rename_clears`, `rename_reasked`, `rename_gone` — after `root.rename_node(StringName(SLOT),
+    StringName(MOVER))`, i.e. the blend tree's `"custom"` slot becomes `"mover"` (`var root = tree.tree_root`, untyped,
+    because `rename_node` exists only on `AnimationNodeBlendTree` (:1629, bound :1954) and
+    `AnimationNodeStateMachine` (:1438, bound :1841), never on `AnimationRootNode` or `AnimationNode`), the expectation is re-derived from the **renamed** prefix with `rebuilds = 3`, the old
+    `custom` prefix is gone from `dirs=`, `_ask_strings(nest) == [3,3,3,3]`, and `tree.get("parameters/custom/gain")`
+    answers null. The three sweeps are: the rebuild the pre-rename read performed, the **eager** one taken from
+    inside `_animation_node_renamed` (:798), and the **deferred** one the next read performs because `_tree_changed`
+    (:760-767) — running after that eager rebuild and finding the map clean — marked it dirty again (:766).
+    `order_asked_before` is the cell that pins the middle step to the rename and not to the second read.
+  * `kt_*` / `gd_*` / `channel_flat` — per cell, the hub holds exactly what `_derive_flat(FLAT_READINGS[…])` says: a
+    refusal empties the table (a leaf, not a smaller node), and GDScript's folded answer is what its own hub holds.
+  * `ledger_*` — `container_fail` moves by 0 for `clean` and by 1 for every refusal; `err_invalid_argument`,
+    `err_invalid_method`, `dispatch_error` and `obj_gone` move by **0** in every cell. `GDVIRTUAL0RC` is called with
+    zero arguments (`:857`), so the argument buckets have no route; and because `NodeAccess.isClassOf`
+    (binding/src/nativeMain/kotlin/godot/binding/NodeAccess.kt:41-52) is tested **before** any container is built,
+    `CValue.Instance`'s `obj_gone` path (GodotContainers.kt:210-216) never runs for a dead id.
+  * `ran_*` — `cn=1` in every refusal cell: the user's `_get_child_nodes` ran; the refusal happened on the way out.
+  * `local_drop`, `local_drop_gone`, `local_drop_parent`, `local_drop_ledger`, `local_drop_asks` — mode 3 on a
+    *nested* node: `_ask_strings(kt) == [1,1,0,1]` (the unusable child is never reached, so never asked),
+    `container_fail` +1, `dirs=` keeps `custom` and loses `grand`.
+  * `shadow_never_asked`, `shadow_counter`, `shadow_records`, `shadow_list_asked` — a script on
+    `AnimationNodeBlendTree`: no path contains `inner`, `cn=0`, yet `list=2` and the root path still carries the
+    script's own 8 records. This is the cell that makes shadowing a fact about **one virtual** rather than about
+    "scripts on that class".
+  * `dead_setup` — the doomed child is a plain unscripted `AnimationNode.new()` freed and given three frames, and the
+    cell asserts `instance_from_id(doomed_id) == null` before any refusal cell trusts a dead id.
+
+Binding-side refusals and gates
+-------------------------------
+`godot.scripting.AnimationNodeChildren` (binding/src/nativeMain/kotlin/godot/scripting/AnimationNodeChildren.kt) is a
+`List<Child(name: String, nodeId: Long)>` — deliberately a list, because the engine's reader is an *ordered* walk and
+because GDScript cannot express a repeated key while Kotlin can, which is what gives the writer something to refuse.
+`binding/src/nativeMain/kotlin/godot/binding/AnimationNodeChildMarshalling.kt` refuses the four naming rules and the
+three value shapes, each refusal named; the answer is published as
+`GDEXTENSION_CALL_ERROR_INVALID_METHOD` after `container_fail` is counted (`readDictionary`,
+binding/src/nativeMain/kotlin/godot/binding/GodotContainers.kt:1613-1652 — text keys required, INT values, insertion
+order preserved; `longMapArg` at KotlinScriptMethods.kt:1316-1317 for the GDScript-side twin).
+Analyzer gate: binding/script-tables.gradle.kts:6973-6983 (type-triggered; argument → refuse, return → must be exactly
+`AnimationNode._get_child_nodes()`, no arguments, not `@Signal`/`@Rpc`), with the boundary type declared at :403 and
+excluded from vararg elements at :749. `dev.py` registrations: PROBES (:9441), RELEASE_ERROR_LINES (:9721), run_scene
+(:11308), three `CASE_REFUSALS` (`animation-node-children-as-argument` → "AnimationNodeChildren is a return type only";
+`animation-node-children-on-blend-tree` and `animation-node-children-renamed` → "AnimationNodeChildren requires
+AnimationNode._get_child_nodes()") and `CASE_ACCEPTED_ANIMATION_NODE_CHILDREN` (:3162, expected
+`TmpAcceptedAnimationNodeChildren(2 methods, 0 properties)`, added to the collection loop at :3778) — the positive
+control deliberately defines `_get_parameter_list` and `_get_child_nodes` in the **same** class, because one rebuild
+asks both (:857 and :840) and two independently keyed rules must both hold in one generator run.
+
+Corrections applied to P5-347a in the same commit
+-------------------------------------------------
+`_get_parameter_list` is asked **twice** per rebuild (:840 and :903), so in `animation_node_virtuals_probe`:
+  * `refused_5_ran`'s `list` expectation 1 → 2;
+  * `refused_5_type`'s `container_fail` delta 1 → 2 (an answer-boundary refusal counts once per ask);
+  * `asked_once`'s `list` expectation 1 → 2, with the message rewritten to cite both lines;
+  * the mode-5 paragraph and the `_get_parameter_list` header bullet now state that defaults and read-only are asked
+    once *ever* while the list is asked twice — the asymmetry the `asked_counts` cell already reads as
+    `def=4 ro=8 list=2`.
+These were committed but never run, so they were predictions that disagreed with the engine's own source rather than
+measurements that needed re-basing.
+
+Deferred to the first real run (do not claim any of it green)
+-------------------------------------------------------------
+1. `parity/api_virtual_census.py --write`: 162 answered → 166+, including the corrected `_get_child_by_name` verdict
+   above and the double-ask / three-sweep facts.
+2. Red→green for the thirteen accumulated code-only rounds (P5-337, P5-338, P5-339×2, P5-341, P5-342, P5-343, P5-344,
+   P5-345, P5-346a, P5-346b, P5-347a, P5-347b), then `dev.py check --headless` and `dev.py verify-virtual-census`.
+   Nothing enters `docs/COMPLETED_CAPABILITIES.md` or a matrix acceptance column before that.
+3. The `error_lines=0` gate is a *prediction*: the four `CONNECT_REFERENCE_COUNTED` connections
+   `AnimationRootNode::_add_node` (:606-609) now attach to every node the script **named**, so a signal route our
+   method table interferes with would surface here as an engine line. Record what was measured; do not edit the scene
+   to hide it.
+4. SkeletonModifier3D (`scene/animation/skeleton_modifier_3d.h:101` `_skeleton_changed`, :102 `_validate_bone_names`,
+   :111 `_process_modification_with_delta`, :113 `_process_modification` under `#ifndef DISABLE_DEPRECATED` :112;
+   binds :171/:173/:176/:177; wrappers :77/:81 from `_update_skeleton` :68/:71; `process_modification()` :126-132
+   requires `is_inside_tree() && active`; drive sites scene/3d/skeleton_3d.cpp:1257 and :1271) and `Logger`
+   (`CoreBind::Logger`; `add_logger` on a duplicate prints an engine ERROR, so `remove_logger` must run first to keep
+   `error_lines=0`). Then `VideoStream`/`VideoStreamPlayback`, `MainLoop._finalize`
+   (core/os/main_loop.h:42-45, main_loop.cpp:74). `MovieWriter` is likely undrivable; the Audio*/mix-server families
+   stay deferred pending a thread-ownership analysis.

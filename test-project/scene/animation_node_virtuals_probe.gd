@@ -4,10 +4,14 @@ extends Node
 # Nothing here reads a script directly: every cell is an observation of an `AnimationTree` hub, because the hub is the
 # only product caller of this family in the pinned tree.
 #  * `_get_parameter_list` — asked at scene/animation/animation_tree.cpp:46 while the hub builds its parameter paths
-#    (:841-852). The engine then *always* appends `current_length`/`current_position`/`current_delta` (:54-56), so a
-#    script's records are a prefix of `parameters/custom/…`, never the whole of it. `class_name`, `hint` and
-#    `hint_string` are echoed by `PropertyInfo::from_dict` (core/object/property_info.cpp:50-72) and read back out of
-#    `tree.get_property_list()`, which is what makes the six-key round trip visible rather than assumed.
+#    (:841-852), and asked a *second* time per rebuild by `_update_properties`' instance loop (:898-917), which re-reads
+#    the list of every instance to bind its slots. The engine then *always* appends `current_length`/
+#    `current_position`/`current_delta` (:54-56), so a script's records are a prefix of `parameters/custom/…`, never the
+#    whole of it. `class_name`, `hint` and `hint_string` are echoed by `PropertyInfo::from_dict`
+#    (core/object/property_info.cpp:50-72) and read back out of `tree.get_property_list()`, which is what makes the
+#    six-key round trip visible rather than assumed. The defaults and read-only virtuals do *not* double, because the
+#    second pass finds `property_map.getptr(key)` already inserted (:845, :907) — the asymmetry the `asked_counts` cell
+#    reads as `def=4 ro=8 list=2`.
 #  * `_get_parameter_default_value` — asked at :67, after the engine has already answered `current_length`/
 #    `current_position`/`current_delta` with `0.0` (:61-63) and `observer` with an empty `Ref<AnimationNodeObserver>()`
 #    (:64-66). Both channels record the names they were asked about, and the expected log *omits* those four — the
@@ -30,7 +34,8 @@ extends Node
 # fourth — `type` out of range — is never fed to GDScript, because `Variant::Type(int(p_dict["type"]))`
 # (core/object/property_info.cpp:51) is an unchecked cast into arrays sized by `VARIANT_MAX`
 # (core/variant/variant.h:273) and this round has no business provoking undefined behaviour to make a point; its cell is
-# that the refusal happens *before* any Variant is built, counted once in the ledger, with the user's method having run.
+# that the refusal happens *before* any Variant is built, counted in the ledger once per ask — so twice per rebuild,
+# which is the same number `list=` carries — with the user's method having run.
 # The tree is never activated and `callback_mode_process` stays MANUAL: the hub's map is built by `_set`/`_get`/
 # `_get_property_list` themselves (:1060-1116), so no mixer processing — and no parameter validation — has to run, which
 # is also why this probe expects no engine error lines. A refused or unknown write prints nothing (`AnimationTree::_set`
@@ -265,7 +270,8 @@ func _negative_cells() -> String:
 
 # ---- the refusal half --------------------------------------------------------------------------------------------------
 # Each refusal mode breaks the answer in one of the four ways the writer refuses. Kotlin: the whole answer is dropped,
-# counted once in the ledger, answered to the engine as an invalid call, and the hub is left with the engine's own three
+# counted twice in the ledger (once per ask, and one rebuild asks twice), answered to the engine as an invalid call, and
+# the hub is left with the engine's own three
 # records — while the user's method *did* run. GDScript has no writer, so its hub carries the bad record; mode 5 is
 # Kotlin-only for the reason in the header.
 func _refusal_cells() -> String:
@@ -278,7 +284,9 @@ func _refusal_cells() -> String:
 		var after := _probe()
 		var observed_gd := _observe(_rig(gd, true), gd, true)
 		var only_timing := _token(observed_kt, "listed=") == ",".join(TIMING)
-		_check(only_timing and _delta(before, after, "container_fail=") == 1, "refused_%d" % mode,
+		# One rebuild asks a reached node for its list twice — once in the sweep that keys the paths (:840) and once in
+		# `_update_properties`' instance loop that binds the slots (:903) — so the answer is built, and refused, twice.
+		_check(only_timing and _delta(before, after, "container_fail=") == 2, "refused_%d" % mode,
 			"mode %d did not refuse the whole answer: %s delta=%d"
 				% [mode, observed_kt, _delta(before, after, "container_fail=")])
 		# The refusal is on the way the answer is built, not on the way the call arrived: the engine asked with no
@@ -290,8 +298,8 @@ func _refusal_cells() -> String:
 		for key in ["err_invalid_argument=", "err_invalid_method=", "dispatch_error="]:
 			_check(_delta(before, after, key) == 0, "refused_%d_no_%s" % [mode, key.trim_suffix("=")],
 					"an answer-boundary refusal is not a %s: %s -> %s" % [key, before, after])
-		_check(_value(_tail(str(kt.call("kotlin_state"))), "list=") == 1, "refused_%d_ran" % mode,
-			"the refusal is at the answer boundary, so the user's method still ran: %s"
+		_check(_value(_tail(str(kt.call("kotlin_state"))), "list=") == 2, "refused_%d_ran" % mode,
+			"the refusal is at the answer boundary, so the user's method still ran, twice per rebuild: %s"
 				% _tail(str(kt.call("kotlin_state"))))
 		# The bad record is appended to the script's own array, so the hub lists it after the answered names and before
 		# the three the engine appends (:54-56) — not at the end of the list.
@@ -306,7 +314,7 @@ func _refusal_cells() -> String:
 	var observed_wide := _observe(_rig(wide, true), wide, true)
 	var after_wide := _probe()
 	_check(_token(observed_wide, "listed=") == ",".join(TIMING)
-		and _delta(before_wide, after_wide, "container_fail=") == 1, "refused_5_type",
+		and _delta(before_wide, after_wide, "container_fail=") == 2, "refused_5_type",
 		"an out-of-range `type` has to be refused before a Variant is built: %s delta=%d"
 			% [observed_wide, _delta(before_wide, after_wide, "container_fail=")])
 	parts.push_back("m5=%s" % _token(observed_wide, "listed="))
@@ -334,8 +342,10 @@ func _asked_cells() -> String:
 	_check(_value(state_kt, "def=") == 4 and _value(state_kt, "ro=") == 8, "asked_counts",
 		"one virtual is asked per default the hub does not already have, the other per parameter it lists: %s"
 			% state_kt)
-	_check(_value(state_kt, "list=") == 1, "asked_once",
-		"the hub caches its map until something dirties it, so one rebuild asks for the list once: %s" % state_kt)
+	_check(_value(state_kt, "list=") == 2, "asked_once",
+		"the hub caches its map until something dirties it, so one rebuild asks for the list exactly twice: once in "
+			+ "_update_properties_for_node (animation_tree.cpp:840) and once in _update_properties' instance loop (:903): "
+			+ "%s" % state_kt)
 	return "asked=%s" % state_kt
 
 

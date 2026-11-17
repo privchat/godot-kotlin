@@ -2044,6 +2044,36 @@ internal class ScriptCallFrame(
         returnContainer(CValue.Items(items, elementBuiltin = GDEXTENSION_VARIANT_TYPE_DICTIONARY.toLong()))
     }
 
+    /**
+     * P5-347b — a declared `AnimationNodeChildren` return: the key/value pairs the engine walks with
+     * `Dictionary cn; GDVIRTUAL_CALL(_get_child_nodes, cn)`
+     * ([scene/animation/animation_tree.cpp:96-105](file:///Users/brian/projects/MMORPG/godot/scene/animation/animation_tree.cpp#L96);
+     * see [animationNodeChildEntries] for the four rules and the line each comes from).
+     *
+     * An **untyped** `Dictionary`, deliberately: the engine's own reader only ever asks the pairs, and GDScript's
+     * literal `{alpha: node}` is untyped too, so a typed answer would be one more thing the two channels could
+     * disagree about for no engine-visible gain — unlike [returnPackedStringRows], where the engine's caller reads
+     * `Array[PackedStringArray]` and a plain `Array` would not convert.
+     *
+     * The refusal follows [returnAnimationNodeParameters], not [returnAudioStreamParameters]. The engine's `if` at :98
+     * treats a *failed* call as "this node has no children" and pushes nothing, which is the same shape of hub as an
+     * empty dictionary the script genuinely answered — so publishing empty would turn "the answer was unusable" into
+     * "the script said nothing", and on this virtual there is no later consequence (a leaf) that would make the two
+     * distinguishable. `container_fail` plus `GDEXTENSION_CALL_ERROR_INVALID_METHOD` keeps them two facts; the ledger
+     * does not open `err_invalid_argument` here (that is [invalidArgument]'s, for an argument that would not convert)
+     * and `ok(rError)` at the bottom of [returnContainer] is never reached, so the error code stays the one written.
+     */
+    fun returnAnimationNodeChildren(value: godot.scripting.AnimationNodeChildren) {
+        val entries = animationNodeChildEntries(value)
+        if (entries == null) {
+            KotlinScriptType.count("container_fail")
+            variantWriteNil(rReturn)
+            rError?.pointed?.error = GDEXTENSION_CALL_ERROR_INVALID_METHOD
+            return
+        }
+        returnContainer(CValue.Entries(entries))
+    }
+
     /** Color transitions for one line. Refuse invalid columns before constructing any Variant. */
     fun returnSyntaxHighlighting(value: godot.scripting.SyntaxHighlighting) {
         if (value.colors.keys.any { it < 0 }) {

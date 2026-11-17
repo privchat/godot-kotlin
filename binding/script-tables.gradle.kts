@@ -391,6 +391,16 @@ val engineTypes = mapOf(
     // `StringName` and answer a bool or a Variant — so there is no argument reader to mount, and an Inspector has
     // nothing to edit on a record whose default comes from a *different* virtual.
     "AnimationNodeParameters" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "", "returnAnimationNodeParameters", false),
+    // P5-347b — `AnimationNode._get_child_nodes`'s child table: the pairs `AnimationNode::get_child_nodes` walks out of
+    // a `Dictionary` (scene/animation/animation_tree.cpp:96-105) and the hub then recurses through, one path segment
+    // per pair (:865-867). Return only, for the same reason as the record above and a stronger one: the C++ virtual is
+    // not `bind_method`-ed at all — the only `_get_child_nodes` name in `_bind_methods` is the `GDVIRTUAL_BIND` at :578
+    // — so nothing in this family could hand a script an array of these pairs to read, and the one child-list that *is*
+    // exposed to scripts, `AnimationNodeBlendTree.get_node_list` (scene/animation/animation_blend_tree.cpp:1958),
+    // answers `Array[StringName]`: the names without the nodes, which is a different question. Not exportable: an
+    // Inspector cannot edit a tree through a record of instance ids, and the value an editor would set is the node
+    // itself, which the blend tree's own `node` property already is.
+    "AnimationNodeChildren" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "", "returnAnimationNodeChildren", false),
     "GltfNodeJson" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "gltfNodeJsonArg", "", false),
     "FileSystemMenuContext" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "fileSystemMenuContextArg", "", false),
     "Map<String, Long>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "longMapArg", "returnLongMap", true),
@@ -736,6 +746,7 @@ fun varargElementSpelling(type: String): String = when {
 fun isVarargElement(type: String): Boolean =
     type in varargElementTypes || isObjectVarargElement(type) ||
         (!type.endsWith("?") && type != "Any" && type != "AudioStreamParameters" && type != "AnimationNodeParameters" &&
+            type != "AnimationNodeChildren" &&
             type != "GltfNodeJson" && type != "FileSystemMenuContext" && type !in scriptEngineEnums &&
             !isUnsignedInteger(type) && boundaryType(type) != null)
 
@@ -6935,6 +6946,39 @@ fun buildScript(file: FileShape, chain: Chain, report: GeneratorReport): ParsedS
                         method.arguments.isNotEmpty() || signaled || rpcAnnotation != null)
                 ) {
                     body.failAt(parsed.nameToken, "AnimationNodeParameters requires AnimationNode._get_parameter_list()")
+                    return null
+                }
+                // P5-347b — `AnimationNodeChildren` names the engine's
+                // `GDVIRTUAL0RC(Dictionary, _get_child_nodes)` (scene/animation/animation_tree.h:192, bound at
+                // scene/animation/animation_tree.cpp:578, asked at :98 from the C++ virtual the hub calls at :857), and
+                // the writer mounted for it builds the pairs that reader walks. The rule keeps the two-part shape of the
+                // one above, with the opposite reason in each half:
+                //  * the argument trigger refuses because no reader is mounted — and here that is the engine's doing, not
+                //    this binding's: `AnimationNode::get_child_nodes` is not `bind_method`-ed anywhere, the only
+                //    `_get_child_nodes` name in `_bind_methods` is the `GDVIRTUAL_BIND`, and the one child list scripts
+                //    can call (`AnimationNodeBlendTree.get_node_list`,
+                //    scene/animation/animation_blend_tree.cpp:1958) answers `Array[StringName]` — the names without the
+                //    nodes, which is not a value this record can be read back from;
+                //  * the return trigger demands name, chain and arity. The name is unambiguous this time: the other
+                //    `_get_child_nodes` in the tree is a C++ template over `Node` children
+                //    (editor/scene/3d/node_3d_editor_plugin.cpp:2138) with nothing to do with animation. What the chain
+                //    test is for is the four classes that **shadow** the virtual in C++ — `AnimationNodeBlendTree`
+                //    (:1584), `AnimationNodeStateMachine` (animation_node_state_machine.cpp:1390),
+                //    `AnimationNodeBlendSpace1D` (:153) and `AnimationNodeBlendSpace2D` (animation_blend_space_2d.cpp:59)
+                //    each override `get_child_nodes` without chaining to the base, so a script hung on one of them
+                //    publishes a method the hub can never reach. Requiring `AnimationNode` keeps the spelling to the
+                //    class this round actually drove; a subclass that does *not* override (an `AnimationNodeOneShot`
+                //    script, say) would be asked by the engine too, and is deliberately not accepted until a driver has
+                //    shown it.
+                if (method.arguments.any { it.type == "AnimationNodeChildren" }) {
+                    body.failAt(parsed.nameToken, "AnimationNodeChildren is a return type only")
+                    return null
+                }
+                if (method.returnType == "AnimationNodeChildren" &&
+                    (chain.baseType != "AnimationNode" || method.name != "_get_child_nodes" ||
+                        method.arguments.isNotEmpty() || signaled || rpcAnnotation != null)
+                ) {
+                    body.failAt(parsed.nameToken, "AnimationNodeChildren requires AnimationNode._get_child_nodes()")
                     return null
                 }
                 annotations.firstOrNull { it.name == "Rpc" }?.let { rpcAnnotation ->
