@@ -1,0 +1,136 @@
+P5-348b — the census read `#ifndef` as `#if`, and six live call sites paid for it
+================================================================================
+
+Round label: 本轮只写代码（普查本身是纯 python 静态扫描，已实跑；引擎仍未构建、未实跑）。
+Branch: main, on top of 36e0a4ce (P5-347b). Engine source read-only at ../godot, pinned
+c51ff06e8836a70ea905701c081bf94124dcd6ce (Godot 4.8-beta3), git-clean.
+
+
+Why this round exists
+---------------------
+
+P5-348 (registered by P5-347b) is about a census citation naming the wrong *class*. This is a second, unrelated
+defect in the same report, found while gathering the SkeletonModifier3D facts for P5-349: the census demoted
+`SkeletonModifier3D._process_modification` out of the product bucket with the reason
+
+    scene/3d/skeleton_modifier_3d.cpp:139 sits under `#if DISABLE_DEPRECATED`
+
+The engine line above that `GDVIRTUAL_CALL` reads `#ifndef DISABLE_DEPRECATED`. Dropping the `n` inverts the
+condition, and the demotion rule was "any non-empty guard moves the row out of `engine-calls-it`", so a branch that
+*every* ordinary build compiles in was scored as one that needs "a matching binary".
+
+
+Engine evidence for the direction
+---------------------------------
+
+| Line                                        | What it says                                                   |
+|---------------------------------------------|----------------------------------------------------------------|
+| `SConstruct:190`                            | `opts.Add(BoolVariable("deprecated", "Enable compatibility code for deprecated and removed features", True))` — the flag is on by default |
+| `SConstruct:608-609`                        | `if not env["deprecated"]: env.Append(CPPDEFINES=["DISABLE_DEPRECATED"])` — the macro only exists when the flag is off |
+| `.github/workflows/linux_builds.yml:105-118`| the one CI job that passes `deprecated=no` is "Minimal template (target=template_release, everything disabled)" |
+| guard shapes in the pinned tree             | `#ifndef DISABLE_DEPRECATED` **866** sites, `#ifndef DISABLE_DEPRECATED // Used before 4.3.` **6**, `#if !defined(DISABLE_DEPRECATED) && !defined(PHYSICS_3D_DISABLED)` **6**, `#if defined(MODULE_MSDFGEN_ENABLED) && !defined(DISABLE_DEPRECATED)` **2**, `#if defined(TOOLS_ENABLED) && !defined(DISABLE_DEPRECATED)` **1**, against only **9** `#ifdef DISABLE_DEPRECATED` |
+
+So the negative shape is the norm and the positive shape is the exception: reading the two alike was not a rare
+misparse, it was a systematic inversion.
+
+
+The six rows the inversion moved
+--------------------------------
+
+Each site was re-read from the pinned tree, and its enclosing directive found by walking the file's `#if*` stack:
+
+| Member                                  | `GDVIRTUAL_CALL` site                                  | Directive    | Directive text                  |
+|-----------------------------------------|--------------------------------------------------------|--------------|---------------------------------|
+| `SkeletonModifier3D._process_modification`      | `scene/3d/skeleton_modifier_3d.cpp:139`                | `:138`       | `#ifndef DISABLE_DEPRECATED`    |
+| `TextServerExtension._format_number`            | `servers/text/text_server_extension.cpp:1732`          | `:1729`      | `#ifndef DISABLE_DEPRECATED`    |
+| `TextServerExtension._parse_number`             | `servers/text/text_server_extension.cpp:1740`          | `:1729`      | `#ifndef DISABLE_DEPRECATED`    |
+| `TextServerExtension._percent_sign`             | `servers/text/text_server_extension.cpp:1748`          | `:1729`      | `#ifndef DISABLE_DEPRECATED`    |
+| `XRInterfaceExtension._get_projection_for_view` | `servers/xr/xr_interface_extension.cpp:254`            | `:243`       | `#ifndef DISABLE_DEPRECATED`    |
+| `XRInterfaceExtension._get_transform_for_view`  | `servers/xr/xr_interface_extension.cpp:246`            | `:243`       | `#ifndef DISABLE_DEPRECATED`    |
+
+Three more rows (`EditorContextMenuPlugin._popup_menu`, `EditorDock._update_layout`, `EditorPlugin._has_main_screen`)
+recorded the same guard in `callerGuards` but were demoted for their area (`editor/…`), which is still correct; only
+their guard text re-renders.
+
+
+What changed
+------------
+
+`parity/api_virtual_census.py`
+  * `guard_clause(kind, condition)` renders one directive with its sense: `#ifdef M` → `defined(M)`, `#ifndef M` →
+    `!defined(M)`, `#if C` → `C`, `#elif C` → `C (elif)`, `#else` → `(else)`. `scan_lines` keeps the opener line
+    numbers next to each clause and yields them as a ninth element, so a `#elif` cites its own line rather than the
+    `#if` it replaced.
+  * Call sites carry `guardAt`; `product_site` cites the directive lines inside the `why` and puts `guard`/`guardAt`
+    in the row's evidence, next to the `holder`/`hintAt` pair P5-346 introduced.
+  * `PRODUCT_ON_DEFAULT_MACROS` = {`DISABLE_DEPRECATED`} and `guard_opens_in_product()`: a stack demotes only when some
+    clause is not a negative test of a default-off macro. `DEBUG_ENABLED` is deliberately not listed — a
+    `target=template_release` product does not define it, so code behind it genuinely needs a matching binary. A mixed
+    clause such as `defined(MODULE_MSDFGEN_ENABLED) && !defined(DISABLE_DEPRECATED)`
+    (`modules/text_server_adv/text_server_adv.cpp:8494`) still demotes, because the module test is not one this file
+    can call ordinary.
+  * Bucket wording in the module docstring now says "a preprocessor guard a default build leaves off".
+
+`dev.py`
+  * `VIRTUAL_CENSUS_BASELINE`: `engine-calls-it` 557 → **563**, `engine-calls-it-editor-or-module-only` 301 → **295**,
+    `productReachableDistinctNames` 489 → **495**; `denominator` 1114, `bound-not-called` 254 and
+    `triggerableDistinctNames` 764 unchanged. The six names moved between two `names[...]` lists in
+    `logs/development/api-virtual-census.json`, which was regenerated by `--write`.
+  * `DEFAULT_ON_GUARD_CLAUSES` + `directive_clause()`: an independent renderer for one `#if*` line, written from the
+    engine's spelling rather than by importing the census module — the row records what the census thought the line
+    means, and this says what the line says.
+  * `virtual_census_problems()`: a guard citation must point at conditional directives, one per clause, each rendering
+    to the clause recorded; and a row may not be demoted by clauses that are all default-on.
+  * Three injected mutations plus one control (below).
+
+
+Run
+---
+
+`python3 parity/api_virtual_census.py` (dry run) and `--write`, then `verify_virtual_census()` executed in full
+in-process via `importlib` — the gate re-runs `--write` itself, re-reads every cited line from the engine, and runs
+its mutations:
+
+    verify-virtual-census: 1114 skipped virtual(s) placed by c51ff06e8 in 1114 rows; bound-not-called=254,
+      engine-calls-it=563, engine-calls-it-editor-hint-only=2, engine-calls-it-editor-or-module-only=295;
+      764 distinct names, 495 of them reachable from a product, 169 answered by a probe
+    verify-virtual-census/caller-not-a-call: caught — AStar2D._compute_cost: scene/main/node.cpp:1 is not a call site for it
+    verify-virtual-census/caller-missing: caught — cited callers missing from …/godot: scene/main/not_a_file.cpp:1
+    verify-virtual-census/flag-line-not-the-flag: caught — Container._get_allowed_size_flags_horizontal: scene/gui/control.cpp:647 is not an `is_editor_hint()` branch
+    verify-virtual-census/caller-not-the-holder: caught — Container._get_allowed_size_flags_horizontal: scene/main/node.cpp:1 does not call Container::get_allowed_size_flags_horizontal
+    verify-virtual-census/flag-bucket-without-a-branch: caught — Container._get_allowed_size_flags_horizontal: the runtime-flag bucket needs a line that reads `is_editor_hint()`
+    verify-virtual-census/guard-demoting-a-live-branch: caught — AnimationNode._get_caption: demoted by `#if !defined(DISABLE_DEPRECATED)`, which every default product build compiles in
+    verify-virtual-census/guard-line-not-a-directive: caught — AnimationNode._get_caption: scene/3d/skeleton_modifier_3d.cpp:139 is not a `#if`-style directive
+    verify-virtual-census/guard-clause-not-the-line: caught — AnimationNode._get_caption: scene/3d/skeleton_modifier_3d.cpp:138 reads !defined(DISABLE_DEPRECATED) but the row records `DISABLE_DEPRECATED`
+    verify-virtual-census/guard-control: scene/animation/animation_tree.cpp:519 cites itself as `defined(TOOLS_ENABLED)` and stays demoted
+    verify-virtual-census/split-moved: caught — the split moved: {… 'engine-calls-it': 562 …}
+
+`verify_virtual_census()` prints no success banner: each line above is one it prints on the way, and any refusal raises.
+The `VERIFY-CENSUS-OK` marker at the end of the shell run came from the runner's own `print`, not from the gate. The
+function ends by rewriting `logs/development/virtual-census-evidence.json` with the new bucket counts and the per-row
+demotion reasons — which is how the six rows disappear from that file's `demoted` list.
+
+The three guard mutations and the control inject a `notProductBecause` entry over real engine lines, because after this
+fix **no row in the pinned tree is demoted by a guard at all** — the last six became product call sites. The control is
+what keeps those refusals honest: `#ifdef TOOLS_ENABLED` at `scene/animation/animation_tree.cpp:519` is a legitimate
+demotion and must produce no problem naming that row.
+
+`docs/api_surface.py` re-run: `docs/API_SURFACE.md:27` recomputed from the JSON (563/2/295/254, 495, 169).
+
+
+What this does NOT claim
+------------------------
+
+  * Nothing was built or executed against a running engine this round. The 563/295/495 figures are static-scan
+    outputs, and the probe-side numbers the same report carries (169 names answered by a probe, 7 more merely named)
+    count `fun _name(`/`func _name(` spellings in probe sources — source facts, not evidence that a probe ran green.
+  * Being in the product bucket is not the same as being answered by a Kotlin script. The six promoted names are now
+    *owed* a driver; `_process_modification` is exactly what P5-349 takes, and `_format_number`/`_parse_number`/
+    `_percent_sign`/`_get_projection_for_view`/`_get_transform_for_view` sit behind a `TextServerExtension`/
+    `XRInterfaceExtension` — classes a script cannot register through this binding, which stays a documented boundary
+    rather than a coverage claim.
+  * The census still attributes member call sites by method name (P5-348, open), still cannot see an early-return
+    guard or a two-line condition (documented in `scan_lines`), and `PRODUCT_ON_DEFAULT_MACROS` holds one macro: a
+    future `#ifndef SOMETHING_ELSE` call site stays demoted until someone cites that flag's default in the build
+    script. Every one of those errors keeps a chain in the bigger bucket rather than promoting it — with the single
+    exception this round closed, where the shape of the bug was the opposite.

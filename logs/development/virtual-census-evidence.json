@@ -4,24 +4,20 @@
  "denominator": 1114,
  "buckets": {
   "bound-not-called": 254,
-  "engine-calls-it": 557,
+  "engine-calls-it": 563,
   "engine-calls-it-editor-hint-only": 2,
-  "engine-calls-it-editor-or-module-only": 301
+  "engine-calls-it-editor-or-module-only": 295
  },
  "triggerableDistinctNames": 764,
- "productReachableDistinctNames": 489,
- "triggerableNamedInAProbe": 173,
- "triggerableOverriddenInAProbe": 162,
+ "productReachableDistinctNames": 495,
+ "triggerableNamedInAProbe": 176,
+ "triggerableOverriddenInAProbe": 169,
  "namedButNotOverriddenInAProbe": [
   "_clear",
   "_create_gizmo",
   "_get_caption",
   "_get_child_by_name",
-  "_get_child_nodes",
   "_get_draw_rect",
-  "_get_parameter_default_value",
-  "_has_filter",
-  "_is_parameter_read_only",
   "_post_process_key_value",
   "_set_blend_shape_name"
  ],
@@ -2264,38 +2260,6 @@
    ]
   },
   {
-   "class": "SkeletonModifier3D",
-   "method": "_process_modification",
-   "bucket": "engine-calls-it-editor-or-module-only",
-   "because": [
-    "scene/3d/skeleton_modifier_3d.cpp:139 sits under `#if DISABLE_DEPRECATED`"
-   ]
-  },
-  {
-   "class": "TextServerExtension",
-   "method": "_format_number",
-   "bucket": "engine-calls-it-editor-or-module-only",
-   "because": [
-    "servers/text/text_server_extension.cpp:1732 sits under `#if DISABLE_DEPRECATED`"
-   ]
-  },
-  {
-   "class": "TextServerExtension",
-   "method": "_parse_number",
-   "bucket": "engine-calls-it-editor-or-module-only",
-   "because": [
-    "servers/text/text_server_extension.cpp:1740 sits under `#if DISABLE_DEPRECATED`"
-   ]
-  },
-  {
-   "class": "TextServerExtension",
-   "method": "_percent_sign",
-   "bucket": "engine-calls-it-editor-or-module-only",
-   "because": [
-    "servers/text/text_server_extension.cpp:1748 sits under `#if DISABLE_DEPRECATED`"
-   ]
-  },
-  {
    "class": "TileMap",
    "method": "_tile_data_runtime_update",
    "bucket": "engine-calls-it-editor-or-module-only",
@@ -2500,22 +2464,6 @@
    "bucket": "engine-calls-it-editor-or-module-only",
    "because": [
     "modules/visual_shader/visual_shader.cpp:854 is not compiled into a product"
-   ]
-  },
-  {
-   "class": "XRInterfaceExtension",
-   "method": "_get_projection_for_view",
-   "bucket": "engine-calls-it-editor-or-module-only",
-   "because": [
-    "servers/xr/xr_interface_extension.cpp:254 sits under `#if DISABLE_DEPRECATED`"
-   ]
-  },
-  {
-   "class": "XRInterfaceExtension",
-   "method": "_get_transform_for_view",
-   "bucket": "engine-calls-it-editor-or-module-only",
-   "because": [
-    "servers/xr/xr_interface_extension.cpp:246 sits under `#if DISABLE_DEPRECATED`"
    ]
   }
  ]

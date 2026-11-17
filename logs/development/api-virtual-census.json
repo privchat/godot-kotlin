@@ -14,30 +14,26 @@
  "denominator": 1114,
  "buckets": {
   "bound-not-called": 254,
-  "engine-calls-it": 557,
+  "engine-calls-it": 563,
   "engine-calls-it-editor-hint-only": 2,
-  "engine-calls-it-editor-or-module-only": 301
+  "engine-calls-it-editor-or-module-only": 295
  },
  "boundOutsideDump": 0,
  "boundOutsideDumpNames": [],
  "triggerableDistinctNames": 764,
- "triggerableNamedInAProbe": 173,
- "triggerableOverriddenInAProbe": 162,
+ "triggerableNamedInAProbe": 176,
+ "triggerableOverriddenInAProbe": 169,
  "namedButNotOverriddenInAProbe": [
   "_clear",
   "_create_gizmo",
   "_get_caption",
   "_get_child_by_name",
-  "_get_child_nodes",
   "_get_draw_rect",
-  "_get_parameter_default_value",
-  "_has_filter",
-  "_is_parameter_read_only",
   "_post_process_key_value",
   "_set_blend_shape_name"
  ],
- "productReachableDistinctNames": 489,
- "productReachableOverriddenInAProbe": 100,
+ "productReachableDistinctNames": 495,
+ "productReachableOverriddenInAProbe": 108,
  "names": {
   "engine-calls-it": [
    "_accessibility_get_contextual_info",
@@ -204,6 +200,7 @@
    "_font_set_weight",
    "_font_supported_feature_list",
    "_font_supported_variation_list",
+   "_format_number",
    "_free_rid",
    "_get_aabb",
    "_get_accessibility_configuration_warnings",
@@ -272,6 +269,7 @@
    "_get_play_area_mode",
    "_get_playback_position",
    "_get_plural_message",
+   "_get_projection_for_view",
    "_get_recognized_extensions",
    "_get_remote_sender_id",
    "_get_render_scene_buffers",
@@ -298,6 +296,7 @@
    "_get_tooltip",
    "_get_tooltip_auto_translate_mode_at",
    "_get_tracking_status",
+   "_get_transform_for_view",
    "_get_uniform_buffer",
    "_get_unique_id",
    "_get_velocity_texture",
@@ -355,9 +354,11 @@
    "_name_to_tag",
    "_object_configuration_add",
    "_object_configuration_remove",
+   "_parse_number",
    "_parse_structured_text",
    "_paste",
    "_paste_primary_clipboard",
+   "_percent_sign",
    "_physics_process",
    "_play",
    "_poll",
@@ -368,6 +369,7 @@
    "_pressed",
    "_process",
    "_process_custom_fx",
+   "_process_modification",
    "_process_modification_with_delta",
    "_process_silence",
    "_propagate_input_event",
@@ -584,7 +586,6 @@
    "_export_zip",
    "_export_zip_patch",
    "_fetch",
-   "_format_number",
    "_forward_3d_draw_over_viewport",
    "_forward_3d_force_draw_over_viewport",
    "_forward_3d_gui_input",
@@ -666,7 +667,6 @@
    "_get_preset_name",
    "_get_previous_commits",
    "_get_priority",
-   "_get_projection_for_view",
    "_get_property_count",
    "_get_property_default_index",
    "_get_property_name",
@@ -681,7 +681,6 @@
    "_get_structure_data",
    "_get_subgizmo_transform",
    "_get_supported_languages",
-   "_get_transform_for_view",
    "_get_unsaved_status",
    "_get_vcs_name",
    "_get_viewport_composition_layer_extension_properties",
@@ -742,10 +741,8 @@
    "_parse_group",
    "_parse_image_data",
    "_parse_node_extensions",
-   "_parse_number",
    "_parse_property",
    "_parse_texture_json",
-   "_percent_sign",
    "_poll_export",
    "_popup_menu",
    "_post_import",
@@ -753,7 +750,6 @@
    "_pre_process",
    "_prepare_view_configuration",
    "_print_view_configuration_info",
-   "_process_modification",
    "_pull",
    "_push",
    "_redraw",
@@ -1224,7 +1220,7 @@
    "callerGuards": [],
    "notProductBecause": [],
    "mentionedInAProbe": true,
-   "overriddenInAProbe": false
+   "overriddenInAProbe": true
   },
   {
    "class": "AnimationNode",
@@ -1240,7 +1236,7 @@
    "callerGuards": [],
    "notProductBecause": [],
    "mentionedInAProbe": true,
-   "overriddenInAProbe": false
+   "overriddenInAProbe": true
   },
   {
    "class": "AnimationNode",
@@ -1273,7 +1269,7 @@
    "callerGuards": [],
    "notProductBecause": [],
    "mentionedInAProbe": true,
-   "overriddenInAProbe": false
+   "overriddenInAProbe": true
   },
   {
    "class": "AnimationNode",
@@ -1289,7 +1285,7 @@
    "callerGuards": [],
    "notProductBecause": [],
    "mentionedInAProbe": true,
-   "overriddenInAProbe": false
+   "overriddenInAProbe": true
   },
   {
    "class": "AnimationNode",
@@ -1851,8 +1847,8 @@
    ],
    "callerGuards": [],
    "notProductBecause": [],
-   "mentionedInAProbe": false,
-   "overriddenInAProbe": false
+   "mentionedInAProbe": true,
+   "overriddenInAProbe": true
   },
   {
    "class": "CodeEdit",
@@ -1867,8 +1863,8 @@
    ],
    "callerGuards": [],
    "notProductBecause": [],
-   "mentionedInAProbe": false,
-   "overriddenInAProbe": false
+   "mentionedInAProbe": true,
+   "overriddenInAProbe": true
   },
   {
    "class": "CodeEdit",
@@ -1883,8 +1879,8 @@
    ],
    "callerGuards": [],
    "notProductBecause": [],
-   "mentionedInAProbe": false,
-   "overriddenInAProbe": false
+   "mentionedInAProbe": true,
+   "overriddenInAProbe": true
   },
   {
    "class": "CollisionObject2D",
@@ -2349,7 +2345,7 @@
     "editor"
    ],
    "callerGuards": [
-    "DISABLE_DEPRECATED"
+    "!defined(DISABLE_DEPRECATED)"
    ],
    "notProductBecause": [
     {
@@ -2514,7 +2510,7 @@
     "editor"
    ],
    "callerGuards": [
-    "DISABLE_DEPRECATED"
+    "!defined(DISABLE_DEPRECATED)"
    ],
    "notProductBecause": [
     {
@@ -5452,7 +5448,7 @@
     "editor"
    ],
    "callerGuards": [
-    "DISABLE_DEPRECATED"
+    "!defined(DISABLE_DEPRECATED)"
    ],
    "notProductBecause": [
     {
@@ -12407,7 +12403,7 @@
   {
    "class": "SkeletonModifier3D",
    "method": "_process_modification",
-   "bucket": "engine-calls-it-editor-or-module-only",
+   "bucket": "engine-calls-it",
    "boundBy": "SkeletonModifier3D",
    "callers": [
     "scene/3d/skeleton_modifier_3d.cpp:139"
@@ -12416,14 +12412,9 @@
     "scene"
    ],
    "callerGuards": [
-    "DISABLE_DEPRECATED"
+    "!defined(DISABLE_DEPRECATED)"
    ],
-   "notProductBecause": [
-    {
-     "at": "scene/3d/skeleton_modifier_3d.cpp:139",
-     "why": "scene/3d/skeleton_modifier_3d.cpp:139 sits under `#if DISABLE_DEPRECATED`"
-    }
-   ],
+   "notProductBecause": [],
    "mentionedInAProbe": false,
    "overriddenInAProbe": false
   },
@@ -14942,7 +14933,7 @@
   {
    "class": "TextServerExtension",
    "method": "_format_number",
-   "bucket": "engine-calls-it-editor-or-module-only",
+   "bucket": "engine-calls-it",
    "boundBy": "TextServerExtension",
    "callers": [
     "servers/text/text_server_extension.cpp:1732"
@@ -14951,14 +14942,9 @@
     "servers"
    ],
    "callerGuards": [
-    "DISABLE_DEPRECATED"
+    "!defined(DISABLE_DEPRECATED)"
    ],
-   "notProductBecause": [
-    {
-     "at": "servers/text/text_server_extension.cpp:1732",
-     "why": "servers/text/text_server_extension.cpp:1732 sits under `#if DISABLE_DEPRECATED`"
-    }
-   ],
+   "notProductBecause": [],
    "mentionedInAProbe": false,
    "overriddenInAProbe": false
   },
@@ -15242,7 +15228,7 @@
   {
    "class": "TextServerExtension",
    "method": "_parse_number",
-   "bucket": "engine-calls-it-editor-or-module-only",
+   "bucket": "engine-calls-it",
    "boundBy": "TextServerExtension",
    "callers": [
     "servers/text/text_server_extension.cpp:1740"
@@ -15251,14 +15237,9 @@
     "servers"
    ],
    "callerGuards": [
-    "DISABLE_DEPRECATED"
+    "!defined(DISABLE_DEPRECATED)"
    ],
-   "notProductBecause": [
-    {
-     "at": "servers/text/text_server_extension.cpp:1740",
-     "why": "servers/text/text_server_extension.cpp:1740 sits under `#if DISABLE_DEPRECATED`"
-    }
-   ],
+   "notProductBecause": [],
    "mentionedInAProbe": false,
    "overriddenInAProbe": false
   },
@@ -15281,7 +15262,7 @@
   {
    "class": "TextServerExtension",
    "method": "_percent_sign",
-   "bucket": "engine-calls-it-editor-or-module-only",
+   "bucket": "engine-calls-it",
    "boundBy": "TextServerExtension",
    "callers": [
     "servers/text/text_server_extension.cpp:1748"
@@ -15290,14 +15271,9 @@
     "servers"
    ],
    "callerGuards": [
-    "DISABLE_DEPRECATED"
+    "!defined(DISABLE_DEPRECATED)"
    ],
-   "notProductBecause": [
-    {
-     "at": "servers/text/text_server_extension.cpp:1748",
-     "why": "servers/text/text_server_extension.cpp:1748 sits under `#if DISABLE_DEPRECATED`"
-    }
-   ],
+   "notProductBecause": [],
    "mentionedInAProbe": false,
    "overriddenInAProbe": false
   },
@@ -18567,7 +18543,7 @@
   {
    "class": "XRInterfaceExtension",
    "method": "_get_projection_for_view",
-   "bucket": "engine-calls-it-editor-or-module-only",
+   "bucket": "engine-calls-it",
    "boundBy": "XRInterfaceExtension",
    "callers": [
     "servers/xr/xr_interface_extension.cpp:254"
@@ -18576,14 +18552,9 @@
     "servers"
    ],
    "callerGuards": [
-    "DISABLE_DEPRECATED"
+    "!defined(DISABLE_DEPRECATED)"
    ],
-   "notProductBecause": [
-    {
-     "at": "servers/xr/xr_interface_extension.cpp:254",
-     "why": "servers/xr/xr_interface_extension.cpp:254 sits under `#if DISABLE_DEPRECATED`"
-    }
-   ],
+   "notProductBecause": [],
    "mentionedInAProbe": true,
    "overriddenInAProbe": true
   },
@@ -18672,7 +18643,7 @@
   {
    "class": "XRInterfaceExtension",
    "method": "_get_transform_for_view",
-   "bucket": "engine-calls-it-editor-or-module-only",
+   "bucket": "engine-calls-it",
    "boundBy": "XRInterfaceExtension",
    "callers": [
     "servers/xr/xr_interface_extension.cpp:246"
@@ -18681,14 +18652,9 @@
     "servers"
    ],
    "callerGuards": [
-    "DISABLE_DEPRECATED"
+    "!defined(DISABLE_DEPRECATED)"
    ],
-   "notProductBecause": [
-    {
-     "at": "servers/xr/xr_interface_extension.cpp:246",
-     "why": "servers/xr/xr_interface_extension.cpp:246 sits under `#if DISABLE_DEPRECATED`"
-    }
-   ],
+   "notProductBecause": [],
    "mentionedInAProbe": false,
    "overriddenInAProbe": false
   },

@@ -20,7 +20,10 @@ Buckets for each skipped member (chain resolved through the dump's `inherits`):
                                  runtime flag `Engine::…is_editor_hint()`: the binary is loaded, the branch is not
   engine-calls-it-editor-or-module-only
                                  call sites exist, but all of them sit under `editor/`, `modules/<x>/` or `platform/`
-                                 or inside a preprocessor guard, so only a matching binary asks for the override
+                                 or inside a preprocessor guard a default build leaves off, so only a matching binary
+                                 asks for the override. The guard has to be read with its sense: `#ifndef M` asks for M
+                                 to be *absent*, which is the ordinary build for the macros in
+                                 `PRODUCT_ON_DEFAULT_MACROS` — P5-348b, six live call sites
   bound-not-called               the chain binds it, no call site exists — nothing in this engine tree asks for it
   not-a-script-virtual           the dump calls it virtual yet nothing binds it — the `StyleBox._get_draw_rect` shape
   not-in-the-dump                no call site, no binder, and the dump does not mark the method virtual either — the
@@ -75,6 +78,9 @@ CALL_RE = re.compile(r"\bGDVIRTUAL_CALL\(\s*([A-Za-z_][A-Za-z0-9_]*)")
 OWNER_RE = re.compile(r"^\s*(?:template\s*<[^>]*>\s*)?(?:[A-Za-z_][A-Za-z0-9_]*(?:\s*\*{1,2}\s*|\s+)|const\s+)*"
                       r"([A-Za-z_][A-Za-z0-9_]*)(?:<[^>]*>)?::_bind_methods\s*\(\s*\)")
 GUARD_RE = re.compile(r"^\s*#(ifdef|ifndef|if|elif|else|endif)\b(.*)")
+# How one `#if*` line reads once its directive kind is folded in. `#ifdef`/`#ifndef` name a bare macro and dropping the
+# `n` inverted their sense, which is what P5-348b found: six call sites under `#ifndef DISABLE_DEPRECATED` — code the
+# ordinary build compiles in — were reported as sitting under `#if DISABLE_DEPRECATED` and left the product bucket.
 # The engine's other gate is a runtime flag: `Engine::get_singleton()->is_editor_hint()` (280 sites in the pinned
 # tree, plus one `Engine::is_editor_hint()`) asks the *running binary* whether it is the editor. Code behind it
 # compiles into every product and still never runs in one, which `#if` cannot express.
@@ -94,8 +100,57 @@ BARE_CALL_RE = re.compile(r"\b([A-Za-z_][A-Za-z0-9_]*)\s*\(")
 # Which `#if` takes code out of *every* product. `TOOLS_ENABLED` is the editor's own define. A feature toggle such as
 # `!defined(PHYSICS_2D_DISABLED)` is the opposite: the ordinary build is the one where the code is IN, so a call under
 # it is still a product calling and must keep its chain alive. Only the direct `GDVIRTUAL_CALL` site is held to the
-# stricter question — "is this call compiled into every build" — because that one is a claim about the site itself.
+# stricter question — "is this call compiled into every build" — because that one is a claim about the site itself,
+# and since P5-348b that question is asked of the guard's sense (`guard_opens_in_product`), not of its mere presence.
 EDITOR_GUARD_RE = re.compile(r"\bTOOLS_ENABLED\b|\bEDITOR_MODULES\b|\bMACOS_EDITOR_BUILD\b")
+# Macros whose *absence* is the ordinary build, so `#ifndef`-style code behind them ships in every product. An entry
+# needs a line in the engine's own build script, not a hunch: `DISABLE_DEPRECATED` exists only because SCons'
+# `deprecated` flag defaults to True (`SConstruct:190`) and the macro is written when that flag is off
+# (`SConstruct:608-609`), so the stock editor and both official export templates compile the branch in. `DEBUG_ENABLED`
+# is absent from this map on purpose — `target=template_release` is a shipping product that does not define it, so code
+# behind it really does need "a matching binary".
+PRODUCT_ON_DEFAULT_MACROS = {"DISABLE_DEPRECATED"}
+NEGATED_MACRO_RE = re.compile(r"^!\s*(?:defined\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*\)|([A-Za-z_][A-Za-z0-9_]*))$")
+
+
+def guard_clause(kind: str, condition: str) -> str:
+    """One `#if*` line as a clause that carries its own sense.
+
+    `#ifdef M`/`#ifndef M` name a macro without writing `defined()`, `#if` already spells an expression, and `#else`
+    /`#elif` mean "not what came before", which no single line says outright — those two keep a marker so the gate can
+    still find the directive they came from instead of reading them as a plain condition.
+    """
+    condition = " ".join(condition.split())
+    if kind == "ifdef":
+        return f"defined({condition})"
+    if kind == "ifndef":
+        return f"!defined({condition})"
+    if kind == "else":
+        return "(else)"
+    if kind == "elif":
+        return f"{condition or '1'} (elif)"
+    return condition or "1"
+
+
+def guard_opens_in_product(guard: str) -> bool:
+    """Whether every clause of a rendered `#if` stack holds in the ordinary build, so the code behind it ships.
+
+    Only a negative test of a macro in `PRODUCT_ON_DEFAULT_MACROS` counts, and a stack of several clauses has to
+    qualify clause by clause: `defined(MODULE_MSDFGEN_ENABLED) && !defined(DISABLE_DEPRECATED)`, the shape at
+    `modules/text_server_adv/text_server_adv.cpp:8494`, still needs a module in the build. Anything the renderer
+    marked `(else)`/`(elif)`, or any positive test, stays demoted — withholding the product claim is what this
+    analysis is allowed to do.
+    """
+    if not guard:
+        return True
+    for clause in guard.split(" && "):
+        found = NEGATED_MACRO_RE.match(clause.strip())
+        macro = found and (found.group(1) or found.group(2))
+        if macro not in PRODUCT_ON_DEFAULT_MACROS:
+            return False
+    return True
+
+
 # `fun` and `func` in one pattern: the alternation is tried longest-first by the backtracker, so GDScript's `func`
 # is not read as Kotlin's `fun` glued to a `c`.
 FUN_RE = re.compile(r"\bf(?:un|unc)\s+(_[a-z][a-z0-9_]*)\s*\(")
@@ -142,10 +197,12 @@ def scan_lines(text: str):
     `hint` is true while the file is inside a brace-delimited block whose opening condition called `is_editor_hint()`,
     and `hint_at` is the line number that opened the innermost such block — the evidence a `--write` row can cite.
     `function` is the enclosing `Class::method` once its body has opened, and `guard` is the `#if` stack the line sits
-    under, joined the way `GUARD_RE` always wrote it. Two shapes stay unrecognised on purpose and leave the site in
-    the bigger bucket: an early-return guard (`if (!is_editor_hint()) { return; }`), whose effect the branch's closing
-    brace ends as far as this scan is concerned, and a definition whose signature is wrapped across lines and then
-    meets a `;` inside a parameter list, which clears the pending attribution.
+    under, joined the way `GUARD_RE` always wrote it, with the directive kind folded in so `#ifndef M` reads
+    `!defined(M)` instead of the `M` that P5-348b found it claiming. `guard_at` lists the line numbers those clauses
+    came from, which is what lets the gate read the directives back out of the engine. Two shapes stay unrecognised
+    on purpose and leave the site in the bigger bucket: an early-return guard (`if (!is_editor_hint()) { return; }`),
+    whose effect the branch's closing brace ends as far as this scan is concerned, and a definition whose signature is
+    wrapped across lines and then meets a `;` inside a parameter list, which clears the pending attribution.
     """
     depth, hints, block, pending, function, guards = 0, [], False, None, None, []
     for number, raw in enumerate(text.splitlines(), 1):
@@ -165,16 +222,15 @@ def scan_lines(text: str):
             if kind == "endif":
                 if guards:
                     guards.pop()
-            elif kind == "else":
+            elif kind in ("else", "elif"):
+                # The branch replaces the clause above it and is written on its own line, so the line the gate reads
+                # back has to be this one rather than the `#if` it replaced.
                 if guards:
-                    guards[-1] = f"{guards[-1]} (else)"
-            elif kind == "elif":
-                if guards:
-                    guards[-1] = condition or "1"
+                    guards[-1] = [number, guard_clause(kind, condition)]
             else:
-                guards.append(condition or "1")
+                guards.append([number, guard_clause(kind, condition)])
         yield (number, raw, code, depth, bool(hints), (hints[-1][1] if hints else 0), function,
-               " && ".join(guards))
+               " && ".join(clause for _line, clause in guards), [line for line, _clause in guards])
         after = max(depth + opens - closes, 0)
         # The branch a `}`-led line ends and the branch it starts are siblings at the same depth, so the closing brace
         # retires the scope it was covering: `} else {` after an editor-flag `if` must not mark the else-branch, and
@@ -225,7 +281,7 @@ def scan_engine(engine: Path):
     for path, relative in engine_files(engine):
         text = path.read_text(encoding="utf-8", errors="replace")
         owner = None
-        for number, raw, code, _depth, hint, hint_at, function, guard in scan_lines(text):
+        for number, raw, code, _depth, hint, hint_at, function, guard, guard_at in scan_lines(text):
             if match := OWNER_RE.match(raw):
                 owner = match.group(1)
             elif owner and raw.startswith("}"):
@@ -238,6 +294,7 @@ def scan_engine(engine: Path):
             elif found := CALL_RE.search(code):
                 calls[found.group(1)].append({"at": f"{relative}:{number}", "guard": guard, "hint": hint,
                                               "hintAt": f"{relative}:{hint_at}" if hint else "",
+                                              "guardAt": [f"{relative}:{line}" for line in guard_at],
                                               "fn": function or ""})
     return binds, calls, stray
 
@@ -261,7 +318,7 @@ def scan_members(engine: Path, names):
         return out
     for path, relative in engine_files(engine):
         text = path.read_text(encoding="utf-8", errors="replace")
-        for number, _raw, code, _depth, hint, hint_at, function, guard in scan_lines(text):
+        for number, _raw, code, _depth, hint, hint_at, function, guard, _guard_at in scan_lines(text):
             if not function:
                 continue
             definition = FUNC_RE.match(code)
@@ -400,8 +457,13 @@ def main():
         """
         if site["at"].split("/")[0] in EDITOR_ONLY_AREAS:
             return False, f"{site['at']} is not compiled into a product", {}
-        if site["guard"]:
-            return False, f"{site['at']} sits under `#if {site['guard']}`", {}
+        if site["guard"] and not guard_opens_in_product(site["guard"]):
+            # `guardAt` is part of the claim, not decoration: the gate re-reads each of those directive lines from the
+            # engine and re-renders its sense, which is the check that would have caught `#ifndef DISABLE_DEPRECATED`
+            # being reported as `#if DISABLE_DEPRECATED`.
+            return False, (f"{site['at']} sits under `#if {site['guard']}` "
+                           f"(directives {', '.join(site['guardAt'])})"), \
+                {"guard": site["guard"], "guardAt": site["guardAt"]}
         if site["hint"]:
             # The site itself is inside the branch, so `at` and `hintAt` are the whole claim; there is no caller to
             # cite. A `holder` here would tell the gate to look for a call of it on the `GDVIRTUAL_CALL` line itself.

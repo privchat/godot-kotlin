@@ -3862,15 +3862,46 @@ ENGINE_SOURCE = ROOT.parent / "godot"
 # The split `parity/api_virtual_census.py` computes for the pinned dump. A move here means the engine changed what it
 # asks a script to override, so the work list behind matrix 1.x/5.x has to be re-derived — not silently re-pinned.
 # Both name counts are derived from the engine tree alone: `triggerableDistinctNames` is every name with a call site,
-# `productReachableDistinctNames` is the subset a product-compiled, unguarded, non-`is_editor_hint()` path reaches.
-# Probe-side numbers are deliberately absent — answering another virtual is progress, not a drift to refuse.
+# `productReachableDistinctNames` is the subset with a call site a product-compiled, unguarded, non-`is_editor_hint()`
+# path reaches. Probe-side numbers are deliberately absent — answering another virtual is progress, not a drift to
+# refuse. P5-348b moved the last two: reading a `#ifndef` as an `#if` had demoted six call sites that the ordinary
+# build compiles in (`SkeletonModifier3D._process_modification`, `TextServerExtension._format_number`/`_parse_number`/
+# `_percent_sign`, `XRInterfaceExtension._get_projection_for_view`/`_get_transform_for_view`).
 VIRTUAL_CENSUS_BASELINE = {
     "denominator": 1114,
-    "buckets": {"bound-not-called": 254, "engine-calls-it": 557, "engine-calls-it-editor-hint-only": 2,
-                "engine-calls-it-editor-or-module-only": 301},
+    "buckets": {"bound-not-called": 254, "engine-calls-it": 563, "engine-calls-it-editor-hint-only": 2,
+                "engine-calls-it-editor-or-module-only": 295},
     "triggerableDistinctNames": 764,
-    "productReachableDistinctNames": 489,
+    "productReachableDistinctNames": 495,
 }
+# A `#if` clause every default product build satisfies, so code behind it ships everywhere. `DISABLE_DEPRECATED` is
+# written only when SCons' `deprecated` flag is off, and that flag defaults to True (`SConstruct:190`, define at
+# `SConstruct:608-609`), which is why the six sites above are product call sites. The gate refuses a demotion that
+# cites one, so the sense cannot be dropped again without a red run.
+DEFAULT_ON_GUARD_CLAUSES = {"!defined(DISABLE_DEPRECATED)"}
+DIRECTIVE_RE = re.compile(r"^\s*#\s*(ifdef|ifndef|if|elif|else|endif)\b(.*)$")
+
+
+def directive_clause(raw):
+    """One `#if*` line as the condition it imposes, or `None` when the line is not a conditional directive.
+
+    Written from `parity/api_virtual_census.py`'s `guard_clause` by way of the engine's own spelling rather than by
+    importing it: the row records what the census renderer produced, and this says independently what the same line
+    means. Two readers agreeing is the check; one reader agreeing with itself is not.
+    """
+    found = DIRECTIVE_RE.match(raw)
+    if found is None or found.group(1) == "endif":
+        return None
+    kind, condition = found.group(1), " ".join(found.group(2).split())
+    if kind == "ifdef":
+        return f"defined({condition})"
+    if kind == "ifndef":
+        return f"!defined({condition})"
+    if kind == "else":
+        return "(else)"
+    if kind == "elif":
+        return f"{condition or '1'} (elif)"
+    return condition or "1"
 
 
 def coverage_input_manifest(report):
@@ -5538,6 +5569,25 @@ def virtual_census_problems(census):
             if entry.get("hintAt") and "is_editor_hint" not in engine_line(entry["hintAt"]):
                 problems.append(f"{row['class']}.{row['method']}: {entry['hintAt']} is not an "
                                 "`is_editor_hint()` branch")
+            # P5-348b: a `#if` citation used to be prose nobody re-read, and the renderer had dropped the directive
+            # kind, so six `#ifndef DISABLE_DEPRECATED` sites read as `#if DISABLE_DEPRECATED` and left the product
+            # bucket. Each clause is now tied to the directive line it came from and re-rendered from the engine.
+            if (guard := entry.get("guard")) is not None:
+                clauses = [clause.strip() for clause in guard.split(" && ")]
+                cited = entry.get("guardAt") or []
+                if len(clauses) != len(cited):
+                    problems.append(f"{row['class']}.{row['method']}: the guard `{guard}` has {len(clauses)} "
+                                    f"clause(s) against {len(cited)} directive line(s)")
+                for clause, where in zip(clauses, cited):
+                    rendered = directive_clause(engine_line(where))
+                    if rendered is None:
+                        problems.append(f"{row['class']}.{row['method']}: {where} is not a `#if`-style directive")
+                    elif rendered != clause:
+                        problems.append(f"{row['class']}.{row['method']}: {where} reads {rendered} but the row "
+                                        f"records `{clause}`")
+                if clauses and all(clause in DEFAULT_ON_GUARD_CLAUSES for clause in clauses):
+                    problems.append(f"{row['class']}.{row['method']}: demoted by `#if {guard}`, which every default "
+                                    "product build compiles in")
         if row["bucket"] == "engine-calls-it-editor-hint-only" and \
                 not any(entry.get("hintAt") for entry in row["notProductBecause"]):
             problems.append(f"{row['class']}.{row['method']}: the runtime-flag bucket needs a line that reads "
@@ -5586,6 +5636,24 @@ def verify_virtual_census():
         return {"notProductBecause": [{**entry, **{name: pick(entry) for name, pick in fields.items()}}
                                       if entry.get("hintAt") else entry for entry in row["notProductBecause"]]}
 
+    def with_guard(row, guard, at):
+        """`row` plus one guard-citing demotion over `at`, the directive lines the claim rests on.
+
+        P5-348b's sense fix left no row in this tree demoted by a `#if`, so the branch is driven the same way the
+        runtime-flag branch is: a real engine line and the clause the census would render from it.
+        """
+        site = row["callers"][0]
+        return {"notProductBecause": list(row.get("notProductBecause") or []) +
+                [{"at": site, "guard": guard, "guardAt": list(at),
+                  "why": f"{site} sits under `#if {guard}` (directives {', '.join(at)})"}]}
+
+    # The three guard mutations below and the control after them all hang off one row that has call sites to cite.
+    guarded = next(row for row in census["members"]
+                   if row["bucket"] == "engine-calls-it-editor-or-module-only" and row["callers"])
+    DEPRECATED_OPEN = "scene/3d/skeleton_modifier_3d.cpp:138"  # `#ifndef DISABLE_DEPRECATED`
+    DEPRECATED_CALL = "scene/3d/skeleton_modifier_3d.cpp:139"  # the guarded `GDVIRTUAL_CALL`, ordinary code
+    EDITOR_OPEN = "scene/animation/animation_tree.cpp:519"  # `#ifdef TOOLS_ENABLED`
+
     for step, mutated, needle in (
         # A cited caller that says something else: the row is the whole evidence, so this has to be caught.
         ("caller-not-a-call", copy_of(first, change=lambda row: {"callers": ["scene/main/node.cpp:1"]}),
@@ -5603,11 +5671,32 @@ def verify_virtual_census():
         ("flag-bucket-without-a-branch", copy_of(hinted, change=lambda row: {
             "notProductBecause": [{key: value for key, value in entry.items() if key != "hintAt"}
                                   for entry in row["notProductBecause"]]}), "the runtime-flag bucket needs a line"),
+        # P5-348b is the same argument about the third gate shape, `#if`. Nothing in this tree is demoted by a guard
+        # any more, so each claim below is injected over a real directive line: a branch the ordinary build compiles
+        # in may not move a row, a citation has to point at a directive, and the clause has to be what that line says.
+        ("guard-demoting-a-live-branch", copy_of(guarded, change=lambda row: with_guard(
+            row, "!defined(DISABLE_DEPRECATED)", [DEPRECATED_OPEN])),
+         "demoted by `#if !defined(DISABLE_DEPRECATED)`"),
+        ("guard-line-not-a-directive", copy_of(guarded, change=lambda row: with_guard(
+            row, "!defined(DISABLE_DEPRECATED)", [DEPRECATED_OPEN.replace(":138", ":139")])),
+         "is not a `#if`-style directive"),
+        ("guard-clause-not-the-line", copy_of(guarded, change=lambda row: with_guard(
+            row, "DISABLE_DEPRECATED", [DEPRECATED_OPEN])),
+         "but the row records"),
     ):
         caught = [problem for problem in virtual_census_problems(mutated) if needle in problem]
         if not caught:
             raise RuntimeError(f"verify-virtual-census/{step}: the mutation was not caught")
         print(f"verify-virtual-census/{step}: caught — {caught[0][:150]}")
+    # … and a citation of a guard that really does need a matching build has to pass, or the three refusals above
+    # prove nothing but an appetite for refusing.
+    control = virtual_census_problems(copy_of(guarded, change=lambda row: with_guard(
+        row, "defined(TOOLS_ENABLED)", [EDITOR_OPEN])))
+    named = [problem for problem in control if problem.startswith(f"{guarded['class']}.{guarded['method']}")]
+    if named:
+        raise RuntimeError(f"verify-virtual-census/guard-control: an editor-only `#ifdef` was refused: {named[0]}")
+    print(f"verify-virtual-census/guard-control: {EDITOR_OPEN} cites itself as `defined(TOOLS_ENABLED)` and stays "
+          "demoted, so the guard checks above are not refusing every `#if`")
     # The bucket counts are the work list, so a silent move has to read as a decision rather than a re-pin.
     shifted = {**census, "buckets": {**census["buckets"],
                                      "engine-calls-it": census["buckets"]["engine-calls-it"] - 1}}
