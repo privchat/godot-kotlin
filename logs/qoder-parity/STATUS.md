@@ -3,7 +3,24 @@
 任务书：`docs/QODER_CSH_PARITY_EXECUTION.md`。完成判据：`docs/CSHARP_PARITY_MATRIX.md`。
 本文件是上下文压缩后的续接入口：先读它，再读矩阵与 `TODO.md`，然后继续当前批次，不要重新计划或询问下一步。
 
-## 当前交付（2026-11-17，P5-336 完成，本地提交待做）
+## 当前交付（2026-11-17，本轮：TODO 代码推进批，只写代码未构建）
+
+**本轮范围**：按"把 TODO 都推进开发好，先把代码开发好，先不用编译"推进 **P5-337／P5-338／P5-339／P5-341／P5-342** 六次本地提交（main，未推送）。全批**只落代码**：**未构建、未跑整份 `dev.py check`**，因此各条里凡涉及运行期行为的断言都是**待复验**状态，不是已验收——下一轮真的改绑定源码的批次构建后，须逐条把探针跑红跑绿再进 COMPLETED_CAPABILITIES／矩阵。
+
+- `6c8270c1` **P5-337**：Kotlin 源码查找 worker 扩到 vararg 签名与 `Array<String>` 实参。
+- `16282246` **P5-339**：VCS 适配器的 discard——只重写工作树、且可证明不碰暂存区。
+- `ab58bb67` **P5-339**：提交面板列出 Git 自己拒绝配对的历史。
+- `8e92c454` **P5-338**：调试器列委托字段但**不运行**委托（`by` 非 `lazy` 出 `<delegated value>` 行）。
+- `683d338e` **P5-341**：真实点击内置编辑器 Kotlin 行的断点槽（gutter 六次按下＋三次运行的红绿账）。
+- `0c726ce6` **P5-342**：把覆盖率报告里 **1114** 条 `virtual (an override, not a call)` 跳过按引擎自己的 `GDVIRTUAL_BIND`／`GDVIRTUAL_CALL` 逐条拆成三桶工作清单（**560** 每份产物都有调用方／**300** 只在 `editor/`、`modules/<x>/`、`platform/` 或预处理器保护内／**254** 绑定了但本树无调用方；去重 **764** 名字、**153** 已被现有探针点名），新增 `parity/api_virtual_census.py` 与 `dev.py verify-virtual-census`（门禁把每条引用的 `file:line` 读回引擎复核，另加三条负例）。
+
+**本轮实跑的只有纯 Python、不需要构建／编译器的部分**：`python3 parity/api_virtual_census.py --write`（写 `logs/development/api-virtual-census.json`）与 `python3 dev.py verify-virtual-census`（三桶与三条负例全 `caught`）。绑定／Kotlin／Godot 侧代码一行未构建。
+
+**已知一致性与工作树状态**：`logs/development/api-coverage.json`、`deployment.json`、`build.log` 与 `test-project/scripts/debug_store.kt` 在本轮开始时就是**未提交的工作树改动**（上一批构建／夹具残留），本轮**既未提交也未 `git checkout` 丢弃**——按 STATUS 既有约定，日志 churn 的处置由独立复验方决定。census 对 HEAD 的 beta2 报告与工作树的 beta3 报告各跑一遍，三桶与去重名字**逐项相同**，故 `VIRTUAL_CENSUS_BASELINE` 与磁盘上是哪份报告无关；若按约定把工作树日志回滚到 beta2 那份，`verify-virtual-census` 仍绿，只是重写出的 census JSON 里 `reportApiVersion` 变回 `4.8-beta2`（属预期 churn，不是失败）。
+
+**下一步（不需询问）**：构建一轮，把上面六条的探针与门禁按各自文档记录的判据实跑（红→绿→整份 `check --headless`），再按结果把能力写进 `docs/COMPLETED_CAPABILITIES.md` 与矩阵的验收列；P5-340（真实 C# 对照剩余行）仍需活 mono-editor 会话。
+
+## 当前交付（2026-11-17，P5-336 完成，已提交 `6c185038`）
 
 **P5-336（本批，已完成）**：把引擎 pin 从 4.8-beta2 升级到官方 **4.8-beta3**（引擎提交 `c51ff06e8836a70ea905701c081bf94124dcd6ce`，发布 2026-11-09，用匿名 GitHub API 核实；正式 SHA-256 见 `tools.lock.json` 与 `tools/release-4.8-beta3.json`）。已完成：
 
