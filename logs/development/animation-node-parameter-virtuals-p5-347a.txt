@@ -1,0 +1,279 @@
+P5-347a — the four AnimationNode parameter virtuals, handed back to the AnimationTree that asks them
+================================================================================
+
+THIS ROUND IS CODE ONLY: nothing below was built, deployed, or run. Every number is derived from the pinned engine
+source (Godot 4.8-beta3, `c51ff06e8836a70ea905701c081bf94124dcd6ce`, `tools.lock.json["engine_commit"]`) and from the
+pinned dump (`godot-api/4.8-beta3/extension_api.json`). None of it is a measurement yet. The judgement lines are the
+lines the probe is *expected* to print on the first run; they are written down here so the run is checked against a
+prediction rather than against whatever the engine happens to answer.
+
+Denominator this tranche works inside
+-------------------------------------
+`logs/development/api-coverage.json` skips 1114 members with the reason `virtual (an override, not a call)`. P5-342
+split those by what the engine itself advertises and calls; P5-346a re-cut the result with the runtime
+`is_editor_hint()` guard: 557 reachable in every product, 301 whose callers sit behind `editor/`, `modules/<x>/`,
+`platform/` or a preprocessor guard, 2 in the new `engine-calls-it-editor-hint-only` bucket, 254 bound with no caller in
+the tree. P5-346b took CodeEdit's completion trio out of the 557 bucket. This round takes four more: `AnimationNode`'s
+`_get_parameter_list`, `_get_parameter_default_value`, `_is_parameter_read_only`, `_has_filter` — declared at
+scene/animation/animation_tree.h:193-196, bound at animation_tree.cpp:579, :581, :582 and :585 (the GDVIRTUAL_BIND block
+spans :578-585, so `_has_filter` is the last line of it), and every census row already read
+`engine-calls-it`. None of the four was spelled in an override anywhere before now, and all four rows keep that bucket:
+their caller is the hub, which is product code (`AnimationTree` is a scene node), so nothing here needed an editor.
+
+The five AnimationNode virtuals this round did **not** drive are `_get_child_nodes` (h:192), `_get_child_by_name`
+(h:194), `_process` (h:197), `_get_caption` (h:198) and `_has_filter`'s sibling family; the first two are the next
+tranche (see the last section) and one earlier verdict about `_get_child_by_name` had to be corrected — see below.
+
+Engine entries that do the driving (pinned source)
+--------------------------------------------------
+scene/animation/animation_tree.cpp — `AnimationNode` side:
+  :43-57   `AnimationNode::get_parameter_list(r_list)`: `if (GDVIRTUAL_CALL(_get_parameter_list, parameters))` at :46,
+           then one `r_list->push_back(PropertyInfo::from_dict(d))` per element (:47-51, with
+           `ERR_CONTINUE(d.is_empty())` at :49). The engine then appends `current_length`/`current_position`/
+           `current_delta` itself (:54-56), each `PropertyInfo(Variant::FLOAT, <name>, PROPERTY_HINT_NONE, "",
+           PROPERTY_USAGE_READ_ONLY)`. So a script's records are always a **prefix**, and a refused or absent answer
+           still leaves three parameters behind. That asymmetry is what `listed=` on the unbound twin measures.
+  :59-69   `get_parameter_default_value(p_parameter)`: `Variant ret;` (:60), the timing trio answered `0.0` (:61-63),
+           `observer` answered `Ref<AnimationNodeObserver>()` (:64-66), and only then `GDVIRTUAL_CALL` (:67) — so four
+           names never reach the script. `return ret;` (:68) returns the untouched `ret` when the call fails, which is
+           why a script that answers `null` and a call that fails both store a NIL.
+  :71-82   `is_parameter_read_only(p_parameter)`: `bool ret = false;` then `if (GDVIRTUAL_CALL(...) && ret)` (:73) —
+           only a `true` answer takes over — before the engine's own timing-name `return true` (:77-79). Asked about
+           **every** parameter, which is why `ros=` is 8 names long while `defs=` is 4.
+  :839-866 `_update_properties_for_node()`: asks for the list (:839-840), then per record keys the map at
+           `base_path_str + pname` (:843), evaluates default + read-only **once per key** (:845-850, `param->first =
+           get_parameter_default_value` :848, `param->second = is_parameter_read_only` :849) and pushes the path into
+           `properties` for every record (:853); recurses through `p_node->get_child_nodes(&children)` (:857), skips an
+           empty child name (:861) and builds the child base `base_path_str + E.name + "/"` (:866).
+  :96-98   `AnimationNode::get_child_nodes()` — the wrapper the hub calls at :857; when a script overrides the virtual,
+           the GDVIRTUAL (:98) fills the Dictionary. This is what makes `_get_child_nodes` drivable on the very same rig
+           this round built (P5-347b).
+  :406-410 `AnimationNode::has_filter()`: `bool ret = false; GDVIRTUAL_CALL(_has_filter, ret); return ret;` — assigned
+           unconditionally, so "answered false" and "answered nothing" are the same engine state. `:449-453`
+           `_validate_property` is the consumer: with no filter it zeroes the `usage` of `filter_enabled`/`filters`.
+           Because `convert_property_list` (core/object/property_info.cpp:77+) does no filtering, those two still appear
+           in `get_property_list()` with usage 0 — which is why the driver reads visibility from `usage != 0` and not
+           from presence.
+scene/animation/animation_tree.cpp — `AnimationTree` side:
+  :1060-1091 `_set()`: calls `_update_properties()` first (:1068), then for a known parameter path the guard is
+           `is_inside_tree() && pair->second` → `return false; // Prevent to set property by user.` (:1072-1074) — a
+           plain `false`, not an `ERR_FAIL_*`. `Object::set` (core/object/object.cpp:198-269) then walks past
+           `script_instance->set` (:204-211), `_extension->set` (:213-220), `set_native` (:223) and `_setv` (:258)
+           without ever finding the path, and answers only through `r_valid` (:266-268) — so the refusal is silent and the
+           stored `pair->first` keeps the default the hub put there. Outside the tree the same six writes all land, which
+           is what makes the read-only rule observable only as a pair.
+  :1093-1108 `_get()`: rebuilds, returns `pair->first` for a known path, otherwise falls through to the object's own
+           getter. An unknown path answers through `Object::get` (core/object/object.cpp:271-347), which returns an
+           empty Variant without printing.
+  :1110-1116 `_get_property_list()`: rebuilds and appends the `properties` list — the third entry point, and the one
+           the driver's `listed=`/`types=`/`classes=`/`hints=` read goes through.
+  :1048-1058 `AnimationTree::_validate_property`: returns early unless `Engine::get_singleton()->is_editor_hint()` and
+           only marks `root_node` READ_ONLY — irrelevant to parameter paths, so no editor hint is needed on this route.
+scene/animation/animation_tree.h :66 `AnimationNode : Resource`, :256 `AnimationRootNode : AnimationNode` — a scripted
+`AnimationNode` can therefore only reach the parameter walk as a *child* of a root node, which is why the rig is a
+blend tree with the script node wired to `output` and the prefix is `parameters/custom/`
+(`Animation::PARAMETERS_BASE_PATH`, scene/resources/animation.h:47 + the child name + "/" at :866).
+core/object/property_info.cpp :47-75 `from_dict`, six keys read at :50-72, with `pi.type = Variant::Type(int(p_dict["type"]))`
+at :51 — an unchecked cast into tables sized by `VARIANT_MAX` (core/variant/variant.h:146, e.g.
+`needs_deinit[Variant::VARIANT_MAX]` :273). That single line is the reason the writer has a type-range gate at all.
+core/object/script_language_extension.h :949-958 `ScriptInstanceExtension::callp`: copies the `GDExtensionCallError`
+into the caller's `Callable::CallError` and prints nothing. An answer-side refusal therefore cannot add engine ERROR
+lines; that is the third leg of the `error_lines=0` argument.
+
+The correction this round had to make to an earlier verdict
+-----------------------------------------------------------
+P5-342's census row for `AnimationNode._get_child_by_name` credited only the wrapper `get_child_by_name()`
+(:455-459, GDVIRTUAL :457), and the summary written with it said `find_node_by_path` (:461-475) "has no callers", so the
+virtual was classed as undrivable headless. That claim is wrong, and grepping the callers is what found it:
+`AnimationNodeStateMachine` does not override `find_node_by_path`, so every `find_node_by_path(...)` call inside
+`AnimationNodeStateMachinePlayback` — nine sites, animation_node_state_machine.cpp:208, :412, :444, :467, :535, :543,
+:676, :1024 and :1204 (`_get_parent_state_machine`, whose `root->find_node_by_path(anodesm_path)` is the one the travel
+entry points reach) — runs the base implementation, whose per-hop `ret->get_child_by_name()` (:465) reaches the GDVIRTUAL
+as soon as a hop lands on a scripted node. The other consumer, `AnimationTree::get_animation_node_by_path` (animation_tree.h:542-556),
+is `#if TOOLS_ENABLED` and editor-only. So the row stays in `engine-calls-it` — but with the real chain named, and it is
+**not** undrivable: it needs a state machine, a scripted node registered as a state, and a `travel("stateA/stateB")`
+followed by processed frames, because the playback entry points all require a live `ProcessState`. That is the P5-347b
+route, written down here so the next round does not have to re-derive it. `_get_child_nodes` needs none of that (:857
+asks during the rebuild this round already triggers), so it is the cheaper half of the same family.
+
+Boundary type, writer, and what the writer refuses
+--------------------------------------------------
+`godot.scripting.AnimationNodeParameters` (new) is `Parameter(name: String, type: Long, className: String, hint: Long,
+hintString: String, usage: Long)` — six fields because six keys is what `from_dict` reads, and deliberately **no**
+`default_value`: `AudioStream`'s reader (scene/resources/audio/audio_stream.cpp:319-326, `GDVIRTUAL_CALL` :321,
+`ERR_CONTINUE(!d.has("default_value"))` :323) wants that seventh key inside
+the record, an `AnimationNode` asks for it through its own virtual. Merging the two families into one type would make a
+script look as if it had set a default it never did — and would silently skip the virtual that owns it.
+
+`godot/binding/AnimationNodeParameterMarshalling.kt` (new) builds `CValue.Entries` records, always all six keys, and
+returns `null` — refusing the whole answer — for an empty name, a name containing `/`, a repeated name, or a `type`
+outside `0..GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR4_ARRAY`. The upper bound comes from the interface enum this binding
+already knows by name, so a pinned-version bump that adds a type widens the gate by itself rather than silently
+truncating it.
+
+`KotlinScriptMethods.returnAnimationNodeParameters` (:2036-2045) is the mount, and its refusal policy follows
+`returnCodeCompletionOptions` (P5-346b), **not** `returnAudioStreamParameters` (:1995-1999, which publishes an empty
+list): an empty list here is an answer the script never gave, and the engine cannot tell it apart from a script that
+named nothing. Refusing publishes NIL with `GDEXTENSION_CALL_ERROR_INVALID_METHOD` and counts `container_fail`.
+
+The ledger finding, which is also a probe fix: this round first asserted the refusal in `err_invalid_argument`, which
+is wrong and cannot ever move. `err_invalid_argument`/`dispatch_error` are counted **only** by `invalidArgument()`
+(KotlinScriptMethods.kt:2278-2287, i.e. when reading an *incoming* argument fails) and `err_invalid_method`/
+`dispatch_error` **only** by `invalidMethod()` (KotlinScript.kt:1953-1956, a method the script does not have).
+`_get_parameter_list` is `GDVIRTUAL0RC` — asked with zero arguments (animation_tree.cpp:46) — so nothing can fail to
+convert on the way in. The cell now asserts `container_fail` +1 **and** deltas of 0 for
+`err_invalid_argument`/`err_invalid_method`/`dispatch_error`, which is what makes "the answer was unusable" a different
+fact from "the call could not be routed" instead of two names for the same thing. P5-346b's analogous cell is legitimately
+on `err_invalid_argument`, because there the refusal happens while reading the `candidates` argument.
+
+Analyzer gate
+-------------
+`binding/script-tables.gradle.kts:6909-6939`, plus the `EngineType` row at :393 (`returnAnimationNodeParameters`, no
+argument reader, not exportable) and the not-exportable whitelist at :738. Two rules, and the interesting one is what
+the gate keys on:
+  * a method *carrying* `AnimationNodeParameters` as an **argument** is refused outright (:6929-6930) — the type is
+    return-only, because nothing in the engine hands a script an array of these records;
+  * a method *returning* it must be exactly `AnimationNode._get_parameter_list()` with no arguments, not `@Signal`, not
+    `@Rpc` (:6933-6937).
+Keying on the **type** rather than the name is what keeps the already-accepted P5-346a spelling
+`KotlinAudioParameters._get_parameter_list(): AudioStreamParameters` legal: two engine classes use that one name with
+two different readers, so the name alone pins nothing.
+`dev.py` pairs: `animation-node-parameters-as-argument` (:1160-1165), `animation-node-parameters-on-audio-stream`
+(:1166-1172), `animation-node-parameters-renamed` (:1177-1183) — each 1 own line — and the positive control
+`CASE_ACCEPTED_ANIMATION_NODE_PARAMETERS` (:3100-3121, `TmpAcceptedAnimationNode(4 methods, 0 properties)`, loop member
+:3718). The renamed case is the only one of the three that has no runtime twin, and that is a real asymmetry with
+P5-346b: a return-only, argument-less type cannot carry its shape under another name without claiming the call site.
+
+Files written this round
+------------------------
+New:
+  binding/src/nativeMain/kotlin/godot/scripting/AnimationNodeParameters.kt — the six-field boundary type and why it has
+    no `default_value`.
+  binding/src/nativeMain/kotlin/godot/binding/AnimationNodeParameterMarshalling.kt — the answer builder and the four
+    refusals, each traced to the engine line that makes it the engine's rule.
+  binding/src/scripts/kotlin/kotlin_custom_animation_node.kt — the answered fixture: four virtuals, four counters, the
+    `askedDefault`/`askedReadOnly` logs, five records, and modes 1-5 (filter false, duplicate name, `a/b`, empty name,
+    out-of-range type).
+  binding/src/scripts/kotlin/kotlin_custom_animation_node_unbound.kt — the name-negative: three decoys with the right
+    shapes under names the hub never calls, and no `_get_parameter_list` carrier (see the gate section).
+  test-project/scene/animation_node_virtuals_probe.gd — the driver, 42 cells.
+  test-project/scene/animation_node_virtuals_probe.tscn (`uid://animnode347a`, root `unique_id=1755347301`) and
+  test-project/scene/animation_node_virtuals_probe.gd.uid (`uid://banimntab347`).
+  test-project/scripts/{kotlin_custom_animation_node,kotlin_custom_animation_node_unbound}.kt — byte-identical mirrors
+    (`cmp` clean for both).
+Edited:
+  binding/script-tables.gradle.kts — the two rules above.
+  binding/src/nativeMain/kotlin/godot/binding/KotlinScriptMethods.kt — the mount entry and its refusal-policy comment.
+  dev.py — the three gate cases plus the positive control, `PROBES["animation_node_virtuals_probe"]` (:9369),
+    `RELEASE_ERROR_LINES["animation_node_virtuals_probe"] = 0` (:9638), and
+    `run_scene("animation_node_virtuals_probe", "animation-node-virtuals-probe", expected=…, error_lines=0)` (:11217).
+  test-project/scene/gui_callback_virtuals_probe.gd — untouched this round; the AnimationNode deferral it carried moved
+    into this scene.
+
+Driver table (the single source of the expectations)
+----------------------------------------------------
+`ROWS` is five records owned by the driver, not by the script: `gain` FLOAT / RANGE `"0:1:0.05"` / default 0.25 /
+writable; `step` INT / default 7 / read-only; `label` STRING / default `"ok"`; `missing` INT / default `null`;
+`observer` OBJECT / class `AnimationNodeObserver` / default 999 / read-only / **asked=false**. The Kotlin fixture
+hard-codes the same five (the engine asks the script, not the driver) and the GDScript twin is *handed* this table, so
+the cross-channel equality is about the binding rather than about two copies of a table. `TIMING` is the trio the engine
+appends (:54-56); `WRITES` carries the token a write must leave behind **inside** the tree and **outside** it;
+`REFUSAL_EXTRA` names, per mode, the record the unrefused GDScript answer would have added.
+Separators: `,` inside a listed field, `;` between defaults and log entries, ` ` between state keys; scalars are
+type-tagged (`f`loat/`n`int/`s`tring/`-`nil/`obj`) so a `7` stored as INT cannot pass for `7.0` as FLOAT, and floats are
+rendered through `str()` so only 0.25/0.75/1.0-style values are used.
+
+Expected judgement lines on the first run
+-----------------------------------------
+Family 1 — the answered twins, GDScript == Kotlin (`channel_answered`, 12 cells):
+  listed=gain,step,label,missing,observer,current_length,current_position,current_delta
+  types=3,2,4,2,24,3,3,3 classes=,,,AnimationNodeObserver,,,
+  hints=1:0:1:0.05,0:,0:,0:,0:,0:,0:,0: defaults=f0.25;n7;sok;-;-;f0.0;f0.0;f0.0
+  written=f0.75;n7;slater;n5;-;f0.0 filter=1_1
+  `observer`'s default prints `-` because the engine answers it before asking (:64-66) and that answer is an empty Ref;
+  `missing` prints `-` because the script said NIL. Same token, different cause — which is exactly what `defs=` separates.
+  Outside the tree (`written_outside`): written=f0.75;n8;slater;n5;obj;f1.0 — every read-only rule is off, including the
+  engine's own for `current_position`.
+  Mode 1 (`filter_false`, `channel_filter_false`, `filter_visible`): identical except filter=0_0.
+Family 2 — the unbound twins (7 cells):
+  listed=current_length,current_position,current_delta types=3,3,3 classes=,, hints=0:,0:,0:
+  defaults=f0.0;f0.0;f0.0 written=-;-;-;-;-;f0.0 filter=0_0
+  and the state tail `list=0 def=0 ro=0 hf=0 defs= ros= decoys=0` — the decoys never ran either, which is the second half
+  of the name-routing proof.
+Family 3 — the refusals (5 cells per mode × 3, plus 1 for mode 5):
+  m2=m3=m4=m5=current_length,current_position,current_delta on the Kotlin channel, each with `container_fail` +1, the
+  three error buckets unmoved, `list=1` (the user's method ran), and on the GDScript channel
+  `gain,step,label,missing,observer,{gain|a/b|},current_length,current_position,current_delta` — mode 5 is Kotlin-only
+  because feeding `Variant::Type(9999)` to GDScript means provoking UB on purpose.
+Family 4 — the asked-name asymmetry (6 cells):
+  list=1 def=4 ro=8 defs=gain;step;label;missing
+  ros=gain;step;label;missing;observer;current_length;current_position;current_delta
+  (`hf=` is reported but deliberately not asserted: `_validate_property` fires whenever the node's own property list is
+  built, and the count is not something this layer can predict without restating the engine's call graph.)
+Then `ANIMATION_NODE_VIRTUALS_RESULT failures=0 …` and `PROBE_CLEANUP scene=animation_node_virtuals_probe failures=0`.
+
+Refusals, named rather than skipped
+-----------------------------------
+An **out-of-range `type`** is refused before any Variant is built (see above) and is never handed to GDScript.
+A **duplicated name**, a name with **`/`**, and an **empty name** are refused because the hub's map key is
+`base_path + name` (:843) and the same map is read back by path — the three ways that key can stop meaning one
+parameter. They are asserted as *reachable* on the GDScript channel rather than papered over: two listed paths for one
+stored default is a state a game can already be in.
+`_has_filter()` has **no** name-negative cell of its own beyond the unbound twin, because "answered false" and "answered
+nothing" are the same engine state (:406-410 assigns unconditionally) — so the false twin is a mode of the answered class
+and the unbound class carries a decoy that answers `true` under another name.
+`AnimationNodeObserver.new()` is not constructible (`GDREGISTER_ABSTRACT_CLASS`, core/register_scene_types.cpp:608); the
+driver seeds `AnimationNodeObserverOneShot.new()` (:622) for the outside-tree write instead.
+`_get_child_nodes`, `_get_child_by_name`, `_process`, `_get_caption` are **not** driven here; the first two are P5-347b
+with the routes named above.
+
+Static check that ran in this round
+-----------------------------------
+`tools/Godot.app/Contents/MacOS/Godot --headless --path test-project --check-only --script
+res://scene/animation_node_virtuals_probe.gd` (4.8.beta3 build): parses with zero errors and zero ERROR lines. This is
+the standing build-free gate for every `.gd` a code-only round touches. `python3 -c "import ast; ast.parse(open('dev.py').read())"`
+also passes, which is all the new gate cases can get before a build. `cmp` confirms both script mirrors are byte-identical.
+What `--check-only` does *not* cover: the Kotlin fixtures, the `.tscn`, the Gradle-side gate rules, and whether any
+asserted engine behaviour actually holds at run time.
+
+To be measured, not claimed, on the first run
+---------------------------------------------
+1. Whether a scripted `AnimationNode` reaches the parameter walk at all through `AnimationNodeBlendTree::add_node` +
+   `connect_node`. Every cell after `channel_answered` assumes it does. If `listed=` on the Kotlin twin comes back as the
+   trio only, the first thing to check is `get_child_nodes` (:857) rather than the writer.
+2. `types=` for `observer`: the dump's `TYPE_OBJECT` is 24 and the driver prints `str(TYPE_OBJECT)` from its own engine,
+   so the number is not restated — but `class_name` echoing "AnimationNodeObserver" back out of `from_dict` is the first
+   time this family's class slot is measured rather than assumed.
+3. The `filter=1_1` / `0_0` pair depends on reading visibility from `usage != 0`. If the hub keeps `filter_enabled`
+   listed with a nonzero usage on a script node, the `_validate_property` :449-453 reading is the thing that was wrong.
+4. `error_lines=0`, and the one line that could break it. Three legs of this family are silent by construction: the
+   read-only write refusal returns a plain `false` from `AnimationTree::_set` (:1073) and `Object::set` answers only
+   through `r_valid` (object.cpp:198-269 — none of its four fall-throughs prints); an unknown path read falls out of
+   `_get` (:1107) into `Object::get` (:271-347) and yields an empty Variant; the answer-side refusal travels
+   `ScriptInstanceExtension::callp` (core/object/script_language_extension.h:949-958), which copies the error struct and
+   prints nothing. The parameter loop itself has no error print either — `ERR_CONTINUE(d.is_empty())` (:49) tests whether
+   the *Dictionary* is empty, and every record this driver answers carries six keys, including mode 4's empty **name**.
+   The only ERROR-printing entry in the write path is `Animation::validate_type_match`'s
+   `ERR_FAIL_V_MSG(false, "Type mismatch between initial and final value: …")` (scene/resources/animation.cpp:5859-5871),
+   reached from `_set` :1078-1082 — which is why every `WRITES` token matches its slot's type instead of probing a
+   mismatch: a wrong-typed write here would be an error line *and* a silent no-op, and the cell would not be able to tell
+   which refusal it observed. If a line appears anyway, measure it into `RELEASE_ERROR_LINES` with the mode that produced
+   it rather than bending the scene.
+5. The refusal ledger cells (`refused_%d_no_*`) are the first to read these keys for an *answer*-side refusal; if the
+   binding's own bucket names differ, restate from `probe_state()` rather than changing the writer.
+6. `PROBE_CLEANUP`'s seven cells: every rig is either a child of the scene or a RefCounted the hub holds, and
+   `probe_result.finish()` frees the current scene and waits eight frames before reading — the MANUAL callback mode is
+   what makes that wait safe (no mixer processing can run against a half-freed tree).
+7. The census delta: 4 newly overridden names should move `triggerableNamedInAProbe` from 162, together with the deltas
+   P5-346a's guard fix and P5-346b's trio already predict. Measured by the next `parity/api_virtual_census.py --write`.
+
+Next in the same denominator
+----------------------------
+P5-347b: `AnimationNode._get_child_nodes` on this same rig (the hub asks it at :857 during the rebuild every cell here
+already triggers, through the base wrapper :96-98) and `_get_child_by_name` through
+`AnimationNodeStateMachine` + `AnimationNodeStateMachinePlayback::travel("stateA/stateB")` with processed frames —
+the route P5-342's row description was too narrow to show. Then SkeletonModifier3D (`scene/3d/skeleton_modifier_3d.h:101-102`,
+`:111`, and `:113` only under `#if DISABLE_DEPRECATED`) and Logger (`core/core_bind.cpp:244`, `:248`). Nothing in this
+list, and nothing in this round, is accepted until the accumulated code-only rounds
+(P5-337/P5-338/P5-339/P5-341/P5-342/P5-343/P5-344/P5-345/P5-346a/P5-346b/P5-347a) are built and run with their judgement
+lines going red→green, `dev.py check --headless` included.

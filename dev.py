@@ -1150,6 +1150,37 @@ class WrongCompletionOptionsParameter : CodeEdit() {
 """, "CodeCompletionOptions is the parameter and the return of CodeEdit._filter_code_completion_candidates"
        "(candidates: CodeCompletionOptions), and a method of that name or of that type has to keep that whole shape "
        "on a CodeEdit chain", [], 1),
+    # P5-347a — `AnimationNodeParameters` names the engine's `GDVIRTUAL0RC(Array, _get_parameter_list)`
+    # (scene/animation/animation_tree.h:193, bound at scene/animation/animation_tree.cpp:579, asked at :46). Unlike the
+    # trio above it is never an argument — the reader/writer pair mounted for it only ever *answers* that call — so the
+    # gate fires on the type rather than on the name (binding/script-tables.gradle.kts:6909-6939). Keying on the type is
+    # what keeps the already-accepted `KotlinAudioParameters._get_parameter_list(): AudioStreamParameters` legal: the
+    # name is shared by two engine classes with two different readers (`AudioStream`'s requires a seventh key,
+    # `default_value`, scene/resources/audio/audio_stream.cpp:319-326), so the name alone pins nothing.
+    ("animation-node-parameters-as-argument", """
+import godot.scripting.AnimationNodeParameters
+class WrongParametersArgument : GodotScript() {
+    fun kotlin_remember(parameters: AnimationNodeParameters) {}
+}
+""", "AnimationNodeParameters is a return type only", [], 1),
+    ("animation-node-parameters-on-audio-stream", """
+import godot.api.AudioStream
+import godot.scripting.AnimationNodeParameters
+class WrongParametersBase : AudioStream() {
+    fun _get_parameter_list(): AnimationNodeParameters = AnimationNodeParameters(emptyList())
+}
+""", "AnimationNodeParameters requires AnimationNode._get_parameter_list()", [], 1),
+    # The name-negative: right chain, right type, another name. `AnimationNode::get_parameter_list` reaches the script
+    # only through the bound virtual (:46), so a renamed answer is a method no caller has — and, unlike P5-346b's filter,
+    # there is no renamed carrier to accept here: an argument-less return-only type cannot carry its shape without
+    # claiming the call site, which is what `kotlin_custom_animation_node_unbound.kt` is for.
+    ("animation-node-parameters-renamed", """
+import godot.api.AnimationNode
+import godot.scripting.AnimationNodeParameters
+class WrongParametersName : AnimationNode() {
+    fun kotlin_parameters(): AnimationNodeParameters = AnimationNodeParameters(emptyList())
+}
+""", "AnimationNodeParameters requires AnimationNode._get_parameter_list()", [], 1),
     # `MethodBind` models a default as the trailing run of the parameter list (core/object/method_bind.h:71) and a
     # script call arrives positionally, so a required parameter after a defaulted one has no caller.
     ("default-not-trailing",
@@ -3062,6 +3093,34 @@ CASE_ACCEPTED_CODE_COMPLETION = (
     "TmpAcceptedCodeCompletion(4 methods, 0 properties)",
 )
 
+# P5-347a — the positive control for the rule above: the one spelling the hub can use. It carries the second parameter
+# name the engine reads *by* (`observer`/the timing trio are the engine's own names, animation_tree.cpp:54-66) and the
+# six-key record shape the writer publishes, and it has to coexist with the P5-346a AudioStream spelling of the same
+# virtual name in one generator run — the two refusals above are only narrow if this pair still builds.
+CASE_ACCEPTED_ANIMATION_NODE_PARAMETERS = (
+    "accepted-animation-node-parameters",
+    [("tmp_accepted_animation_node_parameters.kt",
+      "import godot.api.AnimationNode\n"
+      "import godot.api.PropertyHint\n"
+      "import godot.api.PropertyUsageFlags\n"
+      "import godot.api.VariantType\n"
+      "import godot.scripting.AnimationNodeParameters\n"
+      "import godot.scripting.AnimationNodeParameters.Parameter\n"
+      "import godot.scripting.StringName\n"
+      "class TmpAcceptedAnimationNode : AnimationNode() {\n"
+      "    fun _get_parameter_list(): AnimationNodeParameters = AnimationNodeParameters(\n"
+      "        listOf(Parameter(\"gain\", VariantType.FLOAT.value, \"\", PropertyHint.NONE.value, \"\",\n"
+      "            PropertyUsageFlags.DEFAULT.value)))\n"
+      "\n"
+      "    fun _get_parameter_default_value(parameter: StringName): Any? = null\n"
+      "\n"
+      "    fun _is_parameter_read_only(parameter: StringName): Boolean = false\n"
+      "\n"
+      "    fun _has_filter(): Boolean = true\n"
+      "}\n")],
+    "TmpAcceptedAnimationNode(4 methods, 0 properties)",
+)
+
 # P3-2c's positive control: wrapper classes as parameters (plain, nullable with a `null` default) and returns, and an
 # engine virtual whose parameter is one.
 CASE_ACCEPTED_WRAPPED_PARAMS = (
@@ -3656,6 +3715,7 @@ def verify_generator():
     for accepted in (CASE_ACCEPTED, CASE_ACCEPTED_CHAIN, CASE_ACCEPTED_DEFAULTS, CASE_ACCEPTED_VARARGS, CASE_ACCEPTED_NULLABLE,
                      CASE_ACCEPTED_ACCESSORS, CASE_ACCEPTED_GLOBAL, CASE_ACCEPTED_RPC, CASE_ACCEPTED_ENGINE_BASE,
                      CASE_ACCEPTED_HIGHLIGHTER, CASE_ACCEPTED_CODE_COMPLETION,
+                     CASE_ACCEPTED_ANIMATION_NODE_PARAMETERS,
                      CASE_ACCEPTED_WRAPPED_PARAMS,
                      CASE_ACCEPTED_GENERIC_HELPERS, CASE_ACCEPTED_MATH,
                      CASE_ACCEPTED_INHERITED, CASE_ACCEPTED_BOOLEAN_ROW_MAP_INSPECTOR,
@@ -9298,6 +9358,15 @@ PROBES = {
     # :3900-3902), and `_confirm_code_completion`, asked only past the editable/active guard at :2600-2602. Answered,
     # renamed, fallback-filtered, cross-channel, plus the ledger refusal of an object-valued `default_value`.
     "code_completion_virtuals_probe": "CODE_COMPLETION_RESULT failures=0",
+    # P5-347a (matrix 1.5): the four AnimationNode parameter virtuals, read back through the AnimationTree hub that asks
+    # them. `_get_parameter_list` (:46, elements through `PropertyInfo::from_dict`) with the engine's own three timing
+    # records appended whatever the script answered (:54-56); `_get_parameter_default_value` (:67) asked about four names
+    # and not about `observer`/the trio (:61-66); `_is_parameter_read_only` (:73) asked about all eight, with only a
+    # `true` answer taking over and the write guard additionally requiring `is_inside_tree()` (:1072-1074), so the same
+    # six writes are refused inside the tree and accepted outside it; `_has_filter` (:406-410) hiding `filter_enabled`
+    # and `filters` through `_validate_property` (:449-453). Answered, unbound, cross-channel, and the four writer
+    # refusals read out of the ledger — with modes 2-4 shown reaching the engine on the GDScript channel instead.
+    "animation_node_virtuals_probe": "ANIMATION_NODE_VIRTUALS_RESULT failures=0",
     "lifecycle_probe": "LIFECYCLE_RESULT failures=0",
     # P5-18 (matrix 3.4): the eight container export spellings no scene had run before.
     "container_export_probe": "CONTAINER_EXPORT_RESULT failures=0",
@@ -9552,6 +9621,21 @@ RELEASE_ERROR_LINES = {
     # As in P5-345 the number is what the first run must measure: `get_line`/`set_caret_*` on a widget that never gets a
     # frame are the candidates; record what was measured rather than editing the scene to hide it.
     "code_completion_virtuals_probe": 0,
+    # P5-347a (matrix 1.5): every route here is in-process and answer-shaped, so there is nothing left to print. A
+    # refused or unknown write is silent by construction — `AnimationTree::_set` returns false for a read-only pair
+    # (:1072-1074) and for a path the hub does not have, and `Object::set` only reports through `r_valid`
+    # (core/object/object.cpp:198-270); an unknown read falls out of `AnimationTree::_get` (:1093-1107) into
+    # `Object::get`, which returns an empty Variant the same quiet way (:270-347). `Animation::validate_type_match`'s
+    # ERR_FAIL_V_MSG (scene/resources/animation.cpp:5867) stays out of reach because each write matches the type the hub
+    # already stores, and `needs_type_cast` (:5841-5857) only asks for a FLOAT/INT cast. The mixer never runs
+    # (`callback_mode_process` is MANUAL and the tree is never activated), so no parameter validation and no
+    # `_blend_node` filter path executes. The four writer refusals answer the GDVIRTUAL call as a failure and count
+    # `container_fail`/`err_invalid_argument` in the ledger instead of printing. As in the two rounds before, the number
+    # is what the first run must measure: the four `CONNECT_REFERENCE_COUNTED` connections
+    # `AnimationRootNode::_add_node` makes on every child (:605-610) land on a *scripted* node here, so a signal route
+    # that our method table interferes with would show up as an engine line — record what was measured rather than
+    # editing the scene to hide it.
+    "animation_node_virtuals_probe": 0,
     "lifecycle_probe": 0,
     "container_export_probe": 0,
     # P5-307 (matrix 3.4): the non-null null-slot refusal is a silent siSet return — KotlinScript.kt:1995-1998 counts
@@ -11124,6 +11208,13 @@ def main():
         # empty answer cancelling), the confirm behind its editable/active guard — answered, renamed, cross-channel, and
         # with the object-valued `default_value` refusal read out of the ledger.
         run_scene("code_completion_virtuals_probe", "code-completion-virtuals-probe", expected="CODE_COMPLETION_RESULT failures=0", error_lines=0)
+        # P5-347a (matrix 1.5): AnimationNode's parameter virtuals, all read back through the AnimationTree hub that asks
+        # them — the six-key records the hub keys at `parameters/custom/<name>`, the three timing parameters the engine
+        # appends itself, the defaults it answers for four of the eight before the virtual runs, the read-only takeover
+        # that only works one way and only inside the tree, and `_has_filter` hiding two of the node's own properties.
+        # Answered, unbound, cross-channel, plus the four refusals of this binding's own writer against the same answers
+        # reaching the engine from GDScript.
+        run_scene("animation_node_virtuals_probe", "animation-node-virtuals-probe", expected="ANIMATION_NODE_VIRTUALS_RESULT failures=0", error_lines=0)
         # P5-160 (matrix 1.15): StyleBox drawing, RichTextEffect per glyph, cursor shape, SubViewportContainer gating,
         # an AnimationRootNode processed by an AnimationTree — each through its engine caller.
         run_scene("extension_virtuals_probe", "extension-virtuals-probe", expected="EXTENSION_RESULT failures=0", error_lines=153)

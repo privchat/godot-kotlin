@@ -384,6 +384,13 @@ val engineTypes = mapOf(
     // (`godot.binding.codeCompletionCandidateItems`). Not exportable: an Inspector has nothing to filter a
     // candidate record on, and GDScript's own `Array[Dictionary]` export is not a value an editor would set.
     "CodeCompletionOptions" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "codeCompletionOptionsArg", "returnCodeCompletionOptions", false),
+    // P5-347a — `AnimationNode._get_parameter_list`'s property records, which the engine reads with
+    // `PropertyInfo::from_dict` (six keys, core/object/property_info.cpp:47-74) and then turns into the AnimationTree
+    // hub's own parameter paths (scene/animation/animation_tree.cpp:839-853). Return only, like `AudioStreamParameters`
+    // above: nothing in this family hands a script an array of records — the other three parameter virtuals take a
+    // `StringName` and answer a bool or a Variant — so there is no argument reader to mount, and an Inspector has
+    // nothing to edit on a record whose default comes from a *different* virtual.
+    "AnimationNodeParameters" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "", "returnAnimationNodeParameters", false),
     "GltfNodeJson" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "gltfNodeJsonArg", "", false),
     "FileSystemMenuContext" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "fileSystemMenuContextArg", "", false),
     "Map<String, Long>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "longMapArg", "returnLongMap", true),
@@ -728,7 +735,8 @@ fun varargElementSpelling(type: String): String = when {
 /** P5-98 — whether [type] may be a `vararg` element: a primitive spelling, an object type, or any other non-null boundary type. */
 fun isVarargElement(type: String): Boolean =
     type in varargElementTypes || isObjectVarargElement(type) ||
-        (!type.endsWith("?") && type != "Any" && type != "AudioStreamParameters" && type != "GltfNodeJson" && type != "FileSystemMenuContext" && type !in scriptEngineEnums &&
+        (!type.endsWith("?") && type != "Any" && type != "AudioStreamParameters" && type != "AnimationNodeParameters" &&
+            type != "GltfNodeJson" && type != "FileSystemMenuContext" && type !in scriptEngineEnums &&
             !isUnsignedInteger(type) && boundaryType(type) != null)
 
 val supportedVarargTypes = "any non-null boundary type except unsigned integers, generated enum value classes, and `Any`"
@@ -6897,6 +6905,37 @@ fun buildScript(file: FileShape, chain: Chain, report: GeneratorReport): ParsedS
                             "method of that name or of that type has to keep that whole shape on a CodeEdit chain")
                         return null
                     }
+                }
+                // P5-347a — `AnimationNodeParameters` names the engine's
+                // `GDVIRTUAL0RC(Array, _get_parameter_list)` (scene/animation/animation_tree.h:193, bound at
+                // scene/animation/animation_tree.cpp:579, asked at :46), and the writer mounted for it builds the
+                // six-key records `PropertyInfo::from_dict` reads. One thing has to hold, and it is not the same thing
+                // P5-346b needed: this type is **never** an argument, so the only route by which a spelling could reach
+                // the engine is a method the hub calls by name, and `_get_parameter_list` is a name **two** engine
+                // classes use with two different readers — `AnimationNode` (:43-57, six keys) and `AudioStream`
+                // (scene/resources/audio/audio_stream.cpp:319-326, the same six plus `default_value`). The name alone
+                // therefore pins nothing; the type does, and the type has exactly one call site:
+                //  * the parameter trigger refuses the shape anywhere it is not answered, because a reader was never
+                //    mounted for it — a `kotlin_remember(parameters: AnimationNodeParameters)` would publish a method
+                //    whose argument cannot be read, which is the same failure P5-346b's third case is;
+                //  * the return trigger demands the name, the chain and the arity, because an `AnimationNode` answering
+                //    `_get_parameter_list` under another name is a method the hub never calls, and an `AudioStream`
+                //    answering it with this type is a script that named six-key records to a reader that requires the
+                //    seventh. The AudioStream rule above already refuses that type off its own base; this one refuses
+                //    this type off its own call site, which is why both stay.
+                // Unlike P5-346b there is no accepted spelling for a renamed carrier: the unbound twin in
+                // `kotlin_custom_animation_node_unbound.kt` answers nothing, so it declares no method of this type at
+                // all — an argument-less return-only type has no way to carry the shape without claiming the call site.
+                if (method.arguments.any { it.type == "AnimationNodeParameters" }) {
+                    body.failAt(parsed.nameToken, "AnimationNodeParameters is a return type only")
+                    return null
+                }
+                if (method.returnType == "AnimationNodeParameters" &&
+                    (chain.baseType != "AnimationNode" || method.name != "_get_parameter_list" ||
+                        method.arguments.isNotEmpty() || signaled || rpcAnnotation != null)
+                ) {
+                    body.failAt(parsed.nameToken, "AnimationNodeParameters requires AnimationNode._get_parameter_list()")
+                    return null
                 }
                 annotations.firstOrNull { it.name == "Rpc" }?.let { rpcAnnotation ->
                     method.rpc = readRpc(body, rpcAnnotation, method.name) ?: return null

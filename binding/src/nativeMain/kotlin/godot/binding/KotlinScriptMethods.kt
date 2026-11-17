@@ -2019,6 +2019,31 @@ internal class ScriptCallFrame(
         returnContainer(CValue.Items(items, elementBuiltin = GDEXTENSION_VARIANT_TYPE_DICTIONARY.toLong()))
     }
 
+    /**
+     * P5-347a — a declared `AnimationNodeParameters` return: an `Array` of the six-key records
+     * `PropertyInfo::from_dict` reads (see [animationNodeParameterItems]).
+     *
+     * The refusal follows [returnCodeCompletionOptions], not [returnAudioStreamParameters]. Publishing an empty list
+     * would be an answer the script never gave, and here the engine acts on that answer in a way a game cannot undo:
+     * a failed `GDVIRTUAL_CALL` at scene/animation/animation_tree.cpp:46 skips the loop and the hub then lists only the
+     * three timing parameters it appends itself (:54-56) — the same outcome, but reached without this layer having
+     * claimed the script named nothing. Counting the failure in `container_fail` — not in `err_invalid_argument`, which
+     * only [invalidArgument] opens for an argument that would not convert, nor in `err_invalid_method`, which only the
+     * method-miss path opens (`invalidMethod`, KotlinScript.kt:1953-1956) — and answering the call as
+     * `GDEXTENSION_CALL_ERROR_INVALID_METHOD` keeps "the script's answer was unusable" and "the script answered
+     * nothing" two different facts in the ledger.
+     */
+    fun returnAnimationNodeParameters(value: godot.scripting.AnimationNodeParameters) {
+        val items = animationNodeParameterItems(value)
+        if (items == null) {
+            KotlinScriptType.count("container_fail")
+            variantWriteNil(rReturn)
+            rError?.pointed?.error = GDEXTENSION_CALL_ERROR_INVALID_METHOD
+            return
+        }
+        returnContainer(CValue.Items(items, elementBuiltin = GDEXTENSION_VARIANT_TYPE_DICTIONARY.toLong()))
+    }
+
     /** Color transitions for one line. Refuse invalid columns before constructing any Variant. */
     fun returnSyntaxHighlighting(value: godot.scripting.SyntaxHighlighting) {
         if (value.colors.keys.any { it < 0 }) {
