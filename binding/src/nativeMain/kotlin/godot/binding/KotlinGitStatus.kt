@@ -880,7 +880,7 @@ private fun workTreeChange(project: String, path: String): Boolean {
 private fun gitDiscard(instance: GDExtensionClassInstancePtr?, args: CPointer<GDExtensionConstTypePtrVar>?, result: GDExtensionTypePtr?) {
     val path = stringFromSlot(args?.get(0)) ?: return
     gitWrite(instance, "discard") { project ->
-        isProjectPath(path) && hasDiscardGrant(project) &&
+        isProjectPath(path) && hasDiscardGrant(project) && editorAllowsWorktreeRewrite() &&
             workTreeChange(project, path) && restoreFromIndex(project, path)
     }
 }
@@ -1068,13 +1068,19 @@ private fun gitWorktreeMergePtrCall(
     writeBoolSlot(result, publicWorktreeMerge(instance, stringFromSlot(args?.get(0))))
 }
 
+/** Do not rewrite on-disk files while an editor buffer or a running scene still depends on them. */
+private fun editorAllowsWorktreeRewrite(): Boolean =
+    MainThread.isCurrent() &&
+        !EditorInterface.isPlayingScene() &&
+        EditorInterface.getUnsavedScenes().isEmpty() &&
+        EditorInterface.getScriptEditor()?.getUnsavedFiles()?.isEmpty() == true
+
 /** Checkout uses Git's normal non-forcing update and refuses shapes it cannot safely preflight. */
 private fun maySwitchWorktree(project: String, head: String, target: String): Boolean {
     if (getenv("GODOT_KOTLIN_VCS_SWITCH_WORKTREE_ROOT")?.toKString() != project) {
         return checkoutPreflightRefused("worktree authorization is missing")
     }
-    if (EditorInterface.isPlayingScene() || EditorInterface.getUnsavedScenes().isNotEmpty() ||
-        EditorInterface.getScriptEditor()?.getUnsavedFiles()?.isNotEmpty() != false) {
+    if (!editorAllowsWorktreeRewrite()) {
         return checkoutPreflightRefused("an editor buffer or running scene prevents switching")
     }
     if (listOf("HEAD.lock", "index.lock").any { FileAccess.fileExists("$project/.git/$it") }) {

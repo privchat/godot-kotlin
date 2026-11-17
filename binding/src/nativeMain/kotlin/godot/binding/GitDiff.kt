@@ -146,6 +146,7 @@ internal fun gitBufferDiff(before: String, after: String): List<CValue>? {
     val buffer = lines(after)
     val changedFinalNewline = before.endsWith('\n') != after.endsWith('\n')
     val maxCells = 1_000_000L
+    val maxChangedRows = 8192
     var leading = 0
     var oldEnd = indexed.size
     var newEnd = buffer.size
@@ -173,7 +174,7 @@ internal fun gitBufferDiff(before: String, after: String): List<CValue>? {
         // The editor can still display an exact replacement of the unmatched window. Cap its
         // number of rows independently of the text-size limit to bound Godot Variant allocations.
         val rowCount = old.size + new.size
-        if (rowCount > 8192) return null
+        if (rowCount > maxChangedRows) return null
         val replacement = ArrayList<CValue>(rowCount)
         old.forEachIndexed { index, line -> replacement.add(gitLine(leading + index + 1, -1, line, '-')) }
         new.forEachIndexed { index, line -> replacement.add(gitLine(-1, leading + index + 1, line, '+')) }
@@ -202,6 +203,7 @@ internal fun gitBufferDiff(before: String, after: String): List<CValue>? {
             removed, added, changes.toList()).value())
         changes.clear()
     }
+    var changedRows = 0
     while (i < old.size || j < new.size) {
         if (i < old.size && j < new.size && (matches?.let { it[i] == j } ?: (old[i] == new[j]))) {
             // An EOF newline-only change still produces a replacement for the final line.
@@ -209,6 +211,8 @@ internal fun gitBufferDiff(before: String, after: String): List<CValue>? {
                 finishHunk()
                 startI = i
                 startJ = j
+                changedRows += 2
+                if (changedRows > maxChangedRows) return null
                 changes.add(gitLine(leading + i + 1, -1, old[i], '-'))
                 changes.add(gitLine(-1, leading + j + 1, new[j], '+'))
             } else {
@@ -223,9 +227,13 @@ internal fun gitBufferDiff(before: String, after: String): List<CValue>? {
             j++
         } else if (i < old.size && (j == new.size ||
                 (matches?.let { it[i] < 0 } ?: (lengths!![(i + 1) * stride + j] >= lengths[i * stride + j + 1])))) {
+            changedRows += 1
+            if (changedRows > maxChangedRows) return null
             changes.add(gitLine(leading + i + 1, -1, old[i], '-'))
             i++
         } else {
+            changedRows += 1
+            if (changedRows > maxChangedRows) return null
             changes.add(gitLine(-1, leading + j + 1, new[j], '+'))
             j++
         }
