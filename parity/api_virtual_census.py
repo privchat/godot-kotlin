@@ -252,7 +252,7 @@ def engine_files(engine: Path):
         if not root.is_dir():
             continue
         for path in sorted(root.rglob("*.cpp")):
-            if "third_party" not in path.parts:
+            if "third_party" not in path.relative_to(engine).parts:
                 yield path, str(path.relative_to(engine))
 
 
@@ -264,6 +264,10 @@ def engine_commit(engine: Path) -> str:
     if got != expected:
         raise SystemExit(f"api_virtual_census: {engine} is at {got[:9] or 'unknown'}, the lock pins {expected[:9]} — "
                          "the census would describe a different engine than the products")
+    changes = subprocess.run(["git", "-C", str(engine), "status", "--porcelain", "--untracked-files=all",
+                              "--", *AREAS], check=True, text=True, capture_output=True).stdout
+    if changes:
+        raise SystemExit(f"api_virtual_census: source files in {engine} differ from the pinned checkout")
     return expected
 
 

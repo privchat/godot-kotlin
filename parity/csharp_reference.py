@@ -597,7 +597,11 @@ def main():
             shared_cs = [line for line in cs_lines if not line.startswith(release_marker)]
             shared_kt = [line for line in kt_lines if not line.startswith(release_marker)]
             callback_marker = "AUDIO_STREAM_VIRTUALS_CALLBACKS starts=1 stops=1 seeks=1"
+            release_cs = [line for line in cs_lines if line.startswith(release_marker)]
+            release_kt = [line for line in kt_lines if line.startswith(release_marker)]
             comparison_passed = (shared_cs == shared_kt and shared_cs.count(callback_marker) == 1
+                                 and release_kt == [release_marker + "true"]
+                                 and release_cs in ([release_marker + "true"], [release_marker + "false"])
                                  and not dev.engine_diagnostic_lines(cs_out))
         probes.append({"scene": scene, "comparison_passed": comparison_passed, "csharp_exit": cs_code, "csharp_seconds": cs_secs, "csharp_result": result_line,
                        "csharp_passed": cs_code == 0 and result_line is not None and result_line.endswith("failures=0"),

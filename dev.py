@@ -489,6 +489,41 @@ def reset_editor_session():
         layout.write_text("".join(kept))
 
 
+def verify_native_extension_coexistence():
+    with tempfile.TemporaryDirectory(prefix="godot-kotlin-native-coexistence-") as directory:
+        project = Path(directory)
+        extension = Path("addons/godot-kotlin/godot_kotlin.gdextension")
+        for relative in (extension, DEPLOYED.relative_to(PROJECT), Path("scripts/kotlin_item.kt")):
+            target = project / relative
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(PROJECT / relative, target)
+        cache = project / ".godot"
+        cache.mkdir()
+        (cache / "extension_list.cfg").write_text(f"res://{extension.as_posix()}\n")
+        (project / "project.godot").write_text(
+            'config_version=5\n[application]\nconfig/name="Native coexistence"\n'
+            '[godot_kotlin]\nscripts/package="test.project"\n'
+            '[rendering]\nrenderer/rendering_method="gl_compatibility"\n')
+        shutil.copy2(ROOT / "parity/native_coexistence_driver.gd", project / "driver.gd")
+        (project / "fixture.gdextension").write_text(
+            '[configuration]\nentry_symbol="coexistence_fixture_init"\ncompatibility_minimum="4.8"\n'
+            '[libraries]\nmacos.arm64="res://libcoexistence.dylib"\n')
+        execute(["xcrun", "clang", "-dynamiclib", "-arch", "arm64",
+                 "-I", str(ROOT / "godot-api/4.8-beta3"),
+                 str(ROOT / "parity/native_coexistence_fixture.c"), "-o", str(project / "libcoexistence.dylib")],
+                "native-coexistence-build")
+        env = os.environ.copy()
+        env.pop("GODOT_KOTLIN_MANUAL_LOADER", None)
+        output = execute([str(ENGINE), "--headless", "--path", str(project), "--quit-after", "60",
+                          "--script", "res://driver.gd"], "native-coexistence", env=env)
+    markers = [line for line in output.splitlines() if line.startswith("COEXISTENCE_NATIVE ")]
+    if (markers != ["COEXISTENCE_NATIVE initialize", "COEXISTENCE_NATIVE deinitialize"]
+            or "NATIVE_COEXISTENCE_RESULT failures=0" not in output
+            or engine_diagnostic_lines(output) or "leaked at exit" in output):
+        raise RuntimeError("Native extension coexistence failed; see logs/development/native-coexistence.log")
+    print("native-coexistence: passed")
+
+
 def verify_main_loop_virtuals():
     # --script lets Godot instantiate the Kotlin MainLoop base, and --quit-after bounds a broken _process.
     name = "main-loop-virtuals"
@@ -11470,6 +11505,7 @@ def main():
         run_scene("video_stream_virtuals_probe", "video-stream-virtuals-probe", expected="VIDEO_STREAM_VIRTUALS_RESULT failures=0", error_lines=0)
         run_scene("audio_stream_virtuals_probe", "audio-stream-virtuals-probe", expected="AUDIO_STREAM_VIRTUALS_RESULT failures=0", error_lines=0)
         verify_main_loop_virtuals()
+        verify_native_extension_coexistence()
         # P5-160 (matrix 1.15): StyleBox drawing, RichTextEffect per glyph, cursor shape, SubViewportContainer gating,
         # an AnimationRootNode processed by an AnimationTree — each through its engine caller.
         run_scene("extension_virtuals_probe", "extension-virtuals-probe", expected="EXTENSION_RESULT failures=0", error_lines=153)
