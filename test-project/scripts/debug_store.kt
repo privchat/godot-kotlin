@@ -20,6 +20,9 @@ import godot.scripting.Callable
 import godot.scripting.Export
 import godot.scripting.GodotScript
 
+/** Names every [CountedDelegate] read, in order, for `debug_delegate_reads`. */
+private val delegateReads = mutableListOf<String>()
+
 class DebugStore : GodotScript() {
     @Export var label: String = "debugstore"
 
@@ -45,8 +48,8 @@ class DebugStore : GodotScript() {
         error("debug-boom")
     }
 
-    // P5-24 — nested members for the debugger (matrix 5.5). Declared after the methods so the breakpoint lines the
-    // IDE check uses (:33-36, :43-46) do not move. The engine's debugger front end expands these from the Variants
+    // P5-24 — nested members for the debugger (matrix 5.5). Declared after the methods so adding a field never moves
+    // the two lines the IDE check stops on. The engine's debugger front end expands these from the Variants
     // `_debug_get_stack_level_members` reports, the same way it expands a GDScript member.
     @Export var trail: List<Long> = listOf()
 
@@ -74,6 +77,12 @@ class DebugStore : GodotScript() {
     var path: List<Long> = listOf()
     var spot: godot.scripting.Vector2 = godot.scripting.Vector2(0.0, 0.0)
 
+    // P5-338 — delegates that are not `lazy`. The debugger lists them and withholds the value: `getValue` here is
+    // [CountedDelegate]'s own code, and a breakpoint reading a field must not run it. The class records every read in
+    // [delegateReads], which `debug_delegate_reads` reports, so a row that reached through the delegate fails the probe.
+    val counted: Long by CountedDelegate("counted", 3L)
+    private val hidden: Long by CountedDelegate("hidden", 4L)
+
     /** Changes the plain fields, so the debugger has to read live state rather than the initializers. */
     fun debug_bump(): Long {
         hits += 5
@@ -83,5 +92,16 @@ class DebugStore : GodotScript() {
         path = listOf(2L, 4L)
         spot = godot.scripting.Vector2(1.5, -2.0)
         return hits
+    }
+
+    /** How many times a delegated field's `getValue` has run — the probe requires `0` after it listed the members. */
+    fun debug_delegate_reads(): Long = delegateReads.size.toLong()
+}
+
+/** A property delegate the debugger cannot look through: reading it *is* running the author's code. */
+private class CountedDelegate(private val name: String, private val initial: Long) {
+    operator fun getValue(owner: Any?, property: kotlin.reflect.KProperty<*>): Long {
+        delegateReads.add(name)
+        return initial
     }
 }
