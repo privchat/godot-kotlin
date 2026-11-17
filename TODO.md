@@ -12,6 +12,8 @@
 
 ### 已写代码，待 beta3 运行验收
 
+- VideoStream：新增真实 VideoStreamPlayer 入口探针，覆盖建立播放实例、暂停、资源引用、音轨、长度和定位。播放帧更新、音频线程和 GPU 输出仍待另验。
+
 - P5-343／345：修正已记录的四条 Kotlin 编译诊断并同步部署脚本。GridMap 支持 MeshLibrary 稀疏 ID，写入前限制朝向，恢复正常场景脏标记。复验编辑器替换、撤销与重做。
 - P5-347c：通过 AnimationTree 状态机走多级路径验证 Kotlin `_get_child_by_name`，覆盖 GDScript 对照、空值、失效实例、错类、缺失和错误参数数量。
 - Logger：用 `OS.add_logger` 验证输出、标准错误及带 ScriptBacktrace 的警告，覆盖注销、重新注册和释放。并发回调仍待验证。

@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3 uid="uid://vstream351"]
+
+[ext_resource type="Script" path="res://scene/video_stream_virtuals_probe.gd" id="1"]
+
+[node name="VideoStreamVirtualsProbe" type="Node" unique_id=1755351201]
+script = ExtResource("1")
