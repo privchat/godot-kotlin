@@ -9528,6 +9528,24 @@ PROBES = {
     # Plus the two order cells: swapping the table re-orders the directories, and `rename_node` re-keys in place
     # (:779-794) and rebuilds eagerly inside the signal (:797-798) before `_tree_changed` (:760-767) defers a third.
     "animation_node_children_probe": "ANIMATION_NODE_CHILDREN_RESULT failures=0",
+    # P5-349 (matrix 1.5): `SkeletonModifier3D`'s four virtuals, read back through the only product caller they have in
+    # this tree — `Skeleton3D`'s own pass (`skeleton_3d.cpp:1239-1277` → :1257/:1271 →
+    # `skeleton_modifier_3d.cpp:126-132` → :134-143). Group 1 is the delta: `advance` adds into `update_delta` (:475)
+    # and only `_process_modifiers` zeroes it (:1275-1276), including when the modifier is inactive, so two advances are
+    # one ask carrying the sum, the next ask carries only its own, and a delta spent while inactive is gone; plus the
+    # one-notify-per-frame cap (:1020-1022) and the two signals the pass leaves behind. Group 2 is the parent the
+    # modifier stands on: `_skeleton_changed`/`_validate_bone_names` part company at cpp:67-72 (a move out from under a
+    # skeleton answers the pair with `(id, null)` and asks no validate), `_find_modifiers` walks direct children only
+    # (:1229-1233), and the child order is the ask order, read out of two modifiers seeing each other's writes.
+    # Group 3 is `BonePoseBackup` (skeleton_3d.h:147-167, restored at :455-458): a modifier's write does not survive
+    # its own frame, so `poses=` reports the two operands of the `influence` interpolation and the blend result itself
+    # is a documented boundary (it goes to the RenderingServer at :440-452 and is readable from no channel). Group 4 is
+    # `modifier_callback_mode_process` (:480-501, :463-468), which is the only group that cannot pin a number. Group 5
+    # and 6 are the two refusals of one virtual: the `#ifndef DISABLE_DEPRECATED` fall-through at :138-139 answers
+    # under the deprecated name and is live in every ordinary build, and a wrong arity is refused by a different
+    # counter with no miss line (`KotlinScript.kt:1907-1912` vs :1914-1918) while the engine emits
+    # `modification_processed` either way (cpp:131) — the ledger is the only thing that tells them apart.
+    "skeleton_modifier_probe": "SKELETON_MODIFIER_RESULT failures=0",
     "lifecycle_probe": "LIFECYCLE_RESULT failures=0",
     # P5-18 (matrix 3.4): the eight container export spellings no scene had run before.
     "container_export_probe": "CONTAINER_EXPORT_RESULT failures=0",
@@ -9808,6 +9826,15 @@ RELEASE_ERROR_LINES = {
     # (:606-609) now also attach to the nodes the script *named*, so a signal route our table interferes with would show
     # up here as an engine line — record it rather than editing the scene to hide it.
     "animation_node_children_probe": 0,
+    # P5-349 (matrix 1.5): every refusal this round drives is silent by construction. `GDVIRTUAL_CALL`'s script half
+    # (core/object/make_virtuals.py, `$SCRIPTCALL`) reports a miss to the language through a `GDExtensionScriptInstance`
+    # call and prints nothing itself; this binding counts it (KotlinScript.kt:1907-1918) and returns an error code the
+    # engine's `#ifdef` at skeleton_modifier_3d.cpp:136-140 simply falls past. The driver's own writes are typed
+    # (`influence` a float, `active` a bool, the knob calls int/float into Long/Double), so no `err_invalid_argument`
+    # and no `prop_set_fail` reach the log either — and, as in the two rounds before, the number here is what the first
+    # run measures: the `modification_processed`/`skeleton_updated` connections this rig makes land on scripted nodes,
+    # so a signal route our method table interferes with would show up as an engine line rather than as a failure.
+    "skeleton_modifier_probe": 0,
     "lifecycle_probe": 0,
     "container_export_probe": 0,
     # P5-307 (matrix 3.4): the non-null null-slot refusal is a silent siSet return — KotlinScript.kt:1995-1998 counts
@@ -11395,6 +11422,16 @@ def main():
         # (:779-798) before `_tree_changed` defers a third sweep (:760-767). Value refusals stay Kotlin-only because a null
         # child hits `ERR_FAIL_COND` (:818) and would print.
         run_scene("animation_node_children_probe", "animation-node-children-probe", expected="ANIMATION_NODE_CHILDREN_RESULT failures=0", error_lines=0)
+        # P5-349 (matrix 1.5): the four `SkeletonModifier3D` virtuals, driven entirely by `Skeleton3D`'s own modifier
+        # pass — the accumulated-and-then-eaten delta (:475 vs :1275-1276), the once-per-frame notify cap (:1020-1022),
+        # the `(0, sk)`/`(sk, sk)`/`(sk, null)`/`(null, sk)` shapes of `_skeleton_changed` and the one of them that
+        # skips `_validate_bone_names` (skeleton_modifier_3d.cpp:67-72), the direct-children-only walk (:1229-1233),
+        # `modification_processed` against `skeleton_updated` as the only script-visible trace that a bone was written
+        # before :455-458 restored it, the two callback modes that install the advance (:463-468), and the two shapes
+        # of refusal the ledger separates: an absent name (miss line) and a present name of the wrong arity (no miss
+        # line, no argument read), with the deprecated `GDVIRTUAL0` answer reaching the bone through :139 in every
+        # ordinary build.
+        run_scene("skeleton_modifier_probe", "skeleton-modifier-probe", expected="SKELETON_MODIFIER_RESULT failures=0", error_lines=0)
         # P5-160 (matrix 1.15): StyleBox drawing, RichTextEffect per glyph, cursor shape, SubViewportContainer gating,
         # an AnimationRootNode processed by an AnimationTree — each through its engine caller.
         run_scene("extension_virtuals_probe", "extension-virtuals-probe", expected="EXTENSION_RESULT failures=0", error_lines=153)

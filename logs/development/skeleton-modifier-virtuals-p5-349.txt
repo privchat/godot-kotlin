@@ -1,0 +1,321 @@
+P5-349 — SkeletonModifier3D's four virtuals, handed back to the one product caller they have in this tree
+============================================================================================================
+
+THIS ROUND IS CODE ONLY: nothing below was built, deployed, or run. The deployed dylib predates this round (it stops at
+P5-347a's table rules), so running `skeleton_modifier_probe` today would be misleadingly red — which is consistent with
+the instruction for this series (先不用编译). Every number below is derived from the pinned engine source (Godot
+4.8-beta3, `c51ff06e8836a70ea905701c081bf94124dcd6ce`, `tools.lock.json["engine_commit"]`), from the pinned dump
+(`godot-api/4.8-beta3/extension_api.json`), and from `dev.py`/`binding/script-tables.gradle.kts` as they now read. None
+of it is a measurement yet. The judgement lines are what the probe is *expected* to print on the first run; they are
+written down here so the run is checked against a prediction rather than against whatever the engine answers.
+
+Denominator this tranche works inside
+-------------------------------------
+P5-348b re-read the census' `#if` guards with their sense and moved six call sites back into the product bucket, which
+is now 563 (from 557), with 295 in `engine-calls-it-editor-or-module-only`, 2 in
+`engine-calls-it-editor-hint-only` and 254 `bound-not-called`; `denominator` stays 1114 and `triggerableDistinctNames`
+stays 764. This round takes four members out of the 563: `_process_modification_with_delta`, `_process_modification`,
+`_skeleton_changed` and `_validate_bone_names` of `SkeletonModifier3D` — declared at
+`scene/3d/skeleton_modifier_3d.h:99-113` and bound at `:171-177`. Their census rows already read `engine-calls-it`, so
+the bucket does not change shape, only membership: 563 -> 559 on the first run that also regenerates the census.
+
+The census JSON is NOT regenerated this round. `triggerableOverriddenInAProbe` (currently 169) counts overrides found
+by scanning probe sources (`parity/api_virtual_census.py:372-400`, `PROBE_SOURCES`), and this round adds four names to
+that set plus one driver file that mentions several more (`_set_active` is named only to be refused). Following
+P5-347a/P5-347b, the refresh is left to `dev.py verify-virtual-census`, which runs `--write` itself and refuses a
+bucket or name-count move that is not pinned in `VIRTUAL_CENSUS_BASELINE` (dev.py:3871-3878). Probe-side numbers in
+the committed JSON therefore still describe the tree as of P5-348b, and nothing in this file claims otherwise.
+
+The engine map this round drives against
+----------------------------------------
+Caller chain, every link re-read in the pinned tree:
+
+    Skeleton3D::advance(p_delta)                    skeleton_3d.cpp:472-478   update_delta += p_delta (:475)
+                                                            -> _update_deferred(UPDATE_FLAG_MODIFIER)
+    Skeleton3D::_update_deferred                    skeleton_3d.cpp:1010-1024 at most ONE notify per frame (:1020-1022)
+    NOTIFICATION_UPDATE_SKELETON                    skeleton_3d.cpp:352-462
+        force_update_all_dirty_bones(); updating = true
+        BonePoseBackup backup(...)                  :365-374   saves pose_cache/position/rotation/scale AND global_pose
+        _find_modifiers()                           :1225-1237 direct children only, in child order
+        if (update_flags & UPDATE_FLAG_MODIFIER) _process_modifiers()
+            dead object -> skip                     :1241-1244
+            TOOLS_ENABLED + saving -> skip          :1249-1253
+            influence < 1.0                         :1254-1269 modifier_updating on/around the call,
+                                                       write = interpolate_with(pose_cache, influence) (:1267)
+            else                                    :1271
+            force_update_all_dirty_bones()          :1273
+            update_delta = 0                        :1275-1276  (outside the per-modifier loop)
+        skin/bind push                              :440-452   the blended pose leaves to the RenderingServer here
+        backup.restore()                            :455-458   EVERY bone, including global_pose
+        emit_signal(skeleton_updated)               :386       reached only because POSE was set — see below
+    SkeletonModifier3D::process_modification(p_delta) skeleton_modifier_3d.cpp:126-132
+        if (!is_inside_tree() || !active) return    :127-129   the ask AND the emit below are both skipped
+        _process_modification(p_delta)              :130
+        emit_signal("modification_processed")       :131       unconditional once we get here
+    SkeletonModifier3D::_process_modification(p_delta)  :134-143
+        GDVIRTUAL_CALL(_process_modification_with_delta, p_delta)  :135
+        #ifndef DISABLE_DEPRECATED                         :138  (SConstruct:190 default True, :608-609)
+        GDVIRTUAL_CALL(_process_modification)              :139  no delta is passed — GDVIRTUAL0 (h:113)
+    SkeletonModifier3D::_notification              :145-156
+        ENTER_TREE / PARENTED   -> _update_skeleton()
+        EXIT_TREE / UNPARENTED  -> _force_update_skeleton_skin() only   (:151-154; skeleton_id survives unparenting)
+    SkeletonModifier3D::_update_skeleton()         :60-74
+        if (!is_inside_tree()) return              :61-63
+        old_sk != new_sk -> GDVIRTUAL_CALL(_skeleton_changed, old, new)   :67-69   GDVIRTUAL2 (h:101)
+        if (new_sk) -> GDVIRTUAL_CALL(_validate_bone_names)                :70-72   GDVIRTUAL0 (h:102)
+        update_configuration_warnings()            :73
+    SkeletonModifier3D::_update_skeleton_path()    :50-58   casts get_parent(); clears skeleton_id BEFORE resolving
+    SkeletonModifier3D::set_active                 :101-107 plain C++ `_set_active(bool)` at h:107 is NOT a GDVIRTUAL
+    Skeleton3D::set_bone_pose_position etc.        :887-940  make_bone_modified() + _make_dirty() while in tree
+    Skeleton3D::_make_dirty                        ~:1004-1008 sets POSE|MODIFIER when modifiers exist
+    Skeleton3D::_make_modifiers_dirty              :505-508  arms MODIFIER only
+    Skeleton3D::add/move/remove_child_notify       :1279-1294 each re-dirties the modifier list
+    Skeleton3D::set_modifier_callback_mode_process :480-486 -> _process_changed() :492-501 (process flags only)
+    NOTIFICATION_INTERNAL_PROCESS / _PHYSICS_PROCESS :463-465 / :466-468  advance(get_*_delta_time())
+
+The decisive behavioral fact
+----------------------------
+A modifier's write does not survive its own frame. `BonePoseBackup` (`scene/3d/skeleton_3d.h:147-167`) restores every
+bone's cached pose, position, rotation, scale **and `global_pose`** at `skeleton_3d.cpp:455-458`, after the skin
+transforms have been pushed (:440-452). Two consequences, both driven here:
+
+  * `get_bone_pose_position(0)` reads the base pose again after any pass that modified, so it is useless as a
+    post-pass observable, and a modifier can never compound across frames: each frame's `:1267` interpolation runs
+    against the stored pose, not against last frame's result (cell `blend_does_not_compound`).
+  * The value the engine actually produced — the `influence`-weighted blend — is handed to the RenderingServer and is
+    readable from no script channel. **That is a documented boundary of this round.** What a script can see instead is
+    the pair of signals: `modification_processed` (cpp:131, fired whether or not anything was answered or written) and
+    `skeleton_updated`, which is fired at :386 only if `UPDATE_FLAG_POSE` is set, and inside a modifier pass the only
+    thing that sets it is a bone write (:903-914 -> `_make_dirty()`). The notification's abort-if-no-POSE test at
+    :380-386 is what makes that a *test* rather than a tautology: a modifier that is asked and writes nothing leaves
+    `modification_processed` fired and `skeleton_updated` silent.
+
+So the three engine states have three distinct pairs, and the driver reports the pair for every cell:
+    asked and wrote       processed+1, updated+1
+    asked, wrote nothing  processed+1, updated+0     (only reachable when nothing else armed the same window —
+                                                      `_make_dirty()` and `set_active()` both set POSE themselves)
+    nobody was asked      processed+1, updated+0     (separated from the second only by the fixture's own counters)
+
+How the virtual is actually reached (this changed the plan)
+-----------------------------------------------------------
+The first reading of this family assumed `GDVIRTUAL_CALL` on a `SkeletonModifier3D` goes through the extension
+function-pointer half, which would make an unanswered virtual silent and uncountable. It does not: `GDVIRTUAL_CALL` is
+generated by `core/object/make_virtuals.py`, whose `$SCRIPTCALL` for a script-language instance is
+
+    ((Object*)this)->get_script_instance()->callp(sn, args, ce)
+
+and the extension half is only consulted under `if (_get_extension())`, which is null for an engine-class object such
+as `SkeletonModifier3D.new()`. Dispatch into Kotlin is therefore **by StringName**, and this binding counts every
+shape of refusal:
+
+    name absent          table_miss +1, miss_names[name] +1, err_invalid_method +1, dispatch_error +1
+                         KotlinScript.kt:1914-1918 -> :1953-1961
+    name present, wrong  err_too_few / err_too_many +1, dispatch_error +1, NO miss line, and the answer is returned
+    arity                before any argument reader runs, so arg_reads does not move
+                         KotlinScript.kt:1907-1912 -> KotlinScriptMethods.kt:2320-2329
+    engine side          prints nothing in either case, and (cpp:131) still emits modification_processed
+
+This is why the two negative fixtures are separate files rather than one: an absent name and a wrong-arity name are
+indistinguishable from the engine's behavior and distinguishable only in the ledger.
+
+Fixtures (three declaration shapes, one class per deployed .kt)
+---------------------------------------------------------------
+  * binding/src/scripts/kotlin/kotlin_custom_skeleton_modifier.kt — declares all four virtuals plus the `_set_active`
+    decoy. Counters `dlt`/`lgc`/`chg`/`val`/`sat`, an `asked=` sequence (`c`, `v`, `d` or `z` in call order), `deltas=`
+    (one Kotlin-rendered Double per modern ask), `changes=` (`oldId>newId` per `_skeleton_changed`, `0` for null),
+    `poses=` (`before>after`, or `before=n` when `kotlin_write(0)` told it not to write). Knobs: `kotlin_offset`,
+    `kotlin_bone`, `kotlin_write`.
+  * ..._legacy.kt — declares ONLY `_process_modification` (offset 9.0). Everything it does happens through the
+    fall-through at cpp:139, in a build every product shipping configuration compiles.
+  * ..._unbound.kt — declares the right words with the wrong shapes: `_process_modification(delta: Double)` (engine
+    call has zero args -> err_too_few), `_skeleton_changed(newSkeleton: Skeleton3D)` (engine call has two ->
+    err_too_many), `validate_bone_names()` (renamed -> err_invalid_method + a miss line), and no
+    `_process_modification_with_delta` at all (missing -> a second miss line). Its counters can only ever be 0, so the
+    ledger is the whole evidence.
+All three mirror byte-identically into `test-project/scripts/` (`cmp` clean, three pairs).
+
+Driver and cells (97 cells, six groups)
+---------------------------------------
+test-project/scene/skeleton_modifier_probe.gd (+ .tscn `uid://skelmod349`, node `unique_id=1755349102`, and
+`skeleton_modifier_probe.gd.uid` `uid://bskelmod349`). Registered in dev.py at all three sites: `PROBES`
+(`SKELETON_MODIFIER_RESULT failures=0`), `RELEASE_ERROR_LINES` (0), and `run_scene(..., error_lines=0)`.
+`modifier_callback_mode_process` is MANUAL everywhere except group 4, so `advance()` is the only delta source and the
+number of passes per window is a property of the driver, not of frame timing. Every rig hangs off the driver node and
+`probe_result.gd.finish()` closes the scene, so the reference half of the round (the skeleton instance ids the
+`_skeleton_changed` pairs name) is checked by the same gate the other probes use.
+
+  Group 1 `pass` (32) — one pass, one ask.
+    parent_pair / parent_order / parent_old_null / parent_no_miss   cpp:67-72, in the engine's own order, synchronous
+                                                                    inside `add_child` (:148-150); neither name misses.
+    modern_short_circuits_legacy                              cpp:135-137 is `if (GDVIRTUAL_CALL(...)) { return; }`,
+                                                              so a class that declares BOTH names still shows lgc=0.
+    arm_asks_once / arm_delta_zero / arm_processed / arm_updated /  the pass `add_child_notify` armed (:1279-1282 ->
+    arm_restored / arm_pre_post / arm_clean                         :505-508): delta 0, POSE set by the write, base
+                                                                    pose back after :455-458, operands `2.0>5.0`.
+    accumulate_asks / accumulate_sum / accumulate_clean             0.25 + 0.25 -> ONE ask carrying `0.5`.
+    consumed                                                        the next ask carries `0.125`, not `0.625`.
+    once_per_frame / once_per_frame_delta / once_per_frame_clean    advance + a driver-side `set_bone_pose_position` in
+                                                                    one window is still one ask (:1020-1022) carrying
+                                                                    `0.25`.
+    refuse_asked / refuse_no_write / refuse_pair                    `kotlin_write(0)`: MODIFIER-only window (armed by
+                                                                    `advance` alone) -> processed 5, updated 4.
+    inactive_silent / inactive_no_emit / inactive_clean             `active = false`: :127-129 skips the ask AND the
+                                                                    emit; the 0.5 advanced here is eaten at :1276.
+    reactivate_asks / inactive_eats / reactivate_updated            `set_active` arms its own pass through
+                                                                    `_force_update_skeleton_skin` (:84-93 ->
+                                                                    `force_update_deferred` :1116-1118 -> `_make_dirty`)
+                                                                    — which is why `skeleton_updated` moves this time
+                                                                    even though the fixture still writes nothing, and
+                                                                    why the delta is `0.0`.
+    set_active_not_virtual                                          `sat=0` under every toggle above (h:107 has no
+                                                                    GDVIRTUAL_BIND).
+    influence_round_trip / influence_hint / active_hint             the two exported properties (cpp:167-168) through
+                                                                    the scripted instance and through
+                                                                    `get_property_list()`: TYPE_FLOAT + hint
+                                                                    `0,1,0.001`, TYPE_BOOL.
+
+  Group 2 `life` (18) — the skeleton the modifier stands on.
+    reparent_changed_once / reparent_ids / reparent_validated       `id1>id2` exactly once; `remove_child` alone does
+                                                                    not touch `skeleton_id` (:151-154).
+    same_skeleton_no_change / same_skeleton_validates               old == new -> only the :70 half runs (chg +0, val
+                                                                    +1) — a fixture that validated only on change
+                                                                    would show nothing here.
+    outward_changed / outward_new_null / outward_no_validate        under a `Node3D`: `id>0` and NO validate, the one
+                                                                    place cpp:67-72 parts company.
+    back_in_old_null / back_in_validates                            back in: `0>id`, because :50-58 cleared the id.
+    grandchild_not_resolved / grandchild_never_asked /              `_find_modifiers` is direct-children-only; the
+    sibling_still_asked                                             blind one's own `_skeleton_changed` does not even
+                                                                    fire (old and new both resolve to null).
+    order_kotlin_last / order_gd_first / move_flips_order           child order is ask order, read out of two
+                                                                    modifiers seeing each other's writes (`7.0` seen
+                                                                    by the Kotlin one when GDScript's runs first, and
+                                                                    the reverse after `move_child`). The blended value
+                                                                    is never observable, the write order is.
+    move_arms_pass / move_clean                                     `move_child` re-dirties the list (:1287-1291), so a
+                                                                    move alone is one ask with no advance.
+
+  Group 3 `blend` (7) — what a frame leaves behind.
+    blend_operands / blend_restored / blend_updated_twice          the two operands of :1267 plus the restore; the
+    blend_does_not_compound / influence_holds                      second identical pass must read the base again.
+    zero_weight_same_trace / zero_weight_pose                       influence 0.0 takes the same branch (:1255) and
+                                                                    leaves the same traces — the difference is only in
+                                                                    what :1267 hands the rendering server, which is
+                                                                    the documented boundary above.
+
+  Group 4 `modes` (8) — who advances the delta.
+    manual_never_runs / manual_no_emit                              `_process_changed` (:492-501) installs neither
+                                                                    internal process in MANUAL, so three frames of
+                                                                    nothing to do ask nothing.
+    idle_runs / idle_delta_positive                                 IDLE arms `advance(get_process_delta_time())`
+    physics_runs / physics_delta_positive                           (:463-468) / PHYSICS (:466-468). This group
+    manual_again_quiet / mode_cell_influence                        deliberately does NOT pin a per-frame count:
+                                                                    `_process_changed` does not dirty the skeleton, so
+                                                                    which frame the first ask lands in is a
+                                                                    deferred-notification ordering question, and what
+                                                                    is asserted is that the count moves inside two
+                                                                    frames and that the recorded deltas are positive.
+                                                                    `manual_again_quiet` takes a snapshot after a drain
+                                                                    frame for the same reason.
+
+  Group 5 `legacy` (16) — the deprecated name, live in every product build.
+    legacy_answers / legacy_writes / legacy_pair                    :135 refused -> :139 answered -> bone written, both
+                                                                    signals fired.
+    legacy_miss_delta / legacy_no_miss_legacy /                     the refusal is per name and is an *absent name*,
+    legacy_invalid_two / legacy_table_miss / legacy_not_arity       not an arity error: histogram +1 on the modern
+                                                                    name, err_invalid_method +2 in the parenting window
+                                                                    (the pair is absent too), and err_too_few/
+                                                                    err_too_many untouched.
+    legacy_pair_absent / legacy_miss_per_pass /                     one miss per pass after the first, because :135 is
+    legacy_pass_refusal_one / legacy_clean                          asked every frame the skeleton is dirty.
+    legacy_second_pass / legacy_still_base                          a legacy answer is handed NO delta (GDVIRTUAL0),
+                                                                    so :475's accumulation is invisible to it.
+    legacy_before_free / freed_not_asked                            `!t_obj` skip (:1241-1244): after the modifier is
+                                                                    freed the pass still runs and asks nobody. The
+                                                                    state is snapshotted before the free because the
+                                                                    counters live in the script instance the free takes
+                                                                    away.
+
+  Group 6 `shape` (16) — right words, wrong shapes.
+    shape_nothing_ran                                               the fixture's own counters prove nothing executed.
+    shape_too_many / shape_changed_not_missing /                    `_skeleton_changed(newSkeleton)` refuses with TOO
+    shape_validate_missing / shape_parenting_invalid_one            MANY and NO miss line; `validate_bone_names()` is
+                                                                    renamed, so that one is a miss.
+    shape_delta_missing / shape_legacy_present /                    the pass refuses twice over: missing modern name
+    shape_too_few / shape_invalid_one / shape_no_arg_read           (miss) and wrong-arity legacy name (too_few, no
+                                                                    arg read) in one window.
+    shape_clean                                                     no other counter moves.
+    shape_emitted_anyway / shape_never_updated /                    the engine's indifference in one cell: processed 1,
+    shape_pose_untouched                                            updated 0, pose still the base.
+    shape_second_pass_quiet / shape_miss_grows_again                and it repeats every frame.
+
+Judgement line expected on the first run
+----------------------------------------
+    SKELETON_MODIFIER_RESULT failures=0 pass=32 life=18 blend=7 modes=8 legacy=16 shape=16
+Each cell also prints `SKELETON_MODIFIER_FAILURE <label> <detail>` for itself if it disagrees, so a red first run names
+the line of this file the engine disagreed with instead of only counting failures.
+
+What is NOT claimed
+-------------------
+  * No build, no deploy, no run: the dylib in `test-project/bin/` predates P5-347b's marshalling, let alone this round.
+  * No `docs/COMPLETED_CAPABILITIES.md` entry, no matrix acceptance-column move. The 1.5 cell records the round and
+    says 只写代码、未构建未实跑.
+  * No census/API_SURFACE refresh (see the first section); `triggerableOverriddenInAProbe` will move when
+    `dev.py verify-virtual-census` next regenerates it, and that number is a source-scan count, not a run.
+  * The `influence` blend result is unreadable by construction and is asserted only through its operands and the
+    restore — recorded as a boundary in SPEC and in the driver header, not as coverage.
+
+The one check this round ran (no build, no scene)
+--------------------------------------------------
+Same免编译 static check as P5-345: the pinned beta3 editor's GDScript parse pass over the new driver.
+
+    test-project$ ../tools/Godot.app/Contents/MacOS/Godot --headless --check-only \
+        --script res://scene/skeleton_modifier_probe.gd --quit
+
+The first run refused the file with six identical parse errors — `Function "_pass_cells()" is a coroutine, so it must be
+called with "await"` at lines 93-98 — because every group awaits frames inside itself. GDScript refuses the bare call at
+parse time instead of quietly returning a signal, which is the class of defect that a code-only round would otherwise
+carry into the first real run as nine unexplained failures. `_ready()` now awaits each group (driver lines 92-99). The
+second run printed no `Parse Error`, no `SCRIPT ERROR` and no warning lines (21 lines total, all of them this binding's
+own extension registration and shutdown counters), so the driver — including its inline `GdModifier` class and its two
+`preload`s — parses against the pinned editor.
+
+Two things this check does NOT do, and no cell in the driver claims them: it never runs a line of GDScript, and it never
+loads a `.kt`. The Kotlin fixtures were not compiled, so their method spellings, their `godot.api.Skeleton3D` import, and
+the generator's treatment of the four virtuals are all unmeasured; the editor's exit code is 0 even when the parse fails
+(the judgement is the log text, not `$?`), so a green-looking run of this command proves nothing by itself.
+
+Residual risks the first run must measure
+-----------------------------------------
+  1. Kotlin's `Double.toString` spelling inside `deltas=` and `poses=` (`0.0`, `0.5`, `0.125`, `2.0>5.0`). Every
+     float expectation in the driver is written in that spelling; a different rendering (e.g. `0,5` or scientific
+     form) shows up as `arm_delta_zero`/`accumulate_sum`/`consumed` only.
+  2. The cumulative `proc`/`skel` tallies in group 1 (`refuse_pair` expects 5/4) count every pass since the rig was
+     attached, so any cell that silently arms an extra pass (a `set_active` write, an unexpected `_make_dirty`) shifts
+     them without being about the assertion's subject. If they are red, re-derive the window rather than editing the
+     number.
+  3. Whether `set_modifier_callback_mode_process` arms a pass on the frame it is set. The engine code says no
+     (:480-486 -> :492-501 touches only process flags); group 4 is written to tolerate either timing.
+  4. `arg_reads` is excluded from the general `CLEAN` list on purpose (`_skeleton_changed` legitimately hands two
+     object arguments); only group 6 requires it to stand still. If group 1/2 shows `arg_reads` moving in a way the
+     pair does not explain, the object reader is reading more than the engine handed.
+  5. `error_lines=0` is a prediction, not a measurement. The known candidates for an engine line are
+     `modification_processed`'s `CONNECT_REFERENCE_COUNTED`-style connections onto a scripted node and
+     `update_configuration_warnings()` at cpp:73; neither prints in a running game on the current reading.
+  6. Two `SkeletonModifier3D` instances of the SAME script class in one scene (group 2's `blind` rig and the answered
+     modifier) and one Kotlin plus one GDScript modifier under the same skeleton (group 2's order cells) — both are
+     patterns this family has not driven before.
+  7. `mod.free()` in group 5 while the skeleton still lists the modifier id: the engine's skip at :1241-1244 is the
+     prediction, a dangling reference is the risk, and `obj_gone=` is in `CLEAN` so the ledger will say which.
+
+Files this round touches
+------------------------
+  binding/src/scripts/kotlin/kotlin_custom_skeleton_modifier.kt                     new fixture (all four + decoy)
+  binding/src/scripts/kotlin/kotlin_custom_skeleton_modifier_legacy.kt              new fixture (deprecated name only)
+  binding/src/scripts/kotlin/kotlin_custom_skeleton_modifier_unbound.kt             new fixture (wrong shapes)
+  test-project/scripts/kotlin_custom_skeleton_modifier{,_legacy,_unbound}.kt        byte-identical mirrors
+  test-project/scene/skeleton_modifier_probe.gd                                     driver, 97 cells in six groups
+  test-project/scene/skeleton_modifier_probe.tscn                                   scene, uid + per-node unique_id
+  test-project/scene/skeleton_modifier_probe.gd.uid                                 committed uid
+  dev.py                                                                            PROBES + RELEASE_ERROR_LINES + run_scene
+  TODO.md / docs/SPEC.md / docs/CSHARP_PARITY_MATRIX.md / logs/qoder-parity/STATUS.md  1.5 cell and the round's record
+  logs/development/skeleton-modifier-virtuals-p5-349.txt                            this file
