@@ -1113,6 +1113,43 @@ class WrongSyntaxHighlightingArgument : GodotScript() {
 }
 """, "SyntaxHighlighting is a return-only value: it answers _get_line_syntax_highlighting on SyntaxHighlighter "
        "or on a @Tool EditorSyntaxHighlighter, and is never a parameter"),
+    # P5-346b — the three refusals below are the same rule seen from its three triggers
+    # (binding/script-tables.gradle.kts:6886-6900). `CodeCompletionOptions` names the engine's
+    # `GDVIRTUAL1RC(TypedArray<Dictionary>, _filter_code_completion_candidates, TypedArray<Dictionary>)`
+    # (scene/gui/code_edit.h:377, bound at scene/gui/code_edit.cpp:3223), and the engine routes that virtual by *name*
+    # alone: `GDVIRTUAL_IS_OVERRIDDEN` (:3874) decides whether the internal branch runs, and the call at :3897 hands the
+    # array it just built (:3882-3892) to whatever answers. So:
+    #  * the *name* has to carry the *shape* — a `_filter_code_completion_candidates(flag: Boolean)` would be asked an
+    #    `Array[Dictionary]` it cannot read, and the only thing that would say so is a runtime argument refusal;
+    #  * the shape has to stay on a CodeEdit chain, where :3897 is the only caller it was written for;
+    #  * a plain helper may not take the type either — the reader/writer pair is mounted for that one call site, and a
+    #    `kotlin_remember(candidates)` would publish a method with no marshalling behind it.
+    # `syntax-highlighting-argument` is the same shape of refusal for the P5-345 base.
+    ("code-completion-filter-argument", """
+import godot.api.CodeEdit
+class WrongCompletionFilterArgument : CodeEdit() {
+    fun _filter_code_completion_candidates(flag: Boolean) {}
+}
+""", "CodeCompletionOptions is the parameter and the return of CodeEdit._filter_code_completion_candidates"
+       "(candidates: CodeCompletionOptions), and a method of that name or of that type has to keep that whole shape "
+       "on a CodeEdit chain", [], 1),
+    ("code-completion-options-outside-code-edit", """
+import godot.scripting.CodeCompletionOptions
+class WrongCompletionFilterOutsideCodeEdit : GodotScript() {
+    fun _filter_code_completion_candidates(candidates: CodeCompletionOptions): CodeCompletionOptions = candidates
+}
+""", "CodeCompletionOptions is the parameter and the return of CodeEdit._filter_code_completion_candidates"
+       "(candidates: CodeCompletionOptions), and a method of that name or of that type has to keep that whole shape "
+       "on a CodeEdit chain", [], 1),
+    ("code-completion-options-parameter", """
+import godot.api.CodeEdit
+import godot.scripting.CodeCompletionOptions
+class WrongCompletionOptionsParameter : CodeEdit() {
+    fun kotlin_remember(candidates: CodeCompletionOptions) {}
+}
+""", "CodeCompletionOptions is the parameter and the return of CodeEdit._filter_code_completion_candidates"
+       "(candidates: CodeCompletionOptions), and a method of that name or of that type has to keep that whole shape "
+       "on a CodeEdit chain", [], 1),
     # `MethodBind` models a default as the trailing run of the parameter list (core/object/method_bind.h:71) and a
     # script call arrives positionally, so a required parameter after a defaulted one has no caller.
     ("default-not-trailing",
@@ -2997,6 +3034,34 @@ CASE_ACCEPTED_HIGHLIGHTER = (
     "TmpAcceptedHighlighter(1 methods, 0 properties)",
 )
 
+# P5-346b's half of the pair the three `code-completion-*` refusals are the other half of. Two things are proven here,
+# and the second is the one the round depends on:
+#  * the trio mounts — `_request_code_completion(force)` / `_filter_code_completion_candidates(candidates)` /
+#    `_confirm_code_completion(replace)` are the three names `CodeEdit` binds at scene/gui/code_edit.cpp:3221-3223, and
+#    the middle one is the shape rule's own spelling;
+#  * a method that *keeps the shape under another name* is accepted, which is what
+#    `binding/src/scripts/kotlin/kotlin_custom_code_edit_unbound.kt` is: the name-negative for all three virtuals. The
+#    engine routes the filter by name alone (`GDVIRTUAL_IS_OVERRIDDEN`, :3874, then the call at :3897), so a negative that
+#    also changed the parameter type would show nothing about the name — it could only show that the shape was unusable.
+#    A gate that refused that file would force the negative to be wrong.
+CASE_ACCEPTED_CODE_COMPLETION = (
+    "accepted-code-completion",
+    [("tmp_accepted_code_completion.kt",
+      "import godot.api.CodeEdit\n"
+      "import godot.scripting.CodeCompletionOptions\n"
+      "class TmpAcceptedCodeCompletion : CodeEdit() {\n"
+      "    fun _request_code_completion(force: Boolean) {}\n"
+      "\n"
+      "    fun _filter_code_completion_candidates(candidates: CodeCompletionOptions): CodeCompletionOptions = candidates\n"
+      "\n"
+      "    fun _confirm_code_completion(replace: Boolean) {}\n"
+      "\n"
+      "    fun _filter_code_completion_candidates_unused(candidates: CodeCompletionOptions): CodeCompletionOptions =\n"
+      "        candidates\n"
+      "}\n")],
+    "TmpAcceptedCodeCompletion(4 methods, 0 properties)",
+)
+
 # P3-2c's positive control: wrapper classes as parameters (plain, nullable with a `null` default) and returns, and an
 # engine virtual whose parameter is one.
 CASE_ACCEPTED_WRAPPED_PARAMS = (
@@ -3590,7 +3655,7 @@ def verify_generator():
     # refuses everything.
     for accepted in (CASE_ACCEPTED, CASE_ACCEPTED_CHAIN, CASE_ACCEPTED_DEFAULTS, CASE_ACCEPTED_VARARGS, CASE_ACCEPTED_NULLABLE,
                      CASE_ACCEPTED_ACCESSORS, CASE_ACCEPTED_GLOBAL, CASE_ACCEPTED_RPC, CASE_ACCEPTED_ENGINE_BASE,
-                     CASE_ACCEPTED_HIGHLIGHTER,
+                     CASE_ACCEPTED_HIGHLIGHTER, CASE_ACCEPTED_CODE_COMPLETION,
                      CASE_ACCEPTED_WRAPPED_PARAMS,
                      CASE_ACCEPTED_GENERIC_HELPERS, CASE_ACCEPTED_MATH,
                      CASE_ACCEPTED_INHERITED, CASE_ACCEPTED_BOOLEAN_ROW_MAP_INSPECTOR,
@@ -9226,6 +9291,13 @@ PROBES = {
     # `_get_line_syntax_highlighting` behind the SyntaxHighlighter cache and detach guards. Each is driven twice,
     # answered and renamed, and read on both channels.
     "gui_callback_virtuals_probe": "GUI_CALLBACK_VIRTUALS_RESULT failures=0",
+    # P5-346b (matrix 1.15): the three CodeEdit completion virtuals — `_request_code_completion`, whose answer makes
+    # `request_code_completion` return before `code_completion_requested` is emitted (code_edit.cpp:2482-2484 vs :2510),
+    # `_filter_code_completion_candidates`, the one script virtual whose seven-key Dictionary record crosses the boundary
+    # in both directions (the argument built at :3882-3892, read back at :3909-3915, empty answer cancelling at
+    # :3900-3902), and `_confirm_code_completion`, asked only past the editable/active guard at :2600-2602. Answered,
+    # renamed, fallback-filtered, cross-channel, plus the ledger refusal of an object-valued `default_value`.
+    "code_completion_virtuals_probe": "CODE_COMPLETION_RESULT failures=0",
     "lifecycle_probe": "LIFECYCLE_RESULT failures=0",
     # P5-18 (matrix 3.4): the eight container export spellings no scene had run before.
     "container_export_probe": "CONTAINER_EXPORT_RESULT failures=0",
@@ -9473,6 +9545,13 @@ RELEASE_ERROR_LINES = {
     # appears — `set_caret_*`/`_update_scrollbars` in a widget that never gets a frame are the candidates — record what
     # was measured here rather than editing the scene to hide it.
     "gui_callback_virtuals_probe": 0,
+    # P5-346b (matrix 1.15): the completion trio's engine paths are all in-process (no display server, no input), the
+    # `selected_index` ERR_FAIL_INDEX (:2591) is kept out of reach by only selecting an index the list has, and the one
+    # refusal — a `default_value` carrying a RefCounted — answers the GDVIRTUAL call as a failure and counts
+    # `container_fail` in the ledger instead of printing (KotlinScriptType.count, godot/binding/KotlinScript.kt:604).
+    # As in P5-345 the number is what the first run must measure: `get_line`/`set_caret_*` on a widget that never gets a
+    # frame are the candidates; record what was measured rather than editing the scene to hide it.
+    "code_completion_virtuals_probe": 0,
     "lifecycle_probe": 0,
     "container_export_probe": 0,
     # P5-307 (matrix 3.4): the non-null null-slot refusal is a silent siSet return — KotlinScript.kt:1995-1998 counts
@@ -11040,6 +11119,11 @@ def main():
         # through the virtual-first public entries, SyntaxHighlighter's three virtuals through the cache, attach,
         # lines_edited_from and clear paths — answered, renamed, and compared across the GDScript/Kotlin channels.
         run_scene("gui_callback_virtuals_probe", "gui-callback-virtuals-probe", expected="GUI_CALLBACK_VIRTUALS_RESULT failures=0", error_lines=0)
+        # P5-346b (matrix 1.15): CodeEdit's completion trio through the engine entries that only run when nothing
+        # answers — request suppression and the signal, the seven-key candidate Dictionary both ways (order authoritative,
+        # empty answer cancelling), the confirm behind its editable/active guard — answered, renamed, cross-channel, and
+        # with the object-valued `default_value` refusal read out of the ledger.
+        run_scene("code_completion_virtuals_probe", "code-completion-virtuals-probe", expected="CODE_COMPLETION_RESULT failures=0", error_lines=0)
         # P5-160 (matrix 1.15): StyleBox drawing, RichTextEffect per glyph, cursor shape, SubViewportContainer gating,
         # an AnimationRootNode processed by an AnimationTree — each through its engine caller.
         run_scene("extension_virtuals_probe", "extension-virtuals-probe", expected="EXTENSION_RESULT failures=0", error_lines=153)

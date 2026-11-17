@@ -1067,6 +1067,19 @@ internal class ScriptCallFrame(
         return options
     }
 
+    /**
+     * P5-346b — a declared `CodeCompletionOptions` parameter: the engine's `Array[Dictionary]` of completion
+     * candidates, read by [readCodeCompletionOptions]. A refusal is the whole argument, as for every other
+     * container parameter, and [readCodeCompletionOptions] is what says whether the count came from the walk or here.
+     */
+    fun codeCompletionOptionsArg(index: Int): godot.scripting.CodeCompletionOptions? {
+        val arguments = args ?: return null
+        if (index < 0 || index.toLong() >= argumentCount) return null
+        val candidates = readCodeCompletionOptions(arguments[index.toLong()]) ?: return null
+        KotlinScriptType.count("arg_reads")
+        return candidates
+    }
+
     /** Read the modern FileSystem menu's one supported context shape into a Kotlin-owned snapshot. */
     fun fileSystemMenuContextArg(index: Int): godot.scripting.FileSystemMenuContext? {
         val arguments = args ?: return null
@@ -1983,6 +1996,27 @@ internal class ScriptCallFrame(
         val items = audioStreamParameterItems(value)
         if (items == null) KotlinScriptType.count("container_fail")
         returnContainer(CValue.Items(items.orEmpty(), elementBuiltin = GDEXTENSION_VARIANT_TYPE_DICTIONARY.toLong()))
+    }
+
+    /**
+     * P5-346b — a declared `CodeCompletionOptions` return: a typed `Array[Dictionary]`, the shape the engine's own
+     * `GDVIRTUAL1RC` can assign (see [codeCompletionCandidateItems]).
+     *
+     * Unlike [returnAudioStreamParameters], a refused record is **not** published as an empty list. Here an empty
+     * answer is a statement the engine acts on — "nothing to complete" runs `cancel_code_completion()`
+     * ([scene/gui/code_edit.cpp:3900-3902](file:///Users/brian/projects/MMORPG/godot/scene/gui/code_edit.cpp#L3900)) — so writing an empty array for an answer
+     * this layer could not build would make the popup close for a reason the script never gave. The call fails
+     * instead, counted, and the engine's own `GDVIRTUAL_CALL` return value is what says so.
+     */
+    fun returnCodeCompletionOptions(value: godot.scripting.CodeCompletionOptions) {
+        val items = codeCompletionCandidateItems(value)
+        if (items == null) {
+            KotlinScriptType.count("container_fail")
+            variantWriteNil(rReturn)
+            rError?.pointed?.error = GDEXTENSION_CALL_ERROR_INVALID_METHOD
+            return
+        }
+        returnContainer(CValue.Items(items, elementBuiltin = GDEXTENSION_VARIANT_TYPE_DICTIONARY.toLong()))
     }
 
     /** Color transitions for one line. Refuse invalid columns before constructing any Variant. */

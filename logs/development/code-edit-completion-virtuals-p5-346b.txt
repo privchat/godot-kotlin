@@ -1,0 +1,271 @@
+P5-346b — the CodeEdit completion trio, driven through the engine's own entries
+================================================================================
+
+THIS ROUND IS CODE ONLY: nothing below was built, deployed, or run. Every number is derived from the pinned engine
+source (Godot 4.8-beta3, `c51ff06e8836a70ea905701c081bf94124dcd6ce`, `tools.lock.json["engine_commit"]`) and from the
+pinned dump (`godot-api/4.8-beta3/extension_api.json`). None of it is a measurement yet. The judgement lines are the
+lines the probe is *expected* to print on the first run; they are written down here so the run is checked against a
+prediction rather than against whatever the engine happens to answer.
+
+Denominator this tranche works inside
+-------------------------------------
+`logs/development/api-coverage.json` skips 1114 members with the reason `virtual (an override, not a call)`. P5-342
+split those by what the engine itself advertises and calls, and P5-346a re-cut the result with the runtime
+`is_editor_hint()` guard: 557 reachable in every product, 301 whose callers sit behind `editor/`, `modules/<x>/`,
+`platform/` or a preprocessor guard, 2 in the new `engine-calls-it-editor-hint-only` bucket, 254 bound with no caller in
+the tree. P5-345 took the TextEdit/SyntaxHighlighter families out of the 557-bucket and named CodeEdit's three
+completion virtuals as the next tranche instead of driving them (`test-project/scene/gui_callback_virtuals_probe.gd`
+kept the observation that `CodeEdit.request_code_completion` still has a binding, now under the cell name
+`codeedit_entry`). This round drives them: 3 virtuals on 1 class, all three census rows read `engine-calls-it`
+(`_request_code_completion` from `CodeEdit::request_code_completion` :2482, `_filter_code_completion_candidates` from
+`CodeEdit::_filter_code_completion_candidates_impl` :3897, `_confirm_code_completion` from
+`CodeEdit::confirm_code_completion` :2604), and none of the three was spelled in an override anywhere before now.
+
+The three virtuals (declared scene/gui/code_edit.h:375-377, bound at scene/gui/code_edit.cpp:3221-3223):
+  _request_code_completion(force), _filter_code_completion_candidates(candidates) -> candidates,
+  _confirm_code_completion(replace)
+
+What makes this tranche different from the two before it is not the class, it is the payload. P5-345's
+`SyntaxHighlighting` answer was a Dictionary of engine-owned keys this binding invents a type for; here the *argument*
+is a `TypedArray[Dictionary]` of seven-key records the engine builds itself (:3882-3892) and the answer is assigned back
+into the same shape (:3905-3915). So this round adds a boundary type (`godot.scripting.CodeCompletionOptions`) rather
+than reusing one, and the interesting cells are about the array, not about the counter.
+
+Engine entries that do the driving (pinned source)
+--------------------------------------------------
+scene/gui/code_edit.cpp
+  :2481-2484   `request_code_completion(p_force)`: `if (GDVIRTUAL_CALL(_request_code_completion, p_force)) return;` —
+               the answer short-circuits everything below, including the same-kind ignore heuristic and the
+               `emit_signal(SNAME("code_completion_requested"))` at :2510. That emission is the driver's observation
+               channel for "nothing answered": connected per twin by `_watch()`, expected 0 on the answered twin and
+               1 on each of the three twins that answer nothing.
+  :2525-2535   `add_code_completion_option(kind, display, insert, color, icon, value, location)` pushes onto
+               `code_completion_option_submitted` (:2534) — it does not open a popup. Bound at :3203 with
+               `DEFVAL(Ref<Resource>())`, `DEFVAL(Variant())`, `DEFVAL(LOCATION_OTHER)`. The `icon` slot is a
+               **`Ref<Resource>`** (struct member at code_edit.h:215), not a `Texture2D`, which is why the driver may
+               seed a `Theme` there — and why a second `Theme` in `value` is a different story (see the refusal cell).
+  :2537-2543   `update_code_completion_options(p_forced)`: copies submitted into `code_completion_option_sources`
+               (:2539), clears submitted (:2540), records the caret line (:2541) and calls the filter impl (:2542). This
+               is the only route from a seeded candidate to the filter virtual, so the fixture calls it from
+               `_request_code_completion` exactly as a game's completer does — the driver never calls
+               `update_code_completion_options` on the answered twin.
+  :2545-2548   `get_code_completion_options()` returns an empty typed array while `!code_completion_active`, and
+               otherwise one Dictionary per option with the seven keys at :2554-2560.
+  :2583-2585   `get_code_completion_selected_index()` answers -1 while inactive.
+  :2588-2596   `set_code_completion_selected_index`: returns silently while inactive, `ERR_FAIL_INDEX` (:2591)
+               otherwise — the only ERROR-printing entry in the family, and the driver keeps it out of reach by asking
+               for an index it just read out of the list it was given.
+  :2599-2606   `confirm_code_completion(p_replace)`: the guard `!is_editable() || !code_completion_active` returns at
+               :2600-2602 *before* `GDVIRTUAL_CALL(_confirm_code_completion, p_replace)` at :2604, so the counter can
+               only move with a live popup on an editable widget. Past the answer, the internal insertion starts at
+               :2609 (replace-branch :2621-2648), which is what the fallback twins' text moves through.
+  :2714        `cancel_code_completion()` is reached from the internal confirm after it inserts; the cancel the driver
+               exercises is the one at :3901.
+  :3866-3960   `_filter_code_completion_candidates_impl()`. Caret must be inside the line or `ERR_FAIL_INDEX_MSG`
+               fires at :3872 (the driver always parks it at `get_line(0).length()`, which is the legal
+               "one past the last character" column). Then `GDVIRTUAL_IS_OVERRIDDEN(_filter_code_completion_candidates)`
+               (:3874) picks the branch:
+                 * overridden: `code_completion_base = ""` (:3876), build the seven-key argument (:3879-3893), call
+                   (:3897), `if (completion_options.is_empty()) { cancel_code_completion(); return; }` (:3900-3902),
+                   read the answer back key by key with `Dictionary::get` (:3909-3915), `_should_reset_selected_option_for_new_options`
+                   (:3928, body :4175-4190), install (:3938). No `sort_custom` — the script's order is the popup order.
+                 * not overridden: walk the text back before the caret to a word boundary for `code_completion_base`
+                   (:3988-3993), cancel when it is empty at a brace (:4005-4007) or numeric (:4018), keep the rows whose
+                   display carries the base as a subsequence (:4026-4137, the match itself at :4062-4112), cancel on a
+                   single perfect match (:4146), `sort_custom<CodeCompletionOptionCompare>()` (:4151).
+  :3917-3920   a `default_value` of `Variant::COLOR` adds a line height to the row width — the only place the *type* of
+               that open Variant changes engine behaviour on this path, which is why the record renders it type-tagged.
+code_edit.h
+  :247         `int code_completion_current_selected = 0;` — a first install cannot move the selection, which is what
+               the `selected` cell asserts together with the reset rule at :3928.
+
+The seven-key record, and what it costs to cross
+------------------------------------------------
+`godot.scripting.CodeCompletionOptions` (new) is the argument and the answer: `Candidate(kind: Long, displayText:
+String, insertText: String, fontColor: Color, iconId: Long?, location: Long, defaultValue: Any?)`. `kind` and
+`location` stay integers because a record is a payload, not a call: `add_code_completion_option` takes the generated
+enum, the Dictionary takes whatever the engine had. `iconId` is the **instance id** of the `Ref<Resource>` icon rather
+than a wrapper — a RefCounted arriving inside a Variant has no owner to take its reference (`borrowedObject` in
+`binding/src/nativeMain/kotlin/godot/binding/PackedMarshalling.kt:154-159` refuses it outright), and the id is all a
+filtering script needs to hand the same icon back. `defaultValue` is the one open field (`DEFVAL(Variant())`), and it
+goes through `cvalueToKotlin`, the same read a `Variant`-shaped parameter uses — so a value cannot mean one thing on the
+`Any?` channel and another inside the engine's own Dictionary.
+
+`godot.binding.CodeCompletionMarshalling.kt` (new) does both directions without assuming the Packed/Array memory layout:
+the argument is walked with `walkIndexed` under one open `ContainerNesting` level, each Dictionary matched by key name
+and Variant kind; the answer is built as a **typed** `Array[Dictionary]` (`elementBuiltin = DICTIONARY`). That typing is
+not cosmetic — `GDVIRTUAL1RC` assigns the answer Variant into a `TypedArray<Dictionary>`, and an untyped array there is
+a conversion the engine refuses, which would empty the list and take the popup down while every counter still read the
+right thing. Same reasoning as `packedRowsSArg`'s empty-typed-row rule.
+
+Two mount entries in `ScriptCallFrame` (`binding/src/nativeMain/kotlin/godot/binding/KotlinScriptMethods.kt`):
+`codeCompletionOptionsArg` (:1075) and `returnCodeCompletionOptions` (:2011). The return path is where this
+round had to make a judgement call: unlike `returnAudioStreamParameters`, a record that cannot be written does **not**
+publish an empty list. An empty answer here is a statement the engine acts on (`:3900-3902` closes the popup), so
+writing one for an answer this layer failed to build would make the widget do something the script never said. The call
+fails instead, counted in `container_fail`, and `GDVIRTUAL_CALL`'s own false is what says so.
+
+Analyzer gate: the shape rule, and the negative that has to keep it
+-------------------------------------------------------------------
+`binding/script-tables.gradle.kts:6870-6900`. The rule is a disjunction in the trigger and a conjunction in the
+requirement: a method *named* `_filter_code_completion_candidates`, or carrying `CodeCompletionOptions` as a parameter
+or as a return, must be on a CodeEdit chain and must be exactly `(candidates: CodeCompletionOptions) ->
+CodeCompletionOptions`, non-vararg, no default, not `@Signal`, not `@Rpc`. The name-clause is what the engine's own
+routing forces (`GDVIRTUAL_IS_OVERRIDDEN` :3874 and the call :3897 key on the name alone, so a `_filter_code_completion_candidates(flag:
+ Boolean)` would be handed an array it cannot read and only a runtime argument refusal would say so). The
+type-clauses are what keep the reader/writer pair honest: it is mounted for that one call site, so a helper that merely
+mentions the type is a method with no marshalling behind it.
+
+The one relaxation, and the reason it is not a hole: the gate keys on the *shape*, whichever trigger reached it, so a
+**renamed** method may carry the type. `kotlin_custom_code_edit_unbound.kt` needs that — it is the name-negative for all
+three virtuals, and a negative that also changed the parameter type would prove nothing about the name, only that the
+shape is unusable. A gate that refused that file would force the negative to be wrong. The type-checking that keeps the
+spelling honest is the shape itself, which the renamed twin still has to carry in full.
+
+Paired cases in `dev.py` (the refusal phrases are read off the same output line the developer sees):
+  * `code-completion-filter-argument` — right name, `Boolean` parameter, on a CodeEdit chain → refused, 1 own line.
+  * `code-completion-options-outside-code-edit` — the whole correct shape on a `GodotScript` chain → refused, 1 line.
+  * `code-completion-options-parameter` — a plain `kotlin_remember(candidates: CodeCompletionOptions)` on a CodeEdit
+    chain (the type alone, no return) → refused, 1 line.
+  * `accepted-code-completion` — the trio plus `_filter_code_completion_candidates_unused(candidates:
+    CodeCompletionOptions): CodeCompletionOptions` on one CodeEdit class → accepted, 4 methods published. This is the
+    case that fails if the relaxation is ever "fixed" away; it is the generator-side twin of `unbound_signal` at run time.
+
+Files written this round
+------------------------
+New:
+  binding/src/nativeMain/kotlin/godot/scripting/CodeCompletionOptions.kt — the boundary type, seven documented fields.
+  binding/src/nativeMain/kotlin/godot/binding/CodeCompletionMarshalling.kt — reader + answer builder, refusal counting.
+  binding/src/scripts/kotlin/kotlin_custom_code_edit.kt — the answered fixture: three virtuals, three counters, three
+    log lists, the filter rule, and the seven-field `describe()` in the engine's own key order.
+  binding/src/scripts/kotlin/kotlin_custom_code_edit_unbound.kt — the name-negative trio, same signatures, renamed.
+  binding/src/scripts/kotlin/code_completion_store.kt — the Kotlin half of the cross-language channel: takes a CodeEdit
+    instance id and replays `_completion_tail` (`requestCodeCompletion`, caret, `updateCodeCompletionOptions`, read the
+    installed list, select, confirm) and renders the same tokens.
+  test-project/scene/code_completion_virtuals_probe.gd — the driver (46 cells, listed below).
+  test-project/scene/code_completion_virtuals_probe.tscn (`uid://codecomp346b`, root `unique_id=1755346301`) and
+  test-project/scene/code_completion_virtuals_probe.gd.uid (`uid://bcodectab346`).
+  test-project/scripts/{kotlin_custom_code_edit,kotlin_custom_code_edit_unbound,code_completion_store}.kt — byte-identical
+    mirrors (`cmp` clean for all three).
+Edited:
+  binding/script-tables.gradle.kts — the rule and the `CodeCompletionOptions` EngineType row (:386, arg reader + return
+    writer, not exportable).
+  binding/src/nativeMain/kotlin/godot/binding/KotlinScriptMethods.kt — the two mount entries above.
+  binding/src/nativeMain/kotlin/godot/binding/PackedMarshalling.kt — `cvalueToKotlin`'s doc now names the second site
+    that reuses it (no behaviour change).
+  dev.py — the four gate cases, plus the scene's three registrations: expectation
+    `CODE_COMPLETION_RESULT failures=0`, `error_lines=0`, and `run_scene("code_completion_virtuals_probe", …)`.
+  test-project/scene/gui_callback_virtuals_probe.gd — the P5-345 deferral clause became `codeedit_entry`: it now says
+    that the *entry* the other probe drives still has its binding, which is a guard rather than an apology.
+
+Driver table (the single source of the expectations)
+----------------------------------------------------
+`ROWS` is 4 candidate rows owned by this file, not by the script: `compute`/`compute()`/Color(.5,.25,1,1)/the seeded
+Resource/7/LOCAL, `comp-dropover`/`dropped`/Color(.25,.25,.25,1)/null/`"txt"`/OTHER_USER_CODE,
+`compile`/`compile!`/Color(1,0,.5,.75)/null/Color(.75,.5,.25,1)/PARENT_MASK, `compact`/`compact`/white/null/NIL/OTHER.
+`ROWS_ALL_DROP` is the 1-row cancel round. The fixture's rule is one sentence: a display text containing `-` is dropped
+— so the kept set is `{compute, compile, compact}` and the expected answer is `zz_added` (the script's own invention,
+which no expectation restates) followed by the kept rows **reversed**.
+`BASE := "cot"` is the text the widget is seeded with, chosen because it is a subsequence of `compute` and `compact` and
+of neither of the other two — which is what makes the fallback twins' `size=` a derived number (2) instead of the count
+that was submitted (4).
+Separators: `~` between the seven fields, `+` between candidates, `/` between rounds, `;` between log entries, ` `
+between state keys — no driven value may contain one, and the `default_value` is rendered type-tagged (`- n f b s c ?`)
+so `42` as an INT and `42` as a STRING cannot print the same token.
+
+Expected judgement lines on the first run
+-----------------------------------------
+Family 1 — the answered twin (`kotlin_custom_code_edit.kt`, 24 cells):
+  init: `get_code_completion_options()` empty, selected index -1, state == the untouched template.
+  After one `request_code_completion(true)`:
+    `request=1`, `req_force=1`, `emitted["answered"]==0` (`request_suppression` — the engine's own emission at :2510 did
+    not run because the virtual answered), `filter=1`, `filt_sizes=4`, and `recv=` round 0 equal to the four `ROWS`
+    rows described in submission order (`filter_arg` — the argument really is what was seeded, seven keys each).
+    `sent=` round 0 has 4 candidates = 3 survivors + the script's own (`answer_size`), its tail equals the derived
+    expectation (`filter_answer`), the engine's installed list has the same 4 (`installed_size`) and each row matches
+    its token field by field (`installed_values`) — including row 0, `zz_added`, which the driver never seeded and can
+    therefore only check against the engine. `order_authoritative`/`order_reversed` pin that the popup lists the
+    script's order and not the seeded one, `selected` that a first install sits on index 0.
+    `confirm=1`, `conf_replace=1`, text unchanged (`confirm_suppression`), and a confirm while `is_editable()` is false
+    leaves the counter at 1 (`confirm_guard`).
+  Cancel round: `request=2`, `filt_sizes=4;1`, round 1 of `recv=` is the all-drop table, round 1 of `sent=` is **empty**,
+  the option list is empty and the index -1 (`cancel_options`/`cancel_selected`) and the text never moved
+  (`cancel_text`). This is the cell that proves a Kotlin answer can *cancel* a popup, as opposed to leaving it alone.
+Family 2 — the driven refusal (`refused_*`, 8 cells): one row whose `default_value` is a `Theme` (an object inside the
+  Variant). `container_fail` moves by exactly 1 and `err_invalid_argument` by exactly 1, `request=1` still ran,
+  `filter=0` — the user's virtual was never asked because the argument could not be read — the popup is empty, the index
+  -1, the text still `cot`, the signal still silent. The ledger, not a printed line, is the evidence.
+Family 3 — the fallback twins (`channel*`, `internal_*`, `unbound*`, `control_signal`, `store_runs`, 10 cells): three
+  widgets that answer nothing (no script from GDScript, no script through the Kotlin store, the renamed script), each
+  driven through the same seven-call tail. All three channel strings must be equal — `channel` says the Kotlin call
+  route marshals what the GDScript route does, `channel_unbound` says a script that answers nothing is the same engine
+  as no script at all. Then the internal branch's own work, derived rather than restated: `internal_size` against
+  `_survivors(ROWS, BASE)`, `internal_rows` as a membership test (the engine sorted the list at :4151, so order is only
+  a set here), `internal_confirm` against the `insert_text` of the row sitting at the index the string itself reports.
+  `unbound` re-checks the renamed fixture's own state (3 counters at 0, 5 logs empty), `unbound_signal` that its request
+  fell through to the emission, `control_signal` that both scriptless twins emitted too, `store_runs` that the Kotlin
+  channel ran the sequence exactly once.
+Then `CODE_COMPLETION_RESULT failures=0` and `PROBE_CLEANUP scene=code_completion_virtuals_probe failures=0`.
+
+Refusals, named rather than skipped
+-----------------------------------
+An **object-valued `default_value`** cannot cross as a value: the record reader hands it to `cvalueToKotlin`, which
+refuses a RefCounted inside a Variant because there is no owner to take the reference. This round could have widened
+that to "keep an id like the icon does", and chose not to: `defaultValue` is what the engine will *insert* (a Color
+changes the row height at :3917-3920), so re-typing an object into an id on the way through would be exactly the silent
+wrong shape this boundary keeps refusing. Instead the refusal is driven and counted (family 2 above). A script that
+wants that shape back answers `defaultValue = null` and keeps the object beside the record.
+An **`icon` as a wrapper** is refused for the same ownership reason; `iconId` is an id in both directions, which is
+sufficient because the icon is only ever handed back unchanged.
+A **`StringName` display text** is refused by the kind check: the answer Dictionary has to round-trip the kind it was
+handed, and a NAME→TEXT coercion would put a different Variant type into the engine's own record.
+`update_code_completion_options` is **not** driven by the driver on the answered twin: the fixture calls it, because
+that is what a completer does and it keeps the promotion at :2539 inside the code under test. The store twin calls it
+too, which is why its sequence has seven calls and not six.
+
+Static check that ran in this round
+-----------------------------------
+`tools/Godot.app/Contents/MacOS/Godot --headless --path test-project --check-only --script
+res://scene/code_completion_virtuals_probe.gd` and the same for `res://scene/gui_callback_virtuals_probe.gd` (4.8.beta3
+build): both parse with zero errors and zero ERROR lines. This is the standing build-free gate for every `.gd` a
+code-only round touches — a scene that cannot parse prints no judgement line at all, so the round would contribute
+nothing to the first run instead of contributing a red. `python3 -c "import ast; ast.parse(open('dev.py').read())"`
+also passes, which is all the new gate cases can get before a build: their assertions are Gradle runs.
+What `--check-only` does *not* cover: the Kotlin fixtures, the `.tscn`, and whether any asserted engine behaviour
+actually holds at run time.
+
+To be measured, not claimed, on the first run
+---------------------------------------------
+1. Engine ERROR lines. The scene is registered with 0 on two arguments: the only ERROR-printing entry in the family is
+   `set_code_completion_selected_index`'s `ERR_FAIL_INDEX` (:2591), which the driver reaches with an index read out of
+   the list the engine just returned; and the refusal cell goes through the call-error path, which answers an error
+   struct rather than printing. The third argument is `const String::operator[]`, which returns `_null` at index==size
+   (core/string/ustring.h:344-350), so the brace logic in the base walk (:3988-3993) stays inert on a caret at the end
+   of a 3-character line instead of complaining. If a line appears anyway, record the measured count in `dev.py` and
+   here instead of bending the scene.
+2. Whether the popup is considered live at all in a headless run. Every answered-twin cell after the filter assumes
+   `code_completion_active` becomes true at :3945 without a display server. If it does not, `installed_size` is the
+   first red and the rest of family 1 is void — that is the measurement this scene exists to make.
+3. `installed_values` row 0: `zz_added`'s `defaultValue = 42L` must come back as an INT (`n42`) and its `iconId = null`
+   as NIL (`-`). Both are the first time a *script-invented* record crosses back into the engine's own list.
+4. The typed-array requirement itself. `returnCodeCompletionOptions` answers `Array[Dictionary]`; if the engine refused
+   the assignment the popup would be empty while `sent=` looked right, which is the failure mode that cell is written
+   to catch.
+5. The `err_invalid_argument` name in family 2: the count is the binding's own ledger key
+   (`KotlinScriptType.count`), and this driver is the first to read it for a *container argument* refusal rather than a
+   scalar one. If the ledger names it differently, restate the cell from the actual key.
+6. The census delta: the 3 newly overridden names should move `triggerableNamedInAProbe` 162 → 165. Measured by the next
+   `parity/api_virtual_census.py --write`, together with the delta P5-346a's guard fix already predicts.
+7. Lifetime: four CodeEdits and one Node2D store, each freed inside the scene before `probe_result.finish()` reads the
+   ledger. The `Theme` seeded as an icon is a RefCounted the driver never frees — it is owned by the seeded candidates,
+   which die with the widget; if the ledger disagrees, that is a real finding about the container-object ownership rule,
+   not a fixture bug to paper over.
+
+Next in the same denominator
+----------------------------
+AudioStream's `_get_parameter_list` twin (`kotlin_audio_parameters.kt` already exists and `extension_virtuals_probe.gd`
+already drives it — what is missing is the same name-keyed gate question P5-345 answered for `SyntaxHighlighting`), then
+the AudioStreamPlayback / VideoStreamPlayback / SkeletonModifier3D / Logger / `MainLoop._finalize` families. Nothing in
+this list, and nothing in this round, is accepted until the accumulated code-only rounds
+(P5-337/P5-338/P5-339/P5-341/P5-342/P5-343/P5-344/P5-345/P5-346a/P5-346b) are built and run with their judgement lines
+going red→green, `dev.py check --headless` included.

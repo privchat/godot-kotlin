@@ -479,7 +479,8 @@ func _named_refusals() -> void:
 	_check(not flags_getter_bound and not Engine.is_editor_hint(), "refusal_container",
 		"Container.get_allowed_size_flags_horizontal is reachable in game mode after all: bound=%s editor=%s"
 			% [str(flags_getter_bound), str(Engine.is_editor_hint())])
-	# The CodeEdit completion trio has a public entry, so unlike the pair above it is reachable; it is deferred as a
-	# batch boundary (its typed candidate arrays need the same care as P5-332's element typing), not as a refusal.
-	_check(completion_bound, "deferred_codeedit",
-		"CodeEdit.request_code_completion lost its binding, so the deferred trio needs a new route")
+	# The CodeEdit completion trio is named here but driven by its own probe (P5-346b,
+	# scene/code_completion_virtuals_probe.gd): unlike the pair above it has a public entry, and that entry is the only
+	# route into the three virtuals, so this file keeps the observation and the other file owns the cells.
+	_check(completion_bound, "codeedit_entry",
+		"CodeEdit.request_code_completion lost its binding, so code_completion_virtuals_probe has no route left")

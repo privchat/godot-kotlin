@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3 uid="uid://codecomp346b"]
+
+[ext_resource type="Script" path="res://scene/code_completion_virtuals_probe.gd" id="1"]
+
+[node name="CodeCompletionVirtualsProbe" type="Node" unique_id=1755346301]
+script = ExtResource("1")

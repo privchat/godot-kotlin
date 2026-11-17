@@ -377,6 +377,13 @@ val engineTypes = mapOf(
     // (godot.scripting.SceneImportOptions). A parameter type only: it is a copy of an engine argument, not a value a
     // script hands back, so a return or an @Export of it is refused below.
     "SceneImportOptions" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "sceneImportOptionsArg", "returnSceneImportOptions", false),
+    // P5-346b — `CodeEdit._filter_code_completion_candidates`'s candidate list, in **both** directions: the engine
+    // hands an `Array[Dictionary]` of seven-key records and assigns the answer Variant back into one
+    // (scene/gui/code_edit.cpp:3882-3892 builds the argument, :3909-3915 reads the answer), so unlike the snapshot
+    // parameter types above this one needs a return writer too, and that writer builds a *typed* array
+    // (`godot.binding.codeCompletionCandidateItems`). Not exportable: an Inspector has nothing to filter a
+    // candidate record on, and GDScript's own `Array[Dictionary]` export is not a value an editor would set.
+    "CodeCompletionOptions" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "codeCompletionOptionsArg", "returnCodeCompletionOptions", false),
     "GltfNodeJson" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "gltfNodeJsonArg", "", false),
     "FileSystemMenuContext" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "fileSystemMenuContextArg", "", false),
     "Map<String, Long>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "longMapArg", "returnLongMap", true),
@@ -6859,6 +6866,37 @@ fun buildScript(file: FileShape, chain: Chain, report: GeneratorReport): ParsedS
                     body.failAt(parsed.nameToken, "FileSystemMenuContext is only supported as the sole parameter of " +
                         "`EditorContextMenuPlugin._get_menu_options`")
                     return null
+                }
+                // P5-346b — the candidate list is this binding's own name for the engine's
+                // `GDVIRTUAL1RC(TypedArray<Dictionary>, _filter_code_completion_candidates, TypedArray<Dictionary>)`
+                // (scene/gui/code_edit.h:377, bound at scene/gui/code_edit.cpp:3223 and asked at :3897), and it is the
+                // **only** engine member that both receives and answers that shape: no other CodeEdit virtual takes a
+                // `TypedArray<Dictionary>`, and the two engine getters that do return one (`get_code_completion_options`
+                // :2545, `get_code_completion_option` :2566) are generated calls, already spelled
+                // `List<Map<String, Any?>>` since P5-332. Two things therefore have to hold, in each direction:
+                //  * a method *named* the virtual has to carry the shape the engine will hand it, because
+                //    `GDVIRTUAL_IS_OVERRIDDEN` (:3874) and the call at :3897 route by **name** alone — a
+                //    `_filter_code_completion_candidates(flag: Boolean)` would be asked an `Array[Dictionary]` it cannot
+                //    read, and the only thing that would say so is a runtime argument refusal;
+                //  * the spelling has to stay on a CodeEdit chain, where that is the caller it was written for.
+                // A *renamed* method may carry the shape, and this round needs it to: `kotlin_custom_code_edit_unbound.kt`
+                // is the name-negative for all three virtuals, and a negative that changes the signature proves nothing
+                // about the name. The type-checking that keeps the spelling honest is the shape itself, required below
+                // whichever of the two ways it was reached.
+                if (method.name == "_filter_code_completion_candidates" ||
+                    method.arguments.any { it.type == "CodeCompletionOptions" } ||
+                    method.returnType == "CodeCompletionOptions"
+                ) {
+                    if (chain.baseType != "CodeEdit" ||
+                        method.arguments.size != 1 || method.arguments.single().type != "CodeCompletionOptions" ||
+                        method.arguments.single().vararg || method.arguments.single().default != null ||
+                        method.returnType != "CodeCompletionOptions" || signaled || rpcAnnotation != null
+                    ) {
+                        body.failAt(parsed.nameToken, "CodeCompletionOptions is the parameter and the return of " +
+                            "CodeEdit._filter_code_completion_candidates(candidates: CodeCompletionOptions), and a " +
+                            "method of that name or of that type has to keep that whole shape on a CodeEdit chain")
+                        return null
+                    }
                 }
                 annotations.firstOrNull { it.name == "Rpc" }?.let { rpcAnnotation ->
                     method.rpc = readRpc(body, rpcAnnotation, method.name) ?: return null

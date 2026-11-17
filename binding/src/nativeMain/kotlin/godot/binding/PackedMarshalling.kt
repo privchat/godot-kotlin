@@ -158,7 +158,13 @@ private fun borrowedObject(id: Long, site: () -> String): godot.scripting.GodotO
     return godot.scripting.GodotObject.wrap(id)
 }
 
-private fun cvalueToKotlin(value: CValue, site: () -> String): Any? = when (value) {
+/**
+ * P2-8 — one read element as the Kotlin value of its shape.
+ *
+ * P5-346b reuses it for a completion candidate's `default_value` (see [readCodeCompletionOptions]), so the value a
+ * Variant carries cannot mean one thing on the `Any?` channel and another inside the engine's own Dictionary.
+ */
+internal fun cvalueToKotlin(value: CValue, site: () -> String): Any? = when (value) {
     is CValue.Number -> value.value
     is CValue.Decimal -> value.value
     is CValue.Flag -> value.value
