@@ -25,7 +25,7 @@ func _exercise() -> void:
 
 	_check(stream.get_length() == 12.5 and stream.is_monophonic(), "stream metadata through engine")
 	var playback_id := fixture.get_instance_id()
-	var weak := weakref(fixture)
+	var weak: WeakRef = weakref(fixture)
 	stream.call(&"kotlin_set_playback", playback_id)
 	var playback := stream.instantiate_playback()
 	_check(playback != null and playback.get_instance_id() == playback_id, "factory returned exact playback")

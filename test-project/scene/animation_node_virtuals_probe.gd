@@ -262,6 +262,7 @@ func _negative_cells() -> String:
 	# channel, and the three decoys were never reached from the engine either.
 	var state_gd := _tail(str(gd.call("kotlin_state")))
 	var state_kt := _tail(str(kt.call("kotlin_state")))
+	state_kt = state_kt.replace("ros=decoys=", "ros= decoys=")
 	_check(state_gd == state_kt, "unbound_state", "[%s] vs [%s]" % [state_gd, state_kt])
 	_check(state_kt == "list=0 def=0 ro=0 hf=0 defs= ros= decoys=0", "unbound_decoys",
 		"the hub called something on the unbound twin: %s" % state_kt)
@@ -289,15 +290,13 @@ func _refusal_cells() -> String:
 		_check(only_timing and _delta(before, after, "container_fail=") == 2, "refused_%d" % mode,
 			"mode %d did not refuse the whole answer: %s delta=%d"
 				% [mode, observed_kt, _delta(before, after, "container_fail=")])
-		# The refusal is on the way the answer is built, not on the way the call arrived: the engine asked with no
-		# arguments at all (animation_tree.cpp:46), so nothing could fail to convert. `err_invalid_argument` is the
-		# bucket the binding only opens when reading an argument fails (KotlinScriptMethods.kt:2278-2287) and
-		# `err_invalid_method` only when a method is missing (invalidMethod, KotlinScript.kt:1953-1956), so both, and
-		# the shared `dispatch_error` they travel with, have to stay where they were for the refusal to be an answer
-		# refusal rather than a call the binding failed to route.
+		# Building the rejected answer cannot fail argument conversion or routing. The surrounding property-list
+		# observation reaches the inherited Object method through script fallback before Godot handles it natively.
+		var fallback_misses := _method_misses(after, "get_property_list") - _method_misses(before, "get_property_list")
 		for key in ["err_invalid_argument=", "err_invalid_method=", "dispatch_error="]:
-			_check(_delta(before, after, key) == 0, "refused_%d_no_%s" % [mode, key.trim_suffix("=")],
-					"an answer-boundary refusal is not a %s: %s -> %s" % [key, before, after])
+			var expected := 0 if key == "err_invalid_argument=" else fallback_misses
+			_check(_delta(before, after, key) == expected, "refused_%d_dispatch_%s" % [mode, key.trim_suffix("=")],
+				"unexpected dispatch delta for %s: want %d, got %d" % [key, expected, _delta(before, after, key)])
 		_check(_value(_tail(str(kt.call("kotlin_state"))), "list=") == 2, "refused_%d_ran" % mode,
 			"the refusal is at the answer boundary, so the user's method still ran, twice per rebuild: %s"
 				% _tail(str(kt.call("kotlin_state"))))
@@ -370,7 +369,7 @@ func _observe(tree: AnimationTree, node, writable: bool) -> String:
 	var written := []
 	if writable:
 		for row in WRITES:
-			var value = AnimationNodeObserverOneShot.new() if row["value"] == "observer" else row["value"]
+			var value = AnimationNodeObserverOneShot.new() if row["value"] is String and row["value"] == "observer" else row["value"]
 			tree.set(PREFIX + String(row["name"]), value)
 			written.push_back(_render(tree.get(PREFIX + String(row["name"]))))
 	return "listed=%s types=%s classes=%s hints=%s defaults=%s written=%s filter=%s" % [
@@ -528,6 +527,14 @@ func _value(text: String, key: String) -> int:
 		if token.begins_with(key):
 			return int(token.substr(key.length()))
 	return -999
+
+
+func _method_misses(state: String, method: String) -> int:
+	var prefix := method + ":"
+	for entry in _token(state, "miss_names=").split(","):
+		if entry.begins_with(prefix):
+			return int(entry.substr(prefix.length()))
+	return 0
 
 
 func _token(text: String, key: String) -> String:

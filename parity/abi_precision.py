@@ -7,7 +7,7 @@ Engines (built by SCons in WORK from `git archive` of the pinned engine commit, 
 for `precision`; see WORK/build.sh and its logs):
   double   WORK/src/bin/godot.macos.editor.double.arm64   scons platform=macos arch=arm64 target=editor precision=double vulkan=no
   single   WORK/src/bin/godot.macos.editor.arm64          the same command with precision=single (the positive control)
-  official tools/Godot.app (4.8.beta2.official, the binary every other acceptance runs on)
+  official tools/Godot.app (the official editor pinned by tools.lock.json)
 
 Each engine runs in its own copy of test-project (with the library `dev.py build` deployed into it), so nothing it
 writes reaches the Kotlin project. The run is `--headless --path <copy> -s res://abi_check.gd`: the extension loads at
@@ -25,7 +25,8 @@ ROOT = Path(__file__).resolve().parent.parent
 LOGS = ROOT / "logs" / "development"
 WORK = ROOT.parent / "godot-kotlin-abi-work"
 PROJECT = ROOT / "test-project"
-COMMIT = "cafc17a192acf67903910a68aeb3c076c0907a4b"
+LOCK = json.loads((ROOT / "tools.lock.json").read_text())
+COMMIT = LOCK["engine_commit"]
 ENGINES = {
     "double": WORK / "src" / "bin" / "godot.macos.editor.double.arm64",
     "single": WORK / "src" / "bin" / "godot.macos.editor.arm64",
@@ -63,6 +64,19 @@ def sha256(path):
 
 
 def main():
+    # Check all three engines before touching the disposable projects. Old beta2 precision binaries
+    # must be rebuilt explicitly for the pinned commit before they can provide current ABI evidence.
+    versions = {}
+    for name, binary in ENGINES.items():
+        if not binary.is_file():
+            raise SystemExit(f"abi_precision: missing {name} engine at {binary}; build the pinned {COMMIT}")
+        version = subprocess.run([str(binary), "--headless", "--version"], capture_output=True,
+                                 text=True, timeout=15)
+        lines = version.stdout.strip().splitlines()
+        if version.returncode != 0 or not lines or lines[-1].split(".")[-1] != COMMIT[:9]:
+            raise SystemExit(f"abi_precision: {name} engine is not the pinned {LOCK['godot_release']} "
+                             f"commit {COMMIT}; rebuild or install it before running this probe")
+        versions[name] = lines[-1]
     library = PROJECT / "addons" / "godot-kotlin" / "bin" / "debug" / "libgodot_kotlin_binding.dylib"
     report = {"engine_commit": COMMIT, "library": str(library.relative_to(ROOT)), "library_sha256": sha256(library),
               "build_results": (WORK / "build-results.txt").read_text().splitlines()[:2], "runs": []}
@@ -72,7 +86,7 @@ def main():
             shutil.rmtree(copy)
         shutil.copytree(PROJECT, copy, symlinks=True)
         (copy / "abi_check.gd").write_text(CHECK)
-        version = subprocess.run([str(binary), "--version"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True).stdout.strip().splitlines()[-1]
+        version = versions[name]
         result = subprocess.run([str(binary), "--headless", "--path", str(copy), "-s", "res://abi_check.gd"],
                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=300)
         log = LOGS / f"abi-precision-{name}.log"
@@ -114,6 +128,7 @@ def main():
         "double: a Kotlin scene loads no Kotlin and does not crash": not double["scene_crashed"] and
             double["scene_result"] is None and double["scene_no_loader"] >= 1 and double["scene_exit"] == 0,
         "single: the Kotlin scene passes": single["scene_result"] == "PHYSICS_VIRTUALS_RESULT failures=0" and single["scene_exit"] == 0,
+        "official: same commit, float build": any("double=false" in l and COMMIT in l for l in official["abi_lines"]),
         "official: Kotlin registered and a Kotlin method answers": any("kotlin_names=123" in l for l in official["abi_lines"]) and official["exit"] == 0,
     }
     report["checks"] = checks

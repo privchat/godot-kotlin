@@ -1,0 +1,5 @@
+$ codesign --verify --deep --strict --verbose=2 /private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-beta3-parity-2k1tvamt/csharp-finish-clean/editor/Godot_mono.app
+/private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-beta3-parity-2k1tvamt/csharp-finish-clean/editor/Godot_mono.app: valid on disk
+/private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-beta3-parity-2k1tvamt/csharp-finish-clean/editor/Godot_mono.app: satisfies its Designated Requirement
+
+[exit 0]

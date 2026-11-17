@@ -42,6 +42,8 @@ class KotlinCustomHighlighterUnbound : SyntaxHighlighter() {
         return if (editor == null) "detached" else editor.instanceId.toString()
     }
 
+    fun kotlin_state(): String = kotlin_highlighter_state()
+
     fun kotlin_highlighter_state(): String =
         "script=KotlinCustomHighlighterUnbound clear=$clearReads update=$updateReads lines=$lineReads " +
             "asked=${askedLines.joinToString(";")} attached=$attachSeen"

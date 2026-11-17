@@ -1,0 +1,13 @@
+$ /private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-beta3-parity-2k1tvamt/csharp-finish-clean/editor/Godot_mono.app/Contents/MacOS/Godot --headless --path /private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-beta3-parity-2k1tvamt/csharp-finish-clean/project --quit-after 600 res://scene/lifecycle_probe.tscn
+Godot Engine v4.8.beta3.mono.official.c51ff06e8 - https://godotengine.org
+
+LIFECYCLE_STATE script=LifecycleStore notes=10,13,9001 inputs=1 shortcuts=1 unhandled_keys=1 unhandled=1 key=75 draws=2
+LIFECYCLE_CONTROL script=ControlVirtuals size=3 tooltip=2 point=3 clicks=1 last=50.0,50.0=true
+LIFECYCLE_DRAG source=drag=1 checks=1 dropped= target=drag=0 checks=3 dropped=payload@20,30->-300,-209
+LIFECYCLE_OBJECT str=ObjectVirtuals(asked=1) plain=true listed={ "name": "kotlin_speed", "class_name": &"", "type": 3, "hint": 0, "hint_string": "", "usage": 6 } revert=true/false/2.5 state=script=ObjectVirtuals strings=true lists=true reverts=true
+LIFECYCLE_VALIDATE described=2/kotlin-validated priority_same=true
+LIFECYCLE_BUTTON script=ButtonVirtuals presses=2 toggles=on;off; signals=["toggled:true", "pressed", "toggled:false", "pressed"]
+LIFECYCLE_RANGE script=RangeVirtuals changes=30;70; signals=[30, 70]
+LIFECYCLE_RESULT failures=0
+
+[exit 0]

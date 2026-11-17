@@ -43,6 +43,8 @@ class KotlinCustomCodeEditUnbound : CodeEdit() {
         confirmReplaces.add(if (replace) "1" else "0")
     }
 
+    fun kotlin_state(): String = kotlin_code_edit_state()
+
     fun kotlin_code_edit_state(): String =
         "script=KotlinCustomCodeEditUnbound request=$requestReads req_force=${requestForces.joinToString(";")} " +
             "filter=$filterReads filt_sizes=${filterSizes.joinToString(";")} recv= sent= confirm=$confirmReads " +

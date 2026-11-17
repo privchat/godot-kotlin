@@ -1,0 +1,16 @@
+$ /private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-beta3-parity-2k1tvamt/csharp-finish-clean/editor/Godot_mono.app/Contents/MacOS/Godot --headless --path /private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-beta3-parity-2k1tvamt/csharp-finish-clean/project --quit-after 600 res://scene/singleton_probe.tscn
+Godot Engine v4.8.beta3.mono.official.c51ff06e8 - https://godotengine.org
+
+SINGLE_BEGIN godot=4.8-beta3 (official)
+SINGLE_LIST size=40 editor=true java=true gdsp=true
+SINGLE_ID engine=true os=true project=true
+SINGLE_ENGINE wrote=true restored=true editor=false
+SINGLE_OS name=true feature=true
+SINGLE_PROJECT global=true name=true has=true absent=false
+SINGLE_TIME positive=true advanced=true
+SINGLE_SERVERS buses=true display=true locale=true
+SINGLE_UTILITY b64=true uid=true class=true geo=true action=true
+SINGLE_VERSION keys=9 string=4.8-beta3 (official) major=4 status=beta3
+SINGLE_RESULT failures=0
+
+[exit 0]

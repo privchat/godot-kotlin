@@ -1,0 +1,19 @@
+$ /private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-beta3-parity-2k1tvamt/csharp-finish-clean/editor/Godot_mono.app/Contents/MacOS/Godot --headless --path /private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-beta3-parity-2k1tvamt/csharp-finish-clean/project --quit-after 600 res://scene/transform_probe.tscn
+Godot Engine v4.8.beta3.mono.official.c51ff06e8 - https://godotengine.org
+
+XFORM_BEGIN godot=4.8-beta3 (official)
+XFORM_LOCAL2D pos=true rot=true scale=true
+XFORM_CHANNEL2D rot=true pos=true scale=true gpos=true deg=true grot=true gscale=true
+XFORM_GLOBAL2D pos=true rot=true scale=true
+XFORM_TRANSFORM2D local=true global=true origin=true gorigin=true
+XFORM_SKEW2D wrote=true restored=true changed=true
+XFORM_WRITEGLOBAL2D local=true moved=true readback=pos=true rot=true scale=true
+XFORM_ROUNDTRIP2D back=true moved=true
+XFORM_LOCAL3D pos=true rot=true scale=true chan=true
+XFORM_GLOBAL3D pos=true rot=true chan=true
+XFORM_TRANSFORM3D local=true global=true origin=true gorigin=true
+XFORM_ROUNDTRIP3D back=true moved=true
+XFORM_PRECISION pos=true rot=true narrowed=true
+XFORM_RESULT failures=0
+
+[exit 0]

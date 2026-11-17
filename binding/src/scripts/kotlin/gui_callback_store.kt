@@ -64,5 +64,5 @@ class GuiCallbackStore : Node2D() {
 
     private fun on(value: Boolean): String = if (value) "1" else "0"
 
-    fun kotlin_state(): String = "text_runs=$textRuns highlight_runs=$highlightRuns"
+    fun kotlin_state(): String = "script=GuiCallbackStore text_runs=$textRuns highlight_runs=$highlightRuns"
 }

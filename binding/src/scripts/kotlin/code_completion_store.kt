@@ -52,5 +52,5 @@ class CodeCompletionStore : Node2D() {
 
     private fun on(value: Boolean): String = if (value) "1" else "0"
 
-    fun kotlin_state(): String = "runs=" + runs
+    fun kotlin_state(): String = "script=CodeCompletionStore runs=" + runs
 }

@@ -1,0 +1,4 @@
+Build and deployment verified: 174b5450cca99bef
+Build and deployment verified: 174b5450cca99bef
+verify-editor-gizmo: EDITOR_GIZMO_LEDGER before={ "instances_alive": 0, "instance_create": 0, "instance_free": 0, "conn_handout_live": 0, "owned_live": 0, "cb_held_live": 0, "conn_l
+verify-editor-gizmo: the engine asked the Kotlin gizmo plugin, made its gizmo for the target only, redrew it on each transform change and selection, and after disable ran no Kotlin callback and kept no Kotlin gizmo, twice

@@ -75,6 +75,28 @@ private fun candidateFrom(entries: List<Pair<String, CValue>>): Candidate? {
     return Candidate(kind.value, displayText.value, insertText.value, fontColor.value, icon, location.value, mapped)
 }
 
+/**
+ * The generated CodeEdit getter preserves its list-of-maps signature. The icon is an instance ID, as in the
+ * virtual's candidate snapshot. The getter reads it while the engine's returned Variant is still alive.
+ */
+internal fun codeCompletionOptionMaps(answer: SArg): List<Map<String, Any?>> {
+    val site = "CodeEdit.get_code_completion_options"
+    val items = (answer as? SArg.Items)?.values ?: error("$site did not return an Array")
+    return items.map { item ->
+        val entries = (item as? CValue.Entries)?.entries
+        val candidate = entries?.let(::candidateFrom) ?: error("$site returned an invalid completion candidate")
+        mapOf(
+            "kind" to candidate.kind,
+            "display_text" to candidate.displayText,
+            "insert_text" to candidate.insertText,
+            "font_color" to candidate.fontColor,
+            "icon" to candidate.iconId,
+            "location" to candidate.location,
+            "default_value" to candidate.defaultValue,
+        )
+    }
+}
+
 /** The answer's records as the engine's Dictionaries, or null when one of them cannot be written. */
 internal fun codeCompletionCandidateItems(value: CodeCompletionOptions): List<CValue.Entries>? =
     value.candidates.map { candidate -> candidateEntries(candidate) ?: return null }

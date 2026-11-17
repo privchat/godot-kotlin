@@ -166,6 +166,8 @@ internal fun gitBufferDiff(before: String, after: String): List<CValue>? {
     }
     val old = indexed.subList(leading, oldEnd)
     val new = buffer.subList(leading, newEnd)
+    // Each unmatched line on the longer side requires at least one changed row.
+    if (kotlin.math.abs(old.size - new.size) > maxChangedRows) return null
     val stride = new.size + 1
     val cells = (old.size + 1L) * stride
     val lengths = if (cells <= maxCells) IntArray(cells.toInt()) else null

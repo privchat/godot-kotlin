@@ -4,6 +4,8 @@ import godot.api.VideoStream
 import godot.api.VideoStreamPlayback
 
 class KotlinProbeVideoStream : VideoStream() {
+    fun kotlin_state(): String = "script=KotlinProbeVideoStream"
+
     private var playbackId = 0L
     private var requests = 0L
 

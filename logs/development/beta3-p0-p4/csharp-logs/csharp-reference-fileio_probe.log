@@ -1,0 +1,19 @@
+$ /private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-beta3-parity-2k1tvamt/csharp-finish-clean/editor/Godot_mono.app/Contents/MacOS/Godot --headless --path /private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-beta3-parity-2k1tvamt/csharp-finish-clean/project --quit-after 600 res://scene/fileio_probe.tscn
+Godot Engine v4.8.beta3.mono.official.c51ff06e8 - https://godotengine.org
+
+FIO_BEGIN godot=4.8-beta3 (official)
+FIO_TEXT first=true rest=true restored=true length=true pos=true eof=true whole=true
+FIO_BINARY v8=true v16=true v32=true v64=true dbl=true be=true seek=true eof_seek=true eof_read=true
+FIO_CSV size=3 a=true b=true c=true
+FIO_VAR dict=true size=2 k=true s=true
+FIO_HASH exists=true text=true md5=true sha256=true size=true
+FIO_MISSING file_null=true file_err=true dir_null=true dir_err=true
+FIO_DIR made=0 current=true walk=true files=true dirs=true count=true inner=true static=true exists=true
+FIO_MUTATE copied=0 has_copy=true renamed=0 has_new=true old_gone=true removed=0 gone=true source=true
+FIO_SAVE saved=0 exists=true name=true distinct=true
+FIO_META type=true uid=true exts=true deps=true
+FIO_CACHE reuse=true cached=true ref=true replace_id=true replace_name=true renamed=true ignore=true saved=0
+FIO_CAST null=true right=true
+FIO_RESULT failures=0
+
+[exit 0]

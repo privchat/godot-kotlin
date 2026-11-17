@@ -1,0 +1,59 @@
+{
+  "commit": "aede8f3db3c23f769390d1af688799dd6e6a5ca3",
+  "engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+  "steps": [
+    {
+      "command": "dev.py setup --from {tools}",
+      "exit": 0,
+      "seconds": 1,
+      "log": "logs/development/ci-dev-setup.log"
+    },
+    {
+      "command": "dev.py build",
+      "exit": 0,
+      "seconds": 134,
+      "log": "logs/development/ci-dev-build.log"
+    },
+    {
+      "command": "dev.py verify-native-only",
+      "exit": 0,
+      "seconds": 81,
+      "log": "logs/development/ci-dev-verify-native-only.log"
+    },
+    {
+      "command": "dev.py check --headless",
+      "exit": 0,
+      "seconds": 1910,
+      "log": "logs/development/ci-dev-check.log"
+    },
+    {
+      "command": "dev.py export-macos",
+      "exit": 0,
+      "seconds": 74,
+      "log": "logs/development/ci-dev-export-macos.log"
+    },
+    {
+      "command": "dev.py export-macos-release",
+      "exit": 0,
+      "seconds": 48,
+      "log": "logs/development/ci-dev-export-macos-release.log"
+    },
+    {
+      "command": "demo.py check --headless",
+      "exit": 0,
+      "seconds": 100,
+      "log": "logs/development/ci-demo-check.log"
+    },
+    {
+      "command": "parity/csharp_reference.py --mono-archive /Users/brian/projects/MMORPG/godot-kotlin/tools/godot-mono/Godot_v4.8-beta3_mono_macos.arm64.zip",
+      "exit": 0,
+      "seconds": 42,
+      "log": "logs/development/ci-csharp-reference.log"
+    }
+  ],
+  "mode": "headless",
+  "window_checks_skipped": true,
+  "passed": false,
+  "state": "running",
+  "planned_steps": 9
+}

@@ -1,0 +1,23 @@
+$ /private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-beta3-parity-2k1tvamt/csharp-finish-clean/editor/Godot_mono.app/Contents/MacOS/Godot --headless --path /private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-beta3-parity-2k1tvamt/csharp-finish-clean/project --quit-after 600 res://scene/query_probe.tscn
+Godot Engine v4.8.beta3.mono.official.c51ff06e8 - https://godotengine.org
+
+QUERY_RAY hit=Wall x=190 rid=true keys=collider,collider_id,normal,position,rid,shape
+QUERY_POINT Wall / none
+QUERY_SHAPE overlaps=Wall safe=39% rest=collider_id,linear_velocity,normal,point,rid,shape / overlaps=none safe=100% rest= / overlaps=Wall safe=100% rest=collider_id,linear_velocity,normal,point,rid,shape
+QUERY_RAY3D hit=Box x=9 / miss
+QUERY_3D point=Box/none shape=overlaps=none safe=59% / overlaps=none safe=100% / overlaps=Box safe=100%
+QUERY_SPRITE playing=true animation=run frames=4
+QUERY_ANIM start=current=idle playing=true path= engine path=[]
+QUERY_BLEND set=0.25 engine amount=0.25 target x=25.0
+WARNING: AnimationNodeBlendSpace1D::add_blend_point: No name provided, using safe index as reference. In the future, empty names will be deprecated, so explicitly passing a name is recommended.
+     at: add_blend_point (scene/animation/animation_blend_space_1d.cpp:169)
+     GDScript backtrace (most recent call first):
+         [0] _ready (res://scene/query_probe.gd:188)
+WARNING: AnimationNodeBlendSpace1D::add_blend_point: No name provided, using safe index as reference. In the future, empty names will be deprecated, so explicitly passing a name is recommended.
+     at: add_blend_point (scene/animation/animation_blend_space_1d.cpp:169)
+     GDScript backtrace (most recent call first):
+         [0] _ready (res://scene/query_probe.gd:189)
+QUERY_BLEND_SPACE set=0.75 target x=75.0
+QUERY_RESULT failures=0
+
+[exit 0]

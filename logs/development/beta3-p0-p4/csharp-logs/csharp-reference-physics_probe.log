@@ -1,0 +1,14 @@
+$ /private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-beta3-parity-2k1tvamt/csharp-finish-clean/editor/Godot_mono.app/Contents/MacOS/Godot --headless --path /private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-beta3-parity-2k1tvamt/csharp-finish-clean/project --quit-after 600 res://scene/physics_probe.tscn
+Godot Engine v4.8.beta3.mono.official.c51ff06e8 - https://godotengine.org
+
+PHYS_BEGIN godot=4.8-beta3 (official)
+PHYS_SIGNALS_2D body=StaticBody2D entered=1 exited=1 area=Area2D ain=1 aout=1 typed=cls=StaticBody2D alive=true layer=1
+PHYS_SIGNALS_3D body=StaticBody3D entered=1 exited=1 area=Area3D ain=1 aout=1 typed=cls=StaticBody3D alive=true layer=1
+PHYS_SLIDE floor=true wall=false count=1 collider=StaticBody2D up=true vyzero=true
+PHYS_SLIDE3D floor=true wall=false count=1 collider=StaticBody3D up=true vyzero=true
+PHYS_ACCESSORS layer=5 mask=9 monitoring=true monitorable=true gravity=true freeze=true lock=true sleeping=true
+PHYS_MATERIAL friction=true bounce=true absorbent=true rough=true ov2d=true ov3d=true indirect=true
+PHYS_ENUM space=3 freeze=0 ccd=1 damp=0 com=0 disable=0 motion=0 platform=0 build=0
+PHYS_RESULT failures=0
+
+[exit 0]

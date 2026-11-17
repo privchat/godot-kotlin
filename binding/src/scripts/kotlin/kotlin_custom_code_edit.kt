@@ -90,6 +90,8 @@ class KotlinCustomCodeEdit : CodeEdit() {
         else -> "?" + value
     }
 
+    fun kotlin_state(): String = kotlin_code_edit_state()
+
     fun kotlin_code_edit_state(): String =
         "script=KotlinCustomCodeEdit request=$requestReads req_force=${requestForces.joinToString(";")} " +
             "filter=$filterReads filt_sizes=${filterSizes.joinToString(";")} recv=${received.joinToString("/")} " +

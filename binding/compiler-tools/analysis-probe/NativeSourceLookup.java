@@ -2,6 +2,7 @@ import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import org.jetbrains.kotlin.KtNodeTypes;
 import org.jetbrains.kotlin.analysis.api.AnalyzeKt;
 import org.jetbrains.kotlin.analysis.api.KaSession;
@@ -12,7 +13,9 @@ import org.jetbrains.kotlin.analysis.api.signatures.KaVariableSignature;
 import org.jetbrains.kotlin.analysis.api.symbols.KaLocalVariableSymbol;
 import org.jetbrains.kotlin.analysis.api.symbols.KaNamedFunctionSymbol;
 import org.jetbrains.kotlin.analysis.api.symbols.KaValueParameterSymbol;
+import org.jetbrains.kotlin.analysis.api.types.KaClassType;
 import org.jetbrains.kotlin.analysis.api.types.KaType;
+import org.jetbrains.kotlin.analysis.api.types.KaTypeArgumentWithVariance;
 import org.jetbrains.kotlin.com.intellij.psi.util.PsiTreeUtil;
 import org.jetbrains.kotlin.lexer.KtTokens;
 import org.jetbrains.kotlin.psi.KtCallExpression;
@@ -28,11 +31,14 @@ import org.jetbrains.kotlin.psi.KtProperty;
 import org.jetbrains.kotlin.psi.KtQualifiedExpression;
 import org.jetbrains.kotlin.psi.KtStringTemplateExpression;
 import org.jetbrains.kotlin.psi.KtValueArgument;
+import org.jetbrains.kotlin.types.Variance;
 
 public final class NativeSourceLookup {
-    // Surplus arguments exist only to fill one vararg slot, so the shape stays bounded even though the
-    // accepted arity no longer stops at two.
+    // Bound both the supplied arguments and the declaration. K2 still proves each parameter mapping.
     private static final int ARGUMENT_CEILING = 16;
+    private static final Set<String> NULLABLE_LITERAL_TYPES = Set.of(
+            "kotlin.String", "kotlin.Boolean", "kotlin.Char", "kotlin.Byte", "kotlin.Short",
+            "kotlin.Int", "kotlin.Long", "kotlin.Float", "kotlin.Double");
 
     public static void main(String[] args) {
         try {
@@ -71,7 +77,7 @@ public final class NativeSourceLookup {
             var resolved = session.resolveCall(call);
             if (resolved == null || !(resolved.getSignature().getSymbol() instanceof KaNamedFunctionSymbol symbol)
                     || symbol.isSuspend() || symbol.getReceiverParameter() != null
-                    || !symbol.getTypeParameters().isEmpty() || !withinSignature(symbol, arguments.size())
+                    || !symbol.getTypeParameters().isEmpty() || !withinSignature(symbol)
                     || !matchesArguments(session, resolved, arguments)
                     || !symbol.getContextParameters().isEmpty()
                     || !(symbol.getPsi() instanceof KtNamedFunction declaration)
@@ -81,7 +87,7 @@ public final class NativeSourceLookup {
             var requestedName = leaf.getText();
             String fileName;
             if (target == file) {
-                if (qualified != null || !arguments.isEmpty() || !declaration.isLocal() || !name.getText().equals(requestedName)) return "";
+                if (qualified != null || !declaration.isLocal() || !name.getText().equals(requestedName)) return "";
                 fileName = "buffer.kt";
             } else {
                 if (declaration.getParent() != target || target.getVirtualFile() == null || !files.contains(target)
@@ -108,11 +114,11 @@ public final class NativeSourceLookup {
         });
     }
 
-    /** Two ordinary parameters plus at most one vararg slot; arguments beyond the accepted pair land in that vararg. */
-    private static boolean withinSignature(KaNamedFunctionSymbol symbol, int arguments) {
+    /** Every supplied argument has an exact K2 mapping, including omitted defaults and a single vararg slot. */
+    private static boolean withinSignature(KaNamedFunctionSymbol symbol) {
         var parameters = symbol.getValueParameters();
-        var varargs = parameters.stream().filter(KaValueParameterSymbol::isVararg).count();
-        return varargs <= 1 && parameters.size() - varargs <= 2 && (arguments <= 2 || varargs == 1);
+        return parameters.size() <= ARGUMENT_CEILING
+                && parameters.stream().filter(KaValueParameterSymbol::isVararg).count() <= 1;
     }
 
     private static String visibleImportName(KtImportDirective directive) {
@@ -133,7 +139,8 @@ public final class NativeSourceLookup {
         if (expression instanceof KtConstantExpression constant) {
             var token = constant.getNode().getElementType();
             return token == KtNodeTypes.INTEGER_CONSTANT || token == KtNodeTypes.BOOLEAN_CONSTANT
-                    || token == KtNodeTypes.FLOAT_CONSTANT || token == KtNodeTypes.CHARACTER_CONSTANT;
+                    || token == KtNodeTypes.FLOAT_CONSTANT || token == KtNodeTypes.CHARACTER_CONSTANT
+                    || token == KtNodeTypes.NULL;
         }
         return expression instanceof KtStringTemplateExpression string && !string.hasInterpolation();
     }
@@ -176,17 +183,15 @@ public final class NativeSourceLookup {
             if (arrayArgument) {
                 var elementType = parameter.getReturnType();
                 if (literal == null || session.isNullable(elementType)
-                        || !isPrimitiveArrayElementType(session, elementType)) return false;
+                        || arrayFactoryName(session, elementType) == null) return false;
                 var expressionType = session.getExpressionType(expression);
                 // K2 can retain the declared type when the initializer is invalid.
                 var initializerType = session.getExpressionType(literal);
                 var arrayType = session.getVarargArrayType(parameter.getSymbol());
                 var strict = KaSubtypingErrorTypePolicy.STRICT;
-                return expressionType != null && initializerType != null && arrayType != null
-                        && !session.isNullable(arrayType)
-                        && session.semanticallyEquals(arrayType, expressionType, strict)
-                        && session.semanticallyEquals(arrayType, variable.getReturnType(), strict)
-                        && session.semanticallyEquals(arrayType, initializerType, strict);
+                return initializerType != null && matchesArrayType(session, arrayType, expressionType, elementType)
+                        && session.semanticallyEquals(expressionType, variable.getReturnType(), strict)
+                        && session.semanticallyEquals(expressionType, initializerType, strict);
             }
             if (!isLiteral(literal) || !matchesLiteralType(session, variable.getReturnType(), literal)) return false;
         } else if (arrayArgument) {
@@ -195,6 +200,10 @@ public final class NativeSourceLookup {
         var expressionType = session.getExpressionType(expression);
         // A positional vararg signature exposes the element type.
         var parameterType = parameter.getReturnType();
+        if (isNullLiteral(literal)) {
+            return expressionType != null && matchesLiteralType(session, parameterType, literal)
+                    && session.isSubtypeOf(expressionType, parameterType, KaSubtypingErrorTypePolicy.STRICT);
+        }
         return matchesLiteralType(session, expressionType, literal)
                 && session.semanticallyEquals(expressionType, parameterType, KaSubtypingErrorTypePolicy.STRICT);
     }
@@ -203,23 +212,27 @@ public final class NativeSourceLookup {
     private static boolean matchesArrayFactory(KaSession session, KaVariableSignature<KaValueParameterSymbol> parameter,
                                                KtCallExpression factory) {
         var arguments = factory.getValueArguments();
-        if (arguments.isEmpty() || arguments.size() > ARGUMENT_CEILING || !factory.getLambdaArguments().isEmpty()
-                || !factory.getTypeArguments().isEmpty()) return false;
+        if (arguments.size() > ARGUMENT_CEILING || !factory.getLambdaArguments().isEmpty()) return false;
 
         var elementType = parameter.getReturnType();
         if (session.isNullable(elementType)) return false;
         var expectedName = arrayFactoryName(session, elementType);
-        if (expectedName == null) return false;
+        if (expectedName == null || (!factory.getTypeArguments().isEmpty()
+                && !(session.isStringType(elementType) && factory.getTypeArguments().size() == 1
+                     && arguments.isEmpty()))) return false;
         var call = session.resolveCall(factory);
         if (call == null || !(call.getSignature().getSymbol() instanceof KaNamedFunctionSymbol symbol)
-                || symbol.getCallableId() == null || symbol.getPsi() != null
-                || !symbol.getCallableId().asSingleFqName().asString().equals(expectedName)) return false;
+                || symbol.getCallableId() == null || symbol.getPsi() != null) return false;
+        var factoryName = symbol.getCallableId().asSingleFqName().asString();
+        if (!factoryName.equals(expectedName)
+                && !(session.isStringType(elementType) && arguments.isEmpty() && factoryName.equals("kotlin.emptyArray"))) {
+            return false;
+        }
 
         var expectedArray = session.getVarargArrayType(parameter.getSymbol());
         var actualArray = session.getExpressionType(factory);
         var strict = KaSubtypingErrorTypePolicy.STRICT;
-        if (expectedArray == null || actualArray == null || session.isNullable(expectedArray)
-                || !session.semanticallyEquals(expectedArray, actualArray, strict)) return false;
+        if (!matchesArrayType(session, expectedArray, actualArray, elementType)) return false;
         var mapping = call.getValueArgumentMapping();
         if (mapping.size() != arguments.size()) return false;
         for (var argument : arguments) {
@@ -247,13 +260,34 @@ public final class NativeSourceLookup {
         return null;
     }
 
-    /** Element types whose array the worker names exactly: the primitive arrays and a non-null `String`. */
-    private static boolean isPrimitiveArrayElementType(KaSession session, KaType type) {
-        return arrayFactoryName(session, type) != null;
+    /** Array<String> is accepted as a vararg array even when K2 describes the slot as Array<out String>. */
+    private static boolean matchesArrayType(KaSession session, KaType expected, KaType actual, KaType element) {
+        if (expected == null || actual == null || session.isNullable(expected) || session.isNullable(actual)) {
+            return false;
+        }
+        var strict = KaSubtypingErrorTypePolicy.STRICT;
+        if (!session.isStringType(element)) return session.semanticallyEquals(expected, actual, strict);
+        if (!(actual instanceof KaClassType array)
+                || !array.getClassId().asSingleFqName().asString().equals("kotlin.Array")
+                || array.getTypeArguments().size() != 1
+                || !(array.getTypeArguments().get(0) instanceof KaTypeArgumentWithVariance argument)
+                || argument.getVariance() != Variance.INVARIANT) return false;
+        return session.semanticallyEquals(argument.getType(), element, strict)
+                && session.isSubtypeOf(actual, expected, strict);
+    }
+
+    private static boolean isNullLiteral(KtExpression expression) {
+        return expression instanceof KtConstantExpression constant
+                && constant.getNode().getElementType() == KtNodeTypes.NULL;
     }
 
     private static boolean matchesLiteralType(KaSession session, KaType type, KtExpression literal) {
-        if (type == null || session.isNullable(type)) return false;
+        if (type == null) return false;
+        if (isNullLiteral(literal)) {
+            return session.isNullable(type) && type instanceof KaClassType cls
+                    && NULLABLE_LITERAL_TYPES.contains(cls.getClassId().asSingleFqName().asString());
+        }
+        if (session.isNullable(type)) return false;
         var base = literal instanceof KtPrefixExpression prefix ? prefix.getBaseExpression() : literal;
         if (base instanceof KtStringTemplateExpression) return session.isStringType(type);
         if (!(base instanceof KtConstantExpression constant)) return false;

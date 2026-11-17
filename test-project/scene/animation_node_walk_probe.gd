@@ -10,7 +10,7 @@ var failures := 0
 
 class WalkTree extends AnimationTree:
 	# StateMachinePlayback asks for playback at every intermediate path after validating it. The
-	# custom AnimationNode is not a StateMachine, so supply that fixture property without changing
+	# custom AnimationRootNode is not a StateMachine, so supply that fixture property without changing
 	# its child table. It is used only for queuing _start_main, never for playing the custom nodes.
 	var intermediate := {
 		&"parameters/Walk/playback": AnimationNodeStateMachinePlayback.new(),
@@ -21,7 +21,7 @@ class WalkTree extends AnimationTree:
 		return intermediate.get(property)
 
 
-class GdWalk extends AnimationNode:
+class GdWalk extends AnimationRootNode:
 	var answers: Dictionary = {}
 	var names: PackedStringArray = []
 
@@ -130,7 +130,8 @@ func _scripted(path: String) -> AnimationNode:
 	if script == null:
 		_check(false, "could not load " + path)
 		return null
-	var result := AnimationNode.new()
+	# StateMachine stores Ref<AnimationRootNode>; using bare AnimationNode leaves a null slot.
+	var result := AnimationRootNode.new()
 	result.set_script(script)
 	if not result.has_method(&"kotlin_by_name_state"):
 		_check(false, "could not attach " + path)
@@ -158,6 +159,10 @@ func _drive(walk: AnimationNode, path: StringName) -> void:
 
 	var machine := AnimationNodeStateMachine.new()
 	machine.add_node(&"Walk", walk)
+	if machine.get_node(&"Walk") != walk:
+		_check(false, "state machine did not retain walk resource")
+		rig.free()
+		return
 	var tree := WalkTree.new()
 	tree.active = false
 	tree.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
@@ -169,9 +174,11 @@ func _drive(walk: AnimationNode, path: StringName) -> void:
 		_check(false, "root playback is available")
 	else:
 		tree.active = true
+		# The first tick seeks to zero and consumes a pending start before validating its path.
+		tree.advance(0.125)
 		playback.start(path)
 		tree.advance(0.125)
-		_check(playback.get_current_node() == &"Walk", "engine started the probe state")
+		_check(playback.get_current_node() == &"Walk", "engine started the probe state: %s" % playback.get_current_node())
 		tree.active = false
 	rig.free()
 

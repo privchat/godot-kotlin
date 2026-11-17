@@ -11,6 +11,7 @@ import importlib.util
 import json
 from pathlib import Path
 import tempfile
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 HOST = ROOT / "binding/compiler-tools/editor-completion/host.py"
@@ -186,6 +187,32 @@ def main():
             selected, complete, scope = disk(project, directory, body, seed, lookup=ranged,
                                              extra_overlays=extra_overlays)
             return selected, complete, scope, seed
+
+        # Read a declaration beyond the bounded header, then rewrite the file in place
+        # between prioritization and the full snapshot read.
+        race_body = f"package {PACKAGE}\n// " + "x" * (host.SOURCE_HEADER_BYTES + 1) + f"\nfun {CARET_NAME}() = 295\n"
+        race = write_project(scratch / "snapshot-race", [(CARET_FILE, race_body)])
+        race_target = race / "scripts" / CARET_FILE
+        race_source = active_text(0)
+        stable, stable_complete, stable_scope, _ = jump(race, scratch / "snapshot-stable", race_source, CARET_NAME)
+        check("snapshot_race", "unchanged_source_selected",
+              f"res://scripts/{CARET_FILE}" in resources(stable) and stable_complete and stable_scope)
+        original_stat = race_target.stat()
+        prioritize = host.prioritize_sources
+
+        def rewrite_after_ordering(*args, **kwargs):
+            result = prioritize(*args, **kwargs)
+            race_target.write_text(race_body.replace(" = 295", " = 296"))
+            return result
+
+        with patch.object(host, "prioritize_sources", side_effect=rewrite_after_ordering):
+            rewritten, rewritten_complete, rewritten_scope, _ = jump(
+                race, scratch / "snapshot-rewritten", race_source, CARET_NAME)
+        changed_stat = race_target.stat()
+        check("snapshot_race", "same_inode_and_length",
+              (original_stat.st_ino, original_stat.st_size) == (changed_stat.st_ino, changed_stat.st_size))
+        check("snapshot_race", "rewritten_source_refused",
+              not rewritten and not rewritten_complete and not rewritten_scope)
 
         # 1. The reported defect: a genuinely reachable closure larger than the expanded tier.
         dependencies, limit, depth = 900, 768, 128

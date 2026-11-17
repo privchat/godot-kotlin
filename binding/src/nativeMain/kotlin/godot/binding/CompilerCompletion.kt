@@ -5,6 +5,7 @@ package godot.binding
 import godot.api.AcceptDialog
 import godot.api.CodeEdit
 import godot.api.DirAccess
+import godot.api.DisplayServer
 import godot.api.EditorInterface
 import godot.api.Engine
 import godot.api.FileAccess
@@ -99,8 +100,8 @@ internal object CompilerCompletion {
         if (!Engine.isEditorHint()) return null
         val scripts = EditorInterface.getScriptEditor() ?: return null
         val editor = scripts.getCurrentEditor()?.getBaseEditor()?.asCodeEditOrNull() ?: return null
-        val request = Request(path, source, editor.instanceId,
-            overlays(scripts, path, editor.instanceId, source.length), target.compilerLookup,
+        val buffers = overlays(scripts, path, editor.instanceId, source.length) ?: return null
+        val request = Request(path, source, editor.instanceId, buffers, target.compilerLookup,
             if (target.compilerLookup == null) target.prefix else "")
         result?.takeIf { it.request.covers(request) && Time.getTicksMsec() - it.indexedAt < 5_000 }
             ?.let {
@@ -122,28 +123,30 @@ internal object CompilerCompletion {
         return null
     }
 
-    private fun overlays(scripts: ScriptEditor, activePath: String, activeEditor: Long, sourceLength: Int): List<Overlay> {
+    private fun overlays(scripts: ScriptEditor, activePath: String, activeEditor: Long, sourceLength: Int): List<Overlay>? {
         val dirty = scripts.getUnsavedFiles().filter { it != activePath && it.startsWith("res://") && it.endsWith(".kt") }.toSet()
-        if (dirty.isEmpty() || dirty.size > 8) return emptyList()
+        if (dirty.isEmpty()) return emptyList()
+        // A disk version can select a different declaration than an unavailable dirty tab.
+        if (dirty.size > 8) return null
         val editorIds = objectIds(scripts, "get_open_script_editors") { it }
         val paths = objectIds(scripts, "get_open_scripts") { id ->
             EngineCall.string(id, "Resource", "get_path", 201670096L, 0)
         }
         // Both lists follow the same tab order in the pinned editor, but the resource list omits
         // plain-text tabs. Check cardinality and the current path-to-editor pair before using it.
-        if (paths.size != editorIds.size || paths.distinct().size != paths.size) return emptyList()
+        if (paths.size != editorIds.size || paths.distinct().size != paths.size) return null
         val editors = paths.zip(editorIds).toMap()
         fun base(path: String): CodeEdit? = editors[path]?.let {
             ScriptEditorBase().also { tab -> tab.instanceId = it }.getBaseEditor()?.asCodeEditOrNull()
         }
-        if (base(activePath)?.instanceId != activeEditor) return emptyList()
+        if (base(activePath)?.instanceId != activeEditor) return null
         val result = mutableListOf<Overlay>()
         var total = sourceLength
         for (path in dirty.sorted()) {
-            val editor = base(path) ?: return emptyList()
+            val editor = base(path) ?: return null
             val source = editor.text
             total += source.length
-            if (total > 256_000 || source.contains(COMPILER_COMPLETION_MARKER)) return emptyList()
+            if (total > 256_000 || source.contains(COMPILER_COMPLETION_MARKER)) return null
             result += Overlay(path, source)
         }
         return result
@@ -257,7 +260,9 @@ internal object CompilerCompletion {
             if (editor.text != job.request.source) return
             val member = receiver.members.singleOrNull() ?: return
             if (member.currentLocation() == null) return
-            if (completionTarget(editor.getTextForSymbolLookup(), lookup.symbol, qualifiedLookup = true)?.compilerLookup == lookup) {
+            // Headless editors have no pointer hit-test; explicit navigation still uses the request position.
+            if (DisplayServer.getName() != "headless" &&
+                completionTarget(editor.getTextForSymbolLookup(), lookup.symbol, qualifiedLookup = true)?.compilerLookup == lookup) {
                 editor.setSymbolLookupWordAsValid(true)
             }
             if (clicked) {

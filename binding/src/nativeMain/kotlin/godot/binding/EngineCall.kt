@@ -342,9 +342,18 @@ internal object EngineCall {
         // object whose only reference was that answer was already gone, the class test failed, and the call quietly
         // handed back a wrapper of a dead id instead of the named refusal.
         var value: Any? = null
+        // SyntaxHighlighter returns a dictionary indexed by integer source columns.
+        val allowDictionaryValueKeys = type == "SyntaxHighlighter" && name == "get_line_syntax_highlighting"
         ContainerNesting.allowing {
-            NodeAccess.callGenerated(id, type, name, hash, declaredArgs, args.toList()) { answer ->
-                value = variantValue(answer) { site(type, name) }
+            NodeAccess.callGenerated(
+                id, type, name, hash, declaredArgs, args.toList(),
+                allowDictionaryValueKeys = allowDictionaryValueKeys,
+            ) { answer ->
+                value = if (type == "CodeEdit" && name == "get_code_completion_options") {
+                    codeCompletionOptionMaps(answer)
+                } else {
+                    variantValue(answer) { site(type, name) }
+                }
             }
         }
         return value

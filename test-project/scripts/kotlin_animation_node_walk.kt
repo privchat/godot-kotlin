@@ -109,6 +109,8 @@ class KotlinAnimationNodeWalk : AnimationNode() {
 
     // Each asked name is quoted, so `names=''` (asked once with the empty name) is not the same token as `names=`
     // (never asked). The list carries no spaces, which is what lets the driver read it as one space-separated token.
+    fun kotlin_state(): String = kotlin_by_name_state()
+
     fun kotlin_by_name_state(): String =
         "script=KotlinAnimationNodeWalk bnw=$nameCalls names=${asked.joinToString(";") { "'$it'" }} " +
             "mode=$mode keys=${answers.keys.joinToString(";") { "'$it'" }} proc=$procCalls " +

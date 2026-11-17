@@ -78,6 +78,8 @@ class KotlinCustomMeshUnbound : Mesh() {
         materialSets++
     }
 
+    fun kotlin_state(): String = kotlin_mesh_state()
+
     fun kotlin_mesh_state(): String =
         "script=KotlinCustomMeshUnbound aabb=$aabbReads len=$lenReads index_len=$indexLenReads names=$nameReads " +
             "sets=$materialSets"

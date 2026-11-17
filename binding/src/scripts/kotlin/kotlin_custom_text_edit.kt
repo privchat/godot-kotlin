@@ -61,6 +61,8 @@ class KotlinCustomTextEdit : TextEdit() {
         primaryCarets.add(caretIndex.toString())
     }
 
+    fun kotlin_state(): String = kotlin_text_edit_state()
+
     fun kotlin_text_edit_state(): String =
         "script=KotlinCustomTextEdit unicode=$unicodeReads uni_chars=${unicodeChars.joinToString(";")} " +
             "uni_carets=${unicodeCarets.joinToString(";")} backspace=$backspaceReads " +

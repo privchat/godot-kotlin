@@ -1,0 +1,18 @@
+$ /private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-beta3-parity-2k1tvamt/csharp-finish-clean/editor/Godot_mono.app/Contents/MacOS/Godot --headless --path /private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-beta3-parity-2k1tvamt/csharp-finish-clean/project --quit-after 600 res://scene/bind_meta_probe.tscn
+Godot Engine v4.8.beta3.mono.official.c51ff06e8 - https://godotengine.org
+
+BIND_META_BEGIN godot=4.8-beta3 (official)
+BIND_META_STATE script=BindMetaStore label=bindmeta
+BIND_META_RELAY relay=1
+BIND_META_BIND plain_args=1 bound_args=0 bound_count=1 call=42 valid=true
+BIND_META_DELIVER log=5:tag:7
+BIND_META_FLAGS plain=0 deferred=1 persist=2 one_shot=4
+BIND_META_ONE_SHOT log=3:once:1 left=0
+BIND_META_DEFERRED call_now= signal_now= after=1:later:9|2:def:8
+BIND_META_FREED valid=false args=0 left=0 log=
+BIND_META_SAVED conns=1 binds=1 flags_attr=false
+BIND_META_PERSIST conns=1 flags=34 method=kotlin_on_ping bound=2 after=5:saved:3 helper=
+BIND_META_TWIN plain_args=1 plain=42 lambda=5:twin:7
+BIND_META_RESULT failures=0
+
+[exit 0]

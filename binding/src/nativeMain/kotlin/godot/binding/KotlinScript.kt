@@ -1662,6 +1662,7 @@ private fun gdVirtualInstanceCreate(
     // The reference is taken *before* the engine-side wrapper exists, so every failure path below has
     // something to hand back and every live `ScriptInstanceData` holds exactly one reference on its script.
     if (!RefCountBridge.reference(script)) {
+        state.scriptUser?.let(DebugLazy::forget)
         KotlinScriptType.count("script_ref_fail")
         KotlinScriptType.count("instance_create_fail")
         KotlinScriptType.noteCreateError(-2)
@@ -1672,6 +1673,7 @@ private fun gdVirtualInstanceCreate(
     val dataRef = StableRef.create(ScriptInstanceData(owner, script, scriptClass, state))
     val built = create.invoke(info, dataRef.asCPointer())
     if (built == null) {
+        state.scriptUser?.let(DebugLazy::forget)
         dataRef.dispose()
         KotlinScriptType.count("script_ref_released")
         RefCountBridge.release(script)
@@ -2547,7 +2549,10 @@ private fun siFree(data: GDExtensionScriptInstanceDataPtr?) {
     // This is the half of the ownership rule that makes a Kotlin field holding a resource survivable: the
     // references this instance took come back before the instance's own state is unreachable, so a
     // resource retained only by a dead script cannot outlive it. `owned_dropped_on_free` counts them.
-    instance.state.scriptUser?.let { OwnedRefs.releaseAll(it) }
+    instance.state.scriptUser?.let {
+        DebugLazy.forget(it)
+        OwnedRefs.releaseAll(it)
+    }
     // Same rule one level up: a closure belongs to the instance that made it. Dropping its connection here is
     // what makes "the connecting node dies first" a case that cannot reach a dead handler, and
     // `conn_dropped_on_free` counts the ones that were still live.

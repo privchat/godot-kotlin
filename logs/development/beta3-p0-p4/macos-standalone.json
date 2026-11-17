@@ -1,0 +1,398 @@
+{
+  "godot": "4.8.beta3.official.c51ff06e8",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "template_sha256": "9f311ef9cadf62027e9ba59043555edb03eb663c0792e4e414a2a7ac22b172a7",
+  "apps": {
+    "debug": {
+      "export_exit": 0,
+      "runtime_exit": 0,
+      "runtime": "KOTLIN_STANDALONE loaded=true template=true debug=true state=script=KotlinItem title=item power=1 weight=0.5 describes=0",
+      "engine_sha256": "ce41d614beaef39e5c3a607fae576635fe223af67c74b91bc1675247b3cfa3c8",
+      "runtime_dylib_uuid": "DEA6F2ED-9234-3C03-A603-AA053B183ED5",
+      "pack_sha256": "90909ded79ef08ae6dec6ba47bd31852e4f5fca9adc49b7d5e5bcb4243ea3be6",
+      "codesign": "strict deep verification passed",
+      "callbacks": [
+        "custom_platform:initialize",
+        "custom_platform:register:-9223370600305584747",
+        "custom_platform:features:platform",
+        "custom_platform:features:preset",
+        "custom_platform:validate:debug=true:valid=true",
+        "custom_platform:features:platform",
+        "custom_platform:features:preset",
+        "custom_platform:features:platform",
+        "custom_platform:features:preset",
+        "custom_platform:standalone:debug=true:result=0",
+        "custom_platform:cleanup",
+        "custom_platform:unregister"
+      ],
+      "shutdown": {
+        "instance_create": 2,
+        "instance_free": 2,
+        "owned_open": 11,
+        "owned_released": 11,
+        "instances_alive": 0,
+        "owned_live": 0,
+        "owned_dropped_on_free": 0,
+        "owned_gone": 0,
+        "pending_release": 0,
+        "script_refs_held": 0
+      }
+    },
+    "release": {
+      "export_exit": 0,
+      "runtime_exit": 0,
+      "runtime": "KOTLIN_STANDALONE loaded=true template=true debug=false state=script=KotlinItem title=item power=1 weight=0.5 describes=0",
+      "engine_sha256": "59fcfb5b9c40b699ab259a63656a42c6db5970dd9f89dab4daa8123c0664ac35",
+      "runtime_dylib_uuid": "F5EAA868-0740-3FE1-8F50-4B1EB398E45D",
+      "pack_sha256": "575c497e21371e5a53a96cb7abc36385433611070965eee5970c19ddbd8e3742",
+      "codesign": "strict deep verification passed",
+      "callbacks": [
+        "custom_platform:initialize",
+        "custom_platform:register:-9223370600305584747",
+        "custom_platform:features:platform",
+        "custom_platform:features:preset",
+        "custom_platform:validate:debug=false:valid=true",
+        "custom_platform:features:platform",
+        "custom_platform:features:preset",
+        "custom_platform:features:platform",
+        "custom_platform:features:preset",
+        "custom_platform:standalone:debug=false:result=0",
+        "custom_platform:cleanup",
+        "custom_platform:unregister"
+      ],
+      "shutdown": {
+        "instance_create": 2,
+        "instance_free": 2,
+        "owned_open": 11,
+        "owned_released": 11,
+        "instances_alive": 0,
+        "owned_live": 0,
+        "owned_dropped_on_free": 0,
+        "owned_gone": 0,
+        "pending_release": 0,
+        "script_refs_held": 0
+      }
+    }
+  },
+  "tool_menu": {
+    "exit": 0,
+    "marker": "KOTLIN_STANDALONE_TOOL_MENU launch=1 refused=2 unregistered=true",
+    "callbacks": [
+      "custom_platform:initialize",
+      "custom_platform:register:-9223370605489744511",
+      "custom_platform:tool_run:start",
+      "custom_platform:tool_run:reject:A Kotlin Pack App run is already active.",
+      "custom_platform:tool_run:exit=0",
+      "custom_platform:tool_run:reject:The standalone app is missing its bundle, pack or Kotlin runtime: /var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-kotlin-standalone-ctnvgnu3/Standalone-release.app-missing.app",
+      "custom_platform:cleanup",
+      "custom_platform:unregister"
+    ],
+    "shutdown": {
+      "instance_create": 2,
+      "instance_free": 2,
+      "owned_open": 9,
+      "owned_released": 9,
+      "instances_alive": 0,
+      "owned_live": 0,
+      "owned_dropped_on_free": 0,
+      "owned_gone": 0,
+      "pending_release": 0,
+      "script_refs_held": 0
+    }
+  },
+  "rejections": {
+    "missing-template": {
+      "exit": 1,
+      "diagnostic": "require the official Godot 4.8-beta3 macos.zip",
+      "callbacks": [
+        "custom_platform:initialize",
+        "custom_platform:register:-9223370600305584747",
+        "custom_platform:features:platform",
+        "custom_platform:features:preset",
+        "custom_platform:validate:debug=true:valid=false",
+        "custom_platform:cleanup",
+        "custom_platform:unregister"
+      ],
+      "shutdown": {
+        "instance_create": 2,
+        "instance_free": 2,
+        "owned_open": 4,
+        "owned_released": 4,
+        "instances_alive": 0,
+        "owned_live": 0,
+        "owned_dropped_on_free": 0,
+        "owned_gone": 0,
+        "pending_release": 0,
+        "script_refs_held": 0
+      }
+    },
+    "wrong-template": {
+      "exit": 1,
+      "diagnostic": "template SHA-256 mismatch",
+      "callbacks": [
+        "custom_platform:initialize",
+        "custom_platform:register:-9223370600305584747",
+        "custom_platform:features:platform",
+        "custom_platform:features:preset",
+        "custom_platform:validate:debug=true:valid=true",
+        "custom_platform:features:platform",
+        "custom_platform:features:preset",
+        "custom_platform:features:platform",
+        "custom_platform:features:preset",
+        "custom_platform:standalone:reject:Kotlin standalone app template SHA-256 mismatch.",
+        "custom_platform:cleanup",
+        "custom_platform:unregister"
+      ],
+      "shutdown": {
+        "instance_create": 2,
+        "instance_free": 2,
+        "owned_open": 4,
+        "owned_released": 4,
+        "instances_alive": 0,
+        "owned_live": 0,
+        "owned_dropped_on_free": 0,
+        "owned_gone": 0,
+        "pending_release": 0,
+        "script_refs_held": 0
+      }
+    },
+    "missing-runtime": {
+      "exit": 1,
+      "diagnostic": "runtime is missing",
+      "callbacks": [
+        "custom_platform:initialize",
+        "custom_platform:register:-9223370600339139179",
+        "custom_platform:features:platform",
+        "custom_platform:features:preset",
+        "custom_platform:validate:debug=false:valid=false",
+        "custom_platform:cleanup",
+        "custom_platform:unregister"
+      ],
+      "shutdown": {
+        "instance_create": 2,
+        "instance_free": 2,
+        "owned_open": 4,
+        "owned_released": 4,
+        "instances_alive": 0,
+        "owned_live": 0,
+        "owned_dropped_on_free": 0,
+        "owned_gone": 0,
+        "pending_release": 0,
+        "script_refs_held": 0
+      }
+    },
+    "broken-runtime": {
+      "exit": 1,
+      "diagnostic": "requires a thin arm64 executable and Kotlin dylib",
+      "callbacks": [
+        "custom_platform:initialize",
+        "custom_platform:register:-9223370600305584747",
+        "custom_platform:features:platform",
+        "custom_platform:features:preset",
+        "custom_platform:validate:debug=false:valid=true",
+        "custom_platform:features:platform",
+        "custom_platform:features:preset",
+        "custom_platform:features:platform",
+        "custom_platform:features:preset",
+        "custom_platform:standalone:reject:The standalone app requires a thin arm64 executable and Kotlin dylib: /var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-kotlin-standalone-ctnvgnu3/.godot-kotlin-app-83054-1525217/broken-runtime.app",
+        "custom_platform:cleanup",
+        "custom_platform:unregister"
+      ],
+      "shutdown": {
+        "instance_create": 2,
+        "instance_free": 2,
+        "owned_open": 16,
+        "owned_released": 16,
+        "instances_alive": 0,
+        "owned_live": 0,
+        "owned_dropped_on_free": 0,
+        "owned_gone": 0,
+        "pending_release": 0,
+        "script_refs_held": 0
+      }
+    },
+    "unsupported-filter": {
+      "exit": 1,
+      "diagnostic": "require export all resources",
+      "callbacks": [
+        "custom_platform:initialize",
+        "custom_platform:register:-9223370600305584747",
+        "custom_platform:validate:debug=true:valid=false",
+        "custom_platform:cleanup",
+        "custom_platform:unregister"
+      ],
+      "shutdown": {
+        "instance_create": 2,
+        "instance_free": 2,
+        "owned_open": 4,
+        "owned_released": 4,
+        "instances_alive": 0,
+        "owned_live": 0,
+        "owned_dropped_on_free": 0,
+        "owned_gone": 0,
+        "pending_release": 0,
+        "script_refs_held": 0
+      }
+    },
+    "existing-destination": {
+      "exit": 1,
+      "diagnostic": "destination already exists",
+      "callbacks": [
+        "custom_platform:initialize",
+        "custom_platform:register:-9223370600305584747",
+        "custom_platform:features:platform",
+        "custom_platform:features:preset",
+        "custom_platform:validate:debug=true:valid=true",
+        "custom_platform:features:platform",
+        "custom_platform:features:preset",
+        "custom_platform:features:platform",
+        "custom_platform:features:preset",
+        "custom_platform:standalone:reject:The app destination already exists: /var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-kotlin-standalone-ctnvgnu3/existing-destination.app",
+        "custom_platform:cleanup",
+        "custom_platform:unregister"
+      ],
+      "shutdown": {
+        "instance_create": 2,
+        "instance_free": 2,
+        "owned_open": 5,
+        "owned_released": 5,
+        "instances_alive": 0,
+        "owned_live": 0,
+        "owned_dropped_on_free": 0,
+        "owned_gone": 0,
+        "pending_release": 0,
+        "script_refs_held": 0
+      }
+    }
+  },
+  "stock_resource_selection": {
+    "exclude": {
+      "exit": 1,
+      "diagnostic": "require export all resources on stock Godot",
+      "app_published": false,
+      "source_preset_unchanged": true
+    },
+    "customized": {
+      "exit": 1,
+      "diagnostic": "require export all resources on stock Godot",
+      "app_published": false,
+      "source_preset_unchanged": true
+    }
+  },
+  "resource_selection": {
+    "godot": "4.8.beta3.kotlin_abi_test.c51ff06e8",
+    "engine_sha256": "085cba8feaacca43317548229109c5e253a868b8d4dda444dafff1e56668f362",
+    "apps": {
+      "selected-scenes-debug": {
+        "runtime_exit": 0,
+        "marker": "KOTLIN_STANDALONE_FILTER include=true exclude=true selection=true resource=true kotlin=true",
+        "callbacks": [
+          "begin",
+          "payload",
+          "end"
+        ],
+        "platform_events": [
+          "custom_platform:initialize",
+          "custom_platform:register:-9223370600221698668",
+          "custom_platform:features:platform",
+          "custom_platform:features:preset",
+          "custom_platform:validate:debug=true:valid=true",
+          "custom_platform:features:platform",
+          "custom_platform:features:preset",
+          "custom_platform:features:platform",
+          "custom_platform:features:preset",
+          "custom_platform:features:platform",
+          "custom_platform:features:preset",
+          "custom_platform:standalone:debug=true:result=0",
+          "custom_platform:cleanup",
+          "custom_platform:unregister"
+        ],
+        "source_preset_unchanged": true
+      },
+      "selected-resources-release": {
+        "runtime_exit": 0,
+        "marker": "KOTLIN_STANDALONE_FILTER include=true exclude=true selection=true resource=true kotlin=true",
+        "callbacks": [
+          "begin",
+          "payload",
+          "end"
+        ],
+        "platform_events": [
+          "custom_platform:initialize",
+          "custom_platform:register:-9223370600221698668",
+          "custom_platform:features:platform",
+          "custom_platform:features:preset",
+          "custom_platform:validate:debug=false:valid=true",
+          "custom_platform:features:platform",
+          "custom_platform:features:preset",
+          "custom_platform:features:platform",
+          "custom_platform:features:preset",
+          "custom_platform:features:platform",
+          "custom_platform:features:preset",
+          "custom_platform:standalone:debug=false:result=0",
+          "custom_platform:cleanup",
+          "custom_platform:unregister"
+        ],
+        "source_preset_unchanged": true
+      },
+      "excluded-resources-debug": {
+        "runtime_exit": 0,
+        "marker": "KOTLIN_STANDALONE_FILTER include=true exclude=true selection=true resource=true kotlin=true",
+        "callbacks": [
+          "begin",
+          "payload",
+          "end"
+        ],
+        "platform_events": [
+          "custom_platform:initialize",
+          "custom_platform:register:-9223370600221698668",
+          "custom_platform:features:platform",
+          "custom_platform:features:preset",
+          "custom_platform:validate:debug=true:valid=true",
+          "custom_platform:features:platform",
+          "custom_platform:features:preset",
+          "custom_platform:features:platform",
+          "custom_platform:features:preset",
+          "custom_platform:features:platform",
+          "custom_platform:features:preset",
+          "custom_platform:standalone:debug=true:result=0",
+          "custom_platform:cleanup",
+          "custom_platform:unregister"
+        ],
+        "source_preset_unchanged": true
+      },
+      "customized-resources-release": {
+        "runtime_exit": 0,
+        "marker": "KOTLIN_STANDALONE_FILTER include=true exclude=true selection=true resource=true kotlin=true",
+        "callbacks": [
+          "begin",
+          "payload",
+          "end"
+        ],
+        "platform_events": [
+          "custom_platform:initialize",
+          "custom_platform:register:-9223370600188144236",
+          "custom_platform:features:platform",
+          "custom_platform:features:preset",
+          "custom_platform:validate:debug=false:valid=true",
+          "custom_platform:features:platform",
+          "custom_platform:features:preset",
+          "custom_platform:features:platform",
+          "custom_platform:features:preset",
+          "custom_platform:features:platform",
+          "custom_platform:features:preset",
+          "custom_platform:standalone:debug=false:result=0",
+          "custom_platform:cleanup",
+          "custom_platform:unregister"
+        ],
+        "source_preset_unchanged": true,
+        "texture_marker": "KOTLIN_STANDALONE_CUSTOMIZED strip_and_override=true"
+      }
+    },
+    "excluded_main": {
+      "exit": 1,
+      "diagnostic": "resource selection omits the project main scene",
+      "app_published": false
+    }
+  }
+}

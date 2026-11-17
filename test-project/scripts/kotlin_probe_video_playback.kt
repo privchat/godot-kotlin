@@ -1,6 +1,7 @@
 package test.project
 
 import godot.api.Texture2D
+import godot.api.Thread
 import godot.api.VideoStreamPlayback
 
 class KotlinProbeVideoPlayback : VideoStreamPlayback() {
@@ -10,16 +11,48 @@ class KotlinProbeVideoPlayback : VideoStreamPlayback() {
     private var pauseRequests = 0L
     private var channelRequests = 0L
     private var textureRequests = 0L
+    private var remainingUpdates = 0L
+    private var updates = 0L
+    private var zeroDelta = true
+    private var updatesPerPlay = 0L
+    private var plays = 0L
+    private var firstDeltaZero = false
+    private var laterDeltasPositive = true
 
     fun kotlin_set_texture(id: Long) {
         textureId = id
     }
 
     fun kotlin_state(): String =
-        "track=$audioTrack seeks=$position pauses=$pauseRequests channels=$channelRequests textures=$textureRequests"
+        "script=KotlinProbeVideoPlayback track=$audioTrack seeks=$position pauses=$pauseRequests channels=$channelRequests textures=$textureRequests"
 
-    fun _stop() {}
-    fun _is_playing(): Boolean = false
+    fun kotlin_arm_updates(count: Long) {
+        remainingUpdates = count
+    }
+
+    fun kotlin_update_state(): String = "updates=$updates zero_delta=$zeroDelta"
+
+    fun kotlin_prepare_scheduled(count: Long) {
+        updatesPerPlay = count
+    }
+
+    fun kotlin_scheduled_updates(): Long = updates
+
+    fun kotlin_scheduled_state(): String =
+        "plays=$plays updates=$updates first_zero=$firstDeltaZero later_positive=$laterDeltasPositive"
+
+    fun _play() {
+        plays++
+        remainingUpdates = updatesPerPlay
+    }
+
+    fun _stop() {
+        remainingUpdates = 0L
+    }
+
+    // VideoStreamPlayer also asks from its audio thread. This fixture is silent and
+    // leaves playback state exclusively on the main thread.
+    fun _is_playing(): Boolean = Thread.isMainThread() && remainingUpdates > 0L
 
     fun _set_paused(paused: Boolean) {
         pauseRequests++
@@ -46,5 +79,11 @@ class KotlinProbeVideoPlayback : VideoStreamPlayback() {
         return 0L
     }
 
-    fun _update(delta: Double) {}
+    fun _update(delta: Double) {
+        if (updates == 0L) firstDeltaZero = delta == 0.0
+        else laterDeltasPositive = laterDeltasPositive && delta.isFinite() && delta > 0.0
+        updates++
+        zeroDelta = zeroDelta && delta == 0.0
+        remainingUpdates--
+    }
 }

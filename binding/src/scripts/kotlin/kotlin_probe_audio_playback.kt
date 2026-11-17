@@ -3,6 +3,8 @@ package test.project
 import godot.api.AudioStreamPlayback
 
 class KotlinProbeAudioPlayback : AudioStreamPlayback() {
+    fun kotlin_state(): String = "script=KotlinProbeAudioPlayback"
+
     private var position = 0.0
     private var playing = false
     private var starts = 0L

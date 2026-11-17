@@ -318,12 +318,32 @@ func _large_indexed_buffer_probe(adapter: KotlinGitStatus) -> bool:
 					break
 	var oversized: Dictionary = adapter.indexed_buffer_diff(path, "replacement\n".repeat(6000))
 	var refused: bool = oversized.get("ok") == false and oversized.get("hunks") == []
+	var row_limit := _buffer_row_limit(adapter, path, saved)
 	var disk_unchanged := FileAccess.get_file_as_string("res://" + path) == saved
-	var ok: bool = local_edit and eof and sparse_ok and adjacent_ok and dense_ok and refused and disk_unchanged and changed == typed
+	var ok: bool = local_edit and eof and sparse_ok and adjacent_ok and dense_ok and refused \
+		and row_limit and disk_unchanged and changed == typed
 	print("VCS_LARGE_BUFFER_DIFF local_edit=", local_edit, " eof=", eof, " sparse=", sparse_ok, " adjacent=", adjacent_ok,
-		" dense=", dense_ok, " refused=", refused, " disk_unchanged=", disk_unchanged,
+		" dense=", dense_ok, " refused=", refused, " row_limit=", row_limit, " disk_unchanged=", disk_unchanged,
 		" identical_dispatch=", changed == typed, " ok=", ok)
 	return ok
+
+func _buffer_row_limit(adapter: KotlinGitStatus, path: String, saved: String) -> bool:
+	var at_limit: Dictionary = adapter.indexed_buffer_diff(path, saved + "appended\n".repeat(8192))
+	var over_limit: Dictionary = adapter.indexed_buffer_diff(path, saved + "appended\n".repeat(8193))
+	var deletion_path := "large-buffer-delete.txt"
+	var deletion: Dictionary = adapter.indexed_buffer_diff(deletion_path, "deleted\n")
+	var over_deletion: Dictionary = adapter.indexed_buffer_diff(deletion_path, "")
+	var added: Array = at_limit.get("hunks", [])
+	var removed: Array = deletion.get("hunks", [])
+	if at_limit.get("ok") != true or deletion.get("ok") != true or added.size() != 1 or removed.size() != 1:
+		return false
+	return added[0].get("new_start") == 3001 and added[0].get("new_lines") == 8192 \
+		and added[0].get("diff_lines", []).size() == 8192 \
+		and removed[0].get("old_start") == 2 and removed[0].get("old_lines") == 8192 \
+		and removed[0].get("diff_lines", []).size() == 8192 \
+		and over_limit.get("ok") == false and over_limit.get("hunks") == [] \
+		and over_deletion.get("ok") == false and over_deletion.get("hunks") == [] \
+		and FileAccess.get_file_as_string("res://" + deletion_path) == "deleted\n".repeat(8193)
 
 func _local_actions() -> bool:
 	var branch_dialog: AcceptDialog
@@ -478,6 +498,25 @@ func _run() -> void:
     await get_tree().process_frame
     await get_tree().process_frame
     var path := FileAccess.get_file_as_string("res://discard_path")
+    var dirty_path := "res://discard-unsaved.gd"
+    var scripts := EditorInterface.get_script_editor()
+    var code: CodeEdit
+    var dirty := FileAccess.file_exists(dirty_path)
+    var dirty_observed := false
+    var original := "extends Node\n"
+    var unsaved := original + "# unsaved\n"
+    if dirty:
+        EditorInterface.edit_script(load(dirty_path), 1, 1)
+        await get_tree().process_frame
+        await get_tree().process_frame
+        var editor := scripts.get_current_editor()
+        if editor != null:
+            code = editor.get_base_editor() as CodeEdit
+        if code == null:
+            get_tree().quit(1)
+            return
+        code.text = unsaved
+        dirty_observed = dirty_path in scripts.get_unsaved_files()
     var rows := 0
     var discard_rows := 0
     var discard_tree: Tree
@@ -494,13 +533,21 @@ func _run() -> void:
                     discard_tree = node
                     discard_item = item
     var clicked := false
-    if discard_item != null:
+    if discard_item != null and (not dirty or dirty_observed):
         discard_item.select(0)
         discard_tree.item_selected.emit()
         discard_tree.button_clicked.emit(discard_item, 0, 1, MOUSE_BUTTON_LEFT)
         clicked = true
-    print("VCS_DISCARD rows=", rows, " discard_rows=", discard_rows, " clicked=", clicked, " ok=", clicked)
-    get_tree().quit(int(not clicked))
+    var preserved := true
+    if dirty:
+        preserved = code.text == unsaved and FileAccess.get_file_as_string(dirty_path) == original
+        code.text = original
+        code.tag_saved_version()
+        scripts.close_file(dirty_path)
+    var ok := discard_rows == 1 and clicked and preserved
+    print("VCS_DISCARD discard_rows=", discard_rows, " clicked=", clicked, " dirty=", dirty_observed,
+        " preserved=", preserved, " ok=", ok, " rows=", rows)
+    get_tree().quit(int(not ok))
 
 func _descendants(root: Node) -> Array[Node]:
     var nodes: Array[Node] = [root]
@@ -540,9 +587,10 @@ func _run() -> void:
     var adapter := ClassDB.instantiate(&"KotlinGitStatus") as KotlinGitStatus
     var titles := []
     var commits := {}
+    var base := get_editor_interface().get_base_control()
     var budget_tree: Tree
     var below_item: TreeItem
-    for node in _descendants(get_editor_interface().get_base_control()):
+    for node in _descendants(base):
         if not (node is Tree) or node.get_root() == null:
             continue
         for item in node.get_root().get_children():
@@ -560,7 +608,7 @@ func _run() -> void:
     var refused := true
     for bad in ["", "not-a-commit", "0".repeat(40), "res://rename_budget_history"]:
         var answer: Dictionary = adapter.commit_history_diff(bad)
-        refused = refused and bool(answer.get("ok")) and _files(answer).is_empty()
+        refused = refused and not bool(answer.get("ok")) and _files(answer).is_empty()
     adapter.free()
     var expected := [{"ok": true, "entries": 6, "paired": 0, "added": 3, "removed": 3, "hunks": 6, "lines": 120}, {"ok": true, "entries": 16, "paired": 16, "added": 0, "removed": 0, "hunks": 16, "lines": 128}, {"ok": true, "entries": 600, "paired": 0, "added": 300, "removed": 300, "hunks": 600, "lines": 12000}]
     var budget := shapes == expected
@@ -568,7 +616,7 @@ func _run() -> void:
     if below_item != null and budget_tree != null:
         below_item.select(0)
         budget_tree.item_selected.emit()
-        panel = _panel(budget_tree)
+        panel = _panel(base)
     print("VCS_RENAME_BUDGET shapes=", budget, " panel=", panel, " refused=", refused)
     print("VCS_RENAME_BUDGET ", JSON.stringify(shapes), " ok=", budget and panel and refused)
     get_tree().quit(int(not (budget and panel and refused)))
@@ -596,9 +644,9 @@ func _files(answer: Dictionary) -> Array:
     var rows = answer.get("files", [])
     return rows if rows is Array else []
 
-func _panel(budget_tree: Tree) -> bool:
+func _panel(base: Node) -> bool:
     var shown := ""
-    for node in _descendants(budget_tree):
+    for node in _descendants(base):
         if node is RichTextLabel:
             var text := String(node.get_parsed_text())
             if "File: tiny-after/target-000.txt" in text:
@@ -692,7 +740,8 @@ def prepare(project: Path, extension_dir: Path, positive: bool, *, gitlink_histo
     if gitlink_history:
         (project / "gitlink_history").touch()
         (project / "large-buffer.txt").write_text("".join(f"line {n}\n" for n in range(1, 3001)))
-        git(project, "add", "--", "large-buffer.txt")
+        (project / "large-buffer-delete.txt").write_text("deleted\n" * 8193)
+        git(project, "add", "--", "large-buffer.txt", "large-buffer-delete.txt")
         (project / "eof newline.txt").write_bytes(b"same final content")
         (project / "eof no newline.txt").write_bytes(b"second final content\n")
         git(project, "add", "--", "eof newline.txt", "eof no newline.txt")
@@ -1200,17 +1249,21 @@ def verify_worktree_discard(engine, scratch, extension_dir):
     target = "discard-target.txt"
     baseline = "discard baseline\n"
     staged = "shared.txt"
-    # A tracked file of our own gives the deletion and type-change shapes a known content to come back to.
+    nested = "discard-parent/nested.txt"
+    parent = (project / nested).parent
+    parent.mkdir()
+    # Tracked fixtures supply both leaf and ancestor collision shapes.
     (project / target).write_text(baseline)
-    git(project, "add", "--", target)
+    (project / nested).write_text(baseline)
+    git(project, "add", "--", target, nested)
     git(project, "-c", "user.name=Parity Probe", "-c", "user.email=parity@example.invalid",
-        "commit", "-qm", "Discard fixture", "--", target)
+        "commit", "-qm", "Discard fixture", "--", target, nested)
     # The pathspec-limited commit must leave the shapes prepare() staged behind: shared.txt is still half written.
     head = git(project, "rev-parse", "HEAD")
     branch = git(project, "branch", "--show-current")
     outcomes = {}
 
-    def drive(name, path, expect_refusal, grants, contents, *, write=True):
+    def drive(name, path, expect_refusal, grants, contents, *, write=True, dirty=False):
         (project / "discard_path").write_text(path)
         index_before = git(project, "ls-files", "--stage", "-z")
         print("VCS_WORKTREE_DISCARD case=" + name, flush=True)
@@ -1218,7 +1271,9 @@ def verify_worktree_discard(engine, scratch, extension_dir):
         assert git(project, "ls-files", "--stage", "-z") == index_before, name
         refused = "KotlinGitStatus refused discard:" in result["output"]
         assert "ERROR:" not in result["output"], result["output"]
-        assert "VCS_DISCARD clicked=true discard_rows=1 ok=true" in result["output"], result["output"]
+        panel_marker = ("VCS_DISCARD discard_rows=1 clicked=true "
+                        f"dirty={str(dirty).lower()} preserved=true ok=true")
+        assert panel_marker in result["output"], result["output"]
         assert refused == expect_refusal, (name, refused)
         assert git(project, "rev-parse", "HEAD") == head, name
         assert git(project, "branch", "--show-current") == branch, name
@@ -1229,7 +1284,7 @@ def verify_worktree_discard(engine, scratch, extension_dir):
         witness = f"VCS_WORKTREE_DISCARD case={name} refused={str(refused).lower()} preserved=true"
         print(witness, flush=True)
         outcomes[name] = {"exit": result["exit"],
-                          "witness": [witness, "VCS_DISCARD clicked=true discard_rows=1 ok=true"]}
+                          "witness": [witness, panel_marker]}
         return result
 
     def porcelain(path):
@@ -1260,6 +1315,39 @@ def verify_worktree_discard(engine, scratch, extension_dir):
     assert (project / target).is_symlink() and porcelain(target) == " T"
     (project / target).unlink()
     git(project, "checkout", "--", target)
+    # Git reports all three collisions as deletions. Its raw restore can replace the blocking entry.
+    (project / target).unlink()
+    (project / target).mkdir()
+    nested_untracked = f"{target}/keep.txt"
+    (project / nested_untracked).write_text("untracked child")
+    assert porcelain(target) == " D"
+    drive("directory-at-leaf", target, True, {discard_grant: root}, {nested_untracked: "untracked child"})
+    (project / nested_untracked).unlink()
+    (project / target).rmdir()
+    git(project, "checkout", "--", target)
+
+    (project / nested).unlink()
+    parent.rmdir()
+    parent.write_text("untracked parent")
+    assert porcelain(nested) == " D"
+    drive("file-at-parent", nested, True, {discard_grant: root}, {parent.name: "untracked parent"})
+    parent.unlink()
+
+    alternate = project / "discard-alternate"
+    alternate.mkdir()
+    alternate_file = alternate / "nested.txt"
+    alternate_file.write_text("keep symlink destination")
+    parent.symlink_to(alternate.name, target_is_directory=True)
+    assert porcelain(nested) == " D"
+    drive("symlink-at-parent", nested, True, {discard_grant: root},
+          {nested: "keep symlink destination", str(alternate_file.relative_to(project)): "keep symlink destination"})
+    assert parent.is_symlink() and parent.readlink() == Path(alternate.name)
+    parent.unlink()
+    alternate_file.unlink()
+    alternate.rmdir()
+    drive("deleted-with-missing-parent", nested, False, {discard_grant: root}, {nested: baseline})
+    assert porcelain(nested) == ""
+
     # With no index blob there is nothing to restore from, so the refusal leaves the on-disk edit alone.
     git(project, "rm", "--cached", "-q", "--", target)
     (project / target).write_text("edited outside the index")
@@ -1269,6 +1357,11 @@ def verify_worktree_discard(engine, scratch, extension_dir):
     git(project, "reset", "--quiet", "--", target)
     (project / target).write_text(baseline)
     assert porcelain(target) == "" and porcelain(quoted) == " M"
+    unsaved = project / "discard-unsaved.gd"
+    unsaved.write_text("extends Node\n")
+    drive("unsaved-script", quoted, True, {discard_grant: root},
+          {quoted: "unstaged", unsaved.name: "extends Node\n"}, dirty=True)
+    unsaved.unlink()
     # The accepted shapes: a work-tree edit returns to the index blob and a deleted file comes back.
     drive("modified", quoted, False, {discard_grant: root}, {quoted: "baseline"})
     assert porcelain(quoted) == ""
@@ -1670,7 +1763,7 @@ def main() -> int:
         worktree_discard = verify_worktree_discard(engine, scratch, args.extension_dir)
         rename_budget_history = verify_rename_budget_history(engine, scratch, args.extension_dir)
     positive_buffer = "VCS_BUFFER_DIFF positive=true identical_dispatch=true rows=true clean=true refused=true disk_unchanged=true ok=true"
-    large_buffer = ("VCS_LARGE_BUFFER_DIFF local_edit=true eof=true sparse=true adjacent=true dense=true refused=true "
+    large_buffer = ("VCS_LARGE_BUFFER_DIFF local_edit=true eof=true sparse=true adjacent=true dense=true refused=true row_limit=true "
                     "disk_unchanged=true identical_dispatch=true ok=true")
     negative_buffer = positive_buffer.replace("positive=true", "positive=false")
     refusal_markers = ("VCS_EDITOR positive=false", negative_buffer, "KotlinGitStatus refused initialization",

@@ -1,0 +1,11 @@
+$ /private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-beta3-parity-2k1tvamt/csharp-finish-clean/editor/Godot_mono.app/Contents/MacOS/Godot --headless --path /private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-beta3-parity-2k1tvamt/csharp-finish-clean/project --quit-after 3000 res://scene/game_probe.tscn
+Godot Engine v4.8.beta3.mono.official.c51ff06e8 - https://godotengine.org
+
+GAME_BEGIN godot=4.8-beta3 (official)
+GAME_STATE=script=Runner frames=119 x=179.99948120117188 wall=true collisions_seen=true entered=Runner;
+GAME_3D=script=Runner3D frames=179 floor=true y=0.5002230405807495 entered=Faller;
+GAME_TOUCH edges=["down", "up"] platform=macOS debug=true
+GAME_FILES made=0 text=alpha|beta first=alpha length=10 listed=[notes.txt] existed=true removed=0 gone=true
+GAME_RESULT failures=0
+
+[exit 0]

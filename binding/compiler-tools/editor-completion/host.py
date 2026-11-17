@@ -440,12 +440,14 @@ def analysis_lookup(sources, scratch, compiler, build, env, deadline, cross_file
         after = encoded[end * 2:].decode("utf-16-le")
     except (OSError, UnicodeError):
         return ""
-    call = re.match(r'\s*\(\s*(?:(?P<empty>\))|(?:[^\W\d]\w*\s*=\s*)?(?:["\'0-9]|[+-]\s*[0-9]|(?:\*\s*)?[^\W\d]\w*(?=\s*[,)]|\s*\()))', after)
+    call = re.match(r'\s*\(\s*(?:\)|(?:[^\W\d]\w*\s*=\s*)?(?:["\'0-9]|[+-]\s*[0-9]|(?:\*\s*)?[^\W\d]\w*(?=\s*[,)]|\s*\(|\s*<\s*String\s*>\s*\()))', after)
     qualified = before.rstrip().endswith(".")
     package = LOOKUP_PACKAGE.search(before) if qualified else None
     if not IDENTIFIER.fullmatch(symbol) or not call or qualified and not package:
         return ""
-    needs_cross_file = call["empty"] is None or qualified
+    # A local function and its overloads are entirely inside this buffer. Arguments do not require
+    # an indexed project snapshot. The worker still admits cross-file answers only from supplied candidates.
+    needs_cross_file = qualified
     if needs_cross_file and (not cross_file_scope or len(sources) <= 1):
         return ""
     trace = env.get("GODOT_KOTLIN_COMPLETION_ANALYSIS_API_TRACE") == "1"
@@ -1049,6 +1051,14 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit):
         if index in views:
             return views[index]
         source = indexed[index]
+        try:
+            current = source.path.stat(follow_symlinks=False)
+        except OSError:
+            views[index] = None
+            return None
+        if not mirror_snapshot_matches(source.metadata, current):
+            views[index] = None
+            return None
         if source.metadata.st_size <= SOURCE_HEADER_BYTES:
             views[index] = source.header
             return views[index]
@@ -1064,11 +1074,14 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit):
                     return None
                 fd = os.open(source.path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
                 with os.fdopen(fd, "rb") as stream:
-                    if not os.path.samestat(source.metadata, os.fstat(stream.fileno())):
+                    if not mirror_snapshot_matches(source.metadata, os.fstat(stream.fileno())):
                         views[index] = None
                         return None
-                    content = stream.read(proof_bytes + 1)
-                if len(content) > proof_bytes:
+                    content = stream.read(source.metadata.st_size + 1)
+                    if not mirror_snapshot_matches(source.metadata, os.fstat(stream.fileno())):
+                        views[index] = None
+                        return None
+                if len(content) != source.metadata.st_size:
                     views[index] = None
                     return None
                 proof_bytes -= len(content)
@@ -1375,19 +1388,22 @@ def project_sources(project, paths, scratch, overlays, configured="", prefix="",
                     fd = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=directory_fd)
                     with os.fdopen(fd, "rb") as stream:
                         actual = os.fstat(stream.fileno())
-                        if (not stat.S_ISREG(actual.st_mode) or not os.path.samestat(metadata, actual)
-                                or metadata.st_size != actual.st_size):
+                        if not mirror_snapshot_matches(metadata, actual):
                             dropped()
                             continue
                         if resource in excluded:
                             # An open buffer supersedes the disk file and its byte-identical mirrors.
                             content = stream.read(2 * 1024 * 1024 + 1)
-                            if len(content) == metadata.st_size:
+                            if (len(content) == metadata.st_size
+                                    and mirror_snapshot_matches(metadata, os.fstat(stream.fileno()))):
                                 seen_content.add(hashlib.sha256(content).hexdigest())
                             else:
                                 dropped()
                             continue
                         content = stream.read(SOURCE_HEADER_BYTES + 1)
+                        if not mirror_snapshot_matches(metadata, os.fstat(stream.fileno())):
+                            dropped()
+                            continue
                     digest = None
                     # A complete small snapshot can be deduplicated before it consumes a graph slot.
                     if len(content) == metadata.st_size and len(content) <= SOURCE_HEADER_BYTES:
@@ -1434,15 +1450,15 @@ def project_sources(project, paths, scratch, overlays, configured="", prefix="",
             fd = os.open(candidate, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
             with os.fdopen(fd, "rb") as stream:
                 actual = os.fstat(stream.fileno())
-                if not stat.S_ISREG(actual.st_mode) or not os.path.samestat(metadata, actual):
+                if not mirror_snapshot_matches(metadata, actual):
                     dropped()
                     continue
-                content = stream.read(remaining + 1)
+                content = stream.read(metadata.st_size + 1)
+                if len(content) != metadata.st_size or not mirror_snapshot_matches(metadata, os.fstat(stream.fileno())):
+                    dropped()
+                    continue
         except OSError:
             dropped()
-            continue
-        if len(content) > remaining:
-            budget_dropped()
             continue
         digest = hashlib.sha256(content).hexdigest()
         if source.digest is not None and source.digest != digest:
@@ -1522,7 +1538,7 @@ def main():
                     caret = caret_names(source, lookup)
                 large = env.get("GODOT_KOTLIN_COMPLETION_LARGE_INDEX") == "1"
                 extra_bytes = env.get("GODOT_KOTLIN_COMPLETION_LARGE_INDEX_MIB") == "12"
-                indexed, complete, jump_scope = {}, False, True
+                indexed, complete, jump_scope = {}, False, project is None
                 try:
                     external = external_source_roots(
                         project, env.get("GODOT_KOTLIN_COMPLETION_EXTERNAL_PROJECT", ""),

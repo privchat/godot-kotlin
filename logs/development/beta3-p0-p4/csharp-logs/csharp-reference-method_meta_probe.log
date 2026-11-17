@@ -1,0 +1,28 @@
+$ /private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-beta3-parity-2k1tvamt/csharp-finish-clean/editor/Godot_mono.app/Contents/MacOS/Godot --headless --path /private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-beta3-parity-2k1tvamt/csharp-finish-clean/project --quit-after 600 res://scene/method_meta_probe.tscn
+Godot Engine v4.8.beta3.mono.official.c51ff06e8 - https://godotengine.org
+
+METHOD_META_BEGIN godot=4.8-beta3 (official)
+METHOD_META_DISPATCH over0=over/0 over1=over/1/1 over2=over/2/1/2
+METHOD_META_OVERLOAD widths=[0, 1, 2]
+METHOD_META_ARITY name_keyed=0
+METHOD_META_PLAIN args=1 defaults=0 call=6
+METHOD_META_DEFAULT_FULL call=7 twin=7
+METHOD_META_DEFAULT defaults_size=0 defaults=[] twin_defaults=[5]
+SCRIPT ERROR: Invalid call. Nonexistent function 'kotlin_default (via call)' in base 'Node2D (MethodMetaStore.cs)'.
+          at: <anonymous lambda> (res://scene/method_meta_probe.gd:135)
+          GDScript backtrace (most recent call first):
+              [0] <anonymous lambda> (res://scene/method_meta_probe.gd:135)
+              [1] _omitted (res://scene/method_meta_probe.gd:136)
+              [2] _ready (res://scene/method_meta_probe.gd:66)
+METHOD_META_OMITTED call=<null> twin=8
+METHOD_META_VARARG args=1 arg0_type=31 vararg_flag=false
+SCRIPT ERROR: Invalid call. Nonexistent function 'kotlin_vararg (via call)' in base 'Node2D (MethodMetaStore.cs)'.
+          at: <anonymous lambda> (res://scene/method_meta_probe.gd:157)
+          GDScript backtrace (most recent call first):
+              [0] <anonymous lambda> (res://scene/method_meta_probe.gd:157)
+              [1] _vararg_calls (res://scene/method_meta_probe.gd:158)
+              [2] _ready (res://scene/method_meta_probe.gd:68)
+METHOD_META_VARARG_CALL positional=<null>
+METHOD_META_RESULT failures=0
+
+[exit 0]

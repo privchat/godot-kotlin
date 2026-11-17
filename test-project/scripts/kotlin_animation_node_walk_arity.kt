@@ -73,6 +73,8 @@ class KotlinAnimationNodeWalkArity : AnimationNode() {
     // `bnw` is `nameCalls`, and it must read 0 after every drive in this cell: a non-zero value means the arity refusal did
     // not happen and the body ran, which would make each ledger expectation in the cell wrong at once rather than silently
     // half-true.
+    fun kotlin_state(): String = kotlin_by_name_state()
+
     fun kotlin_by_name_state(): String =
         "script=KotlinAnimationNodeWalkArity bnw=$nameCalls names= mode=- keys=- proc=$procCalls " +
             "gl=$listCalls gc=$childCalls gf=$filterCalls"

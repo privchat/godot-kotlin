@@ -4,6 +4,8 @@ import godot.api.AudioStream
 import godot.api.AudioStreamPlayback
 
 class KotlinProbeAudioStream : AudioStream() {
+    fun kotlin_state(): String = "script=KotlinProbeAudioStream"
+
     private var playbackId = 0L
 
     fun kotlin_set_playback(id: Long) {

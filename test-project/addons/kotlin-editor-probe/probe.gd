@@ -31,6 +31,8 @@ func _enter_tree() -> void:
 			call_deferred("_p5295_caret_index_budget_focus")
 		elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE_FOCUS") == "caretoverload":
 			call_deferred("_p5295_overload_jump_focus")
+		elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE_FOCUS") == "compiler_context":
+			call_deferred("_kotlin_compiler_context")
 		else:
 			call_deferred("_kotlin_compiler_completion")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysislookup":
@@ -57,6 +59,10 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_analysis_cross_lookup", "vararg")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisvarargwidelookup":
 		call_deferred("_kotlin_analysis_cross_lookup", "vararg_wide")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisnullablelookup":
+		call_deferred("_kotlin_analysis_cross_lookup", "nullable")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysismanylookup":
+		call_deferred("_kotlin_analysis_cross_lookup", "ordinary_many")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisvarargemptylookup":
 		call_deferred("_kotlin_analysis_cross_lookup", "vararg_empty")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisqualifiedlookup":
@@ -4825,6 +4831,10 @@ func _kotlin_pipeline_phase() -> void:
 	var addon := "kotlin_pipeline_plugin"
 	var source := "res://pipeline/sample.kimp"
 	var fs := get_editor_interface().get_resource_filesystem()
+	if not await _until_ms(func(): return not fs.is_scanning() and fs.get_filesystem_path("res://pipeline") != null, 15000):
+		_check(false, "initial pipeline source directory was not scanned")
+		get_tree().quit(failures)
+		return
 	var before := _plugin_ledger()
 	var rounds := []
 	for round in 2:
@@ -4840,11 +4850,15 @@ func _kotlin_pipeline_phase() -> void:
 		f.close()
 		var log_before := _pipeline_log().length()
 		get_editor_interface().set_plugin_enabled(addon, true)
-		# A new importer makes the filesystem scan again; wait for the .kimp to become a loadable resource.
-		for i in 300:
-			await get_tree().process_frame
-			if not fs.is_scanning() and ResourceLoader.exists(source) and _imported_name(source) == text:
-				break
+		var imported := func(): return not fs.is_scanning() and ResourceLoader.exists(source) and _imported_name(source) == text
+		await _until_ms(func(): return not fs.is_scanning(), 15000)
+		if not imported.call():
+			fs.scan()
+		if not await _until_ms(imported, 60000):
+			_check(false, "the resource importer did not produce round %d" % round)
+			get_editor_interface().set_plugin_enabled(addon, false)
+			get_tree().quit(failures)
+			return
 		var first := _imported_name(source)
 		var imported_files := Array(DirAccess.get_files_at("res://.godot/imported")).filter(func(n): return n.begins_with("sample.kimp-") and n.ends_with(".res"))
 		f = FileAccess.open(source, FileAccess.WRITE)
@@ -4902,12 +4916,16 @@ func _kotlin_gizmo_phase() -> void:
 	await _frames(20)
 	var ei := get_editor_interface()
 	ei.open_scene_from_path("res://gizmo/gizmo_scene.tscn")
-	await _frames(10)
+	var ready := await _until_ms(func():
+		var edited := ei.get_edited_scene_root()
+		return edited != null and edited.scene_file_path == "res://gizmo/gizmo_scene.tscn" and edited.is_inside_tree()
+	, 8000)
 	var root := ei.get_edited_scene_root()
-	_check(root != null and root.name == "GizmoRoot", "the gizmo scene did not open: %s" % str(root))
-	if root == null:
+	_check(ready, "the gizmo scene did not attach: %s" % str(root))
+	if not ready:
 		get_tree().quit(1)
 		return
+	ei.set_main_screen_editor("3D")
 	await _frames(5)
 	var before := _plugin_ledger()
 	var rounds := []
@@ -5317,7 +5335,14 @@ func _kotlin_presets_phase() -> void:
 	var before := _plugin_ledger()
 	ei.set_plugin_enabled("kotlin_pipeline_plugin", true)
 	var imported := func(): return not fs.is_scanning() and ResourceLoader.exists(a) and ResourceLoader.exists(b) and _imported_name(a) == "alpha" and _imported_name(b) == "beta"
-	await _until_ms(imported, 60000)
+	await _until_ms(func(): return not fs.is_scanning(), 10000)
+	if not imported.call():
+		fs.scan()
+	if not await _until_ms(imported, 60000):
+		_check(false, "the import presets fixtures were not imported")
+		print("EDITOR_PRESETS_RESULT failures=", failures)
+		get_tree().quit(failures)
+		return
 	var first := {"a": _imported_name(a), "b": _imported_name(b), "a_params": _import_params(a), "b_params": _import_params(b)}
 	var docks := get_tree().root.find_children("*", "ImportDock", true, false)
 	_check(docks.size() == 1, "the Import dock was not found (%d)" % docks.size())
@@ -5452,6 +5477,11 @@ func _kotlin_scene_phase() -> void:
 	var ei := get_editor_interface()
 	var fs := ei.get_resource_filesystem()
 	var source := "res://scenes3d/sample.kscn"
+	# Wait for the startup scan to finish before registering a different set of importers.
+	if not await _until_ms(func(): return not fs.is_scanning() and fs.get_filesystem_path("res://scenes3d") != null, 15000):
+		_check(false, "initial scene source directory was not scanned")
+		get_tree().quit(failures)
+		return
 	var before := _plugin_ledger()
 	var twin := TwinSceneImporter.new()
 	add_scene_format_importer_plugin(twin)
@@ -5464,10 +5494,16 @@ func _kotlin_scene_phase() -> void:
 			await _write_scene_source(path, "Root%d\nChildA\nChildB\n" % round)
 		if FileAccess.file_exists(source + ".import"):
 			_set_import_params(source, {"nodes/root_name": "", "_subresources": {}})
+		await _until_ms(func(): return not fs.is_scanning(), 15000)
 		fs.scan()
 		var want := "Root%d,Node3D,ChildA/true,ChildB/true" % round
-		var imported := func(): return not fs.is_scanning() and _scene_products("sample.kscn") == 1 and _scene_products("twin.kscn2") == 1 and _imported_tree(source) == want
-		await _until_ms(imported, 60000)
+		var imported := func(): return not fs.is_scanning() and _scene_products("sample.kscn") == 1 and _scene_products("twin.kscn2") == 1 and ResourceLoader.exists(source) and _imported_tree(source) == want
+		if not await _until_ms(imported, 60000):
+			_check(false, "the scene importer did not produce round %d" % round)
+			ei.set_plugin_enabled("kotlin_scene_plugin", false)
+			remove_scene_format_importer_plugin(twin)
+			get_tree().quit(failures)
+			return
 		var first := _imported_tree(source)
 		# The file's .import edited: the root name option and a nested rename only this Kotlin importer knows.
 		_set_import_params(source, {"nodes/root_name": "Renamed%d" % round, "_subresources": {"kotlin": {"rename": {"ChildB": "ChildZ"}}}})
@@ -5615,8 +5651,15 @@ func _kotlin_convert_phase() -> void:
 	await _frames(20)
 	var ei := get_editor_interface()
 	ei.open_scene_from_path("res://convert/convert_scene.tscn")
-	await _frames(10)
+	var ready := await _until_ms(func():
+		var edited := ei.get_edited_scene_root()
+		return edited != null and edited.scene_file_path == "res://convert/convert_scene.tscn" and edited.is_inside_tree()
+	, 8000)
 	var root := ei.get_edited_scene_root()
+	if not ready:
+		_check(false, "the editor did not attach the fixture scene")
+		get_tree().quit(failures)
+		return
 	var shape_node: CollisionShape3D = root.get_node_or_null("Shape") if root != null else null
 	_check(shape_node != null and shape_node.shape is BoxShape3D, "the conversion scene did not open with its BoxShape3D: %s" % str(shape_node))
 	if shape_node == null:
@@ -6051,8 +6094,15 @@ func _kotlin_editor_script_phase() -> void:
 	await _frames(20)
 	var ei := get_editor_interface()
 	ei.open_scene_from_path("res://es/es_scene.tscn")
-	await _frames(10)
+	var ready := await _until_ms(func():
+		var edited := ei.get_edited_scene_root()
+		return edited != null and edited.scene_file_path == "res://es/es_scene.tscn" and edited.is_inside_tree()
+	, 8000)
 	var root := ei.get_edited_scene_root()
+	if not ready:
+		_check(false, "the editor did not attach the fixture scene")
+		get_tree().quit(failures)
+		return
 	var before := _plugin_ledger()
 	var runs := []
 	for run in 2:
@@ -6324,12 +6374,16 @@ func _kotlin_completion() -> void:
 	get_tree().quit(failures)
 
 func _kotlin_analysis_cross_lookup(argument_mode := "", array_element := "Int", array_initializer := "intArrayOf(7, 8)") -> void:
+	# The headless probe drives symbol selection; the minimap only draws the editor viewport.
+	EditorInterface.get_editor_settings().set_setting("text_editor/appearance/minimap/show_minimap", false)
 	var argument_overloads := not argument_mode.is_empty()
 	var local_references := argument_mode == "locals"
 	var aliased := argument_mode == "alias"
 	var vararg_arrays := argument_mode == "vararg_array"
 	var vararg_wide := argument_mode == "vararg_wide"
 	var vararg_empty := argument_mode == "vararg_empty"
+	var ordinary_many := argument_mode == "ordinary_many"
+	var nullable_literal := argument_mode == "nullable"
 	var vararg_arguments := argument_mode == "vararg" or vararg_arrays or vararg_wide or vararg_empty
 	var array_type := "Array<String>" if array_element == "String" else array_element + "Array"
 	var package_qualified := argument_mode == "qualified"
@@ -6338,7 +6392,7 @@ func _kotlin_analysis_cross_lookup(argument_mode := "", array_element := "Int", 
 	var character_literals := argument_mode == "character"
 	var signed_literals := argument_mode == "signed"
 	var floating_literals := argument_mode == "floating" or signed_literals
-	var wide_literals := argument_mode == "primitive" or floating_literals or character_literals or contextual_integrals or default_arguments or vararg_arguments
+	var wide_literals := argument_mode == "primitive" or floating_literals or character_literals or contextual_integrals or default_arguments or vararg_arguments or ordinary_many or nullable_literal
 	var reordered_arguments := argument_mode == "named" or local_references or aliased or wide_literals
 	await _frames(15)
 	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
@@ -6403,6 +6457,14 @@ func _kotlin_analysis_cross_lookup(argument_mode := "", array_element := "Int", 
 	if array_element == "String":
 		declaration = "fun standaloneAcross(vararg values: String): Int = values.size"
 		overlay_decoy = "fun standaloneAcross(vararg values: Int): Int = values.sum()\n"
+	if ordinary_many:
+		declaration = "fun standaloneAcross(count: Long, label: String, flag: Boolean = true): Long = count"
+		overlay_decoy = "fun standaloneAcross(count: Boolean, label: Long, flag: String): Boolean = count\n"
+		positional = '7L, "overlay", true'
+	if nullable_literal:
+		declaration = "fun standaloneAcross(count: Int?, label: String): Int = count ?: 0"
+		overlay_decoy = "fun standaloneAcross(count: String?, label: Int): Int = label\n"
+		positional = 'null, "overlay"'
 	var overlay_import := "import analysis.support.standaloneAcross"
 	var indexed_import := "import analysis.support.standaloneIndexed"
 	if aliased:
@@ -6445,8 +6507,9 @@ func _kotlin_analysis_cross_lookup(argument_mode := "", array_element := "Int", 
 			and overlay.get_line(2) == declaration)
 	, 18000)
 
-	overlay.set_caret_line(0)
-	overlay.set_v_scroll(0)
+	# Let ScriptEditor finish laying out the tab that navigation just opened.
+	await _frames(3)
+	overlay.set_caret_line(0, false)
 	overlay.text = overlay_prefix + "// Declaration moved while the disk source stayed unchanged.\n\n" + declaration + "\n"
 	get_editor_interface().edit_script(load(active_path), 1, 0, false)
 	await _frames(10)
@@ -6515,7 +6578,17 @@ func _kotlin_analysis_cross_lookup(argument_mode := "", array_element := "Int", 
 		if vararg_arrays:
 			local = source.replace("val items =", "val items: " + array_type + " =").replace("(*items)", "(values = items)")
 			fallback_source = source.replace("val items =", "var items =")
+		if ordinary_many:
+			local = source.replace("fun inspect() = ", "fun inspect(): Long { val number = 7L; return ")
+			local = local.replace("(" + positional + ")", '(number, "overlay", true)').strip_edges() + " }\n"
+			fallback_source = local.replace("val number = 7L", "val number = 3L + 4L")
+		if nullable_literal:
+			local = source.replace("fun inspect() = ", "fun inspect(): Int { val number: Int? = null; return ")
+			local = local.replace("(" + positional + ")", '(number, "overlay")').strip_edges() + " }\n"
+			fallback_source = local.replace("val number: Int? = null", "val number: Int? = 3 + 4")
 		var witnesses := [local, fallback_source]
+		if ordinary_many:
+			witnesses.append(source.replace("(" + positional + ")", '(label = "overlay", count = 7L)'))
 		if vararg_arguments and not vararg_empty:
 			witnesses.append(source.replace("(" + positional + ")", "(*" + array_initializer + ")"))
 		if vararg_wide:
@@ -6524,6 +6597,10 @@ func _kotlin_analysis_cross_lookup(argument_mode := "", array_element := "Int", 
 			witnesses.append(source.replace("val items = " + array_initializer, "val items: " + array_type + " = \"invalid\""))
 			witnesses.append(source.replace("(*items)", "(values = " + array_initializer + ")"))
 			witnesses.append(source.replace("(*items)", "(values = *" + array_initializer + ")"))
+			var empty_factory := "arrayOf<String>()" if array_element == "String" else array_initializer.get_slice("(", 0) + "()"
+			witnesses.append(source.replace("(*items)", "(*" + empty_factory + ")"))
+			if array_element == "String":
+				witnesses.append(source.replace("(*items)", "(values = emptyArray<String>())"))
 		if default_arguments:
 			witnesses.append(source.replace("(" + positional + ")", "()"))
 		if character_literals:
@@ -6572,6 +6649,12 @@ func _kotlin_analysis_cross_lookup(argument_mode := "", array_element := "Int", 
 	if array_element == "String":
 		indexed_declaration = "fun standaloneIndexed(vararg values: String, label: String): String = label"
 		indexed_decoy = "fun standaloneIndexed(vararg values: Int, label: String): String = label"
+	if ordinary_many:
+		indexed_declaration = "fun standaloneIndexed(count: Short, label: Byte, flag: Boolean): Short = count"
+		indexed_decoy = "fun standaloneIndexed(count: String, label: Char, flag: Boolean): String = count"
+	if nullable_literal:
+		indexed_declaration = "fun standaloneIndexed(count: Byte?, label: String): String = label"
+		indexed_decoy = "fun standaloneIndexed(count: Boolean?, label: Int): Int = label"
 	if aliased:
 		indexed_declaration = indexed_declaration.replace("standaloneIndexed", "`indexed target`")
 		indexed_decoy = indexed_decoy.replace("standaloneIndexed", "`indexed target`")
@@ -6585,8 +6668,7 @@ func _kotlin_analysis_cross_lookup(argument_mode := "", array_element := "Int", 
 	if file != null:
 		file.store_string(indexed_source)
 		file.close()
-		active.set_caret_line(0)
-		active.set_v_scroll(0)
+		active.set_caret_line(0, false)
 		active.text = source.replace(overlay_import, indexed_import).replace("standaloneAcross(", "standaloneIndexed(")
 		if argument_overloads:
 			var indexed_arguments := 'label = "text", count = 7' if reordered_arguments else '"text"'
@@ -6610,6 +6692,10 @@ func _kotlin_analysis_cross_lookup(argument_mode := "", array_element := "Int", 
 				indexed_arguments = "label = \"indexed\""
 			if vararg_arrays:
 				indexed_arguments = "values = items, label = \"indexed\""
+			if ordinary_many:
+				indexed_arguments = "flag = false, label = 127, count = -32768"
+			if nullable_literal:
+				indexed_arguments = 'label = "indexed", count = null'
 			if vararg_empty:
 				active.text = active.text.replace("standaloneIndexed()", "standaloneIndexed(" + indexed_arguments + ")")
 			else:
@@ -6661,8 +6747,7 @@ func _kotlin_analysis_cross_lookup(argument_mode := "", array_element := "Int", 
 			, deadline)
 		_check(DirAccess.remove_absolute(ProjectSettings.globalize_path(indexed_path)) == OK, "temporary indexed fixture cleanup failed")
 	if argument_overloads:
-		overlay.set_caret_line(0)
-		overlay.set_v_scroll(0)
+		overlay.set_caret_line(0, false)
 		overlay.text = "package analysis.support\n" + declaration + "\n"
 		var wrong_arguments := 'note = "wrong", count = 7' if reordered_arguments else '"wrong"'
 		if local_references:
@@ -6680,7 +6765,11 @@ func _kotlin_analysis_cross_lookup(argument_mode := "", array_element := "Int", 
 		if vararg_arguments:
 			wrong_arguments = "note = 7"
 		if vararg_arrays:
-			wrong_arguments = "note = items"
+			wrong_arguments = "values = emptyArray<Any>()" if array_element == "String" else "note = items"
+		if ordinary_many:
+			wrong_arguments = 'flag = "invalid", label = "overlay", count = 7L'
+		if nullable_literal:
+			wrong_arguments = 'count = "invalid", label = "overlay"'
 		if vararg_empty:
 			active.text = source.replace("standaloneAcross()", "standaloneAcross(" + wrong_arguments + ")")
 		else:
@@ -6690,6 +6779,22 @@ func _kotlin_analysis_cross_lookup(argument_mode := "", array_element := "Int", 
 			return scripts.get_current_script().resource_path != active_path
 		, deadline)
 		_check(wrong_refused, "invalid arguments selected an overload")
+		var null_refusals := []
+		if nullable_literal:
+			var refused_declarations := [
+				"fun standaloneAcross(count: Int, label: String): Int = count",
+				declaration + "\nfun standaloneAcross(count: String?, label: String): Int = 0",
+			]
+			for refused_declaration in refused_declarations:
+				overlay.text = "package analysis.support\n" + refused_declaration + "\n"
+				active.text = source
+				_analysis_cross_click(active, "standaloneAcross")
+				null_refusals.append(not await _until_ms(func():
+					return scripts.get_current_script().resource_path != active_path
+				, deadline))
+				get_editor_interface().edit_script(load(active_path), 1, 0, false)
+				await _frames(10)
+			_check(null_refusals == [true, true], "null selected a nonnullable or ambiguous overload")
 		if local_references:
 			print("KOTLIN_ANALYSIS_LOCAL_LOOKUP val_overlay=", overlay_jump, " val_indexed=", indexed_jump,
 				" mutable_fallback=", mutable_fallback, " wrong_name_refused=", wrong_refused)
@@ -6704,7 +6809,19 @@ func _kotlin_analysis_cross_lookup(argument_mode := "", array_element := "Int", 
 				" typed_named_overlay=", wide_controls[0], " mutable_fallback=", wide_controls[1],
 				" direct_spread=", wide_controls[2], " invalid_initializer_fallback=", wide_controls[3],
 				" direct_named=", wide_controls[4], " direct_named_spread=", wide_controls[5],
-				" wrong_name_refused=", wrong_refused)
+				" empty_direct_spread=", wide_controls[6],
+				" empty_generic_named=", wide_controls[7] if array_element == "String" else "n/a",
+				" invalid_arguments_refused=", wrong_refused)
+		elif nullable_literal:
+			print("KOTLIN_ANALYSIS_NULLABLE_LOOKUP literal_overlay=", overlay_jump,
+				" reordered_indexed=", indexed_jump, " typed_null_local=", wide_controls[0],
+				" computed_fallback=", wide_controls[1], " wrong_type_refused=", wrong_refused,
+				" nonnullable_refused=", null_refusals[0], " ambiguous_refused=", null_refusals[1])
+		elif ordinary_many:
+			print("KOTLIN_ANALYSIS_MANY_LOOKUP positional_overlay=", overlay_jump,
+				" reordered_indexed=", indexed_jump, " local_vals=", wide_controls[0],
+				" computed_fallback=", wide_controls[1], " reordered_default=", wide_controls[2],
+				" wrong_type_refused=", wrong_refused)
 		elif vararg_wide:
 			print("KOTLIN_ANALYSIS_VARARG_WIDE_LOOKUP positional_overlay=", overlay_jump, " named_tail_indexed=", indexed_jump,
 				" local_vals=", wide_controls[0], " computed_fallback=", wide_controls[1],
@@ -6754,14 +6871,14 @@ func _kotlin_analysis_cross_lookup(argument_mode := "", array_element := "Int", 
 	print("KOTLIN_ANALYSIS_CROSS_LOOKUP overlay=", overlay_jump, " revised_overlay=", revised_overlay,
 		" indexed=", indexed_jump, " stale_refused=", stale_refused, " ambiguous_refused=", ambiguous_refused,
 		" disk_unchanged=", disk_unchanged)
-	active.set_caret_line(0)
-	active.set_v_scroll(0)
+	active.set_caret_line(0, false)
 	active.text = original
 	active.tag_saved_version()
-	overlay.set_caret_line(0)
-	overlay.set_v_scroll(0)
+	overlay.set_caret_line(0, false)
 	overlay.text = overlay_original
 	overlay.tag_saved_version()
+	for path in [active_path, overlay_path]:
+		_check(scripts.close_file(path) == OK, "could not close Analysis API probe tab " + path)
 	await _frames(3)
 	get_tree().quit(failures)
 
@@ -6769,6 +6886,8 @@ func _analysis_cross_click(editor: CodeEdit, symbol: String, row := 2) -> void:
 	editor.symbol_lookup.emit(symbol, row, editor.get_line(row).find(symbol) + 1)
 
 func _kotlin_analysis_lookup() -> void:
+	# The headless probe drives symbol selection; the minimap only draws the editor viewport.
+	EditorInterface.get_editor_settings().set_setting("text_editor/appearance/minimap/show_minimap", false)
 	await _frames(15)
 	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
 	var path := "res://scripts/debug_store.kt"
@@ -6787,6 +6906,22 @@ fun inspect(): Int {
 }
 """
 		var local_jump := await _analysis_probe_lookup(editor, local, "standaloneJump", 3, 2)
+		var local_cases := [
+			["fun standaloneJump(count: Int, label: String, flag: Boolean = true): Int = count",
+			 'standaloneJump(label = "local", count = 7)'],
+			["fun standaloneJump(count: Int?, label: String): Int = count ?: 0",
+			 'standaloneJump(null, "local")'],
+			["fun standaloneJump(vararg values: Int): Int = values.sum()",
+			 "standaloneJump(*intArrayOf(7, 8))"],
+		]
+		var local_arguments := []
+		for sample in local_cases:
+			var local_source := "package test.project\n"
+			local_source += "fun standaloneJump(count: Boolean, label: Int): Int = label\n"
+			local_source += "fun inspect(): Int {\n    " + str(sample[0]) + "\n"
+			local_source += "    return " + str(sample[1]) + "\n}\n"
+			local_arguments.append(await _analysis_probe_lookup(editor, local_source, "standaloneJump", 4, 3))
+		_check(local_arguments == [true, true, true], "local argument lookup missed the applicable declaration")
 		var nonlocal := """package test.project
 fun standaloneOutside(): Int = 23
 fun inspect(): Int = standaloneOutside()
@@ -6799,8 +6934,7 @@ fun inspect(): Int {
     return standaloneConflict()
 }
 """
-		editor.set_caret_line(0)
-		editor.set_v_scroll(0)
+		editor.set_caret_line(0, false)
 		editor.text = ambiguous
 		var column := editor.get_line(4).find("standaloneConflict") + 1
 		editor.symbol_lookup.emit("standaloneConflict", 4, column)
@@ -6810,15 +6944,19 @@ fun inspect(): Int {
 		_check(local_jump, "standalone same-buffer lookup did not land at the local declaration")
 		_check(nonlocal_jump, "standalone refusal did not fall back to the nonlocal declaration")
 		_check(ambiguous_unchanged and disk_unchanged, "ambiguous lookup moved the caret or saved the buffer")
+		print("KOTLIN_ANALYSIS_CODEEDIT_ARGUMENTS defaults=", local_arguments[0],
+			" nullable=", local_arguments[1], " spread=", local_arguments[2])
 		print("KOTLIN_ANALYSIS_CODEEDIT_RESULT local_jump=", local_jump, " nonlocal_jump=", nonlocal_jump,
 			" ambiguous_unchanged=", ambiguous_unchanged, " disk_unchanged=", disk_unchanged)
+		await _frames(3)
 		editor.text = original
 		editor.tag_saved_version()
+		_check(get_editor_interface().get_script_editor().close_file(path) == OK, "could not close local Analysis API probe tab")
+	await _frames(3)
 	get_tree().quit(failures)
 
 func _analysis_probe_lookup(editor: CodeEdit, source: String, symbol: String, row: int, expected_row: int) -> bool:
-	editor.set_caret_line(0)
-	editor.set_v_scroll(0)
+	editor.set_caret_line(0, false)
 	editor.text = source
 	editor.symbol_lookup.emit(symbol, row, editor.get_line(row).find(symbol) + 1)
 	return await _until_ms(func(): return editor.get_caret_line() == expected_row, 18000)
@@ -7043,6 +7181,32 @@ class DebugStore : GodotScript() {
 
 		var large_graph := await _p5234_large_dependency_graph(editor, script_editor, path)
 		_check(large_graph, "K2 did not resolve the expanded same-package dependency graph")
+
+		editor.text = original
+		editor.tag_saved_version()
+		_check(script_editor.close_file(path) == OK, "failed to close compiler completion probe")
+		if got:
+			_check(script_editor.close_file("res://scripts/chain_base.kt") == OK, "failed to close compiler lookup target")
+		await _frames(3)
+	index_file = FileAccess.open(index_path, FileAccess.WRITE)
+	if index_file != null:
+		index_file.store_string(index_original)
+		index_file.close()
+	print("KOTLIN_COMPILER_COMPLETION_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+func _kotlin_compiler_context() -> void:
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var scripts := get_editor_interface().get_script_editor()
+	var path := "res://scripts/debug_store.kt"
+	get_editor_interface().edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var current := scripts.get_current_editor()
+	var editor := current.get_base_editor() as CodeEdit if current != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "context probe requires the headless Kotlin CodeEdit")
+	if editor != null:
+		var original := editor.text
 		var dispatch_scope := await _p5235_implicit_dispatch(editor)
 		_check(dispatch_scope, "K2 did not preserve implicit dispatch scope and overload selection")
 		var initializer_scope := await _p5236_initializer_dispatch(editor)
@@ -7083,23 +7247,11 @@ class DebugStore : GodotScript() {
 		_check(mirror_budget, "byte-identical closed mirrors hid the selected overload's dependency")
 		var caret_budget := await _p5295_caret_index_budget(editor)
 		_check(caret_budget, "an over-budget jump lost the declaration under the caret or accepted a refused name")
-
-
-
-
-
-
 		editor.text = original
 		editor.tag_saved_version()
-		_check(script_editor.close_file(path) == OK, "failed to close compiler completion probe")
-		if got:
-			_check(script_editor.close_file("res://scripts/chain_base.kt") == OK, "failed to close compiler lookup target")
+		_check(scripts.close_file(path) == OK, "failed to close compiler context probe")
 		await _frames(3)
-	index_file = FileAccess.open(index_path, FileAccess.WRITE)
-	if index_file != null:
-		index_file.store_string(index_original)
-		index_file.close()
-	print("KOTLIN_COMPILER_COMPLETION_RESULT failures=", failures)
+	print("KOTLIN_COMPILER_CONTEXT_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 func _p5231_compiler_lookup(editor: CodeEdit, scripts: ScriptEditor, path: String) -> bool:

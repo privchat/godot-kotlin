@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Exercise Godot's local script profiler against Kotlin dispatch in a headless copy."""
 import argparse
+import json
 import re
 import subprocess
 import sys
@@ -53,6 +54,19 @@ func run_probe() -> void:
         print("PROFILER_SESSION ", session, " calls=", count, " worker=", worker_count)
         EngineDebugger.profiler_enable(&"scripts", false)
         store.call("debug_bump")
+    # Stop and restart while debug_capture is still on the Kotlin stack.
+    # The new nested call belongs to the new session. The old surrounding frame does not.
+    EngineDebugger.profiler_enable(&"scripts", true)
+    store.call("debug_bump")
+    var restart := func(_note: String, _times: int):
+        print("PROFILER_RESTART before")
+        EngineDebugger.profiler_enable(&"scripts", false)
+        EngineDebugger.profiler_enable(&"scripts", true)
+        return store.call("debug_bump")
+    store.call("debug_capture", restart, "restart", 1)
+    store.call("debug_capture", nested, "new session", 1)
+    print("PROFILER_RESTART after")
+    EngineDebugger.profiler_enable(&"scripts", false)
     for worker_store in worker_stores:
         worker_store.free()
     store.free()
@@ -69,6 +83,11 @@ func worker_calls(store: Object, initial_hits: int) -> int:
 
 
 def main():
+    lock = json.loads((ROOT / "tools.lock.json").read_text())
+    profiler = (ROOT / "binding/src/nativeMain/kotlin/godot/binding/ScriptProfiler.kt").read_text()
+    engine_pin = re.search(r'private const val ENGINE = "([0-9a-f]{40})"', profiler)
+    if engine_pin is None or engine_pin.group(1) != lock["engine_commit"]:
+        raise RuntimeError("ScriptProfiler ABI guard differs from tools.lock.json")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--skip-build", action="store_true", help="use the binding already built in this checkout")
     if not parser.parse_args().skip_build:
@@ -83,7 +102,8 @@ def main():
     output = result.stdout + result.stderr
     log = ROOT / "logs/development/script-profiler.log"
     log.write_text(output + f"\n[exit {result.returncode}]\n")
-    if result.returncode or "PROFILER_RESULT failures=0" not in output or "ERROR:" in output:
+    if (result.returncode or lock["engine_commit"][:9] not in output
+            or "PROFILER_RESULT failures=0" not in output or "ERROR:" in output):
         raise RuntimeError(f"Godot profiler run failed; see {log}")
     rows = (r"^\d+:res://scripts/debug_store\.kt::(\d+)::(debug_capture|debug_bump)\n"
             r"\s+total: ([\d.eE+-]+)/[^\n]*self: ([\d.eE+-]+)/[^\n]*tcalls: (\d+)")
@@ -104,10 +124,23 @@ def main():
                 raise RuntimeError(f"invalid source or timing for {method}; see {log}")
             if method == "debug_capture" and float(self_time) >= float(total):
                 raise RuntimeError(f"nested Kotlin time was not excluded from self time; see {log}")
+    restart_sections = re.findall(
+        r"^PROFILER_RESTART (before|after)\n(ACCUMULATED:[\s\S]*?)(?=BEGIN PROFILING|PROFILER_RESULT)",
+        output, re.MULTILINE)
+    expected_restart = {
+        "before": [("debug_bump", "1")],
+        "after": [("debug_bump", "2"), ("debug_capture", "1")],
+    }
+    if [phase for phase, _ in restart_sections] != ["before", "after"]:
+        raise RuntimeError(f"missing profiler restart reports; see {log}")
+    for phase, section in restart_sections:
+        calls = sorted((method, count) for _, method, _, _, count in re.findall(rows, section, re.MULTILINE))
+        if calls != expected_restart[phase]:
+            raise RuntimeError(f"profiler restart {phase} expected {expected_restart[phase]}, got {calls}; see {log}")
     frame = output.split("PROFILER_SESSION 0", 1)[0]
     if "FRAME: total:" not in frame or len(re.findall(rows, frame, re.MULTILINE)) < 2:
         raise RuntimeError(f"missing engine-consumed frame samples; see {log}")
-    print("script profiler: frame samples, exact main/worker counts, and restart reset passed")
+    print("script profiler: frame samples, exact main/worker counts, and in-flight restart isolation passed")
 
 
 if __name__ == "__main__":

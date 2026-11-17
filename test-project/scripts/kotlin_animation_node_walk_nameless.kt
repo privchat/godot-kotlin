@@ -69,6 +69,8 @@ class KotlinAnimationNodeWalkNameless : AnimationNode() {
 
     // `bnw` is the literal 0 and `names` the empty list, by construction: this class declares nothing the walk asks for,
     // so no ask can move them. `decoys` moves only from the driver's own hand call, never from an engine call site.
+    fun kotlin_state(): String = kotlin_by_name_state()
+
     fun kotlin_by_name_state(): String =
         "script=KotlinAnimationNodeWalkNameless bnw=0 names= mode=- keys=- proc=$procCalls " +
             "gl=$listCalls gc=$childCalls gf=$filterCalls decoys=$decoyCalls"

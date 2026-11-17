@@ -2,16 +2,23 @@ package test.project
 
 import godot.api.Logger
 import godot.api.ScriptBacktrace
+import godot.api.Thread
+import kotlin.concurrent.atomics.AtomicReference
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
 
-// CoreBind::OS::LoggerBind invokes these methods synchronously. This fixture records only its own markers and
-// keeps scalar snapshots of the borrowed ScriptBacktrace arguments. The callbacks do not write to the log.
+// LoggerBind dispatches synchronously on each caller's thread. Store immutable event snapshots so concurrent
+// callbacks never mutate shared storage. Capture borrowed ScriptBacktrace data before publishing the event.
 class KotlinProbeLogger : Logger() {
-    private val events = mutableListOf<String>()
+    fun kotlin_state(): String = "script=KotlinProbeLogger"
+
+    private val events = LoggerProbeEvents()
 
     fun _log_message(message: String, error: Boolean) {
         val text = message.trimEnd('\r', '\n')
         if (text == "KOTLIN_LOGGER_PROBE_STDOUT" || text == "KOTLIN_LOGGER_PROBE_STDERR") {
-            events.add("message|$text|$error")
+            record("message|$text|$error")
+        } else if (text.startsWith("KOTLIN_LOGGER_PROBE_CONCURRENT_")) {
+            record("concurrent|$text|$error|${Thread.isMainThread()}")
         }
     }
 
@@ -29,8 +36,23 @@ class KotlinProbeLogger : Logger() {
         val frames = backtraces.joinToString(",") { trace ->
             "${trace.getLanguageName()}=${trace.getFrameCount()}"
         }
-        events.add("error|$function|$file|$line|$code|$rationale|$editorNotify|$errorType|$frames")
+        record("error|$function|$file|$line|$code|$rationale|$editorNotify|$errorType|$frames")
     }
 
-    fun kotlin_logger_events(): String = events.joinToString("\n")
+    fun kotlin_logger_events(): String = events.text()
+
+    private fun record(event: String) = events.add(event)
+}
+
+@OptIn(ExperimentalAtomicApi::class)
+internal class LoggerProbeEvents {
+    private val entries = AtomicReference<List<String>>(emptyList())
+
+    fun text(): String = entries.load().joinToString("\n")
+
+    fun add(event: String) {
+        do {
+            val previous = entries.load()
+        } while (!entries.compareAndSet(previous, previous + event))
+    }
 }

@@ -1,0 +1,23 @@
+$ /private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-beta3-parity-2k1tvamt/csharp-finish-clean/editor/Godot_mono.app/Contents/MacOS/Godot --headless --path /private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-beta3-parity-2k1tvamt/csharp-finish-clean/project --quit-after 600 res://scene/threaded_probe.tscn
+Godot Engine v4.8.beta3.mono.official.c51ff06e8 - https://godotengine.org
+
+THR_BEGIN godot=4.8-beta3 (official)
+THR_ENUM invalid=true progress=true failed=true loaded=true
+THR_REQUEST ok=true
+THR_STATUS loaded=true value=true
+THR_PROGRESS size=1 value=1.0 loaded=true
+THR_GET non_null=true name=true
+THR_AFTER status_invalid=true get_null=true
+THR_UNKNOWN status_invalid=true get_null=true
+THR_SPIN ok=true loaded=true got=true
+THR_SUB ok=true loaded=true got=true
+ERROR: Cannot open file 'user://thr_probe/missing.tres'.
+   at: load (scene/resources/resource_format_text.cpp:1408)
+ERROR: Failed loading resource: user://thr_probe/missing.tres.
+   at: _load (core/io/resource_loader.cpp:317)
+THR_MISSING ok=true failed=true get_null=true
+THR_CACHE cached=true ref=true ignore_distinct=true reuse_same=true requests=true
+THR_SCRIPT non_null=true requested=true loaded=true
+THR_RESULT failures=0
+
+[exit 0]

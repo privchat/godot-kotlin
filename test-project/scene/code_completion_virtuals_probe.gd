@@ -254,7 +254,7 @@ func _answered_family() -> void:
 	# would abort the function before the remaining cells ran.
 	for i in range(mini(options.size(), fields.size())):
 		var option: Dictionary = options[i]
-		var parts := fields[i].split("~")
+		var parts := str(fields[i]).split("~")
 		var engine_icon = option["icon"]
 		var icon_tag := "-" if engine_icon == null else "o" + str(engine_icon.get_instance_id())
 		var detail := "row %d: engine=%s %s %s %s %s %s %s script=%s" % [i, option["kind"], option["display_text"],
@@ -367,7 +367,7 @@ func _fallback_family() -> void:
 	for twin in [plain_gd, plain_kt, un]:
 		_seed(twin, ROWS, theme)
 	var gd := _completion_tail(plain_gd)
-	var kt := str(store.call("code_edit_channel", plain_kt.get_instance_id()))
+	var kt := str(store.call("codeEditChannel", plain_kt.get_instance_id()))
 	var fallback := _completion_tail(un)
 	print("CODE_COMPLETION channel_gd=", gd)
 	print("CODE_COMPLETION channel_kotlin=", kt)
@@ -417,7 +417,7 @@ func _fallback_family() -> void:
 		"the signal did not fire on the twins with no script (%s / %s), so the suppression cell proves nothing"
 			% [str(emitted["plain_gd"]), str(emitted["plain_kt"])])
 	var runs := str(store.call("kotlin_state"))
-	_check(runs == "runs=1", "store_runs", "the store ran the wrong number of sequences: %s" % runs)
+	_check(runs == "script=CodeCompletionStore runs=1", "store_runs", "the store ran the wrong number of sequences: %s" % runs)
 	plain_gd.free()
 	plain_kt.free()
 	un.free()
@@ -438,7 +438,7 @@ func _completion_tail(ce) -> String:
 	var selected: int = ce.get_code_completion_selected_index()
 	ce.confirm_code_completion(true)
 	return "size=%d order=%s sel=%d text=%s lines=%d caret=%d_%d editable=%s" % [
-		options.size(), parts.join(","), selected, _flat(ce.get_text()), ce.get_line_count(),
+		options.size(), ",".join(parts), selected, _flat(ce.get_text()), ce.get_line_count(),
 		ce.get_caret_line(0), ce.get_caret_column(0), _on(ce.is_editable())]
 
 func _flat(text: String) -> String:

@@ -35,19 +35,49 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--tools", required=True, help="directory holding the pinned archives")
     parser.add_argument("--headless", action="store_true", help="run only non-window acceptance")
+    parser.add_argument("--preflight-only", action="store_true",
+                        help="verify pinned source and local archives without setup, builds, or engine launches")
     parser.add_argument("--engine-source", type=Path, default=ROOT.parent / "godot",
                         help="checkout of the Godot commit pinned by tools.lock.json")
     parser.add_argument("--mono-archive", type=Path,
                         help="also run the shared C# comparison using this official Godot .NET archive")
+    parser.add_argument("--analysis-api-dir", type=Path,
+                        help="also run the Analysis API CodeEdit probes with the supplied pinned jars")
     args = parser.parse_args()
     if args.mono_archive is not None and not args.mono_archive.is_file():
         parser.error(f"Godot .NET archive not found: {args.mono_archive}")
+    if args.analysis_api_dir is not None and not args.analysis_api_dir.is_dir():
+        parser.error(f"Analysis API jar directory not found: {args.analysis_api_dir}")
     source = args.engine_source.resolve()
     lock = json.loads((ROOT / "tools.lock.json").read_text())
     source_head = subprocess.run(["git", "-C", str(source), "rev-parse", "HEAD"],
                                  capture_output=True, text=True)
     if source_head.returncode or source_head.stdout.strip() != lock["engine_commit"]:
         parser.error(f"check out Godot {lock['engine_commit']} at {source}, or supply --engine-source")
+    if args.preflight_only:
+        from dev import find_locked_archives
+        from parity.api_virtual_census import engine_commit
+        from parity.csharp_reference import provenance
+
+        engine_commit(source)
+        try:
+            archives = find_locked_archives(Path(args.tools).expanduser().resolve(), lock)
+            for key, path in archives.items():
+                print(f"{key}: verified {path.name}")
+            if args.mono_archive is not None:
+                record = provenance(args.mono_archive)
+                print(f"mono: verified {record['asset']}")
+            if args.analysis_api_dir is not None:
+                from runpy import run_path
+
+                analysis = run_path(str(ROOT / "binding/compiler-tools/analysis-probe/run.py"))
+                classpath = analysis["verified_classpath"](args.analysis_api_dir)
+                print(f"analysis API: verified {len(classpath)} pinned jars")
+        except (OSError, RuntimeError) as error:
+            parser.error(str(error))
+        print(f"CI_PREFLIGHT passed ({lock['godot_release']} {lock['engine_commit']})")
+        return 0
+
     logs = ROOT / "logs/development"
     logs.mkdir(parents=True, exist_ok=True)
     # A clean checkout downloads Gradle and the Kotlin/Native toolchain on its first build.
@@ -63,13 +93,19 @@ def main():
         results["window_checks_skipped"] = True
     if args.mono_archive is not None:
         steps = [*steps, ["parity/csharp_reference.py", "--mono-archive", str(args.mono_archive.resolve())]]
+    if args.analysis_api_dir is not None:
+        steps = [*steps, ["parity/editor_tooling.py", "--analysis-api-dir", str(args.analysis_api_dir.resolve())]]
     result_file = logs / "ci-results.json"
     results.update(passed=False, state="running", planned_steps=len(steps))
     result_file.write_text(json.dumps(results, indent=2) + "\n")
     for step in steps:
         command = [sys.executable] + [part.replace("{tools}", args.tools) for part in step]
-        name = "ci-csharp-reference" if step[0] == "parity/csharp_reference.py" else (
-            "ci-" + "-".join(step[:2]).replace(".py", ""))
+        if step[0] == "parity/csharp_reference.py":
+            name = "ci-csharp-reference"
+        elif step[0] == "parity/editor_tooling.py":
+            name = "ci-editor-tooling"
+        else:
+            name = "ci-" + "-".join(step[:2]).replace(".py", "")
         started = time.time()
         with open(logs / (name + ".log"), "w") as out:
             code = subprocess.run(command, cwd=ROOT, stdout=out, stderr=subprocess.STDOUT).returncode

@@ -127,7 +127,7 @@ func _text_edit_family() -> void:
 			% str(processing))
 	var vp = te.get_viewport()
 	var group = "" if vp == null else "_vp_unhandled_key_input%d" % vp.get_instance_id()
-	var grouped: bool = vp != null and te.is_inside_group(group)
+	var grouped: bool = vp != null and te.is_in_group(group)
 	_check(grouped, "group",
 		"the node is not in the viewport's key group %s, so route B has no listener: %s" % [group, str(grouped)])
 
@@ -189,7 +189,7 @@ func _text_edit_family() -> void:
 	var plain_kt = _make_text_edit("")
 	await get_tree().process_frame
 	var gd := _text_sequence(plain_gd)
-	var kt := str(store.call("text_edit_channel", plain_kt.get_instance_id()))
+	var kt := str(store.call("textEditChannel", plain_kt.get_instance_id()))
 	var expected := _sequence_expected(SEED)
 	print("GUI_CALLBACK_VIRTUALS channel_gd=", gd)
 	print("GUI_CALLBACK_VIRTUALS channel_kotlin=", kt)
@@ -199,7 +199,7 @@ func _text_edit_family() -> void:
 		"the engine's own backspace/cut/copy fallbacks did not match the derivation: got=%s expected=%s"
 			% [gd, expected])
 	var runs := str(store.call("kotlin_state"))
-	_check(runs == "text_runs=1 highlight_runs=0", "store_runs",
+	_check(runs == "script=GuiCallbackStore text_runs=1 highlight_runs=0", "store_runs",
 		"the store ran the wrong number of sequences: %s" % runs)
 
 	# The renamed twin: the same driving now edits the text through the engine internals while every counter stays 0.
@@ -312,7 +312,7 @@ func _highlighter_family() -> void:
 	st = str(sh.call("kotlin_highlighter_state"))
 	var detached_lines := _value(st, "lines=")
 	var detached_attach := _token(st, "attached=")
-	_check(detached_lines == 0 and detached_attach == "detached", "hl_detached",
+	_check(detached_lines == 0 and detached_attach == "unset", "hl_detached",
 		"get_line_syntax_highlighting asked the virtual while detached (%s asks, attached=%s): %s"
 			% [detached_lines, detached_attach, st])
 	# update_cache() clears first and only then returns early, so a detached update is one clear and no update.
@@ -354,7 +354,7 @@ func _highlighter_family() -> void:
 	var sh_kt = load("res://scripts/kotlin_custom_highlighter.kt").new()
 	te_kt.set_syntax_highlighter(sh_kt)
 	var gd := _hl_tokens(sh, line)
-	var kt := str(store.call("highlighter_channel", sh_kt.get_instance_id(), line))
+	var kt := str(store.call("highlighterChannel", sh_kt.get_instance_id(), line))
 	print("GUI_CALLBACK_VIRTUALS highlighter_gd=", gd)
 	print("GUI_CALLBACK_VIRTUALS highlighter_kotlin=", kt)
 	_check(gd == kt, "hl_channel", "the two channels disagreed on the answered dictionary: gd=%s kotlin=%s"
@@ -409,9 +409,6 @@ func _highlighter_family() -> void:
 
 	te.free()
 	te_kt.free()
-	sh.unref()
-	sh_kt.unref()
-	sh_unbound.unref()
 
 # Answer-only tokens, so the two channels compare the marshalled Dictionary itself: `attached=` names a different
 # object per pair and is asserted from each highlighter's own state instead.

@@ -23,6 +23,8 @@ import godot.scripting.StringName
 import godot.scripting.Vector3
 
 class MeshTextureStore : Node2D() {
+    fun kotlin_state(): String = "script=MeshTextureStore"
+
     private fun boxText(box: AABB?): String = if (box == null) "none" else
         "${box.position.x.toInt()}_${box.position.y.toInt()}_${box.position.z.toInt()}_" +
             "${box.size.x.toInt()}_${box.size.y.toInt()}_${box.size.z.toInt()}"

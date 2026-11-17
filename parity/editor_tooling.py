@@ -2,6 +2,7 @@
 """Exercise Kotlin completion and, optionally, the patched remote Errors tree headlessly."""
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
 import os
@@ -359,17 +360,53 @@ def prepare_mirror_depth_fixture(project):
             f"package p5268.unrelated.noise{index:03}\nfun noise{index:03}() = {index}\n")
 
 
+ANALYSIS_PROBES = {
+    "kanalysislookup": ("KOTLIN_ANALYSIS_CODEEDIT_ARGUMENTS defaults=true nullable=true spread=true",
+                        "KOTLIN_ANALYSIS_CODEEDIT selected"),
+    "kanalysismanylookup": ("KOTLIN_ANALYSIS_MANY_LOOKUP positional_overlay=true reordered_indexed=true",
+                            "KOTLIN_ANALYSIS_CODEEDIT selected indexed"),
+    "kanalysisnullablelookup": ("KOTLIN_ANALYSIS_NULLABLE_LOOKUP literal_overlay=true reordered_indexed=true",
+                                "KOTLIN_ANALYSIS_CODEEDIT selected indexed"),
+    "kanalysisvarargarraylookup": ("KOTLIN_ANALYSIS_VARARG_ARRAY_LOOKUP spread_overlay=true named_tail_indexed=true",
+                                   "KOTLIN_ANALYSIS_CODEEDIT selected indexed"),
+    "kanalysisvarargstringarraylookup": ("empty_direct_spread=true empty_generic_named=true invalid_arguments_refused=true",
+                                         "KOTLIN_ANALYSIS_CODEEDIT selected indexed"),
+}
+
+
+def prepare_analysis_project(project):
+    """Keep the complete sidecar project small enough for the Analysis API path."""
+    source = ROOT / "test-project"
+    (project / "addons").mkdir(parents=True)
+    for addon in ("godot-kotlin", "kotlin-editor-probe"):
+        subprocess.run(["cp", "-cR", source / "addons" / addon, project / "addons" / addon], check=True)
+    (project / "scripts").mkdir()
+    for name in ("debug_store.kt", "chain_middle.kt"):
+        shutil.copy2(source / "scripts" / name, project / "scripts" / name)
+    (project / ".godot").mkdir()
+    shutil.copy2(source / ".godot/extension_list.cfg", project / ".godot/extension_list.cfg")
+    (project / "project.godot").write_text(
+        'config_version=5\n[editor_plugins]\nenabled=PackedStringArray("res://addons/kotlin-editor-probe/plugin.cfg")\n'
+    )
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--mixed-errors-engine", type=Path, help="editor built with the mixed Errors and native highlighter patches")
     parser.add_argument("--compiler", action="store_true", help="also exercise real K2 analysis of an unsaved buffer")
+    parser.add_argument("--analysis-api-dir", type=Path, help="run the Analysis API CodeEdit matrix with these pinned jars")
     args = parser.parse_args()
+    if args.analysis_api_dir is not None and not args.analysis_api_dir.is_dir():
+        parser.error(f"Analysis API jar directory does not exist: {args.analysis_api_dir}")
     probes = [
         ("kcompletion", ROOT / "tools/Godot.app/Contents/MacOS/Godot", "KOTLIN_COMPLETION_RESULT"),
     ]
     if args.compiler:
         probes.append(("kcompilercompletion", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
                        "KOTLIN_COMPILER_COMPLETION_RESULT"))
+    if args.analysis_api_dir is not None:
+        probes.extend((mode, ROOT / "tools/Godot.app/Contents/MacOS/Godot", markers[0])
+                      for mode, markers in ANALYSIS_PROBES.items())
     if args.mixed_errors_engine:
         engine = args.mixed_errors_engine.resolve()
         probes.extend([
@@ -381,7 +418,8 @@ def main():
         log = ROOT / "logs/development" / f"{mode}.log"
         with tempfile.TemporaryDirectory(prefix="godot-kotlin-editor-tooling-") as directory:
             scratch = Path(directory)
-            if mode in ("kcompletion", "kcompilercompletion"):
+            analysis = mode in ANALYSIS_PROBES
+            if analysis or mode in ("kcompletion", "kcompilercompletion"):
                 app = scratch / "Godot.app"
                 subprocess.run(["cp", "-cR", source_engine.parents[2], app], check=True)
                 engine = app / "Contents/MacOS/Godot"
@@ -390,7 +428,10 @@ def main():
                 shutil.copy2(source_engine, engine)
             (scratch / "_sc_").touch()
             project = scratch / "project"
-            subprocess.run(["cp", "-cR", ROOT / "test-project", project], check=True)
+            if analysis:
+                prepare_analysis_project(project)
+            else:
+                subprocess.run(["cp", "-cR", ROOT / "test-project", project], check=True)
             settings = project / "project.godot"
             if mode == "kmixederrors":
                 with settings.open("a") as config:
@@ -398,7 +439,14 @@ def main():
             if mode == "knativehighlight":
                 (project / "native_highlight_probe.gd").write_text("extends Node # orange\n")
             env = dict(os.environ, GODOT_KOTLIN_EDITOR_PROBE=mode)
-            if mode == "kcompilercompletion":
+            if analysis:
+                for key in tuple(env):
+                    if key.startswith("GODOT_KOTLIN_COMPLETION_"):
+                        del env[key]
+                env.update(GODOT_KOTLIN_COMPLETION_HOST=str(ROOT / "binding/compiler-tools/editor-completion/host.py"),
+                           GODOT_KOTLIN_COMPLETION_ANALYSIS_API_DIR=str(args.analysis_api_dir.resolve()),
+                           GODOT_KOTLIN_COMPLETION_ANALYSIS_API_TRACE="1")
+            elif mode == "kcompilercompletion":
                 env["GODOT_KOTLIN_COMPLETION_HOST"] = str(ROOT / "binding/compiler-tools/editor-completion/host.py")
                 env["GODOT_KOTLIN_COMPLETION_LIBRARY_ATTACHMENTS"] = str(attached_library(scratch, env))
                 env["GODOT_KOTLIN_COMPLETION_BUILD_DIR"] = str(gradle_dependencies(scratch, project, env))
@@ -493,25 +541,71 @@ val String.p5244ExternalLength get() = length
                 env.pop("GODOT_KOTLIN_COMPLETION_HOST", None)
             # K2 indexes project sources in another process. A headless frame count is not
             # a wall-clock deadline for the compiler and can expire while it is still running.
-            watchdog = [] if mode == "kcompilercompletion" else ["--quit-after", "6000"]
+            watchdog = [] if analysis or mode == "kcompilercompletion" else ["--quit-after", "6000"]
+            focus = env.get("GODOT_KOTLIN_EDITOR_PROBE_FOCUS")
+            if mode == "kcompilercompletion" and focus == "compiler_context":
+                marker = "KOTLIN_COMPILER_CONTEXT_RESULT"
+            sessions = [(engine, project, env, marker)]
+            if mode == "kcompilercompletion" and not focus:
+                # These two groups edit different buffers. Separate projects and portable editors
+                # keep their build fixtures, editor state and diagnostics independent.
+                context_root = scratch / "context"
+                context_root.mkdir()
+                (context_root / "_sc_").touch()
+                context_app = context_root / "Godot.app"
+                context_project = scratch / "context-project"
+                subprocess.run(["cp", "-cR", app, context_app], check=True)
+                subprocess.run(["cp", "-cR", project, context_project], check=True)
+                context_env = dict(env, GODOT_KOTLIN_EDITOR_PROBE_FOCUS="compiler_context",
+                                   GODOT_KOTLIN_COMPLETION_EXTERNAL_PROJECT=str(context_project.resolve()))
+                sessions.append((context_app / "Contents/MacOS/Godot", context_project, context_env,
+                                 "KOTLIN_COMPILER_CONTEXT_RESULT"))
+
+            def run_session(session):
+                executable, test_project, environment, terminal = session
+                session_started = time.monotonic()
+                try:
+                    result = subprocess.run(
+                        [executable, "--headless", "--editor", "--path", test_project, *watchdog],
+                        capture_output=True, text=True,
+                        timeout=1080 if analysis or mode == "kcompilercompletion" else 120,
+                        env=environment,
+                    )
+                    output = result.stdout + result.stderr
+                    status = f"[exit {result.returncode}]"
+                except subprocess.TimeoutExpired as failure:
+                    output = ((failure.stdout or b"") + (failure.stderr or b"")).decode(errors="replace")
+                    status = f"[timeout {failure.timeout}s]"
+                    result = None
+                duration = time.monotonic() - session_started
+                return result, output + f"\n{status}\n[session {terminal}: {duration:.1f}s]\n", terminal
+
             engine_started = time.monotonic()
-            try:
-                result = subprocess.run(
-                    [engine, "--headless", "--editor", "--path", project, *watchdog],
-                    capture_output=True, text=True, timeout=1080 if mode == "kcompilercompletion" else 120,
-                    env=env,
-                )
-            except subprocess.TimeoutExpired as failure:
-                partial = (failure.stdout or b"") + (failure.stderr or b"")
-                log.write_text(partial.decode(errors="replace") + f"\n[timeout {failure.timeout}s]\n")
-                raise RuntimeError(f"{mode} exceeded its headless deadline; see {log}") from failure
+            with ThreadPoolExecutor(max_workers=len(sessions)) as executor:
+                outcomes = list(executor.map(run_session, sessions))
             engine_elapsed = time.monotonic() - engine_started
-        output = result.stdout + result.stderr
+        output = "".join(capture for _, capture, _ in outcomes)
         elapsed = time.monotonic() - started
-        log.write_text(output + f"\n[exit {result.returncode}]\n[engine {engine_elapsed:.1f}s, total {elapsed:.1f}s]\n")
-        if result.returncode or f"{marker} failures=0" not in result.stdout:
+        log.write_text(output + f"\n[engine {engine_elapsed:.1f}s, total {elapsed:.1f}s]\n")
+        for result, _, terminal in outcomes:
+            if result is None:
+                raise RuntimeError(f"{mode} ({terminal}) exceeded its headless deadline; see {log}")
+            if result.returncode != 0:
+                raise RuntimeError(f"{mode} ({terminal}) exit {result.returncode}; see {log}")
+        result = outcomes[0][0]
+        if analysis:
+            terminal = ("KOTLIN_ANALYSIS_CODEEDIT_RESULT local_jump=true nonlocal_jump=true "
+                        "ambiguous_unchanged=true disk_unchanged=true" if mode == "kanalysislookup" else
+                        "KOTLIN_ANALYSIS_CROSS_LOOKUP overlay=true revised_overlay=true indexed=true "
+                        "stale_refused=true ambiguous_refused=true disk_unchanged=true")
+            passed = (terminal in result.stdout and marker in result.stdout
+                      and ANALYSIS_PROBES[mode][1] in output.splitlines())
+        else:
+            passed = all(result.stdout.splitlines().count(f"{session_marker} failures=0") == 1
+                         for result, _, session_marker in outcomes)
+        if not passed:
             raise RuntimeError(f"{mode} failed; see {log}")
-        if mode in ("kcompletion", "kcompilercompletion"):
+        if analysis or mode in ("kcompletion", "kcompilercompletion"):
             unexpected = [
                 line for line in output.splitlines()
                 if "ERROR:" in line or "Leaked instance" in line or "leaked at exit" in line
@@ -519,7 +613,7 @@ val String.p5244ExternalLength get() = length
             ]
             if unexpected:
                 raise RuntimeError(f"{mode} reported errors after navigation: {unexpected[0]}; see {log}")
-        print(f"{mode}: {marker} failures=0")
+        print(f"{mode}: passed")
 
 
 if __name__ == "__main__":

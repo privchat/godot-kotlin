@@ -1,0 +1,22 @@
+$ /private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-beta3-parity-2k1tvamt/csharp-finish-clean/editor/Godot_mono.app/Contents/MacOS/Godot --headless --path /private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-beta3-parity-2k1tvamt/csharp-finish-clean/project --quit-after 600 res://scene/input_probe.tscn
+Godot Engine v4.8.beta3.mono.official.c51ff06e8 - https://godotengine.org
+
+INPUT_BEGIN godot=4.8-beta3 (official)
+INPUT_SINGLETON reach=true action=true prop=true wrote=true restored=true chan=true
+INPUT_KEY code=true physical=true label=true unicode=true location=true echo=true pressed=true device=true text=true ktext=true ptext=true ltext=true mods=true pmods=true lmods=true chan=true released=false actiontype=true
+INPUT_MODIFIERS shift=true ctrl=true alt=true meta=true autoremap=true mask=true cmd=true mods=true chan=true upcast=true wrongcast=true
+INPUT_MOUSE index=true pos=true global=true mask=true double=true factor=true pressed=true canceled=true text=true match=true matchloose=true rel=true vel=true srel=true svel=true tilt=true pressure=true inverted=true chan=true accum=true
+INPUT_JOYPAD_EVENTS button=true pressed=true pressure=true device=true axis=true value=true mdevice=true chan=true
+INPUT_JOYPAD_STATE connected=true known=true axis=true name=true info=true guid=true fingers=true
+INPUT_ACTION_MAP has=true dz=true dz2=true added=true events=true hasevent=true isaction=true exact=true desc=true size=true contains=true erased=true cleared=true gone=true back=true
+INPUT_ACTION_STATE pressed=true just=true strength=true raw=true anything=true released=true justrel=true after=true
+INPUT_KEY_STATE key=true physical=true mouse=true
+INPUT_ENUM key0=true mask=true contains=true modmask=true joybutton=true joyaxis=true midi=true mousemode=true cursor=true modeprop=true
+INPUT_MIDI message=true channel=true pitch=true velocity=true instrument=true pressure=true cnumber=true cvalue=true text=true chan=true
+INPUT_WIDTH strength=true raw=true axis=true vector=true fingers=true unicode=true channel=true factor=true
+INPUT_INJECT down=true up=true inputs=1 shortcuts=1 unhandledkeys=1 unhandled=1 key=75 keycasts=2 modcasts=2 midicasts=0
+INPUT_GUI clicks=1 keycast=0 buttoncast=2
+INPUT_FLAGS mousemode=true modechan=true cursor=true mousefromtouch=true touchfrommouse=true ignorejoypad=true
+INPUT_RESULT failures=0
+
+[exit 0]

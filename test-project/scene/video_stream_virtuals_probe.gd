@@ -4,7 +4,7 @@ var failures := 0
 
 
 func _ready() -> void:
-	_exercise()
+	await _exercise()
 	print("VIDEO_STREAM_VIRTUALS_RESULT failures=", failures)
 	preload("res://scene/probe_result.gd").finish(get_tree(), "video_stream_virtuals_probe", failures)
 
@@ -13,14 +13,14 @@ func _exercise() -> void:
 	var stream_script := load("res://scripts/kotlin_probe_video_stream.kt") as Script
 	var playback_script := load("res://scripts/kotlin_probe_video_playback.kt") as Script
 	if stream_script == null or playback_script == null:
-		_check(false, "load Kotlin video scripts")
+		_check(false, "load video scripts")
 		return
 	var stream := VideoStream.new()
 	var playback := VideoStreamPlayback.new()
 	stream.set_script(stream_script)
 	playback.set_script(playback_script)
 	if not stream.has_method(&"kotlin_set_playback") or not playback.has_method(&"kotlin_set_texture"):
-		_check(false, "attach Kotlin video scripts")
+		_check(false, "attach video scripts")
 		return
 
 	var texture := PlaceholderTexture2D.new()
@@ -31,28 +31,98 @@ func _exercise() -> void:
 	# Assigning the stream outside the tree exercises the synchronous path without installing an audio callback.
 	var player := VideoStreamPlayer.new()
 	player.audio_track = 2
-	var playback_ref := weakref(playback)
+	var playback_ref: WeakRef = weakref(playback)
 	player.stream = stream
 	playback = null
 	_check(stream.call("kotlin_playback_requests") == 1, "instantiate once")
 	var active := playback_ref.get_ref() as VideoStreamPlayback
 	_check(active != null, "player retains the playback")
 	if active != null:
-		_check(active.call("kotlin_state") == "track=2 seeks=0.0 pauses=1 channels=1 textures=1",
+		_check(active.call("kotlin_state") == "script=KotlinProbeVideoPlayback track=2 seeks=0.0 pauses=1 channels=1 textures=1",
 			"initial engine calls: %s" % active.call("kotlin_state"))
 		_check(player.get_stream_length() == 8.0, "player forwards length")
 		_check(player.get_video_texture() == texture, "player forwards the exact texture")
 		player.stream_position = 1.25
 		_check(player.stream_position == 1.25, "seek and position round trip")
 		player.audio_track = 4
-		player.paused = true
-		_check(active.call("kotlin_state") == "track=4 seeks=1.25 pauses=2 channels=1 textures=2",
+		_exercise_update(player, active)
+		_check(active.call("kotlin_state") == "script=KotlinProbeVideoPlayback track=4 seeks=1.25 pauses=2 channels=1 textures=2",
 			"playback received reconfiguration: %s" % active.call("kotlin_state"))
 		active = null
 	player.stream = null
-	_check(playback_ref.get_ref() == null, "clearing the stream releases playback")
+	var released := playback_ref.get_ref() == null
+	if playback_script.resource_path.get_extension() == "kt":
+		_check(released, "clearing the stream releases playback")
+	print("VIDEO_STREAM_VIRTUALS_RELEASE immediate=", released)
 	_check(player.get_video_texture() == null and player.get_stream_length() == 0.0,
 		"cleared player returns its defaults")
+	player.free()
+	await _exercise_scheduled(stream_script, playback_script)
+
+
+func _exercise_update(player: VideoStreamPlayer, playback: VideoStreamPlayback) -> void:
+	# A detached player can dispatch the engine's internal-process notification synchronously.
+	# Entering the tree registers an audio callback, even when the fixture reports zero channels.
+	var finished := [0]
+	player.finished.connect(func(): finished[0] += 1)
+	playback.call(&"kotlin_arm_updates", 2)
+	player.notification(Node.NOTIFICATION_INTERNAL_PROCESS)
+	_check(player.is_playing() and finished[0] == 0, "first update leaves video playing")
+	player.notification(Node.NOTIFICATION_INTERNAL_PROCESS)
+	_check(not player.is_playing() and finished[0] == 1, "last update emits finished")
+	player.notification(Node.NOTIFICATION_INTERNAL_PROCESS)
+	_check(finished[0] == 1, "finished playback is not ticked")
+	player.paused = true
+	playback.call(&"kotlin_arm_updates", 1)
+	player.notification(Node.NOTIFICATION_INTERNAL_PROCESS)
+	var state := str(playback.call(&"kotlin_update_state"))
+	_check(player.is_playing() and state == "updates=2 zero_delta=true" and finished[0] == 1,
+		"paused playback is not ticked and detached deltas are zero")
+	print("VIDEO_STREAM_VIRTUALS_UPDATES ", state, " finished=", finished[0])
+
+
+func _exercise_scheduled(stream_script: Script, playback_script: Script) -> void:
+	var stream := VideoStream.new()
+	var playback := VideoStreamPlayback.new()
+	stream.set_script(stream_script)
+	playback.set_script(playback_script)
+	if not playback.has_method(&"kotlin_prepare_scheduled"):
+		_check(false, "scheduled playback script did not attach")
+		return
+	playback.call(&"kotlin_prepare_scheduled", 3)
+	stream.call(&"kotlin_set_playback", playback.get_instance_id())
+
+	var player := VideoStreamPlayer.new()
+	player.stream = stream
+	var finished := [0]
+	player.finished.connect(func(): finished[0] += 1)
+	add_child(player)
+	player.play()
+	_check(player.is_playing(), "playing state follows engine play")
+	for _frame in range(20):
+		await get_tree().process_frame
+		if playback.call(&"kotlin_scheduled_updates") > 0:
+			break
+	_check(playback.call(&"kotlin_scheduled_updates") == 1, "first scheduled frame arrived")
+	player.paused = true
+	for _frame in range(3):
+		await get_tree().process_frame
+	_check(playback.call(&"kotlin_scheduled_updates") == 1 and finished[0] == 0,
+		"paused scheduled playback did not tick or finish")
+	player.paused = false
+	for _frame in range(20):
+		await get_tree().process_frame
+		if finished[0] > 0:
+			break
+	for _frame in range(3):
+		await get_tree().process_frame
+	var state := str(playback.call(&"kotlin_scheduled_state"))
+	_check(state == "plays=1 updates=3 first_zero=true later_positive=true"
+		and finished[0] == 1 and not player.is_playing(), "scheduled resume, timing and single finished callback: %s" % state)
+	print("VIDEO_STREAM_VIRTUALS_SCHEDULED ", state, " finished=", finished[0])
+	player.stop()
+	player.stream = null
+	remove_child(player)
 	player.free()
 
 

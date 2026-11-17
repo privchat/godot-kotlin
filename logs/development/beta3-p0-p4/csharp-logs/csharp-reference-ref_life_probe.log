@@ -1,0 +1,18 @@
+$ /private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-beta3-parity-2k1tvamt/csharp-finish-clean/editor/Godot_mono.app/Contents/MacOS/Godot --headless --path /private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-beta3-parity-2k1tvamt/csharp-finish-clean/project --quit-after 600 res://scene/ref_life_probe.tscn
+Godot Engine v4.8.beta3.mono.official.c51ff06e8 - https://godotengine.org
+
+REF2_BEGIN godot=4.8-beta3 (official)
+REF2_BORROW count=2
+REF2_BORROW_DROP alive=true
+REF2_HOLD count=2
+REF2_HOLD_DROP alive=true
+REF2_DISPOSE alive=false
+REF2_RETURN count=2
+REF2_RETURN_DROP alive=true
+REF2_RETURN_DISPOSE alive=false
+REF2_CYCLE alive=true
+REF2_CYCLE_BREAK peer_alive=false self_alive=true
+REF2_TAIL alive=true
+REF2_RESULT failures=0
+
+[exit 0]

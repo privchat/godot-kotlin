@@ -4,17 +4,19 @@ package godot.binding
 
 import godot.gdext.*
 import kotlinx.cinterop.*
-import kotlin.concurrent.atomics.AtomicBoolean
+import kotlin.concurrent.atomics.AtomicLong
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
 
 /** Times engine-to-Kotlin dispatch on each thread and publishes merged samples to Godot. */
 internal object ScriptProfiler {
-    private const val ENGINE = "cafc17a192acf67903910a68aeb3c076c0907a4b"
+    private const val ENGINE = "c51ff06e8836a70ea905701c081bf94124dcd6ce"
+    // Keep ENGINE synchronized with tools.lock.json; parity/script_profiler.py checks it before running.
     // The pinned ScriptLanguage::ProfilingInfo is one StringName pointer followed by four uint64_t fields.
     // The dump omits internal_time, so use the engine's actual size as an additional write guard.
     private const val ENTRY_BYTES = 40L
-    private val enabled = AtomicBoolean(false)
+    // Zero means disabled. A nonzero token identifies an entire capture across all dispatch threads.
+    private val activeSession = AtomicLong(0L)
     private var generation = 0L
     private val accumulated = linkedMapOf<ScriptMethod, Totals>()
     private var collecting = linkedMapOf<ScriptMethod, Totals>()
@@ -51,7 +53,7 @@ internal object ScriptProfiler {
         if (!compatible) return
         withBindingLock {
             reset()
-            enabled.store(true)
+            activeSession.store(++generation)
         }
     }
 
@@ -61,16 +63,15 @@ internal object ScriptProfiler {
     }
 
     private fun reset() {
-        enabled.store(false)
-        generation++
+        activeSession.store(0L)
         accumulated.clear()
         collecting.clear()
         frame.clear()
     }
 
     fun enter(method: ScriptMethod): Sample? {
-        if (!enabled.load()) return null
-        val session = withBindingLock { generation.takeIf { enabled.load() } } ?: return null
+        val session = activeSession.load()
+        if (session == 0L) return null
         val parent = activeProfileSample
         return Sample(method, TimeSource.Monotonic.markNow(), parent, session).also { activeProfileSample = it }
     }
@@ -82,7 +83,7 @@ internal object ScriptProfiler {
         activeProfileSample = sample.parent
         sample.parent?.takeIf { it.generation == sample.generation }?.let { it.childNanos += total }
         withBindingLock {
-            if (sample.generation == generation && enabled.load()) {
+            if (sample.generation == activeSession.load()) {
                 accumulated.getOrPut(sample.method, ::Totals).add(total, self)
                 collecting.getOrPut(sample.method, ::Totals).add(total, self)
             }
@@ -90,7 +91,7 @@ internal object ScriptProfiler {
     }
 
     fun nextFrame() {
-        if (!enabled.load()) return
+        if (activeSession.load() == 0L || !MainThread.isCurrent()) return
         withBindingLock {
             val previous = frame
             frame = collecting
@@ -100,17 +101,24 @@ internal object ScriptProfiler {
     }
 
     fun write(args: CPointer<GDExtensionConstTypePtrVar>?, all: Boolean): Long {
-        if (!enabled.load() || !MainThread.isCurrent() || args == null) return 0
+        if (activeSession.load() == 0L || !MainThread.isCurrent() || args == null) return 0
         // make_virtuals.py gives the extension the address of the encoded native pointer.
         val target = args[0]?.reinterpret<COpaquePointerVar>()?.pointed?.value?.reinterpret<ByteVar>() ?: return 0
         val limit = args[1]?.reinterpret<LongVar>()?.pointed?.value ?: return 0
         val destroy = Gd.variantGetPtrDestructor?.invoke(GDEXTENSION_VARIANT_TYPE_STRING_NAME) ?: return 0
         val create = Gd.stringNameNewUtf8 ?: return 0
         if (limit <= 0) return 0
-        val samples = withBindingLock {
-            (if (all) accumulated else frame).asSequence().take(limit.coerceAtMost(Int.MAX_VALUE.toLong()).toInt())
-                .map { (method, totals) -> PublishedSample(method, totals.count, totals.totalNanos, totals.selfNanos) }.toList()
+        val capacity = limit.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+        val snapshot = withBindingLock {
+            (if (all) accumulated else frame).map { (method, totals) ->
+                PublishedSample(method, totals.count, totals.totalNanos, totals.selfNanos)
+            }
         }
+        // Godot sorts the returned rows by total time, but it cannot recover a hot row omitted at the ABI limit.
+        val samples = if (snapshot.size > capacity) {
+            snapshot.sortedWith(compareByDescending<PublishedSample> { it.total }.thenByDescending { it.self })
+                .take(capacity)
+        } else snapshot
         var count = 0L
         for ((method, calls, total, self) in samples) {
             val entry = target + count * ENTRY_BYTES ?: break

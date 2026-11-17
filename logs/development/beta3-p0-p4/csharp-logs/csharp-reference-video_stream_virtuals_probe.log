@@ -1,0 +1,9 @@
+$ /private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-beta3-parity-2k1tvamt/csharp-finish-clean/editor/Godot_mono.app/Contents/MacOS/Godot --headless --path /private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-beta3-parity-2k1tvamt/csharp-finish-clean/project --quit-after 600 res://scene/video_stream_virtuals_probe.tscn
+Godot Engine v4.8.beta3.mono.official.c51ff06e8 - https://godotengine.org
+
+VIDEO_STREAM_VIRTUALS_UPDATES updates=2 zero_delta=true finished=1
+VIDEO_STREAM_VIRTUALS_RELEASE immediate=false
+VIDEO_STREAM_VIRTUALS_SCHEDULED plays=1 updates=3 first_zero=true later_positive=true finished=1
+VIDEO_STREAM_VIRTUALS_RESULT failures=0
+
+[exit 0]

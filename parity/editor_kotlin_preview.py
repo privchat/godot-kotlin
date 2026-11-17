@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Run the Kotlin CPU preview against isolated headless macOS editors."""
 import argparse
+import json
 import os
 from pathlib import Path
 import re
@@ -103,7 +104,7 @@ def run(source_engine, source_project, mode):
 
     print(result.stdout, end="")
     print(f"KOTLIN_PREVIEW_PROCESS exit={result.returncode} mode={mode}")
-    if (result.returncode != 0 or "cafc17a19" not in result.stdout or FAILURE.search(result.stdout)
+    if (result.returncode != 0 or json.loads((ROOT / "tools.lock.json").read_text())["engine_commit"][:9] not in result.stdout or FAILURE.search(result.stdout)
             or any(result.stdout.count(marker) != 1 for marker in MARKERS[mode])):
         return False
     counters = re.findall(r"script counters: (.*)", result.stdout)

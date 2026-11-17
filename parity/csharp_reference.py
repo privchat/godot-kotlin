@@ -15,7 +15,8 @@
    and one never-executed line of probe_result.gd that names the Kotlin-only `KotlinScript` class (a GDScript parse error
    in a project without it). The criterion is the driver's own: `<PREFIX>_RESULT failures=0` and exit 0.
 4. Comparison: every line the driver prints with its prefix is compared between the C# run and a Kotlin run of the
-   same driver made in this invocation; equal and different lines are both recorded.
+   same driver made in this invocation. Both traces must agree in order, apart from the named observations
+   with documented language differences. The raw equal and different lines are also recorded.
 
 Writes logs/development/csharp-reference.json and the per-run logs next to it.
 """
@@ -37,7 +38,7 @@ ZIP = ROOT / "tools" / "godot-mono" / "Godot_v4.8-beta3_mono_macos.arm64.zip"
 RELEASE = ROOT / "tools" / "release-4.8-beta3.json"
 SOURCE = ROOT / "parity" / "csharp-reference"
 DRIVERS = ROOT / "test-project" / "scene"
-WORK = Path(os.environ.get("GODOT_KOTLIN_CSHARP_WORK", ROOT.parent / "godot-kotlin-csharp-work"))
+WORK = Path(os.environ.get("GODOT_KOTLIN_CSHARP_WORK", ROOT.parent / "godot-kotlin-csharp-work")).resolve()
 DOTNET = Path("/usr/local/share/dotnet/dotnet")
 
 SCRIPTS = {
@@ -73,6 +74,8 @@ SCRIPTS = {
     "physics_store": "PhysicsStore",
     "kotlin_probe_audio_stream": "KotlinProbeAudioStream",
     "kotlin_probe_audio_playback": "KotlinProbeAudioPlayback",
+    "kotlin_probe_video_stream": "KotlinProbeVideoStream",
+    "kotlin_probe_video_playback": "KotlinProbeVideoPlayback",
 }
 # driver scene, Kotlin log name, printed-line prefix, quit-after frames (the values dev.py check uses)
 PROBES = [
@@ -408,8 +411,47 @@ PROBES = [
     # friction/bounce, over the engine's real physics step in both languages.
     ("physics_probe", "physics-probe", "PHYS_", 600),
     ("audio_stream_virtuals_probe", "audio-stream-virtuals-probe", "AUDIO_STREAM_VIRTUALS_", 600),
+    ("video_stream_virtuals_probe", "video-stream-virtuals-probe", "VIDEO_STREAM_VIRTUALS_", 600),
 ]
 EXTRA_SCENES = ["room_a.tscn", "room_b.tscn"]
+
+# The non-media observations differed in the archived P5-335 shared-driver report. Each driver still checks
+# its own expected engine behavior. Any new exception needs a named observation and parity-matrix evidence.
+LANGUAGE_DIFFERENCES = {
+    "null_slot_probe": {"NULL_SLOT_NULLABLE", "NULL_SLOT_NONNULL", "NULL_SLOT_OWN", "NULL_SLOT_CLEAR"},
+    "export_scalar_probe": {"EXPORT_SCALAR_REVERT", "EXPORT_SCALAR_ENUM", "EXPORT_SCALAR_ENUM_EDGE", "EXPORT_SCALAR_INT_EDGE"},
+    "export_object_probe": {"EXPORT_OBJECT_OWNERSHIP"},
+    "method_meta_probe": {"METHOD_META_DEFAULT", "METHOD_META_OMITTED", "METHOD_META_VARARG", "METHOD_META_VARARG_CALL"},
+    "enum_meta_probe": {"ENUM_META_USAGE", "ENUM_META_CLASS"},
+    "bind_meta_probe": {"BIND_META_RELAY"},
+    "accessor_meta_probe": {"ACCESSOR_META_REVERT", "ACCESSOR_META_LIST", "ACCESSOR_META_USAGE"},
+    "cross_script_probe": {"CROSS_SCRIPT_HARD", "CROSS_SCRIPT_HEIR"},
+    "ref_life_probe": {"REF2_BORROW", "REF2_BORROW_DROP", "REF2_TAIL"},
+    "null_semantics_probe": {"NULL_STRING", "NULL_DEFAULT_META", "NULL_NONNULL"},
+    "signal_ownership_probe": {"OWN_EVENT_BASELINE", "OWN_LANG_DUP"},
+    "threaded_probe": {"THR_PROGRESS"},
+    "audio_stream_virtuals_probe": {"AUDIO_STREAM_VIRTUALS_RELEASE"},
+    "video_stream_virtuals_probe": {"VIDEO_STREAM_VIRTUALS_RELEASE"},
+}
+
+MEDIA_LIFECYCLES = {
+    "audio_stream_virtuals_probe": ("AUDIO_STREAM_VIRTUALS_RELEASE", "AUDIO_STREAM_VIRTUALS_CALLBACKS starts=1 stops=1 seeks=1"),
+    "video_stream_virtuals_probe": ("VIDEO_STREAM_VIRTUALS_RELEASE", "VIDEO_STREAM_VIRTUALS_UPDATES updates=2 zero_delta=true finished=1"),
+}
+
+
+def unexpected_trace_difference(scene, csharp, kotlin):
+    """Return the first mismatching row or size, allowing only paired language-specific observations."""
+    allowed = LANGUAGE_DIFFERENCES.get(scene, ())
+    for index, (cs, kt) in enumerate(zip(csharp, kotlin), start=1):
+        if cs == kt:
+            continue
+        marker = cs.split(" ", 1)[0]
+        if marker not in allowed or marker != kt.split(" ", 1)[0]:
+            return {"row": index, "csharp": cs, "kotlin": kt}
+    if len(csharp) != len(kotlin):
+        return {"csharp_count": len(csharp), "kotlin_count": len(kotlin)}
+    return None
 
 
 def sha256(path):
@@ -435,7 +477,7 @@ def provenance(archive):
     record = {"asset": ZIP.name, "release": release["html_url"], "release_published_at": release["published_at"],
               "uploader": asset["uploader"]["login"], "published_size": asset["size"], "published_digest": asset["digest"],
               "local_size": archive.stat().st_size, "local_sha256": actual, "download_url": asset["browser_download_url"]}
-    record["matches"] = asset["digest"] == "sha256:" + actual and asset["size"] == ZIP.stat().st_size
+    record["matches"] = asset["digest"] == "sha256:" + actual and asset["size"] == record["local_size"]
     if not record["matches"]:
         raise SystemExit(f"provenance: {ZIP.name} does not match the published digest: {record}")
     return record
@@ -585,26 +627,32 @@ def main():
             kotlin_error = str(error)
         kt_out = kt_log.read_text() if kt_log.is_file() else ""
         cs_lines, kt_lines = prefixed(cs_out, prefix), prefixed(kt_out, prefix)
-        result_line = next((l for l in cs_lines if "_RESULT failures=" in l), None)
+        expected_result = f"{prefix.rstrip('_')}_RESULT failures=0"
+        cs_results = [line for line in cs_lines if line.startswith(f"{prefix.rstrip('_')}_RESULT ")]
+        kt_results = [line for line in kt_lines if line.startswith(f"{prefix.rstrip('_')}_RESULT ")]
+        result_line = cs_results[0] if len(cs_results) == 1 else None
+        trace_results_passed = (cs_results == [expected_result] and kt_results == [expected_result]
+                                and cs_lines[-1:] == [expected_result] and kt_lines[-1:] == [expected_result])
         same = [l for l in cs_lines if l in kt_lines]
         only_cs = [l for l in cs_lines if l not in kt_lines]
         only_kt = [l for l in kt_lines if l not in cs_lines]
         engine_errors = [l for l in cs_out.splitlines() if l.startswith(("ERROR:", "SCRIPT ERROR:", "USER ERROR:"))]
-        # For audio, allow the managed/native lifetime difference and require all other observations to agree.
-        comparison_passed = True
-        if scene == "audio_stream_virtuals_probe":
-            release_marker = "AUDIO_STREAM_VIRTUALS_RELEASE immediate="
-            shared_cs = [line for line in cs_lines if not line.startswith(release_marker)]
-            shared_kt = [line for line in kt_lines if not line.startswith(release_marker)]
-            callback_marker = "AUDIO_STREAM_VIRTUALS_CALLBACKS starts=1 stops=1 seeks=1"
+        mismatch = unexpected_trace_difference(scene, cs_lines, kt_lines)
+        comparison_passed = mismatch is None and trace_results_passed
+        if scene in MEDIA_LIFECYCLES:
+            release, callback_marker = MEDIA_LIFECYCLES[scene]
+            release_marker = f"{release} immediate="
             release_cs = [line for line in cs_lines if line.startswith(release_marker)]
             release_kt = [line for line in kt_lines if line.startswith(release_marker)]
-            comparison_passed = (shared_cs == shared_kt and shared_cs.count(callback_marker) == 1
+            comparison_passed = (comparison_passed and cs_lines.count(callback_marker) == 1
                                  and release_kt == [release_marker + "true"]
                                  and release_cs in ([release_marker + "true"], [release_marker + "false"])
                                  and not dev.engine_diagnostic_lines(cs_out))
-        probes.append({"scene": scene, "comparison_passed": comparison_passed, "csharp_exit": cs_code, "csharp_seconds": cs_secs, "csharp_result": result_line,
-                       "csharp_passed": cs_code == 0 and result_line is not None and result_line.endswith("failures=0"),
+        probes.append({"scene": scene, "comparison_passed": comparison_passed, "unexpected_trace_difference": mismatch,
+                       "trace_results_passed": trace_results_passed, "csharp_result_lines": cs_results,
+                       "kotlin_result_lines": kt_results,
+                       "csharp_exit": cs_code, "csharp_seconds": cs_secs, "csharp_result": result_line,
+                       "csharp_passed": cs_code == 0 and cs_results == [expected_result] and cs_lines[-1:] == [expected_result],
                        "kotlin_error": kotlin_error, "kotlin_passed": kotlin_error is None,
                        "same_lines": same, "csharp_only_lines": only_cs, "kotlin_only_lines": only_kt,
                        "csharp_engine_error_lines": engine_errors, "csharp_log": str(cs_log.relative_to(ROOT))})
@@ -615,6 +663,11 @@ def main():
     for p in probes:
         print(f"{p['scene']}: C# exit {p['csharp_exit']} {p['csharp_result']} | Kotlin {'passed' if p['kotlin_passed'] else p['kotlin_error']} | "
               f"same {len(p['same_lines'])}, C#-only {len(p['csharp_only_lines'])}, Kotlin-only {len(p['kotlin_only_lines'])}")
+        if not p["comparison_passed"]:
+            reason = (p["unexpected_trace_difference"] or
+                      ("result must appear exactly once at the end of each trace"
+                       if not p["trace_results_passed"] else "media lifecycle contract"))
+            print(f"  Unexpected comparison outcome: {reason}")
     print("CSHARP_REFERENCE " + ("passed" if report["passed"] else "FAILED") + f" -> {LOGS / 'csharp-reference.json'}")
     return 0 if report["passed"] else 1
 

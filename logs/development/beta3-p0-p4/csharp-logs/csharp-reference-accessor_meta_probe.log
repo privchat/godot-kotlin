@@ -1,0 +1,19 @@
+$ /private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-beta3-parity-2k1tvamt/csharp-finish-clean/editor/Godot_mono.app/Contents/MacOS/Godot --headless --path /private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-beta3-parity-2k1tvamt/csharp-finish-clean/project --quit-after 600 res://scene/accessor_meta_probe.tscn
+Godot Engine v4.8.beta3.mono.official.c51ff06e8 - https://godotengine.org
+
+ACCESSOR_META_BEGIN godot=4.8-beta3 (official)
+ACCESSOR_META_SEED hp=10 writes=0 title=KNIGHT doubled=8
+ACCESSOR_META_CLAMP high=100 low=0 writes=2
+ACCESSOR_META_NORMALIZE first=MA_GE second=ROGUE_
+ACCESSOR_META_DERIVED hp=50 method=100 writes=3
+ACCESSOR_META_META hp_type=2 hp_hint=0 title_type=4 title_hint=0 hp_usage=4102 title_usage=4102 twin_hp_usage=4102 twin_title_usage=4102
+ACCESSOR_META_SCRIPT hp=true title=true hp_usage=4102
+ACCESSOR_META_READONLY doubled=8 method=8
+ACCESSOR_META_REVERT hp:false/<null> title:false/<null> doubled:false/<null>
+ACCESSOR_META_LIST names=AccessorMetaStore,label,hp,title doubled_listed=false derived_listed=false derived_get=100 hpWrites_listed=false
+ACCESSOR_META_USAGE doubled=<null> derived=<null> hpWrites=<null>
+ACCESSOR_META_TWIN seed_writes=0 high=100 low=0 writes=2 title=MA_GE doubled=8
+ACCESSOR_META_PLAIN args=1 call=6
+ACCESSOR_META_RESULT failures=0
+
+[exit 0]

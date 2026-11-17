@@ -1,0 +1,28 @@
+{
+  "debug": {
+    "libraries": [
+      "/private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-beta3-parity-2k1tvamt/export-proof/binding/build/bin/macosArm64/debugShared/libgodot_kotlin_binding.dylib",
+      "/usr/lib/libSystem.B.dylib",
+      "/usr/lib/libc++.1.dylib",
+      "/usr/lib/libobjc.A.dylib",
+      "/System/Library/Frameworks/Foundation.framework/Versions/C/Foundation",
+      "/usr/lib/libresolv.9.dylib",
+      "/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation"
+    ],
+    "sha256": "174b5450cca99befbbdf5e829e4e867b16d4b3241ac17d5a833b7af9e6602583",
+    "exit": 0
+  },
+  "release": {
+    "libraries": [
+      "/private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-beta3-parity-2k1tvamt/export-proof/binding/build/bin/macosArm64/releaseShared/libgodot_kotlin_binding.dylib",
+      "/usr/lib/libSystem.B.dylib",
+      "/usr/lib/libc++.1.dylib",
+      "/usr/lib/libobjc.A.dylib",
+      "/System/Library/Frameworks/Foundation.framework/Versions/C/Foundation",
+      "/usr/lib/libresolv.9.dylib",
+      "/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation"
+    ],
+    "sha256": "693a4015795a56017ede49feecfc96c2821e878aed967c330cb854310c42c04e",
+    "exit": 0
+  }
+}

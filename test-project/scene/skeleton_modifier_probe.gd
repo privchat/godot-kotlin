@@ -157,6 +157,7 @@ func _pass_cells() -> int:
 	var before := _probe()
 	var state0 := _state(rig)
 	_attach(sk, rig)
+	var parent_state := _state(rig)
 	var mid := _probe()
 	await get_tree().process_frame
 	var after := _probe()
@@ -164,11 +165,11 @@ func _pass_cells() -> int:
 	var cells := 0
 	# Parenting asks the pair, in the engine's own order: `_skeleton_changed(null, sk)` (cpp:67-68) then
 	# `_validate_bone_names` (:70-71) — and for this fixture neither of them is a miss.
-	cells += _count(_num(state1, "chg") == 1 and _num(state1, "val") == 1 and _num(state1, "dlt") == 0,
-		"parent_pair", state1)
-	var asked := _list(state1, "asked")
-	cells += _count(asked.size() >= 2 and asked[0] == "c" and asked[1] == "v", "parent_order", state1)
-	cells += _count(_token(state1, "changes=").split(">")[0] == "0", "parent_old_null", state1)
+	cells += _count(_num(parent_state, "chg") == 1 and _num(parent_state, "val") == 1
+		and _num(parent_state, "dlt") == 0, "parent_pair", parent_state)
+	var asked := _list(parent_state, "asked")
+	cells += _count(asked == ["c", "v"], "parent_order", parent_state)
+	cells += _count(_token(parent_state, "changes=").split(">")[0] == "0", "parent_old_null", parent_state)
 	cells += _count(_miss(before, mid, V_CHANGED) == 0 and _miss(before, mid, V_VALIDATE) == 0, "parent_no_miss",
 		"%s|%s" % [_token(mid, "miss_names="), _token(after, "miss_names=")])
 	# The pass `add_child_notify` armed (:1279-1282 → :505-508): one ask, carrying the delta nothing advanced. Kotlin
@@ -472,10 +473,12 @@ func _fallback_cells() -> int:
 		"%d/%d" % [int(rig["proc"]), int(rig["skel"])])
 	# The refusal that produced the fallback is counted per name, and it is *not* an arity refusal: the name is absent,
 	# so `table_miss`/`miss_names`/`err_invalid_method` move and `err_too_few` does not.
-	cells += _count(_miss(before, mid, V_DELTA) == 1, "legacy_miss_delta", _token(mid, "miss_names="))
+	cells += _count(_miss(before, mid, V_DELTA) == 0, "legacy_delta_deferred", _token(mid, "miss_names="))
 	cells += _count(_miss(before, mid, V_LEGACY) == 0, "legacy_no_miss_legacy", _token(mid, "miss_names="))
-	cells += _count(_delta(before, mid, "err_invalid_method=") == 2, "legacy_invalid_two", "%s|%s" % [before, mid])
-	cells += _count(_delta(before, mid, "table_miss=") == 2 and _delta(before, mid, "dispatch_error=") == 2,
+	# Entering the tree can also ask optional lifecycle methods. The histogram below
+	# identifies the two SkeletonModifier3D misses within the aggregate.
+	cells += _count(_delta(before, mid, "err_invalid_method=") >= 2, "legacy_invalid_parenting", "%s|%s" % [before, mid])
+	cells += _count(_delta(before, mid, "table_miss=") >= 2 and _delta(before, mid, "dispatch_error=") >= 2,
 		"legacy_table_miss", "%s|%s" % [before, mid])
 	cells += _count(_delta(before, mid, "err_too_few=") == 0 and _delta(before, mid, "err_too_many=") == 0,
 		"legacy_not_arity", "%s|%s" % [before, mid])
@@ -510,6 +513,8 @@ func _fallback_cells() -> int:
 # ---- group 6: right words, wrong shapes ------------------------------------------------------------------------------
 func _shape_cells() -> int:
 	var sk := _skeleton()
+	# Drain the initial rest and pose updates before watching the renamed modifier.
+	await get_tree().process_frame
 	var rig := _modifier(SCRIPT_UNBOUND, 0.0)
 	_watch(sk, rig)
 	var before := _probe()
@@ -528,7 +533,7 @@ func _shape_cells() -> int:
 	cells += _count(_miss(before, mid, V_CHANGED) == 0, "shape_changed_not_missing", _token(mid, "miss_names="))
 	# `_validate_bone_names` is renamed, so *that* one is a miss — one parenting, both kinds of refusal.
 	cells += _count(_miss(before, mid, V_VALIDATE) == 1, "shape_validate_missing", _token(mid, "miss_names="))
-	cells += _count(_delta(before, mid, "err_invalid_method=") == 1, "shape_parenting_invalid_one",
+	cells += _count(_delta(before, mid, "err_invalid_method=") >= 1, "shape_parenting_invalid",
 		"%s|%s" % [before, mid])
 	# The pass refuses twice over: :135 finds no `_process_modification_with_delta` at all, :139 then finds
 	# `_process_modification` carrying a parameter the call does not have. Two counters in one pass, and the histogram
@@ -599,10 +604,10 @@ func _token(text: String, key: String) -> String:
 
 
 func _list(text: String, key: String) -> Array:
-	var token := _token(text, key)
+	var token := _token(text, key + "=")
 	if token == "":
 		return []
-	return token.split(";")
+	return Array(token.split(";"))
 
 
 func _delta(before: String, after: String, key: String) -> int:

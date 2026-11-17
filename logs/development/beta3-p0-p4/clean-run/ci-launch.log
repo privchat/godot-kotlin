@@ -1,0 +1,16 @@
+dev.py setup --from {tools}: exit 0 (1 s)
+dev.py build: exit 0 (134 s)
+dev.py verify-native-only: exit 0 (81 s)
+dev.py check --headless: exit 0 (1910 s)
+dev.py export-macos: exit 0 (74 s)
+dev.py export-macos-release: exit 0 (48 s)
+demo.py check --headless: exit 0 (100 s)
+parity/csharp_reference.py --mono-archive /Users/brian/projects/MMORPG/godot-kotlin/tools/godot-mono/Godot_v4.8-beta3_mono_macos.arm64.zip: exit 0 (42 s)
+Traceback (most recent call last):
+  File "/private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-beta3-parity-2k1tvamt/finish-clean/ci.py", line 122, in <module>
+    sys.exit(main())
+             ~~~~^^
+  File "/private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-beta3-parity-2k1tvamt/finish-clean/ci.py", line 106, in main
+    with open(logs / (name + ".log"), "w") as out:
+         ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-beta3-parity-2k1tvamt/finish-clean/logs/development/ci-parity/editor_tooling---analysis-api-dir.log'

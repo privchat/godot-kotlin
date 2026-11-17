@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Build, deploy, run and verify the development preview without extra Python dependencies."""
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
 import os
@@ -525,19 +526,28 @@ def verify_native_extension_coexistence():
 
 
 def verify_main_loop_virtuals():
-    # --script lets Godot instantiate the Kotlin MainLoop base, and --quit-after bounds a broken _process.
+    # Main::iteration runs physics before process, and still processes the final frame on a physics exit.
+    # A fixed frame rate gives physics time to advance without depending on how fast the headless host runs.
     name = "main-loop-virtuals"
-    output = execute([str(ENGINE), "--headless", "--path", str(PROJECT), "--quit-after", "20",
-                      "--script", "res://scripts/kotlin_probe_main_loop.kt"], name)
-    actual = [line.strip() for line in output.splitlines() if line.startswith("KOTLIN_MAIN_LOOP ")]
-    expected = [
-        "KOTLIN_MAIN_LOOP initialized",
-        "KOTLIN_MAIN_LOOP process frame=1 initialized=true",
-        "KOTLIN_MAIN_LOOP process frame=2 initialized=true",
-        "KOTLIN_MAIN_LOOP finalized frames=2 initialized=true",
-    ]
-    if actual != expected or re.search(r"(?m)^\s*(?:SCRIPT |USER )?ERROR:", output):
-        raise RuntimeError(f"{name}: unexpected lifecycle trace {actual}; see {LOGS / (name + '.log')}")
+    for exit_from in ("process", "physics"):
+        log = f"{name}-{exit_from}"
+        env = dict(os.environ, GODOT_KOTLIN_MAIN_LOOP_EXIT=exit_from)
+        output = execute([str(ENGINE), "--headless", "--path", str(PROJECT), "--fixed-fps", "30",
+                          "--quit-after", "20", "--script", "res://scripts/kotlin_probe_main_loop.kt"], log, env=env)
+        actual = [line.strip() for line in output.splitlines() if line.startswith("KOTLIN_MAIN_LOOP ")]
+        physics_exit = str(exit_from == "physics").lower()
+        final = (r"KOTLIN_MAIN_LOOP finalized frames=(?:[1-9]|1[0-9]) initialized=true "
+                 r"physics_frames=3 valid_physics_delta=true" if exit_from == "physics" else
+                 r"KOTLIN_MAIN_LOOP finalized frames=2 initialized=true "
+                 r"physics_frames=[1-9][0-9]* valid_physics_delta=true")
+        process_rows = actual[1:-1]
+        complete = (len(actual) >= 3 and actual[0] == f"KOTLIN_MAIN_LOOP initialized physics_exit={physics_exit}"
+                    and re.fullmatch(final, actual[-1])
+                    and actual[-1].startswith(f"KOTLIN_MAIN_LOOP finalized frames={len(process_rows)} ")
+                    and process_rows == [f"KOTLIN_MAIN_LOOP process frame={i} initialized=true"
+                                         for i in range(1, len(process_rows) + 1)])
+        if not complete or engine_diagnostic_lines(output):
+            raise RuntimeError(f"{log}: unexpected lifecycle trace {actual}; see {LOGS / (log + '.log')}")
     print(f"{name}: passed")
 
 
@@ -567,6 +577,14 @@ def validate_scene_output(scene, name, output, *, expected=None, extra_env=None,
     if re.search(failure, output):
         raise RuntimeError(f"{name}: failed checks or leaked objects; see {LOGS / (name + '.log')}")
     expected_errors = {
+        "mesh_texture_virtuals_probe": [
+            r"Required virtual method Mesh::_get_blend_shape_name must be overridden before calling\.",
+            r"Required virtual method Mesh::_surface_get_array_index_len must be overridden before calling\.",
+            r"Required virtual method Mesh::_surface_set_material must be overridden before calling\.",
+            r"Required virtual method Mesh::_get_aabb must be overridden before calling\.",
+            r"Required virtual method Texture2D::_get_width must be overridden before calling\.",
+            r"Required virtual method Texture2D::_get_height must be overridden before calling\.",
+        ],
         # P5-116 — the engine refusing a running game's extension reload: a tools build that is not the editor says
         # reloading is disabled, an export template that it needs an editor build (gdextension_manager.cpp:161-165).
         "reload_limit_probe": [r"GDExtension reloading is disabled\.", r"GDExtensions can only be reloaded in an editor build\."],
@@ -770,6 +788,7 @@ def validate_scene_output(scene, name, output, *, expected=None, extra_env=None,
         # refused and the engine prints that refusal once. The `before` run passes `error_lines=1` for exactly this
         # line (unlike `sourceless_probe`, whose loader failure adds a wrapper line); the `after` run passes
         # `error_lines=0`, which is what makes the pair a claim about the image rather than about the file.
+        "animation_node_children_probe": [r'Condition "E\.name\.is_empty\(\)" is true\. Continuing\.'],
         "editor_rebuild_probe": [r"Failed loading resource: res://scripts/late_probe\.kt"],
         # B7b asks for two lines in a debug engine and no more. Case E's `push_error` is the only way to make the
         # engine's own print path ask a language for its frames (`_err_print_error` →
@@ -5562,6 +5581,8 @@ def verify_coverage():
 
 def virtual_census_problems(census):
     """Every claim in `logs/development/api-virtual-census.json` re-derived from the engine source on disk."""
+    from parity.api_virtual_census import REVIEWED_MEMBER_CALLS
+
     problems = []
     if sum(census["buckets"].values()) != census["denominator"]:
         problems.append(f"the buckets hold {sum(census['buckets'].values())} of {census['denominator']} members")
@@ -5614,6 +5635,17 @@ def virtual_census_problems(census):
             holder = entry.get("holder")
             if holder:
                 method = holder.partition("::")[2]
+                count = entry.get("nameOwnerCount")
+                if type(count) is not int or count < 1 or entry.get("nameShared") is not (count > 1):
+                    problems.append(f"{row['class']}.{row['method']}: invalid holder ownership metadata for {holder}")
+                reviewed = REVIEWED_MEMBER_CALLS.get(holder)
+                expected = [reviewed[0]] if reviewed else []
+                if entry.get("verifiedCallers") != expected or any(where not in entry["callers"] for where in expected):
+                    problems.append(f"{row['class']}.{row['method']}: unverified receiver citation for {holder}")
+                if reviewed:
+                    call, declaration, receiver, invocation = reviewed
+                    if receiver not in engine_line(declaration) or invocation not in engine_line(call):
+                        problems.append(f"{row['class']}.{row['method']}: receiver proof changed for {holder}")
                 for where in entry["callers"]:
                     cited = engine_line(where)
                     if cited and not re.search(rf"(?:->|\.)\s*{method}\s*\(|\b{method}\s*\(", cited):
@@ -5688,6 +5720,31 @@ def verify_virtual_census():
         """`row` with only the flag-citing entries rewritten, so a mutation cannot dodge itself."""
         return {"notProductBecause": [{**entry, **{name: pick(entry) for name, pick in fields.items()}}
                                       if entry.get("hintAt") else entry for entry in row["notProductBecause"]]}
+
+    caption = next(row for row in census["members"]
+                   if row["class"] == "AnimationNode" and row["method"] == "_get_caption")
+    caption_evidence = next(entry for entry in caption["notProductBecause"]
+                            if entry.get("holder") == "AnimationNode::get_caption")
+    if not caption_evidence["nameShared"] or len(caption_evidence["verifiedCallers"]) != 1:
+        raise RuntimeError("verify-virtual-census: AnimationNode caption must identify the shared name and verified caller")
+    wrong_receiver = copy_of(caption, lambda row: {
+        "notProductBecause": [{**entry, "verifiedCallers": [
+            "modules/visual_shader/editor/visual_shader_editor_plugin.cpp:1053"
+        ]} if entry.get("holder") == "AnimationNode::get_caption" else entry
+            for entry in row["notProductBecause"]]
+    })
+    if not any("unverified receiver citation for AnimationNode::get_caption" in problem
+               for problem in virtual_census_problems(wrong_receiver)):
+        raise RuntimeError("verify-virtual-census: a VisualShaderNode call passed as AnimationNode evidence")
+    print("verify-virtual-census/wrong-receiver: caught VisualShaderNode call attributed to AnimationNode")
+
+    published = re.findall(r"(?m)^\| Reviewed caller \| (\w+::\w+) \| ([\w./]+:\d+) \|$",
+                           (ROOT / "docs/API_SURFACE.md").read_text())
+    reviewed = {(entry["holder"], where) for row in census["members"]
+                for entry in row.get("notProductBecause", [])
+                for where in entry.get("verifiedCallers", [])}
+    if len(published) != len(reviewed) or set(published) != reviewed:
+        raise RuntimeError("verify-virtual-census: API_SURFACE reviewed citations differ from verified engine calls")
 
     def with_guard(row, guard, at):
         """`row` plus one guard-citing demotion over `at`, the directive lines the claim rests on.
@@ -5766,7 +5823,9 @@ def verify_virtual_census():
          "triggerableOverriddenInAProbe": census["triggerableOverriddenInAProbe"],
          "namedButNotOverriddenInAProbe": census["namedButNotOverriddenInAProbe"],
          "demoted": [{"class": row["class"], "method": row["method"], "bucket": row["bucket"],
-                      "because": [entry["why"] for entry in row.get("notProductBecause") or []]}
+                      "because": [entry["why"] for entry in row["notProductBecause"]],
+                      "verifiedMemberCalls": sorted({where for entry in row["notProductBecause"]
+                                                     for where in entry.get("verifiedCallers", [])})}
                      for row in census["members"] if row.get("notProductBecause")]},
         indent=1) + "\n")
 
@@ -8558,13 +8617,18 @@ print("post_event_access=\\(CGPreflightPostEventAccess()) screen_capture_access=
 """
 
 
-def _isolated_editor_copy(label: str) -> tuple[Path, Path]:
+def _isolated_editor_copy(label: str, *, startup_scene: str | None = None) -> tuple[Path, Path]:
     """A renamed APFS clone of the project in a fresh temporary directory (the caller removes it), export cache cleared."""
     work = Path(tempfile.mkdtemp(prefix=f"godot-kotlin-{label}-"))
     copy = work / "project"
     subprocess.run(["cp", "-cR", str(PROJECT), str(copy)], check=True)
     settings = copy / "project.godot"
-    settings.write_text(settings.read_text().replace('config/name="godot-kotlin-phase1"', f'config/name="godot-kotlin-{label}-probe"'))
+    config = settings.read_text().replace('config/name="godot-kotlin-phase1"', f'config/name="godot-kotlin-{label}-probe"')
+    if startup_scene is not None:
+        # Restoring an unrelated scene tab would detach the fixture during the probe.
+        (copy / ".godot/editor/editor_layout.cfg").unlink(missing_ok=True)
+        config = re.sub(r'^run/main_scene=.*$', f'run/main_scene="{startup_scene}"', config, count=1, flags=re.M)
+    settings.write_text(config)
     shutil.rmtree(copy / ".godot" / "exported", ignore_errors=True)
     return work, copy
 
@@ -8576,11 +8640,12 @@ def _addon(copy: Path, name: str, script: str, description: str) -> None:
                                       f'version="1.0"\nscript="../../scripts/{script}"\n')
 
 
-def _run_isolated_editor(copy: Path, mode: str, log_name: str, env: dict, result_tag: str, quit_after: str = "4000",
+def _run_isolated_editor(copy: Path, mode: str, log_name: str, env: dict, result_tag: str, quit_after: str | None = "4000",
                          expected: tuple[str, ...] = (), expected_patterns: tuple[str, ...] = ()) -> str:
     env = dict(env, GODOT_KOTLIN_EDITOR_PROBE=mode)
     env.pop("GODOT_KOTLIN_MANUAL_LOADER", None)
-    editor = subprocess.run([str(ENGINE), "--headless", "--editor", "--path", str(copy), "--quit-after", quit_after],
+    watchdog = ["--quit-after", quit_after] if quit_after is not None else []
+    editor = subprocess.run([str(ENGINE), "--headless", "--editor", "--path", str(copy), *watchdog],
                             env=env, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=900)
     (LOGS / log_name).write_text(editor.stdout + f"\n[exit {editor.returncode}]\n")
     unexpected = [l for l in editor.stdout.splitlines()
@@ -8598,7 +8663,7 @@ def verify_editor_gizmo():
     and runs two rounds of enable → engine-requested gizmo and redraws → disable → no Kotlin callback (see probe.gd).
     """
     build()
-    work, copy = _isolated_editor_copy("gizmo")
+    work, copy = _isolated_editor_copy("gizmo", startup_scene="res://gizmo/gizmo_scene.tscn")
     try:
         _addon(copy, "kotlin_gizmo_plugin", "kotlin_gizmo_host.kt", "P5-177")
         (copy / "gizmo").mkdir()
@@ -8675,7 +8740,7 @@ def verify_editor_import_presets():
         (copy / "pipeline" / "b.kimp").write_text("beta")
         log_file = work / "presets.log"
         out = _run_isolated_editor(copy, "kpresets", "editor-import-presets.log", dict(os.environ, GODOT_KOTLIN_PIPELINE_LOG=str(log_file)),
-                                   "EDITOR_PRESETS_RESULT")
+                                   "EDITOR_PRESETS_RESULT", quit_after=None)
     finally:
         shutil.rmtree(work, ignore_errors=True)
     print("verify-editor-import-presets: " + re.search(r"EDITOR_PRESETS_LEDGER.*", out).group(0)[:160])
@@ -8703,7 +8768,7 @@ def verify_editor_scene_importer():
         (copy / "scenes3d" / "twin.kscn2").write_text("Initial\n")
         log_file = work / "scene.log"
         out = _run_isolated_editor(copy, "kscene", "editor-scene-importer.log", dict(os.environ, GODOT_KOTLIN_PIPELINE_LOG=str(log_file)),
-                                   "EDITOR_SCENE_RESULT", expected=(refused, no_product),
+                                   "EDITOR_SCENE_RESULT", quit_after=None, expected=(refused, no_product),
                                    # the direct calls the probe makes with refused shapes, reported by GDScript
                                    expected_patterns=(r"^SCRIPT ERROR: Invalid type in function '_import_scene \(via call\)'",))
     finally:
@@ -8745,7 +8810,7 @@ def verify_editor_converter():
     "Convert to SphereShape3D", twice, then reopens the menu with the plugin disabled (see probe.gd).
     """
     build()
-    work, copy = _isolated_editor_copy("converter")
+    work, copy = _isolated_editor_copy("converter", startup_scene="res://convert/convert_scene.tscn")
     try:
         _addon(copy, "kotlin_converter_plugin", "kotlin_converter_host.kt", "P5-189")
         (copy / "convert").mkdir()
@@ -8880,7 +8945,7 @@ def verify_editor_script():
     scene (see probe.gd).
     """
     build()
-    work, copy = _isolated_editor_copy("editorscript")
+    work, copy = _isolated_editor_copy("editorscript", startup_scene="res://es/es_scene.tscn")
     try:
         (copy / "es").mkdir()
         (copy / "es" / "es_scene.tscn").write_text('[gd_scene format=3]\n\n[node name="EsRoot" type="Node3D"]\n')
@@ -8969,6 +9034,7 @@ def verify_editor_pipeline():
     plugin disabled. Each package's .pck is searched for both paths; the plugins' callbacks are read from their log.
     """
     build()
+    build(release=True)
     work = Path(tempfile.mkdtemp(prefix="godot-kotlin-pipeline-"))
     copy = work / "project"
     subprocess.run(["cp", "-cR", str(PROJECT), str(copy)], check=True)
@@ -8993,7 +9059,7 @@ def verify_editor_pipeline():
     evidence = {}
     try:
         env["GODOT_KOTLIN_EDITOR_PROBE"] = "kpipeline"
-        editor = subprocess.run([str(ENGINE), "--headless", "--editor", "--path", str(copy), "--quit-after", "4000"],
+        editor = subprocess.run([str(ENGINE), "--headless", "--editor", "--path", str(copy)],
                                 env=env, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=600)
         (LOGS / "editor-pipeline.log").write_text(editor.stdout + f"\n[exit {editor.returncode}]\n")
         unexpected = [l for l in editor.stdout.splitlines() if re.search(r"(?:SCRIPT )?ERROR:|EDITOR_PLACEHOLDER_FAIL|Leaked instance|were leaked", l)]
@@ -9839,12 +9905,8 @@ RELEASE_ERROR_LINES = {
     # P5-306: every refusal is a silent return-code/bool answer (saver ERR_UNAVAILABLE, loader false bools via the
     # query APIs, translation fallback), so neither variant prints an engine ERROR line — measured 0, not assumed.
     "resource_virtuals_probe": 0,
-    # P5-344: every Mesh/Texture2D fallback in the pinned source is a silent answer (empty AABB, empty Array,
-    # FORMAT_MAX, empty Ref) and no engine wrapper on these paths carries an ERR_PRINT for the shapes this scene uses,
-    # so the scene is written to be silent. The count is the item to measure on the first run of this tranche —
-    # particularly `ImporterMesh.from_mesh`, whose validation of a script-built surface array is the one path here
-    # that a C++ ERR_FAIL could reach; if it prints, record the measured number here rather than changing the scene.
-    "mesh_texture_virtuals_probe": 0,
+    # Required virtuals deliberately omitted by the renamed fixtures.
+    "mesh_texture_virtuals_probe": 6,
     # P5-345: written to stay silent. Where the virtual answers, `GDVIRTUAL_CALL` returns before `_*__internal` runs, so
     # the answered side never reaches the display server. On the renamed twin every fallback that is driven is silent
     # under headless: `_handle_unicode_input_internal` (:8505-8536), `_backspace_internal` (:8538-8588) and
@@ -9889,7 +9951,7 @@ RELEASE_ERROR_LINES = {
     # what the first run measures: the `CONNECT_REFERENCE_COUNTED` connections `AnimationRootNode::_add_node`
     # (:606-609) now also attach to the nodes the script *named*, so a signal route our table interferes with would show
     # up here as an engine line — record it rather than editing the scene to hide it.
-    "animation_node_children_probe": 0,
+    "animation_node_children_probe": 1,
     # P5-349 (matrix 1.5): every refusal this round drives is silent by construction. `GDVIRTUAL_CALL`'s script half
     # (core/object/make_virtuals.py, `$SCRIPTCALL`) reports a miss to the language through a `GDExtensionScriptInstance`
     # call and prints nothing itself; this binding counts it (KotlinScript.kt:1907-1918) and returns an error code the
@@ -11269,6 +11331,35 @@ TOOLS_LOCK = ROOT / "tools.lock.json"
 TEMPLATES_DIR = Path.home() / "Library/Application Support/Godot/export_templates/4.8.beta3"
 
 
+def find_locked_archives(source, lock):
+    """Resolve the local archives by pinned size and digest, without unpacking them."""
+    found = {}
+    candidates = None
+
+    def matches(path, item):
+        if path.is_symlink() or not path.is_file() or path.stat().st_size != item["size"]:
+            return False
+        sha256 = hashlib.sha256()
+        with path.open("rb") as archive:
+            for block in iter(lambda: archive.read(1 << 20), b""):
+                sha256.update(block)
+        return sha256.hexdigest() == item["sha256"]
+
+    for key, item in lock["required"].items():
+        expected = source / item["name"]
+        if matches(expected, item):
+            found[key] = expected
+            continue
+        if candidates is None:
+            candidates = sorted(source.rglob("*"))
+        match = next((path for path in candidates if path != expected and matches(path, item)), None)
+        if match is None:
+            raise RuntimeError(f"setup: no file in {source} matches {item['name']} (sha256 {item['sha256'][:16]}…); "
+                               f"download it from {item['url']}")
+        found[key] = match
+    return found
+
+
 def setup(source_dir):
     """P5-4: populate tools/ in a fresh checkout from archives in `source_dir`, verified against tools.lock.json.
 
@@ -11281,16 +11372,7 @@ def setup(source_dir):
     source = Path(source_dir).expanduser().resolve()
     TOOLS = ROOT / "tools"
     TOOLS.mkdir(exist_ok=True)
-    found = {}
-    candidates = [p for p in source.rglob("*") if p.is_file() and not p.is_symlink()]
-    for key, item in lock["required"].items():
-        for path in candidates:
-            if path.stat().st_size == item["size"] and digest(path) == item["sha256"]:
-                found[key] = path
-                break
-        if key not in found:
-            raise RuntimeError(f"setup: no file in {source} matches {item['name']} (sha256 {item['sha256'][:16]}…); "
-                               f"download it from {item['url']}")
+    found = find_locked_archives(source, lock)
     editor = TOOLS / "Godot.app"
     if not editor.exists():
         with zipfile.ZipFile(found["editor"]) as archive:
@@ -11465,7 +11547,7 @@ def main():
         run_scene("resource_virtuals_probe", "resource-virtuals-probe", expected="RESOURCE_VIRTUALS_RESULT failures=0", error_lines=0)
         # P5-344 (matrix 1.15): custom Mesh/Texture2D virtuals through get_aabb/get_faces/generate_triangle_mesh/
         # create_trimesh_shape/surface_*_material/MeshInstance3D/ImporterMesh.from_mesh/CanvasItem draw/TextureRect.
-        run_scene("mesh_texture_virtuals_probe", "mesh-texture-virtuals-probe", expected="MESH_TEXTURE_VIRTUALS_RESULT failures=0", error_lines=0)
+        run_scene("mesh_texture_virtuals_probe", "mesh-texture-virtuals-probe", expected="MESH_TEXTURE_VIRTUALS_RESULT failures=0", error_lines=6)
         # P5-345 (matrix 1.15): TextEdit's `_handle_unicode_input` through both key routes and its five actions
         # through the virtual-first public entries, SyntaxHighlighter's three virtuals through the cache, attach,
         # lines_edited_from and clear paths — answered, renamed, and compared across the GDScript/Kotlin channels.
@@ -11489,7 +11571,7 @@ def main():
         # second ask to whichever node wrote the path last (:824), and a rename re-keys and rebuilds from inside the signal
         # (:779-798) before `_tree_changed` defers a third sweep (:760-767). Value refusals stay Kotlin-only because a null
         # child hits `ERR_FAIL_COND` (:818) and would print.
-        run_scene("animation_node_children_probe", "animation-node-children-probe", expected="ANIMATION_NODE_CHILDREN_RESULT failures=0", error_lines=0)
+        run_scene("animation_node_children_probe", "animation-node-children-probe", expected="ANIMATION_NODE_CHILDREN_RESULT failures=0", error_lines=1)
         # P5-349 (matrix 1.5): the four `SkeletonModifier3D` virtuals, driven entirely by `Skeleton3D`'s own modifier
         # pass — the accumulated-and-then-eaten delta (:475 vs :1275-1276), the once-per-frame notify cap (:1020-1022),
         # the `(0, sk)`/`(sk, sk)`/`(sk, null)`/`(null, sk)` shapes of `_skeleton_changed` and the one of them that
@@ -11505,6 +11587,8 @@ def main():
         run_scene("video_stream_virtuals_probe", "video-stream-virtuals-probe", expected="VIDEO_STREAM_VIRTUALS_RESULT failures=0", error_lines=0)
         run_scene("audio_stream_virtuals_probe", "audio-stream-virtuals-probe", expected="AUDIO_STREAM_VIRTUALS_RESULT failures=0", error_lines=0)
         verify_main_loop_virtuals()
+        execute([sys.executable, "parity/script_profiler.py", "--skip-build"], "script-profiler-check", timeout=120)
+        print("script-profiler: passed")
         verify_native_extension_coexistence()
         # P5-160 (matrix 1.15): StyleBox drawing, RichTextEffect per glyph, cursor shape, SubViewportContainer gating,
         # an AnimationRootNode processed by an AnimationTree — each through its engine caller.
@@ -11643,21 +11727,25 @@ def main():
         index_selection = execute([sys.executable, "parity/editor_index_selection.py", "--evidence",
                                    str(LOGS / "editor-index-selection.json")], "editor-index-selection", timeout=120)
         print(index_selection.rstrip().splitlines()[-1])
-        # The compiler editor gets 1080 seconds for the expanded workflow matrix.
-        # Leave time for its offline attachments and fallback editor.
-        output = execute([sys.executable, "parity/editor_tooling.py", "--compiler"], "editor-completion", timeout=1170)
-        print(output.strip())
-        # This group launches an isolated editor per file transport and panel case.
-        execute([sys.executable, "parity/editor_vcs.py", "--evidence", str(LOGS / "editor-vcs.json")],
-                "editor-vcs", timeout=720)
-        print("editor-vcs: headless repository and file transport checks passed")
-        # The advanced transport matrix launches 130 headless cases serially.
-        advanced_vcs = execute([sys.executable, "parity/editor_vcs_advanced.py", "--evidence",
-                                str(LOGS / "editor-vcs-advanced.json")], "editor-vcs-advanced", timeout=660)
-        print(advanced_vcs.rstrip().splitlines()[-1])
-        protocols_vcs = execute([sys.executable, "parity/editor_vcs_protocols.py", "--evidence",
-                                 str(LOGS / "editor-vcs-protocols.json")], "editor-vcs-protocols", timeout=900)
-        print(protocols_vcs.rstrip().splitlines()[-1])
+        # These read the same deployed binding in independent temporary projects. Finish
+        # every one before the path lifecycle check starts rebuilding that binding.
+        def editor_suite(script, name, timeout, *arguments):
+            return execute([sys.executable, script, *arguments], name, timeout=timeout)
+
+        with ThreadPoolExecutor(max_workers=4) as suites:
+            completion = suites.submit(editor_suite, "parity/editor_tooling.py", "editor-completion", 1170,
+                                       "--compiler")
+            vcs = suites.submit(editor_suite, "parity/editor_vcs.py", "editor-vcs", 720,
+                                "--evidence", str(LOGS / "editor-vcs.json"))
+            advanced = suites.submit(editor_suite, "parity/editor_vcs_advanced.py", "editor-vcs-advanced", 660,
+                                     "--evidence", str(LOGS / "editor-vcs-advanced.json"))
+            protocols = suites.submit(editor_suite, "parity/editor_vcs_protocols.py", "editor-vcs-protocols", 900,
+                                      "--evidence", str(LOGS / "editor-vcs-protocols.json"))
+            print(completion.result().strip())
+            vcs.result()
+            print("editor-vcs: headless repository and file transport checks passed")
+            print(advanced.result().rstrip().splitlines()[-1])
+            print(protocols.result().rstrip().splitlines()[-1])
         # P1-12: the add → rename → delete regression, last because it rebuilds three times and restores the set.
         verify_path_lifecycle()
         if not args.headless:

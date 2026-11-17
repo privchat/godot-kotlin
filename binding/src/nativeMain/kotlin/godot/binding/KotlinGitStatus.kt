@@ -16,6 +16,7 @@ import godot.scripting.StringName
 import kotlinx.cinterop.*
 import platform.posix.AF_INET6
 import platform.posix.AI_NUMERICHOST
+import platform.posix.ENOENT
 import platform.posix.PATH_MAX
 import platform.posix.O_DIRECTORY
 import platform.posix.O_NOFOLLOW
@@ -35,6 +36,7 @@ import platform.posix.access
 import platform.posix.addrinfo
 import platform.posix.close
 import platform.posix.closedir
+import platform.posix.errno
 import platform.posix.fdopendir
 import platform.posix.fclose
 import platform.posix.feof
@@ -885,6 +887,24 @@ private fun gitDiscard(instance: GDExtensionClassInstancePtr?, args: CPointer<GD
     }
 }
 
+/**
+ * A porcelain deletion can also mean a blocking directory at the file's path, or a file or
+ * symlink at a parent path. Git restore can remove those entries to materialize the index file.
+ * Require actual directories along the path and a regular or absent destination.
+ */
+private fun discardPathAvailable(project: String, path: String): Boolean = memScoped {
+    val info = alloc<stat>()
+    val parts = path.split('/')
+    var absolute = project
+    for ((index, part) in parts.withIndex()) {
+        absolute += "/$part"
+        if (lstat(absolute, info.ptr) != 0) return@memScoped errno == ENOENT
+        val expectedType = if (index == parts.lastIndex) S_IFREG else S_IFDIR
+        if (info.st_mode.toInt() and S_IFMT != expectedType) return@memScoped false
+    }
+    true
+}
+
 /** The result is proven by the work tree matching the index again while the staged half, HEAD and branch stand still. */
 private fun restoreFromIndex(project: String, path: String): Boolean {
     val head = runGit(project, "rev-parse", "HEAD") ?: return false
@@ -894,6 +914,7 @@ private fun restoreFromIndex(project: String, path: String): Boolean {
     val header = row.substringBefore('\t').split(' ')
     if ('\n' in row || header.size != 3 || header[0] !in setOf("100644", "100755") ||
         !gitOid.matches(header[1]) || header[2] != "0" || decodeGitPath(row.substringAfter('\t', "")) != path) return false
+    if (!discardPathAvailable(project, path)) return false
     if (runGit(project, "restore", "--worktree", "--no-recurse-submodules", "--", path) == null) return false
     return runGit(project, "diff", "--name-only", "--", path) == "" &&
         runGit(project, "ls-files", "--stage", "--", path) == staged &&

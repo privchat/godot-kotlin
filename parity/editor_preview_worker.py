@@ -2,6 +2,7 @@
 """Run the editor preview worker in an isolated, headless CPU test engine."""
 
 import argparse
+import json
 import os
 from pathlib import Path
 import re
@@ -70,7 +71,7 @@ def main():
         "PREVIEW_WORKER_RESULT failed=false display=headless",
         "PREVIEW_WORKER_ABORT_REMOVED",
     ]
-    return int(result.returncode != 0 or "cafc17a19" not in result.stdout
+    return int(result.returncode != 0 or json.loads((ROOT.parent / "tools.lock.json").read_text())["engine_commit"][:9] not in result.stdout
                or any(result.stdout.count(marker) != 1 for marker in markers)
                or re.search(r"ERROR:|were leaked|leaked at exit|PREVIEW_WORKER_FAILURE", result.stdout) is not None)
 

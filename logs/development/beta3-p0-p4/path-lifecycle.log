@@ -1,0 +1,12 @@
+Build and deployment verified: b36fb8ce9a1fc4aa
+Build and deployment verified: 7c68426be2b66494
+path-lifecycle-added: passed
+path-lifecycle-added: passed (res://scripts/tmp_path_life_a.kt=TmpPathLife;res://scripts/tmp_path_life_b.kt=-)
+Build and deployment verified: 434e79f326fd79ae
+path-lifecycle-renamed: passed
+path-lifecycle-renamed: passed (res://scripts/tmp_path_life_a.kt=-;res://scripts/tmp_path_life_b.kt=TmpPathLife)
+Build and deployment verified: b36fb8ce9a1fc4aa
+path-lifecycle-deleted: passed
+path-lifecycle-deleted: passed (res://scripts/tmp_path_life_a.kt=-;res://scripts/tmp_path_life_b.kt=-)
+Build and deployment verified: b36fb8ce9a1fc4aa
+verify-path-lifecycle: add, rename and delete each left exactly the source set deployed and resolvable

@@ -1,0 +1,7 @@
+kcompletion: passed
+kanalysislookup: passed
+kanalysismanylookup: passed
+kanalysisnullablelookup: passed
+kanalysisvarargarraylookup: passed
+kanalysisvarargstringarraylookup: passed
+Analysis API step exit 0; seconds 366.9

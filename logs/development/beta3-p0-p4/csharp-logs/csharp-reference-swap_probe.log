@@ -1,0 +1,16 @@
+$ /private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-beta3-parity-2k1tvamt/csharp-finish-clean/editor/Godot_mono.app/Contents/MacOS/Godot --headless --path /private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-beta3-parity-2k1tvamt/csharp-finish-clean/project --quit-after 600 res://scene/swap_probe.tscn
+Godot Engine v4.8.beta3.mono.official.c51ff06e8 - https://godotengine.org
+
+SWAP_BEGIN godot=4.8-beta3 (official)
+SWAP_MOUNT hello=hello-a label=alpha power=15 has=true
+SWAP_HANDLE before=hello-a after=hello-b fresh=hello-b method=kotlin_hello valid=true
+SWAP_STATE state=script=SwapStoreB label=beta power=20 hits=2 ready=false
+SWAP_REFS a_mounted=1 b_mounted=1 a_remount=1
+SWAP_RELEASE a_swapped=0 b_null=0
+SWAP_NULL has=false script=<null> label=<null> attribute=<null> valid=false
+SWAP_REMOUNT hello=hello-a label=alpha power=10 ready=false
+SWAP_TWIN before=twin-a after=twin-b fresh=twin-b null_has=false null_valid=false remount=twin-a power=10
+SWAP_PLAIN args=1 call=6
+SWAP_RESULT failures=0
+
+[exit 0]

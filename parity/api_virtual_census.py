@@ -303,7 +303,26 @@ def scan_engine(engine: Path):
     return binds, calls, stray
 
 
-def scan_members(engine: Path, names):
+# Reviewed receiver declarations and calls in the pinned engine source.
+REVIEWED_MEMBER_CALLS = {
+    "AnimationNode::get_caption": (
+        "editor/animation/animation_blend_tree_editor_plugin.cpp:182",
+        "editor/animation/animation_blend_tree_editor_plugin.cpp:177",
+        "Ref<AnimationNode> agnode = blend_tree->get_node(E);",
+        "agnode->get_caption()",
+    ),
+    **{
+        f"Container::get_allowed_size_flags_{axis}": (
+            f"scene/gui/control.cpp:{line}", "scene/gui/control.cpp:644",
+            "Container *parent_container = Object::cast_to<Container>(parent_control);",
+            f"parent_container->get_allowed_size_flags_{axis}()",
+        )
+        for axis, line in (("horizontal", 647), ("vertical", 649))
+    },
+}
+
+
+def scan_members(engine: Path, names, owners=None):
     """`name -> member calls` for the `Class::method` spellings that hold a `GDVIRTUAL_CALL`.
 
     This is the other half of the runtime gate: `Container::get_allowed_size_flags_horizontal` is an ordinary
@@ -326,6 +345,8 @@ def scan_members(engine: Path, names):
             if not function:
                 continue
             definition = FUNC_RE.match(code)
+            if owners is not None and definition and definition.group(2) in wanted:
+                owners[definition.group(2)].add(definition.group(1))
             named = {found.group(1) for found in MEMBER_CALL_RE.finditer(code)}
             named |= {found.group(1) for found in BARE_CALL_RE.finditer(code)}
             for name in sorted(named & wanted):
@@ -430,10 +451,19 @@ def main():
     member_calls = scan_members(engine, holders)
     widened = holders | {call["fn"].partition("::")[2] for listed in member_calls.values() for call in listed
                          if call["fn"]}
-    member_calls = scan_members(engine, widened)
+    holder_owners = collections.defaultdict(set)
+    member_calls = scan_members(engine, widened, holder_owners)
     holders = widened
     script_bound = {m["name"] for c in api["classes"] for m in c.get("methods", []) if not m["name"].startswith("_")}
     reachable = product_reachable({name: member_calls.get(name, []) for name in holders}, script_bound)
+    for owner in api["classes"]:
+        for method in owner.get("methods", []):
+            holder_owners[method["name"]].add(owner["name"])
+    for sites in calls.values():
+        for site in sites:
+            owner, _, method = site["fn"].partition("::")
+            if method:
+                holder_owners[method].add(owner)
     chains = {}
 
     def chain_of(cls):
@@ -477,15 +507,21 @@ def main():
         if holder and holder not in reachable:
             seen = member_calls.get(holder, [])
             hint = next((c for c in seen if c["hint"]), None)
-            cited = [hint["at"]] if hint else [c["at"] for c in seen[:3]]
-            evidence = {"holder": site["fn"], "callers": cited, "hintAt": hint["hintAt"] if hint else ""}
+            reviewed = REVIEWED_MEMBER_CALLS.get(site["fn"])
+            verified = next((call for call in seen if reviewed and call["at"] == reviewed[0]), None)
+            ranked = [call for call in (verified, hint) if call is not None]
+            ranked.extend(seen)
+            cited = list(dict.fromkeys(call["at"] for call in ranked))[:4]
+            owner_count = len(holder_owners[holder])
+            evidence = {
+                "holder": site["fn"], "callers": cited,
+                "verifiedCallers": [verified["at"]] if verified else [],
+                "nameOwnerCount": owner_count, "nameShared": owner_count > 1,
+                "hintAt": hint["hintAt"] if hint else "",
+            }
             if hint:
-                return False, (f"only {hint['at']} calls {site['fn']}, inside the `is_editor_hint()` branch opened "
-                               f"at {hint['hintAt']}"), evidence
-            if not seen:
-                return False, f"nothing a product runs calls {site['fn']}", evidence
-            return False, (f"every caller of {site['fn']} is code a product does not compile "
-                           f"({', '.join(cited)})"), evidence
+                return False, f"name-based reachability uses the is_editor_hint() branch at {hint['hintAt']}", evidence
+            return False, f"name-based reachability found no product path for {site['fn']}", evidence
         return True, "", {}
 
     for cls, name in members:
@@ -575,7 +611,7 @@ def main():
                           if r["bucket"] == "engine-calls-it-editor-hint-only"))
     if args.write:
         OUT.write_text(json.dumps(out, indent=1, ensure_ascii=False) + "\n")
-        print(f"  wrote {OUT.relative_to(ROOT)} ({len(rows)} members)")
+        print(f"  wrote {OUT} ({len(rows)} members)")
     else:
         print("  (dry run; --write to save)")
     return 0

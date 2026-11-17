@@ -1,6 +1,7 @@
 package godot.binding
 
 import kotlin.experimental.ExperimentalNativeApi
+import kotlin.native.identityHashCode
 import kotlin.native.ref.WeakReference
 
 /**
@@ -20,26 +21,53 @@ object DebugLazy {
         val delegate = WeakReference(delegate)
     }
 
-    private val entries = ArrayList<Entry>()
+    // Keep identity collisions in the same bucket, and never call a user-defined hashCode or equals.
+    private val entries = HashMap<Int, MutableList<Entry>>()
+    private var registrationsUntilSweep = 128
 
     /** The marker [peek] answers for a delegate nothing has initialized yet. */
     const val NOT_INITIALIZED = "<lazy: not initialized>"
 
     fun <T> track(owner: Any, name: String, delegate: Lazy<T>): Lazy<T> {
         withBindingLock {
-            entries.removeAll {
+            if (--registrationsUntilSweep == 0) sweep()
+            val bucket = entries.getOrPut(owner.identityHashCode()) { mutableListOf() }
+            bucket.removeAll {
                 val registeredOwner = it.owner.value
                 registeredOwner == null || it.delegate.value == null || (registeredOwner === owner && it.name == name)
             }
-            entries.add(Entry(owner, name, delegate))
+            bucket.add(Entry(owner, name, delegate))
         }
         return delegate
     }
 
     fun peek(owner: Any, name: String): Any? {
         val delegate = withBindingLock {
-            entries.firstOrNull { it.owner.value === owner && it.name == name }?.delegate?.value
+            entries[owner.identityHashCode()]?.firstOrNull {
+                it.owner.value === owner && it.name == name
+            }?.delegate?.value
         } ?: return NOT_INITIALIZED
         return if (delegate.isInitialized()) delegate.value else NOT_INITIALIZED
+    }
+
+    internal fun forget(owner: Any) {
+        withBindingLock {
+            val key = owner.identityHashCode()
+            val bucket = entries[key] ?: return@withBindingLock
+            bucket.removeAll { it.owner.value === owner || it.owner.value == null || it.delegate.value == null }
+            if (bucket.isEmpty()) entries.remove(key)
+        }
+    }
+
+    // A constructor can throw before it hands its user object back to the binding.
+    // Sweep those dead weak entries periodically without scanning live peers on every registration.
+    private fun sweep() {
+        val buckets = entries.values.iterator()
+        while (buckets.hasNext()) {
+            val bucket = buckets.next()
+            bucket.removeAll { it.owner.value == null || it.delegate.value == null }
+            if (bucket.isEmpty()) buckets.remove()
+        }
+        registrationsUntilSweep = maxOf(128, entries.size)
     }
 }

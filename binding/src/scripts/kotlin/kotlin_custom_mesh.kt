@@ -97,8 +97,10 @@ class KotlinCustomMesh : Mesh() {
 
     fun _surface_get_blend_shape_arrays(index: Long): Any? {
         blendShapeArraysReads++
-        return if (index == 0L) listOf<Any?>(MutableList<Any?>(Mesh.ArrayType.MAX.value.toInt()) { null })
-        else emptyList<Any?>()
+        if (index != 0L) return emptyList<Any?>()
+        val arrays = MutableList<Any?>(Mesh.ArrayType.MAX.value.toInt()) { null }
+        arrays[Mesh.ArrayType.VERTEX.value.toInt()] = PackedArray.vector3(vertices)
+        return listOf(arrays)
     }
 
     fun _surface_get_lods(index: Long): Any? {
@@ -136,6 +138,8 @@ class KotlinCustomMesh : Mesh() {
     fun kotlin_mesh_tables(): String =
         "vertices=" + vertices.joinToString(",") { "${it.x.toInt()}_${it.y.toInt()}_${it.z.toInt()}" } +
             " indices=" + indices.joinToString(",")
+
+    fun kotlin_state(): String = kotlin_mesh_state()
 
     fun kotlin_mesh_state(): String =
         "script=KotlinCustomMesh surfaces=$surfaceCountReads aabb=$aabbReads len=$lenReads index_len=$indexLenReads " +

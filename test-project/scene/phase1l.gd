@@ -137,6 +137,12 @@ func _ready() -> void:
 
 	await _cleanup()
 
+func _release_values() -> void:
+	for value in values:
+		if is_instance_valid(value) and not value is RefCounted:
+			value.free()
+	values.clear()
+
 # L-e: release in reference-taking order — the instances first, then the Script resources, then the loader.
 func _cleanup() -> void:
 	if loader != null:
@@ -148,10 +154,10 @@ func _cleanup() -> void:
 			remove_child(node)
 			node.free()
 	nodes = []
-	values = []
+	_release_values()
 	await get_tree().process_frame
 	await get_tree().process_frame
-	scripts = []
+	scripts.clear()
 	await get_tree().process_frame
 	await get_tree().process_frame
 
