@@ -3676,10 +3676,15 @@ VIRTUAL_CENSUS = LOGS / "api-virtual-census.json"
 ENGINE_SOURCE = ROOT.parent / "godot"
 # The split `parity/api_virtual_census.py` computes for the pinned dump. A move here means the engine changed what it
 # asks a script to override, so the work list behind matrix 1.x/5.x has to be re-derived — not silently re-pinned.
+# Both name counts are derived from the engine tree alone: `triggerableDistinctNames` is every name with a call site,
+# `productReachableDistinctNames` is the subset a product-compiled, unguarded, non-`is_editor_hint()` path reaches.
+# Probe-side numbers are deliberately absent — answering another virtual is progress, not a drift to refuse.
 VIRTUAL_CENSUS_BASELINE = {
     "denominator": 1114,
-    "buckets": {"bound-not-called": 254, "engine-calls-it": 560, "engine-calls-it-editor-or-module-only": 300},
+    "buckets": {"bound-not-called": 254, "engine-calls-it": 557, "engine-calls-it-editor-hint-only": 2,
+                "engine-calls-it-editor-or-module-only": 301},
     "triggerableDistinctNames": 764,
+    "productReachableDistinctNames": 489,
 }
 
 
@@ -5298,12 +5303,31 @@ def virtual_census_problems(census):
     if census["triggerableDistinctNames"] != VIRTUAL_CENSUS_BASELINE["triggerableDistinctNames"]:
         problems.append(f"{census['triggerableDistinctNames']} distinct triggerable names against the pinned "
                         f"{VIRTUAL_CENSUS_BASELINE['triggerableDistinctNames']}")
+    if census["productReachableDistinctNames"] != VIRTUAL_CENSUS_BASELINE["productReachableDistinctNames"]:
+        problems.append(f"a product can reach {census['productReachableDistinctNames']} of them against the pinned "
+                        f"{VIRTUAL_CENSUS_BASELINE['productReachableDistinctNames']}")
     if census["bindsOutsideBindMethods"]:
         problems.append(f"{census['bindsOutsideBindMethods']} GDVIRTUAL_BIND line(s) sit outside any _bind_methods() "
                         "body, so their binder was guessed")
     if json.loads((ROOT / "tools.lock.json").read_text())["engine_commit"] != census["engineCommit"]:
         problems.append(f"the census describes {census['engineCommit'][:9]} but the lock pins a different commit")
     lines, unread = {}, []
+
+    def engine_line(where):
+        """One line of the pinned engine source, or `""` when the file is gone (that is recorded, not skipped)."""
+        path, _, number = where.rpartition(":")
+        if path not in lines:
+            source = ENGINE_SOURCE / path
+            lines[path] = source.read_text(errors="replace").splitlines() if source.is_file() else None
+        held = lines[path]
+        if held is None:
+            unread.append(where)
+            return ""
+        if not 0 < int(number) <= len(held):
+            problems.append(f"{where} is past the end of {path}")
+            return ""
+        return held[int(number) - 1]
+
     for row in census["members"]:
         if not row["bucket"].startswith("engine-calls-it"):
             continue
@@ -5311,18 +5335,30 @@ def virtual_census_problems(census):
             problems.append(f"{row['class']}.{row['method']}: no caller cited")
             continue
         for caller in row["callers"]:
-            path, _, number = caller.rpartition(":")
-            if path not in lines:
-                source = ENGINE_SOURCE / path
-                lines[path] = source.read_text(errors="replace").splitlines() if source.is_file() else None
-            cited = lines[path]
-            if cited is None:
-                unread.append(caller)
-            elif not re.search(rf"GDVIRTUAL_CALL(?:_PTR)?\(\s*(?:[^,()]+,\s*)?{row['method']}\s*[,)]",
-                               cited[int(number) - 1]):
+            cited = engine_line(caller)
+            if cited and not re.search(rf"GDVIRTUAL_CALL(?:_PTR)?\(\s*(?:[^,()]+,\s*)?{row['method']}\s*[,)]", cited):
                 problems.append(f"{row['class']}.{row['method']}: {caller} is not a call site for it")
+        # Leaving the product bucket is a claim about the engine's own call graph, so both halves of the citation are
+        # read back: the line that calls the function holding the `GDVIRTUAL_CALL`, and the line that gates it. A row
+        # that says `is_editor_hint()` without naming the branch, or a branch line that does not read the flag, is a
+        # demotion nobody checked — which is the only way this file can quietly understate coverage.
+        for entry in row.get("notProductBecause") or []:
+            holder = entry.get("holder")
+            if holder:
+                method = holder.partition("::")[2]
+                for where in entry["callers"]:
+                    cited = engine_line(where)
+                    if cited and not re.search(rf"(?:->|\.)\s*{method}\s*\(|\b{method}\s*\(", cited):
+                        problems.append(f"{row['class']}.{row['method']}: {where} does not call {holder}")
+            if entry.get("hintAt") and "is_editor_hint" not in engine_line(entry["hintAt"]):
+                problems.append(f"{row['class']}.{row['method']}: {entry['hintAt']} is not an "
+                                "`is_editor_hint()` branch")
+        if row["bucket"] == "engine-calls-it-editor-hint-only" and \
+                not any(entry.get("hintAt") for entry in row["notProductBecause"]):
+            problems.append(f"{row['class']}.{row['method']}: the runtime-flag bucket needs a line that reads "
+                            "`is_editor_hint()`")
     if unread:
-        problems.append(f"cited callers missing from {ENGINE_SOURCE}: {', '.join(unread[:3])}")
+        problems.append(f"cited callers missing from {ENGINE_SOURCE}: {', '.join(sorted(set(unread))[:3])}")
     return problems
 
 
@@ -5346,18 +5382,43 @@ def verify_virtual_census():
     print(f"verify-virtual-census: {census['denominator']} skipped virtual(s) placed by "
           f"{census['engineCommit'][:9]} in {len(census['members'])} rows; "
           + ", ".join(f"{bucket}={count}" for bucket, count in sorted(census["buckets"].items())) +
-          f"; {census['triggerableDistinctNames']} distinct names, {census['triggerableNamedInAProbe']} of them a "
-          "probe already names")
+          f"; {census['triggerableDistinctNames']} distinct names, {census['productReachableDistinctNames']} of them "
+          f"reachable from a product, {census['triggerableOverriddenInAProbe']} answered by a probe")
 
     first = next(row for row in census["members"] if row["bucket"] == "engine-calls-it")
-    for step, mutate, needle in (
+    hinted = next((row for row in census["members"]
+                   if any(entry.get("hintAt") for entry in row.get("notProductBecause") or [])), None)
+    if hinted is None:
+        raise RuntimeError("verify-virtual-census: no row cites the runtime editor flag, so the branch checks below "
+                           "would pass without ever running")
+
+    def copy_of(target, change):
+        return {**census, "members": [{**target, **change(target)} if row is target else row
+                                      for row in census["members"]]}
+
+    def relabel_hints(row, **fields):
+        """`row` with only the flag-citing entries rewritten, so a mutation cannot dodge itself."""
+        return {"notProductBecause": [{**entry, **{name: pick(entry) for name, pick in fields.items()}}
+                                      if entry.get("hintAt") else entry for entry in row["notProductBecause"]]}
+
+    for step, mutated, needle in (
         # A cited caller that says something else: the row is the whole evidence, so this has to be caught.
-        ("caller-not-a-call", lambda: {**first, "callers": ["scene/main/node.cpp:1"]},
+        ("caller-not-a-call", copy_of(first, change=lambda row: {"callers": ["scene/main/node.cpp:1"]}),
          f"{first['class']}.{first['method']}: scene/main/node.cpp:1 is not a call site"),
-        ("caller-missing", lambda: {**first, "callers": ["scene/main/not_a_file.cpp:1"]},
+        ("caller-missing", copy_of(first, change=lambda row: {"callers": ["scene/main/not_a_file.cpp:1"]}),
          "cited callers missing from"),
+        # P5-346 put a second gate kind in the buckets, and it cites two engine lines: the call of the function
+        # holding the `GDVIRTUAL_CALL` and the branch that gates it. For `Container._get_allowed_size_flags_horizontal`
+        # those are `scene/gui/control.cpp:647` (reads the getter, not the flag) and `:642` (reads the flag, not the
+        # getter), so each one swapped for the other's line, or for a line that calls nothing, has to refuse.
+        ("flag-line-not-the-flag", copy_of(hinted, change=lambda row: relabel_hints(
+            row, hintAt=lambda entry: entry["callers"][0])), "is not an `is_editor_hint()` branch"),
+        ("caller-not-the-holder", copy_of(hinted, change=lambda row: relabel_hints(
+            row, callers=lambda entry: ["scene/main/node.cpp:1"])), "does not call"),
+        ("flag-bucket-without-a-branch", copy_of(hinted, change=lambda row: {
+            "notProductBecause": [{key: value for key, value in entry.items() if key != "hintAt"}
+                                  for entry in row["notProductBecause"]]}), "the runtime-flag bucket needs a line"),
     ):
-        mutated = {**census, "members": [mutate() if row is first else row for row in census["members"]]}
         caught = [problem for problem in virtual_census_problems(mutated) if needle in problem]
         if not caught:
             raise RuntimeError(f"verify-virtual-census/{step}: the mutation was not caught")
@@ -5373,8 +5434,14 @@ def verify_virtual_census():
         {"engineCommit": census["engineCommit"], "dumpVersion": census["dumpVersion"],
          "denominator": census["denominator"], "buckets": census["buckets"],
          "triggerableDistinctNames": census["triggerableDistinctNames"],
+         "productReachableDistinctNames": census["productReachableDistinctNames"],
          "triggerableNamedInAProbe": census["triggerableNamedInAProbe"],
-         "names": census["names"]}, indent=1) + "\n")
+         "triggerableOverriddenInAProbe": census["triggerableOverriddenInAProbe"],
+         "namedButNotOverriddenInAProbe": census["namedButNotOverriddenInAProbe"],
+         "demoted": [{"class": row["class"], "method": row["method"], "bucket": row["bucket"],
+                      "because": [entry["why"] for entry in row.get("notProductBecause") or []]}
+                     for row in census["members"] if row.get("notProductBecause")]},
+        indent=1) + "\n")
 
 
 def verify_rebuild():

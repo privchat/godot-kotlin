@@ -1,0 +1,161 @@
+P5-346a — the virtual-method census reads its callers (code-only round, 2026-11-17)
+=====================================================================================
+
+STATE OF THIS NOTE
+------------------
+Everything below was produced without a build. What ran:
+
+  * `parity/api_virtual_census.py --write` end to end against the pinned tree, writing
+    `logs/development/api-virtual-census.json` (engine `c51ff06e8836a70ea905701c081bf94124dcd6ce`,
+    `Godot Engine v4.8.beta3.official`).
+  * `docs/api_surface.py`, which regenerated `docs/API_SURFACE.md`
+    ("1058 generated, 11 not generated, 1143 member skips in 8 reasons").
+  * `dev.verify_virtual_census()` — the whole gate function, in process. It re-runs
+    `parity/api_virtual_census.py --write` as a subprocess, validates the written report, and applies all six
+    mutations. Clean report: no problems. Six of six caught.
+
+What did NOT run: the CLI path `python3 dev.py verify-virtual-census`. `main()` builds the debug variant before every
+command except `setup`/`build-staged`, and a code-only round cannot compile (`:compileKotlinMacosArm64` fails), so the
+function was called directly instead. The only thing that path adds over what ran is the build itself; first real run
+of the CLI form is owed.
+
+THE PROBLEM P5-345 LEFT
+-----------------------
+`engine-calls-it` meant "a caller compiled into every product". Two different gates sit between a compiled caller and
+a caller that actually runs:
+
+  1. `#if` — decided at compile time, already handled by `GUARD_RE` since P5-342.
+  2. `Engine::get_singleton()->is_editor_hint()` — a *runtime* flag. The code ships in every product and never runs
+     there. 372 lines of the pinned tree mention the flag (`grep -rn 'is_editor_hint()' --include='*.cpp'
+     --include='*.h' .`), so this is not a corner case.
+
+Container's two size-flag getters are case 2: the `GDVIRTUAL_CALL` sites `scene/gui/container.cpp:210` and `:225` sit
+in unguarded public getters, and the only callers of those getters are `scene/gui/control.cpp:647` and `:649`, inside
+the branch opened at `scene/gui/control.cpp:642`:
+
+    } else if (Engine::get_singleton()->is_editor_hint() && (p_property.name == "size_flags_horizontal" ||
+                   p_property.name == "size_flags_vertical")) {          // scene/gui/control.cpp:642
+
+That branch is a sibling of the one opened at `:618`, which is why the scope bookkeeping had to change (below).
+
+WHAT THE ANALYSER DOES NOW
+--------------------------
+  * `scan_lines` tracks, per line, the innermost open `is_editor_hint()` branch (`HINT_RE` + the brace-depth stack).
+    A line starting with `}` retires the scope it was closing before the new condition is pushed, so
+    `} else if (…is_editor_hint()…) {` cites *itself* (`:642`) and not the flag test above it (`:618`).
+  * `scan_members` answers "who calls the function that holds the `GDVIRTUAL_CALL`". Both spellings count per line:
+    `x->name(`/`x.name(` (`MEMBER_CALL_RE`) and the bare `name(` a class uses on itself (`BARE_CALL_RE`). A
+    `Class::name(` definition names itself and is skipped. Only `.cpp` files are read; a header line is an inline
+    definition, not a call.
+  * `product_reachable` is a fixpoint over call *names*, never receiver types (the static type of `->get_caption(` is
+    unknowable here, and type-keyed rules kill real chains). Support rules, each one learned from a false demotion:
+      - a call site with no guard, outside `editor/`, `modules/`, `platform/`, keeps its name reachable;
+      - a holder whose calls the scan cannot see stays reachable (absence of evidence, in the conservative direction);
+      - a spelling the dump publishes for a script to call (`script_bound`) stays reachable — the scan looks for
+        calls in C++, and this is the one caller kind it structurally cannot see;
+      - a chain that only supports itself falls as a unit;
+      - on the *direct* `GDVIRTUAL_CALL` line any `#if` still means "not in every build" (the P5-342 rule,
+        deliberately stricter); on a *caller* line only `TOOLS_ENABLED`/`EDITOR_MODULES`/`MACOS_EDITOR_BUILD`
+        withhold support. Measured, not assumed: re-running the census with "any `#if` on the caller line disqualifies"
+        gives `engine-calls-it = 546` instead of 557 and 481 instead of 489 product-reachable names. The 11 rows that
+        would be wrongly demoted are exactly the ones whose support runs through a feature switch:
+            CollisionObject2D._input_event / _mouse_enter / _mouse_exit / _mouse_shape_enter / _mouse_shape_exit
+                holder `CollisionObject2D::_input_event_call` called at scene/main/viewport.cpp:989, whose `#if` stack
+                is `!defined(PHYSICS_2D_DISABLED) || !defined(PHYSICS_3D_DISABLED)` with an inner
+                `#ifdef PHYSICS_2D_DISABLED`
+            CollisionObject3D._input_event / _mouse_enter / _mouse_exit
+                the 3D siblings of the same call sites
+            XRInterfaceExtension._pre_draw_viewport / _post_draw_viewport / _get_vrs_texture_format
+                servers/rendering/renderer_viewport.cpp:894, :932 and
+                servers/rendering/renderer_rd/effects/vrs.cpp:141, each under `#ifdef XR_DISABLED`
+        A feature switch says "this path is absent in *some* build", and the census matches names across the whole
+        tree, so treating it as "absent in every build" is a claim the rule cannot support. The asymmetry with the
+        direct-site rule is deliberate and is why the two are written separately in the code.
+      - unrecognised shapes are left in the bigger bucket: an early `if (!is_editor_hint()) return;`, or a condition
+        that spans lines, does not read as a branch we can attribute.
+  * A fourth bucket holds the result: `engine-calls-it-editor-hint-only` — compiled into every product, gated at
+    runtime by the editor flag.
+
+THE MEASURED DELTA (before → after)
+-----------------------------------
+    engine-calls-it                          560 → 557
+    engine-calls-it-editor-or-module-only    300 → 301
+    engine-calls-it-editor-hint-only           0 → 2     (new bucket)
+    bound-not-called                         254 → 254
+    denominator                             1114 → 1114
+    engine bind pairs                       1461 → 1461
+    GDVIRTUAL_CALL sites                     870 → 870
+    distinct triggerable names               764 → 764
+    distinct names reachable from a product    — → 489   (new field)
+
+The two buckets the P5-342 note pinned are unchanged in total, so nothing became triggerable that was not before: the
+analysis only ever withholds a product claim it cannot prove, it never grants one.
+
+THE THREE DEMOTED ROWS, AUDITED LINE BY LINE
+--------------------------------------------
+Container._get_allowed_size_flags_horizontal → engine-calls-it-editor-hint-only
+    site   scene/gui/container.cpp:210  (inside Container::get_allowed_size_flags_horizontal)
+    caller scene/gui/control.cpp:647    (branch opened at scene/gui/control.cpp:642)
+Container._get_allowed_size_flags_vertical  → engine-calls-it-editor-hint-only
+    site   scene/gui/container.cpp:225  (inside Container::get_allowed_size_flags_vertical)
+    caller scene/gui/control.cpp:649    (branch opened at scene/gui/control.cpp:642)
+AnimationNode._get_caption                → engine-calls-it-editor-or-module-only
+    site   scene/animation/animation_tree.cpp:274  (inside AnimationNode::get_caption)
+    callers of AnimationNode::get_caption: modules/visual_shader/editor/visual_shader_editor_plugin.cpp:1053,
+           :1061, :6614 — every one under modules/<x>/editor/, none compiled into a product.
+    This one is a new finding, not a Container fix: the engine asks for a caption, and only the visual-shader editor
+    ever asks the engine back. A script override is dead code in a game.
+
+Bare calls that would otherwise have been demoted and are not (each re-read from the tree):
+    MovieWriter._write_end   — `write_end();` at servers/movie_writer/movie_writer.cpp:254
+    AnimationNode._has_filter — `has_filter();` at scene/animation/animation_tree.cpp:186 and :450
+The first is the only caller outside the class's own file-scope helpers; without `BARE_CALL_RE` it would have read as
+"nothing a product runs". Same for `_has_filter`, whose `GDVIRTUAL_CALL` sits at animation_tree.cpp:408 inside
+`AnimationNode::has_filter()`.
+
+MENTION IS NOT ANSWER
+---------------------
+    triggerableNamedInAProbe      173   (a `_name` token appears in a probe source)
+    triggerableOverriddenInAProbe 162   (`fun _name(`/`func _name(` outside a comment)
+    productReachableOverriddenInAProbe 100
+The 11 names in `namedButNotOverriddenInAProbe` are `_clear`, `_create_gizmo`, `_get_caption`, `_get_child_by_name`,
+`_get_child_nodes`, `_get_draw_rect`, `_get_parameter_default_value`, `_has_filter`, `_is_parameter_read_only`,
+`_post_process_key_value`, `_set_blend_shape_name`. Where they come from: header comments that walk a whole family,
+recorded refusals (`Mesh._set_blend_shape_name` is named precisely to assert no script can reach it), and
+`animation_store.kt:1025-1031`, which lists seven virtuals only to ask `hasMethod()` whether the class advertises
+them. P5-342 reported a single figure (153) for the first kind; it was never a coverage number.
+
+THE GATE
+--------
+`dev.py verify-virtual-census` now pins four keys (`denominator`, the four-bucket `buckets`,
+`triggerableDistinctNames`, `productReachableDistinctNames`) and reads every demotion's evidence back out of
+`../godot`: a cited caller line must actually call the holder, a cited `hintAt` line must actually read
+`is_editor_hint()`, and a row in the runtime-flag bucket must cite a branch. Probe-side numbers are deliberately not
+pinned — answering another virtual is progress, and a pin that refuses progress gets re-pinned the first time it
+fires. Mutations, each of which must be caught (all six were, in process):
+
+    caller-not-a-call            a cited caller points at an unrelated line
+    caller-missing               a cited caller names a file that does not exist
+    flag-line-not-the-flag       the `hintAt` is swapped for the caller line (reads the getter, not the flag)
+    caller-not-the-holder        the caller list is swapped for a line that calls nothing
+    flag-bucket-without-a-branch the `hintAt` is deleted while the row stays in the flag bucket
+    split-moved                  one bucket count is edited without the rows moving
+
+Plus a refusal when no row cites the runtime flag at all, so the three new checks cannot pass by never running.
+
+FOR THE FIRST REAL RUN
+----------------------
+  1. `dev.py verify-virtual-census` end to end (needs a build) — until then this gate is only proven in process.
+  2. `ci.py --headless` on a clean copy, to see the census run against a checkout where `../godot` is the pinned tree
+     rather than a working copy somebody edited.
+  3. If the engine tree is ever re-pinned, expect `split-moved`; re-derive the four numbers by reading the new tree,
+     not by re-pinning whatever the tool prints.
+  4. The four buckets are a work list, not acceptance. 557 `engine-calls-it` rows, of which a probe answers 100 of
+     the 489 product-reachable names; the rest still need driving per `TODO.md:17`.
+  5. Which coverage report the census read: this round's numbers come from the *working tree's*
+     `logs/development/api-coverage.json`, which is the beta3 regeneration and stays uncommitted because it is build
+     output — HEAD still carries the beta2-era file, so a `git checkout` of the committed census names
+     `reportApiVersion: 4.8-beta3` while the committed report does not. P5-342 ran the split against both reports and
+     got the same denominator, the same three buckets and the same name counts, which is why this was not treated as a
+     blocker; the four-bucket split should be re-derived once after the first real `dev.py build` lands the beta3
+     report, and any difference then belongs to the report, not to the analyser.
