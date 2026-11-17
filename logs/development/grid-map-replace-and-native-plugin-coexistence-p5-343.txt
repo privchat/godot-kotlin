@@ -155,3 +155,13 @@ and does not reorder our registration;
 (iv) the editor's own rescan (:377-390) keeps our path loaded across an addon add/remove cycle.
 Building that fixture means compiling C against the pinned `gdextension_interface.h`, which is outside a code-only
 round; no stub was written here rather than shipping an unverified one.
+
+Post-commit static parse check (P5-345 round, 2026-11-17, no build)
+-------------------------------------------------------------------
+`--check-only` on `res://scene/api_probe.gd` (the pinned beta3 editor, no build) refused the round that added the
+GDExtensionManager coexistence cells: `Parse Error: There is already a variable named "gd_path" declared in this
+scope.` at :892. The new `for gd_path in gd_paths:` collided with `var gd_path: Array = …` at :673 — the same function,
+declared 219 lines earlier — and GDScript puts a `for` variable in the enclosing function scope, so it is a parse error
+rather than a shadowing warning. Because api_probe is one of the registered probes, the error would have taken the whole
+file down at load time, not just that cell, so every judgement line this round wrote was unreachable. Fixed by renaming
+the loop variable to `gd_loaded` (:892-894), which touches no expectation; re-run reports zero parse errors.

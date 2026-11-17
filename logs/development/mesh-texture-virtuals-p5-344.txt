@@ -157,8 +157,21 @@ To be measured, not claimed, on the first run
 
 Next in the same denominator: the GUI callback families the census lists with callers in every product — TextEdit
 `_handle_unicode_input`/`_backspace`/`_cut`/`_copy`/`_paste`/`_paste_primary_clipboard`
-(editor/text_edit.cpp:5195-5230), CodeEdit `_request_code_completion`/`_filter_code_completion_candidates`/
-`_confirm_code_completion` (editor/code_edit.cpp:2482/:3897/:2604), SyntaxHighlighter `_clear_highlighting_cache`/
+(scene/gui/text_edit.cpp:5195-5230), CodeEdit `_request_code_completion`/`_filter_code_completion_candidates`/
+`_confirm_code_completion` (scene/gui/code_edit.cpp:2482/:3897/:2604), SyntaxHighlighter `_clear_highlighting_cache`/
 `_update_cache` (scene/resources/syntax_highlighter.cpp:71/:83) and Container
 `_get_allowed_size_flags_horizontal`/`_vertical` (scene/gui/container.cpp:210/:225), then the
 AudioStream/AudioStreamPlayback/VideoStreamPlayback/SkeletonModifier3D/Logger/MainLoop._finalize families.
+
+Post-commit static parse check (P5-345 round, 2026-11-17, no build)
+-------------------------------------------------------------------
+`tools/Godot.app/Contents/MacOS/Godot --headless --path test-project --check-only --script
+res://scene/mesh_texture_virtuals_probe.gd` (4.8.beta3.official.c51ff06e8) refused this round's driver:
+`Parse Error: Expected expression after "+" operator.` at :91, then `Failed to load script … with error "Parse error"`.
+`_mesh_tokens` broke a format string across two lines with the `+` at the end of the first, and a line break there is
+outside any bracket, so GDScript ends the expression at the newline. The whole scene therefore could not have loaded:
+the first run would have died before printing one judgement line, and every expectation in this file would have been
+untested rather than wrong. Fixed by parenthesising the concatenation so the break sits inside `(` —
+`return ("aabb=…blend=%d " + "missing=…mi_aabb=%s") % [...]` — the string, the specifier list and all 13 arguments are
+byte-for-byte what this file documents. Re-run reports zero parse errors and zero ERROR lines. This is a syntax-only
+finding: the geometry, the surface counts and the ownership claims below are still not measured.

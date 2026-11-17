@@ -88,8 +88,8 @@ func _mesh_tokens(mesh, holder, material) -> String:
 	mesh.surface_set_material(7, material)
 	var kept = mesh.surface_get_material(0)
 	var outside = mesh.surface_get_material(3)
-	return "aabb=%s surfaces=%d faces=%d faces_pts=%s tm=%s shape=%d stored=%d kept=%d outside=%d blend=%d " +
-		"missing=%d blends=%d mi_aabb=%s" % [
+	return ("aabb=%s surfaces=%d faces=%d faces_pts=%s tm=%s shape=%d stored=%d kept=%d outside=%d blend=%d "
+			+ "missing=%d blends=%d mi_aabb=%s") % [
 			_box(mesh.get_aabb()), mesh.get_surface_count(), faces.size(), _points(faces), triangle != null,
 			-1 if shape == null else shape.get_faces().size(), _id(stored), _id(kept), _id(outside),
 			holder.find_blend_shape_by_name(&"breath"), holder.find_blend_shape_by_name(&"nope"),

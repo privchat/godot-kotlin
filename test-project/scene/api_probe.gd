@@ -889,9 +889,9 @@ func _ready() -> void:
 	if gd_manager != null:
 		gd_paths = gd_manager.call("get_loaded_extensions")
 	var gd_ours := ""
-	for gd_path in gd_paths:
-		if gd_path.ends_with("godot_kotlin.gdextension"):
-			gd_ours = gd_path
+	for gd_loaded in gd_paths:
+		if gd_loaded.ends_with("godot_kotlin.gdextension"):
+			gd_ours = gd_loaded
 	# LOAD_STATUS_ALREADY_LOADED, the dump's own integer for it (core/extension/gdextension_manager.h).
 	var already := 2
 	var gd_repeat := -1
