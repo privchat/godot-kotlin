@@ -10,10 +10,7 @@
    parity/csharp-reference/, NuGet's package folder and the dotnet CLI home. NuGet restores only from the editor's own
    GodotSharp/Tools/nupkgs (a project nuget.config with <clear/>), so nothing is fetched from the network. The Kotlin
    side runs from test-project/ with the Kotlin/Native library exactly as `dev.py check` does.
-3. Shared probes: the twenty-four GDScript drivers (lifecycle, physics_virtuals, query, game, null_slot, export_scalar,
-   export_object, method_meta, signal_meta, member_meta, container_meta, enum_meta, math_meta, bind_meta,
-   accessor_meta, cross_script, swap, ref_life, null_semantics, signal_ownership, singleton, transform, fileio,
-   threaded) are
+3. Shared probes: the GDScript drivers listed in PROBES are
    copied unchanged from test-project/scene/ except for the script paths (`res://scripts/<name>.kt` → `res://scripts/<Class>.cs`)
    and one never-executed line of probe_result.gd that names the Kotlin-only `KotlinScript` class (a GDScript parse error
    in a project without it). The criterion is the driver's own: `<PREFIX>_RESULT failures=0` and exit 0.
@@ -520,6 +517,10 @@ def prefixed(text, prefix):
     return [line for line in text.splitlines() if line.startswith(prefix)]
 
 
+def save_report(report):
+    (LOGS / "csharp-reference.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--mono-archive", type=Path, default=ZIP,
@@ -528,13 +529,15 @@ def main():
     archive = args.mono_archive.resolve()
     LOGS.mkdir(parents=True, exist_ok=True)
     WORK.mkdir(parents=True, exist_ok=True)
-    report = {"work": str(WORK), "provenance": provenance(archive)}
+    report = {"work": str(WORK), "passed": False}
+    save_report(report)
+    report["provenance"] = provenance(archive)
     binary, report["editor"] = unpack(archive, report["provenance"])
     sdk = subprocess.check_output([str(DOTNET), "--version"], text=True).strip()
     report["dotnet_sdk"] = {"path": str(DOTNET), "version": sdk}
     project, report["driver_copies"] = prepare_project(binary)
     env = dotnet_env()
-    steps = []
+    steps = report["steps"] = []
     code, out, secs = run([str(DOTNET), "build", str(project / "CSharpReference.csproj"), "-c", "Debug"],
                           LOGS / "csharp-reference-build.log", cwd=project, env=env)
     assembly = project / ".godot" / "mono" / "temp" / "bin" / "Debug" / "CSharpReference.dll"
@@ -544,8 +547,7 @@ def main():
     restored = sorted(p.name for p in (WORK / "nuget-packages").iterdir()) if (WORK / "nuget-packages").exists() else []
     report["nuget_restored_from_editor_nupkgs"] = restored
     if code != 0:
-        report["steps"] = steps
-        (LOGS / "csharp-reference.json").write_text(json.dumps(report, indent=2) + "\n")
+        save_report(report)
         raise SystemExit(f"dotnet build failed (exit {code}); see {LOGS / 'csharp-reference-build.log'}")
     code, out, secs = run([str(binary), "--headless", "--path", str(project), "--import"], LOGS / "csharp-reference-import.log",
                           env=env, timeout=600)
@@ -558,11 +560,14 @@ def main():
         angle = "handle_crash" in out and "ScopedGlobalMutexLock" in out
         steps[-1]["known_engine_exit_crash"] = angle
         if not angle:
+            save_report(report)
             raise SystemExit(f"import failed (exit {code}) without the known exit-crash signature; see csharp-reference-import.log")
         code, _, secs = run([str(binary), "--headless", "--path", str(project), "--import"], LOGS / "csharp-reference-import-2.log",
                             env=env, timeout=600)
         steps.append({"step": "godot --headless --import (second run)", "exit": code, "seconds": secs})
-    report["steps"] = steps
+    save_report(report)
+    if steps[-1]["exit"] != 0:
+        raise SystemExit("Godot .NET import retry failed; see csharp-reference-import-2.log")
     sys.path.insert(0, str(ROOT))
     import dev  # the Kotlin side, exactly as dev.py check runs it
     probes = []
@@ -571,27 +576,38 @@ def main():
         cs_code, cs_out, cs_secs = run([str(binary), "--headless", "--path", str(project), "--quit-after", str(quit_after),
                                         f"res://scene/{scene}.tscn"], cs_log, env=env, timeout=300)
         kotlin_error = None
+        kt_log = LOGS / f"{kotlin_log}.log"
+        kt_log.unlink(missing_ok=True)
         try:
             dev.run_scene(scene, kotlin_log, expected=f"{prefix.rstrip('_')}_RESULT failures=0",
                           quit_after=quit_after)
         except Exception as error:  # recorded, not hidden: the comparison still reads the log the run left
             kotlin_error = str(error)
-        kt_out = (LOGS / f"{kotlin_log}.log").read_text()
+        kt_out = kt_log.read_text() if kt_log.is_file() else ""
         cs_lines, kt_lines = prefixed(cs_out, prefix), prefixed(kt_out, prefix)
         result_line = next((l for l in cs_lines if "_RESULT failures=" in l), None)
         same = [l for l in cs_lines if l in kt_lines]
         only_cs = [l for l in cs_lines if l not in kt_lines]
         only_kt = [l for l in kt_lines if l not in cs_lines]
         engine_errors = [l for l in cs_out.splitlines() if l.startswith(("ERROR:", "SCRIPT ERROR:", "USER ERROR:"))]
-        probes.append({"scene": scene, "csharp_exit": cs_code, "csharp_seconds": cs_secs, "csharp_result": result_line,
+        # For audio, allow the managed/native lifetime difference and require all other observations to agree.
+        comparison_passed = True
+        if scene == "audio_stream_virtuals_probe":
+            release_marker = "AUDIO_STREAM_VIRTUALS_RELEASE immediate="
+            shared_cs = [line for line in cs_lines if not line.startswith(release_marker)]
+            shared_kt = [line for line in kt_lines if not line.startswith(release_marker)]
+            callback_marker = "AUDIO_STREAM_VIRTUALS_CALLBACKS starts=1 stops=1 seeks=1"
+            comparison_passed = (shared_cs == shared_kt and shared_cs.count(callback_marker) == 1
+                                 and not dev.engine_diagnostic_lines(cs_out))
+        probes.append({"scene": scene, "comparison_passed": comparison_passed, "csharp_exit": cs_code, "csharp_seconds": cs_secs, "csharp_result": result_line,
                        "csharp_passed": cs_code == 0 and result_line is not None and result_line.endswith("failures=0"),
                        "kotlin_error": kotlin_error, "kotlin_passed": kotlin_error is None,
                        "same_lines": same, "csharp_only_lines": only_cs, "kotlin_only_lines": only_kt,
                        "csharp_engine_error_lines": engine_errors, "csharp_log": str(cs_log.relative_to(ROOT))})
     report["probes"] = probes
-    report["passed"] = all(p["csharp_passed"] and p["kotlin_passed"] for p in probes) and \
+    report["passed"] = all(p["csharp_passed"] and p["kotlin_passed"] and p["comparison_passed"] for p in probes) and \
         all(s["exit"] == 0 or s.get("known_engine_exit_crash") for s in steps) and steps[-1]["exit"] == 0
-    (LOGS / "csharp-reference.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n")
+    save_report(report)
     for p in probes:
         print(f"{p['scene']}: C# exit {p['csharp_exit']} {p['csharp_result']} | Kotlin {'passed' if p['kotlin_passed'] else p['kotlin_error']} | "
               f"same {len(p['same_lines'])}, C#-only {len(p['csharp_only_lines'])}, Kotlin-only {len(p['kotlin_only_lines'])}")

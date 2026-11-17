@@ -63,7 +63,9 @@ def main():
         results["window_checks_skipped"] = True
     if args.mono_archive is not None:
         steps = [*steps, ["parity/csharp_reference.py", "--mono-archive", str(args.mono_archive.resolve())]]
-    ok = True
+    result_file = logs / "ci-results.json"
+    results.update(passed=False, state="running", planned_steps=len(steps))
+    result_file.write_text(json.dumps(results, indent=2) + "\n")
     for step in steps:
         command = [sys.executable] + [part.replace("{tools}", args.tools) for part in step]
         name = "ci-csharp-reference" if step[0] == "parity/csharp_reference.py" else (
@@ -74,11 +76,12 @@ def main():
         results["steps"].append({"command": " ".join(step), "exit": code, "seconds": round(time.time() - started),
                                  "log": f"logs/development/{name}.log"})
         print(f"{' '.join(step)}: exit {code} ({round(time.time() - started)} s)", flush=True)
+        result_file.write_text(json.dumps(results, indent=2) + "\n")
         if code != 0:
-            ok = False
             break
-    results["passed"] = ok and len(results["steps"]) == len(steps)
-    (logs / "ci-results.json").write_text(json.dumps(results, indent=2) + "\n")
+    results["passed"] = len(results["steps"]) == len(steps) and all(step["exit"] == 0 for step in results["steps"])
+    results["state"] = "finished"
+    result_file.write_text(json.dumps(results, indent=2) + "\n")
     print("CI_RESULT", "passed" if results["passed"] else "failed")
     return 0 if results["passed"] else 1
 
