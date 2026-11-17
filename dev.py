@@ -489,6 +489,23 @@ def reset_editor_session():
         layout.write_text("".join(kept))
 
 
+def verify_main_loop_virtuals():
+    # --script lets Godot instantiate the Kotlin MainLoop base, and --quit-after bounds a broken _process.
+    name = "main-loop-virtuals"
+    output = execute([str(ENGINE), "--headless", "--path", str(PROJECT), "--quit-after", "20",
+                      "--script", "res://scripts/kotlin_probe_main_loop.kt"], name)
+    actual = [line.strip() for line in output.splitlines() if line.startswith("KOTLIN_MAIN_LOOP ")]
+    expected = [
+        "KOTLIN_MAIN_LOOP initialized",
+        "KOTLIN_MAIN_LOOP process frame=1 initialized=true",
+        "KOTLIN_MAIN_LOOP process frame=2 initialized=true",
+        "KOTLIN_MAIN_LOOP finalized frames=2 initialized=true",
+    ]
+    if actual != expected or re.search(r"(?m)^\s*(?:SCRIPT |USER )?ERROR:", output):
+        raise RuntimeError(f"{name}: unexpected lifecycle trace {actual}; see {LOGS / (name + '.log')}")
+    print(f"{name}: passed")
+
+
 def run_scene(scene, name, *, manual=False, expected=None, extra_env=None, residue=None, error_lines=None,
               quit_after=600):
     env = os.environ.copy()
@@ -11441,6 +11458,7 @@ def main():
         run_scene("animation_node_walk_probe", "animation-node-walk-probe", expected="ANIMATION_NODE_WALK_RESULT failures=0", error_lines=0)
         run_scene("logger_virtuals_probe", "logger-virtuals-probe", expected="LOGGER_VIRTUALS_RESULT failures=0", error_lines=0)
         run_scene("video_stream_virtuals_probe", "video-stream-virtuals-probe", expected="VIDEO_STREAM_VIRTUALS_RESULT failures=0", error_lines=0)
+        verify_main_loop_virtuals()
         # P5-160 (matrix 1.15): StyleBox drawing, RichTextEffect per glyph, cursor shape, SubViewportContainer gating,
         # an AnimationRootNode processed by an AnimationTree — each through its engine caller.
         run_scene("extension_virtuals_probe", "extension-virtuals-probe", expected="EXTENSION_RESULT failures=0", error_lines=153)
