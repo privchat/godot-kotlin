@@ -12,7 +12,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 EXTENSION = "res://addons/godot-kotlin/godot_kotlin.gdextension"
-EXPECTED_VERSION = "4.8.beta3.official.c51ff06e"
+EXPECTED_VERSION = "4.8.beta3.official.c51ff06e8"
 SHELL_MARKER = "P5_220_SHELL_MARKER"
 FILE_SHELL_MARKER = "P5_264_FILE_SHELL_MARKER"
 FILTER_MARKER = "P5_220_FILTER_MARKER"
@@ -296,12 +296,33 @@ func _large_indexed_buffer_probe(adapter: KotlinGitStatus) -> bool:
 			var row := 2999 + index
 			adjacent_ok = adjacent_ok and hunk.get("old_start") == row and hunk.get("new_start") == row
 			adjacent_ok = adjacent_ok and hunk.get("old_lines") == 1 and hunk.get("new_lines") == 1
-	var broad: Dictionary = adapter.indexed_buffer_diff(path, "replacement\n".repeat(3000))
-	var refused: bool = broad.get("ok") == false and broad.get("hunks") == []
+	# Preserve both matching edges, then show every old and new line in the dense window.
+	var revised := "line 1\n" + "replacement\n".repeat(2998) + "line 3000\n"
+	var broad: Dictionary = adapter.indexed_buffer_diff(path, revised)
+	var broad_hunks: Array = broad.get("hunks", [])
+	var dense_ok: bool = broad.get("ok") == true and broad_hunks.size() == 1
+	if dense_ok:
+		var hunk: Dictionary = broad_hunks[0]
+		var rows: Array = hunk.get("diff_lines", [])
+		dense_ok = hunk.get("old_start") == 2 and hunk.get("new_start") == 2 \
+			and hunk.get("old_lines") == 2998 and hunk.get("new_lines") == 2998 and rows.size() == 5996
+		if dense_ok:
+			for index in range(2998):
+				var line := index + 2
+				dense_ok = rows[index] == {
+					"old_line_no": line, "new_line_no": -1, "content": "line %d" % line, "status": "-",
+				} and rows[index + 2998] == {
+					"old_line_no": -1, "new_line_no": line, "content": "replacement", "status": "+",
+				}
+				if not dense_ok:
+					break
+	var oversized: Dictionary = adapter.indexed_buffer_diff(path, "replacement\n".repeat(6000))
+	var refused: bool = oversized.get("ok") == false and oversized.get("hunks") == []
 	var disk_unchanged := FileAccess.get_file_as_string("res://" + path) == saved
-	var ok: bool = local_edit and eof and sparse_ok and adjacent_ok and refused and disk_unchanged and changed == typed
-	print("VCS_LARGE_BUFFER_DIFF local_edit=", local_edit, " eof=", eof, " sparse=", sparse_ok, " adjacent=", adjacent_ok, " refused=", refused,
-		" disk_unchanged=", disk_unchanged, " identical_dispatch=", changed == typed, " ok=", ok)
+	var ok: bool = local_edit and eof and sparse_ok and adjacent_ok and dense_ok and refused and disk_unchanged and changed == typed
+	print("VCS_LARGE_BUFFER_DIFF local_edit=", local_edit, " eof=", eof, " sparse=", sparse_ok, " adjacent=", adjacent_ok,
+		" dense=", dense_ok, " refused=", refused, " disk_unchanged=", disk_unchanged,
+		" identical_dispatch=", changed == typed, " ok=", ok)
 	return ok
 
 func _local_actions() -> bool:
@@ -1647,7 +1668,7 @@ def main() -> int:
         worktree_discard = verify_worktree_discard(engine, scratch, args.extension_dir)
         rename_budget_history = verify_rename_budget_history(engine, scratch, args.extension_dir)
     positive_buffer = "VCS_BUFFER_DIFF positive=true identical_dispatch=true rows=true clean=true refused=true disk_unchanged=true ok=true"
-    large_buffer = ("VCS_LARGE_BUFFER_DIFF local_edit=true eof=true sparse=true adjacent=true refused=true "
+    large_buffer = ("VCS_LARGE_BUFFER_DIFF local_edit=true eof=true sparse=true adjacent=true dense=true refused=true "
                     "disk_unchanged=true identical_dispatch=true ok=true")
     negative_buffer = positive_buffer.replace("positive=true", "positive=false")
     refusal_markers = ("VCS_EDITOR positive=false", negative_buffer, "KotlinGitStatus refused initialization",
@@ -1701,6 +1722,7 @@ def main() -> int:
         "commit_panel_eof_newline_verified": True,
         "large_indexed_buffer_window_verified": True,
         "sparse_indexed_buffer_diff_verified": True,
+        "dense_indexed_buffer_replacement_verified": True,
         "untracked_preview": untracked_preview,
         "untracked_control_name": untracked_control_name,
         "selected_untracked": selected_untracked,

@@ -168,7 +168,18 @@ internal fun gitBufferDiff(before: String, after: String): List<CValue>? {
     val stride = new.size + 1
     val cells = (old.size + 1L) * stride
     val lengths = if (cells <= maxCells) IntArray(cells.toInt()) else null
-    val matches = if (lengths == null) boundedBufferMatches(old, new, maxCells) ?: return null else null
+    val matches = if (lengths == null) boundedBufferMatches(old, new, maxCells) else null
+    if (lengths == null && matches == null) {
+        // The editor can still display an exact replacement of the unmatched window. Cap its
+        // number of rows independently of the text-size limit to bound Godot Variant allocations.
+        val rowCount = old.size + new.size
+        if (rowCount > 8192) return null
+        val replacement = ArrayList<CValue>(rowCount)
+        old.forEachIndexed { index, line -> replacement.add(gitLine(leading + index + 1, -1, line, '-')) }
+        new.forEachIndexed { index, line -> replacement.add(gitLine(-1, leading + index + 1, line, '+')) }
+        return listOf(GitHunk(leading + if (old.isEmpty()) 0 else 1, leading + if (new.isEmpty()) 0 else 1,
+            old.size, new.size, replacement).value())
+    }
     if (lengths != null) {
         for (i in old.indices.reversed()) for (j in new.indices.reversed()) {
             val offset = i * stride + j

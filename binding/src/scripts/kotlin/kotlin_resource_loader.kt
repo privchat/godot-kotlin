@@ -16,7 +16,9 @@ import godot.api.asResource
 import godot.scripting.Godot
 import godot.scripting.PackedStringArray
 import godot.scripting.StringName
+import godot.scripting.Tool
 
+@Tool
 class KotlinResourceLoader : ResourceFormatLoader() {
     var accept = true
     var recognizePathCalls = 0L

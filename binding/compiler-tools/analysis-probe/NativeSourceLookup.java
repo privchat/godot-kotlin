@@ -65,7 +65,8 @@ public final class NativeSourceLookup {
         if (qualified != null && !(qualified instanceof KtDotQualifiedExpression)) return "";
         var arguments = call.getValueArguments();
         if (arguments.stream().anyMatch(argument -> !isLiteral(argument.getArgumentExpression())
-                && !(argument.getArgumentExpression() instanceof KtNameReferenceExpression))) return "";
+                && !(argument.getArgumentExpression() instanceof KtNameReferenceExpression)
+                && !(argument.getArgumentExpression() instanceof KtCallExpression))) return "";
         return AnalyzeKt.analyze(file, session -> {
             var resolved = session.resolveCall(call);
             if (resolved == null || !(resolved.getSignature().getSymbol() instanceof KaNamedFunctionSymbol symbol)
@@ -148,7 +149,7 @@ public final class NativeSourceLookup {
             if (parameter == null) return false;
             var symbol = parameter.getSymbol();
             boolean spread = argument.getSpreadElement() != null;
-            if (label != null && (spread || !label.getAsName().equals(symbol.getName()))) return false;
+            if (label != null && !label.getAsName().equals(symbol.getName())) return false;
             boolean arrayArgument = symbol.isVararg() && (spread || label != null);
             if (spread && !arrayArgument) return false;
             if (arrayArgument && mapping.values().stream().filter(mapped -> mapped.getSymbol().equals(symbol)).count() != 1) {
@@ -189,7 +190,7 @@ public final class NativeSourceLookup {
             }
             if (!isLiteral(literal) || !matchesLiteralType(session, variable.getReturnType(), literal)) return false;
         } else if (arrayArgument) {
-            return false;
+            return expression instanceof KtCallExpression factory && matchesArrayFactory(session, parameter, factory);
         }
         var expressionType = session.getExpressionType(expression);
         // A positional vararg signature exposes the element type.
@@ -198,12 +199,57 @@ public final class NativeSourceLookup {
                 && session.semanticallyEquals(expressionType, parameterType, KaSubtypingErrorTypePolicy.STRICT);
     }
 
+    /** Prove direct stdlib factories without allowing arbitrary computed arguments into the standalone resolver. */
+    private static boolean matchesArrayFactory(KaSession session, KaVariableSignature<KaValueParameterSymbol> parameter,
+                                               KtCallExpression factory) {
+        var arguments = factory.getValueArguments();
+        if (arguments.isEmpty() || arguments.size() > ARGUMENT_CEILING || !factory.getLambdaArguments().isEmpty()
+                || !factory.getTypeArguments().isEmpty()) return false;
+
+        var elementType = parameter.getReturnType();
+        if (session.isNullable(elementType)) return false;
+        var expectedName = arrayFactoryName(session, elementType);
+        if (expectedName == null) return false;
+        var call = session.resolveCall(factory);
+        if (call == null || !(call.getSignature().getSymbol() instanceof KaNamedFunctionSymbol symbol)
+                || symbol.getCallableId() == null || symbol.getPsi() != null
+                || !symbol.getCallableId().asSingleFqName().asString().equals(expectedName)) return false;
+
+        var expectedArray = session.getVarargArrayType(parameter.getSymbol());
+        var actualArray = session.getExpressionType(factory);
+        var strict = KaSubtypingErrorTypePolicy.STRICT;
+        if (expectedArray == null || actualArray == null || session.isNullable(expectedArray)
+                || !session.semanticallyEquals(expectedArray, actualArray, strict)) return false;
+        var mapping = call.getValueArgumentMapping();
+        if (mapping.size() != arguments.size()) return false;
+        for (var argument : arguments) {
+            var expression = argument.getArgumentExpression();
+            if (argument.getArgumentName() != null || argument.getSpreadElement() != null || !isLiteral(expression)
+                    || !mapping.containsKey(expression)) return false;
+            var type = session.getExpressionType(expression);
+            if (!matchesLiteralType(session, type, expression) || !session.semanticallyEquals(type, elementType, strict)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static String arrayFactoryName(KaSession session, KaType type) {
+        if (session.isStringType(type)) return "kotlin.arrayOf";
+        if (session.isBooleanType(type)) return "kotlin.booleanArrayOf";
+        if (session.isCharType(type)) return "kotlin.charArrayOf";
+        if (session.isByteType(type)) return "kotlin.byteArrayOf";
+        if (session.isShortType(type)) return "kotlin.shortArrayOf";
+        if (session.isIntType(type)) return "kotlin.intArrayOf";
+        if (session.isLongType(type)) return "kotlin.longArrayOf";
+        if (session.isFloatType(type)) return "kotlin.floatArrayOf";
+        if (session.isDoubleType(type)) return "kotlin.doubleArrayOf";
+        return null;
+    }
+
     /** Element types whose array the worker names exactly: the primitive arrays and a non-null `String`. */
     private static boolean isPrimitiveArrayElementType(KaSession session, KaType type) {
-        return session.isStringType(type) || session.isBooleanType(type) || session.isCharType(type)
-                || session.isByteType(type) || session.isShortType(type)
-                || session.isIntType(type) || session.isLongType(type)
-                || session.isFloatType(type) || session.isDoubleType(type);
+        return arrayFactoryName(session, type) != null;
     }
 
     private static boolean matchesLiteralType(KaSession session, KaType type, KtExpression literal) {

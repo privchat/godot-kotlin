@@ -6,6 +6,8 @@ var failures := 0
 func _enter_tree() -> void:
 	if OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "1":
 		call_deferred("_verify")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kresourceuid":
+		call_deferred("_verify_resource_uid")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "tool":
 		call_deferred("_verify_tool")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "workflow_a":
@@ -362,6 +364,34 @@ func _workflow_done(phase: String) -> void:
 
 # P1-9: `@Tool` — scene/tool_preview.tscn's node carries a real Kotlin instance in the editor, its lifecycle ran
 # once, the scene's saved value reached it, and an Inspector-style write lands on the instance (not a placeholder).
+func _verify_resource_uid() -> void:
+	var script := load("res://scripts/kotlin_resource_loader.kt") as Script
+	_check(script != null and script.is_tool(), "load editor-capable resource loader")
+	if script != null:
+		var loader := ResourceFormatLoader.new()
+		loader.set_script(script)
+		_check(loader.has_method(&"_get_resource_uid"), "resource UID override attached")
+		var path := "res://p5306_editor_uid_fixture.kres"
+		var weak := weakref(loader)
+		var before := ResourceLoader.get_resource_uid(path)
+		ResourceLoader.add_resource_format_loader(loader, true)
+		var accepted := ResourceLoader.get_resource_uid(path)
+		loader.call("kotlin_set_accept", false)
+		var declined := ResourceLoader.get_resource_uid(path)
+		ResourceLoader.remove_resource_format_loader(loader)
+		var state_before := str(loader.call("kotlin_state"))
+		var after := ResourceLoader.get_resource_uid(path)
+		var state_after := str(loader.call("kotlin_state"))
+		loader = null
+		_check(before == -1 and accepted == 424242 and declined == -1 and after == -1,
+			"resource UID dispatch: %d/%d/%d/%d" % [before, accepted, declined, after])
+		_check(state_before.contains("resource_uid=2 ") and state_before == state_after,
+			"UID dispatch count or removal: " + state_after)
+		_check(weak.get_ref() == null, "unregistered resource loader was released")
+	print("EDITOR_RESOURCE_UID_RESULT failures=", failures)
+	get_tree().quit(1 if failures else 0)
+
+
 func _verify_tool() -> void:
 	# P5-159 — wait for the scene the command line names to be open, not a fixed 10 frames: on the editor's first scan
 	# after new files land the scene opens later (measured: the fixed wait failed with "no edited scene").
@@ -6492,6 +6522,8 @@ func _kotlin_analysis_cross_lookup(argument_mode := "", array_element := "Int", 
 			witnesses.append(source.replace("(" + positional + ")", "(7" + ", 7".repeat(16) + ")"))
 		if vararg_arrays:
 			witnesses.append(source.replace("val items = " + array_initializer, "val items: " + array_type + " = \"invalid\""))
+			witnesses.append(source.replace("(*items)", "(values = " + array_initializer + ")"))
+			witnesses.append(source.replace("(*items)", "(values = *" + array_initializer + ")"))
 		if default_arguments:
 			witnesses.append(source.replace("(" + positional + ")", "()"))
 		if character_literals:
@@ -6670,7 +6702,8 @@ func _kotlin_analysis_cross_lookup(argument_mode := "", array_element := "Int", 
 				marker = "KOTLIN_ANALYSIS_VARARG_" + array_element.to_upper() + "_ARRAY_LOOKUP"
 			print(marker, " spread_overlay=", overlay_jump, " named_tail_indexed=", indexed_jump,
 				" typed_named_overlay=", wide_controls[0], " mutable_fallback=", wide_controls[1],
-				" expression_fallback=", wide_controls[2], " invalid_initializer_fallback=", wide_controls[3],
+				" direct_spread=", wide_controls[2], " invalid_initializer_fallback=", wide_controls[3],
+				" direct_named=", wide_controls[4], " direct_named_spread=", wide_controls[5],
 				" wrong_name_refused=", wrong_refused)
 		elif vararg_wide:
 			print("KOTLIN_ANALYSIS_VARARG_WIDE_LOOKUP positional_overlay=", overlay_jump, " named_tail_indexed=", indexed_jump,

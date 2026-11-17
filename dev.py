@@ -9403,6 +9403,13 @@ def verify_editor():
         raise RuntimeError(f"Editor tool-script exit ledger is {exit_ledger[-1] if exit_ledger else None}, expected one "
                            f"instance created, one freed, none alive; see logs/development/editor-tool.log")
     print("Editor tool script: passed")
+    env["GODOT_KOTLIN_EDITOR_PROBE"] = "kresourceuid"
+    output = execute([str(ENGINE), "--headless", "--editor", "--path", str(PROJECT),
+                      "--quit-after", "600", "res://scene/preview.tscn"],
+                     "editor-resource-uid", env=env, timeout=120)
+    if "EDITOR_RESOURCE_UID_RESULT failures=0" not in output or engine_diagnostic_lines(output):
+        raise RuntimeError("Editor resource UID acceptance failed; see logs/development/editor-resource-uid.log")
+    print("Editor resource UID: passed")
 
 
 # --------------------------------------------------------------------------- B6a: the exported product

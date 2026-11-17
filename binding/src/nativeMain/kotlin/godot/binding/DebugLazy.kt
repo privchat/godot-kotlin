@@ -10,11 +10,15 @@ import kotlin.native.ref.WeakReference
  * `val x by godot.binding.DebugLazy.track(this, "x", lazy { … })` (same-line insertions, line numbers unchanged), so
  * the `Lazy` object stays reachable from outside the class. [peek] answers its value once something initialized it
  * and a marker otherwise — reading the field itself from a breakpoint would run the initializer, a side effect a
- * debugger must not cause. Owners are held weakly, so a freed script object takes its entries with it.
+ * debugger must not cause. The owner and delegate are both weakly held: a lazy initializer or cached value
+ * can capture its owner, and the registry must not keep that cycle alive.
  */
 @OptIn(ExperimentalNativeApi::class)
 object DebugLazy {
-    private class Entry(val owner: WeakReference<Any>, val name: String, val delegate: Lazy<*>)
+    private class Entry(owner: Any, val name: String, delegate: Lazy<*>) {
+        val owner = WeakReference(owner)
+        val delegate = WeakReference(delegate)
+    }
 
     private val entries = ArrayList<Entry>()
 
@@ -23,15 +27,19 @@ object DebugLazy {
 
     fun <T> track(owner: Any, name: String, delegate: Lazy<T>): Lazy<T> {
         withBindingLock {
-            entries.removeAll { it.owner.value == null }
-            entries.add(Entry(WeakReference(owner), name, delegate))
+            entries.removeAll {
+                val registeredOwner = it.owner.value
+                registeredOwner == null || it.delegate.value == null || (registeredOwner === owner && it.name == name)
+            }
+            entries.add(Entry(owner, name, delegate))
         }
         return delegate
     }
 
     fun peek(owner: Any, name: String): Any? {
-        val delegate = withBindingLock { entries.firstOrNull { it.owner.value === owner && it.name == name }?.delegate }
-            ?: return NOT_INITIALIZED
+        val delegate = withBindingLock {
+            entries.firstOrNull { it.owner.value === owner && it.name == name }?.delegate?.value
+        } ?: return NOT_INITIALIZED
         return if (delegate.isInitialized()) delegate.value else NOT_INITIALIZED
     }
 }
