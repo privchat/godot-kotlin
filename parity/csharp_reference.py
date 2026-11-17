@@ -22,6 +22,7 @@
 
 Writes logs/development/csharp-reference.json and the per-run logs next to it.
 """
+import argparse
 import hashlib
 import json
 import os
@@ -73,6 +74,8 @@ SCRIPTS = {
     "input_store": "InputStore",
     "animation_store": "AnimationStore",
     "physics_store": "PhysicsStore",
+    "kotlin_probe_audio_stream": "KotlinProbeAudioStream",
+    "kotlin_probe_audio_playback": "KotlinProbeAudioPlayback",
 }
 # driver scene, Kotlin log name, printed-line prefix, quit-after frames (the values dev.py check uses)
 PROBES = [
@@ -407,6 +410,7 @@ PROBES = [
     # readable, CharacterBody2D/3D move_and_slide details, the body property accessors and PhysicsMaterial
     # friction/bounce, over the engine's real physics step in both languages.
     ("physics_probe", "physics-probe", "PHYS_", 600),
+    ("audio_stream_virtuals_probe", "audio-stream-virtuals-probe", "AUDIO_STREAM_VIRTUALS_", 600),
 ]
 EXTRA_SCENES = ["room_a.tscn", "room_b.tscn"]
 
@@ -427,20 +431,20 @@ def run(command, log, *, cwd=None, env=None, timeout=900):
     return result.returncode, result.stdout, round(time.time() - started, 1)
 
 
-def provenance():
+def provenance(archive):
     release = json.loads(RELEASE.read_text())
     asset = next(a for a in release["assets"] if a["name"] == ZIP.name)
-    actual = sha256(ZIP)
+    actual = sha256(archive)
     record = {"asset": ZIP.name, "release": release["html_url"], "release_published_at": release["published_at"],
               "uploader": asset["uploader"]["login"], "published_size": asset["size"], "published_digest": asset["digest"],
-              "local_size": ZIP.stat().st_size, "local_sha256": actual, "download_url": asset["browser_download_url"]}
+              "local_size": archive.stat().st_size, "local_sha256": actual, "download_url": asset["browser_download_url"]}
     record["matches"] = asset["digest"] == "sha256:" + actual and asset["size"] == ZIP.stat().st_size
     if not record["matches"]:
         raise SystemExit(f"provenance: {ZIP.name} does not match the published digest: {record}")
     return record
 
 
-def unpack(record):
+def unpack(archive, record):
     editor_dir = WORK / "editor"
     marker = editor_dir / "SOURCE_SHA256"
     app = editor_dir / "Godot_mono.app"
@@ -449,14 +453,20 @@ def unpack(record):
             shutil.rmtree(editor_dir)
         editor_dir.mkdir(parents=True)
         # `ditto -x -k` keeps the bundle's symlinks, permissions and code signature as Finder would.
-        subprocess.run(["ditto", "-x", "-k", str(ZIP), str(editor_dir)], check=True)
+        subprocess.run(["ditto", "-x", "-k", str(archive), str(editor_dir)], check=True)
         marker.write_text(record["local_sha256"] + "\n")
     code, out, _ = run(["codesign", "--verify", "--deep", "--strict", "--verbose=2", str(app)], LOGS / "csharp-reference-codesign.log")
+    if code != 0:
+        raise SystemExit("Godot .NET codesign check failed; see csharp-reference-codesign.log")
     signer = subprocess.run(["codesign", "-dv", "--verbose=2", str(app)], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True).stdout
     authority = [line.split("=", 1)[1] for line in signer.splitlines() if line.startswith("Authority=")]
     team = next((line.split("=", 1)[1] for line in signer.splitlines() if line.startswith("TeamIdentifier=")), "")
     binary = app / "Contents" / "MacOS" / "Godot"
-    version = subprocess.run([str(binary), "--version"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True).stdout.strip().splitlines()[-1]
+    lock = json.loads((ROOT / "tools.lock.json").read_text())
+    expected_version = lock["godot_release"].replace("-", ".") + ".mono.official." + lock["engine_commit"][:9]
+    version = subprocess.check_output([str(binary), "--headless", "--version"], text=True).strip()
+    if version != expected_version:
+        raise SystemExit(f"Expected {expected_version}, got {version!r}")
     return binary, {"codesign_verify_exit": code, "authority": authority, "team": team, "version": version,
                     "binary_sha256": sha256(binary)}
 
@@ -511,11 +521,16 @@ def prefixed(text, prefix):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--mono-archive", type=Path, default=ZIP,
+                        help="local copy of the official Godot .NET archive")
+    args = parser.parse_args()
+    archive = args.mono_archive.resolve()
     LOGS.mkdir(parents=True, exist_ok=True)
     WORK.mkdir(parents=True, exist_ok=True)
-    report = {"work": str(WORK), "provenance": provenance()}
-    binary, report["editor"] = unpack(report["provenance"])
-    sdk = subprocess.run([str(DOTNET), "--version"], stdout=subprocess.PIPE, text=True).stdout.strip()
+    report = {"work": str(WORK), "provenance": provenance(archive)}
+    binary, report["editor"] = unpack(archive, report["provenance"])
+    sdk = subprocess.check_output([str(DOTNET), "--version"], text=True).strip()
     report["dotnet_sdk"] = {"path": str(DOTNET), "version": sdk}
     project, report["driver_copies"] = prepare_project(binary)
     env = dotnet_env()

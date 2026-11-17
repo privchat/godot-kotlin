@@ -3875,7 +3875,7 @@ def verify_generator():
 GENERATED_API = BINDING / "build/generated/godotApi"
 COVERAGE_REPORT = LOGS / "api-coverage.json"
 VIRTUAL_CENSUS = LOGS / "api-virtual-census.json"
-ENGINE_SOURCE = ROOT.parent / "godot"
+ENGINE_SOURCE = Path(os.environ.get("GODOT_KOTLIN_ENGINE_SOURCE", ROOT.parent / "godot")).resolve()
 # The split `parity/api_virtual_census.py` computes for the pinned dump. A move here means the engine changed what it
 # asks a script to override, so the work list behind matrix 1.x/5.x has to be re-derived — not silently re-pinned.
 # Both name counts are derived from the engine tree alone: `triggerableDistinctNames` is every name with a call site,
@@ -5626,7 +5626,8 @@ def verify_virtual_census():
     file:line does not actually contain `GDVIRTUAL_CALL(<name>` is a fabrication, not evidence. The negatives mutate a
     loaded copy in memory, so they prove those branches run rather than passing on a self-consistent file.
     """
-    execute([sys.executable, "parity/api_virtual_census.py", "--write"], "virtual-census", timeout=900)
+    execute([sys.executable, "parity/api_virtual_census.py", "--engine", str(ENGINE_SOURCE), "--write"],
+            "virtual-census", timeout=900)
     census = json.loads(VIRTUAL_CENSUS.read_text())
     problems = virtual_census_problems(census)
     if problems:

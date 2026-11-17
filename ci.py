@@ -10,6 +10,7 @@ Linux/Windows pipelines need host assets this list does not install (see tools.l
 """
 import argparse
 import json
+import os
 import subprocess
 import sys
 import time
@@ -34,24 +35,39 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--tools", required=True, help="directory holding the pinned archives")
     parser.add_argument("--headless", action="store_true", help="run only non-window acceptance")
+    parser.add_argument("--engine-source", type=Path, default=ROOT.parent / "godot",
+                        help="checkout of the Godot commit pinned by tools.lock.json")
+    parser.add_argument("--mono-archive", type=Path,
+                        help="also run the shared C# comparison using this official Godot .NET archive")
     args = parser.parse_args()
+    if args.mono_archive is not None and not args.mono_archive.is_file():
+        parser.error(f"Godot .NET archive not found: {args.mono_archive}")
+    source = args.engine_source.resolve()
+    lock = json.loads((ROOT / "tools.lock.json").read_text())
+    source_head = subprocess.run(["git", "-C", str(source), "rev-parse", "HEAD"],
+                                 capture_output=True, text=True)
+    if source_head.returncode or source_head.stdout.strip() != lock["engine_commit"]:
+        parser.error(f"check out Godot {lock['engine_commit']} at {source}, or supply --engine-source")
     logs = ROOT / "logs/development"
     logs.mkdir(parents=True, exist_ok=True)
     # A clean checkout downloads Gradle and the Kotlin/Native toolchain on its first build.
-    import os
+    os.environ["GODOT_KOTLIN_ENGINE_SOURCE"] = str(source)
     os.environ.setdefault("GODOT_KOTLIN_BUILD_TIMEOUT", "7200")
     head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
     steps = STEPS
-    results = {"commit": head, "steps": []}
+    results = {"commit": head, "engine_commit": lock["engine_commit"], "steps": []}
     if args.headless:
         steps = [step + ["--headless"] if step in (["dev.py", "check"], ["demo.py", "check"]) else step
                  for step in STEPS if step != ["dev.py", "verify-macos-app"]]
         results["mode"] = "headless"
         results["window_checks_skipped"] = True
+    if args.mono_archive is not None:
+        steps = [*steps, ["parity/csharp_reference.py", "--mono-archive", str(args.mono_archive.resolve())]]
     ok = True
     for step in steps:
         command = [sys.executable] + [part.replace("{tools}", args.tools) for part in step]
-        name = "ci-" + "-".join(step[:2]).replace(".py", "")
+        name = "ci-csharp-reference" if step[0] == "parity/csharp_reference.py" else (
+            "ci-" + "-".join(step[:2]).replace(".py", ""))
         started = time.time()
         with open(logs / (name + ".log"), "w") as out:
             code = subprocess.run(command, cwd=ROOT, stdout=out, stderr=subprocess.STDOUT).returncode

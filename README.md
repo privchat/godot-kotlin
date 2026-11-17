@@ -34,7 +34,7 @@ python3 android_emulator.py check
 python3 android_emulator.py probes
 ```
 
-使用电脑时可运行 `python3 ci.py --headless --tools <归档目录>`。该模式保留源码探针、无头编辑器、LLDB、Debug/Release 导出和产物内探针，并在报告中标明跳过窗口验收。验证发布包可用 `python3 release.py verify --headless --tools <归档目录>`。
+使用电脑时可运行 `python3 ci.py --headless --tools <归档目录>`。该模式保留源码探针、无头编辑器、LLDB、Debug/Release 导出和产物内探针，并在报告中标明跳过窗口验收。虚方法普查需要工具锁指定的 Godot 源码。默认读取项目同级的 godot 目录，也可用 --engine-source 指定已检出的目录。追加 --mono-archive <官方 .NET 归档> 可以在同一轮收集 C# 对照结果。验证发布包可用 `python3 release.py verify --headless --tools <归档目录>`。
 
 - `build`：源码生成、编译链接、成功后部署；校验库 SHA-256、脚本字节与集合、dSYM UUID。检测到部署库正被某个 Godot 进程映射时**拒绝部署并点名 pid**——不是怕写失败，而是怕写完的状态（见 `verify-editor-rebuild`）。
 - `build-staged`：编辑器开着时的重编译。跑 `deployDebugMacos` 已经依赖的那两个任务（`linkDebugSharedMacosArm64` + `deployScriptSources`，都不碰部署目的地），然后把新库写进同目录的临时文件、`fsync`、`os.replace`：路径换到新 inode，正在跑的 Godot 继续用它已经映射好的那份映像，下一个进程拿到新代码。校验行与 `build` 完全同一条（部署摘要 == 构建产物、dSYM UUID 跟上）。只有 debug 变体走这条路，因为常驻编辑器只映射 debug 库。
