@@ -19,6 +19,10 @@
 
 ## 近期交付批次
 
+### 官方 beta3 性能分析容量验收
+
+官方引擎通过回环调试器发送累计分析数据。对照组给 Kotlin 留两个槽，返回先调用的 `debug_bump` 和后调用的 `debug_capture`。受限组留一个槽，只返回耗时较长的 `debug_capture`，调用次数为 1。两个游戏进程及各自接收端均退出 0。帧样本、主线程与工作线程计数和重启隔离也通过。该探针已纳入现有性能分析门禁。 [实跑日志](../logs/development/beta3-profiler-capacity.log)
+
 ### 官方 beta3 的 P0–P4 专项复验
 
 干净副本的九项验收全部退出 0。Analysis API 阶段在修复 CI 日志文件名后从同一副本续跑。无头回归记录 115 条通过标记，包含原生扩展共存与 Kotlin/Native 的双配置链接检查。[完整执行记录](../logs/development/beta3-p0-p4/clean-run/ci-resumed-results.json)

@@ -8,6 +8,8 @@ import sys
 import tempfile
 from pathlib import Path
 
+from script_profiler_capacity import verify_capacity
+
 ROOT = Path(__file__).resolve().parents[1]
 ENGINE = ROOT / "tools/Godot.app/Contents/MacOS/Godot"
 DRIVER = """extends SceneTree
@@ -140,7 +142,8 @@ def main():
     frame = output.split("PROFILER_SESSION 0", 1)[0]
     if "FRAME: total:" not in frame or len(re.findall(rows, frame, re.MULTILINE)) < 2:
         raise RuntimeError(f"missing engine-consumed frame samples; see {log}")
-    print("script profiler: frame samples, exact main/worker counts, and in-flight restart isolation passed")
+    verify_capacity(ROOT, ENGINE, lock["engine_commit"])
+    print("script profiler: frame samples, exact main/worker counts, in-flight restart, and ABI capacity passed")
 
 
 if __name__ == "__main__":
