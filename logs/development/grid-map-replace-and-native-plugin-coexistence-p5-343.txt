@@ -1,0 +1,157 @@
+P5-343 (TODO.md "原生编辑器扩展") — both clauses, re-checked against the locked 4.8-beta3 source
+(c51ff06e8836a70ea905701c081bf94124dcd6ce, tools.lock.json["engine_commit"]) and the pinned dump
+(godot-api/4.8-beta3/extension_api.json). This round is code only: nothing below was built or run, so every
+"expected" line is what the next real build has to reproduce, not a measured result.
+
+============================================================================================
+CLAUSE 1 — GridMap 自定义替换注册需受支持的引擎入口 (custom replacement registration)
+============================================================================================
+
+RULING (源码裁定)
+The engine exposes NO registration entry for a custom cell replacement — not for Kotlin, not for C#, not for
+GDScript. The matrix row is therefore not a Kotlin↔C# parity gap; adding such an entry would mean changing the
+engine (a new binding in modules/gridmap), which is evaluated separately as an optional engine change. What the
+engine DOES support is composing the replacement from already-bound entries, and that is what this batch
+implements: `godot.scripting.replaceSelectedGridMapCells`.
+
+SEARCHES THAT PRODUCE THE RULING
+1. Candidate registration names, tree-wide:
+   grep -rn --include="*.cpp" --include="*.h" "add_replace\|set_replace_function\|replace_cell_menu\|register_replace" .
+   -> 0 hits. Adding --include="*.c" hits only thirdparty/ufbx/ufbx.c:5071 and :5170, which are
+   `ufbxi_add_replacement_char`, an unrelated string-pool helper.
+2. The GridMap module itself, any spelling of "replac":
+   grep -rin "replac" modules/gridmap | wc -l  ->  0
+   Neither modules/gridmap/grid_map.cpp nor modules/gridmap/editor/grid_map_editor_plugin.cpp contains a
+   replacement feature, so there is no menu, no callback list, and nothing a plugin could register into.
+3. History: git log --oneline -S"set_replace_function" -- modules/gridmap editor -> empty (87589-commit history, so
+   the name never existed and was never removed).
+4. The plugin's whole script-bound surface is the dump's own 8 methods — get_current_grid_map, set_selection,
+   clear_selection, get_selection, has_selection, get_selected_cells, set_selected_palette_item,
+   get_selected_palette_item — which is exactly `GridMapEditorPlugin::_bind_methods`
+   (modules/gridmap/editor/grid_map_editor_plugin.cpp:2241-2250). No replace/swap/filter entry among them.
+5. There is no supported way to ask the editor for a plugin instance either: `EditorInterface` binds no
+   `get_plugins_list` in 4.8 (the name is absent from the dump's EditorInterface), and `EditorDock` exposes no
+   plugin accessor — `get_dock_by_name` (editor/editor_interface.cpp:452-453, bound :901) answers the dock wrapper
+   of a Control, while the plugin object is a different `Object`. `GridMapEditor` — the dock Control the plugin
+   creates — is not in the dump at all (it is not script-bound). So borrowing the engine-created instance by
+   searching the editor tree, which P5-240 already proved, remains the only route.
+6. Prior art recorded the same shape from the other side: logs/development/extension-point-selection-p5-201.txt
+   lists `GridMapEditorPlugin` under NOT CHOSEN as "the GridMap editor itself, not a registration point for user
+   code".
+
+WHY THE PLUGIN IS ONE BORROWED INSTANCE AND NOT A USER-REGISTERED OBJECT
+- modules/gridmap/register_types.cpp:50-54 (TOOLS_ENABLED, editor level): `GDREGISTER_VIRTUAL_CLASS(GridMapEditorPlugin)`
+  then `EditorPlugins::add_by_type<GridMapEditorPlugin>()`. `GDREGISTER_VIRTUAL_CLASS` is
+  `ClassDB::register_class<T>(true)` (core/object/class_db.h:562-570), which sets `t->is_virtual`
+  (class_db.h:243) — read back by `ClassDB::is_virtual` (core/object/class_db.cpp:862-873) — so the class is
+  registered for scripting but not instantiable by users; the only instance is the editor module's.
+- That instance builds its UI on entering the tree: grid_map_editor_plugin.cpp:2225-2231 (NOTIFICATION_ENTER_TREE
+  -> `grid_map_editor = memnew(GridMapEditor)`, `EditorDockManager::get_singleton()->add_dock(grid_map_editor)`)
+  and removes it at :2233-2234. Every script accessor therefore opens with `ERR_FAIL_NULL(grid_map_editor)`:
+  the surface is a borrowed singleton's state, headless included.
+
+SUPPORTED ENTRIES THE IMPLEMENTATION COMPOSES (each one is in the pinned dump and bound in the locked source)
+- modules/gridmap/editor/grid_map_editor_plugin.cpp:2247 `get_selected_cells` — the cell list the editor itself
+  uses for its own replace-style operations.
+- modules/gridmap/grid_map.cpp:1438-1440 — `set_cell_item(position, item, orientation=0)`, `get_cell_item`,
+  `get_cell_item_orientation`: the only write path the engine documents for a cell.
+- editor/editor_interface.cpp:881 `get_editor_undo_redo`.
+- editor/editor_undo_redo_manager.cpp:541-542 `create_action(name, merge_mode, custom_context, backward_undo_ops,
+  mark_unsaved)` / `commit_action(execute)`; :546-562 the vararg `add_do_method` / `add_undo_method` entries.
+  Each op is routed to the history of the object it names (:158-161 `add_do_methodp` ->
+  `get_history_for_object(p_object)`), so no custom context is needed and `mark_unsaved = false` keeps a probe run
+  from dirtying the edited scene.
+- Revert/redo goes through `get_history_undo_redo(get_object_history_id(node))` and the script-bound
+  `UndoRedo.undo()/redo()`: `EditorUndoRedoManager.undo_history`/`redo_history` are not bound in 4.8.
+
+ENGINE CONTRACT MIRRORED INTO THE GUARDS (why each refusal exists)
+- A negative item is not an error but an erase: grid_map.cpp:531-541 (`if (p_item < 0) { //erase ... }`), and any
+  other value is stored with no validation (:596-597 `c.item = p_item; c.rot = p_rot;`). So the MeshLibrary range
+  check has to live on our side: `toItem >= library.getItemCount()` -> `item-outside-library`,
+  `fromItem < 0 || toItem < 0` -> `negative-item`.
+- Coordinates are bounded: grid_map.cpp:520-522 `ERR_FAIL_INDEX(Math::abs(p_position.{x,y,z}), 1 << 20)`, which
+  prints and returns without writing — inside an open undo action that would leave a half-applied replacement. The
+  guard `cell-outside-grid` refuses before the action opens.
+- beta3 `MeshLibrary` has no per-item transform count (only `get_item_mesh_transform`), so there is no supported
+  entry to range-check `orientation` against; only `orientation < 0` is refused (`negative-orientation`) and the
+  missing bound is recorded rather than invented.
+- Ordering rule of the implementation: every guard — thread/hint, plugin, current grid map, selection, library,
+  item ranges, cell coordinates, non-empty selection, non-empty match — runs before `createAction` and before the
+  first `add_do_method`. A `Refused` therefore never leaves a partial write or an open action behind.
+- Isolation holds in a game process: `replaceSelectedGridMapCells` refuses `not-editor-main-thread` on its first
+  line, so nothing editor-only reaches the engine (`api_store.kt:246-250`, asserted by `api_probe.gd`).
+
+EXPECTED LINES (next build, not yet run)
+- editor probe (`addons/kotlin-editor-probe/probe.gd`, fixture: library items 0/1/2 with a BoxMesh each, cells
+  (0,0,0)..(2,0,0) = item 0 and (3,0,0) = item 1, selection (0,0,0)..(3,0,0), span 4):
+  EDITOR_GRID_MAP_REPLACE typed=guards=no-selection/item-outside-library/no-matching-cells
+  untouched=from=3,to=1,other=0 written=3 skipped=1 named=true after=from=0,to=4,other=0
+  undone=true/from=3,to=1,other=0 redone=true/from=0,to=4,other=0 reverted=true restored=from=3,to=1,other=0
+  i.e. the three refusals name their guard, none of them writes, the accepted call writes the 3 matching cells and
+  skips the 4th, the action is the engine's own named action, and undo/redo/undo restores the fixture exactly.
+- game probe (`scene/api_probe.gd`): API_GRID_MAP_EDITOR_BOUNDARY absent=true replace_refused=true.
+
+============================================================================================
+CLAUSE 2 — 核对额外原生插件的兼容性 (coexistence with additional native plugins)
+============================================================================================
+
+RULING
+Multi-plugin coexistence is decided by the engine, on keys a second plugin cannot desynchronise, and every one of
+those keys is readable from script — including from this binding, which keeps no private registry of its own. The
+governing paths, each cited in the locked source:
+
+- Per-manifest bookkeeping, keyed by path: `GDExtensionManager::load_extension_with_loader`
+  (core/extension/gdextension_manager.cpp:132-137) answers LOAD_STATUS_ALREADY_LOADED as its first action when the
+  manifest path is already in `gdextension_map`, inserts at :157, and never re-opens a library it already lists.
+  `is_extension_loaded` (:239-241) and `get_loaded_extensions` (:243-249, the map keys) are the same map, and the
+  editor's own rescan diffs that map against the filesystem (:377-390).
+- Class-name collisions are refused per class, not fatal: `ClassDB::register_extension_class`
+  (core/object/class_db.cpp:1953-1957) fails with "Class already registered: 'X'." when the name is taken and with
+  "Parent class name for extension class not found" when the parent is not; extension classes are tagged
+  `API_EDITOR_EXTENSION`/`API_EXTENSION` (:1967). So a foreign extension that collides with a Kotlin-generated
+  class name loses its own registration and leaves ours intact.
+- Script-language collisions are refused per language: `ScriptServer::register_language`
+  (core/object/script_language.cpp:239-248) returns ERR_ALREADY_EXISTS if another language has the same extension,
+  the same name, or the same type, and caps the table at MAX_LANGUAGES (:242). Our binding holds one language
+  slot; a second "Kotlin" cannot silently double it.
+- Symbol scoping: the loader opens libraries with `dlopen(path, RTLD_NOW)` (platform/macos/os_macos.mm:408) — no
+  RTLD_GLOBAL — so on macOS the per-image two-level namespace keeps two extensions' same-named C symbols apart
+  instead of letting the first definition interpose.
+- Hot reload is editor-only and gated: gdextension_manager.cpp:161-165 refuses outside a TOOLS_ENABLED build and
+  when extension reloading is disabled; already recorded as the 4.6 boundary in docs/SPEC.md (P5-305), where C# is
+  limited the same way.
+- The manager is itself script-bound: `Engine::add_singleton(Singleton("GDExtensionManager", ...))`
+  (core/register_core_types.cpp:392) and the dump's `GDExtensionManager` with load_extension /
+  load_extension_from_function / reload_extension / unload_extension / is_extension_loaded /
+  get_loaded_extensions / get_extension and `LoadStatus` (OK 0, FAILED 1, ALREADY_LOADED 2, NOT_LOADED 3,
+  NEEDS_RESTART 4). `load_extension_from_function`'s `const GDExtensionInitializationFunction*` argument has no
+  Kotlin spelling at this boundary, so that entry stays unreachable by design — the same container/pointer refusal
+  rule the rest of the binding follows.
+
+IMPLEMENTED THIS ROUND (code only)
+- `api_store.kt:252-270` `api_extension_coexistence()`: reads the manager's own `getLoadedExtensions()`, checks our
+  manifest is listed, checks each path appears exactly once, counts the *other* manifests (a project's own
+  GDExtensions land in that number), and repeats `loadExtension` for the path the manager itself named — which must
+  come back ALREADY_LOADED without touching the library (:135-137). Nothing here loads anything: the repeat request
+  is only ever made for a path already in the map. A process with no such singleton answers the all-zero line with
+  `no-manager=true`, which the driver requires to agree with `Engine.has_singleton` so that branch cannot pass
+  vacuously.
+- `api_probe.gd:879-905`: GDScript cross-reads the same list and makes the same repeat request through the
+  singleton (resolved dynamically, so a template without extension support cannot break the file's parse), then
+  asserts both sides agree on count, presence, `others`, and the refusal code.
+- Expected row (next build): API_EXTENSION_COEXISTENCE count=1 distinct=1 ours=true asked=true repeat=2 others=0
+  clean=true gd_count=1 gd_ours=true gd_repeat=2 — in `test-project` there is exactly one manifest, ours. The same
+  invariants hold when a project adds plugins: `others` grows, `distinct` keeps equalling `count`, and our path
+  still answers ALREADY_LOADED.
+
+STILL OPEN — needs a second native binary, recorded in TODO.md
+A foreign minimal GDExtension must be added to the acceptance project so the clause is measured against another
+plugin rather than only against the engine's dedupe rules. It has to assert, with the fixture present:
+(i) `count=2`/`others=1` with both manifests listed and `distinct` unchanged;
+(ii) our classes still instantiate and our script language still resolves, while the foreign extension that
+re-registers a taken name is refused by name ("Class already registered", class_db.cpp:1956) and ours is untouched;
+(iii) a manifest declaring `[dependencies]` on our library (gdextension_library_loader.cpp:40-71) loads after ours
+and does not reorder our registration;
+(iv) the editor's own rescan (:377-390) keeps our path loaded across an addon add/remove cycle.
+Building that fixture means compiling C against the pinned `gdextension_interface.h`, which is outside a code-only
+round; no stub was written here rather than shipping an unverified one.

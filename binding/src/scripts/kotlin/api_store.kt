@@ -58,7 +58,9 @@ import godot.scripting.Node
 import godot.scripting.Node2D
 import godot.scripting.RefCounted
 import godot.scripting.StringName
+import godot.scripting.GridMapReplace
 import godot.scripting.findGridMapEditorPlugin
+import godot.scripting.replaceSelectedGridMapCells
 
 class ApiStore : Node2D() {
     var resourceHeld: RefCounted? = null
@@ -240,6 +242,32 @@ class ApiStore : Node2D() {
     }
 
     fun api_grid_map_editor_boundary(): Boolean = findGridMapEditorPlugin() == null
+
+    // P5-343 — the replacement entry is editor-only as well, and it refuses on its own guard rather than letting the
+    // engine see an editor call from a game process.
+    fun api_grid_map_replace_boundary(): Boolean = replaceSelectedGridMapCells(0L, 1L).let {
+        it is GridMapReplace.Refused && it.reason == "not-editor-main-thread"
+    }
+
+    /**
+     * P5-343 — coexistence with other native plugins, read through the engine's own bookkeeping instead of a private
+     * registry: the manager lists the extension manifests the process loaded (`gdextension_manager.cpp:243-249`, which
+     * returns the map keys the loader inserted at `:157`), a project's *other* GDExtensions are in the same list, and
+     * asking for a path already in that map answers `ALREADY_LOADED` before the library is touched (`:135-137`). The
+     * repeat request is only ever made for a path the manager itself named, so this loads nothing.
+     */
+    fun api_extension_coexistence(): String {
+        val manager = Engine.getSingleton(this, StringName("GDExtensionManager"))?.asGDExtensionManagerOrNull()
+            ?: return "count=0 distinct=0 ours=false asked=false repeat=-1 others=0 clean=true no-manager=true"
+        val loaded = manager.getLoadedExtensions()
+        val ours = loaded.firstOrNull { it.endsWith("godot_kotlin.gdextension") }
+        val asked = ours?.let { manager.isExtensionLoaded(it) } == true
+        val repeat = ours?.let { manager.loadExtension(it).value } ?: -1L
+        val already = repeat == GDExtensionManager.LoadStatus.ALREADY_LOADED.value
+        val clean = loaded.distinct().size == loaded.size && (ours == null || (asked && already))
+        return "count=${loaded.size} distinct=${loaded.distinct().size} ours=${ours != null} asked=$asked " +
+            "repeat=$repeat others=${loaded.count { it != ours }} clean=$clean"
+    }
 
     fun api_editor_static_boundary(): Boolean =
         runCatching { EditorInspector.getPropertyClipboard() }.exceptionOrNull()?.message

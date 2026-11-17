@@ -871,8 +871,40 @@ func _ready() -> void:
 		"X", "the editor surface outside the editor answered %s" % e_answer)
 
 	var grid_editor_absent: bool = store.call("api_grid_map_editor_boundary") == true
-	print("API_GRID_MAP_EDITOR_BOUNDARY absent=", grid_editor_absent)
+	var grid_replace_absent: bool = store.call("api_grid_map_replace_boundary") == true
+	print("API_GRID_MAP_EDITOR_BOUNDARY absent=", grid_editor_absent, " replace_refused=", grid_replace_absent)
 	_check(grid_editor_absent, "X", "GridMap editor lookup exposed a plugin to a game process")
+	_check(grid_replace_absent, "X", "GridMap replacement did not refuse a game process by name")
+
+	# P5-343 — other native plugins in the same process, judged only by the engine's own bookkeeping: the manager lists
+	# the extension manifests it loaded — a project's own GDExtensions sit in that same list — each path once
+	# (gdextension_manager.cpp:157 keys the map by path, :243-249 reads the keys back), and asking for a path it already
+	# lists is answered before the library is opened (:135-137). GDScript reads the same list and repeats the same
+	# request through its own call on the singleton, so neither side is trusting the other's private registry.
+	var coexist := str(store.call("api_extension_coexistence"))
+	# Resolved dynamically rather than by name: an export template built without extension support has no such
+	# singleton, and a GDScript that cannot even parse would take this whole probe file down with it.
+	var gd_manager: Object = Engine.get_singleton("GDExtensionManager") if Engine.has_singleton("GDExtensionManager") else null
+	var gd_paths = []
+	if gd_manager != null:
+		gd_paths = gd_manager.call("get_loaded_extensions")
+	var gd_ours := ""
+	for gd_path in gd_paths:
+		if gd_path.ends_with("godot_kotlin.gdextension"):
+			gd_ours = gd_path
+	# LOAD_STATUS_ALREADY_LOADED, the dump's own integer for it (core/extension/gdextension_manager.h).
+	var already := 2
+	var gd_repeat := -1
+	if gd_ours != "":
+		gd_repeat = int(gd_manager.call("load_extension", gd_ours))
+	print("API_EXTENSION_COEXISTENCE=", coexist, " gd_count=", gd_paths.size(), " gd_ours=", gd_ours != "",
+		" gd_repeat=", gd_repeat)
+	_check(coexist.contains("clean=true") and int(_value(coexist, "count=")) == gd_paths.size()
+			and (_token(coexist, "ours=") == "true") == (gd_ours != "")
+			and int(_value(coexist, "repeat=")) == gd_repeat and gd_repeat == (already if gd_ours != "" else -1)
+			and int(_value(coexist, "others=")) == gd_paths.size() - (1 if gd_ours != "" else 0)
+			and Engine.has_singleton("GDExtensionManager") != coexist.contains("no-manager=true"),
+		"X", "extension coexistence answered %s with gd_count=%d gd_ours=%s gd_repeat=%d" % [coexist, gd_paths.size(), str(gd_ours != ""), gd_repeat])
 
 	var static_before := _value(_probe(), "api_editor_refused=")
 	var static_refused: Variant = store.call("api_editor_static_boundary")

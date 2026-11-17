@@ -12,7 +12,9 @@ import godot.scripting.findGridMapEditorPlugin
 import godot.scripting.Export
 import godot.scripting.ExportToolButton
 import godot.scripting.GodotScript
+import godot.scripting.GridMapReplace
 import godot.scripting.Tool
+import godot.scripting.replaceSelectedGridMapCells
 
 @Tool
 class ToolStore : GodotScript() {
@@ -120,6 +122,71 @@ class ToolStore : GodotScript() {
             plugin.clearSelection()
             plugin.setSelectedPaletteItem(oldPalette)
         }
+    }
+
+    // P5-343 (matrix 1.2/1.3/3.9) — the replacement workflow Godot exposes no registration entry for, built from the
+    // script-bound entries instead (`addons/kotlin-editor-probe/probe.gd` `_verify_grid_map_editor` drives it and
+    // asserts the line below; docs/SPEC.md records the ruling). The fixture the driver builds holds `fromItem` in the
+    // first `span - 1` cells of the x row and `toItem` in the last, so the expected counts are known up front.
+    fun kotlin_grid_map_replace(gridId: Long, fromItem: Long, toItem: Long, unusedItem: Long, span: Long): String {
+        val plugin = findGridMapEditorPlugin() ?: return "missing"
+        val grid = plugin.getCurrentGridMap() ?: return "no-grid"
+        if (grid.instanceId != gridId) return "unexpected grid"
+        if (plugin.hasSelection()) return "unexpected initial selection"
+        val guards = replaceSelectedGridMapCells(fromItem, toItem).let {
+            if (it is GridMapReplace.Refused) it.reason else "none-selected-accepted"
+        }
+        plugin.setSelection(Vector3i(0, 0, 0), Vector3i(span.toInt() - 1, 0, 0))
+        return try {
+            if (plugin.getSelectedCells().size.toLong() != span) return "selection-mismatch"
+            val outside = replaceSelectedGridMapCells(fromItem, 4098L).let {
+                if (it is GridMapReplace.Refused) it.reason else "outside-accepted"
+            }
+            val unmatched = replaceSelectedGridMapCells(unusedItem, toItem).let {
+                if (it is GridMapReplace.Refused) it.reason else "unmatched-accepted"
+            }
+            // A refusal must not have written anything: the guards all ran, so the counts still match the fixture.
+            val untouched = selectedCellCounts(fromItem, toItem)
+            val replaced = replaceSelectedGridMapCells(fromItem, toItem)
+            if (replaced !is GridMapReplace.Replaced) return "refused=${replaced.reason}"
+            val manager = godot.api.EditorInterface.getEditorUndoRedo() ?: return "no-undo-manager"
+            val history = manager.getHistoryUndoRedo(manager.getObjectHistoryId(grid)) ?: return "no-history"
+            val last = history.getCurrentAction() - 1L
+            val named = last >= 0L && history.getActionName(last) == "Kotlin GridMap replace"
+            val after = selectedCellCounts(fromItem, toItem)
+            val undone = history.undo()
+            val undoneCounts = selectedCellCounts(fromItem, toItem)
+            val redone = history.redo()
+            val redoneCounts = selectedCellCounts(fromItem, toItem)
+            val reverted = history.undo()
+            val restored = selectedCellCounts(fromItem, toItem)
+            "guards=$guards/$outside/$unmatched untouched=$untouched written=${replaced.written} " +
+                "skipped=${replaced.skipped} named=$named after=$after undone=$undone/$undoneCounts " +
+                "redone=$redone/$redoneCounts reverted=$reverted restored=$restored"
+        } finally {
+            plugin.clearSelection()
+        }
+    }
+
+    /** How many of the editor's selected cells hold [fromItem], [toItem] or neither, as one comparable string. */
+    private fun selectedCellCounts(fromItem: Long, toItem: Long): String {
+        val plugin = findGridMapEditorPlugin() ?: return "?"
+        val grid = plugin.getCurrentGridMap() ?: return "?"
+        var from = 0L
+        var to = 0L
+        var other = 0L
+        for (answer in plugin.getSelectedCells()) {
+            val cell = answer as? Vector3i ?: continue
+            val item = grid.getCellItem(cell)
+            if (item == fromItem) {
+                from += 1L
+            } else if (item == toItem) {
+                to += 1L
+            } else {
+                other += 1L
+            }
+        }
+        return "from=$from,to=$to,other=$other"
     }
 
     fun kotlin_state(): String = "script=ToolStore enter=$enterCount ready=$readyCount label=$label"

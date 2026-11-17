@@ -3,6 +3,16 @@
 任务书：`docs/QODER_CSH_PARITY_EXECUTION.md`。完成判据：`docs/CSHARP_PARITY_MATRIX.md`。
 本文件是上下文压缩后的续接入口：先读它，再读矩阵与 `TODO.md`，然后继续当前批次，不要重新计划或询问下一步。
 
+## 当前交付（2026-11-17，P5-343 批：原生编辑器扩展两条，只写代码未构建）
+
+**本轮范围**：继续按"把 TODO 都推进开发好，先把代码开发好，先不用编译"推进 `TODO.md:39`「原生编辑器扩展」的两条，一次本地提交（main，未推送）。**未构建、未跑 `dev.py check`**：下面每条判据行都是按锁定 4.8-beta3 源码推导的预期，不是实测。
+
+- **裁定①（GridMap 自定义替换注册）**：引擎**没有任何语言可用的替换注册入口**——`grep -rin replac modules/gridmap` **0** 条、树内 `add_replace|set_replace_function|replace_cell_menu|register_replace` 只命中 ufbx 的字符串池助手、87589 条历史无 `set_replace_function`、`GridMapEditorPlugin::_bind_methods`（grid_map_editor_plugin.cpp:2241-2250）脚本面恰为 dump 的 **8** 条、`EditorInterface` 不绑 `get_plugins_list` 且 `GridMapEditor` 不在 dump 内 ⇒ 该格**不是 Kotlin↔C# 平级差距**，新增注册点属可选引擎改动。替换效果改由已绑入口组合：新增 `godot.scripting.replaceSelectedGridMapCells`（`binding/src/nativeMain/kotlin/godot/scripting/GridMapEditor.kt`），**全部守卫先于 `create_action` 与首次写入**，拒绝逐条点名（`negative-item`／`item-outside-library`／`cell-outside-grid`／`negative-orientation` 逐条对应引擎 :531-541／:596-597／:520-522 与 beta3 `MeshLibrary` 无逐 item 变换计数）。驱动：`tool_store.kotlin_grid_map_replace`＋`probe.gd` 夹具与逐字判据行 `EDITOR_GRID_MAP_REPLACE typed=...`；游戏进程侧 `api_store.api_grid_map_replace_boundary` 必须在第一行按 `not-editor-main-thread` 自拒。
+- **裁定②（额外原生插件兼容）**：共存**由引擎记账**——manifest 路径为键且重复请求在开库前答 `ALREADY_LOADED`（gdextension_manager.cpp:132-137、:157、:239-249）、扩展类重名逐条按名拒绝（class_db.cpp:1953-1957）、脚本语言按 extension／name／type 三键拒重并受 `MAX_LANGUAGES` 限（script_language.cpp:239-248）、macOS `dlopen(path, RTLD_NOW)` 无 `RTLD_GLOBAL` 故同名符号不互插（os_macos.mm:408）。驱动：`api_store.kt:252-270` `api_extension_coexistence`＋`api_probe.gd:879-905` 双侧读同一清单、同一重复请求、同一存在性判断，预期 `API_EXTENSION_COEXISTENCE=count=1 distinct=1 ours=true asked=true repeat=2 others=0 clean=true gd_count=1 gd_ours=true gd_repeat=2`。**仍未做**：需要第二个真实扩展二进制的第三方夹具（四条待测点已写进 `TODO.md:39`）；本轮不编译，故不交未经实证的 C 桩。
+- 引证与预期行落在 `logs/development/grid-map-replace-and-native-plugin-coexistence-p5-343.txt`；`docs/SPEC.md`「已确认的行为边界」加两条；`TODO.md:39` 记裁定与剩余；`docs/CSHARP_PARITY_MATRIX.md:246` 的「仍有的边界」列改为该裁定并标明未实跑。
+
+**下一步（不需询问）**：与下面六条一起构建实跑——按各自文档记录的判据行核对红→绿，再跑整份 `dev.py check --headless`；本轮七条（P5-337／P5-338／P5-339×2／P5-341／P5-342／P5-343）全部取得证据后才写进 `docs/COMPLETED_CAPABILITIES.md` 与矩阵验收列。
+
 ## 当前交付（2026-11-17，本轮：TODO 代码推进批，只写代码未构建）
 
 **本轮范围**：按"把 TODO 都推进开发好，先把代码开发好，先不用编译"推进 **P5-337／P5-338／P5-339／P5-341／P5-342** 六次本地提交（main，未推送）。全批**只落代码**：**未构建、未跑整份 `dev.py check`**，因此各条里凡涉及运行期行为的断言都是**待复验**状态，不是已验收——下一轮真的改绑定源码的批次构建后，须逐条把探针跑红跑绿再进 COMPLETED_CAPABILITIES／矩阵。
