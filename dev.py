@@ -9111,6 +9111,13 @@ PROBES = {
     # P5-306 (matrix 1.15): ResourceFormatLoader/ResourceFormatSaver/Translation virtuals through their public engine
     # callers (ResourceLoader.load/exists/…, ResourceSaver.save/set_uid, TranslationServer.translate/Object.tr).
     "resource_virtuals_probe": "RESOURCE_VIRTUALS_RESULT failures=0",
+    # P5-344 (matrix 1.15): the custom Mesh/Texture2D virtuals no probe had answered — `_get_aabb`,
+    # `_surface_get_array_len`/`_array_index_len`/`_format`/`_primitive_type`/`_arrays`, `_surface_set_material`/
+    # `_surface_get_material`, `_get_blend_shape_name` and `_draw_rect_region` — each driven by an engine caller of its
+    # own (Mesh.get_aabb/get_faces/generate_triangle_mesh/create_trimesh_shape/surface_*, MeshInstance3D.get_aabb/
+    # find_blend_shape_by_name, ImporterMesh.from_mesh, CanvasItem.draw_texture_rect_region and TextureRect's
+    # STRETCH_KEEP_ASPECT_COVERED branch) and read on both channels.
+    "mesh_texture_virtuals_probe": "MESH_TEXTURE_VIRTUALS_RESULT failures=0",
     "lifecycle_probe": "LIFECYCLE_RESULT failures=0",
     # P5-18 (matrix 3.4): the eight container export spellings no scene had run before.
     "container_export_probe": "CONTAINER_EXPORT_RESULT failures=0",
@@ -9340,6 +9347,12 @@ RELEASE_ERROR_LINES = {
     # P5-306: every refusal is a silent return-code/bool answer (saver ERR_UNAVAILABLE, loader false bools via the
     # query APIs, translation fallback), so neither variant prints an engine ERROR line — measured 0, not assumed.
     "resource_virtuals_probe": 0,
+    # P5-344: every Mesh/Texture2D fallback in the pinned source is a silent answer (empty AABB, empty Array,
+    # FORMAT_MAX, empty Ref) and no engine wrapper on these paths carries an ERR_PRINT for the shapes this scene uses,
+    # so the scene is written to be silent. The count is the item to measure on the first run of this tranche —
+    # particularly `ImporterMesh.from_mesh`, whose validation of a script-built surface array is the one path here
+    # that a C++ ERR_FAIL could reach; if it prints, record the measured number here rather than changing the scene.
+    "mesh_texture_virtuals_probe": 0,
     "lifecycle_probe": 0,
     "container_export_probe": 0,
     # P5-307 (matrix 3.4): the non-null null-slot refusal is a silent siSet return — KotlinScript.kt:1995-1998 counts
@@ -10900,6 +10913,9 @@ def main():
         run_scene("physics_virtuals_probe", "physics-virtuals-probe", expected="PHYSICS_VIRTUALS_RESULT failures=0")
         # P5-306 (matrix 1.15): resource & translation virtuals through ResourceLoader/ResourceSaver/TranslationServer.
         run_scene("resource_virtuals_probe", "resource-virtuals-probe", expected="RESOURCE_VIRTUALS_RESULT failures=0", error_lines=0)
+        # P5-344 (matrix 1.15): custom Mesh/Texture2D virtuals through get_aabb/get_faces/generate_triangle_mesh/
+        # create_trimesh_shape/surface_*_material/MeshInstance3D/ImporterMesh.from_mesh/CanvasItem draw/TextureRect.
+        run_scene("mesh_texture_virtuals_probe", "mesh-texture-virtuals-probe", expected="MESH_TEXTURE_VIRTUALS_RESULT failures=0", error_lines=0)
         # P5-160 (matrix 1.15): StyleBox drawing, RichTextEffect per glyph, cursor shape, SubViewportContainer gating,
         # an AnimationRootNode processed by an AnimationTree — each through its engine caller.
         run_scene("extension_virtuals_probe", "extension-virtuals-probe", expected="EXTENSION_RESULT failures=0", error_lines=153)

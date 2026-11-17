@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3 uid="uid://meshtext5344"]
+
+[ext_resource type="Script" path="res://scene/mesh_texture_virtuals_probe.gd" id="1"]
+
+[node name="MeshTextureVirtualsProbe" type="Node" unique_id=1755344301]
+script = ExtResource("1")

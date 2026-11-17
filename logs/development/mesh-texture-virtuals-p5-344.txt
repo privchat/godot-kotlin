@@ -1,0 +1,164 @@
+P5-344 — custom Mesh/Texture2D virtuals driven by the engine's own callers
+==========================================================================
+
+THIS ROUND IS CODE ONLY: nothing below was built, deployed, or run. Every number is derived from the pinned engine
+source (Godot 4.8-beta3, `c51ff06e8836a70ea905701c081bf94124dcd6ce`, `tools.lock.json["engine_commit"]`) and from the
+pinned dump (`godot-api/4.8-beta3/extension_api.json`). None of it is a measurement yet. The judgement lines are the
+lines the probe is *expected* to print on the first run; they are written down here so the run is checked against a
+prediction rather than against whatever the engine happens to answer.
+
+Denominator this tranche works inside
+-------------------------------------
+`logs/development/api-coverage.json` skips 1114 members with the reason `virtual (an override, not a call)`; P5-342
+split those by what the engine itself advertises and calls (`parity/api_virtual_census.py`: 560 reachable in every
+product, 300 whose only callers sit behind `editor/`, `modules/<x>/`, `platform/` or a preprocessor guard, 254 bound
+with no caller in the tree). This batch takes two resource classes out of the first bucket and gives each answered
+virtual the public engine entry that runs it. No generator and no binding file changes: the dispatch is the same
+name-based script-table lookup every other virtual probe uses (`set_script` mount, `siCall` by name).
+
+Mesh — 14 virtuals in the dump:
+  _get_surface_count, _surface_get_array_len, _surface_get_array_index_len, _surface_get_arrays,
+  _surface_get_blend_shape_arrays, _surface_get_lods, _surface_get_format, _surface_get_primitive_type,
+  _surface_set_material, _surface_get_material, _get_blend_shape_count, _get_blend_shape_name,
+  _set_blend_shape_name, _get_aabb
+Texture2D — 11 virtuals in the dump:
+  _get_image, _get_format, _get_mipmap_count, _get_width, _get_height, _is_pixel_opaque, _has_alpha, _has_mipmaps,
+  _draw, _draw_rect, _draw_rect_region
+
+What is new here is 5 Mesh virtuals never reached before (`_get_aabb`, `_surface_get_array_len`,
+`_surface_get_array_index_len`, `_surface_set_material`, `_get_blend_shape_name`), 3 more re-driven through callers no
+probe used (`_surface_get_arrays`/`_surface_get_format`/`_surface_get_primitive_type` through
+`generate_triangle_mesh`, `_surface_get_material` through `surface_get_material`, `_surface_get_lods` and
+`_surface_get_blend_shape_arrays` through `ImporterMesh.from_mesh`), and 6 Texture2D virtuals
+(`_get_image`, `_get_format`, `_get_mipmap_count`, `_has_mipmaps`, `_draw`, `_draw_rect_region`). With P5-139's
+`_get_width`/`_get_height`/`_has_alpha`/`_is_pixel_opaque`/`_draw_rect` that is every Texture2D virtual in the dump
+answered and driven by an engine caller, and 13 of Mesh's 14 (the 14th is refused by name, below).
+
+Engine entries that do the driving (pinned source)
+--------------------------------------------------
+scene/resources/mesh.cpp
+  :210-288   every Mesh virtual wrapper: `GDVIRTUAL_CALL` with a silent fallback — surface count 0, array lengths 0,
+             arrays empty Array, blend-shape arrays empty, lods empty Dictionary, format 0, primitive type
+             PRIMITIVE_MAX, material empty Ref, blend-shape count 0, blend-shape name empty StringName, AABB empty.
+  :258-260   `surface_set_material` forwards the index with NO range check of its own.
+  :284-288   `get_aabb` → `_get_aabb`, else the empty AABB it constructed.
+  :290-408   `generate_triangle_mesh`: loop 1 asks primitive type (:298), format (:300/:302) and the index length or
+             the vertex length (:300/:306) to size `faces_size`; 0 faces returns the never-instantiated member
+             (:316-318); loop 2 asks primitive type (:330), length (:334), format (:337), arrays (:342), then
+             `surface_get_array_len` UNCONDITIONALLY (:345) and the index length (:353); `ERR_FAIL_COND_V(index >= vc)`
+             (:360); the result is cached in `triangle_mesh` (:404-407).
+  :524-530   `get_faces` = generate_triangle_mesh, empty when there is no cached triangle mesh.
+  :580-600   `create_trimesh_shape` = get_faces, empty Ref when the faces are empty, else a ConcavePolygonShape3D with
+             three points per face.
+scene/3d/mesh_instance_3d.cpp
+  :150-157   `get_blend_shape_count` → `Mesh::get_blend_shape_count`.
+  :159-169   `find_blend_shape_by_name` enumerates count then `Mesh::get_blend_shape_name`, -1 when nothing matches.
+  :239-241   `get_aabb` → `mesh->get_aabb()`.
+scene/resources/3d/importer_mesh.cpp
+  :911-947   `ImporterMesh::from_mesh` (bound as a static at :1574): asks the blend-shape count and each name
+             (:919-928), then per surface `surface_get_material`, `surface_get_primitive_type`, `surface_get_arrays`,
+             `surface_get_blend_shape_arrays`, `surface_get_lods`, `surface_get_format` (:930-941).
+scene/resources/texture.cpp
+  :37-70     `get_image` → null, `get_format` → `Image::FORMAT_MAX` (49 in this dump), `get_mipmap_count` → 0,
+             `has_mipmaps` → false, `get_width`/`get_height` → 0.
+  :88-93     `draw` → `_draw` (four arguments per the `GDVIRTUAL_BIND` at :148), else
+             `canvas_item_add_texture_rect(canvas_item, Rect2(pos, get_size()), get_rid(), ...)`.
+  :103-108   `draw_rect_region` → `_draw_rect_region` (six arguments), else
+             `canvas_item_add_texture_rect_region(..., get_rid(), ...)`.
+scene/main/canvas_item.cpp
+  :977-983   `draw_texture(texture, position, modulate)` → `texture->draw(canvas_item, position, modulate, false)`.
+  :994-999   `draw_texture_rect_region(texture, rect, src_rect, modulate, transpose, clip_uv)` →
+             `texture->draw_rect_region(...)`; both are behind ERR_DRAW_GUARD, so they only run inside a draw.
+scene/gui/texture_rect.cpp
+  :84-101    STRETCH_KEEP_ASPECT_COVERED: the offset stays (0,0), the derived source rect is
+             `((tex_size * scale - size) / scale).abs() / 2` with size `size / scale`, and the region branch is taken
+             only when `region.has_area()`.
+
+Files written this round
+------------------------
+binding/src/scripts/kotlin/kotlin_custom_mesh.kt        — answers 13 of Mesh's 14 virtuals; publishes its own vertex
+                                                          and index tables (`kotlin_mesh_tables`) so the expected face
+                                                          order is derived, not restated, and counters per virtual
+                                                          (`kotlin_mesh_state`).
+binding/src/scripts/kotlin/kotlin_custom_mesh_unbound.kt— rename-negative: keeps the protocol virtuals
+                                                          `mesh_lods_probe.kt` already answers, renames `_get_aabb`,
+                                                          `_surface_get_array_len`, `_surface_get_array_index_len`,
+                                                          `_get_blend_shape_name`, `_surface_set_material`.
+binding/src/scripts/kotlin/kotlin_custom_texture.kt     — 16x8, RGBA8, a 4x2 created Image, mipmaps true/3, and both
+                                                          draw entries counted.
+binding/src/scripts/kotlin/kotlin_custom_texture_unbound.kt — rename-negative for the six getters and both draws.
+binding/src/scripts/kotlin/kotlin_custom_draw_host.kt   — a Node2D whose `_draw` calls the engine's `draw_texture` and
+                                                          `draw_texture_rect_region`; holds the texture by instance id
+                                                          and re-wraps per draw, because an argument the engine
+                                                          passed is borrowed.
+binding/src/scripts/kotlin/mesh_texture_store.kt        — the Kotlin channel: the same public wrappers, called through
+                                                          the generated API, released on the way out.
+test-project/scene/mesh_texture_virtuals_probe.gd/.tscn — the driver and the scene (`uid://meshtext5344`,
+                                                          node `unique_id=1755344301`, script `uid://bk4mt5344xqa7`).
+dev.py                                                  — registered in the three places: expected marker
+                                                          `MESH_TEXTURE_VIRTUALS_RESULT failures=0`, allowed engine
+                                                          ERROR lines (written as 0, see "to be measured"), and
+                                                          `run_scene("mesh_texture_virtuals_probe", ...)`.
+
+Expected judgement lines on the first run
+-----------------------------------------
+Mesh, answered fixture — both channels must print the same token string (`mesh_channel` in Kotlin, `_mesh_tokens` in
+GDScript), and the string must contain:
+  surfaces=1 faces=6 shape=18 tm=true
+  aabb=-1_-2_-3_2_4_6 mi_aabb=-1_-2_-3_2_4_6
+  stored=<material id> kept=<material id> outside=-1
+  blend=0 missing=-1 blends=1
+  faces_pts=0_0_0;2_0_0;0_3_0;0_3_0;2_0_0;0_0_0   (derived from `kotlin_mesh_tables`, i.e. vertices[indices[k]])
+ImporterMesh cell, both channels: `importer_surfaces=1 importer_blends=1 importer_name=breath`.
+Triangle-mesh cache: a second `get_faces()`/`generate_triangle_mesh()` leaves `len=`, `index_len=`, `format=`,
+`type=`, `arrays=` frozen while `aabb=` still moves by exactly 1 per `get_aabb()` — the engine returns the cached
+`triangle_mesh` before it asks the surface virtuals again (mesh.cpp:291-293).
+Mesh, renamed fixture: `aabb=0_0_0_0_0_0 faces=0 faces_pts= tm=false shape=-1 stored=-1 kept=-1 blend=-1 blends=1`
+and `aabb=0 len=0 index_len=0 names=0 sets=0` in its own state.
+Texture2D, answered fixture: `w=16 h=8 fmt=5 mips=true count=3 image=4x2/5` on both channels.
+Draw host: `draws=1`, `region_draws=1 rect=12x6 src=1_2_4x3 alpha=0.75 transpose=false clip=true canvas=true`,
+`plain=1 plain_pos=3_4 plain_alpha=0.5 plain_transpose=false plain_canvas=true`.
+TextureRect (32x8 control over the 16x8 Kotlin texture): minimum size 16x8, then
+`region_draws=2 rect=32x8 src=0_2_16x4` and `plain=1` still — the covered branch calls the region entry only.
+Texture2D, renamed fixture: `w=0 h=0 fmt=49 mips=false count=0 image=null` and `unused=0 image=0 flag=0 count=0`.
+Cleanup: `MESH_TEXTURE_VIRTUALS_RESULT failures=0` then `PROBE_CLEANUP failures=0` with every ledger
+(`instances_alive`, `script_refs_held`, `pending_release`, `owned_live`, `conn_live`, `conn_handout_live`,
+`cb_held_live`) at 0.
+
+Refusals, named rather than skipped
+-----------------------------------
+`Mesh._set_blend_shape_name` — bound as a virtual in the dump but Mesh binds no `set_blend_shape_name`, so no script
+call reaches it; every concrete subclass (ArrayMesh, ImmediateMesh, PrimitiveMesh, ImporterMesh) overrides the C++
+setter instead. The probe asserts this from ClassDB itself:
+`ClassDB.class_has_method("Mesh", "set_blend_shape_name", false) == false` while the same query for
+`"_set_blend_shape_name"` is true, so the cell goes red if the engine ever binds the public setter and this refusal
+turns into a driver.
+`VisualInstance3D._get_aabb` — the base is registered `GDREGISTER_VIRTUAL_CLASS`
+(scene/register_scene_types.cpp:648), so no script instance of it exists, and each concrete subclass overrides
+`get_aabb` in C++; the probe asserts `ClassDB.can_instantiate("VisualInstance3D") == false` and
+`ClassDB.is_parent_class("MeshInstance3D", "VisualInstance3D") == true`. The `Mesh._get_aabb` route above is the one
+that is reachable, and it is driven twice (`Mesh.get_aabb` and `MeshInstance3D.get_aabb`).
+
+To be measured, not claimed, on the first run
+---------------------------------------------
+1. Engine ERROR lines. The scene is registered with 0 because every fallback cited above is a silent answer, and the
+   renamed texture fixture is deliberately never mounted in a widget or drawn (its fallback would hand an empty RID to
+   RenderingServer). The one path whose C++ validation could print is `ImporterMesh::from_mesh` consuming a
+   script-built surface array; if it prints, record the measured count in `dev.py` and in this log instead of bending
+   the scene.
+2. Exact draw counts (`draws=1`, `region_draws=2`, `plain=1`). These assume one draw notification per invalidation and
+   no third repaint of the same frame; if headless repaints differ, the counters move and the expectation is restated
+   from what the engine actually did, with the reason written here.
+3. The `Image` created inside `_get_image` and handed to the engine: this follows the P5-306 `_load` precedent (a
+   script virtual returning a resource it created). If the ownership ledger keeps it, the store-side `release()` and
+   the fixture teardown are the two places to look.
+4. `instances_alive` for the two MeshInstance3D holders and the TextureRect: they are freed inside the scene before
+   `probe_result.finish()` reads the ledger.
+
+Next in the same denominator: the GUI callback families the census lists with callers in every product — TextEdit
+`_handle_unicode_input`/`_backspace`/`_cut`/`_copy`/`_paste`/`_paste_primary_clipboard`
+(editor/text_edit.cpp:5195-5230), CodeEdit `_request_code_completion`/`_filter_code_completion_candidates`/
+`_confirm_code_completion` (editor/code_edit.cpp:2482/:3897/:2604), SyntaxHighlighter `_clear_highlighting_cache`/
+`_update_cache` (scene/resources/syntax_highlighter.cpp:71/:83) and Container
+`_get_allowed_size_flags_horizontal`/`_vertical` (scene/gui/container.cpp:210/:225), then the
+AudioStream/AudioStreamPlayback/VideoStreamPlayback/SkeletonModifier3D/Logger/MainLoop._finalize families.
