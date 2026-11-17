@@ -880,7 +880,7 @@ private fun workTreeChange(project: String, path: String): Boolean {
 private fun gitDiscard(instance: GDExtensionClassInstancePtr?, args: CPointer<GDExtensionConstTypePtrVar>?, result: GDExtensionTypePtr?) {
     val path = stringFromSlot(args?.get(0)) ?: return
     gitWrite(instance, "discard") { project ->
-        isProjectPath(path) && hasDiscardGrant(project) && isBlob(project, ":0:$path") &&
+        isProjectPath(path) && hasDiscardGrant(project) &&
             workTreeChange(project, path) && restoreFromIndex(project, path)
     }
 }
@@ -889,10 +889,14 @@ private fun gitDiscard(instance: GDExtensionClassInstancePtr?, args: CPointer<GD
 private fun restoreFromIndex(project: String, path: String): Boolean {
     val head = runGit(project, "rev-parse", "HEAD") ?: return false
     val branch = runGit(project, "branch", "--show-current") ?: return false
-    val staged = runGit(project, "diff", "--cached", "--name-only", "--", path) ?: return false
-    if (runGit(project, "checkout", "--", path) == null) return false
+    val staged = runGit(project, "ls-files", "--stage", "--", path) ?: return false
+    val row = staged.removeSuffix("\n")
+    val header = row.substringBefore('\t').split(' ')
+    if ('\n' in row || header.size != 3 || header[0] !in setOf("100644", "100755") ||
+        !gitOid.matches(header[1]) || header[2] != "0" || decodeGitPath(row.substringAfter('\t', "")) != path) return false
+    if (runGit(project, "restore", "--worktree", "--no-recurse-submodules", "--", path) == null) return false
     return runGit(project, "diff", "--name-only", "--", path) == "" &&
-        runGit(project, "diff", "--cached", "--name-only", "--", path) == staged &&
+        runGit(project, "ls-files", "--stage", "--", path) == staged &&
         runGit(project, "rev-parse", "HEAD") == head && runGit(project, "branch", "--show-current") == branch
 }
 

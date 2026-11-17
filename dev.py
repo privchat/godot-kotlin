@@ -9573,6 +9573,7 @@ PROBES = {
     "animation_node_walk_probe": "ANIMATION_NODE_WALK_RESULT failures=0",
     "logger_virtuals_probe": "LOGGER_VIRTUALS_RESULT failures=0",
     "video_stream_virtuals_probe": "VIDEO_STREAM_VIRTUALS_RESULT failures=0",
+    "audio_stream_virtuals_probe": "AUDIO_STREAM_VIRTUALS_RESULT failures=0",
     "lifecycle_probe": "LIFECYCLE_RESULT failures=0",
     # P5-18 (matrix 3.4): the eight container export spellings no scene had run before.
     "container_export_probe": "CONTAINER_EXPORT_RESULT failures=0",
@@ -9865,6 +9866,7 @@ RELEASE_ERROR_LINES = {
     "animation_node_walk_probe": 0,
     "logger_virtuals_probe": 0,
     "video_stream_virtuals_probe": 0,
+    "audio_stream_virtuals_probe": 0,
     "lifecycle_probe": 0,
     "container_export_probe": 0,
     # P5-307 (matrix 3.4): the non-null null-slot refusal is a silent siSet return — KotlinScript.kt:1995-1998 counts
@@ -11465,6 +11467,7 @@ def main():
         run_scene("animation_node_walk_probe", "animation-node-walk-probe", expected="ANIMATION_NODE_WALK_RESULT failures=0", error_lines=0)
         run_scene("logger_virtuals_probe", "logger-virtuals-probe", expected="LOGGER_VIRTUALS_RESULT failures=0", error_lines=0)
         run_scene("video_stream_virtuals_probe", "video-stream-virtuals-probe", expected="VIDEO_STREAM_VIRTUALS_RESULT failures=0", error_lines=0)
+        run_scene("audio_stream_virtuals_probe", "audio-stream-virtuals-probe", expected="AUDIO_STREAM_VIRTUALS_RESULT failures=0", error_lines=0)
         verify_main_loop_virtuals()
         # P5-160 (matrix 1.15): StyleBox drawing, RichTextEffect per glyph, cursor shape, SubViewportContainer gating,
         # an AnimationRootNode processed by an AnimationTree — each through its engine caller.

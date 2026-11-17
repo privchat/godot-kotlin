@@ -1212,8 +1212,10 @@ def verify_worktree_discard(engine, scratch, extension_dir):
 
     def drive(name, path, expect_refusal, grants, contents, *, write=True):
         (project / "discard_path").write_text(path)
+        index_before = git(project, "ls-files", "--stage", "-z")
         print("VCS_WORKTREE_DISCARD case=" + name, flush=True)
         result = run(engine, project, "--editor", write=write, launch_options=grants)
+        assert git(project, "ls-files", "--stage", "-z") == index_before, name
         refused = "KotlinGitStatus refused discard:" in result["output"]
         assert "ERROR:" not in result["output"], result["output"]
         assert "VCS_DISCARD clicked=true discard_rows=1 ok=true" in result["output"], result["output"]
