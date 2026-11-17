@@ -1091,13 +1091,28 @@ import godot.scripting.SyntaxHighlighting
 class WrongSyntaxHighlightingReturn : GodotScript() {
     fun colors(): SyntaxHighlighting = SyntaxHighlighting(emptyMap())
 }
-""", "SyntaxHighlighting requires @Tool EditorSyntaxHighlighter._get_line_syntax_highlighting(line: Long)"),
+""", "SyntaxHighlighting requires _get_line_syntax_highlighting(line: Long) on SyntaxHighlighter, "
+       "or on a @Tool EditorSyntaxHighlighter"),
+    # P5-345 — the runtime `SyntaxHighlighter` answers the same virtual as the editor's `@Tool` subclass, so the base is
+    # no longer enough: `GDVIRTUAL1RC(Dictionary, _get_line_syntax_highlighting, int)`
+    # (scene/resources/syntax_highlighter.h:52) is what the engine asks for, and `get_line_syntax_highlighting` falls
+    # back to `_get_line_syntax_highlighting_impl` for anything else (:37-53). A runtime highlighter that colours the
+    # engine's payload under another name is a method no caller has, so the gate keys on the spelling too.
+    ("syntax-highlighting-runtime-name", """
+import godot.api.SyntaxHighlighter
+import godot.scripting.SyntaxHighlighting
+class WrongSyntaxHighlightingName : SyntaxHighlighter() {
+    fun colors(line: Long): SyntaxHighlighting = SyntaxHighlighting(emptyMap())
+}
+""", "SyntaxHighlighting requires _get_line_syntax_highlighting(line: Long) on SyntaxHighlighter, "
+       "or on a @Tool EditorSyntaxHighlighter"),
     ("syntax-highlighting-argument", """
 import godot.scripting.SyntaxHighlighting
 class WrongSyntaxHighlightingArgument : GodotScript() {
     fun colors(value: SyntaxHighlighting) {}
 }
-""", "SyntaxHighlighting is only a return type of an editor syntax highlighter"),
+""", "SyntaxHighlighting is a return-only value: it answers _get_line_syntax_highlighting on SyntaxHighlighter "
+       "or on a @Tool EditorSyntaxHighlighter, and is never a parameter"),
     # `MethodBind` models a default as the trailing run of the parameter list (core/object/method_bind.h:71) and a
     # script call arrives positionally, so a required parameter after a defaulted one has no caller.
     ("default-not-trailing",
@@ -2964,6 +2979,24 @@ CASE_ACCEPTED_ENGINE_BASE = (
     "TmpAcceptedEngineBase(2 methods, 1 properties)",
 )
 
+# P5-345's half of the pair the refusal `syntax-highlighting-runtime-name` is the other half of: the runtime
+# `SyntaxHighlighter` answers `GDVIRTUAL1RC(Dictionary, _get_line_syntax_highlighting, int)`
+# (scene/resources/syntax_highlighter.h:52) exactly as the editor's `@Tool` subclass does, so the gate accepts it — and
+# it accepts it *by that spelling*, which is why the accepted file differs from the refused one only in the method name.
+# No `@Tool` here: requiring one on a runtime highlighter would be a rule the engine does not have.
+CASE_ACCEPTED_HIGHLIGHTER = (
+    "accepted-highlighter",
+    [("tmp_accepted_highlighter.kt",
+      "import godot.api.SyntaxHighlighter\n"
+      "import godot.scripting.Color\n"
+      "import godot.scripting.SyntaxHighlighting\n"
+      "class TmpAcceptedHighlighter : SyntaxHighlighter() {\n"
+      "    fun _get_line_syntax_highlighting(line: Long): SyntaxHighlighting =\n"
+      "        SyntaxHighlighting(mapOf(0 to Color(1.0, 0.0, 0.0)))\n"
+      "}\n")],
+    "TmpAcceptedHighlighter(1 methods, 0 properties)",
+)
+
 # P3-2c's positive control: wrapper classes as parameters (plain, nullable with a `null` default) and returns, and an
 # engine virtual whose parameter is one.
 CASE_ACCEPTED_WRAPPED_PARAMS = (
@@ -3557,6 +3590,7 @@ def verify_generator():
     # refuses everything.
     for accepted in (CASE_ACCEPTED, CASE_ACCEPTED_CHAIN, CASE_ACCEPTED_DEFAULTS, CASE_ACCEPTED_VARARGS, CASE_ACCEPTED_NULLABLE,
                      CASE_ACCEPTED_ACCESSORS, CASE_ACCEPTED_GLOBAL, CASE_ACCEPTED_RPC, CASE_ACCEPTED_ENGINE_BASE,
+                     CASE_ACCEPTED_HIGHLIGHTER,
                      CASE_ACCEPTED_WRAPPED_PARAMS,
                      CASE_ACCEPTED_GENERIC_HELPERS, CASE_ACCEPTED_MATH,
                      CASE_ACCEPTED_INHERITED, CASE_ACCEPTED_BOOLEAN_ROW_MAP_INSPECTOR,
@@ -9118,6 +9152,13 @@ PROBES = {
     # find_blend_shape_by_name, ImporterMesh.from_mesh, CanvasItem.draw_texture_rect_region and TextureRect's
     # STRETCH_KEEP_ASPECT_COVERED branch) and read on both channels.
     "mesh_texture_virtuals_probe": "MESH_TEXTURE_VIRTUALS_RESULT failures=0",
+    # P5-345 (matrix 1.15): the nine GUI callback virtuals the dump lists on TextEdit and SyntaxHighlighter —
+    # `_handle_unicode_input`, which binds no public spelling and so is reached only through `gui_input` and
+    # `unhandled_key_input`, `_backspace`/`_cut`/`_copy`/`_paste`/`_paste_primary_clipboard` behind their
+    # virtual-first public actions, and `_clear_highlighting_cache`/`_update_cache`/
+    # `_get_line_syntax_highlighting` behind the SyntaxHighlighter cache and detach guards. Each is driven twice,
+    # answered and renamed, and read on both channels.
+    "gui_callback_virtuals_probe": "GUI_CALLBACK_VIRTUALS_RESULT failures=0",
     "lifecycle_probe": "LIFECYCLE_RESULT failures=0",
     # P5-18 (matrix 3.4): the eight container export spellings no scene had run before.
     "container_export_probe": "CONTAINER_EXPORT_RESULT failures=0",
@@ -9353,6 +9394,18 @@ RELEASE_ERROR_LINES = {
     # particularly `ImporterMesh.from_mesh`, whose validation of a script-built surface array is the one path here
     # that a C++ ERR_FAIL could reach; if it prints, record the measured number here rather than changing the scene.
     "mesh_texture_virtuals_probe": 0,
+    # P5-345: written to stay silent. Where the virtual answers, `GDVIRTUAL_CALL` returns before `_*__internal` runs, so
+    # the answered side never reaches the display server. On the renamed twin every fallback that is driven is silent
+    # under headless: `_handle_unicode_input_internal` (:8505-8536), `_backspace_internal` (:8538-8588) and
+    # `_cut_internal`/`_copy_internal` (:8590-8668) touch only the text and `DisplayServer::clipboard_set`, which
+    # headless overrides with an empty body (servers/display/display_server_headless.h:168-169), and
+    # `_paste_primary_clipboard_internal` returns at :8721 because `has_feature` is overridden to answer false
+    # (display_server_headless.h:59). `paste` is the one fallback deliberately not driven: `_paste_internal` (:8676)
+    # reads `DisplayServer::clipboard_get`, whose base body is ERR_FAIL_V_MSG (display_server.cpp:547-549), and the
+    # scene refuses that action by name instead. As in P5-344 the number is what the first run must measure: if a line
+    # appears — `set_caret_*`/`_update_scrollbars` in a widget that never gets a frame are the candidates — record what
+    # was measured here rather than editing the scene to hide it.
+    "gui_callback_virtuals_probe": 0,
     "lifecycle_probe": 0,
     "container_export_probe": 0,
     # P5-307 (matrix 3.4): the non-null null-slot refusal is a silent siSet return — KotlinScript.kt:1995-1998 counts
@@ -10916,6 +10969,10 @@ def main():
         # P5-344 (matrix 1.15): custom Mesh/Texture2D virtuals through get_aabb/get_faces/generate_triangle_mesh/
         # create_trimesh_shape/surface_*_material/MeshInstance3D/ImporterMesh.from_mesh/CanvasItem draw/TextureRect.
         run_scene("mesh_texture_virtuals_probe", "mesh-texture-virtuals-probe", expected="MESH_TEXTURE_VIRTUALS_RESULT failures=0", error_lines=0)
+        # P5-345 (matrix 1.15): TextEdit's `_handle_unicode_input` through both key routes and its five actions
+        # through the virtual-first public entries, SyntaxHighlighter's three virtuals through the cache, attach,
+        # lines_edited_from and clear paths — answered, renamed, and compared across the GDScript/Kotlin channels.
+        run_scene("gui_callback_virtuals_probe", "gui-callback-virtuals-probe", expected="GUI_CALLBACK_VIRTUALS_RESULT failures=0", error_lines=0)
         # P5-160 (matrix 1.15): StyleBox drawing, RichTextEffect per glyph, cursor shape, SubViewportContainer gating,
         # an AnimationRootNode processed by an AnimationTree — each through its engine caller.
         run_scene("extension_virtuals_probe", "extension-virtuals-probe", expected="EXTENSION_RESULT failures=0", error_lines=153)

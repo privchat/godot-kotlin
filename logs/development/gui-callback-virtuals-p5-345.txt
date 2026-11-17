@@ -1,0 +1,273 @@
+P5-345 — the TextEdit/SyntaxHighlighter GUI callback virtuals, driven through the engine's own entries
+=======================================================================================================
+
+THIS ROUND IS CODE ONLY: nothing below was built, deployed, or run. Every number is derived from the pinned engine
+source (Godot 4.8-beta3, `c51ff06e8836a70ea905701c081bf94124dcd6ce`, `tools.lock.json["engine_commit"]`) and from the
+pinned dump (`godot-api/4.8-beta3/extension_api.json`). None of it is a measurement yet. The judgement lines are the
+lines the probe is *expected* to print on the first run; they are written down here so the run is checked against a
+prediction rather than against whatever the engine happens to answer.
+
+Denominator this tranche works inside
+-------------------------------------
+`logs/development/api-coverage.json` skips 1114 members with the reason `virtual (an override, not a call)`; P5-342
+split those by what the engine itself advertises and calls (`parity/api_virtual_census.py`: 560 reachable in every
+product, 300 whose only callers sit behind `editor/`, `modules/<x>/`, `platform/` or a preprocessor guard, 254 bound
+with no caller in the tree). 764 distinct names are triggerable and 153 of them are already spelled out in a probe.
+This batch takes the GUI callback families out of the 560-bucket: 9 virtuals on 2 classes, all 9 census rows read
+`engine-calls-it`, none of the 8 un-named ones spelled anywhere in a probe before this round.
+
+TextEdit — 6 virtuals (bound at scene/gui/text_edit.cpp:7955-7960, one GDVIRTUAL_BIND per action):
+  _handle_unicode_input(unicode_char, caret_index), _backspace(caret_index), _cut(caret_index), _copy(caret_index),
+  _paste(caret_index), _paste_primary_clipboard(caret_index)
+SyntaxHighlighter — 3 virtuals (bound at scene/resources/syntax_highlighter.cpp:113-115):
+  _get_line_syntax_highlighting(line), _clear_highlighting_cache(), _update_cache()
+
+What is new here is all 9: no earlier probe reached a TextEdit overridable action at all, and only the editor fixture
+`KotlinSyntaxHighlighter` (an `@Tool` `EditorSyntaxHighlighter`) had answered `_get_line_syntax_highlighting` — which
+is why that one row already reads `namedInAProbe: true` while `_clear_highlighting_cache`/`_update_cache` do not.
+Both classes are different from the Mesh/Texture2D tranche in one structural way that shaped the whole scene: every
+virtual here sits behind a **virtual-first public entry** that returns as soon as a script answers, so answering is
+what *stops* the engine from doing its own work. The cells therefore have two halves — the counter the fixture saw,
+and the observed state that must NOT have moved.
+
+Engine entries that do the driving (pinned source)
+--------------------------------------------------
+scene/gui/text_edit.cpp
+  :5194-5234   the six overridable actions. Each is `if (GDVIRTUAL_CALL(_x, ...)) return; _x_internal(...);` —
+               `handle_unicode_input` :5195, `backspace` :5202, `cut` :5209, `copy` :5216, `paste` :5223,
+               `paste_primary_clipboard` :5230 (these are the six caller lines `api_virtual_census.py` records).
+  :7948-7953   the script bindings, every one with `DEFVAL(-1)` for `caret_index`. `handle_unicode_input` has NO
+               `bind_method` anywhere in the file, so `_handle_unicode_input` is reachable only through a key.
+  :8505-8536   `_handle_unicode_input_internal`: per-caret guard, then a character-under-the-caret delete ONLY in
+               overtype mode with no selection (:8522-8528; `overtype_mode` defaults to false, text_edit.h:357), then
+               `insert_text_at_caret(chr, i)` (:8531-8532) — so on a fresh widget (which `_set_text` leaves deselected
+               with the caret at 0,0, :4634-4635) each driven key inserts one glyph and moves the caret one column.
+  :8538-8588   `_backspace_internal`: per-caret guard `to_column == 0 && to_line == 0` → `continue` (:8562-8564),
+               else delete [to_column-1, to_column) (or the whole previous line when at column 0). No display server.
+  :8590-8628   `_cut_internal`: `_copy_internal(p_caret)` FIRST (:8593), then — if editable — deletes the selection
+               (:8599-8601) or, with no selection and `empty_selection_clipboard_enabled`, the full lines (:8608-8627).
+  :8630-8668   `_copy_internal`: `DisplayServer::clipboard_set(selected_text)` at :8633 when there is a selection,
+               else (with `empty_selection_clipboard_enabled`) the joined full lines at :8661. Headless answers both with
+               an empty override, so neither prints.
+  :8670-8717   `_paste_internal`: `clipboard_get()` at :8676, returns at :8677-8681 when the string is empty.
+  :8719-8739   `_paste_primary_clipboard_internal`: `!is_editable() || !has_feature(FEATURE_CLIPBOARD_PRIMARY)`
+               returns at :8721-8723, before any clipboard read.
+  :2471        `gui_input` — route A. The unicode branch is :3322-3327 (`allow_unicode_handling && editable &&
+               k->get_unicode() >= 32` → `handle_unicode_input(k->get_unicode()); accept_event(); return;`), where
+               `allow_unicode_handling` is the local of :3063 (no ctrl/alt/meta), not a property.
+  :2277        `unhandled_key_input` — route B. Guard at :2286 (`has_focus() && editable && unicode >= 32`),
+               `handle_unicode_input(...)` at :2287, `accept_event()` at :2288.
+  :10108-10115 the constructor: `set_focus_mode(FOCUS_ALL)` at :10113 (focus is grabbable) and
+               `set_process_unhandled_key_input(true)` at :10115 (route B is listening).
+  :4604-4640   `_set_text`: `_clear()` then `insert_text_at_caret` then, at :4634-4635, `set_caret_line(0)` /
+               `set_caret_column(0)` — the reason the seeded widget's expected caret is derived, not guessed.
+  :4678        `set_line` → `_remove_text` (:4697) + `_insert_text` (:4699).
+  :10044/:10085 the two `emit_signal("lines_edited_from", ...)` sites (`_base_insert_text` / `_remove_text`), i.e.
+               the only thing that invalidates a highlighter cache from an edit.
+  :9843        `_update_line_syntax_highlighting` returns false when `syntax_highlighter.is_null() || setting_text`;
+               called from the line-rendering path (:1431), which is why no frame is awaited between attaching a
+               highlighter and reading its counters.
+  :9874-9877   `_syntax_highlighter_changed` clears only TextEdit's OWN per-line render cache and queues a redraw —
+               it does not re-ask the highlighter's cache, so one attach is exactly one script clear + one update.
+  :7716-7731   `set_syntax_highlighter`: `set_text_edit(this)` (:7726) then `connect_changed` then
+               `_syntax_highlighter_changed()` (:7730). Passing null never calls `set_text_edit(nullptr)`, which is
+               why the detached negative comes from a never-attached highlighter instead of from a detach.
+scene/main/viewport.cpp
+  :3520-3575   `push_input` is synchronous in beta3: `_can_consume_input_events` (:3562) → `_input` group (:3568) →
+               `_gui_input_event` (:3573) → `_push_unhandled_input_internal` (:3580). Nothing is queued, so the
+               driver reads the counters in the same statement, with no frame awaited.
+  :2338-2345   the key stage hands the event to `gui.key_focus` only, and returns as soon as it is handled — focus is
+               a precondition of route A, asserted not assumed.
+  :3651-3659   `_push_unhandled_input_internal`: `_push_shortcut_input_internal` first (:3653), then the key branch
+               (:3655-3659) whose own comment says it exists "to handle Unicode input with Alt / Ctrl modifiers after
+               handling shortcuts".
+scene/main/node.cpp
+  :3636-3644   `Node::_call_unhandled_key_input`: the script GDVIRTUAL is skipped for `DEVICE_ID_INTERNAL` (:3637)
+               and the C++ virtual runs at :3643 unless the event was already handled (:3640).
+  :180-182     NOTIFICATION_ENTER_TREE joins `_vp_unhandled_key_input<viewport instance id>`; :1321 makes a second
+               `set_process_unhandled_key_input(true)` return early, so the group is asserted by name.
+core/input/input_event.cpp
+  :569-588     `InputEventKey::action_match`: every branch needs a keycode, a physical keycode or a key label, and a
+               stored event with none of the three falls to `match = false` (:587). The driven key is
+               `keycode = KEY_NONE, physical = KEY_NONE, label = KEY_NONE, unicode = 97`, so no action can match it
+               whatever the project input map holds — route A's shortcut chain declines it and route B receives it.
+scene/resources/syntax_highlighter.cpp
+  :37-53       `get_line_syntax_highlighting`: cache hit (:38-40) → `text_edit == nullptr` returns an empty
+               Dictionary WITHOUT caching (:43-45) → `GDVIRTUAL_CALL` else `_get_line_syntax_highlighting_impl`
+               (:47-49) → cache write (:51).
+  :55-66       `_lines_edited_from`: returns when the cache is empty, else erases `MIN(from,to)-1 .. back().key()`.
+  :68-75       `clear_highlighting_cache`: engine cache cleared FIRST (:69), then `GDVIRTUAL_CALL` (:71).
+  :77-87       `update_cache`: `clear_highlighting_cache()` (:78), early return while detached (:80-82), then
+               `GDVIRTUAL_CALL(_update_cache)` (:83).
+  :89-101      `set_text_edit`: disconnects the old TextEdit, connects `lines_edited_from`, ends with
+               `update_cache()` — and is NOT script-bound (:107-115 binds `get_line_syntax_highlighting`,
+               `update_cache`, `clear_highlighting_cache`, `get_text_edit` only).
+scene/resources/syntax_highlighter.h
+  :52-54       `GDVIRTUAL1RC(Dictionary, _get_line_syntax_highlighting, int)` + the two `GDVIRTUAL0RC`/`GDVIRTUAL0`s.
+  :57/:60/:63  the C++ defaults the rename-negative falls back to: an empty Dictionary, and two no-ops.
+  :68          `~SyntaxHighlighter() {}` — freeing the TextEdit before unref'ing the highlighter cannot deref a
+               dangling pointer, which is the teardown order the driver uses.
+scene/gui/container.cpp + scene/gui/control.cpp (the two rows refused below)
+  container.cpp:208-221/:223-236 the two flag getters: `GDVIRTUAL_CALL` at :210/:225 else the six default flags; no
+               public `bind_method` for either spelling.
+  control.cpp:631/:642-649  the only engine callers: the child's `_validate_property` asks its parent Container, and
+               only inside `Engine::get_singleton()->is_editor_hint()`.
+servers/display (the clipboard refusals below)
+  display_server_headless.h:59  `has_feature(...) { return false; }`; :168-169 empty `clipboard_set`/`_set_primary`.
+  display_server.cpp:547-549    `clipboard_get` is `ERR_FAIL_V_MSG(String(), ...)` — it PRINTS and answers empty.
+
+Analyzer gate: the `SyntaxHighlighting` name, and its own negative
+-----------------------------------------------------------------
+The runtime `SyntaxHighlighter` answers with this binding's `SyntaxHighlighting` value, which marshals to the
+`Dictionary` the dump spells at syntax_highlighter.h:52. Two gate changes were needed and are under test:
+  binding/script-tables.gradle.kts:6821-6833 — the return shape `SyntaxHighlighting` is accepted only as
+      `_get_line_syntax_highlighting(line: Long)` on a base `SyntaxHighlighter`, or on a `@Tool`
+      `EditorSyntaxHighlighter` (the alias `baseType` is :6730). Widening it to the runtime class is what lets the
+      new fixture answer at all.
+  binding/script-tables.gradle.kts:5833-5841 — the same name in a PARAMETER list is refused: the dump contains zero
+      occurrences of the string `SyntaxHighlighting` (checked by grep and by walking every class, method and property
+      in python), and `modules/mono` knows no such type either, so no engine member could hand one over.
+  dev.py `CASE_REFUSALS` gained `syntax-highlighting-runtime-name` (a `SyntaxHighlighting`-returning method with the
+      wrong name on a `SyntaxHighlighter`) pinned to the new gate phrase, and dev.py gained the matched positive
+      control `CASE_ACCEPTED_HIGHLIGHTER` (`TmpAcceptedHighlighter(1 methods, 0 properties)`). The pair is what keeps
+      the gate's keying-on-the-exact-virtual-name under test instead of assumed.
+Consequence for the rename-negative: `_get_line_syntax_highlighting_unused(...)` cannot carry the type (the gate keys
+on the virtual name, as it should), so the unbound fixture's renamed spellings return Unit. The answered twin is what
+covers the Dictionary marshalling; the unbound file only proves the NAME is what the engine keys on.
+
+Files written this round
+------------------------
+binding/src/scripts/kotlin/kotlin_custom_text_edit.kt          — answers the six actions; counters per action plus the
+                                                                 `unicode_char` and every marshalled `caret_index`.
+binding/src/scripts/kotlin/kotlin_custom_text_edit_unbound.kt  — rename-negative: all six renamed, so the engine edits
+                                                                 the text through :8505-8739 and every counter stays 0.
+binding/src/scripts/kotlin/kotlin_custom_highlighter.kt        — answers the three virtuals; colours line text from the
+                                                                 line's own `indexOf('#')` and its length, so the expected
+                                                                 Dictionary is derived by the driver, not restated.
+binding/src/scripts/kotlin/kotlin_custom_highlighter_unbound.kt— rename-negative for the three; counters only.
+binding/src/scripts/kotlin/gui_callback_store.kt               — the Kotlin channel: the same public wrappers in the
+                                                                 same order on an identically seeded twin, objects
+                                                                 re-wrapped from instance ids per call, plus
+                                                                 `kotlin_state` run counters.
+test-project/scene/gui_callback_virtuals_probe.gd/.tscn        — the driver and the scene (`uid://guicbv5345x1`,
+                                                                 node `unique_id=1755345301`, script
+                                                                 `uid://bg5345guicbvq`).
+test-project/scripts/*.kt                                      — the five deployed mirrors, re-copied byte for byte.
+binding/script-tables.gradle.kts, dev.py                       — the gate and the refusal/acceptance pair above; the
+                                                                 three registrations (`GUI_CALLBACK_VIRTUALS_RESULT
+                                                                 failures=0`, allowed engine ERROR lines written as 0,
+                                                                 `run_scene("gui_callback_virtuals_probe", ...)`).
+binding/src/nativeMain/kotlin/godot/scripting/SyntaxHighlighting.kt — KDoc only: the value answers the runtime
+                                                                 `SyntaxHighlighter` too, and the negative-column
+                                                                 refusal it states is the existing binder
+                                                                 (`KotlinScriptMethods.kt:1989-1996`, nil + INVALID_METHOD
+                                                                 before any Variant is built), not new behaviour.
+
+Expected judgement lines on the first run
+-----------------------------------------
+Focus/group preconditions, all four must pass before any key is pushed: `has_focus()`, `focus_mode ==
+Control.FOCUS_ALL`, `is_processing_unhandled_key_input()`, and membership of `_vp_unhandled_key_input<viewport id>`.
+Seed: `text=ab#cd/efg/1234 lines=3 sel=none caret=0_0 editable=1 empty_clip=1`.
+`GUI_CALLBACK_VIRTUALS answered_unicode=` must contain `unicode=2 uni_chars=97;97 uni_carets=-1;-1` with the five
+action counters still 0, and the rendered widget must still equal the seed — answering is the refusal.
+`GUI_CALLBACK_VIRTUALS answered_actions=` must contain `backspace=2 cut=2 copy=2 paste=2 primary=2` with every
+`*_carets=-1;0`, after `select(0, 1, 2, 2, 0)` armed `sel=0_1_2_2 caret=2_2`; the rendered widget must still equal
+the armed state.
+Channels: `channel_gd=`, `channel_kotlin=`, `channel_expected=` all equal
+`text=a#cd//1234 lines=3 sel=none caret=0_0 editable=1 empty_clip=1` — derived from the seed by string surgery
+(line 0 loses its column-1 character, line 1 loses [0,3)), and `store_runs` = `text_runs=1 highlight_runs=0`.
+`GUI_CALLBACK_VIRTUALS unbound_state=` must show `unicode=0 backspace=0 cut=0 copy=0 paste=0 primary=0` and every
+`*_chars`/`*_carets` list empty, while its line 0 became `aab#cd` → `ab#cd` and line 1 lost `efg`: the two key routes
+inserted through :8531-8532, the backspace went through :8562-8588, the cut through :8590-8628. `copy` and
+`paste_primary_clipboard` are driven there too so their zeroes are refusals, not omissions; `paste` is not (below).
+`GUI_CALLBACK_VIRTUALS highlighter_gd=` / `highlighter_kotlin=` both `line=0 size=2 cols=2;5 again=2`, with the
+answered fixture's own counters reading clear=2 update=1 lines=1 asked=0 at the attach cell, asked=0;0 with lines=2
+after `set_line`, clear=3 then lines=3 after the explicit `clear_highlighting_cache()`.
+`GUI_CALLBACK_VIRTUALS highlighter_unbound=` must show `clear=0 update=0 lines=0 asked=` and an empty Dictionary from
+`get_line_syntax_highlighting` on an attached highlighter, while the engine keeps caching that empty answer per line.
+`GUI_CALLBACK_VIRTUALS clipboard refusals server=headless feature_clipboard=false feature_primary=false`.
+`GUI_CALLBACK_VIRTUALS refusals unicode=false set_text_edit=false flags_getter=false completion=true`.
+Then `GUI_CALLBACK_VIRTUALS_RESULT failures=0` and `PROBE_CLEANUP scene=gui_callback_virtuals_probe failures=0` with
+`instances_alive`, `script_refs_held`, `pending_release`, `owned_live`, `conn_live`, `conn_handout_live`,
+`cb_held_live` all 0 and `conn_created == conn_engine_freed`.
+
+Refusals, named rather than skipped
+-----------------------------------
+`TextEdit.handle_unicode_input` — asked for from a script, refused: the bind block :7948-7953 covers the other five
+actions and no `bind_method` names it, so `_handle_unicode_input` only runs behind a key. The driver asserts this from
+ClassDB (`class_has_method("TextEdit", "handle_unicode_input", false) == false` while the same query for
+`"_handle_unicode_input"` is true), so the cell turns red and becomes a driver if the engine ever binds it.
+`SyntaxHighlighter.set_text_edit` — the attach/detach entry has no script binding (:107-115), so `set_text_edit` is
+asserted unreachable the same way and the attach is driven through `TextEdit.set_syntax_highlighter` instead.
+Container `_get_allowed_size_flags_horizontal`/`_vertical` — both census rows say `engine-calls-it`, and that is
+exactly the census bug this batch documents instead of driving: `api_virtual_census.py:54` (`GUARD_RE`) only collects
+`#if*` lines, and `calls` keys on the `GDVIRTUAL_CALL` site, so a virtual whose only *reachable* caller is a runtime
+`Engine::is_editor_hint()` branch inside a different class looks identical to one a game can trigger. The two rows sit
+at container.cpp:210/:225 whose enclosing getters are script-unbound and whose only engine caller is
+control.cpp:647/:649. Deferred with the fix, not driven blind.
+Headless clipboard, three of the five action fallbacks have no observation channel — `copy` writes where nothing can
+read (headless `clipboard_set` is an empty body, display_server_headless.h:168-169), `paste_primary_clipboard` returns
+at its feature gate (headless `has_feature` is `false`, :59, so text_edit.cpp:8721-8723 never reads the buffer), and
+`paste` would reach the BASE `clipboard_get`, which prints one ERROR line per call (display_server.cpp:547-549) for a
+self-inflicted error the answered `paste` counter already proves is not taken. So no cell asserts anything about
+clipboard *content*; `copy` and `paste_primary_clipboard` are still driven on the renamed twin (their zeroes are then
+refusals rather than omissions), `paste` alone is excluded from the driven sequence, and the refusal is asserted from
+`DisplayServer.has_feature` at run time.
+CodeEdit `_request_code_completion`/`_filter_code_completion_candidates`/`_confirm_code_completion` — reachable
+(`ClassDB.class_has_method("CodeEdit", "request_code_completion", false) == true`, asserted), so this is a batch
+boundary, not a refusal: the candidate arrays are `TypedArray<Dictionary>` with five keyed members each and need the
+same element typing care as P5-332. They open the next tranche.
+
+Static check that ran in this round
+-----------------------------------
+The driver was parsed without building or deploying anything: `tools/Godot.app/Contents/MacOS/Godot --headless --path
+test-project --check-only --script res://scene/gui_callback_virtuals_probe.gd` (4.8.beta3.official.c51ff06e8). It is a
+compile-free gate on the GDScript half of the batch, and it caught twenty errors the first pass had:
+`Cannot infer the type of "X" variable because the value doesn't have a set type` at :116, :120, :124, :130, :209,
+:212, :213, :215, :219, :220, :226, :228, :229, :233, :236, :330, :336, :343, :344, :369, then
+`ERROR: Failed to load script "res://scene/gui_callback_virtuals_probe.gd" with error "Parse error"`.
+The cause is structural, not incidental: `_make_text_edit` and `load("<something>.kt").new()` hand back untyped values,
+so every call on `te`/`un`/`sh`/`store` is an expression of unknown type, and `var x := <unknown>` is refused even
+though `var x = <unknown>` is not. Five of the twenty (:219, :229, :343, :344, :369) were only cascades of an untyped
+predecessor (:215, :226, :336). Fixed by naming the type at the declaration — `: bool`, `: int`, `: String` — which is
+what the older probes already do for the same shape (`api_probe.gd:873`, `:1253`, `array_probe.gd:103`); no assertion
+changed meaning, and the object vars stay untyped so nothing downcasts a Kotlin-owned instance to an engine class the
+script virtual is not registered as. Re-run of the same command reports zero parse errors and zero ERROR lines.
+What `--check-only` does *not* cover, and the five items below still do: the Kotlin fixtures, the `.tscn`, and whether
+any of the asserted engine behaviour actually holds at run time.
+The same command was then run over every GDScript the accumulated code-only rounds (P5-341..P5-345) touched
+(`git diff --name-only 6c185038..HEAD -- '*.gd'`, plus this round's driver): two more drivers did not parse either.
+`mesh_texture_virtuals_probe.gd:91` broke a format string with a trailing `+` outside any bracket —
+`Expected expression after "+" operator` — and `api_probe.gd:892` reused the name `gd_path` for a `for` variable
+already declared at :673 in the same function — `There is already a variable named "gd_path" declared in this scope`.
+Each is recorded and fixed in its own batch log. They are the reason this check is worth running on every code-only
+round: a scene that cannot parse prints no judgement line at all, so the round silently contributes nothing to the
+first run instead of contributing a red. The two untouched drivers (`debugger_probe.gd`,
+`addons/kotlin-editor-probe/probe.gd`) parse clean.
+
+To be measured, not claimed, on the first run
+---------------------------------------------
+1. Engine ERROR lines. The scene is registered with 0 because every fallback the driver reaches is a silent answer and
+   the clipboard trio that is not silent is refused by name. If a line appears anyway, record the measured count in
+   dev.py and here instead of bending the scene.
+2. Whether both key routes land. Route A needs the viewport to hand the focused control the key (:2338-2345) and route
+   B needs the group join (:180-182); either could differ under `--headless` (no OS focus, `current_scene` set by
+   `Main::start`). The `unicode=2` cell is the measurement; if only one route answers, the fix is a driver-side
+   precondition, and which one is what failed gets written here.
+3. Draw timing. `GUI_CALLBACK_VIRTUALS_RESULT` is gated on no frame being awaited between an attach and a counter read;
+   if headless still repaints a TextEdit, `_update_line_syntax_highlighting` (:9843) asks extra lines and `lines=`/
+   `asked=` move. The expectation is then restated from what the engine did, with the reason.
+4. The `SyntaxHighlighting` → Dictionary marshalling at the runtime class: this is the first time the value crosses on
+   a non-`@Tool` highlighter, so `size=2 cols=2;5` is the shape being verified (Int keys, Color values, sorted).
+5. The census delta: the 8 newly spelled names should move `triggerableNamedInAProbe` 153 → 161, and the Container
+   guard fix should move 2 rows out of `engine-calls-it`. Measured by the next `api_virtual_census.py --write`.
+6. `instances_alive` for the four TextEdits, the Node2D store and the Texture-free widgets: they are freed inside the
+   scene before `probe_result.finish()` reads the ledger; the highlighters go by `unref()`.
+
+Next in the same denominator: the CodeEdit completion trio (scene/gui/code_edit.cpp:2482/:3897/:2604, with the
+TypedArray<Dictionary> candidate shape and the `cancel_code_completion()` on an empty answer), AudioStream's
+`_get_parameter_list` twin (the same name-keyed gate question as `SyntaxHighlighting`), and the
+`parity/api_virtual_census.py` editor-hint guard that re-buckets Container's two flag virtuals — then the
+AudioStreamPlayback/VideoStreamPlayback/SkeletonModifier3D/Logger/`MainLoop._finalize` families. Nothing in this list
+is accepted until the accumulated code-only rounds (P5-337/P5-338/P5-339/P5-341/P5-342/P5-343/P5-344/P5-345) are
+built and run with their judgement lines going red→green.

@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3 uid="uid://guicbv5345x1"]
+
+[ext_resource type="Script" path="res://scene/gui_callback_virtuals_probe.gd" id="1"]
+
+[node name="GuiCallbackVirtualsProbe" type="Node" unique_id=1755345301]
+script = ExtResource("1")

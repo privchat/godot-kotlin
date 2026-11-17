@@ -5831,7 +5831,13 @@ fun parseFunction(c: Cursor): MethodShape? {
                 return null
             }
             if (type.removeSuffix("?") == "SyntaxHighlighting") {
-                c.fail("SyntaxHighlighting is only a return type of an editor syntax highlighter")
+                // The name is this binding's own — the dump spells the virtual's payload `Dictionary` and never mentions
+                // this type, so there is no engine member that could take it as an input. A script that puts it in a
+                // parameter list has mistaken the answer of `GDVIRTUAL1RC(Dictionary, _get_line_syntax_highlighting, int)`
+                // (scene/resources/syntax_highlighter.h:52) for something the engine hands over. An `@Export` of it is
+                // refused a step earlier, by this type's `exportable = false` in the EngineType table above.
+                c.fail("SyntaxHighlighting is a return-only value: it answers _get_line_syntax_highlighting on " +
+                    "SyntaxHighlighter or on a @Tool EditorSyntaxHighlighter, and is never a parameter")
                 return null
             }
             var defaultText: String? = null
@@ -6809,14 +6815,22 @@ fun buildScript(file: FileShape, chain: Chain, report: GeneratorReport): ParsedS
                     body.failAt(parsed.nameToken, "AudioStreamParameters requires AudioStream._get_parameter_list()")
                     return null
                 }
+                // P5-345 — the value is the engine's integer-column Dictionary of color records, and the two classes
+                // that ask for it ask the same way: `EditorSyntaxHighlighter` from an editor `@Tool` script, and the
+                // runtime `SyntaxHighlighter`, whose `get_line_syntax_highlighting` answers `GDVIRTUAL_CALL(_get_line_syntax_highlighting)`
+                // behind its cache and detach guards (scene/resources/syntax_highlighter.cpp:37-53). The `@Tool` is the
+                // editor class's own requirement, not a property of the value, so it stays with that base only.
                 if (method.returnType == "SyntaxHighlighting" &&
-                    (baseType != "EditorSyntaxHighlighter" || !shape.tool || signaled || rpcAnnotation != null ||
+                    ((baseType != "EditorSyntaxHighlighter" && baseType != "SyntaxHighlighter") ||
+                        (baseType == "EditorSyntaxHighlighter" && !shape.tool) ||
+                        signaled || rpcAnnotation != null ||
                         method.name != "_get_line_syntax_highlighting" ||
                         method.arguments.size != 1 || method.arguments.single().type != "Long" ||
                         method.arguments.single().vararg || method.arguments.single().default != null)
                 ) {
-                    body.failAt(parsed.nameToken, "SyntaxHighlighting requires @Tool EditorSyntaxHighlighter." +
-                        "_get_line_syntax_highlighting(line: Long)")
+                    body.failAt(parsed.nameToken, "SyntaxHighlighting requires " +
+                        "_get_line_syntax_highlighting(line: Long) on SyntaxHighlighter, or on a @Tool " +
+                        "EditorSyntaxHighlighter")
                     return null
                 }
                 if (method.arguments.any { it.type == "GltfNodeJson" }) {
