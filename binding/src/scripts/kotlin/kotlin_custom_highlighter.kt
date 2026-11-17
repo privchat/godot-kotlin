@@ -56,7 +56,7 @@ class KotlinCustomHighlighter : SyntaxHighlighter() {
 
     private fun editorId(): String {
         val editor = getTextEdit()
-        return if (editor == null) "detached" else editor.getInstanceId().toString()
+        return if (editor == null) "detached" else editor.instanceId.toString()
     }
 
     fun kotlin_highlighter_state(): String =

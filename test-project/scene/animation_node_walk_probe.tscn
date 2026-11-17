@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3 uid="uid://animwalk347c"]
+
+[ext_resource type="Script" path="res://scene/animation_node_walk_probe.gd" id="1"]
+
+[node name="AnimationNodeWalkProbe" type="Node" unique_id=1755347303]
+script = ExtResource("1")

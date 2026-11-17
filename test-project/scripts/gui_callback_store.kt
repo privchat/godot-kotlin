@@ -48,8 +48,8 @@ class GuiCallbackStore : Node2D() {
 
     private fun renderTextEdit(te: TextEdit): String {
         val selection = if (te.hasSelection(0)) {
-            te.getSelectionFromLine() + "_" + te.getSelectionFromColumn() + "_" +
-                te.getSelectionToLine() + "_" + te.getSelectionToColumn()
+            "${te.getSelectionFromLine()}_${te.getSelectionFromColumn()}_" +
+                "${te.getSelectionToLine()}_${te.getSelectionToColumn()}"
         } else {
             "none"
         }

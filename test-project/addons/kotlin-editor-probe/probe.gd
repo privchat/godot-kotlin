@@ -481,15 +481,14 @@ func _verify_grid_map_editor(root: Node, tool: Node) -> void:
 	var cleared := not plugin.has_selection() and plugin.get_selected_cells().is_empty() \
 		and plugin.get_selected_palette_item() == before_palette
 	# P5-343 — the custom replacement Godot has no registration entry for (see docs/SPEC.md), driven over the entries it
-	# does bind: four cells in a row, the first three holding item 0 and the last holding item 1, plus an item 2 that no
-	# cell holds so the filter that matches nothing has to refuse.
-	library.create_item(1)
-	library.set_item_mesh(1, BoxMesh.new())
+	# does bind: three cells hold item 0 and the last holds sparse item 7. Item 2 is registered but has no cells.
+	library.create_item(7)
+	library.set_item_mesh(7, BoxMesh.new())
 	library.create_item(2)
 	library.set_item_mesh(2, BoxMesh.new())
 	grid.set_cell_item(Vector3i(2, 0, 0), 0)
-	grid.set_cell_item(Vector3i(3, 0, 0), 1)
-	var replace := str(tool.call("kotlin_grid_map_replace", grid.get_instance_id(), 0, 1, 2, 4))
+	grid.set_cell_item(Vector3i(3, 0, 0), 7)
+	var replace := str(tool.call("kotlin_grid_map_replace", grid.get_instance_id(), 0, 7, 2, 4))
 	var replace_expected := "guards=no-selection/item-outside-library/no-matching-cells untouched=from=3,to=1,other=0 " \
 		+ "written=3 skipped=1 named=true after=from=0,to=4,other=0 undone=true/from=3,to=1,other=0 " \
 		+ "redone=true/from=0,to=4,other=0 reverted=true restored=from=3,to=1,other=0"

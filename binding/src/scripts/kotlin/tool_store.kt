@@ -148,11 +148,11 @@ class ToolStore : GodotScript() {
             // A refusal must not have written anything: the guards all ran, so the counts still match the fixture.
             val untouched = selectedCellCounts(fromItem, toItem)
             val replaced = replaceSelectedGridMapCells(fromItem, toItem)
-            if (replaced !is GridMapReplace.Replaced) return "refused=${replaced.reason}"
+            if (replaced is GridMapReplace.Refused) return "refused=${replaced.reason}"
+            if (replaced !is GridMapReplace.Replaced) return "unexpected replacement result"
             val manager = godot.api.EditorInterface.getEditorUndoRedo() ?: return "no-undo-manager"
             val history = manager.getHistoryUndoRedo(manager.getObjectHistoryId(grid)) ?: return "no-history"
-            val last = history.getCurrentAction() - 1L
-            val named = last >= 0L && history.getActionName(last) == "Kotlin GridMap replace"
+            val named = history.getCurrentActionName() == "Kotlin GridMap replace"
             val after = selectedCellCounts(fromItem, toItem)
             val undone = history.undo()
             val undoneCounts = selectedCellCounts(fromItem, toItem)

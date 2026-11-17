@@ -21,7 +21,7 @@ from custom_export_platform import (
 
 
 DEFAULT_TEMPLATE = Path.home() / "Library/Application Support/Godot/export_templates/4.8.beta3/macos.zip"
-TEMPLATE_SHA256 = "f34137578a4930317824aa13cb426e440c4959269f7b66154442c947c49e576c"
+TEMPLATE_SHA256 = "9f311ef9cadf62027e9ba59043555edb03eb663c0792e4e414a2a7ac22b172a7"
 RELEASE_BINDING = BINDING.parent.parent / "release" / BINDING.name
 FEATURES = "kotlin_pack,kotlin_macos_app"
 PAYLOAD_SCRIPT = """extends Node
@@ -237,7 +237,7 @@ def verify_tool_menu(engine, app, logs, temp):
 
 def verify(engine, template, logs, temp):
     version = subprocess.check_output([engine, "--headless", "--version"], text=True).strip()
-    require(version == "4.8.beta3.official.c51ff06e", f"unexpected Godot version {version}")
+    require(version == "4.8.beta3.official.c51ff06e8", f"unexpected Godot version {version}")
     require(digest(template) == TEMPLATE_SHA256, "input template differs from the pinned archive")
     report = {"godot": version, "engine_sha256": digest(engine), "template_sha256": TEMPLATE_SHA256, "apps": {}}
     runtime = temp / "runtime"
@@ -356,7 +356,7 @@ def filtered_project(project, kind, *, drop_main=False):
 
 def verify_selection(engine, template, logs, temp):
     version = subprocess.check_output([engine, "--headless", "--version"], text=True).strip()
-    require(version.endswith(".cafc17a19"), f"selection engine differs from pinned source: {version}")
+    require(version.startswith("4.8.beta3.") and version.endswith(".c51ff06e8"), f"selection engine differs from pinned source: {version}")
     report = {"godot": version, "engine_sha256": digest(engine), "apps": {}}
     runtime = temp / "filtered-runtime"
     runtime.mkdir()

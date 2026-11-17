@@ -49,11 +49,11 @@ fun replaceSelectedGridMapCells(
     val gridMap = plugin.getCurrentGridMap() ?: return GridMapReplace.Refused("no-current-grid-map")
     if (!plugin.hasSelection()) return GridMapReplace.Refused("no-selection")
     val library = gridMap.meshLibrary ?: return GridMapReplace.Refused("no-mesh-library")
-    // `set_cell_item` erases the cell on a negative item (modules/gridmap/grid_map.cpp:531) and stores any other value
-    // without checking it (`:596-597`), so the range check has to live here rather than in the engine.
+    // Cell stores the item in 16 bits. A MeshLibrary can use sparse IDs, so its count cannot validate a cell ID.
     if (fromItem < 0L || toItem < 0L) return GridMapReplace.Refused("negative-item")
+    if (toItem > 65535L || toItem !in library.getItemList()) return GridMapReplace.Refused("item-outside-library")
     if (orientation < 0L) return GridMapReplace.Refused("negative-orientation")
-    if (toItem >= library.getItemCount()) return GridMapReplace.Refused("item-outside-library")
+    if (orientation >= 24L) return GridMapReplace.Refused("orientation-outside-grid")
     // Cells live in a 2^20 cube per axis; beyond it the engine fails the write and returns (modules/gridmap/grid_map.cpp:520-522),
     // which would leave the action half-applied.
     val limit = 1 shl 20
@@ -80,9 +80,8 @@ fun replaceSelectedGridMapCells(
     }
     if (matching.isEmpty()) return GridMapReplace.Refused("no-matching-cells")
     val setCellItem = StringName("set_cell_item")
-    // The engine routes the action to the history of the object each op names (editor/editor_undo_redo_manager.cpp:158-161),
-    // so no custom context is needed; `markUnsaved = false` keeps a probe run from dirtying the edited scene.
-    undo.createAction(actionName, markUnsaved = false)
+    // The engine routes the action to the history of the GridMap and marks the edited scene unsaved.
+    undo.createAction(actionName)
     for (entry in matching) {
         undo.addUndoMethod(gridMap, setCellItem, entry.first, entry.second, entry.third)
         undo.addDoMethod(gridMap, setCellItem, entry.first, toItem, orientation)
