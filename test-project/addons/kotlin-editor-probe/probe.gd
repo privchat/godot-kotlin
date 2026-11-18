@@ -9356,10 +9356,17 @@ func _p5295_overload_jump(editor: CodeEdit, case: String) -> void:
 		var unsaved := scripts.get_unsaved_files().has(overlay_path)
 		var tab_classes := open_editors.map(func(tab): return tab.get_class())
 		var text_index := tab_classes.find("TextEditor")
+		var target_index := -1
+		for index in open_editors.size():
+			if open_editors[index].get_base_editor() == overlay:
+				target_index = index
+				break
+		var before_target := text_index < target_index
 		print("KOTLIN_OVERLAY_BOUNDARY case=", case, " scripts=", resource_count, " editors=", editor_count,
-			" dirty=", unsaved, " text_index=", text_index)
-		var expected_text_index := 1 if case == "overlay-text-before-dirty" else 2
-		_check(resource_count == 2 and editor_count == 3 and unsaved and text_index == expected_text_index,
+			" dirty=", unsaved, " text_before_target=", before_target)
+		var paired := text_index >= 0 and target_index >= 0 and text_index != target_index
+		_check(resource_count == 2 and editor_count == 3 and unsaved and paired
+			and before_target == (case == "overlay-text-before-dirty"),
 			case + ": unexpected resource and editor tab order " + str(tab_classes))
 	var buffer := _p5295_overload_buffer(symbol, imports, arguments)
 	var source: String = buffer["source"]
