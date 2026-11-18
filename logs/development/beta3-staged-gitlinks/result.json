@@ -1,0 +1,60 @@
+{
+  "tested_commit": "84aa6a450284e855fe763108e04113d1faff24a1",
+  "engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+  "staged_gitlinks": {
+    "unborn": {
+      "exit": 0,
+      "witness": [
+        "VCS_STAGED_GITLINKS rows=1 statuses=true short_patches=true worktree_ignored=true ok=true"
+      ],
+      "expected": {
+        "modules/added \"新\"": {
+          "status": 0,
+          "oids": [
+            "4444444444444444444444444444444444444444"
+          ]
+        }
+      }
+    },
+    "existing-head": {
+      "exit": 0,
+      "witness": [
+        "VCS_STAGED_GITLINKS rows=3 statuses=true short_patches=true worktree_ignored=true ok=true"
+      ],
+      "expected": {
+        "modules/added \"新\"": {
+          "status": 0,
+          "oids": [
+            "4444444444444444444444444444444444444444"
+          ]
+        },
+        "modules/updated": {
+          "status": 1,
+          "oids": [
+            "1111111111111111111111111111111111111111",
+            "3333333333333333333333333333333333333333"
+          ]
+        },
+        "modules/deleted": {
+          "status": 3,
+          "oids": [
+            "2222222222222222222222222222222222222222"
+          ]
+        }
+      }
+    }
+  },
+  "library_sha256": "5bf246c0d93cbca7a3e7b856b837ba909203ae90e31bd1d1d92bb0e7f248ff07",
+  "legacy": {
+    "unborn": 1,
+    "existing-head": 1
+  },
+  "fixed": {
+    "unborn": 0,
+    "existing-head": 0
+  },
+  "report_sha256": "beddab7fbfb063db1e0a8f78d41cb12edb78f8213412e5323f091eb67a2a546e",
+  "debug_scenes": 64,
+  "release_scenes": 64,
+  "pck_sha256": "99fe2e85cc64bc93f15c08a61d8be2d15a2d1c2580a9ca8edd6c6fb1f978c021"
+}

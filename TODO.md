@@ -28,7 +28,7 @@
 
 ## 4. Git 和原生编辑器扩展
 
-- [ ] 补子模块初始化与工作树操作、剩余暂存、改写工作区及提交形状，非回环 TCP／SOCKS、其余 TLS 代理认证及文件远端路径边界。补充祖先、目录和路径同时变化的组合测试。混合换行和裸 CR 维持整侧选择，扩面须证明结果可安全恢复。[已核对的 Git 边界](logs/development/beta3-qualified-navigation/vcs-refusal.json)
+- [ ] 补子模块初始化与工作树操作、剩余写入暂存、改写工作区及提交形状，非回环 TCP／SOCKS、其余 TLS 代理认证及文件远端路径边界。补充祖先、目录和路径同时变化的组合测试。混合换行和裸 CR 维持整侧选择，扩面须证明结果可安全恢复。[已核对的 Git 边界](logs/development/beta3-qualified-navigation/vcs-refusal.json)
 - [ ] 按实际插件验证第三方原生扩展兼容性。GridMap 自定义替换注册当前依赖可选的引擎接口改动，按独立范围评估。
 
 ## 5. C# 对照和 beta3 整批验收（8.1、8.5）
