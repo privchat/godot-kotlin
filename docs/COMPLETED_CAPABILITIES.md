@@ -21,6 +21,8 @@
 
 ## 近期交付批次
 
+- **Gradle KLIB 附件降级**。实际发布 2 与 9 个项目依赖，锁定宿主复验预算内源码定位和超限拒绝。详见 [宿主与回归记录](../logs/development/beta3-gradle-attachment-coverage/README.md)。
+
 - **Gradle 源码根降级**。离线模型标记超限，锁定宿主保留补全并拒绝不完整模型的导航。详见 [宿主和完整回归证据](../logs/development/beta3-gradle-root-coverage/README.md)。
 
 ### beta3 Kotlin 悬停和泛型尾随 lambda
