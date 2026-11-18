@@ -21,6 +21,10 @@
 
 ## 近期交付批次
 
+### 官方 beta3 长缓冲区跨包索引
+
+- **未保存编辑器缓冲区**。真实 CodeEdit 在 272 文件项目中，能在包声明或导入前有 17,000 字符注释时打开正确只读坐标，保持私有目标拒绝和未保存文本原样。宿主专项也验证了另一未保存标签页中的长导入。[实跑和回归](../logs/development/beta3-long-buffer-index/README.md)
+
 ### 官方 beta3 条件保护的整数除法与余数
 
 - **调试器条件除数**。对同宽原生整数的零比较按条件分支证明除数。实际终端调试器在 Int 除法与 Long 对 Int 余数后读到更新的 Kotlin 局部值，共核对 20 个停点，包含有副作用和零分支的保守对照。[退出码和快照](../logs/development/beta3-guarded-divisor-debugger/README.md)
