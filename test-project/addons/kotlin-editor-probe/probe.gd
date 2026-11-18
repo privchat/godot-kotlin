@@ -1678,6 +1678,54 @@ func _verify_exact_int64_key_map_inspector() -> void:
 	_check(mounted and stock_hidden and exact and refused and undo and redo and persisted and cleaned,
 		"exact Int64 map Inspector edit, refusal, undo/redo, persistence or cleanup failed")
 
+func _verify_exact_nonnull_int64_key_map_inspector() -> void:
+	var resource := Resource.new()
+	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
+	var adjacent := 9007199254740992
+	var low := -9223372036854775807 - 1
+	var high := 9223372036854775807
+	var values := {adjacent: high, adjacent + 1: low}
+	var names := [&"exactNonnullIntegerKeyMap", &"exactNonnullEnumKeyMap"]
+	var history := get_undo_redo()
+	EditorInterface.inspect_object(resource)
+	for name in names:
+		await _until(func(): return _inspector_property(str(name)) != null)
+		var property := _inspector_property(str(name))
+		var field := property.find_child("KotlinExactInt64NonNullKeyMap", true, false) as TextEdit if property else null
+		var apply := property.find_child("KotlinApplyExactInt64NonNullKeyMap", true, false) as Button if property else null
+		_check(field != null and apply != null, "strict integer map editor missing for " + str(name))
+		if field == null or apply == null:
+			continue
+		var initial: Dictionary = resource.get(name)
+		field.text = "0: 7\n1: null"
+		apply.pressed.emit()
+		var refused: bool = resource.get(name) == initial
+		field.text = "9007199254740992: 9223372036854775807\n9007199254740993: -9223372036854775808"
+		apply.pressed.emit()
+		var edited: Dictionary = resource.get(name)
+		var exact := edited == values and edited.get_typed_key_builtin() == TYPE_INT and edited.get_typed_value_builtin() == TYPE_INT
+		var object_history := history.get_history_undo_redo(history.get_object_history_id(resource))
+		var undone := false
+		var redone := false
+		if object_history != null and object_history.has_undo():
+			object_history.undo()
+			undone = resource.get(name) == initial
+			object_history.redo()
+			redone = resource.get(name) == values
+		_check(refused and exact and undone and redone, "strict integer map edit or undo failed for " + str(name))
+	var path := "user://exact-nonnull-int64-map-%d.tres" % OS.get_process_id()
+	var saved := ResourceSaver.save(resource, path) == OK
+	var loaded := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) if saved else null
+	var persisted: bool = loaded != null and names.all(func(name): return loaded.get(name) == values)
+	_check(saved and persisted and DirAccess.remove_absolute(path) == OK, "strict integer maps were not preserved on reload")
+	var plain := _inspector_property(str(names[0]))
+	var plain_id := plain.get_instance_id() if plain else 0
+	EditorInterface.inspect_object(null)
+	await _frames(4)
+	var cleaned := plain_id != 0 and not is_instance_id_valid(plain_id)
+	_check(cleaned, "strict integer map Inspector survived object detach")
+	print("EDITOR_EXACT_NONNULL_INT64_KEY_MAP properties=2 persisted=", persisted, " cleaned=", cleaned)
+
 func _verify_exact_ulong_inspector() -> void:
 	var resource := Resource.new()
 	resource.set_script(load("res://scripts/kotlin_nullable_ulong_store.kt"))
@@ -2589,6 +2637,7 @@ func _verify() -> void:
 		await _verify_exact_int64_inspector()
 		await _verify_exact_int64_map_inspector()
 		await _verify_exact_int64_key_map_inspector()
+		await _verify_exact_nonnull_int64_key_map_inspector()
 		await _verify_exact_ulong_inspector()
 		await _verify_exact_int64_rows_inspector()
 		await _verify_exact_int64_rows_inspector(false)

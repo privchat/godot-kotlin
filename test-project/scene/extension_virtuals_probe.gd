@@ -710,6 +710,41 @@ func _exact_int64_key_map_export_runtime() -> void:
 	print("EXTENSION_EXACT_INT64_KEY_MAP storage_only=", storage, " defaults=", default_ok, " exact=", exact)
 	_check(storage and default_ok and exact, "opt-in Inspector field changed the runtime Int64 map storage contract")
 
+func _exact_nonnull_int64_key_map_runtime() -> void:
+	var resource := Resource.new()
+	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
+	var low := -9223372036854775807 - 1
+	var high := 9223372036854775807
+	var adjacent := 9007199254740992
+	var values := {adjacent: high, adjacent + 1: low, low: -7}
+	var names := [&"exactNonnullIntegerKeyMap", &"exactNonnullEnumKeyMap"]
+	var defaults := [{adjacent: adjacent + 1, 0: -1}, {0: ERR_BUSY}]
+	for index in names.size():
+		var name: StringName = names[index]
+		var metadata := resource.get_property_list().filter(func(item): return item.name == name)
+		var storage: bool = (metadata.size() == 1
+			and metadata[0].hint_string == "godot_kotlin:nonnull_int64_key_map"
+			and (int(metadata[0].usage) & (PROPERTY_USAGE_STORAGE | PROPERTY_USAGE_EDITOR)) == PROPERTY_USAGE_STORAGE)
+		var initial: Variant = resource.get(name)
+		var default_ok: bool = initial == defaults[index] and resource.get_script().get_property_default_value(name) == initial
+		resource.set(name, values)
+		var edited: Variant = resource.get(name)
+		var typed: bool = (edited is Dictionary and edited == values
+			and edited.get_typed_key_builtin() == TYPE_INT and edited.get_typed_value_builtin() == TYPE_INT)
+		var refused := true
+		for invalid in [{1: 2, 3: null}, {1: 2, "3": 4}, {1: 2, 3: 4.5}]:
+			resource.set(name, invalid)
+			refused = refused and resource.get(name) == values
+		resource.set(name, {})
+		var empty: Variant = resource.get(name)
+		var cleared: bool = empty.is_empty() and empty.get_typed_key_builtin() == TYPE_INT and empty.get_typed_value_builtin() == TYPE_INT
+		_check(storage and default_ok and typed and refused and cleared, "strict integer map property " + str(name))
+	var returned: Variant = resource.call("kotlin_echo_nonnull_int64_key_map", values)
+	var method: bool = (returned is Dictionary and returned == values
+		and returned.get_typed_key_builtin() == TYPE_INT and returned.get_typed_value_builtin() == TYPE_INT)
+	print("EXTENSION_EXACT_NONNULL_INT64_KEY_MAP properties=2 method=", method)
+	_check(method, "strict integer map method changed or erased the dictionary")
+
 func _exact_int64_rows_export_runtime() -> void:
 	var resource := Resource.new()
 	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
@@ -2850,6 +2885,7 @@ func _enum_resource() -> void:
 	_exact_int64_export_runtime()
 	_exact_int64_map_export_runtime()
 	_exact_int64_key_map_export_runtime()
+	_exact_nonnull_int64_key_map_runtime()
 	_exact_int64_rows_export_runtime()
 	_exact_int64_enum_export_runtime()
 	_exact_int64_enum_map_export_runtime()

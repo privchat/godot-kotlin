@@ -8,6 +8,7 @@ const INT64_LIST_HINT := "godot_kotlin:nullable_int64_list"
 const INT64_ROWS_HINT := "godot_kotlin:nullable_int64_rows"
 const INT64_STRING_MAP_HINT := "godot_kotlin:nullable_int64_string_map"
 const INT64_KEY_MAP_HINT := "godot_kotlin:nullable_int64_key_map"
+const INT64_NONNULL_KEY_MAP_HINT := "godot_kotlin:nonnull_int64_key_map"
 const INT64_STRING_ROW_MAP_HINT := "godot_kotlin:nullable_int64_string_row_map"
 const INT64_KEY_ROW_MAP_HINT := "godot_kotlin:nullable_int64_key_row_map"
 const INT64_NONNULL_ROWS_HINT := "godot_kotlin:nonnull_int64_rows"
@@ -53,6 +54,8 @@ func _parse_begin(object: Object) -> void:
 			add_property_editor(info.name, ExactIntegerMap.new(false, false, true, false, info.hint_string == ULONG_STRING_MAP_HINT), false, label)
 		elif info.type == TYPE_DICTIONARY and info.hint_string in [INT64_KEY_MAP_HINT, ULONG_KEY_MAP_HINT]:
 			add_property_editor(info.name, ExactIntegerMap.new(true, false, true, false, info.hint_string == ULONG_KEY_MAP_HINT), false, label)
+		elif info.type == TYPE_DICTIONARY and info.hint_string == INT64_NONNULL_KEY_MAP_HINT:
+			add_property_editor(info.name, ExactIntegerMap.new(true, false, false), false, label)
 		elif info.type == TYPE_DICTIONARY and info.hint_string in [INT64_STRING_ROW_MAP_HINT, INT64_KEY_ROW_MAP_HINT]:
 			add_property_editor(info.name, ExactIntegerMap.new(info.hint_string == INT64_KEY_ROW_MAP_HINT, true), false, label)
 		elif info.type == TYPE_DICTIONARY and info.hint_string in [INT64_NONNULL_STRING_ROW_MAP_HINT, INT64_NONNULL_KEY_ROW_MAP_HINT]:
@@ -427,6 +430,10 @@ class ExactIntegerMap extends ExactIntegerMultiline:
 				kind = "NonNull" + kind
 				placeholder = placeholder.replace("null", "false" if _boolean_cells else "-1")
 			tooltip = "Enter %s key and a bracketed %srow of %s per line." % [key_kind, "JSON " if _boolean_cells else "", cell_kind]
+		elif not _nullable_cells:
+			kind = "NonNull" + kind
+			placeholder = placeholder.replace("null", "-1")
+			tooltip = "Enter %s key and a signed 64-bit integer per line." % key_description
 		_configure(kind, placeholder, tooltip, "KotlinValue" if _boolean_cells else "KotlinExactInt64")
 
 	func _update_property() -> void:
@@ -505,8 +512,9 @@ class ExactIntegerMap extends ExactIntegerMultiline:
 					values[key] = row
 				else:
 					var number: Variant = _int64(token) if token != "null" else null
-					if (number == null and token != "null") or (_nonnegative and token.begins_with("-")):
-						_report("Line %d must use %s." % [index + 1, _value_description()])
+					if (number == null and (token != "null" or not _nullable_cells)) or (_nonnegative and token.begins_with("-")):
+						var expected := _value_description() if _nullable_cells else "a signed 64-bit integer"
+						_report("Line %d must use %s." % [index + 1, expected])
 						return
 					values[key] = number
 		_report("")
@@ -517,6 +525,9 @@ class ExactIntegerMap extends ExactIntegerMultiline:
 			var int_rows: Dictionary[int, Array] = {}
 			var string_rows: Dictionary[String, Array] = {}
 			return int_rows if _integer_keys else string_rows
+		if not _nullable_cells:
+			var numbers: Dictionary[int, int] = {}
+			return numbers
 		var int_values: Dictionary[int, Variant] = {}
 		var string_values: Dictionary[String, Variant] = {}
 		return int_values if _integer_keys else string_values

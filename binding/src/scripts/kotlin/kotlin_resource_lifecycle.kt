@@ -57,6 +57,10 @@ class KotlinResourceLifecycle : Resource() {
     @Export(exactInt64Inspector = true) var exactFlagKeyMap: Map<Long, ImageFormatLoader.LoaderFlags?> =
         mapOf(0L to (ImageFormatLoader.LoaderFlags.CONVERT_COLORS or ImageFormatLoader.LoaderFlags.FORCE_LINEAR),
             9007199254740992L to null)
+    @Export(exactInt64Inspector = true) var exactNonnullIntegerKeyMap: Map<Long, Long> =
+        mapOf(9007199254740992L to 9007199254740993L, 0L to -1L)
+    @Export(exactInt64Inspector = true) var exactNonnullEnumKeyMap: Map<Long, GodotError> =
+        mapOf(0L to GodotError.ERR_BUSY)
     @Export var nullableErrorList: List<GodotError?> = listOf()
     @Export(exactInt64Inspector = true) var exactIntegerList: List<Long?> = listOf(9007199254740992L, null)
     @Export(exactInt64Inspector = true) var exactIntegerMap: Map<String, Long?> =
@@ -277,6 +281,8 @@ class KotlinResourceLifecycle : Resource() {
 
     fun kotlin_oversized_int_key_nullable_long_row_map(): Map<Long, List<Long?>> =
         (0L..256L).associateWith { listOf(null) }
+
+    fun kotlin_echo_nonnull_int64_key_map(values: Map<Long, Long>): Map<Long, Long> = values
 
     fun kotlin_exact_enum_lists(): String =
         exactEnumList.joinToString(",") { it?.value.toString() } + ";" +

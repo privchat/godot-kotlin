@@ -405,6 +405,7 @@ val engineTypes = mapOf(
     "FileSystemMenuContext" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "fileSystemMenuContextArg", "", false),
     "Map<String, Long>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "longMapArg", "returnLongMap", true),
     "Map<String, Long?>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "nullableLongMapArg", "returnNullableLongMap", true),
+    "Map<Long, Long>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "intKeyLongMapArg", "returnIntKeyLongMap", true),
     "Map<Long, Long?>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "intKeyNullableLongMapArg", "returnIntKeyNullableLongMap", true),
     "Map<String, Double>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "doubleMapArg", "returnDoubleMap", true),
     "Map<String, Double?>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "nullableDoubleMapArg", "returnNullableDoubleMap", true),
@@ -1476,6 +1477,7 @@ fun exactInt64InspectorHint(type: String): String? = when (type) {
     "List<Long?>" -> "nullable_int64_list"
     "List<List<Long?>>" -> "nullable_int64_rows"
     "Map<String, Long?>" -> "nullable_int64_string_map"
+    "Map<Long, Long>" -> "nonnull_int64_key_map"
     "Map<Long, Long?>" -> "nullable_int64_key_map"
     "Map<String, List<Long?>>" -> "nullable_int64_string_row_map"
     "Map<Long, List<Long?>>" -> "nullable_int64_key_row_map"
@@ -1484,8 +1486,10 @@ fun exactInt64InspectorHint(type: String): String? = when (type) {
     "Map<Long, List<Long>>" -> "nonnull_int64_key_row_map"
     else -> engineEnumRowShape(type)?.inspectorHint ?: run {
         val element = containerElementType(type)
-        if (!element.endsWith("?") || engineEnumDescriptor(element.removeSuffix("?")) == null) null
-        else when {
+        if (engineEnumDescriptor(element.removeSuffix("?")) == null) null
+        else if (!element.endsWith("?")) {
+            if (hasIntegerDictionaryKeys(type)) "nonnull_int64_key_map" else null
+        } else when {
             type.startsWith("List<") -> "nullable_int64_list"
             type.startsWith("Map<String, ") -> "nullable_int64_string_map"
             type.startsWith("Map<Long, ") -> "nullable_int64_key_map"
@@ -7564,6 +7568,7 @@ fun exportReadExpression(property: ParsedProperty, engine: EngineType, field: St
             if (hasIntegerDictionaryKeys(property.type)) "IntKeyIntegerDictionaryValue($entries, nullableValues = true)"
             else "nullableStringIntegerDictionaryValue($entries)"
         }
+        property.type == "Map<Long, Long>" -> "IntKeyIntegerDictionaryValue($field)"
         hasIntegerDictionaryKeys(property.type) -> "IntKeyIntegerDictionaryValue($field.mapValues { it.value.value })"
         else -> {
             val reader = if (property.elementNullable) "ObjectValue(it.value?.instanceId ?: 0L)"
@@ -7693,7 +7698,8 @@ fun exportWriteStatements(property: ParsedProperty, engine: EngineType, field: S
         )
         hasIntegerDictionaryKeys(property.type) -> listOf(
             "    val entries = (value as? IntKeyIntegerDictionaryValue)?.entries ?: return false",
-            "    $field = entries.mapValues { $element(it.value ?: return false) }",
+            if (element == "Long") "    $field = entries.mapValues { it.value ?: return false }"
+            else "    $field = entries.mapValues { $element(it.value ?: return false) }",
             "    return true",
         )
         engineEnumDescriptor(element) != null -> listOf(
