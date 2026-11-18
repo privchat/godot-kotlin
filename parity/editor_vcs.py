@@ -886,6 +886,100 @@ def run(engine: Path, project: Path, *args: str, write: bool = False, remote_roo
     return {"exit": result.returncode, "output": result.stdout}
 
 
+STAGED_GITLINKS_PROBE = r'''@tool
+extends EditorPlugin
+
+func _enter_tree() -> void:
+    _run.call_deferred()
+
+func _run() -> void:
+    for frame in 8:
+        await get_tree().process_frame
+    var expected: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://gitlinks-probe.json"))
+    var root := get_editor_interface().get_base_control()
+    var found := {}
+    var ignored := true
+    var patches := true
+    for tree in root.find_children("*", "Tree", true, false):
+        if tree.get_root() == null:
+            continue
+        for item in tree.get_root().get_children():
+            if not item.has_meta(&"file_path"):
+                continue
+            var path: String = item.get_meta(&"file_path")
+            if path == "modules/worktree-only":
+                ignored = false
+            if not expected.has(path):
+                continue
+            if found.has(path):
+                patches = false
+            found[path] = item.get_meta(&"change_type")
+            item.select(0)
+            tree.item_selected.emit()
+            var rendered := false
+            for label in root.find_children("*", "RichTextLabel", true, false):
+                var text: String = label.get_parsed_text()
+                if text.count("Subproject commit ") != expected[path].oids.size():
+                    continue
+                if expected[path].oids.all(func(oid: String): return "Subproject commit " + oid in text):
+                    rendered = true
+                    break
+            patches = patches and rendered
+    var statuses := {}
+    for path in expected:
+        statuses[path] = int(expected[path].status)
+    var ok := DisplayServer.get_name() == "headless" and found == statuses and patches and ignored
+    print("VCS_STAGED_GITLINKS rows=", found.size(), " statuses=", found == statuses,
+        " short_patches=", patches, " worktree_ignored=", ignored, " ok=", ok)
+    get_tree().quit(int(not ok))
+'''
+
+
+def verify_staged_gitlinks(engine, scratch, extension_dir, *, cases=("unborn", "existing-head")):
+    outcomes = {}
+    for case in cases:
+        project = scratch / f"staged-gitlinks-{case}"
+        prepare(project, extension_dir, False)
+        git(project, "init", "-q", "-b", "parity-main")
+        (project / "addons/probe/probe.gd").write_text(STAGED_GITLINKS_PROBE)
+        added = 'modules/added "新"'
+        expected = {added: {"status": 0, "oids": ["4" * 40]}}
+        if case == "existing-head":
+            # Give Git a real nested checkout with a commit newer than the staged pointer.
+            nested = project / "modules/worktree-only"
+            nested.mkdir(parents=True)
+            git(nested, "init", "-q")
+            author = ("-c", "user.name=Parity Probe", "-c", "user.email=parity@example.invalid")
+            git(nested, *author, "commit", "--allow-empty", "-qm", "Nested baseline")
+            nested_head = git(nested, "rev-parse", "HEAD").strip()
+            for path, oid in (("modules/updated", "1" * 40), ("modules/deleted", "2" * 40),
+                              ("modules/worktree-only", nested_head)):
+                git(project, "update-index", "--add", "--cacheinfo", "160000", oid, path)
+            git(project, *author, "commit", "-qm", "Committed gitlinks")
+            git(nested, *author, "commit", "--allow-empty", "-qm", "Unstaged nested tip")
+            git(project, "update-index", "--force-remove", "--", "modules/deleted")
+            git(project, "update-index", "--add", "--cacheinfo", "160000", "3" * 40, "modules/updated")
+            expected.update({"modules/updated": {"status": 1, "oids": ["1" * 40, "3" * 40]},
+                             "modules/deleted": {"status": 3, "oids": ["2" * 40]}})
+        git(project, "update-index", "--add", "--cacheinfo", "160000", "4" * 40, added)
+        git(project, "config", "diff.ignoreSubmodules", "all")
+        git(project, "config", "diff.submodule", "log")
+        git(project, "config", "color.diff", "always")
+        (project / "gitlinks-probe.json").write_text(json.dumps(expected, ensure_ascii=False))
+        protected = [project / ".git/index", project / ".git/HEAD", project / ".git/config"]
+        if case == "existing-head":
+            protected += [nested / ".git/index", nested / ".git/HEAD", nested / ".git/config"]
+        originals = [file.read_bytes() if file.exists() else None for file in protected]
+        result = run(engine, project, "--editor")
+        witness = [line for line in result["output"].splitlines() if line.startswith("VCS_STAGED_GITLINKS ")]
+        assert witness == [f"VCS_STAGED_GITLINKS rows={len(expected)} statuses=true short_patches=true worktree_ignored=true ok=true"], result
+        assert "ERROR:" not in result["output"] and "KotlinGitStatus factory: allocated=1 freed=1 live=0" in result["output"], result
+        assert originals == [file.read_bytes() if file.exists() else None for file in protected]
+        assert not (project / ".git/modules").exists(), "read-only diffs initialized a submodule"
+        outcomes[case] = {"exit": result["exit"], "witness": witness, "expected": expected}
+    return outcomes
+
+
 UNBORN_UNSTAGE_PROBE = r'''@tool
 extends EditorPlugin
 
@@ -1876,6 +1970,7 @@ def main() -> int:
         c1_transport = verify_transport(engine, c1_scratch, args.extension_dir,
                                         bare_name=C1_CONTROL_REMOTE_NAME)
         assert not list(scratch.rglob(FILE_SHELL_MARKER)), "file URL triggered shell substitution"
+        staged_gitlinks = verify_staged_gitlinks(engine, scratch, args.extension_dir)
         unborn_unstage = verify_unborn_unstage(engine, scratch, args.extension_dir)
         untracked_preview = verify_untracked_preview(engine, scratch, args.extension_dir)
         untracked_control_name = verify_untracked_control_name(engine, scratch, args.extension_dir)
@@ -1939,6 +2034,7 @@ def main() -> int:
         "large_indexed_buffer_window_verified": True,
         "sparse_indexed_buffer_diff_verified": True,
         "dense_indexed_buffer_replacement_verified": True,
+        "staged_gitlinks": staged_gitlinks,
         "unborn_unstage": unborn_unstage,
         "untracked_preview": untracked_preview,
         "untracked_control_name": untracked_control_name,

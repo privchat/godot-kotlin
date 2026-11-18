@@ -260,6 +260,9 @@ private fun gitStatusFiles(instance: GDExtensionClassInstancePtr?, args: CPointe
     val untracked = if (showUntracked) "--untracked-files=normal" else "--untracked-files=no"
     val status = gitRead(instance, "status", "--porcelain=v1", untracked, "--no-renames", "--ignore-submodules=all")
         ?: return
+    // Keep the worktree scan out of nested repositories. Compare HEAD and the index
+    // separately so staged gitlink changes still reach the native VCS panel.
+    val gitlinks = stagedGitlinkStatus(project) ?: return
     // Normal status keeps untracked directories collapsed. Reveal only explicitly selected leaves.
     val selected = if (showUntracked) selectedUntrackedFiles(project) else mutableSetOf()
     val rows = mutableListOf<CValue>()
@@ -282,13 +285,31 @@ private fun gitStatusFiles(instance: GDExtensionClassInstancePtr?, args: CPointe
             // Stock Godot deletes "New" files itself, bypassing the adapter's discard virtual.
             if (showUntracked && previewableUntrackedFile(project, path)) rows.add(statusFile(path, 1L, 2L))
         } else {
-            statusType(index)?.let { rows.add(statusFile(path, it, 1L)) }
+            (gitlinks.remove(path) ?: statusType(index))?.let { rows.add(statusFile(path, it, 1L)) }
             // Intent-to-add is an unstaged A. Route its discard through the adapter too.
             statusType(if (workTree == 'A') 'M' else workTree)?.let { rows.add(statusFile(path, it, 2L)) }
         }
     }
+    for ((path, change) in gitlinks) rows.add(statusFile(path, change, 1L))
     untrackedPaths(project, selected).forEach { rows.add(statusFile(it, 1L, 2L)) }
     if (fillDictionaryArray(result, rows) != rows.size) report("KotlinGitStatus could not return the status rows")
+}
+
+private fun stagedGitlinkStatus(project: String): MutableMap<String, Long>? {
+    val patch = runGit(project, "diff", "--cached", "--raw", "--no-renames", "--diff-filter=ADMT", "--no-relative",
+        "--no-ext-diff", "--no-textconv", "--no-color", "--ignore-submodules=none", "--submodule=short", "--") ?: return null
+    val rows = mutableMapOf<String, Long>()
+    for (line in patch.lineSequence().filter { it.isNotEmpty() }) {
+        val tab = line.indexOf('\t')
+        if (tab < 0 || !line.startsWith(':')) return null
+        val fields = line.substring(1, tab).split(' ')
+        if (fields.size != 5) return null
+        if (fields[0] != "160000" && fields[1] != "160000") continue
+        val change = fields[4].singleOrNull()?.let(::statusType) ?: return null
+        val path = decodeGitPath(line.substring(tab + 1))?.takeIf(::isProjectPath) ?: return null
+        if (rows.put(path, change) != null) return null
+    }
+    return rows
 }
 
 private val unmergedCodes = setOf("DD", "AU", "UD", "UA", "DU", "AA", "UU")
@@ -515,8 +536,9 @@ private fun gitFileDiff(instance: GDExtensionClassInstancePtr?, args: CPointer<G
         }
         1L, 2L -> {
             if (!isProjectPath(id)) return
-            val areaFlags = if (area == 1L) listOf("--cached") else emptyList()
-            val query = (listOf("diff", "--ignore-submodules=all") + areaFlags + patchFlags + listOf("--", id)).toTypedArray()
+            val areaFlags = if (area == 1L) listOf("--cached", "--ignore-submodules=none", "--submodule=short")
+                else listOf("--ignore-submodules=all")
+            val query = (listOf("diff") + areaFlags + patchFlags + listOf("--", id)).toTypedArray()
             val patch = gitRead(instance, *query) ?: return
             if (area == 2L && patch.isEmpty() && hasUntrackedPreviewGrant(project))
                 untrackedFileDiff(project, id) else gitPatch(patch, commitHistory = false)
