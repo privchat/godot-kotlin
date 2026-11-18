@@ -78,6 +78,7 @@ SCRIPTS = {
     "kotlin_mixer_post_process": "MixerPostProcess",
     "kotlin_custom_skeleton_modifier": "SkeletonModifierReference",
     "kotlin_custom_skeleton_modifier_legacy": "SkeletonModifierLegacyReference",
+    "kotlin_engine_profiler": "EngineProfilerReference",
     "kotlin_window_minimum": "WindowMinimum",
     "physics_store": "PhysicsStore",
     "kotlin_probe_audio_stream": "KotlinProbeAudioStream",
@@ -423,7 +424,9 @@ PROBES = [
     ("mixer_post_process_probe", "mixer-post-process-reference", "MIXER_POST_PROCESS", 600),
     ("window_minimum_probe", "window-minimum-reference", "WINDOW_MINIMUM", 600),
     ("skeleton_modifier_reference_probe", "skeleton-modifier-reference", "SKELETON_REFERENCE_", 600),
+    ("engine_profiler_reference_probe", "engine-profiler-reference", "ENGINE_PROFILER_REFERENCE_", 600),
 ]
+DEBUGGER_SCENES = {"engine_profiler_reference_probe"}
 EXTRA_SCENES = ["room_a.tscn", "room_b.tscn"]
 
 # The non-media observations differed in the archived P5-335 shared-driver report. Each driver still checks
@@ -1023,14 +1026,17 @@ def main():
     probes = []
     for scene, kotlin_log, prefix, quit_after in PROBES:
         cs_log = LOGS / f"csharp-reference-{scene}.log"
-        cs_code, cs_out, cs_secs = run([str(binary), "--headless", "--path", str(project), "--quit-after", str(quit_after),
-                                        f"res://scene/{scene}.tscn"], cs_log, env=env, timeout=300)
+        debugger = scene in DEBUGGER_SCENES
+        debug_args = ["--debug"] if debugger else []
+        cs_code, cs_out, cs_secs = run([str(binary), "--headless", *debug_args, "--path", str(project),
+                                        "--quit-after", str(quit_after), f"res://scene/{scene}.tscn"],
+                                       cs_log, env=env, timeout=300)
         kotlin_error = None
         kt_log = LOGS / f"{kotlin_log}.log"
         kt_log.unlink(missing_ok=True)
         try:
             dev.run_scene(scene, kotlin_log, expected=f"{prefix.rstrip('_')}_RESULT failures=0",
-                          quit_after=quit_after)
+                          quit_after=quit_after, debugger=debugger)
         except Exception as error:  # recorded, not hidden: the comparison still reads the log the run left
             kotlin_error = str(error)
         kt_out = kt_log.read_text() if kt_log.is_file() else ""
@@ -1047,7 +1053,7 @@ def main():
         engine_errors = [l for l in cs_out.splitlines() if l.startswith(("ERROR:", "SCRIPT ERROR:", "USER ERROR:"))]
         mismatch = unexpected_trace_difference(scene, cs_lines, kt_lines)
         comparison_passed = mismatch is None and trace_results_passed
-        if scene in {"mixer_post_process_probe", "window_minimum_probe", "skeleton_modifier_reference_probe"}:
+        if debugger or scene in {"mixer_post_process_probe", "window_minimum_probe", "skeleton_modifier_reference_probe"}:
             comparison_passed = comparison_passed and not dev.engine_diagnostic_lines(cs_out)
         if scene in MEDIA_LIFECYCLES:
             release, callback_marker = MEDIA_LIFECYCLES[scene]

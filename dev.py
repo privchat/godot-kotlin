@@ -552,13 +552,14 @@ def verify_main_loop_virtuals():
 
 
 def run_scene(scene, name, *, manual=False, expected=None, extra_env=None, residue=None, error_lines=None,
-              quit_after=600):
+              quit_after=600, debugger=False):
     env = os.environ.copy()
     env.pop("GODOT_KOTLIN_MANUAL_LOADER", None)
     env.update(extra_env or {})
     if manual:
         env["GODOT_KOTLIN_MANUAL_LOADER"] = "1"
-    output = execute([str(ENGINE), "--headless", "--path", str(PROJECT), "--quit-after", str(quit_after),
+    debug_args = ["--debug"] if debugger else []
+    output = execute([str(ENGINE), "--headless", *debug_args, "--path", str(PROJECT), "--quit-after", str(quit_after),
                       "res://scene/" + scene + ".tscn"], name, env=env, timeout=60)
     validate_scene_output(scene, name, output, expected=expected, extra_env=extra_env, residue=residue,
                           error_lines=error_lines)
