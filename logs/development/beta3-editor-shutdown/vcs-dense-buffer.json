@@ -1,0 +1,7 @@
+{
+  "source_commit": "45e6828c68f76c8897f2c946ab6074018d6e0973",
+  "godot_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "library_sha256": "7199bea5bafe3acc7b520b29059f645871356963f9c84114fd40c2c52c0e0470",
+  "original_log_sha256": "df0ef2251bc987d51e4f1902fa33906323f2099c20351620b240bc0ef48b5263",
+  "witness": "VCS_LARGE_BUFFER_DIFF local_edit=true eof=true sparse=true adjacent=true dense=true refused=true row_limit=true disk_unchanged=true identical_dispatch=true ok=true"
+}

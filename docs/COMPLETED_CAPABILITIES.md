@@ -30,6 +30,8 @@
 ### 官方 beta3 的跨模块导航、标签页关闭与 Window 回调
 
 - **跨模块 CodeEdit 导航**。显式跳转把裸导入属性交给 FIR。Native KLIB 的公开函数、属性、构造器与可见重载打开匹配源码附件的只读坐标。internal 声明、不可见构造器及局部变量遮蔽均未误开附件。实际 CodeEdit 九项与分别编译的 Native 消费端一致。 [跨模块验收](../logs/development/beta3-window-and-navigation/visibility/editor-module-visibility.json)
+- **VCS 大范围缓冲区差异**。官方 beta3 原生编辑器实跑 3000 行缓冲区的密集替换，逐行核对旧内容、新内容和原始行号。8192 行按上限保留，8193 行拒绝，磁盘内容不变，动态和类型化调用一致。 [实跑标记](../logs/development/beta3-editor-shutdown/vcs-dense-buffer.json)
+- **正常关闭编辑器**。通过官方关闭通知退出无头编辑器时，活动的真实编译请求观察到取消，临时请求目录移除，已保存脚本和索引目标不变。 [关停证据](../logs/development/beta3-editor-shutdown/README.md)
 - **关闭最后一个脚本标签**。待回传的编译器请求会取消，旧结果不打开预览。重新打开同一脚本并显式跳转可产生新请求，落到正确只读源码行。 [七组异步回归](../logs/development/beta3-window-and-navigation/async/editor-async-navigation.json)
 - **Window 内容最小尺寸**。通过真实 `Window.GetContentsMinimumSize` 和内容缩放验证 Kotlin 与 C# 虚方法。动态变更、缩放、移除脚本后的回退和对象销毁均通过，两侧四条输出逐字一致。 [C# 对照](../logs/development/beta3-window-and-navigation/csharp-reference.json)
 

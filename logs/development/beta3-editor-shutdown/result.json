@@ -1,0 +1,15 @@
+{
+  "source_commit": "45e6828c68f76c8897f2c946ab6074018d6e0973",
+  "engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+  "headless": true,
+  "base_check_pass_markers": 123,
+  "shared_csharp_scenes": 31,
+  "debug_and_release_scenes_each": 64,
+  "pck_sha256": "23b171fc10293bb2ea3f65a68271c951b17cd76d6c365fea0316601dd1044916",
+  "shutdown": {
+    "host_observed_cancellation": true,
+    "request_directory_removed": true,
+    "saved_buffer_unchanged": true,
+    "cancel_seconds": 0.3402520000236109
+  }
+}
