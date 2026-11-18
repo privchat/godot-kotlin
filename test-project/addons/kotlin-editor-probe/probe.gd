@@ -9266,13 +9266,13 @@ func _p5295_overload_jump(editor: CodeEdit, case: String) -> void:
 			expect = "preview"
 			target = "res://p5295-overload-sources/ZExact.kt"
 			declaration = "fun <@ReviewMark(\"x\") T> reviewPick(x: Int, y: T) = 2"
-		"overlay-count-within", "overlay-size-within":
+		"overlay-count-within", "overlay-size-within", "overlay-unpaired", "overlay-text-before-dirty":
 			imports = []
 			expect = "tab"
 			target = overlay_path
 			declaration = "fun reviewPick(x: Int) = 295"
 			dirty = true
-		"overlay-count-over", "overlay-size-over", "overlay-marker", "overlay-unpaired":
+		"overlay-count-over", "overlay-size-over", "overlay-marker":
 			imports = []
 			dirty = true
 		"overlay-over":
@@ -9312,6 +9312,10 @@ func _p5295_overload_jump(editor: CodeEdit, case: String) -> void:
 			extra_code.tag_saved_version()
 			extra_code.text += "\n// unsaved overlay boundary\n"
 		await _frames(3)
+	var text_tab := case == "overlay-unpaired" or case == "overlay-text-before-dirty"
+	if case == "overlay-text-before-dirty":
+		EditorInterface.edit_resource(load("res://overlay-pairing.json"))
+		await _frames(3)
 	if dirty:
 		get_editor_interface().edit_script(load(overlay_path), 1, 0, false)
 		await _frames(3)
@@ -9338,10 +9342,16 @@ func _p5295_overload_jump(editor: CodeEdit, case: String) -> void:
 		await _frames(3)
 	if case == "overlay-unpaired":
 		var resource_count := scripts.get_open_scripts().size()
+		for opened_editor in scripts.get_open_script_editors():
+			print("KOTLIN_OVERLAY_TAB class=", opened_editor.get_class(), " base=", opened_editor.get_base_editor().get_class())
 		var editor_count := scripts.get_open_script_editors().size()
 		var unsaved := scripts.get_unsaved_files().has(overlay_path)
 		print("KOTLIN_OVERLAY_BOUNDARY case=", case, " scripts=", resource_count, " editors=", editor_count, " dirty=", unsaved)
-		_check(editor_count > resource_count and unsaved, case + ": engine did not expose ambiguous tab lists")
+		var tab_classes := scripts.get_open_script_editors().map(func(tab): return tab.get_class())
+		var text_index := tab_classes.find("TextEditor")
+		var expected_text_index := 1 if case == "overlay-text-before-dirty" else 2
+		_check(resource_count == 2 and editor_count == 3 and unsaved and text_index == expected_text_index,
+			case + ": unexpected resource and editor tab order " + str(tab_classes))
 	var buffer := _p5295_overload_buffer(symbol, imports, arguments)
 	var source: String = buffer["source"]
 	var row: int = buffer["row"]
@@ -9438,7 +9448,7 @@ func _p5295_overload_jump(editor: CodeEdit, case: String) -> void:
 		" actual=", actual,
 		" location=", location if location != "" else "-", " line=", line,
 		" declaration=", found if found != "" else "-", " buffer_unchanged=", unchanged, " readonly=", readonly)
-	if case == "overlay-unpaired":
+	if text_tab:
 		_check(scripts.close_file("res://overlay-pairing.json") == OK, case + ": could not close the JSON tab")
 	if dirty:
 		get_editor_interface().edit_script(load(overlay_path), 1, 0, false)

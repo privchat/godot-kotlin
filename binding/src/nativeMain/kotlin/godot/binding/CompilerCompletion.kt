@@ -128,12 +128,20 @@ internal object CompilerCompletion {
         if (dirty.isEmpty()) return emptyList()
         // A disk version can select a different declaration than an unavailable dirty tab.
         if (dirty.size > 8) return null
-        val editorIds = objectIds(scripts, "get_open_script_editors") { it }
+        val editorIds = mutableListOf<Long>()
+        for (id in objectIds(scripts, "get_open_script_editors") { it }) {
+            when (NodeAccess.classNameOf(id)) {
+                "ScriptTextEditor" -> editorIds += id
+                "TextEditor" -> Unit
+                else -> return null
+            }
+        }
         val paths = objectIds(scripts, "get_open_scripts") { id ->
             EngineCall.string(id, "Resource", "get_path", 201670096L, 0)
         }
-        // Both lists follow the same tab order in the pinned editor, but the resource list omits
-        // plain-text tabs. Check cardinality and the current path-to-editor pair before using it.
+        // In beta3 both lists walk the same tab container order. ScriptTextEditor is created
+        // for Scripts and TextEditor for TextFile/JSON, which get_open_scripts omits.
+        // Keep refusing if a candidate class, path, or active editor cannot be paired.
         if (paths.size != editorIds.size || paths.distinct().size != paths.size) return null
         val editors = paths.zip(editorIds).toMap()
         fun base(path: String): CodeEdit? = editors[path]?.let {
