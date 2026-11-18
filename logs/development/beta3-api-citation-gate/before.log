@@ -1,0 +1,9 @@
+verify-virtual-census: 1114 skipped virtual(s) placed by c51ff06e8 in 1114 rows; bound-not-called=254, engine-calls-it=563, engine-calls-it-editor-hint-only=2, engine-calls-it-editor-or-module-only=295; 764 distinct names, 495 of them reachable from a product, 196 answered by a probe
+verify-virtual-census/wrong-receiver: caught VisualShaderNode call attributed to AnimationNode
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    import dev; dev.verify_virtual_census()
+                ~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/private/tmp/godot-kotlin-census-doc.OdsXJI/repo/dev.py", line 5753, in verify_virtual_census
+    raise RuntimeError("verify-virtual-census: API_SURFACE reviewed citations differ from verified engine calls")
+RuntimeError: verify-virtual-census: API_SURFACE reviewed citations differ from verified engine calls

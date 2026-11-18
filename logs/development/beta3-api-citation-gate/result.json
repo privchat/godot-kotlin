@@ -1,0 +1,18 @@
+{
+  "base": "d304b888277faa718d08ca193c1e96ed8d0563a6",
+  "engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+  "command": "python3 -u -c 'import dev; dev.verify_virtual_census()'",
+  "engine_source_environment": "/Users/brian/projects/MMORPG/godot",
+  "api_coverage_sha256": "d6c85a455f01451c4f7789b9f5a2ae574580a295adedfeb58a73e1f6f24bd76d",
+  "before": {
+    "exit": 1,
+    "log": "before.log",
+    "sha256": "4646f4c0ee560a29b8782fdb484b8cd588ec6c9effc0b3c2a077fedfa8a8bf18"
+  },
+  "after": {
+    "exit": 0,
+    "log": "after.log",
+    "sha256": "b554af72b7d44c7fdb12163f3cc9ecc64f1d622756561c8c73e79c23783e3bda",
+    "api_surface_sha256": "2f63f7c27d54d992919d4e2ff9891207c5f3c567db3bfe9c618962379077b06e"
+  }
+}

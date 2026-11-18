@@ -1,0 +1,12 @@
+verify-virtual-census: 1114 skipped virtual(s) placed by c51ff06e8 in 1114 rows; bound-not-called=254, engine-calls-it=563, engine-calls-it-editor-hint-only=2, engine-calls-it-editor-or-module-only=295; 764 distinct names, 495 of them reachable from a product, 196 answered by a probe
+verify-virtual-census/wrong-receiver: caught VisualShaderNode call attributed to AnimationNode
+verify-virtual-census/caller-not-a-call: caught — AStar2D._compute_cost: scene/main/node.cpp:1 is not a call site for it
+verify-virtual-census/caller-missing: caught — cited callers missing from /Users/brian/projects/MMORPG/godot: scene/main/not_a_file.cpp:1
+verify-virtual-census/flag-line-not-the-flag: caught — Container._get_allowed_size_flags_horizontal: scene/gui/control.cpp:647 is not an `is_editor_hint()` branch
+verify-virtual-census/caller-not-the-holder: caught — Container._get_allowed_size_flags_horizontal: scene/main/node.cpp:1 does not call Container::get_allowed_size_flags_horizontal
+verify-virtual-census/flag-bucket-without-a-branch: caught — Container._get_allowed_size_flags_horizontal: the runtime-flag bucket needs a line that reads `is_editor_hint()`
+verify-virtual-census/guard-demoting-a-live-branch: caught — AnimationNode._get_caption: demoted by `#if !defined(DISABLE_DEPRECATED)`, which every default product build compiles in
+verify-virtual-census/guard-line-not-a-directive: caught — AnimationNode._get_caption: scene/3d/skeleton_modifier_3d.cpp:139 is not a `#if`-style directive
+verify-virtual-census/guard-clause-not-the-line: caught — AnimationNode._get_caption: scene/3d/skeleton_modifier_3d.cpp:138 reads !defined(DISABLE_DEPRECATED) but the row records `DISABLE_DEPRECATED`
+verify-virtual-census/guard-control: scene/animation/animation_tree.cpp:519 cites itself as `defined(TOOLS_ENABLED)` and stays demoted, so the guard checks above are not refusing every `#if`
+verify-virtual-census/split-moved: caught — the split moved: {'bound-not-called': 254, 'engine-calls-it': 562, 'engine-calls-it-editor-hint-only': 2, 'engine-calls-it-editor-or-module-only': 295
