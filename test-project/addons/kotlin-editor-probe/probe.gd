@@ -9340,15 +9340,15 @@ func _p5295_overload_jump(editor: CodeEdit, case: String) -> void:
 				await _frames(3)
 		get_editor_interface().edit_script(load(buffer_path), 1, 0, false)
 		await _frames(3)
-	if case == "overlay-unpaired":
+	if text_tab:
 		var resource_count := scripts.get_open_scripts().size()
-		for opened_editor in scripts.get_open_script_editors():
-			print("KOTLIN_OVERLAY_TAB class=", opened_editor.get_class(), " base=", opened_editor.get_base_editor().get_class())
-		var editor_count := scripts.get_open_script_editors().size()
+		var open_editors := scripts.get_open_script_editors()
+		var editor_count := open_editors.size()
 		var unsaved := scripts.get_unsaved_files().has(overlay_path)
-		print("KOTLIN_OVERLAY_BOUNDARY case=", case, " scripts=", resource_count, " editors=", editor_count, " dirty=", unsaved)
-		var tab_classes := scripts.get_open_script_editors().map(func(tab): return tab.get_class())
+		var tab_classes := open_editors.map(func(tab): return tab.get_class())
 		var text_index := tab_classes.find("TextEditor")
+		print("KOTLIN_OVERLAY_BOUNDARY case=", case, " scripts=", resource_count, " editors=", editor_count,
+			" dirty=", unsaved, " text_index=", text_index)
 		var expected_text_index := 1 if case == "overlay-text-before-dirty" else 2
 		_check(resource_count == 2 and editor_count == 3 and unsaved and text_index == expected_text_index,
 			case + ": unexpected resource and editor tab order " + str(tab_classes))
