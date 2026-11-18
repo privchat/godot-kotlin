@@ -4,6 +4,8 @@
 
 新增 beta3 工作流专项覆盖实际 CodeEdit 实参和未保存缓冲区边界、KLIB 转义名字、lazy 与 try 调试、三语言调用栈、可空 ULong 容器、AnimationMixer 轨道虚方法、C# 与 Kotlin 编辑器配置警告，以及原生 VCS 面板取消暂存对损坏引用的拒绝。相关能力行的总体分级仍按各自剩余边界核销。[实跑证据](../logs/development/beta3-next-parity/README.md)
 
+可空 `ULong` 列表、字符串键字典及有符号整数键字典已在真实 Inspector 验收精确十进制写入、非法输入、撤销重做与存档。值受 Variant INT 上限约束。[专项](../logs/development/beta3-ulong-inspector/README.md)
+
 - 目标引擎：Godot 4.8-beta3（固定，官方编辑器 `tools/Godot.app`，引擎提交 `c51ff06e8`，引擎源码 `../godot`）。
 - 参考基线：Godot .NET (C#) 语言集成。C# 是参考，不是上限：本项目可以要求更高，也不把 C# 的限制自动当作豁免。
 - 范围：Godot 的引擎语言集成与开发/发布工作流，**不是**移植 .NET 生态（NuGet、LINQ、ASP.NET 不在矩阵内）。

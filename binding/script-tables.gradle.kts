@@ -1470,6 +1470,9 @@ fun valueRowsInspectorKind(type: String): String? = when (type) {
 }
 
 fun exactInt64InspectorHint(type: String): String? = when (type) {
+    "List<ULong?>" -> "nullable_ulong_list"
+    "Map<String, ULong?>" -> "nullable_ulong_string_map"
+    "Map<Long, ULong?>" -> "nullable_ulong_key_map"
     "List<Long?>" -> "nullable_int64_list"
     "List<List<Long?>>" -> "nullable_int64_rows"
     "Map<String, Long?>" -> "nullable_int64_string_map"

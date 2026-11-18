@@ -1,6 +1,9 @@
 @tool
 extends EditorInspectorPlugin
 
+const ULONG_LIST_HINT := "godot_kotlin:nullable_ulong_list"
+const ULONG_STRING_MAP_HINT := "godot_kotlin:nullable_ulong_string_map"
+const ULONG_KEY_MAP_HINT := "godot_kotlin:nullable_ulong_key_map"
 const INT64_LIST_HINT := "godot_kotlin:nullable_int64_list"
 const INT64_ROWS_HINT := "godot_kotlin:nullable_int64_rows"
 const INT64_STRING_MAP_HINT := "godot_kotlin:nullable_int64_string_map"
@@ -35,8 +38,8 @@ func _parse_begin(object: Object) -> void:
 		if (usage & (PROPERTY_USAGE_STORAGE | PROPERTY_USAGE_EDITOR | PROPERTY_USAGE_READ_ONLY)) != PROPERTY_USAGE_STORAGE:
 			continue
 		var label := str(info.name).capitalize()
-		if info.type == TYPE_ARRAY and info.hint_string == INT64_LIST_HINT:
-			add_property_editor(info.name, ExactIntegerList.new(), false, label)
+		if info.type == TYPE_ARRAY and info.hint_string in [INT64_LIST_HINT, ULONG_LIST_HINT]:
+			add_property_editor(info.name, ExactIntegerList.new(info.hint_string == ULONG_LIST_HINT), false, label)
 		elif info.type == TYPE_ARRAY and info.hint_string == INT64_ROWS_HINT:
 			add_property_editor(info.name, ExactIntegerRows.new(), false, label)
 		elif info.type == TYPE_ARRAY and info.hint_string == INT64_NONNULL_ROWS_HINT:
@@ -44,10 +47,10 @@ func _parse_begin(object: Object) -> void:
 		elif info.type == TYPE_ARRAY and VALUE_ROWS_HINTS.has(info.hint_string):
 			var shape: Array = VALUE_ROWS_HINTS[info.hint_string]
 			add_property_editor(info.name, ValueRows.new(shape[0], shape[1]), false, label)
-		elif info.type == TYPE_DICTIONARY and info.hint_string == INT64_STRING_MAP_HINT:
-			add_property_editor(info.name, ExactIntegerMap.new(false), false, label)
-		elif info.type == TYPE_DICTIONARY and info.hint_string == INT64_KEY_MAP_HINT:
-			add_property_editor(info.name, ExactIntegerMap.new(true), false, label)
+		elif info.type == TYPE_DICTIONARY and info.hint_string in [INT64_STRING_MAP_HINT, ULONG_STRING_MAP_HINT]:
+			add_property_editor(info.name, ExactIntegerMap.new(false, false, true, false, info.hint_string == ULONG_STRING_MAP_HINT), false, label)
+		elif info.type == TYPE_DICTIONARY and info.hint_string in [INT64_KEY_MAP_HINT, ULONG_KEY_MAP_HINT]:
+			add_property_editor(info.name, ExactIntegerMap.new(true, false, true, false, info.hint_string == ULONG_KEY_MAP_HINT), false, label)
 		elif info.type == TYPE_DICTIONARY and info.hint_string in [INT64_STRING_ROW_MAP_HINT, INT64_KEY_ROW_MAP_HINT]:
 			add_property_editor(info.name, ExactIntegerMap.new(info.hint_string == INT64_KEY_ROW_MAP_HINT, true), false, label)
 		elif info.type == TYPE_DICTIONARY and info.hint_string in [INT64_NONNULL_STRING_ROW_MAP_HINT, INT64_NONNULL_KEY_ROW_MAP_HINT]:
@@ -64,6 +67,10 @@ class ExactIntegerProperty extends EditorProperty:
 
 	var _status := Label.new()
 	var _bounded := true
+	var _nonnegative := false
+
+	func _value_description() -> String:
+		return "an integer from 0 to " + MAX_MAGNITUDE + " or null" if _nonnegative else "a signed 64-bit integer or null"
 
 	func _report(message: String) -> void:
 		_status.text = message
@@ -99,8 +106,8 @@ class ExactIntegerProperty extends EditorProperty:
 		for part in parts:
 			var token := part.strip_edges()
 			var number: Variant = _int64(token) if token != "null" else null
-			if number == null and (token != "null" or not nullable_cells):
-				var expected := "a signed 64-bit integer or null" if nullable_cells else "a signed 64-bit integer"
+			if (number == null and (token != "null" or not nullable_cells)) or (_nonnegative and token.begins_with("-")):
+				var expected := _value_description() if nullable_cells else "a signed 64-bit integer"
 				_report("%s entry %d must be %s." % [label, values.size() + 1, expected])
 				return null
 			values.append(number)
@@ -168,11 +175,12 @@ class ExactIntegerProperty extends EditorProperty:
 class ExactIntegerList extends ExactIntegerProperty:
 	var _field := LineEdit.new()
 
-	func _init() -> void:
+	func _init(nonnegative: bool = false) -> void:
+		_nonnegative = nonnegative
 		var rows := VBoxContainer.new()
 		_field.name = "KotlinExactInt64List"
-		_field.placeholder_text = "0, null, -1"
-		_field.tooltip_text = "Comma-separated signed 64-bit integers or null. Press Enter to apply."
+		_field.placeholder_text = "0, null, " + (MAX_MAGNITUDE if _nonnegative else "-1")
+		_field.tooltip_text = "Enter comma-separated values, each " + _value_description() + ". Press Enter to apply."
 		rows.add_child(_field)
 		rows.add_child(_status)
 		_status.hide()
@@ -394,15 +402,16 @@ class ExactIntegerMap extends ExactIntegerMultiline:
 	var _nullable_cells: bool
 	var _boolean_cells: bool
 
-	func _init(integer_keys: bool, row_values: bool = false, nullable_cells: bool = true, boolean_cells: bool = false) -> void:
+	func _init(integer_keys: bool, row_values: bool = false, nullable_cells: bool = true, boolean_cells: bool = false, nonnegative: bool = false) -> void:
+		_nonnegative = nonnegative
 		_integer_keys = integer_keys
 		_row_values = row_values
 		_nullable_cells = nullable_cells
 		_boolean_cells = boolean_cells
 		var kind := "KeyMap" if integer_keys else "StringMap"
 		var placeholder := "1: 0\n2: null" if integer_keys else '"name": 0\n"unset": null'
-		var tooltip := ("Enter one signed 64-bit integer key and a signed 64-bit integer or null per line."
-			if integer_keys else "Enter one quoted string key and a signed 64-bit integer or null per line.")
+		var key_description := "a signed 64-bit integer" if integer_keys else "a quoted string"
+		var tooltip := "Enter %s key and %s per line." % [key_description, _value_description()]
 		if _row_values:
 			kind = "KeyRowMap" if _integer_keys else "StringRowMap"
 			placeholder = "1: [0, null]\n2: []" if _integer_keys else '"name": [0, null]\n"unset": []'
@@ -494,8 +503,8 @@ class ExactIntegerMap extends ExactIntegerMultiline:
 					values[key] = row
 				else:
 					var number: Variant = _int64(token) if token != "null" else null
-					if number == null and token != "null":
-						_report("Line %d must use a signed 64-bit integer or null." % (index + 1))
+					if (number == null and token != "null") or (_nonnegative and token.begins_with("-")):
+						_report("Line %d must use %s." % [index + 1, _value_description()])
 						return
 					values[key] = number
 		_report("")

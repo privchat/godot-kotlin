@@ -1,0 +1,66 @@
+{
+  "base_commit": "2e15263a36c48b1a640375b064433af7b8ec110d",
+  "engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+  "source_sha256": {
+    "binding/script-tables.gradle.kts": "19eb0092e732babdc88fa97a63060c3a1132e2d6684d2a616f9ca1a2cc24da7c",
+    "binding/src/scripts/kotlin/kotlin_nullable_ulong_store.kt": "48c566ef5ca3ab4669fc10ab9d35389c4a927a8b9193b9000032f91123d1af0f",
+    "examples/kotlin-dodge/addons/godot-kotlin/kotlin_exact_int64_inspector.gd": "38adba405fda1e792e4e22b782c51d22e1cef0a90166be18feca63552f23d017",
+    "test-project/addons/godot-kotlin/kotlin_exact_int64_inspector.gd": "38adba405fda1e792e4e22b782c51d22e1cef0a90166be18feca63552f23d017",
+    "test-project/addons/kotlin-editor-probe/probe.gd": "054a27f784b76b8d91b17e76acf473a5aeeb3b2eb4aa34001ba99099a659fb5e",
+    "test-project/scripts/kotlin_nullable_ulong_store.kt": "48c566ef5ca3ab4669fc10ab9d35389c4a927a8b9193b9000032f91123d1af0f"
+  },
+  "editor_witnesses": [
+    "EDITOR_EXACT_ULONG property=optionalValues exact=true refused=true undo=true redo=true",
+    "EDITOR_EXACT_ULONG property=namedValues exact=true refused=true undo=true redo=true",
+    "EDITOR_EXACT_ULONG property=indexedValues exact=true refused=true undo=true redo=true",
+    "EDITOR_EXACT_ULONG persisted=true cleaned=true"
+  ],
+  "commands": [
+    {
+      "name": "dev.py build",
+      "exit": 0
+    },
+    {
+      "name": "dev.verify_editor()",
+      "exit": 0
+    },
+    {
+      "name": "dev.run_scene(nullable_ulong_probe)",
+      "exit": 0
+    },
+    {
+      "name": "dev.py verify-native-only",
+      "exit": 0
+    },
+    {
+      "name": "dev.py export-macos",
+      "exit": 0
+    },
+    {
+      "name": "dev.py export-macos-release",
+      "exit": 0
+    },
+    {
+      "name": "parity/csharp_reference.py --mono-archive <official beta3 .NET archive>",
+      "exit": 0
+    },
+    {
+      "name": "parity/editor_arity_bounds.py --analysis-api-dir <locked jars>",
+      "exit": 0
+    }
+  ],
+  "packed_scenes_per_configuration": 62,
+  "pck_sha256": "3db4b4cb902a97b91faca9de3b111071e2e3fddd2d360b51cc9c2053d759d27c",
+  "csharp_scene_count": 30,
+  "matching_csharp_lines": 281,
+  "artifacts_sha256": {
+    "README.md": "964310063111d6871953fa036cedc53e54651e46d2c24a5fa3498a32210de27a",
+    "csharp-reference.json": "10ccf175c6f372d305c1981da56a520a82af2714c5ade205a14532b8e41cf95e",
+    "editor-arity-bounds.json": "1ca08809d1848277a3ba33a4046ea46d8c630e7db9a2bc54830f3ba034552065",
+    "editor-placeholder.log": "d4d74bf7d00b29620239beb71637956adcccf9c1f000ead23eb83992bf431bb5",
+    "macos-export.json": "7dcdd4e609e4a71bf4e1d454bec25d4ade097eec85c6b129cbbc7bc2c943bba8",
+    "macos-release-export.json": "94438bdc63e002812742c115e3610205d83f2a1785ee28012b394835644e286a",
+    "native-only.json": "d0bb02bb2438bb21c2f03de800ae63b1bb360f3bfda72f3f44e6bae2ad080fae",
+    "nullable-ulong-probe.log": "6865b890eb67b5ef69420a3b94dccf7a68939f3697b399fe935fc3f6d293a3a7"
+  }
+}

@@ -23,7 +23,7 @@
 
 - **CodeEdit 导航边界**。实际点击跳转在 0、16 个实参时走 Analysis API，17 个实参时走 FIR 回退，三者都定位到声明。8 个未保存标签页和合计 256000 字符的项目可以定位到未保存声明。9 个标签页、256001 字符和保留标记输入明确拒绝，缓冲区、光标和磁盘源码保持原样。[实参证据](../logs/development/editor-arity-bounds.json) · [缓冲区证据](../logs/development/editor-overlay-bounds.json)
 - **KLIB 反引号源码跳转**。实际 CodeEdit 可将带加号的函数、属性和构造器定位到匹配附件的只读预览。等长改名和重复 ZIP 条目拒绝定位。[实跑证据](../logs/development/editor-binary-plus.json)
-- **可空无符号容器**。`List<ULong?>`、`Map<String, ULong?>` 和 `Map<Long, ULong?>` 在 Variant 有符号 INT 范围内精确往返，空槽以 NIL 保存。实测拒绝负数、错型和超范围返回，核对默认值、替换、置空和资源保存重载。[边界证据](../logs/development/nullable-ulong-result.json)
+- **可空无符号容器**。`List<ULong?>`、`Map<String, ULong?>` 和 `Map<Long, ULong?>` 在 Variant 有符号 INT 范围内精确往返，空槽以 NIL 保存。实测拒绝负数、错型和超范围返回，核对默认值、替换、置空和资源保存重载。[边界证据](../logs/development/nullable-ulong-result.json) 实际 Inspector 已复验三种容器的十进制写入、拒绝负数及溢出、撤销重做、保存重载和控件释放。[Inspector 验收](../logs/development/beta3-ulong-inspector/README.md)
 - **异步跳转快照**。真实 CodeEdit 在源文件被原子替换、活动缓冲区改动、分析进程未退出即超时，以及编辑器忙碌导致超时后才观察到进程退出时，均丢弃旧结果。有效对照仍能跳到精确声明。[五组证据](../logs/development/editor-async-navigation.json)
 - **原生断点标记链路**。实际 CodeEdit 标记同步到面板及远端调试表，三轮命中 2、1、0 次，核对调用者帧、停止后清理和源码未改。已覆盖程序化标记，真实窗口点击与绘制见待办。[无头证据](../logs/development/editor-headless-breakpoints.json)
 - **lazy 调试**。支持 `kotlin.lazy(initializer = { … })` 和 `kotlin.lazy(mode) { … }`。真实断点和 ScriptBacktrace 可区分冷值与已缓存值。实测卸载、换挂、宿主销毁和构造失败后的捕获对象回收。[场景证据](../logs/development/lazy-debug-probe.log) · [断点证据](../logs/development/lazy-debug-break.log)

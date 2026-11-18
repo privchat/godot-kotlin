@@ -40,7 +40,7 @@
 
 生成 API 的属性访问器以引擎自己的属性通道为准。dump 会丢弃名字以 `_` 开头的非虚方法（`core/extension/extension_api_dump.cpp:1096-1098`），但属性条目仍指名它们（`:1245-1256`）；这类属性缺哪侧就路由哪侧到 `Object.get`／`Object.set`，由 `Object::get_native`／`set_native`（`core/object/object.cpp:395-427`、`:349-378`）转发到 dump 点名的同一个 MethodBind 并自动补上属性自己的 index，与 C# 发出的直接访问器调用同一条通道（`modules/mono/editor/bindings_generator.cpp:2792-2824`）。调用三元组保留属性自己的类而不是 `Object`，bind 经继承链找到（`core/object/class_db.cpp:1073-1103`），因此接收者类测试与编辑器类护栏不变。通道侧不认领已绑定那侧的访问器，方法拼写全部保留——C# 同样两种拼写都在，不抑制任何访问器。属性语法的前置问题仍是「读出的引用归谁」：RefCounted 类型属性没有 owner 形参时不得静默借用也不得提前释放，须先给出可证明的所有权入口，否则按名拒绝并保留访问器。属性的 Kotlin 类型取**访问器**而不是声明，与 C# 一致（`modules/mono/editor/bindings_generator.cpp:2732`），并要求 getter 返回类型与 setter 末参类型一致、index 类型一致（`:2723-2730`）。四类声明保留自己的类型：typed dictionary 形状、graph connections hint、`PROPERTY_HINT_RESOURCE_TYPE`，以及声明为对象类而访问器为容器的那 6 条——放开最后一类会让 `List<Any?>` 吞掉引擎的对象答案。行属性用写方的行类型，逐行逐元素带检查地读回。访问器方法一律与属性同时发出，属性不吞掉任何访问器：C# 对同类访问器只置 `is_hidden`（`modules/mono/editor/bindings_generator.cpp:4170-4176`），而 `is_hidden` 在方法体生成处只追加 `[EditorBrowsable(EditorBrowsableState.Never)]` 并仍发出 `public`（`:3077-3082`），是 IntelliSense 提示而不是删除；Kotlin 无等价属性，故两种拼写都公开。覆盖率报告的 `coveredByProperty` 因此恒为 **0**，`reconcile` 在任何成员回到该桶时使构建失败。
 
-`List<ULong?>`、`Map<String, ULong?>` 与 `Map<Long, ULong?>` 的方法和导出属性以 Variant INT 表示 `0..Long.MAX_VALUE` 的值，以 NIL 表示空槽。超范围返回、负数和错型输入整次拒绝。导出属性保留空默认值、NIL 槽及整数精度。
+`List<ULong?>`、`Map<String, ULong?>` 与 `Map<Long, ULong?>` 的方法和导出属性以 Variant INT 表示 `0..Long.MAX_VALUE` 的值，以 NIL 表示空槽。超范围返回、负数和错型输入整次拒绝。导出属性保留空默认值、NIL 槽及整数精度。 三种可写形状均可通过 `@Export(exactInt64Inspector = true)` 启用十进制编辑。元素接受 `0..Long.MAX_VALUE` 或 `null`，整数键接受有符号 Int64。非法输入保留整份容器与撤销历史。
 
 ## Godot 内置 Kotlin 编辑器
 

@@ -1674,6 +1674,74 @@ func _verify_exact_int64_key_map_inspector() -> void:
 	_check(mounted and stock_hidden and exact and refused and undo and redo and persisted and cleaned,
 		"exact Int64 map Inspector edit, refusal, undo/redo, persistence or cleanup failed")
 
+func _verify_exact_ulong_inspector() -> void:
+	var resource := Resource.new()
+	resource.set_script(load("res://scripts/kotlin_nullable_ulong_store.kt"))
+	var large := 9007199254740993
+	var maximum := 9223372036854775807
+	var minimum_key := -9223372036854775807 - 1
+	var cases := [
+		[&"optionalValues", "List", "0, %d, null, %d" % [large, maximum],
+			[0, large, null, maximum], ["0, -1", "0, 9223372036854775808"]],
+		[&"namedValues", "StringMap", '"large": %d\n"maximum": %d\n"unset": null' % [large, maximum],
+			{"large": large, "maximum": maximum, "unset": null}, ['"ok": 0\n"bad": -1', '"bad": 9223372036854775808']],
+		[&"indexedValues", "KeyMap", "%d: %d\n%d: %d\n0: null" % [minimum_key, large, large, maximum],
+			{minimum_key: large, large: maximum, 0: null}, ["-1: 0\n2: -1", "-1: 9223372036854775808"]],
+	]
+	EditorInterface.inspect_object(resource)
+	await _until(func(): return _inspector_property("indexedValues") != null)
+	var widgets := []
+	for row in cases:
+		var name: StringName = row[0]
+		var property := _inspector_property(str(name))
+		var field := property.find_child("KotlinExactInt64" + row[1], true, false) if property != null else null
+		var submit := Callable()
+		if field is LineEdit:
+			submit = func(text: String): field.text_submitted.emit(text)
+		elif field is TextEdit:
+			var apply := property.find_child("KotlinApplyExactInt64" + row[1], true, false) as Button
+			if apply != null:
+				submit = func(text: String):
+					field.text = text
+					apply.pressed.emit()
+		_check(submit.is_valid(), "exact ULong editor missing for " + name)
+		if not submit.is_valid():
+			continue
+		widgets.append(field.get_instance_id())
+		var initial: Variant = resource.get(name)
+		var manager := get_undo_redo()
+		var history := manager.get_history_undo_redo(manager.get_object_history_id(resource))
+		var version := history.get_version() if history != null else -1
+		var refused := true
+		for invalid in row[4]:
+			submit.call(invalid)
+			refused = refused and resource.get(name) == initial and (history == null or history.get_version() == version)
+		submit.call(row[2])
+		var exact: bool = resource.get(name) == row[3]
+		history = manager.get_history_undo_redo(manager.get_object_history_id(resource))
+		var undo := false
+		var redo := false
+		if history != null and history.has_undo():
+			history.undo()
+			undo = resource.get(name) == initial
+			history.redo()
+			redo = resource.get(name) == row[3]
+		print("EDITOR_EXACT_ULONG property=", name, " exact=", exact, " refused=", refused, " undo=", undo, " redo=", redo)
+		_check(exact and refused and undo and redo, "exact ULong edit, refusal or undo/redo failed for " + name)
+	var path := "user://exact-ulong-%d.tres" % OS.get_process_id()
+	var saved := ResourceSaver.save(resource, path) == OK
+	var loaded := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) if saved else null
+	var persisted := loaded != null
+	for row in cases:
+		persisted = persisted and loaded.get(row[0]) == row[3]
+	var deleted := saved and DirAccess.remove_absolute(path) == OK
+	EditorInterface.inspect_object(null)
+	await _frames(4)
+	var cleaned := widgets.size() == 3 and widgets.all(func(id): return not is_instance_id_valid(id))
+	print("EDITOR_EXACT_ULONG persisted=", persisted, " cleaned=", cleaned)
+	_check(persisted and cleaned and deleted, "exact ULong persistence or cleanup failed")
+
+
 func _verify_exact_int64_rows_inspector(nullable_cells: bool = true, enum_cells: bool = false) -> void:
 	var resource := Resource.new()
 	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
@@ -2517,6 +2585,7 @@ func _verify() -> void:
 		await _verify_exact_int64_inspector()
 		await _verify_exact_int64_map_inspector()
 		await _verify_exact_int64_key_map_inspector()
+		await _verify_exact_ulong_inspector()
 		await _verify_exact_int64_rows_inspector()
 		await _verify_exact_int64_rows_inspector(false)
 		await _verify_exact_int64_rows_inspector(false, true)

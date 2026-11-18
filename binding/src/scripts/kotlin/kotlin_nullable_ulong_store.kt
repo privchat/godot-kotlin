@@ -4,9 +4,9 @@ import godot.api.Resource
 import godot.scripting.Export
 
 class KotlinNullableULongStore : Resource() {
-    @Export var optionalValues: List<ULong?> = listOf(null, 0uL, 9223372036854775807uL)
-    @Export var namedValues: Map<String, ULong?> = mapOf("unset" to null, "zero" to 0uL)
-    @Export var indexedValues: Map<Long, ULong?> = mapOf(9007199254740993L to null)
+    @Export(exactInt64Inspector = true) var optionalValues: List<ULong?> = listOf(null, 0uL, 9223372036854775807uL)
+    @Export(exactInt64Inspector = true) var namedValues: Map<String, ULong?> = mapOf("unset" to null, "zero" to 0uL)
+    @Export(exactInt64Inspector = true) var indexedValues: Map<Long, ULong?> = mapOf(9007199254740993L to null)
     @Export var emptyValues: List<ULong?> = listOf()
     @Export var nilValues: Map<String, ULong?> = mapOf("unset" to null)
     private var calls: Long = 0L
