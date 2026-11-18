@@ -60,7 +60,7 @@ func _cycle(round: int) -> void:
 
 
 func _state(profiler: EngineProfiler) -> Array:
-	if not profiler.has_method("kotlin_state"):
+	if not profiler.has_method("kotlin_snapshot"):
 		return []
-	var snapshot: Variant = profiler.call("kotlin_state")
+	var snapshot: Variant = profiler.call("kotlin_snapshot")
 	return Array(snapshot) if snapshot is Array else []

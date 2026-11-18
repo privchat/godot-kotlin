@@ -33,7 +33,9 @@ class KotlinEngineProfiler : EngineProfiler() {
             physicsFrameTime.isFinite() && physicsFrameTime > 0.0
     }
 
-    fun kotlin_state(): List<Long> = listOf(
+    fun kotlin_state(): String = "script=KotlinEngineProfiler"
+
+    fun kotlin_snapshot(): List<Long> = listOf(
         toggles, dataFrames, ticks,
         if (validTicks) 1L else 0L, if (optionsMatch) 1L else 0L,
         if (frameMatches) 1L else 0L, if (emptyDisable) 1L else 0L,

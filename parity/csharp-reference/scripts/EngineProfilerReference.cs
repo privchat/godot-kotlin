@@ -36,7 +36,7 @@ public partial class EngineProfilerReference : EngineProfiler
                       double.IsFinite(physicsFrameTime) && physicsFrameTime > 0;
     }
 
-    public Array<long> kotlin_state() => new()
+    public Array<long> kotlin_snapshot() => new()
     {
         _toggles, _frames, _ticks, _validTicks ? 1 : 0, _optionsMatch ? 1 : 0,
         _frameMatches ? 1 : 0, _emptyDisable ? 1 : 0,
