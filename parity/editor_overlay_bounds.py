@@ -11,7 +11,7 @@ import editor_overload_jump as probe
 
 LIBRARY = probe.ROOT / "test-project/addons/godot-kotlin/bin/debug/libgodot_kotlin_binding.dylib"
 
-CASES = ("overlay-count-within", "overlay-count-over", "overlay-size-within", "overlay-size-over", "overlay-marker")
+CASES = ("overlay-count-within", "overlay-count-over", "overlay-size-within", "overlay-size-over", "overlay-marker", "overlay-unpaired")
 
 
 def main():
@@ -33,6 +33,8 @@ def main():
                         if case.endswith("within") else probe.REFUSED)
             before = {}
             def capture_sources(project):
+                if case == "overlay-unpaired":
+                    (project / "overlay-pairing.json").write_text("{}\n")
                 for source in (project / "scripts").glob("*.kt"):
                     before[source] = hashlib.sha256(source.read_bytes()).hexdigest()
                 return 0

@@ -10,7 +10,7 @@ import tempfile
 
 import editor_tooling as probe
 
-CASES = ("control", "disk-replace", "buffer-edit", "expired", "late-exit")
+CASES = ("control", "disk-replace", "buffer-edit", "switch-tab", "expired", "late-exit")
 GATE = '''#!/usr/bin/env python3
 import hashlib,json,os,subprocess,sys,time
 from pathlib import Path

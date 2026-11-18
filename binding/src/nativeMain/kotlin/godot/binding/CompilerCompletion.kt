@@ -204,7 +204,8 @@ internal object CompilerCompletion {
         if (lookupConnection >= 0) CallableBridge.disconnect(lookupConnection)
         connectedEditor = id
         lookupConnection = -1L
-        navigation = null
+        if (navigation?.editorId != id) navigation = null
+        result = null
         if (editor == null) return
         val resource = EngineCall.objectIdOrNull(scripts.instanceId, "ScriptEditor", "get_current_script", 2146468882L, 0)
             ?: return
@@ -232,14 +233,16 @@ internal object CompilerCompletion {
 
     fun tick() {
         monitorEditor()
+        if (pending?.editorId != connectedEditor) pending = null
         val job = running ?: return
         val answer = "${job.directory}/answer"
-        val runningProcess = OS.isProcessRunning(job.pid)
+        val active = job.request.editorId == connectedEditor
+        val runningProcess = active && OS.isProcessRunning(job.pid)
         val withinDeadline = Time.getTicksMsec() - job.startedAt < compilerDeadline
         if (runningProcess && withinDeadline) return
         // Completion must be observed within the monotonic deadline. A host may exit after the budget
         // while the editor is busy, so process completion alone cannot make its answer timely.
-        val receiver = if (!runningProcess && withinDeadline && FileAccess.fileExists(answer)) {
+        val receiver = if (active && !runningProcess && withinDeadline && FileAccess.fileExists(answer)) {
             parseAnswer(FileAccess.getFileAsString(answer), job.request)
         } else null
         cleanup(job.directory, job.request.overlays.size)
@@ -252,6 +255,7 @@ internal object CompilerCompletion {
             if (running == null && navigation == next) navigation = null
             return
         }
+        if (!active) return
         result = Result(job.request, receiver)
         val clicked = navigation == job.request
         if (clicked) navigation = null

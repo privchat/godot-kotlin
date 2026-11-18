@@ -1,0 +1,6 @@
+ASYNC_NAVIGATION case=control passed=True
+ASYNC_NAVIGATION case=disk-replace passed=True
+ASYNC_NAVIGATION case=buffer-edit passed=True
+ASYNC_NAVIGATION case=switch-tab passed=True
+ASYNC_NAVIGATION case=expired passed=True
+ASYNC_NAVIGATION case=late-exit passed=True

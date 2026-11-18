@@ -1,0 +1,27 @@
+{
+  "passed": false,
+  "headless": true,
+  "records": [
+    {
+      "case": "switch-tab",
+      "passed": false,
+      "log": "editor-async-navigation-switch-tab.log",
+      "compiler_answer": {
+        "exit": 0,
+        "answer_bytes": 245,
+        "sha256": "9751967f358a0adef1011ef0967c3453ba9c050e9a8f47a91c8b11d872a4ab7c",
+        "has_source": true
+      },
+      "indexed_source_restored": true,
+      "sha256": "5d32f94e9a9ded997e70cb51b139e04a424a466f27124bc0151ef80284abac3a",
+      "witness": [
+        "KOTLIN_ASYNC_NAVIGATION case=switch-tab gate_ready=true selected=false source_cancelled=false readonly=true unchanged=true line=0"
+      ]
+    }
+  ],
+  "failures": [
+    "switch-tab"
+  ],
+  "engine_version": "4.8.beta3.official.c51ff06e8",
+  "native_library_sha256": "705826f3e35dffcfd524b8425efd2b5fe9e2ae2a21f4b5c3f272dc8cc983671b"
+}

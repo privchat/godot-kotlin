@@ -7545,6 +7545,9 @@ func _async_navigation_gate() -> void:
 		var ready := await _until_ms(func(): return FileAccess.file_exists(gate + ".ready"), 18000)
 		_check(ready, "real compiler did not reach the answer gate")
 		var expected_text := source
+		var expected_path := path
+		var switched_buffer: CodeEdit
+		var switched_text := ""
 		if ready:
 			if case == "disk-replace":
 				var replacement := target + ".replacement"
@@ -7556,14 +7559,22 @@ func _async_navigation_gate() -> void:
 			elif case == "buffer-edit":
 				expected_text += "// edited while the answer was pending\n"
 				editor.text = expected_text
-			if case != "expired":
+			elif case == "switch-tab":
+				expected_path = "res://scripts/chain_middle.kt"
+				get_editor_interface().edit_script(load(expected_path), 1, 0, false)
+				var switched := scripts.get_current_editor()
+				switched_buffer = switched.get_base_editor() as CodeEdit if switched != null else null
+				_check(switched_buffer != null and switched_buffer != editor, "switched Kotlin tab unavailable")
+				if switched_buffer != null:
+					switched_text = switched_buffer.text
+			if case not in ["expired", "switch-tab"]:
 				var release := FileAccess.open(gate + ".release", FileAccess.WRITE)
 				release.store_string("release")
 				release.close()
 			if case == "late-exit":
 				# Keep only this disposable headless editor busy until the live host exits after its budget.
 				OS.delay_msec(22000)
-			var finished := await _until_ms(func(): return FileAccess.file_exists(gate + ".finished"), 24000)
+			var finished := await _until_ms(func(): return FileAccess.file_exists(gate + ".finished"), 4000 if case == "switch-tab" else 24000)
 			_check(finished, "compiler gate did not exit or observe cancellation")
 			var arrived := await _until_ms(func():
 				var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
@@ -7582,12 +7593,13 @@ func _async_navigation_gate() -> void:
 						and code.get_line(code.get_caret_line()) == "fun asyncTarget(): Int = 17"
 				dialog.hide()
 			var unchanged := editor.text == expected_text and editor.get_caret_line() == 0 \
-				and scripts.get_current_script().resource_path == path \
+				and scripts.get_current_script().resource_path == expected_path \
+				and (switched_buffer == null or switched_buffer.text == switched_text) \
 				and FileAccess.get_file_as_string(path) == disk
 			var expired := FileAccess.get_file_as_string(gate + ".finished") == "cancelled"
 			_check(arrived == (case == "control") and selected == (case == "control") and readonly and unchanged,
 				"a stale answer changed the editor or reached a declaration")
-			_check(expired == (case == "expired"), "source cancellation witness disagreed with the case")
+			_check(expired == (case in ["expired", "switch-tab"]), "source cancellation witness disagreed with the case")
 			print("KOTLIN_ASYNC_NAVIGATION case=", case, " gate_ready=", ready, " selected=", selected,
 				" source_cancelled=", expired, " readonly=", readonly, " unchanged=", unchanged, " line=", observed_line)
 		if case == "disk-replace":
@@ -7597,6 +7609,9 @@ func _async_navigation_gate() -> void:
 		editor.set_caret_line(0, false)
 		editor.text = original
 		editor.tag_saved_version()
+		if switched_buffer != null:
+			switched_buffer.tag_saved_version()
+			_check(scripts.close_file(expected_path) == OK, "could not close the switched tab")
 		_check(scripts.close_file(path) == OK, "could not close asynchronous navigation tab")
 	await _frames(3)
 	print("KOTLIN_ASYNC_NAVIGATION_RESULT failures=", failures)
@@ -9013,7 +9028,7 @@ func _p5295_overload_jump(editor: CodeEdit, case: String) -> void:
 			target = overlay_path
 			declaration = "fun reviewPick(x: Int) = 295"
 			dirty = true
-		"overlay-count-over", "overlay-size-over", "overlay-marker":
+		"overlay-count-over", "overlay-size-over", "overlay-marker", "overlay-unpaired":
 			imports = []
 			dirty = true
 		"overlay-over":
@@ -9066,8 +9081,20 @@ func _p5295_overload_jump(editor: CodeEdit, case: String) -> void:
 		overlay.text = overlay_original + "\nfun reviewPick(x: Int) = 295\n"
 		await _frames(3)
 		_check(scripts.get_unsaved_files().has(overlay_path), case + ": editor did not mark the overlay tab dirty")
+		if case == "overlay-unpaired":
+			var text_resource := load("res://overlay-pairing.json")
+			_check(text_resource != null, case + ": JSON text resource unavailable")
+			if text_resource != null:
+				EditorInterface.edit_resource(text_resource)
+				await _frames(3)
 		get_editor_interface().edit_script(load(buffer_path), 1, 0, false)
 		await _frames(3)
+	if case == "overlay-unpaired":
+		var resource_count := scripts.get_open_scripts().size()
+		var editor_count := scripts.get_open_script_editors().size()
+		var unsaved := scripts.get_unsaved_files().has(overlay_path)
+		print("KOTLIN_OVERLAY_BOUNDARY case=", case, " scripts=", resource_count, " editors=", editor_count, " dirty=", unsaved)
+		_check(editor_count > resource_count and unsaved, case + ": engine did not expose ambiguous tab lists")
 	var buffer := _p5295_overload_buffer(symbol, imports, arguments)
 	var source: String = buffer["source"]
 	var row: int = buffer["row"]
@@ -9158,6 +9185,8 @@ func _p5295_overload_jump(editor: CodeEdit, case: String) -> void:
 		" actual=", actual,
 		" location=", location if location != "" else "-", " line=", line,
 		" declaration=", found if found != "" else "-", " buffer_unchanged=", unchanged, " readonly=", readonly)
+	if case == "overlay-unpaired":
+		_check(scripts.close_file("res://overlay-pairing.json") == OK, case + ": could not close the JSON tab")
 	if dirty:
 		get_editor_interface().edit_script(load(overlay_path), 1, 0, false)
 		await _frames(3)

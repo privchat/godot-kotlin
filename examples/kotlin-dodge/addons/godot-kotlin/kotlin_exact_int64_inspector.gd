@@ -29,6 +29,8 @@ const VALUE_ROW_MAP_HINTS := {
 }
 
 func _can_handle(object: Object) -> bool:
+	if not is_instance_valid(object):
+		return false
 	var script: Variant = object.get_script()
 	return script != null and script.is_class("KotlinScript")
 
