@@ -1,0 +1,90 @@
+{
+  "tested_commit": "3e1f67af79602430997c895a2e5dc8123f72e540",
+  "engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+  "headless": true,
+  "tool_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "editor_import_artifact_sha256": "7fa69ca3268ff6461f7c33a42839e63e0f8941dc04c116a87d3ac12ea57ae4b1",
+  "steps": 10,
+  "resumed": {
+    "earlier_commit": "f544fedf082f5b1015342bad543353561c03ca6d",
+    "changed_paths": [
+      "parity/csharp-mixed-debug/probe.tscn",
+      "test-project/scene/lazy_debug_probe.tscn",
+      "test-project/scene/nullable_ulong_probe.tscn"
+    ],
+    "initial_check_exit": 1,
+    "initial_logs": [
+      "ci-before-scene-uid.json",
+      "ci-dev-check-before-scene-uid.log"
+    ],
+    "reason": "The last scene ID gate stopped at missing IDs in three new fixtures. The diff contains only scene and node IDs. Repeat the two runnable Kotlin fixtures and resume the final ID and IDE gates."
+  },
+  "seconds": 2678,
+  "csharp_scenes": 30,
+  "matching_shared_trace_lines": 281,
+  "editor_import_exit": {
+    "kotlin": 0,
+    "csharp": 0
+  },
+  "mixed_debugger_exit": 0,
+  "exports": {
+    "debug": {
+      "scenes": 62,
+      "binary_arch": "arm64",
+      "pck_sha256": "659c75cce31cf35fff60b659b6b8b1b493eb3911d1a892b867f414b6b1913428",
+      "library_sha256": "9519367d5311f8ffd4dadff23410a84f681a639412582431d6d2c18b0034c135"
+    },
+    "release": {
+      "scenes": 62,
+      "binary_arch": "arm64",
+      "pck_sha256": "659c75cce31cf35fff60b659b6b8b1b493eb3911d1a892b867f414b6b1913428",
+      "library_sha256": "48c95ac51b88e1d72f178008975b36f0ebd7db0965f3a6b6e46fc0dfc8b61d9a"
+    }
+  },
+  "check_markers": {
+    "registry": "regression-1l: passed",
+    "lazy": "verify-debugger-lazy: passed",
+    "try": "verify-debugger-try-continuations: passed",
+    "uid": "Editor resource UID: passed",
+    "headless_breakpoints": "verify-editor-headless-breakpoints: passed",
+    "overlay": "OVERLAY_BOUNDARY_RESULT cases=5 failures=0",
+    "binary_escape": "editor-binary-plus: read-only source coordinates and attachment refusals passed",
+    "async_navigation": "editor-async-navigation: stale source, changed buffer and expired answers refused"
+  },
+  "log_normalization": "Archived text logs trim trailing whitespace. JSON receipts preserve the original commands and exit statuses.",
+  "artifact_sha256": {
+    "ci-before-scene-uid.json": "29d465977800dae2d2416e80266f744ac7c7d2cba800b6b91c3000e6bf01db8c",
+    "ci-csharp-reference.log": "42b09c3aac1472f081f2147e9df895006f6891dd0526f0c927e0a2dada0fbe30",
+    "ci-demo-check.log": "fe1dca538f899e28806dc00810a9fbbcb4967cfc50fb9ac040ac6e3749113dfa",
+    "ci-dev-build.log": "54788968fa4c8011cbd3e4c1effe4da4dda257ac4de030febfd177f524a897a6",
+    "ci-dev-check-before-scene-uid.log": "597e68ef2b84e70ed19f743d75908376bb78b4ae61da05a030b0905b38af1cd3",
+    "ci-dev-check-resumed-last-gates.log": "b2224ba4bb0d22aedca98d6c611f98e4a514037dd207198d1fe3d0a5ee84fd95",
+    "ci-dev-check.log": "e712322fc6d906cf2ef98f84041c8d74e34da70b64fa5fc895ca704b76fd4e9d",
+    "ci-dev-export-macos-release.log": "6bb38329c479b863e393f2d2b4cd9a102e983f1c7976502fc81b1707c2c573c0",
+    "ci-dev-export-macos.log": "9963402338d9a6bb84012f239bb0320ecf624df4ab30603aad221430d962f3c0",
+    "ci-dev-setup.log": "a26e8adbb269e14b2762d87cb8375d01caa01d0600f5a7817cb55f269412c263",
+    "ci-dev-verify-native-only.log": "42bc1c2c7b7f2cffb3a6853c6d80ae5b530b6653af77efefbc7e8c9ea28bc503",
+    "ci-editor-arity-bounds.log": "138bcb711a4ab0ed6b9b0cb2d9c4d79217c1e2e37c7d59303f5cb1307574dc2d",
+    "ci-editor-tooling.log": "a28fd7f8fd0c7364dc8ee2055ea645f619f3d9c67a919c44d6b2e20c5f05fd10",
+    "ci-results.json": "4b8a6908f08a747a30ba3ece2a85cd1c13e8ddb610b993549c2d053dcdeec7af",
+    "csharp-reference-editor-csharp-configuration-warning.log": "f1d6ce0a60dfa1d1080459a50eead81bb6294ea05de42c31e101741b80a807dd",
+    "csharp-reference-editor-kotlin-configuration-warning.log": "2ed1a297c1e6ab518e2c9d97eb4bb15f3b2b32fcaf9f9c3b195daaa66d5d2b52",
+    "csharp-reference-importer-csharp.log": "410a00706afa0475e5042b3c5a0fe17595dddbe0de913fbb430de71808c0f632",
+    "csharp-reference-importer-kotlin.log": "36e8c423a1947b888ec902d36b083e624af1564879d1bd5017561faf4c83c077",
+    "csharp-reference-mixed-debugger.log": "e4de541e78447e1fe896459bb54a719a89baea9fe8e0ea942ff060ee9d7d949c",
+    "csharp-reference.json": "de0e38fb6d4f55431a2c7e5a6a2b27a937db15b16f00f0aa3c4cdd294ce3bc64",
+    "editor-arity-bounds.json": "481d7a0ba33d59d1c0c518d0d05191f30eb5f665161379f196047a30db8ec05a",
+    "editor-async-navigation.json": "adb73d96f9718707fa929ae700f645ffcccb735b52d21c9dbf0a7b9ab0719536",
+    "editor-binary-plus.json": "dd2faa632a3ff7d5e1df8461f259e21072211d9bcf9ceed54ea58a0f04286619",
+    "editor-headless-breakpoints.log": "bd6641684fb5a13fa9f88dc313216f85924fe2e225717b8b316ae833d61c4dc9",
+    "editor-overlay-bounds.json": "171fbb770118018d08ff2453153402bfdf0b53f94617206f65c0dbbe8a90e7f5",
+    "editor-resource-uid.log": "67f811a6ea93c76c84a7f12bb05b595285a5f3fd4ef6d7551e82b34a2797a8ff",
+    "editor-vcs.json": "b73e3a5354c73c6fd70060f6e3c0a0967d1887ad4ee49c3c6e478decf23833a5",
+    "macos-export.json": "ee3848e18d3cb2f22c53dbb24920a372e72d750f108c7d7a321966d6b07e1b7b",
+    "macos-release-export.json": "8b080b9ac5eb08c882130abf316e38a268d6a139dbfc9cd6467a6d82e87420f2",
+    "native-only.json": "d0bb02bb2438bb21c2f03de800ae63b1bb360f3bfda72f3f44e6bae2ad080fae",
+    "nullable-ulong-probe.log": "6865b890eb67b5ef69420a3b94dccf7a68939f3697b399fe935fc3f6d293a3a7",
+    "try-continuation-break.log": "e2c3a9673559f3bd63351a3f3e259a3880f9466d7af2af1827404967df09aac9",
+    "virtual-census.log": "cd0007b4eb6b10638f0073070362fac97262d64c731c6ae716fb163aa5fb21ba"
+  }
+}

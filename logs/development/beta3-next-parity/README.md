@@ -16,3 +16,7 @@
 | 可空 ULong 容器 | 精确签名、NIL、默认值、溢出拒绝、保存重载 | [专项](../nullable-ulong-result.json) |
 | C# 与 Kotlin 编辑器 | 配置警告、资源导入、三语言调用栈 | [专项](csharp-editor-focused.json) |
 | ResourceLoader UID | 编辑器扫描完成后测到 UID 序列与注册前后 0/1/2/2 次派发 | [专项](editor-resource-uid-focused.log) |
+
+## 最终候选的统一验收
+
+`3e1f67af` 完成干净副本的 10 项无头验收。首跑在场景 ID 门禁发现三份夹具缺少标识。修正只涉及场景及节点 ID，受影响探针与最后两道门禁在同一副本复验，后续步骤续跑。见 [首跑退出码](combined/ci-before-scene-uid.json) 与 [续跑日志](combined/ci-dev-check-resumed-last-gates.log)。说明中的专项日志保留原始验证，统一回归的源码和产物摘要见 [结果索引](combined/summary.json)。C# 与 Kotlin 对照覆盖 30 个共享场景，281 条行为行相同，另有编辑器配置警告、实际导入和三语言调用栈。Debug／Release 导出分别跑通 62 和 62 个场景，PCK SHA-256 一致，均无 Kotlin 源码和 JVM 链接。见 [逐步退出码](combined/ci-results.json)、[整组回归](combined/ci-dev-check.log)、[C# 对照](combined/csharp-reference.json)、[Debug 产物](combined/macos-export.json) 和 [Release 产物](combined/macos-release-export.json)。

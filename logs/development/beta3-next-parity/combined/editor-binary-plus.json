@@ -1,0 +1,43 @@
+{
+  "headless": true,
+  "passed": true,
+  "records": [
+    {
+      "case": "matching",
+      "passed": true,
+      "log": "editor-binary-plus-matching.log",
+      "witnesses": [
+        "KOTLIN_BINARY_PLUS symbol=FormatAlias selected=true expected=true readonly=true unchanged=true source=library/plus/attached/Plus.kt line=3",
+        "KOTLIN_BINARY_PLUS symbol=CountAlias selected=true expected=true readonly=true unchanged=true source=library/plus/attached/Plus.kt line=4",
+        "KOTLIN_BINARY_PLUS symbol=ModelAlias selected=true expected=true readonly=true unchanged=true source=library/plus/attached/Plus.kt line=5"
+      ],
+      "klib_sha256": "3431fb95f5536b6463567de7e12b1a72c570300b21271e84e6b3a3d69cd381e3",
+      "sources_sha256": "e055c7832454c227c337bfd9ea5701f761a236c2a2cab7a8bcc6e5b20fa0e014",
+      "log_sha256": "9c27e7e45aec6d000f2451e988b8b19fcfe8561d8e6077fa951aee968e29eec4"
+    },
+    {
+      "case": "wrong-name",
+      "passed": true,
+      "log": "editor-binary-plus-wrong-name.log",
+      "witnesses": [
+        "KOTLIN_BINARY_PLUS symbol=FormatAlias selected=false expected=false readonly=true unchanged=true source= line=0"
+      ],
+      "klib_sha256": "3431fb95f5536b6463567de7e12b1a72c570300b21271e84e6b3a3d69cd381e3",
+      "sources_sha256": "bd218381d05f27b2729d66413ed2fa38401f702a0ecadb456b1d49fb10b334e1",
+      "log_sha256": "66bfe8bd776d39c9cd5a5607861e6e9657aeedc677efadd2bcfe70ca8a463803"
+    },
+    {
+      "case": "ambiguous-entry",
+      "passed": true,
+      "log": "editor-binary-plus-ambiguous-entry.log",
+      "witnesses": [
+        "KOTLIN_BINARY_PLUS symbol=FormatAlias selected=false expected=false readonly=true unchanged=true source= line=0"
+      ],
+      "klib_sha256": "3431fb95f5536b6463567de7e12b1a72c570300b21271e84e6b3a3d69cd381e3",
+      "sources_sha256": "e3b93d0e4683d829a71915684425f90b82b429ddab18f6fe167b130fb105a9c8",
+      "log_sha256": "457eee318e2f78eab1a46229ff7990f8b85a084793630614bdd4763513a2dc1b"
+    }
+  ],
+  "failures": [],
+  "source_unchanged": true
+}

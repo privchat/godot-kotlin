@@ -1,0 +1,4 @@
+ARITY_BOUNDARY count=0 passed=True
+ARITY_BOUNDARY count=16 passed=True
+ARITY_BOUNDARY count=17 passed=True
+ARITY_BOUNDARY_RESULT failures=0

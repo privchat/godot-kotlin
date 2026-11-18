@@ -1,0 +1,6 @@
+verify-scene-uids: 121 committed scenes carry their own uid and a unique_id on every node (guard refused a uid-less scene and an id-less node)
+lazy-debug-probe: passed
+lazy-debug-break: passed
+verify-debugger-lazy: passed (3 real breakpoints, weak capture cleanup)
+nullable-ulong-probe: passed
+ide-debug: breakpoint at debug_store.kt:37, locals and arguments, step over to :38, object fields, stack through the generated bridge, Kotlin throw at :48
