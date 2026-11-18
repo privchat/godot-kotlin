@@ -11,7 +11,8 @@ import time
 
 import editor_tooling as probe
 
-CASES = ("control", "disk-replace", "dependency-static", "dependency-replace", "buffer-edit", "switch-tab", "close-tab", "repath-tab", "disable-editor", "shutdown", "expired", "late-exit")
+CASES = ("control", "disk-replace", "dependency-static", "dependency-replace",
+         "dependency-workspace-static", "dependency-workspace-replace", "buffer-edit", "switch-tab", "close-tab", "repath-tab", "disable-editor", "shutdown", "expired", "late-exit")
 GATE = '''#!/usr/bin/env python3
 import hashlib,json,os,subprocess,sys,time
 from pathlib import Path
@@ -26,7 +27,7 @@ shutdown=os.environ.get("GODOT_KOTLIN_ASYNC_CASE")=="shutdown"
 ready=time.monotonic()
 tab=bytes([9])
 guards=[row.rsplit(tab,1)[-1] for row in answer.splitlines() if row.startswith(b"GUARD"+tab)]
-Path(str(gate)+".ready").write_text(json.dumps({"exit":code,"answer_bytes":len(answer),"sha256":hashlib.sha256(answer).hexdigest(),"has_source":b"SOURCE\\t" in answer,"has_dependency_guard":b"res://nav_async/Dependency.kt" in guards,"request_dir":str(source.parent)}))
+Path(str(gate)+".ready").write_text(json.dumps({"exit":code,"answer_bytes":len(answer),"sha256":hashlib.sha256(answer).hexdigest(),"has_source":b"SOURCE\\t" in answer,"has_dependency_guard":b"res://nav_async/Dependency.kt" in guards,"has_workspace_guard":b"library/workspace-root-1/Dependency.kt" in guards,"request_dir":str(source.parent)}))
 while source.is_file() and not Path(str(gate)+".release").exists():
     if shutdown and time.monotonic()-ready>25:
         break
@@ -63,7 +64,12 @@ def main():
             if case.startswith("dependency-"):
                 indexed.write_text("package async.boundary\nfun asyncTarget(value: Int): Int = 17\n"
                                    "fun asyncTarget(value: Any): Int = 29\n")
-                dependency = indexed.with_name("Dependency.kt")
+                if case.startswith("dependency-workspace-"):
+                    workspace = scratch / "workspace"
+                    workspace.mkdir()
+                    dependency = workspace / "Dependency.kt"
+                else:
+                    dependency = indexed.with_name("Dependency.kt")
                 dependency.write_text("package async.boundary\nfun asyncDependency(): Int = 7\n")
                 dependency_hash = hashlib.sha256(dependency.read_bytes()).hexdigest()
             else:
@@ -81,6 +87,10 @@ def main():
                        GODOT_KOTLIN_COMPLETION_BUILD_DIR=str(probe.ROOT / "binding/build"),
                        GODOT_KOTLIN_COMPLETION_SOURCE_ROOTS="nav_async",
                        GODOT_KOTLIN_TEST_OPENER=str(scratch / "opener.log"))
+            if case.startswith("dependency-workspace-"):
+                env.update(GODOT_KOTLIN_COMPLETION_EXTERNAL_PROJECT=str(project),
+                           GODOT_KOTLIN_COMPLETION_EXTERNAL_SOURCE_ROOTS=str(workspace),
+                           GODOT_KOTLIN_ASYNC_WORKSPACE_DEPENDENCY=str(dependency))
             result = subprocess.run([app / "Contents/MacOS/Godot", "--headless", "--editor", "--path", project,
                                      "--log-file", scratch / "engine.log"], capture_output=True, text=True,
                                     env=env, timeout=90)
@@ -109,6 +119,8 @@ def main():
                       or "Leaked instance" in line or ("[godot-kotlin] save " in line and not line.endswith(" result=0"))]
         passed = (result.returncode == 0 and "KOTLIN_ASYNC_NAVIGATION_RESULT failures=0" in output
                   and not unexpected and answer.get("exit") == 0 and answer.get("has_source") and restored)
+        if case.startswith("dependency-workspace-"):
+            passed = passed and answer.get("has_workspace_guard") is True
         if shutdown is not None:
             passed = passed and shutdown["host_observed_cancellation"] and shutdown["request_directory_removed"] \
                 and shutdown["saved_buffer_unchanged"] and shutdown["cancel_seconds"] is not None \

@@ -282,17 +282,32 @@ def gradle_dependencies(scratch, project, env):
     build = Path(env.get("GODOT_KOTLIN_COMPLETION_BUILD_DIR", ROOT / "binding/build")).resolve()
     (model / "classes").symlink_to(build / "classes")
     (tools / "godot-editor-completion.jar").symlink_to(build / "compiler-tools/godot-editor-completion.jar")
+    workspace_module = scratch / "workspace-library"
+    workspace_source = workspace_module / "src/macosArm64Main/kotlin/p5234/fixture"
+    workspace_source.mkdir(parents=True)
+    (workspace_module / "build.gradle.kts").write_text(
+        'plugins { kotlin("multiplatform") }\nkotlin { macosArm64() }\n')
+    (workspace_source / "Workspace.kt").write_text(
+        "package p5234.fixture\n\nfun workspaceVisible(value: Int): Int = value + 1\n"
+        "internal fun workspaceHidden(value: Int): Int = value + 2\n")
     init = scratch / "local-dependencies.gradle"
     init.write_text("""
 settingsEvaluated { settings ->
+    settings.include(":workspaceProbe")
+    settings.project(":workspaceProbe").projectDir = new File(System.getenv("GODOT_KOTLIN_GRADLE_PROBE_MODULE"))
     settings.dependencyResolutionManagement.repositories.maven {
         url = uri(System.getenv("GODOT_KOTLIN_GRADLE_PROBE_REPO"))
         content { includeGroup("p5234.fixture") }
     }
 }
 gradle.projectsEvaluated {
-    def sourceSet = rootProject.extensions.getByName("kotlin").sourceSets.getByName("macosArm64Main")
-    sourceSet.dependencies { implementation("p5234.fixture:format:1.0") }
+    def sourceSets = rootProject.extensions.getByName("kotlin").sourceSets
+    def sourceSet = sourceSets.getByName("macosArm64Main")
+    sourceSet.dependencies {
+        implementation("p5234.fixture:format:1.0")
+        implementation(rootProject.project(":workspaceProbe"))
+    }
+    sourceSets.getByName("macosArm64Test").kotlin.srcDir(System.getenv("GODOT_KOTLIN_GRADLE_PROBE_TEST"))
     sourceSet.kotlin.srcDir(System.getenv("GODOT_KOTLIN_GRADLE_PROBE_LOCAL"))
     sourceSet.kotlin.srcDir(System.getenv("GODOT_KOTLIN_GRADLE_PROBE_EXTERNAL"))
     sourceSet.kotlin.srcDir(System.getenv("GODOT_KOTLIN_GRADLE_PROBE_REFUSED"))
@@ -303,30 +318,43 @@ gradle.projectsEvaluated {
     external = scratch / "outside-sources/trusted-workspace/sibling-kotlin"
     refused = scratch / "outside-sources/unauthorized"
     alias = external.parent / "alias-kotlin"
-    result = subprocess.run([ROOT / "binding/gradlew", "-p", ROOT / "binding", "--offline", "--console=plain",
-                             "--max-workers=2", "-I", init, f"-Pgodot.project={project}",
-                             f"-Pgodot.buildDir={model}", "writeEditorCompletionDependencyAttachments",
-                             "writeEditorCompletionSourceRoots"],
-                            capture_output=True, text=True, timeout=60,
-                            env=dict(tool_env, GODOT_KOTLIN_GRADLE_PROBE_REPO=str(repository),
-                                     GODOT_KOTLIN_GRADLE_PROBE_LOCAL=str(local),
-                                     GODOT_KOTLIN_GRADLE_PROBE_EXTERNAL=str(external),
-                                     GODOT_KOTLIN_GRADLE_PROBE_REFUSED=str(refused),
-                                     GODOT_KOTLIN_GRADLE_PROBE_ALIAS=str(alias)))
+    test = project / "gradle-custom/test-kotlin"
+    command = [ROOT / "binding/gradlew", "-p", ROOT / "binding", "--offline", "--console=plain",
+               "--max-workers=2", "-I", init, f"-Pgodot.project={project}", f"-Pgodot.buildDir={model}"]
+    fixture_env = dict(tool_env, GODOT_KOTLIN_GRADLE_PROBE_REPO=str(repository),
+                       GODOT_KOTLIN_GRADLE_PROBE_LOCAL=str(local),
+                       GODOT_KOTLIN_GRADLE_PROBE_EXTERNAL=str(external),
+                       GODOT_KOTLIN_GRADLE_PROBE_REFUSED=str(refused),
+                       GODOT_KOTLIN_GRADLE_PROBE_ALIAS=str(alias),
+                       GODOT_KOTLIN_GRADLE_PROBE_MODULE=str(workspace_module),
+                       GODOT_KOTLIN_GRADLE_PROBE_TEST=str(test))
+    result = subprocess.run([*command, "writeEditorCompletionDependencyAttachments", "writeEditorCompletionSourceRoots"],
+                            capture_output=True, text=True, timeout=90, env=fixture_env)
     log = ROOT / "logs/development/kcompilercompletion-gradle.log"
     log.write_text(result.stdout + result.stderr + f"\n[exit {result.returncode}]\n")
     manifest = tools / "gradle-dependencies/attachments.json"
-    if result.returncode or "KOTLIN_GRADLE_DEPENDENCIES binaries=2 sources=2" not in result.stdout:
+    if result.returncode or "KOTLIN_GRADLE_DEPENDENCIES binaries=3 sources=3" not in result.stdout:
         raise RuntimeError(f"offline Gradle dependency discovery failed; see {log}")
     entries = json.loads(manifest.read_text())["libraries"]
-    if {entry["component"] for entry in entries} != {f"{group}:detail:{version}", f"{group}:format:{version}"}:
+    if {entry["component"] for entry in entries} != {f"{group}:detail:{version}", f"{group}:format:{version}", "project ':workspaceProbe'"}:
         raise RuntimeError("offline Gradle omitted a transitive dependency or changed the selected components")
-    roots = (project / ".godot/kotlin-source-roots.txt").read_text().splitlines()
+    roots_file = project / ".godot/kotlin-source-roots.txt"
+    main_roots = roots_file.read_bytes()
+    roots = main_roots.decode().splitlines()
     expected = {local.relative_to(project).as_posix(), str(external.resolve()),
                 str(refused.resolve()), str(alias.resolve())}
     if not expected.issubset(roots[1:]) or roots[0] != "godot-kotlin-source-roots-v1":
         raise RuntimeError(f"Gradle did not publish the configured macOS local and external source sets; see {log}")
-    print("KOTLIN_GRADLE_DEPENDENCIES offline=true direct=true transitive=true sources=2")
+    selection = subprocess.run([*command, "-Pgodot.editorCompilation=test", "writeEditorCompletionSourceRoots"],
+                               capture_output=True, text=True, timeout=60, env=fixture_env)
+    with log.open("a") as output:
+        output.write(selection.stdout + selection.stderr + f"\n[test compilation exit {selection.returncode}]\n")
+    test_root = test.relative_to(project).as_posix()
+    if selection.returncode or test_root in roots or not (expected | {test_root}).issubset(roots_file.read_text().splitlines()):
+        raise RuntimeError(f"Gradle did not publish the selected test and associated main roots; see {log}")
+    roots_file.write_bytes(main_roots)
+    print("KOTLIN_GRADLE_DEPENDENCIES offline=true direct=true transitive=true project=true sources=3")
+    print("KOTLIN_GRADLE_COMPILATION main=true test=true associated_main=true")
     print("KOTLIN_GRADLE_SOURCE_ROOTS local=true external=true authorization_required=true")
     return model
 

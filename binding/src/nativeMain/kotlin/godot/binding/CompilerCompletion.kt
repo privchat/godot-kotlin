@@ -43,6 +43,7 @@ internal data class CompilerReceiver(
     val sourceClass: Boolean,
     val members: List<CompilerMember>,
     val requiresVerification: Boolean,
+    val incompleteIndex: Boolean,
 ) {
     fun usable(target: CompletionTarget): Boolean = !nullable || target.safeCall
 
@@ -395,7 +396,9 @@ internal object CompilerCompletion {
             (header[0] == "LOOKUP") != (request.lookup != null)) return null
         val nullable = header[1].toBooleanStrictOrNull() ?: return null
         val sourceClass = header[2].toBooleanStrictOrNull() ?: return null
-        val (library, remaining) = rows.drop(1).partition { it.startsWith("LIB\t") }
+        val (coverage, content) = rows.drop(1).partition { it.startsWith("INDEX\t") }
+        if (coverage.isNotEmpty() && (request.lookup != null || coverage != listOf("INDEX\tpartial"))) return null
+        val (library, remaining) = content.partition { it.startsWith("LIB\t") }
         if (library.size > 1 || (request.lookup == null && library.isNotEmpty())) return null
         val librarySource = library.singleOrNull()?.let { row ->
             val fields = row.split('\t', limit = 4)
@@ -450,13 +453,14 @@ internal object CompilerCompletion {
             val source = if (file == "-") librarySource?.second else snapshot?.takeIf { it.first == file }?.second
             CompilerMember(kind, fields[1], location, indexedFile?.second, source)
         }
-        return CompilerReceiver(header[0], nullable, sourceClass, members, guards.isNotEmpty())
+        return CompilerReceiver(header[0], nullable, sourceClass, members, guards.isNotEmpty(), coverage.isNotEmpty())
     }
 
     private fun validInputManifest(rows: List<String>, lookup: Boolean): Boolean {
         if (rows.size > 768 || (!lookup && rows.isNotEmpty())) return false
         val paths = mutableSetOf<String>()
         val digestPattern = Regex("[0-9a-f]{64}")
+        val workspacePrefix = Regex("^library/workspace-root-(?:[1-9]|1[0-6])/")
         var total = 0L
         for (row in rows) {
             val fields = row.split('\t')
@@ -464,9 +468,11 @@ internal object CompilerCompletion {
             val (_, rawSize, digest, path) = fields
             val size = rawSize.toLongOrNull()?.takeIf { it in 0..2L * 1024 * 1024 } ?: return false
             total += size
+            val relative = if (path.startsWith("res://")) path.removePrefix("res://")
+                else workspacePrefix.find(path)?.let { path.substring(it.range.last + 1) } ?: return false
             if (total > 12L * 1024 * 1024 || !digest.matches(digestPattern) ||
-                !path.startsWith("res://") || !path.endsWith(".kt") ||
-                path.removePrefix("res://").split('/').any { it.isEmpty() || it.startsWith('.') } ||
+                !relative.endsWith(".kt") ||
+                relative.split('/').any { it.isEmpty() || it.startsWith('.') } ||
                 !paths.add(path)) return false
         }
         return true

@@ -1,9 +1,13 @@
 import groovy.json.JsonOutput
+import java.io.ByteArrayOutputStream
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 import org.gradle.api.artifacts.component.ModuleComponentIdentifier
+import org.gradle.api.artifacts.component.ProjectComponentIdentifier
 import org.gradle.api.artifacts.result.ResolvedDependencyResult
 import org.gradle.api.attributes.Category
 import org.gradle.api.attributes.DocsType
@@ -150,12 +154,16 @@ kotlin {
 
     // Publish the actual macOS compilation model for the opt-in editor host.
     // The editor reads data only. It never configures or runs a project's Gradle build.
-    val editorCompilation = macosArm64.compilations.getByName("main")
+    val editorCompilationName = providers.gradleProperty("godot.editorCompilation").orElse("main").get()
+    val editorCompilation = macosArm64.compilations.named(editorCompilationName)
     tasks.register("writeEditorCompletionSourceRoots") {
         val projectDir = file(godotProjectPath).canonicalFile.toPath()
         val manifest = projectDir.resolve(".godot/kotlin-source-roots.txt").toFile()
         val roots = providers.provider {
-            editorCompilation.allKotlinSourceSets.flatMap { it.kotlin.srcDirs }
+            val compilation = editorCompilation.get()
+            (listOf(compilation) + compilation.allAssociatedCompilations)
+                .flatMap { it.allKotlinSourceSets }
+                .flatMap { it.kotlin.srcDirs }
                 .filterNot { it in setOf(rewrittenScriptDir, generatedScriptDir, generatedApiDir) }
                 .map { it.canonicalFile.toPath() }
                 .filter { it != projectDir && !projectDir.startsWith(it) }
@@ -188,9 +196,35 @@ kotlin {
         }
     }
 
+    val binaryConfiguration = providers.provider {
+        configurations.getByName(editorCompilation.get().compileDependencyConfigurationName)
+    }
+    val binaryArtifacts = binaryConfiguration.map { configuration ->
+        configuration.incoming.artifactView {
+            isLenient = true
+            componentFilter { it is ModuleComponentIdentifier || it is ProjectComponentIdentifier }
+        }
+    }
+    val sourceArtifacts = binaryConfiguration.map { configuration ->
+        configuration.incoming.artifactView {
+            isLenient = true
+            withVariantReselection()
+            componentFilter { it is ModuleComponentIdentifier || it is ProjectComponentIdentifier }
+            attributes {
+                attribute(Category.CATEGORY_ATTRIBUTE, objects.named(Category.DOCUMENTATION))
+                attribute(DocsType.DOCS_TYPE_ATTRIBUTE, objects.named(DocsType.SOURCES))
+                attribute(KotlinPlatformType.attribute, KotlinPlatformType.native)
+                attribute(Attribute.of("org.jetbrains.kotlin.native.target", String::class.java), macosArm64.konanTarget.name)
+            }
+        }
+    }
+
     tasks.register("writeEditorCompletionDependencyAttachments") {
         group = "godot-kotlin"
-        description = "Snapshots already available macOS Native dependency artifacts for the Kotlin editor"
+        description = "Publishes offline macOS Native dependency and source artifacts for the Kotlin editor"
+        if (gradle.startParameter.isOffline) {
+            dependsOn(binaryArtifacts.map { it.files }, sourceArtifacts.map { it.files })
+        }
         val model = layout.buildDirectory.dir("compiler-tools/gradle-dependencies")
         outputs.dir(model)
         outputs.upToDateWhen { false }
@@ -200,36 +234,49 @@ kotlin {
             }
             val target = model.get().asFile.toPath()
             Files.createDirectories(target)
-            val binaryConfiguration = configurations.getByName(editorCompilation.compileDependencyConfigurationName)
-            val direct = binaryConfiguration.incoming.resolutionResult.rootComponent.get().dependencies
+            val direct = binaryConfiguration.get().incoming.resolutionResult.rootComponent.get().dependencies
                 .filterIsInstance<ResolvedDependencyResult>().map { it.selected.id }.toSet()
-            val binaries = binaryConfiguration.incoming.artifactView {
-                isLenient = true
-                componentFilter { it is ModuleComponentIdentifier }
-            }.artifacts.artifacts.filter { it.file.extension == "klib" }
-                .groupBy { it.id.componentIdentifier as ModuleComponentIdentifier }
-            val sources = binaryConfiguration.incoming.artifactView {
-                isLenient = true
-                withVariantReselection()
-                componentFilter { it in binaries }
-                attributes {
-                    attribute(Category.CATEGORY_ATTRIBUTE, objects.named(Category.DOCUMENTATION))
-                    attribute(DocsType.DOCS_TYPE_ATTRIBUTE, objects.named(DocsType.SOURCES))
-                    attribute(KotlinPlatformType.attribute, KotlinPlatformType.native)
-                    attribute(Attribute.of("org.jetbrains.kotlin.native.target", String::class.java), macosArm64.konanTarget.name)
-                }
-            }.artifacts.artifacts.filter { it.file.extension in setOf("jar", "zip") }
+            val binaries = binaryArtifacts.get().artifacts.artifacts
+                .filter { (it.file.isFile && it.file.extension == "klib") ||
+                    (it.id.componentIdentifier is ProjectComponentIdentifier &&
+                        it.file.resolve("default/manifest").isFile) }
+                .groupBy { it.id.componentIdentifier }
+            val sources = sourceArtifacts.get().artifacts.artifacts.filter { it.file.extension in setOf("jar", "zip") }
                 .groupBy { it.id.componentIdentifier }
 
             var binaryBytes = 64L * 1024 * 1024
             var sourceBytes = 16L * 1024 * 1024
             val retained = mutableSetOf<String>()
-            fun snapshot(artifact: File, budget: Long): Pair<String, String>? {
-                if (!artifact.isFile || artifact.length() !in 1..budget) return null
-                val bytes = artifact.inputStream().use { it.readNBytes((budget + 1).toInt()) }
+            fun packLibrary(root: Path, budget: Long): ByteArray? {
+                val entries = Files.walk(root).use { paths -> paths.limit(8193).sorted().toList() }
+                if (entries.size > 8192 || entries.any(Files::isSymbolicLink)) return null
+                val output = ByteArrayOutputStream()
+                var remaining = budget
+                ZipOutputStream(output).use { archive ->
+                    for (path in entries) {
+                        if (Files.isDirectory(path)) continue
+                        if (!Files.isRegularFile(path) || Files.size(path) > remaining) return null
+                        val content = Files.newInputStream(path).use { it.readNBytes((remaining + 1).toInt()) }
+                        if (content.size > remaining) return null
+                        remaining -= content.size
+                        archive.putNextEntry(ZipEntry(root.relativize(path).joinToString("/")).apply { time = 0L })
+                        archive.write(content)
+                        archive.closeEntry()
+                    }
+                }
+                return output.toByteArray()
+            }
+
+            fun snapshot(artifact: File, budget: Long, unpackedLibrary: Boolean = false): Pair<String, String>? {
+                val bytes = if (unpackedLibrary) packLibrary(artifact.toPath(), budget) ?: return null
+                else {
+                    if (!artifact.isFile || artifact.length() !in 1..budget) return null
+                    artifact.inputStream().use { it.readNBytes((budget + 1).toInt()) }
+                }
                 if (bytes.size.toLong() !in 1..budget) return null
                 val digest = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
-                val filename = "dep-$digest.${artifact.extension}"
+                val extension = if (unpackedLibrary) "klib" else artifact.extension
+                val filename = "dep-$digest.$extension"
                 val temporary = Files.createTempFile(target, "attachment-", ".tmp")
                 try {
                     Files.write(temporary, bytes)
@@ -245,7 +292,7 @@ kotlin {
             val ordered = binaries.entries.sortedWith(compareBy({ it.key !in direct }, { it.key.displayName }))
             val attachments = ordered.asSequence().mapNotNull { (component, artifacts) ->
                 val binary = artifacts.singleOrNull()?.file ?: return@mapNotNull null
-                val (binaryFile, binaryHash) = snapshot(binary, binaryBytes) ?: return@mapNotNull null
+                val (binaryFile, binaryHash) = snapshot(binary, binaryBytes, unpackedLibrary = binary.isDirectory) ?: return@mapNotNull null
                 binaryBytes -= Files.size(target.resolve(binaryFile))
                 val id = "gradle-${binaryHash.take(24)}"
                 val fields = linkedMapOf("id" to id, "component" to component.displayName,

@@ -446,7 +446,7 @@ def analysis_lookup(sources, scratch, compiler, build, env, deadline, cross_file
     call = re.match(r'\s*\(\s*(?:\)|(?:[^\W\d]\w*\s*=\s*)?(?:["\'0-9]|[+-]\s*[0-9]|(?:\*\s*)?[^\W\d]\w*(?=\s*[,)]|\s*\(|\s*<\s*String\s*>\s*\()))', after)
     qualified = before.rstrip().endswith(".")
     package = LOOKUP_PACKAGE.search(before) if qualified else None
-    if not IDENTIFIER.fullmatch(symbol) or not call or qualified and not package:
+    if not IDENTIFIER.fullmatch(symbol) or not (call or after.lstrip().startswith("{")) or qualified and not package:
         return ""
     # A local function and its overloads are entirely inside this buffer. Arguments do not require
     # an indexed project snapshot. The worker still admits cross-file answers only from supplied candidates.
@@ -1339,7 +1339,7 @@ def verified_large_mirrors(groups, deadline):
 
 
 def project_sources(project, paths, scratch, overlays, configured="", prefix="", large=False, external_roots=(),
-                    *, extra_bytes=False, caret=(), lookup=""):
+                    *, extra_bytes=False, caret=(), lookup="", coverage=None):
     excluded = set(paths)
     # Unlike disk index entries, editor buffers already fit the aggregate request cap.
     # Their package, imports and declarations must follow the complete compiler input.
@@ -1502,7 +1502,17 @@ def project_sources(project, paths, scratch, overlays, configured="", prefix="",
     # A lost scan leaves declarations nobody enumerated, so only a budget drop can still be proven.
     jump_scope = not truncated or (not scan_dropped
                                    and jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit))
+    if coverage is not None:
+        coverage.append(not truncated and len(prioritized) == len(indexed))
     return selected, complete, jump_scope
+
+
+def authorized_external_roots(project, env):
+    return external_source_roots(
+        project, env.get("GODOT_KOTLIN_COMPLETION_EXTERNAL_PROJECT", ""),
+        env.get("GODOT_KOTLIN_COMPLETION_EXTERNAL_SOURCE_ROOTS", ""),
+        env.get("GODOT_KOTLIN_COMPLETION_EXTERNAL_GRADLE_BASES", ""),
+    )
 
 
 def indexed_answer(result, indexed, lookup):
@@ -1534,13 +1544,13 @@ def indexed_answer(result, indexed, lookup):
             metadata.append(f"LIB\t{resource}\t{fields[3]}\t{encoded}")
     if lookup:
         # A declaration can stay byte-for-byte identical while its overload resolution
-        # changes. Carry the local source snapshots that FIR used, not only the destination.
+        # changes. Both workspace and project inputs keep only their logical source identifiers.
         metadata.extend(f"GUARD\t{path.stat().st_size}\t{digest}\t{resource}"
-                        for path, (resource, digest) in indexed.items() if resource.startswith("res://"))
+                        for path, (resource, digest) in indexed.items())
     return "\n".join([*rows, *metadata])
 
 
-def verify_input_snapshots(answer, project, expected):
+def verify_input_snapshots(answer, project, expected, env):
     if not re.fullmatch("[0-9a-f]{64}", expected):
         return False
     with answer.open("rb") as stream:
@@ -1549,22 +1559,37 @@ def verify_input_snapshots(answer, project, expected):
         return False
     budget = 12 * 1024 * 1024
     paths = set()
+    external = None
     for row in body.decode("utf-8").splitlines():
         if not row.startswith("GUARD\t"):
             continue
         _, raw_size, digest, resource = row.split("\t")
-        if (len(paths) >= 768 or not resource.startswith("res://") or not resource.endswith(".kt")
+        if (len(paths) >= 768 or resource in paths or not resource.endswith(".kt")
                 or not re.fullmatch("[0-9a-f]{64}", digest)):
             return False
-        relative = resource.removeprefix("res://")
-        if not safe_relative(relative) or relative in paths:
+        if resource.startswith("res://"):
+            root, relative = project, resource.removeprefix("res://")
+        else:
+            namespace = re.match(r"library/workspace-root-(?:[1-9]|1[0-6])/", resource)
+            if namespace is None:
+                return False
+            if external is None:
+                external = {alias: root for root, alias in authorized_external_roots(project, env)}
+            root = external.get(namespace[0])
+            if root is None:
+                return False
+            relative = resource[namespace.end():]
+        if not safe_relative(relative):
             return False
-        paths.add(relative)
+        paths.add(resource)
         size = int(raw_size)
         if not 0 <= size <= min(2 * 1024 * 1024, budget):
             return False
         budget -= size
-        path = project / relative
+        path = root / relative
+        if root != project and any((parent / ".gdignore").exists()
+                                   for parent in path.parents if parent.is_relative_to(root)):
+            return False
         if path.resolve(strict=True) != path:
             return False
         fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
@@ -1584,7 +1609,7 @@ def verify_navigation():
     digest = sys.argv[6]
     partial = receipt.with_suffix(".partial")
     try:
-        if source.is_file() and verify_input_snapshots(answer, project.resolve(), digest) and source.is_file():
+        if source.is_file() and verify_input_snapshots(answer, project.resolve(), digest, os.environ) and source.is_file():
             partial.write_text(digest, encoding="ascii")
             partial.replace(receipt)
     except (OSError, UnicodeError, ValueError, RuntimeError):
@@ -1631,16 +1656,13 @@ def main():
                 large = env.get("GODOT_KOTLIN_COMPLETION_LARGE_INDEX") == "1"
                 extra_bytes = env.get("GODOT_KOTLIN_COMPLETION_LARGE_INDEX_MIB") == "12"
                 indexed, complete, jump_scope = {}, False, project is None
+                coverage = []
                 try:
-                    external = external_source_roots(
-                        project, env.get("GODOT_KOTLIN_COMPLETION_EXTERNAL_PROJECT", ""),
-                        env.get("GODOT_KOTLIN_COMPLETION_EXTERNAL_SOURCE_ROOTS", ""),
-                        env.get("GODOT_KOTLIN_COMPLETION_EXTERNAL_GRADLE_BASES", ""),
-                    )
+                    external = authorized_external_roots(project, env)
                     if project is not None:
                         indexed, complete, jump_scope = project_sources(
                             project, paths, scratch, sources, configured, prefix, large, external,
-                            extra_bytes=extra_bytes, caret=caret, lookup=lookup)
+                            extra_bytes=extra_bytes, caret=caret, lookup=lookup, coverage=coverage)
                 except OSError:
                     pass
                 if lookup and not jump_scope:
@@ -1651,6 +1673,8 @@ def main():
                     result = infer([*sources, *indexed], scratch / "probe", env, len(sources), project, complete)
                     if result:
                         result = indexed_answer(result, indexed, bool(lookup))
+                    if not lookup and project is not None and coverage != [True]:
+                        result = (result or "- false false") + "\nINDEX\tpartial"
     except (OSError, AttributeError, UnicodeError, ValueError):
         pass
     partial = response.with_suffix(".partial")

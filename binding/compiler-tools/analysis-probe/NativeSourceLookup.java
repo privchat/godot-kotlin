@@ -8,12 +8,15 @@ import org.jetbrains.kotlin.analysis.api.AnalyzeKt;
 import org.jetbrains.kotlin.analysis.api.KaSession;
 import org.jetbrains.kotlin.analysis.api.base.KaConstantValue;
 import org.jetbrains.kotlin.analysis.api.components.KaSubtypingErrorTypePolicy;
+import org.jetbrains.kotlin.analysis.api.components.KaDiagnosticCheckerFilter;
 import org.jetbrains.kotlin.analysis.api.resolution.KaFunctionCall;
 import org.jetbrains.kotlin.analysis.api.signatures.KaVariableSignature;
 import org.jetbrains.kotlin.analysis.api.symbols.KaLocalVariableSymbol;
 import org.jetbrains.kotlin.analysis.api.symbols.KaNamedFunctionSymbol;
 import org.jetbrains.kotlin.analysis.api.symbols.KaValueParameterSymbol;
 import org.jetbrains.kotlin.analysis.api.types.KaClassType;
+import org.jetbrains.kotlin.analysis.api.types.KaFunctionType;
+import org.jetbrains.kotlin.analysis.api.diagnostics.KaSeverity;
 import org.jetbrains.kotlin.analysis.api.types.KaType;
 import org.jetbrains.kotlin.analysis.api.types.KaTypeArgumentWithVariance;
 import org.jetbrains.kotlin.com.intellij.psi.util.PsiTreeUtil;
@@ -24,6 +27,7 @@ import org.jetbrains.kotlin.psi.KtDotQualifiedExpression;
 import org.jetbrains.kotlin.psi.KtExpression;
 import org.jetbrains.kotlin.psi.KtFile;
 import org.jetbrains.kotlin.psi.KtImportDirective;
+import org.jetbrains.kotlin.psi.KtLambdaExpression;
 import org.jetbrains.kotlin.psi.KtNameReferenceExpression;
 import org.jetbrains.kotlin.psi.KtNamedFunction;
 import org.jetbrains.kotlin.psi.KtPrefixExpression;
@@ -63,8 +67,9 @@ public final class NativeSourceLookup {
                 || leaf.getTextRange().getEndOffset() != end
                 || !(reference.getParent() instanceof KtCallExpression call)
                 || call.getCalleeExpression() != reference
-                || call.getValueArgumentList() == null || call.getValueArguments().size() > ARGUMENT_CEILING
-                || !call.getLambdaArguments().isEmpty() || !call.getTypeArguments().isEmpty()
+                || (call.getValueArgumentList() == null && call.getLambdaArguments().isEmpty())
+                || call.getValueArguments().size() > ARGUMENT_CEILING || call.getLambdaArguments().size() > 1
+                || !call.getTypeArguments().isEmpty()
                 || PsiTreeUtil.hasErrorElements(file)) return "";
         var qualified = call.getParent() instanceof KtQualifiedExpression parent && parent.getSelectorExpression() == call
                 ? parent : null;
@@ -72,13 +77,18 @@ public final class NativeSourceLookup {
         var arguments = call.getValueArguments();
         if (arguments.stream().anyMatch(argument -> !isLiteral(argument.getArgumentExpression())
                 && !(argument.getArgumentExpression() instanceof KtNameReferenceExpression)
-                && !(argument.getArgumentExpression() instanceof KtCallExpression))) return "";
+                && !(argument.getArgumentExpression() instanceof KtCallExpression)
+                && !(argument.getArgumentExpression() instanceof KtLambdaExpression))) return "";
+        var hasLambda = arguments.stream().anyMatch(argument -> argument.getArgumentExpression() instanceof KtLambdaExpression);
         return AnalyzeKt.analyze(file, session -> {
             var resolved = session.resolveCall(call);
             if (resolved == null || !(resolved.getSignature().getSymbol() instanceof KaNamedFunctionSymbol symbol)
                     || symbol.isSuspend() || symbol.getReceiverParameter() != null
                     || !symbol.getTypeParameters().isEmpty() || !withinSignature(symbol)
                     || !matchesArguments(session, resolved, arguments)
+                    || (hasLambda && session.collectDiagnostics(file, KaDiagnosticCheckerFilter.ONLY_COMMON_CHECKERS)
+                            .stream().anyMatch(diagnostic -> diagnostic.getSeverity() == KaSeverity.ERROR
+                                    && diagnostic.getTextRanges().stream().anyMatch(call.getTextRange()::intersects)))
                     || !symbol.getContextParameters().isEmpty()
                     || !(symbol.getPsi() instanceof KtNamedFunction declaration)
                     || !(declaration.getContainingFile() instanceof KtFile target)
@@ -174,6 +184,12 @@ public final class NativeSourceLookup {
 
     private static boolean matchesArgumentType(KaSession session, KaVariableSignature<KaValueParameterSymbol> parameter,
                                                KtExpression expression, boolean arrayArgument) {
+        if (expression instanceof KtLambdaExpression) {
+            if (arrayArgument || !(parameter.getReturnType() instanceof KaFunctionType expected)
+                    || expected.isSuspend() || expected.getHasReceiver() || expected.getHasContextReceivers()) return false;
+            return session.getExpressionType(expression) instanceof KaFunctionType actual
+                    && session.isSubtypeOf(actual, expected, KaSubtypingErrorTypePolicy.STRICT);
+        }
         var literal = expression;
         if (expression instanceof KtNameReferenceExpression reference) {
             if (!(session.resolveSymbol(reference) instanceof KaLocalVariableSymbol variable)

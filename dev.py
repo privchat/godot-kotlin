@@ -162,6 +162,15 @@ def java_env():
     return env
 
 
+def editor_environment(env=None):
+    env = java_env() if env is None else dict(env)
+    env.setdefault("GODOT_KOTLIN_COMPLETION_HOST", str(BINDING / "compiler-tools/editor-completion/host.py"))
+    env.setdefault("GODOT_KOTLIN_COMPLETION_LARGE_INDEX", "1")
+    env.setdefault("GODOT_KOTLIN_COMPLETION_LARGE_INDEX_MIB", "12")
+    env["GODOT_KOTLIN_EDITOR_LAUNCHER"] = "1"
+    return env
+
+
 LSOF = None
 
 
@@ -9636,6 +9645,21 @@ def verify_editor_hot_reload():
           "unchanged focus-in did not reload)")
 
 
+def verify_editor_source_workflow():
+    env = editor_environment({key: value for key, value in java_env().items()
+                              if not key.startswith("GODOT_KOTLIN_COMPLETION_")})
+    env["GODOT_KOTLIN_EDITOR_PROBE"] = "ksourceworkflow"
+    output = execute([str(ENGINE), "--headless", "--editor", "--path", str(PROJECT)],
+                     "editor-source-workflow", env=env, timeout=100)
+    marker = (
+        "KOTLIN_SOURCE_WORKFLOW completion=true trailing=true bare_lambda=true "
+        "wrong_body_refused=true disk_unchanged=true"
+    )
+    if marker not in output or "KOTLIN_SOURCE_WORKFLOW_RESULT failures=0" not in output:
+        raise RuntimeError("Default Kotlin source workflow failed; see logs/development/editor-source-workflow.log")
+    print("editor-source-workflow: passed")
+
+
 def verify_editor():
     env = os.environ.copy()
     env["GODOT_KOTLIN_EDITOR_PROBE"] = "1"
@@ -11569,7 +11593,7 @@ def setup(source_dir):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=("setup", "build", "build-staged", "build-release", "run", "preview", "check",
+    parser.add_argument("command", choices=("setup", "build", "build-staged", "build-release", "run", "preview", "editor", "check",
                                             "verify-failure", "verify-rebuild", "verify-editor-rebuild", "verify-path-lifecycle", "verify-editor-workflow", "verify-editor-gui", "verify-editor-hot-reload", "verify-debugger-break", "verify-debugger-lazy", "verify-debugger-try-continuations", "verify-owner-debug", "verify-editor-debug-panel", "verify-editor-breakpoint-gutter", "verify-editor-headless-breakpoints", "verify-native-only", "verify-scene-uids", "verify-macos-app", "verify-editor-opener", "verify-native-menu", "verify-editor-plugin", "verify-editor-pipeline", "verify-editor-gizmo", "verify-editor-debugger", "verify-editor-translation", "verify-editor-import-presets", "verify-editor-scene-importer", "verify-editor-converter", "verify-editor-post-import", "verify-editor-post-import-script", "verify-editor-context-menu", "verify-editor-syntax-highlighting", "verify-editor-script", "verify-editor-build", "verify-editor-loop", "verify-editor-new-script", "verify-ide-debug",
                                             "export-linux", "export-linux-release", "export-windows", "export-windows-release",
                                             "verify-deploy-transaction", "verify-coverage", "verify-virtual-census",
@@ -11579,8 +11603,8 @@ def main():
     parser.add_argument("--from", dest="source", help="setup: directory holding the archives tools.lock.json pins")
     parser.add_argument("--headless", action="store_true", help="check: omit window-only probes without opening a window")
     args = parser.parse_args()
-    if args.headless and args.command != "check":
-        parser.error("--headless is supported by check")
+    if args.headless and args.command not in ("check", "editor"):
+        parser.error("--headless is supported by check and editor")
     if args.command == "setup":
         setup(args.source or (ROOT / "tools"))
         return
@@ -11601,6 +11625,12 @@ def main():
         run_scene("automatic_loader", "automatic-loader", expected="AUTOMATIC_LOADER_RESULT failures=0")
     elif args.command == "preview":
         subprocess.run([str(ENGINE), "--path", str(PROJECT), "res://scene/preview.tscn"], check=True)
+    elif args.command == "editor":
+        execute([str(BINDING / "gradlew"), "-p", str(BINDING), "--offline", "--console=plain",
+                 "writeEditorCompletionSourceRoots", "writeEditorCompletionDependencyAttachments"],
+                "editor-project-model", env=java_env(), timeout=GRADLE_TIMEOUT)
+        headless = ["--headless"] if args.headless else []
+        subprocess.run([str(ENGINE), "--editor", *headless, "--path", str(PROJECT)], env=editor_environment(), check=True)
     elif args.command == "verify-editor-workflow":
         verify_editor_workflow()
     elif args.command == "verify-editor-gui":
@@ -11899,6 +11929,7 @@ def main():
                 raise RuntimeError("Unexpected error in editor startup/shutdown")
             print(f"editor-{i + 1}: passed")
         verify_editor()
+        verify_editor_source_workflow()
         # P5-342: the skipped-virtual denominator split into engine-cited lists, re-derived from the pinned engine tree.
         verify_virtual_census()
         # Selection-only checks: no compiler and no engine, so they run before the expensive probe.

@@ -2,6 +2,8 @@
 
 Build the debug binding before enabling the optional analyzer. The debug deploy produces the project KLIB and the compiler-only checker JAR.
 
+From the development checkout, run `python3 dev.py editor`. The launcher builds the binding, writes the offline macOS Gradle model, and configures the trusted compiler host for the editor process. An explicit project preference for the external editor is honored. For a separately launched editor, configure the host as follows.
+
 ```sh
 python3 dev.py build
 export GODOT_KOTLIN_COMPLETION_HOST="$PWD/binding/compiler-tools/editor-completion/host.py"

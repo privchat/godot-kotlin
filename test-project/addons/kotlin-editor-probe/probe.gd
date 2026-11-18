@@ -26,6 +26,8 @@ func _enter_tree() -> void:
 		call_deferred("_verify_opener")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kcompletion":
 		call_deferred("_kotlin_completion")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "ksourceworkflow":
+		call_deferred("_default_kotlin_source_workflow")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kcompilercompletion":
 		if OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE_FOCUS") == "caretindexbudget":
 			call_deferred("_p5295_caret_index_budget_focus")
@@ -7223,6 +7225,52 @@ func _analysis_probe_lookup(editor: CodeEdit, source: String, symbol: String, ro
 	editor.symbol_lookup.emit(symbol, row, editor.get_line(row).find(symbol) + 1)
 	return await _until_ms(func(): return editor.get_caret_line() == expected_row, 18000)
 
+func _default_kotlin_source_workflow() -> void:
+	await _frames(15)
+	var path := "res://scripts/debug_store.kt"
+	var scripts := EditorInterface.get_script_editor()
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "default Kotlin CodeEdit unavailable")
+	if editor != null:
+		var original := editor.text
+		var disk := FileAccess.get_file_as_string(path)
+		var completion := """package test.project
+fun String.sourceWorkflowExtension(): Int = length
+fun sample() = "kotlin".sourceWorkflow
+"""
+		var completed := await _await_compiler_options(editor, completion, 2, "sourceWorkflow", ["sourceWorkflowExtension"], 24000)
+		var trailing := """package test.project
+fun sample(): String {
+    fun sourceWorkflow(value: Int, render: (Int) -> String): String = render(value)
+    return sourceWorkflow(7) { it.toString() }
+}
+"""
+		var jumped := await _analysis_probe_lookup(editor, trailing, "sourceWorkflow", 3, 2)
+		var only_lambda := """package test.project
+fun sample(): String {
+    fun sourceWorkflow(render: (Int) -> String): String = render(7)
+    return sourceWorkflow { it.toString() }
+}
+"""
+		var jumped_without_parentheses := await _analysis_probe_lookup(editor, only_lambda, "sourceWorkflow", 3, 2)
+		var wrong_body := only_lambda.replace("it.toString()", "it + 1")
+		editor.text = wrong_body
+		var rejected := await _p5295_lookup_refused(editor, EditorInterface.get_base_control(),
+			"sourceWorkflow", 3, wrong_body.split("\n")[3].find("sourceWorkflow") + 1)
+		editor.text = original
+		editor.tag_saved_version()
+		_check(scripts.close_file(path) == OK, "could not close the default Kotlin probe tab")
+		var unchanged := FileAccess.get_file_as_string(path) == disk
+		_check(completed and jumped and jumped_without_parentheses and rejected and unchanged,
+			"default Kotlin completion or expected-type navigation failed")
+		print("KOTLIN_SOURCE_WORKFLOW completion=", completed, " trailing=", jumped,
+			" bare_lambda=", jumped_without_parentheses, " wrong_body_refused=", rejected, " disk_unchanged=", unchanged)
+	print("KOTLIN_SOURCE_WORKFLOW_RESULT failures=", failures)
+	get_tree().quit(failures)
+
 func _kotlin_compiler_completion() -> void:
 	await _frames(15)
 	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
@@ -7673,7 +7721,7 @@ func _async_navigation_gate() -> void:
 		var source := "package test.project\nimport async.boundary.asyncTarget\nfun inspect() = asyncTarget()\n"
 		var case := OS.get_environment("GODOT_KOTLIN_ASYNC_CASE")
 		var dependency_case := case.begins_with("dependency-")
-		var dependency := "res://nav_async/Dependency.kt"
+		var dependency := OS.get_environment("GODOT_KOTLIN_ASYNC_WORKSPACE_DEPENDENCY") if case.begins_with("dependency-workspace-") else "res://nav_async/Dependency.kt"
 		var dependency_original := ""
 		var target_declaration := "fun asyncTarget(): Int = 17"
 		var source_row := 2
@@ -7721,7 +7769,7 @@ func _async_navigation_gate() -> void:
 				file.close()
 				_check(DirAccess.rename_absolute(ProjectSettings.globalize_path(replacement), ProjectSettings.globalize_path(target)) == OK,
 					"could not atomically replace the indexed source")
-			elif case == "dependency-replace":
+			elif case in ["dependency-replace", "dependency-workspace-replace"]:
 				var replacement := dependency + ".replacement"
 				var file := FileAccess.open(replacement, FileAccess.WRITE)
 				file.store_string("package async.boundary\nfun asyncDependency(): Any = 7\n")
@@ -7796,13 +7844,13 @@ func _async_navigation_gate() -> void:
 					and current != null and current.resource_path == expected_path \
 					and (switched_buffer == null or switched_buffer.text == switched_text)
 			var expired := FileAccess.get_file_as_string(gate + ".finished") == "cancelled"
-			var should_arrive := case == "control" or case == "dependency-static"
+			var should_arrive := case in ["control", "dependency-static", "dependency-workspace-static"]
 			_check(arrived == should_arrive and selected == should_arrive and readonly and unchanged,
 				"a stale answer changed the editor or reached a declaration")
 			_check(expired == (case == "expired" or cancel_request), "source cancellation witness disagreed with the case")
 			print("KOTLIN_ASYNC_NAVIGATION case=", case, " gate_ready=", ready, " selected=", selected,
 				" source_cancelled=", expired, " readonly=", readonly, " unchanged=", unchanged, " line=", observed_line)
-		if case == "dependency-replace":
+		if case in ["dependency-replace", "dependency-workspace-replace"]:
 			var file := FileAccess.open(dependency, FileAccess.WRITE)
 			file.store_string(dependency_original)
 			file.close()
@@ -8304,21 +8352,26 @@ func _p5234_gradle_lookup(editor: CodeEdit) -> bool:
 import godot.scripting.GodotScript
 import p5234.fixture.p5234Format
 import p5234.fixture.detail
+import p5234.fixture.workspaceVisible
 
 class DebugStore : GodotScript() {
     fun inspect() {
         val direct = "one".p5234Format(7)
         val transitive = detail(7)
+        val project_module = workspaceVisible(7)
     }
 }
 """
 	var base := get_editor_interface().get_base_control()
 	var results := []
 	editor.text = source
-	for row in [7, 8]:
-		var member := "p5234Format" if row == 7 else "detail"
-		var filename := "Format.kt" if row == 7 else "Detail.kt"
-		var column := source.split("\n")[row].find(member) + 1
+	for item in [["val direct", "p5234Format", "Format.kt"],
+			["val transitive", "detail", "Detail.kt"], ["val project_module", "workspaceVisible", "Workspace.kt"]]:
+		var lines := source.split("\n")
+		var row := Array(lines).find_custom(func(line): return line.contains(item[0]))
+		var member: String = item[1]
+		var filename: String = item[2]
+		var column := lines[row].find(member) + 1
 		editor.symbol_lookup.emit(member, row, column)
 		var opened := await _until_ms(func():
 			var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
@@ -8332,8 +8385,15 @@ class DebugStore : GodotScript() {
 		var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
 		if dialog != null:
 			dialog.hide()
+	var hidden := source.replace("workspaceVisible", "workspaceHidden")
+	editor.text = hidden
+	var rows := hidden.split("\n")
+	var hidden_row := Array(rows).find_custom(func(line): return line.contains("val project_module"))
+	var refused := await _p5295_lookup_refused(editor, base, "workspaceHidden",
+		hidden_row, rows[hidden_row].find("workspaceHidden") + 1)
 	print("KOTLIN_COMPILER_GRADLE_ATTACHMENTS direct=", results[0], " transitive=", results[1])
-	return results == [true, true]
+	print("KOTLIN_COMPILER_GRADLE_PROJECT_ATTACHMENT readonly=", results[2], " internal_refused=", refused)
+	return results == [true, true, true] and refused
 
 func _p5244_external_source_root(editor: CodeEdit) -> bool:
 	var source := """package test.project

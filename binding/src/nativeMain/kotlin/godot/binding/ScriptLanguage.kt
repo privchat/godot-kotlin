@@ -980,7 +980,10 @@ private fun gdVirtualFindFunction(instance: GDExtensionClassInstancePtr?, args: 
 private const val ERR_UNAVAILABLE_CODE = 2L
 
 internal fun usesBuiltinKotlinEditor(): Boolean =
-    godot.api.ProjectSettings.getSetting("godot_kotlin/editor/use_builtin_editor", false) == true
+    godot.api.ProjectSettings.getSetting(
+        "godot_kotlin/editor/use_builtin_editor",
+        godot.api.OS.getEnvironment("GODOT_KOTLIN_EDITOR_LAUNCHER") == "1",
+    ) == true
 
 private fun gdVirtualOverridesExternalEditor(instance: GDExtensionClassInstancePtr?, args: CPointer<GDExtensionConstTypePtrVar>?, rRet: GDExtensionTypePtr?) {
     writeBoolSlot(rRet, !usesBuiltinKotlinEditor())
@@ -992,7 +995,8 @@ private fun gdVirtualCompleteCode(instance: GDExtensionClassInstancePtr?, args: 
     val target = completionTarget(code)
     val inferred = target?.let { CompilerCompletion.typeOf(path, it) }
     val table = target?.let {
-        if (inferred == null) it.memberTable(path?.let { generatedScriptPaths[it] }) else inferred.memberTable(it)
+        if (inferred == null || inferred.className == "-") it.memberTable(path?.let { generatedScriptPaths[it] })
+        else inferred.memberTable(it)
     }
     val options = if (target == null) emptyList() else {
         val symbols = buildList {
@@ -1017,7 +1021,9 @@ private fun gdVirtualCompleteCode(instance: GDExtensionClassInstancePtr?, args: 
         "result" to CValue.Number(0L),
         "options" to CValue.Items(options),
         "force" to CValue.Flag(false),
-        "call_hint" to CValue.Text(""),
+        "call_hint" to CValue.Text(
+            if (inferred?.incompleteIndex == true) "Kotlin completion may be incomplete (source index limit)." else "",
+        ),
     ))
 }
 
