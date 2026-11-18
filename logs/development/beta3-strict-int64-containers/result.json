@@ -1,0 +1,7 @@
+{
+  "source_commit": "3ff48752e252065ce61f0d77fbf55aca357830f7",
+  "engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+  "marker": "EDITOR_EXACT_NONNULL_CONTAINERS properties=4 storage=true persisted=true cleaned=true",
+  "editor_log_sha256": "3910a7b0e1741d23f6b0e01807fd68801d3fc2486f7066452af553389f7c03e6",
+  "shared_export_pck_sha256": "6c6968bc1df062770c01194276153adb7b3000d64b6923bf386bf60408b7f93f"
+}

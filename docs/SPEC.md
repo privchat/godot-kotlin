@@ -24,6 +24,8 @@
 
 `Map<Long, Long>` 可在脚本方法参数、返回值及导出属性中使用，运行时保持类型化 `Dictionary[int, int]`。非空整数与引擎枚举值的整数键属性可用 `@Export(exactInt64Inspector = true)` 精确编辑。每行写入十进制整数键与值，错误类型、空元素或越界输入使整次修改被拒绝。空字典保留键和值的 INT 类型。
 
+非空 `List<Long>`、`Map<String, Long>` 和对应引擎枚举、位标志的列表及字典也支持精确编辑。列表使用逗号分隔的十进制，字典每行使用 JSON 引号包围的键和十进制值。NIL、错型、重复键或越界输入使整个编辑被拒绝。
+
 可写的 `Map<String, List<Long?>>` 和 `Map<Long, List<Long?>>` 也可用 `@Export(exactInt64Inspector = true)`。每行使用带 JSON 引号的字符串键或十进制 Int64 键，冒号后跟方括号包围的一行，例如 `"score": [9007199254740993, null]`。最多 256 项、每行 256 单元、8192 字符。重复键、越界整数和错型输入保留原值。清空后保留键与数组值的字典类型。撤销、重做和保存回读维持 Int64 精度。
 
 可写的 `List<List<Long>>`、`Map<String, List<Long>>` 和 `Map<Long, List<Long>>` 也支持无损十进制编辑。非空行只接收有符号 Int64 单元，输入 `null` 时保留原值。空行、清空、保存回读均保留内部 `Array[int]` 和外层容器类型。

@@ -21,6 +21,10 @@
 
 ## 近期交付批次
 
+### 官方 beta3 非空整数列表和字符串键字典
+
+- **精确 Inspector**。真实编辑器验证非空整数与引擎枚举的列表和字符串键字典，覆盖全精度、整次拒绝、撤销重做、清空、存档重载与清理。[实跑和回归](../logs/development/beta3-strict-int64-containers/README.md)
+
 ### 官方 beta3 非空整数键字典
 
 - **精确字典和 Inspector**。方法可读写严格的有符号整数键值字典，非空整数和枚举属性支持全精度编辑、拒绝、存档重载与清理。[实跑和回归](../logs/development/beta3-exact-nonnull-int64-map/README.md)
