@@ -11,7 +11,7 @@
 | 原生脚本运行 | 官方 GDExtension 加载，节点和资源挂载真实 `.kt`，按路径派发多个脚本，处理生命周期、回调异常、销毁和过期引用。双精度 ABI 不兼容时明确拒绝注册，单精度正对照正常运行。 | [脚本 ABI](M2_SCRIPT_LANGUAGE_ABI.md)、[精度探针](../logs/development/abi-precision.json) |
 | 绑定与属性 | 类型化节点、资源、数学类型、枚举、位标志和已覆盖的容器签名。导出属性可通过引擎读写、回退和保存重载。已测标量及列表、字典的位标志默认值可用同类型命名常量组合。生成属性的类型取访问器而不是声明（与 C# 同规则），dump 未 published 的访问器走引擎自己的属性通道；属性与它的访问器方法**两种拼写同时发出**（C# 只把同类访问器标记为不进 IntelliSense，仍发出 `public`）。生成清单为 1,058 类、15,700 方法和 4,264 个生成属性，实际行为按矩阵逐项验收。 | [API 清单](API_SURFACE.md)、[最新运行时探针](../logs/qoder-parity/p5300-coverage-api-probe.log) |
 | 编辑器与构建 | Inspector 占位、撤销与恢复、工具脚本、信号及已覆盖的菜单、导入和导出扩展。编辑器可保留现场重建，真实失败路径验证部署回滚。CPU 资源预览覆盖工作线程、空闲调度、脚本换代与清理。 | [macOS 核销表](MACOS_SIGNOFF.md)、[资源预览](KOTLIN_RESOURCE_PREVIEW.md) |
-| Kotlin 分析与导航 | 在实际无头 CodeEdit 验证未保存代码、项目源码、Gradle 源集、匹配的 Native KLIB 源码和实参重载。作用域覆盖实例、lambda、已测初始化器、构造委托和默认参数。上下文扩展覆盖具体要求及由不变接收者位置或兼容的不变上下文参数确定的泛型要求，验证缺失、同层歧义和最近匹配。超过总文件预算时，索引优先纳入已追踪依赖；跳转请求另按光标声明及其依赖闭包优先，目录顺序不再丢弃跳转目标。扫描或预算截断后，跳转须先证明影响解析的候选与类型依赖闭包完整才回答，证明不了就拒绝而不走回退；补全与悬停保留原截断语料。 | [编译器工具](../binding/compiler-tools/editor-completion/README.md)、[CodeEdit 探针](../logs/development/p5-277-analysis-codeedit-enabled.log) |
+| Kotlin 分析与导航 | 在实际无头 CodeEdit 验证未保存代码、项目源码、Gradle 源集、匹配的 Native KLIB 源码和实参重载。作用域覆盖实例、lambda、已测初始化器、构造委托和默认参数。上下文扩展覆盖具体要求及由不变接收者位置或兼容的不变上下文参数确定的泛型要求，验证缺失、同层歧义和最近匹配。超过总文件预算时，索引优先纳入已追踪依赖；跳转请求另按光标声明及其依赖闭包优先，目录顺序不再丢弃跳转目标。扫描或预算截断后，跳转须先证明影响解析的候选与类型依赖闭包完整才回答，证明不了就拒绝而不走回退；补全可使用截断语料并显示提示。已验收的声明悬停复用导航的唯一结果与坐标校验。 | [编译器工具](../binding/compiler-tools/editor-completion/README.md)、[CodeEdit 探针](../logs/development/p5-277-analysis-codeedit-enabled.log) |
 | 调试与分析 | 已验证真实引擎内的断点、调用栈、已测局部值和单步。续行停点覆盖已验证的调用、分支、循环及跨行 `throw`、`return` 操作数，核对执行顺序与跳过路径。函数体及带源码的花括号块内，已初始化及在该路径上确定已赋值的可变标量可在续行停点读取更新值。 | [macOS 核销表](MACOS_SIGNOFF.md)、[续行局部值](../logs/development/p5-281-debugger-floating-arithmetic-locals.log) |
 | Git 与冲突 | 真实临时仓库覆盖状态、历史、差异、已授权传输、异树快进、分叉合并与原生合并面板。已测冲突支持预览和按端处理。多合并基的重叠重命名只接受所有实际祖先均与暂存对象和模式一致的布局。未跟踪文件暂存覆盖含换行符（LF）的文件名：整行精确匹配 `git apply --summary` 逐字发出的创建路径，正例暂存到 Git 自身 OID/模式，权限拒绝时分支、索引、工作区逐项无副作用。 | [VCS 流程](../logs/development/vcs-workflow.md)、[164 个协议用例](../logs/development/p5-274-vcs.json)、[HTTPS 验收](../logs/development/p5-280-vcs-advanced.json)、[LF 名暂存](../logs/qoder-parity/p5308-editor-vcs.json) |
 | 构建与交付 | 干净副本七步无头验收，Debug 与 Release 各运行 26 个产物内场景。核对 PCK、构建变体、Kotlin 源码隔离和 JVM 门禁。示例及历史发布归档另有实跑记录。 | [P5-294 验收](../logs/development/p5-294-signoff.json)、[发布归档验收](../logs/development/p5-223-release-verify.json) |
@@ -20,6 +20,14 @@
 验收规则见 [SPEC](SPEC.md)，后续工作见 [TODO](../TODO.md)。
 
 ## 近期交付批次
+
+### beta3 Kotlin 悬停和泛型尾随 lambda
+
+- **CodeEdit 悬停**。唯一解析的 Kotlin 调用显示源码声明及行号，编辑后清除提示。K2 正确匹配泛型尾随 lambda 并拒绝错型。[实跑证据](../logs/development/beta3-kotlin-semantic-hover/README.md)
+
+### 官方 beta3 Kotlin 项目源码分析
+
+- **默认启动、Gradle 项目模型与导航**。默认 CodeEdit 补全和带预期类型的尾随 lambda 可用。真实 Gradle 项目依赖验证公开源码定位和内部声明拒绝，已授权的外部依赖变化会撤销挂起的跳转。[实跑证据](../logs/development/beta3-kotlin-source-workflow/README.md)
 
 ### 官方 beta3 非空整数列表和字符串键字典
 
