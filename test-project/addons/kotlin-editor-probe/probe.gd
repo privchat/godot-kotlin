@@ -7544,6 +7544,8 @@ func _async_navigation_gate() -> void:
 		var gate := OS.get_environment("GODOT_KOTLIN_ASYNC_GATE")
 		var base := get_editor_interface().get_base_control()
 		editor.text = source
+		if case == "repath-tab":
+			editor.tag_saved_version()
 		editor.set_caret_line(0, false)
 		editor.symbol_lookup.emit("asyncTarget", 2, editor.get_line(2).find("asyncTarget") + 1)
 		var ready := await _until_ms(func(): return FileAccess.file_exists(gate + ".ready"), 18000)
@@ -7597,6 +7599,14 @@ func _async_navigation_gate() -> void:
 				_check(closed, "could not close the last script tab")
 			elif case == "disable-editor":
 				ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", false)
+			elif case == "repath-tab":
+				var resource := scripts.get_current_script()
+				expected_path = "res://scripts/nav_async_relocated.kt"
+				resource.take_over_path(expected_path)
+				_check(scripts.get_current_editor().get_base_editor() == editor and resource.resource_path == expected_path,
+					"the original CodeEdit did not preserve its identity across the path change")
+				_check(scripts.get_unsaved_files().is_empty(), "the moved tab was unexpectedly marked dirty")
+				print("KOTLIN_ASYNC_NAVIGATION_REPATH same_widget=true path=", resource.resource_path)
 			var cancel_request := case in ["switch-tab", "close-tab", "disable-editor"]
 			if case != "expired" and not cancel_request:
 				var release := FileAccess.open(gate + ".release", FileAccess.WRITE)
@@ -7637,6 +7647,11 @@ func _async_navigation_gate() -> void:
 			_check(expired == (case == "expired" or cancel_request), "source cancellation witness disagreed with the case")
 			print("KOTLIN_ASYNC_NAVIGATION case=", case, " gate_ready=", ready, " selected=", selected,
 				" source_cancelled=", expired, " readonly=", readonly, " unchanged=", unchanged, " line=", observed_line)
+		if case == "repath-tab":
+			var resource := scripts.get_current_script()
+			_check(resource != null and resource.resource_path == expected_path, "relocated script was replaced")
+			if resource != null:
+				resource.take_over_path(path)
 		if case == "disk-replace":
 			var file := FileAccess.open(target, FileAccess.WRITE)
 			file.store_string(target_original)
