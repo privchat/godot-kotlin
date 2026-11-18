@@ -54,4 +54,6 @@ class BooleanChoiceStore : Node() {
         }
         return "$first:$second:$third:$calls:$trace"
     }
+
+    fun kotlin_state(): String = "script=BooleanChoiceStore"
 }
