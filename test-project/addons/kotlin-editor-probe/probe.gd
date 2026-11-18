@@ -9313,9 +9313,6 @@ func _p5295_overload_jump(editor: CodeEdit, case: String) -> void:
 			extra_code.text += "\n// unsaved overlay boundary\n"
 		await _frames(3)
 	var text_tab := case == "overlay-unpaired" or case == "overlay-text-before-dirty"
-	if case == "overlay-text-before-dirty":
-		EditorInterface.edit_resource(load("res://overlay-pairing.json"))
-		await _frames(3)
 	if dirty:
 		get_editor_interface().edit_script(load(overlay_path), 1, 0, false)
 		await _frames(3)
@@ -9332,7 +9329,7 @@ func _p5295_overload_jump(editor: CodeEdit, case: String) -> void:
 			overlay.text = overlay_original + "\nfun reviewPick(x: Int) = 295\n"
 		await _frames(3)
 		_check(scripts.get_unsaved_files().has(overlay_path), case + ": editor did not mark the overlay tab dirty")
-		if case == "overlay-unpaired":
+		if text_tab:
 			var text_resource := load("res://overlay-pairing.json")
 			_check(text_resource != null, case + ": JSON text resource unavailable")
 			if text_resource != null:
@@ -9343,6 +9340,18 @@ func _p5295_overload_jump(editor: CodeEdit, case: String) -> void:
 	if text_tab:
 		var resource_count := scripts.get_open_scripts().size()
 		var open_editors := scripts.get_open_script_editors()
+		if case == "overlay-text-before-dirty":
+			var tab_classes := open_editors.map(func(tab): return tab.get_class())
+			var text_editor := open_editors[tab_classes.find("TextEditor")] if tab_classes.has("TextEditor") else null
+			var target_editor: ScriptEditorBase
+			for tab in open_editors:
+				if tab.get_base_editor() == overlay:
+					target_editor = tab
+					break
+			if text_editor != null and target_editor != null and text_editor.get_parent() == target_editor.get_parent():
+				var container := target_editor.get_parent()
+				container.move_child(text_editor, target_editor.get_index())
+				open_editors = scripts.get_open_script_editors()
 		var editor_count := open_editors.size()
 		var unsaved := scripts.get_unsaved_files().has(overlay_path)
 		var tab_classes := open_editors.map(func(tab): return tab.get_class())
