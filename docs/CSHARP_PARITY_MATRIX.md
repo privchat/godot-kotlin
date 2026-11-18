@@ -20,6 +20,8 @@ CodeEdit 切换活动标签后取消旧编译请求，未保存 Kotlin 标签无
 
 官方 beta3 补查超预算跳转中限定名依赖。在真实 CodeEdit 验证依赖齐全时的准确落点和缺失依赖时的拒绝，Git 冲突边界同步核对原生入口与清理。[实跑证据](../logs/development/beta3-qualified-navigation/README.md)
 
+官方 beta3 切换到外部 Kotlin 编辑器时取消活动分析，内置模式恢复后真实 CodeEdit 可重新跳转。真实 Inspector 两个 Container 尺寸标志虚方法与官方 C# 在两轮中行为一致。[实跑证据](../logs/development/beta3-editor-mode/README.md)
+
 - 目标引擎：Godot 4.8-beta3（固定，官方编辑器 `tools/Godot.app`，引擎提交 `c51ff06e8`，引擎源码 `../godot`）。
 - 参考基线：Godot .NET (C#) 语言集成。C# 是参考，不是上限：本项目可以要求更高，也不把 C# 的限制自动当作豁免。
 - 范围：Godot 的引擎语言集成与开发/发布工作流，**不是**移植 .NET 生态（NuGet、LINQ、ASP.NET 不在矩阵内）。

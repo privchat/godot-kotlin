@@ -21,6 +21,11 @@
 
 ## 近期交付批次
 
+### 官方 beta3 的内置编辑器模式切换与 Container 尺寸标志
+
+- **切换到外部编辑器**。真实 CodeEdit 待回传的分析请求被取消，已打开的标签没有留下编译信号。切回内置模式重新打开后能重新提交并定位到准确的只读声明。[退出码、复现与回归](../logs/development/beta3-editor-mode/README.md)
+- **Container 尺寸标志**。真实 Inspector 验证 Kotlin 和 C# 水平及垂直回调、候选顺序、空列表只读、动态刷新、原生回退与销毁。两轮对照及负例均按预期。[双侧证据](../logs/development/beta3-editor-mode/container-sizeflags.json)
+
 ### 官方 beta3 的大型项目限定名导航与 Git 拒绝边界
 
 - **跨包声明跳转**。索引预算截断后验证限定名引用的依赖闭包。真实 CodeEdit 在 773 文件的语料上，依赖齐全时准确打开 Int 重载，依赖位于初始源码头部之后且漏读时拒绝跳转。旧宿主打开坐标的反例已保留。[实跑与回归](../logs/development/beta3-qualified-navigation/README.md)
