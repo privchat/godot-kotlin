@@ -171,22 +171,29 @@ kotlin {
                 .filter { path -> path.none { it.code < 32 || it.code == 127 } }
                 .distinct().sorted()
                 .partition { !Path.of(it).isAbsolute }
-                .let { (local, external) -> local.take(32) + external.take(32) }
         }
-        inputs.property("roots", roots)
+        inputs.property("localRoots", roots.map { it.first })
+        inputs.property("externalRoots", roots.map { it.second })
         outputs.file(manifest)
         doLast {
             manifest.parentFile.mkdirs()
             val temporary = Files.createTempFile(manifest.parentFile.toPath(), "kotlin-source-roots-", ".tmp")
             try {
                 val model = StringBuilder("godot-kotlin-source-roots-v1\n")
-                var remaining = 16_384 - model.length
-                for (root in roots.get()) {
+                val (local, external) = roots.get()
+                val partial = "INDEX\tpartial\n"
+                var incomplete = local.size > 32 || external.size > 32
+                var remaining = 16_384 - model.length - partial.length
+                for (root in local.take(32) + external.take(32)) {
                     val bytes = root.toByteArray(Charsets.UTF_8).size + 1
-                    if (bytes > remaining) continue
+                    if (bytes > remaining) {
+                        incomplete = true
+                        continue
+                    }
                     model.append(root).append('\n')
                     remaining -= bytes
                 }
+                if (incomplete) model.append(partial)
                 Files.writeString(temporary, model)
                 Files.move(temporary, manifest.toPath(), StandardCopyOption.ATOMIC_MOVE,
                     StandardCopyOption.REPLACE_EXISTING)

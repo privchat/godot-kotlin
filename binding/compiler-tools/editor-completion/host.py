@@ -562,24 +562,36 @@ def infer(sources, output, env, overlay_count, project, complete_scope):
     return "\n".join([f"{class_name} {nullable} {source_class}", *(" ".join(member) for member in members)])
 
 
-def gradle_roots(project, absolute=False):
+def gradle_root_model(project):
     manifest = project / GRADLE_ROOTS
     try:
         if manifest.resolve() != manifest:
-            return []
-        fd = os.open(manifest, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
-        with os.fdopen(fd, "rb") as stream:
-            if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
-                return []
-            data = stream.read(16_385)
-        if len(data) > 16_384:
-            return []
+            return [], False
+        data = pinned_file(str(manifest), 16_384)
+        if data is None:
+            return [], not manifest.exists()
         header, *roots = data.decode("utf-8").splitlines()
         if header != "godot-kotlin-source-roots-v1":
-            return []
-        return [root for root in roots if Path(root).is_absolute() == absolute][:32]
-    except (OSError, ValueError, UnicodeError):
-        return []
+            return [], False
+        incomplete = "INDEX\tpartial" in roots
+        return [root for root in roots if root != "INDEX\tpartial"], not incomplete
+    except (OSError, ValueError, UnicodeError, RuntimeError):
+        return [], False
+
+
+def gradle_roots(project, absolute=False):
+    roots, _ = gradle_root_model(project)
+    return [root for root in roots if Path(root).is_absolute() == absolute][:32]
+
+
+def gradle_root_model_complete(project, env):
+    roots, complete = gradle_root_model(project)
+    local = sum(not Path(root).is_absolute() for root in roots)
+    if not complete or local > 32 or len(roots) - local > 32:
+        return False
+    external_coverage = []
+    authorized_external_roots(project, env, coverage=external_coverage)
+    return not external_coverage
 
 
 def source_roots(project, configured):
@@ -602,7 +614,7 @@ def source_roots(project, configured):
     return roots
 
 
-def external_source_roots(project, configured_project, configured, configured_gradle_bases=""):
+def external_source_roots(project, configured_project, configured, configured_gradle_bases="", *, coverage=None):
     # An opened project can supply a Gradle manifest, but only the trusted editor launch
     # can grant extra reads. Bind the grant to one canonical project.
     if project is None or configured_project != str(project):
@@ -629,8 +641,6 @@ def external_source_roots(project, configured_project, configured, configured_gr
     if bases:
         next_index = len(explicit) + 1
         for entry in gradle_roots(project, absolute=True):
-            if len(roots) == 8:
-                break
             root = Path(entry)
             if not any(root != base and root.is_relative_to(base) for base in bases):
                 continue
@@ -639,6 +649,10 @@ def external_source_roots(project, configured_project, configured, configured_gr
             if any((ancestor / ".gdignore").exists() for ancestor in root.parents
                    if any(ancestor.is_relative_to(base) for base in bases)):
                 continue
+            if len(roots) == 8:
+                if coverage is not None:
+                    coverage.append(False)
+                break
             roots.append((root, f"library/workspace-root-{next_index}/"))
             next_index += 1
     return roots
@@ -1498,7 +1512,7 @@ def project_sources(project, paths, scratch, overlays, configured="", prefix="",
         selected[target] = (resource, digest)
         chosen[positions[id(source)]] = target
     # A jump may only trust a unique answer when nothing that decides the call was left out. Completion
-    # and hover keep the truncated corpus, because they list candidates instead of naming one coordinate.
+    # can use the truncated corpus because it lists candidates instead of naming one coordinate.
     # A lost scan leaves declarations nobody enumerated, so only a budget drop can still be proven.
     jump_scope = not truncated or (not scan_dropped
                                    and jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit))
@@ -1507,11 +1521,11 @@ def project_sources(project, paths, scratch, overlays, configured="", prefix="",
     return selected, complete, jump_scope
 
 
-def authorized_external_roots(project, env):
+def authorized_external_roots(project, env, *, coverage=None):
     return external_source_roots(
         project, env.get("GODOT_KOTLIN_COMPLETION_EXTERNAL_PROJECT", ""),
         env.get("GODOT_KOTLIN_COMPLETION_EXTERNAL_SOURCE_ROOTS", ""),
-        env.get("GODOT_KOTLIN_COMPLETION_EXTERNAL_GRADLE_BASES", ""),
+        env.get("GODOT_KOTLIN_COMPLETION_EXTERNAL_GRADLE_BASES", ""), coverage=coverage,
     )
 
 
@@ -1551,6 +1565,8 @@ def indexed_answer(result, indexed, lookup):
 
 
 def verify_input_snapshots(answer, project, expected, env):
+    if not gradle_root_model_complete(project, env):
+        return False
     if not re.fullmatch("[0-9a-f]{64}", expected):
         return False
     with answer.open("rb") as stream:
@@ -1656,6 +1672,7 @@ def main():
                 large = env.get("GODOT_KOTLIN_COMPLETION_LARGE_INDEX") == "1"
                 extra_bytes = env.get("GODOT_KOTLIN_COMPLETION_LARGE_INDEX_MIB") == "12"
                 indexed, complete, jump_scope = {}, False, project is None
+                root_model_complete = project is None or gradle_root_model_complete(project, env)
                 coverage = []
                 try:
                     external = authorized_external_roots(project, env)
@@ -1665,15 +1682,15 @@ def main():
                             extra_bytes=extra_bytes, caret=caret, lookup=lookup, coverage=coverage)
                 except OSError:
                     pass
-                if lookup and not jump_scope:
+                if lookup and not (jump_scope and root_model_complete):
                     # The corpus cannot decide this call. A unique FIR candidate out of a truncated
                     # index is a wrong coordinate, so the request is refused instead of answered.
                     result = ""
                 else:
-                    result = infer([*sources, *indexed], scratch / "probe", env, len(sources), project, complete)
+                    result = infer([*sources, *indexed], scratch / "probe", env, len(sources), project, complete and root_model_complete)
                     if result:
                         result = indexed_answer(result, indexed, bool(lookup))
-                    if not lookup and project is not None and coverage != [True]:
+                    if not lookup and project is not None and (coverage != [True] or not root_model_complete):
                         result = (result or "- false false") + "\nINDEX\tpartial"
     except (OSError, AttributeError, UnicodeError, ValueError):
         pass
