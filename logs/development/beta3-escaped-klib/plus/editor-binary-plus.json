@@ -1,0 +1,44 @@
+{
+  "headless": true,
+  "passed": true,
+  "spelling": "plus",
+  "records": [
+    {
+      "case": "matching",
+      "passed": true,
+      "log": "editor-binary-plus-matching.log",
+      "witnesses": [
+        "KOTLIN_BINARY_PLUS symbol=FormatAlias selected=true expected=true readonly=true unchanged=true source=library/plus/attached/Plus.kt line=3 lookup_row=6",
+        "KOTLIN_BINARY_PLUS symbol=CountAlias selected=true expected=true readonly=true unchanged=true source=library/plus/attached/Plus.kt line=4 lookup_row=7",
+        "KOTLIN_BINARY_PLUS symbol=ModelAlias selected=true expected=true readonly=true unchanged=true source=library/plus/attached/Plus.kt line=5 lookup_row=8"
+      ],
+      "klib_sha256": "3431fb95f5536b6463567de7e12b1a72c570300b21271e84e6b3a3d69cd381e3",
+      "sources_sha256": "dd9a417df8cf9581e6e77ff310a1a6b6a1b52b4408fb3fca41f4c6183b5005cb",
+      "log_sha256": "6fda513b6210988eb7c800d333bb9657e58cbca9f3fcd868506709db26ee335d"
+    },
+    {
+      "case": "wrong-name",
+      "passed": true,
+      "log": "editor-binary-plus-wrong-name.log",
+      "witnesses": [
+        "KOTLIN_BINARY_PLUS symbol=FormatAlias selected=false expected=false readonly=true unchanged=true source= line=0 lookup_row=6"
+      ],
+      "klib_sha256": "3431fb95f5536b6463567de7e12b1a72c570300b21271e84e6b3a3d69cd381e3",
+      "sources_sha256": "1308d89491e82790e3f58e69558033b9dd8a4b183807d328fd0a5f05841bef15",
+      "log_sha256": "ab899d15f4e5502a78aa4dc8ad5eb86d525aa7de2a8032d61bda77e4bec29256"
+    },
+    {
+      "case": "ambiguous-entry",
+      "passed": true,
+      "log": "editor-binary-plus-ambiguous-entry.log",
+      "witnesses": [
+        "KOTLIN_BINARY_PLUS symbol=FormatAlias selected=false expected=false readonly=true unchanged=true source= line=0 lookup_row=6"
+      ],
+      "klib_sha256": "3431fb95f5536b6463567de7e12b1a72c570300b21271e84e6b3a3d69cd381e3",
+      "sources_sha256": "121b72ef9533c2f998059b126aa7a20e05234563b20de563bc61a3be254b7471",
+      "log_sha256": "f62c650b94da4dc2a4eea0af95360b8c5cac5f6c60634260c64199b4a74b47dd"
+    }
+  ],
+  "failures": [],
+  "source_unchanged": true
+}

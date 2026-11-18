@@ -1,0 +1,57 @@
+{
+  "headless": true,
+  "passed": true,
+  "spelling": "punctuation",
+  "records": [
+    {
+      "case": "matching",
+      "passed": true,
+      "log": "editor-binary-plus-matching.log",
+      "witnesses": [
+        "KOTLIN_BINARY_PLUS symbol=FormatAlias selected=true expected=true readonly=true unchanged=true source=library/plus/attached/Plus.kt line=3 lookup_row=6",
+        "KOTLIN_BINARY_PLUS symbol=CountAlias selected=true expected=true readonly=true unchanged=true source=library/plus/attached/Plus.kt line=4 lookup_row=7",
+        "KOTLIN_BINARY_PLUS symbol=ModelAlias selected=true expected=true readonly=true unchanged=true source=library/plus/attached/Plus.kt line=7 lookup_row=8",
+        "KOTLIN_BINARY_PLUS symbol=CountAlias selected=true expected=true readonly=true unchanged=true source=library/plus/attached/Plus.kt line=6 lookup_row=9",
+        "KOTLIN_BINARY_PLUS symbol=CountAlias selected=true expected=true readonly=true unchanged=true source=library/plus/attached/Plus.kt line=6 lookup_row=10"
+      ],
+      "klib_sha256": "3b9f08dbfea7a7194de03b04a5299cd17a383a249751874172ada2327f522ceb",
+      "sources_sha256": "510107dab980e4ffbbff29fdd29f91db117c0764adef24e4d0ec25571eb6ab57",
+      "log_sha256": "5654bfb2c0ddc66c2db6dd36d0773b3456c96404e54aa0d86dce4593e336a808"
+    },
+    {
+      "case": "wrong-name",
+      "passed": true,
+      "log": "editor-binary-plus-wrong-name.log",
+      "witnesses": [
+        "KOTLIN_BINARY_PLUS symbol=FormatAlias selected=false expected=false readonly=true unchanged=true source= line=0 lookup_row=6"
+      ],
+      "klib_sha256": "3b9f08dbfea7a7194de03b04a5299cd17a383a249751874172ada2327f522ceb",
+      "sources_sha256": "d957adeea0fa9225a5aae703b3ceaf93124d6416bec8511a0d959c799c3c276c",
+      "log_sha256": "ab899d15f4e5502a78aa4dc8ad5eb86d525aa7de2a8032d61bda77e4bec29256"
+    },
+    {
+      "case": "ambiguous-entry",
+      "passed": true,
+      "log": "editor-binary-plus-ambiguous-entry.log",
+      "witnesses": [
+        "KOTLIN_BINARY_PLUS symbol=FormatAlias selected=false expected=false readonly=true unchanged=true source= line=0 lookup_row=6"
+      ],
+      "klib_sha256": "3b9f08dbfea7a7194de03b04a5299cd17a383a249751874172ada2327f522ceb",
+      "sources_sha256": "2095f8aff1f0289414f2874aec391acb4e4ef243bce8b0b143c7508f85ab1fd8",
+      "log_sha256": "5281e96da4b9ae438870f2b52442951d3cc9a82be54a8985b6aedb4faa4d5811"
+    },
+    {
+      "case": "wrong-setter",
+      "passed": true,
+      "log": "editor-binary-plus-wrong-setter.log",
+      "witnesses": [
+        "KOTLIN_BINARY_PLUS symbol=CountAlias selected=false expected=false readonly=true unchanged=true source= line=0 lookup_row=9"
+      ],
+      "klib_sha256": "3b9f08dbfea7a7194de03b04a5299cd17a383a249751874172ada2327f522ceb",
+      "sources_sha256": "b1d637e41908ada7e632da8cbb41a85b36066ccf94fae322496f049d1c36df22",
+      "log_sha256": "633b014261d133d381733a0a98b04e74da0839545ce8eb3787055bae996c0e8f"
+    }
+  ],
+  "failures": [],
+  "source_unchanged": true
+}

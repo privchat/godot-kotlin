@@ -1,0 +1,31 @@
+{
+  "source_commit": "f1a799cb5debd839ebe2f38c7b3648ab56177a8e",
+  "engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+  "headless": true,
+  "base_check_pass_markers": 123,
+  "shared_csharp_scenes": 31,
+  "debug_and_release_scenes_each": 64,
+  "pck_sha256": "23b171fc10293bb2ea3f65a68271c951b17cd76d6c365fea0316601dd1044916",
+  "tested_sources": {
+    "binding/compiler-tools/editor-completion/host.py": "e56a5f109b8f49b7629996dc35264bf8c723b4c54182697a166d66825067dd70",
+    "binding/compiler-tools/editor-completion/src/godot/completion/BinarySourceLookup.java": "a9f9ce1f87bc3ba8e710e0a52041b4f0b9bca4ae6cc16d884541eccdcf876fcd",
+    "dev.py": "2fdd070b9b11d281a7bcd3fced8e200a43732381ed413483dfa06b629ab55468",
+    "parity/editor_binary_plus.py": "53d503a89c75f53b094fb5268647bb5336aa77f7e53e25096dd7b77ece091109",
+    "test-project/addons/kotlin-editor-probe/probe.gd": "75c0c6dc1483059a3aa6c479d88bd59583a8efda9d7fbd864cdd25c28abf494e"
+  },
+  "artifact_sha256": {
+    "before/editor-binary-plus-matching.log": "8a767906c659e4e7d5a0f7389c7107b7e26f3b7e50af369a0fa321361d9d1e74",
+    "before/editor-binary-plus.json": "d47803909901c9409c3ea251755055359e8fcfa72b8faa758338dfc66e4a6692",
+    "ci-results.json": "008f803f9ac4fdff0faba3bdfb5cb520132f0604a1adc5f18e16dc5939a1660d",
+    "ci-summary.log": "aff73251da5918317087adcb2a702ba5b629964d089c5a6b1aa1b87e445c9889",
+    "plus/editor-binary-plus-ambiguous-entry.log": "f62c650b94da4dc2a4eea0af95360b8c5cac5f6c60634260c64199b4a74b47dd",
+    "plus/editor-binary-plus-matching.log": "6fda513b6210988eb7c800d333bb9657e58cbca9f3fcd868506709db26ee335d",
+    "plus/editor-binary-plus-wrong-name.log": "ab899d15f4e5502a78aa4dc8ad5eb86d525aa7de2a8032d61bda77e4bec29256",
+    "plus/editor-binary-plus.json": "b469efaceca2dbb17205d37702786bf82e1ac85ab9ab12f2381a9a40ace0e81b",
+    "punctuation/editor-binary-plus-ambiguous-entry.log": "5281e96da4b9ae438870f2b52442951d3cc9a82be54a8985b6aedb4faa4d5811",
+    "punctuation/editor-binary-plus-matching.log": "5654bfb2c0ddc66c2db6dd36d0773b3456c96404e54aa0d86dce4593e336a808",
+    "punctuation/editor-binary-plus-wrong-name.log": "ab899d15f4e5502a78aa4dc8ad5eb86d525aa7de2a8032d61bda77e4bec29256",
+    "punctuation/editor-binary-plus-wrong-setter.log": "633b014261d133d381733a0a98b04e74da0839545ce8eb3787055bae996c0e8f",
+    "punctuation/editor-binary-plus.json": "6118f10dd398049f8176a11274f60c1356f438ee4ca5c79f531f416c3ef98918"
+  }
+}

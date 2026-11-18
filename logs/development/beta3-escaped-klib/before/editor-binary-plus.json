@@ -1,0 +1,24 @@
+{
+  "headless": true,
+  "passed": false,
+  "spelling": "punctuation",
+  "records": [
+    {
+      "case": "matching",
+      "passed": false,
+      "log": "editor-binary-plus-matching.log",
+      "witnesses": [
+        "KOTLIN_BINARY_PLUS symbol=FormatAlias selected=false expected=true readonly=true unchanged=true source= line=0",
+        "KOTLIN_BINARY_PLUS symbol=CountAlias selected=false expected=true readonly=true unchanged=true source= line=0",
+        "KOTLIN_BINARY_PLUS symbol=ModelAlias selected=false expected=true readonly=true unchanged=true source= line=0"
+      ],
+      "klib_sha256": "d6720ec58d545d257d913ef9e5282980ab4efb8b51b34d3ec54ddb99c4e55440",
+      "sources_sha256": "cfecbf382363e3f4498667ec4cabbb6271084ec8b20c26217e8bf87a7731f836",
+      "log_sha256": "8a767906c659e4e7d5a0f7389c7107b7e26f3b7e50af369a0fa321361d9d1e74"
+    }
+  ],
+  "failures": [
+    "matching"
+  ],
+  "source_unchanged": true
+}
