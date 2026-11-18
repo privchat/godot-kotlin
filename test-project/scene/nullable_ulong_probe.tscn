@@ -1,6 +1,6 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=2 format=3 uid="uid://c3p8na9u4mr61"]
 
 [ext_resource type="Script" path="res://scene/nullable_ulong_probe.gd" id="1"]
 
-[node name="NullableULongProbe" type="Node"]
+[node name="NullableULongProbe" type="Node" unique_id=1826367934]
 script = ExtResource("1")

@@ -1,6 +1,6 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=2 format=3 uid="uid://c3p8la9u4mr60"]
 
 [ext_resource type="Script" path="res://scene/lazy_debug_probe.gd" id="1"]
 
-[node name="LazyDebugProbe" type="Node"]
+[node name="LazyDebugProbe" type="Node" unique_id=1826367933]
 script = ExtResource("1")
