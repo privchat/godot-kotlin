@@ -46,11 +46,11 @@ func _cycle(round: int) -> void:
 	var final_state := _state(profiler)
 	var removed := not EngineDebugger.has_profiler(PROFILE_NAME) and not EngineDebugger.is_profiling(PROFILE_NAME)
 	var shape := before.size() == 7 and enabled.size() == 7 and disabled.size() == 7 and final_state.size() == 7
-	var payload := shape and enabled[4] == 1 and enabled[5] == 1
-	var dispatch := shape and before[0] == 0 and before[1] == 0 and before[2] == 0 and enabled[0] == 1 and enabled[1] == 1
-	var timing := shape and enabled[2] > 0 and enabled[3] == 1
-	var frozen := shape and disabled[0] == 2 and disabled[1] == 1 and disabled[2] == enabled[2] 		and disabled[6] == 1 and final_state == disabled
-	var ok := registered and active and payload and dispatch and timing and frozen and removed
+	var payload: bool = shape and enabled[4] == 1 and enabled[5] == 1
+	var dispatch: bool = shape and before[0] == 0 and before[1] == 0 and before[2] == 0 and enabled[0] == 1 and enabled[1] == 1
+	var timing: bool = shape and enabled[2] > 0 and enabled[3] == 1
+	var frozen: bool = shape and disabled[0] == 2 and disabled[1] == 1 and disabled[2] == enabled[2] 		and disabled[6] == 1 and final_state == disabled
+	var ok: bool = registered and active and payload and dispatch and timing and frozen and removed
 	if not ok:
 		failures += 1
 		print("ENGINE_PROFILER_REFERENCE_DIAGNOSTIC before=", before, " enabled=", enabled,
