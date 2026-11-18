@@ -2,6 +2,8 @@ extends Node
 
 const SCRIPT := "res://scripts/kotlin_label_bidi_parser.kt"
 const TEXT := "ABC DEF"
+# Label adds a zero-width separator before asking for paragraph ranges.
+const PARAGRAPH := TEXT + "\u200b"
 
 var failures := 0
 
@@ -20,7 +22,7 @@ func _ready() -> void:
 	var ordinary := _bounds(label)
 	var ordinary_calls := int(label.call("kotlin_calls"))
 	_report("CUSTOM", {
-		"callback": ordinary_calls > 0 and label.call("kotlin_received") == TEXT + ":false",
+		"callback": ordinary_calls > 0 and label.call("kotlin_received") == PARAGRAPH + ":false",
 		"left_to_right": _valid(ordinary) and ordinary[0].position.x < ordinary[1].position.x,
 	})
 
@@ -28,7 +30,7 @@ func _ready() -> void:
 	var reordered := _bounds(label)
 	var reordered_calls := int(label.call("kotlin_calls"))
 	_report("REORDERED", {
-		"options": reordered_calls > ordinary_calls and label.call("kotlin_received") == TEXT + ":true",
+		"options": reordered_calls > ordinary_calls and label.call("kotlin_received") == PARAGRAPH + ":true",
 		"geometry": _valid(reordered) and reordered[1].position.x < reordered[0].position.x,
 	})
 
