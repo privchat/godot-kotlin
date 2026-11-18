@@ -1,0 +1,164 @@
+{
+  "tested_commit": "23ca881cf8a536ac586ccc18101e18a716243271",
+  "engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+  "report_sha256": "1cbc89ba316bcc6e64f7a88320d6ac9f0d4d877193824467845defc1520017eb",
+  "library_sha256": "82ceeb365bdceb8e8c4ac4c529e6e71de18b0143b71c8e4ec8474ac9b4fa587f",
+  "cases": {
+    "crisscross": {
+      "sixty-four-bases-apply": {
+        "exit": 0,
+        "witness": [
+          "[godot-kotlin] KotlinGitStatus initialized",
+          "[godot-kotlin] KotlinGitStatus merged authorized divergent branch",
+          "VCS_WORKTREE_MERGE result=true",
+          "[godot-kotlin] KotlinGitStatus shut down",
+          "[godot-kotlin] KotlinGitStatus factory: allocated=2 freed=2 live=0"
+        ],
+        "merge_base_count": 64,
+        "distinct_base_trees": 64
+      },
+      "too-many-distinct-trees-refused": {
+        "exit": 0,
+        "witness": [
+          "[godot-kotlin] KotlinGitStatus initialized",
+          "[godot-kotlin] KotlinGitStatus refused worktree merge: local write grant or Git preconditions failed",
+          "VCS_WORKTREE_MERGE result=false",
+          "[godot-kotlin] KotlinGitStatus shut down",
+          "[godot-kotlin] KotlinGitStatus factory: allocated=2 freed=2 live=0"
+        ],
+        "merge_base_count": 65,
+        "distinct_base_trees": 65
+      },
+      "too-many-distinct-trees-deep-refused": {
+        "exit": 0,
+        "witness": [
+          "[godot-kotlin] KotlinGitStatus initialized",
+          "[godot-kotlin] KotlinGitStatus refused worktree merge: local write grant or Git preconditions failed",
+          "VCS_WORKTREE_MERGE result=false",
+          "[godot-kotlin] KotlinGitStatus shut down",
+          "[godot-kotlin] KotlinGitStatus factory: allocated=2 freed=2 live=0"
+        ],
+        "merge_base_count": 65,
+        "distinct_base_trees": 65
+      },
+      "too-many-deep-bases-refused": {
+        "exit": 0,
+        "witness": [
+          "[godot-kotlin] KotlinGitStatus initialized",
+          "[godot-kotlin] KotlinGitStatus refused worktree merge: local write grant or Git preconditions failed",
+          "VCS_WORKTREE_MERGE result=false",
+          "[godot-kotlin] KotlinGitStatus shut down",
+          "[godot-kotlin] KotlinGitStatus factory: allocated=2 freed=2 live=0"
+        ],
+        "merge_base_count": 513,
+        "distinct_base_trees": 1
+      }
+    },
+    "conflict_resolution": {
+      "line-feed-path-refused": {
+        "exit": 0,
+        "witness": [
+          "[godot-kotlin] KotlinGitStatus initialized",
+          "[godot-kotlin] KotlinGitStatus refused worktree conflict resolution: local write grant or Git preconditions failed",
+          "VCS_RESOLUTION {\"ok\":false}",
+          "[godot-kotlin] KotlinGitStatus shut down",
+          "[godot-kotlin] KotlinGitStatus factory: allocated=2 freed=2 live=0"
+        ]
+      },
+      "carriage-return-path-refused": {
+        "exit": 0,
+        "witness": [
+          "[godot-kotlin] KotlinGitStatus initialized",
+          "[godot-kotlin] KotlinGitStatus refused worktree conflict resolution: local write grant or Git preconditions failed",
+          "VCS_RESOLUTION {\"ok\":false}",
+          "[godot-kotlin] KotlinGitStatus shut down",
+          "[godot-kotlin] KotlinGitStatus factory: allocated=2 freed=2 live=0"
+        ]
+      }
+    },
+    "overlapping_conflicts": {
+      "overlap-directory-suggestion-refused-preview": {
+        "exit": 0,
+        "witness": [
+          "[godot-kotlin] KotlinGitStatus initialized",
+          "[godot-kotlin] KotlinGitStatus refused worktree conflict resolution: local write grant or Git preconditions failed",
+          "VCS_RESOLUTION {\"ok\":false}",
+          "[godot-kotlin] KotlinGitStatus shut down",
+          "[godot-kotlin] KotlinGitStatus factory: allocated=2 freed=2 live=0"
+        ],
+        "git_conflicts": [
+          "CONFLICT (contents)",
+          "CONFLICT (directory rename suggested)",
+          "CONFLICT (file/directory)"
+        ]
+      },
+      "overlap-displaced-rename-delete-refused-crisscross-different-content-preview": {
+        "exit": 0,
+        "witness": [
+          "[godot-kotlin] KotlinGitStatus initialized",
+          "[godot-kotlin] KotlinGitStatus refused worktree conflict resolution: local write grant or Git preconditions failed",
+          "VCS_RESOLUTION {\"ok\":false}",
+          "[godot-kotlin] KotlinGitStatus shut down",
+          "[godot-kotlin] KotlinGitStatus factory: allocated=2 freed=2 live=0"
+        ],
+        "git_conflicts": [
+          "CONFLICT (contents)",
+          "CONFLICT (file/directory)",
+          "CONFLICT (rename/delete)"
+        ],
+        "relocated_stages": [
+          "1",
+          "2"
+        ],
+        "stage_one_entry": "100644 blob 375ccf821401cf6b179611fab3d1b1006025d1c5\toriginal.txt",
+        "actual_base_entries": [
+          "100644 blob 375ccf821401cf6b179611fab3d1b1006025d1c5\toriginal.txt",
+          "100644 blob 11c81625642bdf94dff52f80ae79ba762165395e\toriginal.txt"
+        ]
+      },
+      "overlap-displaced-rename-delete-refused-crisscross-different-content-refuse-apply": {
+        "exit": 0,
+        "witness": [
+          "[godot-kotlin] KotlinGitStatus initialized",
+          "[godot-kotlin] KotlinGitStatus refused worktree conflict resolution: local write grant or Git preconditions failed",
+          "VCS_RESOLUTION {\"ok\":false}",
+          "[godot-kotlin] KotlinGitStatus shut down",
+          "[godot-kotlin] KotlinGitStatus factory: allocated=2 freed=2 live=0"
+        ]
+      },
+      "overlap-displaced-rename-rename-refused-crisscross-different-mode-preview": {
+        "exit": 0,
+        "witness": [
+          "[godot-kotlin] KotlinGitStatus initialized",
+          "[godot-kotlin] KotlinGitStatus refused worktree conflict resolution: local write grant or Git preconditions failed",
+          "VCS_RESOLUTION {\"ok\":false}",
+          "[godot-kotlin] KotlinGitStatus shut down",
+          "[godot-kotlin] KotlinGitStatus factory: allocated=2 freed=2 live=0"
+        ],
+        "git_conflicts": [
+          "CONFLICT (contents)",
+          "CONFLICT (file/directory)",
+          "CONFLICT (rename/rename)"
+        ],
+        "relocated_stages": [
+          "2"
+        ],
+        "stage_one_entry": "100755 blob 11c81625642bdf94dff52f80ae79ba762165395e\toriginal.txt",
+        "actual_base_entries": [
+          "100755 blob 11c81625642bdf94dff52f80ae79ba762165395e\toriginal.txt",
+          "100644 blob 11c81625642bdf94dff52f80ae79ba762165395e\toriginal.txt"
+        ]
+      },
+      "overlap-displaced-rename-rename-refused-crisscross-different-mode-refuse-apply": {
+        "exit": 0,
+        "witness": [
+          "[godot-kotlin] KotlinGitStatus initialized",
+          "[godot-kotlin] KotlinGitStatus refused worktree conflict resolution: local write grant or Git preconditions failed",
+          "VCS_RESOLUTION {\"ok\":false}",
+          "[godot-kotlin] KotlinGitStatus shut down",
+          "[godot-kotlin] KotlinGitStatus factory: allocated=2 freed=2 live=0"
+        ]
+      }
+    }
+  }
+}

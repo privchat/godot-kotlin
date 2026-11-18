@@ -1,0 +1,7 @@
+[qualified-present] rc=0 elapsed=15.4s corpus_files=773 cases=qualified-present
+[qualified-present]   KOTLIN_OVERLOAD_JUMP case=qualified-present expect=preview actual=preview location=res://p5295-overload-sources/ZExact.kt line=2 declaration=fun reviewPick(x: Int): Int = buffer_unchanged=true readonly=true
+[qualified-omitted] rc=0 elapsed=34.5s corpus_files=773 cases=file-over
+[qualified-omitted]   KOTLIN_OVERLOAD_JUMP case=file-over expect=refused actual=refused location=- line=0 declaration=- buffer_unchanged=true readonly=false
+[qualified-omitted-before] rc=0 elapsed=11.2s corpus_files=773 cases=file-over
+[qualified-omitted-before]   KOTLIN_OVERLOAD_JUMP case=file-over expect=measure actual=preview location=res://p5295-overload-sources/ZExact.kt line=2 declaration=fun reviewPick(x: Int): Int = buffer_unchanged=true readonly=true
+OVERLOAD_JUMP_RESULT sessions=3 failures=0

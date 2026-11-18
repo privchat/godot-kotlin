@@ -1,0 +1,39 @@
+[qualified-present] rc=0 elapsed=13.6s corpus_files=773 cases=qualified-present
+[qualified-present]   KOTLIN_OVERLOAD_JUMP case=qualified-present expect=preview actual=preview location=res://p5295-overload-sources/ZExact.kt line=2 declaration=fun reviewPick(x: Int): Int = buffer_unchanged=true readonly=true
+[qualified-omitted] rc=0 elapsed=34.4s corpus_files=773 cases=file-over
+[qualified-omitted]   KOTLIN_OVERLOAD_JUMP case=file-over expect=refused actual=refused location=- line=0 declaration=- buffer_unchanged=true readonly=false
+[file-768] rc=0 elapsed=8.4s corpus_files=768 cases=file-within
+[file-768]   KOTLIN_OVERLOAD_JUMP case=file-within expect=preview actual=preview location=res://p5295-overload-sources/ZExact.kt line=2 declaration=fun reviewPick(x: Int) = 2 buffer_unchanged=true readonly=true
+[file-769] rc=0 elapsed=65.5s corpus_files=769 cases=file-over,overlay-over
+[file-769]   KOTLIN_OVERLOAD_JUMP case=file-over expect=refused actual=refused location=- line=0 declaration=- buffer_unchanged=true readonly=false
+[file-769]   KOTLIN_OVERLOAD_JUMP case=overlay-over expect=refused actual=refused location=- line=0 declaration=- buffer_unchanged=true readonly=false
+[byte-50] rc=0 elapsed=8.1s corpus_files=50 cases=byte-within
+[byte-50]   KOTLIN_OVERLOAD_JUMP case=byte-within expect=preview actual=preview location=res://p5295-overload-sources/ZExact.kt line=2 declaration=fun reviewPick(x: Int) = 2 buffer_unchanged=true readonly=true
+[byte-51] rc=0 elapsed=34.4s corpus_files=51 cases=byte-over
+[byte-51]   KOTLIN_OVERLOAD_JUMP case=byte-over expect=refused actual=refused location=- line=0 declaration=- buffer_unchanged=true readonly=false
+[byte-8] rc=0 elapsed=35.2s corpus_files=8 cases=byte-over
+[byte-8]   KOTLIN_OVERLOAD_JUMP case=byte-over expect=refused actual=refused location=- line=0 declaration=- buffer_unchanged=true readonly=false
+[small] rc=0 elapsed=103.5s corpus_files=4 cases=ambiguous,private,absent,overlay
+[small]   KOTLIN_OVERLOAD_JUMP case=ambiguous expect=refused actual=refused location=- line=0 declaration=- buffer_unchanged=true readonly=false
+[small]   KOTLIN_OVERLOAD_JUMP case=private expect=refused actual=refused location=- line=0 declaration=- buffer_unchanged=true readonly=false
+[small]   KOTLIN_OVERLOAD_JUMP case=absent expect=refused actual=refused location=- line=0 declaration=- buffer_unchanged=true readonly=false
+[small]   KOTLIN_OVERLOAD_JUMP case=overlay expect=tab actual=tab location=res://scripts/chain_middle.kt line=25 declaration=fun reviewPick(x: Int) = 295 buffer_unchanged=true readonly=false
+[multiline-769] rc=0 elapsed=34.4s corpus_files=769 cases=multiline-over
+[multiline-769]   KOTLIN_OVERLOAD_JUMP case=multiline-over expect=refused actual=refused location=- line=0 declaration=- buffer_unchanged=true readonly=false
+[multiline-enumerable] rc=0 elapsed=10.8s corpus_files=769 cases=multiline-enumerable
+[multiline-enumerable]   KOTLIN_OVERLOAD_JUMP case=multiline-enumerable expect=preview actual=preview location=res://p5295-overload-sources/ZExact.kt line=3 declaration=reviewPick(x: Int, y: T) = 2 buffer_unchanged=true readonly=true
+[multiline-unenumerable] rc=0 elapsed=34.6s corpus_files=769 cases=multiline-unenumerable
+[multiline-unenumerable]   KOTLIN_OVERLOAD_JUMP case=multiline-unenumerable expect=refused actual=refused location=- line=0 declaration=- buffer_unchanged=true readonly=false
+[annotated-769] rc=0 elapsed=34.7s corpus_files=769 cases=annotated-over
+[annotated-769]   KOTLIN_OVERLOAD_JUMP case=annotated-over expect=refused actual=refused location=- line=0 declaration=- buffer_unchanged=true readonly=false
+[annotated-single-769] rc=0 elapsed=34.6s corpus_files=769 cases=annotated-single-over
+[annotated-single-769]   KOTLIN_OVERLOAD_JUMP case=annotated-single-over expect=refused actual=refused location=- line=0 declaration=- buffer_unchanged=true readonly=false
+[annotated-2] rc=0 elapsed=12.5s corpus_files=2 cases=annotated-within
+[annotated-2]   KOTLIN_OVERLOAD_JUMP case=annotated-within expect=preview actual=preview location=res://p5295-overload-sources/ZExact.kt line=5 declaration=reviewPick(x: Int, y: T) = 2 buffer_unchanged=true readonly=true
+[annotated-single-2] rc=0 elapsed=11.9s corpus_files=2 cases=annotated-single-within
+[annotated-single-2]   KOTLIN_OVERLOAD_JUMP case=annotated-single-within expect=preview actual=preview location=res://p5295-overload-sources/ZExact.kt line=4 declaration=fun <@ReviewMark("x") T> reviewPick(x: Int, y: T) = 2 buffer_unchanged=true readonly=true
+[annotated-enumerable] rc=0 elapsed=12.5s corpus_files=769 cases=annotated-enumerable
+[annotated-enumerable]   KOTLIN_OVERLOAD_JUMP case=annotated-enumerable expect=preview actual=preview location=res://p5295-overload-sources/ZExact.kt line=5 declaration=reviewPick(x: Int, y: T) = 2 buffer_unchanged=true readonly=true
+[annotated-unenumerable] rc=0 elapsed=34.8s corpus_files=769 cases=annotated-unenumerable
+[annotated-unenumerable]   KOTLIN_OVERLOAD_JUMP case=annotated-unenumerable expect=refused actual=refused location=- line=0 declaration=- buffer_unchanged=true readonly=false
+OVERLOAD_JUMP_RESULT sessions=17 failures=0

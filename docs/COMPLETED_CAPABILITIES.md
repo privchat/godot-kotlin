@@ -21,6 +21,11 @@
 
 ## 近期交付批次
 
+### 官方 beta3 的大型项目限定名导航与 Git 拒绝边界
+
+- **跨包声明跳转**。索引预算截断后验证限定名引用的依赖闭包。真实 CodeEdit 在 773 文件的语料上，依赖齐全时准确打开 Int 重载，依赖位于初始源码头部之后且漏读时拒绝跳转。旧宿主打开坐标的反例已保留。[实跑与回归](../logs/development/beta3-qualified-navigation/README.md)
+- **复杂 Git 冲突拒绝**。真实临时仓库核对合并基和祖先树的数量上限、冲突路径中的换行、目录重定位和祖先对象或模式不一致，保留 64 棵不同祖先树的合并正对照及所有权清理证据。[11 项实跑](../logs/development/beta3-qualified-navigation/vcs-refusal.json)
+
 ### 官方 beta3 的本地化模板与资源转换对照
 
 - **本地化模板**。官方 Kotlin 与 C# 编辑器通过 Localization 的 Generate 入口，实测解析、带上下文及复数的条目、翻译注释、定制新增与替换、停用后静默、空输入和清空结果。四份 POT 的条目内容一致，两侧分别清理已注销的解析器。 [验收记录](../logs/development/beta3-editor-asset-workflows/README.md)
