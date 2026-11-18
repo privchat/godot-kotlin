@@ -786,6 +786,129 @@ def compare_editor_postimport(binary, project, env, dev):
     return result
 
 
+TRANSLATION_EDITOR_TRACE = [
+    "CSHARP_TRANSLATION case=on0 dialog=true written=true messages=true callbacks=true cleaned=true",
+    "CSHARP_TRANSLATION case=off dialog=true written=true messages=true callbacks=true cleaned=true",
+    "CSHARP_TRANSLATION case=on1 dialog=true written=true messages=true callbacks=true cleaned=true",
+    "CSHARP_TRANSLATION case=empty dialog=true written=true messages=true callbacks=true cleaned=true",
+    "CSHARP_TRANSLATION case=drop dialog=true written=false messages=true callbacks=true cleaned=true",
+    "CSHARP_TRANSLATION_RESULT failures=0",
+]
+
+
+def run_editor_asset_workflow(binary, project, env, dev, name, scripts, prepare_fixture):
+    """Run one shared editor driver in isolated C# and Kotlin projects."""
+    result = {"passed": False}
+    probe = (ROOT / f"parity/csharp-{name}/probe.gd").read_text()
+    for lang, engine in (("csharp", binary), ("kotlin", dev.ENGINE)):
+        workspace = WORK / f"{name}-{lang}"
+        if workspace.exists():
+            shutil.rmtree(workspace)
+        script = scripts[lang]
+        if lang == "csharp":
+            shutil.copytree(project, workspace)
+        else:
+            workspace.mkdir()
+            (workspace / "project.godot").write_text(
+                f'config_version=5\n[application]\nconfig/name="godot-kotlin-{name}-reference"\n'
+                '[rendering]\nrenderer/rendering_method="gl_compatibility"\n')
+            stage_kotlin_extension(workspace, script, dev)
+        prepare_fixture(workspace)
+        warm = LOGS / f"csharp-reference-{name}-{lang}-warmup.log"
+        code, output, seconds = run(
+            [str(engine), "--headless", "--path", str(workspace), "--import", "--quit-after", "120"],
+            warm, env=env, timeout=120)
+        item = result[lang] = {"warmup_exit": code, "warmup_seconds": seconds,
+                              "warmup_diagnostics": dev.engine_diagnostic_lines(output), "warmup_log": warm.name}
+        if code or item["warmup_diagnostics"]:
+            return result
+        addon = workspace / f"addons/{name}_probe"
+        addon.mkdir(parents=True)
+        (addon / "probe.gd").write_text(probe.replace("@SCRIPT@", f"res://scripts/{script}"))
+        (addon / "plugin.cfg").write_text(f'[plugin]\nname="{name} reference"\nscript="probe.gd"\n')
+        with (workspace / "project.godot").open("a") as settings:
+            settings.write(f'\n[editor_plugins]\nenabled=PackedStringArray("res://addons/{name}_probe/plugin.cfg")\n')
+        events = workspace / "callbacks.log"
+        log = LOGS / f"csharp-reference-{name}-{lang}.log"
+        code, output, seconds = run(
+            [str(engine), "--headless", "--editor", "--path", str(workspace), "--max-fps", "60", "--quit-after", "2100"],
+            log, env=dict(env, GODOT_KOTLIN_PIPELINE_LOG=str(events)), timeout=55)
+        item.update(exit=code, seconds=seconds, trace=prefixed(output, f"CSHARP_{name.upper()}"),
+                    diagnostics=dev.export_log_errors(output), log=log.name,
+                    callbacks=events.read_text() if events.is_file() else "")
+        if lang == "kotlin":
+            item["cleanup"] = kotlin_instance_cleanup(output)
+    return result
+
+
+def record_editor_artifacts(result, name, pattern):
+    for lang in ("csharp", "kotlin"):
+        if "exit" not in result.get(lang, {}):
+            continue
+        files = sorted((WORK / f"{name}-{lang}").glob(pattern))
+        result[lang]["artifacts"] = [{"name": file.name, "size": file.stat().st_size, "sha256": sha256(file)}
+                                    for file in files]
+
+
+def compare_editor_translation(binary, project, env, dev):
+    """Compare actual POT generation, including two registrations and the disabled, empty, and drop cases."""
+    def prepare(workspace):
+        i18n = workspace / "i18n"
+        i18n.mkdir()
+        (i18n / "strings.ktr").write_text("")
+        (i18n / "source.gd").write_text('extends Node\n\nfunc _ready():\n\tprint(tr("from-gdscript"))\n')
+
+    scripts = {"csharp": "TranslationTemplateParser.cs", "kotlin": "kotlin_translation_parser.kt"}
+    result = run_editor_asset_workflow(binary, project, env, dev, "translation", scripts, prepare)
+    record_editor_artifacts(result, "translation", "i18n/template_*.pot")
+    if not all("artifacts" in result.get(lang, {}) for lang in scripts):
+        return result
+    for lang in scripts:
+        i18n = WORK / f"translation-{lang}" / "i18n"
+        result[lang]["template_bodies"] = {
+            item["name"]: (i18n / item["name"]).read_text().partition("\n\n")[2]
+            for item in result[lang]["artifacts"]}
+    expected = ["ERROR: Cannot parse file 'res://i18n/strings.ktr': unrecognized file extension. Skipping.",
+                "WARNING: No translatable strings found."]
+    cleanup = dict(EXPECTED_KOTLIN_CLEANUP, instance_create="4", instance_free="4")
+    result["passed"] = (
+        result["kotlin"]["cleanup"] == cleanup
+        and result["csharp"]["template_bodies"] == result["kotlin"]["template_bodies"]
+        and all(result[lang]["exit"] == 0 and result[lang]["diagnostics"] == expected
+                and result[lang]["trace"] == TRANSLATION_EDITOR_TRACE
+                and set(result[lang]["template_bodies"]) == {"template_empty.pot", "template_off.pot",
+                                                             "template_on0.pot", "template_on1.pot"}
+                for lang in scripts))
+    return result
+
+
+CONVERTER_EDITOR_TRACE = [
+    f"CSHARP_CONVERTER round={round} offered=true converted=true input_unchanged=true callbacks=true"
+    " refused=true cleaned=true persisted=true disabled=true"
+    for round in range(2)
+] + ["CSHARP_CONVERTER_RESULT failures=0"]
+
+
+def compare_editor_converter(binary, project, env, dev):
+    """Exercise the Inspector's own conversion menu and reload both saved spheres."""
+    def prepare(workspace):
+        folder = workspace / "convert"
+        folder.mkdir()
+        (folder / "convert_scene.tscn").write_text(dev.CONVERT_SAMPLE)
+
+    scripts = {"csharp": "ShapeConverter.cs", "kotlin": "kotlin_resource_converter.kt"}
+    result = run_editor_asset_workflow(binary, project, env, dev, "converter", scripts, prepare)
+    record_editor_artifacts(result, "converter", "convert/converted_*.tres")
+    if not all("artifacts" in result.get(lang, {}) for lang in scripts):
+        return result
+    cleanup = dict(EXPECTED_KOTLIN_CLEANUP, instance_create="2", instance_free="2")
+    result["passed"] = result["kotlin"]["cleanup"] == cleanup and all(
+        result[lang]["exit"] == 0 and not result[lang]["diagnostics"] and result[lang]["trace"] == CONVERTER_EDITOR_TRACE
+        and [item["name"] for item in result[lang]["artifacts"]] == ["converted_0.tres", "converted_1.tres"]
+        for lang in scripts)
+    return result
+
+
 def compare_editor_warnings(binary, project, env, dev):
     kotlin = WORK / "editor-kotlin-project"
     if kotlin.exists():
@@ -913,10 +1036,16 @@ def main():
     postimport_report = compare_editor_postimport(binary, project, env, dev)
     report["editor_scene_postimport"] = postimport_report
     print(f"editor_scene_postimport: {'passed' if postimport_report['passed'] else 'FAILED'}")
+    translation_report = compare_editor_translation(binary, project, env, dev)
+    report["editor_translation"] = translation_report
+    print(f"editor_translation: {'passed' if translation_report['passed'] else 'FAILED'}")
+    converter_report = compare_editor_converter(binary, project, env, dev)
+    report["editor_resource_converter"] = converter_report
+    print(f"editor_resource_converter: {'passed' if converter_report['passed'] else 'FAILED'}")
     editor_report = compare_editor_warnings(binary, project, env, dev)
     report["editor_configuration_warning"] = editor_report
     print(f"editor_configuration_warning: {'passed' if editor_report['passed'] else 'FAILED'}")
-    report["passed"] = postimport_report["passed"] and editor_report["passed"] and mixed_report["passed"] and importer_report["passed"] and all(p["csharp_passed"] and p["kotlin_passed"] and p["comparison_passed"] for p in probes) and \
+    report["passed"] = converter_report["passed"] and translation_report["passed"] and postimport_report["passed"] and editor_report["passed"] and mixed_report["passed"] and importer_report["passed"] and all(p["csharp_passed"] and p["kotlin_passed"] and p["comparison_passed"] for p in probes) and \
         all(s["exit"] == 0 for s in steps)
     save_report(report)
     for p in probes:

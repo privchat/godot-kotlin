@@ -8890,6 +8890,11 @@ def verify_editor_scene_importer():
           "whole and repaired; silent once disabled; refused shapes refused directly")
 
 
+CONVERT_SAMPLE = (
+    '[gd_scene load_steps=2 format=3]\n\n[sub_resource type="BoxShape3D" id="box"]\nsize = Vector3(2, 1, 1)\n\n'
+    '[node name="ConvertRoot" type="Node3D"]\n\n[node name="Shape" type="CollisionShape3D" parent="."]\nshape = SubResource("box")\n')
+
+
 def verify_editor_converter():
     """P5-189: the Kotlin EditorResourceConversionPlugin through the standard addon entry, by the Inspector's own menu.
 
@@ -8902,9 +8907,7 @@ def verify_editor_converter():
     try:
         _addon(copy, "kotlin_converter_plugin", "kotlin_converter_host.kt", "P5-189")
         (copy / "convert").mkdir()
-        (copy / "convert" / "convert_scene.tscn").write_text(
-            '[gd_scene load_steps=2 format=3]\n\n[sub_resource type="BoxShape3D" id="box"]\nsize = Vector3(2, 1, 1)\n\n'
-            '[node name="ConvertRoot" type="Node3D"]\n\n[node name="Shape" type="CollisionShape3D" parent="."]\nshape = SubResource("box")\n')
+        (copy / "convert" / "convert_scene.tscn").write_text(CONVERT_SAMPLE)
         log_file = work / "convert.log"
         out = _run_isolated_editor(copy, "kconvert", "editor-converter.log", dict(os.environ, GODOT_KOTLIN_PIPELINE_LOG=str(log_file)),
                                    "EDITOR_CONVERT_RESULT")
