@@ -32,6 +32,30 @@ CodeEdit 切换活动标签后取消旧编译请求，未保存 Kotlin 标签无
 
 官方 beta3 复验超预算跳转中的未保存标签页依赖，缺失依赖拒绝，完整依赖及无关标签页保持正确坐标。[实跑证据](../logs/development/beta3-dirty-dependency-index/README.md)
 
+官方 beta3 无头编辑器验证了普通文本标签页与未保存 Kotlin 标签页并存时的跳转，覆盖两种标签顺序和预算拒绝。[证据](../logs/development/beta3-overlay-pairing/README.md)
+
+官方 beta3 对照覆盖 `SkeletonModifier3D` 的新旧处理回调、骨架切换和名称校验。[共用场景与负例](../logs/development/beta3-skeleton-modifier-reference/README.md)
+
+官方 beta3 本地调试器对照补齐了 `EngineProfiler` 的启停、添加帧、计时与注销。[共同场景](../logs/development/beta3-custom-engine-profiler/README.md)
+
+官方 beta3 调试器验证复合短路条件保护的整数除数，核对更新后的续行局部变量和保守边界。[24 个断点](../logs/development/beta3-compound-divisor-debugger/README.md)
+
+官方 beta3 CodeEdit 覆盖了保留标签页时移动脚本路径，旧请求正确失效。[正反对照](../logs/development/beta3-relocated-editor-navigation/README.md)
+
+官方 beta3 原生 Git 面板覆盖子模块指针撤销暂存及拒绝边界。[原生面板实跑](../logs/development/beta3-gitlink-unstage/README.md)
+
+官方 beta3 实测 `SkeletonModification2D` 的初始化和执行回调能修改实际骨骼，栈停用与替换得到同样结果。[官方 C# 对照](../logs/development/beta3-skeleton-modification-2d-reference/README.md)
+
+官方 beta3 实测异步导航时同长度改写本地依赖，旧答案被拒绝。[实际 CodeEdit](../logs/development/beta3-navigation-dependency-fingerprints/README.md)
+
+官方 beta3 原生 Git 面板支持暂存已有子模块的指针更新。[实跑](../logs/development/beta3-gitlink-stage/README.md)
+
+官方 beta3 对照补齐 Label 的自定义结构化文字回调和实际字形位置。[字形排序](../logs/development/beta3-label-bidi-reference/README.md)
+
+官方 beta3 用真实调试器验证普通星投影类型判断后的续行局部变量。覆盖集合与字典、复合类型分支、短路条件和有副作用的保守边界。[18 个断点](../logs/development/beta3-star-type-debugger/README.md)
+
+官方 beta3 验证严格有符号整数键字典。脚本方法和导出属性保留两端边界与相邻大键，Inspector 支持非空整数和引擎枚举值的精确编辑。[实测证据](../logs/development/beta3-exact-nonnull-int64-map/README.md)
+
 - 目标引擎：Godot 4.8-beta3（固定，官方编辑器 `tools/Godot.app`，引擎提交 `c51ff06e8`，引擎源码 `../godot`）。
 - 参考基线：Godot .NET (C#) 语言集成。C# 是参考，不是上限：本项目可以要求更高，也不把 C# 的限制自动当作豁免。
 - 范围：Godot 的引擎语言集成与开发/发布工作流，**不是**移植 .NET 生态（NuGet、LINQ、ASP.NET 不在矩阵内）。

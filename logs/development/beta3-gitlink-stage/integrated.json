@@ -1,0 +1,75 @@
+{
+  "embedded": {
+    "exit": 0,
+    "visible": true,
+    "staged": true,
+    "nested_files_unchanged": true,
+    "sibling_index_unchanged": true,
+    "index_before_sha256": "54b8e697e76e86179fd94aaf86d66ab20245f97a6417046d5fa7625579f6cd80",
+    "index_after_sha256": "9182c4e9814a4b46485512ec940c4e2ce670ba9602cb6bc66dc94eb6a708b085",
+    "witness": [
+      "VCS_GITLINK_STAGE visible=true preview=true requested=true"
+    ]
+  },
+  "managed": {
+    "exit": 0,
+    "visible": true,
+    "staged": true,
+    "nested_files_unchanged": true,
+    "sibling_index_unchanged": true,
+    "index_before_sha256": "f996b993fcec78ad0b970d58d965daa9d7cec7a6e7b53c9863f084a21a31b337",
+    "index_after_sha256": "f202f3282a40b6899d7ea6d0d3fe561d1d6b6ee8839cee517c4c99d412534719",
+    "witness": [
+      "VCS_GITLINK_STAGE visible=true preview=true requested=true"
+    ]
+  },
+  "dirty-only": {
+    "exit": 0,
+    "visible": false,
+    "staged": false,
+    "nested_files_unchanged": true,
+    "sibling_index_unchanged": true,
+    "index_before_sha256": "db282b54c932565fa008b442e7fb4de874f442a2d2ea89030f0da408ffeeb009",
+    "index_after_sha256": "db282b54c932565fa008b442e7fb4de874f442a2d2ea89030f0da408ffeeb009",
+    "witness": [
+      "VCS_GITLINK_STAGE visible=false preview=false requested=false"
+    ]
+  },
+  "no-grant": {
+    "exit": 0,
+    "visible": false,
+    "staged": false,
+    "nested_files_unchanged": true,
+    "sibling_index_unchanged": true,
+    "index_before_sha256": "ab87e41dc39c11cfe7b50e4b2630837a4a9d4147d6d7803c75f9586bfc4ddb32",
+    "index_after_sha256": "ab87e41dc39c11cfe7b50e4b2630837a4a9d4147d6d7803c75f9586bfc4ddb32",
+    "witness": [
+      "VCS_GITLINK_STAGE visible=false preview=false requested=false"
+    ]
+  },
+  "index-lock": {
+    "exit": 0,
+    "visible": true,
+    "staged": false,
+    "nested_files_unchanged": true,
+    "sibling_index_unchanged": true,
+    "index_before_sha256": "398b4e8d5bfd2edd8bdfd82e355e4f0d3c41c66730440b0dd8a0e300ae744ce8",
+    "index_after_sha256": "398b4e8d5bfd2edd8bdfd82e355e4f0d3c41c66730440b0dd8a0e300ae744ce8",
+    "witness": [
+      "[godot-kotlin] KotlinGitStatus refused stage: local write grant or Git preconditions failed",
+      "VCS_GITLINK_STAGE visible=true preview=true requested=true"
+    ]
+  },
+  "outside-admin": {
+    "exit": 0,
+    "visible": false,
+    "staged": false,
+    "nested_files_unchanged": true,
+    "sibling_index_unchanged": true,
+    "index_before_sha256": "a9e895ccbae53fece3e67322270694723feb59ccdab201ba9706ca234cd12b33",
+    "index_after_sha256": "a9e895ccbae53fece3e67322270694723feb59ccdab201ba9706ca234cd12b33",
+    "witness": [
+      "VCS_GITLINK_STAGE visible=false preview=false requested=false"
+    ]
+  }
+}

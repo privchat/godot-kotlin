@@ -1,0 +1,33 @@
+{
+  "passed": true,
+  "variants": [
+    {
+      "language": "csharp",
+      "exit": 1,
+      "trace": [
+        "SKELETON_2D_REFERENCE_SETUP called=true stack=true",
+        "SKELETON_2D_REFERENCE_PROCESS physics_skipped=true delta=true bone_applied=false",
+        "SKELETON_2D_REFERENCE_DISABLED no_callback=true bone_restored=true",
+        "SKELETON_2D_REFERENCE_REPLACED old_detached=true new_callback=true bone_applied=true",
+        "SKELETON_2D_REFERENCE_REMOVED no_callback=true bone_restored=true",
+        "SKELETON_2D_REFERENCE_RESULT failures=1"
+      ],
+      "diagnostics": [],
+      "seconds": 0.4
+    },
+    {
+      "language": "kotlin",
+      "exit": 1,
+      "trace": [
+        "SKELETON_2D_REFERENCE_SETUP called=true stack=true",
+        "SKELETON_2D_REFERENCE_PROCESS physics_skipped=true delta=true bone_applied=false",
+        "SKELETON_2D_REFERENCE_DISABLED no_callback=true bone_restored=true",
+        "SKELETON_2D_REFERENCE_REPLACED old_detached=true new_callback=true bone_applied=true",
+        "SKELETON_2D_REFERENCE_REMOVED no_callback=true bone_restored=true",
+        "SKELETON_2D_REFERENCE_RESULT failures=1"
+      ],
+      "diagnostics": [],
+      "seconds": 0.3
+    }
+  ]
+}

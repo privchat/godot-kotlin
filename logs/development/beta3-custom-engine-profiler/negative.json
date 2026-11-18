@@ -1,0 +1,57 @@
+{
+  "passed": true,
+  "variants": [
+    {
+      "language": "csharp",
+      "case": "no-debugger",
+      "exit": 1,
+      "trace": [
+        "ENGINE_PROFILER_REFERENCE_RESULT failures=1"
+      ],
+      "diagnostics": [],
+      "passed": true,
+      "seconds": 0.2
+    },
+    {
+      "language": "csharp",
+      "case": "wrong-payload",
+      "exit": 1,
+      "trace": [
+        "ENGINE_PROFILER_REFERENCE_DIAGNOSTIC before=[0, 0, 0, 1, 0, 0, 0] enabled=[1, 1, 3, 1, 1, 0, 0] disabled=[2, 1, 3, 1, 1, 0, 1] final=[2, 1, 3, 1, 1, 0, 1]",
+        "ENGINE_PROFILER_REFERENCE_ROUND round=0 registered=true active=true payload=false dispatch=true timing=true frozen=true removed=true",
+        "ENGINE_PROFILER_REFERENCE_DIAGNOSTIC before=[0, 0, 0, 1, 0, 0, 0] enabled=[1, 1, 4, 1, 1, 0, 0] disabled=[2, 1, 4, 1, 1, 0, 1] final=[2, 1, 4, 1, 1, 0, 1]",
+        "ENGINE_PROFILER_REFERENCE_ROUND round=1 registered=true active=true payload=false dispatch=true timing=true frozen=true removed=true",
+        "ENGINE_PROFILER_REFERENCE_RESULT failures=2"
+      ],
+      "diagnostics": [],
+      "passed": true,
+      "seconds": 0.3
+    },
+    {
+      "language": "kotlin",
+      "case": "no-debugger",
+      "exit": 1,
+      "trace": [
+        "ENGINE_PROFILER_REFERENCE_RESULT failures=1"
+      ],
+      "diagnostics": [],
+      "passed": true,
+      "seconds": 0.2
+    },
+    {
+      "language": "kotlin",
+      "case": "wrong-payload",
+      "exit": 1,
+      "trace": [
+        "ENGINE_PROFILER_REFERENCE_DIAGNOSTIC before=[0, 0, 0, 1, 0, 0, 0] enabled=[1, 1, 3, 1, 1, 0, 0] disabled=[2, 1, 3, 1, 1, 0, 1] final=[2, 1, 3, 1, 1, 0, 1]",
+        "ENGINE_PROFILER_REFERENCE_ROUND round=0 registered=true active=true payload=false dispatch=true timing=true frozen=true removed=true",
+        "ENGINE_PROFILER_REFERENCE_DIAGNOSTIC before=[0, 0, 0, 1, 0, 0, 0] enabled=[1, 1, 4, 1, 1, 0, 0] disabled=[2, 1, 4, 1, 1, 0, 1] final=[2, 1, 4, 1, 1, 0, 1]",
+        "ENGINE_PROFILER_REFERENCE_ROUND round=1 registered=true active=true payload=false dispatch=true timing=true frozen=true removed=true",
+        "ENGINE_PROFILER_REFERENCE_RESULT failures=2"
+      ],
+      "diagnostics": [],
+      "passed": true,
+      "seconds": 0.3
+    }
+  ]
+}

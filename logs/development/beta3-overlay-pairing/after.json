@@ -1,0 +1,115 @@
+{
+  "cases": [
+    {
+      "case": "overlay-count-within",
+      "expected": {
+        "actual": "tab",
+        "location": "res://scripts/chain_middle.kt",
+        "declaration": "fun reviewPick(x: Int) = 295",
+        "line": 25
+      },
+      "disk_sources_unchanged": true,
+      "log": "editor-overlay-count-within.log",
+      "sha256": "a96193c1cb1ddc613b0a33d15a3b26d8d4b16ab68755af78d66032e84e147547",
+      "witness": [
+        "KOTLIN_OVERLAY_BOUNDARY case=overlay-count-within dirty=8 active_chars=140 primary_overlay_chars=1086"
+      ]
+    },
+    {
+      "case": "overlay-count-over",
+      "expected": {
+        "actual": "refused",
+        "location": "-",
+        "declaration": "-",
+        "line": 0
+      },
+      "disk_sources_unchanged": true,
+      "log": "editor-overlay-count-over.log",
+      "sha256": "f190fdf4650ce2c3344fe30497b124dfe63a04ed793eb1bac4ba6ba127d26a26",
+      "witness": [
+        "KOTLIN_OVERLAY_BOUNDARY case=overlay-count-over dirty=9 active_chars=140 primary_overlay_chars=1086"
+      ]
+    },
+    {
+      "case": "overlay-size-within",
+      "expected": {
+        "actual": "tab",
+        "location": "res://scripts/chain_middle.kt",
+        "declaration": "fun reviewPick(x: Int) = 295",
+        "line": 25
+      },
+      "disk_sources_unchanged": true,
+      "log": "editor-overlay-size-within.log",
+      "sha256": "5b3ca0e34427cff5259be47b9d01579f87f974c2fa5dffcd11e896978509054d",
+      "witness": [
+        "KOTLIN_OVERLAY_BOUNDARY case=overlay-size-within dirty=1 active_chars=140 primary_overlay_chars=255860"
+      ]
+    },
+    {
+      "case": "overlay-size-over",
+      "expected": {
+        "actual": "refused",
+        "location": "-",
+        "declaration": "-",
+        "line": 0
+      },
+      "disk_sources_unchanged": true,
+      "log": "editor-overlay-size-over.log",
+      "sha256": "382eafa3b6cae68017be51c1664eecd53a59242048142b18101c9921265fee37",
+      "witness": [
+        "KOTLIN_OVERLAY_BOUNDARY case=overlay-size-over dirty=1 active_chars=140 primary_overlay_chars=255861"
+      ]
+    },
+    {
+      "case": "overlay-marker",
+      "expected": {
+        "actual": "refused",
+        "location": "-",
+        "declaration": "-",
+        "line": 0
+      },
+      "disk_sources_unchanged": true,
+      "log": "editor-overlay-marker.log",
+      "sha256": "4a25442f4761ad5b02dfe53bb0debbcb1758bd9f11ad1cf1691dd253db785d3a",
+      "witness": [
+        "KOTLIN_OVERLAY_BOUNDARY case=overlay-marker dirty=1 active_chars=140 primary_overlay_chars=1124"
+      ]
+    },
+    {
+      "case": "overlay-unpaired",
+      "expected": {
+        "actual": "tab",
+        "location": "res://scripts/chain_middle.kt",
+        "declaration": "fun reviewPick(x: Int) = 295",
+        "line": 25
+      },
+      "disk_sources_unchanged": true,
+      "log": "editor-overlay-unpaired.log",
+      "sha256": "5df9f6fcc4c6ebf4fa4df2836aef95ae06cd746847888144b9df42d29e268be6",
+      "witness": [
+        "KOTLIN_OVERLAY_BOUNDARY case=overlay-unpaired scripts=2 editors=3 dirty=true text_before_target=false"
+      ]
+    },
+    {
+      "case": "overlay-text-before-dirty",
+      "expected": {
+        "actual": "tab",
+        "location": "res://scripts/chain_middle.kt",
+        "declaration": "fun reviewPick(x: Int) = 295",
+        "line": 25
+      },
+      "disk_sources_unchanged": true,
+      "log": "editor-overlay-text-before-dirty.log",
+      "sha256": "7535dab8b09f5619388283333e1a2da4a28f38b50a9429155290f216c7d61f21",
+      "witness": [
+        "KOTLIN_OVERLAY_BOUNDARY case=overlay-text-before-dirty scripts=2 editors=3 dirty=true text_before_target=true"
+      ]
+    }
+  ],
+  "failures": [],
+  "passed": true,
+  "headless": true,
+  "source_commit": "18d7a8858a7fd05602aa125eed69cccd79c9d8ab",
+  "engine_version": "4.8.beta3.official.c51ff06e8",
+  "library_sha256": "03f932799e1d748b31f6df5d13581e03995a25b980858bd6684a85e9ca25459d"
+}

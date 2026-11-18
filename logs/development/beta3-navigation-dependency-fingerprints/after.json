@@ -1,0 +1,61 @@
+{
+  "passed": true,
+  "headless": true,
+  "records": [
+    {
+      "case": "dependency-static",
+      "passed": true,
+      "log": "editor-async-navigation-dependency-static.log",
+      "compiler_answer": {
+        "exit": 0,
+        "answer_bytes": 619,
+        "sha256": "82a285c66b4b272a19ad32cc3e622a3cf0d46a70906475d3ab230d07b4ec19d0",
+        "has_source": true,
+        "has_dependency_guard": true
+      },
+      "indexed_source_restored": true,
+      "sha256": "e9f7c3b08b38264c9422503ef8b1851d6b524a5c2fb4716c8f635bed7343985a",
+      "witness": [
+        "KOTLIN_ASYNC_NAVIGATION case=dependency-static gate_ready=true selected=true source_cancelled=false readonly=true unchanged=true line=2"
+      ]
+    },
+    {
+      "case": "dependency-replace",
+      "passed": true,
+      "log": "editor-async-navigation-dependency-replace.log",
+      "compiler_answer": {
+        "exit": 0,
+        "answer_bytes": 619,
+        "sha256": "82a285c66b4b272a19ad32cc3e622a3cf0d46a70906475d3ab230d07b4ec19d0",
+        "has_source": true,
+        "has_dependency_guard": true
+      },
+      "indexed_source_restored": true,
+      "sha256": "e31b569c245c303c5a9e8679827c7811e3389655c166efbd3e047bff5786e693",
+      "witness": [
+        "KOTLIN_ASYNC_NAVIGATION case=dependency-replace gate_ready=true selected=false source_cancelled=false readonly=true unchanged=true line=0"
+      ]
+    },
+    {
+      "case": "repath-tab",
+      "passed": true,
+      "log": "editor-async-navigation-repath-tab.log",
+      "compiler_answer": {
+        "exit": 0,
+        "answer_bytes": 451,
+        "sha256": "0bd0cc7dc3f87bd41171cc304f2ebc72edaf2774f8804c37827def748c76f078",
+        "has_source": true,
+        "has_dependency_guard": false
+      },
+      "indexed_source_restored": true,
+      "sha256": "d807a8c4512a7ec61570a9a520a6bbc4375650b71221b0af1dc51fb0fe400287",
+      "witness": [
+        "KOTLIN_ASYNC_NAVIGATION_REPATH same_widget=true path=res://scripts/nav_async_relocated.kt",
+        "KOTLIN_ASYNC_NAVIGATION case=repath-tab gate_ready=true selected=false source_cancelled=false readonly=true unchanged=true line=0"
+      ]
+    }
+  ],
+  "failures": [],
+  "engine_version": "4.8.beta3.official.c51ff06e8",
+  "native_library_sha256": "1f9548e1201c58fdce47083dd77d9f9d27e0c3fc72a88380ab968995c7e96bac"
+}

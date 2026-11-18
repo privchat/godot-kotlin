@@ -1,0 +1,25 @@
+{
+  "cases": [
+    {
+      "case": "overlay-unpaired",
+      "expected": {
+        "actual": "refused",
+        "location": "-",
+        "declaration": "-",
+        "line": 0
+      },
+      "disk_sources_unchanged": true,
+      "log": "editor-overlay-unpaired.log",
+      "sha256": "6918e320e49da79d75f2eaf521d4c9219834be3df965f89335fe1d6340384413",
+      "witness": [
+        "KOTLIN_OVERLAY_BOUNDARY case=overlay-unpaired scripts=2 editors=3 dirty=true"
+      ]
+    }
+  ],
+  "failures": [],
+  "passed": true,
+  "headless": true,
+  "source_commit": "c801e51969bf1d44cc3bb839e92082929221a9ca",
+  "engine_version": "4.8.beta3.official.c51ff06e8",
+  "library_sha256": "b4dce0388e4d2e10f65bf7fb46f44b56bbfcfcf66ca49ea28f3284be56bd60ac"
+}

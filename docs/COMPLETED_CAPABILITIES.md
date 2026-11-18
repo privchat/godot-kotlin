@@ -21,6 +21,54 @@
 
 ## 近期交付批次
 
+### 官方 beta3 非空整数键字典
+
+- **精确字典和 Inspector**。方法可读写严格的有符号整数键值字典，非空整数和枚举属性支持全精度编辑、拒绝、存档重载与清理。[实跑和回归](../logs/development/beta3-exact-nonnull-int64-map/README.md)
+
+### 官方 beta3 星投影类型判断后的局部变量
+
+- **续行局部变量**。普通星投影类型分支和短路条件的 12 个正例读到更新后的值，6 个含副作用的对照保持快照和调用顺序。[实跑证据](../logs/development/beta3-star-type-debugger/README.md)
+
+### 官方 beta3 Label 自定义文字分段
+
+- **结构化文字**。实际 Label 修改字形位置，支持选项和类型化范围，移除脚本恢复默认排版。Kotlin 与 C# 七条记录一致。[官方实跑](../logs/development/beta3-label-bidi-reference/README.md)
+
+### 官方 beta3 子模块指针暂存
+
+- **VCS 面板**。实际面板显示已检出子模块指针变化并写入精确索引项，验证普通和受管理的子模块以及四个边界。[验收记录](../logs/development/beta3-gitlink-stage/README.md)
+
+### 官方 beta3 导航依赖内容校验
+
+- **异步重载定位**。目标文件不变但参与编译的本地依赖被同长度改写时，拒绝复用旧答案。正常跳转和预算拒绝均经真实 CodeEdit 复验。[十二组时序与二十组索引对照](../logs/development/beta3-navigation-dependency-fingerprints/README.md)
+
+### 官方 beta3 的 2D 骨骼修改栈
+
+- **骨骼修改器**。共同场景验证栈参数、处理模式、delta、骨骼写入、停用及替换后恢复，Kotlin 和 C# 六条记录一致。[官方引擎实跑](../logs/development/beta3-skeleton-modification-2d-reference/README.md)
+
+### 官方 beta3 Git 子模块撤销暂存
+
+- **VCS 面板**。可对单个 Git 子模块指针撤销新增、更新或删除的暂存。实际面板验证授权、索引锁、嵌套仓库及其他暂存项保留。[实跑与日志](../logs/development/beta3-gitlink-unstage/README.md)
+
+### 官方 beta3 资源改路径后的异步导航
+
+- **异步结果归属**。接收编译答案前核对 CodeEdit、脚本实例和资源路径。原标签页留存时移动脚本路径仍拒绝打开旧答案，稳定路径继续正确跳转。[头对头复验](../logs/development/beta3-relocated-editor-navigation/README.md)
+
+### 官方 beta3 复合条件保护的除数断点
+
+- **续行局部变量**。真实调试器验证真 AND 与假 OR 中的非零证明，12 个正例读到更新后的值，12 个保守对照保持快照和副作用顺序。[退出码和快照](../logs/development/beta3-compound-divisor-debugger/README.md)
+
+### 官方 beta3 自定义性能分析器
+
+- **本地调试器精确启停**。真实帧回调验证启停、场景数据、注销和同名重复注册。Kotlin 和官方 C# 三条记录一致。[官方引擎实跑](../logs/development/beta3-custom-engine-profiler/README.md)
+
+### 官方 beta3 骨骼修改器
+
+- **动画回调与生命周期**。同一场景验证新旧骨骼修改器回调的顺序、累计 delta、可空骨架参数、临时姿势恢复、信号和释放。Kotlin 与 C# 八条记录一致。[官方引擎实跑](../logs/development/beta3-skeleton-modifier-reference/README.md)
+
+### 官方 beta3 脚本与普通文本标签页
+
+- **未保存标签页导航**。打开 JSON 时仍可跳到未保存 Kotlin 标签页的实际重载。验收覆盖 JSON 在目标标签页之前及之后、原缓冲区与磁盘保留、标签页数及字符预算边界。[实跑和回归](../logs/development/beta3-overlay-pairing/README.md)
+
 ### 官方 beta3 未保存标签页与磁盘依赖
 
 - **跨标签页跳转**。在 773 文件的真实 CodeEdit 项目验证，正在解析的未保存声明缺少磁盘依赖时拒绝跳转。完整依赖及未参与解析的标签页不影响合法 Int 重载的只读定位。[实跑和回归](../logs/development/beta3-dirty-dependency-index/README.md)

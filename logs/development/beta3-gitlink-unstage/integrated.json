@@ -1,0 +1,68 @@
+{
+  "tested_commit": "3e57b4d1533bfbe4f93887a28f7c9b5cec40bc27",
+  "engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+  "gitlink_unstage": {
+    "unborn": {
+      "exit": 0,
+      "refused": false,
+      "nested_files_unchanged": true,
+      "sibling_index_unchanged": true,
+      "head_unchanged": true,
+      "index_before_sha256": "da9e271c5e6431fb86f07a2397b8e05b761478890ce5acd01491cad4f1dc7fac",
+      "index_after_sha256": "58aeb860e89ed7a78ff1d55d02630ed53fca656fb8b2dc0b3b8a52229bc0c17a",
+      "witness": [
+        "VCS_UNBORN_UNSTAGE mode=single requested=true"
+      ]
+    },
+    "update": {
+      "exit": 0,
+      "refused": false,
+      "nested_files_unchanged": true,
+      "sibling_index_unchanged": true,
+      "head_unchanged": true,
+      "index_before_sha256": "29c53c7492e246cc833667cd6da3e69e3cee7706f1c69a5d0389aa4e0f7391b7",
+      "index_after_sha256": "7dd3a622ca7fa8136cb51af3a26fb8cc397e4ed4d5450f5c73ce56c87cc7a1dd",
+      "witness": [
+        "VCS_UNBORN_UNSTAGE mode=single requested=true"
+      ]
+    },
+    "delete": {
+      "exit": 0,
+      "refused": false,
+      "nested_files_unchanged": true,
+      "sibling_index_unchanged": true,
+      "head_unchanged": true,
+      "index_before_sha256": "a2c84f2837b61d6bce1621093ce382ad6d6bfb7dba2ca473a825f16421fcd7f0",
+      "index_after_sha256": "b96315bc4c7e4948a1c8f877c54dc736cc712f3f30290296c064ba5638278023",
+      "witness": [
+        "VCS_UNBORN_UNSTAGE mode=single requested=true"
+      ]
+    },
+    "no-grant": {
+      "exit": 0,
+      "refused": true,
+      "nested_files_unchanged": true,
+      "sibling_index_unchanged": true,
+      "head_unchanged": true,
+      "index_before_sha256": "61f75570580cb545d6a238927958caf0db70757540f1b2aa2ea080fc8a0d32bc",
+      "index_after_sha256": "61f75570580cb545d6a238927958caf0db70757540f1b2aa2ea080fc8a0d32bc",
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus refused unstage: local write grant or Git preconditions failed",
+        "VCS_UNBORN_UNSTAGE mode=single requested=true"
+      ]
+    },
+    "index-lock": {
+      "exit": 0,
+      "refused": true,
+      "nested_files_unchanged": true,
+      "sibling_index_unchanged": true,
+      "head_unchanged": true,
+      "index_before_sha256": "09814a9f7d3e3f2237e84154f6df470edcbd43d2abb4eb5d85284d4e02589a3d",
+      "index_after_sha256": "09814a9f7d3e3f2237e84154f6df470edcbd43d2abb4eb5d85284d4e02589a3d",
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus refused unstage: local write grant or Git preconditions failed",
+        "VCS_UNBORN_UNSTAGE mode=single requested=true"
+      ]
+    }
+  }
+}

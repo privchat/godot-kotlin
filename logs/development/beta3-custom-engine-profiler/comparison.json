@@ -1,0 +1,46 @@
+{
+  "tested_commit": "3e57b4d1533bfbe4f93887a28f7c9b5cec40bc27",
+  "engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+  "official_mono": {
+    "codesign_verify_exit": 0,
+    "authority": [
+      "Developer ID Application: Prehensile Tales B.V. (6K46PWY5DM)",
+      "Developer ID Certification Authority",
+      "Apple Root CA"
+    ],
+    "team": "6K46PWY5DM",
+    "version": "4.8.beta3.mono.official.c51ff06e8",
+    "binary_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b"
+  },
+  "dotnet_sdk": {
+    "path": "/usr/local/share/dotnet/dotnet",
+    "version": "10.0.403"
+  },
+  "comparison": {
+    "scene": "engine_profiler_reference_probe",
+    "comparison_passed": true,
+    "unexpected_trace_difference": null,
+    "trace_results_passed": true,
+    "csharp_result_lines": [
+      "ENGINE_PROFILER_REFERENCE_RESULT failures=0"
+    ],
+    "kotlin_result_lines": [
+      "ENGINE_PROFILER_REFERENCE_RESULT failures=0"
+    ],
+    "csharp_exit": 0,
+    "csharp_seconds": 0.3,
+    "csharp_result": "ENGINE_PROFILER_REFERENCE_RESULT failures=0",
+    "csharp_passed": true,
+    "kotlin_error": null,
+    "kotlin_passed": true,
+    "same_lines": [
+      "ENGINE_PROFILER_REFERENCE_ROUND round=0 registered=true active=true payload=true dispatch=true timing=true frozen=true removed=true",
+      "ENGINE_PROFILER_REFERENCE_ROUND round=1 registered=true active=true payload=true dispatch=true timing=true frozen=true removed=true",
+      "ENGINE_PROFILER_REFERENCE_RESULT failures=0"
+    ],
+    "csharp_only_lines": [],
+    "kotlin_only_lines": [],
+    "csharp_engine_error_lines": [],
+    "csharp_log": "logs/development/csharp-reference-engine_profiler_reference_probe.log"
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "passed": true,
+  "variants": [
+    {
+      "language": "csharp",
+      "exit": 1,
+      "trace": [
+        "LABEL_BIDI_REFERENCE_BASE left_to_right=true",
+        "LABEL_BIDI_REFERENCE_CUSTOM callback=true left_to_right=true",
+        "LABEL_BIDI_REFERENCE_REORDERED options=true geometry=false",
+        "LABEL_BIDI_REFERENCE_DEFAULT no_callback=true geometry=true",
+        "LABEL_BIDI_REFERENCE_DETACHED no_script=true geometry=true",
+        "LABEL_BIDI_REFERENCE_FREED id_released=true",
+        "LABEL_BIDI_REFERENCE_RESULT failures=1"
+      ],
+      "diagnostics": [],
+      "seconds": 1.2
+    },
+    {
+      "language": "kotlin",
+      "exit": 1,
+      "trace": [
+        "LABEL_BIDI_REFERENCE_BASE left_to_right=true",
+        "LABEL_BIDI_REFERENCE_CUSTOM callback=true left_to_right=true",
+        "LABEL_BIDI_REFERENCE_REORDERED options=true geometry=false",
+        "LABEL_BIDI_REFERENCE_DEFAULT no_callback=true geometry=true",
+        "LABEL_BIDI_REFERENCE_DETACHED no_script=true geometry=true",
+        "LABEL_BIDI_REFERENCE_FREED id_released=true",
+        "LABEL_BIDI_REFERENCE_RESULT failures=1"
+      ],
+      "diagnostics": [],
+      "seconds": 1.1
+    }
+  ]
+}

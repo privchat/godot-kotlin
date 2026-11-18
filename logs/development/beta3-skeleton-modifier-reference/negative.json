@@ -1,0 +1,37 @@
+{
+  "passed": true,
+  "variants": [
+    {
+      "language": "csharp",
+      "exit": 1,
+      "trace": [
+        "SKELETON_REFERENCE_PARENT callback_order=true nullable_old=true validated=true",
+        "SKELETON_REFERENCE_FIRST_PASS zero_delta=true modern_only=true signals=true pose=false",
+        "SKELETON_REFERENCE_MANUAL accumulated=true consumed=true unwritten_signals=true",
+        "SKELETON_REFERENCE_REPARENT both_live=true same_rig=true nullable_new=true",
+        "SKELETON_REFERENCE_REMOVED id_freed=true no_callback=true",
+        "SKELETON_REFERENCE_LEGACY fallback=true poses=true",
+        "SKELETON_REFERENCE_LEGACY_REMOVED id_freed=true no_callback=true",
+        "SKELETON_REFERENCE_RESULT failures=1"
+      ],
+      "diagnostics": [],
+      "seconds": 0.3
+    },
+    {
+      "language": "kotlin",
+      "exit": 1,
+      "trace": [
+        "SKELETON_REFERENCE_PARENT callback_order=true nullable_old=true validated=true",
+        "SKELETON_REFERENCE_FIRST_PASS zero_delta=true modern_only=true signals=true pose=false",
+        "SKELETON_REFERENCE_MANUAL accumulated=true consumed=true unwritten_signals=true",
+        "SKELETON_REFERENCE_REPARENT both_live=true same_rig=true nullable_new=true",
+        "SKELETON_REFERENCE_REMOVED id_freed=true no_callback=true",
+        "SKELETON_REFERENCE_LEGACY fallback=true poses=true",
+        "SKELETON_REFERENCE_LEGACY_REMOVED id_freed=true no_callback=true",
+        "SKELETON_REFERENCE_RESULT failures=1"
+      ],
+      "diagnostics": [],
+      "seconds": 0.3
+    }
+  ]
+}

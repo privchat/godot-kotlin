@@ -1,0 +1,96 @@
+{
+  "tested": "9628b30688ff04a1360fc93086190acddbb2b2fe",
+  "passed": true,
+  "steps": [
+    {
+      "stage": "build",
+      "exit": 0,
+      "seconds": 2.8
+    },
+    {
+      "stage": "csharp_import",
+      "exit": 0,
+      "seconds": 3.2
+    },
+    {
+      "stage": "kotlin_import",
+      "exit": 0,
+      "seconds": 6.3
+    }
+  ],
+  "variants": [
+    {
+      "language": "csharp",
+      "exit": 0,
+      "seconds": 0.3,
+      "command": [
+        "/private/tmp/godot-kotlin-skeleton-reference.u41YCW/csharp/editor/Godot_mono.app/Contents/MacOS/Godot",
+        "--headless",
+        "--path",
+        "/private/tmp/godot-kotlin-skeleton-reference.u41YCW/csharp/project",
+        "--quit-after",
+        "600",
+        "res://scene/skeleton_modifier_reference_probe.tscn"
+      ],
+      "trace": [
+        "SKELETON_REFERENCE_PARENT callback_order=true nullable_old=true validated=true",
+        "SKELETON_REFERENCE_FIRST_PASS zero_delta=true modern_only=true signals=true pose=true",
+        "SKELETON_REFERENCE_MANUAL accumulated=true consumed=true unwritten_signals=true",
+        "SKELETON_REFERENCE_REPARENT both_live=true same_rig=true nullable_new=true",
+        "SKELETON_REFERENCE_REMOVED id_freed=true no_callback=true",
+        "SKELETON_REFERENCE_LEGACY fallback=true poses=true",
+        "SKELETON_REFERENCE_LEGACY_REMOVED id_freed=true no_callback=true",
+        "SKELETON_REFERENCE_RESULT failures=0"
+      ],
+      "diagnostics": []
+    },
+    {
+      "language": "kotlin",
+      "exit": 0,
+      "seconds": 0.2,
+      "command": [
+        "/private/tmp/godot-kotlin-skeleton-reference.u41YCW/repo/tools/Godot.app/Contents/MacOS/Godot",
+        "--headless",
+        "--path",
+        "/private/tmp/godot-kotlin-skeleton-reference.u41YCW/repo/test-project",
+        "--quit-after",
+        "600",
+        "res://scene/skeleton_modifier_reference_probe.tscn"
+      ],
+      "trace": [
+        "SKELETON_REFERENCE_PARENT callback_order=true nullable_old=true validated=true",
+        "SKELETON_REFERENCE_FIRST_PASS zero_delta=true modern_only=true signals=true pose=true",
+        "SKELETON_REFERENCE_MANUAL accumulated=true consumed=true unwritten_signals=true",
+        "SKELETON_REFERENCE_REPARENT both_live=true same_rig=true nullable_new=true",
+        "SKELETON_REFERENCE_REMOVED id_freed=true no_callback=true",
+        "SKELETON_REFERENCE_LEGACY fallback=true poses=true",
+        "SKELETON_REFERENCE_LEGACY_REMOVED id_freed=true no_callback=true",
+        "SKELETON_REFERENCE_RESULT failures=0"
+      ],
+      "diagnostics": []
+    }
+  ],
+  "editor": {
+    "codesign_verify_exit": 0,
+    "authority": [
+      "Developer ID Application: Prehensile Tales B.V. (6K46PWY5DM)",
+      "Developer ID Certification Authority",
+      "Apple Root CA"
+    ],
+    "team": "6K46PWY5DM",
+    "version": "4.8.beta3.mono.official.c51ff06e8",
+    "binary_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b"
+  },
+  "release": {
+    "asset": "Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "release": "https://github.com/godotengine/godot-builds/releases/tag/4.8-beta3",
+    "release_published_at": "2026-11-09T16:16:14Z",
+    "uploader": "GodotBuilder",
+    "published_size": 91690408,
+    "published_digest": "sha256:72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "local_size": 91690408,
+    "local_sha256": "72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "download_url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta3/Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "matches": true
+  }
+}

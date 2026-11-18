@@ -1,0 +1,28 @@
+{
+  "passed": false,
+  "headless": true,
+  "records": [
+    {
+      "case": "repath-tab",
+      "passed": false,
+      "log": "editor-async-navigation-repath-tab.log",
+      "compiler_answer": {
+        "exit": 0,
+        "answer_bytes": 245,
+        "sha256": "9751967f358a0adef1011ef0967c3453ba9c050e9a8f47a91c8b11d872a4ab7c",
+        "has_source": true
+      },
+      "indexed_source_restored": true,
+      "sha256": "cafafb76119d4755f65859bad123553969cffca240fcbc6fd342ed65cccd8cf4",
+      "witness": [
+        "KOTLIN_ASYNC_NAVIGATION_REPATH same_widget=true path=res://scripts/nav_async_relocated.kt",
+        "KOTLIN_ASYNC_NAVIGATION case=repath-tab gate_ready=true selected=true source_cancelled=false readonly=true unchanged=true line=2"
+      ]
+    }
+  ],
+  "failures": [
+    "repath-tab"
+  ],
+  "engine_version": "4.8.beta3.official.c51ff06e8",
+  "native_library_sha256": "03f932799e1d748b31f6df5d13581e03995a25b980858bd6684a85e9ca25459d"
+}

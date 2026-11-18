@@ -1,0 +1,15 @@
+[overlay-count-within] rc=0 elapsed=15.4s corpus_files=0 cases=overlay-count-within
+[overlay-count-within]   KOTLIN_OVERLOAD_JUMP case=overlay-count-within expect=tab actual=tab location=res://scripts/chain_middle.kt line=25 declaration=fun reviewPick(x: Int) = 295 buffer_unchanged=true readonly=false
+[overlay-count-over] rc=0 elapsed=35.3s corpus_files=0 cases=overlay-count-over
+[overlay-count-over]   KOTLIN_OVERLOAD_JUMP case=overlay-count-over expect=refused actual=refused location=- line=0 declaration=- buffer_unchanged=true readonly=false
+[overlay-size-within] rc=0 elapsed=14.6s corpus_files=0 cases=overlay-size-within
+[overlay-size-within]   KOTLIN_OVERLOAD_JUMP case=overlay-size-within expect=tab actual=tab location=res://scripts/chain_middle.kt line=25 declaration=fun reviewPick(x: Int) = 295 buffer_unchanged=true readonly=false
+[overlay-size-over] rc=0 elapsed=34.6s corpus_files=0 cases=overlay-size-over
+[overlay-size-over]   KOTLIN_OVERLOAD_JUMP case=overlay-size-over expect=refused actual=refused location=- line=0 declaration=- buffer_unchanged=true readonly=false
+[overlay-marker] rc=0 elapsed=35.0s corpus_files=0 cases=overlay-marker
+[overlay-marker]   KOTLIN_OVERLOAD_JUMP case=overlay-marker expect=refused actual=refused location=- line=0 declaration=- buffer_unchanged=true readonly=false
+[overlay-unpaired] rc=0 elapsed=13.8s corpus_files=0 cases=overlay-unpaired
+[overlay-unpaired]   KOTLIN_OVERLOAD_JUMP case=overlay-unpaired expect=tab actual=tab location=res://scripts/chain_middle.kt line=25 declaration=fun reviewPick(x: Int) = 295 buffer_unchanged=true readonly=false
+[overlay-text-before-dirty] rc=0 elapsed=11.9s corpus_files=0 cases=overlay-text-before-dirty
+[overlay-text-before-dirty]   KOTLIN_OVERLOAD_JUMP case=overlay-text-before-dirty expect=tab actual=tab location=res://scripts/chain_middle.kt line=25 declaration=fun reviewPick(x: Int) = 295 buffer_unchanged=true readonly=false
+OVERLAY_BOUNDARY_RESULT cases=7 failures=0

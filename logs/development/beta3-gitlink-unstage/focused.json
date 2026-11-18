@@ -1,0 +1,64 @@
+{
+  "unborn": {
+    "exit": 0,
+    "refused": false,
+    "nested_files_unchanged": true,
+    "sibling_index_unchanged": true,
+    "head_unchanged": true,
+    "index_before_sha256": "dd8152f031bd7fe2cdb6d23a90993c0ecc1332f692bfbe98bace14dbff8874c5",
+    "index_after_sha256": "e1489f0338ea251b086e9ad023068bbeff2c08fabcb59bac86da78ad3909a9bc",
+    "witness": [
+      "VCS_UNBORN_UNSTAGE mode=single requested=true"
+    ]
+  },
+  "update": {
+    "exit": 0,
+    "refused": false,
+    "nested_files_unchanged": true,
+    "sibling_index_unchanged": true,
+    "head_unchanged": true,
+    "index_before_sha256": "705a1715bc679c9211ac80a13588f021285900e7d6f22da2ef86f5529fd1a23e",
+    "index_after_sha256": "f3a9a0d46525d09fb588a42ec2ee76b833af45fc0c47ce6f00ae4d688fb7bf18",
+    "witness": [
+      "VCS_UNBORN_UNSTAGE mode=single requested=true"
+    ]
+  },
+  "delete": {
+    "exit": 0,
+    "refused": false,
+    "nested_files_unchanged": true,
+    "sibling_index_unchanged": true,
+    "head_unchanged": true,
+    "index_before_sha256": "a5145d5072115ee677531e508e8e9e06875efa476350a171822c9d5a957de572",
+    "index_after_sha256": "19aacc06da8e3b173500a987d7b3199d33c8571c6bc59ae42a8794ccf1436512",
+    "witness": [
+      "VCS_UNBORN_UNSTAGE mode=single requested=true"
+    ]
+  },
+  "no-grant": {
+    "exit": 0,
+    "refused": true,
+    "nested_files_unchanged": true,
+    "sibling_index_unchanged": true,
+    "head_unchanged": true,
+    "index_before_sha256": "158a503e8eb11faa86e302479b395f4a59b4fb0abb6a59b8955240a6c3984f03",
+    "index_after_sha256": "158a503e8eb11faa86e302479b395f4a59b4fb0abb6a59b8955240a6c3984f03",
+    "witness": [
+      "[godot-kotlin] KotlinGitStatus refused unstage: local write grant or Git preconditions failed",
+      "VCS_UNBORN_UNSTAGE mode=single requested=true"
+    ]
+  },
+  "index-lock": {
+    "exit": 0,
+    "refused": true,
+    "nested_files_unchanged": true,
+    "sibling_index_unchanged": true,
+    "head_unchanged": true,
+    "index_before_sha256": "ad1dd28be4d25b078ab32e47ab20e19b5e45aaeb1e429b7c38fcf314efe4ee9f",
+    "index_after_sha256": "ad1dd28be4d25b078ab32e47ab20e19b5e45aaeb1e429b7c38fcf314efe4ee9f",
+    "witness": [
+      "[godot-kotlin] KotlinGitStatus refused unstage: local write grant or Git preconditions failed",
+      "VCS_UNBORN_UNSTAGE mode=single requested=true"
+    ]
+  }
+}

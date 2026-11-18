@@ -1,0 +1,49 @@
+{
+  "tested_commit": "3e57b4d1533bfbe4f93887a28f7c9b5cec40bc27",
+  "engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+  "official_mono": {
+    "codesign_verify_exit": 0,
+    "authority": [
+      "Developer ID Application: Prehensile Tales B.V. (6K46PWY5DM)",
+      "Developer ID Certification Authority",
+      "Apple Root CA"
+    ],
+    "team": "6K46PWY5DM",
+    "version": "4.8.beta3.mono.official.c51ff06e8",
+    "binary_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b"
+  },
+  "dotnet_sdk": {
+    "path": "/usr/local/share/dotnet/dotnet",
+    "version": "10.0.403"
+  },
+  "comparison": {
+    "scene": "skeleton_modification_2d_reference_probe",
+    "comparison_passed": true,
+    "unexpected_trace_difference": null,
+    "trace_results_passed": true,
+    "csharp_result_lines": [
+      "SKELETON_2D_REFERENCE_RESULT failures=0"
+    ],
+    "kotlin_result_lines": [
+      "SKELETON_2D_REFERENCE_RESULT failures=0"
+    ],
+    "csharp_exit": 0,
+    "csharp_seconds": 0.3,
+    "csharp_result": "SKELETON_2D_REFERENCE_RESULT failures=0",
+    "csharp_passed": true,
+    "kotlin_error": null,
+    "kotlin_passed": true,
+    "same_lines": [
+      "SKELETON_2D_REFERENCE_SETUP called=true stack=true",
+      "SKELETON_2D_REFERENCE_PROCESS physics_skipped=true delta=true bone_applied=true",
+      "SKELETON_2D_REFERENCE_DISABLED no_callback=true bone_restored=true",
+      "SKELETON_2D_REFERENCE_REPLACED old_detached=true new_callback=true bone_applied=true",
+      "SKELETON_2D_REFERENCE_REMOVED no_callback=true bone_restored=true",
+      "SKELETON_2D_REFERENCE_RESULT failures=0"
+    ],
+    "csharp_only_lines": [],
+    "kotlin_only_lines": [],
+    "csharp_engine_error_lines": [],
+    "csharp_log": "logs/development/csharp-reference-skeleton_modification_2d_reference_probe.log"
+  }
+}

@@ -22,6 +22,8 @@
 
 可写的直接 `List<Long?>`、`List<List<Long?>>`、`Map<String, Long?>` 和 `Map<Long, Long?>` 属性可用 `@Export(exactInt64Inspector = true)` 启用无损十进制编辑。直接可写的生成枚举或位标志可空列表、二维列表及字符串键、Int64 键可空值字典也支持该选项。枚举值接受有符号 Int64 十进制值和 `null`，保留未知枚举值和位掩码。Godot 元数据仍仅用于存储。启用 Kotlin 编辑器插件时，列表输入逗号分隔的整数或 `null`，字典逐行输入键和值，例如 `"score": 9007199254740993` 或 `9007199254740993: null`。字符串键使用 JSON 引号，整数键和值使用十进制文本，可空值也可写作 `null`。二维列表逐行输入一个方括号包围的列表，例如 `[0, null]` 或 `[]`。每次最多编辑 256 项或 256 行，每行最多 256 个单元。二维列表输入最多 8192 字符。可空生成枚举二维列表的方法及属性使用有界的分离行快照，空默认列表保持正确类型。String 或 Int64 键的可空生成枚举行字典支持有界方法及存储属性，方法和属性读出的行与来源分离。支持撤销、重做和保存。插件关闭时属性仅存储。
 
+`Map<Long, Long>` 可在脚本方法参数、返回值及导出属性中使用，运行时保持类型化 `Dictionary[int, int]`。非空整数与引擎枚举值的整数键属性可用 `@Export(exactInt64Inspector = true)` 精确编辑。每行写入十进制整数键与值，错误类型、空元素或越界输入使整次修改被拒绝。空字典保留键和值的 INT 类型。
+
 可写的 `Map<String, List<Long?>>` 和 `Map<Long, List<Long?>>` 也可用 `@Export(exactInt64Inspector = true)`。每行使用带 JSON 引号的字符串键或十进制 Int64 键，冒号后跟方括号包围的一行，例如 `"score": [9007199254740993, null]`。最多 256 项、每行 256 单元、8192 字符。重复键、越界整数和错型输入保留原值。清空后保留键与数组值的字典类型。撤销、重做和保存回读维持 Int64 精度。
 
 可写的 `List<List<Long>>`、`Map<String, List<Long>>` 和 `Map<Long, List<Long>>` 也支持无损十进制编辑。非空行只接收有符号 Int64 单元，输入 `null` 时保留原值。空行、清空、保存回读均保留内部 `Array[int]` 和外层容器类型。
@@ -71,6 +73,12 @@ Detekt `2.0.0-alpha.6` 用于可选代码质量检查。ktlint 用于可选格�
 
 索引预算截断时，跳转证明会核查从未保存标签页中实际引用的声明及其磁盘依赖。真实 CodeEdit 验证了缺失依赖时拒绝跳转，以及依赖齐全或标签页无关时的正确落点。 [无头验收](../logs/development/beta3-dirty-dependency-index/README.md)
 
+beta3 ScriptEditor 中跳过已知的普通文本编辑器后再按同一顺序配对脚本资源。发现未知类、重复路径、列表长度不一致或当前编辑器无法匹配时拒绝采集未保存缓冲区。[无头验收](../logs/development/beta3-overlay-pairing/README.md)
+
+Kotlin 编译答案属于发起请求时的 CodeEdit、脚本资源实例和资源路径。资源改路径后，即使仍使用同一 CodeEdit 且文本未改，旧答案也不用于导航。[真实 CodeEdit 验收](../logs/development/beta3-relocated-editor-navigation/README.md)
+
+异步跳转使用编译器读取的本地输入内容指纹验证当前磁盘视图。验证覆盖有预算的已选项目文件，出现不一致或验证超时即拒绝。[真实编辑器证据](../logs/development/beta3-navigation-dependency-fingerprints/README.md)
+
 ## 依赖与许可证
 
 引擎接入以官方 Godot 的 MIT 头文件和 API 描述为基础。引入外部代码或依赖时记录来源、版本和许可证，发布时保留适用的许可与归属声明。引擎补丁同样纳入该检查。
@@ -116,6 +124,8 @@ Detekt `2.0.0-alpha.6` 用于可选代码质量检查。ktlint 用于可选格�
 - 分析器门的返回形状之三（P5-347a）：`AnimationNodeParameters` 与 `CodeCompletionOptions`／`SyntaxHighlighting` 一样是**本绑定自己的类型名**（锁定的 4.8-beta3 dump 里出现 0 次，引擎拼的是 `Array` 里六个键的 `Dictionary`，`property_info.cpp:50-72`），所以 gate 不能按名字触发——`_get_parameter_list` 这个名字被两个引擎类共用且两个读者的键集合不同（`AnimationNode` 六键；`AudioStream` 另要 `default_value`，`scene/resources/audio/audio_stream.cpp:319-326`），名字钉不住任何东西。规则因此按**类型**触发并分成两半：把它当参数即拒（`binding/script-tables.gradle.kts:6929-6930`，因为该类型只挂返回写入器、没有任何实参读取器）；把它当返回值则必须恰是 `AnimationNode._get_parameter_list()`、无参、非 `@Signal`／`@Rpc`（`:6933-6937`）。这与 P5-346b 的"改名但保留形状可以接受"是**相反**的取舍，理由是这一个类型没有可携带形状的参数可改名：改名保留形状等于让一个不存在的调用点声称自己存在。三条负例（`animation-node-parameters-as-argument`／`-on-audio-stream`／`-renamed`，各 `refusal_lines=1`）与一条 `CASE_ACCEPTED_ANIMATION_NODE_PARAMETERS`（登记 `TmpAcceptedAnimationNode(4 methods, 0 properties)`，并与 P5-346a 的 `AudioStream` 拼写在同一次生成里同时成立）。
 - 分析器门的返回形状（P5-345）：`SyntaxHighlighting` 是**本绑定自己的类型名**——锁定的 4.8-beta3 dump 里该串出现 0 次，引擎拼的是 `Dictionary`（`scene/resources/syntax_highlighter.h:52` 的 `GDVIRTUAL1RC(Dictionary, _get_line_syntax_highlighting, int)`）。此前只有 `@Tool EditorSyntaxHighlighter` 的返回值被接受；本批按引擎事实把接受面扩到运行期 `SyntaxHighlighter._get_line_syntax_highlighting(line: Long)`（`binding/script-tables.gradle.kts:6821-6833`），并配成对的负例与正例：`syntax-highlighting-runtime-name` 证明**换名即拒**（`@Tool` 是编辑器类自己的要求，不是这个值的属性），`CASE_ACCEPTED_HIGHLIGHTER` 证明按名接受。参数位仍由 `:5833-5841` 拒绝，`@Export` 由该类型的 `exportable = false`（`:375`）在更早一步拒绝。本批不动 API 生成器，覆盖面 `manifest` 逐字不变。
 - 无头编辑器验收覆盖真实编辑器对象与调用路径。系统窗口、输入权限、GPU 和远端 CI 按各自环境留证。验收期间保持无头，除非另有授权与独立测试环境。
+
+有本地写入授权时，原生 Git 面板可撤销单个子模块指针的暂存。更新只作用于顶层仓库的精确索引项。[实际面板验收](../logs/development/beta3-gitlink-unstage/README.md)
 
 ## 验收与发布
 
