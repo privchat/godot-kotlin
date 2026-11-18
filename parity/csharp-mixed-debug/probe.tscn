@@ -1,6 +1,6 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://c4bh27d3mvxbq"]
 
 [ext_resource type="Script" path="res://mixed_debug_probe.gd" id="1"]
 
-[node name="MixedDebugProbe" type="Node"]
+[node name="MixedDebugProbe" type="Node" unique_id=1826367932]
 script = ExtResource("1")
