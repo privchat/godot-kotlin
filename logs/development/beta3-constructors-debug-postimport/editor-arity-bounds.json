@@ -1,0 +1,33 @@
+{
+  "passed": true,
+  "cases": [
+    {
+      "count": 0,
+      "passed": true,
+      "log": "editor-arity-0.log",
+      "sha256": "3638855809889634250509e62720d187c1d397b3a81718f5dfcdfe74980a0b30",
+      "lookup_path": "KOTLIN_ANALYSIS_CODEEDIT selected",
+      "witness": "KOTLIN_ANALYSIS_ARITY count=0 jumped=true unchanged=true"
+    },
+    {
+      "count": 16,
+      "passed": true,
+      "log": "editor-arity-16.log",
+      "sha256": "92054160984578716e3ca645526ad80cc47a692bb8f1a1cd44074cad9442198f",
+      "lookup_path": "KOTLIN_ANALYSIS_CODEEDIT selected",
+      "witness": "KOTLIN_ANALYSIS_ARITY count=16 jumped=true unchanged=true"
+    },
+    {
+      "count": 17,
+      "passed": true,
+      "log": "editor-arity-17.log",
+      "sha256": "10afcd3254718f5d8f7ba53148a89a8fb2a55a7efd54f4b7bc50985f6ef56a69",
+      "lookup_path": "KOTLIN_ANALYSIS_CODEEDIT declined",
+      "witness": "KOTLIN_ANALYSIS_ARITY count=17 jumped=true unchanged=true"
+    }
+  ],
+  "failures": [],
+  "headless": true,
+  "engine_version": "4.8.beta3.official.c51ff06e8",
+  "library_sha256": "5df961334a1f7543eb78986af485ca21921e8b89422883537d8efcc9bd611776"
+}

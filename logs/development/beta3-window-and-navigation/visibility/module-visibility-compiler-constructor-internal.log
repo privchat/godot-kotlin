@@ -1,0 +1,11 @@
+/private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-kotlin-module-visibility-dkpmo0w4/Consumer.kt:2:26: error: cannot access 'class InternalModel : Any': it is internal in file.
+import module.visibility.InternalModel as Pick
+                         ^^^^^^^^^^^^^
+/private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-kotlin-module-visibility-dkpmo0w4/Consumer.kt:3:5: error: 'public' function exposes its 'internal' return type 'InternalModel'.
+fun inspect() = Pick(7)
+    ^^^^^^^
+/private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-kotlin-module-visibility-dkpmo0w4/Consumer.kt:3:17: error: cannot access 'class InternalModel : Any': it is internal in file.
+fun inspect() = Pick(7)
+                ^^^^
+
+[exit 1]

@@ -1,0 +1,5 @@
+/private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-kotlin-module-visibility-dkpmo0w4/Consumer.kt:3:17: error: cannot access 'constructor(value: Int): ConstructorHidden': it is internal in 'module.visibility.ConstructorHidden'.
+fun inspect() = Pick(7)
+                ^^^^
+
+[exit 1]

@@ -1,0 +1,5 @@
+/private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-kotlin-secondary-constructors-os49ts_j/Consumer.kt:3:17: warning: 'constructor(value: String): PublicModel' is deprecated. fixture annotation.
+fun inspect() = Pick("seven")
+                ^^^^
+
+[exit 0]

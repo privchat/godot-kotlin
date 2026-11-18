@@ -8,6 +8,10 @@
 
 CodeEdit 切换活动标签后取消旧编译请求，未保存 Kotlin 标签无法可靠配对时拒绝跳转。专项覆盖同包私有声明拒绝与未保存重载的精确落点。[实跑证据](../logs/development/beta3-tab-navigation/README.md)
 
+官方 beta3 增量覆盖跨模块公开与 internal 声明、关闭最后一个脚本标签后的请求取消与重新打开，以及实际 Window 内容最小尺寸回调的 C# 对照。 [实跑证据](../logs/development/beta3-window-and-navigation/README.md)
+
+官方 beta3 追加了真实 CodeEdit 父类构造器跳转、纯布尔组合条件的调试局部值和 `.escn` 两种场景后处理的官方 C# 对照。 [实跑证据](../logs/development/beta3-constructors-debug-postimport/README.md)
+
 - 目标引擎：Godot 4.8-beta3（固定，官方编辑器 `tools/Godot.app`，引擎提交 `c51ff06e8`，引擎源码 `../godot`）。
 - 参考基线：Godot .NET (C#) 语言集成。C# 是参考，不是上限：本项目可以要求更高，也不把 C# 的限制自动当作豁免。
 - 范围：Godot 的引擎语言集成与开发/发布工作流，**不是**移植 .NET 生态（NuGet、LINQ、ASP.NET 不在矩阵内）。

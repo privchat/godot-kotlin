@@ -1,0 +1,14 @@
+{
+  "csharp": {
+    "negative_exit": 1,
+    "negative_failures": 2,
+    "restored_exit": 0,
+    "restored_failures": 0
+  },
+  "kotlin": {
+    "negative_exit": 1,
+    "negative_failures": 2,
+    "restored_exit": 0,
+    "restored_failures": 0
+  }
+}

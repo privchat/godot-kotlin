@@ -1,0 +1,8 @@
+/private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-kotlin-module-visibility-dkpmo0w4/Consumer.kt:2:26: error: cannot access 'fun internalFunction(value: Int): Int': it is internal in file.
+import module.visibility.internalFunction as Pick
+                         ^^^^^^^^^^^^^^^^
+/private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-kotlin-module-visibility-dkpmo0w4/Consumer.kt:3:17: error: cannot access 'fun internalFunction(value: Int): Int': it is internal in file.
+fun inspect() = Pick(7)
+                ^^^^
+
+[exit 1]

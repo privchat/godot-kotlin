@@ -1,0 +1,5 @@
+api_virtual_census: denominator=1114 engineBindPairs=1461 callSites=870 buckets={'bound-not-called': 254, 'engine-calls-it': 563, 'engine-calls-it-editor-hint-only': 2, 'engine-calls-it-editor-or-module-only': 295} boundOutsideDump=0
+  names the engine asks for: 764, of which a product can reach 495; a probe overrides 194 of them and merely names 5 more: _clear, _create_gizmo, _get_caption, _get_draw_rect, _set_blend_shape_name
+  behind the runtime editor flag: Container._get_allowed_size_flags_horizontal, Container._get_allowed_size_flags_vertical
+  wrote /private/tmp/godot-kotlin-beta3-signoff.8l2XV2/window-clean/logs/development/api-virtual-census.json (1114 members)
+DEVELOPMENT_EXIT_CODE=0

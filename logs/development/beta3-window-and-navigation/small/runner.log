@@ -1,0 +1,6 @@
+[small] rc=0 elapsed=105.8s corpus_files=4 cases=ambiguous,private,absent,overlay
+[small]   KOTLIN_OVERLOAD_JUMP case=ambiguous expect=refused actual=refused location=- line=0 declaration=- buffer_unchanged=true readonly=false
+[small]   KOTLIN_OVERLOAD_JUMP case=private expect=refused actual=refused location=- line=0 declaration=- buffer_unchanged=true readonly=false
+[small]   KOTLIN_OVERLOAD_JUMP case=absent expect=refused actual=refused location=- line=0 declaration=- buffer_unchanged=true readonly=false
+[small]   KOTLIN_OVERLOAD_JUMP case=overlay expect=tab actual=tab location=res://scripts/chain_middle.kt line=25 declaration=fun reviewPick(x: Int) = 295 buffer_unchanged=true readonly=false
+OVERLOAD_JUMP_RESULT sessions=1 failures=0

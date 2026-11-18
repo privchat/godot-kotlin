@@ -1,0 +1,89 @@
+{
+  "headless": true,
+  "passed": false,
+  "compiler_controls": [
+    {
+      "case": "function-public",
+      "passed": true,
+      "exit": 0,
+      "expected_public": true,
+      "log": "module-visibility-compiler-function-public.log",
+      "sha256": "4b06b91c5a1f97aa9bc2209a074046f3dbaad86fb6d38475562771d3c586464d"
+    },
+    {
+      "case": "function-internal",
+      "passed": true,
+      "exit": 1,
+      "expected_public": false,
+      "log": "module-visibility-compiler-function-internal.log",
+      "sha256": "de209adf79abd4784b4e05816ba060307b91de4a587a1aa1faff75804d7bf0e0"
+    },
+    {
+      "case": "property-public",
+      "passed": true,
+      "exit": 0,
+      "expected_public": true,
+      "log": "module-visibility-compiler-property-public.log",
+      "sha256": "4b06b91c5a1f97aa9bc2209a074046f3dbaad86fb6d38475562771d3c586464d"
+    },
+    {
+      "case": "property-internal",
+      "passed": true,
+      "exit": 1,
+      "expected_public": false,
+      "log": "module-visibility-compiler-property-internal.log",
+      "sha256": "6330ad163e18e27d83734039d43abe0dc757be9b8f0b7c3e5281110d1157661b"
+    },
+    {
+      "case": "constructor-public",
+      "passed": true,
+      "exit": 0,
+      "expected_public": true,
+      "log": "module-visibility-compiler-constructor-public.log",
+      "sha256": "4b06b91c5a1f97aa9bc2209a074046f3dbaad86fb6d38475562771d3c586464d"
+    },
+    {
+      "case": "constructor-internal",
+      "passed": true,
+      "exit": 1,
+      "expected_public": false,
+      "log": "module-visibility-compiler-constructor-internal.log",
+      "sha256": "8169b106e4d2bb53eabec3874f7581b35b2af4892b432eb27ec7d4cff7bce1f5"
+    },
+    {
+      "case": "constructor-hidden",
+      "passed": true,
+      "exit": 1,
+      "expected_public": false,
+      "log": "module-visibility-compiler-constructor-hidden.log",
+      "sha256": "789e6ceb08f6e7cf9a2bcfde280fd07127bd5fdc84f93e1c5d8d6402d0cdb497"
+    },
+    {
+      "case": "overload-visible",
+      "passed": true,
+      "exit": 0,
+      "expected_public": true,
+      "log": "module-visibility-compiler-overload-visible.log",
+      "sha256": "4b06b91c5a1f97aa9bc2209a074046f3dbaad86fb6d38475562771d3c586464d"
+    }
+  ],
+  "failures": [
+    "editor"
+  ],
+  "witnesses": [
+    "KOTLIN_MODULE_VISIBILITY case=function-public expected=true arrived=true readonly=true unchanged=true source=library/visibility/attached/Visibility.kt line=3",
+    "KOTLIN_MODULE_VISIBILITY case=function-internal expected=false arrived=false readonly=true unchanged=true source= line=0",
+    "KOTLIN_MODULE_VISIBILITY case=property-public expected=true arrived=false readonly=true unchanged=true source= line=0",
+    "KOTLIN_MODULE_VISIBILITY case=property-internal expected=false arrived=false readonly=true unchanged=true source= line=0",
+    "KOTLIN_MODULE_VISIBILITY case=constructor-public expected=true arrived=true readonly=true unchanged=true source=library/visibility/attached/Visibility.kt line=7",
+    "KOTLIN_MODULE_VISIBILITY case=constructor-internal expected=false arrived=false readonly=true unchanged=true source= line=0",
+    "KOTLIN_MODULE_VISIBILITY case=constructor-hidden expected=false arrived=false readonly=true unchanged=true source= line=0",
+    "KOTLIN_MODULE_VISIBILITY case=overload-visible expected=true arrived=true readonly=true unchanged=true source=library/visibility/attached/Visibility.kt line=10"
+  ],
+  "klib_sha256": "b898e672044b08ddd05a705b7849a25481fbda7fb95bea74772f3d12b47c5b78",
+  "sources_sha256": "cf4aa02c99a3d7d63ce58e22355b1944102a737791622eb5daad25d3e0b5ea67",
+  "source_unchanged": true,
+  "editor_log_sha256": "f737b9cf49a0e839f53fcb56ebaf9c917608e07916ba2ae98adb9fb88034174d",
+  "native_library_sha256": "19a029cf9557ca75e4d0d8d8b8fefc5b334e063dfe30eaf2ccf67f339447ef79",
+  "compiler_plugin_sha256": "3628119ecf244ccd6f0fb85e91e0768cbee039230df66288469928c8f19dbab4"
+}

@@ -2,6 +2,8 @@
 
 验收基线为 macOS Apple Silicon、官方 Godot 4.8-beta3（引擎提交 `c51ff06e8`）及 Kotlin/Native 2.4.21；P5-336 已在该基线下复跑整份 `check --headless`（105 条 `: passed` 与 P5-335 基线集合逐条相同、CHECK_RC=0、0 条脚本/用户错误标记）与 27 驱动 C# 对照（beta3 mono 编辑器）。此前各批能力逐行实测于 4.8-beta2（`cafc17a19`）。以下按能力组织已实测的范围，后附交付批次和原始执行记录。其他平台及窗口模式的历史记录以各自当时的环境为准。
 
+本轮官方 beta3 主体检查有 123 条通过标记。Debug 和 Release 各通过 64 个场景。官方 C# 的 31 个共享场景与新增场景后处理工作流已实跑。 [最新统一验收](../logs/development/beta3-constructors-debug-postimport/README.md)
+
 ## 能力概览
 
 | 能力 | 已实测范围 | 证据 |
@@ -18,6 +20,18 @@
 验收规则见 [SPEC](SPEC.md)，后续工作见 [TODO](../TODO.md)。
 
 ## 近期交付批次
+
+### 官方 beta3 的父类构造器、续行调试与场景后处理
+
+- **KLIB 父类构造器**。继承声明使用编译器解析和 Native 签名确认主构造器及次构造器。真 CodeEdit 七项核对选择、类体、只读坐标、internal 拒绝、歧义拒绝及普通构造调用兼容。[真实 CodeEdit](../logs/development/beta3-constructors-debug-postimport/constructors/editor-secondary-constructors.json)
+- **纯布尔分支的续行局部值**。自定义内联 helper 的纯 `if` 或无主体 `when` 用作布尔条件时，真实断点读到已更新的 `calls` 和 `delta`。12 个停点及其全部局部值逐项比对。含副作用的未知条件保持保守快照，原运行结果和调用序列保持一致。[调试器记录](../logs/development/beta3-constructors-debug-postimport/boolean-choice-debug.log)
+- **场景后处理的 C# 对照**。实际 `.escn` 导入经过 `EditorScenePostImport` 和 `EditorScenePostImportPlugin`。两侧七条行为一致，核对设置改动、产物、错误类型拒绝、注销和实例释放。[共同证据](../logs/development/beta3-constructors-debug-postimport/csharp-reference.json)
+
+### 官方 beta3 的跨模块导航、标签页关闭与 Window 回调
+
+- **跨模块 CodeEdit 导航**。显式跳转把裸导入属性交给 FIR。Native KLIB 的公开函数、属性、构造器与可见重载打开匹配源码附件的只读坐标。internal 声明、不可见构造器及局部变量遮蔽均未误开附件。实际 CodeEdit 九项与分别编译的 Native 消费端一致。 [跨模块验收](../logs/development/beta3-window-and-navigation/visibility/editor-module-visibility.json)
+- **关闭最后一个脚本标签**。待回传的编译器请求会取消，旧结果不打开预览。重新打开同一脚本并显式跳转可产生新请求，落到正确只读源码行。 [七组异步回归](../logs/development/beta3-window-and-navigation/async/editor-async-navigation.json)
+- **Window 内容最小尺寸**。通过真实 `Window.GetContentsMinimumSize` 和内容缩放验证 Kotlin 与 C# 虚方法。动态变更、缩放、移除脚本后的回退和对象销毁均通过，两侧四条输出逐字一致。 [C# 对照](../logs/development/beta3-window-and-navigation/csharp-reference.json)
 
 ### 官方 beta3 的编辑器、调试、动画与 VCS 专项
 

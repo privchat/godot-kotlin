@@ -1,0 +1,24 @@
+Godot pinned source c51ff06e8836a70ea905701c081bf94124dcd6ce
+
+core/object/script_language.cpp:565
+  565 | Vector<Ref<ScriptBacktrace>> ScriptServer::capture_script_backtraces(bool p_include_variables) {
+  566 | 	if (is_program_exiting) {
+  567 | 		return Vector<Ref<ScriptBacktrace>>();
+  568 | 	}
+  569 |
+  570 | 	MutexLock lock(languages_mutex);
+  571 | 	if (!languages_ready) {
+  572 | 		return Vector<Ref<ScriptBacktrace>>();
+  573 | 	}
+  574 |
+  575 | 	Vector<Ref<ScriptBacktrace>> result;
+  576 | 	result.resize(_language_count);
+  577 | 	for (int i = 0; i < _language_count; i++) {
+  578 | 		result.write[i].instantiate(_languages[i], p_include_variables);
+  579 | 	}
+  580 |
+  581 | 	return result;
+
+modules/mono/csharp_script.h:595
+  595 | 	/* TODO */ void debug_get_stack_level_locals(int p_level, List<String> *r_locals, List<Variant> *r_values, int p_max_subitems, int p_max_depth) override {}
+  596 | 	/* TODO */ void debug_get_stack_level_members(int p_level, List<String> *r_members, List<Variant> *r_values, int p_max_subitems, int p_max_depth) override {}

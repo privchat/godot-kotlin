@@ -1,0 +1,137 @@
+{
+  "headless": true,
+  "passed": true,
+  "compiler_controls": [
+    {
+      "case": "primary-super",
+      "passed": true,
+      "exit": 0,
+      "expected_compiles": true,
+      "expected_attachment": true,
+      "symbol": "PublicModel",
+      "expression": "class Derived : Pick(7)",
+      "log": "secondary-constructors-compiler-primary-super.log",
+      "sha256": "4b06b91c5a1f97aa9bc2209a074046f3dbaad86fb6d38475562771d3c586464d"
+    },
+    {
+      "case": "secondary-string-super",
+      "passed": true,
+      "exit": 0,
+      "expected_compiles": true,
+      "expected_attachment": true,
+      "symbol": "PublicModel",
+      "expression": "class Derived : Pick(\"seven\")",
+      "log": "secondary-constructors-compiler-secondary-string-super.log",
+      "sha256": "ef4afade103aa9cb1eef16681933d91325180f26260549fc2635ad2080e079ed"
+    },
+    {
+      "case": "secondary-string-body",
+      "passed": true,
+      "exit": 0,
+      "expected_compiles": true,
+      "expected_attachment": true,
+      "symbol": "PublicModel",
+      "expression": "class Derived : Pick(\"seven\") { val extra = 3 }",
+      "log": "secondary-constructors-compiler-secondary-string-body.log",
+      "sha256": "8bf07db917ba9fbff03f3c5347e0bee7026763a0a109a52a44378e2a6a65c80b"
+    },
+    {
+      "case": "secondary-list-super",
+      "passed": true,
+      "exit": 0,
+      "expected_compiles": true,
+      "expected_attachment": true,
+      "symbol": "PublicModel",
+      "expression": "class Derived : Pick(listOf(7))",
+      "log": "secondary-constructors-compiler-secondary-list-super.log",
+      "sha256": "4b06b91c5a1f97aa9bc2209a074046f3dbaad86fb6d38475562771d3c586464d"
+    },
+    {
+      "case": "secondary-internal",
+      "passed": true,
+      "exit": 1,
+      "expected_compiles": false,
+      "expected_attachment": false,
+      "symbol": "PublicModel",
+      "expression": "class Derived : Pick(7L)",
+      "log": "secondary-constructors-compiler-secondary-internal.log",
+      "sha256": "e453fae7b5c8dc2b79fc4d19847c8b24bceaf74f751826d4bae222c6ea474370"
+    },
+    {
+      "case": "secondary-ambiguous",
+      "passed": true,
+      "exit": 1,
+      "expected_compiles": false,
+      "expected_attachment": false,
+      "symbol": "AmbiguousModel",
+      "expression": "class Derived : Pick(null)",
+      "log": "secondary-constructors-compiler-secondary-ambiguous.log",
+      "sha256": "4af28bd6bcb8bfa03175b0493c01c37eb5b607637c49ae0e0c5085e538379149"
+    },
+    {
+      "case": "secondary-string-call",
+      "passed": true,
+      "exit": 0,
+      "expected_compiles": true,
+      "expected_attachment": true,
+      "symbol": "PublicModel",
+      "expression": "fun inspect() = Pick(\"seven\")",
+      "log": "secondary-constructors-compiler-secondary-string-call.log",
+      "sha256": "b390e41a9c44d1358ee8d012a7a138648ba5aac4437b75022340e507a9db083e"
+    }
+  ],
+  "engine_version": "4.8.beta3.official.c51ff06e8",
+  "failures": [],
+  "witnesses": [
+    "KOTLIN_SECONDARY_CONSTRUCTORS case=primary-super expected=true arrived=true readonly=true unchanged=true source=library/secondary/attached/Constructors.kt line=3",
+    "KOTLIN_SECONDARY_CONSTRUCTORS case=secondary-string-super expected=true arrived=true readonly=true unchanged=true source=library/secondary/attached/Constructors.kt line=5",
+    "KOTLIN_SECONDARY_CONSTRUCTORS case=secondary-string-body expected=true arrived=true readonly=true unchanged=true source=library/secondary/attached/Constructors.kt line=5",
+    "KOTLIN_SECONDARY_CONSTRUCTORS case=secondary-list-super expected=true arrived=true readonly=true unchanged=true source=library/secondary/attached/Constructors.kt line=6",
+    "KOTLIN_SECONDARY_CONSTRUCTORS case=secondary-internal expected=false arrived=false readonly=true unchanged=true source= line=0",
+    "KOTLIN_SECONDARY_CONSTRUCTORS case=secondary-ambiguous expected=false arrived=false readonly=true unchanged=true source= line=0",
+    "KOTLIN_SECONDARY_CONSTRUCTORS case=secondary-string-call expected=true arrived=true readonly=true unchanged=true source=library/secondary/attached/Constructors.kt line=5"
+  ],
+  "klib_sha256": "b74c1b96bbd0aec5cfc35b74d2cc33b0e8c723f27a4776fbfbba9662a3a8443a",
+  "sources_sha256": "cff9fb796d457661686b6720e3a306bed9f723f93886751f514fd08d12a42881",
+  "source_unchanged": true,
+  "host_requests": [
+    {
+      "source": "package test.project\nimport module.secondary.PublicModel as Pick\nclass Derived : Pick(7)\n",
+      "answer": "LOOKUP false false\n1 Pick - 0\nLIB\tlibrary/secondary/attached/Constructors.kt\t3\tcGFja2FnZSBtb2R1bGUuc2Vjb25kYXJ5Ci8vIPCfjq4gUHJpbWFyeSBhbmQgc2Vjb25kYXJ5IGNvbnN0cnVjdG9ycyByZXRhaW4gZXhhY3QgVVRGLTE2IHBvc2l0aW9ucy4Kb3BlbiBjbGFzcyBQdWJsaWNNb2RlbCh2YWwgdmFsdWU6IEludCkgewogICAgQERlcHJlY2F0ZWQoImZpeHR1cmUgYW5ub3RhdGlvbiIpCiAgICBwdWJsaWMgY29uc3RydWN0b3IodmFsdWU6IFN0cmluZykgOiB0aGlzKHZhbHVlLmxlbmd0aCkKICAgIGNvbnN0cnVjdG9yKHZhbHVlOiBMaXN0PEludD4pIDogdGhpcyh2YWx1ZS5zaXplKQogICAgaW50ZXJuYWwgY29uc3RydWN0b3IodmFsdWU6IExvbmcpIDogdGhpcyh2YWx1ZS50b0ludCgpKQp9Cm9wZW4gY2xhc3MgQW1iaWd1b3VzTW9kZWwgewogICAgY29uc3RydWN0b3IodmFsdWU6IFN0cmluZz8pCiAgICBjb25zdHJ1Y3Rvcih2YWx1ZTogSW50PykKfQo=",
+      "exit": 0
+    },
+    {
+      "source": "package test.project\nimport module.secondary.PublicModel as Pick\nclass Derived : Pick(\"seven\")\n",
+      "answer": "LOOKUP false false\n1 Pick - 0\nLIB\tlibrary/secondary/attached/Constructors.kt\t5\tcGFja2FnZSBtb2R1bGUuc2Vjb25kYXJ5Ci8vIPCfjq4gUHJpbWFyeSBhbmQgc2Vjb25kYXJ5IGNvbnN0cnVjdG9ycyByZXRhaW4gZXhhY3QgVVRGLTE2IHBvc2l0aW9ucy4Kb3BlbiBjbGFzcyBQdWJsaWNNb2RlbCh2YWwgdmFsdWU6IEludCkgewogICAgQERlcHJlY2F0ZWQoImZpeHR1cmUgYW5ub3RhdGlvbiIpCiAgICBwdWJsaWMgY29uc3RydWN0b3IodmFsdWU6IFN0cmluZykgOiB0aGlzKHZhbHVlLmxlbmd0aCkKICAgIGNvbnN0cnVjdG9yKHZhbHVlOiBMaXN0PEludD4pIDogdGhpcyh2YWx1ZS5zaXplKQogICAgaW50ZXJuYWwgY29uc3RydWN0b3IodmFsdWU6IExvbmcpIDogdGhpcyh2YWx1ZS50b0ludCgpKQp9Cm9wZW4gY2xhc3MgQW1iaWd1b3VzTW9kZWwgewogICAgY29uc3RydWN0b3IodmFsdWU6IFN0cmluZz8pCiAgICBjb25zdHJ1Y3Rvcih2YWx1ZTogSW50PykKfQo=",
+      "exit": 0
+    },
+    {
+      "source": "package test.project\nimport module.secondary.PublicModel as Pick\nclass Derived : Pick(\"seven\") { val extra = 3 }\n",
+      "answer": "LOOKUP false false\n1 Pick - 0\nLIB\tlibrary/secondary/attached/Constructors.kt\t5\tcGFja2FnZSBtb2R1bGUuc2Vjb25kYXJ5Ci8vIPCfjq4gUHJpbWFyeSBhbmQgc2Vjb25kYXJ5IGNvbnN0cnVjdG9ycyByZXRhaW4gZXhhY3QgVVRGLTE2IHBvc2l0aW9ucy4Kb3BlbiBjbGFzcyBQdWJsaWNNb2RlbCh2YWwgdmFsdWU6IEludCkgewogICAgQERlcHJlY2F0ZWQoImZpeHR1cmUgYW5ub3RhdGlvbiIpCiAgICBwdWJsaWMgY29uc3RydWN0b3IodmFsdWU6IFN0cmluZykgOiB0aGlzKHZhbHVlLmxlbmd0aCkKICAgIGNvbnN0cnVjdG9yKHZhbHVlOiBMaXN0PEludD4pIDogdGhpcyh2YWx1ZS5zaXplKQogICAgaW50ZXJuYWwgY29uc3RydWN0b3IodmFsdWU6IExvbmcpIDogdGhpcyh2YWx1ZS50b0ludCgpKQp9Cm9wZW4gY2xhc3MgQW1iaWd1b3VzTW9kZWwgewogICAgY29uc3RydWN0b3IodmFsdWU6IFN0cmluZz8pCiAgICBjb25zdHJ1Y3Rvcih2YWx1ZTogSW50PykKfQo=",
+      "exit": 0
+    },
+    {
+      "source": "package test.project\nimport module.secondary.PublicModel as Pick\nclass Derived : Pick(listOf(7))\n",
+      "answer": "LOOKUP false false\n1 Pick - 0\nLIB\tlibrary/secondary/attached/Constructors.kt\t6\tcGFja2FnZSBtb2R1bGUuc2Vjb25kYXJ5Ci8vIPCfjq4gUHJpbWFyeSBhbmQgc2Vjb25kYXJ5IGNvbnN0cnVjdG9ycyByZXRhaW4gZXhhY3QgVVRGLTE2IHBvc2l0aW9ucy4Kb3BlbiBjbGFzcyBQdWJsaWNNb2RlbCh2YWwgdmFsdWU6IEludCkgewogICAgQERlcHJlY2F0ZWQoImZpeHR1cmUgYW5ub3RhdGlvbiIpCiAgICBwdWJsaWMgY29uc3RydWN0b3IodmFsdWU6IFN0cmluZykgOiB0aGlzKHZhbHVlLmxlbmd0aCkKICAgIGNvbnN0cnVjdG9yKHZhbHVlOiBMaXN0PEludD4pIDogdGhpcyh2YWx1ZS5zaXplKQogICAgaW50ZXJuYWwgY29uc3RydWN0b3IodmFsdWU6IExvbmcpIDogdGhpcyh2YWx1ZS50b0ludCgpKQp9Cm9wZW4gY2xhc3MgQW1iaWd1b3VzTW9kZWwgewogICAgY29uc3RydWN0b3IodmFsdWU6IFN0cmluZz8pCiAgICBjb25zdHJ1Y3Rvcih2YWx1ZTogSW50PykKfQo=",
+      "exit": 0
+    },
+    {
+      "source": "package test.project\nimport module.secondary.PublicModel as Pick\nclass Derived : Pick(7L)\n",
+      "answer": "",
+      "exit": 0
+    },
+    {
+      "source": "package test.project\nimport module.secondary.AmbiguousModel as Pick\nclass Derived : Pick(null)\n",
+      "answer": "",
+      "exit": 0
+    },
+    {
+      "source": "package test.project\nimport module.secondary.PublicModel as Pick\nfun inspect() = Pick(\"seven\")\n",
+      "answer": "LOOKUP false false\n1 Pick - 0\nLIB\tlibrary/secondary/attached/Constructors.kt\t5\tcGFja2FnZSBtb2R1bGUuc2Vjb25kYXJ5Ci8vIPCfjq4gUHJpbWFyeSBhbmQgc2Vjb25kYXJ5IGNvbnN0cnVjdG9ycyByZXRhaW4gZXhhY3QgVVRGLTE2IHBvc2l0aW9ucy4Kb3BlbiBjbGFzcyBQdWJsaWNNb2RlbCh2YWwgdmFsdWU6IEludCkgewogICAgQERlcHJlY2F0ZWQoImZpeHR1cmUgYW5ub3RhdGlvbiIpCiAgICBwdWJsaWMgY29uc3RydWN0b3IodmFsdWU6IFN0cmluZykgOiB0aGlzKHZhbHVlLmxlbmd0aCkKICAgIGNvbnN0cnVjdG9yKHZhbHVlOiBMaXN0PEludD4pIDogdGhpcyh2YWx1ZS5zaXplKQogICAgaW50ZXJuYWwgY29uc3RydWN0b3IodmFsdWU6IExvbmcpIDogdGhpcyh2YWx1ZS50b0ludCgpKQp9Cm9wZW4gY2xhc3MgQW1iaWd1b3VzTW9kZWwgewogICAgY29uc3RydWN0b3IodmFsdWU6IFN0cmluZz8pCiAgICBjb25zdHJ1Y3Rvcih2YWx1ZTogSW50PykKfQo=",
+      "exit": 0
+    }
+  ],
+  "editor_log_sha256": "9717738655c4a8cfa0309aea08f9d2ca5ea113cabd996ba9ffcfe9db0608ac22",
+  "native_library_sha256": "9047afc97cd52c8fad0510cbbab987d06899ed8dad587a4c23abde7c16aaa087",
+  "compiler_plugin_sha256": "f8d8aa536a334d1afa5e400cd79282172b2151fe6f53bd9d5d90c50290074593"
+}

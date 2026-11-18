@@ -1,0 +1,39 @@
+{
+  "passed": true,
+  "baseline": "48caf8f0",
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "mono_engine": "4.8.beta3.mono.official.c51ff06e8",
+  "library_sha256": "e54f84d69194ef300c9e556b77c307d7ded0a5ca9ce6232c88122e4fb7e33866",
+  "assembly_sha256": "6cdf9159cb403ace93703ce837b340384e167c43e52a1e7c3c948f852f56606d",
+  "shared_output_lines": [
+    "WINDOW_MINIMUM_ROUND round=0 direct=true clamped=true callback=true changed=true scaled=true unwrapped=true native=true detached=true cleaned=true",
+    "WINDOW_MINIMUM_ROUND round=1 direct=true clamped=true callback=true changed=true scaled=true unwrapped=true native=true detached=true cleaned=true",
+    "WINDOW_MINIMUM_ROUND round=2 direct=true clamped=true callback=true changed=true scaled=true unwrapped=true native=true detached=true cleaned=true",
+    "WINDOW_MINIMUM_RESULT failures=0"
+  ],
+  "shared_lines_equal": true,
+  "native_caller": [
+    "scene/main/window.cpp:2428 get_contents_minimum_size -> GDVIRTUAL_CALL",
+    "scene/main/window.cpp:2437 get_clamped_minimum_size -> content minimum * scale when wrap_controls",
+    "scene/main/window.cpp:1299 _clamp_window_size and :1311 _update_window_size consume minimum"
+  ],
+  "negative_control": {
+    "Kotlin": {
+      "exit": 1,
+      "failures": 3
+    },
+    "CSharp": {
+      "exit": 1,
+      "failures": 3
+    },
+    "restored": {
+      "exit": 0,
+      "failures": 0
+    }
+  },
+  "product_cleanup": "PROBE_CLEANUP scene=window_minimum_probe failures=0",
+  "instances_created": 3,
+  "instances_freed": 3,
+  "limits": "Headless hidden Window geometry and engine callback only; native OS resizing/mouse interaction not claimed. .NET import hit known ANGLE exit crash twice; completed .NET import cache then runtime passed. Initial custom harness /tmp alias fixed by real-path rebuild, matching official harness WORK.resolve().",
+  "interface_changes": false
+}

@@ -1,0 +1,21 @@
+[small] rc=0 elapsed=105.9s corpus_files=4 cases=ambiguous,private,absent,overlay
+[small]   KOTLIN_OVERLOAD_JUMP case=ambiguous expect=refused actual=refused location=- line=0 declaration=- buffer_unchanged=true readonly=false
+[small]   KOTLIN_OVERLOAD_JUMP case=private expect=refused actual=refused location=- line=0 declaration=- buffer_unchanged=true readonly=false
+[small]   KOTLIN_OVERLOAD_JUMP case=absent expect=refused actual=refused location=- line=0 declaration=- buffer_unchanged=true readonly=false
+[small]   KOTLIN_OVERLOAD_JUMP case=overlay expect=tab actual=tab location=res://scripts/chain_middle.kt line=25 declaration=fun reviewPick(x: Int) = 295 buffer_unchanged=true readonly=false
+Traceback (most recent call last):
+  File "/private/tmp/godot-kotlin-beta3-signoff.8l2XV2/repo/parity/editor_overload_jump.py", line 308, in <module>
+    sys.exit(main())
+             ~~~~^^
+  File "/private/tmp/godot-kotlin-beta3-signoff.8l2XV2/repo/parity/editor_overload_jump.py", line 298, in main
+    (args.log_dir / f"kcaretoverload-{name}.log").write_text(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        output + f"\n[session {name}]\n[host {host}]\n[spawned {spawned}]\n")
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py", line 1008, in write_text
+    with self.open(mode='w', encoding=encoding, errors=errors, newline=newline) as f:
+         ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py", line 970, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/tmp/godot-kotlin-beta3-signoff.8l2XV2/close-final/small/kcaretoverload-small.log'

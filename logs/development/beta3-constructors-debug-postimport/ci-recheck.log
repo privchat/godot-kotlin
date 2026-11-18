@@ -1,0 +1,11 @@
+dev.py setup --from {tools}: exit 0 (1 s)
+dev.py build: exit 0 (110 s)
+dev.py verify-native-only: exit 0 (77 s)
+dev.py check --headless: exit 0 (1933 s)
+dev.py export-macos: exit 0 (75 s)
+dev.py export-macos-release: exit 0 (49 s)
+demo.py check --headless: exit 0 (78 s)
+parity/csharp_reference.py --mono-archive /Users/brian/projects/MMORPG/godot-kotlin/tools/godot-mono/Godot_v4.8-beta3_mono_macos.arm64.zip: exit 0 (76 s)
+parity/editor_tooling.py --analysis-api-dir /Users/brian/.codex/visualizations/2026/10/31/01a1912c-69f2-7702-8aa9-9df3531a32d0/godot-p5272/analysis-probe/locked: exit 0 (365 s)
+parity/editor_arity_bounds.py --analysis-api-dir /Users/brian/.codex/visualizations/2026/10/31/01a1912c-69f2-7702-8aa9-9df3531a32d0/godot-p5272/analysis-probe/locked: exit 0 (25 s)
+CI_RESULT passed

@@ -1,0 +1,5 @@
+/private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-kotlin-secondary-constructors-os49ts_j/Consumer.kt:3:17: error: cannot access 'constructor(value: Long): PublicModel': it is internal in 'module.secondary.PublicModel'.
+class Derived : Pick(7L)
+                ^^^^
+
+[exit 1]

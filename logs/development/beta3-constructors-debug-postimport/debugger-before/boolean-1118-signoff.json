@@ -1,0 +1,45 @@
+{
+  "base_commit": "48caf8f0",
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "scope": "Boolean-valued if and subjectless when inside custom inline helper guards",
+  "native_red": {
+    "build_exit": 0,
+    "new_contract_exit": 1,
+    "stops": 12,
+    "error": "calls and delta read statement snapshots instead of live values"
+  },
+  "native_green": {
+    "build_exit": 0,
+    "contract_exit": 0,
+    "stops": 12,
+    "cleanups": 0,
+    "deployment_prefix": "5a62be9388a0d65b"
+  },
+  "preserved_effectful_guard": "12 continuation stops total across four scenarios; opaque arms retain statement locals; LR/RR sequencing and full return values pass",
+  "files": {
+    "red_build": {
+      "path": "/private/tmp/boolean-1118-native-red-build.log",
+      "sha256": "7c1f81f6722af94e7a9068a81595f13d7567d049fa74b01f0f6cc8af31bcd716"
+    },
+    "red_debugger": {
+      "path": "/private/tmp/boolean-1118-native-red-debug.log",
+      "sha256": "052ed62c1304b9000c31148f5a97e72a0f1ff62904209e6f65633652a8b2131d"
+    },
+    "red_contract": {
+      "path": "/private/tmp/boolean-1118-old-green-contract.log",
+      "sha256": "1a56750854e848e6d7832022fefdf02d0184d7927f44530f30b89b1ff1786308"
+    },
+    "green_build": {
+      "path": "/private/tmp/boolean-1118-native-green-build.log",
+      "sha256": "47002a770ee79e018506eff1867aeda607a427df5e9a19362d51863b6bf5377a"
+    },
+    "green_debugger": {
+      "path": "/private/tmp/boolean-1118-native-green-debug.log",
+      "sha256": "90d697dffc3bbaa8cd930488936344b89e27c980074c8643febe3e5f9d520a46"
+    },
+    "green_contract": {
+      "path": "/private/tmp/boolean-1118-native-green-runner.log",
+      "sha256": "0f51a0798f6f2a7cac853e70878ce09596ae0913cf283d40fc47d3b2f3d93a29"
+    }
+  }
+}

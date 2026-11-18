@@ -1,0 +1,8 @@
+Traceback (most recent call last):
+  File "/private/tmp/godot-kotlin-boolean-1118/parity/boolean_choice_debug.py", line 51, in <module>
+    verify(args.root.resolve(), red=args.red)
+    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/godot-kotlin-boolean-1118/parity/boolean_choice_debug.py", line 36, in verify
+    assert value(first, 'calls') == ('0' if red else '1'), (n, first)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: (0, 'n: 0\ncalls: 0\ncount: 11\ndelta: 2')

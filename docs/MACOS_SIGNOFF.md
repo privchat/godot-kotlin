@@ -142,6 +142,10 @@
 
 实际 CodeEdit 验证实参上限与未保存缓冲区。Godot 调试器及 ScriptBacktrace 验证 lazy 的初始化前后与回收。真实 AnimationPlayer 采样和编辑器场景树警告使用 C# 与 Kotlin 对照。原生 VCS 的逐项取消暂存拒绝损坏引用，保持索引和工作区。见 [统一验收和各专项原始证据](../logs/development/beta3-next-parity/README.md)。
 
+实际 Window 内容尺寸回调、跨模块 CodeEdit 导航和关闭最后一个标签的行为在同一官方 beta3 上增加了独立验收。 [专项记录](../logs/development/beta3-window-and-navigation/README.md)
+
+继承中公开 KLIB 构造器只读导航、内联布尔分支的续行局部值以及真实场景后处理的两条编辑器入口已在同一 beta3 新增验收。 [专项记录](../logs/development/beta3-constructors-debug-postimport/README.md)
+
 ## 交付与待办
 
 - [已验收能力](COMPLETED_CAPABILITIES.md) 汇总功能范围、历史批次和运行证据。窗口与远端 CI 单独记录。

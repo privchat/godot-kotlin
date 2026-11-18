@@ -1,0 +1,171 @@
+{
+  "headless": true,
+  "passed": true,
+  "compiler_controls": [
+    {
+      "case": "function-public",
+      "passed": true,
+      "exit": 0,
+      "expected_compiles": true,
+      "expected_attachment": true,
+      "symbol": "publicFunction",
+      "expression": "Pick(7)",
+      "log": "module-visibility-compiler-function-public.log",
+      "sha256": "4b06b91c5a1f97aa9bc2209a074046f3dbaad86fb6d38475562771d3c586464d"
+    },
+    {
+      "case": "function-internal",
+      "passed": true,
+      "exit": 1,
+      "expected_compiles": false,
+      "expected_attachment": false,
+      "symbol": "internalFunction",
+      "expression": "Pick(7)",
+      "log": "module-visibility-compiler-function-internal.log",
+      "sha256": "da71342d3aa61cca9558e8b677a83f3cb6fd5b67d03153f46e331a30d8ddfaac"
+    },
+    {
+      "case": "property-public",
+      "passed": true,
+      "exit": 0,
+      "expected_compiles": true,
+      "expected_attachment": true,
+      "symbol": "publicValue",
+      "expression": "Pick",
+      "log": "module-visibility-compiler-property-public.log",
+      "sha256": "4b06b91c5a1f97aa9bc2209a074046f3dbaad86fb6d38475562771d3c586464d"
+    },
+    {
+      "case": "property-internal",
+      "passed": true,
+      "exit": 1,
+      "expected_compiles": false,
+      "expected_attachment": false,
+      "symbol": "internalValue",
+      "expression": "Pick",
+      "log": "module-visibility-compiler-property-internal.log",
+      "sha256": "db8bf853142415230f3da41a83e5f4ac5de44713a87c2c9879aa7ba1708a61ec"
+    },
+    {
+      "case": "property-shadowed",
+      "passed": true,
+      "exit": 0,
+      "expected_compiles": true,
+      "expected_attachment": false,
+      "symbol": "publicValue",
+      "expression": "run { val Pick = 29; Pick }",
+      "log": "module-visibility-compiler-property-shadowed.log",
+      "sha256": "4b06b91c5a1f97aa9bc2209a074046f3dbaad86fb6d38475562771d3c586464d"
+    },
+    {
+      "case": "constructor-public",
+      "passed": true,
+      "exit": 0,
+      "expected_compiles": true,
+      "expected_attachment": true,
+      "symbol": "PublicModel",
+      "expression": "Pick(7)",
+      "log": "module-visibility-compiler-constructor-public.log",
+      "sha256": "4b06b91c5a1f97aa9bc2209a074046f3dbaad86fb6d38475562771d3c586464d"
+    },
+    {
+      "case": "constructor-internal",
+      "passed": true,
+      "exit": 1,
+      "expected_compiles": false,
+      "expected_attachment": false,
+      "symbol": "InternalModel",
+      "expression": "Pick(7)",
+      "log": "module-visibility-compiler-constructor-internal.log",
+      "sha256": "59643b5f2f40da0053d8bab36b90dd5ddfd17913f30d96afd360e2f85bd2e55d"
+    },
+    {
+      "case": "constructor-hidden",
+      "passed": true,
+      "exit": 1,
+      "expected_compiles": false,
+      "expected_attachment": false,
+      "symbol": "ConstructorHidden",
+      "expression": "Pick(7)",
+      "log": "module-visibility-compiler-constructor-hidden.log",
+      "sha256": "7211123e77ae58ceab16dbe9d6b9ff9dd65d32dd7b1ec75ad56450e451b63f7e"
+    },
+    {
+      "case": "overload-visible",
+      "passed": true,
+      "exit": 0,
+      "expected_compiles": true,
+      "expected_attachment": true,
+      "symbol": "modulePick",
+      "expression": "Pick(7)",
+      "log": "module-visibility-compiler-overload-visible.log",
+      "sha256": "4b06b91c5a1f97aa9bc2209a074046f3dbaad86fb6d38475562771d3c586464d"
+    }
+  ],
+  "engine_version": "4.8.beta3.official.c51ff06e8",
+  "failures": [],
+  "witnesses": [
+    "KOTLIN_MODULE_VISIBILITY case=function-public expected=true arrived=true readonly=true unchanged=true source=library/visibility/attached/Visibility.kt line=3",
+    "KOTLIN_MODULE_VISIBILITY case=function-internal expected=false arrived=false readonly=true unchanged=true source= line=0",
+    "KOTLIN_MODULE_VISIBILITY case=property-public expected=true arrived=true readonly=true unchanged=true source=library/visibility/attached/Visibility.kt line=5",
+    "KOTLIN_MODULE_VISIBILITY case=property-internal expected=false arrived=false readonly=true unchanged=true source= line=0",
+    "KOTLIN_MODULE_VISIBILITY case=property-shadowed expected=false arrived=false readonly=true unchanged=true source= line=0",
+    "KOTLIN_MODULE_VISIBILITY case=constructor-public expected=true arrived=true readonly=true unchanged=true source=library/visibility/attached/Visibility.kt line=7",
+    "KOTLIN_MODULE_VISIBILITY case=constructor-internal expected=false arrived=false readonly=true unchanged=true source= line=0",
+    "KOTLIN_MODULE_VISIBILITY case=constructor-hidden expected=false arrived=false readonly=true unchanged=true source= line=0",
+    "KOTLIN_MODULE_VISIBILITY case=overload-visible expected=true arrived=true readonly=true unchanged=true source=library/visibility/attached/Visibility.kt line=10"
+  ],
+  "klib_sha256": "b898e672044b08ddd05a705b7849a25481fbda7fb95bea74772f3d12b47c5b78",
+  "sources_sha256": "9b6e79deb441dcaa3e8a35d69f1d8bd5dfe59a5733a671f9ff7fb42a39b1b161",
+  "source_unchanged": true,
+  "host_requests": [
+    {
+      "source": "package test.project\nimport module.visibility.publicFunction as Pick\nfun inspect() = Pick(7)\n",
+      "answer": "LOOKUP false false\n1 Pick - 0\nLIB\tlibrary/visibility/attached/Visibility.kt\t3\tcGFja2FnZSBtb2R1bGUudmlzaWJpbGl0eQovLyDwn46uIFNvdXJjZSBjb29yZGluYXRlcyBmb2xsb3cgYSBzdXBwbGVtZW50YXJ5IFVURi0xNiBjaGFyYWN0ZXIuCmZ1biBwdWJsaWNGdW5jdGlvbih2YWx1ZTogSW50KTogSW50ID0gdmFsdWUKaW50ZXJuYWwgZnVuIGludGVybmFsRnVuY3Rpb24odmFsdWU6IEludCk6IEludCA9IHZhbHVlCnZhbCBwdWJsaWNWYWx1ZTogSW50IGdldCgpID0gMTcKaW50ZXJuYWwgdmFsIGludGVybmFsVmFsdWU6IEludCBnZXQoKSA9IDIzCmNsYXNzIFB1YmxpY01vZGVsKHZhbCB2YWx1ZTogSW50KQppbnRlcm5hbCBjbGFzcyBJbnRlcm5hbE1vZGVsKHZhbCB2YWx1ZTogSW50KQpjbGFzcyBDb25zdHJ1Y3RvckhpZGRlbiBpbnRlcm5hbCBjb25zdHJ1Y3Rvcih2YWwgdmFsdWU6IEludCkKZnVuIG1vZHVsZVBpY2sodmFsdWU6IEFueSk6IFN0cmluZyA9ICJwdWJsaWMiCmludGVybmFsIGZ1biBtb2R1bGVQaWNrKHZhbHVlOiBJbnQpOiBTdHJpbmcgPSAiaW50ZXJuYWwiCg==",
+      "exit": 0
+    },
+    {
+      "source": "package test.project\nimport module.visibility.internalFunction as Pick\nfun inspect() = Pick(7)\n",
+      "answer": "",
+      "exit": 0
+    },
+    {
+      "source": "package test.project\nimport module.visibility.publicValue as Pick\nfun inspect() = Pick\n",
+      "answer": "LOOKUP false false\n4 Pick - 0\nLIB\tlibrary/visibility/attached/Visibility.kt\t5\tcGFja2FnZSBtb2R1bGUudmlzaWJpbGl0eQovLyDwn46uIFNvdXJjZSBjb29yZGluYXRlcyBmb2xsb3cgYSBzdXBwbGVtZW50YXJ5IFVURi0xNiBjaGFyYWN0ZXIuCmZ1biBwdWJsaWNGdW5jdGlvbih2YWx1ZTogSW50KTogSW50ID0gdmFsdWUKaW50ZXJuYWwgZnVuIGludGVybmFsRnVuY3Rpb24odmFsdWU6IEludCk6IEludCA9IHZhbHVlCnZhbCBwdWJsaWNWYWx1ZTogSW50IGdldCgpID0gMTcKaW50ZXJuYWwgdmFsIGludGVybmFsVmFsdWU6IEludCBnZXQoKSA9IDIzCmNsYXNzIFB1YmxpY01vZGVsKHZhbCB2YWx1ZTogSW50KQppbnRlcm5hbCBjbGFzcyBJbnRlcm5hbE1vZGVsKHZhbCB2YWx1ZTogSW50KQpjbGFzcyBDb25zdHJ1Y3RvckhpZGRlbiBpbnRlcm5hbCBjb25zdHJ1Y3Rvcih2YWwgdmFsdWU6IEludCkKZnVuIG1vZHVsZVBpY2sodmFsdWU6IEFueSk6IFN0cmluZyA9ICJwdWJsaWMiCmludGVybmFsIGZ1biBtb2R1bGVQaWNrKHZhbHVlOiBJbnQpOiBTdHJpbmcgPSAiaW50ZXJuYWwiCg==",
+      "exit": 0
+    },
+    {
+      "source": "package test.project\nimport module.visibility.internalValue as Pick\nfun inspect() = Pick\n",
+      "answer": "",
+      "exit": 0
+    },
+    {
+      "source": "package test.project\nimport module.visibility.publicValue as Pick\nfun inspect() = run { val Pick = 29; Pick }\n",
+      "answer": "",
+      "exit": 0
+    },
+    {
+      "source": "package test.project\nimport module.visibility.PublicModel as Pick\nfun inspect() = Pick(7)\n",
+      "answer": "LOOKUP false false\n1 Pick - 0\nLIB\tlibrary/visibility/attached/Visibility.kt\t7\tcGFja2FnZSBtb2R1bGUudmlzaWJpbGl0eQovLyDwn46uIFNvdXJjZSBjb29yZGluYXRlcyBmb2xsb3cgYSBzdXBwbGVtZW50YXJ5IFVURi0xNiBjaGFyYWN0ZXIuCmZ1biBwdWJsaWNGdW5jdGlvbih2YWx1ZTogSW50KTogSW50ID0gdmFsdWUKaW50ZXJuYWwgZnVuIGludGVybmFsRnVuY3Rpb24odmFsdWU6IEludCk6IEludCA9IHZhbHVlCnZhbCBwdWJsaWNWYWx1ZTogSW50IGdldCgpID0gMTcKaW50ZXJuYWwgdmFsIGludGVybmFsVmFsdWU6IEludCBnZXQoKSA9IDIzCmNsYXNzIFB1YmxpY01vZGVsKHZhbCB2YWx1ZTogSW50KQppbnRlcm5hbCBjbGFzcyBJbnRlcm5hbE1vZGVsKHZhbCB2YWx1ZTogSW50KQpjbGFzcyBDb25zdHJ1Y3RvckhpZGRlbiBpbnRlcm5hbCBjb25zdHJ1Y3Rvcih2YWwgdmFsdWU6IEludCkKZnVuIG1vZHVsZVBpY2sodmFsdWU6IEFueSk6IFN0cmluZyA9ICJwdWJsaWMiCmludGVybmFsIGZ1biBtb2R1bGVQaWNrKHZhbHVlOiBJbnQpOiBTdHJpbmcgPSAiaW50ZXJuYWwiCg==",
+      "exit": 0
+    },
+    {
+      "source": "package test.project\nimport module.visibility.InternalModel as Pick\nfun inspect() = Pick(7)\n",
+      "answer": "",
+      "exit": 0
+    },
+    {
+      "source": "package test.project\nimport module.visibility.ConstructorHidden as Pick\nfun inspect() = Pick(7)\n",
+      "answer": "",
+      "exit": 0
+    },
+    {
+      "source": "package test.project\nimport module.visibility.modulePick as Pick\nfun inspect() = Pick(7)\n",
+      "answer": "LOOKUP false false\n1 Pick - 0\nLIB\tlibrary/visibility/attached/Visibility.kt\t10\tcGFja2FnZSBtb2R1bGUudmlzaWJpbGl0eQovLyDwn46uIFNvdXJjZSBjb29yZGluYXRlcyBmb2xsb3cgYSBzdXBwbGVtZW50YXJ5IFVURi0xNiBjaGFyYWN0ZXIuCmZ1biBwdWJsaWNGdW5jdGlvbih2YWx1ZTogSW50KTogSW50ID0gdmFsdWUKaW50ZXJuYWwgZnVuIGludGVybmFsRnVuY3Rpb24odmFsdWU6IEludCk6IEludCA9IHZhbHVlCnZhbCBwdWJsaWNWYWx1ZTogSW50IGdldCgpID0gMTcKaW50ZXJuYWwgdmFsIGludGVybmFsVmFsdWU6IEludCBnZXQoKSA9IDIzCmNsYXNzIFB1YmxpY01vZGVsKHZhbCB2YWx1ZTogSW50KQppbnRlcm5hbCBjbGFzcyBJbnRlcm5hbE1vZGVsKHZhbCB2YWx1ZTogSW50KQpjbGFzcyBDb25zdHJ1Y3RvckhpZGRlbiBpbnRlcm5hbCBjb25zdHJ1Y3Rvcih2YWwgdmFsdWU6IEludCkKZnVuIG1vZHVsZVBpY2sodmFsdWU6IEFueSk6IFN0cmluZyA9ICJwdWJsaWMiCmludGVybmFsIGZ1biBtb2R1bGVQaWNrKHZhbHVlOiBJbnQpOiBTdHJpbmcgPSAiaW50ZXJuYWwiCg==",
+      "exit": 0
+    }
+  ],
+  "editor_log_sha256": "ab85d6e227586609789e610e26ab1d87fa36aa70910c8b98fbfed83ec9c38686",
+  "native_library_sha256": "9047afc97cd52c8fad0510cbbab987d06899ed8dad587a4c23abde7c16aaa087",
+  "compiler_plugin_sha256": "f8d8aa536a334d1afa5e400cd79282172b2151fe6f53bd9d5d90c50290074593"
+}
