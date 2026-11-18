@@ -925,6 +925,27 @@ def compare_editor_size_flags(binary, project, env, dev):
     return result
 
 
+def compare_editor_animation_caption(binary, project, env, dev):
+    def prepare(workspace):
+        (workspace / "caption.tscn").write_text(
+            '[gd_scene format=3]\n\n[node name="Caption" type="Node"]\n\n'
+            '[node name="Rig" type="AnimationTree" parent="."]\nactive = false\n\n'
+            '[node name="Alternate" type="AnimationTree" parent="."]\nactive = false\n')
+    scripts = {"csharp": "AnimationCaption.cs", "kotlin": "kotlin_animation_caption.kt"}
+    result = run_editor_asset_workflow(binary, project, env, dev, "animationcaption", scripts, prepare)
+    if not all("exit" in result.get(lang, {}) for lang in scripts):
+        return result
+    expected = [
+        f"CSHARP_ANIMATIONCAPTION_ROUND round={round_} initial=true updated=true callbacks=true fallback=true"
+        for round_ in range(2)
+    ] + ["CSHARP_ANIMATIONCAPTION_RELEASE resource=true graph_replaced=true", "CSHARP_ANIMATIONCAPTION_RESULT failures=0"]
+    cleanup = dict(EXPECTED_KOTLIN_CLEANUP, instance_create="2", instance_free="2")
+    result["passed"] = result["kotlin"]["cleanup"] == cleanup and all(
+        result[lang]["exit"] == 0 and not result[lang]["diagnostics"] and result[lang]["trace"] == expected
+        for lang in scripts)
+    return result
+
+
 def compare_editor_warnings(binary, project, env, dev):
     kotlin = WORK / "editor-kotlin-project"
     if kotlin.exists():
@@ -1061,10 +1082,13 @@ def main():
     size_flags_report = compare_editor_size_flags(binary, project, env, dev)
     report["editor_container_size_flags"] = size_flags_report
     print(f"editor_container_size_flags: {'passed' if size_flags_report['passed'] else 'FAILED'}")
+    caption_report = compare_editor_animation_caption(binary, project, env, dev)
+    report["editor_animation_caption"] = caption_report
+    print(f"editor_animation_caption: {'passed' if caption_report['passed'] else 'FAILED'}")
     editor_report = compare_editor_warnings(binary, project, env, dev)
     report["editor_configuration_warning"] = editor_report
     print(f"editor_configuration_warning: {'passed' if editor_report['passed'] else 'FAILED'}")
-    report["passed"] = size_flags_report["passed"] and converter_report["passed"] and translation_report["passed"] and postimport_report["passed"] and editor_report["passed"] and mixed_report["passed"] and importer_report["passed"] and all(p["csharp_passed"] and p["kotlin_passed"] and p["comparison_passed"] for p in probes) and \
+    report["passed"] = caption_report["passed"] and size_flags_report["passed"] and converter_report["passed"] and translation_report["passed"] and postimport_report["passed"] and editor_report["passed"] and mixed_report["passed"] and importer_report["passed"] and all(p["csharp_passed"] and p["kotlin_passed"] and p["comparison_passed"] for p in probes) and \
         all(s["exit"] == 0 for s in steps)
     save_report(report)
     for p in probes:
