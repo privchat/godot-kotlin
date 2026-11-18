@@ -9566,7 +9566,7 @@ def verify_editor():
     print("Editor tool script: passed")
     env["GODOT_KOTLIN_EDITOR_PROBE"] = "kresourceuid"
     output = execute([str(ENGINE), "--headless", "--editor", "--path", str(PROJECT),
-                      "--quit-after", "600", "res://scene/preview.tscn"],
+                      "--max-fps", "60", "--quit-after", "1800", "res://scene/preview.tscn"],
                      "editor-resource-uid", env=env, timeout=120)
     if "EDITOR_RESOURCE_UID_RESULT failures=0" not in output or engine_diagnostic_lines(output):
         raise RuntimeError("Editor resource UID acceptance failed; see logs/development/editor-resource-uid.log")

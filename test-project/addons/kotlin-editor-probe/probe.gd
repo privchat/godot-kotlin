@@ -372,36 +372,50 @@ func _workflow_done(phase: String) -> void:
 	print("EDITOR_WORKFLOW_", phase, "_RESULT failures=", failures)
 	get_tree().quit(1 if failures else 0)
 
-# P1-9: `@Tool` — scene/tool_preview.tscn's node carries a real Kotlin instance in the editor, its lifecycle ran
-# once, the scene's saved value reached it, and an Inspector-style write lands on the instance (not a placeholder).
+# ResourceLoader's UID API reaches a registered script only in the real editor.
 func _verify_resource_uid() -> void:
-	var script := load("res://scripts/kotlin_resource_loader.kt") as Script
-	_check(script != null and script.is_tool(), "load editor-capable resource loader")
-	if script != null:
-		var loader := ResourceFormatLoader.new()
-		loader.set_script(script)
-		_check(loader.has_method(&"_get_resource_uid"), "resource UID override attached")
-		var path := "res://p5306_editor_uid_fixture.kres"
-		var weak := weakref(loader)
-		var before := ResourceLoader.get_resource_uid(path)
-		ResourceLoader.add_resource_format_loader(loader, true)
-		var accepted := ResourceLoader.get_resource_uid(path)
-		loader.call("kotlin_set_accept", false)
-		var declined := ResourceLoader.get_resource_uid(path)
-		ResourceLoader.remove_resource_format_loader(loader)
-		var state_before := str(loader.call("kotlin_state"))
-		var after := ResourceLoader.get_resource_uid(path)
-		var state_after := str(loader.call("kotlin_state"))
-		loader = null
-		_check(before == -1 and accepted == 424242 and declined == -1 and after == -1,
-			"resource UID dispatch: %d/%d/%d/%d" % [before, accepted, declined, after])
-		_check(state_before.contains("resource_uid=2 ") and state_before == state_after,
-			"UID dispatch count or removal: " + state_after)
-		_check(weak.get_ref() == null, "unregistered resource loader was released")
+	var filesystem := EditorInterface.get_resource_filesystem()
+	var ready := await _until_ms(func():
+		return EditorInterface.get_edited_scene_root() != null and not filesystem.is_scanning(), 15000)
+	_check(ready, "editor did not finish scanning the preview scene")
+	if ready:
+		var script := load("res://scripts/kotlin_resource_loader.kt") as Script
+		_check(script != null and script.is_tool(), "load editor-capable resource loader")
+		if script != null:
+			var loader := ResourceFormatLoader.new()
+			loader.set_script(script)
+			_check(loader.has_method(&"_get_resource_uid"), "resource UID override attached")
+			var path := "res://p5306_editor_uid_fixture.kres"
+			var weak := weakref(loader)
+			var before := ResourceLoader.get_resource_uid(path)
+			var start_count := _resource_uid_count(loader)
+			ResourceLoader.add_resource_format_loader(loader, true)
+			var accepted := ResourceLoader.get_resource_uid(path)
+			var accept_count := _resource_uid_count(loader)
+			loader.call("kotlin_set_accept", false)
+			var declined := ResourceLoader.get_resource_uid(path)
+			var decline_count := _resource_uid_count(loader)
+			ResourceLoader.remove_resource_format_loader(loader)
+			var after := ResourceLoader.get_resource_uid(path)
+			var after_count := _resource_uid_count(loader)
+			loader = null
+			print("EDITOR_RESOURCE_UID uid=", [before, accepted, declined, after],
+				" dispatches=", [start_count, accept_count, decline_count, after_count])
+			_check(before == -1 and accepted == 424242 and declined == -1 and after == -1, "resource UID dispatch")
+			_check(start_count == 0 and accept_count == 1 and decline_count == 2 and after_count == decline_count,
+				"UID callback count or removal")
+			_check(weak.get_ref() == null, "unregistered resource loader was released")
 	print("EDITOR_RESOURCE_UID_RESULT failures=", failures)
 	get_tree().quit(1 if failures else 0)
 
 
+func _resource_uid_count(loader: ResourceFormatLoader) -> int:
+	var state := str(loader.call("kotlin_state"))
+	var count := state.get_slice("resource_uid=", 1).get_slice(" ", 0)
+	return count.to_int() if count.is_valid_int() else -1
+
+
+# P1-9: tool lifecycle, saved scene state and an Inspector-style write.
 func _verify_tool() -> void:
 	# P5-159 — wait for the scene the command line names to be open, not a fixed 10 frames: on the editor's first scan
 	# after new files land the scene opens later (measured: the fixed wait failed with "no edited scene").
