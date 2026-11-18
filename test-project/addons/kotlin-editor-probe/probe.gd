@@ -8384,7 +8384,7 @@ class DebugStore : GodotScript() {
 	var nested := source.replace(marker, '                        "one".length').replace(
 		'            "two".p5235Dispatch', '            "two".p5235')
 	var nested_row := nested.split("\n").find('            "two".p5235')
-	var marker_options := await _await_compiler_options(editor, nested, nested_row, "p5235", ["p5235Sentinel"], 10000)
+	var marker_options := await _await_compiler_options(editor, nested, nested_row, "p5235", ["p5235Sentinel"])
 	print("KOTLIN_COMPILER_IMPLICIT_DISPATCH scoped=", scoped, " nearest_overload=", results[0],
 		" outer_overload=", results[1], " inherited_lookup=", results[2], " static_boundary=", marker_options,
 		" bare_ambiguous=", bare_ambiguous)
