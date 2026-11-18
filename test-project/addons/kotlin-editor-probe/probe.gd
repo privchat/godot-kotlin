@@ -51,6 +51,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_analysis_cross_lookup", "alias")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kasyncnavigation":
 		call_deferred("_async_navigation_gate")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "ksecondaryconstructors":
+		call_deferred("_secondary_constructor_lookup")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kmodulevisibility":
 		call_deferred("_module_visibility_lookup")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbinarypluslookup":
@@ -7671,6 +7673,73 @@ func _async_navigation_reopen(scripts: ScriptEditor, path: String, original: Str
 	editor.tag_saved_version()
 	_check(scripts.close_file(path) == OK, "could not close the reopened tab")
 
+
+func _secondary_constructor_lookup() -> void:
+	EditorInterface.get_editor_settings().set_setting("text_editor/appearance/minimap/show_minimap", false)
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var scripts := get_editor_interface().get_script_editor()
+	var path := "res://scripts/debug_store.kt"
+	get_editor_interface().edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "secondary constructor CodeEdit unavailable")
+	if editor != null:
+		var original := editor.text
+		var disk := FileAccess.get_file_as_string(path)
+		var base := get_editor_interface().get_base_control()
+		var samples := [
+			["primary-super", "PublicModel", "class Derived : Pick(7)", 3, "open class PublicModel("],
+			["secondary-string-super", "PublicModel", 'class Derived : Pick("seven")', 5, "    public constructor(value: String)"],
+			["secondary-string-body", "PublicModel", 'class Derived : Pick("seven") { val extra = 3 }', 5, "    public constructor(value: String)"],
+			["secondary-list-super", "PublicModel", "class Derived : Pick(listOf(7))", 6, "    constructor(value: List<Int>)"],
+			["secondary-internal", "PublicModel", "class Derived : Pick(7L)", 0, ""],
+			["secondary-ambiguous", "AmbiguousModel", "class Derived : Pick(null)", 0, ""],
+			["secondary-string-call", "PublicModel", 'fun inspect() = Pick("seven")', 5, "    public constructor(value: String)"],
+		]
+		for sample in samples:
+			var case: String = sample[0]
+			var source := "package test.project\nimport module.secondary." + str(sample[1]) + " as Pick\n" + str(sample[2]) + "\n"
+			var expected_line: int = sample[3]
+			editor.set_caret_line(0, false)
+			editor.text = source
+			editor.symbol_lookup.emit("Pick", 2, editor.get_line(2).rfind("Pick") + 1)
+			var arrived := await _until_ms(func():
+				var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
+				return dialog != null and dialog.visible
+			, 21000)
+			var actual_line := 0
+			var actual_source := ""
+			var actual_anchor := ""
+			var readonly := true
+			var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
+			if dialog != null and dialog.visible:
+				var code := dialog.get_node_or_null("KotlinSourceCode") as CodeEdit
+				readonly = code != null and not code.editable
+				if code != null:
+					actual_source = dialog.title
+					actual_line = code.get_caret_line() + 1
+					actual_anchor = code.get_line(code.get_caret_line())
+				dialog.hide()
+			var unchanged := editor.text == source and editor.get_caret_line() == 0 \
+				and scripts.get_current_script().resource_path == path \
+				and FileAccess.get_file_as_string(path) == disk
+			var positive := expected_line > 0
+			_check(arrived == positive and readonly and unchanged and actual_line == expected_line,
+				case + ": incorrect secondary constructor or source coordinate")
+			if positive:
+				_check(actual_source == "library/secondary/attached/Constructors.kt" and actual_anchor.begins_with(str(sample[4])),
+					case + ": selected a different declaration")
+			print("KOTLIN_SECONDARY_CONSTRUCTORS case=", case, " expected=", positive, " arrived=", arrived,
+				" readonly=", readonly, " unchanged=", unchanged, " source=", actual_source, " line=", actual_line)
+		editor.set_caret_line(0, false)
+		editor.text = original
+		editor.tag_saved_version()
+		_check(scripts.close_file(path) == OK, "could not close secondary constructor tab")
+	await _frames(3)
+	print("KOTLIN_SECONDARY_CONSTRUCTORS_RESULT failures=", failures)
+	get_tree().quit(failures)
 
 func _module_visibility_lookup() -> void:
 	EditorInterface.get_editor_settings().set_setting("text_editor/appearance/minimap/show_minimap", false)

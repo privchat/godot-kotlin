@@ -8364,6 +8364,9 @@ def verify_debugger_break(log_name="debugger-break"):
     print(f"{log_name}: passed (breakpoint at break_store.kt:{outer}, step through :{add_line}/:{call_line} into kotlin_inner:{inner}; "
           f"body-line breakpoint :{call_line}, next over the call to :{return_line})")
 
+    from parity.boolean_choice_debug import verify as verify_boolean_choice
+    verify_boolean_choice(ROOT)
+
 
 def verify_owner_debug(log_name="owner-debug"):
     """P5-301R — the debugger mounts the *selected frame's* owner, and a user accessor cannot throw out of a C callback.
@@ -9760,6 +9763,7 @@ PROBES = {
     # counter with no miss line (`KotlinScript.kt:1907-1912` vs :1914-1918) while the engine emits
     # `modification_processed` either way (cpp:131) — the ledger is the only thing that tells them apart.
     "skeleton_modifier_probe": "SKELETON_MODIFIER_RESULT failures=0",
+    "boolean_choice_probe": "BOOLEAN_CHOICE_RESULT failures=0",
     "animation_node_walk_probe": "ANIMATION_NODE_WALK_RESULT failures=0",
     "logger_virtuals_probe": "LOGGER_VIRTUALS_RESULT failures=0",
     "video_stream_virtuals_probe": "VIDEO_STREAM_VIRTUALS_RESULT failures=0",
@@ -10052,6 +10056,7 @@ RELEASE_ERROR_LINES = {
     # run measures: the `modification_processed`/`skeleton_updated` connections this rig makes land on scripted nodes,
     # so a signal route our method table interferes with would show up as an engine line rather than as a failure.
     "skeleton_modifier_probe": 0,
+    "boolean_choice_probe": 0,
     "animation_node_walk_probe": 0,
     "logger_virtuals_probe": 0,
     "video_stream_virtuals_probe": 0,
@@ -11683,6 +11688,7 @@ def main():
         # line, no argument read), with the deprecated `GDVIRTUAL0` answer reaching the bone through :139 in every
         # ordinary build.
         run_scene("skeleton_modifier_probe", "skeleton-modifier-probe", expected="SKELETON_MODIFIER_RESULT failures=0", error_lines=0)
+        run_scene("boolean_choice_probe", "boolean-choice-probe", expected="BOOLEAN_CHOICE_RESULT failures=0", error_lines=0)
         run_scene("animation_node_walk_probe", "animation-node-walk-probe", expected="ANIMATION_NODE_WALK_RESULT failures=0", error_lines=0)
         run_scene("logger_virtuals_probe", "logger-virtuals-probe", expected="LOGGER_VIRTUALS_RESULT failures=0", error_lines=0)
         run_scene("video_stream_virtuals_probe", "video-stream-virtuals-probe", expected="VIDEO_STREAM_VIRTUALS_RESULT failures=0", error_lines=0)
@@ -11848,6 +11854,9 @@ def main():
             binary_plus = suites.submit(editor_suite, "parity/editor_binary_plus.py", "editor-binary-plus", 360)
             async_navigation = suites.submit(editor_suite, "parity/editor_async_navigation.py",
                                              "editor-async-navigation-run", 360)
+            visibility = suites.submit(editor_suite, "parity/editor_module_visibility.py", "editor-module-visibility-run", 420)
+            constructors = suites.submit(editor_suite, "parity/editor_secondary_constructors.py",
+                                           "editor-secondary-constructors-run", 360)
             print(completion.result().strip())
             vcs.result()
             print("editor-vcs: headless repository and file transport checks passed")
@@ -11858,6 +11867,8 @@ def main():
             print("editor-binary-plus: read-only source coordinates and attachment refusals passed")
             async_navigation.result()
             print("editor-async-navigation: stale source, changed buffer, tab switch and expired answers handled")
+            print(visibility.result().rstrip().splitlines()[-1])
+            print(constructors.result().rstrip().splitlines()[-1])
         # P1-12: the add → rename → delete regression, last because it rebuilds three times and restores the set.
         verify_path_lifecycle()
         if not args.headless:

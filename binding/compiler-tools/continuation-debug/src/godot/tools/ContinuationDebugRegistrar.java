@@ -753,7 +753,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if (guard instanceof IrCall call)
                 return isPrimitiveBooleanCall(call, parameters, operand -> isParameterBooleanGuard(operand, parameters));
             return guard instanceof IrWhen shortCircuit &&
-                isShortCircuitGuard(shortCircuit, operand -> isParameterBooleanGuard(operand, parameters));
+                isPureBooleanChoice(shortCircuit, operand -> isParameterBooleanGuard(operand, parameters));
         }
 
         private boolean isPureBooleanGuard(IrExpression guard, IrCall enclosingCall) {
@@ -768,7 +768,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if (guard instanceof IrCall call)
                 return isPrimitiveBooleanCall(call, parameters, operand -> isPureBooleanGuard(operand, enclosingCall));
             return guard instanceof IrWhen shortCircuit &&
-                isShortCircuitGuard(shortCircuit, operand -> isPureBooleanGuard(operand, enclosingCall));
+                isPureBooleanChoice(shortCircuit, operand -> isPureBooleanGuard(operand, enclosingCall));
         }
 
         private boolean isPrimitiveBooleanCall(IrCall call, List<IrValueParameter> parameters,
@@ -785,6 +785,25 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 }
             }
             return isPrimitiveComparisonGuard(call, parameters, acceptsOperand);
+        }
+
+        private static boolean isPureBooleanChoice(IrWhen choice, Predicate<IrExpression> acceptsOperand) {
+            var origin = choice.getOrigin();
+            if (origin == IrStatementOrigin.Companion.getANDAND() ||
+                origin == IrStatementOrigin.Companion.getOROR()) return isShortCircuitGuard(choice, acceptsOperand);
+            var branches = choice.getBranches();
+            if (origin == IrStatementOrigin.Companion.getIF()) {
+                if (branches.size() != 2) return false;
+            } else if (origin != IrStatementOrigin.Companion.getWHEN() || branches.size() < 2) {
+                return false;
+            }
+            if (!(branches.get(branches.size() - 1) instanceof IrElseBranch)) return false;
+            // Recognize the resolved Boolean value without copying or evaluating any part of it.
+            // Requiring every guard and arm to pass the existing proof keeps calls, writes,
+            // inline-block invocations and non-local exits outside this accepted shape.
+            return branches.stream().allMatch(branch ->
+                (branch instanceof IrElseBranch || acceptsOperand.test(branch.getCondition())) &&
+                acceptsOperand.test(branch.getResult()));
         }
 
         private static boolean isShortCircuitGuard(IrWhen shortCircuit, Predicate<IrExpression> acceptsOperand) {

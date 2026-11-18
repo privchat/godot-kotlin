@@ -713,6 +713,79 @@ def compare_editor_import(binary, project, env, dev):
     return result
 
 
+POSTIMPORT_EDITOR_TRACE = [
+    "CSHARP_POSTIMPORT baseline=true",
+    "CSHARP_POSTIMPORT script_round=0 artifact=true callback=true cleared=true cleaned=true",
+    "CSHARP_POSTIMPORT script_round=1 artifact=true callback=true cleared=true cleaned=true",
+    "CSHARP_POSTIMPORT wrong_base_refused=true",
+    "CSHARP_POSTIMPORT plugin_round=0 default=true edited=true callbacks=true cleaned=true unregistered=true",
+    "CSHARP_POSTIMPORT plugin_round=1 default=true edited=true callbacks=true cleaned=true unregistered=true",
+    "CSHARP_POSTIMPORT_RESULT failures=0",
+]
+
+
+def compare_editor_postimport(binary, project, env, dev):
+    """One driver, real .escn artifacts, both post-import entry points; no importer restart after failure."""
+    result = {"passed": False}
+    probe = (ROOT / "parity/csharp-postimport/probe.gd").read_text()
+    for lang, engine in (("csharp", binary), ("kotlin", dev.ENGINE)):
+        workspace = WORK / ("postimport-" + lang)
+        if workspace.exists():
+            shutil.rmtree(workspace)
+        if lang == "csharp":
+            shutil.copytree(project, workspace)
+            script, plugin, wrong = "ScenePostImportScript.cs", "ScenePostImportPlugin.cs", "TextImporter.cs"
+        else:
+            workspace.mkdir()
+            (workspace / "project.godot").write_text(
+                'config_version=5\n[application]\nconfig/name="godot-kotlin-postimport-reference"\n'
+                '[rendering]\nrenderer/rendering_method="gl_compatibility"\n')
+            script, plugin, wrong = "kotlin_post_import_script.kt", "kotlin_post_import_plugin.kt", "kotlin_scene_importer.kt"
+            for fixture in (script, plugin, wrong):
+                stage_kotlin_extension(workspace, fixture, dev)
+        warm = LOGS / f"csharp-reference-postimport-{lang}-warmup.log"
+        code, output, seconds = run(
+            [str(engine), "--headless", "--path", str(workspace), "--import", "--quit-after", "120"],
+            warm, env=env, timeout=120)
+        item = result[lang] = {"warmup_exit": code, "warmup_diagnostics": dev.engine_diagnostic_lines(output),
+                              "warmup_log": str(warm.relative_to(ROOT))}
+        if code or item["warmup_diagnostics"]:
+            return result
+        addon = workspace / "addons/postimport_probe"
+        addon.mkdir(parents=True)
+        driver = probe.replace("@POST_SCRIPT@", "res://scripts/" + script).replace(
+            "@POST_PLUGIN@", "res://scripts/" + plugin).replace("@WRONG_SCRIPT@", "res://scripts/" + wrong)
+        (addon / "probe.gd").write_text(driver)
+        if lang == "kotlin":
+            shutil.copy2(ROOT / "parity/csharp-postimport/kotlin_ledger.gd", addon / "kotlin_ledger.gd")
+        (addon / "plugin.cfg").write_text('[plugin]\nname="Scene post-import reference"\nscript="probe.gd"\n')
+        with (workspace / "project.godot").open("a") as settings:
+            settings.write('\n[editor_plugins]\nenabled=PackedStringArray("res://addons/postimport_probe/plugin.cfg")\n')
+        source = workspace / "escn/sample.escn"
+        source.parent.mkdir()
+        source.write_text(dev.ESCN_SAMPLE)
+        callback_log = workspace / "callbacks.log"
+        launch_env = dict(env, GODOT_KOTLIN_PIPELINE_LOG=str(callback_log))
+        log = LOGS / f"csharp-reference-postimport-{lang}.log"
+        code, output, seconds = run(
+            [str(engine), "--headless", "--editor", "--path", str(workspace), "--max-fps", "60", "--quit-after", "2100"],
+            log, env=launch_env, timeout=55)
+        trace = prefixed(output, "CSHARP_POSTIMPORT")
+        artifacts = sorted((workspace / ".godot/imported").glob("sample.escn-*.scn"))
+        item.update(exit=code, seconds=seconds, trace=trace, diagnostics=dev.engine_diagnostic_lines(output),
+                    log=str(log.relative_to(ROOT)), callbacks=callback_log.read_text() if callback_log.exists() else "",
+                    artifacts=[{"name": p.name, "size": p.stat().st_size, "sha256": sha256(p)} for p in artifacts])
+        if lang == "kotlin":
+            item["cleanup"] = kotlin_instance_cleanup(output)
+        if code or item["diagnostics"]:
+            return result
+    cleanup = dict(EXPECTED_KOTLIN_CLEANUP, instance_create="4", instance_free="4")
+    result["passed"] = result["kotlin"]["cleanup"] == cleanup and all(
+        result[lang]["trace"] == POSTIMPORT_EDITOR_TRACE and len(result[lang]["artifacts"]) == 1
+        for lang in ("csharp", "kotlin"))
+    return result
+
+
 def compare_editor_warnings(binary, project, env, dev):
     kotlin = WORK / "editor-kotlin-project"
     if kotlin.exists():
@@ -837,10 +910,13 @@ def main():
     importer_report = compare_editor_import(binary, project, env, dev)
     report["editor_import"] = importer_report
     print(f"editor_import: {'passed' if importer_report['passed'] else 'FAILED'}")
+    postimport_report = compare_editor_postimport(binary, project, env, dev)
+    report["editor_scene_postimport"] = postimport_report
+    print(f"editor_scene_postimport: {'passed' if postimport_report['passed'] else 'FAILED'}")
     editor_report = compare_editor_warnings(binary, project, env, dev)
     report["editor_configuration_warning"] = editor_report
     print(f"editor_configuration_warning: {'passed' if editor_report['passed'] else 'FAILED'}")
-    report["passed"] = editor_report["passed"] and mixed_report["passed"] and importer_report["passed"] and all(p["csharp_passed"] and p["kotlin_passed"] and p["comparison_passed"] for p in probes) and \
+    report["passed"] = postimport_report["passed"] and editor_report["passed"] and mixed_report["passed"] and importer_report["passed"] and all(p["csharp_passed"] and p["kotlin_passed"] and p["comparison_passed"] for p in probes) and \
         all(s["exit"] == 0 for s in steps)
     save_report(report)
     for p in probes:

@@ -55,6 +55,8 @@ import org.jetbrains.kotlin.fir.expressions.FirAnonymousFunctionExpression;
 import org.jetbrains.kotlin.fir.expressions.FirExpression;
 import org.jetbrains.kotlin.fir.expressions.FirBlock;
 import org.jetbrains.kotlin.fir.expressions.FirFunctionCall;
+import org.jetbrains.kotlin.fir.expressions.FirCall;
+import org.jetbrains.kotlin.fir.expressions.FirDelegatedConstructorCall;
 import org.jetbrains.kotlin.fir.expressions.FirNamedArgumentExpression;
 import org.jetbrains.kotlin.fir.expressions.FirSpreadArgumentExpression;
 import org.jetbrains.kotlin.fir.expressions.FirPropertyAccessExpression;
@@ -214,6 +216,22 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                         }
                     });
                 }
+                @Override public Set<FirExpressionChecker<FirCall>> getCallCheckers() {
+                    if (LOOKUP == null) return Set.of();
+                    return Set.of(new FirExpressionChecker<>(MppCheckerKind.Common) {
+                        @Override public void check(CheckerContext context, DiagnosticReporter reporter, FirCall call) {
+                            if (call instanceof FirDelegatedConstructorCall delegated
+                                    && delegated.getCalleeReference() instanceof FirNamedReference reference) {
+                                KtSourceElement ownerSource = null;
+                                for (var owner : context.getContainingDeclarations()) {
+                                    if (owner instanceof FirConstructorSymbol) ownerSource = owner.getSource();
+                                }
+                                if (ownerSource != null) reportLookup(context, reference, delegated.getSource(),
+                                        BinarySourceLookup.Access.CALL, ownerSource);
+                            }
+                        }
+                    });
+                }
                 @Override public Set<FirExpressionChecker<FirPropertyAccessExpression>> getPropertyAccessExpressionCheckers() {
                     if (LOOKUP == null) return Set.of();
                     return Set.of(new FirExpressionChecker<>(MppCheckerKind.Common) {
@@ -249,6 +267,12 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
 
     private static void reportLookup(CheckerContext context, FirNamedReference reference,
                                      KtSourceElement expression, BinarySourceLookup.Access lookup) {
+        reportLookup(context, reference, expression, lookup, null);
+    }
+
+    private static void reportLookup(CheckerContext context, FirNamedReference reference,
+                                     KtSourceElement expression, BinarySourceLookup.Access lookup,
+                                     KtSourceElement delegationOwner) {
         var file = context.getContainingFileSymbol().getFir().getSourceFile();
         if (file == null || !file.getName().equals("buffer.kt")) return;
         var source = reference.getSource();
@@ -262,8 +286,14 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
             case PROPERTY_WRITE, COMPOUND_WRITE -> symbol instanceof FirPropertySymbol property && property.isVar();
         };
         if (accepted) {
-            reportMember(context, callable, reference.getName(), lookup == BinarySourceLookup.Access.CALL ? 1 : 4);
-            BinarySourceLookup.select(callable, source.getStartOffset(), expression, lookup);
+            var visibleName = reference.getName();
+            if (visibleName.isSpecial() && symbol instanceof FirConstructorSymbol) {
+                var text = org.jetbrains.kotlin.KtSourceElementKt.getText(source);
+                if (text == null || !IDENTIFIER.matcher(text).matches()) return;
+                visibleName = Name.identifier(text.toString());
+            }
+            reportMember(context, callable, visibleName, lookup == BinarySourceLookup.Access.CALL ? 1 : 4);
+            BinarySourceLookup.select(callable, source.getStartOffset(), expression, lookup, delegationOwner);
         }
     }
 
