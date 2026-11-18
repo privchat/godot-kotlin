@@ -21,6 +21,10 @@
 
 ## 近期交付批次
 
+### 官方 beta3 条件保护的整数除法与余数
+
+- **调试器条件除数**。对同宽原生整数的零比较按条件分支证明除数。实际终端调试器在 Int 除法与 Long 对 Int 余数后读到更新的 Kotlin 局部值，共核对 20 个停点，包含有副作用和零分支的保守对照。[退出码和快照](../logs/development/beta3-guarded-divisor-debugger/README.md)
+
 ### 官方 beta3 的内置编辑器模式切换与 Container 尺寸标志
 
 - **切换到外部编辑器**。真实 CodeEdit 待回传的分析请求被取消，已打开的标签没有留下编译信号。切回内置模式重新打开后能重新提交并定位到准确的只读声明。[退出码、复现与回归](../logs/development/beta3-editor-mode/README.md)

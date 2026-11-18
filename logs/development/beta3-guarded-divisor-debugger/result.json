@@ -1,0 +1,13 @@
+{
+  "tested_commit": "d816d208d2fb7c96de3894e51562e47953e1bc68",
+  "engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+  "debugger_breakpoints": 20,
+  "updated_positive_snapshots": 10,
+  "preserved_negative_snapshots": 10,
+  "regression_control_exit": 1,
+  "candidate_exit": 0,
+  "deployed_log_sha256": "7c79fca0ed9c9dfbbc24f73023b967a5bda5bd9ef9cbabd7a5b026cea192df91",
+  "debug_scenes": 64,
+  "release_scenes": 64,
+  "pck_sha256": "99fe2e85cc64bc93f15c08a61d8be2d15a2d1c2580a9ca8edd6c6fb1f978c021"
+}
