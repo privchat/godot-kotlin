@@ -51,6 +51,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_analysis_cross_lookup", "alias")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kasyncnavigation":
 		call_deferred("_async_navigation_gate")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kmodulevisibility":
+		call_deferred("_module_visibility_lookup")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbinarypluslookup":
 		call_deferred("_binary_plus_lookup")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbinaryhyphenlookup":
@@ -7548,6 +7550,7 @@ func _async_navigation_gate() -> void:
 		var expected_path := path
 		var switched_buffer: CodeEdit
 		var switched_text := ""
+		var closed := false
 		if ready:
 			if case == "disk-replace":
 				var replacement := target + ".replacement"
@@ -7567,14 +7570,21 @@ func _async_navigation_gate() -> void:
 				_check(switched_buffer != null and switched_buffer != editor, "switched Kotlin tab unavailable")
 				if switched_buffer != null:
 					switched_text = switched_buffer.text
-			if case not in ["expired", "switch-tab"]:
+			elif case == "close-tab":
+				_check(scripts.get_open_scripts().size() == 1, "the request must be in the last script tab")
+				editor.text = original
+				editor.tag_saved_version()
+				closed = scripts.close_file(path) == OK
+				_check(closed, "could not close the last script tab")
+			var cancel_tab := case in ["switch-tab", "close-tab"]
+			if case != "expired" and not cancel_tab:
 				var release := FileAccess.open(gate + ".release", FileAccess.WRITE)
 				release.store_string("release")
 				release.close()
 			if case == "late-exit":
 				# Keep only this disposable headless editor busy until the live host exits after its budget.
 				OS.delay_msec(22000)
-			var finished := await _until_ms(func(): return FileAccess.file_exists(gate + ".finished"), 4000 if case == "switch-tab" else 24000)
+			var finished := await _until_ms(func(): return FileAccess.file_exists(gate + ".finished"), 4000 if cancel_tab else 24000)
 			_check(finished, "compiler gate did not exit or observe cancellation")
 			var arrived := await _until_ms(func():
 				var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
@@ -7592,29 +7602,143 @@ func _async_navigation_gate() -> void:
 					selected = readonly and dialog.title.ends_with("nav_async/Target.kt") \
 						and code.get_line(code.get_caret_line()) == "fun asyncTarget(): Int = 17"
 				dialog.hide()
-			var unchanged := editor.text == expected_text and editor.get_caret_line() == 0 \
-				and scripts.get_current_script().resource_path == expected_path \
-				and (switched_buffer == null or switched_buffer.text == switched_text) \
-				and FileAccess.get_file_as_string(path) == disk
+			var current := scripts.get_current_script()
+			var unchanged := FileAccess.get_file_as_string(path) == disk
+			if closed:
+				unchanged = unchanged and current == null and scripts.get_open_scripts().is_empty()
+			else:
+				unchanged = unchanged and editor.text == expected_text and editor.get_caret_line() == 0 \
+					and current != null and current.resource_path == expected_path \
+					and (switched_buffer == null or switched_buffer.text == switched_text)
 			var expired := FileAccess.get_file_as_string(gate + ".finished") == "cancelled"
 			_check(arrived == (case == "control") and selected == (case == "control") and readonly and unchanged,
 				"a stale answer changed the editor or reached a declaration")
-			_check(expired == (case in ["expired", "switch-tab"]), "source cancellation witness disagreed with the case")
+			_check(expired == (case == "expired" or cancel_tab), "source cancellation witness disagreed with the case")
 			print("KOTLIN_ASYNC_NAVIGATION case=", case, " gate_ready=", ready, " selected=", selected,
 				" source_cancelled=", expired, " readonly=", readonly, " unchanged=", unchanged, " line=", observed_line)
 		if case == "disk-replace":
 			var file := FileAccess.open(target, FileAccess.WRITE)
 			file.store_string(target_original)
 			file.close()
+		if closed:
+			await _async_navigation_reopen(scripts, path, original, source, gate, base)
+		else:
+			editor.set_caret_line(0, false)
+			editor.text = original
+			editor.tag_saved_version()
+			if switched_buffer != null:
+				switched_buffer.tag_saved_version()
+				_check(scripts.close_file(expected_path) == OK, "could not close the switched tab")
+			_check(scripts.close_file(path) == OK, "could not close asynchronous navigation tab")
+	await _frames(3)
+	print("KOTLIN_ASYNC_NAVIGATION_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+func _async_navigation_reopen(scripts: ScriptEditor, path: String, original: String, source: String, gate: String, base: Control) -> void:
+	for marker in [".ready", ".finished"]:
+		_check(DirAccess.remove_absolute(gate + marker) == OK, "could not clear the previous request marker")
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and editor.text == original, "reopened script differs from the saved buffer")
+	if editor == null:
+		return
+	editor.text = source
+	editor.set_caret_line(0, false)
+	editor.symbol_lookup.emit("asyncTarget", 2, editor.get_line(2).find("asyncTarget") + 1)
+	var ready := await _until_ms(func(): return FileAccess.file_exists(gate + ".ready"), 18000)
+	_check(ready, "reopened tab did not submit a fresh compiler request")
+	if ready:
+		var release := FileAccess.open(gate + ".release", FileAccess.WRITE)
+		release.store_string("release")
+		release.close()
+	var selected := await _until_ms(func():
+		var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
+		if dialog == null or not dialog.visible or not dialog.title.ends_with("nav_async/Target.kt"):
+			return false
+		var code := dialog.get_node_or_null("KotlinSourceCode") as CodeEdit
+		return code != null and not code.editable and code.get_line(code.get_caret_line()) == "fun asyncTarget(): Int = 17"
+	, 4000)
+	var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
+	if dialog != null:
+		dialog.hide()
+	var unchanged := editor.text == source and editor.get_caret_line() == 0
+	print("KOTLIN_ASYNC_NAVIGATION_REOPEN fresh=", ready, " selected=", selected, " unchanged=", unchanged)
+	_check(ready and selected and unchanged, "reopened tab did not navigate using the new request")
+	editor.set_caret_line(0, false)
+	editor.text = original
+	editor.tag_saved_version()
+	_check(scripts.close_file(path) == OK, "could not close the reopened tab")
+
+
+func _module_visibility_lookup() -> void:
+	EditorInterface.get_editor_settings().set_setting("text_editor/appearance/minimap/show_minimap", false)
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var scripts := get_editor_interface().get_script_editor()
+	var path := "res://scripts/debug_store.kt"
+	get_editor_interface().edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "module visibility CodeEdit unavailable")
+	if editor != null:
+		var original := editor.text
+		var disk := FileAccess.get_file_as_string(path)
+		var base := get_editor_interface().get_base_control()
+		var samples := [
+			["function-public", "publicFunction", "Pick(7)", 3, "fun publicFunction(value: Int)"],
+			["function-internal", "internalFunction", "Pick(7)", 0, ""],
+			["property-public", "publicValue", "Pick", 5, "val publicValue:"],
+			["property-internal", "internalValue", "Pick", 0, ""],
+			["property-shadowed", "publicValue", "run { val Pick = 29; Pick }", 0, ""],
+			["constructor-public", "PublicModel", "Pick(7)", 7, "class PublicModel("],
+			["constructor-internal", "InternalModel", "Pick(7)", 0, ""],
+			["constructor-hidden", "ConstructorHidden", "Pick(7)", 0, ""],
+			["overload-visible", "modulePick", "Pick(7)", 10, "fun modulePick(value: Any)"],
+		]
+		for sample in samples:
+			var case: String = sample[0]
+			var source := "package test.project\nimport module.visibility." + str(sample[1]) + " as Pick\nfun inspect() = " + str(sample[2]) + "\n"
+			var expected_line: int = sample[3]
+			editor.set_caret_line(0, false)
+			editor.text = source
+			editor.symbol_lookup.emit("Pick", 2, editor.get_line(2).rfind("Pick") + 1)
+			var arrived := await _until_ms(func():
+				var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
+				return dialog != null and dialog.visible
+			, 21000)
+			var actual_line := 0
+			var actual_source := ""
+			var actual_anchor := ""
+			var readonly := true
+			var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
+			if dialog != null and dialog.visible:
+				var code := dialog.get_node_or_null("KotlinSourceCode") as CodeEdit
+				readonly = code != null and not code.editable
+				if code != null:
+					actual_source = dialog.title
+					actual_line = code.get_caret_line() + 1
+					actual_anchor = code.get_line(code.get_caret_line())
+				dialog.hide()
+			var unchanged := editor.text == source and (case == "property-shadowed" or editor.get_caret_line() == 0) \
+				and scripts.get_current_script().resource_path == path \
+				and FileAccess.get_file_as_string(path) == disk
+			var positive := expected_line > 0
+			_check(arrived == positive and readonly and unchanged and actual_line == expected_line,
+				case + ": incorrect module visibility or source coordinate")
+			if positive:
+				_check(actual_source == "library/visibility/attached/Visibility.kt" and actual_anchor.begins_with(str(sample[4])),
+					case + ": selected a different declaration")
+			print("KOTLIN_MODULE_VISIBILITY case=", case, " expected=", positive, " arrived=", arrived,
+				" readonly=", readonly, " unchanged=", unchanged, " source=", actual_source, " line=", actual_line)
 		editor.set_caret_line(0, false)
 		editor.text = original
 		editor.tag_saved_version()
-		if switched_buffer != null:
-			switched_buffer.tag_saved_version()
-			_check(scripts.close_file(expected_path) == OK, "could not close the switched tab")
-		_check(scripts.close_file(path) == OK, "could not close asynchronous navigation tab")
+		_check(scripts.close_file(path) == OK, "could not close module visibility tab")
 	await _frames(3)
-	print("KOTLIN_ASYNC_NAVIGATION_RESULT failures=", failures)
+	print("KOTLIN_MODULE_VISIBILITY_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 func _binary_plus_lookup() -> void:

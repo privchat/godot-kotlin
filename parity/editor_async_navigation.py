@@ -10,7 +10,7 @@ import tempfile
 
 import editor_tooling as probe
 
-CASES = ("control", "disk-replace", "buffer-edit", "switch-tab", "expired", "late-exit")
+CASES = ("control", "disk-replace", "buffer-edit", "switch-tab", "close-tab", "expired", "late-exit")
 GATE = '''#!/usr/bin/env python3
 import hashlib,json,os,subprocess,sys,time
 from pathlib import Path
@@ -77,7 +77,7 @@ def main():
         records.append({"case": case, "passed": passed, "log": log.name, "compiler_answer": answer,
                         "indexed_source_restored": restored,
                         "sha256": hashlib.sha256(log.read_bytes()).hexdigest(),
-                        "witness": [line for line in output.splitlines() if line.startswith("KOTLIN_ASYNC_NAVIGATION case=")]})
+                        "witness": [line for line in output.splitlines() if line.startswith(("KOTLIN_ASYNC_NAVIGATION case=", "KOTLIN_ASYNC_NAVIGATION_REOPEN "))]})
         print(f"ASYNC_NAVIGATION case={case} passed={bool(passed)}", flush=True)
     (args.log_dir / "editor-async-navigation.json").write_text(json.dumps({"passed": not failures,
         "headless": True, "records": records, "failures": failures,

@@ -76,6 +76,7 @@ SCRIPTS = {
     "input_store": "InputStore",
     "animation_store": "AnimationStore",
     "kotlin_mixer_post_process": "MixerPostProcess",
+    "kotlin_window_minimum": "WindowMinimum",
     "physics_store": "PhysicsStore",
     "kotlin_probe_audio_stream": "KotlinProbeAudioStream",
     "kotlin_probe_audio_playback": "KotlinProbeAudioPlayback",
@@ -418,6 +419,7 @@ PROBES = [
     ("audio_stream_virtuals_probe", "audio-stream-virtuals-probe", "AUDIO_STREAM_VIRTUALS_", 600),
     ("video_stream_virtuals_probe", "video-stream-virtuals-probe", "VIDEO_STREAM_VIRTUALS_", 600),
     ("mixer_post_process_probe", "mixer-post-process-reference", "MIXER_POST_PROCESS", 600),
+    ("window_minimum_probe", "window-minimum-reference", "WINDOW_MINIMUM", 600),
 ]
 EXTRA_SCENES = ["room_a.tscn", "room_b.tscn"]
 
@@ -773,25 +775,13 @@ def main():
     if code != 0:
         save_report(report)
         raise SystemExit(f"dotnet build failed (exit {code}); see {LOGS / 'csharp-reference-build.log'}")
-    code, out, secs = run([str(binary), "--headless", "--path", str(project), "--import"], LOGS / "csharp-reference-import.log",
-                          env=env, timeout=600)
-    steps.append({"step": "godot --headless --import", "exit": code, "seconds": secs})
-    # The official 4.8-beta2 editor (GDScript and .NET builds alike) can crash in ANGLE while *exiting* the first
-    # import of a fresh project (SIGSEGV in egl::priv::ScopedGlobalMutexLock, the same signature demo.py records in
-    # demo-import-exit-crash.log). That crash is recorded with its signature, and the import is run once more; the
-    # step counts only if that second import exits 0.
-    if code != 0:
-        angle = "handle_crash" in out and "ScopedGlobalMutexLock" in out
-        steps[-1]["known_engine_exit_crash"] = angle
-        if not angle:
-            save_report(report)
-            raise SystemExit(f"import failed (exit {code}) without the known exit-crash signature; see csharp-reference-import.log")
-        code, _, secs = run([str(binary), "--headless", "--path", str(project), "--import"], LOGS / "csharp-reference-import-2.log",
-                            env=env, timeout=600)
-        steps.append({"step": "godot --headless --import (second run)", "exit": code, "seconds": secs})
+    # A fresh headless editor needs time for deferred work before exiting the first import.
+    code, _, secs = run([str(binary), "--headless", "--path", str(project), "--import", "--quit-after", "120"],
+                         LOGS / "csharp-reference-import.log", env=env, timeout=600)
+    steps.append({"step": "godot --headless --import --quit-after 120", "exit": code, "seconds": secs})
     save_report(report)
-    if steps[-1]["exit"] != 0:
-        raise SystemExit("Godot .NET import retry failed; see csharp-reference-import-2.log")
+    if code != 0:
+        raise SystemExit(f"Godot .NET import failed (exit {code}); see csharp-reference-import.log")
     sys.path.insert(0, str(ROOT))
     import dev  # the Kotlin side, exactly as dev.py check runs it
     probes = []
@@ -821,7 +811,7 @@ def main():
         engine_errors = [l for l in cs_out.splitlines() if l.startswith(("ERROR:", "SCRIPT ERROR:", "USER ERROR:"))]
         mismatch = unexpected_trace_difference(scene, cs_lines, kt_lines)
         comparison_passed = mismatch is None and trace_results_passed
-        if scene == "mixer_post_process_probe":
+        if scene in {"mixer_post_process_probe", "window_minimum_probe"}:
             comparison_passed = comparison_passed and not dev.engine_diagnostic_lines(cs_out)
         if scene in MEDIA_LIFECYCLES:
             release, callback_marker = MEDIA_LIFECYCLES[scene]
@@ -851,7 +841,7 @@ def main():
     report["editor_configuration_warning"] = editor_report
     print(f"editor_configuration_warning: {'passed' if editor_report['passed'] else 'FAILED'}")
     report["passed"] = editor_report["passed"] and mixed_report["passed"] and importer_report["passed"] and all(p["csharp_passed"] and p["kotlin_passed"] and p["comparison_passed"] for p in probes) and \
-        all(s["exit"] == 0 or s.get("known_engine_exit_crash") for s in steps) and steps[-1]["exit"] == 0
+        all(s["exit"] == 0 for s in steps)
     save_report(report)
     for p in probes:
         print(f"{p['scene']}: C# exit {p['csharp_exit']} {p['csharp_result']} | Kotlin {'passed' if p['kotlin_passed'] else p['kotlin_error']} | "

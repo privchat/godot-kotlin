@@ -9698,6 +9698,7 @@ PROBES = {
     # callers (ResourceLoader.load/exists/…, ResourceSaver.save/set_uid, TranslationServer.translate/Object.tr).
     "resource_virtuals_probe": "RESOURCE_VIRTUALS_RESULT failures=0",
     "mixer_post_process_probe": "MIXER_POST_PROCESS_RESULT failures=0",
+    "window_minimum_probe": "WINDOW_MINIMUM_RESULT failures=0",
     "nullable_ulong_probe": "NULLABLE_ULONG_RESULT failures=0",
     # P5-344 (matrix 1.15): the custom Mesh/Texture2D virtuals no probe had answered — `_get_aabb`,
     # `_surface_get_array_len`/`_array_index_len`/`_format`/`_primitive_type`/`_arrays`, `_surface_set_material`/
@@ -9993,6 +9994,7 @@ RELEASE_ERROR_LINES = {
     # query APIs, translation fallback), so neither variant prints an engine ERROR line — measured 0, not assumed.
     "resource_virtuals_probe": 0,
     "mixer_post_process_probe": 0,
+    "window_minimum_probe": 0,
     "nullable_ulong_probe": 12,
     # Required virtuals deliberately omitted by the renamed fixtures.
     "mesh_texture_virtuals_probe": 6,
@@ -11642,6 +11644,7 @@ def main():
         # P5-306 (matrix 1.15): resource & translation virtuals through ResourceLoader/ResourceSaver/TranslationServer.
         run_scene("resource_virtuals_probe", "resource-virtuals-probe", expected="RESOURCE_VIRTUALS_RESULT failures=0", error_lines=0)
         run_scene("mixer_post_process_probe", "mixer-post-process-probe", expected="MIXER_POST_PROCESS_RESULT failures=0", error_lines=0)
+        run_scene("window_minimum_probe", "window-minimum-probe", expected="WINDOW_MINIMUM_RESULT failures=0", error_lines=0)
         run_scene("nullable_ulong_probe", "nullable-ulong-probe", expected="NULLABLE_ULONG_RESULT failures=0", error_lines=12)
         # P5-344 (matrix 1.15): custom Mesh/Texture2D virtuals through get_aabb/get_faces/generate_triangle_mesh/
         # create_trimesh_shape/surface_*_material/MeshInstance3D/ImporterMesh.from_mesh/CanvasItem draw/TextureRect.

@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3 uid="uid://winmin1118"]
+
+[ext_resource type="Script" path="res://scene/window_minimum_probe.gd" id="1"]
+
+[node name="WindowMinimumProbe" type="Node" unique_id=1755352118]
+script = ExtResource("1")

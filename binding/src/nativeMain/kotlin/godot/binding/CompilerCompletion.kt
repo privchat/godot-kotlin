@@ -223,7 +223,7 @@ internal object CompilerCompletion {
             var target = completionTarget(code, symbol) ?: return@connectEditorLookup
             if (target.compilerLookup == null) {
                 // Preserve the existing immediate jump for a warm, unique source member.
-                // A binary property has no location in the completion result and needs FIR's actual read.
+                // A binary property, including a bare imported alias, needs FIR's actual read.
                 if (typeOf(path, target, cachedOnly = true)?.location(target, symbol) != null) return@connectEditorLookup
                 target = completionTarget(code, symbol, qualifiedLookup = true) ?: return@connectEditorLookup
             }

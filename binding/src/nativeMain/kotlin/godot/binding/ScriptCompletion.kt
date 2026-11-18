@@ -35,8 +35,10 @@ internal fun completionTarget(code: String, symbol: String? = null, qualifiedLoo
     val canCompile = code.length <= 256_000 && !code.contains(COMPILER_COMPLETION_MARKER)
     val suffix = code.substring(end)
     val next = suffix.trimStart()
+    // Explicit symbol navigation also resolves bare imported properties. FIR still decides whether
+    // this token is a visible callable read; lexical receiver syntax cannot establish that.
     val lookup = if (canCompile && symbol != null &&
-        ((qualifiedLookup && before.endsWith('.')) || next.startsWith('(') ||
+        (qualifiedLookup || next.startsWith('(') ||
             next.startsWith('{') || genericCallStart.containsMatchIn(next))) {
         val lineStart = code.lastIndexOf('\n', caret - 1) + 1
         CompilerLookup(start, end - 1, symbol, code.take(lineStart).count { it == '\n' },

@@ -1025,7 +1025,7 @@ private fun gdVirtualLookupCode(instance: GDExtensionClassInstancePtr?, args: CP
     val path = stringFromSlot(args?.get(2))
     val location = completionTarget(code, symbol)?.let { target ->
         if (target.compilerLookup == null) {
-            // The explicit click may have already resolved a qualified property. Consume that
+            // The explicit click may have already resolved a property reference. Consume that
             // cached declaration when the coordinator replays the signal for a project script.
             val exact = completionTarget(code, symbol, qualifiedLookup = true)
             if (exact?.compilerLookup != null) {
