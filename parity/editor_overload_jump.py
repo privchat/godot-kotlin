@@ -112,6 +112,19 @@ def qualified_dependency_corpus(directory, delayed):
 
 
 
+def dirty_dependency_corpus(directory, delayed):
+    directory.mkdir(parents=True)
+    gap = "/*" + " " * 16_384 + "*/\n"
+    (directory / "BAny.kt").write_text(f"package {PACKAGE}\nfun reviewPick(x: Any) = 1\n")
+    (directory / "ZExact.kt").write_text(f"package {PACKAGE}\nfun reviewPick(x: Int) = 2\n")
+    (directory / "Dependency.kt").write_text(
+        "package review.external\n" + (gap if delayed else "") + "fun makeValue() = 2\n")
+    for index in range(770):
+        (directory / f"Filler{index:03}.kt").write_text(
+            f"package {PACKAGE}\nval filler{index:03} = {index}\n")
+    return 773
+
+
 def long_buffer_corpus(directory):
     """The >256-file relevance filter must retain the package imported after a long comment."""
     directory.mkdir(parents=True)
@@ -163,6 +176,12 @@ OVERLAY_LINE = (ROOT / "test-project/scripts/chain_middle.kt").read_text().count
 # name, corpus builder, extra source root, cases, what the fixed host reaches, what the pre-fix host reaches.
 QUALIFIED_DECLARATION = "fun reviewPick(x: Int): Int ="
 SESSIONS = [
+    ("dirty-dependency-present", lambda project: dirty_dependency_corpus(project / SOURCES, False), SOURCES,
+     ["dirty-dependency-present"], {"dirty-dependency-present": preview(EXACT, EXACT_DECLARATION)}, {}),
+    ("dirty-dependency-dropped", lambda project: dirty_dependency_corpus(project / SOURCES, True), SOURCES,
+     ["dirty-dependency-dropped", "dirty-dependency-unrelated"],
+     {"dirty-dependency-dropped": REFUSED, "dirty-dependency-unrelated": preview(EXACT, EXACT_DECLARATION)},
+     {"dirty-dependency-dropped": preview(EXACT, EXACT_DECLARATION)}),
     ("long-buffer", lambda project: long_buffer_corpus(project / SOURCES), SOURCES,
      ["long-buffer-preamble", "long-buffer-import", "long-buffer-private"],
      {"long-buffer-preamble": preview(EXACT, EXACT_DECLARATION),

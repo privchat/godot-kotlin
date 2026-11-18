@@ -891,6 +891,33 @@ def main():
                   "res://scripts/Unseen.kt" not in resources(selected))
             check("late_overlay_imports", f"{label}:retains_scope", scope)
 
+        # An unsaved declaration is present but its on-disk dependencies may have
+        # been dropped. An unrelated dirty tab does not belong to the call's proof.
+        dirty_body = f"package {PACKAGE}\nfun inspect() {{\n    qualifiedPick(fromDirtyTab())\n}}\n"
+        for label, late, argument, proven in (
+                ("complete", False, "fromDirtyTab()", True),
+                ("dropped", True, "fromDirtyTab()", False),
+                ("unrelated", True, "1", True)):
+            case = f"dirty_dependency_{label}"
+            directory = scratch / case
+            files = [
+                ("AAny.kt", f"package {PACKAGE}\nfun qualifiedPick(value: Any) = 1\n"),
+                ("BExact.kt", f"package {PACKAGE}\nfun qualifiedPick(value: Int) = 2\n"),
+                ("ZDependency.kt", "package outside.types\n" + (gap if late else "") + "fun makeValue() = 2\n"),
+                *fillers,
+            ]
+            project = write_project(directory, files)
+            overlay = f"package {PACKAGE}\nfun fromDirtyTab(): Int = outside.types.makeValue()\n"
+            body = dirty_body.replace("fromDirtyTab()", argument)
+            selected, complete, scope, _ = jump(project, directory, body, "qualifiedPick", "    qualifiedPick(",
+                                                 extra_overlays=(overlay,))
+            check(case, "incomplete", not complete)
+            check(case, "overloads_selected", {"res://scripts/AAny.kt", "res://scripts/BExact.kt"}
+                  <= resources(selected))
+            check(case, "dependency_selected", ("res://scripts/ZDependency.kt" in resources(selected)) is not late)
+            check(case, "jump_scope", scope is proven, scope)
+            cases[case].update(selected=len(selected), jump_scope=scope)
+
         # 26. Completion and hover keep the pre-change selection exactly.
         if baseline is not None:
             shapes = [

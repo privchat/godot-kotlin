@@ -9237,6 +9237,14 @@ func _p5295_overload_jump(editor: CodeEdit, case: String) -> void:
 			expect = "preview"
 			target = "res://p5295-overload-sources/ZExact.kt"
 			declaration = "fun reviewPick(x: Int) = 2"
+		"dirty-dependency-present", "dirty-dependency-dropped", "dirty-dependency-unrelated":
+			dirty = true
+			if case != "dirty-dependency-unrelated":
+				arguments = "fromDirtyTab()"
+			if case != "dirty-dependency-dropped":
+				expect = "preview"
+				target = "res://p5295-overload-sources/ZExact.kt"
+				declaration = "fun reviewPick(x: Int) = 2"
 		"qualified-present":
 			expect = "preview"
 			target = "res://p5295-overload-sources/ZExact.kt"
@@ -9314,7 +9322,10 @@ func _p5295_overload_jump(editor: CodeEdit, case: String) -> void:
 			return
 		overlay_original = overlay.text
 		overlay.tag_saved_version()
-		overlay.text = overlay_original + "\nfun reviewPick(x: Int) = 295\n"
+		if case.begins_with("dirty-dependency-"):
+			overlay.text = "package test.project\nfun fromDirtyTab(): Int = review.external.makeValue()\n"
+		else:
+			overlay.text = overlay_original + "\nfun reviewPick(x: Int) = 295\n"
 		await _frames(3)
 		_check(scripts.get_unsaved_files().has(overlay_path), case + ": editor did not mark the overlay tab dirty")
 		if case == "overlay-unpaired":

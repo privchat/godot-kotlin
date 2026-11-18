@@ -1116,9 +1116,9 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit):
         view = source_header(content, complete_references=True, complete_names=True)
         if view.escaped or view.unparsed_fun:
             return False
-        # A buffer reaches the compiler whole, so its unrelated references are not this call's closure.
-        # The candidates below still contribute their own signature types.
-        entries.append((view, True, False))
+        # The active buffer is traced from its call site. A declaration reached in another
+        # unsaved tab can still depend on disk files that did not fit the corpus.
+        entries.append((view, True, path != overlays[0]))
         for declared in view.names:
             declarations[view.package, declared].append(len(entries) - 1)
         if view.package in call_scope and name in view.names:
