@@ -865,6 +865,32 @@ def main():
             check(case, "jump_scope", scope is expected, scope)
             cases[case].update(selected=len(selected), jump_scope=scope)
 
+        # The disk header may cut off declarations, but the compiler already receives each bounded
+        # unsaved buffer in full. A long license must not hide its own package or imports from indexing.
+        long_preamble = "/*" + " " * host.SOURCE_HEADER_BYTES + "*/\n"
+        late_sources = [
+            ("Exact.kt", "package late.imported\nfun lateTarget(value: Int) = 2\n"),
+            ("Unseen.kt", "package late.unseen\nfun lateTarget(value: Int) = 3\n"),
+        ] + [(f"Noise{index}.kt", f"package late.noise.p{index}\nval noise = {index}\n")
+             for index in range(270)]
+        late_project = write_project(scratch / "late-overlay-imports", late_sources)
+        for label, body, overlays in (
+                ("preamble", long_preamble + "package test.active\nimport late.imported.lateTarget\n"
+                 "fun inspect() = lateTarget(1)\n", ()),
+                ("import", "package test.active\n" + long_preamble + "import late.imported.lateTarget\n"
+                 "fun inspect() = lateTarget(1)\n", ()),
+                ("other_dirty_tab", "package test.active\nfun inspect() = fromTab()\n",
+                 ("package test.active\n" + long_preamble + "import late.imported.lateTarget\n"
+                  "fun fromTab() = lateTarget(1)\n",))):
+            case_dir = scratch / f"late-overlay-{label}"
+            case_dir.mkdir()
+            selected, _, scope = disk(late_project, case_dir, body, "", extra_overlays=overlays)
+            check("late_overlay_imports", f"{label}:dependent_file_selected",
+                  "res://scripts/Exact.kt" in resources(selected))
+            check("late_overlay_imports", f"{label}:unrelated_package_filtered",
+                  "res://scripts/Unseen.kt" not in resources(selected))
+            check("late_overlay_imports", f"{label}:retains_scope", scope)
+
         # 26. Completion and hover keep the pre-change selection exactly.
         if baseline is not None:
             shapes = [

@@ -111,6 +111,17 @@ def qualified_dependency_corpus(directory, delayed):
     return 773
 
 
+
+def long_buffer_corpus(directory):
+    """The >256-file relevance filter must retain the package imported after a long comment."""
+    directory.mkdir(parents=True)
+    (directory / "ZExact.kt").write_text(f"package {PACKAGE}\nfun reviewPick(x: Int) = 2\n")
+    (directory / "Hidden.kt").write_text(f"package {PACKAGE}\nprivate fun p5295Private(x: Int) = 295\n")
+    for index in range(270):
+        (directory / f"Noise{index:03}.kt").write_text(
+            f"package p5295.noise.p{index:03}\nval noise = {index}\n")
+    return 272
+
 def small_corpus(directory):
     """Ambiguity, a private candidate and an unsaved-tab overload, none of them near a budget."""
     directory.mkdir(parents=True)
@@ -152,6 +163,11 @@ OVERLAY_LINE = (ROOT / "test-project/scripts/chain_middle.kt").read_text().count
 # name, corpus builder, extra source root, cases, what the fixed host reaches, what the pre-fix host reaches.
 QUALIFIED_DECLARATION = "fun reviewPick(x: Int): Int ="
 SESSIONS = [
+    ("long-buffer", lambda project: long_buffer_corpus(project / SOURCES), SOURCES,
+     ["long-buffer-preamble", "long-buffer-import", "long-buffer-private"],
+     {"long-buffer-preamble": preview(EXACT, EXACT_DECLARATION),
+      "long-buffer-import": preview(EXACT, EXACT_DECLARATION), "long-buffer-private": REFUSED},
+     {"long-buffer-preamble": REFUSED, "long-buffer-import": REFUSED}),
     ("qualified-present", lambda project: qualified_dependency_corpus(project / SOURCES, False), SOURCES,
      ["qualified-present"], {"qualified-present": preview(EXACT, QUALIFIED_DECLARATION)}, {}),
     ("qualified-omitted", lambda project: qualified_dependency_corpus(project / SOURCES, True), SOURCES,
@@ -292,7 +308,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--host", type=Path, default=HOST)
     parser.add_argument("--baseline-host", type=Path,
-                        help="pre-fix host.py (45668c20); the over-budget click must still open the Any overload")
+                        help="pre-fix host.py matching the selected sessions’ baseline outcomes")
     parser.add_argument("--session", action="append", choices=[name for name, *_ in SESSIONS],
                         help="run only these sessions (default: all)")
     parser.add_argument("--log-dir", type=Path, default=ROOT / "logs/development")

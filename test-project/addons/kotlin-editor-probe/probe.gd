@@ -9233,7 +9233,7 @@ func _p5295_overload_jump(editor: CodeEdit, case: String) -> void:
 	var arguments := "1"
 	var measure_only := OS.get_environment("GODOT_KOTLIN_OVERLOAD_MEASURE_ONLY") == "1"
 	match case:
-		"file-within", "byte-within":
+		"file-within", "byte-within", "long-buffer-preamble", "long-buffer-import":
 			expect = "preview"
 			target = "res://p5295-overload-sources/ZExact.kt"
 			declaration = "fun reviewPick(x: Int) = 2"
@@ -9272,7 +9272,7 @@ func _p5295_overload_jump(editor: CodeEdit, case: String) -> void:
 		"ambiguous":
 			symbol = "p5295Ambig"
 			imports = ["import p5295.left.*", "import p5295.right.*"]
-		"private":
+		"private", "long-buffer-private":
 			symbol = "p5295Private"
 		"absent":
 			symbol = "p5295Absent"
@@ -9335,6 +9335,12 @@ func _p5295_overload_jump(editor: CodeEdit, case: String) -> void:
 	var source: String = buffer["source"]
 	var row: int = buffer["row"]
 	var column: int = buffer["column"]
+	if case.begins_with("long-buffer-"):
+		var lines := source.split("\n")
+		var comment_row := 2 if case == "long-buffer-import" else 0
+		lines.insert(comment_row, "/*" + "x".repeat(17000) + "*/")
+		source = "\n".join(lines)
+		row += 1
 	if case.begins_with("overlay-size-"):
 		var total := 256000 if case == "overlay-size-within" else 256001
 		var padding := total - source.length() - overlay.text.length() - 5

@@ -1341,7 +1341,10 @@ def verified_large_mirrors(groups, deadline):
 def project_sources(project, paths, scratch, overlays, configured="", prefix="", large=False, external_roots=(),
                     *, extra_bytes=False, caret=(), lookup=""):
     excluded = set(paths)
-    headers = [source_header(overlay.read_bytes(), complete_references=True) for overlay in overlays]
+    # Unlike disk index entries, editor buffers already fit the aggregate request cap.
+    # Their package, imports and declarations must follow the complete compiler input.
+    headers = [source_header(overlay.read_bytes(), complete_references=True, complete_names=True)
+               for overlay in overlays]
     indexed = []
     seen_small = set()
     large_mirror_groups = defaultdict(list)
