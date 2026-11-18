@@ -8196,6 +8196,27 @@ def verify_debugger_break(log_name="debugger-break"):
         "guarded-divisor-locals", "kotlin_continuation_guarded_divisor_locals", guarded_divisor_sites * 5,
         guarded_divisor_snapshots, "BREAK_CONTINUATION_GUARDED_DIVISOR_LOCALS [210, 224, 232, 233, 230]")
 
+    compound_divisor_sites = tuple(next(i + 1 for i, line in enumerate(source)
+                                        if line.strip() == f"continuation{kind}Scalar(count + calls + delta),")
+                                    for kind in ("CompoundIntDivision", "CompoundLongRemainder",
+                                                 "OpaqueCompoundDivisor", "UnprovenCompoundDivisor"))
+    compound_divisor_snapshots = []
+    counts = ((11, 19, 23, 31), (13, 19, 23, 37), (13, 19, 23, 37), (11, 17, 29, 37), (13, 19, 29, 31), (11, 19, 29, 37))
+    for n, (bits, reserve, branch) in enumerate(zip((-1, 0, 2, -2, 3, -2147483648), (2, 1, 0, 5, -1, 7), counts)):
+        prefix = f"n: {n}\nbits: {bits}\nreserve: {reserve}\nvalue: {n * 2 + 25}\nenabled: {str(n != 4).lower()}"
+        division_count, remainder_count, opaque_count, unproven_count = branch
+        first, second, third = 2 * division_count + 8, 2 * remainder_count + 9, 2 * opaque_count + 10
+        reads = int(n != 4)
+        compound_divisor_snapshots.extend([
+            f"{prefix}\ncalls: 1\ncount: {division_count}\ndelta: 7",
+            f"{prefix}\ncalls: 2\nfirst: {first}\ncount: {remainder_count}\ndelta: 7",
+            f"{prefix}\ncalls: 2\nfirst: {first}\nsecond: {second}\nreads: {reads}\ncount: {opaque_count}\ndelta: 2",
+            f"{prefix}\ncalls: 3\nfirst: {first}\nsecond: {second}\nreads: {reads}\nthird: {third}\ncount: {unproven_count}\ndelta: 2",
+        ])
+    verify_continuation_locals(
+        "compound-divisor-locals", "kotlin_continuation_compound_divisor_locals", compound_divisor_sites * len(counts),
+        compound_divisor_snapshots, "BREAK_CONTINUATION_COMPOUND_DIVISOR_LOCALS [211, 228, 229, 234, 230, 240]")
+
     shift_divisor_sites = tuple(next(i + 1 for i, line in enumerate(source)
                                      if line.strip() == f"continuation{kind}Scalar(count + calls + delta),")
                                  for kind in ("ShiftIntDivision", "ShiftLongRemainder",

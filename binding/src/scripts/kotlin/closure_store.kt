@@ -735,6 +735,27 @@ internal inline fun continuationModuleUnprovenGuardedDivisor(enabled: Boolean, v
                                                             hit: Long, miss: Long, block: (Long) -> Long): Long =
     if (enabled && value % (if (bits != 0) bits else 0) == 0L) block(hit) else block(miss)
 
+internal inline fun continuationModuleCompoundIntDivision(enabled: Boolean, value: Int, bits: Int,
+                                                          hit: Long, miss: Long, block: (Long) -> Long): Long =
+    when (value / (if (enabled && bits != 0) bits else 1)) {
+        in -30..13 -> block(hit)
+        else -> block(miss)
+    }
+
+internal inline fun continuationModuleCompoundLongRemainder(value: Long, bits: Int, reserve: Int,
+                                                            hit: Long, miss: Long, block: (Long) -> Long): Long =
+    if (value % (if (bits == 0 || reserve == 0) 3 else -bits) == 1L) block(hit) else block(miss)
+
+internal inline fun continuationModuleOpaqueCompoundDivisor(enabled: Boolean, value: Long, bits: Int,
+                                                            hit: Long, miss: Long, select: () -> Boolean,
+                                                            block: (Long) -> Long): Long =
+    if (enabled && value % (if (select() && bits != 0) bits else 1) == 0L) block(hit) else block(miss)
+
+internal inline fun continuationModuleUnprovenCompoundDivisor(evaluate: Boolean, enabled: Boolean, value: Long,
+                                                              bits: Int, hit: Long, miss: Long,
+                                                              block: (Long) -> Long): Long =
+    if (evaluate && value % (if (enabled || bits != 0) bits else 1) == 0L) block(hit) else block(miss)
+
 internal inline fun continuationModuleShiftIntDivision(value: Int, bits: Int, minimum: Int,
                                                        hit: Long, miss: Long, block: (Long) -> Long): Long =
     when (value / ((bits ushr 1) + 1)) {

@@ -2416,6 +2416,50 @@ class BreakStore : GodotScript() {
         return first + second + third + fourth + calls + reads + count
     }
 
+    private fun continuationCompoundIntDivisionScalar(value: Long): Long = value
+    private fun continuationCompoundLongRemainderScalar(value: Long): Long = value
+    private fun continuationOpaqueCompoundDivisorScalar(value: Long): Long = value
+    private fun continuationUnprovenCompoundDivisorScalar(value: Long): Long = value
+
+    fun kotlin_continuation_compound_divisor_locals(n: Long): Long {
+        val bits = when (n) { 0L -> -1; 1L -> 0; 2L -> 2; 3L -> -2; 4L -> 3; else -> Int.MIN_VALUE }
+        val reserve = when (n) { 0L -> 2; 1L -> 1; 2L -> 0; 3L -> 5; 4L -> -1; else -> 7 }
+        val value = n * 2L + 25L
+        val enabled = n != 4L
+        var count = n
+        var calls = 0L
+        val first = continuationModuleCompoundIntDivision(enabled, value.toInt(), bits, 11L, 13L) { count ->
+            var delta = 2L
+            listOf(
+                run { calls += 1L; delta += 5L; count },
+                continuationCompoundIntDivisionScalar(count + calls + delta),
+            ).sum()
+        }
+        val second = continuationModuleCompoundLongRemainder(value, bits, reserve, 17L, 19L) { count ->
+            var delta = 2L
+            listOf(
+                run { calls += 1L; delta += 5L; count },
+                continuationCompoundLongRemainderScalar(count + calls + delta),
+            ).sum()
+        }
+        var reads = 0L
+        val third = continuationModuleOpaqueCompoundDivisor(enabled, value, bits, 23L, 29L, { reads += 1L; n != 2L }) { count ->
+            var delta = 2L
+            listOf(
+                run { calls += 1L; delta += 5L; count },
+                continuationOpaqueCompoundDivisorScalar(count + calls + delta),
+            ).sum()
+        }
+        val fourth = continuationModuleUnprovenCompoundDivisor(n != 1L, enabled, value, bits, 31L, 37L) { count ->
+            var delta = 2L
+            listOf(
+                run { calls += 1L; delta += 5L; count },
+                continuationUnprovenCompoundDivisorScalar(count + calls + delta),
+            ).sum()
+        }
+        return first + second + third + fourth + calls + reads + count
+    }
+
     private fun continuationShiftIntDivisionScalar(value: Long): Long = value
     private fun continuationShiftLongRemainderScalar(value: Long): Long = value
     private fun continuationOpaqueShiftDivisorScalar(value: Long): Long = value

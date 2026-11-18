@@ -726,33 +726,40 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             // A preceding zero guard's false edge also applies to subsequent arms.
             var fallthrough = new HashSet<>(nonzero);
             for (var branch : branches) {
-                var guard = branch instanceof IrElseBranch ? null : zeroGuard(branch.getCondition(), owner);
-                var facts = fallthrough;
-                if (guard != null && guard.nonzeroWhenTrue()) {
-                    facts = new HashSet<>(fallthrough);
-                    facts.add(guard.parameter());
-                }
+                var facts = new HashSet<>(fallthrough);
+                if (!(branch instanceof IrElseBranch))
+                    collectNonzeroOn(branch.getCondition(), true, owner, facts);
                 if (!isNonzeroRangeDivisor(branch.getResult(), owner, facts)) return false;
-                if (guard != null && !guard.nonzeroWhenTrue()) fallthrough.add(guard.parameter());
+                if (!(branch instanceof IrElseBranch))
+                    collectNonzeroOn(branch.getCondition(), false, owner, fallthrough);
             }
             return true;
         }
 
-        private record ZeroGuard(IrValueSymbol parameter, boolean nonzeroWhenTrue) {}
-
-        private ZeroGuard zeroGuard(IrExpression condition, String owner) {
-            boolean negated = false;
-            while (condition instanceof IrCall call && isNamedCall(call, "kotlin.Boolean.not", 1)) {
-                condition = call.getDispatchReceiver();
-                negated = !negated;
+        private void collectNonzeroOn(IrExpression condition, boolean taken, String owner, Set<IrValueSymbol> facts) {
+            if (condition instanceof IrCall call && isNamedCall(call, "kotlin.Boolean.not", 1)) {
+                collectNonzeroOn(call.getDispatchReceiver(), !taken, owner, facts);
+                return;
             }
-            if (!(condition instanceof IrCall equality) || equality.getSymbol() != context.getIrBuiltIns().getEqeqSymbol() ||
-                equality.getArguments().size() != 2) return null;
+            if (condition instanceof IrWhen choice && isShortCircuitGuard(choice, operand -> operand != null)) {
+                // A true AND or a false OR proves that both operands were evaluated with the same outcome.
+                // The other edges can skip an operand, so they cannot establish either fact.
+                boolean and = choice.getOrigin() == IrStatementOrigin.Companion.getANDAND();
+                if (taken == and) {
+                    var branches = choice.getBranches();
+                    collectNonzeroOn(branches.get(0).getCondition(), taken, owner, facts);
+                    collectNonzeroOn(branches.get(and ? 0 : 1).getResult(), taken, owner, facts);
+                }
+                return;
+            }
+            if (taken || !(condition instanceof IrCall equality) ||
+                equality.getSymbol() != context.getIrBuiltIns().getEqeqSymbol() ||
+                equality.getArguments().size() != 2) return;
             var left = primitiveEqualityOperand(equality.getArguments().get(0));
             var right = primitiveEqualityOperand(equality.getArguments().get(1));
             var parameter = zeroComparedParameter(left, right, owner);
             if (parameter == null) parameter = zeroComparedParameter(right, left, owner);
-            return parameter == null ? null : new ZeroGuard(parameter, negated);
+            if (parameter != null) facts.add(parameter);
         }
 
         private IrValueSymbol zeroComparedParameter(IrExpression operand, IrExpression zero, String owner) {
