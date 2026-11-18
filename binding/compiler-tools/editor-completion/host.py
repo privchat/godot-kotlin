@@ -1540,7 +1540,69 @@ def indexed_answer(result, indexed, lookup):
     return "\n".join([*rows, *metadata])
 
 
+def verify_input_snapshots(answer, project, expected):
+    if not re.fullmatch("[0-9a-f]{64}", expected):
+        return False
+    with answer.open("rb") as stream:
+        body = stream.read(8 * 1024 * 1024 + 1)
+    if len(body) > 8 * 1024 * 1024 or hashlib.sha256(body).hexdigest() != expected:
+        return False
+    budget = 12 * 1024 * 1024
+    paths = set()
+    for row in body.decode("utf-8").splitlines():
+        if not row.startswith("GUARD\t"):
+            continue
+        _, raw_size, digest, resource = row.split("\t")
+        if (len(paths) >= 768 or not resource.startswith("res://") or not resource.endswith(".kt")
+                or not re.fullmatch("[0-9a-f]{64}", digest)):
+            return False
+        relative = resource.removeprefix("res://")
+        if not safe_relative(relative) or relative in paths:
+            return False
+        paths.add(relative)
+        size = int(raw_size)
+        if not 0 <= size <= min(2 * 1024 * 1024, budget):
+            return False
+        budget -= size
+        path = project / relative
+        if path.resolve(strict=True) != path:
+            return False
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+        with os.fdopen(fd, "rb") as stream:
+            before = os.fstat(stream.fileno())
+            if not stat.S_ISREG(before.st_mode) or before.st_size != size:
+                return False
+            content = stream.read(size + 1)
+            if (len(content) != size or not mirror_snapshot_matches(before, os.fstat(stream.fileno()))
+                    or hashlib.sha256(content).hexdigest() != digest):
+                return False
+    return bool(paths)
+
+
+def verify_navigation():
+    source, answer, project, receipt = map(Path, sys.argv[2:6])
+    digest = sys.argv[6]
+    partial = receipt.with_suffix(".partial")
+    try:
+        if source.is_file() and verify_input_snapshots(answer, project.resolve(), digest) and source.is_file():
+            partial.write_text(digest, encoding="ascii")
+            partial.replace(receipt)
+    except (OSError, UnicodeError, ValueError, RuntimeError):
+        pass
+    finally:
+        if not source.is_file():
+            partial.unlink(missing_ok=True)
+            receipt.unlink(missing_ok=True)
+            try:
+                receipt.parent.rmdir()
+            except OSError:
+                pass
+
+
 def main():
+    if len(sys.argv) == 7 and sys.argv[1] == "--verify-inputs":
+        verify_navigation()
+        return
     source, response = map(Path, sys.argv[1:3])
     project = Path(sys.argv[3]).resolve() if len(sys.argv) > 3 else None
     result = ""

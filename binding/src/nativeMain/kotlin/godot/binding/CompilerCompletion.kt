@@ -37,23 +37,13 @@ internal data class CompilerMember(
     }
 }
 
-internal data class CompilerInput(val path: String, val bytes: Long, val digest: String) {
-    fun isCurrent(): Boolean =
-        FileAccess.fileExists(path) && FileAccess.getSize(path) == bytes && FileAccess.getSha256(path) == digest
-}
-
 internal data class CompilerReceiver(
     val className: String,
     val nullable: Boolean,
     val sourceClass: Boolean,
     val members: List<CompilerMember>,
-    private val inputs: List<CompilerInput>,
+    val requiresVerification: Boolean,
 ) {
-    fun inputsAreCurrent(): Boolean {
-        val deadline = Time.getTicksMsec() + 200
-        return inputs.all { Time.getTicksMsec() < deadline && it.isCurrent() }
-    }
-
     fun usable(target: CompletionTarget): Boolean = !nullable || target.safeCall
 
     fun memberTable(target: CompletionTarget): ScriptClass? =
@@ -85,7 +75,11 @@ internal object CompilerCompletion {
     ) {
         fun covers(other: Request): Boolean = copy(prefix = other.prefix) == other && other.prefix.startsWith(prefix)
     }
-    private data class Job(val request: Request, val directory: String, val pid: Long, val startedAt: Long)
+    private data class Verification(val receiver: CompilerReceiver, val digest: String)
+    private data class Job(
+        val request: Request, val directory: String, val pid: Long, val startedAt: Long,
+        val verification: Verification? = null,
+    )
     private data class Result(val request: Request, val receiver: CompilerReceiver?, val indexedAt: Long = Time.getTicksMsec())
 
     // The executable is selected by the launch environment, never by a project setting.
@@ -100,6 +94,7 @@ internal object CompilerCompletion {
     private var connectedEditor = 0L
     private var lookupConnection = -1L
     private var navigation: Request? = null
+    private var replaying: Request? = null
     private var sourceViewer: Pair<AcceptDialog, CodeEdit>? = null
 
     fun canResolveLookup(): Boolean = host != null && usesBuiltinKotlinEditor()
@@ -119,7 +114,8 @@ internal object CompilerCompletion {
             if (target.compilerLookup == null) target.prefix else "")
         result?.takeIf { it.request.covers(request) && Time.getTicksMsec() - it.indexedAt < 5_000 }
             ?.let { cached ->
-                if (request.lookup == null || cached.receiver?.inputsAreCurrent() != false) {
+                // Indexed jumps can reuse an accepted result only during the immediate signal replay.
+                if (cached.receiver?.requiresVerification != true || replaying == request) {
                     if (clicked) cached.receiver?.members?.singleOrNull()?.let(::previewSource)
                     return cached.receiver
                 }
@@ -262,8 +258,22 @@ internal object CompilerCompletion {
     private fun scriptPath(scriptId: Long): String =
         EngineCall.string(scriptId, "Resource", "get_path", 201670096L, 0)
 
+    private fun beginVerification(command: String, job: Job, receiver: CompilerReceiver): Boolean {
+        val answer = "${job.directory}/answer"
+        val digest = FileAccess.getSha256(answer)
+        if (digest.length != 64) return false
+        val pid = OS.createProcess(command, listOf(
+            "--verify-inputs", "${job.directory}/buffer.kt", answer, ProjectSettings.globalizePath("res://"),
+            "${job.directory}/verified", digest,
+        ))
+        if (pid <= 0) return false
+        running = job.copy(pid = pid, verification = Verification(receiver, digest))
+        return true
+    }
+
     fun tick() {
-        if (host == null || !Engine.isEditorHint()) return
+        val command = host ?: return
+        if (!Engine.isEditorHint()) return
         if (!usesBuiltinKotlinEditor()) {
             // The already-open CodeEdit can outlive the editor mode that created it.
             stop()
@@ -280,7 +290,19 @@ internal object CompilerCompletion {
         // Completion must be observed within the monotonic deadline. A host may exit after the budget
         // while the editor is busy, so process completion alone cannot make its answer timely.
         val receiver = if (active && !runningProcess && withinDeadline && FileAccess.fileExists(answer)) {
-            parseAnswer(FileAccess.getFileAsString(answer), job.request)
+            val verification = job.verification
+            if (verification != null) {
+                val receipt = "${job.directory}/verified"
+                verification.receiver.takeIf {
+                    FileAccess.fileExists(receipt) && FileAccess.getFileAsString(receipt) == verification.digest
+                }
+            } else {
+                val parsed = parseAnswer(FileAccess.getFileAsString(answer), job.request)
+                if (parsed?.requiresVerification == true) {
+                    if (pending == null && beginVerification(command, job, parsed)) return
+                    null
+                } else parsed
+            }
         } else null
         cleanup(job.directory, job.request.overlays.size)
         // Removing the source cancels the host's compiler without signaling a potentially reused PID.
@@ -301,8 +323,7 @@ internal object CompilerCompletion {
         // A rename can leave the CodeEdit instance and its text unchanged.
         if (editor.instanceId != job.request.editorId || scriptId != job.request.scriptId ||
             scriptPath(scriptId) != job.request.path ||
-            overlays(scripts, job.request.path, editor.instanceId, job.request.source.length) != job.request.overlays ||
-            receiver?.inputsAreCurrent() == false) return
+            overlays(scripts, job.request.path, editor.instanceId, job.request.source.length) != job.request.overlays) return
         result = Result(job.request, receiver)
         if (receiver == null) return
         val lookup = job.request.lookup
@@ -317,11 +338,16 @@ internal object CompilerCompletion {
             }
             if (clicked) {
                 if (!previewSource(member)) {
-                    NodeAccess.emitSignal(editor.instanceId, "symbol_lookup", listOf(
-                        SArg.Text(lookup.symbol),
-                        SArg.Number(lookup.row.toLong()),
-                        SArg.Number(lookup.column.toLong()),
-                    ))
+                    replaying = job.request
+                    try {
+                        NodeAccess.emitSignal(editor.instanceId, "symbol_lookup", listOf(
+                            SArg.Text(lookup.symbol),
+                            SArg.Number(lookup.row.toLong()),
+                            SArg.Number(lookup.column.toLong()),
+                        ))
+                    } finally {
+                        replaying = null
+                    }
                 }
             }
         } else if (completionTarget(editor.getTextForCodeCompletion())?.compilerSource == job.request.source) {
@@ -383,7 +409,7 @@ internal object CompilerCompletion {
             CompletionLocation(path, line) to (decodeSource(fields[3]) ?: return null)
         }
         val (guards, body) = remaining.partition { it.startsWith("GUARD\t") }
-        val inputs = parseInputs(guards, request.lookup != null) ?: return null
+        if (!validInputManifest(guards, request.lookup != null)) return null
         val (files, payload) = body.partition { it.startsWith("FILE\t") }
         val (sources, symbolRows) = payload.partition { it.startsWith("SOURCE\t") }
         if (sources.size > 1 || (request.lookup == null && sources.isNotEmpty())) return null
@@ -424,26 +450,26 @@ internal object CompilerCompletion {
             val source = if (file == "-") librarySource?.second else snapshot?.takeIf { it.first == file }?.second
             CompilerMember(kind, fields[1], location, indexedFile?.second, source)
         }
-        return CompilerReceiver(header[0], nullable, sourceClass, members, inputs)
+        return CompilerReceiver(header[0], nullable, sourceClass, members, guards.isNotEmpty())
     }
 
-    private fun parseInputs(rows: List<String>, lookup: Boolean): List<CompilerInput>? {
-        if (rows.size > 768 || (!lookup && rows.isNotEmpty())) return null
+    private fun validInputManifest(rows: List<String>, lookup: Boolean): Boolean {
+        if (rows.size > 768 || (!lookup && rows.isNotEmpty())) return false
         val paths = mutableSetOf<String>()
         val digestPattern = Regex("[0-9a-f]{64}")
         var total = 0L
-        return rows.map { row ->
+        for (row in rows) {
             val fields = row.split('\t')
-            if (fields.size != 4) return null
+            if (fields.size != 4) return false
             val (_, rawSize, digest, path) = fields
-            val size = rawSize.toLongOrNull()?.takeIf { it in 0..2L * 1024 * 1024 } ?: return null
+            val size = rawSize.toLongOrNull()?.takeIf { it in 0..2L * 1024 * 1024 } ?: return false
             total += size
             if (total > 12L * 1024 * 1024 || !digest.matches(digestPattern) ||
                 !path.startsWith("res://") || !path.endsWith(".kt") ||
                 path.removePrefix("res://").split('/').any { it.isEmpty() || it.startsWith('.') } ||
-                !paths.add(path)) return null
-            CompilerInput(path, size, digest)
+                !paths.add(path)) return false
         }
+        return true
     }
 
     private fun decodeSource(encoded: String): String? {
@@ -457,6 +483,7 @@ internal object CompilerCompletion {
         lookupConnection = -1L
         connectedEditor = 0L
         navigation = null
+        replaying = null
         sourceViewer?.first?.takeIf { it.isAlive }?.queueFree()
         sourceViewer = null
         running?.let { cleanup(it.directory, it.request.overlays.size) }
@@ -466,7 +493,7 @@ internal object CompilerCompletion {
     }
 
     private fun cleanup(directory: String, overlayCount: Int) {
-        for (name in listOf("buffer.kt", "answer", "answer.partial") + (0 until overlayCount).map { "overlay-$it.kt" }) {
+        for (name in listOf("buffer.kt", "answer", "answer.partial", "verified", "verified.partial") + (0 until overlayCount).map { "overlay-$it.kt" }) {
             val path = "$directory/$name"
             if (FileAccess.fileExists(path)) DirAccess.removeAbsolute(path)
         }

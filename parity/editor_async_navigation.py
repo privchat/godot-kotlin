@@ -15,6 +15,8 @@ CASES = ("control", "disk-replace", "dependency-static", "dependency-replace", "
 GATE = '''#!/usr/bin/env python3
 import hashlib,json,os,subprocess,sys,time
 from pathlib import Path
+if sys.argv[1]=="--verify-inputs":
+    raise SystemExit(subprocess.call([os.environ["GODOT_KOTLIN_ASYNC_REAL_HOST"],*sys.argv[1:]]))
 source,response=map(Path,sys.argv[1:3])
 gate=Path(os.environ["GODOT_KOTLIN_ASYNC_GATE"])
 Path(str(gate)+".started").touch()
