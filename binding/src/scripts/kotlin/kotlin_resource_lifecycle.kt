@@ -61,6 +61,13 @@ class KotlinResourceLifecycle : Resource() {
         mapOf(9007199254740992L to 9007199254740993L, 0L to -1L)
     @Export(exactInt64Inspector = true) var exactNonnullEnumKeyMap: Map<Long, GodotError> =
         mapOf(0L to GodotError.ERR_BUSY)
+    @Export(exactInt64Inspector = true) var exactNonnullIntegerList: List<Long> =
+        listOf(9007199254740992L, 9007199254740993L)
+    @Export(exactInt64Inspector = true) var exactNonnullEnumList: List<GodotError> =
+        listOf(GodotError.ERR_BUSY)
+    @Export(exactInt64Inspector = true) var exactNonnullIntegerStringMap: Map<String, Long> = mapOf()
+    @Export(exactInt64Inspector = true) var exactNonnullEnumStringMap: Map<String, GodotError> =
+        mapOf("known" to GodotError.ERR_BUSY)
     @Export var nullableErrorList: List<GodotError?> = listOf()
     @Export(exactInt64Inspector = true) var exactIntegerList: List<Long?> = listOf(9007199254740992L, null)
     @Export(exactInt64Inspector = true) var exactIntegerMap: Map<String, Long?> =

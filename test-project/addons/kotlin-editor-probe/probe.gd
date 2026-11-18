@@ -1726,6 +1726,89 @@ func _verify_exact_nonnull_int64_key_map_inspector() -> void:
 	_check(cleaned, "strict integer map Inspector survived object detach")
 	print("EDITOR_EXACT_NONNULL_INT64_KEY_MAP properties=2 persisted=", persisted, " cleaned=", cleaned)
 
+func _verify_exact_nonnull_lists_and_string_maps() -> void:
+	var resource := Resource.new()
+	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
+	var adjacent := 9007199254740993
+	var low := -9223372036854775807 - 1
+	var high := 9223372036854775807
+	var list_values := [adjacent, low, high]
+	var map_values := {"名字:🎮": adjacent, "": low, "high": high}
+	var specifications := [
+		[&"exactNonnullIntegerList", true, [adjacent - 1, adjacent]],
+		[&"exactNonnullEnumList", true, [ERR_BUSY]],
+		[&"exactNonnullIntegerStringMap", false, {}],
+		[&"exactNonnullEnumStringMap", false, {"known": ERR_BUSY}],
+	]
+	var storage_only := true
+	var persisted := false
+	var field_ids := PackedInt64Array()
+	EditorInterface.inspect_object(resource)
+	var undo_manager := get_undo_redo()
+	for specification in specifications:
+		var name: StringName = specification[0]
+		var is_list: bool = specification[1]
+		var initial: Variant = resource.get(name)
+		_check(initial == specification[2], "unexpected strict container default for " + str(name))
+		if initial == null:
+			continue
+		var key_type: int = TYPE_NIL if is_list else initial.get_typed_key_builtin()
+		var value_type: int = initial.get_typed_builtin() if is_list else initial.get_typed_value_builtin()
+		_check(value_type == TYPE_INT and (is_list or key_type == TYPE_STRING), "strict default metadata " + str(name))
+		for info in resource.get_property_list():
+			if info.name == name:
+				storage_only = storage_only and (int(info.usage) & (PROPERTY_USAGE_STORAGE | PROPERTY_USAGE_EDITOR)) == PROPERTY_USAGE_STORAGE
+		await _until(func(): return _inspector_property(str(name)) != null)
+		var property := _inspector_property(str(name))
+		var field_name := "KotlinExactInt64NonNullList" if is_list else "KotlinExactInt64NonNullStringMap"
+		var field := property.find_child(field_name, true, false) if property != null else null
+		_check(field != null, "missing strict editor for " + str(name))
+		if field == null:
+			continue
+		field_ids.append(field.get_instance_id())
+		var button := property.find_child("KotlinApplyExactInt64NonNullStringMap", true, false) as Button
+		_check(is_list or button != null, "missing map apply button")
+		if not is_list and button == null:
+			continue
+		resource.set(name, [1, null] if is_list else {"valid": 1, "invalid": null})
+		_check(resource.get(name) == initial, "backend accepted null for " + str(name))
+		var submit := func(text: String) -> void:
+			field.text = text
+			if is_list:
+				field.text_submitted.emit(text)
+			else:
+				button.pressed.emit()
+		var invalid := ["1, null", "1, 9223372036854775808"] if is_list else ['"good": 1\n"bad": null', '"repeat": 1\n"repeat": 2']
+		for text in invalid:
+			submit.call(text)
+			_check(resource.get(name) == initial, "editor accepted invalid text for " + str(name))
+		var text := "%d, %d, %d" % [adjacent, low, high] if is_list else '"名字:🎮": %d\n"": %d\n"high": %d' % [adjacent, low, high]
+		submit.call(text)
+		var expected: Variant = list_values if is_list else map_values
+		_check(resource.get(name) == expected, "strict value changed for " + str(name))
+		var history := undo_manager.get_history_undo_redo(undo_manager.get_object_history_id(resource))
+		_check(history != null and history.has_undo(), "strict undo entry missing for " + str(name))
+		if history != null and history.has_undo():
+			history.undo()
+			_check(resource.get(name) == initial, "strict undo changed " + str(name))
+			history.redo()
+			_check(resource.get(name) == expected, "strict redo changed " + str(name))
+		submit.call("")
+		_check(resource.get(name).is_empty(), "strict clear failed for " + str(name))
+		submit.call(text)
+	var path := "user://exact-nonnull-containers-%d.tres" % OS.get_process_id()
+	if ResourceSaver.save(resource, path) == OK:
+		var loaded := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE)
+		persisted = loaded != null and specifications.all(func(specification):
+			return loaded.get(specification[0]) == (list_values if specification[1] else map_values))
+		_check(DirAccess.remove_absolute(path) == OK, "strict container temporary file survived")
+	EditorInterface.inspect_object(null)
+	await _frames(4)
+	var cleaned := field_ids.size() == specifications.size() and Array(field_ids).all(func(id): return not is_instance_id_valid(id))
+	_check(storage_only and persisted and cleaned, "strict export storage or editor cleanup failed")
+	print("EDITOR_EXACT_NONNULL_CONTAINERS properties=", field_ids.size(), " storage=", storage_only,
+		" persisted=", persisted, " cleaned=", cleaned)
+
 func _verify_exact_ulong_inspector() -> void:
 	var resource := Resource.new()
 	resource.set_script(load("res://scripts/kotlin_nullable_ulong_store.kt"))
@@ -2638,6 +2721,7 @@ func _verify() -> void:
 		await _verify_exact_int64_map_inspector()
 		await _verify_exact_int64_key_map_inspector()
 		await _verify_exact_nonnull_int64_key_map_inspector()
+		await _verify_exact_nonnull_lists_and_string_maps()
 		await _verify_exact_ulong_inspector()
 		await _verify_exact_int64_rows_inspector()
 		await _verify_exact_int64_rows_inspector(false)

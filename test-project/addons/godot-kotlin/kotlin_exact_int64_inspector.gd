@@ -5,8 +5,10 @@ const ULONG_LIST_HINT := "godot_kotlin:nullable_ulong_list"
 const ULONG_STRING_MAP_HINT := "godot_kotlin:nullable_ulong_string_map"
 const ULONG_KEY_MAP_HINT := "godot_kotlin:nullable_ulong_key_map"
 const INT64_LIST_HINT := "godot_kotlin:nullable_int64_list"
+const INT64_NONNULL_LIST_HINT := "godot_kotlin:nonnull_int64_list"
 const INT64_ROWS_HINT := "godot_kotlin:nullable_int64_rows"
 const INT64_STRING_MAP_HINT := "godot_kotlin:nullable_int64_string_map"
+const INT64_NONNULL_STRING_MAP_HINT := "godot_kotlin:nonnull_int64_string_map"
 const INT64_KEY_MAP_HINT := "godot_kotlin:nullable_int64_key_map"
 const INT64_NONNULL_KEY_MAP_HINT := "godot_kotlin:nonnull_int64_key_map"
 const INT64_STRING_ROW_MAP_HINT := "godot_kotlin:nullable_int64_string_row_map"
@@ -43,6 +45,8 @@ func _parse_begin(object: Object) -> void:
 		var label := str(info.name).capitalize()
 		if info.type == TYPE_ARRAY and info.hint_string in [INT64_LIST_HINT, ULONG_LIST_HINT]:
 			add_property_editor(info.name, ExactIntegerList.new(info.hint_string == ULONG_LIST_HINT), false, label)
+		elif info.type == TYPE_ARRAY and info.hint_string == INT64_NONNULL_LIST_HINT:
+			add_property_editor(info.name, ExactIntegerList.new(false, false), false, label)
 		elif info.type == TYPE_ARRAY and info.hint_string == INT64_ROWS_HINT:
 			add_property_editor(info.name, ExactIntegerRows.new(), false, label)
 		elif info.type == TYPE_ARRAY and info.hint_string == INT64_NONNULL_ROWS_HINT:
@@ -54,8 +58,8 @@ func _parse_begin(object: Object) -> void:
 			add_property_editor(info.name, ExactIntegerMap.new(false, false, true, false, info.hint_string == ULONG_STRING_MAP_HINT), false, label)
 		elif info.type == TYPE_DICTIONARY and info.hint_string in [INT64_KEY_MAP_HINT, ULONG_KEY_MAP_HINT]:
 			add_property_editor(info.name, ExactIntegerMap.new(true, false, true, false, info.hint_string == ULONG_KEY_MAP_HINT), false, label)
-		elif info.type == TYPE_DICTIONARY and info.hint_string == INT64_NONNULL_KEY_MAP_HINT:
-			add_property_editor(info.name, ExactIntegerMap.new(true, false, false), false, label)
+		elif info.type == TYPE_DICTIONARY and info.hint_string in [INT64_NONNULL_KEY_MAP_HINT, INT64_NONNULL_STRING_MAP_HINT]:
+			add_property_editor(info.name, ExactIntegerMap.new(info.hint_string == INT64_NONNULL_KEY_MAP_HINT, false, false), false, label)
 		elif info.type == TYPE_DICTIONARY and info.hint_string in [INT64_STRING_ROW_MAP_HINT, INT64_KEY_ROW_MAP_HINT]:
 			add_property_editor(info.name, ExactIntegerMap.new(info.hint_string == INT64_KEY_ROW_MAP_HINT, true), false, label)
 		elif info.type == TYPE_DICTIONARY and info.hint_string in [INT64_NONNULL_STRING_ROW_MAP_HINT, INT64_NONNULL_KEY_ROW_MAP_HINT]:
@@ -179,13 +183,16 @@ class ExactIntegerProperty extends EditorProperty:
 
 class ExactIntegerList extends ExactIntegerProperty:
 	var _field := LineEdit.new()
+	var _nullable: bool
 
-	func _init(nonnegative: bool = false) -> void:
+	func _init(nonnegative: bool = false, nullable: bool = true) -> void:
 		_nonnegative = nonnegative
+		_nullable = nullable
 		var rows := VBoxContainer.new()
-		_field.name = "KotlinExactInt64List"
-		_field.placeholder_text = "0, null, " + (MAX_MAGNITUDE if _nonnegative else "-1")
-		_field.tooltip_text = "Enter comma-separated values, each " + _value_description() + ". Press Enter to apply."
+		_field.name = "KotlinExactInt64List" if _nullable else "KotlinExactInt64NonNullList"
+		_field.placeholder_text = ("0, null, " if _nullable else "0, ") + (MAX_MAGNITUDE if _nonnegative else "-1")
+		var value_kind := _value_description() if _nullable else "a signed 64-bit integer"
+		_field.tooltip_text = "Enter comma-separated values, each " + value_kind + ". Press Enter to apply."
 		rows.add_child(_field)
 		rows.add_child(_status)
 		_status.hide()
@@ -217,9 +224,13 @@ class ExactIntegerList extends ExactIntegerProperty:
 		if text.length() > MAX_TEXT:
 			_report("The list exceeds %d characters." % MAX_TEXT)
 			return
-		var values: Variant = _parse_cells(text, "The list")
+		var values: Variant = _parse_cells(text, "The list", _nullable)
 		if values == null:
 			return
+		if not _nullable:
+			var typed: Array[int] = []
+			typed.assign(values)
+			values = typed
 		_report("")
 		emit_changed(get_edited_property(), values)
 
@@ -526,8 +537,9 @@ class ExactIntegerMap extends ExactIntegerMultiline:
 			var string_rows: Dictionary[String, Array] = {}
 			return int_rows if _integer_keys else string_rows
 		if not _nullable_cells:
-			var numbers: Dictionary[int, int] = {}
-			return numbers
+			var integer_keys: Dictionary[int, int] = {}
+			var string_keys: Dictionary[String, int] = {}
+			return integer_keys if _integer_keys else string_keys
 		var int_values: Dictionary[int, Variant] = {}
 		var string_values: Dictionary[String, Variant] = {}
 		return int_values if _integer_keys else string_values

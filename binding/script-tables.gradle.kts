@@ -1474,8 +1474,10 @@ fun exactInt64InspectorHint(type: String): String? = when (type) {
     "List<ULong?>" -> "nullable_ulong_list"
     "Map<String, ULong?>" -> "nullable_ulong_string_map"
     "Map<Long, ULong?>" -> "nullable_ulong_key_map"
+    "List<Long>" -> "nonnull_int64_list"
     "List<Long?>" -> "nullable_int64_list"
     "List<List<Long?>>" -> "nullable_int64_rows"
+    "Map<String, Long>" -> "nonnull_int64_string_map"
     "Map<String, Long?>" -> "nullable_int64_string_map"
     "Map<Long, Long>" -> "nonnull_int64_key_map"
     "Map<Long, Long?>" -> "nullable_int64_key_map"
@@ -1488,7 +1490,12 @@ fun exactInt64InspectorHint(type: String): String? = when (type) {
         val element = containerElementType(type)
         if (engineEnumDescriptor(element.removeSuffix("?")) == null) null
         else if (!element.endsWith("?")) {
-            if (hasIntegerDictionaryKeys(type)) "nonnull_int64_key_map" else null
+            when {
+                type.startsWith("List<") -> "nonnull_int64_list"
+                type.startsWith("Map<String, ") -> "nonnull_int64_string_map"
+                hasIntegerDictionaryKeys(type) -> "nonnull_int64_key_map"
+                else -> null
+            }
         } else when {
             type.startsWith("List<") -> "nullable_int64_list"
             type.startsWith("Map<String, ") -> "nullable_int64_string_map"
@@ -7573,7 +7580,8 @@ fun exportReadExpression(property: ParsedProperty, engine: EngineType, field: St
         else -> {
             val reader = if (property.elementNullable) "ObjectValue(it.value?.instanceId ?: 0L)"
                 else if (isObjectElement(element)) "ObjectValue(it.value.instanceId)" else elementValueExpression(element, "it.value")
-            "DictionaryValue($field.mapValues { $reader }, ${elementBuiltinConstant(element)}.toLong(), \"${if (isObjectElement(element)) exportElementClass(element) else ""}\")"
+            val typedKeys = if (property.exactInt64Inspector) ", typedStringKeys = true" else ""
+            "DictionaryValue($field.mapValues { $reader }, ${elementBuiltinConstant(element)}.toLong(), \"${if (isObjectElement(element)) exportElementClass(element) else ""}\"$typedKeys)"
         }
     }
 }
@@ -7922,7 +7930,10 @@ fun exportDefaultExpression(property: ParsedProperty, engine: EngineType, shape:
         property.type.startsWith("List<") -> "ArrayValue(emptyList(), ${shape.elementBuiltin}, \"${shape.elementClass}\")"
         hasIntegerDictionaryKeys(property.type) -> "IntKeyIntegerDictionaryValue(emptyMap(), nullableValues = ${property.elementNullable})"
         isNullableIntegerDictionary(property.type) -> "nullableStringIntegerDictionaryValue(emptyMap())"
-        else -> "DictionaryValue(emptyMap(), ${shape.elementBuiltin}, \"${shape.elementClass}\")"
+        else -> {
+            val typedKeys = if (property.exactInt64Inspector) ", typedStringKeys = true" else ""
+            "DictionaryValue(emptyMap(), ${shape.elementBuiltin}, \"${shape.elementClass}\"$typedKeys)"
+        }
     }
 }
 
@@ -8304,7 +8315,7 @@ fun render(script: ParsedScript, types: Map<String, EngineType>, scriptResRoot: 
         // The Inspector's numeric widgets cannot preserve all 64 bits of flags or integer dictionary keys.
         val bitfield = engineEnum?.second == true || engineEnumDescriptor(containerElementType(property.type))?.second == true
         val intDictionaryKeys = hasIntegerDictionaryKeys(property.type)
-        val baseUsage = if (isBooleanRowMap(property.type) || property.type == "List<List<Boolean>>" || property.type == "List<List<String>>" || engineEnumRowShape(property.type) != null || bitfield || intDictionaryKeys || isNullableIntegerDictionary(property.type) ||
+        val baseUsage = if (property.exactInt64Inspector || isBooleanRowMap(property.type) || property.type == "List<List<Boolean>>" || property.type == "List<List<String>>" || engineEnumRowShape(property.type) != null || bitfield || intDictionaryKeys || isNullableIntegerDictionary(property.type) ||
             isNullableIntegerList(property.type) || nullableScalarElement(property.type) != null ||
             property.type == "List<List<Long>>" || property.type == "List<List<Long?>>" || property.type == "List<List<String?>>" ||
             property.type == "List<List<Boolean?>>" || property.type == "Map<String, List<Long>>" || property.type == "Map<String, List<Long?>>")
