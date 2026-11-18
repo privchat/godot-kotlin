@@ -979,9 +979,11 @@ private fun gdVirtualFindFunction(instance: GDExtensionClassInstancePtr?, args: 
 
 private const val ERR_UNAVAILABLE_CODE = 2L
 
+internal fun usesBuiltinKotlinEditor(): Boolean =
+    godot.api.ProjectSettings.getSetting("godot_kotlin/editor/use_builtin_editor", false) == true
+
 private fun gdVirtualOverridesExternalEditor(instance: GDExtensionClassInstancePtr?, args: CPointer<GDExtensionConstTypePtrVar>?, rRet: GDExtensionTypePtr?) {
-    val builtin = godot.api.ProjectSettings.getSetting("godot_kotlin/editor/use_builtin_editor", false) == true
-    writeBoolSlot(rRet, !builtin)
+    writeBoolSlot(rRet, !usesBuiltinKotlinEditor())
 }
 
 private fun gdVirtualCompleteCode(instance: GDExtensionClassInstancePtr?, args: CPointer<GDExtensionConstTypePtrVar>?, rRet: GDExtensionTypePtr?) {

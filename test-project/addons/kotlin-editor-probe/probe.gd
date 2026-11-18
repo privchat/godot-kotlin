@@ -7595,15 +7595,17 @@ func _async_navigation_gate() -> void:
 				editor.tag_saved_version()
 				closed = scripts.close_file(path) == OK
 				_check(closed, "could not close the last script tab")
-			var cancel_tab := case in ["switch-tab", "close-tab"]
-			if case != "expired" and not cancel_tab:
+			elif case == "disable-editor":
+				ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", false)
+			var cancel_request := case in ["switch-tab", "close-tab", "disable-editor"]
+			if case != "expired" and not cancel_request:
 				var release := FileAccess.open(gate + ".release", FileAccess.WRITE)
 				release.store_string("release")
 				release.close()
 			if case == "late-exit":
 				# Keep only this disposable headless editor busy until the live host exits after its budget.
 				OS.delay_msec(22000)
-			var finished := await _until_ms(func(): return FileAccess.file_exists(gate + ".finished"), 4000 if cancel_tab else 24000)
+			var finished := await _until_ms(func(): return FileAccess.file_exists(gate + ".finished"), 4000 if cancel_request else 24000)
 			_check(finished, "compiler gate did not exit or observe cancellation")
 			var arrived := await _until_ms(func():
 				var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
@@ -7632,13 +7634,24 @@ func _async_navigation_gate() -> void:
 			var expired := FileAccess.get_file_as_string(gate + ".finished") == "cancelled"
 			_check(arrived == (case == "control") and selected == (case == "control") and readonly and unchanged,
 				"a stale answer changed the editor or reached a declaration")
-			_check(expired == (case == "expired" or cancel_tab), "source cancellation witness disagreed with the case")
+			_check(expired == (case == "expired" or cancel_request), "source cancellation witness disagreed with the case")
 			print("KOTLIN_ASYNC_NAVIGATION case=", case, " gate_ready=", ready, " selected=", selected,
 				" source_cancelled=", expired, " readonly=", readonly, " unchanged=", unchanged, " line=", observed_line)
 		if case == "disk-replace":
 			var file := FileAccess.open(target, FileAccess.WRITE)
 			file.store_string(target_original)
 			file.close()
+		if case == "disable-editor":
+			_check(DirAccess.remove_absolute(gate + ".started") == OK, "could not clear the compiler spawn marker")
+			editor.symbol_lookup.emit("asyncTarget", 2, editor.get_line(2).find("asyncTarget") + 1)
+			var spawned := await _until_ms(func(): return FileAccess.file_exists(gate + ".started"), 1200)
+			_check(not spawned, "disabled built-in editor spawned a compiler job")
+			print("KOTLIN_ASYNC_NAVIGATION_DISABLED spawned=", spawned)
+			ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+			editor.text = original
+			editor.tag_saved_version()
+			closed = scripts.close_file(path) == OK
+			_check(closed, "could not close the existing tab before reopening")
 		if closed:
 			await _async_navigation_reopen(scripts, path, original, source, gate, base)
 		else:

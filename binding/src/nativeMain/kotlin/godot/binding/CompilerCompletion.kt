@@ -90,14 +90,14 @@ internal object CompilerCompletion {
     private var navigation: Request? = null
     private var sourceViewer: Pair<AcceptDialog, CodeEdit>? = null
 
-    fun canResolveLookup(): Boolean = host != null
+    fun canResolveLookup(): Boolean = host != null && usesBuiltinKotlinEditor()
 
     fun typeOf(path: String?, target: CompletionTarget, clicked: Boolean = false,
                cachedOnly: Boolean = false): CompilerReceiver? {
         if (!MainThread.isCurrent() || path == null || !path.startsWith("res://") || !path.endsWith(".kt")) return null
         val source = target.compilerSource ?: return null
         val command = host ?: return null
-        if (!Engine.isEditorHint()) return null
+        if (!Engine.isEditorHint() || !usesBuiltinKotlinEditor()) return null
         val scripts = EditorInterface.getScriptEditor() ?: return null
         val editor = scripts.getCurrentEditor()?.getBaseEditor()?.asCodeEditOrNull() ?: return null
         val buffers = overlays(scripts, path, editor.instanceId, source.length) ?: return null
@@ -196,7 +196,6 @@ internal object CompilerCompletion {
     }
 
     private fun monitorEditor() {
-        if (host == null || !Engine.isEditorHint()) return
         val scripts = EditorInterface.getScriptEditor()
         val editor = scripts?.getCurrentEditor()?.getBaseEditor()?.asCodeEditOrNull()
         val id = editor?.instanceId ?: 0L
@@ -232,6 +231,12 @@ internal object CompilerCompletion {
     }
 
     fun tick() {
+        if (host == null || !Engine.isEditorHint()) return
+        if (!usesBuiltinKotlinEditor()) {
+            // The already-open CodeEdit can outlive the editor mode that created it.
+            stop()
+            return
+        }
         monitorEditor()
         if (pending?.editorId != connectedEditor) pending = null
         val job = running ?: return
