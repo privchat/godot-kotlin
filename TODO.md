@@ -33,7 +33,7 @@
 
 ## 5. C# 对照和 beta3 整批验收（8.1、8.5）
 
-- [ ] 继续比较真实 IDE 附着工作流，并补齐其余编辑器回调的官方对照。模板生成与 Inspector 资源转换已实跑。官方 ScriptBacktrace 按语言返回调用栈，C# 的引擎局部变量回调为空，已具备能力记录了两侧这一差异。
+- [ ] 继续比较真实 IDE 附着工作流，并补齐其余编辑器回调的官方对照。官方 ScriptBacktrace 按语言返回调用栈，C# 的引擎局部变量回调为空，已具备能力记录了两侧这一差异。
 - [ ] 验收通过后核对远端提交的 GitHub Actions 在 Apple Silicon 实际运行，并查验上传的日志及产物可追溯到同一提交和工具锁。
 
 [P5-336 C# 基线](logs/development/csharp-reference-p5336.log) · [统一验收规则](docs/SPEC.md#验收与发布)

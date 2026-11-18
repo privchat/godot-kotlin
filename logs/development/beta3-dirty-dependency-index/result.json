@@ -1,0 +1,17 @@
+{
+  "tested_commit": "c5e51ed5a445efbd2f57e886ceaeb97d0bb241e2",
+  "engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+  "corpus_files": 773,
+  "codeedit_positive": 2,
+  "codeedit_refusals": 1,
+  "baseline_incomplete_preview": 1,
+  "overload_regressions": 20,
+  "index_cases": 61,
+  "index_checks": 456,
+  "index_before_failures": 1,
+  "index_after_failures": 0,
+  "debug_scenes": 64,
+  "release_scenes": 64,
+  "pck_sha256": "b724e234e79810ec735ca7c26fb4cf464f05c31193ddd243837bed174e0d871d",
+  "focused_sha256": "1021db147d8c2df096f10dc3bd65a9e5f8e7662fe3814d304d97378b43861339"
+}

@@ -1,0 +1,8 @@
+[dirty-dependency-present] rc=0 elapsed=14.2s corpus_files=773 cases=dirty-dependency-present
+[dirty-dependency-present]   KOTLIN_OVERLOAD_JUMP case=dirty-dependency-present expect=preview actual=preview location=res://p5295-overload-sources/ZExact.kt line=2 declaration=fun reviewPick(x: Int) = 2 buffer_unchanged=true readonly=true
+[dirty-dependency-dropped] rc=0 elapsed=42.5s corpus_files=773 cases=dirty-dependency-dropped,dirty-dependency-unrelated
+[dirty-dependency-dropped]   KOTLIN_OVERLOAD_JUMP case=dirty-dependency-dropped expect=refused actual=refused location=- line=0 declaration=- buffer_unchanged=true readonly=false
+[dirty-dependency-dropped]   KOTLIN_OVERLOAD_JUMP case=dirty-dependency-unrelated expect=preview actual=preview location=res://p5295-overload-sources/ZExact.kt line=2 declaration=fun reviewPick(x: Int) = 2 buffer_unchanged=true readonly=true
+[dirty-dependency-dropped-before] rc=0 elapsed=11.7s corpus_files=773 cases=dirty-dependency-dropped
+[dirty-dependency-dropped-before]   KOTLIN_OVERLOAD_JUMP case=dirty-dependency-dropped expect=measure actual=preview location=res://p5295-overload-sources/ZExact.kt line=2 declaration=fun reviewPick(x: Int) = 2 buffer_unchanged=true readonly=true
+OVERLOAD_JUMP_RESULT sessions=3 failures=0

@@ -21,6 +21,14 @@
 
 ## 近期交付批次
 
+### 官方 beta3 未保存标签页与磁盘依赖
+
+- **跨标签页跳转**。在 773 文件的真实 CodeEdit 项目验证，正在解析的未保存声明缺少磁盘依赖时拒绝跳转。完整依赖及未参与解析的标签页不影响合法 Int 重载的只读定位。[实跑和回归](../logs/development/beta3-dirty-dependency-index/README.md)
+
+### 官方 beta3 的 AnimationTree 图节点标题
+
+- **动画图编辑**。实际 BlendTree 图通过 Kotlin 和 C# 覆写显示 Unicode 标题，资源修改后正常刷新，移除脚本恢复原生标题。切换动画树后旧图和资源清理通过。C# 侧等待托管包装器回收。[逐行对照和负例](../logs/development/beta3-animation-caption/README.md)
+
 ### 官方 beta3 原生 VCS 暂存子模块指针
 
 - **暂存面板**。实际原生 VCS 面板在无首提交及已有 HEAD 的仓库核对 gitlink 新增、更新、删除及差异里的完整对象 ID。已初始化的子仓库仅工作区改动保持过滤，顶层和嵌套 Git 元数据都未变化。[实跑和回归](../logs/development/beta3-staged-gitlinks/README.md)
