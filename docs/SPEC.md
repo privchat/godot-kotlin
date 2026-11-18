@@ -133,6 +133,8 @@ Kotlin 编译答案属于发起请求时的 CodeEdit、脚本资源实例和资�
 
 启动器的 `--editor-compilation` 可显式选择 Gradle macOS 编译目标。模型在 Gradle 配置完成后读取该目标，并纳入关联源码集。
 
+Gradle 源码根清单在根数量或清单字节超限时标记不完整。补全保留可解析候选并附带降级提示，悬停和跳转拒绝使用不完整模型。已授权外部源码根超过接纳上限时采用相同规则。
+
 ## 验收与发布
 
 1. 从干净副本运行 `python3 ci.py --headless --tools <归档目录>`。核对工具安装、Native 构建、JVM 门禁、无头回归、Debug 导出、Release 导出和示例运行。

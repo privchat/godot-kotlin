@@ -62,6 +62,8 @@ CodeEdit 切换活动标签后取消旧编译请求，未保存 Kotlin 标签无
 
 官方 beta3 的 CodeEdit 信号验收 Kotlin 可调用声明悬停及清理，另验证泛型尾随 lambda 的声明与拒绝。[验收记录](../logs/development/beta3-kotlin-semantic-hover/README.md)
 
+Gradle 源码根超限时，锁定 Kotlin/Native 宿主保留可用候选并拒绝精确跳转。[验收记录](../logs/development/beta3-gradle-root-coverage/README.md)
+
 - 目标引擎：Godot 4.8-beta3（固定，官方编辑器 `tools/Godot.app`，引擎提交 `c51ff06e8`，引擎源码 `../godot`）。
 - 参考基线：Godot .NET (C#) 语言集成。C# 是参考，不是上限：本项目可以要求更高，也不把 C# 的限制自动当作豁免。
 - 范围：Godot 的引擎语言集成与开发/发布工作流，**不是**移植 .NET 生态（NuGet、LINQ、ASP.NET 不在矩阵内）。

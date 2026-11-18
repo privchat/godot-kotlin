@@ -21,6 +21,8 @@
 
 ## 近期交付批次
 
+- **Gradle 源码根降级**。离线模型标记超限，锁定宿主保留补全并拒绝不完整模型的导航。详见 [宿主和完整回归证据](../logs/development/beta3-gradle-root-coverage/README.md)。
+
 ### beta3 Kotlin 悬停和泛型尾随 lambda
 
 - **CodeEdit 悬停**。唯一解析的 Kotlin 调用显示源码声明及行号，编辑后清除提示。K2 正确匹配泛型尾随 lambda 并拒绝错型。[实跑证据](../logs/development/beta3-kotlin-semantic-hover/README.md)
