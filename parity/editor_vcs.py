@@ -1100,6 +1100,80 @@ def verify_unborn_unstage(engine, scratch, extension_dir):
     return results
 
 
+def verify_gitlink_unstage(engine, scratch, extension_dir,
+                           *, cases=("unborn", "update", "delete", "no-grant", "index-lock")):
+    """Unstage the selected superproject entry without entering the nested checkout."""
+    results = {}
+    author = ("-c", "user.name=Parity Probe", "-c", "user.email=parity@example.invalid")
+    for case in cases:
+        project = scratch / f"gitlink-unstage-{case}"
+        prepare(project, extension_dir, False)
+        git(project, "init", "-q", "-b", "parity-main")
+        (project / "addons/probe/probe.gd").write_text(UNBORN_UNSTAGE_PROBE)
+        path = 'modules/child, "新"'
+        nested = project / path
+        nested.mkdir(parents=True)
+        git(nested, "init", "-q", "-b", "inner")
+        file = nested / "preserve.txt"
+        file.write_text("committed nested baseline\n")
+        git(nested, "add", "--", file.name)
+        git(nested, *author, "commit", "-qm", "Nested baseline")
+        old_oid = git(nested, "rev-parse", "HEAD").strip()
+        git(project, "update-index", "--add", "--cacheinfo", "160000", old_oid, path)
+
+        if case != "unborn":
+            git(project, *author, "commit", "-qm", "Committed gitlink")
+        file.write_text("new nested commit\n")
+        git(nested, "add", "--", file.name)
+        git(nested, *author, "commit", "-qm", "Moved nested HEAD")
+        nested_oid = git(nested, "rev-parse", "HEAD").strip()
+        file.write_text("uncommitted nested content\n")
+        if case == "delete":
+            git(project, "update-index", "--force-remove", "--", path)
+        else:
+            git(project, "update-index", "--add", "--cacheinfo", "160000", nested_oid, path)
+
+        sibling = project / "sibling.txt"
+        sibling.write_text("leave this addition staged\n")
+        git(project, "add", "--", sibling.name)
+        sibling_row = git(project, "ls-files", "--stage", "--", sibling.name)
+        (project / "unstage_target").write_text(path)
+        (project / "unstage_mode").write_text("single")
+        index = project / ".git/index"
+        lock = index.with_suffix(".lock")
+        if case == "index-lock":
+            lock.write_bytes(b"another index writer")
+        index_before = index.read_bytes()
+
+        protected = [project / ".git/HEAD", project / ".git/config", project / ".git/refs/heads/parity-main",
+                     file, *sorted(p for p in (nested / ".git").rglob("*") if p.is_file())]
+        snapshots = {p: p.read_bytes() if p.is_file() else None for p in protected}
+        result = run(engine, project, "--editor", write=case != "no-grant")
+        output = result["output"]
+        assert "VCS_UNBORN_UNSTAGE mode=single requested=true" in output, (case, output)
+        assert "KotlinGitStatus factory: allocated=1 freed=1 live=0" in output and "ERROR:" not in output, (case, output)
+        assert snapshots == {p: p.read_bytes() if p.is_file() else None for p in protected}
+        assert set(p for p in (nested / ".git").rglob("*") if p.is_file()) == {p for p in protected if nested / ".git" in p.parents}
+        assert git(project, "ls-files", "--stage", "--", sibling.name) == sibling_row
+        refused = case in ("no-grant", "index-lock")
+        if refused:
+            assert index.read_bytes() == index_before and "refused unstage:" in output, (case, output)
+        else:
+            row = git(project, "ls-files", "--stage", "--", path)
+            assert row.split()[0:3] == ([] if case == "unborn" else ["160000", old_oid, "0"]), (case, row, output)
+            assert "refused unstage:" not in output, (case, output)
+        if case == "index-lock":
+            assert lock.read_bytes() == b"another index writer"
+        assert not (project / ".git/modules").exists()
+        results[case] = {"exit": result["exit"], "refused": refused, "nested_files_unchanged": True,
+                         "sibling_index_unchanged": True, "head_unchanged": True,
+                         "index_before_sha256": hashlib.sha256(index_before).hexdigest(),
+                         "index_after_sha256": hashlib.sha256(index.read_bytes()).hexdigest(),
+                         "witness": [line for line in output.splitlines()
+                                     if "VCS_UNBORN_UNSTAGE" in line or "refused unstage" in line]}
+    return results
+
+
 def verify_untracked_preview(engine, scratch, extension_dir):
     project = scratch / "untracked-preview"
     prepare(project, extension_dir, True)
@@ -1972,6 +2046,7 @@ def main() -> int:
         assert not list(scratch.rglob(FILE_SHELL_MARKER)), "file URL triggered shell substitution"
         staged_gitlinks = verify_staged_gitlinks(engine, scratch, args.extension_dir)
         unborn_unstage = verify_unborn_unstage(engine, scratch, args.extension_dir)
+        gitlink_unstage = verify_gitlink_unstage(engine, scratch, args.extension_dir)
         untracked_preview = verify_untracked_preview(engine, scratch, args.extension_dir)
         untracked_control_name = verify_untracked_control_name(engine, scratch, args.extension_dir)
         selected_untracked = verify_selected_untracked_file(engine, scratch, args.extension_dir)
@@ -2036,6 +2111,7 @@ def main() -> int:
         "dense_indexed_buffer_replacement_verified": True,
         "staged_gitlinks": staged_gitlinks,
         "unborn_unstage": unborn_unstage,
+        "gitlink_unstage": gitlink_unstage,
         "untracked_preview": untracked_preview,
         "untracked_control_name": untracked_control_name,
         "selected_untracked": selected_untracked,

@@ -897,9 +897,38 @@ private fun gitUnstage(instance: GDExtensionClassInstancePtr?, args: CPointer<GD
     gitWrite(instance, "unstage") { project ->
         if (!isProjectPath(path)) return@gitWrite false
         val target = unstageTarget(project) ?: return@gitWrite false
-        (isBlob(project, ":0:$path") || isBlob(project, "$target:$path")) &&
+        if (isBlob(project, ":0:$path") || isBlob(project, "$target:$path")) {
             runGit(project, "reset", "--quiet", target, "--", path) != null
+        } else {
+            unstageGitlink(project, path, target)
+        }
     }
+}
+
+private fun unstageGitlink(project: String, path: String, target: String): Boolean {
+    val staged = runGit(project, "ls-files", "--stage", "--", path) ?: return false
+    val head = runGit(project, "ls-tree", "--full-tree", target, "--", path) ?: return false
+    val stagedOid = exactGitlinkOid(staged, path, inIndex = true) ?: return false
+    val headOid = exactGitlinkOid(head, path, inIndex = false) ?: return false
+    if (stagedOid == headOid) return false
+    // update-index addresses one literal entry. It neither visits the nested repository
+    // nor replaces a directory of staged descendants, since --replace is absent.
+    return if (headOid.isEmpty()) {
+        runGit(project, "update-index", "--force-remove", "--", path) != null
+    } else {
+        runGit(project, "update-index", "--add", "--cacheinfo", "160000,$headOid,$path") != null
+    }
+}
+
+private fun exactGitlinkOid(output: String, path: String, inIndex: Boolean): String? {
+    if (output.isEmpty()) return ""
+    val row = output.removeSuffix("\n")
+    if ('\n' in row || decodeGitPath(row.substringAfter('\t', "")) != path) return null
+    val fields = row.substringBefore('\t').split(' ')
+    if (fields.size != 3 || fields[0] != "160000") return null
+    return if (inIndex && fields[2] == "0") fields[1].takeIf(gitOid::matches)
+        else if (!inIndex && fields[1] == "commit") fields[2].takeIf(gitOid::matches)
+        else null
 }
 
 /** Rewriting the work tree discards unsaved edits, so the write grant alone does not open it. */
