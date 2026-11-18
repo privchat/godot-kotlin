@@ -1,0 +1,26 @@
+{
+  "translation": {
+    "csharp": {
+      "exit": 1,
+      "failures": 1,
+      "log": "csharp-reference-translation-csharp.log"
+    },
+    "kotlin": {
+      "exit": 1,
+      "failures": 1,
+      "log": "csharp-reference-translation-kotlin.log"
+    }
+  },
+  "converter": {
+    "csharp": {
+      "exit": 1,
+      "failures": 2,
+      "log": "csharp-reference-converter-csharp.log"
+    },
+    "kotlin": {
+      "exit": 1,
+      "failures": 2,
+      "log": "csharp-reference-converter-kotlin.log"
+    }
+  }
+}

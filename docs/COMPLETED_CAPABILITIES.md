@@ -21,6 +21,11 @@
 
 ## 近期交付批次
 
+### 官方 beta3 的本地化模板与资源转换对照
+
+- **本地化模板**。官方 Kotlin 与 C# 编辑器通过 Localization 的 Generate 入口，实测解析、带上下文及复数的条目、翻译注释、定制新增与替换、停用后静默、空输入和清空结果。四份 POT 的条目内容一致，两侧分别清理已注销的解析器。 [验收记录](../logs/development/beta3-editor-asset-workflows/README.md)
+- **Inspector 资源转换**。两轮真实资源菜单把 BoxShape3D 转成基于原尺寸计算半径的 SphereShape3D。输入保持原值，错误类型不出现转换选项，移除插件后保持产物的可保存和可重载，菜单不再调用已卸载插件。 [验收记录](../logs/development/beta3-editor-asset-workflows/README.md)
+
 ### 官方 beta3 的父类构造器、续行调试与场景后处理
 
 - **KLIB 父类构造器**。继承声明使用编译器解析和 Native 签名确认主构造器及次构造器。真 CodeEdit 七项核对选择、类体、只读坐标、internal 拒绝、歧义拒绝及普通构造调用兼容。[真实 CodeEdit](../logs/development/beta3-constructors-debug-postimport/constructors/editor-secondary-constructors.json)

@@ -1,0 +1,44 @@
+$ /private/tmp/godot-kotlin-translation.2BNVm2/csharp/editor/Godot_mono.app/Contents/MacOS/Godot --headless --editor --path /private/tmp/godot-kotlin-translation.2BNVm2/csharp/translation-csharp --max-fps 60 --quit-after 2100
+Godot Engine v4.8.beta3.mono.official.c51ff06e8 - https://godotengine.org
+
+[   0% ] [90m[1mfirst_scan_filesystem[22m | Started Project initialization (5 steps)[39m[0m
+[   0% ] [90m[1mfirst_scan_filesystem[22m | Scanning file structure...[39m[0m
+[  16% ] [90m[1mfirst_scan_filesystem[22m | Loading global class names...[39m[0m
+[  33% ] [90m[1mfirst_scan_filesystem[22m | Verifying GDExtensions...[39m[0m
+[  50% ] [90m[1mfirst_scan_filesystem[22m | Creating autoload scripts...[39m[0m
+[  66% ] [90m[1mfirst_scan_filesystem[22m | Initializing plugins...[39m[0m
+[  83% ] [90m[1mfirst_scan_filesystem[22m | Starting file scan...[39m[0m
+[92m[ DONE ][39m [1mfirst_scan_filesystem[22m
+[0m
+[   0% ] [90m[1mloading_editor_layout[22m | Started Loading editor (5 steps)[39m[0m
+[   0% ] [90m[1mloading_editor_layout[22m | Loading editor layout...[39m[0m
+[  16% ] [90m[1mloading_editor_layout[22m | Loading docks...[39m[0m
+[  33% ] [90m[1mloading_editor_layout[22m | Reopening scenes...[39m[0m
+[  50% ] [90m[1mloading_editor_layout[22m | Loading central editor layout...[39m[0m
+[  66% ] [90m[1mloading_editor_layout[22m | Loading plugin window layout...[39m[0m
+[  83% ] [90m[1mloading_editor_layout[22m | Editor layout ready.[39m[0m
+[92m[ DONE ][39m [1mloading_editor_layout[22m
+[0m
+2026-11-18 16:59:36.155 Godot[49203:35217232] NSURLIsPackageKey lookup returned Error Domain=NSCocoaErrorDomain Code=260 "The file “template_on0.pot” couldn’t be opened because there is no such file." UserInfo={NSURL=file:///private/tmp/godot-kotlin-translation.2BNVm2/csharp/translation-csharp/i18n/template_on0.pot/, NSFilePath=/private/tmp/godot-kotlin-translation.2BNVm2/csharp/translation-csharp/i18n/template_on0.pot, NSUnderlyingError=0x753d0980f0 {Error Domain=NSPOSIXErrorDomain Code=2 "No such file or directory"}} for path /private/tmp/godot-kotlin-translation.2BNVm2/csharp/translation-csharp/i18n/template_on0.pot.
+CSHARP_TRANSLATION case=on0 dialog=true written=true messages=true callbacks=true cleaned=true
+2026-11-18 16:59:36.277 Godot[49203:35217232] NSURLIsPackageKey lookup returned Error Domain=NSCocoaErrorDomain Code=260 "The file “template_off.pot” couldn’t be opened because there is no such file." UserInfo={NSURL=file:///private/tmp/godot-kotlin-translation.2BNVm2/csharp/translation-csharp/i18n/template_off.pot/, NSFilePath=/private/tmp/godot-kotlin-translation.2BNVm2/csharp/translation-csharp/i18n/template_off.pot, NSUnderlyingError=0x753d098540 {Error Domain=NSPOSIXErrorDomain Code=2 "No such file or directory"}} for path /private/tmp/godot-kotlin-translation.2BNVm2/csharp/translation-csharp/i18n/template_off.pot.
+ERROR: Cannot parse file 'res://i18n/strings.ktr': unrecognized file extension. Skipping.
+   at: parse (editor/translations/template_generator.cpp:44)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://addons/translation_probe/probe.gd:95)
+       [1] _frames (res://addons/translation_probe/probe.gd:16)
+CSHARP_TRANSLATION case=off dialog=true written=true messages=true callbacks=true cleaned=true
+2026-11-18 16:59:36.353 Godot[49203:35217232] NSURLIsPackageKey lookup returned Error Domain=NSCocoaErrorDomain Code=260 "The file “template_on1.pot” couldn’t be opened because there is no such file." UserInfo={NSURL=file:///private/tmp/godot-kotlin-translation.2BNVm2/csharp/translation-csharp/i18n/template_on1.pot/, NSFilePath=/private/tmp/godot-kotlin-translation.2BNVm2/csharp/translation-csharp/i18n/template_on1.pot, NSUnderlyingError=0x753d098480 {Error Domain=NSPOSIXErrorDomain Code=2 "No such file or directory"}} for path /private/tmp/godot-kotlin-translation.2BNVm2/csharp/translation-csharp/i18n/template_on1.pot.
+CSHARP_TRANSLATION case=on1 dialog=true written=true messages=true callbacks=true cleaned=true
+2026-11-18 16:59:36.513 Godot[49203:35217232] NSURLIsPackageKey lookup returned Error Domain=NSCocoaErrorDomain Code=260 "The file “template_empty.pot” couldn’t be opened because there is no such file." UserInfo={NSURL=file:///private/tmp/godot-kotlin-translation.2BNVm2/csharp/translation-csharp/i18n/template_empty.pot/, NSFilePath=/private/tmp/godot-kotlin-translation.2BNVm2/csharp/translation-csharp/i18n/template_empty.pot, NSUnderlyingError=0x753d098420 {Error Domain=NSPOSIXErrorDomain Code=2 "No such file or directory"}} for path /private/tmp/godot-kotlin-translation.2BNVm2/csharp/translation-csharp/i18n/template_empty.pot.
+CSHARP_TRANSLATION case=empty dialog=true written=true messages=true callbacks=true cleaned=true
+2026-11-18 16:59:36.670 Godot[49203:35217232] NSURLIsPackageKey lookup returned Error Domain=NSCocoaErrorDomain Code=260 "The file “template_drop.pot” couldn’t be opened because there is no such file." UserInfo={NSURL=file:///private/tmp/godot-kotlin-translation.2BNVm2/csharp/translation-csharp/i18n/template_drop.pot/, NSFilePath=/private/tmp/godot-kotlin-translation.2BNVm2/csharp/translation-csharp/i18n/template_drop.pot, NSUnderlyingError=0x753d099710 {Error Domain=NSPOSIXErrorDomain Code=2 "No such file or directory"}} for path /private/tmp/godot-kotlin-translation.2BNVm2/csharp/translation-csharp/i18n/template_drop.pot.
+WARNING: No translatable strings found.
+     at: generate (editor/translations/template_generator.cpp:113)
+     GDScript backtrace (most recent call first):
+         [0] _run (res://addons/translation_probe/probe.gd:95)
+         [1] _frames (res://addons/translation_probe/probe.gd:16)
+CSHARP_TRANSLATION case=drop dialog=true written=false messages=true callbacks=true cleaned=true
+CSHARP_TRANSLATION_RESULT failures=0
+
+[exit 0]

@@ -1,0 +1,31 @@
+{
+  "source_commit": "375d6979219fb88752cf423c9c1f5d01dc7f6519",
+  "engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+  "headless": true,
+  "base_check_pass_markers": 123,
+  "shared_csharp_scenes": 31,
+  "translation_matching_rows": 6,
+  "converter_matching_rows": 3,
+  "debug_and_release_scenes_each": 64,
+  "pck_sha256": "23b171fc10293bb2ea3f65a68271c951b17cd76d6c365fea0316601dd1044916",
+  "artifact_sha256": {
+    "ci-csharp-reference.log": "baea36f94684661014895e5a3b9cab8553114760a9909ecfc1b1142460cd0129",
+    "ci-results.json": "8a28a7edac53d059b0dea68b1d36630c991ad065f7f1f940a5bd947130ef1a03",
+    "ci-summary.log": "98fc442ac762c457af1028d796a1b02a7d3148a980e78cd403bdc6e43c92ec28",
+    "csharp-reference-converter-csharp-warmup.log": "97fe312b524c74de9f0e48e069bf4cb8bbe6f60d5f36bec1171fb9954f5f56c5",
+    "csharp-reference-converter-csharp.log": "b90b12f1e3571550b1cc2e18629f93532dff68843ed2cb96d98ad3b45afd6769",
+    "csharp-reference-converter-kotlin-warmup.log": "1b62bd0e6cdc3e3f81594aede32fb8aef407e23d5582a96f0cef0cd0414e2da7",
+    "csharp-reference-converter-kotlin.log": "32eac80556744a5a48cf1fcd64e405667a93c5a7a6aaf9a1305917714c55845a",
+    "csharp-reference-translation-csharp-warmup.log": "c635c6976736377869a520654bcc2283a52bed2399420a1ceb42edfbd8b13295",
+    "csharp-reference-translation-csharp.log": "66e174612f8b7eb0a8fd8b675a753f71649e6aeba30d86a27c06f9af9571349a",
+    "csharp-reference-translation-kotlin-warmup.log": "8d6c22f4a7d1f942d3603ede6d3866d46a18e0795fbdf627a60a9297e9132819",
+    "csharp-reference-translation-kotlin.log": "075b3415f8bb191530401a502810566b28f3259449422df1ea2b8a2e6673be97",
+    "csharp-reference.json": "118634af62e47ac68cee893080d8f1f2f26299296bd5b2d0c4dcfee68fce9541",
+    "editor-products.zip": "ffa44cc562abe519b06ed3064f17e4ff8f05a2c2d94585c52d90fcf691aa52ed",
+    "negative/csharp-reference-converter-csharp.log": "fcbae8531925028c4aa062b046fd8ffc6d958f066daf80f213b36131f53ceff0",
+    "negative/csharp-reference-converter-kotlin.log": "2aa0b95ec41be8f73fd331012a95517d766711cb7504ee1333aa106ec2ca8e97",
+    "negative/csharp-reference-translation-csharp.log": "c83218293383ed7631d6b36e90393dbf1d792fa647ec95cc6159ba19267f2bb1",
+    "negative/csharp-reference-translation-kotlin.log": "13f566eb5696615f804d12cd3ec742f96d0cdcd482f639fe5146838199277e37",
+    "negative/result.json": "ba25c0fa2e4ad2920cd2a247cc079d41f46fbce5281379278e86c4f841e4e322"
+  }
+}
