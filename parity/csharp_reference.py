@@ -20,6 +20,7 @@
 
 5. Editor comparison: run a shared EditorPlugin against the live scene-tree dock in both editors.
    Observe tool warning insertion and removal after real invalidation, and check Kotlin instance cleanup.
+6. Mixed debugger: load Kotlin into a separate .NET project and capture the three per-language stacks.
 
 Writes logs/development/csharp-reference.json and the per-run logs next to it.
 """
@@ -600,6 +601,53 @@ def editor_warning_project(project, script_path):
     return "res://configuration_warning.tscn"
 
 
+def stage_kotlin_extension(kotlin, script, dev):
+    for source in (dev.DEPLOYED, dev.PROJECT / "addons/godot-kotlin/godot_kotlin.gdextension",
+                   dev.PROJECT / "scripts" / script):
+        target = kotlin / source.relative_to(dev.PROJECT)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(source, target)
+
+
+def kotlin_instance_cleanup(output):
+    rows = prefixed(output, "[godot-kotlin] script counters: ")
+    ledger = dict(re.findall(r"\b(\w+)=(\d+)\b", rows[0])) if len(rows) == 1 else {}
+    return {key: ledger.get(key) for key in EXPECTED_KOTLIN_CLEANUP}
+
+
+EXPECTED_KOTLIN_CLEANUP = {"instance_create": "1", "instance_free": "1", "instances_alive": "0",
+                           "pending_release": "0", "owned_live": "0", "script_refs_held": "0"}
+
+
+def compare_mixed_debugger(binary, project, env, dev):
+    mixed = WORK / "mixed-debugger"
+    if mixed.exists():
+        shutil.rmtree(mixed)
+    shutil.copytree(project, mixed)
+    stage_kotlin_extension(mixed, "debug_store.kt", dev)
+    for extension in ("gd", "tscn"):
+        shutil.copy2(ROOT / "parity" / "csharp-mixed-debug" / f"probe.{extension}",
+                     mixed / f"mixed_debug_probe.{extension}")
+    prep = LOGS / "csharp-reference-mixed-debugger-import.log"
+    cmd = [str(binary), "--headless", "--path", str(mixed)]
+    warm_code, warm_out, warm_secs = run([*cmd, "--import", "--quit-after", "120"], prep, env=env, timeout=120)
+    report = {"import_exit": warm_code, "import_seconds": warm_secs,
+              "kotlin_library_sha256": sha256(dev.DEPLOYED),
+              "import_diagnostics": dev.engine_diagnostic_lines(warm_out), "passed": False}
+    if warm_code or report["import_diagnostics"]:
+        return report
+    log = LOGS / "csharp-reference-mixed-debugger.log"
+    code, output, seconds = run([*cmd, "--quit-after", "600", "res://mixed_debug_probe.tscn"], log, env=env, timeout=45)
+    trace = prefixed(output, "CSHARP_MIXED")
+    diagnostics = dev.engine_diagnostic_lines(output)
+    cleanup = kotlin_instance_cleanup(output)
+    report.update(exit=code, seconds=seconds, trace=trace, diagnostics=diagnostics,
+                  kotlin_cleanup=cleanup, log=str(log.relative_to(ROOT)))
+    report["passed"] = (code == 0 and not diagnostics and trace[-1:] == ["CSHARP_MIXED_RESULT failures=0"]
+                        and "CSHARP_MIXED_AFTER kotlin_empty=true" in trace and cleanup == EXPECTED_KOTLIN_CLEANUP)
+    return report
+
+
 def compare_editor_warnings(binary, project, env, dev):
     kotlin = WORK / "editor-kotlin-project"
     if kotlin.exists():
@@ -608,11 +656,7 @@ def compare_editor_warnings(binary, project, env, dev):
     (kotlin / "project.godot").write_text(
         'config_version=5\n[application]\nconfig/name="godot-kotlin-csharp-editor-reference"\n'
         '[rendering]\nrenderer/rendering_method="gl_compatibility"\n')
-    for source in (dev.DEPLOYED, dev.PROJECT / "addons/godot-kotlin/godot_kotlin.gdextension",
-                   dev.PROJECT / "scripts/tool_store.kt"):
-        target = kotlin / source.relative_to(dev.PROJECT)
-        target.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(source, target)
+    stage_kotlin_extension(kotlin, "tool_store.kt", dev)
     warm_log = LOGS / "csharp-reference-editor-kotlin-import.log"
     warm_code, warm_out, warm_secs = run(
         [str(dev.ENGINE), "--headless", "--path", str(kotlin), "--import", "--quit-after", "120"],
@@ -632,12 +676,8 @@ def compare_editor_warnings(binary, project, env, dev):
                               log, env=env, timeout=45)
         report[language] = {"exit": code, "seconds": secs, "trace": prefixed(out, "CSHARP_EDITOR_WARN"),
                             "diagnostics": dev.engine_diagnostic_lines(out), "log": str(log.relative_to(ROOT))}
-    ledger_rows = prefixed(out, "[godot-kotlin] script counters: ")
-    ledger = dict(re.findall(r"\b(\w+)=(\d+)\b", ledger_rows[0])) if len(ledger_rows) == 1 else {}
-    expected_cleanup = {"instance_create": "1", "instance_free": "1", "instances_alive": "0",
-                        "pending_release": "0", "owned_live": "0", "script_refs_held": "0"}
-    report["kotlin_cleanup"] = {key: ledger.get(key) for key in expected_cleanup}
-    report["passed"] = report["kotlin_cleanup"] == expected_cleanup and all(report[lang]["exit"] == 0 and not report[lang]["diagnostics"]
+    report["kotlin_cleanup"] = kotlin_instance_cleanup(out)
+    report["passed"] = report["kotlin_cleanup"] == EXPECTED_KOTLIN_CLEANUP and all(report[lang]["exit"] == 0 and not report[lang]["diagnostics"]
                            and report[lang]["trace"] == EDITOR_WARNING_TRACE for lang in ("csharp", "kotlin"))
     return report
 
@@ -738,10 +778,13 @@ def main():
                        "same_lines": same, "csharp_only_lines": only_cs, "kotlin_only_lines": only_kt,
                        "csharp_engine_error_lines": engine_errors, "csharp_log": str(cs_log.relative_to(ROOT))})
     report["probes"] = probes
+    mixed_report = compare_mixed_debugger(binary, project, env, dev)
+    report["mixed_debugger"] = mixed_report
+    print(f"mixed_debugger: {'passed' if mixed_report['passed'] else 'FAILED'}")
     editor_report = compare_editor_warnings(binary, project, env, dev)
     report["editor_configuration_warning"] = editor_report
     print(f"editor_configuration_warning: {'passed' if editor_report['passed'] else 'FAILED'}")
-    report["passed"] = editor_report["passed"] and all(p["csharp_passed"] and p["kotlin_passed"] and p["comparison_passed"] for p in probes) and \
+    report["passed"] = editor_report["passed"] and mixed_report["passed"] and all(p["csharp_passed"] and p["kotlin_passed"] and p["comparison_passed"] for p in probes) and \
         all(s["exit"] == 0 or s.get("known_engine_exit_crash") for s in steps) and steps[-1]["exit"] == 0
     save_report(report)
     for p in probes:

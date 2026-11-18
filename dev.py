@@ -6764,7 +6764,7 @@ def verify_debugger_try_continuations():
                             input="lv\nmv\nc\n" * len(expected) + "c\n" * 10, text=True,
                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=90)
     log = LOGS / "try-continuation-break.log"
-    log.write_text(result.stdout)
+    log.write_text("\n".join(line.rstrip() for line in result.stdout.splitlines()) + "\n")
     if result.returncode != 0:
         raise RuntimeError(f"try-continuation-break: exit {result.returncode}; see {log}")
     validate_scene_output("try_continuation_probe", "try-continuation-break", result.stdout,

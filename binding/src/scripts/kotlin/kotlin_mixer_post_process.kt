@@ -28,5 +28,5 @@ class KotlinMixerPostProcess : AnimationPlayer() {
         }
     }
 
-    fun kotlin_state(): String = "calls=$calls valid=$validArguments"
+    fun kotlin_state(): String = "script=KotlinMixerPostProcess calls=$calls valid=$validArguments"
 }

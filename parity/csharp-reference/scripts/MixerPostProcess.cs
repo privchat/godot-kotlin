@@ -29,5 +29,5 @@ public partial class MixerPostProcess : AnimationPlayer
         };
     }
 
-    public string kotlin_state() => $"calls={_calls} valid={(_valid ? "true" : "false")}";
+    public string kotlin_state() => $"script=KotlinMixerPostProcess calls={_calls} valid={(_valid ? "true" : "false")}";
 }

@@ -23,6 +23,8 @@
 
 - **CodeEdit 导航边界**。实际点击跳转在 0、16 个实参时走 Analysis API，17 个实参时走 FIR 回退，三者都定位到声明。8 个未保存标签页和合计 256000 字符的项目可以定位到未保存声明。9 个标签页、256001 字符和保留标记输入明确拒绝，缓冲区、光标和磁盘源码保持原样。[实参证据](../logs/development/editor-arity-bounds.json) · [缓冲区证据](../logs/development/editor-overlay-bounds.json)
 - **lazy 调试**。支持 `kotlin.lazy(initializer = { … })` 和 `kotlin.lazy(mode) { … }`。真实断点和 ScriptBacktrace 可区分冷值与已缓存值。实测卸载、换挂、宿主销毁和构造失败后的捕获对象回收。[场景证据](../logs/development/lazy-debug-probe.log) · [断点证据](../logs/development/lazy-debug-break.log)
+- **跨行 try 语句**。真实断点覆盖调用参数、初始化器、Elvis、`&&`、`||` 中的 `try/catch/finally`。七次停点保持源码顺序，短路分支无停点，计算和副作用与未插桩的形状一致。[专项证据](../logs/development/beta3-next-parity/README.md)
+- **混合语言调用栈**。在同一个官方 .NET 进程中往返 GDScript、Kotlin 与 C#，引擎给出各语言各自的帧顺序及坐标，Kotlin 两帧分别返回各自局部值，调用返回后释放。官方 ScriptBacktrace 的 C# 用户帧不提供局部变量。[专项证据](../logs/development/beta3-next-parity/README.md)
 - **动画后处理**。`AnimationPlayer` 通过引擎的轨道采样调用 `AnimationMixer._post_process_key_value`，校验参数，处理浮点和 Vector2，保留恒等与无覆盖分支，并核对对象清理。C#、Kotlin 和 GDScript 采样结果一致。[专项证据](../logs/development/beta3-next-parity/README.md)
 - **编辑器配置警告**。官方 .NET 和 Kotlin 编辑器使用同一插件，打开场景并从场景树停靠面板读取工具脚本警告。切换标签两轮均能显示与清除，双方六条行为行一致。[对照证据](../logs/development/beta3-next-parity/README.md)
 - **Git 取消暂存**。在原生面板操作已提交及未首提仓库，保持工作区，逐路径取消时保留邻项。损坏或悬空的 HEAD 目标、已有索引锁和未授权操作不改动暂存区。[七组证据](../logs/development/vcs-unborn-green.json)
