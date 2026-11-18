@@ -7593,14 +7593,16 @@ func _async_navigation_gate() -> void:
 			elif case == "dependency-replace":
 				var replacement := dependency + ".replacement"
 				var file := FileAccess.open(replacement, FileAccess.WRITE)
-				file.store_string("package async.boundary\nfun asyncDependency(): String = \"replacement\"\n")
+				file.store_string("package async.boundary\nfun asyncDependency(): Any = 7\n")
 				file.close()
 				_check(DirAccess.rename_absolute(ProjectSettings.globalize_path(replacement), ProjectSettings.globalize_path(dependency)) == OK,
 					"could not replace a dependency of the selected overload")
 				var target_unchanged := FileAccess.get_file_as_string(target) == target_original
-				_check(target_unchanged and FileAccess.get_file_as_string(dependency) != dependency_original,
-					"the overload source must stand still while only its dependency changes")
-				print("KOTLIN_ASYNC_NAVIGATION_DEPENDENCY target_unchanged=", target_unchanged)
+				var current_dependency := FileAccess.get_file_as_string(dependency)
+				var same_size := current_dependency.to_utf8_buffer().size() == dependency_original.to_utf8_buffer().size()
+				_check(target_unchanged and same_size and current_dependency != dependency_original,
+					"the dependency must change without changing size or touching the overload source")
+				print("KOTLIN_ASYNC_NAVIGATION_DEPENDENCY target_unchanged=", target_unchanged, " same_size=", same_size)
 			elif case == "buffer-edit":
 				expected_text += "// edited while the answer was pending\n"
 				editor.text = expected_text

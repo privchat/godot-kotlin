@@ -22,7 +22,9 @@ code=subprocess.call([os.environ["GODOT_KOTLIN_ASYNC_REAL_HOST"],*sys.argv[1:]])
 answer=response.read_bytes() if response.is_file() else b""
 shutdown=os.environ.get("GODOT_KOTLIN_ASYNC_CASE")=="shutdown"
 ready=time.monotonic()
-Path(str(gate)+".ready").write_text(json.dumps({"exit":code,"answer_bytes":len(answer),"sha256":hashlib.sha256(answer).hexdigest(),"has_source":b"SOURCE\\t" in answer,"request_dir":str(source.parent)}))
+tab=bytes([9])
+guards=[row.rsplit(tab,1)[-1] for row in answer.splitlines() if row.startswith(b"GUARD"+tab)]
+Path(str(gate)+".ready").write_text(json.dumps({"exit":code,"answer_bytes":len(answer),"sha256":hashlib.sha256(answer).hexdigest(),"has_source":b"SOURCE\\t" in answer,"has_dependency_guard":b"res://nav_async/Dependency.kt" in guards,"request_dir":str(source.parent)}))
 while source.is_file() and not Path(str(gate)+".release").exists():
     if shutdown and time.monotonic()-ready>25:
         break
