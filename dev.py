@@ -11852,6 +11852,8 @@ def main():
                                       "--evidence", str(LOGS / "editor-vcs-protocols.json"))
             overlay = suites.submit(editor_suite, "parity/editor_overlay_bounds.py", "editor-overlay-bounds", 240)
             binary_plus = suites.submit(editor_suite, "parity/editor_binary_plus.py", "editor-binary-plus", 360)
+            binary_punctuation = suites.submit(editor_suite, "parity/editor_binary_plus.py", "editor-binary-punctuation", 360,
+                                               "--spelling", "punctuation", "--log-dir", str(LOGS / "binary-punctuation"))
             async_navigation = suites.submit(editor_suite, "parity/editor_async_navigation.py",
                                              "editor-async-navigation-run", 360)
             visibility = suites.submit(editor_suite, "parity/editor_module_visibility.py", "editor-module-visibility-run", 420)
@@ -11865,6 +11867,8 @@ def main():
             print(overlay.result().rstrip().splitlines()[-1])
             binary_plus.result()
             print("editor-binary-plus: read-only source coordinates and attachment refusals passed")
+            binary_punctuation.result()
+            print("editor-binary-punctuation: exact escaped names and attachment refusals passed")
             async_navigation.result()
             print("editor-async-navigation: stale source, changed buffer, tab switch and expired answers handled")
             print(visibility.result().rstrip().splitlines()[-1])

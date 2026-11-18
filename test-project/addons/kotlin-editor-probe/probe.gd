@@ -7842,15 +7842,25 @@ func _binary_plus_lookup() -> void:
 		var original := editor.text
 		var disk := FileAccess.get_file_as_string(path)
 		var source := "package test.project\nimport plus.probe.`format+label` as FormatAlias\nimport plus.probe.`item+count` as CountAlias\nimport plus.probe.`Plus+Model` as ModelAlias\nfun inspect() {\n    val named = \"sample\".FormatAlias(7)\n    val count = \"sample\".CountAlias\n    val model = ModelAlias(\"sample\")\n}\n"
+		var punctuation := OS.get_environment("GODOT_KOTLIN_BINARY_NAME_SPELLING") == "punctuation"
+		if punctuation:
+			source = source.replace("format+label", "format!").replace("item+count", "item^count").replace("Plus+Model", "Check=Model")
+			source = source.trim_suffix("}\n") + "    \"sample\".CountAlias = 9\n    \"sample\".CountAlias += 2\n}\n"
 		editor.text = source
 		var positive := OS.get_environment("GODOT_KOTLIN_BINARY_PLUS_EXPECT") == "selected"
 		var base := get_editor_interface().get_base_control()
 		var anchors := ["fun String.`format+label`", "val String.`item+count`", "data class `Plus+Model`"]
 		var symbols := ["FormatAlias", "CountAlias", "ModelAlias"]
-		var results := []
-		for index in (3 if positive else 1):
+		if punctuation:
+			anchors = ["fun String.`format!`", "var String.`item^count`", "data class `Check=Model`",
+				"    set(value)", "    set(value)"]
+			symbols.append_array(["CountAlias", "CountAlias"])
+		var indexes := range(symbols.size()) if positive else [0]
+		if OS.get_environment("GODOT_KOTLIN_BINARY_NAME_CASE") == "wrong-setter":
+			indexes = [3]
+		for index in indexes:
 			var symbol: String = symbols[index]
-			var row := 5 + index
+			var row: int = 5 + index
 			editor.set_caret_line(0, false)
 			editor.symbol_lookup.emit(symbol, row, editor.get_line(row).find(symbol) + 1)
 			var arrived := await _until_ms(func():
@@ -7874,9 +7884,8 @@ func _binary_plus_lookup() -> void:
 			var unchanged := editor.text == source and editor.get_caret_line() == 0 \
 				and FileAccess.get_file_as_string(path) == disk
 			_check(arrived == positive and selected == positive and readonly and unchanged, "plus name selected an incorrect source attachment")
-			results.append(selected)
 			print("KOTLIN_BINARY_PLUS symbol=", symbol, " selected=", selected, " expected=", positive,
-				" readonly=", readonly, " unchanged=", unchanged, " source=", observed_source, " line=", observed_line)
+				" readonly=", readonly, " unchanged=", unchanged, " source=", observed_source, " line=", observed_line, " lookup_row=", row + 1)
 		editor.set_caret_line(0, false)
 		editor.text = original
 		editor.tag_saved_version()

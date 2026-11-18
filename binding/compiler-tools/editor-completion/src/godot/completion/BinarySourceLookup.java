@@ -182,10 +182,12 @@ final class BinarySourceLookup implements IrGenerationExtension {
             var encoder = Base64.getUrlEncoder().withoutPadding();
             var file = encoder.encodeToString(location.file().getBytes(StandardCharsets.UTF_8));
             var sourceName = target.sourceName();
-            if (sourceName.indexOf(' ') >= 0 || sourceName.indexOf('-') >= 0 || sourceName.indexOf('+') >= 0
-                    || sourceName.codePoints().anyMatch(codePoint -> switch (Character.getType(codePoint)) {
-                case Character.NON_SPACING_MARK, Character.COMBINING_SPACING_MARK, Character.ENCLOSING_MARK -> true;
-                default -> false;
+            if (sourceName.codePoints().anyMatch(codePoint -> switch (codePoint) {
+                case ' ', '-', '+', '!', '^', '=' -> true;
+                default -> switch (Character.getType(codePoint)) {
+                    case Character.NON_SPACING_MARK, Character.COMBINING_SPACING_MARK, Character.ENCLOSING_MARK -> true;
+                    default -> false;
+                };
             })) {
                 sourceName = "~" + encoder.encodeToString(sourceName.getBytes(StandardCharsets.UTF_8));
             }
