@@ -76,6 +76,8 @@ SCRIPTS = {
     "input_store": "InputStore",
     "animation_store": "AnimationStore",
     "kotlin_mixer_post_process": "MixerPostProcess",
+    "kotlin_custom_skeleton_modifier": "SkeletonModifierReference",
+    "kotlin_custom_skeleton_modifier_legacy": "SkeletonModifierLegacyReference",
     "kotlin_window_minimum": "WindowMinimum",
     "physics_store": "PhysicsStore",
     "kotlin_probe_audio_stream": "KotlinProbeAudioStream",
@@ -420,6 +422,7 @@ PROBES = [
     ("video_stream_virtuals_probe", "video-stream-virtuals-probe", "VIDEO_STREAM_VIRTUALS_", 600),
     ("mixer_post_process_probe", "mixer-post-process-reference", "MIXER_POST_PROCESS", 600),
     ("window_minimum_probe", "window-minimum-reference", "WINDOW_MINIMUM", 600),
+    ("skeleton_modifier_reference_probe", "skeleton-modifier-reference", "SKELETON_REFERENCE_", 600),
 ]
 EXTRA_SCENES = ["room_a.tscn", "room_b.tscn"]
 
@@ -1044,7 +1047,7 @@ def main():
         engine_errors = [l for l in cs_out.splitlines() if l.startswith(("ERROR:", "SCRIPT ERROR:", "USER ERROR:"))]
         mismatch = unexpected_trace_difference(scene, cs_lines, kt_lines)
         comparison_passed = mismatch is None and trace_results_passed
-        if scene in {"mixer_post_process_probe", "window_minimum_probe"}:
+        if scene in {"mixer_post_process_probe", "window_minimum_probe", "skeleton_modifier_reference_probe"}:
             comparison_passed = comparison_passed and not dev.engine_diagnostic_lines(cs_out)
         if scene in MEDIA_LIFECYCLES:
             release, callback_marker = MEDIA_LIFECYCLES[scene]
