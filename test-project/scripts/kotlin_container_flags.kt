@@ -23,4 +23,5 @@ class KotlinContainerFlags : Container() {
     fun kotlin_configure() { alternate = true }
     fun kotlin_horizontal_asks(): Long = horizontalAsks
     fun kotlin_vertical_asks(): Long = verticalAsks
+    fun kotlin_state(): String = "script=KotlinContainerFlags"
 }
