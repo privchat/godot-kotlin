@@ -745,6 +745,32 @@ func _exact_nonnull_int64_key_map_runtime() -> void:
 	print("EXTENSION_EXACT_NONNULL_INT64_KEY_MAP properties=2 method=", method)
 	_check(method, "strict integer map method changed or erased the dictionary")
 
+func _exact_nonnull_lists_and_string_maps_runtime() -> void:
+	var resource := Resource.new()
+	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
+	var high := 9223372036854775807
+	var low := -9223372036854775807 - 1
+	var cases := [
+		[&"exactNonnullIntegerList", [high, low], [1, null], []],
+		[&"exactNonnullEnumList", [high, low], [1, 2.5], []],
+		[&"exactNonnullIntegerStringMap", {"": high, "猫": low}, {"valid": 3, "invalid": null}, {}],
+		[&"exactNonnullEnumStringMap", {"": high, "猫": low}, {"valid": 3, 4: 5}, {}],
+	]
+	var passed := true
+	for shape in cases:
+		var name: StringName = shape[0]
+		resource.set(name, shape[1])
+		var stored: Variant = resource.get(name)
+		var typed: bool = (stored.get_typed_builtin() == TYPE_INT if stored is Array else
+			stored is Dictionary and stored.get_typed_key_builtin() == TYPE_STRING and stored.get_typed_value_builtin() == TYPE_INT)
+		resource.set(name, shape[2])
+		var refused: bool = resource.get(name) == stored
+		resource.set(name, shape[3])
+		var cleared: bool = resource.get(name) == shape[3]
+		passed = passed and typed and stored == shape[1] and refused and cleared
+	_check(passed, "strict list and string-key dictionary export storage or atomic refusal")
+	print("EXTENSION_EXACT_NONNULL_CONTAINERS properties=4 strict=", passed)
+
 func _exact_int64_rows_export_runtime() -> void:
 	var resource := Resource.new()
 	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
@@ -2886,6 +2912,7 @@ func _enum_resource() -> void:
 	_exact_int64_map_export_runtime()
 	_exact_int64_key_map_export_runtime()
 	_exact_nonnull_int64_key_map_runtime()
+	_exact_nonnull_lists_and_string_maps_runtime()
 	_exact_int64_rows_export_runtime()
 	_exact_int64_enum_export_runtime()
 	_exact_int64_enum_map_export_runtime()

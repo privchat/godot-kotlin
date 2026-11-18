@@ -1770,8 +1770,6 @@ func _verify_exact_nonnull_lists_and_string_maps() -> void:
 		_check(is_list or button != null, "missing map apply button")
 		if not is_list and button == null:
 			continue
-		resource.set(name, [1, null] if is_list else {"valid": 1, "invalid": null})
-		_check(resource.get(name) == initial, "backend accepted null for " + str(name))
 		var submit := func(text: String) -> void:
 			field.text = text
 			if is_list:
