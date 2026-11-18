@@ -67,6 +67,7 @@ internal object CompilerCompletion {
         val path: String,
         val source: String,
         val editorId: Long,
+        val scriptId: Long,
         val overlays: List<Overlay>,
         val lookup: CompilerLookup?,
         val prefix: String,
@@ -100,8 +101,10 @@ internal object CompilerCompletion {
         if (!Engine.isEditorHint() || !usesBuiltinKotlinEditor()) return null
         val scripts = EditorInterface.getScriptEditor() ?: return null
         val editor = scripts.getCurrentEditor()?.getBaseEditor()?.asCodeEditOrNull() ?: return null
+        val scriptId = currentScriptId(scripts) ?: return null
+        if (scriptPath(scriptId) != path) return null
         val buffers = overlays(scripts, path, editor.instanceId, source.length) ?: return null
-        val request = Request(path, source, editor.instanceId, buffers, target.compilerLookup,
+        val request = Request(path, source, editor.instanceId, scriptId, buffers, target.compilerLookup,
             if (target.compilerLookup == null) target.prefix else "")
         result?.takeIf { it.request.covers(request) && Time.getTicksMsec() - it.indexedAt < 5_000 }
             ?.let {
@@ -214,12 +217,13 @@ internal object CompilerCompletion {
         if (navigation?.editorId != id) navigation = null
         result = null
         if (editor == null) return
-        val resource = EngineCall.objectIdOrNull(scripts.instanceId, "ScriptEditor", "get_current_script", 2146468882L, 0)
-            ?: return
-        val path = EngineCall.string(resource, "Resource", "get_path", 201670096L, 0)
-        if (path !in generatedScriptPaths) return
+        val scriptId = currentScriptId(scripts) ?: return
+        if (scriptPath(scriptId) !in generatedScriptPaths) return
         lookupConnection = CallableBridge.connectEditorLookup(id) { args ->
             if (scripts.getCurrentEditor()?.getBaseEditor()?.instanceId != id) return@connectEditorLookup
+            val currentScript = currentScriptId(scripts) ?: return@connectEditorLookup
+            val path = scriptPath(currentScript)
+            if (path !in generatedScriptPaths) return@connectEditorLookup
             val symbol = (args.values.getOrNull(0) as? SArg.Text)?.value ?: return@connectEditorLookup
             val row = (args.values.getOrNull(1) as? SArg.Number)?.value ?: return@connectEditorLookup
             val column = (args.values.getOrNull(2) as? SArg.Number)?.value ?: return@connectEditorLookup
@@ -237,6 +241,12 @@ internal object CompilerCompletion {
             if (target.compilerLookup != null) typeOf(path, target, clicked = true)
         }
     }
+
+    private fun currentScriptId(scripts: ScriptEditor): Long? =
+        EngineCall.objectIdOrNull(scripts.instanceId, "ScriptEditor", "get_current_script", 2146468882L, 0)
+
+    private fun scriptPath(scriptId: Long): String =
+        EngineCall.string(scriptId, "Resource", "get_path", 201670096L, 0)
 
     fun tick() {
         if (host == null || !Engine.isEditorHint()) return
@@ -269,14 +279,17 @@ internal object CompilerCompletion {
             return
         }
         if (!active) return
-        result = Result(job.request, receiver)
         val clicked = navigation == job.request
         if (clicked) navigation = null
-        if (receiver == null) return
         val scripts = EditorInterface.getScriptEditor() ?: return
         val editor = scripts.getCurrentEditor()?.getBaseEditor()?.asCodeEditOrNull() ?: return
-        if (editor.instanceId != job.request.editorId ||
+        val scriptId = currentScriptId(scripts) ?: return
+        // A rename can leave the CodeEdit instance and its text unchanged.
+        if (editor.instanceId != job.request.editorId || scriptId != job.request.scriptId ||
+            scriptPath(scriptId) != job.request.path ||
             overlays(scripts, job.request.path, editor.instanceId, job.request.source.length) != job.request.overlays) return
+        result = Result(job.request, receiver)
+        if (receiver == null) return
         val lookup = job.request.lookup
         if (lookup != null) {
             if (editor.text != job.request.source) return
