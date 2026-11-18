@@ -96,6 +96,21 @@ def annotated_enumerable_corpus(directory, anonymous):
     return len(list(directory.iterdir()))
 
 
+def qualified_dependency_corpus(directory, delayed):
+    """A cross-package dependency can appear past the initial source header."""
+    directory.mkdir(parents=True)
+    gap = "/*" + " " * 16_384 + "*/\n"
+    (directory / "BAny.kt").write_text(f"package {PACKAGE}\nfun reviewPick(x: Any) = 1\n")
+    (directory / "ZExact.kt").write_text(
+        f"package {PACKAGE}\nfun reviewPick(x: Int): Int =\n"
+        + (gap if delayed else "") + "review.external.makeValue()\n")
+    (directory / "Dependency.kt").write_text("package review.external\nfun makeValue() = 2\n")
+    for index in range(770):
+        (directory / f"Filler{index:03}.kt").write_text(
+            f"package {PACKAGE}\nval filler{index:03} = {index}\n")
+    return 773
+
+
 def small_corpus(directory):
     """Ambiguity, a private candidate and an unsaved-tab overload, none of them near a budget."""
     directory.mkdir(parents=True)
@@ -135,7 +150,12 @@ OVERLAY_DECLARATION = "fun reviewPick(x: Int) = 295"
 OVERLAY_LINE = (ROOT / "test-project/scripts/chain_middle.kt").read_text().count("\n") + 2
 
 # name, corpus builder, extra source root, cases, what the fixed host reaches, what the pre-fix host reaches.
+QUALIFIED_DECLARATION = "fun reviewPick(x: Int): Int ="
 SESSIONS = [
+    ("qualified-present", lambda project: qualified_dependency_corpus(project / SOURCES, False), SOURCES,
+     ["qualified-present"], {"qualified-present": preview(EXACT, QUALIFIED_DECLARATION)}, {}),
+    ("qualified-omitted", lambda project: qualified_dependency_corpus(project / SOURCES, True), SOURCES,
+     ["file-over"], {"file-over": REFUSED}, {"file-over": preview(EXACT, QUALIFIED_DECLARATION)}),
     ("file-768", lambda project: overload_corpus(project / SOURCES, 768), SOURCES, ["file-within"],
      {"file-within": preview(EXACT, EXACT_DECLARATION)}, {}),
     ("file-769", lambda project: overload_corpus(project / SOURCES, 769), SOURCES, ["file-over", "overlay-over"],

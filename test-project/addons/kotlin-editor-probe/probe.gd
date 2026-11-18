@@ -9224,6 +9224,10 @@ func _p5295_overload_jump(editor: CodeEdit, case: String) -> void:
 			expect = "preview"
 			target = "res://p5295-overload-sources/ZExact.kt"
 			declaration = "fun reviewPick(x: Int) = 2"
+		"qualified-present":
+			expect = "preview"
+			target = "res://p5295-overload-sources/ZExact.kt"
+			declaration = "fun reviewPick(x: Int): Int ="
 		"file-over", "byte-over":
 			pass
 		# The Int overload's type parameter list wraps onto its own line, so the call needs both arguments.

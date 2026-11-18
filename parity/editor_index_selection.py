@@ -835,6 +835,36 @@ def main():
             cases[case].update(files=len(annotated_files), selected=len(selected),
                                completeness_flag=complete, jump_scope=scope)
 
+        # A qualified dependency outside the call's imports can decide which overload is valid.
+        # The initial graph scan can miss the reference after its header or the declaration past
+        # another file's header. The proof has full snapshots and must account for both.
+        qualified_call = f"package {PACKAGE}\nfun inspect() {{\n    qualifiedPick(1)\n}}\n"
+        gap = "/*" + " " * host.SOURCE_HEADER_BYTES + "*/\n"
+        fillers = [(f"Filler{index:03}.kt", f"package {PACKAGE}\nval filler{index:03} = {index}\n")
+                   for index in range(770)]
+        for label, ref_prefix, dep_prefix, expected in (
+                ("both_indexed", "", "", True),
+                ("reference_after_header", gap, "", False),
+                ("declaration_after_header", "", gap, False)):
+            case = f"qualified_dependency_{label}"
+            directory = scratch / case
+            qualified_files = [
+                ("AAny.kt", f"package {PACKAGE}\nfun qualifiedPick(value: Any) = 1\n"),
+                ("BExact.kt", f"package {PACKAGE}\nfun qualifiedPick(value: Int) =\n"
+                 + ref_prefix + "outside.types.makeValue()\n"),
+                ("ZDependency.kt", "package outside.types\n" + dep_prefix + "fun makeValue() = 2\n"),
+                *fillers,
+            ]
+            qualified_project = write_project(directory, qualified_files)
+            selected, complete, scope, _ = jump(qualified_project, directory, qualified_call,
+                                                 "qualifiedPick", "    qualifiedPick(")
+            check(case, "incomplete", not complete)
+            check(case, "overloads_selected", {"res://scripts/AAny.kt", "res://scripts/BExact.kt"}
+                  <= resources(selected))
+            check(case, "dependency_selected", ("res://scripts/ZDependency.kt" in resources(selected)) is expected)
+            check(case, "jump_scope", scope is expected, scope)
+            cases[case].update(selected=len(selected), jump_scope=scope)
+
         # 26. Completion and hover keep the pre-change selection exactly.
         if baseline is not None:
             shapes = [

@@ -768,8 +768,6 @@ class SourceHeader:
 
 def source_header(content, *, complete_references=False, complete_names=False):
     header = HIDDEN_TEXT.sub(" ", content[:SOURCE_HEADER_BYTES].decode("utf-8", errors="replace"))
-    package = PACKAGE.search(header)
-    imports = set(IMPORT.findall(header))
     names = set()
     depth = 0
     unparsed_fun = False
@@ -801,6 +799,8 @@ def source_header(content, *, complete_references=False, complete_names=False):
     # Imports and the package declaration already have their own lexical rules.
     qualified = {tuple(QUALIFIED_SEPARATOR.split(name))
                  for name in QUALIFIED_REFERENCE.findall(PACKAGE_OR_IMPORT.sub(" ", references))}
+    package = PACKAGE.search(declarations)
+    imports = set(IMPORT.findall(declarations))
     return SourceHeader(package.group(1) if package else "", imports, names, set(IDENTIFIER.findall(references)),
                         qualified, "`" in references, unparsed_fun)
 
@@ -1010,6 +1010,14 @@ def function_candidates(content, name):
     return signatures
 
 
+def qualified_declarations(header):
+    # A prefix may be a package or an expression. Check every prefix that can name a declaration.
+    for package, *selectors in sorted(header.qualified):
+        for selector in selectors[:16]:
+            yield selector, package
+            package += "." + selector
+
+
 def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit):
     """Whether the corpus alone decides the caret's call, so a unique FIR answer is a real coordinate.
 
@@ -1103,7 +1111,7 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit):
         entries.append((view, index in chosen, True))
         for declared in view.names:
             declarations[view.package, declared].append(len(entries) - 1)
-    candidate_paths = []
+    candidates = []
     for path, content in zip(overlays, overlay_bytes):
         view = source_header(content, complete_references=True, complete_names=True)
         if view.escaped or view.unparsed_fun:
@@ -1114,10 +1122,11 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit):
         for declared in view.names:
             declarations[view.package, declared].append(len(entries) - 1)
         if view.package in call_scope and name in view.names:
-            candidate_paths.append(path)
-    for index, source in enumerate(indexed):
-        if index in chosen and source.header.package in call_scope and name in entries[index][0].names:
-            candidate_paths.append(chosen[index])
+            candidates.append((path, view))
+    for index, path in chosen.items():
+        view = entries[index][0]
+        if view.package in call_scope and name in view.names:
+            candidates.append((path, view))
 
     # The call's own name belongs to the closure: an excluded top-level declaration of it, including an
     # extension on the receiver, could win the call instead.
@@ -1140,7 +1149,8 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit):
         expanded.add(item)
         required.update(bindings[item])
         pending.extend(sorted(bindings[item]))
-    for path in candidate_paths:
+    dependency_views = [active]
+    for path, view in candidates:
         try:
             content = path.read_bytes()
         except OSError:
@@ -1148,9 +1158,23 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit):
         # A property, typealias or classifier of the same name is not a callable this reader can compare.
         if not function_candidates(content, name):
             return False
-        required.update(source_header(content, complete_references=True).references)
+        dependency_views.append(view)
 
     queue = deque((item, package, 0) for item in sorted(required) for package in sorted(call_scope))
+
+    def require_dependencies(view, distance, *, unqualified):
+        if any(len(reference) > 17 for reference in view.qualified):
+            return False
+        queue.extend((item, package, distance) for item, package in qualified_declarations(view)
+                     if (package, item) in declarations)
+        if unqualified:
+            queue.extend((reference, package, distance)
+                         for reference in sorted(view.references) for package in sorted(visible_packages(view)))
+        return True
+
+    for view in dependency_views:
+        if not require_dependencies(view, 0, unqualified=view is not active):
+            return False
     seen = set()
     while queue:
         item, package, distance = queue.popleft()
@@ -1163,9 +1187,8 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit):
             view, present, expand = entries[entry]
             if not present:
                 return False
-            if expand:
-                queue.extend((reference, nested, distance + 1)
-                             for reference in sorted(view.references) for nested in sorted(visible_packages(view)))
+            if expand and not require_dependencies(view, distance + 1, unqualified=True):
+                return False
     return True
 
 
@@ -1199,12 +1222,8 @@ def prioritize_sources(indexed, overlays, prefix, file_limit, depth_limit, caret
             for name in header.references:
                 for package in search_packages:
                     candidates.update(declarations.get((package, name), ()))
-            for package, *selectors in header.qualified:
-                # Keep each prefix that names an actual indexed declaration.
-                # K2 decides whether the qualifier denotes a package or an expression.
-                for selector in selectors[:16]:
-                    candidates.update(declarations.get((package, selector), ()))
-                    package += "." + selector
+            for selector, package in qualified_declarations(header):
+                candidates.update(declarations.get((package, selector), ()))
             for imported in header.imports:
                 package, _, name = imported.rpartition(".")
                 if name != "*":
