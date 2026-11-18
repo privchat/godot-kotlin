@@ -53,6 +53,7 @@ import org.jetbrains.kotlin.ir.expressions.IrSpreadElement;
 import org.jetbrains.kotlin.ir.expressions.IrStatementOrigin;
 import org.jetbrains.kotlin.ir.expressions.IrStringConcatenation;
 import org.jetbrains.kotlin.ir.expressions.IrThrow;
+import org.jetbrains.kotlin.ir.expressions.IrTry;
 import org.jetbrains.kotlin.ir.expressions.IrTypeOperator;
 import org.jetbrains.kotlin.ir.expressions.IrTypeOperatorCall;
 import org.jetbrains.kotlin.ir.expressions.IrVararg;
@@ -1216,14 +1217,22 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                                 value instanceof IrRichCallableReference;
             boolean sourceTypeOperator = value instanceof IrTypeOperatorCall conversion &&
                                          isSourceTypeOperator(conversion);
-            // Keep function literals and compiler control-flow containers intact.
+            // A source try is an expression too. Keep the complete catch/finally region inside its
+            // original branch, and add the continuation stop before evaluating that intact region.
             if (!(value instanceof IrCall || value instanceof IrConst || value instanceof IrGetValue ||
-                  value instanceof IrGetField || reference || sourceTypeOperator)) return null;
+                  value instanceof IrGetField || value instanceof IrTry || reference || sourceTypeOperator)) return null;
             if (value instanceof IrGetValue get && get.getSymbol().getOwner() instanceof IrVariable variable &&
                 isArgumentTemporary(variable)) return null;
             var location = site(value.getStartOffset());
             if (location == null || lines.get(location.line()).contains("godot.binding.ScriptBreaks.line("))
                 return null;
+            if (value instanceof IrTry) {
+                var text = lines.get(location.line());
+                int column = entry.getColumnNumber(location.offset());
+                int after = column + 3;
+                if (!text.startsWith("try", column) ||
+                    after < text.length() && Character.isJavaIdentifierPart(text.charAt(after))) return null;
+            }
             if (reference && !hasReferenceOperator(location, value.getEndOffset())) return null;
             if (value instanceof IrCall call && !location.prefix().equals(".") && !location.prefix().equals("?.")) {
                 if (splitSelector(location) && isSelectorCall(call) &&

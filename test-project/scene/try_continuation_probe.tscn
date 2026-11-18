@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3 uid="uid://dtrycontinue"]
+
+[ext_resource type="Script" path="res://scene/try_continuation_probe.gd" id="1"]
+
+[node name="TryContinuationProbe" type="Node" unique_id=2135200001]
+script = ExtResource("1")

@@ -6749,6 +6749,35 @@ def verify_editor_gui():
     print("verify-editor-gui: connected and assigned through the editor GUI, saved, and run")
 
 
+def verify_debugger_try_continuations():
+    """A complete source try stays inside its original argument, Elvis or short-circuit branch."""
+    run_scene("try_continuation_probe", "try-continuation-probe", expected="TRY_CONTINUATION_RESULT failures=0")
+    source = (SCRIPT_COPIES / "try_continuation_store.kt").read_text().splitlines()
+    markers = ("ARGUMENT", "INITIALIZER", "ELVIS", "AND", "OR")
+    anchors = [next(i + 1 for i, value in enumerate(source) if "// TRY_" + marker in value)
+               for marker in markers]
+    expected = [(anchors[0], "kotlin_argument")] * 2 + [(anchors[1], "kotlin_initializer")] * 2 + [
+        (anchors[2], "kotlin_elvis"), (anchors[3], "kotlin_and"), (anchors[4], "kotlin_or")]
+    result = subprocess.run([str(ENGINE), "--headless", "-d", "-b",
+                             ",".join(f"res://scripts/try_continuation_store.kt:{line}" for line in anchors),
+                             "--path", str(PROJECT), "res://scene/try_continuation_probe.tscn"], cwd=ROOT,
+                            input="lv\nmv\nc\n" * len(expected) + "c\n" * 10, text=True,
+                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=90)
+    log = LOGS / "try-continuation-break.log"
+    log.write_text(result.stdout)
+    if result.returncode != 0:
+        raise RuntimeError(f"try-continuation-break: exit {result.returncode}; see {log}")
+    validate_scene_output("try_continuation_probe", "try-continuation-break", result.stdout,
+                          expected="TRY_CONTINUATION_RESULT failures=0")
+    actual = [(int(line), method) for line, method in re.findall(
+        r"^\*Frame 0 - res://scripts/try_continuation_store.kt:(\d+) in function '(.*?)'$", result.stdout, re.M)]
+    traces = re.findall(r"^(?:debug> )?trace:[ \t]*(.*)$", result.stdout, re.M)
+    if (actual != expected or traces != ["L", "L", "", "", "", "", ""] or
+            len(re.findall(r"^(?:debug> )?live: 12$", result.stdout, re.M)) != 2):
+        raise RuntimeError(f"try-continuation-break: stops {actual}, traces {traces}; see {log}")
+    print("verify-debugger-try-continuations: passed (7 ordered stops, skipped branches, catch/finally effects)")
+
+
 def verify_debugger_lazy():
     """Read standard lazy delegates through real backtraces and three terminal debugger stops."""
     run_scene("lazy_debug_probe", "lazy-debug-probe", expected="LAZY_DEBUG_RESULT failures=0", error_lines=1)
@@ -11432,7 +11461,7 @@ def setup(source_dir):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=("setup", "build", "build-staged", "build-release", "run", "preview", "check",
-                                            "verify-failure", "verify-rebuild", "verify-editor-rebuild", "verify-path-lifecycle", "verify-editor-workflow", "verify-editor-gui", "verify-editor-hot-reload", "verify-debugger-break", "verify-debugger-lazy", "verify-owner-debug", "verify-editor-debug-panel", "verify-editor-breakpoint-gutter", "verify-native-only", "verify-scene-uids", "verify-macos-app", "verify-editor-opener", "verify-native-menu", "verify-editor-plugin", "verify-editor-pipeline", "verify-editor-gizmo", "verify-editor-debugger", "verify-editor-translation", "verify-editor-import-presets", "verify-editor-scene-importer", "verify-editor-converter", "verify-editor-post-import", "verify-editor-post-import-script", "verify-editor-context-menu", "verify-editor-syntax-highlighting", "verify-editor-script", "verify-editor-build", "verify-editor-loop", "verify-editor-new-script", "verify-ide-debug",
+                                            "verify-failure", "verify-rebuild", "verify-editor-rebuild", "verify-path-lifecycle", "verify-editor-workflow", "verify-editor-gui", "verify-editor-hot-reload", "verify-debugger-break", "verify-debugger-lazy", "verify-debugger-try-continuations", "verify-owner-debug", "verify-editor-debug-panel", "verify-editor-breakpoint-gutter", "verify-native-only", "verify-scene-uids", "verify-macos-app", "verify-editor-opener", "verify-native-menu", "verify-editor-plugin", "verify-editor-pipeline", "verify-editor-gizmo", "verify-editor-debugger", "verify-editor-translation", "verify-editor-import-presets", "verify-editor-scene-importer", "verify-editor-converter", "verify-editor-post-import", "verify-editor-post-import-script", "verify-editor-context-menu", "verify-editor-syntax-highlighting", "verify-editor-script", "verify-editor-build", "verify-editor-loop", "verify-editor-new-script", "verify-ide-debug",
                                             "export-linux", "export-linux-release", "export-windows", "export-windows-release",
                                             "verify-deploy-transaction", "verify-coverage", "verify-virtual-census",
                                             "verify-editor", "verify-generator", "export-macos",
@@ -11466,6 +11495,8 @@ def main():
         verify_editor_gui()
     elif args.command == "verify-editor-hot-reload":
         verify_editor_hot_reload()
+    elif args.command == "verify-debugger-try-continuations":
+        verify_debugger_try_continuations()
     elif args.command == "verify-debugger-lazy":
         verify_debugger_lazy()
     elif args.command == "verify-debugger-break":
@@ -11650,6 +11681,7 @@ def main():
         # the half the driver cannot see: the Kotlin backtrace the engine printed under case E's error line.
         run_scene("debugger_probe", "debugger-probe", expected="DEBUGGER_RESULT failures=0")
         verify_debugger_lazy()
+        verify_debugger_try_continuations()
         run_scene("math_probe", "math-probe", expected="MATH_RESULT failures=0")
         # The game paths run several hundred real frames (physics, animation, audio teardown, the 3D fall), so the
         # watchdog sits above them; the scene quits itself through probe_result.finish long before it.
