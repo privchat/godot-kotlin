@@ -563,6 +563,14 @@ func _ready() -> void:
 		failures += 1
 		print("BREAK_FAIL kotlin_continuation_masked_divisor_locals answered %s" % str(masked_divisor_locals))
 
+	var guarded_divisor_locals: Array = []
+	for n in range(5):
+		guarded_divisor_locals.append(store.call("kotlin_continuation_guarded_divisor_locals", n))
+	print("BREAK_CONTINUATION_GUARDED_DIVISOR_LOCALS ", guarded_divisor_locals)
+	if guarded_divisor_locals != [210, 224, 232, 233, 230]:
+		failures += 1
+		print("BREAK_FAIL kotlin_continuation_guarded_divisor_locals answered %s" % str(guarded_divisor_locals))
+
 	var shift_divisor_locals: Array = []
 	for n in range(7):
 		shift_divisor_locals.append(store.call("kotlin_continuation_shift_divisor_locals", n))

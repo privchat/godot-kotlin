@@ -8172,6 +8172,29 @@ def verify_debugger_break(log_name="debugger-break"):
         "masked-divisor-locals", "kotlin_continuation_masked_divisor_locals", masked_divisor_sites * 7,
         masked_divisor_snapshots, "BREAK_CONTINUATION_MASKED_DIVISOR_LOCALS [207, 220, 237, 238, 223, 244, 240]")
 
+    guarded_divisor_sites = tuple(next(i + 1 for i, line in enumerate(source)
+                                       if line.strip() == f"continuation{kind}Scalar(count + calls + delta),")
+                                  for kind in ("GuardedIntDivision", "GuardedLongRemainder",
+                                               "OpaqueGuardedDivisor", "UnprovenGuardedDivisor"))
+    guarded_divisor_snapshots = []
+    for n, bits in enumerate((-1, 0, 2, -2, 3)):
+        prefix = f"n: {n}\nbits: {bits}\nvalue: {n * 4 + 17}"
+        division_count = 11 if n < 4 else 13
+        remainder_count = 17 if n in (2, 3) else 19
+        opaque_count = 23 if n < 2 else 29
+        unproven_count = 31 if n in (0, 4) else 37
+        first, second, third = 2 * division_count + 8, 2 * remainder_count + 9, 2 * opaque_count + 10
+        reads = int(n == 1)
+        guarded_divisor_snapshots.extend([
+            f"{prefix}\ncalls: 1\ncount: {division_count}\ndelta: 7",
+            f"{prefix}\ncalls: 2\nfirst: {first}\ncount: {remainder_count}\ndelta: 7",
+            f"{prefix}\ncalls: 2\nfirst: {first}\nsecond: {second}\nreads: {reads}\ncount: {opaque_count}\ndelta: 2",
+            f"{prefix}\ncalls: 3\nfirst: {first}\nsecond: {second}\nreads: {reads}\nthird: {third}\ncount: {unproven_count}\ndelta: 2",
+        ])
+    verify_continuation_locals(
+        "guarded-divisor-locals", "kotlin_continuation_guarded_divisor_locals", guarded_divisor_sites * 5,
+        guarded_divisor_snapshots, "BREAK_CONTINUATION_GUARDED_DIVISOR_LOCALS [210, 224, 232, 233, 230]")
+
     shift_divisor_sites = tuple(next(i + 1 for i, line in enumerate(source)
                                      if line.strip() == f"continuation{kind}Scalar(count + calls + delta),")
                                  for kind in ("ShiftIntDivision", "ShiftLongRemainder",

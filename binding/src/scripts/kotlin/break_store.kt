@@ -2366,6 +2366,56 @@ class BreakStore : GodotScript() {
         return first + second + third + fourth + calls + reads + count
     }
 
+    private fun continuationGuardedIntDivisionScalar(value: Long): Long = value
+    private fun continuationGuardedLongRemainderScalar(value: Long): Long = value
+    private fun continuationOpaqueGuardedDivisorScalar(value: Long): Long = value
+    private fun continuationUnprovenGuardedDivisorScalar(value: Long): Long = value
+
+    fun kotlin_continuation_guarded_divisor_locals(n: Long): Long {
+        val bits = when (n) { 0L -> -1; 1L -> 0; 2L -> 2; 3L -> -2; else -> 3 }
+        val value = n * 4L + 17L
+        var count = n
+        var calls = 0L
+        val first = continuationModuleGuardedIntDivision(
+            if (n == 0L) Int.MIN_VALUE else 24, bits, Int.MIN_VALUE, 11L, 13L,
+        ) { count ->
+            var delta = 2L
+            listOf(
+                run { calls += 1L; delta += 5L; count },
+                continuationGuardedIntDivisionScalar(count + calls + delta),
+            ).sum()
+        }
+        val second = continuationModuleGuardedLongRemainder(
+            value, bits, Int.MIN_VALUE, 17L, 19L,
+        ) { count ->
+            var delta = 2L
+            listOf(
+                run { calls += 1L; delta += 5L; count },
+                continuationGuardedLongRemainderScalar(count + calls + delta),
+            ).sum()
+        }
+        var reads = 0L
+        val third = continuationModuleOpaqueGuardedDivisor(
+            n != 4L, value, bits, 23L, 29L, { reads += 1L; 3 },
+        ) { count ->
+            var delta = 2L
+            listOf(
+                run { calls += 1L; delta += 5L; count },
+                continuationOpaqueGuardedDivisorScalar(count + calls + delta),
+            ).sum()
+        }
+        val fourth = continuationModuleUnprovenGuardedDivisor(
+            n != 1L, value, bits, 31L, 37L,
+        ) { count ->
+            var delta = 2L
+            listOf(
+                run { calls += 1L; delta += 5L; count },
+                continuationUnprovenGuardedDivisorScalar(count + calls + delta),
+            ).sum()
+        }
+        return first + second + third + fourth + calls + reads + count
+    }
+
     private fun continuationShiftIntDivisionScalar(value: Long): Long = value
     private fun continuationShiftLongRemainderScalar(value: Long): Long = value
     private fun continuationOpaqueShiftDivisorScalar(value: Long): Long = value

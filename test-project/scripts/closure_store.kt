@@ -711,6 +711,30 @@ internal inline fun continuationModuleUnprovenMaskedDivisor(enabled: Boolean, va
                                                             hit: Long, miss: Long, block: (Long) -> Long): Long =
     if (enabled && value % (bits or 0) == 0L) block(hit) else block(miss)
 
+internal inline fun continuationModuleGuardedIntDivision(value: Int, bits: Int, minimum: Int,
+                                                         hit: Long, miss: Long, block: (Long) -> Long): Long =
+    when (value / (if (0 != bits) bits else 1)) {
+        minimum, 24, 12, -12 -> block(hit)
+        else -> block(miss)
+    }
+
+internal inline fun continuationModuleGuardedLongRemainder(value: Long, bits: Int, minimum: Int,
+                                                          hit: Long, miss: Long, block: (Long) -> Long): Long =
+    if (value % (when {
+            bits == 0 -> 3
+            bits == minimum -> -1
+            else -> -bits
+        }) == 1L) block(hit) else block(miss)
+
+internal inline fun continuationModuleOpaqueGuardedDivisor(enabled: Boolean, value: Long, bits: Int,
+                                                           hit: Long, miss: Long, fallback: () -> Int,
+                                                           block: (Long) -> Long): Long =
+    if (enabled && value % (if (bits == 0) fallback() else bits) == 0L) block(hit) else block(miss)
+
+internal inline fun continuationModuleUnprovenGuardedDivisor(enabled: Boolean, value: Long, bits: Int,
+                                                            hit: Long, miss: Long, block: (Long) -> Long): Long =
+    if (enabled && value % (if (bits != 0) bits else 0) == 0L) block(hit) else block(miss)
+
 internal inline fun continuationModuleShiftIntDivision(value: Int, bits: Int, minimum: Int,
                                                        hit: Long, miss: Long, block: (Long) -> Long): Long =
     when (value / ((bits ushr 1) + 1)) {

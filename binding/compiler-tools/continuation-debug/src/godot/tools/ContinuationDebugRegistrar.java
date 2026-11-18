@@ -5,6 +5,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -64,6 +65,7 @@ import org.jetbrains.kotlin.ir.expressions.impl.IrConstImpl;
 import org.jetbrains.kotlin.ir.symbols.IrClassSymbol;
 import org.jetbrains.kotlin.ir.symbols.IrSimpleFunctionSymbol;
 import org.jetbrains.kotlin.ir.symbols.IrTypeParameterSymbol;
+import org.jetbrains.kotlin.ir.symbols.IrValueSymbol;
 import org.jetbrains.kotlin.ir.types.IrSimpleType;
 import org.jetbrains.kotlin.ir.types.IrStarProjection;
 import org.jetbrains.kotlin.ir.types.IrType;
@@ -685,18 +687,26 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             return isNamedCall(call, owner + ".div", 2) || isNamedCall(call, owner + ".rem", 2);
         }
 
-        private static boolean isSafeMixedIntegerArithmetic(IrCall call, String receiverOwner, String divisorOwner) {
+        private boolean isSafeMixedIntegerArithmetic(IrCall call, String receiverOwner, String divisorOwner) {
             return isBasicArithmetic(call, receiverOwner) || isDivisionOrRemainder(call, receiverOwner) &&
                 isNonzeroRangeDivisor(call.getArguments().get(1), divisorOwner);
         }
 
-        private static boolean isNonzeroRangeDivisor(IrExpression divisor, String owner) {
+        private boolean isNonzeroRangeDivisor(IrExpression divisor, String owner) {
+            return isNonzeroRangeDivisor(divisor, owner, Set.of());
+        }
+
+        private boolean isNonzeroRangeDivisor(IrExpression divisor, String owner, Set<IrValueSymbol> nonzero) {
             if (divisor instanceof IrConst constant)
                 return constant.getValue() instanceof Number number && number.longValue() != 0L;
+            if (divisor instanceof IrGetValue read)
+                return nonzero.contains(read.getSymbol());
+            if (divisor instanceof IrWhen choice)
+                return isNonzeroChoice(choice, owner, nonzero);
             if (!(divisor instanceof IrCall operation)) return false;
             // Negating even MIN_VALUE cannot turn a nonzero integer into zero.
             if (isNamedCall(operation, owner + ".unaryMinus", 1))
-                return isNonzeroRangeDivisor(operation.getArguments().get(0), owner);
+                return isNonzeroRangeDivisor(operation.getArguments().get(0), owner, nonzero);
             if (isNamedCall(operation, owner + ".plus", 2) &&
                 (isIncrementedBoundedBits(operation.getArguments().get(0), operation.getArguments().get(1), owner) ||
                  isIncrementedBoundedBits(operation.getArguments().get(1), operation.getArguments().get(0), owner)))
@@ -704,8 +714,53 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             // OR keeps every set bit from either operand. The caller also proves
             // purity for both operands, including the side with unknown bits.
             return isNamedCall(operation, owner + ".or", 2) &&
-                (isNonzeroRangeDivisor(operation.getArguments().get(0), owner) ||
-                 isNonzeroRangeDivisor(operation.getArguments().get(1), owner));
+                (isNonzeroRangeDivisor(operation.getArguments().get(0), owner, nonzero) ||
+                 isNonzeroRangeDivisor(operation.getArguments().get(1), owner, nonzero));
+        }
+
+        private boolean isNonzeroChoice(IrWhen choice, String owner, Set<IrValueSymbol> nonzero) {
+            var branches = choice.getBranches();
+            if (branches.size() < 2 || !(branches.get(branches.size() - 1) instanceof IrElseBranch))
+                return false;
+            // The divisor is nonzero only if every reachable result is nonzero.
+            // A preceding zero guard's false edge also applies to subsequent arms.
+            var fallthrough = new HashSet<>(nonzero);
+            for (var branch : branches) {
+                var guard = branch instanceof IrElseBranch ? null : zeroGuard(branch.getCondition(), owner);
+                var facts = fallthrough;
+                if (guard != null && guard.nonzeroWhenTrue()) {
+                    facts = new HashSet<>(fallthrough);
+                    facts.add(guard.parameter());
+                }
+                if (!isNonzeroRangeDivisor(branch.getResult(), owner, facts)) return false;
+                if (guard != null && !guard.nonzeroWhenTrue()) fallthrough.add(guard.parameter());
+            }
+            return true;
+        }
+
+        private record ZeroGuard(IrValueSymbol parameter, boolean nonzeroWhenTrue) {}
+
+        private ZeroGuard zeroGuard(IrExpression condition, String owner) {
+            boolean negated = false;
+            while (condition instanceof IrCall call && isNamedCall(call, "kotlin.Boolean.not", 1)) {
+                condition = call.getDispatchReceiver();
+                negated = !negated;
+            }
+            if (!(condition instanceof IrCall equality) || equality.getSymbol() != context.getIrBuiltIns().getEqeqSymbol() ||
+                equality.getArguments().size() != 2) return null;
+            var left = primitiveEqualityOperand(equality.getArguments().get(0));
+            var right = primitiveEqualityOperand(equality.getArguments().get(1));
+            var parameter = zeroComparedParameter(left, right, owner);
+            if (parameter == null) parameter = zeroComparedParameter(right, left, owner);
+            return parameter == null ? null : new ZeroGuard(parameter, negated);
+        }
+
+        private IrValueSymbol zeroComparedParameter(IrExpression operand, IrExpression zero, String owner) {
+            if (!(operand instanceof IrGetValue read) || !(read.getSymbol().getOwner() instanceof IrValueParameter) ||
+                !(zero instanceof IrConst constant) || !(constant.getValue() instanceof Number number) ||
+                number.longValue() != 0L || !zero.getType().equals(read.getType()) ||
+                !owner.equals(signedIntegerOwner(read.getType()))) return null;
+            return read.getSymbol();
         }
 
         private static boolean isIncrementedBoundedBits(IrExpression value, IrExpression increment, String owner) {
