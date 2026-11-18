@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Headless CodeEdit acceptance for the P5-295 overload mis-jump.
 
-Needs a built binding (`dev.py build`) and the official Godot 4.8-beta2 editor under tools/. Each session
+Needs a built binding (`dev.py build`) and the official Godot editor pinned by tools.lock.json under tools/. Each session
 launches the real headless editor over a disposable copy of test-project with one overload corpus, because
 a file or byte budget is global to a request and its two sides cannot share a project. The probe emits a
 real `symbol_lookup` from a CodeEdit and reports the coordinate it actually reached, or that it refused.
@@ -220,7 +220,7 @@ def launch(scratch, engine, name, build, roots, cases, host, expectations, measu
                      "GODOT_KOTLIN_COMPLETION_LOOKUP"):
         env.pop(variable, None)
     began = time.monotonic()
-    result = subprocess.run([engine, "--headless", "--editor", "--path", str(project)],
+    result = subprocess.run([engine, "--headless", "--editor", "--path", str(project), "--log-file", str(scratch / (name + ".log"))],
                             capture_output=True, text=True, timeout=900, env=env)
     elapsed = time.monotonic() - began
     output = result.stdout + result.stderr

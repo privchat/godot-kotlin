@@ -4302,25 +4302,34 @@ fun readDebugField(c: Cursor): DebugField? {
         val delegated = DebugField(name, DELEGATED_DEBUG_TYPE, keyword.line)
         // Matrix 5.5 (P5-115) — `by lazy { … }`: the delegate is wrapped so the debugger can peek at it without
         // initializing it; any other delegate stays out (reading it could run arbitrary code).
-        val lazyTok = c.toks.getOrNull(index + 1)?.takeIf { index + 1 < c.end && it.kind == TokKind.ID && it.text == "lazy" }
-            ?: return delegated
-        var k = index + 2
-        if (k < c.end && c.toks[k].text == "(") {
-            var depth = 0
-            while (k < c.end) { if (c.toks[k].text == "(") depth++; if (c.toks[k].text == ")" && --depth == 0) break; k++ }
-            k++
-        }
-        if (k >= c.end || c.toks[k].text != "{") return delegated
-        var depth = 0
+        var callStart = index + 1
+        val qualified = c.toks.getOrNull(callStart)?.text == "kotlin" &&
+            c.toks.getOrNull(callStart + 1)?.text == "."
+        if (qualified) callStart += 2
+        if (callStart >= c.end || c.toks[callStart].kind != TokKind.ID ||
+            c.toks[callStart].text != "lazy") return delegated
+        val expressionStart = c.toks[index + 1].start
+        var k = callStart + 1
         var close = -1
-        while (k < c.end) {
-            if (c.toks[k].text == "{") depth++
-            if (c.toks[k].text == "}" && --depth == 0) { close = k; break }
-            k++
+        var trailingLambda = false
+        // Match standard qualified lazy calls, or the existing unqualified trailing-lambda spelling.
+        for ((open, finish) in listOf("(" to ")", "{" to "}")) {
+            if (k >= c.end || c.toks[k].text != open) continue
+            var depth = 0
+            while (k < c.end) {
+                if (c.toks[k].text == open) depth++
+                if (c.toks[k].text == finish && --depth == 0) {
+                    close = k++
+                    break
+                }
+                k++
+            }
+            if (depth != 0) return delegated
+            trailingLambda = open == "{"
         }
-        if (close < 0) return delegated
+        if (close < 0 || (!qualified && !trailingLambda)) return delegated
         privateDebugEdits.getOrPut(c.fileName) { mutableListOf() }.apply {
-            add(SourceEdit(lazyTok.start, 0, "godot.binding.DebugLazy.track(this, \"$name\", "))
+            add(SourceEdit(expressionStart, 0, "godot.binding.DebugLazy.track(this, \"$name\", "))
             add(SourceEdit(c.toks[close].end, 0, ")"))
         }
         return DebugField(name, LAZY_DEBUG_TYPE, keyword.line)

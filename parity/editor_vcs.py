@@ -886,6 +886,126 @@ def run(engine: Path, project: Path, *args: str, write: bool = False, remote_roo
     return {"exit": result.returncode, "output": result.stdout}
 
 
+UNBORN_UNSTAGE_PROBE = r'''@tool
+extends EditorPlugin
+
+func _enter_tree() -> void:
+    _run.call_deferred()
+
+func _run() -> void:
+    await get_tree().process_frame
+    await get_tree().process_frame
+    var target := FileAccess.get_file_as_string("res://unstage_target")
+    var mode := FileAccess.get_file_as_string("res://unstage_mode")
+    var staged_tree: Tree
+    var staged_item: TreeItem
+    var unstage_all: Button
+    for node in _descendants(get_editor_interface().get_base_control()):
+        if node is Tree and node.get_root() != null:
+            for item in node.get_root().get_children():
+                if item.has_meta(&"file_path") and str(item.get_meta(&"file_path")) == target and item.get_button_count(0) == 1:
+                    staged_tree = node
+                    staged_item = item
+        elif node is Button and node.accessibility_name == "Unstage all changes":
+            unstage_all = node
+    var requested := staged_item != null and unstage_all != null
+    if requested and FileAccess.file_exists("res://unstage_bad_ref"):
+        var ref := FileAccess.open("res://.git/refs/heads/parity-main", FileAccess.WRITE)
+        if ref == null:
+            requested = false
+        else:
+            ref.store_string(FileAccess.get_file_as_string("res://unstage_bad_ref"))
+            ref.close()
+    if requested:
+        if mode == "single":
+            staged_item.select(0)
+            staged_tree.item_activated.emit()
+        else:
+            unstage_all.pressed.emit()
+    print("VCS_UNBORN_UNSTAGE mode=", mode, " requested=", requested)
+    get_tree().quit(int(not requested))
+
+func _descendants(root: Node) -> Array[Node]:
+    var result: Array[Node] = [root]
+    for child in root.get_children(true):
+        result.append_array(_descendants(child))
+    return result
+'''
+
+
+def verify_unborn_unstage(engine, scratch, extension_dir):
+    """A newly initialized repository has an index and a symbolic HEAD, but no commit to reset to."""
+    results = {}
+    for case in ("no-grant", "index-lock", "single", "all", "committed-single", "malformed-head", "missing-head-object"):
+        project = scratch / ("unborn-unstage-" + case)
+        prepare(project, extension_dir, False)
+        git(project, "init", "-q", "-b", "parity-main")
+        (project / "addons/probe/probe.gd").write_text(UNBORN_UNSTAGE_PROBE)
+        path = 'new "初".txt'
+        other = "other.txt"
+        (project / path).write_bytes(b"staged version\n")
+        (project / other).write_bytes(b"other staged version\n")
+        git(project, "add", "--", path, other)
+        if case == "committed-single":
+            git(project, "-c", "user.name=Parity Probe", "-c", "user.email=parity@example.invalid",
+                "commit", "-qm", "Existing HEAD control")
+            (project / path).write_bytes(b"new staged version\n")
+            git(project, "add", "--", path)
+            committed_ref = (project / ".git/refs/heads/parity-main").read_bytes()
+        # The current worktree differs from the index. Unstaging must preserve this user version too.
+        (project / path).write_bytes(b"worktree version after staging\n")
+        (project / "unstage_target").write_text(path)
+        (project / "unstage_mode").write_text("all" if case == "all" else "single")
+        index = project / ".git/index"
+        original_index = index.read_bytes()
+        sibling = git(project, "ls-files", "--stage", "--", other)
+        head = project / ".git/HEAD"
+        original_head = head.read_bytes()
+        lock = project / ".git/index.lock"
+        if case == "index-lock":
+            lock.write_bytes(b"another writer owns this lock")
+        if case in ("malformed-head", "missing-head-object"):
+            ref = project / ".git/refs/heads/parity-main"
+            original_ref = b"invalid-commit\n" if case == "malformed-head" else b"1" * 40 + b"\n"
+            if case == "malformed-head":
+                ref.write_bytes(original_ref)
+            else:
+                # Keep the staged row visible, then corrupt HEAD between the UI refresh and its action.
+                (project / "unstage_bad_ref").write_bytes(original_ref)
+        result = run(engine, project, "--editor", write=case != "no-grant")
+        assert "VCS_UNBORN_UNSTAGE" in result["output"] and "requested=true" in result["output"], result
+        assert "ERROR:" not in result["output"] and "KotlinGitStatus factory: allocated=1 freed=1 live=0" in result["output"], result
+        if case in ("single", "all", "committed-single"):
+            if case == "committed-single":
+                assert git(project, "show", ":0:" + path) == "staged version\n"
+            else:
+                assert git(project, "ls-files", "--", path) == "", (case, "target remains staged")
+            assert git(project, "ls-files", "--stage", "--", other) == ("" if case == "all" else sibling)
+            assert "refused unstage" not in result["output"]
+        else:
+            assert index.read_bytes() == original_index, case
+            assert "KotlinGitStatus refused unstage:" in result["output"], case
+        if case == "index-lock":
+            assert lock.read_bytes() == b"another writer owns this lock"
+        assert head.read_bytes() == original_head
+        assert (project / path).read_bytes() == b"worktree version after staging\n"
+        assert (project / other).read_bytes() == b"other staged version\n"
+        if case == "committed-single":
+            assert (project / ".git/refs/heads/parity-main").read_bytes() == committed_ref
+        elif case not in ("malformed-head", "missing-head-object"):
+            assert not (project / ".git/refs/heads/parity-main").exists()
+        else:
+            assert ref.read_bytes() == original_ref
+        results[case] = {"exit": result["exit"], "worktree_preserved": True,
+                         "index_before_sha256": hashlib.sha256(original_index).hexdigest(),
+                         "index_after_sha256": hashlib.sha256(index.read_bytes()).hexdigest(),
+                         "sibling_index_preserved": case != "all",
+                         "index": "unchanged" if case not in ("single", "all", "committed-single") else case + " unstaged",
+                         "witness": [line for line in result["output"].splitlines()
+                                     if "VCS_UNBORN_UNSTAGE" in line or "refused unstage" in line]}
+    return results
+
+
 def verify_untracked_preview(engine, scratch, extension_dir):
     project = scratch / "untracked-preview"
     prepare(project, extension_dir, True)
@@ -1756,6 +1876,7 @@ def main() -> int:
         c1_transport = verify_transport(engine, c1_scratch, args.extension_dir,
                                         bare_name=C1_CONTROL_REMOTE_NAME)
         assert not list(scratch.rglob(FILE_SHELL_MARKER)), "file URL triggered shell substitution"
+        unborn_unstage = verify_unborn_unstage(engine, scratch, args.extension_dir)
         untracked_preview = verify_untracked_preview(engine, scratch, args.extension_dir)
         untracked_control_name = verify_untracked_control_name(engine, scratch, args.extension_dir)
         selected_untracked = verify_selected_untracked_file(engine, scratch, args.extension_dir)
@@ -1818,6 +1939,7 @@ def main() -> int:
         "large_indexed_buffer_window_verified": True,
         "sparse_indexed_buffer_diff_verified": True,
         "dense_indexed_buffer_replacement_verified": True,
+        "unborn_unstage": unborn_unstage,
         "untracked_preview": untracked_preview,
         "untracked_control_name": untracked_control_name,
         "selected_untracked": selected_untracked,

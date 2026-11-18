@@ -18,6 +18,9 @@
    same driver made in this invocation. Both traces must agree in order, apart from the named observations
    with documented language differences. The raw equal and different lines are also recorded.
 
+5. Editor comparison: run a shared EditorPlugin against the live scene-tree dock in both editors.
+   Observe tool warning insertion and removal after real invalidation, and check Kotlin instance cleanup.
+
 Writes logs/development/csharp-reference.json and the per-run logs next to it.
 """
 import argparse
@@ -71,6 +74,7 @@ SCRIPTS = {
     "threaded_store": "ThreadedStore",
     "input_store": "InputStore",
     "animation_store": "AnimationStore",
+    "kotlin_mixer_post_process": "MixerPostProcess",
     "physics_store": "PhysicsStore",
     "kotlin_probe_audio_stream": "KotlinProbeAudioStream",
     "kotlin_probe_audio_playback": "KotlinProbeAudioPlayback",
@@ -412,6 +416,7 @@ PROBES = [
     ("physics_probe", "physics-probe", "PHYS_", 600),
     ("audio_stream_virtuals_probe", "audio-stream-virtuals-probe", "AUDIO_STREAM_VIRTUALS_", 600),
     ("video_stream_virtuals_probe", "video-stream-virtuals-probe", "VIDEO_STREAM_VIRTUALS_", 600),
+    ("mixer_post_process_probe", "mixer-post-process-reference", "MIXER_POST_PROCESS", 600),
 ]
 EXTRA_SCENES = ["room_a.tscn", "room_b.tscn"]
 
@@ -464,10 +469,16 @@ def sha256(path):
 
 def run(command, log, *, cwd=None, env=None, timeout=900):
     started = time.time()
-    result = subprocess.run(command, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
-                            timeout=timeout)
-    log.write_text(f"$ {' '.join(str(c) for c in command)}\n{result.stdout}\n[exit {result.returncode}]\n")
-    return result.returncode, result.stdout, round(time.time() - started, 1)
+    status = ""
+    try:
+        result = subprocess.run(command, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                text=True, timeout=timeout)
+        code, output = result.returncode, result.stdout
+    except subprocess.TimeoutExpired as error:
+        code, output = 124, (error.stdout or b"").decode(errors="replace")
+        status = f"\n[timeout after {timeout}s]"
+    log.write_text(f"$ {' '.join(str(c) for c in command)}\n{output}{status}\n[exit {code}]\n")
+    return code, output, round(time.time() - started, 1)
 
 
 def provenance(archive):
@@ -563,6 +574,74 @@ def save_report(report):
     (LOGS / "csharp-reference.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n")
 
 
+EDITOR_WARNING_TRACE = [
+    "CSHARP_EDITOR_WARN initial=clean callback=true",
+    "CSHARP_EDITOR_WARN label=edited warning=true callback=true",
+    "CSHARP_EDITOR_WARN label=from-scene warning=false callback=true",
+    "CSHARP_EDITOR_WARN label=edited warning=true callback=true",
+    "CSHARP_EDITOR_WARN label=from-scene warning=false callback=true",
+    "CSHARP_EDITOR_WARN_RESULT failures=0",
+]
+
+
+def editor_warning_project(project, script_path):
+    plugin = project / "addons" / "configuration_warning_probe"
+    plugin.mkdir(parents=True)
+    shutil.copy2(ROOT / "parity" / "csharp-editor" / "probe.gd", plugin / "probe.gd")
+    (plugin / "plugin.cfg").write_text('[plugin]\nname="Configuration warning probe"\nscript="probe.gd"\n')
+    with (project / "project.godot").open("a") as settings:
+        settings.write('\n[editor_plugins]\nenabled=PackedStringArray("res://addons/configuration_warning_probe/plugin.cfg")\n')
+    scene = project / "configuration_warning.tscn"
+    scene.write_text(
+        '[gd_scene format=3]\n\n'
+        f'[ext_resource type="Script" path="{script_path}" id="1"]\n\n'
+        '[node name="WarningProbe" type="Node2D"]\n\n'
+        '[node name="Tool" type="Node2D" parent="."]\nscript = ExtResource("1")\nlabel = "from-scene"\n')
+    return "res://configuration_warning.tscn"
+
+
+def compare_editor_warnings(binary, project, env, dev):
+    kotlin = WORK / "editor-kotlin-project"
+    if kotlin.exists():
+        shutil.rmtree(kotlin)
+    kotlin.mkdir()
+    (kotlin / "project.godot").write_text(
+        'config_version=5\n[application]\nconfig/name="godot-kotlin-csharp-editor-reference"\n'
+        '[rendering]\nrenderer/rendering_method="gl_compatibility"\n')
+    for source in (dev.DEPLOYED, dev.PROJECT / "addons/godot-kotlin/godot_kotlin.gdextension",
+                   dev.PROJECT / "scripts/tool_store.kt"):
+        target = kotlin / source.relative_to(dev.PROJECT)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(source, target)
+    warm_log = LOGS / "csharp-reference-editor-kotlin-import.log"
+    warm_code, warm_out, warm_secs = run(
+        [str(dev.ENGINE), "--headless", "--path", str(kotlin), "--import", "--quit-after", "120"],
+        warm_log, env=env, timeout=120)
+    report = {"kotlin_import_exit": warm_code, "kotlin_import_seconds": warm_secs,
+              "kotlin_import_diagnostics": dev.engine_diagnostic_lines(warm_out), "passed": False}
+    if warm_code or report["kotlin_import_diagnostics"]:
+        return report
+    for language, engine, workspace, script in (
+        ("csharp", binary, project, "res://scripts/ConfigurationWarning.cs"),
+        ("kotlin", dev.ENGINE, kotlin, "res://scripts/tool_store.kt"),
+    ):
+        scene = editor_warning_project(workspace, script)
+        log = LOGS / f"csharp-reference-editor-{language}-configuration-warning.log"
+        code, out, secs = run([str(engine), "--headless", "--editor", "--path", str(workspace),
+                               "--max-fps", "60", "--quit-after", "2100", scene],
+                              log, env=env, timeout=45)
+        report[language] = {"exit": code, "seconds": secs, "trace": prefixed(out, "CSHARP_EDITOR_WARN"),
+                            "diagnostics": dev.engine_diagnostic_lines(out), "log": str(log.relative_to(ROOT))}
+    ledger_rows = prefixed(out, "[godot-kotlin] script counters: ")
+    ledger = dict(re.findall(r"\b(\w+)=(\d+)\b", ledger_rows[0])) if len(ledger_rows) == 1 else {}
+    expected_cleanup = {"instance_create": "1", "instance_free": "1", "instances_alive": "0",
+                        "pending_release": "0", "owned_live": "0", "script_refs_held": "0"}
+    report["kotlin_cleanup"] = {key: ledger.get(key) for key in expected_cleanup}
+    report["passed"] = report["kotlin_cleanup"] == expected_cleanup and all(report[lang]["exit"] == 0 and not report[lang]["diagnostics"]
+                           and report[lang]["trace"] == EDITOR_WARNING_TRACE for lang in ("csharp", "kotlin"))
+    return report
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--mono-archive", type=Path, default=ZIP,
@@ -639,6 +718,8 @@ def main():
         engine_errors = [l for l in cs_out.splitlines() if l.startswith(("ERROR:", "SCRIPT ERROR:", "USER ERROR:"))]
         mismatch = unexpected_trace_difference(scene, cs_lines, kt_lines)
         comparison_passed = mismatch is None and trace_results_passed
+        if scene == "mixer_post_process_probe":
+            comparison_passed = comparison_passed and not dev.engine_diagnostic_lines(cs_out)
         if scene in MEDIA_LIFECYCLES:
             release, callback_marker = MEDIA_LIFECYCLES[scene]
             release_marker = f"{release} immediate="
@@ -657,7 +738,10 @@ def main():
                        "same_lines": same, "csharp_only_lines": only_cs, "kotlin_only_lines": only_kt,
                        "csharp_engine_error_lines": engine_errors, "csharp_log": str(cs_log.relative_to(ROOT))})
     report["probes"] = probes
-    report["passed"] = all(p["csharp_passed"] and p["kotlin_passed"] and p["comparison_passed"] for p in probes) and \
+    editor_report = compare_editor_warnings(binary, project, env, dev)
+    report["editor_configuration_warning"] = editor_report
+    print(f"editor_configuration_warning: {'passed' if editor_report['passed'] else 'FAILED'}")
+    report["passed"] = editor_report["passed"] and all(p["csharp_passed"] and p["kotlin_passed"] and p["comparison_passed"] for p in probes) and \
         all(s["exit"] == 0 or s.get("known_engine_exit_crash") for s in steps) and steps[-1]["exit"] == 0
     save_report(report)
     for p in probes:

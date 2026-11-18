@@ -35,6 +35,8 @@ func _enter_tree() -> void:
 			call_deferred("_kotlin_compiler_context")
 		else:
 			call_deferred("_kotlin_compiler_completion")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisaritybounds":
+		call_deferred("_analysis_arity_bounds")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysislookup":
 		call_deferred("_kotlin_analysis_lookup")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysiscrosslookup":
@@ -6955,6 +6957,44 @@ fun inspect(): Int {
 	await _frames(3)
 	get_tree().quit(failures)
 
+func _analysis_arity_bounds() -> void:
+	EditorInterface.get_editor_settings().set_setting("text_editor/appearance/minimap/show_minimap", false)
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var scripts := get_editor_interface().get_script_editor()
+	var path := "res://scripts/debug_store.kt"
+	get_editor_interface().edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "arity boundary CodeEdit unavailable")
+	if editor != null:
+		var original := editor.text
+		var disk := FileAccess.get_file_as_string(path)
+		var count := OS.get_environment("GODOT_KOTLIN_ANALYSIS_ARITY").to_int()
+		var parameters: Array[String] = []
+		var arguments: Array[String] = []
+		for index in count:
+			parameters.append("arg%d: Int" % index)
+			arguments.append(str(index))
+		var source := "package test.project\nfun inspect(): Int {\n"
+		source += "    fun standaloneArity(" + ", ".join(parameters) + "): Int = 23\n"
+		source += "    return standaloneArity(" + ", ".join(arguments) + ")\n}\n"
+		var jumped := await _analysis_probe_lookup(editor, source, "standaloneArity", 3, 2)
+		var unchanged := editor.text == source and FileAccess.get_file_as_string(path) == disk
+		# Above the standalone Analysis API ceiling, the normal FIR resolver remains available.
+		_check(jumped, "arity " + str(count) + ": lookup did not reach the selected declaration")
+		_check(unchanged, "arity lookup changed the unsaved buffer or source file")
+		print("KOTLIN_ANALYSIS_ARITY count=", count, " jumped=", jumped, " unchanged=", unchanged)
+		editor.set_caret_line(0, false)
+		editor.set_v_scroll(0)
+		editor.text = original
+		editor.tag_saved_version()
+		_check(scripts.close_file(path) == OK, "could not close arity boundary tab")
+	await _frames(3)
+	print("KOTLIN_ANALYSIS_ARITY_RESULT failures=", failures)
+	get_tree().quit(failures)
+
 func _analysis_probe_lookup(editor: CodeEdit, source: String, symbol: String, row: int, expected_row: int) -> bool:
 	editor.set_caret_line(0, false)
 	editor.text = source
@@ -8739,6 +8779,15 @@ func _p5295_overload_jump(editor: CodeEdit, case: String) -> void:
 			expect = "preview"
 			target = "res://p5295-overload-sources/ZExact.kt"
 			declaration = "fun <@ReviewMark(\"x\") T> reviewPick(x: Int, y: T) = 2"
+		"overlay-count-within", "overlay-size-within":
+			imports = []
+			expect = "tab"
+			target = overlay_path
+			declaration = "fun reviewPick(x: Int) = 295"
+			dirty = true
+		"overlay-count-over", "overlay-size-over", "overlay-marker":
+			imports = []
+			dirty = true
 		"overlay-over":
 			dirty = true
 		"ambiguous":
@@ -8759,6 +8808,23 @@ func _p5295_overload_jump(editor: CodeEdit, case: String) -> void:
 			return
 	var overlay: CodeEdit = null
 	var overlay_original := ""
+	var extra_overlays: Array[Dictionary] = []
+	if case.begins_with("overlay-count-"):
+		var extra_paths: Array[String] = ["chain_base.kt", "chain_child.kt", "enemy.kt", "player.kt", "arity_store.kt", "bind_store.kt", "math_store.kt", "query_store.kt"]
+		var count := 7 if case == "overlay-count-within" else 8
+		for index in count:
+			var extra_path: String = "res://scripts/" + extra_paths[index]
+			get_editor_interface().edit_script(load(extra_path), 1, 0, false)
+			await _frames(2)
+			var extra_tab := scripts.get_current_editor()
+			var extra_code := extra_tab.get_base_editor() as CodeEdit if extra_tab != null else null
+			_check(extra_code != null, case + ": extra Kotlin overlay unavailable")
+			if extra_code == null:
+				return
+			extra_overlays.append({"path": extra_path, "editor": extra_code, "original": extra_code.text})
+			extra_code.tag_saved_version()
+			extra_code.text += "\n// unsaved overlay boundary\n"
+		await _frames(3)
 	if dirty:
 		get_editor_interface().edit_script(load(overlay_path), 1, 0, false)
 		await _frames(3)
@@ -8778,6 +8844,22 @@ func _p5295_overload_jump(editor: CodeEdit, case: String) -> void:
 	var source: String = buffer["source"]
 	var row: int = buffer["row"]
 	var column: int = buffer["column"]
+	if case.begins_with("overlay-size-"):
+		var total := 256000 if case == "overlay-size-within" else 256001
+		var padding := total - source.length() - overlay.text.length() - 5
+		overlay.text += "\n/*" + " ".repeat(padding) + "*/"
+		_check(source.length() + overlay.text.length() == total, case + ": incorrect combined buffer size")
+	elif case == "overlay-marker":
+		overlay.text += "\n// __godot_kotlin_editor_receiver_42\n"
+	if case.begins_with("overlay-count-") or case.begins_with("overlay-size-") or case == "overlay-marker":
+		await _frames(3)
+		var dirty_count := 0
+		for unsaved in scripts.get_unsaved_files():
+			if unsaved != buffer_path and unsaved.ends_with(".kt"):
+				dirty_count += 1
+		print("KOTLIN_OVERLAY_BOUNDARY case=", case, " dirty=", dirty_count, " active_chars=", source.length(),
+			" primary_overlay_chars=", overlay.text.length())
+		_check(dirty_count == extra_overlays.size() + 1, case + ": incorrect unsaved tab count")
 	editor.set_caret_line(0)
 	editor.set_v_scroll(0)
 	editor.text = source
@@ -8855,6 +8937,12 @@ func _p5295_overload_jump(editor: CodeEdit, case: String) -> void:
 		overlay.tag_saved_version()
 		_check(scripts.close_file(overlay_path) == OK, case + ": failed to close the overlay tab")
 		await _frames(3)
+	for extra in extra_overlays:
+		var extra_code: CodeEdit = extra["editor"]
+		extra_code.text = extra["original"]
+		extra_code.tag_saved_version()
+		_check(scripts.close_file(extra["path"]) == OK, case + ": failed to close extra overlay")
+	await _frames(2)
 	var current := scripts.get_current_script()
 	if current == null or current.resource_path != buffer_path:
 		get_editor_interface().edit_script(load(buffer_path), 1, 0, false)

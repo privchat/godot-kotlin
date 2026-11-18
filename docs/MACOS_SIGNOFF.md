@@ -138,6 +138,10 @@
 - 双精度：标准精度库（Debug `cd7726762a357f94…`）真实加载，见证行 `CaretInfo=72 variant=40 slot=32 real_t=double`，随后 `ERROR: engine Variant is 40 bytes but this binding's slots hold 32 — Kotlin not registered`；ClassDB 无 KotlinScript、脚本语言只有 GDScript；进程 exit 0、无 handle_crash。同引擎跑 Kotlin 场景：两个 `.kt` 均 `No loader found`、驱动不编译，无任何 Kotlin 代码运行，exit 0、不崩。
 - 正对照：同源单精度与官方引擎都见证 `CaretInfo=40 variant=24 slot=32 real_t=float`、注册 KotlinScriptLanguage、`kotlin_names` 答 123、Kotlin 场景 `PHYSICS_VIRTUALS_RESULT failures=0`。
 - 记录：`logs/development/abi-precision.json`、`abi-precision-{double,single,official}{,-scene}.log`、`abi-precision-build/`。
+## beta3 增量工作流对照
+
+实际 CodeEdit 验证实参上限与未保存缓冲区。Godot 调试器及 ScriptBacktrace 验证 lazy 的初始化前后与回收。真实 AnimationPlayer 采样和编辑器场景树警告使用 C# 与 Kotlin 对照。原生 VCS 的逐项取消暂存拒绝损坏引用，保持索引和工作区。见 [统一验收和各专项原始证据](../logs/development/beta3-next-parity/README.md)。
+
 ## 交付与待办
 
 - [已验收能力](COMPLETED_CAPABILITIES.md) 汇总功能范围、历史批次和运行证据。窗口与远端 CI 单独记录。

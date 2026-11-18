@@ -1,0 +1,141 @@
+{
+  "work": "/private/tmp/godot-kotlin-csharp-editor.d56Bxw/work",
+  "passed": true,
+  "mode": "full",
+  "provenance": {
+    "asset": "Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "release": "https://github.com/godotengine/godot-builds/releases/tag/4.8-beta3",
+    "release_published_at": "2026-11-09T16:16:14Z",
+    "uploader": "GodotBuilder",
+    "published_size": 91690408,
+    "published_digest": "sha256:72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "local_size": 91690408,
+    "local_sha256": "72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "download_url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta3/Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "matches": true
+  },
+  "editor": {
+    "codesign_verify_exit": 0,
+    "authority": [
+      "Developer ID Application: Prehensile Tales B.V. (6K46PWY5DM)",
+      "Developer ID Certification Authority",
+      "Apple Root CA"
+    ],
+    "team": "6K46PWY5DM",
+    "version": "4.8.beta3.mono.official.c51ff06e8",
+    "binary_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b"
+  },
+  "dotnet_sdk": {
+    "path": "/usr/local/share/dotnet/dotnet",
+    "version": "10.0.403"
+  },
+  "driver_copies": [
+    {
+      "file": "mixer_post_process_probe.gd",
+      "script_paths_swapped": 1
+    },
+    {
+      "file": "probe_result.gd",
+      "rule": "KotlinScript.new() -> ClassDB.instantiate(\"KotlinScript\") on the branch taken only when GODOT_KOTLIN_PROBE names the scene (never set here)"
+    }
+  ],
+  "steps": [
+    {
+      "step": "dotnet build -c Debug",
+      "exit": 0,
+      "seconds": 1.9,
+      "assembly_sha256": "49f0577fef5adec17769abd5473f37be7fb341db8eec75e4e33e36f5bf820dc6",
+      "warnings": 48,
+      "errors": 0
+    },
+    {
+      "step": "godot --headless --import",
+      "exit": -6,
+      "seconds": 2.1,
+      "known_engine_exit_crash": true
+    },
+    {
+      "step": "godot --headless --import (second run)",
+      "exit": 0,
+      "seconds": 1.8
+    }
+  ],
+  "nuget_restored_from_editor_nupkgs": [
+    "godot.net.sdk",
+    "godot.sourcegenerators",
+    "godotsharp",
+    "godotsharpeditor"
+  ],
+  "probes": [
+    {
+      "scene": "mixer_post_process_probe",
+      "comparison_passed": true,
+      "unexpected_trace_difference": null,
+      "trace_results_passed": true,
+      "csharp_result_lines": [
+        "MIXER_POST_PROCESS_RESULT failures=0"
+      ],
+      "kotlin_result_lines": [
+        "MIXER_POST_PROCESS_RESULT failures=0"
+      ],
+      "csharp_exit": 0,
+      "csharp_seconds": 0.4,
+      "csharp_result": "MIXER_POST_PROCESS_RESULT failures=0",
+      "csharp_passed": true,
+      "kotlin_error": null,
+      "kotlin_passed": true,
+      "same_lines": [
+        "MIXER_POST_PROCESS round=0 script=(3.0, 12.0, -1.0) twin=(3.0, 12.0, -1.0) native=(1.0, 2.0, 4.0) state=calls=6 valid=true",
+        "MIXER_POST_PROCESS round=1 script=(3.0, 12.0, -1.0) twin=(3.0, 12.0, -1.0) native=(1.0, 2.0, 4.0) state=calls=6 valid=true",
+        "MIXER_POST_PROCESS round=2 script=(3.0, 12.0, -1.0) twin=(3.0, 12.0, -1.0) native=(1.0, 2.0, 4.0) state=calls=6 valid=true",
+        "MIXER_POST_PROCESS_RESULT failures=0"
+      ],
+      "csharp_only_lines": [],
+      "kotlin_only_lines": [],
+      "csharp_engine_error_lines": [],
+      "csharp_log": "logs/development/csharp-reference-mixer_post_process_probe.log"
+    }
+  ],
+  "editor_configuration_warning": {
+    "kotlin_import_exit": 0,
+    "kotlin_import_seconds": 4.6,
+    "kotlin_import_diagnostics": [],
+    "passed": true,
+    "csharp": {
+      "exit": 0,
+      "seconds": 4.3,
+      "trace": [
+        "CSHARP_EDITOR_WARN initial=clean callback=true",
+        "CSHARP_EDITOR_WARN label=edited warning=true callback=true",
+        "CSHARP_EDITOR_WARN label=from-scene warning=false callback=true",
+        "CSHARP_EDITOR_WARN label=edited warning=true callback=true",
+        "CSHARP_EDITOR_WARN label=from-scene warning=false callback=true",
+        "CSHARP_EDITOR_WARN_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "logs/development/csharp-reference-editor-csharp-configuration-warning.log"
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 4.0,
+      "trace": [
+        "CSHARP_EDITOR_WARN initial=clean callback=true",
+        "CSHARP_EDITOR_WARN label=edited warning=true callback=true",
+        "CSHARP_EDITOR_WARN label=from-scene warning=false callback=true",
+        "CSHARP_EDITOR_WARN label=edited warning=true callback=true",
+        "CSHARP_EDITOR_WARN label=from-scene warning=false callback=true",
+        "CSHARP_EDITOR_WARN_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "logs/development/csharp-reference-editor-kotlin-configuration-warning.log"
+    },
+    "kotlin_cleanup": {
+      "instance_create": "1",
+      "instance_free": "1",
+      "instances_alive": "0",
+      "pending_release": "0",
+      "owned_live": "0",
+      "script_refs_held": "0"
+    }
+  }
+}

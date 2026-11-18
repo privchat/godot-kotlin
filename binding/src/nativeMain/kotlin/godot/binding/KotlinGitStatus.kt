@@ -855,11 +855,28 @@ private fun stageUntrackedFile(project: String, path: String): Boolean = memScop
     }
 }
 
+/** Resolve the reset target once. Broken references must not be treated as the unborn branch's empty tree. */
+private fun unstageTarget(project: String): String? {
+    runGit(project, "rev-parse", "--verify", "--quiet", "HEAD^{commit}")?.trim()?.takeIf(gitOid::matches)
+        ?.let { return it }
+    val branch = runGit(project, "symbolic-ref", "--quiet", "HEAD")?.trim() ?: return null
+    if (!branch.startsWith("refs/heads/") || runGit(project, "check-ref-format", branch) == null) return null
+    // show-ref also exits 1 for a malformed loose ref. Verify its absence on disk as well.
+    val absentLooseRef = memScoped {
+        val info = alloc<stat>()
+        lstat("$project/.git/$branch", info.ptr) != 0 && errno == ENOENT
+    }
+    if (!absentLooseRef || runGitResult(project, "show-ref", "--verify", "--quiet", branch)?.code != 1L) return null
+    return runGit(project, "hash-object", "-t", "tree", "--", "/dev/null")?.trim()?.takeIf(gitOid::matches)
+}
+
 private fun gitUnstage(instance: GDExtensionClassInstancePtr?, args: CPointer<GDExtensionConstTypePtrVar>?, result: GDExtensionTypePtr?) {
     val path = stringFromSlot(args?.get(0)) ?: return
     gitWrite(instance, "unstage") { project ->
-        isProjectPath(path) && (isBlob(project, ":0:$path") || isBlob(project, "HEAD:$path")) &&
-            runGit(project, "reset", "--quiet", "HEAD", "--", path) != null
+        if (!isProjectPath(path)) return@gitWrite false
+        val target = unstageTarget(project) ?: return@gitWrite false
+        (isBlob(project, ":0:$path") || isBlob(project, "$target:$path")) &&
+            runGit(project, "reset", "--quiet", target, "--", path) != null
     }
 }
 

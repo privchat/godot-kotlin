@@ -1,0 +1,85 @@
+{
+  "cases": [
+    {
+      "case": "overlay-count-within",
+      "expected": {
+        "actual": "tab",
+        "location": "res://scripts/chain_middle.kt",
+        "declaration": "fun reviewPick(x: Int) = 295",
+        "line": 25
+      },
+      "disk_sources_unchanged": true,
+      "log": "editor-overlay-count-within.log",
+      "sha256": "a391300d825228b208fe1421cd32a90a1608807e5cbd48dd3443d27d3a6e56f7",
+      "witness": [
+        "KOTLIN_OVERLAY_BOUNDARY case=overlay-count-within dirty=8 active_chars=140 primary_overlay_chars=1086"
+      ]
+    },
+    {
+      "case": "overlay-count-over",
+      "expected": {
+        "actual": "refused",
+        "location": "-",
+        "declaration": "-",
+        "line": 0
+      },
+      "disk_sources_unchanged": true,
+      "log": "editor-overlay-count-over.log",
+      "sha256": "d936045f3f2523c73d9e470599468882a58da076b19db647ba1f907db50020ec",
+      "witness": [
+        "KOTLIN_OVERLAY_BOUNDARY case=overlay-count-over dirty=9 active_chars=140 primary_overlay_chars=1086"
+      ]
+    },
+    {
+      "case": "overlay-size-within",
+      "expected": {
+        "actual": "tab",
+        "location": "res://scripts/chain_middle.kt",
+        "declaration": "fun reviewPick(x: Int) = 295",
+        "line": 25
+      },
+      "disk_sources_unchanged": true,
+      "log": "editor-overlay-size-within.log",
+      "sha256": "90353cfda44d1b9cc4e1b29a467369618b64b6c06951492c6d934ac3d3d99e2a",
+      "witness": [
+        "KOTLIN_OVERLAY_BOUNDARY case=overlay-size-within dirty=1 active_chars=140 primary_overlay_chars=255860"
+      ]
+    },
+    {
+      "case": "overlay-size-over",
+      "expected": {
+        "actual": "refused",
+        "location": "-",
+        "declaration": "-",
+        "line": 0
+      },
+      "disk_sources_unchanged": true,
+      "log": "editor-overlay-size-over.log",
+      "sha256": "c1de1cf713638fd5fd0341f64b3f72ef8138bfcebc565c5fb68926d2e8d81a82",
+      "witness": [
+        "KOTLIN_OVERLAY_BOUNDARY case=overlay-size-over dirty=1 active_chars=140 primary_overlay_chars=255861"
+      ]
+    },
+    {
+      "case": "overlay-marker",
+      "expected": {
+        "actual": "refused",
+        "location": "-",
+        "declaration": "-",
+        "line": 0
+      },
+      "disk_sources_unchanged": true,
+      "log": "editor-overlay-marker.log",
+      "sha256": "07d2beade1bd69b4f3348042da949e593dd9eb4f060e21462535922ffc5ae0c1",
+      "witness": [
+        "KOTLIN_OVERLAY_BOUNDARY case=overlay-marker dirty=1 active_chars=140 primary_overlay_chars=1124"
+      ]
+    }
+  ],
+  "failures": [],
+  "passed": true,
+  "headless": true,
+  "source_commit": "fd287c9b8c8742e4a59f061481550daac8b48dfc",
+  "engine_version": "4.8.beta3.official.c51ff06e8",
+  "library_sha256": "19a029cf9557ca75e4d0d8d8b8fefc5b334e063dfe30eaf2ccf67f339447ef79"
+}

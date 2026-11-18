@@ -1,0 +1,9 @@
+$ /private/tmp/godot-kotlin-csharp-editor.d56Bxw/work/editor/Godot_mono.app/Contents/MacOS/Godot --headless --path /private/tmp/godot-kotlin-csharp-editor.d56Bxw/work/project --quit-after 600 res://scene/mixer_post_process_probe.tscn
+Godot Engine v4.8.beta3.mono.official.c51ff06e8 - https://godotengine.org
+
+MIXER_POST_PROCESS round=0 script=(3.0, 12.0, -1.0) twin=(3.0, 12.0, -1.0) native=(1.0, 2.0, 4.0) state=calls=6 valid=true
+MIXER_POST_PROCESS round=1 script=(3.0, 12.0, -1.0) twin=(3.0, 12.0, -1.0) native=(1.0, 2.0, 4.0) state=calls=6 valid=true
+MIXER_POST_PROCESS round=2 script=(3.0, 12.0, -1.0) twin=(3.0, 12.0, -1.0) native=(1.0, 2.0, 4.0) state=calls=6 valid=true
+MIXER_POST_PROCESS_RESULT failures=0
+
+[exit 0]

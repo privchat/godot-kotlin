@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3 uid="uid://mixerpostprocess"]
+
+[ext_resource type="Script" path="res://scene/mixer_post_process_probe.gd" id="1"]
+
+[node name="MixerPostProcessProbe" type="Node" unique_id=1755351118]
+script = ExtResource("1")

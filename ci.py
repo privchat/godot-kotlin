@@ -94,7 +94,9 @@ def main():
     if args.mono_archive is not None:
         steps = [*steps, ["parity/csharp_reference.py", "--mono-archive", str(args.mono_archive.resolve())]]
     if args.analysis_api_dir is not None:
-        steps = [*steps, ["parity/editor_tooling.py", "--analysis-api-dir", str(args.analysis_api_dir.resolve())]]
+        jars = str(args.analysis_api_dir.resolve())
+        steps = [*steps, ["parity/editor_tooling.py", "--analysis-api-dir", jars],
+                 ["parity/editor_arity_bounds.py", "--analysis-api-dir", jars]]
     result_file = logs / "ci-results.json"
     results.update(passed=False, state="running", planned_steps=len(steps))
     result_file.write_text(json.dumps(results, indent=2) + "\n")
@@ -104,6 +106,8 @@ def main():
             name = "ci-csharp-reference"
         elif step[0] == "parity/editor_tooling.py":
             name = "ci-editor-tooling"
+        elif step[0] == "parity/editor_arity_bounds.py":
+            name = "ci-editor-arity-bounds"
         else:
             name = "ci-" + "-".join(step[:2]).replace(".py", "")
         started = time.time()

@@ -801,6 +801,7 @@ def validate_scene_output(scene, name, output, *, expected=None, extra_env=None,
         # Matrix 6.11 — case E's bound handler throws on purpose, once per emission (two emissions); the engine's
         # emit loop prints it with an ERR_PRINT that is not debug-gated and carries on to the next connection.
         "bind_probe": [r"Kotlin script \w+\.\S+ failed: ", r"Error calling from signal 'pinged' to callable: 'Object\(bind_store\.kt\)::kotlin_bound_throw': Method not found\."],
+        "lazy_debug_probe": [r"Kotlin script LazyFailedStore\.<init> failed: lazy-constructor-deliberate-failure"],
         "debugger_probe": [r"Kotlin script \w+\.\S+ failed: ", r"debugger_probe: deliberate engine error inside a Kotlin frame",
                            r"Invalid call\. Nonexistent function 'debug_throw \(via call\)' in base 'Node \(debug_store\.kt\)'"],
         # P5-331 (matrix 6.5): exactly one refusal is asked for — the missing-file cell of the background-loading
@@ -6748,6 +6749,30 @@ def verify_editor_gui():
     print("verify-editor-gui: connected and assigned through the editor GUI, saved, and run")
 
 
+def verify_debugger_lazy():
+    """Read standard lazy delegates through real backtraces and three terminal debugger stops."""
+    run_scene("lazy_debug_probe", "lazy-debug-probe", expected="LAZY_DEBUG_RESULT failures=0", error_lines=1)
+    source = (SCRIPT_COPIES / "lazy_debug_store.kt").read_text().splitlines()
+    line = next(i + 1 for i, value in enumerate(source) if "fun debug_capture(" in value)
+    result = subprocess.run([str(ENGINE), "--headless", "-d", "-b",
+                             f"res://scripts/lazy_debug_store.kt:{line}", "--path", str(PROJECT),
+                             "res://scene/lazy_debug_probe.tscn"], cwd=ROOT,
+                            input="mv\nc\nmv\nc\nmv\nc\nc\nc\n", text=True,
+                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=90)
+    log = LOGS / "lazy-debug-break.log"
+    log.write_text(result.stdout)
+    if result.returncode != 0:
+        raise RuntimeError(f"lazy-debug-break: exit {result.returncode}; see {log}")
+    validate_scene_output("lazy_debug_probe", "lazy-debug-break", result.stdout,
+                          expected="LAZY_DEBUG_RESULT failures=0", error_lines=1)
+    needed = ["captured: <lazy: not initialized>", "captured: captured-lazy-value",
+              "cold: <lazy: not initialized>"]
+    if (result.stdout.count("Debugger Break, Reason: 'Breakpoint'") != 3 or
+            any(value not in result.stdout for value in needed)):
+        raise RuntimeError(f"lazy-debug-break: cold/warm/replaced lazy members were not observed; see {log}")
+    print("verify-debugger-lazy: passed (3 real breakpoints, weak capture cleanup)")
+
+
 def verify_debugger_break(log_name="debugger-break"):
     """P5-25: Godot's own debugger stops in Kotlin (matrix 5.1/5.2).
 
@@ -9612,6 +9637,7 @@ PROBES = {
     # P5-306 (matrix 1.15): ResourceFormatLoader/ResourceFormatSaver/Translation virtuals through their public engine
     # callers (ResourceLoader.load/exists/…, ResourceSaver.save/set_uid, TranslationServer.translate/Object.tr).
     "resource_virtuals_probe": "RESOURCE_VIRTUALS_RESULT failures=0",
+    "mixer_post_process_probe": "MIXER_POST_PROCESS_RESULT failures=0",
     # P5-344 (matrix 1.15): the custom Mesh/Texture2D virtuals no probe had answered — `_get_aabb`,
     # `_surface_get_array_len`/`_array_index_len`/`_format`/`_primitive_type`/`_arrays`, `_surface_set_material`/
     # `_surface_get_material`, `_get_blend_shape_name` and `_draw_rect_region` — each driven by an engine caller of its
@@ -9905,6 +9931,7 @@ RELEASE_ERROR_LINES = {
     # P5-306: every refusal is a silent return-code/bool answer (saver ERR_UNAVAILABLE, loader false bools via the
     # query APIs, translation fallback), so neither variant prints an engine ERROR line — measured 0, not assumed.
     "resource_virtuals_probe": 0,
+    "mixer_post_process_probe": 0,
     # Required virtuals deliberately omitted by the renamed fixtures.
     "mesh_texture_virtuals_probe": 6,
     # P5-345: written to stay silent. Where the virtual answers, `GDVIRTUAL_CALL` returns before `_*__internal` runs, so
@@ -11405,7 +11432,7 @@ def setup(source_dir):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=("setup", "build", "build-staged", "build-release", "run", "preview", "check",
-                                            "verify-failure", "verify-rebuild", "verify-editor-rebuild", "verify-path-lifecycle", "verify-editor-workflow", "verify-editor-gui", "verify-editor-hot-reload", "verify-debugger-break", "verify-owner-debug", "verify-editor-debug-panel", "verify-editor-breakpoint-gutter", "verify-native-only", "verify-scene-uids", "verify-macos-app", "verify-editor-opener", "verify-native-menu", "verify-editor-plugin", "verify-editor-pipeline", "verify-editor-gizmo", "verify-editor-debugger", "verify-editor-translation", "verify-editor-import-presets", "verify-editor-scene-importer", "verify-editor-converter", "verify-editor-post-import", "verify-editor-post-import-script", "verify-editor-context-menu", "verify-editor-syntax-highlighting", "verify-editor-script", "verify-editor-build", "verify-editor-loop", "verify-editor-new-script", "verify-ide-debug",
+                                            "verify-failure", "verify-rebuild", "verify-editor-rebuild", "verify-path-lifecycle", "verify-editor-workflow", "verify-editor-gui", "verify-editor-hot-reload", "verify-debugger-break", "verify-debugger-lazy", "verify-owner-debug", "verify-editor-debug-panel", "verify-editor-breakpoint-gutter", "verify-native-only", "verify-scene-uids", "verify-macos-app", "verify-editor-opener", "verify-native-menu", "verify-editor-plugin", "verify-editor-pipeline", "verify-editor-gizmo", "verify-editor-debugger", "verify-editor-translation", "verify-editor-import-presets", "verify-editor-scene-importer", "verify-editor-converter", "verify-editor-post-import", "verify-editor-post-import-script", "verify-editor-context-menu", "verify-editor-syntax-highlighting", "verify-editor-script", "verify-editor-build", "verify-editor-loop", "verify-editor-new-script", "verify-ide-debug",
                                             "export-linux", "export-linux-release", "export-windows", "export-windows-release",
                                             "verify-deploy-transaction", "verify-coverage", "verify-virtual-census",
                                             "verify-editor", "verify-generator", "export-macos",
@@ -11439,6 +11466,8 @@ def main():
         verify_editor_gui()
     elif args.command == "verify-editor-hot-reload":
         verify_editor_hot_reload()
+    elif args.command == "verify-debugger-lazy":
+        verify_debugger_lazy()
     elif args.command == "verify-debugger-break":
         verify_debugger_break()
     elif args.command == "verify-owner-debug":
@@ -11545,6 +11574,7 @@ def main():
         run_scene("physics_virtuals_probe", "physics-virtuals-probe", expected="PHYSICS_VIRTUALS_RESULT failures=0")
         # P5-306 (matrix 1.15): resource & translation virtuals through ResourceLoader/ResourceSaver/TranslationServer.
         run_scene("resource_virtuals_probe", "resource-virtuals-probe", expected="RESOURCE_VIRTUALS_RESULT failures=0", error_lines=0)
+        run_scene("mixer_post_process_probe", "mixer-post-process-probe", expected="MIXER_POST_PROCESS_RESULT failures=0", error_lines=0)
         # P5-344 (matrix 1.15): custom Mesh/Texture2D virtuals through get_aabb/get_faces/generate_triangle_mesh/
         # create_trimesh_shape/surface_*_material/MeshInstance3D/ImporterMesh.from_mesh/CanvasItem draw/TextureRect.
         run_scene("mesh_texture_virtuals_probe", "mesh-texture-virtuals-probe", expected="MESH_TEXTURE_VIRTUALS_RESULT failures=0", error_lines=6)
@@ -11619,6 +11649,7 @@ def main():
         # thread's frames, the engine's own error-print path, and a body that throws. `validate_scene_output` adds
         # the half the driver cannot see: the Kotlin backtrace the engine printed under case E's error line.
         run_scene("debugger_probe", "debugger-probe", expected="DEBUGGER_RESULT failures=0")
+        verify_debugger_lazy()
         run_scene("math_probe", "math-probe", expected="MATH_RESULT failures=0")
         # The game paths run several hundred real frames (physics, animation, audio teardown, the 3D fall), so the
         # watchdog sits above them; the scene quits itself through probe_result.finish long before it.
@@ -11741,11 +11772,13 @@ def main():
                                      "--evidence", str(LOGS / "editor-vcs-advanced.json"))
             protocols = suites.submit(editor_suite, "parity/editor_vcs_protocols.py", "editor-vcs-protocols", 900,
                                       "--evidence", str(LOGS / "editor-vcs-protocols.json"))
+            overlay = suites.submit(editor_suite, "parity/editor_overlay_bounds.py", "editor-overlay-bounds", 240)
             print(completion.result().strip())
             vcs.result()
             print("editor-vcs: headless repository and file transport checks passed")
             print(advanced.result().rstrip().splitlines()[-1])
             print(protocols.result().rstrip().splitlines()[-1])
+            print(overlay.result().rstrip().splitlines()[-1])
         # P1-12: the add → rename → delete regression, last because it rebuilds three times and restores the set.
         verify_path_lifecycle()
         if not args.headless:
