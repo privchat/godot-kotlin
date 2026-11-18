@@ -467,6 +467,14 @@ func _ready() -> void:
 		failures += 1
 		print("BREAK_FAIL kotlin_continuation_subjectless_type_guard_locals answered %s" % str(subjectless_type_guard_locals))
 
+	var star_type_locals: Array = []
+	for n in range(6):
+		star_type_locals.append(store.call("kotlin_continuation_star_type_locals", n))
+	print("BREAK_CONTINUATION_STAR_TYPE_LOCALS ", star_type_locals)
+	if star_type_locals != [145, 138, 155, 156, 157, 153]:
+		failures += 1
+		print("BREAK_FAIL kotlin_continuation_star_type_locals answered %s" % str(star_type_locals))
+
 	var eager_boolean_guard_locals: Array = []
 	for n in range(7):
 		eager_boolean_guard_locals.append(store.call("kotlin_continuation_eager_boolean_guard_locals", n))

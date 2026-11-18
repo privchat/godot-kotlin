@@ -498,6 +498,21 @@ internal inline fun continuationModuleOpaqueTypeGuard(enabled: Boolean, hit: Lon
                                                      value: () -> Any?, block: (Long) -> Long): Long =
     if (enabled && value() is String) block(hit) else block(miss)
 
+internal inline fun continuationModuleStarSubject(value: Any?, hit: Long, miss: Long,
+                                                   block: (Long) -> Long): Long =
+    when (value) {
+        is List<*>, is Map<*, *> -> block(hit)
+        else -> block(miss)
+    }
+
+internal inline fun continuationModuleStarGuard(value: Any?, enabled: Boolean, hit: Long, miss: Long,
+                                                block: (Long) -> Long): Long =
+    if (enabled && value !is Map<*, *> && value is List<*>) block(hit) else block(miss)
+
+internal inline fun continuationModuleOpaqueStarGuard(enabled: Boolean, hit: Long, miss: Long,
+                                                      value: () -> Any?, block: (Long) -> Long): Long =
+    if (enabled && value() is Map<*, *>) block(hit) else block(miss)
+
 internal inline fun continuationModuleBooleanAndXor(left: Boolean, right: Boolean, invert: Boolean,
                                                     hit: Long, miss: Long, block: (Long) -> Long): Long =
     if ((!left and right) xor invert) block(hit) else block(miss)

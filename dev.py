@@ -7939,6 +7939,27 @@ def verify_debugger_break(log_name="debugger-break"):
         "subjectless-type-guard-locals", "kotlin_continuation_subjectless_type_guard_locals", subjectless_type_guard_sites * 7,
         subjectless_type_guard_snapshots, "BREAK_CONTINUATION_SUBJECTLESS_TYPE_GUARD_LOCALS [133, 150, 143, 156, 141, 154, 150]")
 
+    star_type_sites = tuple(next(i + 1 for i, line in enumerate(source)
+                                if line.strip() == f"continuation{kind}Scalar(count + calls + delta),")
+                            for kind in ("StarSubject", "StarGuard", "OpaqueStarGuard"))
+    star_type_snapshots = []
+    payloads = ['["entry"]', "{ \"key\": 7 }", "<null>", "plain", "8", "[5]"]
+    for n, payload in enumerate(payloads):
+        subject_count = 11 if n in (0, 1, 5) else 13
+        guard_count = 17 if n == 0 else 19
+        opaque_count = 23 if n == 1 else 29
+        first, second = 2 * subject_count + 8, 2 * guard_count + 9
+        reads = int(n != 5)
+        prefix = f"n: {n}\npayload: {payload}"
+        star_type_snapshots.extend([
+            f"{prefix}\ncalls: 1\ncount: {subject_count}\ndelta: 7",
+            f"{prefix}\ncalls: 2\nfirst: {first}\ncount: {guard_count}\ndelta: 7",
+            f"{prefix}\ncalls: 2\nfirst: {first}\nsecond: {second}\nreads: {reads}\ncount: {opaque_count}\ndelta: 2",
+        ])
+    verify_continuation_locals(
+        "star-type-locals", "kotlin_continuation_star_type_locals", star_type_sites * 6,
+        star_type_snapshots, "BREAK_CONTINUATION_STAR_TYPE_LOCALS [145, 138, 155, 156, 157, 153]")
+
     eager_boolean_guard_sites = tuple(next(i + 1 for i, line in enumerate(source)
                                             if line.strip() == f"continuation{kind}Scalar(count + calls + delta),")
                                        for kind in ("BooleanAndXor", "BooleanOrAnd", "OpaqueBooleanOps"))

@@ -1764,6 +1764,46 @@ class BreakStore : GodotScript() {
         return first + second + third + calls + reads + count
     }
 
+    private fun continuationStarSubjectScalar(value: Long): Long = value
+    private fun continuationStarGuardScalar(value: Long): Long = value
+    private fun continuationOpaqueStarGuardScalar(value: Long): Long = value
+
+    fun kotlin_continuation_star_type_locals(n: Long): Long {
+        val payload: Any? = when (n) {
+            0L -> listOf("entry")
+            1L -> mapOf("key" to 7L)
+            2L -> null
+            3L -> "plain"
+            4L -> 8L
+            else -> listOf(5L)
+        }
+        var count = n
+        var calls = 0L
+        val first = continuationModuleStarSubject(payload, 11L, 13L) { count ->
+            var delta = 2L
+            listOf(
+                run { calls += 1L; delta += 5L; count },
+                continuationStarSubjectScalar(count + calls + delta),
+            ).sum()
+        }
+        val second = continuationModuleStarGuard(payload, n != 5L, 17L, 19L) { count ->
+            var delta = 2L
+            listOf(
+                run { calls += 1L; delta += 5L; count },
+                continuationStarGuardScalar(count + calls + delta),
+            ).sum()
+        }
+        var reads = 0L
+        val third = continuationModuleOpaqueStarGuard(n != 5L, 23L, 29L, { reads += 1L; payload }) { count ->
+            var delta = 2L
+            listOf(
+                run { calls += 1L; delta += 5L; count },
+                continuationOpaqueStarGuardScalar(count + calls + delta),
+            ).sum()
+        }
+        return first + second + third + calls + reads + count
+    }
+
     private fun continuationBooleanAndXorScalar(value: Long): Long = value
     private fun continuationBooleanOrAndScalar(value: Long): Long = value
     private fun continuationOpaqueBooleanOpsScalar(value: Long): Long = value

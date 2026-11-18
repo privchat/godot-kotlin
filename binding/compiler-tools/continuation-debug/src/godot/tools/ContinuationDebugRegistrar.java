@@ -509,9 +509,10 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         }
 
         private static boolean isConcreteTypeTest(IrType type, IrCall call) {
-            if (!(type instanceof IrSimpleType target) || !target.getArguments().isEmpty()) return false;
-            if (target.getClassifier() instanceof IrClassSymbol) return true;
-            if (!(target.getClassifier() instanceof IrTypeParameterSymbol parameter) ||
+            if (!(type instanceof IrSimpleType target)) return false;
+            if (target.getClassifier() instanceof IrClassSymbol)
+                return target.getArguments().stream().allMatch(argument -> argument instanceof IrStarProjection);
+            if (!target.getArguments().isEmpty() || !(target.getClassifier() instanceof IrTypeParameterSymbol parameter) ||
                 !parameter.getOwner().isReified()) return false;
             // Keep Kotlin's original type test, including its nullability and
             // erasure. Any unresolved parameter inside the actual still falls back.
