@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3 uid="uid://labelbidiref"]
+
+[ext_resource type="Script" path="res://scene/label_bidi_reference_probe.gd" id="1"]
+
+[node name="LabelBidiReference" type="Node" unique_id=1792287181]
+script = ExtResource("1")

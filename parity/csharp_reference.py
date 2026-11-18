@@ -79,6 +79,7 @@ SCRIPTS = {
     "kotlin_custom_skeleton_modifier": "SkeletonModifierReference",
     "kotlin_custom_skeleton_modifier_legacy": "SkeletonModifierLegacyReference",
     "kotlin_engine_profiler": "EngineProfilerReference",
+    "kotlin_label_bidi_parser": "LabelBidiParserReference",
     "kotlin_skeleton_modification_2d": "SkeletonModification2DReference",
     "kotlin_window_minimum": "WindowMinimum",
     "physics_store": "PhysicsStore",
@@ -427,6 +428,7 @@ PROBES = [
     ("skeleton_modifier_reference_probe", "skeleton-modifier-reference", "SKELETON_REFERENCE_", 600),
     ("skeleton_modification_2d_reference_probe", "skeleton-modification-2d-reference", "SKELETON_2D_REFERENCE_", 600),
     ("engine_profiler_reference_probe", "engine-profiler-reference", "ENGINE_PROFILER_REFERENCE_", 600),
+    ("label_bidi_reference_probe", "label-bidi-reference", "LABEL_BIDI_REFERENCE_", 600),
 ]
 DEBUGGER_SCENES = {"engine_profiler_reference_probe"}
 EXTRA_SCENES = ["room_a.tscn", "room_b.tscn"]
@@ -1056,7 +1058,8 @@ def main():
         mismatch = unexpected_trace_difference(scene, cs_lines, kt_lines)
         comparison_passed = mismatch is None and trace_results_passed
         if debugger or scene in {"mixer_post_process_probe", "window_minimum_probe",
-                                 "skeleton_modifier_reference_probe", "skeleton_modification_2d_reference_probe"}:
+                                 "skeleton_modifier_reference_probe", "skeleton_modification_2d_reference_probe",
+                                 "label_bidi_reference_probe"}:
             comparison_passed = comparison_passed and not dev.engine_diagnostic_lines(cs_out)
         if scene in MEDIA_LIFECYCLES:
             release, callback_marker = MEDIA_LIFECYCLES[scene]
