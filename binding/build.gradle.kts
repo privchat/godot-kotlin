@@ -297,9 +297,20 @@ kotlin {
             }
 
             val ordered = binaries.entries.sortedWith(compareBy({ it.key !in direct }, { it.key.displayName }))
-            val attachments = ordered.asSequence().mapNotNull { (component, artifacts) ->
-                val binary = artifacts.singleOrNull()?.file ?: return@mapNotNull null
-                val (binaryFile, binaryHash) = snapshot(binary, binaryBytes, unpackedLibrary = binary.isDirectory) ?: return@mapNotNull null
+            var incomplete = false
+            val attachments = mutableListOf<Map<String, String>>()
+            for ((component, artifacts) in ordered) {
+                if (attachments.size == 8) {
+                    incomplete = true
+                    break
+                }
+                val binary = artifacts.singleOrNull()?.file
+                val published = binary?.let { snapshot(it, binaryBytes, unpackedLibrary = it.isDirectory) }
+                if (published == null) {
+                    incomplete = true
+                    continue
+                }
+                val (binaryFile, binaryHash) = published
                 binaryBytes -= Files.size(target.resolve(binaryFile))
                 val id = "gradle-${binaryHash.take(24)}"
                 val fields = linkedMapOf("id" to id, "component" to component.displayName,
@@ -311,10 +322,10 @@ kotlin {
                         fields["sources_sha256"] = sourceHash
                     }
                 }
-                fields
-            }.take(8).toList()
+                attachments.add(fields)
+            }
             val content = JsonOutput.toJson(mapOf("version" to 1, "project" to file(godotProjectPath).canonicalPath,
-                "libraries" to attachments))
+                "libraries" to attachments, "complete" to !incomplete))
             val temporary = Files.createTempFile(target, "manifest-", ".tmp")
             try {
                 Files.writeString(temporary, content)

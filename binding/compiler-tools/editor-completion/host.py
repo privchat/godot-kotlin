@@ -125,13 +125,20 @@ def read_attachment_manifest(path):
     return manifest
 
 
-def load_attachments(configured, scratch, build, project):
+def gradle_attachment_manifest(build, project):
+    discovered_root = build / "compiler-tools/gradle-dependencies"
+    if project is None or discovered_root.resolve() != discovered_root:
+        return {}
+    manifest = read_attachment_manifest(str(discovered_root / "attachments.json"))
+    return manifest if manifest.get("project") == str(project) else {}
+
+
+def load_attachments(configured, scratch, build, discovered, coverage):
     explicit = read_attachment_manifest(configured).get("libraries", [])
     discovered_root = build / "compiler-tools/gradle-dependencies"
-    discovered = {}
-    if project is not None and discovered_root.resolve() == discovered_root:
-        discovered = read_attachment_manifest(str(discovered_root / "attachments.json"))
-    published = discovered.get("libraries", []) if discovered.get("project") == str(project) else []
+    published = discovered.get("libraries", [])
+    if discovered.get("complete", True) is not True:
+        coverage.append(False)
 
     attachments = {}
     binary_budget = 64 * 1024 * 1024
@@ -187,6 +194,9 @@ def load_attachments(configured, scratch, build, project):
         binary_budget -= len(binary)
         archive_budget -= len(archive) if archive is not None else 0
         digests.add(binary_hash)
+    if any(not isinstance(item, dict) or not isinstance(item.get("klib_sha256"), str)
+           or item["klib_sha256"] not in digests for item in published):
+        coverage.append(False)
     return attachments
 
 
@@ -492,9 +502,13 @@ def analysis_lookup(sources, scratch, compiler, build, env, deadline, cross_file
     return result
 
 
-def infer(sources, output, env, overlay_count, project, complete_scope):
+def compiler_build_directory(env):
+    return Path(env.get("GODOT_KOTLIN_COMPLETION_BUILD_DIR", ROOT / "binding/build")).resolve()
+
+
+def infer(sources, output, env, overlay_count, project, complete_scope, coverage):
     source = sources[0]
-    build = Path(env.get("GODOT_KOTLIN_COMPLETION_BUILD_DIR", ROOT / "binding/build")).resolve()
+    build = compiler_build_directory(env)
     pin = KOTLIN_VERSION.search((ROOT / "binding/build.gradle.kts").read_text()).group(1)
     konan = Path(env.get("KONAN_DATA_DIR", Path.home() / ".konan"))
     compiler = Path(env.get("GODOT_KOTLIN_COMPLETION_KONANC",
@@ -510,7 +524,10 @@ def infer(sources, output, env, overlay_count, project, complete_scope):
     if not all(item.exists() for item in (compiler, klib, interop, plugin)):
         return ""
 
-    attachments = load_attachments(env.get("GODOT_KOTLIN_COMPLETION_LIBRARY_ATTACHMENTS"), output.parent, build, project)
+    attachments = load_attachments(env.get("GODOT_KOTLIN_COMPLETION_LIBRARY_ATTACHMENTS"), output.parent,
+                                   build, gradle_attachment_manifest(build, project), coverage)
+    if env.get("GODOT_KOTLIN_COMPLETION_LOOKUP") and coverage:
+        return ""
     libraries = [argument for item in attachments.values() for argument in ("-library", item.klib)]
     env.pop("GODOT_KOTLIN_COMPLETION_LIBRARY_PATHS", None)
     if env.get("GODOT_KOTLIN_COMPLETION_LOOKUP"):
@@ -1565,7 +1582,8 @@ def indexed_answer(result, indexed, lookup):
 
 
 def verify_input_snapshots(answer, project, expected, env):
-    if not gradle_root_model_complete(project, env):
+    if (not gradle_root_model_complete(project, env)
+            or gradle_attachment_manifest(compiler_build_directory(env), project).get("complete", True) is not True):
         return False
     if not re.fullmatch("[0-9a-f]{64}", expected):
         return False
@@ -1687,10 +1705,12 @@ def main():
                     # index is a wrong coordinate, so the request is refused instead of answered.
                     result = ""
                 else:
-                    result = infer([*sources, *indexed], scratch / "probe", env, len(sources), project, complete and root_model_complete)
+                    attachment_drops = []
+                    result = infer([*sources, *indexed], scratch / "probe", env, len(sources), project,
+                                   complete and root_model_complete, attachment_drops)
                     if result:
                         result = indexed_answer(result, indexed, bool(lookup))
-                    if not lookup and project is not None and (coverage != [True] or not root_model_complete):
+                    if not lookup and project is not None and (coverage != [True] or not root_model_complete or attachment_drops):
                         result = (result or "- false false") + "\nINDEX\tpartial"
     except (OSError, AttributeError, UnicodeError, ValueError):
         pass
