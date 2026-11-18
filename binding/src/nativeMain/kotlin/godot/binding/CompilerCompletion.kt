@@ -37,12 +37,23 @@ internal data class CompilerMember(
     }
 }
 
+internal data class CompilerInput(val path: String, val bytes: Long, val digest: String) {
+    fun isCurrent(): Boolean =
+        FileAccess.fileExists(path) && FileAccess.getSize(path) == bytes && FileAccess.getSha256(path) == digest
+}
+
 internal data class CompilerReceiver(
     val className: String,
     val nullable: Boolean,
     val sourceClass: Boolean,
     val members: List<CompilerMember>,
+    private val inputs: List<CompilerInput>,
 ) {
+    fun inputsAreCurrent(): Boolean {
+        val deadline = Time.getTicksMsec() + 200
+        return inputs.all { Time.getTicksMsec() < deadline && it.isCurrent() }
+    }
+
     fun usable(target: CompletionTarget): Boolean = !nullable || target.safeCall
 
     fun memberTable(target: CompletionTarget): ScriptClass? =
@@ -107,9 +118,12 @@ internal object CompilerCompletion {
         val request = Request(path, source, editor.instanceId, scriptId, buffers, target.compilerLookup,
             if (target.compilerLookup == null) target.prefix else "")
         result?.takeIf { it.request.covers(request) && Time.getTicksMsec() - it.indexedAt < 5_000 }
-            ?.let {
-                if (clicked) it.receiver?.members?.singleOrNull()?.let(::previewSource)
-                return it.receiver
+            ?.let { cached ->
+                if (request.lookup == null || cached.receiver?.inputsAreCurrent() != false) {
+                    if (clicked) cached.receiver?.members?.singleOrNull()?.let(::previewSource)
+                    return cached.receiver
+                }
+                result = null
             }
         if (cachedOnly) return null
         if (clicked) navigation = request
@@ -287,7 +301,8 @@ internal object CompilerCompletion {
         // A rename can leave the CodeEdit instance and its text unchanged.
         if (editor.instanceId != job.request.editorId || scriptId != job.request.scriptId ||
             scriptPath(scriptId) != job.request.path ||
-            overlays(scripts, job.request.path, editor.instanceId, job.request.source.length) != job.request.overlays) return
+            overlays(scripts, job.request.path, editor.instanceId, job.request.source.length) != job.request.overlays ||
+            receiver?.inputsAreCurrent() == false) return
         result = Result(job.request, receiver)
         if (receiver == null) return
         val lookup = job.request.lookup
@@ -367,7 +382,9 @@ internal object CompilerCompletion {
             val line = fields[2].toIntOrNull()?.takeIf { it > 0 } ?: return null
             CompletionLocation(path, line) to (decodeSource(fields[3]) ?: return null)
         }
-        val (files, payload) = remaining.partition { it.startsWith("FILE\t") }
+        val (guards, body) = remaining.partition { it.startsWith("GUARD\t") }
+        val inputs = parseInputs(guards, request.lookup != null) ?: return null
+        val (files, payload) = body.partition { it.startsWith("FILE\t") }
         val (sources, symbolRows) = payload.partition { it.startsWith("SOURCE\t") }
         if (sources.size > 1 || (request.lookup == null && sources.isNotEmpty())) return null
         val indexed = mutableMapOf<String, Pair<String, String>>()
@@ -407,7 +424,26 @@ internal object CompilerCompletion {
             val source = if (file == "-") librarySource?.second else snapshot?.takeIf { it.first == file }?.second
             CompilerMember(kind, fields[1], location, indexedFile?.second, source)
         }
-        return CompilerReceiver(header[0], nullable, sourceClass, members)
+        return CompilerReceiver(header[0], nullable, sourceClass, members, inputs)
+    }
+
+    private fun parseInputs(rows: List<String>, lookup: Boolean): List<CompilerInput>? {
+        if (rows.size > 768 || (!lookup && rows.isNotEmpty())) return null
+        val paths = mutableSetOf<String>()
+        val digestPattern = Regex("[0-9a-f]{64}")
+        var total = 0L
+        return rows.map { row ->
+            val fields = row.split('\t')
+            if (fields.size != 4) return null
+            val (_, rawSize, digest, path) = fields
+            val size = rawSize.toLongOrNull()?.takeIf { it in 0..2L * 1024 * 1024 } ?: return null
+            total += size
+            if (total > 12L * 1024 * 1024 || !digest.matches(digestPattern) ||
+                !path.startsWith("res://") || !path.endsWith(".kt") ||
+                path.removePrefix("res://").split('/').any { it.isEmpty() || it.startsWith('.') } ||
+                !paths.add(path)) return null
+            CompilerInput(path, size, digest)
+        }
     }
 
     private fun decodeSource(encoded: String): String? {

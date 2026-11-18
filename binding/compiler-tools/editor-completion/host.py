@@ -1532,6 +1532,11 @@ def indexed_answer(result, indexed, lookup):
                 return ""
             encoded = base64.b64encode(path.read_bytes()).decode("ascii")
             metadata.append(f"LIB\t{resource}\t{fields[3]}\t{encoded}")
+    if lookup:
+        # A declaration can stay byte-for-byte identical while its overload resolution
+        # changes. Carry the local source snapshots that FIR used, not only the destination.
+        metadata.extend(f"GUARD\t{path.stat().st_size}\t{digest}\t{resource}"
+                        for path, (resource, digest) in indexed.items() if resource.startswith("res://"))
     return "\n".join([*rows, *metadata])
 
 
