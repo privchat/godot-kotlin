@@ -84,9 +84,10 @@ public final class NativeSourceLookup {
             var resolved = session.resolveCall(call);
             if (resolved == null || !(resolved.getSignature().getSymbol() instanceof KaNamedFunctionSymbol symbol)
                     || symbol.isSuspend() || symbol.getReceiverParameter() != null
-                    || !symbol.getTypeParameters().isEmpty() || !withinSignature(symbol)
+                    || !withinSignature(symbol) || !concreteTypeArguments(resolved, symbol)
                     || !matchesArguments(session, resolved, arguments)
-                    || (hasLambda && session.collectDiagnostics(file, KaDiagnosticCheckerFilter.ONLY_COMMON_CHECKERS)
+                    || ((hasLambda || !symbol.getTypeParameters().isEmpty())
+                            && session.collectDiagnostics(file, KaDiagnosticCheckerFilter.ONLY_COMMON_CHECKERS)
                             .stream().anyMatch(diagnostic -> diagnostic.getSeverity() == KaSeverity.ERROR
                                     && diagnostic.getTextRanges().stream().anyMatch(call.getTextRange()::intersects)))
                     || !symbol.getContextParameters().isEmpty()
@@ -122,6 +123,17 @@ public final class NativeSourceLookup {
             long line = 1 + target.getText().substring(0, name.getTextOffset()).chars().filter(c -> c == '\n').count();
             return "LOOKUP false false\n1 " + requestedName + " " + fileName + " " + line;
         });
+    }
+
+    private static boolean concreteTypeArguments(KaFunctionCall<?> call, KaNamedFunctionSymbol symbol) {
+        var inferred = call.getTypeArgumentsMapping();
+        return inferred.size() == symbol.getTypeParameters().size() && symbol.getTypeParameters().stream()
+                .allMatch(parameter -> concreteType(inferred.get(parameter)));
+    }
+
+    private static boolean concreteType(KaType type) {
+        return type instanceof KaClassType classType && classType.getTypeArguments().stream().allMatch(argument ->
+                argument instanceof KaTypeArgumentWithVariance projection && concreteType(projection.getType()));
     }
 
     /** Every supplied argument has an exact K2 mapping, including omitted defaults and a single vararg slot. */

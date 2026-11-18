@@ -154,8 +154,8 @@ kotlin {
 
     // Publish the actual macOS compilation model for the opt-in editor host.
     // The editor reads data only. It never configures or runs a project's Gradle build.
-    val editorCompilationName = providers.gradleProperty("godot.editorCompilation").orElse("main").get()
-    val editorCompilation = macosArm64.compilations.named(editorCompilationName)
+    val editorCompilationName = providers.gradleProperty("godot.editorCompilation").orElse("main")
+    val editorCompilation = editorCompilationName.map { macosArm64.compilations.getByName(it) }
     tasks.register("writeEditorCompletionSourceRoots") {
         val projectDir = file(godotProjectPath).canonicalFile.toPath()
         val manifest = projectDir.resolve(".godot/kotlin-source-roots.txt").toFile()

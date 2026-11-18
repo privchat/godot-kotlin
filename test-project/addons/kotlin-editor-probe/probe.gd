@@ -7256,18 +7256,34 @@ fun sample(): String {
 }
 """
 		var jumped_without_parentheses := await _analysis_probe_lookup(editor, only_lambda, "sourceWorkflow", 3, 2)
+		var generic_trailing := trailing.replace("fun sourceWorkflow(value: Int, render: (Int)", "fun <T> sourceWorkflow(value: T, render: (T)")
+		var generic_jumped := await _analysis_probe_lookup(editor, generic_trailing, "sourceWorkflow", 3, 2)
+		editor.text = only_lambda
+		editor.cancel_code_completion()
+		editor.set_caret_line(0, false)
+		editor.symbol_hovered.emit("sourceWorkflow", 3, editor.get_line(3).find("sourceWorkflow") + 1)
+		var hover := await _until_ms(func():
+			var panel := editor.get_node_or_null("KotlinSymbolTooltip")
+			if panel == null or panel.get_child_count() != 1:
+				return false
+			var label := panel.get_child(0) as Label
+			return (label != null and label.text.begins_with("fun sourceWorkflow(render: (Int) -> String)")
+				and label.text.ends_with("res://scripts/debug_store.kt:3") and editor.get_caret_line() == 0)
+		, 18000)
 		var wrong_body := only_lambda.replace("it.toString()", "it + 1")
 		editor.text = wrong_body
+		var hover_cleared := await _until_ms(func(): return not editor.has_node("KotlinSymbolTooltip"), 2000)
 		var rejected := await _p5295_lookup_refused(editor, EditorInterface.get_base_control(),
 			"sourceWorkflow", 3, wrong_body.split("\n")[3].find("sourceWorkflow") + 1)
 		editor.text = original
 		editor.tag_saved_version()
 		_check(scripts.close_file(path) == OK, "could not close the default Kotlin probe tab")
 		var unchanged := FileAccess.get_file_as_string(path) == disk
-		_check(completed and jumped and jumped_without_parentheses and rejected and unchanged,
-			"default Kotlin completion or expected-type navigation failed")
+		_check(completed and jumped and jumped_without_parentheses and generic_jumped and hover and hover_cleared and rejected and unchanged,
+			"default Kotlin completion, semantic hover or expected-type navigation failed")
 		print("KOTLIN_SOURCE_WORKFLOW completion=", completed, " trailing=", jumped,
-			" bare_lambda=", jumped_without_parentheses, " wrong_body_refused=", rejected, " disk_unchanged=", unchanged)
+			" bare_lambda=", jumped_without_parentheses, " generic_lambda=", generic_jumped, " hover=", hover, " hover_cleared=", hover_cleared,
+			" wrong_body_refused=", rejected, " disk_unchanged=", unchanged)
 	print("KOTLIN_SOURCE_WORKFLOW_RESULT failures=", failures)
 	get_tree().quit(failures)
 

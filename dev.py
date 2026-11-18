@@ -8546,7 +8546,9 @@ def verify_editor_opener():
     output = execute([str(ENGINE), "--headless", "--editor", "--path", str(PROJECT), "--quit-after", "2000"],
                      "editor-opener", env=env, timeout=120)
     vias = re.findall(r"open_in_external_editor file=\S*break_store\.kt line=(\d+) col=\d+ result=\d+ via=(\S+)", output)
-    unconfigured = output.count("No external editor is configured for Kotlin scripts")
+    # Restored editor tabs may also report the missing command during startup.
+    unconfigured = len(re.findall(
+        r"No external editor is configured for Kotlin scripts, so [^\r\n]*[/\\]break_store\.kt:\d+ was not opened\.", output))
     failed = output.count("The Kotlin external editor command could not be started: /nonexistent/godot-kotlin-editor")
     if "EDITOR_OPENER_DONE" not in output or vias != [("18", "notice"), ("19", "notice"), ("20", "command-failed")] \
             or unconfigured != 1 or failed != 1:
@@ -9653,7 +9655,7 @@ def verify_editor_source_workflow():
                      "editor-source-workflow", env=env, timeout=100)
     marker = (
         "KOTLIN_SOURCE_WORKFLOW completion=true trailing=true bare_lambda=true "
-        "wrong_body_refused=true disk_unchanged=true"
+        "generic_lambda=true hover=true hover_cleared=true wrong_body_refused=true disk_unchanged=true"
     )
     if marker not in output or "KOTLIN_SOURCE_WORKFLOW_RESULT failures=0" not in output:
         raise RuntimeError("Default Kotlin source workflow failed; see logs/development/editor-source-workflow.log")
@@ -11602,7 +11604,10 @@ def main():
                                             "export-android", "export-android-release"))
     parser.add_argument("--from", dest="source", help="setup: directory holding the archives tools.lock.json pins")
     parser.add_argument("--headless", action="store_true", help="check: omit window-only probes without opening a window")
+    parser.add_argument("--editor-compilation", help="editor: select a macOS Kotlin compilation for the project model")
     args = parser.parse_args()
+    if args.editor_compilation is not None and args.command != "editor":
+        parser.error("--editor-compilation is supported by editor")
     if args.headless and args.command not in ("check", "editor"):
         parser.error("--headless is supported by check and editor")
     if args.command == "setup":
@@ -11626,7 +11631,8 @@ def main():
     elif args.command == "preview":
         subprocess.run([str(ENGINE), "--path", str(PROJECT), "res://scene/preview.tscn"], check=True)
     elif args.command == "editor":
-        execute([str(BINDING / "gradlew"), "-p", str(BINDING), "--offline", "--console=plain",
+        compilation = [f"-Pgodot.editorCompilation={args.editor_compilation}"] if args.editor_compilation else []
+        execute([str(BINDING / "gradlew"), "-p", str(BINDING), "--offline", "--console=plain", *compilation,
                  "writeEditorCompletionSourceRoots", "writeEditorCompletionDependencyAttachments"],
                 "editor-project-model", env=java_env(), timeout=GRADLE_TIMEOUT)
         headless = ["--headless"] if args.headless else []

@@ -4,18 +4,24 @@ package godot.binding
 
 import godot.api.AcceptDialog
 import godot.api.CodeEdit
+import godot.api.Control
 import godot.api.DirAccess
 import godot.api.DisplayServer
 import godot.api.EditorInterface
+import godot.api.EditorSettings
 import godot.api.Engine
 import godot.api.FileAccess
 import godot.api.GodotError
+import godot.api.Label
 import godot.api.OS
+import godot.api.PanelContainer
 import godot.api.ProjectSettings
 import godot.api.ScriptEditor
 import godot.api.ScriptEditorBase
 import godot.api.Time
 import godot.api.asCodeEditOrNull
+import godot.scripting.SignalArgs
+import godot.scripting.Vector2
 import godot.scripting.Vector2i
 import kotlin.io.encoding.Base64
 
@@ -73,6 +79,7 @@ internal object CompilerCompletion {
         val overlays: List<Overlay>,
         val lookup: CompilerLookup?,
         val prefix: String,
+        val hover: Boolean,
     ) {
         fun covers(other: Request): Boolean = copy(prefix = other.prefix) == other && other.prefix.startsWith(prefix)
     }
@@ -82,6 +89,9 @@ internal object CompilerCompletion {
         val verification: Verification? = null,
     )
     private data class Result(val request: Request, val receiver: CompilerReceiver?, val indexedAt: Long = Time.getTicksMsec())
+    private data class HoverTooltip(val editor: CodeEdit, val panel: PanelContainer, val lookup: CompilerLookup, val version: Long)
+    private data class HoverBinding(val editor: CodeEdit, val connection: Long, val wasEnabled: Boolean)
+    private data class SymbolEvent(val path: String, val code: String, val symbol: String)
 
     // The executable is selected by the launch environment, never by a project setting.
     private val host by lazy { OS.getEnvironment("GODOT_KOTLIN_COMPLETION_HOST").takeIf { it.startsWith('/') } }
@@ -94,6 +104,8 @@ internal object CompilerCompletion {
     private var sequence = 0L
     private var connectedEditor = 0L
     private var lookupConnection = -1L
+    private var hoverBinding: HoverBinding? = null
+    private var hoverTooltip: HoverTooltip? = null
     private var navigation: Request? = null
     private var replaying: Request? = null
     private var sourceViewer: Pair<AcceptDialog, CodeEdit>? = null
@@ -101,10 +113,11 @@ internal object CompilerCompletion {
     fun canResolveLookup(): Boolean = host != null && usesBuiltinKotlinEditor()
 
     fun typeOf(path: String?, target: CompletionTarget, clicked: Boolean = false,
-               cachedOnly: Boolean = false): CompilerReceiver? {
+               cachedOnly: Boolean = false, hover: Boolean = false): CompilerReceiver? {
         if (!MainThread.isCurrent() || path == null || !path.startsWith("res://") || !path.endsWith(".kt")) return null
         val source = target.compilerSource ?: return null
         val command = host ?: return null
+        if (hover && navigation != null) return null
         if (!Engine.isEditorHint() || !usesBuiltinKotlinEditor()) return null
         val scripts = EditorInterface.getScriptEditor() ?: return null
         val editor = scripts.getCurrentEditor()?.getBaseEditor()?.asCodeEditOrNull() ?: return null
@@ -112,12 +125,16 @@ internal object CompilerCompletion {
         if (scriptPath(scriptId) != path) return null
         val buffers = overlays(scripts, path, editor.instanceId, source.length) ?: return null
         val request = Request(path, source, editor.instanceId, scriptId, buffers, target.compilerLookup,
-            if (target.compilerLookup == null) target.prefix else "")
+            if (target.compilerLookup == null) target.prefix else "", hover)
         result?.takeIf { it.request.covers(request) && Time.getTicksMsec() - it.indexedAt < 5_000 }
             ?.let { cached ->
                 // Indexed jumps can reuse an accepted result only during the immediate signal replay.
                 if (cached.receiver?.requiresVerification != true || replaying == request) {
-                    if (clicked) cached.receiver?.members?.singleOrNull()?.let(::previewSource)
+                    val member = cached.receiver?.members?.singleOrNull()
+                    if (clicked && member != null) previewSource(member)
+                    if (hover && member != null) {
+                        member.currentLocation()?.let { showHover(editor, request, it, member) }
+                    }
                     return cached.receiver
                 }
                 result = null
@@ -128,8 +145,8 @@ internal object CompilerCompletion {
         if (active?.covers(request) == true) {
             if (clicked || pending?.lookup == null) pending = null
         } else if (active != null) {
-            if (clicked || (navigation == null && (request.lookup != null ||
-                    (active.lookup == null && pending?.lookup == null)))) pending = request
+            if (clicked || (navigation == null && (!hover || pending == null) &&
+                    (request.lookup != null || (active.lookup == null && pending?.lookup == null)))) pending = request
         } else {
             start(command, request)
             if (running == null && navigation == request) navigation = null
@@ -223,6 +240,7 @@ internal object CompilerCompletion {
         val id = editor?.instanceId ?: 0L
         if (id == connectedEditor) return
         if (lookupConnection >= 0) CallableBridge.disconnect(lookupConnection)
+        disconnectHover()
         connectedEditor = id
         lookupConnection = -1L
         if (navigation?.editorId != id) navigation = null
@@ -231,17 +249,7 @@ internal object CompilerCompletion {
         val scriptId = currentScriptId(scripts) ?: return
         if (scriptPath(scriptId) !in generatedScriptPaths) return
         lookupConnection = CallableBridge.connectEditorLookup(id) { args ->
-            if (scripts.getCurrentEditor()?.getBaseEditor()?.instanceId != id) return@connectEditorLookup
-            val currentScript = currentScriptId(scripts) ?: return@connectEditorLookup
-            val path = scriptPath(currentScript)
-            if (path !in generatedScriptPaths) return@connectEditorLookup
-            val symbol = (args.values.getOrNull(0) as? SArg.Text)?.value ?: return@connectEditorLookup
-            val row = (args.values.getOrNull(1) as? SArg.Number)?.value ?: return@connectEditorLookup
-            val column = (args.values.getOrNull(2) as? SArg.Number)?.value ?: return@connectEditorLookup
-            if (row < 0 || row >= editor.getLineCount() || column < 0 || column > editor.getLine(row).length) {
-                return@connectEditorLookup
-            }
-            val code = editor.getTextWithCursorChar(row, column)
+            val (path, code, symbol) = symbolEvent(scripts, editor, args) ?: return@connectEditorLookup
             var target = completionTarget(code, symbol) ?: return@connectEditorLookup
             if (target.compilerLookup == null) {
                 // Preserve the existing immediate jump for a warm, unique source member.
@@ -251,6 +259,96 @@ internal object CompilerCompletion {
             }
             if (target.compilerLookup != null) typeOf(path, target, clicked = true)
         }
+        val hoverConnection = CallableBridge.connectEditorHover(id) { args ->
+            clearHover()
+            if (!documentationTooltipsEnabled()) return@connectEditorHover
+            val (path, code, symbol) = symbolEvent(scripts, editor, args) ?: return@connectEditorHover
+            val target = completionTarget(code, symbol, qualifiedLookup = true) ?: return@connectEditorHover
+            if (target.compilerLookup != null) typeOf(path, target, hover = true)
+        }
+        if (hoverConnection >= 0) {
+            hoverBinding = HoverBinding(editor, hoverConnection, editor.isSymbolTooltipOnHoverEnabled())
+            editor.setSymbolTooltipOnHoverEnabled(true)
+        }
+    }
+
+    private fun symbolEvent(scripts: ScriptEditor, editor: CodeEdit, args: SignalArgs): SymbolEvent? {
+        if (scripts.getCurrentEditor()?.getBaseEditor()?.instanceId != editor.instanceId) return null
+        val current = currentScriptId(scripts) ?: return null
+        val path = scriptPath(current)
+        if (path !in generatedScriptPaths) return null
+        val symbol = (args.values.getOrNull(0) as? SArg.Text)?.value ?: return null
+        val row = (args.values.getOrNull(1) as? SArg.Number)?.value ?: return null
+        val column = (args.values.getOrNull(2) as? SArg.Number)?.value ?: return null
+        if (row < 0 || row >= editor.getLineCount() || column < 0 || column > editor.getLine(row).length) return null
+        return SymbolEvent(path, editor.getTextWithCursorChar(row, column), symbol)
+    }
+
+    private fun documentationTooltipsEnabled(): Boolean {
+        var enabled = true
+        // Read the singleton-owned settings within the lifetime of the returned Variant.
+        NodeAccess.callGenerated(EditorInterface.instanceId, "EditorInterface", "get_editor_settings", 4086932459L, 0, emptyList()) {
+            if (it is SArg.Object) {
+                enabled = EditorSettings().also { settings -> settings.instanceId = it.instanceId }
+                    .getSetting("text_editor/behavior/documentation/enable_tooltips") != false
+            }
+        }
+        return enabled
+    }
+
+    private fun clearHover() {
+        hoverTooltip?.panel?.takeIf { it.isAlive }?.queueFree()
+        hoverTooltip = null
+    }
+
+    private fun disconnectHover() {
+        clearHover()
+        hoverBinding?.let {
+            CallableBridge.disconnect(it.connection)
+            if (it.editor.isAlive) it.editor.setSymbolTooltipOnHoverEnabled(it.wasEnabled)
+        }
+        hoverBinding = null
+    }
+
+    private fun pointerMatches(editor: CodeEdit, lookup: CompilerLookup): Boolean {
+        if (DisplayServer.getName() == "headless") return true
+        val position = editor.getLocalMousePosition()
+        val hit = editor.getLineColumnAtPos(Vector2i(position.x.toInt(), position.y.toInt()), false, false)
+        return hit.y == lookup.row && hit.x == lookup.column
+    }
+
+    private fun showHover(editor: CodeEdit, request: Request, location: CompletionLocation, member: CompilerMember) {
+        val lookup = request.lookup ?: return
+        if (!documentationTooltipsEnabled() || !pointerMatches(editor, lookup) ||
+            editor.getCodeCompletionSelectedIndex() >= 0L) return
+        val source = member.sourceSnapshot ?: if (location.path == request.path) request.source else
+            request.overlays.firstOrNull { it.path == location.path }?.source ?: return
+        val declaration = source.lineSequence().elementAtOrNull(location.line - 1)?.trim()
+            ?.takeIf { it.isNotEmpty() }?.take(220) ?: return
+        clearHover()
+        val panelId = NodeAccess.construct("PanelContainer").takeIf { it != 0L } ?: return
+        val panel = PanelContainer.wrap(panelId)
+        val labelId = NodeAccess.construct("Label").takeIf { it != 0L } ?: run {
+            panel.free()
+            return
+        }
+        val label = Label.wrap(labelId)
+        label.text = "$declaration\n${location.path}:${location.line}"
+        label.setMouseFilter(Control.MouseFilter.IGNORE)
+        panel.name = "KotlinSymbolTooltip"
+        panel.setMouseFilter(Control.MouseFilter.IGNORE)
+        panel.setZIndex(10L)
+        panel.addChild(label)
+        editor.addChild(panel)
+        panel.resetSize()
+        val mouse = editor.getLocalMousePosition()
+        val area = editor.getSize()
+        val size = panel.getSize()
+        panel.setPosition(Vector2(
+            (mouse.x + 12).coerceIn(0.0, (area.x - size.x).coerceAtLeast(0.0)),
+            (mouse.y + 20).coerceIn(0.0, (area.y - size.y).coerceAtLeast(0.0)),
+        ))
+        hoverTooltip = HoverTooltip(editor, panel, lookup, editor.getVersion())
     }
 
     private fun currentScriptId(scripts: ScriptEditor): Long? =
@@ -281,6 +379,10 @@ internal object CompilerCompletion {
             return
         }
         monitorEditor()
+        hoverTooltip?.let {
+            if (!documentationTooltipsEnabled() || !it.editor.isAlive || !it.panel.isAlive || it.editor.getVersion() != it.version ||
+                it.editor.getCodeCompletionSelectedIndex() >= 0L || !pointerMatches(it.editor, it.lookup)) clearHover()
+        }
         if (pending?.editorId != connectedEditor) pending = null
         val job = running ?: return
         val answer = "${job.directory}/answer"
@@ -331,7 +433,11 @@ internal object CompilerCompletion {
         if (lookup != null) {
             if (editor.text != job.request.source) return
             val member = receiver.members.singleOrNull() ?: return
-            if (member.currentLocation() == null) return
+            val location = member.currentLocation() ?: return
+            if (job.request.hover) {
+                showHover(editor, job.request, location, member)
+                return
+            }
             // Headless editors have no pointer hit-test; explicit navigation still uses the request position.
             if (DisplayServer.getName() != "headless" &&
                 completionTarget(editor.getTextForSymbolLookup(), lookup.symbol, qualifiedLookup = true)?.compilerLookup == lookup) {
@@ -487,6 +593,7 @@ internal object CompilerCompletion {
     fun stop() {
         if (lookupConnection >= 0) CallableBridge.disconnect(lookupConnection)
         lookupConnection = -1L
+        disconnectHover()
         connectedEditor = 0L
         navigation = null
         replaying = null
