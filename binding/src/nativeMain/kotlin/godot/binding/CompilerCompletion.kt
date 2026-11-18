@@ -235,8 +235,13 @@ internal object CompilerCompletion {
         val job = running ?: return
         val answer = "${job.directory}/answer"
         val runningProcess = OS.isProcessRunning(job.pid)
-        if (runningProcess && Time.getTicksMsec() - job.startedAt < compilerDeadline) return
-        val receiver = if (FileAccess.fileExists(answer)) parseAnswer(FileAccess.getFileAsString(answer), job.request) else null
+        val withinDeadline = Time.getTicksMsec() - job.startedAt < compilerDeadline
+        if (runningProcess && withinDeadline) return
+        // Completion must be observed within the monotonic deadline. A host may exit after the budget
+        // while the editor is busy, so process completion alone cannot make its answer timely.
+        val receiver = if (!runningProcess && withinDeadline && FileAccess.fileExists(answer)) {
+            parseAnswer(FileAccess.getFileAsString(answer), job.request)
+        } else null
         cleanup(job.directory, job.request.overlays.size)
         // Removing the source cancels the host's compiler without signaling a potentially reused PID.
         running = null

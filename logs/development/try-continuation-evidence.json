@@ -1,0 +1,58 @@
+{
+  "baseline": "Godot 4.8-beta3 official c51ff06e8 / macOS arm64 / Kotlin Native debug",
+  "code_commit": "ba5a69e6",
+  "source_sha256": "4cc73e89ea699d7d5dac208b99e82f9b3a1a28b1729e3bc7f10976b612d5d1ab",
+  "red_dylib_sha256_prefix": "9d762b48e49bebae",
+  "green_dylib_sha256": "05411f63da4dfc89eebf764d04453203d9e4eca40943565fe52ff1c492dd59c9",
+  "red_breakpoints": [],
+  "green_breakpoints": [
+    21,
+    21,
+    38,
+    38,
+    55,
+    67,
+    79
+  ],
+  "green_traces_before_try": [
+    "L",
+    "L",
+    "",
+    "",
+    "",
+    "",
+    ""
+  ],
+  "values_identical_with_and_without_new_mapping": true,
+  "values": [
+    "3:LTF:12",
+    "5:LTCF:12",
+    "7:TF",
+    "8:TCF",
+    "9:",
+    "6:TF",
+    "false:",
+    "true:TF",
+    "true:",
+    "false:TF"
+  ],
+  "scope": [
+    "call argument",
+    "variable initializer",
+    "Elvis fallback",
+    "short-circuit and",
+    "short-circuit or"
+  ],
+  "raw_logs": {
+    "try-continuation-red.log": "0b9b8e685675ca82888aced859c7dd38551da0b971fcfdc1888f53cb1c07c607",
+    "try-continuation-probe.log": "23007ef71f0b7e8798170783953d98e482cd7096a18564e6b21359e8ebacc0b6",
+    "try-continuation-break.log": "e2c3a9673559f3bd63351a3f3e259a3880f9466d7af2af1827404967df09aac9",
+    "try-continuation-regression.log": "377a6aef0c4f74cca1a0d469ad91fd87cbf2b6cb7f4cc3c4726a9810d53ae0b9"
+  },
+  "existing_continuation_regression": {
+    "command": "python3 -c 'import dev; dev.verify_debugger_break(\"try-regression-debugger-break\")'",
+    "exit_code": 0,
+    "per_case_raw_logs": 82
+  },
+  "terminal_log_normalization": "Trailing whitespace removed from each terminal line, as in the existing debugger verifier."
+}

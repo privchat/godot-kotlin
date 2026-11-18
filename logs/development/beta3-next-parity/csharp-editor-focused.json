@@ -1,0 +1,197 @@
+{
+  "work": "/private/tmp/godot-kotlin-beta3-import.yPggiu/work",
+  "passed": true,
+  "provenance": {
+    "asset": "Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "release": "https://github.com/godotengine/godot-builds/releases/tag/4.8-beta3",
+    "release_published_at": "2026-11-09T16:16:14Z",
+    "uploader": "GodotBuilder",
+    "published_size": 91690408,
+    "published_digest": "sha256:72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "local_size": 91690408,
+    "local_sha256": "72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "download_url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta3/Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "matches": true
+  },
+  "editor": {
+    "codesign_verify_exit": 0,
+    "authority": [
+      "Developer ID Application: Prehensile Tales B.V. (6K46PWY5DM)",
+      "Developer ID Certification Authority",
+      "Apple Root CA"
+    ],
+    "team": "6K46PWY5DM",
+    "version": "4.8.beta3.mono.official.c51ff06e8",
+    "binary_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b"
+  },
+  "dotnet_sdk": {
+    "path": "/usr/local/share/dotnet/dotnet",
+    "version": "10.0.403"
+  },
+  "driver_copies": [
+    {
+      "file": "probe_result.gd",
+      "rule": "KotlinScript.new() -> ClassDB.instantiate(\"KotlinScript\") on the branch taken only when GODOT_KOTLIN_PROBE names the scene (never set here)"
+    }
+  ],
+  "steps": [
+    {
+      "step": "dotnet build -c Debug",
+      "exit": 0,
+      "seconds": 1.0,
+      "assembly_sha256": "0d71d7005b4e2cabea89b497f562d0cfd2a92cd1b8d6d488ca6e28ad2f4fe11c",
+      "warnings": 48,
+      "errors": 0
+    },
+    {
+      "step": "godot --headless --import",
+      "exit": -6,
+      "seconds": 2.1,
+      "known_engine_exit_crash": true
+    },
+    {
+      "step": "godot --headless --import (second run)",
+      "exit": 0,
+      "seconds": 1.9
+    }
+  ],
+  "nuget_restored_from_editor_nupkgs": [
+    "godot.net.sdk",
+    "godot.sourcegenerators",
+    "godotsharp",
+    "godotsharpeditor"
+  ],
+  "probes": [],
+  "mixed_debugger": {
+    "import_exit": 0,
+    "import_seconds": 3.6,
+    "kotlin_library_sha256": "69ea623c0cfdee3db5865cd887827f01d67c5f18179a00e4280779a4c8f65e54",
+    "import_diagnostics": [],
+    "passed": true,
+    "exit": 0,
+    "seconds": 0.4,
+    "trace": [
+      "CSHARP_MIXED_LANGUAGE name=GDScript frames=5",
+      "CSHARP_MIXED_LANGUAGE name=C# frames=9",
+      "CSHARP_MIXED_LANGUAGE name=Kotlin frames=2",
+      "CSHARP_MIXED_KOTLIN frame=0 function=debug_capture line=36 note=inner times=7",
+      "CSHARP_MIXED_KOTLIN frame=1 function=debug_capture line=36 note=outer times=5",
+      "CSHARP_MIXED_CSHARP frame=1 function=void MixedDebug.mixed_inner(Godot.Callable, string) line=15 locals=0",
+      "CSHARP_MIXED_CSHARP frame=6 function=void MixedDebug.mixed_outer(Godot.Callable, string) line=9 locals=0",
+      "CSHARP_MIXED_GDSCRIPT frame=0 function=mixed_sample line=47",
+      "CSHARP_MIXED_GDSCRIPT frame=1 function=mixed_bridge_inner line=42",
+      "CSHARP_MIXED_GDSCRIPT frame=2 function=mixed_between line=37",
+      "CSHARP_MIXED_GDSCRIPT frame=3 function=mixed_bridge_outer line=33",
+      "CSHARP_MIXED_GDSCRIPT frame=4 function=_ready line=21",
+      "CSHARP_MIXED_AFTER kotlin_empty=true",
+      "CSHARP_MIXED_RESULT failures=0"
+    ],
+    "diagnostics": [],
+    "kotlin_cleanup": {
+      "instance_create": "1",
+      "instance_free": "1",
+      "instances_alive": "0",
+      "pending_release": "0",
+      "owned_live": "0",
+      "script_refs_held": "0"
+    },
+    "log": "logs/development/csharp-reference-mixed-debugger.log"
+  },
+  "editor_import": {
+    "kotlin_warmup_exit": 0,
+    "kotlin_warmup_seconds": 3.8,
+    "kotlin_warmup_diagnostics": [],
+    "passed": true,
+    "csharp": {
+      "exit": 0,
+      "seconds": 3.2,
+      "trace": [
+        "CSHARP_IMPORT initial=hello valid_artifact=true",
+        "CSHARP_IMPORT changed_options=HELLO! valid_artifact=true",
+        "CSHARP_IMPORT changed_source=WORLD! valid_artifact=true",
+        "CSHARP_IMPORT unregistered=true",
+        "CSHARP_IMPORT_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "logs/development/csharp-reference-importer-csharp.log",
+      "artifacts": [
+        {
+          "name": "work.kimp-ca763ad86230b184d861fb6516df4ad9.res",
+          "size": 253,
+          "sha256": "7fa69ca3268ff6461f7c33a42839e63e0f8941dc04c116a87d3ac12ea57ae4b1"
+        }
+      ]
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 2.8,
+      "trace": [
+        "CSHARP_IMPORT initial=hello valid_artifact=true",
+        "CSHARP_IMPORT changed_options=HELLO! valid_artifact=true",
+        "CSHARP_IMPORT changed_source=WORLD! valid_artifact=true",
+        "CSHARP_IMPORT unregistered=true",
+        "CSHARP_IMPORT_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "logs/development/csharp-reference-importer-kotlin.log",
+      "artifacts": [
+        {
+          "name": "work.kimp-ca763ad86230b184d861fb6516df4ad9.res",
+          "size": 253,
+          "sha256": "7fa69ca3268ff6461f7c33a42839e63e0f8941dc04c116a87d3ac12ea57ae4b1"
+        }
+      ],
+      "cleanup": {
+        "instance_create": "1",
+        "instance_free": "1",
+        "instances_alive": "0",
+        "pending_release": "0",
+        "owned_live": "0",
+        "script_refs_held": "0"
+      },
+      "import_callback_count": 3
+    }
+  },
+  "editor_configuration_warning": {
+    "kotlin_import_exit": 0,
+    "kotlin_import_seconds": 3.4,
+    "kotlin_import_diagnostics": [],
+    "passed": true,
+    "csharp": {
+      "exit": 0,
+      "seconds": 4.1,
+      "trace": [
+        "CSHARP_EDITOR_WARN initial=clean callback=true",
+        "CSHARP_EDITOR_WARN label=edited warning=true callback=true",
+        "CSHARP_EDITOR_WARN label=from-scene warning=false callback=true",
+        "CSHARP_EDITOR_WARN label=edited warning=true callback=true",
+        "CSHARP_EDITOR_WARN label=from-scene warning=false callback=true",
+        "CSHARP_EDITOR_WARN_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "logs/development/csharp-reference-editor-csharp-configuration-warning.log"
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 3.8,
+      "trace": [
+        "CSHARP_EDITOR_WARN initial=clean callback=true",
+        "CSHARP_EDITOR_WARN label=edited warning=true callback=true",
+        "CSHARP_EDITOR_WARN label=from-scene warning=false callback=true",
+        "CSHARP_EDITOR_WARN label=edited warning=true callback=true",
+        "CSHARP_EDITOR_WARN label=from-scene warning=false callback=true",
+        "CSHARP_EDITOR_WARN_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "logs/development/csharp-reference-editor-kotlin-configuration-warning.log"
+    },
+    "kotlin_cleanup": {
+      "instance_create": "1",
+      "instance_free": "1",
+      "instances_alive": "0",
+      "pending_release": "0",
+      "owned_live": "0",
+      "script_refs_held": "0"
+    }
+  }
+}

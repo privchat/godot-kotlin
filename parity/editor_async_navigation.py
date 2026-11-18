@@ -1,0 +1,90 @@
+#!/usr/bin/env python3
+"""Gate an actual compiler host answer to verify CodeEdit stale-result and cancellation behavior."""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+
+import editor_tooling as probe
+
+CASES = ("control", "disk-replace", "buffer-edit", "expired", "late-exit")
+GATE = '''#!/usr/bin/env python3
+import hashlib,json,os,subprocess,sys,time
+from pathlib import Path
+source,response=map(Path,sys.argv[1:3])
+gate=Path(os.environ["GODOT_KOTLIN_ASYNC_GATE"])
+code=subprocess.call([os.environ["GODOT_KOTLIN_ASYNC_REAL_HOST"],*sys.argv[1:]])
+answer=response.read_bytes() if response.is_file() else b""
+Path(str(gate)+".ready").write_text(json.dumps({"exit":code,"answer_bytes":len(answer),"sha256":hashlib.sha256(answer).hexdigest(),"has_source":b"SOURCE\\t" in answer}))
+while source.is_file() and not Path(str(gate)+".release").exists():
+    time.sleep(.02)
+if os.environ.get("GODOT_KOTLIN_ASYNC_CASE")=="late-exit":
+    time.sleep(21)
+Path(str(gate)+".finished").write_text("released" if source.is_file() else "cancelled")
+raise SystemExit(code)
+'''
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--log-dir", type=Path, default=probe.ROOT / "logs/development")
+    parser.add_argument("--case", action="append", choices=CASES)
+    args = parser.parse_args()
+    args.log_dir.mkdir(parents=True, exist_ok=True)
+    records, failures = [], []
+    for case in args.case or CASES:
+        with tempfile.TemporaryDirectory(prefix="godot-kotlin-async-navigation-") as directory:
+            scratch = Path(directory).resolve()
+            app = scratch / "Godot.app"
+            subprocess.run(["cp", "-cR", probe.ROOT / "tools/Godot.app", app], check=True)
+            (scratch / "_sc_").touch()
+            project = scratch / "project"
+            project.mkdir()
+            probe.prepare_analysis_project(project)
+            indexed = project / "nav_async/Target.kt"
+            indexed.parent.mkdir()
+            indexed.write_text("package async.boundary\nfun asyncTarget(): Int = 17\n")
+            source_hash = hashlib.sha256(indexed.read_bytes()).hexdigest()
+            gate = scratch / "gate"
+            wrapper = scratch / "gated-host.py"
+            wrapper.write_text(GATE)
+            wrapper.chmod(0o755)
+            env = {key: value for key, value in os.environ.items() if not key.startswith("GODOT_KOTLIN_COMPLETION_")}
+            env.update(GODOT_KOTLIN_EDITOR_PROBE="kasyncnavigation", GODOT_KOTLIN_ASYNC_CASE=case,
+                       GODOT_KOTLIN_ASYNC_GATE=str(gate),
+                       GODOT_KOTLIN_ASYNC_REAL_HOST=str(probe.ROOT / "binding/compiler-tools/editor-completion/host.py"),
+                       GODOT_KOTLIN_COMPLETION_HOST=str(wrapper),
+                       GODOT_KOTLIN_COMPLETION_BUILD_DIR=str(probe.ROOT / "binding/build"),
+                       GODOT_KOTLIN_COMPLETION_SOURCE_ROOTS="nav_async",
+                       GODOT_KOTLIN_TEST_OPENER=str(scratch / "opener.log"))
+            result = subprocess.run([app / "Contents/MacOS/Godot", "--headless", "--editor", "--path", project,
+                                     "--log-file", scratch / "engine.log"], capture_output=True, text=True,
+                                    env=env, timeout=90)
+            output = result.stdout + result.stderr
+            answer = json.loads(Path(str(gate) + ".ready").read_text()) if Path(str(gate) + ".ready").exists() else {}
+            restored = indexed.is_file() and hashlib.sha256(indexed.read_bytes()).hexdigest() == source_hash
+        log = args.log_dir / f"editor-async-navigation-{case}.log"
+        log.write_text(output + f"\n[exit {result.returncode}]\n")
+        unexpected = [line for line in output.splitlines() if "ERROR:" in line or "leaked at exit" in line
+                      or "Leaked instance" in line or ("[godot-kotlin] save " in line and not line.endswith(" result=0"))]
+        passed = (result.returncode == 0 and "KOTLIN_ASYNC_NAVIGATION_RESULT failures=0" in output
+                  and not unexpected and answer.get("exit") == 0 and answer.get("has_source") and restored)
+        if not passed:
+            failures.append(case)
+        records.append({"case": case, "passed": passed, "log": log.name, "compiler_answer": answer,
+                        "indexed_source_restored": restored,
+                        "sha256": hashlib.sha256(log.read_bytes()).hexdigest(),
+                        "witness": [line for line in output.splitlines() if line.startswith("KOTLIN_ASYNC_NAVIGATION case=")]})
+        print(f"ASYNC_NAVIGATION case={case} passed={bool(passed)}", flush=True)
+    (args.log_dir / "editor-async-navigation.json").write_text(json.dumps({"passed": not failures,
+        "headless": True, "records": records, "failures": failures,
+        "engine_version": subprocess.check_output([probe.ROOT / "tools/Godot.app/Contents/MacOS/Godot", "--version"], text=True).strip(),
+        "native_library_sha256": hashlib.sha256((probe.ROOT / "test-project/addons/godot-kotlin/bin/debug/libgodot_kotlin_binding.dylib").read_bytes()).hexdigest()}, indent=2) + "\n")
+    return bool(failures)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

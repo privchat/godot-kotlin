@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3 uid="uid://dhbreak2026"]
+
+[ext_resource type="Script" path="res://scene/headless_breakpoint_probe.gd" id="1"]
+
+[node name="HeadlessBreakpointProbe" type="Node" unique_id=2135200002]
+script = ExtResource("1")

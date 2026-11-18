@@ -1,0 +1,111 @@
+{
+  "baseline": "Official Godot 4.8-beta3 c51ff06e8, macOS arm64, editor and games --headless",
+  "command": "python3 dev.py verify-editor-headless-breakpoints",
+  "native_rebuilt_for_this_fixture": false,
+  "native_sha256": "05411f63da4dfc89eebf764d04453203d9e4eca40943565fe52ff1c492dd59c9",
+  "engine_error_lines": 0,
+  "source_bytes_unchanged_in_isolated_copy": true,
+  "plays": [
+    {
+      "play": 1,
+      "stops": 2,
+      "remote_tables": [
+        [
+          "before",
+          [
+            true,
+            true,
+            true
+          ]
+        ],
+        [
+          "after",
+          [
+            true,
+            true,
+            true
+          ]
+        ]
+      ],
+      "answer_display_and_kotlin_instances": [
+        "outer:headless:4:true",
+        "headless",
+        0
+      ],
+      "session_active": false,
+      "frames_after": []
+    },
+    {
+      "play": 2,
+      "stops": 1,
+      "remote_tables": [
+        [
+          "before",
+          [
+            true,
+            false,
+            false
+          ]
+        ],
+        [
+          "after",
+          [
+            true,
+            false,
+            false
+          ]
+        ]
+      ],
+      "answer_display_and_kotlin_instances": [
+        "outer:headless:4:true",
+        "headless",
+        0
+      ],
+      "session_active": false,
+      "frames_after": []
+    },
+    {
+      "play": 3,
+      "stops": 0,
+      "remote_tables": [
+        [
+          "before",
+          [
+            false,
+            false,
+            false
+          ]
+        ],
+        [
+          "after",
+          [
+            false,
+            false,
+            false
+          ]
+        ]
+      ],
+      "answer_display_and_kotlin_instances": [
+        "outer:headless:4:true",
+        "headless",
+        0
+      ],
+      "session_active": false,
+      "frames_after": []
+    }
+  ],
+  "covered": [
+    "actual native CodeEdit set_line_as_breakpoint and breakpoint_toggled propagation",
+    "EditorDebugger breakpoint tree additions and removals",
+    "real Kotlin remote frame and caller frame",
+    "EngineDebugger.is_breakpoint before and after every run",
+    "comment mark without executable stop",
+    "session stop, frame tree cleanup, zero Kotlin script instance residue"
+  ],
+  "remaining_P5_341": [
+    "physical gutter click hit testing",
+    "drawn breakpoint geometry and screenshots",
+    "window focus and GUI pointer paths"
+  ],
+  "raw_log_sha256": "e10759bbc454af16ac046750a3237dd2438514a8e28b7aeaff7dc4d89a3bc617"
+}

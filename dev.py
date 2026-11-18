@@ -8715,6 +8715,32 @@ def _run_isolated_editor(copy: Path, mode: str, log_name: str, env: dict, result
     return editor.stdout
 
 
+def verify_editor_headless_breakpoints():
+    """The programmatic native CodeEdit mark path, remote stops and cleanup, using the deployed Native library."""
+    if not DEPLOYED.exists():
+        raise RuntimeError("verify-editor-headless-breakpoints needs an existing debug deployment; run dev.py build")
+    work, copy = _isolated_editor_copy("headless-breakpoints")
+    try:
+        settings = copy / "project.godot"
+        original = settings.read_text()
+        token = '"res://addons/kotlin-editor-probe/plugin.cfg")'
+        if original.count(token) != 1:
+            raise RuntimeError("headless breakpoint fixture could not identify the acceptance addon list")
+        config = original.replace(token, '"res://addons/kotlin-editor-probe/plugin.cfg", '
+                                  '"res://addons/headless-breakpoint-probe/plugin.cfg")')
+        settings.write_text(config + '\n[editor]\n\nrun/main_run_args="--headless"\n')
+        before = (copy / "scripts/break_store.kt").read_bytes()
+        output = _run_isolated_editor(copy, "headless-native-breakpoints", "editor-headless-breakpoints.log",
+                                      dict(os.environ), "HEADLESS_BREAKPOINT_RESULT", quit_after=None)
+        if (copy / "scripts/break_store.kt").read_bytes() != before:
+            raise RuntimeError("CodeEdit breakpoint operations changed the Kotlin source")
+        if len(re.findall(r"^HEADLESS_BREAKPOINT_PLAY index=", output, re.M)) != 3:
+            raise RuntimeError("headless native breakpoint fixture did not complete its three game sessions")
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+    print("verify-editor-headless-breakpoints: passed (CodeEdit mark API, panel/remote tables, 2/1/0 stops, cleanup)")
+
+
 def verify_editor_gizmo():
     """P5-177: the Kotlin EditorNode3DGizmoPlugin through the standard addon entry, in the real (headless) editor.
 
@@ -11468,7 +11494,7 @@ def setup(source_dir):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=("setup", "build", "build-staged", "build-release", "run", "preview", "check",
-                                            "verify-failure", "verify-rebuild", "verify-editor-rebuild", "verify-path-lifecycle", "verify-editor-workflow", "verify-editor-gui", "verify-editor-hot-reload", "verify-debugger-break", "verify-debugger-lazy", "verify-debugger-try-continuations", "verify-owner-debug", "verify-editor-debug-panel", "verify-editor-breakpoint-gutter", "verify-native-only", "verify-scene-uids", "verify-macos-app", "verify-editor-opener", "verify-native-menu", "verify-editor-plugin", "verify-editor-pipeline", "verify-editor-gizmo", "verify-editor-debugger", "verify-editor-translation", "verify-editor-import-presets", "verify-editor-scene-importer", "verify-editor-converter", "verify-editor-post-import", "verify-editor-post-import-script", "verify-editor-context-menu", "verify-editor-syntax-highlighting", "verify-editor-script", "verify-editor-build", "verify-editor-loop", "verify-editor-new-script", "verify-ide-debug",
+                                            "verify-failure", "verify-rebuild", "verify-editor-rebuild", "verify-path-lifecycle", "verify-editor-workflow", "verify-editor-gui", "verify-editor-hot-reload", "verify-debugger-break", "verify-debugger-lazy", "verify-debugger-try-continuations", "verify-owner-debug", "verify-editor-debug-panel", "verify-editor-breakpoint-gutter", "verify-editor-headless-breakpoints", "verify-native-only", "verify-scene-uids", "verify-macos-app", "verify-editor-opener", "verify-native-menu", "verify-editor-plugin", "verify-editor-pipeline", "verify-editor-gizmo", "verify-editor-debugger", "verify-editor-translation", "verify-editor-import-presets", "verify-editor-scene-importer", "verify-editor-converter", "verify-editor-post-import", "verify-editor-post-import-script", "verify-editor-context-menu", "verify-editor-syntax-highlighting", "verify-editor-script", "verify-editor-build", "verify-editor-loop", "verify-editor-new-script", "verify-ide-debug",
                                             "export-linux", "export-linux-release", "export-windows", "export-windows-release",
                                             "verify-deploy-transaction", "verify-coverage", "verify-virtual-census",
                                             "verify-editor", "verify-generator", "export-macos",
@@ -11486,6 +11512,9 @@ def main():
         # The editor-open path: publish the new library through a rename so a resident Godot keeps the image it
         # mapped. It does the same two Gradle tasks the Copy task does and then moves the result into place.
         build(staged=True)
+        return
+    if args.command == "verify-editor-headless-breakpoints":
+        verify_editor_headless_breakpoints()
         return
     # The debug variant first, always: the scenes run from the source project, and the source project — including
     # the reference smoke run inside an export — is the one the editor loads, which selects `macos.debug.arm64`.
@@ -11814,6 +11843,8 @@ def main():
                                       "--evidence", str(LOGS / "editor-vcs-protocols.json"))
             overlay = suites.submit(editor_suite, "parity/editor_overlay_bounds.py", "editor-overlay-bounds", 240)
             binary_plus = suites.submit(editor_suite, "parity/editor_binary_plus.py", "editor-binary-plus", 360)
+            async_navigation = suites.submit(editor_suite, "parity/editor_async_navigation.py",
+                                             "editor-async-navigation-run", 360)
             print(completion.result().strip())
             vcs.result()
             print("editor-vcs: headless repository and file transport checks passed")
@@ -11822,6 +11853,8 @@ def main():
             print(overlay.result().rstrip().splitlines()[-1])
             binary_plus.result()
             print("editor-binary-plus: read-only source coordinates and attachment refusals passed")
+            async_navigation.result()
+            print("editor-async-navigation: stale source, changed buffer and expired answers refused")
         # P1-12: the add → rename → delete regression, last because it rebuilds three times and restores the set.
         verify_path_lifecycle()
         if not args.headless:
@@ -11830,6 +11863,7 @@ def main():
         verify_editor_hot_reload()
         verify_debugger_break()
         verify_owner_debug()
+        verify_editor_headless_breakpoints()
         if not args.headless:
             verify_editor_debug_panel()
             verify_editor_breakpoint_gutter()

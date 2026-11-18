@@ -648,6 +648,69 @@ def compare_mixed_debugger(binary, project, env, dev):
     return report
 
 
+IMPORT_EDITOR_TRACE = [
+    "CSHARP_IMPORT initial=hello valid_artifact=true",
+    "CSHARP_IMPORT changed_options=HELLO! valid_artifact=true",
+    "CSHARP_IMPORT changed_source=WORLD! valid_artifact=true",
+    "CSHARP_IMPORT unregistered=true",
+    "CSHARP_IMPORT_RESULT failures=0",
+]
+
+
+def compare_editor_import(binary, project, env, dev):
+    cs = WORK / "import-csharp"
+    kt = WORK / "import-kotlin"
+    for path in (cs, kt):
+        if path.exists():
+            shutil.rmtree(path)
+    shutil.copytree(project, cs)
+    kt.mkdir()
+    (kt / "project.godot").write_text(
+        'config_version=5\n[application]\nconfig/name="godot-kotlin-csharp-import-reference"\n'
+        '[rendering]\nrenderer/rendering_method="gl_compatibility"\n')
+    stage_kotlin_extension(kt, "kotlin_import_plugin.kt", dev)
+    prep = LOGS / "csharp-reference-importer-kotlin-warmup.log"
+    code, output, seconds = run(
+        [str(dev.ENGINE), "--headless", "--path", str(kt), "--import", "--quit-after", "120"],
+        prep, env=env, timeout=120)
+    result = {"kotlin_warmup_exit": code, "kotlin_warmup_seconds": seconds,
+              "kotlin_warmup_diagnostics": dev.engine_diagnostic_lines(output), "passed": False}
+    if code or result["kotlin_warmup_diagnostics"]:
+        return result
+    probe = (ROOT / "parity" / "csharp-import" / "probe.gd").read_text()
+    for lang, launch, workspace, fixture in (
+        ("csharp", binary, cs, "TextImporter.cs"),
+        ("kotlin", dev.ENGINE, kt, "kotlin_import_plugin.kt"),
+    ):
+        plugin = workspace / "addons/import_probe"
+        plugin.mkdir(parents=True)
+        (plugin / "probe.gd").write_text(probe.replace("@SCRIPT@", f"res://scripts/{fixture}"))
+        (plugin / "plugin.cfg").write_text('[plugin]\nname="Importer probe"\nscript="probe.gd"\n')
+        with (workspace / "project.godot").open("a") as settings:
+            settings.write('\n[editor_plugins]\nenabled=PackedStringArray("res://addons/import_probe/plugin.cfg")\n')
+        (workspace / "work.kimp").write_text("  hello\n")
+        log = LOGS / f"csharp-reference-importer-{lang}.log"
+        code, output, seconds = run(
+            [str(launch), "--headless", "--editor", "--path", str(workspace), "--max-fps", "60", "--quit-after", "2100"],
+            log, env=env, timeout=40)
+        trace = prefixed(output, "CSHARP_IMPORT")
+        artifacts = sorted((workspace / ".godot/imported").glob("work.kimp-*.res"))
+        result[lang] = {"exit": code, "seconds": seconds, "trace": trace,
+                        "diagnostics": dev.engine_diagnostic_lines(output), "log": str(log.relative_to(ROOT)),
+                        "artifacts": [{"name": path.name, "size": path.stat().st_size, "sha256": sha256(path)}
+                                      for path in artifacts]}
+        if lang == "kotlin":
+            result[lang]["cleanup"] = kotlin_instance_cleanup(output)
+            result[lang]["import_callback_count"] = next(
+                (int(count) for count in re.findall(r"(?:hits=|,)_import:(\d+)", output)), None)
+    result["passed"] = (result["kotlin"]["cleanup"] == EXPECTED_KOTLIN_CLEANUP
+                        and result["kotlin"]["import_callback_count"] == 3
+                        and all(result[lang]["exit"] == 0 and not result[lang]["diagnostics"]
+                                and result[lang]["trace"] == IMPORT_EDITOR_TRACE and len(result[lang]["artifacts"]) == 1
+                                for lang in ("csharp", "kotlin")))
+    return result
+
+
 def compare_editor_warnings(binary, project, env, dev):
     kotlin = WORK / "editor-kotlin-project"
     if kotlin.exists():
@@ -781,10 +844,13 @@ def main():
     mixed_report = compare_mixed_debugger(binary, project, env, dev)
     report["mixed_debugger"] = mixed_report
     print(f"mixed_debugger: {'passed' if mixed_report['passed'] else 'FAILED'}")
+    importer_report = compare_editor_import(binary, project, env, dev)
+    report["editor_import"] = importer_report
+    print(f"editor_import: {'passed' if importer_report['passed'] else 'FAILED'}")
     editor_report = compare_editor_warnings(binary, project, env, dev)
     report["editor_configuration_warning"] = editor_report
     print(f"editor_configuration_warning: {'passed' if editor_report['passed'] else 'FAILED'}")
-    report["passed"] = editor_report["passed"] and mixed_report["passed"] and all(p["csharp_passed"] and p["kotlin_passed"] and p["comparison_passed"] for p in probes) and \
+    report["passed"] = editor_report["passed"] and mixed_report["passed"] and importer_report["passed"] and all(p["csharp_passed"] and p["kotlin_passed"] and p["comparison_passed"] for p in probes) and \
         all(s["exit"] == 0 or s.get("known_engine_exit_crash") for s in steps) and steps[-1]["exit"] == 0
     save_report(report)
     for p in probes:

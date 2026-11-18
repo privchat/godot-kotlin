@@ -49,6 +49,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_analysis_cross_lookup", "locals")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisaliaslookup":
 		call_deferred("_kotlin_analysis_cross_lookup", "alias")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kasyncnavigation":
+		call_deferred("_async_navigation_gate")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbinarypluslookup":
 		call_deferred("_binary_plus_lookup")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbinaryhyphenlookup":
@@ -7446,6 +7448,89 @@ fun inspect() {
 		" property=", results[2], " constructor=", results[3])
 	editor.text = original
 	editor.tag_saved_version()
+	get_tree().quit(failures)
+
+func _async_navigation_gate() -> void:
+	EditorInterface.get_editor_settings().set_setting("text_editor/appearance/minimap/show_minimap", false)
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var scripts := get_editor_interface().get_script_editor()
+	var path := "res://scripts/debug_store.kt"
+	var target := "res://nav_async/Target.kt"
+	get_editor_interface().edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "asynchronous navigation CodeEdit unavailable")
+	if editor != null:
+		var original := editor.text
+		var disk := FileAccess.get_file_as_string(path)
+		var target_original := FileAccess.get_file_as_string(target)
+		var source := "package test.project\nimport async.boundary.asyncTarget\nfun inspect() = asyncTarget()\n"
+		var case := OS.get_environment("GODOT_KOTLIN_ASYNC_CASE")
+		var gate := OS.get_environment("GODOT_KOTLIN_ASYNC_GATE")
+		var base := get_editor_interface().get_base_control()
+		editor.text = source
+		editor.set_caret_line(0, false)
+		editor.symbol_lookup.emit("asyncTarget", 2, editor.get_line(2).find("asyncTarget") + 1)
+		var ready := await _until_ms(func(): return FileAccess.file_exists(gate + ".ready"), 18000)
+		_check(ready, "real compiler did not reach the answer gate")
+		var expected_text := source
+		if ready:
+			if case == "disk-replace":
+				var replacement := target + ".replacement"
+				var file := FileAccess.open(replacement, FileAccess.WRITE)
+				file.store_string("package async.boundary\n\nfun asyncTarget(): Int = 29\n")
+				file.close()
+				_check(DirAccess.rename_absolute(ProjectSettings.globalize_path(replacement), ProjectSettings.globalize_path(target)) == OK,
+					"could not atomically replace the indexed source")
+			elif case == "buffer-edit":
+				expected_text += "// edited while the answer was pending\n"
+				editor.text = expected_text
+			if case != "expired":
+				var release := FileAccess.open(gate + ".release", FileAccess.WRITE)
+				release.store_string("release")
+				release.close()
+			if case == "late-exit":
+				# Keep only this disposable headless editor busy until the live host exits after its budget.
+				OS.delay_msec(22000)
+			var finished := await _until_ms(func(): return FileAccess.file_exists(gate + ".finished"), 24000)
+			_check(finished, "compiler gate did not exit or observe cancellation")
+			var arrived := await _until_ms(func():
+				var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
+				return dialog != null and dialog.visible
+			, 4000)
+			var selected := false
+			var readonly := true
+			var observed_line := 0
+			var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
+			if dialog != null and dialog.visible:
+				var code := dialog.get_node_or_null("KotlinSourceCode") as CodeEdit
+				readonly = code != null and not code.editable
+				if code != null:
+					observed_line = code.get_caret_line() + 1
+					selected = readonly and dialog.title.ends_with("nav_async/Target.kt") \
+						and code.get_line(code.get_caret_line()) == "fun asyncTarget(): Int = 17"
+				dialog.hide()
+			var unchanged := editor.text == expected_text and editor.get_caret_line() == 0 \
+				and scripts.get_current_script().resource_path == path \
+				and FileAccess.get_file_as_string(path) == disk
+			var expired := FileAccess.get_file_as_string(gate + ".finished") == "cancelled"
+			_check(arrived == (case == "control") and selected == (case == "control") and readonly and unchanged,
+				"a stale answer changed the editor or reached a declaration")
+			_check(expired == (case == "expired"), "source cancellation witness disagreed with the case")
+			print("KOTLIN_ASYNC_NAVIGATION case=", case, " gate_ready=", ready, " selected=", selected,
+				" source_cancelled=", expired, " readonly=", readonly, " unchanged=", unchanged, " line=", observed_line)
+		if case == "disk-replace":
+			var file := FileAccess.open(target, FileAccess.WRITE)
+			file.store_string(target_original)
+			file.close()
+		editor.set_caret_line(0, false)
+		editor.text = original
+		editor.tag_saved_version()
+		_check(scripts.close_file(path) == OK, "could not close asynchronous navigation tab")
+	await _frames(3)
+	print("KOTLIN_ASYNC_NAVIGATION_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 func _binary_plus_lookup() -> void:
