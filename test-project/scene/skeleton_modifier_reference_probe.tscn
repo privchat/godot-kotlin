@@ -1,6 +1,6 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=2 format=3 uid="uid://skelmod3dref"]
 
 [ext_resource type="Script" path="res://scene/skeleton_modifier_reference_probe.gd" id="1"]
 
-[node name="SkeletonModifierReference" type="Node"]
+[node name="SkeletonModifierReference" type="Node" unique_id=1317619917]
 script = ExtResource("1")

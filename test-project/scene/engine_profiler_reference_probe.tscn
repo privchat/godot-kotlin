@@ -1,6 +1,6 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=2 format=3 uid="uid://engprofref"]
 
 [ext_resource type="Script" path="res://scene/engine_profiler_reference_probe.gd" id="1"]
 
-[node name="EngineProfilerReference" type="Node"]
+[node name="EngineProfilerReference" type="Node" unique_id=1448281425]
 script = ExtResource("1")
