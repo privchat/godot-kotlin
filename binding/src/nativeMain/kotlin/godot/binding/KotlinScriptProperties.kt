@@ -470,6 +470,23 @@ private fun nullableVector2PropertyElement(item: Vector2?): PropValue = item?.le
 private fun nullableVector2iPropertyElement(item: Vector2i?): PropValue = item?.let(::Vector2iValue) ?: ObjectValue(0L)
 
 /** Variant elements keep the exact positions of both INT and NIL. */
+/** Convert each present cell once so an oversized value can never wrap into a Variant INT. */
+internal fun nullableULongListForVariant(items: List<ULong?>): List<Long?>? =
+    items.map { item ->
+        item?.let {
+            if (it > Long.MAX_VALUE.toULong()) return null
+            it.toLong()
+        }
+    }
+
+internal fun <K> nullableULongMapForVariant(entries: Map<K, ULong?>): Map<K, Long?>? =
+    entries.mapValues { (_, item) ->
+        item?.let {
+            if (it > Long.MAX_VALUE.toULong()) return null
+            it.toLong()
+        }
+    }
+
 internal fun nullableIntegerArrayValue(items: List<Long?>): ArrayValue =
     ArrayValue(items.map(::nullableIntegerPropertyElement))
 

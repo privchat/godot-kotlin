@@ -1,0 +1,24 @@
+{
+  "passed": true,
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "library_sha256": "ec9d7e194fc35de1ad46149f99ba0759f978393db39b9354300df1ec8b7aaa4a",
+  "shapes": [
+    "List<ULong?>",
+    "Map<String, ULong?>",
+    "Map<Long, ULong?>"
+  ],
+  "value_domain": "NIL or Variant INT in 0..9223372036854775807; full UInt64 is refused",
+  "exact_values": [
+    9007199254740993,
+    9223372036854775807
+  ],
+  "rejected_argument_calls": 9,
+  "rejected_overflow_returns": 3,
+  "generator_overflow_refusals": 2,
+  "save_reload": true,
+  "atomic_property_refusal": true,
+  "nil_cells_and_empty_collections": true,
+  "product_cleanup": "PROBE_CLEANUP scene=nullable_ulong_probe failures=0",
+  "negative_control": "intentional wrong maximum fails with exit 1; restored exit 0",
+  "limits": "No new GUI Inspector precision claim; no full UInt64 representation, nested nullable ULong rows or nullable collection outer value."
+}

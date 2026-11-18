@@ -681,6 +681,11 @@ def validate_scene_output(scene, name, output, *, expected=None, extra_env=None,
                        r"Error calling method from 'callv': 'Node2D\(loadout\.kt\)::kotlin_ulong_list_overflow': Method not found",
                        # Matrix 1.13 — group H hands a GodotSignal parameter a Callable.
                        r"Error calling method from 'callv': 'Node2D\(loadout\.kt\)::kotlin_signal_info': Cannot convert argument 1 from Callable to Signal"],
+        "nullable_ulong_probe": [
+            r"Error calling method from 'callv': 'Resource\(kotlin_nullable_ulong_store\.kt\)::kotlin_values': Cannot convert argument 1 from Array to Array",
+            r"Error calling method from 'callv': 'Resource\(kotlin_nullable_ulong_store\.kt\)::kotlin_(names|indices)': Cannot convert argument 1 from Dictionary to Dictionary",
+            r"Error calling method from 'callv': 'Resource\(kotlin_nullable_ulong_store\.kt\)::kotlin_overflow_(values|names|indices)': Method not found",
+        ],
         "phase1b": [r"Cannot get class 'NativeNode2D'", r"Class 'NativeNode2D' can only be instantiated by editor", r"Class type: 'NativeNode2D' is not instantiable"],
         "phase1c": [r"A script language with extension 'kt' is already registered"],
         "phase1f": [r"No loader found for resource: res://scripts/player\.kt", r"Error loading resource: 'res://scripts/player\.kt'"],
@@ -1358,11 +1363,11 @@ class WrongChildrenName : AnimationNode() {
      "    private fun key(): String = \"runtime\"\n"
      "}\n",
      "needs a plain string key followed by"),
-    ("primitive-collection-export-nullable-element",
+    ("nullable-ulong-list-default-overflow",
      "class TmpPrimitiveCollectionExportNullableElement : GodotScript() {\n"
-     "    @Export var values: List<ULong?> = listOf()\n"
+     "    @Export var values: List<ULong?> = listOf(null, 9223372036854775808uL)\n"
      "}\n",
-     "only a container of a Node or Resource class may declare nullable elements"),
+     "must be ULong literal in range"),
     ("nullable-int-collection-default-overflow",
      "class TmpNullableIntCollectionDefaultOverflow : GodotScript() {\n"
      "    @Export var values: List<Int?> = listOf(null, 2147483648)\n"
@@ -2265,12 +2270,12 @@ class WrongChildrenName : AnimationNode() {
      "}\n",
      "a container of the script class `TmpPlainItem` is exportable only when",
      [("tmp_plain_item.kt", "class TmpPlainItem : godot.api.Resource()\n")]),
-    # Nullable ULong values remain outside the property codec.
-    ("export-value-container-nullable",
+    # Nullable ULong values are bounded by the signed Variant INT representation.
+    ("nullable-ulong-map-default-overflow",
      "class TmpExportValueContainerNullable : Node2D() {\n"
-     "    @Export var counts: Map<Long, ULong?> = mapOf()\n"
+     "    @Export var counts: Map<Long, ULong?> = mapOf(0L to null, 1L to 18446744073709551615uL)\n"
      "}\n",
-     "only a container of a Node or Resource class may declare nullable elements"),
+     "must be ULong literal in range"),
     ("export-node-container-on-object",
      "import godot.api.CharacterBody2D\n"
      "class TmpExportNodeContainerOnObject : GodotScript() {\n"
@@ -9667,6 +9672,7 @@ PROBES = {
     # callers (ResourceLoader.load/exists/…, ResourceSaver.save/set_uid, TranslationServer.translate/Object.tr).
     "resource_virtuals_probe": "RESOURCE_VIRTUALS_RESULT failures=0",
     "mixer_post_process_probe": "MIXER_POST_PROCESS_RESULT failures=0",
+    "nullable_ulong_probe": "NULLABLE_ULONG_RESULT failures=0",
     # P5-344 (matrix 1.15): the custom Mesh/Texture2D virtuals no probe had answered — `_get_aabb`,
     # `_surface_get_array_len`/`_array_index_len`/`_format`/`_primitive_type`/`_arrays`, `_surface_set_material`/
     # `_surface_get_material`, `_get_blend_shape_name` and `_draw_rect_region` — each driven by an engine caller of its
@@ -9961,6 +9967,7 @@ RELEASE_ERROR_LINES = {
     # query APIs, translation fallback), so neither variant prints an engine ERROR line — measured 0, not assumed.
     "resource_virtuals_probe": 0,
     "mixer_post_process_probe": 0,
+    "nullable_ulong_probe": 12,
     # Required virtuals deliberately omitted by the renamed fixtures.
     "mesh_texture_virtuals_probe": 6,
     # P5-345: written to stay silent. Where the virtual answers, `GDVIRTUAL_CALL` returns before `_*__internal` runs, so
@@ -11606,6 +11613,7 @@ def main():
         # P5-306 (matrix 1.15): resource & translation virtuals through ResourceLoader/ResourceSaver/TranslationServer.
         run_scene("resource_virtuals_probe", "resource-virtuals-probe", expected="RESOURCE_VIRTUALS_RESULT failures=0", error_lines=0)
         run_scene("mixer_post_process_probe", "mixer-post-process-probe", expected="MIXER_POST_PROCESS_RESULT failures=0", error_lines=0)
+        run_scene("nullable_ulong_probe", "nullable-ulong-probe", expected="NULLABLE_ULONG_RESULT failures=0", error_lines=12)
         # P5-344 (matrix 1.15): custom Mesh/Texture2D virtuals through get_aabb/get_faces/generate_triangle_mesh/
         # create_trimesh_shape/surface_*_material/MeshInstance3D/ImporterMesh.from_mesh/CanvasItem draw/TextureRect.
         run_scene("mesh_texture_virtuals_probe", "mesh-texture-virtuals-probe", expected="MESH_TEXTURE_VIRTUALS_RESULT failures=0", error_lines=6)
@@ -11805,12 +11813,15 @@ def main():
             protocols = suites.submit(editor_suite, "parity/editor_vcs_protocols.py", "editor-vcs-protocols", 900,
                                       "--evidence", str(LOGS / "editor-vcs-protocols.json"))
             overlay = suites.submit(editor_suite, "parity/editor_overlay_bounds.py", "editor-overlay-bounds", 240)
+            binary_plus = suites.submit(editor_suite, "parity/editor_binary_plus.py", "editor-binary-plus", 360)
             print(completion.result().strip())
             vcs.result()
             print("editor-vcs: headless repository and file transport checks passed")
             print(advanced.result().rstrip().splitlines()[-1])
             print(protocols.result().rstrip().splitlines()[-1])
             print(overlay.result().rstrip().splitlines()[-1])
+            binary_plus.result()
+            print("editor-binary-plus: read-only source coordinates and attachment refusals passed")
         # P1-12: the add → rename → delete regression, last because it rebuilds three times and restores the set.
         verify_path_lifecycle()
         if not args.headless:

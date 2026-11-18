@@ -1,0 +1,64 @@
+{
+  "headless": true,
+  "passed": true,
+  "records": [
+    {
+      "case": "baseline",
+      "passed": true,
+      "log": "editor-binary-plus-baseline.log",
+      "witnesses": [
+        "KOTLIN_BINARY_PLUS symbol=FormatAlias selected=false expected=false readonly=true unchanged=true source= line=0"
+      ],
+      "klib_sha256": "3431fb95f5536b6463567de7e12b1a72c570300b21271e84e6b3a3d69cd381e3",
+      "sources_sha256": "069964c2afc4604da08f0f1aa8fb372399a199d19bb39e42406ebce370508250",
+      "log_sha256": "a5c0b8e7beda192df8c778e0a8377f1b9ba380dee73c34a17fb1435fc0a14479",
+      "plugin_sha256": "3628119ecf244ccd6f0fb85e91e0768cbee039230df66288469928c8f19dbab4",
+      "host_sha256": "51d851fcb0699a5f11dd6e02fcdf5262d62d529a9f0184848f82fb13869a6321"
+    },
+    {
+      "case": "matching",
+      "passed": true,
+      "log": "editor-binary-plus-matching.log",
+      "witnesses": [
+        "KOTLIN_BINARY_PLUS symbol=FormatAlias selected=true expected=true readonly=true unchanged=true source=library/plus/attached/Plus.kt line=3",
+        "KOTLIN_BINARY_PLUS symbol=CountAlias selected=true expected=true readonly=true unchanged=true source=library/plus/attached/Plus.kt line=4",
+        "KOTLIN_BINARY_PLUS symbol=ModelAlias selected=true expected=true readonly=true unchanged=true source=library/plus/attached/Plus.kt line=5"
+      ],
+      "klib_sha256": "3431fb95f5536b6463567de7e12b1a72c570300b21271e84e6b3a3d69cd381e3",
+      "sources_sha256": "18559f4ef94e1967828b02c1f82672d0aa56b3673434d623325d0908448f3739",
+      "log_sha256": "b8523f95dd342f0a8e1dc3bbdb52b9a3a94ee098997779435772e77f7c917469",
+      "plugin_sha256": "abb366bf2f2f4bf3c4a768921aad1cef5a5591bc1724d0bdd7979f3df92c9eb7",
+      "host_sha256": "a16a132bbc5228b01beca17310ff8932a1fd8dbefb6ea73729affbaaab2d9665"
+    },
+    {
+      "case": "wrong-name",
+      "passed": true,
+      "log": "editor-binary-plus-wrong-name.log",
+      "witnesses": [
+        "KOTLIN_BINARY_PLUS symbol=FormatAlias selected=false expected=false readonly=true unchanged=true source= line=0"
+      ],
+      "klib_sha256": "3431fb95f5536b6463567de7e12b1a72c570300b21271e84e6b3a3d69cd381e3",
+      "sources_sha256": "9d3cd55076afd6c9345339eeb1c1d4b701d5e2c3b6beb0e29bfd8ad0e0385a6d",
+      "log_sha256": "8c677c47512ec8d9314f2d0ce25bb28ae85ead0dd5d973205a5323f5c950e86c",
+      "plugin_sha256": "abb366bf2f2f4bf3c4a768921aad1cef5a5591bc1724d0bdd7979f3df92c9eb7",
+      "host_sha256": "a16a132bbc5228b01beca17310ff8932a1fd8dbefb6ea73729affbaaab2d9665"
+    },
+    {
+      "case": "ambiguous-entry",
+      "passed": true,
+      "log": "editor-binary-plus-ambiguous-entry.log",
+      "witnesses": [
+        "KOTLIN_BINARY_PLUS symbol=FormatAlias selected=false expected=false readonly=true unchanged=true source= line=0"
+      ],
+      "klib_sha256": "3431fb95f5536b6463567de7e12b1a72c570300b21271e84e6b3a3d69cd381e3",
+      "sources_sha256": "aa5af74b28efb915722e995394fd0da45155ef23489ec0d33e92cc9267754733",
+      "log_sha256": "2a76ce3f490e0bb57e78a449094150ccaf2e7a26b7964c3308e0734a80ed3b96",
+      "plugin_sha256": "abb366bf2f2f4bf3c4a768921aad1cef5a5591bc1724d0bdd7979f3df92c9eb7",
+      "host_sha256": "a16a132bbc5228b01beca17310ff8932a1fd8dbefb6ea73729affbaaab2d9665"
+    }
+  ],
+  "failures": [],
+  "source_unchanged": true,
+  "engine_version": "4.8.beta3.official.c51ff06e8",
+  "native_library_sha256": "19a029cf9557ca75e4d0d8d8b8fefc5b334e063dfe30eaf2ccf67f339447ef79"
+}

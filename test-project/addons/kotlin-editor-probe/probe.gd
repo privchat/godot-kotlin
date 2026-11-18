@@ -49,6 +49,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_analysis_cross_lookup", "locals")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisaliaslookup":
 		call_deferred("_kotlin_analysis_cross_lookup", "alias")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbinarypluslookup":
+		call_deferred("_binary_plus_lookup")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbinaryhyphenlookup":
 		call_deferred("_p5290_binary_hyphen_lookup")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisvarargstringarraylookup":
@@ -7430,6 +7432,64 @@ fun inspect() {
 		" property=", results[2], " constructor=", results[3])
 	editor.text = original
 	editor.tag_saved_version()
+	get_tree().quit(failures)
+
+func _binary_plus_lookup() -> void:
+	EditorInterface.get_editor_settings().set_setting("text_editor/appearance/minimap/show_minimap", false)
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var scripts := get_editor_interface().get_script_editor()
+	var path := "res://scripts/debug_store.kt"
+	get_editor_interface().edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "plus library CodeEdit unavailable")
+	if editor != null:
+		var original := editor.text
+		var disk := FileAccess.get_file_as_string(path)
+		var source := "package test.project\nimport plus.probe.`format+label` as FormatAlias\nimport plus.probe.`item+count` as CountAlias\nimport plus.probe.`Plus+Model` as ModelAlias\nfun inspect() {\n    val named = \"sample\".FormatAlias(7)\n    val count = \"sample\".CountAlias\n    val model = ModelAlias(\"sample\")\n}\n"
+		editor.text = source
+		var positive := OS.get_environment("GODOT_KOTLIN_BINARY_PLUS_EXPECT") == "selected"
+		var base := get_editor_interface().get_base_control()
+		var anchors := ["fun String.`format+label`", "val String.`item+count`", "data class `Plus+Model`"]
+		var symbols := ["FormatAlias", "CountAlias", "ModelAlias"]
+		var results := []
+		for index in (3 if positive else 1):
+			var symbol: String = symbols[index]
+			var row := 5 + index
+			editor.set_caret_line(0, false)
+			editor.symbol_lookup.emit(symbol, row, editor.get_line(row).find(symbol) + 1)
+			var arrived := await _until_ms(func():
+				var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
+				return dialog != null and dialog.visible
+			, 21000)
+			var selected := false
+			var readonly := true
+			var observed_line := 0
+			var observed_source := ""
+			var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
+			if dialog != null and dialog.visible:
+				var code := dialog.get_node_or_null("KotlinSourceCode") as CodeEdit
+				readonly = code != null and not code.editable
+				if code != null:
+					observed_line = code.get_caret_line() + 1
+					observed_source = dialog.title
+				selected = readonly and dialog.title == "library/plus/attached/Plus.kt" \
+					and code.get_line(code.get_caret_line()).begins_with(anchors[index])
+				dialog.hide()
+			var unchanged := editor.text == source and editor.get_caret_line() == 0 \
+				and FileAccess.get_file_as_string(path) == disk
+			_check(arrived == positive and selected == positive and readonly and unchanged, "plus name selected an incorrect source attachment")
+			results.append(selected)
+			print("KOTLIN_BINARY_PLUS symbol=", symbol, " selected=", selected, " expected=", positive,
+				" readonly=", readonly, " unchanged=", unchanged, " source=", observed_source, " line=", observed_line)
+		editor.set_caret_line(0, false)
+		editor.text = original
+		editor.tag_saved_version()
+		_check(scripts.close_file(path) == OK, "could not close plus-name probe tab")
+	await _frames(3)
+	print("KOTLIN_BINARY_PLUS_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 func _p5233_attached_library_lookup(editor: CodeEdit) -> bool:

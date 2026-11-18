@@ -22,6 +22,8 @@
 ### 官方 beta3 的编辑器、调试、动画与 VCS 专项
 
 - **CodeEdit 导航边界**。实际点击跳转在 0、16 个实参时走 Analysis API，17 个实参时走 FIR 回退，三者都定位到声明。8 个未保存标签页和合计 256000 字符的项目可以定位到未保存声明。9 个标签页、256001 字符和保留标记输入明确拒绝，缓冲区、光标和磁盘源码保持原样。[实参证据](../logs/development/editor-arity-bounds.json) · [缓冲区证据](../logs/development/editor-overlay-bounds.json)
+- **KLIB 反引号源码跳转**。实际 CodeEdit 可将带加号的函数、属性和构造器定位到匹配附件的只读预览。等长改名和重复 ZIP 条目拒绝定位。[实跑证据](../logs/development/editor-binary-plus.json)
+- **可空无符号容器**。`List<ULong?>`、`Map<String, ULong?>` 和 `Map<Long, ULong?>` 在 Variant 有符号 INT 范围内精确往返，空槽以 NIL 保存。实测拒绝负数、错型和超范围返回，核对默认值、替换、置空和资源保存重载。[边界证据](../logs/development/nullable-ulong-result.json)
 - **lazy 调试**。支持 `kotlin.lazy(initializer = { … })` 和 `kotlin.lazy(mode) { … }`。真实断点和 ScriptBacktrace 可区分冷值与已缓存值。实测卸载、换挂、宿主销毁和构造失败后的捕获对象回收。[场景证据](../logs/development/lazy-debug-probe.log) · [断点证据](../logs/development/lazy-debug-break.log)
 - **跨行 try 语句**。真实断点覆盖调用参数、初始化器、Elvis、`&&`、`||` 中的 `try/catch/finally`。七次停点保持源码顺序，短路分支无停点，计算和副作用与未插桩的形状一致。[专项证据](../logs/development/beta3-next-parity/README.md)
 - **混合语言调用栈**。在同一个官方 .NET 进程中往返 GDScript、Kotlin 与 C#，引擎给出各语言各自的帧顺序及坐标，Kotlin 两帧分别返回各自局部值，调用返回后释放。官方 ScriptBacktrace 的 C# 用户帧不提供局部变量。[专项证据](../logs/development/beta3-next-parity/README.md)

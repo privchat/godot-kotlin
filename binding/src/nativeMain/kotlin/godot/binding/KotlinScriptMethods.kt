@@ -1913,6 +1913,19 @@ internal class ScriptCallFrame(
         returnLongMap(value.mapValues { it.value.toLong() })
     }
 
+    // NIL retains an absent cell; a present UInt64 outside signed Variant INT refuses the whole result.
+    fun returnNullableULongList(value: List<ULong?>) {
+        returnNullableLongList(nullableULongListForVariant(value) ?: return refuseUnsignedReturn())
+    }
+
+    fun returnNullableULongMap(value: Map<String, ULong?>) {
+        returnNullableLongMap(nullableULongMapForVariant(value) ?: return refuseUnsignedReturn())
+    }
+
+    fun returnIntKeyNullableULongMap(value: Map<Long, ULong?>) {
+        returnIntKeyNullableLongMap(nullableULongMapForVariant(value) ?: return refuseUnsignedReturn())
+    }
+
     private fun refuseUnsignedReturn() {
         variantWriteNil(rReturn)
         rError?.pointed?.error = GDEXTENSION_CALL_ERROR_INVALID_METHOD

@@ -178,7 +178,7 @@ class EngineType(
 )
 
 val signedNarrowTypes = setOf("Int", "Short", "Byte")
-val nullableNarrowTypes = signedNarrowTypes + setOf("UByte", "UShort", "UInt")
+val nullableNarrowTypes = signedNarrowTypes + setOf("UByte", "UShort", "UInt", "ULong")
 
 val engineTypes = mapOf(
     // P2-1 — the engine's small value structs. Each is a plain Kotlin value that crosses as a copy through the one
@@ -477,11 +477,11 @@ val engineTypes = mapOf(
     val map = narrowNullableIntegerValues("values", type, dictionary = true)
     listOf(
         "List<$type?>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null,
-            "nullableLongListArg(%i)?.let { values -> $list }", "returnNullableLongList", true),
+            "nullableLongListArg(%i)?.let { values -> $list }", if (type == "ULong") "returnNullableULongList" else "returnNullableLongList", true),
         "Map<String, $type?>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null,
-            "nullableLongMapArg(%i)?.let { values -> $map }", "returnNullableLongMap", true),
+            "nullableLongMapArg(%i)?.let { values -> $map }", if (type == "ULong") "returnNullableULongMap" else "returnNullableLongMap", true),
         "Map<Long, $type?>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null,
-            "intKeyNullableLongMapArg(%i)?.let { values -> $map }", "returnIntKeyNullableLongMap", true),
+            "intKeyNullableLongMapArg(%i)?.let { values -> $map }", if (type == "ULong") "returnIntKeyNullableULongMap" else "returnIntKeyNullableLongMap", true),
     )
 }
 
@@ -953,6 +953,7 @@ fun methodBoundaryWriteValue(type: String?, value: String): String {
     if (type == null) return value
     engineEnumRowShape(type)?.let { return it.encode(value) }
     return when {
+        containerElementType(type) == "ULong?" -> value
         type.startsWith("List<") && nullableNarrowIntegerElement(containerElementType(type)) != null -> "$value.map { it?.toLong() }"
         type.startsWith("Map<") && nullableNarrowIntegerElement(containerElementType(type)) != null -> "$value.mapValues { it.value?.toLong() }"
         type in scriptEngineEnums -> "$value.value"
@@ -7534,6 +7535,12 @@ fun exportReadExpression(property: ParsedProperty, engine: EngineType, field: St
             hasIntegerDictionaryKeys(property.type) -> "IntKey${nullableScalar}DictionaryValue($field)"
             else -> "nullableString${nullableScalar}DictionaryValue($field)"
         }
+        element == "ULong?" -> when {
+            property.type.startsWith("List<") -> "nullableULongListForVariant($field)?.let(::nullableIntegerArrayValue)"
+            hasIntegerDictionaryKeys(property.type) ->
+                "nullableULongMapForVariant($field)?.let { IntKeyIntegerDictionaryValue(it, nullableValues = true) }"
+            else -> "nullableULongMapForVariant($field)?.let(::nullableStringIntegerDictionaryValue)"
+        }
         isNullableIntegerList(property.type) ->
             "nullableIntegerArrayValue(${when {
                 element == "Long?" -> field
@@ -7877,6 +7884,10 @@ fun seedLiteral(property: ParsedProperty): String = when {
  * compromise: it is the same reason GDScript's `@export var x: Node2D` reverts to `null`.
  */
 fun exportDefaultExpression(property: ParsedProperty, engine: EngineType, shape: ExportShape): String {
+    if (containerElementType(property.type) == "ULong?") {
+        val encoded = exportReadExpression(property, engine, "defaultValues")
+        return "run { val defaultValues: ${property.type} = ${property.literal}; requireNotNull($encoded) }"
+    }
     val enumRows = engineEnumRowShape(property.type)
     if (enumRows != null) {
         val map = enumRows.keyType != null
