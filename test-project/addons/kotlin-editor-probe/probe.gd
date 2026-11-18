@@ -7548,6 +7548,23 @@ func _async_navigation_gate() -> void:
 		editor.symbol_lookup.emit("asyncTarget", 2, editor.get_line(2).find("asyncTarget") + 1)
 		var ready := await _until_ms(func(): return FileAccess.file_exists(gate + ".ready"), 18000)
 		_check(ready, "real compiler did not reach the answer gate")
+		if case == "shutdown":
+			# Keep the tab active, restoring the saved buffer so shutdown does not open a save dialog.
+			_check(scripts.get_current_editor().get_base_editor() == editor and editor.text == source,
+				"the pending request no longer belongs to the active unsaved tab")
+			editor.text = original
+			editor.tag_saved_version()
+			var editor_node: Node = base
+			while editor_node != null and not editor_node.is_class("EditorNode"):
+				editor_node = editor_node.get_parent()
+			_check(editor_node != null, "could not find the editor's close entry point")
+			print("KOTLIN_ASYNC_NAVIGATION_SHUTDOWN pending=", ready)
+			print("KOTLIN_ASYNC_NAVIGATION_RESULT failures=", failures)
+			if editor_node != null and failures == 0:
+				editor_node.notification.call_deferred(NOTIFICATION_WM_CLOSE_REQUEST)
+			else:
+				get_tree().quit(failures)
+			return
 		var expected_text := source
 		var expected_path := path
 		var switched_buffer: CodeEdit

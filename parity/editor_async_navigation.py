@@ -7,10 +7,11 @@ import os
 from pathlib import Path
 import subprocess
 import tempfile
+import time
 
 import editor_tooling as probe
 
-CASES = ("control", "disk-replace", "buffer-edit", "switch-tab", "close-tab", "expired", "late-exit")
+CASES = ("control", "disk-replace", "buffer-edit", "switch-tab", "close-tab", "shutdown", "expired", "late-exit")
 GATE = '''#!/usr/bin/env python3
 import hashlib,json,os,subprocess,sys,time
 from pathlib import Path
@@ -18,9 +19,15 @@ source,response=map(Path,sys.argv[1:3])
 gate=Path(os.environ["GODOT_KOTLIN_ASYNC_GATE"])
 code=subprocess.call([os.environ["GODOT_KOTLIN_ASYNC_REAL_HOST"],*sys.argv[1:]])
 answer=response.read_bytes() if response.is_file() else b""
-Path(str(gate)+".ready").write_text(json.dumps({"exit":code,"answer_bytes":len(answer),"sha256":hashlib.sha256(answer).hexdigest(),"has_source":b"SOURCE\\t" in answer}))
+shutdown=os.environ.get("GODOT_KOTLIN_ASYNC_CASE")=="shutdown"
+ready=time.monotonic()
+Path(str(gate)+".ready").write_text(json.dumps({"exit":code,"answer_bytes":len(answer),"sha256":hashlib.sha256(answer).hexdigest(),"has_source":b"SOURCE\\t" in answer,"request_dir":str(source.parent)}))
 while source.is_file() and not Path(str(gate)+".release").exists():
+    if shutdown and time.monotonic()-ready>25:
+        break
     time.sleep(.02)
+if shutdown:
+    Path(str(gate)+".elapsed").write_text(str(time.monotonic()-ready))
 if os.environ.get("GODOT_KOTLIN_ASYNC_CASE")=="late-exit":
     time.sleep(21)
 Path(str(gate)+".finished").write_text("released" if source.is_file() else "cancelled")
@@ -44,6 +51,8 @@ def main():
             project = scratch / "project"
             project.mkdir()
             probe.prepare_analysis_project(project)
+            saved = project / "scripts/debug_store.kt"
+            saved_hash = hashlib.sha256(saved.read_bytes()).hexdigest()
             indexed = project / "nav_async/Target.kt"
             indexed.parent.mkdir()
             indexed.write_text("package async.boundary\nfun asyncTarget(): Int = 17\n")
@@ -65,19 +74,38 @@ def main():
                                     env=env, timeout=90)
             output = result.stdout + result.stderr
             answer = json.loads(Path(str(gate) + ".ready").read_text()) if Path(str(gate) + ".ready").exists() else {}
+            request_dir = answer.pop("request_dir", None)
             restored = indexed.is_file() and hashlib.sha256(indexed.read_bytes()).hexdigest() == source_hash
+            shutdown = None
+            if case == "shutdown":
+                finished = Path(str(gate) + ".finished")
+                elapsed = Path(str(gate) + ".elapsed")
+                deadline = time.monotonic() + 2
+                while not finished.exists() and time.monotonic() < deadline:
+                    time.sleep(.02)
+                shutdown = {
+                    "host_observed_cancellation": finished.exists() and finished.read_text() == "cancelled",
+                    "request_directory_removed": request_dir is not None and not Path(request_dir).exists(),
+                    "saved_buffer_unchanged": saved.is_file() and saved_hash == hashlib.sha256(saved.read_bytes()).hexdigest(),
+                    "cancel_seconds": float(elapsed.read_text()) if elapsed.exists() else None,
+                }
         log = args.log_dir / f"editor-async-navigation-{case}.log"
         log.write_text(output + f"\n[exit {result.returncode}]\n")
         unexpected = [line for line in output.splitlines() if "ERROR:" in line or "leaked at exit" in line
                       or "Leaked instance" in line or ("[godot-kotlin] save " in line and not line.endswith(" result=0"))]
         passed = (result.returncode == 0 and "KOTLIN_ASYNC_NAVIGATION_RESULT failures=0" in output
                   and not unexpected and answer.get("exit") == 0 and answer.get("has_source") and restored)
+        if shutdown is not None:
+            passed = passed and shutdown["host_observed_cancellation"] and shutdown["request_directory_removed"] \
+                and shutdown["saved_buffer_unchanged"] and shutdown["cancel_seconds"] is not None \
+                and shutdown["cancel_seconds"] < 4 and "KOTLIN_ASYNC_NAVIGATION_SHUTDOWN pending=true" in output
         if not passed:
             failures.append(case)
         records.append({"case": case, "passed": passed, "log": log.name, "compiler_answer": answer,
                         "indexed_source_restored": restored,
+                        **({"shutdown": shutdown} if shutdown is not None else {}),
                         "sha256": hashlib.sha256(log.read_bytes()).hexdigest(),
-                        "witness": [line for line in output.splitlines() if line.startswith(("KOTLIN_ASYNC_NAVIGATION case=", "KOTLIN_ASYNC_NAVIGATION_REOPEN "))]})
+                        "witness": [line for line in output.splitlines() if line.startswith(("KOTLIN_ASYNC_NAVIGATION case=", "KOTLIN_ASYNC_NAVIGATION_REOPEN ", "KOTLIN_ASYNC_NAVIGATION_SHUTDOWN "))]})
         print(f"ASYNC_NAVIGATION case={case} passed={bool(passed)}", flush=True)
     (args.log_dir / "editor-async-navigation.json").write_text(json.dumps({"passed": not failures,
         "headless": True, "records": records, "failures": failures,
