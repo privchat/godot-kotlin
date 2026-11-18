@@ -291,6 +291,11 @@ private fun gitStatusFiles(instance: GDExtensionClassInstancePtr?, args: CPointe
         }
     }
     for ((path, change) in gitlinks) rows.add(statusFile(path, change, 1L))
+    if (hasWriteGrant(project)) {
+        for ((path, oid) in indexedGitlinks(project)) {
+            if (checkedOutGitlinkHead(project, path, oid) != null) rows.add(statusFile(path, 1L, 2L))
+        }
+    }
     untrackedPaths(project, selected).forEach { rows.add(statusFile(it, 1L, 2L)) }
     if (fillDictionaryArray(result, rows) != rows.size) report("KotlinGitStatus could not return the status rows")
 }
@@ -410,8 +415,9 @@ private fun runGit(
     pinRepository: Boolean = true,
     transport: GitTransport? = null,
     temporaryIndex: String? = null,
+    gitDirectory: String = "$project/.git",
 ): String? = runGitResult(project, *query, pinRepository = pinRepository, transport = transport,
-    temporaryIndex = temporaryIndex)?.takeIf { it.code == 0L }?.output
+    temporaryIndex = temporaryIndex, gitDirectory = gitDirectory)?.takeIf { it.code == 0L }?.output
 
 private data class GitResult(val code: Long, val output: String)
 
@@ -423,13 +429,14 @@ private fun runGitResult(
     transport: GitTransport? = null,
     temporaryIndex: String? = null,
     captureFile: String? = null,
+    gitDirectory: String = "$project/.git",
 ): GitResult? = memScoped {
     val os = Gd.globalGetSingleton?.invoke(cachedStringName("OS").address) ?: return null
     val bind = Gd.getMethodBind?.invoke(cachedStringName("OS").address, cachedStringName("execute").address, 1488299882L)
         ?: return null
     val execute = Gd.methodBindCall ?: return null
     val scope = listOf("-C", project) + if (pinRepository) {
-        listOf("--git-dir=$project/.git", "--work-tree=$project")
+        listOf("--git-dir=$gitDirectory", "--work-tree=$project")
     } else emptyList()
     val argv = listOf(
         "-i", "PATH=/usr/bin:/bin", "LC_ALL=C", "GIT_CONFIG_NOSYSTEM=1", "GIT_CONFIG_GLOBAL=/dev/null",
@@ -540,8 +547,10 @@ private fun gitFileDiff(instance: GDExtensionClassInstancePtr?, args: CPointer<G
                 else listOf("--ignore-submodules=all")
             val query = (listOf("diff") + areaFlags + patchFlags + listOf("--", id)).toTypedArray()
             val patch = gitRead(instance, *query) ?: return
-            if (area == 2L && patch.isEmpty() && hasUntrackedPreviewGrant(project))
-                untrackedFileDiff(project, id) else gitPatch(patch, commitHistory = false)
+            if (area == 2L && patch.isEmpty()) {
+                worktreeGitlinkDiff(project, id)
+                    ?: if (hasUntrackedPreviewGrant(project)) untrackedFileDiff(project, id) else emptyList()
+            } else gitPatch(patch, commitHistory = false)
         }
         else -> return
     }
@@ -839,8 +848,15 @@ private fun gitStage(instance: GDExtensionClassInstancePtr?, args: CPointer<GDEx
     val path = stringFromSlot(args?.get(0)) ?: return
     gitWrite(instance, "stage") { project ->
         if (!isProjectPath(path)) return@gitWrite false
-        if (isBlob(project, ":0:$path")) runGit(project, "add", "--update", "--", path) != null
-        else stageUntrackedFile(project, path)
+        val gitlink = indexedGitlink(project, path)
+        when {
+            gitlink != null -> {
+                val head = checkedOutGitlinkHead(project, path, gitlink) ?: return@gitWrite false
+                writeGitlinkIndex(project, path, head)
+            }
+            isBlob(project, ":0:$path") -> runGit(project, "add", "--update", "--", path) != null
+            else -> stageUntrackedFile(project, path)
+        }
     }
 }
 
@@ -916,7 +932,7 @@ private fun unstageGitlink(project: String, path: String, target: String): Boole
     return if (headOid.isEmpty()) {
         runGit(project, "update-index", "--force-remove", "--", path) != null
     } else {
-        runGit(project, "update-index", "--add", "--cacheinfo", "160000,$headOid,$path") != null
+        writeGitlinkIndex(project, path, headOid)
     }
 }
 
@@ -929,6 +945,70 @@ private fun exactGitlinkOid(output: String, path: String, inIndex: Boolean): Str
     return if (inIndex && fields[2] == "0") fields[1].takeIf(gitOid::matches)
         else if (!inIndex && fields[1] == "commit") fields[2].takeIf(gitOid::matches)
         else null
+}
+
+private fun writeGitlinkIndex(project: String, path: String, oid: String): Boolean =
+    runGit(project, "update-index", "--add", "--cacheinfo", "160000,$oid,$path") != null
+
+private fun indexedGitlink(project: String, path: String): String? =
+    runGit(project, "ls-files", "--stage", "--", path)
+        ?.let { exactGitlinkOid(it, path, inIndex = true) }?.takeIf { it.isNotEmpty() }
+
+private fun indexedGitlinks(project: String): Map<String, String> {
+    val staged = runGit(project, "ls-files", "--stage") ?: return emptyMap()
+    val entries = mutableMapOf<String, String>()
+    for (row in staged.lineSequence()) {
+        if (!row.startsWith("160000 ")) continue
+        val path = decodeGitPath(row.substringAfter('\t', ""))?.takeIf(::isProjectPath) ?: continue
+        val oid = exactGitlinkOid(row, path, inIndex = true) ?: continue
+        entries[path] = oid
+    }
+    return entries
+}
+
+private fun checkedOutGitlinkHead(project: String, path: String, indexed: String): String? {
+    val checkout = "$project/$path"
+    if (!isCanonical(checkout) || !DirAccess.dirExistsAbsolute(checkout)) return null
+    val admin = gitlinkAdminDirectory(project, checkout) ?: return null
+    if (!isCanonical(admin) || !DirAccess.dirExistsAbsolute(admin) ||
+        !missingGitPath("$admin/commondir") || !missingGitPath("$admin/objects/info/alternates")) return null
+    val head = runGit(checkout, "rev-parse", "--verify", "HEAD^{commit}", gitDirectory = admin)?.removeSuffix("\n")
+        ?: return null
+    return head.takeIf { it != indexed && it.length == indexed.length && gitOid.matches(it) }
+}
+
+private fun gitlinkAdminDirectory(project: String, checkout: String): String? = memScoped {
+    val marker = "$checkout/.git"
+    val info = alloc<stat>()
+    if (lstat(marker, info.ptr) != 0) return null
+    when (info.st_mode.toInt() and S_IFMT) {
+        S_IFDIR -> marker
+        S_IFREG -> {
+            if (info.st_size !in 1..4096) return null
+            val record = FileAccess.getFileAsString(marker).removeSuffix("\n")
+            if (!record.startsWith("gitdir: ") || record.contains('\n') || record.contains('\r')) return null
+            val value = record.removePrefix("gitdir: ")
+            if (value.isEmpty() || '\u0000' in value) return null
+            val path = if (value.startsWith('/')) value else "$checkout/$value"
+            val resolved = realpath(path, allocArray<ByteVar>(PATH_MAX))?.toKString() ?: return null
+            resolved.takeIf { it.startsWith("$project/.git/modules/") }
+        }
+        else -> null
+    }
+}
+
+private fun missingGitPath(path: String): Boolean = memScoped {
+    lstat(path, alloc<stat>().ptr) != 0 && errno == ENOENT
+}
+
+private fun worktreeGitlinkDiff(project: String, path: String): List<CValue>? {
+    if (!hasWriteGrant(project)) return null
+    val old = indexedGitlink(project, path) ?: return null
+    val head = checkedOutGitlinkHead(project, path, old) ?: return null
+    val hunks = gitBufferDiff("Subproject commit $old\n", "Subproject commit $head\n") ?: return null
+    return listOf(CValue.Entries(listOf(
+        "old_file" to CValue.Text(path), "new_file" to CValue.Text(path), "diff_hunks" to vcsRows(hunks),
+    )))
 }
 
 /** Rewriting the work tree discards unsaved edits, so the write grant alone does not open it. */

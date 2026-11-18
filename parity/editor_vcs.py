@@ -1174,6 +1174,124 @@ def verify_gitlink_unstage(engine, scratch, extension_dir,
     return results
 
 
+GITLINK_STAGE_PROBE = r'''@tool
+extends EditorPlugin
+
+func _enter_tree() -> void:
+    _run.call_deferred()
+
+func _stage_row(path: String) -> Array:
+    for tree in EditorInterface.get_base_control().find_children("*", "Tree", true, false):
+        if tree.get_root() == null:
+            continue
+        for item in tree.get_root().get_children():
+            if item.has_meta(&"file_path") and item.get_meta(&"file_path") == path:
+                return [tree, item]
+    return []
+
+func _shows_pointer_patch(tree, item, old: String, head: String) -> bool:
+    item.select(0)
+    tree.item_selected.emit()
+    for label in EditorInterface.get_base_control().find_children("*", "RichTextLabel", true, false):
+        var text: String = label.get_parsed_text()
+        if ("Subproject commit " + old) in text and ("Subproject commit " + head) in text:
+            return true
+    return false
+
+func _run() -> void:
+    for frame in 5:
+        await get_tree().process_frame
+    var plan: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://gitlink-stage.json"))
+    var entry := _stage_row(plan.path)
+    var visible := not entry.is_empty()
+    var preview := visible and _shows_pointer_patch(entry[0], entry[1], plan.old, plan.head)
+    if visible:
+        entry[1].select(0)
+        entry[0].item_activated.emit()
+    for frame in 2:
+        await get_tree().process_frame
+    print("VCS_GITLINK_STAGE visible=", visible, " preview=", preview, " requested=", visible)
+    get_tree().quit(int(visible != plan.visible or preview != plan.visible))
+'''
+
+
+def verify_gitlink_stage(engine, scratch, extension_dir,
+                         *, cases=("embedded", "managed", "dirty-only", "no-grant", "index-lock", "outside-admin")):
+    results = {}
+    author = ("-c", "user.name=Parity Probe", "-c", "user.email=parity@example.invalid")
+    for case in cases:
+        project = scratch / f"gitlink-stage-{case}"
+        prepare(project, extension_dir, False)
+        git(project, "init", "-q", "-b", "parity-main")
+        (project / "addons/probe/probe.gd").write_text(GITLINK_STAGE_PROBE)
+        path = 'modules/child, "新"'
+        nested = project / path
+        nested.mkdir(parents=True)
+        git(nested, "init", "-q", "-b", "child")
+        worktree = nested / "data.txt"
+        worktree.write_text("old nested content\n")
+        git(nested, "add", "--", worktree.name)
+        git(nested, *author, "commit", "-qm", "Nested baseline")
+        old_oid = git(nested, "rev-parse", "HEAD").strip()
+        git(project, "update-index", "--add", "--cacheinfo", "160000", old_oid, path)
+        git(project, "config", "-f", ".gitmodules", "submodule.nested.path", path)
+        git(project, "config", "-f", ".gitmodules", "submodule.nested.url", "../fixture.git")
+        git(project, "add", "--", ".gitmodules")
+        git(project, *author, "commit", "-qm", "Initial gitlink")
+        worktree.write_text("second nested content\n")
+        if case != "dirty-only":
+            git(nested, "add", "--", worktree.name)
+            git(nested, *author, "commit", "-qm", "Moved nested HEAD")
+        nested_oid = git(nested, "rev-parse", "HEAD").strip()
+        worktree.write_text("preserve dirty nested content\n")
+        admin = nested / ".git"
+        if case == "managed":
+            git(project, "submodule", "absorbgitdirs", "--", path)
+            admin = project / ".git/modules/nested"
+            assert (nested / ".git").is_file() and admin.is_dir()
+        elif case == "outside-admin":
+            admin = scratch / "unrelated-git-admin"
+            (nested / ".git").rename(admin)
+            (nested / ".git").write_text(f"gitdir: {admin}\n")
+        sibling = project / "sibling.txt"
+        sibling.write_text("keep this top-level staged file\n")
+        git(project, "add", "--", sibling.name)
+        sibling_row = git(project, "ls-files", "--stage", "--", sibling.name)
+        index = project / ".git/index"
+        index_before = index.read_bytes()
+        lock = index.with_suffix(".lock")
+        if case == "index-lock":
+            lock.write_bytes(b"owned by another writer")
+        visible = case in ("embedded", "managed", "index-lock")
+        (project / "gitlink-stage.json").write_text(json.dumps({"path": path, "old": old_oid,
+                                                               "head": nested_oid, "visible": visible}))
+        protected = [project / ".git/HEAD", project / ".git/config", project / ".git/refs/heads/parity-main",
+                     worktree, *sorted(p for p in admin.rglob("*") if p.is_file())]
+        if (nested / ".git").is_file():
+            protected.append(nested / ".git")
+        snapshots = {p: p.read_bytes() for p in protected}
+        result = run(engine, project, "--editor", write=case != "no-grant")
+        output = result["output"]
+        wanted = str(visible).lower()
+        assert f"VCS_GITLINK_STAGE visible={wanted} preview={wanted} requested={wanted}" in output, (case, output)
+        assert "KotlinGitStatus factory: allocated=1 freed=1 live=0" in output and "ERROR:" not in output, (case, output)
+        assert snapshots == {p: p.read_bytes() for p in protected}
+        assert set(p for p in admin.rglob("*") if p.is_file()) == {p for p in protected if admin in p.parents}
+        assert git(project, "ls-files", "--stage", "--", sibling.name) == sibling_row
+        staged = case in ("embedded", "managed")
+        expected_oid = nested_oid if staged else old_oid
+        assert git(project, "ls-files", "--stage", "--", path).split()[0:3] == ["160000", expected_oid, "0"]
+        assert (index.read_bytes() != index_before) == staged
+        if case == "index-lock":
+            assert "KotlinGitStatus refused stage:" in output and lock.read_bytes() == b"owned by another writer"
+        results[case] = {"exit": result["exit"], "visible": visible, "staged": staged,
+                         "nested_files_unchanged": True, "sibling_index_unchanged": True,
+                         "index_before_sha256": hashlib.sha256(index_before).hexdigest(),
+                         "index_after_sha256": hashlib.sha256(index.read_bytes()).hexdigest(),
+                         "witness": [line for line in output.splitlines() if "VCS_GITLINK_STAGE" in line or "refused stage" in line]}
+    return results
+
+
 def verify_untracked_preview(engine, scratch, extension_dir):
     project = scratch / "untracked-preview"
     prepare(project, extension_dir, True)
@@ -2047,6 +2165,7 @@ def main() -> int:
         staged_gitlinks = verify_staged_gitlinks(engine, scratch, args.extension_dir)
         unborn_unstage = verify_unborn_unstage(engine, scratch, args.extension_dir)
         gitlink_unstage = verify_gitlink_unstage(engine, scratch, args.extension_dir)
+        gitlink_stage = verify_gitlink_stage(engine, scratch, args.extension_dir)
         untracked_preview = verify_untracked_preview(engine, scratch, args.extension_dir)
         untracked_control_name = verify_untracked_control_name(engine, scratch, args.extension_dir)
         selected_untracked = verify_selected_untracked_file(engine, scratch, args.extension_dir)
@@ -2112,6 +2231,7 @@ def main() -> int:
         "staged_gitlinks": staged_gitlinks,
         "unborn_unstage": unborn_unstage,
         "gitlink_unstage": gitlink_unstage,
+        "gitlink_stage": gitlink_stage,
         "untracked_preview": untracked_preview,
         "untracked_control_name": untracked_control_name,
         "selected_untracked": selected_untracked,
