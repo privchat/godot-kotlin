@@ -52,6 +52,10 @@ func _ready() -> void:
 
 
 func _bounds(label: Label) -> Array[Rect2]:
+	# A headless CanvasItem need not receive a draw notification after option changes.
+	# Request new shaping through the same public text change used by a live Label.
+	label.text = ""
+	label.text = TEXT
 	return [label.get_character_bounds(0), label.get_character_bounds(4)]
 
 
