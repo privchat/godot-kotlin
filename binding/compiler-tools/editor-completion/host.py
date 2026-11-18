@@ -506,7 +506,11 @@ def compiler_build_directory(env):
     return Path(env.get("GODOT_KOTLIN_COMPLETION_BUILD_DIR", ROOT / "binding/build")).resolve()
 
 
-def infer(sources, output, env, overlay_count, project, complete_scope, coverage):
+def attachment_model_digest(model):
+    return hashlib.sha256(json.dumps(model, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+
+def infer(sources, output, env, overlay_count, complete_scope, coverage, attachment_model):
     source = sources[0]
     build = compiler_build_directory(env)
     pin = KOTLIN_VERSION.search((ROOT / "binding/build.gradle.kts").read_text()).group(1)
@@ -525,7 +529,7 @@ def infer(sources, output, env, overlay_count, project, complete_scope, coverage
         return ""
 
     attachments = load_attachments(env.get("GODOT_KOTLIN_COMPLETION_LIBRARY_ATTACHMENTS"), output.parent,
-                                   build, gradle_attachment_manifest(build, project), coverage)
+                                   build, attachment_model, coverage)
     if env.get("GODOT_KOTLIN_COMPLETION_LOOKUP") and coverage:
         return ""
     libraries = [argument for item in attachments.values() for argument in ("-library", item.klib)]
@@ -1582,8 +1586,8 @@ def indexed_answer(result, indexed, lookup):
 
 
 def verify_input_snapshots(answer, project, expected, env):
-    if (not gradle_root_model_complete(project, env)
-            or gradle_attachment_manifest(compiler_build_directory(env), project).get("complete", True) is not True):
+    model = gradle_attachment_manifest(compiler_build_directory(env), project)
+    if not gradle_root_model_complete(project, env) or model.get("complete", True) is not True:
         return False
     if not re.fullmatch("[0-9a-f]{64}", expected):
         return False
@@ -1594,7 +1598,13 @@ def verify_input_snapshots(answer, project, expected, env):
     budget = 12 * 1024 * 1024
     paths = set()
     external = None
+    model_checked = False
     for row in body.decode("utf-8").splitlines():
+        if row.startswith("ATTACHMENTS\t"):
+            if model_checked or not model or row != "ATTACHMENTS\t" + attachment_model_digest(model):
+                return False
+            model_checked = True
+            continue
         if not row.startswith("GUARD\t"):
             continue
         _, raw_size, digest, resource = row.split("\t")
@@ -1635,7 +1645,7 @@ def verify_input_snapshots(answer, project, expected, env):
             if (len(content) != size or not mirror_snapshot_matches(before, os.fstat(stream.fileno()))
                     or hashlib.sha256(content).hexdigest() != digest):
                 return False
-    return bool(paths)
+    return bool(paths or model_checked)
 
 
 def verify_navigation():
@@ -1706,10 +1716,13 @@ def main():
                     result = ""
                 else:
                     attachment_drops = []
-                    result = infer([*sources, *indexed], scratch / "probe", env, len(sources), project,
-                                   complete and root_model_complete, attachment_drops)
+                    model = gradle_attachment_manifest(compiler_build_directory(env), project)
+                    result = infer([*sources, *indexed], scratch / "probe", env, len(sources),
+                                   complete and root_model_complete, attachment_drops, model)
                     if result:
                         result = indexed_answer(result, indexed, bool(lookup))
+                        if result and lookup and model.get("libraries"):
+                            result += "\nATTACHMENTS\t" + attachment_model_digest(model)
                     if not lookup and project is not None and (coverage != [True] or not root_model_complete or attachment_drops):
                         result = (result or "- false false") + "\nINDEX\tpartial"
     except (OSError, AttributeError, UnicodeError, ValueError):
