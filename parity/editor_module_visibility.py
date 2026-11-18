@@ -87,6 +87,8 @@ def main():
         wrapper = scratch / "host.py"
         wrapper.write_text("#!/usr/bin/env python3\nimport sys, subprocess, json\nfrom pathlib import Path\n"
             + f"real_host = {str(real_host)!r}\nrequest_log = {str(request_log)!r}\n"
+            + "if sys.argv[1] == '--verify-inputs':\n"
+            + "    raise SystemExit(subprocess.call([sys.executable, real_host, *sys.argv[1:]]))\n"
             + "source = Path(sys.argv[1]).read_text()\n"
             + "result = subprocess.run([sys.executable, real_host, *sys.argv[1:]])\n"
             + "answer = Path(sys.argv[2])\n"
