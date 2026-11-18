@@ -11,7 +11,7 @@ import time
 
 import editor_tooling as probe
 
-CASES = ("control", "disk-replace", "buffer-edit", "switch-tab", "close-tab", "repath-tab", "disable-editor", "shutdown", "expired", "late-exit")
+CASES = ("control", "disk-replace", "dependency-static", "dependency-replace", "buffer-edit", "switch-tab", "close-tab", "repath-tab", "disable-editor", "shutdown", "expired", "late-exit")
 GATE = '''#!/usr/bin/env python3
 import hashlib,json,os,subprocess,sys,time
 from pathlib import Path
@@ -56,7 +56,14 @@ def main():
             saved_hash = hashlib.sha256(saved.read_bytes()).hexdigest()
             indexed = project / "nav_async/Target.kt"
             indexed.parent.mkdir()
-            indexed.write_text("package async.boundary\nfun asyncTarget(): Int = 17\n")
+            if case.startswith("dependency-"):
+                indexed.write_text("package async.boundary\nfun asyncTarget(value: Int): Int = 17\n"
+                                   "fun asyncTarget(value: Any): Int = 29\n")
+                dependency = indexed.with_name("Dependency.kt")
+                dependency.write_text("package async.boundary\nfun asyncDependency(): Int = 7\n")
+                dependency_hash = hashlib.sha256(dependency.read_bytes()).hexdigest()
+            else:
+                indexed.write_text("package async.boundary\nfun asyncTarget(): Int = 17\n")
             source_hash = hashlib.sha256(indexed.read_bytes()).hexdigest()
             gate = scratch / "gate"
             wrapper = scratch / "gated-host.py"
@@ -77,6 +84,8 @@ def main():
             answer = json.loads(Path(str(gate) + ".ready").read_text()) if Path(str(gate) + ".ready").exists() else {}
             request_dir = answer.pop("request_dir", None)
             restored = indexed.is_file() and hashlib.sha256(indexed.read_bytes()).hexdigest() == source_hash
+            if case.startswith("dependency-"):
+                restored = restored and dependency.is_file() and hashlib.sha256(dependency.read_bytes()).hexdigest() == dependency_hash
             shutdown = None
             if case == "shutdown":
                 finished = Path(str(gate) + ".finished")

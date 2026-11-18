@@ -7541,13 +7541,23 @@ func _async_navigation_gate() -> void:
 		var target_original := FileAccess.get_file_as_string(target)
 		var source := "package test.project\nimport async.boundary.asyncTarget\nfun inspect() = asyncTarget()\n"
 		var case := OS.get_environment("GODOT_KOTLIN_ASYNC_CASE")
+		var dependency_case := case.begins_with("dependency-")
+		var dependency := "res://nav_async/Dependency.kt"
+		var dependency_original := ""
+		var target_declaration := "fun asyncTarget(): Int = 17"
+		var source_row := 2
+		if dependency_case:
+			source = "package test.project\nimport async.boundary.asyncTarget\nimport async.boundary.asyncDependency\nfun inspect() = asyncTarget(asyncDependency())\n"
+			dependency_original = FileAccess.get_file_as_string(dependency)
+			target_declaration = "fun asyncTarget(value: Int): Int = 17"
+			source_row = 3
 		var gate := OS.get_environment("GODOT_KOTLIN_ASYNC_GATE")
 		var base := get_editor_interface().get_base_control()
 		editor.text = source
 		if case == "repath-tab":
 			editor.tag_saved_version()
 		editor.set_caret_line(0, false)
-		editor.symbol_lookup.emit("asyncTarget", 2, editor.get_line(2).find("asyncTarget") + 1)
+		editor.symbol_lookup.emit("asyncTarget", source_row, editor.get_line(source_row).find("asyncTarget") + 1)
 		var ready := await _until_ms(func(): return FileAccess.file_exists(gate + ".ready"), 18000)
 		_check(ready, "real compiler did not reach the answer gate")
 		if case == "shutdown":
@@ -7580,6 +7590,17 @@ func _async_navigation_gate() -> void:
 				file.close()
 				_check(DirAccess.rename_absolute(ProjectSettings.globalize_path(replacement), ProjectSettings.globalize_path(target)) == OK,
 					"could not atomically replace the indexed source")
+			elif case == "dependency-replace":
+				var replacement := dependency + ".replacement"
+				var file := FileAccess.open(replacement, FileAccess.WRITE)
+				file.store_string("package async.boundary\nfun asyncDependency(): String = \"replacement\"\n")
+				file.close()
+				_check(DirAccess.rename_absolute(ProjectSettings.globalize_path(replacement), ProjectSettings.globalize_path(dependency)) == OK,
+					"could not replace a dependency of the selected overload")
+				var target_unchanged := FileAccess.get_file_as_string(target) == target_original
+				_check(target_unchanged and FileAccess.get_file_as_string(dependency) != dependency_original,
+					"the overload source must stand still while only its dependency changes")
+				print("KOTLIN_ASYNC_NAVIGATION_DEPENDENCY target_unchanged=", target_unchanged)
 			elif case == "buffer-edit":
 				expected_text += "// edited while the answer was pending\n"
 				editor.text = expected_text
@@ -7631,7 +7652,7 @@ func _async_navigation_gate() -> void:
 				if code != null:
 					observed_line = code.get_caret_line() + 1
 					selected = readonly and dialog.title.ends_with("nav_async/Target.kt") \
-						and code.get_line(code.get_caret_line()) == "fun asyncTarget(): Int = 17"
+						and code.get_line(code.get_caret_line()) == target_declaration
 				dialog.hide()
 			var current := scripts.get_current_script()
 			var unchanged := FileAccess.get_file_as_string(path) == disk
@@ -7642,11 +7663,16 @@ func _async_navigation_gate() -> void:
 					and current != null and current.resource_path == expected_path \
 					and (switched_buffer == null or switched_buffer.text == switched_text)
 			var expired := FileAccess.get_file_as_string(gate + ".finished") == "cancelled"
-			_check(arrived == (case == "control") and selected == (case == "control") and readonly and unchanged,
+			var should_arrive := case == "control" or case == "dependency-static"
+			_check(arrived == should_arrive and selected == should_arrive and readonly and unchanged,
 				"a stale answer changed the editor or reached a declaration")
 			_check(expired == (case == "expired" or cancel_request), "source cancellation witness disagreed with the case")
 			print("KOTLIN_ASYNC_NAVIGATION case=", case, " gate_ready=", ready, " selected=", selected,
 				" source_cancelled=", expired, " readonly=", readonly, " unchanged=", unchanged, " line=", observed_line)
+		if case == "dependency-replace":
+			var file := FileAccess.open(dependency, FileAccess.WRITE)
+			file.store_string(dependency_original)
+			file.close()
 		if case == "repath-tab":
 			var resource := scripts.get_current_script()
 			_check(resource != null and resource.resource_path == expected_path, "relocated script was replaced")
