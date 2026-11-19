@@ -17,6 +17,7 @@ import godot.scripting.Godot
 import godot.scripting.PackedStringArray
 import godot.scripting.StringName
 import godot.scripting.Tool
+import kotlin.concurrent.AtomicLong
 
 @Tool
 class KotlinResourceLoader : ResourceFormatLoader() {
@@ -27,6 +28,7 @@ class KotlinResourceLoader : ResourceFormatLoader() {
     var getResourceTypeCalls = 0L
     var recognizedExtensionsCalls = 0L
     var dependenciesCalls = 0L
+    private val resourceScriptClassCalls = AtomicLong(0L)
     var resourceUidCalls = 0L
     var loadCalls = 0L
     var lastAddTypes = false
@@ -69,6 +71,14 @@ class KotlinResourceLoader : ResourceFormatLoader() {
     fun _get_resource_type(path: String): String {
         getResourceTypeCalls++
         return if (accept && path.endsWith(".kres")) "Resource" else ""
+    }
+
+    fun kotlin_resource_script_class_calls(): Long = resourceScriptClassCalls.value
+
+    fun _get_resource_script_class(path: String): String {
+        if (path != "res://kotlin_resource_script_class_probe.kres") return ""
+        resourceScriptClassCalls.incrementAndGet()
+        return "KotlinResource"
     }
 
     fun _get_resource_uid(path: String): Long {

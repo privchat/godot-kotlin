@@ -406,6 +406,7 @@ func _verify_resource_uid() -> void:
 			ResourceLoader.remove_resource_format_loader(loader)
 			var after := ResourceLoader.get_resource_uid(path)
 			var after_count := _resource_uid_count(loader)
+			_verify_resource_script_class(filesystem, loader)
 			loader = null
 			print("EDITOR_RESOURCE_UID uid=", [before, accepted, declined, after],
 				" dispatches=", [start_count, accept_count, decline_count, after_count])
@@ -415,6 +416,31 @@ func _verify_resource_uid() -> void:
 			_check(weak.get_ref() == null, "unregistered resource loader was released")
 	print("EDITOR_RESOURCE_UID_RESULT failures=", failures)
 	get_tree().quit(1 if failures else 0)
+
+
+func _verify_resource_script_class(filesystem: EditorFileSystem, loader: ResourceFormatLoader) -> void:
+	var path := "res://kotlin_resource_script_class_probe.kres"
+	var fixture := FileAccess.open(path, FileAccess.WRITE)
+	_check(fixture != null, "could not create resource script class fixture")
+	if fixture == null:
+		return
+	fixture.store_string("Kotlin resource script class probe")
+	fixture.close()
+	loader.call("kotlin_set_accept", true)
+	var initial := int(loader.call("kotlin_resource_script_class_calls"))
+	ResourceLoader.add_resource_format_loader(loader, true)
+	filesystem.update_file(path)
+	var accepted := int(loader.call("kotlin_resource_script_class_calls"))
+	var recognized := filesystem.get_file_type(path) == "Resource"
+	ResourceLoader.remove_resource_format_loader(loader)
+	filesystem.update_file(path)
+	var removed := int(loader.call("kotlin_resource_script_class_calls"))
+	var cleaned := DirAccess.remove_absolute(ProjectSettings.globalize_path(path)) == OK
+	filesystem.update_file(path)
+	var ok := initial == 0 and accepted > initial and removed == accepted and recognized and cleaned
+	print("EDITOR_RESOURCE_SCRIPT_CLASS recognized=", recognized, " dispatches=", [initial, accepted, removed],
+		" cleaned=", cleaned, " ok=", ok)
+	_check(ok, "filesystem resource script class dispatch and loader removal")
 
 
 func _resource_uid_count(loader: ResourceFormatLoader) -> int:
