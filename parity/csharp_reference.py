@@ -797,6 +797,46 @@ def compare_editor_postimport(binary, project, env, dev):
     return result
 
 
+def compare_editor_build_profile(binary, project, env, dev):
+    """Compare the same native Build Profile detector, resource cache and lifetime checks."""
+    result = {"passed": False}
+    driver = (dev.PROJECT / "addons/kotlin-editor-probe/build_profile.gd").read_text()
+    expected = ('PROFILE_PROBE imported=true classes=["Curve", "Gradient"] '
+                'dependencies=["res://profile_dependency.tres"] released=true')
+    for lang, engine in (("csharp", binary), ("kotlin", dev.ENGINE)):
+        workspace = WORK / f"build-profile-{lang}"
+        if workspace.exists():
+            shutil.rmtree(workspace)
+        if lang == "csharp":
+            shutil.copytree(project, workspace)
+            probe = driver.replace("kotlin_resource_loader.kt", "BuildProfileResourceLoader.cs").replace(
+                "kotlin_import_plugin.kt", "BuildProfileImporter.cs")
+        else:
+            workspace.mkdir()
+            (workspace / "project.godot").write_text(
+                'config_version=5\n[application]\nconfig/name="godot-kotlin-build-profile-reference"\n'
+                '[rendering]\nrenderer/rendering_method="gl_compatibility"\n')
+            for script in ("kotlin_resource_loader.kt", "kotlin_import_plugin.kt"):
+                stage_kotlin_extension(workspace, script, dev)
+            probe = driver
+        shutil.copyfile(dev.PROJECT / "icon.svg", workspace / "icon.svg")
+        addon = workspace / "addons/build_profile_probe"
+        addon.mkdir(parents=True)
+        (addon / "probe.gd").write_text(probe)
+        (addon / "plugin.cfg").write_text('[plugin]\nname="Build Profile reference"\nscript="probe.gd"\n')
+        with (workspace / "project.godot").open("a") as settings:
+            settings.write('\n[editor_plugins]\nenabled=PackedStringArray("res://addons/build_profile_probe/plugin.cfg")\n')
+        log = LOGS / f"csharp-reference-build-profile-{lang}.log"
+        code, output, seconds = run(
+            [str(engine), "--headless", "--editor", "--path", str(workspace), "--language", "en"],
+            log, env=env, timeout=100)
+        result[lang] = {"exit": code, "seconds": seconds, "trace": prefixed(output, "PROFILE_PROBE"),
+                        "diagnostics": dev.engine_diagnostic_lines(output), "log": log.name}
+    result["passed"] = all(item["exit"] == 0 and not item["diagnostics"] and item["trace"] == [expected]
+                           for item in (result["csharp"], result["kotlin"]))
+    return result
+
+
 TRANSLATION_EDITOR_TRACE = [
     "CSHARP_TRANSLATION case=on0 dialog=true written=true messages=true callbacks=true cleaned=true",
     "CSHARP_TRANSLATION case=off dialog=true written=true messages=true callbacks=true cleaned=true",
@@ -1089,6 +1129,9 @@ def main():
     postimport_report = compare_editor_postimport(binary, project, env, dev)
     report["editor_scene_postimport"] = postimport_report
     print(f"editor_scene_postimport: {'passed' if postimport_report['passed'] else 'FAILED'}")
+    profile_report = compare_editor_build_profile(binary, project, env, dev)
+    report["editor_build_profile"] = profile_report
+    print(f"editor_build_profile: {'passed' if profile_report['passed'] else 'FAILED'}")
     translation_report = compare_editor_translation(binary, project, env, dev)
     report["editor_translation"] = translation_report
     print(f"editor_translation: {'passed' if translation_report['passed'] else 'FAILED'}")
@@ -1104,7 +1147,7 @@ def main():
     editor_report = compare_editor_warnings(binary, project, env, dev)
     report["editor_configuration_warning"] = editor_report
     print(f"editor_configuration_warning: {'passed' if editor_report['passed'] else 'FAILED'}")
-    report["passed"] = caption_report["passed"] and size_flags_report["passed"] and converter_report["passed"] and translation_report["passed"] and postimport_report["passed"] and editor_report["passed"] and mixed_report["passed"] and importer_report["passed"] and all(p["csharp_passed"] and p["kotlin_passed"] and p["comparison_passed"] for p in probes) and \
+    report["passed"] = profile_report["passed"] and caption_report["passed"] and size_flags_report["passed"] and converter_report["passed"] and translation_report["passed"] and postimport_report["passed"] and editor_report["passed"] and mixed_report["passed"] and importer_report["passed"] and all(p["csharp_passed"] and p["kotlin_passed"] and p["comparison_passed"] for p in probes) and \
         all(s["exit"] == 0 for s in steps)
     save_report(report)
     for p in probes:

@@ -84,6 +84,12 @@ func _run() -> void:
 	remove_import_plugin(importer)
 	loader = null
 	importer = null
+	# The official .NET fixtures release their RefCounted wrappers through managed finalization.
+	if ResourceLoader.exists("res://scripts/BuildProfileLifetime.cs"):
+		var lifetime := Node.new()
+		lifetime.set_script(load("res://scripts/BuildProfileLifetime.cs"))
+		lifetime.call("CollectWrappers")
+		lifetime.free()
 	await get_tree().process_frame
 	await get_tree().process_frame
 	classes.sort()
