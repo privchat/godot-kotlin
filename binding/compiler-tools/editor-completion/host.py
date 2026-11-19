@@ -58,7 +58,7 @@ KOTLIN_VERSION = re.compile(r'kotlin\("multiplatform"\) version "([^"]+)"')
 BINARY_CANDIDATE = re.compile(r"^GODOT_K2_BINARY_CANDIDATE ([0-9a-f]{64})$", re.MULTILINE)
 ATTACHMENT_ID = re.compile(r"[a-z][a-z0-9_-]{0,31}")
 SHA256 = re.compile(r"[0-9a-f]{64}")
-BINARY = re.compile(r"^GODOT_K2_BINARY ([a-z][a-z0-9_-]{0,31}) ([A-Za-z0-9_-]+) ([^\s]+) ([0-9]+) ([0-9]+) ([0-9]+)(?: ([0-9]+|write|(?:setter|compound):[0-9]+))?$", re.MULTILINE)
+BINARY = re.compile(r"^GODOT_K2_BINARY ([a-z][a-z0-9_-]{0,31}) ([A-Za-z0-9_-]+) ([^\s]+) ([0-9]+) ([0-9]+) ([0-9]+)(?: ([0-9]+|write|(?:setter|compound):[0-9]+))?(?: types:([A-Za-z?,]+))?$", re.MULTILINE)
 BINARY_ENCODED_NAME = re.compile(r"[A-Za-z0-9_-]{1,512}")
 BINARY_NAME_SEPARATORS = " +-!^="
 BINARY_NAME_WORDS = re.compile(r"[^\W\d]\w*(?:[" + re.escape(BINARY_NAME_SEPARATORS) + r"]\w+)*!?")
@@ -311,8 +311,31 @@ def source_identifier_pattern(name):
     return quoted if not IDENTIFIER.fullmatch(name) or name in KOTLIN_HARD_KEYWORDS else r"(?:\b" + escaped + r"\b|" + quoted + r")"
 
 
+ANCHOR_PARAMETER = re.compile(
+    r"(?:(?:val|var)\s+)?[^\W\d]\w*\s*:\s*(?:kotlin\.)?"
+    r"(Boolean|Byte|Char|Short|Int|Long|UByte|UShort|UInt|ULong|Float|Double|String|Any)\s*(\?)?"
+)
+
+
+def constructor_anchor_types(declaration):
+    start = re.match(r"(?:constructor\s*)?\(", declaration)
+    if start is None:
+        return None
+    stop = parentheses_end(declaration, start.end() - 1)
+    if stop is None:
+        return None
+    params = declaration[start.end():stop - 1].strip()
+    types = []
+    for parameter in params.removesuffix(",").split(",") if params else ():
+        match = ANCHOR_PARAMETER.fullmatch(parameter.strip())
+        if match is None:
+            return None
+        types.append(match[1] + (match[2] or ""))
+    return ",".join(types)
+
+
 def binary_source(compiler, pin, record, attachments, property_read=False):
-    identifier, encoded_path, name, start, end, line, qualifier = record
+    identifier, encoded_path, name, start, end, line, qualifier, constructor_types = record
     if name.startswith("~"):
         encoded = name[1:]
         if not BINARY_ENCODED_NAME.fullmatch(encoded):
@@ -412,6 +435,10 @@ def binary_source(compiler, pin, record, attachments, property_read=False):
                 not declaration.startswith("(") or start - owner_start > 16_384
                 or re.search(r"[{=;]", owner[owner_match.end():])):
             return ""
+        if constructor_types:
+            anchor_types = constructor_anchor_types(declaration)
+            if anchor_types is not None and anchor_types != constructor_types:
+                return ""
     elif not re.match(header + identifier_pattern + suffix, declaration):
         return ""
     if explicit_setter:

@@ -9,6 +9,7 @@ import java.util.HexFormat;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
+import java.util.Set;
 import kotlin.Unit;
 import org.jetbrains.kotlin.KtSourceElement;
 import org.jetbrains.kotlin.backend.common.extensions.IrGenerationExtension;
@@ -26,6 +27,8 @@ import org.jetbrains.kotlin.backend.konan.serialization.KonanManglerIr;
 import org.jetbrains.kotlin.fir.symbols.impl.FirCallableSymbol;
 import org.jetbrains.kotlin.fir.symbols.impl.FirConstructorSymbol;
 import org.jetbrains.kotlin.fir.symbols.impl.FirFunctionSymbol;
+import org.jetbrains.kotlin.fir.types.ConeClassLikeType;
+import org.jetbrains.kotlin.fir.types.ConeTypeUtilsKt;
 import org.jetbrains.kotlin.ir.IrElement;
 import org.jetbrains.kotlin.ir.declarations.IrDeclarationWithName;
 import org.jetbrains.kotlin.ir.declarations.IrModuleFragment;
@@ -40,13 +43,31 @@ import org.jetbrains.kotlin.library.metadata.KlibDeserializedContainerSource;
 /** Joins a selected call or property access to the callable's serialized Native IR coordinates. */
 final class BinarySourceLookup implements IrGenerationExtension {
     private static final String LIBRARIES = System.getenv("GODOT_KOTLIN_COMPLETION_LIBRARY_PATHS");
+    private static final Set<String> ANCHOR_PARAMETER_TYPES = Set.of(
+            "Boolean", "Byte", "Char", "Short", "Int", "Long", "UByte", "UShort", "UInt", "ULong",
+            "Float", "Double", "String", "Any");
     private static Selection selected;
 
     enum Access { CALL, PROPERTY_READ, PROPERTY_WRITE, COMPOUND_WRITE }
     private enum Kind { FUNCTION, PROPERTY_READ, PROPERTY_WRITE, COMPOUND_WRITE, CONSTRUCTOR }
     private record Selection(String attachment, KotlinLibrary library, String pkg, String name,
-                             String sourceName, int start, int end, Kind kind, int delegationStart, int delegationEnd) {}
+                             String sourceName, int start, int end, Kind kind, int delegationStart, int delegationEnd,
+                             String constructorTypes) {}
     private record Location(String file, int start, int end, int line, int ownerStart, int setterStart) {}
+
+    private static String constructorTypes(FirConstructorSymbol constructor) {
+        var parameters = constructor.getValueParameterSymbols();
+        if (parameters.isEmpty() || parameters.size() > 16) return "";
+        var types = new ArrayList<String>();
+        for (var parameter : parameters) {
+            if (parameter.isVararg() || !(parameter.getResolvedReturnType() instanceof ConeClassLikeType type)) return "";
+            var id = type.getLookupTag().getClassId();
+            var shortName = id.getShortClassName().asString();
+            if (!id.asFqNameString().equals("kotlin." + shortName) || !ANCHOR_PARAMETER_TYPES.contains(shortName)) return "";
+            types.add(shortName + (ConeTypeUtilsKt.isMarkedNullable(type) ? "?" : ""));
+        }
+        return " types:" + String.join(",", types);
+    }
 
     private static String attachmentFor(KotlinLibrary library) {
         if (LIBRARIES == null) return null;
@@ -109,7 +130,8 @@ final class BinarySourceLookup implements IrGenerationExtension {
                 className == null ? name : className.asString() + "." + name,
                 sourceName, selectorStart, expression.getEndOffset(), kind,
                 delegationOwner == null ? -1 : delegationOwner.getStartOffset(),
-                delegationOwner == null ? -1 : delegationOwner.getEndOffset());
+                delegationOwner == null ? -1 : delegationOwner.getEndOffset(),
+                callable instanceof FirConstructorSymbol constructor ? constructorTypes(constructor) : "");
     }
 
     private static boolean isWrite(Kind kind) {
@@ -199,7 +221,8 @@ final class BinarySourceLookup implements IrGenerationExtension {
                 default -> "";
             };
             System.out.println("GODOT_K2_BINARY " + target.attachment() + " " + file + " " + sourceName
-                    + " " + location.start() + " " + location.end() + " " + location.line() + qualifier);
+                    + " " + location.start() + " " + location.end() + " " + location.line() + qualifier
+                    + target.constructorTypes());
         }
     }
 
