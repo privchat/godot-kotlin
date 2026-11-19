@@ -1300,6 +1300,82 @@ def verify_gitlink_stage(engine, scratch, extension_dir,
     return results
 
 
+SUBMODULE_INIT_PROBE = r'''@tool
+extends EditorPlugin
+
+func _enter_tree() -> void:
+    _run.call_deferred()
+
+func _run() -> void:
+    var plan: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://submodule-init.json"))
+    var vcs := ClassDB.instantiate(&"KotlinGitStatus") as Object
+    if vcs == null or not vcs.has_method(&"initialize_submodule"):
+        if vcs != null:
+            vcs.free()
+        get_tree().quit(1)
+        return
+    var rejected := not bool(vcs.call("initialize_submodule", "../outside")) \
+        and not bool(vcs.call("initialize_submodule", "modules")) \
+        and not bool(vcs.call("initialize_submodule", "missing"))
+    var initialized := bool(vcs.call("initialize_submodule", plan.path))
+    var repeated := bool(vcs.call("initialize_submodule", plan.path))
+    vcs.free()
+    print("VCS_SUBMODULE_INIT rejected=", rejected, " initialized=", initialized, " repeated=", repeated)
+    get_tree().quit(int(not rejected or initialized != plan.expected or repeated != plan.expected))
+'''
+
+
+def verify_submodule_init(engine, scratch, extension_dir):
+    author = ("-c", "user.name=Parity Probe", "-c", "user.email=parity@example.invalid")
+    results = {}
+    for case in ("authorized", "no-grant", "dirty-metadata"):
+        project = scratch / f"submodule-init-{case}"
+        prepare(project, extension_dir, False)
+        git(project, "init", "-q", "-b", "parity-main")
+        path = 'modules/-选, [1]'
+        sibling = 'modules/untouched'
+        url = "https://example.invalid/selected.git"
+        modules = project / ".gitmodules"
+        modules.write_text(
+            f'[submodule "selected"]\n\tpath = {path}\n\turl = {url}\n'
+            f'[submodule "untouched"]\n\tpath = {sibling}\n\turl = https://example.invalid/untouched.git\n'
+        )
+        git(project, "add", "--", modules.name)
+        for name in (path, sibling):
+            (project / name).mkdir(parents=True)
+            git(project, "update-index", "--add", "--cacheinfo", "160000", "1" * 40, name)
+        git(project, *author, "commit", "-qm", "Recorded gitlinks and module metadata")
+        if case == "dirty-metadata":
+            modules.write_text(modules.read_text().replace("selected.git", "local-change.git"))
+        index = project / ".git/index"
+        snapshot = {item: item.read_bytes() for item in (index, modules, project / ".git/HEAD")}
+        expected = case == "authorized"
+        (project / "submodule-init.json").write_text(json.dumps({"path": path, "expected": expected}, ensure_ascii=False))
+        (project / "addons/probe/probe.gd").write_text(SUBMODULE_INIT_PROBE)
+        config = project / ".git/config"
+        config_before = config.read_bytes()
+        run_result = run(engine, project, "--editor", write=case != "no-grant")
+        output = run_result["output"]
+        flag = str(expected).lower()
+        assert f"VCS_SUBMODULE_INIT rejected=true initialized={flag} repeated={flag}" in output, (case, output)
+        assert "KotlinGitStatus factory: allocated=2 freed=2 live=0" in output and "ERROR:" not in output, (case, output)
+        assert snapshot == {item: item.read_bytes() for item in snapshot}
+        assert not any((project / path).iterdir()) and not any((project / sibling).iterdir())
+        assert not (project / ".git/modules").exists()
+        if expected:
+            assert git(project, "config", "--local", "--get", "submodule.selected.url").strip() == url
+            assert f"{url}\n" in config.read_text()
+            assert "untouched.git" not in config.read_text()
+            assert config_before != config.read_bytes()
+        else:
+            assert config_before == config.read_bytes()
+        results[case] = {
+            "exit": run_result["exit"], "initialized": expected, "index_unchanged": True,
+            "metadata_unchanged": True, "checkout_unchanged": True,
+        }
+    return results
+
+
 def verify_untracked_preview(engine, scratch, extension_dir):
     project = scratch / "untracked-preview"
     prepare(project, extension_dir, True)
@@ -2174,6 +2250,7 @@ def main() -> int:
         unborn_unstage = verify_unborn_unstage(engine, scratch, args.extension_dir)
         gitlink_unstage = verify_gitlink_unstage(engine, scratch, args.extension_dir)
         gitlink_stage = verify_gitlink_stage(engine, scratch, args.extension_dir)
+        submodule_init = verify_submodule_init(engine, scratch, args.extension_dir)
         untracked_preview = verify_untracked_preview(engine, scratch, args.extension_dir)
         untracked_control_name = verify_untracked_control_name(engine, scratch, args.extension_dir)
         selected_untracked = verify_selected_untracked_file(engine, scratch, args.extension_dir)
@@ -2240,6 +2317,7 @@ def main() -> int:
         "unborn_unstage": unborn_unstage,
         "gitlink_unstage": gitlink_unstage,
         "gitlink_stage": gitlink_stage,
+        "submodule_init": submodule_init,
         "untracked_preview": untracked_preview,
         "untracked_control_name": untracked_control_name,
         "selected_untracked": selected_untracked,

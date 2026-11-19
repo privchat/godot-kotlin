@@ -123,6 +123,14 @@ internal object KotlinGitStatus {
             )
             registerNativeMethod(
                 it,
+                "initialize_submodule",
+                arguments = listOf("path" to GDEXTENSION_VARIANT_TYPE_STRING),
+                returnType = GDEXTENSION_VARIANT_TYPE_BOOL,
+                call = staticCFunction(::gitInitializeSubmoduleCall),
+                ptrcall = staticCFunction(::gitInitializeSubmodulePtrCall),
+            )
+            registerNativeMethod(
+                it,
                 "pull_worktree_branch",
                 arguments = listOf("remote" to GDEXTENSION_VARIANT_TYPE_STRING),
                 returnType = GDEXTENSION_VARIANT_TYPE_BOOL,
@@ -1175,6 +1183,40 @@ private fun gitWorktreeCheckoutPtrCall(
     result: GDExtensionTypePtr?,
 ) {
     writeBoolSlot(result, publicWorktreeCheckout(instance, stringFromSlot(args?.get(0))))
+}
+
+/** Initialize just the local configuration for an exact tracked gitlink. Git performs no checkout or transfer. */
+private fun initializeSubmodule(instance: GDExtensionClassInstancePtr?, path: String?): Boolean {
+    val project = editorProject(instance) ?: return false
+    return path != null && gitWrite(project, "initialize submodule") {
+        val modules = "$it/.gitmodules"
+        isProjectPath(path) && indexedGitlink(it, path) != null &&
+            isCanonical(modules) && FileAccess.fileExists(modules) &&
+            isBlob(it, ":0:.gitmodules") &&
+            runGit(it, "diff", "--quiet", "--no-ext-diff", "HEAD", "--", ".gitmodules") != null &&
+            runGit(it, "submodule", "init", "--", path) != null
+    }
+}
+
+private fun gitInitializeSubmoduleCall(
+    methodUserdata: COpaquePointer?,
+    instance: GDExtensionClassInstancePtr?,
+    args: CPointer<GDExtensionConstVariantPtrVar>?,
+    count: GDExtensionInt,
+    result: GDExtensionVariantPtr?,
+    error: CPointer<GDExtensionCallError>?,
+) {
+    val path = worktreeMethodArgument(args, count, error) ?: return
+    variantWriteBool(result, initializeSubmodule(instance, path))
+}
+
+private fun gitInitializeSubmodulePtrCall(
+    methodUserdata: COpaquePointer?,
+    instance: GDExtensionClassInstancePtr?,
+    args: CPointer<GDExtensionConstTypePtrVar>?,
+    result: GDExtensionTypePtr?,
+) {
+    writeBoolSlot(result, initializeSubmodule(instance, stringFromSlot(args?.get(0))))
 }
 
 private fun publicWorktreePull(instance: GDExtensionClassInstancePtr?, remote: String?): Boolean {
