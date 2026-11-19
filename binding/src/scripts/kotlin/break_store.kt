@@ -2426,7 +2426,7 @@ class BreakStore : GodotScript() {
             ).sum()
         }
         val second = continuationModuleGuardedLongRemainder(
-            value, bits, Int.MIN_VALUE, 17L, 19L,
+            value, bits.toLong(), Int.MIN_VALUE.toLong(), 17L, 19L,
         ) { count ->
             var delta = 2L
             listOf(

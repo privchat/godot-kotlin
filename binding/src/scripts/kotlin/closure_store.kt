@@ -733,12 +733,12 @@ internal inline fun continuationModuleGuardedIntDivision(value: Int, bits: Int, 
         else -> block(miss)
     }
 
-internal inline fun continuationModuleGuardedLongRemainder(value: Long, bits: Int, minimum: Int,
+internal inline fun continuationModuleGuardedLongRemainder(value: Long, bits: Long, minimum: Long,
                                                           hit: Long, miss: Long, block: (Long) -> Long): Long =
-    if (value % (when {
-            bits == 0 -> 3
-            bits == minimum -> -1
-            else -> -bits
+    if ((when {
+            bits == 0L -> value % 3L
+            bits == minimum -> value % -1L
+            else -> value % -bits
         }) == 1L) block(hit) else block(miss)
 
 internal inline fun continuationModuleOpaqueGuardedDivisor(enabled: Boolean, value: Long, bits: Int,
@@ -759,7 +759,7 @@ internal inline fun continuationModuleCompoundIntDivision(enabled: Boolean, valu
 
 internal inline fun continuationModuleCompoundLongRemainder(value: Long, bits: Int, reserve: Int,
                                                             hit: Long, miss: Long, block: (Long) -> Long): Long =
-    if (value % (if (bits == 0 || reserve == 0) 3 else -bits) == 1L) block(hit) else block(miss)
+    if ((if ((bits == 0).or(reserve == 0)) value % 3 else value % -bits) == 1L) block(hit) else block(miss)
 
 internal inline fun continuationModuleOpaqueCompoundDivisor(enabled: Boolean, value: Long, bits: Int,
                                                             hit: Long, miss: Long, select: () -> Boolean,
@@ -817,7 +817,8 @@ internal inline fun continuationModuleConditionalIntRange(value: Int, pick: Bool
                                                            offset: Int, hit: Long, miss: Long,
                                                            block: (Long) -> Long): Long =
     when (value) {
-        in (if (pick) lower - offset else lower + offset)..(if (pick) upper - offset else upper + offset) -> block(hit)
+        in (if ((offset > 0).and(pick)) lower / offset - offset else lower + offset)..
+           (if ((0 >= offset).or(!pick)) upper + offset else upper / offset - offset) -> block(hit)
         else -> block(miss)
     }
 

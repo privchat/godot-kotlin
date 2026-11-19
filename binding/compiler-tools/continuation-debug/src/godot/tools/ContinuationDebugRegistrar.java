@@ -556,6 +556,11 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
 
         private boolean isRangeEndpoint(IrExpression endpoint, IrType type, String owner,
                                         List<IrValueParameter> parameters) {
+            return isRangeEndpoint(endpoint, type, owner, parameters, Set.of());
+        }
+
+        private boolean isRangeEndpoint(IrExpression endpoint, IrType type, String owner,
+                                        List<IrValueParameter> parameters, Set<IrValueSymbol> nonzero) {
             if (endpoint == null || !endpoint.getType().equals(type)) return false;
             if (endpoint instanceof IrConst) return true;
             if (endpoint instanceof IrGetValue read) return parameters.contains(read.getSymbol().getOwner());
@@ -568,11 +573,19 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     return false;
                 }
                 if (!(branches.get(branches.size() - 1) instanceof IrElseBranch)) return false;
-                // Prove every guard and result independently. Kotlin keeps
-                // first-match order and evaluates only the selected result.
-                return branches.stream().allMatch(branch ->
-                    (branch instanceof IrElseBranch || isParameterBooleanGuard(branch.getCondition(), parameters)) &&
-                    isRangeEndpoint(branch.getResult(), type, owner, parameters));
+                // First-match order lets each result use facts from its own guard
+                // and the false edges of preceding guards, without moving evaluation.
+                var fallthrough = new HashSet<>(nonzero);
+                for (var branch : branches) {
+                    var resultFacts = new HashSet<>(fallthrough);
+                    if (!(branch instanceof IrElseBranch)) {
+                        if (!isParameterBooleanGuard(branch.getCondition(), parameters)) return false;
+                        collectNonzeroOn(branch.getCondition(), true, resultFacts);
+                        collectNonzeroOn(branch.getCondition(), false, fallthrough);
+                    }
+                    if (!isRangeEndpoint(branch.getResult(), type, owner, parameters, resultFacts)) return false;
+                }
+                return true;
             }
             if (!(endpoint instanceof IrCall operation)) return false;
             if (owner.equals("kotlin.Float") || owner.equals("kotlin.Double")) {
@@ -583,18 +596,18 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     // Prove the input at its original integer width. The resolved
                     // conversion retains Kotlin's floating-point rounding.
                     if (integerOwner != null && isNamedCall(operation, integerOwner + conversion, 1))
-                        return isRangeEndpoint(operand, operand.getType(), integerOwner, parameters);
+                        return isRangeEndpoint(operand, operand.getType(), integerOwner, parameters, nonzero);
                 }
                 // Keep the resolved width conversion. Mixed-width comparisons
                 // also use Float.toDouble before the Double comparison.
                 var types = context.getIrBuiltIns();
                 if (owner.equals("kotlin.Float") && isNamedCall(operation, "kotlin.Double.toFloat", 1)) {
                     return isRangeEndpoint(operation.getArguments().get(0), types.getDoubleType(),
-                                           "kotlin.Double", parameters);
+                                           "kotlin.Double", parameters, nonzero);
                 }
                 if (owner.equals("kotlin.Double") && isNamedCall(operation, "kotlin.Float.toDouble", 1)) {
                     return isRangeEndpoint(operation.getArguments().get(0), types.getFloatType(),
-                                           "kotlin.Float", parameters);
+                                           "kotlin.Float", parameters, nonzero);
                 }
                 // Unlike the integer operators, division and remainder by a
                 // floating-point zero cannot throw. Kotlin still evaluates the
@@ -602,20 +615,20 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 boolean pure = isNamedCall(operation, owner + ".unaryMinus", 1) ||
                     isBasicArithmetic(operation, owner) || isDivisionOrRemainder(operation, owner);
                 return pure && operation.getArguments().stream()
-                    .allMatch(operand -> isRangeEndpoint(operand, type, owner, parameters));
+                    .allMatch(operand -> isRangeEndpoint(operand, type, owner, parameters, nonzero));
             }
             if (owner.equals("kotlin.Char")) {
                 if (isNamedCall(operation, "kotlin.Int.toChar", 1)) {
                     return isRangeEndpoint(operation.getArguments().get(0), context.getIrBuiltIns().getIntType(),
-                                           "kotlin.Int", parameters);
+                                           "kotlin.Int", parameters, nonzero);
                 }
                 // These built-ins take an Int offset and return a wrapping Char.
                 // Char.minus(Char) returns Int and cannot be this endpoint.
                 if (!isNamedCall(operation, "kotlin.Char.plus", 2) &&
                     !isNamedCall(operation, "kotlin.Char.minus", 2)) return false;
-                return isRangeEndpoint(operation.getArguments().get(0), type, owner, parameters) &&
+                return isRangeEndpoint(operation.getArguments().get(0), type, owner, parameters, nonzero) &&
                     isRangeEndpoint(operation.getArguments().get(1), context.getIrBuiltIns().getIntType(),
-                                    "kotlin.Int", parameters);
+                                    "kotlin.Int", parameters, nonzero);
             }
             // Prove the original primitive conversion's input at its own width.
             // Kotlin owns rounding, saturation and NaN conversion.
@@ -626,18 +639,18 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 if (sourceInteger != null && targetInteger != null &&
                     isNamedCall(operation, sourceInteger + ".to" + targetInteger.substring("kotlin.".length()), 1)) {
                     // Retain Kotlin's low-bit narrowing and signed widening.
-                    return isRangeEndpoint(operand, operand.getType(), sourceInteger, parameters);
+                    return isRangeEndpoint(operand, operand.getType(), sourceInteger, parameters, nonzero);
                 }
                 var floatingOwner = operand == null ? null : floatingPointOwner(operand.getType());
                 if (floatingOwner != null &&
                     (owner.equals("kotlin.Int") && isNamedCall(operation, floatingOwner + ".toInt", 1) ||
                      owner.equals("kotlin.Long") && isNamedCall(operation, floatingOwner + ".toLong", 1))) {
-                    return isRangeEndpoint(operand, operand.getType(), floatingOwner, parameters);
+                    return isRangeEndpoint(operand, operand.getType(), floatingOwner, parameters, nonzero);
                 }
             }
             if (owner.equals("kotlin.Int") && isNamedCall(operation, "kotlin.<get-code>", 1)) {
                 return isRangeEndpoint(operation.getArguments().get(0), context.getIrBuiltIns().getCharType(),
-                                       "kotlin.Char", parameters);
+                                       "kotlin.Char", parameters, nonzero);
             }
             if (owner.equals("kotlin.Long") && operation.getArguments().size() == 2) {
                 // Mixed Int/Long arithmetic has a Long result. Check each
@@ -646,28 +659,28 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 var right = operation.getArguments().get(1);
                 var intType = context.getIrBuiltIns().getIntType();
                 if (left != null && left.getType().equals(intType) &&
-                    isSafeMixedIntegerArithmetic(operation, "kotlin.Int", owner)) {
-                    return isRangeEndpoint(left, intType, "kotlin.Int", parameters) &&
-                        isRangeEndpoint(right, type, owner, parameters);
+                    isSafeMixedIntegerArithmetic(operation, "kotlin.Int", owner, nonzero)) {
+                    return isRangeEndpoint(left, intType, "kotlin.Int", parameters, nonzero) &&
+                        isRangeEndpoint(right, type, owner, parameters, nonzero);
                 }
                 if (right != null && right.getType().equals(intType) &&
-                    isSafeMixedIntegerArithmetic(operation, owner, "kotlin.Int")) {
-                    return isRangeEndpoint(left, type, owner, parameters) &&
-                        isRangeEndpoint(right, intType, "kotlin.Int", parameters);
+                    isSafeMixedIntegerArithmetic(operation, owner, "kotlin.Int", nonzero)) {
+                    return isRangeEndpoint(left, type, owner, parameters, nonzero) &&
+                        isRangeEndpoint(right, intType, "kotlin.Int", parameters, nonzero);
                 }
             }
             if (isNamedCall(operation, owner + ".shl", 2) || isNamedCall(operation, owner + ".shr", 2) ||
                 isNamedCall(operation, owner + ".ushr", 2)) {
                 // Both receiver widths take an Int distance. Keep Kotlin's original
                 // shift so signed and oversized distances are masked as usual.
-                return isRangeEndpoint(operation.getArguments().get(0), type, owner, parameters) &&
+                return isRangeEndpoint(operation.getArguments().get(0), type, owner, parameters, nonzero) &&
                     isRangeEndpoint(operation.getArguments().get(1), context.getIrBuiltIns().getIntType(),
-                                    "kotlin.Int", parameters);
+                                    "kotlin.Int", parameters, nonzero);
             }
             if (isDivisionOrRemainder(operation, owner)) {
                 // Keep the resolved operation, including Kotlin's signed overflow behavior.
                 // The divisor must be nonzero and both operands must still be pure.
-                if (!isNonzeroRangeDivisor(operation.getArguments().get(1), owner)) return false;
+                if (!isNonzeroRangeDivisor(operation.getArguments().get(1), owner, nonzero)) return false;
             } else if (!isBasicArithmetic(operation, owner) &&
                 !isNamedCall(operation, owner + ".and", 2) &&
                 !isNamedCall(operation, owner + ".or", 2) &&
@@ -676,7 +689,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 !isNamedCall(operation, owner + ".unaryMinus", 1)) {
                 return false;
             }
-            return operation.getArguments().stream().allMatch(operand -> isRangeEndpoint(operand, type, owner, parameters));
+            return operation.getArguments().stream().allMatch(operand -> isRangeEndpoint(operand, type, owner, parameters, nonzero));
         }
 
         private static boolean isBasicArithmetic(IrCall call, String owner) {
@@ -688,20 +701,17 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             return isNamedCall(call, owner + ".div", 2) || isNamedCall(call, owner + ".rem", 2);
         }
 
-        private boolean isSafeMixedIntegerArithmetic(IrCall call, String receiverOwner, String divisorOwner) {
+        private boolean isSafeMixedIntegerArithmetic(IrCall call, String receiverOwner, String divisorOwner,
+                                                       Set<IrValueSymbol> nonzero) {
             return isBasicArithmetic(call, receiverOwner) || isDivisionOrRemainder(call, receiverOwner) &&
-                isNonzeroRangeDivisor(call.getArguments().get(1), divisorOwner);
-        }
-
-        private boolean isNonzeroRangeDivisor(IrExpression divisor, String owner) {
-            return isNonzeroRangeDivisor(divisor, owner, Set.of());
+                isNonzeroRangeDivisor(call.getArguments().get(1), divisorOwner, nonzero);
         }
 
         private boolean isNonzeroRangeDivisor(IrExpression divisor, String owner, Set<IrValueSymbol> nonzero) {
             if (divisor instanceof IrConst constant)
                 return constant.getValue() instanceof Number number && number.longValue() != 0L;
             if (divisor instanceof IrGetValue read)
-                return nonzero.contains(read.getSymbol());
+                return owner.equals(signedIntegerOwner(read.getType())) && nonzero.contains(read.getSymbol());
             if (divisor instanceof IrWhen choice)
                 return isNonzeroChoice(choice, owner, nonzero);
             if (!(divisor instanceof IrCall operation)) return false;
@@ -740,45 +750,63 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             for (var branch : branches) {
                 var facts = new HashSet<>(fallthrough);
                 if (!(branch instanceof IrElseBranch))
-                    collectNonzeroOn(branch.getCondition(), true, owner, facts);
+                    collectNonzeroOn(branch.getCondition(), true, facts);
                 if (!isNonzeroRangeDivisor(branch.getResult(), owner, facts)) return false;
                 if (!(branch instanceof IrElseBranch))
-                    collectNonzeroOn(branch.getCondition(), false, owner, fallthrough);
+                    collectNonzeroOn(branch.getCondition(), false, fallthrough);
             }
             return true;
         }
 
-        private void collectNonzeroOn(IrExpression condition, boolean taken, String owner, Set<IrValueSymbol> facts) {
-            if (condition instanceof IrCall call && isNamedCall(call, "kotlin.Boolean.not", 1)) {
-                collectNonzeroOn(call.getDispatchReceiver(), !taken, owner, facts);
-                return;
-            }
+        private void collectNonzeroOn(IrExpression condition, boolean taken, Set<IrValueSymbol> facts) {
             if (condition instanceof IrWhen choice && isShortCircuitGuard(choice, operand -> operand != null)) {
-                // A true AND or a false OR proves that both operands were evaluated with the same outcome.
-                // The other edges can skip an operand, so they cannot establish either fact.
+                // A true AND or a false OR proves both operands had the same outcome.
                 boolean and = choice.getOrigin() == IrStatementOrigin.Companion.getANDAND();
                 if (taken == and) {
                     var branches = choice.getBranches();
-                    collectNonzeroOn(branches.get(0).getCondition(), taken, owner, facts);
-                    collectNonzeroOn(branches.get(and ? 0 : 1).getResult(), taken, owner, facts);
+                    collectNonzeroOn(branches.get(0).getCondition(), taken, facts);
+                    collectNonzeroOn(branches.get(and ? 0 : 1).getResult(), taken, facts);
                 }
                 return;
             }
-            if (taken || !(condition instanceof IrCall equality) ||
-                equality.getSymbol() != context.getIrBuiltIns().getEqeqSymbol() ||
-                equality.getArguments().size() != 2) return;
-            var left = primitiveEqualityOperand(equality.getArguments().get(0));
-            var right = primitiveEqualityOperand(equality.getArguments().get(1));
-            var parameter = zeroComparedParameter(left, right, owner);
-            if (parameter == null) parameter = zeroComparedParameter(right, left, owner);
+            if (!(condition instanceof IrCall call)) return;
+            if (isNamedCall(call, "kotlin.Boolean.not", 1)) {
+                collectNonzeroOn(call.getDispatchReceiver(), !taken, facts);
+                return;
+            }
+            // The same outcome rule applies to the eager built-ins. Purity of
+            // both operands is checked separately.
+            if (isNamedCall(call, taken ? "kotlin.Boolean.and" : "kotlin.Boolean.or", 2)) {
+                collectNonzeroOn(call.getDispatchReceiver(), taken, facts);
+                collectNonzeroOn(call.getArguments().get(1), taken, facts);
+                return;
+            }
+            if (call.getArguments().size() != 2 || call.getSuperQualifierSymbol() != null) return;
+            var types = context.getIrBuiltIns();
+            var symbol = call.getSymbol();
+            boolean equality = symbol == types.getEqeqSymbol();
+            var left = equality ? primitiveEqualityOperand(call.getArguments().get(0)) : call.getArguments().get(0);
+            var right = equality ? primitiveEqualityOperand(call.getArguments().get(1)) : call.getArguments().get(1);
+            if (left == null || !(left.getType() instanceof IrSimpleType type)) return;
+            var classifier = type.getClassifier();
+            // On a strict true edge or an inclusive false edge, a same-width
+            // signed comparison against literal zero excludes zero on either side.
+            boolean excludesZero = taken
+                ? symbol == types.getLessFunByOperandType().get(classifier) ||
+                  symbol == types.getGreaterFunByOperandType().get(classifier)
+                : equality || symbol == types.getLessOrEqualFunByOperandType().get(classifier) ||
+                  symbol == types.getGreaterOrEqualFunByOperandType().get(classifier);
+            if (!excludesZero) return;
+            var parameter = zeroComparedParameter(left, right);
+            if (parameter == null) parameter = zeroComparedParameter(right, left);
             if (parameter != null) facts.add(parameter);
         }
 
-        private IrValueSymbol zeroComparedParameter(IrExpression operand, IrExpression zero, String owner) {
+        private IrValueSymbol zeroComparedParameter(IrExpression operand, IrExpression zero) {
             if (!(operand instanceof IrGetValue read) || !(read.getSymbol().getOwner() instanceof IrValueParameter) ||
                 !(zero instanceof IrConst constant) || !(constant.getValue() instanceof Number number) ||
                 number.longValue() != 0L || !zero.getType().equals(read.getType()) ||
-                !owner.equals(signedIntegerOwner(read.getType()))) return null;
+                signedIntegerOwner(read.getType()) == null) return null;
             return read.getSymbol();
         }
 
