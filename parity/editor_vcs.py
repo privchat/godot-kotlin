@@ -1328,7 +1328,7 @@ func _run() -> void:
 def verify_submodule_init(engine, scratch, extension_dir):
     author = ("-c", "user.name=Parity Probe", "-c", "user.email=parity@example.invalid")
     results = {}
-    for case in ("authorized", "no-grant", "dirty-metadata"):
+    for case in ("authorized", "no-grant", "dirty-metadata", "hidden-metadata-change"):
         project = scratch / f"submodule-init-{case}"
         prepare(project, extension_dir, False)
         git(project, "init", "-q", "-b", "parity-main")
@@ -1345,8 +1345,12 @@ def verify_submodule_init(engine, scratch, extension_dir):
             (project / name).mkdir(parents=True)
             git(project, "update-index", "--add", "--cacheinfo", "160000", "1" * 40, name)
         git(project, *author, "commit", "-qm", "Recorded gitlinks and module metadata")
-        if case == "dirty-metadata":
+        if case in ("dirty-metadata", "hidden-metadata-change"):
+            if case == "hidden-metadata-change":
+                git(project, "update-index", "--assume-unchanged", "--", modules.name)
             modules.write_text(modules.read_text().replace("selected.git", "local-change.git"))
+            if case == "hidden-metadata-change":
+                assert git(project, "diff", "HEAD", "--", modules.name) == ""
         index = project / ".git/index"
         snapshot = {item: item.read_bytes() for item in (index, modules, project / ".git/HEAD")}
         expected = case == "authorized"
@@ -1373,6 +1377,103 @@ def verify_submodule_init(engine, scratch, extension_dir):
             "exit": run_result["exit"], "initialized": expected, "index_unchanged": True,
             "metadata_unchanged": True, "checkout_unchanged": True,
         }
+    return results
+
+
+SUBMODULE_CHECKOUT_PROBE = r'''@tool
+extends EditorPlugin
+
+func _enter_tree() -> void:
+    _run.call_deferred()
+
+func _run() -> void:
+    var plan: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://submodule-checkout.json"))
+    var vcs := ClassDB.instantiate(&"KotlinGitStatus") as Object
+    if vcs == null or not vcs.has_method(&"checkout_unpopulated_submodule"):
+        if vcs != null:
+            vcs.free()
+        get_tree().quit(1)
+        return
+    var refused := not bool(vcs.call("checkout_unpopulated_submodule", "modules")) \
+        and not bool(vcs.call("checkout_unpopulated_submodule", "../outside"))
+    var checked_out := bool(vcs.call("checkout_unpopulated_submodule", plan.path))
+    var repeated := bool(vcs.call("checkout_unpopulated_submodule", plan.path))
+    vcs.free()
+    print("VCS_SUBMODULE_CHECKOUT refused=", refused, " checkout=", checked_out, " repeated=", repeated)
+    get_tree().quit(int(not refused or checked_out != plan.expected or repeated))
+'''
+
+
+def verify_submodule_checkout(engine, scratch, extension_dir):
+    author = ("-c", "user.name=Parity Probe", "-c", "user.email=parity@example.invalid")
+    source = scratch / "submodule-checkout-source"
+    source.mkdir()
+    git(source, "init", "-q", "-b", "child")
+    asset = source / "content.txt"
+    asset.write_text("indexed revision\n")
+    git(source, "add", "--", asset.name)
+    git(source, *author, "commit", "-qm", "Indexed revision")
+    indexed = git(source, "rev-parse", "HEAD").strip()
+    asset.write_text("newer remote revision\n")
+    git(source, "add", "--", asset.name)
+    git(source, *author, "commit", "-qm", "Tip differs from indexed revision")
+    remote = scratch / "submodule checkout 源.git"
+    git(source, "clone", "--bare", "-q", str(source), str(remote))
+    url = remote.resolve().as_uri()
+    results = {}
+    for case in ("approved-empty", "approved-missing", "no-file-grant",
+                 "no-worktree-grant", "hidden-existing", "url-rewritten", "hidden-metadata-change"):
+        project = scratch / f"submodule-checkout-{case}"
+        prepare(project, extension_dir, False)
+        git(project, "init", "-q", "-b", "parity-main")
+        path = "modules/child 选"
+        child = project / path
+        child.parent.mkdir()
+        if case != "approved-missing":
+            child.mkdir()
+        sentinel = child / ".keep"
+        if case == "hidden-existing":
+            sentinel.write_bytes(b"existing content\n")
+        sibling = child.parent / "other"
+        sibling.mkdir()
+        modules = project / ".gitmodules"
+        modules.write_text(f'[submodule "selected"]\n\tpath = {path}\n\turl = {url}\n'
+                           f'[submodule "other"]\n\tpath = modules/other\n\turl = {url}\n')
+        git(project, "add", "--", modules.name)
+        git(project, "update-index", "--add", "--cacheinfo", "160000", indexed, path)
+        git(project, "update-index", "--add", "--cacheinfo", "160000", indexed, "modules/other")
+        git(project, *author, "commit", "-qm", "Parent records old child revision")
+        git(project, "submodule", "init", "--", path)
+        if case == "url-rewritten":
+            git(project, "config", "--local", "url.file:///unapproved.insteadOf", url)
+        if case == "hidden-metadata-change":
+            git(project, "update-index", "--assume-unchanged", "--", modules.name)
+            modules.write_text(modules.read_text().replace("path = modules/other", "path = modules/uncommitted"))
+            assert git(project, "diff", "HEAD", "--", modules.name) == ""
+        expected = case in ("approved-empty", "approved-missing")
+        (project / "submodule-checkout.json").write_text(json.dumps({"path": path, "expected": expected}, ensure_ascii=False))
+        (project / "addons/probe/probe.gd").write_text(SUBMODULE_CHECKOUT_PROBE)
+        watched = (project / ".git/index", project / ".git/config", project / ".git/HEAD", modules)
+        snapshot = {item: item.read_bytes() for item in watched}
+        options = {"GODOT_KOTLIN_VCS_SWITCH_WORKTREE_ROOT": str(project.resolve())} if case != "no-worktree-grant" else {}
+        grant = None if case == "no-file-grant" else remote
+        result = run(engine, project, "--editor", write=True, remote_root=grant, launch_options=options)
+        output = result["output"]
+        assert f"VCS_SUBMODULE_CHECKOUT refused=true checkout={str(expected).lower()} repeated=false" in output, (case, output)
+        assert "KotlinGitStatus factory: allocated=2 freed=2 live=0" in output and "ERROR:" not in output, (case, output)
+        assert snapshot == {item: item.read_bytes() for item in watched}
+        assert not any(sibling.iterdir()) and not (project / ".git/modules/other").exists()
+        if expected:
+            assert (child / asset.name).read_text() == "indexed revision\n"
+            assert git(child, "rev-parse", "HEAD").strip() == indexed
+            assert git(child, "branch", "--show-current").strip() == ""
+        else:
+            assert not (project / ".git/modules").exists()
+            assert sorted(item.name for item in child.iterdir()) == ([sentinel.name] if sentinel.is_file() else [])
+            if sentinel.is_file():
+                assert sentinel.read_bytes() == b"existing content\n"
+        results[case] = {"exit": result["exit"], "checked_out": expected,
+                         "parent_index_unchanged": True, "sibling_unchanged": True}
     return results
 
 
@@ -2251,6 +2352,7 @@ def main() -> int:
         gitlink_unstage = verify_gitlink_unstage(engine, scratch, args.extension_dir)
         gitlink_stage = verify_gitlink_stage(engine, scratch, args.extension_dir)
         submodule_init = verify_submodule_init(engine, scratch, args.extension_dir)
+        submodule_checkout = verify_submodule_checkout(engine, scratch, args.extension_dir)
         untracked_preview = verify_untracked_preview(engine, scratch, args.extension_dir)
         untracked_control_name = verify_untracked_control_name(engine, scratch, args.extension_dir)
         selected_untracked = verify_selected_untracked_file(engine, scratch, args.extension_dir)
@@ -2318,6 +2420,7 @@ def main() -> int:
         "gitlink_unstage": gitlink_unstage,
         "gitlink_stage": gitlink_stage,
         "submodule_init": submodule_init,
+        "submodule_checkout": submodule_checkout,
         "untracked_preview": untracked_preview,
         "untracked_control_name": untracked_control_name,
         "selected_untracked": selected_untracked,

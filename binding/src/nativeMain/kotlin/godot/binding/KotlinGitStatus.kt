@@ -131,6 +131,14 @@ internal object KotlinGitStatus {
             )
             registerNativeMethod(
                 it,
+                "checkout_unpopulated_submodule",
+                arguments = listOf("path" to GDEXTENSION_VARIANT_TYPE_STRING),
+                returnType = GDEXTENSION_VARIANT_TYPE_BOOL,
+                call = staticCFunction(::gitCheckoutSubmoduleCall),
+                ptrcall = staticCFunction(::gitCheckoutSubmodulePtrCall),
+            )
+            registerNativeMethod(
+                it,
                 "pull_worktree_branch",
                 arguments = listOf("remote" to GDEXTENSION_VARIANT_TYPE_STRING),
                 returnType = GDEXTENSION_VARIANT_TYPE_BOOL,
@@ -438,6 +446,8 @@ private fun runGitResult(
     temporaryIndex: String? = null,
     captureFile: String? = null,
     gitDirectory: String = "$project/.git",
+    protocol: String = transport?.protocol.orEmpty(),
+    transportOptions: List<String> = transport?.gitOptions.orEmpty(),
 ): GitResult? = memScoped {
     val os = Gd.globalGetSingleton?.invoke(cachedStringName("OS").address) ?: return null
     val bind = Gd.getMethodBind?.invoke(cachedStringName("OS").address, cachedStringName("execute").address, 1488299882L)
@@ -450,12 +460,12 @@ private fun runGitResult(
         "-i", "PATH=/usr/bin:/bin", "LC_ALL=C", "GIT_CONFIG_NOSYSTEM=1", "GIT_CONFIG_GLOBAL=/dev/null",
         "GIT_TERMINAL_PROMPT=0", "GIT_ASKPASS=/usr/bin/false", "GCM_INTERACTIVE=Never",
         "GIT_NO_LAZY_FETCH=1", "GIT_NO_REPLACE_OBJECTS=1",
-        "GIT_ALLOW_PROTOCOL=${transport?.protocol.orEmpty()}",
+        "GIT_ALLOW_PROTOCOL=$protocol",
     ) + listOfNotNull(temporaryIndex?.let { "GIT_INDEX_FILE=$it" }) + listOf(
         "/usr/bin/git", "--no-optional-locks", "--literal-pathspecs", "-c", "core.fsmonitor=false", "-c", "core.quotePath=true",
         "-c", "core.hooksPath=/dev/null", "-c", "status.submoduleSummary=false",
         "-c", "commit.gpgSign=false", "-c", "core.editor=false", "-c", "core.logAllRefUpdates=true",
-    ) + scope + transport?.gitOptions.orEmpty() + (if (temporaryIndex != null) {
+    ) + scope + transportOptions + (if (temporaryIndex != null) {
         listOf("-c", "core.splitIndex=false", "-c", "index.sparse=false")
     } else emptyList()) + query
     val slots = ArrayList<VariantSlot>()
@@ -974,15 +984,18 @@ private fun indexedGitlinks(project: String): Map<String, String> {
     return entries
 }
 
-private fun checkedOutGitlinkHead(project: String, path: String, indexed: String): String? {
+private fun checkedOutGitlinkHead(project: String, path: String, indexed: String): String? =
+    trustedSubmoduleHead(project, path)?.takeIf { it != indexed && it.length == indexed.length }
+
+private fun trustedSubmoduleHead(project: String, path: String, expectedAdmin: String? = null): String? {
     val checkout = "$project/$path"
     if (!isCanonical(checkout) || !DirAccess.dirExistsAbsolute(checkout)) return null
     val admin = gitlinkAdminDirectory(project, checkout) ?: return null
-    if (!isCanonical(admin) || !DirAccess.dirExistsAbsolute(admin) ||
+    if ((expectedAdmin != null && admin != expectedAdmin) ||
+        !isCanonical(admin) || !DirAccess.dirExistsAbsolute(admin) ||
         !missingGitPath("$admin/commondir") || !missingGitPath("$admin/objects/info/alternates")) return null
-    val head = runGit(checkout, "rev-parse", "--verify", "HEAD^{commit}", gitDirectory = admin)?.removeSuffix("\n")
-        ?: return null
-    return head.takeIf { it != indexed && it.length == indexed.length && gitOid.matches(it) }
+    return runGit(checkout, "rev-parse", "--verify", "HEAD^{commit}", gitDirectory = admin)
+        ?.removeSuffix("\n")?.takeIf(gitOid::matches)
 }
 
 private fun gitlinkAdminDirectory(project: String, checkout: String): String? = memScoped {
@@ -1185,15 +1198,21 @@ private fun gitWorktreeCheckoutPtrCall(
     writeBoolSlot(result, publicWorktreeCheckout(instance, stringFromSlot(args?.get(0))))
 }
 
+/** Only use tracked, unmodified module declarations. A project file cannot grant an alternate destination. */
+private fun hasTrackedSubmoduleDeclarations(project: String): Boolean {
+    val modules = "$project/.gitmodules"
+    if (!isCanonical(modules) || !FileAccess.fileExists(modules) || !isBlob(project, ":0:.gitmodules")) return false
+    val head = runGit(project, "rev-parse", "--verify", "HEAD:.gitmodules") ?: return false
+    val staged = runGit(project, "rev-parse", "--verify", ":0:.gitmodules") ?: return false
+    // A stat-cache or assume-unchanged flag can hide worktree edits from git diff.
+    return head == staged && runGit(project, "hash-object", "--path=.gitmodules", "--", ".gitmodules") == staged
+}
+
 /** Initialize just the local configuration for an exact tracked gitlink. Git performs no checkout or transfer. */
 private fun initializeSubmodule(instance: GDExtensionClassInstancePtr?, path: String?): Boolean {
     val project = editorProject(instance) ?: return false
     return path != null && gitWrite(project, "initialize submodule") {
-        val modules = "$it/.gitmodules"
-        isProjectPath(path) && indexedGitlink(it, path) != null &&
-            isCanonical(modules) && FileAccess.fileExists(modules) &&
-            isBlob(it, ":0:.gitmodules") &&
-            runGit(it, "diff", "--quiet", "--no-ext-diff", "HEAD", "--", ".gitmodules") != null &&
+        isProjectPath(path) && indexedGitlink(it, path) != null && hasTrackedSubmoduleDeclarations(it) &&
             runGit(it, "submodule", "init", "--", path) != null
     }
 }
@@ -1217,6 +1236,83 @@ private fun gitInitializeSubmodulePtrCall(
     result: GDExtensionTypePtr?,
 ) {
     writeBoolSlot(result, initializeSubmodule(instance, stringFromSlot(args?.get(0))))
+}
+
+private fun freshSubmodulePath(project: String, path: String, name: String): Boolean {
+    val absolute = "$project/$path"
+    val parent = absolute.substringBeforeLast('/')
+    if (!isCanonical(parent) || !DirAccess.dirExistsAbsolute(parent)) return false
+    if (!missingGitPath(absolute) && (!isCanonical(absolute) || !emptySubmoduleDirectory(absolute))) return false
+    val admin = "$project/.git/modules"
+    return isCanonical("$project/.git") && (missingGitPath(admin) || isCanonical(admin)) &&
+        missingGitPath("$admin/$name")
+}
+
+private fun emptySubmoduleDirectory(path: String): Boolean {
+    // Include hidden files and symlinks. Editor directory listings can filter both.
+    val descriptor = open(path, O_RDONLY or O_DIRECTORY or O_NOFOLLOW or O_NONBLOCK)
+    if (descriptor < 0) return false
+    val directory = fdopendir(descriptor) ?: run {
+        close(descriptor)
+        return false
+    }
+    try {
+        while (true) {
+            val name = readdir(directory)?.pointed?.d_name?.toKString() ?: return true
+            if (name != "." && name != "..") return false
+        }
+    } finally {
+        closedir(directory)
+    }
+}
+
+/** Clone only the initialized gitlink, using the existing local-remote and worktree grants. */
+private fun checkoutUnpopulatedSubmodule(instance: GDExtensionClassInstancePtr?, path: String?): Boolean {
+    val project = editorProject(instance) ?: return false
+    if (path == null || !isProjectPath(path)) return false
+    val completed = gitWrite(project, "checkout unpopulated submodule") {
+        if (getenv("GODOT_KOTLIN_VCS_SWITCH_WORKTREE_ROOT")?.toKString() != it ||
+            !editorAllowsWorktreeRewrite() || !hasTrackedSubmoduleDeclarations(it)) return@gitWrite false
+        val indexed = indexedGitlink(it, path) ?: return@gitWrite false
+        val declarations = runGit(it, "config", "--no-includes", "--file", ".gitmodules",
+            "--get-regexp", "^submodule\\..*\\.path$") ?: return@gitWrite false
+        val declaration = declarations.lineSequence().filter { row -> row.substringAfter(' ', "") == path }
+            .singleOrNull() ?: return@gitWrite false
+        val name = declaration.substringBefore(' ').removePrefix("submodule.").removeSuffix(".path")
+        if (!remoteName.matches(name) || !freshSubmodulePath(it, path, name)) return@gitWrite false
+        val url = runGit(it, "config", "--local", "--get-all", "submodule.$name.url")?.removeSuffix("\n")
+            ?: return@gitWrite false
+        val remote = allowedFileRemote(url) ?: return@gitWrite false
+        val config = runGit(it, "config", "--list", "--name-only") ?: return@gitWrite false
+        if (config.lineSequence().any { key -> key.startsWith("url.") } ||
+            runGit(remote, "cat-file", "-t", indexed, pinRepository = false)?.trim() != "commit") return@gitWrite false
+        val result = runGitResult(it, "submodule", "update", "--checkout", "--no-fetch", "--no-recommend-shallow", "--", path,
+            protocol = "file", transportOptions = listOf("-c", "submodule.$name.url=$url"))
+        result?.code == 0L && trustedSubmoduleHead(it, path, "$it/.git/modules/$name") == indexed
+    }
+    if (completed) EditorInterface.getResourceFilesystem()?.scan()
+    return completed
+}
+
+private fun gitCheckoutSubmoduleCall(
+    methodUserdata: COpaquePointer?,
+    instance: GDExtensionClassInstancePtr?,
+    args: CPointer<GDExtensionConstVariantPtrVar>?,
+    count: GDExtensionInt,
+    result: GDExtensionVariantPtr?,
+    error: CPointer<GDExtensionCallError>?,
+) {
+    val path = worktreeMethodArgument(args, count, error) ?: return
+    variantWriteBool(result, checkoutUnpopulatedSubmodule(instance, path))
+}
+
+private fun gitCheckoutSubmodulePtrCall(
+    methodUserdata: COpaquePointer?,
+    instance: GDExtensionClassInstancePtr?,
+    args: CPointer<GDExtensionConstTypePtrVar>?,
+    result: GDExtensionTypePtr?,
+) {
+    writeBoolSlot(result, checkoutUnpopulatedSubmodule(instance, stringFromSlot(args?.get(0))))
 }
 
 private fun publicWorktreePull(instance: GDExtensionClassInstancePtr?, remote: String?): Boolean {
