@@ -9689,6 +9689,36 @@ def verify_editor_source_workflow():
     print("editor-source-workflow: passed")
 
 
+def verify_editor_build_profile():
+    # The engine writes a project-specific used-class cache. Keep it and the imports out of the shared test project.
+    with tempfile.TemporaryDirectory(prefix="godot-kotlin-build-profile-") as directory:
+        project = Path(directory)
+        addon = project / "addons/profile-probe"
+        addon.mkdir(parents=True)
+        shutil.copytree(PROJECT / "addons/godot-kotlin", project / "addons/godot-kotlin")
+        shutil.copyfile(PROJECT / "addons/kotlin-editor-probe/build_profile.gd", addon / "probe.gd")
+        (addon / "plugin.cfg").write_text('[plugin]\nname="Kotlin Build Profile Probe"\n'
+                                         'description=""\nauthor=""\nversion="1"\nscript="probe.gd"\n')
+        (project / "project.godot").write_text(
+            'config_version=5\n[application]\nconfig/name="Godot Kotlin"\n'
+            '[editor_plugins]\nenabled=PackedStringArray("res://addons/profile-probe/plugin.cfg")\n'
+            '[rendering]\nrenderer/rendering_method="gl_compatibility"\n'
+        )
+        shutil.copyfile(PROJECT / "icon.svg", project / "icon.svg")
+        (project / ".godot").mkdir()
+        (project / ".godot/extension_list.cfg").write_text("res://addons/godot-kotlin/godot_kotlin.gdextension\n")
+        (project / "scripts").mkdir()
+        for script in ("kotlin_resource_loader.kt", "kotlin_import_plugin.kt"):
+            shutil.copyfile(PROJECT / "scripts" / script, project / "scripts" / script)
+        output = execute([str(ENGINE), "--headless", "--editor", "--path", str(project), "--language", "en"],
+                         "editor-build-profile", env=editor_environment(), timeout=100)
+        expected = ('PROFILE_PROBE imported=true classes=["Curve", "Gradient"] '
+                    'dependencies=["res://profile_dependency.tres"] released=true')
+        if expected not in output or engine_diagnostic_lines(output):
+            raise RuntimeError("Editor Build Profile acceptance failed; see logs/development/editor-build-profile.log")
+    print("Editor Build Profile: detected resource classes and importer build dependencies, then released both callbacks")
+
+
 def verify_editor():
     env = os.environ.copy()
     env["GODOT_KOTLIN_EDITOR_PROBE"] = "1"
@@ -9722,6 +9752,7 @@ def verify_editor():
     if "EDITOR_RESOURCE_UID_RESULT failures=0" not in output or engine_diagnostic_lines(output):
         raise RuntimeError("Editor resource UID acceptance failed; see logs/development/editor-resource-uid.log")
     print("Editor resource UID: passed")
+    verify_editor_build_profile()
 
 
 # --------------------------------------------------------------------------- B6a: the exported product

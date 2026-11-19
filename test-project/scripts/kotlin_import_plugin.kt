@@ -12,6 +12,7 @@ import godot.api.FileAccess
 import godot.api.ResourceSaver
 import godot.api.asResource
 import godot.scripting.Godot
+import godot.scripting.PackedStringArray
 import godot.scripting.Tool
 
 @Tool
@@ -32,6 +33,11 @@ class KotlinImportPlugin : EditorImportPlugin() {
         return listOf(mapOf("name" to "suffix", "default_value" to if (shout) "!" else ""),
                       mapOf("name" to "upper", "default_value" to shout))
     }
+    fun _get_build_dependencies(path: String): PackedStringArray =
+        if (path == "res://profile_import_witness.kimp")
+            PackedStringArray(listOf("res://profile_dependency.tres"))
+        else PackedStringArray(emptyList())
+
     fun _get_option_visibility(path: String, optionName: String, options: Any?): Boolean = true
     fun _get_priority(): Double = 1.0
     fun _get_import_order(): Long = 0L

@@ -81,9 +81,16 @@ class KotlinResourceLoader : ResourceFormatLoader() {
         return "KotlinResource"
     }
 
+    fun _get_classes_used(path: String): PackedStringArray =
+        if (path == "res://profile_class_witness.kres")
+            PackedStringArray(listOf("Gradient", "Curve"))
+        else PackedStringArray(emptyList())
+
     fun _get_resource_uid(path: String): Long {
         resourceUidCalls++
-        return if (accept && path.endsWith(".kres") && path != "res://kotlin_resource_script_class_probe.kres") 424242L else -1L
+        return if (accept && path.endsWith(".kres") &&
+            path != "res://kotlin_resource_script_class_probe.kres" && path != "res://profile_class_witness.kres"
+        ) 424242L else -1L
     }
 
     fun _get_dependencies(path: String, addTypes: Boolean): PackedStringArray {
