@@ -11947,9 +11947,9 @@ def main():
         def editor_suite(script, name, timeout, *arguments):
             return execute([sys.executable, script, *arguments], name, timeout=timeout)
 
-        # The completion suite already runs two compiler-backed editors. Keep the
-        # other editor and VCS suites out of its request deadlines.
-        print(editor_suite("parity/editor_tooling.py", "editor-completion", 1170, "--compiler").strip())
+        # The two compiler-backed sessions run in sequence. Reserve up to 1080 seconds
+        # per editor, plus 90 seconds for the suite's setup, without relaxing editor deadlines.
+        print(editor_suite("parity/editor_tooling.py", "editor-completion", 2250, "--compiler").strip())
         with ThreadPoolExecutor(max_workers=4) as suites:
             vcs = suites.submit(editor_suite, "parity/editor_vcs.py", "editor-vcs", 720,
                                 "--evidence", str(LOGS / "editor-vcs.json"))

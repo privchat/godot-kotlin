@@ -2,7 +2,6 @@
 """Exercise Kotlin completion and, optionally, the patched remote Errors tree headlessly."""
 
 import argparse
-from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
 import os
@@ -609,8 +608,9 @@ val String.p5244ExternalLength get() = length
                 return result, output + f"\n{status}\n[session {terminal}: {duration:.1f}s]\n", terminal
 
             engine_started = time.monotonic()
-            with ThreadPoolExecutor(max_workers=len(sessions)) as executor:
-                outcomes = list(executor.map(run_session, sessions))
+            # Both compiler-backed sessions issue fresh Native K2 requests. Preserve
+            # each editor's request deadlines by running the sessions in sequence.
+            outcomes = [run_session(session) for session in sessions]
             engine_elapsed = time.monotonic() - engine_started
         output = "".join(capture for _, capture, _ in outcomes)
         elapsed = time.monotonic() - started
