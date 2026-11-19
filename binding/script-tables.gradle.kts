@@ -1445,7 +1445,7 @@ fun isNullableIntegerList(type: String): Boolean {
 }
 
 /** Generated enum rows reuse the detached Long codec for their key type and cell nullability. */
-data class EngineEnumRowShape(val enumType: String, val nullableCells: Boolean, val keyType: String?) {
+data class EngineEnumRowShape(val cellType: String, val nullableCells: Boolean, val keyType: String?) {
     val generatedKey: Boolean get() = keyType != null && keyType != "String" && keyType != "Long"
 
     fun typeName(cell: String, key: String? = keyType): String {
@@ -1453,11 +1453,13 @@ data class EngineEnumRowShape(val enumType: String, val nullableCells: Boolean, 
         return if (key == null) "List<$row>" else "Map<$key, $row>"
     }
 
-    val codec: EngineType get() = engineTypes.getValue(typeName("Long", if (generatedKey) "Long" else keyType))
+    private val cellCodec: String get() = if (cellType == "Boolean") "Boolean" else "Long"
+    val codec: EngineType get() = engineTypes.getValue(typeName(cellCodec, if (generatedKey) "Long" else keyType))
     val valueClass: String get() = requireNotNull(codec.propValueClass)
 
     val inspectorHint: String
         get() {
+            if (cellType == "Boolean") return requireNotNull(valueRowsInspectorKind(typeName("Boolean", "Long")))
             val prefix = if (nullableCells) "nullable" else "nonnull"
             val kind = when (keyType) {
                 null -> "rows"
@@ -1471,15 +1473,15 @@ data class EngineEnumRowShape(val enumType: String, val nullableCells: Boolean, 
         EngineType(codec.variantEnum, null, decode("${codec.reader}(%i)", safe = true), codec.writer, true)
 
     fun encode(value: String): String {
-        val cell = if (enumType == "Long") null else if (nullableCells) "it?.value" else "it.value"
+        val cell = if (cellType == cellCodec) null else if (nullableCells) "it?.value" else "it.value"
         return transform(value, cell, "entry.key.value", safe = false)
     }
 
     fun decode(value: String, safe: Boolean = false): String {
         val cell = when {
-            enumType == "Long" -> null
-            nullableCells -> "it?.let { raw -> $enumType(raw) }"
-            else -> "$enumType(it)"
+            cellType == cellCodec -> null
+            nullableCells -> "it?.let { raw -> $cellType(raw) }"
+            else -> "$cellType(it)"
         }
         return transform(value, cell, "$keyType(entry.key)", safe)
     }
@@ -1506,10 +1508,10 @@ fun engineEnumRowShape(type: String): EngineEnumRowShape? {
     val row = containerElementType(type)
     if (!row.startsWith("List<") || !row.endsWith(">")) return null
     val cell = containerElementType(row)
-    val enumType = cell.removeSuffix("?")
-    if (!(generatedKey && enumType == "Long") && engineEnumDescriptor(enumType) == null) return null
-    val shape = EngineEnumRowShape(enumType, cell.endsWith("?"), key)
-    return shape.takeIf { it.typeName(enumType) == type }
+    val cellType = cell.removeSuffix("?")
+    if (!(generatedKey && cellType in setOf("Long", "Boolean")) && engineEnumDescriptor(cellType) == null) return null
+    val shape = EngineEnumRowShape(cellType, cell.endsWith("?"), key)
+    return shape.takeIf { it.typeName(cellType) == type }
 }
 
 fun isBooleanRowMap(type: String): Boolean = when (type) {
