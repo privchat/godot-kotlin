@@ -213,17 +213,12 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                                             .allMatch(ConeResolvedToCompanionObjectWasRecentlyFixed.class::isInstance)
                                     && qualifier.getQualifierSymbol() instanceof FirRegularClassSymbol symbol
                                     && symbol.getClassKind() == ClassKind.ENUM_CLASS ? symbol : null;
-                            if (enumClass != null) {
-                                reportEnumEntries(context, enumClass);
-                                if (!((FirResolvedQualifier) receiver).getResolvedToCompanionObject()) {
-                                    reportReceiver(context, enumClass.getClassId(), false);
-                                    return;
-                                }
-                            }
+                            if (enumClass != null) reportEnumEntries(context, enumClass);
                             var type = receiver.getConeTypeOrNull();
                             if (type instanceof ConeClassLikeType klass && !(type instanceof ConeErrorType)) {
                                 var id = klass.getLookupTag().getClassId();
-                                if (!id.isLocal()) {
+                                var companion = enumClass == null ? null : enumClass.getCompanionObjectSymbol();
+                                if (!id.isLocal() && (enumClass == null || companion != null && companion.getClassId().equals(id))) {
                                     reportReceiver(context, id, ConeTypeUtilsKt.isMarkedOrFlexiblyNullable(type));
                                     reportMembers(context, klass);
                                     reportExtensions(context, klass, call);
