@@ -50,6 +50,8 @@
 
 `python3 dev.py editor` 从可信开发检出启动，离线发布 Gradle 项目模型并配置编辑器进程的 Kotlin 编译宿主。显式外部编辑器设置优先。macOS 编译可通过 `-Pgodot.editorCompilation` 选择并包含关联编译的源码集。项目依赖以独立 KLIB 进入编译器，保留跨模块可见性。索引截断时完成项可附带不完整提示。[真实工作流证据](../logs/development/beta3-kotlin-source-workflow/README.md)
 
+枚举限定名的补全同时考虑枚举项和伴生对象成员。枚举实例的补全保持实例作用域。项目源码中的枚举项可通过 FIR 解析定位声明。
+
 内置编辑器采用 **Kotlin Compiler PSI + Kotlin Analysis API（K2）** 作为目标架构。分析工具在独立进程运行，通过 Godot 的 `ScriptLanguageExtension` 补全和符号跳转入口提供结果。游戏运行与导出不加载编辑器工具，导出包保持原生运行且无 JVM 依赖。
 
 | 层 | 职责 |

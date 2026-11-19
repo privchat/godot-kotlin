@@ -1,0 +1,57 @@
+{
+  "source_commit": "7a91a1765821a63aa8fed356d478500783161cfe",
+  "engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+  "before": {
+    "source_commit": "ef47097900a7f105622e400a444aca057472e189",
+    "completion_exit": 1,
+    "names": []
+  },
+  "completion_exit": 0,
+  "completion": {
+    "enum_class_member": {
+      "names": [
+        "Visible"
+      ],
+      "kinds": [
+        5
+      ],
+      "unchanged": true
+    },
+    "enum_instance_member": {
+      "names": [
+        "VioletMember"
+      ],
+      "kinds": [
+        4
+      ],
+      "unchanged": true
+    },
+    "enum_companion_and_entry": {
+      "names": [
+        "Visible",
+        "Vivid"
+      ],
+      "kinds": [
+        5,
+        4
+      ],
+      "unchanged": true
+    }
+  },
+  "navigation_exit": 0,
+  "navigation": {
+    "resolved_enum_entry": {
+      "symbol": "Visible",
+      "exact": true,
+      "unchanged": true
+    },
+    "unresolved_enum_entry": {
+      "symbol": "Unavailable",
+      "exact": false,
+      "unchanged": true
+    }
+  },
+  "ci_exit": 0,
+  "csharp_shared_probes": 35,
+  "shared_export_pck_sha256": "6c6968bc1df062770c01194276153adb7b3000d64b6923bf386bf60408b7f93f"
+}
