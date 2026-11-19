@@ -23,10 +23,10 @@
 
 | 优先级 | 官方 macOS beta3 已验收范围 | 证据 |
 | --- | --- | --- |
-| P1 · Gradle 项目模型 | 主编译、测试编译及延迟注册的自定义 macOS 编译目标可发布源码集。已授权外部源码变化会撤销挂起的跳转。CodeEdit 可只读预览公开 KLIB 源码，拒绝跨模块 `internal`。源码根数量、清单字节和附件数量超限时，保留补全并拒绝悬停及跳转。 | [项目模型](../logs/development/beta3-kotlin-source-workflow/README.md) · [自定义编译目标](../logs/development/beta3-kotlin-semantic-hover/README.md) · [超限验收](../logs/development/beta3-gradle-attachment-coverage/README.md) · [刷新及附件字节上限](../logs/development/beta3-gradle-model-refresh/README.md) |
+| P1 · Gradle 项目模型 | 主编译、测试编译及延迟注册的自定义 macOS 编译目标可发布源码集。已授权外部源码变化会撤销挂起的跳转。CodeEdit 可只读预览公开 KLIB 源码，拒绝跨模块 `internal`。源码根数量、清单字节和附件数量超限时，保留补全并拒绝悬停及跳转。 | [项目模型](../logs/development/beta3-kotlin-source-workflow/README.md) · [自定义编译目标](../logs/development/beta3-kotlin-semantic-hover/README.md) · [超限验收](../logs/development/beta3-gradle-attachment-coverage/README.md) · [KLIB 刷新及附件字节上限](../logs/development/beta3-gradle-model-refresh/README.md) · [源码根刷新](../logs/development/beta3-gradle-roots-refresh/README.md) |
 | P2 · 索引与编辑缓冲区 | 1,116 文件的依赖图中补全、跳转和未保存覆盖通过。14 个异步导航场景覆盖源文件变更、标签切换、取消和过期结果等行为。 | [大型项目](../logs/development/beta3-kotlin-source-workflow/README.md) · [异步导航](../logs/development/beta3-kotlin-source-workflow/editor-async-navigation.json) · [标签页身份](../logs/development/beta3-gradle-model-refresh/README.md) |
 | P3 · 调用语义与源码坐标 | 普通、无括号和泛型尾随 lambda 跳到正确声明，错型调用被拒绝。无头 CodeEdit 的悬停信号显示声明与行号，源码编辑后清除提示。带接收者 lambda、投影泛型、默认表达式中的引用和两个不同类型的上下文值各通过一个正例。 | [语义与悬停](../logs/development/beta3-kotlin-semantic-hover/README.md) · [四类实跑样例](../logs/development/beta3-gradle-model-refresh/README.md) |
-| P4 · 启动与回归 | `python3 dev.py editor` 离线发布模型。默认 Native K2/FIR 与显式启用的 Analysis API 均通过专项。最新完整回归的十步均退出 0，官方 C# 对照通过 35 个共享探针，Debug 和 Release 各通过 64 个场景。 | [启动工作流](../logs/development/beta3-kotlin-source-workflow/README.md) · [最新回归](../logs/development/beta3-gradle-attachment-coverage/ci-results.json) |
+| P4 · 启动与回归 | `python3 dev.py editor` 离线发布模型。默认 Native K2/FIR 与显式启用的 Analysis API 均通过专项。最新完整回归的十步均退出 0，官方 C# 对照通过 35 个共享探针，Debug 和 Release 各通过 64 个场景。 | [启动工作流](../logs/development/beta3-kotlin-source-workflow/README.md) · [最新回归](../logs/development/beta3-gradle-roots-refresh/ci-results.json) |
 
 ## 近期交付批次
 
