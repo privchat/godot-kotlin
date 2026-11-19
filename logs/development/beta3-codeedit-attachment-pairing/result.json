@@ -1,0 +1,34 @@
+{
+  "source_commit": "d329689e3ad6305e9ab94041b700db6db65c5e73",
+  "engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+  "before_competing_pairs": {
+    "source_commit": "ee580fc0ec93c06b66de9808c5ca58538a70f425",
+    "exit": 1,
+    "preview": true
+  },
+  "after": {
+    "valid": {
+      "exit": 0,
+      "preview": true,
+      "exact": true
+    },
+    "identical-pairs": {
+      "exit": 0,
+      "preview": true,
+      "exact": true
+    },
+    "duplicate-entry": {
+      "exit": 0,
+      "preview": false,
+      "exact": false
+    },
+    "competing-pairs": {
+      "exit": 0,
+      "preview": false,
+      "exact": false
+    }
+  },
+  "ci_exit": 0,
+  "csharp_shared_probes": 35,
+  "shared_export_pck_sha256": "6c6968bc1df062770c01194276153adb7b3000d64b6923bf386bf60408b7f93f"
+}
