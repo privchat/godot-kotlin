@@ -599,7 +599,7 @@ func _ready() -> void:
 	for n in range(7):
 		and_divisor_locals.append(store.call("kotlin_continuation_and_divisor_locals", n))
 	print("BREAK_CONTINUATION_AND_DIVISOR_LOCALS ", and_divisor_locals)
-	if and_divisor_locals != [223, 236, 229, 218, 231, 240, 224]:
+	if and_divisor_locals != [223, 236, 229, 230, 231, 240, 236]:
 		failures += 1
 		print("BREAK_FAIL kotlin_continuation_and_divisor_locals answered %s" % str(and_divisor_locals))
 

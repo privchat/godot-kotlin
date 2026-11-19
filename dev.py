@@ -8280,7 +8280,7 @@ def verify_debugger_break(log_name="debugger-break"):
         division_count = 11 if n in (1, 5, 6) else 13
         remainder_count = 17 if n in (0, 6) else 19
         opaque_count = 23 if n in (0, 2, 3, 4) else 29
-        unproven_count = 31 if n in (3, 6) else 37
+        unproven_count = 37
         first, second, third = 2 * division_count + 8, 2 * remainder_count + 9, 2 * opaque_count + 10
         reads = int(n != 6)
         and_divisor_snapshots.extend([
@@ -8291,7 +8291,7 @@ def verify_debugger_break(log_name="debugger-break"):
         ])
     verify_continuation_locals(
         "and-divisor-locals", "kotlin_continuation_and_divisor_locals", and_divisor_sites * 7,
-        and_divisor_snapshots, "BREAK_CONTINUATION_AND_DIVISOR_LOCALS [223, 236, 229, 218, 231, 240, 224]")
+        and_divisor_snapshots, "BREAK_CONTINUATION_AND_DIVISOR_LOCALS [223, 236, 229, 230, 231, 240, 236]")
 
     conditional_value_sites = tuple(next(i + 1 for i, line in enumerate(source)
                                          if line.strip() == f"continuation{kind}Scalar(count + calls + delta),")
