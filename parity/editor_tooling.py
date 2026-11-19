@@ -112,6 +112,11 @@ class GenericDefaultAnchor {
     constructor(value: Int) { check(value >= 0) }
 }
 
+typealias ConstructorAlias = ConstructorTarget
+typealias ConstructorTarget = p5233.external.AnchorInput
+
+class AliasedTypeAnchor(val input: ConstructorAlias? = null)
+
 class ReceiverAnchor(val callback: p5233.external.AnchorInput.() -> Int = { 0 })
 class SuspendedAnchor(val callback: suspend (p5233.external.AnchorInput) -> Int = { 0 })
 class ContextualAnchor(val callback: context(p5233.external.AnchorInput) () -> Int = { 0 })
@@ -231,6 +236,12 @@ data class `when`(val label: String)
     default_call = f"import p5233.external.{name}\nfun inspect() = {name}()\n"
     wrong_type = text.replace("input: p5233.external.AnchorInput?", "input: p5233.external.AnchorOther?")
     refuse_source("wrong-constructor-type-before-generic-default.zip", wrong_type, default_call, name, 1)
+    alias_declaration = "typealias ConstructorTarget = p5233.external.AnchorInput"
+    changed_alias = "typealias ConstructorTarget = p5233.external.AnchorOther"
+    assert len(alias_declaration) == len(changed_alias) and text.count(alias_declaration) == 1
+    refuse_source("wrong-constructor-typealias.zip", text.replace(alias_declaration, changed_alias),
+                  "import p5233.external.AliasedTypeAnchor\nfun inspect() = AliasedTypeAnchor()\n",
+                  "AliasedTypeAnchor", 1)
     for name, shape in (
         ("ReceiverAnchor", "p5233.external.AnchorInput.()"),
         ("SuspendedAnchor", "suspend (p5233.external.AnchorInput)"),

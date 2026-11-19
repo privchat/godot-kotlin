@@ -325,6 +325,13 @@ ANCHOR_PARAMETER = re.compile(
 ANCHOR_TYPE_IMPORT = re.compile(
     r"(?m)^[ \t]*import[ \t]+(" + ANCHOR_TYPE_NAME + r")(?:[ \t]+as[ \t]+([^\W\d]\w*))?[ \t]*;?[ \t]*$"
 )
+ANCHOR_ALIAS_NAME = re.compile(
+    r"(?m)^[ \t]*(?:(?:public|internal|private)\s+)?typealias\s+([^\W\d]\w*)"
+)
+ANCHOR_ALIAS_TARGET = re.compile(r"[ \t]*=[ \t]*(" + ANCHOR_TYPE_NAME + r")[ \t]*;?[ \t]*$")
+ANCHOR_CLASSIFIER = re.compile(r"\b(?:class|interface|object)\s+([^\W\d]\w*)")
+STRING_TEMPLATE_EXPRESSION = re.compile(r"\$[{]")
+ANCHOR_HIDDEN = re.compile(HIDDEN_TEXT.pattern + r"|`[^`\r\n]*`")
 ANCHOR_FUNCTION_PARAMETER = re.compile(r"[^\W\d]\w*\s*:\s*")
 BUILTIN_ANCHOR_TYPES = frozenset(
     "Boolean Byte Char Short Int Long UByte UShort UInt ULong Float Double String Any Unit Nothing".split()
@@ -489,6 +496,87 @@ def generic_default_call_end(text, angle):
     return stop if text[stop:stop + 1] == "(" else angle
 
 
+def anchor_source_text(source):
+    """Mask comments and literals while keeping Kotlin line boundaries and brace positions."""
+    parts = []
+    cursor = 0
+    while hidden := ANCHOR_HIDDEN.search(source, cursor):
+        start, end = hidden.span()
+        if hidden.group().startswith("/*"):
+            depth = 1
+            for delimiter in BLOCK_COMMENT_DELIMITER.finditer(source, start + 2):
+                depth += 1 if delimiter.group() == "/*" else -1
+                if depth == 0:
+                    end = delimiter.end()
+                    break
+            else:
+                end = len(source)
+        parts.append(source[cursor:start])
+        parts.append(re.sub(r"[^\r\n]", " ", source[start:end]))
+        cursor = end
+    parts.append(source[cursor:])
+    return "".join(parts)
+
+
+def constructor_anchor_imports(source):
+    imports = defaultdict(set)
+    # File-local names may be shadowed anywhere in the source. Only make a proof
+    # when the entire file fits the scanner and a top-level alias is unambiguous.
+    # This scanner does not interpret Kotlin code inside string templates.
+    check_aliases = ("typealias" in source and len(source) <= 8 * SOURCE_HEADER_BYTES
+                     and not STRING_TEMPLATE_EXPRESSION.search(source))
+    source = anchor_source_text(source) if check_aliases else HIDDEN_TEXT.sub(" ", source)
+    for path, alias in ANCHOR_TYPE_IMPORT.findall(source):
+        path = QUALIFIED_SEPARATOR.sub(".", path)
+        imports[alias or path.rsplit(".", 1)[-1]].add(path)
+    if not check_aliases:
+        return imports
+
+    packages = PACKAGE.findall(source)
+    if len(packages) != 1:
+        return imports
+    aliases = defaultdict(list)
+    classifiers = defaultdict(int)
+    top_level = defaultdict(int)
+    declarations = [(match, True) for match in ANCHOR_ALIAS_NAME.finditer(source)]
+    declarations.extend((match, False) for match in ANCHOR_CLASSIFIER.finditer(source))
+    braces = iter(re.finditer(r"[{}]", source))
+    brace = next(braces, None)
+    depth = 0
+    for declaration, alias in sorted(declarations, key=lambda item: item[0].start()):
+        while brace is not None and brace.start() < declaration.start():
+            depth += 1 if brace.group() == "{" else -1
+            brace = next(braces, None)
+        name = declaration[1]
+        if not alias:
+            classifiers[name] += 1
+            if not depth:
+                top_level[f"{packages[0]}.{name}"] += 1
+            continue
+        start = declaration.end()
+        stop = source.find("\n", start)
+        tail = source[start:stop if stop != -1 else len(source)].rstrip("\r")
+        target = ANCHOR_ALIAS_TARGET.fullmatch(tail)
+        aliases[name].append(QUALIFIED_SEPARATOR.sub(".", target[1]) if not depth and target else None)
+    unambiguous = {
+        name: definitions[0] for name, definitions in aliases.items()
+        if len(definitions) == 1 and definitions[0] and name not in imports and name not in classifiers
+    }
+    for name in aliases:
+        # Unsupported or shadowed aliases are unknown, including aliases whose
+        # spelling would otherwise match a Kotlin default import.
+        imports[name].clear()
+    for name, target in unambiguous.items():
+        visited = {name}
+        while "." not in target and target in unambiguous and target not in visited and len(visited) <= 8:
+            visited.add(target)
+            target = unambiguous[target]
+        # A qualified name outside the file could itself name a typealias.
+        if top_level[target] == 1:
+            imports[name].add(target)
+    return imports
+
+
 def constructor_anchor_types(declaration, source):
     start = re.match(r"(?:constructor\s*)?\(", declaration)
     if start is None:
@@ -519,10 +607,7 @@ def constructor_anchor_types(declaration, source):
     if depth:
         return None
 
-    imports = defaultdict(set)
-    for path, alias in ANCHOR_TYPE_IMPORT.findall(HIDDEN_TEXT.sub(" ", source)):
-        path = QUALIFIED_SEPARATOR.sub(".", path)
-        imports[alias or path.rsplit(".", 1)[-1]].add(path)
+    imports = constructor_anchor_imports(source)
     types = []
     for left, right in zip(indexes, [i - 1 for i in indexes[1:]] + [len(params)]):
         parameter = params[left:right].strip()
