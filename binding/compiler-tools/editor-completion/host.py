@@ -506,7 +506,7 @@ def compiler_build_directory(env):
     return Path(env.get("GODOT_KOTLIN_COMPLETION_BUILD_DIR", ROOT / "binding/build")).resolve()
 
 
-def attachment_model_digest(model):
+def model_digest(model):
     return hashlib.sha256(json.dumps(model, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 
@@ -600,26 +600,28 @@ def gradle_root_model(project):
         return [], False
 
 
-def gradle_roots(project, absolute=False):
-    roots, _ = gradle_root_model(project)
+def gradle_roots(project, absolute=False, root_model=None):
+    roots, _ = gradle_root_model(project) if root_model is None else root_model
     return [root for root in roots if Path(root).is_absolute() == absolute][:32]
 
 
-def gradle_root_model_complete(project, env):
-    roots, complete = gradle_root_model(project)
+def gradle_root_model_complete(project, env, root_model=None):
+    if root_model is None:
+        root_model = gradle_root_model(project)
+    roots, complete = root_model
     local = sum(not Path(root).is_absolute() for root in roots)
     if not complete or local > 32 or len(roots) - local > 32:
         return False
     external_coverage = []
-    authorized_external_roots(project, env, coverage=external_coverage)
+    authorized_external_roots(project, env, coverage=external_coverage, root_model=root_model)
     return not external_coverage
 
 
-def source_roots(project, configured):
+def source_roots(project, configured, root_model=None):
     # Treat the Gradle manifest as an untrusted list and apply the same containment rules as launch roots.
     roots = []
     parts = configured.split(os.pathsep) if configured else []
-    for entry in ["scripts", *parts[:16], *gradle_roots(project)]:
+    for entry in ["scripts", *parts[:16], *gradle_roots(project, root_model=root_model)]:
         path = Path(entry)
         if not entry or path.is_absolute() or ".." in path.parts:
             continue
@@ -635,7 +637,7 @@ def source_roots(project, configured):
     return roots
 
 
-def external_source_roots(project, configured_project, configured, configured_gradle_bases="", *, coverage=None):
+def external_source_roots(project, configured_project, configured, configured_gradle_bases="", *, coverage=None, root_model=None):
     # An opened project can supply a Gradle manifest, but only the trusted editor launch
     # can grant extra reads. Bind the grant to one canonical project.
     if project is None or configured_project != str(project):
@@ -661,7 +663,7 @@ def external_source_roots(project, configured_project, configured, configured_gr
     bases = [base for base in bases if usable_root(base)]
     if bases:
         next_index = len(explicit) + 1
-        for entry in gradle_roots(project, absolute=True):
+        for entry in gradle_roots(project, absolute=True, root_model=root_model):
             root = Path(entry)
             if not any(root != base and root.is_relative_to(base) for base in bases):
                 continue
@@ -1374,7 +1376,7 @@ def verified_large_mirrors(groups, deadline):
 
 
 def project_sources(project, paths, scratch, overlays, configured="", prefix="", large=False, external_roots=(),
-                    *, extra_bytes=False, caret=(), lookup="", coverage=None):
+                    *, extra_bytes=False, caret=(), lookup="", coverage=None, root_model=None):
     excluded = set(paths)
     # Unlike disk index entries, editor buffers already fit the aggregate request cap.
     # Their package, imports and declarations must follow the complete compiler input.
@@ -1388,7 +1390,7 @@ def project_sources(project, paths, scratch, overlays, configured="", prefix="",
     entries = 0
     deadline = time.monotonic() + 4
     covered_roots = set()
-    project_roots = source_roots(project, configured)
+    project_roots = source_roots(project, configured, root_model)
     # The standalone slice models the ordinary single Native scripts module.
     complete = project_roots == [project / "scripts"] and not external_roots
     truncated = False
@@ -1542,11 +1544,11 @@ def project_sources(project, paths, scratch, overlays, configured="", prefix="",
     return selected, complete, jump_scope
 
 
-def authorized_external_roots(project, env, *, coverage=None):
+def authorized_external_roots(project, env, *, coverage=None, root_model=None):
     return external_source_roots(
         project, env.get("GODOT_KOTLIN_COMPLETION_EXTERNAL_PROJECT", ""),
         env.get("GODOT_KOTLIN_COMPLETION_EXTERNAL_SOURCE_ROOTS", ""),
-        env.get("GODOT_KOTLIN_COMPLETION_EXTERNAL_GRADLE_BASES", ""), coverage=coverage,
+        env.get("GODOT_KOTLIN_COMPLETION_EXTERNAL_GRADLE_BASES", ""), coverage=coverage, root_model=root_model,
     )
 
 
@@ -1587,7 +1589,8 @@ def indexed_answer(result, indexed, lookup):
 
 def verify_input_snapshots(answer, project, expected, env):
     model = gradle_attachment_manifest(compiler_build_directory(env), project)
-    if not gradle_root_model_complete(project, env) or model.get("complete", True) is not True:
+    roots = gradle_root_model(project)
+    if not gradle_root_model_complete(project, env, roots) or model.get("complete", True) is not True:
         return False
     if not re.fullmatch("[0-9a-f]{64}", expected):
         return False
@@ -1598,10 +1601,15 @@ def verify_input_snapshots(answer, project, expected, env):
     budget = 12 * 1024 * 1024
     paths = set()
     external = None
-    model_checked = False
+    model_checked = roots_checked = False
     for row in body.decode("utf-8").splitlines():
+        if row.startswith("ROOTS\t"):
+            if roots_checked or row != "ROOTS\t" + model_digest(roots):
+                return False
+            roots_checked = True
+            continue
         if row.startswith("ATTACHMENTS\t"):
-            if model_checked or not model or row != "ATTACHMENTS\t" + attachment_model_digest(model):
+            if model_checked or not model or row != "ATTACHMENTS\t" + model_digest(model):
                 return False
             model_checked = True
             continue
@@ -1618,7 +1626,7 @@ def verify_input_snapshots(answer, project, expected, env):
             if namespace is None:
                 return False
             if external is None:
-                external = {alias: root for root, alias in authorized_external_roots(project, env)}
+                external = {alias: root for root, alias in authorized_external_roots(project, env, root_model=roots)}
             root = external.get(namespace[0])
             if root is None:
                 return False
@@ -1645,7 +1653,7 @@ def verify_input_snapshots(answer, project, expected, env):
             if (len(content) != size or not mirror_snapshot_matches(before, os.fstat(stream.fileno()))
                     or hashlib.sha256(content).hexdigest() != digest):
                 return False
-    return bool(paths or model_checked)
+    return bool(paths or model_checked or roots_checked)
 
 
 def verify_navigation():
@@ -1700,14 +1708,15 @@ def main():
                 large = env.get("GODOT_KOTLIN_COMPLETION_LARGE_INDEX") == "1"
                 extra_bytes = env.get("GODOT_KOTLIN_COMPLETION_LARGE_INDEX_MIB") == "12"
                 indexed, complete, jump_scope = {}, False, project is None
-                root_model_complete = project is None or gradle_root_model_complete(project, env)
+                roots = gradle_root_model(project) if project is not None else ([], True)
+                root_model_complete = project is None or gradle_root_model_complete(project, env, roots)
                 coverage = []
                 try:
-                    external = authorized_external_roots(project, env)
+                    external = authorized_external_roots(project, env, root_model=roots)
                     if project is not None:
                         indexed, complete, jump_scope = project_sources(
                             project, paths, scratch, sources, configured, prefix, large, external,
-                            extra_bytes=extra_bytes, caret=caret, lookup=lookup, coverage=coverage)
+                            extra_bytes=extra_bytes, caret=caret, lookup=lookup, coverage=coverage, root_model=roots)
                 except OSError:
                     pass
                 if lookup and not (jump_scope and root_model_complete):
@@ -1721,8 +1730,11 @@ def main():
                                    complete and root_model_complete, attachment_drops, model)
                     if result:
                         result = indexed_answer(result, indexed, bool(lookup))
-                        if result and lookup and model.get("libraries"):
-                            result += "\nATTACHMENTS\t" + attachment_model_digest(model)
+                        if result and lookup:
+                            if roots[0]:
+                                result += "\nROOTS\t" + model_digest(roots)
+                            if model.get("libraries"):
+                                result += "\nATTACHMENTS\t" + model_digest(model)
                     if not lookup and project is not None and (coverage != [True] or not root_model_complete or attachment_drops):
                         result = (result or "- false false") + "\nINDEX\tpartial"
     except (OSError, AttributeError, UnicodeError, ValueError):

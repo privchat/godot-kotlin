@@ -517,10 +517,13 @@ internal object CompilerCompletion {
             val line = fields[2].toIntOrNull()?.takeIf { it > 0 } ?: return null
             CompletionLocation(path, line) to (decodeSource(fields[3]) ?: return null)
         }
-        val (attachmentProof, withoutAttachments) = remaining.partition { it.startsWith("ATTACHMENTS\t") }
-        if (attachmentProof.isNotEmpty() && (request.lookup == null || attachmentProof.size != 1 ||
-                !attachmentProof.single().matches(Regex("ATTACHMENTS\t[0-9a-f]{64}")))) return null
-        val (guards, body) = withoutAttachments.partition { it.startsWith("GUARD\t") }
+        val (modelProofs, withoutModelProofs) = remaining.partition {
+            it.startsWith("ATTACHMENTS\t") || it.startsWith("ROOTS\t")
+        }
+        if (modelProofs.isNotEmpty() && (request.lookup == null ||
+                modelProofs.map { it.substringBefore('\t') }.distinct().size != modelProofs.size ||
+                !modelProofs.all { it.matches(Regex("(ATTACHMENTS|ROOTS)\t[0-9a-f]{64}")) })) return null
+        val (guards, body) = withoutModelProofs.partition { it.startsWith("GUARD\t") }
         if (!validInputManifest(guards, request.lookup != null)) return null
         val (files, payload) = body.partition { it.startsWith("FILE\t") }
         val (sources, symbolRows) = payload.partition { it.startsWith("SOURCE\t") }
@@ -562,7 +565,7 @@ internal object CompilerCompletion {
             val source = if (file == "-") librarySource?.second else snapshot?.takeIf { it.first == file }?.second
             CompilerMember(kind, fields[1], location, indexedFile?.second, source)
         }
-        return CompilerReceiver(header[0], nullable, sourceClass, members, guards.isNotEmpty() || attachmentProof.isNotEmpty(), coverage.isNotEmpty())
+        return CompilerReceiver(header[0], nullable, sourceClass, members, guards.isNotEmpty() || modelProofs.isNotEmpty(), coverage.isNotEmpty())
     }
 
     private fun validInputManifest(rows: List<String>, lookup: Boolean): Boolean {
