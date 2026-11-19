@@ -94,6 +94,8 @@ Gradle KLIB 附件超限时，锁定 Kotlin/Native 宿主保留可用补全并�
 
 官方 beta3 无头 CodeEdit 验证枚举项、伴生成员与实例成员的补全，准确定位项目源码中的枚举声明。[五个实跑用例及完整回归](../logs/development/beta3-codeedit-enum-entries/README.md)
 
+官方 beta3 无头 CodeEdit 把枚举类型别名、Gradle 模型快照、限定类名的构造器源码坐标及长悬停浮层纳入验收。[专项与完整回归](../logs/development/beta3-codeedit-navigation-hardening/README.md)
+
 - 目标引擎：Godot 4.8-beta3（固定，官方编辑器 `tools/Godot.app`，引擎提交 `c51ff06e8`，引擎源码 `../godot`）。
 - 参考基线：Godot .NET (C#) 语言集成。C# 是参考，不是上限：本项目可以要求更高，也不把 C# 的限制自动当作豁免。
 - 范围：Godot 的引擎语言集成与开发/发布工作流，**不是**移植 .NET 生态（NuGet、LINQ、ASP.NET 不在矩阵内）。

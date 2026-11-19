@@ -1,0 +1,15 @@
+{
+  "source_commit": "8427c3ebc18152a56811bf16c9b20a153fb515e2",
+  "engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+  "enum_alias_cases": 4,
+  "gradle_model_cases": 3,
+  "klib_anchor_cases": 2,
+  "hover_layout_exit": 0,
+  "hover_layout_width_px": 640,
+  "hover_synthetic_input_exit": 1,
+  "real_window_verified": false,
+  "unknown_script_editor_subclass_verified": false,
+  "ci_exit": 0,
+  "csharp_shared_probes": 35,
+  "shared_export_pck_sha256": "6c6968bc1df062770c01194276153adb7b3000d64b6923bf386bf60408b7f93f"
+}
