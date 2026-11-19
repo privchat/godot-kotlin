@@ -16,7 +16,7 @@ import time
 import unicodedata
 import zipfile
 from collections import defaultdict, deque
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -143,11 +143,9 @@ def load_attachments(configured, scratch, build, discovered, coverage):
     attachments = {}
     binary_budget = 64 * 1024 * 1024
     archive_budget = 16 * 1024 * 1024
-    digests = set()
+    binaries = {}
     entries = [(item, False) for item in explicit] + [(item, True) for item in published]
     for item, from_gradle in entries:
-        if len(attachments) >= 8:
-            break
         if not isinstance(item, dict):
             continue
         identifier = item.get("id")
@@ -158,9 +156,9 @@ def load_attachments(configured, scratch, build, discovered, coverage):
         ir_prefix = item.get("ir_prefix", "")
         archive_prefix = item.get("archive_prefix", "")
         if (not isinstance(identifier, str) or not ATTACHMENT_ID.fullmatch(identifier)
-                or identifier == "stdlib" or identifier in attachments
+                or identifier == "stdlib"
                 or not isinstance(binary_hash, str) or not SHA256.fullmatch(binary_hash)
-                or binary_hash in digests or not isinstance(klib, str) or not klib.endswith(".klib")
+                or not isinstance(klib, str) or not klib.endswith(".klib")
                 or not isinstance(ir_prefix, str)
                 or (ir_prefix and not safe_relative(ir_prefix.removeprefix("/")))
                 or not isinstance(archive_prefix, str)
@@ -179,11 +177,22 @@ def load_attachments(configured, scratch, build, discovered, coverage):
             if (not isinstance(sources, str) or not sources.endswith((".zip", ".jar"))
                     or not isinstance(source_hash, str) or not SHA256.fullmatch(source_hash)):
                 continue
+        elif not from_gradle:
+            continue
+        pairing = (source_hash, ir_prefix, archive_prefix) if sources is not None else None
+        if binary_hash in binaries:
+            primary, previous = binaries[binary_hash]
+            if previous is not None and pairing is not None and previous != pairing:
+                # Keep the KLIB for type analysis, but no manifest order can decide which
+                # of two different declared source pairings supplies navigation coordinates.
+                attachments[primary] = replace(attachments[primary], sources=None)
+            continue
+        if len(attachments) >= 8 or identifier in attachments:
+            continue
+        if sources is not None:
             archive = pinned_file(sources, min(archive_budget, 8 * 1024 * 1024), source_hash)
             if archive is None:
                 continue
-        elif not from_gradle:
-            continue
         binary = pinned_file(klib, binary_budget, binary_hash)
         if binary is None:
             continue
@@ -193,9 +202,9 @@ def load_attachments(configured, scratch, build, discovered, coverage):
         attachments[identifier] = Attachment(target, archive, ir_prefix, archive_prefix, from_gradle)
         binary_budget -= len(binary)
         archive_budget -= len(archive) if archive is not None else 0
-        digests.add(binary_hash)
+        binaries[binary_hash] = (identifier, pairing)
     if any(not isinstance(item, dict) or not isinstance(item.get("klib_sha256"), str)
-           or item["klib_sha256"] not in digests for item in published):
+           or item["klib_sha256"] not in binaries for item in published):
         coverage.append(False)
     return attachments
 
