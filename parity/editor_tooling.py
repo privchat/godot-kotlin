@@ -112,6 +112,10 @@ class GenericDefaultAnchor {
     constructor(value: Int) { check(value >= 0) }
 }
 
+class ReceiverAnchor(val callback: p5233.external.AnchorInput.() -> Int = { 0 })
+class SuspendedAnchor(val callback: suspend (p5233.external.AnchorInput) -> Int = { 0 })
+class ContextualAnchor(val callback: context(p5233.external.AnchorInput) () -> Int = { 0 })
+
 data class P5265PrimaryData(val text: String)
 open class P5265OpenPrimary public constructor(val count: Int)
 
@@ -227,6 +231,17 @@ data class `when`(val label: String)
     default_call = f"import p5233.external.{name}\nfun inspect() = {name}()\n"
     wrong_type = text.replace("input: p5233.external.AnchorInput?", "input: p5233.external.AnchorOther?")
     refuse_source("wrong-constructor-type-before-generic-default.zip", wrong_type, default_call, name, 1)
+    for name, shape in (
+        ("ReceiverAnchor", "p5233.external.AnchorInput.()"),
+        ("SuspendedAnchor", "suspend (p5233.external.AnchorInput)"),
+        ("ContextualAnchor", "context(p5233.external.AnchorInput) ()"),
+    ):
+        plain = "(p5233.external.AnchorInput)".ljust(len(shape))
+        original = f"class {name}(val callback: {shape} -> Int"
+        stale = f"class {name}(val callback: {plain} -> Int"
+        assert len(original) == len(stale) and text.count(original) == 1
+        refuse_source(f"wrong-constructor-function-shape-{name}.zip", text.replace(original, stale),
+                      f"import p5233.external.{name}\nfun inspect() = {name}()\n", name, 1)
     name = "P5265PrimaryData"
     refuse_source("wrong-modified-constructor-owner.zip", text.replace(f"data class {name}", "data class X5265PrimaryData"),
                   f"import p5233.external.{name}\nfun inspect() = {name}(\"value\")\n", name, 1)

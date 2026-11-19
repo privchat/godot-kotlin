@@ -327,7 +327,7 @@ ANCHOR_TYPE_IMPORT = re.compile(
 )
 ANCHOR_FUNCTION_PARAMETER = re.compile(r"[^\W\d]\w*\s*:\s*")
 BUILTIN_ANCHOR_TYPES = frozenset(
-    "Boolean Byte Char Short Int Long UByte UShort UInt ULong Float Double String Any".split()
+    "Boolean Byte Char Short Int Long UByte UShort UInt ULong Float Double String Any Unit Nothing".split()
 )
 
 
@@ -339,50 +339,81 @@ DEFAULT_ANCHOR_TYPES.update({
 })
 
 
+def anchor_parameter_types(text, start, imports, depth):
+    stop = skip_whitespace(text, start + 1)
+    parameters = []
+    grouped_type = True
+    while text[stop:stop + 1] != ")":
+        if len(parameters) >= 16:
+            return None
+        label = ANCHOR_FUNCTION_PARAMETER.match(text, stop)
+        if label is not None:
+            grouped_type = False
+            stop = label.end()
+        parsed = anchor_type(text, stop, imports, depth + 1)
+        if parsed is None:
+            return None
+        parameter, stop = parsed
+        parameters.append(parameter)
+        stop = skip_whitespace(text, stop)
+        delimiter = text[stop:stop + 1]
+        if delimiter == ")":
+            break
+        if delimiter != ",":
+            return None
+        grouped_type = False
+        stop = skip_whitespace(text, stop + 1)
+    return parameters, skip_whitespace(text, stop + 1), grouped_type
+
+
+def function_anchor_type(text, start, imports, depth, suspend, contexts, receiver):
+    parsed = anchor_parameter_types(text, start, imports, depth)
+    if parsed is None:
+        return None
+    parameters, stop, grouped_type = parsed
+    if not text.startswith("->", stop):
+        if receiver or not grouped_type or len(parameters) != 1:
+            return None
+        name = parameters[0]
+        if text[stop:stop + 1] == "?":
+            name = name.removesuffix("?") + "?" if name else None
+            stop = skip_whitespace(text, stop + 1)
+        if text[stop:stop + 1] == ".":
+            params = skip_whitespace(text, stop + 1)
+            if text[params:params + 1] == "(":
+                return function_anchor_type(text, params, imports, depth + 1, suspend, contexts, [name])
+        return None if suspend or contexts else (name, stop)
+    parsed = anchor_type(text, skip_whitespace(text, stop + 2), imports, depth + 1)
+    if parsed is None:
+        return None
+    result, stop = parsed
+    arguments = [*contexts, *receiver, *parameters, result]
+    if len(arguments) > 17 or any(argument is None for argument in arguments):
+        return None, stop
+    kind = "kotlin.coroutines.SuspendFunction" if suspend else "kotlin.Function"
+    if receiver:
+        kind = "extension." + kind
+    if contexts:
+        kind = f"context{len(contexts)}." + kind
+    return f"{kind}{len(arguments) - 1}<" + ",".join(arguments) + ">", stop
+
+
 def anchor_type(text, start, imports, depth=0):
     if depth > 8:
         return None
-    if text[start:start + 1] == "(":
-        stop = skip_whitespace(text, start + 1)
-        parameters = []
-        grouped_type = True
-        while text[stop:stop + 1] != ")":
-            if len(parameters) >= 16:
-                return None
-            label = ANCHOR_FUNCTION_PARAMETER.match(text, stop)
-            if label is not None:
-                grouped_type = False
-                stop = label.end()
-            parsed = anchor_type(text, stop, imports, depth + 1)
-            if parsed is None:
-                return None
-            parameter, stop = parsed
-            parameters.append(parameter)
-            stop = skip_whitespace(text, stop)
-            delimiter = text[stop:stop + 1]
-            if delimiter == ")":
-                break
-            if delimiter != ",":
-                return None
-            grouped_type = False
-            stop = skip_whitespace(text, stop + 1)
-        stop = skip_whitespace(text, stop + 1)
-        if not text.startswith("->", stop):
-            if not grouped_type or len(parameters) != 1:
-                return None
-            name = parameters[0]
-            if text[stop:stop + 1] == "?":
-                name = name.removesuffix("?") + "?" if name else None
-                stop += 1
-            return name, stop
-        parsed = anchor_type(text, skip_whitespace(text, stop + 2), imports, depth + 1)
-        if parsed is None:
+    contexts = []
+    context = re.match(r"context\s*\(", text[start:])
+    if context:
+        parsed = anchor_parameter_types(text, start + context.end() - 1, imports, depth)
+        if parsed is None or not parsed[0]:
             return None
-        result, stop = parsed
-        arguments = [*parameters, result]
-        name = f"kotlin.Function{len(parameters)}<" + ",".join(arguments) + ">" if all(
-            item is not None for item in arguments) else None
-        return name, stop
+        contexts, start, _ = parsed
+    suspend_modifier = re.match(r"suspend\s+", text[start:])
+    if suspend_modifier:
+        start += suspend_modifier.end()
+    suspend = suspend_modifier is not None
+    if text[start:start + 1] == "(":
+        return function_anchor_type(text, start, imports, depth, suspend, contexts, [])
     match = re.match(ANCHOR_TYPE_NAME, text[start:])
     if match is None:
         return None
@@ -403,7 +434,13 @@ def anchor_type(text, start, imports, depth=0):
         name = name + "<" + ",".join(arguments) + ">" if all(a is not None for a in arguments) else None
     if text[stop:stop + 1] == "?":
         name = name + "?" if name else None
-        stop += 1
+        stop = skip_whitespace(text, stop + 1)
+    if text[stop:stop + 1] == ".":
+        params = skip_whitespace(text, stop + 1)
+        if text[params:params + 1] == "(":
+            return function_anchor_type(text, params, imports, depth, suspend, contexts, [name])
+    if suspend or contexts:
+        return None
     return name, stop
 
 

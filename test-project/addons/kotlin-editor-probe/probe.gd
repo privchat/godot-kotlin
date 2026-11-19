@@ -8351,6 +8351,9 @@ import p5233.external.P5248ConstructorModel as ModelAlias
 import p5233.external.AnchorInput
 import p5233.external.FunctionAnchor
 import p5233.external.GenericDefaultAnchor
+import p5233.external.ReceiverAnchor
+import p5233.external.SuspendedAnchor
+import p5233.external.ContextualAnchor
 import p5233.external.P5265PrimaryData
 import p5233.external.P5265OpenPrimary as OpenAlias
 import p5233.external.`when` as AnnotatedAlias
@@ -8364,18 +8367,23 @@ fun inspect() {
     val callback = FunctionAnchor({ _: AnchorInput -> 1 })
     val default = FunctionAnchor()
     val genericDefault = GenericDefaultAnchor()
+    val receiver = ReceiverAnchor()
+    val suspended = SuspendedAnchor()
+    val contextual = ContextualAnchor()
 }
 """
 	var base := get_editor_interface().get_base_control()
 	var results := []
 	editor.text = source
-	var symbols := ["ModelAlias", "ModelAlias", "P5265PrimaryData", "OpenAlias", "AnnotatedAlias", "FunctionAnchor", "FunctionAnchor", "GenericDefaultAnchor"]
+	var symbols := ["ModelAlias", "ModelAlias", "P5265PrimaryData", "OpenAlias", "AnnotatedAlias", "FunctionAnchor", "FunctionAnchor", "GenericDefaultAnchor",
+		"ReceiverAnchor", "SuspendedAnchor", "ContextualAnchor"]
 	var anchors := ["constructor(value: Int)", "constructor(value: String)",
 		"data class P5265PrimaryData(val text: String)", "constructor(val count: Int)",
 		"data class `when`(val label: String)",
 		"constructor(callback: ((item: p5233.external.AnchorInput) -> Int)?",
 		"constructor(callback: ((item: p5233.external.AnchorInput) -> Int)?",
-		"constructor(input: p5233.external.AnchorInput? = attachedDefault<"]
+		"constructor(input: p5233.external.AnchorInput? = attachedDefault<",
+		"class ReceiverAnchor(val callback:", "class SuspendedAnchor(val callback:", "class ContextualAnchor(val callback:"]
 	var first_call := source.left(source.find("    val numeric")).count("\n")
 	for index in range(symbols.size()):
 		var row := first_call + index
@@ -8396,8 +8404,9 @@ fun inspect() {
 	print("KOTLIN_COMPILER_BINARY_CONSTRUCTOR_SOURCE positional_int=", results[0], " named_string_alias=", results[1],
 		" data_primary=", results[2], " open_explicit_primary_alias=", results[3],
 		" annotated_primary_alias=", results[4], " escaped_primary_alias=", results[4],
-		" nullable_named_function=", results[5], " nullable_function_default=", results[6], " generic_default=", results[7])
-	return results == [true, true, true, true, true, true, true, true]
+		" nullable_named_function=", results[5], " nullable_function_default=", results[6], " generic_default=", results[7],
+		" receiver_function=", results[8], " suspend_function=", results[9], " context_function=", results[10])
+	return results.size() == symbols.size() and false not in results
 
 func _p5234_gradle_lookup(editor: CodeEdit) -> bool:
 	var source := """package test.project

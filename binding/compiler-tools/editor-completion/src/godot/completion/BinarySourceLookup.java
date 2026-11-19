@@ -31,6 +31,7 @@ import org.jetbrains.kotlin.fir.types.ConeKotlinType;
 import org.jetbrains.kotlin.fir.types.ConeKotlinTypeProjection;
 import org.jetbrains.kotlin.fir.types.ProjectionKind;
 import org.jetbrains.kotlin.fir.types.ConeTypeUtilsKt;
+import org.jetbrains.kotlin.fir.types.CompilerConeAttributesKt;
 import org.jetbrains.kotlin.ir.IrElement;
 import org.jetbrains.kotlin.ir.declarations.IrDeclarationWithName;
 import org.jetbrains.kotlin.ir.declarations.IrModuleFragment;
@@ -89,6 +90,9 @@ final class BinarySourceLookup implements IrGenerationExtension {
                 });
             } else return null;
         }
+        if (CompilerConeAttributesKt.isExtensionFunctionType(type)) name = "extension." + name;
+        int contextParameters = CompilerConeAttributesKt.getContextParameterNumberForFunctionType(type);
+        if (contextParameters > 0) name = "context" + contextParameters + "." + name;
         return name + (arguments.isEmpty() ? "" : "<" + String.join(",", arguments) + ">")
                 + (ConeTypeUtilsKt.isMarkedNullable(type) ? "?" : "");
     }
