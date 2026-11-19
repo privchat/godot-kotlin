@@ -1,0 +1,24 @@
+{
+  "source_commit": "ef47097900a7f105622e400a444aca057472e189",
+  "engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+  "before_wrong_anchor": {
+    "source_commit": "d329689e3ad6305e9ab94041b700db6db65c5e73",
+    "exit": 1,
+    "preview": true
+  },
+  "after": {
+    "control": {
+      "exit": 0,
+      "preview": true,
+      "exact": true
+    },
+    "wrong-anchor": {
+      "exit": 0,
+      "preview": false,
+      "exact": false
+    }
+  },
+  "ci_exit": 0,
+  "csharp_shared_probes": 35,
+  "shared_export_pck_sha256": "6c6968bc1df062770c01194276153adb7b3000d64b6923bf386bf60408b7f93f"
+}

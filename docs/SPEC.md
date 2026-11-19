@@ -65,7 +65,7 @@
 
 扩展索引对超过 16 KiB 的文件，以相同大小和头部摘要筛选疑似镜像。完整内容摘要及读取前后的文件身份与时间信息一致时，才在依赖排序前去重。验证最多读取 16 MiB，计入已有四秒扫描时限。不同尾部和未核实的候选继续参与索引，编译器的文件数、字节数和依赖层级上限沿用原值。
 
-Kotlin/Native 附件跳转校验唯一的 KLIB 与源码归档配对、内容摘要和 UTF-16 声明范围。普通别名可定位含已支持标点的反引号声明。新增验收覆盖尾部感叹号函数、词段间插入脱字符的可写扩展属性，以及含等号的类主构造器。属性读取落到声明，直接赋值和复合写回落到显式 setter。声明名称、构造器所有者及 setter 坐标均须匹配。同宽错名、错位 setter 和重复归档条目拒绝预览。 [验收证据](../logs/development/beta3-escaped-klib/README.md)
+Kotlin/Native 附件跳转校验唯一的 KLIB 与源码归档配对、内容摘要和 UTF-16 声明范围。普通别名可定位含已支持标点的反引号声明。新增验收覆盖尾部感叹号函数、词段间插入脱字符的可写扩展属性，以及含等号的类主构造器。属性读取落到声明，直接赋值和复合写回落到显式 setter。声明名称、构造器所有者及 setter 坐标均须匹配。构造器的简单内建参数列表可明确核对时，也要求源码类型与 FIR 解析的参数类型一致。同宽错名、错位 setter 和重复归档条目拒绝预览。 [验收证据](../logs/development/beta3-escaped-klib/README.md)
 
 Detekt `2.0.0-alpha.6` 用于可选代码质量检查。ktlint 用于可选格式化。两者独立于编辑器语义协议。参考 [Kotlin Analysis API](https://analysis-api.kotlinlang.org/) 和 [现有编辑器工具](../binding/compiler-tools/editor-completion/README.md)。
 
