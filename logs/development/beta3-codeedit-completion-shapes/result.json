@@ -1,0 +1,40 @@
+{
+  "tested_source": "ef47097900a7f105622e400a444aca057472e189",
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "editor_exit": 0,
+  "cases": {
+    "member_and_extension_properties": {
+      "choices": [
+        "shapeExt",
+        "shapeMember"
+      ],
+      "kinds": [
+        4,
+        4
+      ],
+      "unchanged": true
+    },
+    "safe_nullable_properties": {
+      "choices": [
+        "shapeExt",
+        "shapeMember"
+      ],
+      "kinds": [
+        4,
+        4
+      ],
+      "unchanged": true
+    },
+    "singleton_member_function_and_property": {
+      "choices": [
+        "shapeSingleton",
+        "shapeSummary"
+      ],
+      "kinds": [
+        4,
+        1
+      ],
+      "unchanged": true
+    }
+  }
+}
