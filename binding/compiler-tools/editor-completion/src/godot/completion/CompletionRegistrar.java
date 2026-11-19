@@ -37,6 +37,7 @@ import org.jetbrains.kotlin.fir.extensions.FirExpressionResolutionExtensionKt;
 import org.jetbrains.kotlin.fir.extensions.FirExtensionServiceKt;
 import org.jetbrains.kotlin.fir.resolve.BodyResolveComponents;
 import org.jetbrains.kotlin.fir.resolve.ImplicitValueStorage;
+import org.jetbrains.kotlin.fir.resolve.diagnostics.ConeResolvedToCompanionObjectWasRecentlyFixed;
 import org.jetbrains.kotlin.fir.resolve.calls.ArgumentUtilsKt;
 import org.jetbrains.kotlin.fir.resolve.calls.ImplicitExtensionReceiverValue;
 import org.jetbrains.kotlin.fir.resolve.calls.InaccessibleImplicitReceiverValue;
@@ -208,7 +209,8 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                             if (receiver == null) return;
                             if (receiver instanceof FirErrorResolvedQualifier) return;
                             var enumClass = receiver instanceof FirResolvedQualifier qualifier
-                                    && qualifier.getNonFatalDiagnostics().isEmpty()
+                                    && qualifier.getNonFatalDiagnostics().stream()
+                                            .allMatch(ConeResolvedToCompanionObjectWasRecentlyFixed.class::isInstance)
                                     && qualifier.getQualifierSymbol() instanceof FirRegularClassSymbol symbol
                                     && symbol.getClassKind() == ClassKind.ENUM_CLASS ? symbol : null;
                             if (enumClass != null) {
