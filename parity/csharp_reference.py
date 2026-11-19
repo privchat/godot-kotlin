@@ -797,6 +797,23 @@ def compare_editor_postimport(binary, project, env, dev):
     return result
 
 
+def compare_editor_resource_picker(binary, project, env, dev):
+    """Exercise two native resource picker lifecycles through the same menu driver."""
+    scripts = {"csharp": "ResourcePickerReference.cs", "kotlin": "kotlin_resource_picker_probe.kt"}
+    result = run_editor_asset_workflow(binary, project, env, dev, "resourcepicker", scripts,
+                                       lambda _project: None)
+    expected = [
+        f"CSHARP_RESOURCEPICKER round={round} custom=true replaced=true before=true selected=true "
+        "handled=true cleared=true restored=true released=true"
+        for round in range(2)
+    ] + ["CSHARP_RESOURCEPICKER_RESULT failures=0"]
+    cleanup = dict(EXPECTED_KOTLIN_CLEANUP, instance_create="2", instance_free="2")
+    result["passed"] = result.get("kotlin", {}).get("cleanup") == cleanup and all(
+        item.get("exit") == 0 and not item["diagnostics"] and item["trace"] == expected
+        for item in (result.get("csharp", {}), result.get("kotlin", {})))
+    return result
+
+
 def compare_texture_volume(binary, project, env, dev):
     scene = ROOT / "parity/texture-volume/probe.gd"
     reference = project / "texture_volume_probe.gd"
@@ -1149,6 +1166,9 @@ def main():
     postimport_report = compare_editor_postimport(binary, project, env, dev)
     report["editor_scene_postimport"] = postimport_report
     print(f"editor_scene_postimport: {'passed' if postimport_report['passed'] else 'FAILED'}")
+    picker_report = compare_editor_resource_picker(binary, project, env, dev)
+    report["editor_resource_picker"] = picker_report
+    print(f"editor_resource_picker: {'passed' if picker_report['passed'] else 'FAILED'}")
     volume_report = compare_texture_volume(binary, project, env, dev)
     report["texture_volume"] = volume_report
     print(f"texture_volume: {'passed' if volume_report['passed'] else 'FAILED'}")
@@ -1170,7 +1190,7 @@ def main():
     editor_report = compare_editor_warnings(binary, project, env, dev)
     report["editor_configuration_warning"] = editor_report
     print(f"editor_configuration_warning: {'passed' if editor_report['passed'] else 'FAILED'}")
-    report["passed"] = volume_report["passed"] and profile_report["passed"] and caption_report["passed"] and size_flags_report["passed"] and converter_report["passed"] and translation_report["passed"] and postimport_report["passed"] and editor_report["passed"] and mixed_report["passed"] and importer_report["passed"] and all(p["csharp_passed"] and p["kotlin_passed"] and p["comparison_passed"] for p in probes) and \
+    report["passed"] = picker_report["passed"] and volume_report["passed"] and profile_report["passed"] and caption_report["passed"] and size_flags_report["passed"] and converter_report["passed"] and translation_report["passed"] and postimport_report["passed"] and editor_report["passed"] and mixed_report["passed"] and importer_report["passed"] and all(p["csharp_passed"] and p["kotlin_passed"] and p["comparison_passed"] for p in probes) and \
         all(s["exit"] == 0 for s in steps)
     save_report(report)
     for p in probes:
