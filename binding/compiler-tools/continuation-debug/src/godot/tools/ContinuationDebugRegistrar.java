@@ -835,28 +835,44 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         }
 
         private boolean isParameterBooleanGuard(IrExpression guard, List<IrValueParameter> parameters) {
-            if (!guard.getType().equals(context.getIrBuiltIns().getBooleanType())) return false;
-            if (guard instanceof IrGetValue read) return parameters.contains(read.getSymbol().getOwner());
-            if (guard instanceof IrConst constant) return constant.getValue() instanceof Boolean;
-            if (guard instanceof IrCall call)
-                return isPrimitiveBooleanCall(call, parameters, operand -> isParameterBooleanGuard(operand, parameters));
-            return guard instanceof IrWhen shortCircuit &&
-                isPureBooleanChoice(shortCircuit, operand -> isParameterBooleanGuard(operand, parameters));
+            return isBooleanGuard(guard, parameters, null, symbol -> false);
         }
 
         private boolean isPureBooleanGuard(IrExpression guard, IrCall enclosingCall) {
-            if (!guard.getType().equals(context.getIrBuiltIns().getBooleanType())) return false;
             var parameters = enclosingCall.getSymbol().getOwner().getParameters();
-            if (guard instanceof IrGetValue read) return parameters.contains(read.getSymbol().getOwner());
+            return isBooleanGuard(guard, parameters, enclosingCall, symbol -> false);
+        }
+
+        private boolean isBooleanGuard(IrExpression guard, List<IrValueParameter> parameters, IrCall enclosingCall,
+                                       Predicate<IrValueSymbol> provenSubjects) {
+            var booleanType = context.getIrBuiltIns().getBooleanType();
+            if (!guard.getType().equals(booleanType)) return false;
+            if (guard instanceof IrGetValue read)
+                return parameters.contains(read.getSymbol().getOwner()) || provenSubjects.test(read.getSymbol());
             if (guard instanceof IrConst constant) return constant.getValue() instanceof Boolean;
             if (guard instanceof IrTypeOperatorCall test && isInstanceTest(test)) {
-                return test.getArgument() instanceof IrGetValue read && parameters.contains(read.getSymbol().getOwner()) &&
-                    isConcreteTypeTest(test.getTypeOperand(), enclosingCall);
+                return enclosingCall != null && test.getArgument() instanceof IrGetValue read &&
+                    parameters.contains(read.getSymbol().getOwner()) && isConcreteTypeTest(test.getTypeOperand(), enclosingCall);
             }
-            if (guard instanceof IrCall call)
-                return isPrimitiveBooleanCall(call, parameters, operand -> isPureBooleanGuard(operand, enclosingCall));
-            return guard instanceof IrWhen shortCircuit &&
-                isPureBooleanChoice(shortCircuit, operand -> isPureBooleanGuard(operand, enclosingCall));
+
+            Predicate<IrExpression> acceptsOperand =
+                operand -> isBooleanGuard(operand, parameters, enclosingCall, provenSubjects);
+            if (guard instanceof IrCall call) return isPrimitiveBooleanCall(call, parameters, acceptsOperand);
+            if (guard instanceof IrWhen choice) return isPureBooleanChoice(choice, acceptsOperand);
+            if (!(guard instanceof IrBlock lowered) || lowered.getOrigin() != IrStatementOrigin.Companion.getWHEN())
+                return false;
+
+            // Kotlin lowers a subject-based when to an immutable temporary followed by the choice.
+            // Prove the initializer first, then allow reads of that exact value only in this choice.
+            var statements = lowered.getStatements();
+            if (statements.size() != 2 || !(statements.get(0) instanceof IrVariable subject) ||
+                subject.isVar() || !subject.getType().equals(booleanType) || subject.getInitializer() == null ||
+                !acceptsOperand.test(subject.getInitializer()) ||
+                !(statements.get(1) instanceof IrWhen choice) || choice.getOrigin() != IrStatementOrigin.Companion.getWHEN())
+                return false;
+
+            return isPureBooleanChoice(choice, operand -> isBooleanGuard(operand, parameters, enclosingCall,
+                symbol -> symbol == subject.getSymbol() || provenSubjects.test(symbol)));
         }
 
         private boolean isPrimitiveBooleanCall(IrCall call, List<IrValueParameter> parameters,

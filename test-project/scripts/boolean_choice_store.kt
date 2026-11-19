@@ -4,7 +4,10 @@ import godot.scripting.Node
 
 private inline fun booleanChoiceIf(enabled: Boolean, left: Boolean, right: Boolean, invert: Boolean,
                                    hit: Long, miss: Long, block: (Long) -> Long): Long =
-    if ((if (enabled) left else right) xor invert) block(hit) else block(miss)
+    if ((when (val selected = enabled and !false) {
+        true -> if (left) true else false
+        else -> right
+    }) xor invert) block(hit) else block(miss)
 
 private inline fun booleanChoiceWhen(first: Boolean, second: Boolean, enabled: Boolean,
                                      hit: Long, miss: Long, block: (Long) -> Long): Long =
@@ -12,12 +15,18 @@ private inline fun booleanChoiceWhen(first: Boolean, second: Boolean, enabled: B
         first -> second
         second -> !enabled
         else -> enabled
-    }) and (if (second) enabled else !first)) block(hit) else block(miss)
+    }) and (when (val selected = second) {
+        true -> enabled and selected
+        else -> !first
+    })) block(hit) else block(miss)
 
 private inline fun booleanChoiceOpaque(enabled: Boolean, hit: Long, miss: Long,
                                        left: () -> Boolean, right: () -> Boolean,
                                        block: (Long) -> Long): Long =
-    if ((if (enabled) left() else right()) and right()) block(hit) else block(miss)
+    if ((when (val selected = if (enabled) left() else right()) {
+        true -> selected
+        else -> false
+    }) and right()) block(hit) else block(miss)
 
 class BooleanChoiceStore : Node() {
     private fun ifScalar(value: Long): Long = value
