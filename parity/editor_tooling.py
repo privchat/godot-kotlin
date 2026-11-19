@@ -92,6 +92,16 @@ class P5248ConstructorModel {
     constructor(value: String) { this.value = value }
 }
 
+class AnchorInput
+class AnchorOther
+
+class FunctionAnchor {
+    constructor(callback: ((item: p5233.external.AnchorInput) -> Int)? = null) {
+        check(callback?.invoke(AnchorInput()) != -1)
+    }
+    constructor(value: Int) { check(value >= 0) }
+}
+
 data class P5265PrimaryData(val text: String)
 open class P5265OpenPrimary public constructor(val count: Int)
 
@@ -195,6 +205,14 @@ data class `when`(val label: String)
     name = "P5248ConstructorModel"
     refuse_source("wrong-constructor-owner.zip", text.replace(f"class {name}", "class X5248ConstructorModel"),
                   f"import p5233.external.{name}\nfun inspect() = {name}(7)\n", name, 1)
+    name = "FunctionAnchor"
+    function_call = (
+        "import p5233.external.FunctionAnchor\n"
+        "import p5233.external.AnchorInput\n"
+        "fun inspect() = FunctionAnchor({ _: AnchorInput -> 1 })\n"
+    )
+    wrong_type = text.replace("item: p5233.external.AnchorInput", "item: p5233.external.AnchorOther")
+    refuse_source("wrong-grouped-function-constructor.zip", wrong_type, function_call, name, 1)
     name = "P5265PrimaryData"
     refuse_source("wrong-modified-constructor-owner.zip", text.replace(f"data class {name}", "data class X5265PrimaryData"),
                   f"import p5233.external.{name}\nfun inspect() = {name}(\"value\")\n", name, 1)

@@ -325,6 +325,7 @@ ANCHOR_PARAMETER = re.compile(
 ANCHOR_TYPE_IMPORT = re.compile(
     r"(?m)^[ \t]*import[ \t]+(" + ANCHOR_TYPE_NAME + r")(?:[ \t]+as[ \t]+([^\W\d]\w*))?[ \t]*;?[ \t]*$"
 )
+ANCHOR_FUNCTION_PARAMETER = re.compile(r"[^\W\d]\w*\s*:\s*")
 BUILTIN_ANCHOR_TYPES = frozenset(
     "Boolean Byte Char Short Int Long UByte UShort UInt ULong Float Double String Any".split()
 )
@@ -344,9 +345,14 @@ def anchor_type(text, start, imports, depth=0):
     if text[start:start + 1] == "(":
         stop = skip_whitespace(text, start + 1)
         parameters = []
+        grouped_type = True
         while text[stop:stop + 1] != ")":
             if len(parameters) >= 16:
                 return None
+            label = ANCHOR_FUNCTION_PARAMETER.match(text, stop)
+            if label is not None:
+                grouped_type = False
+                stop = label.end()
             parsed = anchor_type(text, stop, imports, depth + 1)
             if parsed is None:
                 return None
@@ -358,10 +364,17 @@ def anchor_type(text, start, imports, depth=0):
                 break
             if delimiter != ",":
                 return None
+            grouped_type = False
             stop = skip_whitespace(text, stop + 1)
         stop = skip_whitespace(text, stop + 1)
         if not text.startswith("->", stop):
-            return None
+            if not grouped_type or len(parameters) != 1:
+                return None
+            name = parameters[0]
+            if text[stop:stop + 1] == "?":
+                name = name.removesuffix("?") + "?" if name else None
+                stop += 1
+            return name, stop
         parsed = anchor_type(text, skip_whitespace(text, stop + 2), imports, depth + 1)
         if parsed is None:
             return None
