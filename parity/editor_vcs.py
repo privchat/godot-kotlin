@@ -1216,7 +1216,8 @@ func _run() -> void:
 
 
 def verify_gitlink_stage(engine, scratch, extension_dir,
-                         *, cases=("embedded", "managed", "dirty-only", "no-grant", "index-lock", "outside-admin")):
+                         *, cases=("embedded", "managed", "uninitialized", "dirty-only", "no-grant",
+                                   "index-lock", "outside-admin")):
     results = {}
     author = ("-c", "user.name=Parity Probe", "-c", "user.email=parity@example.invalid")
     for case in cases:
@@ -1245,10 +1246,13 @@ def verify_gitlink_stage(engine, scratch, extension_dir,
         nested_oid = git(nested, "rev-parse", "HEAD").strip()
         worktree.write_text("preserve dirty nested content\n")
         admin = nested / ".git"
-        if case == "managed":
+        if case in ("managed", "uninitialized"):
             git(project, "submodule", "absorbgitdirs", "--", path)
             admin = project / ".git/modules/nested"
             assert (nested / ".git").is_file() and admin.is_dir()
+            if case == "uninitialized":
+                worktree.unlink()
+                (nested / ".git").unlink()
         elif case == "outside-admin":
             admin = scratch / "unrelated-git-admin"
             (nested / ".git").rename(admin)
@@ -1266,7 +1270,9 @@ def verify_gitlink_stage(engine, scratch, extension_dir,
         (project / "gitlink-stage.json").write_text(json.dumps({"path": path, "old": old_oid,
                                                                "head": nested_oid, "visible": visible}))
         protected = [project / ".git/HEAD", project / ".git/config", project / ".git/refs/heads/parity-main",
-                     worktree, *sorted(p for p in admin.rglob("*") if p.is_file())]
+                     *sorted(p for p in admin.rglob("*") if p.is_file())]
+        if worktree.is_file():
+            protected.append(worktree)
         if (nested / ".git").is_file():
             protected.append(nested / ".git")
         snapshots = {p: p.read_bytes() for p in protected}
@@ -1276,6 +1282,8 @@ def verify_gitlink_stage(engine, scratch, extension_dir,
         assert f"VCS_GITLINK_STAGE visible={wanted} preview={wanted} requested={wanted}" in output, (case, output)
         assert "KotlinGitStatus factory: allocated=1 freed=1 live=0" in output and "ERROR:" not in output, (case, output)
         assert snapshots == {p: p.read_bytes() for p in protected}
+        if case == "uninitialized":
+            assert not any(nested.iterdir()), "the editor populated a missing submodule checkout"
         assert set(p for p in admin.rglob("*") if p.is_file()) == {p for p in protected if admin in p.parents}
         assert git(project, "ls-files", "--stage", "--", sibling.name) == sibling_row
         staged = case in ("embedded", "managed")
