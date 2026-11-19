@@ -1329,7 +1329,46 @@ private fun gitCheckoutSubmodulePtrCall(
     writeBoolSlot(result, checkoutUnpopulatedSubmodule(instance, stringFromSlot(args?.get(0))))
 }
 
-/** Update a managed, clean, detached submodule to a locally available descendant of its current HEAD. */
+/**
+ * Import exactly the indexed descendant from the parent's authorized local bare remote.
+ * Preflight the history and tree in the remote before writing any objects in the checkout.
+ */
+private fun fetchLocalSubmoduleRevision(
+    project: String,
+    checkout: String,
+    admin: String,
+    name: String,
+    current: String,
+    indexed: String,
+): Boolean {
+    val url = runGit(project, "config", "--local", "--get-all", "submodule.$name.url")?.removeSuffix("\n")
+        ?: return false
+    val remote = allowedFileRemote(url) ?: return false
+    val childConfig = runGit(checkout, "config", "--list", "--name-only", gitDirectory = admin) ?: return false
+    if (childConfig.lineSequence().any { it.startsWith("url.") }) return false
+    if (runGit(remote, "cat-file", "-t", indexed, gitDirectory = remote)?.trim() != "commit" ||
+        runGit(remote, "merge-base", "--is-ancestor", current, indexed, gitDirectory = remote) == null ||
+        !regularChanges(remote, current, indexed, remote)) return false
+    val fetched = runGitResult(checkout, "fetch", "--no-tags", "--no-prune", "--no-recurse-submodules",
+        "--no-auto-maintenance", "--no-write-fetch-head", "--refmap=", "--", url, indexed,
+        gitDirectory = admin, protocol = "file", transportOptions = listOf("-c", "fetch.writeCommitGraph=false"))
+    return fetched?.code == 0L
+}
+
+private fun cleanDetachedSubmodule(checkout: String, admin: String): Boolean {
+    if (!permitsStatus(checkout, admin) || !gitOperationIdle(checkout, admin)) return false
+    if (runGitResult(checkout, "symbolic-ref", "--quiet", "HEAD", gitDirectory = admin)?.code != 1L)
+        return false
+    val sparse = runGitResult(checkout, "config", "--type=bool", "--get", "core.sparseCheckout",
+        gitDirectory = admin) ?: return false
+    if (sparse.code != 1L && (sparse.code != 0L || sparse.output.trim() != "false")) return false
+    val flags = runGit(checkout, "ls-files", "-v", gitDirectory = admin) ?: return false
+    return flags.lineSequence().none { it.isNotEmpty() && it[0] != 'H' } &&
+        runGit(checkout, "status", "--porcelain=v1", "--untracked-files=all", "--ignored=matching",
+            "--ignore-submodules=none", gitDirectory = admin) == ""
+}
+
+/** Update a managed, clean, detached submodule to the indexed descendant of its current HEAD. */
 private fun updateLocalSubmodule(instance: GDExtensionClassInstancePtr?, path: String?): Boolean {
     val project = editorProject(instance) ?: return false
     if (path == null || !isProjectPath(path)) return false
@@ -1341,17 +1380,17 @@ private fun updateLocalSubmodule(instance: GDExtensionClassInstancePtr?, path: S
         val checkout = "$it/$path"
         val admin = "$it/.git/modules/$name"
         val current = trustedSubmoduleHead(it, path, admin) ?: return@gitWrite false
-        if (!permitsStatus(checkout, admin) || !gitOperationIdle(checkout, admin)) return@gitWrite false
-        if (runGitResult(checkout, "symbolic-ref", "--quiet", "HEAD", gitDirectory = admin)?.code != 1L)
-            return@gitWrite false
-        val sparse = runGitResult(checkout, "config", "--type=bool", "--get", "core.sparseCheckout",
-            gitDirectory = admin) ?: return@gitWrite false
-        if (sparse.code != 1L && (sparse.code != 0L || sparse.output.trim() != "false")) return@gitWrite false
-        val flags = runGit(checkout, "ls-files", "-v", gitDirectory = admin) ?: return@gitWrite false
-        if (flags.lineSequence().any { line -> line.isNotEmpty() && line[0] != 'H' } ||
-            runGit(checkout, "status", "--porcelain=v1", "--untracked-files=all", "--ignored=matching",
-                "--ignore-submodules=none", gitDirectory = admin) != "") return@gitWrite false
+        if (!cleanDetachedSubmodule(checkout, admin)) return@gitWrite false
         if (current == indexed) return@gitWrite true
+        val indexedType = runGit(checkout, "cat-file", "-t", indexed, gitDirectory = admin)?.trim()
+        if (indexedType == null) {
+            if (!fetchLocalSubmoduleRevision(it, checkout, admin, name, current, indexed)) return@gitWrite false
+            // Re-read both sides after the fetch so an intervening editor or Git operation
+            // cannot silently change the requested revision or establish a branch checkout.
+            if (!editorAllowsWorktreeRewrite() || !hasTrackedSubmoduleDeclarations(it) ||
+                indexedGitlink(it, path) != indexed || trustedSubmoduleHead(it, path, admin) != current ||
+                !cleanDetachedSubmodule(checkout, admin)) return@gitWrite false
+        } else if (indexedType != "commit") return@gitWrite false
         if (runGit(checkout, "merge-base", "--is-ancestor", current, indexed, gitDirectory = admin) == null ||
             !regularChanges(checkout, current, indexed, admin)) return@gitWrite false
         runGit(checkout, "switch", "--detach", "--no-recurse-submodules", "--no-overwrite-ignore",

@@ -1558,6 +1558,97 @@ def verify_submodule_update(engine, scratch, extension_dir):
     return results
 
 
+
+def verify_submodule_fetch_update(engine, scratch, extension_dir):
+    author = ("-c", "user.name=Parity Probe", "-c", "user.email=parity@example.invalid")
+    source = scratch / "submodule-fetch-source"
+    source.mkdir()
+    git(source, "init", "-q", "-b", "child")
+    asset = source / "asset.txt"
+    asset.write_text("initial\n")
+    git(source, "add", "--", asset.name)
+    git(source, *author, "commit", "-qm", "Initial child revision")
+    initial = git(source, "rev-parse", "HEAD").strip()
+    seed = scratch / "submodule-fetch-seed.git"
+    git(source, "clone", "--bare", "-q", str(source), str(seed))
+
+    revisions = {}
+    for label in ("indexed", "tip", "nonregular"):
+        asset.write_text(label + "\n")
+        if label == "nonregular":
+            (source / "alias").symlink_to(asset.name)
+        git(source, "add", "--", ".")
+        git(source, *author, "commit", "-qm", label)
+        revisions[label] = git(source, "rev-parse", "HEAD").strip()
+    git(source, "switch", "--orphan", "unrelated")
+    asset.write_text("unrelated\n")
+    git(source, "add", "--", asset.name)
+    git(source, *author, "commit", "-qm", "Unrelated child revision")
+    revisions["unrelated"] = git(source, "rev-parse", "HEAD").strip()
+    git(source, "switch", "child")
+    remote = scratch / "submodule update % 源.git"
+    git(source, "clone", "--bare", "-q", str(source), str(remote))
+    rewritten = scratch / "submodule update unapproved.git"
+    git(source, "clone", "--bare", "-q", str(source), str(rewritten))
+
+    results = {}
+    for case in ("approved", "no-file-grant", "wrong-file-grant", "no-write-grant", "no-worktree-grant",
+                 "dirty", "child-url-rewritten", "missing", "nonregular", "unrelated"):
+        project = scratch / f"submodule-fetch-{case}"
+        prepare(project, extension_dir, False)
+        git(project, "init", "-q", "-b", "parity-main")
+        path = "modules/child"
+        child = project / path
+        modules = project / ".gitmodules"
+        modules.write_text(f'[submodule "selected"]\n\tpath = {path}\n\turl = {remote.as_uri()}\n')
+        git(project, "add", "--", modules.name)
+        git(project, "update-index", "--add", "--cacheinfo", "160000", initial, path)
+        git(project, *author, "commit", "-qm", "Record child revision already checked out")
+        # Initial checkout has only 'initial'. The configured authorized remote now
+        # contains the requested object and a different tip.
+        git(project, "submodule", "init", "--", path)
+        git(project, "-c", "protocol.file.allow=always", "-c", f"submodule.selected.url={seed.as_uri()}",
+            "submodule", "update", "--checkout", "--", path)
+        git(child, "remote", "set-url", "origin", remote.as_uri())
+        admin = project / ".git/modules/selected"
+        if case == "dirty":
+            (child / asset.name).write_bytes(b"uncommitted child edit\n")
+        if case == "child-url-rewritten":
+            git(child, "config", "--local", f"url.{rewritten.as_uri()}.insteadOf", remote.as_uri())
+        target = "1" * 40 if case == "missing" else revisions.get(case, revisions["indexed"])
+        git(project, "update-index", "--cacheinfo", "160000", target, path)
+        expected = case == "approved"
+        (project / "submodule-checkout.json").write_text(json.dumps({"path": path, "expected": expected, "update": True}))
+        (project / "addons/probe/probe.gd").write_text(SUBMODULE_CHECKOUT_PROBE)
+
+        watched = (project / ".git/index", project / ".git/config", project / ".git/HEAD", modules,
+                   child / ".git", admin / "config", admin / "FETCH_HEAD")
+        snapshot = {item: item.read_bytes() if item.exists() else None for item in watched}
+        child_snapshot = {item: item.read_bytes() for item in (admin / "index", admin / "HEAD", child / asset.name)}
+        local_objects = git(child, "cat-file", "--batch-all-objects", "--batch-check=%(objectname)").splitlines()
+        assert target not in local_objects, case
+        refs = git(child, "for-each-ref", "--format=%(refname) %(objectname)")
+        options = {} if case == "no-worktree-grant" else {"GODOT_KOTLIN_VCS_SWITCH_WORKTREE_ROOT": str(project.resolve())}
+        grant = None if case == "no-file-grant" else seed if case == "wrong-file-grant" else remote
+        result = run(engine, project, "--editor", write=case != "no-write-grant", remote_root=grant, launch_options=options)
+        flag = str(expected).lower()
+        output = result["output"]
+        assert f"VCS_SUBMODULE_UPDATE refused=true checkout={flag} repeated={flag}" in output, (case, output)
+        assert "KotlinGitStatus factory: allocated=2 freed=2 live=0" in output and "ERROR:" not in output, (case, output)
+        assert snapshot == {item: item.read_bytes() if item.exists() else None for item in watched}, case
+        assert git(child, "for-each-ref", "--format=%(refname) %(objectname)") == refs, case
+        assert git(child, "rev-parse", "HEAD").strip() == (target if expected else initial), case
+        if expected:
+            assert (child / asset.name).read_text() == "indexed\n"
+            assert git(child, "branch", "--show-current").strip() == ""
+        else:
+            assert child_snapshot == {item: item.read_bytes() for item in child_snapshot}, case
+            assert git(child, "cat-file", "--batch-all-objects", "--batch-check=%(objectname)").splitlines() == local_objects, case
+        results[case] = {"exit": result["exit"], "updated": expected, "indexed_object_initially_absent": True,
+                         "parent_unchanged": True, "child_refs_and_fetch_head_unchanged": True}
+    return results
+
+
 def verify_untracked_preview(engine, scratch, extension_dir):
     project = scratch / "untracked-preview"
     prepare(project, extension_dir, True)
@@ -2435,6 +2526,7 @@ def main() -> int:
         submodule_init = verify_submodule_init(engine, scratch, args.extension_dir)
         submodule_checkout = verify_submodule_checkout(engine, scratch, args.extension_dir)
         submodule_update = verify_submodule_update(engine, scratch, args.extension_dir)
+        submodule_fetch_update = verify_submodule_fetch_update(engine, scratch, args.extension_dir)
         untracked_preview = verify_untracked_preview(engine, scratch, args.extension_dir)
         untracked_control_name = verify_untracked_control_name(engine, scratch, args.extension_dir)
         selected_untracked = verify_selected_untracked_file(engine, scratch, args.extension_dir)
@@ -2504,6 +2596,7 @@ def main() -> int:
         "submodule_init": submodule_init,
         "submodule_checkout": submodule_checkout,
         "submodule_update": submodule_update,
+        "submodule_fetch_update": submodule_fetch_update,
         "untracked_preview": untracked_preview,
         "untracked_control_name": untracked_control_name,
         "selected_untracked": selected_untracked,
