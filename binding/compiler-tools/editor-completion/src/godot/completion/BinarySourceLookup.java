@@ -155,13 +155,14 @@ final class BinarySourceLookup implements IrGenerationExtension {
                 }
 
                 @Override public Unit visitDelegatingConstructorCall(IrDelegatingConstructorCall call, Void unused) {
-                    // Native IR attributes a super call to the whole enclosing constructor.
-                    // Match its separately captured FIR owner span exactly, including class
-                    // bodies, after FIR has resolved the clicked name and its visibility.
+                    // Implicit supertype calls use the constructor span. Explicit delegation
+                    // in a secondary constructor can carry the exact super(...) span instead.
+                    boolean ownerSpan = call.getStartOffset() == target.delegationStart()
+                            && call.getEndOffset() == target.delegationEnd();
+                    boolean callSpan = call.getStartOffset() == target.start() && call.getEndOffset() == target.end();
                     if (target.kind() == Kind.CONSTRUCTOR && target.delegationStart() >= 0
                             && target.delegationStart() <= target.start() && target.end() <= target.delegationEnd()
-                            && call.getStartOffset() == target.delegationStart()
-                            && call.getEndOffset() == target.delegationEnd()) {
+                            && (ownerSpan || callSpan)) {
                         record(call.getSymbol().getOwner());
                     }
                     return super.visitDelegatingConstructorCall(call, unused);
