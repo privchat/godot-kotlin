@@ -1713,8 +1713,9 @@ func _verify_exact_nonnull_int64_key_map_inspector() -> void:
 	var low := -9223372036854775807 - 1
 	var high := 9223372036854775807
 	var values := {adjacent: high, adjacent + 1: low}
-	var names := [&"exactNonnullIntegerKeyMap", &"exactNonnullEnumKeyMap"]
+	var names := [&"exactNonnullIntegerKeyMap", &"exactNonnullEnumKeyMap", &"errorKeyedLongs"]
 	var history := get_undo_redo()
+	var control_ids: Array[int] = []
 	EditorInterface.inspect_object(resource)
 	for name in names:
 		await _until(func(): return _inspector_property(str(name)) != null)
@@ -1724,6 +1725,7 @@ func _verify_exact_nonnull_int64_key_map_inspector() -> void:
 		_check(field != null and apply != null, "strict integer map editor missing for " + str(name))
 		if field == null or apply == null:
 			continue
+		control_ids.append(field.get_instance_id())
 		var initial: Dictionary = resource.get(name)
 		field.text = "0: 7\n1: null"
 		apply.pressed.emit()
@@ -1746,13 +1748,11 @@ func _verify_exact_nonnull_int64_key_map_inspector() -> void:
 	var loaded := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) if saved else null
 	var persisted: bool = loaded != null and names.all(func(name): return loaded.get(name) == values)
 	_check(saved and persisted and DirAccess.remove_absolute(path) == OK, "strict integer maps were not preserved on reload")
-	var plain := _inspector_property(str(names[0]))
-	var plain_id := plain.get_instance_id() if plain else 0
 	EditorInterface.inspect_object(null)
 	await _frames(4)
-	var cleaned := plain_id != 0 and not is_instance_id_valid(plain_id)
+	var cleaned := control_ids.size() == names.size() and control_ids.all(func(id): return not is_instance_id_valid(id))
 	_check(cleaned, "strict integer map Inspector survived object detach")
-	print("EDITOR_EXACT_NONNULL_INT64_KEY_MAP properties=2 persisted=", persisted, " cleaned=", cleaned)
+	print("EDITOR_EXACT_NONNULL_INT64_KEY_MAP properties=", names.size(), " persisted=", persisted, " cleaned=", cleaned)
 
 func _verify_exact_nonnull_lists_and_string_maps() -> void:
 	var resource := Resource.new()
@@ -2127,9 +2127,11 @@ func _verify_exact_int64_enum_key_map_inspector() -> void:
 	var low := -9223372036854775807 - 1
 	var high := 9223372036854775807
 	var adjacent := 9007199254740992
-	var initials := {"exactEnumKeyMap": {0: ERR_BUSY, adjacent: null}, "exactFlagKeyMap": {0: mask, adjacent: null}}
+	var initials := {"exactEnumKeyMap": {0: ERR_BUSY, adjacent: null}, "exactFlagKeyMap": {0: mask, adjacent: null},
+		"errorKeyedOptionalLongs": {ERR_UNAVAILABLE: null, ERR_BUSY: -1}}
 	var values := {"exactEnumKeyMap": {0: ERR_UNAVAILABLE, adjacent: high, adjacent + 1: low, low: null, high: adjacent + 1},
-		"exactFlagKeyMap": {0: mask, adjacent: low, adjacent + 1: high, low: null, high: adjacent}}
+		"exactFlagKeyMap": {0: mask, adjacent: low, adjacent + 1: high, low: null, high: adjacent},
+		"errorKeyedOptionalLongs": {0: 3, adjacent: low, adjacent + 1: high, low: null, high: adjacent}}
 	var inspector := EditorInterface.get_inspector()
 	EditorInterface.inspect_object(resource)
 	await _until(func(): return _inspector_property("exactEnumKeyMap") != null and _inspector_property("exactFlagKeyMap") != null)
@@ -2146,7 +2148,8 @@ func _verify_exact_int64_enum_key_map_inspector() -> void:
 		var property := _inspector_property(name)
 		var field := property.find_child("KotlinExactInt64KeyMap", true, false) as TextEdit if property != null else null
 		var apply := property.find_child("KotlinApplyExactInt64KeyMap", true, false) as Button if property != null else null
-		var initial_text := "0: %d\n9007199254740992: null" % initials[name][0]
+		var initial_text := "%d: null\n%d: -1" % [ERR_UNAVAILABLE, ERR_BUSY] if name == "errorKeyedOptionalLongs" \
+			else "0: %d\n9007199254740992: null" % initials[name][0]
 		mounted = mounted and field != null and apply != null and field.text == initial_text and resource.get(name) == initials[name]
 		if field == null or apply == null:
 			continue
@@ -2175,12 +2178,11 @@ func _verify_exact_int64_enum_key_map_inspector() -> void:
 	var path := "user://p5-284-exact-int64-enum-key-map-inspector-%d.tres" % OS.get_process_id()
 	var saved := ResourceSaver.save(resource, path) == OK
 	var loaded := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) if saved else null
-	var persisted: bool = (loaded != null and loaded.get("exactEnumKeyMap") == values["exactEnumKeyMap"]
-		and loaded.get("exactFlagKeyMap") == values["exactFlagKeyMap"])
+	var persisted: bool = loaded != null and values.keys().all(func(name): return loaded.get(name) == values[name])
 	var deleted := saved and DirAccess.remove_absolute(path) == OK
 	EditorInterface.inspect_object(null)
 	await _frames(4)
-	var cleaned := deleted and control_ids.size() == 2 and control_ids.all(func(id): return not is_instance_id_valid(id))
+	var cleaned := deleted and control_ids.size() == initials.size() and control_ids.all(func(id): return not is_instance_id_valid(id))
 	print("EDITOR_EXACT_INT64_ENUM_KEY_MAPS mounted=", mounted, " stock_hidden=", stock_hidden, " exact=", exact, " refused=", refused,
 		" undo=", undo, " redo=", redo, " persisted=", persisted, " cleaned=", cleaned)
 	_check(mounted and stock_hidden and exact and refused and undo and redo and persisted and cleaned,

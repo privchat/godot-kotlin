@@ -57,6 +57,10 @@ class KotlinResourceLifecycle : Resource() {
     @Export(exactInt64Inspector = true) var exactFlagKeyMap: Map<Long, ImageFormatLoader.LoaderFlags?> =
         mapOf(0L to (ImageFormatLoader.LoaderFlags.CONVERT_COLORS or ImageFormatLoader.LoaderFlags.FORCE_LINEAR),
             9007199254740992L to null)
+    @Export(exactInt64Inspector = true) var errorKeyedLongs: Map<GodotError, Long> =
+        mapOf(GodotError.ERR_BUSY to 9007199254740993L)
+    @Export(exactInt64Inspector = true) var errorKeyedOptionalLongs: Map<GodotError, Long?> =
+        mapOf(GodotError.ERR_UNAVAILABLE to null, GodotError.ERR_BUSY to -1L)
     @Export(exactInt64Inspector = true) var exactNonnullIntegerKeyMap: Map<Long, Long> =
         mapOf(9007199254740992L to 9007199254740993L, 0L to -1L)
     @Export(exactInt64Inspector = true) var exactNonnullEnumKeyMap: Map<Long, GodotError> =
@@ -315,6 +319,15 @@ class KotlinResourceLifecycle : Resource() {
 
     fun kotlin_echo_enum_rows(rows: List<List<GodotError?>>): List<List<GodotError?>> = rows
     fun kotlin_echo_flag_rows(rows: List<List<ImageFormatLoader.LoaderFlags?>>): List<List<ImageFormatLoader.LoaderFlags?>> = rows
+
+    fun kotlin_echo_error_keys(values: Map<GodotError, Long>): Map<GodotError, Long> = values
+
+    fun kotlin_echo_optional_error_keys(values: Map<GodotError, Long?>): Map<GodotError, Long?> = values
+
+    fun kotlin_read_error_keys(key: Long): String {
+        val error = GodotError(key)
+        return "${errorKeyedLongs[error]};${errorKeyedOptionalLongs[error]}"
+    }
 
     fun kotlin_exact_enum_key_maps(key: Long): String =
         "${exactEnumKeyMap[0L]?.value},${exactEnumKeyMap[key]?.value};" +

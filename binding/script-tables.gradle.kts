@@ -915,7 +915,13 @@ val scriptEngineEnums: Map<String, Triple<String, Boolean, Map<String, Long>>> b
 
 val engineEnumTypes: Map<String, EngineType> by lazy {
     buildMap {
-        for (type in scriptEngineEnums.keys) {
+        for ((type, descriptor) in scriptEngineEnums) {
+            if (!descriptor.second) {
+                put("Map<$type, Long>", EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null,
+                    "intKeyLongMapArg(%i)?.mapKeys { $type(it.key) }", "returnIntKeyLongMap", true))
+                put("Map<$type, Long?>", EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null,
+                    "intKeyNullableLongMapArg(%i)?.mapKeys { $type(it.key) }", "returnIntKeyNullableLongMap", true))
+            }
             put(type, EngineType("GDEXTENSION_VARIANT_TYPE_INT", null, "longArg(%i)?.let { $type(it) }", "returnLong", true))
             put("List<$type>", EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null,
                 "longListArg(%i)?.map { $type(it) }", "returnLongList", true))
@@ -953,6 +959,7 @@ fun engineEnumHint(constants: Map<String, Long>): String =
 fun methodBoundaryWriteValue(type: String?, value: String): String {
     if (type == null) return value
     engineEnumRowShape(type)?.let { return it.encode(value) }
+    if (engineEnumDictionaryKey(type) != null) return "$value.mapKeys { it.key.value }"
     return when {
         containerElementType(type) == "ULong?" -> value
         type.startsWith("List<") && nullableNarrowIntegerElement(containerElementType(type)) != null -> "$value.map { it?.toLong() }"
@@ -1385,7 +1392,17 @@ fun containerElementType(type: String): String =
     if (type.startsWith("Map<")) type.substringAfterLast(",").trim().removeSuffix(">")
     else type.substringAfter("<").substringBeforeLast(">")
 
-fun hasIntegerDictionaryKeys(type: String): Boolean = type.startsWith("Map<Long, ")
+/** Engine enum keys use their raw INT value, including values introduced by a newer engine. */
+fun engineEnumDictionaryKey(type: String): String? {
+    if (!type.startsWith("Map<")) return null
+    val value = containerElementType(type)
+    if (value != "Long" && value != "Long?") return null
+    val key = type.substringAfter('<').substringBefore(',')
+    return key.takeIf { engineEnumDescriptor(it)?.second == false }
+}
+
+fun hasIntegerDictionaryKeys(type: String): Boolean =
+    type.startsWith("Map<Long, ") || engineEnumDictionaryKey(type) != null
 
 fun isNullableIntegerDictionary(type: String): Boolean {
     if (!hasIntegerDictionaryKeys(type) && !type.startsWith("Map<String, ")) return false
@@ -1487,6 +1504,9 @@ fun exactInt64InspectorHint(type: String): String? = when (type) {
     "Map<String, List<Long>>" -> "nonnull_int64_string_row_map"
     "Map<Long, List<Long>>" -> "nonnull_int64_key_row_map"
     else -> engineEnumRowShape(type)?.inspectorHint ?: run {
+        if (engineEnumDictionaryKey(type) != null) {
+            return@run if (containerElementType(type) == "Long?") "nullable_int64_key_map" else "nonnull_int64_key_map"
+        }
         val element = containerElementType(type)
         if (engineEnumDescriptor(element.removeSuffix("?")) == null) null
         else if (!element.endsWith("?")) {
@@ -6452,6 +6472,7 @@ fun readEngineEnumConstant(c: Cursor, type: String, what: String): String? {
 /** Read the same literals accepted for scalar exports, with literal text keys for a map. */
 fun readExportCollectionLiteral(
     c: Cursor, element: String, name: String, list: Boolean, intKeys: Boolean, maxEntries: Int? = null,
+    enumKey: String? = null,
 ): String? {
     val factory = if (list) "listOf" else "mapOf"
     val what = "exported default for `$name`"
@@ -6467,9 +6488,10 @@ fun readExportCollectionLiteral(
     val entries = mutableListOf<String>()
     while (!c.eatPunct(")")) {
         val key = if (list) null else if (intKeys) {
-            val literal = readExportValue(c, "Long", name) ?: return null
+            val literal = if (enumKey != null) readEngineEnumConstant(c, enumKey, "$what key") ?: return null
+                else readExportValue(c, "Long", name) ?: return null
             if (!c.eatWord("to")) {
-                c.fail("$what needs an integer literal key followed by `to`")
+                c.fail("$what needs an ${if (enumKey == null) "integer literal" else "enum constant"} key followed by `to`")
                 return null
             }
             literal
@@ -6504,7 +6526,8 @@ fun readExportCollectionLiteral(
     }
     if (entries.isEmpty()) return "$factory()"
     val valueType = if (element.removeSuffix("?") == "StringName") "godot.scripting.$element" else qualifiedValueType(element)
-    val factoryTypes = if (list) valueType else "${if (intKeys) "Long" else "String"}, $valueType"
+    val keyType = enumKey ?: if (intKeys) "Long" else "String"
+    val factoryTypes = if (list) valueType else "$keyType, $valueType"
     return "kotlin.collections.$factory<$factoryTypes>(${entries.joinToString(", ")})"
 }
 
@@ -6629,7 +6652,8 @@ fun readExportValue(c: Cursor, type: String, name: String, inMapPair: Boolean = 
             if (!negative && (element in scalarExportTypes || narrowScalar(element) || element in mathTypes ||
                     element == "StringName" || engineEnumDescriptor(element) != null ||
                     isNullableIntegerDictionary(type) || isNullableIntegerList(type) || nullableScalarElement(type) != null)) {
-                return readExportCollectionLiteral(c, element, name, list, hasIntegerDictionaryKeys(type))
+                return readExportCollectionLiteral(c, element, name, list, hasIntegerDictionaryKeys(type),
+                    enumKey = engineEnumDictionaryKey(type))
             }
             val constructor = if (list) "listOf" else "mapOf"
             val open = c.at(1)
@@ -7536,6 +7560,8 @@ fun exportReadExpression(property: ParsedProperty, engine: EngineType, field: St
     val enumRows = engineEnumRowShape(property.type)
     return when {
         enumRows != null -> "${enumRows.valueClass}(${enumRows.encode(field)})"
+        engineEnumDictionaryKey(property.type) != null ->
+            "IntKeyIntegerDictionaryValue($field.mapKeys { it.key.value }, nullableValues = ${element == "Long?"})"
         engine.propValueClass != null -> "${engine.propValueClass}($field)"
         isScriptEnum(property.type) -> "IntValue($field.ordinal.toLong())"
         property.type in scriptEngineEnums -> "IntValue($field.value)"
@@ -7601,10 +7627,17 @@ fun exportWriteStatements(property: ParsedProperty, engine: EngineType, field: S
     val nullableScalar = nullableScalarElement(property.type)
     val nullableNarrow = nullableNarrowIntegerElement(element)
     val enumRows = engineEnumRowShape(property.type)
+    val enumKey = engineEnumDictionaryKey(property.type)
     return when {
         enumRows != null -> listOf(
             "    val rows = (value as? ${enumRows.valueClass})?.value ?: return false",
             "    $field = ${enumRows.decode("rows")}",
+            "    return true",
+        )
+        enumKey != null -> listOf(
+            "    val entries = (value as? IntKeyIntegerDictionaryValue)?.entries ?: return false",
+            if (element == "Long?") "    $field = entries.mapKeys { $enumKey(it.key) }"
+            else "    $field = entries.mapValues { it.value ?: return false }.mapKeys { $enumKey(it.key) }",
             "    return true",
         )
         engine.propValueClass != null -> listOf(

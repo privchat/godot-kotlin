@@ -964,6 +964,46 @@ func _nonnull_enum_rows_export_runtime() -> void:
 	_check(storage and defaults and exact and methods and detached and refused and persisted and cleaned,
 		"nonnullable generated enum rows lost type, method data, detached storage or persistence")
 
+func _generated_enum_keys_runtime() -> void:
+	var resource := Resource.new()
+	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
+	var fixed_name := &"errorKeyedLongs"
+	var optional_name := &"errorKeyedOptionalLongs"
+	var high := 9223372036854775807
+	var adjacent := 9007199254740992
+	var initial := {ERR_BUSY: adjacent + 1}
+	var initial_optional := {ERR_UNAVAILABLE: null, ERR_BUSY: -1}
+	var fixed: Dictionary = resource.get(fixed_name)
+	var optional: Dictionary = resource.get(optional_name)
+	var defaults: bool = fixed == initial and optional == initial_optional \
+		and resource.property_get_revert(fixed_name) == initial and resource.property_get_revert(optional_name) == initial_optional \
+		and fixed.get_typed_key_builtin() == TYPE_INT and fixed.get_typed_value_builtin() == TYPE_INT \
+		and optional.get_typed_key_builtin() == TYPE_INT and not optional.is_typed_value()
+	var values := {ERR_BUSY: 3, adjacent: high, adjacent + 1: -high}
+	var optional_values := {ERR_UNAVAILABLE: null, adjacent: -high, adjacent + 1: high}
+	resource.set(fixed_name, values)
+	resource.set(optional_name, optional_values)
+	var exact: bool = resource.get(fixed_name) == values and resource.get(optional_name) == optional_values \
+		and resource.call("kotlin_read_error_keys", adjacent) == "%d;%d" % [high, -high]
+	var methods: bool = resource.call("kotlin_echo_error_keys", values) == values \
+		and resource.call("kotlin_echo_optional_error_keys", optional_values) == optional_values
+	fixed.clear()
+	optional.clear()
+	for bad in [{ERR_BUSY: null}, {"bad": high}, {ERR_BUSY: 2.5}]:
+		resource.set(fixed_name, bad)
+	for bad in [{"bad": null}, {ERR_BUSY: 2.5}]:
+		resource.set(optional_name, bad)
+	var refused: bool = resource.get(fixed_name) == values and resource.get(optional_name) == optional_values
+	var path := "user://generated-enum-keys-%d.tres" % OS.get_process_id()
+	var saved := ResourceSaver.save(resource, path) == OK
+	var loaded := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) if saved else null
+	var persisted: bool = loaded != null and loaded.get(fixed_name) == values and loaded.get(optional_name) == optional_values
+	var cleaned := saved and DirAccess.remove_absolute(path) == OK
+	print("EXTENSION_GENERATED_ENUM_KEYS defaults=", defaults, " exact=", exact, " methods=", methods,
+		" refused=", refused, " persisted=", persisted, " cleaned=", cleaned)
+	_check(defaults and exact and methods and refused and persisted and cleaned,
+		"generated enum key dictionary lost types, exact values, rejection or persistence")
+
 func _exact_int64_enum_key_map_export_runtime() -> void:
 	var resource := Resource.new()
 	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
@@ -2917,6 +2957,7 @@ func _enum_resource() -> void:
 	_exact_int64_enum_export_runtime()
 	_exact_int64_enum_map_export_runtime()
 	_exact_int64_enum_key_map_export_runtime()
+	_generated_enum_keys_runtime()
 	_exact_int64_enum_rows_export_runtime()
 	_nonnull_enum_rows_export_runtime()
 	_nullable_value_rows_export_runtime()
