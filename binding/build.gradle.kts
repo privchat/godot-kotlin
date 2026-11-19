@@ -156,9 +156,11 @@ kotlin {
     // The editor reads data only. It never configures or runs a project's Gradle build.
     val editorCompilationName = providers.gradleProperty("godot.editorCompilation").orElse("main")
     val editorCompilation = editorCompilationName.map { macosArm64.compilations.getByName(it) }
-    tasks.register("writeEditorCompletionSourceRoots") {
-        val projectDir = file(godotProjectPath).canonicalFile.toPath()
-        val manifest = projectDir.resolve(".godot/kotlin-source-roots.txt").toFile()
+    val editorProjectDir = file(godotProjectPath).canonicalFile.toPath()
+    val sourceRootsFile = editorProjectDir.resolve(".godot/kotlin-source-roots.txt").toFile()
+    val writeSourceRoots = tasks.register("writeEditorCompletionSourceRoots") {
+        val projectDir = editorProjectDir
+        val manifest = sourceRootsFile
         val roots = providers.provider {
             val compilation = editorCompilation.get()
             (listOf(compilation) + compilation.allAssociatedCompilations)
@@ -172,6 +174,7 @@ kotlin {
                 .distinct().sorted()
                 .partition { !Path.of(it).isAbsolute }
         }
+        inputs.property("compilation", editorCompilationName)
         inputs.property("localRoots", roots.map { it.first })
         inputs.property("externalRoots", roots.map { it.second })
         outputs.file(manifest)
@@ -179,11 +182,14 @@ kotlin {
             manifest.parentFile.mkdirs()
             val temporary = Files.createTempFile(manifest.parentFile.toPath(), "kotlin-source-roots-", ".tmp")
             try {
-                val model = StringBuilder("godot-kotlin-source-roots-v1\n")
+                val compilation = editorCompilationName.get()
+                require(compilation.none { it.isISOControl() })
+                val model = StringBuilder("godot-kotlin-source-roots-v1\nCOMPILATION\t")
+                    .append(compilation).append('\n')
                 val (local, external) = roots.get()
                 val partial = "INDEX\tpartial\n"
                 var incomplete = local.size > 32 || external.size > 32
-                var remaining = 16_384 - model.length - partial.length
+                var remaining = 16_384 - model.toString().toByteArray(Charsets.UTF_8).size - partial.length
                 for (root in local.take(32) + external.take(32)) {
                     val bytes = root.toByteArray(Charsets.UTF_8).size + 1
                     if (bytes > remaining) {
@@ -229,6 +235,7 @@ kotlin {
     tasks.register("writeEditorCompletionDependencyAttachments") {
         group = "godot-kotlin"
         description = "Publishes offline macOS Native dependency and source artifacts for the Kotlin editor"
+        dependsOn(writeSourceRoots)
         if (gradle.startParameter.isOffline) {
             dependsOn(binaryArtifacts.map { it.files }, sourceArtifacts.map { it.files })
         }
@@ -324,7 +331,10 @@ kotlin {
                 }
                 attachments.add(fields)
             }
-            val content = JsonOutput.toJson(mapOf("version" to 1, "project" to file(godotProjectPath).canonicalPath,
+            val rootDigest = MessageDigest.getInstance("SHA-256").digest(sourceRootsFile.readBytes())
+                .joinToString("") { "%02x".format(it) }
+            val content = JsonOutput.toJson(mapOf("version" to 1, "project" to editorProjectDir.toString(),
+                "compilation" to editorCompilationName.get(), "roots_sha256" to rootDigest,
                 "libraries" to attachments, "complete" to !incomplete))
             val temporary = Files.createTempFile(target, "manifest-", ".tmp")
             try {

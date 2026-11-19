@@ -9,7 +9,6 @@ import java.util.HexFormat;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
-import java.util.Set;
 import kotlin.Unit;
 import org.jetbrains.kotlin.KtSourceElement;
 import org.jetbrains.kotlin.backend.common.extensions.IrGenerationExtension;
@@ -43,9 +42,6 @@ import org.jetbrains.kotlin.library.metadata.KlibDeserializedContainerSource;
 /** Joins a selected call or property access to the callable's serialized Native IR coordinates. */
 final class BinarySourceLookup implements IrGenerationExtension {
     private static final String LIBRARIES = System.getenv("GODOT_KOTLIN_COMPLETION_LIBRARY_PATHS");
-    private static final Set<String> ANCHOR_PARAMETER_TYPES = Set.of(
-            "Boolean", "Byte", "Char", "Short", "Int", "Long", "UByte", "UShort", "UInt", "ULong",
-            "Float", "Double", "String", "Any");
     private static Selection selected;
 
     enum Access { CALL, PROPERTY_READ, PROPERTY_WRITE, COMPOUND_WRITE }
@@ -62,9 +58,11 @@ final class BinarySourceLookup implements IrGenerationExtension {
         for (var parameter : parameters) {
             if (parameter.isVararg() || !(parameter.getResolvedReturnType() instanceof ConeClassLikeType type)) return "";
             var id = type.getLookupTag().getClassId();
-            var shortName = id.getShortClassName().asString();
-            if (!id.asFqNameString().equals("kotlin." + shortName) || !ANCHOR_PARAMETER_TYPES.contains(shortName)) return "";
-            types.add(shortName + (ConeTypeUtilsKt.isMarkedNullable(type) ? "?" : ""));
+            var name = id.asFqNameString();
+            if (id.isLocal() || type.getTypeArguments().length != 0 || !name.matches("[A-Za-z_][A-Za-z0-9_.]*")) {
+                return "";
+            }
+            types.add(name + (ConeTypeUtilsKt.isMarkedNullable(type) ? "?" : ""));
         }
         return " types:" + String.join(",", types);
     }

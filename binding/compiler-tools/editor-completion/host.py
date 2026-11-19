@@ -18,6 +18,7 @@ import zipfile
 from collections import defaultdict, deque
 from dataclasses import dataclass, replace
 from pathlib import Path
+from typing import NamedTuple
 
 ROOT = Path(__file__).resolve().parents[3]
 ANSWER = re.compile(r"^GODOT_K2_RECEIVER ([^\s]+) (true|false) (true|false)$", re.MULTILINE)
@@ -58,7 +59,7 @@ KOTLIN_VERSION = re.compile(r'kotlin\("multiplatform"\) version "([^"]+)"')
 BINARY_CANDIDATE = re.compile(r"^GODOT_K2_BINARY_CANDIDATE ([0-9a-f]{64})$", re.MULTILINE)
 ATTACHMENT_ID = re.compile(r"[a-z][a-z0-9_-]{0,31}")
 SHA256 = re.compile(r"[0-9a-f]{64}")
-BINARY = re.compile(r"^GODOT_K2_BINARY ([a-z][a-z0-9_-]{0,31}) ([A-Za-z0-9_-]+) ([^\s]+) ([0-9]+) ([0-9]+) ([0-9]+)(?: ([0-9]+|write|(?:setter|compound):[0-9]+))?(?: types:([A-Za-z?,]+))?$", re.MULTILINE)
+BINARY = re.compile(r"^GODOT_K2_BINARY ([a-z][a-z0-9_-]{0,31}) ([A-Za-z0-9_-]+) ([^\s]+) ([0-9]+) ([0-9]+) ([0-9]+)(?: ([0-9]+|write|(?:setter|compound):[0-9]+))?(?: types:([A-Za-z0-9_.?,]+))?$", re.MULTILINE)
 BINARY_ENCODED_NAME = re.compile(r"[A-Za-z0-9_-]{1,512}")
 BINARY_NAME_SEPARATORS = " +-!^="
 BINARY_NAME_WORDS = re.compile(r"[^\W\d]\w*(?:[" + re.escape(BINARY_NAME_SEPARATORS) + r"]\w+)*!?")
@@ -125,12 +126,18 @@ def read_attachment_manifest(path):
     return manifest
 
 
-def gradle_attachment_manifest(build, project):
+def gradle_attachment_manifest(build, project, roots):
     discovered_root = build / "compiler-tools/gradle-dependencies"
     if project is None or discovered_root.resolve() != discovered_root:
         return {}
     manifest = read_attachment_manifest(str(discovered_root / "attachments.json"))
-    return manifest if manifest.get("project") == str(project) else {}
+    if manifest.get("project") != str(project):
+        return {}
+    if "roots_sha256" in manifest or "compilation" in manifest:
+        if not roots.digest or not roots.compilation or manifest.get("roots_sha256") != roots.digest or (
+                manifest.get("compilation") != roots.compilation):
+            return {"complete": False}
+    return manifest
 
 
 def load_attachments(configured, scratch, build, discovered, coverage):
@@ -311,27 +318,60 @@ def source_identifier_pattern(name):
     return quoted if not IDENTIFIER.fullmatch(name) or name in KOTLIN_HARD_KEYWORDS else r"(?:\b" + escaped + r"\b|" + quoted + r")"
 
 
+ANCHOR_TYPE_NAME = r"[^\W\d]\w*(?:\s*\.\s*[^\W\d]\w*)*"
 ANCHOR_PARAMETER = re.compile(
-    r"(?:(?:val|var)\s+)?[^\W\d]\w*\s*:\s*(?:kotlin\.)?"
-    r"(Boolean|Byte|Char|Short|Int|Long|UByte|UShort|UInt|ULong|Float|Double|String|Any)\s*(\?)?"
+    r"(?:(?:val|var)\s+)?[^\W\d]\w*\s*:\s*(" + ANCHOR_TYPE_NAME + r")\s*(\?)?(?:\s*=.*)?",
+    re.S,
+)
+ANCHOR_TYPE_IMPORT = re.compile(
+    r"(?m)^[ \t]*import[ \t]+(" + ANCHOR_TYPE_NAME + r")(?:[ \t]+as[ \t]+([^\W\d]\w*))?[ \t]*;?[ \t]*$"
+)
+BUILTIN_ANCHOR_TYPES = frozenset(
+    "Boolean Byte Char Short Int Long UByte UShort UInt ULong Float Double String Any".split()
 )
 
 
-def constructor_anchor_types(declaration):
+def constructor_anchor_types(declaration, source):
     start = re.match(r"(?:constructor\s*)?\(", declaration)
     if start is None:
         return None
     stop = parentheses_end(declaration, start.end() - 1)
     if stop is None:
         return None
-    params = declaration[start.end():stop - 1].strip()
+    params = declaration[start.end():stop - 1]
+    indexes = [0]
+    depth = []
+    for index, ch in enumerate(params):
+        if ch in "([{":
+            depth.append(ch)
+        elif ch in ")]}":
+            if not depth or "([{".index(depth.pop()) != ")]}".index(ch):
+                return None
+        elif ch == "," and not depth:
+            indexes.append(index + 1)
+    if depth:
+        return None
+
+    imports = defaultdict(set)
+    for path, alias in ANCHOR_TYPE_IMPORT.findall(HIDDEN_TEXT.sub(" ", source)):
+        path = QUALIFIED_SEPARATOR.sub(".", path)
+        imports[alias or path.rsplit(".", 1)[-1]].add(path)
     types = []
-    for parameter in params.removesuffix(",").split(",") if params else ():
-        match = ANCHOR_PARAMETER.fullmatch(parameter.strip())
+    for left, right in zip(indexes, [i - 1 for i in indexes[1:]] + [len(params)]):
+        parameter = params[left:right].strip()
+        if not parameter and right == len(params):
+            break
+        match = ANCHOR_PARAMETER.fullmatch(parameter)
         if match is None:
             return None
-        types.append(match[1] + (match[2] or ""))
-    return ",".join(types)
+        name = QUALIFIED_SEPARATOR.sub(".", match[1])
+        if name in imports:
+            choices = imports[name]
+            name = next(iter(choices)) if len(choices) == 1 else None
+        elif "." not in name:
+            name = "kotlin." + name if name in BUILTIN_ANCHOR_TYPES else None
+        types.append(name + (match[2] or "") if name else None)
+    return types
 
 
 def binary_source(compiler, pin, record, attachments, property_read=False):
@@ -405,7 +445,8 @@ def binary_source(compiler, pin, record, attachments, property_read=False):
     # KLIB offsets are UTF-16 code units. Validate both the file line and the declaration
     # span against the verified archive, then send only the read-only source snapshot.
     start, end, line = int(start), int(end), int(line)
-    source = content.decode("utf-8").encode("utf-16-le")
+    source_text = content.decode("utf-8")
+    source = source_text.encode("utf-16-le")
     if not 0 <= start < end <= len(source) // 2:
         return ""
     before = source[:start * 2].decode("utf-16-le")
@@ -436,8 +477,12 @@ def binary_source(compiler, pin, record, attachments, property_read=False):
                 or re.search(r"[{=;]", owner[owner_match.end():])):
             return ""
         if constructor_types:
-            anchor_types = constructor_anchor_types(declaration)
-            if anchor_types is not None and anchor_types != constructor_types:
+            anchor_types = constructor_anchor_types(declaration, source_text)
+            expected_types = constructor_types.split(",")
+            if anchor_types is not None and (
+                    len(anchor_types) != len(expected_types) or any(
+                        actual is not None and actual != expected
+                        for actual, expected in zip(anchor_types, expected_types))):
                 return ""
     elif not re.match(header + identifier_pattern + suffix, declaration):
         return ""
@@ -619,34 +664,47 @@ def infer(sources, output, env, overlay_count, complete_scope, coverage, attachm
     return "\n".join([f"{class_name} {nullable} {source_class}", *(" ".join(member) for member in members)])
 
 
+class GradleRoots(NamedTuple):
+    paths: list[str]
+    complete: bool
+    compilation: str = ""
+    digest: str = ""
+
+
 def gradle_root_model(project):
     manifest = project / GRADLE_ROOTS
     try:
         if manifest.resolve() != manifest:
-            return [], False
+            return GradleRoots([], False)
         data = pinned_file(str(manifest), 16_384)
         if data is None:
-            return [], not manifest.exists()
-        header, *roots = data.decode("utf-8").splitlines()
+            return GradleRoots([], not manifest.exists())
+        header, *rows = data.decode("utf-8").splitlines()
         if header != "godot-kotlin-source-roots-v1":
-            return [], False
-        incomplete = "INDEX\tpartial" in roots
-        return [root for root in roots if root != "INDEX\tpartial"], not incomplete
+            return GradleRoots([], False)
+        compilation = ""
+        if rows and rows[0].startswith("COMPILATION\t"):
+            compilation = rows.pop(0).partition("\t")[2]
+            if not compilation or not all(32 <= ord(ch) != 127 for ch in compilation):
+                return GradleRoots([], False)
+        incomplete = "INDEX\tpartial" in rows
+        roots = [root for root in rows if root != "INDEX\tpartial"]
+        return GradleRoots(roots, not incomplete, compilation, hashlib.sha256(data).hexdigest())
     except (OSError, ValueError, UnicodeError, RuntimeError):
-        return [], False
+        return GradleRoots([], False)
 
 
 def gradle_roots(project, absolute=False, root_model=None):
-    roots, _ = gradle_root_model(project) if root_model is None else root_model
-    return [root for root in roots if Path(root).is_absolute() == absolute][:32]
+    model = gradle_root_model(project) if root_model is None else root_model
+    return [root for root in model.paths if Path(root).is_absolute() == absolute][:32]
 
 
 def gradle_root_model_complete(project, env, root_model=None):
     if root_model is None:
         root_model = gradle_root_model(project)
-    roots, complete = root_model
+    roots = root_model.paths
     local = sum(not Path(root).is_absolute() for root in roots)
-    if not complete or local > 32 or len(roots) - local > 32:
+    if not root_model.complete or local > 32 or len(roots) - local > 32:
         return False
     external_coverage = []
     authorized_external_roots(project, env, coverage=external_coverage, root_model=root_model)
@@ -1624,8 +1682,8 @@ def indexed_answer(result, indexed, lookup):
 
 
 def verify_input_snapshots(answer, project, expected, env):
-    model = gradle_attachment_manifest(compiler_build_directory(env), project)
     roots = gradle_root_model(project)
+    model = gradle_attachment_manifest(compiler_build_directory(env), project, roots)
     if not gradle_root_model_complete(project, env, roots) or model.get("complete", True) is not True:
         return False
     if not re.fullmatch("[0-9a-f]{64}", expected):
@@ -1645,7 +1703,7 @@ def verify_input_snapshots(answer, project, expected, env):
             roots_checked = True
             continue
         if row.startswith("ATTACHMENTS\t"):
-            if model_checked or not model or row != "ATTACHMENTS\t" + model_digest(model):
+            if model_checked or row != "ATTACHMENTS\t" + model_digest(model):
                 return False
             model_checked = True
             continue
@@ -1744,7 +1802,7 @@ def main():
                 large = env.get("GODOT_KOTLIN_COMPLETION_LARGE_INDEX") == "1"
                 extra_bytes = env.get("GODOT_KOTLIN_COMPLETION_LARGE_INDEX_MIB") == "12"
                 indexed, complete, jump_scope = {}, False, project is None
-                roots = gradle_root_model(project) if project is not None else ([], True)
+                roots = gradle_root_model(project) if project is not None else GradleRoots([], True)
                 root_model_complete = project is None or gradle_root_model_complete(project, env, roots)
                 coverage = []
                 try:
@@ -1761,16 +1819,14 @@ def main():
                     result = ""
                 else:
                     attachment_drops = []
-                    model = gradle_attachment_manifest(compiler_build_directory(env), project)
+                    model = gradle_attachment_manifest(compiler_build_directory(env), project, roots)
                     result = infer([*sources, *indexed], scratch / "probe", env, len(sources),
                                    complete and root_model_complete, attachment_drops, model)
                     if result:
                         result = indexed_answer(result, indexed, bool(lookup))
-                        if result and lookup:
-                            if roots[0]:
-                                result += "\nROOTS\t" + model_digest(roots)
-                            if model.get("libraries"):
-                                result += "\nATTACHMENTS\t" + model_digest(model)
+                        if result and lookup and project is not None:
+                            result += "\nROOTS\t" + model_digest(roots)
+                            result += "\nATTACHMENTS\t" + model_digest(model)
                     if not lookup and project is not None and (coverage != [True] or not root_model_complete or attachment_drops):
                         result = (result or "- false false") + "\nINDEX\tpartial"
     except (OSError, AttributeError, UnicodeError, ValueError):
