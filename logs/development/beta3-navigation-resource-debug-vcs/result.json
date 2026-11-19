@@ -1,0 +1,30 @@
+{
+  "source_commit": "a046a40bd9d4cc7b7e5e712f67790538d06d7c78",
+  "engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "ci_exit": 0,
+  "csharp_shared_probes": 35,
+  "shared_export_pck_sha256": "68915083eafefefc470867e351ef327af64da51de50929e8708d6090ac49e339",
+  "focused_witnesses": {
+    "nullable-control/editor-authorized.log": [
+      "case=attached_constructor preview=true exact=true"
+    ],
+    "nullable-wrong/editor-authorized.log": [
+      "case=attached_constructor preview=false exact=false"
+    ],
+    "nullable-default/editor-authorized.log": [
+      "case=attached_default_constructor preview=true exact=true"
+    ],
+    "resource-editor.log": [
+      "EDITOR_RESOURCE_SCRIPT_CLASS recognized=true dispatches=[0, 1, 1] cleaned=true ok=true",
+      "EDITOR_RESOURCE_UID_RESULT failures=0"
+    ],
+    "debug-odd.log": [
+      "matched 28 ordered stops and locals"
+    ],
+    "vcs-uninitialized/run.log": [
+      "visible=false preview=false requested=false",
+      "visible=true preview=true requested=true"
+    ]
+  }
+}

@@ -30,6 +30,10 @@
 
 ## 近期交付批次
 
+### 官方 beta3 的函数类型导航、资源类、断点和 Git
+
+验收了命名及可空函数类型的构造器锚点、编辑器资源脚本类回调和清理、同宽奇数乘法除数的续行断点以及未初始化子模块的拒绝边界。[专项与完整回归](../logs/development/beta3-navigation-resource-debug-vcs/README.md)
+
 - **Gradle KLIB 附件降级**。实际发布 2 与 9 个项目依赖，锁定宿主复验预算内源码定位和超限拒绝。详见 [宿主与回归记录](../logs/development/beta3-gradle-attachment-coverage/README.md)。
 
 - **Gradle 源码根降级**。离线模型标记超限，锁定宿主保留补全并拒绝不完整模型的导航。详见 [宿主和完整回归证据](../logs/development/beta3-gradle-root-coverage/README.md)。
