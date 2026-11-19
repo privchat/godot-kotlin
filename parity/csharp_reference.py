@@ -797,6 +797,26 @@ def compare_editor_postimport(binary, project, env, dev):
     return result
 
 
+def compare_texture_volume(binary, project, env, dev):
+    scene = ROOT / "parity/texture-volume/probe.gd"
+    reference = project / "texture_volume_probe.gd"
+    reference.write_text(scene.read_text().replace("kotlin_texture_volume_probe.kt", "TextureVolumeReference.cs")
+                         .replace("kotlin_texture_layered_probe.kt", "TextureLayersReference.cs"))
+    result = {}
+    markers = ["TEXTURE_REFERENCES [true, true, true, true]",
+               "TEXTURE_VOLUME volume=true layered=true refused=true detached=true released=true"]
+    for lang, engine, path, driver in (("csharp", binary, project, reference),
+                                       ("kotlin", dev.ENGINE, dev.PROJECT, scene)):
+        log = LOGS / f"csharp-reference-texture-volume-{lang}.log"
+        code, output, seconds = run([str(engine), "--headless", "--path", str(path), "--script", str(driver)],
+                                    log, env=env, timeout=90)
+        result[lang] = {"exit": code, "seconds": seconds, "trace": prefixed(output, "TEXTURE_"),
+                        "diagnostics": dev.engine_diagnostic_lines(output), "log": log.name}
+    result["passed"] = all(item["exit"] == 0 and not item["diagnostics"] and item["trace"] == markers
+                           for item in (result["csharp"], result["kotlin"]))
+    return result
+
+
 def compare_editor_build_profile(binary, project, env, dev):
     """Compare the same native Build Profile detector, resource cache and lifetime checks."""
     result = {"passed": False}
@@ -1129,6 +1149,9 @@ def main():
     postimport_report = compare_editor_postimport(binary, project, env, dev)
     report["editor_scene_postimport"] = postimport_report
     print(f"editor_scene_postimport: {'passed' if postimport_report['passed'] else 'FAILED'}")
+    volume_report = compare_texture_volume(binary, project, env, dev)
+    report["texture_volume"] = volume_report
+    print(f"texture_volume: {'passed' if volume_report['passed'] else 'FAILED'}")
     profile_report = compare_editor_build_profile(binary, project, env, dev)
     report["editor_build_profile"] = profile_report
     print(f"editor_build_profile: {'passed' if profile_report['passed'] else 'FAILED'}")
@@ -1147,7 +1170,7 @@ def main():
     editor_report = compare_editor_warnings(binary, project, env, dev)
     report["editor_configuration_warning"] = editor_report
     print(f"editor_configuration_warning: {'passed' if editor_report['passed'] else 'FAILED'}")
-    report["passed"] = profile_report["passed"] and caption_report["passed"] and size_flags_report["passed"] and converter_report["passed"] and translation_report["passed"] and postimport_report["passed"] and editor_report["passed"] and mixed_report["passed"] and importer_report["passed"] and all(p["csharp_passed"] and p["kotlin_passed"] and p["comparison_passed"] for p in probes) and \
+    report["passed"] = volume_report["passed"] and profile_report["passed"] and caption_report["passed"] and size_flags_report["passed"] and converter_report["passed"] and translation_report["passed"] and postimport_report["passed"] and editor_report["passed"] and mixed_report["passed"] and importer_report["passed"] and all(p["csharp_passed"] and p["kotlin_passed"] and p["comparison_passed"] for p in probes) and \
         all(s["exit"] == 0 for s in steps)
     save_report(report)
     for p in probes:

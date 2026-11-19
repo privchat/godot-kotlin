@@ -9689,6 +9689,15 @@ def verify_editor_source_workflow():
     print("editor-source-workflow: passed")
 
 
+def verify_texture_volume():
+    output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
+                      "--script", str(ROOT / "parity/texture-volume/probe.gd")], "texture-volume", timeout=90)
+    expected = "TEXTURE_VOLUME volume=true layered=true refused=true detached=true released=true"
+    if expected not in output or engine_diagnostic_lines(output):
+        raise RuntimeError("Texture3D and TextureLayered acceptance failed; see logs/development/texture-volume.log")
+    print("Texture3D and TextureLayered: typed pixel readback, invalid layer refusal and image ownership passed")
+
+
 def verify_editor_build_profile():
     # The engine writes a project-specific used-class cache. Keep it and the imports out of the shared test project.
     with tempfile.TemporaryDirectory(prefix="godot-kotlin-build-profile-") as directory:
@@ -11817,6 +11826,7 @@ def main():
         # P5-344 (matrix 1.15): custom Mesh/Texture2D virtuals through get_aabb/get_faces/generate_triangle_mesh/
         # create_trimesh_shape/surface_*_material/MeshInstance3D/ImporterMesh.from_mesh/CanvasItem draw/TextureRect.
         run_scene("mesh_texture_virtuals_probe", "mesh-texture-virtuals-probe", expected="MESH_TEXTURE_VIRTUALS_RESULT failures=0", error_lines=6)
+        verify_texture_volume()
         # P5-345 (matrix 1.15): TextEdit's `_handle_unicode_input` through both key routes and its five actions
         # through the virtual-first public entries, SyntaxHighlighter's three virtuals through the cache, attach,
         # lines_edited_from and clear paths — answered, renamed, and compared across the GDScript/Kotlin channels.

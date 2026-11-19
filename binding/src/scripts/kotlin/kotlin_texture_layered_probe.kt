@@ -1,0 +1,21 @@
+package test.project
+
+import godot.api.Image
+import godot.api.TextureLayered
+import godot.scripting.Color
+
+class KotlinTextureLayeredProbe : TextureLayered() {
+    fun _get_width(): Long = 4L
+    fun _get_height(): Long = 4L
+    fun _get_layers(): Long = 6L
+    fun _get_layered_type(): TextureLayered.LayeredType = TextureLayered.LayeredType.CUBEMAP
+    fun _get_format(): Image.Format = Image.Format.RGBA8
+    fun _has_mipmaps(): Boolean = false
+
+    fun _get_layer_data(layer: Long): Image? {
+        if (layer !in 0L..5L) return null
+        val face = Image.create(this, 4L, 4L, false, Image.Format.RGBA8) ?: return null
+        face.fill(if (layer % 2L == 0L) Color(0.0, 0.0, 1.0, 1.0) else Color(1.0, 1.0, 0.0, 1.0))
+        return face
+    }
+}
