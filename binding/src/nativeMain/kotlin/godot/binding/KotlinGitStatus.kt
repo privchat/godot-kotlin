@@ -2171,12 +2171,21 @@ private fun withinMergePath(path: String, root: String): Boolean = path == root 
 private fun regularBlob(mode: String, oid: String): MergeBlob? =
     if ((mode == "100644" || mode == "100755") && objectIdPattern.matches(oid)) MergeBlob(mode, oid) else null
 
+private data class DirectorySuggestion(
+    val original: String,
+    val destination: String,
+    val blob: MergeBlob,
+    val authoredByOurs: Boolean,
+)
+
 private data class StructuralMerge(
     val label: String,
     val roots: List<String>,
     val remove: Set<String>,
     val ours: Map<String, MergeBlob>,
     val theirs: Map<String, MergeBlob>,
+    val suggestion: DirectorySuggestion? = null,
+    val unclaimedEntries: Map<String, MergeBlob> = emptyMap(),
 )
 
 private fun groupOverlappingConflicts(
@@ -2195,7 +2204,9 @@ private fun groupOverlappingConflicts(
         groups.add(overlapping.flatten() + conflict)
     }
     val combined = groups.map { group ->
-        if (group.size == 1) group.single() else coherentOverlap(project, merge, tree, group) ?: return null
+        if (group.size == 1) {
+            group.single().takeIf { it.structural?.unclaimedEntries?.isNotEmpty() != true } ?: return null
+        } else coherentOverlap(project, merge, tree, group) ?: return null
     }
     return combined.takeIf { rows -> rows.map { it.path }.distinct().size == rows.size }
 }
@@ -2211,6 +2222,8 @@ private fun coherentOverlap(
     val ours = mergeEntries(project, merge.transport.commit, roots) ?: return null
     val theirs = mergeEntries(project, merge.incoming, roots) ?: return null
     val candidate = mergeEntries(project, tree, roots) ?: return null
+    if (group.any { it.structural?.suggestion != null || it.structural?.unclaimedEntries?.isNotEmpty() == true })
+        return coherentDirectorySuggestionOverlap(project, merge, group, roots, ours, theirs, candidate)
     // Each component must agree with the same complete layout from both tips. In particular,
     // a synthesized directory-rename destination cannot silently replace a real entry.
     for (conflict in group) {
@@ -2222,6 +2235,52 @@ private fun coherentOverlap(
     }
     val layout = StructuralMerge("Overlapping structural conflicts", roots, candidate.keys, ours, theirs)
     return MergeConflict(key, null, null, layout)
+}
+
+/**
+ * Every extra entry in Git's proposed directory must come from a verified suggestion.
+ * Preserve the new blob at its original path when choosing the file, or move it into
+ * the directory when choosing that layout. The group has one indivisible side choice.
+ */
+private fun coherentDirectorySuggestionOverlap(
+    project: String,
+    merge: WorktreeMerge,
+    group: List<MergeConflict>,
+    roots: List<String>,
+    ours: Map<String, MergeBlob>,
+    theirs: Map<String, MergeBlob>,
+    candidate: Map<String, MergeBlob>,
+): MergeConflict? {
+    val fileConflict = group.singleOrNull { it.structural?.label == "File / directory" } ?: return null
+    val fileDirectory = fileConflict.structural ?: return null
+    val suggestions = group.filter { it !== fileConflict }.map { it.structural?.suggestion ?: return null }
+    val extras = fileDirectory.unclaimedEntries
+    if (suggestions.isEmpty() || suggestions.size != extras.size ||
+        suggestions.associate { it.destination to it.blob } != extras ||
+        candidate.keys != fileDirectory.remove) return null
+    // A virtual crisscross base cannot prove that a suggested move is a new addition.
+    // Check the original and destination directly in every distinct real ancestor tree.
+    val additions = suggestions.flatMap { listOf(it.original, it.destination) }.distinct().toTypedArray()
+    if (merge.baseTrees.any { runGit(project, "ls-tree", "--full-tree", it, "--", *additions) != "" }) return null
+
+    val fileIsOurs = fileConflict.path in fileDirectory.ours
+    val fileLayout = if (fileIsOurs) ours else theirs
+    val directoryLayout = (if (fileIsOurs) theirs else ours).toMutableMap()
+    val originalEntries = suggestions.associate { it.original to it.blob }
+    if (originalEntries.size != suggestions.size ||
+        suggestions.any { suggestion ->
+            suggestion.authoredByOurs != fileIsOurs ||
+                fileLayout[suggestion.original] != suggestion.blob || suggestion.original in directoryLayout ||
+                suggestion.destination in fileLayout || suggestion.destination in directoryLayout ||
+                candidate[suggestion.destination] != suggestion.blob
+        }) return null
+    if (fileLayout != (if (fileIsOurs) fileDirectory.ours else fileDirectory.theirs) + originalEntries ||
+        directoryLayout != (if (fileIsOurs) fileDirectory.theirs else fileDirectory.ours)) return null
+    directoryLayout.putAll(extras)
+    val directoryEntries = directoryLayout.entries.sortedBy { it.key }.associate { it.toPair() }
+    val layout = StructuralMerge("File / directory + directory rename", roots, candidate.keys,
+        if (fileIsOurs) fileLayout else directoryEntries, if (fileIsOurs) directoryEntries else fileLayout)
+    return MergeConflict(fileConflict.path, null, null, layout)
 }
 
 private fun mergeEntries(project: String, tree: String, roots: List<String>): Map<String, MergeBlob>? {
@@ -2252,6 +2311,8 @@ private fun structuralConflict(
     val key: String
     val ours: Map<String, MergeBlob>
     val theirs: Map<String, MergeBlob>
+    var suggestion: DirectorySuggestion? = null
+    var unclaimedEntries = emptyMap<String, MergeBlob>()
     when (kind) {
         "CONFLICT (rename/rename)" -> {
             if (paths.size != 3) return null
@@ -2300,6 +2361,7 @@ private fun structuralConflict(
             }
             label = "Directory rename"
             key = original
+            suggestion = DirectorySuggestion(original, destination, blob, ours == stayed)
         }
         "CONFLICT (file/directory)" -> {
             if (paths.size != 2) return null
@@ -2311,10 +2373,13 @@ private fun structuralConflict(
             if (directory.isEmpty() || directory.keys.any { !it.startsWith("$root/") }) return null
             val file = mapOf(root to blob)
             val fileStage = when {
-                local == file && incoming == directory -> 2
-                incoming == file && local == directory -> 3
+                local == file -> 2
+                incoming == file -> 3
                 else -> return null
             }
+            val directoryTip = if (fileStage == 2) incoming else local
+            if (directoryTip.isEmpty() || directoryTip.any { (path, entry) -> directory[path] != entry }) return null
+            unclaimedEntries = directory - directoryTip.keys
             if (temporaryStages[fileStage] != blob ||
                 temporaryStages.keys.any { it != 1 && it != fileStage }) return null
             label = "File / directory"
@@ -2324,7 +2389,8 @@ private fun structuralConflict(
         }
         else -> return null
     }
-    return MergeConflict(key, null, null, StructuralMerge(label, paths, candidate.keys, ours, theirs))
+    return MergeConflict(key, null, null,
+        StructuralMerge(label, paths, candidate.keys, ours, theirs, suggestion, unclaimedEntries))
 }
 
 private data class DisplacedRename(val layout: StructuralMerge, val consumed: List<String>)
