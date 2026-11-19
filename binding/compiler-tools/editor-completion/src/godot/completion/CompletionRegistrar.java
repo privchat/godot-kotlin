@@ -208,9 +208,16 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                             if (receiver == null) return;
                             if (receiver instanceof FirErrorResolvedQualifier) return;
                             var enumClass = receiver instanceof FirResolvedQualifier qualifier
-                                    && qualifier.getSymbol() instanceof FirRegularClassSymbol symbol
+                                    && qualifier.getNonFatalDiagnostics().isEmpty()
+                                    && qualifier.getQualifierSymbol() instanceof FirRegularClassSymbol symbol
                                     && symbol.getClassKind() == ClassKind.ENUM_CLASS ? symbol : null;
-                            if (enumClass != null) reportEnumEntries(context, enumClass);
+                            if (enumClass != null) {
+                                reportEnumEntries(context, enumClass);
+                                if (!((FirResolvedQualifier) receiver).getResolvedToCompanionObject()) {
+                                    reportReceiver(context, enumClass.getClassId(), false);
+                                    return;
+                                }
+                            }
                             var type = receiver.getConeTypeOrNull();
                             if (type instanceof ConeClassLikeType klass && !(type instanceof ConeErrorType)) {
                                 var id = klass.getLookupTag().getClassId();
