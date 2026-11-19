@@ -102,6 +102,16 @@ class FunctionAnchor {
     constructor(value: Int) { check(value >= 0) }
 }
 
+private fun <Domain, Shape> attachedDefault(): Domain? = null
+
+class GenericDefaultAnchor {
+    constructor(input: p5233.external.AnchorInput? = attachedDefault<p5233.external.AnchorInput, List<Int>>(),
+                limit: Int = 1, enabled: Boolean = 2 < 3) {
+        check(!enabled || input != null || limit > 0)
+    }
+    constructor(value: Int) { check(value >= 0) }
+}
+
 data class P5265PrimaryData(val text: String)
 open class P5265OpenPrimary public constructor(val count: Int)
 
@@ -213,6 +223,10 @@ data class `when`(val label: String)
     )
     wrong_type = text.replace("item: p5233.external.AnchorInput", "item: p5233.external.AnchorOther")
     refuse_source("wrong-grouped-function-constructor.zip", wrong_type, function_call, name, 1)
+    name = "GenericDefaultAnchor"
+    default_call = f"import p5233.external.{name}\nfun inspect() = {name}()\n"
+    wrong_type = text.replace("input: p5233.external.AnchorInput?", "input: p5233.external.AnchorOther?")
+    refuse_source("wrong-constructor-type-before-generic-default.zip", wrong_type, default_call, name, 1)
     name = "P5265PrimaryData"
     refuse_source("wrong-modified-constructor-owner.zip", text.replace(f"data class {name}", "data class X5265PrimaryData"),
                   f"import p5233.external.{name}\nfun inspect() = {name}(\"value\")\n", name, 1)

@@ -395,37 +395,61 @@ def anchor_type(text, start, imports, depth=0):
     stop = skip_whitespace(text, start + match.end())
     arguments = []
     if text[stop:stop + 1] == "<":
-        while len(arguments) < 16:
-            stop = skip_whitespace(text, stop + 1)
-            if text[stop:stop + 1] == "*":
-                arguments.append("*")
-                stop += 1
-            else:
-                variance = re.match(r"(in|out)\s+", text[stop:])
-                prefix = ""
-                if variance:
-                    prefix = "-" if variance[1] == "in" else "+"
-                    stop += variance.end()
-                parsed = anchor_type(text, stop, imports, depth + 1)
-                if parsed is None:
-                    return None
-                argument, stop = parsed
-                arguments.append(prefix + argument if argument is not None else None)
-            stop = skip_whitespace(text, stop)
-            delimiter = text[stop:stop + 1]
-            if delimiter == ">":
-                stop = skip_whitespace(text, stop + 1)
-                break
-            if delimiter != ",":
-                return None
-        else:
+        parsed = anchor_type_arguments(text, stop, imports, depth)
+        if parsed is None:
             return None
+        arguments, stop = parsed
     if name and arguments:
         name = name + "<" + ",".join(arguments) + ">" if all(a is not None for a in arguments) else None
     if text[stop:stop + 1] == "?":
         name = name + "?" if name else None
         stop += 1
     return name, stop
+
+
+def anchor_type_arguments(text, stop, imports, depth):
+    arguments = []
+    while len(arguments) < 16:
+        stop = skip_whitespace(text, stop + 1)
+        if text[stop:stop + 1] == "*":
+            arguments.append("*")
+            stop += 1
+        else:
+            variance = re.match(r"(in|out)\s+", text[stop:])
+            prefix = ""
+            if variance:
+                prefix = "-" if variance[1] == "in" else "+"
+                stop += variance.end()
+            parsed = anchor_type(text, stop, imports, depth + 1)
+            if parsed is None:
+                return None
+            argument, stop = parsed
+            arguments.append(prefix + argument if argument is not None else None)
+        stop = skip_whitespace(text, stop)
+        delimiter = text[stop:stop + 1]
+        if delimiter == ">":
+            stop = skip_whitespace(text, stop + 1)
+            break
+        if delimiter != ",":
+            return None
+    else:
+        return None
+    return arguments, stop
+
+
+def generic_default_call_end(text, angle):
+    previous = angle - 1
+    while previous >= 0 and text[previous].isspace():
+        previous -= 1
+    if previous < 0 or not (text[previous].isalnum() or text[previous] in "_`"):
+        return angle
+    parsed = anchor_type_arguments(text, angle, {}, 0)
+    if parsed is None:
+        return angle
+    _, stop = parsed
+    # Only protect commas in a parsed type argument list followed by a call.
+    # Comparisons and other uses of the angle operators stay in the expression.
+    return stop if text[stop:stop + 1] == "(" else angle
 
 
 def constructor_anchor_types(declaration, source):
@@ -439,8 +463,13 @@ def constructor_anchor_types(declaration, source):
     indexes = [0]
     depth = []
     in_default = False
+    skip_until = 0
     for index, ch in enumerate(params):
-        if ch in "([{" or ch == "<" and not in_default:
+        if index < skip_until:
+            continue
+        if ch == "<" and in_default and not depth:
+            skip_until = generic_default_call_end(params, index)
+        elif ch in "([{" or ch == "<" and not in_default:
             depth.append(ch)
         elif ch in ")]}" or ch == ">" and depth and depth[-1] == "<" and params[index - 1] != "-":
             if not depth or "([{<".index(depth.pop()) != ")]}>".index(ch):
