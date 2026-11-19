@@ -334,12 +334,16 @@ gradle.projectsEvaluated {
     manifest = tools / "gradle-dependencies/attachments.json"
     if result.returncode or "KOTLIN_GRADLE_DEPENDENCIES binaries=3 sources=3" not in result.stdout:
         raise RuntimeError(f"offline Gradle dependency discovery failed; see {log}")
-    entries = json.loads(manifest.read_text())["libraries"]
+    attachment_model = json.loads(manifest.read_text())
+    entries = attachment_model["libraries"]
     if {entry["component"] for entry in entries} != {f"{group}:detail:{version}", f"{group}:format:{version}", "project ':workspaceProbe'"}:
         raise RuntimeError("offline Gradle omitted a transitive dependency or changed the selected components")
     roots_file = project / ".godot/kotlin-source-roots.txt"
     main_roots = roots_file.read_bytes()
     roots = main_roots.decode().splitlines()
+    if (roots[1:2] != ["COMPILATION\tmain"] or attachment_model.get("compilation") != "main"
+            or attachment_model.get("roots_sha256") != hashlib.sha256(main_roots).hexdigest()):
+        raise RuntimeError(f"Gradle main roots and dependency attachments do not describe the same compilation; see {log}")
     expected = {local.relative_to(project).as_posix(), str(external.resolve()),
                 str(refused.resolve()), str(alias.resolve())}
     if not expected.issubset(roots[1:]) or roots[0] != "godot-kotlin-source-roots-v1":
@@ -349,7 +353,9 @@ gradle.projectsEvaluated {
     with log.open("a") as output:
         output.write(selection.stdout + selection.stderr + f"\n[test compilation exit {selection.returncode}]\n")
     test_root = test.relative_to(project).as_posix()
-    if selection.returncode or test_root in roots or not (expected | {test_root}).issubset(roots_file.read_text().splitlines()):
+    test_roots = roots_file.read_text().splitlines()
+    if (selection.returncode or test_root in roots or test_roots[1:2] != ["COMPILATION\ttest"]
+            or not (expected | {test_root}).issubset(test_roots)):
         raise RuntimeError(f"Gradle did not publish the selected test and associated main roots; see {log}")
     roots_file.write_bytes(main_roots)
     print("KOTLIN_GRADLE_DEPENDENCIES offline=true direct=true transitive=true project=true sources=3")
