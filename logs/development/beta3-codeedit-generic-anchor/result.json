@@ -1,0 +1,19 @@
+{
+  "source_commit": "802e884e7fa2106a0babac2f5d92b175e60983f9",
+  "engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+  "cases": {
+    "control": {
+      "preview": true,
+      "exact": true,
+      "editor_exit": 0
+    },
+    "wrong-anchor": {
+      "preview": false,
+      "exact": false,
+      "editor_exit": 0
+    }
+  },
+  "ci_exit": 0,
+  "csharp_shared_probes": 35,
+  "shared_export_pck_sha256": "6c6968bc1df062770c01194276153adb7b3000d64b6923bf386bf60408b7f93f"
+}
