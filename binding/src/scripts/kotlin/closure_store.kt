@@ -794,7 +794,7 @@ internal inline fun continuationModuleUnprovenShiftDivisor(enabled: Boolean, val
 
 internal inline fun continuationModuleAndIntDivision(value: Int, bits: Int, minimum: Int,
                                                       hit: Long, miss: Long, block: (Long) -> Long): Long =
-    when (value / (-3 * ((bits and Int.MAX_VALUE) + 1))) {
+    when (value / ((bits or -3) * ((bits and Int.MAX_VALUE) + 1))) {
         minimum, -1, 1 -> block(hit)
         else -> block(miss)
     }
@@ -802,7 +802,7 @@ internal inline fun continuationModuleAndIntDivision(value: Int, bits: Int, mini
 internal inline fun continuationModuleAndLongRemainder(value: Long, bits: Int, wideBits: Long,
                                                        hit: Long, miss: Long, block: (Long) -> Long): Long =
     if (value % (1 + (3 and bits)) == 1L ||
-        value % ((1L + (wideBits and Long.MAX_VALUE)) * 3L) == 1L) block(hit) else block(miss)
+        value % ((1L + (wideBits and Long.MAX_VALUE)) * ((wideBits or 1L) and (wideBits or -3L))) == 1L) block(hit) else block(miss)
 
 internal inline fun continuationModuleOpaqueAndDivisor(enabled: Boolean, value: Long,
                                                         hit: Long, miss: Long, bits: () -> Int,

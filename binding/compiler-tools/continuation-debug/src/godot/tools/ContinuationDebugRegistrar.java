@@ -720,8 +720,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 if (left == null || right == null || !owner.equals(signedIntegerOwner(operation.getType())) ||
                     !left.getType().equals(operation.getType()) || !right.getType().equals(operation.getType()))
                     return false;
-                return isOddLiteral(left) && isNonzeroRangeDivisor(right, owner, nonzero) ||
-                    isOddLiteral(right) && isNonzeroRangeDivisor(left, owner, nonzero);
+                return isKnownOdd(left, owner) && isNonzeroRangeDivisor(right, owner, nonzero) ||
+                    isKnownOdd(right, owner) && isNonzeroRangeDivisor(left, owner, nonzero);
             }
             // OR keeps every set bit from either operand. The caller also proves
             // purity for both operands, including the side with unknown bits.
@@ -798,9 +798,18 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             return (amount & mask) != 0;
         }
 
-        private static boolean isOddLiteral(IrExpression expression) {
-            return expression instanceof IrConst constant && constant.getValue() instanceof Number number &&
-                (number.longValue() & 1L) != 0L;
+        private static boolean isKnownOdd(IrExpression expression, String owner) {
+            if (expression instanceof IrConst constant)
+                return constant.getValue() instanceof Number number && (number.longValue() & 1L) != 0L;
+            if (!(expression instanceof IrCall call)) return false;
+            if (isNamedCall(call, owner + ".unaryMinus", 1))
+                return isKnownOdd(call.getArguments().get(0), owner);
+            // OR retains an odd operand's low bit. AND retains it only if both operands are odd.
+            // The range-endpoint check separately proves these operands are pure and of the same width.
+            if (isNamedCall(call, owner + ".or", 2))
+                return isKnownOdd(call.getArguments().get(0), owner) || isKnownOdd(call.getArguments().get(1), owner);
+            return isNamedCall(call, owner + ".and", 2) &&
+                isKnownOdd(call.getArguments().get(0), owner) && isKnownOdd(call.getArguments().get(1), owner);
         }
 
         private static boolean maskClearsBit(IrExpression operand) {
