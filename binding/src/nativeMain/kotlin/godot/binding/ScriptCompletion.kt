@@ -8,7 +8,14 @@ internal data class CompletionTarget(
     val compilerSource: String? = null,
     val compilerLookup: CompilerLookup? = null,
 )
-internal data class CompilerLookup(val start: Int, val end: Int, val symbol: String, val row: Int, val column: Int)
+internal data class CompilerLookup(
+    val start: Int,
+    val end: Int,
+    val symbol: String,
+    val row: Int,
+    val column: Int,
+    val callableReference: Boolean = false,
+)
 internal data class CompletionLocation(val path: String, val line: Int)
 
 /**
@@ -25,7 +32,8 @@ internal fun completionTarget(code: String, symbol: String? = null, qualifiedLoo
             val closing = code.indexOf('`', caret + 1)
             if (closing > caret && code.substring(caret + 1, closing).none { it == '\n' || it == '\r' }) {
                 val lexer = KotlinEditorSource(code.substring(0, closing + 1), caret)
-                if (lexer.mask() != null && lexer.escapedIdentifier == lastBacktick..closing) {
+                val masked = lexer.mask()
+                if (masked != null && lexer.escapedIdentifier == lastBacktick..closing) {
                     val name = code.substring(lastBacktick + 1, caret) + code.substring(caret + 1, closing)
                     if (name.isEmpty()) return null
                     // CodeEdit may report a word within the escaped identifier instead of its whole name.
@@ -38,7 +46,8 @@ internal fun completionTarget(code: String, symbol: String? = null, qualifiedLoo
                         (first == last || symbol != name.substring(first, last))) return null
                     val lookup = CompilerLookup(lastBacktick, closing, name,
                         code.take(lineStart).count { it == '\n' },
-                        code.substring(lineStart, caret).count { !it.isLowSurrogate() })
+                        code.substring(lineStart, caret).count { !it.isLowSurrogate() },
+                        callableReference = masked.substring(0, lastBacktick).trimEnd().endsWith("::"))
                     return CompletionTarget(name, null, "", compilerSource = code.removeRange(caret, caret + 1),
                         compilerLookup = lookup)
                 }
@@ -58,19 +67,21 @@ internal fun completionTarget(code: String, symbol: String? = null, qualifiedLoo
     val masked = KotlinEditorSource(code.substring(0, end)).mask() ?: return null
     if (masked[caret] != '\uFFFF') return null
     val before = masked.substring(0, start).trimEnd()
-    if (before.endsWith("::") || before.endsWith('@')) return null
+    val callableReference = before.endsWith("::")
+    if ((callableReference && symbol == null) || before.endsWith('@')) return null
     val canCompile = code.length <= 256_000 && !code.contains(COMPILER_COMPLETION_MARKER)
     val suffix = code.substring(end)
     val next = suffix.trimStart()
     // Explicit symbol navigation also resolves bare imported properties. FIR still decides whether
     // this token is a visible callable read; lexical receiver syntax cannot establish that.
     val lookup = if (canCompile && symbol != null &&
-        (qualifiedLookup || next.startsWith('(') ||
+        (qualifiedLookup || callableReference || next.startsWith('(') ||
             next.startsWith('{') || genericCallStart.containsMatchIn(next))) {
         val lineStart = code.lastIndexOf('\n', caret - 1) + 1
         CompilerLookup(start, end - 1, symbol, code.take(lineStart).count { it == '\n' },
-            code.substring(lineStart, caret).count { !it.isLowSurrogate() })
+            code.substring(lineStart, caret).count { !it.isLowSurrogate() }, callableReference)
     } else null
+    if (callableReference && lookup == null) return null
     val exactSource = lookup?.let { code.removeRange(caret, caret + 1) }
     if (!before.endsWith('.')) return CompletionTarget(identifier, null, before, compilerSource = exactSource,
         compilerLookup = lookup)

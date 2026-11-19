@@ -7324,6 +7324,7 @@ fun sample(): String {
 		var hover_cleared := await _until_ms(func(): return not editor.has_node("KotlinSymbolTooltip"), 2000)
 		var rejected := await _p5295_lookup_refused(editor, EditorInterface.get_base_control(),
 			"sourceWorkflow", 3, wrong_body.split("\n")[3].find("sourceWorkflow") + 1)
+		_check(await _callable_reference_workflow(editor, path), "Kotlin callable reference navigation or hover failed")
 		editor.text = original
 		editor.tag_saved_version()
 		_check(scripts.close_file(path) == OK, "could not close the default Kotlin probe tab")
@@ -7335,6 +7336,48 @@ fun sample(): String {
 			" wrong_body_refused=", rejected, " disk_unchanged=", unchanged)
 	print("KOTLIN_SOURCE_WORKFLOW_RESULT failures=", failures)
 	get_tree().quit(failures)
+
+func _callable_reference_workflow(editor: CodeEdit, path: String) -> bool:
+	var source := """package test.project
+
+fun sourceReference(value: Int) = value + 1
+fun sourceReference(value: String) = value.length
+
+class ReferenceTarget {
+    val sourceValue: String = "source"
+    fun sourceAction(number: Int) = number + 2
+}
+fun String.sourceExtension() = length
+
+val chosen: (String) -> Int = ::sourceReference
+val bound = ReferenceTarget()::sourceAction
+val unbound = ReferenceTarget::sourceValue
+val extension = String::sourceExtension
+"""
+	var selected := await _analysis_probe_lookup(editor, source, "sourceReference", 11, 3)
+	var bound := await _analysis_probe_lookup(editor, source, "sourceAction", 12, 7)
+	var unbound := await _analysis_probe_lookup(editor, source, "sourceValue", 13, 6)
+	var extension := await _analysis_probe_lookup(editor, source, "sourceExtension", 14, 9)
+	editor.text = source
+	editor.cancel_code_completion()
+	editor.set_caret_line(0, false)
+	editor.symbol_hovered.emit("sourceValue", 13, editor.get_line(13).find("sourceValue") + 1)
+	var hover := await _until_ms(func():
+		var panel := editor.get_node_or_null("KotlinSymbolTooltip")
+		if panel == null or panel.get_child_count() != 1:
+			return false
+		var label := panel.get_child(0) as Label
+		return (label != null and label.text.begins_with("val sourceValue: String")
+			and label.text.ends_with(path + ":7") and editor.get_caret_line() == 0)
+	, 18000)
+	var ambiguous := source.replace("chosen: (String) -> Int =", "chosen =")
+	editor.text = ambiguous
+	var hover_cleared := await _until_ms(func(): return not editor.has_node("KotlinSymbolTooltip"), 2000)
+	var refused := await _p5295_lookup_refused(editor, EditorInterface.get_base_control(),
+		"sourceReference", 11, editor.get_line(11).find("sourceReference") + 1)
+	print("KOTLIN_CALLABLE_REFERENCE selected=", selected, " bound=", bound, " unbound=", unbound,
+		" extension=", extension, " hover=", hover, " hover_cleared=", hover_cleared, " ambiguity_refused=", refused)
+	return selected and bound and unbound and extension and hover and hover_cleared and refused
 
 func _kotlin_compiler_completion() -> void:
 	await _frames(15)

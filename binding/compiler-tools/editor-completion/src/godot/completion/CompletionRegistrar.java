@@ -62,6 +62,7 @@ import org.jetbrains.kotlin.fir.expressions.FirResolvedQualifier;
 import org.jetbrains.kotlin.fir.expressions.FirBlock;
 import org.jetbrains.kotlin.fir.expressions.FirFunctionCall;
 import org.jetbrains.kotlin.fir.expressions.FirCall;
+import org.jetbrains.kotlin.fir.expressions.FirCallableReferenceAccess;
 import org.jetbrains.kotlin.fir.expressions.FirDelegatedConstructorCall;
 import org.jetbrains.kotlin.fir.expressions.FirNamedArgumentExpression;
 import org.jetbrains.kotlin.fir.expressions.FirSpreadArgumentExpression;
@@ -251,6 +252,22 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                         }
                     });
                 }
+                @Override public Set<FirExpressionChecker<FirCallableReferenceAccess>> getCallableReferenceAccessCheckers() {
+                    if (LOOKUP == null) return Set.of();
+                    return Set.of(new FirExpressionChecker<>(MppCheckerKind.Common) {
+                        @Override public void check(CheckerContext context, DiagnosticReporter reporter,
+                                                    FirCallableReferenceAccess access) {
+                            var type = access.getConeTypeOrNull();
+                            if (type == null || type instanceof ConeErrorType || !access.getNonFatalDiagnostics().isEmpty()) return;
+                            var reference = access.getCalleeReference();
+                            var callable = exactLookup(context, reference);
+                            if (callable instanceof FirNamedFunctionSymbol || callable instanceof FirPropertySymbol) {
+                                reportMember(context, callable, reference.getName(), callable instanceof FirPropertySymbol ? 4 : 1);
+                            }
+                        }
+                    });
+                }
+
                 @Override public Set<FirExpressionChecker<FirVariableAssignment>> getVariableAssignmentCheckers() {
                     if (LOOKUP == null) return Set.of();
                     return Set.of(new FirExpressionChecker<>(MppCheckerKind.Common) {
@@ -283,13 +300,8 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
     private static void reportLookup(CheckerContext context, FirNamedReference reference,
                                      KtSourceElement expression, BinarySourceLookup.Access lookup,
                                      KtSourceElement delegationOwner) {
-        var file = context.getContainingFileSymbol().getFir().getSourceFile();
-        if (file == null || !file.getName().equals("buffer.kt")) return;
-        var source = reference.getSource();
-        if (source == null || !LOOKUP.equals(source.getStartOffset() + ":" + source.getEndOffset())) return;
-        if (!(reference instanceof FirResolvedNamedReference resolved) || reference instanceof FirResolvedErrorReference) return;
-        var symbol = resolved.getResolvedSymbol();
-        if (!(symbol instanceof FirCallableSymbol<?> callable)) return;
+        var symbol = exactLookup(context, reference);
+        if (symbol == null) return;
         var accepted = switch (lookup) {
             case CALL -> symbol instanceof FirNamedFunctionSymbol || symbol instanceof FirConstructorSymbol;
             case PROPERTY_READ -> symbol instanceof FirPropertySymbol || symbol instanceof FirEnumEntrySymbol;
@@ -298,17 +310,26 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
         if (accepted) {
             var visibleName = reference.getName();
             if (visibleName.isSpecial() && symbol instanceof FirConstructorSymbol) {
-                var text = org.jetbrains.kotlin.KtSourceElementKt.getText(source);
+                var text = org.jetbrains.kotlin.KtSourceElementKt.getText(reference.getSource());
                 if (text == null || !IDENTIFIER.matcher(text).matches()) return;
                 visibleName = Name.identifier(text.toString());
             }
             if (symbol instanceof FirEnumEntrySymbol) {
-                reportMember(context, callable, visibleName, 5);
+                reportMember(context, symbol, visibleName, 5);
                 return;
             }
-            reportMember(context, callable, visibleName, lookup == BinarySourceLookup.Access.CALL ? 1 : 4);
-            BinarySourceLookup.select(callable, source.getStartOffset(), expression, lookup, delegationOwner);
+            reportMember(context, symbol, visibleName, lookup == BinarySourceLookup.Access.CALL ? 1 : 4);
+            BinarySourceLookup.select(symbol, reference.getSource().getStartOffset(), expression, lookup, delegationOwner);
         }
+    }
+
+    private static FirCallableSymbol<?> exactLookup(CheckerContext context, FirNamedReference reference) {
+        var file = context.getContainingFileSymbol().getFir().getSourceFile();
+        if (file == null || !file.getName().equals("buffer.kt")) return null;
+        var source = reference.getSource();
+        if (source == null || !LOOKUP.equals(source.getStartOffset() + ":" + source.getEndOffset())) return null;
+        if (!(reference instanceof FirResolvedNamedReference resolved) || reference instanceof FirResolvedErrorReference) return null;
+        return resolved.getResolvedSymbol() instanceof FirCallableSymbol<?> callable ? callable : null;
     }
 
     private static void reportReceiver(CheckerContext context, ClassId id, boolean nullable) {

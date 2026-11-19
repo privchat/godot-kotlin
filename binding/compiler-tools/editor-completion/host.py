@@ -1515,7 +1515,10 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit):
     # An alias renames a declaration this reader looks up by name. A member call is provable only through
     # a receiver whose own declaration the buffer spells out; any other qualifier refuses.
     receiver = call_receiver(masked, offset)
-    if IMPORT_ALIAS.search(masked) or DESTRUCTURED.search(masked) or receiver is None:
+    if (IMPORT_ALIAS.search(masked) or DESTRUCTURED.search(masked) or receiver is None
+            or masked[:offset].rstrip().endswith("::")):
+        # Callable references also need their expected type. The partial-index proof below
+        # accounts for call arguments and receiver types, but not that expected type.
         return False
     scopes = enclosing_scopes(masked, offset)
     arguments = call_arguments(masked, stop)
