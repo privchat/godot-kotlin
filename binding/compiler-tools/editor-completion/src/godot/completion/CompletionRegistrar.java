@@ -91,6 +91,7 @@ import org.jetbrains.kotlin.fir.symbols.impl.FirPropertySymbol;
 import org.jetbrains.kotlin.fir.symbols.impl.FirReceiverParameterSymbol;
 import org.jetbrains.kotlin.fir.symbols.impl.FirEnumEntrySymbol;
 import org.jetbrains.kotlin.fir.symbols.impl.FirRegularClassSymbol;
+import org.jetbrains.kotlin.fir.symbols.impl.FirTypeAliasSymbol;
 import org.jetbrains.kotlin.fir.symbols.impl.FirTypeParameterSymbol;
 import org.jetbrains.kotlin.fir.symbols.impl.FirValueParameterSymbol;
 import org.jetbrains.kotlin.fir.types.ConeCapturedType;
@@ -208,11 +209,7 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                             var receiver = call.getExplicitReceiver();
                             if (receiver == null) return;
                             if (receiver instanceof FirErrorResolvedQualifier) return;
-                            var enumClass = receiver instanceof FirResolvedQualifier qualifier
-                                    && qualifier.getNonFatalDiagnostics().stream()
-                                            .allMatch(ConeResolvedToCompanionObjectWasRecentlyFixed.class::isInstance)
-                                    && qualifier.getQualifierSymbol() instanceof FirRegularClassSymbol symbol
-                                    && symbol.getClassKind() == ClassKind.ENUM_CLASS ? symbol : null;
+                            var enumClass = qualifiedEnum(context, receiver);
                             if (enumClass != null) reportEnumEntries(context, enumClass);
                             var type = receiver.getConeTypeOrNull();
                             if (type instanceof ConeClassLikeType klass && !(type instanceof ConeErrorType)) {
@@ -318,6 +315,19 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
         var file = FirProviderKt.getFirProvider(context.getSession()).getFirClassifierContainerFileIfAny(id);
         boolean sourceClass = file != null && file.getSourceFile() != null && BUFFER.matcher(file.getSourceFile().getName()).matches();
         System.out.println("GODOT_K2_RECEIVER " + id.asSingleFqName().asString() + " " + nullable + " " + sourceClass);
+    }
+
+    private static FirRegularClassSymbol qualifiedEnum(CheckerContext context, FirExpression receiver) {
+        if (!(receiver instanceof FirResolvedQualifier qualifier) ||
+                !qualifier.getNonFatalDiagnostics().stream()
+                        .allMatch(ConeResolvedToCompanionObjectWasRecentlyFixed.class::isInstance)) return null;
+        var symbol = qualifier.getQualifierSymbol();
+        if (symbol instanceof FirTypeAliasSymbol alias) {
+            var expanded = TypeExpansionUtilsKt.fullyExpandedClass(alias.getFir(), context.getSession());
+            if (expanded == null) return null;
+            symbol = expanded.getSymbol();
+        }
+        return symbol instanceof FirRegularClassSymbol klass && klass.getClassKind() == ClassKind.ENUM_CLASS ? klass : null;
     }
 
     private static void reportEnumEntries(CheckerContext context, FirRegularClassSymbol enumClass) {
