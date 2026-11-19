@@ -1,0 +1,42 @@
+{
+  "source_commit": "ee580fc0ec93c06b66de9808c5ca58538a70f425",
+  "engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+  "editor_exit": 0,
+  "ci_exit": 0,
+  "csharp_shared_probes": 35,
+  "cases": {
+    "inplace_times": {
+      "preview": true,
+      "exact": true
+    },
+    "escaped_setter_alias": {
+      "preview": true,
+      "exact": true
+    },
+    "constructor_delegation": {
+      "preview": true,
+      "exact": true
+    },
+    "constructor_integer": {
+      "preview": true,
+      "exact": true
+    },
+    "escaped_direct_setter": {
+      "preview": true,
+      "exact": true
+    },
+    "escaped_word_under_pointer": {
+      "preview": true,
+      "exact": true
+    },
+    "escaped_in_comment": {
+      "preview": false,
+      "exact": false
+    },
+    "ambiguous_constructor": {
+      "preview": false,
+      "exact": false
+    }
+  },
+  "shared_export_pck_sha256": "6c6968bc1df062770c01194276153adb7b3000d64b6923bf386bf60408b7f93f"
+}
