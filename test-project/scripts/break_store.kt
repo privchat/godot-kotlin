@@ -1093,7 +1093,7 @@ class BreakStore : GodotScript() {
                 3L -> true
                 else -> null
             },
-            11L, 13L, 17L,
+            n != 4L, 11L, 13L, 17L,
         ) { count ->
             var delta = 2L
             val subtotal = listOf(
@@ -1499,7 +1499,7 @@ class BreakStore : GodotScript() {
             2L -> 42L
             else -> "text"
         }
-        val first = continuationModuleReifiedSubject<List<*>>(payload, 11L, 13L, 17L) { count ->
+        val first = continuationModuleReifiedSubject<List<*>>(payload, n != 0L, 11L, 13L, 17L) { count ->
             var delta = 2L
             val subtotal = listOf(
                 run { calls += 1L; delta += 5L; count },
@@ -1507,7 +1507,7 @@ class BreakStore : GodotScript() {
             ).sum()
             subtotal
         }
-        val second = continuationModuleReifiedSubject<Map<String, List<Long>>?>(payload, 23L, 29L, 31L) { count ->
+        val second = continuationModuleReifiedSubject<Map<String, List<Long>>?>(payload, n != 0L, 23L, 29L, 31L) { count ->
             var delta = 2L
             val subtotal = listOf(
                 run { calls += 1L; delta += 5L; count },
@@ -1743,7 +1743,7 @@ class BreakStore : GodotScript() {
             subtotal
         }
         val second = continuationModuleReifiedTypeGuard<List<Long>?>(
-            continuationTypeGuardPayload(n), n != 4L, 17L, 19L,
+            continuationTypeGuardPayload(n), n != 3L, n != 4L, 17L, 19L,
         ) { count ->
             var delta = 2L
             val subtotal = listOf(
@@ -1779,7 +1779,7 @@ class BreakStore : GodotScript() {
         }
         var count = n
         var calls = 0L
-        val first = continuationModuleStarSubject(payload, 11L, 13L) { count ->
+        val first = continuationModuleStarSubject(payload, n != 2L, 11L, 13L) { count ->
             var delta = 2L
             listOf(
                 run { calls += 1L; delta += 5L; count },

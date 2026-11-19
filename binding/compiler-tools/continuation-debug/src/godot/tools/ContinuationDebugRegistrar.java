@@ -419,8 +419,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var types = context.getIrBuiltIns();
             var parameters = call.getSymbol().getOwner().getParameters();
 
-            // Prove a computed primitive subject without moving its evaluation.
-            // Any subjects keep the direct-read boundary.
+            // Prove computed subjects without moving their evaluation.
             if (type.equals(types.getBooleanType())) return isPureBooleanGuard(initializer, call);
             if (type.equals(types.getIntType())) return isRangeEndpoint(initializer, type, "kotlin.Int", parameters);
             if (type.equals(types.getLongType())) return isRangeEndpoint(initializer, type, "kotlin.Long", parameters);
@@ -428,7 +427,27 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var floatingOwner = floatingPointOwner(type);
             if (floatingOwner != null) return isRangeEndpoint(initializer, type, floatingOwner, parameters);
             return (type.equals(types.getAnyType()) || type.equals(types.getAnyNType())) &&
-                initializer instanceof IrGetValue read && parameters.contains(read.getSymbol().getOwner());
+                isPureTypeOperand(initializer, call);
+        }
+
+        private boolean isPureTypeOperand(IrExpression operand, IrCall call) {
+            if (operand instanceof IrGetValue read)
+                return call.getSymbol().getOwner().getParameters().contains(read.getSymbol().getOwner());
+            if (operand instanceof IrConst constant) return constant.getValue() == null;
+            var types = context.getIrBuiltIns();
+            // Widening to Any? cannot run a user cast or add a null assertion.
+            if (operand instanceof IrTypeOperatorCall conversion &&
+                conversion.getOperator() == IrTypeOperator.IMPLICIT_CAST &&
+                conversion.getTypeOperand().equals(types.getAnyNType()))
+                return isPureTypeOperand(conversion.getArgument(), call);
+            if (!(operand instanceof IrWhen choice) ||
+                !choice.getType().equals(types.getAnyType()) && !choice.getType().equals(types.getAnyNType()))
+                return false;
+
+            // The original if/when and the subsequent type check stay where
+            // Kotlin put them. Prove each possible selected value and guard.
+            return isPureChoice(choice, guard -> isPureBooleanGuard(guard, call),
+                result -> isPureTypeOperand(result, call));
         }
 
         private boolean invokesBlockInBranches(IrWhen conditional, IrCall call, IrValueParameter block,
@@ -879,8 +898,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 return parameters.contains(read.getSymbol().getOwner()) || provenSubjects.test(read.getSymbol());
             if (guard instanceof IrConst constant) return constant.getValue() instanceof Boolean;
             if (guard instanceof IrTypeOperatorCall test && isInstanceTest(test)) {
-                return enclosingCall != null && test.getArgument() instanceof IrGetValue read &&
-                    parameters.contains(read.getSymbol().getOwner()) && isConcreteTypeTest(test.getTypeOperand(), enclosingCall);
+                return enclosingCall != null && isPureTypeOperand(test.getArgument(), enclosingCall) &&
+                    isConcreteTypeTest(test.getTypeOperand(), enclosingCall);
             }
 
             Predicate<IrExpression> acceptsOperand =
@@ -923,6 +942,12 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var origin = choice.getOrigin();
             if (origin == IrStatementOrigin.Companion.getANDAND() ||
                 origin == IrStatementOrigin.Companion.getOROR()) return isShortCircuitGuard(choice, acceptsOperand);
+            return isPureChoice(choice, acceptsOperand, acceptsOperand);
+        }
+
+        private static boolean isPureChoice(IrWhen choice, Predicate<IrExpression> acceptsGuard,
+                                            Predicate<IrExpression> acceptsResult) {
+            var origin = choice.getOrigin();
             var branches = choice.getBranches();
             if (origin == IrStatementOrigin.Companion.getIF()) {
                 if (branches.size() != 2) return false;
@@ -930,12 +955,10 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 return false;
             }
             if (!(branches.get(branches.size() - 1) instanceof IrElseBranch)) return false;
-            // Recognize the resolved Boolean value without copying or evaluating any part of it.
-            // Requiring every guard and arm to pass the existing proof keeps calls, writes,
-            // inline-block invocations and non-local exits outside this accepted shape.
+            // Require a proof for each guard and result without moving evaluation.
             return branches.stream().allMatch(branch ->
-                (branch instanceof IrElseBranch || acceptsOperand.test(branch.getCondition())) &&
-                acceptsOperand.test(branch.getResult()));
+                (branch instanceof IrElseBranch || acceptsGuard.test(branch.getCondition())) &&
+                acceptsResult.test(branch.getResult()));
         }
 
         private static boolean isShortCircuitGuard(IrWhen shortCircuit, Predicate<IrExpression> acceptsOperand) {

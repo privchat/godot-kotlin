@@ -163,9 +163,12 @@ internal inline fun continuationModuleComputedRange(selector: Long, lower: Long,
         else -> body(other)
     }
 
-internal inline fun <reified T> continuationModuleReifiedSubject(selector: Any?, first: Long, second: Long,
-                                                                other: Long, body: (Long) -> Long): Long =
-    when (selector) {
+internal inline fun <reified T> continuationModuleReifiedSubject(selector: Any?, present: Boolean, first: Long,
+                                                                second: Long, other: Long, body: (Long) -> Long): Long =
+    when (when {
+        present -> selector
+        else -> null
+    }) {
         is T -> body(first)
         !is Long? -> body(second)
         else -> body(other)
@@ -489,18 +492,18 @@ internal inline fun continuationModuleDirectTypeGuard(value: Any?, hit: Long, mi
         else -> block(miss)
     }
 
-internal inline fun <reified T> continuationModuleReifiedTypeGuard(value: Any?, enabled: Boolean,
+internal inline fun <reified T> continuationModuleReifiedTypeGuard(value: Any?, present: Boolean, enabled: Boolean,
                                                                   hit: Long, miss: Long,
                                                                   block: (Long) -> Long): Long =
-    if (value !is T && enabled) block(hit) else block(miss)
+    if ((if (present) value else null) !is T && enabled) block(hit) else block(miss)
 
 internal inline fun continuationModuleOpaqueTypeGuard(enabled: Boolean, hit: Long, miss: Long,
                                                      value: () -> Any?, block: (Long) -> Long): Long =
     if (enabled && value() is String) block(hit) else block(miss)
 
-internal inline fun continuationModuleStarSubject(value: Any?, hit: Long, miss: Long,
+internal inline fun continuationModuleStarSubject(value: Any?, present: Boolean, hit: Long, miss: Long,
                                                    block: (Long) -> Long): Long =
-    when (value) {
+    when (if (present) value else null) {
         is List<*>, is Map<*, *> -> block(hit)
         else -> block(miss)
     }
