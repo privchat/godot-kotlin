@@ -712,6 +712,17 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 (isIncrementedBoundedBits(operation.getArguments().get(0), operation.getArguments().get(1), owner) ||
                  isIncrementedBoundedBits(operation.getArguments().get(1), operation.getArguments().get(0), owner)))
                 return true;
+            if (isNamedCall(operation, owner + ".times", 2)) {
+                // Same-width multiplication wraps modulo 2^32 or 2^64. An odd factor
+                // is invertible modulo that power of two, so it cannot map nonzero to zero.
+                var left = operation.getArguments().get(0);
+                var right = operation.getArguments().get(1);
+                if (left == null || right == null || !owner.equals(signedIntegerOwner(operation.getType())) ||
+                    !left.getType().equals(operation.getType()) || !right.getType().equals(operation.getType()))
+                    return false;
+                return isOddLiteral(left) && isNonzeroRangeDivisor(right, owner, nonzero) ||
+                    isOddLiteral(right) && isNonzeroRangeDivisor(left, owner, nonzero);
+            }
             // OR keeps every set bit from either operand. The caller also proves
             // purity for both operands, including the side with unknown bits.
             return isNamedCall(operation, owner + ".or", 2) &&
@@ -785,6 +796,11 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             // Adding one produces 1..MAX_VALUE or MIN_VALUE, never zero.
             int mask = owner.equals("kotlin.Long") ? 63 : 31;
             return (amount & mask) != 0;
+        }
+
+        private static boolean isOddLiteral(IrExpression expression) {
+            return expression instanceof IrConst constant && constant.getValue() instanceof Number number &&
+                (number.longValue() & 1L) != 0L;
         }
 
         private static boolean maskClearsBit(IrExpression operand) {

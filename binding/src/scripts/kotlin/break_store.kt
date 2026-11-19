@@ -2612,7 +2612,7 @@ class BreakStore : GodotScript() {
             subtotal
         }
         val fourth = continuationModuleUnprovenAndDivisor(
-            n != 1L, value, bits, 31L, 37L,
+            n != 1L && n != 5L, value, bits, 31L, 37L,
         ) { count ->
             var delta = 2L
             val subtotal = listOf(
