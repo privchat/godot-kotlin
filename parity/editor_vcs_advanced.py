@@ -158,6 +158,103 @@ def check_checkout(engine, scratch, extension):
     return actions
 
 
+
+def check_unpopulated_gitlink_checkout(engine, scratch, extension):
+    child_source = scratch / "gitlink-switch-source"
+    child_source.mkdir()
+    git(child_source, "init", "-q", "-b", "child-main")
+    (child_source / "asset.txt").write_bytes(b"old child payload\n")
+    git(child_source, "add", "asset.txt")
+    old = commit(child_source, "-m", "Child starting commit")
+    (child_source / "asset.txt").write_bytes(b"new child payload\n")
+    new = commit(child_source, "-am", "Child newer commit")
+    results = {}
+    for case in ("roundtrip", "no-grant", "hidden-content", "existing-admin", "missing-directory",
+                 "populated", "changed-declaration", "unmanaged", "added-gitlink"):
+        project = scratch / f"gitlink-switch-{case}"
+        prepare(project, extension, True)
+        git(project, "reset", "--hard", "-q")
+        (project / "addons/probe/probe.gd").write_text(CHECKOUT_PROBE)
+        path = "modules/child 选"
+        child = project / path
+        child.mkdir(parents=True)
+        sibling = child.parent / "other"
+        sibling.mkdir()
+        other = sibling / ".unaffected"
+        other.write_bytes(b"untouched sibling contents")
+        declarations = project / ".gitmodules"
+        declarations.write_text(f'[submodule "other"]\n\tpath = modules/other\n\turl = {child_source.as_uri()}\n')
+        if case != "unmanaged":
+            with declarations.open("a") as stream:
+                stream.write(f'[submodule "selected"]\n\tpath = {path}\n\turl = {child_source.as_uri()}\n')
+        shared = project / "shared.txt"
+        shared.write_text("before checkout")
+        git(project, "add", ".gitmodules", "shared.txt")
+        git(project, "update-index", "--add", "--cacheinfo", "160000", old, path)
+        git(project, "update-index", "--add", "--cacheinfo", "160000", old, "modules/other")
+        main = commit(project, "-m", "Record unpopulated gitlinks")
+        git(project, "switch", "-qc", "retarget")
+        git(project, "update-index", "--cacheinfo", "160000", new, path)
+        if case == "added-gitlink":
+            git(project, "update-index", "--add", "--cacheinfo", "160000", new, "modules/extra")
+        if case == "changed-declaration":
+            declarations.write_text(declarations.read_text().replace(f"path = {path}", "path = modules/other-child"))
+            git(project, "add", ".gitmodules")
+        shared.write_text("after checkout")
+        git(project, "add", "--", "shared.txt")
+        retarget = commit(project, "-m", "Retarget the selected gitlink and ordinary file")
+        git(project, "switch", "--no-recurse-submodules", "-q", "parity-main")
+
+        git(project, "config", "submodule.recurse", "true")
+        sentinel = child / ".local"
+        admin = project / ".git/modules/selected/config"
+        if case == "hidden-content":
+            sentinel.write_bytes(b"user hidden file\x00\xff\r\n")
+        elif case == "existing-admin":
+            admin.parent.mkdir(parents=True)
+            admin.write_bytes(b"keep existing administrative data\n")
+        elif case == "missing-directory":
+            child.rmdir()
+        elif case == "populated":
+            git(project, "clone", "-q", str(child_source), str(child))
+            git(child, "switch", "-q", "--detach", old)
+
+        all_watched = (project / ".git/config", declarations, other, sentinel, admin, child / ".git/HEAD", child / "asset.txt")
+        watched = {file: file.read_bytes() if file.exists() else None for file in all_watched}
+
+        def action(target, expected, *, authorized=True):
+            index = (project / ".git/index").read_bytes()
+            head = (project / ".git/HEAD").read_bytes()
+            contents = shared.read_bytes()
+            (project / "target_branch").write_text(target)
+            options = {"GODOT_KOTLIN_VCS_SWITCH_WORKTREE_ROOT": str(project.resolve())} if authorized else {}
+            result = run(engine, project, "--editor", write=True, launch_options=options)
+            marker = f"VCS_CHECKOUT target={target} switched={str(expected).lower()} unsaved=false preserved=true"
+            method = "switched authorized different tree" if expected else "refused checkout:"
+            results[f"{case}-{target}"] = witness(result, marker, method, allocations=2)
+            assert watched == {file: file.read_bytes() if file.exists() else None for file in all_watched}, case
+            assert not (project / "modules/extra").exists(), case
+            if expected:
+                assert child.is_dir() and not any(child.iterdir()) and not admin.parent.exists(), case
+            else:
+                assert (project / ".git/index").read_bytes() == index, case
+                assert (project / ".git/HEAD").read_bytes() == head and shared.read_bytes() == contents, case
+
+        action("retarget", case == "roundtrip", authorized=case != "no-grant")
+        assert git(project, "rev-parse", "HEAD").strip() == (retarget if case == "roundtrip" else main), case
+        assert git(project, "ls-files", "--stage", "--", path).split()[1] == (new if case == "roundtrip" else old)
+        if case == "roundtrip":
+            assert shared.read_text() == "after checkout"
+            action("parity-main", True)
+            assert git(project, "rev-parse", "HEAD").strip() == main
+            assert git(project, "ls-files", "--stage", "--", path).split()[1] == old
+            assert shared.read_text() == "before checkout"
+        elif case == "missing-directory":
+            assert not child.exists()
+        results[f"{case}-retarget"]["submodule_contents_preserved"] = True
+    return results
+
+
 def tls_server_identity(scratch, host, san):
     cert = scratch / "ca.pem"
     key = scratch / "key.pem"
@@ -1053,11 +1150,12 @@ def main():
         data = {"engine": EXPECTED_VERSION,
                 "library_sha256": hashlib.sha256((extension / "bin/debug/libgodot_kotlin_binding.dylib").read_bytes()).hexdigest(),
                 "checkout": check_checkout(engine, scratch, extension),
+                "gitlink_checkout": check_unpopulated_gitlink_checkout(engine, scratch, extension),
                 "https": check_https(engine, scratch, extension),
                 "https_ipv6": check_https(engine, scratch / "ipv6", extension, host="::1"),
                 "https_scoped_ipv6": check_scoped_https(engine, scratch / "scoped-ipv6", extension)}
     args.evidence.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n")
-    print(f"VCS_ADVANCED_RESULT checkout={len(data['checkout'])} https={len(data['https'])} https_ipv6={len(data['https_ipv6'])} https_scoped_ipv6={len(data['https_scoped_ipv6'])} failures=0")
+    print(f"VCS_ADVANCED_RESULT checkout={len(data['checkout'])} gitlink_checkout={len(data['gitlink_checkout'])} https={len(data['https'])} https_ipv6={len(data['https_ipv6'])} https_scoped_ipv6={len(data['https_scoped_ipv6'])} failures=0")
 
 
 if __name__ == "__main__":

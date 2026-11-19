@@ -1144,7 +1144,8 @@ private fun switchBranch(project: String, branch: String, allowWorktree: Boolean
     val target = runGit(project, "rev-parse", "--verify", "refs/heads/$branch^{tree}")?.trim() ?: return false
     val head = runGit(project, "rev-parse", "--verify", "HEAD^{tree}")?.trim() ?: return false
     if (runGit(project, "status", "--porcelain=v1", "--untracked-files=no", "--ignore-submodules=none") != "") return false
-    if (target != head && (!allowWorktree || !maySwitchWorktree(project, head, target))) return false
+    if (target != head && (!allowWorktree || !maySwitchWorktree(project, head, target, allowUnpopulatedGitlinks = true)))
+        return false
     val changed = runGit(project, "switch", "--no-guess", "--no-recurse-submodules", "--no-overwrite-ignore", branch) != null
     if (changed && target != head) report("KotlinGitStatus switched authorized different tree")
     return changed
@@ -1348,7 +1349,7 @@ private fun fetchLocalSubmoduleRevision(
     if (childConfig.lineSequence().any { it.startsWith("url.") }) return false
     if (runGit(remote, "cat-file", "-t", indexed, gitDirectory = remote)?.trim() != "commit" ||
         runGit(remote, "merge-base", "--is-ancestor", current, indexed, gitDirectory = remote) == null ||
-        !regularChanges(remote, current, indexed, remote)) return false
+        !worktreeChangesAllowed(remote, current, indexed, remote)) return false
     val fetched = runGitResult(checkout, "fetch", "--no-tags", "--no-prune", "--no-recurse-submodules",
         "--no-auto-maintenance", "--no-write-fetch-head", "--refmap=", "--", url, indexed,
         gitDirectory = admin, protocol = "file", transportOptions = listOf("-c", "fetch.writeCommitGraph=false"))
@@ -1392,7 +1393,7 @@ private fun updateLocalSubmodule(instance: GDExtensionClassInstancePtr?, path: S
                 !cleanDetachedSubmodule(checkout, admin)) return@gitWrite false
         } else if (indexedType != "commit") return@gitWrite false
         if (runGit(checkout, "merge-base", "--is-ancestor", current, indexed, gitDirectory = admin) == null ||
-            !regularChanges(checkout, current, indexed, admin)) return@gitWrite false
+            !worktreeChangesAllowed(checkout, current, indexed, admin)) return@gitWrite false
         runGit(checkout, "switch", "--detach", "--no-recurse-submodules", "--no-overwrite-ignore",
             indexed, gitDirectory = admin) != null && trustedSubmoduleHead(it, path, admin) == indexed
     }
@@ -1489,7 +1490,9 @@ private fun editorAllowsWorktreeRewrite(): Boolean =
         EditorInterface.getScriptEditor()?.getUnsavedFiles()?.isEmpty() == true
 
 /** Checkout uses Git's normal non-forcing update and refuses shapes it cannot safely preflight. */
-private fun maySwitchWorktree(project: String, head: String, target: String): Boolean {
+private fun maySwitchWorktree(
+    project: String, head: String, target: String, allowUnpopulatedGitlinks: Boolean = false,
+): Boolean {
     if (getenv("GODOT_KOTLIN_VCS_SWITCH_WORKTREE_ROOT")?.toKString() != project) {
         return checkoutPreflightRefused("worktree authorization is missing")
     }
@@ -1510,19 +1513,43 @@ private fun maySwitchWorktree(project: String, head: String, target: String): Bo
     if (indexed.lineSequence().any { it.isNotEmpty() && it[0] != 'H' }) {
         return checkoutPreflightRefused("the index contains nonstandard entries")
     }
-    if (!regularChanges(project, head, target)) return checkoutPreflightRefused("the branch changes a nonregular path")
+    val acceptsGitlink: ((String) -> Boolean)? = if (allowUnpopulatedGitlinks) {
+        val unchangedDeclarations by lazy {
+            hasTrackedSubmoduleDeclarations(project) &&
+                runGit(project, "rev-parse", "--verify", "$target:.gitmodules") ==
+                runGit(project, "rev-parse", "--verify", ":0:.gitmodules")
+        }
+        val canRetarget: (String) -> Boolean = { path ->
+            unchangedDeclarations &&
+                trackedSubmoduleName(project, path)?.let { freshSubmodulePath(project, path, it) } == true
+        }
+        canRetarget
+    } else null
+    if (!worktreeChangesAllowed(project, head, target, acceptsGitlink = acceptsGitlink))
+        return checkoutPreflightRefused("the branch changes a nonregular path")
     // switch refreshes the index under its own lock before checking for untracked and ignored
     // collisions. read-tree -n uses stale index stat data and rejects unchanged touched files.
     return true
 }
 
-private fun regularChanges(project: String, from: String, to: String, gitDirectory: String = "$project/.git"): Boolean {
+private fun worktreeChangesAllowed(
+    project: String, from: String, to: String, gitDirectory: String = "$project/.git",
+    acceptsGitlink: ((String) -> Boolean)? = null,
+): Boolean {
     val changes = runGit(project, "diff", "--raw", "--no-ext-diff", "--no-textconv",
         "--no-renames", "--ignore-submodules=none", from, to, "--", gitDirectory = gitDirectory) ?: return false
-    val modes = setOf("000000", "100644", "100755")
+    val regularModes = setOf("000000", "100644", "100755")
     return changes.lineSequence().filter { it.isNotEmpty() }.all { line ->
-        val entry = line.substringBefore('\t').split(' ')
-        entry.size == 5 && entry[0].removePrefix(":") in modes && entry[1] in modes
+        val (header, path) = line.split('\t', limit = 2).takeIf { it.size == 2 } ?: return false
+        val entry = header.split(' ')
+        if (entry.size != 5 || !entry[0].startsWith(':')) return false
+        val oldMode = entry[0].removePrefix(":")
+        val newMode = entry[1]
+        if (oldMode in regularModes && newMode in regularModes) return@all true
+        // Only retarget the exact existing index entry. Additions, deletions and type
+        // changes may create or remove worktree paths and stay outside this operation.
+        acceptsGitlink != null && oldMode == "160000" && newMode == "160000" && entry[4] == "M" &&
+            decodeGitPath(path)?.takeIf(::isProjectPath)?.let(acceptsGitlink) == true
     }
 }
 
@@ -1949,7 +1976,7 @@ private fun prepareDivergedMerge(project: String, remote: String, resolution: Me
     if (trees.size != bases.size || trees.any { !objectIdPattern.matches(it) }) return null
     val baseTrees = trees.distinct()
     if (baseTrees.size > maxMergeBaseTrees ||
-        baseTrees.any { !regularChanges(project, it, local) || !regularChanges(project, it, incoming) }) return null
+        baseTrees.any { !worktreeChangesAllowed(project, it, local) || !worktreeChangesAllowed(project, it, incoming) }) return null
     val computed = computeMergeTree(project, local, incoming) ?: return null
     return WorktreeMerge(transport, incoming, computed, baseTrees)
 }
