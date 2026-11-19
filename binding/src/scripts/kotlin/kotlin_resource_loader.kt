@@ -83,7 +83,7 @@ class KotlinResourceLoader : ResourceFormatLoader() {
 
     fun _get_resource_uid(path: String): Long {
         resourceUidCalls++
-        return if (accept && path.endsWith(".kres")) 424242L else -1L
+        return if (accept && path.endsWith(".kres") && path != "res://kotlin_resource_script_class_probe.kres") 424242L else -1L
     }
 
     fun _get_dependencies(path: String, addTypes: Boolean): PackedStringArray {
