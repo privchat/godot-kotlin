@@ -30,6 +30,10 @@
 
 ## 近期交付批次
 
+### 官方 beta3 的函数锚点、枚举键及子模块配置
+
+验收了显式泛型默认值、扩展／挂起／上下文函数锚点、生成枚举键字典的无损编辑与往返、以及显式子模块本地配置初始化。[专项与完整回归](../logs/development/beta3-function-anchors-enum-keys-submodule/README.md)
+
 ### 官方 beta3 的函数类型导航、资源类、断点和 Git
 
 验收了命名及可空函数类型的构造器锚点、编辑器资源脚本类回调和清理、同宽奇数乘法除数的续行断点以及未初始化子模块的拒绝边界。[专项与完整回归](../logs/development/beta3-navigation-resource-debug-vcs/README.md)

@@ -1,0 +1,80 @@
+{
+  "source_commit": "12957471b466a6dfe5e4288b113135f9140659c8",
+  "engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "ci_exit": 0,
+  "csharp_shared_probes": 35,
+  "shared_export_pck_sha256": "17b5c4aaa683dc63cb24a33215ac024ec17ee978b6708deeafd7a9c4093bb599",
+  "focused_exit_codes": {
+    "generic-default-before/editor.exit": 1,
+    "generic-default-good/editor.exit": 0,
+    "generic-default-after/editor.exit": 0,
+    "function-shapes-compile.exit": 0,
+    "constructor-matrix-next/run.exit": 0,
+    "enum-key-build.exit": 0,
+    "enum-key-focus-final.exit": 0,
+    "enum-key-generator.exit": 0,
+    "submodule-init-build.exit": 0,
+    "submodule-init-accept/run.exit": 0
+  },
+  "focused_witnesses": {
+    "generic-default-before/editor.log": [
+      "preview=true exact=false",
+      "KOTLIN_KLIB_EDGE_RESULT failures=1"
+    ],
+    "generic-default-good/editor.log": [
+      "preview=true exact=true",
+      "KOTLIN_KLIB_EDGE_RESULT failures=0"
+    ],
+    "generic-default-after/editor.log": [
+      "preview=false exact=false",
+      "KOTLIN_KLIB_EDGE_RESULT failures=0"
+    ],
+    "constructor-matrix-next/run.log": [
+      "KOTLIN_COMPILER_ATTACHMENT_REFUSALS binary_digest=true",
+      "generic_default=true receiver_function=true suspend_function=true context_function=true",
+      "CONSTRUCTOR_MATRIX_NEXT ok=true"
+    ],
+    "enum-key-runtime-final.log": [
+      "EXTENSION_GENERATED_ENUM_KEYS defaults=true exact=true methods=true refused=true persisted=true cleaned=true",
+      "EXTENSION_RESULT failures=0"
+    ],
+    "enum-key-editor-final.log": [
+      "EDITOR_EXACT_NONNULL_INT64_KEY_MAP properties=3 persisted=true cleaned=true",
+      "EDITOR_EXACT_INT64_ENUM_KEY_MAPS mounted=true stock_hidden=true exact=true refused=true undo=true redo=true persisted=true cleaned=true",
+      "ENUM_KEY_EDITOR_RESULT failures=0"
+    ],
+    "enum-key-generator.log": [
+      "wrong enum owner refused without modifying deployed artifacts"
+    ],
+    "submodule-init-accept/run.log": [
+      "VCS_SUBMODULE_INIT rejected=true initialized=true repeated=true",
+      "VCS_SUBMODULE_INIT rejected=true initialized=false repeated=false",
+      "KotlinGitStatus factory: allocated=2 freed=2 live=0"
+    ],
+    "receiver-good/run.log": [
+      "preview=true exact=true",
+      "failures=0"
+    ],
+    "receiver-wrong/run.log": [
+      "preview=false exact=false",
+      "failures=0"
+    ],
+    "suspend-good/run.log": [
+      "preview=true exact=true",
+      "failures=0"
+    ],
+    "suspend-wrong/run.log": [
+      "preview=false exact=false",
+      "failures=0"
+    ],
+    "context-good/run.log": [
+      "preview=true exact=true",
+      "failures=0"
+    ],
+    "context-wrong/run.log": [
+      "preview=false exact=false",
+      "failures=0"
+    ]
+  }
+}
