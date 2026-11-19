@@ -341,6 +341,35 @@ DEFAULT_ANCHOR_TYPES.update({
 def anchor_type(text, start, imports, depth=0):
     if depth > 8:
         return None
+    if text[start:start + 1] == "(":
+        stop = skip_whitespace(text, start + 1)
+        parameters = []
+        while text[stop:stop + 1] != ")":
+            if len(parameters) >= 16:
+                return None
+            parsed = anchor_type(text, stop, imports, depth + 1)
+            if parsed is None:
+                return None
+            parameter, stop = parsed
+            parameters.append(parameter)
+            stop = skip_whitespace(text, stop)
+            delimiter = text[stop:stop + 1]
+            if delimiter == ")":
+                break
+            if delimiter != ",":
+                return None
+            stop = skip_whitespace(text, stop + 1)
+        stop = skip_whitespace(text, stop + 1)
+        if not text.startswith("->", stop):
+            return None
+        parsed = anchor_type(text, skip_whitespace(text, stop + 2), imports, depth + 1)
+        if parsed is None:
+            return None
+        result, stop = parsed
+        arguments = [*parameters, result]
+        name = f"kotlin.Function{len(parameters)}<" + ",".join(arguments) + ">" if all(
+            item is not None for item in arguments) else None
+        return name, stop
     match = re.match(ANCHOR_TYPE_NAME, text[start:])
     if match is None:
         return None
@@ -400,7 +429,7 @@ def constructor_anchor_types(declaration, source):
     for index, ch in enumerate(params):
         if ch in "([{" or ch == "<" and not in_default:
             depth.append(ch)
-        elif ch in ")]}" or ch == ">" and depth and depth[-1] == "<":
+        elif ch in ")]}" or ch == ">" and depth and depth[-1] == "<" and params[index - 1] != "-":
             if not depth or "([{<".index(depth.pop()) != ")]}>".index(ch):
                 return None
         elif ch == "=" and not depth:
