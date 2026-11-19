@@ -354,7 +354,8 @@ internal object CompilerCompletion {
         val area = editor.getSize()
         val maxWidth = minOf(640.0, area.x)
         if (panel.getSize().x > maxWidth) {
-            label.setAutowrapMode(TextServer.AutowrapMode.WORD_SMART)
+            label.setClipText(true)
+            label.setTextOverrunBehavior(TextServer.OverrunBehavior.TRIM_ELLIPSIS)
             panel.setSize(Vector2(maxWidth, 0.0))
         }
         val mouse = editor.getLocalMousePosition()
