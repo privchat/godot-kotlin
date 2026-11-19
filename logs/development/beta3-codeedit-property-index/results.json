@@ -1,0 +1,24 @@
+{
+  "tested_source": "d329689e3ad6305e9ab94041b700db6db65c5e73",
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "cases": {
+    "property-complete": {
+      "selected": 32,
+      "coverage_complete": true,
+      "jump_scope": true,
+      "editor_exit": 0,
+      "jump": true,
+      "hover": true,
+      "unchanged": true
+    },
+    "property-truncated": {
+      "selected": 768,
+      "coverage_complete": false,
+      "jump_scope": false,
+      "editor_exit": 0,
+      "jump": false,
+      "hover": false,
+      "unchanged": true
+    }
+  }
+}
