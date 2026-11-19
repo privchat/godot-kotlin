@@ -139,6 +139,14 @@ internal object KotlinGitStatus {
             )
             registerNativeMethod(
                 it,
+                "update_local_submodule",
+                arguments = listOf("path" to GDEXTENSION_VARIANT_TYPE_STRING),
+                returnType = GDEXTENSION_VARIANT_TYPE_BOOL,
+                call = staticCFunction(::gitUpdateLocalSubmoduleCall),
+                ptrcall = staticCFunction(::gitUpdateLocalSubmodulePtrCall),
+            )
+            registerNativeMethod(
+                it,
                 "pull_worktree_branch",
                 arguments = listOf("remote" to GDEXTENSION_VARIANT_TYPE_STRING),
                 returnType = GDEXTENSION_VARIANT_TYPE_BOOL,
@@ -422,8 +430,9 @@ private fun projectGitRoot(project: String): String? {
 }
 
 /** Git status can call a repository's clean/process filter when content needs a fresh comparison. */
-private fun permitsStatus(project: String): Boolean =
-    runGit(project, "config", "--list", "--name-only")?.lineSequence()?.none { it.startsWith("filter.") } == true
+private fun permitsStatus(project: String, gitDirectory: String = "$project/.git"): Boolean =
+    runGit(project, "config", "--list", "--name-only", gitDirectory = gitDirectory)
+        ?.lineSequence()?.none { it.startsWith("filter.") } == true
 
 private fun runGit(
     project: String,
@@ -858,9 +867,9 @@ private fun gitWrite(project: String?, name: String, operation: (String) -> Bool
     return completed
 }
 
-private fun gitOperationIdle(project: String): Boolean =
-    inProgress.none { FileAccess.fileExists("$project/.git/$it") || DirAccess.dirExistsAbsolute("$project/.git/$it") } &&
-        runGit(project, "ls-files", "--unmerged") == ""
+private fun gitOperationIdle(project: String, gitDirectory: String = "$project/.git"): Boolean =
+    inProgress.none { FileAccess.fileExists("$gitDirectory/$it") || DirAccess.dirExistsAbsolute("$gitDirectory/$it") } &&
+        runGit(project, "ls-files", "--unmerged", gitDirectory = gitDirectory) == ""
 
 private fun gitStage(instance: GDExtensionClassInstancePtr?, args: CPointer<GDExtensionConstTypePtrVar>?, result: GDExtensionTypePtr?) {
     val path = stringFromSlot(args?.get(0)) ?: return
@@ -1266,6 +1275,15 @@ private fun emptySubmoduleDirectory(path: String): Boolean {
     }
 }
 
+private fun trackedSubmoduleName(project: String, path: String): String? {
+    val declarations = runGit(project, "config", "--no-includes", "--file", ".gitmodules",
+        "--get-regexp", "^submodule\\..*\\.path$") ?: return null
+    val declaration = declarations.lineSequence().filter { row -> row.substringAfter(' ', "") == path }
+        .singleOrNull() ?: return null
+    val name = declaration.substringBefore(' ').removePrefix("submodule.").removeSuffix(".path")
+    return name.takeIf(remoteName::matches)
+}
+
 /** Clone only the initialized gitlink, using the existing local-remote and worktree grants. */
 private fun checkoutUnpopulatedSubmodule(instance: GDExtensionClassInstancePtr?, path: String?): Boolean {
     val project = editorProject(instance) ?: return false
@@ -1274,12 +1292,8 @@ private fun checkoutUnpopulatedSubmodule(instance: GDExtensionClassInstancePtr?,
         if (getenv("GODOT_KOTLIN_VCS_SWITCH_WORKTREE_ROOT")?.toKString() != it ||
             !editorAllowsWorktreeRewrite() || !hasTrackedSubmoduleDeclarations(it)) return@gitWrite false
         val indexed = indexedGitlink(it, path) ?: return@gitWrite false
-        val declarations = runGit(it, "config", "--no-includes", "--file", ".gitmodules",
-            "--get-regexp", "^submodule\\..*\\.path$") ?: return@gitWrite false
-        val declaration = declarations.lineSequence().filter { row -> row.substringAfter(' ', "") == path }
-            .singleOrNull() ?: return@gitWrite false
-        val name = declaration.substringBefore(' ').removePrefix("submodule.").removeSuffix(".path")
-        if (!remoteName.matches(name) || !freshSubmodulePath(it, path, name)) return@gitWrite false
+        val name = trackedSubmoduleName(it, path) ?: return@gitWrite false
+        if (!freshSubmodulePath(it, path, name)) return@gitWrite false
         val url = runGit(it, "config", "--local", "--get-all", "submodule.$name.url")?.removeSuffix("\n")
             ?: return@gitWrite false
         val remote = allowedFileRemote(url) ?: return@gitWrite false
@@ -1313,6 +1327,59 @@ private fun gitCheckoutSubmodulePtrCall(
     result: GDExtensionTypePtr?,
 ) {
     writeBoolSlot(result, checkoutUnpopulatedSubmodule(instance, stringFromSlot(args?.get(0))))
+}
+
+/** Update a managed, clean, detached submodule to a locally available descendant of its current HEAD. */
+private fun updateLocalSubmodule(instance: GDExtensionClassInstancePtr?, path: String?): Boolean {
+    val project = editorProject(instance) ?: return false
+    if (path == null || !isProjectPath(path)) return false
+    val completed = gitWrite(project, "update local submodule") {
+        if (getenv("GODOT_KOTLIN_VCS_SWITCH_WORKTREE_ROOT")?.toKString() != it ||
+            !editorAllowsWorktreeRewrite() || !hasTrackedSubmoduleDeclarations(it)) return@gitWrite false
+        val indexed = indexedGitlink(it, path) ?: return@gitWrite false
+        val name = trackedSubmoduleName(it, path) ?: return@gitWrite false
+        val checkout = "$it/$path"
+        val admin = "$it/.git/modules/$name"
+        val current = trustedSubmoduleHead(it, path, admin) ?: return@gitWrite false
+        if (!permitsStatus(checkout, admin) || !gitOperationIdle(checkout, admin)) return@gitWrite false
+        if (runGitResult(checkout, "symbolic-ref", "--quiet", "HEAD", gitDirectory = admin)?.code != 1L)
+            return@gitWrite false
+        val sparse = runGitResult(checkout, "config", "--type=bool", "--get", "core.sparseCheckout",
+            gitDirectory = admin) ?: return@gitWrite false
+        if (sparse.code != 1L && (sparse.code != 0L || sparse.output.trim() != "false")) return@gitWrite false
+        val flags = runGit(checkout, "ls-files", "-v", gitDirectory = admin) ?: return@gitWrite false
+        if (flags.lineSequence().any { line -> line.isNotEmpty() && line[0] != 'H' } ||
+            runGit(checkout, "status", "--porcelain=v1", "--untracked-files=all", "--ignored=matching",
+                "--ignore-submodules=none", gitDirectory = admin) != "") return@gitWrite false
+        if (current == indexed) return@gitWrite true
+        if (runGit(checkout, "merge-base", "--is-ancestor", current, indexed, gitDirectory = admin) == null ||
+            !regularChanges(checkout, current, indexed, admin)) return@gitWrite false
+        runGit(checkout, "switch", "--detach", "--no-recurse-submodules", "--no-overwrite-ignore",
+            indexed, gitDirectory = admin) != null && trustedSubmoduleHead(it, path, admin) == indexed
+    }
+    if (completed) EditorInterface.getResourceFilesystem()?.scan()
+    return completed
+}
+
+private fun gitUpdateLocalSubmoduleCall(
+    methodUserdata: COpaquePointer?,
+    instance: GDExtensionClassInstancePtr?,
+    args: CPointer<GDExtensionConstVariantPtrVar>?,
+    count: GDExtensionInt,
+    result: GDExtensionVariantPtr?,
+    error: CPointer<GDExtensionCallError>?,
+) {
+    val path = worktreeMethodArgument(args, count, error) ?: return
+    variantWriteBool(result, updateLocalSubmodule(instance, path))
+}
+
+private fun gitUpdateLocalSubmodulePtrCall(
+    methodUserdata: COpaquePointer?,
+    instance: GDExtensionClassInstancePtr?,
+    args: CPointer<GDExtensionConstTypePtrVar>?,
+    result: GDExtensionTypePtr?,
+) {
+    writeBoolSlot(result, updateLocalSubmodule(instance, stringFromSlot(args?.get(0))))
 }
 
 private fun publicWorktreePull(instance: GDExtensionClassInstancePtr?, remote: String?): Boolean {
@@ -1410,9 +1477,9 @@ private fun maySwitchWorktree(project: String, head: String, target: String): Bo
     return true
 }
 
-private fun regularChanges(project: String, from: String, to: String): Boolean {
+private fun regularChanges(project: String, from: String, to: String, gitDirectory: String = "$project/.git"): Boolean {
     val changes = runGit(project, "diff", "--raw", "--no-ext-diff", "--no-textconv",
-        "--no-renames", "--ignore-submodules=none", from, to, "--") ?: return false
+        "--no-renames", "--ignore-submodules=none", from, to, "--", gitDirectory = gitDirectory) ?: return false
     val modes = setOf("000000", "100644", "100755")
     return changes.lineSequence().filter { it.isNotEmpty() }.all { line ->
         val entry = line.substringBefore('\t').split(' ')

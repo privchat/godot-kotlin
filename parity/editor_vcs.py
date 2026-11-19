@@ -1388,19 +1388,22 @@ func _enter_tree() -> void:
 
 func _run() -> void:
     var plan: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://submodule-checkout.json"))
+    var updating: bool = plan.get("update", false)
+    var method := &"update_local_submodule" if updating else &"checkout_unpopulated_submodule"
+    var label := "VCS_SUBMODULE_UPDATE" if updating else "VCS_SUBMODULE_CHECKOUT"
     var vcs := ClassDB.instantiate(&"KotlinGitStatus") as Object
-    if vcs == null or not vcs.has_method(&"checkout_unpopulated_submodule"):
+    if vcs == null or not vcs.has_method(method):
         if vcs != null:
             vcs.free()
         get_tree().quit(1)
         return
-    var refused := not bool(vcs.call("checkout_unpopulated_submodule", "modules")) \
-        and not bool(vcs.call("checkout_unpopulated_submodule", "../outside"))
-    var checked_out := bool(vcs.call("checkout_unpopulated_submodule", plan.path))
-    var repeated := bool(vcs.call("checkout_unpopulated_submodule", plan.path))
+    var refused := not bool(vcs.call(method, "modules")) \
+        and not bool(vcs.call(method, "../outside"))
+    var checked_out := bool(vcs.call(method, plan.path))
+    var repeated := bool(vcs.call(method, plan.path))
     vcs.free()
-    print("VCS_SUBMODULE_CHECKOUT refused=", refused, " checkout=", checked_out, " repeated=", repeated)
-    get_tree().quit(int(not refused or checked_out != plan.expected or repeated))
+    print(label, " refused=", refused, " checkout=", checked_out, " repeated=", repeated)
+    get_tree().quit(int(not refused or checked_out != plan.expected or repeated != (updating and plan.expected)))
 '''
 
 
@@ -1474,6 +1477,84 @@ def verify_submodule_checkout(engine, scratch, extension_dir):
                 assert sentinel.read_bytes() == b"existing content\n"
         results[case] = {"exit": result["exit"], "checked_out": expected,
                          "parent_index_unchanged": True, "sibling_unchanged": True}
+    return results
+
+
+def verify_submodule_update(engine, scratch, extension_dir):
+    source = scratch / "submodule-update-source"
+    source.mkdir()
+    git(source, "init", "-q", "-b", "child")
+    author = ("-c", "user.name=Parity Probe", "-c", "user.email=parity@example.invalid")
+    revisions = {}
+    data = source / "asset.txt"
+    for label in ("initial", "forward", "nonregular"):
+        data.write_text(label + "\n")
+        if label == "nonregular":
+            (source / "alias").symlink_to(data.name)
+        git(source, "add", "--", ".")
+        git(source, *author, "commit", "-qm", label)
+        revisions[label] = git(source, "rev-parse", "HEAD").strip()
+    results = {}
+    for case in ("forward", "reverse", "dirty", "ignored", "attached", "missing",
+                 "sparse", "assume-unchanged", "nonregular", "no-worktree-grant"):
+        project = scratch / f"submodule-update-{case}"
+        prepare(project, extension_dir, False)
+        git(project, "init", "-q", "-b", "parity-main")
+        path = "modules/child"
+        child = project / path
+        modules = project / ".gitmodules"
+        modules.write_text(f'[submodule "selected"]\n\tpath = {path}\n\turl = {source.as_uri()}\n')
+        start = revisions["forward"] if case == "reverse" else revisions["initial"]
+        git(project, "add", "--", modules.name)
+        git(project, "update-index", "--add", "--cacheinfo", "160000", start, path)
+        git(project, *author, "commit", "-qm", "Recorded starting submodule revision")
+        git(project, "-c", "protocol.file.allow=always", "submodule", "update", "--init", "--checkout", "--", path)
+        admin = project / ".git/modules/selected"
+        if case == "dirty":
+            (child / data.name).write_text("user edit\n")
+        elif case == "ignored":
+            (admin / "info/exclude").write_text(".keep\n")
+            (child / ".keep").write_bytes(b"ignored user file")
+        elif case == "attached":
+            git(child, "switch", "-qc", "user-branch")
+        elif case == "sparse":
+            git(child, "config", "core.sparseCheckout", "true")
+        elif case == "assume-unchanged":
+            git(child, "update-index", "--assume-unchanged", "--", data.name)
+            (child / data.name).write_text("hidden user edit\n")
+        if case == "reverse":
+            target = revisions["initial"]
+        elif case == "missing":
+            target = "1" * 40
+        else:
+            target = revisions["nonregular"] if case == "nonregular" else revisions["forward"]
+        git(project, "update-index", "--cacheinfo", "160000", target, path)
+        expected = case == "forward"
+        (project / "submodule-checkout.json").write_text(json.dumps({"path": path, "expected": expected, "update": True}))
+        (project / "addons/probe/probe.gd").write_text(SUBMODULE_CHECKOUT_PROBE)
+        watched = (project / ".git/index", project / ".git/config", project / ".git/HEAD", modules, child / ".git", admin / "config")
+        parent_snapshot = {item: item.read_bytes() for item in watched}
+        child_snapshot = {item: item.read_bytes() for item in (admin / "index", admin / "HEAD", child / data.name)}
+        opts = {} if case == "no-worktree-grant" else {"GODOT_KOTLIN_VCS_SWITCH_WORKTREE_ROOT": str(project.resolve())}
+        result = run(engine, project, "--editor", write=True, launch_options=opts)
+        output = result["output"]
+        flag = str(expected).lower()
+        assert f"VCS_SUBMODULE_UPDATE refused=true checkout={flag} repeated={flag}" in output, (case, output)
+        assert "KotlinGitStatus factory: allocated=2 freed=2 live=0" in output and "ERROR:" not in output, (case, output)
+        assert parent_snapshot == {item: item.read_bytes() for item in watched}
+        assert git(child, "rev-parse", "HEAD").strip() == (target if expected else start)
+        assert not (child / "alias").is_symlink()
+        if expected:
+            assert (child / data.name).read_text() == "forward\n"
+            assert git(child, "branch", "--show-current").strip() == ""
+        else:
+            assert child_snapshot == {item: item.read_bytes() for item in child_snapshot}
+        if case == "ignored":
+            assert (child / ".keep").read_bytes() == b"ignored user file"
+        if case == "attached":
+            assert git(child, "branch", "--show-current").strip() == "user-branch"
+        results[case] = {"exit": result["exit"], "updated": expected, "parent_unchanged": True,
+                         "child_edits_preserved": True}
     return results
 
 
@@ -2353,6 +2434,7 @@ def main() -> int:
         gitlink_stage = verify_gitlink_stage(engine, scratch, args.extension_dir)
         submodule_init = verify_submodule_init(engine, scratch, args.extension_dir)
         submodule_checkout = verify_submodule_checkout(engine, scratch, args.extension_dir)
+        submodule_update = verify_submodule_update(engine, scratch, args.extension_dir)
         untracked_preview = verify_untracked_preview(engine, scratch, args.extension_dir)
         untracked_control_name = verify_untracked_control_name(engine, scratch, args.extension_dir)
         selected_untracked = verify_selected_untracked_file(engine, scratch, args.extension_dir)
@@ -2421,6 +2503,7 @@ def main() -> int:
         "gitlink_stage": gitlink_stage,
         "submodule_init": submodule_init,
         "submodule_checkout": submodule_checkout,
+        "submodule_update": submodule_update,
         "untracked_preview": untracked_preview,
         "untracked_control_name": untracked_control_name,
         "selected_untracked": selected_untracked,
