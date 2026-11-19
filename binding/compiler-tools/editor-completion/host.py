@@ -566,6 +566,7 @@ def constructor_anchor_imports(source):
         # Unsupported or shadowed aliases are unknown, including aliases whose
         # spelling would otherwise match a Kotlin default import.
         imports[name].clear()
+        imports[f"{packages[0]}.{name}"].clear()
     for name, target in unambiguous.items():
         visited = {name}
         while "." not in target and target in unambiguous and target not in visited and len(visited) <= 8:
@@ -574,6 +575,7 @@ def constructor_anchor_imports(source):
         # A qualified name outside the file could itself name a typealias.
         if top_level[target] == 1:
             imports[name].add(target)
+            imports[f"{packages[0]}.{name}"].add(target)
     return imports
 
 

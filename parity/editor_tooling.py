@@ -115,7 +115,7 @@ class GenericDefaultAnchor {
 typealias ConstructorAlias = ConstructorTarget
 typealias ConstructorTarget = p5233.external.AnchorInput
 
-class AliasedTypeAnchor(val input: ConstructorAlias? = null)
+class AliasedTypeAnchor(val input: p5233.external.ConstructorAlias? = null)
 
 class ReceiverAnchor(val callback: p5233.external.AnchorInput.() -> Int = { 0 })
 class SuspendedAnchor(val callback: suspend (p5233.external.AnchorInput) -> Int = { 0 })
