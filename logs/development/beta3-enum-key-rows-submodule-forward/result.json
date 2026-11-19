@@ -1,0 +1,47 @@
+{
+  "source_commit": "adde8a963d2b46202410053fb3833c099b2c0682",
+  "engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "ci_exit": 0,
+  "csharp_shared_probes": 35,
+  "shared_export_pck_sha256": "22204ed4ba4d2daf884b12f9dd2229777c7d3eae34b4ec5a914da6bf20e68803",
+  "focused_exit_codes": {
+    "generated-rows-build.exit": 0,
+    "generated-rows-focus.exit": 0,
+    "generated-rows-generator.exit": 0,
+    "enum-rows-csharp/run.exit": 0,
+    "post-batch-build.exit": 0,
+    "enum-rows-kotlin-focus.exit": 0,
+    "submodule-update-accept/run.exit": 0
+  },
+  "focused_witnesses": {
+    "generated-rows-runtime.log": [
+      "EXTENSION_GENERATED_KEY_ROWS defaults=true exact=true methods=true detached=true refused=true persisted=true cleaned=true",
+      "EXTENSION_RESULT failures=0"
+    ],
+    "generated-rows-editor.log": [
+      "EDITOR_GENERATED_ENUM_KEY_ROWS mounted=true exact=true refused=true undo=true redo=true cleared=true bounded=true persisted=true cleaned=true",
+      "EDITOR_GENERATED_FLAG_KEY_ROWS mounted=true exact=true refused=true undo=true redo=true cleared=true bounded=true persisted=true cleaned=true"
+    ],
+    "generated-rows-generator.log": [
+      "generated-flag-key-row-map-wrong-owner refused without modifying deployed artifacts"
+    ],
+    "enum-rows-csharp/editor.log": [
+      "CONTAINER_META_ENUM_KEY_ROWS metadata=true values=true detached=true",
+      "CONTAINER_META_RESULT failures=0"
+    ],
+    "enum-rows-kotlin.log": [
+      "CONTAINER_META_ENUM_KEY_ROWS metadata=true values=true detached=true",
+      "CONTAINER_META_RESULT failures=0"
+    ],
+    "enum-rows-kotlin-focus.log": [
+      "Official Kotlin/C# matched 12 CONTAINER_META output rows."
+    ],
+    "submodule-update-accept/run.log": [
+      "VCS_SUBMODULE_UPDATE refused=true checkout=true repeated=true",
+      "VCS_SUBMODULE_UPDATE refused=true checkout=false repeated=false",
+      "VCS_SUBMODULE_CHECKOUT refused=true checkout=true repeated=false",
+      "VCS_SUBMODULE_INIT rejected=true initialized=true repeated=true"
+    ]
+  }
+}

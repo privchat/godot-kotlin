@@ -30,6 +30,10 @@
 
 ## 近期交付批次
 
+### 官方 beta3 的枚举键行字典与本地子模块快进
+
+验收了生成枚举和位标志键的行容器、C# 共享方法输出，以及受管子模块的本地快进与安全拒绝。[专项与完整回归](../logs/development/beta3-enum-key-rows-submodule-forward/README.md)
+
 ### 官方 beta3 的本文件别名、枚举值、续行断点与子模块检出
 
 验收了同文件别名核对、枚举和位标志字典精度、动态奇数因子的真断点以及受控本地对端的首次子模块检出。[专项与完整回归](../logs/development/beta3-local-alias-enum-values-debug-submodule/README.md)
