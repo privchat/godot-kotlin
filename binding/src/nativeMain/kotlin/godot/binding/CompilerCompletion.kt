@@ -21,7 +21,6 @@ import godot.api.ScriptEditorBase
 import godot.api.Time
 import godot.api.TextServer
 import godot.api.asCodeEditOrNull
-import godot.api.asLabelOrNull
 import godot.scripting.SignalArgs
 import godot.scripting.Vector2
 import godot.scripting.Vector2i
@@ -91,7 +90,9 @@ internal object CompilerCompletion {
         val verification: Verification? = null,
     )
     private data class Result(val request: Request, val receiver: CompilerReceiver?, val indexedAt: Long = Time.getTicksMsec())
-    private data class HoverTooltip(val editor: CodeEdit, val panel: PanelContainer, val lookup: CompilerLookup, val version: Long)
+    private data class HoverTooltip(
+        val editor: CodeEdit, val panel: PanelContainer, val label: Label, val lookup: CompilerLookup, val version: Long,
+    )
     private data class HoverBinding(val editor: CodeEdit, val connection: Long, val wasEnabled: Boolean)
     private data class SymbolEvent(val path: String, val code: String, val symbol: String)
 
@@ -343,15 +344,16 @@ internal object CompilerCompletion {
         panel.addChild(label)
         editor.addChild(panel)
         panel.resetSize()
-        hoverTooltip = HoverTooltip(editor, panel, lookup, editor.getVersion())
-        positionHover(editor, panel)
+        val tooltip = HoverTooltip(editor, panel, label, lookup, editor.getVersion())
+        hoverTooltip = tooltip
+        positionHover(tooltip)
     }
 
-    private fun positionHover(editor: CodeEdit, panel: PanelContainer) {
+    private fun positionHover(tooltip: HoverTooltip) {
+        val (editor, panel, label) = tooltip
         val area = editor.getSize()
         val maxWidth = minOf(640.0, area.x)
         if (panel.getSize().x > maxWidth) {
-            val label = panel.getChild(0L)?.asLabelOrNull() ?: return
             label.setAutowrapMode(TextServer.AutowrapMode.WORD_SMART)
             panel.setSize(Vector2(maxWidth, 0.0))
         }
@@ -397,7 +399,7 @@ internal object CompilerCompletion {
                 it.editor.getCodeCompletionSelectedIndex() >= 0L || !pointerMatches(it.editor, it.lookup)) {
                 clearHover()
             } else {
-                positionHover(it.editor, it.panel)
+                positionHover(it)
             }
         }
         if (pending?.editorId != connectedEditor) pending = null
