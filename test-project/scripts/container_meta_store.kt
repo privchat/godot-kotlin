@@ -15,6 +15,7 @@
 // List<T> method (MarshalUtils.cs:88-249 + ExtensionMethods.cs:338-344) and must use Godot.Collections containers.
 package test.project
 
+import godot.api.GodotError
 import godot.scripting.Export
 import godot.scripting.Node2D
 
@@ -54,4 +55,7 @@ class ContainerMetaStore : Node2D() {
         }
         return out
     }
+
+    fun kotlin_enum_key_rows(rows: Map<GodotError, List<Long>>): Map<GodotError, List<Long>> =
+        rows.mapValues { it.value.toList() }
 }

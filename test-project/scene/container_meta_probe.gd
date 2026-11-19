@@ -78,6 +78,7 @@ func _ready() -> void:
 	_scale()
 	_total()
 	_tally()
+	_enum_key_rows()
 	_arity()
 	_hints()
 	_usage()
@@ -171,6 +172,20 @@ func _tally() -> void:
 			" ret_type=", entry["return"]["type"], " ret_hint=", entry["return"]["hint"], " flags=", entry["flags"],
 			" call_size=", answer.size(), " a=", answer["a"], " b=", answer["b"], " c=", answer["c"],
 			" empty_size=", empty.size(), " twin_size=", twin.size())
+
+func _enum_key_rows() -> void:
+	var entry = _method(store_res.get_script_method_list(), "kotlin_enum_key_rows")
+	var metadata: bool = entry != null and entry["args"].size() == 1 \
+		and entry["args"][0]["type"] == TYPE_DICTIONARY and entry["return"]["type"] == TYPE_DICTIONARY
+	var source: Dictionary[int, Array] = {ERR_BUSY: [9007199254740993, -9223372036854775807 - 1], ERR_UNAVAILABLE: []}
+	var expected := source.duplicate(true)
+	var answer = holder.call("kotlin_enum_key_rows", source)
+	var empty = holder.call("kotlin_enum_key_rows", {})
+	var values: bool = answer is Dictionary and answer == expected and empty is Dictionary and empty.is_empty()
+	source[ERR_BUSY][0] = 0
+	var detached: bool = values and answer == expected
+	_check(metadata and values and detached, "generated enum-key rows lost the method type or row contents")
+	print("CONTAINER_META_ENUM_KEY_ROWS metadata=", metadata, " values=", values, " detached=", detached)
 
 # --- 1.10 the name-keyed Callable answers the published arity of the two-argument container method (shared) ---------
 func _arity() -> void:

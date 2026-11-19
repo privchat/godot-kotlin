@@ -45,4 +45,16 @@ public partial class ContainerMetaStore : Node2D
             result[item] = result.TryGetValue(item, out long previous) ? previous + 1 : 1;
         return result;
     }
+
+    public Dictionary<Godot.Error, Array<long>> kotlin_enum_key_rows(Dictionary<Godot.Error, Array<long>> rows)
+    {
+        var copy = new Dictionary<Godot.Error, Array<long>>();
+        foreach (var entry in rows)
+        {
+            var row = new Array<long>();
+            foreach (long item in entry.Value) row.Add(item);
+            copy.Add(entry.Key, row);
+        }
+        return copy;
+    }
 }

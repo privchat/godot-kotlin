@@ -964,6 +964,59 @@ func _nonnull_enum_rows_export_runtime() -> void:
 	_check(storage and defaults and exact and methods and detached and refused and persisted and cleaned,
 		"nonnullable generated enum rows lost type, method data, detached storage or persistence")
 
+func _generated_enum_and_flag_rows_runtime() -> void:
+	var resource := Resource.new()
+	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
+	var flags := &"flagKeyedLongs"
+	var enum_rows := &"errorKeyedLongRows"
+	var flag_rows := &"flagKeyedErrorRows"
+	var mask := ImageFormatLoader.FLAG_CONVERT_COLORS | ImageFormatLoader.FLAG_FORCE_LINEAR
+	var adjacent := 9007199254740992
+	var low := -9223372036854775807 - 1
+	var high := 9223372036854775807
+	var defaults := {flags: {mask: adjacent + 1}, enum_rows: {ERR_BUSY: [-17, high], OK: []},
+		flag_rows: {mask: [ERR_BUSY, null], ImageFormatLoader.FLAG_CONVERT_COLORS: []}}
+	var values := {flags: {adjacent: high, adjacent + 1: null},
+		enum_rows: {adjacent: [low, high], adjacent + 1: [adjacent + 1], high: []},
+		flag_rows: {low: [null, high, low], adjacent: [], adjacent + 1: [adjacent + 1, null]}}
+	var initial := true
+	var exact := true
+	for name in defaults:
+		initial = initial and resource.get(name) == defaults[name] \
+			and resource.property_get_revert(name) == defaults[name]
+		resource.set(name, values[name])
+		var stored: Dictionary = resource.get(name)
+		var inner := TYPE_INT if name == enum_rows else TYPE_NIL
+		exact = exact and stored == values[name] and stored.get_typed_key_builtin() == TYPE_INT
+		if name != flags:
+			exact = exact and stored.get_typed_value_builtin() == TYPE_ARRAY \
+				and stored.values().all(func(row): return row.get_typed_builtin() == inner)
+	var methods: bool = resource.call("kotlin_echo_flag_keys", values[flags]) == values[flags] \
+		and resource.call("kotlin_echo_enum_keyed_rows", values[enum_rows]) == values[enum_rows] \
+		and resource.call("kotlin_echo_flag_keyed_rows", values[flag_rows]) == values[flag_rows]
+	var detached: Dictionary = resource.get(enum_rows)
+	detached[adjacent][0] = 0
+	var independent: bool = resource.get(enum_rows) == values[enum_rows]
+	var oversized := []
+	oversized.resize(257)
+	oversized.fill(ERR_BUSY)
+	for bad in [{true: []}, {0: null}, {0: [[1]]}, {0: oversized}]:
+		resource.set(enum_rows, bad)
+		resource.set(flag_rows, bad)
+	resource.set(enum_rows, {0: [null]})
+	resource.set(flag_rows, {0: [1.5]})
+	resource.set(flags, {"bad": 0})
+	var refused: bool = values.keys().all(func(name): return resource.get(name) == values[name])
+	var path := "user://enum-flag-key-rows-%d.tres" % OS.get_process_id()
+	var saved := ResourceSaver.save(resource, path) == OK
+	var loaded := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) if saved else null
+	var persisted := loaded != null and values.keys().all(func(name): return loaded.get(name) == values[name])
+	var cleaned := saved and DirAccess.remove_absolute(path) == OK
+	print("EXTENSION_GENERATED_KEY_ROWS defaults=", initial, " exact=", exact, " methods=", methods,
+		" detached=", independent, " refused=", refused, " persisted=", persisted, " cleaned=", cleaned)
+	_check(initial and exact and methods and independent and refused and persisted and cleaned,
+		"generated enum or bitfield key rows lost values, types, bounds or persistence")
+
 func _generated_enum_keys_runtime() -> void:
 	var resource := Resource.new()
 	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
@@ -2973,6 +3026,7 @@ func _enum_resource() -> void:
 	_exact_int64_enum_map_export_runtime()
 	_exact_int64_enum_key_map_export_runtime()
 	_generated_enum_keys_runtime()
+	_generated_enum_and_flag_rows_runtime()
 	_exact_int64_enum_rows_export_runtime()
 	_nonnull_enum_rows_export_runtime()
 	_nullable_value_rows_export_runtime()

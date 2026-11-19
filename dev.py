@@ -1815,6 +1815,11 @@ class WrongChildrenName : AnimationNode() {
      "class TmpPackedStringRowsTooMany : GodotScript() {\n"
      "    @Export var rows: List<List<String>> = listOf(listOf(" + ", ".join(['\"x\"'] * 257) + "))\n"
      "}\n", "exceeds 256 entries in the outer collection or a row"),
+    ("generated-flag-key-row-map-wrong-owner",
+     "class TmpGeneratedFlagKeyRowMapWrongOwner : GodotScript() {\n"
+     "    @Export var rows: Map<ImageFormatLoader.LoaderFlags, List<GodotError?>> = mapOf(GodotError.ERR_BUSY to listOf(null))\n"
+     "}\n",
+     "must name a constant as `ImageFormatLoader.LoaderFlags.<CONSTANT>`"),
     ("generated-enum-key-map-wrong-value-owner",
      "class TmpGeneratedEnumKeyMapWrongValueOwner : GodotScript() {\n"
      "    @Export var rows: Map<GodotError, GodotError> = mapOf(GodotError.ERR_BUSY to Node.ProcessMode.PROCESS_MODE_ALWAYS)\n"

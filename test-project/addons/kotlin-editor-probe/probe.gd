@@ -2129,11 +2129,13 @@ func _verify_exact_int64_enum_key_map_inspector() -> void:
 	var adjacent := 9007199254740992
 	var initials := {"exactEnumKeyMap": {0: ERR_BUSY, adjacent: null}, "exactFlagKeyMap": {0: mask, adjacent: null},
 		"errorKeyedOptionalLongs": {ERR_UNAVAILABLE: null, ERR_BUSY: -1},
-		"errorKeyedFlags": {ERR_UNAVAILABLE: null, ERR_BUSY: ImageFormatLoader.FLAG_CONVERT_COLORS}}
+		"errorKeyedFlags": {ERR_UNAVAILABLE: null, ERR_BUSY: ImageFormatLoader.FLAG_CONVERT_COLORS},
+		"flagKeyedLongs": {mask: adjacent + 1}}
 	var values := {"exactEnumKeyMap": {0: ERR_UNAVAILABLE, adjacent: high, adjacent + 1: low, low: null, high: adjacent + 1},
 		"exactFlagKeyMap": {0: mask, adjacent: low, adjacent + 1: high, low: null, high: adjacent},
 		"errorKeyedOptionalLongs": {0: 3, adjacent: low, adjacent + 1: high, low: null, high: adjacent},
-		"errorKeyedFlags": {0: 5, adjacent: low, adjacent + 1: high, low: null, high: adjacent}}
+		"errorKeyedFlags": {0: 5, adjacent: low, adjacent + 1: high, low: null, high: adjacent},
+		"flagKeyedLongs": {0: 9, adjacent: high, adjacent + 1: low, low: null, high: adjacent + 1}}
 	var inspector := EditorInterface.get_inspector()
 	EditorInterface.inspect_object(resource)
 	await _until(func(): return _inspector_property("exactEnumKeyMap") != null and _inspector_property("exactFlagKeyMap") != null)
@@ -2153,6 +2155,8 @@ func _verify_exact_int64_enum_key_map_inspector() -> void:
 		var initial_text: String
 		if name in ["errorKeyedOptionalLongs", "errorKeyedFlags"]:
 			initial_text = "%d: null\n%d: %d" % [ERR_UNAVAILABLE, ERR_BUSY, initials[name][ERR_BUSY]]
+		elif name == "flagKeyedLongs":
+			initial_text = "%d: %d" % [mask, adjacent + 1]
 		else:
 			initial_text = "0: %d\n9007199254740992: null" % initials[name][0]
 		mounted = mounted and field != null and apply != null and field.text == initial_text and resource.get(name) == initials[name]
@@ -2193,7 +2197,7 @@ func _verify_exact_int64_enum_key_map_inspector() -> void:
 	_check(mounted and stock_hidden and exact and refused and undo and redo and persisted and cleaned,
 		"exact generated enum and bitfield key map edit, refusal, undo/redo, persistence or cleanup failed")
 
-func _verify_exact_int64_row_map_inspector(enum_cells: bool = false, nullable_cells: bool = true) -> void:
+func _verify_exact_int64_row_map_inspector(enum_cells: bool = false, nullable_cells: bool = true, generated_keys: bool = false) -> void:
 	var resource := Resource.new()
 	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
 	var low := -9223372036854775807 - 1
@@ -2206,6 +2210,8 @@ func _verify_exact_int64_row_map_inspector(enum_cells: bool = false, nullable_ce
 		named = "editableNamedNonnullErrorRowMap" if enum_cells else "editableNamedNonnullLongRowMap"
 		indexed = "editableIndexedNonnullFlagRowMap" if enum_cells else "editableIndexedNonnullLongRowMap"
 	var mask := ImageFormatLoader.FLAG_CONVERT_COLORS | ImageFormatLoader.FLAG_FORCE_LINEAR
+	if generated_keys:
+		indexed = "flagKeyedErrorRows" if enum_cells else "errorKeyedLongRows"
 	var numeric_default := [-17, null, high] if nullable_cells else [-17, high]
 	var named_default := numeric_default
 	var indexed_default := numeric_default
@@ -2213,7 +2219,12 @@ func _verify_exact_int64_row_map_inspector(enum_cells: bool = false, nullable_ce
 		named_default = [ERR_BUSY, null] if nullable_cells else [ERR_BUSY]
 		indexed_default = [mask, null] if nullable_cells else [mask]
 	var indexed_key := adjacent + 1 if enum_cells else -17
-	var initials := {named: {"行🎮": named_default, "": []}, indexed: {indexed_key: indexed_default, 0: []}}
+	var empty_key := 0
+	if generated_keys:
+		indexed_key = mask if enum_cells else ERR_BUSY
+		empty_key = ImageFormatLoader.FLAG_CONVERT_COLORS if enum_cells else OK
+		indexed_default = [ERR_BUSY, null] if enum_cells else numeric_default
+	var initials := {named: {"行🎮": named_default, "": []}, indexed: {indexed_key: indexed_default, empty_key: []}}
 	var named_value := ERR_UNAVAILABLE if enum_cells else low
 	var named_cells := [named_value, null, high] if nullable_cells else [named_value, high]
 	var indexed_cells := [low, null] if nullable_cells else [low]
@@ -2251,7 +2262,8 @@ func _verify_exact_int64_row_map_inspector(enum_cells: bool = false, nullable_ce
 		var apply := property.find_child("KotlinApplyExactInt64" + kind, true, false) as Button if property != null else null
 		var initial_text: String
 		if integer_keys:
-			initial_text = "%d: [%d%s]\n0: []" % [indexed_key, mask, nil_suffix] if enum_cells else "-17: [-17%s, %d]\n0: []" % [nil_suffix, high]
+			initial_text = "%d: [%d%s]\n%d: []" % [indexed_key, indexed_default[0], nil_suffix, empty_key] if enum_cells \
+				else "%d: [-17%s, %d]\n%d: []" % [indexed_key, nil_suffix, high, empty_key]
 		else:
 			initial_text = '"行🎮": [%d%s]\n"": []' % [ERR_BUSY, nil_suffix] if enum_cells else '"行🎮": [-17%s, %d]\n"": []' % [nil_suffix, high]
 		mounted = mounted and field != null and apply != null and field.text == initial_text and resource.get(name) == initials[name]
@@ -2336,6 +2348,8 @@ func _verify_exact_int64_row_map_inspector(enum_cells: bool = false, nullable_ce
 	var marker := "EDITOR_EXACT_INT64_ENUM_ROW_MAPS" if enum_cells else "EDITOR_EXACT_INT64_ROW_MAPS"
 	if not nullable_cells:
 		marker = "EDITOR_EXACT_INT64_NONNULL_ENUM_ROW_MAPS" if enum_cells else "EDITOR_EXACT_INT64_NONNULL_ROW_MAPS"
+	if generated_keys:
+		marker = "EDITOR_GENERATED_FLAG_KEY_ROWS" if enum_cells else "EDITOR_GENERATED_ENUM_KEY_ROWS"
 	print(marker, " mounted=", mounted, " exact=", exact, " refused=", refused,
 		" undo=", undo, " redo=", redo, " cleared=", cleared, " bounded=", bounded, " persisted=", persisted, " cleaned=", cleaned)
 	_check(mounted and exact and refused and undo and redo and cleared and bounded and persisted and cleaned,
@@ -2767,6 +2781,8 @@ func _verify() -> void:
 		await _verify_exact_int64_row_map_inspector(true)
 		await _verify_exact_int64_row_map_inspector(false, false)
 		await _verify_exact_int64_row_map_inspector(true, false)
+		await _verify_exact_int64_row_map_inspector(false, false, true)
+		await _verify_exact_int64_row_map_inspector(true, true, true)
 		await _verify_value_rows_inspector(true)
 		await _verify_value_rows_inspector(false)
 		await _verify_boolean_row_map_inspector(true)
