@@ -1825,8 +1825,10 @@ def main():
                     if result:
                         result = indexed_answer(result, indexed, bool(lookup))
                         if result and lookup and project is not None:
-                            result += "\nROOTS\t" + model_digest(roots)
-                            result += "\nATTACHMENTS\t" + model_digest(model)
+                            if roots.paths or roots.compilation:
+                                result += "\nROOTS\t" + model_digest(roots)
+                            if model.get("libraries") or roots.compilation:
+                                result += "\nATTACHMENTS\t" + model_digest(model)
                     if not lookup and project is not None and (coverage != [True] or not root_model_complete or attachment_drops):
                         result = (result or "- false false") + "\nINDEX\tpartial"
     except (OSError, AttributeError, UnicodeError, ValueError):
