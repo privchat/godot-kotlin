@@ -17,6 +17,7 @@ import unicodedata
 import zipfile
 import zlib
 from collections import defaultdict, deque
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import NamedTuple
@@ -25,6 +26,8 @@ ROOT = Path(__file__).resolve().parents[3]
 ANSWER = re.compile(r"^GODOT_K2_RECEIVER ([^\s]+) (true|false) (true|false)$", re.MULTILINE)
 MEMBER = re.compile(r"^GODOT_K2_MEMBER ([145]) ([^\s]+) (-|buffer\.kt|overlay-[0-7]\.kt|indexed-[0-9]{1,3}\.kt) ([0-9]+)$", re.MULTILINE)
 LOOKUP = re.compile(r"[0-9]{1,6}:[0-9]{1,6}")
+CALLABLE_REFERENCE_MARKER = "__godot_kotlin_editor_reference_42"
+CALLABLE_REFERENCE_CANDIDATES = 4
 LOOKUP_PACKAGE = re.compile(r"(?<![\w.`])([^\W\d]\w*(?:\.[^\W\d]\w*)*)\.\s*\Z")
 PACKAGE = re.compile(r"(?m)^\s*package\s+([\w.]+)")
 IMPORT = re.compile(r"(?m)^\s*import\s+([\w.]+\*?)")
@@ -932,7 +935,57 @@ def model_digest(model):
     return hashlib.sha256(json.dumps(model, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 
-def infer(sources, output, env, overlay_count, complete_scope, coverage, attachment_model):
+def reference_completion_candidates(sources, prefix):
+    names = set()
+    for source in sources:
+        text = anchor_source_text(source.read_text(encoding="utf-8"))
+        names.update(event[1] for event in declaration_scan(text)
+                     if len(event) > 1 and event[1] and event[1].startswith(prefix) and event[1] != prefix)
+        for path, alias in ANCHOR_TYPE_IMPORT.findall(text):
+            name = alias or path.rsplit(".", 1)[-1]
+            if name.startswith(prefix) and name != prefix:
+                names.add(name)
+        if len(names) > CALLABLE_REFERENCE_CANDIDATES:
+            return []
+    return sorted(names)
+
+
+def reference_completions(source_text, sources, output, env, prefix, complete_scope, coverage, compile_sources):
+    empty = "- false false"
+    if not complete_scope or coverage or not prefix or source_text.count(CALLABLE_REFERENCE_MARKER) != 1:
+        return empty
+    names = reference_completion_candidates(sources, prefix)
+    if not names:
+        return empty
+    before, _, after = source_text.partition(CALLABLE_REFERENCE_MARKER)
+    if not anchor_source_text(before).rstrip().endswith("::"):
+        return empty
+    offset = len(before.encode("utf-16-le")) // 2
+
+    def probe(item):
+        index, name = item
+        work = output.parent / f"reference-probe-{index}"
+        work.mkdir()
+        buffer = work / "buffer.kt"
+        buffer.write_text(before + name + after, encoding="utf-8")
+        stop = offset + len(name.encode("utf-16-le")) // 2
+        probe_env = dict(env, GODOT_KOTLIN_COMPLETION_LOOKUP=f"{offset}:{stop}")
+        code, stdout = compile_sources([buffer, *sources[1:]], work / "answer", probe_env)
+        if code not in (0, 1):
+            return None
+        matches = {row for row in MEMBER.findall(stdout) if row[0] in ("1", "4") and row[1] == name}
+        # A named symbol may still have an incompatible expected type, including when it was
+        # resolved before FIR reported an assignment diagnostic. Require actual compilation.
+        return " ".join(matches.pop()) if code == 0 and len(matches) == 1 else ""
+
+    with ThreadPoolExecutor(max_workers=2) as workers:
+        rows = list(workers.map(probe, enumerate(names)))
+    if any(row is None for row in rows):
+        return empty
+    return "\n".join([empty, *(row for row in rows if row)])
+
+
+def infer(sources, output, env, overlay_count, complete_scope, coverage, attachment_model, prefix=""):
     source = sources[0]
     build = compiler_build_directory(env)
     pin = KOTLIN_VERSION.search((ROOT / "binding/build.gradle.kts").read_text()).group(1)
@@ -967,15 +1020,21 @@ def infer(sources, output, env, overlay_count, complete_scope, coverage, attachm
     # editor buffers only, and accept the IR coordinates if FIR selects the same signature.
     deadline = time.monotonic() + (23 if env.get("GODOT_KOTLIN_COMPLETION_LARGE_INDEX") == "1" else 15)
 
+    def compile_sources(inputs, destination=output, process_env=env):
+        return run_cancellable([compiler, "-produce", "library", "-module-name", "godot_editor_probe",
+                                "-library", klib, "-library", interop, "-friend-modules", klib,
+                                f"-Xplugin={plugin}", *libraries, *inputs, "-o", destination],
+                               process_env, source, deadline)
+
+    if not env.get("GODOT_KOTLIN_COMPLETION_LOOKUP"):
+        source_text = source.read_text(encoding="utf-8")
+        if CALLABLE_REFERENCE_MARKER in source_text:
+            return reference_completions(source_text, sources, output, env, prefix, complete_scope, coverage, compile_sources)
+
     answer = analysis_lookup(sources, output.parent, compiler, build, env, deadline,
                              complete_scope and not attachments) if pin == "2.4.21" else ""
     if answer or not source.is_file():
         return answer
-
-    def compile_sources(inputs):
-        return run_cancellable([compiler, "-produce", "library", "-module-name", "godot_editor_probe",
-                                "-library", klib, "-library", interop, "-friend-modules", klib,
-                                f"-Xplugin={plugin}", *libraries, *inputs, "-o", output], env, source, deadline)
 
     exit_code, stdout = compile_sources(sources)
     members = sorted(set(MEMBER.findall(stdout)))
@@ -2165,7 +2224,7 @@ def main():
                     attachment_drops = []
                     model = gradle_attachment_manifest(compiler_build_directory(env), project, roots)
                     result = infer([*sources, *indexed], scratch / "probe", env, len(sources),
-                                   complete and root_model_complete, attachment_drops, model)
+                                   complete and root_model_complete, attachment_drops, model, prefix)
                     if result:
                         result = indexed_answer(result, indexed, bool(lookup))
                         if result and lookup and project is not None:

@@ -994,13 +994,13 @@ private fun gdVirtualCompleteCode(instance: GDExtensionClassInstancePtr?, args: 
     val path = stringFromSlot(args?.get(1))
     val target = completionTarget(code)
     val inferred = target?.let { CompilerCompletion.typeOf(path, it) }
-    val table = target?.let {
+    val table = target?.takeUnless { it.completeCallableReference }?.let {
         if (inferred == null || inferred.className == "-") it.memberTable(path?.let { generatedScriptPaths[it] })
         else inferred.memberTable(it)
     }
     val options = if (target == null) emptyList() else {
         val symbols = buildList {
-            if (target.receiver == null) kotlinReservedWords.forEach { add(10L to it) }
+            if (target.receiver == null && !target.completeCallableReference) kotlinReservedWords.forEach { add(10L to it) }
             table?.completionMethods?.forEach { add(1L to it) }
             table?.signals?.forEach { add(2L to it.name) }
             table?.properties?.forEach { add(4L to it.name) }

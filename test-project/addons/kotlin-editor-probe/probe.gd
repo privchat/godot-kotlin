@@ -7325,6 +7325,7 @@ fun sample(): String {
 		var rejected := await _p5295_lookup_refused(editor, EditorInterface.get_base_control(),
 			"sourceWorkflow", 3, wrong_body.split("\n")[3].find("sourceWorkflow") + 1)
 		_check(await _callable_reference_workflow(editor, path), "Kotlin callable reference navigation or hover failed")
+		_check(await _reference_completion_workflow(editor), "Kotlin callable reference completion failed")
 		editor.text = original
 		editor.tag_saved_version()
 		_check(scripts.close_file(path) == OK, "could not close the default Kotlin probe tab")
@@ -7378,6 +7379,35 @@ val extension = String::sourceExtension
 	print("KOTLIN_CALLABLE_REFERENCE selected=", selected, " bound=", bound, " unbound=", unbound,
 		" extension=", extension, " hover=", hover, " hover_cleared=", hover_cleared, " ambiguity_refused=", refused)
 	return selected and bound and unbound and extension and hover and hover_cleared and refused
+
+func _reference_completion_workflow(editor: CodeEdit) -> bool:
+	var source := """package test.project
+fun referenceChooseInt(value: Int) = value + 1
+fun referenceChooseText(value: String) = value.length
+class ReferenceTarget {
+    fun sourceMethod(value: String) = value.length
+    fun sourceMethodInt(value: Int) = value + 1
+    val sourcePropertyText: String = "source"
+    val sourcePropertyNumber: Int = 7
+}
+fun String.sourceExtensionOne() = length
+fun Long.sourceExtensionTwo() = toInt()
+val pick: (String) -> Int = ::referenceChooseText
+val bound: (String) -> Int = ReferenceTarget()::sourceMethod
+val unbound: (String) -> Int = String::sourceExtensionOne
+val property: kotlin.reflect.KProperty0<String> = ReferenceTarget()::sourcePropertyText
+"""
+	var chosen := await _await_compiler_options(editor, source.replace("::referenceChooseText", "::referenceChoose"),
+		source.left(source.find("val pick:")).count("\n"), "referenceChoose", ["referenceChooseText"])
+	var bound := await _await_compiler_options(editor, source.replace("::sourceMethod", "::sourceMetho"),
+		source.left(source.find("val bound:")).count("\n"), "sourceMetho", ["sourceMethod"])
+	var unbound := await _await_compiler_options(editor, source.replace("::sourceExtensionOne", "::sourceExtension"),
+		source.left(source.find("val unbound:")).count("\n"), "sourceExtension", ["sourceExtensionOne"])
+	var property := await _await_compiler_options(editor, source.replace("::sourcePropertyText", "::sourceProperty"),
+		source.left(source.find("val property:")).count("\n"), "sourceProperty", ["sourcePropertyText"])
+	print("KOTLIN_REFERENCE_COMPLETION expected_type=", chosen, " bound_receiver=", bound, " unbound_receiver=", unbound,
+		" property_type=", property)
+	return chosen and bound and unbound and property
 
 func _kotlin_compiler_completion() -> void:
 	await _frames(15)

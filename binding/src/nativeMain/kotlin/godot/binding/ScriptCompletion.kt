@@ -7,6 +7,7 @@ internal data class CompletionTarget(
     val safeCall: Boolean = false,
     val compilerSource: String? = null,
     val compilerLookup: CompilerLookup? = null,
+    val completeCallableReference: Boolean = false,
 )
 internal data class CompilerLookup(
     val start: Int,
@@ -68,8 +69,14 @@ internal fun completionTarget(code: String, symbol: String? = null, qualifiedLoo
     if (masked[caret] != '\uFFFF') return null
     val before = masked.substring(0, start).trimEnd()
     val callableReference = before.endsWith("::")
-    if ((callableReference && symbol == null) || before.endsWith('@')) return null
-    val canCompile = code.length <= 256_000 && !code.contains(COMPILER_COMPLETION_MARKER)
+    if (before.endsWith('@')) return null
+    val canCompile = code.length <= 256_000 && COMPILER_COMPLETION_MARKER !in code &&
+        CALLABLE_REFERENCE_COMPLETION_MARKER !in code
+    if (callableReference && symbol == null) {
+        if (!canCompile) return null
+        val source = code.substring(0, start) + CALLABLE_REFERENCE_COMPLETION_MARKER + code.substring(end)
+        return CompletionTarget(identifier, null, before, compilerSource = source, completeCallableReference = true)
+    }
     val suffix = code.substring(end)
     val next = suffix.trimStart()
     // Explicit symbol navigation also resolves bare imported properties. FIR still decides whether
