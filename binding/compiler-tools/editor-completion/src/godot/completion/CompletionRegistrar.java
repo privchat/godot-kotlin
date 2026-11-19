@@ -25,6 +25,7 @@ import org.jetbrains.kotlin.com.intellij.openapi.util.Ref;
 import org.jetbrains.kotlin.compiler.plugin.CompilerPluginRegistrar;
 import org.jetbrains.kotlin.backend.common.extensions.IrGenerationExtension;
 import org.jetbrains.kotlin.config.CompilerConfiguration;
+import org.jetbrains.kotlin.descriptors.ClassKind;
 import org.jetbrains.kotlin.descriptors.Visibilities;
 import org.jetbrains.kotlin.diagnostics.DiagnosticReporter;
 import org.jetbrains.kotlin.fir.ClassMembersKt;
@@ -54,7 +55,9 @@ import org.jetbrains.kotlin.fir.declarations.FirNamedFunction;
 import org.jetbrains.kotlin.fir.declarations.FirAnnotationUtilsKt;
 import org.jetbrains.kotlin.fir.expressions.FirAnnotation;
 import org.jetbrains.kotlin.fir.expressions.FirAnonymousFunctionExpression;
+import org.jetbrains.kotlin.fir.expressions.FirErrorResolvedQualifier;
 import org.jetbrains.kotlin.fir.expressions.FirExpression;
+import org.jetbrains.kotlin.fir.expressions.FirResolvedQualifier;
 import org.jetbrains.kotlin.fir.expressions.FirBlock;
 import org.jetbrains.kotlin.fir.expressions.FirFunctionCall;
 import org.jetbrains.kotlin.fir.expressions.FirCall;
@@ -85,6 +88,7 @@ import org.jetbrains.kotlin.fir.symbols.impl.FirNamedFunctionSymbol;
 import org.jetbrains.kotlin.fir.symbols.impl.FirPropertyAccessorSymbol;
 import org.jetbrains.kotlin.fir.symbols.impl.FirPropertySymbol;
 import org.jetbrains.kotlin.fir.symbols.impl.FirReceiverParameterSymbol;
+import org.jetbrains.kotlin.fir.symbols.impl.FirEnumEntrySymbol;
 import org.jetbrains.kotlin.fir.symbols.impl.FirRegularClassSymbol;
 import org.jetbrains.kotlin.fir.symbols.impl.FirTypeParameterSymbol;
 import org.jetbrains.kotlin.fir.symbols.impl.FirValueParameterSymbol;
@@ -202,19 +206,22 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                             if (!call.getCalleeReference().getName().asString().equals(MARKER)) return;
                             var receiver = call.getExplicitReceiver();
                             if (receiver == null) return;
+                            if (receiver instanceof FirErrorResolvedQualifier) return;
+                            var enumClass = receiver instanceof FirResolvedQualifier qualifier
+                                    && qualifier.getSymbol() instanceof FirRegularClassSymbol symbol
+                                    && symbol.getClassKind() == ClassKind.ENUM_CLASS ? symbol : null;
+                            if (enumClass != null) reportEnumEntries(context, enumClass);
                             var type = receiver.getConeTypeOrNull();
                             if (type instanceof ConeClassLikeType klass && !(type instanceof ConeErrorType)) {
                                 var id = klass.getLookupTag().getClassId();
                                 if (!id.isLocal()) {
-                                    boolean nullable = ConeTypeUtilsKt.isMarkedOrFlexiblyNullable(type);
-                                    var file = FirProviderKt.getFirProvider(context.getSession()).getFirClassifierContainerFileIfAny(id);
-                                    boolean sourceClass = file != null && file.getSourceFile() != null
-                                            && BUFFER.matcher(file.getSourceFile().getName()).matches();
-                                    System.out.println("GODOT_K2_RECEIVER " + id.asSingleFqName().asString() + " " + nullable + " " + sourceClass);
+                                    reportReceiver(context, id, ConeTypeUtilsKt.isMarkedOrFlexiblyNullable(type));
                                     reportMembers(context, klass);
                                     reportExtensions(context, klass, call);
+                                    return;
                                 }
                             }
+                            if (enumClass != null) reportReceiver(context, enumClass.getClassId(), false);
                         }
                     });
                 }
@@ -284,7 +291,7 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
         if (!(symbol instanceof FirCallableSymbol<?> callable)) return;
         var accepted = switch (lookup) {
             case CALL -> symbol instanceof FirNamedFunctionSymbol || symbol instanceof FirConstructorSymbol;
-            case PROPERTY_READ -> symbol instanceof FirPropertySymbol;
+            case PROPERTY_READ -> symbol instanceof FirPropertySymbol || symbol instanceof FirEnumEntrySymbol;
             case PROPERTY_WRITE, COMPOUND_WRITE -> symbol instanceof FirPropertySymbol property && property.isVar();
         };
         if (accepted) {
@@ -294,9 +301,26 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                 if (text == null || !IDENTIFIER.matcher(text).matches()) return;
                 visibleName = Name.identifier(text.toString());
             }
+            if (symbol instanceof FirEnumEntrySymbol) {
+                reportMember(context, callable, visibleName, 5);
+                return;
+            }
             reportMember(context, callable, visibleName, lookup == BinarySourceLookup.Access.CALL ? 1 : 4);
             BinarySourceLookup.select(callable, source.getStartOffset(), expression, lookup, delegationOwner);
         }
+    }
+
+    private static void reportReceiver(CheckerContext context, ClassId id, boolean nullable) {
+        var file = FirProviderKt.getFirProvider(context.getSession()).getFirClassifierContainerFileIfAny(id);
+        boolean sourceClass = file != null && file.getSourceFile() != null && BUFFER.matcher(file.getSourceFile().getName()).matches();
+        System.out.println("GODOT_K2_RECEIVER " + id.asSingleFqName().asString() + " " + nullable + " " + sourceClass);
+    }
+
+    private static void reportEnumEntries(CheckerContext context, FirRegularClassSymbol enumClass) {
+        enumClass.getDeclarationSymbols().stream().filter(FirEnumEntrySymbol.class::isInstance)
+                .map(FirEnumEntrySymbol.class::cast)
+                .sorted(Comparator.comparing(entry -> entry.getName().asString())).limit(512)
+                .forEach(entry -> reportMember(context, entry, entry.getName(), 5));
     }
 
     private static void reportMembers(CheckerContext context, ConeClassLikeType type) {

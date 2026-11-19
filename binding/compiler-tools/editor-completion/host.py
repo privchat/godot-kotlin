@@ -21,7 +21,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 ANSWER = re.compile(r"^GODOT_K2_RECEIVER ([^\s]+) (true|false) (true|false)$", re.MULTILINE)
-MEMBER = re.compile(r"^GODOT_K2_MEMBER ([14]) ([^\s]+) (-|buffer\.kt|overlay-[0-7]\.kt|indexed-[0-9]{1,3}\.kt) ([0-9]+)$", re.MULTILINE)
+MEMBER = re.compile(r"^GODOT_K2_MEMBER ([145]) ([^\s]+) (-|buffer\.kt|overlay-[0-7]\.kt|indexed-[0-9]{1,3}\.kt) ([0-9]+)$", re.MULTILINE)
 LOOKUP = re.compile(r"[0-9]{1,6}:[0-9]{1,6}")
 LOOKUP_PACKAGE = re.compile(r"(?<![\w.`])([^\W\d]\w*(?:\.[^\W\d]\w*)*)\.\s*\Z")
 PACKAGE = re.compile(r"(?m)^\s*package\s+([\w.]+)")
@@ -1595,7 +1595,7 @@ def indexed_answer(result, indexed, lookup):
     mapped = set()
     for index, row in enumerate(rows[1:], start=1):
         fields = row.split(" ")
-        if len(fields) != 4 or fields[0] not in ("1", "4") or fields[2] not in selected:
+        if len(fields) != 4 or fields[0] not in ("1", "4", "5") or fields[2] not in selected:
             continue
         path, resource, digest = selected[fields[2]]
         if resource.startswith("res://"):
