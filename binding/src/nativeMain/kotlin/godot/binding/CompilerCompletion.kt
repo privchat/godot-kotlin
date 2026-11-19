@@ -561,9 +561,15 @@ internal object CompilerCompletion {
                 indexedFile != null && line > 0 -> CompletionLocation(indexedFile.first, line)
                 else -> return null
             }
-            if (request.lookup != null && fields[1] != request.lookup.symbol) return null
+            val wireName = fields[1]
+            val name = if (request.lookup != null && wireName.startsWith("~")) {
+                val symbol = request.lookup.symbol
+                if (wireName != "~" + Base64.UrlSafe.encode(symbol.encodeToByteArray())) return null
+                symbol
+            } else wireName
+            if (request.lookup != null && name != request.lookup.symbol) return null
             val source = if (file == "-") librarySource?.second else snapshot?.takeIf { it.first == file }?.second
-            CompilerMember(kind, fields[1], location, indexedFile?.second, source)
+            CompilerMember(kind, name, location, indexedFile?.second, source)
         }
         return CompilerReceiver(header[0], nullable, sourceClass, members, guards.isNotEmpty() || modelProofs.isNotEmpty(), coverage.isNotEmpty())
     }

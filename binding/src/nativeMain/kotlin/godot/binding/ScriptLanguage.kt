@@ -1047,7 +1047,7 @@ private fun gdVirtualLookupCode(instance: GDExtensionClassInstancePtr?, args: CP
                 target.lookup(path?.let { generatedScriptPaths[it] })
             } else null
         }
-        else inferred.location(target, symbol)
+        else inferred.location(target, target.compilerLookup?.symbol ?: symbol)
     }
     fillDictionary(rRet, buildList {
         add("result" to CValue.Number(if (location == null) ERR_UNAVAILABLE_CODE else 0L))

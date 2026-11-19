@@ -18,6 +18,33 @@ internal data class CompletionLocation(val path: String, val line: Int)
 internal fun completionTarget(code: String, symbol: String? = null, qualifiedLookup: Boolean = false): CompletionTarget? {
     val caret = code.indexOf('\uFFFF')
     if (caret < 0 || caret > 256_000) return null
+    if (symbol != null) {
+        val lineStart = code.lastIndexOf('\n', caret - 1) + 1
+        val lastBacktick = code.lastIndexOf('`', caret - 1)
+        if (lastBacktick >= lineStart && code.length <= 256_000 && !code.contains(COMPILER_COMPLETION_MARKER)) {
+            val closing = code.indexOf('`', caret + 1)
+            if (closing > caret && code.substring(caret + 1, closing).none { it == '\n' || it == '\r' }) {
+                val lexer = KotlinEditorSource(code.substring(0, closing + 1), caret)
+                if (lexer.mask() != null && lexer.escapedIdentifier == lastBacktick..closing) {
+                    val name = code.substring(lastBacktick + 1, caret) + code.substring(caret + 1, closing)
+                    if (name.isEmpty()) return null
+                    // CodeEdit may report a word within the escaped identifier instead of its whole name.
+                    val position = caret - lastBacktick - 1
+                    var first = position
+                    var last = position
+                    while (first > 0 && name[first - 1].isIdentifierPart()) first--
+                    while (last < name.length && name[last].isIdentifierPart()) last++
+                    if (symbol != name && symbol != "`$name`" &&
+                        (first == last || symbol != name.substring(first, last))) return null
+                    val lookup = CompilerLookup(lastBacktick, closing, name,
+                        code.take(lineStart).count { it == '\n' },
+                        code.substring(lineStart, caret).count { !it.isLowSurrogate() })
+                    return CompletionTarget(name, null, "", compilerSource = code.removeRange(caret, caret + 1),
+                        compilerLookup = lookup)
+                }
+            }
+        }
+    }
     var start = caret
     var end = caret + 1
     while (start > 0 && code[start - 1].isIdentifierPart()) start--
@@ -65,7 +92,9 @@ private val genericCallStart = Regex("""^<[^\n]*>\s*[({]""")
 private fun Char.isIdentifierPart(): Boolean = this == '_' || isLetterOrDigit()
 
 /** Discard quoted content, including balanced Kotlin interpolations and nested block comments. */
-private class KotlinEditorSource(private val source: String) {
+private class KotlinEditorSource(private val source: String, private val lookupCaret: Int = -1) {
+    var escapedIdentifier: IntRange? = null
+        private set
     private val masked = source.toCharArray()
     private var index = 0
 
@@ -119,7 +148,13 @@ private class KotlinEditorSource(private val source: String) {
         val interpolates = delimiter.startsWith('"')
         while (index < source.length) {
             when {
-                source.startsWith(delimiter, index) -> { hide(delimiter.length); return true }
+                source.startsWith(delimiter, index) -> {
+                    if (delimiter == "`" && lookupCaret in (start + 1) until index) {
+                        escapedIdentifier = start..index
+                    }
+                    hide(delimiter.length)
+                    return true
+                }
                 delimiter.length == 1 && delimiter != "`" && source[index] == '\\' -> hide(2)
                 interpolates && source[index] == '$' && source.getOrNull(index + 1) == '{' -> {
                     hide(2)

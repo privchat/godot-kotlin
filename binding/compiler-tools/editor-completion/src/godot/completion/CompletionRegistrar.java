@@ -2,6 +2,8 @@ package godot.completion;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Base64;
+import java.nio.charset.StandardCharsets;
 import java.util.function.Function;
 import java.util.Collections;
 import java.util.Comparator;
@@ -1086,7 +1088,10 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
 
     private static void reportMember(CheckerContext context, FirCallableSymbol<?> symbol, Name visibleName, int kind) {
         var name = visibleName.asString();
-        if (!IDENTIFIER.matcher(name).matches()) return;
+        if (!IDENTIFIER.matcher(name).matches()) {
+            if (LOOKUP == null) return;
+            name = "~" + Base64.getUrlEncoder().encodeToString(name.getBytes(StandardCharsets.UTF_8));
+        }
         var original = ClassMembersKt.getOriginalForSubstitutionOverrideAttr(symbol.getFir());
         while (original != null && original.getSymbol() != symbol) {
             symbol = original.getSymbol();
