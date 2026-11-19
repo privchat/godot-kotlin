@@ -969,6 +969,10 @@ func _generated_enum_keys_runtime() -> void:
 	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
 	var fixed_name := &"errorKeyedLongs"
 	var optional_name := &"errorKeyedOptionalLongs"
+	var errors_name := &"errorKeyedErrors"
+	var flags_name := &"errorKeyedFlags"
+	var mask := ImageFormatLoader.FLAG_CONVERT_COLORS
+	var initial_flags := {ERR_UNAVAILABLE: null, ERR_BUSY: mask}
 	var high := 9223372036854775807
 	var adjacent := 9007199254740992
 	var initial := {ERR_BUSY: adjacent + 1}
@@ -978,26 +982,37 @@ func _generated_enum_keys_runtime() -> void:
 	var defaults: bool = fixed == initial and optional == initial_optional \
 		and resource.property_get_revert(fixed_name) == initial and resource.property_get_revert(optional_name) == initial_optional \
 		and fixed.get_typed_key_builtin() == TYPE_INT and fixed.get_typed_value_builtin() == TYPE_INT \
-		and optional.get_typed_key_builtin() == TYPE_INT and not optional.is_typed_value()
+		and optional.get_typed_key_builtin() == TYPE_INT and not optional.is_typed_value() \
+		and resource.property_get_revert(errors_name) == {ERR_BUSY: ERR_UNAVAILABLE} \
+		and resource.property_get_revert(flags_name) == initial_flags
 	var values := {ERR_BUSY: 3, adjacent: high, adjacent + 1: -high}
 	var optional_values := {ERR_UNAVAILABLE: null, adjacent: -high, adjacent + 1: high}
 	resource.set(fixed_name, values)
 	resource.set(optional_name, optional_values)
+	resource.set(errors_name, values)
+	resource.set(flags_name, optional_values)
 	var exact: bool = resource.get(fixed_name) == values and resource.get(optional_name) == optional_values \
-		and resource.call("kotlin_read_error_keys", adjacent) == "%d;%d" % [high, -high]
+		and resource.call("kotlin_read_error_keys", adjacent) == "%d;%d" % [high, -high] \
+		and resource.get(errors_name) == values and resource.get(flags_name) == optional_values \
+		and resource.call("kotlin_read_error_keyed_values", adjacent + 1) == "%d;%d" % [-high, high]
 	var methods: bool = resource.call("kotlin_echo_error_keys", values) == values \
-		and resource.call("kotlin_echo_optional_error_keys", optional_values) == optional_values
+		and resource.call("kotlin_echo_optional_error_keys", optional_values) == optional_values \
+		and resource.call("kotlin_echo_error_keyed_flags", optional_values) == optional_values
 	fixed.clear()
 	optional.clear()
 	for bad in [{ERR_BUSY: null}, {"bad": high}, {ERR_BUSY: 2.5}]:
 		resource.set(fixed_name, bad)
+		resource.set(errors_name, bad)
 	for bad in [{"bad": null}, {ERR_BUSY: 2.5}]:
 		resource.set(optional_name, bad)
-	var refused: bool = resource.get(fixed_name) == values and resource.get(optional_name) == optional_values
+		resource.set(flags_name, bad)
+	var refused: bool = resource.get(fixed_name) == values and resource.get(optional_name) == optional_values \
+		and resource.get(errors_name) == values and resource.get(flags_name) == optional_values
 	var path := "user://generated-enum-keys-%d.tres" % OS.get_process_id()
 	var saved := ResourceSaver.save(resource, path) == OK
 	var loaded := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) if saved else null
-	var persisted: bool = loaded != null and loaded.get(fixed_name) == values and loaded.get(optional_name) == optional_values
+	var persisted: bool = loaded != null and loaded.get(fixed_name) == values and loaded.get(optional_name) == optional_values \
+		and loaded.get(errors_name) == values and loaded.get(flags_name) == optional_values
 	var cleaned := saved and DirAccess.remove_absolute(path) == OK
 	print("EXTENSION_GENERATED_ENUM_KEYS defaults=", defaults, " exact=", exact, " methods=", methods,
 		" refused=", refused, " persisted=", persisted, " cleaned=", cleaned)

@@ -1713,7 +1713,7 @@ func _verify_exact_nonnull_int64_key_map_inspector() -> void:
 	var low := -9223372036854775807 - 1
 	var high := 9223372036854775807
 	var values := {adjacent: high, adjacent + 1: low}
-	var names := [&"exactNonnullIntegerKeyMap", &"exactNonnullEnumKeyMap", &"errorKeyedLongs"]
+	var names := [&"exactNonnullIntegerKeyMap", &"exactNonnullEnumKeyMap", &"errorKeyedLongs", &"errorKeyedErrors"]
 	var history := get_undo_redo()
 	var control_ids: Array[int] = []
 	EditorInterface.inspect_object(resource)
@@ -2128,10 +2128,12 @@ func _verify_exact_int64_enum_key_map_inspector() -> void:
 	var high := 9223372036854775807
 	var adjacent := 9007199254740992
 	var initials := {"exactEnumKeyMap": {0: ERR_BUSY, adjacent: null}, "exactFlagKeyMap": {0: mask, adjacent: null},
-		"errorKeyedOptionalLongs": {ERR_UNAVAILABLE: null, ERR_BUSY: -1}}
+		"errorKeyedOptionalLongs": {ERR_UNAVAILABLE: null, ERR_BUSY: -1},
+		"errorKeyedFlags": {ERR_UNAVAILABLE: null, ERR_BUSY: ImageFormatLoader.FLAG_CONVERT_COLORS}}
 	var values := {"exactEnumKeyMap": {0: ERR_UNAVAILABLE, adjacent: high, adjacent + 1: low, low: null, high: adjacent + 1},
 		"exactFlagKeyMap": {0: mask, adjacent: low, adjacent + 1: high, low: null, high: adjacent},
-		"errorKeyedOptionalLongs": {0: 3, adjacent: low, adjacent + 1: high, low: null, high: adjacent}}
+		"errorKeyedOptionalLongs": {0: 3, adjacent: low, adjacent + 1: high, low: null, high: adjacent},
+		"errorKeyedFlags": {0: 5, adjacent: low, adjacent + 1: high, low: null, high: adjacent}}
 	var inspector := EditorInterface.get_inspector()
 	EditorInterface.inspect_object(resource)
 	await _until(func(): return _inspector_property("exactEnumKeyMap") != null and _inspector_property("exactFlagKeyMap") != null)
@@ -2148,8 +2150,11 @@ func _verify_exact_int64_enum_key_map_inspector() -> void:
 		var property := _inspector_property(name)
 		var field := property.find_child("KotlinExactInt64KeyMap", true, false) as TextEdit if property != null else null
 		var apply := property.find_child("KotlinApplyExactInt64KeyMap", true, false) as Button if property != null else null
-		var initial_text := "%d: null\n%d: -1" % [ERR_UNAVAILABLE, ERR_BUSY] if name == "errorKeyedOptionalLongs" \
-			else "0: %d\n9007199254740992: null" % initials[name][0]
+		var initial_text: String
+		if name in ["errorKeyedOptionalLongs", "errorKeyedFlags"]:
+			initial_text = "%d: null\n%d: %d" % [ERR_UNAVAILABLE, ERR_BUSY, initials[name][ERR_BUSY]]
+		else:
+			initial_text = "0: %d\n9007199254740992: null" % initials[name][0]
 		mounted = mounted and field != null and apply != null and field.text == initial_text and resource.get(name) == initials[name]
 		if field == null or apply == null:
 			continue
@@ -8388,7 +8393,7 @@ fun inspect() {
 		"constructor(callback: ((item: p5233.external.AnchorInput) -> Int)?",
 		"constructor(input: p5233.external.AnchorInput? = attachedDefault<",
 		"class ReceiverAnchor(val callback:", "class SuspendedAnchor(val callback:", "class ContextualAnchor(val callback:",
-		"class AliasedTypeAnchor(val input: ConstructorAlias?"]
+		"class AliasedTypeAnchor(val input: p5233.external.ConstructorAlias?"]
 	var first_call := source.left(source.find("    val numeric")).count("\n")
 	for index in range(symbols.size()):
 		var row := first_call + index

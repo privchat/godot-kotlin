@@ -61,6 +61,10 @@ class KotlinResourceLifecycle : Resource() {
         mapOf(GodotError.ERR_BUSY to 9007199254740993L)
     @Export(exactInt64Inspector = true) var errorKeyedOptionalLongs: Map<GodotError, Long?> =
         mapOf(GodotError.ERR_UNAVAILABLE to null, GodotError.ERR_BUSY to -1L)
+    @Export(exactInt64Inspector = true) var errorKeyedErrors: Map<GodotError, GodotError> =
+        mapOf(GodotError.ERR_BUSY to GodotError.ERR_UNAVAILABLE)
+    @Export(exactInt64Inspector = true) var errorKeyedFlags: Map<GodotError, ImageFormatLoader.LoaderFlags?> =
+        mapOf(GodotError.ERR_UNAVAILABLE to null, GodotError.ERR_BUSY to ImageFormatLoader.LoaderFlags.CONVERT_COLORS)
     @Export(exactInt64Inspector = true) var exactNonnullIntegerKeyMap: Map<Long, Long> =
         mapOf(9007199254740992L to 9007199254740993L, 0L to -1L)
     @Export(exactInt64Inspector = true) var exactNonnullEnumKeyMap: Map<Long, GodotError> =
@@ -323,6 +327,13 @@ class KotlinResourceLifecycle : Resource() {
     fun kotlin_echo_error_keys(values: Map<GodotError, Long>): Map<GodotError, Long> = values
 
     fun kotlin_echo_optional_error_keys(values: Map<GodotError, Long?>): Map<GodotError, Long?> = values
+
+    fun kotlin_echo_error_keyed_flags(values: Map<GodotError, ImageFormatLoader.LoaderFlags?>): Map<GodotError, ImageFormatLoader.LoaderFlags?> = values
+
+    fun kotlin_read_error_keyed_values(key: Long): String {
+        val error = GodotError(key)
+        return "${errorKeyedErrors[error]?.value};${errorKeyedFlags[error]?.value}"
+    }
 
     fun kotlin_read_error_keys(key: Long): String {
         val error = GodotError(key)
