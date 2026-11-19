@@ -59,7 +59,7 @@ KOTLIN_VERSION = re.compile(r'kotlin\("multiplatform"\) version "([^"]+)"')
 BINARY_CANDIDATE = re.compile(r"^GODOT_K2_BINARY_CANDIDATE ([0-9a-f]{64})$", re.MULTILINE)
 ATTACHMENT_ID = re.compile(r"[a-z][a-z0-9_-]{0,31}")
 SHA256 = re.compile(r"[0-9a-f]{64}")
-BINARY = re.compile(r"^GODOT_K2_BINARY ([a-z][a-z0-9_-]{0,31}) ([A-Za-z0-9_-]+) ([^\s]+) ([0-9]+) ([0-9]+) ([0-9]+)(?: ([0-9]+|write|(?:setter|compound):[0-9]+))?(?: types:([A-Za-z0-9_.?,]+))?$", re.MULTILINE)
+BINARY = re.compile(r"^GODOT_K2_BINARY ([a-z][a-z0-9_-]{0,31}) ([A-Za-z0-9_-]+) ([^\s]+) ([0-9]+) ([0-9]+) ([0-9]+)(?: ([0-9]+|write|(?:setter|compound):[0-9]+))?(?: types:([A-Za-z0-9_.?,;<>*+-]{1,4096}))?$", re.MULTILINE)
 BINARY_ENCODED_NAME = re.compile(r"[A-Za-z0-9_-]{1,512}")
 BINARY_NAME_SEPARATORS = " +-!^="
 BINARY_NAME_WORDS = re.compile(r"[^\W\d]\w*(?:[" + re.escape(BINARY_NAME_SEPARATORS) + r"]\w+)*!?")
@@ -320,8 +320,7 @@ def source_identifier_pattern(name):
 
 ANCHOR_TYPE_NAME = r"[^\W\d]\w*(?:\s*\.\s*[^\W\d]\w*)*"
 ANCHOR_PARAMETER = re.compile(
-    r"(?:(?:val|var)\s+)?[^\W\d]\w*\s*:\s*(" + ANCHOR_TYPE_NAME + r")\s*(\?)?(?:\s*=.*)?",
-    re.S,
+    r"(?:(?:val|var)\s+)?[^\W\d]\w*\s*:\s*",
 )
 ANCHOR_TYPE_IMPORT = re.compile(
     r"(?m)^[ \t]*import[ \t]+(" + ANCHOR_TYPE_NAME + r")(?:[ \t]+as[ \t]+([^\W\d]\w*))?[ \t]*;?[ \t]*$"
@@ -329,6 +328,62 @@ ANCHOR_TYPE_IMPORT = re.compile(
 BUILTIN_ANCHOR_TYPES = frozenset(
     "Boolean Byte Char Short Int Long UByte UShort UInt ULong Float Double String Any".split()
 )
+
+
+DEFAULT_ANCHOR_TYPES = {name: "kotlin." + name for name in BUILTIN_ANCHOR_TYPES | {"Array"}}
+DEFAULT_ANCHOR_TYPES.update({
+    name: "kotlin.collections." + name for name in (
+        "Collection", "Iterable", "List", "Map", "MutableCollection", "MutableIterable",
+        "MutableList", "MutableMap", "MutableSet", "Set")
+})
+
+
+def anchor_type(text, start, imports, depth=0):
+    if depth > 8:
+        return None
+    match = re.match(ANCHOR_TYPE_NAME, text[start:])
+    if match is None:
+        return None
+    name = QUALIFIED_SEPARATOR.sub(".", match[0])
+    if name in imports:
+        choices = imports[name]
+        name = next(iter(choices)) if len(choices) == 1 else None
+    elif "." not in name:
+        name = DEFAULT_ANCHOR_TYPES.get(name)
+    stop = skip_whitespace(text, start + match.end())
+    arguments = []
+    if text[stop:stop + 1] == "<":
+        while len(arguments) < 16:
+            stop = skip_whitespace(text, stop + 1)
+            if text[stop:stop + 1] == "*":
+                arguments.append("*")
+                stop += 1
+            else:
+                variance = re.match(r"(in|out)\s+", text[stop:])
+                prefix = ""
+                if variance:
+                    prefix = "-" if variance[1] == "in" else "+"
+                    stop += variance.end()
+                parsed = anchor_type(text, stop, imports, depth + 1)
+                if parsed is None:
+                    return None
+                argument, stop = parsed
+                arguments.append(prefix + argument if argument is not None else None)
+            stop = skip_whitespace(text, stop)
+            delimiter = text[stop:stop + 1]
+            if delimiter == ">":
+                stop = skip_whitespace(text, stop + 1)
+                break
+            if delimiter != ",":
+                return None
+        else:
+            return None
+    if name and arguments:
+        name = name + "<" + ",".join(arguments) + ">" if all(a is not None for a in arguments) else None
+    if text[stop:stop + 1] == "?":
+        name = name + "?" if name else None
+        stop += 1
+    return name, stop
 
 
 def constructor_anchor_types(declaration, source):
@@ -341,14 +396,18 @@ def constructor_anchor_types(declaration, source):
     params = declaration[start.end():stop - 1]
     indexes = [0]
     depth = []
+    in_default = False
     for index, ch in enumerate(params):
-        if ch in "([{":
+        if ch in "([{" or ch == "<" and not in_default:
             depth.append(ch)
-        elif ch in ")]}":
-            if not depth or "([{".index(depth.pop()) != ")]}".index(ch):
+        elif ch in ")]}" or ch == ">" and depth and depth[-1] == "<":
+            if not depth or "([{<".index(depth.pop()) != ")]}>".index(ch):
                 return None
+        elif ch == "=" and not depth:
+            in_default = True
         elif ch == "," and not depth:
             indexes.append(index + 1)
+            in_default = False
     if depth:
         return None
 
@@ -361,16 +420,15 @@ def constructor_anchor_types(declaration, source):
         parameter = params[left:right].strip()
         if not parameter and right == len(params):
             break
-        match = ANCHOR_PARAMETER.fullmatch(parameter)
-        if match is None:
+        match = ANCHOR_PARAMETER.match(parameter)
+        parsed = anchor_type(parameter, match.end(), imports) if match else None
+        if parsed is None:
             return None
-        name = QUALIFIED_SEPARATOR.sub(".", match[1])
-        if name in imports:
-            choices = imports[name]
-            name = next(iter(choices)) if len(choices) == 1 else None
-        elif "." not in name:
-            name = "kotlin." + name if name in BUILTIN_ANCHOR_TYPES else None
-        types.append(name + (match[2] or "") if name else None)
+        name, stop = parsed
+        after = parameter[stop:].lstrip()
+        if after and not after.startswith("="):
+            return None
+        types.append(name)
     return types
 
 
@@ -478,7 +536,7 @@ def binary_source(compiler, pin, record, attachments, property_read=False):
             return ""
         if constructor_types:
             anchor_types = constructor_anchor_types(declaration, source_text)
-            expected_types = constructor_types.split(",")
+            expected_types = constructor_types.split(";")
             if anchor_types is not None and (
                     len(anchor_types) != len(expected_types) or any(
                         actual is not None and actual != expected

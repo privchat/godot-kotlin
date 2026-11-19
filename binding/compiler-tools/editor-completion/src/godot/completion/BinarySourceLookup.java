@@ -27,6 +27,9 @@ import org.jetbrains.kotlin.fir.symbols.impl.FirCallableSymbol;
 import org.jetbrains.kotlin.fir.symbols.impl.FirConstructorSymbol;
 import org.jetbrains.kotlin.fir.symbols.impl.FirFunctionSymbol;
 import org.jetbrains.kotlin.fir.types.ConeClassLikeType;
+import org.jetbrains.kotlin.fir.types.ConeKotlinType;
+import org.jetbrains.kotlin.fir.types.ConeKotlinTypeProjection;
+import org.jetbrains.kotlin.fir.types.ProjectionKind;
 import org.jetbrains.kotlin.fir.types.ConeTypeUtilsKt;
 import org.jetbrains.kotlin.ir.IrElement;
 import org.jetbrains.kotlin.ir.declarations.IrDeclarationWithName;
@@ -56,15 +59,38 @@ final class BinarySourceLookup implements IrGenerationExtension {
         if (parameters.isEmpty() || parameters.size() > 16) return "";
         var types = new ArrayList<String>();
         for (var parameter : parameters) {
-            if (parameter.isVararg() || !(parameter.getResolvedReturnType() instanceof ConeClassLikeType type)) return "";
-            var id = type.getLookupTag().getClassId();
-            var name = id.asFqNameString();
-            if (id.isLocal() || type.getTypeArguments().length != 0 || !name.matches("[A-Za-z_][A-Za-z0-9_.]*")) {
-                return "";
-            }
-            types.add(name + (ConeTypeUtilsKt.isMarkedNullable(type) ? "?" : ""));
+            if (parameter.isVararg()) return "";
+            var type = anchorType(parameter.getResolvedReturnType(), 0);
+            if (type == null) return "";
+            types.add(type);
         }
-        return " types:" + String.join(",", types);
+        var witness = String.join(";", types);
+        return witness.length() <= 4096 ? " types:" + witness : "";
+    }
+
+    private static String anchorType(ConeKotlinType value, int depth) {
+        if (depth > 8 || !(value instanceof ConeClassLikeType type)) return null;
+        var id = type.getLookupTag().getClassId();
+        var name = id.asFqNameString();
+        if (id.isLocal() || !name.matches("[A-Za-z_][A-Za-z0-9_.]*")) return null;
+        var projections = type.getTypeArguments();
+        if (projections.length > 16) return null;
+        var arguments = new ArrayList<String>();
+        for (var projection : projections) {
+            if (projection.getKind() == ProjectionKind.STAR) {
+                arguments.add("*");
+            } else if (projection instanceof ConeKotlinTypeProjection typed) {
+                var argument = anchorType(typed.getType(), depth + 1);
+                if (argument == null) return null;
+                arguments.add(switch (projection.getKind()) {
+                    case IN -> "-" + argument;
+                    case OUT -> "+" + argument;
+                    default -> argument;
+                });
+            } else return null;
+        }
+        return name + (arguments.isEmpty() ? "" : "<" + String.join(",", arguments) + ">")
+                + (ConeTypeUtilsKt.isMarkedNullable(type) ? "?" : "");
     }
 
     private static String attachmentFor(KotlinLibrary library) {
