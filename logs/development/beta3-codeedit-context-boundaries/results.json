@@ -1,0 +1,96 @@
+{
+  "tested_source": "1ad160ab68caa3dae3135bf2ebc1f61536db4c3f",
+  "native_sha256": "6cd4a8d5cb372f91558fea22dc9dab704111f02c8e2972ced6096fdf6650d0e9",
+  "engine_version": "4.8.beta3.official.c51ff06e8",
+  "headless": true,
+  "modes": {
+    "default": {
+      "exit": 0,
+      "cases": [
+        {
+          "case": "expected-context-function",
+          "symbol": "contextTarget",
+          "exact": true
+        },
+        {
+          "case": "wrong-context-function-result",
+          "symbol": "contextTarget",
+          "exact": false
+        },
+        {
+          "case": "suspend-receiver-lambda",
+          "symbol": "receiverTarget",
+          "exact": true
+        },
+        {
+          "case": "out-projection-type-alias",
+          "symbol": "projectionTarget",
+          "exact": true
+        },
+        {
+          "case": "constructor-nested-default",
+          "symbol": "seedTarget",
+          "exact": true
+        },
+        {
+          "case": "same-type-context-ambiguous",
+          "symbol": "contextTarget",
+          "exact": false
+        },
+        {
+          "case": "same-type-context-nearest",
+          "symbol": "contextTarget",
+          "exact": true
+        }
+      ],
+      "analysis_trace": []
+    },
+    "analysis": {
+      "exit": 0,
+      "cases": [
+        {
+          "case": "expected-context-function",
+          "symbol": "contextTarget",
+          "exact": true
+        },
+        {
+          "case": "wrong-context-function-result",
+          "symbol": "contextTarget",
+          "exact": false
+        },
+        {
+          "case": "suspend-receiver-lambda",
+          "symbol": "receiverTarget",
+          "exact": true
+        },
+        {
+          "case": "out-projection-type-alias",
+          "symbol": "projectionTarget",
+          "exact": true
+        },
+        {
+          "case": "constructor-nested-default",
+          "symbol": "seedTarget",
+          "exact": true
+        },
+        {
+          "case": "same-type-context-ambiguous",
+          "symbol": "contextTarget",
+          "exact": false
+        },
+        {
+          "case": "same-type-context-nearest",
+          "symbol": "contextTarget",
+          "exact": true
+        }
+      ],
+      "analysis_trace": [
+        "KOTLIN_ANALYSIS_CODEEDIT declined",
+        "KOTLIN_ANALYSIS_CODEEDIT declined",
+        "KOTLIN_ANALYSIS_CODEEDIT declined",
+        "KOTLIN_ANALYSIS_CODEEDIT declined",
+        "KOTLIN_ANALYSIS_CODEEDIT declined"
+      ]
+    }
+  }
+}
