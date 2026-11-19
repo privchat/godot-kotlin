@@ -19,7 +19,9 @@ import godot.api.ProjectSettings
 import godot.api.ScriptEditor
 import godot.api.ScriptEditorBase
 import godot.api.Time
+import godot.api.TextServer
 import godot.api.asCodeEditOrNull
+import godot.api.asLabelOrNull
 import godot.scripting.SignalArgs
 import godot.scripting.Vector2
 import godot.scripting.Vector2i
@@ -341,14 +343,25 @@ internal object CompilerCompletion {
         panel.addChild(label)
         editor.addChild(panel)
         panel.resetSize()
-        val mouse = editor.getLocalMousePosition()
+        hoverTooltip = HoverTooltip(editor, panel, lookup, editor.getVersion())
+        positionHover(editor, panel)
+    }
+
+    private fun positionHover(editor: CodeEdit, panel: PanelContainer) {
         val area = editor.getSize()
+        val maxWidth = minOf(640.0, area.x)
+        if (panel.getSize().x > maxWidth) {
+            val label = panel.getChild(0L)?.asLabelOrNull() ?: return
+            label.setAutowrapMode(TextServer.AutowrapMode.WORD_SMART)
+            panel.setSize(Vector2(maxWidth, 0.0))
+        }
+        val mouse = editor.getLocalMousePosition()
         val size = panel.getSize()
-        panel.setPosition(Vector2(
+        val position = Vector2(
             (mouse.x + 12).coerceIn(0.0, (area.x - size.x).coerceAtLeast(0.0)),
             (mouse.y + 20).coerceIn(0.0, (area.y - size.y).coerceAtLeast(0.0)),
-        ))
-        hoverTooltip = HoverTooltip(editor, panel, lookup, editor.getVersion())
+        )
+        if (position != panel.getPosition()) panel.setPosition(position)
     }
 
     private fun currentScriptId(scripts: ScriptEditor): Long? =
@@ -381,7 +394,11 @@ internal object CompilerCompletion {
         monitorEditor()
         hoverTooltip?.let {
             if (!documentationTooltipsEnabled() || !it.editor.isAlive || !it.panel.isAlive || it.editor.getVersion() != it.version ||
-                it.editor.getCodeCompletionSelectedIndex() >= 0L || !pointerMatches(it.editor, it.lookup)) clearHover()
+                it.editor.getCodeCompletionSelectedIndex() >= 0L || !pointerMatches(it.editor, it.lookup)) {
+                clearHover()
+            } else {
+                positionHover(it.editor, it.panel)
+            }
         }
         if (pending?.editorId != connectedEditor) pending = null
         val job = running ?: return
