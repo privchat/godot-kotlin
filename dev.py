@@ -11947,9 +11947,10 @@ def main():
         def editor_suite(script, name, timeout, *arguments):
             return execute([sys.executable, script, *arguments], name, timeout=timeout)
 
+        # The completion suite already runs two compiler-backed editors. Keep the
+        # other editor and VCS suites out of its request deadlines.
+        print(editor_suite("parity/editor_tooling.py", "editor-completion", 1170, "--compiler").strip())
         with ThreadPoolExecutor(max_workers=4) as suites:
-            completion = suites.submit(editor_suite, "parity/editor_tooling.py", "editor-completion", 1170,
-                                       "--compiler")
             vcs = suites.submit(editor_suite, "parity/editor_vcs.py", "editor-vcs", 720,
                                 "--evidence", str(LOGS / "editor-vcs.json"))
             advanced = suites.submit(editor_suite, "parity/editor_vcs_advanced.py", "editor-vcs-advanced", 660,
@@ -11965,7 +11966,6 @@ def main():
             visibility = suites.submit(editor_suite, "parity/editor_module_visibility.py", "editor-module-visibility-run", 420)
             constructors = suites.submit(editor_suite, "parity/editor_secondary_constructors.py",
                                            "editor-secondary-constructors-run", 360)
-            print(completion.result().strip())
             vcs.result()
             print("editor-vcs: headless repository and file transport checks passed")
             print(advanced.result().rstrip().splitlines()[-1])
