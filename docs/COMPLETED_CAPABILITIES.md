@@ -30,6 +30,10 @@
 
 ## 近期交付批次
 
+### 官方 beta3 的本文件别名、枚举值、续行断点与子模块检出
+
+验收了同文件别名核对、枚举和位标志字典精度、动态奇数因子的真断点以及受控本地对端的首次子模块检出。[专项与完整回归](../logs/development/beta3-local-alias-enum-values-debug-submodule/README.md)
+
 ### 官方 beta3 的函数锚点、枚举键及子模块配置
 
 验收了显式泛型默认值、扩展／挂起／上下文函数锚点、生成枚举键字典的无损编辑与往返、以及显式子模块本地配置初始化。[专项与完整回归](../logs/development/beta3-function-anchors-enum-keys-submodule/README.md)

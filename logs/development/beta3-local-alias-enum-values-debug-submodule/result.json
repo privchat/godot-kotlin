@@ -1,0 +1,61 @@
+{
+  "source_commit": "25c97f5fb7e4358bf51207559e645ef689a8bc2c",
+  "engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "ci_exit": 0,
+  "csharp_shared_probes": 35,
+  "shared_export_pck_sha256": "e0caa9074485aed153adce097fc32da493243080405f189e297c27406dc5e49a",
+  "focused_exit_codes": {
+    "alias-baseline/editor.exit": 1,
+    "alias-control/editor.exit": 0,
+    "alias-fixed/editor.exit": 0,
+    "constructor-matrix-qualified-alias/run.exit": 0,
+    "enum-values-build.exit": 0,
+    "enum-values-focus.exit": 0,
+    "enum-values-generator.exit": 0,
+    "debug-derived-odd-build.exit": 0,
+    "debug-derived-odd.exit": 0,
+    "submodule-hardened-build.exit": 0,
+    "submodule-hardened-accept/run.exit": 0
+  },
+  "focused_witnesses": {
+    "alias-baseline/editor.log": [
+      "preview=true exact=false",
+      "KOTLIN_KLIB_EDGE_RESULT failures=1"
+    ],
+    "alias-control/editor.log": [
+      "preview=true exact=true",
+      "KOTLIN_KLIB_EDGE_RESULT failures=0"
+    ],
+    "alias-fixed/editor.log": [
+      "preview=false exact=false",
+      "KOTLIN_KLIB_EDGE_RESULT failures=0"
+    ],
+    "constructor-matrix-qualified-alias/run.log": [
+      "local_typealias=true",
+      "CONSTRUCTOR_MATRIX_NEXT ok=true"
+    ],
+    "enum-values-runtime.log": [
+      "EXTENSION_GENERATED_ENUM_KEYS defaults=true exact=true methods=true refused=true persisted=true cleaned=true",
+      "EXTENSION_RESULT failures=0"
+    ],
+    "enum-values-editor.log": [
+      "EDITOR_EXACT_NONNULL_INT64_KEY_MAP properties=4 persisted=true cleaned=true",
+      "ENUM_KEY_EDITOR_RESULT failures=0"
+    ],
+    "enum-values-generator.log": [
+      "generated-enum-key-map-wrong-value-owner refused",
+      "generated-enum-key-map-wrong-owner refused"
+    ],
+    "debug-derived-odd.log": [
+      "matched 28 ordered stops and locals"
+    ],
+    "submodule-hardened-accept/run.log": [
+      "VCS_SUBMODULE_CHECKOUT refused=true checkout=true repeated=false",
+      "VCS_SUBMODULE_CHECKOUT refused=true checkout=false repeated=false",
+      "VCS_SUBMODULE_INIT rejected=true initialized=true repeated=true",
+      "VCS_GITLINK_STAGE visible=true preview=true requested=true",
+      "\"hidden-metadata-change\""
+    ]
+  }
+}
