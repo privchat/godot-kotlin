@@ -59,6 +59,7 @@ SCRIPTS = {
     "container_meta_store": "ContainerMetaStore",
     "enum_meta_store": "EnumMetaStore",
     "math_meta_store": "MathMetaStore",
+    "kotlin_primitive_mesh_probe": "KotlinPrimitiveMeshProbe",
     "bind_meta_store": "BindMetaStore",
     "accessor_meta_store": "AccessorMetaStore",
     "cross_actor": "CrossActor",

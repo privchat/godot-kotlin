@@ -1815,6 +1815,18 @@ class WrongChildrenName : AnimationNode() {
      "class TmpPackedStringRowsTooMany : GodotScript() {\n"
      "    @Export var rows: List<List<String>> = listOf(listOf(" + ", ".join(['\"x\"'] * 257) + "))\n"
      "}\n", "exceeds 256 entries in the outer collection or a row"),
+    ("primitive-mesh-arrays-outside-callback",
+     "import godot.scripting.PrimitiveMeshArrays\n"
+     "class TmpPrimitiveMeshArraysOutside : GodotScript() {\n"
+     "    fun kotlin_mesh(): PrimitiveMeshArrays = error(\"not a mesh callback\")\n"
+     "}\n",
+     "PrimitiveMeshArrays is only a return type for PrimitiveMesh._create_mesh_array()"),
+    ("primitive-mesh-arrays-argument",
+     "import godot.api.BoxMesh\nimport godot.scripting.PrimitiveMeshArrays\n"
+     "class TmpPrimitiveMeshArraysArgument : BoxMesh() {\n"
+     "    fun _create_mesh_array(value: PrimitiveMeshArrays): PrimitiveMeshArrays = value\n"
+     "}\n",
+     "PrimitiveMeshArrays is only a return type for PrimitiveMesh._create_mesh_array()"),
     ("generated-flag-key-row-map-wrong-owner",
      "class TmpGeneratedFlagKeyRowMapWrongOwner : GodotScript() {\n"
      "    @Export var rows: Map<ImageFormatLoader.LoaderFlags, List<GodotError?>> = mapOf(GodotError.ERR_BUSY to listOf(null))\n"

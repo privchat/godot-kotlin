@@ -370,8 +370,10 @@ val engineTypes = mapOf(
     "Map<Long, List<Long>>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", "IntKeyLongRowMapValue", "intKeyLongRowMapArg", "returnIntKeyLongRowMap", true),
     "Map<Long, List<Long?>>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", "IntKeyNullableLongRowMapValue",
         "intKeyNullableLongRowMapArg", "returnIntKeyNullableLongRowMap", true),
-    // An editor highlighter returns the engine's integer-column Dictionary of color records. Return only.
+    // PrimitiveMesh geometry uses the engine's packed array surface slots. Return only.
+    "PrimitiveMeshArrays" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "", "returnPrimitiveMeshArrays", false),
     "AudioStreamParameters" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "", "returnAudioStreamParameters", false),
+    // An editor highlighter returns the engine's integer-column Dictionary of color records. Return only.
     "SyntaxHighlighting" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "", "returnSyntaxHighlighting", false),
     // P5-193 — `EditorSceneFormatImporter._import_scene`'s option Dictionary, as a read-only deep copy
     // (godot.scripting.SceneImportOptions). A parameter type only: it is a copy of an engine argument, not a value a
@@ -747,7 +749,7 @@ fun varargElementSpelling(type: String): String = when {
 fun isVarargElement(type: String): Boolean =
     type in varargElementTypes || isObjectVarargElement(type) ||
         (!type.endsWith("?") && type != "Any" && type != "AudioStreamParameters" && type != "AnimationNodeParameters" &&
-            type != "AnimationNodeChildren" &&
+            type != "AnimationNodeChildren" && type != "PrimitiveMeshArrays" &&
             type != "GltfNodeJson" && type != "FileSystemMenuContext" && type !in scriptEngineEnums &&
             !isUnsignedInteger(type) && boundaryType(type) != null)
 
@@ -6924,6 +6926,14 @@ fun buildScript(file: FileShape, chain: Chain, report: GeneratorReport): ParsedS
                     overrides = "override" in modifiers,
                     final = "final" in modifiers,
                 )
+                if (method.arguments.any { it.type == "PrimitiveMeshArrays" } ||
+                    (method.returnType == "PrimitiveMeshArrays" &&
+                        (!engineDerives(baseType, "PrimitiveMesh") || method.name != "_create_mesh_array" ||
+                            method.arguments.isNotEmpty() || signaled || rpcAnnotation != null))
+                ) {
+                    body.failAt(parsed.nameToken, "PrimitiveMeshArrays is only a return type for PrimitiveMesh._create_mesh_array()")
+                    return null
+                }
                 if (method.arguments.any { it.type == "AudioStreamParameters" }) {
                     body.failAt(parsed.nameToken, "AudioStreamParameters is a return type only")
                     return null

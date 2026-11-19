@@ -2005,6 +2005,36 @@ internal class ScriptCallFrame(
     fun returnPackedStringRows(value: List<List<String>>) = returnContainer(
         CValue.Items(value.map { CValue.PackedTexts(it) }, elementBuiltin = GDEXTENSION_VARIANT_TYPE_PACKED_STRING_ARRAY.toLong()))
 
+    fun returnPrimitiveMeshArrays(value: godot.scripting.PrimitiveMeshArrays) {
+        val vertices = value.vertices.values
+        val normals = value.normals?.values
+        val uvs = value.uvs?.values
+        val indices = value.indices?.values
+        val drawCount = indices?.size ?: vertices.size
+        if (vertices.size < 3 || drawCount < 3 || drawCount % 3 != 0 ||
+            (normals != null && normals.size != vertices.size) || (uvs != null && uvs.size != vertices.size) ||
+            (indices != null && indices.any { it < 0 || it >= vertices.size })
+        ) {
+            KotlinScriptType.count("container_fail")
+            variantWriteNil(rReturn)
+            rError?.pointed?.error = GDEXTENSION_CALL_ERROR_INVALID_METHOD
+            return
+        }
+        // RenderingServer's ArrayType slots. Unused channels must remain NIL.
+        val fields = MutableList<CValue>(13) { CValue.Nil }
+        fields[0] = CValue.Packed(GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR3_ARRAY, vertices.map { CValue.Prop(Vector3Value(it)) })
+        if (normals != null) {
+            fields[1] = CValue.Packed(GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR3_ARRAY, normals.map { CValue.Prop(Vector3Value(it)) })
+        }
+        if (uvs != null) {
+            fields[4] = CValue.Packed(GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR2_ARRAY, uvs.map { CValue.Prop(Vector2Value(it)) })
+        }
+        if (indices != null) {
+            fields[12] = CValue.Packed(GDEXTENSION_VARIANT_TYPE_PACKED_INT32_ARRAY, indices.map { CValue.Number(it.toLong()) })
+        }
+        returnContainer(CValue.Items(fields))
+    }
+
     fun returnAudioStreamParameters(value: AudioStreamParameters) {
         val items = audioStreamParameterItems(value)
         if (items == null) KotlinScriptType.count("container_fail")

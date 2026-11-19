@@ -103,8 +103,40 @@ func _ready() -> void:
 	_usage()
 	_class_names()
 	_twin_types()
+	_mesh_arrays()
 	print("MATH_META_RESULT failures=", failures)
 	preload("res://scene/probe_result.gd").finish(get_tree(), "math_meta_probe", failures)
+
+func _mesh_arrays() -> void:
+	var fixture := load("res://scripts/kotlin_primitive_mesh_probe.kt") as Script
+	var mesh := BoxMesh.new()
+	mesh.set_script(fixture)
+	var first := mesh.get_aabb()
+	var initial: bool = first == AABB(Vector3.ZERO, Vector3(2, 3, 0)) and mesh.call("kotlin_mesh_calls") == 1
+	mesh.call("kotlin_set_width", 5.0)
+	mesh.request_update()
+	var revised := mesh.get_aabb()
+	var updated: bool = revised == AABB(Vector3.ZERO, Vector3(5, 3, 0)) and mesh.call("kotlin_mesh_calls") == 2
+	var arrays = mesh.call("_create_mesh_array")
+	var slots: bool = arrays is Array and arrays.size() == Mesh.ARRAY_MAX \
+		and arrays[Mesh.ARRAY_VERTEX] is PackedVector3Array and arrays[Mesh.ARRAY_VERTEX].size() == 4 \
+		and arrays[Mesh.ARRAY_NORMAL] == PackedVector3Array([Vector3.BACK, Vector3.BACK, Vector3.BACK, Vector3.BACK]) \
+		and arrays[Mesh.ARRAY_TEX_UV] == PackedVector2Array([Vector2.ZERO, Vector2.RIGHT, Vector2.ONE, Vector2.DOWN]) \
+		and arrays[Mesh.ARRAY_INDEX] == PackedInt32Array([0, 1, 2, 0, 2, 3]) and arrays[Mesh.ARRAY_COLOR] == null
+	# The Kotlin boundary refuses bad index data before the renderer sees it.
+	if mesh.has_method("kotlin_set_invalid_index"):
+		mesh.call("kotlin_set_invalid_index", true)
+		mesh.request_update()
+		var refused := mesh.get_aabb() == AABB(Vector3(-0.5, -0.5, -0.5), Vector3.ONE)
+		mesh.call("kotlin_set_invalid_index", false)
+		mesh.request_update()
+		_check(refused and mesh.get_aabb() == revised and mesh.call("kotlin_mesh_calls") == 5,
+			"PrimitiveMesh did not recover cleanly from malformed indices")
+	mesh.set_script(null)
+	mesh.request_update()
+	var detached: bool = mesh.get_aabb() == AABB(Vector3(-0.5, -0.5, -0.5), Vector3.ONE)
+	_check(initial and updated and slots and detached, "PrimitiveMesh callback failed to build, update, or restore geometry")
+	print("MATH_META_PRIMITIVE_MESH initial=", initial, " updated=", updated, " slots=", slots, " detached=", detached)
 
 # --- 1.4 the identity witness: a declared property still reads its String beside the struct methods (shared) -------
 func _state() -> void:
