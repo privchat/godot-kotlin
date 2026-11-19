@@ -1,0 +1,51 @@
+{
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "tested_source": "1ad160ab68caa3dae3135bf2ebc1f61536db4c3f",
+  "host_checkout": "126c94adcc8d5271c6ca7b3ffe06db47c79137f1",
+  "editor_mode": "headless",
+  "compiler_backend": "default",
+  "exit_code": 0,
+  "cases": [
+    {
+      "case": "top-level-property",
+      "expected": "true",
+      "moved": "true",
+      "exact": "true",
+      "hover": "true",
+      "hover_exact": "true",
+      "unchanged": "true",
+      "passed": "true"
+    },
+    {
+      "case": "member-property",
+      "expected": "true",
+      "moved": "true",
+      "exact": "true",
+      "hover": "true",
+      "hover_exact": "true",
+      "unchanged": "true",
+      "passed": "true"
+    },
+    {
+      "case": "extension-property",
+      "expected": "true",
+      "moved": "true",
+      "exact": "true",
+      "hover": "true",
+      "hover_exact": "true",
+      "unchanged": "true",
+      "passed": "true"
+    },
+    {
+      "case": "hidden-property",
+      "expected": "false",
+      "moved": "false",
+      "exact": "false",
+      "hover": "false",
+      "hover_exact": "false",
+      "unchanged": "true",
+      "passed": "true"
+    }
+  ],
+  "script_editor_base_instantiable": false
+}
