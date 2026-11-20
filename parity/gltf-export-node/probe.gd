@@ -51,17 +51,33 @@ func _read_export(name: String) -> Dictionary:
 	root.free()
 	if binary.is_empty():
 		return {}
-	if name == "GltfExportSuccess":
-		var hash := HashingContext.new()
-		if hash.start(HashingContext.HASH_SHA256) != OK or hash.update(binary) != OK:
-			return {}
-		print("GLTF_NODE_EXPORT_GLB size=", binary.size(), " sha256=", hash.finish().hex_encode())
 	var imported := GLTFState.new()
 	var reader := GLTFDocument.new()
 	if reader.append_from_buffer(binary, "res://fixture.glb", imported) != OK:
+		return {}
+	if name == "GltfExportSuccess" and not _record_artifact(binary, imported.json):
 		return {}
 	var nodes: Array = imported.json.get("nodes", [])
 	for node: Dictionary in nodes:
 		if node.get("name") == name:
 			return node.get("extras", {})
 	return {}
+
+
+func _record_artifact(binary: PackedByteArray, data: Dictionary) -> bool:
+	# This fixture only contains JSON. A new chunk would require another comparison.
+	if binary.size() < 20 or binary.decode_u32(12) + 20 != binary.size():
+		return false
+	var raw_hash := HashingContext.new()
+	if raw_hash.start(HashingContext.HASH_SHA256) != OK or raw_hash.update(binary) != OK:
+		return false
+	var normalized := data.duplicate(true)
+	var asset: Dictionary = normalized.get("asset", {})
+	var generator := String(asset.get("generator", ""))
+	if not generator.ends_with("@" + Engine.get_version_info().hash):
+		return false
+	asset.erase("generator")
+	print("GLTF_NODE_EXPORT_GLB size=", binary.size(), " sha256=", raw_hash.finish().hex_encode(),
+		" generator=", generator)
+	print("GLTF_NODE_EXPORT_DATA sha256=", JSON.stringify(normalized, "", true, true).sha256_text())
+	return true

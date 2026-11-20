@@ -863,11 +863,15 @@ def compare_gltf_node_export(binary, project, env, dev):
                                     log, env=env, timeout=60)
         result[lang] = {"exit": code, "seconds": seconds, "trace": prefixed(output, "GLTF_NODE_EXPORT "),
                         "artifacts": prefixed(output, "GLTF_NODE_EXPORT_GLB "),
+                        "data": prefixed(output, "GLTF_NODE_EXPORT_DATA "),
                         "diagnostics": dev.engine_diagnostic_lines(output), "log": log.name}
-    artifacts = result["kotlin"]["artifacts"]
-    repeated = len(artifacts) == 4 and artifacts[0] == artifacts[2] and artifacts[1] == artifacts[3]
-    exact = repeated and artifacts[0] != artifacts[1] and artifacts == result["csharp"]["artifacts"]
-    result["passed"] = exact and all(item["exit"] == 0 and item["trace"] == [expected] and len(item["diagnostics"]) == 6
+    def repeated(values):
+        return len(values) == 4 and values[0] == values[2] and values[1] == values[3] and values[0] != values[1]
+
+    # The official .NET and Standard builds encode different asset.generator strings.
+    exact_data = result["kotlin"]["data"] == result["csharp"]["data"]
+    result["passed"] = exact_data and all(repeated(item["artifacts"]) and repeated(item["data"])
+                           and item["exit"] == 0 and item["trace"] == [expected] and len(item["diagnostics"]) == 6
                            and all(expected_error in line for line in item["diagnostics"])
                            for item in (result["csharp"], result["kotlin"]))
     return result
