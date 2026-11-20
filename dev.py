@@ -1913,6 +1913,16 @@ class WrongChildrenName : AnimationNode() {
      "    fun kotlin_wrong(): GltfNodeJson = error(\"unreachable\")\n"
      "}\n",
      "GltfNodeJson is a glTF callback argument only"),
+    ("gltf-node-export-wrong-method",
+     "class TmpGltfNodeExportWrongMethod : GLTFDocumentExtension() {\n"
+     "    fun kotlin_wrong(json: GltfNodeExport): GodotError = GodotError.OK\n"
+     "}\n",
+     "GltfNodeExport requires GLTFDocumentExtension._export_node"),
+    ("gltf-node-export-nonnullable-node",
+     "class TmpGltfNodeExportNonnullable : GLTFDocumentExtension() {\n"
+     "    fun _export_node(state: GLTFState, gltfNode: GLTFNode, json: GltfNodeExport, node: Node): GodotError = GodotError.OK\n"
+     "}\n",
+     "GltfNodeExport requires GLTFDocumentExtension._export_node"),
     ("nested-container",
      "class TmpNestedContainer : GodotScript() {\n"
      "    fun kotlin_rows(grid: Map<Double, List<Long>>): Long = 1L\n"
@@ -9707,6 +9717,22 @@ def verify_editor_source_workflow():
     print("editor-constructor-reference: passed")
 
 
+def verify_gltf_node_export():
+    output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
+                      "--script", str(ROOT / "parity/gltf-export-node/probe.gd")], "gltf-node-export", timeout=90)
+    expected = ("GLTF_NODE_EXPORT committed=true cancelled=true invalid_refused=true "
+                "gated=true unregistered=true released=true")
+    errors = engine_diagnostic_lines(output)
+    # The engine reports each deliberate non-OK _export_node result and continues the GLB export.
+    expected_error = 'Condition "err != OK" is true. Continuing.'
+    ownership = re.search(r"script counters: .*?instance_create=(\d+) .*?instance_free=(\d+)"
+                          r".*?instances_alive=0 .*?container_fail=2\b", output)
+    if (expected not in output or len(errors) != 4 or any(expected_error not in error for error in errors)
+            or ownership is None or ownership[1] != ownership[2]):
+        raise RuntimeError("glTF node export failed; see logs/development/gltf-node-export.log")
+    print("glTF node export: staged extras, refusal and extension cleanup passed")
+
+
 def verify_texture_volume():
     output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
                       "--script", str(ROOT / "parity/texture-volume/probe.gd")], "texture-volume", timeout=90)
@@ -11851,6 +11877,7 @@ def main():
         # create_trimesh_shape/surface_*_material/MeshInstance3D/ImporterMesh.from_mesh/CanvasItem draw/TextureRect.
         run_scene("mesh_texture_virtuals_probe", "mesh-texture-virtuals-probe", expected="MESH_TEXTURE_VIRTUALS_RESULT failures=0", error_lines=6)
         verify_texture_volume()
+        verify_gltf_node_export()
         # P5-345 (matrix 1.15): TextEdit's `_handle_unicode_input` through both key routes and its five actions
         # through the virtual-first public entries, SyntaxHighlighter's three virtuals through the cache, attach,
         # lines_edited_from and clear paths — answered, renamed, and compared across the GDScript/Kotlin channels.

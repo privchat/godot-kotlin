@@ -5,6 +5,7 @@ package godot.binding
 import godot.scripting.AudioStreamParameters
 import godot.scripting.AudioStreamParameters.Default
 import godot.scripting.GltfNodeJson
+import godot.scripting.GltfNodeExport
 import godot.scripting.GltfNodeJson.Value as GltfJsonValue
 import godot.gdext.*
 import godot.scripting.NodePath
@@ -1437,6 +1438,57 @@ private class GltfJsonReader {
             read(it, depth + 1)
         } ?: return null
         return GltfJsonValue.Object(GltfNodeJson(fields))
+    }
+}
+
+/** Replace the extras object in one write, after the complete detached result has been built. */
+internal fun writeGltfNodeExport(source: GDExtensionConstVariantPtr?, value: GltfNodeExport): Boolean {
+    if (value.extras.isEmpty()) return true
+    if (source == null || variantTypeOf(source) != GDEXTENSION_VARIANT_TYPE_DICTIONARY) return false
+    val previous = value.json["extras"]
+    val extras = when (previous) {
+        null -> value.extras
+        is GltfJsonValue.Object -> previous.value.fields + value.extras
+        else -> return false
+    }
+    val writer = GltfJsonWriter()
+    val replacement = writer.encodeObject(extras, 1) ?: return false
+    val copy = Gd.variantNewCopy ?: return false
+    return memScoped {
+        val existing = VariantSlot.uninitialized(this)
+        copy.invoke(existing.pointer, source)
+        try {
+            val staged = replacement.build(this) ?: return@memScoped false
+            try {
+                dictAssign(existing, "extras", staged)
+            } finally {
+                staged.destroy()
+            }
+        } finally {
+            existing.destroy()
+        }
+    }
+}
+
+private class GltfJsonWriter {
+    private var remaining = 4096
+
+    fun encodeObject(fields: Map<String, GltfJsonValue>, depth: Int): CValue.Entries? {
+        if (fields.size > remaining) return null
+        return CValue.Entries(fields.map { (key, value) -> key to (encode(value, depth + 1) ?: return null) })
+    }
+
+    private fun encode(value: GltfJsonValue, depth: Int): CValue? {
+        if (depth > MAX_CONTAINER_NESTING || remaining-- == 0) return null
+        return when (value) {
+            GltfJsonValue.Nil -> CValue.Nil
+            is GltfJsonValue.Text -> CValue.Text(value.value)
+            is GltfJsonValue.Integer -> CValue.Number(value.value)
+            is GltfJsonValue.Number -> CValue.Decimal(value.value.takeIf { it.isFinite() } ?: return null)
+            is GltfJsonValue.Flag -> CValue.Flag(value.value)
+            is GltfJsonValue.Object -> encodeObject(value.value.fields, depth)
+            is GltfJsonValue.Array -> CValue.Items(value.values.map { encode(it, depth + 1) ?: return null })
+        }
     }
 }
 

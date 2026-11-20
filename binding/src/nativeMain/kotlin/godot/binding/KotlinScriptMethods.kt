@@ -1057,6 +1057,18 @@ internal class ScriptCallFrame(
         return json
     }
 
+    fun gltfNodeExportArg(index: Int): godot.scripting.GltfNodeExport? =
+        gltfNodeJsonArg(index)?.let { godot.scripting.GltfNodeExport(it) }
+
+    fun returnGltfNodeExport(index: Int, value: godot.scripting.GltfNodeExport, result: godot.api.GodotError) {
+        if (result == godot.api.GodotError.OK && !writeGltfNodeExport(args?.get(index.toLong()), value)) {
+            KotlinScriptType.count("container_fail")
+            returnLong(godot.api.GodotError.ERR_INVALID_DATA.value)
+        } else {
+            returnLong(result.value)
+        }
+    }
+
     /** P5-193 — a declared `SceneImportOptions` parameter: a read-only deep copy of the option Dictionary ([readSceneImportOptions]). */
     fun sceneImportOptionsArg(index: Int): godot.scripting.SceneImportOptions? {
         val arguments = args ?: return null

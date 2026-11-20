@@ -6,6 +6,7 @@ import godot.api.GLTFState
 import godot.api.GLTFTexture
 import godot.api.GodotError
 import godot.scripting.GltfNodeJson
+import godot.scripting.GltfNodeExport
 import godot.scripting.GltfNodeJson.Value
 import godot.scripting.Node
 import godot.scripting.PackedStringArray
@@ -15,6 +16,7 @@ class KotlinGltfExtension : GLTFDocumentExtension() {
     private var lastNodeJson: GltfNodeJson? = null
     private var lastExtensions: GltfNodeJson? = null
     private var lastTextureJson: GltfNodeJson? = null
+    private var lastExport: GltfNodeExport? = null
 
     fun kotlin_state(): String = "script=KotlinGltfExtension"
 
@@ -70,6 +72,28 @@ class KotlinGltfExtension : GLTFDocumentExtension() {
     }
 
     fun kotlin_snapshot_marker(): String = lastNodeJson?.let(::marker).orEmpty()
+
+    fun _export_preflight(state: GLTFState, root: Node): GodotError {
+        lastExport = null
+        return if (state.instanceId != 0L && root.name.startsWith("GltfExport")) GodotError.OK else GodotError.ERR_SKIP
+    }
+
+    fun _export_node(state: GLTFState, gltfNode: GLTFNode, json: GltfNodeExport, node: Node?): GodotError {
+        if (state.instanceId == 0L || gltfNode.instanceId == 0L || node == null) return GodotError.OK
+        val name = (json.json["name"] as? Value.Text)?.value ?: return GodotError.ERR_INVALID_DATA
+        json.setExtra("kotlin_export_marker", Value.Text(name))
+        json.setExtra("kotlin_export_enabled", Value.Flag(true))
+        lastExport = json
+        if (node.name == "GltfExportInvalid") json.setExtra("bad_number", Value.Number(Double.NaN))
+        return if (node.name == "GltfExportCancelled") GodotError.ERR_SKIP else GodotError.OK
+    }
+
+    fun _export_post(state: GLTFState): GodotError {
+        // A retained snapshot has no current writeback frame.
+        lastExport?.setExtra("late_write", Value.Flag(true))
+        lastExport = null
+        return if (state.instanceId != 0L) GodotError.OK else GodotError.ERR_INVALID_PARAMETER
+    }
 
     private fun marker(json: GltfNodeJson): String? {
         val extras = (json["extras"] as? Value.Object)?.value ?: return null

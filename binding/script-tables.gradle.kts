@@ -404,6 +404,7 @@ val engineTypes = mapOf(
     // itself, which the blend tree's own `node` property already is.
     "AnimationNodeChildren" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "", "returnAnimationNodeChildren", false),
     "GltfNodeJson" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "gltfNodeJsonArg", "", false),
+    "GltfNodeExport" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "gltfNodeExportArg", "", false),
     "FileSystemMenuContext" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "fileSystemMenuContextArg", "", false),
     "Map<String, Long>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "longMapArg", "returnLongMap", true),
     "Map<String, Long?>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "nullableLongMapArg", "returnNullableLongMap", true),
@@ -750,7 +751,7 @@ fun isVarargElement(type: String): Boolean =
     type in varargElementTypes || isObjectVarargElement(type) ||
         (!type.endsWith("?") && type != "Any" && type != "AudioStreamParameters" && type != "AnimationNodeParameters" &&
             type != "AnimationNodeChildren" && type != "PrimitiveMeshArrays" &&
-            type != "GltfNodeJson" && type != "FileSystemMenuContext" && type !in scriptEngineEnums &&
+            type != "GltfNodeJson" && type != "GltfNodeExport" && type != "FileSystemMenuContext" && type !in scriptEngineEnums &&
             !isUnsignedInteger(type) && boundaryType(type) != null)
 
 val supportedVarargTypes = "any non-null boundary type except unsigned integers, generated enum value classes, and `Any`"
@@ -5991,8 +5992,8 @@ fun parseFunction(c: Cursor): MethodShape? {
             rejected = true
             null
         }
-        declaredReturn.removeSuffix("?") == "GltfNodeJson" -> {
-            c.fail("`$name` returns `$declaredReturn` — GltfNodeJson is a glTF callback argument only")
+        declaredReturn.removeSuffix("?") in setOf("GltfNodeJson", "GltfNodeExport") -> {
+            c.fail("`$name` returns `$declaredReturn` — ${declaredReturn.removeSuffix("?")} is a glTF callback argument only")
             rejected = true
             null
         }
@@ -6965,6 +6966,16 @@ fun buildScript(file: FileShape, chain: Chain, report: GeneratorReport): ParsedS
                     body.failAt(parsed.nameToken, "SyntaxHighlighting requires " +
                         "_get_line_syntax_highlighting(line: Long) on SyntaxHighlighter, or on a @Tool " +
                         "EditorSyntaxHighlighter")
+                    return null
+                }
+                if (method.arguments.any { it.type == "GltfNodeExport" } &&
+                    (chain.baseType != "GLTFDocumentExtension" || signaled || rpcAnnotation != null ||
+                        method.returnType != "godot.api.GodotError" || method.name != "_export_node" ||
+                        method.arguments.map { it.type } != listOf("GLTFState", "GLTFNode", "GltfNodeExport", "Node?") ||
+                        method.arguments.any { it.vararg || it.default != null })
+                ) {
+                    body.failAt(parsed.nameToken, "GltfNodeExport requires GLTFDocumentExtension._export_node(" +
+                        "state: GLTFState, gltfNode: GLTFNode, json: GltfNodeExport, node: Node?) returning GodotError")
                     return null
                 }
                 if (method.arguments.any { it.type == "GltfNodeJson" }) {
@@ -8195,7 +8206,9 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
         val argList = method.arguments.joinToString(", ") { if (it.vararg) "*kotlinArg_${it.name}" else "kotlinArg_${it.name}" }
         val call = "state.user.${method.name}($argList)"
         val writer = method.returnType?.let { types.getValue(it.removeSuffix("?")).writer }
-        if (writer == null) {
+        if (method.name == "_export_node" && method.arguments.getOrNull(2)?.type == "GltfNodeExport") {
+            line("    frame.returnGltfNodeExport(2, kotlinArg_${method.arguments[2].name}, $call)")
+        } else if (writer == null) {
             line("    $call")
             line("    frame.returnVoid()")
         } else if (method.name == script.stateMethod) {
