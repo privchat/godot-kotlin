@@ -175,6 +175,22 @@ class KotlinResourceLifecycle : Resource() {
         mapOf(ImageFormatLoader.LoaderFlags.CONVERT_COLORS to listOf(-2147483648, 2147483647), ImageFormatLoader.LoaderFlags.FORCE_LINEAR to listOf())
     @Export(valueRowsInspector = true) var editableFlagsNullableInt32Rows: Map<ImageFormatLoader.LoaderFlags, List<Int?>> =
         mapOf(ImageFormatLoader.LoaderFlags.CONVERT_COLORS to listOf(-2147483648, null, 2147483647), ImageFormatLoader.LoaderFlags.FORCE_LINEAR to listOf())
+    @Export(valueRowsInspector = true) var editableNamedUInt32Rows: Map<String, List<UInt>> =
+        mapOf("row" to listOf(0u, 4294967295u), "" to listOf())
+    @Export(valueRowsInspector = true) var editableNamedNullableUInt32Rows: Map<String, List<UInt?>> =
+        mapOf("row" to listOf(0u, null, 4294967295u), "" to listOf())
+    @Export(valueRowsInspector = true) var editableIndexedUInt32Rows: Map<Long, List<UInt>> =
+        mapOf(9007199254740993L to listOf(0u, 4294967295u), 0L to listOf())
+    @Export(valueRowsInspector = true) var editableIndexedNullableUInt32Rows: Map<Long, List<UInt?>> =
+        mapOf(9007199254740993L to listOf(0u, null, 4294967295u), 0L to listOf())
+    @Export(valueRowsInspector = true) var editableEnumUInt32Rows: Map<GodotError, List<UInt>> =
+        mapOf(GodotError.ERR_BUSY to listOf(0u, 4294967295u), GodotError.OK to listOf())
+    @Export(valueRowsInspector = true) var editableEnumNullableUInt32Rows: Map<GodotError, List<UInt?>> =
+        mapOf(GodotError.ERR_BUSY to listOf(0u, null, 4294967295u), GodotError.OK to listOf())
+    @Export(valueRowsInspector = true) var editableFlagsUInt32Rows: Map<ImageFormatLoader.LoaderFlags, List<UInt>> =
+        mapOf(ImageFormatLoader.LoaderFlags.CONVERT_COLORS to listOf(0u, 4294967295u), ImageFormatLoader.LoaderFlags.FORCE_LINEAR to listOf())
+    @Export(valueRowsInspector = true) var editableFlagsNullableUInt32Rows: Map<ImageFormatLoader.LoaderFlags, List<UInt?>> =
+        mapOf(ImageFormatLoader.LoaderFlags.CONVERT_COLORS to listOf(0u, null, 4294967295u), ImageFormatLoader.LoaderFlags.FORCE_LINEAR to listOf())
     @Export(valueRowsInspector = true) var editableNamedStringRowMap: Map<String, List<String>> =
         mapOf("行🎮" to listOf("é", "☃"), "" to listOf())
     @Export(valueRowsInspector = true) var editableNamedNullableStringRowMap: Map<String, List<String?>> =
@@ -330,6 +346,30 @@ class KotlinResourceLifecycle : Resource() {
         rows.mapValues { (_, row) -> row.asReversed() }
 
     fun kotlin_flags_nullable_int32_rows(rows: Map<ImageFormatLoader.LoaderFlags, List<Int?>>): Map<ImageFormatLoader.LoaderFlags, List<Int?>> =
+        rows.mapValues { (_, row) -> row.asReversed() }
+
+    fun kotlin_named_uint32_rows(rows: Map<String, List<UInt>>): Map<String, List<UInt>> =
+        rows.mapValues { (_, row) -> row.asReversed() }
+
+    fun kotlin_named_nullable_uint32_rows(rows: Map<String, List<UInt?>>): Map<String, List<UInt?>> =
+        rows.mapValues { (_, row) -> row.asReversed() }
+
+    fun kotlin_indexed_uint32_rows(rows: Map<Long, List<UInt>>): Map<Long, List<UInt>> =
+        rows.mapValues { (_, row) -> row.asReversed() }
+
+    fun kotlin_indexed_nullable_uint32_rows(rows: Map<Long, List<UInt?>>): Map<Long, List<UInt?>> =
+        rows.mapValues { (_, row) -> row.asReversed() }
+
+    fun kotlin_enum_uint32_rows(rows: Map<GodotError, List<UInt>>): Map<GodotError, List<UInt>> =
+        rows.mapValues { (_, row) -> row.asReversed() }
+
+    fun kotlin_enum_nullable_uint32_rows(rows: Map<GodotError, List<UInt?>>): Map<GodotError, List<UInt?>> =
+        rows.mapValues { (_, row) -> row.asReversed() }
+
+    fun kotlin_flags_uint32_rows(rows: Map<ImageFormatLoader.LoaderFlags, List<UInt>>): Map<ImageFormatLoader.LoaderFlags, List<UInt>> =
+        rows.mapValues { (_, row) -> row.asReversed() }
+
+    fun kotlin_flags_nullable_uint32_rows(rows: Map<ImageFormatLoader.LoaderFlags, List<UInt?>>): Map<ImageFormatLoader.LoaderFlags, List<UInt?>> =
         rows.mapValues { (_, row) -> row.asReversed() }
 
     fun kotlin_named_string_row_map(rows: Map<String, List<String>>): Map<String, List<String>> =

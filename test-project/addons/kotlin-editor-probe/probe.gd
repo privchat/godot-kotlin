@@ -2945,12 +2945,15 @@ func _verify_boolean_row_map_inspector(nullable_cells: bool) -> void:
 	_check(mounted and metadata and stock_hidden and exact and refused and undo and redo and cleared and bounded and persisted and cleaned,
 		"Boolean row-map Inspector edit, refusal, bounds, undo/redo, persistence or cleanup failed")
 
-func _verify_int32_row_map_inspector() -> void:
+func _verify_int32_row_map_inspector(unsigned_cells: bool = false) -> void:
+	var type_name := "UInt32" if unsigned_cells else "Int32"
+	var minimum := 0 if unsigned_cells else -2147483648
+	var maximum := 4294967295 if unsigned_cells else 2147483647
 	var resource := Resource.new()
 	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
 	EditorInterface.inspect_object(resource)
-	await _until(func(): return (_inspector_property("editableNamedInt32Rows") != null
-		and _inspector_property("editableFlagsNullableInt32Rows") != null))
+	await _until(func(): return (_inspector_property("editableNamed" + type_name + "Rows") != null
+		and _inspector_property("editableFlagsNullable" + type_name + "Rows") != null))
 	var controls: Array[int] = []
 	var exact := true
 	var refused := true
@@ -2960,9 +2963,9 @@ func _verify_int32_row_map_inspector() -> void:
 	for kind in ["Named", "Indexed", "Enum", "Flags"]:
 		for nullable in [false, true]:
 			var integer_keys: bool = kind != "Named"
-			var name: String = "editable" + kind + ("Nullable" if nullable else "") + "Int32Rows"
+			var name: String = "editable" + kind + ("Nullable" if nullable else "") + type_name + "Rows"
 			var widget := _inspector_property(name)
-			var control := ("" if nullable else "NonNull") + "Int32" + ("KeyRowMap" if integer_keys else "StringRowMap")
+			var control := ("" if nullable else "NonNull") + type_name + ("KeyRowMap" if integer_keys else "StringRowMap")
 			var field := widget.find_child("KotlinExactInt64" + control, true, false) as TextEdit if widget else null
 			var apply := widget.find_child("KotlinApplyExactInt64" + control, true, false) as Button if widget else null
 			if field == null or apply == null:
@@ -2974,15 +2977,15 @@ func _verify_int32_row_map_inspector() -> void:
 			var other: Variant = 9007199254740992 if integer_keys else "empty"
 			var key_text: String = str(key) if integer_keys else JSON.stringify(key)
 			var other_text: String = str(other) if integer_keys else JSON.stringify(other)
-			var bad_cases := ["2147483648", "-2147483649", "1.0"]
+			var bad_cases := [str(maximum + 1), str(minimum - 1), "1.0"]
 			if not nullable:
 				bad_cases.append("null")
 			for invalid in bad_cases:
 				field.text = key_text + ": [123]\n" + other_text + ": [" + invalid + "]"
 				apply.pressed.emit()
 				refused = refused and resource.get(name) == initial
-			var cells := [-2147483648, null, 2147483647] if nullable else [-2147483648, 2147483647]
-			field.text = key_text + (": [-2147483648, null, 2147483647]" if nullable else ": [-2147483648, 2147483647]") 				+ "\n" + other_text + ": []"
+			var cells := [minimum, null, maximum] if nullable else [minimum, maximum]
+			field.text = key_text + (": [%d, null, %d]" % [minimum, maximum] if nullable else ": [%d, %d]" % [minimum, maximum]) 				+ "\n" + other_text + ": []"
 			apply.pressed.emit()
 			var expected := {key: cells, other: []}
 			var written: Variant = resource.get(name)
@@ -3004,9 +3007,9 @@ func _verify_int32_row_map_inspector() -> void:
 	EditorInterface.inspect_object(null)
 	await _frames(4)
 	var cleaned := controls.size() == 8 and controls.all(func(id): return not is_instance_id_valid(id))
-	print("EDITOR_INT32_ROWS exact=", exact, " refused=", refused, " undo_redo=", undo_redo,
+	print("EDITOR_UINT32_ROWS exact=" if unsigned_cells else "EDITOR_INT32_ROWS exact=", exact, " refused=", refused, " undo_redo=", undo_redo,
 		" cleared=", cleared, " cleaned=", cleaned)
-	_check(exact and refused and undo_redo and cleared and cleaned, "Int32 Inspector rows lost width, edits or lifecycle")
+	_check(exact and refused and undo_redo and cleared and cleaned, type_name + " Inspector rows lost width, edits or lifecycle")
 
 func _verify_string_row_map_inspector() -> void:
 	var resource := Resource.new()
@@ -3185,6 +3188,7 @@ func _verify() -> void:
 		await _verify_boolean_row_map_inspector(false)
 		await _verify_string_row_map_inspector()
 		await _verify_int32_row_map_inspector()
+		await _verify_int32_row_map_inspector(true)
 		_verify_container_literal_defaults()
 		var probe = KotlinScript.new()
 		var state: String = probe.probe_state()

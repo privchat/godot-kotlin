@@ -6,6 +6,9 @@ func _initialize() -> void:
 func _probe() -> void:
 	var resource := Resource.new()
 	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
+	var unsigned_cells := OS.get_cmdline_user_args().has("uint32")
+	var minimum := 0 if unsigned_cells else -2147483648
+	var maximum := 4294967295 if unsigned_cells else 2147483647
 	var cases := [
 		[&"editableNamedInt32Rows", &"kotlin_named_int32_rows", false, false],
 		[&"editableNamedNullableInt32Rows", &"kotlin_named_nullable_int32_rows", false, true],
@@ -22,13 +25,13 @@ func _probe() -> void:
 	var bounded := true
 	var staged := {}
 	for fixture in cases:
-		var name: StringName = fixture[0]
-		var method: StringName = fixture[1]
+		var name: StringName = StringName(str(fixture[0]).replace("Int32Rows", "UInt32Rows")) if unsigned_cells else fixture[0]
+		var method: StringName = StringName(str(fixture[1]).replace("int32_rows", "uint32_rows")) if unsigned_cells else fixture[1]
 		var integer_keys: bool = fixture[2]
 		var nullable: bool = fixture[3]
 		var main: Variant = 9007199254740993 if integer_keys else "雪🎮"
 		var other: Variant = 9007199254740992 if integer_keys else "other"
-		var rows := [-2147483648, null, 2147483647] if nullable else [-2147483648, 2147483647]
+		var rows := [minimum, null, maximum] if nullable else [minimum, maximum]
 		var reversed := rows.duplicate()
 		reversed.reverse()
 		var source := {main: rows, other: []}
@@ -44,13 +47,13 @@ func _probe() -> void:
 		resource.set(name, source)
 		rows[0] = 11
 		output[main][0] = 22
-		detached = detached and resource.get(name) == expected and rows[rows.size() - 1] == 2147483647
+		detached = detached and resource.get(name) == expected and rows[rows.size() - 1] == maximum
 		var at_limit := []
 		at_limit.resize(256)
-		at_limit.fill(2147483647)
+		at_limit.fill(maximum)
 		var boundary: Variant = resource.call(method, {main: at_limit})
 		bounded = bounded and boundary is Dictionary and boundary[main] == at_limit
-		for invalid in [2147483648, -2147483649, 1.0]:
+		for invalid in [maximum + 1, minimum - 1, 1.0]:
 			var bad := {main: [23], other: [invalid]}
 			refused = resource.callv(method, [bad]) == null and refused
 			resource.set(name, bad)
@@ -59,7 +62,7 @@ func _probe() -> void:
 			resource.set(name, {main: [23], other: [null]})
 			refused = refused and resource.get(name) == expected
 		staged[name] = [expected, key_type]
-	var filename := "user://int32-row-maps-%d.tres" % OS.get_process_id()
+	var filename := "user://%s-row-maps-%d.tres" % ["uint32" if unsigned_cells else "int32", OS.get_process_id()]
 	var saved := ResourceSaver.save(resource, filename) == OK
 	var loaded := ResourceLoader.load(filename, "", ResourceLoader.CACHE_MODE_IGNORE) if saved else null
 	var persisted := loaded != null and staged.size() == cases.size()
@@ -77,6 +80,6 @@ func _probe() -> void:
 	loaded = null
 	var cleaned := (saved and DirAccess.remove_absolute(filename) == OK and weak.get_ref() == null
 		and loaded_weak.get_ref() == null)
-	print("INT32_ROWS exact=", exact, " detached=", detached, " bounds=", bounded, " refused=", refused,
+	print("UINT32_ROWS exact=" if unsigned_cells else "INT32_ROWS exact=", exact, " detached=", detached, " bounds=", bounded, " refused=", refused,
 		" persisted=", persisted, " cleared=", cleared, " cleaned=", cleaned)
 	quit(0 if exact and detached and bounded and refused and persisted and cleared and cleaned else 1)

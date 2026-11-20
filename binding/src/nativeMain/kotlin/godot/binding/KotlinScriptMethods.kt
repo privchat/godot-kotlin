@@ -1221,6 +1221,18 @@ internal class ScriptCallFrame(
         return rows
     }
 
+    fun uintRowMapArg(index: Int): Map<String, List<UInt>>? =
+        readUIntRowMap(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY))
+
+    fun nullableUIntRowMapArg(index: Int): Map<String, List<UInt?>>? =
+        readNullableUIntRowMap(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY))
+
+    fun intKeyUIntRowMapArg(index: Int): Map<Long, List<UInt>>? =
+        readIntKeyUIntRowMap(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY))
+
+    fun intKeyNullableUIntRowMapArg(index: Int): Map<Long, List<UInt?>>? =
+        readIntKeyNullableUIntRowMap(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY))
+
     fun intRowMapArg(index: Int): Map<String, List<Int>>? =
         readIntRowMap(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY))
 
@@ -2056,6 +2068,18 @@ internal class ScriptCallFrame(
     fun returnNullableStringRows(value: List<List<String?>>) = returnContainer { buildNullableStringRows(this, value) }
 
     fun returnNullableBooleanRows(value: List<List<Boolean?>>) = returnContainer { buildNullableBooleanRows(this, value) }
+
+    fun returnUIntRowMap(value: Map<String, List<UInt>>) =
+        returnContainer { buildUIntRowMap(this, value) }
+
+    fun returnNullableUIntRowMap(value: Map<String, List<UInt?>>) =
+        returnContainer { buildNullableUIntRowMap(this, value) }
+
+    fun returnIntKeyUIntRowMap(value: Map<Long, List<UInt>>) =
+        returnContainer { buildIntKeyUIntRowMap(this, value) }
+
+    fun returnIntKeyNullableUIntRowMap(value: Map<Long, List<UInt?>>) =
+        returnContainer { buildIntKeyNullableUIntRowMap(this, value) }
 
     fun returnIntRowMap(value: Map<String, List<Int>>) =
         returnContainer { buildIntRowMap(this, value) }

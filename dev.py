@@ -1943,6 +1943,11 @@ class WrongChildrenName : AnimationNode() {
      "    @Export(exactInt64Inspector = true) var groups: Map<Long, Map<Long, Long?>> = mapOf(\"wrong\" to mapOf(2L to null))\n"
      "}\n",
      "must be an integer literal"),
+    ("uint32-row-map-out-of-range-default",
+     "class TmpUInt32RowMapOutOfRangeDefault : GodotScript() {\n"
+     "    @Export(valueRowsInspector = true) var rows: Map<Long, List<UInt>> = mapOf(1L to listOf(4294967296u))\n"
+     "}\n",
+     "must be UInt literal in range"),
     ("int32-row-map-out-of-range-default",
      "class TmpInt32RowMapOutOfRangeDefault : GodotScript() {\n"
      "    @Export(valueRowsInspector = true) var rows: Map<Long, List<Int>> = mapOf(1L to listOf(2147483648))\n"
@@ -9807,16 +9812,18 @@ def verify_editor_source_workflow():
     print("editor-constructor-reference: passed")
 
 
-def verify_int32_row_maps():
+def verify_int32_row_maps(unsigned_cells=False):
+    mode = "uint32" if unsigned_cells else "int32"
+    args = ["--", mode] if unsigned_cells else []
     output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
-                      "--script", str(ROOT / "parity/int32-row-maps/probe.gd")], "int32-row-maps", timeout=60)
-    expected = ("INT32_ROWS exact=true detached=true bounds=true refused=true persisted=true "
+                      "--script", str(ROOT / "parity/int32-row-maps/probe.gd"), *args], f"{mode}-row-maps", timeout=60)
+    expected = (f"{mode.upper()}_ROWS exact=true detached=true bounds=true refused=true persisted=true "
                 "cleared=true cleaned=true")
     diagnostics = engine_diagnostic_lines(output)
     if (expected not in output or len(diagnostics) != 24
             or any("Cannot convert argument 1 from Dictionary to Dictionary" not in line for line in diagnostics)):
-        raise RuntimeError("Int32 row maps failed; see logs/development/int32-row-maps.log")
-    print("Int32 row maps: exact cells and keys, typed storage, atomic overflow rejection and release passed")
+        raise RuntimeError(f"{mode} row maps failed; see logs/development/{mode}-row-maps.log")
+    print(f"{mode} row maps: exact cells and keys, typed storage, atomic overflow rejection and release passed")
 
 
 ASTAR3D_WORKFLOW = ("ASTAR3D_WORKFLOW stock=true custom=true callbacks=true filtered=true refused=true "
@@ -12045,6 +12052,7 @@ def main():
         verify_gltf_image_decoder()
         verify_astar3d()
         verify_int32_row_maps()
+        verify_int32_row_maps(unsigned_cells=True)
         verify_nested_int64_map()
         verify_nested_int64_map_inspector()
         verify_nested_int64_map_storage()

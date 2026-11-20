@@ -82,4 +82,7 @@ class ContainerMetaStore : Node2D() {
 
     fun kotlin_enum_key_int32_rows(rows: Map<GodotError, List<Int>>): Map<GodotError, List<Int>> =
         rows.mapValues { (_, row) -> row.asReversed() }
+
+    fun kotlin_enum_key_uint32_rows(rows: Map<GodotError, List<UInt>>): Map<GodotError, List<UInt>> =
+        rows.mapValues { (_, row) -> row.asReversed() }
 }

@@ -444,6 +444,10 @@ internal fun updatePlaceholder(placeholder: GDExtensionScriptInstancePtr, proper
                     is IntRowMapValue,
                     is NullableIntRowMapValue,
                     is IntKeyIntRowMapValue,
+                    is UIntRowMapValue,
+                    is NullableUIntRowMapValue,
+                    is IntKeyUIntRowMapValue,
+                    is IntKeyNullableUIntRowMapValue,
                     is IntKeyNullableIntRowMapValue,
                     is StringRowMapValue, is NullableStringRowMapValue,
                     is IntKeyStringRowMapValue, is IntKeyNullableStringRowMapValue,
@@ -1173,6 +1177,24 @@ private fun validIntRowMapKeys(keys: Set<String>): Boolean {
     return false
 }
 
+private fun uintRowValue(row: List<UInt>): CValue.Items =
+    CValue.Items(row.map { CValue.Number(it.toLong()) }, elementBuiltin = GDEXTENSION_VARIANT_TYPE_INT.toLong())
+
+private fun nullableUIntRowValue(row: List<UInt?>): CValue.Items =
+    CValue.Items(row.map { cell -> cell?.let { CValue.Number(it.toLong()) } ?: CValue.Nil })
+
+internal fun buildUIntRowMap(mem: MemScope, rows: Map<String, List<UInt>>): VariantSlot? =
+    if (validIntRowMapKeys(rows.keys)) buildStringKeyRowMap(mem, rows, ::uintRowValue) else null
+
+internal fun buildNullableUIntRowMap(mem: MemScope, rows: Map<String, List<UInt?>>): VariantSlot? =
+    if (validIntRowMapKeys(rows.keys)) buildStringKeyRowMap(mem, rows, ::nullableUIntRowValue) else null
+
+internal fun buildIntKeyUIntRowMap(mem: MemScope, rows: Map<Long, List<UInt>>): VariantSlot? =
+    buildIntKeyRowMap(mem, rows, ::uintRowValue)
+
+internal fun buildIntKeyNullableUIntRowMap(mem: MemScope, rows: Map<Long, List<UInt?>>): VariantSlot? =
+    buildIntKeyRowMap(mem, rows, ::nullableUIntRowValue)
+
 internal fun buildIntRowMap(mem: MemScope, rows: Map<String, List<Int>>): VariantSlot? =
     if (validIntRowMapKeys(rows.keys)) buildStringKeyRowMap(mem, rows, ::intRowValue) else null
 
@@ -1302,6 +1324,34 @@ private fun readNullableBooleanRow(row: GDExtensionConstVariantPtr): List<Boolea
     } ?: return null
     return ContainerRules.nullableBooleans(cells)
 }
+
+private fun readUInt32Cell(cell: GDExtensionConstVariantPtr): UInt? {
+    if (variantTypeOf(cell) != GDEXTENSION_VARIANT_TYPE_INT) return null
+    val number = variantReadInt(cell) ?: return null
+    return if (number in 0L..UInt.MAX_VALUE.toLong()) number.toUInt() else null
+}
+
+private fun readUIntRow(row: GDExtensionConstVariantPtr): List<UInt>? = readBoundedRowArray(row, ::readUInt32Cell)
+
+private fun readNullableUIntRow(row: GDExtensionConstVariantPtr): List<UInt?>? {
+    val cells = readBoundedRowArray(row) { cell ->
+        if (variantTypeOf(cell) == GDEXTENSION_VARIANT_TYPE_NIL) CValue.Nil
+        else readUInt32Cell(cell)?.let { CValue.Number(it.toLong()) }
+    } ?: return null
+    return cells.map { (it as? CValue.Number)?.value?.toUInt() }
+}
+
+internal fun readUIntRowMap(self: GDExtensionConstVariantPtr?): Map<String, List<UInt>>? =
+    readExactStringKeyRowMap(self, ::readUIntRow)
+
+internal fun readNullableUIntRowMap(self: GDExtensionConstVariantPtr?): Map<String, List<UInt?>>? =
+    readExactStringKeyRowMap(self, ::readNullableUIntRow)
+
+internal fun readIntKeyUIntRowMap(self: GDExtensionConstVariantPtr?): Map<Long, List<UInt>>? =
+    readIntKeyRowMap(self, ::readUIntRow)
+
+internal fun readIntKeyNullableUIntRowMap(self: GDExtensionConstVariantPtr?): Map<Long, List<UInt?>>? =
+    readIntKeyRowMap(self, ::readNullableUIntRow)
 
 private fun readInt32Cell(cell: GDExtensionConstVariantPtr): Int? {
     if (variantTypeOf(cell) != GDEXTENSION_VARIANT_TYPE_INT) return null
