@@ -11,6 +11,8 @@
 // honored (silent query APIs, no failed-load print). `_load` hands back a Resource the engine adopts as Ref<Resource>.
 package test.project
 
+import godot.api.FileAccess
+import godot.api.GodotError
 import godot.api.ResourceFormatLoader
 import godot.api.asResource
 import godot.scripting.Godot
@@ -29,6 +31,7 @@ class KotlinResourceLoader : ResourceFormatLoader() {
     var recognizedExtensionsCalls = 0L
     var dependenciesCalls = 0L
     private val resourceScriptClassCalls = AtomicLong(0L)
+    private var dependencyRenames = 0L
     var resourceUidCalls = 0L
     var loadCalls = 0L
     var lastAddTypes = false
@@ -89,19 +92,39 @@ class KotlinResourceLoader : ResourceFormatLoader() {
     fun _get_resource_uid(path: String): Long {
         resourceUidCalls++
         return if (accept && path.endsWith(".kres") &&
-            path != "res://kotlin_resource_script_class_probe.kres" && path != "res://profile_class_witness.kres"
+            path != "res://kotlin_resource_script_class_probe.kres" &&
+            path != "res://profile_class_witness.kres" && path != "res://dependency_owner.kres"
         ) 424242L else -1L
     }
 
     fun _get_dependencies(path: String, addTypes: Boolean): PackedStringArray {
         dependenciesCalls++
         lastAddTypes = addTypes
+        if (accept && path == "res://dependency_owner.kres") {
+            val dependency = FileAccess.getFileAsString(path)
+            return PackedStringArray(if (dependency.isEmpty()) emptyList() else listOf(dependency))
+        }
         return if (accept && path.endsWith(".kres")) {
             PackedStringArray(listOf("res://dep_a.kres", "res://dep_b.kres"))
         } else {
             PackedStringArray(listOf())
         }
     }
+
+    fun _rename_dependencies(path: String, remaps: Map<String, String>): GodotError {
+        if (!accept || path != "res://dependency_owner.kres") return GodotError.ERR_UNAVAILABLE
+        val before = FileAccess.getFileAsString(path)
+        val after = remaps[before] ?: return GodotError.OK
+        val file = FileAccess.open(this, path, FileAccess.ModeFlags.WRITE) ?: return GodotError.ERR_CANT_OPEN
+        val saved = file.storeString(after)
+        file.close()
+        file.release()
+        if (!saved) return GodotError.ERR_FILE_CANT_WRITE
+        dependencyRenames += 1
+        return GodotError.OK
+    }
+
+    fun kotlin_dependency_renames(): Long = dependencyRenames
 
     fun _load(path: String, originalPath: String, useSubThreads: Boolean, cacheMode: Int): Any? {
         loadCalls++

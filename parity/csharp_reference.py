@@ -797,6 +797,21 @@ def compare_editor_postimport(binary, project, env, dev):
     return result
 
 
+def compare_dependency_rename(binary, project, env, dev):
+    """Move a real resource through the FileSystem dock and verify the dependent file."""
+    scripts = {"csharp": "DependencyRenameLoader.cs", "kotlin": "kotlin_resource_loader.kt"}
+    result = run_editor_asset_workflow(binary, project, env, dev, "dependencyrename", scripts,
+                                       lambda _project: None)
+    record_editor_artifacts(result, "dependencyrename", "dependency_owner.kres")
+    expected = ["CSHARP_DEPENDENCYRENAME first=true second=true unregistered=true released=true"]
+    digest = hashlib.sha256(b"res://dependency_third.tres").hexdigest()
+    result["passed"] = result.get("kotlin", {}).get("cleanup") == EXPECTED_KOTLIN_CLEANUP and all(
+        item.get("exit") == 0 and not item["diagnostics"] and item["trace"] == expected
+        and len(item["artifacts"]) == 1 and item["artifacts"][0]["sha256"] == digest
+        for item in (result.get("csharp", {}), result.get("kotlin", {})))
+    return result
+
+
 def compare_editor_resource_picker(binary, project, env, dev):
     """Exercise two native resource picker lifecycles through the same menu driver."""
     scripts = {"csharp": "ResourcePickerReference.cs", "kotlin": "kotlin_resource_picker_probe.kt"}
@@ -1166,6 +1181,9 @@ def main():
     postimport_report = compare_editor_postimport(binary, project, env, dev)
     report["editor_scene_postimport"] = postimport_report
     print(f"editor_scene_postimport: {'passed' if postimport_report['passed'] else 'FAILED'}")
+    dependency_report = compare_dependency_rename(binary, project, env, dev)
+    report["editor_dependency_rename"] = dependency_report
+    print(f"editor_dependency_rename: {'passed' if dependency_report['passed'] else 'FAILED'}")
     picker_report = compare_editor_resource_picker(binary, project, env, dev)
     report["editor_resource_picker"] = picker_report
     print(f"editor_resource_picker: {'passed' if picker_report['passed'] else 'FAILED'}")
@@ -1190,7 +1208,7 @@ def main():
     editor_report = compare_editor_warnings(binary, project, env, dev)
     report["editor_configuration_warning"] = editor_report
     print(f"editor_configuration_warning: {'passed' if editor_report['passed'] else 'FAILED'}")
-    report["passed"] = picker_report["passed"] and volume_report["passed"] and profile_report["passed"] and caption_report["passed"] and size_flags_report["passed"] and converter_report["passed"] and translation_report["passed"] and postimport_report["passed"] and editor_report["passed"] and mixed_report["passed"] and importer_report["passed"] and all(p["csharp_passed"] and p["kotlin_passed"] and p["comparison_passed"] for p in probes) and \
+    report["passed"] = dependency_report["passed"] and picker_report["passed"] and volume_report["passed"] and profile_report["passed"] and caption_report["passed"] and size_flags_report["passed"] and converter_report["passed"] and translation_report["passed"] and postimport_report["passed"] and editor_report["passed"] and mixed_report["passed"] and importer_report["passed"] and all(p["csharp_passed"] and p["kotlin_passed"] and p["comparison_passed"] for p in probes) and \
         all(s["exit"] == 0 for s in steps)
     save_report(report)
     for p in probes:
