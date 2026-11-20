@@ -569,7 +569,9 @@ def main():
                 ("supported", f"package {PACKAGE}\nprivate infix fun Int.`with fun offset`(right: Int) = right\n"
                               "fun complex() = 1 `with fun offset` 2\n", True),
                 ("unsupported_name", f"package {PACKAGE}\nfun `oneWord`() = 1\n", False),
-                ("unsupported_directive", f"package {PACKAGE}\nimport test.other.`with offset`\n", False)):
+                ("unsupported_directive", f"package {PACKAGE}\nimport test.other.`with offset`\n", False),
+                ("directive_after_separator", f"package {PACKAGE}; import test.other.`with offset`\n", False),
+                ("wrapped_directive", f"package {PACKAGE}\nimport test.other.\n    `with offset`\n", False)):
             quote_source.write_text(extra)
             selected, complete, scope, _ = jump(project, scratch / f"quoted-{label}", text, CARET_NAME)
             check("quoted_index_scope", f"{label}_scope", scope is proven, scope)

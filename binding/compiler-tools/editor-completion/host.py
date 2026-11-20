@@ -51,7 +51,10 @@ INDEX_IDENTIFIER = re.compile(r"(?:" + INDEX_QUOTED_NAME + "|" + IDENTIFIER.patt
 INDEX_QUALIFIED_REFERENCE = re.compile(
     r"(?<![\w.`])" + INDEX_IDENTIFIER.pattern + r"(?:\s*\.\s*" + INDEX_IDENTIFIER.pattern + r")+"
 )
-INDEX_QUOTED_DIRECTIVE = re.compile(r"(?m)^[ \t]*(?:package|import)\b[^`\r\n]*`")
+INDEX_QUOTED_DIRECTIVE = re.compile(
+    r"(?m)(?:^|;)[ \t]*(?:package|import)\b(?:[^`\r\n]*|\s+(?:"
+    + IDENTIFIER.pattern + r"\s*\.\s*)*(?:" + IDENTIFIER.pattern + r"\s+as\s+)?)`"
+)
 QUALIFIED_SEPARATOR = re.compile(r"\s*\.\s*")
 PACKAGE_OR_IMPORT = re.compile(r"(?m)^[ \t]*(?:package|import)[ \t]+[\w.]+\*?")
 # The `fun` branch only delimits a declaration head so classifier scanning is unchanged; its captured name
