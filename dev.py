@@ -9760,7 +9760,8 @@ def verify_editor_source_workflow():
 
 
 def verify_nested_int64_map_inspector():
-    env = editor_environment({"GODOT_KOTLIN_EDITOR_PROBE": "knestedint64inspector"})
+    env = editor_environment()
+    env["GODOT_KOTLIN_EDITOR_PROBE"] = "knestedint64inspector"
     output = execute([str(ENGINE), "--headless", "--editor", "--path", str(PROJECT)],
                      "editor-nested-int64-map", env=env, timeout=95)
     expected = ("EDITOR_NESTED_INT64_MAP defaults=true storage=true mounted=true exact=true detached=true "
@@ -9768,6 +9769,16 @@ def verify_nested_int64_map_inspector():
     if expected not in output or engine_diagnostic_lines(output):
         raise RuntimeError("Nested Int64 Inspector failed; see logs/development/editor-nested-int64-map.log")
     print("Nested Int64 Inspector: exact editing, undo, serialization and control cleanup passed")
+
+
+def verify_nested_int64_map_storage():
+    output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
+                      "--script", str(ROOT / "parity/nested-int64-map/storage.gd")], "nested-int64-storage", timeout=60)
+    expected = ("NESTED_INT64_STORAGE defaults=true exact=true refused=true detached=true "
+                "persisted=true cleared=true cleaned=true")
+    if expected not in output or engine_diagnostic_lines(output):
+        raise RuntimeError("Nested Int64 property failed; see logs/development/nested-int64-storage.log")
+    print("Nested Int64 storage: native setter validation, persistence and release passed")
 
 
 def verify_nested_int64_map():
@@ -11945,6 +11956,7 @@ def main():
         verify_gltf_node_export()
         verify_nested_int64_map()
         verify_nested_int64_map_inspector()
+        verify_nested_int64_map_storage()
         # P5-345 (matrix 1.15): TextEdit's `_handle_unicode_input` through both key routes and its five actions
         # through the virtual-first public entries, SyntaxHighlighter's three virtuals through the cache, attach,
         # lines_edited_from and clear paths — answered, renamed, and compared across the GDScript/Kotlin channels.

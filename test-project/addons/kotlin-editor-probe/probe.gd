@@ -1691,8 +1691,6 @@ func _verify_nested_int64_map_inspector() -> void:
 		apply.pressed.emit()
 		_check(resource.get(name) == initial, "bad nested integer edit changed the previous value")
 	var refused := failures == 0
-	resource.set(name, {"fixed": {1: 2}, "bad": {-1: 1.25}})
-	refused = refused and resource.get(name) == initial
 
 	var group := "名字:🎮"
 	var expected := {group: {adjacent - 1: minimum, adjacent: maximum, -1: null}, "empty": {}}
@@ -1709,8 +1707,7 @@ func _verify_nested_int64_map_inspector() -> void:
 		undone = resource.get(name) == initial
 		undo_redo.redo()
 		redone = resource.get(name) == expected
-	if exact:
-		written[group][adjacent] = 5
+	field.text = '"draft": {1: 4}'
 	var detached: bool = resource.get(name) == expected
 
 	var file := "user://kotlin-nested-int64-map-%d.tres" % OS.get_process_id()
