@@ -28,6 +28,13 @@ MEMBER = re.compile(r"^GODOT_K2_MEMBER ([145]) ([^\s]+) (-|buffer\.kt|overlay-[0
 LOOKUP = re.compile(r"[0-9]{1,6}:[0-9]{1,6}")
 CALLABLE_REFERENCE_MARKER = "__godot_kotlin_editor_reference_42"
 CALLABLE_REFERENCE_CANDIDATES = 4
+# Match the script compilation in binding/build.gradle.kts. A complete candidate
+# probe includes deployed interop scripts that rely on those module-wide opt-ins.
+CALLABLE_REFERENCE_NATIVE_OPT_INS = (
+    "-opt-in=kotlinx.cinterop.ExperimentalForeignApi",
+    "-opt-in=kotlinx.cinterop.UnsafeNumber",
+    "-opt-in=kotlin.experimental.ExperimentalNativeApi",
+)
 LOOKUP_PACKAGE = re.compile(r"(?<![\w.`])([^\W\d]\w*(?:\.[^\W\d]\w*)*)\.\s*\Z")
 PACKAGE = re.compile(r"(?m)^\s*package\s+([\w.]+)")
 IMPORT = re.compile(r"(?m)^\s*import\s+([\w.]+\*?)")
@@ -970,7 +977,8 @@ def reference_completions(source_text, sources, output, env, prefix, complete_sc
         buffer.write_text(before + name + after, encoding="utf-8")
         stop = offset + len(name.encode("utf-16-le")) // 2
         probe_env = dict(env, GODOT_KOTLIN_COMPLETION_LOOKUP=f"{offset}:{stop}")
-        code, stdout = compile_sources([buffer, *sources[1:]], work / "answer", probe_env)
+        code, stdout = compile_sources([buffer, *sources[1:]], work / "answer",
+                                       probe_env, CALLABLE_REFERENCE_NATIVE_OPT_INS)
         if code not in (0, 1):
             return None
         matches = {row for row in MEMBER.findall(stdout) if row[0] in ("1", "4") and row[1] == name}
@@ -1020,10 +1028,10 @@ def infer(sources, output, env, overlay_count, complete_scope, coverage, attachm
     # editor buffers only, and accept the IR coordinates if FIR selects the same signature.
     deadline = time.monotonic() + (23 if env.get("GODOT_KOTLIN_COMPLETION_LARGE_INDEX") == "1" else 15)
 
-    def compile_sources(inputs, destination=output, process_env=env):
+    def compile_sources(inputs, destination=output, process_env=env, options=()):
         return run_cancellable([compiler, "-produce", "library", "-module-name", "godot_editor_probe",
                                 "-library", klib, "-library", interop, "-friend-modules", klib,
-                                f"-Xplugin={plugin}", *libraries, *inputs, "-o", destination],
+                                f"-Xplugin={plugin}", *options, *libraries, *inputs, "-o", destination],
                                process_env, source, deadline)
 
     if not env.get("GODOT_KOTLIN_COMPLETION_LOOKUP"):
