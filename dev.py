@@ -7523,6 +7523,22 @@ def verify_debugger_break(log_name="debugger-break"):
         ["b", "bm", "bmngdsc", "bmngdscv", "a", "ax", "axyg", "axygrpsb", "axygrpsbm",
          "axygrpsbmngdsc", "axygrpsbmngdscv"])
 
+    nested_if_start = next(i for i, line in enumerate(source) if "fun kotlin_unbraced_negation(" in line)
+    nested_if_leaves = [
+        next(i + 1 for i in range(nested_if_start, len(source)) if f'!continuationDecision("{tag}",' in source[i])
+        for tag in "abcdt"
+    ]
+    nested_if_line = next(i + 1 for i in range(nested_if_start, len(source))
+                          if source[i].strip() == 'if (continuationBoolean("i", inner))')
+    nested_else_line = next(i + 1 for i in range(nested_if_start, len(source))
+                            if source[i].strip() == "else")
+    a, b, c, d, t = nested_if_leaves
+    verify_continuation_stops(
+        "unbraced-nested-if", "kotlin_unbraced_negation",
+        (*nested_if_leaves, nested_if_line, nested_else_line),
+        (c, d, t, nested_if_line, b, d, t, nested_if_line, a, d, t),
+        ["o", "oc!w", "oc!wd!w", "o", "oi", "oib!w", "oib!wd!w", "o", "oi", "oia!w", "oia!wd!w"])
+
     loops_start = next(i for i, line in enumerate(source) if "fun kotlin_unbraced_loops(" in line)
     a, b, c = [next(i + 1 for i in range(loops_start, len(source)) if f'continuationPart("{tag}",' in source[i])
                for tag in "abc"]

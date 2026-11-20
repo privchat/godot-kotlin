@@ -1569,6 +1569,11 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var owner = explicitBranch ? site(expression.getStartOffset()) : null;
             for (IrBranch branch : branches) {
                 var value = branch.getResult();
+                var nested = owner == null ? null : unbracedIfSite(value, owner.line());
+                if (nested != null) {
+                    branch.setResult(instrument(value, nested));
+                    continue;
+                }
                 var site = expressionSite(value);
                 if (site == null) continue;
                 if (site.prefix().equals("?:") ||
@@ -1576,6 +1581,21 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     branch.setResult(instrument(value, site));
             }
             return expression;
+        }
+
+        private Site unbracedIfSite(IrExpression value, int ownerLine) {
+            if (!(value instanceof IrWhen nested) || nested.getOrigin() != IrStatementOrigin.Companion.getIF())
+                return null;
+            var location = site(nested.getStartOffset());
+            if (location == null || location.line() <= ownerLine ||
+                !startsSplitOperand(splitOperators.leadingTokens(), location)) return null;
+            var text = lines.get(location.line());
+            int column = entry.getColumnNumber(location.offset());
+            if (text.contains("godot.binding.ScriptBreaks.line(") || !text.startsWith("if", column) ||
+                column + 2 < text.length() && Character.isJavaIdentifierPart(text.charAt(column + 2))) return null;
+            // Hook the compiler's whole branch, retaining the association of
+            // every else and keeping the condition inside the selected parent arm.
+            return location;
         }
 
         @Override public IrExpression visitLoop(IrLoop loop) {

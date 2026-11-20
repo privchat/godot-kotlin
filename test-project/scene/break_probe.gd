@@ -142,6 +142,13 @@ func _ready() -> void:
 		failures += 1
 		print("BREAK_FAIL kotlin_custom_indexed_updates answered %s" % str(custom_indexed_updates))
 
+	var unbraced_negations = [store.call("kotlin_unbraced_negation", false, false),
+		store.call("kotlin_unbraced_negation", true, false), store.call("kotlin_unbraced_negation", true, true)]
+	print("BREAK_UNBRACED_NEGATION ", unbraced_negations)
+	if unbraced_negations != ["true:oc!wd!wt!q", "false:oib!wd!wt!q", "true:oia!wd!wt!q"]:
+		failures += 1
+		print("BREAK_FAIL kotlin_unbraced_negation answered %s" % str(unbraced_negations))
+
 	var unbraced_operators = [store.call("kotlin_unbraced_operators", false), store.call("kotlin_unbraced_operators", true)]
 	print("BREAK_UNBRACED_OPERATORS ", unbraced_operators)
 	if unbraced_operators != ["3:5:bd", "-2:4:ac"]:

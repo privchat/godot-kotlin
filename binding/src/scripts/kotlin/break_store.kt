@@ -669,6 +669,30 @@ class BreakStore : GodotScript() {
         return "${prior.value}:${current.value}:${board.result()}:$continuationTrace"
     }
 
+    private fun continuationDecision(tag: String, value: Boolean): ContinuationDecision {
+        continuationTrace += tag
+        return ContinuationDecision(value) { continuationTrace += "!" }
+    }
+
+    fun kotlin_unbraced_negation(outer: Boolean, inner: Boolean): String {
+        continuationTrace = ""
+        val selected = if (continuationBoolean("o", outer))
+            if (continuationBoolean("i", inner))
+                /* ! in this comment is trivia. */ !continuationDecision("a", false)
+            else
+                !continuationDecision("b", true)
+        else
+            !continuationDecision("c", false)
+        var remaining = 1L
+        while (continuationBoolean("w", remaining-- > 0L))
+            !continuationDecision("d", false)
+        var doRemaining = 1L
+        do
+            !continuationDecision("t", true)
+        while (continuationBoolean("q", --doRemaining > 0L))
+        return "$selected:$continuationTrace"
+    }
+
     private fun continuationLoopCondition(tag: String, iteration: Long, limit: Long): Boolean {
         continuationTrace += tag
         return iteration < limit
@@ -3052,6 +3076,13 @@ private class ContinuationIndexedBoard(private val effect: (String) -> Unit) {
     }
 
     fun result(): Int = stored.value
+}
+
+private class ContinuationDecision(private val value: Boolean, private val effect: () -> Unit) {
+    operator fun not(): Boolean {
+        effect()
+        return !value
+    }
 }
 
 private class ContinuationEqualitySubject(private val value: Int, private val onRead: () -> Unit) {
