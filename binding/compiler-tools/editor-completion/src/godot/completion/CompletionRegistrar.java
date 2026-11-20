@@ -53,6 +53,7 @@ import org.jetbrains.kotlin.fir.analysis.checkers.expression.FirExpressionChecke
 import org.jetbrains.kotlin.fir.analysis.extensions.FirAdditionalCheckersExtension;
 import org.jetbrains.kotlin.fir.declarations.FirResolvePhase;
 import org.jetbrains.kotlin.fir.declarations.FirNamedFunction;
+import org.jetbrains.kotlin.fir.declarations.FirFile;
 import org.jetbrains.kotlin.fir.declarations.FirAnnotationUtilsKt;
 import org.jetbrains.kotlin.fir.expressions.FirAnnotation;
 import org.jetbrains.kotlin.fir.expressions.FirAnonymousFunctionExpression;
@@ -91,6 +92,7 @@ import org.jetbrains.kotlin.fir.symbols.impl.FirPropertyAccessorSymbol;
 import org.jetbrains.kotlin.fir.symbols.impl.FirPropertySymbol;
 import org.jetbrains.kotlin.fir.symbols.impl.FirReceiverParameterSymbol;
 import org.jetbrains.kotlin.fir.symbols.impl.FirEnumEntrySymbol;
+import org.jetbrains.kotlin.fir.symbols.impl.FirLocalPropertySymbol;
 import org.jetbrains.kotlin.fir.symbols.impl.FirRegularClassSymbol;
 import org.jetbrains.kotlin.fir.symbols.impl.FirTypeAliasSymbol;
 import org.jetbrains.kotlin.fir.symbols.impl.FirTypeParameterSymbol;
@@ -312,7 +314,8 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
         if (symbol == null) return;
         var accepted = switch (lookup) {
             case CALL -> symbol instanceof FirNamedFunctionSymbol || symbol instanceof FirConstructorSymbol;
-            case PROPERTY_READ -> symbol instanceof FirPropertySymbol || symbol instanceof FirEnumEntrySymbol;
+            case PROPERTY_READ -> symbol instanceof FirPropertySymbol || symbol instanceof FirEnumEntrySymbol
+                    || symbol instanceof FirValueParameterSymbol parameter && hasExplicitParameterSource(parameter);
             case PROPERTY_WRITE, COMPOUND_WRITE -> symbol instanceof FirPropertySymbol property && property.isVar();
         };
         if (accepted) {
@@ -327,9 +330,17 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                 return;
             }
             reportMember(context, symbol, visibleName, lookup == BinarySourceLookup.Access.CALL ? 1 : 4);
+            if (symbol instanceof FirValueParameterSymbol) return;
             BinarySourceLookup.select(symbol, reference.getSource().getStartOffset(), expression,
                     lookup, delegationOwner, false);
         }
+    }
+
+    private static boolean hasExplicitParameterSource(FirValueParameterSymbol parameter) {
+        var source = parameter.getSource();
+        // An implicit lambda's it has no named declaration to open.
+        return source != null && source.getKind() == KtRealSourceElementKind.INSTANCE
+                && source.getElementType() == KtNodeTypes.VALUE_PARAMETER;
     }
 
     private static FirCallableSymbol<?> exactLookup(CheckerContext context, FirNamedReference reference) {
@@ -1168,8 +1179,7 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
         var fileName = "-";
         var line = 0;
         if (symbol.getOrigin().getFromSource() && symbol.getSource() != null) {
-            var file = symbol.getCallableId().isLocal() ? context.getContainingFileSymbol().getFir()
-                    : FirProviderKt.getFirProvider(context.getSession()).getFirCallableContainerFile(symbol);
+            var file = declarationFile(context, symbol);
             if (file != null && file.getSourceFile() != null && file.getSourceFileLinesMapping() != null) {
                 var candidate = file.getSourceFile().getName();
                 if (BUFFER.matcher(candidate).matches()) {
@@ -1179,6 +1189,19 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
             }
         }
         System.out.println("GODOT_K2_MEMBER " + kind + " " + name + " " + fileName + " " + line);
+    }
+
+    private static FirFile declarationFile(CheckerContext context, FirCallableSymbol<?> symbol) {
+        // Native FIR has no CallableId for a local property. Its exact scope is the active file.
+        if (symbol instanceof FirLocalPropertySymbol) {
+            var source = symbol.getSource();
+            return source.getKind() == KtRealSourceElementKind.INSTANCE && source.getElementType() == KtNodeTypes.PROPERTY
+                    ? context.getContainingFileSymbol().getFir() : null;
+        }
+        var id = symbol.getCallableId();
+        if (id == null) return null;
+        return id.isLocal() ? context.getContainingFileSymbol().getFir()
+                : FirProviderKt.getFirProvider(context.getSession()).getFirCallableContainerFile(symbol);
     }
 
     private static int declarationNameOffset(KtSourceElement source) {

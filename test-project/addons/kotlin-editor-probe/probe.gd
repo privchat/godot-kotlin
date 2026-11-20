@@ -30,6 +30,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_completion")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "ksourceworkflow":
 		call_deferred("_default_kotlin_source_workflow")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kparameterlookup":
+		call_deferred("_kotlin_parameter_lookup")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kcompilercompletion":
 		if OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE_FOCUS") == "caretindexbudget":
 			call_deferred("_p5295_caret_index_budget_focus")
@@ -7370,6 +7372,93 @@ func _analysis_probe_lookup(editor: CodeEdit, source: String, symbol: String, ro
 	editor.text = source
 	editor.symbol_lookup.emit(symbol, row, editor.get_line(row).find(symbol) + 1)
 	return await _until_ms(func(): return editor.get_caret_line() == expected_row, 18000)
+
+func _kotlin_parameter_lookup() -> void:
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var scripts := EditorInterface.get_script_editor()
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "parameter lookup requires the headless Kotlin CodeEdit")
+	if editor != null:
+		var previous := editor.text
+		_check(await _parameter_lookup_workflow(editor, path), "parameter and local declaration lookup failed")
+		editor.text = previous
+		editor.tag_saved_version()
+		_check(scripts.close_file(path) == OK, "failed to close the parameter lookup tab")
+		_check(FileAccess.get_file_as_string(path) == disk, "parameter lookup touched the source file")
+		await _frames(3)
+	print("KOTLIN_PARAMETER_LOOKUP_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+func _parameter_lookup_workflow(editor: CodeEdit, path: String) -> bool:
+	var source := """package test.project
+
+fun inspect(
+    scopeArgument: String,
+): Int {
+    val outside = scopeArgument.length
+    val inside = run {
+        val scopeArgument = listOf(1)
+        scopeArgument.size
+    }
+    return outside + inside
+}
+
+val transform: (String) -> Int = {
+    lambdaArgument ->
+    lambdaArgument.length
+}
+
+context(requestContext: String)
+fun contextProbe(): Int =
+    requestContext.length
+
+class Diameter(baseMeasure: Int) {
+    val result = baseMeasure + 1
+}
+
+val implicit: (String) -> Int = {
+    it.length
+}
+"""
+	var parameter := await _analysis_probe_lookup(editor, source, "scopeArgument", 5, 3)
+	var shadow := await _analysis_probe_lookup(editor, source, "scopeArgument", 8, 7)
+	var lambda := await _analysis_probe_lookup(editor, source, "lambdaArgument", 15, 14)
+	var context_argument := await _analysis_probe_lookup(editor, source, "requestContext", 20, 18)
+	var initializer := await _analysis_probe_lookup(editor, source, "baseMeasure", 23, 22)
+	editor.text = source
+	editor.cancel_code_completion()
+	editor.set_caret_line(0, false)
+	editor.symbol_hovered.emit("scopeArgument", 5, editor.get_line(5).find("scopeArgument") + 1)
+	var hover := await _until_ms(func():
+		var panel := editor.get_node_or_null("KotlinSymbolTooltip")
+		if panel == null or panel.get_child_count() != 1:
+			return false
+		var label := panel.get_child(0) as Label
+		return (label != null and label.text.begins_with("scopeArgument: String")
+			and label.text.ends_with(path + ":4") and editor.get_caret_line() == 0)
+	, 18000)
+	var live := source.replace("scopeArgument: String", "scopeArgument: CharSequence")
+	editor.text = live
+	var cleared := await _until_ms(func(): return not editor.has_node("KotlinSymbolTooltip"), 2000)
+	editor.symbol_hovered.emit("scopeArgument", 5, editor.get_line(5).find("scopeArgument") + 1)
+	var unsaved := await _until_ms(func():
+		var panel := editor.get_node_or_null("KotlinSymbolTooltip")
+		if panel == null or panel.get_child_count() != 1:
+			return false
+		var label := panel.get_child(0) as Label
+		return label != null and label.text.begins_with("scopeArgument: CharSequence")
+	, 18000)
+	var refused := await _p5295_lookup_refused(editor, EditorInterface.get_base_control(), "it", 27, editor.get_line(27).find("it") + 1)
+	_check(editor.text == live, "parameter reference modified the unsaved buffer")
+	print("KOTLIN_PARAMETER_LOOKUP value=", parameter, " shadow=", shadow, " lambda=", lambda, " context=", context_argument,
+		" initializer=", initializer, " hover=", hover, " hover_cleared=", cleared, " unsaved=", unsaved, " implicit_refused=", refused)
+	return parameter and shadow and lambda and context_argument and initializer and hover and cleared and unsaved and refused
 
 func _default_kotlin_source_workflow() -> void:
 	await _frames(15)

@@ -550,6 +550,9 @@ def main():
     if args.compiler:
         probes.append(("kcompilercompletion", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
                        "KOTLIN_COMPILER_COMPLETION_RESULT"))
+    if args.compiler or args.analysis_api_dir is not None:
+        probes.append(("kparameterlookup", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
+                       "KOTLIN_PARAMETER_LOOKUP_RESULT"))
     if args.analysis_api_dir is not None:
         probes.extend((mode, ROOT / "tools/Godot.app/Contents/MacOS/Godot", markers[0])
                       for mode, markers in ANALYSIS_PROBES.items())
@@ -565,7 +568,7 @@ def main():
         with tempfile.TemporaryDirectory(prefix="godot-kotlin-editor-tooling-") as directory:
             scratch = Path(directory)
             analysis = mode in ANALYSIS_PROBES
-            if analysis or mode in ("kcompletion", "kcompilercompletion"):
+            if analysis or mode in ("kcompletion", "kcompilercompletion", "kparameterlookup"):
                 app = scratch / "Godot.app"
                 subprocess.run(["cp", "-cR", source_engine.parents[2], app], check=True)
                 engine = app / "Contents/MacOS/Godot"
@@ -574,7 +577,7 @@ def main():
                 shutil.copy2(source_engine, engine)
             (scratch / "_sc_").touch()
             project = scratch / "project"
-            if analysis:
+            if analysis or mode == "kparameterlookup":
                 prepare_analysis_project(project)
             else:
                 subprocess.run(["cp", "-cR", ROOT / "test-project", project], check=True)
@@ -592,6 +595,9 @@ def main():
                 env.update(GODOT_KOTLIN_COMPLETION_HOST=str(ROOT / "binding/compiler-tools/editor-completion/host.py"),
                            GODOT_KOTLIN_COMPLETION_ANALYSIS_API_DIR=str(args.analysis_api_dir.resolve()),
                            GODOT_KOTLIN_COMPLETION_ANALYSIS_API_TRACE="1")
+            elif mode == "kparameterlookup":
+                env = {key: value for key, value in env.items() if not key.startswith("GODOT_KOTLIN_COMPLETION_")}
+                env["GODOT_KOTLIN_COMPLETION_HOST"] = str(ROOT / "binding/compiler-tools/editor-completion/host.py")
             elif mode == "kcompilercompletion":
                 env["GODOT_KOTLIN_COMPLETION_HOST"] = str(ROOT / "binding/compiler-tools/editor-completion/host.py")
                 env["GODOT_KOTLIN_COMPLETION_LIBRARY_ATTACHMENTS"] = str(attached_library(scratch, env))
@@ -687,7 +693,7 @@ val String.p5244ExternalLength get() = length
                 env.pop("GODOT_KOTLIN_COMPLETION_HOST", None)
             # K2 indexes project sources in another process. A headless frame count is not
             # a wall-clock deadline for the compiler and can expire while it is still running.
-            watchdog = [] if analysis or mode == "kcompilercompletion" else ["--quit-after", "6000"]
+            watchdog = [] if analysis or mode in ("kcompilercompletion", "kparameterlookup") else ["--quit-after", "6000"]
             focus = env.get("GODOT_KOTLIN_EDITOR_PROBE_FOCUS")
             if mode == "kcompilercompletion" and focus == "compiler_context":
                 marker = "KOTLIN_COMPILER_CONTEXT_RESULT"
@@ -752,7 +758,7 @@ val String.p5244ExternalLength get() = length
                          for result, _, session_marker in outcomes)
         if not passed:
             raise RuntimeError(f"{mode} failed; see {log}")
-        if analysis or mode in ("kcompletion", "kcompilercompletion"):
+        if analysis or mode in ("kcompletion", "kcompilercompletion", "kparameterlookup"):
             unexpected = [
                 line for line in output.splitlines()
                 if "ERROR:" in line or "Leaked instance" in line or "leaked at exit" in line
