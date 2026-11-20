@@ -36,6 +36,8 @@ func _enter_tree() -> void:
 		call_deferred("_constructor_reference_probe")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbinaryreferences":
 		call_deferred("_kotlin_binary_references")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "ktypeannotationlookup":
+		call_deferred("_kotlin_type_annotation_lookup")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kparameterlookup":
 		call_deferred("_kotlin_parameter_lookup")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kcompilercompletion":
@@ -7527,6 +7529,61 @@ func _kotlin_binary_reference_completion(editor: CodeEdit) -> void:
 		var passed := exact and editor.text == body
 		print("KOTLIN_BINARY_REFERENCE_COMPLETION case=", item[0], " passed=", passed)
 		_check(passed, "unexpected KLIB completion for " + item[0])
+
+func _kotlin_type_annotation_lookup() -> void:
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var scripts := EditorInterface.get_script_editor()
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "type lookup requires headless Kotlin CodeEdit")
+	if editor != null:
+		var original := editor.text
+		var base := EditorInterface.get_base_control()
+		var fixtures := [
+			["generic_nullable", "import sdk.editor.models.RouteProfile as LocalProfile",
+				"fun inspect(value: List<LocalProfile?>): Int = value.size", "LocalProfile", "class RouteProfile(val revision: Int)"],
+			["source_alias", "import sdk.editor.models.SelectedProfile as ActiveProfile",
+				"val selected: ActiveProfile? = null", "ActiveProfile", "typealias SelectedProfile = RouteProfile"],
+			["nested_leaf", "import sdk.editor.models.Parent",
+				"val selected: Parent.Child? = null", "Child", "class Child"],
+		]
+		for fixture in fixtures:
+			var body := "package test.project\n%s\n%s\n" % [fixture[1], fixture[2]]
+			var symbol: String = fixture[3]
+			var expected: String = fixture[4]
+			editor.text = body
+			editor.symbol_lookup.emit(symbol, 2, editor.get_line(2).find(symbol) + 1)
+			var opened := await _until_ms(func():
+				var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
+				if dialog == null or not dialog.visible or not dialog.title.ends_with("/EditorModels.kt"):
+					return false
+				var code := dialog.get_node_or_null("KotlinSourceCode") as CodeEdit
+				return code != null and not code.editable and code.get_line(code.get_caret_line()).strip_edges() == expected
+			, 18000)
+			var popup := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
+			if popup != null:
+				popup.hide()
+			print("KOTLIN_TYPE_ANNOTATION_LOOKUP case=", fixture[0], " exact=", opened)
+			_check(opened and editor.text == body, "wrong classified source location for " + fixture[0])
+		var updated := "package test.project\n// Unsaved declaration line.\ntypealias BufferProfile = String\nval selected: BufferProfile? = null\n"
+		var local := await _analysis_probe_lookup(editor, updated, "BufferProfile", 3, 2)
+		_check(local and editor.text == updated, "type alias did not follow the unsaved local declaration")
+		editor.text = "package test.project\nimport sdk.editor.models.*\nimport sdk.editor.decoys.*\nval selected: RouteProfile? = null\n"
+		var ambiguous := await _p5295_lookup_refused(editor, base, "RouteProfile", 3, editor.get_line(3).find("RouteProfile") + 1)
+		_check(ambiguous, "ambiguous imported type returned a navigation target")
+		print("KOTLIN_TYPE_ANNOTATION_LOCAL unsaved=", local, " ambiguous_refused=", ambiguous)
+		editor.text = original
+		editor.tag_saved_version()
+		_check(scripts.close_file(path) == OK, "failed to close the type lookup tab")
+		_check(FileAccess.get_file_as_string(path) == disk, "type lookup touched the source file")
+		await _frames(3)
+	print("KOTLIN_TYPE_ANNOTATION_LOOKUP_RESULT failures=", failures)
+	get_tree().quit(failures)
 
 func _kotlin_parameter_lookup() -> void:
 	await _frames(15)

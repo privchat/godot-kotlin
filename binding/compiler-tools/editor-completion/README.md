@@ -20,6 +20,8 @@ K2 checks the static receiver against visible top-level, enclosing-block and mem
 
 A read or write of a named destructured local can open its individual declaration entry, including in a loop or a lambda. Hover shows the declaration line in the current editor buffer. The compiler resolves its binding before the editor uses the source coordinate, so a same-name property in an outer scope does not take precedence. The hidden destructuring temporaries and skipped underscore entries have no editor location. For a successful implicit invocation such as `step(7)`, the written name can open its resolved local, delegated property, or parameter declaration. An explicitly written `.invoke(7)` instead opens the operator declaration. Inapplicable or ambiguous implicit calls have no destination.
 
+The terminal name of a resolved Kotlin project class, interface, or type alias can open its declaration. Classifiers declared inside a function and type parameters remain outside this lookup path. This includes a qualified nested class, a nullable type in a generic argument, and explicit imports with an alias. A written `typealias` opens its own declaration. Navigation checks the same source snapshots as callable lookup. Ambiguous and unresolved types, qualifier segments, and types without a project source location have no target through this path.
+
 To discover dependencies already available to Gradle, run the offline task after resolving and building the same macOS project:
 
 ```sh

@@ -49,6 +49,13 @@ import org.jetbrains.kotlin.fir.symbols.FirBasedSymbol;
 import org.jetbrains.kotlin.fir.analysis.checkers.MppCheckerKind;
 import org.jetbrains.kotlin.fir.analysis.checkers.context.CheckerContext;
 import org.jetbrains.kotlin.fir.analysis.checkers.expression.ExpressionCheckers;
+import org.jetbrains.kotlin.fir.analysis.checkers.type.FirTypeChecker;
+import org.jetbrains.kotlin.fir.analysis.checkers.type.TypeCheckers;
+import org.jetbrains.kotlin.fir.types.FirResolvedTypeRef;
+import org.jetbrains.kotlin.fir.types.FirUserTypeRef;
+import org.jetbrains.kotlin.fir.types.FirErrorTypeRef;
+import org.jetbrains.kotlin.fir.types.AbbreviatedTypeAttributeKt;
+import org.jetbrains.kotlin.fir.resolve.providers.FirSymbolProviderKt;
 import org.jetbrains.kotlin.fir.analysis.checkers.expression.FirExpressionChecker;
 import org.jetbrains.kotlin.fir.analysis.extensions.FirAdditionalCheckersExtension;
 import org.jetbrains.kotlin.fir.declarations.FirResolvePhase;
@@ -200,6 +207,19 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
     private static final class Checkers extends FirAdditionalCheckersExtension {
         Checkers(FirSession session) { super(session); }
 
+        @Override public TypeCheckers getTypeCheckers() {
+            return new TypeCheckers() {
+                @Override public Set<FirTypeChecker<FirResolvedTypeRef>> getResolvedTypeRefCheckers() {
+                    if (LOOKUP == null) return Set.of();
+                    return Set.of(new FirTypeChecker<>(MppCheckerKind.Common) {
+                        @Override public void check(CheckerContext context, DiagnosticReporter reporter, FirResolvedTypeRef ref) {
+                            reportTypeLookup(context, ref);
+                        }
+                    });
+                }
+            };
+        }
+
         @Override public ExpressionCheckers getExpressionCheckers() {
             return new ExpressionCheckers() {
                 @Override public Set<FirExpressionChecker<FirFunctionCall>> getFunctionCallCheckers() {
@@ -314,6 +334,30 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
         }
     }
 
+    private static void reportTypeLookup(CheckerContext context, FirResolvedTypeRef ref) {
+        if (ref instanceof FirErrorTypeRef || ref.getConeType() instanceof ConeErrorType
+                || !(ref.getDelegatedTypeRef() instanceof FirUserTypeRef user) || user.getQualifier().isEmpty()) return;
+        var parts = user.getQualifier();
+        var part = parts.get(parts.size() - 1);
+        var token = part.getSource();
+        if (!matchesLookup(context, token) || token.getKind() != KtRealSourceElementKind.INSTANCE
+                || token.getElementType() != KtNodeTypes.REFERENCE_EXPRESSION) return;
+        // Preserve the alias symbol the user wrote when FIR carries its expanded type.
+        var original = AbbreviatedTypeAttributeKt.getAbbreviatedTypeOrSelf(ref.getConeType());
+        if (!(original instanceof ConeClassLikeType type) || type instanceof ConeErrorType) return;
+        var id = type.getLookupTag().getClassId();
+        if (id.isLocal()) return;
+        var session = context.getSession();
+        var symbol = FirSymbolProviderKt.getSymbolProvider(session).getClassLikeSymbolByClassId(id);
+        if (symbol == null || !symbol.getOrigin().getFromSource() || symbol.getSource() == null) return;
+        var file = FirProviderKt.getFirProvider(session).getFirClassifierContainerFileIfAny(id);
+        if (file == null || file.getSourceFile() == null || file.getSourceFileLinesMapping() == null) return;
+        var filename = file.getSourceFile().getName();
+        if (!BUFFER.matcher(filename).matches()) return;
+        var line = file.getSourceFileLinesMapping().getLineByOffset(declarationNameOffset(symbol.getSource())) + 1;
+        System.out.println("GODOT_K2_MEMBER 0 " + memberWireName(part.getName()) + " " + filename + " " + line);
+    }
+
     private static boolean invalidInvocationReceiver(CheckerContext context, FirPropertyAccessExpression access) {
         for (var statement : context.getCallsOrAssignments()) {
             if (!(statement instanceof FirImplicitInvokeCall call) || call.getDispatchReceiver() != access) continue;
@@ -366,11 +410,14 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                 && source.getElementType() == KtNodeTypes.VALUE_PARAMETER;
     }
 
-    private static FirCallableSymbol<?> exactLookup(CheckerContext context, FirNamedReference reference) {
+    private static boolean matchesLookup(CheckerContext context, KtSourceElement source) {
         var file = context.getContainingFileSymbol().getFir().getSourceFile();
-        if (file == null || !file.getName().equals("buffer.kt")) return null;
-        var source = reference.getSource();
-        if (source == null || !LOOKUP.equals(source.getStartOffset() + ":" + source.getEndOffset())) return null;
+        return file != null && file.getName().equals("buffer.kt") && source != null
+                && LOOKUP.equals(source.getStartOffset() + ":" + source.getEndOffset());
+    }
+
+    private static FirCallableSymbol<?> exactLookup(CheckerContext context, FirNamedReference reference) {
+        if (!matchesLookup(context, reference.getSource())) return null;
         if (!(reference instanceof FirResolvedNamedReference resolved) || reference instanceof FirResolvedErrorReference) return null;
         return resolved.getResolvedSymbol() instanceof FirCallableSymbol<?> callable ? callable : null;
     }
@@ -1188,12 +1235,15 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
 
     private record Extension(FirCallableSymbol<?> symbol, Name name, int priority) {}
 
-    private static void reportMember(CheckerContext context, FirCallableSymbol<?> symbol, Name visibleName, int kind) {
+    private static String memberWireName(Name visibleName) {
         var name = visibleName.asString();
-        if (!IDENTIFIER.matcher(name).matches()) {
-            if (LOOKUP == null) return;
-            name = "~" + Base64.getUrlEncoder().encodeToString(name.getBytes(StandardCharsets.UTF_8));
-        }
+        return IDENTIFIER.matcher(name).matches() ? name
+                : "~" + Base64.getUrlEncoder().encodeToString(name.getBytes(StandardCharsets.UTF_8));
+    }
+
+    private static void reportMember(CheckerContext context, FirCallableSymbol<?> symbol, Name visibleName, int kind) {
+        if (LOOKUP == null && !IDENTIFIER.matcher(visibleName.asString()).matches()) return;
+        var name = memberWireName(visibleName);
         var original = ClassMembersKt.getOriginalForSubstitutionOverrideAttr(symbol.getFir());
         while (original != null && original.getSymbol() != symbol) {
             symbol = original.getSymbol();

@@ -569,6 +569,8 @@ def main():
                        "KOTLIN_COMPILER_COMPLETION_RESULT"))
         probes.append(("kbinaryreferences", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
                        "KOTLIN_BINARY_REFERENCE_RESULT"))
+        probes.append(("ktypeannotationlookup", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
+                       "KOTLIN_TYPE_ANNOTATION_LOOKUP_RESULT"))
     if args.compiler or args.analysis_api_dir is not None:
         probes.append(("kparameterlookup", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
                        "KOTLIN_PARAMETER_LOOKUP_RESULT"))
@@ -587,7 +589,7 @@ def main():
         with tempfile.TemporaryDirectory(prefix="godot-kotlin-editor-tooling-") as directory:
             scratch = Path(directory)
             analysis = mode in ANALYSIS_PROBES
-            if analysis or mode in ("kcompletion", "kcompilercompletion", "kparameterlookup", "kbinaryreferences"):
+            if analysis or mode in ("kcompletion", "kcompilercompletion", "kparameterlookup", "kbinaryreferences", "ktypeannotationlookup"):
                 app = scratch / "Godot.app"
                 subprocess.run(["cp", "-cR", source_engine.parents[2], app], check=True)
                 engine = app / "Contents/MacOS/Godot"
@@ -596,8 +598,22 @@ def main():
                 shutil.copy2(source_engine, engine)
             (scratch / "_sc_").touch()
             project = scratch / "project"
-            if analysis or mode in ("kparameterlookup", "kbinaryreferences"):
+            if analysis or mode in ("kparameterlookup", "kbinaryreferences", "ktypeannotationlookup"):
                 prepare_analysis_project(project)
+                if mode == "ktypeannotationlookup":
+                    (project / "scripts/EditorModels.kt").write_text("""package sdk.editor.models
+
+class RouteProfile(val revision: Int)
+typealias SelectedProfile = RouteProfile
+class Parent {
+    class Child
+}
+""")
+                    (project / "scripts/Decoys.kt").write_text("""package sdk.editor.decoys
+
+class RouteProfile
+class SelectedProfile
+""")
             else:
                 subprocess.run(["cp", "-cR", ROOT / "test-project", project], check=True)
             settings = project / "project.godot"
@@ -614,7 +630,7 @@ def main():
                 env.update(GODOT_KOTLIN_COMPLETION_HOST=str(ROOT / "binding/compiler-tools/editor-completion/host.py"),
                            GODOT_KOTLIN_COMPLETION_ANALYSIS_API_DIR=str(args.analysis_api_dir.resolve()),
                            GODOT_KOTLIN_COMPLETION_ANALYSIS_API_TRACE="1")
-            elif mode in ("kparameterlookup", "kbinaryreferences"):
+            elif mode in ("kparameterlookup", "kbinaryreferences", "ktypeannotationlookup"):
                 env = {key: value for key, value in env.items() if not key.startswith("GODOT_KOTLIN_COMPLETION_")}
                 env["GODOT_KOTLIN_COMPLETION_HOST"] = str(ROOT / "binding/compiler-tools/editor-completion/host.py")
                 if mode == "kbinaryreferences":
@@ -716,7 +732,7 @@ val String.p5244ExternalLength get() = length
                 env.pop("GODOT_KOTLIN_COMPLETION_HOST", None)
             # K2 indexes project sources in another process. A headless frame count is not
             # a wall-clock deadline for the compiler and can expire while it is still running.
-            watchdog = [] if analysis or mode in ("kcompilercompletion", "kparameterlookup", "kbinaryreferences") else ["--quit-after", "6000"]
+            watchdog = [] if analysis or mode in ("kcompilercompletion", "kparameterlookup", "kbinaryreferences", "ktypeannotationlookup") else ["--quit-after", "6000"]
             focus = env.get("GODOT_KOTLIN_EDITOR_PROBE_FOCUS")
             if mode == "kcompilercompletion" and focus == "compiler_context":
                 marker = "KOTLIN_COMPILER_CONTEXT_RESULT"
@@ -781,7 +797,7 @@ val String.p5244ExternalLength get() = length
                          for result, _, session_marker in outcomes)
         if not passed:
             raise RuntimeError(f"{mode} failed; see {log}")
-        if analysis or mode in ("kcompletion", "kcompilercompletion", "kparameterlookup", "kbinaryreferences"):
+        if analysis or mode in ("kcompletion", "kcompilercompletion", "kparameterlookup", "kbinaryreferences", "ktypeannotationlookup"):
             unexpected = [
                 line for line in output.splitlines()
                 if "ERROR:" in line or "Leaked instance" in line or "leaked at exit" in line

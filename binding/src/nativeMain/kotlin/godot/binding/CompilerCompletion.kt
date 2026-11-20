@@ -569,7 +569,9 @@ internal object CompilerCompletion {
         val members = symbolRows.map { row ->
             val fields = row.split(' ')
             if (fields.size != 4) return null
-            val kind = fields[0].toLongOrNull()?.takeIf { it == 1L || it == 4L || it == 5L } ?: return null
+            val kind = fields[0].toLongOrNull()?.takeIf {
+                it == 1L || it == 4L || it == 5L || (it == 0L && request.lookup != null)
+            } ?: return null
             val file = fields[2]
             val line = fields[3].toIntOrNull() ?: return null
             val indexedFile = indexed[file]
