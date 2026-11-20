@@ -131,6 +131,10 @@ class ImportedAliasAnchor(val input: ImportedConstructorInput? = null)
 class QualifiedAliasAnchor(val input: p5233.sibling.CrossPackageTarget? = null)
 class BareSiblingAliasAnchor(val input: BareSiblingInput? = null)
 class PlainTargetAliasAnchor(val input: PlainSiblingInput? = null)
+class NestedTypesAliasAnchor {
+    constructor(items: List<PlainSiblingInput?> = emptyList()) { require(items.size >= 0) }
+    constructor(select: (List<PlainSiblingInput?>) -> Int) { require(select(emptyList()) >= 0) }
+}
 class ImportedTargetAliasAnchor(val input: ImportedInput? = null)
 class DefaultShadowAliasAnchor(val input: DefaultShadowInput? = null)
 
@@ -809,6 +813,10 @@ val String.p5244ExternalLength get() = length
                 mismatch_env = dict(env, GODOT_KOTLIN_EDITOR_PROBE="kbinaryaliasrefusal",
                                     GODOT_KOTLIN_COMPLETION_LIBRARY_ATTACHMENTS=str(mismatch))
                 sessions.append((engine, mismatch_project, mismatch_env, "KOTLIN_BINARY_ALIAS_REFUSAL_RESULT"))
+                nested_project = scratch / "nested-alias-mismatch"
+                prepare_analysis_project(nested_project)
+                nested_env = dict(mismatch_env, GODOT_KOTLIN_EDITOR_PROBE_FOCUS="nested")
+                sessions.append((engine, nested_project, nested_env, "KOTLIN_BINARY_ALIAS_REFUSAL_RESULT"))
             if mode == "kcompilercompletion" and not focus:
                 # These two groups edit different buffers. Separate projects and portable editors
                 # keep their build fixtures, editor state and diagnostics independent.

@@ -7584,6 +7584,12 @@ func _kotlin_binary_references() -> void:
 			["plain_sibling_alias_target", "import p5233.external.PlainTargetAliasAnchor",
 				"val inspect = PlainTargetAliasAnchor()", "PlainTargetAliasAnchor",
 				["class PlainTargetAliasAnchor(val input: PlainSiblingInput? = null)"]],
+			["nested_sibling_alias_list", "import p5233.external.NestedTypesAliasAnchor",
+				"val inspect = NestedTypesAliasAnchor()", "NestedTypesAliasAnchor",
+				["constructor(items: List<PlainSiblingInput?> = emptyList()) { require(items.size >= 0) }"]],
+			["nested_sibling_alias_callback", "import p5233.external.NestedTypesAliasAnchor",
+				"val inspect = NestedTypesAliasAnchor { it.size }", "NestedTypesAliasAnchor",
+				["constructor(select: (List<PlainSiblingInput?>) -> Int) { require(select(emptyList()) >= 0) }"]],
 			["imported_sibling_alias_target", "import p5233.external.ImportedTargetAliasAnchor",
 				"val inspect = ImportedTargetAliasAnchor()", "ImportedTargetAliasAnchor",
 				["class ImportedTargetAliasAnchor(val input: ImportedInput? = null)"]],
@@ -7655,26 +7661,38 @@ func _kotlin_binary_alias_refusal() -> void:
 		var popup := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
 		if popup != null:
 			popup.hide()
-		editor.text = ("package test.project\nimport p5233.external.BareSiblingAliasAnchor\n"
-			+ "val inspect = BareSiblingAliasAnchor()\n")
-		var refused := await _p5295_lookup_refused(editor, base, "BareSiblingAliasAnchor", 2,
-			editor.get_line(2).find("BareSiblingAliasAnchor") + 1)
-		editor.text = ("package test.project\nimport p5233.external.PlainTargetAliasAnchor\n"
-			+ "val inspect = PlainTargetAliasAnchor()\n")
-		var plain_refused := await _p5295_lookup_refused(editor, base, "PlainTargetAliasAnchor", 2,
-			editor.get_line(2).find("PlainTargetAliasAnchor") + 1)
-		var shadow_refusals := {}
-		for name: String in ["ImportedTargetAliasAnchor", "DefaultShadowAliasAnchor"]:
-			editor.text = "package test.project\nimport p5233.external.%s\nval inspect = %s()\n" % [name, name]
-			shadow_refusals[name] = await _p5295_lookup_refused(editor, base, name, 2,
-				editor.get_line(2).find(name) + 1)
-		var import_refused: bool = shadow_refusals["ImportedTargetAliasAnchor"]
-		var default_refused: bool = shadow_refusals["DefaultShadowAliasAnchor"]
-		_check(control and refused and plain_refused and import_refused and default_refused,
-			"accepted mismatched aliased constructor source")
-		print("KOTLIN_BINARY_ALIAS_REFUSAL control=", control, " same_length_sibling_mismatch_refused=", refused,
-			" plain_target_mismatch_refused=", plain_refused, " imported_target_mismatch_refused=", import_refused,
-			" default_shadow_mismatch_refused=", default_refused)
+		if OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE_FOCUS") == "nested":
+			var nested_refused: Array[bool] = []
+			for call in ["NestedTypesAliasAnchor()", "NestedTypesAliasAnchor { it.size }"]:
+				editor.text = ("package test.project\nimport p5233.external.NestedTypesAliasAnchor\n"
+					+ "val inspect = " + call + "\n")
+				nested_refused.append(await _p5295_lookup_refused(editor, base, "NestedTypesAliasAnchor", 2,
+					editor.get_line(2).find("NestedTypesAliasAnchor") + 1))
+			_check(control and nested_refused.all(func(refused: bool) -> bool: return refused),
+				"accepted mismatched aliased types in a nested formal parameter")
+			print("KOTLIN_BINARY_NESTED_ALIAS_REFUSAL control=", control, " list=", nested_refused[0],
+				" callback=", nested_refused[1])
+		else:
+			editor.text = ("package test.project\nimport p5233.external.BareSiblingAliasAnchor\n"
+				+ "val inspect = BareSiblingAliasAnchor()\n")
+			var refused := await _p5295_lookup_refused(editor, base, "BareSiblingAliasAnchor", 2,
+				editor.get_line(2).find("BareSiblingAliasAnchor") + 1)
+			editor.text = ("package test.project\nimport p5233.external.PlainTargetAliasAnchor\n"
+				+ "val inspect = PlainTargetAliasAnchor()\n")
+			var plain_refused := await _p5295_lookup_refused(editor, base, "PlainTargetAliasAnchor", 2,
+				editor.get_line(2).find("PlainTargetAliasAnchor") + 1)
+			var shadow_refusals := {}
+			for name: String in ["ImportedTargetAliasAnchor", "DefaultShadowAliasAnchor"]:
+				editor.text = "package test.project\nimport p5233.external.%s\nval inspect = %s()\n" % [name, name]
+				shadow_refusals[name] = await _p5295_lookup_refused(editor, base, name, 2,
+					editor.get_line(2).find(name) + 1)
+			var import_refused: bool = shadow_refusals["ImportedTargetAliasAnchor"]
+			var default_refused: bool = shadow_refusals["DefaultShadowAliasAnchor"]
+			_check(control and refused and plain_refused and import_refused and default_refused,
+				"accepted mismatched aliased constructor source")
+			print("KOTLIN_BINARY_ALIAS_REFUSAL control=", control, " same_length_sibling_mismatch_refused=", refused,
+				" plain_target_mismatch_refused=", plain_refused, " imported_target_mismatch_refused=", import_refused,
+				" default_shadow_mismatch_refused=", default_refused)
 		editor.text = original
 		editor.tag_saved_version()
 		_check(scripts.close_file(path) == OK, "failed to close the binary alias lookup tab")

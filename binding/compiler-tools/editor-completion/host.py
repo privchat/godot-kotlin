@@ -363,7 +363,6 @@ ANCHOR_RESTRICTED_CLASSIFIER = re.compile(
 STRING_TEMPLATE_EXPRESSION = re.compile(r"\$[{]")
 ANCHOR_HIDDEN = re.compile(HIDDEN_TEXT.pattern + r"|`[^`\r\n]*`")
 ANCHOR_FUNCTION_PARAMETER = re.compile(r"[^\W\d]\w*\s*:\s*")
-ANCHOR_BARE_TYPE = re.compile(r"([^\W\d]\w*)\s*\??(?=\s*(?:=|$))")
 BUILTIN_ANCHOR_TYPES = frozenset(
     "Boolean Byte Char Short Int Long UByte UShort UInt ULong Float Double String Any Unit Nothing".split()
 )
@@ -377,7 +376,7 @@ DEFAULT_ANCHOR_TYPES.update({
 })
 
 
-def anchor_parameter_types(text, start, imports, depth):
+def anchor_parameter_types(text, start, resolve_name, depth):
     stop = skip_whitespace(text, start + 1)
     parameters = []
     grouped_type = True
@@ -388,7 +387,7 @@ def anchor_parameter_types(text, start, imports, depth):
         if label is not None:
             grouped_type = False
             stop = label.end()
-        parsed = anchor_type(text, stop, imports, depth + 1)
+        parsed = anchor_type(text, stop, resolve_name, depth + 1)
         if parsed is None:
             return None
         parameter, stop = parsed
@@ -404,8 +403,8 @@ def anchor_parameter_types(text, start, imports, depth):
     return parameters, skip_whitespace(text, stop + 1), grouped_type
 
 
-def function_anchor_type(text, start, imports, depth, suspend, contexts, receiver):
-    parsed = anchor_parameter_types(text, start, imports, depth)
+def function_anchor_type(text, start, resolve_name, depth, suspend, contexts, receiver):
+    parsed = anchor_parameter_types(text, start, resolve_name, depth)
     if parsed is None:
         return None
     parameters, stop, grouped_type = parsed
@@ -419,9 +418,9 @@ def function_anchor_type(text, start, imports, depth, suspend, contexts, receive
         if text[stop:stop + 1] == ".":
             params = skip_whitespace(text, stop + 1)
             if text[params:params + 1] == "(":
-                return function_anchor_type(text, params, imports, depth + 1, suspend, contexts, [name])
+                return function_anchor_type(text, params, resolve_name, depth + 1, suspend, contexts, [name])
         return None if suspend or contexts else (name, stop)
-    parsed = anchor_type(text, skip_whitespace(text, stop + 2), imports, depth + 1)
+    parsed = anchor_type(text, skip_whitespace(text, stop + 2), resolve_name, depth + 1)
     if parsed is None:
         return None
     result, stop = parsed
@@ -436,13 +435,13 @@ def function_anchor_type(text, start, imports, depth, suspend, contexts, receive
     return f"{kind}{len(arguments) - 1}<" + ",".join(arguments) + ">", stop
 
 
-def anchor_type(text, start, imports, depth=0):
+def anchor_type(text, start, resolve_name, depth=0):
     if depth > 8:
         return None
     contexts = []
     context = re.match(r"context\s*\(", text[start:])
     if context:
-        parsed = anchor_parameter_types(text, start + context.end() - 1, imports, depth)
+        parsed = anchor_parameter_types(text, start + context.end() - 1, resolve_name, depth)
         if parsed is None or not parsed[0]:
             return None
         contexts, start, _ = parsed
@@ -451,20 +450,15 @@ def anchor_type(text, start, imports, depth=0):
         start += suspend_modifier.end()
     suspend = suspend_modifier is not None
     if text[start:start + 1] == "(":
-        return function_anchor_type(text, start, imports, depth, suspend, contexts, [])
+        return function_anchor_type(text, start, resolve_name, depth, suspend, contexts, [])
     match = re.match(ANCHOR_TYPE_NAME, text[start:])
     if match is None:
         return None
-    name = QUALIFIED_SEPARATOR.sub(".", match[0])
-    if name in imports:
-        choices = imports[name]
-        name = next(iter(choices)) if len(choices) == 1 else None
-    elif "." not in name:
-        name = DEFAULT_ANCHOR_TYPES.get(name)
+    name = resolve_name(QUALIFIED_SEPARATOR.sub(".", match[0]))
     stop = skip_whitespace(text, start + match.end())
     arguments = []
     if text[stop:stop + 1] == "<":
-        parsed = anchor_type_arguments(text, stop, imports, depth)
+        parsed = anchor_type_arguments(text, stop, resolve_name, depth)
         if parsed is None:
             return None
         arguments, stop = parsed
@@ -476,13 +470,13 @@ def anchor_type(text, start, imports, depth=0):
     if text[stop:stop + 1] == ".":
         params = skip_whitespace(text, stop + 1)
         if text[params:params + 1] == "(":
-            return function_anchor_type(text, params, imports, depth, suspend, contexts, [name])
+            return function_anchor_type(text, params, resolve_name, depth, suspend, contexts, [name])
     if suspend or contexts:
         return None
     return name, stop
 
 
-def anchor_type_arguments(text, stop, imports, depth):
+def anchor_type_arguments(text, stop, resolve_name, depth):
     arguments = []
     while len(arguments) < 16:
         stop = skip_whitespace(text, stop + 1)
@@ -495,7 +489,7 @@ def anchor_type_arguments(text, stop, imports, depth):
             if variance:
                 prefix = "-" if variance[1] == "in" else "+"
                 stop += variance.end()
-            parsed = anchor_type(text, stop, imports, depth + 1)
+            parsed = anchor_type(text, stop, resolve_name, depth + 1)
             if parsed is None:
                 return None
             argument, stop = parsed
@@ -512,13 +506,17 @@ def anchor_type_arguments(text, stop, imports, depth):
     return arguments, stop
 
 
+def default_anchor_name(name):
+    return name if "." in name else DEFAULT_ANCHOR_TYPES.get(name)
+
+
 def generic_default_call_end(text, angle):
     previous = angle - 1
     while previous >= 0 and text[previous].isspace():
         previous -= 1
     if previous < 0 or not (text[previous].isalnum() or text[previous] in "_`"):
         return angle
-    parsed = anchor_type_arguments(text, angle, {}, 0)
+    parsed = anchor_type_arguments(text, angle, default_anchor_name, 0)
     if parsed is None:
         return angle
     _, stop = parsed
@@ -708,7 +706,7 @@ def resolve_sibling_anchor(target, package, local, siblings, unproven_packages):
     return None
 
 
-def constructor_anchor_imports(source, parameters, read_siblings, bare_types):
+def constructor_anchor_imports(source, type_names, read_siblings):
     imports = defaultdict(set)
     # File-local names may be shadowed anywhere in the source. Only make a proof
     # when the entire file fits the scanner and a top-level alias is unambiguous.
@@ -745,21 +743,20 @@ def constructor_anchor_imports(source, parameters, read_siblings, bare_types):
 
     # FIR expands imported aliases. Compare the same terminal class when the relevant
     # alias is uniquely proven by this attachment; keep unresolved import identities.
-    parameter_names = set(IDENTIFIER.findall(parameters))
     for name, paths in list(imports.items()):
-        if name not in parameter_names or name in names or len(paths) != 1:
+        if name not in type_names or name in names or len(paths) != 1:
             continue
         target = attachment_target(next(iter(paths)))
         if target is not None:
             imports[name] = {target}
-    for qualified in QUALIFIED_REFERENCE.findall(parameters):
-        path = QUALIFIED_SEPARATOR.sub(".", qualified)
+    for path in sorted(type_names):
         target = attachment_target(path)
         if target is not None and target != path:
             imports[path].add(target)
 
     # A bare name may bind a top-level typealias declared in another file of this package.
-    # Only add this proof for an otherwise unbound simple formal parameter type.
+    # Include simple names inside generic arguments, projections and function types.
+    bare_types = {name for name in type_names if "." not in name}
     bare_types = bare_types - names - imports.keys() - DEFAULT_ANCHOR_TYPES.keys()
     if bare_types and len(re.findall(r"\bimport\b", source)) == len(explicit_imports):
         siblings = attachment_declarations()
@@ -833,7 +830,12 @@ def constructor_anchor_types(declaration, source, read_siblings):
         return None
 
     parameters = []
-    bare_types = set()
+    type_names = set()
+
+    def collect_name(name):
+        type_names.add(name)
+        return default_anchor_name(name)
+
     for left, right in zip(indexes, [i - 1 for i in indexes[1:]] + [len(params)]):
         parameter = params[left:right].strip()
         if not parameter and right == len(params):
@@ -841,22 +843,23 @@ def constructor_anchor_types(declaration, source, read_siblings):
         match = ANCHOR_PARAMETER.match(parameter)
         if match is None:
             return None
-        parameters.append((parameter, match.end()))
-        bare = ANCHOR_BARE_TYPE.match(parameter, match.end())
-        if bare is not None:
-            bare_types.add(bare[1])
-    imports = constructor_anchor_imports(source, params, read_siblings, bare_types)
-    types = []
-    for parameter, start in parameters:
-        parsed = anchor_type(parameter, start, imports)
+        parsed = anchor_type(parameter, match.end(), collect_name)
         if parsed is None:
             return None
-        name, stop = parsed
-        after = parameter[stop:].lstrip()
+        after = parameter[parsed[1]:].lstrip()
         if after and not after.startswith("="):
             return None
-        types.append(name)
-    return types
+        parameters.append((parameter, match.end()))
+
+    imports = constructor_anchor_imports(source, type_names, read_siblings)
+
+    def resolve_name(name):
+        if name not in imports:
+            return default_anchor_name(name)
+        choices = imports[name]
+        return next(iter(choices)) if len(choices) == 1 else None
+
+    return [anchor_type(parameter, start, resolve_name)[0] for parameter, start in parameters]
 
 
 def binary_source(compiler, pin, record, attachments, property_read=False):
