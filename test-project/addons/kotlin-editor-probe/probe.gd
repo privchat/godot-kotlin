@@ -7986,25 +7986,39 @@ func _constructor_reference_probe() -> void:
 func _constructor_reference_workflow(editor: CodeEdit, path: String) -> bool:
 	var source := """package test.project
 class ConstructorRefText(val text: String)
-class ConstructorRefNumber(val number: Int)
+class ConstructorRefTextNumber(val number: Int)
 
 class ConstructorRefOverload(val number: Int) {
     constructor(text: String) : this(text.length)
 }
+class ConstructorRefOverloadNumber(val number: Int)
 val selected: (String) -> Any = ::ConstructorRefOverload
 val primary: (String) -> Any = ::ConstructorRefText
 val completion: (String) -> Any = ::ConstructorRefText
 """
-	var secondary := await _analysis_probe_lookup(editor, source, "ConstructorRefOverload", 7, 5)
-	var primary := await _analysis_probe_lookup(editor, source, "ConstructorRefText", 8, 1)
-	var edited := source.replace("val completion: (String) -> Any = ::ConstructorRefText",
-		"val completion: (String) -> Any = ::ConstructorRef")
-	var completed := await _await_compiler_options(editor, edited, 9, "ConstructorRef",
-		["ConstructorRefOverload", "ConstructorRefText"])
+	var secondary := await _analysis_probe_lookup(editor, source, "ConstructorRefOverload", 8, 5)
+	var primary := await _analysis_probe_lookup(editor, source, "ConstructorRefText", 9, 1)
+	# Each prefix covers a compatible constructor and a wrong-type constructor. Keep them within a
+	# single two-worker compiler wave and wait through the existing 20-second editor request cap.
+	var primary_source := source.replace("val completion: (String) -> Any = ::ConstructorRefText",
+		"val completion: (String) -> Any = ::ConstructorRefTex")
+	var primary_started := Time.get_ticks_msec()
+	var primary_options := await _await_compiler_options(editor, primary_source, 10, "ConstructorRefTex",
+		["ConstructorRefText"], 20500)
+	var primary_elapsed := Time.get_ticks_msec() - primary_started
+	var secondary_source := source.replace("val completion: (String) -> Any = ::ConstructorRefText",
+		"val completion: (String) -> Any = ::ConstructorRefOverl")
+	var secondary_started := Time.get_ticks_msec()
+	var secondary_options := await _await_compiler_options(editor, secondary_source, 10, "ConstructorRefOverl",
+		["ConstructorRefOverload"], 20500)
+	var completion_elapsed := Time.get_ticks_msec() - secondary_started
+	var completed := primary_options and secondary_options
+	print("KOTLIN_CONSTRUCTOR_REFERENCE_COMPLETION primary=", primary_options, " secondary=", secondary_options,
+		" primary_elapsed_ms=", primary_elapsed, " secondary_elapsed_ms=", completion_elapsed)
 	editor.text = source
 	editor.cancel_code_completion()
 	editor.set_caret_line(0, false)
-	editor.symbol_hovered.emit("ConstructorRefOverload", 7, editor.get_line(7).rfind("ConstructorRefOverload") + 1)
+	editor.symbol_hovered.emit("ConstructorRefOverload", 8, editor.get_line(8).rfind("ConstructorRefOverload") + 1)
 	var hover := await _until_ms(func():
 		var panel := editor.get_node_or_null("KotlinSymbolTooltip")
 		if panel == null or panel.get_child_count() != 1:
@@ -8017,7 +8031,7 @@ val completion: (String) -> Any = ::ConstructorRefText
 	editor.text = ambiguous
 	var cleared := await _until_ms(func(): return not editor.has_node("KotlinSymbolTooltip"), 2000)
 	var refused := await _p5295_lookup_refused(editor, EditorInterface.get_base_control(),
-		"ConstructorRefOverload", 7, editor.get_line(7).rfind("ConstructorRefOverload") + 1)
+		"ConstructorRefOverload", 8, editor.get_line(8).rfind("ConstructorRefOverload") + 1)
 	print("KOTLIN_CONSTRUCTOR_REFERENCE primary=", primary, " overloaded_secondary=", secondary,
 		" typed_completion=", completed, " hover=", hover, " hover_cleared=", cleared,
 		" ambiguous_refused=", refused)
