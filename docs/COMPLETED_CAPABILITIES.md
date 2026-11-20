@@ -31,6 +31,8 @@
 
 ## 近期交付批次
 
+官方 beta3 泛型与回调中的附件别名、可证明奇数除数的断点局部值、枚举/位标志字符串行字典及绝对 Git 裸仓路径均已验收。 [统一证据](../logs/development/beta3-bounded-container-navigation-git/README.md)
+
 官方 beta3 的导入补全与别名导航、调试短路与赋值、字典 Inspector、精确换行合并，以及官方 C# 导出和 Logger 对照已验收。 [统一证据](../logs/development/beta3-editor-workflows-consolidated/README.md)
 
 ### 官方 beta3 附件、条件断点与原生扩展
