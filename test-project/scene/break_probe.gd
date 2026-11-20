@@ -128,6 +128,13 @@ func _ready() -> void:
 		failures += 1
 		print("BREAK_FAIL kotlin_membership_continuations answered %s" % str(membership_answers))
 
+	var property_updates = [store.call("kotlin_custom_property_updates", false),
+		store.call("kotlin_custom_property_updates", true)]
+	print("BREAK_CUSTOM_PROPERTY_UPDATES ", property_updates)
+	if property_updates != ["11:11:10:abgisgcgds", "15:15:14:agrpsbgisgcgds"]:
+		failures += 1
+		print("BREAK_FAIL kotlin_custom_property_updates answered %s" % str(property_updates))
+
 	var unbraced_operators = [store.call("kotlin_unbraced_operators", false), store.call("kotlin_unbraced_operators", true)]
 	print("BREAK_UNBRACED_OPERATORS ", unbraced_operators)
 	if unbraced_operators != ["3:5:bd", "-2:4:ac"]:

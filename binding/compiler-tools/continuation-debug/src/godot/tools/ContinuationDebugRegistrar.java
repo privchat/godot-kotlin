@@ -1310,6 +1310,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 instrumentSplitElvis(expression);
             } else if (INDEXED_UPDATES.contains(origin)) {
                 instrumentIndexedUpdate(expression);
+                instrumentSplitPropertyUpdate(expression);
             }
             return expression;
         }
@@ -1346,6 +1347,69 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 // leaving the receiver, right operand and the lowered read-modify-write order intact.
                 operand.setInitializer(continued(operand.getInitializer(), opening.line(), false));
             }
+        }
+
+        private void instrumentSplitPropertyUpdate(IrBlock expression) {
+            var origin = expression.getOrigin();
+            boolean prefix = origin == IrStatementOrigin.Companion.getPREFIX_INCR() ||
+                             origin == IrStatementOrigin.Companion.getPREFIX_DECR();
+            boolean postfix = origin == IrStatementOrigin.Companion.getPOSTFIX_INCR() ||
+                              origin == IrStatementOrigin.Companion.getPOSTFIX_DECR();
+            if (!prefix && !postfix) return;
+            var statements = expression.getStatements();
+            if (statements.size() != (prefix ? 3 : 4) ||
+                !(statements.get(0) instanceof IrVariable receiver) || !isArgumentTemporary(receiver) ||
+                !receiver.getName().asString().equals("<receiver>") ||
+                !(statements.get(prefix ? 1 : 2) instanceof IrCall setter) || setter.getOrigin() != origin)
+                return;
+
+            var setterArguments = setter.getArguments();
+            if (setterArguments.isEmpty() ||
+                !(setterArguments.get(setterArguments.size() - 1) instanceof IrCall operation) ||
+                operation.getOrigin() != origin) return;
+            int operandIndex = updateReceiverIndex(operation);
+            if (operandIndex < 0) return;
+            var operand = operation.getArguments().get(operandIndex);
+            IrCall getter;
+            IrVariable oldValue = null;
+            if (prefix) {
+                if (!(operand instanceof IrCall read)) return;
+                getter = read;
+            } else {
+                if (!(statements.get(1) instanceof IrVariable temporary) || !isArgumentTemporary(temporary) ||
+                    !(temporary.getInitializer() instanceof IrCall read) ||
+                    !(operand instanceof IrGetValue cached) || cached.getSymbol() != temporary.getSymbol()) return;
+                getter = read;
+                oldValue = temporary;
+            }
+            var property = getter.getSymbol().getOwner().getCorrespondingPropertySymbol();
+            if (getter.getOrigin() != origin || property == null || !property.isBound() ||
+                property.getOwner().getGetter() != getter.getSymbol().getOwner() ||
+                property.getOwner().getSetter() != setter.getSymbol().getOwner() ||
+                !usesUpdateReceiver(getter, receiver) || !usesUpdateReceiver(setter, receiver)) return;
+            var location = site(getter.getStartOffset());
+            if (location == null || !splitSelector(location)) return;
+
+            // Keep the cached owner, first getter, update call, setter and any
+            // result getter in their original positions. A prefix result getter
+            // shares the selector offset but must not stop again.
+            var instrumented = instrument(getter, location);
+            if (oldValue == null) operation.getArguments().set(operandIndex, instrumented);
+            else oldValue.setInitializer(instrumented);
+        }
+
+        private static boolean usesUpdateReceiver(IrCall access, IrVariable receiver) {
+            int index = updateReceiverIndex(access);
+            return index >= 0 && access.getArguments().get(index) instanceof IrGetValue read &&
+                read.getSymbol() == receiver.getSymbol();
+        }
+
+        private static int updateReceiverIndex(IrCall call) {
+            var parameters = call.getSymbol().getOwner().getParameters();
+            if (parameters.size() != call.getArguments().size()) return -1;
+            for (int index = parameters.size() - 1; index >= 0; index--)
+                if (isReceiver(parameters.get(index).getKind())) return index;
+            return -1;
         }
 
         private void instrumentSplitElvis(IrBlock expression) {

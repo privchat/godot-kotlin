@@ -7493,6 +7493,19 @@ def verify_debugger_break(log_name="debugger-break"):
                               (*membership_lines, membership_label), (negated, label, member, label),
                               ["", "yxzs", "", "bacs"])
 
+    property_update_start = next(i for i, line in enumerate(source) if "fun kotlin_custom_property_updates(" in line)
+    property_update_lines = [
+        next(i + 1 for i in range(property_update_start, len(source)) if source[i].strip() == marker)
+        for marker in ("observed +=", "continuationPropertyDelta()", "observed", "observed--")
+    ]
+    property_safe_operator = next(i + 1 for i in range(property_update_start, len(source))
+                                  if source[i].strip() == "?.")
+    compound, delta, prefix, postfix = property_update_lines
+    verify_continuation_stops("custom-property-updates", "kotlin_custom_property_updates",
+                              (*property_update_lines, property_safe_operator),
+                              (prefix, postfix, compound, delta, prefix, postfix),
+                              ["ab", "abgisgc", "a", "ag", "agrpsb", "agrpsbgisgc"])
+
     loops_start = next(i for i, line in enumerate(source) if "fun kotlin_unbraced_loops(" in line)
     a, b, c = [next(i + 1 for i in range(loops_start, len(source)) if f'continuationPart("{tag}",' in source[i])
                for tag in "abc"]

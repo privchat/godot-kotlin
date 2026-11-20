@@ -611,6 +611,33 @@ class BreakStore : GodotScript() {
         return "$permitted:$rejected:$selected:$continuationTrace"
     }
 
+    private fun continuationPropertyOwner(tag: String, enabled: Boolean,
+                                          holder: ContinuationPropertyHolder): ContinuationPropertyHolder? {
+        continuationTrace += tag
+        return if (enabled) holder else null
+    }
+
+    private fun continuationPropertyDelta(): Int {
+        continuationTrace += "r"
+        return 4
+    }
+
+    fun kotlin_custom_property_updates(enabled: Boolean): String {
+        continuationTrace = ""
+        val holder = ContinuationPropertyHolder { continuationTrace += it }
+        continuationPropertyOwner("a", enabled, holder)
+            ?.
+            observed +=
+                continuationPropertyDelta()
+        val prefix = ++continuationPropertyOwner("b", true, holder)!!
+            .
+            observed
+        val postfix = continuationPropertyOwner("c", true, holder)!!
+            .
+            observed--
+        return "${prefix.value}:${postfix.value}:${holder.result()}:$continuationTrace"
+    }
+
     private fun continuationLoopCondition(tag: String, iteration: Long, limit: Long): Boolean {
         continuationTrace += tag
         return iteration < limit
@@ -2945,6 +2972,38 @@ private class ContinuationMembership(private val limit: Int, private val effect:
 }
 
 private class ContinuationExtensionMembership(val limit: Int)
+
+private class ContinuationPropertyValue(val value: Int, private val effect: (String) -> Unit) {
+    operator fun plus(delta: Int): ContinuationPropertyValue {
+        effect("p")
+        return ContinuationPropertyValue(value + delta, effect)
+    }
+
+    operator fun inc(): ContinuationPropertyValue {
+        effect("i")
+        return ContinuationPropertyValue(value + 1, effect)
+    }
+
+    operator fun dec(): ContinuationPropertyValue {
+        effect("d")
+        return ContinuationPropertyValue(value - 1, effect)
+    }
+}
+
+private class ContinuationPropertyHolder(private val effect: (String) -> Unit) {
+    private var stored = ContinuationPropertyValue(10, effect)
+    var observed: ContinuationPropertyValue
+        get() {
+            effect("g")
+            return stored
+        }
+        set(value) {
+            effect("s")
+            stored = value
+        }
+
+    fun result(): Int = stored.value
+}
 
 private class ContinuationEqualitySubject(private val value: Int, private val onRead: () -> Unit) {
     override fun equals(other: Any?): Boolean {
