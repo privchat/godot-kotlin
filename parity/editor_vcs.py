@@ -1560,6 +1560,8 @@ def verify_submodule_update(engine, scratch, extension_dir):
 
 
 def verify_submodule_fetch_update(engine, scratch, extension_dir):
+    # Match the canonical file-remote grant when macOS TMPDIR spells /private/var as /var.
+    scratch = scratch.resolve()
     author = ("-c", "user.name=Parity Probe", "-c", "user.email=parity@example.invalid")
     source = scratch / "submodule-fetch-source"
     source.mkdir()
@@ -1650,6 +1652,7 @@ def verify_submodule_fetch_update(engine, scratch, extension_dir):
 
 
 def verify_embedded_submodule_update(engine, scratch, extension_dir):
+    scratch = scratch.resolve()
     source = scratch / "embedded-source"
     source.mkdir()
     git(source, "init", "-q", "-b", "child")
