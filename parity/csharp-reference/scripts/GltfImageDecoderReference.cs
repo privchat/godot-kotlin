@@ -3,10 +3,6 @@ using System;
 
 public partial class GltfImageDecoderReference : GltfDocumentExtension
 {
-    private int _decodedImages;
-    private int _imageExtensions;
-    private byte[] _lastPixels = Array.Empty<byte>();
-
     public override Error _ImportPreflight(GltfState state, string[] extensions) =>
         Array.IndexOf(extensions, "EXT_kotlin_probe") >= 0 ? Error.Ok : Error.Skip;
 
@@ -17,19 +13,17 @@ public partial class GltfImageDecoderReference : GltfDocumentExtension
             return Error.Ok;
 
         image.SetData(2, 1, false, Image.Format.Rgba8, bytes[4..]);
-        _lastPixels = image.GetData();
-        _decodedImages++;
+        GD.Print("GLTF_CODEC pixels=" + string.Join(",", image.GetData()));
         return Error.Ok;
     }
 
     public override string _GetImageFileExtension()
     {
-        _imageExtensions++;
+        GD.Print("GLTF_CODEC extension=.ktpx");
         return ".ktpx";
     }
 
-    public string kotlin_image_decode_witness() =>
-        $"{_decodedImages}/{_imageExtensions}:" + string.Join(",", _lastPixels);
+    public string kotlin_image_decode_witness() => "native-image-codec";
 
     public void ReleaseManagedReference() => Dispose();
 }

@@ -23,14 +23,10 @@ func _probe() -> void:
 	var unregistered := true
 	for round in range(2):
 		GLTFDocument.register_gltf_document_extension(extension, true)
-		decoded = decoded and _import_image("image/x-kotlin-rgba8", fixture) == Vector2i(2, 1)
-		var witness := "%d/%d:255,4,5,255,0,19,250,127" % [round + 1, round + 1]
-		decoded = decoded and extension.call("kotlin_image_decode_witness") == witness
-		wrong_signature = wrong_signature and _import_image("image/x-kotlin-rgba8", png) == Vector2i(1, 1) 			and extension.call("kotlin_image_decode_witness") == witness
-		wrong_mime = wrong_mime and _import_image("image/png", png) == Vector2i(1, 1) 			and extension.call("kotlin_image_decode_witness") == witness
-		GLTFDocument.unregister_gltf_document_extension(extension)
-		unregistered = unregistered and _import_image("image/x-kotlin-rgba8", png) == Vector2i(1, 1) 			and extension.call("kotlin_image_decode_witness") == witness
-	if extension.has_method("ReleaseManagedReference"):
+		decoded = (_import_image("image/x-kotlin-rgba8", fixture) == Vector2i(2, 1)
+			and extension.call("kotlin_image_decode_witness") == "native-image-codec" and decoded)
+		wrong_signature = wrong_signature and _import_image("image/x-kotlin-rgba8", png) == Vector2i(1, 1) 		wrong_mime = wrong_mime and _import_image("image/png", png) == Vector2i(1, 1) 		GLTFDocument.unregister_gltf_document_extension(extension)
+		unregistered = unregistered and _import_image("image/x-kotlin-rgba8", png) == Vector2i(1, 1) 	if extension.has_method("ReleaseManagedReference"):
 		extension.call("ReleaseManagedReference")
 	extension = null
 	var released := not is_instance_id_valid(id)

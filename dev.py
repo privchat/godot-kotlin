@@ -9814,7 +9814,10 @@ def verify_gltf_image_decoder():
                       "--script", str(ROOT / "parity/gltf-image-decoder/probe.gd")], "gltf-image-decoder", timeout=60)
     expected = ("GLTF_IMAGE_DECODER exact=true wrong_signature=true wrong_mime=true "
                 "unregistered=true released=true")
-    if expected not in output or engine_diagnostic_lines(output):
+    pixels = "GLTF_CODEC pixels=255,4,5,255,0,19,250,127"
+    events = [line for line in output.splitlines() if line.startswith("GLTF_CODEC ")]
+    if (expected not in output or events != [pixels, "GLTF_CODEC extension=.ktpx"] * 2
+            or engine_diagnostic_lines(output)):
         raise RuntimeError("glTF image decoder failed; see logs/development/gltf-image-decoder.log")
     print("glTF image decoder: bytes, file type callback, built-in fallback and cleanup passed")
 

@@ -854,6 +854,8 @@ def compare_gltf_image_decoder(binary, project, env, dev):
     reference.write_text(driver.read_text().replace("kotlin_gltf_extension.kt", "GltfImageDecoderReference.cs"))
     expected = ("GLTF_IMAGE_DECODER exact=true wrong_signature=true wrong_mime=true "
                 "unregistered=true released=true")
+    pixels = "GLTF_CODEC pixels=255,4,5,255,0,19,250,127"
+    events = [pixels, "GLTF_CODEC extension=.ktpx"] * 2
     result = {}
     for lang, engine, workspace, probe in (("csharp", binary, project, reference),
                                           ("kotlin", dev.ENGINE, dev.PROJECT, driver)):
@@ -861,8 +863,9 @@ def compare_gltf_image_decoder(binary, project, env, dev):
         code, output, seconds = run([str(engine), "--headless", "--path", str(workspace), "--script", str(probe)],
                                     log, env=env, timeout=60)
         result[lang] = {"exit": code, "seconds": seconds, "trace": prefixed(output, "GLTF_IMAGE_DECODER "),
-                        "diagnostics": dev.engine_diagnostic_lines(output), "log": log.name}
-    result["passed"] = all(item["exit"] == 0 and item["trace"] == [expected] and not item["diagnostics"]
+                        "events": prefixed(output, "GLTF_CODEC "), "diagnostics": dev.engine_diagnostic_lines(output), "log": log.name}
+    result["passed"] = all(item["exit"] == 0 and item["trace"] == [expected] and item["events"] == events
+                           and not item["diagnostics"]
                            for item in (result["csharp"], result["kotlin"]))
     return result
 

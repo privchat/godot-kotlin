@@ -20,10 +20,6 @@ class KotlinGltfExtension : GLTFDocumentExtension() {
     private var lastTextureJson: GltfNodeJson? = null
     private var lastExport: GltfNodeExport? = null
 
-    private var decodedImages = 0L
-    private var imageExtensions = 0L
-    private var lastPixels: List<Long> = emptyList()
-
     fun kotlin_state(): String = "script=KotlinGltfExtension"
 
     fun _get_supported_extensions(): PackedStringArray = PackedStringArray(listOf("EXT_kotlin_probe"))
@@ -58,18 +54,16 @@ class KotlinGltfExtension : GLTFDocumentExtension() {
             raw.size != 12 || raw.take(4) != listOf(75u.toUByte(), 84u.toUByte(), 76u.toUByte(), 78u.toUByte())
         ) return GodotError.OK
         image.setData(2L, 1L, false, Image.Format.RGBA8, raw.drop(4).map { it.toLong() })
-        lastPixels = image.getData()
-        decodedImages++
+        println("GLTF_CODEC pixels=" + image.getData().joinToString(","))
         return GodotError.OK
     }
 
     fun _get_image_file_extension(): String {
-        imageExtensions++
+        println("GLTF_CODEC extension=.ktpx")
         return ".ktpx"
     }
 
-    fun kotlin_image_decode_witness(): String =
-        "$decodedImages/$imageExtensions:" + lastPixels.joinToString(",")
+    fun kotlin_image_decode_witness(): String = "native-image-codec"
 
     fun _parse_texture_json(state: GLTFState, json: GltfNodeJson, texture: GLTFTexture): GodotError {
         if (state.instanceId == 0L || texture.instanceId == 0L) return GodotError.ERR_INVALID_PARAMETER
