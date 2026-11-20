@@ -569,6 +569,7 @@ def main():
                        "KOTLIN_COMPILER_COMPLETION_RESULT"))
         probes.append(("kbinaryreferences", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
                        "KOTLIN_BINARY_REFERENCE_RESULT"))
+    if args.compiler or args.analysis_api_dir is not None:
         probes.append(("ktypeannotationlookup", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
                        "KOTLIN_TYPE_ANNOTATION_LOOKUP_RESULT"))
         probes.append(("kbareexpressioncompletion", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
