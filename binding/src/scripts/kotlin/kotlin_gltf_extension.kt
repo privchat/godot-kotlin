@@ -57,7 +57,7 @@ class KotlinGltfExtension : GLTFDocumentExtension() {
         if (state.instanceId == 0L || image.instanceId == 0L || mime != "image/x-kotlin-rgba8" ||
             raw.size != 12 || raw.take(4) != listOf(75u.toUByte(), 84u.toUByte(), 76u.toUByte(), 78u.toUByte())
         ) return GodotError.OK
-        image.setData(2L, 1L, false, Image.Format.FORMAT_RGBA8, raw.drop(4).map { it.toLong() })
+        image.setData(2L, 1L, false, Image.Format.RGBA8, raw.drop(4).map { it.toLong() })
         lastPixels = image.getData()
         decodedImages++
         return GodotError.OK
