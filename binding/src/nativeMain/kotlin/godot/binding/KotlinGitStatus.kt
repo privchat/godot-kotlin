@@ -1298,7 +1298,9 @@ private fun checkoutCachedSubmodule(project: String, path: String, name: String,
     if (runGit(project, "config", "--no-includes", "--file", ".gitmodules", "--get-all", "submodule.$name.path") != "$path\n")
         return false
     val worktree = runGitResult(admin, "config", "--get-all", "core.worktree", gitDirectory = admin) ?: return false
-    if (worktree.code != 1L || worktree.output.isNotEmpty() || !detachedSubmoduleIndex(admin, admin)) return false
+    if (worktree.code != 1L || worktree.output.isNotEmpty() ||
+        runGit(admin, "config", "--type=bool", "--get", "core.bare", gitDirectory = admin)?.trim() != "false" ||
+        !detachedSubmoduleIndex(admin, admin)) return false
     val current = runGit(admin, "rev-parse", "--verify", "HEAD^{commit}", gitDirectory = admin)
         ?.trim()?.takeIf(gitOid::matches) ?: return false
     if (runGit(admin, "diff", "--cached", "--quiet", "--no-ext-diff", current, "--", gitDirectory = admin) == null ||

@@ -1785,7 +1785,8 @@ def verify_cached_submodule_checkout(engine, scratch, extension_dir):
         revisions[label] = git(source, "rev-parse", "HEAD").strip()
     cases = ("exact-empty", "forward-missing", "no-init", "no-worktree-grant", "no-write-grant",
              "reverse", "missing-object", "nonregular", "hidden-file", "active-cache", "cached-index-edited",
-             "cached-index-hidden", "cache-alias", "alternates", "linked-worktree", "cache-lock")
+             "cached-index-hidden", "cache-alias", "alternates", "linked-worktree", "cache-lock",
+             "bare-cache", "missing-blob")
     outcomes = {}
     for case in cases:
         project = scratch / f"cached-checkout-{case}"
@@ -1838,6 +1839,20 @@ def verify_cached_submodule_checkout(engine, scratch, extension_dir):
             (admin / "worktrees/other").mkdir(parents=True)
         elif case == "cache-lock":
             (admin / "index.lock").write_bytes(b"another process owns the lock")
+        elif case == "bare-cache":
+            cached("config", "core.bare", "true")
+        elif case == "missing-blob":
+            synthetic = scratch / "missing-blob-payload"
+            synthetic.write_bytes(b"this loose blob will be removed in the fixture")
+            blob = cached("hash-object", "-w", "--", str(synthetic)).strip()
+            index_file = admin / "index"
+            expected_index = index_file.read_bytes()
+            cached("update-index", "--add", "--cacheinfo", "100644", blob, "missing.txt")
+            tree = cached("write-tree").strip()
+            target = cached(*author, "commit-tree", tree, "-p", start, "-m", "Tree with absent payload").strip()
+            index_file.write_bytes(expected_index)
+            (admin / "objects" / blob[:2] / blob[2:]).unlink()
+            git(project, "update-index", "--cacheinfo", "160000", target, path)
         expected = case in ("exact-empty", "forward-missing")
         (project / "addons/probe/probe.gd").write_text(SUBMODULE_CHECKOUT_PROBE)
         (project / "submodule-checkout.json").write_text(json.dumps({"path": path, "expected": expected}))
