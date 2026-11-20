@@ -11,6 +11,7 @@ const INT64_STRING_MAP_HINT := "godot_kotlin:nullable_int64_string_map"
 const INT64_NONNULL_STRING_MAP_HINT := "godot_kotlin:nonnull_int64_string_map"
 const INT64_KEY_MAP_HINT := "godot_kotlin:nullable_int64_key_map"
 const INT64_NONNULL_KEY_MAP_HINT := "godot_kotlin:nonnull_int64_key_map"
+const INT64_GROUP_MAP_HINT := "godot_kotlin:nullable_int64_group_map"
 const INT64_STRING_ROW_MAP_HINT := "godot_kotlin:nullable_int64_string_row_map"
 const INT64_KEY_ROW_MAP_HINT := "godot_kotlin:nullable_int64_key_row_map"
 const INT64_NONNULL_ROWS_HINT := "godot_kotlin:nonnull_int64_rows"
@@ -64,6 +65,8 @@ func _parse_begin(object: Object) -> void:
 			add_property_editor(info.name, ExactIntegerMap.new(info.hint_string == INT64_KEY_ROW_MAP_HINT, true), false, label)
 		elif info.type == TYPE_DICTIONARY and info.hint_string in [INT64_NONNULL_STRING_ROW_MAP_HINT, INT64_NONNULL_KEY_ROW_MAP_HINT]:
 			add_property_editor(info.name, ExactIntegerMap.new(info.hint_string == INT64_NONNULL_KEY_ROW_MAP_HINT, true, false), false, label)
+		elif info.type == TYPE_DICTIONARY and info.hint_string == INT64_GROUP_MAP_HINT:
+			add_property_editor(info.name, ExactIntegerMap.new(false, false, true, false, false, true), false, label)
 		elif info.type == TYPE_DICTIONARY and VALUE_ROW_MAP_HINTS.has(info.hint_string):
 			var map_shape: Array = VALUE_ROW_MAP_HINTS[info.hint_string]
 			add_property_editor(info.name, ExactIntegerMap.new(map_shape[0], true, map_shape[1], true), false, label)
@@ -417,18 +420,25 @@ class ExactIntegerMap extends ExactIntegerMultiline:
 	var _row_values: bool
 	var _nullable_cells: bool
 	var _boolean_cells: bool
+	var _nested_groups: bool
 
-	func _init(integer_keys: bool, row_values: bool = false, nullable_cells: bool = true, boolean_cells: bool = false, nonnegative: bool = false) -> void:
+	func _init(integer_keys: bool, row_values: bool = false, nullable_cells: bool = true, boolean_cells: bool = false,
+			nonnegative: bool = false, nested_groups: bool = false) -> void:
 		_nonnegative = nonnegative
 		_integer_keys = integer_keys
 		_row_values = row_values
 		_nullable_cells = nullable_cells
 		_boolean_cells = boolean_cells
+		_nested_groups = nested_groups
 		var kind := "KeyMap" if integer_keys else "StringMap"
 		var placeholder := "1: 0\n2: null" if integer_keys else '"name": 0\n"unset": null'
 		var key_description := "a signed 64-bit integer" if integer_keys else "a quoted string"
 		var tooltip := "Enter %s key and %s per line." % [key_description, _value_description()]
-		if _row_values:
+		if _nested_groups:
+			kind = "GroupMap"
+			placeholder = '"name": {1: 0, 2: null}\n"unset": {}'
+			tooltip = "Enter a quoted group name and a brace-enclosed map of signed integer keys to integers or null."
+		elif _row_values:
 			kind = "KeyRowMap" if _integer_keys else "StringRowMap"
 			placeholder = "1: [0, null]\n2: []" if _integer_keys else '"name": [0, null]\n"unset": []'
 			var key_kind := "a signed 64-bit integer" if _integer_keys else "a quoted string"
@@ -457,13 +467,15 @@ class ExactIntegerMap extends ExactIntegerMultiline:
 				var value: Variant = values[key]
 				var key_text := str(key) if _integer_keys else JSON.stringify(key)
 				var value_text: String
-				if _boolean_cells:
+				if _nested_groups:
+					value_text = _format_group(value)
+				elif _boolean_cells:
 					value_text = _format_boolean_row(value, _nullable_cells)
 				elif _row_values:
 					value_text = _format_integer_row(value, _nullable_cells)
 				else:
 					value_text = "null" if value == null else str(value)
-				if _row_values and value_text.is_empty():
+				if (_row_values or _nested_groups) and value_text.is_empty():
 					_bounded = false
 					break
 				var row := "%s: %s" % [key_text, value_text]
@@ -475,7 +487,7 @@ class ExactIntegerMap extends ExactIntegerMultiline:
 		_field.text = "\n".join(lines) if _bounded else ""
 		_set_read_only(is_read_only())
 		var limit := ("This field can edit at most %d entries, %d cells per row and %d characters." % [MAX_ROWS, MAX_ROWS, MAX_TEXT]
-			if _row_values else "This field can edit at most %d entries and %d characters." % [MAX_ROWS, MAX_TEXT])
+			if _row_values or _nested_groups else "This field can edit at most %d entries and %d characters." % [MAX_ROWS, MAX_TEXT])
 		_report("" if _bounded else limit)
 
 	func _submit() -> void:
@@ -515,7 +527,12 @@ class ExactIntegerMap extends ExactIntegerMultiline:
 				if values.has(key):
 					_report("Line %d repeats a key." % (index + 1))
 					return
-				if _row_values:
+				if _nested_groups:
+					var group: Variant = _parse_group(token, index + 1)
+					if group == null:
+						return
+					values[key] = group
+				elif _row_values:
 					var row: Variant = (_parse_boolean_row(token, "Row %d" % (index + 1), _nullable_cells) if _boolean_cells
 						else _parse_integer_row(token, "Row %d" % (index + 1), _nullable_cells))
 					if row == null:
@@ -531,7 +548,47 @@ class ExactIntegerMap extends ExactIntegerMultiline:
 		_report("")
 		emit_changed(get_edited_property(), values)
 
+	func _format_group(value: Variant) -> String:
+		if not value is Dictionary or value.size() > MAX_ROWS:
+			return ""
+		var entries := PackedStringArray()
+		for key in value:
+			var cell: Variant = value[key]
+			if typeof(key) != TYPE_INT or (cell != null and typeof(cell) != TYPE_INT):
+				return ""
+			entries.append("%s: %s" % [str(key), "null" if cell == null else str(cell)])
+		return "{" + ", ".join(entries) + "}"
+
+	func _parse_group(text: String, line: int) -> Variant:
+		if not text.begins_with("{") or not text.ends_with("}"):
+			_report("Line %d must use a group enclosed in braces." % line)
+			return null
+		var result: Dictionary[int, Variant] = {}
+		var body := text.substr(1, text.length() - 2).strip_edges()
+		if body.is_empty():
+			return result
+		var parts := body.split(",", true, MAX_ROWS)
+		if parts.size() > MAX_ROWS:
+			_report("Line %d can contain at most %d entries." % [line, MAX_ROWS])
+			return null
+		for entry in parts:
+			var colon := entry.find(":")
+			var key: Variant = _int64(entry.substr(0, colon).strip_edges()) if colon >= 0 else null
+			if key == null or result.has(key):
+				_report("Line %d needs distinct signed 64-bit integer keys." % line)
+				return null
+			var token := entry.substr(colon + 1).strip_edges()
+			var value: Variant = _int64(token) if token != "null" else null
+			if value == null and token != "null":
+				_report("Line %d needs signed 64-bit integer values or null." % line)
+				return null
+			result[key] = value
+		return result
+
 	func _empty_values() -> Dictionary:
+		if _nested_groups:
+			var groups: Dictionary[String, Dictionary] = {}
+			return groups
 		if _row_values:
 			var int_rows: Dictionary[int, Array] = {}
 			var string_rows: Dictionary[String, Array] = {}

@@ -658,6 +658,11 @@ internal class IntKeyNullableLongRowMapValue(val value: Map<Long, List<Long?>>) 
         writePropertyContainer(slot) { buildIntKeyNullableLongRowMap(this, value) }
 }
 
+internal class NestedNullableInt64MapValue(val value: Map<String, Map<Long, Long?>>) : PropValue(GDEXTENSION_VARIANT_TYPE_DICTIONARY) {
+    override fun writeInto(slot: GDExtensionVariantPtr?): Boolean =
+        writePropertyContainer(slot) { buildNestedNullableInt64Map(this, value) }
+}
+
 private fun writePropertyContainer(slot: GDExtensionVariantPtr?, build: MemScope.() -> VariantSlot?): Boolean {
     if (slot == null) return false
     val duplicate = Gd.variantDuplicate ?: return false
@@ -837,6 +842,8 @@ private fun readDictionaryProperty(
     property: ScriptProperty,
 ): PropValue? {
     if (actual != GDEXTENSION_VARIANT_TYPE_DICTIONARY) return null
+    if (property.default is NestedNullableInt64MapValue)
+        return readNestedNullableInt64Map(slot)?.let(::NestedNullableInt64MapValue)
     if (property.elementBuiltin == GDEXTENSION_VARIANT_TYPE_ARRAY.toLong()) {
         return when {
             property.default is BooleanRowMapValue -> readBooleanRowMap(slot)?.let(::BooleanRowMapValue)

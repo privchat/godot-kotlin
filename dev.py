@@ -9759,6 +9759,17 @@ def verify_editor_source_workflow():
     print("editor-constructor-reference: passed")
 
 
+def verify_nested_int64_map_inspector():
+    env = editor_environment({"GODOT_KOTLIN_EDITOR_PROBE": "knestedint64inspector"})
+    output = execute([str(ENGINE), "--headless", "--editor", "--path", str(PROJECT)],
+                     "editor-nested-int64-map", env=env, timeout=95)
+    expected = ("EDITOR_NESTED_INT64_MAP defaults=true storage=true mounted=true exact=true detached=true "
+                "refused=true undo=true redo=true persisted=true cleared=true cleaned=true")
+    if expected not in output or engine_diagnostic_lines(output):
+        raise RuntimeError("Nested Int64 Inspector failed; see logs/development/editor-nested-int64-map.log")
+    print("Nested Int64 Inspector: exact editing, undo, serialization and control cleanup passed")
+
+
 def verify_nested_int64_map():
     output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
                       "--script", str(ROOT / "parity/nested-int64-map/probe.gd")], "nested-int64-map", timeout=60)
@@ -11933,6 +11944,7 @@ def main():
         verify_texture_volume()
         verify_gltf_node_export()
         verify_nested_int64_map()
+        verify_nested_int64_map_inspector()
         # P5-345 (matrix 1.15): TextEdit's `_handle_unicode_input` through both key routes and its five actions
         # through the virtual-first public entries, SyntaxHighlighter's three virtuals through the cache, attach,
         # lines_edited_from and clear paths — answered, renamed, and compared across the GDScript/Kotlin channels.

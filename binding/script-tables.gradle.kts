@@ -365,8 +365,8 @@ val engineTypes = mapOf(
         "intKeyBooleanRowMapArg", "returnIntKeyBooleanRowMap", true),
     "Map<Long, List<Boolean?>>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", "IntKeyNullableBooleanRowMapValue",
         "intKeyNullableBooleanRowMapArg", "returnIntKeyNullableBooleanRowMap", true),
-    "Map<String, Map<Long, Long?>>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null,
-        "nestedNullableInt64MapArg", "returnNestedNullableInt64Map", false),
+    "Map<String, Map<Long, Long?>>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", "NestedNullableInt64MapValue",
+        "nestedNullableInt64MapArg", "returnNestedNullableInt64Map", true),
     "Map<String, List<Long>>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", "LongRowMapValue", "longRowMapArg", "returnLongRowMap", true),
     "Map<String, List<Long?>>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", "NullableLongRowMapValue", "nullableLongRowMapArg", "returnNullableLongRowMap", true),
     "Map<Long, List<Long>>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", "IntKeyLongRowMapValue", "intKeyLongRowMapArg", "returnIntKeyLongRowMap", true),
@@ -1537,6 +1537,7 @@ fun valueRowsInspectorKind(type: String): String? = when (type) {
 }
 
 fun exactInt64InspectorHint(type: String): String? = when (type) {
+    "Map<String, Map<Long, Long?>>" -> "nullable_int64_group_map"
     "List<ULong?>" -> "nullable_ulong_list"
     "Map<String, ULong?>" -> "nullable_ulong_string_map"
     "Map<Long, ULong?>" -> "nullable_ulong_key_map"
@@ -1619,7 +1620,9 @@ class ExportShape(
 val emptyValueExports = setOf("Callable", "GodotSignal")
 
 fun exportShape(type: String): ExportShape? = when {
-    type == "Map<String, Map<Long, Long?>>" -> null
+    type == "Map<String, Map<Long, Long?>>" -> ExportShape(
+        "PROPERTY_HINT_DICTIONARY_TYPE", "String;Dictionary", "", "GDEXTENSION_VARIANT_TYPE_DICTIONARY.toLong()", "",
+    )
     type == "List<List<String>>" -> ExportShape("", "", "", "GDEXTENSION_VARIANT_TYPE_PACKED_STRING_ARRAY.toLong()", "")
     type in scalarExportTypes || type in mathTypes || type == "NodePath" || type == "StringName" || narrowScalar(type) ||
         type in emptyValueExports ->
@@ -6563,6 +6566,9 @@ fun readExportCollectionLiteral(
             c.slice(token)
         }
         val value = when {
+            element == "Map<Long, Long?>" && maxEntries != null ->
+                readExportCollectionLiteral(c, "Long?", name, list = false, intKeys = true, maxEntries = maxEntries)
+                    ?: return null
             (engineEnumRowShape("List<$element>") != null || element == "List<Boolean>" || element == "List<String>" || element == "List<Long>" || element == "List<Long?>" || element == "List<String?>" || element == "List<Boolean?>") &&
                 maxEntries != null ->
                 readExportCollectionLiteral(
@@ -6694,6 +6700,8 @@ fun readExportValue(c: Cursor, type: String, name: String, inMapPair: Boolean = 
             c.pos++
             spelled
         }
+        !negative && type == "Map<String, Map<Long, Long?>>" ->
+            return readExportCollectionLiteral(c, "Map<Long, Long?>", name, list = false, intKeys = false, maxEntries = 256)
         !negative && (isBooleanRowMap(type) || type == "List<List<Boolean>>" || type == "List<List<String>>" || engineEnumRowShape(type) != null || type == "List<List<Long>>" || type == "List<List<Long?>>" || type == "List<List<String?>>" ||
             type == "List<List<Boolean?>>" || type == "Map<String, List<Long>>" || type == "Map<String, List<Long?>>" ||
             type == "Map<Long, List<Long>>" || type == "Map<Long, List<Long?>>") -> {
@@ -8431,7 +8439,8 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
         val baseUsage = if (property.exactInt64Inspector || isBooleanRowMap(property.type) || property.type == "List<List<Boolean>>" || property.type == "List<List<String>>" || engineEnumRowShape(property.type) != null || bitfield || intDictionaryKeys || isNullableIntegerDictionary(property.type) ||
             isNullableIntegerList(property.type) || nullableScalarElement(property.type) != null ||
             property.type == "List<List<Long>>" || property.type == "List<List<Long?>>" || property.type == "List<List<String?>>" ||
-            property.type == "List<List<Boolean?>>" || property.type == "Map<String, List<Long>>" || property.type == "Map<String, List<Long?>>")
+            property.type == "List<List<Boolean?>>" || property.type == "Map<String, List<Long>>" || property.type == "Map<String, List<Long?>>" ||
+            property.type == "Map<String, Map<Long, Long?>>")
             "PROPERTY_USAGE_STORAGE" else "PROPERTY_USAGE_DEFAULT"
         val enumUsage = when {
             engineEnum?.second == true -> " or PROPERTY_USAGE_CLASS_IS_BITFIELD"

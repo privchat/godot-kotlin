@@ -11,6 +11,9 @@ import godot.scripting.Vector2
 import godot.scripting.Vector2i
 
 class KotlinResourceLifecycle : Resource() {
+    @Export(exactInt64Inspector = true) var exactIntegerGroups: Map<String, Map<Long, Long?>> =
+        mapOf("wide" to mapOf(9007199254740993L to -9223372036854775807L, -7L to null), "empty" to mapOf())
+
     @Export var loadError: GodotError = GodotError.ERR_BUSY
     @Export var imageFlags: ImageFormatLoader.LoaderFlags = ImageFormatLoader.LoaderFlags.CONVERT_COLORS or ImageFormatLoader.LoaderFlags.FORCE_LINEAR
     @Export var loadErrors: List<GodotError> = listOf()

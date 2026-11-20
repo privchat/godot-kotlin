@@ -8,6 +8,8 @@ func _enter_tree() -> void:
 		call_deferred("_verify")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kresourceuid":
 		call_deferred("_verify_resource_uid")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "knestedint64inspector":
+		call_deferred("_verify_nested_int64_map_inspector")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kgeneratedboolrows":
 		call_deferred("_verify_generated_boolean_rows_editor")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "tool":
@@ -1652,6 +1654,82 @@ func _verify_exact_int64_map_inspector() -> void:
 		" refused=", refused, " undo=", undo, " redo=", redo, " persisted=", persisted, " cleaned=", cleaned)
 	_check(mounted and stock_hidden and exact and refused and undo and redo and persisted and cleaned,
 		"exact Int64 map Inspector edit, refusal, undo/redo, persistence or cleanup failed")
+
+func _verify_nested_int64_map_inspector() -> void:
+	await _frames(15)
+	var script := load("res://scripts/kotlin_resource_lifecycle.kt") as Script
+	var resource := Resource.new()
+	resource.set_script(script)
+	var name := &"exactIntegerGroups"
+	var adjacent := 9007199254740993
+	var minimum := -9223372036854775807 - 1
+	var maximum := 9223372036854775807
+	var initial: Variant = resource.get(name)
+	var defaults: bool = initial == {"wide": {adjacent: -maximum, -7: null}, "empty": {}} 		and script.get_property_default_value(name) == initial
+	var storage := false
+	for info in resource.get_property_list():
+		if info.name == name:
+			storage = (int(info.usage) & (PROPERTY_USAGE_STORAGE | PROPERTY_USAGE_EDITOR)) == PROPERTY_USAGE_STORAGE
+	EditorInterface.inspect_object(resource)
+	await _until(func(): return _inspector_property(str(name)) != null)
+	var widget := _inspector_property(str(name))
+	var field := widget.find_child("KotlinExactInt64GroupMap", true, false) as TextEdit if widget else null
+	var apply := widget.find_child("KotlinApplyExactInt64GroupMap", true, false) as Button if widget else null
+	var mounted := field != null and apply != null and field.text.contains("9007199254740993")
+	if not mounted:
+		_check(false, "nested Int64 map did not mount with its exact default")
+		get_tree().quit(failures)
+		return
+	var control_id := field.get_instance_id()
+	for broken in [
+		'"repeat": {1: 2, 1: 3}',
+		'"wide": {9007199254740993: 9223372036854775808}',
+		'"wide": {1: false}',
+		'"wide": {}\n"wide": {}',
+	]:
+		field.text = broken
+		apply.pressed.emit()
+		_check(resource.get(name) == initial, "bad nested integer edit changed the previous value")
+	var refused := failures == 0
+	resource.set(name, {"fixed": {1: 2}, "bad": {-1: 1.25}})
+	refused = refused and resource.get(name) == initial
+
+	var group := "名字:🎮"
+	var expected := {group: {adjacent - 1: minimum, adjacent: maximum, -1: null}, "empty": {}}
+	field.text = JSON.stringify(group) + ": {9007199254740992: -9223372036854775808, 9007199254740993: 9223372036854775807, -1: null}\n" 		+ '"empty": {}'
+	apply.pressed.emit()
+	var written: Dictionary = resource.get(name)
+	var exact: bool = written == expected and written.get_typed_key_builtin() == TYPE_STRING 		and written.get_typed_value_builtin() == TYPE_DICTIONARY 		and written[group].get_typed_key_builtin() == TYPE_INT and written[group].get_typed_value_builtin() == TYPE_NIL
+	var history := get_undo_redo()
+	var undo_redo := history.get_history_undo_redo(history.get_object_history_id(resource))
+	var undone := false
+	var redone := false
+	if undo_redo != null and undo_redo.has_undo():
+		undo_redo.undo()
+		undone = resource.get(name) == initial
+		undo_redo.redo()
+		redone = resource.get(name) == expected
+	if exact:
+		written[group][adjacent] = 5
+	var detached := resource.get(name) == expected
+
+	var file := "user://kotlin-nested-int64-map-%d.tres" % OS.get_process_id()
+	var saved := ResourceSaver.save(resource, file) == OK
+	var loaded := ResourceLoader.load(file, "", ResourceLoader.CACHE_MODE_IGNORE) if saved else null
+	var persisted: bool = loaded != null and loaded.get(name) == expected
+	field.text = ""
+	apply.pressed.emit()
+	var cleared: bool = resource.get(name).is_empty()
+	var deleted := DirAccess.remove_absolute(file) == OK if saved else false
+	EditorInterface.inspect_object(null)
+	await _frames(8)
+	var cleaned := deleted and not is_instance_id_valid(control_id)
+	print("EDITOR_NESTED_INT64_MAP defaults=", defaults, " storage=", storage, " mounted=", mounted,
+		" exact=", exact, " detached=", detached, " refused=", refused, " undo=", undone, " redo=", redone,
+		" persisted=", persisted, " cleared=", cleared, " cleaned=", cleaned)
+	_check(defaults and storage and mounted and exact and detached and refused and undone and redone
+		and persisted and cleared and cleaned, "nested Int64 Inspector lost precision, lifecycle or atomic writes")
+	get_tree().quit(failures)
 
 func _verify_exact_int64_key_map_inspector() -> void:
 	var resource := Resource.new()
