@@ -13,17 +13,33 @@ public partial class GltfNodeExportReference : GltfDocumentExtension
         if (node == null)
             return Error.Ok;
 
-        var draft = json["extras"].AsGodotDictionary().Duplicate(deep: true);
+        var draft = json.TryGetValue("extras", out var previous)
+            ? previous.AsGodotDictionary().Duplicate(deep: true)
+            : new Dictionary();
         draft["kotlin_export_marker"] = json["name"];
         draft["kotlin_export_enabled"] = true;
         _lastDraft = draft;
 
-        return node.Name.ToString() switch
+        var name = node.Name.ToString();
+        if (name == "GltfExportCancelled")
+            return Error.Skip;
+        if (name == "GltfExportInvalid")
+            draft["bad_number"] = double.NaN;
+        if (name == "GltfExportTooMany")
         {
-            "GltfExportCancelled" => Error.Skip,
-            "GltfExportInvalid" or "GltfExportTooMany" => Error.InvalidData,
-            _ => Commit(json, draft)
-        };
+            for (var i = 0; i < 4097; i++)
+                draft["field_" + i] = false;
+        }
+
+        if (draft.Count > 4096)
+            return Error.InvalidData;
+        foreach (var value in draft.Values)
+        {
+            if (value.VariantType == Variant.Type.Float && !double.IsFinite(value.AsDouble()))
+                return Error.InvalidData;
+        }
+        json["extras"] = draft.Duplicate(deep: true);
+        return Error.Ok;
     }
 
     public override Error _ExportPost(GltfState state)
@@ -33,12 +49,6 @@ public partial class GltfNodeExportReference : GltfDocumentExtension
             _lastDraft["late_write"] = true;
             _lastDraft = null;
         }
-        return Error.Ok;
-    }
-
-    private static Error Commit(Dictionary json, Dictionary draft)
-    {
-        json["extras"] = draft.Duplicate(deep: true);
         return Error.Ok;
     }
 
