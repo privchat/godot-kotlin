@@ -1619,6 +1619,7 @@ class ExportShape(
 val emptyValueExports = setOf("Callable", "GodotSignal")
 
 fun exportShape(type: String): ExportShape? = when {
+    type == "Map<String, Map<Long, Long?>>" -> null
     type == "List<List<String>>" -> ExportShape("", "", "", "GDEXTENSION_VARIANT_TYPE_PACKED_STRING_ARRAY.toLong()", "")
     type in scalarExportTypes || type in mathTypes || type == "NodePath" || type == "StringName" || narrowScalar(type) ||
         type in emptyValueExports ->
