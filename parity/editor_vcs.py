@@ -1813,7 +1813,7 @@ def verify_cached_submodule_checkout(engine, scratch, extension_dir):
         admin = project / ".git/modules/selected"
 
         def cached(*args):
-            return git(admin, f"--git-dir={admin}", f"--work-tree={project}", *args)
+            return git(admin, f"--git-dir={admin}", f"--work-tree={admin}", *args)
 
         target = {"exact-empty": revisions["initial"], "reverse": revisions["initial"],
                   "nonregular": revisions["nonregular"], "missing-object": "1" * 40}.get(case, revisions["forward"])
@@ -1829,6 +1829,7 @@ def verify_cached_submodule_checkout(engine, scratch, extension_dir):
             cached("update-index", "--cacheinfo", "100644", blob, asset.name)
         elif case == "cached-index-hidden":
             cached("update-index", "--assume-unchanged", "--", asset.name)
+            assert cached("ls-files", "-v", "--", asset.name) == f"h {asset.name}\n"
         elif case == "cache-alias":
             alias = admin.with_name(".actual")
             admin.rename(alias)
