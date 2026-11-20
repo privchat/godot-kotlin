@@ -101,7 +101,12 @@ func _exercise_registration() -> void:
 		" twice=", reattached.split("\n", false).size(), " twin=", twin.events.size())
 	_exercise_concurrent_dispatch(logger, twin)
 	logger = null
-	_check(logger_ref.get_ref() == null, "unregistered logger still held")
+	var released := logger_ref.get_ref() == null
+	print("LOGGER_VIRTUALS_RELEASE immediate=", released)
+	# A C# RefCounted wrapper can remain alive until managed collection. Registry removal is proven above
+	# by the absence of further events. The Kotlin bridge still has to release immediately.
+	if script.resource_path.ends_with(".kt"):
+		_check(released, "unregistered Kotlin logger still held")
 
 
 func _exercise_concurrent_dispatch(logger: Logger, twin: TwinLogger) -> void:
@@ -146,7 +151,7 @@ func _exercise_concurrent_dispatch(logger: Logger, twin: TwinLogger) -> void:
 	twin_events.sort()
 	_check(kotlin_events == expected, "Kotlin concurrent callbacks lost, duplicated, or ran on the wrong thread")
 	_check(twin_events == expected, "GDScript concurrent callback control did not match the producer set")
-	print("LOGGER_VIRTUALS_CONCURRENT workers=", workers.size(), " kotlin=", kotlin_events.size(),
+	print("LOGGER_VIRTUALS_CONCURRENT workers=", workers.size(), " receiver=", kotlin_events.size(),
 		" twin=", twin_events.size(), " exact=", kotlin_events == expected and twin_events == expected)
 
 

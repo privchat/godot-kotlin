@@ -84,6 +84,7 @@ SCRIPTS = {
     "kotlin_skeleton_modification_2d": "SkeletonModification2DReference",
     "kotlin_window_minimum": "WindowMinimum",
     "physics_store": "PhysicsStore",
+    "kotlin_probe_logger": "KotlinProbeLogger",
     "kotlin_probe_audio_stream": "KotlinProbeAudioStream",
     "kotlin_probe_audio_playback": "KotlinProbeAudioPlayback",
     "kotlin_probe_video_stream": "KotlinProbeVideoStream",
@@ -422,6 +423,7 @@ PROBES = [
     # readable, CharacterBody2D/3D move_and_slide details, the body property accessors and PhysicsMaterial
     # friction/bounce, over the engine's real physics step in both languages.
     ("physics_probe", "physics-probe", "PHYS_", 600),
+    ("logger_virtuals_probe", "logger-virtuals-probe", "LOGGER_VIRTUALS_", 600),
     ("audio_stream_virtuals_probe", "audio-stream-virtuals-probe", "AUDIO_STREAM_VIRTUALS_", 600),
     ("video_stream_virtuals_probe", "video-stream-virtuals-probe", "VIDEO_STREAM_VIRTUALS_", 600),
     ("mixer_post_process_probe", "mixer-post-process-reference", "MIXER_POST_PROCESS", 600),
@@ -449,11 +451,13 @@ LANGUAGE_DIFFERENCES = {
     "null_semantics_probe": {"NULL_STRING", "NULL_DEFAULT_META", "NULL_NONNULL"},
     "signal_ownership_probe": {"OWN_EVENT_BASELINE", "OWN_LANG_DUP"},
     "threaded_probe": {"THR_PROGRESS"},
+    "logger_virtuals_probe": {"LOGGER_VIRTUALS_RELEASE"},
     "audio_stream_virtuals_probe": {"AUDIO_STREAM_VIRTUALS_RELEASE"},
     "video_stream_virtuals_probe": {"VIDEO_STREAM_VIRTUALS_RELEASE"},
 }
 
-MEDIA_LIFECYCLES = {
+REFERENCE_LIFECYCLES = {
+    "logger_virtuals_probe": ("LOGGER_VIRTUALS_RELEASE", "LOGGER_VIRTUALS_CONCURRENT workers=2 receiver=48 twin=48 exact=true"),
     "audio_stream_virtuals_probe": ("AUDIO_STREAM_VIRTUALS_RELEASE", "AUDIO_STREAM_VIRTUALS_CALLBACKS starts=1 stops=1 seeks=1"),
     "video_stream_virtuals_probe": ("VIDEO_STREAM_VIRTUALS_RELEASE", "VIDEO_STREAM_VIRTUALS_UPDATES updates=2 zero_delta=true finished=1"),
 }
@@ -1310,8 +1314,8 @@ def main():
                                  "skeleton_modifier_reference_probe", "skeleton_modification_2d_reference_probe",
                                  "label_bidi_reference_probe"}:
             comparison_passed = comparison_passed and not dev.engine_diagnostic_lines(cs_out)
-        if scene in MEDIA_LIFECYCLES:
-            release, callback_marker = MEDIA_LIFECYCLES[scene]
+        if scene in REFERENCE_LIFECYCLES:
+            release, callback_marker = REFERENCE_LIFECYCLES[scene]
             release_marker = f"{release} immediate="
             release_cs = [line for line in cs_lines if line.startswith(release_marker)]
             release_kt = [line for line in kt_lines if line.startswith(release_marker)]
