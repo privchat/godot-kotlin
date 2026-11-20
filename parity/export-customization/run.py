@@ -83,22 +83,40 @@ def run(engine, project, args, log, env):
     return result.stdout
 
 
-def prepare(project, binding_project):
+def prepare(project, binding_project, *, managed=False):
     project.mkdir()
-    for relative in (MANIFEST, LIBRARY, Path("scripts/kotlin_export_customization.kt")):
+    files = (Path("CSharpReference.csproj"), Path("scripts/ExportCustomizationReference.cs"),
+             Path("scripts/BuildProfileLifetime.cs"), Path("scripts/ExportCustomizationFactory.cs")) if managed else (
+                 MANIFEST, LIBRARY, Path("scripts/kotlin_export_customization.kt"))
+    for relative in files:
         destination = project / relative
         destination.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(binding_project / relative, destination)
+    if managed:
+        shutil.copytree(binding_project / ".godot/mono", project / ".godot/mono")
+        relative = Path(".godot/mono/temp/bin/Debug/CSharpReference.dll")
+        require(digest(binding_project / relative) == digest(project / relative),
+                "managed project assembly changed during copying")
     (project / "customization").mkdir()
     (project / "customization/payload.tres").write_text(RESOURCE)
     (project / "customization/payload.tscn").write_text(SCENE)
-    (project / "project.godot").write_text(CONFIG)
+    (project / "project.godot").write_text(project_config(managed))
     (project / "export_presets.cfg").write_text(PRESET)
     for name, script in (("customization", "host.gd"), ("driver", "lifecycle.gd")):
         addon = project / "addons" / name
-        addon.mkdir(parents=True)
+        addon.mkdir(parents=True, exist_ok=True)
         shutil.copy2(HERE / script, addon / "plugin.gd")
         (addon / "plugin.cfg").write_text(f'[plugin]\nname="{name}"\nscript="plugin.gd"\n')
+    if not managed:
+        shutil.copy2(HERE / "kotlin_ledger.gd", project / "addons/driver/kotlin_ledger.gd")
+    if managed:
+        host = project / "addons/customization/plugin.gd"
+        host.write_text(host.read_text().replace("res://scripts/kotlin_export_customization.kt",
+                                                 "res://scripts/ExportCustomizationFactory.cs"))
+
+
+def project_config(managed):
+    return CONFIG + '\n[dotnet]\nproject/assembly_name="CSharpReference"\n' if managed else CONFIG
 
 
 def shutdown(output):
@@ -111,15 +129,20 @@ def shutdown(output):
     return {key: values[key] for key in ("instance_create", "instance_free", "owned_open", "owned_released", "owned_live")}
 
 
-def verify(engine, binding_project, logs, work):
+def verify(engine, binding_project, logs, work, *, managed=False, extra_env=None, runtime_engine=None):
     project = work / "project"
-    prepare(project, binding_project)
+    prepare(project, binding_project, managed=managed)
     events = work / "callbacks.log"
-    env = dict(os.environ, GODOT_KOTLIN_PIPELINE_LOG=str(events))
+    env = os.environ.copy()
+    env.update(extra_env or {})
+    env["GODOT_KOTLIN_PIPELINE_LOG"] = str(events)
     env.pop("GODOT_KOTLIN_MANUAL_LOADER", None)
     env.pop("GODOT_KOTLIN_EDITOR_PROBE", None)
     version = subprocess.check_output([engine, "--headless", "--version"], text=True).strip()
-    require(version.startswith("4.8.beta3.official.c51ff06e8"), f"wrong engine {version}")
+    expected_version = "4.8.beta3." + ("mono." if managed else "") + "official.c51ff06e8"
+    require(version.startswith(expected_version), f"wrong engine {version}")
+    runtime_engine = runtime_engine or engine
+    config = project_config(managed)
     run(engine, project, ["--editor", "--quit-after", "120"], logs / "prepare.log", env)
     files = [project / "customization/payload.tres", project / "customization/payload.tscn"]
     authored = {path.name: digest(path) for path in files}
@@ -127,28 +150,35 @@ def verify(engine, binding_project, logs, work):
     # A second export reuses identical source bytes and the same mode/hash. The third changes only the hash's mode.
     for label, mode in (("first", "one"), ("cached", "one"), ("changed", "two"), ("disabled", "off")):
         env["GODOT_KOTLIN_CUSTOMIZATION_MODE"] = mode if mode != "off" else "one"
-        settings = CONFIG if mode != "off" else CONFIG.replace(
+        settings = config if mode != "off" else config.replace(
             'enabled=PackedStringArray("res://addons/customization/plugin.cfg")', "enabled=PackedStringArray()")
         (project / "project.godot").write_text(settings)
         events.write_text("")
         pack = work / f"{label}.pck"
-        output = run(engine, project, ["--export-pack", "CPU Pack", str(pack)], logs / f"{label}-export.log", env)
-        callbacks = events.read_text().splitlines()
-        ledger = shutdown(output) if mode != "off" else {}
-        (logs / f"{label}-callbacks.log").write_text("\n".join(callbacks) + "\n")
+        try:
+            output = run(engine, project, ["--export-pack", "CPU Pack", str(pack)], logs / f"{label}-export.log", env)
+        finally:
+            callbacks = events.read_text().splitlines()
+            (logs / f"{label}-callbacks.log").write_text("\n".join(callbacks) + "\n")
+        ledger = shutdown(output) if mode != "off" and not managed else {}
         env["GODOT_KOTLIN_CUSTOMIZATION_EXPECT"] = mode
-        played = run(engine, work, ["--main-pack", str(pack), "--script", str(HERE / "read_pack.gd")],
+        played = run(runtime_engine, work, ["--main-pack", str(pack), "--script", str(HERE / "read_pack.gd")],
                      logs / f"{label}-pack.log", env)
         marker = f"EXPORT_CUSTOMIZATION_PAYLOAD mode={mode} direct=true linked=true scene=true"
         require(marker in played, f"pack content wrong for {label}")
         # A separate process checks cached resource reads without loading any editor plugin.
-        (project / "project.godot").write_text(CONFIG.replace(
+        (project / "project.godot").write_text(config.replace(
             'enabled=PackedStringArray("res://addons/customization/plugin.cfg")', "enabled=PackedStringArray()"))
-        original = run(engine, project, ["--script", str(HERE / "read_source.gd")],
+        original = run(runtime_engine, project, ["--script", str(HERE / "read_source.gd")],
                        logs / f"{label}-source.log", env)
         require("EXPORT_CUSTOMIZATION_SOURCE original=true" in original, f"source changed for {label}")
         require(authored == {path.name: digest(path) for path in files}, f"source bytes changed for {label}")
         if mode != "off":
+            if managed:
+                require(callbacks.count("customize:factory:sentinel:ExportCustomizationFactory:v1") == 1,
+                        f"managed factory did not activate for {label}")
+                require(callbacks.count("customize:factory:exporter:KotlinExportCustomization") == 1,
+                        f"managed exporter was not constructed for {label}")
             require(callbacks.count("customize:source_cache:original=true") == 1,
                     f"editor's cached authoring resources changed for {label}")
             require(callbacks.count(f"customize:resources:begin:{mode}") == 1, f"resource begin {label}")
@@ -172,14 +202,19 @@ def verify(engine, binding_project, logs, work):
     require(outputs["changed"]["pack_sha256"] != outputs["first"]["pack_sha256"], "changed mode reused stale pack")
     require(set(outputs["changed"]["cache_directories"]) > set(outputs["first"]["cache_directories"]),
             "configuration hash did not create a distinct native export cache")
-    (project / "project.godot").write_text(CONFIG.replace(
+    (project / "project.godot").write_text(config.replace(
         'enabled=PackedStringArray("res://addons/customization/plugin.cfg")',
         'enabled=PackedStringArray("res://addons/driver/plugin.cfg")'))
     lifecycle = run(engine, project, ["--editor", "--quit-after", "3600"], logs / "lifecycle.log", env)
     require("EXPORT_CUSTOMIZATION_LIFECYCLE rounds=2 instances=true released=true" in lifecycle,
             "two-cycle exporter lifetime test failed")
-    return {"engine": version, "engine_sha256": digest(engine), "binding_sha256": digest(binding_project / LIBRARY),
-            "authored": authored, "exports": outputs, "lifecycle_rounds": 2, "headless": True}
+    artifact = (binding_project / ".godot/mono/temp/bin/Debug/CSharpReference.dll"
+                if managed else binding_project / LIBRARY)
+    report = {"engine": version, "engine_sha256": digest(engine),
+              "language": "csharp" if managed else "kotlin", "runtime_engine_sha256": digest(runtime_engine),
+              "authored": authored, "exports": outputs, "lifecycle_rounds": 2, "headless": True}
+    report["assembly_sha256" if managed else "binding_sha256"] = digest(artifact)
+    return report
 
 
 def main():

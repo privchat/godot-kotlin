@@ -848,6 +848,31 @@ def compare_gltf_supported_extensions(binary, project, env, dev):
     return result
 
 
+def compare_export_customization(archive, env, dev):
+    tools = ROOT / "parity/export-customization"
+    report = {}
+    probes = (
+        ("kotlin", tools / "run.py", ["--engine", str(dev.ENGINE), "--binding-project", str(dev.PROJECT)]),
+        ("csharp", tools / "csharp.py", ["--mono-archive", str(archive), "--runtime-engine", str(dev.ENGINE)]),
+    )
+    for language, driver, options in probes:
+        output = LOGS / f"export-customization-reference-{language}"
+        log = LOGS / f"csharp-reference-export-customization-{language}.log"
+        code, _, elapsed = run([sys.executable, str(driver), *options, "--logs", str(output)], log,
+                               env=env, timeout=700)
+        report[language] = {"exit": code, "seconds": elapsed, "log": log.name}
+        if code == 0:
+            evidence = json.loads((output / "evidence.json").read_text())
+            report[language].update(authored=evidence["authored"], exports=evidence["exports"],
+                                    lifecycle_rounds=evidence["lifecycle_rounds"])
+    kotlin, csharp = report["kotlin"], report["csharp"]
+    report["passed"] = (kotlin["exit"] == csharp["exit"] == 0 and kotlin["authored"] == csharp["authored"]
+                        and kotlin["lifecycle_rounds"] == csharp["lifecycle_rounds"] == 2
+                        and all(kotlin["exports"][name]["mode"] == csharp["exports"][name]["mode"]
+                                for name in ("first", "cached", "changed", "disabled")))
+    return report
+
+
 def compare_stylebox_draw_rect(binary, project, env, dev):
     driver = ROOT / "parity/stylebox-draw-rect/run.py"
     report = {}
@@ -1321,6 +1346,9 @@ def main():
     gltf_report = compare_gltf_supported_extensions(binary, project, env, dev)
     report["gltf_supported_extensions"] = gltf_report
     print(f"gltf_supported_extensions: {'passed' if gltf_report['passed'] else 'FAILED'}")
+    export_customization_report = compare_export_customization(archive, env, dev)
+    report["editor_export_customization"] = export_customization_report
+    print(f"editor_export_customization: {'passed' if export_customization_report['passed'] else 'FAILED'}")
     stylebox_report = compare_stylebox_draw_rect(binary, project, env, dev)
     report["stylebox_draw_rect"] = stylebox_report
     print(f"stylebox_draw_rect: {'passed' if stylebox_report['passed'] else 'FAILED'}")
@@ -1357,7 +1385,7 @@ def main():
     editor_report = compare_editor_warnings(binary, project, env, dev)
     report["editor_configuration_warning"] = editor_report
     print(f"editor_configuration_warning: {'passed' if editor_report['passed'] else 'FAILED'}")
-    report["passed"] = dependency_report["passed"] and picker_report["passed"] and gltf_report["passed"] and gltf_export_report["passed"] and gltf_image_report["passed"] and stylebox_report["passed"] and nested_map_report["passed"] and material_report["passed"] and volume_report["passed"] and profile_report["passed"] and caption_report["passed"] and size_flags_report["passed"] and converter_report["passed"] and translation_report["passed"] and postimport_report["passed"] and editor_report["passed"] and mixed_report["passed"] and importer_report["passed"] and all(p["csharp_passed"] and p["kotlin_passed"] and p["comparison_passed"] for p in probes) and \
+    report["passed"] = dependency_report["passed"] and picker_report["passed"] and gltf_report["passed"] and gltf_export_report["passed"] and gltf_image_report["passed"] and stylebox_report["passed"] and export_customization_report["passed"] and nested_map_report["passed"] and material_report["passed"] and volume_report["passed"] and profile_report["passed"] and caption_report["passed"] and size_flags_report["passed"] and converter_report["passed"] and translation_report["passed"] and postimport_report["passed"] and editor_report["passed"] and mixed_report["passed"] and importer_report["passed"] and all(p["csharp_passed"] and p["kotlin_passed"] and p["comparison_passed"] for p in probes) and \
         all(s["exit"] == 0 for s in steps)
     save_report(report)
     for p in probes:
