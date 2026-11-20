@@ -31,6 +31,10 @@
 
 ## 近期交付批次
 
+### 官方 beta3 附件、条件断点与原生扩展
+
+真实 CodeEdit 裸类型别名、条件与范围调试、StyleBox、已对齐子模块和导出资源定制已验收。 [整批证据](../logs/development/beta3-sibling-alias-conditions-stylebox-submodules-export/README.md)
+
 ### 官方 beta3 Kotlin 引用、GLB 与整型容器
 
 真实 CodeEdit、远程调试、GLB 往返、嵌套整数方法和 Git 缓存恢复已验收。 [专项与整批证据](../logs/development/beta3-klib-references-glb-int64-git-cache/README.md)
