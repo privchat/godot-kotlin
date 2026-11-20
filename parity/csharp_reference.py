@@ -848,6 +848,24 @@ def compare_gltf_supported_extensions(binary, project, env, dev):
     return result
 
 
+def compare_stylebox_draw_rect(binary, project, env, dev):
+    driver = ROOT / "parity/stylebox-draw-rect/run.py"
+    report = {}
+    for lang, engine, workspace, flags in (("csharp", binary, project, ["--csharp"]),
+                                            ("kotlin", dev.ENGINE, dev.PROJECT, [])):
+        detail = LOGS / f"csharp-reference-stylebox-draw-rect-{lang}-engine.log"
+        summary = LOGS / f"csharp-reference-stylebox-draw-rect-{lang}.log"
+        code, output, elapsed = run(
+            [sys.executable, str(driver), "--engine", str(engine), "--project", str(workspace),
+             "--log", str(detail), *flags], summary, env=env, timeout=100,
+        )
+        report[lang] = {"exit": code, "seconds": elapsed, "trace": prefixed(output, "STYLEBOX_DRAW_RECT "),
+                        "log": detail.name}
+    result = (["STYLEBOX_DRAW_RECT dispatched=true positive=true replaced=true restored=true released=true"])
+    report["passed"] = all(report[lang]["exit"] == 0 and report[lang]["trace"] == result for lang in ("kotlin", "csharp"))
+    return report
+
+
 def compare_gltf_image_decoder(binary, project, env, dev):
     driver = ROOT / "parity/gltf-image-decoder/probe.gd"
     reference = project / "gltf_image_decoder_probe.gd"
@@ -1303,6 +1321,9 @@ def main():
     gltf_report = compare_gltf_supported_extensions(binary, project, env, dev)
     report["gltf_supported_extensions"] = gltf_report
     print(f"gltf_supported_extensions: {'passed' if gltf_report['passed'] else 'FAILED'}")
+    stylebox_report = compare_stylebox_draw_rect(binary, project, env, dev)
+    report["stylebox_draw_rect"] = stylebox_report
+    print(f"stylebox_draw_rect: {'passed' if stylebox_report['passed'] else 'FAILED'}")
     gltf_image_report = compare_gltf_image_decoder(binary, project, env, dev)
     report["gltf_image_decoder"] = gltf_image_report
     print(f"gltf_image_decoder: {'passed' if gltf_image_report['passed'] else 'FAILED'}")
@@ -1336,7 +1357,7 @@ def main():
     editor_report = compare_editor_warnings(binary, project, env, dev)
     report["editor_configuration_warning"] = editor_report
     print(f"editor_configuration_warning: {'passed' if editor_report['passed'] else 'FAILED'}")
-    report["passed"] = dependency_report["passed"] and picker_report["passed"] and gltf_report["passed"] and gltf_export_report["passed"] and gltf_image_report["passed"] and nested_map_report["passed"] and material_report["passed"] and volume_report["passed"] and profile_report["passed"] and caption_report["passed"] and size_flags_report["passed"] and converter_report["passed"] and translation_report["passed"] and postimport_report["passed"] and editor_report["passed"] and mixed_report["passed"] and importer_report["passed"] and all(p["csharp_passed"] and p["kotlin_passed"] and p["comparison_passed"] for p in probes) and \
+    report["passed"] = dependency_report["passed"] and picker_report["passed"] and gltf_report["passed"] and gltf_export_report["passed"] and gltf_image_report["passed"] and stylebox_report["passed"] and nested_map_report["passed"] and material_report["passed"] and volume_report["passed"] and profile_report["passed"] and caption_report["passed"] and size_flags_report["passed"] and converter_report["passed"] and translation_report["passed"] and postimport_report["passed"] and editor_report["passed"] and mixed_report["passed"] and importer_report["passed"] and all(p["csharp_passed"] and p["kotlin_passed"] and p["comparison_passed"] for p in probes) and \
         all(s["exit"] == 0 for s in steps)
     save_report(report)
     for p in probes:

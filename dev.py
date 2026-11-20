@@ -12033,6 +12033,10 @@ def main():
         # P5-160 (matrix 1.15): StyleBox drawing, RichTextEffect per glyph, cursor shape, SubViewportContainer gating,
         # an AnimationRootNode processed by an AnimationTree — each through its engine caller.
         run_scene("extension_virtuals_probe", "extension-virtuals-probe", expected="EXTENSION_RESULT failures=0", error_lines=153)
+        print(execute([sys.executable, str(ROOT / "parity/stylebox-draw-rect/run.py"),
+                       "--engine", str(ENGINE), "--project", str(PROJECT),
+                       "--log", str(LOGS / "stylebox-draw-rect-kotlin.log")],
+                      "stylebox-draw-rect-driver", timeout=100).strip())
         run_scene("signal_probe", "signal-probe", expected="SIGNAL_RESULT failures=0")
         run_scene("signal_args_probe", "signal-args-probe", expected="ARGS_RESULT failures=0")
         run_scene("stress_probe", "stress-probe", expected="STRESS_RESULT failures=0")
@@ -12216,6 +12220,9 @@ def main():
             verify_editor_gui()
         verify_editor_hot_reload()
         verify_debugger_break()
+        print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
+                       "--log", str(LOGS / "debugger-authored-conditions-engine.log")],
+                      "debugger-authored-conditions", timeout=150).strip())
         verify_owner_debug()
         verify_editor_headless_breakpoints()
         if not args.headless:
