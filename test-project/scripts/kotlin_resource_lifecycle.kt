@@ -153,6 +153,15 @@ class KotlinResourceLifecycle : Resource() {
     @Export var emptyIndexedNonnullFlagRowMap: Map<Long, List<ImageFormatLoader.LoaderFlags>> = mapOf()
     @Export var emptyNamedErrorRows: Map<String, List<GodotError?>> = mapOf()
     @Export var emptyIndexedFlagRows: Map<Long, List<ImageFormatLoader.LoaderFlags?>> = mapOf()
+    @Export(valueRowsInspector = true) var editableNamedStringRowMap: Map<String, List<String>> =
+        mapOf("行🎮" to listOf("é", "☃"), "" to listOf())
+    @Export(valueRowsInspector = true) var editableNamedNullableStringRowMap: Map<String, List<String?>> =
+        mapOf("行🎮" to listOf("é", null, "☃"), "" to listOf())
+    @Export(valueRowsInspector = true) var editableIndexedStringRowMap: Map<Long, List<String>> =
+        mapOf(9007199254740993L to listOf("é", "☃"), 0L to listOf())
+    @Export(valueRowsInspector = true) var editableIndexedNullableStringRowMap: Map<Long, List<String?>> =
+        mapOf(9007199254740993L to listOf("é", null, "☃"), 0L to listOf())
+    @Export var storedStringRowMap: Map<String, List<String?>> = mapOf()
     @Export var namedBooleanRows: Map<String, List<Boolean>> = mapOf("行🎮" to listOf(true, false), "" to listOf())
     @Export var namedNullableBooleanRows: Map<String, List<Boolean?>> = mapOf("行🎮" to listOf(true, null, false), "" to listOf())
     @Export var indexedBooleanRows: Map<Long, List<Boolean>> = mapOf(9007199254740993L to listOf(true, false), 0L to listOf())
@@ -268,6 +277,22 @@ class KotlinResourceLifecycle : Resource() {
     fun kotlin_nullable_boolean_rows(rows: List<List<Boolean?>>): List<List<Boolean?>> = rows.asReversed()
 
     fun kotlin_oversized_nullable_boolean_rows(): List<List<Boolean?>> = List(257) { listOf(null) }
+
+    fun kotlin_named_string_row_map(rows: Map<String, List<String>>): Map<String, List<String>> =
+        rows.mapValues { (_, row) -> row.asReversed() }
+
+    fun kotlin_named_nullable_string_row_map(rows: Map<String, List<String?>>): Map<String, List<String?>> =
+        rows.mapValues { (_, row) -> row.asReversed() }
+
+    fun kotlin_indexed_string_row_map(rows: Map<Long, List<String>>): Map<Long, List<String>> =
+        rows.mapValues { (_, row) -> row.asReversed() }
+
+    fun kotlin_indexed_nullable_string_row_map(rows: Map<Long, List<String?>>): Map<Long, List<String?>> =
+        rows.mapValues { (_, row) -> row.asReversed() }
+
+    fun kotlin_string_row_map_oversized(): Map<Long, List<String?>> = (0L..256L).associateWith { emptyList() }
+
+    fun kotlin_string_row_map_contains_nul(): Map<String, List<String>> = mapOf("invalid" to listOf("a\u0000b"))
 
     fun kotlin_named_boolean_rows(rows: Map<String, List<Boolean>>): Map<String, List<Boolean>> =
         rows.mapValues { (_, row) -> row.asReversed() }

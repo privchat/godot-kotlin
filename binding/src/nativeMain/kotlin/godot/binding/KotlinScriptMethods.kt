@@ -1221,6 +1221,38 @@ internal class ScriptCallFrame(
         return rows
     }
 
+    fun stringRowMapArg(index: Int): Map<String, List<String>>? {
+        val arguments = args ?: return null
+        if (index < 0 || index.toLong() >= argumentCount) return null
+        val rows = readStringRowMap(arguments[index.toLong()]) ?: return null
+        KotlinScriptType.count("arg_reads")
+        return rows
+    }
+
+    fun nullableStringRowMapArg(index: Int): Map<String, List<String?>>? {
+        val arguments = args ?: return null
+        if (index < 0 || index.toLong() >= argumentCount) return null
+        val rows = readNullableStringRowMap(arguments[index.toLong()]) ?: return null
+        KotlinScriptType.count("arg_reads")
+        return rows
+    }
+
+    fun intKeyStringRowMapArg(index: Int): Map<Long, List<String>>? {
+        val arguments = args ?: return null
+        if (index < 0 || index.toLong() >= argumentCount) return null
+        val rows = readIntKeyStringRowMap(arguments[index.toLong()]) ?: return null
+        KotlinScriptType.count("arg_reads")
+        return rows
+    }
+
+    fun intKeyNullableStringRowMapArg(index: Int): Map<Long, List<String?>>? {
+        val arguments = args ?: return null
+        if (index < 0 || index.toLong() >= argumentCount) return null
+        val rows = readIntKeyNullableStringRowMap(arguments[index.toLong()]) ?: return null
+        KotlinScriptType.count("arg_reads")
+        return rows
+    }
+
     fun booleanRowMapArg(index: Int): Map<String, List<Boolean>>? {
         val arguments = args ?: return null
         if (index < 0 || index.toLong() >= argumentCount) return null
@@ -2003,6 +2035,18 @@ internal class ScriptCallFrame(
     fun returnNullableStringRows(value: List<List<String?>>) = returnContainer { buildNullableStringRows(this, value) }
 
     fun returnNullableBooleanRows(value: List<List<Boolean?>>) = returnContainer { buildNullableBooleanRows(this, value) }
+
+    fun returnStringRowMap(value: Map<String, List<String>>) =
+        returnContainer { buildStringRowMap(this, value) }
+
+    fun returnNullableStringRowMap(value: Map<String, List<String?>>) =
+        returnContainer { buildNullableStringRowMap(this, value) }
+
+    fun returnIntKeyStringRowMap(value: Map<Long, List<String>>) =
+        returnContainer { buildIntKeyStringRowMap(this, value) }
+
+    fun returnIntKeyNullableStringRowMap(value: Map<Long, List<String?>>) =
+        returnContainer { buildIntKeyNullableStringRowMap(this, value) }
 
     fun returnBooleanRowMap(value: Map<String, List<Boolean>>) =
         returnContainer { buildBooleanRowMap(this, value) }

@@ -1943,9 +1943,9 @@ class WrongChildrenName : AnimationNode() {
      "    @Export var rows: Map<Long, List<Boolean>> = mapOf(\"1\" to listOf(false))\n"
      "}\n",
      "must be an integer literal"),
-    ("nested-string-row-map-inspector-shape",
-     "class TmpNestedStringRowMapInspectorShape : GodotScript() {\n"
-     "    @Export(valueRowsInspector = true) var rows: Map<String, List<String>> = mapOf()\n"
+    ("nested-string-row-map-inspector-read-only",
+     "class TmpNestedStringRowMapInspectorReadOnly : GodotScript() {\n"
+     "    @Export(valueRowsInspector = true) val rows: Map<String, List<String>> = mapOf()\n"
      "}\n",
      "valueRowsInspector requires a writable List"),
     ("nested-boolean-row-map-inspector-read-only",
@@ -3397,6 +3397,18 @@ CASE_ACCEPTED_BOOLEAN_ROW_MAP_INSPECTOR = (
     "TmpAcceptedBooleanRowMapInspector(0 methods, 4 properties)",
 )
 
+CASE_ACCEPTED_STRING_ROW_MAP_INSPECTOR = (
+    "accepted-string-row-map-inspector",
+    [("tmp_accepted_string_row_map_inspector.kt",
+      "class TmpAcceptedStringRowMapInspector : GodotScript() {\n"
+      "    @Export(valueRowsInspector = true) var named: Map<String, List<String>> = mapOf(\"行🎮\" to listOf(\"é\", \"☃\"), \"\" to listOf())\n"
+      "    @Export(valueRowsInspector = true) var namedNullable: Map<String, List<String?>> = mapOf(\"行🎮\" to listOf(\"☃\", null), \"\" to listOf())\n"
+      "    @Export(valueRowsInspector = true) var indexed: Map<Long, List<String>> = mapOf(9007199254740993L to listOf(\"\"), 0L to listOf())\n"
+      "    @Export(valueRowsInspector = true) var indexedNullable: Map<Long, List<String?>> = mapOf(-9223372036854775808L to listOf(null), 9223372036854775807L to listOf())\n"
+      "}\n")],
+    "TmpAcceptedStringRowMapInspector(0 methods, 4 properties)",
+)
+
 # The inheritance half of the same rules, written legally: the leaf overrides a defaulted method *without* restating
 # the value — Kotlin's rule, and the reason `carryInheritedDefaults` moves the base's `b = 4` onto the leaf's entry —
 # and adds a second window under an inherited name at an arity the base does not answer. Both entries belong to the
@@ -3907,7 +3919,7 @@ def verify_generator():
                      CASE_ACCEPTED_ANIMATION_NODE_CHILDREN,
                      CASE_ACCEPTED_WRAPPED_PARAMS,
                      CASE_ACCEPTED_GENERIC_HELPERS, CASE_ACCEPTED_MATH,
-                     CASE_ACCEPTED_INHERITED, CASE_ACCEPTED_BOOLEAN_ROW_MAP_INSPECTOR,
+                     CASE_ACCEPTED_INHERITED, CASE_ACCEPTED_BOOLEAN_ROW_MAP_INSPECTOR, CASE_ACCEPTED_STRING_ROW_MAP_INSPECTOR,
                         CASE_ACCEPTED_CHAIN_WINDOWS, CASE_ACCEPTED_IMPLICIT_OPEN, CASE_ACCEPTED_FINAL_OVERRIDE):
         case, expected = accepted[0], accepted[-1]
         bodies = accepted[1] if isinstance(accepted[1], list) else [("tmp_" + case.replace("-", "_") + ".kt", accepted[1])]

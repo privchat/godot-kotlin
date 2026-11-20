@@ -2358,6 +2358,96 @@ func _bounded_boolean_row_maps() -> void:
 	_check(storage and defaults and exact and detached and bounds and refused and persisted and cleaned,
 		"Boolean row maps lost types, detached ownership, refusal, bounds or storage")
 
+func _bounded_string_row_maps() -> void:
+	var resource := Resource.new()
+	var original: WeakRef = weakref(resource)
+	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
+	var adjacent := 9007199254740992
+	var cases := [
+		["editableNamedStringRowMap", "kotlin_named_string_row_map", false, false],
+		["editableNamedNullableStringRowMap", "kotlin_named_nullable_string_row_map", false, true],
+		["editableIndexedStringRowMap", "kotlin_indexed_string_row_map", true, false],
+		["editableIndexedNullableStringRowMap", "kotlin_indexed_nullable_string_row_map", true, true],
+	]
+	var exact := true
+	var detached := true
+	var refused := true
+	var bounded := true
+	var expected_saved := {}
+	for row_case in cases:
+		var name: String = row_case[0]
+		var method: String = row_case[1]
+		var integer_keys: bool = row_case[2]
+		var nullable: bool = row_case[3]
+		var key: Variant = adjacent + 1 if integer_keys else "行🎮"
+		var other: Variant = adjacent if integer_keys else "a:\"雪\\\n"
+		var empty_key: Variant = 0 if integer_keys else ""
+		var bad_key: Variant = "invalid" if integer_keys else &"invalid"
+		var key_type := TYPE_INT if integer_keys else TYPE_STRING
+		var cell_type := TYPE_NIL if nullable else TYPE_STRING
+		var default_cells := ["é", null, "☃"] if nullable else ["é", "☃"]
+		var initial := {key: default_cells, empty_key: []}
+		var defaults: Variant = resource.property_get_revert(name)
+		exact = exact and defaults == initial and _typed_long_row_map_shape(defaults, key_type, cell_type)
+		var shared := ["", null, "a:\"雪\\\n"] if nullable else ["", "a:\"雪\\\n"]
+		var input := {key: shared, other: shared, empty_key: []}
+		var expected := input.duplicate(true)
+		var reversed := shared.duplicate()
+		reversed.reverse()
+		var returned: Variant = resource.call(method, input)
+		var empty: Variant = resource.call(method, {})
+		exact = (exact and returned == {key: reversed, other: reversed, empty_key: []}
+			and _typed_long_row_map_shape(returned, key_type, cell_type)
+			and empty is Dictionary and empty.is_empty() and _typed_long_row_map_shape(empty, key_type, cell_type))
+		if not returned is Dictionary:
+			continue
+		returned[key][0] = "mutated return"
+		resource.set(name, input)
+		shared[0] = "mutated input"
+		var snapshot: Dictionary = resource.get(name)
+		snapshot[key][0] = "mutated property"
+		detached = (detached and returned[other][0] == reversed[0] and snapshot[other][0] == ""
+			and resource.get(name) == expected)
+		var max_row := []
+		max_row.resize(256)
+		max_row.fill("limit")
+		var max_map := {}
+		for index in range(256):
+			max_map[index if integer_keys else str(index)] = max_row if index == 255 else []
+		bounded = bounded and resource.call(method, max_map) == max_map
+		max_map[256 if integer_keys else "256"] = []
+		var oversized_row := max_row.duplicate()
+		oversized_row.append("")
+		for bad in [{key: ["valid"], other: [1]}, {key: [&"wrong"]}, {bad_key: ["wrong"]},
+				{key: PackedStringArray(["wrong"])}, {key: null}, {key: oversized_row}, max_map]:
+			resource.set(name, bad)
+			refused = refused and resource.get(name) == expected
+		if not nullable:
+			resource.set(name, {key: ["valid"], other: [null]})
+			refused = refused and resource.get(name) == expected
+		expected_saved[name] = [expected, key_type, cell_type]
+	bounded = bounded and resource.call("kotlin_string_row_map_oversized") == null
+	refused = refused and resource.call("kotlin_string_row_map_contains_nul") == null
+	var path := "user://kotlin-string-row-maps-%d.tres" % OS.get_process_id()
+	var saved := ResourceSaver.save(resource, path) == OK
+	var loaded := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) if saved else null
+	var persisted := loaded != null and expected_saved.size() == cases.size()
+	for name in expected_saved:
+		if not persisted:
+			break
+		var stored: Variant = loaded.get(name)
+		var entry: Array = expected_saved[name]
+		persisted = stored == entry[0] and _typed_long_row_map_shape(stored, entry[1], entry[2])
+	var loaded_ref: WeakRef = weakref(loaded)
+	resource = null
+	loaded = null
+	var cleaned := (saved and DirAccess.remove_absolute(path) == OK and original.get_ref() == null
+		and loaded_ref.get_ref() == null)
+	print("EXTENSION_STRING_ROW_MAPS exact=", exact, " detached=", detached, " bounded=", bounded,
+		" refused=", refused, " persisted=", persisted, " cleaned=", cleaned)
+	_check(exact and detached and bounded and refused and persisted and cleaned,
+		"String row maps lost type, detached copies, bounds, refusal, persistence or cleanup")
+
 func _bounded_enum_row_maps(nullable_cells: bool = true) -> void:
 	var resource := Resource.new()
 	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
@@ -3050,6 +3140,7 @@ func _enum_resource() -> void:
 	_bounded_nullable_long_row_map()
 	_bounded_int_key_nullable_long_row_map()
 	_bounded_boolean_row_maps()
+	_bounded_string_row_maps()
 	_bounded_enum_row_maps()
 	_bounded_enum_row_maps(false)
 	_nonnull_scalar_rows()

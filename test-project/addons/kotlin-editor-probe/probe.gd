@@ -2899,6 +2899,105 @@ func _verify_boolean_row_map_inspector(nullable_cells: bool) -> void:
 	_check(mounted and metadata and stock_hidden and exact and refused and undo and redo and cleared and bounded and persisted and cleaned,
 		"Boolean row-map Inspector edit, refusal, bounds, undo/redo, persistence or cleanup failed")
 
+func _verify_string_row_map_inspector() -> void:
+	var resource := Resource.new()
+	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
+	var adjacent := 9007199254740992
+	var cases := [
+		["editableNamedStringRowMap", false, false],
+		["editableNamedNullableStringRowMap", false, true],
+		["editableIndexedStringRowMap", true, false],
+		["editableIndexedNullableStringRowMap", true, true],
+	]
+	EditorInterface.inspect_object(resource)
+	await _until(func(): return (_inspector_property("editableNamedStringRowMap") != null
+		and _inspector_property("editableIndexedNullableStringRowMap") != null))
+	var rows := _property_rows(EditorInterface.get_inspector())
+	var hidden := not rows.has("storedStringRowMap")
+	var exact := true
+	var refused := true
+	var history_checks := true
+	var cleared := true
+	var prepared := {}
+	var control_ids: Array[int] = []
+	var manager := get_undo_redo()
+	for row_case in cases:
+		var name: String = row_case[0]
+		var integer_keys: bool = row_case[1]
+		var nullable: bool = row_case[2]
+		var key: Variant = adjacent if integer_keys else "a:\"雪\\\n"
+		var other: Variant = adjacent + 1 if integer_keys else "行🎮"
+		var key_type := TYPE_INT if integer_keys else TYPE_STRING
+		var cell_type := TYPE_NIL if nullable else TYPE_STRING
+		var kind := ("" if nullable else "NonNull") + "Text" + ("KeyRowMap" if integer_keys else "StringRowMap")
+		var hint := ("nullable" if nullable else "nonnull") + "_string_" + ("key" if integer_keys else "string") + "_row_map"
+		var published := false
+		for info in resource.get_property_list():
+			if info.name == name:
+				published = (info.type == TYPE_DICTIONARY and info.hint == PROPERTY_HINT_NONE
+					and info.hint_string == "godot_kotlin:" + hint
+					and (int(info.usage) & (PROPERTY_USAGE_STORAGE | PROPERTY_USAGE_EDITOR)) == PROPERTY_USAGE_STORAGE)
+		var property := _inspector_property(name)
+		var field := property.find_child("KotlinValue" + kind, true, false) as TextEdit if property != null else null
+		var apply := property.find_child("KotlinApplyValue" + kind, true, false) as Button if property != null else null
+		exact = exact and published and field != null and apply != null
+		if field == null or apply == null:
+			continue
+		control_ids.append(field.get_instance_id())
+		var initial: Dictionary = resource.get(name)
+		exact = exact and initial == resource.get_script().get_property_default_value(name)
+		var key_text := str(key) if integer_keys else JSON.stringify(key)
+		var other_text := str(other) if integer_keys else JSON.stringify(other)
+		var escaped_nul := String.chr(92) + "u0000"
+		var invalid := [key_text + ': ["ok"]\n' + other_text + ': [1]',
+			key_text + ': [true]', key_text + ': [["nested"]]', key_text + ': ["' + escaped_nul + '"]',
+			key_text + ': []\n' + key_text + ': ["duplicate"]']
+		if not nullable:
+			invalid.append(key_text + ": [null]")
+		for bad in invalid:
+			field.text = bad
+			apply.pressed.emit()
+			refused = refused and resource.get(name) == initial
+		var expected_cells := ["", "行🎮", "\\u0000", "雪\n"] if not nullable else ["", null, "行🎮", "\\u0000", "雪\n"]
+		var expected := {key: expected_cells, other: []}
+		var text := "%s: %s\n%s: []" % [key_text, JSON.stringify(expected_cells), other_text]
+		field.text = text
+		apply.pressed.emit()
+		var value: Variant = resource.get(name)
+		exact = (exact and value == expected and value.get_typed_key_builtin() == key_type
+			and value.get_typed_value_builtin() == TYPE_ARRAY
+			and value.values().all(func(row): return row.get_typed_builtin() == cell_type))
+		var history := manager.get_history_undo_redo(manager.get_object_history_id(resource))
+		if history != null and history.has_undo():
+			history.undo()
+			history_checks = history_checks and resource.get(name) == initial
+			history.redo()
+			history_checks = history_checks and resource.get(name) == expected
+		else:
+			history_checks = false
+		field.text = ""
+		apply.pressed.emit()
+		var empty: Variant = resource.get(name)
+		cleared = (cleared and empty is Dictionary and empty.is_empty()
+			and empty.get_typed_key_builtin() == key_type and empty.get_typed_value_builtin() == TYPE_ARRAY)
+		field.text = text
+		apply.pressed.emit()
+		prepared[name] = expected
+	var path := "user://kotlin-string-row-map-inspector-%d.tres" % OS.get_process_id()
+	var saved := ResourceSaver.save(resource, path) == OK
+	var loaded := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) if saved else null
+	var persisted := loaded != null and prepared.size() == cases.size()
+	for name in prepared:
+		persisted = persisted and loaded.get(name) == prepared[name]
+	var deleted := saved and DirAccess.remove_absolute(path) == OK
+	EditorInterface.inspect_object(null)
+	await _frames(4)
+	var cleaned := deleted and control_ids.size() == cases.size() and control_ids.all(func(id): return not is_instance_id_valid(id))
+	print("EDITOR_STRING_ROW_MAPS exact=", exact, " hidden=", hidden, " refused=", refused,
+		" undo_redo=", history_checks, " cleared=", cleared, " persisted=", persisted, " cleaned=", cleaned)
+	_check(exact and hidden and refused and history_checks and cleared and persisted and cleaned,
+		"String row-map Inspector types, refusal, undo/redo, clearing, persistence or cleanup failed")
+
 func _verify() -> void:
 	# P5-159 — as in _verify_tool: wait for the edited scene, bounded, rather than a fixed 10 frames.
 	await _frames(10)
@@ -2971,6 +3070,7 @@ func _verify() -> void:
 		await _verify_value_rows_inspector(false)
 		await _verify_boolean_row_map_inspector(true)
 		await _verify_boolean_row_map_inspector(false)
+		await _verify_string_row_map_inspector()
 		_verify_container_literal_defaults()
 		var probe = KotlinScript.new()
 		var state: String = probe.probe_state()

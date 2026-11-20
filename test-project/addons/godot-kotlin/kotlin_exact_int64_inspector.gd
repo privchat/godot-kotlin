@@ -24,12 +24,16 @@ const VALUE_ROWS_HINTS := {
 	"godot_kotlin:nonnull_boolean_rows": [true, false],
 	"godot_kotlin:packed_string_rows": [false, false],
 }
-# Each entry stores [integer_keys, nullable_cells].
+# Each entry stores [integer_keys, nullable_cells, cell_type].
 const VALUE_ROW_MAP_HINTS := {
-	"godot_kotlin:nullable_boolean_string_row_map": [false, true],
-	"godot_kotlin:nonnull_boolean_string_row_map": [false, false],
-	"godot_kotlin:nullable_boolean_key_row_map": [true, true],
-	"godot_kotlin:nonnull_boolean_key_row_map": [true, false],
+	"godot_kotlin:nullable_boolean_string_row_map": [false, true, TYPE_BOOL],
+	"godot_kotlin:nullable_string_string_row_map": [false, true, TYPE_STRING],
+	"godot_kotlin:nonnull_boolean_string_row_map": [false, false, TYPE_BOOL],
+	"godot_kotlin:nonnull_string_string_row_map": [false, false, TYPE_STRING],
+	"godot_kotlin:nullable_boolean_key_row_map": [true, true, TYPE_BOOL],
+	"godot_kotlin:nullable_string_key_row_map": [true, true, TYPE_STRING],
+	"godot_kotlin:nonnull_boolean_key_row_map": [true, false, TYPE_BOOL],
+	"godot_kotlin:nonnull_string_key_row_map": [true, false, TYPE_STRING],
 }
 
 func _can_handle(object: Object) -> bool:
@@ -56,9 +60,9 @@ func _parse_begin(object: Object) -> void:
 			var shape: Array = VALUE_ROWS_HINTS[info.hint_string]
 			add_property_editor(info.name, ValueRows.new(shape[0], shape[1]), false, label)
 		elif info.type == TYPE_DICTIONARY and info.hint_string in [INT64_STRING_MAP_HINT, ULONG_STRING_MAP_HINT]:
-			add_property_editor(info.name, ExactIntegerMap.new(false, false, true, false, info.hint_string == ULONG_STRING_MAP_HINT), false, label)
+			add_property_editor(info.name, ExactIntegerMap.new(false, false, true, TYPE_INT, info.hint_string == ULONG_STRING_MAP_HINT), false, label)
 		elif info.type == TYPE_DICTIONARY and info.hint_string in [INT64_KEY_MAP_HINT, ULONG_KEY_MAP_HINT]:
-			add_property_editor(info.name, ExactIntegerMap.new(true, false, true, false, info.hint_string == ULONG_KEY_MAP_HINT), false, label)
+			add_property_editor(info.name, ExactIntegerMap.new(true, false, true, TYPE_INT, info.hint_string == ULONG_KEY_MAP_HINT), false, label)
 		elif info.type == TYPE_DICTIONARY and info.hint_string in [INT64_NONNULL_KEY_MAP_HINT, INT64_NONNULL_STRING_MAP_HINT]:
 			add_property_editor(info.name, ExactIntegerMap.new(info.hint_string == INT64_NONNULL_KEY_MAP_HINT, false, false), false, label)
 		elif info.type == TYPE_DICTIONARY and info.hint_string in [INT64_STRING_ROW_MAP_HINT, INT64_KEY_ROW_MAP_HINT]:
@@ -66,10 +70,10 @@ func _parse_begin(object: Object) -> void:
 		elif info.type == TYPE_DICTIONARY and info.hint_string in [INT64_NONNULL_STRING_ROW_MAP_HINT, INT64_NONNULL_KEY_ROW_MAP_HINT]:
 			add_property_editor(info.name, ExactIntegerMap.new(info.hint_string == INT64_NONNULL_KEY_ROW_MAP_HINT, true, false), false, label)
 		elif info.type == TYPE_DICTIONARY and info.hint_string == INT64_GROUP_MAP_HINT:
-			add_property_editor(info.name, ExactIntegerMap.new(false, false, true, false, false, true), false, label)
+			add_property_editor(info.name, ExactIntegerMap.new(false, false, true, TYPE_INT, false, true), false, label)
 		elif info.type == TYPE_DICTIONARY and VALUE_ROW_MAP_HINTS.has(info.hint_string):
 			var map_shape: Array = VALUE_ROW_MAP_HINTS[info.hint_string]
-			add_property_editor(info.name, ExactIntegerMap.new(map_shape[0], true, map_shape[1], true), false, label)
+			add_property_editor(info.name, ExactIntegerMap.new(map_shape[0], true, map_shape[1], map_shape[2]), false, label)
 
 class ExactIntegerProperty extends EditorProperty:
 	const MAX_ROWS := 256
@@ -163,25 +167,42 @@ class ExactIntegerProperty extends EditorProperty:
 				return false
 		return true
 
-	func _format_boolean_row(row: Variant, nullable_cells: bool) -> String:
-		if not _valid_value_cells(row, true, nullable_cells):
+	# Godot JSON replaces a NUL escape with U+FFFD. Inspect escapes before parsing so this editor never silently
+	# changes a supplied string; an escaped backslash followed by the literal text "u0000" remains valid.
+	func _has_nul_escape(text: String) -> bool:
+		var escaped := false
+		for index in range(text.length()):
+			if escaped:
+				if text.substr(index, 5).to_lower() == "u0000":
+					return true
+				escaped = false
+			elif text.substr(index, 1) == "\\":
+				escaped = true
+		return false
+
+	func _format_json_row(row: Variant, boolean_cells: bool, nullable_cells: bool) -> String:
+		if not _valid_value_cells(row, boolean_cells, nullable_cells):
 			return ""
 		return JSON.stringify(row)
 
-	func _parse_boolean_row(row: String, label: String, nullable_cells: bool) -> Variant:
+	func _parse_json_row(row: String, label: String, boolean_cells: bool, nullable_cells: bool) -> Variant:
 		if not row.begins_with("[") or not row.ends_with("]"):
 			_report("%s must use one bracketed row." % label)
 			return null
 		var json := JSON.new()
-		if json.parse(row) != OK or not _valid_value_cells(json.data, true, nullable_cells):
+		if _has_nul_escape(row) or json.parse(row) != OK or not _valid_value_cells(json.data, boolean_cells, nullable_cells):
 			_report("%s must be a JSON array with at most %d cells. Each cell must be %s." %
-				[label, MAX_ROWS, _value_cell_description(true, nullable_cells)])
+				[label, MAX_ROWS, _value_cell_description(boolean_cells, nullable_cells)])
 			return null
 		if nullable_cells:
 			return json.data
-		var typed: Array[bool] = []
-		typed.assign(json.data)
-		return typed
+		if boolean_cells:
+			var booleans: Array[bool] = []
+			booleans.assign(json.data)
+			return booleans
+		var strings: Array[String] = []
+		strings.assign(json.data)
+		return strings
 
 
 class ExactIntegerList extends ExactIntegerProperty:
@@ -370,19 +391,6 @@ class ValueRows extends ExactIntegerMultiline:
 		_set_read_only(is_read_only())
 		_report("" if _bounded else "This editor accepts at most %d rows, %d typed cells per row and %d characters." % [MAX_ROWS, MAX_ROWS, MAX_TEXT])
 
-	# Godot JSON replaces a NUL escape with U+FFFD. Inspect escapes before parsing so this editor never silently
-	# changes a supplied string; an escaped backslash followed by the literal text "u0000" remains valid.
-	func _has_nul_escape(text: String) -> bool:
-		var escaped := false
-		for index in range(text.length()):
-			if escaped:
-				if text.substr(index, 5).to_lower() == "u0000":
-					return true
-				escaped = false
-			elif text.substr(index, 1) == "\\":
-				escaped = true
-		return false
-
 	func _submit() -> void:
 		if not _bounded or is_read_only():
 			return
@@ -419,16 +427,16 @@ class ExactIntegerMap extends ExactIntegerMultiline:
 	var _integer_keys: bool
 	var _row_values: bool
 	var _nullable_cells: bool
-	var _boolean_cells: bool
+	var _cell_type: int
 	var _nested_groups: bool
 
-	func _init(integer_keys: bool, row_values: bool = false, nullable_cells: bool = true, boolean_cells: bool = false,
+	func _init(integer_keys: bool, row_values: bool = false, nullable_cells: bool = true, cell_type: int = TYPE_INT,
 			nonnegative: bool = false, nested_groups: bool = false) -> void:
 		_nonnegative = nonnegative
 		_integer_keys = integer_keys
 		_row_values = row_values
 		_nullable_cells = nullable_cells
-		_boolean_cells = boolean_cells
+		_cell_type = cell_type
 		_nested_groups = nested_groups
 		var kind := "KeyMap" if integer_keys else "StringMap"
 		var placeholder := "1: 0\n2: null" if integer_keys else '"name": 0\n"unset": null'
@@ -440,22 +448,31 @@ class ExactIntegerMap extends ExactIntegerMultiline:
 			tooltip = "Enter a quoted group name and a brace-enclosed map of signed integer keys to integers or null."
 		elif _row_values:
 			kind = "KeyRowMap" if _integer_keys else "StringRowMap"
-			placeholder = "1: [0, null]\n2: []" if _integer_keys else '"name": [0, null]\n"unset": []'
 			var key_kind := "a signed 64-bit integer" if _integer_keys else "a quoted string"
 			var cell_kind := "signed 64-bit integers or null" if _nullable_cells else "signed 64-bit integers"
-			if _boolean_cells:
+			var first_example := "0"
+			var second_example := "-1"
+			if _cell_type == TYPE_BOOL:
 				kind = "Boolean" + kind
-				placeholder = "1: [true, null]\n2: []" if _integer_keys else '"name": [true, null]\n"unset": []'
-				cell_kind = "booleans or null" if _nullable_cells else "booleans"
+				cell_kind = _value_cell_description(true, _nullable_cells)
+				first_example = "true"
+				second_example = "false"
+			elif _cell_type == TYPE_STRING:
+				kind = "Text" + kind
+				cell_kind = _value_cell_description(false, _nullable_cells)
+				first_example = '"text"'
+				second_example = '""'
 			if not _nullable_cells:
 				kind = "NonNull" + kind
-				placeholder = placeholder.replace("null", "false" if _boolean_cells else "-1")
-			tooltip = "Enter %s key and a bracketed %srow of %s per line." % [key_kind, "JSON " if _boolean_cells else "", cell_kind]
+			placeholder = ("%s: [%s, %s]\n%s: []" % [
+				"1" if _integer_keys else '"name"', first_example, "null" if _nullable_cells else second_example,
+				"2" if _integer_keys else '"unset"'])
+			tooltip = "Enter %s key and a bracketed %srow of %s per line." % [key_kind, "JSON " if _cell_type != TYPE_INT else "", cell_kind]
 		elif not _nullable_cells:
 			kind = "NonNull" + kind
 			placeholder = placeholder.replace("null", "-1")
 			tooltip = "Enter %s key and a signed 64-bit integer per line." % key_description
-		_configure(kind, placeholder, tooltip, "KotlinValue" if _boolean_cells else "KotlinExactInt64")
+		_configure(kind, placeholder, tooltip, "KotlinValue" if _cell_type != TYPE_INT else "KotlinExactInt64")
 
 	func _update_property() -> void:
 		var values: Variant = get_edited_object().get(get_edited_property())
@@ -469,8 +486,8 @@ class ExactIntegerMap extends ExactIntegerMultiline:
 				var value_text: String
 				if _nested_groups:
 					value_text = _format_group(value)
-				elif _boolean_cells:
-					value_text = _format_boolean_row(value, _nullable_cells)
+				elif _cell_type != TYPE_INT:
+					value_text = _format_json_row(value, _cell_type == TYPE_BOOL, _nullable_cells)
 				elif _row_values:
 					value_text = _format_integer_row(value, _nullable_cells)
 				else:
@@ -533,8 +550,9 @@ class ExactIntegerMap extends ExactIntegerMultiline:
 						return
 					values[key] = group
 				elif _row_values:
-					var row: Variant = (_parse_boolean_row(token, "Row %d" % (index + 1), _nullable_cells) if _boolean_cells
-						else _parse_integer_row(token, "Row %d" % (index + 1), _nullable_cells))
+					var label := "Row %d" % (index + 1)
+					var row: Variant = (_parse_integer_row(token, label, _nullable_cells) if _cell_type == TYPE_INT
+						else _parse_json_row(token, label, _cell_type == TYPE_BOOL, _nullable_cells))
 					if row == null:
 						return
 					values[key] = row
