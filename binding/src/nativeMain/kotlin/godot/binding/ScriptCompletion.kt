@@ -71,7 +71,7 @@ internal fun completionTarget(code: String, symbol: String? = null, qualifiedLoo
     val callableReference = before.endsWith("::")
     if (before.endsWith('@')) return null
     val canCompile = code.length <= 256_000 && COMPILER_COMPLETION_MARKER !in code &&
-        CALLABLE_REFERENCE_COMPLETION_MARKER !in code
+        CALLABLE_REFERENCE_COMPLETION_MARKER !in code && BARE_EXPRESSION_COMPLETION_MARKER !in code
     if (callableReference && symbol == null) {
         if (!canCompile) return null
         val source = code.substring(0, start) + CALLABLE_REFERENCE_COMPLETION_MARKER + code.substring(end)
@@ -90,8 +90,12 @@ internal fun completionTarget(code: String, symbol: String? = null, qualifiedLoo
     } else null
     if (callableReference && lookup == null) return null
     val exactSource = lookup?.let { code.removeRange(caret, caret + 1) }
-    if (!before.endsWith('.')) return CompletionTarget(identifier, null, before, compilerSource = exactSource,
-        compilerLookup = lookup)
+    if (!before.endsWith('.')) {
+        val source = exactSource ?: if (canCompile && symbol == null) {
+            code.substring(0, start) + BARE_EXPRESSION_COMPLETION_MARKER + code.substring(end)
+        } else null
+        return CompletionTarget(identifier, null, before, compilerSource = source, compilerLookup = lookup)
+    }
     val safeCall = before.endsWith("?.")
     val qualified = before.dropLast(if (safeCall) 2 else 1).trimEnd()
     val receiver = completionReceiver(qualified)

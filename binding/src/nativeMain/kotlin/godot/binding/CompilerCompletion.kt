@@ -28,6 +28,7 @@ import kotlin.io.encoding.Base64
 
 internal const val COMPILER_COMPLETION_MARKER = "__godot_kotlin_editor_receiver_42"
 internal const val CALLABLE_REFERENCE_COMPLETION_MARKER = "__godot_kotlin_editor_reference_42"
+internal const val BARE_EXPRESSION_COMPLETION_MARKER = "__godot_kotlin_editor_value_42"
 
 internal data class CompilerMember(
     val kind: Long,
@@ -85,7 +86,8 @@ internal object CompilerCompletion {
     ) {
         fun covers(other: Request): Boolean =
             copy(prefix = other.prefix) == other && other.prefix.startsWith(prefix) &&
-                (prefix == other.prefix || CALLABLE_REFERENCE_COMPLETION_MARKER !in source)
+                (prefix == other.prefix ||
+                    (CALLABLE_REFERENCE_COMPLETION_MARKER !in source && BARE_EXPRESSION_COMPLETION_MARKER !in source))
     }
     private data class Verification(val receiver: CompilerReceiver, val digest: String)
     private data class Job(

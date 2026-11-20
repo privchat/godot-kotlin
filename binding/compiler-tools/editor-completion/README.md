@@ -22,6 +22,8 @@ A read or write of a named destructured local can open its individual declaratio
 
 The terminal name of a resolved Kotlin project class, interface, or type alias can open its declaration. Classifiers declared inside a function and type parameters remain outside this lookup path. This includes a qualified nested class, a nullable type in a generic argument, and explicit imports with an alias. A written `typealias` opens its own declaration. Navigation checks the same source snapshots as callable lookup. Ambiguous and unresolved types, qualifier segments, and types without a project source location have no target through this path.
 
+An unqualified expression prefix can complete a local or parameter declared in the active Kotlin buffer. The host tests up to four spellings from that buffer and requires each offered value to compile at the original expression, with the current scope and expected type. It withholds these compiler suggestions when the source index is incomplete, too many names share the prefix, or a candidate cannot be checked in time. Existing keyword and script metadata suggestions remain available.
+
 To discover dependencies already available to Gradle, run the offline task after resolving and building the same macOS project:
 
 ```sh

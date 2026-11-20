@@ -27,6 +27,8 @@ ANSWER = re.compile(r"^GODOT_K2_RECEIVER ([^\s]+) (true|false) (true|false)$", r
 MEMBER = re.compile(r"^GODOT_K2_MEMBER ([0145]) ([^\s]+) (-|buffer\.kt|overlay-[0-7]\.kt|indexed-[0-9]{1,3}\.kt) ([0-9]+)$", re.MULTILINE)
 LOOKUP = re.compile(r"[0-9]{1,6}:[0-9]{1,6}")
 CALLABLE_REFERENCE_MARKER = "__godot_kotlin_editor_reference_42"
+BARE_EXPRESSION_MARKER = "__godot_kotlin_editor_value_42"
+BARE_EXPRESSION_CANDIDATES = 4
 CALLABLE_REFERENCE_CANDIDATES = 4
 CALLABLE_REFERENCE_ARCHIVE_MAX_FILES = 64
 CALLABLE_REFERENCE_ARCHIVE_MAX_BYTES = 512 * 1024
@@ -1055,13 +1057,36 @@ def reference_completions(source_text, sources, output, env, prefix, complete_sc
         return empty
     if not names:
         names = attachment_reference_candidates(attachments, prefix)
+    return verified_completion_rows(before, after, names, sources, output, env, compile_sources,
+                                    kinds=("1", "4"), active_only=False)
+
+
+def bare_expression_completions(source_text, sources, output, env, prefix, complete_scope, coverage, compile_sources):
+    if not complete_scope or coverage or not prefix or source_text.count(BARE_EXPRESSION_MARKER) != 1:
+        return "- false false"
+    before, _, after = source_text.partition(BARE_EXPRESSION_MARKER)
+    # Collect only spellings from the active buffer. K2 must resolve the exact token back to
+    # a declaration in that buffer, with the original expected type and lexical receiver stack.
+    token = re.compile(r"(?<!\w)" + re.escape(prefix) + r"\w+")
+    visible_text = anchor_source_text(before) + " " + anchor_source_text(after)
+    names = set()
+    for match in token.finditer(visible_text):
+        names.add(match.group())
+        if len(names) > BARE_EXPRESSION_CANDIDATES:
+            return "- false false"
+    return verified_completion_rows(before, after, sorted(names), sources, output, env, compile_sources,
+                                    kinds=("4",), active_only=True)
+
+
+def verified_completion_rows(before, after, names, sources, output, env, compile_sources, *, kinds, active_only):
+    empty = "- false false"
     if not names:
         return empty
     offset = len(before.encode("utf-16-le")) // 2
 
     def probe(item):
         index, name = item
-        work = output.parent / f"reference-probe-{index}"
+        work = output.parent / f"completion-probe-{index}"
         work.mkdir()
         buffer = work / "buffer.kt"
         buffer.write_text(before + name + after, encoding="utf-8")
@@ -1071,7 +1096,8 @@ def reference_completions(source_text, sources, output, env, prefix, complete_sc
                                        probe_env, CALLABLE_REFERENCE_NATIVE_OPT_INS)
         if code not in (0, 1):
             return None
-        matches = {row for row in MEMBER.findall(stdout) if row[0] in ("1", "4") and row[1] == name}
+        matches = {row for row in MEMBER.findall(stdout)
+                   if row[0] in kinds and row[1] == name and (not active_only or row[2] == "buffer.kt")}
         # A named symbol may still have an incompatible expected type, including when it was
         # resolved before FIR reported an assignment diagnostic. Require actual compilation.
         return " ".join(matches.pop()) if code == 0 and len(matches) == 1 else ""
@@ -1129,6 +1155,9 @@ def infer(sources, output, env, overlay_count, complete_scope, coverage, attachm
         if CALLABLE_REFERENCE_MARKER in source_text:
             return reference_completions(source_text, sources, output, env, prefix, complete_scope,
                                          coverage, attachments, compile_sources)
+        if BARE_EXPRESSION_MARKER in source_text:
+            return bare_expression_completions(source_text, sources, output, env, prefix, complete_scope,
+                                               coverage, compile_sources)
 
     answer = analysis_lookup(sources, output.parent, compiler, build, env, deadline,
                              complete_scope and not attachments) if pin == "2.4.21" else ""

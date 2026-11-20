@@ -36,6 +36,8 @@ func _enter_tree() -> void:
 		call_deferred("_constructor_reference_probe")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbinaryreferences":
 		call_deferred("_kotlin_binary_references")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbareexpressioncompletion":
+		call_deferred("_kotlin_bare_expression_completion")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "ktypeannotationlookup":
 		call_deferred("_kotlin_type_annotation_lookup")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kparameterlookup":
@@ -7529,6 +7531,81 @@ func _kotlin_binary_reference_completion(editor: CodeEdit) -> void:
 		var passed := exact and editor.text == body
 		print("KOTLIN_BINARY_REFERENCE_COMPLETION case=", item[0], " passed=", passed)
 		_check(passed, "unexpected KLIB completion for " + item[0])
+
+func _kotlin_bare_expression_completion() -> void:
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var scripts := EditorInterface.get_script_editor()
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "bare expression completion requires headless Kotlin CodeEdit")
+	if editor != null:
+		var original := editor.text
+		var local_source := """package test.project
+fun render(seedChoice: String): String {
+    val liveChoice = seedChoice.trim()
+    return liveCh
+}
+"""
+		var local := await _await_compiler_options(editor, local_source, 3, "liveCh", ["liveChoice"])
+		_check(local and editor.text == local_source, "completion did not include the unsaved local expression")
+		var argument_source := """package test.project
+val transform: (String) -> Int = {
+    lambdaInput ->
+    val selected: String = lambdaIn
+    selected.length
+}
+"""
+		var parameter := await _await_compiler_options(editor, argument_source, 3, "lambdaIn", ["lambdaInput"])
+		_check(parameter and editor.text == argument_source, "completion did not include the lambda parameter")
+		var scope_source := """package test.project
+fun other(): String { val scopeInvisible = "no"; return scopeInvisible }
+fun inspect(seed: String): String {
+    val scopeShadowed = seed
+    return run {
+        val scopeShadowed = 42
+        val scopeLive = seed
+        val chosen: String = scope
+        chosen
+    }
+}
+"""
+		var scoped := await _await_compiler_options(editor, scope_source, 7, "scope", ["scopeLive"])
+		_check(scoped and editor.text == scope_source, "a hidden or incompatible declaration was offered")
+		var revised_source := scope_source.replace("val scopeLive =", "val scopeRevised =")
+		var revised := await _await_compiler_options(editor, revised_source, 7, "scope", ["scopeRevised"])
+		_check(revised and editor.text == revised_source, "completion returned an outdated local declaration")
+		var over_budget := """package test.project
+fun inspect(): Int {
+    val budgetA = 1
+    val budgetB = 2
+    val budgetC = 3
+    val budgetD = 4
+    val budgetE = 5
+    return budget
+}
+"""
+		editor.cancel_code_completion()
+		editor.text = over_budget
+		editor.set_caret_line(7)
+		editor.set_caret_column(editor.get_line(7).length())
+		editor.request_code_completion(true)
+		var excess := await _until_ms(func(): return not editor.get_code_completion_options().is_empty(), 21000)
+		_check(not excess and editor.text == over_budget, "overflow completion offered unproved candidates")
+		print("KOTLIN_BARE_EXPRESSION_COMPLETION local=", local, " lambda_parameter=", parameter,
+			" scoped_expected_type=", scoped, " unsaved_revised=", revised, " excess_refused=", not excess)
+		editor.cancel_code_completion()
+		editor.text = original
+		editor.tag_saved_version()
+		_check(scripts.close_file(path) == OK, "failed to close bare completion tab")
+		_check(FileAccess.get_file_as_string(path) == disk, "bare completion touched the source file")
+		await _frames(3)
+	print("KOTLIN_BARE_EXPRESSION_COMPLETION_RESULT failures=", failures)
+	get_tree().quit(failures)
 
 func _kotlin_type_annotation_lookup() -> void:
 	await _frames(15)
