@@ -14,6 +14,8 @@ public partial class StyleBoxDrawRectReference : StyleBox
 
     public override Vector2 _GetMinimumSize() => new(30, 20);
 
+    public override void _Draw(Rid toCanvasItem, Rect2 rect) { }
+
     public long kotlin_draw_rect_calls() => _drawRectCalls;
     public bool kotlin_draw_rect_valid() => _positiveDrawRect;
 }
