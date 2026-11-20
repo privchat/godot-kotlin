@@ -561,6 +561,29 @@ def main():
         selected, complete, scope, seeded = jump(project, scratch / "shape-control", text, CARET_NAME)
         check("unknown_shape", "plain_function_proves", scope is True, scope)
 
+        # A multi-word escaped infix declaration in another indexed file must not
+        # make every ordinary caret unprovable. Its complete spelling still
+        # participates in the dependency graph.
+        quote_source = project / "scripts" / "ZQuotedInfix.kt"
+        for label, extra, proven in (
+                ("supported", f"package {PACKAGE}\nprivate infix fun Int.`with fun offset`(right: Int) = right\n"
+                              "fun complex() = 1 `with fun offset` 2\n", True),
+                ("unsupported_name", f"package {PACKAGE}\nfun `oneWord`() = 1\n", False),
+                ("unsupported_directive", f"package {PACKAGE}\nimport test.other.`with offset`\n", False)):
+            quote_source.write_text(extra)
+            selected, complete, scope, _ = jump(project, scratch / f"quoted-{label}", text, CARET_NAME)
+            check("quoted_index_scope", f"{label}_scope", scope is proven, scope)
+            check("quoted_index_scope", f"{label}_candidate_retained", caret_resource in resources(selected))
+        quote_source.unlink()
+        quote_header = full_header(host, (f"package {PACKAGE}\n"
+                                         "fun `with fun offset`() = 1\n"
+                                         "fun other() = model.`with fun offset`()\n").encode())
+        check("quoted_index_scope", "name_is_one_token", "`with fun offset`" in quote_header.names)
+        check("quoted_index_scope", "reference_is_one_token",
+              "`with fun offset`" in quote_header.references and "offset" not in quote_header.references)
+        check("quoted_index_scope", "qualified_reference_keeps_name",
+              ("model", "`with fun offset`") in quote_header.qualified)
+
         # 18. An unsaved buffer reaches the compiler whole, so it can be proven; an unreadable one cannot.
         for label, overlays, proven in (("declaring", (f"package {PACKAGE}\nfun {CARET_NAME}() = 7\n",), True),
                                         ("property", (f"package {PACKAGE}\nval {CARET_NAME} = 7\n",), False),

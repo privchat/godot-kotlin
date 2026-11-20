@@ -44,12 +44,20 @@ PACKAGE = re.compile(r"(?m)^\s*package\s+([\w.]+)")
 IMPORT = re.compile(r"(?m)^\s*import\s+([\w.]+\*?)")
 HIDDEN_TEXT = re.compile(r"""(?s)/\*.*?(?:\*/|\Z)|//[^\r\n]*|"{3}.*?(?:"{3}|\Z)|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'""")
 IDENTIFIER = re.compile(r"[^\W\d]\w*")
-QUALIFIED_REFERENCE = re.compile(r"(?<![\w.])[^\W\d]\w*(?:\s*\.\s*[^\W\d]\w*)+")
+# These escaped names cannot denote an identifier written without backticks.
+# Keep the whole token, including backticks, distinct from bare declarations.
+INDEX_QUOTED_NAME = r"`[^\W\d]\w*(?: [^\W\d]\w*)+`"
+INDEX_IDENTIFIER = re.compile(r"(?:" + INDEX_QUOTED_NAME + "|" + IDENTIFIER.pattern + ")")
+INDEX_QUALIFIED_REFERENCE = re.compile(
+    r"(?<![\w.`])" + INDEX_IDENTIFIER.pattern + r"(?:\s*\.\s*" + INDEX_IDENTIFIER.pattern + r")+"
+)
+INDEX_QUOTED_DIRECTIVE = re.compile(r"(?m)^[ \t]*(?:package|import)\b[^`\r\n]*`")
 QUALIFIED_SEPARATOR = re.compile(r"\s*\.\s*")
 PACKAGE_OR_IMPORT = re.compile(r"(?m)^[ \t]*(?:package|import)[ \t]+[\w.]+\*?")
 # The `fun` branch only delimits a declaration head so classifier scanning is unchanged; its captured name
 # is never trusted, because the prefix stops at the first `(`. `function_name` confirms each one instead.
-DECLARATION = re.compile(r"\b(?:class|interface|object|typealias|val|var)\s+([^\W\d]\w*)|"
+DECLARATION = re.compile(INDEX_QUOTED_NAME + r"|\b(?:class|interface|object|typealias|val|var)\s+("
+                         + INDEX_IDENTIFIER.pattern + r")|"
                          r"\bfun\s+[^(){}=;]*?\b([^\W\d]\w*)\s*\(|([{}])")
 # A `fun interface` declares a classifier, not a callable, so it is not a function this reader owes a name.
 FUN_KEYWORD = re.compile(r"\bfun\b(?!\s+interface\b)")
@@ -1551,7 +1559,7 @@ def function_name(text, start):
                 if index is None:
                     return None, None
                 index = skip_whitespace(text, index)
-        word = IDENTIFIER.match(text, index)
+        word = INDEX_IDENTIFIER.match(text, index)
         if word is None or word.group() in KOTLIN_HARD_KEYWORDS:
             return None, None
         declared = word.group()
@@ -1585,7 +1593,9 @@ def declaration_scan(text):
             events.append((match.start(), (brace,)))
         elif classifier:
             events.append((match.start(), ("name", classifier)))
-    for match in FUN_KEYWORD.finditer(text):
+    # A keyword within a supported quoted identifier is part of its name.
+    keywords = re.sub(INDEX_QUOTED_NAME, lambda match: " " * len(match[0]), text) if "`" in text else text
+    for match in FUN_KEYWORD.finditer(keywords):
         declared, paren = function_name(text, match.end())
         events.append((match.start(), ("fun", declared, paren)))
     events.sort(key=lambda event: event[0])
@@ -1635,11 +1645,13 @@ def source_header(content, *, complete_references=False, complete_names=False):
             " ", content.decode("utf-8", errors="replace"))
     # Imports and the package declaration already have their own lexical rules.
     qualified = {tuple(QUALIFIED_SEPARATOR.split(name))
-                 for name in QUALIFIED_REFERENCE.findall(PACKAGE_OR_IMPORT.sub(" ", references))}
+                 for name in INDEX_QUALIFIED_REFERENCE.findall(PACKAGE_OR_IMPORT.sub(" ", references))}
     package = PACKAGE.search(declarations)
     imports = set(IMPORT.findall(declarations))
-    return SourceHeader(package.group(1) if package else "", imports, names, set(IDENTIFIER.findall(references)),
-                        qualified, "`" in references, unparsed_fun)
+    escaped = ("`" in references and ("`" in re.sub(INDEX_QUOTED_NAME, "", references)
+                                    or INDEX_QUOTED_DIRECTIVE.search(references) is not None))
+    return SourceHeader(package.group(1) if package else "", imports, names, set(INDEX_IDENTIFIER.findall(references)),
+                        qualified, escaped, unparsed_fun)
 
 
 @dataclass
@@ -1880,7 +1892,7 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit):
     # An alias renames a declaration this reader looks up by name. A member call is provable only through
     # a receiver whose own declaration the buffer spells out; any other qualifier refuses.
     receiver = call_receiver(masked, offset)
-    if (IMPORT_ALIAS.search(masked) or DESTRUCTURED.search(masked) or receiver is None
+    if ("`" in masked or IMPORT_ALIAS.search(masked) or DESTRUCTURED.search(masked) or receiver is None
             or masked[:offset].rstrip().endswith("::")):
         # Callable references also need their expected type. The partial-index proof below
         # accounts for call arguments and receiver types, but not that expected type.
