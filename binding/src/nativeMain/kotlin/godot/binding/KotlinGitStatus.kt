@@ -1407,7 +1407,7 @@ private fun checkoutCachedSubmodule(project: String, path: String, name: String,
     val worktree = runGitResult(admin, "config", "--get-all", "core.worktree", gitDirectory = admin) ?: return false
     if (worktree.code != 1L || worktree.output.isNotEmpty() ||
         runGit(admin, "config", "--type=bool", "--get", "core.bare", gitDirectory = admin)?.trim() != "false" ||
-        !detachedSubmoduleIndex(admin, admin)) return false
+        !submoduleCheckoutIndex(admin, admin)) return false
     val current = runGit(admin, "rev-parse", "--verify", "HEAD^{commit}", gitDirectory = admin)
         ?.trim()?.takeIf(gitOid::matches) ?: return false
     if (runGit(admin, "diff", "--cached", "--quiet", "--no-ext-diff", current, "--", gitDirectory = admin) == null ||
@@ -1513,10 +1513,18 @@ private fun fetchLocalSubmoduleRevision(
     return fetched?.code == 0L
 }
 
-private fun detachedSubmoduleIndex(checkout: String, admin: String): Boolean {
+private fun submoduleCheckoutIndex(checkout: String, admin: String, allowAttached: Boolean = false): Boolean {
     if (!permitsStatus(checkout, admin) || !gitOperationIdle(checkout, admin)) return false
-    if (runGitResult(checkout, "symbolic-ref", "--quiet", "HEAD", gitDirectory = admin)?.code != 1L)
-        return false
+    val head = runGitResult(checkout, "symbolic-ref", "--quiet", "--no-recurse", "HEAD", gitDirectory = admin)
+        ?: return false
+    if (head.code != 1L) {
+        if (!allowAttached || head.code != 0L) return false
+        val branch = head.output.removeSuffix("\n")
+        if (!branch.startsWith("refs/heads/") ||
+            runGit(checkout, "check-ref-format", branch, gitDirectory = admin) == null ||
+            runGitResult(checkout, "symbolic-ref", "--quiet", "--no-recurse", branch, gitDirectory = admin)?.code != 1L)
+            return false
+    }
     val sparse = runGitResult(checkout, "config", "--type=bool", "--get", "core.sparseCheckout",
         gitDirectory = admin) ?: return false
     if (sparse.code != 1L && (sparse.code != 0L || sparse.output.trim() != "false")) return false
@@ -1524,8 +1532,8 @@ private fun detachedSubmoduleIndex(checkout: String, admin: String): Boolean {
     return flags.lineSequence().none { it.isNotEmpty() && it[0] != 'H' }
 }
 
-private fun cleanDetachedSubmodule(checkout: String, admin: String): Boolean =
-    detachedSubmoduleIndex(checkout, admin) &&
+private fun cleanSubmoduleWorktree(checkout: String, admin: String, allowAttached: Boolean = false): Boolean =
+    submoduleCheckoutIndex(checkout, admin, allowAttached) &&
         runGit(checkout, "status", "--porcelain=v1", "--untracked-files=all", "--ignored=matching",
             "--ignore-submodules=none", gitDirectory = admin) == ""
 
@@ -1561,7 +1569,7 @@ private fun updateLocalSubmodule(instance: GDExtensionClassInstancePtr?, path: S
         fun verifiedHead(): String? = if (embedded) trustedEmbeddedSubmoduleHead(project, path, name)
             else trustedSubmoduleHead(project, path, admin)
         val current = verifiedHead() ?: return@gitWrite false
-        if (!cleanDetachedSubmodule(checkout, admin)) return@gitWrite false
+        if (!cleanSubmoduleWorktree(checkout, admin)) return@gitWrite false
         if (current == indexed) return@gitWrite true
         val indexedType = runGit(checkout, "cat-file", "-t", indexed, gitDirectory = admin)?.trim()
         if (indexedType == null) {
@@ -1570,7 +1578,7 @@ private fun updateLocalSubmodule(instance: GDExtensionClassInstancePtr?, path: S
             // cannot silently change the requested revision or establish a branch checkout.
             if (!editorAllowsWorktreeRewrite() || !hasTrackedSubmoduleDeclarations(it) ||
                 indexedGitlink(it, path) != indexed || verifiedHead() != current ||
-                !cleanDetachedSubmodule(checkout, admin)) return@gitWrite false
+                !cleanSubmoduleWorktree(checkout, admin)) return@gitWrite false
         } else if (indexedType != "commit") return@gitWrite false
         if (runGit(checkout, "merge-base", "--is-ancestor", current, indexed, gitDirectory = admin) == null ||
             !worktreeChangesAllowed(checkout, current, indexed, admin)) return@gitWrite false
@@ -1717,13 +1725,16 @@ private fun maySwitchWorktree(
     return true
 }
 
-/** A nonrecursive branch switch may adopt a child already at the target without writing to it. */
+/**
+ * The parent switch never updates the child, so an ordinary attached branch is also safe here.
+ * The snapshot can become stale if a different process edits the child before the parent switch.
+ */
 private fun prealignedSubmoduleCheckout(project: String, path: String, name: String, targetOid: String): Boolean {
     val checkout = "$project/$path"
     val marker = "$checkout/.git"
     if (DirAccess.dirExistsAbsolute(marker)) {
         return trustedEmbeddedSubmoduleHead(project, path, name) == targetOid &&
-            cleanDetachedSubmodule(checkout, marker)
+            cleanSubmoduleWorktree(checkout, marker, allowAttached = true)
     }
     val managedAdmin = "$project/.git/modules/$name"
     if (!isCanonical(marker) || trustedSubmoduleHead(project, path, managedAdmin) != targetOid) return false
@@ -1733,7 +1744,7 @@ private fun prealignedSubmoduleCheckout(project: String, path: String, name: Str
     val worktree = runGit(checkout, "config", "--get-all", "core.worktree", gitDirectory = managedAdmin)
         ?.removeSuffix("\n")
     if (worktree != "../../../$path" && worktree != checkout) return false
-    return cleanDetachedSubmodule(checkout, managedAdmin)
+    return cleanSubmoduleWorktree(checkout, managedAdmin, allowAttached = true)
 }
 
 private fun checkoutStatusMatches(project: String, alignedGitlinks: Set<String>): Boolean {

@@ -47,6 +47,8 @@ func _run() -> void:
 		switched = adapter.call(&"checkout_worktree_branch", target)
 	else:
 		switched = adapter.checkout_worktree_branch(target)
+	if switched and FileAccess.file_exists("res://repeat_checkout"):
+		print("VCS_CHECKOUT_REPEAT switched=", adapter.call(&"checkout_worktree_branch", target))
 	adapter.free()
 	var preserved := true
 	if code != null:
@@ -256,7 +258,7 @@ def check_unpopulated_gitlink_checkout(engine, scratch, extension):
 
 
 
-def check_prealigned_gitlink_checkout(engine, scratch, extension, *, embedded_only=False):
+def check_prealigned_gitlink_checkout(engine, scratch, extension, *, embedded_only=False, cases=None):
     source = scratch / "prealigned-source"
     source.mkdir()
     git(source, "init", "-q", "-b", "child-main")
@@ -267,17 +269,23 @@ def check_prealigned_gitlink_checkout(engine, scratch, extension, *, embedded_on
     asset.write_bytes(b"new child bytes\xff\r\n")
     target = commit(source, "-am", "New child")
 
+    attached_cases = ("attached-child", "attached-dirty-child", "attached-hidden-child-edit",
+                      "attached-different-child-head", "attached-ref-alias")
     embedded_cases = ("embedded", "embedded-hidden-child-edit", "embedded-alternates", "embedded-admin-alias",
-                      "embedded-competing-admin", "embedded-configured-root", "embedded-different-child-head")
-    cases = embedded_cases if embedded_only else embedded_cases + (
-        "prealigned", "no-worktree-grant", "different-child-head", "attached-child", "dirty-child",
-        "hidden-child-edit", "ignored-child-file", "gitdir-alias", "worktree-alias",
-        "changed-declaration", "dirty-parent", "staged-gitlink",
-    )
+                      "embedded-competing-admin", "embedded-configured-root", "embedded-different-child-head",
+                      *(f"embedded-{case}" for case in attached_cases))
+    if cases is None:
+        cases = embedded_cases if embedded_only else embedded_cases + (
+            "prealigned", "no-worktree-grant", "different-child-head", "dirty-child",
+            "hidden-child-edit", "ignored-child-file", "gitdir-alias", "worktree-alias",
+            "changed-declaration", "dirty-parent", "staged-gitlink", *attached_cases,
+        )
     results = {}
     for case in cases:
         embedded = case in embedded_cases
-        hazard = case.removeprefix("embedded-") if embedded else case
+        variant = case.removeprefix("embedded-") if embedded else case
+        attached = variant in attached_cases
+        hazard = variant.removeprefix("attached-") if attached else variant
         project = scratch / f"prealigned-{case}"
         prepare(project, extension, True)
         git(project, "reset", "--hard", "-q")
@@ -316,8 +324,12 @@ def check_prealigned_gitlink_checkout(engine, scratch, extension, *, embedded_on
         managed_admin = project / ".git/modules/selected"
         marker_file = child / ".git"
         admin = marker_file if embedded else managed_admin
-        if hazard == "attached-child":
+        if attached:
             git(child, "switch", "-qc", "user-branch")
+            git(child, "branch", "sibling", old)
+        if hazard == "ref-alias":
+            git(child, "symbolic-ref", "refs/heads/user-alias", "refs/heads/user-branch")
+            git(child, "symbolic-ref", "--no-recurse", "HEAD", "refs/heads/user-alias")
         elif hazard == "dirty-child":
             (child / "asset.txt").write_bytes(b"dirty child bytes\x00\r\n")
         elif hazard == "hidden-child-edit":
@@ -358,19 +370,31 @@ def check_prealigned_gitlink_checkout(engine, scratch, extension, *, embedded_on
                     if item.is_file() and not item.is_symlink()}
 
         options = {"GODOT_KOTLIN_VCS_SWITCH_WORKTREE_ROOT": str(project.resolve())} if case != "no-worktree-grant" else {}
-        expected = case in ("prealigned", "embedded")
+        expected = case in ("prealigned", "embedded", "attached-child", "embedded-attached-child")
         snapshots = {item: item.read_bytes() for item in (project / ".git/config", declarations)}
+        parent_refs = contents(project / ".git/refs")
         child_snapshot, admin_snapshot = contents(child), contents(admin)
+        checked_out_ref = git(child, "symbolic-ref", "--no-recurse", "HEAD") if attached else None
         managed_snapshot = contents(managed_admin) if managed_admin.exists() else None
         parent_index = (project / ".git/index").read_bytes()
         parent_bytes = shared.read_bytes()
         (project / "target_branch").write_text("aligned")
+        if attached and expected:
+            (project / "repeat_checkout").touch()
         result = run(engine, project, "--editor", write=True, launch_options=options)
         mark = f"VCS_CHECKOUT target=aligned switched={str(expected).lower()} unsaved=false preserved=true"
         stage = "switched authorized different tree" if expected else "refused checkout:"
         results[case] = witness(result, mark, stage, allocations=2)
         assert snapshots == {item: item.read_bytes() for item in snapshots}, case
+        assert contents(project / ".git/refs") == parent_refs, case
         assert contents(child) == child_snapshot and contents(admin) == admin_snapshot, case
+        if attached:
+            assert git(child, "symbolic-ref", "--no-recurse", "HEAD") == checked_out_ref, case
+            assert git(child, "rev-parse", "--verify", "refs/heads/sibling").strip() == old, case
+            assert not list(admin.rglob("*.lock")), case
+            if expected:
+                assert "VCS_CHECKOUT_REPEAT switched=true" in result["output"], case
+                assert git(child, "rev-parse", "--verify", "refs/heads/user-branch").strip() == target, case
         assert (contents(managed_admin) if managed_admin.exists() else None) == managed_snapshot, case
         assert git(project, "rev-parse", "HEAD").strip() == (aligned if expected else main), case
         if expected:
@@ -384,6 +408,8 @@ def check_prealigned_gitlink_checkout(engine, scratch, extension, *, embedded_on
             assert shared.read_bytes() == parent_bytes
             assert (project / ".git/index").read_bytes() == parent_index
         results[case]["child_checkout_and_metadata_unchanged"] = True
+        if attached:
+            results[case]["child_named_ref_unchanged"] = True
     return results
 
 
