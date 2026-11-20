@@ -3223,6 +3223,55 @@ class BreakStore : GodotScript() {
         }
         return "$direct:$defaulted:$receiver:$bridge:$repeated:$duplicate:$calls:$continuationTrace"
     }
+
+    private fun continuationStandardTakeIfScalar(value: Long): Long = value
+    private fun continuationStandardTakeUnlessScalar(value: Long): Long = value
+    private fun continuationStandardCatchingScalar(value: Long): Long = value
+    private fun continuationStandardReceiverCatchingScalar(value: Long): Long = value
+    private fun continuationStandardRepeatScalar(value: Long): Long = value
+
+    fun kotlin_standard_inline_callbacks(): String {
+        continuationTrace = ""
+        var calls = 0L
+        val admitted = continuationRangeEnd("r", 11L).takeIf { selected ->
+            var delta = 2L
+            listOf(
+                run { continuationTrace += "a"; calls += 1L; delta += 5L; selected },
+                continuationStandardTakeIfScalar(selected + calls + delta),
+            ).sum() > 20L
+        }
+        val rejected = continuationRangeEnd("s", 13L).takeUnless { selected ->
+            var delta = 2L
+            listOf(
+                run { continuationTrace += "b"; calls += 1L; delta += 5L; selected },
+                continuationStandardTakeUnlessScalar(selected + calls + delta),
+            ).sum() > 20L
+        }
+        val success = runCatching {
+            var delta = 2L
+            listOf(
+                run { continuationTrace += "c"; calls += 1L; delta += 5L; 19L },
+                continuationStandardCatchingScalar(19L + calls + delta),
+            ).sum()
+        }.getOrDefault(-1L)
+        val caught = continuationRangeEnd("x", 17L).runCatching {
+            var delta = 2L
+            val total = listOf(
+                run { continuationTrace += "d"; calls += 1L; delta += 5L; this },
+                continuationStandardReceiverCatchingScalar(this + calls + delta),
+            ).sum()
+            throw IllegalStateException("failure-$total")
+        }.exceptionOrNull()?.message
+        var repeated = 0L
+        repeat(2) { index ->
+            var delta = 2L
+            repeated += listOf(
+                run { continuationTrace += "t"; calls += 1L; delta += 5L; index.toLong() },
+                continuationStandardRepeatScalar(index.toLong() + calls + delta),
+            ).sum()
+        }
+        return "$admitted:$rejected:$success:$caught:$repeated:$calls:$continuationTrace"
+    }
 }
 
 private class ContinuationMembership(private val limit: Int, private val effect: () -> Unit) {

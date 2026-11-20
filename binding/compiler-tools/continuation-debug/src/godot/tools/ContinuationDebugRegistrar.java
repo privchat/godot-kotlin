@@ -554,8 +554,9 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             boolean pair = parameters.size() == 2;
             boolean extension = pair && parameters.get(0).getKind() == IrParameterKind.ExtensionReceiver;
             return switch (name.asString()) {
-                case "kotlin.run" -> parameters.size() == 1 || extension;
-                case "kotlin.let", "kotlin.also", "kotlin.apply" -> extension;
+                // These pinned stdlib implementations invoke their callback once.
+                case "kotlin.run", "kotlin.runCatching" -> parameters.size() == 1 || extension;
+                case "kotlin.let", "kotlin.also", "kotlin.apply", "kotlin.takeIf", "kotlin.takeUnless" -> extension;
                 case "kotlin.with" -> pair && parameters.get(0).getKind() == IrParameterKind.Regular;
                 default -> false;
             };
