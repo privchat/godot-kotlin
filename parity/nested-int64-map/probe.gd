@@ -20,8 +20,16 @@ func _probe() -> void:
 	var source := {"main": {high: lowest, -high: highest, 0: null}, "empty": {}}
 	var result: Variant = holder.call("kotlin_exact_groups", source)
 	var empty: Variant = holder.call("kotlin_exact_groups", {})
-	var exact: bool = result is Dictionary and result.has("main") and result.get("empty") == {} 		and result["main"].get(high) == lowest and result["main"].get(-high) == highest 		and result["main"].has(0) and result["main"][0] == null and empty is Dictionary and empty.is_empty()
-	var typed: bool = exact and result.get_typed_key_builtin() == TYPE_STRING 		and result.get_typed_value_builtin() == TYPE_DICTIONARY 		and result["main"].get_typed_key_builtin() == TYPE_INT and result["main"].get_typed_value_builtin() == TYPE_NIL
+	var exact: bool = (
+		result is Dictionary and result.has("main") and result.get("empty") == {}
+		and result["main"].get(high) == lowest and result["main"].get(-high) == highest
+		and result["main"].has(0) and result["main"][0] == null and empty is Dictionary and empty.is_empty()
+	)
+	var typed: bool = (
+		exact and result.get_typed_key_builtin() == TYPE_STRING
+		and result.get_typed_value_builtin() == TYPE_DICTIONARY
+		and result["main"].get_typed_key_builtin() == TYPE_INT and result["main"].get_typed_value_builtin() == TYPE_NIL
+	)
 	source["main"][high] = 77
 	var detached: bool = exact and result["main"][high] == lowest
 	if detached:
@@ -40,7 +48,7 @@ func _probe() -> void:
 	]
 	var refused := true
 	for value in bad_inputs:
-		refused = holder.call("kotlin_exact_groups", value) == null and refused
+		refused = holder.callv("kotlin_exact_groups", [value]) == null and refused
 	refused = refused and holder.call("kotlin_group_calls") == 2
 	var wide_return: Variant = holder.call("kotlin_oversized_groups")
 	var recovery: Variant = holder.call("kotlin_exact_groups", {"main": {high: 11}})
