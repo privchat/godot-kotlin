@@ -18,4 +18,6 @@ class KotlinTextureVolumeProbe : Texture3D() {
         second.fill(Color(0.0, 1.0, 0.0, 1.0))
         return listOf(first, second)
     }
+
+    fun kotlin_state(): String = "script=KotlinTextureVolumeProbe"
 }

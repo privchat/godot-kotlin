@@ -35,4 +35,6 @@ class KotlinPrimitiveMeshProbe : BoxMesh() {
             indices = PackedInt32Array(listOf(0, 1, 2, 0, 2, if (invalidIndex) 4 else 3)),
         )
     }
+
+    fun kotlin_state(): String = "script=KotlinPrimitiveMeshProbe"
 }

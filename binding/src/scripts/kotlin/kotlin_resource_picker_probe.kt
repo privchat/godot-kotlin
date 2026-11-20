@@ -29,4 +29,6 @@ class KotlinResourcePickerProbe : EditorResourcePicker() {
     }
 
     fun kotlin_picker_counts(): String = "$menus:$selections"
+
+    fun kotlin_state(): String = "script=KotlinResourcePickerProbe"
 }

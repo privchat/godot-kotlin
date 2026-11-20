@@ -18,4 +18,6 @@ class KotlinTextureLayeredProbe : TextureLayered() {
         face.fill(if (layer % 2L == 0L) Color(0.0, 0.0, 1.0, 1.0) else Color(1.0, 1.0, 0.0, 1.0))
         return face
     }
+
+    fun kotlin_state(): String = "script=KotlinTextureLayeredProbe"
 }

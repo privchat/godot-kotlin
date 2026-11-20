@@ -21,4 +21,6 @@ class KotlinGeneratedBoolRowsProbe : Resource() {
     fun echoFlagNullableBooleanRows(
         rows: Map<ImageFormatLoader.LoaderFlags, List<Boolean?>>,
     ): Map<ImageFormatLoader.LoaderFlags, List<Boolean?>> = rows
+
+    fun kotlin_state(): String = "script=KotlinGeneratedBoolRowsProbe"
 }
