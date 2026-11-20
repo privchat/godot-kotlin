@@ -170,9 +170,11 @@ func _ready() -> void:
 		failures += 1
 		print("BREAK_FAIL kotlin_continuation_scoped_locals answered %s" % str(scoped_locals))
 
-	var delayed_locals = store.call("kotlin_continuation_delayed_locals", 3)
+	var delayed_locals: Array = []
+	for n in [3, 0, -3]:
+		delayed_locals.append(store.call("kotlin_continuation_delayed_locals", n))
 	print("BREAK_CONTINUATION_DELAYED_LOCALS ", delayed_locals)
-	if delayed_locals != 23:
+	if delayed_locals != [48, 50, -10]:
 		failures += 1
 		print("BREAK_FAIL kotlin_continuation_delayed_locals answered %s" % str(delayed_locals))
 

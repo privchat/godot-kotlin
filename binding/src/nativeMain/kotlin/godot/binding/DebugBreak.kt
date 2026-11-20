@@ -26,13 +26,17 @@ internal fun debugContinuationWithLocals(
         return
     }
 
-    // Update only names present in the statement snapshot. The override is visible
-    // while this continuation stops, and never changes the snapshot at later sites.
+    // Each IR read carries a flag for a late-assigned local whose initialization
+    // was proven. These locals may be absent from the token-based snapshot.
     val previous = frame.bodyLocals
-    val refreshed = (values.indices step 2).associate { (values[it] as String) to values[it + 1] }
-    frame.bodyLocals = previous.map { (name, value) ->
-        name to (refreshed[name] ?: value)
+    val indexedReads = (values.indices step 3).associate { index -> (values[index] as String) to index }
+    val knownNames = previous.mapTo(HashSet()) { it.first }
+    val discovered = indexedReads.mapNotNull { (name, index) ->
+        if (values[index + 2] == true && name !in knownNames) name to values[index + 1] else null
     }
+    frame.bodyLocals = previous.map { (name, value) ->
+        name to (indexedReads[name]?.let { values[it + 1] } ?: value)
+    } + discovered
     try {
         ScriptBreaks.line(line, source)
     } finally {

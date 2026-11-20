@@ -2394,7 +2394,9 @@ fun lineHookEdits(toks: List<Tok>, resPath: String): List<SourceEdit> {
                     }
                     if (headerOpen != null && toks.getOrNull(headerOpen - 1)?.text == "catch") {
                         val name = toks.getOrNull(headerOpen + 1)
-                        if (name?.kind == TokKind.ID && toks.getOrNull(headerOpen + 2)?.text == ":") bound.add(name.text)
+                        // An anonymous catch parameter does not bind a readable identifier.
+                        if (name?.kind == TokKind.ID && name.text != "_" && toks.getOrNull(headerOpen + 2)?.text == ":")
+                            bound.add(name.text)
                     }
                     var arrow = index + 1
                     while (arrow < toks.size && toks[arrow].line == tok.line && toks[arrow].text != "->" &&

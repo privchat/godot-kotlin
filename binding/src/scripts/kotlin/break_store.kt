@@ -748,21 +748,40 @@ class BreakStore : GodotScript() {
         subtotal =
             continuationDelayedInit(n)
         var branchTotal: Long
-        if (n > 0L) {
-            branchTotal = n + 1L
-        } else {
-            branchTotal = 0L
+        val fixed: Long
+        when (n) {
+            3L -> {
+                branchTotal = n + 1L
+                fixed = 11L
+            }
+            0L -> {
+                branchTotal = 0L
+                fixed = 19L
+            }
+            else -> return -10L
+        }
+        var cleanup = 0L
+        var caught: Long
+        try {
+            when (n) {
+                0L -> throw IllegalArgumentException("expected branch")
+                else -> caught = n * 2L
+            }
+        } catch (_: IllegalArgumentException) {
+            caught = 10L
+        } finally {
+            cleanup += 1L
         }
         var maybe: Long
-        if (n < 0L) {
+        if (n < 2L) {
             maybe = n
             continuationTrace += maybe.toString()
         }
         val result = listOf(
-            run { subtotal += 4L; branchTotal += 5L; subtotal },
-            continuationDelayedLive(subtotal + branchTotal),
+            run { subtotal += 4L; branchTotal += 5L; caught += 7L; subtotal },
+            continuationDelayedLive(subtotal + branchTotal + fixed + caught),
         ).sum()
-        return result
+        return result + cleanup
     }
 
     private fun continuationInlineCaptured(value: Long): Long = value

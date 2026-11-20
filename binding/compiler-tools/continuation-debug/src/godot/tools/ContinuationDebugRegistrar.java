@@ -262,22 +262,65 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             }
         }
 
+        private enum AssignmentFlow {
+            UNPROVEN, ASSIGNED, EXITS;
+
+            AssignmentFlow join(AssignmentFlow other) {
+                if (this == EXITS) return other;
+                if (other == EXITS) return this;
+                return this == other ? this : UNPROVEN;
+            }
+        }
+
         private boolean assignsOnFallthrough(IrStatement statement, IrVariable variable) {
-            if (statement instanceof IrSetValue write) return write.getSymbol() == variable.getSymbol();
-            if (statement instanceof IrBlock block && !(block instanceof IrReturnableBlock) && sourceBlock(block))
-                return block.getStatements().stream().anyMatch(child -> assignsOnFallthrough(child, variable));
+            return assignmentFlow(statement, variable) == AssignmentFlow.ASSIGNED;
+        }
+
+        private AssignmentFlow assignmentFlow(IrStatement statement, IrVariable variable) {
+            if (statement instanceof IrSetValue write && write.getSymbol() == variable.getSymbol())
+                return AssignmentFlow.ASSIGNED;
+            if (statement instanceof IrThrow ||
+                statement instanceof IrReturn returned && returned.getReturnTargetSymbol() == scope.getScopeOwnerSymbol())
+                return AssignmentFlow.EXITS;
+            if (statement instanceof IrBlock block && !(block instanceof IrReturnableBlock)) {
+                var statements = block.getStatements();
+                // A subject-based when evaluates a temporary before selecting one of its arms.
+                if (block.getOrigin() == IrStatementOrigin.Companion.getWHEN() && statements.size() == 2 &&
+                    statements.get(0) instanceof IrVariable subject && !subject.isVar() &&
+                    statements.get(1) instanceof IrWhen choice && choice.getOrigin() == block.getOrigin())
+                    return assignmentFlow(choice, variable);
+                if (sourceBlock(block)) {
+                    var result = AssignmentFlow.UNPROVEN;
+                    for (var child : statements) {
+                        var flow = assignmentFlow(child, variable);
+                        if (flow == AssignmentFlow.EXITS) return flow;
+                        if (flow == AssignmentFlow.ASSIGNED) result = flow;
+                    }
+                    return result;
+                }
+            }
             if (statement instanceof IrWhen choice && (choice.getOrigin() == IrStatementOrigin.Companion.getIF() ||
                 choice.getOrigin() == IrStatementOrigin.Companion.getWHEN())) {
                 var branches = choice.getBranches();
-                return !branches.isEmpty() && branches.get(branches.size() - 1) instanceof IrElseBranch &&
-                    branches.stream().allMatch(branch -> assignsOnFallthrough(branch.getResult(), variable));
+                if (branches.isEmpty() || !(branches.get(branches.size() - 1) instanceof IrElseBranch))
+                    return AssignmentFlow.UNPROVEN;
+                var result = AssignmentFlow.EXITS;
+                for (var branch : branches) result = result.join(assignmentFlow(branch.getResult(), variable));
+                return result;
             }
-            return false;
+            if (statement instanceof IrTry attempted) {
+                // Exceptions may enter any catch before the try body's assignment.
+                // A normally completing finally cannot make an assigned local unreadable.
+                var result = assignmentFlow(attempted.getTryResult(), variable);
+                for (var caught : attempted.getCatches()) result = result.join(assignmentFlow(caught.getResult(), variable));
+                return result;
+            }
+            return AssignmentFlow.UNPROVEN;
         }
 
-        // Plain mutable scalars can be read without invoking user code once assigned.
+        // Mutable or late-assigned scalar locals can be read once definitely assigned.
         private boolean refreshableScalar(IrVariable variable) {
-            if (!variable.isVar() || variable.getName().isSpecial() ||
+            if ((!variable.isVar() && variable.getInitializer() != null) || variable.getName().isSpecial() ||
                 variable.getOrigin() != IrDeclarationOrigin.Companion.getDEFINED()) return false;
             var types = context.getIrBuiltIns();
             var type = variable.getType();
@@ -1572,16 +1615,22 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 frameFunction.getName().asString()));
             call.getArguments().set(3, BuildersKt.IrConstImpl(offset, offset, types.getIntType(), IrConstKind.Int.INSTANCE,
                 declaration.line() + 1));
-            var pairs = new ArrayList<IrVarargElement>();
+            var fields = new ArrayList<IrVarargElement>();
             for (var variable : liveScalars.values()) {
-                pairs.add(IrConstImpl.Companion.string(offset, offset, types.getStringType(),
+                fields.add(IrConstImpl.Companion.string(offset, offset, types.getStringType(),
                     variable.getName().asString()));
                 var read = BuildersKt.IrGetValueImpl(offset, offset, variable.getType(), variable.getSymbol(), null);
-                pairs.add(BuildersKt.IrTypeOperatorCallImpl(offset, offset, types.getAnyNType(),
+                fields.add(BuildersKt.IrTypeOperatorCallImpl(offset, offset, types.getAnyNType(),
                     IrTypeOperator.IMPLICIT_CAST, types.getAnyNType(), read));
+                // Only a late-assigned scalar with proven flow can add a name
+                // that the token-based statement snapshot did not recognize.
+                var introduced = BuildersKt.IrConstImpl(offset, offset, types.getBooleanType(),
+                    IrConstKind.Boolean.INSTANCE, variable.getInitializer() == null);
+                fields.add(BuildersKt.IrTypeOperatorCallImpl(offset, offset, types.getAnyNType(),
+                    IrTypeOperator.IMPLICIT_CAST, types.getAnyNType(), introduced));
             }
             var arrayType = localsHook.getOwner().getParameters().get(4).getType();
-            call.getArguments().set(4, BuildersKt.IrVarargImpl(offset, offset, arrayType, types.getAnyNType(), pairs));
+            call.getArguments().set(4, BuildersKt.IrVarargImpl(offset, offset, arrayType, types.getAnyNType(), fields));
             var active = BuildersKt.IrCallImpl(offset, offset, types.getBooleanType(), activeHook, 0, null, null);
             return BuildersKt.IrWhenImpl(offset, offset, types.getUnitType(), IrStatementOrigin.Companion.getIF(),
                 List.of(BuildersKt.IrBranchImpl(offset, offset, active, call)));

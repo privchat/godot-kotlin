@@ -7537,10 +7537,13 @@ def verify_debugger_break(log_name="debugger-break"):
                                "BREAK_CONTINUATION_SCOPED_LOCALS 73")
 
     delayed_sites = tuple(next(i + 1 for i, line in enumerate(source) if line.strip() == anchor)
-                          for anchor in ("continuationDelayedInit(n)", "continuationDelayedLive(subtotal + branchTotal),"))
-    verify_continuation_locals("delayed-locals", "kotlin_continuation_delayed_locals", delayed_sites,
-                               ["n: 3", "n: 3\nsubtotal: 7\nbranchTotal: 9"],
-                               "BREAK_CONTINUATION_DELAYED_LOCALS 23")
+                          for anchor in ("continuationDelayedInit(n)",
+                                         "continuationDelayedLive(subtotal + branchTotal + fixed + caught),"))
+    verify_continuation_locals(
+        "delayed-locals", "kotlin_continuation_delayed_locals", delayed_sites * 2 + delayed_sites[:1],
+        ["n: 3", "n: 3\nsubtotal: 7\ncleanup: 1\nbranchTotal: 9\nfixed: 11\ncaught: 13",
+         "n: 0", "n: 0\nsubtotal: 4\ncleanup: 1\nbranchTotal: 5\nfixed: 19\ncaught: 17", "n: -3"],
+        "BREAK_CONTINUATION_DELAYED_LOCALS [48, 50, -10]")
 
     captured_sites = tuple(next(i + 1 for i, line in enumerate(source) if line.strip() == anchor)
                            for anchor in ("continuationInlineCaptured(subtotal + delta),",
