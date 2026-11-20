@@ -7467,6 +7467,7 @@ func _kotlin_parameter_lookup() -> void:
 	if editor != null:
 		var previous := editor.text
 		_check(await _parameter_lookup_workflow(editor, path), "parameter and local declaration lookup failed")
+		_check(await _destructured_lookup_workflow(editor, path), "destructured declaration lookup failed")
 		editor.text = previous
 		editor.tag_saved_version()
 		_check(scripts.close_file(path) == OK, "failed to close the parameter lookup tab")
@@ -7539,6 +7540,53 @@ val implicit: (String) -> Int = {
 	print("KOTLIN_PARAMETER_LOOKUP value=", parameter, " shadow=", shadow, " lambda=", lambda, " context=", context_argument,
 		" initializer=", initializer, " hover=", hover, " hover_cleared=", cleared, " unsaved=", unsaved, " implicit_refused=", refused)
 	return parameter and shadow and lambda and context_argument and initializer and hover and cleared and unsaved and refused
+
+func _destructured_lookup_workflow(editor: CodeEdit, path: String) -> bool:
+	var source := """package test.project
+val selected: Int = 17
+
+fun inspect(pair: Pair<String, Int>): Int {
+    var (selected, _) = pair
+    selected += "!"
+    return selected.length
+}
+
+fun iteration(pairs: List<Pair<String, Int>>): Int {
+    for ((_, selected) in pairs) {
+        return selected
+    }
+    return 0
+}
+
+val transform: (Pair<String, Int>) -> Int = {
+    (selected, _) ->
+    selected.length
+}
+"""
+	var write := await _analysis_probe_lookup(editor, source, "selected", 5, 4)
+	var read := await _analysis_probe_lookup(editor, source, "selected", 6, 4)
+	var loop := await _analysis_probe_lookup(editor, source, "selected", 11, 10)
+	var lambda := await _analysis_probe_lookup(editor, source, "selected", 18, 17)
+	editor.set_caret_line(0, false)
+	editor.cancel_code_completion()
+	editor.symbol_hovered.emit("selected", 11, editor.get_line(11).find("selected") + 1)
+	var hover := await _until_ms(func():
+		var panel := editor.get_node_or_null("KotlinSymbolTooltip")
+		if panel == null or panel.get_child_count() != 1:
+			return false
+		var label := panel.get_child(0) as Label
+		return label != null and label.text.begins_with("for ((_, selected) in pairs) {") \
+			and label.text.ends_with(path + ":11") and editor.get_caret_line() == 0
+	, 18000)
+	var live := source.replace("for ((_, selected) in pairs)", "for ((selected, _) in pairs)").replace(
+		"        return selected", "        return selected.length")
+	editor.text = live
+	var cleared := await _until_ms(func(): return not editor.has_node("KotlinSymbolTooltip"), 2000)
+	var updated := await _analysis_probe_lookup(editor, live, "selected", 11, 10)
+	_check(editor.text == live, "destructured reference modified the unsaved buffer")
+	print("KOTLIN_DESTRUCTURED_LOOKUP write=", write, " read=", read, " loop=", loop, " lambda=", lambda,
+		" hover=", hover, " hover_cleared=", cleared, " updated_unsaved=", updated)
+	return write and read and loop and lambda and hover and cleared and updated
 
 func _default_kotlin_source_workflow() -> void:
 	await _frames(15)

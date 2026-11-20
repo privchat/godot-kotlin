@@ -1196,10 +1196,13 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
     }
 
     private static FirFile declarationFile(CheckerContext context, FirCallableSymbol<?> symbol) {
-        // Native FIR has no CallableId for a local property. Its exact scope is the active file.
+        // Native FIR has no CallableId for a local property. The exact symbol is in the active file.
         if (symbol instanceof FirLocalPropertySymbol) {
             var source = symbol.getSource();
-            return source.getKind() == KtRealSourceElementKind.INSTANCE && source.getElementType() == KtNodeTypes.PROPERTY
+            if (source.getKind() != KtRealSourceElementKind.INSTANCE) return null;
+            var element = source.getElementType();
+            // Each named destructuring entry is a separate local property in FIR.
+            return element == KtNodeTypes.PROPERTY || element == KtNodeTypes.DESTRUCTURING_DECLARATION_ENTRY
                     ? context.getContainingFileSymbol().getFir() : null;
         }
         var id = symbol.getCallableId();
