@@ -2010,9 +2010,15 @@ internal class ScriptCallFrame(
         val normals = value.normals?.values
         val uvs = value.uvs?.values
         val indices = value.indices?.values
+        val tangents = value.tangents?.values
+        val colors = value.colors?.values
+        val secondaryUvs = value.secondaryUvs?.values
         val drawCount = indices?.size ?: vertices.size
         if (vertices.size < 3 || drawCount < 3 || drawCount % 3 != 0 ||
             (normals != null && normals.size != vertices.size) || (uvs != null && uvs.size != vertices.size) ||
+            (tangents != null && tangents.size.toLong() != 4L * vertices.size) ||
+            (colors != null && colors.size != vertices.size) ||
+            (secondaryUvs != null && secondaryUvs.size != vertices.size) ||
             (indices != null && indices.any { it < 0 || it >= vertices.size })
         ) {
             KotlinScriptType.count("container_fail")
@@ -2025,6 +2031,15 @@ internal class ScriptCallFrame(
         fields[0] = CValue.Packed(GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR3_ARRAY, vertices.map { CValue.Prop(Vector3Value(it)) })
         if (normals != null) {
             fields[1] = CValue.Packed(GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR3_ARRAY, normals.map { CValue.Prop(Vector3Value(it)) })
+        }
+        if (tangents != null) {
+            fields[2] = CValue.Packed(GDEXTENSION_VARIANT_TYPE_PACKED_FLOAT32_ARRAY, tangents.map { CValue.Decimal(it.toDouble()) })
+        }
+        if (colors != null) {
+            fields[3] = CValue.Packed(GDEXTENSION_VARIANT_TYPE_PACKED_COLOR_ARRAY, colors.map { CValue.Prop(ColorValue(it)) })
+        }
+        if (secondaryUvs != null) {
+            fields[5] = CValue.Packed(GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR2_ARRAY, secondaryUvs.map { CValue.Prop(Vector2Value(it)) })
         }
         if (uvs != null) {
             fields[4] = CValue.Packed(GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR2_ARRAY, uvs.map { CValue.Prop(Vector2Value(it)) })

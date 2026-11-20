@@ -122,7 +122,11 @@ func _mesh_arrays() -> void:
 		and arrays[Mesh.ARRAY_VERTEX] is PackedVector3Array and arrays[Mesh.ARRAY_VERTEX].size() == 4 \
 		and arrays[Mesh.ARRAY_NORMAL] == PackedVector3Array([Vector3.BACK, Vector3.BACK, Vector3.BACK, Vector3.BACK]) \
 		and arrays[Mesh.ARRAY_TEX_UV] == PackedVector2Array([Vector2.ZERO, Vector2.RIGHT, Vector2.ONE, Vector2.DOWN]) \
-		and arrays[Mesh.ARRAY_INDEX] == PackedInt32Array([0, 1, 2, 0, 2, 3]) and arrays[Mesh.ARRAY_COLOR] == null
+		and arrays[Mesh.ARRAY_INDEX] == PackedInt32Array([0, 1, 2, 0, 2, 3]) \
+		and arrays[Mesh.ARRAY_TANGENT] == PackedFloat32Array([1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1]) \
+		and arrays[Mesh.ARRAY_COLOR] == PackedColorArray([Color.RED, Color.LIME, Color.BLUE, Color.WHITE]) \
+		and arrays[Mesh.ARRAY_TEX_UV2] == PackedVector2Array([Vector2.ZERO, Vector2(0.5, 0), Vector2(0.5, 0.5), Vector2(0, 0.5)]) \
+		and arrays[Mesh.ARRAY_BONES] == null
 	# The Kotlin boundary refuses bad index data before the renderer sees it.
 	if mesh.has_method("kotlin_set_invalid_index"):
 		mesh.call("kotlin_set_invalid_index", true)
@@ -132,6 +136,15 @@ func _mesh_arrays() -> void:
 		mesh.request_update()
 		_check(refused and mesh.get_aabb() == revised and mesh.call("kotlin_mesh_calls") == 5,
 			"PrimitiveMesh did not recover cleanly from malformed indices")
+	if mesh.has_method("kotlin_set_invalid_tangents"):
+		mesh.call("kotlin_set_invalid_tangents", true)
+		mesh.request_update()
+		var refused := mesh.get_aabb() == AABB(Vector3(-0.5, -0.5, -0.5), Vector3.ONE)
+		mesh.call("kotlin_set_invalid_tangents", false)
+		mesh.request_update()
+		var recovered: bool = mesh.get_aabb() == revised and mesh.call("kotlin_mesh_calls") == 7
+		print("PRIMITIVE_MESH_CHANNELS invalid_tangents_refused=", refused, " recovered=", recovered)
+		_check(refused and recovered, "PrimitiveMesh did not recover cleanly from malformed tangents")
 	mesh.set_script(null)
 	mesh.request_update()
 	var detached: bool = mesh.get_aabb() == AABB(Vector3(-0.5, -0.5, -0.5), Vector3.ONE)

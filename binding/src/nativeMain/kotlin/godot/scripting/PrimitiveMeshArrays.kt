@@ -3,7 +3,7 @@ package godot.scripting
 /**
  * Triangle geometry for `PrimitiveMesh._create_mesh_array`.
  *
- * Vertices and optional normals and UVs use Godot's packed array formats.
+ * Optional channels use one entry per vertex, with four floats per tangent.
  * Indices address the vertex array; omitting them draws consecutive triples.
  */
 class PrimitiveMeshArrays(
@@ -11,4 +11,7 @@ class PrimitiveMeshArrays(
     val normals: PackedVector3Array? = null,
     val uvs: PackedVector2Array? = null,
     val indices: PackedInt32Array? = null,
+    val tangents: PackedFloat32Array? = null,
+    val colors: PackedColorArray? = null,
+    val secondaryUvs: PackedVector2Array? = null,
 )
