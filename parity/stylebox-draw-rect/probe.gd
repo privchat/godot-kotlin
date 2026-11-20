@@ -69,8 +69,8 @@ func run() -> void:
     var restored := int(bottom.call("kotlin_draw_rect_calls")) > paused_count
     check(replaced and restored, "replacement must stop and restoring must resume native callbacks")
 
-    var top_weak := weakref(top)
-    var bottom_weak := weakref(bottom)
+    var top_weak: WeakRef = weakref(top)
+    var bottom_weak: WeakRef = weakref(bottom)
     top_tabs.free()
     bottom_tabs.free()
     top = null
