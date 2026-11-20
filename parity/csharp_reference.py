@@ -877,6 +877,29 @@ def compare_gltf_node_export(binary, project, env, dev):
     return result
 
 
+def compare_nested_int64_map(binary, project, env, dev):
+    driver = ROOT / "parity/nested-int64-map/probe.gd"
+    reference = project / "nested_int64_map_probe.gd"
+    reference.write_text(driver.read_text().replace("container_meta_store.kt", "NestedInt64MapReference.cs"))
+    result = {}
+    for lang, engine, workspace, probe in (("csharp", binary, project, reference),
+                                          ("kotlin", dev.ENGINE, dev.PROJECT, driver)):
+        log = LOGS / f"csharp-reference-nested-int64-map-{lang}.log"
+        code, output, seconds = run([str(engine), "--headless", "--path", str(workspace), "--script", str(probe)],
+                                    log, env=env, timeout=60)
+        result[lang] = {"exit": code, "seconds": seconds, "trace": prefixed(output, "NESTED_INT64_MAP "),
+                        "diagnostics": dev.engine_diagnostic_lines(output), "log": log.name}
+    expected = ("NESTED_INT64_MAP exact=true typed={typed} detached=true refused=true "
+                "return_refused=true recovered=true released=true")
+    kotlin_errors = result["kotlin"]["diagnostics"]
+    result["passed"] = (result["kotlin"]["exit"] == result["csharp"]["exit"] == 0
+                        and result["kotlin"]["trace"] == [expected.format(typed="true")]
+                        and result["csharp"]["trace"] == [expected.format(typed="false")]
+                        and not result["csharp"]["diagnostics"] and len(kotlin_errors) == 5
+                        and all("Cannot convert argument 1 from Dictionary to Dictionary" in error for error in kotlin_errors))
+    return result
+
+
 def compare_material_properties(binary, project, env, dev):
     scene = ROOT / "parity/material-properties/probe.gd"
     reference = project / "material_properties_probe.gd"
@@ -1261,6 +1284,9 @@ def main():
     gltf_export_report = compare_gltf_node_export(binary, project, env, dev)
     report["gltf_node_export"] = gltf_export_report
     print(f"gltf_node_export: {'passed' if gltf_export_report['passed'] else 'FAILED'}")
+    nested_map_report = compare_nested_int64_map(binary, project, env, dev)
+    report["nested_int64_map"] = nested_map_report
+    print(f"nested_int64_map: {'passed' if nested_map_report['passed'] else 'FAILED'}")
     material_report = compare_material_properties(binary, project, env, dev)
     report["material_properties"] = material_report
     print(f"material_properties: {'passed' if material_report['passed'] else 'FAILED'}")
@@ -1285,7 +1311,7 @@ def main():
     editor_report = compare_editor_warnings(binary, project, env, dev)
     report["editor_configuration_warning"] = editor_report
     print(f"editor_configuration_warning: {'passed' if editor_report['passed'] else 'FAILED'}")
-    report["passed"] = dependency_report["passed"] and picker_report["passed"] and gltf_report["passed"] and gltf_export_report["passed"] and material_report["passed"] and volume_report["passed"] and profile_report["passed"] and caption_report["passed"] and size_flags_report["passed"] and converter_report["passed"] and translation_report["passed"] and postimport_report["passed"] and editor_report["passed"] and mixed_report["passed"] and importer_report["passed"] and all(p["csharp_passed"] and p["kotlin_passed"] and p["comparison_passed"] for p in probes) and \
+    report["passed"] = dependency_report["passed"] and picker_report["passed"] and gltf_report["passed"] and gltf_export_report["passed"] and nested_map_report["passed"] and material_report["passed"] and volume_report["passed"] and profile_report["passed"] and caption_report["passed"] and size_flags_report["passed"] and converter_report["passed"] and translation_report["passed"] and postimport_report["passed"] and editor_report["passed"] and mixed_report["passed"] and importer_report["passed"] and all(p["csharp_passed"] and p["kotlin_passed"] and p["comparison_passed"] for p in probes) and \
         all(s["exit"] == 0 for s in steps)
     save_report(report)
     for p in probes:

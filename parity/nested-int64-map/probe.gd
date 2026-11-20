@@ -13,6 +13,7 @@ func _probe() -> void:
 		quit(1)
 		return
 
+	var managed_reference := holder.has_method("nested_int64_reference")
 	var high: int = 9007199254740993
 	var lowest: int = -9223372036854775807 - 1
 	var highest: int = 9223372036854775807
@@ -48,4 +49,4 @@ func _probe() -> void:
 	var released := not is_instance_id_valid(id)
 	print("NESTED_INT64_MAP exact=", exact, " typed=", typed, " detached=", detached,
 		" refused=", refused, " return_refused=", wide_return == null, " recovered=", recovered, " released=", released)
-	quit(0 if exact and typed and detached and refused and wide_return == null and recovered and released else 1)
+	quit(0 if exact and typed != managed_reference and detached and refused and wide_return == null and recovered and released else 1)
