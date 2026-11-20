@@ -62,6 +62,7 @@ import org.jetbrains.kotlin.fir.expressions.FirExpression;
 import org.jetbrains.kotlin.fir.expressions.FirResolvedQualifier;
 import org.jetbrains.kotlin.fir.expressions.FirBlock;
 import org.jetbrains.kotlin.fir.expressions.FirFunctionCall;
+import org.jetbrains.kotlin.fir.expressions.FirImplicitInvokeCall;
 import org.jetbrains.kotlin.fir.expressions.FirCall;
 import org.jetbrains.kotlin.fir.expressions.FirCallableReferenceAccess;
 import org.jetbrains.kotlin.fir.expressions.FirDelegatedConstructorCall;
@@ -205,7 +206,11 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                     return Set.of(new FirExpressionChecker<>(MppCheckerKind.Common) {
                         @Override public void check(CheckerContext context, DiagnosticReporter reporter, FirFunctionCall call) {
                             if (LOOKUP != null) {
-                                reportLookup(context, call.getCalleeReference(), call.getSource(), BinarySourceLookup.Access.CALL);
+                                // In `value()` the written selector names the receiver binding. FIR also
+                                // uses that token for its synthetic invoke reference.
+                                if (!(call instanceof FirImplicitInvokeCall)) {
+                                    reportLookup(context, call.getCalleeReference(), call.getSource(), BinarySourceLookup.Access.CALL);
+                                }
                                 return;
                             }
                             if (!call.getCalleeReference().getName().asString().equals(MARKER)) return;
@@ -250,7 +255,10 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                     return Set.of(new FirExpressionChecker<>(MppCheckerKind.Common) {
                         @Override public void check(CheckerContext context, DiagnosticReporter reporter,
                                                     FirPropertyAccessExpression access) {
-                            reportLookup(context, access.getCalleeReference(), access.getSource(), BinarySourceLookup.Access.PROPERTY_READ);
+                            var reference = access.getCalleeReference();
+                            if (exactLookup(context, reference) != null && !invalidInvocationReceiver(context, access)) {
+                                reportLookup(context, reference, access.getSource(), BinarySourceLookup.Access.PROPERTY_READ);
+                            }
                         }
                     });
                 }
@@ -304,6 +312,17 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                 }
             };
         }
+    }
+
+    private static boolean invalidInvocationReceiver(CheckerContext context, FirPropertyAccessExpression access) {
+        for (var statement : context.getCallsOrAssignments()) {
+            if (!(statement instanceof FirImplicitInvokeCall call) || call.getDispatchReceiver() != access) continue;
+            var reference = call.getCalleeReference();
+            var type = call.getConeTypeOrNull();
+            return !(reference instanceof FirResolvedNamedReference) || reference instanceof FirResolvedErrorReference
+                    || type == null || type instanceof ConeErrorType || !call.getNonFatalDiagnostics().isEmpty();
+        }
+        return false;
     }
 
     private static void reportLookup(CheckerContext context, FirNamedReference reference,

@@ -7543,6 +7543,7 @@ func _kotlin_parameter_lookup() -> void:
 		var previous := editor.text
 		_check(await _parameter_lookup_workflow(editor, path), "parameter and local declaration lookup failed")
 		_check(await _destructured_lookup_workflow(editor, path), "destructured declaration lookup failed")
+		_check(await _implicit_invoke_lookup_workflow(editor), "implicit invocation lookup failed")
 		editor.text = previous
 		editor.tag_saved_version()
 		_check(scripts.close_file(path) == OK, "failed to close the parameter lookup tab")
@@ -7662,6 +7663,36 @@ val transform: (Pair<String, Int>) -> Int = {
 	print("KOTLIN_DESTRUCTURED_LOOKUP write=", write, " read=", read, " loop=", loop, " lambda=", lambda,
 		" hover=", hover, " hover_cleared=", cleared, " updated_unsaved=", updated)
 	return write and read and loop and lambda and hover and cleared and updated
+
+func _implicit_invoke_lookup_workflow(editor: CodeEdit) -> bool:
+	var source := """package test.project
+fun route(value: Int) = -value
+class Operation {
+    operator fun invoke(value: Int): Int = value * 2
+}
+fun inspect(step: (Int) -> Int): Int {
+    val ordinary = Operation()
+    val route by lazy { Operation() }
+    val delegated = route(8)
+    val called = ordinary(7)
+    val explicit = ordinary.invoke(9)
+    return step(explicit + delegated + called)
+}
+"""
+	var delegated := await _analysis_probe_lookup(editor, source, "route", 8, 7)
+	var ordinary := await _analysis_probe_lookup(editor, source, "ordinary", 9, 6)
+	var explicit := await _analysis_probe_lookup(editor, source, "invoke", 10, 3)
+	var function_parameter := await _analysis_probe_lookup(editor, source, "step", 11, 5)
+	var live := source.replace("    val route by", "    // Unsaved editor comment.\n    val route by")
+	var shifted := await _analysis_probe_lookup(editor, live, "route", 9, 8)
+	var invalid := live.replace("route(8)", "route(\"wrong\")")
+	editor.text = invalid
+	var rejected := await _p5295_lookup_refused(editor, EditorInterface.get_base_control(), "route", 9,
+		editor.get_line(9).find("route") + 1)
+	_check(editor.text == invalid, "implicit invocation modified the unsaved buffer")
+	print("KOTLIN_IMPLICIT_INVOKE_LOOKUP delegated=", delegated, " local=", ordinary, " explicit=", explicit,
+		" parameter=", function_parameter, " shifted_unsaved=", shifted, " wrong_argument_refused=", rejected)
+	return delegated and ordinary and explicit and function_parameter and shifted and rejected
 
 func _default_kotlin_source_workflow() -> void:
 	await _frames(15)
