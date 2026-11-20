@@ -1528,7 +1528,7 @@ class BreakStore : GodotScript() {
             ).sum()
             subtotal
         }
-        val second = continuationModuleReifiedSubject<Map<String, List<Long>>?>(payload, n != 0L, 23L, 29L, 31L) { count ->
+        val second = continuationModuleReifiedMap<Long>(payload, n != 0L, 23L, 29L, 31L) { count ->
             var delta = 2L
             val subtotal = listOf(
                 run { calls += 1L; delta += 5L; count },

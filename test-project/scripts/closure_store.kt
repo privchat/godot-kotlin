@@ -190,11 +190,23 @@ internal inline fun continuationModuleComputedRange(selector: Long, lower: Long,
 
 internal inline fun <reified T> continuationModuleReifiedSubject(selector: Any?, present: Boolean, first: Long,
                                                                 second: Long, other: Long, body: (Long) -> Long): Long =
+    continuationModuleReifiedBridge<T>(selector, present, first, second, other, body)
+
+internal inline fun <reified Element> continuationModuleReifiedMap(selector: Any?, present: Boolean, first: Long,
+                                                                  second: Long, other: Long, body: (Long) -> Long): Long =
+    continuationModuleReifiedBridge<Map<String, List<Element>>?>(selector, present, first, second, other, body)
+
+private inline fun <reified Middle> continuationModuleReifiedBridge(selector: Any?, present: Boolean, first: Long,
+                                                                   second: Long, other: Long, body: (Long) -> Long): Long =
+    continuationModuleReifiedLeaf<Middle>(selector, present, first, second, other, body)
+
+private inline fun <reified Gate> continuationModuleReifiedLeaf(selector: Any?, present: Boolean, first: Long,
+                                                               second: Long, other: Long, body: (Long) -> Long): Long =
     when (when {
         present -> selector
         else -> null
     }) {
-        is T -> body(first)
+        is Gate -> body(first)
         !is Long? -> body(second)
         else -> body(other)
     }
@@ -520,7 +532,12 @@ internal inline fun continuationModuleDirectTypeGuard(value: Any?, hit: Long, mi
 internal inline fun <reified T> continuationModuleReifiedTypeGuard(value: Any?, present: Boolean, enabled: Boolean,
                                                                   hit: Long, miss: Long,
                                                                   block: (Long) -> Long): Long =
-    if ((if (present) value else null) !is T && enabled) block(hit) else block(miss)
+    continuationModuleReifiedTypeGuardLeaf<T>(value, present, enabled, hit, miss, block)
+
+private inline fun <reified Gate> continuationModuleReifiedTypeGuardLeaf(value: Any?, present: Boolean, enabled: Boolean,
+                                                                       hit: Long, miss: Long,
+                                                                       block: (Long) -> Long): Long =
+    if ((if (present) value else null) !is Gate && enabled) block(hit) else block(miss)
 
 internal inline fun continuationModuleOpaqueTypeGuard(enabled: Boolean, hit: Long, miss: Long,
                                                      value: () -> Any?, block: (Long) -> Long): Long =
