@@ -63,6 +63,12 @@ class ContainerMetaStore : Node2D() {
         return groups
     }
 
+    fun kotlin_named_int64_groups(groups: Map<String, Map<Long, Long>>): Map<String, Map<Long, Long>> = groups
+
+    fun kotlin_indexed_nullable_int64_groups(groups: Map<Long, Map<Long, Long?>>): Map<Long, Map<Long, Long?>> = groups
+
+    fun kotlin_indexed_int64_groups(groups: Map<Long, Map<Long, Long>>): Map<Long, Map<Long, Long>> = groups
+
     fun kotlin_group_calls(): Long = groupCalls
 
     fun kotlin_oversized_groups(): Map<String, Map<Long, Long?>> =

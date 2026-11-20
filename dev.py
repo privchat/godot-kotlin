@@ -1933,6 +1933,16 @@ class WrongChildrenName : AnimationNode() {
      "    fun kotlin_rows(grid: Map<Double, List<Long>>): Long = 1L\n"
      "}\n",
      "parameter `grid: Map<Double, List<Long>>` of `kotlin_rows` needs a supported type"),
+    ("nested-int64-group-map-nonnull-cell",
+     "class TmpNestedInt64GroupMapNonnullCell : GodotScript() {\n"
+     "    @Export(exactInt64Inspector = true) var groups: Map<Long, Map<Long, Long>> = mapOf(1L to mapOf(2L to null))\n"
+     "}\n",
+     "must be an integer literal"),
+    ("nested-int64-group-map-wrong-outer-key",
+     "class TmpNestedInt64GroupMapWrongOuterKey : GodotScript() {\n"
+     "    @Export(exactInt64Inspector = true) var groups: Map<Long, Map<Long, Long?>> = mapOf(\"wrong\" to mapOf(2L to null))\n"
+     "}\n",
+     "must be an integer literal"),
     ("nested-boolean-row-map-export-null-cell",
      "class TmpNestedBooleanRowMapExportNullCell : GodotScript() {\n"
      "    @Export var rows: Map<String, List<Boolean>> = mapOf(\"yes\" to listOf(true, null))\n"
@@ -9821,7 +9831,8 @@ def verify_nested_int64_map():
                 "return_refused=true recovered=true released=true")
     errors = engine_diagnostic_lines(output)
     invalid_argument = "Cannot convert argument 1 from Dictionary to Dictionary"
-    if expected not in output or len(errors) != 5 or any(invalid_argument not in error for error in errors):
+    variants = "NESTED_INT64_VARIANTS exact=true typed=true detached=true bounded=true refused=true"
+    if expected not in output or variants not in output or len(errors) != 14 or any(invalid_argument not in error for error in errors):
         raise RuntimeError("Nested Int64 method boundary failed; see logs/development/nested-int64-map.log")
     print("Nested Int64 map: typed arguments, detached output, rejection and cleanup passed")
 

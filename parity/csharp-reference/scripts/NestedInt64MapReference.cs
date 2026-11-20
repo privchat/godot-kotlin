@@ -7,7 +7,15 @@ public partial class NestedInt64MapReference : Node2D
 
     public bool nested_int64_reference() => true;
 
-    public Variant kotlin_exact_groups(Dictionary source)
+    public Variant kotlin_exact_groups(Dictionary source) => CopyGroups(source, Variant.Type.String, true, true);
+
+    public Variant kotlin_named_int64_groups(Dictionary source) => CopyGroups(source, Variant.Type.String, false, false);
+
+    public Variant kotlin_indexed_nullable_int64_groups(Dictionary source) => CopyGroups(source, Variant.Type.Int, true, false);
+
+    public Variant kotlin_indexed_int64_groups(Dictionary source) => CopyGroups(source, Variant.Type.Int, false, false);
+
+    private Variant CopyGroups(Dictionary source, Variant.Type keyType, bool nullable, bool count)
     {
         if (source.Count > 256)
             return default;
@@ -15,7 +23,7 @@ public partial class NestedInt64MapReference : Node2D
         var result = new Dictionary();
         foreach (var entry in source)
         {
-            if (entry.Key.VariantType != Variant.Type.String || entry.Value.VariantType != Variant.Type.Dictionary)
+            if (entry.Key.VariantType != keyType || entry.Value.VariantType != Variant.Type.Dictionary)
                 return default;
 
             var group = entry.Value.AsGodotDictionary();
@@ -26,14 +34,15 @@ public partial class NestedInt64MapReference : Node2D
             foreach (var item in group)
             {
                 if (item.Key.VariantType != Variant.Type.Int ||
-                    item.Value.VariantType is not (Variant.Type.Int or Variant.Type.Nil))
+                    !(item.Value.VariantType == Variant.Type.Int || (nullable && item.Value.VariantType == Variant.Type.Nil)))
                     return default;
                 copy[item.Key] = item.Value;
             }
             result[entry.Key] = copy;
         }
 
-        _calls++;
+        if (count)
+            _calls++;
         return result;
     }
 

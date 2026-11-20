@@ -678,6 +678,21 @@ internal class IntKeyNullableLongRowMapValue(val value: Map<Long, List<Long?>>) 
         writePropertyContainer(slot) { buildIntKeyNullableLongRowMap(this, value) }
 }
 
+internal class NestedInt64MapValue(val value: Map<String, Map<Long, Long>>) : PropValue(GDEXTENSION_VARIANT_TYPE_DICTIONARY) {
+    override fun writeInto(slot: GDExtensionVariantPtr?): Boolean =
+        writePropertyContainer(slot) { buildNestedInt64Map(this, value) }
+}
+
+internal class IntKeyNestedNullableInt64MapValue(val value: Map<Long, Map<Long, Long?>>) : PropValue(GDEXTENSION_VARIANT_TYPE_DICTIONARY) {
+    override fun writeInto(slot: GDExtensionVariantPtr?): Boolean =
+        writePropertyContainer(slot) { buildIntKeyNestedNullableInt64Map(this, value) }
+}
+
+internal class IntKeyNestedInt64MapValue(val value: Map<Long, Map<Long, Long>>) : PropValue(GDEXTENSION_VARIANT_TYPE_DICTIONARY) {
+    override fun writeInto(slot: GDExtensionVariantPtr?): Boolean =
+        writePropertyContainer(slot) { buildIntKeyNestedInt64Map(this, value) }
+}
+
 internal class NestedNullableInt64MapValue(val value: Map<String, Map<Long, Long?>>) : PropValue(GDEXTENSION_VARIANT_TYPE_DICTIONARY) {
     override fun writeInto(slot: GDExtensionVariantPtr?): Boolean =
         writePropertyContainer(slot) { buildNestedNullableInt64Map(this, value) }
@@ -862,6 +877,12 @@ private fun readDictionaryProperty(
     property: ScriptProperty,
 ): PropValue? {
     if (actual != GDEXTENSION_VARIANT_TYPE_DICTIONARY) return null
+    if (property.default is NestedInt64MapValue)
+        return readNestedInt64Map(slot)?.let(::NestedInt64MapValue)
+    if (property.default is IntKeyNestedNullableInt64MapValue)
+        return readIntKeyNestedNullableInt64Map(slot)?.let(::IntKeyNestedNullableInt64MapValue)
+    if (property.default is IntKeyNestedInt64MapValue)
+        return readIntKeyNestedInt64Map(slot)?.let(::IntKeyNestedInt64MapValue)
     if (property.default is NestedNullableInt64MapValue)
         return readNestedNullableInt64Map(slot)?.let(::NestedNullableInt64MapValue)
     if (property.elementBuiltin == GDEXTENSION_VARIANT_TYPE_ARRAY.toLong()) {

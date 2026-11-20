@@ -11,7 +11,13 @@ const INT64_STRING_MAP_HINT := "godot_kotlin:nullable_int64_string_map"
 const INT64_NONNULL_STRING_MAP_HINT := "godot_kotlin:nonnull_int64_string_map"
 const INT64_KEY_MAP_HINT := "godot_kotlin:nullable_int64_key_map"
 const INT64_NONNULL_KEY_MAP_HINT := "godot_kotlin:nonnull_int64_key_map"
-const INT64_GROUP_MAP_HINT := "godot_kotlin:nullable_int64_group_map"
+# Each entry stores [integer_group_keys, nullable_cells].
+const INT64_GROUP_MAP_HINTS := {
+	"godot_kotlin:nullable_int64_group_map": [false, true],
+	"godot_kotlin:nonnull_int64_group_map": [false, false],
+	"godot_kotlin:nullable_int64_key_group_map": [true, true],
+	"godot_kotlin:nonnull_int64_key_group_map": [true, false],
+}
 const INT64_STRING_ROW_MAP_HINT := "godot_kotlin:nullable_int64_string_row_map"
 const INT64_KEY_ROW_MAP_HINT := "godot_kotlin:nullable_int64_key_row_map"
 const INT64_NONNULL_ROWS_HINT := "godot_kotlin:nonnull_int64_rows"
@@ -69,8 +75,9 @@ func _parse_begin(object: Object) -> void:
 			add_property_editor(info.name, ExactIntegerMap.new(info.hint_string == INT64_KEY_ROW_MAP_HINT, true), false, label)
 		elif info.type == TYPE_DICTIONARY and info.hint_string in [INT64_NONNULL_STRING_ROW_MAP_HINT, INT64_NONNULL_KEY_ROW_MAP_HINT]:
 			add_property_editor(info.name, ExactIntegerMap.new(info.hint_string == INT64_NONNULL_KEY_ROW_MAP_HINT, true, false), false, label)
-		elif info.type == TYPE_DICTIONARY and info.hint_string == INT64_GROUP_MAP_HINT:
-			add_property_editor(info.name, ExactIntegerMap.new(false, false, true, TYPE_INT, false, true), false, label)
+		elif info.type == TYPE_DICTIONARY and INT64_GROUP_MAP_HINTS.has(info.hint_string):
+			var group_shape: Array = INT64_GROUP_MAP_HINTS[info.hint_string]
+			add_property_editor(info.name, ExactIntegerMap.new(group_shape[0], false, group_shape[1], TYPE_INT, false, true), false, label)
 		elif info.type == TYPE_DICTIONARY and VALUE_ROW_MAP_HINTS.has(info.hint_string):
 			var map_shape: Array = VALUE_ROW_MAP_HINTS[info.hint_string]
 			add_property_editor(info.name, ExactIntegerMap.new(map_shape[0], true, map_shape[1], map_shape[2]), false, label)
@@ -443,9 +450,12 @@ class ExactIntegerMap extends ExactIntegerMultiline:
 		var key_description := "a signed 64-bit integer" if integer_keys else "a quoted string"
 		var tooltip := "Enter %s key and %s per line." % [key_description, _value_description()]
 		if _nested_groups:
-			kind = "GroupMap"
-			placeholder = '"name": {1: 0, 2: null}\n"unset": {}'
-			tooltip = "Enter a quoted group name and a brace-enclosed map of signed integer keys to integers or null."
+			kind = ("" if _nullable_cells else "NonNull") + ("KeyGroupMap" if _integer_keys else "GroupMap")
+			var first_key := "1" if _integer_keys else '"name"'
+			var second_key := "2" if _integer_keys else '"unset"'
+			placeholder = "%s: {1: 0, 2: %s}\n%s: {}" % [first_key, "null" if _nullable_cells else "-1", second_key]
+			var value_kind := "signed integers or null" if _nullable_cells else "signed integers"
+			tooltip = "Enter %s group key and a map of signed integer keys to %s per line." % [key_description, value_kind]
 		elif _row_values:
 			kind = "KeyRowMap" if _integer_keys else "StringRowMap"
 			var key_kind := "a signed 64-bit integer" if _integer_keys else "a quoted string"
@@ -572,7 +582,7 @@ class ExactIntegerMap extends ExactIntegerMultiline:
 		var entries := PackedStringArray()
 		for key in value:
 			var cell: Variant = value[key]
-			if typeof(key) != TYPE_INT or (cell != null and typeof(cell) != TYPE_INT):
+			if typeof(key) != TYPE_INT or (typeof(cell) != TYPE_INT and (cell != null or not _nullable_cells)):
 				return ""
 			entries.append("%s: %s" % [str(key), "null" if cell == null else str(cell)])
 		return "{" + ", ".join(entries) + "}"
@@ -581,7 +591,9 @@ class ExactIntegerMap extends ExactIntegerMultiline:
 		if not text.begins_with("{") or not text.ends_with("}"):
 			_report("Line %d must use a group enclosed in braces." % line)
 			return null
-		var result: Dictionary[int, Variant] = {}
+		var nullable_values: Dictionary[int, Variant] = {}
+		var integer_values: Dictionary[int, int] = {}
+		var result: Dictionary = nullable_values if _nullable_cells else integer_values
 		var body := text.substr(1, text.length() - 2).strip_edges()
 		if body.is_empty():
 			return result
@@ -597,16 +609,18 @@ class ExactIntegerMap extends ExactIntegerMultiline:
 				return null
 			var token := entry.substr(colon + 1).strip_edges()
 			var value: Variant = _int64(token) if token != "null" else null
-			if value == null and token != "null":
-				_report("Line %d needs signed 64-bit integer values or null." % line)
+			if value == null and (token != "null" or not _nullable_cells):
+				var expected := "a signed 64-bit integer or null" if _nullable_cells else "a signed 64-bit integer"
+				_report("Line %d needs %s for each value." % [line, expected])
 				return null
 			result[key] = value
 		return result
 
 	func _empty_values() -> Dictionary:
 		if _nested_groups:
-			var groups: Dictionary[String, Dictionary] = {}
-			return groups
+			var string_groups: Dictionary[String, Dictionary] = {}
+			var integer_groups: Dictionary[int, Dictionary] = {}
+			return integer_groups if _integer_keys else string_groups
 		if _row_values:
 			var int_rows: Dictionary[int, Array] = {}
 			var string_rows: Dictionary[String, Array] = {}

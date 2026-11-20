@@ -53,8 +53,67 @@ func _probe() -> void:
 	var wide_return: Variant = holder.call("kotlin_oversized_groups")
 	var recovery: Variant = holder.call("kotlin_exact_groups", {"main": {high: 11}})
 	var recovered: bool = recovery is Dictionary and recovery["main"][high] == 11
+	var shapes := _probe_other_group_shapes(holder, managed_reference)
 	holder.free()
 	var released := not is_instance_id_valid(id)
 	print("NESTED_INT64_MAP exact=", exact, " typed=", typed, " detached=", detached,
 		" refused=", refused, " return_refused=", wide_return == null, " recovered=", recovered, " released=", released)
-	quit(0 if exact and typed != managed_reference and detached and refused and wide_return == null and recovered and released else 1)
+	quit(0 if exact and typed != managed_reference and detached and refused and wide_return == null and recovered and released and shapes else 1)
+
+
+func _probe_other_group_shapes(holder: Node2D, managed_reference: bool) -> bool:
+	var wide := 9007199254740993
+	var minimum := -9223372036854775807 - 1
+	var maximum := 9223372036854775807
+	var cases := [
+		[&"kotlin_named_int64_groups", false, false],
+		[&"kotlin_indexed_nullable_int64_groups", true, true],
+		[&"kotlin_indexed_int64_groups", true, false],
+	]
+	var exact := true
+	var typed := true
+	var detached := true
+	var bounded := true
+	var refused := true
+	for fixture in cases:
+		var method: StringName = fixture[0]
+		var integer_keys: bool = fixture[1]
+		var nullable: bool = fixture[2]
+		var main: Variant = wide if integer_keys else "组🎮"
+		var other: Variant = wide - 1 if integer_keys else "empty"
+		var row := {wide: minimum, wide - 1: maximum, -7: null if nullable else 0}
+		var source := {main: row, other: {}}
+		var expected := source.duplicate(true)
+		var result: Variant = holder.call(method, source)
+		var empty: Variant = holder.call(method, {})
+		if not (result is Dictionary and result == expected and empty is Dictionary and empty.is_empty()):
+			exact = false
+			continue
+		var outer_key := TYPE_INT if integer_keys else TYPE_STRING
+		var cell_type := TYPE_NIL if nullable else TYPE_INT
+		typed = (typed and result.get_typed_key_builtin() == outer_key
+			and result.get_typed_value_builtin() == TYPE_DICTIONARY
+			and result[main].get_typed_key_builtin() == TYPE_INT
+			and result[main].get_typed_value_builtin() == cell_type
+			and empty.get_typed_key_builtin() == outer_key
+			and empty.get_typed_value_builtin() == TYPE_DICTIONARY)
+		row[wide] = 12
+		detached = detached and result == expected
+		result[main][wide] = 13
+		detached = detached and row[wide] == 12
+		var edge_row := {}
+		var edge_map := {}
+		for index in range(256):
+			edge_row[index] = index
+			var key: Variant = index if integer_keys else str(index)
+			edge_map[key] = edge_row if index == 255 else {}
+		bounded = bounded and holder.call(method, edge_map) == edge_map
+		edge_map[256 if integer_keys else "256"] = {}
+		var wrong_key: Variant = "invalid" if integer_keys else &"invalid"
+		var wrong_cell: Variant = true if nullable else null
+		refused = holder.callv(method, [{main: {1: 2}, wrong_key: {3: 4}}]) == null and refused
+		refused = holder.callv(method, [{main: {1: 2}, other: {3: wrong_cell}}]) == null and refused
+		refused = holder.callv(method, [edge_map]) == null and refused
+	print("NESTED_INT64_VARIANTS exact=", exact, " typed=", typed, " detached=", detached,
+		" bounded=", bounded, " refused=", refused)
+	return exact and typed != managed_reference and detached and bounded and refused

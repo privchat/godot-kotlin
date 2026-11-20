@@ -11,6 +11,12 @@ import godot.scripting.Vector2
 import godot.scripting.Vector2i
 
 class KotlinResourceLifecycle : Resource() {
+    @Export(exactInt64Inspector = true) var exactNamedIntegerGroups: Map<String, Map<Long, Long>> =
+        mapOf("wide" to mapOf(9007199254740993L to -9223372036854775807L, -7L to 0L), "empty" to mapOf())
+    @Export(exactInt64Inspector = true) var exactIndexedNullableIntegerGroups: Map<Long, Map<Long, Long?>> =
+        mapOf(9007199254740993L to mapOf(9007199254740993L to -9223372036854775807L, -7L to null), 0L to mapOf())
+    @Export(exactInt64Inspector = true) var exactIndexedIntegerGroups: Map<Long, Map<Long, Long>> =
+        mapOf(9007199254740993L to mapOf(9007199254740993L to -9223372036854775807L, -7L to 0L), 0L to mapOf())
     @Export(exactInt64Inspector = true) var exactIntegerGroups: Map<String, Map<Long, Long?>> =
         mapOf("wide" to mapOf(9007199254740993L to -9223372036854775807L, -7L to null), "empty" to mapOf())
 

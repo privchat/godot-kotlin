@@ -1668,67 +1668,107 @@ func _verify_nested_int64_map_inspector() -> void:
 	var script := load("res://scripts/kotlin_resource_lifecycle.kt") as Script
 	var resource := Resource.new()
 	resource.set_script(script)
-	var name := &"exactIntegerGroups"
 	var adjacent := 9007199254740993
 	var minimum := -9223372036854775807 - 1
 	var maximum := 9223372036854775807
-	var initial: Variant = resource.get(name)
-	var defaults: bool = initial == {"wide": {adjacent: -maximum, -7: null}, "empty": {}} 		and script.get_property_default_value(name) == initial
-	var storage := false
-	for info in resource.get_property_list():
-		if info.name == name:
-			storage = (int(info.usage) & (PROPERTY_USAGE_STORAGE | PROPERTY_USAGE_EDITOR)) == PROPERTY_USAGE_STORAGE
+	var cases := [
+		[&"exactIntegerGroups", false, true],
+		[&"exactNamedIntegerGroups", false, false],
+		[&"exactIndexedNullableIntegerGroups", true, true],
+		[&"exactIndexedIntegerGroups", true, false],
+	]
 	EditorInterface.inspect_object(resource)
-	await _until(func(): return _inspector_property(str(name)) != null)
-	var widget := _inspector_property(str(name))
-	var field := widget.find_child("KotlinExactInt64GroupMap", true, false) as TextEdit if widget else null
-	var apply := widget.find_child("KotlinApplyExactInt64GroupMap", true, false) as Button if widget else null
-	var mounted := field != null and apply != null and field.text.contains("9007199254740993")
-	if not mounted:
-		_check(false, "nested Int64 map did not mount with its exact default")
-		get_tree().quit(failures)
-		return
-	var control_id := field.get_instance_id()
-	for broken in [
-		'"repeat": {1: 2, 1: 3}',
-		'"wide": {9007199254740993: 9223372036854775808}',
-		'"wide": {1: false}',
-		'"wide": {}\n"wide": {}',
-	]:
-		field.text = broken
+	await _until(func(): return (_inspector_property("exactIntegerGroups") != null
+		and _inspector_property("exactIndexedIntegerGroups") != null))
+	var defaults := true
+	var storage := true
+	var mounted := true
+	var exact := true
+	var detached := true
+	var refused := true
+	var undone := true
+	var redone := true
+	var cleared := true
+	var controls: Array[int] = []
+	var saved_values := {}
+	var manager := get_undo_redo()
+	for fixture in cases:
+		var name: StringName = fixture[0]
+		var integer_keys: bool = fixture[1]
+		var nullable: bool = fixture[2]
+		var initial_key: Variant = adjacent if integer_keys else "wide"
+		var empty_key: Variant = 0 if integer_keys else "empty"
+		var initial_cell: Variant = null if nullable else 0
+		var initial: Variant = resource.get(name)
+		defaults = (defaults and initial == {initial_key: {adjacent: -maximum, -7: initial_cell}, empty_key: {}}
+			and script.get_property_default_value(name) == initial)
+		var metadata := false
+		for info in resource.get_property_list():
+			if info.name == name:
+				metadata = (int(info.usage) & (PROPERTY_USAGE_STORAGE | PROPERTY_USAGE_EDITOR)) == PROPERTY_USAGE_STORAGE
+		storage = storage and metadata
+		var widget := _inspector_property(str(name))
+		var kind := ("" if nullable else "NonNull") + ("KeyGroupMap" if integer_keys else "GroupMap")
+		var field := widget.find_child("KotlinExactInt64" + kind, true, false) as TextEdit if widget else null
+		var apply := widget.find_child("KotlinApplyExactInt64" + kind, true, false) as Button if widget else null
+		mounted = mounted and field != null and apply != null and field.text.contains("9007199254740993")
+		if field == null or apply == null:
+			continue
+		var group: Variant = adjacent - 1 if integer_keys else "名字:🎮"
+		var outer_type := TYPE_INT if integer_keys else TYPE_STRING
+		var cell_type := TYPE_NIL if nullable else TYPE_INT
+		var group_text := str(group) if integer_keys else JSON.stringify(group)
+		var empty_text := str(empty_key) if integer_keys else JSON.stringify(empty_key)
+		controls.append(field.get_instance_id())
+		var broken_rows := [
+			group_text + ": {1: 2, 1: 3}",
+			group_text + ": {9007199254740993: 9223372036854775808}",
+			group_text + ": {1: false}",
+			group_text + ": {}\n" + group_text + ": {}",
+		]
+		if not nullable:
+			broken_rows.append(group_text + ": {1: null}")
+		if integer_keys:
+			broken_rows.append("9223372036854775808: {}")
+		for broken in broken_rows:
+			field.text = broken
+			apply.pressed.emit()
+			refused = refused and resource.get(name) == initial
+		var expected := {group: {adjacent - 1: minimum, adjacent: maximum, -1: initial_cell}, empty_key: {}}
+		field.text = group_text + ": {9007199254740992: -9223372036854775808, 9007199254740993: 9223372036854775807, -1: " 			+ ("null" if nullable else "0") + "}\n" + empty_text + ": {}"
 		apply.pressed.emit()
-		_check(resource.get(name) == initial, "bad nested integer edit changed the previous value")
-	var refused := failures == 0
-
-	var group := "名字:🎮"
-	var expected := {group: {adjacent - 1: minimum, adjacent: maximum, -1: null}, "empty": {}}
-	field.text = JSON.stringify(group) + ": {9007199254740992: -9223372036854775808, 9007199254740993: 9223372036854775807, -1: null}\n" 		+ '"empty": {}'
-	apply.pressed.emit()
-	var written: Dictionary = resource.get(name)
-	var exact: bool = written == expected and written.get_typed_key_builtin() == TYPE_STRING 		and written.get_typed_value_builtin() == TYPE_DICTIONARY 		and written[group].get_typed_key_builtin() == TYPE_INT and written[group].get_typed_value_builtin() == TYPE_NIL
-	var history := get_undo_redo()
-	var undo_redo := history.get_history_undo_redo(history.get_object_history_id(resource))
-	var undone := false
-	var redone := false
-	if undo_redo != null and undo_redo.has_undo():
-		undo_redo.undo()
-		undone = resource.get(name) == initial
-		undo_redo.redo()
-		redone = resource.get(name) == expected
-	field.text = '"draft": {1: 4}'
-	var detached: bool = resource.get(name) == expected
-
+		var written: Variant = resource.get(name)
+		exact = (exact and written == expected and written.get_typed_key_builtin() == outer_type
+			and written.get_typed_value_builtin() == TYPE_DICTIONARY
+			and written[group].get_typed_key_builtin() == TYPE_INT and written[group].get_typed_value_builtin() == cell_type)
+		var undo_redo := manager.get_history_undo_redo(manager.get_object_history_id(resource))
+		if undo_redo != null and undo_redo.has_undo():
+			undo_redo.undo()
+			undone = undone and resource.get(name) == initial
+			undo_redo.redo()
+			redone = redone and resource.get(name) == expected
+		else:
+			undone = false
+			redone = false
+		field.text = group_text + ": {1: 4}"
+		detached = detached and resource.get(name) == expected
+		field.text = ""
+		apply.pressed.emit()
+		var empty: Variant = resource.get(name)
+		cleared = (cleared and empty is Dictionary and empty.is_empty() and empty.get_typed_key_builtin() == outer_type
+			and empty.get_typed_value_builtin() == TYPE_DICTIONARY)
+		resource.set(name, expected)
+		saved_values[name] = expected
 	var file := "user://kotlin-nested-int64-map-%d.tres" % OS.get_process_id()
 	var saved := ResourceSaver.save(resource, file) == OK
 	var loaded := ResourceLoader.load(file, "", ResourceLoader.CACHE_MODE_IGNORE) if saved else null
-	var persisted: bool = loaded != null and loaded.get(name) == expected
-	field.text = ""
-	apply.pressed.emit()
-	var cleared: bool = resource.get(name).is_empty()
+	var persisted := loaded != null and saved_values.size() == cases.size()
+	for name in saved_values:
+		persisted = persisted and loaded.get(name) == saved_values[name]
 	var deleted := DirAccess.remove_absolute(file) == OK if saved else false
 	EditorInterface.inspect_object(null)
 	await _frames(8)
-	var cleaned := deleted and not is_instance_id_valid(control_id)
+	var cleaned := deleted and controls.size() == cases.size() and controls.all(func(id): return not is_instance_id_valid(id))
 	print("EDITOR_NESTED_INT64_MAP defaults=", defaults, " storage=", storage, " mounted=", mounted,
 		" exact=", exact, " detached=", detached, " refused=", refused, " undo=", undone, " redo=", redone,
 		" persisted=", persisted, " cleared=", cleared, " cleaned=", cleaned)

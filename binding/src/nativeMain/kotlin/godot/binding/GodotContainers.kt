@@ -446,6 +446,9 @@ internal fun updatePlaceholder(placeholder: GDExtensionScriptInstancePtr, proper
                     is BooleanRowMapValue, is NullableBooleanRowMapValue,
                     is IntKeyBooleanRowMapValue, is IntKeyNullableBooleanRowMapValue, is LongRowMapValue,
                     is NullableLongRowMapValue, is IntKeyLongRowMapValue, is IntKeyNullableLongRowMapValue,
+                    is NestedInt64MapValue,
+                    is IntKeyNestedNullableInt64MapValue,
+                    is IntKeyNestedInt64MapValue,
                     is NestedNullableInt64MapValue -> CValue.Prop(default)
                     is ArrayValue -> CValue.Items(
                         default.items.map { it.toContainerElement() ?: return@mapNotNull null },
@@ -1351,33 +1354,78 @@ private fun <T> readIntKeyRowMap(
 }
 
 /** Read two complete dictionaries before exposing any values to Kotlin. */
-internal fun readNestedNullableInt64Map(self: GDExtensionConstVariantPtr?): Map<String, Map<Long, Long?>>? {
+private fun <K : Any, V> readInt64GroupMap(
+    self: GDExtensionConstVariantPtr?, keyType: GDExtensionVariantType, decodeKey: (CValue) -> K?,
+    readGroup: (GDExtensionConstVariantPtr) -> Map<Long, V>?,
+): Map<K, Map<Long, V>>? {
     if (!boundedRowMap(self)) return null
-    return readDictionaryValues(self, GDEXTENSION_VARIANT_TYPE_STRING, { (it as? CValue.Text)?.value }) { group ->
-        if (!boundedRowMap(group)) return@readDictionaryValues null
-        val entries = readDictionaryValues(group, GDEXTENSION_VARIANT_TYPE_INT, { (it as? CValue.Number)?.value }) { value ->
-            when (variantTypeOf(value)) {
-                GDEXTENSION_VARIANT_TYPE_NIL -> CValue.Nil
-                GDEXTENSION_VARIANT_TYPE_INT -> variantReadInt(value)?.let { CValue.Number(it) }
-                else -> null
-            }
-        } ?: return@readDictionaryValues null
-        entries.mapValues { (_, value) -> (value as? CValue.Number)?.value }
+    return readDictionaryValues(self, keyType, decodeKey, readGroup)
+}
+
+private fun readStringGroupKey(value: CValue): String? =
+    (value as? CValue.Text)?.value?.takeUnless { '\u0000' in it }
+
+private fun readIntGroupKey(value: CValue): Long? = (value as? CValue.Number)?.value
+
+private fun readNullableInt64Group(group: GDExtensionConstVariantPtr): Map<Long, Long?>? {
+    if (!boundedRowMap(group)) return null
+    val entries = readDictionaryValues(group, GDEXTENSION_VARIANT_TYPE_INT, ::readIntGroupKey) { value ->
+        when (variantTypeOf(value)) {
+            GDEXTENSION_VARIANT_TYPE_NIL -> CValue.Nil
+            GDEXTENSION_VARIANT_TYPE_INT -> variantReadInt(value)?.let { CValue.Number(it) }
+            else -> null
+        }
+    } ?: return null
+    return entries.mapValues { (_, value) -> (value as? CValue.Number)?.value }
+}
+
+private fun readInt64Group(group: GDExtensionConstVariantPtr): Map<Long, Long>? {
+    if (!boundedRowMap(group)) return null
+    return readDictionaryValues(group, GDEXTENSION_VARIANT_TYPE_INT, ::readIntGroupKey) { value ->
+        if (variantTypeOf(value) == GDEXTENSION_VARIANT_TYPE_INT) variantReadInt(value) else null
     }
 }
 
-internal fun buildNestedNullableInt64Map(mem: MemScope, groups: Map<String, Map<Long, Long?>>): VariantSlot? {
-    if (groups.size > MAX_VALUE_ROW_SIZE || groups.values.any { it.size > MAX_VALUE_ROW_SIZE }) {
+internal fun readNestedNullableInt64Map(self: GDExtensionConstVariantPtr?): Map<String, Map<Long, Long?>>? =
+    readInt64GroupMap(self, GDEXTENSION_VARIANT_TYPE_STRING, ::readStringGroupKey, ::readNullableInt64Group)
+
+internal fun readNestedInt64Map(self: GDExtensionConstVariantPtr?): Map<String, Map<Long, Long>>? =
+    readInt64GroupMap(self, GDEXTENSION_VARIANT_TYPE_STRING, ::readStringGroupKey, ::readInt64Group)
+
+internal fun readIntKeyNestedNullableInt64Map(self: GDExtensionConstVariantPtr?): Map<Long, Map<Long, Long?>>? =
+    readInt64GroupMap(self, GDEXTENSION_VARIANT_TYPE_INT, ::readIntGroupKey, ::readNullableInt64Group)
+
+internal fun readIntKeyNestedInt64Map(self: GDExtensionConstVariantPtr?): Map<Long, Map<Long, Long>>? =
+    readInt64GroupMap(self, GDEXTENSION_VARIANT_TYPE_INT, ::readIntGroupKey, ::readInt64Group)
+
+internal fun buildNestedNullableInt64Map(mem: MemScope, groups: Map<String, Map<Long, Long?>>): VariantSlot? =
+    buildInt64GroupMap(mem, groups, GDEXTENSION_VARIANT_TYPE_STRING, GDEXTENSION_VARIANT_TYPE_NIL, ::dictAssign)
+
+internal fun buildNestedInt64Map(mem: MemScope, groups: Map<String, Map<Long, Long>>): VariantSlot? =
+    buildInt64GroupMap(mem, groups, GDEXTENSION_VARIANT_TYPE_STRING, GDEXTENSION_VARIANT_TYPE_INT, ::dictAssign)
+
+internal fun buildIntKeyNestedNullableInt64Map(mem: MemScope, groups: Map<Long, Map<Long, Long?>>): VariantSlot? =
+    buildInt64GroupMap(mem, groups, GDEXTENSION_VARIANT_TYPE_INT, GDEXTENSION_VARIANT_TYPE_NIL, ::dictAssign)
+
+internal fun buildIntKeyNestedInt64Map(mem: MemScope, groups: Map<Long, Map<Long, Long>>): VariantSlot? =
+    buildInt64GroupMap(mem, groups, GDEXTENSION_VARIANT_TYPE_INT, GDEXTENSION_VARIANT_TYPE_INT, ::dictAssign)
+
+private fun <K : Any> buildInt64GroupMap(
+    mem: MemScope, groups: Map<K, Map<Long, Long?>>, keyType: GDExtensionVariantType,
+    cellType: GDExtensionVariantType, assign: (VariantSlot, K, VariantSlot) -> Boolean,
+): VariantSlot? {
+    if (groups.size > MAX_VALUE_ROW_SIZE || groups.values.any { it.size > MAX_VALUE_ROW_SIZE } ||
+        groups.keys.any { it is String && '\u0000' in it }) {
         KotlinScriptType.count("container_fail")
         return null
     }
     val outer = typedDictionarySlot(mem, GDEXTENSION_VARIANT_TYPE_DICTIONARY.toLong(), "",
-        keyBuiltin = GDEXTENSION_VARIANT_TYPE_STRING.toLong()) ?: return null
-    for ((name, group) in groups) {
+        keyBuiltin = keyType.toLong()) ?: return null
+    for ((key, group) in groups) {
         val written = memScoped {
-            val inner = buildIntKeyLongDictionary(this, group, GDEXTENSION_VARIANT_TYPE_NIL) ?: return@memScoped false
+            val inner = buildIntKeyLongDictionary(this, group, cellType) ?: return@memScoped false
             try {
-                dictAssign(outer, name, inner)
+                assign(outer, key, inner)
             } finally {
                 inner.destroy()
             }
