@@ -7481,6 +7481,9 @@ func _kotlin_binary_references() -> void:
 			["bare_sibling_alias", "import p5233.external.BareSiblingAliasAnchor",
 				"val inspect = BareSiblingAliasAnchor()", "BareSiblingAliasAnchor",
 				["class BareSiblingAliasAnchor(val input: BareSiblingInput? = null)"]],
+			["plain_sibling_alias_target", "import p5233.external.PlainTargetAliasAnchor",
+				"val inspect = PlainTargetAliasAnchor()", "PlainTargetAliasAnchor",
+				["class PlainTargetAliasAnchor(val input: PlainSiblingInput? = null)"]],
 			["ambiguous", "import p5233.external.`object` as SourceFunction",
 				"val inspect = String::SourceFunction", "SourceFunction", []],
 		]
@@ -7550,8 +7553,13 @@ func _kotlin_binary_alias_refusal() -> void:
 			+ "val inspect = BareSiblingAliasAnchor()\n")
 		var refused := await _p5295_lookup_refused(editor, base, "BareSiblingAliasAnchor", 2,
 			editor.get_line(2).find("BareSiblingAliasAnchor") + 1)
-		_check(control and refused, "accepted mismatched aliased constructor source")
-		print("KOTLIN_BINARY_ALIAS_REFUSAL control=", control, " same_length_sibling_mismatch_refused=", refused)
+		editor.text = ("package test.project\nimport p5233.external.PlainTargetAliasAnchor\n"
+			+ "val inspect = PlainTargetAliasAnchor()\n")
+		var plain_refused := await _p5295_lookup_refused(editor, base, "PlainTargetAliasAnchor", 2,
+			editor.get_line(2).find("PlainTargetAliasAnchor") + 1)
+		_check(control and refused and plain_refused, "accepted mismatched aliased constructor source")
+		print("KOTLIN_BINARY_ALIAS_REFUSAL control=", control, " same_length_sibling_mismatch_refused=", refused,
+			" plain_target_mismatch_refused=", plain_refused)
 		editor.text = original
 		editor.tag_saved_version()
 		_check(scripts.close_file(path) == OK, "failed to close the binary alias lookup tab")

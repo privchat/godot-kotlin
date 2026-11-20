@@ -128,6 +128,7 @@ class CrossPackageAliasAnchor(val input: CrossPackageInput? = null)
 class ImportedAliasAnchor(val input: ImportedConstructorInput? = null)
 class QualifiedAliasAnchor(val input: p5233.sibling.CrossPackageTarget? = null)
 class BareSiblingAliasAnchor(val input: BareSiblingInput? = null)
+class PlainTargetAliasAnchor(val input: PlainSiblingInput? = null)
 
 class ReceiverAnchor(val callback: p5233.external.AnchorInput.() -> Int = { 0 })
 class SuspendedAnchor(val callback: suspend (p5233.external.AnchorInput) -> Int = { 0 })
@@ -153,6 +154,7 @@ fun String.p5233ReferenceFormatNumber(value: Int): Int = length + value
 
 typealias SiblingInput = p5233.external.SiblingAlpha
 typealias BareSiblingInput = p5233.external.SiblingAlpha
+typealias PlainSiblingInput = SiblingAlpha
 
 class SiblingAlpha
 class SiblingBravo
@@ -367,10 +369,13 @@ def wrong_bare_sibling_alias_attachment(scratch, manifest):
         for member in correct.infolist():
             content = correct.read(member)
             if member.filename == "attached/p5233/Sibling.kt":
-                original = b"typealias BareSiblingInput = p5233.external.SiblingAlpha"
-                replaced = b"typealias BareSiblingInput = p5233.external.SiblingBravo"
-                assert len(original) == len(replaced) and content.count(original) == 1
-                content = content.replace(original, replaced)
+                for original, replaced in (
+                    (b"typealias BareSiblingInput = p5233.external.SiblingAlpha",
+                     b"typealias BareSiblingInput = p5233.external.SiblingBravo"),
+                    (b"typealias PlainSiblingInput = SiblingAlpha", b"typealias PlainSiblingInput = SiblingBravo"),
+                ):
+                    assert len(original) == len(replaced) and content.count(original) == 1
+                    content = content.replace(original, replaced)
             wrong.writestr(member.filename, content)
     result = scratch / "wrong-bare-sibling-alias.json"
     result.write_text(json.dumps({"version": 1, "libraries": [pair | {

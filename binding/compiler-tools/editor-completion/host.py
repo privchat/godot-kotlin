@@ -356,6 +356,10 @@ ANCHOR_ALIAS_NAME = re.compile(
 )
 ANCHOR_ALIAS_TARGET = re.compile(r"[ \t]*=[ \t]*(" + ANCHOR_TYPE_NAME + r")[ \t]*;?[ \t]*$")
 ANCHOR_CLASSIFIER = re.compile(r"\b(?:class|interface|object)\s+([^\W\d]\w*)")
+ANCHOR_RESTRICTED_CLASSIFIER = re.compile(
+    r"\b(?:private|protected)\s+(?:(?:final|open|abstract|sealed|data|value|enum|annotation|expect|actual)\s+)*"
+    r"(?:class|interface|object)\s+([^\W\d]\w*)"
+)
 STRING_TEMPLATE_EXPRESSION = re.compile(r"\$[{]")
 ANCHOR_HIDDEN = re.compile(HIDDEN_TEXT.pattern + r"|`[^`\r\n]*`")
 ANCHOR_FUNCTION_PARAMETER = re.compile(r"[^\W\d]\w*\s*:\s*")
@@ -584,27 +588,54 @@ def package_root_may_be_shadowed(source, qualified, names):
             or any((alias or path.rsplit(".", 1)[-1]) == root for path, alias in imports))
 
 
+def scoped_anchor_names(source, package, aliases, classifiers, top_level):
+    names = {name for name, count in classifiers.items() if count > top_level.get(f"{package}.{name}", 0)}
+    names.update(name for name, targets in aliases.items() if None in targets)
+    names.update(ANCHOR_RESTRICTED_CLASSIFIER.findall(source))
+    return names
+
+
+def bare_alias_target(target, package, source, scoped_names):
+    if target in DEFAULT_ANCHOR_TYPES or target in scoped_names:
+        return None
+    imports = ANCHOR_TYPE_IMPORT.findall(source)
+    if (len(re.findall(r"\bimport\b", source)) != len(imports)
+            or any((alias or path.rsplit(".", 1)[-1].strip()) == target for path, alias in imports)):
+        return None
+    return f"{package}.{target}"
+
+
+class SiblingAnchors(NamedTuple):
+    declarations: dict
+    unproven_packages: set
+    scoped_names: set
+    complete: bool
+
+
 def sibling_anchor_declarations(archive, entry, archive_prefix):
     """Collect qualified declarations in the same bounded, verified source attachment."""
     declarations = defaultdict(list)
     unproven_packages = set()
     scoped_names = set()
+    bare_links = []
+    complete = True
     with zipfile.ZipFile(io.BytesIO(archive)) as sources:
         prefix = archive_prefix + "/" if archive_prefix else ""
         candidates = [member for member in sources.infolist() if member.filename.startswith(prefix)
                       and member.filename != entry and member.filename.endswith(".kt")]
         if (len(candidates) > CONSTRUCTOR_ARCHIVE_MAX_FILES
                 or sum(member.file_size for member in candidates) > CONSTRUCTOR_ARCHIVE_MAX_BYTES):
-            return {}, set(), set()
+            return SiblingAnchors({}, set(), set(), False)
         if len({member.filename for member in candidates}) != len(candidates):
             raise zipfile.BadZipFile("duplicate Kotlin source in constructor attachment")
         for member in candidates:
             if not safe_relative(member.filename):
-                return {}, set(), set()
+                return SiblingAnchors({}, set(), set(), False)
             source = sources.read(member).decode("utf-8")
             masked = anchor_source_text(source)
             packages = [QUALIFIED_SEPARATOR.sub(".", path) for path in ANCHOR_PACKAGE.findall(masked)]
             if len(packages) != 1:
+                complete = False
                 scoped_names.update(ANCHOR_CLASSIFIER.findall(masked))
                 scoped_names.update(match[2] for match in ANCHOR_ALIAS_NAME.finditer(masked))
                 continue
@@ -615,17 +646,30 @@ def sibling_anchor_declarations(archive, entry, archive_prefix):
                 continue
             aliases, classifiers, top_level = anchor_declarations(masked, package, include_private=False)
             names = aliases.keys() | classifiers.keys()
-            scoped_names.update(name for name, count in classifiers.items()
-                                if count > top_level.get(f"{package}.{name}", 0))
-            scoped_names.update(name for name, targets in aliases.items() if None in targets)
+            file_scoped_names = scoped_anchor_names(masked, package, aliases, classifiers, top_level)
+            scoped_names.update(file_scoped_names)
             for full_name, count in top_level.items():
                 declarations[full_name].append(True if count == 1 else None)
             for name, targets in aliases.items():
+                qualified = f"{package}.{name}"
                 target = targets[0] if len(targets) == 1 and name not in classifiers else None
-                if target and ("." not in target or package_root_may_be_shadowed(masked, target, names)):
+                if target and "." not in target:
+                    normalized = bare_alias_target(target, package, masked, file_scoped_names)
+                    if normalized is not None:
+                        bare_links.append((qualified, target, normalized))
                     target = None
-                declarations[f"{package}.{name}"].append(target)
-    return declarations, unproven_packages, scoped_names
+                elif target and package_root_may_be_shadowed(masked, target, names):
+                    target = None
+                declarations[qualified].append(target)
+
+    # An unqualified link is safe only after every file in the bounded attachment
+    # has been visited. Another file can add the only target or introduce a conflict.
+    complete = complete and not unproven_packages
+    if complete:
+        for alias, name, target in bare_links:
+            if name not in scoped_names and len(declarations[alias]) == 1 and len(declarations.get(target, ())) == 1:
+                declarations[alias][0] = target
+    return SiblingAnchors(declarations, unproven_packages, scoped_names, complete)
 
 
 def resolve_sibling_anchor(target, package, local, siblings, unproven_packages):
@@ -688,8 +732,8 @@ def constructor_anchor_imports(source, parameters, read_siblings, bare_types):
     def attachment_target(target):
         if "." not in target or package_root_may_be_shadowed(source, target, names):
             return None
-        siblings, unproven_packages, _ = attachment_declarations()
-        return resolve_sibling_anchor(target, package, local, siblings, unproven_packages)
+        siblings = attachment_declarations()
+        return resolve_sibling_anchor(target, package, local, siblings.declarations, siblings.unproven_packages)
 
     # FIR expands imported aliases. Compare the same terminal class when the relevant
     # alias is uniquely proven by this attachment; keep unresolved import identities.
@@ -710,11 +754,11 @@ def constructor_anchor_imports(source, parameters, read_siblings, bare_types):
     # Only add this proof for an otherwise unbound simple formal parameter type.
     bare_types = bare_types - names - imports.keys() - DEFAULT_ANCHOR_TYPES.keys()
     if bare_types and len(re.findall(r"\bimport\b", source)) == len(explicit_imports):
-        siblings, unproven_packages, scoped_names = attachment_declarations()
-        if not unproven_packages:
-            for name in sorted(bare_types - scoped_names):
+        siblings = attachment_declarations()
+        if siblings.complete:
+            for name in sorted(bare_types - siblings.scoped_names):
                 qualified = f"{package}.{name}"
-                entries = siblings.get(qualified, ())
+                entries = siblings.declarations.get(qualified, ())
                 if len(entries) == 1 and isinstance(entries[0], str):
                     target = attachment_target(qualified)
                     if target is not None:
@@ -729,11 +773,19 @@ def constructor_anchor_imports(source, parameters, read_siblings, bare_types):
         # spelling would otherwise match a Kotlin default import.
         imports[name].clear()
         imports[f"{package}.{name}"].clear()
+    file_scoped_names = scoped_anchor_names(source, package, aliases, classifiers, top_level)
     for name, target in unambiguous.items():
         visited = {name}
         while "." not in target and target in unambiguous and target not in visited and len(visited) <= 8:
             visited.add(target)
             target = unambiguous[target]
+        if "." not in target and target not in visited and target not in aliases:
+            normalized = bare_alias_target(target, package, source, file_scoped_names)
+            if normalized is not None:
+                siblings = attachment_declarations()
+                if (siblings.complete and target not in siblings.scoped_names
+                        and top_level.get(normalized, 0) + len(siblings.declarations.get(normalized, ())) == 1):
+                    target = normalized
         if top_level.get(target) != 1:
             target = attachment_target(target)
         if target is not None:
