@@ -28,6 +28,8 @@ MEMBER = re.compile(r"^GODOT_K2_MEMBER ([145]) ([^\s]+) (-|buffer\.kt|overlay-[0
 LOOKUP = re.compile(r"[0-9]{1,6}:[0-9]{1,6}")
 CALLABLE_REFERENCE_MARKER = "__godot_kotlin_editor_reference_42"
 CALLABLE_REFERENCE_CANDIDATES = 4
+CALLABLE_REFERENCE_ARCHIVE_MAX_FILES = 64
+CALLABLE_REFERENCE_ARCHIVE_MAX_BYTES = 512 * 1024
 # Match the script compilation in binding/build.gradle.kts. A complete candidate
 # probe includes deployed interop scripts that rely on those module-wide opt-ins.
 CALLABLE_REFERENCE_NATIVE_OPT_INS = (
@@ -341,6 +343,12 @@ ANCHOR_PACKAGE = re.compile(
 ANCHOR_TYPE_IMPORT = re.compile(
     r"(?m)^[ \t]*import[ \t]+(" + ANCHOR_TYPE_NAME + r")(?:[ \t]+as[ \t]+([^\W\d]\w*))?[ \t]*;?[ \t]*\r?$"
 )
+CALLABLE_IMPORT_SEGMENT = r"[^\W\d]\w*|`[^`\r\n]+`"
+CALLABLE_REFERENCE_IMPORT = re.compile(
+    r"(?m)^[ \t]*import[ \t]+(?:(?:" + CALLABLE_IMPORT_SEGMENT
+    + r")[ \t]*\.[ \t]*)*(" + CALLABLE_IMPORT_SEGMENT
+    + r")(?:[ \t]+as[ \t]+([^\W\d]\w*))?[ \t]*;?[ \t]*\r?$"
+)
 ANCHOR_ALIAS_NAME = re.compile(
     r"(?m)^[ \t]*(?:(public|internal|private)\s+)?typealias\s+([^\W\d]\w*)"
 )
@@ -512,7 +520,7 @@ def generic_default_call_end(text, angle):
     return stop if text[stop:stop + 1] == "(" else angle
 
 
-def anchor_source_text(source):
+def anchor_source_text(source, *, keep_quoted_identifiers=False):
     """Mask comments and literals while keeping Kotlin line boundaries and brace positions."""
     parts = []
     cursor = 0
@@ -528,7 +536,10 @@ def anchor_source_text(source):
             else:
                 end = len(source)
         parts.append(source[cursor:start])
-        parts.append(re.sub(r"[^\r\n]", " ", source[start:end]))
+        if keep_quoted_identifiers and hidden.group().startswith("`"):
+            parts.append(source[start:end])
+        else:
+            parts.append(re.sub(r"[^\r\n]", " ", source[start:end]))
         cursor = end
     parts.append(source[cursor:])
     return "".join(parts)
@@ -985,27 +996,66 @@ def model_digest(model):
 def reference_completion_candidates(sources, prefix):
     names = set()
     for source in sources:
-        text = anchor_source_text(source.read_text(encoding="utf-8"))
+        content = source.read_text(encoding="utf-8")
+        text = anchor_source_text(content)
         names.update(event[1] for event in declaration_scan(text)
                      if len(event) > 1 and event[1] and event[1].startswith(prefix) and event[1] != prefix)
-        for path, alias in ANCHOR_TYPE_IMPORT.findall(text):
-            name = alias or path.rsplit(".", 1)[-1]
+        imports = anchor_source_text(content, keep_quoted_identifiers=True) if "`" in content else text
+        for imported, alias in CALLABLE_REFERENCE_IMPORT.findall(imports):
+            name = alias or imported
             if name.startswith(prefix) and name != prefix:
                 names.add(name)
         if len(names) > CALLABLE_REFERENCE_CANDIDATES:
-            return []
+            return None
     return sorted(names)
 
 
-def reference_completions(source_text, sources, output, env, prefix, complete_scope, coverage, compile_sources):
+def attachment_reference_candidates(attachments, prefix):
+    # Archive text only supplies spellings. The actual reference must still compile
+    # in the original project scope against the deployed Native libraries.
+    token = re.compile(r"(?<!\w)" + re.escape(prefix) + r"\w+")
+    names = set()
+    remaining_files = CALLABLE_REFERENCE_ARCHIVE_MAX_FILES
+    remaining_bytes = CALLABLE_REFERENCE_ARCHIVE_MAX_BYTES
+    try:
+        for attachment in attachments.values():
+            if attachment.sources is None:
+                continue
+            with zipfile.ZipFile(io.BytesIO(attachment.sources)) as archive:
+                root = attachment.archive_prefix + "/" if attachment.archive_prefix else ""
+                members = [item for item in archive.infolist()
+                           if item.filename.startswith(root) and item.filename.endswith(".kt")]
+                remaining_files -= len(members)
+                remaining_bytes -= sum(item.file_size for item in members)
+                if remaining_files < 0 or remaining_bytes < 0:
+                    return []
+                if (len({item.filename for item in members}) != len(members)
+                        or any(not safe_relative(item.filename) for item in members)):
+                    return []
+                for item in members:
+                    masked = anchor_source_text(archive.read(item).decode("utf-8"))
+                    names.update(match.group() for match in token.finditer(masked))
+                    if len(names) > CALLABLE_REFERENCE_CANDIDATES:
+                        return []
+    except (OSError, RuntimeError, EOFError, UnicodeError, zipfile.BadZipFile, zlib.error):
+        return []
+    return sorted(names)
+
+
+def reference_completions(source_text, sources, output, env, prefix, complete_scope, coverage,
+                          attachments, compile_sources):
     empty = "- false false"
     if not complete_scope or coverage or not prefix or source_text.count(CALLABLE_REFERENCE_MARKER) != 1:
         return empty
-    names = reference_completion_candidates(sources, prefix)
-    if not names:
-        return empty
     before, _, after = source_text.partition(CALLABLE_REFERENCE_MARKER)
     if not anchor_source_text(before).rstrip().endswith("::"):
+        return empty
+    names = reference_completion_candidates(sources, prefix)
+    if names is None:
+        return empty
+    if not names:
+        names = attachment_reference_candidates(attachments, prefix)
+    if not names:
         return empty
     offset = len(before.encode("utf-16-le")) // 2
 
@@ -1077,7 +1127,8 @@ def infer(sources, output, env, overlay_count, complete_scope, coverage, attachm
     if not env.get("GODOT_KOTLIN_COMPLETION_LOOKUP"):
         source_text = source.read_text(encoding="utf-8")
         if CALLABLE_REFERENCE_MARKER in source_text:
-            return reference_completions(source_text, sources, output, env, prefix, complete_scope, coverage, compile_sources)
+            return reference_completions(source_text, sources, output, env, prefix, complete_scope,
+                                         coverage, attachments, compile_sources)
 
     answer = analysis_lookup(sources, output.parent, compiler, build, env, deadline,
                              complete_scope and not attachments) if pin == "2.4.21" else ""

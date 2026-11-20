@@ -7423,6 +7423,9 @@ func _kotlin_binary_references() -> void:
 			var passed := opened == (not expected.is_empty()) and selected == opened and editor.text == body
 			print("KOTLIN_BINARY_REFERENCE case=", item[0], " passed=", passed, " opened=", opened)
 			_check(passed, "unexpected KLIB source target for " + item[0])
+
+		await _kotlin_binary_reference_completion(editor)
+		editor.cancel_code_completion()
 		editor.text = original
 		editor.tag_saved_version()
 		_check(scripts.close_file(path) == OK, "failed to close the binary reference lookup tab")
@@ -7430,6 +7433,25 @@ func _kotlin_binary_references() -> void:
 		await _frames(3)
 	print("KOTLIN_BINARY_REFERENCE_RESULT failures=", failures)
 	get_tree().quit(failures)
+
+func _kotlin_binary_reference_completion(editor: CodeEdit) -> void:
+	var cases := [
+		["imported_member", "import p5233.external.P5247BinaryModel",
+			"val probe = P5247BinaryModel()::p5247BinaryMem", "p5247BinaryMem", ["p5247BinaryMember"]],
+		["star_property", "import p5233.external.*",
+			"val probe = String::p5249BinaryExt", "p5249BinaryExt", ["p5249BinaryExtension"]],
+		["expected_type", "import p5233.external.*",
+			"val probe: (String, String) -> Int = String::p5233ReferenceFormat",
+			"p5233ReferenceFormat", ["p5233ReferenceFormatText"]],
+		["explicit_alias", "import p5233.external.`object` as SourceFunction",
+			"val probe: (String, String) -> String = String::SourceFun", "SourceFun", ["SourceFunction"]],
+	]
+	for item in cases:
+		var body := "package test.project\n%s\n%s\n" % [item[1], item[2]]
+		var exact := await _await_compiler_options(editor, body, 2, item[3], item[4])
+		var passed := exact and editor.text == body
+		print("KOTLIN_BINARY_REFERENCE_COMPLETION case=", item[0], " passed=", passed)
+		_check(passed, "unexpected KLIB completion for " + item[0])
 
 func _kotlin_parameter_lookup() -> void:
 	await _frames(15)

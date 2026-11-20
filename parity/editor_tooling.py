@@ -143,6 +143,9 @@ data class P5266AnnotatedData(val label: String)
 @P5266Tag
 @kotlin.Suppress(names = ["unused"])
 data class `when`(val label: String)
+
+fun String.p5233ReferenceFormatText(value: String): Int = length + value.length
+fun String.p5233ReferenceFormatNumber(value: Int): Int = length + value
 """)
     sibling = declaration.with_name("Sibling.kt")
     sibling.write_text("""package p5233.external
