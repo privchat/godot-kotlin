@@ -9809,6 +9809,16 @@ def verify_nested_int64_map():
     print("Nested Int64 map: typed arguments, detached output, rejection and cleanup passed")
 
 
+def verify_gltf_image_decoder():
+    output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
+                      "--script", str(ROOT / "parity/gltf-image-decoder/probe.gd")], "gltf-image-decoder", timeout=60)
+    expected = ("GLTF_IMAGE_DECODER exact=true wrong_signature=true wrong_mime=true "
+                "unregistered=true released=true")
+    if expected not in output or engine_diagnostic_lines(output):
+        raise RuntimeError("glTF image decoder failed; see logs/development/gltf-image-decoder.log")
+    print("glTF image decoder: bytes, file type callback, built-in fallback and cleanup passed")
+
+
 def verify_gltf_node_export():
     output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
                       "--script", str(ROOT / "parity/gltf-export-node/probe.gd")], "gltf-node-export", timeout=90)
@@ -11970,6 +11980,7 @@ def main():
         run_scene("mesh_texture_virtuals_probe", "mesh-texture-virtuals-probe", expected="MESH_TEXTURE_VIRTUALS_RESULT failures=0", error_lines=6)
         verify_texture_volume()
         verify_gltf_node_export()
+        verify_gltf_image_decoder()
         verify_nested_int64_map()
         verify_nested_int64_map_inspector()
         verify_nested_int64_map_storage()
