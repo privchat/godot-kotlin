@@ -571,6 +571,103 @@ def check_conflict_resolution(engine, scratch, extension, *, refused_control=Non
     return results
 
 
+
+def check_merge_line_endings(engine, scratch, extension):
+    project = initialize(scratch, extension, "line-endings-client")
+    bare, peer = scratch / "line-endings.git", scratch / "line-endings-peer"
+    conventions = {
+        "lf.txt": (b"\n", b"common\n"),
+        "crlf.txt": (b"\r\n", b"common\r\n"),
+        "mixed.txt": (b"\r\n", b"common\n"),
+        "bare-cr.txt": (b"\r", b"common\r"),
+        "eof-cr.txt": (b"\r", b""),
+        "different-styles.txt": (b"", b""),
+    }
+
+    def payload(name, version):
+        if name == "different-styles.txt":
+            return version.encode() + (b"\r\n" if version == "incoming" else b"\n")
+        delimiter, tail = conventions[name]
+        return version.encode() + delimiter + tail
+
+    for name in conventions:
+        (project / name).write_bytes(payload(name, "base"))
+    (project / ".gitattributes").write_text("*.txt -text\n")
+    git(project, "add", "--", *conventions, ".gitattributes")
+    commit(project, "-m", "Conflicting line endings baseline")
+    git(scratch, "init", "--bare", "-q", str(bare))
+    git(project, "push", "-q", str(bare), "parity-main")
+    git(scratch, "clone", "-q", "--branch", "parity-main", str(bare), str(peer))
+    git(project, "config", "remote.transfer.url", bare.as_uri())
+    git(project, "config", "user.name", "Parity Probe")
+    git(project, "config", "user.email", "parity@example.invalid")
+    (project / "addons/probe/probe.gd").write_text(RESOLUTION_PROBE)
+    tip = {}
+    for branch, checkout in (("local", project), ("incoming", peer)):
+        for name in conventions:
+            (checkout / name).write_bytes(payload(name, branch))
+        tip[branch] = commit(checkout, "-am", f"Conflicting {branch} bytes")
+    git(peer, "push", "-q", "origin", "parity-main")
+    options = {
+        "GODOT_KOTLIN_VCS_SWITCH_WORKTREE_ROOT": str(project),
+        "GODOT_KOTLIN_VCS_MERGE_WORKTREE_ROOT": str(project),
+    }
+    results = {}
+
+    def action(case, request, ok=False, applied=False):
+        index = (project / ".git/index").read_bytes()
+        before = {name: (project / name).read_bytes() for name in conventions}
+        (project / "resolution.json").write_text(json.dumps(request))
+        result = run(engine, project, "--editor", write=True, remote_root=bare, launch_options=options)
+        raw = next(line for line in result["output"].split("\n") if line.startswith("VCS_RESOLUTION "))
+        marker = re.sub(r"\\.|[\x00-\x1f\x7f-\x9f]", escape_resolution_log_controls, raw)
+        response = json.loads(marker.removeprefix("VCS_RESOLUTION "))
+        assert response["ok"] == ok and response.get("applied", False) == applied, (case, response)
+        output = result["output"].replace(raw, marker, 1)
+        results[case] = witness({**result, "output": output}, "VCS_RESOLUTION ", marker, allocations=2)
+        assert git(project, "ls-files", "--unmerged") == ""
+        assert not list((project / ".git").glob("kotlin-merge-*"))
+        assert not (project / ".git/MERGE_HEAD").exists()
+        if not applied:
+            assert git(project, "rev-parse", "HEAD").strip() == tip["local"]
+            assert (project / ".git/index").read_bytes() == index
+            assert {name: (project / name).read_bytes() for name in conventions} == before
+        return response
+
+    choices = {name: "theirs" for name in conventions}
+    request = {**tip, "choices": choices}
+    # The red baseline actually applied the first rewritten payload through this public entry.
+    for name in ("mixed.txt", "bare-cr.txt", "eof-cr.txt", "different-styles.txt"):
+        action(f"refuse-rewrite-{name}", {**request, "choices": {**choices, name: {"text": "rewritten\n"}}})
+    action("refuse-lf-for-crlf", {**request, "choices": {**choices, "crlf.txt": {"text": "rewritten\n"}}})
+    action("refuse-crlf-for-lf", {**request, "choices": {**choices, "lf.txt": {"text": "rewritten\r\n"}}})
+    action("refuse-bare-cr-payload", {**request, "choices": {**choices, "lf.txt": {"text": "rewritten\r"}}})
+    preview = action("preview-with-exact-edit-capability", {}, ok=True)
+    rows = {row["path"]: row for row in preview["conflicts"]}
+    assert set(rows) == set(conventions)
+    for name, row in rows.items():
+        if name in ("lf.txt", "crlf.txt"):
+            assert row["can_edit"] and "merge_text" in row
+            expected_break = "\r\n" if name == "crlf.txt" else "\n"
+            assert expected_break in row["merge_text"]
+        else:
+            assert row["can_edit"] is False and "merge_text" not in row
+    choices["lf.txt"] = {"text": "fixed λ\nno final newline"}
+    choices["crlf.txt"] = {"text": "fixed λ\r\nsecond line\r\n"}
+    action("byte-exact-side-and-compatible-manual-edits", request, ok=True, applied=True)
+    expected = {name: payload(name, "incoming") for name in conventions}
+    for name in ("lf.txt", "crlf.txt"):
+        expected[name] = choices[name]["text"].encode()
+    for name, contents in expected.items():
+        assert (project / name).read_bytes() == contents
+        result_oid = git(project, "rev-parse", f"HEAD:{name}").strip()
+        assert result_oid == git(project, "hash-object", "--no-filters", "--", name).strip()
+    assert git(project, "rev-parse", "HEAD^1", "HEAD^2").split() == [tip["local"], tip["incoming"]]
+    assert git(project, "status", "--porcelain=v1", "--untracked-files=no") == ""
+    results["byte-exact-side-and-compatible-manual-edits"]["final_hex"] = {name: value.hex() for name, value in expected.items()}
+    return results
+
+
 def check_rename_and_directory(engine, scratch, extension):
     results = {}
     for shape, side in (("rename", "ours"), ("rename", "theirs"), ("file-directory", "ours"),
@@ -1425,6 +1522,7 @@ def main():
         daemon_scoped_ipv6 = check_git_daemon(engine, scratch / "scoped-ipv6-git", extension, host="fe80::1%lo0")
         merge = check_divergent_merge(engine, scratch, extension)
         resolution = check_conflict_resolution(engine, scratch, extension)
+        line_endings = check_merge_line_endings(engine, scratch, extension)
         for control in ("\r", "\n"):
             resolution.update(check_conflict_resolution(engine, scratch, extension, refused_control=control))
         structural = check_rename_and_directory(engine, scratch, extension)
@@ -1442,13 +1540,14 @@ def main():
             "git_daemon_scoped_ipv6": daemon_scoped_ipv6,
             "divergent_merge": merge,
             "conflict_resolution": resolution,
+            "merge_line_endings": line_endings,
             "structural_conflicts": structural,
             "overlapping_conflicts": overlaps,
             "merge_panel": panel,
             "crisscross": crisscross,
         }
     args.evidence.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n")
-    print(f"VCS_PROTOCOLS_RESULT ssh={len(ssh)} ssh_ipv6={len(ssh_ipv6)} ssh_scoped_ipv6={len(ssh_scoped_ipv6)} git_daemon_scoped_ipv6={len(daemon_scoped_ipv6)} worktree_pull={len(pull)} git_daemon={len(daemon)} divergent_merge={len(merge)} conflict_resolution={len(resolution)} structural_conflicts={len(structural)} overlapping_conflicts={len(overlaps)} merge_panel=1 crisscross={len(crisscross)} failures=0")
+    print(f"VCS_PROTOCOLS_RESULT ssh={len(ssh)} ssh_ipv6={len(ssh_ipv6)} ssh_scoped_ipv6={len(ssh_scoped_ipv6)} git_daemon_scoped_ipv6={len(daemon_scoped_ipv6)} worktree_pull={len(pull)} git_daemon={len(daemon)} divergent_merge={len(merge)} conflict_resolution={len(resolution)} merge_line_endings={len(line_endings)} structural_conflicts={len(structural)} overlapping_conflicts={len(overlaps)} merge_panel=1 crisscross={len(crisscross)} failures=0")
 
 
 if __name__ == "__main__":
