@@ -8549,6 +8549,7 @@ import p5233.external.SuspendedAnchor
 import p5233.external.ContextualAnchor
 import p5233.external.AliasedTypeAnchor
 import p5233.external.CrossFileAliasAnchor
+import p5233.external.CrossPackageAliasAnchor
 import p5233.external.P5265PrimaryData
 import p5233.external.P5265OpenPrimary as OpenAlias
 import p5233.external.`when` as AnnotatedAlias
@@ -8567,13 +8568,14 @@ fun inspect() {
     val contextual = ContextualAnchor()
     val aliased = AliasedTypeAnchor()
     val crossFile = CrossFileAliasAnchor()
+    val crossPackage = CrossPackageAliasAnchor()
 }
 """
 	var base := get_editor_interface().get_base_control()
 	var results := []
 	editor.text = source
 	var symbols := ["ModelAlias", "ModelAlias", "P5265PrimaryData", "OpenAlias", "AnnotatedAlias", "FunctionAnchor", "FunctionAnchor", "GenericDefaultAnchor",
-		"ReceiverAnchor", "SuspendedAnchor", "ContextualAnchor", "AliasedTypeAnchor", "CrossFileAliasAnchor"]
+		"ReceiverAnchor", "SuspendedAnchor", "ContextualAnchor", "AliasedTypeAnchor", "CrossFileAliasAnchor", "CrossPackageAliasAnchor"]
 	var anchors := ["constructor(value: Int)", "constructor(value: String)",
 		"data class P5265PrimaryData(val text: String)", "constructor(val count: Int)",
 		"data class `when`(val label: String)",
@@ -8582,7 +8584,8 @@ fun inspect() {
 		"constructor(input: p5233.external.AnchorInput? = attachedDefault<",
 		"class ReceiverAnchor(val callback:", "class SuspendedAnchor(val callback:", "class ContextualAnchor(val callback:",
 		"class AliasedTypeAnchor(val input: p5233.external.ConstructorAlias?",
-		"class CrossFileAliasAnchor(val input: CrossFileInput?"]
+		"class CrossFileAliasAnchor(val input: CrossFileInput?",
+		"class CrossPackageAliasAnchor(val input: CrossPackageInput?"]
 	var first_call := source.left(source.find("    val numeric")).count("\n")
 	for index in range(symbols.size()):
 		var row := first_call + index
@@ -8605,7 +8608,7 @@ fun inspect() {
 		" annotated_primary_alias=", results[4], " escaped_primary_alias=", results[4],
 		" nullable_named_function=", results[5], " nullable_function_default=", results[6], " generic_default=", results[7],
 		" receiver_function=", results[8], " suspend_function=", results[9], " context_function=", results[10],
-		" local_typealias=", results[11], " cross_file_typealias=", results[12])
+		" local_typealias=", results[11], " cross_file_typealias=", results[12], " cross_package_typealias=", results[13])
 	return results.size() == symbols.size() and false not in results
 
 func _p5234_gradle_lookup(editor: CodeEdit) -> bool:

@@ -562,54 +562,68 @@ def anchor_declarations(source, package, include_private=True):
     return aliases, classifiers, top_level
 
 
-def package_root_may_be_shadowed(source, package, names):
-    root = package.partition(".")[0]
-    return (root in names or any(path.endswith(".*") for path in IMPORT.findall(source))
-            or any((alias or path.rsplit(".", 1)[-1]) == root for path, alias in ANCHOR_TYPE_IMPORT.findall(source)))
+def package_root_may_be_shadowed(source, qualified, names):
+    root = qualified.partition(".")[0]
+    imports = ANCHOR_TYPE_IMPORT.findall(source)
+    # A wildcard or unreadable import could put a classifier on the package root.
+    return (root in names or len(re.findall(r"\bimport\b", source)) != len(imports)
+            or any((alias or path.rsplit(".", 1)[-1]) == root for path, alias in imports))
 
 
-def sibling_anchor_declarations(archive, entry, archive_prefix, package):
-    """Read bounded sources from the same attachment to prove a qualified alias target."""
+def sibling_anchor_declarations(archive, entry, archive_prefix):
+    """Collect qualified declarations in the same bounded, verified source attachment."""
     declarations = defaultdict(list)
+    unproven_packages = set()
     with zipfile.ZipFile(io.BytesIO(archive)) as sources:
         prefix = archive_prefix + "/" if archive_prefix else ""
         candidates = [member for member in sources.infolist() if member.filename.startswith(prefix)
                       and member.filename != entry and member.filename.endswith(".kt")]
         if (len(candidates) > CONSTRUCTOR_ARCHIVE_MAX_FILES
                 or sum(member.file_size for member in candidates) > CONSTRUCTOR_ARCHIVE_MAX_BYTES):
-            return {}
+            return {}, set()
         if len({member.filename for member in candidates}) != len(candidates):
             raise zipfile.BadZipFile("duplicate Kotlin source in constructor attachment")
         for member in candidates:
             if not safe_relative(member.filename):
-                return {}
+                return {}, set()
             source = sources.read(member).decode("utf-8")
             masked = anchor_source_text(source)
             packages = [QUALIFIED_SEPARATOR.sub(".", path) for path in ANCHOR_PACKAGE.findall(masked)]
-            if packages != [package]:
+            if len(packages) != 1:
                 continue
+            package = packages[0]
             if (STRING_TEMPLATE_EXPRESSION.search(source)
                     or len(re.findall(r"\btypealias\b", masked)) != len(ANCHOR_ALIAS_NAME.findall(masked))):
-                return {}
+                unproven_packages.add(package)
+                continue
             aliases, classifiers, top_level = anchor_declarations(masked, package, include_private=False)
-            if package_root_may_be_shadowed(masked, package, aliases.keys() | classifiers.keys()):
-                return {}
+            names = aliases.keys() | classifiers.keys()
             for full_name, count in top_level.items():
                 declarations[full_name].append(True if count == 1 else None)
             for name, targets in aliases.items():
                 target = targets[0] if len(targets) == 1 and name not in classifiers else None
-                if target and not target.startswith(package + "."):
+                if target and ("." not in target or package_root_may_be_shadowed(masked, target, names)):
                     target = None
                 declarations[f"{package}.{name}"].append(target)
-    if f"{package}.{package.partition('.')[0]}" in declarations:
-        return {}
-    return declarations
+    return declarations, unproven_packages
 
 
-def resolve_sibling_anchor(target, local, siblings):
+def resolve_sibling_anchor(target, package, local, siblings, unproven_packages):
     seen = set()
     for _ in range(8):
-        if target in seen or target in local:
+        if target in seen or package in unproven_packages:
+            return None
+        root = target.partition(".")[0]
+        shadow = f"{package}.{root}"
+        if target in local or shadow in local or shadow in siblings:
+            return None
+        prefix = target.rpartition(".")[0]
+        package = prefix
+        while prefix:
+            if prefix in local or prefix in siblings or prefix.rpartition(".")[0] in unproven_packages:
+                return None
+            prefix = prefix.rpartition(".")[0]
+        if package in unproven_packages:
             return None
         seen.add(target)
         choices = siblings.get(target, [])
@@ -652,18 +666,18 @@ def constructor_anchor_imports(source, read_siblings):
         imports[f"{package}.{name}"].clear()
     siblings = None
     local = set(top_level) | {f"{package}.{name}" for name in aliases}
+    names = aliases.keys() | classifiers.keys()
     for name, target in unambiguous.items():
         visited = {name}
         while "." not in target and target in unambiguous and target not in visited and len(visited) <= 8:
             visited.add(target)
             target = unambiguous[target]
         if top_level.get(target) != 1:
-            if not target.startswith(package + ".") or target in local:
+            if "." not in target or package_root_may_be_shadowed(source, target, names):
                 continue
             if siblings is None:
-                shadowed = package_root_may_be_shadowed(source, package, aliases.keys() | classifiers.keys())
-                siblings = {} if shadowed else read_siblings(package)
-            target = resolve_sibling_anchor(target, local, siblings)
+                siblings, unproven_packages = read_siblings()
+            target = resolve_sibling_anchor(target, package, local, siblings, unproven_packages)
         if target is not None:
             imports[name].add(target)
             imports[f"{package}.{name}"].add(target)
@@ -821,9 +835,9 @@ def binary_source(compiler, pin, record, attachments, property_read=False):
                 or re.search(r"[{=;]", owner[owner_match.end():])):
             return ""
         if constructor_types:
-            def read_siblings(package):
+            def read_siblings():
                 prefix = attachment.archive_prefix if identifier != "stdlib" else ""
-                return sibling_anchor_declarations(archive, entry, prefix, package)
+                return sibling_anchor_declarations(archive, entry, prefix)
 
             try:
                 anchor_types = constructor_anchor_types(declaration, source_text, read_siblings)

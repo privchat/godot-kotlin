@@ -120,6 +120,9 @@ class AliasedTypeAnchor(val input: p5233.external.ConstructorAlias? = null)
 typealias CrossFileInput = p5233.external.SiblingInput
 class CrossFileAliasAnchor(val input: CrossFileInput? = null)
 
+typealias CrossPackageInput = p5233.sibling.CrossPackageTarget
+class CrossPackageAliasAnchor(val input: CrossPackageInput? = null)
+
 class ReceiverAnchor(val callback: p5233.external.AnchorInput.() -> Int = { 0 })
 class SuspendedAnchor(val callback: suspend (p5233.external.AnchorInput) -> Int = { 0 })
 class ContextualAnchor(val callback: context(p5233.external.AnchorInput) () -> Int = { 0 })
@@ -144,14 +147,24 @@ typealias SiblingInput = p5233.external.SiblingAlpha
 class SiblingAlpha
 class SiblingBravo
 """)
+    foreign = declaration.with_name("Foreign.kt")
+    foreign.write_text("""package p5233.sibling
+
+typealias CrossPackageTarget = p5233.sibling.CrossPackageAlpha
+
+class CrossPackageAlpha
+class CrossPackageBravo
+""")
     library = scratch / "external.klib"
     subprocess.run([compiler, "-produce", "library", "-module-name", "p5233_external",
-                    f"-Xklib-relative-path-base={source_root.resolve()}", declaration.resolve(), sibling.resolve(), "-o", library],
+                    f"-Xklib-relative-path-base={source_root.resolve()}",
+                    declaration.resolve(), sibling.resolve(), foreign.resolve(), "-o", library],
                    check=True, env=compiler_env, timeout=30)
     sources = scratch / "external-sources.zip"
     with zipfile.ZipFile(sources, "w") as archive:
         archive.write(declaration, "attached/p5233/External.kt")
         archive.write(sibling, "attached/p5233/Sibling.kt")
+        archive.write(foreign, "attached/p5233/Foreign.kt")
     pair = {
         "id": "external",
         "klib": str(library),
@@ -189,12 +202,12 @@ class SiblingBravo
         answer = output.read_text()
         if "LIB\t" in answer or ("sources" in override) != ("1 p5233Format - 0" in answer):
             raise RuntimeError("third-party source attachment accepted invalid provenance or coordinates")
-    def refuse_source(filename, text, content, name, kind, sibling_text=None):
+    def refuse_source(filename, text, content, name, kind, additional_sources=()):
         archive_path = scratch / filename
         with zipfile.ZipFile(archive_path, "w") as archive:
             archive.writestr("attached/p5233/External.kt", text)
-            if sibling_text is not None:
-                archive.writestr("attached/p5233/Sibling.kt", sibling_text)
+            for path, sibling_text in additional_sources:
+                archive.writestr(path, sibling_text)
         invalid.write_text(json.dumps({"version": 1, "libraries": [pair | {
             "sources": str(archive_path), "sources_sha256": hashlib.sha256(archive_path.read_bytes()).hexdigest(),
         }]}))
@@ -261,7 +274,13 @@ class SiblingBravo
     assert len(wrong_sibling) == len(sibling_text) and wrong_sibling != sibling_text
     refuse_source("wrong-cross-file-constructor-typealias.zip", text,
                   "import p5233.external.CrossFileAliasAnchor\nfun inspect() = CrossFileAliasAnchor()\n",
-                  "CrossFileAliasAnchor", 1, sibling_text=wrong_sibling)
+                  "CrossFileAliasAnchor", 1, [("attached/p5233/Sibling.kt", wrong_sibling)])
+    foreign_text = foreign.read_text()
+    wrong_foreign = foreign_text.replace("= p5233.sibling.CrossPackageAlpha", "= p5233.sibling.CrossPackageBravo")
+    assert len(wrong_foreign) == len(foreign_text) and wrong_foreign != foreign_text
+    refuse_source("wrong-cross-package-constructor-typealias.zip", text,
+                  "import p5233.external.CrossPackageAliasAnchor\nfun inspect() = CrossPackageAliasAnchor()\n",
+                  "CrossPackageAliasAnchor", 1, [("attached/p5233/Foreign.kt", wrong_foreign)])
     for name, shape in (
         ("ReceiverAnchor", "p5233.external.AnchorInput.()"),
         ("SuspendedAnchor", "suspend (p5233.external.AnchorInput)"),
