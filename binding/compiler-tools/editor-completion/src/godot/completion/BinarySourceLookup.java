@@ -40,15 +40,20 @@ import org.jetbrains.kotlin.ir.expressions.IrConstructorCall;
 import org.jetbrains.kotlin.ir.expressions.IrDelegatingConstructorCall;
 import org.jetbrains.kotlin.ir.expressions.IrExpression;
 import org.jetbrains.kotlin.ir.expressions.IrFunctionReference;
+import org.jetbrains.kotlin.ir.expressions.IrPropertyReference;
 import org.jetbrains.kotlin.ir.expressions.IrRichFunctionReference;
+import org.jetbrains.kotlin.ir.expressions.IrRichPropertyReference;
 import org.jetbrains.kotlin.ir.symbols.IrConstructorSymbol;
+import org.jetbrains.kotlin.ir.symbols.IrDeclarationWithAccessorsSymbol;
 import org.jetbrains.kotlin.ir.symbols.IrFunctionSymbol;
+import org.jetbrains.kotlin.ir.symbols.IrPropertySymbol;
+import org.jetbrains.kotlin.ir.symbols.IrSimpleFunctionSymbol;
 import org.jetbrains.kotlin.ir.visitors.IrVisitor;
 import org.jetbrains.kotlin.library.KotlinLibrary;
 import org.jetbrains.kotlin.library.components.KlibIrComponent;
 import org.jetbrains.kotlin.library.metadata.KlibDeserializedContainerSource;
 
-/** Joins a selected call or property access to the callable's serialized Native IR coordinates. */
+/** Joins a selected call, access or callable reference to serialized Native IR coordinates. */
 final class BinarySourceLookup implements IrGenerationExtension {
     private static final String LIBRARIES = System.getenv("GODOT_KOTLIN_COMPLETION_LIBRARY_PATHS");
     private static Selection selected;
@@ -57,12 +62,13 @@ final class BinarySourceLookup implements IrGenerationExtension {
     private enum Kind { FUNCTION, PROPERTY_READ, PROPERTY_WRITE, COMPOUND_WRITE, CONSTRUCTOR }
     private record Selection(String attachment, KotlinLibrary library, String pkg, String name,
                              String sourceName, int start, int end, Kind kind, int delegationStart, int delegationEnd,
-                             int constructorReferenceStart, String constructorTypes) {}
+                             int callableReferenceStart, String parameterTypes) {}
     private record Location(String file, int start, int end, int line, int ownerStart, int setterStart) {}
 
-    private static String constructorTypes(FirConstructorSymbol constructor) {
-        var parameters = constructor.getValueParameterSymbols();
-        if (parameters.isEmpty() || parameters.size() > 16) return "";
+    private static String parameterTypes(FirFunctionSymbol<?> function) {
+        var parameters = function.getValueParameterSymbols();
+        if (parameters.isEmpty()) return " types:0";
+        if (parameters.size() > 16) return "";
         var types = new ArrayList<String>();
         for (var parameter : parameters) {
             if (parameter.isVararg()) return "";
@@ -122,7 +128,7 @@ final class BinarySourceLookup implements IrGenerationExtension {
     }
 
     static void select(FirCallableSymbol<?> callable, int selectorStart, KtSourceElement expression, Access access,
-                       KtSourceElement delegationOwner, boolean constructorReference) {
+                       KtSourceElement delegationOwner, boolean callableReference) {
         if (expression == null || !(callable.getContainerSource() instanceof KlibDeserializedContainerSource source)) return;
         var library = source.getKlib();
         var attachment = attachmentFor(library);
@@ -135,10 +141,10 @@ final class BinarySourceLookup implements IrGenerationExtension {
             case COMPOUND_WRITE -> Kind.COMPOUND_WRITE;
         };
         if (kind == Kind.PROPERTY_READ && selected != null && isWrite(selected.kind()) && selected.start() == selectorStart) return;
-        if (constructorReference && (kind != Kind.CONSTRUCTOR || expression.getStartOffset() >= selectorStart)) return;
+        if (callableReference && (isWrite(kind) || expression.getStartOffset() >= selectorStart)) return;
         var signature = new StringBuilder(attachment).append('|')
                 .append(isWrite(kind) ? Kind.PROPERTY_READ : kind).append('|')
-                .append(constructorReference).append('|')
+                .append(callableReference).append('|')
                 .append(id).append('|').append(callable.getResolvedReceiverType());
         for (var context : callable.getContextParameterSymbols()) {
             signature.append("|context:").append(context.getResolvedReturnType());
@@ -167,8 +173,9 @@ final class BinarySourceLookup implements IrGenerationExtension {
                 sourceName, selectorStart, expression.getEndOffset(), kind,
                 delegationOwner == null ? -1 : delegationOwner.getStartOffset(),
                 delegationOwner == null ? -1 : delegationOwner.getEndOffset(),
-                constructorReference ? expression.getStartOffset() : -1,
-                callable instanceof FirConstructorSymbol constructor ? constructorTypes(constructor) : "");
+                callableReference ? expression.getStartOffset() : -1,
+                (kind == Kind.CONSTRUCTOR || callableReference) && callable instanceof FirFunctionSymbol<?> function
+                        ? parameterTypes(function) : "");
     }
 
     private static boolean isWrite(Kind kind) {
@@ -188,8 +195,8 @@ final class BinarySourceLookup implements IrGenerationExtension {
                 }
 
                 @Override public Unit visitCall(IrCall call, Void unused) {
-                    if (target.kind() != Kind.CONSTRUCTOR && call.getStartOffset() == target.start()
-                            && call.getEndOffset() == target.end()) {
+                    if (target.kind() != Kind.CONSTRUCTOR && target.callableReferenceStart() < 0
+                            && call.getStartOffset() == target.start() && call.getEndOffset() == target.end()) {
                         var function = call.getSymbol().getOwner();
                         IrDeclarationWithName declaration = function;
                         if (target.kind() == Kind.PROPERTY_READ || isWrite(target.kind())) {
@@ -206,7 +213,7 @@ final class BinarySourceLookup implements IrGenerationExtension {
                 }
 
                 @Override public Unit visitConstructorCall(IrConstructorCall call, Void unused) {
-                    if (target.kind() == Kind.CONSTRUCTOR && target.constructorReferenceStart() < 0
+                    if (target.kind() == Kind.CONSTRUCTOR && target.callableReferenceStart() < 0
                             && call.getStartOffset() == target.start() && call.getEndOffset() == target.end()) {
                         record(call.getSymbol().getOwner());
                     }
@@ -229,20 +236,47 @@ final class BinarySourceLookup implements IrGenerationExtension {
 
                 @Override public Unit visitFunctionReference(IrFunctionReference reference, Void unused) {
                     var targetSymbol = reference.getReflectionTarget();
-                    recordConstructorReference(reference, targetSymbol == null ? reference.getSymbol() : targetSymbol);
+                    recordFunctionReference(reference, targetSymbol == null ? reference.getSymbol() : targetSymbol);
                     return super.visitFunctionReference(reference, unused);
                 }
 
                 @Override public Unit visitRichFunctionReference(IrRichFunctionReference reference, Void unused) {
-                    recordConstructorReference(reference, reference.getReflectionTargetSymbol());
+                    recordFunctionReference(reference, reference.getReflectionTargetSymbol());
                     return super.visitRichFunctionReference(reference, unused);
                 }
 
-                private void recordConstructorReference(IrExpression reference, IrFunctionSymbol symbol) {
-                    if (target.kind() == Kind.CONSTRUCTOR && target.constructorReferenceStart() >= 0
-                            && reference.getStartOffset() == target.constructorReferenceStart()
-                            && reference.getEndOffset() == target.end() && symbol instanceof IrConstructorSymbol constructor) {
-                        record(constructor.getOwner());
+                @Override public Unit visitPropertyReference(IrPropertyReference reference, Void unused) {
+                    if (reference.getGetter() != null) recordPropertyReference(reference, reference.getSymbol());
+                    return super.visitPropertyReference(reference, unused);
+                }
+
+                @Override public Unit visitRichPropertyReference(IrRichPropertyReference reference, Void unused) {
+                    recordPropertyReference(reference, reference.getReflectionTargetSymbol());
+                    return super.visitRichPropertyReference(reference, unused);
+                }
+
+                private boolean referenceAtSelectedSpan(IrExpression reference) {
+                    return target.callableReferenceStart() >= 0
+                            && reference.getStartOffset() == target.callableReferenceStart()
+                            && reference.getEndOffset() == target.end();
+                }
+
+                private void recordFunctionReference(IrExpression reference, IrFunctionSymbol symbol) {
+                    if (!referenceAtSelectedSpan(reference) || symbol == null || !symbol.isBound()) return;
+                    if (target.kind() == Kind.CONSTRUCTOR && symbol instanceof IrConstructorSymbol) {
+                        record(symbol.getOwner());
+                    } else if (target.kind() == Kind.FUNCTION && symbol instanceof IrSimpleFunctionSymbol
+                            && symbol.getOwner().getName().asString().equals(target.sourceName())) {
+                        record(symbol.getOwner());
+                    }
+                }
+
+                private void recordPropertyReference(IrExpression reference, IrDeclarationWithAccessorsSymbol symbol) {
+                    if (target.kind() != Kind.PROPERTY_READ || !referenceAtSelectedSpan(reference)
+                            || !(symbol instanceof IrPropertySymbol property) || !property.isBound()) return;
+                    var declaration = property.getOwner();
+                    if (declaration.getGetter() != null && declaration.getName().asString().equals(target.sourceName())) {
+                        record(declaration);
                     }
                 }
 
@@ -278,7 +312,7 @@ final class BinarySourceLookup implements IrGenerationExtension {
             };
             System.out.println("GODOT_K2_BINARY " + target.attachment() + " " + file + " " + sourceName
                     + " " + location.start() + " " + location.end() + " " + location.line() + qualifier
-                    + target.constructorTypes());
+                    + target.parameterTypes());
         }
     }
 
@@ -313,7 +347,8 @@ final class BinarySourceLookup implements IrGenerationExtension {
         }
         var base = switch (target.kind()) {
             case FUNCTION -> declaration.hasIrFunction() ? declaration.getIrFunction().getBase().getBase() : null;
-            case PROPERTY_READ -> declaration.hasIrProperty() ? declaration.getIrProperty().getBase() : null;
+            case PROPERTY_READ -> declaration.hasIrProperty() && (target.callableReferenceStart() < 0
+                    || declaration.getIrProperty().hasGetter()) ? declaration.getIrProperty().getBase() : null;
             case PROPERTY_WRITE -> declaration.hasIrProperty() && declaration.getIrProperty().hasSetter()
                     ? declaration.getIrProperty().getBase() : null;
             case COMPOUND_WRITE -> declaration.hasIrProperty() && declaration.getIrProperty().hasSetter()

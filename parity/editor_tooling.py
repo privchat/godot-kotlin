@@ -30,7 +30,7 @@ def compiler_toolchain(env):
     return compiler, tool_env
 
 
-def attached_library(scratch, env):
+def attached_library(scratch, env, *, check_invalid_sources=True):
     compiler, compiler_env = compiler_toolchain(env)
     source_root = scratch / "external"
     declaration = source_root / "p5233/External.kt"
@@ -180,6 +180,8 @@ class CrossPackageBravo
     }
     manifest = scratch / "attachments.json"
     manifest.write_text(json.dumps({"version": 1, "libraries": [pair]}))
+    if not check_invalid_sources:
+        return manifest
 
     # Test the same executable host with a wrong binary digest, wrong archive digest,
     # and a correctly hashed but coordinate-mismatched archive.
@@ -253,6 +255,17 @@ class CrossPackageBravo
     accented_property_call = property_call.replace("`in` as", "`me\u0301trica` as")
     refuse_source("normalized-property-name.zip", text.replace("String.`me\u0301trica`:", "String.`métrica` :"),
                   accented_property_call, "p5247BinaryAlias", 4)
+    wrong_function_reference = text.replace("`object`(\n        value: String,",
+                                            "`object`(\n        value: Double,")
+    assert len(wrong_function_reference) == len(text) and wrong_function_reference != text
+    refuse_source("wrong-function-reference-parameter.zip", wrong_function_reference,
+                  "import p5233.external.`object` as SourceFunction\n"
+                  "val inspect: (String, String) -> String = String::SourceFunction\n",
+                  "SourceFunction", 1)
+    refuse_source("wrong-property-reference-name.zip",
+                  text.replace("String.p5249BinaryExtension:", "String.x5249BinaryExtension:"),
+                  "import p5233.external.p5249BinaryExtension as SourceProperty\n"
+                  "val inspect = String::SourceProperty\n", "SourceProperty", 4)
     name = "P5248ConstructorModel"
     refuse_source("wrong-constructor-owner.zip", text.replace(f"class {name}", "class X5248ConstructorModel"),
                   f"import p5233.external.{name}\nfun inspect() = {name}(7)\n", name, 1)
@@ -337,7 +350,8 @@ class CrossPackageBravo
           "constructor_owner=true property_mutability=true compound_setter=true direct_setter=true modified_constructor_owner=true "
           "annotated_constructor_owner=true escaped_constructor_owner=true commented_setter=true "
           "escaped_function_name=true escaped_property_name=true bare_keywords=true "
-          "spaced_function_name=true spaced_property_name=true unicode_spelling=true")
+          "spaced_function_name=true spaced_property_name=true unicode_spelling=true "
+          "function_reference_parameter=true property_reference_name=true")
     return manifest
 
 
@@ -550,6 +564,8 @@ def main():
     if args.compiler:
         probes.append(("kcompilercompletion", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
                        "KOTLIN_COMPILER_COMPLETION_RESULT"))
+        probes.append(("kbinaryreferences", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
+                       "KOTLIN_BINARY_REFERENCE_RESULT"))
     if args.compiler or args.analysis_api_dir is not None:
         probes.append(("kparameterlookup", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
                        "KOTLIN_PARAMETER_LOOKUP_RESULT"))
@@ -568,7 +584,7 @@ def main():
         with tempfile.TemporaryDirectory(prefix="godot-kotlin-editor-tooling-") as directory:
             scratch = Path(directory)
             analysis = mode in ANALYSIS_PROBES
-            if analysis or mode in ("kcompletion", "kcompilercompletion", "kparameterlookup"):
+            if analysis or mode in ("kcompletion", "kcompilercompletion", "kparameterlookup", "kbinaryreferences"):
                 app = scratch / "Godot.app"
                 subprocess.run(["cp", "-cR", source_engine.parents[2], app], check=True)
                 engine = app / "Contents/MacOS/Godot"
@@ -577,7 +593,7 @@ def main():
                 shutil.copy2(source_engine, engine)
             (scratch / "_sc_").touch()
             project = scratch / "project"
-            if analysis or mode == "kparameterlookup":
+            if analysis or mode in ("kparameterlookup", "kbinaryreferences"):
                 prepare_analysis_project(project)
             else:
                 subprocess.run(["cp", "-cR", ROOT / "test-project", project], check=True)
@@ -595,9 +611,13 @@ def main():
                 env.update(GODOT_KOTLIN_COMPLETION_HOST=str(ROOT / "binding/compiler-tools/editor-completion/host.py"),
                            GODOT_KOTLIN_COMPLETION_ANALYSIS_API_DIR=str(args.analysis_api_dir.resolve()),
                            GODOT_KOTLIN_COMPLETION_ANALYSIS_API_TRACE="1")
-            elif mode == "kparameterlookup":
+            elif mode in ("kparameterlookup", "kbinaryreferences"):
                 env = {key: value for key, value in env.items() if not key.startswith("GODOT_KOTLIN_COMPLETION_")}
                 env["GODOT_KOTLIN_COMPLETION_HOST"] = str(ROOT / "binding/compiler-tools/editor-completion/host.py")
+                if mode == "kbinaryreferences":
+                    env["GODOT_KOTLIN_COMPLETION_LIBRARY_ATTACHMENTS"] = str(
+                        attached_library(scratch, env, check_invalid_sources=False)
+                    )
             elif mode == "kcompilercompletion":
                 env["GODOT_KOTLIN_COMPLETION_HOST"] = str(ROOT / "binding/compiler-tools/editor-completion/host.py")
                 env["GODOT_KOTLIN_COMPLETION_LIBRARY_ATTACHMENTS"] = str(attached_library(scratch, env))
@@ -693,7 +713,7 @@ val String.p5244ExternalLength get() = length
                 env.pop("GODOT_KOTLIN_COMPLETION_HOST", None)
             # K2 indexes project sources in another process. A headless frame count is not
             # a wall-clock deadline for the compiler and can expire while it is still running.
-            watchdog = [] if analysis or mode in ("kcompilercompletion", "kparameterlookup") else ["--quit-after", "6000"]
+            watchdog = [] if analysis or mode in ("kcompilercompletion", "kparameterlookup", "kbinaryreferences") else ["--quit-after", "6000"]
             focus = env.get("GODOT_KOTLIN_EDITOR_PROBE_FOCUS")
             if mode == "kcompilercompletion" and focus == "compiler_context":
                 marker = "KOTLIN_COMPILER_CONTEXT_RESULT"
@@ -758,7 +778,7 @@ val String.p5244ExternalLength get() = length
                          for result, _, session_marker in outcomes)
         if not passed:
             raise RuntimeError(f"{mode} failed; see {log}")
-        if analysis or mode in ("kcompletion", "kcompilercompletion", "kparameterlookup"):
+        if analysis or mode in ("kcompletion", "kcompilercompletion", "kparameterlookup", "kbinaryreferences"):
             unexpected = [
                 line for line in output.splitlines()
                 if "ERROR:" in line or "Leaked instance" in line or "leaked at exit" in line

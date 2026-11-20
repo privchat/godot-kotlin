@@ -264,7 +264,11 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                             var reference = access.getCalleeReference();
                             var callable = exactLookup(context, reference);
                             if (callable instanceof FirNamedFunctionSymbol || callable instanceof FirPropertySymbol) {
-                                reportMember(context, callable, reference.getName(), callable instanceof FirPropertySymbol ? 4 : 1);
+                                boolean property = callable instanceof FirPropertySymbol;
+                                reportMember(context, callable, reference.getName(), property ? 4 : 1);
+                                BinarySourceLookup.select(callable, reference.getSource().getStartOffset(),
+                                        access.getSource(), property ? BinarySourceLookup.Access.PROPERTY_READ
+                                                : BinarySourceLookup.Access.CALL, null, true);
                             } else if (callable instanceof FirConstructorSymbol) {
                                 // The constructor symbol can be named <init>; CodeEdit needs the exact source token.
                                 var spelling = org.jetbrains.kotlin.KtSourceElementKt.getText(reference.getSource());

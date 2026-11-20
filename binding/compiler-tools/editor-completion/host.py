@@ -753,7 +753,7 @@ def constructor_anchor_types(declaration, source, read_siblings):
 
 
 def binary_source(compiler, pin, record, attachments, property_read=False):
-    identifier, encoded_path, name, start, end, line, qualifier, constructor_types = record
+    identifier, encoded_path, name, start, end, line, qualifier, parameter_types = record
     if name.startswith("~"):
         encoded = name[1:]
         if not BINARY_ENCODED_NAME.fullmatch(encoded):
@@ -841,6 +841,7 @@ def binary_source(compiler, pin, record, attachments, property_read=False):
     suffix = r"(?=\s*(?::|=|\b(?:by|get|set)\b|$))" if property_read else r"\s*\("
     if before.count("\n") + 1 != line:
         return ""
+    parameter_declaration = None
     if qualifier and qualifier != "write" and not explicit_setter:
         owner_start = int(qualifier)
         if not 0 <= owner_start < start:
@@ -854,23 +855,28 @@ def binary_source(compiler, pin, record, attachments, property_read=False):
                 not declaration.startswith("(") or start - owner_start > 16_384
                 or re.search(r"[{=;]", owner[owner_match.end():])):
             return ""
-        if constructor_types:
-            def read_siblings():
-                prefix = attachment.archive_prefix if identifier != "stdlib" else ""
-                return sibling_anchor_declarations(archive, entry, prefix)
+        parameter_declaration = declaration
+    else:
+        header_match = re.match(header + identifier_pattern + suffix, declaration)
+        if header_match is None:
+            return ""
+        if not property_read:
+            parameter_declaration = declaration[header_match.end() - 1:]
+    if parameter_types and parameter_declaration is not None:
+        def read_siblings():
+            prefix = attachment.archive_prefix if identifier != "stdlib" else ""
+            return sibling_anchor_declarations(archive, entry, prefix)
 
-            try:
-                anchor_types = constructor_anchor_types(declaration, source_text, read_siblings)
-            except (OSError, RuntimeError, EOFError, UnicodeError, zipfile.BadZipFile, zlib.error):
-                return ""
-            expected_types = constructor_types.split(";")
-            if anchor_types is not None and (
-                    len(anchor_types) != len(expected_types) or any(
-                        actual is not None and actual != expected
-                        for actual, expected in zip(anchor_types, expected_types))):
-                return ""
-    elif not re.match(header + identifier_pattern + suffix, declaration):
-        return ""
+        try:
+            anchor_types = constructor_anchor_types(parameter_declaration, source_text, read_siblings)
+        except (OSError, RuntimeError, EOFError, UnicodeError, zipfile.BadZipFile, zlib.error):
+            return ""
+        expected_types = [] if parameter_types == "0" else parameter_types.split(";")
+        if anchor_types is not None and (
+                len(anchor_types) != len(expected_types) or any(
+                    actual is not None and actual != expected
+                    for actual, expected in zip(anchor_types, expected_types))):
+            return ""
     if explicit_setter:
         setter_start = int(qualifier.partition(":")[2])
         if not start < setter_start < end:

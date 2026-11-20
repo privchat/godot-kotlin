@@ -32,6 +32,8 @@ func _enter_tree() -> void:
 		call_deferred("_default_kotlin_source_workflow")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kconstructorreference":
 		call_deferred("_constructor_reference_probe")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbinaryreferences":
+		call_deferred("_kotlin_binary_references")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kparameterlookup":
 		call_deferred("_kotlin_parameter_lookup")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kcompilercompletion":
@@ -7374,6 +7376,60 @@ func _analysis_probe_lookup(editor: CodeEdit, source: String, symbol: String, ro
 	editor.text = source
 	editor.symbol_lookup.emit(symbol, row, editor.get_line(row).find(symbol) + 1)
 	return await _until_ms(func(): return editor.get_caret_line() == expected_row, 18000)
+
+func _kotlin_binary_references() -> void:
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var scripts := EditorInterface.get_script_editor()
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "binary reference lookup requires headless Kotlin CodeEdit")
+	if editor != null:
+		var original := editor.text
+		var base := EditorInterface.get_base_control()
+		var cases := [
+			["function_alias", "import p5233.external.`object` as SourceFunction",
+				"val inspect: (String, String) -> String = String::SourceFunction", "SourceFunction",
+				["fun String.", "`object`(", "value: String,"]],
+			["property_alias", "import p5233.external.p5249BinaryExtension as SourceProperty",
+				"val inspect = String::SourceProperty", "SourceProperty", ["var String.p5249BinaryExtension: Int"]],
+			["ambiguous", "import p5233.external.`object` as SourceFunction",
+				"val inspect = String::SourceFunction", "SourceFunction", []],
+		]
+		for item in cases:
+			var name: String = item[3]
+			var body := "package test.project\n%s\n%s\n" % [item[1], item[2]]
+			var expected: Array = item[4]
+			editor.text = body
+			editor.symbol_lookup.emit(name, 2, editor.get_line(2).find(name) + 1)
+			var opened := await _until_ms(func():
+				var popup := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
+				return popup != null and popup.visible
+			, 21000)
+			var selected := false
+			if opened:
+				var popup := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
+				var code := popup.get_node_or_null("KotlinSourceCode") as CodeEdit
+				if not expected.is_empty() and code != null and not code.editable \
+						and popup.title == "library/external/attached/p5233/External.kt":
+					selected = true
+					for index in range(expected.size()):
+						selected = selected and code.get_line(code.get_caret_line() + index).strip_edges() == expected[index]
+				popup.hide()
+			var passed := opened == (not expected.is_empty()) and selected == opened and editor.text == body
+			print("KOTLIN_BINARY_REFERENCE case=", item[0], " passed=", passed, " opened=", opened)
+			_check(passed, "unexpected KLIB source target for " + item[0])
+		editor.text = original
+		editor.tag_saved_version()
+		_check(scripts.close_file(path) == OK, "failed to close the binary reference lookup tab")
+		_check(FileAccess.get_file_as_string(path) == disk, "binary reference lookup touched the source file")
+		await _frames(3)
+	print("KOTLIN_BINARY_REFERENCE_RESULT failures=", failures)
+	get_tree().quit(failures)
 
 func _kotlin_parameter_lookup() -> void:
 	await _frames(15)
