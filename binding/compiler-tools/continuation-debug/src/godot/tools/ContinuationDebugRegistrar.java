@@ -395,7 +395,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 IrUtilsKt.isSuspend(lambda.getFunction().getSymbol())) return null;
             var block = parameters.get(parameters.size() - 1);
             if (block.getKind() != IrParameterKind.Regular || block.isNoinline() || block.isCrossinline() ||
-                !(knownScopeFunction(callee) || invokesScriptBlockOnce(call, block))) return null;
+                !(knownScopeFunction(callee) || invokesScriptBlockOnce(call, block, new HashSet<>()))) return null;
             var start = site(lambda.getStartOffset());
             if (start == null) return null;
             var tail = lines.get(start.line()).substring(entry.getColumnNumber(start.offset()));
@@ -418,21 +418,28 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             };
         }
 
-        private boolean invokesScriptBlockOnce(IrCall call, IrValueParameter block) {
+        private boolean invokesScriptBlockOnce(IrCall call, IrValueParameter block,
+                                               Set<IrSimpleFunctionSymbol> activeHelpers) {
             var callee = call.getSymbol().getOwner();
             var file = IrUtilsKt.getFileOrNull(callee);
             if (file == null || !scriptFiles.contains(file)) return false;
             int offset = callee.getStartOffset();
-            if (offset < 0 || offset >= file.getFileEntry().getMaxOffset()) return false;
-            // Prove exactly one final direct invoke along each path.
-            if (callee.getBody() instanceof IrExpressionBody expression)
-                return invokesBlockOnEveryPath(expression.getExpression(), call, block, Set.of());
-            return callee.getBody() instanceof IrBlockBody body &&
-                invokesBlockAfterForwarding(body.getStatements(), call, block, Set.of(), true);
+            if (offset < 0 || offset >= file.getFileEntry().getMaxOffset() ||
+                !activeHelpers.add(callee.getSymbol())) return false;
+            try {
+                // Each path must end in one direct invoke or one proven script helper.
+                if (callee.getBody() instanceof IrExpressionBody expression)
+                    return invokesBlockOnEveryPath(expression.getExpression(), call, block, Set.of(), activeHelpers);
+                return callee.getBody() instanceof IrBlockBody body &&
+                    invokesBlockAfterForwarding(body.getStatements(), call, block, Set.of(), activeHelpers, true);
+            } finally {
+                activeHelpers.remove(callee.getSymbol());
+            }
         }
 
         private boolean invokesBlockAfterForwarding(List<IrStatement> statements, IrCall call, IrValueParameter block,
-                                                     Set<IrValueSymbol> enclosing, boolean requireReturn) {
+                                                     Set<IrValueSymbol> enclosing,
+                                                     Set<IrSimpleFunctionSymbol> activeHelpers, boolean requireReturn) {
             if (statements.isEmpty()) return false;
             var callee = call.getSymbol().getOwner();
             var forwarded = new HashSet<>(enclosing);
@@ -448,9 +455,9 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var terminal = statements.get(last);
             if (terminal instanceof IrReturn returned)
                 return returned.getReturnTargetSymbol() == callee.getSymbol() &&
-                    invokesBlockOnEveryPath(returned.getValue(), call, block, forwarded);
+                    invokesBlockOnEveryPath(returned.getValue(), call, block, forwarded, activeHelpers);
             return !requireReturn && terminal instanceof IrExpression result &&
-                invokesBlockOnEveryPath(result, call, block, forwarded);
+                invokesBlockOnEveryPath(result, call, block, forwarded, activeHelpers);
         }
 
         private boolean isGeneratedStatementHook(IrStatement statement, IrSimpleFunction callee,
@@ -512,23 +519,25 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         }
 
         private boolean invokesBlockOnEveryPath(IrExpression result, IrCall call, IrValueParameter block,
-                                                Set<IrValueSymbol> forwarded) {
+                                                Set<IrValueSymbol> forwarded, Set<IrSimpleFunctionSymbol> activeHelpers) {
             var callee = call.getSymbol().getOwner();
             if (result instanceof IrBlock lowered) {
                 var statements = lowered.getStatements();
                 if (lowered.getOrigin() != IrStatementOrigin.Companion.getWHEN())
-                    return invokesBlockAfterForwarding(statements, call, block, forwarded, false);
+                    return invokesBlockAfterForwarding(statements, call, block, forwarded, activeHelpers, false);
                 if (statements.size() != 2 || !(statements.get(0) instanceof IrVariable subject) ||
                     subject.isVar() || !isPureWhenSubject(subject, call, forwarded) ||
                     !(statements.get(1) instanceof IrWhen conditional) ||
                     conditional.getOrigin() != IrStatementOrigin.Companion.getWHEN()) return false;
-                return invokesBlockInBranches(conditional, call, block, subject, forwarded);
+                return invokesBlockInBranches(conditional, call, block, subject, forwarded, activeHelpers);
             }
-            if (!(result instanceof IrWhen conditional)) return isDirectBlockInvoke(result, callee, block, forwarded);
+            if (!(result instanceof IrWhen conditional))
+                return result instanceof IrCall invoke && (isDirectBlockInvoke(invoke, callee, block, forwarded) ||
+                    invokesDelegatedBlockOnce(invoke, callee, block, forwarded, activeHelpers));
             var origin = conditional.getOrigin();
             if (origin != IrStatementOrigin.Companion.getIF() && origin != IrStatementOrigin.Companion.getWHEN())
                 return false;
-            return invokesBlockInBranches(conditional, call, block, null, forwarded);
+            return invokesBlockInBranches(conditional, call, block, null, forwarded, activeHelpers);
         }
 
         private boolean isPureWhenSubject(IrVariable subject, IrCall call, Set<IrValueSymbol> forwarded) {
@@ -571,7 +580,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         }
 
         private boolean invokesBlockInBranches(IrWhen conditional, IrCall call, IrValueParameter block,
-                                               IrVariable subject, Set<IrValueSymbol> forwarded) {
+                                               IrVariable subject, Set<IrValueSymbol> forwarded,
+                                               Set<IrSimpleFunctionSymbol> activeHelpers) {
             var branches = conditional.getBranches();
             var parameters = call.getSymbol().getOwner().getParameters();
             if (branches.isEmpty() || !(branches.get(branches.size() - 1) instanceof IrElseBranch)) return false;
@@ -583,7 +593,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     if (subject == null ? !isBooleanGuard(guard, parameters, call, forwarded::contains)
                                         : !isSubjectCase(guard, subject, call)) return false;
                 }
-                if (!invokesBlockOnEveryPath(branch.getResult(), call, block, forwarded)) return false;
+                if (!invokesBlockOnEveryPath(branch.getResult(), call, block, forwarded, activeHelpers)) return false;
             }
             return true;
         }
@@ -1154,9 +1164,34 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 type.equals(IrTypesKt.makeNullable(types.getCharType()));
         }
 
-        private static boolean isDirectBlockInvoke(IrExpression result, IrSimpleFunction callee, IrValueParameter block,
+        private boolean invokesDelegatedBlockOnce(IrCall invoke, IrSimpleFunction owner, IrValueParameter block,
+                                                   Set<IrValueSymbol> forwarded,
+                                                   Set<IrSimpleFunctionSymbol> activeHelpers) {
+            var target = invoke.getSymbol().getOwner();
+            var args = invoke.getArguments();
+            var parameters = target.getParameters();
+            if (!target.isInline() || target.isSuspend() || invoke.getSuperQualifierSymbol() != null ||
+                args.isEmpty() || args.size() != parameters.size()) return false;
+            int last = args.size() - 1;
+            var delegate = parameters.get(last);
+            if (delegate.getKind() != IrParameterKind.Regular || delegate.isCrossinline() || delegate.isNoinline() ||
+                !(args.get(last) instanceof IrGetValue callback) || callback.getSymbol() != block.getSymbol())
+                return false;
+
+            // Forward exactly this callback. Other arguments must be reads, so
+            // a delegate call cannot add evaluation or expose the block elsewhere.
+            var allowedParameters = owner.getParameters();
+            for (int index = 0; index < last; index++) {
+                if (!(args.get(index) instanceof IrGetValue read) || read.getSymbol() == block.getSymbol() ||
+                    !(allowedParameters.contains(read.getSymbol().getOwner()) || forwarded.contains(read.getSymbol())))
+                    return false;
+            }
+            return invokesScriptBlockOnce(invoke, delegate, activeHelpers);
+        }
+
+        private static boolean isDirectBlockInvoke(IrCall invoke, IrSimpleFunction callee, IrValueParameter block,
                                                    Set<IrValueSymbol> forwarded) {
-            if (!(result instanceof IrCall invoke) || !(invoke.getDispatchReceiver() instanceof IrGetValue receiver) ||
+            if (!(invoke.getDispatchReceiver() instanceof IrGetValue receiver) ||
                 receiver.getSymbol() != block.getSymbol()) return false;
             var arguments = invoke.getArguments();
             var name = IrUtilsKt.getFqNameWhenAvailable(invoke.getSymbol());

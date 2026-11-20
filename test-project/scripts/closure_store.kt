@@ -81,7 +81,18 @@ internal inline fun continuationModuleInvoke(value: Long, body: (Long) -> Long):
     return body(alias)
 }
 
-internal inline fun continuationModuleTransformed(value: Long, body: (Long) -> Long): Long = body(value) + 1L
+internal inline fun continuationModuleBridge(value: Long, body: (Long) -> Long): Long =
+    continuationModuleInvoke(value, body)
+
+internal inline fun continuationModuleTransformed(value: Long, noinline before: () -> Unit,
+                                                  body: (Long) -> Long): Long =
+    continuationModuleEffect(value, before, body)
+
+private inline fun continuationModuleEffect(value: Long, noinline before: () -> Unit,
+                                            body: (Long) -> Long): Long {
+    before()
+    return body(value)
+}
 
 internal inline fun continuationModuleBranch(flag: Boolean, yes: Long, no: Long, body: (Long) -> Long): Long {
     val choose = flag
@@ -100,7 +111,7 @@ internal inline fun continuationModuleNested(first: Boolean, second: Boolean, ye
         second -> other
         else -> no
     }
-    return body(selected)
+    return continuationModuleBridge(selected, body)
 }
 
 internal inline fun continuationModuleComputed(first: Boolean, second: Boolean, third: Boolean, yes: Long,

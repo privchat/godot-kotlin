@@ -7575,7 +7575,7 @@ def verify_debugger_break(log_name="debugger-break"):
                                             "continuationCrossFileFallbackScalar(total + value),"))
     verify_continuation_locals(
         "cross-file-locals", "kotlin_continuation_cross_file_locals", cross_file_sites,
-        ["n: 3\ntally: 9\ntotal: 11\nlocal: 11", "n: 3\ntotal: 3\ntally: 9\nfresh: 42\nvalue: 13"],
+        ["n: 3\ntally: 9\ntotal: 11\nlocal: 11", "n: 3\ntotal: 3\ntally: 9\nfresh: 42\norder: start:before\nvalue: 13"],
         "BREAK_CONTINUATION_CROSS_FILE_LOCALS 98")
 
     branch_inline_site = next(i + 1 for i, line in enumerate(source)

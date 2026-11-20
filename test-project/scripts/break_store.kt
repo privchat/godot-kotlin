@@ -848,7 +848,8 @@ class BreakStore : GodotScript() {
         return letResult + alsoResult + applied.sum() + withResult + subtotal + it
     }
 
-    private inline fun continuationDirectInvoke(value: Long, body: (Long) -> Long): Long = body(value)
+    private inline fun continuationDirectInvoke(value: Long, body: (Long) -> Long): Long =
+        continuationModuleBridge(value, body)
     private inline fun continuationCrossInvoke(value: Long, crossinline body: (Long) -> Long): Long = body(value)
     private fun continuationDirectInlineScalar(value: Long): Long = value
     private fun continuationCrossInlineScalar(value: Long): Long = value
@@ -888,14 +889,15 @@ class BreakStore : GodotScript() {
             ).sum()
             result
         }
-        val fallback = continuationModuleTransformed(13L) { value ->
+        var order = "start"
+        val fallback = 1L + continuationModuleTransformed(13L, { order += ":before" }) { value ->
             val result = listOf(
-                run { total += 7L; value },
+                run { order += ":body"; total += 7L; value },
                 continuationCrossFileFallbackScalar(total + value),
             ).sum()
             result
         }
-        return fresh + fallback + total + tally
+        return if (order == "start:before:body") fresh + fallback + total + tally else -1L
     }
 
     private fun continuationBranchInlineScalar(value: Long): Long = value
