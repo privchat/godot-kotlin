@@ -341,7 +341,8 @@ def check_prealigned_gitlink_checkout(engine, scratch, extension, *, embedded_on
         elif hazard == "alternates":
             (admin / "objects/info/alternates").write_text(str(source / ".git/objects") + "\n")
         elif hazard == "admin-alias":
-            alias = child.with_name("embedded-admin")
+            # The alias is a repository layout fixture, not an editor resource.
+            alias = child.with_name(".embedded-admin")
             marker_file.rename(alias)
             marker_file.symlink_to(alias, target_is_directory=True)
         elif hazard == "competing-admin":
