@@ -757,7 +757,9 @@ internal inline fun continuationModuleUnprovenMaskedDivisor(enabled: Boolean, va
 internal inline fun continuationModuleGuardedIntDivision(value: Int, bits: Int, minimum: Int,
                                                          hit: Long, miss: Long, block: (Long) -> Long): Long =
     when (value / (if (0 != bits) bits else 1)) {
-        minimum, 24, 12, -12 -> block(hit)
+        minimum, 24, 12, -12 ->
+            if (bits == 0 || (value / bits == minimum || value / bits == 24 ||
+                    value / bits == 12 || value / bits == -12)) block(hit) else block(miss)
         else -> block(miss)
     }
 
@@ -767,7 +769,10 @@ internal inline fun continuationModuleGuardedLongRemainder(value: Long, bits: Lo
             bits == 0L -> value % 3L
             bits == minimum -> value % -1L
             else -> value % -bits
-        }) == 1L) block(hit) else block(miss)
+        }) == 1L &&
+        ((bits == 0L && value % 3L == 1L) || (!(bits == 0L || value % -bits != 1L) && bits != minimum)))
+        block(hit)
+    else block(miss)
 
 internal inline fun continuationModuleOpaqueGuardedDivisor(enabled: Boolean, value: Long, bits: Int,
                                                            hit: Long, miss: Long, fallback: () -> Int,
@@ -776,7 +781,7 @@ internal inline fun continuationModuleOpaqueGuardedDivisor(enabled: Boolean, val
 
 internal inline fun continuationModuleUnprovenGuardedDivisor(enabled: Boolean, value: Long, bits: Int,
                                                             hit: Long, miss: Long, block: (Long) -> Long): Long =
-    if (enabled && value % (if (bits != 0) bits else 0) == 0L) block(hit) else block(miss)
+    if (enabled && (bits != 0).and(value % bits == 0L)) block(hit) else block(miss)
 
 internal inline fun continuationModuleCompoundIntDivision(enabled: Boolean, value: Int, bits: Int,
                                                           hit: Long, miss: Long, block: (Long) -> Long): Long =
@@ -787,7 +792,9 @@ internal inline fun continuationModuleCompoundIntDivision(enabled: Boolean, valu
 
 internal inline fun continuationModuleCompoundLongRemainder(value: Long, bits: Int, reserve: Int,
                                                             hit: Long, miss: Long, block: (Long) -> Long): Long =
-    if ((if ((bits == 0).or(reserve == 0)) value % 3 else value % -bits) == 1L) block(hit) else block(miss)
+    if ((if ((bits == 0).or(reserve == 0)) value % 3 else value % -bits) == 1L &&
+        (((bits == 0).or(reserve == 0) && value % 3 == 1L) ||
+            (bits != 0 && reserve != 0 && value % -bits == 1L))) block(hit) else block(miss)
 
 internal inline fun continuationModuleOpaqueCompoundDivisor(enabled: Boolean, value: Long, bits: Int,
                                                             hit: Long, miss: Long, select: () -> Boolean,

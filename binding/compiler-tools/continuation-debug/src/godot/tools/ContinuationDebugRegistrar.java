@@ -729,7 +729,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 for (var branch : branches) {
                     var resultFacts = new HashSet<>(fallthrough);
                     if (!(branch instanceof IrElseBranch)) {
-                        if (!isParameterBooleanGuard(branch.getCondition(), parameters)) return false;
+                        if (!isParameterBooleanGuard(branch.getCondition(), parameters, fallthrough)) return false;
                         collectNonzeroOn(branch.getCondition(), true, resultFacts);
                         collectNonzeroOn(branch.getCondition(), false, fallthrough);
                     }
@@ -909,7 +909,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         }
 
         private void collectNonzeroOn(IrExpression condition, boolean taken, Set<IrValueSymbol> facts) {
-            if (condition instanceof IrWhen choice && isShortCircuitGuard(choice, operand -> operand != null)) {
+            if (condition instanceof IrWhen choice && shortCircuitOperand(choice) != null) {
                 // A true AND or a false OR proves both operands had the same outcome.
                 boolean and = choice.getOrigin() == IrStatementOrigin.Companion.getANDAND();
                 if (taken == and) {
@@ -1012,8 +1012,9 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             return operand;
         }
 
-        private boolean isParameterBooleanGuard(IrExpression guard, List<IrValueParameter> parameters) {
-            return isBooleanGuard(guard, parameters, null, symbol -> false);
+        private boolean isParameterBooleanGuard(IrExpression guard, List<IrValueParameter> parameters,
+                                                  Set<IrValueSymbol> nonzero) {
+            return isBooleanGuard(guard, parameters, null, symbol -> false, nonzero);
         }
 
         private boolean isPureBooleanGuard(IrExpression guard, IrCall enclosingCall) {
@@ -1023,6 +1024,11 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
 
         private boolean isBooleanGuard(IrExpression guard, List<IrValueParameter> parameters, IrCall enclosingCall,
                                        Predicate<IrValueSymbol> provenSubjects) {
+            return isBooleanGuard(guard, parameters, enclosingCall, provenSubjects, Set.of());
+        }
+
+        private boolean isBooleanGuard(IrExpression guard, List<IrValueParameter> parameters, IrCall enclosingCall,
+                                       Predicate<IrValueSymbol> provenSubjects, Set<IrValueSymbol> nonzero) {
             var booleanType = context.getIrBuiltIns().getBooleanType();
             if (!guard.getType().equals(booleanType)) return false;
             if (guard instanceof IrGetValue read)
@@ -1034,9 +1040,19 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             }
 
             Predicate<IrExpression> acceptsOperand =
-                operand -> isBooleanGuard(operand, parameters, enclosingCall, provenSubjects);
-            if (guard instanceof IrCall call) return isPrimitiveBooleanCall(call, parameters, acceptsOperand);
-            if (guard instanceof IrWhen choice) return isPureBooleanChoice(choice, acceptsOperand);
+                operand -> isBooleanGuard(operand, parameters, enclosingCall, provenSubjects, nonzero);
+            if (guard instanceof IrCall call) return isPrimitiveBooleanCall(call, parameters, acceptsOperand, nonzero);
+            if (guard instanceof IrWhen choice) {
+                var evaluated = shortCircuitOperand(choice);
+                if (evaluated == null) return isPureChoice(choice, acceptsOperand, acceptsOperand);
+                var first = choice.getBranches().get(0).getCondition();
+                if (!acceptsOperand.test(first)) return false;
+                // Only the evaluated edge of a short-circuit expression may
+                // use facts from the first operand. Eager Boolean calls do not.
+                var evaluatedFacts = new HashSet<>(nonzero);
+                collectNonzeroOn(first, choice.getOrigin() == IrStatementOrigin.Companion.getANDAND(), evaluatedFacts);
+                return isBooleanGuard(evaluated, parameters, enclosingCall, provenSubjects, evaluatedFacts);
+            }
             if (!(guard instanceof IrBlock lowered) || lowered.getOrigin() != IrStatementOrigin.Companion.getWHEN())
                 return false;
 
@@ -1049,12 +1065,14 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 !(statements.get(1) instanceof IrWhen choice) || choice.getOrigin() != IrStatementOrigin.Companion.getWHEN())
                 return false;
 
-            return isPureBooleanChoice(choice, operand -> isBooleanGuard(operand, parameters, enclosingCall,
-                symbol -> symbol == subject.getSymbol() || provenSubjects.test(symbol)));
+            Predicate<IrExpression> acceptsSubjectOperand = operand -> isBooleanGuard(
+                operand, parameters, enclosingCall,
+                symbol -> symbol == subject.getSymbol() || provenSubjects.test(symbol), nonzero);
+            return isPureChoice(choice, acceptsSubjectOperand, acceptsSubjectOperand);
         }
 
         private boolean isPrimitiveBooleanCall(IrCall call, List<IrValueParameter> parameters,
-                                                Predicate<IrExpression> acceptsOperand) {
+                                                Predicate<IrExpression> acceptsOperand, Set<IrValueSymbol> nonzero) {
             var receiver = call.getDispatchReceiver();
             if (receiver != null) {
                 if (isNamedCall(call, "kotlin.Boolean.not", 1)) return acceptsOperand.test(receiver);
@@ -1066,14 +1084,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     return right != null && acceptsOperand.test(receiver) && acceptsOperand.test(right);
                 }
             }
-            return isPrimitiveComparisonGuard(call, parameters, acceptsOperand);
-        }
-
-        private static boolean isPureBooleanChoice(IrWhen choice, Predicate<IrExpression> acceptsOperand) {
-            var origin = choice.getOrigin();
-            if (origin == IrStatementOrigin.Companion.getANDAND() ||
-                origin == IrStatementOrigin.Companion.getOROR()) return isShortCircuitGuard(choice, acceptsOperand);
-            return isPureChoice(choice, acceptsOperand, acceptsOperand);
+            return isPrimitiveComparisonGuard(call, parameters, acceptsOperand, nonzero);
         }
 
         private static boolean isPureChoice(IrWhen choice, Predicate<IrExpression> acceptsGuard,
@@ -1092,21 +1103,19 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 acceptsResult.test(branch.getResult()));
         }
 
-        private static boolean isShortCircuitGuard(IrWhen shortCircuit, Predicate<IrExpression> acceptsOperand) {
-            var origin = shortCircuit.getOrigin();
+        private static IrExpression shortCircuitOperand(IrWhen choice) {
+            var origin = choice.getOrigin();
             boolean and = origin == IrStatementOrigin.Companion.getANDAND();
-            if (!and && origin != IrStatementOrigin.Companion.getOROR()) return false;
-            var branches = shortCircuit.getBranches();
-            if (branches.size() != 2 || !(branches.get(1) instanceof IrElseBranch) ||
-                !acceptsOperand.test(branches.get(0).getCondition())) return false;
+            if (!and && origin != IrStatementOrigin.Companion.getOROR()) return null;
+            var branches = choice.getBranches();
+            if (branches.size() != 2 || !(branches.get(1) instanceof IrElseBranch)) return null;
             var skipped = branches.get(and ? 1 : 0).getResult();
-            var evaluated = branches.get(and ? 0 : 1).getResult();
-            return skipped instanceof IrConst constant && Boolean.valueOf(!and).equals(constant.getValue()) &&
-                acceptsOperand.test(evaluated);
+            return skipped instanceof IrConst constant && Boolean.valueOf(!and).equals(constant.getValue())
+                ? branches.get(and ? 0 : 1).getResult() : null;
         }
 
         private boolean isPrimitiveComparisonGuard(IrCall call, List<IrValueParameter> parameters,
-                                                   Predicate<IrExpression> acceptsBooleanOperand) {
+                                                   Predicate<IrExpression> acceptsBooleanOperand, Set<IrValueSymbol> nonzero) {
             var arguments = call.getArguments();
             if (call.getSuperQualifierSymbol() != null || arguments.size() != 2) return false;
             var types = context.getIrBuiltIns();
@@ -1143,9 +1152,10 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 isNamedCall(comparison, "kotlin.Char.compareTo", 2) &&
                 right instanceof IrConst zero && Integer.valueOf(0).equals(zero.getValue())) {
                 return comparison.getArguments().stream()
-                    .allMatch(operand -> isRangeEndpoint(operand, types.getCharType(), "kotlin.Char", parameters));
+                    .allMatch(operand -> isRangeEndpoint(operand, types.getCharType(), "kotlin.Char", parameters, nonzero));
             }
-            return isRangeEndpoint(left, type, owner, parameters) && isRangeEndpoint(right, type, owner, parameters);
+            return isRangeEndpoint(left, type, owner, parameters, nonzero) &&
+                isRangeEndpoint(right, type, owner, parameters, nonzero);
         }
 
         private boolean isPrimitiveNullCheck(IrExpression value, IrExpression nullOperand,
