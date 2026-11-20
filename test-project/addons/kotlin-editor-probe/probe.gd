@@ -40,6 +40,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_binary_alias_refusal")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbareexpressioncompletion":
 		call_deferred("_kotlin_bare_expression_completion")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kindexedcompletionrefresh":
+		call_deferred("_kotlin_indexed_completion_refresh")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "ktypeannotationlookup":
 		call_deferred("_kotlin_type_annotation_lookup")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kparameterlookup":
@@ -7840,6 +7842,66 @@ fun inspect(): Int {
 		_check(FileAccess.get_file_as_string(path) == disk, "bare completion touched the source file")
 		await _frames(3)
 	print("KOTLIN_BARE_EXPRESSION_COMPLETION_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+func _kotlin_indexed_completion_refresh() -> void:
+	EditorInterface.get_editor_settings().set_setting("text_editor/appearance/minimap/show_minimap", false)
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var scripts := EditorInterface.get_script_editor()
+	var active_path := "res://scripts/debug_store.kt"
+	var active_disk := FileAccess.get_file_as_string(active_path)
+	EditorInterface.edit_script(load(active_path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "indexed completion refresh needs headless CodeEdit")
+	if editor != null:
+		var original := editor.text
+		var indexed_path := "res://scripts/BareImportedValues.kt"
+		var indexed_source := FileAccess.get_file_as_string(indexed_path)
+		var active_source := """package test.project
+import sdk.editor.values.importedChoice as sharedText
+import sdk.editor.values.wrongValue as sharedNumber
+fun inspect(): String = shared
+"""
+		var initial := await _await_compiler_options(editor, active_source, 3, "shared", ["sharedText"])
+		var row := editor.get_caret_line()
+		var column := editor.get_caret_column()
+		var revised := indexed_source.replace("importedChoice: String = \"yes\"", "importedChoice: Int = 5")
+		revised = revised.replace("wrongValue: Int = 4", "wrongValue: String = \"new\"")
+		var file := FileAccess.open(indexed_path, FileAccess.WRITE)
+		_check(file != null and revised != indexed_source, "indexed completion fixture could not be rewritten")
+		if file != null:
+			file.store_string(revised)
+			file.close()
+			editor.cancel_code_completion()
+			editor.request_code_completion(true)
+			var stale := editor.get_code_completion_options().any(func(option: Dictionary) -> bool:
+				return option.get("insert_text", "") == "sharedText"
+			)
+			var refreshed := await _until_ms(func():
+				var options := editor.get_code_completion_options()
+				return options.size() == 1 and options[0].get("insert_text", "") == "sharedNumber"
+			, 18000)
+			var buffer_same := (editor.text == active_source and editor.get_caret_line() == row
+				and editor.get_caret_column() == column and FileAccess.get_file_as_string(active_path) == active_disk)
+			file = FileAccess.open(indexed_path, FileAccess.WRITE)
+			var restored := file != null
+			if restored:
+				file.store_string(indexed_source)
+				file.close()
+				restored = FileAccess.get_file_as_string(indexed_path) == indexed_source
+			_check(initial and not stale and refreshed and buffer_same and restored,
+				"cached indexed completion did not refresh after the indexed source changed")
+			print("KOTLIN_INDEXED_COMPLETION_REFRESH initial=", initial, " stale_offered=", stale, " refreshed=", refreshed,
+				" active_buffer_unchanged=", buffer_same, " indexed_fixture_restored=", restored)
+		editor.cancel_code_completion()
+		editor.text = original
+		editor.tag_saved_version()
+		_check(scripts.close_file(active_path) == OK, "failed to close indexed completion refresh tab")
+		await _frames(3)
+	print("KOTLIN_INDEXED_COMPLETION_REFRESH_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 func _kotlin_type_annotation_lookup() -> void:

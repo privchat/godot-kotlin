@@ -56,6 +56,11 @@ internal data class CompilerReceiver(
 ) {
     fun usable(target: CompletionTarget): Boolean = !nullable || target.safeCall
 
+    fun indexedMembersAreCurrent(): Boolean = members.asSequence()
+        .filter { it.indexedDigest != null }
+        .distinctBy { it.location?.path }
+        .all { it.currentLocation() != null }
+
     fun memberTable(target: CompletionTarget): ScriptClass? =
         if (!usable(target) || sourceClass) null else generatedScriptPaths.values.singleOrNull { it.qualifiedName == className }
 
@@ -137,7 +142,11 @@ internal object CompilerCompletion {
         result?.takeIf { it.request.covers(request) && Time.getTicksMsec() - it.indexedAt < 5_000 }
             ?.let { cached ->
                 // Indexed jumps can reuse an accepted result only during the immediate signal replay.
-                if (cached.receiver?.requiresVerification != true || replaying == request) {
+                // For completion, another file may change without modifying the active editor request.
+                val receiver = cached.receiver
+                if ((receiver?.requiresVerification != true || replaying == request) &&
+                    (request.lookup != null || receiver?.indexedMembersAreCurrent() != false)
+                ) {
                     val member = cached.receiver?.members?.singleOrNull()
                     if (clicked && member != null) previewSource(member)
                     if (hover && member != null) {

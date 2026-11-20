@@ -846,6 +846,12 @@ val String.p5244ExternalLength get() = length
                                         GODOT_KOTLIN_ALIAS_PROOF_CASE=case,
                                         GODOT_KOTLIN_COMPLETION_LIBRARY_ATTACHMENTS=str(unproven_manifest))
                     sessions.append((engine, unproven_project, unproven_env, "KOTLIN_BINARY_ALIAS_REFUSAL_RESULT"))
+            if mode == "kbareexpressioncompletion":
+                refresh_project = scratch / "indexed-completion-refresh"
+                prepare_analysis_project(refresh_project)
+                prepare_bare_expression_imports(refresh_project)
+                refresh_env = dict(env, GODOT_KOTLIN_EDITOR_PROBE="kindexedcompletionrefresh")
+                sessions.append((engine, refresh_project, refresh_env, "KOTLIN_INDEXED_COMPLETION_REFRESH_RESULT"))
             if mode == "kcompilercompletion" and not focus:
                 # These two groups edit different buffers. Separate projects and portable editors
                 # keep their build fixtures, editor state and diagnostics independent.
