@@ -7701,6 +7701,12 @@ func _kotlin_binary_references() -> void:
 			["local_alias_with_sibling_witness", "import p5233.external.CrossPackageAliasAnchor",
 				"val inspect = CrossPackageAliasAnchor()", "CrossPackageAliasAnchor",
 				["class CrossPackageAliasAnchor(val input: CrossPackageInput? = null)"]],
+			["closed_list_alias", "import p5233.external.ClosedListAliasAnchor",
+				"val inspect = ClosedListAliasAnchor()", "ClosedListAliasAnchor",
+				["class ClosedListAliasAnchor(val objects: ClosedListInput = emptyList())"]],
+			["closed_callback_alias", "import p5233.external.ClosedCallbackAliasAnchor",
+				"val inspect = ClosedCallbackAliasAnchor { it.size }", "ClosedCallbackAliasAnchor",
+				["class ClosedCallbackAliasAnchor(val render: ClosedCallbackInput = { it.size })"]],
 			["nullable_alias_chain", "import p5233.external.NullableAliasAnchor",
 				"val inspect = NullableAliasAnchor()", "NullableAliasAnchor",
 				["class NullableAliasAnchor(val input: NullableOwnerInput? = null)"]],
@@ -7853,6 +7859,16 @@ func _kotlin_binary_alias_refusal() -> void:
 			_check(control and refused, "accepted a source coordinate without a known alias type witness")
 			print("KOTLIN_BINARY_UNPROVEN_ALIAS_REFUSAL case=", OS.get_environment("GODOT_KOTLIN_ALIAS_PROOF_CASE"),
 				" control=", control, " refused=", refused)
+		elif focus == "closed_type":
+			var closed_refused: Array[bool] = []
+			for name: String in ["ClosedListAliasAnchor", "ClosedCallbackAliasAnchor"]:
+				editor.text = "package test.project\nimport p5233.external.%s\nval inspect = %s()\n" % [name, name]
+				closed_refused.append(await _p5295_lookup_refused(editor, base, name, 2,
+					editor.get_line(2).find(name) + 1))
+			_check(control and closed_refused.all(func(refused: bool) -> bool: return refused),
+				"accepted mismatched closed typealias source")
+			print("KOTLIN_BINARY_CLOSED_TYPE_ALIAS_REFUSAL control=", control, " list=", closed_refused[0],
+				" callback=", closed_refused[1])
 		elif focus == "nullable":
 			editor.text = ("package test.project\nimport p5233.external.NullableAliasAnchor\n"
 				+ "val inspect = NullableAliasAnchor()\n")

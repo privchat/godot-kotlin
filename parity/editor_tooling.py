@@ -131,6 +131,10 @@ class ImportedAliasAnchor(val input: ImportedConstructorInput? = null)
 class QualifiedAliasAnchor(val input: p5233.sibling.CrossPackageTarget? = null)
 class BareSiblingAliasAnchor(val input: BareSiblingInput? = null)
 class PlainTargetAliasAnchor(val input: PlainSiblingInput? = null)
+typealias ClosedListInput = List<p5233.external.SiblingAlpha?>
+class ClosedListAliasAnchor(val objects: ClosedListInput = emptyList())
+typealias ClosedCallbackInput = (List<PlainSiblingInput?>) -> Int
+class ClosedCallbackAliasAnchor(val render: ClosedCallbackInput = { it.size })
 typealias NullableOwnerInput = p5233.external.NullableSiblingInput
 class NullableAliasAnchor(val input: NullableOwnerInput? = null)
 class NestedTypesAliasAnchor {
@@ -394,6 +398,10 @@ def wrong_bare_sibling_alias_attachment(scratch, manifest):
         for member in correct.infolist():
             content = correct.read(member)
             replacements = {
+                "attached/p5233/External.kt": (
+                    (b"typealias ClosedListInput = List<p5233.external.SiblingAlpha?>",
+                     b"typealias ClosedListInput = List<p5233.external.SiblingBravo?>"),
+                ),
                 "attached/p5233/Sibling.kt": (
                     (b"typealias BareSiblingInput = p5233.external.SiblingAlpha",
                      b"typealias BareSiblingInput = p5233.external.SiblingBravo"),
@@ -877,6 +885,10 @@ val String.p5244ExternalLength get() = length
                 prepare_analysis_project(nested_project)
                 nested_env = dict(mismatch_env, GODOT_KOTLIN_EDITOR_PROBE_FOCUS="nested")
                 sessions.append((engine, nested_project, nested_env, "KOTLIN_BINARY_ALIAS_REFUSAL_RESULT"))
+                closed_project = scratch / "closed-type-alias-mismatch"
+                prepare_analysis_project(closed_project)
+                closed_env = dict(mismatch_env, GODOT_KOTLIN_EDITOR_PROBE_FOCUS="closed_type")
+                sessions.append((engine, closed_project, closed_env, "KOTLIN_BINARY_ALIAS_REFUSAL_RESULT"))
                 nullable_project = scratch / "nullable-alias-mismatch"
                 prepare_analysis_project(nullable_project)
                 nullable_env = dict(mismatch_env, GODOT_KOTLIN_EDITOR_PROBE_FOCUS="nullable")

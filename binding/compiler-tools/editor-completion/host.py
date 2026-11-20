@@ -355,6 +355,7 @@ ANCHOR_ALIAS_NAME = re.compile(
     r"(?m)^[ \t]*(?:(public|internal|private)\s+)?typealias\s+([^\W\d]\w*)"
 )
 ANCHOR_ALIAS_TARGET = re.compile(r"[ \t]*=[ \t]*(" + ANCHOR_TYPE_NAME + r")[ \t]*(\?)?[ \t]*;?[ \t]*$")
+ANCHOR_ALIAS_EXPRESSION = re.compile(r"[ \t]*=[ \t]*([^;]+?)[ \t]*;?[ \t]*$")
 ANCHOR_CLASSIFIER = re.compile(r"\b(?:class|interface|object)\s+([^\W\d]\w*)")
 ANCHOR_RESTRICTED_CLASSIFIER = re.compile(
     r"\b(?:private|protected)\s+(?:(?:final|open|abstract|sealed|data|value|enum|annotation|expect|actual)\s+)*"
@@ -552,6 +553,7 @@ def anchor_source_text(source, *, keep_quoted_identifiers=False):
 
 def anchor_declarations(source, package, include_private=True):
     aliases = defaultdict(list)
+    closed_expressions = {}
     classifiers = defaultdict(int)
     top_level = defaultdict(int)
     declarations = [(match, True) for match in ANCHOR_ALIAS_NAME.finditer(source)]
@@ -577,7 +579,11 @@ def anchor_declarations(source, package, include_private=True):
         destination = (QUALIFIED_SEPARATOR.sub(".", target[1]) + (target[2] or "")
                        if not depth and target and visible else None)
         aliases[name].append(destination)
-    return aliases, classifiers, top_level
+        if destination is None and not depth and visible:
+            expression = ANCHOR_ALIAS_EXPRESSION.fullmatch(tail)
+            if expression is not None and len(expression[1]) <= 4096:
+                closed_expressions[name] = expression[1]
+    return aliases, classifiers, top_level, closed_expressions
 
 
 def package_root_may_be_shadowed(source, qualified, names):
@@ -652,7 +658,7 @@ def sibling_anchor_declarations(archive, entry, archive_prefix):
                     or len(re.findall(r"\btypealias\b", masked)) != len(ANCHOR_ALIAS_NAME.findall(masked))):
                 unproven_packages.add(package)
                 continue
-            aliases, classifiers, top_level = anchor_declarations(masked, package, include_private=False)
+            aliases, classifiers, top_level, _ = anchor_declarations(masked, package, include_private=False)
             names = aliases.keys() | classifiers.keys()
             file_scoped_names = scoped_anchor_names(masked, package, aliases, classifiers, top_level)
             scoped_names.update(file_scoped_names)
@@ -737,7 +743,7 @@ def constructor_anchor_imports(source, type_names, read_siblings, require_alias_
     if len(packages) != 1:
         return imports
     package = QUALIFIED_SEPARATOR.sub(".", packages[0])
-    aliases, classifiers, top_level = anchor_declarations(source, package)
+    aliases, classifiers, top_level, closed_expressions = anchor_declarations(source, package)
     local = set(top_level) | {f"{package}.{name}" for name in aliases}
     names = aliases.keys() | classifiers.keys()
     sibling_model = None
@@ -782,10 +788,11 @@ def constructor_anchor_imports(source, type_names, read_siblings, require_alias_
                     if target is not None:
                         imports[name].add(target)
 
-    unambiguous = {
-        name: definitions[0] for name, definitions in aliases.items()
-        if len(definitions) == 1 and definitions[0] and name not in imports and name not in classifiers
+    available_aliases = {
+        name for name, definitions in aliases.items()
+        if len(definitions) == 1 and name not in imports and name not in classifiers
     }
+    unambiguous = {name: aliases[name][0] for name in available_aliases if aliases[name][0]}
     for name in aliases:
         # Unsupported or shadowed aliases are unknown, including aliases whose
         # spelling would otherwise match a Kotlin default import.
@@ -815,6 +822,49 @@ def constructor_anchor_imports(source, type_names, read_siblings, require_alias_
                 target = target.removesuffix("?") + "?"
             imports[name].add(target)
             imports[f"{package}.{name}"].add(target)
+
+    def closed_alias_name(name):
+        siblings = attachment_declarations()
+        if not siblings.complete:
+            return None
+        if "." in name:
+            if package_root_may_be_shadowed(source, name, names):
+                return None
+            path = name
+            default = name if name in DEFAULT_ANCHOR_TYPES.values() else None
+        else:
+            if name in siblings.scoped_names:
+                return None
+            path = bare_alias_target(name, package, source, file_scoped_names)
+            if path is None:
+                return None
+            default = (DEFAULT_ANCHOR_TYPES.get(name) if path == f"{package}.{name}"
+                       else path if path in DEFAULT_ANCHOR_TYPES.values() else None)
+        candidates = siblings.declarations.get(path, ())
+        if path in local:
+            # Reuse only already-proven simple aliases. Closed expressions
+            # never depend on one another or on iteration order.
+            local_name = path.rsplit(".", 1)[-1]
+            if candidates:
+                return None
+            if top_level.get(path) == 1:
+                return path
+            choices = simple_aliases.get(local_name, ())
+            return next(iter(choices)) if len(choices) == 1 else None
+        return attachment_target(path) if candidates else default
+
+    simple_aliases = {name: frozenset(imports[name]) for name in unambiguous}
+    for name in sorted(available_aliases & closed_expressions.keys()):
+        qualified = f"{package}.{name}"
+        if name not in type_names and qualified not in type_names:
+            continue
+        expression = closed_expressions[name]
+        parsed = anchor_type(expression, 0, closed_alias_name)
+        if parsed is None or parsed[0] is None or parsed[1] != len(expression):
+            continue
+        imports[name].add(parsed[0])
+        imports[qualified].add(parsed[0])
+
     if require_alias_proof:
         alias_names = aliases.keys() | {f"{package}.{name}" for name in aliases}
         if any(len(imports[name]) != 1 for name in type_names & alias_names):
