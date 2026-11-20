@@ -12,6 +12,12 @@
 - [x] **Git**。混合换行和裸 CR 精确合并、授权绝对路径的分支传输与子模块检出和更新。[合并证据](logs/development/beta3-editor-workflows-consolidated/README.md) · [绝对路径证据](logs/development/beta3-bounded-container-navigation-git/README.md)
 - [x] **官方 beta3 本地回归与 C# 对照**。提交 `040f64fa` 十步无头回归、36 组 C# 共享对照和 Debug／Release 各 64 场 ARM64 验证通过。托管导出定制及固定注册集合下的 Logger 并发派发已有对照。[本地整批证据](logs/development/beta3-bounded-container-navigation-git/README.md) · [导出与 Logger 证据](logs/development/beta3-editor-workflows-consolidated/README.md)
 
+- [x] **P0-01／02 源码证据**。索引成员变更后刷新补全，附件文件数、字节数超预算及目标不唯一时拒绝误跳。[验收](logs/development/beta3-p0-cache-debugger-exact-maps-submodules/README.md)
+- [x] **P0-03 内联断点**。四种非末位或转发回调的局部值，以及七处实际远程停点。[验收](logs/development/beta3-p0-cache-debugger-exact-maps-submodules/README.md)
+- [x] **P0-04／05／07 嵌套 Int64 字典**。原生方法、属性与 Inspector 覆盖四种键和单元可空性组合，同输入完成官方 C# 对照。[验收](logs/development/beta3-p0-cache-debugger-exact-maps-submodules/README.md)
+- [x] **P0-06 分级子模块管理目录**。首次检出、更新、缓存恢复、非递归采纳及目录边界拒绝。[验收](logs/development/beta3-p0-cache-debugger-exact-maps-submodules/README.md)
+- [x] **本轮精确候选 `00493b6a`**。十步无头回归、36 组 C# 对照和 Debug／Release 各 64 场 ARM64 实跑。[验收](logs/development/beta3-p0-cache-debugger-exact-maps-submodules/README.md)
+
 以下各节保留未完成或待复验的范围，能力总表见 [已具备能力](docs/COMPLETED_CAPABILITIES.md)。
 
 ## P0 执行队列
@@ -27,7 +33,7 @@ P0-01／02、P0-03、P0-04／05、P0-06 四条线可并行准备，分别负责�
 - [ ] **P0-03 · 调试器与性能分析（5.1、5.2、5.4、5.7）**。优先处理会命中错误源码行、跳错单步或报告错误局部值的可复现用例。补自定义运算及区间、复合表达式和自定义或库内联的源码锚点。动态除数须先证明可安全求值，再提供局部值。通过真实远程断点、单步和副作用顺序验收。跨语言全局排序等待 Godot 提供共同栈或排序标记。
 - [ ] **P0-04 · 容器、Inspector 与方法边界（1.2、1.3、1.15）**。先核对精确整数和类型拒绝，再扩展其他整数键、非字符串元素的枚举行字典，以及尚未验收的嵌套字典、行容器导出和方法形状。验收覆盖错型整次拒绝、替换及置空、保存重载、宿主销毁和所有权回收。超出 Godot 有符号 INT 的元素须先确定无损表示。
 - [ ] **P0-05 · 玩法 API 与编辑器虚方法（1.2、1.3、1.15）**。按普查先补有明确引擎调用方、可无头验证的工作流，记录调用、拒绝和清理。实时音频混音、原生 AudioFrame 指针和 Logger 注册变更与派发并发，需要先验证引擎线程、指针来源和生命周期。视频 GPU 输出归 P0-12。
-- [ ] **P0-06 · Git 工作树、冲突和远端**。先验收授权本地裸仓及已核验布局之外的子模块更新、工作树操作和结构冲突，证明保留用户文件、子仓、引用和索引后才扩大写入范围。再补非回环 TCP／SOCKS、其余 TLS 代理认证及超出规范 URI 和精确授权绝对路径的远端边界，先确认受控对端和协议条件。[已核对的 Git 边界](logs/development/beta3-qualified-navigation/vcs-refusal.json)
+- [ ] **P0-06 · Git 工作树、冲突和远端**。先验收授权本地裸仓及已核验分级管理目录之外的子模块更新、工作树操作和结构冲突，证明保留用户文件、子仓、引用和索引后才扩大写入范围。再补非回环 TCP／SOCKS、其余 TLS 代理认证及超出规范 URI 和精确授权绝对路径的远端边界，先确认受控对端和协议条件。[已核对的 Git 边界](logs/development/beta3-qualified-navigation/vcs-refusal.json)
 - [ ] **P0-07 · 官方 C# 行为对照（8.1）**。为尚未覆盖的编辑器回调及本批相关改动补同输入、同引擎入口的官方 C# 对照。复用 P0-04／05 的工作流夹具，分别记录行为、拒绝和生命周期。真实 IDE 附着和恢复归 P0-10。[C# 基线](logs/development/csharp-reference-p5336.log)
 
 [编辑器架构](docs/SPEC.md#godot-内置-kotlin-编辑器) · [独立分析器用例](binding/compiler-tools/analysis-probe/README.md) · [调试核销](docs/MACOS_SIGNOFF.md) · [API 清单](docs/API_SURFACE.md) · [Inspector 精度证据](logs/development/p5-260-inspector-precision.log)
@@ -36,12 +42,12 @@ P0-01／02、P0-03、P0-04／05、P0-06 四条线可并行准备，分别负责�
 
 开工时同步核对这些条件。条件齐备就接入对应候选验收。缺条件时记录复验入口，继续第一组和本地发布。各项取得对应证据后再勾选。
 
-- [ ] **P0-08 · 第三方原生扩展与 GridMap**。用可信且获准加载的本地构建复验 Privchat 与 Kotlin 共存，记录加载与退出。现有二进制停在 dyld 映射阶段。GridMap 自定义替换注册需要可选引擎接口，按独立范围评估。
+- [ ] **P0-08 · 第三方原生扩展与 GridMap**。用可信且获准加载的本地构建复验 Privchat 与 Kotlin 共存，记录加载与退出。现有二进制停在 dyld 映射阶段。重建所需 Privchat SDK 在构建脚本的两个默认位置均缺失。[环境证据](logs/development/beta3-p0-cache-debugger-exact-maps-submodules/README.md)GridMap 自定义替换注册需要可选引擎接口，按独立范围评估。
 - [ ] **P0-09 · 悬停的实际窗口行为（原 P4）**。P0-01／02 专项通过后，在独立图形环境验证鼠标悬停触发、提示框绘制和失效清理。
 - [ ] **P0-10 · 真实 VS Code CodeLLDB 附着与恢复**。P0-03 专项通过后，在对应图形环境用开发签名进程验证选择进程、映射作者源码、断点、继续和恢复。
 - [ ] **P0-11 · 原生界面与应用窗口**。在独立图形环境验原生断点槽点击与绘制（P5-341）、原生菜单点击、Gizmo 拖拽、原生对话框、Connections 子窗口指针和 LaunchServices 游戏窗口。使用同一候选并记录实际权限及环境。
 - [ ] **P0-12 · GPU 与视频输出**。在有 RenderingDevice 的环境验 GPU 预览像素读回、等待和取消，验证视频 GPU 输出及 MultiMesh 逐实例变换、颜色和自定义分量数组的写入与读回。[GPU 无头边界证据](logs/development/p5-228-gpu-headless.log)
-- [ ] **P0-13 · 签名、公证与最终产物**。使用对应发布凭据，验证同一候选的独立应用签名、公证及最终产物。先取得 Debug／Release 导出的产物校验值，再核对签名版的来源与实际运行。
+- [ ] **P0-13 · 签名、公证与最终产物**。本机签名库当前未检出 Developer ID Application。使用对应发布凭据，验证同一候选的独立应用签名、公证及最终产物。先取得 Debug／Release 导出的产物校验值，再核对签名版的来源与实际运行。
 
 ### 第三组 · 一次集成、统一发布与远端确认
 
