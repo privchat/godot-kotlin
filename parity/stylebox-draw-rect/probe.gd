@@ -36,6 +36,10 @@ func run() -> void:
     var bottom := StyleBox.new()
     top.set_script(script)
     bottom.set_script(script)
+    if not bottom.has_method("kotlin_draw_rect_calls"):
+        print("STYLEBOX_DRAW_RECT available=false")
+        quit(1)
+        return
     var top_tabs := add_tabs(top, false)
     var bottom_tabs := add_tabs(bottom, true)
     await frames(12)
