@@ -2597,7 +2597,7 @@ ASCII_CONTROL_REMOTE_NAME = "transport" + "".join(chr(code) for code in ASCII_CO
 C1_CONTROL_REMOTE_NAME = "transport" + "".join(chr(code) for code in range(0x80, 0xA0)) + ".git"
 
 
-def verify_transport(engine, scratch, extension_dir, *, bare_name="transport.git", absolute_path=False):
+def verify_transport(engine, scratch, extension_dir, *, bare_name="transport.git", path_style="uri"):
     project = scratch / "transport-worktree"
     bare = scratch / bare_name
     other = scratch / "not-authorized.git"
@@ -2610,7 +2610,12 @@ def verify_transport(engine, scratch, extension_dir, *, bare_name="transport.git
     git(project, "reset", "--hard", "-q")
     git(project, "config", "user.name", "Parity Transport")
     git(project, "config", "user.email", "transport@example.invalid")
-    endpoint = str(bare.resolve()) if absolute_path else bare.resolve().as_uri()
+    if path_style == "relative":
+        endpoint = f"../{bare.name}"
+    elif path_style == "absolute":
+        endpoint = str(bare.resolve())
+    else:
+        endpoint = bare.resolve().as_uri()
     git(project, "config", "remote.transfer.url", endpoint)
     original = git(project, "rev-parse", branch).strip()
     state = (project / "shared.txt").read_bytes()
@@ -2764,9 +2769,16 @@ def verify_transport(engine, scratch, extension_dir, *, bare_name="transport.git
             git(project, "config", "remote.transfer.url", url)
             action(case, "Push", "refused push:")
         git(project, "config", "remote.transfer.url", approved)
-    if absolute_path:
-        git(project, "config", "remote.transfer.url", f"{bare.resolve().parent}/./{bare.name}")
+    if path_style in ("absolute", "relative"):
+        alias = f".././{bare.name}" if path_style == "relative" else f"{bare.resolve().parent}/./{bare.name}"
+        git(project, "config", "remote.transfer.url", alias)
         action("noncanonical-path-refused", "Push", "refused push:")
+    if path_style == "relative":
+        alias = scratch / "relative-remote-alias.git"
+        alias.symlink_to(bare.name, target_is_directory=True)
+        git(project, "config", "remote.transfer.url", f"../{alias.name}")
+        action("relative-symlink-refused", "Push", "refused push:")
+        assert alias.is_symlink()
     git(project, "config", "remote.transfer.url", endpoint)
     git(project, "config", f"url.{other.resolve().as_uri()}.insteadOf", endpoint)
     action("url-rewrite", "Push", "refused push:")
@@ -2787,7 +2799,7 @@ def verify_transport(engine, scratch, extension_dir, *, bare_name="transport.git
     assert git(bare, "rev-parse", branch).strip() == original
     action("fetch", "Fetch", "fetched authorized local branch")
     assert git(project, "rev-parse", tracking).strip() == original
-    if not (absolute_path or unicode_space or unicode_lines or c1_controls) and (
+    if path_style == "uri" and not (unicode_space or unicode_lines or c1_controls) and (
             not bare_name.isascii() or FILE_SHELL_MARKER in bare_name):
         raw = str(bare.resolve()).replace(" ", "%20")
         git(project, "config", "remote.transfer.url", f"file://{raw}")
@@ -2896,7 +2908,11 @@ def main() -> int:
         absolute_scratch = scratch / "literal-absolute-remote"
         absolute_scratch.mkdir()
         absolute_transport = verify_transport(engine, absolute_scratch, args.extension_dir,
-                                              bare_name="transport %20 #? 远🙂.git", absolute_path=True)
+                                              bare_name="transport %20 #? 远🙂.git", path_style="absolute")
+        relative_scratch = scratch / "literal-relative-remote"
+        relative_scratch.mkdir()
+        relative_transport = verify_transport(engine, relative_scratch, args.extension_dir,
+                                              bare_name="transport %20 #? 远🙂.git", path_style="relative")
         encoded_scratch = scratch / "encoded-file-remote"
         (encoded_scratch / "home").mkdir(parents=True)
         encoded_transport = verify_transport(engine, encoded_scratch, args.extension_dir,
@@ -3029,6 +3045,7 @@ def main() -> int:
         "rename_budget_history": rename_budget_history,
         "file_remote_transport": transport,
         "file_remote_absolute_transport": absolute_transport,
+        "file_remote_relative_transport": relative_transport,
         "file_remote_encoded_space_transport": encoded_transport,
         "file_remote_encoded_reserved_transport": reserved_transport,
         "file_remote_encoded_utf8_transport": unicode_transport,

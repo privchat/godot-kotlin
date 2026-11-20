@@ -1816,13 +1816,14 @@ private fun requiresFileRemoteEncoding(character: Char): Boolean =
     (character != '\u0000' && character.isISOControl()) || character == '\u2028' || character == '\u2029' ||
         (character != ' ' && character.category == CharCategory.SPACE_SEPARATOR)
 
-private fun allowedFileRemote(url: String): String? {
+private fun allowedFileRemote(url: String, project: String? = null): String? {
     val path = getenv("GODOT_KOTLIN_VCS_FILE_REMOTE_ROOT")?.toKString() ?: return null
     if (!path.startsWith('/') ||
         path.any { !requiresFileRemoteEncoding(it) &&
             (it.isISOControl() || (it != ' ' && it.isWhitespace())) }) return null
     val canonicalUrl = fileRemoteUrl(path)
-    val exactPath = url == path && path.none(::requiresFileRemoteEncoding)
+    val exactPath = path.none(::requiresFileRemoteEncoding) &&
+        (url == path || (project != null && url == relativeFileRemotePath(project, path)))
     if (!exactPath && url != canonicalUrl) {
         // Control characters and non-ASCII spaces require the canonical byte spelling.
         if (path.any(::requiresFileRemoteEncoding)) return null
@@ -1844,6 +1845,16 @@ private fun allowedFileRemote(url: String): String? {
     val location = runGit(path, "rev-parse", "--absolute-git-dir", "--is-bare-repository", pinRepository = false)
     // Compare the entire answer, since the canonical directory itself may contain a line feed.
     return path.takeIf { location == "$path\ntrue\n" }
+}
+
+// Compare against the spelling derived from the granted real path, without following user-supplied
+// path components. This is for a named remote whose working directory is the project root.
+private fun relativeFileRemotePath(project: String, path: String): String {
+    val source = project.removePrefix("/").split('/')
+    val destination = path.removePrefix("/").split('/')
+    val common = source.zip(destination).takeWhile { (left, right) -> left == right }.size
+    val prefix = if (common == source.size) "./" else "../".repeat(source.size - common)
+    return prefix + destination.drop(common).joinToString("/")
 }
 
 // Git treats a local pathname differently from a file URI (including clone optimizations).
@@ -1921,11 +1932,11 @@ private fun isNumericIpv6(literal: String): Boolean = memScoped {
     true
 }
 
-private fun grantedProtocol(url: String): String? = when (url) {
+private fun grantedProtocol(url: String, project: String): String? = when (url) {
     allowedNetworkRemote("GODOT_KOTLIN_VCS_HTTPS_REMOTE_URL", httpsUrl) -> "https"
     allowedNetworkRemote("GODOT_KOTLIN_VCS_SSH_REMOTE_URL", sshUrl) -> "ssh"
     allowedNetworkRemote("GODOT_KOTLIN_VCS_GIT_REMOTE_URL", daemonUrl) -> "git"
-    else -> if (allowedFileRemote(url) != null) "file" else null
+    else -> if (allowedFileRemote(url, project) != null) "file" else null
 }
 
 private fun sshOptions(): List<String>? {
@@ -2044,13 +2055,11 @@ private fun httpsOptions(url: String): List<String>? {
 private fun validHttpsHelper(path: String): Boolean =
     helperPath.matches(path) && isCanonical(path) && FileAccess.fileExists(path) && access(path, X_OK) == 0
 
-private fun grantedRemote(url: String): Boolean = grantedProtocol(url) != null
-
 private fun gitCreateRemote(instance: GDExtensionClassInstancePtr?, args: CPointer<GDExtensionConstTypePtrVar>?, result: GDExtensionTypePtr?) {
     val name = stringFromSlot(args?.get(0)) ?: return
     val url = stringFromSlot(args?.get(1)) ?: return
     gitWrite(instance, "add remote metadata") { project ->
-        validRemote(project, name) && grantedRemote(url) &&
+        validRemote(project, name) && grantedProtocol(url, project) != null &&
             runGit(project, "remote")?.lineSequence()?.none { it == name } == true &&
             runGit(project, "config", "--local", "--add", "remote.$name.url", url) != null
     }
@@ -2061,7 +2070,7 @@ private fun gitRemoveRemote(instance: GDExtensionClassInstancePtr?, args: CPoint
     gitWrite(instance, "remove remote metadata") { project ->
         if (!validRemote(project, name)) return@gitWrite false
         val url = runGit(project, "config", "--get-all", "remote.$name.url")?.removeSuffix("\n")
-            ?.takeIf(::grantedRemote) ?: return@gitWrite false
+            ?.takeIf { grantedProtocol(it, project) != null } ?: return@gitWrite false
         val entries = runGit(project, "config", "--list") ?: return@gitWrite false
         val referenced = entries.lineSequence().any {
             val key = it.substringBefore('=')
@@ -2098,8 +2107,9 @@ private val objectIdPattern = Regex("(?:[0-9a-f]{40}|[0-9a-f]{64})")
 private fun gitTransport(project: String, remote: String): GitTransport? {
     if (!validRemote(project, remote)) return null
     val url = runGit(project, "config", "--get-all", "remote.$remote.url")?.removeSuffix("\n") ?: return null
-    val protocol = grantedProtocol(url) ?: return null
-    val endpoint = if (protocol == "file") absolutePathTransportUrl(url) else url
+    val protocol = grantedProtocol(url, project) ?: return null
+    val endpoint = if (protocol == "file" && !url.startsWith("file://"))
+        fileRemoteUrl(allowedFileRemote(url, project) ?: return null) else url
     val config = runGit(project, "config", "--list", "--name-only") ?: return null
     // Keep destinations and credentials independent of project configuration.
     if (config.lineSequence().any {
