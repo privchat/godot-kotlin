@@ -245,6 +245,23 @@ def standard_inline_callbacks(source):
     return fixture, expected
 
 
+def custom_infix(source):
+    function = "kotlin_custom_infix_continuations"
+    explicit = "kotlin_explicit_infix_calls"
+    positives = method_lines(source, function)
+    negatives = method_lines(source, explicit)
+    anchors = [next(i for i, line in lines if f'continuationRangeEnd("{tag}",' in line)
+               for lines, tag in ((positives, "r"), (positives, "R"), (negatives, "y"), (negatives, "Y"))]
+    fixture = {
+        "anchors": anchors,
+        "calls": [[function, False], [function, True], [explicit]],
+        "results": ["disabled:", "13:-1:lrmLRn", "11:-1:xymXYn"],
+    }
+    expected = [([STORE, line, function], {"continuationTrace": trace, "observed": observed})
+                for line, trace, observed in zip(anchors[:2], ("l", "lrmL"), (7, 13))]
+    return fixture, expected
+
+
 CASES = {
     "authored-conditions": authored_conditions,
     "custom-range": custom_range,
@@ -253,6 +270,7 @@ CASES = {
     "odd-divisors": odd_divisors,
     "earlier-inline": earlier_inline_callbacks,
     "standard-inline": standard_inline_callbacks,
+    "custom-infix": custom_infix,
 }
 
 

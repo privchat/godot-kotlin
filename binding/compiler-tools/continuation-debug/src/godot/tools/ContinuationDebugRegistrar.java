@@ -126,12 +126,15 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
 
     private record SplitOperandToken(SourcePosition operator, SourcePosition operand, IrStatementOrigin origin) {}
 
+    private record InfixOperandToken(SourcePosition operator, String spelling) {}
+
     private record SplitOperators(Map<Integer, Integer> selectors, Map<Integer, Integer> elvisFallbacks,
                                   Map<Integer, Integer> membershipReceivers, Map<Integer, Integer> rangeToOperands,
                                   Map<Integer, Integer> rangeUntilOperands, Map<Integer, Integer> leadingTokens,
                                   Set<Integer> trailingIndexOpeners,
                                   Set<SourcePosition> authoredConditionHeaders,
-                                  Map<SourcePosition, SplitOperandToken> binaryOperands) {
+                                  Map<SourcePosition, SplitOperandToken> binaryOperands,
+                                  Map<SourcePosition, InfixOperandToken> infixOperands) {
         private static final Map<IElementType, IrStatementOrigin> BINARY_OPERATOR_ORIGINS = Map.ofEntries(
             Map.entry(KtTokens.ANDAND, IrStatementOrigin.Companion.getANDAND()),
             Map.entry(KtTokens.OROR, IrStatementOrigin.Companion.getOROR()),
@@ -158,6 +161,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var trailingIndexOpeners = new HashSet<Integer>();
             var authoredConditionHeaders = new HashSet<SourcePosition>();
             var binaryOperands = new HashMap<SourcePosition, SplitOperandToken>();
+            var infixOperands = new HashMap<SourcePosition, InfixOperandToken>();
             var text = String.join("\n", lines);
             var lexer = new KotlinLexer();
             lexer.start(text);
@@ -171,6 +175,9 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             SourcePosition pendingBinaryOperator = null;
             SourcePosition groupedOperand = null;
             IrStatementOrigin pendingOrigin = null;
+            SourcePosition previousIdentifier = null;
+            int previousStart = 0;
+            int previousEnd = 0;
             for (var token = lexer.getTokenType(); token != null; lexer.advance(), token = lexer.getTokenType()) {
                 int start = lexer.getTokenStart();
                 while (lineEnd >= 0 && lineEnd < start) {
@@ -182,6 +189,12 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 int column = start - lineStart;
                 leadingTokens.putIfAbsent(line, column);
                 var position = new SourcePosition(line, column);
+                if (previousIdentifier != null && line > previousIdentifier.line())
+                    infixOperands.put(position, new InfixOperandToken(previousIdentifier,
+                        text.substring(previousStart, previousEnd)));
+                previousIdentifier = token == KtTokens.IDENTIFIER ? position : null;
+                previousStart = start;
+                previousEnd = lexer.getTokenEnd();
                 if (pendingBinaryOperator != null) {
                     if (token == KtTokens.LPAR) {
                         if (groupedOperand == null) groupedOperand = position;
@@ -231,7 +244,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 if (pending != null) operatorLine = line;
             }
             return new SplitOperators(selectors, elvisFallbacks, membershipReceivers, rangeToOperands,
-                rangeUntilOperands, leadingTokens, trailingIndexOpeners, authoredConditionHeaders, binaryOperands);
+                rangeUntilOperands, leadingTokens, trailingIndexOpeners, authoredConditionHeaders, binaryOperands,
+                infixOperands);
         }
     }
 
@@ -450,6 +464,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                         isReceiver(parameters.get(0).getKind()) && expression instanceof IrCall call) {
                         instrumented = instrumentCustomRangeOperand(call, value, site.line());
                         if (instrumented == value) instrumented = instrumentArithmeticOperand(call, value);
+                        if (instrumented == value) instrumented = instrumentInfixOperand(call, value);
                     }
                     args.set(index, instrumented);
                 }
@@ -496,6 +511,28 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         private static boolean isAuthoredLocal(IrValueSymbol symbol) {
             return symbol.getOwner() instanceof IrVariable variable &&
                 variable.getOrigin() == IrDeclarationOrigin.Companion.getDEFINED();
+        }
+
+        private IrExpression instrumentInfixOperand(IrCall call, IrExpression value) {
+            var function = call.getSymbol().getOwner();
+            if (!function.isInfix()) return value;
+            var left = call.getArguments().get(0);
+            var right = expressionSite(value);
+            var leftEnd = left == null ? null : site(left.getEndOffset());
+            if (leftEnd == null || right == null) return value;
+            var token = splitOperators.infixOperands().get(
+                new SourcePosition(right.line(), entry.getColumnNumber(right.offset())));
+            if (token == null || token.operator().line() != leftEnd.line()) return value;
+            var spelling = token.spelling();
+            if (spelling.length() > 1 && spelling.startsWith("`") && spelling.endsWith("`"))
+                spelling = spelling.substring(1, spelling.length() - 1);
+            int endColumn = entry.getColumnNumber(leftEnd.offset());
+            if (!spelling.equals(function.getName().asString()) || endColumn >= token.operator().column() ||
+                !lines.get(leftEnd.line()).substring(endColumn, token.operator().column()).isBlank()) return value;
+
+            // Match the authored infix spelling between the operands.
+            // Preserve the original receiver evaluation and resolved call.
+            return instrument(value, right);
         }
 
         private IrExpression instrumentCustomRangeOperand(IrCall call, IrExpression value, int callLine) {

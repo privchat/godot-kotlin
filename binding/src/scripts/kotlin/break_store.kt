@@ -3272,6 +3272,33 @@ class BreakStore : GodotScript() {
         }
         return "$admitted:$rejected:$success:$caught:$repeated:$calls:$continuationTrace"
     }
+
+    private fun continuationInfixValue(tag: String, value: Long): ContinuationInfixValue {
+        continuationTrace += tag
+        return ContinuationInfixValue(value) { continuationTrace += it }
+    }
+
+    fun kotlin_custom_infix_continuations(enabled: Boolean): String {
+        continuationTrace = ""
+        if (!enabled) return "disabled:"
+        var observed = 7L
+        observed = continuationInfixValue("l", 10L) combine
+            /* The infix receiver has already evaluated. */ continuationRangeEnd("r", 3L)
+        val second = continuationInfixValue("L", 4L) `with offset`
+            /* The backticked name is source syntax, not a dot selector. */ continuationRangeEnd("R", 5L)
+        return "$observed:$second:$continuationTrace"
+    }
+
+    fun kotlin_explicit_infix_calls(): String {
+        continuationTrace = ""
+        val first = continuationInfixValue("x", 2L).combine(
+            /* An explicit call of the same declaration is outside this proof. */ continuationRangeEnd("y", 9L)
+        )
+        val second = continuationInfixValue("X", 8L).`with offset`(
+            /* An explicit call of the same extension is also distinct. */ continuationRangeEnd("Y", 9L)
+        )
+        return "$first:$second:$continuationTrace"
+    }
 }
 
 private class ContinuationMembership(private val limit: Int, private val effect: () -> Unit) {
@@ -3426,4 +3453,16 @@ private class ContinuationAssignmentBox(var value: Long, private val effect: (St
         effect("T")
         return ContinuationAssignmentBox(value * factor, effect)
     }
+}
+
+private class ContinuationInfixValue(val value: Long, val effect: (String) -> Unit) {
+    infix fun combine(right: Long): Long {
+        effect("m")
+        return value + right
+    }
+}
+
+private infix fun ContinuationInfixValue.`with offset`(right: Long): Long {
+    effect("n")
+    return value - right
 }
