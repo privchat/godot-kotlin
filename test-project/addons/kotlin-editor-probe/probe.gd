@@ -7649,6 +7649,35 @@ fun inspect(seed: String): String {
 		var revised_source := scope_source.replace("val scopeLive =", "val scopeRevised =")
 		var revised := await _await_compiler_options(editor, revised_source, 7, "scope", ["scopeRevised"])
 		_check(revised and editor.text == revised_source, "completion returned an outdated local declaration")
+		var imported_source := """package test.project
+import sdk.editor.values.importedChoice as sharedText
+import sdk.editor.values.wrongValue as sharedNumber
+fun inspect(): String = shared
+"""
+		var imported := await _await_compiler_options(editor, imported_source, 3, "shared", ["sharedText"])
+		_check(imported and editor.text == imported_source, "imported value completion ignored the expected type")
+		var enum_source := """package test.project
+import sdk.editor.values.ImportedStatus
+import sdk.editor.values.ImportedStatus.READY as activeState
+fun inspect(): ImportedStatus = activeSt
+"""
+		var imported_enum := await _await_compiler_options(editor, enum_source, 3, "activeSt", ["activeState"])
+		_check(imported_enum and editor.text == enum_source, "completion did not include the imported enum entry")
+		editor.cancel_code_completion()
+		editor.text = enum_source.replace("= activeSt", "= activeState")
+		editor.set_caret_line(0, false)
+		editor.symbol_hovered.emit("activeState", 3, editor.get_line(3).find("activeState") + 1)
+		var enum_hover := await _until_ms(func():
+			var panel := editor.get_node_or_null("KotlinSymbolTooltip")
+			if panel == null or panel.get_child_count() != 1:
+				return false
+			var label := panel.get_child(0) as Label
+			return (label != null and label.text.contains("enum class ImportedStatus { READY }")
+				and label.text.ends_with("res://scripts/BareImportedValues.kt:5") and editor.get_caret_line() == 0)
+		, 18000)
+		editor.text = enum_source
+		var hover_cleared := await _until_ms(func(): return not editor.has_node("KotlinSymbolTooltip"), 2000)
+		_check(enum_hover and hover_cleared, "imported enum entry hover was missing or not invalidated")
 		var over_budget := """package test.project
 fun inspect(): Int {
     val budgetA = 1
@@ -7667,7 +7696,9 @@ fun inspect(): Int {
 		var excess := await _until_ms(func(): return not editor.get_code_completion_options().is_empty(), 21000)
 		_check(not excess and editor.text == over_budget, "overflow completion offered unproved candidates")
 		print("KOTLIN_BARE_EXPRESSION_COMPLETION local=", local, " lambda_parameter=", parameter,
-			" scoped_expected_type=", scoped, " unsaved_revised=", revised, " excess_refused=", not excess)
+			" scoped_expected_type=", scoped, " unsaved_revised=", revised, " excess_refused=", not excess,
+			" imported_value=", imported, " imported_enum=", imported_enum, " enum_hover=", enum_hover,
+			" hover_cleared=", hover_cleared)
 		editor.cancel_code_completion()
 		editor.text = original
 		editor.tag_saved_version()

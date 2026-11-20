@@ -603,6 +603,15 @@ def prepare_analysis_project(project):
     )
 
 
+def prepare_bare_expression_imports(project):
+    (project / "scripts/BareImportedValues.kt").write_text("""package sdk.editor.values
+
+val importedChoice: String = "yes"
+val wrongValue: Int = 4
+enum class ImportedStatus { READY }
+""")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--mixed-errors-engine", type=Path, help="editor built with the mixed Errors and native highlighter patches")
@@ -667,6 +676,8 @@ class Parent {
 class RouteProfile
 class SelectedProfile
 """)
+                elif mode == "kbareexpressioncompletion":
+                    prepare_bare_expression_imports(project)
             else:
                 subprocess.run(["cp", "-cR", ROOT / "test-project", project], check=True)
             settings = project / "project.godot"

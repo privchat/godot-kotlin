@@ -1152,15 +1152,15 @@ def reference_completions(source_text, sources, output, env, prefix, complete_sc
     if not names:
         names = attachment_reference_candidates(attachments, prefix)
     return verified_completion_rows(before, after, names, sources, output, env, compile_sources,
-                                    kinds=("1", "4"), active_only=False)
+                                    kinds=("1", "4"))
 
 
 def bare_expression_completions(source_text, sources, output, env, prefix, complete_scope, coverage, compile_sources):
     if not complete_scope or coverage or not prefix or source_text.count(BARE_EXPRESSION_MARKER) != 1:
         return "- false false"
     before, _, after = source_text.partition(BARE_EXPRESSION_MARKER)
-    # Collect only spellings from the active buffer. K2 must resolve the exact token back to
-    # a declaration in that buffer, with the original expected type and lexical receiver stack.
+    # Seed spellings from the active buffer, including its explicit imports. K2
+    # still checks the exact token, original expected type and receiver stack.
     token = re.compile(r"(?<!\w)" + re.escape(prefix) + r"\w+")
     visible_text = anchor_source_text(before) + " " + anchor_source_text(after)
     names = set()
@@ -1168,11 +1168,14 @@ def bare_expression_completions(source_text, sources, output, env, prefix, compl
         names.add(match.group())
         if len(names) > BARE_EXPRESSION_CANDIDATES:
             return "- false false"
+    imports = anchor_source_text(source_text, keep_quoted_identifiers=True)
+    imported_names = {alias or imported for imported, alias in CALLABLE_REFERENCE_IMPORT.findall(imports)}
     return verified_completion_rows(before, after, sorted(names), sources, output, env, compile_sources,
-                                    kinds=("4",), active_only=True)
+                                    kinds=("4", "5"), imported_names=imported_names)
 
 
-def verified_completion_rows(before, after, names, sources, output, env, compile_sources, *, kinds, active_only):
+def verified_completion_rows(before, after, names, sources, output, env, compile_sources, *, kinds,
+                             imported_names=None):
     empty = "- false false"
     if not names:
         return empty
@@ -1191,7 +1194,9 @@ def verified_completion_rows(before, after, names, sources, output, env, compile
         if code not in (0, 1):
             return None
         matches = {row for row in MEMBER.findall(stdout)
-                   if row[0] in kinds and row[1] == name and (not active_only or row[2] == "buffer.kt")}
+                   if row[0] in kinds and row[1] == name and (
+                       imported_names is None or row[2] == "buffer.kt"
+                       or (name in imported_names and row[2] != "-"))}
         # A named symbol may still have an incompatible expected type, including when it was
         # resolved before FIR reported an assignment diagnostic. Require actual compilation.
         return " ".join(matches.pop()) if code == 0 and len(matches) == 1 else ""
