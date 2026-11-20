@@ -1711,7 +1711,7 @@ func _verify_nested_int64_map_inspector() -> void:
 		redone = resource.get(name) == expected
 	if exact:
 		written[group][adjacent] = 5
-	var detached := resource.get(name) == expected
+	var detached: bool = resource.get(name) == expected
 
 	var file := "user://kotlin-nested-int64-map-%d.tres" % OS.get_process_id()
 	var saved := ResourceSaver.save(resource, file) == OK

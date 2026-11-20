@@ -443,7 +443,8 @@ internal fun updatePlaceholder(placeholder: GDExtensionScriptInstancePtr, proper
                     is BooleanRowsValue, is PackedStringRowsValue, is LongRowsValue, is NullableLongRowsValue, is NullableStringRowsValue, is NullableBooleanRowsValue,
                     is BooleanRowMapValue, is NullableBooleanRowMapValue,
                     is IntKeyBooleanRowMapValue, is IntKeyNullableBooleanRowMapValue, is LongRowMapValue,
-                    is NullableLongRowMapValue, is IntKeyLongRowMapValue, is IntKeyNullableLongRowMapValue -> CValue.Prop(default)
+                    is NullableLongRowMapValue, is IntKeyLongRowMapValue, is IntKeyNullableLongRowMapValue,
+                    is NestedNullableInt64MapValue -> CValue.Prop(default)
                     is ArrayValue -> CValue.Items(
                         default.items.map { it.toContainerElement() ?: return@mapNotNull null },
                         default.elementBuiltin,
