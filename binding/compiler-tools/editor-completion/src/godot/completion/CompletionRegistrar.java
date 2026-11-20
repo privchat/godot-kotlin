@@ -263,11 +263,13 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                             var callable = exactLookup(context, reference);
                             if (callable instanceof FirNamedFunctionSymbol || callable instanceof FirPropertySymbol) {
                                 reportMember(context, callable, reference.getName(), callable instanceof FirPropertySymbol ? 4 : 1);
-                            } else if (callable instanceof FirConstructorSymbol && callable.getOrigin().getFromSource()) {
+                            } else if (callable instanceof FirConstructorSymbol) {
                                 // The constructor symbol can be named <init>; CodeEdit needs the exact source token.
                                 var spelling = org.jetbrains.kotlin.KtSourceElementKt.getText(reference.getSource());
                                 if (spelling != null && IDENTIFIER.matcher(spelling).matches()) {
                                     reportMember(context, callable, Name.identifier(spelling.toString()), 1);
+                                    BinarySourceLookup.select(callable, reference.getSource().getStartOffset(),
+                                            access.getSource(), BinarySourceLookup.Access.CALL, null, true);
                                 }
                             }
                         }
@@ -325,7 +327,8 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                 return;
             }
             reportMember(context, symbol, visibleName, lookup == BinarySourceLookup.Access.CALL ? 1 : 4);
-            BinarySourceLookup.select(symbol, reference.getSource().getStartOffset(), expression, lookup, delegationOwner);
+            BinarySourceLookup.select(symbol, reference.getSource().getStartOffset(), expression,
+                    lookup, delegationOwner, false);
         }
     }
 

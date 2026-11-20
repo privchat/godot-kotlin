@@ -251,6 +251,13 @@ class CrossPackageBravo
     name = "P5248ConstructorModel"
     refuse_source("wrong-constructor-owner.zip", text.replace(f"class {name}", "class X5248ConstructorModel"),
                   f"import p5233.external.{name}\nfun inspect() = {name}(7)\n", name, 1)
+    wrong_reference = text.replace("constructor(value: String) { this.value = value }",
+                                   "constructor(value: Double) { this.value = value }")
+    assert len(wrong_reference) == len(text) and wrong_reference != text
+    refuse_source("wrong-constructor-reference-parameter.zip", wrong_reference,
+                  "import p5233.external.P5248ConstructorModel as SourceConstructor\n"
+                  "val inspect: (String) -> Any = ::SourceConstructor\n",
+                  "SourceConstructor", 1)
     name = "FunctionAnchor"
     function_call = (
         "import p5233.external.FunctionAnchor\n"
