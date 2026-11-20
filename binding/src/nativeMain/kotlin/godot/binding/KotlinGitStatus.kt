@@ -1526,7 +1526,7 @@ private fun maySwitchWorktree(
             if (!unchangedDeclarations || indexedGitlink(project, path) != oldOid) return@check false
             val name = trackedSubmoduleName(project, path) ?: return@check false
             if (freshSubmodulePath(project, path, name)) return@check true
-            prealignedManagedCheckout(project, path, name, targetOid) && alignedGitlinks.add(path)
+            prealignedSubmoduleCheckout(project, path, name, targetOid) && alignedGitlinks.add(path)
         }
         canRetarget
     } else null
@@ -1540,16 +1540,29 @@ private fun maySwitchWorktree(
 }
 
 /** A nonrecursive branch switch may adopt a child already at the target without writing to it. */
-private fun prealignedManagedCheckout(project: String, path: String, name: String, targetOid: String): Boolean {
+private fun prealignedSubmoduleCheckout(project: String, path: String, name: String, targetOid: String): Boolean {
     val checkout = "$project/$path"
-    val admin = "$project/.git/modules/$name"
-    if (trustedSubmoduleHead(project, path, admin) != targetOid || !isCanonical("$checkout/.git")) return false
-    val gitdir = FileAccess.getFileAsString("$checkout/.git").removeSuffix("\n")
+    val marker = "$checkout/.git"
+    if (!isCanonical(marker)) return false
+    val managedRoot = "$project/.git/modules"
+    val managedAdmin = "$managedRoot/$name"
+    if (DirAccess.dirExistsAbsolute(marker)) {
+        // Git's old-form submodule owns an ordinary in-place repository. The switch
+        // must not absorb its metadata or choose between two administrations.
+        if ((!missingGitPath(managedRoot) && !isCanonical(managedRoot)) || !missingGitPath(managedAdmin) ||
+            trustedSubmoduleHead(project, path, marker) != targetOid || projectGitRoot(checkout) != checkout) return false
+        val worktree = runGitResult(checkout, "config", "--get-all", "core.worktree", gitDirectory = marker)
+            ?: return false
+        return worktree.code == 1L && worktree.output.isEmpty() && cleanDetachedSubmodule(checkout, marker)
+    }
+    if (trustedSubmoduleHead(project, path, managedAdmin) != targetOid) return false
+    val gitdir = FileAccess.getFileAsString(marker).removeSuffix("\n")
     val relativeAdmin = "../".repeat(path.count { it == '/' } + 1) + ".git/modules/$name"
-    if (gitdir != "gitdir: $relativeAdmin" && gitdir != "gitdir: $admin") return false
-    val worktree = runGit(checkout, "config", "--get-all", "core.worktree", gitDirectory = admin)?.removeSuffix("\n")
+    if (gitdir != "gitdir: $relativeAdmin" && gitdir != "gitdir: $managedAdmin") return false
+    val worktree = runGit(checkout, "config", "--get-all", "core.worktree", gitDirectory = managedAdmin)
+        ?.removeSuffix("\n")
     if (worktree != "../../../$path" && worktree != checkout) return false
-    return cleanDetachedSubmodule(checkout, admin)
+    return cleanDetachedSubmodule(checkout, managedAdmin)
 }
 
 private fun checkoutStatusMatches(project: String, alignedGitlinks: Set<String>): Boolean {

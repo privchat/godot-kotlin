@@ -256,7 +256,7 @@ def check_unpopulated_gitlink_checkout(engine, scratch, extension):
 
 
 
-def check_prealigned_gitlink_checkout(engine, scratch, extension):
+def check_prealigned_gitlink_checkout(engine, scratch, extension, *, embedded_only=False):
     source = scratch / "prealigned-source"
     source.mkdir()
     git(source, "init", "-q", "-b", "child-main")
@@ -267,11 +267,17 @@ def check_prealigned_gitlink_checkout(engine, scratch, extension):
     asset.write_bytes(b"new child bytes\xff\r\n")
     target = commit(source, "-am", "New child")
 
-    cases = ("prealigned", "no-worktree-grant", "different-child-head", "attached-child", "dirty-child",
-             "hidden-child-edit", "ignored-child-file", "gitdir-alias", "worktree-alias",
-             "changed-declaration", "dirty-parent", "staged-gitlink")
+    embedded_cases = ("embedded", "embedded-hidden-child-edit", "embedded-alternates", "embedded-admin-alias",
+                      "embedded-competing-admin", "embedded-configured-root", "embedded-different-child-head")
+    cases = embedded_cases if embedded_only else embedded_cases + (
+        "prealigned", "no-worktree-grant", "different-child-head", "attached-child", "dirty-child",
+        "hidden-child-edit", "ignored-child-file", "gitdir-alias", "worktree-alias",
+        "changed-declaration", "dirty-parent", "staged-gitlink",
+    )
     results = {}
     for case in cases:
+        embedded = case in embedded_cases
+        hazard = case.removeprefix("embedded-") if embedded else case
         project = scratch / f"prealigned-{case}"
         prepare(project, extension, True)
         git(project, "reset", "--hard", "-q")
@@ -279,10 +285,17 @@ def check_prealigned_gitlink_checkout(engine, scratch, extension):
         driver.write_text(CHECKOUT_PROBE)
         path = "modules/child 选"
         child = project / path
-        git(project, "-c", "protocol.file.allow=always", "submodule", "add", "--name", "selected",
-            source.as_uri(), path)
+        if embedded:
+            child.parent.mkdir()
+            git(project, "clone", "--no-hardlinks", "-q", str(source), path)
+            git(project, "config", "--file", ".gitmodules", "submodule.selected.path", path)
+            git(project, "config", "--file", ".gitmodules", "submodule.selected.url", source.as_uri())
+            git(project, "add", "--", ".gitmodules")
+        else:
+            git(project, "-c", "protocol.file.allow=always", "submodule", "add", "--name", "selected",
+                source.as_uri(), path)
         git(child, "switch", "-q", "--detach", old)
-        git(project, "add", "--", path)
+        git(project, "-c", "advice.addEmbeddedRepo=false", "add", "--", path)
         shared = project / "shared.txt"
         shared.write_bytes(b"parent base")
         git(project, "add", "--", "shared.txt")
@@ -299,40 +312,55 @@ def check_prealigned_gitlink_checkout(engine, scratch, extension):
         aligned = commit(project, "-m", "Parent points at already checked out child")
         git(project, "switch", "--no-recurse-submodules", "-q", "parity-main")
         git(project, "config", "submodule.recurse", "true")
-        git(child, "switch", "-q", "--detach", old if case == "different-child-head" else target)
-        admin = project / ".git/modules/selected"
+        git(child, "switch", "-q", "--detach", old if hazard == "different-child-head" else target)
+        managed_admin = project / ".git/modules/selected"
         marker_file = child / ".git"
-        if case == "attached-child":
+        admin = marker_file if embedded else managed_admin
+        if hazard == "attached-child":
             git(child, "switch", "-qc", "user-branch")
-        elif case == "dirty-child":
+        elif hazard == "dirty-child":
             (child / "asset.txt").write_bytes(b"dirty child bytes\x00\r\n")
-        elif case == "hidden-child-edit":
+        elif hazard == "hidden-child-edit":
             git(child, "update-index", "--assume-unchanged", "--", "asset.txt")
             (child / "asset.txt").write_bytes(b"hidden user edit\x00\r\n")
-        elif case == "ignored-child-file":
+        elif hazard == "ignored-child-file":
             (admin / "info/exclude").write_text(".preserved\n")
             (child / ".preserved").write_bytes(b"ignored user bytes")
-        elif case == "gitdir-alias":
+        elif hazard == "gitdir-alias":
             alias = admin.with_name("alias")
             alias.symlink_to("selected", target_is_directory=True)
             marker_file.write_text(marker_file.read_text().replace("/selected", "/alias"))
-        elif case == "worktree-alias":
+        elif hazard == "worktree-alias":
             alias = child.with_name("alias")
             alias.symlink_to(child.name, target_is_directory=True)
             git(child, "config", "core.worktree", "../../../modules/alias")
-        elif case == "dirty-parent":
+        elif hazard == "dirty-parent":
             shared.write_bytes(b"unsaved ordinary parent bytes\x00")
-        elif case == "staged-gitlink":
+        elif hazard == "staged-gitlink":
             git(project, "update-index", "--cacheinfo", "160000", target, path)
+        elif hazard == "alternates":
+            (admin / "objects/info/alternates").write_text(str(source / ".git/objects") + "\n")
+        elif hazard == "admin-alias":
+            alias = child.with_name("embedded-admin")
+            marker_file.rename(alias)
+            marker_file.symlink_to(alias, target_is_directory=True)
+        elif hazard == "competing-admin":
+            managed_admin.mkdir(parents=True)
+            (managed_admin / "keep").write_bytes(b"unrelated admin bytes")
+        elif hazard == "configured-root":
+            alias = child.with_name("alias")
+            alias.symlink_to(child.name, target_is_directory=True)
+            git(child, "config", "core.worktree", "../../alias")
 
         def contents(directory):
             return {item.relative_to(directory).as_posix(): item.read_bytes() for item in directory.rglob("*")
                     if item.is_file() and not item.is_symlink()}
 
         options = {"GODOT_KOTLIN_VCS_SWITCH_WORKTREE_ROOT": str(project.resolve())} if case != "no-worktree-grant" else {}
-        expected = case == "prealigned"
+        expected = case in ("prealigned", "embedded")
         snapshots = {item: item.read_bytes() for item in (project / ".git/config", declarations)}
         child_snapshot, admin_snapshot = contents(child), contents(admin)
+        managed_snapshot = contents(managed_admin) if managed_admin.exists() else None
         parent_index = (project / ".git/index").read_bytes()
         parent_bytes = shared.read_bytes()
         (project / "target_branch").write_text("aligned")
@@ -342,11 +370,15 @@ def check_prealigned_gitlink_checkout(engine, scratch, extension):
         results[case] = witness(result, mark, stage, allocations=2)
         assert snapshots == {item: item.read_bytes() for item in snapshots}, case
         assert contents(child) == child_snapshot and contents(admin) == admin_snapshot, case
+        assert (contents(managed_admin) if managed_admin.exists() else None) == managed_snapshot, case
         assert git(project, "rev-parse", "HEAD").strip() == (aligned if expected else main), case
         if expected:
             assert shared.read_bytes() == b"parent incoming"
             assert git(project, "ls-files", "--stage", "--", path).split()[1] == target
             assert git(project, "status", "--porcelain=v1", "--untracked-files=no", "--ignore-submodules=none") == ""
+            if embedded:
+                assert marker_file.is_dir() and not marker_file.is_symlink()
+                assert not (project / ".git/modules").exists()
         else:
             assert shared.read_bytes() == parent_bytes
             assert (project / ".git/index").read_bytes() == parent_index
