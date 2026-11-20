@@ -9697,6 +9697,15 @@ def verify_editor_source_workflow():
         raise RuntimeError("Default Kotlin source workflow failed; see logs/development/editor-source-workflow.log")
     print("editor-source-workflow: passed")
 
+    env["GODOT_KOTLIN_EDITOR_PROBE"] = "kconstructorreference"
+    output = execute([str(ENGINE), "--headless", "--editor", "--path", str(PROJECT)],
+                     "editor-constructor-reference", env=env, timeout=180)
+    marker = ("KOTLIN_CONSTRUCTOR_REFERENCE primary=true overloaded_secondary=true "
+              "typed_completion=true hover=true hover_cleared=true ambiguous_refused=true")
+    if marker not in output or "KOTLIN_CONSTRUCTOR_REFERENCE_RESULT failures=0" not in output:
+        raise RuntimeError("Kotlin constructor reference workflow failed; see logs/development/editor-constructor-reference.log")
+    print("editor-constructor-reference: passed")
+
 
 def verify_texture_volume():
     output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),

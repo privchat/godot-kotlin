@@ -30,6 +30,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_completion")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "ksourceworkflow":
 		call_deferred("_default_kotlin_source_workflow")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kconstructorreference":
+		call_deferred("_constructor_reference_probe")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kparameterlookup":
 		call_deferred("_kotlin_parameter_lookup")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kcompilercompletion":
@@ -7512,7 +7514,6 @@ fun sample(): String {
 			"sourceWorkflow", 3, wrong_body.split("\n")[3].find("sourceWorkflow") + 1)
 		_check(await _callable_reference_workflow(editor, path), "Kotlin callable reference navigation or hover failed")
 		_check(await _reference_completion_workflow(editor), "Kotlin callable reference completion failed")
-		_check(await _constructor_reference_workflow(editor, path), "Kotlin constructor reference workflow failed")
 		editor.text = original
 		editor.tag_saved_version()
 		_check(scripts.close_file(path) == OK, "could not close the default Kotlin probe tab")
@@ -7595,6 +7596,26 @@ val property: kotlin.reflect.KProperty0<String> = ReferenceTarget()::sourcePrope
 	print("KOTLIN_REFERENCE_COMPLETION expected_type=", chosen, " bound_receiver=", bound, " unbound_receiver=", unbound,
 		" property_type=", property)
 	return chosen and bound and unbound and property
+
+func _constructor_reference_probe() -> void:
+	await _frames(15)
+	var path := "res://scripts/debug_store.kt"
+	var scripts := EditorInterface.get_script_editor()
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "constructor reference CodeEdit unavailable")
+	if editor != null:
+		var original := editor.text
+		var disk := FileAccess.get_file_as_string(path)
+		_check(await _constructor_reference_workflow(editor, path), "Kotlin constructor reference workflow failed")
+		editor.text = original
+		editor.tag_saved_version()
+		_check(scripts.close_file(path) == OK, "could not close the Kotlin constructor reference probe tab")
+		_check(FileAccess.get_file_as_string(path) == disk, "constructor reference modified the source file")
+	print("KOTLIN_CONSTRUCTOR_REFERENCE_RESULT failures=", failures)
+	get_tree().quit(failures)
 
 func _constructor_reference_workflow(editor: CodeEdit, path: String) -> bool:
 	var source := """package test.project
