@@ -127,6 +127,7 @@ class CrossPackageAliasAnchor(val input: CrossPackageInput? = null)
 
 class ImportedAliasAnchor(val input: ImportedConstructorInput? = null)
 class QualifiedAliasAnchor(val input: p5233.sibling.CrossPackageTarget? = null)
+class BareSiblingAliasAnchor(val input: BareSiblingInput? = null)
 
 class ReceiverAnchor(val callback: p5233.external.AnchorInput.() -> Int = { 0 })
 class SuspendedAnchor(val callback: suspend (p5233.external.AnchorInput) -> Int = { 0 })
@@ -151,6 +152,7 @@ fun String.p5233ReferenceFormatNumber(value: Int): Int = length + value
     sibling.write_text("""package p5233.external
 
 typealias SiblingInput = p5233.external.SiblingAlpha
+typealias BareSiblingInput = p5233.external.SiblingAlpha
 
 class SiblingAlpha
 class SiblingBravo
@@ -356,6 +358,25 @@ class CrossPackageBravo
           "spaced_function_name=true spaced_property_name=true unicode_spelling=true "
           "function_reference_parameter=true property_reference_name=true")
     return manifest
+
+
+def wrong_bare_sibling_alias_attachment(scratch, manifest):
+    pair = json.loads(manifest.read_text())["libraries"][0]
+    archive = scratch / "wrong-bare-sibling-alias-sources.zip"
+    with zipfile.ZipFile(pair["sources"]) as correct, zipfile.ZipFile(archive, "w") as wrong:
+        for member in correct.infolist():
+            content = correct.read(member)
+            if member.filename == "attached/p5233/Sibling.kt":
+                original = b"typealias BareSiblingInput = p5233.external.SiblingAlpha"
+                replaced = b"typealias BareSiblingInput = p5233.external.SiblingBravo"
+                assert len(original) == len(replaced) and content.count(original) == 1
+                content = content.replace(original, replaced)
+            wrong.writestr(member.filename, content)
+    result = scratch / "wrong-bare-sibling-alias.json"
+    result.write_text(json.dumps({"version": 1, "libraries": [pair | {
+        "sources": str(archive), "sources_sha256": hashlib.sha256(archive.read_bytes()).hexdigest(),
+    }]}))
+    return result
 
 
 def gradle_dependencies(scratch, project, env):
@@ -740,6 +761,14 @@ val String.p5244ExternalLength get() = length
             if mode == "kcompilercompletion" and focus == "compiler_context":
                 marker = "KOTLIN_COMPILER_CONTEXT_RESULT"
             sessions = [(engine, project, env, marker)]
+            if mode == "kbinaryreferences":
+                mismatch_project = scratch / "bare-alias-mismatch"
+                prepare_analysis_project(mismatch_project)
+                manifest = Path(env["GODOT_KOTLIN_COMPLETION_LIBRARY_ATTACHMENTS"])
+                mismatch = wrong_bare_sibling_alias_attachment(scratch, manifest)
+                mismatch_env = dict(env, GODOT_KOTLIN_EDITOR_PROBE="kbinaryaliasrefusal",
+                                    GODOT_KOTLIN_COMPLETION_LIBRARY_ATTACHMENTS=str(mismatch))
+                sessions.append((engine, mismatch_project, mismatch_env, "KOTLIN_BINARY_ALIAS_REFUSAL_RESULT"))
             if mode == "kcompilercompletion" and not focus:
                 # These two groups edit different buffers. Separate projects and portable editors
                 # keep their build fixtures, editor state and diagnostics independent.

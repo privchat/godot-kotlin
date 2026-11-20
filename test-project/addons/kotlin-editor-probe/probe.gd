@@ -36,6 +36,8 @@ func _enter_tree() -> void:
 		call_deferred("_constructor_reference_probe")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbinaryreferences":
 		call_deferred("_kotlin_binary_references")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbinaryaliasrefusal":
+		call_deferred("_kotlin_binary_alias_refusal")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbareexpressioncompletion":
 		call_deferred("_kotlin_bare_expression_completion")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "ktypeannotationlookup":
@@ -7476,6 +7478,9 @@ func _kotlin_binary_references() -> void:
 				["fun String.", "`object`(", "value: String,"]],
 			["property_alias", "import p5233.external.p5249BinaryExtension as SourceProperty",
 				"val inspect = String::SourceProperty", "SourceProperty", ["var String.p5249BinaryExtension: Int"]],
+			["bare_sibling_alias", "import p5233.external.BareSiblingAliasAnchor",
+				"val inspect = BareSiblingAliasAnchor()", "BareSiblingAliasAnchor",
+				["class BareSiblingAliasAnchor(val input: BareSiblingInput? = null)"]],
 			["ambiguous", "import p5233.external.`object` as SourceFunction",
 				"val inspect = String::SourceFunction", "SourceFunction", []],
 		]
@@ -7511,6 +7516,48 @@ func _kotlin_binary_references() -> void:
 		_check(FileAccess.get_file_as_string(path) == disk, "binary reference lookup touched the source file")
 		await _frames(3)
 	print("KOTLIN_BINARY_REFERENCE_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+func _kotlin_binary_alias_refusal() -> void:
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var scripts := EditorInterface.get_script_editor()
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "binary alias refusal requires headless Kotlin CodeEdit")
+	if editor != null:
+		var original := editor.text
+		var base := EditorInterface.get_base_control()
+		editor.text = ("package test.project\nimport p5233.external.P5265PrimaryData\n"
+			+ "val inspect = P5265PrimaryData(\"control\")\n")
+		editor.symbol_lookup.emit("P5265PrimaryData", 2, editor.get_line(2).find("P5265PrimaryData") + 1)
+		var control := await _until_ms(func():
+			var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
+			if dialog == null or not dialog.visible or dialog.title != "library/external/attached/p5233/External.kt":
+				return false
+			var code := dialog.get_node_or_null("KotlinSourceCode") as CodeEdit
+			return code != null and not code.editable \
+				and code.get_line(code.get_caret_line()).contains("class P5265PrimaryData")
+		, 18000)
+		var popup := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
+		if popup != null:
+			popup.hide()
+		editor.text = ("package test.project\nimport p5233.external.BareSiblingAliasAnchor\n"
+			+ "val inspect = BareSiblingAliasAnchor()\n")
+		var refused := await _p5295_lookup_refused(editor, base, "BareSiblingAliasAnchor", 2,
+			editor.get_line(2).find("BareSiblingAliasAnchor") + 1)
+		_check(control and refused, "accepted mismatched aliased constructor source")
+		print("KOTLIN_BINARY_ALIAS_REFUSAL control=", control, " same_length_sibling_mismatch_refused=", refused)
+		editor.text = original
+		editor.tag_saved_version()
+		_check(scripts.close_file(path) == OK, "failed to close the binary alias lookup tab")
+		_check(FileAccess.get_file_as_string(path) == disk, "binary alias lookup touched the source file")
+		await _frames(3)
+	print("KOTLIN_BINARY_ALIAS_REFUSAL_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 func _kotlin_binary_reference_completion(editor: CodeEdit) -> void:

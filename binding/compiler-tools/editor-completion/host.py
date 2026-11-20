@@ -359,6 +359,7 @@ ANCHOR_CLASSIFIER = re.compile(r"\b(?:class|interface|object)\s+([^\W\d]\w*)")
 STRING_TEMPLATE_EXPRESSION = re.compile(r"\$[{]")
 ANCHOR_HIDDEN = re.compile(HIDDEN_TEXT.pattern + r"|`[^`\r\n]*`")
 ANCHOR_FUNCTION_PARAMETER = re.compile(r"[^\W\d]\w*\s*:\s*")
+ANCHOR_BARE_TYPE = re.compile(r"([^\W\d]\w*)\s*\??(?=\s*(?:=|$))")
 BUILTIN_ANCHOR_TYPES = frozenset(
     "Boolean Byte Char Short Int Long UByte UShort UInt ULong Float Double String Any Unit Nothing".split()
 )
@@ -587,22 +588,25 @@ def sibling_anchor_declarations(archive, entry, archive_prefix):
     """Collect qualified declarations in the same bounded, verified source attachment."""
     declarations = defaultdict(list)
     unproven_packages = set()
+    scoped_names = set()
     with zipfile.ZipFile(io.BytesIO(archive)) as sources:
         prefix = archive_prefix + "/" if archive_prefix else ""
         candidates = [member for member in sources.infolist() if member.filename.startswith(prefix)
                       and member.filename != entry and member.filename.endswith(".kt")]
         if (len(candidates) > CONSTRUCTOR_ARCHIVE_MAX_FILES
                 or sum(member.file_size for member in candidates) > CONSTRUCTOR_ARCHIVE_MAX_BYTES):
-            return {}, set()
+            return {}, set(), set()
         if len({member.filename for member in candidates}) != len(candidates):
             raise zipfile.BadZipFile("duplicate Kotlin source in constructor attachment")
         for member in candidates:
             if not safe_relative(member.filename):
-                return {}, set()
+                return {}, set(), set()
             source = sources.read(member).decode("utf-8")
             masked = anchor_source_text(source)
             packages = [QUALIFIED_SEPARATOR.sub(".", path) for path in ANCHOR_PACKAGE.findall(masked)]
             if len(packages) != 1:
+                scoped_names.update(ANCHOR_CLASSIFIER.findall(masked))
+                scoped_names.update(match[2] for match in ANCHOR_ALIAS_NAME.finditer(masked))
                 continue
             package = packages[0]
             if (STRING_TEMPLATE_EXPRESSION.search(source)
@@ -611,6 +615,9 @@ def sibling_anchor_declarations(archive, entry, archive_prefix):
                 continue
             aliases, classifiers, top_level = anchor_declarations(masked, package, include_private=False)
             names = aliases.keys() | classifiers.keys()
+            scoped_names.update(name for name, count in classifiers.items()
+                                if count > top_level.get(f"{package}.{name}", 0))
+            scoped_names.update(name for name, targets in aliases.items() if None in targets)
             for full_name, count in top_level.items():
                 declarations[full_name].append(True if count == 1 else None)
             for name, targets in aliases.items():
@@ -618,7 +625,7 @@ def sibling_anchor_declarations(archive, entry, archive_prefix):
                 if target and ("." not in target or package_root_may_be_shadowed(masked, target, names)):
                     target = None
                 declarations[f"{package}.{name}"].append(target)
-    return declarations, unproven_packages
+    return declarations, unproven_packages, scoped_names
 
 
 def resolve_sibling_anchor(target, package, local, siblings, unproven_packages):
@@ -649,14 +656,15 @@ def resolve_sibling_anchor(target, package, local, siblings, unproven_packages):
     return None
 
 
-def constructor_anchor_imports(source, parameters, read_siblings):
+def constructor_anchor_imports(source, parameters, read_siblings, bare_types):
     imports = defaultdict(set)
     # File-local names may be shadowed anywhere in the source. Only make a proof
     # when the entire file fits the scanner and a top-level alias is unambiguous.
     # This scanner does not interpret Kotlin code inside string templates.
     check_aliases = len(source) <= 8 * SOURCE_HEADER_BYTES and not STRING_TEMPLATE_EXPRESSION.search(source)
     source = anchor_source_text(source) if check_aliases else HIDDEN_TEXT.sub(" ", source)
-    for path, alias in ANCHOR_TYPE_IMPORT.findall(source):
+    explicit_imports = ANCHOR_TYPE_IMPORT.findall(source)
+    for path, alias in explicit_imports:
         path = QUALIFIED_SEPARATOR.sub(".", path)
         imports[alias or path.rsplit(".", 1)[-1]].add(path)
     if not check_aliases:
@@ -671,13 +679,16 @@ def constructor_anchor_imports(source, parameters, read_siblings):
     names = aliases.keys() | classifiers.keys()
     sibling_model = None
 
-    def attachment_target(target):
+    def attachment_declarations():
         nonlocal sibling_model
-        if "." not in target or package_root_may_be_shadowed(source, target, names):
-            return None
         if sibling_model is None:
             sibling_model = read_siblings()
-        siblings, unproven_packages = sibling_model
+        return sibling_model
+
+    def attachment_target(target):
+        if "." not in target or package_root_may_be_shadowed(source, target, names):
+            return None
+        siblings, unproven_packages, _ = attachment_declarations()
         return resolve_sibling_anchor(target, package, local, siblings, unproven_packages)
 
     # FIR expands imported aliases. Compare the same terminal class when the relevant
@@ -694,6 +705,20 @@ def constructor_anchor_imports(source, parameters, read_siblings):
         target = attachment_target(path)
         if target is not None and target != path:
             imports[path].add(target)
+
+    # A bare name may bind a top-level typealias declared in another file of this package.
+    # Only add this proof for an otherwise unbound simple formal parameter type.
+    bare_types = bare_types - names - imports.keys() - DEFAULT_ANCHOR_TYPES.keys()
+    if bare_types and len(re.findall(r"\bimport\b", source)) == len(explicit_imports):
+        siblings, unproven_packages, scoped_names = attachment_declarations()
+        if not unproven_packages:
+            for name in sorted(bare_types - scoped_names):
+                qualified = f"{package}.{name}"
+                entries = siblings.get(qualified, ())
+                if len(entries) == 1 and isinstance(entries[0], str):
+                    target = attachment_target(qualified)
+                    if target is not None:
+                        imports[name].add(target)
 
     unambiguous = {
         name: definitions[0] for name, definitions in aliases.items()
@@ -747,14 +772,23 @@ def constructor_anchor_types(declaration, source, read_siblings):
     if depth:
         return None
 
-    imports = constructor_anchor_imports(source, params, read_siblings)
-    types = []
+    parameters = []
+    bare_types = set()
     for left, right in zip(indexes, [i - 1 for i in indexes[1:]] + [len(params)]):
         parameter = params[left:right].strip()
         if not parameter and right == len(params):
             break
         match = ANCHOR_PARAMETER.match(parameter)
-        parsed = anchor_type(parameter, match.end(), imports) if match else None
+        if match is None:
+            return None
+        parameters.append((parameter, match.end()))
+        bare = ANCHOR_BARE_TYPE.match(parameter, match.end())
+        if bare is not None:
+            bare_types.add(bare[1])
+    imports = constructor_anchor_imports(source, params, read_siblings, bare_types)
+    types = []
+    for parameter, start in parameters:
+        parsed = anchor_type(parameter, start, imports)
         if parsed is None:
             return None
         name, stop = parsed
