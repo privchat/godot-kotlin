@@ -1367,7 +1367,8 @@ private fun unpopulatedSubmodulePath(project: String, path: String): Boolean {
 }
 
 private fun freshSubmodulePath(project: String, path: String, name: String): Boolean =
-    unpopulatedSubmodulePath(project, path) && missingGitPath("$project/.git/modules/$name")
+    unpopulatedSubmodulePath(project, path) &&
+        submoduleAdminPath(project, name)?.let(::missingGitPath) == true
 
 private fun emptySubmoduleDirectory(path: String): Boolean {
     // Include hidden files and symlinks. Editor directory listings can filter both.
@@ -1390,16 +1391,38 @@ private fun emptySubmoduleDirectory(path: String): Boolean {
 private fun trackedSubmoduleName(project: String, path: String): String? {
     val declarations = runGit(project, "config", "--no-includes", "--file", ".gitmodules",
         "--get-regexp", "^submodule\\..*\\.path$") ?: return null
-    val declaration = declarations.lineSequence().filter { row -> row.substringAfter(' ', "") == path }
-        .singleOrNull() ?: return null
-    val name = declaration.substringBefore(' ').removePrefix("submodule.").removeSuffix(".path")
-    return name.takeIf(remoteName::matches)
+    val entries = declarations.lineSequence().filter(String::isNotEmpty).map { row ->
+        row.substringBefore(' ').removePrefix("submodule.").removeSuffix(".path") to row.substringAfter(' ', "")
+    }.toList()
+    val (name) = entries.singleOrNull { (_, checkout) -> checkout == path } ?: return null
+    val parts = name.split('/')
+    if (name.length > 240 || parts.size > 8 || !parts.all(remoteName::matches)) return null
+    // An administrative directory cannot also serve as another module's namespace.
+    if (entries.count { (other) ->
+            other.equals(name, ignoreCase = true) ||
+                other.startsWith("$name/", ignoreCase = true) || name.startsWith("$other/", ignoreCase = true)
+        } != 1) return null
+    return name
+}
+
+/** Inspect every existing prefix before Git can create or use a nested admin directory. */
+private fun submoduleAdminPath(project: String, name: String): String? {
+    val parts = name.split('/')
+    var directory = "$project/.git/modules"
+    for (part in parts) {
+        if (!missingGitPath(directory) &&
+            (!isCanonical(directory) || !DirAccess.dirExistsAbsolute(directory) ||
+                listOf("HEAD", "config", "objects", "refs", "commondir").any { !missingGitPath("$directory/$it") }))
+            return null
+        directory += "/$part"
+    }
+    return directory.takeIf { missingGitPath(it) || (isCanonical(it) && DirAccess.dirExistsAbsolute(it)) }
 }
 
 /** Materialize an inactive local Git cache without a fetch, clone or recursive checkout. */
 private fun checkoutCachedSubmodule(project: String, path: String, name: String, indexed: String): Boolean {
-    val admin = "$project/.git/modules/$name"
-    if (!isCanonical(admin) || !DirAccess.dirExistsAbsolute(admin) ||
+    val admin = submoduleAdminPath(project, name) ?: return false
+    if (!DirAccess.dirExistsAbsolute(admin) ||
         listOf("commondir", "worktrees", "objects/info/alternates", "objects/info/http-alternates",
             "index.lock", "HEAD.lock", "config.lock").any { !missingGitPath("$admin/$it") }) return false
     if (runGit(project, "config", "--no-includes", "--file", ".gitmodules", "--get-all", "submodule.$name.path") != "$path\n")
@@ -1451,7 +1474,8 @@ private fun checkoutUnpopulatedSubmodule(instance: GDExtensionClassInstancePtr?,
         if (!unpopulatedSubmodulePath(it, path)) return@gitWrite false
         val url = runGit(it, "config", "--local", "--get-all", "submodule.$name.url")?.removeSuffix("\n")
             ?: return@gitWrite false
-        if (!missingGitPath("$it/.git/modules/$name")) {
+        val admin = submoduleAdminPath(it, name) ?: return@gitWrite false
+        if (!missingGitPath(admin)) {
             return@gitWrite url.isNotEmpty() && '\n' !in url && checkoutCachedSubmodule(it, path, name, indexed)
         }
         val remote = allowedFileRemote(url) ?: return@gitWrite false
@@ -1460,7 +1484,7 @@ private fun checkoutUnpopulatedSubmodule(instance: GDExtensionClassInstancePtr?,
             runGit(remote, "cat-file", "-t", indexed, pinRepository = false)?.trim() != "commit") return@gitWrite false
         val result = runGitResult(it, "submodule", "update", "--checkout", "--no-fetch", "--no-recommend-shallow", "--", path,
             protocol = "file", transportOptions = listOf("-c", "submodule.$name.url=${absolutePathTransportUrl(url)}"))
-        result?.code == 0L && trustedSubmoduleHead(it, path, "$it/.git/modules/$name") == indexed
+        result?.code == 0L && trustedSubmoduleHead(it, path, admin) == indexed
     }
     if (completed) EditorInterface.getResourceFilesystem()?.scan()
     return completed
@@ -1542,10 +1566,8 @@ private fun cleanSubmoduleWorktree(checkout: String, admin: String, allowAttache
 private fun trustedEmbeddedSubmoduleHead(project: String, path: String, name: String): String? {
     val checkout = "$project/$path"
     val marker = "$checkout/.git"
-    val managedRoot = "$project/.git/modules"
-    if (!isCanonical(marker) || !DirAccess.dirExistsAbsolute(marker) ||
-        (!missingGitPath(managedRoot) && !isCanonical(managedRoot)) ||
-        !missingGitPath("$managedRoot/$name")) return null
+    val managedAdmin = submoduleAdminPath(project, name) ?: return null
+    if (!isCanonical(marker) || !DirAccess.dirExistsAbsolute(marker) || !missingGitPath(managedAdmin)) return null
     val head = trustedSubmoduleHead(project, path, marker) ?: return null
     if (projectGitRoot(checkout) != checkout) return null
     val worktree = runGitResult(checkout, "config", "--get-all", "core.worktree", gitDirectory = marker)
@@ -1565,7 +1587,7 @@ private fun updateLocalSubmodule(instance: GDExtensionClassInstancePtr?, path: S
         val checkout = "$it/$path"
         val marker = "$checkout/.git"
         val embedded = DirAccess.dirExistsAbsolute(marker)
-        val admin = if (embedded) marker else "$it/.git/modules/$name"
+        val admin = if (embedded) marker else submoduleAdminPath(it, name) ?: return@gitWrite false
         fun verifiedHead(): String? = if (embedded) trustedEmbeddedSubmoduleHead(project, path, name)
             else trustedSubmoduleHead(project, path, admin)
         val current = verifiedHead() ?: return@gitWrite false
@@ -1577,7 +1599,8 @@ private fun updateLocalSubmodule(instance: GDExtensionClassInstancePtr?, path: S
             // Re-read both sides after the fetch so an intervening editor or Git operation
             // cannot silently change the requested revision or establish a branch checkout.
             if (!editorAllowsWorktreeRewrite() || !hasTrackedSubmoduleDeclarations(it) ||
-                indexedGitlink(it, path) != indexed || verifiedHead() != current ||
+                indexedGitlink(it, path) != indexed || trackedSubmoduleName(it, path) != name ||
+                verifiedHead() != current ||
                 !cleanSubmoduleWorktree(checkout, admin)) return@gitWrite false
         } else if (indexedType != "commit") return@gitWrite false
         if (runGit(checkout, "merge-base", "--is-ancestor", current, indexed, gitDirectory = admin) == null ||
@@ -1736,14 +1759,15 @@ private fun prealignedSubmoduleCheckout(project: String, path: String, name: Str
         return trustedEmbeddedSubmoduleHead(project, path, name) == targetOid &&
             cleanSubmoduleWorktree(checkout, marker, allowAttached = true)
     }
-    val managedAdmin = "$project/.git/modules/$name"
+    val managedAdmin = submoduleAdminPath(project, name) ?: return false
     if (!isCanonical(marker) || trustedSubmoduleHead(project, path, managedAdmin) != targetOid) return false
     val gitdir = FileAccess.getFileAsString(marker).removeSuffix("\n")
     val relativeAdmin = "../".repeat(path.count { it == '/' } + 1) + ".git/modules/$name"
     if (gitdir != "gitdir: $relativeAdmin" && gitdir != "gitdir: $managedAdmin") return false
     val worktree = runGit(checkout, "config", "--get-all", "core.worktree", gitDirectory = managedAdmin)
         ?.removeSuffix("\n")
-    if (worktree != "../../../$path" && worktree != checkout) return false
+    val relativeCheckout = "../".repeat(name.count { it == '/' } + 3) + path
+    if (worktree != relativeCheckout && worktree != checkout) return false
     return cleanSubmoduleWorktree(checkout, managedAdmin, allowAttached = true)
 }
 

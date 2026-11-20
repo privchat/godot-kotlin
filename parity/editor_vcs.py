@@ -1542,7 +1542,7 @@ func _run() -> void:
 '''
 
 
-def verify_submodule_checkout(engine, scratch, extension_dir):
+def verify_submodule_checkout(engine, scratch, extension_dir, *, cases=None):
     author = ("-c", "user.name=Parity Probe", "-c", "user.email=parity@example.invalid")
     source = scratch / "submodule-checkout-source"
     source.mkdir()
@@ -1558,8 +1558,11 @@ def verify_submodule_checkout(engine, scratch, extension_dir):
     remote = scratch / "submodule checkout 源.git"
     git(source, "clone", "--bare", "-q", str(source), str(remote))
     results = {}
-    for case in ("approved-empty", "approved-missing", "approved-absolute", "no-file-grant",
-                 "no-worktree-grant", "hidden-existing", "url-rewritten", "hidden-metadata-change"):
+    if cases is None:
+        cases = ("approved-empty", "approved-missing", "approved-absolute",
+                 "nested-admin", "nested-admin-symlink", "nested-admin-repository", "nested-admin-overlap",
+                 "no-file-grant", "no-worktree-grant", "hidden-existing", "url-rewritten", "hidden-metadata-change")
+    for case in cases:
         project = scratch / f"submodule-checkout-{case}"
         prepare(project, extension_dir, False)
         git(project, "init", "-q", "-b", "parity-main")
@@ -1574,9 +1577,11 @@ def verify_submodule_checkout(engine, scratch, extension_dir):
         sibling = child.parent / "other"
         sibling.mkdir()
         modules = project / ".gitmodules"
+        name = "vendor/engine/terrain" if case.startswith("nested-admin") else "selected"
+        sibling_name = "vendor" if case == "nested-admin-overlap" else "other"
         url = str(remote.resolve()) if case == "approved-absolute" else remote.resolve().as_uri()
-        modules.write_text(f'[submodule "selected"]\n\tpath = {path}\n\turl = {url}\n'
-                           f'[submodule "other"]\n\tpath = modules/other\n\turl = {url}\n')
+        modules.write_text(f'[submodule "{name}"]\n\tpath = {path}\n\turl = {url}\n'
+                           f'[submodule "{sibling_name}"]\n\tpath = modules/other\n\turl = {url}\n')
         git(project, "add", "--", modules.name)
         git(project, "update-index", "--add", "--cacheinfo", "160000", indexed, path)
         git(project, "update-index", "--add", "--cacheinfo", "160000", indexed, "modules/other")
@@ -1588,7 +1593,20 @@ def verify_submodule_checkout(engine, scratch, extension_dir):
             git(project, "update-index", "--assume-unchanged", "--", modules.name)
             modules.write_text(modules.read_text().replace("path = modules/other", "path = modules/uncommitted"))
             assert git(project, "diff", "HEAD", "--", modules.name) == ""
-        expected = case in ("approved-empty", "approved-missing", "approved-absolute")
+        prefix = project / ".git/modules/vendor"
+        outside = scratch / "outside-module-admin"
+        protected = {}
+        if case == "nested-admin-symlink":
+            outside.mkdir()
+            (outside / "keep").write_bytes(b"preserve external folder")
+            prefix.parent.mkdir()
+            prefix.symlink_to(outside, target_is_directory=True)
+            protected[outside / "keep"] = (outside / "keep").read_bytes()
+        elif case == "nested-admin-repository":
+            prefix.mkdir(parents=True)
+            git(prefix, "init", "--bare", "-q")
+            protected = {file: file.read_bytes() for file in prefix.rglob("*") if file.is_file()}
+        expected = case in ("approved-empty", "approved-missing", "approved-absolute", "nested-admin")
         (project / "submodule-checkout.json").write_text(json.dumps({"path": path, "expected": expected}, ensure_ascii=False))
         (project / "addons/probe/probe.gd").write_text(SUBMODULE_CHECKOUT_PROBE)
         watched = (project / ".git/index", project / ".git/config", project / ".git/HEAD", modules)
@@ -1601,12 +1619,21 @@ def verify_submodule_checkout(engine, scratch, extension_dir):
         assert "KotlinGitStatus factory: allocated=2 freed=2 live=0" in output and "ERROR:" not in output, (case, output)
         assert snapshot == {item: item.read_bytes() for item in watched}
         assert not any(sibling.iterdir()) and not (project / ".git/modules/other").exists()
+        assert protected == {file: file.read_bytes() for file in protected}
         if expected:
+            assert Path(git(child, "rev-parse", "--absolute-git-dir").strip()) == (
+                project / ".git/modules" / name).resolve()
             assert (child / asset.name).read_text() == "indexed revision\n"
             assert git(child, "rev-parse", "HEAD").strip() == indexed
             assert git(child, "branch", "--show-current").strip() == ""
         else:
-            assert not (project / ".git/modules").exists()
+            if case == "nested-admin-symlink":
+                assert prefix.is_symlink() and sorted(outside.iterdir()) == [outside / "keep"]
+            elif case == "nested-admin-repository":
+                assert set(protected) == {file for file in prefix.rglob("*") if file.is_file()}
+                assert not (prefix / "engine").exists()
+            else:
+                assert not (project / ".git/modules").exists()
             assert sorted(item.name for item in child.iterdir()) == ([sentinel.name] if sentinel.is_file() else [])
             if sentinel.is_file():
                 assert sentinel.read_bytes() == b"existing content\n"
@@ -1694,7 +1721,7 @@ def verify_submodule_update(engine, scratch, extension_dir):
 
 
 
-def verify_submodule_fetch_update(engine, scratch, extension_dir):
+def verify_submodule_fetch_update(engine, scratch, extension_dir, *, cases=None):
     # Match the canonical file-remote grant when macOS TMPDIR spells /private/var as /var.
     scratch = scratch.resolve()
     author = ("-c", "user.name=Parity Probe", "-c", "user.email=parity@example.invalid")
@@ -1729,33 +1756,36 @@ def verify_submodule_fetch_update(engine, scratch, extension_dir):
     git(source, "clone", "--bare", "-q", str(source), str(rewritten))
 
     results = {}
-    for case in ("approved", "approved-absolute", "no-file-grant", "wrong-file-grant", "no-write-grant", "no-worktree-grant",
-                 "dirty", "child-url-rewritten", "missing", "nonregular", "unrelated"):
+    if cases is None:
+        cases = ("approved", "approved-absolute", "nested-admin", "no-file-grant", "wrong-file-grant",
+                 "no-write-grant", "no-worktree-grant", "dirty", "child-url-rewritten", "missing", "nonregular", "unrelated")
+    for case in cases:
         project = scratch / f"submodule-fetch-{case}"
         prepare(project, extension_dir, False)
         git(project, "init", "-q", "-b", "parity-main")
         path = "modules/child"
         child = project / path
         modules = project / ".gitmodules"
+        name = "vendor/engine/terrain" if case == "nested-admin" else "selected"
         endpoint = str(remote) if case == "approved-absolute" else remote.as_uri()
-        modules.write_text(f'[submodule "selected"]\n\tpath = {path}\n\turl = {endpoint}\n')
+        modules.write_text(f'[submodule "{name}"]\n\tpath = {path}\n\turl = {endpoint}\n')
         git(project, "add", "--", modules.name)
         git(project, "update-index", "--add", "--cacheinfo", "160000", initial, path)
         git(project, *author, "commit", "-qm", "Record child revision already checked out")
         # Initial checkout has only 'initial'. The configured authorized remote now
         # contains the requested object and a different tip.
         git(project, "submodule", "init", "--", path)
-        git(project, "-c", "protocol.file.allow=always", "-c", f"submodule.selected.url={seed.as_uri()}",
+        git(project, "-c", "protocol.file.allow=always", "-c", f"submodule.{name}.url={seed.as_uri()}",
             "submodule", "update", "--checkout", "--", path)
         git(child, "remote", "set-url", "origin", remote.as_uri())
-        admin = project / ".git/modules/selected"
+        admin = project / ".git/modules" / name
         if case == "dirty":
             (child / asset.name).write_bytes(b"uncommitted child edit\n")
         if case == "child-url-rewritten":
             git(child, "config", "--local", f"url.{rewritten.as_uri()}.insteadOf", remote.as_uri())
         target = "1" * 40 if case == "missing" else revisions.get(case, revisions["indexed"])
         git(project, "update-index", "--cacheinfo", "160000", target, path)
-        expected = case in ("approved", "approved-absolute")
+        expected = case in ("approved", "approved-absolute", "nested-admin")
         (project / "submodule-checkout.json").write_text(json.dumps({"path": path, "expected": expected, "update": True}))
         (project / "addons/probe/probe.gd").write_text(SUBMODULE_CHECKOUT_PROBE)
 
@@ -1904,7 +1934,7 @@ def verify_embedded_submodule_update(engine, scratch, extension_dir):
     return results
 
 
-def verify_cached_submodule_checkout(engine, scratch, extension_dir):
+def verify_cached_submodule_checkout(engine, scratch, extension_dir, *, cases=None):
     scratch = scratch.resolve()
     source = scratch / "cached-checkout-source"
     source.mkdir()
@@ -1919,10 +1949,11 @@ def verify_cached_submodule_checkout(engine, scratch, extension_dir):
         git(source, "add", "--", ".")
         git(source, *author, "commit", "-qm", label)
         revisions[label] = git(source, "rev-parse", "HEAD").strip()
-    cases = ("exact-empty", "forward-missing", "no-init", "no-worktree-grant", "no-write-grant",
-             "reverse", "missing-object", "nonregular", "hidden-file", "active-cache", "cached-index-edited",
-             "cached-index-hidden", "cache-alias", "alternates", "linked-worktree", "cache-lock",
-             "bare-cache", "missing-blob")
+    if cases is None:
+        cases = ("exact-empty", "forward-missing", "nested-admin", "no-init", "no-worktree-grant", "no-write-grant",
+                 "reverse", "missing-object", "nonregular", "hidden-file", "active-cache", "cached-index-edited",
+                 "cached-index-hidden", "cache-alias", "alternates", "linked-worktree", "cache-lock",
+                 "bare-cache", "missing-blob")
     outcomes = {}
     for case in cases:
         project = scratch / f"cached-checkout-{case}"
@@ -1930,7 +1961,8 @@ def verify_cached_submodule_checkout(engine, scratch, extension_dir):
         git(project, "init", "-q", "-b", "parity-main")
         path = "modules/child 选"
         child = project / path
-        git(project, "-c", "protocol.file.allow=always", "submodule", "add", "--name", "selected",
+        name = "vendor/engine/terrain" if case == "nested-admin" else "selected"
+        git(project, "-c", "protocol.file.allow=always", "submodule", "add", "--name", name,
             source.as_uri(), path)
         sibling = project / "modules/other"
         sibling.mkdir()
@@ -1944,9 +1976,9 @@ def verify_cached_submodule_checkout(engine, scratch, extension_dir):
         if case != "no-init":
             git(project, "submodule", "init", "--", path)
             # The cache operation must work without a reachable or authorized remote.
-            git(project, "config", "submodule.selected.url", (scratch / "missing-remote.git").as_uri())
+            git(project, "config", f"submodule.{name}.url", (scratch / "missing-remote.git").as_uri())
         git(project, "config", "submodule.recurse", "true")
-        admin = project / ".git/modules/selected"
+        admin = project / ".git/modules" / name
 
         def cached(*args):
             return git(admin, f"--git-dir={admin}", f"--work-tree={admin}", *args)
@@ -1990,7 +2022,7 @@ def verify_cached_submodule_checkout(engine, scratch, extension_dir):
             index_file.write_bytes(expected_index)
             (admin / "objects" / blob[:2] / blob[2:]).unlink()
             git(project, "update-index", "--cacheinfo", "160000", target, path)
-        expected = case in ("exact-empty", "forward-missing")
+        expected = case in ("exact-empty", "forward-missing", "nested-admin")
         (project / "addons/probe/probe.gd").write_text(SUBMODULE_CHECKOUT_PROBE)
         (project / "submodule-checkout.json").write_text(json.dumps({"path": path, "expected": expected}))
         parent_paths = (project / ".git/index", project / ".git/config", project / ".git/HEAD", project / ".gitmodules", other)

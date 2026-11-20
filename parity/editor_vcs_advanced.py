@@ -270,7 +270,7 @@ def check_prealigned_gitlink_checkout(engine, scratch, extension, *, embedded_on
     target = commit(source, "-am", "New child")
 
     attached_cases = ("attached-child", "attached-dirty-child", "attached-hidden-child-edit",
-                      "attached-different-child-head", "attached-ref-alias")
+                      "attached-different-child-head", "attached-ref-alias", "attached-nested-admin")
     embedded_cases = ("embedded", "embedded-hidden-child-edit", "embedded-alternates", "embedded-admin-alias",
                       "embedded-competing-admin", "embedded-configured-root", "embedded-different-child-head",
                       *(f"embedded-{case}" for case in attached_cases))
@@ -293,14 +293,15 @@ def check_prealigned_gitlink_checkout(engine, scratch, extension, *, embedded_on
         driver.write_text(CHECKOUT_PROBE)
         path = "modules/child 选"
         child = project / path
+        name = "vendor/engine/terrain" if hazard == "nested-admin" else "selected"
         if embedded:
             child.parent.mkdir()
             git(project, "clone", "--no-hardlinks", "-q", str(source), path)
-            git(project, "config", "--file", ".gitmodules", "submodule.selected.path", path)
-            git(project, "config", "--file", ".gitmodules", "submodule.selected.url", source.as_uri())
+            git(project, "config", "--file", ".gitmodules", f"submodule.{name}.path", path)
+            git(project, "config", "--file", ".gitmodules", f"submodule.{name}.url", source.as_uri())
             git(project, "add", "--", ".gitmodules")
         else:
-            git(project, "-c", "protocol.file.allow=always", "submodule", "add", "--name", "selected",
+            git(project, "-c", "protocol.file.allow=always", "submodule", "add", "--name", name,
                 source.as_uri(), path)
         git(child, "switch", "-q", "--detach", old)
         git(project, "-c", "advice.addEmbeddedRepo=false", "add", "--", path)
@@ -321,7 +322,7 @@ def check_prealigned_gitlink_checkout(engine, scratch, extension, *, embedded_on
         git(project, "switch", "--no-recurse-submodules", "-q", "parity-main")
         git(project, "config", "submodule.recurse", "true")
         git(child, "switch", "-q", "--detach", old if hazard == "different-child-head" else target)
-        managed_admin = project / ".git/modules/selected"
+        managed_admin = project / ".git/modules" / name
         marker_file = child / ".git"
         admin = marker_file if embedded else managed_admin
         if attached:
@@ -370,7 +371,8 @@ def check_prealigned_gitlink_checkout(engine, scratch, extension, *, embedded_on
                     if item.is_file() and not item.is_symlink()}
 
         options = {"GODOT_KOTLIN_VCS_SWITCH_WORKTREE_ROOT": str(project.resolve())} if case != "no-worktree-grant" else {}
-        expected = case in ("prealigned", "embedded", "attached-child", "embedded-attached-child")
+        expected = case in ("prealigned", "embedded", "attached-child", "embedded-attached-child",
+                            "attached-nested-admin", "embedded-attached-nested-admin")
         snapshots = {item: item.read_bytes() for item in (project / ".git/config", declarations)}
         parent_refs = contents(project / ".git/refs")
         child_snapshot, admin_snapshot = contents(child), contents(admin)
