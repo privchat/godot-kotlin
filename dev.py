@@ -12244,9 +12244,9 @@ def main():
         # per editor, plus 90 seconds for the suite's setup, without relaxing editor deadlines.
         print(editor_suite("parity/editor_tooling.py", "editor-completion", 2250, "--compiler").strip())
         with ThreadPoolExecutor(max_workers=4) as suites:
-            # The complete native suite crossed 720 seconds after 583 launches on Apple Silicon.
-            # Keep the driver's 45-second per-launch failure guard, with time for the last write controls.
-            vcs = suites.submit(editor_suite, "parity/editor_vcs.py", "editor-vcs", 960,
+            # The full beta3 run hit 960 seconds after 728 launches, before the final
+            # directory, discard and history checks. Each editor still has its own 45-second limit.
+            vcs = suites.submit(editor_suite, "parity/editor_vcs.py", "editor-vcs", 1260,
                                 "--evidence", str(LOGS / "editor-vcs.json"))
             advanced = suites.submit(editor_suite, "parity/editor_vcs_advanced.py", "editor-vcs-advanced", 660,
                                      "--evidence", str(LOGS / "editor-vcs-advanced.json"))
