@@ -36,6 +36,8 @@ func _enter_tree() -> void:
 		call_deferred("_constructor_reference_probe")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbinaryreferences":
 		call_deferred("_kotlin_binary_references")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "knavigationpriority":
+		call_deferred("_kotlin_navigation_priority")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbinaryaliasrefusal":
 		call_deferred("_kotlin_binary_alias_refusal")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbareexpressioncompletion":
@@ -7749,6 +7751,69 @@ func _kotlin_binary_references() -> void:
 		_check(FileAccess.get_file_as_string(path) == disk, "binary reference lookup touched the source file")
 		await _frames(3)
 	print("KOTLIN_BINARY_REFERENCE_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+func _kotlin_navigation_priority() -> void:
+	EditorInterface.get_editor_settings().set_setting("text_editor/appearance/minimap/show_minimap", false)
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var scripts := EditorInterface.get_script_editor()
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "navigation priority needs headless CodeEdit")
+	if editor != null:
+		var original := editor.text
+		var phase := OS.get_environment("GODOT_KOTLIN_NAVIGATION_PRIORITY_PHASE")
+		var state := OS.get_environment("GODOT_KOTLIN_NAVIGATION_PRIORITY_STATE")
+		if phase == "hover":
+			editor.text = """package test.project
+import p5233.external.p5249BinaryExtension as OriginalProperty
+val value = "original".OriginalProperty // priority-hold-hover
+"""
+			editor.symbol_hovered.emit("OriginalProperty", 2, editor.get_line(2).find("OriginalProperty") + 1)
+		else:
+			editor.text = """package test.project
+val value = "original".priorityPending
+"""
+			editor.set_caret_line(1)
+			editor.set_caret_column(editor.get_line(1).length())
+			editor.request_code_completion(true)
+		var held := await _until_ms(func(): return FileAccess.get_file_as_string(state) == "running", 3500)
+		var active := """package test.project
+import p5233.external.p5256CompoundExtension as TargetSetter
+fun inspect(text: String?) {
+    val original = text?.TargetSetter--
+}
+"""
+		editor.text = active
+		editor.symbol_lookup.emit("TargetSetter", 3, editor.get_line(3).find("TargetSetter") + 1)
+		var base := EditorInterface.get_base_control()
+		var delivered := await _until_ms(func():
+			var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
+			if dialog == null or not dialog.visible or dialog.title != "library/external/attached/p5233/External.kt":
+				return false
+			var code := dialog.get_node_or_null("KotlinSourceCode") as CodeEdit
+			return code != null and not code.editable and code.get_line(code.get_caret_line()).contains(
+				"set(value) { check(value >= 1) }")
+		, 10000)
+		var cancelled := FileAccess.get_file_as_string(state) == "cancelled"
+		var buffer_same := editor.text == active and FileAccess.get_file_as_string(path) == disk
+		_check(held and cancelled and delivered and buffer_same, "click did not preempt the held background compiler")
+		print("KOTLIN_NAVIGATION_PRIORITY phase=", phase, " held=", held, " cancelled=", cancelled,
+			" delivered=", delivered, " buffer_unchanged=", buffer_same)
+		var popup := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
+		if popup != null:
+			popup.hide()
+		editor.cancel_code_completion()
+		editor.text = original
+		editor.tag_saved_version()
+		_check(scripts.close_file(path) == OK, "failed to close navigation priority tab")
+		await _frames(3)
+	print("KOTLIN_NAVIGATION_PRIORITY_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 func _kotlin_binary_alias_refusal() -> void:

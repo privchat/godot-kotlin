@@ -643,6 +643,32 @@ enum class ImportedStatus { READY }
 """)
 
 
+def held_navigation_host(directory, host):
+    directory.mkdir()
+    wrapper = directory / "held-host"
+    wrapper.write_text(
+        "#!/usr/bin/env python3\n"
+        "import os, pathlib, sys, time\n"
+        f"host = {str(host)!r}\n"
+        "state = pathlib.Path(os.environ['GODOT_KOTLIN_NAVIGATION_PRIORITY_STATE'])\n"
+        "args = sys.argv[1:]\n"
+        "source = pathlib.Path(args[0])\n"
+        "hold = '--prefix=priorityPending' in args\n"
+        "if not hold and any(arg.startswith('--lookup=') for arg in args) and source.is_file():\n"
+        "    hold = 'priority-hold-hover' in source.read_text()\n"
+        "if not hold:\n"
+        "    os.execv(host, [host, *args])\n"
+        "state.write_text('running')\n"
+        "deadline = time.monotonic() + 17\n"
+        "while source.is_file() and time.monotonic() < deadline:\n"
+        "    time.sleep(0.02)\n"
+        "state.write_text('expired' if source.is_file() else 'cancelled')\n",
+        encoding="utf-8",
+    )
+    wrapper.chmod(0o755)
+    return wrapper
+
+
 def prepare_indexed_completion_scope(project):
     prepare_bare_expression_imports(project)
     (project / "scripts/BareSecondChoice.kt").write_text("""package sdk.editor.values
@@ -855,6 +881,16 @@ val String.p5244ExternalLength get() = length
                 prepare_analysis_project(nullable_project)
                 nullable_env = dict(mismatch_env, GODOT_KOTLIN_EDITOR_PROBE_FOCUS="nullable")
                 sessions.append((engine, nullable_project, nullable_env, "KOTLIN_BINARY_ALIAS_REFUSAL_RESULT"))
+                for lower_priority in ("completion", "hover"):
+                    priority_project = scratch / (lower_priority + "-navigation-priority")
+                    prepare_analysis_project(priority_project)
+                    hold_dir = scratch / (lower_priority + "-held-host")
+                    wrapper = held_navigation_host(hold_dir, env["GODOT_KOTLIN_COMPLETION_HOST"])
+                    priority_env = dict(env, GODOT_KOTLIN_EDITOR_PROBE="knavigationpriority",
+                                        GODOT_KOTLIN_COMPLETION_HOST=str(wrapper),
+                                        GODOT_KOTLIN_NAVIGATION_PRIORITY_PHASE=lower_priority,
+                                        GODOT_KOTLIN_NAVIGATION_PRIORITY_STATE=str(hold_dir / "state"))
+                    sessions.append((engine, priority_project, priority_env, "KOTLIN_NAVIGATION_PRIORITY_RESULT"))
                 for case, unproven_manifest in unproven_alias_attachments(scratch, manifest):
                     unproven_project = scratch / ("unproven-alias-" + case)
                     prepare_analysis_project(unproven_project)

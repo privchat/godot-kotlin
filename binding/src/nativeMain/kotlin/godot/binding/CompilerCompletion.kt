@@ -162,7 +162,16 @@ internal object CompilerCompletion {
                 result = null
             }
         if (cachedOnly) return null
-        if (clicked) navigation = request
+        if (clicked) {
+            navigation = request
+            // A completion or hover cannot satisfy this click. Retire its snapshot so the
+            // host cancels cooperatively and the exact navigation can start immediately.
+            running?.takeIf { it.request.lookup == null || it.request.hover }?.let { background ->
+                cleanup(background.directory, background.request.overlays.size)
+                running = null
+                pending = null
+            }
+        }
         val active = running?.request
         if (active?.covers(request) == true) {
             if (clicked || pending?.lookup == null) pending = null
