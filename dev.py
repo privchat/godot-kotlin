@@ -12223,6 +12223,9 @@ def main():
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--log", str(LOGS / "debugger-authored-conditions-engine.log")],
                       "debugger-authored-conditions", timeout=150).strip())
+        print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
+                       "--case", "custom-range", "--log", str(LOGS / "debugger-custom-range-engine.log")],
+                      "debugger-custom-range", timeout=150).strip())
         verify_owner_debug()
         verify_editor_headless_breakpoints()
         if not args.headless:
@@ -12231,6 +12234,9 @@ def main():
         verify_editor_opener()
         verify_editor_plugin()
         verify_editor_pipeline()
+        print(execute([sys.executable, str(ROOT / "parity/export-customization/run.py"),
+                       "--logs", str(LOGS / "export-customization")],
+                      "editor-export-customization", timeout=630).strip())
         verify_editor_gizmo()
         verify_editor_debugger()
         verify_editor_translation()
