@@ -636,13 +636,12 @@ def resolve_sibling_anchor(target, package, local, siblings, unproven_packages):
     return None
 
 
-def constructor_anchor_imports(source, read_siblings):
+def constructor_anchor_imports(source, parameters, read_siblings):
     imports = defaultdict(set)
     # File-local names may be shadowed anywhere in the source. Only make a proof
     # when the entire file fits the scanner and a top-level alias is unambiguous.
     # This scanner does not interpret Kotlin code inside string templates.
-    check_aliases = ("typealias" in source and len(source) <= 8 * SOURCE_HEADER_BYTES
-                     and not STRING_TEMPLATE_EXPRESSION.search(source))
+    check_aliases = len(source) <= 8 * SOURCE_HEADER_BYTES and not STRING_TEMPLATE_EXPRESSION.search(source)
     source = anchor_source_text(source) if check_aliases else HIDDEN_TEXT.sub(" ", source)
     for path, alias in ANCHOR_TYPE_IMPORT.findall(source):
         path = QUALIFIED_SEPARATOR.sub(".", path)
@@ -655,6 +654,34 @@ def constructor_anchor_imports(source, read_siblings):
         return imports
     package = QUALIFIED_SEPARATOR.sub(".", packages[0])
     aliases, classifiers, top_level = anchor_declarations(source, package)
+    local = set(top_level) | {f"{package}.{name}" for name in aliases}
+    names = aliases.keys() | classifiers.keys()
+    sibling_model = None
+
+    def attachment_target(target):
+        nonlocal sibling_model
+        if "." not in target or package_root_may_be_shadowed(source, target, names):
+            return None
+        if sibling_model is None:
+            sibling_model = read_siblings()
+        siblings, unproven_packages = sibling_model
+        return resolve_sibling_anchor(target, package, local, siblings, unproven_packages)
+
+    # FIR expands imported aliases. Compare the same terminal class when the relevant
+    # alias is uniquely proven by this attachment; keep unresolved import identities.
+    parameter_names = set(IDENTIFIER.findall(parameters))
+    for name, paths in list(imports.items()):
+        if name not in parameter_names or name in names or len(paths) != 1:
+            continue
+        target = attachment_target(next(iter(paths)))
+        if target is not None:
+            imports[name] = {target}
+    for qualified in QUALIFIED_REFERENCE.findall(parameters):
+        path = QUALIFIED_SEPARATOR.sub(".", qualified)
+        target = attachment_target(path)
+        if target is not None and target != path:
+            imports[path].add(target)
+
     unambiguous = {
         name: definitions[0] for name, definitions in aliases.items()
         if len(definitions) == 1 and definitions[0] and name not in imports and name not in classifiers
@@ -664,20 +691,13 @@ def constructor_anchor_imports(source, read_siblings):
         # spelling would otherwise match a Kotlin default import.
         imports[name].clear()
         imports[f"{package}.{name}"].clear()
-    siblings = None
-    local = set(top_level) | {f"{package}.{name}" for name in aliases}
-    names = aliases.keys() | classifiers.keys()
     for name, target in unambiguous.items():
         visited = {name}
         while "." not in target and target in unambiguous and target not in visited and len(visited) <= 8:
             visited.add(target)
             target = unambiguous[target]
         if top_level.get(target) != 1:
-            if "." not in target or package_root_may_be_shadowed(source, target, names):
-                continue
-            if siblings is None:
-                siblings, unproven_packages = read_siblings()
-            target = resolve_sibling_anchor(target, package, local, siblings, unproven_packages)
+            target = attachment_target(target)
         if target is not None:
             imports[name].add(target)
             imports[f"{package}.{name}"].add(target)
@@ -714,7 +734,7 @@ def constructor_anchor_types(declaration, source, read_siblings):
     if depth:
         return None
 
-    imports = constructor_anchor_imports(source, read_siblings)
+    imports = constructor_anchor_imports(source, params, read_siblings)
     types = []
     for left, right in zip(indexes, [i - 1 for i in indexes[1:]] + [len(params)]):
         parameter = params[left:right].strip()

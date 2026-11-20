@@ -37,6 +37,8 @@ def attached_library(scratch, env):
     declaration.parent.mkdir(parents=True)
     declaration.write_text("""package p5233.external
 
+import p5233.sibling.CrossPackageTarget as ImportedConstructorInput
+
 fun String.`object`(value: Int): String = "int:" + value
 
 // 🧪 The multiline overload follows a supplementary UTF-16 character.
@@ -122,6 +124,9 @@ class CrossFileAliasAnchor(val input: CrossFileInput? = null)
 
 typealias CrossPackageInput = p5233.sibling.CrossPackageTarget
 class CrossPackageAliasAnchor(val input: CrossPackageInput? = null)
+
+class ImportedAliasAnchor(val input: ImportedConstructorInput? = null)
+class QualifiedAliasAnchor(val input: p5233.sibling.CrossPackageTarget? = null)
 
 class ReceiverAnchor(val callback: p5233.external.AnchorInput.() -> Int = { 0 })
 class SuspendedAnchor(val callback: suspend (p5233.external.AnchorInput) -> Int = { 0 })
@@ -288,6 +293,10 @@ class CrossPackageBravo
     refuse_source("wrong-cross-package-constructor-typealias.zip", text,
                   "import p5233.external.CrossPackageAliasAnchor\nfun inspect() = CrossPackageAliasAnchor()\n",
                   "CrossPackageAliasAnchor", 1, [("attached/p5233/Foreign.kt", wrong_foreign)])
+    for name in ("ImportedAliasAnchor", "QualifiedAliasAnchor"):
+        refuse_source(f"wrong-constructor-{name}.zip", text,
+                      f"import p5233.external.{name}\nfun inspect() = {name}()\n",
+                      name, 1, [("attached/p5233/Foreign.kt", wrong_foreign)])
     for name, shape in (
         ("ReceiverAnchor", "p5233.external.AnchorInput.()"),
         ("SuspendedAnchor", "suspend (p5233.external.AnchorInput)"),

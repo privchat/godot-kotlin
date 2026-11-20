@@ -8591,6 +8591,8 @@ import p5233.external.ContextualAnchor
 import p5233.external.AliasedTypeAnchor
 import p5233.external.CrossFileAliasAnchor
 import p5233.external.CrossPackageAliasAnchor
+import p5233.external.ImportedAliasAnchor
+import p5233.external.QualifiedAliasAnchor
 import p5233.external.P5265PrimaryData
 import p5233.external.P5265OpenPrimary as OpenAlias
 import p5233.external.`when` as AnnotatedAlias
@@ -8612,6 +8614,8 @@ fun inspect() {
     val crossPackage = CrossPackageAliasAnchor()
     val secondaryReference: (String) -> Any = ::ModelAlias
     val primaryReference: (String) -> Any = ::P5265PrimaryData
+    val importedAlias = ImportedAliasAnchor()
+    val qualifiedAlias = QualifiedAliasAnchor()
 }
 """
 	var base := get_editor_interface().get_base_control()
@@ -8619,7 +8623,7 @@ fun inspect() {
 	editor.text = source
 	var symbols := ["ModelAlias", "ModelAlias", "P5265PrimaryData", "OpenAlias", "AnnotatedAlias", "FunctionAnchor", "FunctionAnchor", "GenericDefaultAnchor",
 		"ReceiverAnchor", "SuspendedAnchor", "ContextualAnchor", "AliasedTypeAnchor", "CrossFileAliasAnchor", "CrossPackageAliasAnchor",
-		"ModelAlias", "P5265PrimaryData"]
+		"ModelAlias", "P5265PrimaryData", "ImportedAliasAnchor", "QualifiedAliasAnchor"]
 	var anchors := ["constructor(value: Int)", "constructor(value: String)",
 		"data class P5265PrimaryData(val text: String)", "constructor(val count: Int)",
 		"data class `when`(val label: String)",
@@ -8630,7 +8634,9 @@ fun inspect() {
 		"class AliasedTypeAnchor(val input: p5233.external.ConstructorAlias?",
 		"class CrossFileAliasAnchor(val input: CrossFileInput?",
 		"class CrossPackageAliasAnchor(val input: CrossPackageInput?",
-		"constructor(value: String)", "data class P5265PrimaryData(val text: String)"]
+		"constructor(value: String)", "data class P5265PrimaryData(val text: String)",
+		"class ImportedAliasAnchor(val input: ImportedConstructorInput?",
+		"class QualifiedAliasAnchor(val input: p5233.sibling.CrossPackageTarget?"]
 	var first_call := source.left(source.find("    val numeric")).count("\n")
 	for index in range(symbols.size()):
 		var row := first_call + index
@@ -8654,7 +8660,8 @@ fun inspect() {
 		" nullable_named_function=", results[5], " nullable_function_default=", results[6], " generic_default=", results[7],
 		" receiver_function=", results[8], " suspend_function=", results[9], " context_function=", results[10],
 		" local_typealias=", results[11], " cross_file_typealias=", results[12], " cross_package_typealias=", results[13],
-		" reference_secondary=", results[14], " reference_primary=", results[15])
+		" reference_secondary=", results[14], " reference_primary=", results[15],
+		" imported_typealias=", results[16], " qualified_typealias=", results[17])
 	return results.size() == symbols.size() and false not in results
 
 func _p5234_gradle_lookup(editor: CodeEdit) -> bool:
