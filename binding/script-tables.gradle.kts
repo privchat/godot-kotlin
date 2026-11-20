@@ -2020,6 +2020,32 @@ fun holdsMutableReferences(type: String?): Boolean {
     return isReferenceElement(declaredElementType(type).removeSuffix("?"))
 }
 
+/** Collect callable names needed to protect authored infix syntax before IR resolution. */
+fun authoredInfixNames(toks: List<Tok>): Set<String> = buildSet {
+    for ((index, tok) in toks.withIndex()) {
+        if (tok.kind != TokKind.ID || tok.text != "fun" || tok.end - tok.start != tok.text.length) continue
+        val modifiers = toks.subList(0, index).asReversed().takeWhile {
+            it.kind == TokKind.ID && it.text in modifierWords && it.end - it.start == it.text.length
+        }
+        if (modifiers.none { it.text == "infix" }) continue
+        var cursor = index + 1
+        while (cursor < toks.size) {
+            val part = toks[cursor]
+            if (part.text == "<") {
+                cursor = pastAngleGroup(toks, cursor)
+                continue
+            }
+            if (part.text == "(") {
+                toks.getOrNull(cursor - 1)?.takeIf { it.kind == TokKind.ID && cursor > index + 1 }
+                    ?.let { add(it.text) }
+                break
+            }
+            if (part.kind != TokKind.ID && part.text !in setOf(".", "?")) break
+            cursor++
+        }
+    }
+}
+
 /**
  * Matrix 5.1/5.2 (P5-111) — the statement-line hooks of one source file, as same-line insertions in the compiled copy:
  * `godot.binding.ScriptBreaks.line(N, "res://…"); ` at the first token of every line that starts a statement inside a
@@ -2036,7 +2062,7 @@ fun holdsMutableReferences(type: String?): Boolean {
  *    `catch`, `finally`, `as`/`is`/`in`).
  * Bounded control-flow continuations instead hook a typed literal at its evaluation site.
  */
-fun lineHookEdits(toks: List<Tok>, resPath: String): List<SourceEdit> {
+fun lineHookEdits(toks: List<Tok>, resPath: String, infixNames: Set<String>): List<SourceEdit> {
     val edits = ArrayList<SourceEdit>()
     // Matching parentheses, for "does this `)` close an if/for/while header".
     val openOf = HashMap<Int, Int>()
@@ -2240,6 +2266,19 @@ fun lineHookEdits(toks: List<Tok>, resPath: String): List<SourceEdit> {
     val nonEndingWords = setOf("else", "do", "try", "return", "throw", "to", "and", "or", "xor", "shl", "shr", "ushr",
         "until", "downTo", "step", "in", "is", "as", "fun", "val", "var", "if", "when", "while", "for", "by", "where",
         "private", "public", "internal", "protected", "override", "open", "inline", "suspend", "operator", "infix")
+    fun endsWithInfixOperator(index: Int): Boolean {
+        val operator = toks[index]
+        if (operator.kind != TokKind.ID || operator.text !in infixNames) return false
+        val left = toks.getOrNull(index - 1) ?: return false
+        if (left.line != operator.line || left.end >= operator.start) return false
+        return when (left.kind) {
+            TokKind.ID -> left.text !in nonEndingWords && left.text !in memberStartWords && left.text !in modifierWords
+            TokKind.PUNCT -> left.text in setOf(")", "]", "!!") &&
+                !(left.text == ")" && openOf[index - 1]?.let { open -> toks.getOrNull(open - 1)?.text } in
+                    setOf("if", "for", "while", "when", "catch"))
+            else -> true
+        }
+    }
     val explicitLong = Regex("[0-9][0-9_]*L")
     val comparisons = setOf("<", "<=", ">", ">=")
     val booleanOperators = setOf("&&", "||")
@@ -2297,7 +2336,7 @@ fun lineHookEdits(toks: List<Tok>, resPath: String): List<SourceEdit> {
                                 !isDoTrailer(openAt - 1)
                         }
                     } == true)
-                TokKind.ID -> previous.text !in nonEndingWords
+                TokKind.ID -> previous.text !in nonEndingWords && !endsWithInfixOperator(index - 1)
                 else -> true
             }
             val startsStatement = when (tok.kind) {
@@ -2350,7 +2389,7 @@ fun lineHookEdits(toks: List<Tok>, resPath: String): List<SourceEdit> {
                 val lastEnds = structuredEnd != null || postfixStep(e) || when (last.kind) {
                     TokKind.PUNCT -> last.text in endingPunct && last.text != "{" &&
                         !(last.text == ")" && openOf[e]?.let { o -> toks.getOrNull(o - 1)?.text in setOf("if", "for", "while", "catch") } == true)
-                    TokKind.ID -> last.text !in nonEndingWords
+                    TokKind.ID -> last.text !in nonEndingWords && !endsWithInfixOperator(e)
                     else -> true
                 }
                 val next = toks.getOrNull(e + 1)
@@ -4671,6 +4710,7 @@ tasks.register("generateScriptTables") {
         var ownedProperties = 0
         var factoryFiles = 0
         var ownedFactories = 0
+        val infixNames = analysed.values.flatMap { authoredInfixNames(it.tokens) }.toSet()
         val compiled = LinkedHashMap<File, String>()
         for (source in sources) {
             val text = analysed.getValue(source.name).text
@@ -4689,7 +4729,7 @@ tasks.register("generateScriptTables") {
             edits.addAll(privateDebugEdits[source.name].orEmpty())
             // Matrix 5.1/5.2 (P5-111) — the statement-line hooks the debugger stops at.
             val hookTokens = tokenize(text, source.name, report)
-            if (hookTokens != null) edits.addAll(lineHookEdits(hookTokens, "$scriptResRoot${source.name}"))
+            if (hookTokens != null) edits.addAll(lineHookEdits(hookTokens, "$scriptResRoot${source.name}", infixNames))
             val owned = ownership[source.name]
             if (owned != null) {
                 ownedProperties += owned.size
