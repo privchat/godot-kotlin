@@ -9720,14 +9720,14 @@ def verify_editor_source_workflow():
 def verify_gltf_node_export():
     output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
                       "--script", str(ROOT / "parity/gltf-export-node/probe.gd")], "gltf-node-export", timeout=90)
-    expected = ("GLTF_NODE_EXPORT committed=true cancelled=true invalid_refused=true "
+    expected = ("GLTF_NODE_EXPORT committed=true cancelled=true invalid_refused=true oversized_refused=true "
                 "gated=true unregistered=true released=true")
     errors = engine_diagnostic_lines(output)
     # The engine reports each deliberate non-OK _export_node result and continues the GLB export.
     expected_error = 'Condition "err != OK" is true. Continuing.'
     ownership = re.search(r"script counters: .*?instance_create=(\d+) .*?instance_free=(\d+)"
-                          r".*?instances_alive=0 .*?container_fail=2\b", output)
-    if (expected not in output or len(errors) != 4 or any(expected_error not in error for error in errors)
+                          r".*?instances_alive=0 .*?container_fail=4\b", output)
+    if (expected not in output or len(errors) != 6 or any(expected_error not in error for error in errors)
             or ownership is None or ownership[1] != ownership[2]):
         raise RuntimeError("glTF node export failed; see logs/development/gltf-node-export.log")
     print("glTF node export: staged extras, refusal and extension cleanup passed")

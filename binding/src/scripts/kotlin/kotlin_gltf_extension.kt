@@ -85,6 +85,9 @@ class KotlinGltfExtension : GLTFDocumentExtension() {
         json.setExtra("kotlin_export_enabled", Value.Flag(true))
         lastExport = json
         if (node.name == "GltfExportInvalid") json.setExtra("bad_number", Value.Number(Double.NaN))
+        if (node.name == "GltfExportTooMany") {
+            repeat(4097) { json.setExtra("field_$it", Value.Flag(false)) }
+        }
         return if (node.name == "GltfExportCancelled") GodotError.ERR_SKIP else GodotError.OK
     }
 

@@ -8207,7 +8207,7 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
         val call = "state.user.${method.name}($argList)"
         val writer = method.returnType?.let { types.getValue(it.removeSuffix("?")).writer }
         if (method.name == "_export_node" && method.arguments.getOrNull(2)?.type == "GltfNodeExport") {
-            line("    frame.returnGltfNodeExport(2, kotlinArg_${method.arguments[2].name}, $call)")
+            line("    frame.returnGltfNodeExport(2, kotlinArg_${method.arguments[2].name}) { $call }")
         } else if (writer == null) {
             line("    $call")
             line("    frame.returnVoid()")

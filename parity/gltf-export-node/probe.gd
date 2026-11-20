@@ -10,22 +10,31 @@ func _probe() -> void:
 	var committed := true
 	var cancelled := true
 	var invalid := true
+	var oversized := true
 	var gated := true
 	var unregistered := true
 	for cycle in range(2):
 		GLTFDocument.register_gltf_document_extension(extension, true)
 		var extras := _read_export("GltfExportSuccess")
-		committed = committed and extras.get("kotlin_export_marker") == "GltfExportSuccess" 			and extras.get("kotlin_export_enabled") == true and extras.get("keep") == "native" 			and not extras.has("late_write")
+		committed = committed and (
+			extras.get("kotlin_export_marker") == "GltfExportSuccess"
+			and extras.get("kotlin_export_enabled") == true
+			and extras.get("keep") == "native"
+			and not extras.has("late_write")
+		)
 		cancelled = cancelled and _unchanged(_read_export("GltfExportCancelled"))
 		invalid = invalid and _unchanged(_read_export("GltfExportInvalid"))
+		oversized = oversized and _unchanged(_read_export("GltfExportTooMany"))
 		gated = gated and _unchanged(_read_export("OutsideScope"))
 		GLTFDocument.unregister_gltf_document_extension(extension)
 		unregistered = unregistered and _unchanged(_read_export("GltfExportSuccess"))
+	if extension.has_method("ReleaseManagedReference"):
+		extension.call("ReleaseManagedReference")
 	extension = null
 	var released := not is_instance_id_valid(extension_id)
 	print("GLTF_NODE_EXPORT committed=", committed, " cancelled=", cancelled,
-		" invalid_refused=", invalid, " gated=", gated, " unregistered=", unregistered, " released=", released)
-	quit(0 if committed and cancelled and invalid and gated and unregistered and released else 1)
+		" invalid_refused=", invalid, " oversized_refused=", oversized, " gated=", gated, " unregistered=", unregistered, " released=", released)
+	quit(0 if committed and cancelled and invalid and oversized and gated and unregistered and released else 1)
 
 func _unchanged(extras: Dictionary) -> bool:
 	return extras == {"keep": "native", "kotlin_export_enabled": false}

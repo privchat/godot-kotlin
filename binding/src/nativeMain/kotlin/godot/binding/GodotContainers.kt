@@ -5,7 +5,6 @@ package godot.binding
 import godot.scripting.AudioStreamParameters
 import godot.scripting.AudioStreamParameters.Default
 import godot.scripting.GltfNodeJson
-import godot.scripting.GltfNodeExport
 import godot.scripting.GltfNodeJson.Value as GltfJsonValue
 import godot.gdext.*
 import godot.scripting.NodePath
@@ -1442,13 +1441,15 @@ private class GltfJsonReader {
 }
 
 /** Replace the extras object in one write, after the complete detached result has been built. */
-internal fun writeGltfNodeExport(source: GDExtensionConstVariantPtr?, value: GltfNodeExport): Boolean {
-    if (value.extras.isEmpty()) return true
+internal fun writeGltfNodeExport(
+    source: GDExtensionConstVariantPtr?, json: GltfNodeJson, edits: Map<String, GltfJsonValue>,
+): Boolean {
+    if (edits.isEmpty()) return true
     if (source == null || variantTypeOf(source) != GDEXTENSION_VARIANT_TYPE_DICTIONARY) return false
-    val previous = value.json["extras"]
+    val previous = json["extras"]
     val extras = when (previous) {
-        null -> value.extras
-        is GltfJsonValue.Object -> previous.value.fields + value.extras
+        null -> edits
+        is GltfJsonValue.Object -> previous.value.fields + edits
         else -> return false
     }
     val writer = GltfJsonWriter()

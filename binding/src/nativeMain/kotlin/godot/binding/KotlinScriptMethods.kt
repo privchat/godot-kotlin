@@ -1060,8 +1060,17 @@ internal class ScriptCallFrame(
     fun gltfNodeExportArg(index: Int): godot.scripting.GltfNodeExport? =
         gltfNodeJsonArg(index)?.let { godot.scripting.GltfNodeExport(it) }
 
-    fun returnGltfNodeExport(index: Int, value: godot.scripting.GltfNodeExport, result: godot.api.GodotError) {
-        if (result == godot.api.GodotError.OK && !writeGltfNodeExport(args?.get(index.toLong()), value)) {
+    fun returnGltfNodeExport(
+        index: Int, value: godot.scripting.GltfNodeExport, invoke: () -> godot.api.GodotError,
+    ) {
+        val edits: Map<String, godot.scripting.GltfNodeJson.Value>?
+        val result = try {
+            invoke()
+        } finally {
+            edits = value.finish()
+        }
+        if (result == godot.api.GodotError.OK &&
+            (edits == null || !writeGltfNodeExport(args?.get(index.toLong()), value.json, edits))) {
             KotlinScriptType.count("container_fail")
             returnLong(godot.api.GodotError.ERR_INVALID_DATA.value)
         } else {

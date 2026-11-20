@@ -848,6 +848,27 @@ def compare_gltf_supported_extensions(binary, project, env, dev):
     return result
 
 
+def compare_gltf_node_export(binary, project, env, dev):
+    driver = ROOT / "parity/gltf-export-node/probe.gd"
+    reference = project / "gltf_node_export_probe.gd"
+    reference.write_text(driver.read_text().replace("kotlin_gltf_extension.kt", "GltfNodeExportReference.cs"))
+    expected = ("GLTF_NODE_EXPORT committed=true cancelled=true invalid_refused=true oversized_refused=true "
+                "gated=true unregistered=true released=true")
+    expected_error = 'Condition "err != OK" is true. Continuing.'
+    result = {}
+    for lang, engine, workspace, probe in (("csharp", binary, project, reference),
+                                          ("kotlin", dev.ENGINE, dev.PROJECT, driver)):
+        log = LOGS / f"csharp-reference-gltf-node-export-{lang}.log"
+        code, output, seconds = run([str(engine), "--headless", "--path", str(workspace), "--script", str(probe)],
+                                    log, env=env, timeout=60)
+        result[lang] = {"exit": code, "seconds": seconds, "trace": prefixed(output, "GLTF_NODE_EXPORT"),
+                        "diagnostics": dev.engine_diagnostic_lines(output), "log": log.name}
+    result["passed"] = all(item["exit"] == 0 and item["trace"] == [expected] and len(item["diagnostics"]) == 6
+                           and all(expected_error in line for line in item["diagnostics"])
+                           for item in (result["csharp"], result["kotlin"]))
+    return result
+
+
 def compare_material_properties(binary, project, env, dev):
     scene = ROOT / "parity/material-properties/probe.gd"
     reference = project / "material_properties_probe.gd"
@@ -1229,6 +1250,9 @@ def main():
     gltf_report = compare_gltf_supported_extensions(binary, project, env, dev)
     report["gltf_supported_extensions"] = gltf_report
     print(f"gltf_supported_extensions: {'passed' if gltf_report['passed'] else 'FAILED'}")
+    gltf_export_report = compare_gltf_node_export(binary, project, env, dev)
+    report["gltf_node_export"] = gltf_export_report
+    print(f"gltf_node_export: {'passed' if gltf_export_report['passed'] else 'FAILED'}")
     material_report = compare_material_properties(binary, project, env, dev)
     report["material_properties"] = material_report
     print(f"material_properties: {'passed' if material_report['passed'] else 'FAILED'}")
@@ -1253,7 +1277,7 @@ def main():
     editor_report = compare_editor_warnings(binary, project, env, dev)
     report["editor_configuration_warning"] = editor_report
     print(f"editor_configuration_warning: {'passed' if editor_report['passed'] else 'FAILED'}")
-    report["passed"] = dependency_report["passed"] and picker_report["passed"] and gltf_report["passed"] and material_report["passed"] and volume_report["passed"] and profile_report["passed"] and caption_report["passed"] and size_flags_report["passed"] and converter_report["passed"] and translation_report["passed"] and postimport_report["passed"] and editor_report["passed"] and mixed_report["passed"] and importer_report["passed"] and all(p["csharp_passed"] and p["kotlin_passed"] and p["comparison_passed"] for p in probes) and \
+    report["passed"] = dependency_report["passed"] and picker_report["passed"] and gltf_report["passed"] and gltf_export_report["passed"] and material_report["passed"] and volume_report["passed"] and profile_report["passed"] and caption_report["passed"] and size_flags_report["passed"] and converter_report["passed"] and translation_report["passed"] and postimport_report["passed"] and editor_report["passed"] and mixed_report["passed"] and importer_report["passed"] and all(p["csharp_passed"] and p["kotlin_passed"] and p["comparison_passed"] for p in probes) and \
         all(s["exit"] == 0 for s in steps)
     save_report(report)
     for p in probes:
