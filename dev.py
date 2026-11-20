@@ -9940,13 +9940,13 @@ def verify_editor():
     env = os.environ.copy()
     env["GODOT_KOTLIN_EDITOR_PROBE"] = "1"
     env.pop("GODOT_KOTLIN_MANUAL_LOADER", None)
-    # The placeholder probe runs ~20 real inspector sub-verifiers (mount/undo/redo/persist/clean with frame awaits)
-    # and quits itself when done; measured wall-clock exit is ~59s on this machine, so the old 60s ceiling left ~1s of
-    # headroom and timed out under load even though the probe printed failures=0. 120s matches the other editor steps
-    # and still catches a genuinely hung editor; the acceptance markers below are unchanged.
+    # The mounted Inspector matrix is frame-driven. Under load it reached the success
+    # marker at the old 120-second boundary before Godot could finish shutting down.
     output = execute([str(ENGINE), "--headless", "--editor", "--path", str(PROJECT),
-                      "--quit-after", "600", "res://scene/preview.tscn"], "editor-placeholder", env=env, timeout=120)
-    if "EDITOR_PLACEHOLDER_RESULT failures=0" not in output or re.search(r"(?:SCRIPT )?ERROR:|Leaked instance|leaked at exit|EDITOR_PLACEHOLDER_FAIL", output):
+                      "--quit-after", "600", "res://scene/preview.tscn"], "editor-placeholder", env=env, timeout=240)
+    if ("EDITOR_PLACEHOLDER_RESULT failures=0" not in output or
+            "[godot-kotlin] unregister_script_language returned 0" not in output or
+            re.search(r"(?:SCRIPT )?ERROR:|Leaked instance|leaked at exit|EDITOR_PLACEHOLDER_FAIL", output)):
         raise RuntimeError("Editor placeholder acceptance failed; see logs/development/editor-placeholder.log")
     print("Editor placeholders: passed")
     # P1-9: `@Tool`. The same editor, a scene whose only script is a tool script: a real instance, its lifecycle run
