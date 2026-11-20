@@ -9742,6 +9742,18 @@ def verify_editor_source_workflow():
     print("editor-constructor-reference: passed")
 
 
+def verify_nested_int64_map():
+    output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
+                      "--script", str(ROOT / "parity/nested-int64-map/probe.gd")], "nested-int64-map", timeout=60)
+    expected = ("NESTED_INT64_MAP exact=true typed=true detached=true refused=true "
+                "return_refused=true recovered=true released=true")
+    errors = engine_diagnostic_lines(output)
+    invalid_argument = "Cannot convert argument 1 from Dictionary to Dictionary"
+    if expected not in output or len(errors) != 5 or any(invalid_argument not in error for error in errors):
+        raise RuntimeError("Nested Int64 method boundary failed; see logs/development/nested-int64-map.log")
+    print("Nested Int64 map: typed arguments, detached output, rejection and cleanup passed")
+
+
 def verify_gltf_node_export():
     output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
                       "--script", str(ROOT / "parity/gltf-export-node/probe.gd")], "gltf-node-export", timeout=90)
@@ -11903,6 +11915,7 @@ def main():
         run_scene("mesh_texture_virtuals_probe", "mesh-texture-virtuals-probe", expected="MESH_TEXTURE_VIRTUALS_RESULT failures=0", error_lines=6)
         verify_texture_volume()
         verify_gltf_node_export()
+        verify_nested_int64_map()
         # P5-345 (matrix 1.15): TextEdit's `_handle_unicode_input` through both key routes and its five actions
         # through the virtual-first public entries, SyntaxHighlighter's three virtuals through the cache, attach,
         # lines_edited_from and clear paths — answered, renamed, and compared across the GDScript/Kotlin channels.

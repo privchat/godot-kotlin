@@ -365,6 +365,8 @@ val engineTypes = mapOf(
         "intKeyBooleanRowMapArg", "returnIntKeyBooleanRowMap", true),
     "Map<Long, List<Boolean?>>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", "IntKeyNullableBooleanRowMapValue",
         "intKeyNullableBooleanRowMapArg", "returnIntKeyNullableBooleanRowMap", true),
+    "Map<String, Map<Long, Long?>>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null,
+        "nestedNullableInt64MapArg", "returnNestedNullableInt64Map", false),
     "Map<String, List<Long>>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", "LongRowMapValue", "longRowMapArg", "returnLongRowMap", true),
     "Map<String, List<Long?>>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", "NullableLongRowMapValue", "nullableLongRowMapArg", "returnNullableLongRowMap", true),
     "Map<Long, List<Long>>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", "IntKeyLongRowMapValue", "intKeyLongRowMapArg", "returnIntKeyLongRowMap", true),
@@ -751,6 +753,7 @@ fun isVarargElement(type: String): Boolean =
     type in varargElementTypes || isObjectVarargElement(type) ||
         (!type.endsWith("?") && type != "Any" && type != "AudioStreamParameters" && type != "AnimationNodeParameters" &&
             type != "AnimationNodeChildren" && type != "PrimitiveMeshArrays" &&
+            type != "Map<String, Map<Long, Long?>>" &&
             type != "GltfNodeJson" && type != "GltfNodeExport" && type != "FileSystemMenuContext" && type !in scriptEngineEnums &&
             !isUnsignedInteger(type) && boundaryType(type) != null)
 

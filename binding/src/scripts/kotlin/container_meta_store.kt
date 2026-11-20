@@ -56,6 +56,18 @@ class ContainerMetaStore : Node2D() {
         return out
     }
 
+    private var groupCalls = 0L
+
+    fun kotlin_exact_groups(groups: Map<String, Map<Long, Long?>>): Map<String, Map<Long, Long?>> {
+        groupCalls++
+        return groups
+    }
+
+    fun kotlin_group_calls(): Long = groupCalls
+
+    fun kotlin_oversized_groups(): Map<String, Map<Long, Long?>> =
+        mapOf("oversized" to (0L..256L).associateWith { it })
+
     fun kotlin_enum_key_rows(rows: Map<GodotError, List<Long>>): Map<GodotError, List<Long>> =
         rows.mapValues { it.value.toList() }
 }

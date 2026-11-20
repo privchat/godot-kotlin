@@ -1287,6 +1287,46 @@ private fun <T> readIntKeyRowMap(
     return readDictionaryValues(self, GDEXTENSION_VARIANT_TYPE_INT, { (it as? CValue.Number)?.value }, read)
 }
 
+/** Read two complete dictionaries before exposing any values to Kotlin. */
+internal fun readNestedNullableInt64Map(self: GDExtensionConstVariantPtr?): Map<String, Map<Long, Long?>>? {
+    if (!boundedRowMap(self)) return null
+    return readDictionaryValues(self, GDEXTENSION_VARIANT_TYPE_STRING, { (it as? CValue.Text)?.value }) { group ->
+        if (!boundedRowMap(group)) return@readDictionaryValues null
+        val entries = readDictionaryValues(group, GDEXTENSION_VARIANT_TYPE_INT, { (it as? CValue.Number)?.value }) { value ->
+            when (variantTypeOf(value)) {
+                GDEXTENSION_VARIANT_TYPE_NIL -> CValue.Nil
+                GDEXTENSION_VARIANT_TYPE_INT -> variantReadInt(value)?.let { CValue.Number(it) }
+                else -> null
+            }
+        } ?: return@readDictionaryValues null
+        entries.mapValues { (_, value) -> (value as? CValue.Number)?.value }
+    }
+}
+
+internal fun buildNestedNullableInt64Map(mem: MemScope, groups: Map<String, Map<Long, Long?>>): VariantSlot? {
+    if (groups.size > MAX_VALUE_ROW_SIZE || groups.values.any { it.size > MAX_VALUE_ROW_SIZE }) {
+        KotlinScriptType.count("container_fail")
+        return null
+    }
+    val outer = typedDictionarySlot(mem, GDEXTENSION_VARIANT_TYPE_DICTIONARY.toLong(), "",
+        keyBuiltin = GDEXTENSION_VARIANT_TYPE_STRING.toLong()) ?: return null
+    for ((name, group) in groups) {
+        val written = memScoped {
+            val inner = buildIntKeyLongDictionary(this, group, GDEXTENSION_VARIANT_TYPE_NIL) ?: return@memScoped false
+            try {
+                dictAssign(outer, name, inner)
+            } finally {
+                inner.destroy()
+            }
+        }
+        if (!written) {
+            outer.destroy()
+            return null
+        }
+    }
+    return outer
+}
+
 private fun boundedRowMap(self: GDExtensionConstVariantPtr?): Boolean {
     if (self == null || variantTypeOf(self) != GDEXTENSION_VARIANT_TYPE_DICTIONARY) return false
     val count = memScoped {
