@@ -9936,6 +9936,8 @@ class DebugStore : GodotScript() {
 	editor.symbol_lookup.emit("p5235DispatchResolve", row, marker.find("p5235Dispatch") + 1)
 	await _frames(3)
 	var bare_ambiguous := editor.get_caret_line() == 0
+	# The large-index host can use up to 30 seconds before declining a request.
+	# Wait for the exact declaration while keeping a separate end-to-end editor limit.
 	var results := []
 	for item in [
 		['Resolve("value")', "p5235DispatchResolve", "p5235DispatchResolve(value: String)"],
@@ -9947,7 +9949,7 @@ class DebugStore : GodotScript() {
 		editor.symbol_lookup.emit(item[1], row, marker.find("p5235Dispatch") + 1)
 		var matched := await _until_ms(func():
 			return editor.get_line(editor.get_caret_line()).contains(item[2])
-		, 20000)
+		, 35000)
 		results.append(matched)
 
 	var nested := source.replace(marker, '                        "one".length').replace(
@@ -10285,7 +10287,10 @@ class P5239Outer {
 		var selected: String = item[0]
 		var row := source.left(source.find(selected)).count("\n")
 		var partial := source.replace(selected, selected.trim_suffix("length") + "p5239Scope")
-		checks.append(await _await_compiler_options(editor, partial, row, "p5239Scope", item[1], 10000))
+		var started := Time.get_ticks_msec()
+		var matched := await _await_compiler_options(editor, partial, row, "p5239Scope", item[1], 35000)
+		print("KOTLIN_COMPILER_HEADER_REQUEST case=", selected, " elapsed_ms=", Time.get_ticks_msec() - started, " ok=", matched)
+		checks.append(matched)
 
 	var lookups := []
 	for item in [
