@@ -122,11 +122,14 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
     private record Site(int offset, int line, String prefix) {}
 
     private record SplitOperators(Map<Integer, Integer> selectors, Map<Integer, Integer> elvisFallbacks,
-                                  Map<Integer, Integer> membershipReceivers) {
+                                  Map<Integer, Integer> membershipReceivers, Map<Integer, Integer> leadingTokens,
+                                  Set<Integer> trailingIndexOpeners) {
         static SplitOperators read(List<String> lines) {
             var selectors = new HashMap<Integer, Integer>();
             var elvisFallbacks = new HashMap<Integer, Integer>();
             var membershipReceivers = new HashMap<Integer, Integer>();
+            var leadingTokens = new HashMap<Integer, Integer>();
+            var trailingIndexOpeners = new HashSet<Integer>();
             var text = String.join("\n", lines);
             var lexer = new KotlinLexer();
             lexer.start(text);
@@ -144,6 +147,9 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     lineEnd = text.indexOf('\n', lineStart);
                 }
                 if (start < operatorEnd || KtTokens.WHITE_SPACE_OR_COMMENT_BIT_SET.contains(token)) continue;
+                leadingTokens.putIfAbsent(line, start - lineStart);
+                if (token == KtTokens.LBRACKET) trailingIndexOpeners.add(line);
+                else trailingIndexOpeners.remove(line);
                 if (pending != null && line > operatorLine) pending.put(line, start - lineStart);
                 pending = null;
                 // The lexer emits '?' and the punctuation of a safe call or Elvis separately.
@@ -160,7 +166,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 }
                 if (pending != null) operatorLine = line;
             }
-            return new SplitOperators(selectors, elvisFallbacks, membershipReceivers);
+            return new SplitOperators(selectors, elvisFallbacks, membershipReceivers, leadingTokens, trailingIndexOpeners);
         }
     }
 
@@ -1337,15 +1343,17 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if (statements.isEmpty() || !(statements.get(0) instanceof IrVariable receiver) ||
                 !isArgumentTemporary(receiver) || !receiver.getName().asString().equals("<array>")) return;
             var opening = site(receiver.getStartOffset());
-            if (opening == null ||
-                !lines.get(opening.line()).substring(entry.getColumnNumber(opening.offset())).stripTrailing().endsWith("["))
-                return;
+            if (opening == null || !splitOperators.trailingIndexOpeners().contains(opening.line())) return;
             for (int index = 1; index < statements.size(); index++) {
                 if (!(statements.get(index) instanceof IrVariable operand) || !isArgumentTemporary(operand) ||
                     !INDEX_TEMPORARY.matcher(operand.getName().asString()).matches()) break;
-                // Native reuses this temporary for both get and set. Instrument its initializer once,
-                // leaving the receiver, right operand and the lowered read-modify-write order intact.
-                operand.setInitializer(continued(operand.getInitializer(), opening.line(), false));
+                var initializer = operand.getInitializer();
+                var location = expressionSite(initializer);
+                if (location == null || location.line() <= opening.line() ||
+                    !startsSplitOperand(splitOperators.leadingTokens(), location)) continue;
+                // Native reuses each index for get and set. Match the first nontrivia
+                // source token and instrument only the original initializer.
+                operand.setInitializer(instrument(initializer, location));
             }
         }
 

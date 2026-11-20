@@ -135,6 +135,13 @@ func _ready() -> void:
 		failures += 1
 		print("BREAK_FAIL kotlin_custom_property_updates answered %s" % str(property_updates))
 
+	var custom_indexed_updates = [store.call("kotlin_custom_indexed_updates", false),
+		store.call("kotlin_custom_indexed_updates", true)]
+	print("BREAK_CUSTOM_INDEXED_UPDATES ", custom_indexed_updates)
+	if custom_indexed_updates != ["10:10:10:bmngdscvwgisg", "14:14:14:axygrpsbmngdscvwgisg"]:
+		failures += 1
+		print("BREAK_FAIL kotlin_custom_indexed_updates answered %s" % str(custom_indexed_updates))
+
 	var unbraced_operators = [store.call("kotlin_unbraced_operators", false), store.call("kotlin_unbraced_operators", true)]
 	print("BREAK_UNBRACED_OPERATORS ", unbraced_operators)
 	if unbraced_operators != ["3:5:bd", "-2:4:ac"]:

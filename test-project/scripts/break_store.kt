@@ -638,6 +638,37 @@ class BreakStore : GodotScript() {
         return "${prefix.value}:${postfix.value}:${holder.result()}:$continuationTrace"
     }
 
+    private fun continuationIndexedOwner(tag: String, board: ContinuationIndexedBoard): ContinuationIndexedBoard {
+        continuationTrace += tag
+        return board
+    }
+
+    private fun continuationIndexedAxis(tag: String, axis: Int): Int {
+        continuationTrace += tag
+        return axis
+    }
+
+    fun kotlin_custom_indexed_updates(enabled: Boolean): String {
+        continuationTrace = ""
+        val board = ContinuationIndexedBoard { continuationTrace += it }
+        if (enabled) {
+            continuationIndexedOwner("a", board)[ // This ] remains trivia.
+                /* skip [ in comments */ continuationIndexedAxis("x", 1),
+                continuationIndexedAxis("y", 2),
+            ] +=
+                continuationPropertyDelta()
+        }
+        val prior = continuationIndexedOwner("b", board)[ /* continuation begins after [ */
+            /* first axis */ continuationIndexedAxis("m", 1),
+            continuationIndexedAxis("n", 2),
+        ]--
+        val current = ++continuationIndexedOwner("c", board)[ // prefix update
+            continuationIndexedAxis("v", 1),
+            /* second axis */ continuationIndexedAxis("w", 2),
+        ]
+        return "${prior.value}:${current.value}:${board.result()}:$continuationTrace"
+    }
+
     private fun continuationLoopCondition(tag: String, iteration: Long, limit: Long): Boolean {
         continuationTrace += tag
         return iteration < limit
@@ -3001,6 +3032,24 @@ private class ContinuationPropertyHolder(private val effect: (String) -> Unit) {
             effect("s")
             stored = value
         }
+
+    fun result(): Int = stored.value
+}
+
+private class ContinuationIndexedBoard(private val effect: (String) -> Unit) {
+    private var stored = ContinuationPropertyValue(10, effect)
+
+    operator fun get(row: Int, column: Int): ContinuationPropertyValue {
+        check(row == 1 && column == 2)
+        effect("g")
+        return stored
+    }
+
+    operator fun set(row: Int, column: Int, value: ContinuationPropertyValue) {
+        check(row == 1 && column == 2)
+        effect("s")
+        stored = value
+    }
 
     fun result(): Int = stored.value
 }

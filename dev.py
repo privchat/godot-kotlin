@@ -7506,6 +7506,23 @@ def verify_debugger_break(log_name="debugger-break"):
                               (prefix, postfix, compound, delta, prefix, postfix),
                               ["ab", "abgisgc", "a", "ag", "agrpsb", "agrpsbgisgc"])
 
+    custom_indexed_start = next(i for i, line in enumerate(source) if "fun kotlin_custom_indexed_updates(" in line)
+    custom_indexed_sites = [
+        next(i + 1 for i in range(custom_indexed_start, len(source)) if f'continuationIndexedAxis("{tag}",' in source[i])
+        for tag in "xymnvw"
+    ]
+    custom_indexed_delta = next(i + 1 for i in range(custom_indexed_start, len(source))
+                                if source[i].strip() == "continuationPropertyDelta()")
+    custom_indexed_operator = next(i + 1 for i in range(custom_indexed_start, len(source))
+                                    if source[i].strip() == "] +=")
+    x, y, m, n, v, w = custom_indexed_sites
+    verify_continuation_stops(
+        "custom-indexed-updates", "kotlin_custom_indexed_updates",
+        (*custom_indexed_sites, custom_indexed_delta, custom_indexed_operator),
+        (m, n, v, w, x, y, custom_indexed_delta, m, n, v, w),
+        ["b", "bm", "bmngdsc", "bmngdscv", "a", "ax", "axyg", "axygrpsb", "axygrpsbm",
+         "axygrpsbmngdsc", "axygrpsbmngdscv"])
+
     loops_start = next(i for i, line in enumerate(source) if "fun kotlin_unbraced_loops(" in line)
     a, b, c = [next(i + 1 for i in range(loops_start, len(source)) if f'continuationPart("{tag}",' in source[i])
                for tag in "abc"]
