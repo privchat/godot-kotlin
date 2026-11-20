@@ -575,6 +575,42 @@ class BreakStore : GodotScript() {
         return "$signed:$grouped:$continuationTrace"
     }
 
+    private fun continuationMembershipInput(tag: String, value: Int): Int {
+        continuationTrace += tag
+        return value
+    }
+
+    private fun continuationMembershipMember(tag: String, limit: Int): ContinuationMembership {
+        continuationTrace += tag
+        return ContinuationMembership(limit) { continuationTrace += "c" }
+    }
+
+    private fun continuationMembershipExtension(tag: String, limit: Int): ContinuationExtensionMembership {
+        continuationTrace += tag
+        return ContinuationExtensionMembership(limit)
+    }
+
+    private operator fun ContinuationExtensionMembership.contains(value: Int): Boolean {
+        continuationTrace += "z"
+        return value < limit
+    }
+
+    fun kotlin_membership_continuations(enabled: Boolean): String {
+        continuationTrace = ""
+        val permitted = enabled &&
+            (continuationMembershipInput("a", 2) in
+                continuationMembershipMember("b", 4))
+        val rejected = !enabled &&
+            (continuationMembershipInput("x", 7) !in
+                /* !in and in are trivia here. */ continuationMembershipExtension("y", 4))
+        val selected = when (continuationMembershipInput("s", 2)) {
+            in
+                continuationMembershipMember("d", 4) -> 11
+            else -> 13
+        }
+        return "$permitted:$rejected:$selected:$continuationTrace"
+    }
+
     private fun continuationLoopCondition(tag: String, iteration: Long, limit: Long): Boolean {
         continuationTrace += tag
         return iteration < limit
@@ -2900,6 +2936,15 @@ class BreakStore : GodotScript() {
         return "${first + second + third}:$trace"
     }
 }
+
+private class ContinuationMembership(private val limit: Int, private val effect: () -> Unit) {
+    operator fun contains(value: Int): Boolean {
+        effect()
+        return value < limit
+    }
+}
+
+private class ContinuationExtensionMembership(val limit: Int)
 
 private class ContinuationEqualitySubject(private val value: Int, private val onRead: () -> Unit) {
     override fun equals(other: Any?): Boolean {

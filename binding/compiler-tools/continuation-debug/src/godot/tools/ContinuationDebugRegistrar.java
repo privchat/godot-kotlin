@@ -121,10 +121,12 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
 
     private record Site(int offset, int line, String prefix) {}
 
-    private record SplitOperators(Map<Integer, Integer> selectors, Map<Integer, Integer> elvisFallbacks) {
+    private record SplitOperators(Map<Integer, Integer> selectors, Map<Integer, Integer> elvisFallbacks,
+                                  Map<Integer, Integer> membershipReceivers) {
         static SplitOperators read(List<String> lines) {
             var selectors = new HashMap<Integer, Integer>();
             var elvisFallbacks = new HashMap<Integer, Integer>();
+            var membershipReceivers = new HashMap<Integer, Integer>();
             var text = String.join("\n", lines);
             var lexer = new KotlinLexer();
             lexer.start(text);
@@ -133,7 +135,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             int lineEnd = text.indexOf('\n');
             int operatorLine = -1;
             int operatorEnd = -1;
-            boolean elvis = false;
+            Map<Integer, Integer> pending = null;
             for (var token = lexer.getTokenType(); token != null; lexer.advance(), token = lexer.getTokenType()) {
                 int start = lexer.getTokenStart();
                 while (lineEnd >= 0 && lineEnd < start) {
@@ -142,21 +144,23 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     lineEnd = text.indexOf('\n', lineStart);
                 }
                 if (start < operatorEnd || KtTokens.WHITE_SPACE_OR_COMMENT_BIT_SET.contains(token)) continue;
-                if (operatorLine >= 0 && line > operatorLine) {
-                    (elvis ? elvisFallbacks : selectors).put(line, start - lineStart);
-                }
+                if (pending != null && line > operatorLine) pending.put(line, start - lineStart);
+                pending = null;
                 // The lexer emits '?' and the punctuation of a safe call or Elvis separately.
                 // Match them only when adjacent, then wait for the next nontrivia token.
-                operatorLine = -1;
-                elvis = token == KtTokens.QUEST && text.startsWith("?:", start);
-                boolean selector = token == KtTokens.DOT ||
-                    token == KtTokens.QUEST && text.startsWith("?.", start);
-                if (elvis || selector) {
-                    operatorLine = line;
+                if (token == KtTokens.IN_KEYWORD || token == KtTokens.NOT_IN) {
+                    pending = membershipReceivers;
+                    operatorEnd = lexer.getTokenEnd();
+                } else if (token == KtTokens.QUEST && text.startsWith("?:", start)) {
+                    pending = elvisFallbacks;
+                    operatorEnd = start + 2;
+                } else if (token == KtTokens.DOT || token == KtTokens.QUEST && text.startsWith("?.", start)) {
+                    pending = selectors;
                     operatorEnd = start + (token == KtTokens.DOT ? 1 : 2);
                 }
+                if (pending != null) operatorLine = line;
             }
-            return new SplitOperators(selectors, elvisFallbacks);
+            return new SplitOperators(selectors, elvisFallbacks, membershipReceivers);
         }
     }
 
@@ -380,6 +384,14 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     var read = BuildersKt.IrGetValueImpl(site.offset(), site.offset(), temporary.getSymbol(), null);
                     args.set(receiver, BuildersKt.IrBlockImpl(site.offset(), site.offset(), value.getType(), null,
                         List.of(temporary, lineCall(site), read)));
+                }
+            } else if (receiver >= 0 && expression instanceof IrCall call && isMembershipCall(call)) {
+                var value = args.get(receiver);
+                var location = expressionSite(value);
+                if (location != null && startsSplitOperand(splitOperators.membershipReceivers(), location)) {
+                    // The right operand of in/!in is the receiver of contains.
+                    // Preserve the compiler's receiver and argument order, also inside a when arm.
+                    args.set(receiver, instrument(value, location));
                 }
             }
             return expression;
@@ -1225,6 +1237,13 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
 
         private static boolean isReceiver(IrParameterKind kind) {
             return kind == IrParameterKind.DispatchReceiver || kind == IrParameterKind.ExtensionReceiver;
+        }
+
+        private static boolean isMembershipCall(IrCall call) {
+            var origin = call.getOrigin();
+            return (origin == IrStatementOrigin.Companion.getIN() ||
+                    origin == IrStatementOrigin.Companion.getNOT_IN()) &&
+                call.getSymbol().getOwner().getName().asString().equals("contains");
         }
 
         private static boolean isSelectorCall(IrCall call) {

@@ -121,6 +121,13 @@ func _ready() -> void:
 	if trailing_operators != ["replacement:11:rfr", "ext:3:rr"]:
 		failures += 1
 		print("BREAK_FAIL kotlin_trailing_operators answered %s" % str(trailing_operators))
+	var membership_answers = [store.call("kotlin_membership_continuations", false),
+		store.call("kotlin_membership_continuations", true)]
+	print("BREAK_MEMBERSHIP_CONTINUATIONS ", membership_answers)
+	if membership_answers != ["false:true:11:yxzsdc", "true:false:11:bacsdc"]:
+		failures += 1
+		print("BREAK_FAIL kotlin_membership_continuations answered %s" % str(membership_answers))
+
 	var unbraced_operators = [store.call("kotlin_unbraced_operators", false), store.call("kotlin_unbraced_operators", true)]
 	print("BREAK_UNBRACED_OPERATORS ", unbraced_operators)
 	if unbraced_operators != ["3:5:bd", "-2:4:ac"]:

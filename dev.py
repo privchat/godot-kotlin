@@ -7481,6 +7481,18 @@ def verify_debugger_break(log_name="debugger-break"):
             raise RuntimeError(f"{log_name}: expected {suffix} stops {expected_stops} with {expected_traces}, "
                                f"got {stops} with {traces}; see {log}")
 
+    membership_start = next(i for i, line in enumerate(source) if "fun kotlin_membership_continuations(" in line)
+    membership_lines = [
+        next(i + 1 for i in range(membership_start, len(source)) if marker in source[i])
+        for marker in ('continuationMembershipExtension("y", 4)', 'continuationMembershipMember("d", 4)',
+                       'continuationMembershipMember("b", 4)')
+    ]
+    membership_label = next(i + 1 for i in range(membership_start, len(source)) if source[i].strip() == "in")
+    negated, label, member = membership_lines
+    verify_continuation_stops("membership-continuations", "kotlin_membership_continuations",
+                              (*membership_lines, membership_label), (negated, label, member, label),
+                              ["", "yxzs", "", "bacs"])
+
     loops_start = next(i for i, line in enumerate(source) if "fun kotlin_unbraced_loops(" in line)
     a, b, c = [next(i + 1 for i in range(loops_start, len(source)) if f'continuationPart("{tag}",' in source[i])
                for tag in "abc"]
