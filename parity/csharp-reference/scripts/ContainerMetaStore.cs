@@ -57,4 +57,17 @@ public partial class ContainerMetaStore : Node2D
         }
         return copy;
     }
+
+    public Dictionary<Godot.Error, Array<string>> kotlin_enum_key_text_rows(Dictionary<Godot.Error, Array<string>> rows)
+    {
+        var result = new Dictionary<Godot.Error, Array<string>>();
+        foreach (var entry in rows)
+        {
+            var copy = new Array<string>();
+            for (int index = entry.Value.Count - 1; index >= 0; index--)
+                copy.Add(entry.Value[index]);
+            result.Add(entry.Key, copy);
+        }
+        return result;
+    }
 }

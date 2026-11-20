@@ -2908,6 +2908,10 @@ func _verify_string_row_map_inspector() -> void:
 		["editableNamedNullableStringRowMap", false, true],
 		["editableIndexedStringRowMap", true, false],
 		["editableIndexedNullableStringRowMap", true, true],
+		["editableEnumStringRowMap", true, false],
+		["editableEnumNullableStringRowMap", true, true],
+		["editableFlagsStringRowMap", true, false],
+		["editableFlagsNullableStringRowMap", true, true],
 	]
 	EditorInterface.inspect_object(resource)
 	await _until(func(): return (_inspector_property("editableNamedStringRowMap") != null

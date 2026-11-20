@@ -161,6 +161,14 @@ class KotlinResourceLifecycle : Resource() {
         mapOf(9007199254740993L to listOf("é", "☃"), 0L to listOf())
     @Export(valueRowsInspector = true) var editableIndexedNullableStringRowMap: Map<Long, List<String?>> =
         mapOf(9007199254740993L to listOf("é", null, "☃"), 0L to listOf())
+    @Export(valueRowsInspector = true) var editableEnumStringRowMap: Map<GodotError, List<String>> =
+        mapOf(GodotError.ERR_BUSY to listOf("é", "☃"), GodotError.OK to listOf())
+    @Export(valueRowsInspector = true) var editableEnumNullableStringRowMap: Map<GodotError, List<String?>> =
+        mapOf(GodotError.ERR_BUSY to listOf("é", null, "☃"), GodotError.OK to listOf())
+    @Export(valueRowsInspector = true) var editableFlagsStringRowMap: Map<ImageFormatLoader.LoaderFlags, List<String>> =
+        mapOf(ImageFormatLoader.LoaderFlags.CONVERT_COLORS to listOf("é", "☃"), ImageFormatLoader.LoaderFlags.FORCE_LINEAR to listOf())
+    @Export(valueRowsInspector = true) var editableFlagsNullableStringRowMap: Map<ImageFormatLoader.LoaderFlags, List<String?>> =
+        mapOf(ImageFormatLoader.LoaderFlags.CONVERT_COLORS to listOf("é", null, "☃"), ImageFormatLoader.LoaderFlags.FORCE_LINEAR to listOf())
     @Export var storedStringRowMap: Map<String, List<String?>> = mapOf()
     @Export var namedBooleanRows: Map<String, List<Boolean>> = mapOf("行🎮" to listOf(true, false), "" to listOf())
     @Export var namedNullableBooleanRows: Map<String, List<Boolean?>> = mapOf("行🎮" to listOf(true, null, false), "" to listOf())
@@ -288,6 +296,18 @@ class KotlinResourceLifecycle : Resource() {
         rows.mapValues { (_, row) -> row.asReversed() }
 
     fun kotlin_indexed_nullable_string_row_map(rows: Map<Long, List<String?>>): Map<Long, List<String?>> =
+        rows.mapValues { (_, row) -> row.asReversed() }
+
+    fun kotlin_enum_string_row_map(rows: Map<GodotError, List<String>>): Map<GodotError, List<String>> =
+        rows.mapValues { (_, row) -> row.asReversed() }
+
+    fun kotlin_enum_nullable_string_row_map(rows: Map<GodotError, List<String?>>): Map<GodotError, List<String?>> =
+        rows.mapValues { (_, row) -> row.asReversed() }
+
+    fun kotlin_flags_string_row_map(rows: Map<ImageFormatLoader.LoaderFlags, List<String>>): Map<ImageFormatLoader.LoaderFlags, List<String>> =
+        rows.mapValues { (_, row) -> row.asReversed() }
+
+    fun kotlin_flags_nullable_string_row_map(rows: Map<ImageFormatLoader.LoaderFlags, List<String?>>): Map<ImageFormatLoader.LoaderFlags, List<String?>> =
         rows.mapValues { (_, row) -> row.asReversed() }
 
     fun kotlin_string_row_map_oversized(): Map<Long, List<String?>> = (0L..256L).associateWith { emptyList() }

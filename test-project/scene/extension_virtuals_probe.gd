@@ -2368,6 +2368,10 @@ func _bounded_string_row_maps() -> void:
 		["editableNamedNullableStringRowMap", "kotlin_named_nullable_string_row_map", false, true],
 		["editableIndexedStringRowMap", "kotlin_indexed_string_row_map", true, false],
 		["editableIndexedNullableStringRowMap", "kotlin_indexed_nullable_string_row_map", true, true],
+		["editableEnumStringRowMap", "kotlin_enum_string_row_map", true, false, ERR_BUSY],
+		["editableEnumNullableStringRowMap", "kotlin_enum_nullable_string_row_map", true, true, ERR_BUSY],
+		["editableFlagsStringRowMap", "kotlin_flags_string_row_map", true, false, ImageFormatLoader.FLAG_CONVERT_COLORS, ImageFormatLoader.FLAG_FORCE_LINEAR],
+		["editableFlagsNullableStringRowMap", "kotlin_flags_nullable_string_row_map", true, true, ImageFormatLoader.FLAG_CONVERT_COLORS, ImageFormatLoader.FLAG_FORCE_LINEAR],
 	]
 	var exact := true
 	var detached := true
@@ -2386,7 +2390,9 @@ func _bounded_string_row_maps() -> void:
 		var key_type := TYPE_INT if integer_keys else TYPE_STRING
 		var cell_type := TYPE_NIL if nullable else TYPE_STRING
 		var default_cells := ["é", null, "☃"] if nullable else ["é", "☃"]
-		var initial := {key: default_cells, empty_key: []}
+		var default_key: Variant = row_case[4] if row_case.size() >= 5 else key
+		var default_empty: Variant = row_case[5] if row_case.size() == 6 else empty_key
+		var initial := {default_key: default_cells, default_empty: []}
 		var defaults: Variant = resource.property_get_revert(name)
 		exact = exact and defaults == initial and _typed_long_row_map_shape(defaults, key_type, cell_type)
 		var shared := ["", null, "a:\"雪\\\n"] if nullable else ["", "a:\"雪\\\n"]

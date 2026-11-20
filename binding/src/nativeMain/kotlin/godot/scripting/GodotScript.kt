@@ -18,7 +18,8 @@ import kotlin.reflect.KFunction4
  * An Int64 row accepts null only when its cell type is nullable.
  * Generated enum rows and row maps support either cell nullability. Nullable enum lists and scalar maps also support this editor.
  * [valueRowsInspector] opts writable Boolean or String row lists and String/Int64-keyed row maps into bounded JSON-row editing.
- * Cells accept null only when declared nullable. Nonnullable String rows retain the packed-string ABI.
+ * String row maps also accept generated engine enum and flag keys, stored as signed Int64. Cells accept null only
+ * when declared nullable. Nonnullable String row lists retain the packed-string ABI.
  */
 @Target(AnnotationTarget.PROPERTY)
 annotation class Export(val range: String = "", val exactInt64Inspector: Boolean = false, val valueRowsInspector: Boolean = false)

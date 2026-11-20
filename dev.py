@@ -1827,6 +1827,11 @@ class WrongChildrenName : AnimationNode() {
      "    fun _create_mesh_array(value: PrimitiveMeshArrays): PrimitiveMeshArrays = value\n"
      "}\n",
      "PrimitiveMeshArrays is only a return type for PrimitiveMesh._create_mesh_array()"),
+    ("generated-string-row-map-wrong-key",
+     "class TmpGeneratedStringRowMapWrongKey : GodotScript() {\n"
+     "    @Export(valueRowsInspector = true) var rows: Map<GodotError, List<String>> = mapOf(ImageFormatLoader.LoaderFlags.CONVERT_COLORS to listOf(\"bad\"))\n"
+     "}\n",
+     "must name a constant as `GodotError.<CONSTANT>`"),
     ("generated-boolean-row-map-wrong-key",
      "class TmpGeneratedBooleanRowMapWrongKey : GodotScript() {\n"
      "    @Export var rows: Map<GodotError, List<Boolean>> = mapOf(ImageFormatLoader.LoaderFlags.CONVERT_COLORS to listOf(true))\n"
