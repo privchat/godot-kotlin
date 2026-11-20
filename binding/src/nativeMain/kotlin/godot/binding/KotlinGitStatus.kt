@@ -1143,9 +1143,11 @@ private fun switchBranch(project: String, branch: String, allowWorktree: Boolean
     if (!validBranch(project, branch)) return false
     val target = runGit(project, "rev-parse", "--verify", "refs/heads/$branch^{tree}")?.trim() ?: return false
     val head = runGit(project, "rev-parse", "--verify", "HEAD^{tree}")?.trim() ?: return false
-    if (runGit(project, "status", "--porcelain=v1", "--untracked-files=no", "--ignore-submodules=none") != "") return false
-    if (target != head && (!allowWorktree || !maySwitchWorktree(project, head, target, allowUnpopulatedGitlinks = true)))
+    if (target == head) {
+        if (!checkoutStatusMatches(project, emptySet())) return false
+    } else if (!allowWorktree || !maySwitchWorktree(project, head, target, branchCheckout = true)) {
         return false
+    }
     val changed = runGit(project, "switch", "--no-guess", "--no-recurse-submodules", "--no-overwrite-ignore", branch) != null
     if (changed && target != head) report("KotlinGitStatus switched authorized different tree")
     return changed
@@ -1491,7 +1493,7 @@ private fun editorAllowsWorktreeRewrite(): Boolean =
 
 /** Checkout uses Git's normal non-forcing update and refuses shapes it cannot safely preflight. */
 private fun maySwitchWorktree(
-    project: String, head: String, target: String, allowUnpopulatedGitlinks: Boolean = false,
+    project: String, head: String, target: String, branchCheckout: Boolean = false,
 ): Boolean {
     if (getenv("GODOT_KOTLIN_VCS_SWITCH_WORKTREE_ROOT")?.toKString() != project) {
         return checkoutPreflightRefused("worktree authorization is missing")
@@ -1513,30 +1515,60 @@ private fun maySwitchWorktree(
     if (indexed.lineSequence().any { it.isNotEmpty() && it[0] != 'H' }) {
         return checkoutPreflightRefused("the index contains nonstandard entries")
     }
-    val acceptsGitlink: ((String) -> Boolean)? = if (allowUnpopulatedGitlinks) {
+    val alignedGitlinks = mutableSetOf<String>()
+    val acceptsGitlink: ((String, String, String) -> Boolean)? = if (branchCheckout) {
         val unchangedDeclarations by lazy {
             hasTrackedSubmoduleDeclarations(project) &&
                 runGit(project, "rev-parse", "--verify", "$target:.gitmodules") ==
                 runGit(project, "rev-parse", "--verify", ":0:.gitmodules")
         }
-        val canRetarget: (String) -> Boolean = { path ->
-            unchangedDeclarations &&
-                trackedSubmoduleName(project, path)?.let { freshSubmodulePath(project, path, it) } == true
+        val canRetarget: (String, String, String) -> Boolean = check@{ path, oldOid, targetOid ->
+            if (!unchangedDeclarations || indexedGitlink(project, path) != oldOid) return@check false
+            val name = trackedSubmoduleName(project, path) ?: return@check false
+            if (freshSubmodulePath(project, path, name)) return@check true
+            prealignedManagedCheckout(project, path, name, targetOid) && alignedGitlinks.add(path)
         }
         canRetarget
     } else null
     if (!worktreeChangesAllowed(project, head, target, acceptsGitlink = acceptsGitlink))
         return checkoutPreflightRefused("the branch changes a nonregular path")
+    if (branchCheckout && !checkoutStatusMatches(project, alignedGitlinks))
+        return checkoutPreflightRefused("the worktree contains unrelated changes")
     // switch refreshes the index under its own lock before checking for untracked and ignored
     // collisions. read-tree -n uses stale index stat data and rejects unchanged touched files.
     return true
 }
 
+/** A nonrecursive branch switch may adopt a child already at the target without writing to it. */
+private fun prealignedManagedCheckout(project: String, path: String, name: String, targetOid: String): Boolean {
+    val checkout = "$project/$path"
+    val admin = "$project/.git/modules/$name"
+    if (trustedSubmoduleHead(project, path, admin) != targetOid || !isCanonical("$checkout/.git")) return false
+    val gitdir = FileAccess.getFileAsString("$checkout/.git").removeSuffix("\n")
+    val relativeAdmin = "../".repeat(path.count { it == '/' } + 1) + ".git/modules/$name"
+    if (gitdir != "gitdir: $relativeAdmin" && gitdir != "gitdir: $admin") return false
+    val worktree = runGit(checkout, "config", "--get-all", "core.worktree", gitDirectory = admin)?.removeSuffix("\n")
+    if (worktree != "../../../$path" && worktree != checkout) return false
+    return cleanDetachedSubmodule(checkout, admin)
+}
+
+private fun checkoutStatusMatches(project: String, alignedGitlinks: Set<String>): Boolean {
+    val status = runGit(project, "status", "--porcelain=v1", "--untracked-files=no", "--ignore-submodules=none")
+        ?: return false
+    val changed = mutableSetOf<String>()
+    for (row in status.lineSequence().filter { it.isNotEmpty() }) {
+        if (!row.startsWith(" M ")) return false
+        val path = decodeGitPath(row.substring(3)) ?: return false
+        if (path !in alignedGitlinks || !changed.add(path)) return false
+    }
+    return changed == alignedGitlinks
+}
+
 private fun worktreeChangesAllowed(
     project: String, from: String, to: String, gitDirectory: String = "$project/.git",
-    acceptsGitlink: ((String) -> Boolean)? = null,
+    acceptsGitlink: ((String, String, String) -> Boolean)? = null,
 ): Boolean {
-    val changes = runGit(project, "diff", "--raw", "--no-ext-diff", "--no-textconv",
+    val changes = runGit(project, "diff", "--raw", "--no-abbrev", "--no-ext-diff", "--no-textconv",
         "--no-renames", "--ignore-submodules=none", from, to, "--", gitDirectory = gitDirectory) ?: return false
     val regularModes = setOf("000000", "100644", "100755")
     return changes.lineSequence().filter { it.isNotEmpty() }.all { line ->
@@ -1549,7 +1581,8 @@ private fun worktreeChangesAllowed(
         // Only retarget the exact existing index entry. Additions, deletions and type
         // changes may create or remove worktree paths and stay outside this operation.
         acceptsGitlink != null && oldMode == "160000" && newMode == "160000" && entry[4] == "M" &&
-            decodeGitPath(path)?.takeIf(::isProjectPath)?.let(acceptsGitlink) == true
+            gitOid.matches(entry[2]) && gitOid.matches(entry[3]) &&
+            decodeGitPath(path)?.takeIf(::isProjectPath)?.let { acceptsGitlink(it, entry[2], entry[3]) } == true
     }
 }
 

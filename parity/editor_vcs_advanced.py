@@ -255,6 +255,105 @@ def check_unpopulated_gitlink_checkout(engine, scratch, extension):
     return results
 
 
+
+def check_prealigned_gitlink_checkout(engine, scratch, extension):
+    source = scratch / "prealigned-source"
+    source.mkdir()
+    git(source, "init", "-q", "-b", "child-main")
+    asset = source / "asset.txt"
+    asset.write_bytes(b"old child bytes\x00\r\n")
+    git(source, "add", "asset.txt")
+    old = commit(source, "-m", "Old child")
+    asset.write_bytes(b"new child bytes\xff\r\n")
+    target = commit(source, "-am", "New child")
+
+    cases = ("prealigned", "no-worktree-grant", "different-child-head", "attached-child", "dirty-child",
+             "hidden-child-edit", "ignored-child-file", "gitdir-alias", "worktree-alias",
+             "changed-declaration", "dirty-parent", "staged-gitlink")
+    results = {}
+    for case in cases:
+        project = scratch / f"prealigned-{case}"
+        prepare(project, extension, True)
+        git(project, "reset", "--hard", "-q")
+        driver = project / "addons/probe/probe.gd"
+        driver.write_text(CHECKOUT_PROBE)
+        path = "modules/child 选"
+        child = project / path
+        git(project, "-c", "protocol.file.allow=always", "submodule", "add", "--name", "selected",
+            source.as_uri(), path)
+        git(child, "switch", "-q", "--detach", old)
+        git(project, "add", "--", path)
+        shared = project / "shared.txt"
+        shared.write_bytes(b"parent base")
+        git(project, "add", "--", "shared.txt")
+        main = commit(project, "-m", "Parent with managed child")
+        git(project, "switch", "-qc", "aligned")
+        git(project, "update-index", "--cacheinfo", "160000", target, path)
+        declarations = project / ".gitmodules"
+        if case == "changed-declaration":
+            with declarations.open("a") as stream:
+                stream.write("\tbranch = other\n")
+            git(project, "add", "--", ".gitmodules")
+        shared.write_bytes(b"parent incoming")
+        git(project, "add", "--", "shared.txt")
+        aligned = commit(project, "-m", "Parent points at already checked out child")
+        git(project, "switch", "--no-recurse-submodules", "-q", "parity-main")
+        git(project, "config", "submodule.recurse", "true")
+        git(child, "switch", "-q", "--detach", old if case == "different-child-head" else target)
+        admin = project / ".git/modules/selected"
+        marker_file = child / ".git"
+        if case == "attached-child":
+            git(child, "switch", "-qc", "user-branch")
+        elif case == "dirty-child":
+            (child / "asset.txt").write_bytes(b"dirty child bytes\x00\r\n")
+        elif case == "hidden-child-edit":
+            git(child, "update-index", "--assume-unchanged", "--", "asset.txt")
+            (child / "asset.txt").write_bytes(b"hidden user edit\x00\r\n")
+        elif case == "ignored-child-file":
+            (admin / "info/exclude").write_text(".preserved\n")
+            (child / ".preserved").write_bytes(b"ignored user bytes")
+        elif case == "gitdir-alias":
+            alias = admin.with_name("alias")
+            alias.symlink_to("selected", target_is_directory=True)
+            marker_file.write_text(marker_file.read_text().replace("/selected", "/alias"))
+        elif case == "worktree-alias":
+            alias = child.with_name("alias")
+            alias.symlink_to(child.name, target_is_directory=True)
+            git(child, "config", "core.worktree", "../../../modules/alias")
+        elif case == "dirty-parent":
+            shared.write_bytes(b"unsaved ordinary parent bytes\x00")
+        elif case == "staged-gitlink":
+            git(project, "update-index", "--cacheinfo", "160000", target, path)
+
+        def contents(directory):
+            return {item.relative_to(directory).as_posix(): item.read_bytes() for item in directory.rglob("*")
+                    if item.is_file() and not item.is_symlink()}
+
+        options = {"GODOT_KOTLIN_VCS_SWITCH_WORKTREE_ROOT": str(project.resolve())} if case != "no-worktree-grant" else {}
+        expected = case == "prealigned"
+        snapshots = {item: item.read_bytes() for item in (project / ".git/config", declarations)}
+        child_snapshot, admin_snapshot = contents(child), contents(admin)
+        parent_index = (project / ".git/index").read_bytes()
+        parent_bytes = shared.read_bytes()
+        (project / "target_branch").write_text("aligned")
+        result = run(engine, project, "--editor", write=True, launch_options=options)
+        mark = f"VCS_CHECKOUT target=aligned switched={str(expected).lower()} unsaved=false preserved=true"
+        stage = "switched authorized different tree" if expected else "refused checkout:"
+        results[case] = witness(result, mark, stage, allocations=2)
+        assert snapshots == {item: item.read_bytes() for item in snapshots}, case
+        assert contents(child) == child_snapshot and contents(admin) == admin_snapshot, case
+        assert git(project, "rev-parse", "HEAD").strip() == (aligned if expected else main), case
+        if expected:
+            assert shared.read_bytes() == b"parent incoming"
+            assert git(project, "ls-files", "--stage", "--", path).split()[1] == target
+            assert git(project, "status", "--porcelain=v1", "--untracked-files=no", "--ignore-submodules=none") == ""
+        else:
+            assert shared.read_bytes() == parent_bytes
+            assert (project / ".git/index").read_bytes() == parent_index
+        results[case]["child_checkout_and_metadata_unchanged"] = True
+    return results
+
+
 def tls_server_identity(scratch, host, san):
     cert = scratch / "ca.pem"
     key = scratch / "key.pem"
@@ -1151,11 +1250,12 @@ def main():
                 "library_sha256": hashlib.sha256((extension / "bin/debug/libgodot_kotlin_binding.dylib").read_bytes()).hexdigest(),
                 "checkout": check_checkout(engine, scratch, extension),
                 "gitlink_checkout": check_unpopulated_gitlink_checkout(engine, scratch, extension),
+                "prealigned_gitlink_checkout": check_prealigned_gitlink_checkout(engine, scratch, extension),
                 "https": check_https(engine, scratch, extension),
                 "https_ipv6": check_https(engine, scratch / "ipv6", extension, host="::1"),
                 "https_scoped_ipv6": check_scoped_https(engine, scratch / "scoped-ipv6", extension)}
     args.evidence.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n")
-    print(f"VCS_ADVANCED_RESULT checkout={len(data['checkout'])} gitlink_checkout={len(data['gitlink_checkout'])} https={len(data['https'])} https_ipv6={len(data['https_ipv6'])} https_scoped_ipv6={len(data['https_scoped_ipv6'])} failures=0")
+    print(f"VCS_ADVANCED_RESULT checkout={len(data['checkout'])} gitlink_checkout={len(data['gitlink_checkout'])} prealigned_gitlink_checkout={len(data['prealigned_gitlink_checkout'])} https={len(data['https'])} https_ipv6={len(data['https_ipv6'])} https_scoped_ipv6={len(data['https_scoped_ipv6'])} failures=0")
 
 
 if __name__ == "__main__":
