@@ -44,8 +44,7 @@ class KotlinExportCustomization : EditorExportPlugin() {
         val source = resource.asResource()
         if (source.resourceName != "AuthorResource") return null
         // The original belongs to the editor's export pass. Return a distinct owned copy.
-        lastMade?.let { check(it.release()) }
-        lastMade = null
+        releaseLastMade()
         val copy = requireNotNull(source.duplicate(this, true))
         copy.resourceName = "ExportResource-$mode"
         lastMade = copy
@@ -62,9 +61,17 @@ class KotlinExportCustomization : EditorExportPlugin() {
         return root
     }
 
-    fun _end_customize_resources() {
-        lastMade?.let { check(it.release()) }
+    private fun releaseLastMade() {
+        lastMade?.let { copy ->
+            // The return value reports destruction. The exporter can still own another reference.
+            copy.release()
+            check(!copy.ownsReference)
+        }
         lastMade = null
+    }
+
+    fun _end_customize_resources() {
+        releaseLastMade()
         note("resources:end:$mode:made=$madeCount")
     }
 
