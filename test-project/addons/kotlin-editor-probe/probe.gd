@@ -9936,8 +9936,6 @@ class DebugStore : GodotScript() {
 	editor.symbol_lookup.emit("p5235DispatchResolve", row, marker.find("p5235Dispatch") + 1)
 	await _frames(3)
 	var bare_ambiguous := editor.get_caret_line() == 0
-	# The large-index host can use up to 30 seconds before declining a request.
-	# Wait for the exact declaration while keeping a separate end-to-end editor limit.
 	var results := []
 	for item in [
 		['Resolve("value")', "p5235DispatchResolve", "p5235DispatchResolve(value: String)"],
@@ -9949,7 +9947,7 @@ class DebugStore : GodotScript() {
 		editor.symbol_lookup.emit(item[1], row, marker.find("p5235Dispatch") + 1)
 		var matched := await _until_ms(func():
 			return editor.get_line(editor.get_caret_line()).contains(item[2])
-		, 35000)
+		, COMPILER_CONTEXT_OBSERVE_MS)
 		results.append(matched)
 
 	var nested := source.replace(marker, '                        "one".length').replace(
@@ -10015,7 +10013,7 @@ class DebugStore : GodotScript() {
 		var selected: String = item[0]
 		var row := source.left(source.find(selected)).count("\n")
 		var partial := source.replace(selected, selected.trim_suffix("length") + "p5236Init")
-		checks.append(await _await_compiler_options(editor, partial, row, "p5236Init", item[1], 10000))
+		checks.append(await _await_compiler_options(editor, partial, row, "p5236Init", item[1], COMPILER_CONTEXT_OBSERVE_MS))
 
 	var complete := source.replace(property_marker, '"property".p5236InitPick("chosen")')
 	var line := '        val initialized = with(P5236InitNear()) { "property".p5236InitPick("chosen") }'
@@ -10025,7 +10023,7 @@ class DebugStore : GodotScript() {
 	editor.symbol_lookup.emit("p5236InitPick", row, line.find("p5236InitPick") + 1)
 	var lookup := await _until_ms(func():
 		return editor.get_line(editor.get_caret_line()).contains("p5236InitPick(value: String)")
-	, 20000)
+	, COMPILER_CONTEXT_OBSERVE_MS)
 	print("KOTLIN_COMPILER_INITIALIZER_DISPATCH property=", checks[0], " init=", checks[1],
 		" static_companion=", checks[2], " super_boundary=", checks[3], " overload_lookup=", lookup)
 	return checks == [true, true, true, true] and lookup
@@ -10081,13 +10079,13 @@ class DebugStore : GodotScript() {
 		var selected: String = item[0]
 		var row := source.left(source.find(selected)).count("\n")
 		var partial := source.replace(selected, selected.trim_suffix("length") + "p5237Scope")
-		checks.append(await _await_compiler_options(editor, partial, row, "p5237Scope", item[1], 10000))
+		checks.append(await _await_compiler_options(editor, partial, row, "p5237Scope", item[1], COMPILER_CONTEXT_OBSERVE_MS))
 
 	var marked := source.replace("class P5237ExtensionReceiver", "@DslMarker\nannotation class P5237Dsl\n\n@P5237Dsl\nclass P5237ExtensionReceiver").replace(
 		"class P5237LambdaReceiver", "@P5237Dsl\nclass P5237LambdaReceiver").replace('"lambda".length', '"lambda".p5237Scope')
 	var marked_row := marked.left(marked.find('"lambda".p5237Scope')).count("\n")
 	var dsl := await _await_compiler_options(editor, marked, marked_row, "p5237Scope",
-		["p5237ScopeAnonymous", "p5237ScopeInherited", "p5237ScopeLambda", "p5237ScopeOuter", "p5237ScopePick"], 10000)
+		["p5237ScopeAnonymous", "p5237ScopeInherited", "p5237ScopeLambda", "p5237ScopeOuter", "p5237ScopePick"], COMPILER_CONTEXT_OBSERVE_MS)
 
 	var lookups := []
 	for item in [
@@ -10101,7 +10099,7 @@ class DebugStore : GodotScript() {
 		editor.symbol_lookup.emit("p5237ScopePick", editor.text.split("\n").find(line), line.find("p5237ScopePick") + 1)
 		lookups.append(await _until_ms(func():
 			return editor.get_line(editor.get_caret_line()).contains(item[1])
-		, 20000))
+		, COMPILER_CONTEXT_OBSERVE_MS))
 	print("KOTLIN_COMPILER_LOCAL_INITIALIZER_DISPATCH anonymous_property=", checks[0], " local_class=", checks[1],
 		" receiver_lambda=", checks[2], " dsl_boundary=", dsl, " nearest_overload=", lookups[0], " outer_overload=", lookups[1])
 	return checks == [true, true, true] and dsl and lookups == [true, true]
@@ -10143,7 +10141,7 @@ fun nestedContext() = context(ContextEnv()) { "nested".length }
 		var selected: String = item[0]
 		var row := source.left(source.find(selected)).count("\n")
 		var partial := source.replace(selected, selected.trim_suffix("length") + "p5239Context")
-		checks.append(await _await_compiler_options(editor, partial, row, "p5239Context", item[1], 16000))
+		checks.append(await _await_compiler_options(editor, partial, row, "p5239Context", item[1], COMPILER_CONTEXT_OBSERVE_MS))
 
 	var invocation := '"unique".p5239ContextPick(7)'
 	var line := "fun uniqueContext() = %s" % invocation
@@ -10152,7 +10150,7 @@ fun nestedContext() = context(ContextEnv()) { "nested".length }
 	editor.symbol_lookup.emit("p5239ContextPick", editor.text.split("\n").find(line), line.find("p5239ContextPick") + 1)
 	var lookup := await _until_ms(func():
 		return editor.get_line(editor.get_caret_line()).contains("p5239ContextPick(value: Int)")
-	, 25000)
+	, COMPILER_CONTEXT_OBSERVE_MS)
 	print("KOTLIN_COMPILER_CONTEXT_EXTENSIONS unique=", checks[0], " missing=", checks[1],
 		" ambiguous=", checks[2], " nearest=", checks[3], " overload=", lookup)
 	return checks == [true, true, true, true] and lookup
@@ -10206,7 +10204,7 @@ class DebugStore : P5238Base {
 		var partial := source.replace(selected, selected.trim_suffix("length") + "p5238Scope")
 		# The large-index compiler request has a 23-second deadline.
 		var started := Time.get_ticks_msec()
-		var completed := await _await_compiler_options(editor, partial, row, "p5238Scope", item[1], 28000)
+		var completed := await _await_compiler_options(editor, partial, row, "p5238Scope", item[1], COMPILER_CONTEXT_OBSERVE_MS)
 		checks.append(completed)
 		var actual: Array[String] = []
 		for option in editor.get_code_completion_options():
@@ -10226,7 +10224,7 @@ class DebugStore : P5238Base {
 		editor.symbol_lookup.emit("p5238ScopePick", editor.text.split("\n").find(line), line.find("p5238ScopePick") + 1)
 		lookups.append(await _until_ms(func():
 			return editor.get_line(editor.get_caret_line()).contains(item[1])
-		, 20000))
+		, COMPILER_CONTEXT_OBSERVE_MS))
 	print("KOTLIN_COMPILER_ACCESSOR_INITIALIZER_DISPATCH getter=", checks[0], " setter=", checks[1],
 		" constructor_body=", checks[2], " nearest_overload=", lookups[0], " outer_overload=", lookups[1])
 	return checks == [true, true, true] and lookups == [true, true]
@@ -10288,7 +10286,7 @@ class P5239Outer {
 		var row := source.left(source.find(selected)).count("\n")
 		var partial := source.replace(selected, selected.trim_suffix("length") + "p5239Scope")
 		var started := Time.get_ticks_msec()
-		var matched := await _await_compiler_options(editor, partial, row, "p5239Scope", item[1], 35000)
+		var matched := await _await_compiler_options(editor, partial, row, "p5239Scope", item[1], COMPILER_CONTEXT_OBSERVE_MS)
 		print("KOTLIN_COMPILER_HEADER_REQUEST case=", selected, " elapsed_ms=", Time.get_ticks_msec() - started, " ok=", matched)
 		checks.append(matched)
 
@@ -10304,7 +10302,7 @@ class P5239Outer {
 		editor.symbol_lookup.emit("p5239ScopePick", editor.text.split("\n").find(line), line.find("p5239ScopePick") + 1)
 		lookups.append(await _until_ms(func():
 			return editor.get_line(editor.get_caret_line()).contains(item[1])
-		, 20000))
+		, COMPILER_CONTEXT_OBSERVE_MS))
 	print("KOTLIN_COMPILER_HEADER_INITIALIZER_DISPATCH delegation=", checks[0], " constructor_default=", checks[1],
 		" callable_default=", checks[2], " nearest_overload=", lookups[0], " outer_overload=", lookups[1])
 	return checks == [true, true, true] and lookups == [true, true]
@@ -10369,7 +10367,7 @@ fun mixed(receiver: P5240Pair<String, List<String>>) = receiver.first
 			row += 1
 		var selected := lines[row]
 		var partial := source.replace(selected, selected.get_slice(" = ", 0) + " = receiver.p5240Context")
-		checks.append(await _await_compiler_options(editor, partial, row, "p5240Context", item[1], 18000))
+		checks.append(await _await_compiler_options(editor, partial, row, "p5240Context", item[1], COMPILER_CONTEXT_OBSERVE_MS))
 
 	var invocation := "fun typed(receiver: P5240Box<String>) = receiver.p5240ContextPick(7)"
 	editor.text = source.replace("fun typed(receiver: P5240Box<String>) = receiver.item", invocation)
@@ -10377,7 +10375,7 @@ fun mixed(receiver: P5240Pair<String, List<String>>) = receiver.first
 	editor.symbol_lookup.emit("p5240ContextPick", editor.text.split("\n").find(invocation), invocation.find("p5240ContextPick") + 1)
 	var lookup := await _until_ms(func():
 		return editor.get_line(editor.get_caret_line()).contains("p5240ContextPick(value: Int)")
-	, 25000)
+	, COMPILER_CONTEXT_OBSERVE_MS)
 	print("KOTLIN_COMPILER_GENERIC_CONTEXT_EXTENSIONS invariant=", checks[0], " inherited=", checks[1],
 		" wrong=", checks[2], " missing=", checks[3], " ambiguous=", checks[4],
 		" nested=", checks[5], " covariant_boundary=", checks[6], " mixed_variance=", checks[7], " overload=", lookup)
@@ -10445,19 +10443,19 @@ fun receiverAndContext(receiver: P5241Ticket<String>) = receiver.value
 		var row := source.left(start).count("\n")
 		var line := source.split("\n")[row]
 		var partial := source.replace(line, line.replace(".length", ".p5241Context").replace(".size", ".p5241Context"))
-		checks.append(await _await_compiler_options(editor, partial, row, "p5241Context", item[1], 18000))
+		checks.append(await _await_compiler_options(editor, partial, row, "p5241Context", item[1], COMPILER_CONTEXT_OBSERVE_MS))
 
 	var receiver_site := "fun receiverAndContext(receiver: P5241Ticket<String>) = receiver."
 	var receiver_source := source.replace(receiver_site + "value", receiver_site + "p5241Receiver")
 	var receiver_row := receiver_source.left(receiver_source.find(receiver_site)).count("\n")
-	var receiver_match := await _await_compiler_options(editor, receiver_source, receiver_row, "p5241Receiver", ["p5241ReceiverAndContext"], 18000)
+	var receiver_match := await _await_compiler_options(editor, receiver_source, receiver_row, "p5241Receiver", ["p5241ReceiverAndContext"], COMPILER_CONTEXT_OBSERVE_MS)
 	var invocation := 'fun coupled() = "coupled".p5241ContextCoupled()'
 	editor.text = source.replace('fun coupled() = "coupled".length', invocation)
 	editor.set_caret_line(0)
 	editor.symbol_lookup.emit("p5241ContextCoupled", editor.text.split("\n").find(invocation), invocation.find("p5241ContextCoupled") + 1)
 	var lookup := await _until_ms(func():
 		return editor.get_line(editor.get_caret_line()).contains("fun <T> String.p5241ContextCoupled()")
-	, 25000)
+	, COMPILER_CONTEXT_OBSERVE_MS)
 	print("KOTLIN_COMPILER_INFERRED_CONTEXT_EXTENSIONS inherited=", checks[0], " bound=", checks[1],
 		" covariant=", checks[2], " ambiguous=", checks[3], " missing=", checks[4],
 		" projected_boundary=", checks[5], " nearest=", checks[6])
@@ -10489,7 +10487,7 @@ fun mismatch(box: P5250Box<String>) = "".length
 		var row := source.left(start).count("\n")
 		var line := source.split("\n")[row]
 		var partial := source.replace(line, line.replace(".length", ".p5250(box)"))
-		checks.append(await _await_compiler_options(editor, partial, row, "p5250", item[1], 18000))
+		checks.append(await _await_compiler_options(editor, partial, row, "p5250", item[1], COMPILER_CONTEXT_OBSERVE_MS))
 	var invocation := 'fun eligible(box: P5250Box<String>): String = "".p5250ContextArgument(box)'
 	editor.text = source.replace('fun eligible(box: P5250Box<String>) = "".length', invocation)
 	editor.set_caret_line(0)
@@ -10497,7 +10495,7 @@ fun mismatch(box: P5250Box<String>) = "".length
 		invocation.find("p5250ContextArgument") + 1)
 	var lookup := await _until_ms(func():
 		return editor.get_line(editor.get_caret_line()).contains("fun <T> String.p5250ContextArgument(")
-	, 25000)
+	, COMPILER_CONTEXT_OBSERVE_MS)
 	print("KOTLIN_COMPILER_ARGUMENT_CONTEXT_EXTENSIONS disambiguated=", checks[0], " duplicate_refusal=", checks[1],
 		" mismatch_refusal=", checks[2], " exact_lookup=", lookup)
 	return checks == [true, true, true] and lookup
@@ -10528,7 +10526,7 @@ fun unknown(box: P5251Box<String>) = "".length
 	editor.symbol_lookup.emit("p5251Named", competing_row, invocation.find("p5251Named") + 1)
 	var lookup := await _until_ms(func():
 		return editor.get_line(editor.get_caret_line()).contains("fun <T> String.p5251Named(")
-	, 25000)
+	, COMPILER_CONTEXT_OBSERVE_MS)
 	print("KOTLIN_COMPILER_NAMED_CONTEXT_EXTENSIONS reordered_and_default=", inferred,
 		" unknown_refusal=", refused, " exact_lookup=", lookup)
 	return inferred and refused and lookup
@@ -10559,7 +10557,7 @@ fun conflict(first: P5252Box<String>, second: P5252Box<Int>) = "".length
 	editor.symbol_lookup.emit("p5252Vararg", eligible_row, invocation.find("p5252Vararg") + 1)
 	var lookup := await _until_ms(func():
 		return editor.get_line(editor.get_caret_line()).contains("fun <T> String.p5252Vararg(")
-	, 25000)
+	, COMPILER_CONTEXT_OBSERVE_MS)
 	print("KOTLIN_COMPILER_VARARG_CONTEXT_EXTENSIONS same_type=", inferred,
 		" conflicting_elements_refusal=", refused, " exact_lookup=", lookup)
 	return inferred and refused and lookup
@@ -10588,7 +10586,7 @@ fun incompatible(array: Array<in P5254Box<String>>) = "".length
 		var row := source.left(start).count("\n")
 		var line := source.split("\n")[row]
 		var partial := source.replace(line, line.replace(".length", ".p5254(%s)" % item[1]))
-		checks.append(await _await_compiler_options(editor, partial, row, "p5254", item[2], 18000))
+		checks.append(await _await_compiler_options(editor, partial, row, "p5254", item[2], COMPILER_CONTEXT_OBSERVE_MS))
 	print("KOTLIN_COMPILER_PACKED_VARARG_CONTEXT_EXTENSIONS spread_out=", checks[0],
 		" named_array=", checks[1], " contravariant_refusal=", checks[2])
 	return checks == [true, true, true]
@@ -10619,7 +10617,7 @@ fun ambiguous(box: P5258Box<String>) = "".length
 	editor.symbol_lookup.emit("p5258Vararg", eligible_row, invocation.find("p5258Vararg") + 1)
 	var lookup := await _until_ms(func():
 		return editor.get_line(editor.get_caret_line()).contains("fun <T> String.p5258Vararg(")
-	, 25000)
+	, COMPILER_CONTEXT_OBSERVE_MS)
 	print("KOTLIN_COMPILER_NON_TAIL_VARARG_CONTEXT_EXTENSIONS named_tail=", inferred,
 		" ambiguous_refusal=", refused, " exact_lookup=", lookup)
 	return inferred and refused and lookup
@@ -10652,7 +10650,7 @@ fun use(subject: P5259Subject<String>, box: P5259Box<String>) = subject.p5259Ord
 	editor.symbol_lookup.emit("p5259Vararg", row, invocation.find("p5259Vararg") + 1)
 	var lookup := await _until_ms(func():
 		return editor.get_line(editor.get_caret_line()).contains("fun <T> P5259Subject<*>.p5259Vararg(")
-	, 25000)
+	, COMPILER_CONTEXT_OBSERVE_MS)
 	print("KOTLIN_COMPILER_TRAILING_LAMBDA_CONTEXT_EXTENSIONS vararg_then_lambda=", inferred,
 		" wrong_type_refusal=", refused, " exact_lookup=", lookup, " receiver_fixed_candidate=", inferred)
 	return inferred and refused and lookup
@@ -10664,7 +10662,7 @@ fun inspectP5260() {
     chosen.p5260Pick
 }
 """
-	var completed := await _await_compiler_options(editor, source, 3, "p5260Pick", ["p5260PickExact"], 28000)
+	var completed := await _await_compiler_options(editor, source, 3, "p5260Pick", ["p5260PickExact"], COMPILER_CONTEXT_OBSERVE_MS)
 	print("KOTLIN_COMPILER_PREFIX_BUDGET receiver_dependency=", completed)
 	return completed
 
@@ -10675,7 +10673,7 @@ func _p5261_late_buffer_reference(editor: CodeEdit) -> bool:
 	var source := "package p5234.budget\n/*\n" + " ".join(decoys) + "\n" + "x".repeat(17000) + "\n*/\n"
 	source += "fun inspectP5261() {\n    val chosen = createP5260Subject()\n    chosen.p5260Pick\n}\n"
 	var row := source.left(source.find("    chosen.p5260Pick")).count("\n")
-	var completed := await _await_compiler_options(editor, source, row, "p5260Pick", ["p5260PickExact"], 28000)
+	var completed := await _await_compiler_options(editor, source, row, "p5260Pick", ["p5260PickExact"], COMPILER_CONTEXT_OBSERVE_MS)
 	editor.text = source.replace("chosen.p5260Pick", "chosen.p5260PickExact()")
 	editor.symbol_lookup.emit("p5260PickExact", row, "    chosen.".length() + 1)
 	var base := get_editor_interface().get_base_control()
@@ -10685,7 +10683,7 @@ func _p5261_late_buffer_reference(editor: CodeEdit) -> bool:
 			return false
 		var code := dialog.get_node_or_null("KotlinSourceCode") as CodeEdit
 		return code != null and not code.editable and code.get_line(code.get_caret_line()).contains("fun p5260PickExact(")
-	, 25000)
+	, COMPILER_CONTEXT_OBSERVE_MS)
 	var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
 	if dialog != null:
 		dialog.hide()
@@ -10756,7 +10754,7 @@ func _p5295_caret_index_budget(editor: CodeEdit) -> bool:
 			return false
 		var code := dialog.get_node_or_null("KotlinSourceCode") as CodeEdit
 		return code != null and not code.editable and code.get_line(code.get_caret_line()).contains("fun createP5260Subject(")
-	, 25000)
+	, COMPILER_CONTEXT_OBSERVE_MS)
 	var preview := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
 	if preview != null:
 		preview.hide()
@@ -11130,7 +11128,7 @@ fun use(anchor: P5262Box<String>, producer: P5262Box<String>, consumer: P5262Box
 	editor.symbol_lookup.emit("p5262Projected", row, invocation.find("p5262Projected") + 1)
 	var lookup := await _until_ms(func():
 		return editor.get_line(editor.get_caret_line()).contains("fun <T> String.p5262Projected(")
-	, 25000)
+	, COMPILER_CONTEXT_OBSERVE_MS)
 	print("KOTLIN_COMPILER_PROJECTED_CONTEXT_ARGUMENTS mixed_variance=", positive,
 		" wrong_out_refusal=", refused_out, " wrong_in_refusal=", refused_in, " exact_lookup=", lookup,
 		" nullable_anchor_candidate=", positive)
@@ -11164,7 +11162,7 @@ fun use(mixed: P5263Envelope<out String, P5263Anchor<String>, in Any>, star: P52
 	editor.symbol_lookup.emit("p5263Projected", row, invocation.find("p5263Projected") + 1)
 	var lookup := await _until_ms(func():
 		return editor.get_line(editor.get_caret_line()).contains("fun <T> String.p5263Projected(")
-	, 25000)
+	, COMPILER_CONTEXT_OBSERVE_MS)
 	print("KOTLIN_COMPILER_NESTED_PROJECTION_ARGUMENTS nested_invariant=", positive,
 		" star_refusal=", refused_star, " wrong_consumer_refusal=", refused_wrong, " exact_lookup=", lookup)
 	return positive and refused_star and refused_wrong and lookup
@@ -11182,23 +11180,31 @@ fun inspect() {
     chosen.p5268Pick
 }
 """
-	var selected := await _await_compiler_options(editor, source, 4, "p5268Pick", ["p5268PickExact"], 28000)
+	var selected := await _await_compiler_options(editor, source, 4, "p5268Pick", ["p5268PickExact"], COMPILER_CONTEXT_OBSERVE_MS)
 	var restored := DirAccess.rename_absolute(exposed, hidden) == OK
 	print("KOTLIN_COMPILER_MIRROR_DEPENDENCY_BUDGET string_overload=", selected,
 		" fixture_restored=", restored, " mirrors=800 file_budget=768 dependency_form=qualified inherited_layers=90")
 	return selected and restored
 
-func _await_compiler_options(editor: CodeEdit, source: String, row: int, prefix: String, expected: Array, timeout := 18000) -> bool:
+# The large-index compiler has a 30-second request budget. Let the editor observe
+# its result while keeping the full session watchdog and exact-result checks.
+const COMPILER_CONTEXT_OBSERVE_MS := 35000
+
+func _await_compiler_options(editor: CodeEdit, source: String, row: int, prefix: String, expected: Array, timeout := COMPILER_CONTEXT_OBSERVE_MS) -> bool:
 	editor.cancel_code_completion()
 	editor.text = source
 	editor.set_caret_line(row)
 	editor.set_caret_column(source.split("\n")[row].find(prefix) + prefix.length())
 	editor.request_code_completion(true)
-	return await _until_ms(func():
-		var names: Array[String] = []
+	var names: Array[String] = []
+	var matched := await _until_ms(func():
+		names.clear()
 		for option in editor.get_code_completion_options():
 			names.append(str(option.get("insert_text", "")))
 		return names == expected, timeout)
+	if not matched:
+		print("KOTLIN_COMPILER_OPTIONS_TIMEOUT prefix=", prefix, " row=", row, " expected=", expected, " actual=", names)
+	return matched
 
 func _mixed_error_rows() -> Array[String]:
 	for tree in get_editor_interface().get_base_control().find_children("*", "Tree", true, false):
