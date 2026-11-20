@@ -2,6 +2,7 @@
 """Compare the live Script Editor buffer with a disposable Git index, headlessly."""
 
 import argparse
+import json
 from pathlib import Path
 import shutil
 import tempfile
@@ -92,6 +93,131 @@ func _run() -> void:
 '''
 
 
+BRANCH_PROBE = r'''@tool
+extends EditorPlugin
+
+const ADDON := "kotlin-buffer-diff"
+const LABEL := "Compare Local Git Branch"
+
+func _enter_tree() -> void:
+	_run.call_deferred()
+
+func _menu_action() -> Array:
+	for menu in EditorInterface.get_base_control().find_children("*", "PopupMenu", true, false):
+		for index in menu.item_count:
+			if menu.get_item_text(index) == LABEL:
+				return [menu, index]
+	return []
+
+func _compare(branch: String) -> TextEdit:
+	var action := _menu_action()
+	if action.is_empty():
+		return null
+	action[0].index_pressed.emit(action[1])
+	var base := EditorInterface.get_base_control()
+	var dialog := base.find_child("KotlinGitBranchComparison", true, false) as ConfirmationDialog
+	if dialog == null or not dialog.visible:
+		return null
+	var input := dialog.find_child("KotlinGitBranchInput", true, false) as LineEdit
+	input.text = branch
+	dialog.get_ok_button().pressed.emit()
+	return base.find_child("KotlinGitBufferDiff", true, false) as TextEdit
+
+func _run() -> void:
+	for frame in 20:
+		await get_tree().process_frame
+	EditorInterface.set_plugin_enabled(ADDON, true)
+	var panel := _compare("feature/map-content")
+	if FileAccess.file_exists("res://filtered-comparison"):
+		var refused := panel != null and panel.text.begins_with("Git could not compare")
+		EditorInterface.set_plugin_enabled(ADDON, false)
+		print("VCS_BRANCH_FILTER refused=", refused)
+		get_tree().quit(int(not refused))
+		return
+	var changed := false
+	var visible := false
+	if panel != null:
+		var commits: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://commits.json"))
+		changed = panel.text.begins_with(commits.current + " → feature/map-content (" + commits.target + ")")
+		changed = changed and "-Current commit content" in panel.text and "+Target branch content" in panel.text
+		changed = changed and "Binary files" in panel.text and "Staged draft" not in panel.text and "Unsaved disk" not in panel.text
+		visible = panel.is_visible_in_tree() and not panel.editable
+		if not changed:
+			print("VCS_BRANCH_RENDERED ", panel.text)
+	var same := _compare("same-tree")
+	var identical := same != null and same.text.ends_with("The committed trees match.")
+	var absent := _compare("missing")
+	var invalid := absent != null and absent.text.begins_with("Git could not compare")
+	var revision := _compare("feature/map-content^{tree}")
+	invalid = invalid and revision != null and revision.text.begins_with("Git could not compare")
+	var large := _compare("oversize")
+	var budget := large != null and large.text.begins_with("Git could not compare")
+	var dialog := EditorInterface.get_base_control().find_child("KotlinGitBranchComparison", true, false)
+	EditorInterface.set_plugin_enabled(ADDON, false)
+	await get_tree().process_frame
+	var removed := not is_instance_valid(panel) and not is_instance_valid(dialog) and _menu_action().is_empty()
+	EditorInterface.set_plugin_enabled(ADDON, true)
+	var reopened := _compare("parity-main")
+	var repeated := reopened != null and reopened.text.ends_with("The committed trees match.")
+	EditorInterface.set_plugin_enabled(ADDON, false)
+	await get_tree().process_frame
+	repeated = repeated and not is_instance_valid(reopened) and _menu_action().is_empty()
+	var ok := DisplayServer.get_name() == "headless" and changed and visible and identical and invalid and budget and removed and repeated
+	print("VCS_BRANCH_PANEL changed=", changed, " visible=", visible, " identical=", identical, " invalid=", invalid,
+		" budget=", budget, " removed=", removed, " repeated=", repeated, " ok=", ok)
+	get_tree().quit(int(not ok))
+'''
+
+
+def verify_branch_compare(engine: Path, project: Path, extension_dir: Path, *, addon=ROOT / "editor-addons" / ADDON) -> dict:
+    prepare(project, extension_dir, False)
+    shutil.copytree(addon, project / "addons" / ADDON)
+    (project / "project.godot").write_text(PROJECT)
+    (project / "addons/probe/probe.gd").write_text(BRANCH_PROBE)
+    git(project, "init", "-q", "-b", "parity-main")
+    author = ("-c", "user.name=Parity Probe", "-c", "user.email=probe@example.invalid")
+    level = project / "level with spaces.txt"
+    binary = project / "opaque.bin"
+    level.write_text("Current commit content\n")
+    binary.write_bytes(b"base\0binary")
+    git(project, "add", "--", level.name, binary.name)
+    git(project, *author, "commit", "-qm", "Current snapshot")
+    current = git(project, "rev-parse", "HEAD").strip()
+    git(project, "checkout", "-qb", "feature/map-content")
+    level.write_text("Target branch content\n")
+    binary.write_bytes(b"target\0binary")
+    git(project, "add", "--", level.name, binary.name)
+    git(project, *author, "commit", "-qm", "Compared snapshot")
+    target = git(project, "rev-parse", "HEAD").strip()
+    git(project, "checkout", "-qb", "oversize", current)
+    large = project / "oversize.txt"
+    large.write_text("0123456789" * 32_000 + "\n")
+    git(project, "add", "--", large.name)
+    git(project, *author, "commit", "-qm", "Oversized comparison")
+    git(project, "checkout", "-qb", "same-tree", current)
+    git(project, *author, "commit", "--allow-empty", "-qm", "Same tree different commit")
+    git(project, "checkout", "-q", "parity-main")
+    (project / "commits.json").write_text(json.dumps({"current": current, "target": target}))
+    level.write_text("Staged draft\n")
+    git(project, "add", "--", level.name)
+    level.write_text("Unsaved disk\n")
+    git_dir = project / ".git"
+    observed = [level, binary, git_dir / "HEAD", git_dir / "index", *sorted((git_dir / "refs").rglob("*"))]
+    before = {path: path.read_bytes() for path in observed if path.is_file()}
+    result = run(engine, project, "--editor")
+    assert all(path.read_bytes() == data for path, data in before.items())
+    assert not large.exists() and not list(git_dir.rglob("*.lock"))
+    assert "VCS_BRANCH_PANEL changed=true visible=true identical=true invalid=true budget=true removed=true repeated=true ok=true" in result["output"]
+    assert "ERROR:" not in result["output"] and "KotlinGitStatus factory: allocated=6 freed=6 live=0" in result["output"]
+    git(project, "config", "filter.probe.clean", "/usr/bin/false")
+    (project / "filtered-comparison").touch()
+    filtered = run(engine, project, "--editor")
+    assert all(path.read_bytes() == data for path, data in before.items())
+    assert "VCS_BRANCH_FILTER refused=true" in filtered["output"] and "ERROR:" not in filtered["output"]
+    assert "KotlinGitStatus factory: allocated=1 freed=1 live=0" in filtered["output"]
+    return {**result, "output": result["output"] + filtered["output"]}
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--godot-app", type=Path, default=ROOT / "tools/Godot.app")
@@ -120,6 +246,7 @@ def main() -> int:
         result = run(app / "Contents/MacOS/Godot", project, "--editor")
         if (project / ".git/index").read_bytes() != index or file.read_text() != disk:
             raise RuntimeError("The buffer comparison changed Git or the worktree")
+        comparison = verify_branch_compare(app / "Contents/MacOS/Godot", scratch / "branch", args.extension_dir)
     output = result["output"]
     marker = ("VCS_BUFFER_PANEL changed=true visible=true clean=true unchanged=true "
               "no_script=true removed=true repeated=true ok=true")
@@ -127,7 +254,8 @@ def main() -> int:
             "KotlinGitStatus factory: allocated=2 freed=2 live=0" not in output):
         raise RuntimeError("Buffer panel probe failed")
     if args.evidence:
-        args.evidence.write_text(output.rstrip() + f"\n[exit {result['exit']}]\n")
+        args.evidence.write_text(output.rstrip() + f"\n[exit {result['exit']}]\n" +
+                                 comparison["output"].rstrip() + f"\n[exit {comparison['exit']}]\n")
     return 0
 
 

@@ -178,6 +178,14 @@ internal object KotlinGitStatus {
                 call = staticCFunction(::gitCommitHistoryDiffCall),
                 ptrcall = staticCFunction(::gitCommitHistoryDiffPtrCall),
             )
+            registerNativeMethod(
+                it,
+                "compare_local_branch",
+                arguments = listOf("branch" to GDEXTENSION_VARIANT_TYPE_STRING),
+                returnType = GDEXTENSION_VARIANT_TYPE_DICTIONARY,
+                call = staticCFunction(::gitCompareBranchCall),
+                ptrcall = staticCFunction(::gitCompareBranchPtrCall),
+            )
         }
     }
 
@@ -674,6 +682,74 @@ private fun gitCommitHistoryDiffPtrCall(
 ) {
     if (result == null) return
     fillDictionary(result, publicCommitHistoryDiff(stringFromSlot(args?.get(0))))
+}
+
+private const val maxBranchComparisonBytes = 256_000
+
+private fun compareLocalBranch(branch: String?): List<Pair<String, CValue>> {
+    val refused = listOf("ok" to CValue.Flag(false))
+    return runCatching {
+        if (branch.isNullOrEmpty() || branch.length > 1024 || !MainThread.isCurrent()) return refused
+        val project = readableGitRoot(ProjectSettings.globalizePath("res://").trimEnd('/'))
+            ?.takeIf(::permitsStatus) ?: return refused
+        if (!validBranch(project, branch)) return refused
+        // Compare immutable snapshots. Staged and unstaged content is outside this workflow.
+        val current = runGit(project, "rev-parse", "--verify", "HEAD^{commit}")
+            ?.trim()?.takeIf(gitOid::matches) ?: return refused
+        val target = runGit(project, "rev-parse", "--verify", "refs/heads/$branch^{commit}")
+            ?.trim()?.takeIf(gitOid::matches) ?: return refused
+        val patch = boundedBranchPatch(project, current, target) ?: return refused
+        listOf("ok" to CValue.Flag(true), "current" to CValue.Text(current),
+            "target" to CValue.Text(target), "patch" to CValue.Text(patch))
+    }.getOrDefault(refused)
+}
+
+private fun boundedBranchPatch(project: String, current: String, target: String): String? = memScoped {
+    if (current == target) return ""
+    val temp = getenv("TMPDIR")?.toKString()?.takeIf { it.startsWith('/') } ?: "/tmp"
+    val canonicalTemp = realpath(temp, allocArray<ByteVar>(PATH_MAX))?.toKString() ?: return null
+    val directory = mkdtemp("$canonicalTemp/kotlin-branch-diff-XXXXXX".cstr.getPointer(this))?.toKString() ?: return null
+    val output = "$directory/diff"
+    try {
+        // Keep the size ceiling before native text allocation. The bounded reader enforces the UI limit.
+        if (runGitResult(project, "diff", "--patch", "--word-diff=none", "--ignore-submodules=none", "--submodule=short",
+                *patchFlags.toTypedArray(), current, target, "--", captureFile = output)?.code != 0L) return null
+        readCanonicalGitText(output, maxBranchComparisonBytes)
+    } finally {
+        unlink(output)
+        rmdir(directory)
+    }
+}
+
+private fun gitCompareBranchCall(
+    methodUserdata: COpaquePointer?,
+    instance: GDExtensionClassInstancePtr?,
+    args: CPointer<GDExtensionConstVariantPtrVar>?,
+    count: GDExtensionInt,
+    result: GDExtensionVariantPtr?,
+    error: CPointer<GDExtensionCallError>?,
+) {
+    if (result == null) return
+    val branch = worktreeMethodArgument(args, count, error) ?: return
+    val copy = Gd.variantNewCopy ?: return
+    memScoped {
+        val dictionary = CValue.Entries(compareLocalBranch(branch)).build(this) ?: return
+        try {
+            copy.invoke(result, dictionary.pointer)
+        } finally {
+            dictionary.destroy()
+        }
+    }
+}
+
+private fun gitCompareBranchPtrCall(
+    methodUserdata: COpaquePointer?,
+    instance: GDExtensionClassInstancePtr?,
+    args: CPointer<GDExtensionConstTypePtrVar>?,
+    result: GDExtensionTypePtr?,
+) {
+    if (result == null) return
+    fillDictionary(result, compareLocalBranch(stringFromSlot(args?.get(0))))
 }
 
 private const val maxUntrackedPreviewBytes = 256_000

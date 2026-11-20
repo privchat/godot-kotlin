@@ -12,6 +12,8 @@ vcs.free()
 
 要从编辑器直接比较当前脚本，将 [可选插件](../../editor-addons/kotlin-buffer-diff) 复制到项目的 `addons/kotlin-buffer-diff`，然后在 Project Settings → Plugins 中启用。打开脚本后，选择 Project → Tools → Compare Script Buffer with Git Index，差异会显示在底部只读面板。比较使用当前 CodeEdit 文本，保留尚未保存的编辑及磁盘原件。插件可独立于 VCS 自动加载使用。无头复跑命令为 `python3 parity/editor_vcs_buffer_panel.py`。
 
+同一个插件也提供 Project → Tools → Compare Local Git Branch。输入已有本地分支名称，底部只读面板会显示当前提交和目标提交之间的补丁。比较只读两个已提交的快照，保留暂存、磁盘修改、工作树和所有引用。编辑器脚本可调用 `KotlinGitStatus.compare_local_branch(branch)`，成功返回 `{ok, current, target, patch}`，树一致时补丁为空。无提交、缺失或不是本地分支名称、配置了外部过滤器以及超过 256,000 字节的比较均返回 `{ok = false}`。无需写入授权或网络连接。上面的无头复跑命令也覆盖分支比较和面板释放。
+
 默认只读。授权本地写入时，通过编辑器进程的 `GODOT_KOTLIN_VCS_WRITABLE_ROOT` 环境变量提供一个 canonical 仓库根路径。项目设置无法授予该权限。选择编辑器里的对应操作后，适配器可暂存已跟踪文件、取消暂存、创建提交、创建本地分支和删除已合并的本地分支。可切换到工作树内容与当前分支相同的已有本地分支，且要求所有跟踪内容干净。操作前重新检查仓库形状、Git 过滤器、进行中的合并或变基以及索引冲突。单项索引或引用更新由 Git 持锁提交，锁冲突时不会覆盖已有锁。批量操作由 Godot 逐个文件调用，每个文件单独成功或拒绝。提交使用仓库已有身份并禁用签名和 Git 钩子。
 
 丢弃工作区改动另需启动变量 `GODOT_KOTLIN_VCS_DISCARD_ROOT` 指向同一个规范仓库根，仅有写入授权不会重写工作区。除标为「新增」的行由面板自行删除外，面板的丢弃按钮一律调用适配器的 `_discard_file`，参数就是状态行给出的仓库相对路径。适配器把一次丢弃定义为「该路径的工作区内容恢复为索引版本」，因此只接受索引仍保存该路径 blob、且 porcelain 的工作区列为 M 或 D 的单行状态。未跟踪文件、intent-to-add 的空 blob、类型变化和索引删除都拒绝，拒绝时不改文件、不改索引。仓库尚无提交时没有 HEAD 基线可核对，同样拒绝。成功以该路径的工作区差异归零、索引条目与暂存半边不变、HEAD 和当前分支不变为凭。锁定的 4.8-beta3 引擎提交 `c51ff06e8` 的 `modules/` 已不含内置 `git` 模块，没有引擎内实现可逐行对照，上述语义按引擎面板调用方契约与「只开放能证明结果且能安全恢复的操作」的自有规则定义。无头复跑仍走 `python3 parity/editor_vcs.py`，用例标记为 `VCS_WORKTREE_DISCARD case=…`：无丢弃授权、错误根、只读、未跟踪、intent-to-add、类型变化、索引删除七种拒绝，以及修改恢复、删除恢复、只重写工作区半边三种成功。P5-339 本轮只落实现与用例代码，构建与无头实测待复跑，故本节尚未标注验收证据。
