@@ -1023,3 +1023,22 @@ internal inline fun continuationModuleOpaqueBooleanValue(value: Int, pick: Boole
                                                         left: () -> Boolean, right: () -> Boolean,
                                                         block: (Long) -> Long): Long =
     if ((if ((pick && left()) and right()) value + 1 else value - 1) == 3) block(hit) else block(miss)
+
+internal inline fun continuationModuleOddIntDivision(value: Int, bits: Int, minimum: Int,
+                                                     hit: Long, miss: Long, block: (Long) -> Long): Long =
+    when (value / ((bits shl 33) xor 1)) {
+        minimum, -1, 1 -> block(hit)
+        else -> block(miss)
+    }
+
+internal inline fun continuationModuleOddLongRemainder(value: Long, bits: Long, hit: Long, miss: Long,
+                                                       block: (Long) -> Long): Long =
+    if (value % ((bits and -2L).inv() xor 2L) == 0L) block(hit) else block(miss)
+
+internal inline fun continuationModuleOpaqueOddDivisor(enabled: Boolean, value: Long, hit: Long, miss: Long,
+                                                        bits: () -> Int, block: (Long) -> Long): Long =
+    if (enabled && value % ((bits() shl 33) xor 1) == 0L) block(hit) else block(miss)
+
+internal inline fun continuationModuleUnprovenOddDivisor(enabled: Boolean, value: Long, bits: Int, distance: Int,
+                                                          hit: Long, miss: Long, block: (Long) -> Long): Long =
+    if (enabled && value % ((bits shl distance) xor 1) == 0L) block(hit) else block(miss)

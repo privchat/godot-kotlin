@@ -1007,6 +1007,9 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if (divisor instanceof IrWhen choice)
                 return isNonzeroChoice(choice, owner, nonzero);
             if (!(divisor instanceof IrCall operation)) return false;
+            // An odd bit pattern cannot be zero at either signed integer width.
+            // The range proof separately checks every evaluated operand for purity.
+            if (knownLowBit(operation, owner) == LowBit.SET) return true;
             // Negating even MIN_VALUE cannot turn a nonzero integer into zero.
             if (isNamedCall(operation, owner + ".unaryMinus", 1))
                 return isNonzeroRangeDivisor(operation.getArguments().get(0), owner, nonzero);
@@ -1022,8 +1025,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 if (left == null || right == null || !owner.equals(signedIntegerOwner(operation.getType())) ||
                     !left.getType().equals(operation.getType()) || !right.getType().equals(operation.getType()))
                     return false;
-                return isKnownOdd(left, owner) && isNonzeroRangeDivisor(right, owner, nonzero) ||
-                    isKnownOdd(right, owner) && isNonzeroRangeDivisor(left, owner, nonzero);
+                return knownLowBit(left, owner) == LowBit.SET && isNonzeroRangeDivisor(right, owner, nonzero) ||
+                    knownLowBit(right, owner) == LowBit.SET && isNonzeroRangeDivisor(left, owner, nonzero);
             }
             // OR keeps every set bit from either operand. The caller also proves
             // purity for both operands, including the side with unknown bits.
@@ -1118,18 +1121,47 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             return (amount & mask) != 0;
         }
 
-        private static boolean isKnownOdd(IrExpression expression, String owner) {
-            if (expression instanceof IrConst constant)
-                return constant.getValue() instanceof Number number && (number.longValue() & 1L) != 0L;
-            if (!(expression instanceof IrCall call)) return false;
-            if (isNamedCall(call, owner + ".unaryMinus", 1))
-                return isKnownOdd(call.getArguments().get(0), owner);
-            // OR retains an odd operand's low bit. AND retains it only if both operands are odd.
-            // The range-endpoint check separately proves these operands are pure and of the same width.
-            if (isNamedCall(call, owner + ".or", 2))
-                return isKnownOdd(call.getArguments().get(0), owner) || isKnownOdd(call.getArguments().get(1), owner);
-            return isNamedCall(call, owner + ".and", 2) &&
-                isKnownOdd(call.getArguments().get(0), owner) && isKnownOdd(call.getArguments().get(1), owner);
+        private enum LowBit { CLEAR, SET, UNKNOWN }
+
+        private LowBit knownLowBit(IrExpression expression, String owner) {
+            if (expression == null || !owner.equals(signedIntegerOwner(expression.getType())))
+                return LowBit.UNKNOWN;
+            if (expression instanceof IrConst constant && constant.getValue() instanceof Number number)
+                return (number.longValue() & 1L) == 0L ? LowBit.CLEAR : LowBit.SET;
+            if (!(expression instanceof IrCall call)) return LowBit.UNKNOWN;
+
+            var args = call.getArguments();
+            if (isNamedCall(call, owner + ".unaryMinus", 1)) return knownLowBit(args.get(0), owner);
+            if (isNamedCall(call, owner + ".inv", 1)) {
+                return switch (knownLowBit(args.get(0), owner)) {
+                    case CLEAR -> LowBit.SET;
+                    case SET -> LowBit.CLEAR;
+                    case UNKNOWN -> LowBit.UNKNOWN;
+                };
+            }
+            if (isNamedCall(call, owner + ".shl", 2)) {
+                if (!(args.get(1) instanceof IrConst distance) ||
+                    !(distance.getValue() instanceof Integer amount)) return LowBit.UNKNOWN;
+                int mask = owner.equals("kotlin.Long") ? 63 : 31;
+                return (amount & mask) == 0 ? knownLowBit(args.get(0), owner) : LowBit.CLEAR;
+            }
+
+            boolean and = isNamedCall(call, owner + ".and", 2);
+            boolean or = isNamedCall(call, owner + ".or", 2);
+            boolean xor = isNamedCall(call, owner + ".xor", 2);
+            if (!and && !or && !xor) return LowBit.UNKNOWN;
+            var left = knownLowBit(args.get(0), owner);
+            var right = knownLowBit(args.get(1), owner);
+            if (and) {
+                if (left == LowBit.CLEAR || right == LowBit.CLEAR) return LowBit.CLEAR;
+                return left == LowBit.SET && right == LowBit.SET ? LowBit.SET : LowBit.UNKNOWN;
+            }
+            if (or) {
+                if (left == LowBit.SET || right == LowBit.SET) return LowBit.SET;
+                return left == LowBit.CLEAR && right == LowBit.CLEAR ? LowBit.CLEAR : LowBit.UNKNOWN;
+            }
+            if (left == LowBit.UNKNOWN || right == LowBit.UNKNOWN) return LowBit.UNKNOWN;
+            return left == right ? LowBit.CLEAR : LowBit.SET;
         }
 
         private static boolean maskClearsBit(IrExpression operand) {

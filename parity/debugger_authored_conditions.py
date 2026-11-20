@@ -194,11 +194,31 @@ def local_updates(source):
     return fixture, expected
 
 
+def odd_divisors(source):
+    function = "kotlin_odd_divisor_continuations"
+    body = method_lines(source, function)
+    markers = ("OddIntDivision", "OddLongRemainder", "OpaqueOddDivisor", "UnprovenOddDivisor")
+    anchors = [next(i for i, line in body if f"continuation{kind}Scalar(selected +" in line) for kind in markers]
+    results = [
+        "30:47:56:85:4:1",
+        "30:43:56:73:4:1",
+        "30:47:56:73:4:1",
+        "34:47:68:85:4:1",
+        "30:47:68:85:4:0",
+    ]
+    fixture = {"anchors": anchors, "calls": [[function, str(i)] for i in range(len(results))], "results": results}
+    # Only the two pure, provably nonzero selectors permit live caller refresh.
+    expected = [([STORE, line, function], {"calls": calls, "delta": delta})
+                for _ in results for line, calls, delta in zip(anchors, (1, 2, 2, 3), (7, 7, 2, 2))]
+    return fixture, expected
+
+
 CASES = {
     "authored-conditions": authored_conditions,
     "custom-range": custom_range,
     "grouped-boolean": grouped_boolean,
     "local-updates": local_updates,
+    "odd-divisors": odd_divisors,
 }
 
 

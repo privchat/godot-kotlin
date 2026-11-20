@@ -3108,6 +3108,57 @@ class BreakStore : GodotScript() {
         )
         return "$n:$sum:${replacement.value}:${mutable.value}:${scaled.value}:$explicit:$continuationTrace"
     }
+
+    private fun continuationOddIntDivisionScalar(value: Long): Long = value
+    private fun continuationOddLongRemainderScalar(value: Long): Long = value
+    private fun continuationOpaqueOddDivisorScalar(value: Long): Long = value
+    private fun continuationUnprovenOddDivisorScalar(value: Long): Long = value
+
+    fun kotlin_odd_divisor_continuations(input: String): String {
+        val n = input.toLong()
+        val bits = when (n) {
+            0L -> Int.MIN_VALUE
+            1L -> -1
+            2L -> 0
+            3L -> 1
+            else -> Int.MAX_VALUE
+        }
+        val wideBits = if (n == 0L) Long.MIN_VALUE else bits.toLong()
+        val value = n * 11L + 1L
+        var calls = 0L
+        var reads = 0L
+        val first = continuationModuleOddIntDivision(
+            Int.MIN_VALUE, bits, Int.MIN_VALUE, 11L, 13L,
+        ) { selected ->
+            var delta = 2L
+            listOf(
+                run { calls += 1L; delta += 5L; selected },
+                continuationOddIntDivisionScalar(selected + calls + delta),
+            ).sum()
+        }
+        val second = continuationModuleOddLongRemainder(value, wideBits, 17L, 19L) { selected ->
+            var delta = 2L
+            listOf(
+                run { calls += 1L; delta += 5L; selected },
+                continuationOddLongRemainderScalar(selected + calls + delta),
+            ).sum()
+        }
+        val third = continuationModuleOpaqueOddDivisor(n != 4L, value, 23L, 29L, { reads += 1L; bits }) { selected ->
+            var delta = 2L
+            listOf(
+                run { calls += 1L; delta += 5L; selected },
+                continuationOpaqueOddDivisorScalar(selected + calls + delta),
+            ).sum()
+        }
+        val fourth = continuationModuleUnprovenOddDivisor(n != 3L, value, bits, 32, 31L, 37L) { selected ->
+            var delta = 2L
+            listOf(
+                run { calls += 1L; delta += 5L; selected },
+                continuationUnprovenOddDivisorScalar(selected + calls + delta),
+            ).sum()
+        }
+        return "$first:$second:$third:$fourth:$calls:$reads"
+    }
 }
 
 private class ContinuationMembership(private val limit: Int, private val effect: () -> Unit) {
