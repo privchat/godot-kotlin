@@ -7423,6 +7423,7 @@ fun sample(): String {
 			"sourceWorkflow", 3, wrong_body.split("\n")[3].find("sourceWorkflow") + 1)
 		_check(await _callable_reference_workflow(editor, path), "Kotlin callable reference navigation or hover failed")
 		_check(await _reference_completion_workflow(editor), "Kotlin callable reference completion failed")
+		_check(await _constructor_reference_workflow(editor, path), "Kotlin constructor reference workflow failed")
 		editor.text = original
 		editor.tag_saved_version()
 		_check(scripts.close_file(path) == OK, "could not close the default Kotlin probe tab")
@@ -7505,6 +7506,46 @@ val property: kotlin.reflect.KProperty0<String> = ReferenceTarget()::sourcePrope
 	print("KOTLIN_REFERENCE_COMPLETION expected_type=", chosen, " bound_receiver=", bound, " unbound_receiver=", unbound,
 		" property_type=", property)
 	return chosen and bound and unbound and property
+
+func _constructor_reference_workflow(editor: CodeEdit, path: String) -> bool:
+	var source := """package test.project
+class ConstructorRefText(val text: String)
+class ConstructorRefNumber(val number: Int)
+
+class ConstructorRefOverload(val number: Int) {
+    constructor(text: String) : this(text.length)
+}
+val selected: (String) -> Any = ::ConstructorRefOverload
+val primary: (String) -> Any = ::ConstructorRefText
+val completion: (String) -> Any = ::ConstructorRefText
+"""
+	var secondary := await _analysis_probe_lookup(editor, source, "ConstructorRefOverload", 7, 5)
+	var primary := await _analysis_probe_lookup(editor, source, "ConstructorRefText", 8, 1)
+	var edited := source.replace("val completion: (String) -> Any = ::ConstructorRefText",
+		"val completion: (String) -> Any = ::ConstructorRef")
+	var completed := await _await_compiler_options(editor, edited, 9, "ConstructorRef",
+		["ConstructorRefOverload", "ConstructorRefText"])
+	editor.text = source
+	editor.cancel_code_completion()
+	editor.set_caret_line(0, false)
+	editor.symbol_hovered.emit("ConstructorRefOverload", 7, editor.get_line(7).rfind("ConstructorRefOverload") + 1)
+	var hover := await _until_ms(func():
+		var panel := editor.get_node_or_null("KotlinSymbolTooltip")
+		if panel == null or panel.get_child_count() != 1:
+			return false
+		var label := panel.get_child(0) as Label
+		return (label != null and label.text.begins_with("constructor(text: String)")
+			and label.text.ends_with(path + ":6") and editor.get_caret_line() == 0)
+	, 18000)
+	var ambiguous := source.replace("val selected: (String) -> Any", "val selected")
+	editor.text = ambiguous
+	var cleared := await _until_ms(func(): return not editor.has_node("KotlinSymbolTooltip"), 2000)
+	var refused := await _p5295_lookup_refused(editor, EditorInterface.get_base_control(),
+		"ConstructorRefOverload", 7, editor.get_line(7).rfind("ConstructorRefOverload") + 1)
+	print("KOTLIN_CONSTRUCTOR_REFERENCE primary=", primary, " overloaded_secondary=", secondary,
+		" typed_completion=", completed, " hover=", hover, " hover_cleared=", cleared,
+		" ambiguous_refused=", refused)
+	return primary and secondary and completed and hover and cleared and refused
 
 func _kotlin_compiler_completion() -> void:
 	await _frames(15)
