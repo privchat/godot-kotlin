@@ -9766,6 +9766,12 @@ def verify_editor():
     if "EDITOR_RESOURCE_UID_RESULT failures=0" not in output or engine_diagnostic_lines(output):
         raise RuntimeError("Editor resource UID acceptance failed; see logs/development/editor-resource-uid.log")
     print("Editor resource UID: passed")
+    env["GODOT_KOTLIN_EDITOR_PROBE"] = "kgeneratedboolrows"
+    output = execute([str(ENGINE), "--headless", "--editor", "--path", str(PROJECT), "--max-fps", "60"],
+                     "editor-generated-boolean-rows", env=env, timeout=120)
+    if "EDITOR_GENERATED_BOOLEAN_ROWS_RESULT failures=0" not in output or engine_diagnostic_lines(output):
+        raise RuntimeError("Editor Boolean row-map acceptance failed; see logs/development/editor-generated-boolean-rows.log")
+    print("Editor generated Boolean rows: passed")
     verify_editor_build_profile()
 
 

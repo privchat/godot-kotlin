@@ -8,6 +8,8 @@ func _enter_tree() -> void:
 		call_deferred("_verify")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kresourceuid":
 		call_deferred("_verify_resource_uid")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kgeneratedboolrows":
+		call_deferred("_verify_generated_boolean_rows_editor")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "tool":
 		call_deferred("_verify_tool")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "workflow_a":
@@ -2546,6 +2548,13 @@ func _verify_value_rows_inspector(nullable_cells: bool) -> void:
 		"Boolean/String row Inspector edit, refusal, bounds, undo/redo, persistence or cleanup failed")
 
 # P5-296 — the four Inspector-enabled Boolean row maps, plus the four storage-only spellings that must stay hidden.
+func _verify_generated_boolean_rows_editor() -> void:
+	await _frames(10)
+	await _verify_generated_boolean_rows()
+	print("EDITOR_GENERATED_BOOLEAN_ROWS_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+
 func _verify_generated_boolean_rows() -> void:
 	var resource := Resource.new()
 	resource.set_script(load("res://scripts/kotlin_generated_bool_rows_probe.kt"))
@@ -2875,7 +2884,6 @@ func _verify() -> void:
 		await _verify_value_rows_inspector(false)
 		await _verify_boolean_row_map_inspector(true)
 		await _verify_boolean_row_map_inspector(false)
-		await _verify_generated_boolean_rows()
 		_verify_container_literal_defaults()
 		var probe = KotlinScript.new()
 		var state: String = probe.probe_state()
