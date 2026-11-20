@@ -121,15 +121,19 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
 
     private record Site(int offset, int line, String prefix) {}
 
+    private record SourcePosition(int line, int column) {}
+
     private record SplitOperators(Map<Integer, Integer> selectors, Map<Integer, Integer> elvisFallbacks,
                                   Map<Integer, Integer> membershipReceivers, Map<Integer, Integer> leadingTokens,
-                                  Set<Integer> trailingIndexOpeners) {
+                                  Set<Integer> trailingIndexOpeners,
+                                  Set<SourcePosition> authoredConditionHeaders) {
         static SplitOperators read(List<String> lines) {
             var selectors = new HashMap<Integer, Integer>();
             var elvisFallbacks = new HashMap<Integer, Integer>();
             var membershipReceivers = new HashMap<Integer, Integer>();
             var leadingTokens = new HashMap<Integer, Integer>();
             var trailingIndexOpeners = new HashSet<Integer>();
+            var authoredConditionHeaders = new HashSet<SourcePosition>();
             var text = String.join("\n", lines);
             var lexer = new KotlinLexer();
             lexer.start(text);
@@ -139,6 +143,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             int operatorLine = -1;
             int operatorEnd = -1;
             Map<Integer, Integer> pending = null;
+            SourcePosition pendingWhen = null;
             for (var token = lexer.getTokenType(); token != null; lexer.advance(), token = lexer.getTokenType()) {
                 int start = lexer.getTokenStart();
                 while (lineEnd >= 0 && lineEnd < start) {
@@ -147,7 +152,13 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     lineEnd = text.indexOf('\n', lineStart);
                 }
                 if (start < operatorEnd || KtTokens.WHITE_SPACE_OR_COMMENT_BIT_SET.contains(token)) continue;
-                leadingTokens.putIfAbsent(line, start - lineStart);
+                int column = start - lineStart;
+                leadingTokens.putIfAbsent(line, column);
+                // A subjectless when starts with a brace. Exclude subjectful
+                // comparisons even when the condition reuses an authored offset.
+                if (pendingWhen != null && token == KtTokens.LBRACE) authoredConditionHeaders.add(pendingWhen);
+                pendingWhen = token == KtTokens.WHEN_KEYWORD ? new SourcePosition(line, column) : null;
+                if (token == KtTokens.IF_KEYWORD) authoredConditionHeaders.add(new SourcePosition(line, column));
                 if (token == KtTokens.LBRACKET) trailingIndexOpeners.add(line);
                 else trailingIndexOpeners.remove(line);
                 if (pending != null && line > operatorLine) pending.put(line, start - lineStart);
@@ -166,7 +177,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 }
                 if (pending != null) operatorLine = line;
             }
-            return new SplitOperators(selectors, elvisFallbacks, membershipReceivers, leadingTokens, trailingIndexOpeners);
+            return new SplitOperators(selectors, elvisFallbacks, membershipReceivers, leadingTokens,
+                trailingIndexOpeners, authoredConditionHeaders);
         }
     }
 
@@ -1567,7 +1579,12 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             boolean explicitBranch = origin == IrStatementOrigin.Companion.getIF() ||
                 origin == IrStatementOrigin.Companion.getWHEN();
             var owner = explicitBranch ? site(expression.getStartOffset()) : null;
+            boolean authoredCondition = owner != null && splitOperators.authoredConditionHeaders().contains(
+                new SourcePosition(owner.line(), entry.getColumnNumber(owner.offset())));
             for (IrBranch branch : branches) {
+                if (authoredCondition && !(branch instanceof IrElseBranch)) {
+                    branch.setCondition(instrumentAuthoredCondition(branch.getCondition(), owner));
+                }
                 var value = branch.getResult();
                 var nested = owner == null ? null : unbracedIfSite(value, owner.line());
                 if (nested != null) {
@@ -1581,6 +1598,18 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     branch.setResult(instrument(value, site));
             }
             return expression;
+        }
+
+        private IrExpression instrumentAuthoredCondition(IrExpression condition, Site owner) {
+            if (!(condition instanceof IrCall call) || call.getOrigin() != null ||
+                !call.getType().equals(context.getIrBuiltIns().getBooleanType())) return condition;
+            var location = expressionSite(call);
+            if (location == null || location.line() <= owner.line() ||
+                !startsSplitOperand(splitOperators.leadingTokens(), location)) return condition;
+            // FIR already resolved the authored Boolean call, including any effect
+            // on its branch's smart casts. Keep that exact call in the condition
+            // so its receiver and arguments run only when the branch is tested.
+            return instrument(call, location);
         }
 
         private Site unbracedIfSite(IrExpression value, int ownerLine) {

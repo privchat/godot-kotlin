@@ -148,6 +148,13 @@ func _ready() -> void:
 	if unbraced_negations != ["true:oc!wd!wt!q", "false:oib!wd!wt!q", "true:oia!wd!wt!q"]:
 		failures += 1
 		print("BREAK_FAIL kotlin_unbraced_negation answered %s" % str(unbraced_negations))
+	var multiline_boolean_calls = [store.call("kotlin_multiline_boolean_calls", true, true),
+		store.call("kotlin_multiline_boolean_calls", false, true),
+		store.call("kotlin_multiline_boolean_calls", false, false)]
+	print("BREAK_MULTILINE_BOOLEAN_CALLS ", multiline_boolean_calls)
+	if multiline_boolean_calls != ["1:2:ia", "0:4:iab", "0:8:iab"]:
+		failures += 1
+		print("BREAK_FAIL kotlin_multiline_boolean_calls answered %s" % str(multiline_boolean_calls))
 
 	var unbraced_operators = [store.call("kotlin_unbraced_operators", false), store.call("kotlin_unbraced_operators", true)]
 	print("BREAK_UNBRACED_OPERATORS ", unbraced_operators)

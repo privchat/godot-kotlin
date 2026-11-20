@@ -693,6 +693,22 @@ class BreakStore : GodotScript() {
         return "$selected:$continuationTrace"
     }
 
+    fun kotlin_multiline_boolean_calls(flag: Boolean, alternative: Boolean): String {
+        continuationTrace = ""
+        var total = 0L
+        if (
+            /* condition trivia */ continuationBoolean("i", flag)
+        ) {
+            total += 1L
+        }
+        val branch = when {
+            continuationBoolean("a", flag) -> 2L
+            continuationBoolean("b", alternative) -> 4L
+            else -> 8L
+        }
+        return "$total:$branch:$continuationTrace"
+    }
+
     private fun continuationLoopCondition(tag: String, iteration: Long, limit: Long): Boolean {
         continuationTrace += tag
         return iteration < limit
