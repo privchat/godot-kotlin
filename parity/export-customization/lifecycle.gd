@@ -10,7 +10,7 @@ func ledger() -> Dictionary:
 	var values := {}
 	for entry in state.split(" ", false):
 		var key := entry.get_slice("=", 0)
-		var value := entry.get_slice("=", 1)
+		var value := entry.get_slice("=", 1).trim_suffix("]")
 		if value.is_valid_int():
 			values[key] = int(value)
 	return values
@@ -30,6 +30,6 @@ func run() -> void:
 	)
 	var released := true
 	for key in ["instances_alive", "owned_live", "conn_live", "cb_held_live", "script_refs_held"]:
-		released = released and before[key] == after[key]
+		released = released and before.has(key) and after.has(key) and before[key] == after[key]
 	print("EXPORT_CUSTOMIZATION_LIFECYCLE rounds=2 instances=", counts, " released=", released)
 	get_tree().quit(0 if counts and released else 1)

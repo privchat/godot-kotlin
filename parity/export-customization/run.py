@@ -68,11 +68,16 @@ def require(value, message):
 
 
 def run(engine, project, args, log, env):
-    result = subprocess.run(
-        [str(engine), "--headless", "--path", str(project), *args],
-        cwd=project, env=env, text=True, stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT, timeout=150,
-    )
+    try:
+        result = subprocess.run(
+            [str(engine), "--headless", "--path", str(project), *args],
+            cwd=project, env=env, text=True, stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT, timeout=150,
+        )
+    except subprocess.TimeoutExpired as error:
+        captured = (error.stdout or b"").decode(errors="replace")
+        log.write_text(captured + "\nPROCESS_TIMEOUT=150\n")
+        raise RuntimeError(f"Godot did not finish within 150 seconds: {log}") from error
     log.write_text(result.stdout + f"\nPROCESS_EXIT={result.returncode}\n")
     require(result.returncode == 0 and not ERROR.search(result.stdout), str(log))
     return result.stdout
@@ -170,7 +175,7 @@ def verify(engine, binding_project, logs, work):
     (project / "project.godot").write_text(CONFIG.replace(
         'enabled=PackedStringArray("res://addons/customization/plugin.cfg")',
         'enabled=PackedStringArray("res://addons/driver/plugin.cfg")'))
-    lifecycle = run(engine, project, ["--editor"], logs / "lifecycle.log", env)
+    lifecycle = run(engine, project, ["--editor", "--quit-after", "3600"], logs / "lifecycle.log", env)
     require("EXPORT_CUSTOMIZATION_LIFECYCLE rounds=2 instances=true released=true" in lifecycle,
             "two-cycle exporter lifetime test failed")
     return {"engine": version, "engine_sha256": digest(engine), "binding_sha256": digest(binding_project / LIBRARY),
