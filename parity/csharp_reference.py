@@ -829,6 +829,26 @@ def compare_editor_resource_picker(binary, project, env, dev):
     return result
 
 
+def compare_material_properties(binary, project, env, dev):
+    scene = ROOT / "parity/material-properties/probe.gd"
+    reference = project / "material_properties_probe.gd"
+    reference.write_text(scene.read_text().replace("kotlin_material_properties_probe.kt",
+                                                   "MaterialPropertiesReference.cs"))
+    expected = ("MATERIAL_PROPERTIES hidden=true pass_only=true priority_only=true "
+                "saved_pass=true saved_priority=true cleared=true released=true")
+    result = {}
+    for lang, engine, path, driver in (("csharp", binary, project, reference),
+                                       ("kotlin", dev.ENGINE, dev.PROJECT, scene)):
+        log = LOGS / f"csharp-reference-material-properties-{lang}.log"
+        code, output, seconds = run([str(engine), "--headless", "--path", str(path), "--script", str(driver)],
+                                    log, env=env, timeout=90)
+        result[lang] = {"exit": code, "seconds": seconds, "trace": prefixed(output, "MATERIAL_PROPERTIES"),
+                        "diagnostics": dev.engine_diagnostic_lines(output), "log": log.name}
+    result["passed"] = all(item["exit"] == 0 and not item["diagnostics"] and item["trace"] == [expected]
+                           for item in (result["csharp"], result["kotlin"]))
+    return result
+
+
 def compare_texture_volume(binary, project, env, dev):
     scene = ROOT / "parity/texture-volume/probe.gd"
     reference = project / "texture_volume_probe.gd"
@@ -1187,6 +1207,9 @@ def main():
     picker_report = compare_editor_resource_picker(binary, project, env, dev)
     report["editor_resource_picker"] = picker_report
     print(f"editor_resource_picker: {'passed' if picker_report['passed'] else 'FAILED'}")
+    material_report = compare_material_properties(binary, project, env, dev)
+    report["material_properties"] = material_report
+    print(f"material_properties: {'passed' if material_report['passed'] else 'FAILED'}")
     volume_report = compare_texture_volume(binary, project, env, dev)
     report["texture_volume"] = volume_report
     print(f"texture_volume: {'passed' if volume_report['passed'] else 'FAILED'}")
@@ -1208,7 +1231,7 @@ def main():
     editor_report = compare_editor_warnings(binary, project, env, dev)
     report["editor_configuration_warning"] = editor_report
     print(f"editor_configuration_warning: {'passed' if editor_report['passed'] else 'FAILED'}")
-    report["passed"] = dependency_report["passed"] and picker_report["passed"] and volume_report["passed"] and profile_report["passed"] and caption_report["passed"] and size_flags_report["passed"] and converter_report["passed"] and translation_report["passed"] and postimport_report["passed"] and editor_report["passed"] and mixed_report["passed"] and importer_report["passed"] and all(p["csharp_passed"] and p["kotlin_passed"] and p["comparison_passed"] for p in probes) and \
+    report["passed"] = dependency_report["passed"] and picker_report["passed"] and material_report["passed"] and volume_report["passed"] and profile_report["passed"] and caption_report["passed"] and size_flags_report["passed"] and converter_report["passed"] and translation_report["passed"] and postimport_report["passed"] and editor_report["passed"] and mixed_report["passed"] and importer_report["passed"] and all(p["csharp_passed"] and p["kotlin_passed"] and p["comparison_passed"] for p in probes) and \
         all(s["exit"] == 0 for s in steps)
     save_report(report)
     for p in probes:
