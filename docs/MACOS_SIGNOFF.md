@@ -98,6 +98,10 @@
 | 8.5 | 验收脚本 + 持续集成 | 部分 | `ci.py` 本地全绿；`.github/workflows/ci.yml` | 待核对对应远端提交的 GitHub Actions 与产物 |
 | 8.6 | 版本化发布包 | 完整 | `release.py pack/verify`（`p5-4-release-verify.json`） | 【就地更正：P5-4 已完成】 |
 
+## beta3 远程断点与 IDE 附着
+
+Xcode LLDB DAP 对开发签名副本的附着、作者源码映射、断点、单步和局部值已在 macOS 无头验收。对照的官方签名进程拒绝附着。官方 Godot 的脚本回溯按语言独立返回，远程断点读取当前语言，Errors 面板使用第一个非空语言栈。跨语言逐帧合并需要引擎提供共同顺序。GUI IDE 验收单独记录。 [复验命令和证据](../logs/development/beta3-ide-attach/README.md)
+
 ## C# 对照环境（P5-142 起，P5-307/P5-313/P5-314/P5-315/P5-316/P5-317/P5-318/P5-319/P5-320/P5-321/P5-322/P5-323/P5-324/P5-325/P5-326/P5-327/P5-328/P5-329/P5-330/P5-331/P5-333/P5-334/P5-335 扩面，实跑）
 
 - 编辑器：`tools/godot-mono/Godot_v4.8-beta2_mono_macos.arm64.zip`，91,615,605 B，SHA-256 `f8f1cae2543e8dc6…`，与官方 godotengine/godot-builds 4.8-beta2 发布（GodotBuilder 上传）对该资产公布的 digest 与大小一致；解包后 `codesign --verify --deep --strict` 通过，签名 Developer ID Application: Prehensile Tales B.V. (6K46PWY5DM)；`--version` 答 `4.8.beta2.mono.official.cafc17a19`。

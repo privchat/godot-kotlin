@@ -1,0 +1,22 @@
+lldb-dap: LLVM (http://llvm.org/):
+  LLVM version 21.0.0
+  Optimized build.
+liblldb: lldb-2103.0.34.407
+Apple Swift version 6.4.2 (swiftlang-6.4.2.1.9 clang-2100.4.1.1)
+DAP_LIBRARY sha256=1558a4f953778486c183de99065f58a2c73d1cda78fb1064f859a3ede02261dc
+DAP_TARGET mode=stock program=/private/tmp/godot-kotlin-todo-batch.NcNYOq/rollup-clean/tools/Godot.app/Contents/MacOS/Godot sha256=23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564
+{'body': {'category': 'console', 'output': 'Setting source map:\n'}, 'event': 'output', 'seq': 0, 'type': 'event'}
+{'body': {'category': 'console', 'output': '(lldb) settings set target.source-map "/private/tmp/godot-kotlin-todo-batch.NcNYOq/rollup-clean/binding/build/generated/godotScriptSources" "/private/tmp/godot-kotlin-todo-batch.NcNYOq/rollup-clean/binding/src/scripts/kotlin" \n'}, 'event': 'output', 'seq': 0, 'type': 'event'}
+DAP_ATTACH_DENIED {'body': {'error': {'format': 'attach failed (Not allowed to attach to process.  Look in the console messages (Console.app), near the debugserver entries, when the attach failed.  The subsystem that denied the attach permission will likely have logged an informative message about why it was denied.)', 'id': 3, 'showUser': True}}, 'command': 'attach', 'request_seq': 2, 'seq': 0, 'success': False, 'type': 'response'}
+DAP_ENGINE mode=stock exit=0 callback=true
+DAP_TARGET mode=development program=/private/tmp/godot-kotlin-todo-batch.NcNYOq/post-clean/tools/Godot-debuggable.app/Contents/MacOS/Godot sha256=f804de033df5486a1206a3a1d0e433d121c6a2fdbca51d07f318b6dfbe7c02a1
+{'body': {'category': 'console', 'output': 'Setting source map:\n'}, 'event': 'output', 'seq': 0, 'type': 'event'}
+{'body': {'category': 'console', 'output': '(lldb) settings set target.source-map "/private/tmp/godot-kotlin-todo-batch.NcNYOq/rollup-clean/binding/build/generated/godotScriptSources" "/private/tmp/godot-kotlin-todo-batch.NcNYOq/rollup-clean/binding/src/scripts/kotlin" \n'}, 'event': 'output', 'seq': 0, 'type': 'event'}
+DAP_BREAKPOINT {'breakpoints': [{'column': 13, 'id': 1, 'instructionReference': '0x11C608C30', 'line': 37, 'source': {'name': 'debug_store.kt', 'path': '/private/tmp/godot-kotlin-todo-batch.NcNYOq/rollup-clean/binding/src/scripts/kotlin/debug_store.kt'}, 'verified': True}]}
+DAP_INITIAL_STOP {'allThreadsStopped': True, 'description': 'signal SIGSTOP', 'preserveFocusHint': False, 'reason': 'exception', 'threadCausedFocus': True, 'threadId': 49042944}
+DAP_KOTLIN_FRAME {'column': 13, 'id': 524288, 'instructionPointerReference': '0x11C608C30', 'line': 37, 'moduleId': '31A2957D-DE22-33B7-A2A6-C18ECE3C5EF1', 'name': 'kfun:test.project.DebugStore#debug_capture(godot.scripting.Callable;kotlin.String;kotlin.Long){}kotlin.String', 'source': {'name': 'debug_store.kt', 'path': '/private/tmp/godot-kotlin-todo-batch.NcNYOq/rollup-clean/binding/src/scripts/kotlin/debug_store.kt'}}
+DAP_KOTLIN_LOCALS {'_this': '0x000000011927c198', 'hook': '0x0000000119c87bc0', 'note': '0x0000000119c87d00', 'times': '17', 'fired': 'false'}
+DAP_STEP_OVER 38 {'_this': '0x000000011927c198', 'hook': '0x0000000119c87bc0', 'note': '0x0000000119c87d00', 'times': '17', 'fired': 'true'}
+DAP_ENGINE mode=development exit=0 callback=true
+DAP_DEBUG source_map=true breakpoint=true step=true locals=true
+[probe exit 0]
