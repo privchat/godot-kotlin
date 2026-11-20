@@ -18,6 +18,8 @@ class KotlinGltfExtension : GLTFDocumentExtension() {
 
     fun kotlin_state(): String = "script=KotlinGltfExtension"
 
+    fun _get_supported_extensions(): PackedStringArray = PackedStringArray(listOf("EXT_kotlin_probe"))
+
     fun _import_preflight(state: GLTFState, extensions: PackedStringArray): GodotError =
         if (state.instanceId != 0L && "EXT_kotlin_probe" in extensions.values) GodotError.OK else GodotError.ERR_SKIP
 
