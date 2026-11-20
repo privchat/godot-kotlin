@@ -861,9 +861,13 @@ def compare_gltf_node_export(binary, project, env, dev):
         log = LOGS / f"csharp-reference-gltf-node-export-{lang}.log"
         code, output, seconds = run([str(engine), "--headless", "--path", str(workspace), "--script", str(probe)],
                                     log, env=env, timeout=60)
-        result[lang] = {"exit": code, "seconds": seconds, "trace": prefixed(output, "GLTF_NODE_EXPORT"),
+        result[lang] = {"exit": code, "seconds": seconds, "trace": prefixed(output, "GLTF_NODE_EXPORT "),
+                        "artifacts": prefixed(output, "GLTF_NODE_EXPORT_GLB "),
                         "diagnostics": dev.engine_diagnostic_lines(output), "log": log.name}
-    result["passed"] = all(item["exit"] == 0 and item["trace"] == [expected] and len(item["diagnostics"]) == 6
+    artifacts = result["kotlin"]["artifacts"]
+    repeated = len(artifacts) == 4 and artifacts[0] == artifacts[2] and artifacts[1] == artifacts[3]
+    exact = repeated and artifacts[0] != artifacts[1] and artifacts == result["csharp"]["artifacts"]
+    result["passed"] = exact and all(item["exit"] == 0 and item["trace"] == [expected] and len(item["diagnostics"]) == 6
                            and all(expected_error in line for line in item["diagnostics"])
                            for item in (result["csharp"], result["kotlin"]))
     return result

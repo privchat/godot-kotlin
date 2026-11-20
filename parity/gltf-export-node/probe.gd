@@ -51,6 +51,11 @@ func _read_export(name: String) -> Dictionary:
 	root.free()
 	if binary.is_empty():
 		return {}
+	if name == "GltfExportSuccess":
+		var hash := HashingContext.new()
+		if hash.start(HashingContext.HASH_SHA256) != OK or hash.update(binary) != OK:
+			return {}
+		print("GLTF_NODE_EXPORT_GLB size=", binary.size(), " sha256=", hash.finish().hex_encode())
 	var imported := GLTFState.new()
 	var reader := GLTFDocument.new()
 	if reader.append_from_buffer(binary, "res://fixture.glb", imported) != OK:
