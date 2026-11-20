@@ -596,12 +596,20 @@ def scoped_anchor_names(source, package, aliases, classifiers, top_level):
 
 
 def bare_alias_target(target, package, source, scoped_names):
-    if target in DEFAULT_ANCHOR_TYPES or target in scoped_names:
+    if target in scoped_names:
         return None
     imports = ANCHOR_TYPE_IMPORT.findall(source)
-    if (len(re.findall(r"\bimport\b", source)) != len(imports)
-            or any((alias or path.rsplit(".", 1)[-1].strip()) == target for path, alias in imports)):
+    if len(re.findall(r"\bimport\b", source)) != len(imports):
         return None
+    explicit = set()
+    for path, alias in imports:
+        qualified = QUALIFIED_SEPARATOR.sub(".", path)
+        if (alias or qualified.rsplit(".", 1)[-1]) == target:
+            explicit.add(qualified)
+    if explicit:
+        return next(iter(explicit)) if len(explicit) == 1 else None
+    # Probe the same package before a default import. An attached class or
+    # typealias named String, List, etc. can replace Kotlin's default binding.
     return f"{package}.{target}"
 
 

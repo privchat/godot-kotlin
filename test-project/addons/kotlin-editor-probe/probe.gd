@@ -7484,6 +7484,12 @@ func _kotlin_binary_references() -> void:
 			["plain_sibling_alias_target", "import p5233.external.PlainTargetAliasAnchor",
 				"val inspect = PlainTargetAliasAnchor()", "PlainTargetAliasAnchor",
 				["class PlainTargetAliasAnchor(val input: PlainSiblingInput? = null)"]],
+			["imported_sibling_alias_target", "import p5233.external.ImportedTargetAliasAnchor",
+				"val inspect = ImportedTargetAliasAnchor()", "ImportedTargetAliasAnchor",
+				["class ImportedTargetAliasAnchor(val input: ImportedInput? = null)"]],
+			["default_shadow_alias_target", "import p5233.external.DefaultShadowAliasAnchor",
+				"val inspect = DefaultShadowAliasAnchor()", "DefaultShadowAliasAnchor",
+				["class DefaultShadowAliasAnchor(val input: DefaultShadowInput? = null)"]],
 			["ambiguous", "import p5233.external.`object` as SourceFunction",
 				"val inspect = String::SourceFunction", "SourceFunction", []],
 		]
@@ -7557,9 +7563,18 @@ func _kotlin_binary_alias_refusal() -> void:
 			+ "val inspect = PlainTargetAliasAnchor()\n")
 		var plain_refused := await _p5295_lookup_refused(editor, base, "PlainTargetAliasAnchor", 2,
 			editor.get_line(2).find("PlainTargetAliasAnchor") + 1)
-		_check(control and refused and plain_refused, "accepted mismatched aliased constructor source")
+		var shadow_refusals := {}
+		for name: String in ["ImportedTargetAliasAnchor", "DefaultShadowAliasAnchor"]:
+			editor.text = "package test.project\nimport p5233.external.%s\nval inspect = %s()\n" % [name, name]
+			shadow_refusals[name] = await _p5295_lookup_refused(editor, base, name, 2,
+				editor.get_line(2).find(name) + 1)
+		var import_refused: bool = shadow_refusals["ImportedTargetAliasAnchor"]
+		var default_refused: bool = shadow_refusals["DefaultShadowAliasAnchor"]
+		_check(control and refused and plain_refused and import_refused and default_refused,
+			"accepted mismatched aliased constructor source")
 		print("KOTLIN_BINARY_ALIAS_REFUSAL control=", control, " same_length_sibling_mismatch_refused=", refused,
-			" plain_target_mismatch_refused=", plain_refused)
+			" plain_target_mismatch_refused=", plain_refused, " imported_target_mismatch_refused=", import_refused,
+			" default_shadow_mismatch_refused=", default_refused)
 		editor.text = original
 		editor.tag_saved_version()
 		_check(scripts.close_file(path) == OK, "failed to close the binary alias lookup tab")

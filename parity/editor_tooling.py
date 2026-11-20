@@ -38,6 +38,8 @@ def attached_library(scratch, env, *, check_invalid_sources=True):
     declaration.write_text("""package p5233.external
 
 import p5233.sibling.CrossPackageTarget as ImportedConstructorInput
+import p5233.shadow.ImportedInput
+import p5233.shadow.DefaultShadowInput
 
 fun String.`object`(value: Int): String = "int:" + value
 
@@ -129,6 +131,8 @@ class ImportedAliasAnchor(val input: ImportedConstructorInput? = null)
 class QualifiedAliasAnchor(val input: p5233.sibling.CrossPackageTarget? = null)
 class BareSiblingAliasAnchor(val input: BareSiblingInput? = null)
 class PlainTargetAliasAnchor(val input: PlainSiblingInput? = null)
+class ImportedTargetAliasAnchor(val input: ImportedInput? = null)
+class DefaultShadowAliasAnchor(val input: DefaultShadowInput? = null)
 
 class ReceiverAnchor(val callback: p5233.external.AnchorInput.() -> Int = { 0 })
 class SuspendedAnchor(val callback: suspend (p5233.external.AnchorInput) -> Int = { 0 })
@@ -167,16 +171,29 @@ typealias CrossPackageTarget = p5233.sibling.CrossPackageAlpha
 class CrossPackageAlpha
 class CrossPackageBravo
 """)
+    shadow = declaration.with_name("Shadow.kt")
+    shadow.write_text("""package p5233.shadow
+
+import p5233.sibling.CrossPackageAlpha as ImportedTarget
+
+typealias ImportedInput = ImportedTarget
+typealias DefaultShadowInput = List
+
+class List
+class Miss
+""")
     library = scratch / "external.klib"
     subprocess.run([compiler, "-produce", "library", "-module-name", "p5233_external",
                     f"-Xklib-relative-path-base={source_root.resolve()}",
-                    declaration.resolve(), sibling.resolve(), foreign.resolve(), "-o", library],
+                    declaration.resolve(), sibling.resolve(), foreign.resolve(), shadow.resolve(),
+                    "-o", library],
                    check=True, env=compiler_env, timeout=30)
     sources = scratch / "external-sources.zip"
     with zipfile.ZipFile(sources, "w") as archive:
         archive.write(declaration, "attached/p5233/External.kt")
         archive.write(sibling, "attached/p5233/Sibling.kt")
         archive.write(foreign, "attached/p5233/Foreign.kt")
+        archive.write(shadow, "attached/p5233/Shadow.kt")
     pair = {
         "id": "external",
         "klib": str(library),
@@ -368,14 +385,21 @@ def wrong_bare_sibling_alias_attachment(scratch, manifest):
     with zipfile.ZipFile(pair["sources"]) as correct, zipfile.ZipFile(archive, "w") as wrong:
         for member in correct.infolist():
             content = correct.read(member)
-            if member.filename == "attached/p5233/Sibling.kt":
-                for original, replaced in (
+            replacements = {
+                "attached/p5233/Sibling.kt": (
                     (b"typealias BareSiblingInput = p5233.external.SiblingAlpha",
                      b"typealias BareSiblingInput = p5233.external.SiblingBravo"),
                     (b"typealias PlainSiblingInput = SiblingAlpha", b"typealias PlainSiblingInput = SiblingBravo"),
-                ):
-                    assert len(original) == len(replaced) and content.count(original) == 1
-                    content = content.replace(original, replaced)
+                ),
+                "attached/p5233/Shadow.kt": (
+                    (b"import p5233.sibling.CrossPackageAlpha as ImportedTarget",
+                     b"import p5233.sibling.CrossPackageBravo as ImportedTarget"),
+                    (b"typealias DefaultShadowInput = List", b"typealias DefaultShadowInput = Miss"),
+                ),
+            }
+            for original, replaced in replacements.get(member.filename, ()):
+                assert len(original) == len(replaced) and content.count(original) == 1
+                content = content.replace(original, replaced)
             wrong.writestr(member.filename, content)
     result = scratch / "wrong-bare-sibling-alias.json"
     result.write_text(json.dumps({"version": 1, "libraries": [pair | {
