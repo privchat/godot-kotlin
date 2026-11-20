@@ -75,19 +75,33 @@ class ClosureStore : GodotScript() {
     }
 }
 
-internal inline fun continuationModuleInvoke(value: Long, body: (Long) -> Long): Long = body(value)
+internal inline fun continuationModuleInvoke(value: Long, body: (Long) -> Long): Long {
+    val forwarded = value
+    val alias = forwarded
+    return body(alias)
+}
 
 internal inline fun continuationModuleTransformed(value: Long, body: (Long) -> Long): Long = body(value) + 1L
 
-internal inline fun continuationModuleBranch(flag: Boolean, yes: Long, no: Long, body: (Long) -> Long): Long =
-    if (flag) body(yes) else body(no)
+internal inline fun continuationModuleBranch(flag: Boolean, yes: Long, no: Long, body: (Long) -> Long): Long {
+    val choose = flag
+    return if (choose) {
+        val matched = yes
+        body(matched)
+    } else {
+        val unmatched = no
+        body(unmatched)
+    }
+}
 
 internal inline fun continuationModuleNested(first: Boolean, second: Boolean, yes: Long, other: Long,
-                                            no: Long, body: (Long) -> Long): Long =
-    if (first) body(yes) else when {
-        second -> body(other)
-        else -> body(no)
+                                            no: Long, body: (Long) -> Long): Long {
+    val selected = if (first) yes else when {
+        second -> other
+        else -> no
     }
+    return body(selected)
+}
 
 internal inline fun continuationModuleComputed(first: Boolean, second: Boolean, third: Boolean, yes: Long,
                                               no: Long, body: (Long) -> Long): Long =
