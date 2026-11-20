@@ -235,10 +235,12 @@ private fun GDExtensionClassInstancePtr?.gitState() = this?.asStableRef<GitStatu
 
 private fun GitStatusState.activeProject(): String? {
     check(MainThread.isCurrent())
-    return project ?: (owner.getMeta(projectMeta, "") as? String)?.takeIf { it.isNotEmpty() }?.also {
+    val cached = project ?: (owner.getMeta(projectMeta, "") as? String)?.takeIf { it.isNotEmpty() }?.also {
         project = it
         report("KotlinGitStatus restored active instance")
-    }
+    } ?: return null
+    if (DirAccess.dirExistsAbsolute("$cached/.git")) return cached
+    return linkedGitRoot(cached)
 }
 
 private fun initializeGitStatus(instance: GDExtensionClassInstancePtr?, args: CPointer<GDExtensionConstTypePtrVar>?, result: GDExtensionTypePtr?) {
@@ -246,7 +248,7 @@ private fun initializeGitStatus(instance: GDExtensionClassInstancePtr?, args: CP
     val project = runCatching {
         check(MainThread.isCurrent())
         stringFromSlot(args?.get(0))?.trimEnd('/')?.takeIf { it.isNotEmpty() }
-            ?.let(::projectGitRoot)?.takeIf(::permitsStatus)
+            ?.let(::readableGitRoot)?.takeIf(::permitsStatus)
     }.getOrNull()
     if (project != null) {
         state.project = project
@@ -256,7 +258,7 @@ private fun initializeGitStatus(instance: GDExtensionClassInstancePtr?, args: CP
         // On false, the pinned editor returns from _load_plugin without taking ownership or freeing the object.
         // Only the editor's native initialize call reaches this virtual. Release after that stack has unwound.
         state.owner.callDeferred(StringName("free"))
-        report("KotlinGitStatus refused initialization: a project-local Git directory without configured filters is required")
+        report("KotlinGitStatus refused initialization: a local Git project without configured filters is required")
     }
     writeBoolSlot(result, project != null)
 }
@@ -419,14 +421,40 @@ private fun gitRead(instance: GDExtensionClassInstancePtr?, vararg args: String)
 
 private fun projectGitRoot(project: String): String? {
     if (!DirAccess.dirExistsAbsolute("$project/.git")) return null
-    // Discover this one time without forcing a work tree, so a bare repo or linked .git cannot impersonate it.
+    val layout = discoverGitLayout(project) ?: return null
+    return layout[1].takeIf { layout[2] == "$it/.git" && layout[3] == layout[2] }
+}
+
+private fun readableGitRoot(project: String): String? = projectGitRoot(project) ?: linkedGitRoot(project)
+
+private fun discoverGitLayout(project: String): List<String>? {
+    // Unpinned discovery checks Git's own worktree association before any project query.
     val layout = runGit(
         project, "rev-parse", "--is-inside-work-tree", "--show-toplevel", "--absolute-git-dir",
         "--path-format=absolute", "--git-common-dir", "--show-prefix", pinRepository = false,
     )?.removeSuffix("\n")?.split('\n') ?: return null
-    if (layout.size != 5 || layout[0] != "true" || layout[2] != "${layout[1]}/.git" ||
-        layout[3] != layout[2] || layout[4].isNotEmpty()) return null
-    return layout[1]
+    return layout.takeIf { it.size == 5 && it[0] == "true" && it[4].isEmpty() }
+}
+
+/** A linked read needs the stock Gitfile, its registered backlink and a conventional primary repository. */
+private fun linkedGitRoot(project: String): String? {
+    val marker = "$project/.git"
+    val admin = gitWorktreeRecord(marker)?.takeIf { it.startsWith("gitdir: /") }?.removePrefix("gitdir: ")
+        ?: return null
+    val worktrees = admin.substringBeforeLast('/')
+    val common = worktrees.removeSuffix("/worktrees")
+    if (worktrees == common || !common.endsWith("/.git") || gitWorktreeRecord("$admin/gitdir") != marker ||
+        gitWorktreeRecord("$admin/commondir") != "../..") return null
+    val primary = common.removeSuffix("/.git")
+    if (primary == project || projectGitRoot(primary) != primary) return null
+    val layout = discoverGitLayout(project) ?: return null
+    return project.takeIf { layout[1] == project && layout[2] == admin && layout[3] == common }
+}
+
+private fun gitWorktreeRecord(path: String): String? {
+    val record = readCanonicalGitText(path, maxBytes = 4096) ?: return null
+    if (!record.endsWith('\n')) return null
+    return record.dropLast(1).takeIf { '\n' !in it && '\r' !in it && '\u0000' !in it }
 }
 
 /** Git status can call a repository's clean/process filter when content needs a fresh comparison. */
@@ -602,7 +630,7 @@ private fun commitHistoryQuery(id: String): Array<String> = (
 private fun publicCommitHistoryDiff(id: String?): List<Pair<String, CValue>> {
     val files = runCatching {
         if (id == null || !gitOid.matches(id) || !MainThread.isCurrent()) return@runCatching null
-        val project = projectGitRoot(ProjectSettings.globalizePath("res://").trimEnd('/'))?.takeIf(::permitsStatus)
+        val project = readableGitRoot(ProjectSettings.globalizePath("res://").trimEnd('/'))?.takeIf(::permitsStatus)
             ?: return@runCatching null
         val patch = runGit(project, *commitHistoryQuery(id)) ?: run {
             report("KotlinGitStatus local Git query failed: show")
@@ -651,7 +679,7 @@ private fun gitCommitHistoryDiffPtrCall(
 private const val maxUntrackedPreviewBytes = 256_000
 
 private fun hasUntrackedPreviewGrant(project: String): Boolean =
-    getenv("GODOT_KOTLIN_VCS_SHOW_UNTRACKED_ROOT")?.toKString() == project
+    DirAccess.dirExistsAbsolute("$project/.git") && getenv("GODOT_KOTLIN_VCS_SHOW_UNTRACKED_ROOT")?.toKString() == project
 
 private fun previewableUntrackedFile(project: String, path: String): Boolean = memScoped {
     if (!isProjectPath(path)) return false
@@ -730,30 +758,33 @@ private fun isUntrackedFile(project: String, path: String): Boolean =
     runGit(project, "ls-files", "--others", "--exclude-standard", "--", path)
         ?.removeSuffix("\n")?.takeIf { '\n' !in it }?.let(::decodeGitPath) == path
 
-private fun untrackedFileDiff(project: String, path: String): List<CValue> = memScoped {
-    if (!previewableUntrackedFile(project, path)) return emptyList()
-    if (!isUntrackedFile(project, path)) return emptyList()
-    val absolute = "$project/$path"
-    val descriptor = open(absolute, O_RDONLY or O_NOFOLLOW or O_NONBLOCK)
-    if (descriptor < 0) return emptyList()
+/** Read bounded UTF-8 from the verified regular file without following links or blocking on a pipe. */
+private fun readCanonicalGitText(path: String, maxBytes: Int): String? = memScoped {
+    val descriptor = open(path, O_RDONLY or O_NOFOLLOW or O_NONBLOCK)
+    if (descriptor < 0) return null
     val file = fdopen(descriptor, "rb") ?: run {
         close(descriptor)
-        return emptyList()
+        return null
     }
-    val text = try {
+    try {
         val opened = alloc<stat>()
         val current = alloc<stat>()
         if (fstat(descriptor, opened.ptr) != 0 || opened.st_mode.toInt() and S_IFMT != S_IFREG ||
-            lstat(absolute, current.ptr) != 0 || opened.st_dev != current.st_dev || opened.st_ino != current.st_ino ||
-            !isCanonical(absolute)) return emptyList()
-        val bytes = ByteArray(maxUntrackedPreviewBytes + 1)
+            lstat(path, current.ptr) != 0 || opened.st_dev != current.st_dev || opened.st_ino != current.st_ino ||
+            !isCanonical(path)) return null
+        val bytes = ByteArray(maxBytes + 1)
         val size = bytes.usePinned { fread(it.addressOf(0), 1u, bytes.size.convert(), file).toInt() }
-        if (size > maxUntrackedPreviewBytes || ferror(file) != 0) return emptyList()
+        if (size > maxBytes || ferror(file) != 0) return null
         runCatching { bytes.decodeToString(endIndex = size, throwOnInvalidSequence = true) }.getOrNull()
-            ?: return emptyList()
     } finally {
         fclose(file)
     }
+}
+
+private fun untrackedFileDiff(project: String, path: String): List<CValue> {
+    if (!previewableUntrackedFile(project, path)) return emptyList()
+    if (!isUntrackedFile(project, path)) return emptyList()
+    val text = readCanonicalGitText("$project/$path", maxUntrackedPreviewBytes) ?: return emptyList()
     val hunks = gitBufferDiff("", text) ?: return emptyList()
     return listOf(CValue.Entries(listOf(
         "old_file" to CValue.Text("/dev/null"), "new_file" to CValue.Text(path), "diff_hunks" to vcsRows(hunks),
@@ -785,7 +816,7 @@ private fun indexedBufferDiff(project: String, path: String, text: String): List
 private fun publicBufferDiff(instance: GDExtensionClassInstancePtr?, path: String?, text: String?): List<Pair<String, CValue>> {
     val hunks = runCatching {
         if (instance == null || path == null || text == null || !MainThread.isCurrent()) return@runCatching null
-        val project = projectGitRoot(ProjectSettings.globalizePath("res://").trimEnd('/'))
+        val project = readableGitRoot(ProjectSettings.globalizePath("res://").trimEnd('/'))
             ?.takeIf(::permitsStatus) ?: return@runCatching null
         indexedBufferDiff(project, path, text)
     }.getOrNull()
@@ -850,7 +881,7 @@ private fun isProjectPath(path: String): Boolean =
     path.isNotEmpty() && '\u0000' !in path && path.split('/').none { it.isEmpty() || it == "." || it == ".." || it == ".git" }
 
 private fun hasWriteGrant(project: String): Boolean =
-    getenv("GODOT_KOTLIN_VCS_WRITABLE_ROOT")?.toKString() == project
+    DirAccess.dirExistsAbsolute("$project/.git") && getenv("GODOT_KOTLIN_VCS_WRITABLE_ROOT")?.toKString() == project
 
 private val inProgress = listOf("MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD", "rebase-apply", "rebase-merge", "sequencer")
 

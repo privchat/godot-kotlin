@@ -886,6 +886,141 @@ def run(engine: Path, project: Path, *args: str, write: bool = False, remote_roo
     return {"exit": result.returncode, "output": result.stdout}
 
 
+LINKED_WORKTREE_PROBE = r'''@tool
+extends EditorPlugin
+
+func _enter_tree() -> void:
+    _run.call_deferred()
+
+func _run() -> void:
+    for frame in 8:
+        await get_tree().process_frame
+    var expected := FileAccess.get_file_as_string("res://linked-expected.txt")
+    var accepted := expected == "visible"
+    var base := get_editor_interface().get_base_control()
+    var rows := []
+    var patches := []
+    var history := false
+    for tree in base.find_children("*", "Tree", true, false):
+        if tree.get_root() == null:
+            continue
+        for item in tree.get_root().get_children():
+            if item.has_meta(&"file_path"):
+                var path: String = item.get_meta(&"file_path")
+                rows.append(path)
+                if path == "shared.txt":
+                    item.select(0)
+                    tree.item_selected.emit()
+                    for label in base.find_children("*", "RichTextLabel", true, false):
+                        var diff: String = label.get_parsed_text()
+                        if "File: shared.txt" not in diff or "Linked index payload" not in diff:
+                            continue
+                        if "Linked head payload" in diff:
+                            patches.append("staged")
+                        if "Linked disk payload" in diff:
+                            patches.append("unstaged")
+            var metadata = item.get_metadata(0)
+            if metadata is Dictionary and metadata.get(&"commit_title") == "Linked-only revision":
+                history = true
+    var branch := false
+    for button in base.find_children("*", "OptionButton", true, false):
+        if button.tooltip_text == "Branches" and button.selected >= 0:
+            branch = button.get_item_text(button.selected) == "linked-topic"
+    var adapter := ClassDB.instantiate(&"KotlinGitStatus") as KotlinGitStatus
+    var diff: Dictionary = adapter.indexed_buffer_diff("shared.txt", "Unsaved buffer payload\n")
+    var lines: Array = diff.hunks[0].diff_lines if diff.ok and diff.hunks.size() == 1 else []
+    var buffer: bool = lines.size() == 2 and lines[0].content == "Linked index payload" and lines[1].content == "Unsaved buffer payload"
+    var commit_id := FileAccess.get_file_as_string("res://linked-head.txt")
+    var commit: Dictionary = adapter.commit_history_diff(commit_id)
+    var commit_patch: bool = commit.ok == true and commit.files.size() == 1 and commit.files[0].new_file == "shared.txt"
+    var write_refused := not adapter.checkout_worktree_branch("parity-main")
+    adapter.free()
+    var stage_attempt := false
+    if accepted and rows.size() == 2:
+        for button in base.find_children("*", "Button", true, false):
+            if button.accessibility_name == "Stage all changes":
+                button.pressed.emit()
+                stage_attempt = true
+                break
+    patches.sort()
+    var visible: bool = rows == ["shared.txt", "shared.txt"] and patches == ["staged", "unstaged"] and history and branch and buffer and commit_patch and stage_attempt
+    var hidden: bool = rows.is_empty() and patches.is_empty() and not history and not branch and not diff.ok and not commit.ok
+    var ok: bool = DisplayServer.get_name() == "headless" and write_refused and (visible if accepted else hidden)
+    print("VCS_LINKED_WORKTREE case=", expected, " rows=", rows.size(), " patches=", patches.size(), " history=", history,
+        " branch=", branch, " buffer=", buffer, " commit=", commit_patch,
+        " stage_attempt=", stage_attempt, " write_refused=", write_refused, " ok=", ok)
+    get_tree().quit(int(not ok))
+'''
+
+
+def verify_linked_worktree(engine, scratch, extension_dir,
+                           *, cases=("visible", "foreign-backlink", "configured-filter", "symlink-backlink")):
+    primary = scratch.resolve() / "primary-repository"
+    primary.mkdir()
+    git(primary, "init", "-q", "-b", "parity-main")
+    (primary / "shared.txt").write_text("Primary head payload\n")
+    git(primary, "add", "--", "shared.txt")
+    author = ("-c", "user.name=Parity Probe", "-c", "user.email=probe@example.invalid")
+    git(primary, *author, "commit", "-qm", "Primary revision")
+    (primary / "shared.txt").write_text("Primary index payload\n")
+    git(primary, "add", "--", "shared.txt")
+    (primary / "shared.txt").write_text("Primary disk payload\n")
+    (primary / "private.txt").write_text("Primary untracked file\n")
+    evidence = {}
+    for case in cases:
+        project = scratch.resolve() / f"linked-{case}"
+        git(primary, "worktree", "add", "-qb", "linked-topic", str(project), "HEAD")
+        prepare(project, extension_dir, False)
+        (project / "addons/probe/probe.gd").write_text(LINKED_WORKTREE_PROBE)
+        (project / "linked-expected.txt").write_text(case)
+        shared = project / "shared.txt"
+        shared.write_text("Linked head payload\n")
+        git(project, "add", "--", "shared.txt")
+        git(project, *author, "commit", "-qm", "Linked-only revision")
+        (project / "linked-head.txt").write_text(git(project, "rev-parse", "HEAD").strip())
+        shared.write_text("Linked index payload\n")
+        git(project, "add", "--", "shared.txt")
+        shared.write_text("Linked disk payload\n")
+        admin = Path(git(project, "rev-parse", "--absolute-git-dir").strip())
+        marker = project / ".git"
+        backlink = admin / "gitdir"
+        saved_backlink = backlink.with_suffix(".saved")
+        if case == "symlink-backlink":
+            backlink.rename(saved_backlink)
+            backlink.symlink_to(saved_backlink)
+        if case == "foreign-backlink":
+            backlink.write_text(str(primary / ".git") + "\n")
+        if case == "configured-filter":
+            git(project, "config", "extensions.worktreeConfig", "true")
+            git(project, "config", "--worktree", "filter.blocked.clean", f"touch {FILTER_MARKER}")
+            (project / ".gitattributes").write_text("shared.txt filter=blocked\n")
+        observed = [marker, backlink, admin / "HEAD", admin / "index", primary / ".git/index",
+                    primary / ".git/refs/heads/parity-main", primary / ".git/refs/heads/linked-topic",
+                    primary / "shared.txt", shared]
+        before = {path: path.read_bytes() for path in observed}
+        result = run(engine, project, "--editor", write=True,
+                     launch_options={"GODOT_KOTLIN_VCS_SHOW_UNTRACKED_ROOT": str(project)})
+        assert all(path.read_bytes() == contents for path, contents in before.items()), case
+        assert not list(project.rglob(FILTER_MARKER)), case
+        marker_line = next(line for line in result["output"].splitlines() if line.startswith("VCS_LINKED_WORKTREE "))
+        assert marker_line.endswith("ok=true"), marker_line
+        if case == "visible":
+            assert "KotlinGitStatus initialized" in result["output"]
+            assert "KotlinGitStatus shut down" in result["output"]
+            assert "KotlinGitStatus refused stage" in result["output"]
+        else:
+            assert "KotlinGitStatus refused initialization" in result["output"]
+        evidence[case] = {"exit": result["exit"], "witness": marker_line, "tracked_and_git_metadata_unchanged": True}
+        if case == "foreign-backlink":
+            backlink.write_text(str(marker) + "\n")
+        if case == "symlink-backlink":
+            assert backlink.readlink() == saved_backlink
+            saved_backlink.replace(backlink)
+        git(primary, "worktree", "remove", "--force", str(project))
+        git(primary, "branch", "-D", "linked-topic")
+    return evidence
+
+
 STAGED_GITLINKS_PROBE = r'''@tool
 extends EditorPlugin
 
@@ -2759,6 +2894,7 @@ def main() -> int:
         c1_transport = verify_transport(engine, c1_scratch, args.extension_dir,
                                         bare_name=C1_CONTROL_REMOTE_NAME)
         assert not list(scratch.rglob(FILE_SHELL_MARKER)), "file URL triggered shell substitution"
+        linked_worktree = verify_linked_worktree(engine, scratch, args.extension_dir)
         staged_gitlinks = verify_staged_gitlinks(engine, scratch, args.extension_dir)
         unborn_unstage = verify_unborn_unstage(engine, scratch, args.extension_dir)
         gitlink_unstage = verify_gitlink_unstage(engine, scratch, args.extension_dir)
@@ -2831,6 +2967,7 @@ def main() -> int:
         "large_indexed_buffer_window_verified": True,
         "sparse_indexed_buffer_diff_verified": True,
         "dense_indexed_buffer_replacement_verified": True,
+        "linked_worktree": linked_worktree,
         "staged_gitlinks": staged_gitlinks,
         "unborn_unstage": unborn_unstage,
         "gitlink_unstage": gitlink_unstage,
