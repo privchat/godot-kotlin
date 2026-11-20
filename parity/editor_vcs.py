@@ -1557,9 +1557,8 @@ def verify_submodule_checkout(engine, scratch, extension_dir):
     git(source, *author, "commit", "-qm", "Tip differs from indexed revision")
     remote = scratch / "submodule checkout 源.git"
     git(source, "clone", "--bare", "-q", str(source), str(remote))
-    url = remote.resolve().as_uri()
     results = {}
-    for case in ("approved-empty", "approved-missing", "no-file-grant",
+    for case in ("approved-empty", "approved-missing", "approved-absolute", "no-file-grant",
                  "no-worktree-grant", "hidden-existing", "url-rewritten", "hidden-metadata-change"):
         project = scratch / f"submodule-checkout-{case}"
         prepare(project, extension_dir, False)
@@ -1575,6 +1574,7 @@ def verify_submodule_checkout(engine, scratch, extension_dir):
         sibling = child.parent / "other"
         sibling.mkdir()
         modules = project / ".gitmodules"
+        url = str(remote.resolve()) if case == "approved-absolute" else remote.resolve().as_uri()
         modules.write_text(f'[submodule "selected"]\n\tpath = {path}\n\turl = {url}\n'
                            f'[submodule "other"]\n\tpath = modules/other\n\turl = {url}\n')
         git(project, "add", "--", modules.name)
@@ -1588,7 +1588,7 @@ def verify_submodule_checkout(engine, scratch, extension_dir):
             git(project, "update-index", "--assume-unchanged", "--", modules.name)
             modules.write_text(modules.read_text().replace("path = modules/other", "path = modules/uncommitted"))
             assert git(project, "diff", "HEAD", "--", modules.name) == ""
-        expected = case in ("approved-empty", "approved-missing")
+        expected = case in ("approved-empty", "approved-missing", "approved-absolute")
         (project / "submodule-checkout.json").write_text(json.dumps({"path": path, "expected": expected}, ensure_ascii=False))
         (project / "addons/probe/probe.gd").write_text(SUBMODULE_CHECKOUT_PROBE)
         watched = (project / ".git/index", project / ".git/config", project / ".git/HEAD", modules)
@@ -1729,7 +1729,7 @@ def verify_submodule_fetch_update(engine, scratch, extension_dir):
     git(source, "clone", "--bare", "-q", str(source), str(rewritten))
 
     results = {}
-    for case in ("approved", "no-file-grant", "wrong-file-grant", "no-write-grant", "no-worktree-grant",
+    for case in ("approved", "approved-absolute", "no-file-grant", "wrong-file-grant", "no-write-grant", "no-worktree-grant",
                  "dirty", "child-url-rewritten", "missing", "nonregular", "unrelated"):
         project = scratch / f"submodule-fetch-{case}"
         prepare(project, extension_dir, False)
@@ -1737,7 +1737,8 @@ def verify_submodule_fetch_update(engine, scratch, extension_dir):
         path = "modules/child"
         child = project / path
         modules = project / ".gitmodules"
-        modules.write_text(f'[submodule "selected"]\n\tpath = {path}\n\turl = {remote.as_uri()}\n')
+        endpoint = str(remote) if case == "approved-absolute" else remote.as_uri()
+        modules.write_text(f'[submodule "selected"]\n\tpath = {path}\n\turl = {endpoint}\n')
         git(project, "add", "--", modules.name)
         git(project, "update-index", "--add", "--cacheinfo", "160000", initial, path)
         git(project, *author, "commit", "-qm", "Record child revision already checked out")
@@ -1754,7 +1755,7 @@ def verify_submodule_fetch_update(engine, scratch, extension_dir):
             git(child, "config", "--local", f"url.{rewritten.as_uri()}.insteadOf", remote.as_uri())
         target = "1" * 40 if case == "missing" else revisions.get(case, revisions["indexed"])
         git(project, "update-index", "--cacheinfo", "160000", target, path)
-        expected = case == "approved"
+        expected = case in ("approved", "approved-absolute")
         (project / "submodule-checkout.json").write_text(json.dumps({"path": path, "expected": expected, "update": True}))
         (project / "addons/probe/probe.gd").write_text(SUBMODULE_CHECKOUT_PROBE)
 
@@ -2564,7 +2565,7 @@ ASCII_CONTROL_REMOTE_NAME = "transport" + "".join(chr(code) for code in ASCII_CO
 C1_CONTROL_REMOTE_NAME = "transport" + "".join(chr(code) for code in range(0x80, 0xA0)) + ".git"
 
 
-def verify_transport(engine, scratch, extension_dir, *, bare_name="transport.git"):
+def verify_transport(engine, scratch, extension_dir, *, bare_name="transport.git", absolute_path=False):
     project = scratch / "transport-worktree"
     bare = scratch / bare_name
     other = scratch / "not-authorized.git"
@@ -2577,7 +2578,8 @@ def verify_transport(engine, scratch, extension_dir, *, bare_name="transport.git
     git(project, "reset", "--hard", "-q")
     git(project, "config", "user.name", "Parity Transport")
     git(project, "config", "user.email", "transport@example.invalid")
-    git(project, "config", "remote.transfer.url", bare.resolve().as_uri())
+    endpoint = str(bare.resolve()) if absolute_path else bare.resolve().as_uri()
+    git(project, "config", "remote.transfer.url", endpoint)
     original = git(project, "rev-parse", branch).strip()
     state = (project / "shared.txt").read_bytes()
     index = (project / ".git/index").read_bytes()
@@ -2730,7 +2732,11 @@ def verify_transport(engine, scratch, extension_dir, *, bare_name="transport.git
             git(project, "config", "remote.transfer.url", url)
             action(case, "Push", "refused push:")
         git(project, "config", "remote.transfer.url", approved)
-    git(project, "config", f"url.{other.resolve().as_uri()}.insteadOf", bare.resolve().as_uri())
+    if absolute_path:
+        git(project, "config", "remote.transfer.url", f"{bare.resolve().parent}/./{bare.name}")
+        action("noncanonical-path-refused", "Push", "refused push:")
+    git(project, "config", "remote.transfer.url", endpoint)
+    git(project, "config", f"url.{other.resolve().as_uri()}.insteadOf", endpoint)
     action("url-rewrite", "Push", "refused push:")
     git(project, "config", "--remove-section", f"url.{other.resolve().as_uri()}")
     action("force-refused", "Force Push", "refused push:")
@@ -2854,6 +2860,10 @@ def main() -> int:
         assert not list(scratch.rglob(SHELL_MARKER)), "shell substitution occurred"
         assert not list(scratch.rglob(FILTER_MARKER)), "Git filter executed"
         transport = verify_transport(engine, scratch, args.extension_dir)
+        absolute_scratch = scratch / "literal-absolute-remote"
+        absolute_scratch.mkdir()
+        absolute_transport = verify_transport(engine, absolute_scratch, args.extension_dir,
+                                              bare_name="transport %20 #? 远🙂.git", absolute_path=True)
         encoded_scratch = scratch / "encoded-file-remote"
         (encoded_scratch / "home").mkdir(parents=True)
         encoded_transport = verify_transport(engine, encoded_scratch, args.extension_dir,
@@ -2985,6 +2995,7 @@ def main() -> int:
         "worktree_discard": worktree_discard,
         "rename_budget_history": rename_budget_history,
         "file_remote_transport": transport,
+        "file_remote_absolute_transport": absolute_transport,
         "file_remote_encoded_space_transport": encoded_transport,
         "file_remote_encoded_reserved_transport": reserved_transport,
         "file_remote_encoded_utf8_transport": unicode_transport,

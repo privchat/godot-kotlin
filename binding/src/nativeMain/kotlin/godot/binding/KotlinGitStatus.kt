@@ -1459,7 +1459,7 @@ private fun checkoutUnpopulatedSubmodule(instance: GDExtensionClassInstancePtr?,
         if (config.lineSequence().any { key -> key.startsWith("url.") } ||
             runGit(remote, "cat-file", "-t", indexed, pinRepository = false)?.trim() != "commit") return@gitWrite false
         val result = runGitResult(it, "submodule", "update", "--checkout", "--no-fetch", "--no-recommend-shallow", "--", path,
-            protocol = "file", transportOptions = listOf("-c", "submodule.$name.url=$url"))
+            protocol = "file", transportOptions = listOf("-c", "submodule.$name.url=${absolutePathTransportUrl(url)}"))
         result?.code == 0L && trustedSubmoduleHead(it, path, "$it/.git/modules/$name") == indexed
     }
     if (completed) EditorInterface.getResourceFilesystem()?.scan()
@@ -1508,7 +1508,7 @@ private fun fetchLocalSubmoduleRevision(
         runGit(remote, "merge-base", "--is-ancestor", current, indexed, gitDirectory = remote) == null ||
         !worktreeChangesAllowed(remote, current, indexed, remote)) return false
     val fetched = runGitResult(checkout, "fetch", "--no-tags", "--no-prune", "--no-recurse-submodules",
-        "--no-auto-maintenance", "--no-write-fetch-head", "--refmap=", "--", url, indexed,
+        "--no-auto-maintenance", "--no-write-fetch-head", "--refmap=", "--", absolutePathTransportUrl(url), indexed,
         gitDirectory = admin, protocol = "file", transportOptions = listOf("-c", "fetch.writeCommitGraph=false"))
     return fetched?.code == 0L
 }
@@ -1797,8 +1797,9 @@ private fun allowedFileRemote(url: String): String? {
     if (!path.startsWith('/') ||
         path.any { !requiresFileRemoteEncoding(it) &&
             (it.isISOControl() || (it != ' ' && it.isWhitespace())) }) return null
-    val canonicalUrl = "file://${encodeFileRemoteBytes(path, escapeAscii = true)}"
-    if (url != canonicalUrl) {
+    val canonicalUrl = fileRemoteUrl(path)
+    val exactPath = url == path && path.none(::requiresFileRemoteEncoding)
+    if (!exactPath && url != canonicalUrl) {
         // Control characters and non-ASCII spaces require the canonical byte spelling.
         if (path.any(::requiresFileRemoteEncoding)) return null
         val legacyUrl = buildString {
@@ -1820,6 +1821,13 @@ private fun allowedFileRemote(url: String): String? {
     // Compare the entire answer, since the canonical directory itself may contain a line feed.
     return path.takeIf { location == "$path\ntrue\n" }
 }
+
+// Git treats a local pathname differently from a file URI (including clone optimizations).
+// After verifying the literal grant, reuse the transport rules for a canonical file URI.
+private fun absolutePathTransportUrl(url: String): String =
+    if (url.startsWith('/')) fileRemoteUrl(url) else url
+
+private fun fileRemoteUrl(path: String): String = "file://${encodeFileRemoteBytes(path, escapeAscii = true)}"
 
 private fun encodeFileRemoteBytes(text: String, escapeAscii: Boolean = false): String = buildString {
     val hex = "0123456789ABCDEF"
@@ -2067,6 +2075,7 @@ private fun gitTransport(project: String, remote: String): GitTransport? {
     if (!validRemote(project, remote)) return null
     val url = runGit(project, "config", "--get-all", "remote.$remote.url")?.removeSuffix("\n") ?: return null
     val protocol = grantedProtocol(url) ?: return null
+    val endpoint = if (protocol == "file") absolutePathTransportUrl(url) else url
     val config = runGit(project, "config", "--list", "--name-only") ?: return null
     // Keep destinations and credentials independent of project configuration.
     if (config.lineSequence().any {
@@ -2088,7 +2097,7 @@ private fun gitTransport(project: String, remote: String): GitTransport? {
     if (!objectIdPattern.matches(commit)) return null
     val tracking = "refs/remotes/$remote/$branch"
     if (runGit(project, "check-ref-format", tracking) == null) return null
-    return GitTransport(url, branch, commit, tracking, protocol, options)
+    return GitTransport(endpoint, branch, commit, tracking, protocol, options)
 }
 
 private fun fetchAuthorizedBranch(project: String, transport: GitTransport): String? {
