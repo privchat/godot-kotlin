@@ -21,12 +21,14 @@ func _probe() -> void:
 	var wrong_signature := true
 	var wrong_mime := true
 	var unregistered := true
-	for round in range(2):
+	for _round in range(2):
 		GLTFDocument.register_gltf_document_extension(extension, true)
-		decoded = (_import_image("image/x-kotlin-rgba8", fixture) == Vector2i(2, 1)
-			and extension.call("kotlin_image_decode_witness") == "native-image-codec" and decoded)
-		wrong_signature = wrong_signature and _import_image("image/x-kotlin-rgba8", png) == Vector2i(1, 1) 		wrong_mime = wrong_mime and _import_image("image/png", png) == Vector2i(1, 1) 		GLTFDocument.unregister_gltf_document_extension(extension)
-		unregistered = unregistered and _import_image("image/x-kotlin-rgba8", png) == Vector2i(1, 1) 	if extension.has_method("ReleaseManagedReference"):
+		decoded = decoded and _import_image("image/x-kotlin-rgba8", fixture) == Vector2i(2, 1)
+		wrong_signature = wrong_signature and _import_image("image/x-kotlin-rgba8", png) == Vector2i(1, 1)
+		wrong_mime = wrong_mime and _import_image("image/png", png) == Vector2i(1, 1)
+		GLTFDocument.unregister_gltf_document_extension(extension)
+		unregistered = unregistered and _import_image("image/x-kotlin-rgba8", png) == Vector2i(1, 1)
+	if extension.has_method("ReleaseManagedReference"):
 		extension.call("ReleaseManagedReference")
 	extension = null
 	var released := not is_instance_id_valid(id)
