@@ -1768,6 +1768,111 @@ def verify_embedded_submodule_update(engine, scratch, extension_dir):
     return results
 
 
+def verify_cached_submodule_checkout(engine, scratch, extension_dir):
+    scratch = scratch.resolve()
+    source = scratch / "cached-checkout-source"
+    source.mkdir()
+    git(source, "init", "-q", "-b", "child")
+    author = ("-c", "user.name=Parity Probe", "-c", "user.email=parity@example.invalid")
+    asset = source / "asset.txt"
+    revisions = {}
+    for label in ("initial", "forward", "nonregular"):
+        asset.write_bytes(label.encode() + b"\0\r\n")
+        if label == "nonregular":
+            (source / "alias").symlink_to(asset.name)
+        git(source, "add", "--", ".")
+        git(source, *author, "commit", "-qm", label)
+        revisions[label] = git(source, "rev-parse", "HEAD").strip()
+    cases = ("exact-empty", "forward-missing", "no-init", "no-worktree-grant", "no-write-grant",
+             "reverse", "missing-object", "nonregular", "hidden-file", "active-cache", "cached-index-edited",
+             "cached-index-hidden", "cache-alias", "alternates", "linked-worktree", "cache-lock")
+    outcomes = {}
+    for case in cases:
+        project = scratch / f"cached-checkout-{case}"
+        prepare(project, extension_dir, False)
+        git(project, "init", "-q", "-b", "parity-main")
+        path = "modules/child 选"
+        child = project / path
+        git(project, "-c", "protocol.file.allow=always", "submodule", "add", "--name", "selected",
+            source.as_uri(), path)
+        sibling = project / "modules/other"
+        sibling.mkdir()
+        other = sibling / ".keep"
+        other.write_bytes(b"unrelated bytes\x00\r\n")
+        start = revisions["forward" if case == "reverse" else "initial"]
+        git(child, "switch", "-q", "--detach", start)
+        git(project, "add", "--", path)
+        git(project, *author, "commit", "-qm", "Record the cached child")
+        git(project, "submodule", "deinit", "--", path)
+        if case != "no-init":
+            git(project, "submodule", "init", "--", path)
+            # The cache operation must work without a reachable or authorized remote.
+            git(project, "config", "submodule.selected.url", (scratch / "missing-remote.git").as_uri())
+        git(project, "config", "submodule.recurse", "true")
+        admin = project / ".git/modules/selected"
+
+        def cached(*args):
+            return git(admin, f"--git-dir={admin}", f"--work-tree={project}", *args)
+
+        target = {"exact-empty": revisions["initial"], "reverse": revisions["initial"],
+                  "nonregular": revisions["nonregular"], "missing-object": "1" * 40}.get(case, revisions["forward"])
+        git(project, "update-index", "--cacheinfo", "160000", target, path)
+        if case == "forward-missing":
+            child.rmdir()
+        elif case == "hidden-file":
+            (child / ".hidden").write_bytes(b"preserve user bytes\x00\xff\r\n")
+        elif case == "active-cache":
+            cached("config", "core.worktree", "../../../modules/child 选")
+        elif case == "cached-index-edited":
+            blob = git(source, "rev-parse", f'{revisions["forward"]}:{asset.name}').strip()
+            cached("update-index", "--cacheinfo", "100644", blob, asset.name)
+        elif case == "cached-index-hidden":
+            cached("update-index", "--assume-unchanged", "--", asset.name)
+        elif case == "cache-alias":
+            alias = admin.with_name(".actual")
+            admin.rename(alias)
+            admin.symlink_to(alias.name, target_is_directory=True)
+        elif case == "alternates":
+            (admin / "objects/info/alternates").write_text(str(source / ".git/objects") + "\n")
+        elif case == "linked-worktree":
+            (admin / "worktrees/other").mkdir(parents=True)
+        elif case == "cache-lock":
+            (admin / "index.lock").write_bytes(b"another process owns the lock")
+        expected = case in ("exact-empty", "forward-missing")
+        (project / "addons/probe/probe.gd").write_text(SUBMODULE_CHECKOUT_PROBE)
+        (project / "submodule-checkout.json").write_text(json.dumps({"path": path, "expected": expected}))
+        parent_paths = (project / ".git/index", project / ".git/config", project / ".git/HEAD", project / ".gitmodules", other)
+        parent = {file: file.read_bytes() for file in parent_paths}
+        child_before = {file.relative_to(child): file.read_bytes() for file in child.iterdir() if file.is_file()} if child.is_dir() else None
+        cache_paths = (admin / "HEAD", admin / "index", admin / "config", admin / "FETCH_HEAD",
+                       admin / "objects/info/alternates", admin / "index.lock")
+        cache = {file: file.read_bytes() if file.exists() else None for file in cache_paths}
+        refs = cached("for-each-ref", "--format=%(refname) %(objectname)")
+        objects = cached("cat-file", "--batch-all-objects", "--batch-check=%(objectname)")
+        options = {} if case == "no-worktree-grant" else {"GODOT_KOTLIN_VCS_SWITCH_WORKTREE_ROOT": str(project)}
+        result = run(engine, project, "--editor", write=case != "no-write-grant", launch_options=options)
+        output = result["output"]
+        flag = str(expected).lower()
+        assert f"VCS_SUBMODULE_CHECKOUT refused=true checkout={flag} repeated=false" in output, (case, output)
+        assert "KotlinGitStatus factory: allocated=2 freed=2 live=0" in output and "ERROR:" not in output, (case, output)
+        assert parent == {file: file.read_bytes() for file in parent_paths}, case
+        assert refs == cached("for-each-ref", "--format=%(refname) %(objectname)"), case
+        assert objects == cached("cat-file", "--batch-all-objects", "--batch-check=%(objectname)"), case
+        if expected:
+            kind = b"initial" if case == "exact-empty" else b"forward"
+            assert (child / asset.name).read_bytes() == kind + b"\0\r\n"
+            assert git(child, "rev-parse", "HEAD").strip() == target
+            assert git(child, "branch", "--show-current").strip() == ""
+            assert (child / ".git").is_file() and not (admin / "FETCH_HEAD").exists(), case
+        else:
+            assert cache == {file: file.read_bytes() if file.exists() else None for file in cache_paths}, case
+            child_after = {file.relative_to(child): file.read_bytes() for file in child.iterdir() if file.is_file()}
+            assert child_after == child_before, case
+        outcomes[case] = {"exit": result["exit"], "restored": expected, "parent_and_named_refs_unchanged": True,
+                          "object_inventory_unchanged": True}
+    return outcomes
+
+
 def verify_untracked_preview(engine, scratch, extension_dir):
     project = scratch / "untracked-preview"
     prepare(project, extension_dir, True)
@@ -2647,6 +2752,7 @@ def main() -> int:
         submodule_update = verify_submodule_update(engine, scratch, args.extension_dir)
         submodule_fetch_update = verify_submodule_fetch_update(engine, scratch, args.extension_dir)
         embedded_submodule_update = verify_embedded_submodule_update(engine, scratch, args.extension_dir)
+        cached_submodule_checkout = verify_cached_submodule_checkout(engine, scratch, args.extension_dir)
         untracked_preview = verify_untracked_preview(engine, scratch, args.extension_dir)
         untracked_control_name = verify_untracked_control_name(engine, scratch, args.extension_dir)
         selected_untracked = verify_selected_untracked_file(engine, scratch, args.extension_dir)
@@ -2718,6 +2824,7 @@ def main() -> int:
         "submodule_update": submodule_update,
         "submodule_fetch_update": submodule_fetch_update,
         "embedded_submodule_update": embedded_submodule_update,
+        "cached_submodule_checkout": cached_submodule_checkout,
         "untracked_preview": untracked_preview,
         "untracked_control_name": untracked_control_name,
         "selected_untracked": selected_untracked,

@@ -1250,15 +1250,17 @@ private fun gitInitializeSubmodulePtrCall(
     writeBoolSlot(result, initializeSubmodule(instance, stringFromSlot(args?.get(0))))
 }
 
-private fun freshSubmodulePath(project: String, path: String, name: String): Boolean {
+private fun unpopulatedSubmodulePath(project: String, path: String): Boolean {
     val absolute = "$project/$path"
     val parent = absolute.substringBeforeLast('/')
     if (!isCanonical(parent) || !DirAccess.dirExistsAbsolute(parent)) return false
     if (!missingGitPath(absolute) && (!isCanonical(absolute) || !emptySubmoduleDirectory(absolute))) return false
     val admin = "$project/.git/modules"
-    return isCanonical("$project/.git") && (missingGitPath(admin) || isCanonical(admin)) &&
-        missingGitPath("$admin/$name")
+    return isCanonical("$project/.git") && (missingGitPath(admin) || isCanonical(admin))
 }
+
+private fun freshSubmodulePath(project: String, path: String, name: String): Boolean =
+    unpopulatedSubmodulePath(project, path) && missingGitPath("$project/.git/modules/$name")
 
 private fun emptySubmoduleDirectory(path: String): Boolean {
     // Include hidden files and symlinks. Editor directory listings can filter both.
@@ -1287,7 +1289,48 @@ private fun trackedSubmoduleName(project: String, path: String): String? {
     return name.takeIf(remoteName::matches)
 }
 
-/** Clone only the initialized gitlink, using the existing local-remote and worktree grants. */
+/** Materialize an inactive local Git cache without a fetch, clone or recursive checkout. */
+private fun checkoutCachedSubmodule(project: String, path: String, name: String, indexed: String): Boolean {
+    val admin = "$project/.git/modules/$name"
+    if (!isCanonical(admin) || !DirAccess.dirExistsAbsolute(admin) ||
+        listOf("commondir", "worktrees", "objects/info/alternates", "objects/info/http-alternates",
+            "index.lock", "HEAD.lock", "config.lock").any { !missingGitPath("$admin/$it") }) return false
+    if (runGit(project, "config", "--no-includes", "--file", ".gitmodules", "--get-all", "submodule.$name.path") != "$path\n")
+        return false
+    val worktree = runGitResult(admin, "config", "--get-all", "core.worktree", gitDirectory = admin) ?: return false
+    if (worktree.code != 1L || worktree.output.isNotEmpty() || !detachedSubmoduleIndex(admin, admin)) return false
+    val current = runGit(admin, "rev-parse", "--verify", "HEAD^{commit}", gitDirectory = admin)
+        ?.trim()?.takeIf(gitOid::matches) ?: return false
+    if (runGit(admin, "diff", "--cached", "--quiet", "--no-ext-diff", current, "--", gitDirectory = admin) == null ||
+        runGit(admin, "merge-base", "--is-ancestor", current, indexed, gitDirectory = admin) == null ||
+        !verifiedCachedTree(admin, indexed)) return false
+    val restored = runGitResult(project, "submodule", "update", "--checkout", "--no-fetch",
+        "--no-recommend-shallow", "--", path, transportOptions = listOf("-c", "submodule.recurse=false"))
+    return restored?.code == 0L && trustedSubmoduleHead(project, path, admin) == indexed
+}
+
+private fun verifiedCachedTree(admin: String, indexed: String): Boolean {
+    val entries = runGit(admin, "ls-tree", "-r", "--full-tree", indexed, "--", gitDirectory = admin) ?: return false
+    val spellings = mutableMapOf<String, String>()
+    for (row in entries.lineSequence().filter { it.isNotEmpty() }) {
+        val fields = row.substringBefore('\t').split(' ')
+        if (fields.size != 3 || fields[0] !in setOf("100644", "100755") ||
+            fields[1] != "blob" || !gitOid.matches(fields[2])) return false
+        val path = decodeGitPath(row.substringAfter('\t', ""))?.takeIf(::isMergePath) ?: return false
+        // A fresh materialization must preserve every path, including directory spellings on macOS.
+        var prefix = ""
+        for (component in path.split('/')) {
+            if (component.equals(".git", ignoreCase = true)) return false
+            prefix = if (prefix.isEmpty()) component else "$prefix/$component"
+            val prior = spellings.put(prefix.lowercase(), prefix)
+            if (prior != null && prior != prefix) return false
+        }
+    }
+    return runGit(admin, "rev-list", "--objects", "--quiet", "--missing=error",
+        "$indexed^{tree}", gitDirectory = admin) != null
+}
+
+/** Restore an initialized gitlink from its verified cache or an explicitly authorized local remote. */
 private fun checkoutUnpopulatedSubmodule(instance: GDExtensionClassInstancePtr?, path: String?): Boolean {
     val project = editorProject(instance) ?: return false
     if (path == null || !isProjectPath(path)) return false
@@ -1296,9 +1339,12 @@ private fun checkoutUnpopulatedSubmodule(instance: GDExtensionClassInstancePtr?,
             !editorAllowsWorktreeRewrite() || !hasTrackedSubmoduleDeclarations(it)) return@gitWrite false
         val indexed = indexedGitlink(it, path) ?: return@gitWrite false
         val name = trackedSubmoduleName(it, path) ?: return@gitWrite false
-        if (!freshSubmodulePath(it, path, name)) return@gitWrite false
+        if (!unpopulatedSubmodulePath(it, path)) return@gitWrite false
         val url = runGit(it, "config", "--local", "--get-all", "submodule.$name.url")?.removeSuffix("\n")
             ?: return@gitWrite false
+        if (!missingGitPath("$it/.git/modules/$name")) {
+            return@gitWrite url.isNotEmpty() && '\n' !in url && checkoutCachedSubmodule(it, path, name, indexed)
+        }
         val remote = allowedFileRemote(url) ?: return@gitWrite false
         val config = runGit(it, "config", "--list", "--name-only") ?: return@gitWrite false
         if (config.lineSequence().any { key -> key.startsWith("url.") } ||
@@ -1358,7 +1404,7 @@ private fun fetchLocalSubmoduleRevision(
     return fetched?.code == 0L
 }
 
-private fun cleanDetachedSubmodule(checkout: String, admin: String): Boolean {
+private fun detachedSubmoduleIndex(checkout: String, admin: String): Boolean {
     if (!permitsStatus(checkout, admin) || !gitOperationIdle(checkout, admin)) return false
     if (runGitResult(checkout, "symbolic-ref", "--quiet", "HEAD", gitDirectory = admin)?.code != 1L)
         return false
@@ -1366,10 +1412,14 @@ private fun cleanDetachedSubmodule(checkout: String, admin: String): Boolean {
         gitDirectory = admin) ?: return false
     if (sparse.code != 1L && (sparse.code != 0L || sparse.output.trim() != "false")) return false
     val flags = runGit(checkout, "ls-files", "-v", gitDirectory = admin) ?: return false
-    return flags.lineSequence().none { it.isNotEmpty() && it[0] != 'H' } &&
+    return flags.lineSequence().none { it.isNotEmpty() && it[0] != 'H' }
+}
+
+private fun cleanDetachedSubmodule(checkout: String, admin: String): Boolean =
+    detachedSubmoduleIndex(checkout, admin) &&
         runGit(checkout, "status", "--porcelain=v1", "--untracked-files=all", "--ignored=matching",
             "--ignore-submodules=none", gitDirectory = admin) == ""
-}
+
 
 /** Verify an old-form submodule's in-place repository without absorbing its administration. */
 private fun trustedEmbeddedSubmoduleHead(project: String, path: String, name: String): String? {
