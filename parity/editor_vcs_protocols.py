@@ -641,6 +641,9 @@ def check_merge_line_endings(engine, scratch, extension):
         action(f"refuse-rewrite-{name}", {**request, "choices": {**choices, name: {"text": "rewritten\n"}}})
     action("refuse-lf-for-crlf", {**request, "choices": {**choices, "crlf.txt": {"text": "rewritten\n"}}})
     action("refuse-crlf-for-lf", {**request, "choices": {**choices, "lf.txt": {"text": "rewritten\r\n"}}})
+    action("refuse-exact-for-lf", {**request, "choices": {**choices, "lf.txt": {"exact_text": "rewritten\r"}}})
+    action("refuse-ambiguous-edit-shape", {**request, "choices": {**choices, "mixed.txt": {
+        "text": "ordinary", "exact_text": "exact"}}})
     action("refuse-bare-cr-payload", {**request, "choices": {**choices, "lf.txt": {"text": "rewritten\r"}}})
     preview = action("preview-with-exact-edit-capability", {}, ok=True)
     rows = {row["path"]: row for row in preview["conflicts"]}
@@ -651,13 +654,17 @@ def check_merge_line_endings(engine, scratch, extension):
             expected_break = "\r\n" if name == "crlf.txt" else "\n"
             assert expected_break in row["merge_text"]
         else:
-            assert row["can_edit"] is False and "merge_text" not in row
+            assert row["can_edit"] and row["exact_text_required"]
+            assert "\r" in row["merge_text"]
     choices["lf.txt"] = {"text": "fixed λ\nno final newline"}
     choices["crlf.txt"] = {"text": "fixed λ\r\nsecond line\r\n"}
+    choices["mixed.txt"] = {"exact_text": "fixed λ\r\nkeep LF\nbare CR\rno final newline"}
+    choices["bare-cr.txt"] = {"exact_text": "fixed λ\ronly carriage returns\r"}
+    choices["eof-cr.txt"] = {"exact_text": "preserved terminal CR\r"}
     action("byte-exact-side-and-compatible-manual-edits", request, ok=True, applied=True)
     expected = {name: payload(name, "incoming") for name in conventions}
-    for name in ("lf.txt", "crlf.txt"):
-        expected[name] = choices[name]["text"].encode()
+    expected.update({name: next(iter(choice.values())).encode()
+                     for name, choice in choices.items() if isinstance(choice, dict)})
     for name, contents in expected.items():
         assert (project / name).read_bytes() == contents
         result_oid = git(project, "rev-parse", f"HEAD:{name}").strip()
@@ -1259,7 +1266,10 @@ func _run() -> void:
 	var budget := false
 	var crlf_editor := false
 	var crlf_budget := false
-	var mixed_side_only := false
+	var exact_mixed_editor := false
+	var exact_invalid_escape := false
+	var exact_markers_refused := false
+	var mixed: VBoxContainer
 	var control_display := false
 	var structural_layout := false
 	var overlapping_layout := false
@@ -1283,7 +1293,16 @@ func _run() -> void:
 					choose.item_selected.emit(3)
 					continue
 			if row.get_child(0).text == "mixed.txt":
-				mixed_side_only = choose.item_count == 3
+				var text := row.get_node("MergedText") as TextEdit
+				exact_mixed_editor = (
+					choose.item_count == 4 and not text.text.contains("\r")
+					and text.text.contains("local mixed.txt\\r\n") and text.text.contains("unchanged\n")
+				)
+				if exact_mixed_editor:
+					mixed = row as VBoxContainer
+					choose.select(3)
+					choose.item_selected.emit(3)
+					continue
 			if row.get_child(0).text == "Rename / rename: renamed.txt":
 				structural_layout = (
 					choose.item_count == 3 and choose.get_item_text(2) == "Use incoming layout"
@@ -1328,6 +1347,17 @@ func _run() -> void:
 			crlf_budget = apply.disabled
 			text.text = "CRLF resolution\nsecond row\n"
 			text.text_changed.emit()
+	if mixed != null:
+		var text := mixed.get_node("MergedText") as TextEdit
+		var suspect := text.text
+		text.text = "bad escape \\q"
+		text.text_changed.emit()
+		exact_invalid_escape = apply.disabled
+		text.text = suspect + "\nchanged but still conflicted"
+		text.text_changed.emit()
+		exact_markers_refused = apply.disabled
+		text.text = "resolved \\r\nLF\nbackslash \\\\ and bare CR\\r"
+		text.text_changed.emit()
 	var ready := not apply.disabled
 	apply.pressed.emit()
 	var applied := status.text == "Merge committed." and apply.disabled and conflicts.get_child_count() == 0
@@ -1342,10 +1372,11 @@ func _run() -> void:
 	repeated = repeated and _panel() == null and _menu_action().is_empty()
 	var ok := (
 		DisplayServer.get_name() == "headless" and visible and unchanged and staged and markers
-		and refused_markers and budget and crlf_editor and crlf_budget and mixed_side_only and control_display and structural_layout and overlapping_layout and competing_layout and ready and applied and removed and repeated and native_selected
+		and refused_markers and budget and crlf_editor and crlf_budget and exact_mixed_editor and exact_invalid_escape and exact_markers_refused and control_display and structural_layout and overlapping_layout and competing_layout and ready and applied and removed and repeated and native_selected
 	)
 	print("VCS_MERGE_PANEL native_selected=", native_selected, " visible=", visible, " unchanged=", unchanged, " staged=", staged,
-		" markers=", markers, " refused_markers=", refused_markers, " budget=", budget, " crlf_editor=", crlf_editor, " crlf_budget=", crlf_budget, " mixed_side_only=", mixed_side_only,
+		" markers=", markers, " refused_markers=", refused_markers, " budget=", budget, " crlf_editor=", crlf_editor, " crlf_budget=", crlf_budget, " exact_mixed_editor=", exact_mixed_editor,
+		" exact_invalid_escape=", exact_invalid_escape, " exact_markers_refused=", exact_markers_refused,
 		" control_display=", control_display, " structural_layout=", structural_layout, " overlapping_layout=", overlapping_layout, " competing_layout=", competing_layout, " ready=", ready, " applied=", applied, " removed=", removed, " repeated=", repeated, " ok=", ok)
 	get_tree().quit(int(not ok))
 '''
@@ -1396,12 +1427,12 @@ def check_merge_panel(engine, scratch, extension):
     }
     result = run(engine, project, "--editor", write=True, remote_root=bare, launch_options=options)
     marker = ("VCS_MERGE_PANEL native_selected=true visible=true unchanged=true staged=true markers=true refused_markers=true "
-              "budget=true crlf_editor=true crlf_budget=true mixed_side_only=true control_display=true structural_layout=true overlapping_layout=true competing_layout=true ready=true applied=true removed=true repeated=true ok=true")
+              "budget=true crlf_editor=true crlf_budget=true exact_mixed_editor=true exact_invalid_escape=true exact_markers_refused=true control_display=true structural_layout=true overlapping_layout=true competing_layout=true ready=true applied=true removed=true repeated=true ok=true")
     assert git(project, "rev-parse", "HEAD^1", "HEAD^2").split() == [local, incoming]
     assert (project / "manual.txt").read_bytes() == b"resolved by editor"
     assert (project / "side\tchoice\u000B\u0085.txt").read_text() == "remote side\tchoice\u000B\u0085.txt\n"
     assert (project / "crlf.txt").read_bytes() == b"CRLF resolution\r\nsecond row\r\n"
-    assert (project / "mixed.txt").read_bytes() == b"remote mixed.txt\r\nunchanged\n"
+    assert (project / "mixed.txt").read_bytes() == b"resolved \r\nLF\nbackslash \\ and bare CR\r"
     assert (project / "panel-incoming\u007f\u009f.txt").read_text() == "choose exactly one layout"
     assert not (project / "panel-local.txt").exists()
     assert (project / "panel-overlap-incoming.txt").read_text() == "choose the overlapping layout as one group"

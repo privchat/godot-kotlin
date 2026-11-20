@@ -2265,7 +2265,7 @@ private data class MergeConflict(
 }
 private sealed interface MergeChoice {
     data class Side(val ours: Boolean) : MergeChoice
-    data class Text(val text: String) : MergeChoice
+    data class Text(val text: String, val preserveBytes: Boolean) : MergeChoice
 }
 private data class MergeResolution(val local: String, val incoming: String, val choices: Map<String, MergeChoice>)
 
@@ -2283,12 +2283,14 @@ private fun parseMergeResolution(value: GDExtensionConstVariantPtr?): MergeResol
                     "theirs" -> MergeChoice.Side(false)
                     else -> {
                         if (variantTypeOf(choice) != GDEXTENSION_VARIANT_TYPE_DICTIONARY) return@choices null
-                        val text = readDictionaryWith(choice, ::strictGitString)
-                            ?.takeIf { it.keys == setOf("text") }?.get("text") ?: return@choices null
+                        val fields = readDictionaryWith(choice, ::strictGitString) ?: return@choices null
+                        val field = fields.keys.singleOrNull()?.takeIf { it == "text" || it == "exact_text" }
+                            ?: return@choices null
+                        val text = fields.getValue(field)
                         val size = text.encodeToByteArray().size
                         bytes += size
                         text.takeIf { size <= maxMergeTextBytes && bytes <= 2 * 1024 * 1024 && '\u0000' !in it }
-                            ?.let(MergeChoice::Text)
+                            ?.let { MergeChoice.Text(it, preserveBytes = field == "exact_text") }
                     }
                 }
             }
@@ -2770,8 +2772,11 @@ private fun resolveMergeTree(
                 is MergeChoice.Side -> if (choice.ours) conflict.ours else conflict.theirs
                 is MergeChoice.Text -> {
                     val original = editableMergeText(project, tree, conflict) ?: return null
-                    val ending = mergeLineEnding(choice.text) ?: return null
-                    if (ending != MergeLineEnding.NONE && ending != original.ending) return null
+                    if (original.requiresExactText != choice.preserveBytes) return null
+                    if (!choice.preserveBytes) {
+                        val ending = mergeLineEnding(choice.text) ?: return null
+                        if (ending != MergeLineEnding.NONE && ending != original.ending) return null
+                    }
                     if (!writeTextFile(text, choice.text)) return null
                     val oid = runGit(project, "hash-object", "-w", "--no-filters", "--", text)
                         ?.trim()?.takeIf(objectIdPattern::matches) ?: return null
@@ -2835,7 +2840,10 @@ private fun previewMergePaths(project: String, tree: String, conflicts: List<Mer
             add("ours" to CValue.Text(conflict.ours?.oid.orEmpty()))
             add("theirs" to CValue.Text(conflict.theirs?.oid.orEmpty()))
             add("can_edit" to CValue.Flag(editable != null))
-            if (text != null) add("merge_text" to CValue.Text(text))
+            if (text != null) {
+                add("merge_text" to CValue.Text(text))
+                if (editable?.requiresExactText == true) add("exact_text_required" to CValue.Flag(true))
+            }
             conflict.structural?.let { structure ->
                 add("structure" to CValue.Text(structure.label))
                 add("ours_paths" to CValue.Items(structure.ours.keys.map { CValue.Text(it) }))
@@ -2853,9 +2861,11 @@ private fun mergeLineEnding(text: String): MergeLineEnding? {
     return MergeLineEnding.CRLF
 }
 
-private data class EditableMergeText(val body: String, val ending: MergeLineEnding, val mode: String)
+private data class EditableMergeText(val body: String, val ending: MergeLineEnding?, val mode: String) {
+    val requiresExactText: Boolean get() = ending == null
+}
 
-/** The native method and the panel both require recoverable text with one shared ending style. */
+// Read the template and both sides losslessly before offering either editing mode.
 private fun editableMergeText(project: String, tree: String, conflict: MergeConflict): EditableMergeText? {
     if (conflict.structural != null) return null
     val ours = conflict.ours ?: return null
@@ -2864,13 +2874,13 @@ private fun editableMergeText(project: String, tree: String, conflict: MergeConf
     val oid = runGit(project, "rev-parse", "--verify", "$tree:${conflict.path}")?.trim()?.takeIf(objectIdPattern::matches)
         ?: return null
     val template = readMergeTextBlob(project, oid) ?: return null
-    val ending = mergeLineEnding(template) ?: return null
+    var ending = mergeLineEnding(template)
     // Git can append a newline around a conflict marker. Check the original blobs too
     // so a trailing bare CR cannot be mistaken for the first half of a CRLF pair.
     for (side in listOf(ours, theirs)) {
         val body = readMergeTextBlob(project, side.oid) ?: return null
-        val originalEnding = mergeLineEnding(body) ?: return null
-        if (originalEnding != MergeLineEnding.NONE && originalEnding != ending) return null
+        val originalEnding = mergeLineEnding(body)
+        if (originalEnding != MergeLineEnding.NONE && originalEnding != ending) ending = null
     }
     return EditableMergeText(template, ending, ours.mode)
 }

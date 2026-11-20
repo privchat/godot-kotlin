@@ -207,16 +207,21 @@ func _add_conflict(conflict: Dictionary) -> void:
 	text.custom_minimum_size.y = 120
 	text.visible = false
 	var suggested: String = conflict.get("merge_text", "")
-	var crlf := suggested.contains("\r\n")
-	suggested = suggested.replace("\r\n", "\n")
-	var markers := _merge_markers(suggested)
+	var exact := bool(conflict.get("exact_text_required", false))
+	var crlf := not exact and suggested.contains("\r\n")
+	var markers := _merge_markers(_marker_lines(suggested))
 	if markers != null:
-		choose.add_item("Edit merge text")
+		choose.add_item("Edit merge text (preserve line endings)" if exact else "Edit merge text")
+		if exact:
+			text.tooltip_text = "Escaped carriage returns and backslashes preserve the original bytes. Enter inserts a line feed."
+			suggested = suggested.replace("\\", "\\\\").replace("\r", "\\r")
+		else:
+			suggested = _marker_lines(suggested)
 		text.text = suggested
 	row.add_child(text)
 	text.text_changed.connect(func():
 		if choose.selected == 3:
-			_set_edited_text(path, text.text, suggested, markers, crlf)
+			_set_edited_text(path, text.text, suggested, markers, crlf, exact)
 			_update_apply())
 	choose.item_selected.connect(func(index: int):
 		text.visible = index == 3
@@ -226,7 +231,7 @@ func _add_conflict(conflict: Dictionary) -> void:
 			2:
 				_choices[path] = "theirs"
 			3:
-				_set_edited_text(path, text.text, suggested, markers, crlf)
+				_set_edited_text(path, text.text, suggested, markers, crlf, exact)
 			_:
 				_choices.erase(path)
 		_update_apply())
@@ -243,20 +248,46 @@ func _merge_markers(suggested: String) -> RegEx:
 		"} |={" + width + "}$|[|]{" + width + "} )")
 
 
-func _set_edited_text(path: String, text: String, suggested: String, markers: RegEx, crlf: bool) -> void:
-	var payload := text.replace("\n", "\r\n") if crlf else text
-	if markers == null or text == suggested or text.contains("\r") \
-			or payload.to_utf8_buffer().size() > MAX_FILE_BYTES or markers.search(text) != null:
-		_choices.erase(path)
-	else:
-		_choices[path] = {"text": payload}
+func _marker_lines(text: String) -> String:
+	return text.replace("\r\n", "\n").replace("\r", "\n")
+
+
+func _decode_exact_text(display: String) -> Variant:
+	var parts := PackedStringArray()
+	var start := 0
+	var slash := display.find("\\")
+	while slash != -1:
+		parts.append(display.substr(start, slash - start))
+		match display.substr(slash + 1, 1):
+			"r":
+				parts.append("\r")
+			"\\":
+				parts.append("\\")
+			_:
+				return null
+		start = slash + 2
+		slash = display.find("\\", start)
+	parts.append(display.substr(start))
+	return "".join(parts)
+
+
+func _set_edited_text(path: String, text: String, suggested: String, markers: RegEx, crlf: bool, exact: bool) -> void:
+	_choices.erase(path)
+	if markers == null or text == suggested or text.contains("\r"):
+		return
+	var decoded = _decode_exact_text(text) if exact else text
+	if decoded == null or markers.search(_marker_lines(decoded)) != null:
+		return
+	var payload: String = decoded.replace("\n", "\r\n") if crlf else decoded
+	if payload.to_utf8_buffer().size() <= MAX_FILE_BYTES:
+		_choices[path] = {"exact_text" if exact else "text": payload}
 
 
 func _update_apply() -> void:
 	var bytes := 0
 	for choice in _choices.values():
 		if choice is Dictionary:
-			bytes += str(choice["text"]).to_utf8_buffer().size()
+			bytes += str(choice.get("exact_text", choice.get("text", ""))).to_utf8_buffer().size()
 	_apply.disabled = _plan.is_empty() or _choices.size() != _plan["conflicts"].size() or bytes > MAX_TOTAL_BYTES
 
 
