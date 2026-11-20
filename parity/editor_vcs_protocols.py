@@ -1062,6 +1062,138 @@ def check_overlapping_structure(engine, scratch, extension, *, directory_suggest
     return results
 
 
+def check_rename_delete_competing_addition(engine, scratch, extension):
+    scratch = scratch.resolve()
+    cases = (("local-rename", "ours"), ("local-rename", "theirs"), ("incoming-rename", "ours"),
+             ("incoming-rename", "theirs"), ("binary", "theirs"), ("common-bases", "ours"),
+             ("different-bases", "refused"), ("edited-rename", "refused"))
+    results = {}
+    source = "original/item.txt"
+    destination = "moved destination/item.txt"
+    for shape, side in cases:
+        name = f"rename-occupied-{shape}-{side}"
+        project = initialize(scratch, extension, name)
+        bare, peer = scratch / f"{name}.git", scratch / f"{name}-peer"
+        git(project, "config", "user.name", "Parity Probe")
+        git(project, "config", "user.email", "parity@example.invalid")
+        (project / source).parent.mkdir()
+        original = b"common original payload for rename detection\n" * 8
+        if shape == "binary":
+            original += b"binary source\0\xff"
+        (project / source).write_bytes(original)
+        git(project, "add", "--", source)
+        start = commit(project, "-m", "Original before competing addition")
+        incoming_start = start
+        bases = []
+        if shape in ("common-bases", "different-bases"):
+            (project / "base-a.txt").write_text("A")
+            if shape == "different-bases":
+                (project / source).write_bytes(original + b"first base has a different original\n")
+            git(project, "add", "--", source, "base-a.txt")
+            first = commit(project, "-m", "First real base")
+            git(project, "reset", "--hard", "-q", start)
+            (project / "base-b.txt").write_text("B")
+            git(project, "add", "--", "base-b.txt")
+            second = commit(project, "-m", "Second real base")
+            bases = [first, second]
+            tree = git(project, "merge-tree", "--write-tree", first, second).strip()
+            new_local = git(project, "commit-tree", tree, "-p", first, "-p", second, "-m", "Local crisscross").strip()
+            incoming_start = git(project, "commit-tree", tree, "-p", second, "-p", first, "-m", "Incoming crisscross").strip()
+            git(project, "reset", "--hard", "-q", new_local)
+        git(scratch, "init", "--bare", "-q", str(bare))
+        git(project, "push", "-q", str(bare), f"{incoming_start}:refs/heads/parity-main")
+        git(scratch, "clone", "-q", "--branch", "parity-main", str(bare), str(peer))
+        git(project, "config", "remote.transfer.url", bare.as_uri())
+        (project / "addons/probe/probe.gd").write_text(RESOLUTION_PROBE)
+        renamed, added = (peer, project) if shape == "incoming-rename" else (project, peer)
+        (renamed / destination).parent.mkdir()
+        (added / destination).parent.mkdir()
+        git(renamed, "mv", source, destination)
+        if shape == "edited-rename":
+            with (renamed / destination).open("ab") as stream:
+                stream.write(b"not an unchanged rename\n")
+        git(added, "rm", "--", source)
+        competing = b"independent destination bytes\r\n"
+        if shape == "binary":
+            competing += b"competing\0\xfe"
+        (added / destination).write_bytes(competing)
+        for location, filename in ((project, "local-only.txt"), (peer, "incoming-only.txt")):
+            (location / filename).write_bytes(filename.encode())
+            git(location, "add", "--", destination, filename)
+        local = commit(project, "-m", "Local side of destination collision")
+        incoming = commit(peer, "-m", "Incoming side of destination collision")
+        git(peer, "push", "-q", "origin", "parity-main")
+        expected = {"ours": (project / destination).read_bytes(), "theirs": (peer / destination).read_bytes()}
+        options = {
+            "GODOT_KOTLIN_VCS_SWITCH_WORKTREE_ROOT": str(project),
+            "GODOT_KOTLIN_VCS_MERGE_WORKTREE_ROOT": str(project),
+        }
+        tracked = (source, destination, "local-only.txt", "incoming-only.txt")
+
+        def files():
+            return {path: (project / path).read_bytes() if (project / path).is_file() else None for path in tracked}
+
+        def action(case, request, *, ok=False, applied=False):
+            parent = (project / ".git/HEAD").read_bytes()
+            index = (project / ".git/index").read_bytes()
+            snapshot = files()
+            (project / "resolution.json").write_text(json.dumps(request))
+            result = run(engine, project, "--editor", write=True, remote_root=bare, launch_options=options)
+            marker = next(line for line in result["output"].splitlines() if line.startswith("VCS_RESOLUTION "))
+            response = json.loads(marker.removeprefix("VCS_RESOLUTION "))
+            assert response["ok"] == ok and response.get("applied", False) == applied, (name, case, response)
+            results[f"{name}/{case}"] = witness(result, "VCS_RESOLUTION ", marker, allocations=2)
+            assert not (project / ".git/MERGE_HEAD").exists() and not list((project / ".git").glob("kotlin-merge-*"))
+            assert git(project, "ls-files", "--unmerged") == ""
+            if not applied:
+                assert (project / ".git/HEAD").read_bytes() == parent
+                assert git(project, "rev-parse", "HEAD").strip() == local
+                assert (project / ".git/index").read_bytes() == index and files() == snapshot
+            return response
+
+        preview = action("preview", {}, ok=side != "refused")
+        try:
+            git(project, "merge-tree", "--write-tree", "--messages", "-z", local, incoming)
+        except subprocess.CalledProcessError as conflict:
+            assert conflict.returncode == 1
+            fields = conflict.output.split("\0")
+        else:
+            raise AssertionError("Git unexpectedly resolved the competing destination")
+        assert fields.count("CONFLICT (rename/delete)") == fields.count("CONFLICT (contents)") == 1
+        r = fields.index("CONFLICT (rename/delete)")
+        assert fields[r-3:r] == ["2", destination, source]
+        c = fields.index("CONFLICT (contents)")
+        assert fields[c-2:c] == ["1", destination]
+        if shape == "binary":
+            assert fields.count("CONFLICT (binary)") == 1
+        elif bases:
+            assert set(git(project, "merge-base", "--all", local, incoming).split()) == set(bases)
+            base_entries = [git(project, "rev-parse", f"{ancestor}:{source}").strip() for ancestor in bases]
+            assert len(set(base_entries)) == (2 if shape == "different-bases" else 1)
+            results[f"{name}/preview"]["real_base_original_blobs"] = base_entries
+        if side == "refused":
+            action("reject-apply", {"local": local, "incoming": incoming, "choices": {source: "ours"}})
+            continue
+        assert preview["local"] == local and preview["incoming"] == incoming
+        row, = preview["conflicts"]
+        assert row["path"] == source and row["structure"] == "Rename / delete with competing addition"
+        assert row["ours_paths"] == row["theirs_paths"] == [destination]
+        assert row["ours"] == git(project, "rev-parse", f"{local}:{destination}").strip()
+        assert row["theirs"] == git(project, "rev-parse", f"{incoming}:{destination}").strip()
+        assert not row["can_edit"] and "merge_text" not in row
+        request = {"local": local, "incoming": incoming, "choices": {source: side}}
+        if shape == "local-rename" and side == "ours":
+            action("reject-payload", {**request, "choices": {source: {"text": "not a side choice"}}})
+            action("reject-destination-key", {**request, "choices": {destination: "ours"}})
+            action("reject-stale-tip", {**request, "incoming": local})
+        action("apply", request, ok=True, applied=True)
+        assert git(project, "rev-parse", "HEAD^1", "HEAD^2").split() == [local, incoming]
+        assert files() == {source: None, destination: expected[side],
+                           "local-only.txt": b"local-only.txt", "incoming-only.txt": b"incoming-only.txt"}
+        assert git(project, "status", "--porcelain=v1", "--untracked-files=no") == ""
+    return results
+
+
 MERGE_PANEL_PROBE = r'''@tool
 extends EditorPlugin
 
@@ -1121,7 +1253,7 @@ func _run() -> void:
 		and FileAccess.get_file_as_string("res://side\tchoice\u000B\u0085.txt") == "local side\tchoice\u000B\u0085.txt\n"
 	)
 	var rows := conflicts.get_children()
-	var staged := rows.size() == 6 and apply.disabled
+	var staged := rows.size() == 7 and apply.disabled
 	var markers := false
 	var refused_markers := false
 	var budget := false
@@ -1131,6 +1263,7 @@ func _run() -> void:
 	var control_display := false
 	var structural_layout := false
 	var overlapping_layout := false
+	var competing_layout := false
 	var manual: VBoxContainer
 	for row in rows:
 		if row.get_child(0).text == "manual.txt":
@@ -1155,6 +1288,11 @@ func _run() -> void:
 				structural_layout = (
 					choose.item_count == 3 and choose.get_item_text(2) == "Use incoming layout"
 					and row.get_child(1).text == "Local: panel-local.txt\nIncoming: panel-incoming\\u007F\\u009F.txt"
+				)
+			if row.get_child(0).text == "Rename / delete with competing addition: occupied-original.txt":
+				competing_layout = (
+					choose.item_count == 3 and choose.get_item_text(2) == "Use incoming layout"
+					and row.get_child(1).text == "Local: occupied-destination.txt\nIncoming: occupied-destination.txt"
 				)
 			if row.get_child(0).text == "Overlapping structural conflicts: panel-collision":
 				overlapping_layout = (
@@ -1204,11 +1342,11 @@ func _run() -> void:
 	repeated = repeated and _panel() == null and _menu_action().is_empty()
 	var ok := (
 		DisplayServer.get_name() == "headless" and visible and unchanged and staged and markers
-		and refused_markers and budget and crlf_editor and crlf_budget and mixed_side_only and control_display and structural_layout and overlapping_layout and ready and applied and removed and repeated and native_selected
+		and refused_markers and budget and crlf_editor and crlf_budget and mixed_side_only and control_display and structural_layout and overlapping_layout and competing_layout and ready and applied and removed and repeated and native_selected
 	)
 	print("VCS_MERGE_PANEL native_selected=", native_selected, " visible=", visible, " unchanged=", unchanged, " staged=", staged,
 		" markers=", markers, " refused_markers=", refused_markers, " budget=", budget, " crlf_editor=", crlf_editor, " crlf_budget=", crlf_budget, " mixed_side_only=", mixed_side_only,
-		" control_display=", control_display, " structural_layout=", structural_layout, " overlapping_layout=", overlapping_layout, " ready=", ready, " applied=", applied, " removed=", removed, " repeated=", repeated, " ok=", ok)
+		" control_display=", control_display, " structural_layout=", structural_layout, " overlapping_layout=", overlapping_layout, " competing_layout=", competing_layout, " ready=", ready, " applied=", applied, " removed=", removed, " repeated=", repeated, " ok=", ok)
 	get_tree().quit(int(not ok))
 '''
 
@@ -1223,7 +1361,8 @@ def check_merge_panel(engine, scratch, extension):
     (project / ".gitattributes").write_text("manual.txt conflict-marker-size=2\n")
     (project / "renamed.txt").write_text("choose exactly one layout")
     (project / "panel-overlap-original.txt").write_text("choose the overlapping layout as one group")
-    git(project, "add", "--", *names, ".gitattributes", "renamed.txt", "panel-overlap-original.txt")
+    (project / "occupied-original.txt").write_text("the occupied native panel destination\n" * 6)
+    git(project, "add", "--", *names, ".gitattributes", "renamed.txt", "panel-overlap-original.txt", "occupied-original.txt")
     commit(project, "-m", "Panel baseline")
     git(scratch, "init", "--bare", "-q", str(bare))
     git(project, "push", "-q", str(bare), "parity-main")
@@ -1244,6 +1383,10 @@ def check_merge_panel(engine, scratch, extension):
     git(peer, "mv", "panel-overlap-original.txt", "panel-overlap-incoming.txt")
     (peer / "panel-collision").write_bytes(b"overlapping file\x00")
     git(peer, "add", "panel-collision")
+    git(project, "mv", "occupied-original.txt", "occupied-destination.txt")
+    git(peer, "rm", "--", "occupied-original.txt")
+    (peer / "occupied-destination.txt").write_bytes(b"independent panel bytes\r\n")
+    git(peer, "add", "--", "occupied-destination.txt")
     local = commit(project, "-am", "Local conflicts")
     incoming = commit(peer, "-am", "Peer conflicts")
     git(peer, "push", "-q", "origin", "parity-main")
@@ -1253,7 +1396,7 @@ def check_merge_panel(engine, scratch, extension):
     }
     result = run(engine, project, "--editor", write=True, remote_root=bare, launch_options=options)
     marker = ("VCS_MERGE_PANEL native_selected=true visible=true unchanged=true staged=true markers=true refused_markers=true "
-              "budget=true crlf_editor=true crlf_budget=true mixed_side_only=true control_display=true structural_layout=true overlapping_layout=true ready=true applied=true removed=true repeated=true ok=true")
+              "budget=true crlf_editor=true crlf_budget=true mixed_side_only=true control_display=true structural_layout=true overlapping_layout=true competing_layout=true ready=true applied=true removed=true repeated=true ok=true")
     assert git(project, "rev-parse", "HEAD^1", "HEAD^2").split() == [local, incoming]
     assert (project / "manual.txt").read_bytes() == b"resolved by editor"
     assert (project / "side\tchoice\u000B\u0085.txt").read_text() == "remote side\tchoice\u000B\u0085.txt\n"
@@ -1264,6 +1407,8 @@ def check_merge_panel(engine, scratch, extension):
     assert (project / "panel-overlap-incoming.txt").read_text() == "choose the overlapping layout as one group"
     assert (project / "panel-collision").read_bytes() == b"overlapping file\x00"
     assert not (project / "panel-collision/item.txt").exists()
+    assert (project / "occupied-destination.txt").read_bytes() == b"independent panel bytes\r\n"
+    assert not (project / "occupied-original.txt").exists()
     assert git(project, "status", "--porcelain=v1", "--untracked-files=no") == ""
     assert not list((project / ".git").glob("kotlin-merge-*"))
     return witness(result, marker, "resolved authorized divergent branch", allocations=3)
@@ -1527,6 +1672,7 @@ def main():
             resolution.update(check_conflict_resolution(engine, scratch, extension, refused_control=control))
         structural = check_rename_and_directory(engine, scratch, extension)
         overlaps = check_overlapping_structure(engine, scratch, extension)
+        competing_renames = check_rename_delete_competing_addition(engine, scratch, extension)
         panel = check_merge_panel(engine, scratch, extension)
         crisscross = check_crisscross_merge(engine, scratch, extension)
         data = {
@@ -1543,6 +1689,7 @@ def main():
             "merge_line_endings": line_endings,
             "structural_conflicts": structural,
             "overlapping_conflicts": overlaps,
+            "rename_delete_competing_additions": competing_renames,
             "merge_panel": panel,
             "crisscross": crisscross,
         }

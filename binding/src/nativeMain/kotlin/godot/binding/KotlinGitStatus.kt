@@ -2213,6 +2213,8 @@ private fun conflictPaths(project: String, merge: WorktreeMerge): Pair<String, L
     val baseStagesAtDisplacedFiles = mutableSetOf<String>()
     val displacedFiles = mutableMapOf<String, Pair<String, Int>>()
     val displacedRenames = mutableMapOf<String, List<String>>()
+    val competingAdditions = mutableMapOf<String, String>()
+    val twoStageContents = mutableSetOf<String>()
     val remaining = stages.keys.toMutableSet()
     var index = stageEnd + 1
     var structuralPaths = 0
@@ -2231,6 +2233,13 @@ private fun conflictPaths(project: String, merge: WorktreeMerge): Pair<String, L
             continue
         }
         if (paths.isEmpty() || paths.any { !isMergePath(it) } || paths.distinct().size != paths.size) return null
+        // A delete on the other side can have its own addition at the rename destination.
+        // Git supplies both the structural message and an ordinary two-stage add/add.
+        if (kind == "CONFLICT (rename/delete)" && paths.size == 2 && stages[paths[0]]?.keys == setOf(2, 3)) {
+            if (competingAdditions.size == maxMergeConflicts || competingAdditions.put(paths[0], paths[1]) != null)
+                return null
+            continue
+        }
         // A rename can describe the intended path while its stage lives at the temporary
         // file/directory path. Either message may arrive first, so reconcile after parsing.
         val displacedRoot = when {
@@ -2260,6 +2269,8 @@ private fun conflictPaths(project: String, merge: WorktreeMerge): Pair<String, L
                         pathStages.size != 2 || !displacedModifications.add(path)) return null
                     continue
                 }
+                if (kind != "CONFLICT (modify/delete)" && pathStages.keys == setOf(2, 3))
+                    twoStageContents.add(path)
                 MergeConflict(path, ours, theirs)
             }
             "CONFLICT (rename/rename)", "CONFLICT (rename/delete)",
@@ -2291,6 +2302,17 @@ private fun conflictPaths(project: String, merge: WorktreeMerge): Pair<String, L
         if (rename.consumed.any { !remaining.remove(it) }) return null
         if (paths.size == 2 && !baseStagesAtDisplacedFiles.remove(temporary)) return null
         conflicts[conflictIndex] = conflicts[conflictIndex].copy(structural = rename.layout)
+    }
+    for ((destination, original) in competingAdditions) {
+        if (destination !in twoStageContents) return null
+        val index = conflicts.indexOfFirst { it.path == destination && it.structural == null }
+        if (index < 0) return null
+        val resolved = competingRenameDelete(project, merge, tree, original, conflicts[index]) ?: return null
+        structuralPaths += resolved.roots.size
+        if (structuralPaths > 256) return null
+        conflicts[index] = resolved
+        // A binary warning describes the same verified two-side structural choice.
+        binaryPaths.remove(destination)
     }
     if (conflicts.isEmpty() || remaining.isNotEmpty() || displacedModifications != baseStagesAtDisplacedFiles ||
         binaryPaths.any { path -> conflicts.none { it.path == path && it.structural == null } }) return null
@@ -2530,6 +2552,30 @@ private fun structuralConflict(
         StructuralMerge(label, paths, candidate.keys, ours, theirs, suggestion, unclaimedEntries))
 }
 
+/** Preserve either exact layout where the other side independently occupies a deleted rename source's destination. */
+private fun competingRenameDelete(
+    project: String, merge: WorktreeMerge, tree: String, original: String, content: MergeConflict,
+): MergeConflict? {
+    val destination = content.path
+    if (withinMergePath(original, destination) || withinMergePath(destination, original)) return null
+    val ours = content.ours ?: return null
+    val theirs = content.theirs ?: return null
+    val paths = listOf(original, destination)
+    val local = mapOf(destination to ours)
+    val incoming = mapOf(destination to theirs)
+    if (mergeEntries(project, merge.transport.commit, paths) != local ||
+        mergeEntries(project, merge.incoming, paths) != incoming ||
+        mergeEntries(project, tree, paths)?.keys != setOf(destination)) return null
+
+    val ancestor = mergeEntries(project, merge.baseTrees.first(), paths) ?: return null
+    val source = ancestor[original] ?: return null
+    // The original must identify one unchanged rename, even under a virtual crisscross base.
+    if (ancestor.size != 1 || (source == ours) == (source == theirs) ||
+        merge.baseTrees.drop(1).any { mergeEntries(project, it, paths) != ancestor }) return null
+    val layout = StructuralMerge("Rename / delete with competing addition", paths, setOf(destination), local, incoming)
+    return MergeConflict(original, ours, theirs, layout)
+}
+
 private data class DisplacedRename(val layout: StructuralMerge, val consumed: List<String>)
 
 private fun validateDisplacedRename(
@@ -2693,6 +2739,7 @@ private data class EditableMergeText(val body: String, val ending: MergeLineEndi
 
 /** The native method and the panel both require recoverable text with one shared ending style. */
 private fun editableMergeText(project: String, tree: String, conflict: MergeConflict): EditableMergeText? {
+    if (conflict.structural != null) return null
     val ours = conflict.ours ?: return null
     val theirs = conflict.theirs ?: return null
     if (conflict.binary || ours.mode != theirs.mode) return null
