@@ -7635,6 +7635,9 @@ func _kotlin_binary_references() -> void:
 			["local_alias_with_sibling_witness", "import p5233.external.CrossPackageAliasAnchor",
 				"val inspect = CrossPackageAliasAnchor()", "CrossPackageAliasAnchor",
 				["class CrossPackageAliasAnchor(val input: CrossPackageInput? = null)"]],
+			["nullable_alias_chain", "import p5233.external.NullableAliasAnchor",
+				"val inspect = NullableAliasAnchor()", "NullableAliasAnchor",
+				["class NullableAliasAnchor(val input: NullableOwnerInput? = null)"]],
 			["nested_sibling_alias_list", "import p5233.external.NestedTypesAliasAnchor",
 				"val inspect = NestedTypesAliasAnchor()", "NestedTypesAliasAnchor",
 				["constructor(items: List<PlainSiblingInput?> = emptyList()) { require(items.size >= 0) }"]],
@@ -7721,6 +7724,13 @@ func _kotlin_binary_alias_refusal() -> void:
 			_check(control and refused, "accepted a source coordinate without a known alias type witness")
 			print("KOTLIN_BINARY_UNPROVEN_ALIAS_REFUSAL case=", OS.get_environment("GODOT_KOTLIN_ALIAS_PROOF_CASE"),
 				" control=", control, " refused=", refused)
+		elif focus == "nullable":
+			editor.text = ("package test.project\nimport p5233.external.NullableAliasAnchor\n"
+				+ "val inspect = NullableAliasAnchor()\n")
+			var refused := await _p5295_lookup_refused(editor, base, "NullableAliasAnchor", 2,
+				editor.get_line(2).find("NullableAliasAnchor") + 1)
+			_check(control and refused, "accepted a stale nullable alias chain")
+			print("KOTLIN_BINARY_NULLABLE_ALIAS_REFUSAL control=", control, " refused=", refused)
 		elif focus == "nested":
 			var nested_refused: Array[bool] = []
 			for call in ["NestedTypesAliasAnchor()", "NestedTypesAliasAnchor { it.size }"]:
@@ -7998,7 +8008,7 @@ fun inspect(): %s = shared
 			editor.request_code_completion(true)
 			var initial_scheduled := _kotlin_completion_has_job()
 			var initial_finished := await _until_ms(func(): return not _kotlin_completion_has_job(), 18000)
-			var initial := initial_scheduled and initial_finished and _kotlin_completion_names(editor) == scenario[2]
+			var initial : bool = initial_scheduled and initial_finished and _kotlin_completion_names(editor) == scenario[2]
 			var revised := indexed_source.replace("Int = 5", "%s = %s" % [scenario[1], scenario[3]])
 			var file := FileAccess.open(indexed_path, FileAccess.WRITE)
 			_check(file != null and revised != indexed_source, "could not revise the indexed completion scope")

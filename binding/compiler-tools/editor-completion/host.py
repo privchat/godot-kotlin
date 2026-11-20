@@ -354,7 +354,7 @@ CALLABLE_REFERENCE_IMPORT = re.compile(
 ANCHOR_ALIAS_NAME = re.compile(
     r"(?m)^[ \t]*(?:(public|internal|private)\s+)?typealias\s+([^\W\d]\w*)"
 )
-ANCHOR_ALIAS_TARGET = re.compile(r"[ \t]*=[ \t]*(" + ANCHOR_TYPE_NAME + r")[ \t]*;?[ \t]*$")
+ANCHOR_ALIAS_TARGET = re.compile(r"[ \t]*=[ \t]*(" + ANCHOR_TYPE_NAME + r")[ \t]*(\?)?[ \t]*;?[ \t]*$")
 ANCHOR_CLASSIFIER = re.compile(r"\b(?:class|interface|object)\s+([^\W\d]\w*)")
 ANCHOR_RESTRICTED_CLASSIFIER = re.compile(
     r"\b(?:private|protected)\s+(?:(?:final|open|abstract|sealed|data|value|enum|annotation|expect|actual)\s+)*"
@@ -465,7 +465,7 @@ def anchor_type(text, start, resolve_name, depth=0):
     if name and arguments:
         name = name + "<" + ",".join(arguments) + ">" if all(a is not None for a in arguments) else None
     if text[stop:stop + 1] == "?":
-        name = name + "?" if name else None
+        name = name.removesuffix("?") + "?" if name else None
         stop = skip_whitespace(text, stop + 1)
     if text[stop:stop + 1] == ".":
         params = skip_whitespace(text, stop + 1)
@@ -574,7 +574,9 @@ def anchor_declarations(source, package, include_private=True):
         tail = source[start:stop if stop != -1 else len(source)].rstrip("\r")
         target = ANCHOR_ALIAS_TARGET.fullmatch(tail)
         visible = include_private or declaration[1] != "private"
-        aliases[name].append(QUALIFIED_SEPARATOR.sub(".", target[1]) if not depth and target and visible else None)
+        destination = (QUALIFIED_SEPARATOR.sub(".", target[1]) + (target[2] or "")
+                       if not depth and target and visible else None)
+        aliases[name].append(destination)
     return aliases, classifiers, top_level
 
 
@@ -660,9 +662,11 @@ def sibling_anchor_declarations(archive, entry, archive_prefix):
                 qualified = f"{package}.{name}"
                 target = targets[0] if len(targets) == 1 and name not in classifiers else None
                 if target and "." not in target:
-                    normalized = bare_alias_target(target, package, masked, file_scoped_names)
+                    bare = target.removesuffix("?")
+                    normalized = bare_alias_target(bare, package, masked, file_scoped_names)
                     if normalized is not None:
-                        bare_links.append((qualified, target, normalized))
+                        suffix = "?" if target.endswith("?") else ""
+                        bare_links.append((qualified, bare, normalized + suffix))
                     target = None
                 elif target and package_root_may_be_shadowed(masked, target, names):
                     target = None
@@ -673,14 +677,19 @@ def sibling_anchor_declarations(archive, entry, archive_prefix):
     complete = complete and not unproven_packages
     if complete:
         for alias, name, target in bare_links:
-            if name not in scoped_names and len(declarations[alias]) == 1 and len(declarations.get(target, ())) == 1:
+            if (name not in scoped_names and len(declarations[alias]) == 1
+                    and len(declarations.get(target.removesuffix("?"), ())) == 1):
                 declarations[alias][0] = target
     return SiblingAnchors(declarations, unproven_packages, scoped_names, complete)
 
 
 def resolve_sibling_anchor(target, package, local, siblings, unproven_packages):
     seen = set()
+    nullable = False
     for _ in range(8):
+        if target.endswith("?"):
+            nullable = True
+            target = target[:-1]
         if target in seen or package in unproven_packages:
             return None
         root = target.partition(".")[0]
@@ -701,7 +710,7 @@ def resolve_sibling_anchor(target, package, local, siblings, unproven_packages):
             return None
         next_target = choices[0]
         if next_target is True:
-            return target
+            return target + ("?" if nullable else "")
         target = next_target
     return None
 
@@ -785,9 +794,13 @@ def constructor_anchor_imports(source, type_names, read_siblings, require_alias_
     file_scoped_names = scoped_anchor_names(source, package, aliases, classifiers, top_level)
     for name, target in unambiguous.items():
         visited = {name}
+        nullable = target.endswith("?")
+        target = target.removesuffix("?")
         while "." not in target and target in unambiguous and target not in visited and len(visited) <= 8:
             visited.add(target)
             target = unambiguous[target]
+            nullable = nullable or target.endswith("?")
+            target = target.removesuffix("?")
         if "." not in target and target not in visited and target not in aliases:
             normalized = bare_alias_target(target, package, source, file_scoped_names)
             if normalized is not None:
@@ -798,6 +811,8 @@ def constructor_anchor_imports(source, type_names, read_siblings, require_alias_
         if top_level.get(target) != 1:
             target = attachment_target(target)
         if target is not None:
+            if nullable:
+                target = target.removesuffix("?") + "?"
             imports[name].add(target)
             imports[f"{package}.{name}"].add(target)
     if require_alias_proof:
