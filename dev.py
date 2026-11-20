@@ -9684,7 +9684,8 @@ def verify_editor_source_workflow():
                               if not key.startswith("GODOT_KOTLIN_COMPLETION_")})
     env["GODOT_KOTLIN_EDITOR_PROBE"] = "ksourceworkflow"
     output = execute([str(ENGINE), "--headless", "--editor", "--path", str(PROJECT)],
-                     "editor-source-workflow", env=env, timeout=100)
+                     # The complete reference matrix took 173 seconds with its per-query limits intact.
+                     "editor-source-workflow", env=env, timeout=240)
     marker = (
         "KOTLIN_SOURCE_WORKFLOW completion=true trailing=true bare_lambda=true "
         "generic_lambda=true hover=true hover_cleared=true wrong_body_refused=true disk_unchanged=true"
