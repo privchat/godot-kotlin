@@ -1042,3 +1042,23 @@ internal inline fun continuationModuleOpaqueOddDivisor(enabled: Boolean, value: 
 internal inline fun continuationModuleUnprovenOddDivisor(enabled: Boolean, value: Long, bits: Int, distance: Int,
                                                           hit: Long, miss: Long, block: (Long) -> Long): Long =
     if (enabled && value % ((bits shl distance) xor 1) == 0L) block(hit) else block(miss)
+
+internal inline fun continuationModuleEarlierBlock(block: (Long) -> Long, value: Long): Long = block(value)
+
+internal inline fun continuationModuleEarlierDefault(block: (Long) -> Long, value: Long = 13L): Long = block(value)
+
+internal inline fun Long.continuationModuleEarlierReceiver(block: Long.(Long) -> Long, value: Long): Long =
+    block(this, value)
+
+internal inline fun continuationModuleEarlierBridge(value: Long, block: (Long) -> Long): Long =
+    continuationModuleEarlierBlock(block, value)
+
+internal inline fun continuationModuleEarlierRepeated(block: (Long) -> Long, value: Long): Long =
+    block(value) + block(value)
+
+internal inline fun continuationModuleEarlierDuplicate(value: Long, block: (Long) -> Long): Long =
+    continuationModuleEarlierTwoParameters(block, block, value)
+
+@Suppress("UNUSED_PARAMETER")
+private inline fun continuationModuleEarlierTwoParameters(first: (Long) -> Long, second: (Long) -> Long,
+                                                          value: Long): Long = first(value)

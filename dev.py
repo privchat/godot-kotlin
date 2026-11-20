@@ -12263,6 +12263,9 @@ def main():
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "odd-divisors", "--log", str(LOGS / "debugger-odd-divisors-engine.log")],
                       "debugger-odd-divisors", timeout=150).strip())
+        print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
+                       "--case", "earlier-inline", "--log", str(LOGS / "debugger-earlier-inline-engine.log")],
+                      "debugger-earlier-inline", timeout=150).strip())
         verify_owner_debug()
         verify_editor_headless_breakpoints()
         if not args.headless:

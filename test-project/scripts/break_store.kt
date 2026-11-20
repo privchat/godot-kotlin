@@ -3159,6 +3159,70 @@ class BreakStore : GodotScript() {
         }
         return "$first:$second:$third:$fourth:$calls:$reads"
     }
+
+    private fun continuationEarlierDirectScalar(value: Long): Long = value
+    private fun continuationEarlierDefaultScalar(value: Long): Long = value
+    private fun continuationEarlierReceiverScalar(value: Long): Long = value
+    private fun continuationEarlierBridgeScalar(value: Long): Long = value
+    private fun continuationEarlierRepeatedScalar(value: Long): Long = value
+    private fun continuationEarlierDuplicateScalar(value: Long): Long = value
+
+    fun kotlin_earlier_inline_callbacks(): String {
+        continuationTrace = ""
+        var calls = 0L
+        val direct = continuationModuleEarlierBlock(
+            { selected ->
+                var delta = 2L
+                listOf(
+                    run { continuationTrace += "a"; calls += 1L; delta += 5L; selected },
+                    continuationEarlierDirectScalar(selected + calls + delta),
+                ).sum()
+            },
+            continuationRangeEnd("v", 11L),
+        )
+        val defaulted = continuationModuleEarlierDefault(block = { selected ->
+            var delta = 2L
+            listOf(
+                run { continuationTrace += "d"; calls += 1L; delta += 5L; selected },
+                continuationEarlierDefaultScalar(selected + calls + delta),
+            ).sum()
+        })
+        val receiver = continuationRangeEnd("r", 7L).continuationModuleEarlierReceiver(
+            { selected ->
+                var delta = 2L
+                listOf(
+                    run { continuationTrace += "e"; calls += 1L; delta += 5L; this + selected },
+                    continuationEarlierReceiverScalar(this + selected + calls + delta),
+                ).sum()
+            },
+            continuationRangeEnd("w", 17L),
+        )
+        val bridge = continuationModuleEarlierBridge(19L) { selected ->
+            var delta = 2L
+            listOf(
+                run { continuationTrace += "b"; calls += 1L; delta += 5L; selected },
+                continuationEarlierBridgeScalar(selected + calls + delta),
+            ).sum()
+        }
+        val repeated = continuationModuleEarlierRepeated(
+            { selected ->
+                var delta = 2L
+                listOf(
+                    run { continuationTrace += "t"; calls += 1L; delta += 5L; selected },
+                    continuationEarlierRepeatedScalar(selected + calls + delta),
+                ).sum()
+            },
+            23L,
+        )
+        val duplicate = continuationModuleEarlierDuplicate(29L) { selected ->
+            var delta = 2L
+            listOf(
+                run { continuationTrace += "u"; calls += 1L; delta += 5L; selected },
+                continuationEarlierDuplicateScalar(selected + calls + delta),
+            ).sum()
+        }
+        return "$direct:$defaulted:$receiver:$bridge:$repeated:$duplicate:$calls:$continuationTrace"
+    }
 }
 
 private class ContinuationMembership(private val limit: Int, private val effect: () -> Unit) {

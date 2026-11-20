@@ -213,12 +213,30 @@ def odd_divisors(source):
     return fixture, expected
 
 
+def earlier_inline_callbacks(source):
+    function = "kotlin_earlier_inline_callbacks"
+    body = method_lines(source, function)
+    forms = ("Direct", "Default", "Receiver", "Bridge", "Repeated", "Duplicate")
+    anchors = [next(i for i, line in body if f"continuationEarlier{kind}Scalar(" in line) for kind in forms]
+    direct, default, receiver, bridge, repeated, duplicate = anchors
+    fixture = {
+        "anchors": anchors,
+        "calls": [[function]],
+        "results": ["30:35:58:49:117:72:7:vadrwebttu"],
+    }
+    stops = (direct, default, receiver, bridge, repeated, repeated, duplicate)
+    expected = [([STORE, line, function], {"delta": delta})
+                for line, delta in zip(stops, (7, 7, 7, 7, 2, 2, 2))]
+    return fixture, expected
+
+
 CASES = {
     "authored-conditions": authored_conditions,
     "custom-range": custom_range,
     "grouped-boolean": grouped_boolean,
     "local-updates": local_updates,
     "odd-divisors": odd_divisors,
+    "earlier-inline": earlier_inline_callbacks,
 }
 
 

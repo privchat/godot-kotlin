@@ -521,18 +521,30 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var args = call.getArguments();
             var callee = call.getSymbol().getOwner();
             var parameters = callee.getParameters();
-            if (!callee.isInline() || callee.isSuspend() || args.isEmpty() || args.size() != parameters.size() ||
-                !(args.get(args.size() - 1) instanceof IrFunctionExpression lambda) ||
-                IrUtilsKt.isSuspend(lambda.getFunction().getSymbol())) return null;
-            var block = parameters.get(parameters.size() - 1);
-            if (block.getKind() != IrParameterKind.Regular || block.isNoinline() || block.isCrossinline() ||
-                !(knownScopeFunction(callee) || invokesScriptBlockOnce(new InlineCall(call, null), block, new HashSet<>()))) return null;
-            var start = site(lambda.getStartOffset());
-            if (start == null) return null;
-            var tail = lines.get(start.line()).substring(entry.getColumnNumber(start.offset()));
-            if (!tail.startsWith("{") || tail.substring(1).stripLeading()
-                    .startsWith("if (godot.binding.ScriptBreaks.on)")) return null;
-            return lambda.getFunction();
+            if (!callee.isInline() || callee.isSuspend() || args.size() != parameters.size()) return null;
+            boolean standardScope = knownScopeFunction(callee);
+            for (int index = 0; index < args.size(); index++) {
+                if (!(args.get(index) instanceof IrFunctionExpression lambda) ||
+                    IrUtilsKt.isSuspend(lambda.getFunction().getSymbol())) continue;
+                var block = parameters.get(index);
+                if (!eligibleInlineBlock(block)) continue;
+                var start = site(lambda.getStartOffset());
+                if (start == null) continue;
+                var tail = lines.get(start.line()).substring(entry.getColumnNumber(start.offset()));
+                if (!tail.startsWith("{") || tail.substring(1).stripLeading()
+                        .startsWith("if (godot.binding.ScriptBreaks.on)")) continue;
+                // The standard scope functions use their final callback. A script
+                // helper can invoke a callback at any resolved regular position.
+                if (standardScope ? index == args.size() - 1
+                    : invokesScriptBlockOnce(new InlineCall(call, null), block, new HashSet<>())) {
+                    return lambda.getFunction();
+                }
+            }
+            return null;
+        }
+
+        private static boolean eligibleInlineBlock(IrValueParameter parameter) {
+            return parameter.getKind() == IrParameterKind.Regular && !parameter.isNoinline() && !parameter.isCrossinline();
         }
 
         private static boolean knownScopeFunction(IrSimpleFunction callee) {
@@ -1356,21 +1368,20 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var parameters = target.getParameters();
             if (!target.isInline() || target.isSuspend() || invoke.getSuperQualifierSymbol() != null ||
                 args.isEmpty() || args.size() != parameters.size()) return false;
-            int last = args.size() - 1;
-            var delegate = parameters.get(last);
-            if (delegate.getKind() != IrParameterKind.Regular || delegate.isCrossinline() || delegate.isNoinline() ||
-                !(args.get(last) instanceof IrGetValue callback) || callback.getSymbol() != block.getSymbol())
-                return false;
-
-            // Forward exactly this callback. Other arguments must be reads, so
-            // a delegate call cannot add evaluation or expose the block elsewhere.
+            // Forward exactly this callback at its resolved position. Other
+            // arguments must be reads, which cannot evaluate or expose it again.
             var allowedParameters = owner.callee().getParameters();
-            for (int index = 0; index < last; index++) {
-                if (!(args.get(index) instanceof IrGetValue read) || read.getSymbol() == block.getSymbol() ||
-                    !(allowedParameters.contains(read.getSymbol().getOwner()) || forwarded.contains(read.getSymbol())))
-                    return false;
+            IrValueParameter delegate = null;
+            for (int index = 0; index < args.size(); index++) {
+                if (!(args.get(index) instanceof IrGetValue read)) return false;
+                if (read.getSymbol() == block.getSymbol()) {
+                    var parameter = parameters.get(index);
+                    if (delegate != null || !eligibleInlineBlock(parameter)) return false;
+                    delegate = parameter;
+                } else if (!allowedParameters.contains(read.getSymbol().getOwner()) &&
+                           !forwarded.contains(read.getSymbol())) return false;
             }
-            return invokesScriptBlockOnce(new InlineCall(invoke, owner), delegate, activeHelpers);
+            return delegate != null && invokesScriptBlockOnce(new InlineCall(invoke, owner), delegate, activeHelpers);
         }
 
         private static boolean isDirectBlockInvoke(IrCall invoke, IrSimpleFunction callee, IrValueParameter block,
