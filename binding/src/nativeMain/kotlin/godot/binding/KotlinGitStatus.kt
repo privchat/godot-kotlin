@@ -1371,7 +1371,22 @@ private fun cleanDetachedSubmodule(checkout: String, admin: String): Boolean {
             "--ignore-submodules=none", gitDirectory = admin) == ""
 }
 
-/** Update a managed, clean, detached submodule to the indexed descendant of its current HEAD. */
+/** Verify an old-form submodule's in-place repository without absorbing its administration. */
+private fun trustedEmbeddedSubmoduleHead(project: String, path: String, name: String): String? {
+    val checkout = "$project/$path"
+    val marker = "$checkout/.git"
+    val managedRoot = "$project/.git/modules"
+    if (!isCanonical(marker) || !DirAccess.dirExistsAbsolute(marker) ||
+        (!missingGitPath(managedRoot) && !isCanonical(managedRoot)) ||
+        !missingGitPath("$managedRoot/$name")) return null
+    val head = trustedSubmoduleHead(project, path, marker) ?: return null
+    if (projectGitRoot(checkout) != checkout) return null
+    val worktree = runGitResult(checkout, "config", "--get-all", "core.worktree", gitDirectory = marker)
+        ?: return null
+    return head.takeIf { worktree.code == 1L && worktree.output.isEmpty() }
+}
+
+/** Update a clean, detached submodule to the indexed descendant of its current HEAD. */
 private fun updateLocalSubmodule(instance: GDExtensionClassInstancePtr?, path: String?): Boolean {
     val project = editorProject(instance) ?: return false
     if (path == null || !isProjectPath(path)) return false
@@ -1381,8 +1396,12 @@ private fun updateLocalSubmodule(instance: GDExtensionClassInstancePtr?, path: S
         val indexed = indexedGitlink(it, path) ?: return@gitWrite false
         val name = trackedSubmoduleName(it, path) ?: return@gitWrite false
         val checkout = "$it/$path"
-        val admin = "$it/.git/modules/$name"
-        val current = trustedSubmoduleHead(it, path, admin) ?: return@gitWrite false
+        val marker = "$checkout/.git"
+        val embedded = DirAccess.dirExistsAbsolute(marker)
+        val admin = if (embedded) marker else "$it/.git/modules/$name"
+        fun verifiedHead(): String? = if (embedded) trustedEmbeddedSubmoduleHead(project, path, name)
+            else trustedSubmoduleHead(project, path, admin)
+        val current = verifiedHead() ?: return@gitWrite false
         if (!cleanDetachedSubmodule(checkout, admin)) return@gitWrite false
         if (current == indexed) return@gitWrite true
         val indexedType = runGit(checkout, "cat-file", "-t", indexed, gitDirectory = admin)?.trim()
@@ -1391,13 +1410,13 @@ private fun updateLocalSubmodule(instance: GDExtensionClassInstancePtr?, path: S
             // Re-read both sides after the fetch so an intervening editor or Git operation
             // cannot silently change the requested revision or establish a branch checkout.
             if (!editorAllowsWorktreeRewrite() || !hasTrackedSubmoduleDeclarations(it) ||
-                indexedGitlink(it, path) != indexed || trustedSubmoduleHead(it, path, admin) != current ||
+                indexedGitlink(it, path) != indexed || verifiedHead() != current ||
                 !cleanDetachedSubmodule(checkout, admin)) return@gitWrite false
         } else if (indexedType != "commit") return@gitWrite false
         if (runGit(checkout, "merge-base", "--is-ancestor", current, indexed, gitDirectory = admin) == null ||
             !worktreeChangesAllowed(checkout, current, indexed, admin)) return@gitWrite false
         runGit(checkout, "switch", "--detach", "--no-recurse-submodules", "--no-overwrite-ignore",
-            indexed, gitDirectory = admin) != null && trustedSubmoduleHead(it, path, admin) == indexed
+            indexed, gitDirectory = admin) != null && verifiedHead() == indexed
     }
     if (completed) EditorInterface.getResourceFilesystem()?.scan()
     return completed
@@ -1543,19 +1562,12 @@ private fun maySwitchWorktree(
 private fun prealignedSubmoduleCheckout(project: String, path: String, name: String, targetOid: String): Boolean {
     val checkout = "$project/$path"
     val marker = "$checkout/.git"
-    if (!isCanonical(marker)) return false
-    val managedRoot = "$project/.git/modules"
-    val managedAdmin = "$managedRoot/$name"
     if (DirAccess.dirExistsAbsolute(marker)) {
-        // Git's old-form submodule owns an ordinary in-place repository. The switch
-        // must not absorb its metadata or choose between two administrations.
-        if ((!missingGitPath(managedRoot) && !isCanonical(managedRoot)) || !missingGitPath(managedAdmin) ||
-            trustedSubmoduleHead(project, path, marker) != targetOid || projectGitRoot(checkout) != checkout) return false
-        val worktree = runGitResult(checkout, "config", "--get-all", "core.worktree", gitDirectory = marker)
-            ?: return false
-        return worktree.code == 1L && worktree.output.isEmpty() && cleanDetachedSubmodule(checkout, marker)
+        return trustedEmbeddedSubmoduleHead(project, path, name) == targetOid &&
+            cleanDetachedSubmodule(checkout, marker)
     }
-    if (trustedSubmoduleHead(project, path, managedAdmin) != targetOid) return false
+    val managedAdmin = "$project/.git/modules/$name"
+    if (!isCanonical(marker) || trustedSubmoduleHead(project, path, managedAdmin) != targetOid) return false
     val gitdir = FileAccess.getFileAsString(marker).removeSuffix("\n")
     val relativeAdmin = "../".repeat(path.count { it == '/' } + 1) + ".git/modules/$name"
     if (gitdir != "gitdir: $relativeAdmin" && gitdir != "gitdir: $managedAdmin") return false

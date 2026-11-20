@@ -1649,6 +1649,122 @@ def verify_submodule_fetch_update(engine, scratch, extension_dir):
     return results
 
 
+def verify_embedded_submodule_update(engine, scratch, extension_dir):
+    source = scratch / "embedded-source"
+    source.mkdir()
+    git(source, "init", "-q", "-b", "child")
+    author = ("-c", "user.name=Parity Probe", "-c", "user.email=parity@example.invalid")
+    asset = source / "asset.txt"
+    revisions = {}
+    for label in ("initial", "forward", "tip", "nonregular"):
+        asset.write_bytes(label.encode() + b"\x00\r\n")
+        if label == "nonregular":
+            (source / "alias").symlink_to(asset.name)
+        git(source, "add", "--", ".")
+        git(source, *author, "commit", "-qm", label)
+        revisions[label] = git(source, "rev-parse", "HEAD").strip()
+    # A local clone of a full bare repository shares extra reachable objects. Build
+    # the seed by explicitly transferring only the one initial object closure.
+    shallow_seed = scratch / "embedded-initial-only.git"
+    git(scratch, "init", "--bare", "-q", "-b", "child", str(shallow_seed))
+    git(source, "push", "-q", str(shallow_seed), f'{revisions["initial"]}:refs/heads/child')
+    remote = scratch / "old form % 源.git"
+    git(source, "clone", "--bare", "-q", str(source), str(remote))
+    rewritten = scratch / "unapproved old form.git"
+    git(source, "clone", "--bare", "-q", str(source), str(rewritten))
+
+    local_cases = ("local-forward", "reverse", "dirty", "hidden-edit", "ignored", "attached",
+                   "nonregular", "gitdir-alias", "configured-worktree", "competing-admin",
+                   "alternate-objects", "no-worktree-grant")
+    fetch_cases = ("remote-forward", "no-file-grant", "wrong-file-grant", "child-url-rewritten", "missing")
+    results = {}
+    for case in local_cases + fetch_cases:
+        project = scratch / f"embedded-update-{case}"
+        prepare(project, extension_dir, False)
+        git(project, "init", "-q", "-b", "parity-main")
+        path = "modules/child 选"
+        child = project / path
+        child.parent.mkdir()
+        local_object = case in local_cases
+        git(project, "clone", "--no-hardlinks", "-q", str(source if local_object else shallow_seed), path)
+        admin = child / ".git"
+        managed = project / ".git/modules/selected"
+        modules = project / ".gitmodules"
+        modules.write_text(f'[submodule "selected"]\n\tpath = {path}\n\turl = {remote.as_uri()}\n')
+        initial = revisions["forward" if case == "reverse" else "initial"]
+        git(child, "switch", "-q", "--detach", initial)
+        git(child, "remote", "set-url", "origin", remote.as_uri())
+        git(project, "add", "--", modules.name)
+        git(project, "update-index", "--add", "--cacheinfo", "160000", initial, path)
+        git(project, *author, "commit", "-qm", "Parent records child at old commit")
+        git(project, "submodule", "init", "--", path)
+        if case == "dirty":
+            (child / asset.name).write_bytes(b"uncommitted\x00\xff\r\n")
+        elif case == "hidden-edit":
+            git(child, "update-index", "--assume-unchanged", "--", asset.name)
+            (child / asset.name).write_bytes(b"hidden\x00\xff\r\n")
+        elif case == "ignored":
+            (admin / "info/exclude").write_text(".local\n")
+            (child / ".local").write_bytes(b"ignored\x00\xff\r\n")
+        elif case == "attached":
+            git(child, "switch", "-qc", "user-branch")
+        elif case == "gitdir-alias":
+            alias = child.with_name(".embedded-admin")
+            admin.rename(alias)
+            admin.symlink_to(alias, target_is_directory=True)
+        elif case == "configured-worktree":
+            git(child, "config", "core.worktree", "..")
+        elif case == "competing-admin":
+            managed.mkdir(parents=True)
+            (managed / "keep").write_bytes(b"preserve existing admin state")
+        elif case == "alternate-objects":
+            (admin / "objects/info/alternates").write_text(str(source / ".git/objects") + "\n")
+        elif case == "child-url-rewritten":
+            git(child, "config", "--local", f"url.{rewritten.as_uri()}.insteadOf", remote.as_uri())
+        target = {"reverse": revisions["initial"], "nonregular": revisions["nonregular"],
+                  "missing": "1" * 40}.get(case, revisions["forward"])
+        git(project, "update-index", "--cacheinfo", "160000", target, path)
+        expected = case in ("local-forward", "remote-forward")
+        (project / "submodule-checkout.json").write_text(json.dumps({"path": path, "expected": expected, "update": True}))
+        (project / "addons/probe/probe.gd").write_text(SUBMODULE_CHECKOUT_PROBE)
+        watched = (project / ".git/index", project / ".git/config", project / ".git/HEAD", modules,
+                   admin / "config", admin / "FETCH_HEAD", child / ".local", managed / "keep")
+        parent_and_metadata = {file: file.read_bytes() if file.exists() else None for file in watched}
+        pending_child = {file: file.read_bytes() for file in (admin / "index", admin / "HEAD", child / asset.name)}
+        objects = git(child, "cat-file", "--batch-all-objects", "--batch-check=%(objectname)").splitlines()
+        refs = git(child, "for-each-ref", "--format=%(refname) %(objectname)")
+        assert (target in objects) == local_object, case
+        options = {} if case == "no-worktree-grant" else {"GODOT_KOTLIN_VCS_SWITCH_WORKTREE_ROOT": str(project.resolve())}
+        grant = (shallow_seed if case == "wrong-file-grant" else remote
+                 if not local_object and case != "no-file-grant" else None)
+        result = run(engine, project, "--editor", write=True, remote_root=grant, launch_options=options)
+        flag = str(expected).lower()
+        output = result["output"]
+        assert f"VCS_SUBMODULE_UPDATE refused=true checkout={flag} repeated={flag}" in output, (case, output)
+        assert "KotlinGitStatus factory: allocated=2 freed=2 live=0" in output and "ERROR:" not in output, (case, output)
+        assert parent_and_metadata == {file: file.read_bytes() if file.exists() else None for file in watched}, case
+        assert git(child, "for-each-ref", "--format=%(refname) %(objectname)") == refs, case
+        assert git(child, "rev-parse", "HEAD").strip() == (target if expected else initial), case
+        assert not (child / "alias").is_symlink()
+        final_objects = git(child, "cat-file", "--batch-all-objects", "--batch-check=%(objectname)").splitlines()
+        if expected:
+            assert (child / asset.name).read_bytes() == b"forward\x00\r\n"
+            assert git(child, "branch", "--show-current").strip() == ""
+            if not local_object:
+                assert target in final_objects and revisions["tip"] not in final_objects and revisions["nonregular"] not in final_objects
+        else:
+            assert pending_child == {file: file.read_bytes() for file in pending_child}, case
+        if not expected or local_object:
+            assert final_objects == objects, case
+        assert admin.is_dir()
+        assert admin.is_symlink() == (case == "gitdir-alias")
+        assert (project / ".git/modules").exists() == (case == "competing-admin"), case
+        results[case] = {"exit": result["exit"], "updated": expected, "target_already_local": local_object,
+                         "parent_unchanged": True, "child_refs_and_config_unchanged": True,
+                         "witness": [line for line in output.splitlines() if line.startswith("VCS_SUBMODULE_UPDATE")]}
+    return results
+
+
 def verify_untracked_preview(engine, scratch, extension_dir):
     project = scratch / "untracked-preview"
     prepare(project, extension_dir, True)
@@ -2527,6 +2643,7 @@ def main() -> int:
         submodule_checkout = verify_submodule_checkout(engine, scratch, args.extension_dir)
         submodule_update = verify_submodule_update(engine, scratch, args.extension_dir)
         submodule_fetch_update = verify_submodule_fetch_update(engine, scratch, args.extension_dir)
+        embedded_submodule_update = verify_embedded_submodule_update(engine, scratch, args.extension_dir)
         untracked_preview = verify_untracked_preview(engine, scratch, args.extension_dir)
         untracked_control_name = verify_untracked_control_name(engine, scratch, args.extension_dir)
         selected_untracked = verify_selected_untracked_file(engine, scratch, args.extension_dir)
@@ -2597,6 +2714,7 @@ def main() -> int:
         "submodule_checkout": submodule_checkout,
         "submodule_update": submodule_update,
         "submodule_fetch_update": submodule_fetch_update,
+        "embedded_submodule_update": embedded_submodule_update,
         "untracked_preview": untracked_preview,
         "untracked_control_name": untracked_control_name,
         "selected_untracked": selected_untracked,
