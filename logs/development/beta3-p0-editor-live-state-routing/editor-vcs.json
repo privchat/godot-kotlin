@@ -1,0 +1,3487 @@
+{
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "godot_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "library_sha256": "aabeca4158c26672a312de222897a9ace4ac56235a8349202732fb15de589fd1",
+  "local_git": "git version 2.54.0 (Apple Git-157)",
+  "index_and_status_unchanged": true,
+  "no_configured_remote": true,
+  "shell_marker_absent": true,
+  "filter_marker_absent": true,
+  "index_lock_preserved": true,
+  "explicit_local_commit_verified": true,
+  "explicit_same_tree_checkout_verified": true,
+  "file_remote_metadata_roundtrip_verified": true,
+  "public_indexed_buffer_diff_verified": true,
+  "commit_panel_exact_and_edited_rename_verified": true,
+  "commit_panel_metadata_only_files_verified": true,
+  "commit_panel_deleted_binary_empty_text_paths_verified": true,
+  "commit_panel_exact_and_edited_copies_verified": true,
+  "commit_panel_gitlink_add_change_delete_verified": true,
+  "commit_panel_eof_newline_verified": true,
+  "large_indexed_buffer_window_verified": true,
+  "sparse_indexed_buffer_diff_verified": true,
+  "dense_indexed_buffer_replacement_verified": true,
+  "linked_worktree": {
+    "visible": {
+      "exit": 0,
+      "witness": "VCS_LINKED_WORKTREE case=visible rows=2 patches=2 history=true branch=true buffer=true commit=true stage_attempt=true write_refused=true ok=true",
+      "tracked_and_git_metadata_unchanged": true
+    },
+    "foreign-backlink": {
+      "exit": 0,
+      "witness": "VCS_LINKED_WORKTREE case=foreign-backlink rows=0 patches=0 history=false branch=false buffer=false commit=false stage_attempt=false write_refused=true ok=true",
+      "tracked_and_git_metadata_unchanged": true
+    },
+    "configured-filter": {
+      "exit": 0,
+      "witness": "VCS_LINKED_WORKTREE case=configured-filter rows=0 patches=0 history=false branch=false buffer=false commit=false stage_attempt=false write_refused=true ok=true",
+      "tracked_and_git_metadata_unchanged": true
+    },
+    "symlink-backlink": {
+      "exit": 0,
+      "witness": "VCS_LINKED_WORKTREE case=symlink-backlink rows=0 patches=0 history=false branch=false buffer=false commit=false stage_attempt=false write_refused=true ok=true",
+      "tracked_and_git_metadata_unchanged": true
+    }
+  },
+  "staged_gitlinks": {
+    "unborn": {
+      "exit": 0,
+      "witness": [
+        "VCS_STAGED_GITLINKS rows=1 statuses=true short_patches=true worktree_ignored=true ok=true"
+      ],
+      "expected": {
+        "modules/added \"新\"": {
+          "status": 0,
+          "oids": [
+            "4444444444444444444444444444444444444444"
+          ]
+        }
+      }
+    },
+    "existing-head": {
+      "exit": 0,
+      "witness": [
+        "VCS_STAGED_GITLINKS rows=3 statuses=true short_patches=true worktree_ignored=true ok=true"
+      ],
+      "expected": {
+        "modules/added \"新\"": {
+          "status": 0,
+          "oids": [
+            "4444444444444444444444444444444444444444"
+          ]
+        },
+        "modules/updated": {
+          "status": 1,
+          "oids": [
+            "1111111111111111111111111111111111111111",
+            "3333333333333333333333333333333333333333"
+          ]
+        },
+        "modules/deleted": {
+          "status": 3,
+          "oids": [
+            "2222222222222222222222222222222222222222"
+          ]
+        }
+      }
+    }
+  },
+  "unborn_unstage": {
+    "no-grant": {
+      "exit": 0,
+      "worktree_preserved": true,
+      "index_before_sha256": "96d84320ee787aab0d1a98b6913d3de2c3ad66efee8d2bd2772a8f1d7b7fae64",
+      "index_after_sha256": "96d84320ee787aab0d1a98b6913d3de2c3ad66efee8d2bd2772a8f1d7b7fae64",
+      "sibling_index_preserved": true,
+      "index": "unchanged",
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus refused unstage: local write grant or Git preconditions failed",
+        "VCS_UNBORN_UNSTAGE mode=single requested=true"
+      ]
+    },
+    "index-lock": {
+      "exit": 0,
+      "worktree_preserved": true,
+      "index_before_sha256": "d522bbaef380b65cbaf5c3a3b4f5b627f671feba0fbb1d048bba563f2564349d",
+      "index_after_sha256": "d522bbaef380b65cbaf5c3a3b4f5b627f671feba0fbb1d048bba563f2564349d",
+      "sibling_index_preserved": true,
+      "index": "unchanged",
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus refused unstage: local write grant or Git preconditions failed",
+        "VCS_UNBORN_UNSTAGE mode=single requested=true"
+      ]
+    },
+    "single": {
+      "exit": 0,
+      "worktree_preserved": true,
+      "index_before_sha256": "31f608b0e35741a307c2e9eb80ca09766afcd3738d2c8b95182546245601b97c",
+      "index_after_sha256": "09024b4eb256cba75d70da02ebeca289c64345ae793af2a59c3f5779912be8fd",
+      "sibling_index_preserved": true,
+      "index": "single unstaged",
+      "witness": [
+        "VCS_UNBORN_UNSTAGE mode=single requested=true"
+      ]
+    },
+    "all": {
+      "exit": 0,
+      "worktree_preserved": true,
+      "index_before_sha256": "376be3b398a296a5bbe6e5774bcb566345194af896cbed1044cf8270d6f6318e",
+      "index_after_sha256": "79dc0d556c3c637aad3efa1d3a1906e5abea7aa1ffdbb3d3ed9932eec3bf6954",
+      "sibling_index_preserved": false,
+      "index": "all unstaged",
+      "witness": [
+        "VCS_UNBORN_UNSTAGE mode=all requested=true"
+      ]
+    },
+    "committed-single": {
+      "exit": 0,
+      "worktree_preserved": true,
+      "index_before_sha256": "3fd23f78dc70eaa9e2a6a4ce357ee049860649b88c5beaf4586fd8d10f587a9d",
+      "index_after_sha256": "dc25ce8da67155c066a2d847c18480c7d4e5f65c01f72fe5cfe8ea8d52353f6e",
+      "sibling_index_preserved": true,
+      "index": "committed-single unstaged",
+      "witness": [
+        "VCS_UNBORN_UNSTAGE mode=single requested=true"
+      ]
+    },
+    "malformed-head": {
+      "exit": 0,
+      "worktree_preserved": true,
+      "index_before_sha256": "b78c4f8c11872d3497b7e1e60b48bdb7d59558b7d6d2dab34344d5b20aa9e0f1",
+      "index_after_sha256": "b78c4f8c11872d3497b7e1e60b48bdb7d59558b7d6d2dab34344d5b20aa9e0f1",
+      "sibling_index_preserved": true,
+      "index": "unchanged",
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus refused unstage: local write grant or Git preconditions failed",
+        "VCS_UNBORN_UNSTAGE mode=single requested=true"
+      ]
+    },
+    "missing-head-object": {
+      "exit": 0,
+      "worktree_preserved": true,
+      "index_before_sha256": "f7fb25742edcbd159da4309e773f9ea21db366cfe058890e08aba6072329fdf7",
+      "index_after_sha256": "f7fb25742edcbd159da4309e773f9ea21db366cfe058890e08aba6072329fdf7",
+      "sibling_index_preserved": true,
+      "index": "unchanged",
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus refused unstage: local write grant or Git preconditions failed",
+        "VCS_UNBORN_UNSTAGE mode=single requested=true"
+      ]
+    }
+  },
+  "gitlink_unstage": {
+    "unborn": {
+      "exit": 0,
+      "refused": false,
+      "nested_files_unchanged": true,
+      "sibling_index_unchanged": true,
+      "head_unchanged": true,
+      "index_before_sha256": "83ec399d47d079844360218c2f7a21ec8af078199c101a2655cc11eb769765c9",
+      "index_after_sha256": "8ab83b00c4ed186b6ade834276b64fc4b276e0a3673646f78a8225dfadee7310",
+      "witness": [
+        "VCS_UNBORN_UNSTAGE mode=single requested=true"
+      ]
+    },
+    "update": {
+      "exit": 0,
+      "refused": false,
+      "nested_files_unchanged": true,
+      "sibling_index_unchanged": true,
+      "head_unchanged": true,
+      "index_before_sha256": "f358d09c6484c0bb73fcc705cba0dff9f265d11bec4e3dac19dd6b344a81e554",
+      "index_after_sha256": "66e8d37fb6bf1033f681a38f7386fcdfd085e4714fc84b85995bc3f485f281de",
+      "witness": [
+        "VCS_UNBORN_UNSTAGE mode=single requested=true"
+      ]
+    },
+    "delete": {
+      "exit": 0,
+      "refused": false,
+      "nested_files_unchanged": true,
+      "sibling_index_unchanged": true,
+      "head_unchanged": true,
+      "index_before_sha256": "f9c6b7754a637535db91d5ee61212c3f04d509842b0f1e73366e5644efa388d9",
+      "index_after_sha256": "6c7bed43a7c38bc2458ef597adad586ee0fff60e0a12d5c38e79def7e51cc0f0",
+      "witness": [
+        "VCS_UNBORN_UNSTAGE mode=single requested=true"
+      ]
+    },
+    "no-grant": {
+      "exit": 0,
+      "refused": true,
+      "nested_files_unchanged": true,
+      "sibling_index_unchanged": true,
+      "head_unchanged": true,
+      "index_before_sha256": "7749088e26190566f4e182148d769971fc9f92becbba3b4062d3cf9ccc278faf",
+      "index_after_sha256": "7749088e26190566f4e182148d769971fc9f92becbba3b4062d3cf9ccc278faf",
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus refused unstage: local write grant or Git preconditions failed",
+        "VCS_UNBORN_UNSTAGE mode=single requested=true"
+      ]
+    },
+    "index-lock": {
+      "exit": 0,
+      "refused": true,
+      "nested_files_unchanged": true,
+      "sibling_index_unchanged": true,
+      "head_unchanged": true,
+      "index_before_sha256": "ac36d8e06fd5b87de0cb0ff0cd5dc3f53ee5fd94baacc04e55c7417f2dd0c5ab",
+      "index_after_sha256": "ac36d8e06fd5b87de0cb0ff0cd5dc3f53ee5fd94baacc04e55c7417f2dd0c5ab",
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus refused unstage: local write grant or Git preconditions failed",
+        "VCS_UNBORN_UNSTAGE mode=single requested=true"
+      ]
+    }
+  },
+  "gitlink_stage": {
+    "embedded": {
+      "exit": 0,
+      "visible": true,
+      "staged": true,
+      "nested_files_unchanged": true,
+      "sibling_index_unchanged": true,
+      "index_before_sha256": "ec61b1e8268d9a0828e5040f4edf5a41ea51cfcde2738a79e1998e92aebc7dd6",
+      "index_after_sha256": "d5b4c4cc8489d91666536a2f6c54631cee2253064eb024d45dba77104c6ef90f",
+      "witness": [
+        "VCS_GITLINK_STAGE visible=true preview=true requested=true"
+      ]
+    },
+    "managed": {
+      "exit": 0,
+      "visible": true,
+      "staged": true,
+      "nested_files_unchanged": true,
+      "sibling_index_unchanged": true,
+      "index_before_sha256": "c66eac332e90ef3423da8a19c1de4d7b38134bb335eea32fcbcceb9fb693e6b4",
+      "index_after_sha256": "91a5133b0cb15b7b74770544e58aa7d13b49f94b2e85092a25bda1d6cddafda4",
+      "witness": [
+        "VCS_GITLINK_STAGE visible=true preview=true requested=true"
+      ]
+    },
+    "uninitialized": {
+      "exit": 0,
+      "visible": false,
+      "staged": false,
+      "nested_files_unchanged": true,
+      "sibling_index_unchanged": true,
+      "index_before_sha256": "72a6ec217edfec8498a871bbe3d46e16981b14a18de4886c383906cbb4454cd5",
+      "index_after_sha256": "72a6ec217edfec8498a871bbe3d46e16981b14a18de4886c383906cbb4454cd5",
+      "witness": [
+        "VCS_GITLINK_STAGE visible=false preview=false requested=false"
+      ]
+    },
+    "dirty-only": {
+      "exit": 0,
+      "visible": false,
+      "staged": false,
+      "nested_files_unchanged": true,
+      "sibling_index_unchanged": true,
+      "index_before_sha256": "6c4be5a0a5d91f8f4befbc97cabc9fa837f5e0fc008127ac28897fa6ed9afae8",
+      "index_after_sha256": "6c4be5a0a5d91f8f4befbc97cabc9fa837f5e0fc008127ac28897fa6ed9afae8",
+      "witness": [
+        "VCS_GITLINK_STAGE visible=false preview=false requested=false"
+      ]
+    },
+    "no-grant": {
+      "exit": 0,
+      "visible": false,
+      "staged": false,
+      "nested_files_unchanged": true,
+      "sibling_index_unchanged": true,
+      "index_before_sha256": "cb26525dcf815953fb4a461381136ff707f6edfbfedf4c90a5210c78fcb2b9df",
+      "index_after_sha256": "cb26525dcf815953fb4a461381136ff707f6edfbfedf4c90a5210c78fcb2b9df",
+      "witness": [
+        "VCS_GITLINK_STAGE visible=false preview=false requested=false"
+      ]
+    },
+    "index-lock": {
+      "exit": 0,
+      "visible": true,
+      "staged": false,
+      "nested_files_unchanged": true,
+      "sibling_index_unchanged": true,
+      "index_before_sha256": "3358c70339e8f941217c82aec314e60d8eb2a5c7540dd759be9cbf8193d5b673",
+      "index_after_sha256": "3358c70339e8f941217c82aec314e60d8eb2a5c7540dd759be9cbf8193d5b673",
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus refused stage: local write grant or Git preconditions failed",
+        "VCS_GITLINK_STAGE visible=true preview=true requested=true"
+      ]
+    },
+    "outside-admin": {
+      "exit": 0,
+      "visible": false,
+      "staged": false,
+      "nested_files_unchanged": true,
+      "sibling_index_unchanged": true,
+      "index_before_sha256": "5323f24d197bf12c8226eceeb54efb6ede77367d8730d46a6a6b67f30bdb8305",
+      "index_after_sha256": "5323f24d197bf12c8226eceeb54efb6ede77367d8730d46a6a6b67f30bdb8305",
+      "witness": [
+        "VCS_GITLINK_STAGE visible=false preview=false requested=false"
+      ]
+    }
+  },
+  "submodule_init": {
+    "authorized": {
+      "exit": 0,
+      "initialized": true,
+      "index_unchanged": true,
+      "metadata_unchanged": true,
+      "checkout_unchanged": true
+    },
+    "no-grant": {
+      "exit": 0,
+      "initialized": false,
+      "index_unchanged": true,
+      "metadata_unchanged": true,
+      "checkout_unchanged": true
+    },
+    "dirty-metadata": {
+      "exit": 0,
+      "initialized": false,
+      "index_unchanged": true,
+      "metadata_unchanged": true,
+      "checkout_unchanged": true
+    },
+    "hidden-metadata-change": {
+      "exit": 0,
+      "initialized": false,
+      "index_unchanged": true,
+      "metadata_unchanged": true,
+      "checkout_unchanged": true
+    }
+  },
+  "submodule_checkout": {
+    "approved-empty": {
+      "exit": 0,
+      "checked_out": true,
+      "parent_index_unchanged": true,
+      "sibling_unchanged": true
+    },
+    "approved-missing": {
+      "exit": 0,
+      "checked_out": true,
+      "parent_index_unchanged": true,
+      "sibling_unchanged": true
+    },
+    "approved-absolute": {
+      "exit": 0,
+      "checked_out": true,
+      "parent_index_unchanged": true,
+      "sibling_unchanged": true
+    },
+    "nested-admin": {
+      "exit": 0,
+      "checked_out": true,
+      "parent_index_unchanged": true,
+      "sibling_unchanged": true
+    },
+    "nested-admin-symlink": {
+      "exit": 0,
+      "checked_out": false,
+      "parent_index_unchanged": true,
+      "sibling_unchanged": true
+    },
+    "nested-admin-repository": {
+      "exit": 0,
+      "checked_out": false,
+      "parent_index_unchanged": true,
+      "sibling_unchanged": true
+    },
+    "nested-admin-overlap": {
+      "exit": 0,
+      "checked_out": false,
+      "parent_index_unchanged": true,
+      "sibling_unchanged": true
+    },
+    "no-file-grant": {
+      "exit": 0,
+      "checked_out": false,
+      "parent_index_unchanged": true,
+      "sibling_unchanged": true
+    },
+    "no-worktree-grant": {
+      "exit": 0,
+      "checked_out": false,
+      "parent_index_unchanged": true,
+      "sibling_unchanged": true
+    },
+    "hidden-existing": {
+      "exit": 0,
+      "checked_out": false,
+      "parent_index_unchanged": true,
+      "sibling_unchanged": true
+    },
+    "url-rewritten": {
+      "exit": 0,
+      "checked_out": false,
+      "parent_index_unchanged": true,
+      "sibling_unchanged": true
+    },
+    "hidden-metadata-change": {
+      "exit": 0,
+      "checked_out": false,
+      "parent_index_unchanged": true,
+      "sibling_unchanged": true
+    }
+  },
+  "submodule_update": {
+    "forward": {
+      "exit": 0,
+      "updated": true,
+      "parent_unchanged": true,
+      "child_edits_preserved": true
+    },
+    "reverse": {
+      "exit": 0,
+      "updated": false,
+      "parent_unchanged": true,
+      "child_edits_preserved": true
+    },
+    "dirty": {
+      "exit": 0,
+      "updated": false,
+      "parent_unchanged": true,
+      "child_edits_preserved": true
+    },
+    "ignored": {
+      "exit": 0,
+      "updated": false,
+      "parent_unchanged": true,
+      "child_edits_preserved": true
+    },
+    "attached": {
+      "exit": 0,
+      "updated": false,
+      "parent_unchanged": true,
+      "child_edits_preserved": true
+    },
+    "missing": {
+      "exit": 0,
+      "updated": false,
+      "parent_unchanged": true,
+      "child_edits_preserved": true
+    },
+    "sparse": {
+      "exit": 0,
+      "updated": false,
+      "parent_unchanged": true,
+      "child_edits_preserved": true
+    },
+    "assume-unchanged": {
+      "exit": 0,
+      "updated": false,
+      "parent_unchanged": true,
+      "child_edits_preserved": true
+    },
+    "nonregular": {
+      "exit": 0,
+      "updated": false,
+      "parent_unchanged": true,
+      "child_edits_preserved": true
+    },
+    "no-worktree-grant": {
+      "exit": 0,
+      "updated": false,
+      "parent_unchanged": true,
+      "child_edits_preserved": true
+    }
+  },
+  "submodule_fetch_update": {
+    "approved": {
+      "exit": 0,
+      "updated": true,
+      "indexed_object_initially_absent": true,
+      "parent_unchanged": true,
+      "child_refs_and_fetch_head_unchanged": true
+    },
+    "approved-absolute": {
+      "exit": 0,
+      "updated": true,
+      "indexed_object_initially_absent": true,
+      "parent_unchanged": true,
+      "child_refs_and_fetch_head_unchanged": true
+    },
+    "nested-admin": {
+      "exit": 0,
+      "updated": true,
+      "indexed_object_initially_absent": true,
+      "parent_unchanged": true,
+      "child_refs_and_fetch_head_unchanged": true
+    },
+    "no-file-grant": {
+      "exit": 0,
+      "updated": false,
+      "indexed_object_initially_absent": true,
+      "parent_unchanged": true,
+      "child_refs_and_fetch_head_unchanged": true
+    },
+    "wrong-file-grant": {
+      "exit": 0,
+      "updated": false,
+      "indexed_object_initially_absent": true,
+      "parent_unchanged": true,
+      "child_refs_and_fetch_head_unchanged": true
+    },
+    "no-write-grant": {
+      "exit": 0,
+      "updated": false,
+      "indexed_object_initially_absent": true,
+      "parent_unchanged": true,
+      "child_refs_and_fetch_head_unchanged": true
+    },
+    "no-worktree-grant": {
+      "exit": 0,
+      "updated": false,
+      "indexed_object_initially_absent": true,
+      "parent_unchanged": true,
+      "child_refs_and_fetch_head_unchanged": true
+    },
+    "dirty": {
+      "exit": 0,
+      "updated": false,
+      "indexed_object_initially_absent": true,
+      "parent_unchanged": true,
+      "child_refs_and_fetch_head_unchanged": true
+    },
+    "child-url-rewritten": {
+      "exit": 0,
+      "updated": false,
+      "indexed_object_initially_absent": true,
+      "parent_unchanged": true,
+      "child_refs_and_fetch_head_unchanged": true
+    },
+    "missing": {
+      "exit": 0,
+      "updated": false,
+      "indexed_object_initially_absent": true,
+      "parent_unchanged": true,
+      "child_refs_and_fetch_head_unchanged": true
+    },
+    "nonregular": {
+      "exit": 0,
+      "updated": false,
+      "indexed_object_initially_absent": true,
+      "parent_unchanged": true,
+      "child_refs_and_fetch_head_unchanged": true
+    },
+    "unrelated": {
+      "exit": 0,
+      "updated": false,
+      "indexed_object_initially_absent": true,
+      "parent_unchanged": true,
+      "child_refs_and_fetch_head_unchanged": true
+    }
+  },
+  "embedded_submodule_update": {
+    "local-forward": {
+      "exit": 0,
+      "updated": true,
+      "target_already_local": true,
+      "parent_unchanged": true,
+      "child_refs_and_config_unchanged": true,
+      "witness": [
+        "VCS_SUBMODULE_UPDATE refused=true checkout=true repeated=true"
+      ]
+    },
+    "reverse": {
+      "exit": 0,
+      "updated": false,
+      "target_already_local": true,
+      "parent_unchanged": true,
+      "child_refs_and_config_unchanged": true,
+      "witness": [
+        "VCS_SUBMODULE_UPDATE refused=true checkout=false repeated=false"
+      ]
+    },
+    "dirty": {
+      "exit": 0,
+      "updated": false,
+      "target_already_local": true,
+      "parent_unchanged": true,
+      "child_refs_and_config_unchanged": true,
+      "witness": [
+        "VCS_SUBMODULE_UPDATE refused=true checkout=false repeated=false"
+      ]
+    },
+    "hidden-edit": {
+      "exit": 0,
+      "updated": false,
+      "target_already_local": true,
+      "parent_unchanged": true,
+      "child_refs_and_config_unchanged": true,
+      "witness": [
+        "VCS_SUBMODULE_UPDATE refused=true checkout=false repeated=false"
+      ]
+    },
+    "ignored": {
+      "exit": 0,
+      "updated": false,
+      "target_already_local": true,
+      "parent_unchanged": true,
+      "child_refs_and_config_unchanged": true,
+      "witness": [
+        "VCS_SUBMODULE_UPDATE refused=true checkout=false repeated=false"
+      ]
+    },
+    "attached": {
+      "exit": 0,
+      "updated": false,
+      "target_already_local": true,
+      "parent_unchanged": true,
+      "child_refs_and_config_unchanged": true,
+      "witness": [
+        "VCS_SUBMODULE_UPDATE refused=true checkout=false repeated=false"
+      ]
+    },
+    "nonregular": {
+      "exit": 0,
+      "updated": false,
+      "target_already_local": true,
+      "parent_unchanged": true,
+      "child_refs_and_config_unchanged": true,
+      "witness": [
+        "VCS_SUBMODULE_UPDATE refused=true checkout=false repeated=false"
+      ]
+    },
+    "gitdir-alias": {
+      "exit": 0,
+      "updated": false,
+      "target_already_local": true,
+      "parent_unchanged": true,
+      "child_refs_and_config_unchanged": true,
+      "witness": [
+        "VCS_SUBMODULE_UPDATE refused=true checkout=false repeated=false"
+      ]
+    },
+    "configured-worktree": {
+      "exit": 0,
+      "updated": false,
+      "target_already_local": true,
+      "parent_unchanged": true,
+      "child_refs_and_config_unchanged": true,
+      "witness": [
+        "VCS_SUBMODULE_UPDATE refused=true checkout=false repeated=false"
+      ]
+    },
+    "competing-admin": {
+      "exit": 0,
+      "updated": false,
+      "target_already_local": true,
+      "parent_unchanged": true,
+      "child_refs_and_config_unchanged": true,
+      "witness": [
+        "VCS_SUBMODULE_UPDATE refused=true checkout=false repeated=false"
+      ]
+    },
+    "alternate-objects": {
+      "exit": 0,
+      "updated": false,
+      "target_already_local": true,
+      "parent_unchanged": true,
+      "child_refs_and_config_unchanged": true,
+      "witness": [
+        "VCS_SUBMODULE_UPDATE refused=true checkout=false repeated=false"
+      ]
+    },
+    "no-worktree-grant": {
+      "exit": 0,
+      "updated": false,
+      "target_already_local": true,
+      "parent_unchanged": true,
+      "child_refs_and_config_unchanged": true,
+      "witness": [
+        "VCS_SUBMODULE_UPDATE refused=true checkout=false repeated=false"
+      ]
+    },
+    "remote-forward": {
+      "exit": 0,
+      "updated": true,
+      "target_already_local": false,
+      "parent_unchanged": true,
+      "child_refs_and_config_unchanged": true,
+      "witness": [
+        "VCS_SUBMODULE_UPDATE refused=true checkout=true repeated=true"
+      ]
+    },
+    "no-file-grant": {
+      "exit": 0,
+      "updated": false,
+      "target_already_local": false,
+      "parent_unchanged": true,
+      "child_refs_and_config_unchanged": true,
+      "witness": [
+        "VCS_SUBMODULE_UPDATE refused=true checkout=false repeated=false"
+      ]
+    },
+    "wrong-file-grant": {
+      "exit": 0,
+      "updated": false,
+      "target_already_local": false,
+      "parent_unchanged": true,
+      "child_refs_and_config_unchanged": true,
+      "witness": [
+        "VCS_SUBMODULE_UPDATE refused=true checkout=false repeated=false"
+      ]
+    },
+    "child-url-rewritten": {
+      "exit": 0,
+      "updated": false,
+      "target_already_local": false,
+      "parent_unchanged": true,
+      "child_refs_and_config_unchanged": true,
+      "witness": [
+        "VCS_SUBMODULE_UPDATE refused=true checkout=false repeated=false"
+      ]
+    },
+    "missing": {
+      "exit": 0,
+      "updated": false,
+      "target_already_local": false,
+      "parent_unchanged": true,
+      "child_refs_and_config_unchanged": true,
+      "witness": [
+        "VCS_SUBMODULE_UPDATE refused=true checkout=false repeated=false"
+      ]
+    }
+  },
+  "cached_submodule_checkout": {
+    "exact-empty": {
+      "exit": 0,
+      "restored": true,
+      "parent_and_named_refs_unchanged": true,
+      "object_inventory_unchanged": true
+    },
+    "forward-missing": {
+      "exit": 0,
+      "restored": true,
+      "parent_and_named_refs_unchanged": true,
+      "object_inventory_unchanged": true
+    },
+    "nested-admin": {
+      "exit": 0,
+      "restored": true,
+      "parent_and_named_refs_unchanged": true,
+      "object_inventory_unchanged": true
+    },
+    "no-init": {
+      "exit": 0,
+      "restored": false,
+      "parent_and_named_refs_unchanged": true,
+      "object_inventory_unchanged": true
+    },
+    "no-worktree-grant": {
+      "exit": 0,
+      "restored": false,
+      "parent_and_named_refs_unchanged": true,
+      "object_inventory_unchanged": true
+    },
+    "no-write-grant": {
+      "exit": 0,
+      "restored": false,
+      "parent_and_named_refs_unchanged": true,
+      "object_inventory_unchanged": true
+    },
+    "reverse": {
+      "exit": 0,
+      "restored": false,
+      "parent_and_named_refs_unchanged": true,
+      "object_inventory_unchanged": true
+    },
+    "missing-object": {
+      "exit": 0,
+      "restored": false,
+      "parent_and_named_refs_unchanged": true,
+      "object_inventory_unchanged": true
+    },
+    "nonregular": {
+      "exit": 0,
+      "restored": false,
+      "parent_and_named_refs_unchanged": true,
+      "object_inventory_unchanged": true
+    },
+    "hidden-file": {
+      "exit": 0,
+      "restored": false,
+      "parent_and_named_refs_unchanged": true,
+      "object_inventory_unchanged": true
+    },
+    "active-cache": {
+      "exit": 0,
+      "restored": false,
+      "parent_and_named_refs_unchanged": true,
+      "object_inventory_unchanged": true
+    },
+    "cached-index-edited": {
+      "exit": 0,
+      "restored": false,
+      "parent_and_named_refs_unchanged": true,
+      "object_inventory_unchanged": true
+    },
+    "cached-index-hidden": {
+      "exit": 0,
+      "restored": false,
+      "parent_and_named_refs_unchanged": true,
+      "object_inventory_unchanged": true
+    },
+    "cache-alias": {
+      "exit": 0,
+      "restored": false,
+      "parent_and_named_refs_unchanged": true,
+      "object_inventory_unchanged": true
+    },
+    "alternates": {
+      "exit": 0,
+      "restored": false,
+      "parent_and_named_refs_unchanged": true,
+      "object_inventory_unchanged": true
+    },
+    "linked-worktree": {
+      "exit": 0,
+      "restored": false,
+      "parent_and_named_refs_unchanged": true,
+      "object_inventory_unchanged": true
+    },
+    "cache-lock": {
+      "exit": 0,
+      "restored": false,
+      "parent_and_named_refs_unchanged": true,
+      "object_inventory_unchanged": true
+    },
+    "bare-cache": {
+      "exit": 0,
+      "restored": false,
+      "parent_and_named_refs_unchanged": true,
+      "object_inventory_unchanged": true
+    },
+    "missing-blob": {
+      "exit": 0,
+      "restored": false,
+      "parent_and_named_refs_unchanged": true,
+      "object_inventory_unchanged": true
+    }
+  },
+  "untracked_preview": {
+    "default-hidden": {
+      "exit": 0,
+      "witness": [
+        "VCS_UNTRACKED_PREVIEW mode=hide visible=false diff=false filtered=true preserved=true ok=true"
+      ]
+    },
+    "wrong-root": {
+      "exit": 0,
+      "witness": [
+        "VCS_UNTRACKED_PREVIEW mode=hide visible=false diff=false filtered=true preserved=true ok=true"
+      ]
+    },
+    "granted": {
+      "exit": 0,
+      "witness": [
+        "VCS_UNTRACKED_PREVIEW mode=discard visible=true diff=true filtered=true preserved=true ok=true"
+      ]
+    },
+    "stage-no-grant": {
+      "exit": 0,
+      "witness": [
+        "VCS_UNTRACKED_PREVIEW mode=stage visible=true diff=true filtered=true preserved=true ok=true"
+      ]
+    },
+    "stage-wrong-root": {
+      "exit": 0,
+      "witness": [
+        "VCS_UNTRACKED_PREVIEW mode=stage visible=true diff=true filtered=true preserved=true ok=true"
+      ]
+    },
+    "stage-index-lock": {
+      "exit": 0,
+      "witness": [
+        "VCS_UNTRACKED_PREVIEW mode=stage visible=true diff=true filtered=true preserved=true ok=true"
+      ]
+    },
+    "stage": {
+      "exit": 0,
+      "witness": [
+        "VCS_UNTRACKED_PREVIEW mode=stage visible=true diff=true filtered=true preserved=true ok=true",
+        "VCS_UNTRACKED_STAGE normalized=true identical=true index_mode=100755"
+      ]
+    },
+    "unstage": {
+      "exit": 0,
+      "witness": [
+        "VCS_UNTRACKED_PREVIEW mode=unstage visible=true diff=false filtered=true preserved=true ok=true"
+      ]
+    },
+    "stage-raw": {
+      "exit": 0,
+      "witness": [
+        "VCS_UNTRACKED_PREVIEW mode=stage visible=true diff=true filtered=true preserved=true ok=true",
+        "VCS_UNTRACKED_STAGE normalized=false identical=true index_mode=100644"
+      ]
+    },
+    "unstage-raw": {
+      "exit": 0,
+      "witness": [
+        "VCS_UNTRACKED_PREVIEW mode=unstage visible=true diff=false filtered=true preserved=true ok=true"
+      ]
+    },
+    "intent-readonly-discard": {
+      "exit": 0,
+      "witness": [
+        "VCS_UNTRACKED_PREVIEW mode=discard visible=true diff=true filtered=true preserved=true ok=true"
+      ]
+    },
+    "intent-write-discard": {
+      "exit": 0,
+      "witness": [
+        "VCS_UNTRACKED_PREVIEW mode=discard visible=true diff=true filtered=true preserved=true ok=true"
+      ]
+    },
+    "intent-stage": {
+      "exit": 0,
+      "witness": [
+        "VCS_UNTRACKED_PREVIEW mode=stage visible=true diff=true filtered=true preserved=true ok=true"
+      ]
+    },
+    "intent-unstage": {
+      "exit": 0,
+      "witness": [
+        "VCS_UNTRACKED_PREVIEW mode=unstage visible=true diff=false filtered=true preserved=true ok=true"
+      ]
+    }
+  },
+  "untracked_control_name": {
+    "stage-no-grant": {
+      "exit": 0,
+      "witness": [
+        "VCS_UNTRACKED_PREVIEW mode=stage visible=true diff=true filtered=true preserved=true ok=true",
+        "KotlinGitStatus refused stage:"
+      ]
+    },
+    "stage": {
+      "exit": 0,
+      "witness": [
+        "VCS_UNTRACKED_PREVIEW mode=stage visible=true diff=true filtered=true preserved=true ok=true",
+        "VCS_CONTROL_NAME_STAGE staged_oid=c9ff21308923408e3c1a2d7d06faebad3f19a1a4 index_mode=100644"
+      ]
+    }
+  },
+  "selected_untracked": {
+    "collapsed": {
+      "exit": 0,
+      "witness": [
+        "VCS_UNTRACKED_PREVIEW mode=hide visible=false diff=false filtered=true preserved=true ok=true"
+      ]
+    },
+    "no-preview-grant": {
+      "exit": 0,
+      "witness": [
+        "VCS_UNTRACKED_PREVIEW mode=hide visible=false diff=false filtered=true preserved=true ok=true"
+      ]
+    },
+    "ignored": {
+      "exit": 0,
+      "witness": [
+        "VCS_UNTRACKED_PREVIEW mode=hide visible=false diff=false filtered=true preserved=true ok=true"
+      ]
+    },
+    "symlink": {
+      "exit": 0,
+      "witness": [
+        "VCS_UNTRACKED_PREVIEW mode=hide visible=false diff=false filtered=true preserved=true ok=true"
+      ]
+    },
+    "traversal": {
+      "exit": 0,
+      "witness": [
+        "VCS_UNTRACKED_PREVIEW mode=hide visible=false diff=false filtered=true preserved=true ok=true"
+      ]
+    },
+    "discard-refused": {
+      "exit": 0,
+      "witness": [
+        "VCS_UNTRACKED_PREVIEW mode=discard visible=true diff=true filtered=true preserved=true ok=true"
+      ]
+    },
+    "stage-refused": {
+      "exit": 0,
+      "witness": [
+        "VCS_UNTRACKED_PREVIEW mode=stage visible=true diff=true filtered=true preserved=true ok=true"
+      ]
+    },
+    "stage": {
+      "exit": 0,
+      "witness": [
+        "VCS_UNTRACKED_PREVIEW mode=stage visible=true diff=true filtered=true preserved=true ok=true"
+      ]
+    },
+    "unstage": {
+      "exit": 0,
+      "witness": [
+        "VCS_UNTRACKED_PREVIEW mode=unstage visible=true diff=false filtered=true preserved=true ok=true"
+      ]
+    },
+    "multiple": {
+      "exit": 0,
+      "witness": [
+        "VCS_MULTI_UNTRACKED primary_rows=1 secondary_rows=1 ok=true"
+      ]
+    },
+    "multiple-with-single": {
+      "exit": 0,
+      "witness": [
+        "VCS_MULTI_UNTRACKED primary_rows=1 secondary_rows=1 ok=true"
+      ]
+    },
+    "multiple-over-limit": {
+      "exit": 0,
+      "witness": [
+        "VCS_MULTI_UNTRACKED primary_rows=0 secondary_rows=0 ok=true"
+      ]
+    },
+    "multiple-no-root": {
+      "exit": 0,
+      "witness": [
+        "VCS_MULTI_UNTRACKED primary_rows=0 secondary_rows=0 ok=true"
+      ]
+    }
+  },
+  "selected_untracked_directory": {
+    "no-root": {
+      "exit": 0,
+      "witness": [
+        "VCS_MULTI_UNTRACKED primary_rows=0 secondary_rows=0 ok=true"
+      ]
+    },
+    "symlink": {
+      "exit": 0,
+      "witness": [
+        "VCS_MULTI_UNTRACKED primary_rows=0 secondary_rows=0 ok=true"
+      ]
+    },
+    "traversal": {
+      "exit": 0,
+      "witness": [
+        "VCS_MULTI_UNTRACKED primary_rows=0 secondary_rows=0 ok=true"
+      ]
+    },
+    "selected": {
+      "exit": 0,
+      "witness": [
+        "VCS_MULTI_UNTRACKED primary_rows=1 secondary_rows=1 ok=true"
+      ]
+    },
+    "too-many-files": {
+      "exit": 0,
+      "witness": [
+        "VCS_MULTI_UNTRACKED primary_rows=0 secondary_rows=0 ok=true"
+      ]
+    },
+    "too-many-entries": {
+      "exit": 0,
+      "witness": [
+        "VCS_MULTI_UNTRACKED primary_rows=0 secondary_rows=0 ok=true"
+      ]
+    },
+    "nested-default-hidden": {
+      "exit": 0,
+      "witness": [
+        "VCS_MULTI_UNTRACKED primary_rows=0 secondary_rows=0 ok=true"
+      ]
+    },
+    "nested-invalid-depth": {
+      "exit": 0,
+      "witness": [
+        "VCS_MULTI_UNTRACKED primary_rows=0 secondary_rows=0 ok=true"
+      ]
+    },
+    "nested-too-shallow": {
+      "exit": 0,
+      "witness": [
+        "VCS_MULTI_UNTRACKED primary_rows=0 secondary_rows=0 ok=true"
+      ]
+    },
+    "nested-selected": {
+      "exit": 0,
+      "witness": [
+        "VCS_MULTI_UNTRACKED primary_rows=1 secondary_rows=1 ok=true"
+      ]
+    },
+    "nested-entry-budget": {
+      "exit": 0,
+      "witness": [
+        "VCS_MULTI_UNTRACKED primary_rows=0 secondary_rows=0 ok=true"
+      ]
+    }
+  },
+  "worktree_discard": {
+    "no-discard-grant": {
+      "exit": 0,
+      "witness": [
+        "VCS_WORKTREE_DISCARD case=no-discard-grant refused=true preserved=true",
+        "VCS_DISCARD discard_rows=1 clicked=true dirty=false preserved=true ok=true"
+      ]
+    },
+    "wrong-discard-root": {
+      "exit": 0,
+      "witness": [
+        "VCS_WORKTREE_DISCARD case=wrong-discard-root refused=true preserved=true",
+        "VCS_DISCARD discard_rows=1 clicked=true dirty=false preserved=true ok=true"
+      ]
+    },
+    "read-only": {
+      "exit": 0,
+      "witness": [
+        "VCS_WORKTREE_DISCARD case=read-only refused=true preserved=true",
+        "VCS_DISCARD discard_rows=1 clicked=true dirty=false preserved=true ok=true"
+      ]
+    },
+    "untracked": {
+      "exit": 0,
+      "witness": [
+        "VCS_WORKTREE_DISCARD case=untracked refused=true preserved=true",
+        "VCS_DISCARD discard_rows=1 clicked=true dirty=false preserved=true ok=true"
+      ]
+    },
+    "intent-to-add": {
+      "exit": 0,
+      "witness": [
+        "VCS_WORKTREE_DISCARD case=intent-to-add refused=true preserved=true",
+        "VCS_DISCARD discard_rows=1 clicked=true dirty=false preserved=true ok=true"
+      ]
+    },
+    "type-change": {
+      "exit": 0,
+      "witness": [
+        "VCS_WORKTREE_DISCARD case=type-change refused=true preserved=true",
+        "VCS_DISCARD discard_rows=1 clicked=true dirty=false preserved=true ok=true"
+      ]
+    },
+    "directory-at-leaf": {
+      "exit": 0,
+      "witness": [
+        "VCS_WORKTREE_DISCARD case=directory-at-leaf refused=true preserved=true",
+        "VCS_DISCARD discard_rows=1 clicked=true dirty=false preserved=true ok=true"
+      ]
+    },
+    "file-at-parent": {
+      "exit": 0,
+      "witness": [
+        "VCS_WORKTREE_DISCARD case=file-at-parent refused=true preserved=true",
+        "VCS_DISCARD discard_rows=1 clicked=true dirty=false preserved=true ok=true"
+      ]
+    },
+    "symlink-at-parent": {
+      "exit": 0,
+      "witness": [
+        "VCS_WORKTREE_DISCARD case=symlink-at-parent refused=true preserved=true",
+        "VCS_DISCARD discard_rows=1 clicked=true dirty=false preserved=true ok=true"
+      ]
+    },
+    "deleted-with-missing-parent": {
+      "exit": 0,
+      "witness": [
+        "VCS_WORKTREE_DISCARD case=deleted-with-missing-parent refused=false preserved=true",
+        "VCS_DISCARD discard_rows=1 clicked=true dirty=false preserved=true ok=true"
+      ]
+    },
+    "staged-deletion": {
+      "exit": 0,
+      "witness": [
+        "VCS_WORKTREE_DISCARD case=staged-deletion refused=true preserved=true",
+        "VCS_DISCARD discard_rows=1 clicked=true dirty=false preserved=true ok=true"
+      ]
+    },
+    "unsaved-script": {
+      "exit": 0,
+      "witness": [
+        "VCS_WORKTREE_DISCARD case=unsaved-script refused=true preserved=true",
+        "VCS_DISCARD discard_rows=1 clicked=true dirty=true preserved=true ok=true"
+      ]
+    },
+    "modified": {
+      "exit": 0,
+      "witness": [
+        "VCS_WORKTREE_DISCARD case=modified refused=false preserved=true",
+        "VCS_DISCARD discard_rows=1 clicked=true dirty=false preserved=true ok=true"
+      ]
+    },
+    "deleted": {
+      "exit": 0,
+      "witness": [
+        "VCS_WORKTREE_DISCARD case=deleted refused=false preserved=true",
+        "VCS_DISCARD discard_rows=1 clicked=true dirty=false preserved=true ok=true"
+      ]
+    },
+    "staged-and-worktree": {
+      "exit": 0,
+      "witness": [
+        "VCS_WORKTREE_DISCARD case=staged-and-worktree refused=false preserved=true",
+        "VCS_DISCARD discard_rows=1 clicked=true dirty=false preserved=true ok=true"
+      ]
+    }
+  },
+  "rename_budget_history": {
+    "exit": 0,
+    "witness": [
+      "VCS_RENAME_BUDGET [{\"added\":3,\"entries\":6,\"hunks\":6,\"lines\":120,\"ok\":true,\"paired\":0,\"removed\":3},{\"added\":0,\"entries\":16,\"hunks\":16,\"lines\":128,\"ok\":true,\"paired\":16,\"removed\":0},{\"added\":300,\"entries\":600,\"hunks\":600,\"lines\":12000,\"ok\":true,\"paired\":0,\"removed\":300}] ok=true",
+      "VCS_RENAME_BUDGET shapes=true panel=true refused=true ok=true"
+    ],
+    "git": {
+      "Rename committed files below similarity threshold": {
+        "entries": 6,
+        "renames": 0,
+        "copies": 0,
+        "additions": 3,
+        "deletions": 3
+      },
+      "Rename committed files within rename detection budget": {
+        "entries": 16,
+        "renames": 16,
+        "copies": 0,
+        "additions": 0,
+        "deletions": 0
+      },
+      "Rename committed files beyond rename detection budget": {
+        "entries": 600,
+        "renames": 0,
+        "copies": 0,
+        "additions": 300,
+        "deletions": 300
+      }
+    }
+  },
+  "file_remote_transport": {
+    "no-write-grant": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "wrong-bare-grant": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "url-rewrite": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "force-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Force Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "active-bare-hook": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "push": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus pushed authorized local branch",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "fetch": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus fetched authorized local branch",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "pull-same-tree": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus pulled authorized same-tree fast-forward",
+        "VCS_TRANSPORT action=Pull invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "pull-different-tree": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused pull: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Pull invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "push-non-fast-forward": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "fetch-rewind": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused fetch: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    }
+  },
+  "file_remote_absolute_transport": {
+    "no-write-grant": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "wrong-bare-grant": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "raw-space-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "double-encoded-space-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "unescaped-reserved-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "literal-escape-decoded-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "invalid-utf8-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "mixed-utf8-spelling-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "noncanonical-path-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "url-rewrite": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "force-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Force Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "active-bare-hook": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "push": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus pushed authorized local branch",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "fetch": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus fetched authorized local branch",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "pull-same-tree": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus pulled authorized same-tree fast-forward",
+        "VCS_TRANSPORT action=Pull invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "pull-different-tree": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused pull: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Pull invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "push-non-fast-forward": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "fetch-rewind": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused fetch: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    }
+  },
+  "file_remote_relative_transport": {
+    "no-write-grant": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "wrong-bare-grant": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "raw-space-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "double-encoded-space-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "unescaped-reserved-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "literal-escape-decoded-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "invalid-utf8-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "mixed-utf8-spelling-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "noncanonical-path-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "relative-symlink-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "url-rewrite": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "force-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Force Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "active-bare-hook": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "push": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus pushed authorized local branch",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "fetch": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus fetched authorized local branch",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "pull-same-tree": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus pulled authorized same-tree fast-forward",
+        "VCS_TRANSPORT action=Pull invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "pull-different-tree": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused pull: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Pull invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "push-non-fast-forward": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "fetch-rewind": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused fetch: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    }
+  },
+  "file_remote_encoded_space_transport": {
+    "no-write-grant": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "wrong-bare-grant": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "raw-space-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "double-encoded-space-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "url-rewrite": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "force-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Force Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "active-bare-hook": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "push": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus pushed authorized local branch",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "fetch": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus fetched authorized local branch",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "pull-same-tree": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus pulled authorized same-tree fast-forward",
+        "VCS_TRANSPORT action=Pull invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "pull-different-tree": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused pull: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Pull invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "push-non-fast-forward": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "fetch-rewind": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused fetch: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    }
+  },
+  "file_remote_encoded_reserved_transport": {
+    "no-write-grant": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "wrong-bare-grant": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "raw-space-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "double-encoded-space-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "unescaped-reserved-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "literal-escape-decoded-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "url-rewrite": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "force-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Force Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "active-bare-hook": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "push": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus pushed authorized local branch",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "fetch": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus fetched authorized local branch",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "pull-same-tree": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus pulled authorized same-tree fast-forward",
+        "VCS_TRANSPORT action=Pull invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "pull-different-tree": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused pull: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Pull invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "push-non-fast-forward": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "fetch-rewind": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused fetch: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    }
+  },
+  "file_remote_encoded_utf8_transport": {
+    "no-write-grant": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "wrong-bare-grant": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "raw-space-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "double-encoded-space-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "invalid-utf8-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "mixed-utf8-spelling-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "url-rewrite": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "force-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Force Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "active-bare-hook": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "push": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus pushed authorized local branch",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "fetch": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus fetched authorized local branch",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "literal-unicode-fetch": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus fetched authorized local branch",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "pull-same-tree": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus pulled authorized same-tree fast-forward",
+        "VCS_TRANSPORT action=Pull invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "pull-different-tree": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused pull: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Pull invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "push-non-fast-forward": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "fetch-rewind": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused fetch: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    }
+  },
+  "file_remote_encoded_punctuation_transport": {
+    "no-write-grant": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "wrong-bare-grant": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "raw-space-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "double-encoded-space-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "encoded-separator-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "mixed-punctuation-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "url-rewrite": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "force-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Force Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "active-bare-hook": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "push": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus pushed authorized local branch",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "fetch": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus fetched authorized local branch",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "literal-punctuation-fetch": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus fetched authorized local branch",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "pull-same-tree": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus pulled authorized same-tree fast-forward",
+        "VCS_TRANSPORT action=Pull invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "pull-different-tree": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused pull: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Pull invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "push-non-fast-forward": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "fetch-rewind": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused fetch: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    }
+  },
+  "file_remote_encoded_unicode_space_transport": {
+    "no-write-grant": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "wrong-bare-grant": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "literal-unicode-space-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "lowercase-unicode-space-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "double-encoded-unicode-space-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "control-path-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "next-line-control-path-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "url-rewrite": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "force-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Force Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "active-bare-hook": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "push": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus pushed authorized local branch",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "fetch": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus fetched authorized local branch",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "pull-same-tree": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus pulled authorized same-tree fast-forward",
+        "VCS_TRANSPORT action=Pull invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "pull-different-tree": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused pull: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Pull invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "push-non-fast-forward": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "fetch-rewind": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused fetch: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    }
+  },
+  "file_remote_encoded_tab_transport": {
+    "no-write-grant": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "wrong-bare-grant": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "literal-tab-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "double-encoded-tab-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "encoded-newline-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "carriage-return-path-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "url-rewrite": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "force-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Force Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "active-bare-hook": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "push": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus pushed authorized local branch",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "fetch": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus fetched authorized local branch",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "pull-same-tree": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus pulled authorized same-tree fast-forward",
+        "VCS_TRANSPORT action=Pull invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "pull-different-tree": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused pull: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Pull invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "push-non-fast-forward": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "fetch-rewind": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused fetch: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    }
+  },
+  "file_remote_encoded_newline_transport": {
+    "no-write-grant": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "wrong-bare-grant": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "literal-newline-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "lowercase-newline-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "double-encoded-newline-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "encoded-separator-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "url-rewrite": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "force-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Force Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "active-bare-hook": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "push": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus pushed authorized local branch",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "fetch": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus fetched authorized local branch",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "pull-same-tree": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus pulled authorized same-tree fast-forward",
+        "VCS_TRANSPORT action=Pull invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "pull-different-tree": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused pull: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Pull invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "push-non-fast-forward": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "fetch-rewind": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused fetch: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    }
+  },
+  "file_remote_encoded_unicode_lines_transport": {
+    "no-write-grant": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "wrong-bare-grant": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "literal-line-separator-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "literal-paragraph-separator-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "lowercase-line-separator-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "double-encoded-paragraph-separator-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "encoded-separator-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "url-rewrite": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "force-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Force Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "active-bare-hook": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "push": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus pushed authorized local branch",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "fetch": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus fetched authorized local branch",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "pull-same-tree": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus pulled authorized same-tree fast-forward",
+        "VCS_TRANSPORT action=Pull invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "pull-different-tree": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused pull: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Pull invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "push-non-fast-forward": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "fetch-rewind": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused fetch: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    }
+  },
+  "file_remote_encoded_ascii_controls_transport": {
+    "no-write-grant": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "wrong-bare-grant": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "literal-vtab-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "literal-formfeed-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "lowercase-vtab-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "lowercase-formfeed-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "double-encoded-vtab-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "double-encoded-formfeed-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "literal-return-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "lowercase-return-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "double-encoded-return-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "literal-delete-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "lowercase-delete-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "double-encoded-delete-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "encoded-nul-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "encoded-separator-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "url-rewrite": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "force-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Force Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "active-bare-hook": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "push": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus pushed authorized local branch",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "fetch": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus fetched authorized local branch",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "pull-same-tree": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus pulled authorized same-tree fast-forward",
+        "VCS_TRANSPORT action=Pull invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "pull-different-tree": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused pull: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Pull invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "push-non-fast-forward": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "fetch-rewind": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused fetch: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    }
+  },
+  "file_remote_encoded_c1_controls_transport": {
+    "no-write-grant": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "wrong-bare-grant": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "literal-c1-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "literal-next-line-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "lowercase-utf8-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "double-encoded-c1-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "invalid-utf8-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "encoded-nul-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "encoded-separator-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "url-rewrite": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "force-refused": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Force Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "active-bare-hook": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "push": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus pushed authorized local branch",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "fetch": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus fetched authorized local branch",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "pull-same-tree": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus pulled authorized same-tree fast-forward",
+        "VCS_TRANSPORT action=Pull invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "pull-different-tree": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused pull: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Pull invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "push-non-fast-forward": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused push: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Push invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "fetch-rewind": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "[godot-kotlin] KotlinGitStatus refused fetch: local write grant or Git preconditions failed",
+        "VCS_TRANSPORT action=Fetch invoked=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    }
+  },
+  "runs": {
+    "editor": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "VCS_BUFFER_DIFF positive=true identical_dispatch=true rows=true clean=true refused=true disk_unchanged=true ok=true",
+        "VCS_LARGE_BUFFER_DIFF local_edit=true eof=true sparse=true adjacent=true dense=true refused=true row_limit=true disk_unchanged=true identical_dispatch=true ok=true",
+        "[godot-kotlin] KotlinGitStatus refused stage: local write grant or Git preconditions failed",
+        "[godot-kotlin] KotlinGitStatus refused stage: local write grant or Git preconditions failed",
+        "VCS_EDITOR positive=true native=true discoverable=true constructed=true rows=[{\"shared.txt\":1,\"含引号 \\\"quoted\\\".txt\":1},{\"new.txt\":0,\"shared.txt\":1}] branch=true history=true diff=true mode= reload=false mutation_requested=true local_actions=false history_rename=true history_metadata=true history_delete=true history_copy=true history_gitlinks=true history_eof=true ok=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=2 freed=2 live=0"
+      ]
+    },
+    "missing_repo": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus refused initialization: a local Git project without configured filters is required",
+        "ERROR: Could not initialize KotlinGitStatus",
+        "ERROR: Condition \"p_image.is_null()\" is true.",
+        "VCS_BUFFER_DIFF positive=false identical_dispatch=true rows=true clean=true refused=true disk_unchanged=true ok=true",
+        "VCS_EDITOR positive=false native=true discoverable=true constructed=true rows=[] branch=false history=false diff=false mode= reload=false mutation_requested=false local_actions=false history_rename=false history_metadata=false history_delete=false history_copy=false history_gitlinks=false history_eof=false ok=true",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=2 freed=2 live=0"
+      ]
+    },
+    "configured_filter": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus refused initialization: a local Git project without configured filters is required",
+        "ERROR: Could not initialize KotlinGitStatus",
+        "ERROR: Condition \"p_image.is_null()\" is true.",
+        "VCS_BUFFER_DIFF positive=false identical_dispatch=true rows=true clean=true refused=true disk_unchanged=true ok=true",
+        "VCS_EDITOR positive=false native=true discoverable=true constructed=true rows=[] branch=false history=false diff=false mode= reload=false mutation_requested=false local_actions=false history_rename=false history_metadata=false history_delete=false history_copy=false history_gitlinks=false history_eof=false ok=true",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=2 freed=2 live=0"
+      ]
+    },
+    "linked_git": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus refused initialization: a local Git project without configured filters is required",
+        "ERROR: Could not initialize KotlinGitStatus",
+        "ERROR: Condition \"p_image.is_null()\" is true.",
+        "VCS_BUFFER_DIFF positive=false identical_dispatch=true rows=true clean=true refused=true disk_unchanged=true ok=true",
+        "VCS_EDITOR positive=false native=true discoverable=true constructed=true rows=[] branch=false history=false diff=false mode= reload=false mutation_requested=false local_actions=false history_rename=false history_metadata=false history_delete=false history_copy=false history_gitlinks=false history_eof=false ok=true",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=2 freed=2 live=0"
+      ]
+    },
+    "runtime": {
+      "exit": 0,
+      "witness": [
+        "VCS_RUNTIME extension=true adapter=false ok=true"
+      ]
+    },
+    "writable": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "VCS_BUFFER_DIFF positive=true identical_dispatch=true rows=true clean=true refused=true disk_unchanged=true ok=true",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=3 freed=3 live=0",
+        "[godot-kotlin] KotlinGitStatus restored active instance",
+        "[godot-kotlin] KotlinGitStatus refused add remote metadata: local write grant or Git preconditions failed",
+        "VCS_EDITOR positive=true native=true discoverable=true constructed=true rows=[{\"shared.txt\":1,\"含引号 \\\"quoted\\\".txt\":1},{\"new.txt\":0,\"shared.txt\":1}] branch=true history=true diff=true mode=write reload=true mutation_requested=true local_actions=true history_rename=true history_metadata=true history_delete=true history_copy=true history_gitlinks=false history_eof=false ok=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+      ]
+    },
+    "index_lock": {
+      "exit": 0,
+      "witness": [
+        "[godot-kotlin] KotlinGitStatus initialized",
+        "VCS_BUFFER_DIFF positive=true identical_dispatch=true rows=true clean=true refused=true disk_unchanged=true ok=true",
+        "[godot-kotlin] KotlinGitStatus refused stage: local write grant or Git preconditions failed",
+        "[godot-kotlin] KotlinGitStatus refused stage: local write grant or Git preconditions failed",
+        "VCS_EDITOR positive=true native=true discoverable=true constructed=true rows=[{\"shared.txt\":1,\"含引号 \\\"quoted\\\".txt\":1},{\"new.txt\":0,\"shared.txt\":1}] branch=true history=true diff=true mode=lock reload=false mutation_requested=true local_actions=false history_rename=true history_metadata=true history_delete=true history_copy=true history_gitlinks=false history_eof=false ok=true",
+        "[godot-kotlin] KotlinGitStatus shut down",
+        "[godot-kotlin] KotlinGitStatus factory: allocated=2 freed=2 live=0"
+      ]
+    }
+  }
+}

@@ -31,6 +31,8 @@
 
 ## 近期交付批次
 
+官方 beta3 已验收跨文件补全刷新、可空附件别名、标准内联、Int32 行字典、AStar3D 和受授权 Git 相对地址。 [统一证据](../logs/development/beta3-p0-editor-live-state-routing/README.md)
+
 官方 beta3 实测索引补全失效、附件别名证据不足拒绝、内联局部值、四种嵌套 Int64 字典与分级 Git 子模块。 [统一证据](../logs/development/beta3-p0-cache-debugger-exact-maps-submodules/README.md)
 
 官方 beta3 泛型与回调中的附件别名、可证明奇数除数的断点局部值、枚举/位标志字符串行字典及绝对 Git 裸仓路径均已验收。 [统一证据](../logs/development/beta3-bounded-container-navigation-git/README.md)

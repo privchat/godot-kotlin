@@ -18,6 +18,12 @@
 - [x] **P0-06 分级子模块管理目录**。首次检出、更新、缓存恢复、非递归采纳及目录边界拒绝。[验收](logs/development/beta3-p0-cache-debugger-exact-maps-submodules/README.md)
 - [x] **本轮精确候选 `00493b6a`**。十步无头回归、36 组 C# 对照和 Debug／Release 各 64 场 ARM64 实跑。[验收](logs/development/beta3-p0-cache-debugger-exact-maps-submodules/README.md)
 
+- [x] **P0-01／02 补全上下文与可空附件别名**。空结果和新增跨文件候选可以刷新，可信的可空别名精确定位，等宽错配拒绝。显式点击优先于后台悬停和补全。[验收](logs/development/beta3-p0-editor-live-state-routing/README.md)
+- [x] **P0-03 标准内联调试局部值**。takeIf、takeUnless 和 runCatching 经六处真实远程停点验证。[验收](logs/development/beta3-p0-editor-live-state-routing/README.md)
+- [x] **P0-04 Int32 行字典**。八种键和可空性组合通过精确整数、溢出拒绝、存储及 Inspector 生命周期。[验收](logs/development/beta3-p0-editor-live-state-routing/README.md)
+- [x] **P0-05／07 AStar3D 路径搜索**。实际原生回调、路由、脚本替换及清理通过官方 C# 对照。[验收](logs/development/beta3-p0-editor-live-state-routing/README.md)
+- [x] **P0-06 授权 Git 相对地址**。分支传输及越界、钩子和改写拒绝。[验收](logs/development/beta3-p0-editor-live-state-routing/README.md)
+
 以下各节保留未完成或待复验的范围，能力总表见 [已具备能力](docs/COMPLETED_CAPABILITIES.md)。
 
 ## P0 执行队列
@@ -33,7 +39,7 @@ P0-01／02、P0-03、P0-04／05、P0-06 四条线可并行准备，分别负责�
 - [ ] **P0-03 · 调试器与性能分析（5.1、5.2、5.4、5.7）**。优先处理会命中错误源码行、跳错单步或报告错误局部值的可复现用例。补自定义运算及区间、复合表达式和自定义或库内联的源码锚点。动态除数须先证明可安全求值，再提供局部值。通过真实远程断点、单步和副作用顺序验收。跨语言全局排序等待 Godot 提供共同栈或排序标记。
 - [ ] **P0-04 · 容器、Inspector 与方法边界（1.2、1.3、1.15）**。先核对精确整数和类型拒绝，再扩展其他整数键、非字符串元素的枚举行字典，以及尚未验收的嵌套字典、行容器导出和方法形状。验收覆盖错型整次拒绝、替换及置空、保存重载、宿主销毁和所有权回收。超出 Godot 有符号 INT 的元素须先确定无损表示。
 - [ ] **P0-05 · 玩法 API 与编辑器虚方法（1.2、1.3、1.15）**。按普查先补有明确引擎调用方、可无头验证的工作流，记录调用、拒绝和清理。实时音频混音、原生 AudioFrame 指针和 Logger 注册变更与派发并发，需要先验证引擎线程、指针来源和生命周期。视频 GPU 输出归 P0-12。
-- [ ] **P0-06 · Git 工作树、冲突和远端**。先验收授权本地裸仓及已核验分级管理目录之外的子模块更新、工作树操作和结构冲突，证明保留用户文件、子仓、引用和索引后才扩大写入范围。再补非回环 TCP／SOCKS、其余 TLS 代理认证及超出规范 URI 和精确授权绝对路径的远端边界，先确认受控对端和协议条件。[已核对的 Git 边界](logs/development/beta3-qualified-navigation/vcs-refusal.json)
+- [ ] **P0-06 · Git 工作树、冲突和远端**。先验收授权本地裸仓及已核验分级管理目录之外的子模块更新、工作树操作和结构冲突，证明保留用户文件、子仓、引用和索引后才扩大写入范围。再补非回环 TCP／SOCKS、其余 TLS 代理认证及超出规范 URI 和精确授权的规范绝对、相对路径的远端边界，先确认受控对端和协议条件。[已核对的 Git 边界](logs/development/beta3-qualified-navigation/vcs-refusal.json)
 - [ ] **P0-07 · 官方 C# 行为对照（8.1）**。为尚未覆盖的编辑器回调及本批相关改动补同输入、同引擎入口的官方 C# 对照。复用 P0-04／05 的工作流夹具，分别记录行为、拒绝和生命周期。真实 IDE 附着和恢复归 P0-10。[C# 基线](logs/development/csharp-reference-p5336.log)
 
 [编辑器架构](docs/SPEC.md#godot-内置-kotlin-编辑器) · [独立分析器用例](binding/compiler-tools/analysis-probe/README.md) · [调试核销](docs/MACOS_SIGNOFF.md) · [API 清单](docs/API_SURFACE.md) · [Inspector 精度证据](logs/development/p5-260-inspector-precision.log)
