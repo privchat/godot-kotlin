@@ -3061,6 +3061,25 @@ class BreakStore : GodotScript() {
         }
         return "${first + second + third}:$trace"
     }
+
+    fun kotlin_grouped_boolean_continuations(first: Boolean, second: Boolean, third: Boolean, fourth: Boolean): String {
+        continuationTrace = ""
+        val result = continuationBoolean("a", first) &&
+            /* Only evaluated after a successful first condition. */ continuationBoolean("b", second) ||
+            /* Enter this group only when the left conjunction is false. */ (
+                continuationBoolean("c", third) &&
+                    /* Even inside a group, && skips this argument when c is false. */ continuationBoolean("d", fourth)
+            )
+        return "$result:$continuationTrace"
+    }
+
+    fun kotlin_explicit_boolean_call(): String {
+        continuationTrace = ""
+        val result = continuationBoolean("x", false).and(
+            /* A call argument is not a source short-circuit token. */ continuationBoolean("y", true)
+        )
+        return "$result:$continuationTrace"
+    }
 }
 
 private class ContinuationMembership(private val limit: Int, private val effect: () -> Unit) {

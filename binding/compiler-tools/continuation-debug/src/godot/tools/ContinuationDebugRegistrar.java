@@ -123,11 +123,14 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
 
     private record SourcePosition(int line, int column) {}
 
+    private record ShortCircuitToken(SourcePosition operator, SourcePosition operand, boolean and) {}
+
     private record SplitOperators(Map<Integer, Integer> selectors, Map<Integer, Integer> elvisFallbacks,
                                   Map<Integer, Integer> membershipReceivers, Map<Integer, Integer> rangeToOperands,
                                   Map<Integer, Integer> rangeUntilOperands, Map<Integer, Integer> leadingTokens,
                                   Set<Integer> trailingIndexOpeners,
-                                  Set<SourcePosition> authoredConditionHeaders) {
+                                  Set<SourcePosition> authoredConditionHeaders,
+                                  Map<SourcePosition, ShortCircuitToken> shortCircuitOperands) {
         static SplitOperators read(List<String> lines) {
             var selectors = new HashMap<Integer, Integer>();
             var elvisFallbacks = new HashMap<Integer, Integer>();
@@ -137,6 +140,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var leadingTokens = new HashMap<Integer, Integer>();
             var trailingIndexOpeners = new HashSet<Integer>();
             var authoredConditionHeaders = new HashSet<SourcePosition>();
+            var shortCircuitOperands = new HashMap<SourcePosition, ShortCircuitToken>();
             var text = String.join("\n", lines);
             var lexer = new KotlinLexer();
             lexer.start(text);
@@ -147,6 +151,9 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             int operatorEnd = -1;
             Map<Integer, Integer> pending = null;
             SourcePosition pendingWhen = null;
+            SourcePosition pendingShortCircuit = null;
+            SourcePosition groupedOperand = null;
+            boolean pendingAnd = false;
             for (var token = lexer.getTokenType(); token != null; lexer.advance(), token = lexer.getTokenType()) {
                 int start = lexer.getTokenStart();
                 while (lineEnd >= 0 && lineEnd < start) {
@@ -157,6 +164,28 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 if (start < operatorEnd || KtTokens.WHITE_SPACE_OR_COMMENT_BIT_SET.contains(token)) continue;
                 int column = start - lineStart;
                 leadingTokens.putIfAbsent(line, column);
+                var position = new SourcePosition(line, column);
+                if (pendingShortCircuit != null) {
+                    if (token == KtTokens.LPAR) {
+                        if (groupedOperand == null) groupedOperand = position;
+                    } else {
+                        // The IR may start at either the opening group or its first inner token.
+                        // Prefer the authored opener unless it is still on the operator's line.
+                        var operand = groupedOperand != null && groupedOperand.line() > pendingShortCircuit.line()
+                            ? groupedOperand : position;
+                        if (operand.line() > pendingShortCircuit.line()) {
+                            var proof = new ShortCircuitToken(pendingShortCircuit, operand, pendingAnd);
+                            shortCircuitOperands.put(position, proof);
+                            if (groupedOperand != null) shortCircuitOperands.put(groupedOperand, proof);
+                        }
+                        pendingShortCircuit = null;
+                        groupedOperand = null;
+                    }
+                }
+                if (token == KtTokens.ANDAND || token == KtTokens.OROR) {
+                    pendingShortCircuit = position;
+                    pendingAnd = token == KtTokens.ANDAND;
+                }
                 // A subjectless when starts with a brace. Exclude subjectful
                 // comparisons even when the condition reuses an authored offset.
                 if (pendingWhen != null && token == KtTokens.LBRACE) authoredConditionHeaders.add(pendingWhen);
@@ -184,7 +213,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 if (pending != null) operatorLine = line;
             }
             return new SplitOperators(selectors, elvisFallbacks, membershipReceivers, rangeToOperands,
-                rangeUntilOperands, leadingTokens, trailingIndexOpeners, authoredConditionHeaders);
+                rangeUntilOperands, leadingTokens, trailingIndexOpeners, authoredConditionHeaders, shortCircuitOperands);
         }
     }
 
@@ -1599,9 +1628,14 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     // The first condition evaluates the left operand. Only one result evaluates
                     // the right operand; the other is synthetic and can share the same source offset.
                     var lhs = branches.get(0);
-                    lhs.setCondition(continued(lhs.getCondition(), owner.line(), false));
+                    var left = lhs.getCondition();
                     var rhs = branches.get(and ? 0 : 1);
-                    rhs.setResult(continued(rhs.getResult(), owner.line(), false, and ? "&&" : "||"));
+                    var operand = rhs.getResult();
+                    var value = continued(operand, owner.line(), false, and ? "&&" : "||");
+                    if (value == operand && shortCircuitOperand(expression) == operand)
+                        value = authoredShortCircuitOperand(left, operand, and);
+                    lhs.setCondition(continued(left, owner.line(), false));
+                    rhs.setResult(value);
                 }
                 return expression;
             }
@@ -1627,6 +1661,27 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     branch.setResult(instrument(value, site));
             }
             return expression;
+        }
+
+        private IrExpression authoredShortCircuitOperand(IrExpression left, IrExpression right, boolean and) {
+            // Grouped conditionals are IrWhen nodes rather than ordinary expression sites.
+            // Their first token is still authored after the corresponding short-circuit operator.
+            var start = right instanceof IrWhen when && shortCircuitOperand(when) != null
+                ? site(right.getStartOffset()) : expressionSite(right);
+            var leftEnd = site(left.getEndOffset());
+            if (start == null || leftEnd == null ||
+                lines.get(start.line()).contains("godot.binding.ScriptBreaks.line(")) return right;
+            int startColumn = entry.getColumnNumber(start.offset());
+            var proof = splitOperators.shortCircuitOperands().get(new SourcePosition(start.line(), startColumn));
+            if (proof == null || proof.and() != and || leftEnd.line() > proof.operator().line() ||
+                leftEnd.line() == proof.operator().line() &&
+                entry.getColumnNumber(leftEnd.offset()) > proof.operator().column()) return right;
+            var operand = proof.operand();
+            var lineOffsets = entry.getLineStartOffsets();
+            if (operand.line() >= lineOffsets.length ||
+                lines.get(operand.line()).contains("godot.binding.ScriptBreaks.line(")) return right;
+            var location = site(lineOffsets[operand.line()] + operand.column());
+            return location == null || location.line() != operand.line() ? right : instrument(right, location);
         }
 
         private IrExpression instrumentAuthoredCondition(IrExpression condition, Site owner) {

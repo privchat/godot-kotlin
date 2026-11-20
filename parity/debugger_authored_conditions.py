@@ -163,7 +163,26 @@ def custom_range(source):
     return fixture, expected
 
 
-CASES = {"authored-conditions": authored_conditions, "custom-range": custom_range}
+def grouped_boolean(source):
+    function = "kotlin_grouped_boolean_continuations"
+    eager = "kotlin_explicit_boolean_call"
+    body = method_lines(source, function)
+    second, fourth = [next(i for i, line in body if f'continuationBoolean("{tag}",' in line)
+                      for tag in "bd"]
+    group = next(i for i, line in body if line.rstrip().endswith("*/ ("))
+    negative = next(i for i, line in method_lines(source, eager) if 'continuationBoolean("y",' in line)
+    fixture = {
+        "anchors": [second, group, fourth, negative],
+        "calls": [[function, True, True, False, False], [function, True, False, True, False],
+                  [function, False, False, False, True], [eager]],
+        "results": ["true:ab", "false:abcd", "false:ac", "false:xy"],
+    }
+    expected = [([STORE, line, function], {"continuationTrace": trace})
+                for line, trace in [(second, "a"), (second, "a"), (group, "ab"), (fourth, "abc"), (group, "a")]]
+    return fixture, expected
+
+
+CASES = {"authored-conditions": authored_conditions, "custom-range": custom_range, "grouped-boolean": grouped_boolean}
 
 
 def verify(root, engine, log, case):
