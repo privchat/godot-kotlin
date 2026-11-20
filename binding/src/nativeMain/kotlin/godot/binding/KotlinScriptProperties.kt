@@ -616,6 +616,26 @@ internal class NullableBooleanRowsValue(val value: List<List<Boolean?>>) : PropV
         writePropertyContainer(slot) { buildNullableBooleanRows(this, value) }
 }
 
+internal class IntRowMapValue(val value: Map<String, List<Int>>) : PropValue(GDEXTENSION_VARIANT_TYPE_DICTIONARY) {
+    override fun writeInto(slot: GDExtensionVariantPtr?): Boolean =
+        writePropertyContainer(slot) { buildIntRowMap(this, value) }
+}
+
+internal class NullableIntRowMapValue(val value: Map<String, List<Int?>>) : PropValue(GDEXTENSION_VARIANT_TYPE_DICTIONARY) {
+    override fun writeInto(slot: GDExtensionVariantPtr?): Boolean =
+        writePropertyContainer(slot) { buildNullableIntRowMap(this, value) }
+}
+
+internal class IntKeyIntRowMapValue(val value: Map<Long, List<Int>>) : PropValue(GDEXTENSION_VARIANT_TYPE_DICTIONARY) {
+    override fun writeInto(slot: GDExtensionVariantPtr?): Boolean =
+        writePropertyContainer(slot) { buildIntKeyIntRowMap(this, value) }
+}
+
+internal class IntKeyNullableIntRowMapValue(val value: Map<Long, List<Int?>>) : PropValue(GDEXTENSION_VARIANT_TYPE_DICTIONARY) {
+    override fun writeInto(slot: GDExtensionVariantPtr?): Boolean =
+        writePropertyContainer(slot) { buildIntKeyNullableIntRowMap(this, value) }
+}
+
 internal class StringRowMapValue(val value: Map<String, List<String>>) : PropValue(GDEXTENSION_VARIANT_TYPE_DICTIONARY) {
     override fun writeInto(slot: GDExtensionVariantPtr?): Boolean =
         writePropertyContainer(slot) { buildStringRowMap(this, value) }
@@ -887,6 +907,10 @@ private fun readDictionaryProperty(
         return readNestedNullableInt64Map(slot)?.let(::NestedNullableInt64MapValue)
     if (property.elementBuiltin == GDEXTENSION_VARIANT_TYPE_ARRAY.toLong()) {
         return when {
+            property.default is IntRowMapValue -> readIntRowMap(slot)?.let(::IntRowMapValue)
+            property.default is NullableIntRowMapValue -> readNullableIntRowMap(slot)?.let(::NullableIntRowMapValue)
+            property.default is IntKeyIntRowMapValue -> readIntKeyIntRowMap(slot)?.let(::IntKeyIntRowMapValue)
+            property.default is IntKeyNullableIntRowMapValue -> readIntKeyNullableIntRowMap(slot)?.let(::IntKeyNullableIntRowMapValue)
             property.default is StringRowMapValue -> readStringRowMap(slot)?.let(::StringRowMapValue)
             property.default is NullableStringRowMapValue -> readNullableStringRowMap(slot)?.let(::NullableStringRowMapValue)
             property.default is IntKeyStringRowMapValue -> readIntKeyStringRowMap(slot)?.let(::IntKeyStringRowMapValue)

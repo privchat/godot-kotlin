@@ -159,6 +159,22 @@ class KotlinResourceLifecycle : Resource() {
     @Export var emptyIndexedNonnullFlagRowMap: Map<Long, List<ImageFormatLoader.LoaderFlags>> = mapOf()
     @Export var emptyNamedErrorRows: Map<String, List<GodotError?>> = mapOf()
     @Export var emptyIndexedFlagRows: Map<Long, List<ImageFormatLoader.LoaderFlags?>> = mapOf()
+    @Export(valueRowsInspector = true) var editableNamedInt32Rows: Map<String, List<Int>> =
+        mapOf("row" to listOf(-2147483648, 2147483647), "" to listOf())
+    @Export(valueRowsInspector = true) var editableNamedNullableInt32Rows: Map<String, List<Int?>> =
+        mapOf("row" to listOf(-2147483648, null, 2147483647), "" to listOf())
+    @Export(valueRowsInspector = true) var editableIndexedInt32Rows: Map<Long, List<Int>> =
+        mapOf(9007199254740993L to listOf(-2147483648, 2147483647), 0L to listOf())
+    @Export(valueRowsInspector = true) var editableIndexedNullableInt32Rows: Map<Long, List<Int?>> =
+        mapOf(9007199254740993L to listOf(-2147483648, null, 2147483647), 0L to listOf())
+    @Export(valueRowsInspector = true) var editableEnumInt32Rows: Map<GodotError, List<Int>> =
+        mapOf(GodotError.ERR_BUSY to listOf(-2147483648, 2147483647), GodotError.OK to listOf())
+    @Export(valueRowsInspector = true) var editableEnumNullableInt32Rows: Map<GodotError, List<Int?>> =
+        mapOf(GodotError.ERR_BUSY to listOf(-2147483648, null, 2147483647), GodotError.OK to listOf())
+    @Export(valueRowsInspector = true) var editableFlagsInt32Rows: Map<ImageFormatLoader.LoaderFlags, List<Int>> =
+        mapOf(ImageFormatLoader.LoaderFlags.CONVERT_COLORS to listOf(-2147483648, 2147483647), ImageFormatLoader.LoaderFlags.FORCE_LINEAR to listOf())
+    @Export(valueRowsInspector = true) var editableFlagsNullableInt32Rows: Map<ImageFormatLoader.LoaderFlags, List<Int?>> =
+        mapOf(ImageFormatLoader.LoaderFlags.CONVERT_COLORS to listOf(-2147483648, null, 2147483647), ImageFormatLoader.LoaderFlags.FORCE_LINEAR to listOf())
     @Export(valueRowsInspector = true) var editableNamedStringRowMap: Map<String, List<String>> =
         mapOf("行🎮" to listOf("é", "☃"), "" to listOf())
     @Export(valueRowsInspector = true) var editableNamedNullableStringRowMap: Map<String, List<String?>> =
@@ -291,6 +307,30 @@ class KotlinResourceLifecycle : Resource() {
     fun kotlin_nullable_boolean_rows(rows: List<List<Boolean?>>): List<List<Boolean?>> = rows.asReversed()
 
     fun kotlin_oversized_nullable_boolean_rows(): List<List<Boolean?>> = List(257) { listOf(null) }
+
+    fun kotlin_named_int32_rows(rows: Map<String, List<Int>>): Map<String, List<Int>> =
+        rows.mapValues { (_, row) -> row.asReversed() }
+
+    fun kotlin_named_nullable_int32_rows(rows: Map<String, List<Int?>>): Map<String, List<Int?>> =
+        rows.mapValues { (_, row) -> row.asReversed() }
+
+    fun kotlin_indexed_int32_rows(rows: Map<Long, List<Int>>): Map<Long, List<Int>> =
+        rows.mapValues { (_, row) -> row.asReversed() }
+
+    fun kotlin_indexed_nullable_int32_rows(rows: Map<Long, List<Int?>>): Map<Long, List<Int?>> =
+        rows.mapValues { (_, row) -> row.asReversed() }
+
+    fun kotlin_enum_int32_rows(rows: Map<GodotError, List<Int>>): Map<GodotError, List<Int>> =
+        rows.mapValues { (_, row) -> row.asReversed() }
+
+    fun kotlin_enum_nullable_int32_rows(rows: Map<GodotError, List<Int?>>): Map<GodotError, List<Int?>> =
+        rows.mapValues { (_, row) -> row.asReversed() }
+
+    fun kotlin_flags_int32_rows(rows: Map<ImageFormatLoader.LoaderFlags, List<Int>>): Map<ImageFormatLoader.LoaderFlags, List<Int>> =
+        rows.mapValues { (_, row) -> row.asReversed() }
+
+    fun kotlin_flags_nullable_int32_rows(rows: Map<ImageFormatLoader.LoaderFlags, List<Int?>>): Map<ImageFormatLoader.LoaderFlags, List<Int?>> =
+        rows.mapValues { (_, row) -> row.asReversed() }
 
     fun kotlin_named_string_row_map(rows: Map<String, List<String>>): Map<String, List<String>> =
         rows.mapValues { (_, row) -> row.asReversed() }
