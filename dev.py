@@ -12241,6 +12241,9 @@ def main():
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "grouped-boolean", "--log", str(LOGS / "debugger-grouped-boolean-engine.log")],
                       "debugger-grouped-boolean", timeout=150).strip())
+        print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
+                       "--case", "local-updates", "--log", str(LOGS / "debugger-local-updates-engine.log")],
+                      "debugger-local-updates", timeout=150).strip())
         verify_owner_debug()
         verify_editor_headless_breakpoints()
         if not args.headless:

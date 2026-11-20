@@ -3080,6 +3080,34 @@ class BreakStore : GodotScript() {
         )
         return "$result:$continuationTrace"
     }
+
+    private fun continuationAssignmentRhs(tag: String, value: Long): Long {
+        continuationTrace += tag
+        return value
+    }
+
+    fun kotlin_authored_local_updates(): String {
+        continuationTrace = ""
+        var n = 10L
+        n +=
+            /* Read the previous value before evaluating this operand. */ continuationAssignmentRhs("a", 2L)
+        n =
+            /* Apply the plain assignment only after evaluating its RHS. */ continuationAssignmentRhs("b", n * 2L)
+        val sum = continuationAssignmentRhs("l", n) +
+            /* The left callback has already run. */ continuationAssignmentRhs("r", 5L)
+        var replacement = ContinuationAssignmentBox(3L) { continuationTrace += it }
+        replacement -=
+            /* A replacement-producing operator. */ continuationAssignmentRhs("m", 2L)
+        val mutable = ContinuationAssignmentBox(4L) { continuationTrace += it }
+        mutable +=
+            /* An in-place operator on a stable local. */ continuationAssignmentRhs("u", 1L)
+        val scaled = ContinuationAssignmentBox(continuationAssignmentRhs("s", 2L)) { continuationTrace += it } *
+            /* A custom binary operator after both operand effects. */ continuationAssignmentRhs("t", 3L)
+        val explicit = n.plus(
+            /* An explicit call is not an authored binary operator. */ continuationAssignmentRhs("e", 7L)
+        )
+        return "$n:$sum:${replacement.value}:${mutable.value}:${scaled.value}:$explicit:$continuationTrace"
+    }
 }
 
 private class ContinuationMembership(private val limit: Int, private val effect: () -> Unit) {
@@ -3216,5 +3244,22 @@ private class BreakProbeException(private val onFormat: () -> Unit) : IllegalArg
     override fun toString(): String {
         onFormat()
         return super.toString()
+    }
+}
+
+private class ContinuationAssignmentBox(var value: Long, private val effect: (String) -> Unit) {
+    operator fun minus(delta: Long): ContinuationAssignmentBox {
+        effect("M")
+        return ContinuationAssignmentBox(value - delta, effect)
+    }
+
+    operator fun plusAssign(delta: Long) {
+        effect("A")
+        value += delta
+    }
+
+    operator fun times(factor: Long): ContinuationAssignmentBox {
+        effect("T")
+        return ContinuationAssignmentBox(value * factor, effect)
     }
 }

@@ -182,7 +182,24 @@ def grouped_boolean(source):
     return fixture, expected
 
 
-CASES = {"authored-conditions": authored_conditions, "custom-range": custom_range, "grouped-boolean": grouped_boolean}
+def local_updates(source):
+    function = "kotlin_authored_local_updates"
+    body = method_lines(source, function)
+    anchors = [next(i for i, line in body if f'continuationAssignmentRhs("{tag}",' in line) for tag in "abrmute"]
+    fixture = {"anchors": anchors, "calls": [[function]], "results": ["24:29:1:5:6:31:ablrmMuAstTe"]}
+    traces = ["", "a", "abl", "ablr", "ablrmM", "ablrmMuAs"]
+    numbers = [10, 12, 24, 24, 24, 24]
+    expected = [([STORE, line, function], {"continuationTrace": trace, "n": number})
+                for line, trace, number in zip(anchors, traces, numbers)]
+    return fixture, expected
+
+
+CASES = {
+    "authored-conditions": authored_conditions,
+    "custom-range": custom_range,
+    "grouped-boolean": grouped_boolean,
+    "local-updates": local_updates,
+}
 
 
 def verify(root, engine, log, case):
