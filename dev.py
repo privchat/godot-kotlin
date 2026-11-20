@@ -9802,6 +9802,20 @@ def verify_editor_source_workflow():
     print("editor-constructor-reference: passed")
 
 
+ASTAR3D_WORKFLOW = ("ASTAR3D_WORKFLOW stock=true custom=true callbacks=true filtered=true refused=true "
+                   "partial=true restored=true detached=true reattached=true cleared=true")
+
+
+def verify_astar3d():
+    output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
+                      "--script", str(ROOT / "parity/astar3d/probe.gd")], "astar3d-pathfinding", timeout=60)
+    expected = [ASTAR3D_WORKFLOW, "ASTAR3D_RELEASE immediate=true", "ASTAR3D_RESULT failures=0"]
+    trace = [line for line in output.splitlines() if line.startswith("ASTAR3D_")]
+    if trace != expected or engine_diagnostic_lines(output):
+        raise RuntimeError("AStar3D pathfinding failed; see logs/development/astar3d-pathfinding.log")
+    print("AStar3D: authored costs, filtering, partial paths, detach and reattach passed")
+
+
 def verify_nested_int64_map_inspector():
     env = editor_environment()
     env["GODOT_KOTLIN_EDITOR_PROBE"] = "knestedint64inspector"
@@ -12012,6 +12026,7 @@ def main():
         verify_texture_volume()
         verify_gltf_node_export()
         verify_gltf_image_decoder()
+        verify_astar3d()
         verify_nested_int64_map()
         verify_nested_int64_map_inspector()
         verify_nested_int64_map_storage()
