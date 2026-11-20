@@ -1,6 +1,6 @@
 // Matrix 1.15 (P5-159) — a StyleBox written in Kotlin: Panel draws it (`_draw` with the panel's canvas item and rect),
 // PanelContainer sizes itself from it (`_get_minimum_size`), and the engine's own `StyleBox.test_mask` asks
-// `_test_mask`. (`_get_draw_rect` is left out: its caller `StyleBox::get_draw_rect` is not bound for scripts in 4.8.)
+// `_test_mask`. A bottom-position TabContainer also reaches `_get_draw_rect` while drawing its tabs.
 package test.project
 
 import godot.api.StyleBox
@@ -13,6 +13,18 @@ class KotlinStyleBox : StyleBox() {
     val rects = HashSet<String>()
     var canvasSeen = false
     var minimumAsks = 0L
+    private var drawRectCalls = 0L
+    private var positiveDrawRect = true
+
+    fun _get_draw_rect(rect: Rect2): Rect2 {
+        drawRectCalls++
+        positiveDrawRect = positiveDrawRect && rect.size.x > 0.0 && rect.size.y > 0.0
+        return Rect2(rect.position, Vector2(rect.size.x, rect.size.y + 7.0))
+    }
+
+    fun kotlin_draw_rect_calls(): Long = drawRectCalls
+    fun kotlin_draw_rect_valid(): Boolean = positiveDrawRect
+
 
     fun _draw(toCanvasItem: RID, rect: Rect2) {
         draws++
