@@ -7588,6 +7588,9 @@ func _kotlin_binary_references() -> void:
 			["plain_sibling_alias_target", "import p5233.external.PlainTargetAliasAnchor",
 				"val inspect = PlainTargetAliasAnchor()", "PlainTargetAliasAnchor",
 				["class PlainTargetAliasAnchor(val input: PlainSiblingInput? = null)"]],
+			["local_alias_with_sibling_witness", "import p5233.external.CrossPackageAliasAnchor",
+				"val inspect = CrossPackageAliasAnchor()", "CrossPackageAliasAnchor",
+				["class CrossPackageAliasAnchor(val input: CrossPackageInput? = null)"]],
 			["nested_sibling_alias_list", "import p5233.external.NestedTypesAliasAnchor",
 				"val inspect = NestedTypesAliasAnchor()", "NestedTypesAliasAnchor",
 				["constructor(items: List<PlainSiblingInput?> = emptyList()) { require(items.size >= 0) }"]],
@@ -7665,7 +7668,16 @@ func _kotlin_binary_alias_refusal() -> void:
 		var popup := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
 		if popup != null:
 			popup.hide()
-		if OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE_FOCUS") == "nested":
+		var focus := OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE_FOCUS")
+		if focus == "unproven":
+			editor.text = ("package test.project\nimport p5233.external.CrossPackageAliasAnchor\n"
+				+ "val inspect = CrossPackageAliasAnchor()\n")
+			var refused := await _p5295_lookup_refused(editor, base, "CrossPackageAliasAnchor", 2,
+				editor.get_line(2).find("CrossPackageAliasAnchor") + 1)
+			_check(control and refused, "accepted a source coordinate without a known alias type witness")
+			print("KOTLIN_BINARY_UNPROVEN_ALIAS_REFUSAL case=", OS.get_environment("GODOT_KOTLIN_ALIAS_PROOF_CASE"),
+				" control=", control, " refused=", refused)
+		elif focus == "nested":
 			var nested_refused: Array[bool] = []
 			for call in ["NestedTypesAliasAnchor()", "NestedTypesAliasAnchor { it.size }"]:
 				editor.text = ("package test.project\nimport p5233.external.NestedTypesAliasAnchor\n"

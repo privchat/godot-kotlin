@@ -706,7 +706,11 @@ def resolve_sibling_anchor(target, package, local, siblings, unproven_packages):
     return None
 
 
-def constructor_anchor_imports(source, type_names, read_siblings):
+class UnprovenAnchorAlias(Exception):
+    """A source declaration names an alias without a verifiable type witness."""
+
+
+def constructor_anchor_imports(source, type_names, read_siblings, require_alias_proof):
     imports = defaultdict(set)
     # File-local names may be shadowed anywhere in the source. Only make a proof
     # when the entire file fits the scanner and a top-level alias is unambiguous.
@@ -796,10 +800,16 @@ def constructor_anchor_imports(source, type_names, read_siblings):
         if target is not None:
             imports[name].add(target)
             imports[f"{package}.{name}"].add(target)
+    if require_alias_proof:
+        alias_names = aliases.keys() | {f"{package}.{name}" for name in aliases}
+        if any(len(imports[name]) != 1 for name in type_names & alias_names):
+            # An unchanged coordinate cannot prove a formal parameter type when
+            # its known alias chain is unsupported, ambiguous or out of budget.
+            raise UnprovenAnchorAlias
     return imports
 
 
-def constructor_anchor_types(declaration, source, read_siblings):
+def constructor_anchor_types(declaration, source, read_siblings, *, require_alias_proof=False):
     start = re.match(r"(?:constructor\s*)?\(", declaration)
     if start is None:
         return None
@@ -851,7 +861,7 @@ def constructor_anchor_types(declaration, source, read_siblings):
             return None
         parameters.append((parameter, match.end()))
 
-    imports = constructor_anchor_imports(source, type_names, read_siblings)
+    imports = constructor_anchor_imports(source, type_names, read_siblings, require_alias_proof)
 
     def resolve_name(name):
         if name not in imports:
@@ -978,8 +988,9 @@ def binary_source(compiler, pin, record, attachments, property_read=False):
             return sibling_anchor_declarations(archive, entry, prefix)
 
         try:
-            anchor_types = constructor_anchor_types(parameter_declaration, source_text, read_siblings)
-        except (OSError, RuntimeError, EOFError, UnicodeError, zipfile.BadZipFile, zlib.error):
+            anchor_types = constructor_anchor_types(parameter_declaration, source_text, read_siblings,
+                                                    require_alias_proof=identifier != "stdlib")
+        except (UnprovenAnchorAlias, OSError, RuntimeError, EOFError, UnicodeError, zipfile.BadZipFile, zlib.error):
             return ""
         expected_types = [] if parameter_types == "0" else parameter_types.split(";")
         if anchor_types is not None and (

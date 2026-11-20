@@ -412,6 +412,28 @@ def wrong_bare_sibling_alias_attachment(scratch, manifest):
     return result
 
 
+def unproven_alias_attachments(scratch, manifest):
+    pair = json.loads(manifest.read_text())["libraries"][0]
+    cases = {
+        "file-budget": {f"Filler{index}.kt": f"package filler\nclass Filler{index}\n"
+                        for index in range(65)},
+        "byte-budget": {"Filler.kt": "package filler\n// " + "x" * (512 * 1024) + "\n"},
+        "ambiguous-terminal": {"Duplicate.kt": "package p5233.sibling\nclass CrossPackageAlpha\n"},
+    }
+    for case, extras in cases.items():
+        archive = scratch / f"unproven-alias-{case}.zip"
+        with zipfile.ZipFile(pair["sources"]) as original, zipfile.ZipFile(archive, "w") as changed:
+            for member in original.infolist():
+                changed.writestr(member.filename, original.read(member))
+            for name, source in extras.items():
+                changed.writestr("attached/additional/" + name, source)
+        result = scratch / f"unproven-alias-{case}.json"
+        result.write_text(json.dumps({"version": 1, "libraries": [pair | {
+            "sources": str(archive), "sources_sha256": hashlib.sha256(archive.read_bytes()).hexdigest(),
+        }]}))
+        yield case, result
+
+
 def gradle_dependencies(scratch, project, env):
     compiler, tool_env = compiler_toolchain(env)
     repository = scratch / "maven"
@@ -817,6 +839,13 @@ val String.p5244ExternalLength get() = length
                 prepare_analysis_project(nested_project)
                 nested_env = dict(mismatch_env, GODOT_KOTLIN_EDITOR_PROBE_FOCUS="nested")
                 sessions.append((engine, nested_project, nested_env, "KOTLIN_BINARY_ALIAS_REFUSAL_RESULT"))
+                for case, unproven_manifest in unproven_alias_attachments(scratch, manifest):
+                    unproven_project = scratch / ("unproven-alias-" + case)
+                    prepare_analysis_project(unproven_project)
+                    unproven_env = dict(mismatch_env, GODOT_KOTLIN_EDITOR_PROBE_FOCUS="unproven",
+                                        GODOT_KOTLIN_ALIAS_PROOF_CASE=case,
+                                        GODOT_KOTLIN_COMPLETION_LIBRARY_ATTACHMENTS=str(unproven_manifest))
+                    sessions.append((engine, unproven_project, unproven_env, "KOTLIN_BINARY_ALIAS_REFUSAL_RESULT"))
             if mode == "kcompilercompletion" and not focus:
                 # These two groups edit different buffers. Separate projects and portable editors
                 # keep their build fixtures, editor state and diagnostics independent.
