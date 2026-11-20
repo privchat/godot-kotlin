@@ -1,0 +1,109 @@
+{
+  "source_commit": "18c97986b1c42549b413260d3f71d3e4df7d7db9",
+  "engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "ci_exit": 0,
+  "csharp_shared_probes": 35,
+  "shared_export_pck_sha256": "4e2eaf381bf8a994f7dbda65bd35adfb2532f239dc2bff2bb7ae919152764fa5",
+  "focused_exit_codes": {
+    "klib-constructors/constructors.exit": 0,
+    "klib-constructors/good.exit": 0,
+    "klib-constructors/fallback.exit": 0,
+    "klib-constructors/wrong.exit": 0,
+    "alias/constructors.exit": 0,
+    "alias/qualified-model-check.exit": 0,
+    "embedded-update/acceptance.exit": 0,
+    "embedded-update/build.exit": 0,
+    "embedded-submodule/accepted.exit": 0,
+    "embedded-submodule/build.exit": 0,
+    "combined-project-codeedit/sixth-precheck-source.exit": 0,
+    "mesh-channels/mesh-channels-accept.exit": 0,
+    "mesh-channels/mesh-channels-build.exit": 0,
+    "mesh-channels/csharp.exit": 0,
+    "constructor-references/default.exit": 0,
+    "parameter-hover/final.exit": 0,
+    "dependency/dep-rename-focus.exit": 0,
+    "dependency/dep-rename-build.exit": 0,
+    "dependency/run.exit": 0,
+    "imported-alias/constructors.exit": 0,
+    "imported-alias/good.exit": 0,
+    "imported-alias/qualified-good.exit": 0,
+    "imported-alias/wrong.exit": 0,
+    "imported-alias/model-scope.exit": 0,
+    "imported-alias/qualified-wrong.exit": 0,
+    "gltf-supported/run.exit": 0,
+    "prealigned-submodule/accepted.exit": 0,
+    "prealigned-submodule/build.exit": 0,
+    "vcs/accepted.exit": 0,
+    "vcs/build.exit": 0,
+    "canonical-fixtures/ordered.exit": 0,
+    "canonical-fixtures/fetch-canonical-green.exit": 0,
+    "canonical-fixtures/embedded.exit": 0,
+    "material/run.exit": 0,
+    "material/material-properties-build.exit": 0
+  },
+  "witnesses": {
+    "alias/final-constructors.log": [
+      "cross_package_typealias=true",
+      "CONSTRUCTOR_MATRIX_NEXT ok=true"
+    ],
+    "combined-project-codeedit/editor-source-workflow.log": [
+      "KOTLIN_REFERENCE_COMPLETION expected_type=true bound_receiver=true unbound_receiver=true property_type=true",
+      "KOTLIN_SOURCE_WORKFLOW_RESULT failures=0"
+    ],
+    "combined-project-codeedit/editor-constructor-reference.log": [
+      "primary=true overloaded_secondary=true typed_completion=true hover=true hover_cleared=true ambiguous_refused=true",
+      "KOTLIN_CONSTRUCTOR_REFERENCE_RESULT failures=0"
+    ],
+    "canonical-fixtures/fetch-alias-red.log": [
+      "VCS_SUBMODULE_UPDATE refused=true checkout=false repeated=false"
+    ],
+    "canonical-fixtures/fetch-canonical-green.log": [
+      "VCS_SUBMODULE_UPDATE refused=true checkout=true repeated=true"
+    ],
+    "parameter-hover/final.log": [
+      "KOTLIN_PARAMETER_LOOKUP value=true shadow=true lambda=true context=true initializer=true hover=true hover_cleared=true unsaved=true implicit_refused=true",
+      "KOTLIN_PARAMETER_LOOKUP_RESULT failures=0"
+    ],
+    "vcs/accepted.log": [
+      "VCS_LINE_ENDINGS_FOCUSED_RESULT cases=24 passed=true"
+    ],
+    "mesh-channels/mesh-channels-kotlin.log": [
+      "PRIMITIVE_MESH_CHANNELS invalid_tangents_refused=true recovered=true",
+      "MATH_META_RESULT failures=0"
+    ],
+    "mesh-channels/mesh-channels-accept.log": [
+      "Official Kotlin/C# matched 16 MATH_META output rows with expanded mesh channels."
+    ],
+    "embedded-update/accepted.log": [
+      "VCS_EMBEDDED_UPDATE_FOCUSED_RESULT cases=51 passed=true"
+    ],
+    "embedded-submodule/accepted-final.log": [
+      "VCS_EMBEDDED_GITLINK_FOCUSED_RESULT cases=38 passed=true"
+    ],
+    "klib-constructors/constructors.log": [
+      "reference_secondary=true",
+      "reference_primary=true",
+      "CONSTRUCTOR_MATRIX_NEXT ok=true"
+    ],
+    "klib-constructors/good.log": [
+      "case=attached_secondary_reference preview=true exact=true"
+    ],
+    "klib-constructors/wrong.log": [
+      "case=attached_secondary_reference preview=false exact=false"
+    ],
+    "prealigned-submodule/accepted.log": [
+      "VCS_PREALIGNED_GITLINK_FOCUSED_RESULT cases=31 passed=true"
+    ],
+    "constructor-references/default.log": [
+      "KOTLIN_CONSTRUCTOR_REFERENCE primary=true overloaded_secondary=true typed_completion=true hover=true hover_cleared=true ambiguous_refused=true",
+      "KOTLIN_SOURCE_WORKFLOW_RESULT failures=0"
+    ],
+    "dependency/csharp-reference-dependencyrename-kotlin.log": [
+      "CSHARP_DEPENDENCYRENAME first=true second=true unregistered=true released=true"
+    ],
+    "dependency/csharp-reference-dependencyrename-csharp.log": [
+      "CSHARP_DEPENDENCYRENAME first=true second=true unregistered=true released=true"
+    ]
+  }
+}

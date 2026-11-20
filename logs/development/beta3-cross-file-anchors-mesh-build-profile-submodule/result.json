@@ -1,0 +1,116 @@
+{
+  "source_commit": "18c97986b1c42549b413260d3f71d3e4df7d7db9",
+  "engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "ci_exit": 0,
+  "csharp_shared_probes": 35,
+  "shared_export_pck_sha256": "4e2eaf381bf8a994f7dbda65bd35adfb2532f239dc2bff2bb7ae919152764fa5",
+  "focused_exit_codes": {
+    "mesh/primitive-mesh-generator.exit": 0,
+    "mesh/primitive-mesh-kotlin-focus.exit": 0,
+    "mesh/primitive-mesh-build.exit": 0,
+    "mesh/official-csharp.exit": 0,
+    "mesh/fifth-mesh-final.exit": 0,
+    "mesh/primitive-mesh-invalid.exit": 0,
+    "placeholder-repair/repair-editor-focus.exit": 0,
+    "debugger-reference/reference-choice-green-contract.exit": 0,
+    "debugger-reference/reference-choice-green-build.exit": 0,
+    "reference-completion/default.exit": 0,
+    "guard-flow/guard-flow-focused.exit": 0,
+    "generated-boolean-rows/generated-bool-accept.exit": 0,
+    "generated-boolean-rows/generated-bool-build.exit": 0,
+    "generated-boolean-rows/generated-bool-generator.exit": 0,
+    "texture-volume/run.exit": 0,
+    "checkout-switch/accepted.exit": 0,
+    "checkout-switch/build.exit": 0,
+    "profile/run.exit": 0,
+    "profile/fifth-profile-final.exit": 0,
+    "vcs/accepted.exit": 0,
+    "vcs/build-final.exit": 0,
+    "debugger/debug-choice-fixed-build.exit": 0,
+    "debugger/debug-choice-fixed-final.exit": 0,
+    "debugger/debug-choice-fixed-step.exit": 0,
+    "resource-picker/resource-picker-build.exit": 0,
+    "resource-picker/run.exit": 0,
+    "full-source-repair/fifth-integration-csharp.exit": 0,
+    "full-source-repair/full-editor.exit": 0,
+    "aliases/matrix-final.exit": 0,
+    "aliases/archive-matrix.exit": 0,
+    "overlap/accepted.exit": 0,
+    "overlap/build.exit": 0,
+    "callable-reference/default.exit": 0,
+    "registry-repair/repair-fixtures-build.exit": 0,
+    "registry-repair/repair-fixtures-focus.exit": 0
+  },
+  "witnesses": {
+    "full-source-repair/before-workflow.log": [
+      "KOTLIN_REFERENCE_COMPLETION expected_type=false bound_receiver=false unbound_receiver=false property_type=false"
+    ],
+    "full-source-repair/full-editor.log": [
+      "KOTLIN_REFERENCE_COMPLETION expected_type=true bound_receiver=true unbound_receiver=true property_type=true",
+      "KOTLIN_SOURCE_WORKFLOW_RESULT failures=0"
+    ],
+    "full-source-repair/fifth-integration-csharp.log": [
+      "CSHARP_REFERENCE passed"
+    ],
+    "placeholder-repair/initial-editor-placeholder.log": [
+      "EDITOR_PLACEHOLDER_FAIL: editor ran Kotlin game code"
+    ],
+    "placeholder-repair/editor-placeholder.log": [
+      "EDITOR_PLACEHOLDER_RESULT failures=0"
+    ],
+    "placeholder-repair/editor-generated-boolean-rows.log": [
+      "EDITOR_GENERATED_BOOLEAN_ROWS_RESULT failures=0"
+    ],
+    "registry-repair/initial-regression-1l.log": [
+      "Nonexistent function 'kotlin_state (via call)'"
+    ],
+    "registry-repair/repair-fixtures-regression-1l.log": [
+      "PHASE1L_RESULT failures=0",
+      "kotlin_resource_picker_probe.kt"
+    ],
+    "mesh/fifth-mesh-final.log": [
+      "MATH_META_PRIMITIVE_MESH initial=true updated=true slots=true detached=true",
+      "MATH_META_RESULT failures=0"
+    ],
+    "mesh/primitive-mesh-invalid.log": [
+      "MESH_INDEX refused=true recovered=true first=1 second=2"
+    ],
+    "mesh/primitive-mesh-kotlin-focus.log": [
+      "Official Kotlin/C# matched 16 MATH_META output rows."
+    ],
+    "profile/editor-build-profile.log": [
+      "classes=[\"Curve\", \"Gradient\"] dependencies=[\"res://profile_dependency.tres\"] released=true"
+    ],
+    "aliases/matrix-final.log": [
+      "cross_file_typealias=true",
+      "CONSTRUCTOR_MATRIX_NEXT ok=true"
+    ],
+    "vcs/accepted.log": [
+      "SUBMODULE_FOCUSED_RESULT cases=31 passed=true"
+    ],
+    "callable-reference/default.log": [
+      "KOTLIN_CALLABLE_REFERENCE selected=true bound=true unbound=true extension=true hover=true hover_cleared=true ambiguity_refused=true",
+      "KOTLIN_SOURCE_WORKFLOW_RESULT failures=0"
+    ],
+    "overlap/accepted.log": [
+      "VCS_OVERLAP_FOCUSED_RESULT cases=60 passed=true"
+    ],
+    "reference-completion/default.log": [
+      "KOTLIN_REFERENCE_COMPLETION expected_type=true bound_receiver=true unbound_receiver=true property_type=true"
+    ],
+    "checkout-switch/accepted.log": [
+      "VCS_CHECKOUT_FOCUSED_RESULT cases=19 passed=true"
+    ],
+    "resource-picker/csharp-reference-resourcepicker-kotlin.log": [
+      "CSHARP_RESOURCEPICKER_RESULT failures=0"
+    ],
+    "generated-boolean-rows/generated-bool-editor.log": [
+      "EDITOR_GENERATED_BOOLEAN_ROWS inspected=true exact=true refused=true detached=true undo=true redo=true cleared=true persisted=true cleaned=true",
+      "GENERATED_BOOL_FOCUS failures=0"
+    ],
+    "generated-boolean-rows/generated-bool-generator.log": [
+      "generated-boolean-row-map-wrong-key refused without modifying deployed artifacts"
+    ]
+  }
+}

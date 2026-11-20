@@ -31,6 +31,18 @@
 
 ## 近期交付批次
 
+### 官方 beta3 Kotlin 引用、GLB 与整型容器
+
+真实 CodeEdit、远程调试、GLB 往返、嵌套整数方法和 Git 缓存恢复已验收。 [专项与整批证据](../logs/development/beta3-klib-references-glb-int64-git-cache/README.md)
+
+### 官方 beta3 跨包别名、内联局部值和文件操作
+
+验收了项目和可信 KLIB 构造器引用、已求值短路条件保护下的局部值、同步内联回调委托、原生 Git 换行及旧式子模块、glTF 必需扩展、网格通道和资源依赖重写。 [专项与发布验收](../logs/development/beta3-qualified-package-alias-inline-file-renames/README.md)
+
+### 官方 beta3 跨文件构造器、续行调试、网格与构建配置
+
+验收了限定跨文件构造器别名和可调用引用、布尔主体和安全整数运算的续行调试、网格与体纹理、项目类和构建依赖检测、子模块精确更新与分支切换、资源选择器菜单及组合目录冲突。[专项、C# 对照和完整回归](../logs/development/beta3-cross-file-anchors-mesh-build-profile-submodule/README.md)
+
 ### 官方 beta3 的枚举键行字典与本地子模块快进
 
 验收了生成枚举和位标志键的行容器、C# 共享方法输出，以及受管子模块的本地快进与安全拒绝。[专项与完整回归](../logs/development/beta3-enum-key-rows-submodule-forward/README.md)

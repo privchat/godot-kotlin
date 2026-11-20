@@ -106,6 +106,12 @@ Gradle KLIB 附件超限时，锁定 Kotlin/Native 宿主保留可用补全并�
 
 枚举键行字典通过 Kotlin 与官方 C# 共享方法对照。受管子模块的本地快进及拒绝边界通过原生插件验收。[详细验收](../logs/development/beta3-enum-key-rows-submodule-forward/README.md)
 
+PrimitiveMesh 类型化三角形、体纹理和 Build Profile 检测已有官方 C# 对照。K2 跳转、续行断点、授权子模块更新和目录冲突已通过对应 beta3 工作流。[验收记录](../logs/development/beta3-cross-file-anchors-mesh-build-profile-submodule/README.md)
+
+官方 Kotlin 与 C# 通过真实资源改名和依赖产物对照。导航、续行和 Git 换行新增无头证据。 [验收记录](../logs/development/beta3-qualified-package-alias-inline-file-renames/README.md)
+
+官方 beta3 新增受证 KLIB 引用、真实远程断点、GLB 写回和精确嵌套 Int64 方法对照。 [专项结果](../logs/development/beta3-klib-references-glb-int64-git-cache/README.md)
+
 - 目标引擎：Godot 4.8-beta3（固定，官方编辑器 `tools/Godot.app`，引擎提交 `c51ff06e8`，引擎源码 `../godot`）。
 - 参考基线：Godot .NET (C#) 语言集成。C# 是参考，不是上限：本项目可以要求更高，也不把 C# 的限制自动当作豁免。
 - 范围：Godot 的引擎语言集成与开发/发布工作流，**不是**移植 .NET 生态（NuGet、LINQ、ASP.NET 不在矩阵内）。

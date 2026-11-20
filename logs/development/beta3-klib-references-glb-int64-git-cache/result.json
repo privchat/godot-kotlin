@@ -1,0 +1,44 @@
+{
+  "tested_commit": "18c97986b1c42549b413260d3f71d3e4df7d7db9",
+  "engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+  "tools_lock_sha256": "950ef923f1484667f72e773aea75202e7ad904b3537e96512ae928cfbee736f4",
+  "steps": 10,
+  "shared_reference_probes": 35,
+  "unified_pck_sha256": "4e2eaf381bf8a994f7dbda65bd35adfb2532f239dc2bff2bb7ae919152764fa5",
+  "gltf_payloads": [
+    "GLTF_NODE_EXPORT_DATA sha256=790dc0e184846c84d63556c901ed2d15b548129762eb2bc456ae0498cfebba58",
+    "GLTF_NODE_EXPORT_DATA sha256=67c1b2973b9138aefd16ed48f40bc9029bc715206af9737b7c59ea7977dab7ac",
+    "GLTF_NODE_EXPORT_DATA sha256=790dc0e184846c84d63556c901ed2d15b548129762eb2bc456ae0498cfebba58",
+    "GLTF_NODE_EXPORT_DATA sha256=67c1b2973b9138aefd16ed48f40bc9029bc715206af9737b7c59ea7977dab7ac"
+  ],
+  "nested_dictionary": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.3,
+      "trace": [
+        "NESTED_INT64_MAP exact=true typed=false detached=true refused=true return_refused=true recovered=true released=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-nested-int64-map-csharp.log"
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 0.2,
+      "trace": [
+        "NESTED_INT64_MAP exact=true typed=true detached=true refused=true return_refused=true recovered=true released=true"
+      ],
+      "diagnostics": [
+        "ERROR: Error calling method from 'callv': 'Node2D(container_meta_store.kt)::kotlin_exact_groups': Cannot convert argument 1 from Dictionary to Dictionary.",
+        "ERROR: Error calling method from 'callv': 'Node2D(container_meta_store.kt)::kotlin_exact_groups': Cannot convert argument 1 from Dictionary to Dictionary.",
+        "ERROR: Error calling method from 'callv': 'Node2D(container_meta_store.kt)::kotlin_exact_groups': Cannot convert argument 1 from Dictionary to Dictionary.",
+        "ERROR: Error calling method from 'callv': 'Node2D(container_meta_store.kt)::kotlin_exact_groups': Cannot convert argument 1 from Dictionary to Dictionary.",
+        "ERROR: Error calling method from 'callv': 'Node2D(container_meta_store.kt)::kotlin_exact_groups': Cannot convert argument 1 from Dictionary to Dictionary."
+      ],
+      "log": "csharp-reference-nested-int64-map-kotlin.log"
+    },
+    "passed": true
+  },
+  "cached_submodule_probe_cases": 39,
+  "structural_merge_probe_cases": 51,
+  "expanded_editor_and_git": true
+}
