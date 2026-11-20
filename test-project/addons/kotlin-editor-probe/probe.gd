@@ -42,6 +42,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_bare_expression_completion")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kindexedcompletionrefresh":
 		call_deferred("_kotlin_indexed_completion_refresh")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kindexedcompletionscope":
+		call_deferred("_kotlin_indexed_completion_scope")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "ktypeannotationlookup":
 		call_deferred("_kotlin_type_annotation_lookup")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kparameterlookup":
@@ -7942,6 +7944,98 @@ fun inspect(): String = shared
 		_check(scripts.close_file(active_path) == OK, "failed to close indexed completion refresh tab")
 		await _frames(3)
 	print("KOTLIN_INDEXED_COMPLETION_REFRESH_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+func _kotlin_completion_has_job() -> bool:
+	var jobs := DirAccess.open("user://")
+	if jobs == null:
+		return false
+	jobs.include_hidden = true
+	var prefix := ".kotlin-completion-%s-" % OS.get_process_id()
+	for directory in jobs.get_directories():
+		if directory.begins_with(prefix):
+			return true
+	return false
+
+func _kotlin_completion_names(editor: CodeEdit) -> Array[String]:
+	var names: Array[String] = []
+	for option in editor.get_code_completion_options():
+		names.append(str(option.get("insert_text", "")))
+	return names
+
+func _kotlin_indexed_completion_scope() -> void:
+	EditorInterface.get_editor_settings().set_setting("text_editor/appearance/minimap/show_minimap", false)
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var scripts := EditorInterface.get_script_editor()
+	var active_path := "res://scripts/debug_store.kt"
+	var active_disk := FileAccess.get_file_as_string(active_path)
+	EditorInterface.edit_script(load(active_path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "indexed completion scope needs headless CodeEdit")
+	if editor != null:
+		var original := editor.text
+		var indexed_path := "res://scripts/BareSecondChoice.kt"
+		var indexed_source := FileAccess.get_file_as_string(indexed_path)
+		var unchanged_path := "res://scripts/BareImportedValues.kt"
+		var unchanged_source := FileAccess.get_file_as_string(unchanged_path)
+		for scenario: Array in [
+			["empty", "Boolean", [], "true", ["sharedSecond"]],
+			["unchanged_candidate", "String", ["sharedText"], "\"new\"", ["sharedSecond", "sharedText"]],
+		]:
+			var source := """package test.project
+import sdk.editor.values.importedChoice as sharedText
+import sdk.editor.values.secondChoice as sharedSecond
+fun inspect(): %s = shared
+""" % scenario[1]
+			editor.cancel_code_completion()
+			editor.text = source
+			editor.set_caret_line(3)
+			editor.set_caret_column(editor.get_line(3).length())
+			var column := editor.get_caret_column()
+			editor.request_code_completion(true)
+			var initial_scheduled := _kotlin_completion_has_job()
+			var initial_finished := await _until_ms(func(): return not _kotlin_completion_has_job(), 18000)
+			var initial := initial_scheduled and initial_finished and _kotlin_completion_names(editor) == scenario[2]
+			var revised := indexed_source.replace("Int = 5", "%s = %s" % [scenario[1], scenario[3]])
+			var file := FileAccess.open(indexed_path, FileAccess.WRITE)
+			_check(file != null and revised != indexed_source, "could not revise the indexed completion scope")
+			if file == null:
+				break
+			file.store_string(revised)
+			file.close()
+			editor.cancel_code_completion()
+			editor.request_code_completion(true)
+			var scheduled := _kotlin_completion_has_job()
+			var delivered := false
+			if scheduled:
+				delivered = await _until_ms(func():
+					return not _kotlin_completion_has_job() and _kotlin_completion_names(editor) == scenario[4]
+				, 18000)
+			await _frames(3)
+			var no_repeat := not _kotlin_completion_has_job()
+			var unchanged := (editor.text == source and editor.get_caret_line() == 3 and editor.get_caret_column() == column
+				and FileAccess.get_file_as_string(active_path) == active_disk
+				and FileAccess.get_file_as_string(unchanged_path) == unchanged_source)
+			file = FileAccess.open(indexed_path, FileAccess.WRITE)
+			var restored := file != null
+			if restored:
+				file.store_string(indexed_source)
+				file.close()
+				restored = FileAccess.get_file_as_string(indexed_path) == indexed_source
+			_check(initial and scheduled and delivered and no_repeat and unchanged and restored,
+				"cached completion ignored a source that newly contributes a candidate")
+			print("KOTLIN_INDEXED_COMPLETION_SCOPE case=", scenario[0], " initial=", initial,
+				" scheduled=", scheduled, " delivered=", delivered, " no_repeat=", no_repeat,
+				" buffers_unchanged=", unchanged, " fixture_restored=", restored)
+		editor.cancel_code_completion()
+		editor.text = original
+		editor.tag_saved_version()
+		_check(scripts.close_file(active_path) == OK, "could not close the indexed completion scope tab")
+		await _frames(3)
+	print("KOTLIN_INDEXED_COMPLETION_SCOPE_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 func _kotlin_type_annotation_lookup() -> void:

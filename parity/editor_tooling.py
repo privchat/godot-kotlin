@@ -638,6 +638,13 @@ enum class ImportedStatus { READY }
 """)
 
 
+def prepare_indexed_completion_scope(project):
+    prepare_bare_expression_imports(project)
+    (project / "scripts/BareSecondChoice.kt").write_text("""package sdk.editor.values
+val secondChoice: Int = 5
+""")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--mixed-errors-engine", type=Path, help="editor built with the mixed Errors and native highlighter patches")
@@ -852,6 +859,11 @@ val String.p5244ExternalLength get() = length
                 prepare_bare_expression_imports(refresh_project)
                 refresh_env = dict(env, GODOT_KOTLIN_EDITOR_PROBE="kindexedcompletionrefresh")
                 sessions.append((engine, refresh_project, refresh_env, "KOTLIN_INDEXED_COMPLETION_REFRESH_RESULT"))
+                scope_project = scratch / "indexed-completion-scope"
+                prepare_analysis_project(scope_project)
+                prepare_indexed_completion_scope(scope_project)
+                scope_env = dict(env, GODOT_KOTLIN_EDITOR_PROBE="kindexedcompletionscope")
+                sessions.append((engine, scope_project, scope_env, "KOTLIN_INDEXED_COMPLETION_SCOPE_RESULT"))
             if mode == "kcompilercompletion" and not focus:
                 # These two groups edit different buffers. Separate projects and portable editors
                 # keep their build fixtures, editor state and diagnostics independent.

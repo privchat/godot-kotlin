@@ -89,10 +89,12 @@ internal object CompilerCompletion {
         val prefix: String,
         val hover: Boolean,
     ) {
+        val isExactCompletion: Boolean
+            get() = lookup == null && (CALLABLE_REFERENCE_COMPLETION_MARKER in source || BARE_EXPRESSION_COMPLETION_MARKER in source)
+
         fun covers(other: Request): Boolean =
             copy(prefix = other.prefix) == other && other.prefix.startsWith(prefix) &&
-                (prefix == other.prefix ||
-                    (CALLABLE_REFERENCE_COMPLETION_MARKER !in source && BARE_EXPRESSION_COMPLETION_MARKER !in source))
+                (prefix == other.prefix || !isExactCompletion)
     }
     private data class Verification(val receiver: CompilerReceiver, val digest: String)
     private data class Job(
@@ -141,10 +143,13 @@ internal object CompilerCompletion {
             if (target.compilerLookup == null) target.prefix else "", hover)
         result?.takeIf { it.request.covers(request) && Time.getTicksMsec() - it.indexedAt < 5_000 }
             ?.let { cached ->
-                // Indexed jumps can reuse an accepted result only during the immediate signal replay.
-                // For completion, another file may change without modifying the active editor request.
+                // A verified jump can only be replayed by the coordinator.
+                // Exact completions depend on the whole scope, including files that yielded no member.
+                // Only the delivery callback may use that answer without asking the host for a new scope.
                 val receiver = cached.receiver
-                if ((receiver?.requiresVerification != true || replaying == request) &&
+                val replay = replaying == request
+                if ((receiver?.requiresVerification != true || replay) &&
+                    (!request.isExactCompletion || replay) &&
                     (request.lookup != null || receiver?.indexedMembersAreCurrent() != false)
                 ) {
                     val member = cached.receiver?.members?.singleOrNull()
@@ -492,7 +497,12 @@ internal object CompilerCompletion {
                 }
             }
         } else if (completionTarget(editor.getTextForCodeCompletion())?.compilerSource == job.request.source) {
-            editor.requestCodeCompletion(true)
+            replaying = job.request
+            try {
+                editor.requestCodeCompletion(true)
+            } finally {
+                replaying = null
+            }
         }
     }
 
