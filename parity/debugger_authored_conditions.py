@@ -1,4 +1,4 @@
-"""Verify native Kotlin branch-condition breakpoints through Godot's remote debugger."""
+"""Verify native Kotlin continuation breakpoints through Godot's remote debugger."""
 
 import argparse
 import json
@@ -12,8 +12,6 @@ PROJECT = "config_version=5\n[debug]\nfile_logging/enable_file_logging=false\n"
 STORE = "res://scripts/break_store.kt"
 EXT = "addons/godot-kotlin/godot_kotlin.gdextension"
 BINDING = "addons/godot-kotlin/bin/debug/libgodot_kotlin_binding.dylib"
-FUNCTION = "kotlin_multiline_boolean_calls"
-VALUES = ["1:2:ia", "0:4:iab", "0:8:iab"]
 GAME = """extends SceneTree
 
 const STORE := "res://scripts/break_store.kt"
@@ -22,7 +20,8 @@ func _initialize() -> void:
     run_probe.call_deferred()
 
 func run_probe() -> void:
-    var anchors: Array = JSON.parse_string(FileAccess.get_file_as_string("res://anchors.json"))
+    var fixture: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://fixture.json"))
+    var anchors: Array = fixture.anchors
     EngineDebugger.send_message("authored_conditions_probe:ready", [])
     var deadline := Time.get_ticks_msec() + 10000
     while Time.get_ticks_msec() < deadline:
@@ -34,15 +33,16 @@ func run_probe() -> void:
         quit(1)
         return
     var store = load(STORE).new()
-    var values := [store.call("kotlin_multiline_boolean_calls", true, true),
-        store.call("kotlin_multiline_boolean_calls", false, true),
-        store.call("kotlin_multiline_boolean_calls", false, false)]
+    var values: Array = []
+    for entry in fixture.calls:
+        var invocation: Array = entry
+        values.append(store.callv(StringName(invocation[0]), invocation.slice(1)))
     store.free()
     var state: String = KotlinScript.new().probe_state()
     var live := int(state.get_slice("instances_alive=", 1).get_slice(" ", 0))
     EngineDebugger.send_message("authored_conditions_probe:done", [values, DisplayServer.get_name(), live])
     await create_timer(0.35).timeout
-    quit(0 if values == ["1:2:ia", "0:4:iab", "0:8:iab"] and live == 0 else 1)
+    quit(0 if values == fixture.results and live == 0 else 1)
 """
 RECEIVER = """extends SceneTree
 
@@ -90,8 +90,8 @@ func receive() -> void:
         match name:
             "authored_conditions_probe:ready":
                 thread = int(msg[1])
-                var anchors: Array = JSON.parse_string(FileAccess.get_file_as_string("res://anchors.json"))
-                for line in anchors:
+                var fixture: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://fixture.json"))
+                for line in fixture.anchors:
                     send("breakpoint", [STORE, int(line), true])
             "debug_enter":
                 thread = int(msg[1])
@@ -122,14 +122,53 @@ func receive() -> void:
 """
 
 
-def verify(root, engine, log):
-    source = (root / "test-project/scripts/break_store.kt").read_text().splitlines()
-    scope = next(i for i, line in enumerate(source) if f"fun {FUNCTION}(" in line)
+def method_lines(source, function):
+    scope = next(i for i, line in enumerate(source) if f"fun {function}(" in line)
     end = next(i for i, line in enumerate(source[scope + 1:], scope + 1) if line == "    }")
-    body = list(enumerate(source[scope:end + 1], scope + 1))
+    return list(enumerate(source[scope:end + 1], scope + 1))
+
+
+def authored_conditions(source):
+    function = "kotlin_multiline_boolean_calls"
+    body = method_lines(source, function)
     markers = [f'continuationBoolean("{tag}",' for tag in "iab"]
-    anchors = [next(i for i, line in body if mark in line) for mark in markers]
+    first_if, first_when, second_when = [next(i for i, line in body if mark in line) for mark in markers]
     synthetic = next(i for i, line in body if line.strip() == "else -> 8L")
+    ordered = [first_if, first_when, first_if, first_when, second_when, first_if, first_when, second_when]
+    traces = ["", "i", "", "i", "ia", "", "i", "ia"]
+    totals = [0, 1, 0, 0, 0, 0, 0, 0]
+    fixture = {
+        "anchors": [first_if, first_when, second_when, synthetic],
+        "calls": [[function, True, True], [function, False, True], [function, False, False]],
+        "results": ["1:2:ia", "0:4:iab", "0:8:iab"],
+    }
+    expected = [([STORE, line, function], {"continuationTrace": trace, "total": total})
+                for line, trace, total in zip(ordered, traces, totals)]
+    return fixture, expected
+
+
+def custom_range(source):
+    function = "kotlin_custom_range_continuations"
+    explicit = "kotlin_explicit_range_call"
+    body = method_lines(source, function)
+    closed, opened = [next(i for i, line in body if f'continuationRangeEnd("{tag}",' in line) for tag in ("r", "R")]
+    negative = next(i for i, line in method_lines(source, explicit) if 'continuationRangeEnd("y",' in line)
+    fixture = {
+        "anchors": [closed, opened, negative],
+        "calls": [[function, False], [function, True], [explicit]],
+        "results": ["disabled:", "true:false:lricLReC", "true:xyic"],
+    }
+    expected = [([STORE, closed, function], {"continuationTrace": "l"}),
+                ([STORE, opened, function], {"continuationTrace": "lricL"})]
+    return fixture, expected
+
+
+CASES = {"authored-conditions": authored_conditions, "custom-range": custom_range}
+
+
+def verify(root, engine, log, case):
+    source = (root / "test-project/scripts/break_store.kt").read_text().splitlines()
+    fixture, expected = CASES[case](source)
     toolchain = json.loads((root / "tools.lock.json").read_text())
     release = toolchain["godot_release"].replace("-", ".")
     engine_marker = f"v{release}.official.{toolchain['engine_commit'][:9]}"
@@ -147,7 +186,7 @@ def verify(root, engine, log):
         (receiver / "receiver.gd").write_text(RECEIVER)
         for project in (receiver, game):
             (project / "project.godot").write_text(PROJECT)
-            (project / "anchors.json").write_text(json.dumps(anchors + [synthetic]))
+            (project / "fixture.json").write_text(json.dumps(fixture))
         host = subprocess.Popen([str(engine), "--headless", "--disable-crash-handler", "--path", str(receiver), "--script", "res://receiver.gd"],
                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
         try:
@@ -175,19 +214,16 @@ def verify(root, engine, log):
         raise RuntimeError(f"Engine or remote receiver failed, see {log}")
     done = [json.loads(line.partition("AUTHORED_CONDITIONS_REMOTE_DONE ")[2]) for line in output.splitlines()
             if line.startswith("AUTHORED_CONDITIONS_REMOTE_DONE ")]
-    if done != [[VALUES, "headless", 0]]:
+    if done != [[fixture["results"], "headless", 0]]:
         raise RuntimeError(f"Wrong callback sequence, display server or ownership state: {done}, see {log}")
     stops = [json.loads(line.partition("AUTHORED_CONDITIONS_REMOTE_STOP ")[2]) for line in output.splitlines()
              if line.startswith("AUTHORED_CONDITIONS_REMOTE_STOP ")]
-    first_if, first_when, second_when = anchors
-    ordered = [first_if, first_when, first_if, first_when, second_when, first_if, first_when, second_when]
-    actual = [(frame, variables.get("continuationTrace"), variables.get("total")) for frame, variables in stops]
-    traces = ["", "i", "", "i", "ia", "", "i", "ia"]
-    totals = [0, 1, 0, 0, 0, 0, 0, 0]
-    expected = [([STORE, line, FUNCTION], trace, total) for line, trace, total in zip(ordered, traces, totals)]
+    observed_variables = expected[0][1]
+    actual = [(frame, {name: variables.get(name) for name in observed_variables}) for frame, variables in stops]
     if actual != expected:
         raise RuntimeError(f"Expected remote stops {expected}, got {actual}, see {log}")
-    print(f"AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops={ordered} log={log}")
+    ordered = [frame[1] for frame, _ in expected]
+    print(f"AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops={ordered} log={log} case={case}")
 
 
 def main():
@@ -195,12 +231,13 @@ def main():
     parser.add_argument("--workspace", type=Path, default=Path(__file__).resolve().parents[1])
     parser.add_argument("--engine", type=Path)
     parser.add_argument("--log", type=Path, required=True)
+    parser.add_argument("--case", choices=CASES, default="authored-conditions")
     args = parser.parse_args()
     root = args.workspace.resolve()
     engine = (args.engine or root / "tools/Godot.app/Contents/MacOS/Godot").resolve(strict=True)
     log = args.log.resolve()
     log.parent.mkdir(parents=True, exist_ok=True)
-    verify(root, engine, log)
+    verify(root, engine, log, args.case)
 
 
 if __name__ == "__main__":

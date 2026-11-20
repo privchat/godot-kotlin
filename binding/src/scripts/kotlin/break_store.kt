@@ -611,6 +611,34 @@ class BreakStore : GodotScript() {
         return "$permitted:$rejected:$selected:$continuationTrace"
     }
 
+    private fun continuationRangeStart(tag: String, value: Long): ContinuationRangeStart {
+        continuationTrace += tag
+        return ContinuationRangeStart(value) { continuationTrace += it }
+    }
+
+    private fun continuationRangeEnd(tag: String, value: Long): Long {
+        continuationTrace += tag
+        return value
+    }
+
+    fun kotlin_custom_range_continuations(enabled: Boolean): String {
+        continuationTrace = ""
+        if (!enabled) return "disabled:$continuationTrace"
+        val closed = (continuationRangeStart("l", 2L) ..
+            /* The inclusive upper endpoint runs after the lower endpoint. */ continuationRangeEnd("r", 5L)).contains(5L)
+        val open = (continuationRangeStart("L", 2L) ..<
+            /* .. and ..< are trivia here. */ continuationRangeEnd("R", 5L)).contains(5L)
+        return "$closed:$open:$continuationTrace"
+    }
+
+    fun kotlin_explicit_range_call(): String {
+        continuationTrace = ""
+        val closed = continuationRangeStart("x", 2L).rangeTo(
+            /* An explicit method call is not a source range token. */ continuationRangeEnd("y", 5L)
+        ).contains(5L)
+        return "$closed:$continuationTrace"
+    }
+
     private fun continuationPropertyOwner(tag: String, enabled: Boolean,
                                           holder: ContinuationPropertyHolder): ContinuationPropertyHolder? {
         continuationTrace += tag
@@ -3043,6 +3071,26 @@ private class ContinuationMembership(private val limit: Int, private val effect:
 }
 
 private class ContinuationExtensionMembership(val limit: Int)
+
+private class ContinuationRangeStart(val lower: Long, val effect: (String) -> Unit) {
+    operator fun rangeTo(upper: Long): ContinuationCustomRange {
+        effect("i")
+        return ContinuationCustomRange(lower, upper, true, effect)
+    }
+}
+
+private operator fun ContinuationRangeStart.rangeUntil(upper: Long): ContinuationCustomRange {
+    effect("e")
+    return ContinuationCustomRange(lower, upper, false, effect)
+}
+
+private class ContinuationCustomRange(private val lower: Long, private val upper: Long,
+                                      private val closed: Boolean, private val effect: (String) -> Unit) {
+    fun contains(value: Long): Boolean {
+        effect(if (closed) "c" else "C")
+        return value >= lower && (if (closed) value <= upper else value < upper)
+    }
+}
 
 private class ContinuationPropertyValue(val value: Int, private val effect: (String) -> Unit) {
     operator fun plus(delta: Int): ContinuationPropertyValue {

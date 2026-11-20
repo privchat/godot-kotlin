@@ -127,6 +127,12 @@ func _ready() -> void:
 	if membership_answers != ["false:true:11:yxzsdc", "true:false:11:bacsdc"]:
 		failures += 1
 		print("BREAK_FAIL kotlin_membership_continuations answered %s" % str(membership_answers))
+	var custom_range = [store.call("kotlin_custom_range_continuations", false),
+		store.call("kotlin_custom_range_continuations", true), store.call("kotlin_explicit_range_call")]
+	print("BREAK_CUSTOM_RANGE_CONTINUATIONS ", custom_range)
+	if custom_range != ["disabled:", "true:false:lricLReC", "true:xyic"]:
+		failures += 1
+		print("BREAK_FAIL custom range continuations answered %s" % str(custom_range))
 
 	var property_updates = [store.call("kotlin_custom_property_updates", false),
 		store.call("kotlin_custom_property_updates", true)]
