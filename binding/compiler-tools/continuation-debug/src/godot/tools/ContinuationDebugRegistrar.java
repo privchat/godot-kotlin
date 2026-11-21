@@ -133,6 +133,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                                   Map<Integer, Integer> rangeUntilOperands, Map<Integer, Integer> leadingTokens,
                                   Set<Integer> trailingIndexOpeners,
                                   Set<SourcePosition> authoredConditionHeaders,
+                                  Set<SourcePosition> destructuringHeaders,
                                   Map<SourcePosition, SplitOperandToken> binaryOperands,
                                   Map<SourcePosition, InfixOperandToken> infixOperands) {
         private static final Map<IElementType, IrStatementOrigin> BINARY_OPERATOR_ORIGINS = Map.ofEntries(
@@ -160,6 +161,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var leadingTokens = new HashMap<Integer, Integer>();
             var trailingIndexOpeners = new HashSet<Integer>();
             var authoredConditionHeaders = new HashSet<SourcePosition>();
+            var destructuringHeaders = new HashSet<SourcePosition>();
             var binaryOperands = new HashMap<SourcePosition, SplitOperandToken>();
             var infixOperands = new HashMap<SourcePosition, InfixOperandToken>();
             var text = String.join("\n", lines);
@@ -172,6 +174,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             int operatorEnd = -1;
             Map<Integer, Integer> pending = null;
             SourcePosition pendingWhen = null;
+            SourcePosition pendingBinding = null;
             SourcePosition pendingBinaryOperator = null;
             SourcePosition groupedOperand = null;
             IrStatementOrigin pendingOrigin = null;
@@ -221,7 +224,9 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 // comparisons even when the condition reuses an authored offset.
                 if (pendingWhen != null && token == KtTokens.LBRACE) authoredConditionHeaders.add(pendingWhen);
                 pendingWhen = token == KtTokens.WHEN_KEYWORD ? new SourcePosition(line, column) : null;
-                if (token == KtTokens.IF_KEYWORD) authoredConditionHeaders.add(new SourcePosition(line, column));
+                if (token == KtTokens.IF_KEYWORD) authoredConditionHeaders.add(position);
+                if (pendingBinding != null && token == KtTokens.LPAR) destructuringHeaders.add(pendingBinding);
+                pendingBinding = token == KtTokens.VAL_KEYWORD || token == KtTokens.VAR_KEYWORD ? position : null;
                 if (token == KtTokens.LBRACKET) trailingIndexOpeners.add(line);
                 else trailingIndexOpeners.remove(line);
                 if (pending != null && line > operatorLine) pending.put(line, start - lineStart);
@@ -244,15 +249,14 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 if (pending != null) operatorLine = line;
             }
             return new SplitOperators(selectors, elvisFallbacks, membershipReceivers, rangeToOperands,
-                rangeUntilOperands, leadingTokens, trailingIndexOpeners, authoredConditionHeaders, binaryOperands,
-                infixOperands);
+                rangeUntilOperands, leadingTokens, trailingIndexOpeners, authoredConditionHeaders, destructuringHeaders,
+                binaryOperands, infixOperands);
         }
     }
 
     @SuppressWarnings({"deprecation", "unchecked"})
     private static final class Continuations extends IrElementTransformerVoid {
         private static final Pattern NAMED = Pattern.compile("[\\p{L}_][\\p{L}\\p{N}_]*\\s*=");
-        private static final Pattern DESTRUCTURING = Pattern.compile("(?:val|var)\\s*\\(");
         private static final Pattern GROUPED_BODY = Pattern.compile("(?:^|->|\\belse|\\bdo|\\))\\s*\\(\\s*$");
         private static final Pattern CONSTRUCTOR_QUALIFIER = Pattern.compile("(?:[\\p{L}_][\\p{L}\\p{N}_]*\\.)+");
         private static final Pattern INDEX_TEMPORARY = Pattern.compile("<index_[0-9]+>");
@@ -1659,7 +1663,10 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 var site = expressionSite(initializer);
                 var destructuring = destructuringSite(variable);
                 if (destructuring != null) {
-                    variable.setInitializer(continued(initializer, destructuring.line(), false));
+                    var value = continued(initializer, destructuring.line(), false);
+                    if (value == initializer)
+                        value = instrumentSplitOperand(initializer, IrStatementOrigin.Companion.getEQ(), destructuring.offset());
+                    variable.setInitializer(value);
                 } else if (site != null && NAMED.matcher(site.prefix()).matches()) {
                     variable.setInitializer(instrument(initializer, site));
                 }
@@ -1677,7 +1684,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     if (receiver instanceof IrGetValue get && get.getSymbol().getOwner() instanceof IrVariable temp) {
                         var destructuring = destructuringSite(temp);
                         if (destructuring != null)
-                            variable.setInitializer(continued(initializer, destructuring.line(), false));
+                            variable.setInitializer(continuedDestructuringComponent(call, owner, destructuring));
                     }
                 } else if (owner != null) {
                     variable.setInitializer(continued(initializer, owner.line(), false));
@@ -1686,12 +1693,21 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             return variable;
         }
 
+        private IrExpression continuedDestructuringComponent(IrCall component, Site binding, Site header) {
+            var value = continued(component, header.line(), false);
+            if (value != component || binding.line() <= header.line() ||
+                component.getStartOffset() != binding.offset() ||
+                !startsSplitOperand(splitOperators.leadingTokens(), binding) ||
+                lines.get(binding.line()).contains("godot.binding.ScriptBreaks.line(")) return value;
+            return instrument(component, binding);
+        }
+
         private Site destructuringSite(IrVariable variable) {
             if (!isArgumentTemporary(variable) || !variable.getName().asString().equals("<destruct>")) return null;
             var site = site(variable.getStartOffset());
             if (site == null) return null;
-            var rest = lines.get(site.line()).substring(entry.getColumnNumber(site.offset()));
-            return DESTRUCTURING.matcher(rest).lookingAt() ? site : null;
+            var position = new SourcePosition(site.line(), entry.getColumnNumber(site.offset()));
+            return splitOperators.destructuringHeaders().contains(position) ? site : null;
         }
 
         @Override public IrExpression visitStringConcatenation(IrStringConcatenation expression) {

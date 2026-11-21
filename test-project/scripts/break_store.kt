@@ -3328,6 +3328,33 @@ class BreakStore : GodotScript() {
         )
         return "${target.indexed}:$continuationTrace"
     }
+
+    private fun continuationDestructuredSource(tag: String): ContinuationDestructuredSource {
+        continuationTrace += tag
+        return ContinuationDestructuredSource { continuationTrace += it }
+    }
+
+    fun kotlin_commented_destructuring(enabled: Boolean): String {
+        continuationTrace = ""
+        if (!enabled) return "disabled:"
+        var observed = 41L
+        val /* Recognize the declaration despite trivia before its list. */ (
+            /* First named component. */ first,
+            _, // The second component is intentionally unused.
+            /* Only component3 runs after component1. */ third,
+        ) =
+            /* The source expression runs before any component. */ continuationDestructuredSource("s")
+        observed += first
+        return "$first:$third:$observed:$continuationTrace"
+    }
+
+    fun kotlin_explicit_destructuring_component(): String {
+        continuationTrace = ""
+        val source = continuationDestructuredSource("t")
+        val selected =
+            /* An explicit method call has no destructuring temporary. */ source.component2()
+        return "$selected:$continuationTrace"
+    }
 }
 
 private class ContinuationMembership(private val limit: Int, private val effect: () -> Unit) {
@@ -3509,5 +3536,22 @@ private class ContinuationAssignmentTarget(private val effect: (String) -> Unit)
     operator fun set(row: Long, column: Long, updated: Long) {
         effect("s")
         indexed = row * 100L + column * 10L + updated
+    }
+}
+
+private class ContinuationDestructuredSource(private val effect: (String) -> Unit) {
+    operator fun component1(): Long {
+        effect("a")
+        return 11L
+    }
+
+    operator fun component2(): Long {
+        effect("x")
+        return 19L
+    }
+
+    operator fun component3(): Long {
+        effect("c")
+        return 13L
     }
 }

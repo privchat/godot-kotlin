@@ -281,6 +281,25 @@ def assignment_setters(source):
     return fixture, [*normal, *normal, optional]
 
 
+def commented_destructuring(source):
+    function = "kotlin_commented_destructuring"
+    explicit = "kotlin_explicit_destructuring_component"
+    body = method_lines(source, function)
+    source_line = next(i for i, line in body if 'continuationDestructuredSource("s")' in line)
+    first = next(i for i, line in body if line.rstrip().endswith("*/ first,"))
+    third = next(i for i, line in body if line.rstrip().endswith("*/ third,"))
+    skipped = next(i for i, line in body if line.strip().startswith("_,"))
+    control = next(i for i, line in method_lines(source, explicit) if "source.component2()" in line)
+    fixture = {
+        "anchors": [source_line, first, third, skipped, control],
+        "calls": [[function, False], [function, True], [explicit]],
+        "results": ["disabled:", "11:13:52:sac", "19:tx"],
+    }
+    expected = [([STORE, line, function], {"continuationTrace": trace, "observed": 41})
+                for line, trace in ((source_line, ""), (first, "s"), (third, "sa"))]
+    return fixture, expected
+
+
 CASES = {
     "authored-conditions": authored_conditions,
     "custom-range": custom_range,
@@ -291,6 +310,7 @@ CASES = {
     "standard-inline": standard_inline_callbacks,
     "custom-infix": custom_infix,
     "assignment-setters": assignment_setters,
+    "commented-destructuring": commented_destructuring,
 }
 
 

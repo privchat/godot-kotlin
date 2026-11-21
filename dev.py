@@ -12316,6 +12316,9 @@ def main():
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "assignment-setters", "--log", str(LOGS / "debugger-assignment-setters-engine.log")],
                       "debugger-assignment-setters", timeout=150).strip())
+        print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
+                       "--case", "commented-destructuring", "--log", str(LOGS / "debugger-commented-destructuring-engine.log")],
+                      "debugger-commented-destructuring", timeout=150).strip())
         verify_owner_debug()
         verify_editor_headless_breakpoints()
         if not args.headless:
