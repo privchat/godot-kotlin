@@ -1025,6 +1025,9 @@ fun engineEnumDescriptor(type: String): Triple<String, Boolean, Map<String, Long
 fun engineEnumHint(constants: Map<String, Long>): String =
     constants.entries.joinToString(",") { (name, value) -> "$name:$value" }
 
+fun isFontKerningListVirtual(baseType: String, methodName: String): Boolean =
+    baseType == "TextServerExtension" && methodName == "_font_get_kerning_list"
+
 /** Engine enum and narrow nullable integer values use INT Variants. */
 fun methodBoundaryWriteValue(type: String?, value: String): String {
     if (type == null) return value
@@ -7185,6 +7188,14 @@ fun buildScript(file: FileShape, chain: Chain, report: GeneratorReport): ParsedS
                     body.failAt(parsed.nameToken, "PrimitiveMeshArrays is only a return type for PrimitiveMesh._create_mesh_array()")
                     return null
                 }
+                if (isFontKerningListVirtual(chain.baseType, method.name) &&
+                    (method.returnType != "List<Vector2i>" || method.arguments.map { it.type } != listOf("RID", "Long") ||
+                        method.arguments.any { it.vararg || it.default != null } || signaled || rpcAnnotation != null)
+                ) {
+                    body.failAt(parsed.nameToken, "TextServerExtension._font_get_kerning_list requires " +
+                        "(font: RID, size: Long): List<Vector2i>")
+                    return null
+                }
                 if (method.arguments.any { it.type == "CameraFeedFormats" }) {
                     body.failAt(parsed.nameToken, "CameraFeedFormats is a return type only")
                     return null
@@ -8462,7 +8473,10 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
         }
         val argList = method.arguments.joinToString(", ") { if (it.vararg) "*kotlinArg_${it.name}" else "kotlinArg_${it.name}" }
         val call = "state.user.${method.name}($argList)"
-        val writer = method.returnType?.let { types.getValue(it.removeSuffix("?")).writer }
+        // The C++ virtual stores the answer in TypedArray<Vector2i>. Its assignment
+        // rejects an untyped Array even if every cell happens to be a Vector2i.
+        val writer = if (isFontKerningListVirtual(script.baseType, method.name)) "returnTypedVector2iList"
+        else method.returnType?.let { types.getValue(it.removeSuffix("?")).writer }
         if (method.name == "_export_node" && method.arguments.getOrNull(2)?.type == "GltfNodeExport") {
             line("    frame.returnGltfNodeExport(2, kotlinArg_${method.arguments[2].name}) { $call }")
         } else if (writer == null) {

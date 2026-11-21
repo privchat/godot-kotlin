@@ -1237,6 +1237,13 @@ class WrongCompletionOptionsParameter : CodeEdit() {
 """, "CodeCompletionOptions is the parameter and the return of CodeEdit._filter_code_completion_candidates"
        "(candidates: CodeCompletionOptions), and a method of that name or of that type has to keep that whole shape "
        "on a CodeEdit chain", [], 1),
+    ("textserver-font-kerning-list-wrong-result", """
+import godot.api.TextServerExtension
+import godot.scripting.RID
+class WrongFontKerningList : TextServerExtension() {
+    fun _font_get_kerning_list(font: RID, size: Long): List<Long> = emptyList()
+}
+""", "TextServerExtension._font_get_kerning_list requires (font: RID, size: Long): List<Vector2i>", [], 1),
     # P5-347a — `AnimationNodeParameters` names the engine's `GDVIRTUAL0RC(Array, _get_parameter_list)`
     # (scene/animation/animation_tree.h:193, bound at scene/animation/animation_tree.cpp:579, asked at :46). Unlike the
     # trio above it is never an argument — the reader/writer pair mounted for it only ever *answers* that call — so the
@@ -9842,6 +9849,23 @@ def verify_editor_source_workflow():
     print("editor-constructor-reference: passed")
 
 
+FONT_METRICS_TEXT_SERVER_PROBE_RESULT = (
+    "FONT_METRICS_TEXT_SERVER mounted=true registered=true handles=true metrics=true typed=true detached=true "
+    "generic_unchanged=true refused=true removed=true cleared=true closed=true reopened=true cleaned_handles=true "
+    "unregistered=true released=true"
+)
+
+
+def verify_font_metrics_text_server():
+    name = "font-metrics-text-server"
+    output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
+                      "--script", str(ROOT / "parity/font-metrics-text-server/probe.gd")], name, timeout=45)
+    if ("FONT_METRICS_TEXT_SERVER_RESULT failures=0" not in output or FONT_METRICS_TEXT_SERVER_PROBE_RESULT not in output
+            or engine_diagnostic_lines(output) or re.search(r"Leaked instance|leaked at exit", output)):
+        raise RuntimeError(f"Font metrics TextServer failed; see logs/development/{name}.log")
+    print("Font metrics TextServer: borrowed RID, scalar metrics, typed pairs and cleanup passed")
+
+
 LOCALE_TEXT_SERVER_PROBE_RESULT = (
     "LOCALE_TEXT_SERVER mounted=true registered=true primary_preserved=true direction=true number=true case_mapping=true "
     "passthrough=true packed=true detached=true unmatched=true reattached=true unregistered=true signals=true released=true"
@@ -12179,6 +12203,7 @@ def main():
         verify_gltf_node_export()
         verify_gltf_image_decoder()
         verify_astar3d()
+        verify_font_metrics_text_server()
         verify_locale_text_server()
         verify_camera_feed()
         verify_double_row_maps()

@@ -1,0 +1,102 @@
+using System.Collections.Generic;
+using Godot;
+
+public partial class FontMetricsTextServerReference : TextServerExtension
+{
+    private Rid _offered;
+    private bool _active;
+    private string _fontName = "";
+    private double _ascent;
+    private readonly Dictionary<long, Vector2> _advances = new();
+    private readonly Dictionary<Vector2I, Vector2> _kerning = new();
+
+    public string kotlin_state() => "script=KotlinFontMetricsTextServer";
+
+    public void kotlin_offer_font(Rid font)
+    {
+        if (!_active)
+            _offered = font;
+    }
+
+    public Godot.Collections.Array kotlin_plain_pairs() => new() { new Vector2I(65, 86) };
+
+    public override string _GetName() => "Kotlin font metrics provider probe";
+    public override string _GetShortName() => "kotlin-font-metrics-probe";
+
+    public override Rid _CreateFont()
+    {
+        if (_active || !_offered.IsValid)
+            return default;
+        _active = true;
+        return _offered;
+    }
+
+    public override bool _Has(Rid font) => _active && font == _offered;
+
+    public override void _FreeRid(Rid font)
+    {
+        if (!_Has(font))
+            return;
+        _active = false;
+        _offered = default;
+        _fontName = "";
+        _ascent = 0;
+        _advances.Clear();
+        _kerning.Clear();
+    }
+
+    public override void _FontSetName(Rid font, string name)
+    {
+        if (_Has(font))
+            _fontName = name;
+    }
+
+    public override string _FontGetName(Rid font) => _Has(font) ? _fontName : "";
+
+    public override void _FontSetAscent(Rid font, long size, double value)
+    {
+        if (_Has(font) && size == 16 && double.IsFinite(value))
+            _ascent = value;
+    }
+
+    public override double _FontGetAscent(Rid font, long size) => _Has(font) && size == 16 ? _ascent : 0;
+
+    public override void _FontSetGlyphAdvance(Rid font, long size, long glyph, Vector2 advance)
+    {
+        if (_Has(font) && size == 16 && glyph >= 0)
+            _advances[glyph] = advance;
+    }
+
+    public override Vector2 _FontGetGlyphAdvance(Rid font, long size, long glyph) =>
+        _Has(font) && size == 16 && _advances.TryGetValue(glyph, out var value) ? value : Vector2.Zero;
+
+    public override void _FontSetKerning(Rid font, long size, Vector2I pair, Vector2 offset)
+    {
+        if (_Has(font) && size == 16)
+            _kerning[pair] = offset;
+    }
+
+    public override Vector2 _FontGetKerning(Rid font, long size, Vector2I pair) =>
+        _Has(font) && size == 16 && _kerning.TryGetValue(pair, out var value) ? value : Vector2.Zero;
+
+    public override Godot.Collections.Array<Vector2I> _FontGetKerningList(Rid font, long size)
+    {
+        var pairs = new Godot.Collections.Array<Vector2I>();
+        if (_Has(font) && size == 16)
+            foreach (var pair in _kerning.Keys)
+                pairs.Add(pair);
+        return pairs;
+    }
+
+    public override void _FontRemoveKerning(Rid font, long size, Vector2I pair)
+    {
+        if (_Has(font) && size == 16)
+            _kerning.Remove(pair);
+    }
+
+    public override void _FontClearKerningMap(Rid font, long size)
+    {
+        if (_Has(font) && size == 16)
+            _kerning.Clear();
+    }
+}

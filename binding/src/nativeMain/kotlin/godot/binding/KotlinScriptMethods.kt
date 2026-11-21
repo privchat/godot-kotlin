@@ -1852,6 +1852,11 @@ internal class ScriptCallFrame(
         CValue.Prop(mathPropOf(kind, components))
     }))
 
+    /** Make the element type part of the Variant before the TextServer virtual consumes it. */
+    fun returnTypedVector2iList(value: List<godot.scripting.Vector2i>) = returnContainer(
+        CValue.Items(value.map { CValue.Prop(Vector2iValue(it)) }, elementBuiltin = GDEXTENSION_VARIANT_TYPE_VECTOR2I.toLong()),
+    )
+
     fun returnVector2List(value: List<godot.scripting.Vector2>) = returnContainer(CValue.Items(value.map { CValue.Prop(Vector2Value(it)) }))
     fun returnVector3List(value: List<godot.scripting.Vector3>) = returnContainer(CValue.Items(value.map { CValue.Prop(Vector3Value(it)) }))
     fun returnColorList(value: List<godot.scripting.Color>) = returnContainer(CValue.Items(value.map { CValue.Prop(ColorValue(it)) }))
