@@ -2349,6 +2349,10 @@ fun lineHookEdits(toks: List<Tok>, resPath: String, infixNames: Set<String>): Li
     fun statementContext(): Boolean = open.lastOrNull() == 'F' || open.lastOrNull() == 'B'
     fun enclosingBrace(): Char? = open.lastOrNull { it != '(' && it != '[' }
     fun classify(index: Int): Char {
+        // The subject can contain its own blocks. Match the actual header instead
+        // of scanning backwards through those braces into a different scope.
+        val header = openOf[index - 1]?.minus(1) ?: index - 1
+        if (bareId(header)?.text == "when") return 'W'
         val enclosing = enclosingBrace()
         var k = index - 1
         while (k >= 0) {
@@ -2356,7 +2360,6 @@ fun lineHookEdits(toks: List<Tok>, resPath: String, infixNames: Set<String>): Li
             if (tok.kind == TokKind.PUNCT && (tok.text == "{" || tok.text == "}" || tok.text == ";")) break
             if (tok.kind == TokKind.ID) {
                 when (tok.text) {
-                    "when" -> return 'W'
                     "fun", "init" -> return 'F'
                     "get", "set" -> if (toks.getOrNull(k + 1)?.text == "(") return 'F'
                     "class", "interface", "object" -> return 'C'
