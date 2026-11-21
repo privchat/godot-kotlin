@@ -31,6 +31,8 @@
 
 ## 近期交付批次
 
+官方 beta3 已验收终止守卫导航、可空内联调试、Short 和 UShort 行键，以及自定义联机准入回调。[统一证据](../logs/development/beta3-p0-terminal-guards-nullable-debug-int16-peer/README.md)
+
 官方 beta3 已验收早退导航、带注释内联入口断点、UInt32 行键及 GraphNode 绘制同输入对照。[统一证据](../logs/development/beta3-p0-early-return-inline-uint32-graph-draw/README.md)
 
 官方 beta3 已验收类型收窄导航、循环尾局部值、Int32 行字典键及 GraphEdit C# 同输入。[统一证据](../logs/development/beta3-p0-smart-casts-loop-tail-int32-graph-reference/README.md)

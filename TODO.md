@@ -52,6 +52,11 @@
 - [x] **P0-04／07 UInt32 行字典键**。高位、存储、Inspector 和官方 C# 同输入通过。[验收](logs/development/beta3-p0-early-return-inline-uint32-graph-draw/README.md)
 - [x] **P0-05／07 GraphNode 端口绘制**。Kotlin 和官方 C# 的调用、隐藏、重绘和清理一致。[验收](logs/development/beta3-p0-early-return-inline-uint32-graph-draw/README.md)
 
+- [x] **P0-01／02 否定类型判断后的分支和终止守卫导航**。真实 CodeEdit 精确跳转、缺类型与歧义拒绝。[验收](logs/development/beta3-p0-terminal-guards-nullable-debug-int16-peer/README.md)
+- [x] **P0-03 可空接收者内联调试**。三个真实断点的调用方局部值、分支副作用及遮蔽控制。[验收](logs/development/beta3-p0-terminal-guards-nullable-debug-int16-peer/README.md)
+- [x] **P0-04／07 Short 和 UShort 行字典键**。精确值、原子拒绝、持久化、Inspector 和 C# 对照。[验收](logs/development/beta3-p0-terminal-guards-nullable-debug-int16-peer/README.md)
+- [x] **P0-05／07 自定义联机准入回调**。SceneMultiplayer 状态和脱离清理与官方 C# 一致。[验收](logs/development/beta3-p0-terminal-guards-nullable-debug-int16-peer/README.md)
+
 以下各节保留未完成或待复验的范围，能力总表见 [已具备能力](docs/COMPLETED_CAPABILITIES.md)。
 
 ## P0 执行队列
