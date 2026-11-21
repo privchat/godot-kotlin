@@ -12,6 +12,8 @@ class KotlinGraphNodeDraw : GraphNode() {
     private var right: Vector2i? = null
     private var valid = true
 
+    fun kotlin_state(): String = "script=KotlinGraphNodeDraw"
+
     fun kotlin_reset_ports() {
         left = null
         right = null
