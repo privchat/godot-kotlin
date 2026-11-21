@@ -162,12 +162,18 @@ internal object CompilerCompletion {
                 result = null
             }
         if (cachedOnly) return null
-        if (clicked) {
-            navigation = request
-            // A completion or hover cannot satisfy this click. Retire its snapshot so the
-            // host cancels cooperatively and the exact navigation can start immediately.
-            running?.takeIf { it.request.lookup == null || it.request.hover }?.let { background ->
-                cleanup(background.directory, background.request.overlays.size)
+        if (clicked) navigation = request
+        running?.let { job ->
+            val active = job.request
+            // An older snapshot from this tab cannot supply options for changed text or overlays.
+            // Same-snapshot requests still coalesce, and completion cannot displace symbol navigation.
+            val obsoleteCompletion = active.lookup == null && request.lookup == null &&
+                navigation == null && pending?.lookup == null &&
+                active.editorId == request.editorId && active.scriptId == request.scriptId && active.path == request.path &&
+                (active.source != request.source || active.overlays != request.overlays)
+            if ((clicked && (active.lookup == null || active.hover)) || obsoleteCompletion) {
+                // Removing the snapshot lets the host cancel cooperatively.
+                cleanup(job.directory, active.overlays.size)
                 running = null
                 pending = null
             }
