@@ -1478,12 +1478,12 @@ private fun checkoutUnpopulatedSubmodule(instance: GDExtensionClassInstancePtr?,
         if (!missingGitPath(admin)) {
             return@gitWrite url.isNotEmpty() && '\n' !in url && checkoutCachedSubmodule(it, path, name, indexed)
         }
-        val remote = allowedFileRemote(url) ?: return@gitWrite false
+        val remote = allowedFileRemote(url, it) ?: return@gitWrite false
         val config = runGit(it, "config", "--list", "--name-only") ?: return@gitWrite false
         if (config.lineSequence().any { key -> key.startsWith("url.") } ||
             runGit(remote, "cat-file", "-t", indexed, pinRepository = false)?.trim() != "commit") return@gitWrite false
         val result = runGitResult(it, "submodule", "update", "--checkout", "--no-fetch", "--no-recommend-shallow", "--", path,
-            protocol = "file", transportOptions = listOf("-c", "submodule.$name.url=${absolutePathTransportUrl(url)}"))
+            protocol = "file", transportOptions = listOf("-c", "submodule.$name.url=${fileRemoteUrl(remote)}"))
         result?.code == 0L && trustedSubmoduleHead(it, path, admin) == indexed
     }
     if (completed) EditorInterface.getResourceFilesystem()?.scan()
@@ -1525,14 +1525,14 @@ private fun fetchLocalSubmoduleRevision(
 ): Boolean {
     val url = runGit(project, "config", "--local", "--get-all", "submodule.$name.url")?.removeSuffix("\n")
         ?: return false
-    val remote = allowedFileRemote(url) ?: return false
+    val remote = allowedFileRemote(url, project) ?: return false
     val childConfig = runGit(checkout, "config", "--list", "--name-only", gitDirectory = admin) ?: return false
     if (childConfig.lineSequence().any { it.startsWith("url.") }) return false
     if (runGit(remote, "cat-file", "-t", indexed, gitDirectory = remote)?.trim() != "commit" ||
         runGit(remote, "merge-base", "--is-ancestor", current, indexed, gitDirectory = remote) == null ||
         !worktreeChangesAllowed(remote, current, indexed, remote)) return false
     val fetched = runGitResult(checkout, "fetch", "--no-tags", "--no-prune", "--no-recurse-submodules",
-        "--no-auto-maintenance", "--no-write-fetch-head", "--refmap=", "--", absolutePathTransportUrl(url), indexed,
+        "--no-auto-maintenance", "--no-write-fetch-head", "--refmap=", "--", fileRemoteUrl(remote), indexed,
         gitDirectory = admin, protocol = "file", transportOptions = listOf("-c", "fetch.writeCommitGraph=false"))
     return fetched?.code == 0L
 }
@@ -1848,7 +1848,7 @@ private fun allowedFileRemote(url: String, project: String? = null): String? {
 }
 
 // Compare against the spelling derived from the granted real path, without following user-supplied
-// path components. This is for a named remote whose working directory is the project root.
+// path components. The base is always the authorized parent project, including submodule commands.
 private fun relativeFileRemotePath(project: String, path: String): String {
     val source = project.removePrefix("/").split('/')
     val destination = path.removePrefix("/").split('/')
@@ -1856,11 +1856,6 @@ private fun relativeFileRemotePath(project: String, path: String): String {
     val prefix = if (common == source.size) "./" else "../".repeat(source.size - common)
     return prefix + destination.drop(common).joinToString("/")
 }
-
-// Git treats a local pathname differently from a file URI (including clone optimizations).
-// After verifying the literal grant, reuse the transport rules for a canonical file URI.
-private fun absolutePathTransportUrl(url: String): String =
-    if (url.startsWith('/')) fileRemoteUrl(url) else url
 
 private fun fileRemoteUrl(path: String): String = "file://${encodeFileRemoteBytes(path, escapeAscii = true)}"
 

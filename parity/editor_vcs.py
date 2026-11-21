@@ -1559,7 +1559,8 @@ def verify_submodule_checkout(engine, scratch, extension_dir, *, cases=None):
     git(source, "clone", "--bare", "-q", str(source), str(remote))
     results = {}
     if cases is None:
-        cases = ("approved-empty", "approved-missing", "approved-absolute",
+        cases = ("approved-empty", "approved-missing", "approved-absolute", "approved-relative",
+                 "relative-noncanonical", "relative-wrong-grant",
                  "nested-admin", "nested-admin-symlink", "nested-admin-repository", "nested-admin-overlap",
                  "no-file-grant", "no-worktree-grant", "hidden-existing", "url-rewritten", "hidden-metadata-change")
     for case in cases:
@@ -1587,6 +1588,11 @@ def verify_submodule_checkout(engine, scratch, extension_dir, *, cases=None):
         git(project, "update-index", "--add", "--cacheinfo", "160000", indexed, "modules/other")
         git(project, *author, "commit", "-qm", "Parent records old child revision")
         git(project, "submodule", "init", "--", path)
+        if case in ("approved-relative", "relative-noncanonical", "relative-wrong-grant"):
+            relative = "../" + remote.name
+            if case == "relative-noncanonical":
+                relative = ".././" + remote.name
+            git(project, "config", "--local", f"submodule.{name}.url", relative)
         if case == "url-rewritten":
             git(project, "config", "--local", "url.file:///unapproved.insteadOf", url)
         if case == "hidden-metadata-change":
@@ -1606,13 +1612,14 @@ def verify_submodule_checkout(engine, scratch, extension_dir, *, cases=None):
             prefix.mkdir(parents=True)
             git(prefix, "init", "--bare", "-q")
             protected = {file: file.read_bytes() for file in prefix.rglob("*") if file.is_file()}
-        expected = case in ("approved-empty", "approved-missing", "approved-absolute", "nested-admin")
+        expected = case in ("approved-empty", "approved-missing", "approved-absolute", "approved-relative",
+                 "relative-noncanonical", "relative-wrong-grant", "nested-admin")
         (project / "submodule-checkout.json").write_text(json.dumps({"path": path, "expected": expected}, ensure_ascii=False))
         (project / "addons/probe/probe.gd").write_text(SUBMODULE_CHECKOUT_PROBE)
         watched = (project / ".git/index", project / ".git/config", project / ".git/HEAD", modules)
         snapshot = {item: item.read_bytes() for item in watched}
         options = {"GODOT_KOTLIN_VCS_SWITCH_WORKTREE_ROOT": str(project.resolve())} if case != "no-worktree-grant" else {}
-        grant = None if case == "no-file-grant" else remote
+        grant = None if case == "no-file-grant" else source if case == "relative-wrong-grant" else remote
         result = run(engine, project, "--editor", write=True, remote_root=grant, launch_options=options)
         output = result["output"]
         assert f"VCS_SUBMODULE_CHECKOUT refused=true checkout={str(expected).lower()} repeated=false" in output, (case, output)
@@ -1757,7 +1764,8 @@ def verify_submodule_fetch_update(engine, scratch, extension_dir, *, cases=None)
 
     results = {}
     if cases is None:
-        cases = ("approved", "approved-absolute", "nested-admin", "no-file-grant", "wrong-file-grant",
+        cases = ("approved", "approved-absolute", "approved-relative", "relative-noncanonical",
+                 "relative-wrong-grant", "relative-child-url-rewritten", "nested-admin", "no-file-grant", "wrong-file-grant",
                  "no-write-grant", "no-worktree-grant", "dirty", "child-url-rewritten", "missing", "nonregular", "unrelated")
     for case in cases:
         project = scratch / f"submodule-fetch-{case}"
@@ -1778,14 +1786,19 @@ def verify_submodule_fetch_update(engine, scratch, extension_dir, *, cases=None)
         git(project, "-c", "protocol.file.allow=always", "-c", f"submodule.{name}.url={seed.as_uri()}",
             "submodule", "update", "--checkout", "--", path)
         git(child, "remote", "set-url", "origin", remote.as_uri())
+        if case.startswith("relative-") or case == "approved-relative":
+            relative = "../" + remote.name
+            if case == "relative-noncanonical":
+                relative = ".././" + remote.name
+            git(project, "config", "--local", f"submodule.{name}.url", relative)
         admin = project / ".git/modules" / name
         if case == "dirty":
             (child / asset.name).write_bytes(b"uncommitted child edit\n")
-        if case == "child-url-rewritten":
+        if case in ("child-url-rewritten", "relative-child-url-rewritten"):
             git(child, "config", "--local", f"url.{rewritten.as_uri()}.insteadOf", remote.as_uri())
         target = "1" * 40 if case == "missing" else revisions.get(case, revisions["indexed"])
         git(project, "update-index", "--cacheinfo", "160000", target, path)
-        expected = case in ("approved", "approved-absolute", "nested-admin")
+        expected = case in ("approved", "approved-absolute", "approved-relative", "nested-admin")
         (project / "submodule-checkout.json").write_text(json.dumps({"path": path, "expected": expected, "update": True}))
         (project / "addons/probe/probe.gd").write_text(SUBMODULE_CHECKOUT_PROBE)
 
@@ -1797,7 +1810,7 @@ def verify_submodule_fetch_update(engine, scratch, extension_dir, *, cases=None)
         assert target not in local_objects, case
         refs = git(child, "for-each-ref", "--format=%(refname) %(objectname)")
         options = {} if case == "no-worktree-grant" else {"GODOT_KOTLIN_VCS_SWITCH_WORKTREE_ROOT": str(project.resolve())}
-        grant = None if case == "no-file-grant" else seed if case == "wrong-file-grant" else remote
+        grant = None if case == "no-file-grant" else seed if case in ("wrong-file-grant", "relative-wrong-grant") else remote
         result = run(engine, project, "--editor", write=case != "no-write-grant", remote_root=grant, launch_options=options)
         flag = str(expected).lower()
         output = result["output"]
