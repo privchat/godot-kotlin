@@ -31,6 +31,8 @@
 
 ## 近期交付批次
 
+官方 beta3 已验收反引号类型重载导航、属性及索引赋值续行断点、CollisionObject2D 形状拾取回调。[统一证据](../logs/development/beta3-p0-shape-picking-assignment-quoted-navigation/README.md)
+
 闭合类型别名构造器、真实中缀续行断点及 UInt32 行字典已在官方 beta3 验收。[统一证据](../logs/development/beta3-p0-closed-types-infix-uint32/README.md)
 
 官方 beta3 已验收跨文件补全刷新、可空附件别名、标准内联、Int32 行字典、AStar3D 和受授权 Git 相对地址。 [统一证据](../logs/development/beta3-p0-editor-live-state-routing/README.md)

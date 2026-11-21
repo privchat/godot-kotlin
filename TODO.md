@@ -28,6 +28,10 @@
 - [x] **P0-03 自定义中缀续行断点**。真实远程断点、局部值及副作用顺序通过。[验收](logs/development/beta3-p0-closed-types-infix-uint32/README.md)
 - [x] **P0-04／07 UInt32 行字典**。八种形状、精确高位、原生拒绝、Inspector 和官方 C# 对照通过。[验收](logs/development/beta3-p0-closed-types-infix-uint32/README.md)
 
+- [x] **P0-01／02 反引号类型精确重载导航**。真实 CodeEdit 精确跳转和缺少必要类型的拒绝通过。[验收](logs/development/beta3-p0-shape-picking-assignment-quoted-navigation/README.md)
+- [x] **P0-03 属性与索引赋值续行断点**。五处真实停点及局部值、顺序和空接收者控制通过。[验收](logs/development/beta3-p0-shape-picking-assignment-quoted-navigation/README.md)
+- [x] **P0-05／07 2D 形状进入与退出回调**。官方 Kotlin 与 C# 拾取、拒绝、稳定性和清理一致。[验收](logs/development/beta3-p0-shape-picking-assignment-quoted-navigation/README.md)
+
 以下各节保留未完成或待复验的范围，能力总表见 [已具备能力](docs/COMPLETED_CAPABILITIES.md)。
 
 ## P0 执行队列
