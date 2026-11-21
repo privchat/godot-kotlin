@@ -80,34 +80,44 @@ func _parse_begin(object: Object) -> void:
 		if (usage & (PROPERTY_USAGE_STORAGE | PROPERTY_USAGE_EDITOR | PROPERTY_USAGE_READ_ONLY)) != PROPERTY_USAGE_STORAGE:
 			continue
 		var label := str(info.name).capitalize()
-		if info.type == TYPE_ARRAY and info.hint_string in [INT64_LIST_HINT, ULONG_LIST_HINT]:
-			add_property_editor(info.name, ExactIntegerList.new(info.hint_string == ULONG_LIST_HINT), false, label)
-		elif info.type == TYPE_ARRAY and info.hint_string == INT64_NONNULL_LIST_HINT:
+		var hint: String = info.hint_string
+		var key_range := IntegerCellRange.INT64
+		const INT32_KEY_PREFIX := "godot_kotlin:int32_keys:"
+		if info.type == TYPE_DICTIONARY and hint.begins_with(INT32_KEY_PREFIX):
+			hint = "godot_kotlin:" + hint.trim_prefix(INT32_KEY_PREFIX)
+			if hint not in [INT64_KEY_ROW_MAP_HINT, INT64_NONNULL_KEY_ROW_MAP_HINT] and (
+				not VALUE_ROW_MAP_HINTS.has(hint) or not VALUE_ROW_MAP_HINTS[hint][0]
+			):
+				continue
+			key_range = IntegerCellRange.INT32
+		if info.type == TYPE_ARRAY and hint in [INT64_LIST_HINT, ULONG_LIST_HINT]:
+			add_property_editor(info.name, ExactIntegerList.new(hint == ULONG_LIST_HINT), false, label)
+		elif info.type == TYPE_ARRAY and hint == INT64_NONNULL_LIST_HINT:
 			add_property_editor(info.name, ExactIntegerList.new(false, false), false, label)
-		elif info.type == TYPE_ARRAY and info.hint_string == INT64_ROWS_HINT:
+		elif info.type == TYPE_ARRAY and hint == INT64_ROWS_HINT:
 			add_property_editor(info.name, ExactIntegerRows.new(), false, label)
-		elif info.type == TYPE_ARRAY and info.hint_string == INT64_NONNULL_ROWS_HINT:
+		elif info.type == TYPE_ARRAY and hint == INT64_NONNULL_ROWS_HINT:
 			add_property_editor(info.name, ExactIntegerRows.new(false), false, label)
-		elif info.type == TYPE_ARRAY and VALUE_ROWS_HINTS.has(info.hint_string):
-			var shape: Array = VALUE_ROWS_HINTS[info.hint_string]
+		elif info.type == TYPE_ARRAY and VALUE_ROWS_HINTS.has(hint):
+			var shape: Array = VALUE_ROWS_HINTS[hint]
 			add_property_editor(info.name, ValueRows.new(shape[0], shape[1]), false, label)
-		elif info.type == TYPE_DICTIONARY and info.hint_string in [INT64_STRING_MAP_HINT, ULONG_STRING_MAP_HINT]:
-			add_property_editor(info.name, ExactIntegerMap.new(false, false, true, TYPE_INT, info.hint_string == ULONG_STRING_MAP_HINT), false, label)
-		elif info.type == TYPE_DICTIONARY and info.hint_string in [INT64_KEY_MAP_HINT, ULONG_KEY_MAP_HINT]:
-			add_property_editor(info.name, ExactIntegerMap.new(true, false, true, TYPE_INT, info.hint_string == ULONG_KEY_MAP_HINT), false, label)
-		elif info.type == TYPE_DICTIONARY and info.hint_string in [INT64_NONNULL_KEY_MAP_HINT, INT64_NONNULL_STRING_MAP_HINT]:
-			add_property_editor(info.name, ExactIntegerMap.new(info.hint_string == INT64_NONNULL_KEY_MAP_HINT, false, false), false, label)
-		elif info.type == TYPE_DICTIONARY and info.hint_string in [INT64_STRING_ROW_MAP_HINT, INT64_KEY_ROW_MAP_HINT]:
-			add_property_editor(info.name, ExactIntegerMap.new(info.hint_string == INT64_KEY_ROW_MAP_HINT, true), false, label)
-		elif info.type == TYPE_DICTIONARY and info.hint_string in [INT64_NONNULL_STRING_ROW_MAP_HINT, INT64_NONNULL_KEY_ROW_MAP_HINT]:
-			add_property_editor(info.name, ExactIntegerMap.new(info.hint_string == INT64_NONNULL_KEY_ROW_MAP_HINT, true, false), false, label)
-		elif info.type == TYPE_DICTIONARY and INT64_GROUP_MAP_HINTS.has(info.hint_string):
-			var group_shape: Array = INT64_GROUP_MAP_HINTS[info.hint_string]
+		elif info.type == TYPE_DICTIONARY and hint in [INT64_STRING_MAP_HINT, ULONG_STRING_MAP_HINT]:
+			add_property_editor(info.name, ExactIntegerMap.new(false, false, true, TYPE_INT, hint == ULONG_STRING_MAP_HINT), false, label)
+		elif info.type == TYPE_DICTIONARY and hint in [INT64_KEY_MAP_HINT, ULONG_KEY_MAP_HINT]:
+			add_property_editor(info.name, ExactIntegerMap.new(true, false, true, TYPE_INT, hint == ULONG_KEY_MAP_HINT), false, label)
+		elif info.type == TYPE_DICTIONARY and hint in [INT64_NONNULL_KEY_MAP_HINT, INT64_NONNULL_STRING_MAP_HINT]:
+			add_property_editor(info.name, ExactIntegerMap.new(hint == INT64_NONNULL_KEY_MAP_HINT, false, false), false, label)
+		elif info.type == TYPE_DICTIONARY and hint in [INT64_STRING_ROW_MAP_HINT, INT64_KEY_ROW_MAP_HINT]:
+			add_property_editor(info.name, ExactIntegerMap.new(hint == INT64_KEY_ROW_MAP_HINT, true, true, TYPE_INT, false, false, IntegerCellRange.INT64, key_range), false, label)
+		elif info.type == TYPE_DICTIONARY and hint in [INT64_NONNULL_STRING_ROW_MAP_HINT, INT64_NONNULL_KEY_ROW_MAP_HINT]:
+			add_property_editor(info.name, ExactIntegerMap.new(hint == INT64_NONNULL_KEY_ROW_MAP_HINT, true, false, TYPE_INT, false, false, IntegerCellRange.INT64, key_range), false, label)
+		elif info.type == TYPE_DICTIONARY and INT64_GROUP_MAP_HINTS.has(hint):
+			var group_shape: Array = INT64_GROUP_MAP_HINTS[hint]
 			add_property_editor(info.name, ExactIntegerMap.new(group_shape[0], false, group_shape[1], TYPE_INT, false, true), false, label)
-		elif info.type == TYPE_DICTIONARY and VALUE_ROW_MAP_HINTS.has(info.hint_string):
-			var map_shape: Array = VALUE_ROW_MAP_HINTS[info.hint_string]
+		elif info.type == TYPE_DICTIONARY and VALUE_ROW_MAP_HINTS.has(hint):
+			var map_shape: Array = VALUE_ROW_MAP_HINTS[hint]
 			var cell_range: int = map_shape[3] if map_shape.size() > 3 else IntegerCellRange.INT64
-			var widget := ExactIntegerMap.new(map_shape[0], true, map_shape[1], map_shape[2], false, false, cell_range)
+			var widget := ExactIntegerMap.new(map_shape[0], true, map_shape[1], map_shape[2], false, false, cell_range, key_range)
 			add_property_editor(info.name, widget, false, label)
 
 class ExactIntegerProperty extends EditorProperty:
@@ -506,9 +516,11 @@ class ExactIntegerMap extends ExactIntegerMultiline:
 	var _cell_type: int
 	var _nested_groups: bool
 	var _cell_range: int
+	var _key_range: int
 
 	func _init(integer_keys: bool, row_values: bool = false, nullable_cells: bool = true, cell_type: int = TYPE_INT,
-			nonnegative: bool = false, nested_groups: bool = false, cell_range: int = IntegerCellRange.INT64) -> void:
+			nonnegative: bool = false, nested_groups: bool = false, cell_range: int = IntegerCellRange.INT64,
+			key_range: int = IntegerCellRange.INT64) -> void:
 		_nonnegative = nonnegative
 		_integer_keys = integer_keys
 		_row_values = row_values
@@ -516,9 +528,10 @@ class ExactIntegerMap extends ExactIntegerMultiline:
 		_cell_type = cell_type
 		_nested_groups = nested_groups
 		_cell_range = cell_range
+		_key_range = key_range
 		var kind := "KeyMap" if integer_keys else "StringMap"
 		var placeholder := "1: 0\n2: null" if integer_keys else '"name": 0\n"unset": null'
-		var key_description := "a signed 64-bit integer" if integer_keys else "a quoted string"
+		var key_description := "a %s integer" % _range_description(_key_range) if integer_keys else "a quoted string"
 		var tooltip := "Enter %s key and %s per line." % [key_description, _value_description()]
 		if _nested_groups:
 			kind = ("" if _nullable_cells else "NonNull") + ("KeyGroupMap" if _integer_keys else "GroupMap")
@@ -529,7 +542,6 @@ class ExactIntegerMap extends ExactIntegerMultiline:
 			tooltip = "Enter %s group key and a map of signed integer keys to %s per line." % [key_description, value_kind]
 		elif _row_values:
 			kind = "KeyRowMap" if _integer_keys else "StringRowMap"
-			var key_kind := "a signed 64-bit integer" if _integer_keys else "a quoted string"
 			var cell_kind := "signed 64-bit integers or null" if _nullable_cells else "signed 64-bit integers"
 			var first_example := "0"
 			var second_example := "-1"
@@ -568,7 +580,7 @@ class ExactIntegerMap extends ExactIntegerMultiline:
 			placeholder = ("%s: [%s, %s]\n%s: []" % [
 				"1" if _integer_keys else '"name"', first_example, "null" if _nullable_cells else second_example,
 				"2" if _integer_keys else '"unset"'])
-			tooltip = "Enter %s key and a bracketed %srow of %s per line." % [key_kind, "JSON " if _cell_type != TYPE_INT else "", cell_kind]
+			tooltip = "Enter %s key and a bracketed %srow of %s per line." % [key_description, "JSON " if _cell_type != TYPE_INT else "", cell_kind]
 		elif not _nullable_cells:
 			kind = "NonNull" + kind
 			placeholder = placeholder.replace("null", "-1")
@@ -582,6 +594,9 @@ class ExactIntegerMap extends ExactIntegerMultiline:
 		var length := 0
 		if _bounded:
 			for key in values:
+				if _integer_keys and (typeof(key) != TYPE_INT or not _within_cell_range(key, _key_range)):
+					_bounded = false
+					break
 				var value: Variant = values[key]
 				var key_text := str(key) if _integer_keys else JSON.stringify(key)
 				var value_text: String
@@ -630,8 +645,8 @@ class ExactIntegerMap extends ExactIntegerMultiline:
 				if _integer_keys:
 					var colon := line.find(":")
 					key = _int64(line.substr(0, colon).strip_edges()) if colon >= 0 else null
-					if key == null:
-						_report("Line %d must use a signed 64-bit integer key followed by a colon." % (index + 1))
+					if key == null or not _within_cell_range(key, _key_range):
+						_report("Line %d must use a %s integer key followed by a colon." % [index + 1, _range_description(_key_range)])
 						return
 					token = line.substr(colon + 1).strip_edges()
 				else:

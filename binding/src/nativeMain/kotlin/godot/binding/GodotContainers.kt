@@ -1395,6 +1395,13 @@ private fun <T> buildIntKeyRowMap(
     )
 }
 
+/** Check detached raw keys before invocation or property assignment so overflow cannot alias another key. */
+internal fun <V> narrowInt32RowKeys(values: Map<Long, V>): Map<Int, V>? =
+    values.entries.associate { (key, row) ->
+        if (key !in Int.MIN_VALUE.toLong()..Int.MAX_VALUE.toLong()) return null
+        key.toInt() to row
+    }
+
 /** Copy an Array of Array rows with exact INT cells, bounded in both dimensions. */
 internal fun readLongRows(self: GDExtensionConstVariantPtr?): List<List<Long>>? =
     readBoundedRowArray(self, ::readLongRow)

@@ -46,6 +46,19 @@ public partial class ContainerMetaStore : Node2D
         return result;
     }
 
+    public Dictionary<int, Array<long>> kotlin_int32_dictionary_keys(Dictionary<int, Array<long>> rows)
+    {
+        var copy = new Dictionary<int, Array<long>>();
+        foreach (var entry in rows)
+        {
+            var row = new Array<long>();
+            for (int index = entry.Value.Count - 1; index >= 0; index--)
+                row.Add(entry.Value[index]);
+            copy.Add(entry.Key, row);
+        }
+        return copy;
+    }
+
     public Dictionary<Godot.Error, Array<long>> kotlin_enum_key_rows(Dictionary<Godot.Error, Array<long>> rows)
     {
         var copy = new Dictionary<Godot.Error, Array<long>>();

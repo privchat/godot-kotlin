@@ -10,6 +10,8 @@ func _enter_tree() -> void:
 		call_deferred("_verify_resource_uid")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "knestedint64inspector":
 		call_deferred("_verify_nested_int64_map_inspector")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kint32rowkeys":
+		_verify_int32_row_keys_inspector.call_deferred()
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "knarrow8rows":
 		_verify_int8_row_map_inspector.call_deferred()
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "knarrow16rows":
@@ -2948,6 +2950,65 @@ func _verify_boolean_row_map_inspector(nullable_cells: bool) -> void:
 		" persisted=", persisted, " cleaned=", cleaned)
 	_check(mounted and metadata and stock_hidden and exact and refused and undo and redo and cleared and bounded and persisted and cleaned,
 		"Boolean row-map Inspector edit, refusal, bounds, undo/redo, persistence or cleanup failed")
+
+func _verify_int32_row_keys_inspector() -> void:
+	await _frames(15)
+	var resource := Resource.new()
+	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
+	EditorInterface.inspect_object(resource)
+	await _until(func(): return _inspector_property("int32KeyEnumRows") != null)
+	var fixtures := [
+		["int32KeyLongRows", "ExactInt64NonNullKeyRowMap", "[9007199254740993, -9223372036854775808]", [9007199254740993, -9223372036854775807 - 1]],
+		["int32KeyTextRows", "ValueTextKeyRowMap", '["different", null]', ["different", null]],
+		["int32KeyUInt8Rows", "ExactInt64NonNullUInt8KeyRowMap", "[255, 19]", [255, 19]],
+		["int32KeyEnumRows", "ExactInt64KeyRowMap", "[1, null]", [1, null]],
+	]
+	var controls: Array[int] = []
+	var exact := true
+	var refused := true
+	var undo_redo := true
+	var cleared := true
+	var manager := get_undo_redo()
+	for fixture in fixtures:
+		var property: String = fixture[0]
+		var kind: String = fixture[1]
+		var widget := _inspector_property(property)
+		var field := widget.find_child("Kotlin" + kind, true, false) as TextEdit if widget else null
+		var apply := widget.find_child("KotlinApply" + kind, true, false) as Button if widget else null
+		if field == null or apply == null:
+			exact = false
+			continue
+		controls.append(field.get_instance_id())
+		var initial: Variant = resource.get(property)
+		for invalid in ["2147483648", "-2147483649", "1.0"]:
+			field.text = "2147483647: []\n%s: %s" % [invalid, fixture[2]]
+			apply.pressed.emit()
+			refused = refused and resource.get(property) == initial
+		field.text = "-2147483648: %s\n2147483647: []" % fixture[2]
+		apply.pressed.emit()
+		var expected := {-2147483648: fixture[3], 2147483647: []}
+		var edited: Variant = resource.get(property)
+		exact = exact and edited == expected and edited.get_typed_key_builtin() == TYPE_INT
+		var history := manager.get_history_undo_redo(manager.get_object_history_id(resource))
+		if history != null and history.has_undo():
+			history.undo()
+			undo_redo = undo_redo and resource.get(property) == initial
+			history.redo()
+			undo_redo = undo_redo and resource.get(property) == expected
+		else:
+			undo_redo = false
+		field.text = ""
+		apply.pressed.emit()
+		var empty: Variant = resource.get(property)
+		cleared = cleared and empty is Dictionary and empty.is_empty() and empty.get_typed_key_builtin() == TYPE_INT
+	EditorInterface.inspect_object(null)
+	await _frames(4)
+	var cleaned := controls.size() == fixtures.size() and controls.all(func(id): return not is_instance_id_valid(id))
+	print("EDITOR_INT32_ROW_KEYS exact=", exact, " refused=", refused, " undo_redo=", undo_redo,
+		" cleared=", cleared, " cleaned=", cleaned)
+	_check(exact and refused and undo_redo and cleared and cleaned, "Int32 row keys lost width, edits or lifecycle")
+	print("EDITOR_INT32_ROW_KEYS_RESULT failures=", failures)
+	get_tree().quit(failures)
 
 func _verify_int8_row_map_inspector() -> void:
 	await _frames(15)

@@ -159,6 +159,14 @@ class KotlinResourceLifecycle : Resource() {
     @Export var emptyIndexedNonnullFlagRowMap: Map<Long, List<ImageFormatLoader.LoaderFlags>> = mapOf()
     @Export var emptyNamedErrorRows: Map<String, List<GodotError?>> = mapOf()
     @Export var emptyIndexedFlagRows: Map<Long, List<ImageFormatLoader.LoaderFlags?>> = mapOf()
+    @Export(exactInt64Inspector = true) var int32KeyLongRows: Map<Int, List<Long>> =
+        mapOf(-2147483648 to listOf(9007199254740993L, -9223372036854775807L), 2147483647 to listOf())
+    @Export(valueRowsInspector = true) var int32KeyTextRows: Map<Int, List<String?>> =
+        mapOf(-2147483648 to listOf("雪", null, ""), 2147483647 to listOf())
+    @Export(valueRowsInspector = true) var int32KeyUInt8Rows: Map<Int, List<UByte>> =
+        mapOf(-2147483648 to listOf(0u, 255u), 2147483647 to listOf())
+    @Export(exactInt64Inspector = true) var int32KeyEnumRows: Map<Int, List<GodotError?>> =
+        mapOf(-2147483648 to listOf(GodotError.ERR_BUSY, null), 2147483647 to listOf())
     @Export(valueRowsInspector = true) var editableNamedInt32Rows: Map<String, List<Int>> =
         mapOf("row" to listOf(-2147483648, 2147483647), "" to listOf())
     @Export(valueRowsInspector = true) var editableNamedNullableInt32Rows: Map<String, List<Int?>> =
@@ -387,6 +395,18 @@ class KotlinResourceLifecycle : Resource() {
     fun kotlin_nullable_boolean_rows(rows: List<List<Boolean?>>): List<List<Boolean?>> = rows.asReversed()
 
     fun kotlin_oversized_nullable_boolean_rows(): List<List<Boolean?>> = List(257) { listOf(null) }
+
+    fun kotlin_int32_key_long_rows(rows: Map<Int, List<Long>>): Map<Int, List<Long>> =
+        rows.mapValues { (_, row) -> row.reversed() }
+
+    fun kotlin_int32_key_text_rows(rows: Map<Int, List<String?>>): Map<Int, List<String?>> =
+        rows.mapValues { (_, row) -> row.reversed() }
+
+    fun kotlin_int32_key_uint8_rows(rows: Map<Int, List<UByte>>): Map<Int, List<UByte>> =
+        rows.mapValues { (_, row) -> row.reversed() }
+
+    fun kotlin_int32_key_enum_rows(rows: Map<Int, List<GodotError?>>): Map<Int, List<GodotError?>> =
+        rows.mapValues { (_, row) -> row.reversed() }
 
     fun kotlin_named_int32_rows(rows: Map<String, List<Int>>): Map<String, List<Int>> =
         rows.mapValues { (_, row) -> row.asReversed() }
