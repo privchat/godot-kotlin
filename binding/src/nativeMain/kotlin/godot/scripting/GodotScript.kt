@@ -19,7 +19,7 @@ import kotlin.reflect.KFunction4
  * when their cell type is nullable.
  * Generated enum rows and row maps support either cell nullability. Nullable enum lists and scalar maps also support this editor.
  * [valueRowsInspector] opts writable Boolean or String row lists and String/Int64-keyed row maps into bounded row editing.
- * Boolean and String rows use JSON, and 16- and 32-bit integer maps use exact decimal input.
+ * Boolean and String rows use JSON, and 8-, 16-, and 32-bit integer maps use exact decimal input.
  * String and narrow integer row maps also accept generated engine enum and flag keys, stored as signed Int64. Cells accept null only
  * when declared nullable. Narrow integer cells reject overflow and non-integer Variant types. Nonnullable String row lists
  * retain the packed-string ABI.

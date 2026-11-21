@@ -223,6 +223,38 @@ class KotlinResourceLifecycle : Resource() {
         mapOf(ImageFormatLoader.LoaderFlags.CONVERT_COLORS to listOf(0u, 65535u), ImageFormatLoader.LoaderFlags.FORCE_LINEAR to listOf())
     @Export(valueRowsInspector = true) var editableFlagsNullableUInt16Rows: Map<ImageFormatLoader.LoaderFlags, List<UShort?>> =
         mapOf(ImageFormatLoader.LoaderFlags.CONVERT_COLORS to listOf(0u, null, 65535u), ImageFormatLoader.LoaderFlags.FORCE_LINEAR to listOf())
+    @Export(valueRowsInspector = true) var editableNamedInt8Rows: Map<String, List<Byte>> =
+        mapOf("row" to listOf(-128, 127), "" to listOf())
+    @Export(valueRowsInspector = true) var editableNamedNullableInt8Rows: Map<String, List<Byte?>> =
+        mapOf("row" to listOf(-128, null, 127), "" to listOf())
+    @Export(valueRowsInspector = true) var editableIndexedInt8Rows: Map<Long, List<Byte>> =
+        mapOf(9007199254740993L to listOf(-128, 127), 0L to listOf())
+    @Export(valueRowsInspector = true) var editableIndexedNullableInt8Rows: Map<Long, List<Byte?>> =
+        mapOf(9007199254740993L to listOf(-128, null, 127), 0L to listOf())
+    @Export(valueRowsInspector = true) var editableEnumInt8Rows: Map<GodotError, List<Byte>> =
+        mapOf(GodotError.ERR_BUSY to listOf(-128, 127), GodotError.OK to listOf())
+    @Export(valueRowsInspector = true) var editableEnumNullableInt8Rows: Map<GodotError, List<Byte?>> =
+        mapOf(GodotError.ERR_BUSY to listOf(-128, null, 127), GodotError.OK to listOf())
+    @Export(valueRowsInspector = true) var editableFlagsInt8Rows: Map<ImageFormatLoader.LoaderFlags, List<Byte>> =
+        mapOf(ImageFormatLoader.LoaderFlags.CONVERT_COLORS to listOf(-128, 127), ImageFormatLoader.LoaderFlags.FORCE_LINEAR to listOf())
+    @Export(valueRowsInspector = true) var editableFlagsNullableInt8Rows: Map<ImageFormatLoader.LoaderFlags, List<Byte?>> =
+        mapOf(ImageFormatLoader.LoaderFlags.CONVERT_COLORS to listOf(-128, null, 127), ImageFormatLoader.LoaderFlags.FORCE_LINEAR to listOf())
+    @Export(valueRowsInspector = true) var editableNamedUInt8Rows: Map<String, List<UByte>> =
+        mapOf("row" to listOf(0u, 255u), "" to listOf())
+    @Export(valueRowsInspector = true) var editableNamedNullableUInt8Rows: Map<String, List<UByte?>> =
+        mapOf("row" to listOf(0u, null, 255u), "" to listOf())
+    @Export(valueRowsInspector = true) var editableIndexedUInt8Rows: Map<Long, List<UByte>> =
+        mapOf(9007199254740993L to listOf(0u, 255u), 0L to listOf())
+    @Export(valueRowsInspector = true) var editableIndexedNullableUInt8Rows: Map<Long, List<UByte?>> =
+        mapOf(9007199254740993L to listOf(0u, null, 255u), 0L to listOf())
+    @Export(valueRowsInspector = true) var editableEnumUInt8Rows: Map<GodotError, List<UByte>> =
+        mapOf(GodotError.ERR_BUSY to listOf(0u, 255u), GodotError.OK to listOf())
+    @Export(valueRowsInspector = true) var editableEnumNullableUInt8Rows: Map<GodotError, List<UByte?>> =
+        mapOf(GodotError.ERR_BUSY to listOf(0u, null, 255u), GodotError.OK to listOf())
+    @Export(valueRowsInspector = true) var editableFlagsUInt8Rows: Map<ImageFormatLoader.LoaderFlags, List<UByte>> =
+        mapOf(ImageFormatLoader.LoaderFlags.CONVERT_COLORS to listOf(0u, 255u), ImageFormatLoader.LoaderFlags.FORCE_LINEAR to listOf())
+    @Export(valueRowsInspector = true) var editableFlagsNullableUInt8Rows: Map<ImageFormatLoader.LoaderFlags, List<UByte?>> =
+        mapOf(ImageFormatLoader.LoaderFlags.CONVERT_COLORS to listOf(0u, null, 255u), ImageFormatLoader.LoaderFlags.FORCE_LINEAR to listOf())
     @Export(valueRowsInspector = true) var editableNamedStringRowMap: Map<String, List<String>> =
         mapOf("行🎮" to listOf("é", "☃"), "" to listOf())
     @Export(valueRowsInspector = true) var editableNamedNullableStringRowMap: Map<String, List<String?>> =
@@ -450,6 +482,54 @@ class KotlinResourceLifecycle : Resource() {
         rows.mapValues { (_, row) -> row.asReversed() }
 
     fun kotlin_flags_nullable_uint16_rows(rows: Map<ImageFormatLoader.LoaderFlags, List<UShort?>>): Map<ImageFormatLoader.LoaderFlags, List<UShort?>> =
+        rows.mapValues { (_, row) -> row.asReversed() }
+
+    fun kotlin_named_int8_rows(rows: Map<String, List<Byte>>): Map<String, List<Byte>> =
+        rows.mapValues { (_, row) -> row.asReversed() }
+
+    fun kotlin_named_nullable_int8_rows(rows: Map<String, List<Byte?>>): Map<String, List<Byte?>> =
+        rows.mapValues { (_, row) -> row.asReversed() }
+
+    fun kotlin_indexed_int8_rows(rows: Map<Long, List<Byte>>): Map<Long, List<Byte>> =
+        rows.mapValues { (_, row) -> row.asReversed() }
+
+    fun kotlin_indexed_nullable_int8_rows(rows: Map<Long, List<Byte?>>): Map<Long, List<Byte?>> =
+        rows.mapValues { (_, row) -> row.asReversed() }
+
+    fun kotlin_enum_int8_rows(rows: Map<GodotError, List<Byte>>): Map<GodotError, List<Byte>> =
+        rows.mapValues { (_, row) -> row.asReversed() }
+
+    fun kotlin_enum_nullable_int8_rows(rows: Map<GodotError, List<Byte?>>): Map<GodotError, List<Byte?>> =
+        rows.mapValues { (_, row) -> row.asReversed() }
+
+    fun kotlin_flags_int8_rows(rows: Map<ImageFormatLoader.LoaderFlags, List<Byte>>): Map<ImageFormatLoader.LoaderFlags, List<Byte>> =
+        rows.mapValues { (_, row) -> row.asReversed() }
+
+    fun kotlin_flags_nullable_int8_rows(rows: Map<ImageFormatLoader.LoaderFlags, List<Byte?>>): Map<ImageFormatLoader.LoaderFlags, List<Byte?>> =
+        rows.mapValues { (_, row) -> row.asReversed() }
+
+    fun kotlin_named_uint8_rows(rows: Map<String, List<UByte>>): Map<String, List<UByte>> =
+        rows.mapValues { (_, row) -> row.asReversed() }
+
+    fun kotlin_named_nullable_uint8_rows(rows: Map<String, List<UByte?>>): Map<String, List<UByte?>> =
+        rows.mapValues { (_, row) -> row.asReversed() }
+
+    fun kotlin_indexed_uint8_rows(rows: Map<Long, List<UByte>>): Map<Long, List<UByte>> =
+        rows.mapValues { (_, row) -> row.asReversed() }
+
+    fun kotlin_indexed_nullable_uint8_rows(rows: Map<Long, List<UByte?>>): Map<Long, List<UByte?>> =
+        rows.mapValues { (_, row) -> row.asReversed() }
+
+    fun kotlin_enum_uint8_rows(rows: Map<GodotError, List<UByte>>): Map<GodotError, List<UByte>> =
+        rows.mapValues { (_, row) -> row.asReversed() }
+
+    fun kotlin_enum_nullable_uint8_rows(rows: Map<GodotError, List<UByte?>>): Map<GodotError, List<UByte?>> =
+        rows.mapValues { (_, row) -> row.asReversed() }
+
+    fun kotlin_flags_uint8_rows(rows: Map<ImageFormatLoader.LoaderFlags, List<UByte>>): Map<ImageFormatLoader.LoaderFlags, List<UByte>> =
+        rows.mapValues { (_, row) -> row.asReversed() }
+
+    fun kotlin_flags_nullable_uint8_rows(rows: Map<ImageFormatLoader.LoaderFlags, List<UByte?>>): Map<ImageFormatLoader.LoaderFlags, List<UByte?>> =
         rows.mapValues { (_, row) -> row.asReversed() }
 
     fun kotlin_named_string_row_map(rows: Map<String, List<String>>): Map<String, List<String>> =

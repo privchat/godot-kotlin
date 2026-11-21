@@ -1943,6 +1943,16 @@ class WrongChildrenName : AnimationNode() {
      "    @Export(exactInt64Inspector = true) var groups: Map<Long, Map<Long, Long?>> = mapOf(\"wrong\" to mapOf(2L to null))\n"
      "}\n",
      "must be an integer literal"),
+    ("int8-row-map-out-of-range-default",
+     "class TmpInt8RowMapOutOfRangeDefault : GodotScript() {\n"
+     "    @Export(valueRowsInspector = true) var rows: Map<Long, List<Byte>> = mapOf(1L to listOf(128))\n"
+     "}\n",
+     "must be Byte literal in range"),
+    ("uint8-row-map-out-of-range-default",
+     "class TmpUInt8RowMapOutOfRangeDefault : GodotScript() {\n"
+     "    @Export(valueRowsInspector = true) var rows: Map<Long, List<UByte>> = mapOf(1L to listOf(256u))\n"
+     "}\n",
+     "must be UByte literal in range"),
     ("int16-row-map-out-of-range-default",
      "class TmpInt16RowMapOutOfRangeDefault : GodotScript() {\n"
      "    @Export(valueRowsInspector = true) var rows: Map<Long, List<Short>> = mapOf(1L to listOf(32768))\n"
@@ -9835,19 +9845,19 @@ def verify_integer_row_maps(mode):
     print(f"{mode} row maps: exact cells and keys, typed storage, atomic overflow rejection and release passed")
 
 
-def verify_int16_row_map_inspector():
+def verify_narrow_row_map_inspector(bits):
     env = editor_environment()
-    env["GODOT_KOTLIN_EDITOR_PROBE"] = "knarrow16rows"
+    env["GODOT_KOTLIN_EDITOR_PROBE"] = f"knarrow{bits}rows"
+    log = f"editor-int{bits}-row-maps"
     output = execute([str(ENGINE), "--headless", "--editor", "--path", str(PROJECT), "--max-fps", "60",
-                      "--quit-after", "2400"], "editor-int16-row-maps", env=env, timeout=95)
+                      "--quit-after", "2400"], log, env=env, timeout=95)
     fields = "exact=true refused=true undo_redo=true cleared=true cleaned=true"
-    expected = [f"EDITOR_{mode}_ROWS {fields}" for mode in ("INT16", "UINT16")]
-    expected.append("EDITOR_16BIT_ROWS_RESULT failures=0")
-    trace = [line for line in output.splitlines()
-             if line.startswith(("EDITOR_INT16_ROWS ", "EDITOR_UINT16_ROWS ", "EDITOR_16BIT_ROWS_RESULT "))]
+    markers = [f"EDITOR_INT{bits}_ROWS ", f"EDITOR_UINT{bits}_ROWS ", f"EDITOR_{bits}BIT_ROWS_RESULT "]
+    expected = [marker + fields for marker in markers[:2]] + [markers[2] + "failures=0"]
+    trace = [line for line in output.splitlines() if any(line.startswith(marker) for marker in markers)]
     if trace != expected or engine_diagnostic_lines(output) or re.search(r"Leaked instance|leaked at exit", output):
-        raise RuntimeError("16-bit row Inspector failed; see logs/development/editor-int16-row-maps.log")
-    print("16-bit row Inspector: exact editing, rejection, undo, clear and teardown passed")
+        raise RuntimeError(f"{bits}-bit row Inspector failed; see logs/development/{log}.log")
+    print(f"{bits}-bit row Inspector: exact editing, rejection, undo, clear and teardown passed")
 
 
 ASTAR3D_WORKFLOW = ("ASTAR3D_WORKFLOW stock=true custom=true callbacks=true filtered=true refused=true "
@@ -12075,9 +12085,10 @@ def main():
         verify_gltf_node_export()
         verify_gltf_image_decoder()
         verify_astar3d()
-        for mode in ("int16", "uint16", "int32", "uint32"):
+        for mode in ("int8", "uint8", "int16", "uint16", "int32", "uint32"):
             verify_integer_row_maps(mode)
-        verify_int16_row_map_inspector()
+        for bits in (8, 16):
+            verify_narrow_row_map_inspector(bits)
         verify_nested_int64_map()
         verify_nested_int64_map_inspector()
         verify_nested_int64_map_storage()

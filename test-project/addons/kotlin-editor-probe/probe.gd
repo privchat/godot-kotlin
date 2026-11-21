@@ -10,6 +10,8 @@ func _enter_tree() -> void:
 		call_deferred("_verify_resource_uid")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "knestedint64inspector":
 		call_deferred("_verify_nested_int64_map_inspector")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "knarrow8rows":
+		_verify_int8_row_map_inspector.call_deferred()
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "knarrow16rows":
 		_verify_int16_row_map_inspector.call_deferred()
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kgeneratedboolrows":
@@ -2946,6 +2948,13 @@ func _verify_boolean_row_map_inspector(nullable_cells: bool) -> void:
 		" persisted=", persisted, " cleaned=", cleaned)
 	_check(mounted and metadata and stock_hidden and exact and refused and undo and redo and cleared and bounded and persisted and cleaned,
 		"Boolean row-map Inspector edit, refusal, bounds, undo/redo, persistence or cleanup failed")
+
+func _verify_int8_row_map_inspector() -> void:
+	await _frames(15)
+	await _verify_narrow_integer_row_map_inspector("Int8", -128, 127)
+	await _verify_narrow_integer_row_map_inspector("UInt8", 0, 255)
+	print("EDITOR_8BIT_ROWS_RESULT failures=", failures)
+	get_tree().quit(failures)
 
 func _verify_int16_row_map_inspector() -> void:
 	await _frames(15)

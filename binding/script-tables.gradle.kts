@@ -373,6 +373,22 @@ val engineTypes = mapOf(
         "intKeyUShortRowMapArg", "returnIntKeyUShortRowMap", true),
     "Map<Long, List<UShort?>>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", "IntKeyNullableUShortRowMapValue",
         "intKeyNullableUShortRowMapArg", "returnIntKeyNullableUShortRowMap", true),
+    "Map<String, List<Byte>>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", "ByteRowMapValue",
+        "byteRowMapArg", "returnByteRowMap", true),
+    "Map<String, List<Byte?>>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", "NullableByteRowMapValue",
+        "nullableByteRowMapArg", "returnNullableByteRowMap", true),
+    "Map<Long, List<Byte>>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", "IntKeyByteRowMapValue",
+        "intKeyByteRowMapArg", "returnIntKeyByteRowMap", true),
+    "Map<Long, List<Byte?>>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", "IntKeyNullableByteRowMapValue",
+        "intKeyNullableByteRowMapArg", "returnIntKeyNullableByteRowMap", true),
+    "Map<String, List<UByte>>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", "UByteRowMapValue",
+        "ubyteRowMapArg", "returnUByteRowMap", true),
+    "Map<String, List<UByte?>>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", "NullableUByteRowMapValue",
+        "nullableUByteRowMapArg", "returnNullableUByteRowMap", true),
+    "Map<Long, List<UByte>>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", "IntKeyUByteRowMapValue",
+        "intKeyUByteRowMapArg", "returnIntKeyUByteRowMap", true),
+    "Map<Long, List<UByte?>>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", "IntKeyNullableUByteRowMapValue",
+        "intKeyNullableUByteRowMapArg", "returnIntKeyNullableUByteRowMap", true),
     "Map<String, List<UInt>>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", "UIntRowMapValue",
         "uintRowMapArg", "returnUIntRowMap", true),
     "Map<String, List<UInt?>>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", "NullableUIntRowMapValue",
@@ -1504,7 +1520,7 @@ data class EngineEnumRowShape(val cellType: String, val nullableCells: Boolean, 
     }
 
     private val cellCodec: String get() = when (cellType) {
-        "Boolean", "String", "Int", "UInt", "Short", "UShort" -> cellType
+        "Boolean", "String", "Int", "UInt", "Short", "UShort", "Byte", "UByte" -> cellType
         else -> "Long"
     }
     val codec: EngineType get() = engineTypes.getValue(typeName(cellCodec, if (generatedKey) "Long" else keyType))
@@ -1562,7 +1578,7 @@ fun engineEnumRowShape(type: String): EngineEnumRowShape? {
     if (!row.startsWith("List<") || !row.endsWith(">")) return null
     val cell = containerElementType(row)
     val cellType = cell.removeSuffix("?")
-    if (!(generatedKey && cellType in setOf("Long", "Boolean", "String", "Int", "UInt", "Short", "UShort")) && engineEnumDescriptor(cellType) == null) return null
+    if (!(generatedKey && cellType in setOf("Long", "Boolean", "String", "Int", "UInt", "Short", "UShort", "Byte", "UByte")) && engineEnumDescriptor(cellType) == null) return null
     val shape = EngineEnumRowShape(cellType, cell.endsWith("?"), key)
     return shape.takeIf { it.typeName(cellType) == type }
 }
@@ -1572,6 +1588,10 @@ fun isValueRowMap(type: String): Boolean = when (type) {
     "Map<Long, List<Short>>", "Map<Long, List<Short?>>",
     "Map<String, List<UShort>>", "Map<String, List<UShort?>>",
     "Map<Long, List<UShort>>", "Map<Long, List<UShort?>>",
+    "Map<String, List<Byte>>", "Map<String, List<Byte?>>",
+    "Map<Long, List<Byte>>", "Map<Long, List<Byte?>>",
+    "Map<String, List<UByte>>", "Map<String, List<UByte?>>",
+    "Map<Long, List<UByte>>", "Map<Long, List<UByte?>>",
     "Map<String, List<UInt>>", "Map<String, List<UInt?>>",
     "Map<Long, List<UInt>>", "Map<Long, List<UInt?>>",
     "Map<String, List<Int>>", "Map<String, List<Int?>>",
@@ -1596,6 +1616,14 @@ fun valueRowsInspectorKind(type: String): String? = when (type) {
     "Map<String, List<UShort?>>" -> "nullable_uint16_string_row_map"
     "Map<Long, List<UShort>>" -> "nonnull_uint16_key_row_map"
     "Map<Long, List<UShort?>>" -> "nullable_uint16_key_row_map"
+    "Map<String, List<Byte>>" -> "nonnull_int8_string_row_map"
+    "Map<String, List<Byte?>>" -> "nullable_int8_string_row_map"
+    "Map<Long, List<Byte>>" -> "nonnull_int8_key_row_map"
+    "Map<Long, List<Byte?>>" -> "nullable_int8_key_row_map"
+    "Map<String, List<UByte>>" -> "nonnull_uint8_string_row_map"
+    "Map<String, List<UByte?>>" -> "nullable_uint8_string_row_map"
+    "Map<Long, List<UByte>>" -> "nonnull_uint8_key_row_map"
+    "Map<Long, List<UByte?>>" -> "nullable_uint8_key_row_map"
     "Map<String, List<UInt>>" -> "nonnull_uint32_string_row_map"
     "Map<String, List<UInt?>>" -> "nullable_uint32_string_row_map"
     "Map<Long, List<UInt>>" -> "nonnull_uint32_key_row_map"
@@ -1612,7 +1640,7 @@ fun valueRowsInspectorKind(type: String): String? = when (type) {
     "Map<String, List<Boolean>>" -> "nonnull_boolean_string_row_map"
     "Map<Long, List<Boolean?>>" -> "nullable_boolean_key_row_map"
     "Map<Long, List<Boolean>>" -> "nonnull_boolean_key_row_map"
-    else -> engineEnumRowShape(type)?.takeIf { it.generatedKey && it.cellType in setOf("String", "Int", "UInt", "Short", "UShort") }?.let {
+    else -> engineEnumRowShape(type)?.takeIf { it.generatedKey && it.cellType in setOf("String", "Int", "UInt", "Short", "UShort", "Byte", "UByte") }?.let {
         valueRowsInspectorKind(it.typeName(it.cellType, "Long"))
     }
 }
@@ -1643,7 +1671,7 @@ fun exactInt64InspectorHint(type: String): String? = when (type) {
     "List<List<Long>>" -> "nonnull_int64_rows"
     "Map<String, List<Long>>" -> "nonnull_int64_string_row_map"
     "Map<Long, List<Long>>" -> "nonnull_int64_key_row_map"
-    else -> engineEnumRowShape(type)?.takeUnless { it.cellType in setOf("String", "Int", "UInt", "Short", "UShort") }?.inspectorHint ?: run {
+    else -> engineEnumRowShape(type)?.takeUnless { it.cellType in setOf("String", "Int", "UInt", "Short", "UShort", "Byte", "UByte") }?.inspectorHint ?: run {
         engineEnumKeyedMap(type)?.let {
             return@run if (it.nullable) "nullable_int64_key_map" else "nonnull_int64_key_map"
         }
@@ -6700,7 +6728,7 @@ fun readExportCollectionLiteral(
             (element == "Map<Long, Long?>" || element == "Map<Long, Long>") && maxEntries != null ->
                 readExportCollectionLiteral(c, containerElementType(element), name, list = false, intKeys = true, maxEntries = maxEntries)
                     ?: return null
-            (engineEnumRowShape("List<$element>") != null || element == "List<Boolean>" || element == "List<String>" || element == "List<Long>" || element == "List<Long?>" || element == "List<Int>" || element == "List<Int?>" || element == "List<UInt>" || element == "List<UInt?>" || element == "List<Short>" || element == "List<Short?>" || element == "List<UShort>" || element == "List<UShort?>" || element == "List<String?>" || element == "List<Boolean?>") &&
+            (engineEnumRowShape("List<$element>") != null || element == "List<Boolean>" || element == "List<String>" || element == "List<Long>" || element == "List<Long?>" || element == "List<Int>" || element == "List<Int?>" || element == "List<UInt>" || element == "List<UInt?>" || element == "List<Short>" || element == "List<Short?>" || element == "List<UShort>" || element == "List<UShort?>" || element == "List<Byte>" || element == "List<Byte?>" || element == "List<UByte>" || element == "List<UByte?>" || element == "List<String?>" || element == "List<Boolean?>") &&
                 maxEntries != null ->
                 readExportCollectionLiteral(
                     c, containerElementType(element), name, list = true, intKeys = false, maxEntries = maxEntries,

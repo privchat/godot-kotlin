@@ -8,7 +8,7 @@ func _probe() -> void:
 	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
 	var args := OS.get_cmdline_user_args()
 	var mode := "int32" if args.is_empty() else args[0]
-	var modes := {"int16": [-32768, 32767], "uint16": [0, 65535],
+	var modes := {"int8": [-128, 127], "uint8": [0, 255], "int16": [-32768, 32767], "uint16": [0, 65535],
 		"int32": [-2147483648, 2147483647], "uint32": [0, 4294967295]}
 	if not modes.has(mode):
 		printerr("Unrecognized row map mode: ", mode)
@@ -16,7 +16,7 @@ func _probe() -> void:
 		return
 	var minimum: int = modes[mode][0]
 	var maximum: int = modes[mode][1]
-	var type_name := ("UInt" if mode.begins_with("u") else "Int") + mode.right(2)
+	var type_name := ("UInt" if mode.begins_with("u") else "Int") + mode.trim_prefix("u").trim_prefix("int")
 	var cases := [
 		[&"editableNamedInt32Rows", &"kotlin_named_int32_rows", false, false],
 		[&"editableNamedNullableInt32Rows", &"kotlin_named_nullable_int32_rows", false, true],
@@ -68,6 +68,10 @@ func _probe() -> void:
 			refused = refused and resource.get(name) == expected
 		if not nullable:
 			resource.set(name, {main: [23], other: [null]})
+			refused = refused and resource.get(name) == expected
+		if mode.ends_with("8"):
+			# PackedByteArray is a separate engine type, even when every cell would fit in the declared row.
+			resource.set(name, {main: [23], other: PackedByteArray([1, 2])})
 			refused = refused and resource.get(name) == expected
 		staged[name] = [expected, key_type]
 	var filename := "user://%s-row-maps-%d.tres" % [mode, OS.get_process_id()]

@@ -1245,6 +1245,30 @@ internal class ScriptCallFrame(
     fun intKeyNullableUShortRowMapArg(index: Int): Map<Long, List<UShort?>>? =
         readIntKeyNullableUShortRowMap(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY))
 
+    fun byteRowMapArg(index: Int): Map<String, List<Byte>>? =
+        readByteRowMap(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY))
+
+    fun nullableByteRowMapArg(index: Int): Map<String, List<Byte?>>? =
+        readNullableByteRowMap(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY))
+
+    fun intKeyByteRowMapArg(index: Int): Map<Long, List<Byte>>? =
+        readIntKeyByteRowMap(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY))
+
+    fun intKeyNullableByteRowMapArg(index: Int): Map<Long, List<Byte?>>? =
+        readIntKeyNullableByteRowMap(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY))
+
+    fun ubyteRowMapArg(index: Int): Map<String, List<UByte>>? =
+        readUByteRowMap(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY))
+
+    fun nullableUByteRowMapArg(index: Int): Map<String, List<UByte?>>? =
+        readNullableUByteRowMap(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY))
+
+    fun intKeyUByteRowMapArg(index: Int): Map<Long, List<UByte>>? =
+        readIntKeyUByteRowMap(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY))
+
+    fun intKeyNullableUByteRowMapArg(index: Int): Map<Long, List<UByte?>>? =
+        readIntKeyNullableUByteRowMap(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY))
+
     fun uintRowMapArg(index: Int): Map<String, List<UInt>>? =
         readUIntRowMap(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY))
 
@@ -2116,6 +2140,30 @@ internal class ScriptCallFrame(
 
     fun returnIntKeyNullableUShortRowMap(value: Map<Long, List<UShort?>>) =
         returnContainer { buildIntKeyNullableUShortRowMap(this, value) }
+
+    fun returnByteRowMap(value: Map<String, List<Byte>>) =
+        returnContainer { buildByteRowMap(this, value) }
+
+    fun returnNullableByteRowMap(value: Map<String, List<Byte?>>) =
+        returnContainer { buildNullableByteRowMap(this, value) }
+
+    fun returnIntKeyByteRowMap(value: Map<Long, List<Byte>>) =
+        returnContainer { buildIntKeyByteRowMap(this, value) }
+
+    fun returnIntKeyNullableByteRowMap(value: Map<Long, List<Byte?>>) =
+        returnContainer { buildIntKeyNullableByteRowMap(this, value) }
+
+    fun returnUByteRowMap(value: Map<String, List<UByte>>) =
+        returnContainer { buildUByteRowMap(this, value) }
+
+    fun returnNullableUByteRowMap(value: Map<String, List<UByte?>>) =
+        returnContainer { buildNullableUByteRowMap(this, value) }
+
+    fun returnIntKeyUByteRowMap(value: Map<Long, List<UByte>>) =
+        returnContainer { buildIntKeyUByteRowMap(this, value) }
+
+    fun returnIntKeyNullableUByteRowMap(value: Map<Long, List<UByte?>>) =
+        returnContainer { buildIntKeyNullableUByteRowMap(this, value) }
 
     fun returnUIntRowMap(value: Map<String, List<UInt>>) =
         returnContainer { buildUIntRowMap(this, value) }

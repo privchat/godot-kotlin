@@ -30,26 +30,34 @@ const VALUE_ROWS_HINTS := {
 	"godot_kotlin:nonnull_boolean_rows": [true, false],
 	"godot_kotlin:packed_string_rows": [false, false],
 }
-enum IntegerCellRange { INT64, INT32, UINT32, INT16, UINT16 }
+enum IntegerCellRange { INT64, INT32, UINT32, INT16, UINT16, INT8, UINT8 }
 
 # Each entry stores [integer_keys, nullable_cells, cell_type, optional_integer_range].
 const VALUE_ROW_MAP_HINTS := {
 	"godot_kotlin:nullable_int32_string_row_map": [false, true, TYPE_INT, IntegerCellRange.INT32],
 	"godot_kotlin:nullable_int16_string_row_map": [false, true, TYPE_INT, IntegerCellRange.INT16],
+	"godot_kotlin:nullable_int8_string_row_map": [false, true, TYPE_INT, IntegerCellRange.INT8],
 	"godot_kotlin:nullable_uint32_string_row_map": [false, true, TYPE_INT, IntegerCellRange.UINT32],
 	"godot_kotlin:nullable_uint16_string_row_map": [false, true, TYPE_INT, IntegerCellRange.UINT16],
+	"godot_kotlin:nullable_uint8_string_row_map": [false, true, TYPE_INT, IntegerCellRange.UINT8],
 	"godot_kotlin:nonnull_int32_string_row_map": [false, false, TYPE_INT, IntegerCellRange.INT32],
 	"godot_kotlin:nonnull_int16_string_row_map": [false, false, TYPE_INT, IntegerCellRange.INT16],
+	"godot_kotlin:nonnull_int8_string_row_map": [false, false, TYPE_INT, IntegerCellRange.INT8],
 	"godot_kotlin:nonnull_uint32_string_row_map": [false, false, TYPE_INT, IntegerCellRange.UINT32],
 	"godot_kotlin:nonnull_uint16_string_row_map": [false, false, TYPE_INT, IntegerCellRange.UINT16],
+	"godot_kotlin:nonnull_uint8_string_row_map": [false, false, TYPE_INT, IntegerCellRange.UINT8],
 	"godot_kotlin:nullable_int32_key_row_map": [true, true, TYPE_INT, IntegerCellRange.INT32],
 	"godot_kotlin:nullable_int16_key_row_map": [true, true, TYPE_INT, IntegerCellRange.INT16],
+	"godot_kotlin:nullable_int8_key_row_map": [true, true, TYPE_INT, IntegerCellRange.INT8],
 	"godot_kotlin:nullable_uint32_key_row_map": [true, true, TYPE_INT, IntegerCellRange.UINT32],
 	"godot_kotlin:nullable_uint16_key_row_map": [true, true, TYPE_INT, IntegerCellRange.UINT16],
+	"godot_kotlin:nullable_uint8_key_row_map": [true, true, TYPE_INT, IntegerCellRange.UINT8],
 	"godot_kotlin:nonnull_int32_key_row_map": [true, false, TYPE_INT, IntegerCellRange.INT32],
 	"godot_kotlin:nonnull_int16_key_row_map": [true, false, TYPE_INT, IntegerCellRange.INT16],
+	"godot_kotlin:nonnull_int8_key_row_map": [true, false, TYPE_INT, IntegerCellRange.INT8],
 	"godot_kotlin:nonnull_uint32_key_row_map": [true, false, TYPE_INT, IntegerCellRange.UINT32],
 	"godot_kotlin:nonnull_uint16_key_row_map": [true, false, TYPE_INT, IntegerCellRange.UINT16],
+	"godot_kotlin:nonnull_uint8_key_row_map": [true, false, TYPE_INT, IntegerCellRange.UINT8],
 	"godot_kotlin:nullable_boolean_string_row_map": [false, true, TYPE_BOOL],
 	"godot_kotlin:nullable_string_string_row_map": [false, true, TYPE_STRING],
 	"godot_kotlin:nonnull_boolean_string_row_map": [false, false, TYPE_BOOL],
@@ -187,6 +195,10 @@ class ExactIntegerProperty extends EditorProperty:
 
 	func _within_cell_range(value: int, cell_range: int) -> bool:
 		match cell_range:
+			IntegerCellRange.INT8:
+				return value >= -128 and value <= 127
+			IntegerCellRange.UINT8:
+				return value >= 0 and value <= 255
 			IntegerCellRange.INT16:
 				return value >= -32768 and value <= 32767
 			IntegerCellRange.UINT16:
@@ -200,6 +212,10 @@ class ExactIntegerProperty extends EditorProperty:
 
 	func _range_description(cell_range: int) -> String:
 		match cell_range:
+			IntegerCellRange.INT8:
+				return "signed 8-bit"
+			IntegerCellRange.UINT8:
+				return "unsigned 8-bit"
 			IntegerCellRange.INT16:
 				return "signed 16-bit"
 			IntegerCellRange.UINT16:
@@ -519,6 +535,11 @@ class ExactIntegerMap extends ExactIntegerMultiline:
 			var second_example := "-1"
 			if _cell_range != IntegerCellRange.INT64:
 				match _cell_range:
+					IntegerCellRange.INT8:
+						kind = "Int8" + kind
+					IntegerCellRange.UINT8:
+						kind = "UInt8" + kind
+						second_example = "255"
 					IntegerCellRange.INT16:
 						kind = "Int16" + kind
 					IntegerCellRange.UINT16:

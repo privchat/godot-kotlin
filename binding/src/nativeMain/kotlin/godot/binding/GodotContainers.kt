@@ -455,6 +455,14 @@ internal fun updatePlaceholder(placeholder: GDExtensionScriptInstancePtr, proper
                     is NullableUShortRowMapValue,
                     is IntKeyUShortRowMapValue,
                     is IntKeyNullableUShortRowMapValue,
+                    is ByteRowMapValue,
+                    is NullableByteRowMapValue,
+                    is IntKeyByteRowMapValue,
+                    is IntKeyNullableByteRowMapValue,
+                    is UByteRowMapValue,
+                    is NullableUByteRowMapValue,
+                    is IntKeyUByteRowMapValue,
+                    is IntKeyNullableUByteRowMapValue,
                     is IntKeyNullableUIntRowMapValue,
                     is IntKeyNullableIntRowMapValue,
                     is StringRowMapValue, is NullableStringRowMapValue,
@@ -1249,6 +1257,58 @@ internal fun buildIntKeyNullableUShortRowMap(mem: MemScope, rows: Map<Long, List
     }
 }
 
+internal fun buildByteRowMap(mem: MemScope, rows: Map<String, List<Byte>>): VariantSlot? {
+    if (!validIntRowMapKeys(rows.keys)) return null
+    return buildStringKeyRowMap(mem, rows) { row ->
+        integerRowValue(row, nullable = false) { it.toLong() }
+    }
+}
+
+internal fun buildNullableByteRowMap(mem: MemScope, rows: Map<String, List<Byte?>>): VariantSlot? {
+    if (!validIntRowMapKeys(rows.keys)) return null
+    return buildStringKeyRowMap(mem, rows) { row ->
+        integerRowValue(row, nullable = true) { it?.toLong() }
+    }
+}
+
+internal fun buildIntKeyByteRowMap(mem: MemScope, rows: Map<Long, List<Byte>>): VariantSlot? {
+    return buildIntKeyRowMap(mem, rows) { row ->
+        integerRowValue(row, nullable = false) { it.toLong() }
+    }
+}
+
+internal fun buildIntKeyNullableByteRowMap(mem: MemScope, rows: Map<Long, List<Byte?>>): VariantSlot? {
+    return buildIntKeyRowMap(mem, rows) { row ->
+        integerRowValue(row, nullable = true) { it?.toLong() }
+    }
+}
+
+internal fun buildUByteRowMap(mem: MemScope, rows: Map<String, List<UByte>>): VariantSlot? {
+    if (!validIntRowMapKeys(rows.keys)) return null
+    return buildStringKeyRowMap(mem, rows) { row ->
+        integerRowValue(row, nullable = false) { it.toLong() }
+    }
+}
+
+internal fun buildNullableUByteRowMap(mem: MemScope, rows: Map<String, List<UByte?>>): VariantSlot? {
+    if (!validIntRowMapKeys(rows.keys)) return null
+    return buildStringKeyRowMap(mem, rows) { row ->
+        integerRowValue(row, nullable = true) { it?.toLong() }
+    }
+}
+
+internal fun buildIntKeyUByteRowMap(mem: MemScope, rows: Map<Long, List<UByte>>): VariantSlot? {
+    return buildIntKeyRowMap(mem, rows) { row ->
+        integerRowValue(row, nullable = false) { it.toLong() }
+    }
+}
+
+internal fun buildIntKeyNullableUByteRowMap(mem: MemScope, rows: Map<Long, List<UByte?>>): VariantSlot? {
+    return buildIntKeyRowMap(mem, rows) { row ->
+        integerRowValue(row, nullable = true) { it?.toLong() }
+    }
+}
+
 internal fun buildUIntRowMap(mem: MemScope, rows: Map<String, List<UInt>>): VariantSlot? =
     if (validIntRowMapKeys(rows.keys)) buildStringKeyRowMap(mem, rows, ::uintRowValue) else null
 
@@ -1391,63 +1451,105 @@ private fun readNullableBooleanRow(row: GDExtensionConstVariantPtr): List<Boolea
     return ContainerRules.nullableBooleans(cells)
 }
 
-private fun read16BitCell(cell: GDExtensionConstVariantPtr, bounds: LongRange): Long? {
+private fun readBoundedIntegerCell(cell: GDExtensionConstVariantPtr, bounds: LongRange): Long? {
     if (variantTypeOf(cell) != GDEXTENSION_VARIANT_TYPE_INT) return null
     return variantReadInt(cell)?.takeIf { it in bounds }
 }
 
 private val signed16BitRange = Short.MIN_VALUE.toLong()..Short.MAX_VALUE.toLong()
 private val unsigned16BitRange = 0L..UShort.MAX_VALUE.toLong()
+private val signed8BitRange = Byte.MIN_VALUE.toLong()..Byte.MAX_VALUE.toLong()
+private val unsigned8BitRange = 0L..UByte.MAX_VALUE.toLong()
 
-private fun read16BitRow(row: GDExtensionConstVariantPtr, bounds: LongRange): List<Long>? =
-    readBoundedRowArray(row) { read16BitCell(it, bounds) }
+private fun readBoundedIntegerRow(row: GDExtensionConstVariantPtr, bounds: LongRange): List<Long>? =
+    readBoundedRowArray(row) { readBoundedIntegerCell(it, bounds) }
 
-private fun readNullable16BitRow(row: GDExtensionConstVariantPtr, bounds: LongRange): List<Long?>? {
+private fun readNullableBoundedIntegerRow(row: GDExtensionConstVariantPtr, bounds: LongRange): List<Long?>? {
     val cells = readBoundedRowArray(row) { cell ->
         if (variantTypeOf(cell) == GDEXTENSION_VARIANT_TYPE_NIL) CValue.Nil
-        else read16BitCell(cell, bounds)?.let { CValue.Number(it) }
+        else readBoundedIntegerCell(cell, bounds)?.let { CValue.Number(it) }
     } ?: return null
     return cells.map { (it as? CValue.Number)?.value }
 }
 
 internal fun readShortRowMap(self: GDExtensionConstVariantPtr?): Map<String, List<Short>>? =
     readExactStringKeyRowMap(self) { row ->
-        read16BitRow(row, signed16BitRange)?.map { it.toShort() }
+        readBoundedIntegerRow(row, signed16BitRange)?.map { it.toShort() }
     }
 
 internal fun readNullableShortRowMap(self: GDExtensionConstVariantPtr?): Map<String, List<Short?>>? =
     readExactStringKeyRowMap(self) { row ->
-        readNullable16BitRow(row, signed16BitRange)?.map { it?.toShort() }
+        readNullableBoundedIntegerRow(row, signed16BitRange)?.map { it?.toShort() }
     }
 
 internal fun readIntKeyShortRowMap(self: GDExtensionConstVariantPtr?): Map<Long, List<Short>>? =
     readIntKeyRowMap(self) { row ->
-        read16BitRow(row, signed16BitRange)?.map { it.toShort() }
+        readBoundedIntegerRow(row, signed16BitRange)?.map { it.toShort() }
     }
 
 internal fun readIntKeyNullableShortRowMap(self: GDExtensionConstVariantPtr?): Map<Long, List<Short?>>? =
     readIntKeyRowMap(self) { row ->
-        readNullable16BitRow(row, signed16BitRange)?.map { it?.toShort() }
+        readNullableBoundedIntegerRow(row, signed16BitRange)?.map { it?.toShort() }
     }
 
 internal fun readUShortRowMap(self: GDExtensionConstVariantPtr?): Map<String, List<UShort>>? =
     readExactStringKeyRowMap(self) { row ->
-        read16BitRow(row, unsigned16BitRange)?.map { it.toUShort() }
+        readBoundedIntegerRow(row, unsigned16BitRange)?.map { it.toUShort() }
     }
 
 internal fun readNullableUShortRowMap(self: GDExtensionConstVariantPtr?): Map<String, List<UShort?>>? =
     readExactStringKeyRowMap(self) { row ->
-        readNullable16BitRow(row, unsigned16BitRange)?.map { it?.toUShort() }
+        readNullableBoundedIntegerRow(row, unsigned16BitRange)?.map { it?.toUShort() }
     }
 
 internal fun readIntKeyUShortRowMap(self: GDExtensionConstVariantPtr?): Map<Long, List<UShort>>? =
     readIntKeyRowMap(self) { row ->
-        read16BitRow(row, unsigned16BitRange)?.map { it.toUShort() }
+        readBoundedIntegerRow(row, unsigned16BitRange)?.map { it.toUShort() }
     }
 
 internal fun readIntKeyNullableUShortRowMap(self: GDExtensionConstVariantPtr?): Map<Long, List<UShort?>>? =
     readIntKeyRowMap(self) { row ->
-        readNullable16BitRow(row, unsigned16BitRange)?.map { it?.toUShort() }
+        readNullableBoundedIntegerRow(row, unsigned16BitRange)?.map { it?.toUShort() }
+    }
+
+internal fun readByteRowMap(self: GDExtensionConstVariantPtr?): Map<String, List<Byte>>? =
+    readExactStringKeyRowMap(self) { row ->
+        readBoundedIntegerRow(row, signed8BitRange)?.map { it.toByte() }
+    }
+
+internal fun readNullableByteRowMap(self: GDExtensionConstVariantPtr?): Map<String, List<Byte?>>? =
+    readExactStringKeyRowMap(self) { row ->
+        readNullableBoundedIntegerRow(row, signed8BitRange)?.map { it?.toByte() }
+    }
+
+internal fun readIntKeyByteRowMap(self: GDExtensionConstVariantPtr?): Map<Long, List<Byte>>? =
+    readIntKeyRowMap(self) { row ->
+        readBoundedIntegerRow(row, signed8BitRange)?.map { it.toByte() }
+    }
+
+internal fun readIntKeyNullableByteRowMap(self: GDExtensionConstVariantPtr?): Map<Long, List<Byte?>>? =
+    readIntKeyRowMap(self) { row ->
+        readNullableBoundedIntegerRow(row, signed8BitRange)?.map { it?.toByte() }
+    }
+
+internal fun readUByteRowMap(self: GDExtensionConstVariantPtr?): Map<String, List<UByte>>? =
+    readExactStringKeyRowMap(self) { row ->
+        readBoundedIntegerRow(row, unsigned8BitRange)?.map { it.toUByte() }
+    }
+
+internal fun readNullableUByteRowMap(self: GDExtensionConstVariantPtr?): Map<String, List<UByte?>>? =
+    readExactStringKeyRowMap(self) { row ->
+        readNullableBoundedIntegerRow(row, unsigned8BitRange)?.map { it?.toUByte() }
+    }
+
+internal fun readIntKeyUByteRowMap(self: GDExtensionConstVariantPtr?): Map<Long, List<UByte>>? =
+    readIntKeyRowMap(self) { row ->
+        readBoundedIntegerRow(row, unsigned8BitRange)?.map { it.toUByte() }
+    }
+
+internal fun readIntKeyNullableUByteRowMap(self: GDExtensionConstVariantPtr?): Map<Long, List<UByte?>>? =
+    readIntKeyRowMap(self) { row ->
+        readNullableBoundedIntegerRow(row, unsigned8BitRange)?.map { it?.toUByte() }
     }
 
 private fun readUInt32Cell(cell: GDExtensionConstVariantPtr): UInt? {
