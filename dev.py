@@ -12560,6 +12560,9 @@ def main():
                        "--case", "finally-definite-assignment",
                        "--log", str(LOGS / "debugger-finally-definite-assignment-engine.log")],
                       "debugger-finally-definite-assignment", timeout=150).strip())
+        print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
+                       "--case", "indexed-update-locals", "--log", str(LOGS / "debugger-indexed-update-locals-engine.log")],
+                      "debugger-indexed-update-locals", timeout=150).strip())
         verify_owner_debug()
         verify_editor_headless_breakpoints()
         if not args.headless:

@@ -528,6 +528,30 @@ def finally_definite_assignment(source):
     return fixture, expected
 
 
+def indexed_update_locals(source):
+    setter = "kotlin_indexed_live_setter"
+    in_place = "kotlin_indexed_live_in_place"
+
+    def anchors(function):
+        body = method_lines(source, function)
+        index = next(i for i, line in body if "run { count += 4L" in line)
+        rhs = next(i for i, line in body if "continuationIndexedLiveInput(count)" in line)
+        return index, rhs
+
+    setter_index, setter_rhs = anchors(setter)
+    in_place_index, in_place_rhs = anchors(in_place)
+    fixture = {
+        "anchors": [setter_index, setter_rhs, in_place_index, in_place_rhs],
+        "calls": [[setter, False], [setter, True], [in_place]],
+        "results": ["20:1:", "35:31:oigrs", "55:31:oigra"],
+    }
+    snapshots = [(setter, setter_index, "o", 3), (setter, setter_rhs, "oig", 15),
+                 (in_place, in_place_index, "o", 3), (in_place, in_place_rhs, "oig", 15)]
+    expected = [([STORE, line, function], {"continuationTrace": trace, "count": count})
+                for function, line, trace, count in snapshots]
+    return fixture, expected
+
+
 CASES = {
     "authored-conditions": authored_conditions,
     "custom-range": custom_range,
@@ -549,6 +573,7 @@ CASES = {
     "selector-chain-locals": selector_chain_locals,
     "inline-scope-snapshot": inline_scope_snapshot,
     "finally-definite-assignment": finally_definite_assignment,
+    "indexed-update-locals": indexed_update_locals,
 }
 
 

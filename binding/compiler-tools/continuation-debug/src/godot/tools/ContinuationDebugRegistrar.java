@@ -1647,7 +1647,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     else transformScopedStatements(expression.getStatements(), true);
                 } else {
                     if (!transparentDoWhile(expression) && !transparentNullChoice(expression) &&
-                        !transparentArgumentOrder(expression)) {
+                        !transparentArgumentOrder(expression) && !transparentIndexedSetter(expression)) {
                         // Other lowered blocks can introduce bindings with an ambiguous source scope.
                         liveScalars = Map.of();
                     }
@@ -1699,6 +1699,30 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     !bound.add(read.getSymbol())) return false;
             }
             return bound.equals(temporaries);
+        }
+
+        private static boolean transparentIndexedSetter(IrBlock block) {
+            var origin = block.getOrigin();
+            if (origin == null || !INDEXED_UPDATES.contains(origin)) return false;
+            var statements = block.getStatements();
+            int last = statements.size() - 1;
+            if (last < 2 || !(statements.get(last) instanceof IrCall setter) || setter.getOrigin() != origin ||
+                !setter.getSymbol().getOwner().isOperator() ||
+                !setter.getSymbol().getOwner().getName().asString().equals("set")) return false;
+            int receiverIndex = updateReceiverIndex(setter);
+            var arguments = setter.getArguments();
+            if (receiverIndex < 0 || arguments.size() != receiverIndex + statements.size()) return false;
+            for (int index = 0; index < last; index++) {
+                if (!(statements.get(index) instanceof IrVariable temporary) || !isArgumentTemporary(temporary) ||
+                    temporary.isVar() || temporary.getInitializer() == null ||
+                    !(arguments.get(receiverIndex + index) instanceof IrGetValue read) ||
+                    read.getSymbol() != temporary.getSymbol()) return false;
+                var name = temporary.getName().asString();
+                if (index == 0 ? !name.equals("<array>") : !INDEX_TEMPORARY.matcher(name).matches()) return false;
+            }
+            // Native still evaluates every cached receiver, index and get/set argument.
+            // This lowered block introduces no name that can shadow a caller local.
+            return true;
         }
 
         private boolean transparentNullChoice(IrBlock block) {

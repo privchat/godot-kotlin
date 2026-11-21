@@ -3782,6 +3782,35 @@ class BreakStore : GodotScript() {
         ).sum()
         return "$total:$count:$released:$continuationTrace"
     }
+
+    private fun continuationIndexedLiveInput(value: Long): Long {
+        continuationTrace += "r"
+        return value
+    }
+
+    fun kotlin_indexed_live_setter(enabled: Boolean): String {
+        continuationTrace = ""
+        var count = 1L
+        val board = ContinuationLiveSetterBoard { marker -> continuationTrace += marker; count += if (marker == "g") 8L else 16L }
+        if (enabled) {
+            run { count += 2L; continuationTrace += "o"; board }[
+                run { count += 4L; continuationTrace += "i"; 0 },
+            ] +=
+                continuationIndexedLiveInput(count)
+        }
+        return "${board.result()}:$count:$continuationTrace"
+    }
+
+    fun kotlin_indexed_live_in_place(): String {
+        continuationTrace = ""
+        var count = 1L
+        val board = ContinuationLiveMutatingBoard { marker -> continuationTrace += marker; count += if (marker == "g") 8L else 16L }
+        run { count += 2L; continuationTrace += "o"; board }[
+            run { count += 4L; continuationTrace += "i"; 0 },
+        ] +=
+            continuationIndexedLiveInput(count)
+        return "${board.result()}:$count:$continuationTrace"
+    }
 }
 
 private class ContinuationMembership(private val limit: Int, private val effect: () -> Unit) {
@@ -3980,5 +4009,28 @@ private class ContinuationDestructuredSource(private val effect: (String) -> Uni
     operator fun component3(): Long {
         effect("c")
         return 13L
+    }
+}
+
+private class ContinuationLiveSetterBoard(private val effect: (String) -> Unit) {
+    private var content = 20L
+    operator fun get(i: Int): Long { effect("g"); return content + i }
+    operator fun set(i: Int, value: Long) {
+        effect("s")
+        content = value - i
+    }
+    fun result(): Long = content
+}
+
+private class ContinuationLiveMutatingBoard(private val effect: (String) -> Unit) {
+    private val slot = ContinuationLiveSlot(effect)
+    operator fun get(i: Int): ContinuationLiveSlot { check(i == 0); effect("g"); return slot }
+    fun result(): Long = slot.content
+}
+private class ContinuationLiveSlot(private val effect: (String) -> Unit) {
+    var content = 40L
+    operator fun plusAssign(value: Long) {
+        effect("a")
+        content += value
     }
 }
