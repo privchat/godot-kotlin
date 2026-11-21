@@ -12391,6 +12391,9 @@ def main():
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "commented-inline-entry", "--log", str(LOGS / "debugger-commented-inline-entry-engine.log")],
                       "debugger-commented-inline-entry", timeout=150).strip())
+        print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
+                       "--case", "nullable-inline-scope", "--log", str(LOGS / "debugger-nullable-inline-scope-engine.log")],
+                      "debugger-nullable-inline-scope", timeout=150).strip())
         verify_owner_debug()
         verify_editor_headless_breakpoints()
         if not args.headless:

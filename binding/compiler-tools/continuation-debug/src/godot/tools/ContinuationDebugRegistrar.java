@@ -1561,7 +1561,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 if (scope != null && sourceBlock(expression)) {
                     transformScopedStatements(expression.getStatements(), false);
                 } else {
-                    if (!transparentDoWhile(expression)) {
+                    if (!transparentDoWhile(expression) && !transparentNullChoice(expression)) {
                         // Other lowered blocks can introduce bindings with an ambiguous source scope.
                         liveScalars = Map.of();
                     }
@@ -1580,6 +1580,32 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 instrumentSplitPropertyUpdate(expression);
             }
             return expression;
+        }
+
+        private boolean transparentNullChoice(IrBlock block) {
+            var origin = block.getOrigin();
+            boolean safeCall = origin == IrStatementOrigin.Companion.getSAFE_CALL();
+            if (!safeCall && origin != IrStatementOrigin.Companion.getELVIS()) return false;
+            var statements = block.getStatements();
+            if (statements.size() != 2 || !(statements.get(0) instanceof IrVariable subject) ||
+                !isArgumentTemporary(subject) || subject.isVar() || subject.getInitializer() == null ||
+                !(statements.get(1) instanceof IrWhen selection)) return false;
+            var branches = selection.getBranches();
+            if (branches.size() != 2 || !(branches.get(1) instanceof IrElseBranch) ||
+                !(branches.get(0).getCondition() instanceof IrCall test) ||
+                test.getSymbol() != context.getIrBuiltIns().getEqeqSymbol() || test.getArguments().size() != 2 ||
+                !(test.getArguments().get(0) instanceof IrGetValue read) || read.getSymbol() != subject.getSymbol() ||
+                !isNullConstant(test.getArguments().get(1))) return false;
+
+            // This wrapper introduces only its compiler temporary. Its arms
+            // therefore share the authored caller scope across the null test.
+            if (safeCall) return isNullConstant(branches.get(0).getResult());
+            return branches.get(1).getResult() instanceof IrGetValue cached &&
+                cached.getSymbol() == subject.getSymbol();
+        }
+
+        private static boolean isNullConstant(IrExpression expression) {
+            return expression instanceof IrConst constant && constant.getValue() == null;
         }
 
         private static boolean transparentDoWhile(IrBlock block) {

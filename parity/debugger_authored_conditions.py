@@ -362,6 +362,25 @@ def commented_inline_entries(source):
     return fixture, expected
 
 
+def nullable_inline_scope(source):
+    function = "kotlin_nullable_inline_continuations"
+    control = "kotlin_nullable_inline_shadow_control"
+    body = method_lines(source, function)
+    entry = next(i for i, line in body if "receiver effects precede" in line)
+    scalar = next(i for i, line in body if "continuationNullableInlineValue(value + count + delta)" in line)
+    fallback = next(i for i, line in body if "null fallback sees" in line)
+    shadow = next(i for i, line in method_lines(source, control) if "parameter shadows the caller" in line)
+    fixture = {
+        "anchors": [entry, scalar, fallback, shadow],
+        "calls": [[function, False], [function, True], [control]],
+        "results": ["103:3:rf", "34:7:rb", "23:7:st"],
+    }
+    snapshots = [(fallback, "r", 3, None), (entry, "r", 3, None), (scalar, "rb", 7, 5)]
+    expected = [([STORE, line, function], {"continuationTrace": trace, "count": count, "delta": delta})
+                for line, trace, count, delta in snapshots]
+    return fixture, expected
+
+
 CASES = {
     "authored-conditions": authored_conditions,
     "custom-range": custom_range,
@@ -376,6 +395,7 @@ CASES = {
     "composite-control": composite_control_conditions,
     "scoped-loop-tail": scoped_loop_tail,
     "commented-inline-entry": commented_inline_entries,
+    "nullable-inline-scope": nullable_inline_scope,
 }
 
 

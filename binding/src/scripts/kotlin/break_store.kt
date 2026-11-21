@@ -3494,6 +3494,50 @@ class BreakStore : GodotScript() {
         )
         return "$positional:$named:$shadow:$repeated:$count:$continuationTrace"
     }
+
+    private fun continuationNullableInlineValue(value: Long): Long = value
+
+    private fun continuationNullableInlineFallback(count: Long): Long {
+        continuationTrace += "f"
+        return 100L + count
+    }
+
+    fun kotlin_nullable_inline_continuations(present: Boolean): String {
+        continuationTrace = ""
+        var count = 1L
+        val selected = run {
+            count += 2L
+            continuationTrace += "r"
+            if (present) 11L else null
+        }?.let(
+            /* The receiver effects precede this non-null callback. */ { value ->
+                var delta = 2L
+                listOf(
+                    run { count += 4L; delta += 3L; continuationTrace += "b"; value },
+                    continuationNullableInlineValue(value + count + delta),
+                ).sum()
+            },
+        ) ?:
+            /* The null fallback sees the receiver effects without invoking the callback. */ continuationNullableInlineFallback(count)
+        return "$selected:$count:$continuationTrace"
+    }
+
+    fun kotlin_nullable_inline_shadow_control(): String {
+        continuationTrace = ""
+        var count = 5L
+        val receiver = run {
+            count += 2L
+            continuationTrace += "s"
+            if (count == 7L) 23L else null
+        }
+        val selected = receiver?.let(
+            /* The callback parameter shadows the caller count. */ { count ->
+                continuationTrace += "t"
+                count
+            },
+        )
+        return "$selected:$count:$continuationTrace"
+    }
 }
 
 private class ContinuationMembership(private val limit: Int, private val effect: () -> Unit) {
