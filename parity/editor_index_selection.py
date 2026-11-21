@@ -742,6 +742,10 @@ def main():
                        "    chosen.memberPick()\n}\n")
         parameter_body = (f"package {PACKAGE}\nfun inspect(count: Int, chosen: Leaf?,) {{\n"
                           "    chosen?.memberPick()\n}\n")
+        guarded_parameter = parameter_body.replace("    chosen?.memberPick()",
+            "    if (chosen is Leaf) { chosen.memberPick() }")
+        guarded_local = member_body.replace("    chosen.memberPick()",
+            "    if (chosen is Leaf) { chosen.memberPick() }")
         # A receiver closure that outruns the file and depth budgets loses its far links, so the
         # receiver's own type is no longer provably in the corpus.
         long_chain = [(f"Chain{index:03}.kt", f"package {PACKAGE}\nfun chain{index:03}() = chain{index + 1:03}()\n")
@@ -764,6 +768,23 @@ def main():
                 ("safe_parameter", chain_files, parameter_body, "memberPick", "    chosen?.memberPick(", True),
                 ("plain_parameter", chain_files, parameter_body.replace("Leaf?", "Leaf").replace(
                     "chosen?.memberPick", "chosen.memberPick"), "memberPick", "    chosen.memberPick(", True),
+                ("guarded_parameter", chain_files, guarded_parameter,
+                 "memberPick", " chosen.memberPick(", True),
+                ("guarded_local", chain_files, guarded_local,
+                 "memberPick", " chosen.memberPick(", True),
+                ("guarded_mutable", chain_files, guarded_local.replace("val chosen", "var chosen"),
+                 "memberPick", " chosen.memberPick(", False),
+                ("guarded_other", chain_files, guarded_parameter.replace("chosen is Leaf", "other is Leaf"),
+                 "memberPick", " chosen.memberPick(", False),
+                ("guarded_compound", chain_files, guarded_parameter.replace("chosen is Leaf", "chosen is Leaf && true"),
+                 "memberPick", " chosen.memberPick(", False),
+                ("guarded_closed", chain_files, guarded_local.replace(
+                    "{ chosen.memberPick() }", "{ chosen.toString() }\n    chosen.memberPick()"),
+                 "memberPick", "    chosen.memberPick(", False),
+                ("guarded_type_dropped", [*chain_files, ("ZLate.kt", f"package {PACKAGE}\n/*" +
+                    " " * 16_384 + "*/\ntypealias NarrowReceiver = Leaf\n")],
+                 guarded_parameter.replace("chosen is Leaf", "chosen is NarrowReceiver"),
+                 "memberPick", " chosen.memberPick(", False),
                 ("parameter_default", chain_files, parameter_body.replace("Leaf?,", "Leaf? = null,"),
                  "memberPick", "    chosen?.memberPick(", False),
                 ("parameter_outer", chain_files, parameter_body.replace("    chosen?.memberPick()",
@@ -800,7 +821,7 @@ def main():
             check(case, "file_budget_respected", len(selected) == 768, len(selected))
             check(case, "package_over_budget", len(base) > 768)
             if proven:
-                if label in ("present", "safe"):
+                if label in ("present", "safe", "guarded_local"):
                     check(case, "receiver_closure_selected",
                           all(f"res://scripts/Chain{index:02}.kt" in resources(selected) for index in range(9)))
                 check(case, "leaf_selected", "res://scripts/Leaf.kt" in resources(selected))

@@ -161,6 +161,20 @@ def safe_receiver_corpus(directory, delayed):
     return 773
 
 
+def smart_receiver_corpus(directory, delayed):
+    """Both base and narrowed receiver extensions fit; the narrowed type may be absent."""
+    directory.mkdir(parents=True)
+    padding = "/*" + " " * 16_384 + "*/\n" if delayed else ""
+    (directory / "Base.kt").write_text(f"package {PACKAGE}\nopen class P5295GuardBase\n")
+    (directory / "ZZDerived.kt").write_text(
+        f"package {PACKAGE}\n{padding}class P5295GuardDerived : P5295GuardBase()\n")
+    (directory / "BAny.kt").write_text(f"package {PACKAGE}\nfun P5295GuardBase.reviewPick(x: Int) = 1\n")
+    (directory / "ZExact.kt").write_text(f"package {PACKAGE}\nfun P5295GuardDerived.reviewPick(x: Int) = 2\n")
+    for index in range(770):
+        (directory / f"Filler{index:03}.kt").write_text(f"package {PACKAGE}\nval filler{index:03} = {index}\n")
+    return 774
+
+
 def small_corpus(directory):
     """Ambiguity, a private candidate and an unsaved-tab overload, none of them near a budget."""
     directory.mkdir(parents=True)
@@ -202,6 +216,13 @@ OVERLAY_LINE = (ROOT / "test-project/scripts/chain_middle.kt").read_text().count
 # name, corpus builder, extra source root, cases, what the fixed host reaches, what the pre-fix host reaches.
 QUALIFIED_DECLARATION = "fun reviewPick(x: Int): Int ="
 SESSIONS = [
+    ("smart-receiver-present", lambda project: smart_receiver_corpus(project / SOURCES, False), SOURCES,
+     ["smart-receiver-parameter", "smart-receiver-local"],
+     {case: preview(EXACT, "fun P5295GuardDerived.reviewPick(x: Int) = 2")
+      for case in ("smart-receiver-parameter", "smart-receiver-local")},
+     {case: REFUSED for case in ("smart-receiver-parameter", "smart-receiver-local")}),
+    ("smart-receiver-dropped", lambda project: smart_receiver_corpus(project / SOURCES, True), SOURCES,
+     ["smart-receiver-dropped"], {"smart-receiver-dropped": REFUSED}, {}),
     ("parameter-receiver-present", lambda project: safe_receiver_corpus(project / SOURCES, False), SOURCES,
      ["parameter-receiver-safe", "parameter-receiver-plain"],
      {case: preview(EXACT, "fun P5295NullableSubject.reviewPick(x: Int) = 2")

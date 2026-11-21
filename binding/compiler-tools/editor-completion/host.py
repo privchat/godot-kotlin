@@ -1734,6 +1734,9 @@ PLAIN_PARAMETER_TYPE = IDENTIFIER.pattern + r"(?:\s*\.\s*" + IDENTIFIER.pattern 
 PLAIN_PARAMETER = re.compile(r"\s*(" + IDENTIFIER.pattern + r")\s*:\s*" + PLAIN_PARAMETER_TYPE + r"\s*")
 PLAIN_FUNCTION_HEADER = re.compile(FUNCTION_SCOPE.pattern + r"\s+" + IDENTIFIER.pattern
                                    + r"\s*\(([^()]*)\)(?:\s*:\s*" + PLAIN_PARAMETER_TYPE + r")?\s*")
+TYPE_TEST_SCOPE = re.compile(r"(?:^|\n)[ \t]*if\s*\(\s*(" + IDENTIFIER.pattern
+                             + r")\s+is\s+" + PLAIN_PARAMETER_TYPE + r"\s*\)\s*\Z")
+
 
 
 def preserved_mask(text):
@@ -1772,8 +1775,8 @@ def scope_types(header):
     return set(INDEX_IDENTIFIER.findall(tail))
 
 
-def enclosing_scopes(masked, offset):
-    """The declaration headers and opening braces around an offset, or None for an unreadable scope."""
+def enclosing_scopes(masked, offset, receiver=""):
+    """The headers and braces around an offset. A confirmed type test has no declaration header."""
     scopes = []
     boundary = 0
     parens = 0
@@ -1785,11 +1788,16 @@ def enclosing_scopes(masked, offset):
         elif char in "{};" and not parens:
             if char == "{":
                 header = PACKAGE_OR_IMPORT.sub(" ", masked[boundary:index]).strip()
-                if scope_types(header) is None:
+                type_test = TYPE_TEST_SCOPE.search(header) if receiver else None
+                if type_test is not None and type_test[1] == receiver:
+                    scopes.append((None, index))
+                elif scope_types(header) is not None:
+                    scopes.append((header, index))
+                else:
                     return None
-                scopes.append((header, index))
             elif char == "}":
-                if not scopes:
+                if not scopes or scopes[-1][0] is None:
+                    # Leaving a branch can change what later code knows about the receiver.
                     return None
                 scopes.pop()
             boundary = index + 1
@@ -1949,24 +1957,28 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit):
         # accounts for call arguments and receiver types, but not that expected type.
         return False
     receiver, safe_call = qualifier
-    scopes = enclosing_scopes(masked, offset)
+    scopes = enclosing_scopes(masked, offset, receiver)
     arguments = call_arguments(masked, stop)
     if scopes is None or arguments is None:
         return False
+    declaration_headers = [header for header, _ in scopes if header is not None]
+    guarded_receiver = len(declaration_headers) != len(scopes)
     bindings = local_bindings(masked)
-    parameter_receiver = (bool(receiver and scopes) and receiver not in bindings and
-                          has_plain_function_parameter(scopes[-1][0], receiver))
-    if safe_call and not parameter_receiver:
-        # An initialized val in the call's scope supplies a stable receiver. More general safe
-        # receivers can depend on assignments or a shadowed declaration we cannot identify.
+    parameter_receiver = (bool(receiver and declaration_headers) and receiver not in bindings and
+                          has_plain_function_parameter(declaration_headers[-1], receiver))
+    if (safe_call or guarded_receiver) and not parameter_receiver:
+        # The receiver must keep its binding through the type test. Entering a confirmed branch
+        # does not introduce a binding, unlike entering another enclosing declaration.
         declarations_of_receiver = [match for match in LOCAL_BINDING.finditer(masked)
                                     if match.group(1) == receiver]
         if len(declarations_of_receiver) != 1:
             return False
         binding = declarations_of_receiver[0]
-        if (not scopes or not masked.startswith("val", binding.start())
+        binding_scopes = enclosing_scopes(masked, binding.start(), receiver)
+        if (not declaration_headers or not masked.startswith("val", binding.start())
                 or not (binding.group(3) or "")[1:].strip() or binding.end() > offset
-                or enclosing_scopes(masked, binding.start()) != scopes):
+                or binding_scopes is None or scopes[:len(binding_scopes)] != binding_scopes
+                or any(header is not None for header, _ in scopes[len(binding_scopes):])):
             return False
     active = source_header(overlay_bytes[0], complete_references=True, complete_names=True)
     if active.escaped or active.unparsed_fun:
@@ -2050,7 +2062,7 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit):
     # The call's own name belongs to the closure: an excluded top-level declaration of it, including an
     # extension on the receiver, could win the call instead.
     required = set(arguments) | {name}
-    for header, _ in scopes:
+    for header in declaration_headers:
         required.update(scope_types(header))
     # An argument's or a receiver's type decides which overload wins, so a local's own declaration has to
     # be in the corpus too. Names this reader cannot finish refuse rather than assume a built-in type.
@@ -2097,7 +2109,7 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit):
     for view in dependency_views:
         if not require_dependencies(view, 0, unqualified=view is not active):
             return False
-    if safe_call or parameter_receiver:
+    if safe_call or guarded_receiver or parameter_receiver:
         # A smart cast can depend on a type test elsewhere in the active buffer.
         queue.extend((item, package, 0) for package, item in declarations
                      if package in call_scope and item in active.references)
