@@ -36,7 +36,12 @@ func run_probe() -> void:
     var values: Array = []
     for entry in fixture.calls:
         var invocation: Array = entry
-        values.append(store.callv(StringName(invocation[0]), invocation.slice(1)))
+        var arguments := invocation.slice(1)
+        if fixture.get("integer_arguments", false):
+            # JSON numbers arrive as floats. These fixture arguments are Kotlin Longs.
+            for index in arguments.size():
+                arguments[index] = int(arguments[index])
+        values.append(store.callv(StringName(invocation[0]), arguments))
     store.free()
     var state: String = KotlinScript.new().probe_state()
     var live := int(state.get_slice("instances_alive=", 1).get_slice(" ", 0))
@@ -421,6 +426,7 @@ def when_inline_scope(source):
     fixture = {
         "anchors": [zero, other, bound_zero, bound_other, shadow, outside],
         "calls": [[temporary, 0], [temporary, 1], [authored, 0], [authored, 4], [shadowed]],
+        "integer_arguments": True,
         "results": ["7:7:sz", "11:11:se", "5:5:sa", "9:5:sb", "0:72:sx"],
     }
     snapshots = [
