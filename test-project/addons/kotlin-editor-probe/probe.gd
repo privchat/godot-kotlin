@@ -10468,7 +10468,27 @@ fun receiverAndContext(receiver: P5241Ticket<String>) = receiver.value
 	var receiver_site := "fun receiverAndContext(receiver: P5241Ticket<String>) = receiver."
 	var receiver_source := source.replace(receiver_site + "value", receiver_site + "p5241Receiver")
 	var receiver_row := receiver_source.left(receiver_source.find(receiver_site)).count("\n")
+	var held_state := OS.get_environment("GODOT_KOTLIN_NAVIGATION_PRIORITY_STATE")
+	var held := false
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	if not held_state.is_empty():
+		# The old request must still own its input when the user requests another receiver.
+		var old_expression := 'fun duplicate() = "duplicate".p5241Hold'
+		editor.cancel_code_completion()
+		editor.text = source.replace('fun duplicate() = "duplicate".length', old_expression)
+		editor.set_caret_line(editor.text.split("\n").find(old_expression))
+		editor.set_caret_column(old_expression.length())
+		editor.request_code_completion(true)
+		held = await _until_ms(func(): return FileAccess.get_file_as_string(held_state) == "running", 5000)
 	var receiver_match := await _await_compiler_options(editor, receiver_source, receiver_row, "p5241Receiver", ["p5241ReceiverAndContext"], COMPILER_CONTEXT_OBSERVE_MS)
+	if not held_state.is_empty():
+		var cancelled := FileAccess.get_file_as_string(held_state) == "cancelled"
+		var unchanged := editor.text == receiver_source and FileAccess.get_file_as_string(path) == disk
+		_check(held and cancelled and receiver_match and unchanged,
+			"obsolete context completion blocked the replacement receiver")
+		print("KOTLIN_COMPILER_COMPLETION_PREEMPTION held=", held, " cancelled=", cancelled,
+			" receiver=", receiver_match, " buffer_unchanged=", unchanged)
 	var invocation := 'fun coupled() = "coupled".p5241ContextCoupled()'
 	editor.text = source.replace('fun coupled() = "coupled".length', invocation)
 	editor.set_caret_line(0)

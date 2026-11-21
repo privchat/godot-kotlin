@@ -661,7 +661,8 @@ def held_navigation_host(directory, host):
         "state = pathlib.Path(os.environ['GODOT_KOTLIN_NAVIGATION_PRIORITY_STATE'])\n"
         "args = sys.argv[1:]\n"
         "source = pathlib.Path(args[0])\n"
-        "hold = '--prefix=priorityPending' in args\n"
+        "prefix = os.environ.get('GODOT_KOTLIN_COMPLETION_HOLD_PREFIX', 'priorityPending')\n"
+        "hold = '--prefix=' + prefix in args\n"
         "if not hold and any(arg.startswith('--lookup=') for arg in args) and source.is_file():\n"
         "    hold = 'priority-hold-hover' in source.read_text()\n"
         "if not hold:\n"
@@ -931,8 +932,13 @@ val String.p5244ExternalLength get() = length
                 context_project = scratch / "context-project"
                 subprocess.run(["cp", "-cR", app, context_app], check=True)
                 subprocess.run(["cp", "-cR", project, context_project], check=True)
+                priority = context_root / "completion-priority"
+                wrapper = held_navigation_host(priority, env["GODOT_KOTLIN_COMPLETION_HOST"])
                 context_env = dict(env, GODOT_KOTLIN_EDITOR_PROBE_FOCUS="compiler_context",
-                                   GODOT_KOTLIN_COMPLETION_EXTERNAL_PROJECT=str(context_project.resolve()))
+                                   GODOT_KOTLIN_COMPLETION_EXTERNAL_PROJECT=str(context_project.resolve()),
+                                   GODOT_KOTLIN_COMPLETION_HOST=str(wrapper),
+                                   GODOT_KOTLIN_COMPLETION_HOLD_PREFIX="p5241Hold",
+                                   GODOT_KOTLIN_NAVIGATION_PRIORITY_STATE=str(priority / "state"))
                 sessions.append((context_app / "Contents/MacOS/Godot", context_project, context_env,
                                  "KOTLIN_COMPILER_CONTEXT_RESULT"))
 
