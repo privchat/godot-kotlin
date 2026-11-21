@@ -277,8 +277,7 @@ def assignment_setters(source):
     observed = (("r", 7), ("rvpRxy", 11))
     normal = [([STORE, line, function], {"continuationTrace": trace, "observed": value})
               for line, (trace, value) in zip(anchors, observed)]
-    # The safe-call branch uses the conservative lowered scope for local snapshots.
-    optional = ([STORE, anchors[2], function], {"continuationTrace": "rvpRxyVsn"})
+    optional = ([STORE, anchors[2], function], {"continuationTrace": "rvpRxyVsn", "observed": 11})
     return fixture, [*normal, *normal, optional]
 
 
@@ -347,10 +346,8 @@ def verify(root, engine, log, case):
         raise RuntimeError(f"Wrong callback sequence, display server or ownership state: {done}, see {log}")
     stops = [json.loads(line.partition("AUTHORED_CONDITIONS_REMOTE_STOP ")[2]) for line in output.splitlines()
              if line.startswith("AUTHORED_CONDITIONS_REMOTE_STOP ")]
-    if len(stops) != len(expected):
-        raise RuntimeError(f"Expected {len(expected)} remote stops, got {len(stops)} in {log}")
-    actual = [(frame, {name: variables.get(name) for name in expected_variables})
-              for (frame, variables), (_, expected_variables) in zip(stops, expected)]
+    observed_variables = expected[0][1]
+    actual = [(frame, {name: variables.get(name) for name in observed_variables}) for frame, variables in stops]
     if actual != expected:
         raise RuntimeError(f"Expected remote stops {expected}, got {actual}, see {log}")
     ordered = [frame[1] for frame, _ in expected]
