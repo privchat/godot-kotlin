@@ -145,7 +145,7 @@ val explicitApiClasses = listOf(
     // libraries and the remaining everyday Controls and dialogs.
     "OmniLight3D", "SpotLight3D", "CapsuleShape2D", "CapsuleShape3D", "AudioStreamPlayer2D", "AudioStreamPlayer3D",
     "SpriteBase3D", "Sprite3D", "AnimatedSprite3D", "RigidBody3D", "Path2D", "PathFollow2D", "Path3D",
-    "PathFollow3D", "Curve2D", "Curve3D", "TileMapLayer", "TileSet", "Line2D", "Polygon2D", "GPUParticles2D",
+    "PathFollow3D", "Curve2D", "Curve3D", "TileMapLayer", "TileSet", "TileData", "Line2D", "Polygon2D", "GPUParticles2D",
     "CPUParticles2D", "GPUParticles3D", "Marker2D", "Marker3D", "RayCast2D", "RayCast3D", "ShapeCast2D",
     "NavigationAgent2D", "NavigationAgent3D", "NavigationRegion2D", "NavigationRegion3D", "PhysicsMaterial",
     "BaseMaterial3D", "StandardMaterial3D", "ShaderMaterial", "Shader", "Environment", "WorldEnvironment",
@@ -232,7 +232,7 @@ val explicitGeneratedWrappers = listOf(
     // libraries and the remaining everyday Controls and dialogs.
     "OmniLight3D", "SpotLight3D", "CapsuleShape2D", "CapsuleShape3D", "AudioStreamPlayer2D", "AudioStreamPlayer3D",
     "SpriteBase3D", "Sprite3D", "AnimatedSprite3D", "RigidBody3D", "Path2D", "PathFollow2D", "Path3D",
-    "PathFollow3D", "Curve2D", "Curve3D", "TileMapLayer", "TileSet", "Line2D", "Polygon2D", "GPUParticles2D",
+    "PathFollow3D", "Curve2D", "Curve3D", "TileMapLayer", "TileSet", "TileData", "Line2D", "Polygon2D", "GPUParticles2D",
     "CPUParticles2D", "GPUParticles3D", "Marker2D", "Marker3D", "RayCast2D", "RayCast3D", "ShapeCast2D",
     "NavigationAgent2D", "NavigationAgent3D", "NavigationRegion2D", "NavigationRegion3D", "PhysicsMaterial",
     "BaseMaterial3D", "StandardMaterial3D", "ShaderMaterial", "Shader", "Environment", "WorldEnvironment",
@@ -366,7 +366,7 @@ val explicitKnownObjectTypes = setOf(
     // libraries and the remaining everyday Controls and dialogs.
     "OmniLight3D", "SpotLight3D", "CapsuleShape2D", "CapsuleShape3D", "AudioStreamPlayer2D", "AudioStreamPlayer3D",
     "SpriteBase3D", "Sprite3D", "AnimatedSprite3D", "RigidBody3D", "Path2D", "PathFollow2D", "Path3D",
-    "PathFollow3D", "Curve2D", "Curve3D", "TileMapLayer", "TileSet", "Line2D", "Polygon2D", "GPUParticles2D",
+    "PathFollow3D", "Curve2D", "Curve3D", "TileMapLayer", "TileSet", "TileData", "Line2D", "Polygon2D", "GPUParticles2D",
     "CPUParticles2D", "GPUParticles3D", "Marker2D", "Marker3D", "RayCast2D", "RayCast3D", "ShapeCast2D",
     "NavigationAgent2D", "NavigationAgent3D", "NavigationRegion2D", "NavigationRegion3D", "PhysicsMaterial",
     "BaseMaterial3D", "StandardMaterial3D", "ShaderMaterial", "Shader", "Environment", "WorldEnvironment",

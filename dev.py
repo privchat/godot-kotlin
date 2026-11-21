@@ -9859,6 +9859,22 @@ def verify_editor_source_workflow():
     print("editor-constructor-reference: passed")
 
 
+TILE_RUNTIME_PROBE_RESULT = (
+    "TILE_RUNTIME mounted=true accepted=true collisions=true unchanged=true cleanup_notice=true "
+    "declined=true restored=true removed=true"
+)
+
+
+def verify_tile_runtime():
+    name = "tile-runtime"
+    output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
+                      "--script", str(ROOT / "parity/tile-runtime/probe.gd")], name, timeout=45)
+    if ("TILE_RUNTIME_RESULT failures=0" not in output or TILE_RUNTIME_PROBE_RESULT not in output
+            or engine_diagnostic_lines(output) or re.search(r"Leaked instance|leaked at exit", output)):
+        raise RuntimeError(f"Tile runtime collision update failed; see logs/development/{name}.log")
+    print("Tile runtime collision update: called, declined, restored and cleaned")
+
+
 AUDIO_PLAYLIST_METADATA_PROBE_RESULT = (
     "AUDIO_PLAYLIST_METADATA mounted=true retained=true combined=6.5 detached=2.5 emptied=0.0 "
     "derived=true zero_beats=true zero_bpm=true detached_trace=true slots_cleared=true released=true"
@@ -12229,6 +12245,7 @@ def main():
         verify_gltf_node_export()
         verify_gltf_image_decoder()
         verify_astar3d()
+        verify_tile_runtime()
         verify_audio_playlist_metadata()
         verify_font_metrics_text_server()
         verify_locale_text_server()
