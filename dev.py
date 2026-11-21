@@ -12412,6 +12412,10 @@ def main():
                               "--log-dir", str(LOGS / f"completion-receiver-{phase}"))
                 for phase in ("before-publication", "after-publication", "warm-cache")
             )
+            hover_invalidation = suites.submit(
+                editor_suite, "parity/editor_hover_invalidation.py", "editor-hover-invalidation", 120,
+                "--log-dir", str(LOGS / "hover-invalidation"),
+            )
             visibility = suites.submit(editor_suite, "parity/editor_module_visibility.py", "editor-module-visibility-run", 420)
             constructors = suites.submit(editor_suite, "parity/editor_secondary_constructors.py",
                                            "editor-secondary-constructors-run", 360)
@@ -12428,6 +12432,7 @@ def main():
             print("editor-async-navigation: stale source, changed buffer, tab switch and expired answers handled")
             for delivery in completion_delivery:
                 print(delivery.result().rstrip().splitlines()[-1])
+            print(hover_invalidation.result().rstrip().splitlines()[-1])
             print(visibility.result().rstrip().splitlines()[-1])
             print(constructors.result().rstrip().splitlines()[-1])
         # P1-12: the add → rename → delete regression, last because it rebuilds three times and restores the set.
