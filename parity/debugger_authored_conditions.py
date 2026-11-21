@@ -262,6 +262,26 @@ def custom_infix(source):
     return fixture, expected
 
 
+def assignment_setters(source):
+    function = "kotlin_setter_continuations"
+    explicit = "kotlin_explicit_indexed_set_call"
+    stores = method_lines(source, function)
+    controls = method_lines(source, explicit)
+    anchors = [next(i for i, line in lines if f'continuationRangeEnd("{tag}",' in line)
+               for lines, tag in ((stores, "v"), (stores, "V"), (stores, "q"), (controls, "Y"))]
+    fixture = {
+        "anchors": anchors,
+        "calls": [[function, False], [function, True], [explicit]],
+        "results": ["11:234:11:rvpRxyVsn", "17:234:11:rvpRxyVsnqp", "789:XYs"],
+    }
+    observed = (("r", 7), ("rvpRxy", 11))
+    normal = [([STORE, line, function], {"continuationTrace": trace, "observed": value})
+              for line, (trace, value) in zip(anchors, observed)]
+    # The safe-call branch uses the conservative lowered scope for local snapshots.
+    optional = ([STORE, anchors[2], function], {"continuationTrace": "rvpRxyVsn"})
+    return fixture, [*normal, *normal, optional]
+
+
 CASES = {
     "authored-conditions": authored_conditions,
     "custom-range": custom_range,
@@ -271,6 +291,7 @@ CASES = {
     "earlier-inline": earlier_inline_callbacks,
     "standard-inline": standard_inline_callbacks,
     "custom-infix": custom_infix,
+    "assignment-setters": assignment_setters,
 }
 
 
@@ -326,8 +347,10 @@ def verify(root, engine, log, case):
         raise RuntimeError(f"Wrong callback sequence, display server or ownership state: {done}, see {log}")
     stops = [json.loads(line.partition("AUTHORED_CONDITIONS_REMOTE_STOP ")[2]) for line in output.splitlines()
              if line.startswith("AUTHORED_CONDITIONS_REMOTE_STOP ")]
-    observed_variables = expected[0][1]
-    actual = [(frame, {name: variables.get(name) for name in observed_variables}) for frame, variables in stops]
+    if len(stops) != len(expected):
+        raise RuntimeError(f"Expected {len(expected)} remote stops, got {len(stops)} in {log}")
+    actual = [(frame, {name: variables.get(name) for name in expected_variables})
+              for (frame, variables), (_, expected_variables) in zip(stops, expected)]
     if actual != expected:
         raise RuntimeError(f"Expected remote stops {expected}, got {actual}, see {log}")
     ordered = [frame[1] for frame, _ in expected]

@@ -466,6 +466,10 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                         if (instrumented == value) instrumented = instrumentArithmeticOperand(call, value);
                         if (instrumented == value) instrumented = instrumentInfixOperand(call, value);
                     }
+                    if (instrumented == value && receiver >= 0 && index == args.size() - 1 &&
+                        expression instanceof IrCall call) {
+                        instrumented = instrumentAssignmentValue(call, value);
+                    }
                     args.set(index, instrumented);
                 }
             }
@@ -492,6 +496,20 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 }
             }
             return expression;
+        }
+
+        private IrExpression instrumentAssignmentValue(IrCall call, IrExpression value) {
+            var assignment = IrStatementOrigin.Companion.getEQ();
+            if (call.getOrigin() != assignment || call.getSuperQualifierSymbol() != null) return value;
+            var function = call.getSymbol().getOwner();
+            var property = function.getCorrespondingPropertySymbol();
+            boolean setter = property != null && property.isBound() && property.getOwner().getSetter() == function;
+            boolean indexed = function.isOperator() && function.getName().asString().equals("set") &&
+                call.getArguments().size() >= 3;
+            if (!setter && !indexed) return value;
+            // The compiler's assignment call already evaluates the receiver and
+            // indices before its final value. Keep the hook on that final edge.
+            return instrumentSplitOperand(value, assignment, call.getStartOffset());
         }
 
         private IrExpression instrumentArithmeticOperand(IrCall call, IrExpression value) {

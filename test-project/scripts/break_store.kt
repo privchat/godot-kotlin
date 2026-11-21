@@ -3299,6 +3299,35 @@ class BreakStore : GodotScript() {
         )
         return "$first:$second:$continuationTrace"
     }
+
+    private fun continuationAssignmentTarget(tag: String, target: ContinuationAssignmentTarget?): ContinuationAssignmentTarget? {
+        continuationTrace += tag
+        return target
+    }
+
+    fun kotlin_setter_continuations(withOptional: Boolean): String {
+        continuationTrace = ""
+        val target = ContinuationAssignmentTarget { continuationTrace += it }
+        var observed = 7L
+        continuationAssignmentTarget("r", target)!!.value =
+            /* Evaluate the property receiver before this RHS. */ continuationRangeEnd("v", 11L)
+        observed = target.value
+        continuationAssignmentTarget("R", target)!![continuationRangeEnd("x", 2L), continuationRangeEnd("y", 3L)] =
+            /* Evaluate the receiver and both indices before the value. */ continuationRangeEnd("V", 4L)
+        continuationAssignmentTarget("n", if (withOptional) target else null)?.value =
+            /* The absent receiver skips this entire assignment. */ continuationRangeEnd("q", 17L)
+        return "${target.value}:${target.indexed}:$observed:$continuationTrace"
+    }
+
+    fun kotlin_explicit_indexed_set_call(): String {
+        continuationTrace = ""
+        val target = ContinuationAssignmentTarget { continuationTrace += it }
+        continuationAssignmentTarget("X", target)!!.set(
+            7L, 8L,
+            /* Explicit method syntax is separate from bracket assignment. */ continuationRangeEnd("Y", 9L)
+        )
+        return "${target.indexed}:$continuationTrace"
+    }
 }
 
 private class ContinuationMembership(private val limit: Int, private val effect: () -> Unit) {
@@ -3465,4 +3494,20 @@ private class ContinuationInfixValue(val value: Long, val effect: (String) -> Un
 private infix fun ContinuationInfixValue.`with offset`(right: Long): Long {
     effect("n")
     return value - right
+}
+
+private class ContinuationAssignmentTarget(private val effect: (String) -> Unit) {
+    var value = 0L
+        set(updated) {
+            effect("p")
+            field = updated
+        }
+
+    var indexed = 0L
+        private set
+
+    operator fun set(row: Long, column: Long, updated: Long) {
+        effect("s")
+        indexed = row * 100L + column * 10L + updated
+    }
 }
