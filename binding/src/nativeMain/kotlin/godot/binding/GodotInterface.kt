@@ -17,9 +17,20 @@ internal object Gd {
     var library: GDExtensionClassLibraryPtr? = null
         private set
 
+    /** The typed engine comparator is read by script callbacks, including worker threads. */
+    @kotlin.concurrent.Volatile
+    var stringNameEqualEvaluator: GDExtensionPtrOperatorEvaluator? = null
+        private set
+
     fun boot(getProcAddress: GDExtensionInterfaceGetProcAddress?, library: GDExtensionClassLibraryPtr) {
         resolver = getProcAddress
         this.library = library
+        val operator = proc<GDExtensionInterfaceVariantGetPtrOperatorEvaluator>("variant_get_ptr_operator_evaluator")
+        stringNameEqualEvaluator = operator?.invoke(
+            GDEXTENSION_VARIANT_OP_EQUAL,
+            GDEXTENSION_VARIANT_TYPE_STRING_NAME,
+            GDEXTENSION_VARIANT_TYPE_STRING_NAME,
+        )
     }
 
     fun raw(name: String): COpaquePointer? {

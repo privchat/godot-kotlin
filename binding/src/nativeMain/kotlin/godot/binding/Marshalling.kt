@@ -487,17 +487,22 @@ internal fun variantTypeOf(value: GDExtensionConstVariantPtr?): GDExtensionVaria
     Gd.variantGetType?.invoke(value)
 
 /**
- * Compares two engine StringNames.
- *
- * There is no `string_name_operator_equal` proc in 4.8 (`variant_stringify` only gives text, not
- * comparison), so the comparison goes through `Variant(StringName)` construction plus
- * `variant_evaluate(OP_EQUAL)`. `variant_get_ptr_destructor` is *not* usable here: in engine source it is
- * `MAKE_PTRDESTRUCT` (`core/variant/variant_destruct.h:39-48`), i.e. it destroys the raw payload,
- * while these slots hold real Variants and must be released with `variant_destroy`.
+ * Compares two borrowed engine StringNames without converting their names to text.
+ * The typed evaluator takes the raw StringName slots and writes one byte:
+ * OperatorEvaluatorEqual uses PtrToArg<bool>::encode, whose ABI type is uint8_t.
  */
 @OptIn(ExperimentalForeignApi::class)
 internal fun stringNameEquals(a: GDExtensionConstStringNamePtr?, b: GDExtensionConstStringNamePtr?): Boolean {
     if (a == null || b == null) return false
+    val compare = Gd.stringNameEqualEvaluator
+    if (compare != null) {
+        return memScoped {
+            val result = alloc<UByteVar>()
+            compare.invoke(a, b, result.ptr)
+            result.value != 0.toUByte()
+        }
+    }
+    // Keep the Variant equality path if the engine does not expose the typed evaluator.
     val fromStringName = Gd.variantFromTypeConstructor?.invoke(GDEXTENSION_VARIANT_TYPE_STRING_NAME)
         ?: return false
     val evaluate = Gd.variantEvaluate ?: return false
