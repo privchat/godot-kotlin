@@ -2593,6 +2593,15 @@ fun lineHookEdits(toks: List<Tok>, resPath: String, infixNames: Set<String>): Li
                     val bound = ArrayList<String>()
                     val headerClose = index - 1
                     val headerOpen = openOf[headerClose]
+                    if (kind == 'W' && headerOpen != null && bareId(headerOpen + 1)?.text == "val") {
+                        // The subject initializer has ended. Its binding is readable in every arm,
+                        // and the matching when brace will remove it from the snapshot scope.
+                        val subject = bareId(headerOpen + 2)
+                        val delimiter = toks.getOrNull(headerOpen + 3)
+                        if (subject != null && subject.text != "_" &&
+                            delimiter?.kind == TokKind.PUNCT && delimiter.text in setOf("=", ":"))
+                            bound.add(subject.text)
+                    }
                     if (toks.getOrNull(headerClose)?.text == ")" && headerOpen != null &&
                         toks.getOrNull(headerOpen - 1)?.text == "for") {
                         val first = toks.getOrNull(headerOpen + 1)
