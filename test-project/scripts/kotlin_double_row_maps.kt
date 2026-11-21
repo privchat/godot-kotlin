@@ -2,10 +2,12 @@ package test.project
 
 import godot.api.GodotError
 import godot.api.ImageFormatLoader
+import godot.api.Resource
 import godot.scripting.Export
-import godot.scripting.GodotScript
 
-class KotlinDoubleRowMaps : GodotScript() {
+class KotlinDoubleRowMaps : Resource() {
+    fun kotlin_state(): String = "script=KotlinDoubleRowMaps"
+
     @Export(valueRowsInspector = true) var namedDoubleRows: Map<String, List<Double>> =
         mapOf("row" to listOf(0.125, 1.0000000000000002), "" to listOf())
     @Export(valueRowsInspector = true) var namedNullableDoubleRows: Map<String, List<Double?>> =
