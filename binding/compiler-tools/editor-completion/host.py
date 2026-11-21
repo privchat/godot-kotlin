@@ -1736,8 +1736,13 @@ PLAIN_FUNCTION_HEADER = re.compile(FUNCTION_SCOPE.pattern + r"\s+" + IDENTIFIER.
                                    + r"\s*\(([^()]*)\)(?:\s*:\s*" + PLAIN_PARAMETER_TYPE + r")?\s*")
 TYPE_TEST_SCOPE = re.compile(r"(?:^|\n)[ \t]*if\s*\(\s*(" + IDENTIFIER.pattern
                              + r")\s+(!?is)\s+" + PLAIN_PARAMETER_TYPE + r"\s*\)\s*\Z")
-EARLY_RETURN_BODY = re.compile(r"\s*return\s*;?\s*\}")
-
+GUARD_LITERAL = r'(?:null|true|false|-?[0-9]+|"[^"\\$\r\n]*")'
+GUARD_THROW_CALLEE = IDENTIFIER.pattern + r"(?:[ \t]*\.[ \t]*" + IDENTIFIER.pattern + r")*"
+TERMINATING_GUARD_BODY = re.compile(
+    r"\s*(?:return(?:[ \t]+" + GUARD_LITERAL + r")?|throw[ \t]+" + GUARD_THROW_CALLEE
+    + r"[ \t]*\([ \t]*(?:" + GUARD_LITERAL + r")?[ \t]*\))\s*;?\s*\}"
+)
+ELSE_GUARD_BODY = re.compile(r"[^{}]*\}\s*else\s*\{")
 
 
 def preserved_mask(text):
@@ -1777,11 +1782,13 @@ def scope_types(header):
 
 
 def enclosing_scopes(masked, original, offset, receiver):
-    """The open scopes and the first preceding bare-return guard in the same scope."""
+    """The open scopes and the first preceding terminal type guard in the same scope."""
     scopes = []
-    early_return_braces = set()
+    terminal_braces = set()
+    negative_else_braces = set()
+    else_openings = set()
     guarded_scope = None
-    first_early_return = None
+    first_terminal = None
     boundary = 0
     parens = 0
     for index, char in enumerate(masked[:offset]):
@@ -1793,12 +1800,19 @@ def enclosing_scopes(masked, original, offset, receiver):
             if char == "{":
                 header = PACKAGE_OR_IMPORT.sub(" ", masked[boundary:index]).strip()
                 type_test = TYPE_TEST_SCOPE.search(header) if receiver else None
-                if type_test is not None and type_test[1] == receiver:
+                if index in else_openings:
+                    scopes.append((None, index))
+                elif type_test is not None and type_test[1] == receiver:
                     if type_test[2] == "!is":
-                        # Use the original text so a masked return value never passes for a bare return.
-                        if EARLY_RETURN_BODY.match(original, index + 1, offset) is None:
+                        alternative = ELSE_GUARD_BODY.match(masked, index + 1, offset)
+                        if alternative is not None:
+                            negative_else_braces.add(index)
+                            else_openings.add(alternative.end() - 1)
+                        elif TERMINATING_GUARD_BODY.match(original, index + 1, offset) is not None:
+                            # Use the original text so a masked expression cannot hide dependencies.
+                            terminal_braces.add(index)
+                        else:
                             return None
-                        early_return_braces.add(index)
                     scopes.append((None, index))
                 elif scope_types(header) is not None:
                     scopes.append((header, index))
@@ -1808,23 +1822,23 @@ def enclosing_scopes(masked, original, offset, receiver):
                 if not scopes:
                     return None
                 header, opening = scopes.pop()
-                if header is None:
-                    # A positive block contributes no fact after it closes. A negative test with
-                    # a bare return narrows its receiver only in the same surrounding scope.
-                    if opening not in early_return_braces:
+                if header is None and opening not in negative_else_braces:
+                    # A completed positive block contributes no fact. A terminal negative test
+                    # narrows its receiver only in the same surrounding scope.
+                    if opening not in terminal_braces:
                         return None
                     if guarded_scope is not None and guarded_scope != scopes:
                         return None
                     guarded_scope = scopes.copy()
-                    if first_early_return is None:
-                        first_early_return = opening
+                    if first_terminal is None:
+                        first_terminal = opening
             boundary = index + 1
         elif char == "{":
             # A block argument can carry its own receiver, which this reader does not model.
             return None
     if guarded_scope is not None and guarded_scope != scopes:
         return None
-    return scopes, first_early_return
+    return scopes, first_terminal
 
 
 def local_bindings(masked):
@@ -1981,11 +1995,11 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit):
     arguments = call_arguments(masked, stop)
     if scope is None or arguments is None:
         return False
-    scopes, early_return = scope
+    scopes, terminal_guard = scope
     declaration_headers = [header for header, _ in scopes if header is not None]
     guard_openings = [opening for header, opening in scopes if header is None]
-    if early_return is not None:
-        guard_openings.append(early_return)
+    if terminal_guard is not None:
+        guard_openings.append(terminal_guard)
     guarded_receiver = bool(guard_openings)
     bindings = local_bindings(masked)
     parameter_receiver = (bool(receiver and declaration_headers) and receiver not in bindings and

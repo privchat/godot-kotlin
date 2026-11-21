@@ -750,6 +750,10 @@ def main():
             "if (chosen is Leaf) { chosen.memberPick() }", "if (chosen !is Leaf) { return }\n    chosen.memberPick()")
         early_local = guarded_local.replace(
             "if (chosen is Leaf) { chosen.memberPick() }", "if (chosen !is Leaf) { return; }\n    chosen.memberPick()")
+        guard_else = guarded_parameter.replace(
+            "if (chosen is Leaf) { chosen.memberPick() }", "if (chosen !is Leaf) { chosen.toString() } else { chosen.memberPick() }")
+        guard_throw = early_local.replace("return;", 'throw IllegalArgumentException("wrong receiver")')
+        guard_value = early_parameter.replace(") {\n", "): Int {\n", 1).replace("return }", "return 0 }")
         # A receiver closure that outruns the file and depth budgets loses its far links, so the
         # receiver's own type is no longer provably in the corpus.
         long_chain = [(f"Chain{index:03}.kt", f"package {PACKAGE}\nfun chain{index:03}() = chain{index + 1:03}()\n")
@@ -772,6 +776,20 @@ def main():
                 ("safe_parameter", chain_files, parameter_body, "memberPick", "    chosen?.memberPick(", True),
                 ("plain_parameter", chain_files, parameter_body.replace("Leaf?", "Leaf").replace(
                     "chosen?.memberPick", "chosen.memberPick"), "memberPick", "    chosen.memberPick(", True),
+                ("guard_else", chain_files, guard_else,
+                 "memberPick", " chosen.memberPick(", True),
+                ("guard_throw", chain_files, guard_throw,
+                 "memberPick", "    chosen.memberPick(", True),
+                ("guard_value", chain_files, guard_value,
+                 "memberPick", "    chosen.memberPick(", True),
+                ("guard_else_nested", chain_files, guard_else.replace(
+                    "{ chosen.toString() }", "{ run { chosen.toString() } }"),
+                 "memberPick", " chosen.memberPick(", False),
+                ("guard_else_closed", chain_files, guard_else.replace(
+                    "{ chosen.memberPick() }", "{ chosen.toString() }\n    chosen.memberPick()"),
+                 "memberPick", "    chosen.memberPick(", False),
+                ("guard_throw_interpolated", chain_files, guard_throw.replace("wrong receiver", "$chosen"),
+                 "memberPick", "    chosen.memberPick(", False),
                 ("early_parameter", chain_files, early_parameter,
                  "memberPick", "    chosen.memberPick(", True),
                 ("early_local", chain_files, early_local,
@@ -783,7 +801,7 @@ def main():
                 ("early_shadowed", chain_files, early_parameter.replace(
                     "    chosen.memberPick()", "    val chosen = chain00()\n    chosen.memberPick()"),
                  "memberPick", "    chosen.memberPick(", False),
-                ("early_masked_value", chain_files, early_parameter.replace('return }', 'return "value" }'),
+                ("early_masked_value", chain_files, early_parameter.replace('return }', 'return "$chosen" }'),
                  "memberPick", "    chosen.memberPick(", False),
                 ("early_type_dropped", [*chain_files, ("ZLate.kt", f"package {PACKAGE}\n/*" +
                     " " * 16_384 + "*/\ntypealias NarrowReceiver = Leaf\n")],
@@ -842,7 +860,7 @@ def main():
             check(case, "file_budget_respected", len(selected) == 768, len(selected))
             check(case, "package_over_budget", len(base) > 768)
             if proven:
-                if label in ("present", "safe", "guarded_local", "early_local"):
+                if label in ("present", "safe", "guarded_local", "early_local", "guard_throw"):
                     check(case, "receiver_closure_selected",
                           all(f"res://scripts/Chain{index:02}.kt" in resources(selected) for index in range(9)))
                 check(case, "leaf_selected", "res://scripts/Leaf.kt" in resources(selected))

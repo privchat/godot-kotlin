@@ -175,6 +175,13 @@ def smart_receiver_corpus(directory, delayed):
     return 774
 
 
+def ambiguous_smart_receiver_corpus(directory):
+    files = smart_receiver_corpus(directory, False)
+    (directory / "ZAmbiguous.kt").write_text(
+        f"package {PACKAGE}\nfun P5295GuardDerived.reviewPick(x: Int) = 3\n")
+    return files + 1
+
+
 def small_corpus(directory):
     """Ambiguity, a private candidate and an unsaved-tab overload, none of them near a budget."""
     directory.mkdir(parents=True)
@@ -216,6 +223,15 @@ OVERLAY_LINE = (ROOT / "test-project/scripts/chain_middle.kt").read_text().count
 # name, corpus builder, extra source root, cases, what the fixed host reaches, what the pre-fix host reaches.
 QUALIFIED_DECLARATION = "fun reviewPick(x: Int): Int ="
 SESSIONS = [
+    ("guard-flow-present", lambda project: smart_receiver_corpus(project / SOURCES, False), SOURCES,
+     ["guard-else", "guard-throw", "guard-value-return"],
+     {case: preview(EXACT, "fun P5295GuardDerived.reviewPick(x: Int) = 2")
+      for case in ("guard-else", "guard-throw", "guard-value-return")},
+     {case: REFUSED for case in ("guard-else", "guard-throw", "guard-value-return")}),
+    ("guard-flow-dropped", lambda project: smart_receiver_corpus(project / SOURCES, True), SOURCES,
+     ["guard-dropped"], {"guard-dropped": REFUSED}, {}),
+    ("guard-flow-ambiguous", lambda project: ambiguous_smart_receiver_corpus(project / SOURCES), SOURCES,
+     ["guard-ambiguous"], {"guard-ambiguous": REFUSED}, {}),
     ("early-return-present", lambda project: smart_receiver_corpus(project / SOURCES, False), SOURCES,
      ["early-return-parameter", "early-return-local"],
      {case: preview(EXACT, "fun P5295GuardDerived.reviewPick(x: Int) = 2")

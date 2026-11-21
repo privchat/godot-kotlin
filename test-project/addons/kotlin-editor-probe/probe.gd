@@ -10973,6 +10973,11 @@ func _p5295_overload_jump(editor: CodeEdit, case: String) -> void:
 	var arguments := "1"
 	var measure_only := OS.get_environment("GODOT_KOTLIN_OVERLOAD_MEASURE_ONLY") == "1"
 	match case:
+		"guard-else", "guard-throw", "guard-value-return", "guard-dropped", "guard-ambiguous":
+			if case in ["guard-else", "guard-throw", "guard-value-return"]:
+				expect = "preview"
+				target = "res://p5295-overload-sources/ZExact.kt"
+				declaration = "fun P5295GuardDerived.reviewPick(x: Int) = 2"
 		"early-return-parameter", "early-return-local", "early-return-dropped":
 			if case != "early-return-dropped":
 				expect = "preview"
@@ -11139,6 +11144,29 @@ func _p5295_overload_jump(editor: CodeEdit, case: String) -> void:
 	var source: String = buffer["source"]
 	var row: int = buffer["row"]
 	var column: int = buffer["column"]
+	if case.begins_with("guard-"):
+		var lines := source.split("\n")
+		if case == "guard-throw":
+			lines[row - 1] = "    fun inspect(seed: P5295GuardBase?) {"
+			lines.insert(row, "        val subject = seed")
+			row += 1
+		else:
+			var result := ": Int" if case == "guard-value-return" else ""
+			lines[row - 1] = "    fun inspect(subject: P5295GuardBase?)%s {" % result
+		if case == "guard-throw" or case == "guard-value-return":
+			lines[row] = "        subject." + lines[row].strip_edges()
+			var exit_statement := 'throw IllegalArgumentException("wrong receiver")' if case == "guard-throw" else "return 0"
+			lines.insert(row, "        if (subject !is P5295GuardDerived) { %s }" % exit_statement)
+			row += 1
+			if case == "guard-value-return":
+				lines.insert(row + 1, "        return 1")
+		else:
+			lines[row] = "            subject." + lines[row].strip_edges()
+			lines.insert(row, "        if (subject !is P5295GuardDerived) { subject.toString() } else {")
+			row += 1
+			lines.insert(row + 1, "        }")
+		source = "\n".join(lines)
+		column = lines[row].find(symbol) + 1
 	if case.begins_with("smart-receiver-") or case.begins_with("early-return-"):
 		var lines := source.split("\n")
 		if case.ends_with("-local"):
