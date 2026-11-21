@@ -216,6 +216,13 @@ OVERLAY_LINE = (ROOT / "test-project/scripts/chain_middle.kt").read_text().count
 # name, corpus builder, extra source root, cases, what the fixed host reaches, what the pre-fix host reaches.
 QUALIFIED_DECLARATION = "fun reviewPick(x: Int): Int ="
 SESSIONS = [
+    ("early-return-present", lambda project: smart_receiver_corpus(project / SOURCES, False), SOURCES,
+     ["early-return-parameter", "early-return-local"],
+     {case: preview(EXACT, "fun P5295GuardDerived.reviewPick(x: Int) = 2")
+      for case in ("early-return-parameter", "early-return-local")},
+     {case: REFUSED for case in ("early-return-parameter", "early-return-local")}),
+    ("early-return-dropped", lambda project: smart_receiver_corpus(project / SOURCES, True), SOURCES,
+     ["early-return-dropped"], {"early-return-dropped": REFUSED}, {}),
     ("smart-receiver-present", lambda project: smart_receiver_corpus(project / SOURCES, False), SOURCES,
      ["smart-receiver-parameter", "smart-receiver-local"],
      {case: preview(EXACT, "fun P5295GuardDerived.reviewPick(x: Int) = 2")

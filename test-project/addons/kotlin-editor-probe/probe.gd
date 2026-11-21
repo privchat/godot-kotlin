@@ -10964,6 +10964,11 @@ func _p5295_overload_jump(editor: CodeEdit, case: String) -> void:
 	var arguments := "1"
 	var measure_only := OS.get_environment("GODOT_KOTLIN_OVERLOAD_MEASURE_ONLY") == "1"
 	match case:
+		"early-return-parameter", "early-return-local", "early-return-dropped":
+			if case != "early-return-dropped":
+				expect = "preview"
+				target = "res://p5295-overload-sources/ZExact.kt"
+				declaration = "fun P5295GuardDerived.reviewPick(x: Int) = 2"
 		"smart-receiver-parameter", "smart-receiver-local", "smart-receiver-dropped":
 			if case != "smart-receiver-dropped":
 				expect = "preview"
@@ -11125,18 +11130,25 @@ func _p5295_overload_jump(editor: CodeEdit, case: String) -> void:
 	var source: String = buffer["source"]
 	var row: int = buffer["row"]
 	var column: int = buffer["column"]
-	if case.begins_with("smart-receiver-"):
+	if case.begins_with("smart-receiver-") or case.begins_with("early-return-"):
 		var lines := source.split("\n")
-		if case == "smart-receiver-local":
+		if case.ends_with("-local"):
 			lines[row - 1] = "    fun inspect(seed: P5295GuardBase?) {"
 			lines.insert(row, "        val subject = seed")
 			row += 1
 		else:
 			lines[row - 1] = "    fun inspect(subject: P5295GuardBase?) {"
-		lines[row] = "            subject." + lines[row].strip_edges()
-		lines.insert(row, "        if (subject is P5295GuardDerived) {")
-		row += 1
-		lines.insert(row + 1, "        }")
+		if case.begins_with("early-return-"):
+			lines[row] = "        subject." + lines[row].strip_edges()
+			lines.insert(row, "        if (subject !is P5295GuardDerived) {")
+			lines.insert(row + 1, "            return")
+			lines.insert(row + 2, "        }")
+			row += 3
+		else:
+			lines[row] = "            subject." + lines[row].strip_edges()
+			lines.insert(row, "        if (subject is P5295GuardDerived) {")
+			row += 1
+			lines.insert(row + 1, "        }")
 		source = "\n".join(lines)
 		column = lines[row].find(symbol) + 1
 	if case.begins_with("parameter-receiver-"):

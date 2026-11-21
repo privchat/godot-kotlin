@@ -1735,7 +1735,8 @@ PLAIN_PARAMETER = re.compile(r"\s*(" + IDENTIFIER.pattern + r")\s*:\s*" + PLAIN_
 PLAIN_FUNCTION_HEADER = re.compile(FUNCTION_SCOPE.pattern + r"\s+" + IDENTIFIER.pattern
                                    + r"\s*\(([^()]*)\)(?:\s*:\s*" + PLAIN_PARAMETER_TYPE + r")?\s*")
 TYPE_TEST_SCOPE = re.compile(r"(?:^|\n)[ \t]*if\s*\(\s*(" + IDENTIFIER.pattern
-                             + r")\s+is\s+" + PLAIN_PARAMETER_TYPE + r"\s*\)\s*\Z")
+                             + r")\s+(!?is)\s+" + PLAIN_PARAMETER_TYPE + r"\s*\)\s*\Z")
+EARLY_RETURN_BODY = re.compile(r"\s*return\s*;?\s*\}")
 
 
 
@@ -1775,9 +1776,12 @@ def scope_types(header):
     return set(INDEX_IDENTIFIER.findall(tail))
 
 
-def enclosing_scopes(masked, offset, receiver=""):
-    """The headers and braces around an offset. A confirmed type test has no declaration header."""
+def enclosing_scopes(masked, original, offset, receiver):
+    """The open scopes and the first preceding bare-return guard in the same scope."""
     scopes = []
+    early_return_braces = set()
+    guarded_scope = None
+    first_early_return = None
     boundary = 0
     parens = 0
     for index, char in enumerate(masked[:offset]):
@@ -1790,21 +1794,37 @@ def enclosing_scopes(masked, offset, receiver=""):
                 header = PACKAGE_OR_IMPORT.sub(" ", masked[boundary:index]).strip()
                 type_test = TYPE_TEST_SCOPE.search(header) if receiver else None
                 if type_test is not None and type_test[1] == receiver:
+                    if type_test[2] == "!is":
+                        # Use the original text so a masked return value never passes for a bare return.
+                        if EARLY_RETURN_BODY.match(original, index + 1, offset) is None:
+                            return None
+                        early_return_braces.add(index)
                     scopes.append((None, index))
                 elif scope_types(header) is not None:
                     scopes.append((header, index))
                 else:
                     return None
             elif char == "}":
-                if not scopes or scopes[-1][0] is None:
-                    # Leaving a branch can change what later code knows about the receiver.
+                if not scopes:
                     return None
-                scopes.pop()
+                header, opening = scopes.pop()
+                if header is None:
+                    # A positive block contributes no fact after it closes. A negative test with
+                    # a bare return narrows its receiver only in the same surrounding scope.
+                    if opening not in early_return_braces:
+                        return None
+                    if guarded_scope is not None and guarded_scope != scopes:
+                        return None
+                    guarded_scope = scopes.copy()
+                    if first_early_return is None:
+                        first_early_return = opening
             boundary = index + 1
         elif char == "{":
             # A block argument can carry its own receiver, which this reader does not model.
             return None
-    return scopes
+    if guarded_scope is not None and guarded_scope != scopes:
+        return None
+    return scopes, first_early_return
 
 
 def local_bindings(masked):
@@ -1957,12 +1977,16 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit):
         # accounts for call arguments and receiver types, but not that expected type.
         return False
     receiver, safe_call = qualifier
-    scopes = enclosing_scopes(masked, offset, receiver)
+    scope = enclosing_scopes(masked, active_text, offset, receiver)
     arguments = call_arguments(masked, stop)
-    if scopes is None or arguments is None:
+    if scope is None or arguments is None:
         return False
+    scopes, early_return = scope
     declaration_headers = [header for header, _ in scopes if header is not None]
-    guarded_receiver = len(declaration_headers) != len(scopes)
+    guard_openings = [opening for header, opening in scopes if header is None]
+    if early_return is not None:
+        guard_openings.append(early_return)
+    guarded_receiver = bool(guard_openings)
     bindings = local_bindings(masked)
     parameter_receiver = (bool(receiver and declaration_headers) and receiver not in bindings and
                           has_plain_function_parameter(declaration_headers[-1], receiver))
@@ -1974,9 +1998,11 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit):
         if len(declarations_of_receiver) != 1:
             return False
         binding = declarations_of_receiver[0]
-        binding_scopes = enclosing_scopes(masked, binding.start(), receiver)
+        binding_scope = enclosing_scopes(masked, active_text, binding.start(), receiver)
+        binding_scopes = binding_scope[0] if binding_scope is not None else None
         if (not declaration_headers or not masked.startswith("val", binding.start())
                 or not (binding.group(3) or "")[1:].strip() or binding.end() > offset
+                or (guarded_receiver and binding.end() > min(guard_openings))
                 or binding_scopes is None or scopes[:len(binding_scopes)] != binding_scopes
                 or any(header is not None for header, _ in scopes[len(binding_scopes):])):
             return False
