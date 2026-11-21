@@ -2970,7 +2970,8 @@ func _verify_narrow_row_keys_inspector(key_kind: String) -> void:
 	var invalid_keys: Array = profile[2]
 	await _frames(15)
 	var resource := Resource.new()
-	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
+	var script_path := "res://scripts/kotlin_narrow_row_keys.kt" if key_kind.ends_with("16") else "res://scripts/kotlin_resource_lifecycle.kt"
+	resource.set_script(load(script_path))
 	EditorInterface.inspect_object(resource)
 	await _until(func(): return _inspector_property(key_kind + "KeyEnumRows") != null)
 	var fixtures := [

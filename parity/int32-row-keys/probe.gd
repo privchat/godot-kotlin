@@ -23,7 +23,8 @@ func _probe() -> void:
 	var unsigned := key_kind.begins_with("u")
 	var short_keys := key_kind.ends_with("16")
 	var resource := Resource.new()
-	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
+	var script_path := "res://scripts/kotlin_narrow_row_keys.kt" if short_keys else "res://scripts/kotlin_resource_lifecycle.kt"
+	resource.set_script(load(script_path))
 	var fixtures := [
 		[&"int32KeyLongRows", &"kotlin_int32_key_long_rows", [9007199254740993, -9223372036854775807 - 1], TYPE_INT],
 		[&"int32KeyTextRows", &"kotlin_int32_key_text_rows", ["雪🎮", null, ""], TYPE_NIL],
