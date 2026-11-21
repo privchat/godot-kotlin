@@ -4,11 +4,24 @@ func _initialize() -> void:
 	_probe.call_deferred()
 
 func _probe() -> void:
-	var unsigned := OS.get_cmdline_user_args().has("uint32")
-	var low := 2147483648 if unsigned else -2147483648
-	var high := 4294967295 if unsigned else 2147483647
-	var key_kind := "uint32" if unsigned else "int32"
-	var invalid_keys: Array = [-1, -2147483648, 4294967296, "0", 1.5] if unsigned else [low - 1, high + 1, "0"]
+	var args := OS.get_cmdline_user_args()
+	var key_kind := args[0] if not args.is_empty() else "int32"
+	var profiles := {
+		"int16": [-32768, 32767, [-32769, 32768, "0", 1.5]],
+		"uint16": [32768, 65535, [-1, -32768, 65536, "0", 1.5]],
+		"int32": [-2147483648, 2147483647, [-2147483649, 2147483648, "0"]],
+		"uint32": [2147483648, 4294967295, [-1, -2147483648, 4294967296, "0", 1.5]],
+	}
+	if not profiles.has(key_kind):
+		printerr("Unrecognized row key width: ", key_kind)
+		quit(1)
+		return
+	var profile: Array = profiles[key_kind]
+	var low: int = profile[0]
+	var high: int = profile[1]
+	var invalid_keys: Array = profile[2]
+	var unsigned := key_kind.begins_with("u")
+	var short_keys := key_kind.ends_with("16")
 	var resource := Resource.new()
 	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
 	var fixtures := [
@@ -51,12 +64,17 @@ func _probe() -> void:
 			var sibling := high
 			if invalid is int:
 				if unsigned:
-					sibling = invalid & 0xffffffff
+					sibling = invalid & high
 				elif invalid > high:
 					sibling = low
 			var malformed := {sibling: row, invalid: []}
 			refused = resource.callv(method, [malformed]) == null and refused
 			resource.set(property, malformed)
+			refused = refused and resource.get(property) == expected
+		if short_keys:
+			# Container NIL is refused even for a nullable cell type.
+			refused = resource.callv(method, [null]) == null and refused
+			resource.set(property, null)
 			refused = refused and resource.get(property) == expected
 		staged[property] = expected
 	var filename := "user://%s-row-keys-%d.tres" % [key_kind, OS.get_process_id()]
@@ -69,6 +87,10 @@ func _probe() -> void:
 		resource.set(property, {})
 		var empty: Variant = resource.get(property)
 		cleared = cleared and _typed_map(empty) and empty.is_empty()
+		if short_keys:
+			var default_value: Variant = resource.property_get_revert(property)
+			resource.set(property, default_value)
+			reverted = reverted and not default_value.is_empty() and resource.get(property) == default_value
 	var original_ref: WeakRef = weakref(resource)
 	var loaded_ref: WeakRef = weakref(loaded)
 	resource = null

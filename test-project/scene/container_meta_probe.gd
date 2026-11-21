@@ -80,6 +80,8 @@ func _ready() -> void:
 	_tally()
 	_int32_dictionary_keys()
 	_uint32_dictionary_keys()
+	_int16_dictionary_keys()
+	_uint16_dictionary_keys()
 	_enum_key_rows()
 	_enum_key_text_rows()
 	_enum_key_int32_rows()
@@ -209,6 +211,34 @@ func _uint32_dictionary_keys() -> void:
 	var detached: bool = values and answer == expected
 	_check(metadata and values and detached, "UInt32 dictionary keys lost method types, exact values or isolation")
 	print("CONTAINER_META_UINT32_KEYS metadata=", metadata, " values=", values, " detached=", detached)
+
+func _int16_dictionary_keys() -> void:
+	var entry = _method(store_res.get_script_method_list(), "kotlin_int16_dictionary_keys")
+	var metadata: bool = entry != null and entry["args"].size() == 1 \
+		and entry["args"][0]["type"] == TYPE_DICTIONARY and entry["return"]["type"] == TYPE_DICTIONARY
+	var source: Dictionary[int, Array] = {-32768: [9007199254740993, -9223372036854775807 - 1], 32767: []}
+	var expected := {-32768: [-9223372036854775807 - 1, 9007199254740993], 32767: []}
+	var answer: Variant = holder.call("kotlin_int16_dictionary_keys", source)
+	var empty: Variant = holder.call("kotlin_int16_dictionary_keys", {})
+	var values: bool = answer is Dictionary and answer == expected and empty is Dictionary and empty.is_empty()
+	source[-32768][0] = 0
+	var detached: bool = values and answer == expected
+	_check(metadata and values and detached, "Int16 dictionary keys lost method types, exact values or isolation")
+	print("CONTAINER_META_INT16_KEYS metadata=", metadata, " values=", values, " detached=", detached)
+
+func _uint16_dictionary_keys() -> void:
+	var entry = _method(store_res.get_script_method_list(), "kotlin_uint16_dictionary_keys")
+	var metadata: bool = entry != null and entry["args"].size() == 1 \
+		and entry["args"][0]["type"] == TYPE_DICTIONARY and entry["return"]["type"] == TYPE_DICTIONARY
+	var source: Dictionary[int, Array] = {32768: [9007199254740993, -9223372036854775807 - 1], 65535: [], 0: [0]}
+	var expected := {32768: [-9223372036854775807 - 1, 9007199254740993], 65535: [], 0: [0]}
+	var answer: Variant = holder.call("kotlin_uint16_dictionary_keys", source)
+	var empty: Variant = holder.call("kotlin_uint16_dictionary_keys", {})
+	var values: bool = answer is Dictionary and answer == expected and empty is Dictionary and empty.is_empty()
+	source[32768][0] = 0
+	var detached: bool = values and answer == expected
+	_check(metadata and values and detached, "UInt16 dictionary keys lost method types, exact values or isolation")
+	print("CONTAINER_META_UINT16_KEYS metadata=", metadata, " values=", values, " detached=", detached)
 
 func _enum_key_rows() -> void:
 	var entry = _method(store_res.get_script_method_list(), "kotlin_enum_key_rows")

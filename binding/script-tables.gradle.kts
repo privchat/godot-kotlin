@@ -1510,17 +1510,22 @@ fun isNullableIntegerList(type: String): Boolean {
         (element.endsWith("?") && engineEnumDescriptor(element.removeSuffix("?")) != null)
 }
 
-/** Exact Int/UInt keys and generated enum rows reuse detached row codecs and preserve cell nullability. */
+fun exactRowKeyWidth(type: String?): String? = when (type) {
+    "Int" -> "Int32"
+    "UInt" -> "UInt32"
+    "Short" -> "Int16"
+    "UShort" -> "UInt16"
+    else -> null
+}
+
+/** Exact integral keys and generated enum rows reuse detached row codecs and preserve cell nullability. */
 data class EngineEnumRowShape(val cellType: String, val nullableCells: Boolean, val keyType: String?) {
-    val narrowKey: Boolean get() = keyType == "Int" || keyType == "UInt"
+    val narrowKey: Boolean get() = exactRowKeyWidth(keyType) != null
     val generatedKey: Boolean get() = keyType != null && keyType != "String" && keyType != "Long" && !narrowKey
     val usesInt64KeyCodec: Boolean get() = generatedKey || narrowKey
 
-    fun withInspectorKeyWidth(hint: String): String = when (keyType) {
-        "Int" -> "int32_keys:$hint"
-        "UInt" -> "uint32_keys:$hint"
-        else -> hint
-    }
+    fun withInspectorKeyWidth(hint: String): String =
+        exactRowKeyWidth(keyType)?.let { "${it.lowercase()}_keys:$hint" } ?: hint
 
     fun typeName(cell: String, key: String? = keyType): String {
         val row = "List<$cell${if (nullableCells) "?" else ""}>"
@@ -1561,10 +1566,10 @@ data class EngineEnumRowShape(val cellType: String, val nullableCells: Boolean, 
             nullableCells -> "it?.let { raw -> $cellType(raw) }"
             else -> "$cellType(it)"
         }
-        if (narrowKey) {
+        val width = exactRowKeyWidth(keyType)
+        if (width != null) {
             val access = if (safe) "?." else "."
-            val narrow = if (keyType == "UInt") "narrowUInt32RowKeys" else "narrowInt32RowKeys"
-            val keys = "$value${access}let(::$narrow)"
+            val keys = "$value${access}let(::narrow${width}RowKeys)"
             return if (cell == null) keys else "$keys?.mapValues { (_, row) -> row.map { $cell } }"
         }
         return transform(value, cell, "$keyType(entry.key)", safe)
@@ -1587,7 +1592,7 @@ fun engineEnumRowShape(type: String): EngineEnumRowShape? {
         type.startsWith("Map<") -> type.substringAfter('<').substringBefore(',')
         else -> return null
     }
-    val narrowKey = key == "Int" || key == "UInt"
+    val narrowKey = exactRowKeyWidth(key) != null
     val generatedKey = key != null && key != "Long" && key != "String" && !narrowKey
     if (generatedKey && engineEnumDescriptor(requireNotNull(key)) == null) return null
     val row = containerElementType(type)
@@ -6703,6 +6708,19 @@ fun readEngineEnumConstant(c: Cursor, type: String, what: String): String? {
     return "$type.$constant"
 }
 
+/** Kotlin's infix Pair factory does not contextually narrow the key, so preserve an exact literal conversion. */
+fun readNarrowRowKeyLiteral(c: Cursor, type: String, name: String): String? {
+    val grouped = c.eatPunct("(")
+    val literal = readExportValue(c, type, name) ?: return null
+    if ((if (grouped) c.eatPunct(")") else !literal.startsWith("-")) && c.eatPunct(".") && c.eatWord("to$type") &&
+        c.eatPunct("(") && c.eatPunct(")")
+    ) {
+        return "($literal).to$type()"
+    }
+    c.fail("exported default for `$name` requires a $type key literal converted with `($literal).to$type()`")
+    return null
+}
+
 /** Read the same literals accepted for scalar exports, with literal text keys for a map. */
 fun readExportCollectionLiteral(
     c: Cursor, element: String, name: String, list: Boolean, intKeys: Boolean, maxEntries: Int? = null,
@@ -6723,6 +6741,8 @@ fun readExportCollectionLiteral(
     while (!c.eatPunct(")")) {
         val key = if (list) null else if (intKeys) {
             val literal = when {
+                enumKey == null && (intKeyType == "Short" || intKeyType == "UShort") ->
+                    readNarrowRowKeyLiteral(c, intKeyType, name)
                 enumKey == null -> readExportValue(c, intKeyType, name)
                 engineEnumDescriptor(enumKey)?.second == true ->
                     readBitfieldExportValue(c, enumKey, "$what key", inMapPair = false)

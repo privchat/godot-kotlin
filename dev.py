@@ -1953,6 +1953,16 @@ class WrongChildrenName : AnimationNode() {
      "    @Export(valueRowsInspector = true) var rows: Map<Long, List<UByte>> = mapOf(1L to listOf(256u))\n"
      "}\n",
      "must be UByte literal in range"),
+    ("int16-row-key-out-of-range-default",
+     "class TmpInt16RowKeyOutOfRangeDefault : GodotScript() {\n"
+     "    @Export var rows: Map<Short, List<Long>> = mapOf((-32769).toShort() to listOf(1L))\n"
+     "}\n",
+     "must be Short literal in range"),
+    ("uint16-row-key-out-of-range-default",
+     "class TmpUInt16RowKeyOutOfRangeDefault : GodotScript() {\n"
+     "    @Export var rows: Map<UShort, List<Long>> = mapOf(65536u.toUShort() to listOf(1L))\n"
+     "}\n",
+     "must be UShort literal in range"),
     ("int16-row-map-out-of-range-default",
      "class TmpInt16RowMapOutOfRangeDefault : GodotScript() {\n"
      "    @Export(valueRowsInspector = true) var rows: Map<Long, List<Short>> = mapOf(1L to listOf(32768))\n"
@@ -9832,8 +9842,8 @@ def verify_editor_source_workflow():
     print("editor-constructor-reference: passed")
 
 
-def verify_int32_row_keys(unsigned=False):
-    mode = "uint32" if unsigned else "int32"
+def verify_narrow_row_keys(mode):
+    refusal_count = {"int16": 20, "uint16": 24, "int32": 12, "uint32": 20}[mode]
     marker = mode.upper() + "_ROW_KEYS"
     runtime = f"{mode}-row-keys"
     output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
@@ -9841,8 +9851,9 @@ def verify_int32_row_keys(unsigned=False):
     expected = (f"{marker} exact=true detached=true refused=true reverted=true persisted=true "
                 "cleared=true cleaned=true")
     errors = engine_diagnostic_lines(output)
-    if (expected not in output or len(errors) != (20 if unsigned else 12)
-            or any("Cannot convert argument 1 from Dictionary to Dictionary" not in line for line in errors)):
+    if (expected not in output or len(errors) != refusal_count
+            or any(not re.search(r"Cannot convert argument 1 from (Dictionary|Nil) to Dictionary", line)
+                   for line in errors)):
         raise RuntimeError(f"{mode} row key runtime failed; see logs/development/{runtime}.log")
 
     env = editor_environment()
@@ -12110,8 +12121,8 @@ def main():
         verify_gltf_node_export()
         verify_gltf_image_decoder()
         verify_astar3d()
-        verify_int32_row_keys()
-        verify_int32_row_keys(unsigned=True)
+        for key_mode in ("int16", "uint16", "int32", "uint32"):
+            verify_narrow_row_keys(key_mode)
         for mode in ("int8", "uint8", "int16", "uint16", "int32", "uint32"):
             verify_integer_row_maps(mode)
         for bits in (8, 16):

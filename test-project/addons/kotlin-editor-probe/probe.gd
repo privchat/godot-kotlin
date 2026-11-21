@@ -11,9 +11,13 @@ func _enter_tree() -> void:
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "knestedint64inspector":
 		call_deferred("_verify_nested_int64_map_inspector")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kint32rowkeys":
-		_verify_narrow_row_keys_inspector.call_deferred(false)
+		_verify_narrow_row_keys_inspector.call_deferred("int32")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kuint32rowkeys":
-		_verify_narrow_row_keys_inspector.call_deferred(true)
+		_verify_narrow_row_keys_inspector.call_deferred("uint32")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kint16rowkeys":
+		_verify_narrow_row_keys_inspector.call_deferred("int16")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kuint16rowkeys":
+		_verify_narrow_row_keys_inspector.call_deferred("uint16")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "knarrow8rows":
 		_verify_int8_row_map_inspector.call_deferred()
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "knarrow16rows":
@@ -2953,11 +2957,17 @@ func _verify_boolean_row_map_inspector(nullable_cells: bool) -> void:
 	_check(mounted and metadata and stock_hidden and exact and refused and undo and redo and cleared and bounded and persisted and cleaned,
 		"Boolean row-map Inspector edit, refusal, bounds, undo/redo, persistence or cleanup failed")
 
-func _verify_narrow_row_keys_inspector(unsigned: bool) -> void:
-	var key_kind := "uint32" if unsigned else "int32"
-	var low := 2147483648 if unsigned else -2147483648
-	var high := 4294967295 if unsigned else 2147483647
-	var invalid_keys := ["-1", "-2147483648", "4294967296", "1.5"] if unsigned else ["2147483648", "-2147483649", "1.0"]
+func _verify_narrow_row_keys_inspector(key_kind: String) -> void:
+	var profiles := {
+		"int16": [-32768, 32767, ["-32769", "32768", "1.5"]],
+		"uint16": [32768, 65535, ["-1", "-32768", "65536", "1.5"]],
+		"int32": [-2147483648, 2147483647, ["2147483648", "-2147483649", "1.0"]],
+		"uint32": [2147483648, 4294967295, ["-1", "-2147483648", "4294967296", "1.5"]],
+	}
+	var profile: Array = profiles[key_kind]
+	var low: int = profile[0]
+	var high: int = profile[1]
+	var invalid_keys: Array = profile[2]
 	await _frames(15)
 	var resource := Resource.new()
 	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
@@ -2992,7 +3002,7 @@ func _verify_narrow_row_keys_inspector(unsigned: bool) -> void:
 			refused = refused and resource.get(property) == initial
 		field.text = "%d: %s\n%d: []" % [low, fixture[2], high]
 		var expected := {low: fixture[3], high: []}
-		if unsigned:
+		if key_kind.begins_with("u"):
 			field.text += "\n0: []"
 			expected[0] = []
 		apply.pressed.emit()

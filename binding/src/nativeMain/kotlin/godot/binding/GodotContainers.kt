@@ -1396,18 +1396,23 @@ private fun <T> buildIntKeyRowMap(
 }
 
 /** Check detached raw keys before invocation or property assignment so overflow cannot alias another key. */
-internal fun <V> narrowInt32RowKeys(values: Map<Long, V>): Map<Int, V>? =
+private inline fun <K, V> narrowRowKeys(values: Map<Long, V>, range: LongRange, convert: (Long) -> K): Map<K, V>? =
     values.entries.associate { (key, row) ->
-        if (key !in Int.MIN_VALUE.toLong()..Int.MAX_VALUE.toLong()) return null
-        key.toInt() to row
+        if (key !in range) return null
+        convert(key) to row
     }
 
-/** Godot INT carries UInt keys as nonnegative longs, including values above Int.MAX_VALUE. */
+internal fun <V> narrowInt32RowKeys(values: Map<Long, V>): Map<Int, V>? =
+    narrowRowKeys(values, Int.MIN_VALUE.toLong()..Int.MAX_VALUE.toLong(), Long::toInt)
+
 internal fun <V> narrowUInt32RowKeys(values: Map<Long, V>): Map<UInt, V>? =
-    values.entries.associate { (key, row) ->
-        if (key !in 0L..UInt.MAX_VALUE.toLong()) return null
-        key.toUInt() to row
-    }
+    narrowRowKeys(values, 0L..UInt.MAX_VALUE.toLong(), Long::toUInt)
+
+internal fun <V> narrowInt16RowKeys(values: Map<Long, V>): Map<Short, V>? =
+    narrowRowKeys(values, Short.MIN_VALUE.toLong()..Short.MAX_VALUE.toLong(), Long::toShort)
+
+internal fun <V> narrowUInt16RowKeys(values: Map<Long, V>): Map<UShort, V>? =
+    narrowRowKeys(values, 0L..UShort.MAX_VALUE.toLong(), Long::toUShort)
 
 /** Copy an Array of Array rows with exact INT cells, bounded in both dimensions. */
 internal fun readLongRows(self: GDExtensionConstVariantPtr?): List<List<Long>>? =
