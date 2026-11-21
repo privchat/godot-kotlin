@@ -23,12 +23,14 @@ const INT64_KEY_ROW_MAP_HINT := "godot_kotlin:nullable_int64_key_row_map"
 const INT64_NONNULL_ROWS_HINT := "godot_kotlin:nonnull_int64_rows"
 const INT64_NONNULL_STRING_ROW_MAP_HINT := "godot_kotlin:nonnull_int64_string_row_map"
 const INT64_NONNULL_KEY_ROW_MAP_HINT := "godot_kotlin:nonnull_int64_key_row_map"
-# Each entry stores [boolean_cells, nullable_cells].
+# Each entry stores [cell_type, nullable_cells].
 const VALUE_ROWS_HINTS := {
-	"godot_kotlin:nullable_boolean_rows": [true, true],
-	"godot_kotlin:nullable_string_rows": [false, true],
-	"godot_kotlin:nonnull_boolean_rows": [true, false],
-	"godot_kotlin:packed_string_rows": [false, false],
+	"godot_kotlin:nullable_boolean_rows": [TYPE_BOOL, true],
+	"godot_kotlin:nullable_string_rows": [TYPE_STRING, true],
+	"godot_kotlin:nonnull_boolean_rows": [TYPE_BOOL, false],
+	"godot_kotlin:packed_string_rows": [TYPE_STRING, false],
+	"godot_kotlin:nonnull_double_rows": [TYPE_FLOAT, false],
+	"godot_kotlin:nullable_double_rows": [TYPE_FLOAT, true],
 }
 enum IntegerCellRange { INT64, INT32, UINT32, INT16, UINT16, INT8, UINT8 }
 
@@ -484,28 +486,30 @@ class ExactIntegerRows extends ExactIntegerMultiline:
 		emit_changed(get_edited_property(), values)
 
 
-# JSON is used only for Boolean/String cells: numeric tokens are never accepted or coerced.
+# Boolean and string rows use JSON. Double rows use the same finite decimal parser as row maps.
 class ValueRows extends ExactIntegerMultiline:
-	var _boolean: bool
+	var _cell_type: int
 	var _nullable: bool
 	var _packed: bool
 
-	func _init(boolean_cells: bool, nullable_cells: bool) -> void:
-		_boolean = boolean_cells
+	func _init(cell_type: int, nullable_cells: bool) -> void:
+		_cell_type = cell_type
 		_nullable = nullable_cells
-		_packed = not _boolean and not _nullable
-		var kind := "BooleanRows" if _boolean else "StringRows"
+		_packed = _cell_type == TYPE_STRING and not _nullable
+		var kind := "BooleanRows" if _cell_type == TYPE_BOOL else "StringRows"
 		if not _nullable:
-			kind = "NonNullBooleanRows" if _boolean else "PackedStringRows"
-		var cell := "true" if _boolean else '"text"'
+			kind = "NonNullBooleanRows" if _cell_type == TYPE_BOOL else "PackedStringRows"
+		var cell := "true" if _cell_type == TYPE_BOOL else '"text"'
+		if _cell_type == TYPE_FLOAT:
+			kind = "DoubleRows" if _nullable else "NonNullDoubleRows"
+			cell = "0.5"
 		var example := "[" + cell + (", null" if _nullable else "") + "]\n[]"
-		_configure(kind, example, "One JSON row per line. Each cell must be " + _cell_description() + ".", "KotlinValue")
+		_configure(kind, example, "One row per line. Each cell must be " + _cell_description() + ".", "KotlinValue")
 
 	func _cell_description() -> String:
-		return _value_cell_description(_boolean, _nullable)
-
-	func _valid_cells(row: Variant) -> bool:
-		return _valid_value_cells(row, _boolean, _nullable)
+		if _cell_type == TYPE_FLOAT:
+			return "a finite decimal or null" if _nullable else "a finite decimal"
+		return _value_cell_description(_cell_type == TYPE_BOOL, _nullable)
 
 	func _update_property() -> void:
 		var values: Variant = get_edited_object().get(get_edited_property())
@@ -518,10 +522,11 @@ class ValueRows extends ExactIntegerMultiline:
 					_bounded = false
 					break
 				var cells: Variant = Array(row) if _packed else row
-				if not _valid_cells(cells):
+				var text := _format_double_row(cells, _nullable) if _cell_type == TYPE_FLOAT \
+					else _format_json_row(cells, _cell_type == TYPE_BOOL, _nullable)
+				if text.is_empty():
 					_bounded = false
 					break
-				var text := JSON.stringify(cells)
 				length += text.length() + (0 if lines.is_empty() else 1)
 				if length > MAX_TEXT:
 					_bounded = false
@@ -546,19 +551,16 @@ class ValueRows extends ExactIntegerMultiline:
 				_report("This editor accepts at most %d rows." % MAX_ROWS)
 				return
 			for index in range(lines.size()):
-				var json := JSON.new()
-				if _has_nul_escape(lines[index]) or json.parse(lines[index]) != OK or not _valid_cells(json.data):
-					_report("Row %d must be a JSON array with at most %d cells. Each cell must be %s." %
-						[index + 1, MAX_ROWS, _cell_description()])
+				var label := "Row %d" % (index + 1)
+				var line := lines[index].strip_edges()
+				var row: Variant = _parse_double_row(line, label, _nullable) if _cell_type == TYPE_FLOAT \
+					else _parse_json_row(line, label, _cell_type == TYPE_BOOL, _nullable)
+				if row == null:
 					return
 				if _packed:
-					packed_values.append(PackedStringArray(json.data))
-				elif not _nullable:
-					var bool_row: Array[bool] = []
-					bool_row.assign(json.data)
-					values.append(bool_row)
+					packed_values.append(PackedStringArray(row))
 				else:
-					values.append(json.data)
+					values.append(row)
 		_report("")
 		emit_changed(get_edited_property(), packed_values if _packed else values)
 

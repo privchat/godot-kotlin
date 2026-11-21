@@ -1,0 +1,74 @@
+extends SceneTree
+
+func _initialize() -> void:
+	_probe.call_deferred()
+
+func _probe() -> void:
+	var resource := Resource.new()
+	resource.set_script(load("res://scripts/kotlin_double_rows.kt"))
+	var target := "user://double-rows-%d.tres" % OS.get_process_id()
+	var exact := true
+	var refused := true
+	var detached := true
+	var defaults := true
+	var values := {}
+	var presets := [
+		[&"exactRows", &"kotlin_reverse_exact_rows", [0.10000000000000002, -2.2250738585072014e-308, 9.876543210987653e150], TYPE_FLOAT],
+		[&"nullableRows", &"kotlin_reverse_nullable_rows", [null, -0.125, 9007199254740992.0], TYPE_NIL],
+	]
+	for preset in presets:
+		var property: StringName = preset[0]
+		var method: StringName = preset[1]
+		var row: Array = preset[2]
+		var builtin: int = preset[3]
+		var initial: Variant = resource.get(property)
+		defaults = defaults and _typed(initial, builtin) and initial == resource.property_get_revert(property)
+		var source := [row.duplicate(), []]
+		var reverse := row.duplicate()
+		reverse.reverse()
+		var result: Variant = resource.call(method, source)
+		if not _typed(result, builtin) or result != [reverse, []]:
+			exact = false
+			continue
+		var expected := source.duplicate(true)
+		resource.set(property, source)
+		source[0][0] = 0.0
+		result[0].clear()
+		detached = detached and resource.get(property) == expected
+		var bad_inner: Array = []
+		bad_inner.resize(257)
+		bad_inner.fill(0.125)
+		var bad_outer: Array = []
+		bad_outer.resize(257)
+		bad_outer.fill([])
+		var bad: Array = [[[1]], [["0.125"]], [[INF]], [[NAN]], [0.125], [bad_inner], bad_outer]
+		if builtin == TYPE_FLOAT:
+			bad.append([[null]])
+		for malformed in bad:
+			refused = resource.callv(method, [malformed]) == null and refused
+			resource.set(property, malformed)
+			refused = refused and resource.get(property) == expected
+		values[property] = [expected, builtin]
+	var refused_return := resource.call("kotlin_nonfinite_rows") == null and resource.call("kotlin_oversized_rows") == null
+	var saved := ResourceSaver.save(resource, target) == OK
+	var loaded := ResourceLoader.load(target, "", ResourceLoader.CACHE_MODE_IGNORE) if saved else null
+	var persisted := loaded != null and values.size() == presets.size()
+	var cleared := true
+	for property in values:
+		var stored: Variant = loaded.get(property) if loaded else null
+		persisted = persisted and stored == values[property][0] and _typed(stored, values[property][1])
+		resource.set(property, [])
+		var empty: Variant = resource.get(property)
+		cleared = cleared and empty is Array and empty.is_empty() and empty.get_typed_builtin() == TYPE_ARRAY
+	var first := weakref(resource)
+	var second := weakref(loaded)
+	resource = null
+	loaded = null
+	var cleaned := saved and DirAccess.remove_absolute(target) == OK and first.get_ref() == null and second.get_ref() == null
+	print("DOUBLE_ROWS exact=", exact, " refused=", refused, " refused_return=", refused_return, " defaults=", defaults,
+		" detached=", detached, " persisted=", persisted, " cleared=", cleared, " cleaned=", cleaned)
+	quit(0 if exact and refused and refused_return and defaults and detached and persisted and cleared and cleaned else 1)
+
+func _typed(values: Variant, builtin: int) -> bool:
+	return values is Array and not values.is_empty() and values.get_typed_builtin() == TYPE_ARRAY \
+		and values.all(func(row): return row is Array and row.get_typed_builtin() == builtin)

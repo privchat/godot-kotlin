@@ -1960,6 +1960,11 @@ class WrongChildrenName : AnimationNode() {
      "    @Export(valueRowsInspector = true) var rows: Map<Long, List<UByte>> = mapOf(1L to listOf(256u))\n"
      "}\n",
      "must be UByte literal in range"),
+    ("double-array-row-out-of-range-default",
+     "class TmpDoubleArrayRowOutOfRangeDefault : GodotScript() {\n"
+     "    @Export(valueRowsInspector = true) var rows: List<List<Double?>> = listOf(listOf(1e9999))\n"
+     "}\n",
+     "requires finite Double row cells"),
     ("int8-row-key-out-of-range-default",
      "class TmpInt8RowKeyOutOfRangeDefault : GodotScript() {\n"
      "    @Export var rows: Map<Byte, List<Long>> = mapOf((-129).toByte() to listOf(1L))\n"
@@ -9943,6 +9948,28 @@ def verify_camera_feed():
     print("Synthetic CameraFeed: descriptor records, format and activation refusal, registration and release passed")
 
 
+def verify_double_row_arrays():
+    name = "double-row-arrays"
+    output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
+                      "--script", str(ROOT / "parity/double-rows/probe.gd")], name, timeout=60)
+    marker = ("DOUBLE_ROWS exact=true refused=true refused_return=true defaults=true detached=true "
+              "persisted=true cleared=true cleaned=true")
+    diagnostics = engine_diagnostic_lines(output)
+    if (marker not in output or len(diagnostics) != 15
+            or any("Cannot convert argument 1 from Array to Array" not in line for line in diagnostics)):
+        raise RuntimeError(f"Double row array boundary failed; see logs/development/{name}.log")
+    env = editor_environment()
+    env["GODOT_KOTLIN_EDITOR_PROBE"] = "kdoublearrayrows"
+    name = "editor-double-row-arrays"
+    output = execute([str(ENGINE), "--headless", "--editor", "--path", str(PROJECT),
+                      "--max-fps", "60", "--quit-after", "2400"], name, env=env, timeout=95)
+    marker = "EDITOR_DOUBLE_ROW_ARRAYS precise=true refused=true undo_redo=true cleared=true cleaned=true"
+    if (marker not in output or "EDITOR_DOUBLE_ROW_ARRAYS_RESULT failures=0" not in output
+            or engine_diagnostic_lines(output) or re.search(r"Leaked instance|leaked at exit", output)):
+        raise RuntimeError(f"Double row arrays Inspector failed; see logs/development/{name}.log")
+    print("Double row arrays: finite exact cells, atomic refusal, storage, Inspector and cleanup passed")
+
+
 def verify_double_row_maps():
     name = "double-row-maps"
     output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
@@ -12250,6 +12277,7 @@ def main():
         verify_font_metrics_text_server()
         verify_locale_text_server()
         verify_camera_feed()
+        verify_double_row_arrays()
         verify_double_row_maps()
         for key_mode in ("int8", "uint8", "int16", "uint16", "int32", "uint32"):
             verify_narrow_row_keys(key_mode)

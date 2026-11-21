@@ -80,6 +80,7 @@ func _ready() -> void:
 	_tally()
 	_int32_dictionary_keys()
 	_uint32_dictionary_keys()
+	_double_array_rows()
 	_int8_dictionary_keys()
 	_uint8_dictionary_keys()
 	_int16_dictionary_keys()
@@ -214,6 +215,20 @@ func _uint32_dictionary_keys() -> void:
 	var detached: bool = values and answer == expected
 	_check(metadata and values and detached, "UInt32 dictionary keys lost method types, exact values or isolation")
 	print("CONTAINER_META_UINT32_KEYS metadata=", metadata, " values=", values, " detached=", detached)
+
+func _double_array_rows() -> void:
+	var entry = _method(store_res.get_script_method_list(), "kotlin_double_array_rows")
+	var metadata: bool = entry != null and entry["args"].size() == 1 \
+		and entry["args"][0]["type"] == TYPE_ARRAY and entry["return"]["type"] == TYPE_ARRAY
+	var source: Array[Array] = [[0.10000000000000002, -2.2250738585072014e-308, 9.876543210987653e150], []]
+	var expected := [[9.876543210987653e150, -2.2250738585072014e-308, 0.10000000000000002], []]
+	var answer: Variant = holder.call("kotlin_double_array_rows", source)
+	var empty: Variant = holder.call("kotlin_double_array_rows", [])
+	var values: bool = answer is Array and answer == expected and empty is Array and empty.is_empty()
+	source[0][0] = 0.0
+	var detached: bool = values and answer == expected
+	_check(metadata and values and detached, "Double array rows lost method types, exact values or isolation")
+	print("CONTAINER_META_DOUBLE_ARRAY_ROWS metadata=", metadata, " values=", values, " detached=", detached)
 
 func _int8_dictionary_keys() -> void:
 	var entry = _method(store_res.get_script_method_list(), "kotlin_int8_dictionary_keys")

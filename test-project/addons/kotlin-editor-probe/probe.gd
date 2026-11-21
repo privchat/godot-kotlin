@@ -8,6 +8,8 @@ func _enter_tree() -> void:
 		call_deferred("_verify")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kresourceuid":
 		call_deferred("_verify_resource_uid")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kdoublearrayrows":
+		_verify_double_row_arrays_inspector.call_deferred()
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kdoublerows":
 		_verify_double_row_maps_inspector.call_deferred()
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "knestedint64inspector":
@@ -2966,6 +2968,62 @@ func _verify_boolean_row_map_inspector(nullable_cells: bool) -> void:
 		" persisted=", persisted, " cleaned=", cleaned)
 	_check(mounted and metadata and stock_hidden and exact and refused and undo and redo and cleared and bounded and persisted and cleaned,
 		"Boolean row-map Inspector edit, refusal, bounds, undo/redo, persistence or cleanup failed")
+
+func _verify_double_row_arrays_inspector() -> void:
+	await _frames(15)
+	var resource := Resource.new()
+	resource.set_script(load("res://scripts/kotlin_double_rows.kt"))
+	EditorInterface.inspect_object(resource)
+	await _until(func(): return _inspector_property("nullableRows") != null)
+	var ids: Array[int] = []
+	var precise := true
+	var refused := true
+	var undone := true
+	var cleared := true
+	var manager := get_undo_redo()
+	var presets := [
+		["exactRows", "NonNullDoubleRows", "[0.10000000000000002, -2.2250738585072014e-308]", [0.10000000000000002, -2.2250738585072014e-308]],
+		["nullableRows", "DoubleRows", "[null, 9.876543210987653e150]", [null, 9.876543210987653e150]],
+	]
+	for preset in presets:
+		var property: String = preset[0]
+		var kind: String = preset[1]
+		var widget := _inspector_property(property)
+		var field := widget.find_child("KotlinValue" + kind, true, false) as TextEdit if widget else null
+		var apply := widget.find_child("KotlinApplyValue" + kind, true, false) as Button if widget else null
+		if field == null or apply == null:
+			precise = false
+			continue
+		ids.append(field.get_instance_id())
+		var prior: Variant = resource.get(property)
+		for invalid in ["[1]", "[1e9999]", '["1.5"]', "[nan]", "[]\n[1]"]:
+			field.text = invalid
+			apply.pressed.emit()
+			refused = refused and resource.get(property) == prior
+		field.text = preset[2] + "\n[]"
+		apply.pressed.emit()
+		var expected: Array = [preset[3], []]
+		precise = precise and resource.get(property) == expected
+		var history := manager.get_history_undo_redo(manager.get_object_history_id(resource))
+		if history != null and history.has_undo():
+			history.undo()
+			undone = undone and resource.get(property) == prior
+			history.redo()
+			undone = undone and resource.get(property) == expected
+		else:
+			undone = false
+		field.text = ""
+		apply.pressed.emit()
+		var empty: Variant = resource.get(property)
+		cleared = cleared and empty is Array and empty.is_empty() and empty.get_typed_builtin() == TYPE_ARRAY
+	EditorInterface.inspect_object(null)
+	await _frames(4)
+	var cleaned := ids.size() == presets.size() and ids.all(func(id): return not is_instance_id_valid(id))
+	print("EDITOR_DOUBLE_ROW_ARRAYS precise=", precise, " refused=", refused, " undo_redo=", undone,
+		" cleared=", cleared, " cleaned=", cleaned)
+	_check(precise and refused and undone and cleared and cleaned, "Double row array Inspector lost precision or cleanup")
+	print("EDITOR_DOUBLE_ROW_ARRAYS_RESULT failures=", failures)
+	get_tree().quit(failures)
 
 func _verify_double_row_maps_inspector() -> void:
 	await _frames(15)

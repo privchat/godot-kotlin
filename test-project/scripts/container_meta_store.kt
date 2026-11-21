@@ -80,6 +80,9 @@ class ContainerMetaStore : Node2D() {
     fun kotlin_uint32_dictionary_keys(rows: Map<UInt, List<Long>>): Map<UInt, List<Long>> =
         rows.mapValues { (_, row) -> row.reversed() }
 
+    fun kotlin_double_array_rows(rows: List<List<Double>>): List<List<Double>> =
+        rows.map { it.reversed() }
+
     fun kotlin_int8_dictionary_keys(rows: Map<Byte, List<Long>>): Map<Byte, List<Long>> =
         rows.mapValues { (_, row) -> row.reversed() }
 

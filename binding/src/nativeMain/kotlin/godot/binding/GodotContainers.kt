@@ -442,6 +442,7 @@ internal fun updatePlaceholder(placeholder: GDExtensionScriptInstancePtr, proper
                      * scene would lose the element rule. Bounded nested exports write through their own value codec.
                      */
                     is BooleanRowsValue, is PackedStringRowsValue, is LongRowsValue, is NullableLongRowsValue, is NullableStringRowsValue, is NullableBooleanRowsValue,
+                    is DoubleRowsValue, is NullableDoubleRowsValue,
                     is IntRowMapValue,
                     is NullableIntRowMapValue,
                     is IntKeyIntRowMapValue,
@@ -1340,10 +1341,28 @@ private fun doubleRowValue(row: List<Double?>, nullable: Boolean): CValue.Items 
     CValue.Items(row.map { cell -> cell?.let { CValue.Decimal(it) } ?: CValue.Nil },
         elementBuiltin = if (nullable) 0L else GDEXTENSION_VARIANT_TYPE_FLOAT.toLong())
 
+private fun finiteDoubleRows(rows: Collection<List<Double?>>): Boolean {
+    if (!boundedValueRows(rows)) return false
+    if (rows.none { row -> row.any { it != null && !it.isFinite() } }) return true
+    KotlinScriptType.count("container_fail")
+    return false
+}
+
+internal fun buildDoubleRows(mem: MemScope, rows: List<List<Double>>): VariantSlot? =
+    buildDoubleRows(mem, rows, nullable = false)
+
+internal fun buildNullableDoubleRows(mem: MemScope, rows: List<List<Double?>>): VariantSlot? =
+    buildDoubleRows(mem, rows, nullable = true)
+
+private fun buildDoubleRows(mem: MemScope, rows: List<List<Double?>>, nullable: Boolean): VariantSlot? {
+    if (!finiteDoubleRows(rows)) return null
+    return CValue.Items(rows.map { doubleRowValue(it, nullable) },
+        elementBuiltin = GDEXTENSION_VARIANT_TYPE_ARRAY.toLong()).build(mem)
+}
+
 private fun validDoubleRowMap(rows: Map<*, List<Double?>>): Boolean {
-    if (!boundedValueRows(rows.values)) return false
-    if (rows.keys.none { it is String && '\u0000' in it } &&
-        rows.values.none { row -> row.any { it != null && !it.isFinite() } }) return true
+    if (!finiteDoubleRows(rows.values)) return false
+    if (rows.keys.none { it is String && '\u0000' in it }) return true
     KotlinScriptType.count("container_fail")
     return false
 }
@@ -1697,6 +1716,12 @@ private fun readNullableDoubleRow(row: GDExtensionConstVariantPtr): List<Double?
     } ?: return null
     return ContainerRules.nullableDoubles(cells)
 }
+
+internal fun readDoubleRows(self: GDExtensionConstVariantPtr?): List<List<Double>>? =
+    readBoundedRowArray(self, ::readDoubleRow)
+
+internal fun readNullableDoubleRows(self: GDExtensionConstVariantPtr?): List<List<Double?>>? =
+    readBoundedRowArray(self, ::readNullableDoubleRow)
 
 internal fun readDoubleRowMap(self: GDExtensionConstVariantPtr?): Map<String, List<Double>>? =
     readExactStringKeyRowMap(self, ::readDoubleRow)
