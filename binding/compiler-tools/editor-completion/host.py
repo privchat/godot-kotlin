@@ -28,6 +28,8 @@ MEMBER = re.compile(r"^GODOT_K2_MEMBER ([0145]) ([^\s]+) (-|buffer\.kt|overlay-[
 LOOKUP = re.compile(r"[0-9]{1,6}:[0-9]{1,6}")
 CALLABLE_REFERENCE_MARKER = "__godot_kotlin_editor_reference_42"
 BARE_EXPRESSION_MARKER = "__godot_kotlin_editor_value_42"
+ANALYSIS_LOOKUP_SECONDS = 6.0
+ANALYSIS_FIR_RESERVE_SECONDS = 8.0
 BARE_EXPRESSION_CANDIDATES = 4
 CALLABLE_REFERENCE_CANDIDATES = 4
 CALLABLE_REFERENCE_ARCHIVE_MAX_FILES = 64
@@ -1135,6 +1137,9 @@ def analysis_lookup(sources, scratch, compiler, build, env, deadline, cross_file
     trace = env.get("GODOT_KOTLIN_COMPLETION_ANALYSIS_API_TRACE") == "1"
     result = ""
     status = "unavailable"
+    reason = "setup-error"
+    started = time.monotonic()
+    allowance = 0.0
     try:
         work = scratch / "analysis"
         work.mkdir()
@@ -1149,25 +1154,41 @@ def analysis_lookup(sources, scratch, compiler, build, env, deadline, cross_file
         if package and not any(source_header(path.read_bytes()).package == package[1]
                                for path in candidates.values() if path != source):
             return ""
-        # Keep the existing compiler deadline, including fallback.
-        budget = min(deadline, time.monotonic() + 3.5)
-        code, answer = run_cancellable([sys.executable, "-B", runner, source, work, configured, env["JAVA_HOME"],
-                                        compiler.resolve().parents[1], build, str(start), str(end),
-                                        *(path for path in candidates.values() if path != source)], env, source, budget)
-        if code == 0:
-            match = re.fullmatch(r"LOOKUP false false\n1 ([^\s]+) ([^\s]+) ([1-9][0-9]{0,5})", answer)
-            status = "declined"
-            if match and match[1] == symbol and match[2] in candidates:
-                target = candidates[match[2]]
-                lines = (before.count("\n") + after.count("\n") + 1 if target == source
-                         else target.read_bytes().count(b"\n") + 1)
-                if int(match[3]) <= lines:
-                    result = answer
-                    status = "selected" if target == source else "selected " + match[2].split("-", 1)[0]
+        # Snapshot verification, javac and the lookup JVM all share this allowance.
+        # Reserve time for Native FIR without extending the existing host deadline.
+        launch = time.monotonic()
+        budget = min(launch + ANALYSIS_LOOKUP_SECONDS, deadline - ANALYSIS_FIR_RESERVE_SECONDS)
+        allowance = max(0.0, budget - launch)
+        if allowance > 0:
+            code, answer = run_cancellable([sys.executable, "-B", runner, source, work, configured, env["JAVA_HOME"],
+                                            compiler.resolve().parents[1], build, str(start), str(end),
+                                            *(path for path in candidates.values() if path != source)], env, source, budget)
+            if not source.is_file():
+                reason = "snapshot-removed"
+            elif code == -1 or time.monotonic() >= budget:
+                reason = "worker-deadline"
+            elif code != 0:
+                reason = f"worker-exit-{code}"
+            else:
+                match = re.fullmatch(r"LOOKUP false false\n1 ([^\s]+) ([^\s]+) ([1-9][0-9]{0,5})", answer)
+                reason = "worker-replied"
+                status = "declined"
+                if match and match[1] == symbol and match[2] in candidates:
+                    target = candidates[match[2]]
+                    lines = (before.count("\n") + after.count("\n") + 1 if target == source
+                             else target.read_bytes().count(b"\n") + 1)
+                    if int(match[3]) <= lines:
+                        result = answer
+                        status = "selected" if target == source else "selected " + match[2].split("-", 1)[0]
+        else:
+            reason = "reserved-for-fir"
     except (OSError, KeyError, UnicodeError):
         pass
     if trace:
         print(f"KOTLIN_ANALYSIS_CODEEDIT {status}", file=sys.stderr, flush=True)
+        elapsed = (time.monotonic() - started) * 1000
+        print(f"KOTLIN_ANALYSIS_TIMING reason={reason} elapsed_ms={elapsed:.0f} allowance_ms={allowance*1000:.0f}",
+              file=sys.stderr, flush=True)
     return result
 
 
