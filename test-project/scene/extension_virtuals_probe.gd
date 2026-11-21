@@ -158,7 +158,7 @@ func _graph_ports() -> void:
 		await _frames(1)
 	var start := source.position + source.get_output_port_position(0)
 	var finish := target.position + target.get_input_port_position(0)
-	graph.call("kotlin_set_port_anchors", start, finish)
+	graph.call("kotlin_set_port_anchors", start, finish, source.get_instance_id(), target.get_instance_id())
 	graph.call("kotlin_set_hover_allowed", true)
 	var connections: Array[String] = []
 	graph.connection_request.connect(func(a, b, c, d): connections.append("%s:%d:%s:%d" % [a,b,c,d]))

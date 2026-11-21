@@ -1,7 +1,6 @@
 package test.project
 
 import godot.api.GraphEdit
-import godot.api.GraphNode
 import godot.scripting.GodotObject
 import godot.scripting.PackedVector2Array
 import godot.scripting.StringName
@@ -17,15 +16,19 @@ class KotlinGraphLines : GraphEdit() {
 
     private var start = Vector2(0.0, 0.0)
     private var finish = Vector2(0.0, 0.0)
+    private var sourceId = 0L
+    private var targetId = 0L
     private var input = false
     private var output = false
     private var acknowledged = false
     private var denied = false
     private var allow = false
 
-    fun kotlin_set_port_anchors(from: Vector2, to: Vector2) {
+    fun kotlin_set_port_anchors(from: Vector2, to: Vector2, source: Long, target: Long) {
         start = from
         finish = to
+        sourceId = source
+        targetId = target
     }
 
     fun kotlin_set_hover_allowed(enabled: Boolean) {
@@ -35,18 +38,18 @@ class KotlinGraphLines : GraphEdit() {
     fun kotlin_port_state(): String =
         "input=$input output=$output accepted=$acknowledged rejected=$denied"
 
-    private fun nearPort(node: GodotObject?, port: Long, position: Vector2, name: String, anchor: Vector2): Boolean =
-        port == 0L && node != null && GraphNode.wrap(node.instanceId)?.getName()?.text == name &&
+    private fun nearPort(node: GodotObject?, port: Long, position: Vector2, expectedId: Long, anchor: Vector2): Boolean =
+        port == 0L && expectedId != 0L && node?.instanceId == expectedId &&
             kotlin.math.abs(position.x - anchor.x) < 4 && kotlin.math.abs(position.y - anchor.y) < 4
 
     fun _is_in_input_hotzone(node: GodotObject?, port: Long, position: Vector2): Boolean {
-        val hit = nearPort(node, port, position, "Target", finish)
+        val hit = nearPort(node, port, position, targetId, finish)
         if (hit) input = true
         return hit
     }
 
     fun _is_in_output_hotzone(node: GodotObject?, port: Long, position: Vector2): Boolean {
-        val hit = nearPort(node, port, position, "Source", start)
+        val hit = nearPort(node, port, position, sourceId, start)
         if (hit) output = true
         return hit
     }
