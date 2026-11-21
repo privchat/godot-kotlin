@@ -2728,11 +2728,12 @@ private fun mergeEntries(project: String, tree: String, roots: List<String>): Ma
 
 /**
  * A directory split supplies only the original directory name. Recognize two exact
- * layouts from a single base before supplying the grouped choice. The new files
- * stay at their authored path in both layouts because Git could not choose a destination.
+ * layouts only when every checked ancestor agrees on the affected paths and exact
+ * moves. New files stay at their authored paths in both layouts.
  */
 private fun directoryRenameSplit(project: String, merge: WorktreeMerge, tree: String, root: String): MergeConflict? {
-    val base = merge.baseTrees.singleOrNull() ?: return null
+    val bases = merge.baseTrees.takeIf { it.size in 1..2 } ?: return null
+    val base = bases.first()
     val original = mergeEntries(project, base, listOf(root)) ?: return null
     if (original.size !in 2..16 || root in original || original.values.toSet().size != original.size) return null
     val local = mergeEntries(project, merge.transport.commit, listOf(root)) ?: return null
@@ -2744,6 +2745,29 @@ private fun directoryRenameSplit(project: String, merge: WorktreeMerge, tree: St
     if (additions.isEmpty()) return null
     val mover = if (localMoved) merge.transport.commit else merge.incoming
     val staying = if (localMoved) merge.incoming else merge.transport.commit
+    val moved = exactDirectoryMoves(project, base, mover, root, original) ?: return null
+    val destinations = moved.keys.toList()
+    // A crisscross's synthetic ancestor can hide differing source blobs. Use only
+    // real ancestor trees as witnesses for the source, destinations and rename map.
+    for (ancestor in bases) {
+        if (mergeEntries(project, ancestor, destinations)?.isEmpty() != true) return null
+        if (ancestor == base) continue
+        if (mergeEntries(project, ancestor, listOf(root)) != original ||
+            exactDirectoryMoves(project, ancestor, mover, root, original) != moved) return null
+    }
+    if (mergeEntries(project, staying, destinations)?.isEmpty() != true ||
+        mergeEntries(project, mover, destinations) != moved) return null
+    val roots = listOf(root) + destinations
+    val split = moved + additions
+    val candidate = mergeEntries(project, tree, roots) ?: return null
+    if (candidate != split) return null
+    return MergeConflict(root, null, null, StructuralMerge("Directory rename split", roots, candidate.keys,
+        if (localMoved) split else other, if (localMoved) other else split))
+}
+
+private fun exactDirectoryMoves(
+    project: String, base: String, mover: String, root: String, original: Map<String, MergeBlob>,
+): Map<String, MergeBlob>? {
     val renames = runGit(project, "diff-tree", "-r", "--no-commit-id", "--name-status", "-l128",
         "--find-renames=100%", "--diff-filter=R", base, mover, "--") ?: return null
     val records = renames.lineSequence().filter { it.isNotEmpty() }.take(129).toList()
@@ -2760,16 +2784,7 @@ private fun directoryRenameSplit(project: String, merge: WorktreeMerge, tree: St
             !claimed.add(from) || moved.put(to, blob) != null) return null
     }
     if (claimed != original.keys || moved.keys.map { it.substringBeforeLast('/') }.distinct().size < 2) return null
-    val destinations = moved.keys.toList()
-    if (mergeEntries(project, base, destinations)?.isEmpty() != true ||
-        mergeEntries(project, staying, destinations)?.isEmpty() != true ||
-        mergeEntries(project, mover, destinations) != moved) return null
-    val roots = listOf(root) + destinations
-    val split = moved + additions
-    val candidate = mergeEntries(project, tree, roots) ?: return null
-    if (candidate != split) return null
-    return MergeConflict(root, null, null, StructuralMerge("Directory rename split", roots, candidate.keys,
-        if (localMoved) split else other, if (localMoved) other else split))
+    return moved
 }
 
 private fun structuralConflict(

@@ -1069,7 +1069,7 @@ def check_overlapping_structure(engine, scratch, extension, *, directory_suggest
     return results
 
 
-def check_directory_rename_split(engine, scratch, extension):
+def check_directory_rename_split(engine, scratch, extension, *, cases=None):
     results = {}
     originals = {
         "original/a.txt": b"distinct original a file for Git exact move detection\n" * 24,
@@ -1077,28 +1077,53 @@ def check_directory_rename_split(engine, scratch, extension):
     }
     destinations = {"original/a.txt": "destination-a/a.txt", "original/b.txt": "destination-b/b.txt"}
     additions = {"original/child.txt": b"independent addition without a proven destination\n"}
-    unsplit = {**originals, **additions}
-    split = {**{destinations[path]: data for path, data in originals.items()}, **additions}
-    for name, local_moved, keep_split, modified in (
-        ("split-local", True, True, False),
-        ("unsplit", True, False, False),
-        ("split-incoming", False, True, False),
-        ("refuse-similar-rename", True, True, True),
+    for name, local_moved, keep_split, modified, ancestry in (
+        ("split-local", True, True, False, ""),
+        ("unsplit", True, False, False, ""),
+        ("split-incoming", False, True, False, ""),
+        ("refuse-similar-rename", True, True, True, ""),
+        ("crisscross-split", True, True, False, "same"),
+        ("crisscross-unsplit", False, False, False, "same"),
+        ("crisscross-refuse-source", True, True, False, "different"),
     ):
+        if cases is not None and name not in cases:
+            continue
+        refused = modified or ancestry == "different"
         project = initialize(scratch, extension, name)
         bare, peer = scratch / f"{name}.git", scratch / f"{name}-peer"
+        git(project, "config", "user.name", "Parity Probe")
+        git(project, "config", "user.email", "parity@example.invalid")
         (project / "original").mkdir()
         for path, data in originals.items():
             (project / path).write_bytes(data)
         (project / "original/b.txt").chmod(0o755)
         git(project, "add", "--", *originals)
         base = commit(project, "-m", "Directory split baseline")
+        start = base
+        expected_bases = {base}
+        if ancestry:
+            (project / "ancestor-a.txt").write_bytes(b"unrelated first ancestor\n")
+            git(project, "add", "ancestor-a.txt")
+            if ancestry == "different":
+                path = project / "original/a.txt"
+                path.write_bytes(path.read_bytes() + b"one ancestor changed the rename source\n")
+                git(project, "add", "original/a.txt")
+            first = commit(project, "-m", "First independent split ancestor")
+            git(project, "reset", "--hard", "-q", base)
+            (project / "ancestor-b.txt").write_bytes(b"unrelated second ancestor\n")
+            git(project, "add", "ancestor-b.txt")
+            second = commit(project, "-m", "Second independent split ancestor")
+            ancestor_tree = git(project, "merge-tree", "--write-tree", first, second).strip()
+            old_left = git(project, "commit-tree", ancestor_tree, "-p", first, "-p", second,
+                           "-m", "Local crisscross start").strip()
+            start = git(project, "commit-tree", ancestor_tree, "-p", second, "-p", first,
+                        "-m", "Incoming crisscross start").strip()
+            git(project, "reset", "--hard", "-q", old_left)
+            expected_bases = {first, second}
         git(scratch, "init", "--bare", "-q", str(bare))
-        git(project, "push", "-q", str(bare), "parity-main")
+        git(project, "push", "-q", str(bare), f"{start}:refs/heads/parity-main")
         git(scratch, "clone", "-q", "--branch", "parity-main", str(bare), str(peer))
         git(project, "config", "remote.transfer.url", bare.as_uri())
-        git(project, "config", "user.name", "Parity Probe")
-        git(project, "config", "user.email", "parity@example.invalid")
         (project / "addons/probe/probe.gd").write_text(RESOLUTION_PROBE)
         moved, stayed = (project, peer) if local_moved else (peer, project)
         for origin, destination in destinations.items():
@@ -1120,6 +1145,12 @@ def check_directory_rename_split(engine, scratch, extension):
         incoming = commit(peer, "-m", "Incoming directory layout")
         git(peer, "push", "-q", "origin", "parity-main")
         git(project, "fetch", "--no-tags", "--no-write-fetch-head", "-q", str(bare), "parity-main")
+        bases = git(project, "merge-base", "--all", local, incoming).split()
+        assert set(bases) == expected_bases
+        source_blobs = [git(project, "rev-parse", f"{ancestor}:original/a.txt").strip() for ancestor in bases]
+        if ancestry:
+            assert len({git(project, "rev-parse", f"{ancestor}^{{tree}}").strip() for ancestor in bases}) == 2
+            assert len(set(source_blobs)) == (2 if refused else 1)
         try:
             git(project, "merge-tree", "--write-tree", "--messages", "-z", local, incoming)
         except subprocess.CalledProcessError as conflict:
@@ -1133,7 +1164,15 @@ def check_directory_rename_split(engine, scratch, extension):
             "GODOT_KOTLIN_VCS_SWITCH_WORKTREE_ROOT": str(project),
             "GODOT_KOTLIN_VCS_MERGE_WORKTREE_ROOT": str(project),
         }
+        unsplit = {**originals, **additions}
+        split = {**{destinations[path]: data for path, data in originals.items()}, **additions}
         paths = set(split) | set(unsplit) | set(unaffected)
+        if ancestry:
+            paths.update(("ancestor-a.txt", "ancestor-b.txt"))
+        user_note = project / "preserved-user-note.txt"
+        user_note.write_bytes(b"untracked user data\x00\n")
+        git(project, "branch", "protected-local", base)
+        bare_refs = git(bare, "for-each-ref", "--format=%(refname) %(objectname)")
 
         def worktree():
             return {path: ((project / path).read_bytes(), (project / path).stat().st_mode)
@@ -1154,12 +1193,17 @@ def check_directory_rename_split(engine, scratch, extension):
             assert not list((project / ".git").glob("kotlin-merge-*"))
             assert not (project / ".git/MERGE_HEAD").exists()
             assert git(project, "ls-files", "--unmerged") == ""
+            assert user_note.read_bytes() == b"untracked user data\x00\n"
+            assert git(project, "rev-parse", "refs/heads/protected-local").strip() == base
+            assert git(bare, "for-each-ref", "--format=%(refname) %(objectname)") == bare_refs
             return response
 
-        preview = action("preview", {}, ok=not modified)
+        preview = action("preview", {}, ok=not refused)
+        results[f"{name}-preview"]["merge_bases"] = sorted(bases)
+        results[f"{name}-preview"]["source_blobs"] = sorted(source_blobs)
         side = "ours" if keep_split == local_moved else "theirs"
         request = {"local": local, "incoming": incoming, "choices": {"original": side}}
-        if modified:
+        if refused:
             action("refuse-apply", request)
             continue
         assert preview["local"] == local and preview["incoming"] == incoming
@@ -1179,6 +1223,9 @@ def check_directory_rename_split(engine, scratch, extension):
         assert git(project, "rev-parse", "HEAD^1", "HEAD^2").split() == [local, incoming]
         actual = worktree()
         expected = {**(split if keep_split else unsplit), **unaffected}
+        if ancestry:
+            expected["ancestor-a.txt"] = b"unrelated first ancestor\n"
+            expected["ancestor-b.txt"] = b"unrelated second ancestor\n"
         assert {path: data for path, (data, _) in actual.items()} == expected
         assert actual["destination-b/b.txt" if keep_split else "original/b.txt"][1] & 0o111
         assert git(project, "status", "--porcelain=v1", "--untracked-files=no") == ""
