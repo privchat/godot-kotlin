@@ -35,7 +35,7 @@ else:
     def hold(answer):
         rows = answer.splitlines()
         gate.write_text(json.dumps({
-            "old_candidate": any(row.startswith("4 sharedText ") for row in rows),
+            "old_candidate": any(row.startswith(("1 sharedText ", "4 sharedText ")) for row in rows),
             "published": response.is_file(),
             "sealed": any(row.startswith("ROOTS" + chr(9)) for row in rows),
         }), encoding="utf-8")
@@ -65,6 +65,7 @@ def main():
     parser.add_argument("--host", type=Path, default=probe.ROOT / "binding/compiler-tools/editor-completion/host.py")
     parser.add_argument("--phase", choices=("before-publication", "after-publication"),
                         default="before-publication")
+    parser.add_argument("--mode", choices=("exact", "receiver"), default="exact")
     args = parser.parse_args()
     args.log_dir.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="godot-kotlin-completion-delivery-") as directory:
@@ -76,11 +77,18 @@ def main():
         probe.prepare_analysis_project(project)
         scripts = project / "scripts"
         declared = scripts / "BareImportedValues.kt"
-        declared.write_text("package sdk.editor.values\nval importedChoice: PrimaryValue = TODO()\n"
-                            "val wrongValue: SecondaryValue = TODO()\n")
+        if args.mode == "receiver":
+            declared.write_text("package sdk.editor.values\n"
+                                "class FirstReceiver { fun sharedText() = 1 }\n"
+                                "class SecondReceiver { fun sharedNumber() = 2 }\n"
+                                "fun currentReceiver(): PrimaryValue = TODO()\n")
+            original_types = "package sdk.editor.values\ntypealias PrimaryValue = FirstReceiver\n"
+        else:
+            declared.write_text("package sdk.editor.values\nval importedChoice: PrimaryValue = TODO()\n"
+                                "val wrongValue: SecondaryValue = TODO()\n")
+            original_types = "package sdk.editor.values\ntypealias PrimaryValue = String\ntypealias SecondaryValue = Int\n"
         declared_digest = hashlib.sha256(declared.read_bytes()).hexdigest()
         dependency = scripts / "SourceTypes.kt"
-        original_types = "package sdk.editor.values\ntypealias PrimaryValue = String\ntypealias SecondaryValue = Int\n"
         dependency.write_text(original_types)
         wrapper = scratch / "gated-host.py"
         wrapper.write_text(GATE)
@@ -90,6 +98,7 @@ def main():
         env.update(GODOT_KOTLIN_EDITOR_PROBE="kindexedcompletiondelivery",
                    GODOT_KOTLIN_COMPLETION_DELIVERY_GATE=str(gate),
                    GODOT_KOTLIN_COMPLETION_DELIVERY_PHASE=args.phase,
+                   GODOT_KOTLIN_COMPLETION_DELIVERY_MODE=args.mode,
                    GODOT_KOTLIN_COMPLETION_DELIVERY_HOST=str(args.host.resolve()),
                    GODOT_KOTLIN_COMPLETION_HOST=str(wrapper))
         engine = app / "Contents/MacOS/Godot"
@@ -111,7 +120,7 @@ def main():
     passed = passed and ready.get("published") is published
     if published:
         passed = passed and ready.get("sealed") is True and verification == ["refused", "accepted"]
-    report = {"passed": passed, "engine_exit": result.returncode, "phase": args.phase,
+    report = {"passed": passed, "engine_exit": result.returncode, "phase": args.phase, "mode": args.mode,
               "old_candidate": ready.get("old_candidate"), "published": ready.get("published"),
               "sealed": ready.get("sealed"), "verification": verification,
               "indexed_fixture_restored": restored, "witness": markers,
@@ -119,7 +128,7 @@ def main():
     (args.log_dir / "editor-completion-delivery.json").write_text(json.dumps(report, indent=2) + "\n")
     for marker in markers:
         print(marker)
-    print(f"COMPLETION_DELIVERY phase={args.phase} published={ready.get('published')} "
+    print(f"COMPLETION_DELIVERY mode={args.mode} phase={args.phase} published={ready.get('published')} "
           f"sealed={ready.get('sealed')} receipts={verification} passed={passed}")
     return not passed
 

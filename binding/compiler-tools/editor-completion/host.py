@@ -2709,7 +2709,7 @@ def main():
                     request_source = source.read_bytes()
                     exact_completion = any(marker.encode("ascii") in request_source for marker in (
                         CALLABLE_REFERENCE_MARKER, BARE_EXPRESSION_MARKER))
-                scope_proof = [] if project is not None and (lookup or exact_completion) else None
+                scope_proof = [] if project is not None else None
                 try:
                     external = authorized_external_roots(project, env, root_model=roots)
                     if project is not None:
@@ -2728,11 +2728,15 @@ def main():
                     model = gradle_attachment_manifest(compiler_build_directory(env), project, roots)
                     result = infer([*sources, *indexed], scratch / "probe", env, len(sources),
                                    complete and root_model_complete, attachment_drops, model, prefix)
-                    if exact_completion and "\n" in result and (
-                            not scope_proof or not source_scope_matches(project, roots, env, source, scope_proof[0])):
+                    if not lookup and project is not None and result and (not exact_completion or "\n" in result):
                         # A declaration's own file can stay unchanged while a separate type
-                        # dependency makes a checked candidate incompatible.
-                        result = ""
+                        # dependency changes the inferred receiver or a checked candidate.
+                        if scope_proof:
+                            if not source_scope_matches(project, roots, env, source, scope_proof[0]):
+                                result = ""
+                        elif exact_completion:
+                            # Ordinary completion can use a partial scan; a checked menu cannot.
+                            result = ""
                     if result:
                         result = indexed_answer(result, indexed, bool(lookup))
                         if result and project is not None and (lookup or (exact_completion and "\n" in result)):
