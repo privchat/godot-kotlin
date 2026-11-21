@@ -988,6 +988,24 @@ def compare_graph_ports(binary, project, env, dev):
     return result
 
 
+def compare_graph_node_draw(binary, project, env, dev):
+    driver = ROOT / "parity/graph-node-draw/probe.gd"
+    reference = project / "graph_node_draw_probe.gd"
+    reference.write_text(driver.read_text().replace("kotlin_graph_node_draw.kt", "GraphNodeDrawReference.cs"))
+    result = {}
+    for lang, engine, workspace, probe in (("csharp", binary, project, reference),
+                                          ("kotlin", dev.ENGINE, dev.PROJECT, driver)):
+        log = LOGS / f"csharp-reference-graph-node-draw-{lang}.log"
+        code, output, seconds = run([str(engine), "--headless", "--path", str(workspace), "--script", str(probe)],
+                                    log, env=env, timeout=60)
+        result[lang] = {"exit": code, "seconds": seconds, "workflow": prefixed(output, "GRAPH_NODE_DRAW "),
+                        "diagnostics": dev.engine_diagnostic_lines(output), "log": log.name}
+    expected = ["GRAPH_NODE_DRAW sides=true hidden=true changed=true cleaned=true"]
+    result["passed"] = all(item["exit"] == 0 and item["workflow"] == expected and not item["diagnostics"]
+                           for item in result.values())
+    return result
+
+
 def compare_nested_int64_map(binary, project, env, dev):
     driver = ROOT / "parity/nested-int64-map/probe.gd"
     reference = project / "nested_int64_map_probe.gd"
@@ -1414,6 +1432,9 @@ def main():
     graph_ports_report = compare_graph_ports(binary, project, env, dev)
     report["graph_ports"] = graph_ports_report
     print(f"graph_ports: {'passed' if graph_ports_report['passed'] else 'FAILED'}")
+    graph_draw_report = compare_graph_node_draw(binary, project, env, dev)
+    report["graph_node_draw"] = graph_draw_report
+    print(f"graph_node_draw: {'passed' if graph_draw_report['passed'] else 'FAILED'}")
     nested_map_report = compare_nested_int64_map(binary, project, env, dev)
     report["nested_int64_map"] = nested_map_report
     print(f"nested_int64_map: {'passed' if nested_map_report['passed'] else 'FAILED'}")
@@ -1441,7 +1462,7 @@ def main():
     editor_report = compare_editor_warnings(binary, project, env, dev)
     report["editor_configuration_warning"] = editor_report
     print(f"editor_configuration_warning: {'passed' if editor_report['passed'] else 'FAILED'}")
-    report["passed"] = graph_ports_report["passed"] and astar3d_report["passed"] and dependency_report["passed"] and picker_report["passed"] and gltf_report["passed"] and gltf_export_report["passed"] and gltf_image_report["passed"] and stylebox_report["passed"] and export_customization_report["passed"] and nested_map_report["passed"] and material_report["passed"] and volume_report["passed"] and profile_report["passed"] and caption_report["passed"] and size_flags_report["passed"] and converter_report["passed"] and translation_report["passed"] and postimport_report["passed"] and editor_report["passed"] and mixed_report["passed"] and importer_report["passed"] and all(p["csharp_passed"] and p["kotlin_passed"] and p["comparison_passed"] for p in probes) and \
+    report["passed"] = graph_draw_report["passed"] and graph_ports_report["passed"] and astar3d_report["passed"] and dependency_report["passed"] and picker_report["passed"] and gltf_report["passed"] and gltf_export_report["passed"] and gltf_image_report["passed"] and stylebox_report["passed"] and export_customization_report["passed"] and nested_map_report["passed"] and material_report["passed"] and volume_report["passed"] and profile_report["passed"] and caption_report["passed"] and size_flags_report["passed"] and converter_report["passed"] and translation_report["passed"] and postimport_report["passed"] and editor_report["passed"] and mixed_report["passed"] and importer_report["passed"] and all(p["csharp_passed"] and p["kotlin_passed"] and p["comparison_passed"] for p in probes) and \
         all(s["exit"] == 0 for s in steps)
     save_report(report)
     for p in probes:
