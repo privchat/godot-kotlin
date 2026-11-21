@@ -12406,10 +12406,12 @@ def main():
                               "--phase", phase, "--log-dir", str(LOGS / f"completion-{phase}"))
                 for phase in ("before-publication", "after-publication")
             ]
-            completion_delivery.append(suites.submit(
-                editor_suite, "parity/editor_completion_delivery.py", "editor-completion-receiver-delivery", 120,
-                "--mode", "receiver", "--log-dir", str(LOGS / "completion-receiver-delivery"),
-            ))
+            completion_delivery.extend(
+                suites.submit(editor_suite, "parity/editor_completion_delivery.py", f"editor-receiver-{phase}", 120,
+                              "--mode", "receiver", "--phase", phase,
+                              "--log-dir", str(LOGS / f"completion-receiver-{phase}"))
+                for phase in ("before-publication", "after-publication", "warm-cache")
+            )
             visibility = suites.submit(editor_suite, "parity/editor_module_visibility.py", "editor-module-visibility-run", 420)
             constructors = suites.submit(editor_suite, "parity/editor_secondary_constructors.py",
                                            "editor-secondary-constructors-run", 360)
