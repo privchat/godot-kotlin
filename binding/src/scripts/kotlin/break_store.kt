@@ -3355,6 +3355,65 @@ class BreakStore : GodotScript() {
             /* An explicit method call has no destructuring temporary. */ source.component2()
         return "$selected:$continuationTrace"
     }
+
+    fun kotlin_composite_control_conditions(enabled: Boolean, passGate: Boolean): String {
+        continuationTrace = ""
+        if (!enabled) return "disabled:"
+        var count = 0L
+        val chosen = if (
+            /* This first authored operand runs before branch selection. */ continuationBoolean("i", passGate) &&
+                /* Its RHS is not always evaluated. */ continuationBoolean("j", true)
+        ) {
+            continuationTrace += "I"
+            11L
+        } else 13L
+        val arm = when {
+            /* The first subjectless guard is also authored here. */ continuationBoolean("a", passGate) &&
+                /* This RHS follows a truthy first operand. */ continuationBoolean("b", true) -> 17L
+            else -> 19L
+        }
+        while (
+            /* Reevaluate the loop header before every iteration. */ continuationBoolean("w", count < 1L) &&
+                /* Skip this gate when the count has already changed. */ continuationBoolean("v", passGate)
+        ) {
+            continuationTrace += "W"
+            count += 1L
+        }
+        do {
+            continuationTrace += "D"
+            count += 1L
+        } while (
+            /* The tail condition sees effects from the loop body. */ continuationBoolean("d", count < 2L) &&
+                /* This gate only runs after a truthy tail operand. */ continuationBoolean("e", passGate)
+        )
+        return "$chosen:$arm:$count:$continuationTrace"
+    }
+
+    fun kotlin_explicit_boolean_operator_call(): String {
+        continuationTrace = ""
+        val result = continuationBoolean("x", false).and(
+            /* A method argument is not a control-flow condition. */ continuationBoolean("y", true),
+        )
+        return "$result:$continuationTrace"
+    }
+
+    private fun continuationTailInput(value: Long): Boolean {
+        continuationTrace += value
+        return false
+    }
+
+    fun kotlin_shadowed_tail_control(): String {
+        continuationTrace = ""
+        val count = 91L
+        do {
+            var count = 4L
+            continuationTrace += "S"
+            count += 1L
+        } while (
+            /* The tail now sees a local from the loop body. */ continuationTailInput(count)
+        )
+        return "$count:$continuationTrace"
+    }
 }
 
 private class ContinuationMembership(private val limit: Int, private val effect: () -> Unit) {

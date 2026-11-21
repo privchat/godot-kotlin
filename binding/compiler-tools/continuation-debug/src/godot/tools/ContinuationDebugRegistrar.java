@@ -19,6 +19,7 @@ import org.jetbrains.kotlin.config.CompilerConfiguration;
 import org.jetbrains.kotlin.ir.IrFileEntry;
 import org.jetbrains.kotlin.ir.IrStatement;
 import org.jetbrains.kotlin.ir.builders.Scope;
+import org.jetbrains.kotlin.ir.declarations.IrDeclaration;
 import org.jetbrains.kotlin.ir.declarations.IrDeclarationOrigin;
 import org.jetbrains.kotlin.ir.declarations.IrFile;
 import org.jetbrains.kotlin.ir.declarations.IrFunction;
@@ -35,6 +36,8 @@ import org.jetbrains.kotlin.ir.expressions.IrCall;
 import org.jetbrains.kotlin.ir.expressions.IrCatch;
 import org.jetbrains.kotlin.ir.expressions.IrConst;
 import org.jetbrains.kotlin.ir.expressions.IrConstKind;
+import org.jetbrains.kotlin.ir.expressions.IrComposite;
+import org.jetbrains.kotlin.ir.expressions.IrDoWhileLoop;
 import org.jetbrains.kotlin.ir.expressions.IrConstructorCall;
 import org.jetbrains.kotlin.ir.expressions.IrElseBranch;
 import org.jetbrains.kotlin.ir.expressions.IrExpression;
@@ -133,6 +136,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                                   Map<Integer, Integer> rangeUntilOperands, Map<Integer, Integer> leadingTokens,
                                   Set<Integer> trailingIndexOpeners,
                                   Set<SourcePosition> authoredConditionHeaders,
+                                  Set<SourcePosition> authoredLoopConditions,
                                   Set<SourcePosition> destructuringHeaders,
                                   Map<SourcePosition, SplitOperandToken> binaryOperands,
                                   Map<SourcePosition, InfixOperandToken> infixOperands) {
@@ -161,6 +165,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var leadingTokens = new HashMap<Integer, Integer>();
             var trailingIndexOpeners = new HashSet<Integer>();
             var authoredConditionHeaders = new HashSet<SourcePosition>();
+            var authoredLoopConditions = new HashSet<SourcePosition>();
             var destructuringHeaders = new HashSet<SourcePosition>();
             var binaryOperands = new HashMap<SourcePosition, SplitOperandToken>();
             var infixOperands = new HashMap<SourcePosition, InfixOperandToken>();
@@ -174,6 +179,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             int operatorEnd = -1;
             Map<Integer, Integer> pending = null;
             SourcePosition pendingWhen = null;
+            SourcePosition pendingWhile = null;
+            SourcePosition openedWhile = null;
             SourcePosition pendingBinding = null;
             SourcePosition pendingBinaryOperator = null;
             SourcePosition groupedOperand = null;
@@ -225,6 +232,9 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 if (pendingWhen != null && token == KtTokens.LBRACE) authoredConditionHeaders.add(pendingWhen);
                 pendingWhen = token == KtTokens.WHEN_KEYWORD ? new SourcePosition(line, column) : null;
                 if (token == KtTokens.IF_KEYWORD) authoredConditionHeaders.add(position);
+                if (openedWhile != null && line > openedWhile.line()) authoredLoopConditions.add(position);
+                openedWhile = pendingWhile != null && token == KtTokens.LPAR ? pendingWhile : null;
+                pendingWhile = token == KtTokens.WHILE_KEYWORD ? position : null;
                 if (pendingBinding != null && token == KtTokens.LPAR) destructuringHeaders.add(pendingBinding);
                 pendingBinding = token == KtTokens.VAL_KEYWORD || token == KtTokens.VAR_KEYWORD ? position : null;
                 if (token == KtTokens.LBRACKET) trailingIndexOpeners.add(line);
@@ -249,8 +259,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 if (pending != null) operatorLine = line;
             }
             return new SplitOperators(selectors, elvisFallbacks, membershipReceivers, rangeToOperands,
-                rangeUntilOperands, leadingTokens, trailingIndexOpeners, authoredConditionHeaders, destructuringHeaders,
-                binaryOperands, infixOperands);
+                rangeUntilOperands, leadingTokens, trailingIndexOpeners, authoredConditionHeaders,
+                authoredLoopConditions, destructuringHeaders, binaryOperands, infixOperands);
         }
     }
 
@@ -1518,8 +1528,10 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 if (scope != null && sourceBlock(expression)) {
                     transformScopedStatements(expression.getStatements());
                 } else {
-                    // A lowered block can introduce bindings whose source scope is ambiguous.
-                    liveScalars = Map.of();
+                    if (!transparentDoWhile(expression)) {
+                        // Other lowered blocks can introduce bindings with an ambiguous source scope.
+                        liveScalars = Map.of();
+                    }
                     super.visitBlock(expression);
                 }
             } finally {
@@ -1535,6 +1547,17 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 instrumentSplitPropertyUpdate(expression);
             }
             return expression;
+        }
+
+        private static boolean transparentDoWhile(IrBlock block) {
+            return block.getOrigin() == null && block.getStatements().size() == 1 &&
+                block.getStatements().get(0) instanceof IrDoWhileLoop loop && declarationFreeTail(loop);
+        }
+
+        private static boolean declarationFreeTail(IrDoWhileLoop loop) {
+            return loop.getOrigin() == IrStatementOrigin.Companion.getDO_WHILE_LOOP() &&
+                loop.getBody() instanceof IrComposite body &&
+                body.getStatements().stream().noneMatch(IrDeclaration.class::isInstance);
         }
 
         private IrExpression instrumentForSource(IrBlock loop) {
@@ -1850,15 +1873,41 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         }
 
         private IrExpression instrumentAuthoredCondition(IrExpression condition, Site owner) {
-            if (!(condition instanceof IrCall call) || call.getOrigin() != null ||
-                !call.getType().equals(context.getIrBuiltIns().getBooleanType())) return condition;
-            var location = expressionSite(call);
+            var location = authoredConditionSite(condition);
             if (location == null || location.line() <= owner.line() ||
                 !startsSplitOperand(splitOperators.leadingTokens(), location)) return condition;
-            // FIR already resolved the authored Boolean call, including any effect
-            // on its branch's smart casts. Keep that exact call in the condition
-            // so its receiver and arguments run only when the branch is tested.
-            return instrument(call, location);
+            // Preserve the resolved whole condition. Its right operand remains
+            // inside the branch that evaluates it.
+            return instrument(condition, location);
+        }
+
+        private Site authoredConditionSite(IrExpression condition) {
+            if (!condition.getType().equals(context.getIrBuiltIns().getBooleanType())) return null;
+            if (condition instanceof IrCall call && call.getOrigin() == null) return expressionSite(call);
+            if (!(condition instanceof IrWhen choice) || shortCircuitOperand(choice) == null ||
+                !(choice.getBranches().get(0).getCondition() instanceof IrCall first) ||
+                first.getOrigin() != null) return null;
+            var functionFile = IrUtilsKt.getFileOrNull(first.getSymbol().getOwner());
+            if (functionFile == null || !scriptFiles.contains(functionFile)) return null;
+            // A resolved authored script call provides an exact source location.
+            // Pure primitive guards still feed the inline exactly-once proof intact.
+            var location = site(condition.getStartOffset());
+            return location != null && location.offset() == first.getStartOffset() &&
+                !lines.get(location.line()).contains("godot.binding.ScriptBreaks.line(") ? location : null;
+        }
+
+        private IrExpression instrumentLoopCondition(IrLoop loop, Site owner) {
+            var condition = loop.getCondition();
+            var value = continued(condition, owner.line(), false);
+            if (value != condition) return value;
+            // Declarations at the top of a do body can shadow the caller in its tail.
+            // Keep the existing conservative path unless those scopes are unambiguous.
+            if (loop instanceof IrDoWhileLoop tail && !declarationFreeTail(tail)) return condition;
+            var location = authoredConditionSite(condition);
+            if (location == null || location.line() <= owner.line() ||
+                !splitOperators.authoredLoopConditions().contains(
+                    new SourcePosition(location.line(), entry.getColumnNumber(location.offset())))) return condition;
+            return instrument(condition, location);
         }
 
         private Site unbracedIfSite(IrExpression value, int ownerLine) {
@@ -1885,7 +1934,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var origin = loop.getOrigin();
             if (origin == IrStatementOrigin.Companion.getWHILE_LOOP() ||
                 origin == IrStatementOrigin.Companion.getDO_WHILE_LOOP()) {
-                loop.setCondition(continued(loop.getCondition(), owner.line(), false));
+                loop.setCondition(instrumentLoopCondition(loop, owner));
                 if (body != null) loop.setBody(instrumentUnbracedLoopBody(body, owner.line()));
             } else if (origin == IrStatementOrigin.Companion.getFOR_LOOP_INNER_WHILE() &&
                        body instanceof IrBlock lowered && lowered.getOrigin() == origin) {

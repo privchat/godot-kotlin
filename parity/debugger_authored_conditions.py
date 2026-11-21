@@ -300,6 +300,28 @@ def commented_destructuring(source):
     return fixture, expected
 
 
+def composite_control_conditions(source):
+    function = "kotlin_composite_control_conditions"
+    explicit = "kotlin_explicit_boolean_operator_call"
+    shadowed = "kotlin_shadowed_tail_control"
+    body = method_lines(source, function)
+    anchors = {tag: next(i for i, line in body if f'continuationBoolean("{tag}",' in line) for tag in "ijabwvde"}
+    eager = next(i for i, line in method_lines(source, explicit) if 'continuationBoolean("y",' in line)
+    tail = next(i for i, line in method_lines(source, shadowed) if "continuationTailInput(count)" in line)
+    fixture = {
+        "anchors": [*anchors.values(), eager, tail],
+        "calls": [[function, False, True], [function, True, False], [function, True, True], [explicit], [shadowed]],
+        "results": ["disabled:", "13:19:1:iawvDde", "11:17:2:ijIabwvWwDd", "false:xy", "91:S5"],
+    }
+    false_gate = [("i", "", 0), ("a", "i", 0), ("w", "ia", 0), ("v", "iaw", 0),
+                  ("d", "iawvD", 1), ("e", "iawvDd", 1)]
+    true_gate = [("i", "", 0), ("j", "i", 0), ("a", "ijI", 0), ("b", "ijIa", 0),
+                 ("w", "ijIab", 0), ("v", "ijIabw", 0), ("w", "ijIabwvW", 1), ("d", "ijIabwvWwD", 2)]
+    expected = [([STORE, anchors[tag], function], {"continuationTrace": trace, "count": count})
+                for tag, trace, count in [*false_gate, *true_gate]]
+    return fixture, expected
+
+
 CASES = {
     "authored-conditions": authored_conditions,
     "custom-range": custom_range,
@@ -311,6 +333,7 @@ CASES = {
     "custom-infix": custom_infix,
     "assignment-setters": assignment_setters,
     "commented-destructuring": commented_destructuring,
+    "composite-control": composite_control_conditions,
 }
 
 
