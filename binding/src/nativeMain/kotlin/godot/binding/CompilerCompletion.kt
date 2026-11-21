@@ -579,13 +579,17 @@ internal object CompilerCompletion {
         val (modelProofs, withoutModelProofs) = remaining.partition {
             it.startsWith("ATTACHMENTS\t") || it.startsWith("ROOTS\t")
         }
-        if (modelProofs.isNotEmpty() && (request.lookup == null ||
+        val exactCompletion = request.isExactCompletion
+        if (modelProofs.isNotEmpty() && ((request.lookup == null && !exactCompletion) ||
                 modelProofs.map { it.substringBefore('\t') }.distinct().size != modelProofs.size ||
                 !modelProofs.all { it.matches(Regex("(ATTACHMENTS|ROOTS)\t[0-9a-f]{64}")) })) return null
         val (guards, body) = withoutModelProofs.partition { it.startsWith("GUARD\t") }
         if (!validInputManifest(guards, request.lookup != null)) return null
         val (files, payload) = body.partition { it.startsWith("FILE\t") }
         val (sources, symbolRows) = payload.partition { it.startsWith("SOURCE\t") }
+        // Exact options can depend on sources other than the location in their own member row.
+        // Require the source scope receipt before replaying an exact nonempty menu.
+        if (exactCompletion && symbolRows.isNotEmpty() && modelProofs.none { it.startsWith("ROOTS\t") }) return null
         if (sources.size > 1 || (request.lookup == null && sources.isNotEmpty())) return null
         val indexed = mutableMapOf<String, Pair<String, String>>()
         for (row in files) {

@@ -2735,7 +2735,7 @@ def main():
                         result = ""
                     if result:
                         result = indexed_answer(result, indexed, bool(lookup))
-                        if result and lookup and project is not None:
+                        if result and project is not None and (lookup or (exact_completion and "\n" in result)):
                             result += "\nROOTS\t" + scope_proof[0]
                             if model.get("libraries") or roots.compilation:
                                 result += "\nATTACHMENTS\t" + model_digest(model)

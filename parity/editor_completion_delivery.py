@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Hold a real exact FIR result while a closed type dependency changes."""
+"""Hold a real FIR completion while a closed type dependency changes before delivery."""
 import argparse
 import hashlib
 import json
@@ -11,7 +11,7 @@ import tempfile
 import editor_tooling as probe
 
 
-GATE = """#!/usr/bin/env python3
+GATE = r"""#!/usr/bin/env python3
 import json
 import os
 from pathlib import Path
@@ -21,23 +21,41 @@ import time
 
 host = runpy.run_path(os.environ["GODOT_KOTLIN_COMPLETION_DELIVERY_HOST"])
 main = host["main"]
-source = Path(sys.argv[1])
 gate = Path(os.environ["GODOT_KOTLIN_COMPLETION_DELIVERY_GATE"])
-if "--prefix=shared" in sys.argv and not gate.exists():
-    infer = main.__globals__["infer"]
+phase = os.environ["GODOT_KOTLIN_COMPLETION_DELIVERY_PHASE"]
 
-    def hold(*args, **kwargs):
-        answer = infer(*args, **kwargs)
-        candidate = any(row.startswith("4 sharedText ") for row in answer.splitlines())
-        gate.write_text(json.dumps({"old_candidate": candidate}), encoding="utf-8")
+if sys.argv[1] == "--verify-inputs":
+    main()
+    with gate.with_suffix(".receipts").open("a", encoding="utf-8") as receipts:
+        receipts.write(("accepted" if Path(sys.argv[5]).is_file() else "refused") + "\n")
+else:
+    source, response = map(Path, sys.argv[1:3])
+    first = "--prefix=shared" in sys.argv and not gate.exists()
+
+    def hold(answer):
+        rows = answer.splitlines()
+        gate.write_text(json.dumps({
+            "old_candidate": any(row.startswith("4 sharedText ") for row in rows),
+            "published": response.is_file(),
+            "sealed": any(row.startswith("ROOTS" + chr(9)) for row in rows),
+        }), encoding="utf-8")
         release = gate.with_suffix(".release")
         deadline = time.monotonic() + 5
         while source.is_file() and not release.exists() and time.monotonic() < deadline:
             time.sleep(0.02)
-        return answer
 
-    main.__globals__["infer"] = hold
-main()
+    if first and phase == "before-publication":
+        infer = main.__globals__["infer"]
+
+        def hold_inference(*args, **kwargs):
+            answer = infer(*args, **kwargs)
+            hold(answer)
+            return answer
+
+        main.__globals__["infer"] = hold_inference
+    main()
+    if first and phase == "after-publication" and response.is_file():
+        hold(response.read_text(encoding="utf-8"))
 """
 
 
@@ -45,6 +63,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--log-dir", type=Path, default=probe.ROOT / "logs/development")
     parser.add_argument("--host", type=Path, default=probe.ROOT / "binding/compiler-tools/editor-completion/host.py")
+    parser.add_argument("--phase", choices=("before-publication", "after-publication"),
+                        default="before-publication")
     args = parser.parse_args()
     args.log_dir.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="godot-kotlin-completion-delivery-") as directory:
@@ -69,6 +89,7 @@ def main():
         env = {key: value for key, value in os.environ.items() if not key.startswith("GODOT_KOTLIN_COMPLETION_")}
         env.update(GODOT_KOTLIN_EDITOR_PROBE="kindexedcompletiondelivery",
                    GODOT_KOTLIN_COMPLETION_DELIVERY_GATE=str(gate),
+                   GODOT_KOTLIN_COMPLETION_DELIVERY_PHASE=args.phase,
                    GODOT_KOTLIN_COMPLETION_DELIVERY_HOST=str(args.host.resolve()),
                    GODOT_KOTLIN_COMPLETION_HOST=str(wrapper))
         engine = app / "Contents/MacOS/Godot"
@@ -76,6 +97,8 @@ def main():
                                 text=True, env=env, timeout=90)
         output = result.stdout + result.stderr
         ready = json.loads(gate.read_text()) if gate.exists() else {}
+        receipts = gate.with_suffix(".receipts")
+        verification = receipts.read_text().splitlines() if receipts.exists() else []
         restored = dependency.read_text() == original_types and hashlib.sha256(declared.read_bytes()).hexdigest() == declared_digest
     log = args.log_dir / "editor-completion-delivery.log"
     log.write_text(output + f"\n[exit {result.returncode}]\n")
@@ -84,12 +107,20 @@ def main():
                      for line in output.splitlines())
     passed = (result.returncode == 0 and ready.get("old_candidate") is True and restored and not unexpected
               and "KOTLIN_INDEXED_COMPLETION_DELIVERY_RESULT failures=0" in markers)
-    report = {"passed": passed, "engine_exit": result.returncode, "old_candidate": ready.get("old_candidate"),
+    published = args.phase == "after-publication"
+    passed = passed and ready.get("published") is published
+    if published:
+        passed = passed and ready.get("sealed") is True and verification == ["refused", "accepted"]
+    report = {"passed": passed, "engine_exit": result.returncode, "phase": args.phase,
+              "old_candidate": ready.get("old_candidate"), "published": ready.get("published"),
+              "sealed": ready.get("sealed"), "verification": verification,
               "indexed_fixture_restored": restored, "witness": markers,
               "sha256": hashlib.sha256(log.read_bytes()).hexdigest()}
     (args.log_dir / "editor-completion-delivery.json").write_text(json.dumps(report, indent=2) + "\n")
     for marker in markers:
         print(marker)
+    print(f"COMPLETION_DELIVERY phase={args.phase} published={ready.get('published')} "
+          f"sealed={ready.get('sealed')} receipts={verification} passed={passed}")
     return not passed
 
 
