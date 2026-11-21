@@ -52,12 +52,83 @@ func _ready() -> void:
 	print("PHYSICS_VIRTUALS area=", picked)
 	_check(picked == "script=PickArea picks=1 shape=0 viewport=true", "_input_event did not reach the Kotlin Area2D: %s" % picked)
 	_check(body.call("kotlin_names", 1, 2, 3) == 123, "parameters named self/frame/state answered %s" % str(body.call("kotlin_names", 1, 2, 3)))
+	await _shape_hover_2d()
 	await _virtuals_3d()
 	await _texture_virtuals()
 	body.free()
 	area.free()
 	print("PHYSICS_VIRTUALS_RESULT failures=", failures)
 	preload("res://scene/probe_result.gd").finish(get_tree(), "physics_virtuals_probe", failures)
+
+func _picking_frames() -> void:
+	for frame in range(4):
+		await get_tree().physics_frame
+		await get_tree().process_frame
+
+func _move_picking_mouse(viewport: SubViewport, position: Vector2) -> void:
+	var motion := InputEventMouseMotion.new()
+	motion.position = position
+	motion.global_position = position
+	viewport.push_input(motion, true)
+	await _picking_frames()
+
+func _shape_hover_2d() -> void:
+	# A separate physics world and synthetic viewport-local input keep the trace independent of the host pointer.
+	var viewport := SubViewport.new()
+	viewport.size = Vector2i(200, 100)
+	viewport.world_2d = World2D.new()
+	viewport.physics_object_picking = true
+	add_child(viewport)
+	viewport.notify_mouse_entered()
+	var area := Area2D.new()
+	area.set_script(load("res://scripts/pick_area.kt"))
+	var signals: Array[String] = []
+	area.mouse_shape_entered.connect(func(index: int) -> void: signals.append("enter:%d" % index))
+	area.mouse_shape_exited.connect(func(index: int) -> void: signals.append("exit:%d" % index))
+	viewport.add_child(area)
+	var first := Vector2(40, 40)
+	var second := Vector2(80, 40)
+	var empty := Vector2(120, 40)
+	for center in [first, second]:
+		var collision := CollisionShape2D.new()
+		var circle := CircleShape2D.new()
+		circle.radius = 12.0
+		collision.shape = circle
+		collision.position = center
+		area.add_child(collision)
+	await _picking_frames()
+	await _move_picking_mouse(viewport, empty)
+	var misses: bool = area.call("kotlin_shape_events") == "" and signals.is_empty()
+	area.input_pickable = false
+	await _move_picking_mouse(viewport, first)
+	await _move_picking_mouse(viewport, second)
+	await _move_picking_mouse(viewport, empty)
+	var unpickable: bool = area.call("kotlin_shape_events") == "" and signals.is_empty()
+	area.input_pickable = true
+	await _move_picking_mouse(viewport, first)
+	var entered: bool = area.call("kotlin_shape_events") == "enter:0"
+	await _move_picking_mouse(viewport, first)
+	var stable: bool = area.call("kotlin_shape_events") == "enter:0" and signals == ["enter:0"]
+	await _move_picking_mouse(viewport, second)
+	var switched: bool = area.call("kotlin_shape_events") == "enter:0,enter:1,exit:0"
+	await _move_picking_mouse(viewport, empty)
+	var trace := str(area.call("kotlin_shape_events"))
+	var expected := "enter:0,enter:1,exit:0,exit:1"
+	var exact := trace == expected and ",".join(signals) == expected
+	var area_id := area.get_instance_id()
+	var viewport_id := viewport.get_instance_id()
+	area.queue_free()
+	await _picking_frames()
+	await _move_picking_mouse(viewport, first)
+	var no_stale := not is_instance_id_valid(area_id) and ",".join(signals) == expected
+	viewport.notify_mouse_exited()
+	viewport.queue_free()
+	await _picking_frames()
+	var cleaned := no_stale and not is_instance_id_valid(viewport_id)
+	print("PHYSICS_VIRTUALS shape2d trace=", trace, " misses=", misses, " unpickable=", unpickable,
+		" entered=", entered, " stable=", stable, " switched=", switched, " signal_match=", exact, " cleaned=", cleaned)
+	_check(misses and unpickable and entered and stable and switched and exact and cleaned,
+		"2D shape picking did not preserve exact hover transitions, refusal or cleanup")
 
 func _virtuals_3d() -> void:
 	var world := Node3D.new()
