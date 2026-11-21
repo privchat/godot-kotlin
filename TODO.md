@@ -42,6 +42,11 @@
 - [x] **P0-04／07 Byte 与 UByte 行字典**。十六种形状、精确范围、Inspector 和官方 C# 对照通过。[验收](logs/development/beta3-p0-parameter-composites-byte-graph/README.md)
 - [x] **P0-05 GraphEdit 热区与悬停回调**。真实无头合成输入验证接受、拒绝及清理。[验收](logs/development/beta3-p0-parameter-composites-byte-graph/README.md)
 
+- [x] **P0-01／02 类型判断分支的精确导航**。真实 CodeEdit 验收参数和不可变局部变量，以及预算拒绝。[验收](logs/development/beta3-p0-smart-casts-loop-tail-int32-graph-reference/README.md)
+- [x] **P0-03 循环尾局部值及作用域恢复**。真实远程三处停点和初始化控制通过。[验收](logs/development/beta3-p0-smart-casts-loop-tail-int32-graph-reference/README.md)
+- [x] **P0-04／07 Int32 行字典键**。精确范围、存储、Inspector 和 C# 同输入通过。[验收](logs/development/beta3-p0-smart-casts-loop-tail-int32-graph-reference/README.md)
+- [x] **P0-05／07 GraphEdit 官方 C# 同输入**。两端口、悬停接受和拒绝及清理一致。[验收](logs/development/beta3-p0-smart-casts-loop-tail-int32-graph-reference/README.md)
+
 以下各节保留未完成或待复验的范围，能力总表见 [已具备能力](docs/COMPLETED_CAPABILITIES.md)。
 
 ## P0 执行队列

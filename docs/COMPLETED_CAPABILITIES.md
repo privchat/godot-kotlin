@@ -31,6 +31,8 @@
 
 ## 近期交付批次
 
+官方 beta3 已验收类型收窄导航、循环尾局部值、Int32 行字典键及 GraphEdit C# 同输入。[统一证据](../logs/development/beta3-p0-smart-casts-loop-tail-int32-graph-reference/README.md)
+
 官方 beta3 已验收函数参数导航、复合条件断点、Byte 与 UByte 行字典及 GraphEdit 端口交互。[统一证据](../logs/development/beta3-p0-parameter-composites-byte-graph/README.md)
 
 官方 beta3 已验收可空局部安全调用导航、带注释的解构断点、16 位行字典和 Git 子模块规范相对地址。[统一证据](../logs/development/beta3-p0-safe-navigation-destructuring-int16-submodules/README.md)
