@@ -9842,6 +9842,29 @@ def verify_editor_source_workflow():
     print("editor-constructor-reference: passed")
 
 
+def verify_double_row_maps():
+    name = "double-row-maps"
+    output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
+                      "--script", str(ROOT / "parity/double-row-maps/probe.gd")], name, timeout=60)
+    marker = ("DOUBLE_ROW_MAPS exact=true rejected=true refused_return=true defaults=true detached=true "
+              "persisted=true cleared=true cleaned=true")
+    diagnostics = engine_diagnostic_lines(output)
+    if (marker not in output or len(diagnostics) != 44
+            or any("Cannot convert argument 1 from Dictionary to Dictionary" not in line for line in diagnostics)):
+        raise RuntimeError(f"Double row map boundary failed; see logs/development/{name}.log")
+
+    env = editor_environment()
+    env["GODOT_KOTLIN_EDITOR_PROBE"] = "kdoublerows"
+    name = "editor-double-row-maps"
+    output = execute([str(ENGINE), "--headless", "--editor", "--path", str(PROJECT),
+                      "--max-fps", "60", "--quit-after", "2400"], name, env=env, timeout=95)
+    marker = "EDITOR_DOUBLE_ROW_MAPS precision=true refused=true undo_redo=true cleared=true cleaned=true"
+    if (marker not in output or "EDITOR_DOUBLE_ROW_MAPS_RESULT failures=0" not in output
+            or engine_diagnostic_lines(output) or re.search(r"Leaked instance|leaked at exit", output)):
+        raise RuntimeError(f"Double row map Inspector failed; see logs/development/{name}.log")
+    print("Double row maps: finite exact cells, atomic refusal, storage/revert and Inspector passed")
+
+
 def verify_narrow_row_keys(mode):
     refusal_count = {"int16": 20, "uint16": 24, "int32": 12, "uint32": 20}[mode]
     marker = mode.upper() + "_ROW_KEYS"
@@ -12121,6 +12144,7 @@ def main():
         verify_gltf_node_export()
         verify_gltf_image_decoder()
         verify_astar3d()
+        verify_double_row_maps()
         for key_mode in ("int16", "uint16", "int32", "uint32"):
             verify_narrow_row_keys(key_mode)
         for mode in ("int8", "uint8", "int16", "uint16", "int32", "uint32"):

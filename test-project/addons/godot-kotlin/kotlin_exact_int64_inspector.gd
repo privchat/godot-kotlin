@@ -34,6 +34,10 @@ enum IntegerCellRange { INT64, INT32, UINT32, INT16, UINT16, INT8, UINT8 }
 
 # Each entry stores [integer_keys, nullable_cells, cell_type, optional_integer_range].
 const VALUE_ROW_MAP_HINTS := {
+	"godot_kotlin:nonnull_double_string_row_map": [false, false, TYPE_FLOAT],
+	"godot_kotlin:nullable_double_string_row_map": [false, true, TYPE_FLOAT],
+	"godot_kotlin:nonnull_double_key_row_map": [true, false, TYPE_FLOAT],
+	"godot_kotlin:nullable_double_key_row_map": [true, true, TYPE_FLOAT],
 	"godot_kotlin:nullable_int32_string_row_map": [false, true, TYPE_INT, IntegerCellRange.INT32],
 	"godot_kotlin:nullable_int16_string_row_map": [false, true, TYPE_INT, IntegerCellRange.INT16],
 	"godot_kotlin:nullable_int8_string_row_map": [false, true, TYPE_INT, IntegerCellRange.INT8],
@@ -273,6 +277,46 @@ class ExactIntegerProperty extends EditorProperty:
 			elif text.substr(index, 1) == "\\":
 				escaped = true
 		return false
+
+	func _format_double_row(row: Variant, nullable_cells: bool) -> String:
+		if not row is Array or row.size() > MAX_ROWS:
+			return ""
+		for cell in row:
+			if cell == null and nullable_cells:
+				continue
+			if typeof(cell) != TYPE_FLOAT or not is_finite(cell):
+				return ""
+		return JSON.stringify(row, "", true, true)
+
+	func _parse_double_row(row: String, label: String, nullable_cells: bool) -> Variant:
+		if not row.begins_with("[") or not row.ends_with("]"):
+			_report("%s must use one bracketed row." % label)
+			return null
+		var body := row.substr(1, row.length() - 2).strip_edges()
+		var values: Array = []
+		if not body.is_empty():
+			var parts := body.split(",", true, MAX_ROWS)
+			if parts.size() > MAX_ROWS:
+				_report("%s can contain at most %d cells." % [label, MAX_ROWS])
+				return null
+			for part in parts:
+				var token := part.strip_edges()
+				if token == "null" and nullable_cells:
+					values.append(null)
+					continue
+				if not token.is_valid_float() or not (token.contains(".") or token.to_lower().contains("e")):
+					_report("%s needs finite decimal cells%s." % [label, " or null" if nullable_cells else ""])
+					return null
+				var cell := token.to_float()
+				if not is_finite(cell):
+					_report("%s contains a nonfinite decimal." % label)
+					return null
+				values.append(cell)
+		if nullable_cells:
+			return values
+		var typed: Array[float] = []
+		typed.assign(values)
+		return typed
 
 	func _format_json_row(row: Variant, boolean_cells: bool, nullable_cells: bool) -> String:
 		if not _valid_value_cells(row, boolean_cells, nullable_cells):
@@ -578,6 +622,11 @@ class ExactIntegerMap extends ExactIntegerMultiline:
 				cell_kind = _value_cell_description(true, _nullable_cells)
 				first_example = "true"
 				second_example = "false"
+			elif _cell_type == TYPE_FLOAT:
+				kind = "Double" + kind
+				cell_kind = "finite decimals or null" if _nullable_cells else "finite decimals"
+				first_example = "0.5"
+				second_example = "-1.125"
 			elif _cell_type == TYPE_STRING:
 				kind = "Text" + kind
 				cell_kind = _value_cell_description(false, _nullable_cells)
@@ -588,7 +637,7 @@ class ExactIntegerMap extends ExactIntegerMultiline:
 			placeholder = ("%s: [%s, %s]\n%s: []" % [
 				"1" if _integer_keys else '"name"', first_example, "null" if _nullable_cells else second_example,
 				"2" if _integer_keys else '"unset"'])
-			tooltip = "Enter %s key and a bracketed %srow of %s per line." % [key_description, "JSON " if _cell_type != TYPE_INT else "", cell_kind]
+			tooltip = "Enter %s key and a bracketed %srow of %s per line." % [key_description, "JSON " if _cell_type in [TYPE_BOOL, TYPE_STRING] else "", cell_kind]
 		elif not _nullable_cells:
 			kind = "NonNull" + kind
 			placeholder = placeholder.replace("null", "-1")
@@ -610,6 +659,8 @@ class ExactIntegerMap extends ExactIntegerMultiline:
 				var value_text: String
 				if _nested_groups:
 					value_text = _format_group(value)
+				elif _cell_type == TYPE_FLOAT:
+					value_text = _format_double_row(value, _nullable_cells)
 				elif _cell_type != TYPE_INT:
 					value_text = _format_json_row(value, _cell_type == TYPE_BOOL, _nullable_cells)
 				elif _row_values:
@@ -675,8 +726,14 @@ class ExactIntegerMap extends ExactIntegerMultiline:
 					values[key] = group
 				elif _row_values:
 					var label := "Row %d" % (index + 1)
-					var row: Variant = (_parse_integer_row(token, label, _nullable_cells, _cell_range) if _cell_type == TYPE_INT
-						else _parse_json_row(token, label, _cell_type == TYPE_BOOL, _nullable_cells))
+					var row: Variant
+					match _cell_type:
+						TYPE_INT:
+							row = _parse_integer_row(token, label, _nullable_cells, _cell_range)
+						TYPE_FLOAT:
+							row = _parse_double_row(token, label, _nullable_cells)
+						_:
+							row = _parse_json_row(token, label, _cell_type == TYPE_BOOL, _nullable_cells)
 					if row == null:
 						return
 					values[key] = row

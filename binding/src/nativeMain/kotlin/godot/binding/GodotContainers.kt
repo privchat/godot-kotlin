@@ -1333,6 +1333,30 @@ internal fun buildIntKeyIntRowMap(mem: MemScope, rows: Map<Long, List<Int>>): Va
 internal fun buildIntKeyNullableIntRowMap(mem: MemScope, rows: Map<Long, List<Int?>>): VariantSlot? =
     buildIntKeyRowMap(mem, rows, ::nullableIntRowValue)
 
+private fun doubleRowValue(row: List<Double?>, nullable: Boolean): CValue.Items =
+    CValue.Items(row.map { cell -> cell?.let { CValue.Decimal(it) } ?: CValue.Nil },
+        elementBuiltin = if (nullable) 0L else GDEXTENSION_VARIANT_TYPE_FLOAT.toLong())
+
+private fun validDoubleRowMap(rows: Map<*, List<Double?>>): Boolean {
+    if (!boundedValueRows(rows.values)) return false
+    if (rows.keys.none { it is String && '\u0000' in it } &&
+        rows.values.none { row -> row.any { it != null && !it.isFinite() } }) return true
+    KotlinScriptType.count("container_fail")
+    return false
+}
+
+internal fun buildDoubleRowMap(mem: MemScope, rows: Map<String, List<Double>>): VariantSlot? =
+    if (validDoubleRowMap(rows)) buildStringKeyRowMap(mem, rows) { doubleRowValue(it, nullable = false) } else null
+
+internal fun buildNullableDoubleRowMap(mem: MemScope, rows: Map<String, List<Double?>>): VariantSlot? =
+    if (validDoubleRowMap(rows)) buildStringKeyRowMap(mem, rows) { doubleRowValue(it, nullable = true) } else null
+
+internal fun buildIntKeyDoubleRowMap(mem: MemScope, rows: Map<Long, List<Double>>): VariantSlot? =
+    if (validDoubleRowMap(rows)) buildIntKeyRowMap(mem, rows) { doubleRowValue(it, nullable = false) } else null
+
+internal fun buildIntKeyNullableDoubleRowMap(mem: MemScope, rows: Map<Long, List<Double?>>): VariantSlot? =
+    if (validDoubleRowMap(rows)) buildIntKeyRowMap(mem, rows) { doubleRowValue(it, nullable = true) } else null
+
 internal fun buildStringRowMap(mem: MemScope, rows: Map<String, List<String>>): VariantSlot? =
     if (validStringRowMap(rows)) buildStringKeyRowMap(mem, rows, ::stringRowValue) else null
 
@@ -1650,6 +1674,32 @@ private fun <T> readExactStringKeyRowMap(
         self, GDEXTENSION_VARIANT_TYPE_STRING, { (it as? CValue.Text)?.value?.takeUnless { key -> '\u0000' in key } }, read,
     )
 }
+
+private fun readDoubleRowCell(cell: GDExtensionConstVariantPtr): Double? =
+    if (variantTypeOf(cell) == GDEXTENSION_VARIANT_TYPE_FLOAT) variantReadFloat(cell)?.takeIf { it.isFinite() } else null
+
+private fun readDoubleRow(row: GDExtensionConstVariantPtr): List<Double>? =
+    readBoundedRowArray(row, ::readDoubleRowCell)
+
+private fun readNullableDoubleRow(row: GDExtensionConstVariantPtr): List<Double?>? {
+    val cells = readBoundedRowArray(row) { cell ->
+        if (variantTypeOf(cell) == GDEXTENSION_VARIANT_TYPE_NIL) CValue.Nil
+        else readDoubleRowCell(cell)?.let { CValue.Decimal(it) }
+    } ?: return null
+    return ContainerRules.nullableDoubles(cells)
+}
+
+internal fun readDoubleRowMap(self: GDExtensionConstVariantPtr?): Map<String, List<Double>>? =
+    readExactStringKeyRowMap(self, ::readDoubleRow)
+
+internal fun readNullableDoubleRowMap(self: GDExtensionConstVariantPtr?): Map<String, List<Double?>>? =
+    readExactStringKeyRowMap(self, ::readNullableDoubleRow)
+
+internal fun readIntKeyDoubleRowMap(self: GDExtensionConstVariantPtr?): Map<Long, List<Double>>? =
+    readIntKeyRowMap(self, ::readDoubleRow)
+
+internal fun readIntKeyNullableDoubleRowMap(self: GDExtensionConstVariantPtr?): Map<Long, List<Double?>>? =
+    readIntKeyRowMap(self, ::readNullableDoubleRow)
 
 internal fun readStringRowMap(self: GDExtensionConstVariantPtr?): Map<String, List<String>>? =
     readExactStringKeyRowMap(self, ::readStringRowMapRow)

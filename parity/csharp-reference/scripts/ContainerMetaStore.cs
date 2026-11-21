@@ -110,6 +110,25 @@ public partial class ContainerMetaStore : Node2D
         return copy;
     }
 
+    [Export]
+    public Dictionary<Godot.Error, Array<double>> enumDoubleRows = new()
+    {
+        { Godot.Error.Unavailable, new Array<double> { 0.125 } },
+    };
+
+    public Dictionary<Godot.Error, Array<double>> kotlin_enum_key_double_rows(Dictionary<Godot.Error, Array<double>> rows)
+    {
+        var result = new Dictionary<Godot.Error, Array<double>>();
+        foreach (var entry in rows)
+        {
+            var copy = new Array<double>();
+            for (int index = entry.Value.Count - 1; index >= 0; index--)
+                copy.Add(entry.Value[index]);
+            result.Add(entry.Key, copy);
+        }
+        return result;
+    }
+
     public Dictionary<Godot.Error, Array<string>> kotlin_enum_key_text_rows(Dictionary<Godot.Error, Array<string>> rows)
     {
         var result = new Dictionary<Godot.Error, Array<string>>();

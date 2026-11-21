@@ -8,6 +8,8 @@ func _enter_tree() -> void:
 		call_deferred("_verify")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kresourceuid":
 		call_deferred("_verify_resource_uid")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kdoublerows":
+		_verify_double_row_maps_inspector.call_deferred()
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "knestedint64inspector":
 		call_deferred("_verify_nested_int64_map_inspector")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kint32rowkeys":
@@ -2958,6 +2960,75 @@ func _verify_boolean_row_map_inspector(nullable_cells: bool) -> void:
 		" persisted=", persisted, " cleaned=", cleaned)
 	_check(mounted and metadata and stock_hidden and exact and refused and undo and redo and cleared and bounded and persisted and cleaned,
 		"Boolean row-map Inspector edit, refusal, bounds, undo/redo, persistence or cleanup failed")
+
+func _verify_double_row_maps_inspector() -> void:
+	await _frames(15)
+	var resource := Resource.new()
+	resource.set_script(load("res://scripts/kotlin_double_row_maps.kt"))
+	EditorInterface.inspect_object(resource)
+	await _until(func(): return _inspector_property("flagsNullableDoubleRows") != null)
+	var shapes := [
+		["named", '"edited"', '"other"', "edited", "other"],
+		["indexed", "9007199254740993", "0", 9007199254740993, 0],
+		["enum", "44", "0", 44, 0],
+		["flags", "32", "1", 32, 1],
+	]
+	var ids: Array[int] = []
+	var precision := true
+	var refusal := true
+	var undo_redo := true
+	var cleared := true
+	var manager := get_undo_redo()
+	for shape in shapes:
+		for nullable in [false, true]:
+			var property: String = shape[0] + ("NullableDoubleRows" if nullable else "DoubleRows")
+			var kind := ("Double" if nullable else "NonNullDouble") + ("StringRowMap" if shape[0] == "named" else "KeyRowMap")
+			var widget := _inspector_property(property)
+			var field := widget.find_child("KotlinValue" + kind, true, false) as TextEdit if widget else null
+			var apply := widget.find_child("KotlinApplyValue" + kind, true, false) as Button if widget else null
+			if field == null or apply == null:
+				precision = false
+				continue
+			ids.append(field.get_instance_id())
+			var initial: Variant = resource.get(property)
+			# A valid sibling stays untouched when any cell in the second row is refused.
+			var invalid := ["[1]", "[1e500]", "[NaN]", "[false]", "[1.0,]"]
+			if not nullable:
+				invalid.append("[null]")
+			for bad in invalid:
+				field.text = "%s: [0.5]\n%s: %s" % [shape[1], shape[2], bad]
+				apply.pressed.emit()
+				refusal = refusal and resource.get(property) == initial
+			var decimals := "[1.0000000000000002, null, -16.5]" if nullable else "[1.0000000000000002, -16.5]"
+			field.text = "%s: %s\n%s: []" % [shape[1], decimals, shape[2]]
+			apply.pressed.emit()
+			var row := [1.0000000000000002, null, -16.5] if nullable else [1.0000000000000002, -16.5]
+			var expected := {shape[3]: row, shape[4]: []}
+			var edited: Variant = resource.get(property)
+			precision = (precision and edited == expected and edited[shape[3]][0] != 1.0
+				and edited[shape[3]].get_typed_builtin() == (TYPE_NIL if nullable else TYPE_FLOAT))
+			var history := manager.get_history_undo_redo(manager.get_object_history_id(resource))
+			if history != null and history.has_undo():
+				history.undo()
+				undo_redo = undo_redo and resource.get(property) == initial
+				history.redo()
+				undo_redo = undo_redo and resource.get(property) == expected
+			else:
+				undo_redo = false
+			# Submit the refreshed, full-precision text a second time without editing it.
+			apply.pressed.emit()
+			precision = precision and resource.get(property) == expected
+			field.text = ""
+			apply.pressed.emit()
+			cleared = cleared and resource.get(property).is_empty()
+	EditorInterface.inspect_object(null)
+	await _frames(4)
+	var cleaned := ids.size() == 8 and ids.all(func(id): return not is_instance_id_valid(id))
+	print("EDITOR_DOUBLE_ROW_MAPS precision=", precision, " refused=", refusal, " undo_redo=", undo_redo,
+		" cleared=", cleared, " cleaned=", cleaned)
+	_check(precision and refusal and undo_redo and cleared and cleaned, "Double row maps lost precision or lifecycle")
+	print("EDITOR_DOUBLE_ROW_MAPS_RESULT failures=", failures)
+	get_tree().quit(failures)
 
 func _verify_narrow_row_keys_inspector(key_kind: String) -> void:
 	var profiles := {

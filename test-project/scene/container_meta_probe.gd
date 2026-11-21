@@ -83,6 +83,7 @@ func _ready() -> void:
 	_int16_dictionary_keys()
 	_uint16_dictionary_keys()
 	_enum_key_rows()
+	_enum_key_double_rows()
 	_enum_key_text_rows()
 	_enum_key_int32_rows()
 	_enum_key_uint32_rows()
@@ -253,6 +254,24 @@ func _enum_key_rows() -> void:
 	var detached: bool = values and answer == expected
 	_check(metadata and values and detached, "generated enum-key rows lost the method type or row contents")
 	print("CONTAINER_META_ENUM_KEY_ROWS metadata=", metadata, " values=", values, " detached=", detached)
+
+func _enum_key_double_rows() -> void:
+	var entry = _method(store_res.get_script_method_list(), "kotlin_enum_key_double_rows")
+	var metadata: bool = entry != null and entry["args"].size() == 1 \
+		and entry["args"][0]["type"] == TYPE_DICTIONARY and entry["return"]["type"] == TYPE_DICTIONARY
+	var source: Dictionary[int, Array] = {ERR_BUSY: [0.125, 1.0000000000000002, -16.5], ERR_UNAVAILABLE: []}
+	var expected := {ERR_BUSY: [-16.5, 1.0000000000000002, 0.125], ERR_UNAVAILABLE: []}
+	var default_exact: bool = holder.get("enumDoubleRows") == {ERR_UNAVAILABLE: [0.125]}
+	holder.set("enumDoubleRows", source)
+	var property: bool = default_exact and holder.get("enumDoubleRows") == source
+	var answer: Variant = holder.call("kotlin_enum_key_double_rows", source)
+	var empty: Variant = holder.call("kotlin_enum_key_double_rows", {})
+	var values: bool = answer is Dictionary and answer == expected and empty is Dictionary and empty.is_empty()
+	source[ERR_BUSY][0] = -1.0
+	var detached: bool = values and answer == expected
+	_check(metadata and property and values and detached, "Double enum-key rows lost metadata, property values or input isolation")
+	print("CONTAINER_META_ENUM_KEY_DOUBLE_ROWS metadata=", metadata, " property=", property, " values=", values,
+		" detached=", detached)
 
 func _enum_key_text_rows() -> void:
 	var entry = _method(store_res.get_script_method_list(), "kotlin_enum_key_text_rows")
