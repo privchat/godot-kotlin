@@ -25,13 +25,51 @@ SPELLINGS = {
 }
 
 
+ATTACHMENT_RACES = ("archive-replaced", "binary-replaced", "manifest-replaced")
+ATTACHMENT_RACE_HOST = r"""#!/usr/bin/env python3
+import hashlib
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import zipfile
+
+status = subprocess.call([os.environ["GODOT_KOTLIN_BINARY_RACE_REAL_HOST"], *sys.argv[1:]])
+if not sys.argv[1].startswith("--") and status == 0:
+    answer = Path(sys.argv[2])
+    proof = Path(os.environ["GODOT_KOTLIN_BINARY_RACE_PROOF"])
+    target = Path(os.environ["GODOT_KOTLIN_BINARY_RACE_TARGET"])
+    published = answer.read_bytes() if answer.is_file() else b""
+    if not proof.exists() and any(row.startswith(b"LIB" + bytes([9])) for row in published.splitlines()):
+        old = target.read_bytes()
+        replacement = target.with_suffix(".replacement")
+        if target.suffix == ".json":
+            manifest = json.loads(old)
+            manifest["libraries"] = []
+            replacement.write_text(json.dumps(manifest), encoding="utf-8")
+        elif target.suffix == ".zip":
+            with zipfile.ZipFile(target) as previous, zipfile.ZipFile(replacement, "w") as revised:
+                for name in previous.namelist():
+                    revised.writestr(name, b"\n" + previous.read(name))
+        else:
+            replacement.write_bytes(bytes([old[0] ^ 1]) + old[1:])
+        replacement.replace(target)
+        proof.write_text(json.dumps({"coordinate_published_before_mutation": True,
+                                    "answer_sha256": hashlib.sha256(published).hexdigest(),
+                                    "before": hashlib.sha256(old).hexdigest(),
+                                    "after": hashlib.sha256(target.read_bytes()).hexdigest()}))
+raise SystemExit(status)
+"""
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--log-dir", type=Path, default=probe.ROOT / "logs/development")
     parser.add_argument("--spelling", choices=SPELLINGS, default="plus")
     parser.add_argument("--baseline-host", type=Path)
     parser.add_argument("--baseline-build", type=Path)
-    parser.add_argument("--case", action="append", choices=("baseline", "matching", "wrong-name", "wrong-setter", "ambiguous-entry"))
+    parser.add_argument("--case", action="append", choices=("baseline", "matching", "wrong-name", "wrong-setter", "ambiguous-entry", *ATTACHMENT_RACES))
     args = parser.parse_args()
     args.log_dir.mkdir(parents=True, exist_ok=True)
     records = []
@@ -63,6 +101,9 @@ def main():
             sessions.append(("wrong-setter", False, None))
         if args.baseline_host:
             sessions.insert(0, ("baseline", False, args.baseline_host.resolve()))
+        if args.spelling == "plus" or args.case:
+            sessions.extend((race, False, args.baseline_host) for race in ATTACHMENT_RACES
+                            if not args.case or race in args.case)
         for case, selected, host in sessions:
             if args.case and case not in args.case:
                 continue
@@ -76,8 +117,12 @@ def main():
                 bundle.writestr("attached/Plus.kt", content)
                 if case == "ambiguous-entry":
                     bundle.writestr("attached/Plus.kt", content)
+            case_binary = binary
+            if case == "binary-replaced":
+                case_binary = scratch / "race.klib"
+                shutil.copyfile(binary, case_binary)
             manifest = scratch / (case + ".json")
-            manifest.write_text(json.dumps({"version": 1, "libraries": [{"id": "plus", "klib": str(binary),
+            manifest.write_text(json.dumps({"version": 1, "libraries": [{"id": "plus", "klib": str(case_binary),
                 "klib_sha256": binary_hash, "sources": str(archive),
                 "sources_sha256": hashlib.sha256(archive.read_bytes()).hexdigest(), "archive_prefix": "attached"}]}))
             project = scratch / (case + "-project")
@@ -92,6 +137,18 @@ def main():
                        GODOT_KOTLIN_COMPLETION_BUILD_DIR=str(args.baseline_build if case == "baseline" and args.baseline_build else probe.ROOT / "binding/build"),
                        GODOT_KOTLIN_COMPLETION_LIBRARY_ATTACHMENTS=str(manifest),
                        GODOT_KOTLIN_TEST_OPENER=str(scratch / "opener.log"))
+            race_proof = None
+            source_hash = hashlib.sha256(archive.read_bytes()).hexdigest()
+            if case in ATTACHMENT_RACES:
+                race_proof = scratch / (case + ".proof")
+                target = {"archive-replaced": archive, "binary-replaced": case_binary, "manifest-replaced": manifest}[case]
+                wrapper = scratch / "attachment-race-host.py"
+                wrapper.write_text(ATTACHMENT_RACE_HOST)
+                wrapper.chmod(0o755)
+                env.update(GODOT_KOTLIN_BINARY_RACE_REAL_HOST=env["GODOT_KOTLIN_COMPLETION_HOST"],
+                           GODOT_KOTLIN_COMPLETION_HOST=str(wrapper),
+                           GODOT_KOTLIN_BINARY_RACE_PROOF=str(race_proof),
+                           GODOT_KOTLIN_BINARY_RACE_TARGET=str(target))
             result = subprocess.run([app / "Contents/MacOS/Godot", "--headless", "--editor", "--path", project,
                                      "--log-file", scratch / (case + ".log")],
                                     env=env, capture_output=True, text=True, timeout=150)
@@ -104,10 +161,14 @@ def main():
             expected_witnesses = (5 if args.spelling == "punctuation" else 3) if selected else 1
             passed = (result.returncode == 0 and "KOTLIN_BINARY_PLUS_RESULT failures=0" in output
                       and len(witnesses) == expected_witnesses and not unexpected)
+            race = {}
+            if race_proof is not None:
+                race = json.loads(race_proof.read_text()) if race_proof.is_file() else {}
+                passed = passed and race.get("coordinate_published_before_mutation") is True and race["before"] != race["after"]
             if not passed:
                 failures.append(case)
             records.append({"case": case, "passed": passed, "log": log.name, "witnesses": witnesses,
-                            "klib_sha256": binary_hash, "sources_sha256": hashlib.sha256(archive.read_bytes()).hexdigest(),
+                            "klib_sha256": binary_hash, "sources_sha256": source_hash, "attachment_race": race,
                             "log_sha256": hashlib.sha256(log.read_bytes()).hexdigest()})
             print(f"BINARY_PLUS_BOUNDARY case={case} passed={passed}", flush=True)
         assert source.read_text() == source_text

@@ -171,7 +171,7 @@ def gradle_attachment_manifest(build, project, roots):
 
 
 def load_attachments(configured, scratch, build, discovered, coverage):
-    explicit = read_attachment_manifest(configured).get("libraries", [])
+    explicit = read_attachment_manifest(configured)
     discovered_root = build / "compiler-tools/gradle-dependencies"
     published = discovered.get("libraries", [])
     if discovered.get("complete", True) is not True:
@@ -181,7 +181,7 @@ def load_attachments(configured, scratch, build, discovered, coverage):
     binary_budget = 64 * 1024 * 1024
     archive_budget = 16 * 1024 * 1024
     binaries = {}
-    entries = [(item, False) for item in explicit] + [(item, True) for item in published]
+    entries = [(item, False) for item in explicit.get("libraries", [])] + [(item, True) for item in published]
     for item, from_gradle in entries:
         if not isinstance(item, dict):
             continue
@@ -234,8 +234,10 @@ def load_attachments(configured, scratch, build, discovered, coverage):
         if binary is None:
             continue
         # The exact checked bytes, never the original mutable path, go to the compiler.
-        target = scratch / f"attached-{identifier}.klib"
-        target.write_bytes(binary)
+        target = Path(klib)
+        if scratch is not None:
+            target = scratch / f"attached-{identifier}.klib"
+            target.write_bytes(binary)
         attachments[identifier] = Attachment(target, archive, ir_prefix, archive_prefix, from_gradle)
         binary_budget -= len(binary)
         archive_budget -= len(archive) if archive is not None else 0
@@ -243,7 +245,10 @@ def load_attachments(configured, scratch, build, discovered, coverage):
     if any(not isinstance(item, dict) or not isinstance(item.get("klib_sha256"), str)
            or item["klib_sha256"] not in binaries for item in published):
         coverage.append(False)
-    return attachments
+    # The modeled declarations and the actual pins selected from them both affect FIR.
+    # Include rejected-to-accepted transitions even if neither manifest was rewritten.
+    receipt = model_digest({"explicit": explicit, "discovered": discovered, "selected": binaries})
+    return attachments, receipt
 
 
 def stdlib_archive(compiler, pin):
@@ -1319,7 +1324,7 @@ def verified_completion_rows(before, after, names, sources, output, env, compile
     return "\n".join([empty, *(row for row in rows if row)])
 
 
-def infer(sources, output, env, overlay_count, complete_scope, coverage, attachment_model, prefix=""):
+def infer(sources, output, env, overlay_count, complete_scope, coverage, attachments, prefix=""):
     source = sources[0]
     build = compiler_build_directory(env)
     pin = KOTLIN_VERSION.search((ROOT / "binding/build.gradle.kts").read_text()).group(1)
@@ -1337,8 +1342,6 @@ def infer(sources, output, env, overlay_count, complete_scope, coverage, attachm
     if not all(item.exists() for item in (compiler, klib, interop, plugin)):
         return ""
 
-    attachments = load_attachments(env.get("GODOT_KOTLIN_COMPLETION_LIBRARY_ATTACHMENTS"), output.parent,
-                                   build, attachment_model, coverage)
     if env.get("GODOT_KOTLIN_COMPLETION_LOOKUP") and coverage:
         return ""
     libraries = [argument for item in attachments.values() for argument in ("-library", item.klib)]
@@ -2580,7 +2583,8 @@ def source_scope_matches(project, roots, env, source, expected):
 
 def verify_input_snapshots(answer, project, expected, env, source):
     roots = gradle_root_model(project)
-    model = gradle_attachment_manifest(compiler_build_directory(env), project, roots)
+    build = compiler_build_directory(env)
+    model = gradle_attachment_manifest(build, project, roots)
     if not gradle_root_model_complete(project, env, roots) or model.get("complete", True) is not True:
         return False
     if not re.fullmatch("[0-9a-f]{64}", expected):
@@ -2593,7 +2597,7 @@ def verify_input_snapshots(answer, project, expected, env, source):
     paths = set()
     external_roots = authorized_external_roots(project, env, root_model=roots)
     external = {namespace: root for root, namespace in external_roots}
-    model_checked = False
+    attachment_expected = None
     scope_expected = None
     for row in body.decode("utf-8").splitlines():
         if row.startswith("ROOTS\t"):
@@ -2602,9 +2606,9 @@ def verify_input_snapshots(answer, project, expected, env, source):
             scope_expected = row.removeprefix("ROOTS\t")
             continue
         if row.startswith("ATTACHMENTS\t"):
-            if model_checked or row != "ATTACHMENTS\t" + model_digest(model):
+            if attachment_expected is not None or not re.fullmatch(r"ATTACHMENTS\t[0-9a-f]{64}", row):
                 return False
-            model_checked = True
+            attachment_expected = row.removeprefix("ATTACHMENTS\t")
             continue
         if not row.startswith("GUARD\t"):
             continue
@@ -2646,7 +2650,12 @@ def verify_input_snapshots(answer, project, expected, env, source):
                 return False
     # The selected snapshots can all be unchanged while a new or formerly omitted file
     # changes which overload wins. Check the authorized Kotlin inventory before delivery.
-    return source_scope_matches(project, roots, env, source, scope_expected)
+    if attachment_expected is None or not source_scope_matches(project, roots, env, source, scope_expected):
+        return False
+    # Reload both attachment manifests and their bounded file pins from disk at delivery.
+    model = gradle_attachment_manifest(build, project, roots)
+    _, current = load_attachments(env.get("GODOT_KOTLIN_COMPLETION_LIBRARY_ATTACHMENTS"), None, build, model, [])
+    return current == attachment_expected
 
 
 def verify_navigation():
@@ -2725,9 +2734,12 @@ def main():
                     result = ""
                 else:
                     attachment_drops = []
-                    model = gradle_attachment_manifest(compiler_build_directory(env), project, roots)
+                    build = compiler_build_directory(env)
+                    model = gradle_attachment_manifest(build, project, roots)
+                    attachments, attachment_receipt = load_attachments(
+                        env.get("GODOT_KOTLIN_COMPLETION_LIBRARY_ATTACHMENTS"), scratch, build, model, attachment_drops)
                     result = infer([*sources, *indexed], scratch / "probe", env, len(sources),
-                                   complete and root_model_complete, attachment_drops, model, prefix)
+                                   complete and root_model_complete, attachment_drops, attachments, prefix)
                     if not lookup and project is not None and result and (not exact_completion or "\n" in result):
                         # A declaration's own file can stay unchanged while a separate type
                         # dependency changes the inferred receiver or a checked candidate.
@@ -2741,8 +2753,7 @@ def main():
                         result = indexed_answer(result, indexed, bool(lookup))
                         if result and scope_proof and (lookup or not exact_completion or "\n" in result):
                             result += "\nROOTS\t" + scope_proof[0]
-                            if model.get("libraries") or roots.compilation:
-                                result += "\nATTACHMENTS\t" + model_digest(model)
+                            result += "\nATTACHMENTS\t" + attachment_receipt
                     if not lookup and project is not None and (coverage != [True] or not root_model_complete or attachment_drops):
                         result = (result or "- false false") + "\nINDEX\tpartial"
     except (OSError, AttributeError, UnicodeError, ValueError):
