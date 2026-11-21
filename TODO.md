@@ -47,6 +47,11 @@
 - [x] **P0-04／07 Int32 行字典键**。精确范围、存储、Inspector 和 C# 同输入通过。[验收](logs/development/beta3-p0-smart-casts-loop-tail-int32-graph-reference/README.md)
 - [x] **P0-05／07 GraphEdit 官方 C# 同输入**。两端口、悬停接受和拒绝及清理一致。[验收](logs/development/beta3-p0-smart-casts-loop-tail-int32-graph-reference/README.md)
 
+- [x] **P0-01／02 否定类型判断早退后的导航**。真实 CodeEdit 精确位置、缺必要类型拒绝以及缓冲区保留。[验收](logs/development/beta3-p0-early-return-inline-uint32-graph-draw/README.md)
+- [x] **P0-03 带注释的内联 lambda 入口断点**。两个真实停点、前置实参求值及控制通过。[验收](logs/development/beta3-p0-early-return-inline-uint32-graph-draw/README.md)
+- [x] **P0-04／07 UInt32 行字典键**。高位、存储、Inspector 和官方 C# 同输入通过。[验收](logs/development/beta3-p0-early-return-inline-uint32-graph-draw/README.md)
+- [x] **P0-05／07 GraphNode 端口绘制**。Kotlin 和官方 C# 的调用、隐藏、重绘和清理一致。[验收](logs/development/beta3-p0-early-return-inline-uint32-graph-draw/README.md)
+
 以下各节保留未完成或待复验的范围，能力总表见 [已具备能力](docs/COMPLETED_CAPABILITIES.md)。
 
 ## P0 执行队列
