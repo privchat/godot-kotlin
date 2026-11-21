@@ -9842,6 +9842,23 @@ def verify_editor_source_workflow():
     print("editor-constructor-reference: passed")
 
 
+LOCALE_TEXT_SERVER_PROBE_RESULT = (
+    "LOCALE_TEXT_SERVER mounted=true registered=true primary_preserved=true direction=true number=true case_mapping=true "
+    "passthrough=true packed=true detached=true unmatched=true reattached=true unregistered=true signals=true released=true"
+)
+
+
+def verify_locale_text_server():
+    name = "locale-text-server"
+    output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
+                      "--script", str(ROOT / "parity/locale-text-server/probe.gd")], name, timeout=45)
+    failures = ("LOCALE_TEXT_SERVER_RESULT failures=0" not in output or LOCALE_TEXT_SERVER_PROBE_RESULT not in output
+                or engine_diagnostic_lines(output) or re.search(r"Leaked instance|leaked at exit", output))
+    if failures:
+        raise RuntimeError(f"Locale TextServer failed; see logs/development/{name}.log")
+    print("Locale TextServer: registration, public conversion, packed ranges and release passed")
+
+
 CAMERA_FEED_PROBE_RESULT = (
     "CAMERA_FEED monitoring_off=true registered=true formats=true detached=true malformed=true oversize=true "
     "applied=true activation_refused=true activated=true active_refused=true deactivated=true recovery=true "
@@ -12162,6 +12179,7 @@ def main():
         verify_gltf_node_export()
         verify_gltf_image_decoder()
         verify_astar3d()
+        verify_locale_text_server()
         verify_camera_feed()
         verify_double_row_maps()
         for key_mode in ("int16", "uint16", "int32", "uint32"):
