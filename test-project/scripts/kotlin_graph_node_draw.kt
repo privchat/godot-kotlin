@@ -19,8 +19,11 @@ class KotlinGraphNodeDraw : GraphNode() {
     }
 
     fun kotlin_port_draw_mask(): Long {
-        if (!valid || (left != null && right != null && (left!!.x >= right!!.x || left!!.y != right!!.y))) return -1L
-        return (if (left != null) 1L else 0L) + (if (right != null) 2L else 0L)
+        val leftPosition = left
+        val rightPosition = right
+        if (!valid || (leftPosition != null && rightPosition != null &&
+                (leftPosition.x >= rightPosition.x || leftPosition.y != rightPosition.y))) return -1L
+        return (if (leftPosition != null) 1L else 0L) + (if (rightPosition != null) 2L else 0L)
     }
 
     fun _draw_port(slot: Long, position: Vector2i, leftPort: Boolean, color: Color) {
