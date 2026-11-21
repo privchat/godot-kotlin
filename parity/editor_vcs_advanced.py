@@ -1411,7 +1411,7 @@ def main():
                 "https_ipv6": check_https(engine, scratch / "ipv6", extension, host="::1"),
                 "https_scoped_ipv6": check_scoped_https(engine, scratch / "scoped-ipv6", extension)}
     args.evidence.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n")
-    print(f"VCS_ADVANCED_RESULT checkout={len(data['checkout'])} gitlink_checkout={len(data['gitlink_checkout'])} prealigned_gitlink_checkout={len(data['prealigned_gitlink_checkout'])} https={len(data['https'])} https_ipv6={len(data['https_ipv6'])} https_scoped_ipv6={len(data['https_scoped_ipv6'])} failures=0")
+    print(f"VCS_ADVANCED_RESULT checkout={len(data['checkout'])} linked_checkout={len(data['linked_checkout'])} gitlink_checkout={len(data['gitlink_checkout'])} prealigned_gitlink_checkout={len(data['prealigned_gitlink_checkout'])} https={len(data['https'])} https_ipv6={len(data['https_ipv6'])} https_scoped_ipv6={len(data['https_scoped_ipv6'])} failures=0")
 
 
 if __name__ == "__main__":

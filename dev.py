@@ -12364,6 +12364,11 @@ def main():
                                                "--spelling", "punctuation", "--log-dir", str(LOGS / "binary-punctuation"))
             async_navigation = suites.submit(editor_suite, "parity/editor_async_navigation.py",
                                              "editor-async-navigation-run", 360)
+            completion_delivery = [
+                suites.submit(editor_suite, "parity/editor_completion_delivery.py", f"editor-completion-{phase}", 120,
+                              "--phase", phase, "--log-dir", str(LOGS / f"completion-{phase}"))
+                for phase in ("before-publication", "after-publication")
+            ]
             visibility = suites.submit(editor_suite, "parity/editor_module_visibility.py", "editor-module-visibility-run", 420)
             constructors = suites.submit(editor_suite, "parity/editor_secondary_constructors.py",
                                            "editor-secondary-constructors-run", 360)
@@ -12378,6 +12383,8 @@ def main():
             print("editor-binary-punctuation: exact escaped names and attachment refusals passed")
             async_navigation.result()
             print("editor-async-navigation: stale source, changed buffer, tab switch and expired answers handled")
+            for delivery in completion_delivery:
+                print(delivery.result().rstrip().splitlines()[-1])
             print(visibility.result().rstrip().splitlines()[-1])
             print(constructors.result().rstrip().splitlines()[-1])
         # P1-12: the add → rename → delete regression, last because it rebuilds three times and restores the set.
