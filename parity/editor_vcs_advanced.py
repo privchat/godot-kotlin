@@ -1389,6 +1389,100 @@ def check_scoped_https(engine, scratch, extension):
     return cases
 
 
+
+LINKED_INDEX_PROBE = """@tool
+extends EditorPlugin
+
+func _enter_tree() -> void:
+    _run.call_deferred()
+
+func _run() -> void:
+    for frame in 8:
+        await get_tree().process_frame
+    var target := FileAccess.get_file_as_string("res://linked-index-target")
+    var stage := FileAccess.get_file_as_string("res://linked-index-action") == "stage"
+    for tree in EditorInterface.get_base_control().find_children("*", "Tree", true, false):
+        if tree.get_root() == null:
+            continue
+        for item in tree.get_root().get_children():
+            if str(item.get_meta(&"file_path", "")) != target:
+                continue
+            var unstaged: bool = item.get_button_count(0) > 1
+            if stage != unstaged:
+                continue
+            item.select(0)
+            tree.item_activated.emit()
+            print("VCS_LINKED_INDEX action=", "stage" if stage else "unstage", " requested=true")
+            get_tree().quit(0)
+            return
+    print("VCS_LINKED_INDEX requested=false")
+    get_tree().quit(1)
+"""
+
+
+def check_linked_index(engine, scratch, extension, *, cases=None):
+    primary = scratch / "index-primary"
+    primary.mkdir()
+    git(primary, "init", "-q", "-b", "parity-main")
+    target = 'tracked "改".txt'
+    sibling = "sibling.txt"
+    payload = b"committed\n"
+    for name in (target, sibling):
+        (primary / name).write_bytes(payload)
+    git(primary, "add", "--", target, sibling)
+    commit(primary, "-m", "Linked index baseline")
+    (primary / target).write_bytes(b"primary staged version\n")
+    git(primary, "add", "--", target)
+    (primary / target).write_bytes(b"primary disk version\n")
+    out = {}
+    expected_cases = ("stage", "unstage", "stage-no-grant", "unstage-no-grant", "stage-lock", "unstage-lock")
+    for case in expected_cases:
+        if cases is not None and case not in cases:
+            continue
+        stage = case.startswith("stage")
+        allowed = case in ("stage", "unstage")
+        project = scratch / f"index-linked-{case}"
+        git(primary, "worktree", "add", "-qb", f"linked-{case}", str(project), "HEAD")
+        prepare(project, extension, False)
+        (project / "addons/probe/probe.gd").write_text(LINKED_INDEX_PROBE)
+        (project / "linked-index-target").write_text(target)
+        (project / "linked-index-action").write_text("stage" if stage else "unstage")
+        (project / sibling).write_bytes(b"unrelated index entry\n")
+        git(project, "add", "--", sibling)
+        if not stage:
+            (project / target).write_bytes(b"selected staged version\n")
+            git(project, "add", "--", target)
+        disk = b"selected disk version\n"
+        (project / target).write_bytes(disk)
+        admin = Path(git(project, "rev-parse", "--absolute-git-dir").strip())
+        lock = admin / "index.lock"
+        if case.endswith("-lock"):
+            lock.write_bytes(b"owned by another process")
+        preserved = (primary / ".git/HEAD", primary / ".git/index", primary / target,
+                     admin / "HEAD", admin / "gitdir", admin / "commondir", project / ".git", project / target, project / sibling)
+        snapshot = {file: file.read_bytes() for file in preserved}
+        refs = git(primary, "for-each-ref", "--format=%(refname) %(objectname)")
+        before = (admin / "index").read_bytes()
+        version = git(project, "show", f":{target}")
+        sibling_version = git(project, "show", f":{sibling}")
+        result = run(engine, project, "--editor", write=not case.endswith("-no-grant"))
+        marker = f"VCS_LINKED_INDEX action={'stage' if stage else 'unstage'} requested=true"
+        assert marker in result["output"] and "ERROR:" not in result["output"], (case, result["output"])
+        assert "live=0" in result["output"]
+        assert all(file.read_bytes() == data for file, data in snapshot.items()), case
+        assert git(primary, "for-each-ref", "--format=%(refname) %(objectname)") == refs, case
+        assert git(project, "show", f":{sibling}") == sibling_version, case
+        expected = disk.decode() if stage else payload.decode()
+        actual = git(project, "show", f":{target}")
+        assert actual == (expected if allowed else version), (case, actual, expected, version)
+        if not allowed:
+            assert (admin / "index").read_bytes() == before, case
+        if case.endswith("-lock"):
+            assert lock.read_bytes() == b"owned by another process"
+        out[case] = {"exit": result["exit"], "changed_selected_entry": allowed,
+                     "primary_and_sibling_preserved": True, "witness": marker}
+    return out
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--evidence", type=Path, required=True)
@@ -1405,13 +1499,14 @@ def main():
                 "library_sha256": hashlib.sha256((extension / "bin/debug/libgodot_kotlin_binding.dylib").read_bytes()).hexdigest(),
                 "checkout": check_checkout(engine, scratch, extension),
                 "linked_checkout": check_linked_checkout(engine, scratch, extension),
+                "linked_index": check_linked_index(engine, scratch, extension),
                 "gitlink_checkout": check_unpopulated_gitlink_checkout(engine, scratch, extension),
                 "prealigned_gitlink_checkout": check_prealigned_gitlink_checkout(engine, scratch, extension),
                 "https": check_https(engine, scratch, extension),
                 "https_ipv6": check_https(engine, scratch / "ipv6", extension, host="::1"),
                 "https_scoped_ipv6": check_scoped_https(engine, scratch / "scoped-ipv6", extension)}
     args.evidence.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n")
-    print(f"VCS_ADVANCED_RESULT checkout={len(data['checkout'])} linked_checkout={len(data['linked_checkout'])} gitlink_checkout={len(data['gitlink_checkout'])} prealigned_gitlink_checkout={len(data['prealigned_gitlink_checkout'])} https={len(data['https'])} https_ipv6={len(data['https_ipv6'])} https_scoped_ipv6={len(data['https_scoped_ipv6'])} failures=0")
+    print(f"VCS_ADVANCED_RESULT checkout={len(data['checkout'])} linked_checkout={len(data['linked_checkout'])} linked_index={len(data['linked_index'])} gitlink_checkout={len(data['gitlink_checkout'])} prealigned_gitlink_checkout={len(data['prealigned_gitlink_checkout'])} https={len(data['https'])} https_ipv6={len(data['https_ipv6'])} https_scoped_ipv6={len(data['https_scoped_ipv6'])} failures=0")
 
 
 if __name__ == "__main__":

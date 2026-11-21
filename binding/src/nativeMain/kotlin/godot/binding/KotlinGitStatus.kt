@@ -280,8 +280,13 @@ private fun shutdownGitStatus(instance: GDExtensionClassInstancePtr?, args: CPoi
 }
 
 private fun gitStatusName(instance: GDExtensionClassInstancePtr?, args: CPointer<GDExtensionConstTypePtrVar>?, result: GDExtensionTypePtr?) {
-    val writable = runCatching { instance.gitState()?.activeProject()?.let(::hasWriteGrant) }.getOrNull() == true
-    writeStringSlot(result, if (writable) "Kotlin Git (local writes enabled)" else "Kotlin Git (read-only)")
+    val project = runCatching { instance.gitState()?.activeProject() }.getOrNull()
+    val name = when {
+        project == null || !exactWriteGrant(project) -> "Kotlin Git (read-only)"
+        DirAccess.dirExistsAbsolute("$project/.git") -> "Kotlin Git (local writes enabled)"
+        else -> "Kotlin Git (linked index edits enabled)"
+    }
+    writeStringSlot(result, name)
 }
 
 private fun gitStatusFiles(instance: GDExtensionClassInstancePtr?, args: CPointer<GDExtensionConstTypePtrVar>?, result: GDExtensionTypePtr?) {
@@ -959,8 +964,11 @@ private fun gitIndexedBufferDiffPtrCall(
 private fun isProjectPath(path: String): Boolean =
     path.isNotEmpty() && '\u0000' !in path && path.split('/').none { it.isEmpty() || it == "." || it == ".." || it == ".git" }
 
+private fun exactWriteGrant(project: String): Boolean =
+    getenv("GODOT_KOTLIN_VCS_WRITABLE_ROOT")?.toKString() == project
+
 private fun hasWriteGrant(project: String): Boolean =
-    DirAccess.dirExistsAbsolute("$project/.git") && getenv("GODOT_KOTLIN_VCS_WRITABLE_ROOT")?.toKString() == project
+    DirAccess.dirExistsAbsolute("$project/.git") && exactWriteGrant(project)
 
 private val inProgress = listOf("MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD", "rebase-apply", "rebase-merge", "sequencer")
 
@@ -981,8 +989,56 @@ private fun gitOperationIdle(project: String, gitDirectory: String = "$project/.
     inProgress.none { FileAccess.fileExists("$gitDirectory/$it") || DirAccess.dirExistsAbsolute("$gitDirectory/$it") } &&
         runGit(project, "ls-files", "--unmerged", gitDirectory = gitDirectory) == ""
 
+/**
+ * Restrict linked writes to one existing ordinary file in that worktree's index.
+ * Other write operations still use the standalone repository gate.
+ */
+private fun editLinkedTrackedIndex(instance: GDExtensionClassInstancePtr?, path: String, stage: Boolean): Boolean? {
+    val project = runCatching { instance.gitState()?.activeProject() }.getOrNull() ?: return null
+    if (DirAccess.dirExistsAbsolute("$project/.git")) return null
+    val completed = runCatching {
+        val admin = linkedGitAdmin(project) ?: return@runCatching false
+        if (!exactWriteGrant(project) || !isProjectPath(path) || !isCanonical("$admin/index") ||
+            !missingGitPath("$admin/index.lock") || !permitsStatus(project, admin) ||
+            !gitOperationIdle(project, admin)) return@runCatching false
+
+        val row = runGit(project, "ls-files", "--stage", "--", path, gitDirectory = admin)
+            ?.removeSuffix("\n") ?: return@runCatching false
+        val header = row.substringBefore('\t').split(' ')
+        if ('\n' in row || header.size != 3 || header[0] !in setOf("100644", "100755") ||
+            !gitOid.matches(header[1]) || header[2] != "0" ||
+            decodeGitPath(row.substringAfter('\t', "")) != path) return@runCatching false
+
+        val flag = runGit(project, "ls-files", "-v", "--", path, gitDirectory = admin)
+            ?.removeSuffix("\n") ?: return@runCatching false
+        if (!flag.startsWith("H ") || decodeGitPath(flag.substring(2)) != path)
+            return@runCatching false
+
+        if (stage) {
+            val file = "$project/$path"
+            if (!FileAccess.fileExists(file) || !isCanonical(file) || !discardPathAvailable(project, path))
+                return@runCatching false
+            runGit(project, "add", "--update", "--", path, gitDirectory = admin) != null
+        } else {
+            val head = runGit(project, "rev-parse", "--verify", "HEAD^{commit}", gitDirectory = admin)
+                ?.trim()?.takeIf(gitOid::matches) ?: return@runCatching false
+            val original = runGit(project, "ls-tree", "--full-tree", head, "--", path, gitDirectory = admin)
+                ?.removeSuffix("\n") ?: return@runCatching false
+            val fields = original.substringBefore('\t').split(' ')
+            if ('\n' in original || fields.size != 3 || fields[0] !in setOf("100644", "100755") ||
+                fields[1] != "blob" || !gitOid.matches(fields[2]) ||
+                decodeGitPath(original.substringAfter('\t', "")) != path) return@runCatching false
+            runGit(project, "reset", "--quiet", head, "--", path, gitDirectory = admin) != null
+        }
+    }.getOrDefault(false)
+    if (!completed)
+        report("KotlinGitStatus refused ${if (stage) "stage" else "unstage"}: linked index or local write preconditions failed")
+    return completed
+}
+
 private fun gitStage(instance: GDExtensionClassInstancePtr?, args: CPointer<GDExtensionConstTypePtrVar>?, result: GDExtensionTypePtr?) {
     val path = stringFromSlot(args?.get(0)) ?: return
+    if (editLinkedTrackedIndex(instance, path, stage = true) != null) return
     gitWrite(instance, "stage") { project ->
         if (!isProjectPath(path)) return@gitWrite false
         val gitlink = indexedGitlink(project, path)
@@ -1047,6 +1103,7 @@ private fun unstageTarget(project: String): String? {
 
 private fun gitUnstage(instance: GDExtensionClassInstancePtr?, args: CPointer<GDExtensionConstTypePtrVar>?, result: GDExtensionTypePtr?) {
     val path = stringFromSlot(args?.get(0)) ?: return
+    if (editLinkedTrackedIndex(instance, path, stage = false) != null) return
     gitWrite(instance, "unstage") { project ->
         if (!isProjectPath(path)) return@gitWrite false
         val target = unstageTarget(project) ?: return@gitWrite false

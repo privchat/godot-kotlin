@@ -998,7 +998,7 @@ def verify_linked_worktree(engine, scratch, extension_dir,
                     primary / ".git/refs/heads/parity-main", primary / ".git/refs/heads/linked-topic",
                     primary / "shared.txt", shared]
         before = {path: path.read_bytes() for path in observed}
-        result = run(engine, project, "--editor", write=True,
+        result = run(engine, project, "--editor", write=case != "visible",
                      launch_options={"GODOT_KOTLIN_VCS_SHOW_UNTRACKED_ROOT": str(project)})
         assert all(path.read_bytes() == contents for path, contents in before.items()), case
         assert not list(project.rglob(FILTER_MARKER)), case
