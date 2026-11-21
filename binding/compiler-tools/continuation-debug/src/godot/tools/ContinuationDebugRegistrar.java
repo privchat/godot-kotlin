@@ -466,10 +466,14 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             }
             if (statement instanceof IrTry attempted) {
                 // Exceptions may enter any catch before the try body's assignment.
-                // A normally completing finally cannot make an assigned local unreadable.
                 var result = assignmentFlow(attempted.getTryResult(), variable);
                 for (var caught : attempted.getCatches()) result = result.join(assignmentFlow(caught.getResult(), variable));
-                return result;
+                var cleanup = attempted.getFinallyExpression();
+                if (cleanup == null || result == AssignmentFlow.EXITS) return result;
+                // The finally block can prove assignment on a normally completing
+                // edge, but cannot make an escaping try/catch reach the next statement.
+                var cleanupFlow = assignmentFlow(cleanup, variable);
+                return cleanupFlow == AssignmentFlow.UNPROVEN ? result : cleanupFlow;
             }
             return AssignmentFlow.UNPROVEN;
         }

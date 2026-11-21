@@ -12551,6 +12551,10 @@ def main():
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "inline-scope-snapshot", "--log", str(LOGS / "debugger-inline-scope-snapshot-engine.log")],
                       "debugger-inline-scope-snapshot", timeout=150).strip())
+        print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
+                       "--case", "finally-definite-assignment",
+                       "--log", str(LOGS / "debugger-finally-definite-assignment-engine.log")],
+                      "debugger-finally-definite-assignment", timeout=150).strip())
         verify_owner_debug()
         verify_editor_headless_breakpoints()
         if not args.headless:

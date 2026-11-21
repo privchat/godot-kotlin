@@ -3756,6 +3756,32 @@ class BreakStore : GodotScript() {
             check(scopeLabel == "outer" && continuationTrace == "rf")
         }
     }
+
+    private fun continuationFinallyValue(value: Long): Long = value
+
+    fun kotlin_finally_definite_assignment(input: Long): String {
+        continuationTrace = ""
+        val released: Long
+        val pending: Long
+        var count = 1L
+        try {
+            continuationTrace += "t"
+            count += 2L
+            if (input == 1L) error("handled")
+        } catch (_: IllegalStateException) {
+            continuationTrace += "c"
+            count += 4L
+        } finally {
+            released =
+                continuationFinallyValue(count + 5L)
+            if (input == 2L) pending = 19L
+            continuationTrace += "f"
+        }
+        val total = listOf(
+            continuationFinallyValue(released + count),
+        ).sum()
+        return "$total:$count:$released:$continuationTrace"
+    }
 }
 
 private class ContinuationMembership(private val limit: Int, private val effect: () -> Unit) {

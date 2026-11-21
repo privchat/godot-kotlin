@@ -509,6 +509,25 @@ def inline_scope_snapshot(source):
     return fixture, expected
 
 
+def finally_definite_assignment(source):
+    function = "kotlin_finally_definite_assignment"
+    body = method_lines(source, function)
+    before = next(i for i, line in body if "continuationFinallyValue(count + 5L)" in line)
+    after = next(i for i, line in body if "continuationFinallyValue(released + count)" in line)
+    fixture = {
+        "anchors": [before, after],
+        "calls": [[function, 0], [function, 1]],
+        "integer_arguments": True,
+        "results": ["11:3:8:tf", "19:7:12:tcf"],
+    }
+    snapshots = [(before, "t", 3, None), (after, "tf", 3, 8),
+                 (before, "tc", 7, None), (after, "tcf", 7, 12)]
+    expected = [([STORE, line, function],
+                 {"continuationTrace": trace, "count": count, "released": released, "pending": None})
+                for line, trace, count, released in snapshots]
+    return fixture, expected
+
+
 CASES = {
     "authored-conditions": authored_conditions,
     "custom-range": custom_range,
@@ -529,6 +548,7 @@ CASES = {
     "when-inline-scope": when_inline_scope,
     "selector-chain-locals": selector_chain_locals,
     "inline-scope-snapshot": inline_scope_snapshot,
+    "finally-definite-assignment": finally_definite_assignment,
 }
 
 
