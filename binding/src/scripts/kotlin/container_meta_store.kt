@@ -77,6 +77,9 @@ class ContainerMetaStore : Node2D() {
     fun kotlin_int32_dictionary_keys(rows: Map<Int, List<Long>>): Map<Int, List<Long>> =
         rows.mapValues { (_, row) -> row.reversed() }
 
+    fun kotlin_uint32_dictionary_keys(rows: Map<UInt, List<Long>>): Map<UInt, List<Long>> =
+        rows.mapValues { (_, row) -> row.reversed() }
+
     fun kotlin_enum_key_rows(rows: Map<GodotError, List<Long>>): Map<GodotError, List<Long>> =
         rows.mapValues { it.value.toList() }
 

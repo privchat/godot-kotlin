@@ -1402,6 +1402,13 @@ internal fun <V> narrowInt32RowKeys(values: Map<Long, V>): Map<Int, V>? =
         key.toInt() to row
     }
 
+/** Godot INT carries UInt keys as nonnegative longs, including values above Int.MAX_VALUE. */
+internal fun <V> narrowUInt32RowKeys(values: Map<Long, V>): Map<UInt, V>? =
+    values.entries.associate { (key, row) ->
+        if (key !in 0L..UInt.MAX_VALUE.toLong()) return null
+        key.toUInt() to row
+    }
+
 /** Copy an Array of Array rows with exact INT cells, bounded in both dimensions. */
 internal fun readLongRows(self: GDExtensionConstVariantPtr?): List<List<Long>>? =
     readBoundedRowArray(self, ::readLongRow)

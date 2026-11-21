@@ -9832,27 +9832,29 @@ def verify_editor_source_workflow():
     print("editor-constructor-reference: passed")
 
 
-def verify_int32_row_keys():
-    runtime = "int32-row-keys"
+def verify_int32_row_keys(unsigned=False):
+    mode = "uint32" if unsigned else "int32"
+    marker = mode.upper() + "_ROW_KEYS"
+    runtime = f"{mode}-row-keys"
     output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
-                      "--script", str(ROOT / "parity/int32-row-keys/probe.gd")], runtime, timeout=60)
-    expected = ("INT32_ROW_KEYS exact=true detached=true refused=true reverted=true persisted=true "
+                      "--script", str(ROOT / "parity/int32-row-keys/probe.gd"), "--", mode], runtime, timeout=60)
+    expected = (f"{marker} exact=true detached=true refused=true reverted=true persisted=true "
                 "cleared=true cleaned=true")
     errors = engine_diagnostic_lines(output)
-    if (expected not in output or len(errors) != 12
+    if (expected not in output or len(errors) != (20 if unsigned else 12)
             or any("Cannot convert argument 1 from Dictionary to Dictionary" not in line for line in errors)):
-        raise RuntimeError(f"Int32 row key runtime failed; see logs/development/{runtime}.log")
+        raise RuntimeError(f"{mode} row key runtime failed; see logs/development/{runtime}.log")
 
     env = editor_environment()
-    env["GODOT_KOTLIN_EDITOR_PROBE"] = "kint32rowkeys"
-    editor = "editor-int32-row-keys"
+    env["GODOT_KOTLIN_EDITOR_PROBE"] = f"k{mode}rowkeys"
+    editor = f"editor-{mode}-row-keys"
     output = execute([str(ENGINE), "--headless", "--editor", "--path", str(PROJECT), "--max-fps", "60",
                       "--quit-after", "2400"], editor, env=env, timeout=95)
-    expected = "EDITOR_INT32_ROW_KEYS exact=true refused=true undo_redo=true cleared=true cleaned=true"
-    if (expected not in output or "EDITOR_INT32_ROW_KEYS_RESULT failures=0" not in output
+    expected = f"EDITOR_{marker} exact=true refused=true undo_redo=true cleared=true cleaned=true"
+    if (expected not in output or f"EDITOR_{marker}_RESULT failures=0" not in output
             or engine_diagnostic_lines(output) or re.search(r"Leaked instance|leaked at exit", output)):
-        raise RuntimeError(f"Int32 row key Inspector failed; see logs/development/{editor}.log")
-    print("Int32 row keys: exact width, atomic refusal, storage/revert, Inspector undo/redo and cleanup passed")
+        raise RuntimeError(f"{mode} row key Inspector failed; see logs/development/{editor}.log")
+    print(f"{mode} row keys: exact width, atomic refusal, storage/revert, Inspector undo/redo and cleanup passed")
 
 
 def verify_integer_row_maps(mode):
@@ -12109,6 +12111,7 @@ def main():
         verify_gltf_image_decoder()
         verify_astar3d()
         verify_int32_row_keys()
+        verify_int32_row_keys(unsigned=True)
         for mode in ("int8", "uint8", "int16", "uint16", "int32", "uint32"):
             verify_integer_row_maps(mode)
         for bits in (8, 16):

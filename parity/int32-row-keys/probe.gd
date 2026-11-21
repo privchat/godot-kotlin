@@ -1,12 +1,14 @@
 extends SceneTree
 
-const LOW := -2147483648
-const HIGH := 2147483647
-
 func _initialize() -> void:
 	_probe.call_deferred()
 
 func _probe() -> void:
+	var unsigned := OS.get_cmdline_user_args().has("uint32")
+	var low := 2147483648 if unsigned else -2147483648
+	var high := 4294967295 if unsigned else 2147483647
+	var key_kind := "uint32" if unsigned else "int32"
+	var invalid_keys: Array = [-1, -2147483648, 4294967296, "0", 1.5] if unsigned else [low - 1, high + 1, "0"]
 	var resource := Resource.new()
 	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
 	var fixtures := [
@@ -21,34 +23,43 @@ func _probe() -> void:
 	var reverted := true
 	var staged := {}
 	for fixture in fixtures:
-		var property: StringName = fixture[0]
-		var method: StringName = fixture[1]
+		var property := StringName(str(fixture[0]).replace("int32", key_kind))
+		var method := StringName(str(fixture[1]).replace("int32", key_kind))
 		var row: Array = fixture[2]
 		var initial: Variant = resource.get(property)
 		var revert: Variant = resource.property_get_revert(property)
 		reverted = reverted and resource.property_can_revert(property) and initial == revert
 		var reverse := row.duplicate()
 		reverse.reverse()
-		var source := {LOW: row.duplicate(), HIGH: []}
+		var source := {low: row.duplicate(), high: []}
+		var returned := {low: reverse, high: []}
+		if unsigned:
+			source[0] = []
+			returned[0] = []
 		var expected := source.duplicate(true)
 		var answer: Variant = resource.call(method, source)
-		if not (answer is Dictionary and answer == {LOW: reverse, HIGH: []}):
+		if not (answer is Dictionary and answer == returned):
 			exact = false
 			continue
-		exact = exact and _typed_map(answer) and answer[LOW].get_typed_builtin() == fixture[3]
+		exact = exact and _typed_map(answer) and answer[low].get_typed_builtin() == fixture[3]
 		resource.set(property, source)
-		source[LOW][0] = null
-		answer[LOW].clear()
+		source[low][0] = null
+		answer[low].clear()
 		detached = detached and resource.get(property) == expected
-		# Each overflow aliases the legal endpoint if converted to Int before checking.
-		for invalid in [LOW - 1, HIGH + 1, "0"]:
-			var sibling: int = LOW if invalid is int and invalid > HIGH else HIGH
+		# Signed reinterpretation would alias the named UInt values before a width check.
+		for invalid in invalid_keys:
+			var sibling := high
+			if invalid is int:
+				if unsigned:
+					sibling = invalid & 0xffffffff
+				elif invalid > high:
+					sibling = low
 			var malformed := {sibling: row, invalid: []}
 			refused = resource.callv(method, [malformed]) == null and refused
 			resource.set(property, malformed)
 			refused = refused and resource.get(property) == expected
 		staged[property] = expected
-	var filename := "user://int32-row-keys-%d.tres" % OS.get_process_id()
+	var filename := "user://%s-row-keys-%d.tres" % [key_kind, OS.get_process_id()]
 	var saved := ResourceSaver.save(resource, filename) == OK
 	var loaded := ResourceLoader.load(filename, "", ResourceLoader.CACHE_MODE_IGNORE) if saved else null
 	var persisted := loaded != null and staged.size() == fixtures.size()
@@ -64,7 +75,7 @@ func _probe() -> void:
 	loaded = null
 	var cleaned := saved and DirAccess.remove_absolute(filename) == OK and original_ref.get_ref() == null \
 		and loaded_ref.get_ref() == null
-	print("INT32_ROW_KEYS exact=", exact, " detached=", detached, " refused=", refused, " reverted=", reverted,
+	print(key_kind.to_upper(), "_ROW_KEYS exact=", exact, " detached=", detached, " refused=", refused, " reverted=", reverted,
 		" persisted=", persisted, " cleared=", cleared, " cleaned=", cleaned)
 	quit(0 if exact and detached and refused and reverted and persisted and cleared and cleaned else 1)
 

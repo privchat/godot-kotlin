@@ -83,13 +83,15 @@ func _parse_begin(object: Object) -> void:
 		var hint: String = info.hint_string
 		var key_range := IntegerCellRange.INT64
 		const INT32_KEY_PREFIX := "godot_kotlin:int32_keys:"
-		if info.type == TYPE_DICTIONARY and hint.begins_with(INT32_KEY_PREFIX):
-			hint = "godot_kotlin:" + hint.trim_prefix(INT32_KEY_PREFIX)
+		const UINT32_KEY_PREFIX := "godot_kotlin:uint32_keys:"
+		if info.type == TYPE_DICTIONARY and (hint.begins_with(INT32_KEY_PREFIX) or hint.begins_with(UINT32_KEY_PREFIX)):
+			var signed_key := hint.begins_with(INT32_KEY_PREFIX)
+			hint = "godot_kotlin:" + hint.trim_prefix(INT32_KEY_PREFIX if signed_key else UINT32_KEY_PREFIX)
 			if hint not in [INT64_KEY_ROW_MAP_HINT, INT64_NONNULL_KEY_ROW_MAP_HINT] and (
 				not VALUE_ROW_MAP_HINTS.has(hint) or not VALUE_ROW_MAP_HINTS[hint][0]
 			):
 				continue
-			key_range = IntegerCellRange.INT32
+			key_range = IntegerCellRange.INT32 if signed_key else IntegerCellRange.UINT32
 		if info.type == TYPE_ARRAY and hint in [INT64_LIST_HINT, ULONG_LIST_HINT]:
 			add_property_editor(info.name, ExactIntegerList.new(hint == ULONG_LIST_HINT), false, label)
 		elif info.type == TYPE_ARRAY and hint == INT64_NONNULL_LIST_HINT:

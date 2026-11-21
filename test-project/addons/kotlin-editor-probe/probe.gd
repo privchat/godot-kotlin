@@ -11,7 +11,9 @@ func _enter_tree() -> void:
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "knestedint64inspector":
 		call_deferred("_verify_nested_int64_map_inspector")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kint32rowkeys":
-		_verify_int32_row_keys_inspector.call_deferred()
+		_verify_narrow_row_keys_inspector.call_deferred(false)
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kuint32rowkeys":
+		_verify_narrow_row_keys_inspector.call_deferred(true)
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "knarrow8rows":
 		_verify_int8_row_map_inspector.call_deferred()
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "knarrow16rows":
@@ -2951,12 +2953,16 @@ func _verify_boolean_row_map_inspector(nullable_cells: bool) -> void:
 	_check(mounted and metadata and stock_hidden and exact and refused and undo and redo and cleared and bounded and persisted and cleaned,
 		"Boolean row-map Inspector edit, refusal, bounds, undo/redo, persistence or cleanup failed")
 
-func _verify_int32_row_keys_inspector() -> void:
+func _verify_narrow_row_keys_inspector(unsigned: bool) -> void:
+	var key_kind := "uint32" if unsigned else "int32"
+	var low := 2147483648 if unsigned else -2147483648
+	var high := 4294967295 if unsigned else 2147483647
+	var invalid_keys := ["-1", "-2147483648", "4294967296", "1.5"] if unsigned else ["2147483648", "-2147483649", "1.0"]
 	await _frames(15)
 	var resource := Resource.new()
 	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
 	EditorInterface.inspect_object(resource)
-	await _until(func(): return _inspector_property("int32KeyEnumRows") != null)
+	await _until(func(): return _inspector_property(key_kind + "KeyEnumRows") != null)
 	var fixtures := [
 		["int32KeyLongRows", "ExactInt64NonNullKeyRowMap", "[9007199254740993, -9223372036854775808]", [9007199254740993, -9223372036854775807 - 1]],
 		["int32KeyTextRows", "ValueTextKeyRowMap", '["different", null]', ["different", null]],
@@ -2970,7 +2976,7 @@ func _verify_int32_row_keys_inspector() -> void:
 	var cleared := true
 	var manager := get_undo_redo()
 	for fixture in fixtures:
-		var property: String = fixture[0]
+		var property: String = fixture[0].replace("int32", key_kind)
 		var kind: String = fixture[1]
 		var widget := _inspector_property(property)
 		var field := widget.find_child("Kotlin" + kind, true, false) as TextEdit if widget else null
@@ -2980,13 +2986,16 @@ func _verify_int32_row_keys_inspector() -> void:
 			continue
 		controls.append(field.get_instance_id())
 		var initial: Variant = resource.get(property)
-		for invalid in ["2147483648", "-2147483649", "1.0"]:
-			field.text = "2147483647: []\n%s: %s" % [invalid, fixture[2]]
+		for invalid in invalid_keys:
+			field.text = "%d: []\n%s: %s" % [high, invalid, fixture[2]]
 			apply.pressed.emit()
 			refused = refused and resource.get(property) == initial
-		field.text = "-2147483648: %s\n2147483647: []" % fixture[2]
+		field.text = "%d: %s\n%d: []" % [low, fixture[2], high]
+		var expected := {low: fixture[3], high: []}
+		if unsigned:
+			field.text += "\n0: []"
+			expected[0] = []
 		apply.pressed.emit()
-		var expected := {-2147483648: fixture[3], 2147483647: []}
 		var edited: Variant = resource.get(property)
 		exact = exact and edited == expected and edited.get_typed_key_builtin() == TYPE_INT
 		var history := manager.get_history_undo_redo(manager.get_object_history_id(resource))
@@ -3004,10 +3013,10 @@ func _verify_int32_row_keys_inspector() -> void:
 	EditorInterface.inspect_object(null)
 	await _frames(4)
 	var cleaned := controls.size() == fixtures.size() and controls.all(func(id): return not is_instance_id_valid(id))
-	print("EDITOR_INT32_ROW_KEYS exact=", exact, " refused=", refused, " undo_redo=", undo_redo,
+	print("EDITOR_", key_kind.to_upper(), "_ROW_KEYS exact=", exact, " refused=", refused, " undo_redo=", undo_redo,
 		" cleared=", cleared, " cleaned=", cleaned)
-	_check(exact and refused and undo_redo and cleared and cleaned, "Int32 row keys lost width, edits or lifecycle")
-	print("EDITOR_INT32_ROW_KEYS_RESULT failures=", failures)
+	_check(exact and refused and undo_redo and cleared and cleaned, key_kind + " row keys lost width, edits or lifecycle")
+	print("EDITOR_", key_kind.to_upper(), "_ROW_KEYS_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 func _verify_int8_row_map_inspector() -> void:
