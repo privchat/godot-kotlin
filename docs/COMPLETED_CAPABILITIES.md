@@ -31,6 +31,8 @@
 
 ## 近期交付批次
 
+官方 beta3 已验收精确补全过期拒绝、when 主语调试、有限 Double 行字典，以及授权关联工作树显式切换。[统一证据](../logs/development/beta3-p0-sealed-completion-when-double-linked-checkout/README.md)
+
 官方 beta3 已验收 CodeEdit 源码清单失效、命名实参远程单步和 Material 查询同输入对照。[统一证据](../logs/development/beta3-p0-source-census-named-step-material/README.md)
 
 官方 beta3 已验收终止守卫导航、可空内联调试、Short 和 UShort 行键，以及自定义联机准入回调。[统一证据](../logs/development/beta3-p0-terminal-guards-nullable-debug-int16-peer/README.md)

@@ -61,6 +61,11 @@
 - [x] **P0-03 重排命名实参的内联单步**。实际远程单步、局部值、遮蔽控制和副作用顺序通过。[验收](logs/development/beta3-p0-source-census-named-step-material/README.md)
 - [x] **P0-05／07 Material 着色器查询**。两个实际引擎入口、预期警告和属性生命周期与官方 C# 一致。[验收](logs/development/beta3-p0-source-census-named-step-material/README.md)
 
+- [x] **P0-01 精确补全交付时的过期拒绝**。实际 CodeEdit 两个时序均保留编辑缓冲区并刷新正确候选。[验收](logs/development/beta3-p0-sealed-completion-when-double-linked-checkout/README.md)
+- [x] **P0-03 when 主语与内联局部值**。六处远程停点核对实时值、遮蔽及顺序。[验收](logs/development/beta3-p0-sealed-completion-when-double-linked-checkout/README.md)
+- [x] **P0-04／07 有限 Double 行字典**。精确浮点值、持久化、Inspector 和 C# 代表性对照。[验收](logs/development/beta3-p0-sealed-completion-when-double-linked-checkout/README.md)
+- [x] **P0-06 关联工作树显式分支切换**。实际编辑器验证两个方向、拒绝和数据保全。[验收](logs/development/beta3-p0-sealed-completion-when-double-linked-checkout/README.md)
+
 以下各节保留未完成或待复验的范围，能力总表见 [已具备能力](docs/COMPLETED_CAPABILITIES.md)。
 
 ## P0 执行队列
