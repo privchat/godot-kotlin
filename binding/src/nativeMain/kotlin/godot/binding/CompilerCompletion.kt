@@ -92,16 +92,29 @@ internal object CompilerCompletion {
         val isExactCompletion: Boolean
             get() = lookup == null && (CALLABLE_REFERENCE_COMPLETION_MARKER in source || BARE_EXPRESSION_COMPLETION_MARKER in source)
 
+        val isOrdinaryCompletion: Boolean
+            get() = lookup == null && !isExactCompletion
+
         fun covers(other: Request): Boolean =
             copy(prefix = other.prefix) == other && other.prefix.startsWith(prefix) &&
                 (prefix == other.prefix || !isExactCompletion)
     }
-    private data class Verification(val receiver: CompilerReceiver, val digest: String)
+    private data class Verification(
+        val receiver: CompilerReceiver,
+        val digest: String,
+        val cache: Result?,
+        val refreshOnFailure: Boolean,
+    )
     private data class Job(
         val request: Request, val directory: String, val pid: Long, val startedAt: Long,
         val verification: Verification? = null,
     )
-    private data class Result(val request: Request, val receiver: CompilerReceiver?, val indexedAt: Long = Time.getTicksMsec())
+    private data class Result(
+        val request: Request,
+        val receiver: CompilerReceiver?,
+        val sealedAnswer: String? = null,
+        val indexedAt: Long = Time.getTicksMsec(),
+    )
     private data class HoverTooltip(
         val editor: CodeEdit, val panel: PanelContainer, val label: Label, val lookup: CompilerLookup, val version: Long,
     )
@@ -141,11 +154,11 @@ internal object CompilerCompletion {
         val buffers = overlays(scripts, path, editor.instanceId, source.length) ?: return null
         val request = Request(path, source, editor.instanceId, scriptId, buffers, target.compilerLookup,
             if (target.compilerLookup == null) target.prefix else "", hover)
+        var reusable: Result? = null
         result?.takeIf { it.request.covers(request) && Time.getTicksMsec() - it.indexedAt < 5_000 }
             ?.let { cached ->
-                // A verified jump can only be replayed by the coordinator.
-                // Exact completions depend on the whole scope, including files that yielded no member.
-                // Only the delivery callback may use that answer without asking the host for a new scope.
+                // Verified answers can only replay inside the delivery callback.
+                // A sealed ordinary result can ask for another receipt without repeating compilation.
                 val receiver = cached.receiver
                 val replay = replaying == request
                 if ((receiver?.requiresVerification != true || replay) &&
@@ -158,6 +171,9 @@ internal object CompilerCompletion {
                         member.currentLocation()?.let { showHover(editor, request, it, member) }
                     }
                     return cached.receiver
+                }
+                if (!cachedOnly && !replay && request.isOrdinaryCompletion && cached.sealedAnswer != null) {
+                    reusable = cached
                 }
                 result = null
             }
@@ -185,7 +201,7 @@ internal object CompilerCompletion {
             if (clicked || (navigation == null && (!hover || pending == null) &&
                     (request.lookup != null || (active.lookup == null && pending?.lookup == null)))) pending = request
         } else {
-            start(command, request)
+            start(command, request, reusable)
             if (running == null && navigation == request) navigation = null
         }
         return null
@@ -238,12 +254,12 @@ internal object CompilerCompletion {
         return values
     }
 
-    private fun start(command: String, request: Request) {
+    private fun start(command: String, request: Request, cached: Result? = null,
+                      startedAt: Long = Time.getTicksMsec()) {
         if (!FileAccess.fileExists(command)) {
             result = Result(request, null)
             return
         }
-        val startedAt = Time.getTicksMsec()
         val directory = ProjectSettings.globalizePath("user://.kotlin-completion-${OS.getProcessId()}-$startedAt-${sequence++}")
         if (DirAccess.makeDirAbsolute(directory) != GodotError.OK) return
         val source = "$directory/buffer.kt"
@@ -253,6 +269,16 @@ internal object CompilerCompletion {
             !writeTextFile(source, request.source) ||
             request.overlays.withIndex().any { (index, overlay) -> !writeTextFile("$directory/overlay-$index.kt", overlay.source) }) {
             cleanup(directory, request.overlays.size)
+            return
+        }
+        val cachedReceiver = cached?.receiver
+        val cachedAnswer = cached?.sealedAnswer
+        if (cachedReceiver != null && cachedAnswer != null) {
+            val job = Job(request, directory, 0L, startedAt)
+            if (writeTextFile("$directory/answer", cachedAnswer) &&
+                beginVerification(command, job, cachedReceiver, cached, refreshOnFailure = true)) return
+            cleanup(directory, request.overlays.size)
+            start(command, request, startedAt = startedAt)
             return
         }
         val paths = buildList {
@@ -407,7 +433,8 @@ internal object CompilerCompletion {
     private fun scriptPath(scriptId: Long): String =
         EngineCall.string(scriptId, "Resource", "get_path", 201670096L, 0)
 
-    private fun beginVerification(command: String, job: Job, receiver: CompilerReceiver): Boolean {
+    private fun beginVerification(command: String, job: Job, receiver: CompilerReceiver,
+                                  cache: Result? = null, refreshOnFailure: Boolean = false): Boolean {
         val answer = "${job.directory}/answer"
         val digest = FileAccess.getSha256(answer)
         if (digest.length != 64) return false
@@ -416,7 +443,7 @@ internal object CompilerCompletion {
             "${job.directory}/verified", digest,
         ))
         if (pid <= 0) return false
-        running = job.copy(pid = pid, verification = Verification(receiver, digest))
+        running = job.copy(pid = pid, verification = Verification(receiver, digest, cache, refreshOnFailure))
         return true
     }
 
@@ -446,17 +473,19 @@ internal object CompilerCompletion {
         if (runningProcess && withinDeadline) return
         // Completion must be observed within the monotonic deadline. A host may exit after the budget
         // while the editor is busy, so process completion alone cannot make its answer timely.
+        val verification = job.verification
         val receiver = if (active && !runningProcess && withinDeadline && FileAccess.fileExists(answer)) {
-            val verification = job.verification
             if (verification != null) {
                 val receipt = "${job.directory}/verified"
                 verification.receiver.takeIf {
                     FileAccess.fileExists(receipt) && FileAccess.getFileAsString(receipt) == verification.digest
                 }
             } else {
-                val parsed = parseAnswer(FileAccess.getFileAsString(answer), job.request)
+                val text = FileAccess.getFileAsString(answer)
+                val parsed = parseAnswer(text, job.request)
                 if (parsed?.requiresVerification == true) {
-                    if (pending == null && beginVerification(command, job, parsed)) return
+                    val reusable = if (job.request.isOrdinaryCompletion) Result(job.request, parsed, text) else null
+                    if (pending == null && beginVerification(command, job, parsed, reusable)) return
                     null
                 } else parsed
             }
@@ -481,7 +510,22 @@ internal object CompilerCompletion {
         if (editor.instanceId != job.request.editorId || scriptId != job.request.scriptId ||
             scriptPath(scriptId) != job.request.path ||
             overlays(scripts, job.request.path, editor.instanceId, job.request.source.length) != job.request.overlays) return
-        result = Result(job.request, receiver)
+        if (receiver == null && verification?.refreshOnFailure == true) {
+            result = null
+            val target = completionTarget(editor.getTextForCodeCompletion())
+            if (withinDeadline && target?.compilerSource == job.request.source && target?.prefix == job.request.prefix) {
+                // Reuse the current request deadline and retry only once, after a cached receipt fails.
+                start(command, job.request, startedAt = job.startedAt)
+            }
+            return
+        }
+        val verifiedCache = verification?.cache?.takeIf { receiver != null }
+        result = when {
+            verifiedCache == null -> Result(job.request, receiver)
+            verification?.refreshOnFailure == true -> verifiedCache
+            // Start the lease on first delivery and keep it unchanged across warm receipts.
+            else -> verifiedCache.copy(indexedAt = Time.getTicksMsec())
+        }
         if (receiver == null) return
         val lookup = job.request.lookup
         if (lookup != null) {
@@ -580,7 +624,7 @@ internal object CompilerCompletion {
             it.startsWith("ATTACHMENTS\t") || it.startsWith("ROOTS\t")
         }
         val exactCompletion = request.isExactCompletion
-        if (modelProofs.isNotEmpty() && ((request.lookup == null && !exactCompletion) ||
+        if (modelProofs.isNotEmpty() && ((request.lookup == null && modelProofs.none { it.startsWith("ROOTS\t") }) ||
                 modelProofs.map { it.substringBefore('\t') }.distinct().size != modelProofs.size ||
                 !modelProofs.all { it.matches(Regex("(ATTACHMENTS|ROOTS)\t[0-9a-f]{64}")) })) return null
         val (guards, body) = withoutModelProofs.partition { it.startsWith("GUARD\t") }

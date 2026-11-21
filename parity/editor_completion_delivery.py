@@ -30,7 +30,8 @@ if sys.argv[1] == "--verify-inputs":
         receipts.write(("accepted" if Path(sys.argv[5]).is_file() else "refused") + "\n")
 else:
     source, response = map(Path, sys.argv[1:3])
-    first = "--prefix=shared" in sys.argv and not gate.exists()
+    tracked = "--prefix=shared" in sys.argv
+    first = tracked and not gate.exists()
 
     def hold(answer):
         rows = answer.splitlines()
@@ -44,17 +45,20 @@ else:
         while source.is_file() and not release.exists() and time.monotonic() < deadline:
             time.sleep(0.02)
 
-    if first and phase == "before-publication":
+    if tracked:
         infer = main.__globals__["infer"]
 
-        def hold_inference(*args, **kwargs):
+        def observe_inference(*args, **kwargs):
+            with gate.with_suffix(".compiles").open("a", encoding="utf-8") as compiles:
+                compiles.write("compile\n")
             answer = infer(*args, **kwargs)
-            hold(answer)
+            if first and phase == "before-publication":
+                hold(answer)
             return answer
 
-        main.__globals__["infer"] = hold_inference
+        main.__globals__["infer"] = observe_inference
     main()
-    if first and phase == "after-publication" and response.is_file():
+    if first and phase != "before-publication" and response.is_file():
         hold(response.read_text(encoding="utf-8"))
 """
 
@@ -63,10 +67,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--log-dir", type=Path, default=probe.ROOT / "logs/development")
     parser.add_argument("--host", type=Path, default=probe.ROOT / "binding/compiler-tools/editor-completion/host.py")
-    parser.add_argument("--phase", choices=("before-publication", "after-publication"),
+    parser.add_argument("--phase", choices=("before-publication", "after-publication", "warm-cache"),
                         default="before-publication")
     parser.add_argument("--mode", choices=("exact", "receiver"), default="exact")
     args = parser.parse_args()
+    if args.phase == "warm-cache" and args.mode != "receiver":
+        parser.error("warm-cache requires the ordinary receiver fixture")
     args.log_dir.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="godot-kotlin-completion-delivery-") as directory:
         scratch = Path(directory).resolve()
@@ -108,6 +114,8 @@ def main():
         ready = json.loads(gate.read_text()) if gate.exists() else {}
         receipts = gate.with_suffix(".receipts")
         verification = receipts.read_text().splitlines() if receipts.exists() else []
+        compiles = gate.with_suffix(".compiles")
+        compiler_jobs = len(compiles.read_text().splitlines()) if compiles.exists() else 0
         restored = dependency.read_text() == original_types and hashlib.sha256(declared.read_bytes()).hexdigest() == declared_digest
     log = args.log_dir / "editor-completion-delivery.log"
     log.write_text(output + f"\n[exit {result.returncode}]\n")
@@ -116,20 +124,22 @@ def main():
                      for line in output.splitlines())
     passed = (result.returncode == 0 and ready.get("old_candidate") is True and restored and not unexpected
               and "KOTLIN_INDEXED_COMPLETION_DELIVERY_RESULT failures=0" in markers)
-    published = args.phase == "after-publication"
+    published = args.phase != "before-publication"
     passed = passed and ready.get("published") is published
     if published:
-        passed = passed and ready.get("sealed") is True and verification == ["refused", "accepted"]
+        wanted = (["accepted", "accepted", "refused", "accepted"] if args.phase == "warm-cache"
+                  else ["refused", "accepted"])
+        passed = passed and ready.get("sealed") is True and verification == wanted and compiler_jobs == 2
     report = {"passed": passed, "engine_exit": result.returncode, "phase": args.phase, "mode": args.mode,
               "old_candidate": ready.get("old_candidate"), "published": ready.get("published"),
-              "sealed": ready.get("sealed"), "verification": verification,
+              "sealed": ready.get("sealed"), "verification": verification, "compiler_jobs": compiler_jobs,
               "indexed_fixture_restored": restored, "witness": markers,
               "sha256": hashlib.sha256(log.read_bytes()).hexdigest()}
     (args.log_dir / "editor-completion-delivery.json").write_text(json.dumps(report, indent=2) + "\n")
     for marker in markers:
         print(marker)
     print(f"COMPLETION_DELIVERY mode={args.mode} phase={args.phase} published={ready.get('published')} "
-          f"sealed={ready.get('sealed')} receipts={verification} passed={passed}")
+          f"sealed={ready.get('sealed')} receipts={verification} compiles={compiler_jobs} passed={passed}")
     return not passed
 
 

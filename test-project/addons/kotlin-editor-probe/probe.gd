@@ -8298,6 +8298,9 @@ fun inspect(): String = shared
 		if receiver:
 			active = "package test.project\nimport sdk.editor.values.currentReceiver\nfun inspect() = currentReceiver().shared\n"
 			active_row = 2
+		var warm := OS.get_environment("GODOT_KOTLIN_COMPLETION_DELIVERY_PHASE") == "warm-cache"
+		var option_names := func():
+			return editor.get_code_completion_options().map(func(option): return option.get("insert_text", ""))
 		var indexed_path := "res://scripts/BareImportedValues.kt"
 		var dependency := "res://scripts/SourceTypes.kt"
 		var indexed := FileAccess.get_file_as_string(indexed_path)
@@ -8307,6 +8310,18 @@ fun inspect(): String = shared
 		editor.set_caret_column(editor.get_line(active_row).length())
 		editor.request_code_completion(true)
 		var ready := await _until_ms(func(): return FileAccess.file_exists(gate), 18000)
+		var warm_old := false
+		var within_lease := false
+		var lease_start := 0
+		if warm:
+			var release := FileAccess.open(gate + ".release", FileAccess.WRITE)
+			release.store_string("release")
+			release.close()
+			var first := await _until_ms(func(): return option_names.call() == ["sharedText"], 8000)
+			lease_start = Time.get_ticks_msec()
+			editor.cancel_code_completion()
+			editor.request_code_completion(true)
+			warm_old = first and await _until_ms(func(): return option_names.call() == ["sharedText"], 3500)
 		var revised := old_types.replace("PrimaryValue = String", "PrimaryValue = Int")
 		revised = revised.replace("SecondaryValue = Int", "SecondaryValue = String")
 		if receiver:
@@ -8316,25 +8331,34 @@ fun inspect(): String = shared
 		if changed != null:
 			changed.store_string(revised)
 			changed.close()
-		var release := FileAccess.open(gate + ".release", FileAccess.WRITE)
-		release.store_string("release")
-		release.close()
-		var retired := await _until_ms(func(): return not _kotlin_completion_has_job(), 8000)
-		await _frames(3)
-		var stale_options := editor.get_code_completion_options().map(
-			func(option): return option.get("insert_text", ""))
-		var stale := not stale_options.is_empty()
-		if receiver:
-			# Ordinary completions can reuse a result for five seconds. Re-query the same
-			# buffer after that existing lease, without forcing an unrelated edit.
-			var refresh_at := Time.get_ticks_msec() + 5100
-			await _until_ms(func(): return Time.get_ticks_msec() >= refresh_at, 5500)
+		var retired := false
+		var stale_options: Array = []
+		if warm:
+			within_lease = Time.get_ticks_msec() - lease_start < 4000
+		else:
+			var release := FileAccess.open(gate + ".release", FileAccess.WRITE)
+			release.store_string("release")
+			release.close()
+			retired = await _until_ms(func(): return not _kotlin_completion_has_job(), 8000)
+			await _frames(3)
+			stale_options = option_names.call()
+			if receiver:
+				# Ordinary completions can reuse a result for five seconds. Re-query after its lease.
+				var refresh_at := Time.get_ticks_msec() + 5100
+				await _until_ms(func(): return Time.get_ticks_msec() >= refresh_at, 5500)
 		editor.cancel_code_completion()
 		editor.request_code_completion(true)
 		var fresh := await _until_ms(func():
-			var options := editor.get_code_completion_options()
-			return options.size() == 1 and options[0].get("insert_text", "") == "sharedNumber"
+			var options: Array = option_names.call()
+			if warm and options.has("sharedText") and not stale_options.has("sharedText"):
+				stale_options.append("sharedText")
+			return options == ["sharedNumber"]
 		, 18000)
+		if warm:
+			retired = await _until_ms(func(): return not _kotlin_completion_has_job(), 2000)
+			_check(warm_old and within_lease, "unchanged ordinary result was not observed within the original cache lease")
+			print("KOTLIN_INDEXED_COMPLETION_DELIVERY_CACHE stable_requery=", warm_old, " within_lease=", within_lease)
+		var stale := not stale_options.is_empty()
 		var active_same := editor.text == active and editor.get_caret_line() == active_row \
 			and editor.get_caret_column() == editor.get_line(active_row).length() and FileAccess.get_file_as_string(path) == disk
 		var indexed_same := FileAccess.get_file_as_string(indexed_path) == indexed
@@ -8342,7 +8366,7 @@ fun inspect(): String = shared
 		restore.store_string(old_types)
 		restore.close()
 		_check(ready and retired and not stale and fresh and active_same and indexed_same,
-			"a stale exact completion was delivered or the refreshed completion was lost")
+			"a stale completion was delivered or the refreshed completion was lost")
 		print("KOTLIN_INDEXED_COMPLETION_DELIVERY held=", ready, " retired=", retired, " stale_offered=", stale,
 			" stale_options=", stale_options, " fresh=", fresh,
 			" active_buffer_unchanged=", active_same, " candidate_file_unchanged=", indexed_same)
