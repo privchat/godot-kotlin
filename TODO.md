@@ -57,6 +57,10 @@
 - [x] **P0-04／07 Short 和 UShort 行字典键**。精确值、原子拒绝、持久化、Inspector 和 C# 对照。[验收](logs/development/beta3-p0-terminal-guards-nullable-debug-int16-peer/README.md)
 - [x] **P0-05／07 自定义联机准入回调**。SceneMultiplayer 状态和脱离清理与官方 C# 一致。[验收](logs/development/beta3-p0-terminal-guards-nullable-debug-int16-peer/README.md)
 
+- [x] **P0-01／02 Kotlin 导航交付前核对源码清单**。实际 CodeEdit 在新增更具体重载后拒绝旧答案并保留缓冲区。[验收](logs/development/beta3-p0-source-census-named-step-material/README.md)
+- [x] **P0-03 重排命名实参的内联单步**。实际远程单步、局部值、遮蔽控制和副作用顺序通过。[验收](logs/development/beta3-p0-source-census-named-step-material/README.md)
+- [x] **P0-05／07 Material 着色器查询**。两个实际引擎入口、预期警告和属性生命周期与官方 C# 一致。[验收](logs/development/beta3-p0-source-census-named-step-material/README.md)
+
 以下各节保留未完成或待复验的范围，能力总表见 [已具备能力](docs/COMPLETED_CAPABILITIES.md)。
 
 ## P0 执行队列
