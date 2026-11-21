@@ -54,6 +54,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_binary_alias_refusal")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbareexpressioncompletion":
 		call_deferred("_kotlin_bare_expression_completion")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kindexedcompletiondelivery":
+		call_deferred("_kotlin_indexed_completion_delivery")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kindexedcompletionrefresh":
 		call_deferred("_kotlin_indexed_completion_refresh")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kindexedcompletionscope":
@@ -8199,6 +8201,74 @@ fun inspect(): String = shared
 		_check(scripts.close_file(active_path) == OK, "failed to close indexed completion refresh tab")
 		await _frames(3)
 	print("KOTLIN_INDEXED_COMPLETION_REFRESH_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+func _kotlin_indexed_completion_delivery() -> void:
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var scripts := get_editor_interface().get_script_editor()
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	get_editor_interface().edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "completion delivery requires headless CodeEdit")
+	if editor != null:
+		var original := editor.text
+		var gate := OS.get_environment("GODOT_KOTLIN_COMPLETION_DELIVERY_GATE")
+		var active := """package test.project
+import sdk.editor.values.importedChoice as sharedText
+import sdk.editor.values.wrongValue as sharedNumber
+fun inspect(): String = shared
+"""
+		var indexed_path := "res://scripts/BareImportedValues.kt"
+		var dependency := "res://scripts/SourceTypes.kt"
+		var indexed := FileAccess.get_file_as_string(indexed_path)
+		var old_types := FileAccess.get_file_as_string(dependency)
+		editor.text = active
+		editor.set_caret_line(3)
+		editor.set_caret_column(editor.get_line(3).length())
+		editor.request_code_completion(true)
+		var ready := await _until_ms(func(): return FileAccess.file_exists(gate), 18000)
+		var revised := old_types.replace("PrimaryValue = String", "PrimaryValue = Int")
+		revised = revised.replace("SecondaryValue = Int", "SecondaryValue = String")
+		var changed := FileAccess.open(dependency, FileAccess.WRITE)
+		_check(ready and changed != null and revised != old_types, "old completion or saved dependency was unavailable")
+		if changed != null:
+			changed.store_string(revised)
+			changed.close()
+		var release := FileAccess.open(gate + ".release", FileAccess.WRITE)
+		release.store_string("release")
+		release.close()
+		var retired := await _until_ms(func(): return not _kotlin_completion_has_job(), 8000)
+		await _frames(3)
+		var stale_options := editor.get_code_completion_options().map(
+			func(option): return option.get("insert_text", ""))
+		var stale := not stale_options.is_empty()
+		editor.cancel_code_completion()
+		editor.request_code_completion(true)
+		var fresh := await _until_ms(func():
+			var options := editor.get_code_completion_options()
+			return options.size() == 1 and options[0].get("insert_text", "") == "sharedNumber"
+		, 18000)
+		var active_same := editor.text == active and editor.get_caret_line() == 3 \
+			and editor.get_caret_column() == editor.get_line(3).length() and FileAccess.get_file_as_string(path) == disk
+		var indexed_same := FileAccess.get_file_as_string(indexed_path) == indexed
+		var restore := FileAccess.open(dependency, FileAccess.WRITE)
+		restore.store_string(old_types)
+		restore.close()
+		_check(ready and retired and not stale and fresh and active_same and indexed_same,
+			"a stale exact completion was delivered or the refreshed completion was lost")
+		print("KOTLIN_INDEXED_COMPLETION_DELIVERY held=", ready, " retired=", retired, " stale_offered=", stale,
+			" stale_options=", stale_options, " fresh=", fresh,
+			" active_buffer_unchanged=", active_same, " candidate_file_unchanged=", indexed_same)
+		editor.cancel_code_completion()
+		editor.text = original
+		editor.tag_saved_version()
+		_check(scripts.close_file(path) == OK, "could not close completion delivery tab")
+		await _frames(3)
+	print("KOTLIN_INDEXED_COMPLETION_DELIVERY_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 func _kotlin_completion_has_job() -> bool:

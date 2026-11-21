@@ -2569,6 +2569,15 @@ def indexed_answer(result, indexed, lookup):
     return "\n".join([*rows, *metadata])
 
 
+def source_scope_matches(project, roots, env, source, expected):
+    if expected is None or gradle_root_model(project) != roots:
+        return False
+    index_roots = [(root, "res://") for root in source_roots(
+        project, env.get("GODOT_KOTLIN_COMPLETION_SOURCE_ROOTS", ""), roots)]
+    index_roots += authorized_external_roots(project, env, root_model=roots)
+    return expected == verified_source_census(project, index_roots, roots, source)
+
+
 def verify_input_snapshots(answer, project, expected, env, source):
     roots = gradle_root_model(project)
     model = gradle_attachment_manifest(compiler_build_directory(env), project, roots)
@@ -2637,12 +2646,7 @@ def verify_input_snapshots(answer, project, expected, env, source):
                 return False
     # The selected snapshots can all be unchanged while a new or formerly omitted file
     # changes which overload wins. Check the authorized Kotlin inventory before delivery.
-    if scope_expected is None or gradle_root_model(project) != roots:
-        return False
-    index_roots = [(root, "res://") for root in source_roots(
-        project, env.get("GODOT_KOTLIN_COMPLETION_SOURCE_ROOTS", ""), roots)]
-    index_roots += authorized_external_roots(project, env, root_model=roots)
-    return scope_expected == verified_source_census(project, index_roots, roots, source)
+    return source_scope_matches(project, roots, env, source, scope_expected)
 
 
 def verify_navigation():
@@ -2700,7 +2704,12 @@ def main():
                 roots = gradle_root_model(project) if project is not None else GradleRoots([], True)
                 root_model_complete = project is None or gradle_root_model_complete(project, env, roots)
                 coverage = []
-                scope_proof = [] if lookup and project is not None else None
+                exact_completion = False
+                if not lookup and project is not None:
+                    request_source = source.read_bytes()
+                    exact_completion = any(marker.encode("ascii") in request_source for marker in (
+                        CALLABLE_REFERENCE_MARKER, BARE_EXPRESSION_MARKER))
+                scope_proof = [] if project is not None and (lookup or exact_completion) else None
                 try:
                     external = authorized_external_roots(project, env, root_model=roots)
                     if project is not None:
@@ -2719,6 +2728,11 @@ def main():
                     model = gradle_attachment_manifest(compiler_build_directory(env), project, roots)
                     result = infer([*sources, *indexed], scratch / "probe", env, len(sources),
                                    complete and root_model_complete, attachment_drops, model, prefix)
+                    if exact_completion and "\n" in result and (
+                            not scope_proof or not source_scope_matches(project, roots, env, source, scope_proof[0])):
+                        # A declaration's own file can stay unchanged while a separate type
+                        # dependency makes a checked candidate incompatible.
+                        result = ""
                     if result:
                         result = indexed_answer(result, indexed, bool(lookup))
                         if result and lookup and project is not None:
