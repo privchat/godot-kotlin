@@ -9859,6 +9859,22 @@ def verify_editor_source_workflow():
     print("editor-constructor-reference: passed")
 
 
+AUDIO_PLAYLIST_METADATA_PROBE_RESULT = (
+    "AUDIO_PLAYLIST_METADATA mounted=true retained=true combined=6.5 detached=2.5 emptied=0.0 "
+    "derived=true zero_beats=true zero_bpm=true detached_trace=true slots_cleared=true released=true"
+)
+
+
+def verify_audio_playlist_metadata():
+    name = "audio-playlist-metadata"
+    output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
+                      "--script", str(ROOT / "parity/audio-playlist-metadata/probe.gd")], name, timeout=45)
+    if ("AUDIO_PLAYLIST_METADATA_RESULT failures=0" not in output or AUDIO_PLAYLIST_METADATA_PROBE_RESULT not in output
+            or engine_diagnostic_lines(output) or re.search(r"Leaked instance|leaked at exit", output)):
+        raise RuntimeError(f"Audio playlist metadata failed; see logs/development/{name}.log")
+    print("Audio playlist metadata: beat-derived duration, fallback, detachment and release passed")
+
+
 FONT_METRICS_TEXT_SERVER_PROBE_RESULT = (
     "FONT_METRICS_TEXT_SERVER mounted=true registered=true handles=true metrics=true typed=true detached=true "
     "generic_unchanged=true refused=true removed=true cleared=true closed=true reopened=true cleaned_handles=true "
@@ -12213,6 +12229,7 @@ def main():
         verify_gltf_node_export()
         verify_gltf_image_decoder()
         verify_astar3d()
+        verify_audio_playlist_metadata()
         verify_font_metrics_text_server()
         verify_locale_text_server()
         verify_camera_feed()

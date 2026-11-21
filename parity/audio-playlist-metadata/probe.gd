@@ -1,0 +1,61 @@
+extends SceneTree
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+func _run() -> void:
+	var script := load("res://scripts/kotlin_audio_playlist_metadata.kt") as Script
+	var metered := script.new() as AudioStream
+	var fallback := script.new() as AudioStream
+	if metered == null or fallback == null:
+		print("AUDIO_PLAYLIST_METADATA_RESULT failures=1")
+		quit(1)
+		return
+	var mounted: bool = metered.call("kotlin_state") == "script=KotlinAudioPlaylistMetadata" \
+		and fallback.call("kotlin_state") == "script=KotlinAudioPlaylistMetadata"
+	var playlist := AudioStreamPlaylist.new()
+	playlist.stream_count = 2
+	playlist.set_list_stream(0, metered)
+	playlist.set_list_stream(1, fallback)
+	var retained := playlist.get_list_stream(0) == metered and playlist.get_list_stream(1) == fallback
+
+	# Query the actual playlist Resource directly. Do not create or start a playback.
+	metered.call("kotlin_configure_metadata", 120.0, 8, 99.0)
+	fallback.call("kotlin_configure_metadata", 120.0, 0, 2.5)
+	var combined := playlist.get_length()
+	var derived: bool = combined == 6.5 and metered.call("kotlin_metadata_trace") == "bpm,beats"
+	var zero_beats: bool = fallback.call("kotlin_metadata_trace") == "bpm,beats,length"
+
+	playlist.set_list_stream(0, null)
+	var detached := playlist.get_length()
+	var detached_trace: bool = metered.call("kotlin_metadata_trace") == "bpm,beats" \
+		and fallback.call("kotlin_metadata_trace") == "bpm,beats,length,bpm,beats,length"
+	fallback.call("kotlin_configure_metadata", 0.0, 8, 2.5)
+	var zero_bpm: bool = playlist.get_length() == 2.5 and fallback.call("kotlin_metadata_trace") == "bpm,beats,length"
+	playlist.set_list_stream(1, null)
+	var emptied := playlist.get_length()
+	var slots_cleared: bool = playlist.get_list_stream(0) == null and playlist.get_list_stream(1) == null \
+		and fallback.call("kotlin_metadata_trace") == "bpm,beats,length"
+
+	var metered_ref: WeakRef = weakref(metered)
+	var fallback_ref: WeakRef = weakref(fallback)
+	metered = null
+	fallback = null
+	if ResourceLoader.exists("res://scripts/BuildProfileLifetime.cs"):
+		var lifetime := Node.new()
+		lifetime.set_script(load("res://scripts/BuildProfileLifetime.cs"))
+		for _i in range(3):
+			lifetime.call("CollectWrappers")
+			await process_frame
+		lifetime.free()
+	await process_frame
+	var released := metered_ref.get_ref() == null and fallback_ref.get_ref() == null
+
+	print("AUDIO_PLAYLIST_METADATA mounted=", mounted, " retained=", retained,
+		" combined=%.1f detached=%.1f emptied=%.1f" % [combined, detached, emptied],
+		" derived=", derived, " zero_beats=", zero_beats, " zero_bpm=", zero_bpm, " detached_trace=", detached_trace,
+		" slots_cleared=", slots_cleared, " released=", released)
+	var passed: bool = mounted and retained and derived and zero_beats and zero_bpm and detached == 2.5 \
+		and emptied == 0.0 and detached_trace and slots_cleared and released
+	print("AUDIO_PLAYLIST_METADATA_RESULT failures=", 0 if passed else 1)
+	quit(0 if passed else 1)
