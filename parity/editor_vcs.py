@@ -1557,6 +1557,8 @@ def verify_submodule_checkout(engine, scratch, extension_dir, *, cases=None):
     git(source, *author, "commit", "-qm", "Tip differs from indexed revision")
     remote = scratch / "submodule checkout 源.git"
     git(source, "clone", "--bare", "-q", str(source), str(remote))
+    wrong_remote = scratch / "submodule checkout other.git"
+    git(source, "clone", "--bare", "-q", str(source), str(wrong_remote))
     results = {}
     if cases is None:
         cases = ("approved-empty", "approved-missing", "approved-absolute", "approved-relative",
@@ -1612,14 +1614,13 @@ def verify_submodule_checkout(engine, scratch, extension_dir, *, cases=None):
             prefix.mkdir(parents=True)
             git(prefix, "init", "--bare", "-q")
             protected = {file: file.read_bytes() for file in prefix.rglob("*") if file.is_file()}
-        expected = case in ("approved-empty", "approved-missing", "approved-absolute", "approved-relative",
-                 "relative-noncanonical", "relative-wrong-grant", "nested-admin")
+        expected = case in ("approved-empty", "approved-missing", "approved-absolute", "approved-relative", "nested-admin")
         (project / "submodule-checkout.json").write_text(json.dumps({"path": path, "expected": expected}, ensure_ascii=False))
         (project / "addons/probe/probe.gd").write_text(SUBMODULE_CHECKOUT_PROBE)
         watched = (project / ".git/index", project / ".git/config", project / ".git/HEAD", modules)
         snapshot = {item: item.read_bytes() for item in watched}
         options = {"GODOT_KOTLIN_VCS_SWITCH_WORKTREE_ROOT": str(project.resolve())} if case != "no-worktree-grant" else {}
-        grant = None if case == "no-file-grant" else source if case == "relative-wrong-grant" else remote
+        grant = None if case == "no-file-grant" else wrong_remote if case == "relative-wrong-grant" else remote
         result = run(engine, project, "--editor", write=True, remote_root=grant, launch_options=options)
         output = result["output"]
         assert f"VCS_SUBMODULE_CHECKOUT refused=true checkout={str(expected).lower()} repeated=false" in output, (case, output)
