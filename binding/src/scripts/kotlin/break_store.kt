@@ -3574,6 +3574,68 @@ class BreakStore : GodotScript() {
         )
         return "$result:$count:$continuationTrace"
     }
+
+    private fun continuationWhenScalar(value: Long): Long = value
+
+    fun kotlin_when_inline_subject(value: Long): String {
+        continuationTrace = ""
+        var count = 1L
+        val result = when (run { continuationTrace += "s"; count += 2L; value }) {
+            0L -> run {
+                continuationTrace += "z"
+                count += 4L
+                listOf(
+                    continuationWhenScalar(count),
+                ).sum()
+            }
+            else -> run {
+                continuationTrace += "e"
+                count += 8L
+                listOf(
+                    continuationWhenScalar(count),
+                ).sum()
+            }
+        }
+        return "$result:$count:$continuationTrace"
+    }
+
+    fun kotlin_when_inline_bound_subject(value: Long): String {
+        continuationTrace = ""
+        val outside = 5L
+        val result = when (val chosen = run { continuationTrace += "s"; value }) {
+            0L -> run {
+                continuationTrace += "a"
+                listOf(
+                    continuationWhenScalar(outside + chosen),
+                ).sum()
+            }
+            else -> run {
+                continuationTrace += "b"
+                listOf(
+                    continuationWhenScalar(outside + chosen),
+                ).sum()
+            }
+        }
+        return "$result:$outside:$continuationTrace"
+    }
+
+    fun kotlin_when_inline_shadowed_subject(): String {
+        continuationTrace = ""
+        var count = 72L
+        val result = when (val count = run { continuationTrace += "s"; 0L }) {
+            0L -> run {
+                continuationTrace += "x"
+                listOf(
+                    continuationWhenScalar(count),
+                ).sum()
+            }
+            else -> 1L
+        }
+        val returnedCount = listOf(
+            continuationWhenScalar(count),
+        ).sum()
+        return "$result:$returnedCount:$continuationTrace"
+    }
 }
 
 private class ContinuationMembership(private val limit: Int, private val effect: () -> Unit) {

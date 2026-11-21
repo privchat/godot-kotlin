@@ -407,6 +407,35 @@ def reordered_inline_scope(source):
     return fixture, expected
 
 
+def when_inline_scope(source):
+    temporary = "kotlin_when_inline_subject"
+    authored = "kotlin_when_inline_bound_subject"
+    shadowed = "kotlin_when_inline_shadowed_subject"
+
+    def operands(function):
+        return [i for i, line in method_lines(source, function) if "continuationWhenScalar(" in line]
+
+    zero, other = operands(temporary)
+    bound_zero, bound_other = operands(authored)
+    shadow, outside = operands(shadowed)
+    fixture = {
+        "anchors": [zero, other, bound_zero, bound_other, shadow, outside],
+        "calls": [[temporary, 0], [temporary, 1], [authored, 0], [authored, 4], [shadowed]],
+        "results": ["7:7:sz", "11:11:se", "5:5:sa", "9:5:sb", "0:72:sx"],
+    }
+    snapshots = [
+        (temporary, zero, "sz", 7, None),
+        (temporary, other, "se", 11, None),
+        (authored, bound_zero, "sa", None, 0),
+        (authored, bound_other, "sb", None, 4),
+        (shadowed, shadow, "sx", 0, None),
+        (shadowed, outside, "sx", 72, None),
+    ]
+    expected = [([STORE, line, function], {"continuationTrace": trace, "count": count, "chosen": chosen})
+                for function, line, trace, count, chosen in snapshots]
+    return fixture, expected
+
+
 CASES = {
     "authored-conditions": authored_conditions,
     "custom-range": custom_range,
@@ -423,6 +452,7 @@ CASES = {
     "commented-inline-entry": commented_inline_entries,
     "nullable-inline-scope": nullable_inline_scope,
     "reordered-inline-scope": reordered_inline_scope,
+    "when-inline-scope": when_inline_scope,
 }
 
 

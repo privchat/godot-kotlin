@@ -1557,9 +1557,15 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         @Override public IrExpression visitBlock(IrBlock expression) {
             var enclosingScalars = liveScalars;
             var origin = expression.getOrigin();
+            var subject = scope == null ? null : whenSubject(expression);
             try {
                 if (scope != null && sourceBlock(expression)) {
                     transformScopedStatements(expression.getStatements(), false);
+                } else if (subject != null) {
+                    // The initializer sees the caller scope. Only the authored subject
+                    // binds a name across the conditions and bodies.
+                    if (isArgumentTemporary(subject)) super.visitBlock(expression);
+                    else transformScopedStatements(expression.getStatements(), true);
                 } else {
                     if (!transparentDoWhile(expression) && !transparentNullChoice(expression) &&
                         !transparentArgumentOrder(expression)) {
@@ -1581,6 +1587,18 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 instrumentSplitPropertyUpdate(expression);
             }
             return expression;
+        }
+
+        private static IrVariable whenSubject(IrBlock block) {
+            if (block.getOrigin() != IrStatementOrigin.Companion.getWHEN()) return null;
+            var statements = block.getStatements();
+            if (statements.size() != 2 || !(statements.get(0) instanceof IrVariable subject) ||
+                subject.isVar() || subject.getInitializer() == null ||
+                !(statements.get(1) instanceof IrWhen choice) || choice.getOrigin() != block.getOrigin())
+                return null;
+            if (isArgumentTemporary(subject)) return subject;
+            return subject.getOrigin() == IrDeclarationOrigin.Companion.getDEFINED() &&
+                !subject.getName().isSpecial() ? subject : null;
         }
 
         private static boolean transparentArgumentOrder(IrBlock block) {
