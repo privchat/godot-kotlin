@@ -12468,6 +12468,10 @@ def main():
                 editor_suite, "parity/editor_hover_invalidation.py", "editor-hover-invalidation", 120,
                 "--log-dir", str(LOGS / "hover-invalidation"),
             )
+            hover_repath = suites.submit(
+                editor_suite, "parity/editor_hover_invalidation.py", "editor-hover-repath", 120,
+                "--mode", "repath", "--log-dir", str(LOGS / "hover-repath"),
+            )
             visibility = suites.submit(editor_suite, "parity/editor_module_visibility.py", "editor-module-visibility-run", 420)
             constructors = suites.submit(editor_suite, "parity/editor_secondary_constructors.py",
                                            "editor-secondary-constructors-run", 360)
@@ -12485,6 +12489,7 @@ def main():
             for delivery in completion_delivery:
                 print(delivery.result().rstrip().splitlines()[-1])
             print(hover_invalidation.result().rstrip().splitlines()[-1])
+            print(hover_repath.result().rstrip().splitlines()[-1])
             print(visibility.result().rstrip().splitlines()[-1])
             print(constructors.result().rstrip().splitlines()[-1])
         # P1-12: the add → rename → delete regression, last because it rebuilds three times and restores the set.

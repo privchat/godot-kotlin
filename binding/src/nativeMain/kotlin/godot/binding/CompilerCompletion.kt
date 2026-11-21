@@ -120,7 +120,8 @@ internal object CompilerCompletion {
         val indexedAt: Long = Time.getTicksMsec(),
     )
     private data class HoverTooltip(
-        val editor: CodeEdit, val panel: PanelContainer, val label: Label, val lookup: CompilerLookup, val version: Long,
+        val editor: CodeEdit, val panel: PanelContainer, val label: Label, val lookup: CompilerLookup,
+        val version: Long, val scriptId: Long, val path: String,
     )
     private data class HoverBinding(
         val editor: CodeEdit, val connection: Long, val filesystemConnection: Long, val wasEnabled: Boolean,
@@ -308,7 +309,15 @@ internal object CompilerCompletion {
         val scripts = EditorInterface.getScriptEditor()
         val editor = scripts?.getCurrentEditor()?.getBaseEditor()?.asCodeEditOrNull()
         val id = editor?.instanceId ?: 0L
-        if (id == connectedEditor) return
+        if (id == connectedEditor) {
+            hoverTooltip?.let { tooltip ->
+                val scriptId = scripts?.let(::currentScriptId)
+                if (scriptId == null || scriptId != tooltip.scriptId || scriptPath(scriptId) != tooltip.path) {
+                    invalidateHover()
+                }
+            }
+            return
+        }
         if (lookupConnection >= 0) CallableBridge.disconnect(lookupConnection)
         disconnectHover()
         connectedEditor = id
@@ -341,9 +350,7 @@ internal object CompilerCompletion {
                 CallableBridge.connectEditorFilesystemChanged(filesystem.instanceId, id) {
                     if (MainThread.isCurrent() && connectedEditor == id) {
                         // A closed dependency can change a shown coordinate without editing this tab.
-                        hoverRevision++
-                        clearHover()
-                        if (result?.request?.hover == true) result = null
+                        invalidateHover()
                     }
                 }
             } ?: -1L
@@ -379,6 +386,12 @@ internal object CompilerCompletion {
     private fun clearHover() {
         hoverTooltip?.panel?.takeIf { it.isAlive }?.queueFree()
         hoverTooltip = null
+    }
+
+    private fun invalidateHover() {
+        hoverRevision++
+        clearHover()
+        if (result?.request?.hover == true) result = null
     }
 
     private fun disconnectHover() {
@@ -422,7 +435,7 @@ internal object CompilerCompletion {
         panel.addChild(label)
         editor.addChild(panel)
         panel.resetSize()
-        val tooltip = HoverTooltip(editor, panel, label, lookup, editor.getVersion())
+        val tooltip = HoverTooltip(editor, panel, label, lookup, editor.getVersion(), request.scriptId, request.path)
         hoverTooltip = tooltip
         positionHover(tooltip)
     }

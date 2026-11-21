@@ -8316,28 +8316,51 @@ func _kotlin_indexed_hover_invalidation() -> void:
 		var column := editor.get_line(2).find("hoverTarget") + 1
 		editor.symbol_hovered.emit("hoverTarget", 2, column)
 		var first := await _until_ms(func(): return tooltip_text.call().ends_with("HoverMembers.kt:2"), 18000)
-		var changed := FileAccess.open(dependency, FileAccess.WRITE)
-		_check(first and changed != null, "first hover or saved dependency was unavailable")
-		if changed != null:
-			changed.store_string(old_type.replace("FirstReceiver", "SecondReceiver"))
-			changed.close()
-		var before := int(events[0])
-		filesystem.scan()
-		var scanned := await _until_ms(func(): return events[0] > before and not filesystem.is_scanning(), 8000)
-		var cleared := await _until_ms(func(): return tooltip_text.call().is_empty(), 1200)
-		var stale := tooltip_text.call()
-		editor.symbol_hovered.emit("hoverTarget", 2, column)
-		var fresh := await _until_ms(func(): return tooltip_text.call().ends_with("HoverMembers.kt:3"), 18000)
-		var unchanged := editor.text == source and editor.get_caret_line() == 0 \
-			and FileAccess.get_file_as_string(path) == saved and FileAccess.get_file_as_string(declarations) == old_declarations
-		var restore := FileAccess.open(dependency, FileAccess.WRITE)
-		restore.store_string(old_type)
-		restore.close()
-		_check(first and scanned and cleared and fresh and unchanged,
-			"a project filesystem change left the stale hover visible or prevented the fresh coordinate")
-		print("KOTLIN_INDEXED_HOVER_INVALIDATION initial=", first, " filesystem_change=", scanned,
-			" cleared=", cleared, " stale_coordinate=", stale.get_slice("\n", 1),
-			" fresh=", fresh, " buffer_and_declarations_unchanged=", unchanged)
+		if OS.get_environment("GODOT_KOTLIN_HOVER_INVALIDATION_MODE") == "repath":
+			var resource := scripts.get_current_script()
+			var moved_path := "res://scripts/hover_moved.kt"
+			var before := int(events[0])
+			var version := editor.get_version()
+			resource.take_over_path(moved_path)
+			var same_widget := scripts.get_current_editor().get_base_editor() == editor \
+				and scripts.get_current_script() == resource and resource.resource_path == moved_path
+			var cleared := await _until_ms(func(): return tooltip_text.call().is_empty(), 1200)
+			var stale := tooltip_text.call()
+			var no_scan := int(events[0]) == before
+			resource.take_over_path(path)
+			_check(resource.resource_path == path, "hover fixture could not restore the script path")
+			editor.symbol_hovered.emit("hoverTarget", 2, column)
+			var fresh := await _until_ms(func(): return tooltip_text.call().ends_with("res://scripts/HoverMembers.kt:2"), 18000)
+			var unchanged := editor.text == source and editor.get_version() == version and editor.get_caret_line() == 0 \
+				and FileAccess.get_file_as_string(path) == saved and FileAccess.get_file_as_string(declarations) == old_declarations
+			_check(first and same_widget and no_scan and cleared and fresh and unchanged,
+				"a changed script path left an old hover visible or prevented the restored coordinate")
+			print("KOTLIN_INDEXED_HOVER_INVALIDATION mode=repath initial=", first, " same_widget=", same_widget,
+				" no_filesystem_change=", no_scan, " cleared=", cleared, " stale_coordinate=", stale.get_slice("\n", 1),
+				" fresh=", fresh, " buffer_version_and_declarations_unchanged=", unchanged)
+		else:
+			var changed := FileAccess.open(dependency, FileAccess.WRITE)
+			_check(first and changed != null, "first hover or saved dependency was unavailable")
+			if changed != null:
+				changed.store_string(old_type.replace("FirstReceiver", "SecondReceiver"))
+				changed.close()
+			var before := int(events[0])
+			filesystem.scan()
+			var scanned := await _until_ms(func(): return events[0] > before and not filesystem.is_scanning(), 8000)
+			var cleared := await _until_ms(func(): return tooltip_text.call().is_empty(), 1200)
+			var stale := tooltip_text.call()
+			editor.symbol_hovered.emit("hoverTarget", 2, column)
+			var fresh := await _until_ms(func(): return tooltip_text.call().ends_with("HoverMembers.kt:3"), 18000)
+			var unchanged := editor.text == source and editor.get_caret_line() == 0 \
+				and FileAccess.get_file_as_string(path) == saved and FileAccess.get_file_as_string(declarations) == old_declarations
+			var restore := FileAccess.open(dependency, FileAccess.WRITE)
+			restore.store_string(old_type)
+			restore.close()
+			_check(first and scanned and cleared and fresh and unchanged,
+				"a project filesystem change left the stale hover visible or prevented the fresh coordinate")
+			print("KOTLIN_INDEXED_HOVER_INVALIDATION initial=", first, " filesystem_change=", scanned,
+				" cleared=", cleared, " stale_coordinate=", stale.get_slice("\n", 1),
+				" fresh=", fresh, " buffer_and_declarations_unchanged=", unchanged)
 		editor.text = original
 		editor.tag_saved_version()
 		_check(scripts.close_file(path) == OK, "could not close indexed hover tab")
