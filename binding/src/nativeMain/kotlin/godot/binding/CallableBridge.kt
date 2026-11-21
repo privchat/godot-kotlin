@@ -203,6 +203,9 @@ internal object CallableBridge {
     fun connectEditorHover(editorId: Long, handler: (SignalArgs) -> Unit): Long =
         connectAt(editorId, "symbol_hovered", editorId, handler, legacy = false, editorOwned = true)
 
+    fun connectEditorFilesystemChanged(filesystemId: Long, editorId: Long, handler: () -> Unit): Long =
+        connectAt(filesystemId, "filesystem_changed", editorId, { handler() }, legacy = false, editorOwned = true)
+
     private fun connectAt(
         targetId: Long,
         signal: String,

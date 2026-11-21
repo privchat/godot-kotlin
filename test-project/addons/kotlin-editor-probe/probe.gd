@@ -56,6 +56,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_binary_alias_refusal")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbareexpressioncompletion":
 		call_deferred("_kotlin_bare_expression_completion")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kindexedhoverinvalidation":
+		call_deferred("_kotlin_indexed_hover_invalidation")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kindexedcompletiondelivery":
 		call_deferred("_kotlin_indexed_completion_delivery")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kindexedcompletionrefresh":
@@ -8272,6 +8274,69 @@ fun inspect(): String = shared
 		_check(scripts.close_file(active_path) == OK, "failed to close indexed completion refresh tab")
 		await _frames(3)
 	print("KOTLIN_INDEXED_COMPLETION_REFRESH_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+func _kotlin_indexed_hover_invalidation() -> void:
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var scripts := EditorInterface.get_script_editor()
+	var path := "res://scripts/debug_store.kt"
+	var saved := FileAccess.get_file_as_string(path)
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "hover invalidation needs headless CodeEdit")
+	if editor != null:
+		var original := editor.text
+		var source := "package test.project\nimport sdk.editor.hover.currentReceiver\nfun inspect() = currentReceiver().hoverTarget()\n"
+		var dependency := "res://scripts/HoverTypes.kt"
+		var old_type := FileAccess.get_file_as_string(dependency)
+		var declarations := "res://scripts/HoverMembers.kt"
+		var old_declarations := FileAccess.get_file_as_string(declarations)
+		var tooltip_text := func() -> String:
+			var panel := editor.get_node_or_null("KotlinSymbolTooltip")
+			if panel == null or panel.get_child_count() != 1:
+				return ""
+			var label := panel.get_child(0) as Label
+			return label.text if label != null else ""
+		var filesystem := EditorInterface.get_resource_filesystem()
+		var idle := await _until_ms(func(): return not filesystem.is_scanning(), 5000)
+		_check(idle, "initial project filesystem scan did not finish")
+		var events := [0]
+		filesystem.filesystem_changed.connect(func(): events[0] += 1)
+		editor.text = source
+		editor.set_caret_line(0, false)
+		var column := editor.get_line(2).find("hoverTarget") + 1
+		editor.symbol_hovered.emit("hoverTarget", 2, column)
+		var first := await _until_ms(func(): return tooltip_text.call().ends_with("HoverMembers.kt:2"), 18000)
+		var changed := FileAccess.open(dependency, FileAccess.WRITE)
+		_check(first and changed != null, "first hover or saved dependency was unavailable")
+		if changed != null:
+			changed.store_string(old_type.replace("FirstReceiver", "SecondReceiver"))
+			changed.close()
+		var before := int(events[0])
+		filesystem.scan()
+		var scanned := await _until_ms(func(): return events[0] > before and not filesystem.is_scanning(), 8000)
+		var cleared := await _until_ms(func(): return tooltip_text.call().is_empty(), 1200)
+		var stale := tooltip_text.call()
+		editor.symbol_hovered.emit("hoverTarget", 2, column)
+		var fresh := await _until_ms(func(): return tooltip_text.call().ends_with("HoverMembers.kt:3"), 18000)
+		var unchanged := editor.text == source and editor.get_caret_line() == 0 \
+			and FileAccess.get_file_as_string(path) == saved and FileAccess.get_file_as_string(declarations) == old_declarations
+		var restore := FileAccess.open(dependency, FileAccess.WRITE)
+		restore.store_string(old_type)
+		restore.close()
+		_check(first and scanned and cleared and fresh and unchanged,
+			"a project filesystem change left the stale hover visible or prevented the fresh coordinate")
+		print("KOTLIN_INDEXED_HOVER_INVALIDATION initial=", first, " filesystem_change=", scanned,
+			" cleared=", cleared, " stale_coordinate=", stale.get_slice("\n", 1),
+			" fresh=", fresh, " buffer_and_declarations_unchanged=", unchanged)
+		editor.text = original
+		editor.tag_saved_version()
+		_check(scripts.close_file(path) == OK, "could not close indexed hover tab")
+		await _frames(3)
+	print("KOTLIN_INDEXED_HOVER_INVALIDATION_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 func _kotlin_indexed_completion_delivery() -> void:

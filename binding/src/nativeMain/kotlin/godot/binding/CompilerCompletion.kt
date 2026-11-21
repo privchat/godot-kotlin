@@ -88,12 +88,16 @@ internal object CompilerCompletion {
         val lookup: CompilerLookup?,
         val prefix: String,
         val hover: Boolean,
+        val hoverRevision: Long,
     ) {
         val isExactCompletion: Boolean
             get() = lookup == null && (CALLABLE_REFERENCE_COMPLETION_MARKER in source || BARE_EXPRESSION_COMPLETION_MARKER in source)
 
         val isOrdinaryCompletion: Boolean
             get() = lookup == null && !isExactCompletion
+
+        fun matchesEditor(editorId: Long, hoverRevision: Long): Boolean =
+            this.editorId == editorId && (!hover || this.hoverRevision == hoverRevision)
 
         fun covers(other: Request): Boolean =
             copy(prefix = other.prefix) == other && other.prefix.startsWith(prefix) &&
@@ -118,7 +122,9 @@ internal object CompilerCompletion {
     private data class HoverTooltip(
         val editor: CodeEdit, val panel: PanelContainer, val label: Label, val lookup: CompilerLookup, val version: Long,
     )
-    private data class HoverBinding(val editor: CodeEdit, val connection: Long, val wasEnabled: Boolean)
+    private data class HoverBinding(
+        val editor: CodeEdit, val connection: Long, val filesystemConnection: Long, val wasEnabled: Boolean,
+    )
     private data class SymbolEvent(val path: String, val code: String, val symbol: String)
 
     // The executable is selected by the launch environment, never by a project setting.
@@ -134,6 +140,7 @@ internal object CompilerCompletion {
     private var lookupConnection = -1L
     private var hoverBinding: HoverBinding? = null
     private var hoverTooltip: HoverTooltip? = null
+    private var hoverRevision = 0L
     private var navigation: Request? = null
     private var replaying: Request? = null
     private var sourceViewer: Pair<AcceptDialog, CodeEdit>? = null
@@ -153,7 +160,7 @@ internal object CompilerCompletion {
         if (scriptPath(scriptId) != path) return null
         val buffers = overlays(scripts, path, editor.instanceId, source.length) ?: return null
         val request = Request(path, source, editor.instanceId, scriptId, buffers, target.compilerLookup,
-            if (target.compilerLookup == null) target.prefix else "", hover)
+            if (target.compilerLookup == null) target.prefix else "", hover, if (hover) hoverRevision else 0L)
         var reusable: Result? = null
         result?.takeIf { it.request.covers(request) && Time.getTicksMsec() - it.indexedAt < 5_000 }
             ?.let { cached ->
@@ -330,7 +337,17 @@ internal object CompilerCompletion {
             if (target.compilerLookup != null) typeOf(path, target, hover = true)
         }
         if (hoverConnection >= 0) {
-            hoverBinding = HoverBinding(editor, hoverConnection, editor.isSymbolTooltipOnHoverEnabled())
+            val filesystemConnection = EditorInterface.getResourceFilesystem()?.let { filesystem ->
+                CallableBridge.connectEditorFilesystemChanged(filesystem.instanceId, id) {
+                    if (MainThread.isCurrent() && connectedEditor == id) {
+                        // A closed dependency can change a shown coordinate without editing this tab.
+                        hoverRevision++
+                        clearHover()
+                        if (result?.request?.hover == true) result = null
+                    }
+                }
+            } ?: -1L
+            hoverBinding = HoverBinding(editor, hoverConnection, filesystemConnection, editor.isSymbolTooltipOnHoverEnabled())
             editor.setSymbolTooltipOnHoverEnabled(true)
         }
     }
@@ -368,6 +385,7 @@ internal object CompilerCompletion {
         clearHover()
         hoverBinding?.let {
             CallableBridge.disconnect(it.connection)
+            if (it.filesystemConnection >= 0) CallableBridge.disconnect(it.filesystemConnection)
             if (it.editor.isAlive) it.editor.setSymbolTooltipOnHoverEnabled(it.wasEnabled)
         }
         hoverBinding = null
@@ -464,10 +482,10 @@ internal object CompilerCompletion {
                 positionHover(it)
             }
         }
-        if (pending?.editorId != connectedEditor) pending = null
+        if (pending?.matchesEditor(connectedEditor, hoverRevision) == false) pending = null
         val job = running ?: return
         val answer = "${job.directory}/answer"
-        val active = job.request.editorId == connectedEditor
+        val active = job.request.matchesEditor(connectedEditor, hoverRevision)
         val runningProcess = active && OS.isProcessRunning(job.pid)
         val withinDeadline = Time.getTicksMsec() - job.startedAt < compilerDeadline
         if (runningProcess && withinDeadline) return
