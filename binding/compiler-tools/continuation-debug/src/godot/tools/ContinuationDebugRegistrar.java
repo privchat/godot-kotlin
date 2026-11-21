@@ -503,7 +503,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                         value.getStartOffset(), value.getEndOffset(), false);
                     var read = BuildersKt.IrGetValueImpl(site.offset(), site.offset(), temporary.getSymbol(), null);
                     args.set(receiver, BuildersKt.IrBlockImpl(site.offset(), site.offset(), value.getType(), null,
-                        List.of(temporary, lineCall(site), read)));
+                        List.of(temporary, continuationCall(site), read)));
                 }
             } else if (receiver >= 0 && expression instanceof IrCall call && isMembershipCall(call)) {
                 var value = args.get(receiver);

@@ -3684,6 +3684,24 @@ class BreakStore : GodotScript() {
         }
         return "$first:$second:$third:$calls:$continuationTrace"
     }
+
+    fun kotlin_selector_chain_direct(): String {
+        continuationTrace = ""
+        var count = 1L
+        val result = run { count += 2L; continuationTrace += "r"; 10L }
+            .plus(run { count += 4L; continuationTrace += "a"; count })
+            .minus(run { count += 8L; continuationTrace += "b"; 1L })
+        return "$result:$count:$continuationTrace"
+    }
+
+    fun kotlin_selector_chain_nullable(present: Boolean): String {
+        continuationTrace = ""
+        var count = 1L
+        val result = run { count += 2L; continuationTrace += "s"; if (present) 30L else null }
+            ?.plus(run { count += 4L; continuationTrace += "n"; count })
+            ?.minus(run { count += 8L; continuationTrace += "m"; 1L })
+        return "$result:$count:$continuationTrace"
+    }
 }
 
 private class ContinuationMembership(private val limit: Int, private val effect: () -> Unit) {
