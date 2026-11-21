@@ -3414,6 +3414,43 @@ class BreakStore : GodotScript() {
         )
         return "$count:$continuationTrace"
     }
+
+    private fun continuationScopedTail(count: Long, expected: Long, total: Long): Boolean {
+        continuationTrace += "$count/$expected/$total;"
+        return total < 2L
+    }
+
+    fun kotlin_scoped_tail_locals(enabled: Boolean): String {
+        continuationTrace = ""
+        if (!enabled) return "disabled:"
+        var count = 91L
+        var total = 0L
+        do {
+            var count = 4L
+            val expected = if (total == 0L) 7L else 9L
+            continuationTrace += "S"
+            count += expected
+            total += 1L
+        } while (
+            /* Both declarations are initialized on every edge to the tail. */ continuationScopedTail(count, expected, total)
+        )
+        return "$count:$total:$continuationTrace"
+    }
+
+    fun kotlin_continue_tail_control(): String {
+        continuationTrace = ""
+        var total = 0L
+        do {
+            total += 1L
+            if (total == 1L) continue
+            var waiting = 7L
+            waiting += 2L
+            continuationTrace += "W$waiting;"
+        } while (
+            /* Continue may bypass waiting, so its value is unproven. */ continuationScopedTail(total, 0L, total)
+        )
+        return "$total:$continuationTrace"
+    }
 }
 
 private class ContinuationMembership(private val limit: Int, private val effect: () -> Unit) {

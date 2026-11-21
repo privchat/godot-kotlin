@@ -319,6 +319,30 @@ def composite_control_conditions(source):
                  ("w", "ijIab", 0), ("v", "ijIabw", 0), ("w", "ijIabwvW", 1), ("d", "ijIabwvWwD", 2)]
     expected = [([STORE, anchors[tag], function], {"continuationTrace": trace, "count": count})
                 for tag, trace, count in [*false_gate, *true_gate]]
+    expected.append(([STORE, tail, shadowed], {"continuationTrace": "S", "count": 5}))
+    return fixture, expected
+
+
+def scoped_loop_tail(source):
+    function = "kotlin_scoped_tail_locals"
+    control = "kotlin_continue_tail_control"
+    body = method_lines(source, function)
+    tail = next(i for i, line in body if "continuationScopedTail(count, expected, total)" in line)
+    outside = next(i for i, line in body if line.strip() == 'return "$count:$total:$continuationTrace"')
+    skipped = next(i for i, line in method_lines(source, control) if "continuationScopedTail(total, 0L, total)" in line)
+    fixture = {
+        "anchors": [tail, outside, skipped],
+        "calls": [[function, False], [function, True], [control]],
+        "results": ["disabled:", "91:2:S11/7/1;S13/9/2;", "2:1/0/1;W9;2/0/2;"],
+    }
+    snapshots = [
+        (tail, "S", 11, 7, 1),
+        (tail, "S11/7/1;S", 13, 9, 2),
+        (outside, "S11/7/1;S13/9/2;", 91, None, 2),
+    ]
+    expected = [([STORE, line, function], {"continuationTrace": trace, "count": count,
+                                          "expected": bound, "total": total})
+                for line, trace, count, bound, total in snapshots]
     return fixture, expected
 
 
@@ -334,6 +358,7 @@ CASES = {
     "assignment-setters": assignment_setters,
     "commented-destructuring": commented_destructuring,
     "composite-control": composite_control_conditions,
+    "scoped-loop-tail": scoped_loop_tail,
 }
 
 

@@ -12358,6 +12358,9 @@ def main():
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "composite-control", "--log", str(LOGS / "debugger-composite-control-engine.log")],
                       "debugger-composite-control", timeout=150).strip())
+        print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
+                       "--case", "scoped-loop-tail", "--log", str(LOGS / "debugger-scoped-loop-tail-engine.log")],
+                      "debugger-scoped-loop-tail", timeout=150).strip())
         verify_owner_debug()
         verify_editor_headless_breakpoints()
         if not args.headless:

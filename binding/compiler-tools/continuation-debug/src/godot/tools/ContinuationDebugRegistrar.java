@@ -12,10 +12,12 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Predicate;
 import java.util.regex.Pattern;
+import kotlin.Unit;
 import org.jetbrains.kotlin.backend.common.extensions.IrGenerationExtension;
 import org.jetbrains.kotlin.backend.common.extensions.IrPluginContext;
 import org.jetbrains.kotlin.compiler.plugin.CompilerPluginRegistrar;
 import org.jetbrains.kotlin.config.CompilerConfiguration;
+import org.jetbrains.kotlin.ir.IrElement;
 import org.jetbrains.kotlin.ir.IrFileEntry;
 import org.jetbrains.kotlin.ir.IrStatement;
 import org.jetbrains.kotlin.ir.builders.Scope;
@@ -37,6 +39,7 @@ import org.jetbrains.kotlin.ir.expressions.IrCatch;
 import org.jetbrains.kotlin.ir.expressions.IrConst;
 import org.jetbrains.kotlin.ir.expressions.IrConstKind;
 import org.jetbrains.kotlin.ir.expressions.IrComposite;
+import org.jetbrains.kotlin.ir.expressions.IrContinue;
 import org.jetbrains.kotlin.ir.expressions.IrDoWhileLoop;
 import org.jetbrains.kotlin.ir.expressions.IrConstructorCall;
 import org.jetbrains.kotlin.ir.expressions.IrElseBranch;
@@ -77,6 +80,7 @@ import org.jetbrains.kotlin.ir.types.IrTypeProjection;
 import org.jetbrains.kotlin.ir.types.IrTypesKt;
 import org.jetbrains.kotlin.ir.util.IrUtilsKt;
 import org.jetbrains.kotlin.ir.visitors.IrElementTransformerVoid;
+import org.jetbrains.kotlin.ir.visitors.IrVisitor;
 import org.jetbrains.kotlin.com.intellij.psi.tree.IElementType;
 import org.jetbrains.kotlin.lexer.KotlinLexer;
 import org.jetbrains.kotlin.lexer.KtTokens;
@@ -329,7 +333,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             }
             try {
                 if (body instanceof IrBlockBody block && frameFunction != null) {
-                    transformScopedStatements(block.getStatements());
+                    transformScopedStatements(block.getStatements(), false);
                 } else {
                     body.transformChildren(this, null);
                 }
@@ -341,7 +345,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             return function;
         }
 
-        private void transformScopedStatements(List<IrStatement> statements) {
+        private void transformScopedStatements(List<IrStatement> statements, boolean captureInitializedVals) {
             var initialized = new LinkedHashMap<>(liveScalars);
             liveScalars = initialized;
             var uninitialized = new ArrayList<IrVariable>();
@@ -352,7 +356,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 // we cannot refresh must hide an earlier scalar with the same source name.
                 if (statement instanceof IrVariable variable) {
                     initialized.remove(variable.getName());
-                    if (refreshableScalar(variable)) {
+                    if (refreshableScalar(variable, captureInitializedVals)) {
                         if (variable.getInitializer() == null) uninitialized.add(variable);
                         else initialized.put(variable.getName(), variable);
                     }
@@ -427,8 +431,9 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         }
 
         // Mutable or late-assigned scalar locals can be read once definitely assigned.
-        private boolean refreshableScalar(IrVariable variable) {
-            if ((!variable.isVar() && variable.getInitializer() != null) || variable.getName().isSpecial() ||
+        private boolean refreshableScalar(IrVariable variable, boolean captureInitializedVals) {
+            if ((!captureInitializedVals && !variable.isVar() && variable.getInitializer() != null) ||
+                variable.getName().isSpecial() ||
                 variable.getOrigin() != IrDeclarationOrigin.Companion.getDEFINED()) return false;
             var types = context.getIrBuiltIns();
             var type = variable.getType();
@@ -1526,7 +1531,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var origin = expression.getOrigin();
             try {
                 if (scope != null && sourceBlock(expression)) {
-                    transformScopedStatements(expression.getStatements());
+                    transformScopedStatements(expression.getStatements(), false);
                 } else {
                     if (!transparentDoWhile(expression)) {
                         // Other lowered blocks can introduce bindings with an ambiguous source scope.
@@ -1551,13 +1556,40 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
 
         private static boolean transparentDoWhile(IrBlock block) {
             return block.getOrigin() == null && block.getStatements().size() == 1 &&
-                block.getStatements().get(0) instanceof IrDoWhileLoop loop && declarationFreeTail(loop);
+                block.getStatements().get(0) instanceof IrDoWhileLoop loop && hasSafeTailScope(loop);
         }
 
-        private static boolean declarationFreeTail(IrDoWhileLoop loop) {
-            return loop.getOrigin() == IrStatementOrigin.Companion.getDO_WHILE_LOOP() &&
-                loop.getBody() instanceof IrComposite body &&
-                body.getStatements().stream().noneMatch(IrDeclaration.class::isInstance);
+        private static boolean hasSafeTailScope(IrDoWhileLoop loop) {
+            if (loop.getOrigin() != IrStatementOrigin.Companion.getDO_WHILE_LOOP() ||
+                !(loop.getBody() instanceof IrComposite body)) return false;
+            boolean declaresLocal = false;
+            for (var statement : body.getStatements()) {
+                if (!(statement instanceof IrDeclaration)) continue;
+                if (!(statement instanceof IrVariable local) || local.getName().isSpecial() ||
+                    local.getOrigin() != IrDeclarationOrigin.Companion.getDEFINED() ||
+                    local.getInitializer() == null) return false;
+                declaresLocal = true;
+            }
+            if (!declaresLocal) return true;
+
+            // A continue to this loop can skip an initializer on the path to the tail.
+            // A continue inside a nested loop remains local to that loop.
+            class TailContinueSearch extends IrVisitor<Unit, Void> {
+                boolean found;
+
+                @Override public Unit visitElement(IrElement node, Void unused) {
+                    if (!found) node.acceptChildren(this, null);
+                    return Unit.INSTANCE;
+                }
+
+                @Override public Unit visitContinue(IrContinue jump, Void unused) {
+                    found |= jump.getLoop() == loop;
+                    return Unit.INSTANCE;
+                }
+            }
+            var search = new TailContinueSearch();
+            body.acceptChildren(search, null);
+            return !search.found;
         }
 
         private IrExpression instrumentForSource(IrBlock loop) {
@@ -1896,13 +1928,11 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 !lines.get(location.line()).contains("godot.binding.ScriptBreaks.line(") ? location : null;
         }
 
-        private IrExpression instrumentLoopCondition(IrLoop loop, Site owner) {
+        private IrExpression instrumentLoopCondition(IrLoop loop, Site owner, boolean provenTailScope) {
             var condition = loop.getCondition();
             var value = continued(condition, owner.line(), false);
             if (value != condition) return value;
-            // Declarations at the top of a do body can shadow the caller in its tail.
-            // Keep the existing conservative path unless those scopes are unambiguous.
-            if (loop instanceof IrDoWhileLoop tail && !declarationFreeTail(tail)) return condition;
+            if (loop instanceof IrDoWhileLoop && !provenTailScope) return condition;
             var location = authoredConditionSite(condition);
             if (location == null || location.line() <= owner.line() ||
                 !splitOperators.authoredLoopConditions().contains(
@@ -1926,15 +1956,29 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         }
 
         @Override public IrExpression visitLoop(IrLoop loop) {
-            super.visitLoop(loop);
             var owner = site(loop.getStartOffset());
+            if (scope != null && owner != null && loop instanceof IrDoWhileLoop tail && hasSafeTailScope(tail)) {
+                var enclosingScalars = liveScalars;
+                try {
+                    var body = (IrComposite) tail.getBody();
+                    transformScopedStatements(body.getStatements(), true);
+                    // The condition shares the body declarations' scope. The
+                    // surrounding statements keep the caller's original scope.
+                    tail.setCondition(tail.getCondition().transform(this, null));
+                    tail.setCondition(instrumentLoopCondition(tail, owner, true));
+                    return tail;
+                } finally {
+                    liveScalars = enclosingScalars;
+                }
+            }
+            super.visitLoop(loop);
             var body = loop.getBody();
             if (scope == null || owner == null) return loop;
 
             var origin = loop.getOrigin();
             if (origin == IrStatementOrigin.Companion.getWHILE_LOOP() ||
                 origin == IrStatementOrigin.Companion.getDO_WHILE_LOOP()) {
-                loop.setCondition(instrumentLoopCondition(loop, owner));
+                loop.setCondition(instrumentLoopCondition(loop, owner, false));
                 if (body != null) loop.setBody(instrumentUnbracedLoopBody(body, owner.line()));
             } else if (origin == IrStatementOrigin.Companion.getFOR_LOOP_INNER_WHILE() &&
                        body instanceof IrBlock lowered && lowered.getOrigin() == origin) {
