@@ -10894,6 +10894,12 @@ func _p5295_overload_jump(editor: CodeEdit, case: String) -> void:
 	var arguments := "1"
 	var measure_only := OS.get_environment("GODOT_KOTLIN_OVERLOAD_MEASURE_ONLY") == "1"
 	match case:
+		"parameter-receiver-safe", "parameter-receiver-plain", "parameter-receiver-dropped":
+			arguments = "count"
+			if case != "parameter-receiver-dropped":
+				expect = "preview"
+				target = "res://p5295-overload-sources/ZExact.kt"
+				declaration = "fun P5295NullableSubject.reviewPick(x: Int) = 2"
 		"safe-receiver-present", "safe-receiver-dropped":
 			if case == "safe-receiver-present":
 				expect = "preview"
@@ -11044,6 +11050,13 @@ func _p5295_overload_jump(editor: CodeEdit, case: String) -> void:
 	var source: String = buffer["source"]
 	var row: int = buffer["row"]
 	var column: int = buffer["column"]
+	if case.begins_with("parameter-receiver-"):
+		var lines := source.split("\n")
+		var nullable := case != "parameter-receiver-plain"
+		lines[row - 1] = "    fun inspect(count: Int, subject: P5295NullableSubject%s) {" % ("?" if nullable else "")
+		lines[row] = "        subject" + ("?." if nullable else ".") + lines[row].strip_edges()
+		source = "\n".join(lines)
+		column = lines[row].find(symbol) + 1
 	if case.begins_with("safe-receiver-"):
 		var lines := source.split("\n")
 		lines[row - 1] = "    fun inspect(seed: P5295NullableSubject?) {"

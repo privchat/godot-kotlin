@@ -202,6 +202,13 @@ OVERLAY_LINE = (ROOT / "test-project/scripts/chain_middle.kt").read_text().count
 # name, corpus builder, extra source root, cases, what the fixed host reaches, what the pre-fix host reaches.
 QUALIFIED_DECLARATION = "fun reviewPick(x: Int): Int ="
 SESSIONS = [
+    ("parameter-receiver-present", lambda project: safe_receiver_corpus(project / SOURCES, False), SOURCES,
+     ["parameter-receiver-safe", "parameter-receiver-plain"],
+     {case: preview(EXACT, "fun P5295NullableSubject.reviewPick(x: Int) = 2")
+      for case in ("parameter-receiver-safe", "parameter-receiver-plain")},
+     {case: REFUSED for case in ("parameter-receiver-safe", "parameter-receiver-plain")}),
+    ("parameter-receiver-dropped", lambda project: safe_receiver_corpus(project / SOURCES, True), SOURCES,
+     ["parameter-receiver-dropped"], {"parameter-receiver-dropped": REFUSED}, {}),
     ("safe-receiver-present", lambda project: safe_receiver_corpus(project / SOURCES, False), SOURCES,
      ["safe-receiver-present"],
      {"safe-receiver-present": preview(EXACT, "fun P5295NullableSubject.reviewPick(x: Int) = 2")},

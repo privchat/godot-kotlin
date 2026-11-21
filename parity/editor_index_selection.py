@@ -740,6 +740,8 @@ def main():
                         for index in range(800)]
         member_body = (f"package {PACKAGE}\nfun inspect() {{\n    val chosen = chain00()\n"
                        "    chosen.memberPick()\n}\n")
+        parameter_body = (f"package {PACKAGE}\nfun inspect(count: Int, chosen: Leaf?,) {{\n"
+                          "    chosen?.memberPick()\n}\n")
         # A receiver closure that outruns the file and depth budgets loses its far links, so the
         # receiver's own type is no longer provably in the corpus.
         long_chain = [(f"Chain{index:03}.kt", f"package {PACKAGE}\nfun chain{index:03}() = chain{index + 1:03}()\n")
@@ -759,6 +761,17 @@ def main():
                     "fun inspect()", "fun inspect(seed: Leaf?)").replace(
                     "chosen = chain00()", "chosen = seed").replace("chosen.memberPick", "chosen?.memberPick"),
                  "memberPick", "    chosen?.memberPick(", True),
+                ("safe_parameter", chain_files, parameter_body, "memberPick", "    chosen?.memberPick(", True),
+                ("plain_parameter", chain_files, parameter_body.replace("Leaf?", "Leaf").replace(
+                    "chosen?.memberPick", "chosen.memberPick"), "memberPick", "    chosen.memberPick(", True),
+                ("parameter_default", chain_files, parameter_body.replace("Leaf?,", "Leaf? = null,"),
+                 "memberPick", "    chosen?.memberPick(", False),
+                ("parameter_outer", chain_files, parameter_body.replace("    chosen?.memberPick()",
+                    "    fun nested() { chosen?.memberPick() }"), "memberPick", " chosen?.memberPick(", False),
+                ("parameter_type_test_dropped", [*chain_files, ("ZLate.kt", f"package {PACKAGE}\n/*" +
+                    " " * 16_384 + "*/\ntypealias NarrowReceiver = Leaf\n")],
+                 parameter_body.replace("    chosen?.memberPick", "    if (chosen is NarrowReceiver) chosen?.memberPick"),
+                 "memberPick", " chosen?.memberPick(", False),
                 ("safe_closure_dropped", long_chain, long_body.replace("chosen.memberPick", "chosen?.memberPick"),
                  "memberPick", "    chosen?.memberPick(", False),
                 ("safe_mutable", chain_files, member_body.replace("val chosen", "var chosen").replace(
@@ -787,7 +800,7 @@ def main():
             check(case, "file_budget_respected", len(selected) == 768, len(selected))
             check(case, "package_over_budget", len(base) > 768)
             if proven:
-                if label != "safe_named_initializer":
+                if label in ("present", "safe"):
                     check(case, "receiver_closure_selected",
                           all(f"res://scripts/Chain{index:02}.kt" in resources(selected) for index in range(9)))
                 check(case, "leaf_selected", "res://scripts/Leaf.kt" in resources(selected))

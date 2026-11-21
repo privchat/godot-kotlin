@@ -1730,6 +1730,10 @@ LOCAL_BINDING = re.compile(INDEX_QUOTED_NAME + r"|\b(?:val|var)\s+(" + INDEX_IDE
 DESTRUCTURED = re.compile(r"\b(?:val|var)\s*\(")
 FUNCTION_NAME = re.compile(r"^\s*(?:<[^>]*>\s*)?" + INDEX_IDENTIFIER.pattern)
 RECEIVER = re.compile(r"([^\W\d]\w*)\s*(\?)?\.\s*$")
+PLAIN_PARAMETER_TYPE = IDENTIFIER.pattern + r"(?:\s*\.\s*" + IDENTIFIER.pattern + r")*\s*\??"
+PLAIN_PARAMETER = re.compile(r"\s*(" + IDENTIFIER.pattern + r")\s*:\s*" + PLAIN_PARAMETER_TYPE + r"\s*")
+PLAIN_FUNCTION_HEADER = re.compile(FUNCTION_SCOPE.pattern + r"\s+" + IDENTIFIER.pattern
+                                   + r"\s*\(([^()]*)\)(?:\s*:\s*" + PLAIN_PARAMETER_TYPE + r")?\s*")
 
 
 def preserved_mask(text):
@@ -1838,6 +1842,20 @@ def call_arguments(masked, offset):
     return None
 
 
+def has_plain_function_parameter(header, name):
+    """Confirm a direct value parameter of the innermost simple named function."""
+    function = PLAIN_FUNCTION_HEADER.fullmatch(header)
+    if function is None:
+        return False
+    names = set()
+    for part in function[1].strip().removesuffix(",").split(","):
+        parameter = PLAIN_PARAMETER.fullmatch(part)
+        if parameter is None or parameter[1] in names or parameter[1] in KOTLIN_HARD_KEYWORDS:
+            return False
+        names.add(parameter[1])
+    return name in names
+
+
 def call_receiver(masked, offset):
     """The receiver's bare name and safe-call flag, or None for an unsupported qualifier."""
     prefix = masked[:offset]
@@ -1935,7 +1953,10 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit):
     arguments = call_arguments(masked, stop)
     if scopes is None or arguments is None:
         return False
-    if safe_call:
+    bindings = local_bindings(masked)
+    parameter_receiver = (bool(receiver and scopes) and receiver not in bindings and
+                          has_plain_function_parameter(scopes[-1][0], receiver))
+    if safe_call and not parameter_receiver:
         # An initialized val in the call's scope supplies a stable receiver. More general safe
         # receivers can depend on assignments or a shadowed declaration we cannot identify.
         declarations_of_receiver = [match for match in LOCAL_BINDING.finditer(masked)
@@ -2033,8 +2054,7 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit):
         required.update(scope_types(header))
     # An argument's or a receiver's type decides which overload wins, so a local's own declaration has to
     # be in the corpus too. Names this reader cannot finish refuse rather than assume a built-in type.
-    bindings = local_bindings(masked)
-    if receiver and bindings.get(receiver) is None:
+    if receiver and not parameter_receiver and bindings.get(receiver) is None:
         return False
     pending = deque(sorted(set(arguments) | ({receiver} if receiver else set())))
     expanded = set()
@@ -2077,7 +2097,7 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit):
     for view in dependency_views:
         if not require_dependencies(view, 0, unqualified=view is not active):
             return False
-    if safe_call:
+    if safe_call or parameter_receiver:
         # A smart cast can depend on a type test elsewhere in the active buffer.
         queue.extend((item, package, 0) for package, item in declarations
                      if package in call_scope and item in active.references)
