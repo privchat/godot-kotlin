@@ -9,6 +9,7 @@ also cross-check that path against a pre-change copy of host.py.
 import argparse
 import importlib.util
 import json
+import os
 from pathlib import Path
 import tempfile
 from unittest.mock import patch
@@ -213,6 +214,37 @@ def main():
               (original_stat.st_ino, original_stat.st_size) == (changed_stat.st_ino, changed_stat.st_size))
         check("snapshot_race", "rewritten_source_refused",
               not rewritten and not rewritten_complete and not rewritten_scope)
+
+        # Files omitted by the compiler budget still participate in the delivery-time scope check.
+        if not hasattr(host, "verified_source_census"):
+            check("scope_census", "verified_at_delivery", False)
+        else:
+            scope_project = write_project(scratch / "scope-census", [
+                (f"A{index:03}.kt", f"package {PACKAGE}\nfun filler{index:03}() = {index}\n")
+                for index in range(256)
+            ] + [("ZClosed.kt", f"package {PACKAGE}\nfun closed() = 1\n")])
+            scope_buffer = scratch / "scope-buffer.kt"
+            scope_buffer.write_text(f"package {PACKAGE}\nfun inspect() = 0\n")
+            scope_scratch = scratch / "scope-snapshot"
+            scope_scratch.mkdir()
+            scope_model = host.gradle_root_model(scope_project)
+            scope_roots = [(scope_project / "scripts", "res://")]
+            scope_proof = []
+            scoped, _, _ = host.project_sources(
+                scope_project, [], scope_scratch, [scope_buffer], root_model=scope_model, scope_proof=scope_proof)
+            omitted = scope_project / "scripts" / "ZClosed.kt"
+            check("scope_census", "omitted_by_file_budget",
+                  len(scoped) == 256 and "res://scripts/ZClosed.kt" not in resources(scoped))
+            check("scope_census", "unchanged_verifies",
+                  scope_proof == [host.verified_source_census(scope_project, scope_roots, scope_model, scope_buffer)])
+            original_metadata = omitted.stat()
+            omitted.write_text(omitted.read_text().replace(" = 1", " = 2"))
+            os.utime(omitted, ns=(original_metadata.st_atime_ns, original_metadata.st_mtime_ns))
+            current_metadata = omitted.stat()
+            check("scope_census", "omitted_edit_detected_with_same_size_and_mtime",
+                  (original_metadata.st_size, original_metadata.st_mtime_ns) ==
+                  (current_metadata.st_size, current_metadata.st_mtime_ns) and
+                  scope_proof != [host.verified_source_census(scope_project, scope_roots, scope_model, scope_buffer)])
 
         # 1. The reported defect: a genuinely reachable closure larger than the expanded tier.
         dependencies, limit, depth = 900, 768, 128

@@ -2316,50 +2316,23 @@ def verified_large_mirrors(groups, deadline):
     return duplicates
 
 
-def project_sources(project, paths, scratch, overlays, configured="", prefix="", large=False, external_roots=(),
-                    *, extra_bytes=False, caret=(), lookup="", coverage=None, root_model=None):
-    excluded = set(paths)
-    # Unlike disk index entries, editor buffers already fit the aggregate request cap.
-    # Their package, imports and declarations must follow the complete compiler input.
-    headers = [source_header(overlay.read_bytes(), complete_references=True, complete_names=True)
-               for overlay in overlays]
-    indexed = []
-    seen_small = set()
-    large_mirror_groups = defaultdict(list)
-    seen_content = set()
-    seen_paths = set()
+def kotlin_source_entries(project, roots, active_source, deadline, dropped):
+    """Enumerate each authorized regular Kotlin file under the existing scan limits."""
     entries = 0
-    deadline = time.monotonic() + 4
+    seen_paths = set()
     covered_roots = set()
-    project_roots = source_roots(project, configured, root_model)
-    # The standalone slice models the ordinary single Native scripts module.
-    complete = project_roots == [project / "scripts"] and not external_roots
-    truncated = False
-    scan_dropped = False
-
-    def dropped():
-        nonlocal complete, truncated, scan_dropped
-        complete = False
-        truncated = True
-        scan_dropped = True
-
-    def budget_dropped():
-        nonlocal complete, truncated
-        complete = False
-        truncated = True
 
     def incomplete(_error):
         dropped()
 
-    roots = [(root, "res://") for root in project_roots]
-    for root, namespace in [*roots, *external_roots]:
+    for root, namespace in roots:
         external = namespace != "res://"
         if entries > 32_768 or time.monotonic() >= deadline:
             dropped()
             break
         for directory, folders, files, directory_fd in os.fwalk(root, follow_symlinks=False, onerror=incomplete):
             entries += len(folders) + len(files)
-            if entries > 32_768 or time.monotonic() >= deadline or not overlays[0].is_file():
+            if entries > 32_768 or time.monotonic() >= deadline or not active_source.is_file():
                 dropped()
                 break
             base = Path(directory)
@@ -2388,42 +2361,107 @@ def project_sources(project, paths, scratch, overlays, configured="", prefix="",
                     if metadata.st_size > 2 * 1024 * 1024:
                         dropped()
                         continue
-                    fd = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=directory_fd)
-                    with os.fdopen(fd, "rb") as stream:
-                        actual = os.fstat(stream.fileno())
-                        if not mirror_snapshot_matches(metadata, actual):
-                            dropped()
-                            continue
-                        if resource in excluded:
-                            # An open buffer supersedes the disk file and its byte-identical mirrors.
-                            content = stream.read(2 * 1024 * 1024 + 1)
-                            if (len(content) == metadata.st_size
-                                    and mirror_snapshot_matches(metadata, os.fstat(stream.fileno()))):
-                                seen_content.add(hashlib.sha256(content).hexdigest())
-                            else:
-                                dropped()
-                            continue
-                        content = stream.read(SOURCE_HEADER_BYTES + 1)
-                        if not mirror_snapshot_matches(metadata, os.fstat(stream.fileno())):
-                            dropped()
-                            continue
-                    digest = None
-                    # A complete small snapshot can be deduplicated before it consumes a graph slot.
-                    if len(content) == metadata.st_size and len(content) <= SOURCE_HEADER_BYTES:
-                        digest = hashlib.sha256(content).hexdigest()
-                        if digest in seen_small:
-                            continue
-                        seen_small.add(digest)
-                    source = IndexedSource(candidate, resource, source_header(content), metadata, digest)
-                    indexed.append(source)
-                    if large and metadata.st_size > SOURCE_HEADER_BYTES and len(content) == SOURCE_HEADER_BYTES + 1:
-                        key = (metadata.st_size, hashlib.sha256(content).digest())
-                        large_mirror_groups[key].append(source)
                 except OSError:
                     dropped()
                     continue
+                yield directory_fd, name, candidate, resource, metadata
         covered_roots.add(root)
 
+
+def source_census(roots, model):
+    return hashlib.sha256(json.dumps((model, [(str(root), namespace) for root, namespace in roots]))
+                          .encode("ascii"))
+
+
+def record_source(census, resource, metadata):
+    fields = (resource, metadata.st_mode, metadata.st_dev, metadata.st_ino, metadata.st_size,
+              metadata.st_mtime_ns, metadata.st_ctime_ns)
+    census.update(json.dumps(fields, separators=(",", ":")).encode("ascii") + b"\n")
+
+
+def verified_source_census(project, roots, model, source):
+    census = source_census(roots, model)
+    complete = True
+
+    def dropped():
+        nonlocal complete
+        complete = False
+
+    for _, _, _, resource, metadata in kotlin_source_entries(project, roots, source, time.monotonic() + 4, dropped):
+        record_source(census, resource, metadata)
+    return census.hexdigest() if complete and source.is_file() else None
+
+
+def project_sources(project, paths, scratch, overlays, configured="", prefix="", large=False, external_roots=(),
+                    *, extra_bytes=False, caret=(), lookup="", coverage=None, root_model=None, scope_proof=None):
+    excluded = set(paths)
+    # Unlike disk index entries, editor buffers already fit the aggregate request cap.
+    # Their package, imports and declarations must follow the complete compiler input.
+    headers = [source_header(overlay.read_bytes(), complete_references=True, complete_names=True)
+               for overlay in overlays]
+    indexed = []
+    seen_small = set()
+    large_mirror_groups = defaultdict(list)
+    seen_content = set()
+    deadline = time.monotonic() + 4
+    project_roots = source_roots(project, configured, root_model)
+    # The standalone slice models the ordinary single Native scripts module.
+    complete = project_roots == [project / "scripts"] and not external_roots
+    truncated = False
+    scan_dropped = False
+
+    def dropped():
+        nonlocal complete, truncated, scan_dropped
+        complete = False
+        truncated = True
+        scan_dropped = True
+
+    def budget_dropped():
+        nonlocal complete, truncated
+        complete = False
+        truncated = True
+
+    roots = [(root, "res://") for root in project_roots] + list(external_roots)
+    census = source_census(roots, root_model) if scope_proof is not None else None
+    for directory_fd, name, candidate, resource, metadata in kotlin_source_entries(
+            project, roots, overlays[0], deadline, dropped):
+        if census is not None:
+            record_source(census, resource, metadata)
+        try:
+            fd = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=directory_fd)
+            with os.fdopen(fd, "rb") as stream:
+                actual = os.fstat(stream.fileno())
+                if not mirror_snapshot_matches(metadata, actual):
+                    dropped()
+                    continue
+                if resource in excluded:
+                    # An open buffer supersedes the disk file and its byte-identical mirrors.
+                    content = stream.read(2 * 1024 * 1024 + 1)
+                    if (len(content) == metadata.st_size
+                            and mirror_snapshot_matches(metadata, os.fstat(stream.fileno()))):
+                        seen_content.add(hashlib.sha256(content).hexdigest())
+                    else:
+                        dropped()
+                    continue
+                content = stream.read(SOURCE_HEADER_BYTES + 1)
+                if not mirror_snapshot_matches(metadata, os.fstat(stream.fileno())):
+                    dropped()
+                    continue
+            digest = None
+            # A complete small snapshot can be deduplicated before it consumes a graph slot.
+            if len(content) == metadata.st_size and len(content) <= SOURCE_HEADER_BYTES:
+                digest = hashlib.sha256(content).hexdigest()
+                if digest in seen_small:
+                    continue
+                seen_small.add(digest)
+            source = IndexedSource(candidate, resource, source_header(content), metadata, digest)
+            indexed.append(source)
+            if large and metadata.st_size > SOURCE_HEADER_BYTES and len(content) == SOURCE_HEADER_BYTES + 1:
+                key = (metadata.st_size, hashlib.sha256(content).digest())
+                large_mirror_groups[key].append(source)
+        except OSError:
+            dropped()
+            continue
     duplicate_paths = verified_large_mirrors(large_mirror_groups, deadline)
     indexed = [source for source in indexed if source.path not in duplicate_paths and source.digest not in seen_content]
     selected = {}
@@ -2482,6 +2520,8 @@ def project_sources(project, paths, scratch, overlays, configured="", prefix="",
                                    and jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit))
     if coverage is not None:
         coverage.append(not truncated and len(prioritized) == len(indexed))
+    if census is not None and not scan_dropped and overlays[0].is_file():
+        scope_proof.append(census.hexdigest())
     return selected, complete, jump_scope
 
 
@@ -2529,7 +2569,7 @@ def indexed_answer(result, indexed, lookup):
     return "\n".join([*rows, *metadata])
 
 
-def verify_input_snapshots(answer, project, expected, env):
+def verify_input_snapshots(answer, project, expected, env, source):
     roots = gradle_root_model(project)
     model = gradle_attachment_manifest(compiler_build_directory(env), project, roots)
     if not gradle_root_model_complete(project, env, roots) or model.get("complete", True) is not True:
@@ -2542,13 +2582,15 @@ def verify_input_snapshots(answer, project, expected, env):
         return False
     budget = 12 * 1024 * 1024
     paths = set()
-    external = None
-    model_checked = roots_checked = False
+    external_roots = authorized_external_roots(project, env, root_model=roots)
+    external = {namespace: root for root, namespace in external_roots}
+    model_checked = False
+    scope_expected = None
     for row in body.decode("utf-8").splitlines():
         if row.startswith("ROOTS\t"):
-            if roots_checked or row != "ROOTS\t" + model_digest(roots):
+            if scope_expected is not None or not re.fullmatch(r"ROOTS\t[0-9a-f]{64}", row):
                 return False
-            roots_checked = True
+            scope_expected = row.removeprefix("ROOTS\t")
             continue
         if row.startswith("ATTACHMENTS\t"):
             if model_checked or row != "ATTACHMENTS\t" + model_digest(model):
@@ -2567,8 +2609,6 @@ def verify_input_snapshots(answer, project, expected, env):
             namespace = re.match(r"library/workspace-root-(?:[1-9]|1[0-6])/", resource)
             if namespace is None:
                 return False
-            if external is None:
-                external = {alias: root for root, alias in authorized_external_roots(project, env, root_model=roots)}
             root = external.get(namespace[0])
             if root is None:
                 return False
@@ -2595,7 +2635,14 @@ def verify_input_snapshots(answer, project, expected, env):
             if (len(content) != size or not mirror_snapshot_matches(before, os.fstat(stream.fileno()))
                     or hashlib.sha256(content).hexdigest() != digest):
                 return False
-    return bool(paths or model_checked or roots_checked)
+    # The selected snapshots can all be unchanged while a new or formerly omitted file
+    # changes which overload wins. Check the authorized Kotlin inventory before delivery.
+    if scope_expected is None or gradle_root_model(project) != roots:
+        return False
+    index_roots = [(root, "res://") for root in source_roots(
+        project, env.get("GODOT_KOTLIN_COMPLETION_SOURCE_ROOTS", ""), roots)]
+    index_roots += authorized_external_roots(project, env, root_model=roots)
+    return scope_expected == verified_source_census(project, index_roots, roots, source)
 
 
 def verify_navigation():
@@ -2603,7 +2650,7 @@ def verify_navigation():
     digest = sys.argv[6]
     partial = receipt.with_suffix(".partial")
     try:
-        if source.is_file() and verify_input_snapshots(answer, project.resolve(), digest, os.environ) and source.is_file():
+        if source.is_file() and verify_input_snapshots(answer, project.resolve(), digest, os.environ, source) and source.is_file():
             partial.write_text(digest, encoding="ascii")
             partial.replace(receipt)
     except (OSError, UnicodeError, ValueError, RuntimeError):
@@ -2653,15 +2700,17 @@ def main():
                 roots = gradle_root_model(project) if project is not None else GradleRoots([], True)
                 root_model_complete = project is None or gradle_root_model_complete(project, env, roots)
                 coverage = []
+                scope_proof = [] if lookup and project is not None else None
                 try:
                     external = authorized_external_roots(project, env, root_model=roots)
                     if project is not None:
                         indexed, complete, jump_scope = project_sources(
                             project, paths, scratch, sources, configured, prefix, large, external,
-                            extra_bytes=extra_bytes, caret=caret, lookup=lookup, coverage=coverage, root_model=roots)
+                            extra_bytes=extra_bytes, caret=caret, lookup=lookup, coverage=coverage,
+                            root_model=roots, scope_proof=scope_proof)
                 except OSError:
                     pass
-                if lookup and not (jump_scope and root_model_complete):
+                if lookup and (not (jump_scope and root_model_complete) or scope_proof == []):
                     # The corpus cannot decide this call. A unique FIR candidate out of a truncated
                     # index is a wrong coordinate, so the request is refused instead of answered.
                     result = ""
@@ -2673,8 +2722,7 @@ def main():
                     if result:
                         result = indexed_answer(result, indexed, bool(lookup))
                         if result and lookup and project is not None:
-                            if roots.paths or roots.compilation:
-                                result += "\nROOTS\t" + model_digest(roots)
+                            result += "\nROOTS\t" + scope_proof[0]
                             if model.get("libraries") or roots.compilation:
                                 result += "\nATTACHMENTS\t" + model_digest(model)
                     if not lookup and project is not None and (coverage != [True] or not root_model_complete or attachment_drops):

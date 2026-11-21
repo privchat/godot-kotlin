@@ -9173,6 +9173,8 @@ func _async_navigation_gate() -> void:
 		var target_original := FileAccess.get_file_as_string(target)
 		var source := "package test.project\nimport async.boundary.asyncTarget\nfun inspect() = asyncTarget()\n"
 		var case := OS.get_environment("GODOT_KOTLIN_ASYNC_CASE")
+		var overload_case := case.begins_with("overload-")
+		var added_overload := OS.get_environment("GODOT_KOTLIN_ASYNC_ADDED_OVERLOAD")
 		var dependency_case := case.begins_with("dependency-")
 		var dependency := OS.get_environment("GODOT_KOTLIN_ASYNC_WORKSPACE_DEPENDENCY") if case.begins_with("dependency-workspace-") else "res://nav_async/Dependency.kt"
 		var dependency_original := ""
@@ -9183,6 +9185,9 @@ func _async_navigation_gate() -> void:
 			dependency_original = FileAccess.get_file_as_string(dependency)
 			target_declaration = "fun asyncTarget(value: Int): Int = 17"
 			source_row = 3
+		if overload_case:
+			source = "package test.project\nimport async.boundary.asyncTarget\nfun inspect() = asyncTarget(7)\n"
+			target_declaration = "fun asyncTarget(value: Any): Int = 17"
 		var gate := OS.get_environment("GODOT_KOTLIN_ASYNC_GATE")
 		var base := get_editor_interface().get_base_control()
 		editor.text = source
@@ -9215,7 +9220,18 @@ func _async_navigation_gate() -> void:
 		var switched_text := ""
 		var closed := false
 		if ready:
-			if case == "disk-replace":
+			if overload_case:
+				var file := FileAccess.open(added_overload, FileAccess.WRITE)
+				_check(file != null, "could not add a competitor after the compiler produced its answer")
+				if file != null:
+					file.store_string("package async.boundary\nfun asyncTarget(value: Int): Int = 29\n")
+					file.close()
+				var original_same := FileAccess.get_file_as_string(target) == target_original
+				_check(original_same and FileAccess.file_exists(added_overload),
+					"the stronger overload must be added without touching the selected source")
+				print("KOTLIN_ASYNC_NAVIGATION_OVERLOAD added=", FileAccess.file_exists(added_overload),
+					" original_unchanged=", original_same)
+			elif case == "disk-replace":
 				var replacement := target + ".replacement"
 				var file := FileAccess.open(replacement, FileAccess.WRITE)
 				file.store_string("package async.boundary\n\nfun asyncTarget(): Int = 29\n")
@@ -9297,12 +9313,14 @@ func _async_navigation_gate() -> void:
 					and current != null and current.resource_path == expected_path \
 					and (switched_buffer == null or switched_buffer.text == switched_text)
 			var expired := FileAccess.get_file_as_string(gate + ".finished") == "cancelled"
-			var should_arrive := case in ["control", "dependency-static", "dependency-workspace-static"]
+			var should_arrive := case in ["control", "overload-ignored-added", "dependency-static", "dependency-workspace-static"]
 			_check(arrived == should_arrive and selected == should_arrive and readonly and unchanged,
 				"a stale answer changed the editor or reached a declaration")
 			_check(expired == (case == "expired" or cancel_request), "source cancellation witness disagreed with the case")
 			print("KOTLIN_ASYNC_NAVIGATION case=", case, " gate_ready=", ready, " selected=", selected,
 				" source_cancelled=", expired, " readonly=", readonly, " unchanged=", unchanged, " line=", observed_line)
+		if overload_case and FileAccess.file_exists(added_overload):
+			_check(DirAccess.remove_absolute(added_overload) == OK, "could not remove the temporary overload")
 		if case in ["dependency-replace", "dependency-workspace-replace"]:
 			var file := FileAccess.open(dependency, FileAccess.WRITE)
 			file.store_string(dependency_original)

@@ -11,7 +11,7 @@ import time
 
 import editor_tooling as probe
 
-CASES = ("control", "disk-replace", "dependency-static", "dependency-replace",
+CASES = ("control", "overload-added", "overload-workspace-added", "overload-ignored-added", "disk-replace", "dependency-static", "dependency-replace",
          "dependency-workspace-static", "dependency-workspace-replace", "buffer-edit", "switch-tab", "close-tab", "repath-tab", "disable-editor", "shutdown", "expired", "late-exit")
 GATE = '''#!/usr/bin/env python3
 import hashlib,json,os,subprocess,sys,time
@@ -61,7 +61,16 @@ def main():
             saved_hash = hashlib.sha256(saved.read_bytes()).hexdigest()
             indexed = project / "nav_async/Target.kt"
             indexed.parent.mkdir()
-            if case.startswith("dependency-"):
+            if case.startswith("overload-"):
+                indexed.write_text("package async.boundary\nfun asyncTarget(value: Any): Int = 17\n")
+                competing_directory = scratch / "workspace" if case == "overload-workspace-added" else indexed.parent
+                if case == "overload-ignored-added":
+                    competing_directory = competing_directory / "ignored"
+                competing_directory.mkdir(exist_ok=True)
+                if case == "overload-ignored-added":
+                    (competing_directory / ".gdignore").touch()
+                competing = competing_directory / "Competing.kt"
+            elif case.startswith("dependency-"):
                 indexed.write_text("package async.boundary\nfun asyncTarget(value: Int): Int = 17\n"
                                    "fun asyncTarget(value: Any): Int = 29\n")
                 if case.startswith("dependency-workspace-"):
@@ -87,6 +96,11 @@ def main():
                        GODOT_KOTLIN_COMPLETION_BUILD_DIR=str(probe.ROOT / "binding/build"),
                        GODOT_KOTLIN_COMPLETION_SOURCE_ROOTS="nav_async",
                        GODOT_KOTLIN_TEST_OPENER=str(scratch / "opener.log"))
+            if case.startswith("overload-"):
+                env["GODOT_KOTLIN_ASYNC_ADDED_OVERLOAD"] = str(competing)
+            if case == "overload-workspace-added":
+                env.update(GODOT_KOTLIN_COMPLETION_EXTERNAL_PROJECT=str(project),
+                           GODOT_KOTLIN_COMPLETION_EXTERNAL_SOURCE_ROOTS=str(competing_directory))
             if case.startswith("dependency-workspace-"):
                 env.update(GODOT_KOTLIN_COMPLETION_EXTERNAL_PROJECT=str(project),
                            GODOT_KOTLIN_COMPLETION_EXTERNAL_SOURCE_ROOTS=str(workspace),
@@ -100,6 +114,8 @@ def main():
             restored = indexed.is_file() and hashlib.sha256(indexed.read_bytes()).hexdigest() == source_hash
             if case.startswith("dependency-"):
                 restored = restored and dependency.is_file() and hashlib.sha256(dependency.read_bytes()).hexdigest() == dependency_hash
+            if case.startswith("overload-"):
+                restored = restored and not competing.exists()
             shutdown = None
             if case == "shutdown":
                 finished = Path(str(gate) + ".finished")
