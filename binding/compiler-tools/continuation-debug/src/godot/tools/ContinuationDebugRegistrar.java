@@ -1561,7 +1561,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 if (scope != null && sourceBlock(expression)) {
                     transformScopedStatements(expression.getStatements(), false);
                 } else {
-                    if (!transparentDoWhile(expression) && !transparentNullChoice(expression)) {
+                    if (!transparentDoWhile(expression) && !transparentNullChoice(expression) &&
+                        !transparentArgumentOrder(expression)) {
                         // Other lowered blocks can introduce bindings with an ambiguous source scope.
                         liveScalars = Map.of();
                     }
@@ -1580,6 +1581,27 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 instrumentSplitPropertyUpdate(expression);
             }
             return expression;
+        }
+
+        private static boolean transparentArgumentOrder(IrBlock block) {
+            if (block.getOrigin() != IrStatementOrigin.Companion.getARGUMENTS_REORDERING_FOR_CALL()) return false;
+            var statements = block.getStatements();
+            int last = statements.size() - 1;
+            if (last < 1 || !(statements.get(last) instanceof IrFunctionAccessExpression call)) return false;
+
+            // FIR evaluates authored arguments into these temporary slots in
+            // source order. They introduce no names into the caller's scope.
+            var temporaries = new HashSet<IrValueSymbol>();
+            for (int index = 0; index < last; index++) {
+                if (!(statements.get(index) instanceof IrVariable slot) || !isArgumentTemporary(slot) ||
+                    slot.isVar() || slot.getInitializer() == null || !temporaries.add(slot.getSymbol())) return false;
+            }
+            var bound = new HashSet<IrValueSymbol>();
+            for (var argument : call.getArguments()) {
+                if (argument instanceof IrGetValue read && temporaries.contains(read.getSymbol()) &&
+                    !bound.add(read.getSymbol())) return false;
+            }
+            return bound.equals(temporaries);
         }
 
         private boolean transparentNullChoice(IrBlock block) {

@@ -3538,6 +3538,42 @@ class BreakStore : GodotScript() {
         )
         return "$selected:$count:$continuationTrace"
     }
+
+    @Suppress("UNUSED_PARAMETER")
+    private inline fun continuationReorderedInvoke(first: Long, later: Long, block: (Long) -> Long): Long = block(first)
+
+    private fun continuationReorderedScalar(value: Long): Long = value
+
+    fun kotlin_reordered_inline_locals(): String {
+        continuationTrace = ""
+        var count = 1L
+        val result = continuationReorderedInvoke(
+            later = run { continuationTrace += "l"; count += 2L; 9L },
+            /* Authored named callback between first and last scalar effects. */ block = { selected ->
+                var delta = 2L
+                listOf(
+                    run { continuationTrace += "b"; count += 8L; delta += 4L; selected },
+                    continuationReorderedScalar(count + delta + selected),
+                ).sum()
+            },
+            first = run { continuationTrace += "f"; count += 4L; 3L },
+        )
+        return "$result:$count:$continuationTrace"
+    }
+
+    fun kotlin_reordered_inline_shadow_control(): String {
+        continuationTrace = ""
+        var count = 10L
+        val result = continuationReorderedInvoke(
+            later = run { continuationTrace += "m"; count += 2L; 21L },
+            /* The callback's parameter binds the caller scalar's name. */ block = { count ->
+                continuationTrace += "s"
+                count
+            },
+            first = run { continuationTrace += "n"; count += 4L; 71L },
+        )
+        return "$result:$count:$continuationTrace"
+    }
 }
 
 private class ContinuationMembership(private val limit: Int, private val effect: () -> Unit) {

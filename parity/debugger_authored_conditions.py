@@ -52,6 +52,7 @@ var thread := 0
 var frame := []
 var remaining := 0
 var locals := {}
+var step_after: Array[int] = []
 
 func _initialize() -> void:
     receive.call_deferred()
@@ -91,6 +92,8 @@ func receive() -> void:
             "authored_conditions_probe:ready":
                 thread = int(msg[1])
                 var fixture: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://fixture.json"))
+                for line in fixture.get("step_after", []):
+                    step_after.append(int(line))
                 for line in fixture.anchors:
                     send("breakpoint", [STORE, int(line), true])
             "debug_enter":
@@ -112,7 +115,7 @@ func receive() -> void:
                 remaining -= 1
                 if remaining == 0:
                     print("AUTHORED_CONDITIONS_REMOTE_STOP ", JSON.stringify([frame, locals]))
-                    send("continue", [])
+                    send("step" if step_after.has(int(frame[1])) else "continue", [])
             "authored_conditions_probe:done":
                 print("AUTHORED_CONDITIONS_REMOTE_DONE ", JSON.stringify(data))
                 quit(0)
@@ -381,6 +384,26 @@ def nullable_inline_scope(source):
     return fixture, expected
 
 
+def reordered_inline_scope(source):
+    function = "kotlin_reordered_inline_locals"
+    control = "kotlin_reordered_inline_shadow_control"
+    body = method_lines(source, function)
+    entry = next(i for i, line in body if "Authored named callback" in line)
+    step = next(i for i, line in body if 'continuationTrace += "b"' in line)
+    scalar = next(i for i, line in body if "continuationReorderedScalar(count + delta + selected)" in line)
+    shadow = next(i for i, line in method_lines(source, control) if "parameter binds the caller scalar" in line)
+    fixture = {
+        "anchors": [entry, scalar, shadow],
+        "step_after": [entry],
+        "calls": [[function], [control]],
+        "results": ["27:15:lfb", "71:16:mns"],
+    }
+    snapshots = [(entry, "lf", 7, None), (step, "lf", 7, 2), (scalar, "lfb", 15, 6)]
+    expected = [([STORE, line, function], {"continuationTrace": trace, "count": count, "delta": delta})
+                for line, trace, count, delta in snapshots]
+    return fixture, expected
+
+
 CASES = {
     "authored-conditions": authored_conditions,
     "custom-range": custom_range,
@@ -396,6 +419,7 @@ CASES = {
     "scoped-loop-tail": scoped_loop_tail,
     "commented-inline-entry": commented_inline_entries,
     "nullable-inline-scope": nullable_inline_scope,
+    "reordered-inline-scope": reordered_inline_scope,
 }
 
 
