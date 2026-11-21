@@ -148,6 +148,19 @@ def quoted_type_corpus(directory, delayed):
     return 773
 
 
+def safe_receiver_corpus(directory, delayed):
+    """The receiver picks a more specific extension than the Any fallback."""
+    directory.mkdir(parents=True)
+    padding = "/*" + " " * 16_384 + "*/\n" if delayed else ""
+    (directory / "ZZSubject.kt").write_text(f"package {PACKAGE}\n{padding}class P5295NullableSubject\n")
+    (directory / "BAny.kt").write_text(f"package {PACKAGE}\nfun Any.reviewPick(x: Int) = 1\n")
+    (directory / "ZExact.kt").write_text(
+        f"package {PACKAGE}\nfun P5295NullableSubject.reviewPick(x: Int) = 2\n")
+    for index in range(770):
+        (directory / f"Filler{index:03}.kt").write_text(f"package {PACKAGE}\nval filler{index:03} = {index}\n")
+    return 773
+
+
 def small_corpus(directory):
     """Ambiguity, a private candidate and an unsaved-tab overload, none of them near a budget."""
     directory.mkdir(parents=True)
@@ -189,6 +202,12 @@ OVERLAY_LINE = (ROOT / "test-project/scripts/chain_middle.kt").read_text().count
 # name, corpus builder, extra source root, cases, what the fixed host reaches, what the pre-fix host reaches.
 QUALIFIED_DECLARATION = "fun reviewPick(x: Int): Int ="
 SESSIONS = [
+    ("safe-receiver-present", lambda project: safe_receiver_corpus(project / SOURCES, False), SOURCES,
+     ["safe-receiver-present"],
+     {"safe-receiver-present": preview(EXACT, "fun P5295NullableSubject.reviewPick(x: Int) = 2")},
+     {"safe-receiver-present": REFUSED}),
+    ("safe-receiver-dropped", lambda project: safe_receiver_corpus(project / SOURCES, True), SOURCES,
+     ["safe-receiver-dropped"], {"safe-receiver-dropped": REFUSED}, {}),
     ("quoted-active-present", lambda project: quoted_type_corpus(project / SOURCES, False), SOURCES,
      ["quoted-active-present"],
      {"quoted-active-present": preview(EXACT, "fun reviewPick(x: `Quoted fun Input`) = 2")},

@@ -1729,7 +1729,7 @@ LOCAL_BINDING = re.compile(INDEX_QUOTED_NAME + r"|\b(?:val|var)\s+(" + INDEX_IDE
                            + r")\s*(:[^=\n;]*)?(=[^\n;]*)?")
 DESTRUCTURED = re.compile(r"\b(?:val|var)\s*\(")
 FUNCTION_NAME = re.compile(r"^\s*(?:<[^>]*>\s*)?" + INDEX_IDENTIFIER.pattern)
-RECEIVER = re.compile(r"([^\W\d]\w*)\s*\.\s*$")
+RECEIVER = re.compile(r"([^\W\d]\w*)\s*(\?)?\.\s*$")
 
 
 def preserved_mask(text):
@@ -1769,7 +1769,7 @@ def scope_types(header):
 
 
 def enclosing_scopes(masked, offset):
-    """The declaration headers around a buffer offset, or None when one is not a plain declaration."""
+    """The declaration headers and opening braces around an offset, or None for an unreadable scope."""
     scopes = []
     boundary = 0
     parens = 0
@@ -1783,7 +1783,7 @@ def enclosing_scopes(masked, offset):
                 header = PACKAGE_OR_IMPORT.sub(" ", masked[boundary:index]).strip()
                 if scope_types(header) is None:
                     return None
-                scopes.append(header)
+                scopes.append((header, index))
             elif char == "}":
                 if not scopes:
                     return None
@@ -1839,21 +1839,21 @@ def call_arguments(masked, offset):
 
 
 def call_receiver(masked, offset):
-    """() for an unqualified call, the receiver's name for `name.member(...)`, None for any other shape.
-
-    A package path, a safe call and an expression receiver all name something this reader cannot resolve
-    to a declaration, so they refuse rather than guess which members are in scope.
-    """
+    """The receiver's bare name and safe-call flag, or None for an unsupported qualifier."""
     prefix = masked[:offset]
     if not prefix.rstrip().endswith("."):
-        return ()
+        return "", False
     match = RECEIVER.search(prefix)
     if match is None:
         return None
-    before = prefix[:match.start(1)].rstrip()
-    if before and (before[-1].isalnum() or before[-1] in "_.?"):
+    preceding = prefix[:match.start(1)]
+    before = preceding.rstrip()
+    if before and (before[-1] in ".?" or
+                   ((before[-1].isalnum() or before[-1] == "_") and "\n" not in preceding[len(before):])):
+        # An identifier on the preceding line can end a separate statement, but a qualifier dot
+        # can continue a chained receiver across a newline.
         return None
-    return match.group(1)
+    return match.group(1), bool(match.group(2))
 
 
 def declaration_signature(masked, start):
@@ -1924,16 +1924,29 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit):
     masked = preserved_mask(active_text)
     # An alias renames a declaration this reader looks up by name. A member call is provable only through
     # a receiver whose own declaration the buffer spells out; any other qualifier refuses.
-    receiver = call_receiver(masked, offset)
-    if (IMPORT_ALIAS.search(masked) or DESTRUCTURED.search(masked) or receiver is None
+    qualifier = call_receiver(masked, offset)
+    if (IMPORT_ALIAS.search(masked) or DESTRUCTURED.search(masked) or qualifier is None
             or masked[:offset].rstrip().endswith("::")):
         # Callable references also need their expected type. The partial-index proof below
         # accounts for call arguments and receiver types, but not that expected type.
         return False
+    receiver, safe_call = qualifier
     scopes = enclosing_scopes(masked, offset)
     arguments = call_arguments(masked, stop)
     if scopes is None or arguments is None:
         return False
+    if safe_call:
+        # An initialized val in the call's scope supplies a stable receiver. More general safe
+        # receivers can depend on assignments or a shadowed declaration we cannot identify.
+        declarations_of_receiver = [match for match in LOCAL_BINDING.finditer(masked)
+                                    if match.group(1) == receiver]
+        if len(declarations_of_receiver) != 1:
+            return False
+        binding = declarations_of_receiver[0]
+        if (not scopes or not masked.startswith("val", binding.start())
+                or not (binding.group(3) or "")[1:].strip() or binding.end() > offset
+                or enclosing_scopes(masked, binding.start()) != scopes):
+            return False
     active = source_header(overlay_bytes[0], complete_references=True, complete_names=True)
     if active.escaped or active.unparsed_fun:
         return False
@@ -2016,7 +2029,7 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit):
     # The call's own name belongs to the closure: an excluded top-level declaration of it, including an
     # extension on the receiver, could win the call instead.
     required = set(arguments) | {name}
-    for header in scopes:
+    for header, _ in scopes:
         required.update(scope_types(header))
     # An argument's or a receiver's type decides which overload wins, so a local's own declaration has to
     # be in the corpus too. Names this reader cannot finish refuse rather than assume a built-in type.
@@ -2064,6 +2077,10 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit):
     for view in dependency_views:
         if not require_dependencies(view, 0, unqualified=view is not active):
             return False
+    if safe_call:
+        # A smart cast can depend on a type test elsewhere in the active buffer.
+        queue.extend((item, package, 0) for package, item in declarations
+                     if package in call_scope and item in active.references)
     seen = set()
     while queue:
         item, package, distance = queue.popleft()

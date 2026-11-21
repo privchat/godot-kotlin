@@ -753,8 +753,27 @@ def main():
                 ("closure_dropped", long_chain, long_body, "memberPick", "    chosen.memberPick(", False),
                 ("dotted", chain_files, f"package {PACKAGE}\nfun inspect() {{\n    {PACKAGE}.chain00()\n}}\n",
                  "chain00", f"    {PACKAGE}.chain00(", False),
-                ("safe", chain_files, f"package {PACKAGE}\nfun inspect() {{\n    val chosen = chain00()\n"
-                                      "    chosen?.memberPick()\n}\n", "memberPick", "    chosen?.memberPick(", False),
+                ("safe", chain_files, member_body.replace("chosen.memberPick", "chosen?.memberPick"),
+                 "memberPick", "    chosen?.memberPick(", True),
+                ("safe_named_initializer", chain_files, member_body.replace(
+                    "fun inspect()", "fun inspect(seed: Leaf?)").replace(
+                    "chosen = chain00()", "chosen = seed").replace("chosen.memberPick", "chosen?.memberPick"),
+                 "memberPick", "    chosen?.memberPick(", True),
+                ("safe_closure_dropped", long_chain, long_body.replace("chosen.memberPick", "chosen?.memberPick"),
+                 "memberPick", "    chosen?.memberPick(", False),
+                ("safe_mutable", chain_files, member_body.replace("val chosen", "var chosen").replace(
+                    "chosen.memberPick", "chosen?.memberPick"), "memberPick", "    chosen?.memberPick(", False),
+                ("safe_shadowed", chain_files, member_body.replace("chosen.memberPick", "chosen?.memberPick") +
+                    "fun elsewhere() { val chosen = 1 }\n", "memberPick", "    chosen?.memberPick(", False),
+                ("safe_chain", chain_files, member_body.replace("chosen.memberPick", "chosen?.next?.memberPick"),
+                 "memberPick", "    chosen?.next?.memberPick(", False),
+                ("safe_wrapped_chain", chain_files, member_body.replace(
+                    "chosen.memberPick", "chosen?.\n        next?.memberPick"),
+                 "memberPick", "        next?.memberPick(", False),
+                ("safe_type_test_dropped", [*chain_files, ("ZLate.kt", f"package {PACKAGE}\n/*" +
+                    " " * 16_384 + "*/\ntypealias NarrowReceiver = Leaf\n")],
+                 member_body.replace("    chosen.memberPick", "    if (chosen is NarrowReceiver) chosen?.memberPick"),
+                 "memberPick", " chosen?.memberPick(", False),
                 ("expression", chain_files, f"package {PACKAGE}\nfun inspect() {{\n    chain00().memberPick()\n}}\n",
                  "memberPick", "    chain00().memberPick(", False),
                 ("unknown", chain_files, f"package {PACKAGE}\nfun inspect() {{\n    absent.memberPick()\n}}\n",
@@ -768,8 +787,9 @@ def main():
             check(case, "file_budget_respected", len(selected) == 768, len(selected))
             check(case, "package_over_budget", len(base) > 768)
             if proven:
-                check(case, "receiver_closure_selected",
-                      all(f"res://scripts/Chain{index:02}.kt" in resources(selected) for index in range(9)))
+                if label != "safe_named_initializer":
+                    check(case, "receiver_closure_selected",
+                          all(f"res://scripts/Chain{index:02}.kt" in resources(selected) for index in range(9)))
                 check(case, "leaf_selected", "res://scripts/Leaf.kt" in resources(selected))
             cases[case].update(files=len(base), selected=len(selected), jump_scope=scope)
 

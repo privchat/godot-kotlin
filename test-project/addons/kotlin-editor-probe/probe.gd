@@ -10888,6 +10888,11 @@ func _p5295_overload_jump(editor: CodeEdit, case: String) -> void:
 	var arguments := "1"
 	var measure_only := OS.get_environment("GODOT_KOTLIN_OVERLOAD_MEASURE_ONLY") == "1"
 	match case:
+		"safe-receiver-present", "safe-receiver-dropped":
+			if case == "safe-receiver-present":
+				expect = "preview"
+				target = "res://p5295-overload-sources/ZExact.kt"
+				declaration = "fun P5295NullableSubject.reviewPick(x: Int) = 2"
 		"quoted-active-present", "quoted-active-dropped":
 			arguments = "`val input`"
 			if case == "quoted-active-present":
@@ -11033,6 +11038,14 @@ func _p5295_overload_jump(editor: CodeEdit, case: String) -> void:
 	var source: String = buffer["source"]
 	var row: int = buffer["row"]
 	var column: int = buffer["column"]
+	if case.begins_with("safe-receiver-"):
+		var lines := source.split("\n")
+		lines[row - 1] = "    fun inspect(seed: P5295NullableSubject?) {"
+		lines[row] = "        safeSubject?." + lines[row].strip_edges()
+		lines.insert(row, "        val safeSubject = seed")
+		source = "\n".join(lines)
+		row += 1
+		column = lines[row].find(symbol) + 1
 	if case.begins_with("quoted-active-"):
 		var lines := source.split("\n")
 		lines[row - 1] = "    fun inspect(value: `Quoted fun Input`) {"
