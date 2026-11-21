@@ -1069,6 +1069,122 @@ def check_overlapping_structure(engine, scratch, extension, *, directory_suggest
     return results
 
 
+def check_directory_rename_split(engine, scratch, extension):
+    results = {}
+    originals = {
+        "original/a.txt": b"distinct original a file for Git exact move detection\n" * 24,
+        "original/b.txt": b"distinct original b file for Git exact move detection\n" * 24,
+    }
+    destinations = {"original/a.txt": "destination-a/a.txt", "original/b.txt": "destination-b/b.txt"}
+    additions = {"original/child.txt": b"independent addition without a proven destination\n"}
+    unsplit = {**originals, **additions}
+    split = {**{destinations[path]: data for path, data in originals.items()}, **additions}
+    for name, local_moved, keep_split, modified in (
+        ("split-local", True, True, False),
+        ("unsplit", True, False, False),
+        ("split-incoming", False, True, False),
+        ("refuse-similar-rename", True, True, True),
+    ):
+        project = initialize(scratch, extension, name)
+        bare, peer = scratch / f"{name}.git", scratch / f"{name}-peer"
+        (project / "original").mkdir()
+        for path, data in originals.items():
+            (project / path).write_bytes(data)
+        (project / "original/b.txt").chmod(0o755)
+        git(project, "add", "--", *originals)
+        base = commit(project, "-m", "Directory split baseline")
+        git(scratch, "init", "--bare", "-q", str(bare))
+        git(project, "push", "-q", str(bare), "parity-main")
+        git(scratch, "clone", "-q", "--branch", "parity-main", str(bare), str(peer))
+        git(project, "config", "remote.transfer.url", bare.as_uri())
+        git(project, "config", "user.name", "Parity Probe")
+        git(project, "config", "user.email", "parity@example.invalid")
+        (project / "addons/probe/probe.gd").write_text(RESOLUTION_PROBE)
+        moved, stayed = (project, peer) if local_moved else (peer, project)
+        for origin, destination in destinations.items():
+            (moved / destination).parent.mkdir()
+            git(moved, "mv", origin, destination)
+        if modified:
+            path = moved / destinations["original/a.txt"]
+            path.write_bytes(path.read_bytes() + b"side edit retained only through a similar rename\n")
+            git(moved, "add", "--", str(path.relative_to(moved)))
+        for path, data in additions.items():
+            (stayed / path).write_bytes(data)
+        git(stayed, "add", "--", *additions)
+        unaffected = {"local-only.txt": b"independent local change\n",
+                      "incoming-only.txt": b"independent incoming change\n"}
+        for location, (path, data) in zip((project, peer), unaffected.items()):
+            (location / path).write_bytes(data)
+            git(location, "add", "--", path)
+        local = commit(project, "-m", "Local directory layout")
+        incoming = commit(peer, "-m", "Incoming directory layout")
+        git(peer, "push", "-q", "origin", "parity-main")
+        git(project, "fetch", "--no-tags", "--no-write-fetch-head", "-q", str(bare), "parity-main")
+        try:
+            git(project, "merge-tree", "--write-tree", "--messages", "-z", local, incoming)
+        except subprocess.CalledProcessError as conflict:
+            fields = conflict.output.split("\0")
+            assert conflict.returncode == 1 and fields[1:5] == [
+                "", "1", "original", "CONFLICT(directory rename unclear split)",
+            ], fields
+        else:
+            raise AssertionError("Git did not report a stage-less directory split")
+        options = {
+            "GODOT_KOTLIN_VCS_SWITCH_WORKTREE_ROOT": str(project),
+            "GODOT_KOTLIN_VCS_MERGE_WORKTREE_ROOT": str(project),
+        }
+        paths = set(split) | set(unsplit) | set(unaffected)
+
+        def worktree():
+            return {path: ((project / path).read_bytes(), (project / path).stat().st_mode)
+                    for path in paths if (project / path).is_file()}
+
+        def action(case, request, *, ok=False, applied=False):
+            before = worktree()
+            index = (project / ".git/index").read_bytes()
+            (project / "resolution.json").write_text(json.dumps(request))
+            result = run(engine, project, "--editor", write=True, remote_root=bare, launch_options=options)
+            marker = next(line for line in result["output"].splitlines() if line.startswith("VCS_RESOLUTION "))
+            response = json.loads(marker.removeprefix("VCS_RESOLUTION "))
+            assert response["ok"] == ok and response.get("applied", False) == applied, (name, case, response)
+            results[f"{name}-{case}"] = witness(result, "VCS_RESOLUTION ", marker, allocations=2)
+            if not applied:
+                assert (project / ".git/index").read_bytes() == index and worktree() == before
+                assert git(project, "rev-parse", "HEAD").strip() == local
+            assert not list((project / ".git").glob("kotlin-merge-*"))
+            assert not (project / ".git/MERGE_HEAD").exists()
+            assert git(project, "ls-files", "--unmerged") == ""
+            return response
+
+        preview = action("preview", {}, ok=not modified)
+        side = "ours" if keep_split == local_moved else "theirs"
+        request = {"local": local, "incoming": incoming, "choices": {"original": side}}
+        if modified:
+            action("refuse-apply", request)
+            continue
+        assert preview["local"] == local and preview["incoming"] == incoming
+        row, = preview["conflicts"]
+        ours, theirs = (split, unsplit) if local_moved else (unsplit, split)
+        assert row["path"] == "original" and row["structure"] == "Directory rename split"
+        assert set(row["ours_paths"]) == set(ours) and set(row["theirs_paths"]) == set(theirs)
+        assert not row["can_edit"] and "merge_text" not in row
+        if name == "split-local":
+            action("refuse-path", {**request, "choices": {"destination-a/a.txt": side}})
+            action("refuse-text", {**request, "choices": {"original": {"text": "wrong layout"}}})
+            action("refuse-stale-tip", {**request, "incoming": base})
+            (project / "local-only.txt").write_bytes(b"dirty user data\n")
+            action("refuse-dirty", request)
+            (project / "local-only.txt").write_bytes(unaffected["local-only.txt"])
+        action("apply", request, ok=True, applied=True)
+        assert git(project, "rev-parse", "HEAD^1", "HEAD^2").split() == [local, incoming]
+        actual = worktree()
+        expected = {**(split if keep_split else unsplit), **unaffected}
+        assert {path: data for path, (data, _) in actual.items()} == expected
+        assert actual["destination-b/b.txt" if keep_split else "original/b.txt"][1] & 0o111
+        assert git(project, "status", "--porcelain=v1", "--untracked-files=no") == ""
+    return results
+
+
 def check_rename_delete_competing_addition(engine, scratch, extension):
     scratch = scratch.resolve()
     cases = (("local-rename", "ours"), ("local-rename", "theirs"), ("incoming-rename", "ours"),
@@ -1680,6 +1796,7 @@ def check_git_daemon(engine, scratch, extension, *, host="127.0.0.1"):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--evidence", type=Path, required=True)
+    parser.add_argument("--directory-split-only", action="store_true")
     args = parser.parse_args()
     extension = ROOT / "test-project/addons/godot-kotlin"
     with tempfile.TemporaryDirectory(prefix="godot-vcs-protocols-") as directory:
@@ -1689,6 +1806,17 @@ def main():
         shutil.copytree(ROOT / "tools/Godot.app", app, symlinks=True)
         (scratch / "_sc_").touch()
         engine = app / "Contents/MacOS/Godot"
+        directory_splits = check_directory_rename_split(engine, scratch, extension)
+        if args.directory_split_only:
+            library = extension / "bin/debug/libgodot_kotlin_binding.dylib"
+            data = {
+                "engine": EXPECTED_VERSION,
+                "library_sha256": hashlib.sha256(library.read_bytes()).hexdigest(),
+                "directory_rename_splits": directory_splits,
+            }
+            args.evidence.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n")
+            print(f"VCS_DIRECTORY_RENAME_SPLIT_RESULT cases={len(directory_splits)} failures=0")
+            return
         ssh, pull = check_ssh_and_pull(engine, scratch, extension)
         ssh_ipv6, _ = check_ssh_and_pull(engine, scratch / "ipv6-ssh", extension, address="::1")
         daemon = check_git_daemon(engine, scratch, extension)
@@ -1720,6 +1848,7 @@ def main():
             "merge_line_endings": line_endings,
             "structural_conflicts": structural,
             "overlapping_conflicts": overlaps,
+            "directory_rename_splits": directory_splits,
             "rename_delete_competing_additions": competing_renames,
             "merge_panel": panel,
             "crisscross": crisscross,

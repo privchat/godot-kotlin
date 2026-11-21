@@ -2397,6 +2397,8 @@ private fun installDivergedMerge(project: String, remote: String, merge: Worktre
 }
 
 private const val maxMergeConflicts = 64
+// Git's informational layout conflict has no per-file stage records.
+private const val directorySplitConflict = "CONFLICT(directory rename unclear split)"
 private const val maxMergeTextBytes = 256_000
 private data class MergeBlob(val mode: String, val oid: String)
 private data class MergeConflict(
@@ -2535,6 +2537,8 @@ private fun conflictPaths(project: String, merge: WorktreeMerge): Pair<String, L
                     twoStageContents.add(path)
                 MergeConflict(path, ours, theirs)
             }
+            directorySplitConflict -> directoryRenameSplit(project, merge, tree, paths.singleOrNull() ?: return null)
+                ?: return null
             "CONFLICT (rename/rename)", "CONFLICT (rename/delete)",
             "CONFLICT (directory rename suggested)", "CONFLICT (file/directory)" -> {
                 val structure = structuralConflict(project, merge, tree, kind, paths, stages) ?: return null
@@ -2548,7 +2552,9 @@ private fun conflictPaths(project: String, merge: WorktreeMerge): Pair<String, L
             else -> return null
         }
         val consumed = paths.filter { it in stages }
-        if (consumed.isEmpty() || consumed.any { !remaining.remove(it) }) return null
+        if (kind == directorySplitConflict) {
+            if (consumed.isNotEmpty()) return null
+        } else if (consumed.isEmpty() || consumed.any { !remaining.remove(it) }) return null
         val structure = conflict.structural
         if (structure != null) {
             structuralPaths += (structure.remove + structure.ours.keys + structure.theirs.keys).size
@@ -2718,6 +2724,52 @@ private fun mergeEntries(project: String, tree: String, roots: List<String>): Ma
         if (entries.put(path, blob) != null) return null
     }
     return entries
+}
+
+/**
+ * A directory split supplies only the original directory name. Recognize two exact
+ * layouts from a single base before supplying the grouped choice. The new files
+ * stay at their authored path in both layouts because Git could not choose a destination.
+ */
+private fun directoryRenameSplit(project: String, merge: WorktreeMerge, tree: String, root: String): MergeConflict? {
+    val base = merge.baseTrees.singleOrNull() ?: return null
+    val original = mergeEntries(project, base, listOf(root)) ?: return null
+    if (original.size !in 2..16 || root in original || original.values.toSet().size != original.size) return null
+    val local = mergeEntries(project, merge.transport.commit, listOf(root)) ?: return null
+    val incoming = mergeEntries(project, merge.incoming, listOf(root)) ?: return null
+    val localMoved = local.isEmpty()
+    val other = if (localMoved) incoming else local
+    if ((local.isNotEmpty() && incoming.isNotEmpty()) || original.any { (path, blob) -> other[path] != blob }) return null
+    val additions = other - original.keys
+    if (additions.isEmpty()) return null
+    val mover = if (localMoved) merge.transport.commit else merge.incoming
+    val staying = if (localMoved) merge.incoming else merge.transport.commit
+    val renames = runGit(project, "diff-tree", "-r", "--no-commit-id", "--name-status", "-l128",
+        "--find-renames=100%", "--diff-filter=R", base, mover, "--") ?: return null
+    val records = renames.lineSequence().filter { it.isNotEmpty() }.take(129).toList()
+    if (records.size > 128) return null
+    val moved = linkedMapOf<String, MergeBlob>()
+    val claimed = mutableSetOf<String>()
+    for (record in records) {
+        val cells = record.split('\t')
+        if (cells.size != 3 || cells[0] != "R100") return null
+        val from = decodeGitPath(cells[1])?.takeIf(::isMergePath) ?: return null
+        val blob = original[from] ?: continue
+        val to = decodeGitPath(cells[2])?.takeIf(::isMergePath) ?: return null
+        if ('/' !in to || withinMergePath(to, root) || withinMergePath(root, to) ||
+            !claimed.add(from) || moved.put(to, blob) != null) return null
+    }
+    if (claimed != original.keys || moved.keys.map { it.substringBeforeLast('/') }.distinct().size < 2) return null
+    val destinations = moved.keys.toList()
+    if (mergeEntries(project, base, destinations)?.isEmpty() != true ||
+        mergeEntries(project, staying, destinations)?.isEmpty() != true ||
+        mergeEntries(project, mover, destinations) != moved) return null
+    val roots = listOf(root) + destinations
+    val split = moved + additions
+    val candidate = mergeEntries(project, tree, roots) ?: return null
+    if (candidate != split) return null
+    return MergeConflict(root, null, null, StructuralMerge("Directory rename split", roots, candidate.keys,
+        if (localMoved) split else other, if (localMoved) other else split))
 }
 
 private fun structuralConflict(
