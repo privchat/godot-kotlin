@@ -1221,6 +1221,30 @@ internal class ScriptCallFrame(
         return rows
     }
 
+    fun shortRowMapArg(index: Int): Map<String, List<Short>>? =
+        readShortRowMap(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY))
+
+    fun nullableShortRowMapArg(index: Int): Map<String, List<Short?>>? =
+        readNullableShortRowMap(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY))
+
+    fun intKeyShortRowMapArg(index: Int): Map<Long, List<Short>>? =
+        readIntKeyShortRowMap(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY))
+
+    fun intKeyNullableShortRowMapArg(index: Int): Map<Long, List<Short?>>? =
+        readIntKeyNullableShortRowMap(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY))
+
+    fun ushortRowMapArg(index: Int): Map<String, List<UShort>>? =
+        readUShortRowMap(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY))
+
+    fun nullableUShortRowMapArg(index: Int): Map<String, List<UShort?>>? =
+        readNullableUShortRowMap(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY))
+
+    fun intKeyUShortRowMapArg(index: Int): Map<Long, List<UShort>>? =
+        readIntKeyUShortRowMap(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY))
+
+    fun intKeyNullableUShortRowMapArg(index: Int): Map<Long, List<UShort?>>? =
+        readIntKeyNullableUShortRowMap(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY))
+
     fun uintRowMapArg(index: Int): Map<String, List<UInt>>? =
         readUIntRowMap(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY))
 
@@ -2068,6 +2092,30 @@ internal class ScriptCallFrame(
     fun returnNullableStringRows(value: List<List<String?>>) = returnContainer { buildNullableStringRows(this, value) }
 
     fun returnNullableBooleanRows(value: List<List<Boolean?>>) = returnContainer { buildNullableBooleanRows(this, value) }
+
+    fun returnShortRowMap(value: Map<String, List<Short>>) =
+        returnContainer { buildShortRowMap(this, value) }
+
+    fun returnNullableShortRowMap(value: Map<String, List<Short?>>) =
+        returnContainer { buildNullableShortRowMap(this, value) }
+
+    fun returnIntKeyShortRowMap(value: Map<Long, List<Short>>) =
+        returnContainer { buildIntKeyShortRowMap(this, value) }
+
+    fun returnIntKeyNullableShortRowMap(value: Map<Long, List<Short?>>) =
+        returnContainer { buildIntKeyNullableShortRowMap(this, value) }
+
+    fun returnUShortRowMap(value: Map<String, List<UShort>>) =
+        returnContainer { buildUShortRowMap(this, value) }
+
+    fun returnNullableUShortRowMap(value: Map<String, List<UShort?>>) =
+        returnContainer { buildNullableUShortRowMap(this, value) }
+
+    fun returnIntKeyUShortRowMap(value: Map<Long, List<UShort>>) =
+        returnContainer { buildIntKeyUShortRowMap(this, value) }
+
+    fun returnIntKeyNullableUShortRowMap(value: Map<Long, List<UShort?>>) =
+        returnContainer { buildIntKeyNullableUShortRowMap(this, value) }
 
     fun returnUIntRowMap(value: Map<String, List<UInt>>) =
         returnContainer { buildUIntRowMap(this, value) }

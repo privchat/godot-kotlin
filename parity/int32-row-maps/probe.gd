@@ -6,9 +6,17 @@ func _initialize() -> void:
 func _probe() -> void:
 	var resource := Resource.new()
 	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
-	var unsigned_cells := OS.get_cmdline_user_args().has("uint32")
-	var minimum := 0 if unsigned_cells else -2147483648
-	var maximum := 4294967295 if unsigned_cells else 2147483647
+	var args := OS.get_cmdline_user_args()
+	var mode := "int32" if args.is_empty() else args[0]
+	var modes := {"int16": [-32768, 32767], "uint16": [0, 65535],
+		"int32": [-2147483648, 2147483647], "uint32": [0, 4294967295]}
+	if not modes.has(mode):
+		printerr("Unrecognized row map mode: ", mode)
+		quit(1)
+		return
+	var minimum: int = modes[mode][0]
+	var maximum: int = modes[mode][1]
+	var type_name := ("UInt" if mode.begins_with("u") else "Int") + mode.right(2)
 	var cases := [
 		[&"editableNamedInt32Rows", &"kotlin_named_int32_rows", false, false],
 		[&"editableNamedNullableInt32Rows", &"kotlin_named_nullable_int32_rows", false, true],
@@ -25,8 +33,8 @@ func _probe() -> void:
 	var bounded := true
 	var staged := {}
 	for fixture in cases:
-		var name: StringName = StringName(str(fixture[0]).replace("Int32Rows", "UInt32Rows")) if unsigned_cells else fixture[0]
-		var method: StringName = StringName(str(fixture[1]).replace("int32_rows", "uint32_rows")) if unsigned_cells else fixture[1]
+		var name: StringName = StringName(str(fixture[0]).replace("Int32Rows", type_name + "Rows"))
+		var method: StringName = StringName(str(fixture[1]).replace("int32_rows", mode + "_rows"))
 		var integer_keys: bool = fixture[2]
 		var nullable: bool = fixture[3]
 		var main: Variant = 9007199254740993 if integer_keys else "雪🎮"
@@ -62,7 +70,7 @@ func _probe() -> void:
 			resource.set(name, {main: [23], other: [null]})
 			refused = refused and resource.get(name) == expected
 		staged[name] = [expected, key_type]
-	var filename := "user://%s-row-maps-%d.tres" % ["uint32" if unsigned_cells else "int32", OS.get_process_id()]
+	var filename := "user://%s-row-maps-%d.tres" % [mode, OS.get_process_id()]
 	var saved := ResourceSaver.save(resource, filename) == OK
 	var loaded := ResourceLoader.load(filename, "", ResourceLoader.CACHE_MODE_IGNORE) if saved else null
 	var persisted := loaded != null and staged.size() == cases.size()
@@ -80,6 +88,6 @@ func _probe() -> void:
 	loaded = null
 	var cleaned := (saved and DirAccess.remove_absolute(filename) == OK and weak.get_ref() == null
 		and loaded_weak.get_ref() == null)
-	print("UINT32_ROWS exact=" if unsigned_cells else "INT32_ROWS exact=", exact, " detached=", detached, " bounds=", bounded, " refused=", refused,
+	print(mode.to_upper(), "_ROWS exact=", exact, " detached=", detached, " bounds=", bounded, " refused=", refused,
 		" persisted=", persisted, " cleared=", cleared, " cleaned=", cleaned)
 	quit(0 if exact and detached and bounded and refused and persisted and cleared and cleaned else 1)

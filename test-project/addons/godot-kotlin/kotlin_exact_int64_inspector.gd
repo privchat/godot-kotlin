@@ -30,18 +30,26 @@ const VALUE_ROWS_HINTS := {
 	"godot_kotlin:nonnull_boolean_rows": [true, false],
 	"godot_kotlin:packed_string_rows": [false, false],
 }
-enum IntegerCellRange { INT64, INT32, UINT32 }
+enum IntegerCellRange { INT64, INT32, UINT32, INT16, UINT16 }
 
 # Each entry stores [integer_keys, nullable_cells, cell_type, optional_integer_range].
 const VALUE_ROW_MAP_HINTS := {
 	"godot_kotlin:nullable_int32_string_row_map": [false, true, TYPE_INT, IntegerCellRange.INT32],
+	"godot_kotlin:nullable_int16_string_row_map": [false, true, TYPE_INT, IntegerCellRange.INT16],
 	"godot_kotlin:nullable_uint32_string_row_map": [false, true, TYPE_INT, IntegerCellRange.UINT32],
+	"godot_kotlin:nullable_uint16_string_row_map": [false, true, TYPE_INT, IntegerCellRange.UINT16],
 	"godot_kotlin:nonnull_int32_string_row_map": [false, false, TYPE_INT, IntegerCellRange.INT32],
+	"godot_kotlin:nonnull_int16_string_row_map": [false, false, TYPE_INT, IntegerCellRange.INT16],
 	"godot_kotlin:nonnull_uint32_string_row_map": [false, false, TYPE_INT, IntegerCellRange.UINT32],
+	"godot_kotlin:nonnull_uint16_string_row_map": [false, false, TYPE_INT, IntegerCellRange.UINT16],
 	"godot_kotlin:nullable_int32_key_row_map": [true, true, TYPE_INT, IntegerCellRange.INT32],
+	"godot_kotlin:nullable_int16_key_row_map": [true, true, TYPE_INT, IntegerCellRange.INT16],
 	"godot_kotlin:nullable_uint32_key_row_map": [true, true, TYPE_INT, IntegerCellRange.UINT32],
+	"godot_kotlin:nullable_uint16_key_row_map": [true, true, TYPE_INT, IntegerCellRange.UINT16],
 	"godot_kotlin:nonnull_int32_key_row_map": [true, false, TYPE_INT, IntegerCellRange.INT32],
+	"godot_kotlin:nonnull_int16_key_row_map": [true, false, TYPE_INT, IntegerCellRange.INT16],
 	"godot_kotlin:nonnull_uint32_key_row_map": [true, false, TYPE_INT, IntegerCellRange.UINT32],
+	"godot_kotlin:nonnull_uint16_key_row_map": [true, false, TYPE_INT, IntegerCellRange.UINT16],
 	"godot_kotlin:nullable_boolean_string_row_map": [false, true, TYPE_BOOL],
 	"godot_kotlin:nullable_string_string_row_map": [false, true, TYPE_STRING],
 	"godot_kotlin:nonnull_boolean_string_row_map": [false, false, TYPE_BOOL],
@@ -169,8 +177,7 @@ class ExactIntegerProperty extends EditorProperty:
 		if values == null:
 			return null
 		if values.any(func(number): return number != null and not _within_cell_range(number, cell_range)):
-			var kind := "unsigned" if cell_range == IntegerCellRange.UINT32 else "signed"
-			_report("%s needs %s 32-bit integer values." % [label, kind])
+			_report("%s needs %s integer values." % [label, _range_description(cell_range)])
 			return null
 		if nullable_cells:
 			return values
@@ -180,12 +187,29 @@ class ExactIntegerProperty extends EditorProperty:
 
 	func _within_cell_range(value: int, cell_range: int) -> bool:
 		match cell_range:
+			IntegerCellRange.INT16:
+				return value >= -32768 and value <= 32767
+			IntegerCellRange.UINT16:
+				return value >= 0 and value <= 65535
 			IntegerCellRange.INT32:
 				return value >= -2147483648 and value <= 2147483647
 			IntegerCellRange.UINT32:
 				return value >= 0 and value <= 4294967295
 			_:
 				return true
+
+	func _range_description(cell_range: int) -> String:
+		match cell_range:
+			IntegerCellRange.INT16:
+				return "signed 16-bit"
+			IntegerCellRange.UINT16:
+				return "unsigned 16-bit"
+			IntegerCellRange.INT32:
+				return "signed 32-bit"
+			IntegerCellRange.UINT32:
+				return "unsigned 32-bit"
+			_:
+				return "signed 64-bit"
 
 	func _value_cell_description(boolean_cells: bool, nullable_cells: bool) -> String:
 		var cell := "a boolean" if boolean_cells else "a string without NUL"
@@ -494,11 +518,18 @@ class ExactIntegerMap extends ExactIntegerMultiline:
 			var first_example := "0"
 			var second_example := "-1"
 			if _cell_range != IntegerCellRange.INT64:
-				var unsigned_cells := _cell_range == IntegerCellRange.UINT32
-				kind = ("UInt32" if unsigned_cells else "Int32") + kind
-				cell_kind = "unsigned 32-bit integers" if unsigned_cells else "signed 32-bit integers"
-				if unsigned_cells:
-					second_example = "4294967295"
+				match _cell_range:
+					IntegerCellRange.INT16:
+						kind = "Int16" + kind
+					IntegerCellRange.UINT16:
+						kind = "UInt16" + kind
+						second_example = "65535"
+					IntegerCellRange.INT32:
+						kind = "Int32" + kind
+					IntegerCellRange.UINT32:
+						kind = "UInt32" + kind
+						second_example = "4294967295"
+				cell_kind = _range_description(_cell_range) + " integers"
 				if _nullable_cells:
 					cell_kind += " or null"
 			elif _cell_type == TYPE_BOOL:

@@ -10,6 +10,8 @@ func _enter_tree() -> void:
 		call_deferred("_verify_resource_uid")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "knestedint64inspector":
 		call_deferred("_verify_nested_int64_map_inspector")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "knarrow16rows":
+		_verify_int16_row_map_inspector.call_deferred()
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kgeneratedboolrows":
 		call_deferred("_verify_generated_boolean_rows_editor")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "tool":
@@ -2945,10 +2947,14 @@ func _verify_boolean_row_map_inspector(nullable_cells: bool) -> void:
 	_check(mounted and metadata and stock_hidden and exact and refused and undo and redo and cleared and bounded and persisted and cleaned,
 		"Boolean row-map Inspector edit, refusal, bounds, undo/redo, persistence or cleanup failed")
 
-func _verify_int32_row_map_inspector(unsigned_cells: bool = false) -> void:
-	var type_name := "UInt32" if unsigned_cells else "Int32"
-	var minimum := 0 if unsigned_cells else -2147483648
-	var maximum := 4294967295 if unsigned_cells else 2147483647
+func _verify_int16_row_map_inspector() -> void:
+	await _frames(15)
+	await _verify_narrow_integer_row_map_inspector("Int16", -32768, 32767)
+	await _verify_narrow_integer_row_map_inspector("UInt16", 0, 65535)
+	print("EDITOR_16BIT_ROWS_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+func _verify_narrow_integer_row_map_inspector(type_name: String, minimum: int, maximum: int) -> void:
 	var resource := Resource.new()
 	resource.set_script(load("res://scripts/kotlin_resource_lifecycle.kt"))
 	EditorInterface.inspect_object(resource)
@@ -3007,7 +3013,7 @@ func _verify_int32_row_map_inspector(unsigned_cells: bool = false) -> void:
 	EditorInterface.inspect_object(null)
 	await _frames(4)
 	var cleaned := controls.size() == 8 and controls.all(func(id): return not is_instance_id_valid(id))
-	print("EDITOR_UINT32_ROWS exact=" if unsigned_cells else "EDITOR_INT32_ROWS exact=", exact, " refused=", refused, " undo_redo=", undo_redo,
+	print("EDITOR_", type_name.to_upper(), "_ROWS exact=", exact, " refused=", refused, " undo_redo=", undo_redo,
 		" cleared=", cleared, " cleaned=", cleaned)
 	_check(exact and refused and undo_redo and cleared and cleaned, type_name + " Inspector rows lost width, edits or lifecycle")
 
@@ -3187,8 +3193,8 @@ func _verify() -> void:
 		await _verify_boolean_row_map_inspector(true)
 		await _verify_boolean_row_map_inspector(false)
 		await _verify_string_row_map_inspector()
-		await _verify_int32_row_map_inspector()
-		await _verify_int32_row_map_inspector(true)
+		await _verify_narrow_integer_row_map_inspector("Int32", -2147483648, 2147483647)
+		await _verify_narrow_integer_row_map_inspector("UInt32", 0, 4294967295)
 		_verify_container_literal_defaults()
 		var probe = KotlinScript.new()
 		var state: String = probe.probe_state()

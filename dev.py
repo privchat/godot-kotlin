@@ -1943,6 +1943,16 @@ class WrongChildrenName : AnimationNode() {
      "    @Export(exactInt64Inspector = true) var groups: Map<Long, Map<Long, Long?>> = mapOf(\"wrong\" to mapOf(2L to null))\n"
      "}\n",
      "must be an integer literal"),
+    ("int16-row-map-out-of-range-default",
+     "class TmpInt16RowMapOutOfRangeDefault : GodotScript() {\n"
+     "    @Export(valueRowsInspector = true) var rows: Map<Long, List<Short>> = mapOf(1L to listOf(32768))\n"
+     "}\n",
+     "must be Short literal in range"),
+    ("uint16-row-map-out-of-range-default",
+     "class TmpUInt16RowMapOutOfRangeDefault : GodotScript() {\n"
+     "    @Export(valueRowsInspector = true) var rows: Map<Long, List<UShort>> = mapOf(1L to listOf(65536u))\n"
+     "}\n",
+     "must be UShort literal in range"),
     ("uint32-row-map-out-of-range-default",
      "class TmpUInt32RowMapOutOfRangeDefault : GodotScript() {\n"
      "    @Export(valueRowsInspector = true) var rows: Map<Long, List<UInt>> = mapOf(1L to listOf(4294967296u))\n"
@@ -9812,11 +9822,10 @@ def verify_editor_source_workflow():
     print("editor-constructor-reference: passed")
 
 
-def verify_int32_row_maps(unsigned_cells=False):
-    mode = "uint32" if unsigned_cells else "int32"
-    args = ["--", mode] if unsigned_cells else []
+def verify_integer_row_maps(mode):
     output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
-                      "--script", str(ROOT / "parity/int32-row-maps/probe.gd"), *args], f"{mode}-row-maps", timeout=60)
+                      "--script", str(ROOT / "parity/int32-row-maps/probe.gd"), "--", mode],
+                     f"{mode}-row-maps", timeout=60)
     expected = (f"{mode.upper()}_ROWS exact=true detached=true bounds=true refused=true persisted=true "
                 "cleared=true cleaned=true")
     diagnostics = engine_diagnostic_lines(output)
@@ -9824,6 +9833,21 @@ def verify_int32_row_maps(unsigned_cells=False):
             or any("Cannot convert argument 1 from Dictionary to Dictionary" not in line for line in diagnostics)):
         raise RuntimeError(f"{mode} row maps failed; see logs/development/{mode}-row-maps.log")
     print(f"{mode} row maps: exact cells and keys, typed storage, atomic overflow rejection and release passed")
+
+
+def verify_int16_row_map_inspector():
+    env = editor_environment()
+    env["GODOT_KOTLIN_EDITOR_PROBE"] = "knarrow16rows"
+    output = execute([str(ENGINE), "--headless", "--editor", "--path", str(PROJECT), "--max-fps", "60",
+                      "--quit-after", "2400"], "editor-int16-row-maps", env=env, timeout=95)
+    fields = "exact=true refused=true undo_redo=true cleared=true cleaned=true"
+    expected = [f"EDITOR_{mode}_ROWS {fields}" for mode in ("INT16", "UINT16")]
+    expected.append("EDITOR_16BIT_ROWS_RESULT failures=0")
+    trace = [line for line in output.splitlines()
+             if line.startswith(("EDITOR_INT16_ROWS ", "EDITOR_UINT16_ROWS ", "EDITOR_16BIT_ROWS_RESULT "))]
+    if trace != expected or engine_diagnostic_lines(output) or re.search(r"Leaked instance|leaked at exit", output):
+        raise RuntimeError("16-bit row Inspector failed; see logs/development/editor-int16-row-maps.log")
+    print("16-bit row Inspector: exact editing, rejection, undo, clear and teardown passed")
 
 
 ASTAR3D_WORKFLOW = ("ASTAR3D_WORKFLOW stock=true custom=true callbacks=true filtered=true refused=true "
@@ -12051,8 +12075,9 @@ def main():
         verify_gltf_node_export()
         verify_gltf_image_decoder()
         verify_astar3d()
-        verify_int32_row_maps()
-        verify_int32_row_maps(unsigned_cells=True)
+        for mode in ("int16", "uint16", "int32", "uint32"):
+            verify_integer_row_maps(mode)
+        verify_int16_row_map_inspector()
         verify_nested_int64_map()
         verify_nested_int64_map_inspector()
         verify_nested_int64_map_storage()
