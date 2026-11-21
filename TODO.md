@@ -37,6 +37,11 @@
 - [x] **P0-04／07 Short 与 UShort 行字典**。十六种形状、精确范围、Inspector 和官方 C# 对照通过。[验收](logs/development/beta3-p0-safe-navigation-destructuring-int16-submodules/README.md)
 - [x] **P0-06 Git 子模块规范相对地址**。授权裸仓首检出和精确快进及拒绝控制通过。[验收](logs/development/beta3-p0-safe-navigation-destructuring-int16-submodules/README.md)
 
+- [x] **P0-01／02 普通及可空参数接收者导航**。真实 CodeEdit 精确跳转、预算拒绝和缓冲区控制通过。[验收](logs/development/beta3-p0-parameter-composites-byte-graph/README.md)
+- [x] **P0-03 多行复合条件断点**。14 处真实停点和短路、局部值及副作用顺序通过。[验收](logs/development/beta3-p0-parameter-composites-byte-graph/README.md)
+- [x] **P0-04／07 Byte 与 UByte 行字典**。十六种形状、精确范围、Inspector 和官方 C# 对照通过。[验收](logs/development/beta3-p0-parameter-composites-byte-graph/README.md)
+- [x] **P0-05 GraphEdit 热区与悬停回调**。真实无头合成输入验证接受、拒绝及清理。[验收](logs/development/beta3-p0-parameter-composites-byte-graph/README.md)
+
 以下各节保留未完成或待复验的范围，能力总表见 [已具备能力](docs/COMPLETED_CAPABILITIES.md)。
 
 ## P0 执行队列

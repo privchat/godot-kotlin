@@ -173,6 +173,8 @@ GLB 节点 extras 在 Kotlin 回调中暂存并仅在成功时整次提交。嵌
 
 经证明的不可变可空局部接收者支持安全调用导航。解构续行调试保留注释和实际分量顺序。Short 与 UShort 行字典在 Variant INT 中按声明范围验证。Git 子模块的规范相对授权地址固定解析至父项目授权的裸仓。
 
+经证明的 Kotlin 函数参数支持普通及安全调用导航。多行复合条件的调试保留短路和循环尾局部值。Byte 与 UByte 行字典按各自范围验证。GraphEdit 核对两端口热区及悬停接受和拒绝。
+
 ## 验收与发布
 
 1. 从干净副本运行 `python3 ci.py --headless --tools <归档目录>`。核对工具安装、Native 构建、JVM 门禁、无头回归、Debug 导出、Release 导出和示例运行。
