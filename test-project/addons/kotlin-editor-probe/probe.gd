@@ -9042,18 +9042,18 @@ private fun <T, R> T.through(block: (T) -> R): R = block(this)
 		var expected := ["base_only", "base_tagged"]
 		var got := await _await_compiler_options(editor, source, row, prefix, expected)
 		_check(got, "K2 did not infer the result of the unsaved generic extension and lambda")
+		# A click may need a new verified lookup after an ordinary completion.
+		# Wait until it reaches the requested declaration before replacing the buffer or switching tabs.
+		var inherited_lookup := false
 		if got:
-			editor.text = source.replace("chosen.base_", "chosen.base_only")
+			editor.text = source.replace("chosen.base_", "chosen.base_only(1L)")
 			editor.symbol_lookup.emit("base_only", row, column + 1)
-			await _frames(3)
-			var target := script_editor.get_current_editor()
-			var target_code := target.get_base_editor() as CodeEdit if target != null else null
-			_check(script_editor.get_current_script().resource_path.ends_with("/chain_base.kt")
-				and target_code != null and target_code.get_line(target_code.get_caret_line()).contains("fun base_only("),
-				"K2-inferred receiver did not navigate to its inherited declaration at " +
-				script_editor.get_current_script().resource_path + " " +
-				(target_code.get_line(target_code.get_caret_line()) if target_code != null else "(no CodeEdit)"))
-			if target_code != null:
+			inherited_lookup = await _until_ms(func():
+				return _compiler_symbol_at(script_editor, "res://scripts/chain_base.kt", "fun base_only(")
+			, COMPILER_CONTEXT_OBSERVE_MS)
+			_check(inherited_lookup, "K2-inferred receiver did not navigate to its inherited declaration")
+			if inherited_lookup:
+				var target_code := script_editor.get_current_editor().get_base_editor() as CodeEdit
 				target_code.tag_saved_version()
 		var overlay_path := "res://scripts/chain_middle.kt"
 		get_editor_interface().edit_script(load(overlay_path), 1, 0, false)
@@ -9094,11 +9094,11 @@ fun ChainChild.liveOverlay() = CompilerOverlayValue()
 			_check(member_ok, "FIR exposed the wrong public member set for an unsaved Kotlin class")
 			var location_ok := false
 			if member_ok:
-				editor.text = member_source.replace("chosen.compilerOnly", "chosen.compilerOnlyVisible")
+				editor.text = member_source.replace("chosen.compilerOnly", "chosen.compilerOnlyVisible()")
 				editor.symbol_lookup.emit("compilerOnlyVisible", row, member_source.split("\n")[row].find("compilerOnly") + 1)
-				await _frames(3)
-				location_ok = script_editor.get_current_script().resource_path == overlay_path \
-					and overlay.get_line(overlay.get_caret_line()).contains("fun compilerOnlyVisible(")
+				location_ok = await _until_ms(func():
+					return _compiler_symbol_at(script_editor, overlay_path, "fun compilerOnlyVisible(")
+				, COMPILER_CONTEXT_OBSERVE_MS)
 				_check(location_ok, "FIR member lookup did not reach the unsaved second-tab declaration")
 			print("KOTLIN_COMPILER_MEMBERS stdlib=", library_ok, " public_only=", member_ok, " dirty_lookup=", location_ok)
 			get_editor_interface().edit_script(load(path), 1, 0, false)
@@ -9122,15 +9122,14 @@ fun ChainChild.liveOverlay() = CompilerOverlayValue()
 		_check(aliased, "FIR extension completion missed the import alias")
 		var indexed_location := false
 		if aliased:
-			editor.text = alias_probe.replace("chosen.p5Alias", "chosen.p5AliasExtension")
+			editor.text = alias_probe.replace("chosen.p5Alias", "chosen.p5AliasExtension()")
 			editor.symbol_lookup.emit("p5AliasExtension", alias_row, alias_probe.split("\n")[alias_row].find("p5Alias") + 1)
-			await _frames(3)
-			var indexed_tab := script_editor.get_current_editor()
-			var indexed_code := indexed_tab.get_base_editor() as CodeEdit if indexed_tab != null else null
-			indexed_location = script_editor.get_current_script().resource_path == index_path and indexed_code != null \
-				and indexed_code.get_line(indexed_code.get_caret_line()).contains("fun ChainBase.p5ClosedExtension(")
+			indexed_location = await _until_ms(func():
+				return _compiler_symbol_at(script_editor, index_path, "fun ChainBase.p5ClosedExtension(")
+			, COMPILER_CONTEXT_OBSERVE_MS)
 			_check(indexed_location, "lookup did not open the closed extension declaration")
 			if indexed_location:
+				var indexed_code := script_editor.get_current_editor().get_base_editor() as CodeEdit
 				indexed_code.tag_saved_version()
 				_check(script_editor.close_file(index_path) == OK, "could not close indexed declaration tab")
 		get_editor_interface().edit_script(load(path), 1, 0, false)
@@ -9164,11 +9163,11 @@ class DebugStore : GodotScript() {
 		_check(lexical, "K2 did not select visible block and dispatch-receiver extensions")
 		var local_lookup := false
 		if lexical:
-			editor.text = lexical_source.replace("chosen.p5230Scope", "chosen.p5230ScopeShadow")
+			editor.text = lexical_source.replace("chosen.p5230Scope", "chosen.p5230ScopeShadow()")
 			editor.symbol_lookup.emit("p5230ScopeShadow", lexical_row, lexical_source.split("\n")[lexical_row].find("p5230Scope") + 1)
-			await _frames(3)
-			local_lookup = script_editor.get_current_script().resource_path == path \
-				and editor.get_line(editor.get_caret_line()).contains("p5230ScopeShadow() = 2")
+			local_lookup = await _until_ms(func():
+				return _compiler_symbol_at(script_editor, path, "p5230ScopeShadow() = 2")
+			, COMPILER_CONTEXT_OBSERVE_MS)
 			_check(local_lookup, "local extension lookup did not select the innermost declaration")
 		var supplemental_source := source.replace(
 			"ChainChild().through { listOf(it).map { item -> item }.single() }", 'mutableListOf("one")').replace(
@@ -9219,7 +9218,7 @@ class DebugStore : GodotScript() {
 		editor.text = original
 		editor.tag_saved_version()
 		_check(script_editor.close_file(path) == OK, "failed to close compiler completion probe")
-		if got:
+		if inherited_lookup:
 			_check(script_editor.close_file("res://scripts/chain_base.kt") == OK, "failed to close compiler lookup target")
 		await _frames(3)
 	index_file = FileAccess.open(index_path, FileAccess.WRITE)
@@ -11711,6 +11710,14 @@ fun inspect() {
 # The large-index compiler has a 30-second request budget. Let the editor observe
 # its result while keeping the full session watchdog and exact-result checks.
 const COMPILER_CONTEXT_OBSERVE_MS := 35000
+
+func _compiler_symbol_at(scripts: ScriptEditor, path: String, declaration: String) -> bool:
+	var resource := scripts.get_current_script()
+	if resource == null or resource.resource_path != path:
+		return false
+	var current := scripts.get_current_editor()
+	var code := current.get_base_editor() as CodeEdit if current != null else null
+	return code != null and code.get_line(code.get_caret_line()).contains(declaration)
 
 func _await_compiler_options(editor: CodeEdit, source: String, row: int, prefix: String, expected: Array, timeout := COMPILER_CONTEXT_OBSERVE_MS) -> bool:
 	editor.cancel_code_completion()
