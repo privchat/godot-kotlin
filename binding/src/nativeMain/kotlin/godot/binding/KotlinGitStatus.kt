@@ -445,7 +445,10 @@ private fun discoverGitLayout(project: String): List<String>? {
 }
 
 /** A linked read needs the stock Gitfile, its registered backlink and a conventional primary repository. */
-private fun linkedGitRoot(project: String): String? {
+private fun linkedGitRoot(project: String): String? =
+    project.takeIf { linkedGitAdmin(it) != null }
+
+private fun linkedGitAdmin(project: String): String? {
     val marker = "$project/.git"
     val admin = gitWorktreeRecord(marker)?.takeIf { it.startsWith("gitdir: /") }?.removePrefix("gitdir: ")
         ?: return null
@@ -456,7 +459,7 @@ private fun linkedGitRoot(project: String): String? {
     val primary = common.removeSuffix("/.git")
     if (primary == project || projectGitRoot(primary) != primary) return null
     val layout = discoverGitLayout(project) ?: return null
-    return project.takeIf { layout[1] == project && layout[2] == admin && layout[3] == common }
+    return admin.takeIf { layout[1] == project && layout[2] == admin && layout[3] == common }
 }
 
 private fun gitWorktreeRecord(path: String): String? {
@@ -1230,9 +1233,9 @@ private fun gitRemoveBranch(instance: GDExtensionClassInstancePtr?, args: CPoint
     }
 }
 
-private fun validBranch(project: String, branch: String): Boolean =
+private fun validBranch(project: String, branch: String, gitDirectory: String = "$project/.git"): Boolean =
     branch.isNotEmpty() && !branch.startsWith('-') && '\u0000' !in branch &&
-        runGit(project, "check-ref-format", "refs/heads/$branch") != null
+        runGit(project, "check-ref-format", "refs/heads/$branch", gitDirectory = gitDirectory) != null
 
 private fun isBlob(project: String, spec: String): Boolean = runGit(project, "cat-file", "-t", spec)?.trim() == "blob"
 
@@ -1246,16 +1249,25 @@ private fun gitCheckoutBranch(instance: GDExtensionClassInstancePtr?, args: CPoi
     writeBoolSlot(result, switched)
 }
 
-private fun switchBranch(project: String, branch: String, allowWorktree: Boolean): Boolean {
-    if (!validBranch(project, branch)) return false
-    val target = runGit(project, "rev-parse", "--verify", "refs/heads/$branch^{tree}")?.trim() ?: return false
-    val head = runGit(project, "rev-parse", "--verify", "HEAD^{tree}")?.trim() ?: return false
-    if (target == head) {
+private fun switchBranch(
+    project: String, branch: String, allowWorktree: Boolean, gitDirectory: String = "$project/.git",
+): Boolean {
+    if (!validBranch(project, branch, gitDirectory)) return false
+    val target = runGit(project, "rev-parse", "--verify", "refs/heads/$branch^{tree}", gitDirectory = gitDirectory)
+        ?.trim() ?: return false
+    val head = runGit(project, "rev-parse", "--verify", "HEAD^{tree}", gitDirectory = gitDirectory)
+        ?.trim() ?: return false
+    if (gitDirectory != "$project/.git") {
+        // A linked checkout must leave the common repository and every child repository alone.
+        if (!allowWorktree || !maySwitchWorktree(project, head, target, gitDirectory = gitDirectory) ||
+            !checkoutStatusMatches(project, emptySet(), gitDirectory) || linkedGitAdmin(project) != gitDirectory) return false
+    } else if (target == head) {
         if (!checkoutStatusMatches(project, emptySet())) return false
     } else if (!allowWorktree || !maySwitchWorktree(project, head, target, branchCheckout = true)) {
         return false
     }
-    val changed = runGit(project, "switch", "--no-guess", "--no-recurse-submodules", "--no-overwrite-ignore", branch) != null
+    val changed = runGit(project, "switch", "--no-guess", "--no-recurse-submodules", "--no-overwrite-ignore", branch,
+        gitDirectory = gitDirectory) != null
     if (changed && target != head) report("KotlinGitStatus switched authorized different tree")
     return changed
 }
@@ -1266,8 +1278,21 @@ private fun editorProject(instance: GDExtensionClassInstancePtr?): String? {
 }
 
 private fun publicWorktreeCheckout(instance: GDExtensionClassInstancePtr?, branch: String?): Boolean {
-    val project = editorProject(instance) ?: return false
-    val switched = branch != null && gitWrite(project, "checkout") { switchBranch(it, branch, allowWorktree = true) }
+    if (instance == null || branch == null || !MainThread.isCurrent()) return false
+    val switched = runCatching {
+        val project = ProjectSettings.globalizePath("res://").trimEnd('/')
+        if (projectGitRoot(project) == project) {
+            gitWrite(project, "checkout") { switchBranch(it, branch, allowWorktree = true) }
+        } else {
+            val admin = linkedGitAdmin(project) ?: return@runCatching false
+            // General writes remain standalone-only. This operation pins both validated linked paths.
+            val completed = getenv("GODOT_KOTLIN_VCS_WRITABLE_ROOT")?.toKString() == project &&
+                permitsStatus(project, admin) && gitOperationIdle(project, admin) &&
+                switchBranch(project, branch, allowWorktree = true, gitDirectory = admin)
+            if (!completed) report("KotlinGitStatus refused linked checkout: local write grant or Git preconditions failed")
+            completed
+        }
+    }.getOrDefault(false)
     if (switched) EditorInterface.getResourceFilesystem()?.scan()
     return switched
 }
@@ -1703,6 +1728,7 @@ private fun editorAllowsWorktreeRewrite(): Boolean =
 /** Checkout uses Git's normal non-forcing update and refuses shapes it cannot safely preflight. */
 private fun maySwitchWorktree(
     project: String, head: String, target: String, branchCheckout: Boolean = false,
+    gitDirectory: String = "$project/.git",
 ): Boolean {
     if (getenv("GODOT_KOTLIN_VCS_SWITCH_WORKTREE_ROOT")?.toKString() != project) {
         return checkoutPreflightRefused("worktree authorization is missing")
@@ -1710,17 +1736,17 @@ private fun maySwitchWorktree(
     if (!editorAllowsWorktreeRewrite()) {
         return checkoutPreflightRefused("an editor buffer or running scene prevents switching")
     }
-    if (listOf("HEAD.lock", "index.lock").any { FileAccess.fileExists("$project/.git/$it") }) {
+    if (listOf("HEAD.lock", "index.lock").any { FileAccess.fileExists("$gitDirectory/$it") }) {
         return checkoutPreflightRefused("Git already holds a checkout lock")
     }
-    val configured = runGit(project, "config", "--list", "--name-only")
+    val configured = runGit(project, "config", "--list", "--name-only", gitDirectory = gitDirectory)
         ?: return checkoutPreflightRefused("cannot inspect Git configuration")
     // Even a sparse index with no existing skip-worktree entries can omit an incoming file.
     if (configured.lineSequence().any { it == "core.sparsecheckout" } &&
-        runGit(project, "config", "--type=bool", "--get", "core.sparseCheckout")?.trim() != "false") {
+        runGit(project, "config", "--type=bool", "--get", "core.sparseCheckout", gitDirectory = gitDirectory)?.trim() != "false") {
         return checkoutPreflightRefused("sparse checkout is enabled")
     }
-    val indexed = runGit(project, "ls-files", "-v") ?: return checkoutPreflightRefused("cannot inspect index flags")
+    val indexed = runGit(project, "ls-files", "-v", gitDirectory = gitDirectory) ?: return checkoutPreflightRefused("cannot inspect index flags")
     if (indexed.lineSequence().any { it.isNotEmpty() && it[0] != 'H' }) {
         return checkoutPreflightRefused("the index contains nonstandard entries")
     }
@@ -1739,7 +1765,7 @@ private fun maySwitchWorktree(
         }
         canRetarget
     } else null
-    if (!worktreeChangesAllowed(project, head, target, acceptsGitlink = acceptsGitlink))
+    if (!worktreeChangesAllowed(project, head, target, gitDirectory, acceptsGitlink = acceptsGitlink))
         return checkoutPreflightRefused("the branch changes a nonregular path")
     if (branchCheckout && !checkoutStatusMatches(project, alignedGitlinks))
         return checkoutPreflightRefused("the worktree contains unrelated changes")
@@ -1771,8 +1797,9 @@ private fun prealignedSubmoduleCheckout(project: String, path: String, name: Str
     return cleanSubmoduleWorktree(checkout, managedAdmin, allowAttached = true)
 }
 
-private fun checkoutStatusMatches(project: String, alignedGitlinks: Set<String>): Boolean {
-    val status = runGit(project, "status", "--porcelain=v1", "--untracked-files=no", "--ignore-submodules=none")
+private fun checkoutStatusMatches(project: String, alignedGitlinks: Set<String>, gitDirectory: String = "$project/.git"): Boolean {
+    val status = runGit(project, "status", "--porcelain=v1", "--untracked-files=no", "--ignore-submodules=none",
+        gitDirectory = gitDirectory)
         ?: return false
     val changed = mutableSetOf<String>()
     for (row in status.lineSequence().filter { it.isNotEmpty() }) {

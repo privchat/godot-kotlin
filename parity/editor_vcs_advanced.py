@@ -161,6 +161,100 @@ def check_checkout(engine, scratch, extension):
 
 
 
+
+def check_linked_checkout(engine, scratch, extension, *, cases=None):
+    primary = scratch / "checkout-primary"
+    primary.mkdir()
+    git(primary, "init", "-q", "-b", "parity-main")
+    (primary / "source.gd").write_text("extends Node\n")
+    (primary / "tracked.txt").write_text("baseline")
+    git(primary, "add", "--", "source.gd", "tracked.txt")
+    initial = commit(primary, "-m", "Linked checkout baseline")
+    git(primary, "switch", "-qc", "linked-target")
+    (primary / "tracked.txt").write_text("incoming")
+    (primary / "added.txt").write_text("incoming file")
+    git(primary, "add", "--", "tracked.txt", "added.txt")
+    target = commit(primary, "-m", "Different linked tree")
+    git(primary, "switch", "-qc", "linked-unsafe")
+    (primary / "alias").symlink_to("tracked.txt")
+    git(primary, "add", "--", "alias")
+    commit(primary, "-m", "Symlink outside checkout scope")
+    git(primary, "switch", "-q", "parity-main")
+
+    project = scratch / "checkout-linked"
+    git(primary, "worktree", "add", "-qb", "linked-topic", str(project), initial)
+    prepare(project, extension, False)
+    (project / "addons/probe/probe.gd").write_text(CHECKOUT_PROBE)
+    admin = Path(git(project, "rev-parse", "--absolute-git-dir").strip())
+    options = {"GODOT_KOTLIN_VCS_SWITCH_WORKTREE_ROOT": str(project.resolve())}
+    tracked = project / "tracked.txt"
+    added = project / "added.txt"
+    source = project / "source.gd"
+    primary_content = primary / "tracked.txt"
+    primary_content.write_text("primary staged edit")
+    git(primary, "add", "--", "tracked.txt")
+    primary_content.write_text("primary worktree edit")
+    (primary / "private.txt").write_text("primary untracked")
+    common_paths = [primary / ".git/HEAD", primary / ".git/index", primary_content,
+                    primary / "private.txt", project / ".git", admin / "gitdir", admin / "commondir"]
+    common_before = {path: path.read_bytes() for path in common_paths}
+    common_refs = git(primary, "for-each-ref", "--format=%(refname) %(objectname)")
+    actions = {}
+
+    def action(case, branch="linked-target", *, writable=True, granted=True, allowed=False, unsaved=False):
+        if cases is not None and case not in cases:
+            return
+        (project / "target_branch").write_text(branch)
+        linked_before = {path: path.read_bytes() for path in (admin / "HEAD", admin / "index", tracked, source)}
+        result = run(engine, project, "--editor", write=writable, launch_options=options if granted else {})
+        marker = (f"VCS_CHECKOUT target={branch} switched={str(allowed).lower()} "
+                  f"unsaved={str(unsaved).lower()} preserved=true")
+        assert marker in result["output"] and "ERROR:" not in result["output"], (case, result["output"])
+        assert "live=0" in result["output"]
+        assert all(path.read_bytes() == value for path, value in common_before.items()), case
+        assert git(primary, "for-each-ref", "--format=%(refname) %(objectname)") == common_refs, case
+        if not allowed:
+            assert all(path.read_bytes() == value for path, value in linked_before.items()), case
+        actions[case] = {"exit": result["exit"], "switched": allowed, "primary_and_refs_preserved": True,
+                         "witness": marker}
+
+    action("no-write-grant", writable=False)
+    action("no-worktree-grant", granted=False)
+    lock = admin / "index.lock"
+    lock.write_text("owned by another process")
+    action("linked-index-lock")
+    assert lock.read_text() == "owned by another process"
+    lock.unlink()
+    tracked.write_text("local edit")
+    action("dirty-linked-file")
+    assert tracked.read_text() == "local edit"
+    tracked.write_text("baseline")
+    added.write_text("untracked worktree data")
+    action("untracked-collision")
+    assert added.read_text() == "untracked worktree data"
+    with (primary / ".git/info/exclude").open("a") as excludes:
+        excludes.write("\nadded.txt\n")
+    action("ignored-collision")
+    assert added.read_text() == "untracked worktree data"
+    added.unlink()
+    action("occupied-branch", "parity-main")
+    action("nonregular-target", "linked-unsafe")
+    assert not (project / "alias").exists()
+    (project / "edit_unsaved").touch()
+    action("unsaved-buffer", unsaved=True)
+    (project / "edit_unsaved").unlink()
+    assert git(project, "rev-parse", "HEAD").strip() == initial
+
+    action("different-tree", allowed=True)
+    if "different-tree" in actions:
+        assert git(project, "rev-parse", "HEAD").strip() == target
+        assert git(project, "branch", "--show-current").strip() == "linked-target"
+        assert tracked.read_text() == "incoming" and added.read_text() == "incoming file"
+    action("switch-back", "linked-topic", allowed=True)
+    assert git(project, "rev-parse", "HEAD").strip() == initial
+    assert tracked.read_text() == "baseline" and not added.exists()
+    return actions
+
 def check_unpopulated_gitlink_checkout(engine, scratch, extension):
     child_source = scratch / "gitlink-switch-source"
     child_source.mkdir()
@@ -1310,6 +1404,7 @@ def main():
         data = {"engine": EXPECTED_VERSION,
                 "library_sha256": hashlib.sha256((extension / "bin/debug/libgodot_kotlin_binding.dylib").read_bytes()).hexdigest(),
                 "checkout": check_checkout(engine, scratch, extension),
+                "linked_checkout": check_linked_checkout(engine, scratch, extension),
                 "gitlink_checkout": check_unpopulated_gitlink_checkout(engine, scratch, extension),
                 "prealigned_gitlink_checkout": check_prealigned_gitlink_checkout(engine, scratch, extension),
                 "https": check_https(engine, scratch, extension),
