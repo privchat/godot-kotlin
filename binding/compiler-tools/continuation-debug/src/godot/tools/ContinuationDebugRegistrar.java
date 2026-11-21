@@ -1094,6 +1094,9 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if (divisor instanceof IrWhen choice)
                 return isNonzeroChoice(choice, owner, nonzero);
             if (!(divisor instanceof IrCall operation)) return false;
+            var widened = widenedSignedOperand(operation);
+            if (widened != null && owner.equals(signedIntegerOwner(operation.getType())))
+                return isNonzeroRangeDivisor(widened, signedIntegerOwner(widened.getType()), nonzero);
             // An odd bit pattern cannot be zero at either signed integer width.
             // The range proof separately checks every evaluated operand for purity.
             if (knownLowBit(operation, owner) == LowBit.SET) return true;
@@ -1185,11 +1188,39 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         }
 
         private IrValueSymbol zeroComparedParameter(IrExpression operand, IrExpression zero) {
-            if (!(operand instanceof IrGetValue read) || !(read.getSymbol().getOwner() instanceof IrValueParameter) ||
-                !(zero instanceof IrConst constant) || !(constant.getValue() instanceof Number number) ||
-                number.longValue() != 0L || !zero.getType().equals(read.getType()) ||
-                signedIntegerOwner(read.getType()) == null) return null;
-            return read.getSymbol();
+            if (operand == null || !(zero instanceof IrConst constant) ||
+                !(constant.getValue() instanceof Number number) || number.longValue() != 0L ||
+                !zero.getType().equals(operand.getType()) || signedIntegerOwner(operand.getType()) == null)
+                return null;
+            while (operand instanceof IrCall call) {
+                operand = widenedSignedOperand(call);
+                if (operand == null) return null;
+            }
+            return operand instanceof IrGetValue read && read.getSymbol().getOwner() instanceof IrValueParameter
+                ? read.getSymbol() : null;
+        }
+
+        private IrExpression widenedSignedOperand(IrCall conversion) {
+            if (conversion.getArguments().size() != 1) return null;
+            var operand = conversion.getArguments().get(0);
+            var from = operand == null ? null : signedIntegerOwner(operand.getType());
+            var to = signedIntegerOwner(conversion.getType());
+            if (from == null || to == null || signedIntegerWidth(from) >= signedIntegerWidth(to) ||
+                !isNamedCall(conversion, from + ".to" + to.substring("kotlin.".length()), 1))
+                return null;
+            // Signed widening preserves zero exactly. Narrowing can turn a
+            // nonzero value such as 0x1_0000_0000L into zero.
+            return operand;
+        }
+
+        private static int signedIntegerWidth(String owner) {
+            return switch (owner) {
+                case "kotlin.Byte" -> 8;
+                case "kotlin.Short" -> 16;
+                case "kotlin.Int" -> 32;
+                case "kotlin.Long" -> 64;
+                default -> throw new IllegalArgumentException(owner);
+            };
         }
 
         private static boolean isIncrementedBoundedBits(IrExpression value, IrExpression increment, String owner) {

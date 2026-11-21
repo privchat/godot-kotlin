@@ -3636,6 +3636,54 @@ class BreakStore : GodotScript() {
         ).sum()
         return "$result:$returnedCount:$continuationTrace"
     }
+
+    private fun continuationWideQuotientScalar(value: Long): Long = value
+    private fun continuationWideRemainderScalar(value: Long): Long = value
+    private fun continuationWideNarrowingScalar(value: Long): Long = value
+
+    fun kotlin_cross_width_divisor_continuations(mode: String): String {
+        continuationTrace = ""
+        val input = when (mode) {
+            "2" -> Long.MIN_VALUE
+            "3" -> 1L
+            else -> 8L
+        }
+        val bits = when (mode) {
+            "1" -> 0
+            "2" -> -1
+            "3" -> Int.MIN_VALUE
+            else -> 2
+        }
+        val wide = when (mode) {
+            "1" -> 4_294_967_296L
+            "2" -> -1L
+            "3" -> Long.MIN_VALUE
+            else -> 2L
+        }
+        var calls = 0L
+        val first = continuationModuleWideSafeQuotient(input, bits, 3L, 5L) { hit ->
+            var delta = 2L
+            listOf(
+                run { continuationTrace += "q"; calls += 1L; delta += 5L; hit },
+                continuationWideQuotientScalar(hit + calls + delta),
+            ).sum()
+        }
+        val second = continuationModuleWideSafeRemainder(input, bits, 7L, 11L) { hit ->
+            var delta = 2L
+            listOf(
+                run { continuationTrace += "r"; calls += 1L; delta += 5L; hit },
+                continuationWideRemainderScalar(hit + calls + delta),
+            ).sum()
+        }
+        val third = continuationModuleWideNarrowingControl(input, wide, 13L, 17L) { hit ->
+            var delta = 2L
+            listOf(
+                run { continuationTrace += "n"; calls += 1L; delta += 5L; hit },
+                continuationWideNarrowingScalar(hit + calls + delta),
+            ).sum()
+        }
+        return "$first:$second:$third:$calls:$continuationTrace"
+    }
 }
 
 private class ContinuationMembership(private val limit: Int, private val effect: () -> Unit) {

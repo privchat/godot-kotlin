@@ -442,12 +442,27 @@ def when_inline_scope(source):
     return fixture, expected
 
 
+def cross_width_divisors(source):
+    function = "kotlin_cross_width_divisor_continuations"
+    body = method_lines(source, function)
+    anchors = [next(i for i, line in body if f"continuationWide{kind}Scalar(" in line)
+               for kind in ("Quotient", "Remainder", "Narrowing")]
+    results = ["18:23:36:3:qrn", "14:31:44:3:qrn", "14:23:36:3:qrn", "18:31:44:3:qrn"]
+    fixture = {"anchors": anchors, "calls": [[function, str(i)] for i in range(len(results))], "results": results}
+    # Narrowing can produce zero, so the third stop keeps the prior statement snapshot.
+    snapshots = (("q", 1, 7), ("qr", 2, 7), ("qrn", 2, 2))
+    expected = [([STORE, line, function], {"continuationTrace": trace, "calls": calls, "delta": delta})
+                for _ in results for line, (trace, calls, delta) in zip(anchors, snapshots)]
+    return fixture, expected
+
+
 CASES = {
     "authored-conditions": authored_conditions,
     "custom-range": custom_range,
     "grouped-boolean": grouped_boolean,
     "local-updates": local_updates,
     "odd-divisors": odd_divisors,
+    "cross-width-divisors": cross_width_divisors,
     "earlier-inline": earlier_inline_callbacks,
     "standard-inline": standard_inline_callbacks,
     "custom-infix": custom_infix,

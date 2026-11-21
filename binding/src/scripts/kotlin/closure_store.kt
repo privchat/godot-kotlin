@@ -1062,3 +1062,12 @@ internal inline fun continuationModuleEarlierDuplicate(value: Long, block: (Long
 @Suppress("UNUSED_PARAMETER")
 private inline fun continuationModuleEarlierTwoParameters(first: (Long) -> Long, second: (Long) -> Long,
                                                           value: Long): Long = first(value)
+
+internal inline fun continuationModuleWideSafeQuotient(value: Long, divisor: Int, hit: Long, miss: Long, block: (Long) -> Long): Long =
+    if (value / (if (divisor != 0) divisor.toLong() else -1L) < 0L) block(hit) else block(miss)
+
+internal inline fun continuationModuleWideSafeRemainder(value: Long, divisor: Int, hit: Long, miss: Long, block: (Long) -> Long): Long =
+    if (divisor.toLong() != 0L && value % divisor == 0L) block(hit) else block(miss)
+
+internal inline fun continuationModuleWideNarrowingControl(value: Long, divisor: Long, hit: Long, miss: Long, block: (Long) -> Long): Long =
+    if (divisor != 0L && divisor.toInt() != 0 && value % divisor.toInt() == 0L) block(hit) else block(miss)
