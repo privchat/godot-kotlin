@@ -465,6 +465,8 @@ internal fun updatePlaceholder(placeholder: GDExtensionScriptInstancePtr, proper
                     is IntKeyNullableUByteRowMapValue,
                     is IntKeyNullableUIntRowMapValue,
                     is IntKeyNullableIntRowMapValue,
+                    is DoubleRowMapValue, is NullableDoubleRowMapValue,
+                    is IntKeyDoubleRowMapValue, is IntKeyNullableDoubleRowMapValue,
                     is StringRowMapValue, is NullableStringRowMapValue,
                     is IntKeyStringRowMapValue, is IntKeyNullableStringRowMapValue,
                     is BooleanRowMapValue, is NullableBooleanRowMapValue,
