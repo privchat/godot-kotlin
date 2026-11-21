@@ -389,18 +389,21 @@ def reordered_inline_scope(source):
     control = "kotlin_reordered_inline_shadow_control"
     body = method_lines(source, function)
     entry = next(i for i, line in body if "Authored named callback" in line)
-    step = next(i for i, line in body if 'continuationTrace += "b"' in line)
+    declaration = next(i for i, line in body if "var delta = 2L" in line)
+    list_call = next(i for i, line in body if line.strip() == "listOf(")
     scalar = next(i for i, line in body if "continuationReorderedScalar(count + delta + selected)" in line)
     shadow = next(i for i, line in method_lines(source, control) if "parameter binds the caller scalar" in line)
     fixture = {
         "anchors": [entry, scalar, shadow],
-        "step_after": [entry],
+        "step_after": [entry, declaration],
         "calls": [[function], [control]],
         "results": ["27:15:lfb", "71:16:mns"],
     }
-    snapshots = [(entry, "lf", 7, None), (step, "lf", 7, 2), (scalar, "lfb", 15, 6)]
-    expected = [([STORE, line, function], {"continuationTrace": trace, "count": count, "delta": delta})
-                for line, trace, count, delta in snapshots]
+    snapshots = [(entry, "lf", 7, None, None), (declaration, "lf", 7, None, 3),
+                 (list_call, "lf", 7, 2, 3), (scalar, "lfb", 15, 6, 3)]
+    expected = [([STORE, line, function],
+                 {"continuationTrace": trace, "count": count, "delta": delta, "selected": selected})
+                for line, trace, count, delta, selected in snapshots]
     return fixture, expected
 
 
