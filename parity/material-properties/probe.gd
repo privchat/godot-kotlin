@@ -10,12 +10,36 @@ func _published(material: Material, name: String) -> bool:
 				PROPERTY_USAGE_EDITOR | PROPERTY_USAGE_STORAGE)
 	return false
 
+func _shader_queries(material: Material) -> bool:
+	var drawable := DrawableTexture2D.new()
+	drawable.setup(1, 1, DrawableTexture2D.DRAWABLE_FORMAT_RGBA8)
+	var source := ImageTexture.create_from_image(Image.create_empty(1, 1, false, Image.FORMAT_RGBA8))
+	var region := Rect2i(0, 0, 1, 1)
+	var sources: Array[Texture2D] = [source]
+	var before: Variant = material.call("kotlin_shader_queries")
+	drawable.blit_rect(region, source)
+	var no_material: bool = material.call("kotlin_shader_queries") == before
+	drawable.blit_rect(region, source, Color.WHITE, 0, material)
+	var single: bool = material.call("kotlin_shader_queries") == "1:0"
+	drawable.blit_rect_multi(region, sources, [], Color.WHITE, 0, material)
+	var multiple: bool = material.call("kotlin_shader_queries") == "2:0"
+	material.call("kotlin_shader_mode", false)
+	# Only this call should report a mode mismatch. The renderer is a no-op in headless mode.
+	drawable.blit_rect(region, source, Color.WHITE, 0, material)
+	var changed: bool = material.call("kotlin_shader_queries") == "3:0"
+	material.inspect_native_shader_code()
+	var shader: bool = material.call("kotlin_shader_queries") == "3:1"
+	print("MATERIAL_SHADER_QUERY no_material=", no_material, " single=", single, " multiple=", multiple,
+		" changed=", changed, " shader=", shader)
+	return no_material and single and multiple and changed and shader
+
 func _run() -> void:
 	var material := load("res://scripts/kotlin_material_properties_probe.kt").new() as Material
 	if material == null:
 		print("MATERIAL_PROPERTIES failure=instantiate")
 		quit(1)
 		return
+	var shader_queries := _shader_queries(material)
 	var hidden := not _published(material, "next_pass") and not _published(material, "render_priority")
 	material.call("kotlin_material_options", true, false)
 	var pass_only := _published(material, "next_pass") and not _published(material, "render_priority")
@@ -46,4 +70,4 @@ func _run() -> void:
 	var released := reference.get_ref() == null
 	print("MATERIAL_PROPERTIES hidden=", hidden, " pass_only=", pass_only, " priority_only=", priority_only,
 		" saved_pass=", serialized_pass, " saved_priority=", serialized_priority, " cleared=", cleared, " released=", released)
-	quit(0 if hidden and pass_only and priority_only and serialized_pass and serialized_priority and cleared and released else 1)
+	quit(0 if shader_queries and hidden and pass_only and priority_only and serialized_pass and serialized_priority and cleared and released else 1)

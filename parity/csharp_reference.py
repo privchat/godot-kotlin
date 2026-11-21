@@ -1060,6 +1060,8 @@ def compare_material_properties(binary, project, env, dev):
                                                    "MaterialPropertiesReference.cs"))
     expected = ("MATERIAL_PROPERTIES hidden=true pass_only=true priority_only=true "
                 "saved_pass=true saved_priority=true cleared=true released=true")
+    shader = "MATERIAL_SHADER_QUERY no_material=true single=true multiple=true changed=true shader=true"
+    mismatch = "WARNING: ShaderMaterial passed to blit_rect() is not a texture_blit shader. Using default instead."
     result = {}
     for lang, engine, path, driver in (("csharp", binary, project, reference),
                                        ("kotlin", dev.ENGINE, dev.PROJECT, scene)):
@@ -1067,8 +1069,11 @@ def compare_material_properties(binary, project, env, dev):
         code, output, seconds = run([str(engine), "--headless", "--path", str(path), "--script", str(driver)],
                                     log, env=env, timeout=90)
         result[lang] = {"exit": code, "seconds": seconds, "trace": prefixed(output, "MATERIAL_PROPERTIES"),
+                        "shader_queries": prefixed(output, "MATERIAL_SHADER_QUERY"),
+                        "warnings": prefixed(output, "WARNING:"),
                         "diagnostics": dev.engine_diagnostic_lines(output), "log": log.name}
     result["passed"] = all(item["exit"] == 0 and not item["diagnostics"] and item["trace"] == [expected]
+                           and item["shader_queries"] == [shader] and item["warnings"] == [mismatch]
                            for item in (result["csharp"], result["kotlin"]))
     return result
 
