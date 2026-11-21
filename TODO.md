@@ -24,6 +24,10 @@
 - [x] **P0-05／07 AStar3D 路径搜索**。实际原生回调、路由、脚本替换及清理通过官方 C# 对照。[验收](logs/development/beta3-p0-editor-live-state-routing/README.md)
 - [x] **P0-06 授权 Git 相对地址**。分支传输及越界、钩子和改写拒绝。[验收](logs/development/beta3-p0-editor-live-state-routing/README.md)
 
+- [x] **P0-02 闭合类型别名构造器导航**。泛型和回调类型精确定位，同宽附件错配拒绝。[验收](logs/development/beta3-p0-closed-types-infix-uint32/README.md)
+- [x] **P0-03 自定义中缀续行断点**。真实远程断点、局部值及副作用顺序通过。[验收](logs/development/beta3-p0-closed-types-infix-uint32/README.md)
+- [x] **P0-04／07 UInt32 行字典**。八种形状、精确高位、原生拒绝、Inspector 和官方 C# 对照通过。[验收](logs/development/beta3-p0-closed-types-infix-uint32/README.md)
+
 以下各节保留未完成或待复验的范围，能力总表见 [已具备能力](docs/COMPLETED_CAPABILITIES.md)。
 
 ## P0 执行队列
