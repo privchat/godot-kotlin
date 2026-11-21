@@ -4,6 +4,7 @@ package godot.binding
 
 import godot.gdext.*
 import godot.scripting.AudioStreamParameters
+import godot.scripting.CameraFeedFormats
 import godot.scripting.Callable
 import godot.scripting.GodotObject
 import godot.scripting.Node
@@ -2293,6 +2294,13 @@ internal class ScriptCallFrame(
             fields[12] = CValue.Packed(GDEXTENSION_VARIANT_TYPE_PACKED_INT32_ARRAY, indices.map { CValue.Number(it.toLong()) })
         }
         returnContainer(CValue.Items(fields))
+    }
+
+    fun returnCameraFeedFormats(value: CameraFeedFormats) {
+        val formats = cameraFeedFormatItems(value)
+        if (formats == null) KotlinScriptType.count("container_fail")
+        // CameraFeed::get_formats uses an empty untyped Array as its native no-formats result.
+        returnContainer(CValue.Items(formats.orEmpty()))
     }
 
     fun returnAudioStreamParameters(value: AudioStreamParameters) {

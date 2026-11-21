@@ -4,6 +4,7 @@ package godot.binding
 
 import godot.scripting.AudioStreamParameters
 import godot.scripting.AudioStreamParameters.Default
+import godot.scripting.CameraFeedFormats
 import godot.scripting.GltfNodeJson
 import godot.scripting.GltfNodeJson.Value as GltfJsonValue
 import godot.gdext.*
@@ -2045,6 +2046,29 @@ private class GltfJsonWriter {
             is GltfJsonValue.Object -> encodeObject(value.value.fields, depth)
             is GltfJsonValue.Array -> CValue.Items(value.values.map { encode(it, depth + 1) ?: return null })
         }
+    }
+}
+
+/** The synthetic CameraFeed descriptor wire shape follows the stock Linux/Android format dictionaries. */
+internal fun cameraFeedFormatItems(value: CameraFeedFormats): List<CValue.Entries>? {
+    if (value.formats.size > MAX_VALUE_ROW_SIZE) return null
+    return value.formats.map { format ->
+        if (format.width <= 0 || format.height <= 0 || format.format.isBlank() ||
+            format.format.length > 64 || '\u0000' in format.format
+        ) return null
+        val numerator = format.frameNumerator
+        val denominator = format.frameDenominator
+        val hasRate = numerator != null || denominator != null
+        if (hasRate && (numerator == null || numerator <= 0 || denominator == null || denominator <= 0)) return null
+        CValue.Entries(buildList {
+            add("width" to CValue.Number(format.width.toLong()))
+            add("height" to CValue.Number(format.height.toLong()))
+            add("format" to CValue.Text(format.format))
+            if (numerator != null && denominator != null) {
+                add("frame_numerator" to CValue.Number(numerator.toLong()))
+                add("frame_denominator" to CValue.Number(denominator.toLong()))
+            }
+        })
     }
 }
 

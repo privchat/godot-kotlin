@@ -9842,6 +9842,24 @@ def verify_editor_source_workflow():
     print("editor-constructor-reference: passed")
 
 
+CAMERA_FEED_PROBE_RESULT = (
+    "CAMERA_FEED monitoring_off=true registered=true formats=true detached=true malformed=true oversize=true "
+    "applied=true activation_refused=true activated=true active_refused=true deactivated=true recovery=true "
+    "removed=true released=true"
+)
+
+
+def verify_camera_feed():
+    name = "synthetic-camera-feed"
+    output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
+                      "--script", str(ROOT / "parity/camera-feed/probe.gd")], name, timeout=45)
+    failures = ("CAMERA_FEED_RESULT failures=0" not in output or CAMERA_FEED_PROBE_RESULT not in output
+                or engine_diagnostic_lines(output) or re.search(r"Leaked instance|leaked at exit", output))
+    if failures:
+        raise RuntimeError(f"Synthetic CameraFeed failed; see logs/development/{name}.log")
+    print("Synthetic CameraFeed: descriptor records, format and activation refusal, registration and release passed")
+
+
 def verify_double_row_maps():
     name = "double-row-maps"
     output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
@@ -12144,6 +12162,7 @@ def main():
         verify_gltf_node_export()
         verify_gltf_image_decoder()
         verify_astar3d()
+        verify_camera_feed()
         verify_double_row_maps()
         for key_mode in ("int16", "uint16", "int32", "uint32"):
             verify_narrow_row_keys(key_mode)

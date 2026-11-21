@@ -444,6 +444,7 @@ val engineTypes = mapOf(
         "intKeyNullableLongRowMapArg", "returnIntKeyNullableLongRowMap", true),
     // PrimitiveMesh geometry uses the engine's packed array surface slots. Return only.
     "PrimitiveMeshArrays" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "", "returnPrimitiveMeshArrays", false),
+    "CameraFeedFormats" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "", "returnCameraFeedFormats", false),
     "AudioStreamParameters" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "", "returnAudioStreamParameters", false),
     // An editor highlighter returns the engine's integer-column Dictionary of color records. Return only.
     "SyntaxHighlighting" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "", "returnSyntaxHighlighting", false),
@@ -821,7 +822,7 @@ fun varargElementSpelling(type: String): String = when {
 /** P5-98 — whether [type] may be a `vararg` element: a primitive spelling, an object type, or any other non-null boundary type. */
 fun isVarargElement(type: String): Boolean =
     type in varargElementTypes || isObjectVarargElement(type) ||
-        (!type.endsWith("?") && type != "Any" && type != "AudioStreamParameters" && type != "AnimationNodeParameters" &&
+        (!type.endsWith("?") && type != "Any" && type != "CameraFeedFormats" && type != "AudioStreamParameters" && type != "AnimationNodeParameters" &&
             type != "AnimationNodeChildren" && type != "PrimitiveMeshArrays" &&
             !isInt64GroupMap(type) &&
             type != "GltfNodeJson" && type != "GltfNodeExport" && type != "FileSystemMenuContext" && type !in scriptEngineEnums &&
@@ -7182,6 +7183,17 @@ fun buildScript(file: FileShape, chain: Chain, report: GeneratorReport): ParsedS
                             method.arguments.isNotEmpty() || signaled || rpcAnnotation != null))
                 ) {
                     body.failAt(parsed.nameToken, "PrimitiveMeshArrays is only a return type for PrimitiveMesh._create_mesh_array()")
+                    return null
+                }
+                if (method.arguments.any { it.type == "CameraFeedFormats" }) {
+                    body.failAt(parsed.nameToken, "CameraFeedFormats is a return type only")
+                    return null
+                }
+                if (method.returnType == "CameraFeedFormats" &&
+                    (chain.baseType != "CameraFeed" || method.name != "_get_formats" ||
+                        method.arguments.isNotEmpty() || signaled || rpcAnnotation != null)
+                ) {
+                    body.failAt(parsed.nameToken, "CameraFeedFormats requires CameraFeed._get_formats()")
                     return null
                 }
                 if (method.arguments.any { it.type == "AudioStreamParameters" }) {
