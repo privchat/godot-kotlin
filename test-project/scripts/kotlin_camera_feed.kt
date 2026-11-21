@@ -5,6 +5,8 @@ import godot.scripting.CameraFeedFormats
 import godot.scripting.CameraFeedFormats.Format
 
 class KotlinCameraFeed : CameraFeed() {
+    fun kotlin_state(): String = "script=KotlinCameraFeed"
+
     private var allowActivation = false
     private var isStarted = false
     private var formatMode = 0L
