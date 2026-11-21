@@ -476,7 +476,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     }
                 } else if (value instanceof IrFunctionExpression lambda &&
                            expression.getSymbol().getOwner().isInline() && !parameter.isNoinline()) {
-                    instrumentInlineEntry(lambda, site.line());
+                    instrumentInlineEntry(lambda, parameter, site.line(), lambda.getFunction() == inlineBody);
                 } else {
                     var instrumented = continued(value, site.line(), true);
                     if (instrumented == value && index == 1 && args.size() == 2 &&
@@ -1496,16 +1496,44 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             return operands.getOrDefault(site.line(), -1) == entry.getColumnNumber(site.offset());
         }
 
-        private void instrumentInlineEntry(IrFunctionExpression lambda, int callLine) {
+        private void instrumentInlineEntry(IrFunctionExpression lambda, IrValueParameter argument,
+                                           int callLine, boolean provenInline) {
             var location = site(lambda.getStartOffset());
             if (location == null || location.line() <= callLine ||
-                !lines.get(location.line()).startsWith("{", entry.getColumnNumber(location.offset())) ||
-                !(location.prefix().isEmpty() || NAMED.matcher(location.prefix()).matches())) return;
-            if (lambda.getFunction().getBody() instanceof IrBlockBody body) {
-                // Keep the literal directly attached to the inline argument. A hook in the body
-                // runs only on invocation and cannot retarget a labeled or non-local return.
-                body.getStatements().add(0, lineCall(location));
+                !lines.get(location.line()).startsWith("{", entry.getColumnNumber(location.offset()))) return;
+            var function = lambda.getFunction();
+            if (!(function.getBody() instanceof IrBlockBody body)) return;
+
+            boolean legacyPrefix = location.prefix().isEmpty() || NAMED.matcher(location.prefix()).matches();
+            boolean safeCapture = provenInline && function.getParameters().stream()
+                .noneMatch(parameter -> liveScalars.containsKey(parameter.getName()));
+            if (!legacyPrefix && (!safeCapture ||
+                !authoredInlineArgumentPrefix(location.prefix(), argument.getName().asString()))) return;
+
+            // The original arguments evaluate before the lambda is invoked.
+            // Insert the stop into the literal body and read the caller's
+            // current scalar values only when their names are unambiguous.
+            body.getStatements().add(0, safeCapture ? continuationCall(location) : lineCall(location));
+        }
+
+        private static boolean authoredInlineArgumentPrefix(String prefix, String argumentName) {
+            var lexer = new KotlinLexer();
+            lexer.start(prefix);
+            boolean foundName = false;
+            boolean foundEquals = false;
+            for (var token = lexer.getTokenType(); token != null; lexer.advance(), token = lexer.getTokenType()) {
+                if (KtTokens.WHITE_SPACE_OR_COMMENT_BIT_SET.contains(token)) continue;
+                if (!foundName && token == KtTokens.IDENTIFIER) {
+                    var spelling = prefix.substring(lexer.getTokenStart(), lexer.getTokenEnd());
+                    if (!spelling.equals(argumentName) && !spelling.equals("`" + argumentName + "`")) return false;
+                    foundName = true;
+                } else if (foundName && !foundEquals && token == KtTokens.EQ) {
+                    foundEquals = true;
+                } else {
+                    return false;
+                }
             }
+            return foundName == foundEquals;
         }
 
         @Override public IrCatch visitCatch(IrCatch expression) {

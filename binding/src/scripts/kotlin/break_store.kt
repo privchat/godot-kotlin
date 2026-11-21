@@ -3451,6 +3451,49 @@ class BreakStore : GodotScript() {
         )
         return "$total:$continuationTrace"
     }
+
+    private inline fun continuationEntryOnce(source: Long, block: (Long) -> Long): Long = block(source)
+
+    private inline fun continuationEntryTwice(source: Long, block: (Long) -> Long): Long =
+        block(source) + block(source)
+
+    fun kotlin_commented_inline_entries(enabled: Boolean): String {
+        continuationTrace = ""
+        if (!enabled) return "disabled:"
+        var count = 1L
+        val positional = continuationEntryOnce(
+            run { count += 2L; continuationTrace += "a"; 11L },
+            /* The earlier argument has already run. */ { selected ->
+                count += 4L
+                continuationTrace += "b"
+                selected + count
+            },
+        )
+        val named = continuationEntryOnce(
+            source = run { count += 8L; continuationTrace += "c"; 13L },
+            /* A named lambda still begins at this brace. */ block = /* before brace */ { selected ->
+                count += 16L
+                continuationTrace += "d"
+                selected + count
+            },
+        )
+        val shadow = continuationEntryOnce(
+            run { count += 32L; continuationTrace += "s"; 101L },
+            /* This parameter shadows the caller value. */ { count ->
+                continuationTrace += "t"
+                count
+            },
+        )
+        val repeated = continuationEntryTwice(
+            run { count += 64L; continuationTrace += "e"; 17L },
+            /* The helper can invoke this more than once. */ { selected ->
+                count += 1L
+                continuationTrace += "f"
+                selected + count
+            },
+        )
+        return "$positional:$named:$shadow:$repeated:$count:$continuationTrace"
+    }
 }
 
 private class ContinuationMembership(private val limit: Int, private val effect: () -> Unit) {

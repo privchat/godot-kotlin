@@ -346,6 +346,22 @@ def scoped_loop_tail(source):
     return fixture, expected
 
 
+def commented_inline_entries(source):
+    function = "kotlin_commented_inline_entries"
+    body = method_lines(source, function)
+    anchors = [next(i for i, line in body if marker in line)
+               for marker in ("earlier argument has already run", "named lambda still begins",
+                              "parameter shadows the caller", "helper can invoke this more than once")]
+    fixture = {
+        "anchors": anchors,
+        "calls": [[function, False], [function, True]],
+        "results": ["disabled:", "18:44:101:291:129:abcdsteff"],
+    }
+    expected = [([STORE, line, function], {"continuationTrace": trace, "count": count})
+                for line, trace, count in zip(anchors, ("a", "abc"), (3, 15))]
+    return fixture, expected
+
+
 CASES = {
     "authored-conditions": authored_conditions,
     "custom-range": custom_range,
@@ -359,6 +375,7 @@ CASES = {
     "commented-destructuring": commented_destructuring,
     "composite-control": composite_control_conditions,
     "scoped-loop-tail": scoped_loop_tail,
+    "commented-inline-entry": commented_inline_entries,
 }
 
 
