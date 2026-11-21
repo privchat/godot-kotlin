@@ -16,6 +16,10 @@ func _enter_tree() -> void:
 		_verify_narrow_row_keys_inspector.call_deferred("int32")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kuint32rowkeys":
 		_verify_narrow_row_keys_inspector.call_deferred("uint32")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kint8rowkeys":
+		_verify_narrow_row_keys_inspector.call_deferred("int8")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kuint8rowkeys":
+		_verify_narrow_row_keys_inspector.call_deferred("uint8")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kint16rowkeys":
 		_verify_narrow_row_keys_inspector.call_deferred("int16")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kuint16rowkeys":
@@ -3034,6 +3038,8 @@ func _verify_double_row_maps_inspector() -> void:
 
 func _verify_narrow_row_keys_inspector(key_kind: String) -> void:
 	var profiles := {
+		"int8": [-128, 127, ["-129", "128", "1.5"]],
+		"uint8": [128, 255, ["-1", "-128", "256", "1.5"]],
 		"int16": [-32768, 32767, ["-32769", "32768", "1.5"]],
 		"uint16": [32768, 65535, ["-1", "-32768", "65536", "1.5"]],
 		"int32": [-2147483648, 2147483647, ["2147483648", "-2147483649", "1.0"]],
@@ -3045,7 +3051,7 @@ func _verify_narrow_row_keys_inspector(key_kind: String) -> void:
 	var invalid_keys: Array = profile[2]
 	await _frames(15)
 	var resource := Resource.new()
-	var script_path := "res://scripts/kotlin_narrow_row_keys.kt" if key_kind.ends_with("16") else "res://scripts/kotlin_resource_lifecycle.kt"
+	var script_path := "res://scripts/kotlin_narrow_row_keys.kt" if key_kind in ["int8", "uint8", "int16", "uint16"] else "res://scripts/kotlin_resource_lifecycle.kt"
 	resource.set_script(load(script_path))
 	EditorInterface.inspect_object(resource)
 	await _until(func(): return _inspector_property(key_kind + "KeyEnumRows") != null)

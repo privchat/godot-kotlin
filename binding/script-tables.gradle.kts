@@ -1523,6 +1523,8 @@ fun isNullableIntegerList(type: String): Boolean {
 }
 
 fun exactRowKeyWidth(type: String?): String? = when (type) {
+    "Byte" -> "Int8"
+    "UByte" -> "UInt8"
     "Int" -> "Int32"
     "UInt" -> "UInt32"
     "Short" -> "Int16"
@@ -6771,7 +6773,7 @@ fun readExportCollectionLiteral(
     while (!c.eatPunct(")")) {
         val key = if (list) null else if (intKeys) {
             val literal = when {
-                enumKey == null && (intKeyType == "Short" || intKeyType == "UShort") ->
+                enumKey == null && intKeyType in setOf("Byte", "UByte", "Short", "UShort") ->
                     readNarrowRowKeyLiteral(c, intKeyType, name)
                 enumKey == null -> readExportValue(c, intKeyType, name)
                 engineEnumDescriptor(enumKey)?.second == true ->

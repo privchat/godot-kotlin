@@ -7,6 +7,8 @@ func _probe() -> void:
 	var args := OS.get_cmdline_user_args()
 	var key_kind := args[0] if not args.is_empty() else "int32"
 	var profiles := {
+		"int8": [-128, 127, [-129, 128, "0", 1.5]],
+		"uint8": [128, 255, [-1, -128, 256, "0", 1.5]],
 		"int16": [-32768, 32767, [-32769, 32768, "0", 1.5]],
 		"uint16": [32768, 65535, [-1, -32768, 65536, "0", 1.5]],
 		"int32": [-2147483648, 2147483647, [-2147483649, 2147483648, "0"]],
@@ -21,9 +23,9 @@ func _probe() -> void:
 	var high: int = profile[1]
 	var invalid_keys: Array = profile[2]
 	var unsigned := key_kind.begins_with("u")
-	var short_keys := key_kind.ends_with("16")
+	var has_narrow_fixture := key_kind in ["int8", "uint8", "int16", "uint16"]
 	var resource := Resource.new()
-	var script_path := "res://scripts/kotlin_narrow_row_keys.kt" if short_keys else "res://scripts/kotlin_resource_lifecycle.kt"
+	var script_path := "res://scripts/kotlin_narrow_row_keys.kt" if has_narrow_fixture else "res://scripts/kotlin_resource_lifecycle.kt"
 	resource.set_script(load(script_path))
 	var fixtures := [
 		[&"int32KeyLongRows", &"kotlin_int32_key_long_rows", [9007199254740993, -9223372036854775807 - 1], TYPE_INT],
@@ -60,7 +62,7 @@ func _probe() -> void:
 		source[low][0] = null
 		answer[low].clear()
 		detached = detached and resource.get(property) == expected
-		# Signed reinterpretation would alias the named UInt values before a width check.
+		# Signed reinterpretation would alias the in-range key values before a width check.
 		for invalid in invalid_keys:
 			var sibling := high
 			if invalid is int:
@@ -72,7 +74,7 @@ func _probe() -> void:
 			refused = resource.callv(method, [malformed]) == null and refused
 			resource.set(property, malformed)
 			refused = refused and resource.get(property) == expected
-		if short_keys:
+		if has_narrow_fixture:
 			# Container NIL is refused even for a nullable cell type.
 			refused = resource.callv(method, [null]) == null and refused
 			resource.set(property, null)
@@ -88,7 +90,7 @@ func _probe() -> void:
 		resource.set(property, {})
 		var empty: Variant = resource.get(property)
 		cleared = cleared and _typed_map(empty) and empty.is_empty()
-		if short_keys:
+		if has_narrow_fixture:
 			var default_value: Variant = resource.property_get_revert(property)
 			resource.set(property, default_value)
 			reverted = reverted and not default_value.is_empty() and resource.get(property) == default_value

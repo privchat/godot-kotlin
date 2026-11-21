@@ -87,6 +87,8 @@ func _parse_begin(object: Object) -> void:
 		var hint: String = info.hint_string
 		var key_range := IntegerCellRange.INT64
 		const ROW_KEY_RANGE_PREFIXES := {
+			"godot_kotlin:int8_keys:": IntegerCellRange.INT8,
+			"godot_kotlin:uint8_keys:": IntegerCellRange.UINT8,
 			"godot_kotlin:int16_keys:": IntegerCellRange.INT16,
 			"godot_kotlin:uint16_keys:": IntegerCellRange.UINT16,
 			"godot_kotlin:int32_keys:": IntegerCellRange.INT32,

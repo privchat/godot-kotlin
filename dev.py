@@ -1960,6 +1960,16 @@ class WrongChildrenName : AnimationNode() {
      "    @Export(valueRowsInspector = true) var rows: Map<Long, List<UByte>> = mapOf(1L to listOf(256u))\n"
      "}\n",
      "must be UByte literal in range"),
+    ("int8-row-key-out-of-range-default",
+     "class TmpInt8RowKeyOutOfRangeDefault : GodotScript() {\n"
+     "    @Export var rows: Map<Byte, List<Long>> = mapOf((-129).toByte() to listOf(1L))\n"
+     "}\n",
+     "must be Byte literal in range"),
+    ("uint8-row-key-out-of-range-default",
+     "class TmpUInt8RowKeyOutOfRangeDefault : GodotScript() {\n"
+     "    @Export var rows: Map<UByte, List<Long>> = mapOf(256u.toUByte() to listOf(1L))\n"
+     "}\n",
+     "must be UByte literal in range"),
     ("int16-row-key-out-of-range-default",
      "class TmpInt16RowKeyOutOfRangeDefault : GodotScript() {\n"
      "    @Export var rows: Map<Short, List<Long>> = mapOf((-32769).toShort() to listOf(1L))\n"
@@ -9925,7 +9935,7 @@ def verify_double_row_maps():
 
 
 def verify_narrow_row_keys(mode):
-    refusal_count = {"int16": 20, "uint16": 24, "int32": 12, "uint32": 20}[mode]
+    refusal_count = {"int8": 20, "uint8": 24, "int16": 20, "uint16": 24, "int32": 12, "uint32": 20}[mode]
     marker = mode.upper() + "_ROW_KEYS"
     runtime = f"{mode}-row-keys"
     output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
@@ -12207,7 +12217,7 @@ def main():
         verify_locale_text_server()
         verify_camera_feed()
         verify_double_row_maps()
-        for key_mode in ("int16", "uint16", "int32", "uint32"):
+        for key_mode in ("int8", "uint8", "int16", "uint16", "int32", "uint32"):
             verify_narrow_row_keys(key_mode)
         for mode in ("int8", "uint8", "int16", "uint16", "int32", "uint32"):
             verify_integer_row_maps(mode)

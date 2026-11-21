@@ -1435,6 +1435,12 @@ internal fun <V> narrowInt32RowKeys(values: Map<Long, V>): Map<Int, V>? =
 internal fun <V> narrowUInt32RowKeys(values: Map<Long, V>): Map<UInt, V>? =
     narrowRowKeys(values, 0L..UInt.MAX_VALUE.toLong(), Long::toUInt)
 
+internal fun <V> narrowInt8RowKeys(values: Map<Long, V>): Map<Byte, V>? =
+    narrowRowKeys(values, Byte.MIN_VALUE.toLong()..Byte.MAX_VALUE.toLong(), Long::toByte)
+
+internal fun <V> narrowUInt8RowKeys(values: Map<Long, V>): Map<UByte, V>? =
+    narrowRowKeys(values, 0L..UByte.MAX_VALUE.toLong(), Long::toUByte)
+
 internal fun <V> narrowInt16RowKeys(values: Map<Long, V>): Map<Short, V>? =
     narrowRowKeys(values, Short.MIN_VALUE.toLong()..Short.MAX_VALUE.toLong(), Long::toShort)
 

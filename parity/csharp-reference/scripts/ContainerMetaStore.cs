@@ -72,6 +72,32 @@ public partial class ContainerMetaStore : Node2D
         return copy;
     }
 
+    public Dictionary<sbyte, Array<long>> kotlin_int8_dictionary_keys(Dictionary<sbyte, Array<long>> rows)
+    {
+        var copy = new Dictionary<sbyte, Array<long>>();
+        foreach (var entry in rows)
+        {
+            var row = new Array<long>();
+            for (int index = entry.Value.Count - 1; index >= 0; index--)
+                row.Add(entry.Value[index]);
+            copy.Add(entry.Key, row);
+        }
+        return copy;
+    }
+
+    public Dictionary<byte, Array<long>> kotlin_uint8_dictionary_keys(Dictionary<byte, Array<long>> rows)
+    {
+        var copy = new Dictionary<byte, Array<long>>();
+        foreach (var entry in rows)
+        {
+            var row = new Array<long>();
+            for (int index = entry.Value.Count - 1; index >= 0; index--)
+                row.Add(entry.Value[index]);
+            copy.Add(entry.Key, row);
+        }
+        return copy;
+    }
+
     public Dictionary<short, Array<long>> kotlin_int16_dictionary_keys(Dictionary<short, Array<long>> rows)
     {
         var copy = new Dictionary<short, Array<long>>();
