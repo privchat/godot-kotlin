@@ -347,7 +347,7 @@ internal object CompilerCompletion {
         }
         if (hoverConnection >= 0) {
             val filesystemConnection = EditorInterface.getResourceFilesystem()?.let { filesystem ->
-                CallableBridge.connectEditorFilesystemChanged(filesystem.instanceId, id) {
+                CallableBridge.connectEditorFilesystemChanged(filesystem.instanceId) {
                     if (MainThread.isCurrent() && connectedEditor == id) {
                         // A closed dependency can change a shown coordinate without editing this tab.
                         invalidateHover()

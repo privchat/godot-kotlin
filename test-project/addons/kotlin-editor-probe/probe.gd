@@ -8310,7 +8310,8 @@ func _kotlin_indexed_hover_invalidation() -> void:
 		var idle := await _until_ms(func(): return not filesystem.is_scanning(), 5000)
 		_check(idle, "initial project filesystem scan did not finish")
 		var events := [0]
-		filesystem.filesystem_changed.connect(func(): events[0] += 1)
+		var record_filesystem_change := func(): events[0] += 1
+		filesystem.filesystem_changed.connect(record_filesystem_change)
 		editor.text = source
 		editor.set_caret_line(0, false)
 		var column := editor.get_line(2).find("hoverTarget") + 1
@@ -8363,6 +8364,7 @@ func _kotlin_indexed_hover_invalidation() -> void:
 				" fresh=", fresh, " buffer_and_declarations_unchanged=", unchanged)
 		editor.text = original
 		editor.tag_saved_version()
+		filesystem.filesystem_changed.disconnect(record_filesystem_change)
 		_check(scripts.close_file(path) == OK, "could not close indexed hover tab")
 		await _frames(3)
 	print("KOTLIN_INDEXED_HOVER_INVALIDATION_RESULT failures=", failures)

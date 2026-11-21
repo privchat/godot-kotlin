@@ -203,8 +203,9 @@ internal object CallableBridge {
     fun connectEditorHover(editorId: Long, handler: (SignalArgs) -> Unit): Long =
         connectAt(editorId, "symbol_hovered", editorId, handler, legacy = false, editorOwned = true)
 
-    fun connectEditorFilesystemChanged(filesystemId: Long, editorId: Long, handler: () -> Unit): Long =
-        connectAt(filesystemId, "filesystem_changed", editorId, { handler() }, legacy = false, editorOwned = true)
+    /** The callback belongs to the filesystem signal emitter. The coordinator scopes it to the active editor. */
+    fun connectEditorFilesystemChanged(filesystemId: Long, handler: () -> Unit): Long =
+        connectAt(filesystemId, "filesystem_changed", filesystemId, { handler() }, legacy = false, editorOwned = true)
 
     private fun connectAt(
         targetId: Long,
