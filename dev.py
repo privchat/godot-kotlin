@@ -12491,6 +12491,9 @@ def main():
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "selector-chain-locals", "--log", str(LOGS / "debugger-selector-chain-locals-engine.log")],
                       "debugger-selector-chain-locals", timeout=150).strip())
+        print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
+                       "--case", "inline-scope-snapshot", "--log", str(LOGS / "debugger-inline-scope-snapshot-engine.log")],
+                      "debugger-inline-scope-snapshot", timeout=150).strip())
         verify_owner_debug()
         verify_editor_headless_breakpoints()
         if not args.headless:

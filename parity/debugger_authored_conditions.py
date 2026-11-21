@@ -479,6 +479,36 @@ def selector_chain_locals(source):
     return fixture, expected
 
 
+def inline_scope_snapshot(source):
+    normal = "kotlin_inline_scope_returns"
+    thrown = "kotlin_inline_scope_throws"
+    nonlocal_return = "kotlin_inline_scope_nonlocal_return"
+
+    def anchors(function):
+        body = method_lines(source, function)
+        inside = next(i for i, line in body if "continuationTrace += scopeLabel.first()" in line)
+        outside = next(i for i, line in body if "continuationSnapshotValue(count)" in line)
+        return inside, outside
+
+    normal_inside, normal_outside = anchors(normal)
+    thrown_inside, thrown_outside = anchors(thrown)
+    fixture = {
+        "anchors": [normal_inside, normal_outside, thrown_inside, thrown_outside],
+        "calls": [[normal], [thrown], [nonlocal_return]],
+        "results": ["98:5:outer:i", "5:3:outer:t", "5:return:r"],
+    }
+    snapshots = [
+        (normal, normal_inside, "", 5, "inner", 93),
+        (normal, normal_outside, "i", 5, "outer", None),
+        (thrown, thrown_inside, "", 3, "throw", 13),
+        (thrown, thrown_outside, "t", 3, "outer", None),
+    ]
+    expected = [([STORE, line, function],
+                 {"continuationTrace": trace, "count": count, "scopeLabel": label, "retired": retired})
+                for function, line, trace, count, label, retired in snapshots]
+    return fixture, expected
+
+
 CASES = {
     "authored-conditions": authored_conditions,
     "custom-range": custom_range,
@@ -498,6 +528,7 @@ CASES = {
     "reordered-inline-scope": reordered_inline_scope,
     "when-inline-scope": when_inline_scope,
     "selector-chain-locals": selector_chain_locals,
+    "inline-scope-snapshot": inline_scope_snapshot,
 }
 
 

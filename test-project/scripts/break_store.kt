@@ -3702,6 +3702,60 @@ class BreakStore : GodotScript() {
             ?.minus(run { count += 8L; continuationTrace += "m"; 1L })
         return "$result:$count:$continuationTrace"
     }
+
+    private fun continuationSnapshotValue(value: Long): Long = value
+
+    fun kotlin_inline_scope_returns(): String {
+        continuationTrace = ""
+        var count = 1L
+        val scopeLabel = "outer"
+        val result = listOf(
+            run {
+                val scopeLabel = "inner"
+                var retired = 91L
+                count += 4L
+                retired += 2L
+                continuationTrace += scopeLabel.first()
+                retired
+            },
+            continuationSnapshotValue(count),
+        ).sum()
+        return "$result:$count:$scopeLabel:$continuationTrace"
+    }
+
+    fun kotlin_inline_scope_throws(): String {
+        continuationTrace = ""
+        var count = 1L
+        val scopeLabel = "outer"
+        val result = listOf(
+            runCatching {
+                val scopeLabel = "throw"
+                var retired = 9L
+                count += 2L
+                retired += 4L
+                continuationTrace += scopeLabel.first()
+                error(retired.toString())
+            }.exceptionOrNull()?.message?.length?.toLong() ?: 0L,
+            continuationSnapshotValue(count),
+        ).sum()
+        return "$result:$count:$scopeLabel:$continuationTrace"
+    }
+
+    fun kotlin_inline_scope_nonlocal_return(): String {
+        continuationTrace = ""
+        val scopeLabel = "outer"
+        try {
+            run {
+                val scopeLabel = "return"
+                val retired = 5L
+                continuationTrace += "r"
+                return "$retired:$scopeLabel:$continuationTrace"
+            }
+        } finally {
+            continuationTrace += "f"
+            check(scopeLabel == "outer" && continuationTrace == "rf")
+        }
+    }
 }
 
 private class ContinuationMembership(private val limit: Int, private val effect: () -> Unit) {

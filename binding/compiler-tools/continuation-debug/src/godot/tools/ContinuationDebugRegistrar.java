@@ -110,11 +110,14 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var hook = debugHook(context, "debugContinuationLine");
             var localsHook = debugHook(context, "debugContinuationWithLocals");
             var activeHook = debugHook(context, "debugContinuationActive");
+            var saveScope = debugHook(context, "saveDebugContinuationScope");
+            var restoreScope = debugHook(context, "restoreDebugContinuationScope");
             for (IrFile file : files) {
                 var path = Path.of(file.getFileEntry().getName());
                 try {
-                    file.transform(new Continuations(context, hook, localsHook, activeHook, scriptFiles, file.getFileEntry(),
-                        Files.readAllLines(path), "res://scripts/" + path.getFileName()), null);
+                    file.transform(new Continuations(context, hook, localsHook, activeHook, saveScope, restoreScope,
+                        scriptFiles, file.getFileEntry(), Files.readAllLines(path),
+                        "res://scripts/" + path.getFileName()), null);
                 } catch (IOException e) {
                     throw new IllegalStateException("Cannot map debugger lines in " + path, e);
                 }
@@ -290,6 +293,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         private final IrSimpleFunctionSymbol hook;
         private final IrSimpleFunctionSymbol localsHook;
         private final IrSimpleFunctionSymbol activeHook;
+        private final IrSimpleFunctionSymbol saveScope;
+        private final IrSimpleFunctionSymbol restoreScope;
         private final Set<IrFile> scriptFiles;
         private final IrFileEntry entry;
         private final List<String> lines;
@@ -301,12 +306,15 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         private Map<Name, IrVariable> liveScalars = Map.of();
 
         Continuations(IrPluginContext context, IrSimpleFunctionSymbol hook, IrSimpleFunctionSymbol localsHook,
-                      IrSimpleFunctionSymbol activeHook, Set<IrFile> scriptFiles, IrFileEntry entry,
+                      IrSimpleFunctionSymbol activeHook, IrSimpleFunctionSymbol saveScope,
+                      IrSimpleFunctionSymbol restoreScope, Set<IrFile> scriptFiles, IrFileEntry entry,
                       List<String> lines, String source) {
             this.context = context;
             this.hook = hook;
             this.localsHook = localsHook;
             this.activeHook = activeHook;
+            this.saveScope = saveScope;
+            this.restoreScope = restoreScope;
             this.scriptFiles = scriptFiles;
             this.entry = entry;
             this.lines = lines;
@@ -334,6 +342,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             try {
                 if (body instanceof IrBlockBody block && frameFunction != null) {
                     transformScopedStatements(block.getStatements(), false);
+                    if (function == inlineFrameBody) isolateInlineSnapshot(block);
                 } else {
                     body.transformChildren(this, null);
                 }
@@ -343,6 +352,41 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 scope = enclosingScope;
             }
             return function;
+        }
+
+        private void isolateInlineSnapshot(IrBlockBody body) {
+            var start = site(body.getStartOffset());
+            var end = site(body.getEndOffset());
+            var owner = site(frameFunction.getStartOffset());
+            if (start == null || end == null || owner == null || end.line() < start.line() ||
+                body.getStatements().isEmpty()) return;
+            // The source statement hooks store their snapshot on the caller's frame.
+            // IR-only continuation hooks already restore it after each stop.
+            if (lines.subList(start.line(), end.line() + 1).stream()
+                .noneMatch(line -> line.contains("godot.binding.ScriptBreaks.line("))) return;
+
+            var types = context.getIrBuiltIns();
+            int offset = start.offset();
+            var save = BuildersKt.IrCallImpl(offset, offset, saveScope.getOwner().getReturnType(),
+                saveScope, 0, null, null);
+            save.getArguments().set(0, IrConstImpl.Companion.string(offset, offset, types.getStringType(), source));
+            save.getArguments().set(1, IrConstImpl.Companion.string(offset, offset, types.getStringType(),
+                frameFunction.getName().asString()));
+            save.getArguments().set(2, BuildersKt.IrConstImpl(offset, offset, types.getIntType(),
+                IrConstKind.Int.INSTANCE, owner.line() + 1));
+            var saved = scope.createTemporaryVariable(save, "debugScope", false,
+                IrDeclarationOrigin.Companion.getIR_TEMPORARY_VARIABLE(), save.getType(), offset, offset, false);
+
+            var restore = BuildersKt.IrCallImpl(offset, offset, types.getUnitType(), restoreScope, 0, null, null);
+            restore.getArguments().set(0, BuildersKt.IrGetValueImpl(offset, offset, saved.getSymbol(), null));
+
+            var statements = body.getStatements();
+            var authored = BuildersKt.IrBlockImpl(offset, end.offset(), types.getUnitType(), null, List.copyOf(statements));
+            // Restoring in finally also covers an exception or a non-local return from the inline body.
+            var isolated = BuildersKt.IrTryImpl(offset, end.offset(), types.getUnitType(), authored, List.of(), restore);
+            statements.clear();
+            statements.add(saved);
+            statements.add(isolated);
         }
 
         private void transformScopedStatements(List<IrStatement> statements, boolean captureInitializedVals) {

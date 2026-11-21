@@ -12,6 +12,24 @@ internal fun debugContinuationLine(line: Int, source: String) {
 
 internal fun debugContinuationActive(): Boolean = ScriptBreaks.on
 
+internal class DebugContinuationScope(
+    private val frame: ScriptStackFrame,
+    private val callerLocals: List<Pair<String, Any?>>,
+) {
+    fun restore() { frame.bodyLocals = callerLocals }
+}
+
+internal fun saveDebugContinuationScope(source: String, function: String, declarationLine: Int): DebugContinuationScope? {
+    if (!ScriptBreaks.on) return null
+    val frame = ScriptDebugStack.frameAt(0) ?: return null
+    if (frame.source != source || frame.function != function || frame.method.line != declarationLine) return null
+    return DebugContinuationScope(frame, frame.bodyLocals)
+}
+
+internal fun restoreDebugContinuationScope(scope: DebugContinuationScope?) {
+    scope?.restore()
+}
+
 /** The IR hook supplies reads of initialized scalar locals, without invoking their getters. */
 internal fun debugContinuationWithLocals(
     line: Int,
