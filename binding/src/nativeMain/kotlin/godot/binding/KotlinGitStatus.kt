@@ -1217,8 +1217,9 @@ private fun hasDiscardGrant(project: String): Boolean =
  * deletion of a file the index still holds. An untracked file has no row without the untracked
  * switch, and an intent-to-add file reads as a work-tree A whose index blob is empty.
  */
-private fun workTreeChange(project: String, path: String): Boolean {
-    val status = runGit(project, "status", "--porcelain=v1", "--untracked-files=no", "--", path) ?: return false
+private fun workTreeChange(project: String, path: String, gitDirectory: String = "$project/.git"): Boolean {
+    val status = runGit(project, "status", "--porcelain=v1", "--untracked-files=no", "--", path,
+        gitDirectory = gitDirectory) ?: return false
     val line = status.trimEnd('\n')
     return '\n' !in line && line.length >= 4 && line[2] == ' ' && line[0] !in "UT" &&
         line[1] in "MD" && decodeGitPath(line.substring(3)) == path
@@ -1226,9 +1227,22 @@ private fun workTreeChange(project: String, path: String): Boolean {
 
 private fun gitDiscard(instance: GDExtensionClassInstancePtr?, args: CPointer<GDExtensionConstTypePtrVar>?, result: GDExtensionTypePtr?) {
     val path = stringFromSlot(args?.get(0)) ?: return
-    gitWrite(instance, "discard") { project ->
-        isProjectPath(path) && hasDiscardGrant(project) && editorAllowsWorktreeRewrite() &&
-            workTreeChange(project, path) && restoreFromIndex(project, path)
+    val project = runCatching { instance.gitState()?.activeProject() }.getOrNull()
+    if (project != null && !DirAccess.dirExistsAbsolute("$project/.git")) {
+        val restored = runCatching {
+            val admin = linkedGitAdmin(project) ?: return@runCatching false
+            exactWriteGrant(project) && hasDiscardGrant(project) && isProjectPath(path) &&
+                isCanonical("$admin/index") && missingGitPath("$admin/index.lock") &&
+                permitsStatus(project, admin) && gitOperationIdle(project, admin) &&
+                editorAllowsWorktreeRewrite() && workTreeChange(project, path, admin) &&
+                restoreFromIndex(project, path, admin)
+        }.getOrDefault(false)
+        if (!restored) report("KotlinGitStatus refused discard: linked worktree or local write preconditions failed")
+        return
+    }
+    gitWrite(project, "discard") {
+        isProjectPath(path) && hasDiscardGrant(it) && editorAllowsWorktreeRewrite() &&
+            workTreeChange(it, path) && restoreFromIndex(it, path)
     }
 }
 
@@ -1251,19 +1265,25 @@ private fun discardPathAvailable(project: String, path: String): Boolean = memSc
 }
 
 /** The result is proven by the work tree matching the index again while the staged half, HEAD and branch stand still. */
-private fun restoreFromIndex(project: String, path: String): Boolean {
-    val head = runGit(project, "rev-parse", "HEAD") ?: return false
-    val branch = runGit(project, "branch", "--show-current") ?: return false
-    val staged = runGit(project, "ls-files", "--stage", "--", path) ?: return false
+private fun restoreFromIndex(project: String, path: String, gitDirectory: String = "$project/.git"): Boolean {
+    val head = runGit(project, "rev-parse", "HEAD", gitDirectory = gitDirectory) ?: return false
+    val branch = runGit(project, "branch", "--show-current", gitDirectory = gitDirectory) ?: return false
+    val staged = runGit(project, "ls-files", "--stage", "--", path, gitDirectory = gitDirectory) ?: return false
     val row = staged.removeSuffix("\n")
     val header = row.substringBefore('\t').split(' ')
     if ('\n' in row || header.size != 3 || header[0] !in setOf("100644", "100755") ||
         !gitOid.matches(header[1]) || header[2] != "0" || decodeGitPath(row.substringAfter('\t', "")) != path) return false
+    if (gitDirectory != "$project/.git") {
+        val flag = runGit(project, "ls-files", "-v", "--", path, gitDirectory = gitDirectory)
+            ?.removeSuffix("\n") ?: return false
+        if (!flag.startsWith("H ") || decodeGitPath(flag.substring(2)) != path || linkedGitAdmin(project) != gitDirectory)
+            return false
+    }
     if (!discardPathAvailable(project, path)) return false
-    if (runGit(project, "restore", "--worktree", "--no-recurse-submodules", "--", path) == null) return false
-    return runGit(project, "diff", "--name-only", "--", path) == "" &&
-        runGit(project, "ls-files", "--stage", "--", path) == staged &&
-        runGit(project, "rev-parse", "HEAD") == head && runGit(project, "branch", "--show-current") == branch
+    if (runGit(project, "restore", "--worktree", "--no-recurse-submodules", "--", path, gitDirectory = gitDirectory) == null) return false
+    return runGit(project, "diff", "--name-only", "--", path, gitDirectory = gitDirectory) == "" &&
+        runGit(project, "ls-files", "--stage", "--", path, gitDirectory = gitDirectory) == staged &&
+        runGit(project, "rev-parse", "HEAD", gitDirectory = gitDirectory) == head && runGit(project, "branch", "--show-current", gitDirectory = gitDirectory) == branch
 }
 
 private fun gitCommit(instance: GDExtensionClassInstancePtr?, args: CPointer<GDExtensionConstTypePtrVar>?, result: GDExtensionTypePtr?) {

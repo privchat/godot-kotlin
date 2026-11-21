@@ -19,7 +19,7 @@ from threading import Thread
 from urllib.parse import urlsplit
 from urllib.request import parse_http_list, parse_keqv_list
 
-from editor_vcs import EXPECTED_VERSION, ROOT, TRANSPORT_PROBE, git, prepare, run
+from editor_vcs import DISCARD_PROBE, EXPECTED_VERSION, ROOT, TRANSPORT_PROBE, git, prepare, run
 
 
 CHECKOUT_PROBE = '''@tool
@@ -1483,6 +1483,82 @@ def check_linked_index(engine, scratch, extension, *, cases=None):
                      "primary_and_sibling_preserved": True, "witness": marker}
     return out
 
+
+def check_linked_discard(engine, scratch, extension, *, cases=None):
+    primary = scratch / "discard-primary"
+    primary.mkdir()
+    git(primary, "init", "-q", "-b", "parity-main")
+    target = 'tracked "復".txt'
+    sibling = "sibling.txt"
+    for name in (target, sibling):
+        (primary / name).write_bytes(b"committed\n")
+    git(primary, "add", "--", target, sibling)
+    commit(primary, "-m", "Linked discard baseline")
+    (primary / target).write_bytes(b"primary index version\n")
+    git(primary, "add", "--", target)
+    (primary / target).write_bytes(b"primary worktree version\n")
+    expected_cases = ("restore-edit", "restore-deletion", "no-write-grant", "no-discard-grant",
+                      "index-lock", "unsaved-buffer", "directory-collision")
+    outcomes = {}
+    for name in expected_cases:
+        if cases is not None and name not in cases:
+            continue
+        project = scratch / f"discard-linked-{name}"
+        git(primary, "worktree", "add", "-qb", f"discard-{name}", str(project), "HEAD")
+        prepare(project, extension, False)
+        (project / "addons/probe/probe.gd").write_text(DISCARD_PROBE)
+        (project / "discard_path").write_text(target)
+        modified = project / target
+        staged_payload = b"selected staged version\n"
+        modified.write_bytes(staged_payload)
+        (project / sibling).write_bytes(b"unrelated staged version\n")
+        git(project, "add", "--", target, sibling)
+        disk = b"selected working copy\n"
+        modified.write_bytes(disk)
+        if name in ("restore-deletion", "directory-collision"):
+            modified.unlink()
+        if name == "directory-collision":
+            modified.mkdir()
+            (modified / "user.txt").write_bytes(b"keep local data\n")
+        dirty = name == "unsaved-buffer"
+        unsaved = project / "discard-unsaved.gd"
+        if dirty:
+            unsaved.write_text("extends Node\n")
+        admin = Path(git(project, "rev-parse", "--absolute-git-dir").strip())
+        lock = admin / "index.lock"
+        if name == "index-lock":
+            lock.write_bytes(b"held by another process")
+        preserved = (primary / ".git/HEAD", primary / ".git/index", primary / target,
+                     admin / "HEAD", admin / "gitdir", admin / "commondir", project / ".git", project / sibling)
+        snapshot = {file: file.read_bytes() for file in preserved}
+        refs = git(primary, "for-each-ref", "--format=%(refname) %(objectname)")
+        before = (admin / "index").read_bytes()
+        staged = git(project, "ls-files", "--stage", "-z")
+        grant = {} if name == "no-discard-grant" else {"GODOT_KOTLIN_VCS_DISCARD_ROOT": str(project)}
+        result = run(engine, project, "--editor", write=name != "no-write-grant", launch_options=grant)
+        marker = "VCS_DISCARD discard_rows=1 clicked=true " + f"dirty={str(dirty).lower()} preserved=true ok=true"
+        assert marker in result["output"] and "ERROR:" not in result["output"], (name, result["output"])
+        assert "live=0" in result["output"]
+        assert all(file.read_bytes() == data for file, data in snapshot.items()), name
+        assert git(primary, "for-each-ref", "--format=%(refname) %(objectname)") == refs, name
+        assert git(project, "ls-files", "--stage", "-z") == staged, name
+        restored = name in ("restore-edit", "restore-deletion")
+        if restored:
+            assert modified.read_bytes() == staged_payload, name
+        else:
+            assert (admin / "index").read_bytes() == before, name
+            if name == "directory-collision":
+                assert (modified / "user.txt").read_bytes() == b"keep local data\n"
+            else:
+                assert modified.read_bytes() == disk, name
+        if name == "index-lock":
+            assert lock.read_bytes() == b"held by another process"
+        if dirty:
+            assert unsaved.read_text() == "extends Node\n"
+        outcomes[name] = {"exit": result["exit"], "restored": restored,
+                          "primary_refs_and_staged_entries_preserved": True, "witness": marker}
+    return outcomes
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--evidence", type=Path, required=True)
@@ -1500,13 +1576,14 @@ def main():
                 "checkout": check_checkout(engine, scratch, extension),
                 "linked_checkout": check_linked_checkout(engine, scratch, extension),
                 "linked_index": check_linked_index(engine, scratch, extension),
+                "linked_discard": check_linked_discard(engine, scratch, extension),
                 "gitlink_checkout": check_unpopulated_gitlink_checkout(engine, scratch, extension),
                 "prealigned_gitlink_checkout": check_prealigned_gitlink_checkout(engine, scratch, extension),
                 "https": check_https(engine, scratch, extension),
                 "https_ipv6": check_https(engine, scratch / "ipv6", extension, host="::1"),
                 "https_scoped_ipv6": check_scoped_https(engine, scratch / "scoped-ipv6", extension)}
     args.evidence.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n")
-    print(f"VCS_ADVANCED_RESULT checkout={len(data['checkout'])} linked_checkout={len(data['linked_checkout'])} linked_index={len(data['linked_index'])} gitlink_checkout={len(data['gitlink_checkout'])} prealigned_gitlink_checkout={len(data['prealigned_gitlink_checkout'])} https={len(data['https'])} https_ipv6={len(data['https_ipv6'])} https_scoped_ipv6={len(data['https_scoped_ipv6'])} failures=0")
+    print(f"VCS_ADVANCED_RESULT checkout={len(data['checkout'])} linked_checkout={len(data['linked_checkout'])} linked_index={len(data['linked_index'])} linked_discard={len(data['linked_discard'])} gitlink_checkout={len(data['gitlink_checkout'])} prealigned_gitlink_checkout={len(data['prealigned_gitlink_checkout'])} https={len(data['https'])} https_ipv6={len(data['https_ipv6'])} https_scoped_ipv6={len(data['https_scoped_ipv6'])} failures=0")
 
 
 if __name__ == "__main__":
