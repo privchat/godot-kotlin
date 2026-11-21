@@ -1603,6 +1603,11 @@ def function_name(text, start):
     return declared, index
 
 
+def mask_index_quoted_names(text):
+    """Hide keywords inside an indexed quoted token without moving source offsets."""
+    return re.sub(INDEX_QUOTED_NAME, lambda match: " " * len(match[0]), text) if "`" in text else text
+
+
 def declaration_scan(text):
     """Declaration events in source order: braces, classifier/property names, and each `fun`'s own name.
 
@@ -1618,8 +1623,7 @@ def declaration_scan(text):
         elif classifier:
             events.append((match.start(), ("name", classifier)))
     # A keyword within a supported quoted identifier is part of its name.
-    keywords = re.sub(INDEX_QUOTED_NAME, lambda match: " " * len(match[0]), text) if "`" in text else text
-    for match in FUN_KEYWORD.finditer(keywords):
+    for match in FUN_KEYWORD.finditer(mask_index_quoted_names(text)):
         declared, paren = function_name(text, match.end())
         events.append((match.start(), ("fun", declared, paren)))
     events.sort(key=lambda event: event[0])
@@ -1721,9 +1725,10 @@ FUNCTION_SCOPE = re.compile(
     r"(?:(?:public|internal|protected|private|final|open|abstract|sealed|expect|actual|external"
     r"|inline|suspend|operator|infix|tailrec)\s+)*fun\b")
 CLASS_SCOPE = re.compile(CLASS_MODIFIERS.pattern + r"(?:class|interface|object)\s+[^\W\d]\w*")
-LOCAL_BINDING = re.compile(r"\b(?:val|var)\s+([^\W\d]\w*)\s*(:[^=\n;]*)?(=[^\n;]*)?")
+LOCAL_BINDING = re.compile(INDEX_QUOTED_NAME + r"|\b(?:val|var)\s+(" + INDEX_IDENTIFIER.pattern
+                           + r")\s*(:[^=\n;]*)?(=[^\n;]*)?")
 DESTRUCTURED = re.compile(r"\b(?:val|var)\s*\(")
-FUNCTION_NAME = re.compile(r"^\s*(?:<[^>]*>\s*)?[^\W\d]\w*")
+FUNCTION_NAME = re.compile(r"^\s*(?:<[^>]*>\s*)?" + INDEX_IDENTIFIER.pattern)
 RECEIVER = re.compile(r"([^\W\d]\w*)\s*\.\s*$")
 
 
@@ -1742,7 +1747,8 @@ def scope_types(header):
     A class contributes its constructor and supertypes, a function its parameter and return types.
     Parameter names come along too; they resolve to nothing and cost only a lookup.
     """
-    matches = [*FUNCTION_SCOPE.finditer(header), *CLASS_SCOPE.finditer(header)]
+    keywords = mask_index_quoted_names(header)
+    matches = [*FUNCTION_SCOPE.finditer(keywords), *CLASS_SCOPE.finditer(keywords)]
     if not matches:
         return None
     match = max(matches, key=lambda item: item.start())
@@ -1759,7 +1765,7 @@ def scope_types(header):
         elif char == "=" and depth == 0:
             # An expression body can open a lambda with its own receiver, which this reader skips.
             return None
-    return set(IDENTIFIER.findall(tail))
+    return set(INDEX_IDENTIFIER.findall(tail))
 
 
 def enclosing_scopes(masked, offset):
@@ -1793,10 +1799,13 @@ def local_bindings(masked):
     """The buffer's own val/var types, None for one whose declaration this reader cannot finish."""
     bindings = {}
     for match in LOCAL_BINDING.finditer(masked):
+        if match.group(1) is None:
+            # This is an entire escaped token, so its contents cannot declare a binding.
+            continue
         text = (match.group(2) or "") + (match.group(3) or "")
         opened = sum(text.count(char) for char in "([{")
         closed = sum(text.count(char) for char in ")]}")
-        bindings[match.group(1)] = (set(IDENTIFIER.findall(text))
+        bindings[match.group(1)] = (set(INDEX_IDENTIFIER.findall(text))
                                     if text.lstrip(":=").strip() and opened == closed else None)
     return bindings
 
@@ -1825,7 +1834,7 @@ def call_arguments(masked, offset):
         elif char in ")]":
             depth -= 1
             if depth == 0:
-                return set(IDENTIFIER.findall(type_arguments + masked[cursor:index + 1]))
+                return set(INDEX_IDENTIFIER.findall(type_arguments + masked[cursor:index + 1]))
     return None
 
 
@@ -1916,7 +1925,7 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit):
     # An alias renames a declaration this reader looks up by name. A member call is provable only through
     # a receiver whose own declaration the buffer spells out; any other qualifier refuses.
     receiver = call_receiver(masked, offset)
-    if ("`" in masked or IMPORT_ALIAS.search(masked) or DESTRUCTURED.search(masked) or receiver is None
+    if (IMPORT_ALIAS.search(masked) or DESTRUCTURED.search(masked) or receiver is None
             or masked[:offset].rstrip().endswith("::")):
         # Callable references also need their expected type. The partial-index proof below
         # accounts for call arguments and receiver types, but not that expected type.
@@ -2036,7 +2045,10 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit):
             return False
         dependency_views.append(view)
 
-    queue = deque((item, package, 0) for item in sorted(required) for package in sorted(call_scope))
+    # Every declaration has now been enumerated, including those excluded from the snapshot.
+    # An identifier/package pair with no declaration in that census cannot spend a proof slot.
+    queue = deque((item, package, 0) for item in sorted(required) for package in sorted(call_scope)
+                  if (package, item) in declarations)
 
     def require_dependencies(view, distance, *, unqualified):
         if any(len(reference) > 17 for reference in view.qualified):
@@ -2045,7 +2057,8 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit):
                      if (package, item) in declarations)
         if unqualified:
             queue.extend((reference, package, distance)
-                         for reference in sorted(view.references) for package in sorted(visible_packages(view)))
+                         for reference in sorted(view.references) for package in sorted(visible_packages(view))
+                         if (package, reference) in declarations)
         return True
 
     for view in dependency_views:
@@ -2059,7 +2072,7 @@ def jump_scope_proven(indexed, overlays, chosen, caret, lookup, depth_limit):
         if len(seen) >= 4096 or distance >= depth_limit:
             return False
         seen.add((item, package))
-        for entry in declarations.get((package, item), ()):
+        for entry in declarations[package, item]:
             view, present, expand = entries[entry]
             if not present:
                 return False

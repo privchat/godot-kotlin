@@ -10868,6 +10868,12 @@ func _p5295_overload_jump(editor: CodeEdit, case: String) -> void:
 	var arguments := "1"
 	var measure_only := OS.get_environment("GODOT_KOTLIN_OVERLOAD_MEASURE_ONLY") == "1"
 	match case:
+		"quoted-active-present", "quoted-active-dropped":
+			arguments = "`val input`"
+			if case == "quoted-active-present":
+				expect = "preview"
+				target = "res://p5295-overload-sources/ZExact.kt"
+				declaration = "fun reviewPick(x: `Quoted fun Input`) = 2"
 		"file-within", "byte-within", "long-buffer-preamble", "long-buffer-import":
 			expect = "preview"
 			target = "res://p5295-overload-sources/ZExact.kt"
@@ -11007,6 +11013,12 @@ func _p5295_overload_jump(editor: CodeEdit, case: String) -> void:
 	var source: String = buffer["source"]
 	var row: int = buffer["row"]
 	var column: int = buffer["column"]
+	if case.begins_with("quoted-active-"):
+		var lines := source.split("\n")
+		lines[row - 1] = "    fun inspect(value: `Quoted fun Input`) {"
+		lines.insert(row, "        val `val input`: `Quoted fun Input` = value")
+		source = "\n".join(lines)
+		row += 1
 	if case.begins_with("long-buffer-"):
 		var lines := source.split("\n")
 		var comment_row := 2 if case == "long-buffer-import" else 0

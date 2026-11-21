@@ -586,6 +586,27 @@ def main():
         check("quoted_index_scope", "qualified_reference_keeps_name",
               ("model", "`with fun offset`") in quote_header.qualified)
 
+        # An ordinary caret can depend on the complete spelling in an active
+        # parameter and a local binding. Cutting that file still refuses.
+        active_quote = (active_text(0).replace("fun active() {", "fun active(x: `Quoted fun Input`) {")
+                        .replace(f"    {CARET_NAME}()",
+                                 f"    val `val input`: `Quoted fun Input` = x\n    {CARET_NAME}(`val input`)"))
+        quoted_project = write_project(scratch / "quoted-active-project", [
+            (f"A{index:03}.kt", f"package {PACKAGE}\nval filler{index:03} = {index}\n")
+            for index in range(770)
+        ] + [(CARET_FILE, f"package {PACKAGE}\nfun {CARET_NAME}(x: `Quoted fun Input`) = 295\n")])
+        quoted_type = quoted_project / "scripts" / "ZZZZQuotedType.kt"
+        for label, padding, body, proven in (
+                ("present", "", active_quote, True),
+                ("unsupported", "", active_quote.replace("`val input`", "`valInput`"), False),
+                ("omitted", "/*" + " " * 16_384 + "*/\n", active_quote, False)):
+            quoted_type.write_text(f"package {PACKAGE}\n{padding}class `Quoted fun Input`\n")
+            selected, _, scope, _ = jump(quoted_project, scratch / f"quoted-active-{label}", body, CARET_NAME)
+            check("quoted_active_scope", f"{label}_proof", scope is proven, scope)
+            check("quoted_active_scope", f"{label}_candidate_retained", caret_resource in resources(selected))
+            check("quoted_active_scope", f"{label}_quoted_type_available",
+                  ("res://scripts/ZZZZQuotedType.kt" in resources(selected)) is (label != "omitted"))
+
         # 18. An unsaved buffer reaches the compiler whole, so it can be proven; an unreadable one cannot.
         for label, overlays, proven in (("declaring", (f"package {PACKAGE}\nfun {CARET_NAME}() = 7\n",), True),
                                         ("property", (f"package {PACKAGE}\nval {CARET_NAME} = 7\n",), False),

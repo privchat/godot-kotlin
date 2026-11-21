@@ -135,6 +135,19 @@ def long_buffer_corpus(directory):
             f"package p5295.noise.p{index:03}\nval noise = {index}\n")
     return 272
 
+
+def quoted_type_corpus(directory, delayed):
+    """An ordinary call needs the quoted overload type in the same compiler snapshot."""
+    directory.mkdir(parents=True)
+    padding = "/*" + " " * 16_384 + "*/\n" if delayed else ""
+    (directory / "ZZType.kt").write_text(f"package {PACKAGE}\n{padding}class `Quoted fun Input`\n")
+    (directory / "ZExact.kt").write_text(f"package {PACKAGE}\nfun reviewPick(x: `Quoted fun Input`) = 2\n")
+    (directory / "BAny.kt").write_text(f"package {PACKAGE}\nfun reviewPick(x: Any) = 1\n")
+    for index in range(770):
+        (directory / f"Filler{index:03}.kt").write_text(f"package {PACKAGE}\nval filler{index:03} = {index}\n")
+    return 773
+
+
 def small_corpus(directory):
     """Ambiguity, a private candidate and an unsaved-tab overload, none of them near a budget."""
     directory.mkdir(parents=True)
@@ -176,6 +189,12 @@ OVERLAY_LINE = (ROOT / "test-project/scripts/chain_middle.kt").read_text().count
 # name, corpus builder, extra source root, cases, what the fixed host reaches, what the pre-fix host reaches.
 QUALIFIED_DECLARATION = "fun reviewPick(x: Int): Int ="
 SESSIONS = [
+    ("quoted-active-present", lambda project: quoted_type_corpus(project / SOURCES, False), SOURCES,
+     ["quoted-active-present"],
+     {"quoted-active-present": preview(EXACT, "fun reviewPick(x: `Quoted fun Input`) = 2")},
+     {"quoted-active-present": REFUSED}),
+    ("quoted-active-dropped", lambda project: quoted_type_corpus(project / SOURCES, True), SOURCES,
+     ["quoted-active-dropped"], {"quoted-active-dropped": REFUSED}, {}),
     ("dirty-dependency-present", lambda project: dirty_dependency_corpus(project / SOURCES, False), SOURCES,
      ["dirty-dependency-present"], {"dirty-dependency-present": preview(EXACT, EXACT_DECLARATION)}, {}),
     ("dirty-dependency-dropped", lambda project: dirty_dependency_corpus(project / SOURCES, True), SOURCES,
@@ -339,6 +358,7 @@ def main():
         # macOS temporary directories live behind /var, and the host only scans canonical roots.
         scratch = Path(temp).resolve()
         app = scratch / "Godot.app"
+        (scratch / "_sc_").touch()
         subprocess.run(["cp", "-cR", ENGINE.parents[2], app], check=True)
         engine = app / "Contents/MacOS/Godot"
         for name, build, roots, cases, fixed, broken in SESSIONS:
