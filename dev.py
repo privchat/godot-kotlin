@@ -12839,6 +12839,8 @@ def main():
         # Give the linked HTTPS fixture its own deadline instead of extending the parallel VCS matrix.
         print(editor_suite("parity/editor_vcs_advanced.py", "editor-vcs-linked-https", 180,
                            "--linked-https-receive-only", "--evidence", str(LOGS / "editor-vcs-linked-https.json")).rstrip().splitlines()[-1])
+        print(editor_suite("parity/editor_vcs_protocols.py", "editor-vcs-linked-ssh", 240,
+                           "--linked-ssh-receive-only", "--evidence", str(LOGS / "editor-vcs-linked-ssh.json")).rstrip().splitlines()[-1])
         # P1-12: the add → rename → delete regression, last because it rebuilds three times and restores the set.
         verify_path_lifecycle()
         if not args.headless:
