@@ -1,0 +1,2705 @@
+{
+  "work": "/private/tmp/godot-beta3-p0-release.uqNWCf/release-csharp",
+  "passed": true,
+  "provenance": {
+    "asset": "Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "release": "https://github.com/godotengine/godot-builds/releases/tag/4.8-beta3",
+    "release_published_at": "2026-11-09T16:16:14Z",
+    "uploader": "GodotBuilder",
+    "published_size": 91690408,
+    "published_digest": "sha256:72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "local_size": 91690408,
+    "local_sha256": "72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "download_url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta3/Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "matches": true
+  },
+  "editor": {
+    "codesign_verify_exit": 0,
+    "authority": [
+      "Developer ID Application: Prehensile Tales B.V. (6K46PWY5DM)",
+      "Developer ID Certification Authority",
+      "Apple Root CA"
+    ],
+    "team": "6K46PWY5DM",
+    "version": "4.8.beta3.mono.official.c51ff06e8",
+    "binary_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b"
+  },
+  "dotnet_sdk": {
+    "path": "/usr/local/share/dotnet/dotnet",
+    "version": "10.0.403"
+  },
+  "driver_copies": [
+    {
+      "file": "lifecycle_probe.gd",
+      "script_paths_swapped": 8
+    },
+    {
+      "file": "physics_virtuals_probe.gd",
+      "script_paths_swapped": 6
+    },
+    {
+      "file": "query_probe.gd",
+      "script_paths_swapped": 1
+    },
+    {
+      "file": "game_probe.gd",
+      "script_paths_swapped": 5
+    },
+    {
+      "file": "null_slot_probe.gd",
+      "script_paths_swapped": 2
+    },
+    {
+      "file": "export_scalar_probe.gd",
+      "script_paths_swapped": 2
+    },
+    {
+      "file": "export_object_probe.gd",
+      "script_paths_swapped": 2
+    },
+    {
+      "file": "method_meta_probe.gd",
+      "script_paths_swapped": 2
+    },
+    {
+      "file": "signal_meta_probe.gd",
+      "script_paths_swapped": 2
+    },
+    {
+      "file": "member_meta_probe.gd",
+      "script_paths_swapped": 2
+    },
+    {
+      "file": "container_meta_probe.gd",
+      "script_paths_swapped": 2
+    },
+    {
+      "file": "enum_meta_probe.gd",
+      "script_paths_swapped": 2
+    },
+    {
+      "file": "math_meta_probe.gd",
+      "script_paths_swapped": 3
+    },
+    {
+      "file": "bind_meta_probe.gd",
+      "script_paths_swapped": 2
+    },
+    {
+      "file": "accessor_meta_probe.gd",
+      "script_paths_swapped": 2
+    },
+    {
+      "file": "cross_script_probe.gd",
+      "script_paths_swapped": 4
+    },
+    {
+      "file": "swap_probe.gd",
+      "script_paths_swapped": 3
+    },
+    {
+      "file": "ref_life_probe.gd",
+      "script_paths_swapped": 2
+    },
+    {
+      "file": "null_semantics_probe.gd",
+      "script_paths_swapped": 2
+    },
+    {
+      "file": "signal_ownership_probe.gd",
+      "script_paths_swapped": 2
+    },
+    {
+      "file": "singleton_probe.gd",
+      "script_paths_swapped": 2
+    },
+    {
+      "file": "transform_probe.gd",
+      "script_paths_swapped": 2
+    },
+    {
+      "file": "fileio_probe.gd",
+      "script_paths_swapped": 2
+    },
+    {
+      "file": "threaded_probe.gd",
+      "script_paths_swapped": 2
+    },
+    {
+      "file": "input_probe.gd",
+      "script_paths_swapped": 2
+    },
+    {
+      "file": "animation_probe.gd",
+      "script_paths_swapped": 2
+    },
+    {
+      "file": "physics_probe.gd",
+      "script_paths_swapped": 2
+    },
+    {
+      "file": "logger_virtuals_probe.gd",
+      "script_paths_swapped": 1
+    },
+    {
+      "file": "audio_stream_virtuals_probe.gd",
+      "script_paths_swapped": 2
+    },
+    {
+      "file": "video_stream_virtuals_probe.gd",
+      "script_paths_swapped": 2
+    },
+    {
+      "file": "mixer_post_process_probe.gd",
+      "script_paths_swapped": 1
+    },
+    {
+      "file": "window_minimum_probe.gd",
+      "script_paths_swapped": 1
+    },
+    {
+      "file": "skeleton_modifier_reference_probe.gd",
+      "script_paths_swapped": 2
+    },
+    {
+      "file": "skeleton_modification_2d_reference_probe.gd",
+      "script_paths_swapped": 1
+    },
+    {
+      "file": "engine_profiler_reference_probe.gd",
+      "script_paths_swapped": 1
+    },
+    {
+      "file": "label_bidi_reference_probe.gd",
+      "script_paths_swapped": 1
+    },
+    {
+      "file": "probe_result.gd",
+      "rule": "KotlinScript.new() -> ClassDB.instantiate(\"KotlinScript\") on the branch taken only when GODOT_KOTLIN_PROBE names the scene (never set here)"
+    }
+  ],
+  "steps": [
+    {
+      "step": "dotnet build -c Debug",
+      "exit": 0,
+      "seconds": 2.4,
+      "assembly_sha256": "af678fc70f7eb2b8643761fb9a6d7b9eb0d4f758b0112913f90933af8bb6ff5d",
+      "warnings": 64,
+      "errors": 0
+    },
+    {
+      "step": "godot --headless --import --quit-after 120",
+      "exit": 0,
+      "seconds": 3.0
+    }
+  ],
+  "nuget_restored_from_editor_nupkgs": [
+    "godot.net.sdk",
+    "godot.sourcegenerators",
+    "godotsharp",
+    "godotsharpeditor"
+  ],
+  "probes": [
+    {
+      "scene": "lifecycle_probe",
+      "comparison_passed": true,
+      "unexpected_trace_difference": null,
+      "trace_results_passed": true,
+      "csharp_result_lines": [
+        "LIFECYCLE_RESULT failures=0"
+      ],
+      "kotlin_result_lines": [
+        "LIFECYCLE_RESULT failures=0"
+      ],
+      "csharp_exit": 0,
+      "csharp_seconds": 0.5,
+      "csharp_result": "LIFECYCLE_RESULT failures=0",
+      "csharp_passed": true,
+      "kotlin_error": null,
+      "kotlin_passed": true,
+      "same_lines": [
+        "LIFECYCLE_STATE script=LifecycleStore notes=10,13,9001 inputs=1 shortcuts=1 unhandled_keys=1 unhandled=1 key=75 draws=2",
+        "LIFECYCLE_CONTROL script=ControlVirtuals size=3 tooltip=2 point=3 clicks=1 last=50.0,50.0=true",
+        "LIFECYCLE_DRAG source=drag=1 checks=1 dropped= target=drag=0 checks=3 dropped=payload@20,30->-300,-209",
+        "LIFECYCLE_OBJECT str=ObjectVirtuals(asked=1) plain=true listed={ \"name\": \"kotlin_speed\", \"class_name\": &\"\", \"type\": 3, \"hint\": 0, \"hint_string\": \"\", \"usage\": 6 } revert=true/false/2.5 state=script=ObjectVirtuals strings=true lists=true reverts=true",
+        "LIFECYCLE_VALIDATE described=2/kotlin-validated priority_same=true",
+        "LIFECYCLE_BUTTON script=ButtonVirtuals presses=2 toggles=on;off; signals=[\"toggled:true\", \"pressed\", \"toggled:false\", \"pressed\"]",
+        "LIFECYCLE_RANGE script=RangeVirtuals changes=30;70; signals=[30, 70]",
+        "LIFECYCLE_RESULT failures=0"
+      ],
+      "csharp_only_lines": [],
+      "kotlin_only_lines": [],
+      "csharp_engine_error_lines": [],
+      "csharp_log": "logs/development/csharp-reference-lifecycle_probe.log"
+    },
+    {
+      "scene": "physics_virtuals_probe",
+      "comparison_passed": true,
+      "unexpected_trace_difference": null,
+      "trace_results_passed": true,
+      "csharp_result_lines": [
+        "PHYSICS_VIRTUALS_RESULT failures=0"
+      ],
+      "kotlin_result_lines": [
+        "PHYSICS_VIRTUALS_RESULT failures=0"
+      ],
+      "csharp_exit": 0,
+      "csharp_seconds": 1.7,
+      "csharp_result": "PHYSICS_VIRTUALS_RESULT failures=0",
+      "csharp_passed": true,
+      "kotlin_error": null,
+      "kotlin_passed": true,
+      "same_lines": [
+        "PHYSICS_VIRTUALS body=script=PhysicsVirtuals integrations=9 speed=30.0 velocity=(30.0, 0.0) position=(3.993334, 0.0)",
+        "PHYSICS_VIRTUALS area=script=PickArea picks=1 shape=0 viewport=true",
+        "PHYSICS_VIRTUALS shape2d trace=enter:0,enter:1,exit:0,exit:1 misses=true unpickable=true entered=true stable=true switched=true signal_match=true cleaned=true",
+        "PHYSICS_VIRTUALS body3d=script=PhysicsVirtuals3D integrations=9 speed=-4.0 velocity=(0.0, 0.0, -4.0) position=(20.0, 0.0, -0.532444)",
+        "PHYSICS_VIRTUALS area3d=script=PickArea3D enters=3 exits=3 picks=1 shape=0 camera=true hitZ=1.0 normalZ=1.0 viewport=(960.0, 540.0) mouse_entered=3 mouse_exited=3",
+        "PHYSICS_VIRTUALS texture=script=KotlinTexture sized=true opaque=true draws=true rect=48x32 alpha=1.0 canvas=true local=0 minimum=(24.0, 16.0) sprite_rect=[P: (-12.0, -8.0), S: (24.0, 16.0)] opaque=true/false alpha=true",
+        "PHYSICS_VIRTUALS local_copy=script=KotlinTexture sized=false opaque=false draws=false rect= alpha=-1.0 canvas=false local=1 same=false",
+        "PHYSICS_VIRTUALS_RESULT failures=0"
+      ],
+      "csharp_only_lines": [],
+      "kotlin_only_lines": [],
+      "csharp_engine_error_lines": [],
+      "csharp_log": "logs/development/csharp-reference-physics_virtuals_probe.log"
+    },
+    {
+      "scene": "query_probe",
+      "comparison_passed": true,
+      "unexpected_trace_difference": null,
+      "trace_results_passed": true,
+      "csharp_result_lines": [
+        "QUERY_RESULT failures=0"
+      ],
+      "kotlin_result_lines": [
+        "QUERY_RESULT failures=0"
+      ],
+      "csharp_exit": 0,
+      "csharp_seconds": 1.4,
+      "csharp_result": "QUERY_RESULT failures=0",
+      "csharp_passed": true,
+      "kotlin_error": null,
+      "kotlin_passed": true,
+      "same_lines": [
+        "QUERY_RAY hit=Wall x=190 rid=true keys=collider,collider_id,normal,position,rid,shape",
+        "QUERY_POINT Wall / none",
+        "QUERY_SHAPE overlaps=Wall safe=39% rest=collider_id,linear_velocity,normal,point,rid,shape / overlaps=none safe=100% rest= / overlaps=Wall safe=100% rest=collider_id,linear_velocity,normal,point,rid,shape",
+        "QUERY_RAY3D hit=Box x=9 / miss",
+        "QUERY_3D point=Box/none shape=overlaps=none safe=59% / overlaps=none safe=100% / overlaps=Box safe=100%",
+        "QUERY_SPRITE playing=true animation=run frames=4",
+        "QUERY_ANIM start=current=idle playing=true path= engine path=[]",
+        "QUERY_BLEND set=0.25 engine amount=0.25 target x=25.0",
+        "QUERY_BLEND_SPACE set=0.75 target x=75.0",
+        "QUERY_RESULT failures=0"
+      ],
+      "csharp_only_lines": [],
+      "kotlin_only_lines": [],
+      "csharp_engine_error_lines": [],
+      "csharp_log": "logs/development/csharp-reference-query_probe.log"
+    },
+    {
+      "scene": "game_probe",
+      "comparison_passed": true,
+      "unexpected_trace_difference": null,
+      "trace_results_passed": true,
+      "csharp_result_lines": [
+        "GAME_RESULT failures=0"
+      ],
+      "kotlin_result_lines": [
+        "GAME_RESULT failures=0"
+      ],
+      "csharp_exit": 0,
+      "csharp_seconds": 5.8,
+      "csharp_result": "GAME_RESULT failures=0",
+      "csharp_passed": true,
+      "kotlin_error": null,
+      "kotlin_passed": true,
+      "same_lines": [
+        "GAME_BEGIN godot=4.8-beta3 (official)",
+        "GAME_STATE=script=Runner frames=119 x=179.99948120117188 wall=true collisions_seen=true entered=Runner;",
+        "GAME_3D=script=Runner3D frames=179 floor=true y=0.5002230405807495 entered=Faller;",
+        "GAME_TOUCH edges=[\"down\", \"up\"] platform=macOS debug=true",
+        "GAME_FILES made=0 text=alpha|beta first=alpha length=10 listed=[notes.txt] existed=true removed=0 gone=true",
+        "GAME_RESULT failures=0"
+      ],
+      "csharp_only_lines": [],
+      "kotlin_only_lines": [],
+      "csharp_engine_error_lines": [],
+      "csharp_log": "logs/development/csharp-reference-game_probe.log"
+    },
+    {
+      "scene": "null_slot_probe",
+      "comparison_passed": true,
+      "unexpected_trace_difference": null,
+      "trace_results_passed": true,
+      "csharp_result_lines": [
+        "NULL_SLOT_RESULT failures=0"
+      ],
+      "kotlin_result_lines": [
+        "NULL_SLOT_RESULT failures=0"
+      ],
+      "csharp_exit": 0,
+      "csharp_seconds": 0.5,
+      "csharp_result": "NULL_SLOT_RESULT failures=0",
+      "csharp_passed": true,
+      "kotlin_error": null,
+      "kotlin_passed": true,
+      "same_lines": [
+        "NULL_SLOT_BEGIN godot=4.8-beta3 (official)",
+        "NULL_SLOT_META looks=24/17:LabelSettings strict=24/17:LabelSettings squad=24/34:Node2D strictSquad=24/34:Node2D",
+        "NULL_SLOT_REPLACE read=looks=9",
+        "NULL_SLOT_RESULT failures=0"
+      ],
+      "csharp_only_lines": [
+        "NULL_SLOT_NULLABLE looks=looks=7+- squad=squad=Slot+- looks_typed=false: squad_typed=false:",
+        "NULL_SLOT_NONNULL looks_size=2 null_kept=true read=strict=7+- typed=false:",
+        "NULL_SLOT_NONNULL squad_size=2 null_kept=true read=strictSquad=Strict+- typed=false:",
+        "NULL_SLOT_OWN held=true refs=2 size=1 id_alive=true",
+        "NULL_SLOT_CLEAR id_alive=true"
+      ],
+      "kotlin_only_lines": [
+        "NULL_SLOT_NULLABLE looks=looks=7+- squad=squad=Slot+- looks_typed=true:LabelSettings squad_typed=true:Node2D",
+        "NULL_SLOT_NONNULL looks_size=1 null_kept=false read=strict=7 typed=true:LabelSettings",
+        "NULL_SLOT_NONNULL squad_size=1 null_kept=false read=strictSquad=Strict typed=true:Node2D",
+        "NULL_SLOT_OWN held=true refs=1 size=1 id_alive=true",
+        "NULL_SLOT_CLEAR id_alive=false"
+      ],
+      "csharp_engine_error_lines": [],
+      "csharp_log": "logs/development/csharp-reference-null_slot_probe.log"
+    },
+    {
+      "scene": "export_scalar_probe",
+      "comparison_passed": true,
+      "unexpected_trace_difference": null,
+      "trace_results_passed": true,
+      "csharp_result_lines": [
+        "EXPORT_SCALAR_RESULT failures=0"
+      ],
+      "kotlin_result_lines": [
+        "EXPORT_SCALAR_RESULT failures=0"
+      ],
+      "csharp_exit": 0,
+      "csharp_seconds": 0.4,
+      "csharp_result": "EXPORT_SCALAR_RESULT failures=0",
+      "csharp_passed": true,
+      "kotlin_error": null,
+      "kotlin_passed": true,
+      "same_lines": [
+        "EXPORT_SCALAR_BEGIN godot=4.8-beta3 (official)",
+        "EXPORT_SCALAR_META label=4 count=2 ratio=3 armed=1 lives=2 pace=3 tag=21",
+        "EXPORT_SCALAR_DEFAULTS label=scalarstore count=4 ratio=0.5 armed=true lives=3 pace=1.5 tag=idle speed=10 stance=1",
+        "EXPORT_SCALAR_ROUNDTRIP label=changed count=9 ratio=2.5 armed=false lives=7 tag=run speed=50 stance=CHARGE",
+        "EXPORT_SCALAR_RANGE speed_hint=1 speed_hint_string=0,100,1 twin_hint_string=0.0,100.0,1.0",
+        "EXPORT_SCALAR_FLOAT_EDGE pace_after=0.10000000149012 exact=false approx=true read=0.1",
+        "EXPORT_SCALAR_RESULT failures=0"
+      ],
+      "csharp_only_lines": [
+        "EXPORT_SCALAR_REVERT label:false/<null> count:false/<null> ratio:false/<null> armed:false/<null> lives:false/<null> pace:false/<null> tag:false/<null> speed:false/<null> stance:false/<null>",
+        "EXPORT_SCALAR_ENUM hint_string=IDLE,GUARD,CHARGE class_name= usage=4102 twin_hint_string=IDLE:0,GUARD:1,CHARGE:2 twin_class_name= twin_usage=4102",
+        "EXPORT_SCALAR_ENUM_EDGE at2=2 at3=3 atneg1=-1 read=-1",
+        "EXPORT_SCALAR_INT_EDGE lives_after=0 read=0"
+      ],
+      "kotlin_only_lines": [
+        "EXPORT_SCALAR_REVERT label:true/scalarstore count:true/4 ratio:true/0.5 armed:true/true lives:true/3 pace:true/1.5 tag:true/idle speed:true/10 stance:true/1",
+        "EXPORT_SCALAR_ENUM hint_string=IDLE:0,GUARD:1,CHARGE:2 class_name=ExportScalarStore.ScalarStance usage=69638 twin_hint_string=IDLE:0,GUARD:1,CHARGE:2 twin_class_name= twin_usage=4102",
+        "EXPORT_SCALAR_ENUM_EDGE at2=2 at3=2 atneg1=2 read=CHARGE",
+        "EXPORT_SCALAR_INT_EDGE lives_after=7 read=7"
+      ],
+      "csharp_engine_error_lines": [],
+      "csharp_log": "logs/development/csharp-reference-export_scalar_probe.log"
+    },
+    {
+      "scene": "export_object_probe",
+      "comparison_passed": true,
+      "unexpected_trace_difference": null,
+      "trace_results_passed": true,
+      "csharp_result_lines": [
+        "EXPORT_OBJECT_RESULT failures=0"
+      ],
+      "kotlin_result_lines": [
+        "EXPORT_OBJECT_RESULT failures=0"
+      ],
+      "csharp_exit": 0,
+      "csharp_seconds": 0.5,
+      "csharp_result": "EXPORT_OBJECT_RESULT failures=0",
+      "csharp_passed": true,
+      "kotlin_error": null,
+      "kotlin_passed": true,
+      "same_lines": [
+        "EXPORT_OBJECT_BEGIN godot=4.8-beta3 (official)",
+        "EXPORT_OBJECT_META icon=24:17:Texture2D:Texture2D:4102 body=24:34:Node2D:Node2D:4102 settings=24:17:LabelSettings:LabelSettings:4102 twin_icon=24:17:Texture2D:Texture2D:4102 twin_body=24:34:Node2D:Node2D:4102 twin_settings=24:17:LabelSettings:LabelSettings:4102",
+        "EXPORT_OBJECT_ROUNDTRIP icon=8x4 body=Body settings=24 icon_same=true body_same=true settings_same=true",
+        "EXPORT_OBJECT_WRONG_CLASS icon_after=8x4 same=true",
+        "EXPORT_OBJECT_NULL icon=none body=none settings=none",
+        "EXPORT_OBJECT_RESULT failures=0"
+      ],
+      "csharp_only_lines": [
+        "EXPORT_OBJECT_OWNERSHIP refs_after_set=2 refs_after_null=2 read=8x4"
+      ],
+      "kotlin_only_lines": [
+        "EXPORT_OBJECT_OWNERSHIP refs_after_set=2 refs_after_null=1 read=8x4"
+      ],
+      "csharp_engine_error_lines": [
+        "ERROR: System.InvalidCastException: Unable to cast object of type 'Godot.LabelSettings' to type 'Godot.Texture2D'."
+      ],
+      "csharp_log": "logs/development/csharp-reference-export_object_probe.log"
+    },
+    {
+      "scene": "method_meta_probe",
+      "comparison_passed": true,
+      "unexpected_trace_difference": null,
+      "trace_results_passed": true,
+      "csharp_result_lines": [
+        "METHOD_META_RESULT failures=0"
+      ],
+      "kotlin_result_lines": [
+        "METHOD_META_RESULT failures=0"
+      ],
+      "csharp_exit": 0,
+      "csharp_seconds": 0.4,
+      "csharp_result": "METHOD_META_RESULT failures=0",
+      "csharp_passed": true,
+      "kotlin_error": null,
+      "kotlin_passed": true,
+      "same_lines": [
+        "METHOD_META_BEGIN godot=4.8-beta3 (official)",
+        "METHOD_META_DISPATCH over0=over/0 over1=over/1/1 over2=over/2/1/2",
+        "METHOD_META_OVERLOAD widths=[0, 1, 2]",
+        "METHOD_META_ARITY name_keyed=0",
+        "METHOD_META_PLAIN args=1 defaults=0 call=6",
+        "METHOD_META_DEFAULT_FULL call=7 twin=7",
+        "METHOD_META_RESULT failures=0"
+      ],
+      "csharp_only_lines": [
+        "METHOD_META_DEFAULT defaults_size=0 defaults=[] twin_defaults=[5]",
+        "METHOD_META_OMITTED call=<null> twin=8",
+        "METHOD_META_VARARG args=1 arg0_type=31 vararg_flag=false",
+        "METHOD_META_VARARG_CALL positional=<null>"
+      ],
+      "kotlin_only_lines": [
+        "METHOD_META_DEFAULT defaults_size=1 defaults=[5] twin_defaults=[5]",
+        "METHOD_META_OMITTED call=8 twin=8",
+        "METHOD_META_VARARG args=0 arg0_type=-1 vararg_flag=true",
+        "METHOD_META_VARARG_CALL positional=6"
+      ],
+      "csharp_engine_error_lines": [
+        "SCRIPT ERROR: Invalid call. Nonexistent function 'kotlin_default (via call)' in base 'Node2D (MethodMetaStore.cs)'.",
+        "SCRIPT ERROR: Invalid call. Nonexistent function 'kotlin_vararg (via call)' in base 'Node2D (MethodMetaStore.cs)'."
+      ],
+      "csharp_log": "logs/development/csharp-reference-method_meta_probe.log"
+    },
+    {
+      "scene": "signal_meta_probe",
+      "comparison_passed": true,
+      "unexpected_trace_difference": null,
+      "trace_results_passed": true,
+      "csharp_result_lines": [
+        "SIGNAL_META_RESULT failures=0"
+      ],
+      "kotlin_result_lines": [
+        "SIGNAL_META_RESULT failures=0"
+      ],
+      "csharp_exit": 0,
+      "csharp_seconds": 0.4,
+      "csharp_result": "SIGNAL_META_RESULT failures=0",
+      "csharp_passed": true,
+      "kotlin_error": null,
+      "kotlin_passed": true,
+      "same_lines": [
+        "SIGNAL_META_BEGIN godot=4.8-beta3 (official)",
+        "SIGNAL_META_SHAPES ping=1 pair=2 bare=0",
+        "SIGNAL_META_TYPES ping0=2 pair0=2 pair1=4",
+        "SIGNAL_META_PING flags=1 arg0_name=amount arg0_usage=6",
+        "SIGNAL_META_PAIR flags=1 arg0_name=amount arg1_name=tag",
+        "SIGNAL_META_TWIN flags=1 arg0_name=amount arg0_usage=0",
+        "SIGNAL_META_CONNECT hits=2 after_disconnect=2",
+        "SIGNAL_META_CALLABLE valid=true call=6",
+        "SIGNAL_META_FREED before=true after=false",
+        "SIGNAL_META_RESULT failures=0"
+      ],
+      "csharp_only_lines": [],
+      "kotlin_only_lines": [],
+      "csharp_engine_error_lines": [],
+      "csharp_log": "logs/development/csharp-reference-signal_meta_probe.log"
+    },
+    {
+      "scene": "member_meta_probe",
+      "comparison_passed": true,
+      "unexpected_trace_difference": null,
+      "trace_results_passed": true,
+      "csharp_result_lines": [
+        "MEMBER_META_RESULT failures=0"
+      ],
+      "kotlin_result_lines": [
+        "MEMBER_META_RESULT failures=0"
+      ],
+      "csharp_exit": 0,
+      "csharp_seconds": 0.3,
+      "csharp_result": "MEMBER_META_RESULT failures=0",
+      "csharp_passed": true,
+      "kotlin_error": null,
+      "kotlin_passed": true,
+      "same_lines": [
+        "MEMBER_META_BEGIN godot=4.8-beta3 (official)",
+        "MEMBER_META_HELLO type=25 valid=true args=0 call=hello",
+        "MEMBER_META_ADD type=25 args=2 call=7",
+        "MEMBER_META_SIGNAL type=26 name=kotlin_pinged",
+        "MEMBER_META_PROP type=4 label=membermeta",
+        "MEMBER_META_TWIN hello_type=25 hello_args=0 add_args=2 signal_type=26 prop_type=4",
+        "MEMBER_META_RESULT failures=0"
+      ],
+      "csharp_only_lines": [],
+      "kotlin_only_lines": [],
+      "csharp_engine_error_lines": [],
+      "csharp_log": "logs/development/csharp-reference-member_meta_probe.log"
+    },
+    {
+      "scene": "container_meta_probe",
+      "comparison_passed": true,
+      "unexpected_trace_difference": null,
+      "trace_results_passed": true,
+      "csharp_result_lines": [
+        "CONTAINER_META_RESULT failures=0"
+      ],
+      "kotlin_result_lines": [
+        "CONTAINER_META_RESULT failures=0"
+      ],
+      "csharp_exit": 0,
+      "csharp_seconds": 0.4,
+      "csharp_result": "CONTAINER_META_RESULT failures=0",
+      "csharp_passed": true,
+      "kotlin_error": null,
+      "kotlin_passed": true,
+      "same_lines": [
+        "CONTAINER_META_BEGIN godot=4.8-beta3 (official)",
+        "CONTAINER_META_STATE call=script=ContainerMetaStore label=containermeta",
+        "CONTAINER_META_SUM arg_type=28 arg_hint=0 ret_type=2 ret_hint=0 flags=1 call=6 empty=0 twin=6",
+        "CONTAINER_META_SCALE arg0_type=28 arg0_hint=0 arg1_type=2 ret_type=28 ret_hint=0 flags=1 call=[2, 4, 6] empty=[] twin=[2, 4, 6]",
+        "CONTAINER_META_TOTAL arg_type=27 arg_hint=0 ret_type=2 ret_hint=0 flags=1 call=42 empty=0 twin=42",
+        "CONTAINER_META_TALLY arg_type=28 arg_hint=0 ret_type=27 ret_hint=0 flags=1 call_size=3 a=3 b=2 c=1 empty_size=0 twin_size=3",
+        "CONTAINER_META_INT32_KEYS metadata=true values=true detached=true",
+        "CONTAINER_META_UINT32_KEYS metadata=true values=true detached=true",
+        "CONTAINER_META_INT8_KEYS metadata=true values=true detached=true",
+        "CONTAINER_META_UINT8_KEYS metadata=true values=true detached=true",
+        "CONTAINER_META_INT16_KEYS metadata=true values=true detached=true",
+        "CONTAINER_META_UINT16_KEYS metadata=true values=true detached=true",
+        "CONTAINER_META_ENUM_KEY_ROWS metadata=true values=true detached=true",
+        "CONTAINER_META_ENUM_KEY_DOUBLE_ROWS metadata=true property=true values=true detached=true",
+        "CONTAINER_META_ENUM_KEY_TEXT_ROWS metadata=true values=true detached=true",
+        "CONTAINER_META_ENUM_KEY_INT32_ROWS metadata=true values=true detached=true",
+        "CONTAINER_META_ENUM_KEY_UINT32_ROWS metadata=true values=true detached=true",
+        "CONTAINER_META_ENUM_KEY_INT16_ROWS metadata=true values=true detached=true",
+        "CONTAINER_META_ENUM_KEY_UINT16_ROWS metadata=true values=true detached=true",
+        "CONTAINER_META_ENUM_KEY_INT8_ROWS metadata=true values=true detached=true",
+        "CONTAINER_META_ENUM_KEY_UINT8_ROWS metadata=true values=true detached=true",
+        "CONTAINER_META_ARITY scale=2",
+        "CONTAINER_META_HINTS hint_none=true hint_string_empty=true",
+        "CONTAINER_META_USAGE sum_arg=6 scale_arg0=6 scale_arg1=6 total_arg=6 tally_arg=6 sum_ret=6 scale_ret=6 total_ret=6 tally_ret=6",
+        "CONTAINER_META_TWIN_TYPES sum_arg=28/0 scale_arg0=28/0 total_arg=27/0 tally_arg=28/0",
+        "CONTAINER_META_RESULT failures=0"
+      ],
+      "csharp_only_lines": [],
+      "kotlin_only_lines": [],
+      "csharp_engine_error_lines": [],
+      "csharp_log": "logs/development/csharp-reference-container_meta_probe.log"
+    },
+    {
+      "scene": "enum_meta_probe",
+      "comparison_passed": true,
+      "unexpected_trace_difference": null,
+      "trace_results_passed": true,
+      "csharp_result_lines": [
+        "ENUM_META_RESULT failures=0"
+      ],
+      "kotlin_result_lines": [
+        "ENUM_META_RESULT failures=0"
+      ],
+      "csharp_exit": 0,
+      "csharp_seconds": 0.3,
+      "csharp_result": "ENUM_META_RESULT failures=0",
+      "csharp_passed": true,
+      "kotlin_error": null,
+      "kotlin_passed": true,
+      "same_lines": [
+        "ENUM_META_BEGIN godot=4.8-beta3 (official)",
+        "ENUM_META_STATE call=script=EnumMetaStore label=enummeta",
+        "ENUM_META_RANK arg_type=2 arg_hint=0 ret_type=2 ret_hint=0 flags=1 idle=0 guard=1 charge=2 twin=2",
+        "ENUM_META_NEXT arg_type=2 arg_hint=0 ret_type=2 ret_hint=0 flags=1 n0=1 n1=2 n2=0 twin=0",
+        "ENUM_META_PLAIN args=1 call=6",
+        "ENUM_META_ARITY rank=1 next=1",
+        "ENUM_META_HINTS hint_none=true hint_string_empty=true",
+        "ENUM_META_TWIN_TYPES rank_arg=2/0 next_arg=2/0",
+        "ENUM_META_RESULT failures=0"
+      ],
+      "csharp_only_lines": [
+        "ENUM_META_USAGE rank_arg=6 rank_ret=6 next_arg=6 next_ret=6 plain_arg=6 plain_ret=6",
+        "ENUM_META_CLASS rank_arg= rank_ret= next_arg= next_ret="
+      ],
+      "kotlin_only_lines": [
+        "ENUM_META_USAGE rank_arg=65542 rank_ret=6 next_arg=65542 next_ret=65542 plain_arg=6 plain_ret=6",
+        "ENUM_META_CLASS rank_arg=EnumMetaStore.Posture rank_ret= next_arg=EnumMetaStore.Posture next_ret=EnumMetaStore.Posture"
+      ],
+      "csharp_engine_error_lines": [],
+      "csharp_log": "logs/development/csharp-reference-enum_meta_probe.log"
+    },
+    {
+      "scene": "math_meta_probe",
+      "comparison_passed": true,
+      "unexpected_trace_difference": null,
+      "trace_results_passed": true,
+      "csharp_result_lines": [
+        "MATH_META_RESULT failures=0"
+      ],
+      "kotlin_result_lines": [
+        "MATH_META_RESULT failures=0"
+      ],
+      "csharp_exit": 0,
+      "csharp_seconds": 0.4,
+      "csharp_result": "MATH_META_RESULT failures=0",
+      "csharp_passed": true,
+      "kotlin_error": null,
+      "kotlin_passed": true,
+      "same_lines": [
+        "MATH_META_BEGIN godot=4.8-beta3 (official)",
+        "MATH_META_STATE call=script=MathMetaStore label=mathmeta",
+        "MATH_META_ADD arg0_type=5 arg0_hint=0 arg1_type=5 arg1_hint=0 ret_type=5 ret_hint=0 flags=1 call=(1.0, 6.25) twin=(1.0, 6.25)",
+        "MATH_META_STEP arg0_type=6 arg0_hint=0 arg1_type=2 arg1_hint=0 ret_type=6 ret_hint=0 flags=1 call=(5, -2) twin=(5, -2)",
+        "MATH_META_GROW arg0_type=7 arg0_hint=0 arg1_type=3 arg1_hint=0 ret_type=7 ret_hint=0 flags=1 call=[P: (-1.0, -1.0), S: (10.0, 6.0)] twin=[P: (-1.0, -1.0), S: (10.0, 6.0)]",
+        "MATH_META_LERP arg0_type=20 arg0_hint=0 arg1_type=20 arg1_hint=0 arg2_type=3 arg2_hint=0 ret_type=20 ret_hint=0 flags=1 call=(0.5, 0.0, 0.5, 1.0) twin=(0.5, 0.0, 0.5, 1.0)",
+        "MATH_META_XFORM2 arg0_type=11 arg0_hint=0 arg1_type=5 arg1_hint=0 ret_type=5 ret_hint=0 flags=1 call=(1.0, -1.0) twin=(1.0, -1.0)",
+        "MATH_META_XFORM3 arg0_type=18 arg0_hint=0 arg1_type=9 arg1_hint=0 ret_type=9 ret_hint=0 flags=1 call=(10.0, 9.0, 11.0) twin=(10.0, 9.0, 11.0)",
+        "MATH_META_PLAIN args=1 call=6",
+        "MATH_META_ARITY add=2 step=2 grow=2 lerp=3 xform2=2 xform3=2",
+        "MATH_META_HINTS hint_none=true hint_string_empty=true",
+        "MATH_META_USAGE add_arg0=6 add_ret=6 grow_arg0=6 grow_arg1=6 grow_ret=6 xform3_arg0=6 xform3_ret=6",
+        "MATH_META_CLASS add_arg0= add_ret= xform3_arg0= xform3_ret=",
+        "MATH_META_TWIN_TYPES add_arg0=5/0 step_arg0=6/0 grow_arg0=7/0 lerp_arg0=20/0 xform2_arg0=11/0 xform3_arg0=18/0",
+        "MATH_META_PRIMITIVE_MESH initial=true updated=true slots=true detached=true",
+        "MATH_META_RESULT failures=0"
+      ],
+      "csharp_only_lines": [],
+      "kotlin_only_lines": [],
+      "csharp_engine_error_lines": [],
+      "csharp_log": "logs/development/csharp-reference-math_meta_probe.log"
+    },
+    {
+      "scene": "bind_meta_probe",
+      "comparison_passed": true,
+      "unexpected_trace_difference": null,
+      "trace_results_passed": true,
+      "csharp_result_lines": [
+        "BIND_META_RESULT failures=0"
+      ],
+      "kotlin_result_lines": [
+        "BIND_META_RESULT failures=0"
+      ],
+      "csharp_exit": 0,
+      "csharp_seconds": 0.4,
+      "csharp_result": "BIND_META_RESULT failures=0",
+      "csharp_passed": true,
+      "kotlin_error": null,
+      "kotlin_passed": true,
+      "same_lines": [
+        "BIND_META_BEGIN godot=4.8-beta3 (official)",
+        "BIND_META_STATE script=BindMetaStore label=bindmeta",
+        "BIND_META_BIND plain_args=1 bound_args=0 bound_count=1 call=42 valid=true",
+        "BIND_META_DELIVER log=5:tag:7",
+        "BIND_META_FLAGS plain=0 deferred=1 persist=2 one_shot=4",
+        "BIND_META_ONE_SHOT log=3:once:1 left=0",
+        "BIND_META_DEFERRED call_now= signal_now= after=1:later:9|2:def:8",
+        "BIND_META_FREED valid=false args=0 left=0 log=",
+        "BIND_META_SAVED conns=1 binds=1 flags_attr=false",
+        "BIND_META_PERSIST conns=1 flags=34 method=kotlin_on_ping bound=2 after=5:saved:3 helper=",
+        "BIND_META_TWIN plain_args=1 plain=42 lambda=5:twin:7",
+        "BIND_META_RESULT failures=0"
+      ],
+      "csharp_only_lines": [
+        "BIND_META_RELAY relay=1"
+      ],
+      "kotlin_only_lines": [
+        "BIND_META_RELAY relay=0"
+      ],
+      "csharp_engine_error_lines": [],
+      "csharp_log": "logs/development/csharp-reference-bind_meta_probe.log"
+    },
+    {
+      "scene": "accessor_meta_probe",
+      "comparison_passed": true,
+      "unexpected_trace_difference": null,
+      "trace_results_passed": true,
+      "csharp_result_lines": [
+        "ACCESSOR_META_RESULT failures=0"
+      ],
+      "kotlin_result_lines": [
+        "ACCESSOR_META_RESULT failures=0"
+      ],
+      "csharp_exit": 0,
+      "csharp_seconds": 0.3,
+      "csharp_result": "ACCESSOR_META_RESULT failures=0",
+      "csharp_passed": true,
+      "kotlin_error": null,
+      "kotlin_passed": true,
+      "same_lines": [
+        "ACCESSOR_META_BEGIN godot=4.8-beta3 (official)",
+        "ACCESSOR_META_SEED hp=10 writes=0 title=KNIGHT doubled=8",
+        "ACCESSOR_META_CLAMP high=100 low=0 writes=2",
+        "ACCESSOR_META_NORMALIZE first=MA_GE second=ROGUE_",
+        "ACCESSOR_META_DERIVED hp=50 method=100 writes=3",
+        "ACCESSOR_META_META hp_type=2 hp_hint=0 title_type=4 title_hint=0 hp_usage=4102 title_usage=4102 twin_hp_usage=4102 twin_title_usage=4102",
+        "ACCESSOR_META_SCRIPT hp=true title=true hp_usage=4102",
+        "ACCESSOR_META_READONLY doubled=8 method=8",
+        "ACCESSOR_META_TWIN seed_writes=0 high=100 low=0 writes=2 title=MA_GE doubled=8",
+        "ACCESSOR_META_PLAIN args=1 call=6",
+        "ACCESSOR_META_RESULT failures=0"
+      ],
+      "csharp_only_lines": [
+        "ACCESSOR_META_REVERT hp:false/<null> title:false/<null> doubled:false/<null>",
+        "ACCESSOR_META_LIST names=AccessorMetaStore,label,hp,title doubled_listed=false derived_listed=false derived_get=100 hpWrites_listed=false",
+        "ACCESSOR_META_USAGE doubled=<null> derived=<null> hpWrites=<null>"
+      ],
+      "kotlin_only_lines": [
+        "ACCESSOR_META_REVERT hp:true/10 title:true/Knight doubled:true/4",
+        "ACCESSOR_META_LIST names=accessor_meta_store.kt,label,hp,title,doubled doubled_listed=true derived_listed=false derived_get=<null> hpWrites_listed=false",
+        "ACCESSOR_META_USAGE doubled=4102 derived=<null> hpWrites=<null>"
+      ],
+      "csharp_engine_error_lines": [],
+      "csharp_log": "logs/development/csharp-reference-accessor_meta_probe.log"
+    },
+    {
+      "scene": "cross_script_probe",
+      "comparison_passed": true,
+      "unexpected_trace_difference": null,
+      "trace_results_passed": true,
+      "csharp_result_lines": [
+        "CROSS_SCRIPT_RESULT failures=0"
+      ],
+      "kotlin_result_lines": [
+        "CROSS_SCRIPT_RESULT failures=0"
+      ],
+      "csharp_exit": 0,
+      "csharp_seconds": 0.3,
+      "csharp_result": "CROSS_SCRIPT_RESULT failures=0",
+      "csharp_passed": true,
+      "kotlin_error": null,
+      "kotlin_passed": true,
+      "same_lines": [
+        "CROSS_SCRIPT_BEGIN godot=4.8-beta3 (official)",
+        "CROSS_SCRIPT_CHILD attack=target attacks for 15 wrong=true",
+        "CROSS_SCRIPT_PATH foe=target attacks for 15 unknown=missing visual=missing plain=missing ally=missing",
+        "CROSS_SCRIPT_NATIVE self=true parent=true plain=false unknown=false",
+        "CROSS_SCRIPT_BUFF power=20 attack=target attacks for 20 hits=3 engine=20",
+        "CROSS_SCRIPT_IDENTITY same=true tag=borrowed",
+        "CROSS_SCRIPT_SELF actor=true target=false",
+        "CROSS_SCRIPT_TYPED foe=ok ally=null visual=null",
+        "CROSS_SCRIPT_FREED foe=missing path=false",
+        "CROSS_SCRIPT_TWIN attack=target attacks for 15 unknown=missing visual=missing plain=missing self=true wrong=true same=true tag=borrowed power=15",
+        "CROSS_SCRIPT_PLAIN args=1 call=6",
+        "CROSS_SCRIPT_RESULT failures=0"
+      ],
+      "csharp_only_lines": [
+        "CROSS_SCRIPT_HARD answer=InvalidCastException",
+        "CROSS_SCRIPT_HEIR base=true leaf=true"
+      ],
+      "kotlin_only_lines": [
+        "CROSS_SCRIPT_HARD answer=null",
+        "CROSS_SCRIPT_HEIR base=false leaf=true"
+      ],
+      "csharp_engine_error_lines": [],
+      "csharp_log": "logs/development/csharp-reference-cross_script_probe.log"
+    },
+    {
+      "scene": "swap_probe",
+      "comparison_passed": true,
+      "unexpected_trace_difference": null,
+      "trace_results_passed": true,
+      "csharp_result_lines": [
+        "SWAP_RESULT failures=0"
+      ],
+      "kotlin_result_lines": [
+        "SWAP_RESULT failures=0"
+      ],
+      "csharp_exit": 0,
+      "csharp_seconds": 0.3,
+      "csharp_result": "SWAP_RESULT failures=0",
+      "csharp_passed": true,
+      "kotlin_error": null,
+      "kotlin_passed": true,
+      "same_lines": [
+        "SWAP_BEGIN godot=4.8-beta3 (official)",
+        "SWAP_MOUNT hello=hello-a label=alpha power=15 has=true",
+        "SWAP_HANDLE before=hello-a after=hello-b fresh=hello-b method=kotlin_hello valid=true",
+        "SWAP_STATE state=script=SwapStoreB label=beta power=20 hits=2 ready=false",
+        "SWAP_REFS a_mounted=1 b_mounted=1 a_remount=1",
+        "SWAP_RELEASE a_swapped=0 b_null=0",
+        "SWAP_NULL has=false script=<null> label=<null> attribute=<null> valid=false",
+        "SWAP_REMOUNT hello=hello-a label=alpha power=10 ready=false",
+        "SWAP_TWIN before=twin-a after=twin-b fresh=twin-b null_has=false null_valid=false remount=twin-a power=10",
+        "SWAP_PLAIN args=1 call=6",
+        "SWAP_RESULT failures=0"
+      ],
+      "csharp_only_lines": [],
+      "kotlin_only_lines": [],
+      "csharp_engine_error_lines": [],
+      "csharp_log": "logs/development/csharp-reference-swap_probe.log"
+    },
+    {
+      "scene": "ref_life_probe",
+      "comparison_passed": true,
+      "unexpected_trace_difference": null,
+      "trace_results_passed": true,
+      "csharp_result_lines": [
+        "REF2_RESULT failures=0"
+      ],
+      "kotlin_result_lines": [
+        "REF2_RESULT failures=0"
+      ],
+      "csharp_exit": 0,
+      "csharp_seconds": 0.3,
+      "csharp_result": "REF2_RESULT failures=0",
+      "csharp_passed": true,
+      "kotlin_error": null,
+      "kotlin_passed": true,
+      "same_lines": [
+        "REF2_BEGIN godot=4.8-beta3 (official)",
+        "REF2_HOLD count=2",
+        "REF2_HOLD_DROP alive=true",
+        "REF2_DISPOSE alive=false",
+        "REF2_RETURN count=2",
+        "REF2_RETURN_DROP alive=true",
+        "REF2_RETURN_DISPOSE alive=false",
+        "REF2_CYCLE alive=true",
+        "REF2_CYCLE_BREAK peer_alive=false self_alive=true",
+        "REF2_RESULT failures=0"
+      ],
+      "csharp_only_lines": [
+        "REF2_BORROW count=2",
+        "REF2_BORROW_DROP alive=true",
+        "REF2_TAIL alive=true"
+      ],
+      "kotlin_only_lines": [
+        "REF2_BORROW count=1",
+        "REF2_BORROW_DROP alive=false",
+        "REF2_TAIL alive=false"
+      ],
+      "csharp_engine_error_lines": [],
+      "csharp_log": "logs/development/csharp-reference-ref_life_probe.log"
+    },
+    {
+      "scene": "null_semantics_probe",
+      "comparison_passed": true,
+      "unexpected_trace_difference": null,
+      "trace_results_passed": true,
+      "csharp_result_lines": [
+        "NULL_RESULT failures=0"
+      ],
+      "kotlin_result_lines": [
+        "NULL_RESULT failures=0"
+      ],
+      "csharp_exit": 0,
+      "csharp_seconds": 0.3,
+      "csharp_result": "NULL_RESULT failures=0",
+      "csharp_passed": true,
+      "kotlin_error": null,
+      "kotlin_passed": true,
+      "same_lines": [
+        "NULL_BEGIN godot=4.8-beta3 (official)",
+        "NULL_MAYBE node=null ref=null object=null",
+        "NULL_LIVE node=node ref=ref object=object",
+        "NULL_ECHO nil=true same=true",
+        "NULL_META maybe_arg=24 echo_ret=24 take_arg=24",
+        "NULL_TWIN maybe=null take=node",
+        "NULL_RESULT failures=0"
+      ],
+      "csharp_only_lines": [
+        "NULL_STRING answer=text:",
+        "NULL_DEFAULT_META size=0",
+        "NULL_NONNULL answer=node"
+      ],
+      "kotlin_only_lines": [
+        "NULL_STRING answer=null",
+        "NULL_DEFAULT_META size=1",
+        "NULL_NONNULL answer=<null>"
+      ],
+      "csharp_engine_error_lines": [],
+      "csharp_log": "logs/development/csharp-reference-null_semantics_probe.log"
+    },
+    {
+      "scene": "signal_ownership_probe",
+      "comparison_passed": true,
+      "unexpected_trace_difference": null,
+      "trace_results_passed": true,
+      "csharp_result_lines": [
+        "OWN_RESULT failures=0"
+      ],
+      "kotlin_result_lines": [
+        "OWN_RESULT failures=0"
+      ],
+      "csharp_exit": 0,
+      "csharp_seconds": 0.3,
+      "csharp_result": "OWN_RESULT failures=0",
+      "csharp_passed": true,
+      "kotlin_error": null,
+      "kotlin_passed": true,
+      "same_lines": [
+        "OWN_BEGIN godot=4.8-beta3 (official)",
+        "OWN_METHOD_DUP second=31 explicit=1 hits=2",
+        "OWN_BIND_IDENTITY first=0 second=31 explicit=1",
+        "OWN_REFCOUNT first=0 second=0 explicit=1 after_one=true after_two=false explicit_after=0",
+        "OWN_EMITTER_FREE handler_alive=true callable_valid=true signal_gone=true signal_conns=0 id_kept=true manual=6",
+        "OWN_HOST_FREE before=2 after=1 emit=0 tally=1",
+        "OWN_TWIN_DUP second=31 connections=1",
+        "OWN_RESULT failures=0"
+      ],
+      "csharp_only_lines": [
+        "OWN_EVENT_BASELINE connections=1 middleman=true",
+        "OWN_LANG_DUP second=31 explicit=1 args=1 valid=true"
+      ],
+      "kotlin_only_lines": [
+        "OWN_EVENT_BASELINE connections=0 middleman=false",
+        "OWN_LANG_DUP second=0 explicit=2 args=0 valid=true"
+      ],
+      "csharp_engine_error_lines": [
+        "ERROR: Signal 'kotlin_ping' is already connected to given callable 'Node(SignalOwnershipStore.cs)::kotlin_on_ping' in that object.",
+        "ERROR: Signal 'kotlin_ping' is already connected to given callable 'Node(SignalOwnershipStore.cs)::kotlin_plain' in that object.",
+        "ERROR: Signal 'kotlin_ping' is already connected to given callable 'Delegate::Invoke' in that object.",
+        "ERROR: Signal 'twin_ping' is already connected to given callable 'Node(signal_ownership_probe.gd)::_tally_ping' in that object."
+      ],
+      "csharp_log": "logs/development/csharp-reference-signal_ownership_probe.log"
+    },
+    {
+      "scene": "singleton_probe",
+      "comparison_passed": true,
+      "unexpected_trace_difference": null,
+      "trace_results_passed": true,
+      "csharp_result_lines": [
+        "SINGLE_RESULT failures=0"
+      ],
+      "kotlin_result_lines": [
+        "SINGLE_RESULT failures=0"
+      ],
+      "csharp_exit": 0,
+      "csharp_seconds": 0.4,
+      "csharp_result": "SINGLE_RESULT failures=0",
+      "csharp_passed": true,
+      "kotlin_error": null,
+      "kotlin_passed": true,
+      "same_lines": [
+        "SINGLE_BEGIN godot=4.8-beta3 (official)",
+        "SINGLE_LIST size=40 editor=true java=true gdsp=true",
+        "SINGLE_ID engine=true os=true project=true",
+        "SINGLE_ENGINE wrote=true restored=true editor=false",
+        "SINGLE_OS name=true feature=true",
+        "SINGLE_PROJECT global=true name=true has=true absent=false",
+        "SINGLE_TIME positive=true advanced=true",
+        "SINGLE_SERVERS buses=true display=true locale=true",
+        "SINGLE_UTILITY b64=true uid=true class=true geo=true action=true",
+        "SINGLE_VERSION keys=9 string=4.8-beta3 (official) major=4 status=beta3",
+        "SINGLE_RESULT failures=0"
+      ],
+      "csharp_only_lines": [],
+      "kotlin_only_lines": [],
+      "csharp_engine_error_lines": [],
+      "csharp_log": "logs/development/csharp-reference-singleton_probe.log"
+    },
+    {
+      "scene": "transform_probe",
+      "comparison_passed": true,
+      "unexpected_trace_difference": null,
+      "trace_results_passed": true,
+      "csharp_result_lines": [
+        "XFORM_RESULT failures=0"
+      ],
+      "kotlin_result_lines": [
+        "XFORM_RESULT failures=0"
+      ],
+      "csharp_exit": 0,
+      "csharp_seconds": 0.4,
+      "csharp_result": "XFORM_RESULT failures=0",
+      "csharp_passed": true,
+      "kotlin_error": null,
+      "kotlin_passed": true,
+      "same_lines": [
+        "XFORM_BEGIN godot=4.8-beta3 (official)",
+        "XFORM_LOCAL2D pos=true rot=true scale=true",
+        "XFORM_CHANNEL2D rot=true pos=true scale=true gpos=true deg=true grot=true gscale=true",
+        "XFORM_GLOBAL2D pos=true rot=true scale=true",
+        "XFORM_TRANSFORM2D local=true global=true origin=true gorigin=true",
+        "XFORM_SKEW2D wrote=true restored=true changed=true",
+        "XFORM_WRITEGLOBAL2D local=true moved=true readback=pos=true rot=true scale=true",
+        "XFORM_ROUNDTRIP2D back=true moved=true",
+        "XFORM_LOCAL3D pos=true rot=true scale=true chan=true",
+        "XFORM_GLOBAL3D pos=true rot=true chan=true",
+        "XFORM_TRANSFORM3D local=true global=true origin=true gorigin=true",
+        "XFORM_ROUNDTRIP3D back=true moved=true",
+        "XFORM_PRECISION pos=true rot=true narrowed=true",
+        "XFORM_RESULT failures=0"
+      ],
+      "csharp_only_lines": [],
+      "kotlin_only_lines": [],
+      "csharp_engine_error_lines": [],
+      "csharp_log": "logs/development/csharp-reference-transform_probe.log"
+    },
+    {
+      "scene": "fileio_probe",
+      "comparison_passed": true,
+      "unexpected_trace_difference": null,
+      "trace_results_passed": true,
+      "csharp_result_lines": [
+        "FIO_RESULT failures=0"
+      ],
+      "kotlin_result_lines": [
+        "FIO_RESULT failures=0"
+      ],
+      "csharp_exit": 0,
+      "csharp_seconds": 0.4,
+      "csharp_result": "FIO_RESULT failures=0",
+      "csharp_passed": true,
+      "kotlin_error": null,
+      "kotlin_passed": true,
+      "same_lines": [
+        "FIO_BEGIN godot=4.8-beta3 (official)",
+        "FIO_TEXT first=true rest=true restored=true length=true pos=true eof=true whole=true",
+        "FIO_BINARY v8=true v16=true v32=true v64=true dbl=true be=true seek=true eof_seek=true eof_read=true",
+        "FIO_CSV size=3 a=true b=true c=true",
+        "FIO_VAR dict=true size=2 k=true s=true",
+        "FIO_HASH exists=true text=true md5=true sha256=true size=true",
+        "FIO_MISSING file_null=true file_err=true dir_null=true dir_err=true",
+        "FIO_DIR made=0 current=true walk=true files=true dirs=true count=true inner=true static=true exists=true",
+        "FIO_MUTATE copied=0 has_copy=true renamed=0 has_new=true old_gone=true removed=0 gone=true source=true",
+        "FIO_SAVE saved=0 exists=true name=true distinct=true",
+        "FIO_META type=true uid=true exts=true deps=true",
+        "FIO_CACHE reuse=true cached=true ref=true replace_id=true replace_name=true renamed=true ignore=true saved=0",
+        "FIO_CAST null=true right=true",
+        "FIO_RESULT failures=0"
+      ],
+      "csharp_only_lines": [],
+      "kotlin_only_lines": [],
+      "csharp_engine_error_lines": [],
+      "csharp_log": "logs/development/csharp-reference-fileio_probe.log"
+    },
+    {
+      "scene": "threaded_probe",
+      "comparison_passed": true,
+      "unexpected_trace_difference": null,
+      "trace_results_passed": true,
+      "csharp_result_lines": [
+        "THR_RESULT failures=0"
+      ],
+      "kotlin_result_lines": [
+        "THR_RESULT failures=0"
+      ],
+      "csharp_exit": 0,
+      "csharp_seconds": 0.4,
+      "csharp_result": "THR_RESULT failures=0",
+      "csharp_passed": true,
+      "kotlin_error": null,
+      "kotlin_passed": true,
+      "same_lines": [
+        "THR_BEGIN godot=4.8-beta3 (official)",
+        "THR_ENUM invalid=true progress=true failed=true loaded=true",
+        "THR_REQUEST ok=true",
+        "THR_STATUS loaded=true value=true",
+        "THR_GET non_null=true name=true",
+        "THR_AFTER status_invalid=true get_null=true",
+        "THR_UNKNOWN status_invalid=true get_null=true",
+        "THR_SPIN ok=true loaded=true got=true",
+        "THR_SUB ok=true loaded=true got=true",
+        "THR_MISSING ok=true failed=true get_null=true",
+        "THR_CACHE cached=true ref=true ignore_distinct=true reuse_same=true requests=true",
+        "THR_SCRIPT non_null=true requested=true loaded=true",
+        "THR_RESULT failures=0"
+      ],
+      "csharp_only_lines": [
+        "THR_PROGRESS size=1 value=1.0 loaded=true"
+      ],
+      "kotlin_only_lines": [
+        "THR_PROGRESS size=0 value=<none> loaded=true"
+      ],
+      "csharp_engine_error_lines": [
+        "ERROR: Cannot open file 'user://thr_probe/missing.tres'.",
+        "ERROR: Failed loading resource: user://thr_probe/missing.tres."
+      ],
+      "csharp_log": "logs/development/csharp-reference-threaded_probe.log"
+    },
+    {
+      "scene": "input_probe",
+      "comparison_passed": true,
+      "unexpected_trace_difference": null,
+      "trace_results_passed": true,
+      "csharp_result_lines": [
+        "INPUT_RESULT failures=0"
+      ],
+      "kotlin_result_lines": [
+        "INPUT_RESULT failures=0"
+      ],
+      "csharp_exit": 0,
+      "csharp_seconds": 0.4,
+      "csharp_result": "INPUT_RESULT failures=0",
+      "csharp_passed": true,
+      "kotlin_error": null,
+      "kotlin_passed": true,
+      "same_lines": [
+        "INPUT_BEGIN godot=4.8-beta3 (official)",
+        "INPUT_SINGLETON reach=true action=true prop=true wrote=true restored=true chan=true",
+        "INPUT_KEY code=true physical=true label=true unicode=true location=true echo=true pressed=true device=true text=true ktext=true ptext=true ltext=true mods=true pmods=true lmods=true chan=true released=false actiontype=true",
+        "INPUT_MODIFIERS shift=true ctrl=true alt=true meta=true autoremap=true mask=true cmd=true mods=true chan=true upcast=true wrongcast=true",
+        "INPUT_MOUSE index=true pos=true global=true mask=true double=true factor=true pressed=true canceled=true text=true match=true matchloose=true rel=true vel=true srel=true svel=true tilt=true pressure=true inverted=true chan=true accum=true",
+        "INPUT_JOYPAD_EVENTS button=true pressed=true pressure=true device=true axis=true value=true mdevice=true chan=true",
+        "INPUT_JOYPAD_STATE connected=true known=true axis=true name=true info=true guid=true fingers=true",
+        "INPUT_ACTION_MAP has=true dz=true dz2=true added=true events=true hasevent=true isaction=true exact=true desc=true size=true contains=true erased=true cleared=true gone=true back=true",
+        "INPUT_ACTION_STATE pressed=true just=true strength=true raw=true anything=true released=true justrel=true after=true",
+        "INPUT_KEY_STATE key=true physical=true mouse=true",
+        "INPUT_ENUM key0=true mask=true contains=true modmask=true joybutton=true joyaxis=true midi=true mousemode=true cursor=true modeprop=true",
+        "INPUT_MIDI message=true channel=true pitch=true velocity=true instrument=true pressure=true cnumber=true cvalue=true text=true chan=true",
+        "INPUT_WIDTH strength=true raw=true axis=true vector=true fingers=true unicode=true channel=true factor=true",
+        "INPUT_INJECT down=true up=true inputs=1 shortcuts=1 unhandledkeys=1 unhandled=1 key=75 keycasts=2 modcasts=2 midicasts=0",
+        "INPUT_GUI clicks=1 keycast=0 buttoncast=2",
+        "INPUT_FLAGS mousemode=true modechan=true cursor=true mousefromtouch=true touchfrommouse=true ignorejoypad=true",
+        "INPUT_RESULT failures=0"
+      ],
+      "csharp_only_lines": [],
+      "kotlin_only_lines": [],
+      "csharp_engine_error_lines": [],
+      "csharp_log": "logs/development/csharp-reference-input_probe.log"
+    },
+    {
+      "scene": "animation_probe",
+      "comparison_passed": true,
+      "unexpected_trace_difference": null,
+      "trace_results_passed": true,
+      "csharp_result_lines": [
+        "ANIM_RESULT failures=0"
+      ],
+      "kotlin_result_lines": [
+        "ANIM_RESULT failures=0"
+      ],
+      "csharp_exit": 0,
+      "csharp_seconds": 0.4,
+      "csharp_result": "ANIM_RESULT failures=0",
+      "csharp_passed": true,
+      "kotlin_error": null,
+      "kotlin_passed": true,
+      "same_lines": [
+        "ANIM_BEGIN godot=4.8-beta3 (official)",
+        "ANIM_RESOURCE len=true step=true loop=1 tracks=2 type=0 path=Target:position find=1 o1=Target:rotation,Target:position o2=Target:position,Target:rotation o3=Target:rotation,Target:position o4=Target:position,Target:rotation o5=Target:rotation,Target:position enabled=false imported=true keys=2 keyval=true keytime=true trans=true findkey=1 interp=1 wrap=true update=1 aftertime=1 afterkey=0 marker=true at=mid next=mid prev=mid mtime=true names=start,mid color=true names2=mid removed=1 cleared=0",
+        "ANIM_INTERPOLATE pos=true rot=true scale=true shape=true value=true bezier=true handles=true",
+        "ANIM_LIBRARY err=0 adderr=0 has=true got=true len=true list=run size=1 renamed=dash added=dash,rest removed=dash haslib=true gotlib=true liblist=,extra librenamed=,extra2 hasanim=true gotanim=true animlist=dash,extra2/walk find=dash findlib= removedlib=false libcount=1",
+        "ANIM_PLAYER playing=true active=true current=run assigned=run length=true queue=run cleared=0 next=run blend=true default=true playspeed=true seekpos=true seekx=true seeky=true paused=false pausedactive=true stopped=false stoppedcur= section=true start=true end=true sectionpos=true reset=false backpos=true capturepos=true autocap=true autocapdur=true autoplay=run typed=run callback=2 methodmode=1 cache=true",
+        "ANIM_ADVANCE pos=true pos2=true cur=true active=true det=true reset=true local=false poly=32 discrete=1 method=0 roottrack= root=..",
+        "ANIM_METHOD hits=1 arg=42 name=true params=1 param=true mode=1",
+        "ANIM_TREE root=true class=AnimationNodeStateMachine player=../Player exprbase=. callback=2 active=true det=true moved=true",
+        "ANIM_STATE_MACHINE node=walk playing=true pos1=true len1=true travel1= travel2=idle pos2=true fadelen=true fadepos=true fadenode= stopped=true pos3=true list1=End,Start,idle,walk has=true name=walk list2=End,Start,rest,walk moved=true replaced=true trcount=1 from=walk to=rest xfade=true prio=2 switch=2 advance=2 cond=go expr=x > 1 break=true reset=false trremoved=0 list3=End,Start,walk type=1 self=true ends=true offset=true",
+        "ANIM_BLEND btlist1=anim,output downcast=AnimationNodeAnimation btlist2=clip,output bthas=true btremoved=false btpos=true btoffset=true anim=run playmode=1 advance=true custom=true timeline=true stretch=true offset=true loop=2 mix=1 fadein=true fadeout=true break=true abort=true auto=true delay=true rand=true inputs=2 xfade=true self=false reset=true loopbreak=true autoadv=true b1count=2 b1pos=true b1name=p0 b1find=1 b1reordered=p1 b1after=1 b1snap=true b1min=true b1max=true b1label=value b1blend=1 b1sync=true b1syncmode=1 b1cyclic=true b2count=3 b2tri=1 b2point=1 b2aftertri=0 b2after=2 b2snap=true b2auto=false b2min=true b2max=true b2x=x b2y=y tsadd=true tscount=2 tsrename=true tsname=renamed tsfind=0 tsafter=1 tsfiltered=true tsfilters=Target:position seek=true seekclass=AnimationNodeTimeSeek add2=2 blend2=2 sub2=2 looping=true remainbreak=true remainloop=true",
+        "ANIM_SPRITE names=default,run speed=true loop=true mode=1 frames=1 dur=true tex=true sp2playing=true sp2frame=0 sp2speed=true sp2progress=true sp2centered=false sp2offset=true sp2fliph=true sp2flipv=true sp2autoplay= sp2paused=false sp2stopped=false sp2back=true sp3class=AnimatedSprite3D sp3playing=true sp3frame=0 sp3speed=true dur2=true dup=copy,default,run removed=default,run renamed=dash,default afterremove=0 afterclear=0 clearall=default",
+        "ANIM_ENUM Animation.TrackType=0,1,2,3,4,5,6,7,8|Animation.InterpolationType=0,1,2,3,4,5,6|Animation.UpdateMode=0,1,2|Animation.LoopMode=0,1,2|Animation.LoopedFlag=0,1,2|Animation.FindMode=0,1,2|AnimationMixer.AnimationCallbackModeProcess=0,1,2|AnimationMixer.AnimationCallbackModeMethod=0,1|AnimationMixer.AnimationCallbackModeDiscrete=0,1,2|AnimationNode.FilterAction=0,1,2,3|AnimationNodeAnimation.PlayMode=0,1|AnimationNodeBlendSpace1D.BlendMode=0,1,2|AnimationNodeBlendSpace1D.SyncMode=0,1,2,3|AnimationNodeBlendSpace2D.BlendMode=0,1,2|AnimationNodeBlendSpace2D.SyncMode=0,1,2,3|AnimationNodeOneShot.OneShotRequest=0,1,2,3|AnimationNodeOneShot.MixMode=0,1|AnimationNodeStateMachine.StateMachineType=0,1,2|AnimationNodeStateMachineTransition.SwitchMode=0,1,2|AnimationNodeStateMachineTransition.AdvanceMode=0,1,2|AnimationPlayer.AnimationProcessCallback=0,1,2|AnimationPlayer.AnimationMethodCallMode=0,1|AnimationTree.AnimationProcessCallback=0,1,2|SpriteFrames.LoopMode=0,1,2|Error=0,2|Tween.TransitionType=0|Tween.EaseType=2",
+        "ANIM_WIDTH length=true step=true keytime=true keytrans=true speedscale=true playspeed=true position=true framespeed=true narrowed=true wide=true idx=0 count=1",
+        "ANIM_COMPAT seekpos=true typed=run assigned=run autoplay=run value=true bezierkey=1 handle=true find=1 b1count=1 b1name=p0 b2count=1 bthas=true smhas=true rootclass=AnimationNodeStateMachine travel=",
+        "ANIM_VIRTUAL _get_caption:false:1:12|_get_child_by_name:false:1:12|_get_child_nodes:false:1:12|_get_parameter_default_value:false:1:12|_get_parameter_list:false:1:12|_has_filter:false:1:12|_is_parameter_read_only:false:1:12|_process:false:1:8|ext:_process_animation_node:false:1:136|mixer:_post_process_key_value:false:1:12",
+        "ANIM_RESULT failures=0"
+      ],
+      "csharp_only_lines": [],
+      "kotlin_only_lines": [],
+      "csharp_engine_error_lines": [],
+      "csharp_log": "logs/development/csharp-reference-animation_probe.log"
+    },
+    {
+      "scene": "physics_probe",
+      "comparison_passed": true,
+      "unexpected_trace_difference": null,
+      "trace_results_passed": true,
+      "csharp_result_lines": [
+        "PHYS_RESULT failures=0"
+      ],
+      "kotlin_result_lines": [
+        "PHYS_RESULT failures=0"
+      ],
+      "csharp_exit": 0,
+      "csharp_seconds": 0.6,
+      "csharp_result": "PHYS_RESULT failures=0",
+      "csharp_passed": true,
+      "kotlin_error": null,
+      "kotlin_passed": true,
+      "same_lines": [
+        "PHYS_BEGIN godot=4.8-beta3 (official)",
+        "PHYS_SIGNALS_2D body=StaticBody2D entered=1 exited=1 area=Area2D ain=1 aout=1 typed=cls=StaticBody2D alive=true layer=1",
+        "PHYS_SIGNALS_3D body=StaticBody3D entered=1 exited=1 area=Area3D ain=1 aout=1 typed=cls=StaticBody3D alive=true layer=1",
+        "PHYS_SLIDE floor=true wall=false count=1 collider=StaticBody2D up=true vyzero=true",
+        "PHYS_SLIDE3D floor=true wall=false count=1 collider=StaticBody3D up=true vyzero=true",
+        "PHYS_ACCESSORS layer=5 mask=9 monitoring=true monitorable=true gravity=true freeze=true lock=true sleeping=true",
+        "PHYS_MATERIAL friction=true bounce=true absorbent=true rough=true ov2d=true ov3d=true indirect=true",
+        "PHYS_ENUM space=3 freeze=0 ccd=1 damp=0 com=0 disable=0 motion=0 platform=0 build=0",
+        "PHYS_RESULT failures=0"
+      ],
+      "csharp_only_lines": [],
+      "kotlin_only_lines": [],
+      "csharp_engine_error_lines": [],
+      "csharp_log": "logs/development/csharp-reference-physics_probe.log"
+    },
+    {
+      "scene": "logger_virtuals_probe",
+      "comparison_passed": true,
+      "unexpected_trace_difference": null,
+      "trace_results_passed": true,
+      "csharp_result_lines": [
+        "LOGGER_VIRTUALS_RESULT failures=0"
+      ],
+      "kotlin_result_lines": [
+        "LOGGER_VIRTUALS_RESULT failures=0"
+      ],
+      "csharp_exit": 0,
+      "csharp_seconds": 0.3,
+      "csharp_result": "LOGGER_VIRTUALS_RESULT failures=0",
+      "csharp_passed": true,
+      "kotlin_error": null,
+      "kotlin_passed": true,
+      "same_lines": [
+        "LOGGER_VIRTUALS_DISPATCH registered=3 absent=true twice=6 twin=9",
+        "LOGGER_VIRTUALS_CONCURRENT workers=2 receiver=48 twin=48 exact=true",
+        "LOGGER_VIRTUALS_RESULT failures=0"
+      ],
+      "csharp_only_lines": [
+        "LOGGER_VIRTUALS_RELEASE immediate=false"
+      ],
+      "kotlin_only_lines": [
+        "LOGGER_VIRTUALS_RELEASE immediate=true"
+      ],
+      "csharp_engine_error_lines": [],
+      "csharp_log": "logs/development/csharp-reference-logger_virtuals_probe.log"
+    },
+    {
+      "scene": "audio_stream_virtuals_probe",
+      "comparison_passed": true,
+      "unexpected_trace_difference": null,
+      "trace_results_passed": true,
+      "csharp_result_lines": [
+        "AUDIO_STREAM_VIRTUALS_RESULT failures=0"
+      ],
+      "kotlin_result_lines": [
+        "AUDIO_STREAM_VIRTUALS_RESULT failures=0"
+      ],
+      "csharp_exit": 0,
+      "csharp_seconds": 0.3,
+      "csharp_result": "AUDIO_STREAM_VIRTUALS_RESULT failures=0",
+      "csharp_passed": true,
+      "kotlin_error": null,
+      "kotlin_passed": true,
+      "same_lines": [
+        "AUDIO_STREAM_VIRTUALS_CALLBACKS starts=1 stops=1 seeks=1",
+        "AUDIO_STREAM_VIRTUALS_RESULT failures=0"
+      ],
+      "csharp_only_lines": [
+        "AUDIO_STREAM_VIRTUALS_RELEASE immediate=false"
+      ],
+      "kotlin_only_lines": [
+        "AUDIO_STREAM_VIRTUALS_RELEASE immediate=true"
+      ],
+      "csharp_engine_error_lines": [],
+      "csharp_log": "logs/development/csharp-reference-audio_stream_virtuals_probe.log"
+    },
+    {
+      "scene": "video_stream_virtuals_probe",
+      "comparison_passed": true,
+      "unexpected_trace_difference": null,
+      "trace_results_passed": true,
+      "csharp_result_lines": [
+        "VIDEO_STREAM_VIRTUALS_RESULT failures=0"
+      ],
+      "kotlin_result_lines": [
+        "VIDEO_STREAM_VIRTUALS_RESULT failures=0"
+      ],
+      "csharp_exit": 0,
+      "csharp_seconds": 0.3,
+      "csharp_result": "VIDEO_STREAM_VIRTUALS_RESULT failures=0",
+      "csharp_passed": true,
+      "kotlin_error": null,
+      "kotlin_passed": true,
+      "same_lines": [
+        "VIDEO_STREAM_VIRTUALS_UPDATES updates=2 zero_delta=true finished=1",
+        "VIDEO_STREAM_VIRTUALS_SCHEDULED plays=1 updates=3 first_zero=true later_positive=true finished=1",
+        "VIDEO_STREAM_VIRTUALS_RESULT failures=0"
+      ],
+      "csharp_only_lines": [
+        "VIDEO_STREAM_VIRTUALS_RELEASE immediate=false"
+      ],
+      "kotlin_only_lines": [
+        "VIDEO_STREAM_VIRTUALS_RELEASE immediate=true"
+      ],
+      "csharp_engine_error_lines": [],
+      "csharp_log": "logs/development/csharp-reference-video_stream_virtuals_probe.log"
+    },
+    {
+      "scene": "mixer_post_process_probe",
+      "comparison_passed": true,
+      "unexpected_trace_difference": null,
+      "trace_results_passed": true,
+      "csharp_result_lines": [
+        "MIXER_POST_PROCESS_RESULT failures=0"
+      ],
+      "kotlin_result_lines": [
+        "MIXER_POST_PROCESS_RESULT failures=0"
+      ],
+      "csharp_exit": 0,
+      "csharp_seconds": 0.4,
+      "csharp_result": "MIXER_POST_PROCESS_RESULT failures=0",
+      "csharp_passed": true,
+      "kotlin_error": null,
+      "kotlin_passed": true,
+      "same_lines": [
+        "MIXER_POST_PROCESS round=0 script=(3.0, 12.0, -1.0) twin=(3.0, 12.0, -1.0) native=(1.0, 2.0, 4.0) state=script=KotlinMixerPostProcess calls=6 valid=true",
+        "MIXER_POST_PROCESS round=1 script=(3.0, 12.0, -1.0) twin=(3.0, 12.0, -1.0) native=(1.0, 2.0, 4.0) state=script=KotlinMixerPostProcess calls=6 valid=true",
+        "MIXER_POST_PROCESS round=2 script=(3.0, 12.0, -1.0) twin=(3.0, 12.0, -1.0) native=(1.0, 2.0, 4.0) state=script=KotlinMixerPostProcess calls=6 valid=true",
+        "MIXER_POST_PROCESS_RESULT failures=0"
+      ],
+      "csharp_only_lines": [],
+      "kotlin_only_lines": [],
+      "csharp_engine_error_lines": [],
+      "csharp_log": "logs/development/csharp-reference-mixer_post_process_probe.log"
+    },
+    {
+      "scene": "window_minimum_probe",
+      "comparison_passed": true,
+      "unexpected_trace_difference": null,
+      "trace_results_passed": true,
+      "csharp_result_lines": [
+        "WINDOW_MINIMUM_RESULT failures=0"
+      ],
+      "kotlin_result_lines": [
+        "WINDOW_MINIMUM_RESULT failures=0"
+      ],
+      "csharp_exit": 0,
+      "csharp_seconds": 0.3,
+      "csharp_result": "WINDOW_MINIMUM_RESULT failures=0",
+      "csharp_passed": true,
+      "kotlin_error": null,
+      "kotlin_passed": true,
+      "same_lines": [
+        "WINDOW_MINIMUM_ROUND round=0 direct=true clamped=true callback=true changed=true scaled=true unwrapped=true native=true detached=true cleaned=true",
+        "WINDOW_MINIMUM_ROUND round=1 direct=true clamped=true callback=true changed=true scaled=true unwrapped=true native=true detached=true cleaned=true",
+        "WINDOW_MINIMUM_ROUND round=2 direct=true clamped=true callback=true changed=true scaled=true unwrapped=true native=true detached=true cleaned=true",
+        "WINDOW_MINIMUM_RESULT failures=0"
+      ],
+      "csharp_only_lines": [],
+      "kotlin_only_lines": [],
+      "csharp_engine_error_lines": [],
+      "csharp_log": "logs/development/csharp-reference-window_minimum_probe.log"
+    },
+    {
+      "scene": "skeleton_modifier_reference_probe",
+      "comparison_passed": true,
+      "unexpected_trace_difference": null,
+      "trace_results_passed": true,
+      "csharp_result_lines": [
+        "SKELETON_REFERENCE_RESULT failures=0"
+      ],
+      "kotlin_result_lines": [
+        "SKELETON_REFERENCE_RESULT failures=0"
+      ],
+      "csharp_exit": 0,
+      "csharp_seconds": 0.4,
+      "csharp_result": "SKELETON_REFERENCE_RESULT failures=0",
+      "csharp_passed": true,
+      "kotlin_error": null,
+      "kotlin_passed": true,
+      "same_lines": [
+        "SKELETON_REFERENCE_PARENT callback_order=true nullable_old=true validated=true",
+        "SKELETON_REFERENCE_FIRST_PASS zero_delta=true modern_only=true signals=true pose=true",
+        "SKELETON_REFERENCE_MANUAL accumulated=true consumed=true unwritten_signals=true",
+        "SKELETON_REFERENCE_REPARENT both_live=true same_rig=true nullable_new=true",
+        "SKELETON_REFERENCE_REMOVED id_freed=true no_callback=true",
+        "SKELETON_REFERENCE_LEGACY fallback=true poses=true",
+        "SKELETON_REFERENCE_LEGACY_REMOVED id_freed=true no_callback=true",
+        "SKELETON_REFERENCE_RESULT failures=0"
+      ],
+      "csharp_only_lines": [],
+      "kotlin_only_lines": [],
+      "csharp_engine_error_lines": [],
+      "csharp_log": "logs/development/csharp-reference-skeleton_modifier_reference_probe.log"
+    },
+    {
+      "scene": "skeleton_modification_2d_reference_probe",
+      "comparison_passed": true,
+      "unexpected_trace_difference": null,
+      "trace_results_passed": true,
+      "csharp_result_lines": [
+        "SKELETON_2D_REFERENCE_RESULT failures=0"
+      ],
+      "kotlin_result_lines": [
+        "SKELETON_2D_REFERENCE_RESULT failures=0"
+      ],
+      "csharp_exit": 0,
+      "csharp_seconds": 0.3,
+      "csharp_result": "SKELETON_2D_REFERENCE_RESULT failures=0",
+      "csharp_passed": true,
+      "kotlin_error": null,
+      "kotlin_passed": true,
+      "same_lines": [
+        "SKELETON_2D_REFERENCE_SETUP called=true stack=true",
+        "SKELETON_2D_REFERENCE_PROCESS physics_skipped=true delta=true bone_applied=true",
+        "SKELETON_2D_REFERENCE_DISABLED no_callback=true bone_restored=true",
+        "SKELETON_2D_REFERENCE_REPLACED old_detached=true new_callback=true bone_applied=true",
+        "SKELETON_2D_REFERENCE_REMOVED no_callback=true bone_restored=true",
+        "SKELETON_2D_REFERENCE_RESULT failures=0"
+      ],
+      "csharp_only_lines": [],
+      "kotlin_only_lines": [],
+      "csharp_engine_error_lines": [],
+      "csharp_log": "logs/development/csharp-reference-skeleton_modification_2d_reference_probe.log"
+    },
+    {
+      "scene": "engine_profiler_reference_probe",
+      "comparison_passed": true,
+      "unexpected_trace_difference": null,
+      "trace_results_passed": true,
+      "csharp_result_lines": [
+        "ENGINE_PROFILER_REFERENCE_RESULT failures=0"
+      ],
+      "kotlin_result_lines": [
+        "ENGINE_PROFILER_REFERENCE_RESULT failures=0"
+      ],
+      "csharp_exit": 0,
+      "csharp_seconds": 0.4,
+      "csharp_result": "ENGINE_PROFILER_REFERENCE_RESULT failures=0",
+      "csharp_passed": true,
+      "kotlin_error": null,
+      "kotlin_passed": true,
+      "same_lines": [
+        "ENGINE_PROFILER_REFERENCE_ROUND round=0 registered=true active=true payload=true dispatch=true timing=true frozen=true removed=true",
+        "ENGINE_PROFILER_REFERENCE_ROUND round=1 registered=true active=true payload=true dispatch=true timing=true frozen=true removed=true",
+        "ENGINE_PROFILER_REFERENCE_RESULT failures=0"
+      ],
+      "csharp_only_lines": [],
+      "kotlin_only_lines": [],
+      "csharp_engine_error_lines": [],
+      "csharp_log": "logs/development/csharp-reference-engine_profiler_reference_probe.log"
+    },
+    {
+      "scene": "label_bidi_reference_probe",
+      "comparison_passed": true,
+      "unexpected_trace_difference": null,
+      "trace_results_passed": true,
+      "csharp_result_lines": [
+        "LABEL_BIDI_REFERENCE_RESULT failures=0"
+      ],
+      "kotlin_result_lines": [
+        "LABEL_BIDI_REFERENCE_RESULT failures=0"
+      ],
+      "csharp_exit": 0,
+      "csharp_seconds": 0.3,
+      "csharp_result": "LABEL_BIDI_REFERENCE_RESULT failures=0",
+      "csharp_passed": true,
+      "kotlin_error": null,
+      "kotlin_passed": true,
+      "same_lines": [
+        "LABEL_BIDI_REFERENCE_BASE left_to_right=true",
+        "LABEL_BIDI_REFERENCE_CUSTOM callback=true left_to_right=true",
+        "LABEL_BIDI_REFERENCE_REORDERED options=true geometry=true",
+        "LABEL_BIDI_REFERENCE_DEFAULT no_callback=true geometry=true",
+        "LABEL_BIDI_REFERENCE_DETACHED no_script=true geometry=true",
+        "LABEL_BIDI_REFERENCE_FREED id_released=true",
+        "LABEL_BIDI_REFERENCE_RESULT failures=0"
+      ],
+      "csharp_only_lines": [],
+      "kotlin_only_lines": [],
+      "csharp_engine_error_lines": [],
+      "csharp_log": "logs/development/csharp-reference-label_bidi_reference_probe.log"
+    }
+  ],
+  "mixed_debugger": {
+    "import_exit": 0,
+    "import_seconds": 3.6,
+    "kotlin_library_sha256": "b700fa86108f2902a68fd7348ea096238f8ce5e4830ccacfdc4ff7e8c4259da3",
+    "import_diagnostics": [],
+    "passed": true,
+    "exit": 0,
+    "seconds": 0.4,
+    "trace": [
+      "CSHARP_MIXED_LANGUAGE name=GDScript frames=5",
+      "CSHARP_MIXED_LANGUAGE name=C# frames=9",
+      "CSHARP_MIXED_LANGUAGE name=Kotlin frames=2",
+      "CSHARP_MIXED_KOTLIN frame=0 function=debug_capture line=36 note=inner times=7",
+      "CSHARP_MIXED_KOTLIN frame=1 function=debug_capture line=36 note=outer times=5",
+      "CSHARP_MIXED_CSHARP frame=1 function=void MixedDebug.mixed_inner(Godot.Callable, string) line=15 locals=0",
+      "CSHARP_MIXED_CSHARP frame=6 function=void MixedDebug.mixed_outer(Godot.Callable, string) line=9 locals=0",
+      "CSHARP_MIXED_GDSCRIPT frame=0 function=mixed_sample line=47",
+      "CSHARP_MIXED_GDSCRIPT frame=1 function=mixed_bridge_inner line=42",
+      "CSHARP_MIXED_GDSCRIPT frame=2 function=mixed_between line=37",
+      "CSHARP_MIXED_GDSCRIPT frame=3 function=mixed_bridge_outer line=33",
+      "CSHARP_MIXED_GDSCRIPT frame=4 function=_ready line=21",
+      "CSHARP_MIXED_AFTER kotlin_empty=true",
+      "CSHARP_MIXED_RESULT failures=0"
+    ],
+    "diagnostics": [],
+    "kotlin_cleanup": {
+      "instance_create": "1",
+      "instance_free": "1",
+      "instances_alive": "0",
+      "pending_release": "0",
+      "owned_live": "0",
+      "script_refs_held": "0"
+    },
+    "log": "logs/development/csharp-reference-mixed-debugger.log"
+  },
+  "editor_import": {
+    "kotlin_warmup_exit": 0,
+    "kotlin_warmup_seconds": 3.4,
+    "kotlin_warmup_diagnostics": [],
+    "passed": true,
+    "csharp": {
+      "exit": 0,
+      "seconds": 2.8,
+      "trace": [
+        "CSHARP_IMPORT initial=hello valid_artifact=true",
+        "CSHARP_IMPORT changed_options=HELLO! valid_artifact=true",
+        "CSHARP_IMPORT changed_source=WORLD! valid_artifact=true",
+        "CSHARP_IMPORT unregistered=true",
+        "CSHARP_IMPORT_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "logs/development/csharp-reference-importer-csharp.log",
+      "artifacts": [
+        {
+          "name": "work.kimp-ca763ad86230b184d861fb6516df4ad9.res",
+          "size": 253,
+          "sha256": "7fa69ca3268ff6461f7c33a42839e63e0f8941dc04c116a87d3ac12ea57ae4b1"
+        }
+      ]
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 2.8,
+      "trace": [
+        "CSHARP_IMPORT initial=hello valid_artifact=true",
+        "CSHARP_IMPORT changed_options=HELLO! valid_artifact=true",
+        "CSHARP_IMPORT changed_source=WORLD! valid_artifact=true",
+        "CSHARP_IMPORT unregistered=true",
+        "CSHARP_IMPORT_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "logs/development/csharp-reference-importer-kotlin.log",
+      "artifacts": [
+        {
+          "name": "work.kimp-ca763ad86230b184d861fb6516df4ad9.res",
+          "size": 253,
+          "sha256": "7fa69ca3268ff6461f7c33a42839e63e0f8941dc04c116a87d3ac12ea57ae4b1"
+        }
+      ],
+      "cleanup": {
+        "instance_create": "1",
+        "instance_free": "1",
+        "instances_alive": "0",
+        "pending_release": "0",
+        "owned_live": "0",
+        "script_refs_held": "0"
+      },
+      "import_callback_count": 3
+    }
+  },
+  "editor_scene_postimport": {
+    "passed": true,
+    "csharp": {
+      "warmup_exit": 0,
+      "warmup_diagnostics": [],
+      "warmup_log": "logs/development/csharp-reference-postimport-csharp-warmup.log",
+      "exit": 0,
+      "seconds": 2.8,
+      "trace": [
+        "CSHARP_POSTIMPORT baseline=true",
+        "CSHARP_POSTIMPORT script_round=0 artifact=true callback=true cleared=true cleaned=true",
+        "CSHARP_POSTIMPORT script_round=1 artifact=true callback=true cleared=true cleaned=true",
+        "CSHARP_POSTIMPORT wrong_base_refused=true",
+        "CSHARP_POSTIMPORT plugin_round=0 default=true edited=true callbacks=true cleaned=true unregistered=true",
+        "CSHARP_POSTIMPORT plugin_round=1 default=true edited=true callbacks=true cleaned=true unregistered=true",
+        "CSHARP_POSTIMPORT_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "logs/development/csharp-reference-postimport-csharp.log",
+      "callbacks": "postscript:res://escn/sample.escn root=EscnRoot\npostscript:res://escn/sample.escn root=EscnRoot\npost:options:sample.escn\npost:pre:EscnRoot marker=post\npost:post:EscnRoot marker=post nodes=2\npost:options:sample.escn\npost:pre:EscnRoot marker=edited0\npost:post:EscnRoot marker=edited0 nodes=2\npost:options:sample.escn\npost:pre:EscnRoot marker=post\npost:post:EscnRoot marker=post nodes=2\npost:options:sample.escn\npost:pre:EscnRoot marker=edited1\npost:post:EscnRoot marker=edited1 nodes=2\n",
+      "artifacts": [
+        {
+          "name": "sample.escn-5298c4dd92963d292848d14f3c791c8b.scn",
+          "size": 337,
+          "sha256": "6ad82c24d70faed4e53747de814b90a48d715383ba2aeca90e9b57641e485b7f"
+        }
+      ]
+    },
+    "kotlin": {
+      "warmup_exit": 0,
+      "warmup_diagnostics": [],
+      "warmup_log": "logs/development/csharp-reference-postimport-kotlin-warmup.log",
+      "exit": 0,
+      "seconds": 2.2,
+      "trace": [
+        "CSHARP_POSTIMPORT baseline=true",
+        "CSHARP_POSTIMPORT script_round=0 artifact=true callback=true cleared=true cleaned=true",
+        "CSHARP_POSTIMPORT script_round=1 artifact=true callback=true cleared=true cleaned=true",
+        "CSHARP_POSTIMPORT wrong_base_refused=true",
+        "CSHARP_POSTIMPORT plugin_round=0 default=true edited=true callbacks=true cleaned=true unregistered=true",
+        "CSHARP_POSTIMPORT plugin_round=1 default=true edited=true callbacks=true cleaned=true unregistered=true",
+        "CSHARP_POSTIMPORT_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "logs/development/csharp-reference-postimport-kotlin.log",
+      "callbacks": "postscript:res://escn/sample.escn root=EscnRoot\npostscript:res://escn/sample.escn root=EscnRoot\npost:options:sample.escn\npost:pre:EscnRoot marker=post\npost:post:EscnRoot marker=post nodes=2\npost:options:sample.escn\npost:pre:EscnRoot marker=edited0\npost:post:EscnRoot marker=edited0 nodes=2\npost:options:sample.escn\npost:pre:EscnRoot marker=post\npost:post:EscnRoot marker=post nodes=2\npost:options:sample.escn\npost:pre:EscnRoot marker=edited1\npost:post:EscnRoot marker=edited1 nodes=2\n",
+      "artifacts": [
+        {
+          "name": "sample.escn-5298c4dd92963d292848d14f3c791c8b.scn",
+          "size": 337,
+          "sha256": "6f64f50ba4bc397e56965d2e2de26ff562518b55eed81a0cd7615ff773ba0bd2"
+        }
+      ],
+      "cleanup": {
+        "instance_create": "4",
+        "instance_free": "4",
+        "instances_alive": "0",
+        "pending_release": "0",
+        "owned_live": "0",
+        "script_refs_held": "0"
+      }
+    }
+  },
+  "editor_dependency_rename": {
+    "passed": true,
+    "csharp": {
+      "warmup_exit": 0,
+      "warmup_seconds": 3.1,
+      "warmup_diagnostics": [],
+      "warmup_log": "csharp-reference-dependencyrename-csharp-warmup.log",
+      "exit": 0,
+      "seconds": 2.1,
+      "trace": [
+        "CSHARP_DEPENDENCYRENAME first=true second=true unregistered=true released=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-dependencyrename-csharp.log",
+      "callbacks": "",
+      "artifacts": [
+        {
+          "name": "dependency_owner.kres",
+          "size": 27,
+          "sha256": "c836d775d7196d2c98b053a0d222d9779622e3bed1915a3e70ea53328b990f53"
+        }
+      ]
+    },
+    "kotlin": {
+      "warmup_exit": 0,
+      "warmup_seconds": 3.4,
+      "warmup_diagnostics": [],
+      "warmup_log": "csharp-reference-dependencyrename-kotlin-warmup.log",
+      "exit": 0,
+      "seconds": 1.7,
+      "trace": [
+        "CSHARP_DEPENDENCYRENAME first=true second=true unregistered=true released=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-dependencyrename-kotlin.log",
+      "callbacks": "",
+      "cleanup": {
+        "instance_create": "1",
+        "instance_free": "1",
+        "instances_alive": "0",
+        "pending_release": "0",
+        "owned_live": "0",
+        "script_refs_held": "0"
+      },
+      "artifacts": [
+        {
+          "name": "dependency_owner.kres",
+          "size": 27,
+          "sha256": "c836d775d7196d2c98b053a0d222d9779622e3bed1915a3e70ea53328b990f53"
+        }
+      ]
+    }
+  },
+  "editor_resource_picker": {
+    "passed": true,
+    "csharp": {
+      "warmup_exit": 0,
+      "warmup_seconds": 2.8,
+      "warmup_diagnostics": [],
+      "warmup_log": "csharp-reference-resourcepicker-csharp-warmup.log",
+      "exit": 0,
+      "seconds": 1.8,
+      "trace": [
+        "CSHARP_RESOURCEPICKER round=0 custom=true replaced=true before=true selected=true handled=true cleared=true restored=true released=true",
+        "CSHARP_RESOURCEPICKER round=1 custom=true replaced=true before=true selected=true handled=true cleared=true restored=true released=true",
+        "CSHARP_RESOURCEPICKER_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-resourcepicker-csharp.log",
+      "callbacks": ""
+    },
+    "kotlin": {
+      "warmup_exit": 0,
+      "warmup_seconds": 3.2,
+      "warmup_diagnostics": [],
+      "warmup_log": "csharp-reference-resourcepicker-kotlin-warmup.log",
+      "exit": 0,
+      "seconds": 1.6,
+      "trace": [
+        "CSHARP_RESOURCEPICKER round=0 custom=true replaced=true before=true selected=true handled=true cleared=true restored=true released=true",
+        "CSHARP_RESOURCEPICKER round=1 custom=true replaced=true before=true selected=true handled=true cleared=true restored=true released=true",
+        "CSHARP_RESOURCEPICKER_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-resourcepicker-kotlin.log",
+      "callbacks": "",
+      "cleanup": {
+        "instance_create": "2",
+        "instance_free": "2",
+        "instances_alive": "0",
+        "pending_release": "0",
+        "owned_live": "0",
+        "script_refs_held": "0"
+      }
+    }
+  },
+  "gltf_supported_extensions": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.3,
+      "trace": [
+        "GLTF_SUPPORTED absent_before=true listed=true required_import=true unregistered=true released=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-gltf-supported-csharp.log"
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 0.3,
+      "trace": [
+        "GLTF_SUPPORTED absent_before=true listed=true required_import=true unregistered=true released=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-gltf-supported-kotlin.log"
+    },
+    "passed": true
+  },
+  "editor_export_customization": {
+    "kotlin": {
+      "exit": 0,
+      "seconds": 12.8,
+      "log": "csharp-reference-export-customization-kotlin.log",
+      "authored": {
+        "payload.tres": "88a4ab79d1fbd14f5c832d91b24b2d767e5abf4268acbd52f261e1f828548c31",
+        "payload.tscn": "eb43b47d8e4d9072a42a62878637943bdecb39676bd89cb46bbb5c466b45d9b4"
+      },
+      "exports": {
+        "first": {
+          "mode": "one",
+          "pack_sha256": "1e3defebe0423ceb1f60d950ca6c291639ee86eb895477378082d59e33d33239",
+          "callbacks": [
+            "customize:resources:begin:one",
+            "customize:scenes:begin:one",
+            "customize:scene:one:res://customization/payload.tscn",
+            "customize:resource:one:",
+            "customize:resource:one:res://customization/payload.tres",
+            "customize:resources:end:one:made=2",
+            "customize:scenes:end:one",
+            "customize:source_cache:original=true"
+          ],
+          "cache_directories": [
+            "1549942397"
+          ],
+          "shutdown": {
+            "instance_create": 1,
+            "instance_free": 1,
+            "owned_open": 2,
+            "owned_released": 2,
+            "owned_live": 0
+          },
+          "source_unchanged": true
+        },
+        "cached": {
+          "mode": "one",
+          "pack_sha256": "1e3defebe0423ceb1f60d950ca6c291639ee86eb895477378082d59e33d33239",
+          "callbacks": [
+            "customize:resources:begin:one",
+            "customize:scenes:begin:one",
+            "customize:resources:end:one:made=0",
+            "customize:scenes:end:one",
+            "customize:source_cache:original=true"
+          ],
+          "cache_directories": [
+            "1549942397"
+          ],
+          "shutdown": {
+            "instance_create": 1,
+            "instance_free": 1,
+            "owned_open": 0,
+            "owned_released": 0,
+            "owned_live": 0
+          },
+          "source_unchanged": true
+        },
+        "changed": {
+          "mode": "two",
+          "pack_sha256": "db75f713034ef3ecde569c7a5ee404ccab39baa4e581cefed7668f02fa184605",
+          "callbacks": [
+            "customize:resources:begin:two",
+            "customize:scenes:begin:two",
+            "customize:scene:two:res://customization/payload.tscn",
+            "customize:resource:two:",
+            "customize:resource:two:res://customization/payload.tres",
+            "customize:resources:end:two:made=2",
+            "customize:scenes:end:two",
+            "customize:source_cache:original=true"
+          ],
+          "cache_directories": [
+            "1549942397",
+            "970692382"
+          ],
+          "shutdown": {
+            "instance_create": 1,
+            "instance_free": 1,
+            "owned_open": 2,
+            "owned_released": 2,
+            "owned_live": 0
+          },
+          "source_unchanged": true
+        },
+        "disabled": {
+          "mode": "off",
+          "pack_sha256": "a2bc635b114804c95547f9d9e6c110c71a2cbe3dcd68e5019f4a3b8499a61a7e",
+          "callbacks": [],
+          "cache_directories": [
+            "133200997",
+            "1549942397",
+            "970692382"
+          ],
+          "shutdown": {},
+          "source_unchanged": true
+        }
+      },
+      "lifecycle_rounds": 2
+    },
+    "csharp": {
+      "exit": 0,
+      "seconds": 15.8,
+      "log": "csharp-reference-export-customization-csharp.log",
+      "authored": {
+        "payload.tres": "88a4ab79d1fbd14f5c832d91b24b2d767e5abf4268acbd52f261e1f828548c31",
+        "payload.tscn": "eb43b47d8e4d9072a42a62878637943bdecb39676bd89cb46bbb5c466b45d9b4"
+      },
+      "exports": {
+        "first": {
+          "mode": "one",
+          "pack_sha256": "474e2d2a63ec1b3a35371dcf2441a828771ee6f900f303b83207708516a04f67",
+          "callbacks": [
+            "customize:factory:constructed:v1",
+            "customize:factory:sentinel:ExportCustomizationFactory:v1",
+            "customize:name",
+            "customize:factory:exporter:KotlinExportCustomization",
+            "customize:name",
+            "customize:name",
+            "customize:name",
+            "customize:name",
+            "customize:resources:begin:one",
+            "customize:name",
+            "customize:scenes:begin:one",
+            "customize:name",
+            "customize:scene:one:res://customization/payload.tscn",
+            "customize:resource:one:",
+            "customize:resource:one:res://customization/payload.tres",
+            "customize:resources:end:one:made=2",
+            "customize:scenes:end:one",
+            "customize:source_cache:original=true"
+          ],
+          "cache_directories": [
+            "1549942397"
+          ],
+          "shutdown": {},
+          "source_unchanged": true
+        },
+        "cached": {
+          "mode": "one",
+          "pack_sha256": "474e2d2a63ec1b3a35371dcf2441a828771ee6f900f303b83207708516a04f67",
+          "callbacks": [
+            "customize:factory:constructed:v1",
+            "customize:factory:sentinel:ExportCustomizationFactory:v1",
+            "customize:name",
+            "customize:factory:exporter:KotlinExportCustomization",
+            "customize:name",
+            "customize:name",
+            "customize:name",
+            "customize:name",
+            "customize:resources:begin:one",
+            "customize:name",
+            "customize:scenes:begin:one",
+            "customize:name",
+            "customize:resources:end:one:made=0",
+            "customize:scenes:end:one",
+            "customize:source_cache:original=true"
+          ],
+          "cache_directories": [
+            "1549942397"
+          ],
+          "shutdown": {},
+          "source_unchanged": true
+        },
+        "changed": {
+          "mode": "two",
+          "pack_sha256": "e3db8417d25c0962191f856b855f374dcc1dc506afd3bd4e9e4d06b129b5e474",
+          "callbacks": [
+            "customize:factory:constructed:v1",
+            "customize:factory:sentinel:ExportCustomizationFactory:v1",
+            "customize:name",
+            "customize:factory:exporter:KotlinExportCustomization",
+            "customize:name",
+            "customize:name",
+            "customize:name",
+            "customize:name",
+            "customize:resources:begin:two",
+            "customize:name",
+            "customize:scenes:begin:two",
+            "customize:name",
+            "customize:scene:two:res://customization/payload.tscn",
+            "customize:resource:two:",
+            "customize:resource:two:res://customization/payload.tres",
+            "customize:resources:end:two:made=2",
+            "customize:scenes:end:two",
+            "customize:source_cache:original=true"
+          ],
+          "cache_directories": [
+            "1549942397",
+            "970692382"
+          ],
+          "shutdown": {},
+          "source_unchanged": true
+        },
+        "disabled": {
+          "mode": "off",
+          "pack_sha256": "8b583ab26a2b704cecf094a4736be84bcf78dd32395bad93ac0dc084ee73f44b",
+          "callbacks": [],
+          "cache_directories": [
+            "133200997",
+            "1549942397",
+            "970692382"
+          ],
+          "shutdown": {},
+          "source_unchanged": true
+        }
+      },
+      "lifecycle_rounds": 2
+    },
+    "passed": true
+  },
+  "stylebox_draw_rect": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.6,
+      "trace": [
+        "STYLEBOX_DRAW_RECT dispatched=true positive=true replaced=true restored=true released=true"
+      ],
+      "log": "csharp-reference-stylebox-draw-rect-csharp-engine.log"
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 0.5,
+      "trace": [
+        "STYLEBOX_DRAW_RECT dispatched=true positive=true replaced=true restored=true released=true"
+      ],
+      "log": "csharp-reference-stylebox-draw-rect-kotlin-engine.log"
+    },
+    "passed": true
+  },
+  "gltf_image_decoder": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.3,
+      "trace": [
+        "GLTF_IMAGE_DECODER exact=true wrong_signature=true wrong_mime=true unregistered=true released=true"
+      ],
+      "events": [
+        "GLTF_CODEC pixels=255,4,5,255,0,19,250,127",
+        "GLTF_CODEC extension=.ktpx",
+        "GLTF_CODEC pixels=255,4,5,255,0,19,250,127",
+        "GLTF_CODEC extension=.ktpx"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-gltf-image-decoder-csharp.log"
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 0.3,
+      "trace": [
+        "GLTF_IMAGE_DECODER exact=true wrong_signature=true wrong_mime=true unregistered=true released=true"
+      ],
+      "events": [
+        "GLTF_CODEC pixels=255,4,5,255,0,19,250,127",
+        "GLTF_CODEC extension=.ktpx",
+        "GLTF_CODEC pixels=255,4,5,255,0,19,250,127",
+        "GLTF_CODEC extension=.ktpx"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-gltf-image-decoder-kotlin.log"
+    },
+    "passed": true
+  },
+  "gltf_node_export": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.3,
+      "trace": [
+        "GLTF_NODE_EXPORT committed=true cancelled=true invalid_refused=true oversized_refused=true gated=true unregistered=true released=true"
+      ],
+      "artifacts": [
+        "GLTF_NODE_EXPORT_GLB size=316 sha256=92725cdd2cdd3d2a3abd563a664f88e0628b732f44c32e82956678f6e514f1bf generator=Godot Engine v4.8.beta3.mono.official@c51ff06e8836a70ea905701c081bf94124dcd6ce",
+        "GLTF_NODE_EXPORT_GLB size=272 sha256=bcedce3180e22e2118779c512ff4feced98bef27d56e8f77e246533bbf22c4b1 generator=Godot Engine v4.8.beta3.mono.official@c51ff06e8836a70ea905701c081bf94124dcd6ce",
+        "GLTF_NODE_EXPORT_GLB size=316 sha256=92725cdd2cdd3d2a3abd563a664f88e0628b732f44c32e82956678f6e514f1bf generator=Godot Engine v4.8.beta3.mono.official@c51ff06e8836a70ea905701c081bf94124dcd6ce",
+        "GLTF_NODE_EXPORT_GLB size=272 sha256=bcedce3180e22e2118779c512ff4feced98bef27d56e8f77e246533bbf22c4b1 generator=Godot Engine v4.8.beta3.mono.official@c51ff06e8836a70ea905701c081bf94124dcd6ce"
+      ],
+      "data": [
+        "GLTF_NODE_EXPORT_DATA sha256=790dc0e184846c84d63556c901ed2d15b548129762eb2bc456ae0498cfebba58",
+        "GLTF_NODE_EXPORT_DATA sha256=67c1b2973b9138aefd16ed48f40bc9029bc715206af9737b7c59ea7977dab7ac",
+        "GLTF_NODE_EXPORT_DATA sha256=790dc0e184846c84d63556c901ed2d15b548129762eb2bc456ae0498cfebba58",
+        "GLTF_NODE_EXPORT_DATA sha256=67c1b2973b9138aefd16ed48f40bc9029bc715206af9737b7c59ea7977dab7ac"
+      ],
+      "diagnostics": [
+        "ERROR: Condition \"err != OK\" is true. Continuing.",
+        "ERROR: Condition \"err != OK\" is true. Continuing.",
+        "ERROR: Condition \"err != OK\" is true. Continuing.",
+        "ERROR: Condition \"err != OK\" is true. Continuing.",
+        "ERROR: Condition \"err != OK\" is true. Continuing.",
+        "ERROR: Condition \"err != OK\" is true. Continuing."
+      ],
+      "log": "csharp-reference-gltf-node-export-csharp.log"
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 0.2,
+      "trace": [
+        "GLTF_NODE_EXPORT committed=true cancelled=true invalid_refused=true oversized_refused=true gated=true unregistered=true released=true"
+      ],
+      "artifacts": [
+        "GLTF_NODE_EXPORT_GLB size=308 sha256=a2827b2815b503a9d9245cb866fa5c2a40325fcb8d58ca061d1ad46f08015f18 generator=Godot Engine v4.8.beta3.official@c51ff06e8836a70ea905701c081bf94124dcd6ce",
+        "GLTF_NODE_EXPORT_GLB size=268 sha256=d8431ca934c28cbf02f425555a360268cfb563b42b8dff6c7ab80d91cef414d0 generator=Godot Engine v4.8.beta3.official@c51ff06e8836a70ea905701c081bf94124dcd6ce",
+        "GLTF_NODE_EXPORT_GLB size=308 sha256=a2827b2815b503a9d9245cb866fa5c2a40325fcb8d58ca061d1ad46f08015f18 generator=Godot Engine v4.8.beta3.official@c51ff06e8836a70ea905701c081bf94124dcd6ce",
+        "GLTF_NODE_EXPORT_GLB size=268 sha256=d8431ca934c28cbf02f425555a360268cfb563b42b8dff6c7ab80d91cef414d0 generator=Godot Engine v4.8.beta3.official@c51ff06e8836a70ea905701c081bf94124dcd6ce"
+      ],
+      "data": [
+        "GLTF_NODE_EXPORT_DATA sha256=790dc0e184846c84d63556c901ed2d15b548129762eb2bc456ae0498cfebba58",
+        "GLTF_NODE_EXPORT_DATA sha256=67c1b2973b9138aefd16ed48f40bc9029bc715206af9737b7c59ea7977dab7ac",
+        "GLTF_NODE_EXPORT_DATA sha256=790dc0e184846c84d63556c901ed2d15b548129762eb2bc456ae0498cfebba58",
+        "GLTF_NODE_EXPORT_DATA sha256=67c1b2973b9138aefd16ed48f40bc9029bc715206af9737b7c59ea7977dab7ac"
+      ],
+      "diagnostics": [
+        "ERROR: Condition \"err != OK\" is true. Continuing.",
+        "ERROR: Condition \"err != OK\" is true. Continuing.",
+        "ERROR: Condition \"err != OK\" is true. Continuing.",
+        "ERROR: Condition \"err != OK\" is true. Continuing.",
+        "ERROR: Condition \"err != OK\" is true. Continuing.",
+        "ERROR: Condition \"err != OK\" is true. Continuing."
+      ],
+      "log": "csharp-reference-gltf-node-export-kotlin.log"
+    },
+    "passed": true
+  },
+  "astar3d": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.3,
+      "workflow": [
+        "ASTAR3D_WORKFLOW stock=true custom=true callbacks=true filtered=true refused=true partial=true restored=true detached=true reattached=true cleared=true"
+      ],
+      "release": [
+        "ASTAR3D_RELEASE immediate=false"
+      ],
+      "result": [
+        "ASTAR3D_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-astar3d-csharp.log"
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 0.3,
+      "workflow": [
+        "ASTAR3D_WORKFLOW stock=true custom=true callbacks=true filtered=true refused=true partial=true restored=true detached=true reattached=true cleared=true"
+      ],
+      "release": [
+        "ASTAR3D_RELEASE immediate=true"
+      ],
+      "result": [
+        "ASTAR3D_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-astar3d-kotlin.log"
+    },
+    "passed": true
+  },
+  "graph_ports": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.4,
+      "workflow": [
+        "EXTENSION_GRAPH_PORTS accepted=true refused=true callbacks=true cleaned=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-graph-ports-csharp.log"
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 0.3,
+      "workflow": [
+        "EXTENSION_GRAPH_PORTS accepted=true refused=true callbacks=true cleaned=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-graph-ports-kotlin.log"
+    },
+    "passed": true
+  },
+  "graph_node_draw": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.5,
+      "workflow": [
+        "GRAPH_NODE_DRAW sides=true hidden=true changed=true cleaned=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-graph-node-draw-csharp.log"
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 0.4,
+      "workflow": [
+        "GRAPH_NODE_DRAW sides=true hidden=true changed=true cleaned=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-graph-node-draw-kotlin.log"
+    },
+    "passed": true
+  },
+  "audio_playlist_metadata": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.3,
+      "workflow": [
+        "AUDIO_PLAYLIST_METADATA mounted=true retained=true combined=6.5 detached=2.5 emptied=0.0 derived=true zero_beats=true zero_bpm=true detached_trace=true slots_cleared=true released=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-audio-playlist-metadata-csharp.log"
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 0.2,
+      "workflow": [
+        "AUDIO_PLAYLIST_METADATA mounted=true retained=true combined=6.5 detached=2.5 emptied=0.0 derived=true zero_beats=true zero_bpm=true detached_trace=true slots_cleared=true released=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-audio-playlist-metadata-kotlin.log"
+    },
+    "passed": true
+  },
+  "font_metrics_text_server": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.4,
+      "workflow": [
+        "FONT_METRICS_TEXT_SERVER mounted=true registered=true handles=true metrics=true typed=true detached=true generic_unchanged=true refused=true removed=true cleared=true closed=true reopened=true cleaned_handles=true unregistered=true released=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-font-metrics-text-server-csharp.log"
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 0.3,
+      "workflow": [
+        "FONT_METRICS_TEXT_SERVER mounted=true registered=true handles=true metrics=true typed=true detached=true generic_unchanged=true refused=true removed=true cleared=true closed=true reopened=true cleaned_handles=true unregistered=true released=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-font-metrics-text-server-kotlin.log"
+    },
+    "passed": true
+  },
+  "locale_text_server": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.3,
+      "workflow": [
+        "LOCALE_TEXT_SERVER mounted=true registered=true primary_preserved=true direction=true number=true case_mapping=true passthrough=true packed=true detached=true unmatched=true reattached=true unregistered=true signals=true released=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-locale-text-server-csharp.log"
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 0.3,
+      "workflow": [
+        "LOCALE_TEXT_SERVER mounted=true registered=true primary_preserved=true direction=true number=true case_mapping=true passthrough=true packed=true detached=true unmatched=true reattached=true unregistered=true signals=true released=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-locale-text-server-kotlin.log"
+    },
+    "passed": true
+  },
+  "camera_feed": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.3,
+      "workflow": [
+        "CAMERA_FEED monitoring_off=true registered=true formats=true detached=true malformed=true oversize=true applied=true activation_refused=true activated=true active_refused=true deactivated=true recovery=true removed=true released=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-camera-feed-csharp.log"
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 0.3,
+      "workflow": [
+        "CAMERA_FEED monitoring_off=true registered=true formats=true detached=true malformed=true oversize=true applied=true activation_refused=true activated=true active_refused=true deactivated=true recovery=true removed=true released=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-camera-feed-kotlin.log"
+    },
+    "passed": true
+  },
+  "multiplayer_admission": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.3,
+      "workflow": [
+        "MULTIPLAYER_ADMISSION assigned=true initial=true enabled=true relay_disabled=true reset=true commands=true detached=true disconnected=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-multiplayer-admission-csharp.log"
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 0.3,
+      "workflow": [
+        "MULTIPLAYER_ADMISSION assigned=true initial=true enabled=true relay_disabled=true reset=true commands=true detached=true disconnected=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-multiplayer-admission-kotlin.log"
+    },
+    "passed": true
+  },
+  "nested_int64_map": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.3,
+      "trace": [
+        "NESTED_INT64_MAP exact=true typed=false detached=true refused=true return_refused=true recovered=true released=true"
+      ],
+      "variants": [
+        "NESTED_INT64_VARIANTS exact=true typed=false detached=true bounded=true refused=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-nested-int64-map-csharp.log"
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 0.4,
+      "trace": [
+        "NESTED_INT64_MAP exact=true typed=true detached=true refused=true return_refused=true recovered=true released=true"
+      ],
+      "variants": [
+        "NESTED_INT64_VARIANTS exact=true typed=true detached=true bounded=true refused=true"
+      ],
+      "diagnostics": [
+        "ERROR: Error calling method from 'callv': 'Node2D(container_meta_store.kt)::kotlin_exact_groups': Cannot convert argument 1 from Dictionary to Dictionary.",
+        "ERROR: Error calling method from 'callv': 'Node2D(container_meta_store.kt)::kotlin_exact_groups': Cannot convert argument 1 from Dictionary to Dictionary.",
+        "ERROR: Error calling method from 'callv': 'Node2D(container_meta_store.kt)::kotlin_exact_groups': Cannot convert argument 1 from Dictionary to Dictionary.",
+        "ERROR: Error calling method from 'callv': 'Node2D(container_meta_store.kt)::kotlin_exact_groups': Cannot convert argument 1 from Dictionary to Dictionary.",
+        "ERROR: Error calling method from 'callv': 'Node2D(container_meta_store.kt)::kotlin_exact_groups': Cannot convert argument 1 from Dictionary to Dictionary.",
+        "ERROR: Error calling method from 'callv': 'Node2D(container_meta_store.kt)::kotlin_named_int64_groups': Cannot convert argument 1 from Dictionary to Dictionary.",
+        "ERROR: Error calling method from 'callv': 'Node2D(container_meta_store.kt)::kotlin_named_int64_groups': Cannot convert argument 1 from Dictionary to Dictionary.",
+        "ERROR: Error calling method from 'callv': 'Node2D(container_meta_store.kt)::kotlin_named_int64_groups': Cannot convert argument 1 from Dictionary to Dictionary.",
+        "ERROR: Error calling method from 'callv': 'Node2D(container_meta_store.kt)::kotlin_indexed_nullable_int64_groups': Cannot convert argument 1 from Dictionary to Dictionary.",
+        "ERROR: Error calling method from 'callv': 'Node2D(container_meta_store.kt)::kotlin_indexed_nullable_int64_groups': Cannot convert argument 1 from Dictionary to Dictionary.",
+        "ERROR: Error calling method from 'callv': 'Node2D(container_meta_store.kt)::kotlin_indexed_nullable_int64_groups': Cannot convert argument 1 from Dictionary to Dictionary.",
+        "ERROR: Error calling method from 'callv': 'Node2D(container_meta_store.kt)::kotlin_indexed_int64_groups': Cannot convert argument 1 from Dictionary to Dictionary.",
+        "ERROR: Error calling method from 'callv': 'Node2D(container_meta_store.kt)::kotlin_indexed_int64_groups': Cannot convert argument 1 from Dictionary to Dictionary.",
+        "ERROR: Error calling method from 'callv': 'Node2D(container_meta_store.kt)::kotlin_indexed_int64_groups': Cannot convert argument 1 from Dictionary to Dictionary."
+      ],
+      "log": "csharp-reference-nested-int64-map-kotlin.log"
+    },
+    "passed": true
+  },
+  "material_properties": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.3,
+      "trace": [
+        "MATERIAL_PROPERTIES hidden=true pass_only=true priority_only=true saved_pass=true saved_priority=true cleared=true released=true"
+      ],
+      "shader_queries": [
+        "MATERIAL_SHADER_QUERY no_material=true single=true multiple=true changed=true shader=true"
+      ],
+      "warnings": [
+        "WARNING: ShaderMaterial passed to blit_rect() is not a texture_blit shader. Using default instead."
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-material-properties-csharp.log"
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 0.3,
+      "trace": [
+        "MATERIAL_PROPERTIES hidden=true pass_only=true priority_only=true saved_pass=true saved_priority=true cleared=true released=true"
+      ],
+      "shader_queries": [
+        "MATERIAL_SHADER_QUERY no_material=true single=true multiple=true changed=true shader=true"
+      ],
+      "warnings": [
+        "WARNING: ShaderMaterial passed to blit_rect() is not a texture_blit shader. Using default instead."
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-material-properties-kotlin.log"
+    },
+    "passed": true
+  },
+  "texture_volume": {
+    "csharp": {
+      "exit": 0,
+      "seconds": 0.4,
+      "trace": [
+        "TEXTURE_REFERENCES [true, true, true, true]",
+        "TEXTURE_VOLUME volume=true layered=true refused=true detached=true released=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-texture-volume-csharp.log"
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 0.3,
+      "trace": [
+        "TEXTURE_REFERENCES [true, true, true, true]",
+        "TEXTURE_VOLUME volume=true layered=true refused=true detached=true released=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-texture-volume-kotlin.log"
+    },
+    "passed": true
+  },
+  "editor_build_profile": {
+    "passed": true,
+    "csharp": {
+      "exit": 0,
+      "seconds": 34.4,
+      "trace": [
+        "PROFILE_PROBE imported=true classes=[\"Curve\", \"Gradient\"] dependencies=[\"res://profile_dependency.tres\"] released=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-build-profile-csharp.log"
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 2.5,
+      "trace": [
+        "PROFILE_PROBE imported=true classes=[\"Curve\", \"Gradient\"] dependencies=[\"res://profile_dependency.tres\"] released=true"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-build-profile-kotlin.log"
+    }
+  },
+  "editor_translation": {
+    "passed": true,
+    "csharp": {
+      "warmup_exit": 0,
+      "warmup_seconds": 3.0,
+      "warmup_diagnostics": [],
+      "warmup_log": "csharp-reference-translation-csharp-warmup.log",
+      "exit": 0,
+      "seconds": 2.7,
+      "trace": [
+        "CSHARP_TRANSLATION case=on0 dialog=true written=true messages=true callbacks=true cleaned=true",
+        "CSHARP_TRANSLATION case=off dialog=true written=true messages=true callbacks=true cleaned=true",
+        "CSHARP_TRANSLATION case=on1 dialog=true written=true messages=true callbacks=true cleaned=true",
+        "CSHARP_TRANSLATION case=empty dialog=true written=true messages=true callbacks=true cleaned=true",
+        "CSHARP_TRANSLATION case=drop dialog=true written=false messages=true callbacks=true cleaned=true",
+        "CSHARP_TRANSLATION_RESULT failures=0"
+      ],
+      "diagnostics": [
+        "ERROR: Cannot parse file 'res://i18n/strings.ktr': unrecognized file extension. Skipping.",
+        "WARNING: No translatable strings found."
+      ],
+      "log": "csharp-reference-translation-csharp.log",
+      "callbacks": "tr:extensions\ntr:extensions\ntr:parse:res://i18n/strings.ktr entries=2\ntr:extensions\ntr:extensions\ntr:customize given=3\ntr:extensions\ntr:extensions\ntr:parse:res://i18n/strings.ktr entries=2\ntr:extensions\ntr:extensions\ntr:customize given=3\ntr:extensions\ntr:extensions\ntr:parse:res://i18n/strings.ktr entries=0\ntr:customize given=0\ntr:extensions\ntr:extensions\ntr:parse:res://i18n/strings.ktr entries=1\ntr:customize given=1\ntr:customize dropped all\n",
+      "artifacts": [
+        {
+          "name": "template_empty.pot",
+          "size": 412,
+          "sha256": "07329928aebb82c0bbdd3de99acdf5fc2dee1cc4c394eaf326bbef125ba615ff"
+        },
+        {
+          "name": "template_off.pot",
+          "size": 410,
+          "sha256": "df8dfd6fa00400297b291de1c25e974e21a63b58a0942e2c47efe400ec4abee5"
+        },
+        {
+          "name": "template_on0.pot",
+          "size": 703,
+          "sha256": "f3fe0b71a94ff608a81ff6e2bc4098f7012cf9fb6eef87194bfa96780e1013bd"
+        },
+        {
+          "name": "template_on1.pot",
+          "size": 703,
+          "sha256": "f3fe0b71a94ff608a81ff6e2bc4098f7012cf9fb6eef87194bfa96780e1013bd"
+        }
+      ],
+      "template_bodies": {
+        "template_empty.pot": "#. TRANSLATORS: added by _customize_strings\nmsgid \"from-customize\"\nmsgstr \"\"\n",
+        "template_off.pot": "#: i18n/source.gd:4\nmsgid \"from-gdscript\"\nmsgstr \"\"\n",
+        "template_on0.pot": "#. TRANSLATORS: greeting\n#: i18n/strings.ktr\nmsgctxt \"menu\"\nmsgid \"hello-kotlin\"\nmsgid_plural \"hello-kotlins\"\nmsgstr[0] \"\"\nmsgstr[1] \"\"\n\n#. TRANSLATORS: plain entry\n#: i18n/strings.ktr\nmsgid \"BYE-KOTLIN\"\nmsgstr \"\"\n\n#: i18n/source.gd:4\nmsgid \"from-gdscript\"\nmsgstr \"\"\n\n#. TRANSLATORS: added by _customize_strings\nmsgid \"from-customize\"\nmsgstr \"\"\n",
+        "template_on1.pot": "#. TRANSLATORS: greeting\n#: i18n/strings.ktr\nmsgctxt \"menu\"\nmsgid \"hello-kotlin\"\nmsgid_plural \"hello-kotlins\"\nmsgstr[0] \"\"\nmsgstr[1] \"\"\n\n#. TRANSLATORS: plain entry\n#: i18n/strings.ktr\nmsgid \"BYE-KOTLIN\"\nmsgstr \"\"\n\n#: i18n/source.gd:4\nmsgid \"from-gdscript\"\nmsgstr \"\"\n\n#. TRANSLATORS: added by _customize_strings\nmsgid \"from-customize\"\nmsgstr \"\"\n"
+      }
+    },
+    "kotlin": {
+      "warmup_exit": 0,
+      "warmup_seconds": 3.2,
+      "warmup_diagnostics": [],
+      "warmup_log": "csharp-reference-translation-kotlin-warmup.log",
+      "exit": 0,
+      "seconds": 2.3,
+      "trace": [
+        "CSHARP_TRANSLATION case=on0 dialog=true written=true messages=true callbacks=true cleaned=true",
+        "CSHARP_TRANSLATION case=off dialog=true written=true messages=true callbacks=true cleaned=true",
+        "CSHARP_TRANSLATION case=on1 dialog=true written=true messages=true callbacks=true cleaned=true",
+        "CSHARP_TRANSLATION case=empty dialog=true written=true messages=true callbacks=true cleaned=true",
+        "CSHARP_TRANSLATION case=drop dialog=true written=false messages=true callbacks=true cleaned=true",
+        "CSHARP_TRANSLATION_RESULT failures=0"
+      ],
+      "diagnostics": [
+        "ERROR: Cannot parse file 'res://i18n/strings.ktr': unrecognized file extension. Skipping.",
+        "WARNING: No translatable strings found."
+      ],
+      "log": "csharp-reference-translation-kotlin.log",
+      "callbacks": "tr:extensions\ntr:extensions\ntr:parse:res://i18n/strings.ktr entries=2\ntr:extensions\ntr:extensions\ntr:customize given=3\ntr:extensions\ntr:extensions\ntr:parse:res://i18n/strings.ktr entries=2\ntr:extensions\ntr:extensions\ntr:customize given=3\ntr:extensions\ntr:extensions\ntr:parse:res://i18n/strings.ktr entries=0\ntr:customize given=0\ntr:extensions\ntr:extensions\ntr:parse:res://i18n/strings.ktr entries=1\ntr:customize given=1\ntr:customize dropped all\n",
+      "cleanup": {
+        "instance_create": "4",
+        "instance_free": "4",
+        "instances_alive": "0",
+        "pending_release": "0",
+        "owned_live": "0",
+        "script_refs_held": "0"
+      },
+      "artifacts": [
+        {
+          "name": "template_empty.pot",
+          "size": 422,
+          "sha256": "251c9b40d08c52040d14c149c7f7f4d731731917a289091b83d67f2b173c8da1"
+        },
+        {
+          "name": "template_off.pot",
+          "size": 420,
+          "sha256": "8fef38f59c6d751803def1fd63b2ea31547739e805c270b3cc668fde8a16a3a9"
+        },
+        {
+          "name": "template_on0.pot",
+          "size": 713,
+          "sha256": "e714dda72136f15a6c5f3f4df4128ab8bf11f6bde7aa72f4bd85eb80003640be"
+        },
+        {
+          "name": "template_on1.pot",
+          "size": 713,
+          "sha256": "e714dda72136f15a6c5f3f4df4128ab8bf11f6bde7aa72f4bd85eb80003640be"
+        }
+      ],
+      "template_bodies": {
+        "template_empty.pot": "#. TRANSLATORS: added by _customize_strings\nmsgid \"from-customize\"\nmsgstr \"\"\n",
+        "template_off.pot": "#: i18n/source.gd:4\nmsgid \"from-gdscript\"\nmsgstr \"\"\n",
+        "template_on0.pot": "#. TRANSLATORS: greeting\n#: i18n/strings.ktr\nmsgctxt \"menu\"\nmsgid \"hello-kotlin\"\nmsgid_plural \"hello-kotlins\"\nmsgstr[0] \"\"\nmsgstr[1] \"\"\n\n#. TRANSLATORS: plain entry\n#: i18n/strings.ktr\nmsgid \"BYE-KOTLIN\"\nmsgstr \"\"\n\n#: i18n/source.gd:4\nmsgid \"from-gdscript\"\nmsgstr \"\"\n\n#. TRANSLATORS: added by _customize_strings\nmsgid \"from-customize\"\nmsgstr \"\"\n",
+        "template_on1.pot": "#. TRANSLATORS: greeting\n#: i18n/strings.ktr\nmsgctxt \"menu\"\nmsgid \"hello-kotlin\"\nmsgid_plural \"hello-kotlins\"\nmsgstr[0] \"\"\nmsgstr[1] \"\"\n\n#. TRANSLATORS: plain entry\n#: i18n/strings.ktr\nmsgid \"BYE-KOTLIN\"\nmsgstr \"\"\n\n#: i18n/source.gd:4\nmsgid \"from-gdscript\"\nmsgstr \"\"\n\n#. TRANSLATORS: added by _customize_strings\nmsgid \"from-customize\"\nmsgstr \"\"\n"
+      }
+    }
+  },
+  "editor_resource_converter": {
+    "passed": true,
+    "csharp": {
+      "warmup_exit": 0,
+      "warmup_seconds": 3.0,
+      "warmup_diagnostics": [],
+      "warmup_log": "csharp-reference-converter-csharp-warmup.log",
+      "exit": 0,
+      "seconds": 2.7,
+      "trace": [
+        "CSHARP_CONVERTER round=0 offered=true converted=true input_unchanged=true callbacks=true refused=true cleaned=true persisted=true disabled=true",
+        "CSHARP_CONVERTER round=1 offered=true converted=true input_unchanged=true callbacks=true refused=true cleaned=true persisted=true disabled=true",
+        "CSHARP_CONVERTER_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-converter-csharp.log",
+      "callbacks": "convert:handles:BoxShape3D=true\nconvert:to\nconvert:handles:BoxShape3D=true\nconvert:convert:BoxShape3D size.x=2.0 -> SphereShape3D radius=1.0\nconvert:handles:SphereShape3D=false\nconvert:handles:BoxShape3D=true\nconvert:to\nconvert:handles:BoxShape3D=true\nconvert:convert:BoxShape3D size.x=4.0 -> SphereShape3D radius=2.0\nconvert:handles:SphereShape3D=false\n",
+      "artifacts": [
+        {
+          "name": "converted_0.tres",
+          "size": 95,
+          "sha256": "17c61a92dccc7d97db448e131b2853f1de232ddc14107203b1bab8cda914a4ce"
+        },
+        {
+          "name": "converted_1.tres",
+          "size": 95,
+          "sha256": "d29e42403df3064a417e3e4aefec246a05d4eb99e11686debbfda7ea103b1dd2"
+        }
+      ]
+    },
+    "kotlin": {
+      "warmup_exit": 0,
+      "warmup_seconds": 3.4,
+      "warmup_diagnostics": [],
+      "warmup_log": "csharp-reference-converter-kotlin-warmup.log",
+      "exit": 0,
+      "seconds": 2.3,
+      "trace": [
+        "CSHARP_CONVERTER round=0 offered=true converted=true input_unchanged=true callbacks=true refused=true cleaned=true persisted=true disabled=true",
+        "CSHARP_CONVERTER round=1 offered=true converted=true input_unchanged=true callbacks=true refused=true cleaned=true persisted=true disabled=true",
+        "CSHARP_CONVERTER_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-converter-kotlin.log",
+      "callbacks": "convert:handles:BoxShape3D=true\nconvert:to\nconvert:handles:BoxShape3D=true\nconvert:convert:BoxShape3D size.x=2.0 -> SphereShape3D radius=1.0\nconvert:handles:SphereShape3D=false\nconvert:handles:BoxShape3D=true\nconvert:to\nconvert:handles:BoxShape3D=true\nconvert:convert:BoxShape3D size.x=4.0 -> SphereShape3D radius=2.0\nconvert:handles:SphereShape3D=false\n",
+      "cleanup": {
+        "instance_create": "2",
+        "instance_free": "2",
+        "instances_alive": "0",
+        "pending_release": "0",
+        "owned_live": "0",
+        "script_refs_held": "0"
+      },
+      "artifacts": [
+        {
+          "name": "converted_0.tres",
+          "size": 94,
+          "sha256": "0e2a814c5e4cbfdabd3e1a324d7ce6492df666bf4904d5c55f72043c2dae289e"
+        },
+        {
+          "name": "converted_1.tres",
+          "size": 95,
+          "sha256": "3d7221a5c75b595efafa25cfeef2173e425be428158586eedcff414b03d295e4"
+        }
+      ]
+    }
+  },
+  "editor_container_size_flags": {
+    "passed": true,
+    "csharp": {
+      "warmup_exit": 0,
+      "warmup_seconds": 3.0,
+      "warmup_diagnostics": [],
+      "warmup_log": "csharp-reference-sizeflags-csharp-warmup.log",
+      "exit": 0,
+      "seconds": 1.9,
+      "trace": [
+        "CSHARP_SIZEFLAGS_ROUND round=0 initial=true updated=true callbacks=true inspector=true fallback=true cleaned=true",
+        "CSHARP_SIZEFLAGS_ROUND round=1 initial=true updated=true callbacks=true inspector=true fallback=true cleaned=true",
+        "CSHARP_SIZEFLAGS_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-sizeflags-csharp.log",
+      "callbacks": ""
+    },
+    "kotlin": {
+      "warmup_exit": 0,
+      "warmup_seconds": 3.3,
+      "warmup_diagnostics": [],
+      "warmup_log": "csharp-reference-sizeflags-kotlin-warmup.log",
+      "exit": 0,
+      "seconds": 1.7,
+      "trace": [
+        "CSHARP_SIZEFLAGS_ROUND round=0 initial=true updated=true callbacks=true inspector=true fallback=true cleaned=true",
+        "CSHARP_SIZEFLAGS_ROUND round=1 initial=true updated=true callbacks=true inspector=true fallback=true cleaned=true",
+        "CSHARP_SIZEFLAGS_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-sizeflags-kotlin.log",
+      "callbacks": "",
+      "cleanup": {
+        "instance_create": "2",
+        "instance_free": "2",
+        "instances_alive": "0",
+        "pending_release": "0",
+        "owned_live": "0",
+        "script_refs_held": "0"
+      }
+    }
+  },
+  "editor_animation_caption": {
+    "passed": true,
+    "csharp": {
+      "warmup_exit": 0,
+      "warmup_seconds": 2.8,
+      "warmup_diagnostics": [],
+      "warmup_log": "csharp-reference-animationcaption-csharp-warmup.log",
+      "exit": 0,
+      "seconds": 2.1,
+      "trace": [
+        "CSHARP_ANIMATIONCAPTION_ROUND round=0 initial=true updated=true callbacks=true fallback=true",
+        "CSHARP_ANIMATIONCAPTION_ROUND round=1 initial=true updated=true callbacks=true fallback=true",
+        "CSHARP_ANIMATIONCAPTION_RELEASE resource=true graph_replaced=true",
+        "CSHARP_ANIMATIONCAPTION_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-animationcaption-csharp.log",
+      "callbacks": ""
+    },
+    "kotlin": {
+      "warmup_exit": 0,
+      "warmup_seconds": 3.3,
+      "warmup_diagnostics": [],
+      "warmup_log": "csharp-reference-animationcaption-kotlin-warmup.log",
+      "exit": 0,
+      "seconds": 2.1,
+      "trace": [
+        "CSHARP_ANIMATIONCAPTION_ROUND round=0 initial=true updated=true callbacks=true fallback=true",
+        "CSHARP_ANIMATIONCAPTION_ROUND round=1 initial=true updated=true callbacks=true fallback=true",
+        "CSHARP_ANIMATIONCAPTION_RELEASE resource=true graph_replaced=true",
+        "CSHARP_ANIMATIONCAPTION_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "csharp-reference-animationcaption-kotlin.log",
+      "callbacks": "",
+      "cleanup": {
+        "instance_create": "2",
+        "instance_free": "2",
+        "instances_alive": "0",
+        "pending_release": "0",
+        "owned_live": "0",
+        "script_refs_held": "0"
+      }
+    }
+  },
+  "editor_configuration_warning": {
+    "kotlin_import_exit": 0,
+    "kotlin_import_seconds": 3.0,
+    "kotlin_import_diagnostics": [],
+    "passed": true,
+    "csharp": {
+      "exit": 0,
+      "seconds": 4.2,
+      "trace": [
+        "CSHARP_EDITOR_WARN initial=clean callback=true",
+        "CSHARP_EDITOR_WARN label=edited warning=true callback=true",
+        "CSHARP_EDITOR_WARN label=from-scene warning=false callback=true",
+        "CSHARP_EDITOR_WARN label=edited warning=true callback=true",
+        "CSHARP_EDITOR_WARN label=from-scene warning=false callback=true",
+        "CSHARP_EDITOR_WARN_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "logs/development/csharp-reference-editor-csharp-configuration-warning.log"
+    },
+    "kotlin": {
+      "exit": 0,
+      "seconds": 4.0,
+      "trace": [
+        "CSHARP_EDITOR_WARN initial=clean callback=true",
+        "CSHARP_EDITOR_WARN label=edited warning=true callback=true",
+        "CSHARP_EDITOR_WARN label=from-scene warning=false callback=true",
+        "CSHARP_EDITOR_WARN label=edited warning=true callback=true",
+        "CSHARP_EDITOR_WARN label=from-scene warning=false callback=true",
+        "CSHARP_EDITOR_WARN_RESULT failures=0"
+      ],
+      "diagnostics": [],
+      "log": "logs/development/csharp-reference-editor-kotlin-configuration-warning.log"
+    },
+    "kotlin_cleanup": {
+      "instance_create": "1",
+      "instance_free": "1",
+      "instances_alive": "0",
+      "pending_release": "0",
+      "owned_live": "0",
+      "script_refs_held": "0"
+    }
+  }
+}

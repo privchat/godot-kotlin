@@ -66,6 +66,12 @@
 - [x] **P0-04／07 有限 Double 行字典**。精确浮点值、持久化、Inspector 和 C# 代表性对照。[验收](logs/development/beta3-p0-sealed-completion-when-double-linked-checkout/README.md)
 - [x] **P0-06 关联工作树显式分支切换**。实际编辑器验证两个方向、拒绝和数据保全。[验收](logs/development/beta3-p0-sealed-completion-when-double-linked-checkout/README.md)
 
+- [x] **P0-01／02 普通补全验收与悬停身份校验**。真实 CodeEdit 核对普通补全发布、缓存、源码扫描和脚本路径变更。[验收](logs/development/beta3-p0-editor-debug-containers-vcs-rollup/README.md)
+- [x] **P0-03 跨位宽整数、链式调用、内联退出及 finally 调试**。24 处远程停点核对实际局部值与执行顺序。[验收](logs/development/beta3-p0-editor-debug-containers-vcs-rollup/README.md)
+- [x] **P0-04／07 Byte 和 UByte 行字典键**。精确边界、拒绝、持久化、Inspector 和代表性官方 C# 对照。[验收](logs/development/beta3-p0-editor-debug-containers-vcs-rollup/README.md)
+- [x] **P0-05／07 CameraFeed、TextServer 与播放列表元数据**。四条真实引擎路径按相同输入与官方 C# 核对。[验收](logs/development/beta3-p0-editor-debug-containers-vcs-rollup/README.md)
+- [x] **P0-06 关联工作树指定文件操作和目录拆分冲突**。验证授权、拒绝和主工作树、引用、索引、缓冲区保全。[验收](logs/development/beta3-p0-editor-debug-containers-vcs-rollup/README.md)
+
 以下各节保留未完成或待复验的范围，能力总表见 [已具备能力](docs/COMPLETED_CAPABILITIES.md)。
 
 ## P0 执行队列
