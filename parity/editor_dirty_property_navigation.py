@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Navigate a property whose line moved in a different unsaved CodeEdit tab."""
+"""Verify compiled property shortcuts and exact lookup in real CodeEdit tabs."""
 import argparse
 import hashlib
 import json
@@ -11,8 +11,10 @@ import tempfile
 import editor_tooling as probe
 
 
-CASES = ("dirty", "saved", "dirty-no-compiler", "saved-no-compiler",
-         "clean-no-compiler", "clean-crlf-no-compiler")
+CROSS_FILE_CASES = ("dirty", "saved", "dirty-no-compiler", "saved-no-compiler",
+                    "clean-no-compiler", "clean-crlf-no-compiler")
+SAME_FILE_CASES = tuple(f"samefile-{case}" for case in CROSS_FILE_CASES)
+CASES = CROSS_FILE_CASES + SAME_FILE_CASES
 DRIVER = r"""
 @tool
 extends EditorPlugin
@@ -31,6 +33,9 @@ func _run() -> void:
 	await _frames(24)
 	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
 	var case := OS.get_environment("GODOT_KOTLIN_DIRTY_PROPERTY_CASE")
+	if case.begins_with("samefile-"):
+		await _run_samefile(case)
+		return
 	var interface := get_editor_interface()
 	var scripts := interface.get_script_editor()
 	interface.edit_script(load(TARGET), 1, 0, false)
@@ -88,6 +93,58 @@ func _run() -> void:
 	await _frames(3)
 	print("KOTLIN_DIRTY_PROPERTY_RESULT failures=", 0 if passed else 1)
 	get_tree().quit(0 if passed else 1)
+
+func _run_samefile(case: String) -> void:
+	const PATH := TARGET
+	const SYMBOL := "count"
+	var interface := get_editor_interface()
+	var scripts := interface.get_script_editor()
+	interface.edit_script(load(PATH), 1, 0, false)
+	await _frames(12)
+	var editor := scripts.get_current_editor().get_base_editor() as CodeEdit
+	var original := editor.text
+	var moved := case.begins_with("samefile-dirty")
+	if moved:
+		editor.text = "\n".repeat(14) + original
+	var expected_text := editor.text
+	var declared := -1
+	var used := -1
+	var lines := expected_text.split("\n")
+	for row in lines.size():
+		if "@Export var count:" in lines[row]:
+			declared = row
+		if "return this.count" in lines[row]:
+			used = row
+	if declared < 0 or used < 0:
+		print("KOTLIN_DIRTY_PROPERTY_RESULT failures=1")
+		get_tree().quit(1)
+		return
+	editor.set_caret_line(0, false)
+	var dirty := PATH in scripts.get_unsaved_files()
+	editor.symbol_lookup.emit(SYMBOL, used, editor.get_line(used).find(".count") + 2)
+	var compiler := case in ["samefile-dirty", "samefile-saved"]
+	var deadline := Time.get_ticks_msec() + (22000 if compiler else 500)
+	while editor.get_caret_line() == 0 and Time.get_ticks_msec() < deadline:
+		await get_tree().process_frame
+	var actual := editor.get_caret_line()
+	var active := scripts.get_current_script().resource_path == PATH
+	var intact := editor.text == expected_text
+	var refused := active and actual == 0
+	var exact := active and actual == declared and "@Export var count:" in editor.get_line(actual)
+	var should_refuse := case in ["samefile-dirty-no-compiler", "samefile-saved-no-compiler"]
+	var passed := dirty == moved and intact and DisplayServer.get_name() == "headless"
+	passed = passed and (refused if should_refuse else exact)
+	print("KOTLIN_DIRTY_PROPERTY case=", case, " dirty=", dirty, " arrived=", actual != 0, " exact=", exact,
+		" refused=", refused, " caller_preserved=", intact, " target_preserved=", intact,
+		" line=", actual + 1, " expected=", declared + 1, " scope=same-file")
+	if moved:
+		editor.text = original
+	await _frames(3)
+	editor.tag_saved_version()
+	passed = scripts.close_file(PATH) == OK and passed
+	await _frames(3)
+	print("KOTLIN_DIRTY_PROPERTY_RESULT failures=", 0 if passed else 1)
+	get_tree().quit(0 if passed else 1)
 """
 
 
@@ -107,15 +164,18 @@ def main():
             project = scratch / "project"
             probe.prepare_analysis_project(project)
             (project / "addons/kotlin-editor-probe/probe.gd").write_text(DRIVER)
+            same_file = case in SAME_FILE_CASES
+            workflow = case.removeprefix("samefile-")
             saved = [project / "scripts" / name for name in ("chain_middle.kt", "debug_store.kt")]
-            if case.startswith("saved"):
-                saved[1].write_bytes(b"\n" * 14 + saved[1].read_bytes())
-            if case == "clean-crlf-no-compiler":
-                saved[1].write_bytes(saved[1].read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n"))
+            target = saved[1]
+            if workflow.startswith("saved"):
+                target.write_bytes(b"\n" * 14 + target.read_bytes())
+            if workflow == "clean-crlf-no-compiler":
+                target.write_bytes(target.read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n"))
             hashes = [hashlib.sha256(path.read_bytes()).hexdigest() for path in saved]
             env = {key: value for key, value in os.environ.items() if not key.startswith("GODOT_KOTLIN_COMPLETION_")}
             env["GODOT_KOTLIN_DIRTY_PROPERTY_CASE"] = case
-            if case in ("dirty", "saved"):
+            if workflow in ("dirty", "saved"):
                 env.update(GODOT_KOTLIN_COMPLETION_HOST=str(probe.ROOT / "binding/compiler-tools/editor-completion/host.py"),
                            GODOT_KOTLIN_COMPLETION_BUILD_DIR=str(probe.ROOT / "binding/build"))
             result = subprocess.run([app / "Contents/MacOS/Godot", "--headless", "--editor", "--path", project],
@@ -131,6 +191,7 @@ def main():
                   and "KOTLIN_DIRTY_PROPERTY_RESULT failures=0" in output)
         records.append({"case": case, "passed": passed, "engine_exit": result.returncode,
                         "disk_preserved": restored, "witness": markers,
+                        "scope": "same-file" if same_file else "cross-file",
                         "log": log.name, "sha256": hashlib.sha256(log.read_bytes()).hexdigest()})
         print(f"DIRTY_PROPERTY_NAVIGATION case={case} passed={passed}", flush=True)
     passed = all(record["passed"] for record in records)

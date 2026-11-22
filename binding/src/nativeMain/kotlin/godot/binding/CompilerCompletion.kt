@@ -36,6 +36,8 @@ internal const val COMPILER_COMPLETION_MARKER = "__godot_kotlin_editor_receiver_
 internal const val CALLABLE_REFERENCE_COMPLETION_MARKER = "__godot_kotlin_editor_reference_42"
 internal const val BARE_EXPRESSION_COMPLETION_MARKER = "__godot_kotlin_editor_value_42"
 
+private const val COMPILED_LOOKUP_SOURCE_LIMIT = 256_000
+
 private fun String.sha256ForCompiledLookup(): String? = memScoped {
     if ('\u0000' in this@sha256ForCompiledLookup) return null
     val call = Gd.variantCall ?: return null
@@ -180,16 +182,25 @@ internal object CompilerCompletion {
 
     fun canResolveLookup(): Boolean = host != null && usesBuiltinKotlinEditor()
 
-    fun needsExactCrossFileLocation(sourcePath: String?, location: CompletionLocation): Boolean {
-        if (sourcePath == location.path) return false
+    fun needsExactCompiledLocation(sourcePath: String?, location: CompletionLocation): Boolean {
         if (sourcePath == null || !MainThread.isCurrent()) return true
         // The generated owner can differ from the receiver's table for inherited members.
         val digest = generatedScriptPaths[location.path]?.sourceDigest?.takeIf { it.isNotEmpty() } ?: return true
+        val scripts = EditorInterface.getScriptEditor() ?: return true
+        if (sourcePath == location.path) {
+            val scriptId = currentScriptId(scripts) ?: return true
+            if (scriptPath(scriptId) != sourcePath) return true
+            val editor = scripts.getCurrentEditor()?.getBaseEditor()?.asCodeEditOrNull() ?: return true
+            // The actual open editor text owns this same-file coordinate.
+            val source = editor.text
+            if (source.length > COMPILED_LOOKUP_SOURCE_LIMIT) return true
+            return source.sha256ForCompiledLookup() != digest
+        }
         val relative = location.path.takeIf { it.startsWith("res://") }?.removePrefix("res://") ?: return true
-        if (EditorInterface.getScriptEditor()?.getUnsavedFiles()?.contains(location.path) != false) return true
+        if (location.path in scripts.getUnsavedFiles()) return true
         val project = canonicalLocalPath(ProjectSettings.globalizePath("res://")) ?: return true
         // This only runs for tentative compiled navigation, never for a completion keystroke.
-        val source = readCanonicalLocalText("$project/$relative", maxBytes = 256_000) ?: return true
+        val source = readCanonicalLocalText("$project/$relative", maxBytes = COMPILED_LOOKUP_SOURCE_LIMIT) ?: return true
         return source.sha256ForCompiledLookup() != digest
     }
 
@@ -376,9 +387,9 @@ internal object CompilerCompletion {
             val (path, code, symbol) = symbolEvent(scripts, editor, args) ?: return@connectEditorLookup
             var target = completionTarget(code, symbol) ?: return@connectEditorLookup
             if (target.compilerLookup == null) {
-                // A warm compiled coordinate still needs a current, saved cross-file target.
+                // A warm compiled coordinate still needs the source used to generate its target line.
                 val cached = typeOf(path, target, cachedOnly = true)?.location(target, symbol)
-                if (cached != null && !needsExactCrossFileLocation(path, cached)) return@connectEditorLookup
+                if (cached != null && !needsExactCompiledLocation(path, cached)) return@connectEditorLookup
                 target = completionTarget(code, symbol, qualifiedLookup = true) ?: return@connectEditorLookup
             }
             if (target.compilerLookup != null) typeOf(path, target, clicked = true)

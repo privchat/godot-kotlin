@@ -96,6 +96,10 @@ class DebugStore : GodotScript() {
 
     /** How many times a delegated field's `getValue` has run — the probe requires `0` after it listed the members. */
     fun debug_delegate_reads(): Long = delegateReads.size.toLong()
+
+    private fun count_for_lookup_probe(): Long {
+        return this.count
+    }
 }
 
 /** A property delegate the debugger cannot look through: reading it *is* running the author's code. */

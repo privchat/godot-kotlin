@@ -1047,10 +1047,9 @@ private fun gdVirtualLookupCode(instance: GDExtensionClassInstancePtr?, args: CP
         } else if (target.compilerLookup == null || !CompilerCompletion.canResolveLookup()) {
             target.lookup(path?.let { generatedScriptPaths[it] })
         } else null
-        if (compiledLocation != null && target.compilerLookup == null &&
-            CompilerCompletion.needsExactCrossFileLocation(path, compiledLocation)) {
-            // Returning a compiled line would move the active tab before the real CodeEdit
-            // lookup signal can resolve the current declaration. Leave it to exact lookup.
+        if (compiledLocation != null && (inferred == null || target.compilerLookup == null) &&
+            CompilerCompletion.needsExactCompiledLocation(path, compiledLocation)) {
+            // Leave the caret in place until the exact CodeEdit lookup can resolve the current declaration.
             completionTarget(code, symbol, qualifiedLookup = true)?.let { CompilerCompletion.typeOf(path, it) }
             null
         } else compiledLocation
