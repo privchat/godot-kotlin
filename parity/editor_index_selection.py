@@ -215,6 +215,35 @@ def main():
         check("snapshot_race", "rewritten_source_refused",
               not rewritten and not rewritten_complete and not rewritten_scope)
 
+        # Exact answers cannot claim completeness after an authorized root is omitted.
+        if hasattr(host, "gradle_root_model_complete"):
+            root_project = scratch / "external-root-project"
+            root_project.mkdir()
+            external = [scratch / f"external-root-{index}" for index in range(9)]
+            children = [root / "sources" for root in external]
+            for child in children:
+                child.mkdir(parents=True)
+            for option, described in (
+                    ("EXTERNAL_SOURCE_ROOTS", []),
+                    ("EXTERNAL_GRADLE_BASES", [str(child) for child in children])):
+                model = host.GradleRoots(described, True)
+                for count in (8, 9):
+                    env = {
+                        "GODOT_KOTLIN_COMPLETION_EXTERNAL_PROJECT": str(root_project),
+                        "GODOT_KOTLIN_COMPLETION_" + option: os.pathsep.join(map(str, external[:count])),
+                    }
+                    coverage = []
+                    roots = host.authorized_external_roots(root_project, env, coverage=coverage, root_model=model)
+                    check("external_root_budget", f"{option}_{count}_selected", len(roots) == 8)
+                    check("external_root_budget", f"{option}_{count}_complete",
+                          host.gradle_root_model_complete(root_project, env, model) == (count == 8)
+                          and coverage == ([False] if count == 9 else []))
+                env["GODOT_KOTLIN_COMPLETION_EXTERNAL_PROJECT"] = str(scratch)
+                check("external_root_budget", f"{option}_other_project_ignored",
+                      not host.authorized_external_roots(root_project, env, root_model=model))
+        else:
+            check("external_root_budget", "covered", False)
+
         # Files omitted by the compiler budget still participate in the delivery-time scope check.
         if not hasattr(host, "verified_source_census"):
             check("scope_census", "verified_at_delivery", False)

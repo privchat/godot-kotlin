@@ -160,11 +160,16 @@ def main():
                        GODOT_KOTLIN_COMPLETION_HOST=str(wrapper),
                        GODOT_KOTLIN_COMPLETION_BUILD_DIR=str(probe.ROOT / "binding/build"))
             root = project / "scripts"
-            if profile in ("gradle", "incomplete"):
+            if profile == "gradle":
                 root = project / "src-extra"
                 (project / ".godot/kotlin-source-roots.txt").write_text(
-                    "godot-kotlin-source-roots-v1\nCOMPILATION\tmain\nsrc-extra\n"
-                    + ("INDEX\tpartial\n" if profile == "incomplete" else ""))
+                    "godot-kotlin-source-roots-v1\nCOMPILATION\tmain\nsrc-extra\n")
+            if profile == "incomplete":
+                external = [scratch / f"incomplete-external-{index}" for index in range(9)]
+                for directory in external:
+                    directory.mkdir()
+                env.update(GODOT_KOTLIN_COMPLETION_EXTERNAL_PROJECT=str(project),
+                           GODOT_KOTLIN_COMPLETION_EXTERNAL_SOURCE_ROOTS=os.pathsep.join(map(str, external)))
             if profile in ("workspace", "ungranted"):
                 root = scratch / (profile + "-src")
                 env.update(GODOT_KOTLIN_COMPLETION_EXTERNAL_SOURCE_ROOTS=str(root),

@@ -1552,13 +1552,17 @@ def external_source_roots(project, configured_project, configured, configured_gr
             return False
 
     roots = []
-    explicit = configured.split(os.pathsep)[:8] if configured else []
+    explicit = configured.split(os.pathsep) if configured else []
+    configured_bases = configured_gradle_bases.split(os.pathsep) if configured_gradle_bases else []
+    if coverage is not None and (len(explicit) > 8 or len(configured_bases) > 8):
+        coverage.append(False)
+    explicit = explicit[:8]
     for index, entry in enumerate(explicit, start=1):
         root = Path(entry)
         if usable_root(root) and not any(root.is_relative_to(previous) for previous, _ in roots):
             roots.append((root, f"library/workspace-root-{index}/"))
 
-    bases = [Path(entry) for entry in configured_gradle_bases.split(os.pathsep)[:8]]
+    bases = [Path(entry) for entry in configured_bases[:8]]
     bases = [base for base in bases if usable_root(base)]
     if bases:
         next_index = len(explicit) + 1
