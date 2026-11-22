@@ -285,12 +285,22 @@ class ExactIntegerProperty extends EditorProperty:
 	func _format_double_row(row: Variant, nullable_cells: bool) -> String:
 		if not row is Array or row.size() > MAX_ROWS:
 			return ""
+		var cells := PackedStringArray()
 		for cell in row:
 			if cell == null and nullable_cells:
+				cells.append("null")
 				continue
 			if typeof(cell) != TYPE_FLOAT or not is_finite(cell):
 				return ""
-		return JSON.stringify(row, "", true, true)
+			if cell == 0.0:
+				# Godot's JSON writer normalizes the sign of zero. Keep the sign in Inspector text.
+				var bytes := PackedByteArray()
+				bytes.resize(8)
+				bytes.encode_double(0, cell)
+				cells.append("-0.0" if bytes[7] & 0x80 else "0.0")
+			else:
+				cells.append(JSON.stringify(cell, "", true, true))
+		return "[" + ",".join(cells) + "]"
 
 	func _parse_double_row(row: String, label: String, nullable_cells: bool) -> Variant:
 		if not row.begins_with("[") or not row.ends_with("]"):
@@ -315,6 +325,13 @@ class ExactIntegerProperty extends EditorProperty:
 				if not is_finite(cell):
 					_report("%s contains a nonfinite decimal." % label)
 					return null
+				if cell == 0.0:
+					# The engine parser may silently underflow nonzero decimal text to zero.
+					var mantissa := token.to_lower().get_slice("e", 0)
+					for character in mantissa:
+						if character >= "1" and character <= "9":
+							_report("%s contains a nonzero decimal that underflows to zero." % label)
+							return null
 				values.append(cell)
 		if nullable_cells:
 			return values

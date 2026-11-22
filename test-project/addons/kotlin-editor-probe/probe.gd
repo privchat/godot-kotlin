@@ -2977,13 +2977,14 @@ func _verify_double_row_arrays_inspector() -> void:
 	await _until(func(): return _inspector_property("nullableRows") != null)
 	var ids: Array[int] = []
 	var precise := true
+	var signed_zero := true
 	var refused := true
 	var undone := true
 	var cleared := true
 	var manager := get_undo_redo()
 	var presets := [
-		["exactRows", "NonNullDoubleRows", "[0.10000000000000002, -2.2250738585072014e-308]", [0.10000000000000002, -2.2250738585072014e-308]],
-		["nullableRows", "DoubleRows", "[null, 9.876543210987653e150]", [null, 9.876543210987653e150]],
+		["exactRows", "NonNullDoubleRows", "[-0.0, 0.10000000000000002, -2.2250738585072014e-308]", [-0.0, 0.10000000000000002, -2.2250738585072014e-308]],
+		["nullableRows", "DoubleRows", "[-0.0, null, 9.876543210987653e150]", [-0.0, null, 9.876543210987653e150]],
 	]
 	for preset in presets:
 		var property: String = preset[0]
@@ -2996,7 +2997,7 @@ func _verify_double_row_arrays_inspector() -> void:
 			continue
 		ids.append(field.get_instance_id())
 		var prior: Variant = resource.get(property)
-		for invalid in ["[1]", "[1e9999]", '["1.5"]', "[nan]", "[]\n[1]"]:
+		for invalid in ["[1]", "[1e9999]", '["1.5"]', "[nan]", "[]\n[1]", "[5e-324]", "[-5e-324]"]:
 			field.text = invalid
 			apply.pressed.emit()
 			refused = refused and resource.get(property) == prior
@@ -3004,6 +3005,15 @@ func _verify_double_row_arrays_inspector() -> void:
 		apply.pressed.emit()
 		var expected: Array = [preset[3], []]
 		precise = precise and resource.get(property) == expected
+		var bits := PackedByteArray()
+		bits.resize(8)
+		var first: Variant = resource.get(property)[0][0]
+		if typeof(first) == TYPE_FLOAT:
+			bits.encode_double(0, first)
+		signed_zero = signed_zero and bits[7] == 0x80
+		# Refresh the widget from the stored value and check the displayed sign.
+		widget.update_property()
+		signed_zero = signed_zero and field.text.begins_with("[-0.0,")
 		var history := manager.get_history_undo_redo(manager.get_object_history_id(resource))
 		if history != null and history.has_undo():
 			history.undo()
@@ -3019,9 +3029,9 @@ func _verify_double_row_arrays_inspector() -> void:
 	EditorInterface.inspect_object(null)
 	await _frames(4)
 	var cleaned := ids.size() == presets.size() and ids.all(func(id): return not is_instance_id_valid(id))
-	print("EDITOR_DOUBLE_ROW_ARRAYS precise=", precise, " refused=", refused, " undo_redo=", undone,
+	print("EDITOR_DOUBLE_ROW_ARRAYS precise=", precise, " refused=", refused, " signed_zero=", signed_zero, " undo_redo=", undone,
 		" cleared=", cleared, " cleaned=", cleaned)
-	_check(precise and refused and undone and cleared and cleaned, "Double row array Inspector lost precision or cleanup")
+	_check(precise and refused and signed_zero and undone and cleared and cleaned, "Double row array Inspector lost precision or cleanup")
 	print("EDITOR_DOUBLE_ROW_ARRAYS_RESULT failures=", failures)
 	get_tree().quit(failures)
 

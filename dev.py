@@ -9953,7 +9953,7 @@ def verify_double_row_arrays():
     output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
                       "--script", str(ROOT / "parity/double-rows/probe.gd")], name, timeout=60)
     marker = ("DOUBLE_ROWS exact=true refused=true refused_return=true defaults=true detached=true "
-              "persisted=true cleared=true cleaned=true")
+              "persisted=true binary_persisted=true cleared=true cleaned=true")
     diagnostics = engine_diagnostic_lines(output)
     if (marker not in output or len(diagnostics) != 15
             or any("Cannot convert argument 1 from Array to Array" not in line for line in diagnostics)):
@@ -9963,7 +9963,7 @@ def verify_double_row_arrays():
     name = "editor-double-row-arrays"
     output = execute([str(ENGINE), "--headless", "--editor", "--path", str(PROJECT),
                       "--max-fps", "60", "--quit-after", "2400"], name, env=env, timeout=95)
-    marker = "EDITOR_DOUBLE_ROW_ARRAYS precise=true refused=true undo_redo=true cleared=true cleaned=true"
+    marker = "EDITOR_DOUBLE_ROW_ARRAYS precise=true refused=true signed_zero=true undo_redo=true cleared=true cleaned=true"
     if (marker not in output or "EDITOR_DOUBLE_ROW_ARRAYS_RESULT failures=0" not in output
             or engine_diagnostic_lines(output) or re.search(r"Leaked instance|leaked at exit", output)):
         raise RuntimeError(f"Double row arrays Inspector failed; see logs/development/{name}.log")
