@@ -16,6 +16,8 @@ import godot.scripting.getItemShapes
 import godot.scripting.getMeshes
 
 class GridMapResourceRowsStore : GodotScript() {
+    fun kotlin_state(): String = "script=GridMapResourceRowsStore"
+
     private val identity = Basis(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0)
     private var sources: List<ResourcePlacement<Mesh>> = emptyList()
     private var baked: List<ResourcePlacement<ArrayMesh>> = emptyList()
