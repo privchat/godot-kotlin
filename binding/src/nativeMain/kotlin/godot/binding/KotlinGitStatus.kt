@@ -1003,7 +1003,7 @@ private fun gitOperationIdle(project: String, gitDirectory: String = "$project/.
         runGit(project, "ls-files", "--unmerged", gitDirectory = gitDirectory) == ""
 
 /**
- * Restrict linked writes to one existing ordinary file in that worktree's index.
+ * Restrict linked writes to one ordinary tracked path in that worktree's index.
  * Other write operations still use the standalone repository gate.
  */
 private fun editLinkedTrackedIndex(instance: GDExtensionClassInstancePtr?, path: String, stage: Boolean): Boolean? {
@@ -1017,6 +1017,7 @@ private fun editLinkedTrackedIndex(instance: GDExtensionClassInstancePtr?, path:
 
         val row = runGit(project, "ls-files", "--stage", "--", path, gitDirectory = admin)
             ?.removeSuffix("\n") ?: return@runCatching false
+        if (row.isEmpty() && !stage) return@runCatching editLinkedDeletion(project, admin, path, indexed = null)
         val header = row.substringBefore('\t').split(' ')
         if ('\n' in row || header.size != 3 || header[0] !in setOf("100644", "100755") ||
             !gitOid.matches(header[1]) || header[2] != "0" ||
@@ -1029,6 +1030,7 @@ private fun editLinkedTrackedIndex(instance: GDExtensionClassInstancePtr?, path:
 
         if (stage) {
             val file = "$project/$path"
+            if (missingGitPath(file)) return@runCatching editLinkedDeletion(project, admin, path, row)
             if (!FileAccess.fileExists(file) || !isCanonical(file) || !discardPathAvailable(project, path))
                 return@runCatching false
             runGit(project, "add", "--update", "--", path, gitDirectory = admin) != null
@@ -1047,6 +1049,61 @@ private fun editLinkedTrackedIndex(instance: GDExtensionClassInstancePtr?, path:
     if (!completed)
         report("KotlinGitStatus refused ${if (stage) "stage" else "unstage"}: linked index or local write preconditions failed")
     return completed
+}
+
+/** Keep deletion and restoration at one exact index entry, independent of blob size and worktree files. */
+private fun editLinkedDeletion(project: String, admin: String, path: String, indexed: String?): Boolean = memScoped {
+    val absolute = "$project/$path"
+    val parent = absolute.substringBeforeLast('/')
+    fun absent(): Boolean = isCanonical(parent) && DirAccess.dirExistsAbsolute(parent) && missingGitPath(absolute)
+    if (!absent()) return false
+    val sparse = runGitResult(project, "config", "--type=bool", "--get", "core.sparseCheckout", gitDirectory = admin)
+        ?: return false
+    if (sparse.code != 1L && (sparse.code != 0L || sparse.output.trim() != "false")) return false
+    val head = runGit(project, "rev-parse", "--verify", "HEAD^{commit}", gitDirectory = admin)
+        ?.trim()?.takeIf(gitOid::matches) ?: return false
+    val original = runGit(project, "ls-tree", "--full-tree", head, "--", path, gitDirectory = admin)
+        ?.removeSuffix("\n") ?: return false
+    val fields = original.substringBefore('\t').split(' ')
+    if ('\n' in original || fields.size != 3 || fields[0] !in setOf("100644", "100755") ||
+        fields[1] != "blob" || !gitOid.matches(fields[2]) || decodeGitPath(original.substringAfter('\t', "")) != path)
+        return false
+    val source = indexed?.substringBefore('\t')?.split(' ') ?: listOf(fields[0], fields[2])
+    val (mode, oid) = source
+    val directory = mkdtemp("$admin/kotlin-deletion-XXXXXX".cstr.getPointer(this))?.toKString() ?: return false
+    val patch = "$directory/entry.patch"
+    try {
+        val oldPath = quotedGitPatchPath("a/$path")
+        val newPath = quotedGitPatchPath("b/$path")
+        // A binary reference patch carries exact blob IDs and lets apply verify the staged
+        // preimage or absence under Git's real lock. The old blob already exists locally.
+        val text = "diff --git $oldPath $newPath\ndeleted file mode $mode\n" +
+            "index $oid..${"0".repeat(oid.length)}\nBinary files $oldPath and /dev/null differ\n"
+        if (!writeTextFile(patch, text) ||
+            runGit(project, "apply", "--summary", "--", patch, gitDirectory = admin) != " delete mode $mode $path\n" ||
+            !absent() || linkedGitAdmin(project) != admin ||
+            runGit(project, "rev-parse", "--verify", "HEAD^{commit}", gitDirectory = admin)?.trim() != head ||
+            runGit(project, "ls-files", "--stage", "--", path, gitDirectory = admin)?.removeSuffix("\n") != indexed.orEmpty())
+            return false
+        val reverse = if (indexed == null) arrayOf("--reverse") else emptyArray()
+        return runGit(project, "apply", "--cached", "--whitespace=nowarn", *reverse, "--", patch, gitDirectory = admin) != null
+    } finally {
+        unlink(patch)
+        rmdir(directory)
+    }
+}
+
+private fun quotedGitPatchPath(path: String): String = buildString {
+    append('"')
+    for (byte in path.encodeToByteArray()) {
+        val value = byte.toInt() and 0xff
+        when (val char = value.toChar()) {
+            '\\', '"' -> append('\\').append(char)
+            in ' '..'~' -> append(char)
+            else -> append('\\').append(value.toString(8).padStart(3, '0'))
+        }
+    }
+    append('"')
 }
 
 private fun gitStage(instance: GDExtensionClassInstancePtr?, args: CPointer<GDExtensionConstTypePtrVar>?, result: GDExtensionTypePtr?) {

@@ -1484,6 +1484,81 @@ def check_linked_index(engine, scratch, extension, *, cases=None):
     return out
 
 
+def check_linked_deletion(engine, scratch, extension, *, cases=None):
+    primary = scratch / "deletion-primary"
+    primary.mkdir()
+    git(primary, "init", "-qb", "parity-main")
+    target = 'nested/tracked "改", version.bin'
+    sibling = "sibling.txt"
+    payload = b"tracked binary\x00\r\n"
+    (primary / target).parent.mkdir()
+    (primary / target).write_bytes(payload)
+    (primary / target).chmod(0o755)
+    (primary / sibling).write_bytes(b"primary baseline\n")
+    git(primary, "add", "--", target, sibling)
+    baseline = commit(primary, "-m", "Linked deletion baseline")
+    (primary / sibling).write_bytes(b"primary staged\n")
+    git(primary, "add", "--", sibling)
+    baseline_row = git(primary, "ls-files", "--stage", "--", target)
+    oid = baseline_row.split()[1]
+    by_case = {}
+    for case in ("stage", "unstage", "stage-no-grant", "unstage-no-grant", "stage-lock", "unstage-lock",
+                 "unstage-parent-collision", "unstage-symlink", "unstage-sparse"):
+        if cases is not None and case not in cases:
+            continue
+        stage = case.startswith("stage")
+        allowed = case in ("stage", "unstage")
+        project = scratch / f"deletion-linked-{case}"
+        git(primary, "worktree", "add", "-qb", f"deletion-{case}", str(project), baseline)
+        prepare(project, extension, False)
+        (project / "addons/probe/probe.gd").write_text(LINKED_INDEX_PROBE)
+        (project / "linked-index-target").write_text(target)
+        (project / "linked-index-action").write_text("stage" if stage else "unstage")
+        (project / sibling).write_bytes(b"linked sibling staged\n")
+        git(project, "add", "--", sibling)
+        (project / sibling).write_bytes(b"linked sibling disk\n")
+        (project / target).unlink()
+        if not stage:
+            git(project, "update-index", "--force-remove", "--", target)
+        if case == "unstage-parent-collision":
+            git(project, "update-index", "--add", "--cacheinfo", f"100644,{oid},nested")
+        if case == "unstage-symlink":
+            (project / target).symlink_to(project / sibling)
+        if case == "unstage-sparse":
+            git(project, "config", "core.sparseCheckout", "true")
+        admin = Path(git(project, "rev-parse", "--absolute-git-dir").strip())
+        lock = admin / "index.lock"
+        if case.endswith("-lock"):
+            lock.write_bytes(b"other writer")
+        protected = (primary / ".git/HEAD", primary / ".git/index", primary / sibling, primary / target,
+                     admin / "HEAD", admin / "gitdir", admin / "commondir", project / ".git", project / sibling, lock)
+        def snapshot():
+            return {path: path.read_bytes() if path.is_file() else None for path in protected}
+        before = snapshot()
+        index_before = (admin / "index").read_bytes()
+        other_entries = git(project, "ls-files", "--stage", "--", sibling, "nested")
+        refs = git(primary, "for-each-ref", "--format=%(refname) %(objectname)")
+        result = run(engine, project, "--editor", write=not case.endswith("-no-grant"))
+        witness = f"VCS_LINKED_INDEX action={'stage' if stage else 'unstage'} requested=true"
+        assert witness in result["output"] and "ERROR:" not in result["output"] and "live=0" in result["output"], case
+        assert snapshot() == before and not list(admin.glob("kotlin-deletion-*")), case
+        assert git(primary, "for-each-ref", "--format=%(refname) %(objectname)") == refs, case
+        indexed = git(project, "ls-files", "--stage", "--", target)
+        expect_entry = (stage and not allowed) or (not stage and allowed)
+        assert indexed == (baseline_row if expect_entry else ""), (case, indexed)
+        if not allowed:
+            assert index_before == (admin / "index").read_bytes(), case
+            assert git(project, "ls-files", "--stage", "--", sibling, "nested") == other_entries, case
+        assert git(project, "show", f":{sibling}").encode() == b"linked sibling staged\n", case
+        if case == "unstage-symlink":
+            assert (project / target).is_symlink() and (project / target).readlink() == project / sibling, case
+        else:
+            assert not (project / target).exists() and not (project / target).is_symlink(), case
+        by_case[case] = {"exit": result["exit"], "changed": allowed,
+                         "primary_refs_assets_and_other_index_entries_preserved": True, "witness": witness}
+    return by_case
+
+
 LINKED_COMMIT_PROBE = r'''@tool
 extends EditorPlugin
 
@@ -1707,7 +1782,9 @@ def check_linked_discard(engine, scratch, extension, *, cases=None):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--evidence", type=Path, required=True)
-    parser.add_argument("--linked-commit-only", action="store_true")
+    focusing = parser.add_mutually_exclusive_group()
+    focusing.add_argument("--linked-commit-only", action="store_true")
+    focusing.add_argument("--linked-deletion-only", action="store_true")
     args = parser.parse_args()
     extension = ROOT / "test-project/addons/godot-kotlin"
     with tempfile.TemporaryDirectory(prefix="godot-vcs-advanced-") as directory:
@@ -1721,11 +1798,16 @@ def main():
             results = check_linked_commit(engine, scratch, extension)
             args.evidence.write_text(json.dumps({"linked_commit": results}, ensure_ascii=False, indent=2) + "\n")
             return
+        if args.linked_deletion_only:
+            results = check_linked_deletion(engine, scratch, extension)
+            args.evidence.write_text(json.dumps({"linked_deletion": results}, ensure_ascii=False, indent=2) + "\n")
+            return
         data = {"engine": EXPECTED_VERSION,
                 "library_sha256": hashlib.sha256((extension / "bin/debug/libgodot_kotlin_binding.dylib").read_bytes()).hexdigest(),
                 "checkout": check_checkout(engine, scratch, extension),
                 "linked_checkout": check_linked_checkout(engine, scratch, extension),
                 "linked_index": check_linked_index(engine, scratch, extension),
+                "linked_deletion": check_linked_deletion(engine, scratch, extension),
                 "linked_commit": check_linked_commit(engine, scratch, extension),
                 "linked_discard": check_linked_discard(engine, scratch, extension),
                 "gitlink_checkout": check_unpopulated_gitlink_checkout(engine, scratch, extension),
