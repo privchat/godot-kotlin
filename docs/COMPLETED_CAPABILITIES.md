@@ -31,6 +31,8 @@
 
 ## 近期交付批次
 
+官方 beta3 追加验收 CodeEdit 注解跳转、Iterable 筛选谓词断点、glTF 类型化二进制缓冲区、游戏 Control 提示框及非回环 IPv6 SOCKS。 [统一验收](../logs/development/beta3-p0-annotation-filters-workflows/README.md)
+
 命名实参形参导航、Iterable.mapIndexed 作者断点、glTF CPU 图像导出与关联工作树 HTTPS 接收均经官方 beta3 无头验收。[统一验收](../logs/development/beta3-p0-labels-indexed-gltf-linked/README.md)
 
 官方 beta3 验收限定嵌套类型和导入别名、标准库 Iterable.map／Map.map 作者断点、自定义 glTF 动画轨道与非回环匿名 IPv4 代理。[统一验收](../logs/development/beta3-p0-qualified-map-gltf/README.md)

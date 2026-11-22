@@ -115,6 +115,12 @@
 - [x] **P0-04／05／07 glTF 自定义 CPU 图像导出**。官方 C# 与 Kotlin 同输入的内嵌、外部文件、回退和清理。 [验收](logs/development/beta3-p0-labels-indexed-gltf-linked/README.md)
 - [x] **P0-06 关联工作树 HTTPS Fetch 和同树 Pull**。锁内引用类型复核，符号引用替换及锁超时拒绝。 [验收](logs/development/beta3-p0-labels-indexed-gltf-linked/README.md)
 
+- [x] **P0-01／02 · CodeEdit 注解源码跳转**。无实参注解、导入别名、全限定名和使用位置目标精确定位，未改写缓冲区。不可见、歧义和标签拒绝，注解补全范围维持原合同。 [验收](logs/development/beta3-p0-annotation-filters-workflows/README.md)
+- [x] **P0-03 · Iterable 筛选谓词断点**。filter 和 filterIndexed 通过真实远程调试，核对六处停点、索引、解构局部值、短路、副作用和作用域退出。空集合、自定义重名和惰性 Sequence 通过对照。 [验收](logs/development/beta3-p0-annotation-filters-workflows/README.md)
+- [x] **P0-04／07 · glTF 类型化二进制缓冲区**。Kotlin 方法及可写导出支持 List<PackedByteArray>，实际 GLTFState 消费。C# 同输入验证精确字节、拷贝、二进制和文本存档，Kotlin 同时实测越界拒绝、Inspector 撤销重做及清理。 [验收](logs/development/beta3-p0-annotation-filters-workflows/README.md)
+- [x] **P0-05／07 · 游戏 Control 提示框**。官方 Kotlin 与 C# 经真实 Viewport 调度验证自定义内容、回退、隐藏与空内容、定时取消、重复运行和对象释放。 [验收](logs/development/beta3-p0-annotation-filters-workflows/README.md)
+- [x] **P0-06 · 非回环 IPv6 SOCKS**。同机拥有的非回环 IPv6 地址覆盖匿名 SOCKS5 和 SOCKS5h，20 项真实 VCS 面板试验通过。验证 HTTPS 来源身份、代理端和客户端解析、规范地址及拒绝。 [验收](logs/development/beta3-p0-annotation-filters-workflows/README.md)
+
 以下各节保留未完成或待复验的范围，能力总表见 [已具备能力](docs/COMPLETED_CAPABILITIES.md)。
 
 ## P0 执行队列
@@ -130,7 +136,7 @@ P0-01／02、P0-03、P0-04／05、P0-06 四条线可并行准备，分别负责�
 - [ ] **P0-03 · 调试器与性能分析（5.1、5.2、5.4、5.7）**。优先处理会命中错误源码行、跳错单步或报告错误局部值的可复现用例。补自定义运算及区间、复合表达式和自定义或库内联的源码锚点。动态除数须先证明可安全求值，再提供局部值。通过真实远程断点、单步和副作用顺序验收。跨语言全局排序等待 Godot 提供共同栈或排序标记。
 - [ ] **P0-04 · 容器、Inspector 与方法边界（1.2、1.3、1.15）**。为尚未验收的整数键、嵌套字典、行容器导出和方法形状指定真实调用入口及所需的值域，再验收错型整次拒绝、替换及置空、保存重载、宿主销毁和所有权回收。完整 ULong 非空行单元及 ULong 键的已验形状见上。锁定官方 SDK 拒绝直接声明可空 ULong 数组，显式 Variant 形状和其他容器按实际合同与工作流验收。
 - [ ] **P0-05 · 玩法 API 与编辑器虚方法（1.2、1.3、1.15）**。按普查先补有明确引擎调用方、可无头验证的工作流，记录调用、拒绝和清理。重点核对官方 .NET 已公开的资源预览生成器注册、注销与渲染等待。可选主线程代理已在 beta3 无头验证 CPU 缩略图及完整生命周期。官方原版 C# 和 GDScript 注册及释放已经无头对照。官方原版的实际图像交付和 GPU 工作流仍待验。官方 .NET 未公开三个 AudioFrame 指针虚方法。Logger 注册变更与派发并发等待引擎同步保证。GPU 验收归 P0-12。
-- [ ] **P0-06 · Git 工作树、冲突和远端**。先验收授权本地裸仓及已核验分级管理目录之外的子模块更新、尚未覆盖的工作树操作和结构冲突，证明保留用户文件、子仓、引用和索引后才扩大写入范围。关联工作树的异树 Pull 需要先证明引用发布失败可恢复以及受影响路径的仓库所有权。隔离实跑已复现分支锁留下改写后的文件和索引，以及新增进入嵌套仓。隔离中断实跑也证实先锁引用仍会留下旧分支和新索引、文件。后续恢复须核对文件所有权及新旧指纹并保全用户的新改动。[中断证据](logs/development/beta3-p0-unsigned-key-rows/README.md)再补非回环 TCP／SOCKS 的未验协议形态、其余 TLS 代理认证及超出规范 URI 和精确授权的规范绝对、相对路径的远端边界，先确认受控对端和协议条件。[已核对的 Git 边界](logs/development/beta3-qualified-navigation/vcs-refusal.json)
+- [ ] **P0-06 · Git 工作树、冲突和远端**。先验收授权本地裸仓及已核验分级管理目录之外的子模块更新、尚未覆盖的工作树操作和结构冲突，证明保留用户文件、子仓、引用和索引后才扩大写入范围。关联工作树的异树 Pull 需要先证明引用发布失败可恢复以及受影响路径的仓库所有权。隔离实跑已复现分支锁留下改写后的文件和索引，以及新增进入嵌套仓。隔离中断实跑也证实先锁引用仍会留下旧分支和新索引、文件。后续恢复须核对文件所有权及新旧指纹并保全用户的新改动。[中断证据](logs/development/beta3-p0-unsigned-key-rows/README.md) 关联工作树异树 Pull 仍待完成。真实 Git/APFS 隔离实跑覆盖强制中断和身份复核，并复现外部编辑器通过旧文件描述符写入后，自动清理使新内容失去文件路径。保留原 inode 的持久归档通过对照，生产接入还需要恢复入口、实际事务协调和归档清理合同。 [恢复证据](logs/development/beta3-p0-annotation-filters-workflows/README.md) 再补非回环 TCP／SOCKS 的未验协议形态、其余 TLS 代理认证及超出规范 URI 和精确授权的规范绝对、相对路径的远端边界，先确认受控对端和协议条件。[已核对的 Git 边界](logs/development/beta3-qualified-navigation/vcs-refusal.json)
 - [ ] **P0-07 · 官方 C# 行为对照（8.1）**。为尚未覆盖的编辑器回调及本批相关改动补同输入、同引擎入口的官方 C# 对照。复用 P0-04／05 的工作流夹具，分别记录行为、拒绝和生命周期。真实 IDE 附着和恢复归 P0-10。[C# 基线](logs/development/csharp-reference-p5336.log)
 
 [编辑器架构](docs/SPEC.md#godot-内置-kotlin-编辑器) · [独立分析器用例](binding/compiler-tools/analysis-probe/README.md) · [调试核销](docs/MACOS_SIGNOFF.md) · [API 清单](docs/API_SURFACE.md) · [Inspector 精度证据](logs/development/p5-260-inspector-precision.log)
