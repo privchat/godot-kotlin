@@ -680,6 +680,10 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 case "kotlin.run", "kotlin.runCatching" -> parameters.size() == 1 || extension;
                 case "kotlin.let", "kotlin.also", "kotlin.apply", "kotlin.takeIf", "kotlin.takeUnless" -> extension;
                 case "kotlin.with" -> pair && parameters.get(0).getKind() == IrParameterKind.Regular;
+                // These Result extensions select a callback without moving or retaining it.
+                case "kotlin.onSuccess", "kotlin.onFailure" -> extension &&
+                    parameters.get(0).getType().equals(callee.getReturnType()) &&
+                    new FqName("kotlin.Result").equals(IrTypesKt.getClassFqName(callee.getReturnType()));
                 // The pinned repeat loops over 0 until count and invokes action synchronously.
                 // A scope snapshot is entered per invocation and also restored on nonlocal exit.
                 case "kotlin.repeat" -> pair && parameters.get(0).getKind() == IrParameterKind.Regular &&

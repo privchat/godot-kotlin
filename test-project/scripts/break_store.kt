@@ -3834,6 +3834,36 @@ class BreakStore : GodotScript() {
         ).sum()
         return "$result:$count:$scopeLabel:$continuationTrace"
     }
+
+    private fun continuationResultValue(value: Long): Long = value
+
+    fun kotlin_result_inline_branches(success: Boolean): String {
+        continuationTrace = ""
+        var count = 1L
+        val scopeLabel = "outer"
+        val receiver = if (success) Result.success(19L) else Result.failure(IllegalStateException("failure"))
+        val result = listOf(
+            run {
+                receiver.onSuccess { value ->
+                    val scopeLabel = "success"
+                    var delta = 2L
+                    listOf(
+                        run { continuationTrace += "s"; count += 3L; delta += 5L; value },
+                        continuationResultValue(value + delta + count + scopeLabel.length),
+                    ).sum()
+                }.onFailure { problem ->
+                    val scopeLabel = "failure"
+                    var delta = 2L
+                    listOf(
+                        run { continuationTrace += "f"; count += 8L; delta += 6L; problem.message!!.length.toLong() },
+                        continuationResultValue(count + delta + scopeLabel.length),
+                    ).sum()
+                }.getOrDefault(-1L)
+            },
+            continuationResultValue(count + scopeLabel.length),
+        ).sum()
+        return "$result:$count:$scopeLabel:$continuationTrace"
+    }
 }
 
 private class ContinuationMembership(private val limit: Int, private val effect: () -> Unit) {
