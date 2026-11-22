@@ -684,6 +684,12 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 case "kotlin.onSuccess", "kotlin.onFailure" -> extension &&
                     parameters.get(0).getType().equals(callee.getReturnType()) &&
                     new FqName("kotlin.Result").equals(IrTypesKt.getClassFqName(callee.getReturnType()));
+                // The pinned Iterable extension iterates in caller scope and never retains action.
+                // Member, array, sequence and user-defined forEach overloads require separate proof.
+                case "kotlin.collections.forEach" -> extension &&
+                    new FqName("kotlin.collections.Iterable").equals(
+                        IrTypesKt.getClassFqName(parameters.get(0).getType())) &&
+                    callee.getReturnType().equals(context.getIrBuiltIns().getUnitType());
                 // The pinned repeat loops over 0 until count and invokes action synchronously.
                 // A scope snapshot is entered per invocation and also restored on nonlocal exit.
                 case "kotlin.repeat" -> pair && parameters.get(0).getKind() == IrParameterKind.Regular &&

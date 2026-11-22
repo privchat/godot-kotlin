@@ -3864,6 +3864,36 @@ class BreakStore : GodotScript() {
         ).sum()
         return "$result:$count:$scopeLabel:$continuationTrace"
     }
+
+    private fun continuationIterableValue(value: Long): Long = value
+
+    private inline fun Long.forEach(action: (Long) -> Unit) {
+        if (this > 0L) action(this)
+    }
+
+    fun kotlin_iterable_inline_scope(populate: Boolean): String {
+        continuationTrace = ""
+        var count = 1L
+        val scopeLabel = "outer"
+        val items: Iterable<Long> = if (populate) listOf(3L, 4L) else emptyList()
+        val result = listOf(
+            run {
+                0L.forEach { item -> continuationTrace += "unreachable"; count += item }
+                items.forEach { item ->
+                    val scopeLabel = "item"
+                    var delta = 2L
+                    listOf(
+                        run { continuationTrace += "$item"; count += item; delta += 5L; count },
+                        continuationIterableValue(count + delta + scopeLabel.length),
+                    ).sum()
+                }
+                count
+            },
+            continuationIterableValue(count + scopeLabel.length),
+        ).sum()
+        return "$result:$count:$scopeLabel:$continuationTrace"
+    }
+
 }
 
 private class ContinuationMembership(private val limit: Int, private val effect: () -> Unit) {

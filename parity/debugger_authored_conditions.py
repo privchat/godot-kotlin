@@ -594,6 +594,28 @@ def result_inline_branches(source):
     return fixture, expected
 
 
+def iterable_inline_locals(source):
+    function = "kotlin_iterable_inline_scope"
+    body = method_lines(source, function)
+    inner = next(i for i, line in body if "continuationIterableValue(count + delta + scopeLabel.length)" in line)
+    outer = next(i for i, line in body if "continuationIterableValue(count + scopeLabel.length)" in line)
+    fixture = {
+        "anchors": [inner, outer],
+        "calls": [[function, True], [function, False]],
+        "results": ["21:8:outer:34", "7:1:outer:"],
+    }
+    snapshots = [
+        (inner, "3", 4, "item", 3, 7),
+        (inner, "34", 8, "item", 4, 7),
+        (outer, "34", 8, "outer", None, None),
+        (outer, "", 1, "outer", None, None),
+    ]
+    expected = [([STORE, line, function],
+                 {"continuationTrace": trace, "count": count, "scopeLabel": label, "item": item, "delta": delta})
+                for line, trace, count, label, item, delta in snapshots]
+    return fixture, expected
+
+
 CASES = {
     "authored-conditions": authored_conditions,
     "custom-range": custom_range,
@@ -605,6 +627,7 @@ CASES = {
     "standard-inline": standard_inline_callbacks,
     "repeat-inline-locals": repeat_inline_locals,
     "result-inline-branches": result_inline_branches,
+    "iterable-inline-locals": iterable_inline_locals,
     "custom-infix": custom_infix,
     "assignment-setters": assignment_setters,
     "commented-destructuring": commented_destructuring,
