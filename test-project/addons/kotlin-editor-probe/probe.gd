@@ -3125,8 +3125,12 @@ func _verify_ulong_key_rows_inspector() -> void:
 	var undo_redo := false
 	var removed := false
 	if mounted:
+		# Placeholders expose authored defaults through Script, not Object's live revert hook.
+		var script_default: Variant = resource.get_script().get_property_default_value(property)
 		metadata = (field.text == "0: [0]\n18446744073709551615: [9223372036854775808]"
-			and resource.property_get_revert(property) == initial and resource.get(property) == initial) and metadata
+			and resource.get(property) == initial and script_default is Dictionary and script_default == initial
+			and script_default.get_typed_key_builtin() == TYPE_INT and script_default.get_typed_value_builtin() == TYPE_ARRAY
+			and script_default.values().all(func(row): return row.get_typed_builtin() == TYPE_INT)) and metadata
 		var manager := get_undo_redo()
 		var history_id := manager.get_object_history_id(resource)
 		var history := manager.get_history_undo_redo(history_id)
