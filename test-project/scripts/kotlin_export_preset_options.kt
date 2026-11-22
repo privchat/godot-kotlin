@@ -14,6 +14,8 @@ class KotlinExportPresetOptions : EditorExportPlatformExtension() {
     private var malformed = false
     private var cleanupCount = 0L
 
+    fun kotlin_state(): String = "script=KotlinExportPresetOptions"
+
     fun _cleanup() {
         cleanupCount++
     }
