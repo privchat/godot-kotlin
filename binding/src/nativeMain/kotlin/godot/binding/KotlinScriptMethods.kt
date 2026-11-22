@@ -19,6 +19,7 @@ import godot.scripting.PackedInt64Array
 import godot.scripting.PackedVector2Array
 import godot.scripting.PackedVector3Array
 import godot.scripting.PackedVector4Array
+import godot.scripting.PreviewMetadata
 import godot.scripting.RefCounted
 import godot.scripting.StringName
 import godot.scripting.Vector2
@@ -1077,6 +1078,37 @@ internal class ScriptCallFrame(
         } else {
             returnLong(result.value)
         }
+    }
+
+    fun previewMetadataArg(index: Int): PreviewMetadata? {
+        if (!godot.api.Thread.isMainThread()) return null
+        val dictionary = containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY) ?: return null
+        return readPreviewMetadata(dictionary)?.let(::PreviewMetadata)
+    }
+
+    fun returnPreviewMetadata(index: Int, metadata: PreviewMetadata, invoke: () -> GodotObject?) {
+        val output: Map<String, String>?
+        val texture = try {
+            invoke()
+        } finally {
+            output = metadata.finish()
+        }
+        if (texture == null) {
+            returnGodotObject(null)
+            return
+        }
+        val id = texture.instanceId
+        val validTexture = NodeAccess.isClassOf(id, "ImageTexture") && NodeAccess.classNameOf(id) == "ImageTexture" &&
+            NodeAccess.callGenerated(id, "Object", "get_script", 1214101251L, 0, emptyList()) === SArg.Nil &&
+            EngineCall.long(id, "Texture2D", "get_width", 3905245786L, 0) > 0L &&
+            EngineCall.long(id, "Texture2D", "get_height", 3905245786L, 0) > 0L &&
+            NodeAccess.callGenerated(id, "Texture2D", "get_image", 4190603485L, 0, emptyList()) is SArg.Object
+        if (!validTexture || output == null || !writePreviewMetadata(args?.get(index.toLong()), metadata.initial, output)) {
+            KotlinScriptType.count("container_fail")
+            returnGodotObject(null)
+            return
+        }
+        returnGodotObject(texture)
     }
 
     /** P5-193 — a declared `SceneImportOptions` parameter: a read-only deep copy of the option Dictionary ([readSceneImportOptions]). */

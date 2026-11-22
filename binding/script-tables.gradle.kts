@@ -482,6 +482,7 @@ val engineTypes = mapOf(
     // Inspector cannot edit a tree through a record of instance ids, and the value an editor would set is the node
     // itself, which the blend tree's own `node` property already is.
     "AnimationNodeChildren" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "", "returnAnimationNodeChildren", false),
+    "PreviewMetadata" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "previewMetadataArg", "", false),
     "GltfNodeJson" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "gltfNodeJsonArg", "", false),
     "GltfNodeExport" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "gltfNodeExportArg", "", false),
     "FileSystemMenuContext" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "fileSystemMenuContextArg", "", false),
@@ -831,7 +832,7 @@ fun isVarargElement(type: String): Boolean =
         (!type.endsWith("?") && type != "Any" && type != "CameraFeedFormats" && type != "AudioStreamParameters" && type != "AnimationNodeParameters" &&
             type != "AnimationNodeChildren" && type != "PrimitiveMeshArrays" &&
             !isInt64GroupMap(type) &&
-            type != "GltfNodeJson" && type != "GltfNodeExport" && type != "FileSystemMenuContext" && type !in scriptEngineEnums &&
+            type != "GltfNodeJson" && type != "GltfNodeExport" && type != "PreviewMetadata" && type != "FileSystemMenuContext" && type !in scriptEngineEnums &&
             !isUnsignedInteger(type) && boundaryType(type) != null)
 
 val supportedVarargTypes = "any non-null boundary type except unsigned integers, generated enum value classes, and `Any`"
@@ -6260,6 +6261,11 @@ fun parseFunction(c: Cursor): MethodShape? {
             rejected = true
             null
         }
+        declaredReturn.removeSuffix("?") == "PreviewMetadata" -> {
+            c.fail("`$name` returns `$declaredReturn` — PreviewMetadata is an editor preview callback argument only")
+            rejected = true
+            null
+        }
         declaredReturn.removeSuffix("?") == "FileSystemMenuContext" -> {
             c.fail("`$name` returns `$declaredReturn` — FileSystemMenuContext is an editor callback argument only")
             rejected = true
@@ -7287,6 +7293,23 @@ fun buildScript(file: FileShape, chain: Chain, report: GeneratorReport): ParsedS
                         "_get_line_syntax_highlighting(line: Long) on SyntaxHighlighter, or on a @Tool " +
                         "EditorSyntaxHighlighter")
                     return null
+                }
+                if (method.arguments.any { it.type == "PreviewMetadata" }) {
+                    val expected = when (method.name) {
+                        "_generate" -> listOf("GodotObject?", "Vector2i", "PreviewMetadata")
+                        "_generate_from_path" -> listOf("String", "Vector2i", "PreviewMetadata")
+                        else -> emptyList()
+                    }
+                    if (chain.baseType != "EditorResourcePreviewGenerator" || !shape.tool || signaled ||
+                        rpcAnnotation != null || method.returnType != "GodotObject?" ||
+                        method.arguments.map { it.type } != expected ||
+                        method.arguments.any { it.vararg || it.default != null }
+                    ) {
+                        body.failAt(parsed.nameToken, "PreviewMetadata requires @Tool EditorResourcePreviewGenerator." +
+                            "_generate(resource: GodotObject?, size: Vector2i, metadata: PreviewMetadata) or " +
+                            "_generate_from_path(path: String, size: Vector2i, metadata: PreviewMetadata), returning GodotObject?")
+                        return null
+                    }
                 }
                 if (method.arguments.any { it.type == "GltfNodeExport" } &&
                     (chain.baseType != "GLTFDocumentExtension" || signaled || rpcAnnotation != null ||
@@ -8531,6 +8554,8 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
         else method.returnType?.let { types.getValue(it.removeSuffix("?")).writer }
         if (method.name == "_export_node" && method.arguments.getOrNull(2)?.type == "GltfNodeExport") {
             line("    frame.returnGltfNodeExport(2, kotlinArg_${method.arguments[2].name}) { $call }")
+        } else if (method.arguments.getOrNull(2)?.type == "PreviewMetadata") {
+            line("    frame.returnPreviewMetadata(2, kotlinArg_${method.arguments[2].name}) { $call }")
         } else if (writer == null) {
             line("    $call")
             line("    frame.returnVoid()")

@@ -6,6 +6,10 @@ import godot.scripting.AudioStreamParameters
 import godot.scripting.AudioStreamParameters.Default
 import godot.scripting.CameraFeedFormats
 import godot.scripting.GltfNodeJson
+import godot.scripting.PREVIEW_METADATA_MAX_FIELDS
+import godot.scripting.PREVIEW_METADATA_MAX_NAME_POINTS
+import godot.scripting.PREVIEW_METADATA_MAX_VALUE_BYTES
+import godot.scripting.validPreviewMetadata
 import godot.scripting.GltfNodeJson.Value as GltfJsonValue
 import godot.gdext.*
 import godot.scripting.NodePath
@@ -1744,7 +1748,7 @@ private fun <T> readExactStringKeyRowMap(
 ): Map<String, List<T>>? {
     if (!boundedRowMap(self)) return null
     return readDictionaryValues(
-        self, GDEXTENSION_VARIANT_TYPE_STRING, { (it as? CValue.Text)?.value?.takeUnless { key -> '\u0000' in key } }, read,
+        self, GDEXTENSION_VARIANT_TYPE_STRING, { (it as? CValue.Text)?.value?.takeUnless { key -> '\u0000' in key } }, read = read,
     )
 }
 
@@ -1816,7 +1820,7 @@ private fun <T> readStringKeyRowMap(
     read: (GDExtensionConstVariantPtr) -> List<T>?,
 ): Map<String, List<T>>? {
     if (!boundedRowMap(self)) return null
-    return readDictionaryValues(self, GDEXTENSION_VARIANT_TYPE_STRING, { (it as? CValue.Text)?.value }, read)
+    return readDictionaryValues(self, GDEXTENSION_VARIANT_TYPE_STRING, { (it as? CValue.Text)?.value }, read = read)
 }
 
 /** Read the engine INT key directly, without a text or floating-point conversion. */
@@ -1831,7 +1835,7 @@ private fun <T> readIntKeyRowMap(
     read: (GDExtensionConstVariantPtr) -> List<T>?,
 ): Map<Long, List<T>>? {
     if (!boundedRowMap(self)) return null
-    return readDictionaryValues(self, GDEXTENSION_VARIANT_TYPE_INT, { (it as? CValue.Number)?.value }, read)
+    return readDictionaryValues(self, GDEXTENSION_VARIANT_TYPE_INT, { (it as? CValue.Number)?.value }, read = read)
 }
 
 /** Read two complete dictionaries before exposing any values to Kotlin. */
@@ -1840,7 +1844,7 @@ private fun <K : Any, V> readInt64GroupMap(
     readGroup: (GDExtensionConstVariantPtr) -> Map<Long, V>?,
 ): Map<K, Map<Long, V>>? {
     if (!boundedRowMap(self)) return null
-    return readDictionaryValues(self, keyType, decodeKey, readGroup)
+    return readDictionaryValues(self, keyType, decodeKey, read = readGroup)
 }
 
 private fun readStringGroupKey(value: CValue): String? =
@@ -2103,6 +2107,63 @@ internal fun writeGltfNodeExport(
     }
 }
 
+/** The optional preview proxy supplies its own writable untyped Dictionary for this call. */
+internal fun readPreviewMetadata(source: GDExtensionConstVariantPtr?): Map<String, String>? {
+    if (source == null || variantTypeOf(source) != GDEXTENSION_VARIANT_TYPE_DICTIONARY) return null
+    val (readOnly, typed, size) = memScoped {
+        fun <T> readMember(name: String, read: (GDExtensionConstVariantPtr) -> T?): T? {
+            val result = callNoArgs(this, source, name) ?: return null
+            return try { read(result.pointer) } finally { result.destroy() }
+        }
+        Triple(readMember("is_read_only", ::variantReadBoolean), readMember("is_typed", ::variantReadBoolean),
+            readMember("size", ::variantReadInt))
+    }
+    if (readOnly != false || typed != false || size == null || size !in 0L..PREVIEW_METADATA_MAX_FIELDS.toLong()) return null
+    val fields = readDictionaryValues(source, GDEXTENSION_VARIANT_TYPE_STRING, { (it as? CValue.Text)?.value },
+        readKeyText = { readPreviewMetadataText(it, PREVIEW_METADATA_MAX_NAME_POINTS) },
+    ) { readPreviewMetadataText(it, PREVIEW_METADATA_MAX_VALUE_BYTES) } ?: return null
+    return fields.takeIf(::validPreviewMetadata)
+}
+
+private fun readPreviewMetadataText(value: GDExtensionConstVariantPtr, maxPoints: Int): String? = memScoped {
+    if (variantTypeOf(value) != GDEXTENSION_VARIANT_TYPE_STRING) return null
+    val size = callNoArgs(this, value, "length") ?: return null
+    val points = try { variantReadInt(size.pointer) } finally { size.destroy() }
+    if (points == null || points !in 0L..maxPoints.toLong()) return null
+    variantText(value)
+}
+
+/** Validate and build the whole detached output before assigning once through an owned alias of the Dictionary. */
+internal fun writePreviewMetadata(
+    source: GDExtensionConstVariantPtr?, initial: Map<String, String>, output: Map<String, String>,
+): Boolean {
+    if (output == initial) return true
+    if (source == null || !validPreviewMetadata(output) || readPreviewMetadata(source) != initial) return false
+    val copy = Gd.variantNewCopy ?: return false
+    val call = Gd.variantCall ?: return false
+    return memScoped {
+        val staged = CValue.Entries(output.map { (key, value) -> key to CValue.Text(value) }).build(this) ?: return false
+        try {
+            val alias = VariantSlot.uninitialized(this)
+            copy.invoke(alias.pointer, source)
+            try {
+                val arguments = allocArray<GDExtensionConstVariantPtrVar>(1)
+                arguments[0] = staged.pointer
+                val result = VariantSlot.uninitialized(this)
+                val error = alloc<GDExtensionCallError>()
+                error.error = GDEXTENSION_CALL_ERROR_INVALID_METHOD
+                call.invoke(alias.pointer, cachedStringName("assign").address, arguments, 1, result.pointer, error.ptr)
+                result.destroy()
+                error.error == GDEXTENSION_CALL_OK
+            } finally {
+                alias.destroy()
+            }
+        } finally {
+            staged.destroy()
+        }
+    }
+}
+
 private class GltfJsonWriter {
     private var remaining = 4096
 
@@ -2245,12 +2306,13 @@ internal fun <T> walkIndexedWith(self: GDExtensionConstVariantPtr?, read: (GDExt
 
 /** P5-95 — [readDictionary] with the same per-value reader as [walkIndexedWith]; keys are text, as for every map. */
 internal fun <T> readDictionaryWith(self: GDExtensionConstVariantPtr?, read: (GDExtensionConstVariantPtr) -> T?): Map<String, T>? =
-    readDictionaryValues(self, null, { (it as? CValue.Text)?.value }, read)
+    readDictionaryValues(self, null, { (it as? CValue.Text)?.value }, read = read)
 
 private fun <K : Any, T> readDictionaryValues(
     self: GDExtensionConstVariantPtr?,
     exactKeyType: GDExtensionVariantType?,
     decodeKey: (CValue) -> K?,
+    readKeyText: (GDExtensionConstVariantPtr) -> String? = ::variantText,
     read: (GDExtensionConstVariantPtr) -> T?,
 ): Map<K, T>? = memScoped {
     val getKeyed = Gd.variantGetKeyed ?: return null
@@ -2261,7 +2323,7 @@ private fun <K : Any, T> readDictionaryValues(
         walkIndexedWith(keys.pointer) { key ->
             if (variantTypeOf(key) != exactKeyType) null
             else when (exactKeyType) {
-                GDEXTENSION_VARIANT_TYPE_STRING -> variantText(key)?.let { CValue.Text(it) }
+                GDEXTENSION_VARIANT_TYPE_STRING -> readKeyText(key)?.let { CValue.Text(it) }
                 GDEXTENSION_VARIANT_TYPE_INT -> variantReadInt(key)?.let { CValue.Number(it) }
                 else -> null
             }
