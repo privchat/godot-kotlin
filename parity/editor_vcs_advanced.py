@@ -4,6 +4,7 @@ import argparse
 import base64
 from contextlib import contextmanager
 import hashlib
+import ipaddress
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
@@ -618,7 +619,8 @@ def relay(client, upstream):
 
 
 @contextmanager
-def socks_proxy(origin, *, resolve_at_proxy=True, socket_path=None, credentials=None, bind_host=None, zone=None):
+def socks_proxy(origin, *, resolve_at_proxy=True, socket_path=None, credentials=None, bind_host=None, zone=None,
+                same_host_only=False):
     target = urlsplit(origin)
     listening_host = bind_host or target.hostname
     requests = []
@@ -680,10 +682,17 @@ def socks_proxy(origin, *, resolve_at_proxy=True, socket_path=None, credentials=
                 return
             with socket.create_connection((target.hostname, target.port), timeout=10) as upstream:
                 self.wfile.write(b"\x05\x00\x00\x01" + bytes(6))
-                relay(self.connection, upstream)
+                try:
+                    relay(self.connection, upstream)
+                except ConnectionResetError:
+                    # Git can reset a tunnel after the expected origin-certificate refusal.
+                    pass
 
     class LocalServer(ThreadingTCPServer):
         address_family = socket.AF_INET6 if ":" in listening_host else socket.AF_INET
+
+        def verify_request(self, request, client_address):
+            return not same_host_only or client_address[0] == listening_host
 
     address = (listening_host, 0, 0, socket.if_nametoindex(zone)) if zone else (listening_host, 0)
     server = (ThreadingUnixStreamServer(str(socket_path), Handler) if socket_path is not None
@@ -1334,6 +1343,106 @@ def check_https(engine, scratch, extension, *, host="127.0.0.1"):
                 assert len(tunnels) == contacts and calls.read_bytes() == observed
                 assert git(project, "rev-parse", tracking).strip() == same
     return cases
+
+
+def nonloopback_socks_host(text):
+    try:
+        host = ipaddress.IPv4Address(text)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError("supply this Mac's canonical non-loopback IPv4 address") from exc
+    if host.is_loopback or not 1 <= host.packed[0] <= 223:
+        raise argparse.ArgumentTypeError("supply this Mac's canonical non-loopback unicast IPv4 address")
+    # Require ownership before either the proxy or Git can contact this address.
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as listener:
+            listener.bind((str(host), 0))
+    except OSError as exc:
+        raise argparse.ArgumentTypeError(f"cannot bind that IPv4 address locally: {exc}") from exc
+    return str(host)
+
+
+def check_nonloopback_socks(engine, scratch, extension, host):
+    project = scratch / "anonymous-ipv4-client"
+    bare = scratch / "authorized.git"
+    branch = "refs/heads/parity-main"
+    tracking = "refs/remotes/transfer/parity-main"
+    git(scratch, "init", "--bare", "-q", str(bare))
+    prepare(project, extension, True)
+    (project / "addons/probe/probe.gd").write_text(TRANSPORT_PROBE)
+    git(project, "reset", "--hard", "-q")
+    current = git(project, "rev-parse", branch).strip()
+    git(project, "push", "-q", str(bare), f"{branch}:{branch}")
+    peer = scratch / "peer"
+    git(scratch, "clone", "-q", "-b", "parity-main", str(bare), str(peer))
+    index = (project / ".git/index").read_bytes()
+    shared = (project / "shared.txt").read_bytes()
+    token = secrets.token_hex(20)
+    helper = scratch / "origin-helper"
+    helper.write_text(f'#!/bin/sh\nif [ "$1" = get ]; then printf "username=parity\\npassword={token}\\n"; fi\n')
+    helper.chmod(0o700)
+    helper_calls = scratch / "unexpected-proxy-helper-call"
+    proxy_helper = scratch / "scoped-proxy-helper"
+    proxy_helper.write_text(f'#!/bin/sh\nprintf invoked > "{helper_calls}"\n')
+    proxy_helper.chmod(0o700)
+    proxy_key = "GODOT_KOTLIN_VCS_HTTPS_PROXY"
+    url_key = "GODOT_KOTLIN_VCS_HTTPS_REMOTE_URL"
+    ca_key = "GODOT_KOTLIN_VCS_HTTPS_CA_FILE"
+    methods = {}
+    with https_backend(scratch, token, "127.0.0.1") as (origin, ca, requests):
+        def action(name, label, marker, options):
+            (project / "transport_action").write_text(label)
+            result = run(engine, project, "--editor", write=True, launch_options=options)
+            assert token not in result["output"]
+            methods[name] = witness(result, f"VCS_TRANSPORT action={label} invoked=true", marker)
+            assert (project / ".git/index").read_bytes() == index
+            assert (project / "shared.txt").read_bytes() == shared
+
+        for at_proxy in (True, False):
+            scheme = "socks5h" if at_proxy else "socks5"
+            remote_host = "godot-origin.invalid" if at_proxy else "127.0.0.1"
+            remote_port = urlsplit(origin).port
+            url = f"https://{remote_host}:{remote_port}/authorized.git"
+            git(project, "config", "remote.transfer.url", url)
+            with socks_proxy(origin, resolve_at_proxy=at_proxy, bind_host=host,
+                             same_host_only=True) as (proxy, tunnels, connections):
+                options = {proxy_key: proxy, url_key: url, ca_key: str(ca),
+                           "GODOT_KOTLIN_VCS_HTTPS_HELPER": str(helper)}
+                start = len(requests)
+                refused = {
+                    "embedded-user": {proxy_key: proxy.replace("://", "://proxy-user@")},
+                    "password-helper": {"GODOT_KOTLIN_VCS_HTTPS_PROXY_USER": "proxy-user",
+                                        "GODOT_KOTLIN_VCS_HTTPS_PROXY_HELPER": str(proxy_helper)},
+                    "wrong-origin-grant": {url_key: url + "-unapproved"},
+                    "plaintext-http": {proxy_key: proxy.replace(f"{scheme}://", "http://")},
+                }
+                if at_proxy:
+                    refused["not-exact-loopback"] = {proxy_key: f"{scheme}://127.0.0.2:{urlsplit(proxy).port}"}
+                    refused["ambiguous-ipv4"] = {proxy_key: f"{scheme}://127.000.000.001:{urlsplit(proxy).port}"}
+                    refused["invalid-port"] = {proxy_key: f"{scheme}://{host}:65536"}
+                before_refs = git(project, "show-ref", "--head")
+                for name, override in refused.items():
+                    action(f"{scheme}-{name}-refused", "Fetch", "refused fetch:", {**options, **override})
+                assert not connections and not tunnels and len(requests) == start and not helper_calls.exists()
+                assert git(project, "show-ref", "--head") == before_refs
+                fresh = commit(peer, "--allow-empty", "-m", f"Same tree through anonymous {scheme}")
+                git(peer, "push", "-q", "origin", "parity-main")
+                action(f"{scheme}-fetch", "Fetch", "fetched authorized HTTPS branch", options)
+                assert set(tunnels) == {(remote_host, remote_port)}
+                assert any(kind == "authenticated" for kind, _ in requests[start:])
+                assert git(project, "rev-parse", tracking).strip() == fresh
+                assert git(project, "rev-parse", branch).strip() == current
+                action(f"{scheme}-pull", "Pull", "pulled authorized same-tree fast-forward", options)
+                assert git(project, "rev-parse", branch).strip() == fresh
+                contact, before = len(tunnels), len(requests)
+                action(f"{scheme}-untrusted-origin-refused", "Fetch", "refused fetch:",
+                       {key: value for key, value in options.items() if key != ca_key})
+                assert len(tunnels) > contact and set(tunnels) == {(remote_host, remote_port)} and len(requests) == before
+                assert git(project, "rev-parse", tracking).strip() == fresh
+                assert git(project, "rev-parse", branch).strip() == fresh
+                methods[f"{scheme}-fetch"]["target_address_type"] = "name" if at_proxy else "numeric IPv4"
+                methods[f"{scheme}-fetch"]["origin_tls_and_https_auth_verified"] = True
+                current = fresh
+    return methods
 
 
 def check_scoped_https(engine, scratch, extension):
@@ -2104,6 +2213,8 @@ def main():
     focusing.add_argument("--linked-push-only", action="store_true")
     focusing.add_argument("--linked-transport-only", action="store_true")
     focusing.add_argument("--linked-tracked-only", action="store_true")
+    focusing.add_argument("--nonloopback-socks-host", type=nonloopback_socks_host,
+                          help="run the anonymous IPv4 SOCKS check on this Mac's exact IPv4 address")
     args = parser.parse_args()
     extension = ROOT / "test-project/addons/godot-kotlin"
     with tempfile.TemporaryDirectory(prefix="godot-vcs-advanced-") as directory:
@@ -2113,6 +2224,14 @@ def main():
         shutil.copytree(ROOT / "tools/Godot.app", app, symlinks=True)
         (scratch / "_sc_").touch()
         engine = app / "Contents/MacOS/Godot"
+        if args.nonloopback_socks_host:
+            results = check_nonloopback_socks(engine, scratch, extension, args.nonloopback_socks_host)
+            library = extension / "bin/debug/libgodot_kotlin_binding.dylib"
+            evidence = {"engine": EXPECTED_VERSION, "proxy_host_scope": "same Mac, non-loopback IPv4",
+                        "library_sha256": hashlib.sha256(library.read_bytes()).hexdigest(), "cases": results}
+            args.evidence.write_text(json.dumps(evidence, ensure_ascii=False, indent=2) + "\n")
+            print(f"VCS_ANONYMOUS_IPV4_SOCKS cases={len(results)} failures=0")
+            return
         if args.linked_commit_only:
             results = check_linked_commit(engine, scratch, extension)
             args.evidence.write_text(json.dumps({"linked_commit": results}, ensure_ascii=False, indent=2) + "\n")

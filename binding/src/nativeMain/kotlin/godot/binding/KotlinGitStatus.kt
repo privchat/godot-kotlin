@@ -2370,6 +2370,18 @@ private val httpsTlsProxy = Regex("https://(?<host>$gitScopedNetworkHost):(?<por
 
 private val httpsScopedSocksProxy = Regex("socks5h?://(?<host>\\[${scopedIpv6.pattern}\\]):(?<port>[0-9]{1,5})")
 
+private val httpsAnonymousIpv4SocksProxy =
+    Regex("socks5h?://(?<host>[0-9]{1,3}(?:\\.[0-9]{1,3}){3}):(?<port>[0-9]{1,5})")
+
+private fun canonicalNonLoopbackIpv4(host: String): Boolean {
+    val octets = host.split('.')
+    if (octets.size != 4 || octets.any {
+            (it.length > 1 && it.startsWith('0')) || (it.toIntOrNull() ?: -1) !in 0..255
+        }) return false
+    // Leave 127/8 to the exact existing loopback grant. Unspecified, multicast and reserved addresses are not peers.
+    return octets[0].toInt() in 1..223 && octets[0] != "127"
+}
+
 private val httpsUnixSocksProxy = Regex("socks5h?://localhost(/[A-Za-z0-9._/-]+)")
 
 private fun trustedSocksSocket(path: String): Boolean = memScoped {
@@ -2404,11 +2416,13 @@ private fun httpsOptions(url: String): List<String>? {
     val tlsProxy = proxy?.let(httpsTlsProxy::matchEntire)
     val scopedSocks = proxy?.let(httpsScopedSocksProxy::matchEntire)
     val loopbackProxy = proxy?.let(httpsLoopbackProxy::matchEntire)
+    val anonymousIpv4Socks = proxy?.let(httpsAnonymousIpv4SocksProxy::matchEntire)
+        ?.takeIf { it.groups["host"]?.value?.let(::canonicalNonLoopbackIpv4) == true }
     val socketPath = proxy?.let(httpsUnixSocksProxy::matchEntire)?.groupValues?.get(1)
     if (socketPath != null) {
         if (!trustedSocksSocket(socketPath)) return null
     } else if (proxy != null) {
-        val networkProxy = tlsProxy ?: scopedSocks ?: loopbackProxy ?: return null
+        val networkProxy = tlsProxy ?: scopedSocks ?: loopbackProxy ?: anonymousIpv4Socks ?: return null
         val port = networkProxy.groups["port"]?.value?.toIntOrNull() ?: return null
         if (port !in 1..65535) return null
         val checkedHost = (tlsProxy ?: scopedSocks)?.groups?.get("host")?.value
@@ -2419,7 +2433,7 @@ private fun httpsOptions(url: String): List<String>? {
     val proxyMethod = getenv("GODOT_KOTLIN_VCS_HTTPS_PROXY_AUTH_METHOD")?.toKString()
     // Plain HTTP may carry Digest responses, but never Basic credentials, on an exact loopback endpoint.
     val loopbackDigest = loopbackProxy != null && loopbackProxy.groups["socks"] == null && proxyMethod == "digest"
-    // SOCKS username/password travels in cleartext. A scoped address may use credentials only on macOS loopback.
+    // SOCKS username/password travels in cleartext. A TCP address may use credentials only on the approved loopbacks.
     val scopedLoopbackSocks = scopedSocks?.groups?.get("host")?.value?.endsWith("%25lo0]") == true
     val socksProxy = socketPath != null || loopbackProxy?.groups?.get("socks") != null || scopedLoopbackSocks
     val authenticatedProxy = if (proxyUser == null && proxyHelper == null) null else {
