@@ -2010,6 +2010,10 @@ class WrongChildrenName : AnimationNode() {
      "    @Export(valueRowsInspector = true) var rows: Map<Long, List<UInt>> = mapOf(1L to listOf(4294967296u))\n"
      "}\n",
      "must be UInt literal in range"),
+    ("int32-row-array-out-of-range-default",
+     "class TmpIntRowsDefault : GodotScript() {\n"
+     "    @Export(valueRowsInspector = true) var rows: List<List<Int>> = listOf(listOf(2147483648))\n"
+     "}\n", "must be Int literal in range"),
     ("int32-row-map-out-of-range-default",
      "class TmpInt32RowMapOutOfRangeDefault : GodotScript() {\n"
      "    @Export(valueRowsInspector = true) var rows: Map<Long, List<Int>> = mapOf(1L to listOf(2147483648))\n"

@@ -6491,7 +6491,7 @@ fun parseExportProperty(c: Cursor, writable: Boolean, baseType: String, export: 
     val valueRowsInspector = valueRowsOption && arguments[2].text == "true"
     if (valueRowsInspector && (!writable || valueRowsInspectorKind(declared) == null)) {
         c.failAt(nameToken, "valueRowsInspector requires a writable List<List<Boolean?>> or List<List<String?>> or their nonnullable counterparts, " +
-            "or a supported Boolean, String, or narrow integer row map, or finite Float and Double rows")
+            "or supported Boolean, String, or narrow integer row maps, Int32 row arrays, or finite Float and Double rows")
         return null
     }
     if (exactInt64Inspector && (!writable || exactInt64InspectorHint(declared) == null)) {
