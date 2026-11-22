@@ -10008,7 +10008,16 @@ def verify_ulong_rows():
             or len(diagnostics) != 14 or any(not any(phrase in line for phrase in conversions) for line in diagnostics)
             or re.search(r"Leaked instance|leaked at exit", output)):
         raise RuntimeError(f"Unsigned row boundary failed; see logs/development/{name}.log")
-    print("ULong rows: signed wire bits, unsigned author values, atomic refusal and storage passed")
+    env = editor_environment()
+    env["GODOT_KOTLIN_EDITOR_PROBE"] = "kulongrows"
+    name = "editor-ulong-rows"
+    output = execute([str(ENGINE), "--headless", "--editor", "--path", str(PROJECT),
+                      "--max-fps", "60", "--quit-after", "2400"], name, env=env, timeout=95)
+    expected = "EDITOR_ULONG_ROWS mounted=true exact=true refused=true undo_redo=true cleared=true persisted=true cleaned=true"
+    if (expected not in output or "EDITOR_ULONG_ROWS_RESULT failures=0" not in output
+            or engine_diagnostic_lines(output) or re.search(r"Leaked instance|leaked at exit", output)):
+        raise RuntimeError(f"Unsigned row Inspector failed; see logs/development/{name}.log")
+    print("ULong rows: signed wire bits, unsigned Inspector editing, atomic refusal and storage passed")
 
 
 INT32_ROWS_SHARED_RESULT = "INT32_ROWS_SHARED exact=true detached=true binary=true text=true"

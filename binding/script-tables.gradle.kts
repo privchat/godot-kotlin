@@ -1760,6 +1760,8 @@ fun exactInt64InspectorHint(type: String): String? = when (type) {
     "List<ULong?>" -> "nullable_ulong_list"
     "Map<String, ULong?>" -> "nullable_ulong_string_map"
     "Map<Long, ULong?>" -> "nullable_ulong_key_map"
+    "List<List<ULong>>" -> "nonnull_ulong_rows"
+    "Map<String, List<ULong>>" -> "nonnull_ulong_string_row_map"
     "List<Long>" -> "nonnull_int64_list"
     "List<Long?>" -> "nullable_int64_list"
     "List<List<Long?>>" -> "nullable_int64_rows"

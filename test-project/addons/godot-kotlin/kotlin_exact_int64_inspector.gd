@@ -4,6 +4,8 @@ extends EditorInspectorPlugin
 const ULONG_LIST_HINT := "godot_kotlin:nullable_ulong_list"
 const ULONG_STRING_MAP_HINT := "godot_kotlin:nullable_ulong_string_map"
 const ULONG_KEY_MAP_HINT := "godot_kotlin:nullable_ulong_key_map"
+const ULONG_ROWS_HINT := "godot_kotlin:nonnull_ulong_rows"
+const ULONG_STRING_ROW_MAP_HINT := "godot_kotlin:nonnull_ulong_string_row_map"
 const INT64_LIST_HINT := "godot_kotlin:nullable_int64_list"
 const INT64_NONNULL_LIST_HINT := "godot_kotlin:nonnull_int64_list"
 const INT64_ROWS_HINT := "godot_kotlin:nullable_int64_rows"
@@ -34,7 +36,7 @@ const VALUE_ROWS_HINTS := {
 	"godot_kotlin:nonnull_float_rows": [TYPE_FLOAT, false, true],
 	"godot_kotlin:nullable_float_rows": [TYPE_FLOAT, true, true],
 }
-enum IntegerCellRange { INT64, INT32, UINT32, INT16, UINT16, INT8, UINT8 }
+enum IntegerCellRange { INT64, INT32, UINT32, INT16, UINT16, INT8, UINT8, UINT64 }
 
 # Each entry stores [integer_keys, nullable_cells, cell_type, optional_integer_range].
 const VALUE_ROW_MAP_HINTS := {
@@ -118,6 +120,8 @@ func _parse_begin(object: Object) -> void:
 			add_property_editor(info.name, ExactIntegerList.new(false, false), false, label)
 		elif info.type == TYPE_ARRAY and hint == INT64_ROWS_HINT:
 			add_property_editor(info.name, ExactIntegerRows.new(), false, label)
+		elif info.type == TYPE_ARRAY and hint == ULONG_ROWS_HINT:
+			add_property_editor(info.name, ExactIntegerRows.new(false, IntegerCellRange.UINT64), false, label)
 		elif info.type == TYPE_ARRAY and hint == INT64_NONNULL_ROWS_HINT:
 			add_property_editor(info.name, ExactIntegerRows.new(false), false, label)
 		elif info.type == TYPE_ARRAY and hint in ["godot_kotlin:nullable_int32_rows", "godot_kotlin:nonnull_int32_rows"]:
@@ -136,6 +140,9 @@ func _parse_begin(object: Object) -> void:
 			add_property_editor(info.name, ExactIntegerMap.new(hint == INT64_KEY_ROW_MAP_HINT, true, true, TYPE_INT, false, false, IntegerCellRange.INT64, key_range), false, label)
 		elif info.type == TYPE_DICTIONARY and hint in [INT64_NONNULL_STRING_ROW_MAP_HINT, INT64_NONNULL_KEY_ROW_MAP_HINT]:
 			add_property_editor(info.name, ExactIntegerMap.new(hint == INT64_NONNULL_KEY_ROW_MAP_HINT, true, false, TYPE_INT, false, false, IntegerCellRange.INT64, key_range), false, label)
+		elif info.type == TYPE_DICTIONARY and hint == ULONG_STRING_ROW_MAP_HINT:
+			add_property_editor(info.name, ExactIntegerMap.new(false, true, false, TYPE_INT, false, false,
+				IntegerCellRange.UINT64), false, label)
 		elif info.type == TYPE_DICTIONARY and INT64_GROUP_MAP_HINTS.has(hint):
 			var group_shape: Array = INT64_GROUP_MAP_HINTS[hint]
 			add_property_editor(info.name, ExactIntegerMap.new(group_shape[0], false, group_shape[1], TYPE_INT, false, true), false, label)
@@ -152,6 +159,9 @@ class ExactIntegerProperty extends EditorProperty:
 	const MAX_TEXT := 8192
 	const MIN_MAGNITUDE := "9223372036854775808"
 	const MAX_MAGNITUDE := "9223372036854775807"
+	const UINT64_MAX_MAGNITUDE := "18446744073709551615"
+	const INT64_MIN := -9223372036854775807 - 1
+	const UINT64_DECIMAL_CHUNK := 1000000000000000000
 
 	var _status := Label.new()
 	var _bounded := true
@@ -182,7 +192,28 @@ class ExactIntegerProperty extends EditorProperty:
 		return ("-" + digits if negative else digits).to_int()
 
 
-	func _parse_cells(text: String, label: String, nullable_cells: bool = true) -> Variant:
+	func _uint64_bits(token: String) -> Variant:
+		if token.is_empty():
+			return null
+		for index in range(token.length()):
+			var code := token.unicode_at(index)
+			if code < 48 or code > 57:
+				return null
+		var digits := token.lstrip("0")
+		if digits.length() > UINT64_MAX_MAGNITUDE.length() or (
+				digits.length() == UINT64_MAX_MAGNITUDE.length() and digits > UINT64_MAX_MAGNITUDE):
+			return null
+		if digits.length() < MAX_MAGNITUDE.length() or (
+				digits.length() == MAX_MAGNITUDE.length() and digits <= MAX_MAGNITUDE):
+			return digits.to_int()
+		# Subtract 2^63 in decimal chunks. Each chunk and the signed result fit an int.
+		var split_at := digits.length() - 18
+		var high_delta := digits.left(split_at).to_int() - 9
+		var low_delta := digits.substr(split_at).to_int() - 223372036854775808
+		return INT64_MIN + high_delta * UINT64_DECIMAL_CHUNK + low_delta
+
+	func _parse_cells(text: String, label: String, nullable_cells: bool = true,
+			cell_range: int = IntegerCellRange.INT64) -> Variant:
 		var values := []
 		var trimmed := text.strip_edges()
 		if trimmed.is_empty():
@@ -193,9 +224,13 @@ class ExactIntegerProperty extends EditorProperty:
 			return null
 		for part in parts:
 			var token := part.strip_edges()
-			var number: Variant = _int64(token) if token != "null" else null
+			var number: Variant = null
+			if token != "null":
+				number = _uint64_bits(token) if cell_range == IntegerCellRange.UINT64 else _int64(token)
 			if (number == null and (token != "null" or not nullable_cells)) or (_nonnegative and token.begins_with("-")):
 				var expected := _value_description() if nullable_cells else "a signed 64-bit integer"
+				if cell_range == IntegerCellRange.UINT64:
+					expected = "an integer from 0 to " + UINT64_MAX_MAGNITUDE
 				_report("%s entry %d must be %s." % [label, values.size() + 1, expected])
 				return null
 			values.append(number)
@@ -211,14 +246,15 @@ class ExactIntegerProperty extends EditorProperty:
 				return ""
 			if cell != null and not _within_cell_range(cell, cell_range):
 				return ""
-			cells.append("null" if cell == null else str(cell))
+			cells.append("null" if cell == null else (
+				String.num_uint64(cell) if cell_range == IntegerCellRange.UINT64 else str(cell)))
 		return "[" + ", ".join(cells) + "]"
 
 	func _parse_integer_row(row: String, label: String, nullable_cells: bool, cell_range: int = IntegerCellRange.INT64) -> Variant:
 		if not row.begins_with("[") or not row.ends_with("]"):
 			_report("%s must use one bracketed row." % label)
 			return null
-		var values: Variant = _parse_cells(row.substr(1, row.length() - 2), label, nullable_cells)
+		var values: Variant = _parse_cells(row.substr(1, row.length() - 2), label, nullable_cells, cell_range)
 		if values == null:
 			return null
 		if values.any(func(number): return number != null and not _within_cell_range(number, cell_range)):
@@ -261,6 +297,8 @@ class ExactIntegerProperty extends EditorProperty:
 				return "signed 32-bit"
 			IntegerCellRange.UINT32:
 				return "unsigned 32-bit"
+			IntegerCellRange.UINT64:
+				return "unsigned 64-bit"
 			_:
 				return "signed 64-bit"
 
@@ -474,6 +512,9 @@ class ExactIntegerRows extends ExactIntegerMultiline:
 		_cell_range = cell_range
 		var kind := "Rows" if _nullable_cells else "NonNullRows"
 		var example := "[0, null]\n[]" if _nullable_cells else "[0, -1]\n[]"
+		if _cell_range == IntegerCellRange.UINT64:
+			kind = "ULongRows"
+			example = "[0, 18446744073709551615]\n[]"
 		var cell_kind := _range_description(_cell_range) + (" integers or null" if _nullable_cells else " integers")
 		_configure(kind, example, "Enter one bracketed row of %s per line." % cell_kind)
 
@@ -660,6 +701,9 @@ class ExactIntegerMap extends ExactIntegerMultiline:
 					IntegerCellRange.UINT32:
 						kind = "UInt32" + kind
 						second_example = "4294967295"
+					IntegerCellRange.UINT64:
+						kind = "ULong" + kind
+						second_example = UINT64_MAX_MAGNITUDE
 				cell_kind = _range_description(_cell_range) + " integers"
 				if _nullable_cells:
 					cell_kind += " or null"

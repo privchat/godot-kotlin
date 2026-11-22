@@ -10,6 +10,8 @@ func _enter_tree() -> void:
 		call_deferred("_verify_resource_uid")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "koutlinearrayrows":
 		_verify_outline_rows_editor.call_deferred()
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kulongrows":
+		_verify_ulong_rows_inspector.call_deferred()
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kint32arrayrows":
 		_verify_int32_rows_inspector.call_deferred()
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kdoublearrayrows":
@@ -3094,6 +3096,92 @@ func _verify_outline_rows_editor() -> void:
 	print("EDITOR_OUTLINE_ROWS metadata=", metadata, " edited=", edited, " undo_redo=", undo_redo, " cleaned=", cleaned)
 	_check(metadata and edited and undo_redo and cleaned, "packed Vector2 outlines lost Inspector typing, editing or cleanup")
 	print("EDITOR_OUTLINE_ROWS_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+
+func _verify_ulong_rows_inspector() -> void:
+	await _frames(15)
+	var resource := Resource.new()
+	resource.set_script(load("res://scripts/kotlin_ulong_rows.kt"))
+	EditorInterface.inspect_object(resource)
+	var mounted := await _until(func():
+		return _inspector_property("rows") != null and _inspector_property("namedRows") != null)
+	var raw := [0, 9223372036854775807, -9223372036854775807 - 1, -2, -1]
+	var decimal_row := "[0, 9223372036854775807, 9223372036854775808, 18446744073709551614, 18446744073709551615]"
+	var fixtures := [
+		["rows", "ULongRows", "[0, 18446744073709551615]\n[]", decimal_row + "\n[]", [raw, []]],
+		["namedRows", "NonNullULongStringRowMap", '"defaults": [9223372036854775808]',
+			'"values": ' + decimal_row + '\n"empty": []', {"values": raw, "empty": []}],
+	]
+	var ids: Array[int] = []
+	var exact := true
+	var refused := true
+	var undo_redo := true
+	var cleared := true
+	var expected := {}
+	var manager := get_undo_redo()
+	var history_id := manager.get_object_history_id(resource)
+	for fixture in fixtures:
+		var property: String = fixture[0]
+		var kind: String = fixture[1]
+		var widget := _inspector_property(property)
+		var field := widget.find_child("KotlinExactInt64" + kind, true, false) as TextEdit if widget else null
+		var apply := widget.find_child("KotlinApplyExactInt64" + kind, true, false) as Button if widget else null
+		if field == null or apply == null:
+			mounted = false
+			continue
+		ids.append(field.get_instance_id())
+		mounted = field.text == fixture[2] and mounted
+		var prior: Variant = resource.get(property)
+		var history := manager.get_history_undo_redo(history_id)
+		var version := history.get_version() if history != null else -1
+		var failures_to_reject := ["18446744073709551616", "-1", "-0", "null", "1.0", "1e2", '"1"']
+		for invalid: String in failures_to_reject:
+			field.text = '[0]\n[%s]' % invalid if property == "rows" else '"ok": [0]\n"bad": [%s]' % invalid
+			apply.pressed.emit()
+			refused = resource.get(property) == prior and refused
+		history = manager.get_history_undo_redo(history_id)
+		refused = (history.get_version() if history != null else -1) == version and refused
+		field.text = fixture[3]
+		apply.pressed.emit()
+		widget.update_property()
+		var actual: Variant = resource.get(property)
+		var rows: Array = actual.values() if actual is Dictionary else (actual if actual is Array else [])
+		exact = actual == fixture[4] and field.text == fixture[3] and rows.all(
+			func(row): return row is Array and row.get_typed_builtin() == TYPE_INT) and exact
+		history = manager.get_history_undo_redo(history_id)
+		if history == null or not history.has_undo():
+			undo_redo = false
+		else:
+			history.undo()
+			undo_redo = resource.get(property) == prior and undo_redo
+			history.redo()
+			undo_redo = resource.get(property) == fixture[4] and undo_redo
+		field.text = ""
+		apply.pressed.emit()
+		var empty: Variant = resource.get(property)
+		cleared = (empty is Array and empty.is_empty() and empty.get_typed_builtin() == TYPE_ARRAY
+			if property == "rows" else empty is Dictionary and empty.is_empty() and empty.get_typed_value_builtin() == TYPE_ARRAY) and cleared
+		field.text = fixture[3]
+		apply.pressed.emit()
+		expected[property] = fixture[4]
+	var persisted := expected.size() == fixtures.size()
+	var deleted := true
+	for suffix in ["tres", "res"]:
+		var path := "user://ulong-rows-inspector-%d.%s" % [OS.get_process_id(), suffix]
+		var saved := ResourceSaver.save(resource, path) == OK
+		var loaded := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) if saved else null
+		persisted = loaded != null and expected.keys().all(func(key):
+			return loaded.get(key) == expected[key]) and persisted
+		deleted = saved and DirAccess.remove_absolute(path) == OK and deleted
+	EditorInterface.inspect_object(null)
+	await _frames(4)
+	var cleaned := deleted and ids.size() == fixtures.size() and ids.all(func(id): return not is_instance_id_valid(id))
+	print("EDITOR_ULONG_ROWS mounted=", mounted, " exact=", exact, " refused=", refused,
+		" undo_redo=", undo_redo, " cleared=", cleared, " persisted=", persisted, " cleaned=", cleaned)
+	_check(mounted and exact and refused and undo_redo and cleared and persisted and cleaned,
+		"full-width unsigned row Inspector boundary failed")
+	print("EDITOR_ULONG_ROWS_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 
