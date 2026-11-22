@@ -692,6 +692,30 @@ def iterable_map_indexed(source):
     return fixture, expected
 
 
+def iterable_filter_results(source):
+    function = "kotlin_iterable_filter_results"
+    body = method_lines(source, function)
+    predicate = next(i for i, line in body if 'continuationFilterValue(key, value, "b")' in line)
+    indexed = next(i for i, line in body if 'continuationFilterValue(key, value, "a")' in line)
+    custom = next(i for i, line in body if 'key == "custom"' in line)
+    lazy = next(i for i, line in body if '(key == "a") && value > 0L' in line)
+    outer = next(i for i, line in body if 'val result = "$foreign:' in line)
+    fixture = {
+        "anchors": [predicate, indexed, custom, lazy, outer],
+        "calls": [[function, True], [function, False]],
+        "results": ["[9]:[(a, 3)]:[(b, 4)]:[(a, 3)]:aba", "[9]:[]:[]:[]:"],
+    }
+    snapshots = [
+        (predicate, "", None, "a", 3), (predicate, "a", None, "b", 4),
+        (indexed, "ab", 0, "a", 3), (indexed, "aba", 1, "b", 4),
+        (outer, "aba", None, None, None), (outer, "", None, None, None),
+    ]
+    expected = [([STORE, line, function], {
+        "continuationTrace": trace, "position": position, "key": key, "value": value,
+    }) for line, trace, position, key, value in snapshots]
+    return fixture, expected
+
+
 def iterable_map_translation(source):
     function = "kotlin_map_translation"
     body = method_lines(source, function)
@@ -724,6 +748,7 @@ CASES = {
     "fold-inline-locals": fold_inline_locals,
     "iterable-map-expression": iterable_map_expression,
     "iterable-map-indexed": iterable_map_indexed,
+    "iterable-filter-results": iterable_filter_results,
     "iterable-map-translation": iterable_map_translation,
     "custom-infix": custom_infix,
     "assignment-setters": assignment_setters,

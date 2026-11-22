@@ -304,7 +304,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         private Scope scope;
         private IrFunction frameFunction;
         private IrFunction inlineFrameBody;
-        private IrFunction eagerMapBody;
+        private IrFunction eagerCollectionBody;
         private Map<Name, IrVariable> liveScalars = Map.of();
 
         Continuations(IrPluginContext context, IrSimpleFunctionSymbol hook, IrSimpleFunctionSymbol localsHook,
@@ -343,7 +343,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             }
             try {
                 if (body instanceof IrBlockBody block && frameFunction != null) {
-                    transformScopedStatements(block.getStatements(), false, function == eagerMapBody ? function : null);
+                    transformScopedStatements(block.getStatements(), false, function == eagerCollectionBody ? function : null);
                     if (function == inlineFrameBody) isolateInlineSnapshot(block);
                 } else {
                     body.transformChildren(this, null);
@@ -395,11 +395,11 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             transformScopedStatements(statements, captureInitializedVals, null);
         }
 
-        private void transformScopedStatements(List<IrStatement> statements, boolean captureInitializedVals, IrFunction mapBody) {
-            Map<Name, IrValueDeclaration> components = mapBody == null ? Map.of() : new LinkedHashMap<>();
-            // The proven indexed overload passes an Int as the first callback argument.
-            if (mapBody != null && mapBody.getParameters().size() == 2) {
-                var position = mapBody.getParameters().get(0);
+        private void transformScopedStatements(List<IrStatement> statements, boolean captureInitializedVals, IrFunction collectionBody) {
+            Map<Name, IrValueDeclaration> components = collectionBody == null ? Map.of() : new LinkedHashMap<>();
+            // The proven indexed callbacks receive the current position as their first argument.
+            if (collectionBody != null && collectionBody.getParameters().size() == 2) {
+                var position = collectionBody.getParameters().get(0);
                 if (!position.getName().isSpecial() && position.getKind() == IrParameterKind.Regular &&
                     position.getType().equals(context.getIrBuiltIns().getIntType())) {
                     components.put(position.getName(), position);
@@ -411,14 +411,14 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             for (int index = 0; index < statements.size(); index++) {
                 var statement = statements.get(index);
                 statements.set(index, (IrStatement) statement.transform(this, null));
-                if (mapBody != null && index == statements.size() - 1 && statement instanceof IrReturn result &&
-                    result.getReturnTargetSymbol() == mapBody.getSymbol()) instrumentEagerMapResult(result, mapBody, components);
+                if (collectionBody != null && index == statements.size() - 1 && statement instanceof IrReturn result &&
+                    result.getReturnTargetSymbol() == collectionBody.getSymbol()) instrumentEagerCollectionResult(result, collectionBody, components);
                 // An initializer still sees the preceding scope. Afterward even a declaration
                 // we cannot refresh must hide an earlier scalar with the same source name.
                 if (statement instanceof IrVariable variable) {
-                    if (mapBody != null) {
+                    if (collectionBody != null) {
                         components.remove(variable.getName());
-                        if (isMapLambdaComponent(variable, mapBody)) components.put(variable.getName(), variable);
+                        if (isDestructuredLambdaComponent(variable, collectionBody)) components.put(variable.getName(), variable);
                     }
                     initialized.remove(variable.getName());
                     if (refreshableScalar(variable, captureInitializedVals)) {
@@ -426,7 +426,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                         else initialized.put(variable.getName(), variable);
                     }
                 } else if (statement instanceof IrLocalDelegatedProperty property) {
-                    if (mapBody != null) components.remove(property.getName());
+                    if (collectionBody != null) components.remove(property.getName());
                     initialized.remove(property.getName());
                 } else if (!uninitialized.isEmpty()) {
                     // Track only writes which dominate the following statements in this scope.
@@ -440,7 +440,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             }
         }
 
-        private static boolean isMapLambdaComponent(IrVariable variable, IrFunction lambda) {
+        private static boolean isDestructuredLambdaComponent(IrVariable variable, IrFunction lambda) {
             if (variable.getName().isSpecial() || variable.getOrigin() != IrDeclarationOrigin.Companion.getIR_DESTRUCTURED_PARAMETER_VARIABLE() ||
                 !(variable.getInitializer() instanceof IrCall component) ||
                 !(component.getOrigin() instanceof IrStatementOrigin.COMPONENT_N) || component.getArguments().size() != 1 ||
@@ -449,7 +449,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         }
 
         /** A separate source line for the eager callback's direct, implicit result. */
-        private void instrumentEagerMapResult(IrReturn result, IrFunction lambda, Map<Name, IrValueDeclaration> components) {
+        private void instrumentEagerCollectionResult(IrReturn result, IrFunction lambda, Map<Name, IrValueDeclaration> components) {
             var start = site(lambda.getStartOffset());
             var original = result.getValue();
             // K2 groups a multiline implicit result with the preceding source statements.
@@ -459,6 +459,13 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if (statements != null && (last < 0 || !(statements.getStatements().get(last) instanceof IrExpression))) return;
             var value = statements == null ? original : (IrExpression) statements.getStatements().get(last);
             var location = expressionSite(value);
+            if (location == null && value instanceof IrWhen guard && shortCircuitOperand(guard) != null) {
+                // Keep the entire authored short-circuit expression behind a single stop.
+                var first = site(guard.getBranches().get(0).getCondition().getStartOffset());
+                if (first != null && !lines.get(first.line()).contains("godot.binding.ScriptBreaks.line(")) {
+                    location = first;
+                }
+            }
             if (start == null || location == null || location.line() <= start.line() ||
                 !location.prefix().chars().allMatch(ch -> ch == '(' || Character.isWhitespace(ch))) return;
             int leading = splitOperators.leadingTokens().getOrDefault(location.line(), -1);
@@ -550,17 +557,17 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         @Override public IrExpression visitFunctionAccess(IrFunctionAccessExpression expression) {
             var inlineBody = immediateInlineBody(expression);
             var enclosingInlineBody = inlineFrameBody;
-            var enclosingMapBody = eagerMapBody;
+            var enclosingCollectionBody = eagerCollectionBody;
             if (inlineBody != null) {
                 inlineFrameBody = inlineBody;
                 var callee = expression.getSymbol().getOwner();
-                if (callee instanceof IrSimpleFunction simple && knownEagerCollectionsMap(simple)) eagerMapBody = inlineBody;
+                if (callee instanceof IrSimpleFunction simple && knownEagerCollectionResult(simple)) eagerCollectionBody = inlineBody;
             }
             try {
                 expression.transformChildren(this, null);
             } finally {
                 inlineFrameBody = enclosingInlineBody;
-                eagerMapBody = enclosingMapBody;
+                eagerCollectionBody = enclosingCollectionBody;
             }
             if (scope == null) return expression;
 
@@ -757,7 +764,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 // The pinned Iterable fold evaluates its initial value once and synchronously
                 // replaces the accumulator with the callback result for each element.
                 case "kotlin.collections.fold" -> knownIterableFold(callee, parameters);
-                case "kotlin.collections.map", "kotlin.collections.mapIndexed" -> knownEagerCollectionsMap(callee);
+                case "kotlin.collections.map", "kotlin.collections.mapIndexed",
+                     "kotlin.collections.filter", "kotlin.collections.filterIndexed" -> knownEagerCollectionResult(callee);
                 // The pinned repeat loops over 0 until count and invokes action synchronously.
                 // A scope snapshot is entered per invocation and also restored on nonlocal exit.
                 case "kotlin.repeat" -> pair && parameters.get(0).getKind() == IrParameterKind.Regular &&
@@ -767,11 +775,14 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             };
         }
 
-        private static boolean knownEagerCollectionsMap(IrSimpleFunction callee) {
+        private boolean knownEagerCollectionResult(IrSimpleFunction callee) {
             var parameters = callee.getParameters();
             var name = IrUtilsKt.getFqNameWhenAvailable(callee);
-            boolean indexed = new FqName("kotlin.collections.mapIndexed").equals(name);
-            if ((!indexed && !new FqName("kotlin.collections.map").equals(name)) ||
+            boolean filtering = new FqName("kotlin.collections.filter").equals(name) ||
+                new FqName("kotlin.collections.filterIndexed").equals(name);
+            boolean indexed = new FqName("kotlin.collections.mapIndexed").equals(name) ||
+                new FqName("kotlin.collections.filterIndexed").equals(name);
+            if ((!filtering && !indexed && !new FqName("kotlin.collections.map").equals(name)) ||
                 IrUtilsKt.getFileOrNull(callee) != null || parameters.size() != 2 ||
                 parameters.get(0).getKind() != IrParameterKind.ExtensionReceiver || !eligibleInlineBlock(parameters.get(1)))
                 return false;
@@ -783,26 +794,30 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 block.getArguments().size() != (indexed ? 3 : 2) || result.getArguments().size() != 1)
                 return false;
             if (indexed && (!(block.getArguments().get(0) instanceof IrTypeProjection position) ||
-                !new FqName("kotlin.Int").equals(IrTypesKt.getClassFqName(position.getType())))) return false;
+                !position.getType().equals(context.getIrBuiltIns().getIntType()))) return false;
             int elementIndex = indexed ? 1 : 0;
             if (!(block.getArguments().get(elementIndex) instanceof IrTypeProjection input) ||
                 !(block.getArguments().get(elementIndex + 1) instanceof IrTypeProjection output) ||
-                !(result.getArguments().get(0) instanceof IrTypeProjection mapped) ||
-                !output.getType().equals(mapped.getType())) return false;
+                !(result.getArguments().get(0) instanceof IrTypeProjection resultElement)) return false;
 
-            // The pinned Iterable and Map overloads both synchronously transform each
-            // item exactly once. Map passes each original entry to the callback.
+            // The pinned eager predicates evaluate each element once and retain the original object on true.
+            if (filtering) {
+                if (!output.getType().equals(context.getIrBuiltIns().getBooleanType()) ||
+                    !input.getType().equals(resultElement.getType())) return false;
+            } else if (!output.getType().equals(resultElement.getType())) return false;
+
+            // The audited Iterable overloads are synchronous; Map.map passes each original entry.
             var receiverClass = IrTypesKt.getClassFqName(receiver);
             if (new FqName("kotlin.collections.Iterable").equals(receiverClass)) {
                 return receiver.getArguments().size() == 1 &&
                     receiver.getArguments().get(0) instanceof IrTypeProjection element &&
                     element.getType().equals(input.getType());
             }
-            if (indexed || !new FqName("kotlin.collections.Map").equals(receiverClass) || receiver.getArguments().size() != 2 ||
+            if (filtering || indexed || !new FqName("kotlin.collections.Map").equals(receiverClass) || receiver.getArguments().size() != 2 ||
                 !(input.getType() instanceof IrSimpleType entryType) || entryType.getArguments().size() != 2 ||
                 !new FqName("kotlin.collections.Map.Entry").equals(IrTypesKt.getClassFqName(entryType))) return false;
             var generics = callee.getTypeParameters();
-            if (generics.size() != 3 || !(mapped.getType() instanceof IrSimpleType mappedType) ||
+            if (generics.size() != 3 || !(resultElement.getType() instanceof IrSimpleType mappedType) ||
                 mappedType.getClassifier() != generics.get(2).getSymbol()) return false;
             for (int index = 0; index < 2; index++) {
                 if (!(receiver.getArguments().get(index) instanceof IrTypeProjection argument) ||
@@ -2519,7 +2534,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 var read = BuildersKt.IrGetValueImpl(offset, offset, variable.getType(), variable.getSymbol(), null);
                 fields.add(BuildersKt.IrTypeOperatorCallImpl(offset, offset, types.getAnyNType(),
                     IrTypeOperator.IMPLICIT_CAST, types.getAnyNType(), read));
-                // Proven late-assigned scalars and direct map components can add a
+                // Proven late-assigned scalars and direct callback components can add a
                 // name that the token-based statement snapshot did not recognize.
                 var introduced = components.containsKey(variable.getName())
                     ? IrConstImpl.Companion.string(offset, offset, types.getStringType(), "map-component")
