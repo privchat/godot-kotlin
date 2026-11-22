@@ -20,15 +20,40 @@ import godot.api.ScriptEditor
 import godot.api.ScriptEditorBase
 import godot.api.Time
 import godot.api.TextServer
+import godot.gdext.GDEXTENSION_CALL_OK
+import godot.gdext.GDExtensionCallError
 import godot.api.asCodeEditOrNull
 import godot.scripting.SignalArgs
 import godot.scripting.Vector2
 import godot.scripting.Vector2i
+import kotlinx.cinterop.alloc
+import kotlinx.cinterop.invoke
+import kotlinx.cinterop.memScoped
+import kotlinx.cinterop.ptr
 import kotlin.io.encoding.Base64
 
 internal const val COMPILER_COMPLETION_MARKER = "__godot_kotlin_editor_receiver_42"
 internal const val CALLABLE_REFERENCE_COMPLETION_MARKER = "__godot_kotlin_editor_reference_42"
 internal const val BARE_EXPRESSION_COMPLETION_MARKER = "__godot_kotlin_editor_value_42"
+
+private fun String.sha256ForCompiledLookup(): String? = memScoped {
+    if ('\u0000' in this@sha256ForCompiledLookup) return null
+    val call = Gd.variantCall ?: return null
+    val input = VariantSlot.uninitialized(this)
+    if (!variantWriteString(input.pointer, this@sha256ForCompiledLookup.replace("\r\n", "\n"))) return null
+    input.markConstructed()
+    val result = VariantSlot.uninitialized(this)
+    val error = alloc<GDExtensionCallError>()
+    try {
+        // variant_call constructs its return Variant even when the method refuses.
+        call.invoke(input.pointer, cachedStringName("sha256_text").address, null, 0, result.pointer, error.ptr)
+        result.markConstructed()
+        return if (error.error == GDEXTENSION_CALL_OK) variantText(result.pointer) else null
+    } finally {
+        result.destroy()
+        input.destroy()
+    }
+}
 
 internal data class CompilerMember(
     val kind: Long,
@@ -156,8 +181,16 @@ internal object CompilerCompletion {
     fun canResolveLookup(): Boolean = host != null && usesBuiltinKotlinEditor()
 
     fun needsExactCrossFileLocation(sourcePath: String?, location: CompletionLocation): Boolean {
-        if (sourcePath == null || sourcePath == location.path || !MainThread.isCurrent()) return false
-        return EditorInterface.getScriptEditor()?.getUnsavedFiles()?.contains(location.path) == true
+        if (sourcePath == location.path) return false
+        if (sourcePath == null || !MainThread.isCurrent()) return true
+        // The generated owner can differ from the receiver's table for inherited members.
+        val digest = generatedScriptPaths[location.path]?.sourceDigest?.takeIf { it.isNotEmpty() } ?: return true
+        val relative = location.path.takeIf { it.startsWith("res://") }?.removePrefix("res://") ?: return true
+        if (EditorInterface.getScriptEditor()?.getUnsavedFiles()?.contains(location.path) != false) return true
+        val project = canonicalLocalPath(ProjectSettings.globalizePath("res://")) ?: return true
+        // This only runs for tentative compiled navigation, never for a completion keystroke.
+        val source = readCanonicalLocalText("$project/$relative", maxBytes = 256_000) ?: return true
+        return source.sha256ForCompiledLookup() != digest
     }
 
     fun typeOf(path: String?, target: CompletionTarget, clicked: Boolean = false,
@@ -343,7 +376,7 @@ internal object CompilerCompletion {
             val (path, code, symbol) = symbolEvent(scripts, editor, args) ?: return@connectEditorLookup
             var target = completionTarget(code, symbol) ?: return@connectEditorLookup
             if (target.compilerLookup == null) {
-                // A warm compiled coordinate cannot skip verification for a dirty target tab.
+                // A warm compiled coordinate still needs a current, saved cross-file target.
                 val cached = typeOf(path, target, cachedOnly = true)?.location(target, symbol)
                 if (cached != null && !needsExactCrossFileLocation(path, cached)) return@connectEditorLookup
                 target = completionTarget(code, symbol, qualifiedLookup = true) ?: return@connectEditorLookup

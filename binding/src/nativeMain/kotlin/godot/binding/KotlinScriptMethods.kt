@@ -326,6 +326,8 @@ internal class ScriptClass(
      */
     val constants: Map<String, List<String>> = emptyMap(),
     val qualifiedName: String = name,
+    /** SHA-256 of the authored UTF-8 source with CRLF normalized to LF. */
+    val sourceDigest: String = "",
 ) {
     /** StringNames built once per method: `stringNameEquals` allocates two Variants per comparison. */
     private val nameRefs = methods.map { cachedStringName(it.name) }

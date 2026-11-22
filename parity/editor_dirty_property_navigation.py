@@ -11,7 +11,8 @@ import tempfile
 import editor_tooling as probe
 
 
-CASES = ("dirty", "dirty-no-compiler", "clean-no-compiler")
+CASES = ("dirty", "saved", "dirty-no-compiler", "saved-no-compiler",
+         "clean-no-compiler", "clean-crlf-no-compiler")
 DRIVER = r"""
 @tool
 extends EditorPlugin
@@ -41,7 +42,8 @@ func _run() -> void:
 		if "@Export var count:" in line:
 			break
 		original_line += 1
-	var moved := case != "clean-no-compiler"
+	var moved := case.begins_with("dirty")
+	var compiler := case in ["dirty", "saved"]
 	var target_text := "\n".repeat(14) + target_original if moved else target_original
 	if moved:
 		target.text = target_text
@@ -56,7 +58,7 @@ func _run() -> void:
 	caller.set_caret_line(0, false)
 	var dirty := TARGET in scripts.get_unsaved_files()
 	caller.symbol_lookup.emit("count", 3, caller.get_line(3).find(".count") + 2)
-	var deadline := Time.get_ticks_msec() + (22000 if case == "dirty" else 500)
+	var deadline := Time.get_ticks_msec() + (22000 if compiler else 500)
 	var arrived := false
 	while Time.get_ticks_msec() < deadline:
 		await get_tree().process_frame
@@ -70,7 +72,7 @@ func _run() -> void:
 	var refused := not arrived and scripts.get_current_script().resource_path == CALLER and caller.get_caret_line() == 0
 	var exact := arrived and actual == expected_line and "@Export var count:" in target.get_line(actual)
 	var passed := dirty == moved and target_preserved and caller_preserved and DisplayServer.get_name() == "headless"
-	passed = passed and (refused if case == "dirty-no-compiler" else exact)
+	passed = passed and (refused if case in ["dirty-no-compiler", "saved-no-compiler"] else exact)
 	print("KOTLIN_DIRTY_PROPERTY case=", case, " dirty=", dirty, " arrived=", arrived, " exact=", exact,
 		" refused=", refused, " caller_preserved=", caller_preserved, " target_preserved=", target_preserved,
 		" line=", actual + 1, " expected=", expected_line + 1, " compiled=", original_line + 1)
@@ -106,10 +108,14 @@ def main():
             probe.prepare_analysis_project(project)
             (project / "addons/kotlin-editor-probe/probe.gd").write_text(DRIVER)
             saved = [project / "scripts" / name for name in ("chain_middle.kt", "debug_store.kt")]
+            if case.startswith("saved"):
+                saved[1].write_bytes(b"\n" * 14 + saved[1].read_bytes())
+            if case == "clean-crlf-no-compiler":
+                saved[1].write_bytes(saved[1].read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n"))
             hashes = [hashlib.sha256(path.read_bytes()).hexdigest() for path in saved]
             env = {key: value for key, value in os.environ.items() if not key.startswith("GODOT_KOTLIN_COMPLETION_")}
             env["GODOT_KOTLIN_DIRTY_PROPERTY_CASE"] = case
-            if case == "dirty":
+            if case in ("dirty", "saved"):
                 env.update(GODOT_KOTLIN_COMPLETION_HOST=str(probe.ROOT / "binding/compiler-tools/editor-completion/host.py"),
                            GODOT_KOTLIN_COMPLETION_BUILD_DIR=str(probe.ROOT / "binding/build"))
             result = subprocess.run([app / "Contents/MacOS/Godot", "--headless", "--editor", "--path", project],

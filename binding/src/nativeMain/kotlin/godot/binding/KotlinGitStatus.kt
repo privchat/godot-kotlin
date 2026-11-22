@@ -481,7 +481,7 @@ private fun linkedGitAdmin(project: String): String? {
 }
 
 private fun gitWorktreeRecord(path: String): String? {
-    val record = readCanonicalGitText(path, maxBytes = 4096) ?: return null
+    val record = readCanonicalLocalText(path, maxBytes = 4096) ?: return null
     if (!record.endsWith('\n')) return null
     return record.dropLast(1).takeIf { '\n' !in it && '\r' !in it && '\u0000' !in it }
 }
@@ -735,7 +735,7 @@ private fun boundedBranchPatch(project: String, current: String, target: String)
         // Keep the size ceiling before native text allocation. The bounded reader enforces the UI limit.
         if (runGitResult(project, "diff", "--patch", "--word-diff=none", "--ignore-submodules=none", "--submodule=short",
                 *patchFlags.toTypedArray(), current, target, "--", captureFile = output)?.code != 0L) return null
-        readCanonicalGitText(output, maxBranchComparisonBytes)
+        readCanonicalLocalText(output, maxBranchComparisonBytes)
     } finally {
         unlink(output)
         rmdir(directory)
@@ -856,7 +856,7 @@ private fun isUntrackedFile(project: String, path: String): Boolean =
         ?.removeSuffix("\n")?.takeIf { '\n' !in it }?.let(::decodeGitPath) == path
 
 /** Read bounded UTF-8 from the verified regular file without following links or blocking on a pipe. */
-private fun readCanonicalGitText(path: String, maxBytes: Int): String? = memScoped {
+internal fun readCanonicalLocalText(path: String, maxBytes: Int): String? = memScoped {
     val descriptor = open(path, O_RDONLY or O_NOFOLLOW or O_NONBLOCK)
     if (descriptor < 0) return null
     val file = fdopen(descriptor, "rb") ?: run {
@@ -881,7 +881,7 @@ private fun readCanonicalGitText(path: String, maxBytes: Int): String? = memScop
 private fun untrackedFileDiff(project: String, path: String): List<CValue> {
     if (!previewableUntrackedFile(project, path)) return emptyList()
     if (!isUntrackedFile(project, path)) return emptyList()
-    val text = readCanonicalGitText("$project/$path", maxUntrackedPreviewBytes) ?: return emptyList()
+    val text = readCanonicalLocalText("$project/$path", maxUntrackedPreviewBytes) ?: return emptyList()
     val hunks = gitBufferDiff("", text) ?: return emptyList()
     return listOf(CValue.Entries(listOf(
         "old_file" to CValue.Text("/dev/null"), "new_file" to CValue.Text(path), "diff_hunks" to vcsRows(hunks),
@@ -1441,7 +1441,7 @@ private fun ownsLinkedBranch(project: String, admin: String, output: String, bra
     val result = runGitResult(project, "worktree", "list", "--porcelain", "-z", captureFile = output,
         gitDirectory = admin) ?: return false
     if (result.code != 0L) return false
-    val registry = readCanonicalGitText(output, 256_000)?.takeIf { it.endsWith("\u0000\u0000") } ?: return false
+    val registry = readCanonicalLocalText(output, 256_000)?.takeIf { it.endsWith("\u0000\u0000") } ?: return false
     val records = registry.dropLast(2).split("\u0000\u0000").map { it.split('\u0000') }
     val record = records.singleOrNull { "branch $branch" in it } ?: return false
     return record == listOf("worktree $project", "HEAD $parent", "branch $branch") &&
@@ -2220,8 +2220,10 @@ private fun encodeFileRemoteBytes(text: String, escapeAscii: Boolean = false): S
     }
 }
 
-private fun isCanonical(path: String): Boolean =
-    memScoped { realpath(path, allocArray<ByteVar>(PATH_MAX))?.toKString() == path }
+internal fun canonicalLocalPath(path: String): String? =
+    memScoped { realpath(path, allocArray<ByteVar>(PATH_MAX))?.toKString() }
+
+private fun isCanonical(path: String): Boolean = canonicalLocalPath(path) == path
 
 private const val gitHost = "[A-Za-z0-9][A-Za-z0-9.-]*"
 private const val gitIpv6Host = "\\[[0-9A-Fa-f:.]{2,45}\\]"

@@ -1050,7 +1050,7 @@ private fun gdVirtualLookupCode(instance: GDExtensionClassInstancePtr?, args: CP
         if (compiledLocation != null && target.compilerLookup == null &&
             CompilerCompletion.needsExactCrossFileLocation(path, compiledLocation)) {
             // Returning a compiled line would move the active tab before the real CodeEdit
-            // lookup signal can resolve the unsaved declaration. Leave it to exact lookup.
+            // lookup signal can resolve the current declaration. Leave it to exact lookup.
             completionTarget(code, symbol, qualifiedLookup = true)?.let { CompilerCompletion.typeOf(path, it) }
             null
         } else compiledLocation

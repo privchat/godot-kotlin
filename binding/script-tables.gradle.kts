@@ -133,6 +133,7 @@
 // ---------------------------------------------------------------------------
 
 import java.io.File
+import java.security.MessageDigest
 
 val scriptSourceDir = file(project.extra["godotScriptsPath"] as String)
 val generatedScriptDir = layout.buildDirectory.dir("generated/godotScripts").get().asFile
@@ -4749,13 +4750,14 @@ tasks.register("generateScriptTables") {
         // Pass 1 — headers only. A chain cannot be answered file by file: `class Child : Base()` says nothing
         // about `Base` until Base's own file has been read, so every file is parsed before any member is.
         val rawFiles = ArrayList<RawFile>()
+        val authorSources = sources.associate { it.name to it.readText() }
         // P5-14 — the enum classes first: a member of any file may name one as its type.
         scriptEnumIndex.clear()
         for (source in sources) {
-            indexScriptEnums(source.readText(), source.name, report)
+            indexScriptEnums(authorSources.getValue(source.name), source.name, report)
         }
         for (source in sources) {
-            parseScriptFile(source.readText(), source.name, report)?.let { rawFiles.add(it) }
+            parseScriptFile(authorSources.getValue(source.name), source.name, report)?.let { rawFiles.add(it) }
         }
         report.raiseIfFailed()
         val files = selectScriptFiles(rawFiles, report)
@@ -4815,12 +4817,16 @@ tasks.register("generateScriptTables") {
         report.raiseIfFailed()
 
         for (script in scripts) {
+            val authorSource = authorSources.getValue(script.fileName)
+            val sourceDigest = MessageDigest.getInstance("SHA-256")
+                .digest(authorSource.replace("\r\n", "\n").toByteArray(Charsets.UTF_8))
+                .joinToString("") { "%02x".format(it) }
             File(generatedScriptDir, "${script.className.lowercase()}-script.generated.kt")
                 .writeText(render(script, engineTypes + wrappedEngineTypes + engineEnumTypes +
                     scriptEnumIndex.keys.associateWith { scriptEnumType(it)!! } +
                     scriptClassIndex.keys.associateWith { scriptEngineType(it)!! } +
                     scriptClassIndex.keys.flatMap { listOf("List<$it>", "Map<String, $it>") }
-                        .associateWith { scriptContainerType(it)!! }, scriptResRoot))
+                        .associateWith { scriptContainerType(it)!! }, scriptResRoot, sourceDigest))
         }
         File(generatedScriptDir, "generated-script-registry.kt").writeText(renderRegistry(scripts, scriptResRoot))
 
@@ -8389,7 +8395,7 @@ fun exportDefaultExpression(property: ParsedProperty, engine: EngineType, shape:
  * re-implements script behaviour (clause ③: the hand-written mirror carried a second copy of
  * `bumps += amount`, and it drifted once).
  */
-fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResRoot: String): String {
+fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResRoot: String, sourceDigest: String): String {
     val types = knownTypes.withDefault { type ->
         requireNotNull(generatedKeyDictionaryBoundary(type)) { "missing boundary type for $type" }
     }
@@ -8642,6 +8648,7 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
     script.parent?.let { parent -> scriptFileByClass[parent] }?.let { line("    parentPath = \"$scriptResRoot$it\",") }
     // Matrix 5.7 — the class's own file, the source an exception in its constructor or one of its closures names.
     line("    sourcePath = \"$scriptResRoot${script.fileName}\",")
+    line("    sourceDigest = \"$sourceDigest\",")
     line("    qualifiedName = \"${script.packageName}.${script.className}\",")
     // Matrix 1.12 (P5-99) — the enums declared in this script's file are its constants.
     scriptEnumIndex.values.distinct().filter { it.fileName == script.fileName }.takeIf { it.isNotEmpty() }?.let { enums ->
