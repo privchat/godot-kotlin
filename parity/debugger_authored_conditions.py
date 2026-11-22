@@ -716,6 +716,39 @@ def iterable_filter_results(source):
     return fixture, expected
 
 
+def collection_prefix_predicates(source):
+    function = "kotlin_collection_prefix_predicates"
+    body = method_lines(source, function)
+    custom = next(i for i, line in body if 'key == "custom"' in line)
+    lazy = next(i for i, line in body if '(key == "a") && value > 0L' in line)
+    negative = next(i for i, line in body if '(continuationFilterValue(key, value, "b"))' == line.strip())
+    take = next(i for i, line in body if '(value > 0L) && continuationFilterValue' in line)
+    drop = next(i for i, line in body if '(key != "c") && continuationFilterValue' in line)
+    map_keep = next(i for i, line in body if '&& value < 99L' in line)
+    map_reject = next(i for i, line in body if '|| value < 0L' in line)
+    outer = next(i for i, line in body if 'val result = "$custom:' in line)
+    fixture = {
+        "anchors": [custom, lazy, negative, take, drop, map_keep, map_reject, outer],
+        "calls": [[function, True], [function, False]],
+        "results": [
+            "[9]:[(b, 4), (c, 5)]:[(a, 3), (c, 5)]:[(a, 3)]:[(b, 4), (c, 5)]:{b=4}:{a=3, c=5}:abcabababcabc",
+            "[]:[]:[]:[]:[]:{}:{}:",
+        ],
+    }
+    snapshots = [
+        (negative, "", "a", 3), (negative, "a", "b", 4), (negative, "ab", "c", 5),
+        (take, "abc", "a", 3), (take, "abca", "b", 4),
+        (drop, "abcab", "a", 3), (drop, "abcaba", "b", 4),
+        (map_keep, "abcabab", "a", 3), (map_keep, "abcababa", "b", 4), (map_keep, "abcababab", "c", 5),
+        (map_reject, "abcabababc", "a", 3), (map_reject, "abcabababca", "b", 4), (map_reject, "abcabababcab", "c", 5),
+        (outer, "abcabababcabc", None, None), (outer, "", None, None),
+    ]
+    expected = [([STORE, line, function], {
+        "continuationTrace": trace, "key": key, "value": value,
+    }) for line, trace, key, value in snapshots]
+    return fixture, expected
+
+
 def iterable_map_translation(source):
     function = "kotlin_map_translation"
     body = method_lines(source, function)
@@ -749,6 +782,7 @@ CASES = {
     "iterable-map-expression": iterable_map_expression,
     "iterable-map-indexed": iterable_map_indexed,
     "iterable-filter-results": iterable_filter_results,
+    "collection-prefix-predicates": collection_prefix_predicates,
     "iterable-map-translation": iterable_map_translation,
     "custom-infix": custom_infix,
     "assignment-setters": assignment_setters,

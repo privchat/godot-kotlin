@@ -4001,6 +4001,38 @@ class BreakStore : GodotScript() {
         return result
     }
 
+    private inline fun Long.takeWhile(predicate: (String) -> Boolean): List<Long> =
+        if (predicate("custom")) listOf(this) else emptyList()
+
+    fun kotlin_collection_prefix_predicates(populate: Boolean): String {
+        continuationTrace = ""
+        val items: Iterable<Pair<String, Long>> = if (populate) listOf("a" to 3L, "b" to 4L, "c" to 5L) else emptyList()
+        val custom = 9L.takeWhile { key ->
+            (key == "custom") && populate
+        }
+        val lazy = items.asSequence().dropWhile { (key, value) ->
+            (key == "a") && value > 0L
+        }.toList()
+        val rejected = items.filterNot { (key, value) ->
+            (continuationFilterValue(key, value, "b"))
+        }
+        val front = items.takeWhile { (key, value) ->
+            (value > 0L) && continuationFilterValue(key, value, "a")
+        }
+        val tail = items.dropWhile { (key, value) ->
+            (key != "c") && continuationFilterValue(key, value, "a")
+        }
+        val entries = items.toMap()
+        val keptEntries = entries.filter { (key, value) ->
+            (continuationFilterValue(key, value, "b")) && value < 99L
+        }
+        val rejectedEntries = entries.filterNot { (key, value) ->
+            (continuationFilterValue(key, value, "b")) || value < 0L
+        }
+        val result = "$custom:$lazy:$rejected:$front:$tail:$keptEntries:$rejectedEntries:$continuationTrace"
+        return result
+    }
+
     fun kotlin_map_translation(translationId: Long): String {
         val translation = godot.scripting.GodotObject.wrap(translationId).asTranslation()
         val rows = translation.messages.map { (key, value) ->

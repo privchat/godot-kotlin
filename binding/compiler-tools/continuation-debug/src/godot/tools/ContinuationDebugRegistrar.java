@@ -765,7 +765,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 // replaces the accumulator with the callback result for each element.
                 case "kotlin.collections.fold" -> knownIterableFold(callee, parameters);
                 case "kotlin.collections.map", "kotlin.collections.mapIndexed",
-                     "kotlin.collections.filter", "kotlin.collections.filterIndexed" -> knownEagerCollectionResult(callee);
+                     "kotlin.collections.filter", "kotlin.collections.filterIndexed", "kotlin.collections.filterNot",
+                     "kotlin.collections.takeWhile", "kotlin.collections.dropWhile" -> knownEagerCollectionResult(callee);
                 // The pinned repeat loops over 0 until count and invokes action synchronously.
                 // A scope snapshot is entered per invocation and also restored on nonlocal exit.
                 case "kotlin.repeat" -> pair && parameters.get(0).getKind() == IrParameterKind.Regular &&
@@ -778,46 +779,60 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         private boolean knownEagerCollectionResult(IrSimpleFunction callee) {
             var parameters = callee.getParameters();
             var name = IrUtilsKt.getFqNameWhenAvailable(callee);
-            boolean filtering = new FqName("kotlin.collections.filter").equals(name) ||
-                new FqName("kotlin.collections.filterIndexed").equals(name);
-            boolean indexed = new FqName("kotlin.collections.mapIndexed").equals(name) ||
-                new FqName("kotlin.collections.filterIndexed").equals(name);
-            if ((!filtering && !indexed && !new FqName("kotlin.collections.map").equals(name)) ||
-                IrUtilsKt.getFileOrNull(callee) != null || parameters.size() != 2 ||
+            if (name == null || IrUtilsKt.getFileOrNull(callee) != null || parameters.size() != 2 ||
                 parameters.get(0).getKind() != IrParameterKind.ExtensionReceiver || !eligibleInlineBlock(parameters.get(1)))
                 return false;
+            boolean indexed = switch (name.asString()) {
+                case "kotlin.collections.mapIndexed", "kotlin.collections.filterIndexed" -> true;
+                default -> false;
+            };
+            boolean predicate = switch (name.asString()) {
+                case "kotlin.collections.filter", "kotlin.collections.filterIndexed", "kotlin.collections.filterNot",
+                     "kotlin.collections.takeWhile", "kotlin.collections.dropWhile" -> true;
+                default -> false;
+            };
+            boolean mapping = name.asString().equals("kotlin.collections.map") || name.asString().equals("kotlin.collections.mapIndexed");
+            if (!predicate && !mapping) return false;
             if (!(parameters.get(0).getType() instanceof IrSimpleType receiver) ||
                 !(parameters.get(1).getType() instanceof IrSimpleType block) ||
                 !(callee.getReturnType() instanceof IrSimpleType result) ||
                 !new FqName(indexed ? "kotlin.Function2" : "kotlin.Function1").equals(IrTypesKt.getClassFqName(block)) ||
-                !new FqName("kotlin.collections.List").equals(IrTypesKt.getClassFqName(result)) ||
-                block.getArguments().size() != (indexed ? 3 : 2) || result.getArguments().size() != 1)
-                return false;
+                block.getArguments().size() != (indexed ? 3 : 2)) return false;
             if (indexed && (!(block.getArguments().get(0) instanceof IrTypeProjection position) ||
                 !position.getType().equals(context.getIrBuiltIns().getIntType()))) return false;
             int elementIndex = indexed ? 1 : 0;
             if (!(block.getArguments().get(elementIndex) instanceof IrTypeProjection input) ||
-                !(block.getArguments().get(elementIndex + 1) instanceof IrTypeProjection output) ||
-                !(result.getArguments().get(0) instanceof IrTypeProjection resultElement)) return false;
+                !(block.getArguments().get(elementIndex + 1) instanceof IrTypeProjection output)) return false;
+            if (predicate && !output.getType().equals(context.getIrBuiltIns().getBooleanType())) return false;
 
-            // The pinned eager predicates evaluate each element once and retain the original object on true.
-            if (filtering) {
-                if (!output.getType().equals(context.getIrBuiltIns().getBooleanType()) ||
-                    !input.getType().equals(resultElement.getType())) return false;
-            } else if (!output.getType().equals(resultElement.getType())) return false;
-
-            // The audited Iterable overloads are synchronous; Map.map passes each original entry.
             var receiverClass = IrTypesKt.getClassFqName(receiver);
+            var resultClass = IrTypesKt.getClassFqName(result);
+            // These Iterable operations invoke the predicate in caller scope and never retain it.
+            // The prefix operations stop invoking it immediately after the first false result.
             if (new FqName("kotlin.collections.Iterable").equals(receiverClass)) {
                 return receiver.getArguments().size() == 1 &&
                     receiver.getArguments().get(0) instanceof IrTypeProjection element &&
-                    element.getType().equals(input.getType());
+                    element.getType().equals(input.getType()) &&
+                    new FqName("kotlin.collections.List").equals(resultClass) &&
+                    result.getArguments().size() == 1 &&
+                    result.getArguments().get(0) instanceof IrTypeProjection resultElement &&
+                    (predicate ? input : output).getType().equals(resultElement.getType());
             }
-            if (filtering || indexed || !new FqName("kotlin.collections.Map").equals(receiverClass) || receiver.getArguments().size() != 2 ||
-                !(input.getType() instanceof IrSimpleType entryType) || entryType.getArguments().size() != 2 ||
+
+            // Only the audited Map overloads synchronously pass each original entry.
+            boolean mapPredicate = name.asString().equals("kotlin.collections.filter") || name.asString().equals("kotlin.collections.filterNot");
+            if (indexed || (!mapping && !mapPredicate) || !new FqName("kotlin.collections.Map").equals(receiverClass) ||
+                receiver.getArguments().size() != 2 || !(input.getType() instanceof IrSimpleType entryType) ||
+                entryType.getArguments().size() != 2 ||
                 !new FqName("kotlin.collections.Map.Entry").equals(IrTypesKt.getClassFqName(entryType))) return false;
             var generics = callee.getTypeParameters();
-            if (generics.size() != 3 || !(resultElement.getType() instanceof IrSimpleType mappedType) ||
+            if (mapPredicate) {
+                if (generics.size() != 2 || !new FqName("kotlin.collections.Map").equals(resultClass) ||
+                    result.getArguments().size() != 2) return false;
+            } else if (generics.size() != 3 || !new FqName("kotlin.collections.List").equals(resultClass) ||
+                result.getArguments().size() != 1 || !(result.getArguments().get(0) instanceof IrTypeProjection resultElement) ||
+                !output.getType().equals(resultElement.getType()) ||
+                !(resultElement.getType() instanceof IrSimpleType mappedType) ||
                 mappedType.getClassifier() != generics.get(2).getSymbol()) return false;
             for (int index = 0; index < 2; index++) {
                 if (!(receiver.getArguments().get(index) instanceof IrTypeProjection argument) ||
@@ -825,6 +840,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     !(argument.getType() instanceof IrSimpleType argumentType) ||
                     argumentType.getClassifier() != generics.get(index).getSymbol() ||
                     !argument.getType().equals(entryArgument.getType())) return false;
+                if (mapPredicate && (!(result.getArguments().get(index) instanceof IrTypeProjection resultArgument) ||
+                    !argument.getType().equals(resultArgument.getType()))) return false;
             }
             return true;
         }
