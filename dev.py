@@ -10020,6 +10020,37 @@ def verify_ulong_rows():
     print("ULong rows: signed wire bits, unsigned Inspector editing, atomic refusal and storage passed")
 
 
+ULONG_KEY_ROWS_SHARED_RESULT = ("ULONG_KEY_ROWS_SHARED defaults=true exact=true detached=true lookup=true "
+                                "unsigned=true text=true binary=true")
+
+
+def verify_ulong_key_rows():
+    name = "ulong-key-rows"
+    output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
+                      "--script", str(ROOT / "parity/ulong-key-rows/probe.gd")], name, timeout=60)
+    expected = [ULONG_KEY_ROWS_SHARED_RESULT, "ULONG_KEY_ROWS_KOTLIN defaults=true snapshot=true refused=true cleared=true",
+                "ULONG_KEY_ROWS_RELEASE owner=true", "ULONG_KEY_ROWS_RESULT failures=0"]
+    trace = [line for line in output.splitlines() if line.startswith("ULONG_KEY_ROWS_")]
+    diagnostics = engine_diagnostic_lines(output)
+    if (trace != expected or len(diagnostics) != 12
+            or any("Cannot convert argument 1 from Dictionary to Dictionary" not in line for line in diagnostics)
+            or re.search(r"Leaked instance|leaked at exit", output)):
+        raise RuntimeError(f"Unsigned key row boundary failed; see logs/development/{name}.log")
+
+    env = editor_environment()
+    env["GODOT_KOTLIN_EDITOR_PROBE"] = "kulongkeyrows"
+    name = "editor-ulong-key-rows"
+    output = execute([str(ENGINE), "--headless", "--editor", "--path", str(PROJECT),
+                      "--max-fps", "60", "--quit-after", "2400"], name, env=env, timeout=95)
+    expected = ["EDITOR_ULONG_KEY_ROWS metadata=true edited=true refused=true undo_redo=true cleaned=true",
+                "EDITOR_ULONG_KEY_ROWS_RESULT failures=0"]
+    trace = [line for line in output.splitlines() if line.startswith("EDITOR_ULONG_KEY_ROWS")]
+    if (trace != expected or engine_diagnostic_lines(output)
+            or re.search(r"Leaked instance|leaked at exit", output)):
+        raise RuntimeError(f"Unsigned key row Inspector failed; see logs/development/{name}.log")
+    print("ULong-key rows: exact unsigned identity, atomic refusal, storage and Inspector editing passed")
+
+
 INT32_ROWS_SHARED_RESULT = "INT32_ROWS_SHARED exact=true detached=true binary=true text=true"
 
 
@@ -12437,6 +12468,7 @@ def main():
         verify_float32_rows()
         verify_int32_rows()
         verify_ulong_rows()
+        verify_ulong_key_rows()
         verify_outline_rows()
         verify_double_row_maps()
         for key_mode in ("int8", "uint8", "int16", "uint16", "int32", "uint32"):
