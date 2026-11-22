@@ -28,6 +28,7 @@ PREVIEW_PATCHES = (
     ROOT / "patches/godot-4.8-beta3/editor-resource-preview-small-callbacks.patch",
     ROOT / "patches/godot-4.8-beta3/editor-resource-preview-kotlin-metadata.patch",
     ROOT / "patches/godot-4.8-beta3/editor-resource-preview-kotlin-metadata-probe.patch",
+    ROOT / "patches/godot-4.8-beta3/editor-resource-preview-kotlin-default-small.patch",
 )
 PREVIEW_SOURCES = (
     "editor/inspector/editor_resource_preview.cpp",

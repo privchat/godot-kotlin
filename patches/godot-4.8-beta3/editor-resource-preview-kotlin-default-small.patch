@@ -1,0 +1,34 @@
+diff --git a/editor/inspector/editor_resource_preview.cpp b/editor/inspector/editor_resource_preview.cpp
+index afa3c1c9cbc13cacd8a7bbe217bda6afb633c0bf..e37bd2908d31b7f13b7a221d10d1c3e4529afba1 100644
+--- a/editor/inspector/editor_resource_preview.cpp
++++ b/editor/inspector/editor_resource_preview.cpp
+@@ -38,6 +38,7 @@
+ #include "core/object/callable_mp.h"
+ #include "core/object/class_db.h"
+ #include "core/object/message_queue.h"
++#include "core/object/script_instance.h"
+ #include "core/os/os.h"
+ #include "core/variant/variant_utility.h"
+ #include "editor/doc/editor_help.h"
+@@ -667,11 +668,16 @@ private:
+ 		if (p_request.kind == HANDLES) {
+ 			return { generator->handles(p_request.text), {}, {} };
+ 		}
+-		if (p_request.kind == CAN_GENERATE_SMALL) {
+-			return { generator->can_generate_small_preview(), {}, {} };
+-		}
+-		if (p_request.kind == GENERATE_SMALL_AUTOMATICALLY) {
+-			return { generator->generate_small_preview_automatically(), {}, {} };
++		if (p_request.kind == CAN_GENERATE_SMALL || p_request.kind == GENERATE_SMALL_AUTOMATICALLY) {
++			const bool can_generate = p_request.kind == CAN_GENERATE_SMALL;
++			const ScriptInstance *script = generator->get_script_instance();
++			// On the base class an unimplemented script callback uses the native false default.
++			// A native subclass can implement the virtual itself, so still call its override.
++			if (script && generator->get_class() == "EditorResourcePreviewGenerator" &&
++					!script->has_method(can_generate ? SNAME("_can_generate_small_preview") : SNAME("_generate_small_preview_automatically"))) {
++				return {};
++			}
++			return { can_generate ? generator->can_generate_small_preview() : generator->generate_small_preview_automatically(), {}, {} };
+ 		}
+ 
+ 		Dictionary metadata;
