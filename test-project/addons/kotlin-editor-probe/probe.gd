@@ -9011,6 +9011,14 @@ func _kotlin_type_annotation_lookup() -> void:
 				"val selected: ActiveProfile? = null", "ActiveProfile", "typealias SelectedProfile = RouteProfile"],
 			["nested_leaf", "import sdk.editor.models.Parent",
 				"val selected: Parent.Child? = null", "Child", "class Child"],
+			["qualified_outer", "import sdk.editor.models.Outer",
+				"val selected: Outer.Middle.Leaf? = null", "Outer", "class Outer {"],
+			["qualified_middle", "import sdk.editor.models.Outer",
+				"val selected: Outer.Middle.Leaf? = null", "Middle", "class Middle {"],
+			["package_qualified_middle", "",
+				"val selected: sdk.editor.models.Outer.Middle.Leaf? = null", "Middle", "class Middle {"],
+			["renamed_qualifier_leaf", "import sdk.editor.models.Outer as Renamed",
+				"val selected: Renamed.Middle.Leaf? = null", "Leaf", "class Leaf"],
 		]
 		for fixture in fixtures:
 			var body := "package test.project\n%s\n%s\n" % [fixture[1], fixture[2]]
@@ -9037,6 +9045,17 @@ func _kotlin_type_annotation_lookup() -> void:
 		var ambiguous := await _p5295_lookup_refused(editor, base, "RouteProfile", 3, editor.get_line(3).find("RouteProfile") + 1)
 		_check(ambiguous, "ambiguous imported type returned a navigation target")
 		print("KOTLIN_TYPE_ANNOTATION_LOCAL unsaved=", local, " ambiguous_refused=", ambiguous)
+		var denied := [
+			["package_segment", "", "val selected: sdk.editor.models.Outer.Middle.Leaf? = null", "models"],
+			["renamed_qualifier", "import sdk.editor.models.Outer as Renamed",
+				"val selected: Renamed.Middle.Leaf? = null", "Middle"],
+		]
+		for fixture in denied:
+			editor.text = "package test.project\n%s\n%s\n" % [fixture[1], fixture[2]]
+			var symbol: String = fixture[3]
+			var refused := await _p5295_lookup_refused(editor, base, symbol, 2, editor.get_line(2).find(symbol) + 1)
+			print("KOTLIN_TYPE_ANNOTATION_LOOKUP case=", fixture[0], " refused=", refused)
+			_check(refused, "unproven qualifier returned a navigation target for " + fixture[0])
 		editor.text = original
 		editor.tag_saved_version()
 		_check(scripts.close_file(path) == OK, "failed to close the type lookup tab")

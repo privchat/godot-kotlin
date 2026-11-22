@@ -690,6 +690,7 @@ def main():
     parser.add_argument("--mixed-errors-engine", type=Path, help="editor built with the mixed Errors and native highlighter patches")
     parser.add_argument("--compiler", action="store_true", help="also exercise real K2 analysis of an unsaved buffer")
     parser.add_argument("--analysis-api-dir", type=Path, help="run the Analysis API CodeEdit matrix with these pinned jars")
+    parser.add_argument("--only", help="run only one configured editor probe by its mode")
     args = parser.parse_args()
     if args.analysis_api_dir is not None and not args.analysis_api_dir.is_dir():
         parser.error(f"Analysis API jar directory does not exist: {args.analysis_api_dir}")
@@ -718,6 +719,10 @@ def main():
             ("kmixederrors", engine, "KOTLIN_MIXED_ERRORS_RESULT"),
             ("knativehighlight", engine, "KOTLIN_NATIVE_HIGHLIGHT_RESULT"),
         ])
+    if args.only:
+        if args.only not in {mode for mode, _, _ in probes}:
+            parser.error(f"{args.only} is not enabled by the selected options")
+        probes = [probe for probe in probes if probe[0] == args.only]
     for mode, source_engine, marker in probes:
         started = time.monotonic()
         log = ROOT / "logs/development" / f"{mode}.log"
@@ -742,6 +747,11 @@ class RouteProfile(val revision: Int)
 typealias SelectedProfile = RouteProfile
 class Parent {
     class Child
+}
+class Outer {
+    class Middle {
+        class Leaf
+    }
 }
 """)
                     (project / "scripts/Decoys.kt").write_text("""package sdk.editor.decoys
@@ -942,6 +952,12 @@ val String.p5244ExternalLength get() = length
                 sessions.append((context_app / "Contents/MacOS/Godot", context_project, context_env,
                                  "KOTLIN_COMPILER_CONTEXT_RESULT"))
 
+            timeout = 120
+            if analysis or mode == "kcompilercompletion":
+                timeout = 1080
+            elif mode == "ktypeannotationlookup":
+                timeout = 180
+
             def run_session(session):
                 executable, test_project, environment, terminal = session
                 session_started = time.monotonic()
@@ -949,7 +965,7 @@ val String.p5244ExternalLength get() = length
                     result = subprocess.run(
                         [executable, "--headless", "--editor", "--path", test_project, *watchdog],
                         capture_output=True, text=True,
-                        timeout=1080 if analysis or mode == "kcompilercompletion" else 120,
+                        timeout=timeout,
                         env=environment,
                     )
                     output = result.stdout + result.stderr

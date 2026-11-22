@@ -51,6 +51,7 @@ import org.jetbrains.kotlin.fir.analysis.checkers.context.CheckerContext;
 import org.jetbrains.kotlin.fir.analysis.checkers.expression.ExpressionCheckers;
 import org.jetbrains.kotlin.fir.analysis.checkers.type.FirTypeChecker;
 import org.jetbrains.kotlin.fir.analysis.checkers.type.TypeCheckers;
+import org.jetbrains.kotlin.fir.types.FirQualifierPart;
 import org.jetbrains.kotlin.fir.types.FirResolvedTypeRef;
 import org.jetbrains.kotlin.fir.types.FirUserTypeRef;
 import org.jetbrains.kotlin.fir.types.FirErrorTypeRef;
@@ -338,15 +339,20 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
         if (ref instanceof FirErrorTypeRef || ref.getConeType() instanceof ConeErrorType
                 || !(ref.getDelegatedTypeRef() instanceof FirUserTypeRef user) || user.getQualifier().isEmpty()) return;
         var parts = user.getQualifier();
-        var part = parts.get(parts.size() - 1);
-        var token = part.getSource();
-        if (!matchesLookup(context, token) || token.getKind() != KtRealSourceElementKind.INSTANCE
-                || token.getElementType() != KtNodeTypes.REFERENCE_EXPRESSION) return;
+        int selected = parts.size() - 1;
+        while (selected >= 0 && !matchesLookup(context, parts.get(selected).getSource())) selected--;
+        if (selected < 0) return;
+        var part = parts.get(selected);
+        if (!isRealTypeQualifier(part)) return;
         // Preserve the alias symbol the user wrote when FIR carries its expanded type.
         var original = AbbreviatedTypeAttributeKt.getAbbreviatedTypeOrSelf(ref.getConeType());
         if (!(original instanceof ConeClassLikeType type) || type instanceof ConeErrorType) return;
         var id = type.getLookupTag().getClassId();
         if (id.isLocal()) return;
+        if (selected < parts.size() - 1) {
+            id = qualifiedTypePrefix(parts, selected, id);
+            if (id == null) return;
+        }
         var session = context.getSession();
         var symbol = FirSymbolProviderKt.getSymbolProvider(session).getClassLikeSymbolByClassId(id);
         if (symbol == null || !symbol.getOrigin().getFromSource() || symbol.getSource() == null) return;
@@ -356,6 +362,35 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
         if (!BUFFER.matcher(filename).matches()) return;
         var line = file.getSourceFileLinesMapping().getLineByOffset(declarationNameOffset(symbol.getSource())) + 1;
         System.out.println("GODOT_K2_MEMBER 0 " + memberWireName(part.getName()) + " " + filename + " " + line);
+    }
+
+    private static boolean isRealTypeQualifier(FirQualifierPart part) {
+        var token = part.getSource();
+        return token != null && token.getKind() == KtRealSourceElementKind.INSTANCE
+                && token.getElementType() == KtNodeTypes.REFERENCE_EXPRESSION;
+    }
+
+    private static ClassId qualifiedTypePrefix(List<FirQualifierPart> parts, int selected, ClassId resolved) {
+        int firstClass = Math.max(0, parts.size() - resolved.getRelativeClassName().pathSegments().size());
+        if (selected < firstClass) return null;
+        if (firstClass > 0) {
+            var packages = resolved.getPackageFqName().pathSegments();
+            if (firstClass != packages.size()) return null;
+            for (int i = 0; i < firstClass; i++) {
+                if (!parts.get(i).getName().equals(packages.get(i))) return null;
+            }
+        }
+        // FIR resolved the entire type. Only the literal class suffix can be read back from its ID.
+        // Any renamed qualifier leaves the mapping unproven, even for its following class parts.
+        ClassId target = null;
+        ClassId owner = resolved;
+        for (int i = parts.size() - 1; i >= firstClass; i--) {
+            var part = parts.get(i);
+            if (owner == null || !isRealTypeQualifier(part) || !part.getName().equals(owner.getShortClassName())) return null;
+            if (i == selected) target = owner;
+            owner = owner.getOuterClassId();
+        }
+        return target;
     }
 
     private static boolean invalidInvocationReceiver(CheckerContext context, FirPropertyAccessExpression access) {
