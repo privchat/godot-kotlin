@@ -690,6 +690,9 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     new FqName("kotlin.collections.Iterable").equals(
                         IrTypesKt.getClassFqName(parameters.get(0).getType())) &&
                     callee.getReturnType().equals(context.getIrBuiltIns().getUnitType());
+                // The pinned Iterable fold evaluates its initial value once and synchronously
+                // replaces the accumulator with the callback result for each element.
+                case "kotlin.collections.fold" -> knownIterableFold(callee, parameters);
                 // The pinned repeat loops over 0 until count and invokes action synchronously.
                 // A scope snapshot is entered per invocation and also restored on nonlocal exit.
                 case "kotlin.repeat" -> pair && parameters.get(0).getKind() == IrParameterKind.Regular &&
@@ -697,6 +700,28 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     callee.getReturnType().equals(context.getIrBuiltIns().getUnitType());
                 default -> false;
             };
+        }
+
+        private boolean knownIterableFold(IrSimpleFunction callee, List<IrValueParameter> parameters) {
+            var sourceFile = IrUtilsKt.getFileOrNull(callee);
+            if (parameters.size() != 3 || (sourceFile != null && scriptFiles.contains(sourceFile)) ||
+                parameters.get(0).getKind() != IrParameterKind.ExtensionReceiver ||
+                parameters.get(1).getKind() != IrParameterKind.Regular ||
+                !parameters.get(1).getType().equals(callee.getReturnType()) ||
+                !eligibleInlineBlock(parameters.get(2))) return false;
+            if (!(parameters.get(0).getType() instanceof IrSimpleType receiver) ||
+                !(parameters.get(2).getType() instanceof IrSimpleType callback) ||
+                !new FqName("kotlin.collections.Iterable").equals(IrTypesKt.getClassFqName(receiver)) ||
+                !new FqName("kotlin.Function2").equals(IrTypesKt.getClassFqName(callback)) ||
+                receiver.getArguments().size() != 1 || callback.getArguments().size() != 3) return false;
+
+            var accumulated = callee.getReturnType();
+            return receiver.getArguments().get(0) instanceof IrTypeProjection element &&
+                callback.getArguments().get(0) instanceof IrTypeProjection input &&
+                callback.getArguments().get(1) instanceof IrTypeProjection item &&
+                callback.getArguments().get(2) instanceof IrTypeProjection output &&
+                accumulated.equals(input.getType()) && accumulated.equals(output.getType()) &&
+                element.getType().equals(item.getType());
         }
 
         // Each delegation step retains the call whose type arguments are in

@@ -616,6 +616,33 @@ def iterable_inline_locals(source):
     return fixture, expected
 
 
+def fold_inline_locals(source):
+    function = "kotlin_fold_inline_scope"
+    body = method_lines(source, function)
+    inner = next(i for i, line in body if "continuationFoldValue(accumulator + item +" in line)
+    step = next(i for i, line in body if "val returned = next" in line)
+    outer = next(i for i, line in body if "continuationFoldValue(count + scopeLabel.length)" in line)
+    fixture = {
+        "anchors": [inner, outer],
+        "step_after": [inner],
+        "calls": [[function, True], [function, False]],
+        "results": ["64:51:8:outer:I34", "16:10:1:outer:I"],
+    }
+    snapshots = [
+        (inner, "I3", 4, "fold", 10, 3, 7, None),
+        (step, "I3", 4, "fold", 10, 3, 7, 28),
+        (inner, "I34", 8, "fold", 28, 4, 7, None),
+        (step, "I34", 8, "fold", 28, 4, 7, 51),
+        (outer, "I34", 8, "outer", None, None, None, None),
+        (outer, "I", 1, "outer", None, None, None, None),
+    ]
+    expected = [([STORE, line, function], {
+        "continuationTrace": trace, "count": count, "scopeLabel": label,
+        "accumulator": acc, "item": item, "delta": delta, "next": next_value,
+    }) for line, trace, count, label, acc, item, delta, next_value in snapshots]
+    return fixture, expected
+
+
 CASES = {
     "authored-conditions": authored_conditions,
     "custom-range": custom_range,
@@ -628,6 +655,7 @@ CASES = {
     "repeat-inline-locals": repeat_inline_locals,
     "result-inline-branches": result_inline_branches,
     "iterable-inline-locals": iterable_inline_locals,
+    "fold-inline-locals": fold_inline_locals,
     "custom-infix": custom_infix,
     "assignment-setters": assignment_setters,
     "commented-destructuring": commented_destructuring,
