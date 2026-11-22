@@ -110,6 +110,11 @@
 - [x] **P0-05／07 glTF 自定义动画指针**。官方 Godot 和 C# 同输入实跑 GLB、取样、拒绝和注销。 [验收](logs/development/beta3-p0-qualified-map-gltf/README.md)
 - [x] **P0-06 非回环 IPv4 匿名 SOCKS**。实际编辑器 Fetch、同树 Pull、源站 TLS 与拒绝保护。 [验收](logs/development/beta3-p0-qualified-map-gltf/README.md)
 
+- [x] **P0-01／02 命名实参标签导航**。两个重载、构造器、原调用名和未保存缓冲区保全。 [验收](logs/development/beta3-p0-labels-indexed-gltf-linked/README.md)
+- [x] **P0-03 标准库 Iterable.mapIndexed 作者断点**。真实远程停点、索引和解构值。 [验收](logs/development/beta3-p0-labels-indexed-gltf-linked/README.md)
+- [x] **P0-04／05／07 glTF 自定义 CPU 图像导出**。官方 C# 与 Kotlin 同输入的内嵌、外部文件、回退和清理。 [验收](logs/development/beta3-p0-labels-indexed-gltf-linked/README.md)
+- [x] **P0-06 关联工作树 HTTPS Fetch 和同树 Pull**。锁内引用类型复核，符号引用替换及锁超时拒绝。 [验收](logs/development/beta3-p0-labels-indexed-gltf-linked/README.md)
+
 以下各节保留未完成或待复验的范围，能力总表见 [已具备能力](docs/COMPLETED_CAPABILITIES.md)。
 
 ## P0 执行队列

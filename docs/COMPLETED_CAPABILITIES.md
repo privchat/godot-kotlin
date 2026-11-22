@@ -31,6 +31,8 @@
 
 ## 近期交付批次
 
+命名实参形参导航、Iterable.mapIndexed 作者断点、glTF CPU 图像导出与关联工作树 HTTPS 接收均经官方 beta3 无头验收。[统一验收](../logs/development/beta3-p0-labels-indexed-gltf-linked/README.md)
+
 官方 beta3 验收限定嵌套类型和导入别名、标准库 Iterable.map／Map.map 作者断点、自定义 glTF 动画轨道与非回环匿名 IPv4 代理。[统一验收](../logs/development/beta3-p0-qualified-map-gltf/README.md)
 
 官方 beta3 验收全宽 ULong 键行字典、持久化、真实 Inspector 和 C# 对照。[统一验收](../logs/development/beta3-p0-unsigned-key-rows/README.md)

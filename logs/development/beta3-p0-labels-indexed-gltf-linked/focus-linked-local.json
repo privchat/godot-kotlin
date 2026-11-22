@@ -1,0 +1,209 @@
+{
+  "linked_push": {
+    "absolute": {
+      "exit": 0,
+      "pushed": true,
+      "only_authorized_ref_changed": true,
+      "local_and_receiver_metadata_preserved": true,
+      "witness": "VCS_TRANSPORT action=Push invoked=true"
+    },
+    "relative": {
+      "exit": 0,
+      "pushed": true,
+      "only_authorized_ref_changed": true,
+      "local_and_receiver_metadata_preserved": true,
+      "witness": "VCS_TRANSPORT action=Push invoked=true"
+    },
+    "no-write": {
+      "exit": 0,
+      "pushed": false,
+      "only_authorized_ref_changed": true,
+      "local_and_receiver_metadata_preserved": true,
+      "witness": "VCS_TRANSPORT action=Push invoked=true"
+    },
+    "no-remote-grant": {
+      "exit": 0,
+      "pushed": false,
+      "only_authorized_ref_changed": true,
+      "local_and_receiver_metadata_preserved": true,
+      "witness": "VCS_TRANSPORT action=Push invoked=true"
+    },
+    "wrong-remote-grant": {
+      "exit": 0,
+      "pushed": false,
+      "only_authorized_ref_changed": true,
+      "local_and_receiver_metadata_preserved": true,
+      "witness": "VCS_TRANSPORT action=Push invoked=true"
+    },
+    "detach": {
+      "exit": 0,
+      "pushed": false,
+      "only_authorized_ref_changed": true,
+      "local_and_receiver_metadata_preserved": true,
+      "witness": "VCS_TRANSPORT action=Push invoked=true"
+    },
+    "duplicate-branch": {
+      "exit": 0,
+      "pushed": false,
+      "only_authorized_ref_changed": true,
+      "local_and_receiver_metadata_preserved": true,
+      "witness": "VCS_TRANSPORT action=Push invoked=true"
+    },
+    "force-request": {
+      "exit": 0,
+      "pushed": false,
+      "only_authorized_ref_changed": true,
+      "local_and_receiver_metadata_preserved": true,
+      "witness": "VCS_TRANSPORT action=Force Push invoked=true"
+    },
+    "receiver-hook": {
+      "exit": 0,
+      "pushed": false,
+      "only_authorized_ref_changed": true,
+      "local_and_receiver_metadata_preserved": true,
+      "witness": "VCS_TRANSPORT action=Push invoked=true"
+    },
+    "receiver-symbolic": {
+      "exit": 0,
+      "pushed": false,
+      "only_authorized_ref_changed": true,
+      "local_and_receiver_metadata_preserved": true,
+      "witness": "VCS_TRANSPORT action=Push invoked=true"
+    },
+    "pushurl-override": {
+      "exit": 0,
+      "pushed": false,
+      "only_authorized_ref_changed": true,
+      "local_and_receiver_metadata_preserved": true,
+      "witness": "VCS_TRANSPORT action=Push invoked=true"
+    },
+    "non-fast-forward": {
+      "exit": 0,
+      "pushed": false,
+      "only_authorized_ref_changed": true,
+      "local_and_receiver_metadata_preserved": true,
+      "witness": "VCS_TRANSPORT action=Push invoked=true"
+    },
+    "alias-remote": {
+      "exit": 0,
+      "pushed": false,
+      "only_authorized_ref_changed": true,
+      "local_and_receiver_metadata_preserved": true,
+      "witness": "VCS_TRANSPORT action=Push invoked=true"
+    }
+  },
+  "linked_receive": {
+    "fetch-dirty": {
+      "exit": 0,
+      "witness": "VCS_TRANSPORT action=Fetch invoked=true",
+      "applied": true,
+      "only_expected_refs_changed": true,
+      "disk_index_and_fetch_head_preserved": true
+    },
+    "fetch-first": {
+      "exit": 0,
+      "witness": "VCS_TRANSPORT action=Fetch invoked=true",
+      "applied": true,
+      "only_expected_refs_changed": true,
+      "disk_index_and_fetch_head_preserved": true
+    },
+    "fetch-no-write": {
+      "exit": 0,
+      "witness": "VCS_TRANSPORT action=Fetch invoked=true",
+      "applied": false,
+      "only_expected_refs_changed": true,
+      "disk_index_and_fetch_head_preserved": true
+    },
+    "fetch-no-remote-grant": {
+      "exit": 0,
+      "witness": "VCS_TRANSPORT action=Fetch invoked=true",
+      "applied": false,
+      "only_expected_refs_changed": true,
+      "disk_index_and_fetch_head_preserved": true
+    },
+    "fetch-divergent-tracker": {
+      "exit": 0,
+      "witness": "VCS_TRANSPORT action=Fetch invoked=true",
+      "applied": false,
+      "only_expected_refs_changed": true,
+      "disk_index_and_fetch_head_preserved": true
+    },
+    "fetch-symbolic-tracker": {
+      "exit": 0,
+      "witness": "VCS_TRANSPORT action=Fetch invoked=true",
+      "applied": false,
+      "only_expected_refs_changed": true,
+      "disk_index_and_fetch_head_preserved": true
+    },
+    "fetch-symbolic-remote": {
+      "exit": 0,
+      "witness": "VCS_TRANSPORT action=Fetch invoked=true",
+      "applied": false,
+      "only_expected_refs_changed": true,
+      "disk_index_and_fetch_head_preserved": true
+    },
+    "fetch-duplicate": {
+      "exit": 0,
+      "witness": "VCS_TRANSPORT action=Fetch invoked=true",
+      "applied": false,
+      "only_expected_refs_changed": true,
+      "disk_index_and_fetch_head_preserved": true
+    },
+    "pull-same-tree": {
+      "exit": 0,
+      "witness": "VCS_TRANSPORT action=Pull invoked=true",
+      "applied": true,
+      "only_expected_refs_changed": true,
+      "disk_index_and_fetch_head_preserved": true
+    },
+    "pull-first": {
+      "exit": 0,
+      "witness": "VCS_TRANSPORT action=Pull invoked=true",
+      "applied": true,
+      "only_expected_refs_changed": true,
+      "disk_index_and_fetch_head_preserved": true
+    },
+    "pull-dirty": {
+      "exit": 0,
+      "witness": "VCS_TRANSPORT action=Pull invoked=true",
+      "applied": false,
+      "only_expected_refs_changed": true,
+      "disk_index_and_fetch_head_preserved": true
+    },
+    "pull-staged": {
+      "exit": 0,
+      "witness": "VCS_TRANSPORT action=Pull invoked=true",
+      "applied": false,
+      "only_expected_refs_changed": true,
+      "disk_index_and_fetch_head_preserved": true
+    },
+    "pull-hidden": {
+      "exit": 0,
+      "witness": "VCS_TRANSPORT action=Pull invoked=true",
+      "applied": false,
+      "only_expected_refs_changed": true,
+      "disk_index_and_fetch_head_preserved": true
+    },
+    "pull-different-tree": {
+      "exit": 0,
+      "witness": "VCS_TRANSPORT action=Pull invoked=true",
+      "applied": false,
+      "only_expected_refs_changed": true,
+      "disk_index_and_fetch_head_preserved": true
+    },
+    "pull-divergent": {
+      "exit": 0,
+      "witness": "VCS_TRANSPORT action=Pull invoked=true",
+      "applied": false,
+      "only_expected_refs_changed": true,
+      "disk_index_and_fetch_head_preserved": true
+    },
+    "pull-locked-tracker": {
+      "exit": 0,
+      "witness": "VCS_TRANSPORT action=Pull invoked=true",
+      "applied": false,
+      "only_expected_refs_changed": true,
+      "disk_index_and_fetch_head_preserved": true
+    }
+  }
+}

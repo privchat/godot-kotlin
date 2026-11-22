@@ -203,6 +203,8 @@ Kotlin 导航和悬停交付前复查项目与授权工作区的源码闭包。�
 
 源码导航可在已解析 Kotlin 类型、构造器和伴生对象访问中定位限定类名及明确的导入别名。同步标准库 `Iterable.map` 和 `Map.map` 有作者结果表达式断点。glTF 支持实际引擎调用的类型化 NodePath 部分路径和自定义动画映射。[统一验收](../logs/development/beta3-p0-qualified-map-gltf/README.md)
 
+命名实参形参导航、Iterable.mapIndexed 作者断点、glTF CPU 图像导出与关联工作树 HTTPS 接收均经官方 beta3 无头验收。[统一验收](../logs/development/beta3-p0-labels-indexed-gltf-linked/README.md)
+
 ## 验收与发布
 
 1. 从干净副本运行 `python3 ci.py --headless --tools <归档目录>`。核对工具安装、Native 构建、JVM 门禁、无头回归、Debug 导出、Release 导出和示例运行。
