@@ -9015,6 +9015,8 @@ func _kotlin_type_annotation_lookup() -> void:
 				"val selected: Outer.Middle.Leaf? = null", "Outer", "class Outer {"],
 			["qualified_middle", "import sdk.editor.models.Outer",
 				"val selected: Outer.Middle.Leaf? = null", "Middle", "class Middle {"],
+			["imported_nested_middle", "import sdk.editor.models.Outer.Middle",
+				"val selected: Middle.Leaf? = null", "Middle", "class Middle {"],
 			["package_qualified_middle", "",
 				"val selected: sdk.editor.models.Outer.Middle.Leaf? = null", "Middle", "class Middle {"],
 			["renamed_qualifier_leaf", "import sdk.editor.models.Outer as Renamed",

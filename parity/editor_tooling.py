@@ -956,7 +956,7 @@ val String.p5244ExternalLength get() = length
             if analysis or mode == "kcompilercompletion":
                 timeout = 1080
             elif mode == "ktypeannotationlookup":
-                timeout = 180
+                timeout = 210
 
             def run_session(session):
                 executable, test_project, environment, terminal = session
