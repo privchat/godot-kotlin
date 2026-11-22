@@ -147,6 +147,14 @@ internal object KotlinGitStatus {
             )
             registerNativeMethod(
                 it,
+                "restore_local_submodule",
+                arguments = listOf("path" to GDEXTENSION_VARIANT_TYPE_STRING),
+                returnType = GDEXTENSION_VARIANT_TYPE_BOOL,
+                call = staticCFunction(::gitRestoreLocalSubmoduleCall),
+                ptrcall = staticCFunction(::gitRestoreLocalSubmodulePtrCall),
+            )
+            registerNativeMethod(
+                it,
                 "pull_worktree_branch",
                 arguments = listOf("remote" to GDEXTENSION_VARIANT_TYPE_STRING),
                 returnType = GDEXTENSION_VARIANT_TYPE_BOOL,
@@ -1735,6 +1743,70 @@ private fun gitUpdateLocalSubmodulePtrCall(
     writeBoolSlot(result, updateLocalSubmodule(instance, stringFromSlot(args?.get(0))))
 }
 
+/** The retained revision must still be reachable from a direct local branch or tag. */
+private fun localRefRetainsSubmoduleHead(checkout: String, admin: String, current: String): Boolean {
+    val refs = runGit(checkout, "for-each-ref", "--contains=$current", "--count=16",
+        "--format=%(refname)%09%(symref)", "refs/heads", "refs/tags", gitDirectory = admin) ?: return false
+    return refs.lineSequence().any { record -> record.endsWith('\t') }
+}
+
+/** Restore a clean detached child to an already-local ancestor without losing its previous revision. */
+private fun restoreLocalSubmodule(instance: GDExtensionClassInstancePtr?, path: String?): Boolean {
+    val project = editorProject(instance) ?: return false
+    if (path == null || !isProjectPath(path)) return false
+    val completed = gitWrite(project, "restore local submodule") {
+        if (!hasDiscardGrant(it) || getenv("GODOT_KOTLIN_VCS_SWITCH_WORKTREE_ROOT")?.toKString() != it ||
+            !editorAllowsWorktreeRewrite() || !hasTrackedSubmoduleDeclarations(it)) return@gitWrite false
+        val indexed = indexedGitlink(it, path) ?: return@gitWrite false
+        val name = trackedSubmoduleName(it, path) ?: return@gitWrite false
+        val admin = verifiedSubmoduleWorktreeAdmin(it, path, name) ?: return@gitWrite false
+        val checkout = "$it/$path"
+        val unsafeAdminFiles = listOf("commondir", "worktrees", "objects/info/alternates", "objects/info/http-alternates",
+            "index.lock", "HEAD.lock", "config.lock")
+        fun childReady(): Boolean = listOf("HEAD", "index", "config", "objects").all { file -> isCanonical("$admin/$file") } &&
+            unsafeAdminFiles.all { file -> missingGitPath("$admin/$file") } && cleanSubmoduleWorktree(checkout, admin)
+        if (!childReady()) return@gitWrite false
+        val current = trustedSubmoduleHead(it, path, admin) ?: return@gitWrite false
+        if (current == indexed) return@gitWrite true
+        if (runGit(checkout, "cat-file", "-t", indexed, gitDirectory = admin)?.trim() != "commit" ||
+            runGit(checkout, "merge-base", "--is-ancestor", indexed, current, gitDirectory = admin) == null ||
+            !worktreeChangesAllowed(checkout, current, indexed, admin) || !verifiedCachedTree(admin, indexed))
+            return@gitWrite false
+        // Match the declaration, index and child again after the tree/object checks. Git
+        // switch then takes the index lock and refuses collisions with local files.
+        if (!hasTrackedSubmoduleDeclarations(it) || indexedGitlink(it, path) != indexed ||
+            trackedSubmoduleName(it, path) != name || verifiedSubmoduleWorktreeAdmin(it, path, name) != admin ||
+            trustedSubmoduleHead(it, path, admin) != current || !childReady() ||
+            !editorAllowsWorktreeRewrite() || !localRefRetainsSubmoduleHead(checkout, admin, current))
+            return@gitWrite false
+        runGit(checkout, "switch", "--detach", "--no-recurse-submodules", "--no-overwrite-ignore",
+            indexed, gitDirectory = admin) != null && trustedSubmoduleHead(it, path, admin) == indexed
+    }
+    if (completed) EditorInterface.getResourceFilesystem()?.scan()
+    return completed
+}
+
+private fun gitRestoreLocalSubmoduleCall(
+    methodUserdata: COpaquePointer?,
+    instance: GDExtensionClassInstancePtr?,
+    args: CPointer<GDExtensionConstVariantPtrVar>?,
+    count: GDExtensionInt,
+    result: GDExtensionVariantPtr?,
+    error: CPointer<GDExtensionCallError>?,
+) {
+    val path = worktreeMethodArgument(args, count, error) ?: return
+    variantWriteBool(result, restoreLocalSubmodule(instance, path))
+}
+
+private fun gitRestoreLocalSubmodulePtrCall(
+    methodUserdata: COpaquePointer?,
+    instance: GDExtensionClassInstancePtr?,
+    args: CPointer<GDExtensionConstTypePtrVar>?,
+    result: GDExtensionTypePtr?,
+) {
+    writeBoolSlot(result, restoreLocalSubmodule(instance, stringFromSlot(args?.get(0))))
+}
+
 private fun publicWorktreePull(instance: GDExtensionClassInstancePtr?, remote: String?): Boolean {
     val project = editorProject(instance) ?: return false
     val updated = remote != null && gitWrite(project, "worktree pull") {
@@ -1856,22 +1928,26 @@ private fun maySwitchWorktree(
  * The snapshot can become stale if a different process edits the child before the parent switch.
  */
 private fun prealignedSubmoduleCheckout(project: String, path: String, name: String, targetOid: String): Boolean {
+    val admin = verifiedSubmoduleWorktreeAdmin(project, path, name) ?: return false
+    return trustedSubmoduleHead(project, path, admin) == targetOid &&
+        cleanSubmoduleWorktree("$project/$path", admin, allowAttached = true)
+}
+
+private fun verifiedSubmoduleWorktreeAdmin(project: String, path: String, name: String): String? {
     val checkout = "$project/$path"
     val marker = "$checkout/.git"
     if (DirAccess.dirExistsAbsolute(marker)) {
-        return trustedEmbeddedSubmoduleHead(project, path, name) == targetOid &&
-            cleanSubmoduleWorktree(checkout, marker, allowAttached = true)
+        return marker.takeIf { trustedEmbeddedSubmoduleHead(project, path, name) != null }
     }
-    val managedAdmin = submoduleAdminPath(project, name) ?: return false
-    if (!isCanonical(marker) || trustedSubmoduleHead(project, path, managedAdmin) != targetOid) return false
+    val managedAdmin = submoduleAdminPath(project, name) ?: return null
+    if (!isCanonical(marker) || trustedSubmoduleHead(project, path, managedAdmin) == null) return null
     val gitdir = FileAccess.getFileAsString(marker).removeSuffix("\n")
     val relativeAdmin = "../".repeat(path.count { it == '/' } + 1) + ".git/modules/$name"
-    if (gitdir != "gitdir: $relativeAdmin" && gitdir != "gitdir: $managedAdmin") return false
+    if (gitdir != "gitdir: $relativeAdmin" && gitdir != "gitdir: $managedAdmin") return null
     val worktree = runGit(checkout, "config", "--get-all", "core.worktree", gitDirectory = managedAdmin)
         ?.removeSuffix("\n")
     val relativeCheckout = "../".repeat(name.count { it == '/' } + 3) + path
-    if (worktree != relativeCheckout && worktree != checkout) return false
-    return cleanSubmoduleWorktree(checkout, managedAdmin, allowAttached = true)
+    return managedAdmin.takeIf { worktree == relativeCheckout || worktree == checkout }
 }
 
 private fun checkoutStatusMatches(project: String, alignedGitlinks: Set<String>, gitDirectory: String = "$project/.git"): Boolean {

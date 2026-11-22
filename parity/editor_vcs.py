@@ -1524,8 +1524,12 @@ func _enter_tree() -> void:
 func _run() -> void:
     var plan: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://submodule-checkout.json"))
     var updating: bool = plan.get("update", false)
+    var restoring: bool = plan.get("restore", false)
     var method := &"update_local_submodule" if updating else &"checkout_unpopulated_submodule"
     var label := "VCS_SUBMODULE_UPDATE" if updating else "VCS_SUBMODULE_CHECKOUT"
+    if restoring:
+        method = &"restore_local_submodule"
+        label = "VCS_SUBMODULE_RESTORE"
     var vcs := ClassDB.instantiate(&"KotlinGitStatus") as Object
     if vcs == null or not vcs.has_method(method):
         if vcs != null:
@@ -1534,11 +1538,13 @@ func _run() -> void:
         return
     var refused := not bool(vcs.call(method, "modules")) \
         and not bool(vcs.call(method, "../outside"))
+    if restoring and plan.get("forward_refused", false):
+        refused = refused and not bool(vcs.call(&"update_local_submodule", plan.path))
     var checked_out := bool(vcs.call(method, plan.path))
     var repeated := bool(vcs.call(method, plan.path))
     vcs.free()
     print(label, " refused=", refused, " checkout=", checked_out, " repeated=", repeated)
-    get_tree().quit(int(not refused or checked_out != plan.expected or repeated != (updating and plan.expected)))
+    get_tree().quit(int(not refused or checked_out != plan.expected or repeated != ((updating or restoring) and plan.expected)))
 '''
 
 
@@ -1727,6 +1733,96 @@ def verify_submodule_update(engine, scratch, extension_dir):
                          "child_edits_preserved": True}
     return results
 
+
+
+def verify_submodule_restore(engine, scratch, extension_dir):
+    source = scratch / "submodule-restore-source"
+    source.mkdir()
+    git(source, "init", "-q", "-b", "child")
+    author = ("-c", "user.name=Parity Probe", "-c", "user.email=parity@example.invalid")
+    asset = "asset.txt"
+    revisions = {}
+    for label in ("ancestor", "detached", "tip"):
+        (source / asset).write_bytes(label.encode() + b"\x00\r\n")
+        git(source, "add", "--", asset)
+        git(source, *author, "commit", "-qm", label)
+        revisions[label] = git(source, "rev-parse", "HEAD").strip()
+
+    results = {}
+    for case in ("branch", "tag", "embedded", "no-retaining-ref", "dirty", "attached", "no-discard-grant",
+                 "no-switch-grant", "no-write-grant", "lock", "mismatched-worktree", "forward"):
+        project = scratch / f"submodule-restore-{case}"
+        prepare(project, extension_dir, False)
+        git(project, "init", "-q", "-b", "parity-main")
+        child_path = "modules/child 选"
+        child = project / child_path
+        declarations = project / ".gitmodules"
+        declarations.write_text(f'[submodule "selected"]\n\tpath = {child_path}\n\turl = {source.as_uri()}\n')
+        current, target = (revisions["detached"], revisions["ancestor"]) if case != "forward" else (
+            revisions["ancestor"], revisions["detached"])
+        git(project, "add", "--", declarations.name)
+        git(project, "update-index", "--add", "--cacheinfo", "160000", current, child_path)
+        git(project, *author, "commit", "-qm", "Record the present revision")
+        if case == "embedded":
+            child.parent.mkdir()
+            git(project, "clone", "--no-hardlinks", "-q", str(source), child_path)
+            git(child, "switch", "-q", "--detach", current)
+            admin = child / ".git"
+        else:
+            git(project, "-c", "protocol.file.allow=always", "submodule", "update", "--init", "--checkout", "--", child_path)
+            admin = project / ".git/modules/selected"
+        if case == "tag":
+            git(child, *author, "tag", "-a", "retain-detached", "-m", "retain the checkout", current)
+        if case in ("tag", "no-retaining-ref"):
+            git(child, "update-ref", "-d", "refs/heads/child")
+        if case == "dirty":
+            (child / asset).write_bytes(b"existing\x00user\xffedit\r\n")
+        if case == "attached":
+            git(child, "switch", "-qc", "other-local-branch")
+        if case == "lock":
+            (admin / "index.lock").write_bytes(b"other writer")
+        if case == "mismatched-worktree":
+            git(child, "config", "core.worktree", "../../../wrong-worktree")
+        git(project, "update-index", "--cacheinfo", "160000", target, child_path)
+        allowed = case in ("branch", "tag", "embedded")
+        (project / "submodule-checkout.json").write_text(json.dumps({
+            "path": child_path, "expected": allowed, "restore": True, "forward_refused": allowed,
+        }))
+        (project / "addons/probe/probe.gd").write_text(SUBMODULE_CHECKOUT_PROBE)
+        protected = (project / ".git/index", project / ".git/config", project / ".git/HEAD", declarations,
+                     admin / "config", admin / "FETCH_HEAD", admin / "index.lock")
+        snapshot = lambda paths: {item: item.read_bytes() if item.is_file() else None for item in paths}
+        preservation = snapshot(protected)
+        before = snapshot((child / asset, admin / "index", admin / "HEAD"))
+        child_git = lambda *args: git(project, f"--git-dir={admin}", f"--work-tree={child}", *args)
+        refs = child_git("for-each-ref", "--format=%(refname) %(objectname)")
+        retained = child_git("for-each-ref", f"--contains={current}", "--format=%(refname)", "refs/heads", "refs/tags")
+        assert bool(retained) == (case != "no-retaining-ref"), (case, refs)
+        objects = child_git("cat-file", "--batch-all-objects", "--batch-check=%(objectname)")
+        options = {
+            option: str(project.resolve()) for grant, option in (
+                ("no-switch-grant", "GODOT_KOTLIN_VCS_SWITCH_WORKTREE_ROOT"),
+                ("no-discard-grant", "GODOT_KOTLIN_VCS_DISCARD_ROOT"),
+            ) if case != grant
+        }
+        result = run(engine, project, "--editor", write=case != "no-write-grant", launch_options=options)
+        output = result["output"]
+        flag = str(allowed).lower()
+        witness = f"VCS_SUBMODULE_RESTORE refused=true checkout={flag} repeated={flag}"
+        assert witness in output and "ERROR:" not in output, (case, output)
+        assert "KotlinGitStatus factory: allocated=2 freed=2 live=0" in output, (case, output)
+        assert snapshot(protected) == preservation, case
+        assert child_git("for-each-ref", "--format=%(refname) %(objectname)") == refs, case
+        assert child_git("cat-file", "--batch-all-objects", "--batch-check=%(objectname)") == objects, case
+        assert child_git("rev-parse", "HEAD").strip() == (target if allowed else current), case
+        if allowed:
+            assert (child / asset).read_bytes() == b"ancestor\x00\r\n", case
+            assert child_git("branch", "--show-current").strip() == "", case
+        else:
+            assert snapshot(before) == before, case
+        results[case] = {"exit": result["exit"], "restored": allowed, "parent_unchanged": True,
+                         "child_refs_config_and_objects_unchanged": True, "witness": witness}
+    return results
 
 
 def verify_submodule_fetch_update(engine, scratch, extension_dir, *, cases=None):
@@ -2854,6 +2950,7 @@ def main() -> int:
     parser.add_argument("--godot-app", type=Path, default=ROOT / "tools/Godot.app")
     parser.add_argument("--extension-dir", type=Path, default=ROOT / "test-project/addons/godot-kotlin")
     parser.add_argument("--evidence", type=Path)
+    parser.add_argument("--submodule-restore-only", action="store_true")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix="godot-vcs-") as temp:
         scratch = Path(temp)
@@ -2862,6 +2959,11 @@ def main() -> int:
         shutil.copytree(args.godot_app, app, symlinks=True)
         (scratch / "_sc_").touch()
         engine = app / "Contents/MacOS/Godot"
+        if args.submodule_restore_only:
+            results = verify_submodule_restore(engine, scratch.resolve(), args.extension_dir)
+            if args.evidence:
+                args.evidence.write_text(json.dumps({"submodule_restore": results}, indent=2) + "\n")
+            return 0
         # The refusal fixture inherits a parent repo that the adapter must never use.
         git(scratch, "init", "-q", "-b", "parent-must-not-be-used")
         good = scratch / f'project with "quotes" $(touch {SHELL_MARKER})'
@@ -2975,6 +3077,7 @@ def main() -> int:
         submodule_init = verify_submodule_init(engine, scratch, args.extension_dir)
         submodule_checkout = verify_submodule_checkout(engine, scratch, args.extension_dir)
         submodule_update = verify_submodule_update(engine, scratch, args.extension_dir)
+        submodule_restore = verify_submodule_restore(engine, scratch, args.extension_dir)
         submodule_fetch_update = verify_submodule_fetch_update(engine, scratch, args.extension_dir)
         embedded_submodule_update = verify_embedded_submodule_update(engine, scratch, args.extension_dir)
         cached_submodule_checkout = verify_cached_submodule_checkout(engine, scratch, args.extension_dir)
@@ -3048,6 +3151,7 @@ def main() -> int:
         "submodule_init": submodule_init,
         "submodule_checkout": submodule_checkout,
         "submodule_update": submodule_update,
+        "submodule_restore": submodule_restore,
         "submodule_fetch_update": submodule_fetch_update,
         "embedded_submodule_update": embedded_submodule_update,
         "cached_submodule_checkout": cached_submodule_checkout,
