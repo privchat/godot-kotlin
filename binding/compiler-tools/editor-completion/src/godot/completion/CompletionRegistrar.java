@@ -79,6 +79,7 @@ import org.jetbrains.kotlin.fir.expressions.FirDelegatedConstructorCall;
 import org.jetbrains.kotlin.fir.expressions.FirNamedArgumentExpression;
 import org.jetbrains.kotlin.fir.expressions.FirSpreadArgumentExpression;
 import org.jetbrains.kotlin.fir.expressions.FirPropertyAccessExpression;
+import org.jetbrains.kotlin.fir.expressions.FirQualifiedAccessExpression;
 import org.jetbrains.kotlin.fir.expressions.FirVariableAssignment;
 import org.jetbrains.kotlin.fir.expressions.FirDesugaredAssignmentValueReferenceExpression;
 import org.jetbrains.kotlin.fir.expressions.FirWrappedArgumentExpression;
@@ -97,6 +98,7 @@ import org.jetbrains.kotlin.fir.symbols.impl.FirAnonymousFunctionSymbol;
 import org.jetbrains.kotlin.fir.symbols.impl.FirAnonymousInitializerSymbol;
 import org.jetbrains.kotlin.fir.symbols.impl.FirAnonymousObjectSymbol;
 import org.jetbrains.kotlin.fir.symbols.impl.FirCallableSymbol;
+import org.jetbrains.kotlin.fir.symbols.impl.FirClassLikeSymbol;
 import org.jetbrains.kotlin.fir.symbols.impl.FirConstructorSymbol;
 import org.jetbrains.kotlin.fir.symbols.impl.FirNamedFunctionSymbol;
 import org.jetbrains.kotlin.fir.symbols.impl.FirPropertyAccessorSymbol;
@@ -232,6 +234,7 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                                 // In `value()` the written selector names the receiver binding. FIR also
                                 // uses that token for its synthetic invoke reference.
                                 if (!(call instanceof FirImplicitInvokeCall)) {
+                                    reportExpressionQualifierLookup(context, call);
                                     reportLookup(context, call.getCalleeReference(), call.getSource(), BinarySourceLookup.Access.CALL);
                                 }
                                 return;
@@ -279,7 +282,11 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                         @Override public void check(CheckerContext context, DiagnosticReporter reporter,
                                                     FirPropertyAccessExpression access) {
                             var reference = access.getCalleeReference();
-                            if (exactLookup(context, reference) != null && !invalidInvocationReceiver(context, access)) {
+                            boolean exact = exactLookup(context, reference) != null;
+                            if ((!exact && !(access.getExplicitReceiver() instanceof FirResolvedQualifier))
+                                    || invalidInvocationReceiver(context, access)) return;
+                            reportExpressionQualifierLookup(context, access);
+                            if (exact) {
                                 reportLookup(context, reference, access.getSource(), BinarySourceLookup.Access.PROPERTY_READ);
                             }
                         }
@@ -355,15 +362,60 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
             id = qualifiedTypePrefix(context, parts, selected, id);
             if (id == null) return;
         }
-        var session = context.getSession();
-        var symbol = FirSymbolProviderKt.getSymbolProvider(session).getClassLikeSymbolByClassId(id);
-        if (symbol == null || !symbol.getOrigin().getFromSource() || symbol.getSource() == null) return;
-        var file = FirProviderKt.getFirProvider(session).getFirClassifierContainerFileIfAny(id);
+        var symbol = FirSymbolProviderKt.getSymbolProvider(context.getSession()).getClassLikeSymbolByClassId(id);
+        reportSourceClassifier(context, symbol, part.getName());
+    }
+
+    private static void reportSourceClassifier(CheckerContext context, FirClassLikeSymbol<?> symbol, Name visibleName) {
+        if (symbol == null || symbol.getClassId().isLocal() || !symbol.getOrigin().getFromSource()
+                || symbol.getSource() == null) return;
+        var file = FirProviderKt.getFirProvider(context.getSession()).getFirClassifierContainerFileIfAny(symbol.getClassId());
         if (file == null || file.getSourceFile() == null || file.getSourceFileLinesMapping() == null) return;
         var filename = file.getSourceFile().getName();
         if (!BUFFER.matcher(filename).matches()) return;
         var line = file.getSourceFileLinesMapping().getLineByOffset(declarationNameOffset(symbol.getSource())) + 1;
-        System.out.println("GODOT_K2_MEMBER 0 " + memberWireName(part.getName()) + " " + filename + " " + line);
+        System.out.println("GODOT_K2_MEMBER 0 " + memberWireName(visibleName) + " " + filename + " " + line);
+    }
+
+    private static void reportExpressionQualifierLookup(CheckerContext context, FirQualifiedAccessExpression access) {
+        if (!(access.getExplicitReceiver() instanceof FirResolvedQualifier receiver) || !isLookupBuffer(context)
+                || !(access.getCalleeReference() instanceof FirResolvedNamedReference reference)
+                || reference instanceof FirResolvedErrorReference || access.getConeTypeOrNull() == null
+                || access.getConeTypeOrNull() instanceof ConeErrorType || !access.getNonFatalDiagnostics().isEmpty()) return;
+        // FIR carries a resolved source owner for each explicit receiver prefix. In a companion
+        // access the selected token still names that owner, not its implicit companion receiver.
+        for (int depth = 0; receiver != null && depth < 32; receiver = receiver.getExplicitParent(), depth++) {
+            if (receiver instanceof FirErrorResolvedQualifier) return;
+            var name = expressionQualifierToken(context, receiver.getSource());
+            if (name != null) {
+                reportSourceClassifier(context, receiver.getQualifierSymbol(), name);
+                return;
+            }
+        }
+    }
+
+    private static Name expressionQualifierToken(CheckerContext context, KtSourceElement source) {
+        if (source == null || source.getKind() != KtRealSourceElementKind.INSTANCE) return null;
+        var node = source.getLighterASTNode();
+        var tree = source.getTreeStructure();
+        if (source.getElementType() == KtNodeTypes.REFERENCE_EXPRESSION) {
+            return matchesLookup(context, source) ? plainName(tree.toString(node).toString()) : null;
+        }
+        if (source.getElementType() != KtNodeTypes.DOT_QUALIFIED_EXPRESSION) return null;
+        // The receiver source spans the whole prefix. Match only its own selector syntax node,
+        // never the preceding qualifier or package text within that span.
+        int offset = source.getStartOffset() - tree.getStartOffset(node);
+        return withSyntaxChildren(tree, node, children -> {
+            if (children.isEmpty()) return null;
+            var selector = children.get(children.size() - 1);
+            if (selector.getTokenType() != KtNodeTypes.REFERENCE_EXPRESSION || !matchesLookup(context,
+                    offset + tree.getStartOffset(selector), offset + tree.getEndOffset(selector))) return null;
+            return plainName(tree.toString(selector).toString());
+        });
+    }
+
+    private static Name plainName(String spelling) {
+        return IDENTIFIER.matcher(spelling).matches() ? Name.identifier(spelling) : null;
     }
 
     private static boolean isRealTypeQualifier(FirQualifierPart part) {
@@ -465,9 +517,16 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
     }
 
     private static boolean matchesLookup(CheckerContext context, KtSourceElement source) {
+        return source != null && matchesLookup(context, source.getStartOffset(), source.getEndOffset());
+    }
+
+    private static boolean matchesLookup(CheckerContext context, int start, int end) {
+        return isLookupBuffer(context) && LOOKUP.equals(start + ":" + end);
+    }
+
+    private static boolean isLookupBuffer(CheckerContext context) {
         var file = context.getContainingFileSymbol().getFir().getSourceFile();
-        return file != null && file.getName().equals("buffer.kt") && source != null
-                && LOOKUP.equals(source.getStartOffset() + ":" + source.getEndOffset());
+        return file != null && file.getName().equals("buffer.kt");
     }
 
     private static FirCallableSymbol<?> exactLookup(CheckerContext context, FirNamedReference reference) {

@@ -751,6 +751,10 @@ class Parent {
 class Outer {
     class Middle {
         class Leaf
+        companion object {
+            val mark = 7
+            fun create() = Leaf()
+        }
     }
 }
 """)

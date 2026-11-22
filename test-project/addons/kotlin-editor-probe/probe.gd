@@ -9027,6 +9027,16 @@ func _kotlin_type_annotation_lookup() -> void:
 				"val selected: Renamed.Leaf? = null", "Renamed", "class Middle {"],
 			["renamed_qualifier_leaf", "import sdk.editor.models.Outer as Renamed",
 				"val selected: Renamed.Middle.Leaf? = null", "Leaf", "class Leaf"],
+			["constructor_outer", "import sdk.editor.models.Outer",
+				"val selected = Outer.Middle.Leaf()", "Outer", "class Outer {"],
+			["constructor_middle", "import sdk.editor.models.Outer",
+				"val selected = Outer.Middle.Leaf()", "Middle", "class Middle {"],
+			["constructor_alias_outer", "import sdk.editor.models.Outer as Renamed",
+				"val selected = Renamed.Middle.Leaf()", "Renamed", "class Outer {"],
+			["companion_call_middle", "import sdk.editor.models.Outer",
+				"val selected = Outer.Middle.create()", "Middle", "class Middle {"],
+			["companion_property_middle", "import sdk.editor.models.Outer",
+				"val selected = Outer.Middle.mark", "Middle", "class Middle {"],
 		]
 		for fixture in fixtures:
 			var body := "package test.project\n%s\n%s\n" % [fixture[1], fixture[2]]
@@ -9055,6 +9065,7 @@ func _kotlin_type_annotation_lookup() -> void:
 		print("KOTLIN_TYPE_ANNOTATION_LOCAL unsaved=", local, " ambiguous_refused=", ambiguous)
 		var denied := [
 			["package_segment", "", "val selected: sdk.editor.models.Outer.Middle.Leaf? = null", "models"],
+			["expression_package_segment", "", "val selected = sdk.editor.models.Outer.Middle.Leaf()", "models"],
 			["unresolved_qualifier", "import sdk.editor.decoys.Outer as Renamed",
 				"val selected: Renamed.Middle.Leaf? = null", "Middle"],
 		]
