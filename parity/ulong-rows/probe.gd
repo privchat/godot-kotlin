@@ -47,7 +47,8 @@ func _probe() -> void:
 
 func _check_kotlin(resource: Resource, expected_map: Dictionary) -> bool:
 	var expected_rows := [RAW, []]
-	var source := expected_rows.duplicate(true)
+	var source: Array[Array] = []
+	source.assign(expected_rows.duplicate(true))
 	var rows: Variant = resource.call(&"echo_rows", source)
 	var exact: bool = rows == expected_rows and rows.get_typed_builtin() == TYPE_ARRAY \
 		and rows.all(func(row): return row.get_typed_builtin() == TYPE_INT)
@@ -65,22 +66,24 @@ func _check_kotlin(resource: Resource, expected_map: Dictionary) -> bool:
 	var malformed := [null, "7", 7.0, true, [7]]
 	var refused := true
 	for cell in malformed:
-		var invalid_rows := [[0], [cell]]
+		var invalid_rows: Array[Array] = [[0], [cell]]
 		var invalid_map := {"valid": [0], "invalid": [cell]}
-		refused = resource.call(&"echo_rows", invalid_rows) == null and refused
-		refused = resource.call(&"echo_named_rows", invalid_map) == null and refused
+		refused = resource.callv(&"echo_rows", [invalid_rows]) == null and refused
+		refused = resource.callv(&"echo_named_rows", [invalid_map]) == null and refused
 		resource.set(&"rows", invalid_rows)
 		resource.set(&"namedRows", invalid_map)
 		refused = resource.get(&"rows") == expected_rows and resource.get(&"namedRows") == expected_map and refused
 	for invalid_map in [{0: [0]}, {"other": null}, {"other": long_row}]:
-		refused = resource.call(&"echo_named_rows", invalid_map) == null and refused
+		refused = resource.callv(&"echo_named_rows", [invalid_map]) == null and refused
 		resource.set(&"namedRows", invalid_map)
 		refused = resource.get(&"namedRows") == expected_map and refused
-	refused = resource.call(&"echo_rows", [long_row]) == null and refused
-	resource.set(&"rows", [long_row])
+	var oversized: Array[Array] = [long_row]
+	refused = resource.callv(&"echo_rows", [oversized]) == null and refused
+	resource.set(&"rows", oversized)
 	refused = resource.get(&"rows") == expected_rows and refused
 	var refused_return: bool = resource.call(&"oversized_return") == null
-	resource.set(&"rows", [])
+	var empty_rows: Array[Array] = []
+	resource.set(&"rows", empty_rows)
 	resource.set(&"namedRows", {})
 	var cleared: bool = resource.get(&"rows").is_empty() and resource.get(&"namedRows").is_empty() \
 		and resource.get(&"rows").get_typed_builtin() == TYPE_ARRAY
