@@ -12569,6 +12569,9 @@ def main():
                        "--case", "standard-inline", "--log", str(LOGS / "debugger-standard-inline-engine.log")],
                       "debugger-standard-inline", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
+                       "--case", "repeat-inline-locals", "--log", str(LOGS / "debugger-repeat-inline-locals-engine.log")],
+                      "debugger-repeat-inline-locals", timeout=150).strip())
+        print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "custom-infix", "--log", str(LOGS / "debugger-custom-infix-engine.log")],
                       "debugger-custom-infix", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),

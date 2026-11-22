@@ -248,8 +248,7 @@ def standard_inline_callbacks(source):
         "calls": [[function]],
         "results": ["11:null:48:failure-45:27:6:rasbcxdtt"],
     }
-    expected = [([STORE, line, function], {"delta": delta})
-                for line, delta in zip([*anchors, anchors[-1]], (7, 7, 7, 7, 2, 2))]
+    expected = [([STORE, line, function], {"delta": 7}) for line in [*anchors, anchors[-1]]]
     return fixture, expected
 
 
@@ -552,6 +551,30 @@ def indexed_update_locals(source):
     return fixture, expected
 
 
+def repeat_inline_locals(source):
+    function = "kotlin_repeat_inline_scope"
+    body = method_lines(source, function)
+    inner = next(i for i, line in body if "continuationRepeatValue(count + delta + scopeLabel.length)" in line)
+    outer = next(i for i, line in body if "continuationRepeatValue(count + scopeLabel.length)" in line)
+    fixture = {
+        "anchors": [inner, outer],
+        "calls": [[function, 0], [function, 2], [function, -1]],
+        "integer_arguments": True,
+        "results": ["7:1:outer:", "19:7:outer:01", "7:1:outer:"],
+    }
+    snapshots = [
+        (outer, "", 1, "outer", None, None),
+        (inner, "0", 4, "turn", 0, 7),
+        (inner, "01", 7, "turn", 1, 7),
+        (outer, "01", 7, "outer", None, None),
+        (outer, "", 1, "outer", None, None),
+    ]
+    expected = [([STORE, line, function],
+                 {"continuationTrace": trace, "count": count, "scopeLabel": label, "turn": turn, "delta": delta})
+                for line, trace, count, label, turn, delta in snapshots]
+    return fixture, expected
+
+
 CASES = {
     "authored-conditions": authored_conditions,
     "custom-range": custom_range,
@@ -561,6 +584,7 @@ CASES = {
     "cross-width-divisors": cross_width_divisors,
     "earlier-inline": earlier_inline_callbacks,
     "standard-inline": standard_inline_callbacks,
+    "repeat-inline-locals": repeat_inline_locals,
     "custom-infix": custom_infix,
     "assignment-setters": assignment_setters,
     "commented-destructuring": commented_destructuring,

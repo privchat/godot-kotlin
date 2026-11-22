@@ -3811,6 +3811,29 @@ class BreakStore : GodotScript() {
             continuationIndexedLiveInput(count)
         return "${board.result()}:$count:$continuationTrace"
     }
+
+    private fun continuationRepeatValue(value: Long): Long = value
+
+    fun kotlin_repeat_inline_scope(limit: Long): String {
+        continuationTrace = ""
+        var count = 1L
+        val scopeLabel = "outer"
+        val result = listOf(
+            run {
+                repeat(limit.toInt()) { turn ->
+                    val scopeLabel = "turn"
+                    var delta = 2L
+                    listOf(
+                        run { continuationTrace += "$turn"; count += 3L; delta += 5L; count },
+                        continuationRepeatValue(count + delta + scopeLabel.length),
+                    ).sum()
+                }
+                count
+            },
+            continuationRepeatValue(count + scopeLabel.length),
+        ).sum()
+        return "$result:$count:$scopeLabel:$continuationTrace"
+    }
 }
 
 private class ContinuationMembership(private val limit: Int, private val effect: () -> Unit) {

@@ -644,7 +644,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var callee = call.getSymbol().getOwner();
             var parameters = callee.getParameters();
             if (!callee.isInline() || callee.isSuspend() || args.size() != parameters.size()) return null;
-            boolean standardScope = knownScopeFunction(callee);
+            boolean standardCallback = knownImmediateStdlibCallback(callee);
             for (int index = 0; index < args.size(); index++) {
                 if (!(args.get(index) instanceof IrFunctionExpression lambda) ||
                     IrUtilsKt.isSuspend(lambda.getFunction().getSymbol())) continue;
@@ -655,9 +655,9 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 var tail = lines.get(start.line()).substring(entry.getColumnNumber(start.offset()));
                 if (!tail.startsWith("{") || tail.substring(1).stripLeading()
                         .startsWith("if (godot.binding.ScriptBreaks.on)")) continue;
-                // The standard scope functions use their final callback. A script
+                // The audited stdlib routines take the final callback. A script
                 // helper can invoke a callback at any resolved regular position.
-                if (standardScope ? index == args.size() - 1
+                if (standardCallback ? index == args.size() - 1
                     : invokesScriptBlockOnce(new InlineCall(call, null), block, new HashSet<>())) {
                     return lambda.getFunction();
                 }
@@ -669,7 +669,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             return parameter.getKind() == IrParameterKind.Regular && !parameter.isNoinline() && !parameter.isCrossinline();
         }
 
-        private static boolean knownScopeFunction(IrSimpleFunction callee) {
+        private boolean knownImmediateStdlibCallback(IrSimpleFunction callee) {
             var name = IrUtilsKt.getFqNameWhenAvailable(callee);
             if (name == null) return false;
             var parameters = callee.getParameters();
@@ -680,6 +680,11 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 case "kotlin.run", "kotlin.runCatching" -> parameters.size() == 1 || extension;
                 case "kotlin.let", "kotlin.also", "kotlin.apply", "kotlin.takeIf", "kotlin.takeUnless" -> extension;
                 case "kotlin.with" -> pair && parameters.get(0).getKind() == IrParameterKind.Regular;
+                // The pinned repeat loops over 0 until count and invokes action synchronously.
+                // A scope snapshot is entered per invocation and also restored on nonlocal exit.
+                case "kotlin.repeat" -> pair && parameters.get(0).getKind() == IrParameterKind.Regular &&
+                    parameters.get(0).getType().equals(context.getIrBuiltIns().getIntType()) &&
+                    callee.getReturnType().equals(context.getIrBuiltIns().getUnitType());
                 default -> false;
             };
         }
