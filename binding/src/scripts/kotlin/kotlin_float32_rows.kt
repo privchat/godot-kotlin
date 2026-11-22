@@ -11,13 +11,13 @@ class KotlinFloat32Rows : Resource() {
     @Export(valueRowsInspector = true) var strings: Map<String, List<Float>> = mapOf("original" to listOf(0.125f))
     @Export(valueRowsInspector = true) var integers: Map<Long, List<Float>> = mapOf(9L to listOf(0.125f))
     @Export(valueRowsInspector = true) var errors: Map<GodotError, List<Float>> =
-        mapOf(GodotError.UNAVAILABLE to listOf(0.125f))
+        mapOf(GodotError.ERR_UNAVAILABLE to listOf(0.125f))
 
     @Export(valueRowsInspector = true) var nullableRows: List<List<Float?>> = listOf(listOf(null, 0.125f))
     @Export(valueRowsInspector = true) var nullableStrings: Map<String, List<Float?>> = mapOf("original" to listOf(null, 0.125f))
     @Export(valueRowsInspector = true) var nullableIntegers: Map<Long, List<Float?>> = mapOf(9L to listOf(null, 0.125f))
     @Export(valueRowsInspector = true) var nullableErrors: Map<GodotError, List<Float?>> =
-        mapOf(GodotError.UNAVAILABLE to listOf(null, 0.125f))
+        mapOf(GodotError.ERR_UNAVAILABLE to listOf(null, 0.125f))
 
     fun echo_rows(values: List<List<Float>>): List<List<Float>> = values
     fun echo_strings(values: Map<String, List<Float>>): Map<String, List<Float>> = values
