@@ -11843,16 +11843,22 @@ func _p5295_overload_jump(editor: CodeEdit, case: String) -> void:
 		for index in count:
 			var extra_path: String = "res://scripts/" + extra_paths[index]
 			get_editor_interface().edit_script(load(extra_path), 1, 0, false)
-			await _frames(2)
-			var extra_tab := scripts.get_current_editor()
-			var extra_code := extra_tab.get_base_editor() as CodeEdit if extra_tab != null else null
-			_check(extra_code != null, case + ": extra Kotlin overlay unavailable")
-			if extra_code == null:
+			var selected := await _until_ms(func():
+				var current := scripts.get_current_script()
+				var tab := scripts.get_current_editor()
+				return current != null and current.resource_path == extra_path and tab != null and tab.get_base_editor() is CodeEdit
+			, 2500)
+			_check(selected, case + ": extra Kotlin overlay unavailable at " + extra_path)
+			if not selected:
 				return
+			var extra_code := scripts.get_current_editor().get_base_editor() as CodeEdit
 			extra_overlays.append({"path": extra_path, "editor": extra_code, "original": extra_code.text})
 			extra_code.tag_saved_version()
 			extra_code.text += "\n// unsaved overlay boundary\n"
-		await _frames(3)
+			var marked := await _until_ms(func(): return scripts.get_unsaved_files().has(extra_path), 2500)
+			_check(marked, case + ": editor did not mark the expected tab dirty at " + extra_path)
+			if not marked:
+				return
 	var text_tab := case == "overlay-unpaired" or case == "overlay-text-before-dirty"
 	if dirty:
 		get_editor_interface().edit_script(load(overlay_path), 1, 0, false)
