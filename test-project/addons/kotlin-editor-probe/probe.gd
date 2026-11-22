@@ -82,6 +82,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_indexed_completion_scope")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "ktypeannotationlookup":
 		call_deferred("_kotlin_type_annotation_lookup")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kannotationnamelookup":
+		call_deferred("_kotlin_annotation_name_lookup")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kparameterlookup":
 		call_deferred("_kotlin_parameter_lookup")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kcompilercompletion":
@@ -9084,6 +9086,79 @@ func _kotlin_type_annotation_lookup() -> void:
 		await _frames(3)
 	print("KOTLIN_TYPE_ANNOTATION_LOOKUP_RESULT failures=", failures)
 	get_tree().quit(failures)
+
+func _kotlin_annotation_name_lookup() -> void:
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var scripts := EditorInterface.get_script_editor()
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "annotation lookup requires headless Kotlin CodeEdit")
+	if editor != null:
+		var original := editor.text
+		var base := EditorInterface.get_base_control()
+		var cases := [
+			["implicit_constructor", "import audit.tags.AuditTag\n@AuditTag fun inspect() = 0", "AuditTag", true],
+			["alias", "import audit.tags.AuditTag as Review\n@Review(7) fun inspect() = 0", "Review", true],
+			["qualified", "@audit.tags.AuditTag(7) fun inspect() = 0", "AuditTag", true],
+			["use_site", "import audit.tags.AuditTag\n@get:AuditTag(7) val inspect: Int get() = 0", "AuditTag", true],
+			["inaccessible", "import audit.tags.*\n@HiddenTag fun inspect() = 0", "HiddenTag", false],
+			["ambiguous", "import audit.tags.*\nimport audit.decoy.*\n@AuditTag fun inspect() = 0", "AuditTag", false],
+			["label", "fun inspect() = run done@ { return@done 7 }", "done", false],
+		]
+		for fixture in cases:
+			var body: String = fixture[1]
+			var symbol: String = fixture[2]
+			var source := "package test.project\n" + body + "\n"
+			var row := body.count("\n") + 1
+			editor.text = source
+			var column := editor.get_line(row).rfind(symbol) + 1
+			if not fixture[3]:
+				var refused := await _p5295_lookup_refused(editor, base, symbol, row, column)
+				print("KOTLIN_ANNOTATION_NAME_LOOKUP case=", fixture[0], " refused=", refused)
+				_check(refused, "unproven annotation or label returned a navigation target")
+				continue
+			editor.set_caret_line(0, false)
+			editor.symbol_lookup.emit(symbol, row, column)
+			var exact := await _until_ms(func():
+				var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
+				if dialog == null or not dialog.visible or not dialog.title.ends_with("/EditorAnnotations.kt"):
+					return false
+				var preview := dialog.get_node_or_null("KotlinSourceCode") as CodeEdit
+				return preview != null and not preview.editable and preview.get_caret_line() == 2 \
+					and preview.get_line(2) == "annotation class AuditTag(val level: Int = 0)"
+			, 18000)
+			var popup := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
+			if popup != null:
+				popup.hide()
+			var unchanged := editor.text == source and editor.get_caret_line() == 0
+			print("KOTLIN_ANNOTATION_NAME_LOOKUP case=", fixture[0], " exact=", exact, " unchanged=", unchanged)
+			_check(exact and unchanged, "annotation name did not open the exact source without editing the buffer")
+		var completion_refused := true
+		for prefix: String in ["@", "@Aud"]:
+			editor.cancel_code_completion()
+			var source := "package test.project\nimport audit.tags.AuditTag\n" + prefix
+			editor.text = source
+			editor.set_caret_line(2, false)
+			editor.set_caret_column(prefix.length())
+			editor.request_code_completion(true)
+			var offered := await _until_ms(func(): return not editor.get_code_completion_options().is_empty(), 1500)
+			completion_refused = not offered and editor.text == source and completion_refused
+		print("KOTLIN_ANNOTATION_NAME_COMPLETION refused=", completion_refused)
+		_check(completion_refused, "source navigation widened annotation completion")
+		editor.cancel_code_completion()
+		editor.text = original
+		editor.tag_saved_version()
+		_check(scripts.close_file(path) == OK, "failed to close the annotation lookup tab")
+		_check(FileAccess.get_file_as_string(path) == disk, "annotation lookup touched the source file")
+		await _frames(3)
+	print("KOTLIN_ANNOTATION_NAME_LOOKUP_RESULT failures=", failures)
+	get_tree().quit(failures)
+
 
 func _kotlin_parameter_lookup() -> void:
 	await _frames(15)

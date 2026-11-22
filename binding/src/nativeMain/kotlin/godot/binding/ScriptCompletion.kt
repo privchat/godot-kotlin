@@ -69,7 +69,9 @@ internal fun completionTarget(code: String, symbol: String? = null, qualifiedLoo
     if (masked[caret] != '\uFFFF') return null
     val before = masked.substring(0, start).trimEnd()
     val callableReference = before.endsWith("::")
-    if (before.endsWith('@')) return null
+    val annotation = before.endsWith('@')
+    // Keep annotation completion and label references on their existing no-result path.
+    if (annotation && (symbol == null || before.getOrNull(before.length - 2)?.isIdentifierPart() == true)) return null
     val canCompile = code.length <= 256_000 && COMPILER_COMPLETION_MARKER !in code &&
         CALLABLE_REFERENCE_COMPLETION_MARKER !in code && BARE_EXPRESSION_COMPLETION_MARKER !in code
     if (callableReference && symbol == null) {
@@ -82,13 +84,13 @@ internal fun completionTarget(code: String, symbol: String? = null, qualifiedLoo
     // Explicit symbol navigation also resolves bare imported properties. FIR still decides whether
     // this token is a visible callable read; lexical receiver syntax cannot establish that.
     val lookup = if (canCompile && symbol != null &&
-        (qualifiedLookup || callableReference || next.startsWith('(') ||
+        (qualifiedLookup || annotation || callableReference || next.startsWith('(') ||
             next.startsWith('{') || genericCallStart.containsMatchIn(next))) {
         val lineStart = code.lastIndexOf('\n', caret - 1) + 1
         CompilerLookup(start, end - 1, symbol, code.take(lineStart).count { it == '\n' },
             code.substring(lineStart, caret).count { !it.isLowSurrogate() }, callableReference)
     } else null
-    if (callableReference && lookup == null) return null
+    if ((annotation || callableReference) && lookup == null) return null
     val exactSource = lookup?.let { code.removeRange(caret, caret + 1) }
     if (!before.endsWith('.')) {
         val source = exactSource ?: if (canCompile && symbol == null) {
