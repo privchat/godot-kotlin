@@ -148,7 +148,10 @@ def run(source_engine, source_project, mode):
 
     print(result.stdout, end="")
     print(f"KOTLIN_PREVIEW_PROCESS exit={result.returncode} mode={mode}")
-    if (result.returncode != 0 or locked_engine_commit()[:9] not in result.stdout or FAILURE.search(result.stdout)
+    commit = locked_engine_commit()[:9]
+    release = json.loads((ROOT / "tools.lock.json").read_text())["godot_release"]
+    engine_marker = f"Godot Engine v{release.replace('-', '.')}.official.{commit}" if official else commit
+    if (result.returncode != 0 or engine_marker not in result.stdout or FAILURE.search(result.stdout)
             or any(result.stdout.count(marker) != 1 for marker in MARKERS[mode])):
         return False
     counters = re.findall(r"script counters: (.*)", result.stdout)
@@ -171,6 +174,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--godot", type=Path, help="patched macOS editor executable")
+    mode.add_argument("--official-only", type=Path, metavar="APP", help="run only the pinned official editor control")
     mode.add_argument("--check-source", type=Path, help="check patches against the locked Godot checkout without building")
     parser.add_argument("--official-app", type=Path, help="optional pinned official Godot.app control")
     parser.add_argument("--test-project", type=Path, default=ROOT / "test-project",
@@ -178,6 +182,8 @@ def main():
     args = parser.parse_args()
     if args.check_source:
         return int(not check_source(args.check_source))
+    if args.official_only:
+        return int(not run(args.official_only, args.test_project, "official"))
     passed = run(args.godot, args.test_project, "worker")
     passed = run(args.godot, args.test_project, "idle") and passed
     if args.official_app:
