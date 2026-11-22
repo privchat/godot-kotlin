@@ -1559,6 +1559,108 @@ def check_linked_deletion(engine, scratch, extension, *, cases=None):
     return by_case
 
 
+LINKED_ADDITION_PROBE = LINKED_INDEX_PROBE.replace(
+    '    var stage :=',
+    '    var expect_row := FileAccess.file_exists("res://linked-addition-row")\n    var stage :=',
+).replace(
+    '        for item in tree.get_root().get_children():',
+    '        for item in tree.get_root().get_children():\n'
+    '            if str(item.get_meta(&"file_path", "")) == "not-selected.txt":\n'
+    '                print("VCS_LINKED_ADDITION unrelated_visible=true")\n'
+    '                get_tree().quit(2)\n'
+    '                return',
+).replace(
+    '            get_tree().quit(0)', '            get_tree().quit(int(not expect_row))',
+).replace(
+    '    get_tree().quit(1)', '    get_tree().quit(int(expect_row))',
+)
+
+
+def check_linked_addition(engine, scratch, extension, *, cases=None):
+    primary = scratch / "addition-primary"
+    primary.mkdir()
+    git(primary, "init", "-qb", "parity-main")
+    target = 'nested/new "改", version.bin'
+    sibling = "sibling.txt"
+    (primary / sibling).write_bytes(b"baseline\n")
+    git(primary, "add", "--", sibling)
+    base = commit(primary, "-m", "Linked addition baseline")
+    (primary / sibling).write_bytes(b"primary staged\n")
+    git(primary, "add", "--", sibling)
+    results = {}
+    for case in ("stage", "unstage", "stage-no-write", "stage-no-stage-grant", "stage-no-selection", "stage-ignored",
+                 "stage-nested", "stage-symlink", "unstage-no-write", "unstage-locked", "unstage-symlink"):
+        if cases is not None and case not in cases:
+            continue
+        stage = case.startswith("stage")
+        allowed = case in ("stage", "unstage")
+        row = case not in ("stage-no-selection", "stage-ignored", "stage-nested", "stage-symlink")
+        project = scratch / f"addition-linked-{case}"
+        git(primary, "worktree", "add", "-qb", f"addition-{case}", str(project), base)
+        prepare(project, extension, False)
+        (project / "addons/probe/probe.gd").write_text(LINKED_ADDITION_PROBE)
+        (project / "linked-index-target").write_text(target)
+        (project / "linked-index-action").write_text("stage" if stage else "unstage")
+        if row:
+            (project / "linked-addition-row").touch()
+        (project / sibling).write_bytes(b"linked staged sibling\n")
+        git(project, "add", "--", sibling)
+        local = project / target
+        local.parent.mkdir()
+        local.write_bytes(b"new staged\x00content\r\n")
+        local.chmod(0o755)
+        if not stage:
+            git(project, "add", "--", target)
+            local.write_bytes(b"newer disk bytes\x00\r\n")
+        if case in ("stage-symlink", "unstage-symlink"):
+            local.unlink()
+            local.symlink_to(project / sibling)
+        (project / "not-selected.txt").write_text("do not expose this loose file\n")
+        admin = Path(git(project, "rev-parse", "--absolute-git-dir").strip())
+        if case == "stage-ignored":
+            (primary / ".git/info/exclude").write_text("nested/\n")
+        if case == "stage-nested":
+            git(local.parent, "init", "-qb", "nested")
+        lock = admin / "index.lock"
+        if case == "unstage-locked":
+            lock.write_bytes(b"other writer owns this")
+        expected_oid = git(project, "hash-object", "--no-filters", "--", target).strip() if case == "stage" else ""
+        row_before = git(project, "ls-files", "--stage", "--", target)
+        sibling_row = git(project, "ls-files", "--stage", "--", sibling)
+        primary_protected = (primary / ".git/index", primary / ".git/HEAD", primary / sibling, project / sibling,
+                             project / ".git", admin / "HEAD", admin / "gitdir", admin / "commondir", lock)
+        def snapshot():
+            return {path: path.read_bytes() if path.is_file() else None for path in primary_protected}
+        before = snapshot()
+        disk = local.readlink() if local.is_symlink() else local.read_bytes()
+        refs = git(primary, "for-each-ref", "--format=%(refname) %(objectname)")
+        index = (admin / "index").read_bytes()
+        options = {"GODOT_KOTLIN_VCS_SHOW_UNTRACKED_ROOT": str(project.resolve())}
+        if case != "stage-no-selection":
+            options["GODOT_KOTLIN_VCS_SHOW_UNTRACKED_FILE"] = target
+        if case != "stage-no-stage-grant":
+            options["GODOT_KOTLIN_VCS_STAGE_UNTRACKED_ROOT"] = str(project.resolve())
+        result = run(engine, project, "--editor", write=not case.endswith("-no-write"), launch_options=options)
+        witness = f"VCS_LINKED_INDEX action={'stage' if stage else 'unstage'} requested=true" if row else "VCS_LINKED_INDEX requested=false"
+        assert witness in result["output"] and "ERROR:" not in result["output"] and "live=0" in result["output"], case
+        assert "VCS_LINKED_ADDITION unrelated_visible" not in result["output"], case
+        assert before == snapshot() and git(primary, "for-each-ref", "--format=%(refname) %(objectname)") == refs, case
+        assert git(project, "ls-files", "--stage", "--", sibling) == sibling_row, case
+        assert disk == (local.readlink() if local.is_symlink() else local.read_bytes()), case
+        assert not list(admin.glob("kotlin-stage-*")) and not list(admin.glob("kotlin-deletion-*")), case
+        current = git(project, "ls-files", "--stage", "--", target)
+        if allowed and stage:
+            assert current.split()[:3] == ["100755", expected_oid, "0"], (case, current)
+        elif allowed:
+            assert not current and row_before, case
+        else:
+            assert current == row_before and (admin / "index").read_bytes() == index, case
+        if case == "stage-ignored":
+            (primary / ".git/info/exclude").write_text("")
+        results[case] = {"exit": result["exit"], "changed": allowed, "disk_and_other_entries_preserved": True, "witness": witness}
+    return results
+
+
 LINKED_COMMIT_PROBE = r'''@tool
 extends EditorPlugin
 
@@ -1785,6 +1887,7 @@ def main():
     focusing = parser.add_mutually_exclusive_group()
     focusing.add_argument("--linked-commit-only", action="store_true")
     focusing.add_argument("--linked-deletion-only", action="store_true")
+    focusing.add_argument("--linked-addition-only", action="store_true")
     args = parser.parse_args()
     extension = ROOT / "test-project/addons/godot-kotlin"
     with tempfile.TemporaryDirectory(prefix="godot-vcs-advanced-") as directory:
@@ -1802,12 +1905,17 @@ def main():
             results = check_linked_deletion(engine, scratch, extension)
             args.evidence.write_text(json.dumps({"linked_deletion": results}, ensure_ascii=False, indent=2) + "\n")
             return
+        if args.linked_addition_only:
+            results = check_linked_addition(engine, scratch, extension)
+            args.evidence.write_text(json.dumps({"linked_addition": results}, ensure_ascii=False, indent=2) + "\n")
+            return
         data = {"engine": EXPECTED_VERSION,
                 "library_sha256": hashlib.sha256((extension / "bin/debug/libgodot_kotlin_binding.dylib").read_bytes()).hexdigest(),
                 "checkout": check_checkout(engine, scratch, extension),
                 "linked_checkout": check_linked_checkout(engine, scratch, extension),
                 "linked_index": check_linked_index(engine, scratch, extension),
                 "linked_deletion": check_linked_deletion(engine, scratch, extension),
+                "linked_addition": check_linked_addition(engine, scratch, extension),
                 "linked_commit": check_linked_commit(engine, scratch, extension),
                 "linked_discard": check_linked_discard(engine, scratch, extension),
                 "gitlink_checkout": check_unpopulated_gitlink_checkout(engine, scratch, extension),

@@ -349,6 +349,7 @@ private fun gitStatusFiles(instance: GDExtensionClassInstancePtr?, args: CPointe
         }
     }
     untrackedPaths(project, selected).forEach { rows.add(statusFile(it, 1L, 2L)) }
+    linkedUntrackedSelection(project)?.let { rows.add(statusFile(it, 1L, 2L)) }
     if (fillDictionaryArray(result, rows) != rows.size) report("KotlinGitStatus could not return the status rows")
 }
 
@@ -633,7 +634,8 @@ private fun gitFileDiff(instance: GDExtensionClassInstancePtr?, args: CPointer<G
             val patch = gitRead(instance, *query) ?: return
             if (area == 2L && patch.isEmpty()) {
                 worktreeGitlinkDiff(project, id)
-                    ?: if (hasUntrackedPreviewGrant(project)) untrackedFileDiff(project, id) else emptyList()
+                    ?: if (hasUntrackedPreviewGrant(project) || linkedUntrackedSelection(project) == id)
+                        untrackedFileDiff(project, id) else emptyList()
             } else gitPatch(patch, commitHistory = false)
         }
         else -> return
@@ -851,9 +853,42 @@ private fun untrackedPaths(project: String, selected: Set<String>): List<String>
     return answer.lineSequence().mapNotNull(::decodeGitPath).filter { it in selected }.distinct().toList()
 }
 
-private fun isUntrackedFile(project: String, path: String): Boolean =
-    runGit(project, "ls-files", "--others", "--exclude-standard", "--", path)
+private fun isUntrackedFile(project: String, path: String, gitDirectory: String = "$project/.git"): Boolean =
+    runGit(project, "ls-files", "--others", "--exclude-standard", "--", path, gitDirectory = gitDirectory)
         ?.removeSuffix("\n")?.takeIf { '\n' !in it }?.let(::decodeGitPath) == path
+
+private fun linkedIndexNotSparse(project: String, admin: String): Boolean {
+    val sparse = runGitResult(project, "config", "--type=bool", "--get", "core.sparseCheckout", gitDirectory = admin)
+        ?: return false
+    return sparse.code == 1L || (sparse.code == 0L && sparse.output.trim() == "false")
+}
+
+private fun linkedUntrackedSelection(project: String): String? {
+    if (getenv("GODOT_KOTLIN_VCS_SHOW_UNTRACKED_ROOT")?.toKString() != project) return null
+    val selected = getenv("GODOT_KOTLIN_VCS_SHOW_UNTRACKED_FILE")?.toKString()?.takeIf(::isProjectPath) ?: return null
+    val admin = linkedGitAdmin(project) ?: return null
+    if (!linkedIndexNotSparse(project, admin)) return null
+    val head = runGit(project, "rev-parse", "--verify", "HEAD^{commit}", gitDirectory = admin)
+        ?.trim()?.takeIf(gitOid::matches) ?: return null
+    return selected.takeIf {
+        previewableUntrackedFile(project, it) && linkedPlainFile(project, admin, it) &&
+            runGit(project, "ls-tree", "--full-tree", head, "--", it, gitDirectory = admin) == "" &&
+            isUntrackedFile(project, it, admin)
+    }
+}
+
+// An exact regular path must also stay outside any repository carried inside the linked worktree.
+private fun linkedPlainFile(project: String, admin: String, path: String): Boolean {
+    if (!isCanonical("$project/$path") || !discardPathAvailable(project, path)) return false
+    var parent = path.substringBeforeLast('/', "")
+    while (parent.isNotEmpty()) {
+        if (!missingGitPath("$project/$parent/.git")) return false
+        parent = parent.substringBeforeLast('/', "")
+    }
+    return !missingGitPath("$project/$path") &&
+        runGit(project, "ls-files", "--cached", "--others", "--ignored", "--exclude-standard", "--", path,
+            gitDirectory = admin) == ""
+}
 
 /** Read bounded UTF-8 from the verified regular file without following links or blocking on a pipe. */
 internal fun readCanonicalLocalText(path: String, maxBytes: Int): String? = memScoped {
@@ -1017,7 +1052,10 @@ private fun editLinkedTrackedIndex(instance: GDExtensionClassInstancePtr?, path:
 
         val row = runGit(project, "ls-files", "--stage", "--", path, gitDirectory = admin)
             ?.removeSuffix("\n") ?: return@runCatching false
-        if (row.isEmpty() && !stage) return@runCatching editLinkedDeletion(project, admin, path, indexed = null)
+        if (row.isEmpty()) {
+            if (!stage) return@runCatching editLinkedDeletion(project, admin, path, indexed = null)
+            return@runCatching stageUntrackedFile(project, path, admin) { linkedUntrackedSelection(project) == path }
+        }
         val header = row.substringBefore('\t').split(' ')
         if ('\n' in row || header.size != 3 || header[0] !in setOf("100644", "100755") ||
             !gitOid.matches(header[1]) || header[2] != "0" ||
@@ -1039,6 +1077,7 @@ private fun editLinkedTrackedIndex(instance: GDExtensionClassInstancePtr?, path:
                 ?.trim()?.takeIf(gitOid::matches) ?: return@runCatching false
             val original = runGit(project, "ls-tree", "--full-tree", head, "--", path, gitDirectory = admin)
                 ?.removeSuffix("\n") ?: return@runCatching false
+            if (original.isEmpty()) return@runCatching unstageLinkedAddition(project, admin, path, head, row)
             val fields = original.substringBefore('\t').split(' ')
             if ('\n' in original || fields.size != 3 || fields[0] !in setOf("100644", "100755") ||
                 fields[1] != "blob" || !gitOid.matches(fields[2]) ||
@@ -1056,10 +1095,7 @@ private fun editLinkedDeletion(project: String, admin: String, path: String, ind
     val absolute = "$project/$path"
     val parent = absolute.substringBeforeLast('/')
     fun absent(): Boolean = isCanonical(parent) && DirAccess.dirExistsAbsolute(parent) && missingGitPath(absolute)
-    if (!absent()) return false
-    val sparse = runGitResult(project, "config", "--type=bool", "--get", "core.sparseCheckout", gitDirectory = admin)
-        ?: return false
-    if (sparse.code != 1L && (sparse.code != 0L || sparse.output.trim() != "false")) return false
+    if (!absent() || !linkedIndexNotSparse(project, admin)) return false
     val head = runGit(project, "rev-parse", "--verify", "HEAD^{commit}", gitDirectory = admin)
         ?.trim()?.takeIf(gitOid::matches) ?: return false
     val original = runGit(project, "ls-tree", "--full-tree", head, "--", path, gitDirectory = admin)
@@ -1070,6 +1106,20 @@ private fun editLinkedDeletion(project: String, admin: String, path: String, ind
         return false
     val source = indexed?.substringBefore('\t')?.split(' ') ?: listOf(fields[0], fields[2])
     val (mode, oid) = source
+    return applyLinkedIndexRemoval(project, admin, path, head, indexed, mode, oid, ::absent)
+}
+
+private fun unstageLinkedAddition(project: String, admin: String, path: String, head: String, indexed: String): Boolean {
+    if (!linkedIndexNotSparse(project, admin)) return false
+    val (mode, oid) = indexed.substringBefore('\t').split(' ')
+    return applyLinkedIndexRemoval(project, admin, path, head, indexed, mode, oid) { linkedPlainFile(project, admin, path) }
+}
+
+private fun applyLinkedIndexRemoval(
+    project: String, admin: String, path: String, head: String, indexed: String?, mode: String, oid: String,
+    pathAllowed: () -> Boolean,
+): Boolean = memScoped {
+    if (!pathAllowed()) return false
     val directory = mkdtemp("$admin/kotlin-deletion-XXXXXX".cstr.getPointer(this))?.toKString() ?: return false
     val patch = "$directory/entry.patch"
     try {
@@ -1081,7 +1131,7 @@ private fun editLinkedDeletion(project: String, admin: String, path: String, ind
             "index $oid..${"0".repeat(oid.length)}\nBinary files $oldPath and /dev/null differ\n"
         if (!writeTextFile(patch, text) ||
             runGit(project, "apply", "--summary", "--", patch, gitDirectory = admin) != " delete mode $mode $path\n" ||
-            !absent() || linkedGitAdmin(project) != admin ||
+            !pathAllowed() || linkedGitAdmin(project) != admin ||
             runGit(project, "rev-parse", "--verify", "HEAD^{commit}", gitDirectory = admin)?.trim() != head ||
             runGit(project, "ls-files", "--stage", "--", path, gitDirectory = admin)?.removeSuffix("\n") != indexed.orEmpty())
             return false
@@ -1123,31 +1173,33 @@ private fun gitStage(instance: GDExtensionClassInstancePtr?, args: CPointer<GDEx
     }
 }
 
-private fun stageUntrackedFile(project: String, path: String): Boolean = memScoped {
+private fun stageUntrackedFile(
+    project: String, path: String, gitDirectory: String = "$project/.git", selected: () -> Boolean = { true },
+): Boolean = memScoped {
     if (getenv("GODOT_KOTLIN_VCS_STAGE_UNTRACKED_ROOT")?.toKString() != project ||
-        !previewableUntrackedFile(project, path) || !isUntrackedFile(project, path)) return false
-    val directory = mkdtemp("$project/.git/kotlin-stage-XXXXXX".cstr.getPointer(this))?.toKString() ?: return false
+        !selected() || !previewableUntrackedFile(project, path) || !isUntrackedFile(project, path, gitDirectory)) return false
+    val directory = mkdtemp("$gitDirectory/kotlin-stage-XXXXXX".cstr.getPointer(this))?.toKString() ?: return false
     val index = "$directory/index"
     val patch = "$directory/new-file.patch"
     try {
         // Let Git apply its built-in attribute conversions in an isolated, initially empty index.
         // update-index processes the exact path without recursing into a replacement directory.
-        if (runGit(project, "update-index", "--add", "--", path, temporaryIndex = index) == null) return false
-        val emptyTree = runGit(project, "hash-object", "-t", "tree", "--", "/dev/null")
+        if (runGit(project, "update-index", "--add", "--", path, temporaryIndex = index, gitDirectory = gitDirectory) == null) return false
+        val emptyTree = runGit(project, "hash-object", "-t", "tree", "--", "/dev/null", gitDirectory = gitDirectory)
             ?.trim()?.takeIf(gitOid::matches) ?: return false
         // Applying a creation patch lets Git reject a path staged by another writer under the real index lock.
         val generated = runGitResult(project, "diff", "--cached", "--binary", "--full-index", "--ignore-submodules=all",
             *patchFlags.toTypedArray(),
-            emptyTree, "--", path, temporaryIndex = index, captureFile = patch)
+            emptyTree, "--", path, temporaryIndex = index, captureFile = patch, gitDirectory = gitDirectory)
         if (generated?.code != 0L) return false
-        val summary = runGit(project, "apply", "--summary", "--", patch) ?: return false
+        val summary = runGit(project, "apply", "--summary", "--", patch, gitDirectory = gitDirectory) ?: return false
         // apply --summary emits the created path verbatim, control characters included, so match the
         // whole line: a single created file at exactly this path and mode, never a multi-line summary.
         if (summary != " create mode 100644 $path\n" && summary != " create mode 100755 $path\n") return false
-        val stats = runGit(project, "apply", "--numstat", "--", patch)?.trimEnd('\n') ?: return false
+        val stats = runGit(project, "apply", "--numstat", "--", patch, gitDirectory = gitDirectory)?.trimEnd('\n') ?: return false
         if ('\n' in stats || decodeGitPath(stats.split('\t', limit = 3).getOrNull(2) ?: return false) != path ||
-            !previewableUntrackedFile(project, path) || !isUntrackedFile(project, path)) return false
-        return runGit(project, "apply", "--cached", "--whitespace=nowarn", "--", patch) != null
+            !selected() || !previewableUntrackedFile(project, path) || !isUntrackedFile(project, path, gitDirectory)) return false
+        return runGit(project, "apply", "--cached", "--whitespace=nowarn", "--", patch, gitDirectory = gitDirectory) != null
     } finally {
         unlink(patch)
         unlink(index)
