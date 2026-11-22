@@ -863,17 +863,19 @@ private fun linkedIndexNotSparse(project: String, admin: String): Boolean {
     return sparse.code == 1L || (sparse.code == 0L && sparse.output.trim() == "false")
 }
 
-private fun linkedUntrackedSelection(project: String): String? {
+private fun linkedUntrackedSelection(project: String, expectedAdmin: String? = null): String? {
     if (getenv("GODOT_KOTLIN_VCS_SHOW_UNTRACKED_ROOT")?.toKString() != project) return null
     val selected = getenv("GODOT_KOTLIN_VCS_SHOW_UNTRACKED_FILE")?.toKString()?.takeIf(::isProjectPath) ?: return null
-    val admin = linkedGitAdmin(project) ?: return null
+    val admin = expectedAdmin ?: linkedGitAdmin(project) ?: return null
     if (!linkedIndexNotSparse(project, admin)) return null
     val head = runGit(project, "rev-parse", "--verify", "HEAD^{commit}", gitDirectory = admin)
         ?.trim()?.takeIf(gitOid::matches) ?: return null
     return selected.takeIf {
         previewableUntrackedFile(project, it) && linkedPlainFile(project, admin, it) &&
             runGit(project, "ls-tree", "--full-tree", head, "--", it, gitDirectory = admin) == "" &&
-            isUntrackedFile(project, it, admin)
+            isUntrackedFile(project, it, admin) &&
+            // With a captured admin, verify it is still registered after the path reads.
+            (expectedAdmin == null || linkedGitAdmin(project) == admin)
     }
 }
 
@@ -1054,7 +1056,7 @@ private fun editLinkedTrackedIndex(instance: GDExtensionClassInstancePtr?, path:
             ?.removeSuffix("\n") ?: return@runCatching false
         if (row.isEmpty()) {
             if (!stage) return@runCatching editLinkedDeletion(project, admin, path, indexed = null)
-            return@runCatching stageUntrackedFile(project, path, admin) { linkedUntrackedSelection(project) == path }
+            return@runCatching stageUntrackedFile(project, path, admin) { linkedUntrackedSelection(project, admin) == path }
         }
         val header = row.substringBefore('\t').split(' ')
         if ('\n' in row || header.size != 3 || header[0] !in setOf("100644", "100755") ||
@@ -1131,9 +1133,10 @@ private fun applyLinkedIndexRemoval(
             "index $oid..${"0".repeat(oid.length)}\nBinary files $oldPath and /dev/null differ\n"
         if (!writeTextFile(patch, text) ||
             runGit(project, "apply", "--summary", "--", patch, gitDirectory = admin) != " delete mode $mode $path\n" ||
-            !pathAllowed() || linkedGitAdmin(project) != admin ||
+            !pathAllowed() ||
             runGit(project, "rev-parse", "--verify", "HEAD^{commit}", gitDirectory = admin)?.trim() != head ||
-            runGit(project, "ls-files", "--stage", "--", path, gitDirectory = admin)?.removeSuffix("\n") != indexed.orEmpty())
+            runGit(project, "ls-files", "--stage", "--", path, gitDirectory = admin)?.removeSuffix("\n") != indexed.orEmpty() ||
+            linkedGitAdmin(project) != admin)
             return false
         val reverse = if (indexed == null) arrayOf("--reverse") else emptyArray()
         return runGit(project, "apply", "--cached", "--whitespace=nowarn", *reverse, "--", patch, gitDirectory = admin) != null
@@ -1177,7 +1180,7 @@ private fun stageUntrackedFile(
     project: String, path: String, gitDirectory: String = "$project/.git", selected: () -> Boolean = { true },
 ): Boolean = memScoped {
     if (getenv("GODOT_KOTLIN_VCS_STAGE_UNTRACKED_ROOT")?.toKString() != project ||
-        !selected() || !previewableUntrackedFile(project, path) || !isUntrackedFile(project, path, gitDirectory)) return false
+        !previewableUntrackedFile(project, path) || !isUntrackedFile(project, path, gitDirectory) || !selected()) return false
     val directory = mkdtemp("$gitDirectory/kotlin-stage-XXXXXX".cstr.getPointer(this))?.toKString() ?: return false
     val index = "$directory/index"
     val patch = "$directory/new-file.patch"
@@ -1198,7 +1201,7 @@ private fun stageUntrackedFile(
         if (summary != " create mode 100644 $path\n" && summary != " create mode 100755 $path\n") return false
         val stats = runGit(project, "apply", "--numstat", "--", patch, gitDirectory = gitDirectory)?.trimEnd('\n') ?: return false
         if ('\n' in stats || decodeGitPath(stats.split('\t', limit = 3).getOrNull(2) ?: return false) != path ||
-            !selected() || !previewableUntrackedFile(project, path) || !isUntrackedFile(project, path, gitDirectory)) return false
+            !previewableUntrackedFile(project, path) || !isUntrackedFile(project, path, gitDirectory) || !selected()) return false
         return runGit(project, "apply", "--cached", "--whitespace=nowarn", "--", patch, gitDirectory = gitDirectory) != null
     } finally {
         unlink(patch)

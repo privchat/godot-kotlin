@@ -1563,12 +1563,24 @@ LINKED_ADDITION_PROBE = LINKED_INDEX_PROBE.replace(
     '    var stage :=',
     '    var expect_row := FileAccess.file_exists("res://linked-addition-row")\n    var stage :=',
 ).replace(
-    '        for item in tree.get_root().get_children():',
+    '    for tree in EditorInterface.get_base_control().find_children("*", "Tree", true, false):',
+    '    var trees := EditorInterface.get_base_control().find_children("*", "Tree", true, false)\n'
+    '    for tree in trees:\n'
+    '        if tree.get_root() == null:\n'
+    '            continue\n'
     '        for item in tree.get_root().get_children():\n'
     '            if str(item.get_meta(&"file_path", "")) == "not-selected.txt":\n'
     '                print("VCS_LINKED_ADDITION unrelated_visible=true")\n'
     '                get_tree().quit(2)\n'
-    '                return',
+    '                return\n'
+    '    for tree in trees:',
+).replace(
+    '            item.select(0)',
+    '            if stage and int(item.get_meta(&"change_type", -1)) != 1:\n'
+    '                print("VCS_LINKED_ADDITION unsafe_discard_route=true")\n'
+    '                get_tree().quit(2)\n'
+    '                return\n'
+    '            item.select(0)',
 ).replace(
     '            get_tree().quit(0)', '            get_tree().quit(int(not expect_row))',
 ).replace(
