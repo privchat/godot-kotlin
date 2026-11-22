@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run the Kotlin CPU preview against isolated headless macOS editors."""
+"""Verify the optional Kotlin CPU preview in isolated source or headless editors."""
 import argparse
 import json
 import os
@@ -15,6 +15,21 @@ EXTENSION = Path("addons/godot-kotlin/godot_kotlin.gdextension")
 BINDING = Path("addons/godot-kotlin/bin/debug/libgodot_kotlin_binding.dylib")
 SCRIPT = Path("scripts/kotlin_preview_generator.kt")
 FAILURE = re.compile(r"ERROR:|Leaked instance|leaked at exit|ObjectDB instances leaked|KOTLIN_PREVIEW_FAILURE")
+
+# The locked beta3 engine retains these preview sources and editor-node contexts
+# from beta2. Both revisions use the same patch bytes rather than duplicate diffs.
+PATCH_DIR = ROOT / "patches/godot-4.8-beta2"
+PREVIEW_PATCHES = (
+    "editor-resource-preview-thread-safety.patch",
+    "editor-resource-preview-kotlin-main-thread.patch",
+    "editor-resource-preview-headless-probe.patch",
+    "editor-resource-preview-kotlin-probe.patch",
+)
+PREVIEW_SOURCES = (
+    "editor/inspector/editor_resource_preview.cpp",
+    "editor/inspector/editor_resource_preview.h",
+    "editor/editor_node.cpp",
+)
 
 PROJECT = """config_version=5
 [application]
@@ -40,6 +55,35 @@ MARKERS = {
     "idle": (TEXTURE_MARKER, "KOTLIN_PREVIEW_IDLE worker_dispatches=0 queued_after_unregister=none", RESULT_MARKER),
     "official": ("KOTLIN_PREVIEW_OFFICIAL registered=false display=headless",),
 }
+
+
+def locked_engine_commit():
+    return json.loads((ROOT / "tools.lock.json").read_text())["engine_commit"]
+
+
+def check_source(source_engine):
+    revision = subprocess.check_output(["git", "-C", source_engine, "rev-parse", "HEAD"], text=True).strip()
+    locked = locked_engine_commit()
+    if revision != locked:
+        print(f"KOTLIN_PREVIEW_SOURCE_REFUSED expected={locked} actual={revision}")
+        return False
+    # Read committed blobs so no patch changes the engine checkout or depends
+    # on its unstaged edits. Apply each checked patch before checking its successor.
+    with tempfile.TemporaryDirectory(prefix="godot-kotlin-preview-source-") as temp:
+        scratch = Path(temp)
+        for name in PREVIEW_SOURCES:
+            source = scratch / name
+            source.parent.mkdir(parents=True, exist_ok=True)
+            source.write_bytes(subprocess.check_output(["git", "-C", source_engine, "show", f"{revision}:{name}"]))
+        for name in PREVIEW_PATCHES:
+            args = ["git", "apply", "--whitespace=error-all", PATCH_DIR / name]
+            if subprocess.run([*args, "--check"], cwd=scratch).returncode != 0:
+                return False
+            if subprocess.run(args, cwd=scratch).returncode != 0:
+                return False
+            print(f"KOTLIN_PREVIEW_SOURCE_PATCH name={name} applied=true")
+    print(f"KOTLIN_PREVIEW_SOURCE_RESULT engine={revision} patches={len(PREVIEW_PATCHES)}")
+    return True
 
 
 def run(source_engine, source_project, mode):
@@ -104,7 +148,7 @@ def run(source_engine, source_project, mode):
 
     print(result.stdout, end="")
     print(f"KOTLIN_PREVIEW_PROCESS exit={result.returncode} mode={mode}")
-    if (result.returncode != 0 or json.loads((ROOT / "tools.lock.json").read_text())["engine_commit"][:9] not in result.stdout or FAILURE.search(result.stdout)
+    if (result.returncode != 0 or locked_engine_commit()[:9] not in result.stdout or FAILURE.search(result.stdout)
             or any(result.stdout.count(marker) != 1 for marker in MARKERS[mode])):
         return False
     counters = re.findall(r"script counters: (.*)", result.stdout)
@@ -125,11 +169,15 @@ def run(source_engine, source_project, mode):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--godot", type=Path, required=True, help="patched macOS editor executable")
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--godot", type=Path, help="patched macOS editor executable")
+    mode.add_argument("--check-source", type=Path, help="check patches against the locked Godot checkout without building")
     parser.add_argument("--official-app", type=Path, help="optional pinned official Godot.app control")
     parser.add_argument("--test-project", type=Path, default=ROOT / "test-project",
                         help="project containing the compiled debug binding and deployed script")
     args = parser.parse_args()
+    if args.check_source:
+        return int(not check_source(args.check_source))
     passed = run(args.godot, args.test_project, "worker")
     passed = run(args.godot, args.test_project, "idle") and passed
     if args.official_app:

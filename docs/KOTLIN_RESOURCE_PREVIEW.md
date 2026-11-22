@@ -1,10 +1,20 @@
 # Kotlin 资源预览
 
-macOS 可选引擎补丁在锁定 Godot 4.8-beta2 `cafc17a19` 上提供 CPU 缩略图生成。Kotlin 在编辑器主线程调用 `EditorInterface.getResourcePreviewer()` 后，可通过 `godot.scripting.addMainThreadPreviewGenerator` 注册已挂载脚本的 `EditorResourcePreviewGenerator`。原版编辑器没有该入口，包装方法返回 false。
+macOS 可选引擎补丁在 Godot 4.8-beta2 `cafc17a19` 上通过了 CPU 缩略图验收。相同补丁已通过仓库锁定的 Godot 4.8-beta3 `c51ff06e8` 源码应用检查，beta3 补丁构建和运行仍待验证。Kotlin 在编辑器主线程调用 `EditorInterface.getResourcePreviewer()` 后，可通过 `godot.scripting.addMainThreadPreviewGenerator` 注册已挂载脚本的 `EditorResourcePreviewGenerator`。原版编辑器没有该入口，包装方法返回 false。
 
 预览工作线程只接触未挂载脚本的原生代理。代理向主线程发送 ID，主线程核对登记的代理仍是同一实例，再读取并调用 Kotlin 生成器。若渲染后端本身在主线程生成，代理直接调用。生成器始终由主线程持有和释放。支持 `_handles`、`_generate` 及 `_generate_from_path`，返回无脚本的原生 `ImageTexture` 或空值。输入的元数据是空字典，忽略写入。请求尺寸沿用引擎回调签名。回调可生成 CPU 图像，须避免等待渲染器或同步等待预览工作线程。生成器应保持其纹理的工厂所有权凭证至引擎收到返回值，参见测试用例中的释放方式。
 
 插件应在卸载时以生成器 ID 调用 `removeMainThreadPreviewGenerator`。注销、脚本改变和关闭都会唤醒等待中的代理，使未执行的 Kotlin 调用失效。已经在主线程执行的回调可以自然返回，结果在取消后丢弃。脚本改变后下一轮由宿主显式注册新实例。Godot 缓存仍按原有资源键和失效规则管理已经生成的纹理。旧的原生注册路径仍提供给原有引擎调用方。
+
+## beta3 源码检查
+
+使用仓库 `tools.lock.json` 所指定的 Godot 提交。验证器读取提交中的三个源文件，在临时目录按顺序检查和应用补丁。原引擎仓库保持原状。
+
+```sh
+python3 parity/editor_kotlin_preview.py --check-source /path/to/godot
+```
+
+其中两个资源预览源文件在 beta2 与 beta3 之间内容一致。测试补丁涉及的 `editor_node.cpp` 上下文也保持可应用。beta3 复用以下同一组补丁，无需单独版本副本。
 
 ## 无头复验
 
@@ -25,6 +35,6 @@ python3 parity/editor_kotlin_preview.py \
 
 探针先在临时项目完成导入，再分别进入工作线程和主线程 idle 调度。两条路径均核对真实预览队列、Kotlin 主线程回调、8×4 纹理和热缓存。idle 进程还验证排队后立即注销不再调用 Kotlin，并确认未经过工作线程派发。
 
-工作线程进程的观察点在 Kotlin 回调派发前触发注销、重载和停止。重载通过临时项目内的新 dylib 路径调用引擎正常的 `reload_extensions()` 流程。测试钩子直接进入该流程，并等待引擎重载后启动的文档工作线程。探针核对旧请求取消、新脚本实例恢复、重新注册和生成。官方引擎对照核对可加载 Kotlin 生成器、注册被明确拒绝。三个进程均使用 `--headless`，核对每个 Kotlin 映像的实例与引用凭证账本。窗口渲染和 GPU 像素读回需要独立验收。
+工作线程进程的观察点在 Kotlin 回调派发前触发注销、重载和停止。重载通过临时项目内的新 dylib 路径调用引擎正常的 `reload_extensions()` 流程。测试钩子直接进入该流程，并等待引擎重载后启动的文档工作线程。探针核对旧请求取消、新脚本实例恢复、重新注册和生成。官方引擎对照核对可加载 Kotlin 生成器、注册被明确拒绝。三个进程均使用 `--headless`，核对每个 Kotlin 映像的实例与引用凭证账本。对 beta3 使用同一基线的 Kotlin 调试库及官方对照。源码检查只证明补丁可以应用。工作线程、空闲调度、重载、注销及停止都须在 beta3 实际运行。窗口渲染和 GPU 像素读回需要独立验收。
 
 [无头实跑记录](../logs/development/kotlin-resource-preview.json)
