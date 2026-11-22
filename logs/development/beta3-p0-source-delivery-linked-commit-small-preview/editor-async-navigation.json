@@ -1,0 +1,450 @@
+{
+  "passed": true,
+  "headless": true,
+  "records": [
+    {
+      "case": "control",
+      "passed": true,
+      "log": "editor-async-navigation-control.log",
+      "compiler_answer": {
+        "exit": 0,
+        "answer_bytes": 599,
+        "sha256": "2953611a0ea2ccdd10f344163af733e184de46ae3b190ff0e4c17f65da810767",
+        "has_source": true,
+        "has_dependency_guard": false,
+        "has_workspace_guard": false
+      },
+      "indexed_source_restored": true,
+      "delivery_receipts": [
+        "--source-stamp accepted",
+        "--source-scope-only accepted"
+      ],
+      "sha256": "ddef1f025ef1678c02c815f90bcc25f297c00af11caf09a13cc75ae9ef6ef24f",
+      "witness": [
+        "KOTLIN_ASYNC_NAVIGATION case=control gate_ready=true selected=true source_cancelled=false readonly=true unchanged=true line=2"
+      ]
+    },
+    {
+      "case": "overload-added",
+      "passed": true,
+      "log": "editor-async-navigation-overload-added.log",
+      "compiler_answer": {
+        "exit": 0,
+        "answer_bytes": 615,
+        "sha256": "29b2b63a571c37284680d242e7bc0ff56bfd9f821a8c604127f60ec804c7b678",
+        "has_source": true,
+        "has_dependency_guard": false,
+        "has_workspace_guard": false
+      },
+      "indexed_source_restored": true,
+      "delivery_receipts": [
+        "--source-stamp refused"
+      ],
+      "sha256": "81812f56073122d13f7fbcff50ea576e7a417880f1655eb9e1174ac68e017367",
+      "witness": [
+        "KOTLIN_ASYNC_NAVIGATION case=overload-added gate_ready=true selected=false source_cancelled=false readonly=true unchanged=true line=0"
+      ]
+    },
+    {
+      "case": "overload-workspace-added",
+      "passed": true,
+      "log": "editor-async-navigation-overload-workspace-added.log",
+      "compiler_answer": {
+        "exit": 0,
+        "answer_bytes": 615,
+        "sha256": "81733a1be634fc520ec4c78d72b92df098723755df578f8190697d13d3af0d4f",
+        "has_source": true,
+        "has_dependency_guard": false,
+        "has_workspace_guard": false
+      },
+      "indexed_source_restored": true,
+      "delivery_receipts": [
+        "--source-stamp refused"
+      ],
+      "sha256": "13c4273066ce2df16163c862a1260c04b9912aeefa7beffe956bd8129e1177b2",
+      "witness": [
+        "KOTLIN_ASYNC_NAVIGATION case=overload-workspace-added gate_ready=true selected=false source_cancelled=false readonly=true unchanged=true line=0"
+      ]
+    },
+    {
+      "case": "overload-after-receipt",
+      "passed": true,
+      "log": "editor-async-navigation-overload-after-receipt.log",
+      "compiler_answer": {
+        "exit": 0,
+        "answer_bytes": 615,
+        "sha256": "49bae1637b64b792f4d0c87b534acd05b599c2a3e71742bbfdf6f9a74db25976",
+        "has_source": true,
+        "has_dependency_guard": false,
+        "has_workspace_guard": false
+      },
+      "indexed_source_restored": true,
+      "delivery_receipts": [
+        "--source-stamp accepted",
+        "--source-scope-only refused"
+      ],
+      "after_receipt_mutation": {
+        "first_receipt_accepted": true,
+        "old_declaration_unchanged": true,
+        "new_overload": "package async.boundary\nfun asyncTarget(value: Int): Int = 29\n"
+      },
+      "sha256": "26f567a23831517925322c81f1ee2773dd6c7c99cccd46278262bb7fa8e6f2dc",
+      "witness": [
+        "KOTLIN_ASYNC_NAVIGATION case=overload-after-receipt gate_ready=true selected=false source_cancelled=false readonly=true unchanged=true line=0"
+      ]
+    },
+    {
+      "case": "overload-workspace-after-receipt",
+      "passed": true,
+      "log": "editor-async-navigation-overload-workspace-after-receipt.log",
+      "compiler_answer": {
+        "exit": 0,
+        "answer_bytes": 615,
+        "sha256": "696ddaab53922091ffc6c5c9c343edf93ccf22e96b9338a3dde32751bb398f2a",
+        "has_source": true,
+        "has_dependency_guard": false,
+        "has_workspace_guard": false
+      },
+      "indexed_source_restored": true,
+      "delivery_receipts": [
+        "--source-stamp accepted",
+        "--source-scope-only refused"
+      ],
+      "after_receipt_mutation": {
+        "first_receipt_accepted": true,
+        "old_declaration_unchanged": true,
+        "new_overload": "package async.boundary\nfun asyncTarget(value: Int): Int = 29\n"
+      },
+      "sha256": "3eb72ef19535f20e66562c67238de52a4a50aca44c9f2f8c156b91a04adb2913",
+      "witness": [
+        "KOTLIN_ASYNC_NAVIGATION case=overload-workspace-after-receipt gate_ready=true selected=false source_cancelled=false readonly=true unchanged=true line=0"
+      ]
+    },
+    {
+      "case": "unsealed-answer",
+      "passed": true,
+      "log": "editor-async-navigation-unsealed-answer.log",
+      "compiler_answer": {
+        "exit": 0,
+        "answer_bytes": 599,
+        "sha256": "9282415f474a9049b5f777111aab36e73bcd937e47b701f635bc90cdf9491214",
+        "has_source": true,
+        "has_dependency_guard": false,
+        "has_workspace_guard": false
+      },
+      "indexed_source_restored": true,
+      "delivery_receipts": [],
+      "proof_removed": true,
+      "sha256": "ef8bfb758bcf9640492ffff3f689a7df7c63bf19158a6c2eb4303c1eb9c41138",
+      "witness": [
+        "KOTLIN_ASYNC_NAVIGATION case=unsealed-answer gate_ready=true selected=false source_cancelled=false readonly=true unchanged=true line=0"
+      ]
+    },
+    {
+      "case": "overload-ignored-added",
+      "passed": true,
+      "log": "editor-async-navigation-overload-ignored-added.log",
+      "compiler_answer": {
+        "exit": 0,
+        "answer_bytes": 615,
+        "sha256": "39d5e2f69ee268e256f71de52124e9afa505e4195bf7fc94c9f810612a6bf0ef",
+        "has_source": true,
+        "has_dependency_guard": false,
+        "has_workspace_guard": false
+      },
+      "indexed_source_restored": true,
+      "delivery_receipts": [
+        "--source-stamp accepted",
+        "--source-scope-only accepted"
+      ],
+      "sha256": "9a71a3510009c1c6e83e6f1b3f43633726c995140813179e6fe8d39390da0ab7",
+      "witness": [
+        "KOTLIN_ASYNC_NAVIGATION case=overload-ignored-added gate_ready=true selected=true source_cancelled=false readonly=true unchanged=true line=2"
+      ]
+    },
+    {
+      "case": "disk-replace",
+      "passed": true,
+      "log": "editor-async-navigation-disk-replace.log",
+      "compiler_answer": {
+        "exit": 0,
+        "answer_bytes": 599,
+        "sha256": "33729e89eecc97bc02fd2f0b1fc0585307280e22c7e8b819c9b241f4ee63383a",
+        "has_source": true,
+        "has_dependency_guard": false,
+        "has_workspace_guard": false
+      },
+      "indexed_source_restored": true,
+      "delivery_receipts": [
+        "--source-stamp refused"
+      ],
+      "sha256": "2ecc9f51298ccf649f12e700d09d2d28b98d467526235cfd0a94254ca8a3764c",
+      "witness": [
+        "KOTLIN_ASYNC_NAVIGATION case=disk-replace gate_ready=true selected=false source_cancelled=false readonly=true unchanged=true line=0"
+      ]
+    },
+    {
+      "case": "dependency-static",
+      "passed": true,
+      "log": "editor-async-navigation-dependency-static.log",
+      "compiler_answer": {
+        "exit": 0,
+        "answer_bytes": 767,
+        "sha256": "9ef357e7ab01310e664a3022162dc1cca5a157f5c965863839de88922124edb7",
+        "has_source": true,
+        "has_dependency_guard": true,
+        "has_workspace_guard": false
+      },
+      "indexed_source_restored": true,
+      "delivery_receipts": [
+        "--source-stamp accepted",
+        "--source-scope-only accepted"
+      ],
+      "sha256": "35f28ae5f12446450f1cc56be69b9969fa0f2dcba22b64e51bdb3acf17af3c79",
+      "witness": [
+        "KOTLIN_ASYNC_NAVIGATION case=dependency-static gate_ready=true selected=true source_cancelled=false readonly=true unchanged=true line=2"
+      ]
+    },
+    {
+      "case": "dependency-replace",
+      "passed": true,
+      "log": "editor-async-navigation-dependency-replace.log",
+      "compiler_answer": {
+        "exit": 0,
+        "answer_bytes": 767,
+        "sha256": "00be5ed26a96448059541c2b4daa8584a1aae34c1b6e58a695b6e1bb49039f36",
+        "has_source": true,
+        "has_dependency_guard": true,
+        "has_workspace_guard": false
+      },
+      "indexed_source_restored": true,
+      "delivery_receipts": [
+        "--source-stamp refused"
+      ],
+      "sha256": "5dae00997d02eff548e8afd465b94f824cede36b2296d4460993331507602080",
+      "witness": [
+        "KOTLIN_ASYNC_NAVIGATION case=dependency-replace gate_ready=true selected=false source_cancelled=false readonly=true unchanged=true line=0"
+      ]
+    },
+    {
+      "case": "dependency-workspace-static",
+      "passed": true,
+      "log": "editor-async-navigation-dependency-workspace-static.log",
+      "compiler_answer": {
+        "exit": 0,
+        "answer_bytes": 776,
+        "sha256": "e8c9f8f22c2bf23a4a1857fea35e6c72852b58ef196746198e17f55933c0020e",
+        "has_source": true,
+        "has_dependency_guard": false,
+        "has_workspace_guard": true
+      },
+      "indexed_source_restored": true,
+      "delivery_receipts": [
+        "--source-stamp accepted",
+        "--source-scope-only accepted"
+      ],
+      "sha256": "b159a39c27ba04f8437889eb9a1391ae14dcbaa8892255bfd1d46c47ce094b65",
+      "witness": [
+        "KOTLIN_ASYNC_NAVIGATION case=dependency-workspace-static gate_ready=true selected=true source_cancelled=false readonly=true unchanged=true line=2"
+      ]
+    },
+    {
+      "case": "dependency-workspace-replace",
+      "passed": true,
+      "log": "editor-async-navigation-dependency-workspace-replace.log",
+      "compiler_answer": {
+        "exit": 0,
+        "answer_bytes": 776,
+        "sha256": "8bb647d10c34e9713339dc7317e78dbd68e5752fc54687c90f6ea2ac3f93bed0",
+        "has_source": true,
+        "has_dependency_guard": false,
+        "has_workspace_guard": true
+      },
+      "indexed_source_restored": true,
+      "delivery_receipts": [
+        "--source-stamp refused"
+      ],
+      "sha256": "36073b9df3f114df599833e93d40f4f9324d71a7b5c4a1ed147dd2b8ad8994a7",
+      "witness": [
+        "KOTLIN_ASYNC_NAVIGATION case=dependency-workspace-replace gate_ready=true selected=false source_cancelled=false readonly=true unchanged=true line=0"
+      ]
+    },
+    {
+      "case": "buffer-edit",
+      "passed": true,
+      "log": "editor-async-navigation-buffer-edit.log",
+      "compiler_answer": {
+        "exit": 0,
+        "answer_bytes": 599,
+        "sha256": "a7ed3acd05a9f63fb7dc355d1a40e158a961239afcfbd16dc11277c765e59cd2",
+        "has_source": true,
+        "has_dependency_guard": false,
+        "has_workspace_guard": false
+      },
+      "indexed_source_restored": true,
+      "delivery_receipts": [
+        "--source-stamp accepted",
+        "--source-scope-only accepted"
+      ],
+      "sha256": "1fd7d1c7d9afe3ce71982d3444abf976597499f8c1d11f5f83602847c301a1bc",
+      "witness": [
+        "KOTLIN_ASYNC_NAVIGATION case=buffer-edit gate_ready=true selected=false source_cancelled=false readonly=true unchanged=true line=0"
+      ]
+    },
+    {
+      "case": "switch-tab",
+      "passed": true,
+      "log": "editor-async-navigation-switch-tab.log",
+      "compiler_answer": {
+        "exit": 0,
+        "answer_bytes": 599,
+        "sha256": "b36b9d920a07d7c138c067dd331d3807cd707cdd6ff0f63b0bbda82aef826002",
+        "has_source": true,
+        "has_dependency_guard": false,
+        "has_workspace_guard": false
+      },
+      "indexed_source_restored": true,
+      "delivery_receipts": [],
+      "sha256": "c2208676d16a94bd2ea433ae6fdbc98c30e1cdc037e7620c4bcc904d033e307e",
+      "witness": [
+        "KOTLIN_ASYNC_NAVIGATION case=switch-tab gate_ready=true selected=false source_cancelled=true readonly=true unchanged=true line=0"
+      ]
+    },
+    {
+      "case": "close-tab",
+      "passed": true,
+      "log": "editor-async-navigation-close-tab.log",
+      "compiler_answer": {
+        "exit": 0,
+        "answer_bytes": 599,
+        "sha256": "1871fd2a3f3a0df0600603c3a84cd8ae5f1e8642538858f6cfdb42dd8b6a2d06",
+        "has_source": true,
+        "has_dependency_guard": false,
+        "has_workspace_guard": false
+      },
+      "indexed_source_restored": true,
+      "delivery_receipts": [
+        "--source-stamp accepted",
+        "--source-scope-only accepted"
+      ],
+      "sha256": "f8b8899eed22bc8d9949d48972a0ffa695d1b1903a7cb286466137d7abfdeb33",
+      "witness": [
+        "KOTLIN_ASYNC_NAVIGATION case=close-tab gate_ready=true selected=false source_cancelled=true readonly=true unchanged=true line=0",
+        "KOTLIN_ASYNC_NAVIGATION_REOPEN fresh=true selected=true unchanged=true"
+      ]
+    },
+    {
+      "case": "repath-tab",
+      "passed": true,
+      "log": "editor-async-navigation-repath-tab.log",
+      "compiler_answer": {
+        "exit": 0,
+        "answer_bytes": 599,
+        "sha256": "08e97c3bb23fb3ae9fd0c76550bf271426a44b55af3b904e36e0eb564362515e",
+        "has_source": true,
+        "has_dependency_guard": false,
+        "has_workspace_guard": false
+      },
+      "indexed_source_restored": true,
+      "delivery_receipts": [
+        "--source-stamp accepted",
+        "--source-scope-only accepted"
+      ],
+      "sha256": "77404d1791293164cfbcd21378dd9eab3cf1fb58db4b7ab889bf0b1c39558815",
+      "witness": [
+        "KOTLIN_ASYNC_NAVIGATION_REPATH same_widget=true path=res://scripts/nav_async_relocated.kt",
+        "KOTLIN_ASYNC_NAVIGATION case=repath-tab gate_ready=true selected=false source_cancelled=false readonly=true unchanged=true line=0"
+      ]
+    },
+    {
+      "case": "disable-editor",
+      "passed": true,
+      "log": "editor-async-navigation-disable-editor.log",
+      "compiler_answer": {
+        "exit": 0,
+        "answer_bytes": 599,
+        "sha256": "74843503fd8c9f309883dfb55283f97f4a195b31af6d305830c16534993e8fec",
+        "has_source": true,
+        "has_dependency_guard": false,
+        "has_workspace_guard": false
+      },
+      "indexed_source_restored": true,
+      "delivery_receipts": [
+        "--source-stamp accepted",
+        "--source-scope-only accepted"
+      ],
+      "sha256": "d74a092df4e6ff53cb0a1ed39514084f2b2b04d98799e22c44407e74beac4115",
+      "witness": [
+        "KOTLIN_ASYNC_NAVIGATION case=disable-editor gate_ready=true selected=false source_cancelled=true readonly=true unchanged=true line=0",
+        "KOTLIN_ASYNC_NAVIGATION_DISABLED spawned=false",
+        "KOTLIN_ASYNC_NAVIGATION_REOPEN fresh=true selected=true unchanged=true"
+      ]
+    },
+    {
+      "case": "shutdown",
+      "passed": true,
+      "log": "editor-async-navigation-shutdown.log",
+      "compiler_answer": {
+        "exit": 0,
+        "answer_bytes": 599,
+        "sha256": "b5167426e305432425f0b92c4a95f0914f16470ad56265154ef10c06f79b4984",
+        "has_source": true,
+        "has_dependency_guard": false,
+        "has_workspace_guard": false
+      },
+      "indexed_source_restored": true,
+      "delivery_receipts": [],
+      "shutdown": {
+        "host_observed_cancellation": true,
+        "request_directory_removed": true,
+        "saved_buffer_unchanged": true,
+        "cancel_seconds": 0.5725014589261264
+      },
+      "sha256": "de26c93d52e1b7cf066ca8dd5ae1aa18350daece8218f292e91c748e6f90be84",
+      "witness": [
+        "KOTLIN_ASYNC_NAVIGATION_SHUTDOWN pending=true"
+      ]
+    },
+    {
+      "case": "expired",
+      "passed": true,
+      "log": "editor-async-navigation-expired.log",
+      "compiler_answer": {
+        "exit": 0,
+        "answer_bytes": 599,
+        "sha256": "f3958f0e8c9d2da5e5d0d2fe3b7ce55071d0990b47d57a4de327665d7722515d",
+        "has_source": true,
+        "has_dependency_guard": false,
+        "has_workspace_guard": false
+      },
+      "indexed_source_restored": true,
+      "delivery_receipts": [],
+      "sha256": "35b5b992bb9fb4604958c4bc69a768f6709071d22fa5ad07e151e0d1bb24ced6",
+      "witness": [
+        "KOTLIN_ASYNC_NAVIGATION case=expired gate_ready=true selected=false source_cancelled=true readonly=true unchanged=true line=0"
+      ]
+    },
+    {
+      "case": "late-exit",
+      "passed": true,
+      "log": "editor-async-navigation-late-exit.log",
+      "compiler_answer": {
+        "exit": 0,
+        "answer_bytes": 599,
+        "sha256": "4eb5233aacff905af47f37011db8c25ef4ecc71527e5c408e654fcb5d492f120",
+        "has_source": true,
+        "has_dependency_guard": false,
+        "has_workspace_guard": false
+      },
+      "indexed_source_restored": true,
+      "delivery_receipts": [],
+      "sha256": "8444b8e7e985930e4a887997d7cc8ef9f9a6d1c888236790015b6b835916c659",
+      "witness": [
+        "KOTLIN_ASYNC_NAVIGATION case=late-exit gate_ready=true selected=false source_cancelled=false readonly=true unchanged=true line=0"
+      ]
+    }
+  ],
+  "failures": [],
+  "engine_version": "4.8.beta3.official.c51ff06e8",
+  "native_library_sha256": "d7c8b65fda6379debff00d9e00e9100bdd15a3c4b23fc393b27ebfa2dff09a80"
+}

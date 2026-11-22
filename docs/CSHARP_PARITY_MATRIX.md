@@ -146,6 +146,8 @@ PrimitiveMesh 类型化三角形、体纹理和 Build Profile 检测已有官方
 
 官方 beta3 已复验附加库源码交付、标准库内联调试、Float32 和 Int32 行容器及 Git 子模块恢复。可选 beta3 补丁版 CPU 预览通过工作线程、主线程 idle、缓存、注销、重载与关闭测试。官方引擎对照仍明确拒绝可选代理注册。 [验收](../logs/development/beta3-p0-attachment-delivery-inline-float32-preview/README.md)
 
+官方 beta3 验收源码回执复查、关联工作树原生提交及可选主线程小缩略图。[统一验收](../logs/development/beta3-p0-source-delivery-linked-commit-small-preview/README.md)
+
 - 目标引擎：Godot 4.8-beta3（固定，官方编辑器 `tools/Godot.app`，引擎提交 `c51ff06e8`，引擎源码 `../godot`）。
 - 参考基线：Godot .NET (C#) 语言集成。C# 是参考，不是上限：本项目可以要求更高，也不把 C# 的限制自动当作豁免。
 - 范围：Godot 的引擎语言集成与开发/发布工作流，**不是**移植 .NET 生态（NuGet、LINQ、ASP.NET 不在矩阵内）。

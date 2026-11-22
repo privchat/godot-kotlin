@@ -2,7 +2,7 @@
 
 macOS 可选引擎补丁已在锁定 Godot 4.8-beta3 `c51ff06e8` 验证 CPU 缩略图生成。四个补丁与 beta2 使用相同文件。Kotlin 在编辑器主线程调用 `EditorInterface.getResourcePreviewer()` 后，可通过 `godot.scripting.addMainThreadPreviewGenerator` 注册已挂载脚本的 `EditorResourcePreviewGenerator`。原版编辑器没有该入口，包装方法返回 false。
 
-预览工作线程只接触未挂载脚本的原生代理。代理向主线程发送 ID，主线程核对登记的代理仍是同一实例，再读取并调用 Kotlin 生成器。若渲染后端本身在主线程生成，代理直接调用。生成器始终由主线程持有和释放。支持 `_handles`、`_generate` 及 `_generate_from_path`，返回无脚本的原生 `ImageTexture` 或空值。输入的元数据是空字典，忽略写入。请求尺寸沿用引擎回调签名。回调可生成 CPU 图像，须避免等待渲染器或同步等待预览工作线程。生成器应保持其纹理的工厂所有权凭证至引擎收到返回值，参见测试用例中的释放方式。
+预览工作线程只接触未挂载脚本的原生代理。代理向主线程发送 ID，主线程核对登记的代理仍是同一实例，再读取并调用 Kotlin 生成器。若渲染后端本身在主线程生成，代理直接调用。生成器始终由主线程持有和释放。支持 `_handles`、`_generate` 及 `_generate_from_path`，返回无脚本的原生 `ImageTexture` 或空值。旧 Map 回调收到只读文本快照。声明 PreviewMetadata 的新回调可按下述约束回写。请求尺寸沿用引擎回调签名。回调可生成 CPU 图像，须避免等待渲染器或同步等待预览工作线程。生成器应保持其纹理的工厂所有权凭证至引擎收到返回值，参见测试用例中的释放方式。
 
 插件应在卸载时以生成器 ID 调用 `removeMainThreadPreviewGenerator`。注销、脚本改变和关闭都会唤醒等待中的代理，使未执行的 Kotlin 调用失效。已经在主线程执行的回调可以自然返回，结果在取消后丢弃。脚本改变后下一轮由宿主显式注册新实例。Godot 缓存仍按原有资源键和失效规则管理已经生成的纹理。旧的原生注册路径仍提供给原有引擎调用方。
 
@@ -16,6 +16,8 @@ python3 parity/editor_kotlin_preview.py --check-source /path/to/godot
 
 其中两个资源预览源文件在 beta2 与 beta3 之间内容一致。测试补丁涉及的 `editor_node.cpp` 上下文也保持可应用。beta3 复用以下同一组补丁，无需单独版本副本。
 
+在 beta3 应用原有四个补丁后，可追加[小缩略图回调补丁](../patches/godot-4.8-beta3/editor-resource-preview-small-callbacks.patch)。它在主线程转发 `_can_generate_small_preview` 和 `_generate_small_preview_automatically`。随后应用[文本元数据补丁](../patches/godot-4.8-beta3/editor-resource-preview-kotlin-metadata.patch)。可选择将 `_generate` 和 `_generate_from_path` 的第三个参数声明为 `godot.scripting.PreviewMetadata`。`put` 只接收非空字符串键和字符串值。最多 32 项、每键 128 个 Unicode 码点、每值 4096 个 UTF-8 字节、总计 16 KiB。回调返回有效原生缩略图时一次写回，拒绝或过期的事务不会改缓存。已有 `Map<String, String>` 保持读取快照。无头门禁另应用[缓存测试补丁](../patches/godot-4.8-beta3/editor-resource-preview-kotlin-metadata-probe.patch)，最后应用[可选回调缺省值补丁](../patches/godot-4.8-beta3/editor-resource-preview-kotlin-default-small.patch)。[统一验收](../logs/development/beta3-p0-source-delivery-linked-commit-small-preview/README.md)
+
 ## 无头复验
 
 在隔离 Godot 源码目录，依次应用：
@@ -25,7 +27,7 @@ python3 parity/editor_kotlin_preview.py --check-source /path/to/godot
 3. [P5-219 无头工作线程开关](../patches/godot-4.8-beta2/editor-resource-preview-headless-probe.patch)
 4. [Kotlin 代理调度观察点](../patches/godot-4.8-beta2/editor-resource-preview-kotlin-probe.patch)
 
-第 3、4 个补丁仅用于验收。构建命令为 `BUILD_NAME=kotlin_abi_test scons platform=macos arch=arm64 target=editor precision=single vulkan=no -j4`。在 godot-kotlin 运行 `python3 dev.py build`，再运行：
+第 3、4 个补丁仅用于验收。在 beta3 无头验收中，依次追加小缩略图、文本元数据及缓存测试三个补丁。缓存测试补丁也仅用于验收。最后应用可选小图回调缺省值补丁。构建命令为 `BUILD_NAME=kotlin_abi_test scons platform=macos arch=arm64 target=editor precision=single vulkan=no -j4`。在 godot-kotlin 运行 `python3 dev.py build`，再运行：
 
 ```sh
 python3 parity/editor_kotlin_preview.py \

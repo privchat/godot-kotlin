@@ -1,0 +1,39 @@
+{
+  "passed": true,
+  "headless": true,
+  "records": [
+    {
+      "case": "dirty",
+      "passed": true,
+      "engine_exit": 0,
+      "disk_preserved": true,
+      "witness": [
+        "KOTLIN_DIRTY_PROPERTY case=dirty dirty=true arrived=true exact=true refused=false caller_preserved=true target_preserved=true line=43 expected=43 compiled=29"
+      ],
+      "log": "editor-dirty-property-dirty.log",
+      "sha256": "82456b005af04097d86d8efa145f672ee4fd7d90b7b2236f70562d4dc1a3bb48"
+    },
+    {
+      "case": "dirty-no-compiler",
+      "passed": true,
+      "engine_exit": 0,
+      "disk_preserved": true,
+      "witness": [
+        "KOTLIN_DIRTY_PROPERTY case=dirty-no-compiler dirty=true arrived=false exact=false refused=true caller_preserved=true target_preserved=true line=1 expected=43 compiled=29"
+      ],
+      "log": "editor-dirty-property-dirty-no-compiler.log",
+      "sha256": "9d9ba8dfb08b17e7330631ce19f10d26c65ff101453fe55cd07b27d3da978c04"
+    },
+    {
+      "case": "clean-no-compiler",
+      "passed": true,
+      "engine_exit": 0,
+      "disk_preserved": true,
+      "witness": [
+        "KOTLIN_DIRTY_PROPERTY case=clean-no-compiler dirty=false arrived=true exact=true refused=false caller_preserved=true target_preserved=true line=29 expected=29 compiled=29"
+      ],
+      "log": "editor-dirty-property-clean-no-compiler.log",
+      "sha256": "f29006a6ad96d1b1d7d49179b605017273e0139ee4ea3663b0484f9e2832b629"
+    }
+  ]
+}
