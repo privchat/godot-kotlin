@@ -10354,6 +10354,22 @@ def verify_game_control_tooltip():
     print("Game Control tooltip: real viewport scheduling, custom body, fallback, cancellation and cleanup passed")
 
 
+GLTF_SCENE_NODE_WORKFLOW = (
+    "GLTF_SCENE_NODE_WORKFLOW authored=true persisted=true disabled=true repeated=true released=true"
+)
+GLTF_SCENE_NODE_RESULT = "GLTF_SCENE_NODE_RESULT failures=0"
+
+
+def verify_gltf_scene_node():
+    output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
+                      "--script", str(ROOT / "parity/gltf-scene-node/probe.gd")],
+                     "gltf-scene-node", timeout=30)
+    trace = [line for line in output.splitlines() if line.startswith("GLTF_SCENE_NODE_")]
+    if trace != [GLTF_SCENE_NODE_WORKFLOW, GLTF_SCENE_NODE_RESULT] or export_log_errors(output):
+        raise RuntimeError("GLTF scene-node workflow failed; see logs/development/gltf-scene-node.log")
+    print("GLTF scene nodes: authored root and child, stock fallback, PackedScene, unregister and cleanup passed")
+
+
 GLTF_IMAGE_EXPORT_WORKFLOW = ("GLTF_IMAGE_EXPORT_WORKFLOW embedded=true external=true fallback=true "
                              "unregistered=true released=true")
 # GLTFDocument duplicates registered script extensions for each document. The callbacks report on the actual instances.
@@ -12552,6 +12568,7 @@ def main():
         verify_gltf_image_decoder()
         verify_gltf_image_export()
         verify_game_control_tooltip()
+        verify_gltf_scene_node()
         verify_astar3d()
         verify_astar2d_routes()
         verify_export_preset_options()

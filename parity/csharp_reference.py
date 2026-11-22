@@ -914,6 +914,24 @@ def compare_game_control_tooltip(binary, project, env, dev):
     return result
 
 
+def compare_gltf_scene_node(binary, project, env, dev):
+    driver = ROOT / "parity/gltf-scene-node/probe.gd"
+    reference = project / "gltf_scene_node_probe.gd"
+    reference.write_text(driver.read_text().replace("kotlin_gltf_scene_node.kt", "GltfSceneNodeReference.cs"))
+    result = {}
+    for lang, engine, workspace, probe in (("csharp", binary, project, reference), ("kotlin", dev.ENGINE, dev.PROJECT, driver)):
+        log = LOGS / f"csharp-reference-gltf-scene-node-{lang}.log"
+        code, output, seconds = run([str(engine), "--headless", "--path", str(workspace), "--script", str(probe)],
+                                    log, env=env, timeout=30)
+        trace = prefixed(output, "GLTF_SCENE_NODE_")
+        diagnostics = dev.export_log_errors(output)
+        result[lang] = {"exit": code, "seconds": seconds, "trace": trace, "diagnostics": diagnostics, "log": log.name,
+                        "passed": code == 0 and trace == [dev.GLTF_SCENE_NODE_WORKFLOW, dev.GLTF_SCENE_NODE_RESULT]
+                        and not diagnostics}
+    result["passed"] = all(trial["passed"] for trial in result.values())
+    return result
+
+
 def compare_gltf_image_export(binary, project, env, dev):
     driver = ROOT / "parity/gltf-image-export/probe.gd"
     reference = project / "gltf_image_export_probe.gd"
@@ -1801,6 +1819,9 @@ def main():
     game_control_tooltip_report = compare_game_control_tooltip(binary, project, env, dev)
     report["game_control_tooltip"] = game_control_tooltip_report
     print(f"game_control_tooltip: {'passed' if game_control_tooltip_report['passed'] else 'FAILED'}")
+    gltf_scene_node_report = compare_gltf_scene_node(binary, project, env, dev)
+    report["gltf_scene_node"] = gltf_scene_node_report
+    print(f"gltf_scene_node: {'passed' if gltf_scene_node_report['passed'] else 'FAILED'}")
     gltf_export_report = compare_gltf_node_export(binary, project, env, dev)
     report["gltf_node_export"] = gltf_export_report
     print(f"gltf_node_export: {'passed' if gltf_export_report['passed'] else 'FAILED'}")
@@ -1888,7 +1909,7 @@ def main():
     preview_registration_report = compare_editor_preview_registration(binary, project, env, dev)
     report["preview_registration"] = preview_registration_report
     print(f"preview_registration: {'passed' if preview_registration_report['passed'] else 'FAILED'}")
-    report["passed"] = preview_registration_report["passed"] and outline_rows_report["passed"] and packed_byte_rows_report["passed"] and ulong_rows_report["passed"] and ulong_key_rows_report["passed"] and int32_rows_report["passed"] and float32_rows_report["passed"] and tile_runtime_report["passed"] and audio_playlist_metadata_report["passed"] and font_metrics_text_server_report["passed"] and locale_text_server_report["passed"] and camera_report["passed"] and admission_report["passed"] and graph_draw_report["passed"] and graph_ports_report["passed"] and astar3d_report["passed"] and astar2d_routes_report["passed"] and export_preset_options_report["passed"] and dependency_report["passed"] and picker_report["passed"] and gltf_report["passed"] and gltf_export_report["passed"] and gltf_animation_pointer_report["passed"] and gltf_image_report["passed"] and gltf_image_export_report["passed"] and game_control_tooltip_report["passed"] and stylebox_report["passed"] and export_customization_report["passed"] and nested_map_report["passed"] and material_report["passed"] and volume_report["passed"] and profile_report["passed"] and caption_report["passed"] and size_flags_report["passed"] and converter_report["passed"] and translation_report["passed"] and postimport_report["passed"] and editor_report["passed"] and mixed_report["passed"] and importer_report["passed"] and all(p["csharp_passed"] and p["kotlin_passed"] and p["comparison_passed"] for p in probes) and \
+    report["passed"] = preview_registration_report["passed"] and outline_rows_report["passed"] and packed_byte_rows_report["passed"] and ulong_rows_report["passed"] and ulong_key_rows_report["passed"] and int32_rows_report["passed"] and float32_rows_report["passed"] and tile_runtime_report["passed"] and audio_playlist_metadata_report["passed"] and font_metrics_text_server_report["passed"] and locale_text_server_report["passed"] and camera_report["passed"] and admission_report["passed"] and graph_draw_report["passed"] and graph_ports_report["passed"] and astar3d_report["passed"] and astar2d_routes_report["passed"] and export_preset_options_report["passed"] and dependency_report["passed"] and picker_report["passed"] and gltf_report["passed"] and gltf_export_report["passed"] and gltf_animation_pointer_report["passed"] and gltf_image_report["passed"] and gltf_image_export_report["passed"] and game_control_tooltip_report["passed"] and gltf_scene_node_report["passed"] and stylebox_report["passed"] and export_customization_report["passed"] and nested_map_report["passed"] and material_report["passed"] and volume_report["passed"] and profile_report["passed"] and caption_report["passed"] and size_flags_report["passed"] and converter_report["passed"] and translation_report["passed"] and postimport_report["passed"] and editor_report["passed"] and mixed_report["passed"] and importer_report["passed"] and all(p["csharp_passed"] and p["kotlin_passed"] and p["comparison_passed"] for p in probes) and \
         all(s["exit"] == 0 for s in steps)
     save_report(report)
     for p in probes:
