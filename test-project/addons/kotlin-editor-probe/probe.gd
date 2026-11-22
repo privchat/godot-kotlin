@@ -3080,7 +3080,7 @@ func _verify_int32_rows_inspector() -> void:
 			refused = refused and resource.get(property) == prior
 		var row: Array = [2147483647, null, -2147483648] if nullable else [2147483647, -2147483648]
 		var expected := [row, []]
-		field.text = str(row) + "\n[]"
+		field.text = ("[2147483647, null, -2147483648]" if nullable else "[2147483647, -2147483648]") + "\n[]"
 		apply.pressed.emit()
 		var actual: Variant = resource.get(property)
 		exact = exact and actual == expected and actual.get_typed_builtin() == TYPE_ARRAY
