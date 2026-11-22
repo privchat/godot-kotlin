@@ -10156,6 +10156,20 @@ def verify_astar3d():
     print("AStar3D: authored costs, filtering, partial paths, detach and reattach passed")
 
 
+ASTAR2D_WORKFLOW = ("ASTAR2D_WORKFLOW stock=true graph_weighted=true filtered=true filter_restored=true "
+                   "grid_weighted=true callbacks=true refused=true restored=true detached=true reattached=true cleared=true")
+
+
+def verify_astar2d_routes():
+    output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
+                      "--script", str(ROOT / "parity/astar2d-routes/probe.gd")], "astar2d-routes", timeout=60)
+    expected = [ASTAR2D_WORKFLOW, "ASTAR2D_RELEASE graph=true grid=true", "ASTAR2D_RESULT failures=0"]
+    trace = [line for line in output.splitlines() if line.startswith("ASTAR2D_")]
+    if trace != expected or engine_diagnostic_lines(output):
+        raise RuntimeError("2D AStar routing failed; see logs/development/astar2d-routes.log")
+    print("AStar2D and AStarGrid2D: authored costs, graph filtering, detach and reattach passed")
+
+
 def verify_nested_int64_map_inspector():
     env = editor_environment()
     env["GODOT_KOTLIN_EDITOR_PROBE"] = "knestedint64inspector"
@@ -12367,6 +12381,7 @@ def main():
         verify_gltf_node_export()
         verify_gltf_image_decoder()
         verify_astar3d()
+        verify_astar2d_routes()
         verify_tile_runtime()
         verify_audio_playlist_metadata()
         verify_font_metrics_text_server()

@@ -969,6 +969,32 @@ def compare_astar3d(binary, project, env, dev):
     return result
 
 
+def compare_astar2d_routes(binary, project, env, dev):
+    driver = ROOT / "parity/astar2d-routes/probe.gd"
+    reference = project / "astar2d_routes_probe.gd"
+    reference.write_text(driver.read_text().replace("kotlin_astar2d.kt", "AStar2DReference.cs")
+                         .replace("kotlin_astar_grid2d.kt", "AStarGrid2DReference.cs"))
+    result = {}
+    for lang, engine, workspace, probe in (("csharp", binary, project, reference),
+                                          ("kotlin", dev.ENGINE, dev.PROJECT, driver)):
+        log = LOGS / f"csharp-reference-astar2d-routes-{lang}.log"
+        code, output, seconds = run([str(engine), "--headless", "--path", str(workspace), "--script", str(probe)],
+                                    log, env=env, timeout=60)
+        result[lang] = {"exit": code, "seconds": seconds, "workflow": prefixed(output, "ASTAR2D_WORKFLOW "),
+                        "release": prefixed(output, "ASTAR2D_RELEASE "), "result": prefixed(output, "ASTAR2D_RESULT "),
+                        "diagnostics": dev.engine_diagnostic_lines(output), "log": log.name}
+    result["passed"] = all(item["exit"] == 0 and item["workflow"] == [dev.ASTAR2D_WORKFLOW]
+                           and item["result"] == ["ASTAR2D_RESULT failures=0"] and not item["diagnostics"]
+                           for item in result.values())
+    # These wrappers are garbage-collected by the Mono runtime. The native Kotlin references release immediately.
+    result["passed"] = (result["passed"]
+                        and result["kotlin"]["release"] == ["ASTAR2D_RELEASE graph=true grid=true"]
+                        and len(result["csharp"]["release"]) == 1
+                        and re.fullmatch(r"ASTAR2D_RELEASE graph=(true|false) grid=(true|false)",
+                                         result["csharp"]["release"][0]) is not None)
+    return result
+
+
 def compare_graph_ports(binary, project, env, dev):
     driver = ROOT / "parity/graph-ports/probe.gd"
     reference = project / "graph_ports_probe.gd"
@@ -1630,6 +1656,9 @@ def main():
     astar3d_report = compare_astar3d(binary, project, env, dev)
     report["astar3d"] = astar3d_report
     print(f"astar3d: {'passed' if astar3d_report['passed'] else 'FAILED'}")
+    astar2d_routes_report = compare_astar2d_routes(binary, project, env, dev)
+    report["astar2d_routes"] = astar2d_routes_report
+    print(f"astar2d_routes: {'passed' if astar2d_routes_report['passed'] else 'FAILED'}")
     graph_ports_report = compare_graph_ports(binary, project, env, dev)
     report["graph_ports"] = graph_ports_report
     print(f"graph_ports: {'passed' if graph_ports_report['passed'] else 'FAILED'}")
@@ -1693,7 +1722,7 @@ def main():
     preview_registration_report = compare_editor_preview_registration(binary, project, env, dev)
     report["preview_registration"] = preview_registration_report
     print(f"preview_registration: {'passed' if preview_registration_report['passed'] else 'FAILED'}")
-    report["passed"] = preview_registration_report["passed"] and outline_rows_report["passed"] and int32_rows_report["passed"] and float32_rows_report["passed"] and tile_runtime_report["passed"] and audio_playlist_metadata_report["passed"] and font_metrics_text_server_report["passed"] and locale_text_server_report["passed"] and camera_report["passed"] and admission_report["passed"] and graph_draw_report["passed"] and graph_ports_report["passed"] and astar3d_report["passed"] and dependency_report["passed"] and picker_report["passed"] and gltf_report["passed"] and gltf_export_report["passed"] and gltf_image_report["passed"] and stylebox_report["passed"] and export_customization_report["passed"] and nested_map_report["passed"] and material_report["passed"] and volume_report["passed"] and profile_report["passed"] and caption_report["passed"] and size_flags_report["passed"] and converter_report["passed"] and translation_report["passed"] and postimport_report["passed"] and editor_report["passed"] and mixed_report["passed"] and importer_report["passed"] and all(p["csharp_passed"] and p["kotlin_passed"] and p["comparison_passed"] for p in probes) and \
+    report["passed"] = preview_registration_report["passed"] and outline_rows_report["passed"] and int32_rows_report["passed"] and float32_rows_report["passed"] and tile_runtime_report["passed"] and audio_playlist_metadata_report["passed"] and font_metrics_text_server_report["passed"] and locale_text_server_report["passed"] and camera_report["passed"] and admission_report["passed"] and graph_draw_report["passed"] and graph_ports_report["passed"] and astar3d_report["passed"] and astar2d_routes_report["passed"] and dependency_report["passed"] and picker_report["passed"] and gltf_report["passed"] and gltf_export_report["passed"] and gltf_image_report["passed"] and stylebox_report["passed"] and export_customization_report["passed"] and nested_map_report["passed"] and material_report["passed"] and volume_report["passed"] and profile_report["passed"] and caption_report["passed"] and size_flags_report["passed"] and converter_report["passed"] and translation_report["passed"] and postimport_report["passed"] and editor_report["passed"] and mixed_report["passed"] and importer_report["passed"] and all(p["csharp_passed"] and p["kotlin_passed"] and p["comparison_passed"] for p in probes) and \
         all(s["exit"] == 0 for s in steps)
     save_report(report)
     for p in probes:
