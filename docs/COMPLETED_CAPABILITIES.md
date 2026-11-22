@@ -31,6 +31,8 @@
 
 ## 近期交付批次
 
+官方 beta3 验收完整 ULong 行单元、原版自定义导出预设及 C# 对照，以及关联工作树本地裸仓的 Push、Fetch 和同树快进 Pull。[统一验收](../logs/development/beta3-p0-linked-push-export-options/README.md)
+
 官方 beta3 验收同文件和跨文件源码坐标、Iterable.fold 调试、类型化导航轮廓、原版二维寻路对照、关联工作树新增删除暂存及 CPU 空图保护。官方 .NET 无头注册和释放已实测。[统一验收](../logs/development/beta3-p0-author-source-linked-deletion-preview-guard/README.md)
 
 官方 beta3 无头已验源码交付复查、关联工作树提交及可选小图。[统一验收](../logs/development/beta3-p0-source-delivery-linked-commit-small-preview/README.md)

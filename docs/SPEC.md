@@ -197,6 +197,8 @@ Kotlin 导航和悬停交付前复查项目与授权工作区的源码闭包。�
 
 编译时同文件和跨文件坐标只在当前源码与作者源码摘要匹配时可直接使用。完整授权源码根支持参数、可调用引用及已填写实参的显式导入函数补全。脚本方法和导出属性支持有界 List<List<Vector2>>，跨边界使用 Array[PackedVector2Array]。关联工作树的真实 Git 面板可用现有精确授权暂存跟踪文件删除和精确授权的新增，撤回仅更新索引。[统一验收](../logs/development/beta3-p0-author-source-linked-deletion-preview-guard/README.md)
 
+`EditorExportPlatformExtension._get_export_options` 可使用 `ExportPresetOptions` 声明布尔和文本选项。预设的显隐与警告由实际引擎调用。关联工作树在现有精确授权下可从原生面板与规范本地裸仓 Push、Fetch 及同树快进 Pull。[统一验收](../logs/development/beta3-p0-linked-push-export-options/README.md)
+
 ## 验收与发布
 
 1. 从干净副本运行 `python3 ci.py --headless --tools <归档目录>`。核对工具安装、Native 构建、JVM 门禁、无头回归、Debug 导出、Release 导出和示例运行。
