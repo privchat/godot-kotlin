@@ -2125,6 +2125,12 @@ internal fun writeGltfNodeExport(
     }
     val writer = GltfJsonWriter()
     val replacement = writer.encodeObject(extras, 1) ?: return false
+    return writeGltfExportField(source, "extras", replacement)
+}
+
+/** Mutate the original Dictionary through a temporary reference after the replacement Variant is built. */
+internal fun writeGltfExportField(source: GDExtensionConstVariantPtr?, key: String, replacement: CValue): Boolean {
+    if (source == null || variantTypeOf(source) != GDEXTENSION_VARIANT_TYPE_DICTIONARY) return false
     val copy = Gd.variantNewCopy ?: return false
     return memScoped {
         val existing = VariantSlot.uninitialized(this)
@@ -2132,7 +2138,7 @@ internal fun writeGltfNodeExport(
         try {
             val staged = replacement.build(this) ?: return@memScoped false
             try {
-                dictAssign(existing, "extras", staged)
+                dictAssign(existing, key, staged)
             } finally {
                 staged.destroy()
             }

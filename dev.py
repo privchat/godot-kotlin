@@ -10311,6 +10311,26 @@ def verify_gltf_animation_pointer():
     print("glTF animation pointer: custom animation tracks, refusal, stock behavior and lifetime passed")
 
 
+GLTF_IMAGE_EXPORT_WORKFLOW = ("GLTF_IMAGE_EXPORT_WORKFLOW embedded=true external=true fallback=true "
+                             "unregistered=true released=true")
+# GLTFDocument duplicates registered script extensions for each document. The callbacks report on the actual instances.
+GLTF_IMAGE_EXPORT_CALLBACKS = ["GLTF_IMAGE_EXPORT_CALLBACK " + kind
+                               for kind in ("embedded", "texture", "external", "texture") * 2]
+GLTF_IMAGE_EXPORT_REFUSAL = "GLTF_IMAGE_EXPORT_REFUSAL mime=true texture=true"
+GLTF_IMAGE_EXPORT_RESULT = "GLTF_IMAGE_EXPORT_RESULT failures=0"
+
+
+def verify_gltf_image_export():
+    output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
+                      "--script", str(ROOT / "parity/gltf-image-export/probe.gd")],
+                     "gltf-image-export", timeout=60)
+    trace = [line for line in output.splitlines() if line.startswith("GLTF_IMAGE_EXPORT_")]
+    expected = [*GLTF_IMAGE_EXPORT_CALLBACKS, GLTF_IMAGE_EXPORT_REFUSAL, GLTF_IMAGE_EXPORT_WORKFLOW, GLTF_IMAGE_EXPORT_RESULT]
+    if trace != expected or export_log_errors(output):
+        raise RuntimeError("glTF image export failed; see logs/development/gltf-image-export.log")
+    print("glTF image export: embedded and external pixels, fallback, atomic rejection and release passed")
+
+
 def verify_gltf_image_decoder():
     output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
                       "--script", str(ROOT / "parity/gltf-image-decoder/probe.gd")], "gltf-image-decoder", timeout=60)
@@ -12487,6 +12507,7 @@ def main():
         verify_gltf_node_export()
         verify_gltf_animation_pointer()
         verify_gltf_image_decoder()
+        verify_gltf_image_export()
         verify_astar3d()
         verify_astar2d_routes()
         verify_export_preset_options()

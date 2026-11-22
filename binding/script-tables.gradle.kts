@@ -489,6 +489,8 @@ val engineTypes = mapOf(
     "PreviewMetadata" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "previewMetadataArg", "", false),
     "GltfNodeJson" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "gltfNodeJsonArg", "", false),
     "GltfNodeExport" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "gltfNodeExportArg", "", false),
+    "GltfImageExport" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "gltfImageExportArg", "", false),
+    "GltfTextureExport" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "gltfTextureExportArg", "", false),
     "FileSystemMenuContext" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "fileSystemMenuContextArg", "", false),
     "Map<String, Long>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "longMapArg", "returnLongMap", true),
     "Map<String, Long?>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "nullableLongMapArg", "returnNullableLongMap", true),
@@ -838,7 +840,7 @@ fun isVarargElement(type: String): Boolean =
             type != "AnimationNodeChildren" && type != "PrimitiveMeshArrays" && type != "ExportPresetOptions" &&
             type != "List<NodePath>" &&
             !isInt64GroupMap(type) &&
-            type != "GltfNodeJson" && type != "GltfNodeExport" && type != "PreviewMetadata" && type != "FileSystemMenuContext" && type !in scriptEngineEnums &&
+            type != "GltfNodeJson" && type != "GltfNodeExport" && type != "GltfImageExport" && type != "GltfTextureExport" && type != "PreviewMetadata" && type != "FileSystemMenuContext" && type !in scriptEngineEnums &&
             !isUnsignedInteger(type) && boundaryType(type) != null)
 
 val supportedVarargTypes = "any non-null boundary type except unsigned integers, generated enum value classes, and `Any`"
@@ -6290,7 +6292,7 @@ fun parseFunction(c: Cursor): MethodShape? {
             rejected = true
             null
         }
-        declaredReturn.removeSuffix("?") in setOf("GltfNodeJson", "GltfNodeExport") -> {
+        declaredReturn.removeSuffix("?") in setOf("GltfNodeJson", "GltfNodeExport", "GltfImageExport", "GltfTextureExport") -> {
             c.fail("`$name` returns `$declaredReturn` — ${declaredReturn.removeSuffix("?")} is a glTF callback argument only")
             rejected = true
             null
@@ -7380,6 +7382,21 @@ fun buildScript(file: FileShape, chain: Chain, report: GeneratorReport): ParsedS
                         body.failAt(parsed.nameToken, "PreviewMetadata requires @Tool EditorResourcePreviewGenerator." +
                             "_generate(resource: GodotObject?, size: Vector2i, metadata: PreviewMetadata) or " +
                             "_generate_from_path(path: String, size: Vector2i, metadata: PreviewMetadata), returning GodotObject?")
+                        return null
+                    }
+                }
+                if (method.arguments.any { it.type == "GltfImageExport" || it.type == "GltfTextureExport" }) {
+                    val signature = when (method.name) {
+                        "_serialize_image_to_bytes" -> listOf("GLTFState", "Image", "GltfImageExport", "String", "Float") to "PackedByteArray"
+                        "_serialize_texture_json" -> listOf("GLTFState", "GltfTextureExport", "GLTFTexture", "String") to "godot.api.GodotError"
+                        else -> null
+                    }
+                    if (chain.baseType != "GLTFDocumentExtension" || signature == null || signaled ||
+                        rpcAnnotation != null || method.arguments.any { it.vararg || it.default != null } ||
+                        method.arguments.map { it.type } != signature.first || method.returnType != signature.second
+                    ) {
+                        body.failAt(parsed.nameToken, "GltfImageExport and GltfTextureExport require the exact " +
+                            "GLTFDocumentExtension image and texture serialization virtuals")
                         return null
                     }
                 }
@@ -8626,6 +8643,10 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
         else method.returnType?.let { types.getValue(it.removeSuffix("?")).writer }
         if (method.name == "_export_node" && method.arguments.getOrNull(2)?.type == "GltfNodeExport") {
             line("    frame.returnGltfNodeExport(2, kotlinArg_${method.arguments[2].name}) { $call }")
+        } else if (method.arguments.getOrNull(2)?.type == "GltfImageExport") {
+            line("    frame.returnGltfImageExport(2, kotlinArg_${method.arguments[2].name}) { $call }")
+        } else if (method.arguments.getOrNull(1)?.type == "GltfTextureExport") {
+            line("    frame.returnGltfTextureExport(1, kotlinArg_${method.arguments[1].name}, kotlinArg_${method.arguments[2].name}.srcImage) { $call }")
         } else if (method.arguments.getOrNull(2)?.type == "PreviewMetadata") {
             line("    frame.returnPreviewMetadata(2, kotlinArg_${method.arguments[2].name}) { $call }")
         } else if (writer == null) {

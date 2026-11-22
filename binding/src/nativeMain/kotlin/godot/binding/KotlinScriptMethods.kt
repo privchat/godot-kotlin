@@ -1082,6 +1082,59 @@ internal class ScriptCallFrame(
         }
     }
 
+    fun gltfImageExportArg(index: Int): godot.scripting.GltfImageExport? {
+        val json = gltfNodeJsonArg(index) ?: return null
+        val name = (json["name"] as? godot.scripting.GltfNodeJson.Value.Text)?.value ?: return null
+        return godot.scripting.GltfImageExport(name)
+    }
+
+    fun gltfTextureExportArg(index: Int): godot.scripting.GltfTextureExport? {
+        containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY) ?: return null
+        return godot.scripting.GltfTextureExport()
+    }
+
+    fun returnGltfImageExport(index: Int, metadata: godot.scripting.GltfImageExport, invoke: () -> PackedByteArray) {
+        val mime: String?
+        val payload = try {
+            invoke()
+        } finally {
+            mime = metadata.finish()
+        }
+        if (payload.values.isEmpty()) {
+            returnPackedByteArray(payload)
+            return
+        }
+        if (mime == null || !mime.startsWith("image/") || mime.length !in 7..64 ||
+            mime.drop(6).any { it !in 'a'..'z' && it !in '0'..'9' && it !in ".+-" } ||
+            !writeGltfExportField(args?.get(index.toLong()), "mimeType", CValue.Text(mime))
+        ) {
+            KotlinScriptType.count("container_fail")
+            returnPackedByteArray(PackedByteArray(emptyList()))
+            return
+        }
+        returnPackedByteArray(payload)
+    }
+
+    fun returnGltfTextureExport(
+        index: Int, metadata: godot.scripting.GltfTextureExport, source: Long, invoke: () -> godot.api.GodotError,
+    ) {
+        val staged: Long?
+        val result = try {
+            invoke()
+        } finally {
+            staged = metadata.finish()
+        }
+        if (result == godot.api.GodotError.OK &&
+            (staged == null || staged < 0L || staged != source ||
+                !writeGltfExportField(args?.get(index.toLong()), "source", CValue.Number(staged)))
+        ) {
+            KotlinScriptType.count("container_fail")
+            returnLong(godot.api.GodotError.ERR_INVALID_DATA.value)
+        } else {
+            returnLong(result.value)
+        }
+    }
+
     fun previewMetadataArg(index: Int): PreviewMetadata? {
         if (!godot.api.Thread.isMainThread()) return null
         val dictionary = containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY) ?: return null
