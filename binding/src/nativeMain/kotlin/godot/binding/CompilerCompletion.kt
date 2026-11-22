@@ -155,6 +155,11 @@ internal object CompilerCompletion {
 
     fun canResolveLookup(): Boolean = host != null && usesBuiltinKotlinEditor()
 
+    fun needsExactCrossFileLocation(sourcePath: String?, location: CompletionLocation): Boolean {
+        if (sourcePath == null || sourcePath == location.path || !MainThread.isCurrent()) return false
+        return EditorInterface.getScriptEditor()?.getUnsavedFiles()?.contains(location.path) == true
+    }
+
     fun typeOf(path: String?, target: CompletionTarget, clicked: Boolean = false,
                cachedOnly: Boolean = false, hover: Boolean = false): CompilerReceiver? {
         if (!MainThread.isCurrent() || path == null || !path.startsWith("res://") || !path.endsWith(".kt")) return null
@@ -338,9 +343,9 @@ internal object CompilerCompletion {
             val (path, code, symbol) = symbolEvent(scripts, editor, args) ?: return@connectEditorLookup
             var target = completionTarget(code, symbol) ?: return@connectEditorLookup
             if (target.compilerLookup == null) {
-                // Preserve the existing immediate jump for a warm, unique source member.
-                // A binary property, including a bare imported alias, needs FIR's actual read.
-                if (typeOf(path, target, cachedOnly = true)?.location(target, symbol) != null) return@connectEditorLookup
+                // A warm compiled coordinate cannot skip verification for a dirty target tab.
+                val cached = typeOf(path, target, cachedOnly = true)?.location(target, symbol)
+                if (cached != null && !needsExactCrossFileLocation(path, cached)) return@connectEditorLookup
                 target = completionTarget(code, symbol, qualifiedLookup = true) ?: return@connectEditorLookup
             }
             if (target.compilerLookup != null) typeOf(path, target, clicked = true)

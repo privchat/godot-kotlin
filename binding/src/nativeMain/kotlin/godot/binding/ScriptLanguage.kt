@@ -1042,12 +1042,18 @@ private fun gdVirtualLookupCode(instance: GDExtensionClassInstancePtr?, args: CP
             }
         }
         val inferred = CompilerCompletion.typeOf(path, target)
-        if (inferred == null) {
-            if (target.compilerLookup == null || !CompilerCompletion.canResolveLookup()) {
-                target.lookup(path?.let { generatedScriptPaths[it] })
-            } else null
-        }
-        else inferred.location(target, target.compilerLookup?.symbol ?: symbol)
+        val compiledLocation = if (inferred != null) {
+            inferred.location(target, target.compilerLookup?.symbol ?: symbol)
+        } else if (target.compilerLookup == null || !CompilerCompletion.canResolveLookup()) {
+            target.lookup(path?.let { generatedScriptPaths[it] })
+        } else null
+        if (compiledLocation != null && target.compilerLookup == null &&
+            CompilerCompletion.needsExactCrossFileLocation(path, compiledLocation)) {
+            // Returning a compiled line would move the active tab before the real CodeEdit
+            // lookup signal can resolve the unsaved declaration. Leave it to exact lookup.
+            completionTarget(code, symbol, qualifiedLookup = true)?.let { CompilerCompletion.typeOf(path, it) }
+            null
+        } else compiledLocation
     }
     fillDictionary(rRet, buildList {
         add("result" to CValue.Number(if (location == null) ERR_UNAVAILABLE_CODE else 0L))

@@ -12568,6 +12568,9 @@ def main():
                                                "--spelling", "punctuation", "--log-dir", str(LOGS / "binary-punctuation"))
             async_navigation = suites.submit(editor_suite, "parity/editor_async_navigation.py",
                                              "editor-async-navigation-run", 360)
+            dirty_property_navigation = suites.submit(
+                editor_suite, "parity/editor_dirty_property_navigation.py", "editor-dirty-property-navigation", 150,
+            )
             completion_delivery = [
                 suites.submit(editor_suite, "parity/editor_completion_delivery.py", f"editor-completion-{phase}", 120,
                               "--phase", phase, "--log-dir", str(LOGS / f"completion-{phase}"))
@@ -12601,6 +12604,7 @@ def main():
             print("editor-binary-punctuation: exact escaped names and attachment refusals passed")
             async_navigation.result()
             print("editor-async-navigation: stale source, changed buffer, tab switch and expired answers handled")
+            print(dirty_property_navigation.result().strip())
             for delivery in completion_delivery:
                 print(delivery.result().rstrip().splitlines()[-1])
             print(hover_invalidation.result().rstrip().splitlines()[-1])
