@@ -529,6 +529,7 @@ val engineTypes = mapOf(
     "Map<String, StringName>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "stringNameMapArg", "returnStringNameMap", true),
     "Map<String, StringName?>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "nullableStringNameMapArg", "returnNullableStringNameMap", true),
     "Map<Long, StringName?>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "intKeyNullableStringNameMapArg", "returnIntKeyNullableStringNameMap", true),
+    "List<NodePath>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "gltfPointerPathsArg", "", false),
     "List<NodePath?>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "nullableNodePathListArg", "returnNullableNodePathList", true),
     "Map<String, NodePath?>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "nullableNodePathMapArg", "returnNullableNodePathMap", true),
     "Map<Long, NodePath?>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "intKeyNullableNodePathMapArg", "returnIntKeyNullableNodePathMap", true),
@@ -835,6 +836,7 @@ fun isVarargElement(type: String): Boolean =
     type in varargElementTypes || isObjectVarargElement(type) ||
         (!type.endsWith("?") && type != "Any" && type != "CameraFeedFormats" && type != "AudioStreamParameters" && type != "AnimationNodeParameters" &&
             type != "AnimationNodeChildren" && type != "PrimitiveMeshArrays" && type != "ExportPresetOptions" &&
+            type != "List<NodePath>" &&
             !isInt64GroupMap(type) &&
             type != "GltfNodeJson" && type != "GltfNodeExport" && type != "PreviewMetadata" && type != "FileSystemMenuContext" && type !in scriptEngineEnums &&
             !isUnsignedInteger(type) && boundaryType(type) != null)
@@ -7312,6 +7314,17 @@ fun buildScript(file: FileShape, chain: Chain, report: GeneratorReport): ParsedS
                         method.arguments.isNotEmpty() || signaled || rpcAnnotation != null)
                 ) {
                     body.failAt(parsed.nameToken, "CameraFeedFormats requires CameraFeed._get_formats()")
+                    return null
+                }
+                if (method.returnType == "List<NodePath>" ||
+                    (method.arguments.any { it.type == "List<NodePath>" } &&
+                        (chain.baseType != "GLTFDocumentExtension" || method.name != "_import_object_model_property" ||
+                            method.arguments.map { it.type } != listOf("GLTFState", "PackedStringArray", "List<NodePath>") ||
+                            method.arguments.any { it.vararg || it.default != null } ||
+                            method.returnType != "GLTFObjectModelProperty?" || signaled || rpcAnnotation != null))
+                ) {
+                    body.failAt(parsed.nameToken, "List<NodePath> is the exact typed partial-path argument of " +
+                        "GLTFDocumentExtension._import_object_model_property() only")
                     return null
                 }
                 if (method.arguments.any { it.type == "ExportPresetOptions" } ||

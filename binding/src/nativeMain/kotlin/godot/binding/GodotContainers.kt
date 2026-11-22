@@ -1992,6 +1992,18 @@ private fun typedArrayElementBuiltin(self: GDExtensionConstVariantPtr): Long? = 
     try { variantReadInt(slot.pointer) } finally { slot.destroy() }
 }
 
+/** glTF import passes TypedArray<NodePath> as a borrowed argument. Return an exact, detached path snapshot. */
+internal fun readGltfPointerPaths(self: GDExtensionConstVariantPtr?): List<NodePath>? {
+    if (self == null || variantTypeOf(self) != GDEXTENSION_VARIANT_TYPE_ARRAY) return null
+    if (typedArrayElementBuiltin(self) != GDEXTENSION_VARIANT_TYPE_NODE_PATH.toLong()) {
+        KotlinScriptType.count("container_fail")
+        return null
+    }
+    return readBoundedRowArray(self) { slot ->
+        if (variantTypeOf(slot) == GDEXTENSION_VARIANT_TYPE_NODE_PATH) variantText(slot)?.let(::NodePath) else null
+    }
+}
+
 internal fun readPackedVector2Rows(self: GDExtensionConstVariantPtr?): List<List<Vector2>>? {
     if (self == null || variantTypeOf(self) != GDEXTENSION_VARIANT_TYPE_ARRAY) return null
     val packedType = GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR2_ARRAY

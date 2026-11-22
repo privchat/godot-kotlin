@@ -10281,6 +10281,36 @@ def verify_nested_int64_map():
     print("Nested Int64 map: typed arguments, detached output, rejection and cleanup passed")
 
 
+GLTF_ANIMATION_POINTER_WORKFLOW = ("GLTF_ANIMATION_POINTER_WORKFLOW exported=true imported=true sampled=true "
+                                   "refused=true core=true unregistered=true released=true")
+GLTF_ANIMATION_POINTER_WARNING = re.compile(
+    r"WARNING: glTF: Animation contained JSON pointer '/nodes/[0-9]+/extras/vertical_offset' "
+    r"which could not be resolved\. This property will not be animated\.")
+
+
+def gltf_animation_pointer_warnings(output):
+    return diagnostic_spans(output, WARNING_MARKER)
+
+
+def valid_gltf_animation_pointer_warnings(warnings):
+    return len(warnings) == 2 and all(GLTF_ANIMATION_POINTER_WARNING.fullmatch(warning) for warning in warnings)
+
+
+def verify_gltf_animation_pointer():
+    output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
+                      "--script", str(ROOT / "parity/gltf-animation-pointer/probe.gd")],
+                     "gltf-animation-pointer", timeout=60)
+    trace = [line for line in output.splitlines() if line.startswith("GLTF_ANIMATION_POINTER_")]
+    expected = ["GLTF_ANIMATION_POINTER_TYPED untyped_refused=true", GLTF_ANIMATION_POINTER_WORKFLOW,
+                "GLTF_ANIMATION_POINTER_RESULT failures=0"]
+    errors = engine_diagnostic_lines(output)
+    if (trace != expected or len(errors) != 1 or "Cannot convert argument 3 from Array to Array" not in errors[0]
+            or not valid_gltf_animation_pointer_warnings(gltf_animation_pointer_warnings(output))
+            or re.search(r"Leaked instance|leaked at exit", output)):
+        raise RuntimeError("glTF animation pointer failed; see logs/development/gltf-animation-pointer.log")
+    print("glTF animation pointer: custom animation tracks, refusal, stock behavior and lifetime passed")
+
+
 def verify_gltf_image_decoder():
     output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
                       "--script", str(ROOT / "parity/gltf-image-decoder/probe.gd")], "gltf-image-decoder", timeout=60)
@@ -12455,6 +12485,7 @@ def main():
         run_scene("mesh_texture_virtuals_probe", "mesh-texture-virtuals-probe", expected="MESH_TEXTURE_VIRTUALS_RESULT failures=0", error_lines=6)
         verify_texture_volume()
         verify_gltf_node_export()
+        verify_gltf_animation_pointer()
         verify_gltf_image_decoder()
         verify_astar3d()
         verify_astar2d_routes()

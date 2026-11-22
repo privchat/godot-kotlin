@@ -1471,6 +1471,14 @@ internal class ScriptCallFrame(
     fun nullableStringNameListArg(index: Int): List<StringName?>? =
         nullableStringListArg(index)?.map { it?.let(::StringName) }
 
+    fun gltfPointerPathsArg(index: Int): List<NodePath>? {
+        val arguments = args ?: return null
+        if (index < 0 || index.toLong() >= argumentCount) return null
+        val paths = readGltfPointerPaths(arguments[index.toLong()]) ?: return null
+        KotlinScriptType.count("arg_reads")
+        return paths
+    }
+
     fun nullableNodePathListArg(index: Int): List<NodePath?>? = arrayElements(index)?.let(ContainerRules::nullableNodePaths)
 
     fun nullableVector2ListArg(index: Int): List<Vector2?>? = arrayElements(index)?.let(ContainerRules::nullableVector2s)
