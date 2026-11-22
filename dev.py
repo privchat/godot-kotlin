@@ -10311,6 +10311,22 @@ def verify_gltf_animation_pointer():
     print("glTF animation pointer: custom animation tracks, refusal, stock behavior and lifetime passed")
 
 
+GAME_CONTROL_TOOLTIP_WORKFLOW = (
+    "GAME_CONTROL_TOOLTIP_WORKFLOW authored=true fallback=true refused=true cancelled=true callbacks=true released=true"
+)
+GAME_CONTROL_TOOLTIP_RESULT = "GAME_CONTROL_TOOLTIP_RESULT failures=0"
+
+
+def verify_game_control_tooltip():
+    output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
+                      "--script", str(ROOT / "parity/game-control-tooltip/probe.gd")],
+                     "game-control-tooltip", timeout=30)
+    trace = [line for line in output.splitlines() if line.startswith("GAME_CONTROL_TOOLTIP_")]
+    if trace != [GAME_CONTROL_TOOLTIP_WORKFLOW, GAME_CONTROL_TOOLTIP_RESULT] or export_log_errors(output):
+        raise RuntimeError("Game Control tooltip failed; see logs/development/game-control-tooltip.log")
+    print("Game Control tooltip: real viewport scheduling, custom body, fallback, cancellation and cleanup passed")
+
+
 GLTF_IMAGE_EXPORT_WORKFLOW = ("GLTF_IMAGE_EXPORT_WORKFLOW embedded=true external=true fallback=true "
                              "unregistered=true released=true")
 # GLTFDocument duplicates registered script extensions for each document. The callbacks report on the actual instances.
@@ -12508,6 +12524,7 @@ def main():
         verify_gltf_animation_pointer()
         verify_gltf_image_decoder()
         verify_gltf_image_export()
+        verify_game_control_tooltip()
         verify_astar3d()
         verify_astar2d_routes()
         verify_export_preset_options()
