@@ -31,6 +31,8 @@ const VALUE_ROWS_HINTS := {
 	"godot_kotlin:packed_string_rows": [TYPE_STRING, false],
 	"godot_kotlin:nonnull_double_rows": [TYPE_FLOAT, false],
 	"godot_kotlin:nullable_double_rows": [TYPE_FLOAT, true],
+	"godot_kotlin:nonnull_float_rows": [TYPE_FLOAT, false, true],
+	"godot_kotlin:nullable_float_rows": [TYPE_FLOAT, true, true],
 }
 enum IntegerCellRange { INT64, INT32, UINT32, INT16, UINT16, INT8, UINT8 }
 
@@ -40,6 +42,10 @@ const VALUE_ROW_MAP_HINTS := {
 	"godot_kotlin:nullable_double_string_row_map": [false, true, TYPE_FLOAT],
 	"godot_kotlin:nonnull_double_key_row_map": [true, false, TYPE_FLOAT],
 	"godot_kotlin:nullable_double_key_row_map": [true, true, TYPE_FLOAT],
+	"godot_kotlin:nonnull_float_string_row_map": [false, false, TYPE_FLOAT, IntegerCellRange.INT64, true],
+	"godot_kotlin:nullable_float_string_row_map": [false, true, TYPE_FLOAT, IntegerCellRange.INT64, true],
+	"godot_kotlin:nonnull_float_key_row_map": [true, false, TYPE_FLOAT, IntegerCellRange.INT64, true],
+	"godot_kotlin:nullable_float_key_row_map": [true, true, TYPE_FLOAT, IntegerCellRange.INT64, true],
 	"godot_kotlin:nullable_int32_string_row_map": [false, true, TYPE_INT, IntegerCellRange.INT32],
 	"godot_kotlin:nullable_int16_string_row_map": [false, true, TYPE_INT, IntegerCellRange.INT16],
 	"godot_kotlin:nullable_int8_string_row_map": [false, true, TYPE_INT, IntegerCellRange.INT8],
@@ -116,7 +122,8 @@ func _parse_begin(object: Object) -> void:
 			add_property_editor(info.name, ExactIntegerRows.new(false), false, label)
 		elif info.type == TYPE_ARRAY and VALUE_ROWS_HINTS.has(hint):
 			var shape: Array = VALUE_ROWS_HINTS[hint]
-			add_property_editor(info.name, ValueRows.new(shape[0], shape[1]), false, label)
+			var single_precision: bool = shape[2] if shape.size() > 2 else false
+			add_property_editor(info.name, ValueRows.new(shape[0], shape[1], single_precision), false, label)
 		elif info.type == TYPE_DICTIONARY and hint in [INT64_STRING_MAP_HINT, ULONG_STRING_MAP_HINT]:
 			add_property_editor(info.name, ExactIntegerMap.new(false, false, true, TYPE_INT, hint == ULONG_STRING_MAP_HINT), false, label)
 		elif info.type == TYPE_DICTIONARY and hint in [INT64_KEY_MAP_HINT, ULONG_KEY_MAP_HINT]:
@@ -133,7 +140,9 @@ func _parse_begin(object: Object) -> void:
 		elif info.type == TYPE_DICTIONARY and VALUE_ROW_MAP_HINTS.has(hint):
 			var map_shape: Array = VALUE_ROW_MAP_HINTS[hint]
 			var cell_range: int = map_shape[3] if map_shape.size() > 3 else IntegerCellRange.INT64
-			var widget := ExactIntegerMap.new(map_shape[0], true, map_shape[1], map_shape[2], false, false, cell_range, key_range)
+			var single_precision: bool = map_shape[4] if map_shape.size() > 4 else false
+			var widget := ExactIntegerMap.new(map_shape[0], true, map_shape[1], map_shape[2], false, false, cell_range,
+				key_range, single_precision)
 			add_property_editor(info.name, widget, false, label)
 
 class ExactIntegerProperty extends EditorProperty:
@@ -302,7 +311,7 @@ class ExactIntegerProperty extends EditorProperty:
 				cells.append(JSON.stringify(cell, "", true, true))
 		return "[" + ",".join(cells) + "]"
 
-	func _parse_double_row(row: String, label: String, nullable_cells: bool) -> Variant:
+	func _parse_double_row(row: String, label: String, nullable_cells: bool, single_precision: bool = false) -> Variant:
 		if not row.begins_with("[") or not row.ends_with("]"):
 			_report("%s must use one bracketed row." % label)
 			return null
@@ -332,6 +341,12 @@ class ExactIntegerProperty extends EditorProperty:
 						if character >= "1" and character <= "9":
 							_report("%s contains a nonzero decimal that underflows to zero." % label)
 							return null
+				if single_precision:
+					var narrowed: float = PackedFloat32Array([cell])[0]
+					if not is_finite(narrowed) or (cell != 0.0 and narrowed == 0.0):
+						_report("%s contains a decimal outside the finite Float32 range." % label)
+						return null
+					cell = narrowed
 				values.append(cell)
 		if nullable_cells:
 			return values
@@ -508,8 +523,10 @@ class ValueRows extends ExactIntegerMultiline:
 	var _cell_type: int
 	var _nullable: bool
 	var _packed: bool
+	var _single_precision: bool
 
-	func _init(cell_type: int, nullable_cells: bool) -> void:
+	func _init(cell_type: int, nullable_cells: bool, single_precision: bool = false) -> void:
+		_single_precision = single_precision
 		_cell_type = cell_type
 		_nullable = nullable_cells
 		_packed = _cell_type == TYPE_STRING and not _nullable
@@ -518,14 +535,16 @@ class ValueRows extends ExactIntegerMultiline:
 			kind = "NonNullBooleanRows" if _cell_type == TYPE_BOOL else "PackedStringRows"
 		var cell := "true" if _cell_type == TYPE_BOOL else '"text"'
 		if _cell_type == TYPE_FLOAT:
-			kind = "DoubleRows" if _nullable else "NonNullDoubleRows"
+			var name := "FloatRows" if _single_precision else "DoubleRows"
+			kind = name if _nullable else "NonNull" + name
 			cell = "0.5"
 		var example := "[" + cell + (", null" if _nullable else "") + "]\n[]"
 		_configure(kind, example, "One row per line. Each cell must be " + _cell_description() + ".", "KotlinValue")
 
 	func _cell_description() -> String:
 		if _cell_type == TYPE_FLOAT:
-			return "a finite decimal or null" if _nullable else "a finite decimal"
+			var description := "a finite Float32 decimal" if _single_precision else "a finite decimal"
+			return description + " or null" if _nullable else description
 		return _value_cell_description(_cell_type == TYPE_BOOL, _nullable)
 
 	func _update_property() -> void:
@@ -570,7 +589,7 @@ class ValueRows extends ExactIntegerMultiline:
 			for index in range(lines.size()):
 				var label := "Row %d" % (index + 1)
 				var line := lines[index].strip_edges()
-				var row: Variant = _parse_double_row(line, label, _nullable) if _cell_type == TYPE_FLOAT \
+				var row: Variant = _parse_double_row(line, label, _nullable, _single_precision) if _cell_type == TYPE_FLOAT \
 					else _parse_json_row(line, label, _cell_type == TYPE_BOOL, _nullable)
 				if row == null:
 					return
@@ -590,10 +609,12 @@ class ExactIntegerMap extends ExactIntegerMultiline:
 	var _nested_groups: bool
 	var _cell_range: int
 	var _key_range: int
+	var _single_precision: bool
 
 	func _init(integer_keys: bool, row_values: bool = false, nullable_cells: bool = true, cell_type: int = TYPE_INT,
 			nonnegative: bool = false, nested_groups: bool = false, cell_range: int = IntegerCellRange.INT64,
-			key_range: int = IntegerCellRange.INT64) -> void:
+			key_range: int = IntegerCellRange.INT64, single_precision: bool = false) -> void:
+		_single_precision = single_precision
 		_nonnegative = nonnegative
 		_integer_keys = integer_keys
 		_row_values = row_values
@@ -644,8 +665,10 @@ class ExactIntegerMap extends ExactIntegerMultiline:
 				first_example = "true"
 				second_example = "false"
 			elif _cell_type == TYPE_FLOAT:
-				kind = "Double" + kind
-				cell_kind = "finite decimals or null" if _nullable_cells else "finite decimals"
+				kind = ("Float" if _single_precision else "Double") + kind
+				cell_kind = "finite Float32 decimals" if _single_precision else "finite decimals"
+				if _nullable_cells:
+					cell_kind += " or null"
 				first_example = "0.5"
 				second_example = "-1.125"
 			elif _cell_type == TYPE_STRING:
@@ -752,7 +775,7 @@ class ExactIntegerMap extends ExactIntegerMultiline:
 						TYPE_INT:
 							row = _parse_integer_row(token, label, _nullable_cells, _cell_range)
 						TYPE_FLOAT:
-							row = _parse_double_row(token, label, _nullable_cells)
+							row = _parse_double_row(token, label, _nullable_cells, _single_precision)
 						_:
 							row = _parse_json_row(token, label, _cell_type == TYPE_BOOL, _nullable_cells)
 					if row == null:

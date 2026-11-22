@@ -1960,6 +1960,16 @@ class WrongChildrenName : AnimationNode() {
      "    @Export(valueRowsInspector = true) var rows: Map<Long, List<UByte>> = mapOf(1L to listOf(256u))\n"
      "}\n",
      "must be UByte literal in range"),
+    ("float-array-row-overflow-default",
+     "class TmpFloatArrayRowOverflowDefault : GodotScript() {\n"
+     "    @Export(valueRowsInspector = true) var rows: List<List<Float>> = listOf(listOf(1e39f))\n"
+     "}\n",
+     "requires finite Float row cells that do not underflow to zero"),
+    ("float-array-row-underflow-default",
+     "class TmpFloatArrayRowUnderflowDefault : GodotScript() {\n"
+     "    @Export(valueRowsInspector = true) var rows: Map<Long, List<Float?>> = mapOf(1L to listOf(5e-46f))\n"
+     "}\n",
+     "requires finite Float row cells that do not underflow to zero"),
     ("double-array-row-out-of-range-default",
      "class TmpDoubleArrayRowOutOfRangeDefault : GodotScript() {\n"
      "    @Export(valueRowsInspector = true) var rows: List<List<Double?>> = listOf(listOf(1e9999))\n"
