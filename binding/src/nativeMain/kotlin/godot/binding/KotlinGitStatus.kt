@@ -1327,7 +1327,7 @@ private fun commitLinkedWorktree(project: String, message: String): Boolean = me
         if (!gitOperationIdle(project, admin)) return false
         val directory = mkdtemp("$admin/kotlin-commit-XXXXXX".cstr.getPointer(this))?.toKString() ?: return false
         try {
-            commitLinkedIndex(project, admin, directory, message)
+            commitLinkedIndex(project, admin, directory, descriptor, message)
         } finally {
             unlink("$directory/registry")
             unlink("$directory/index.lock")
@@ -1335,15 +1335,21 @@ private fun commitLinkedWorktree(project: String, message: String): Boolean = me
             rmdir(directory)
         }
     } finally {
-        val owner = alloc<stat>()
-        val current = alloc<stat>()
-        if (fstat(descriptor, owner.ptr) == 0 && lstat(lock, current.ptr) == 0 &&
-            owner.st_dev == current.st_dev && owner.st_ino == current.st_ino) unlink(lock)
+        if (ownsLinkedIndexLock(lock, descriptor)) unlink(lock)
         close(descriptor)
     }
 }
 
-private fun commitLinkedIndex(project: String, admin: String, directory: String, message: String): Boolean {
+private fun ownsLinkedIndexLock(lock: String, descriptor: Int): Boolean = memScoped {
+    val owner = alloc<stat>()
+    val current = alloc<stat>()
+    fstat(descriptor, owner.ptr) == 0 && lstat(lock, current.ptr) == 0 &&
+        owner.st_dev == current.st_dev && owner.st_ino == current.st_ino
+}
+
+private fun commitLinkedIndex(
+    project: String, admin: String, directory: String, lockDescriptor: Int, message: String,
+): Boolean {
     val branch = runGit(project, "symbolic-ref", "--quiet", "--no-recurse", "HEAD", gitDirectory = admin)
         ?.removeSuffix("\n")?.takeIf { it.startsWith("refs/heads/") } ?: return false
     if (!validBranch(project, branch.removePrefix("refs/heads/"), admin) ||
@@ -1364,8 +1370,11 @@ private fun commitLinkedIndex(project: String, admin: String, directory: String,
         ?.trim()?.takeIf(gitOid::matches) ?: return false
     val commit = runGit(project, "-c", "user.useConfigOnly=true", "commit-tree", tree, "-p", parent, "-m", message,
         gitDirectory = admin)?.trim()?.takeIf(gitOid::matches) ?: return false
+    // A stale-lock cleanup outside Git can revoke our lock without moving the branch.
     if (!gitOperationIdle(project, admin) || linkedGitAdmin(project) != admin ||
-        !ownsLinkedBranch(project, admin, "$directory/registry", branch, parent)) return false
+        !ownsLinkedBranch(project, admin, "$directory/registry", branch, parent) ||
+        linkedCommitChanges(project, admin, parent) != changes ||
+        !ownsLinkedIndexLock("$admin/index.lock", lockDescriptor)) return false
     return runGit(project, "update-ref", "--no-deref", "-m", "commit from Godot editor", branch, commit, parent,
         gitDirectory = admin) != null
 }
