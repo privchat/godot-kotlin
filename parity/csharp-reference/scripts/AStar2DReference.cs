@@ -35,5 +35,13 @@ public partial class AStar2DReference : AStar2D
         return blocked;
     }
 
+    public void dispose_detached_routes(WeakRef graph, WeakRef grid)
+    {
+        using Variant graphRef = graph.GetRef();
+        using Variant gridRef = grid.GetRef();
+        graphRef.AsGodotObject()?.Dispose();
+        gridRef.AsGodotObject()?.Dispose();
+    }
+
     private static string Flag(bool value) => value ? "true" : "false";
 }

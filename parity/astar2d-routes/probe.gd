@@ -104,12 +104,23 @@ func _probe() -> void:
 	var callbacks := initial_hooks and active_hooks and grid_hooks
 	var passed := (stock and graph_weighted and filtered and filter_restored and grid_weighted
 		and callbacks and refused and restored and detached and reattached and cleared)
-	if graph_script.resource_path.get_extension() == "kt":
+	var native := graph_script.resource_path.get_extension() == "kt"
+	if native:
 		passed = passed and graph_released and grid_released
 	print("ASTAR2D_WORKFLOW stock=", stock, " graph_weighted=", graph_weighted, " filtered=", filtered,
 		" filter_restored=", filter_restored, " grid_weighted=", grid_weighted, " callbacks=", callbacks,
 		" refused=", refused, " restored=", restored, " detached=", detached, " reattached=", reattached,
 		" cleared=", cleared)
 	print("ASTAR2D_RELEASE graph=", graph_released, " grid=", grid_released)
+	if not native:
+		# Dispose the managed wrappers after the common detach/clear workflow and record their release separately.
+		var cleanup := AStar2D.new()
+		cleanup.set_script(graph_script)
+		cleanup.call("dispose_detached_routes", graph_weak, grid_weak)
+		cleanup.set_script(null)
+		var managed_graph_released: bool = graph_weak.get_ref() == null
+		var managed_grid_released: bool = grid_weak.get_ref() == null
+		passed = passed and managed_graph_released and managed_grid_released
+		print("ASTAR2D_DISPOSE graph=", managed_graph_released, " grid=", managed_grid_released)
 	print("ASTAR2D_RESULT failures=", 0 if passed else 1)
 	quit(0 if passed else 1)

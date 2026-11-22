@@ -981,7 +981,8 @@ def compare_astar2d_routes(binary, project, env, dev):
         code, output, seconds = run([str(engine), "--headless", "--path", str(workspace), "--script", str(probe)],
                                     log, env=env, timeout=60)
         result[lang] = {"exit": code, "seconds": seconds, "workflow": prefixed(output, "ASTAR2D_WORKFLOW "),
-                        "release": prefixed(output, "ASTAR2D_RELEASE "), "result": prefixed(output, "ASTAR2D_RESULT "),
+                        "release": prefixed(output, "ASTAR2D_RELEASE "), "dispose": prefixed(output, "ASTAR2D_DISPOSE "),
+                        "result": prefixed(output, "ASTAR2D_RESULT "),
                         "diagnostics": dev.engine_diagnostic_lines(output), "log": log.name}
     result["passed"] = all(item["exit"] == 0 and item["workflow"] == [dev.ASTAR2D_WORKFLOW]
                            and item["result"] == ["ASTAR2D_RESULT failures=0"] and not item["diagnostics"]
@@ -989,6 +990,8 @@ def compare_astar2d_routes(binary, project, env, dev):
     # These wrappers are garbage-collected by the Mono runtime. The native Kotlin references release immediately.
     result["passed"] = (result["passed"]
                         and result["kotlin"]["release"] == ["ASTAR2D_RELEASE graph=true grid=true"]
+                        and not result["kotlin"]["dispose"]
+                        and result["csharp"]["dispose"] == ["ASTAR2D_DISPOSE graph=true grid=true"]
                         and len(result["csharp"]["release"]) == 1
                         and re.fullmatch(r"ASTAR2D_RELEASE graph=(true|false) grid=(true|false)",
                                          result["csharp"]["release"][0]) is not None)
