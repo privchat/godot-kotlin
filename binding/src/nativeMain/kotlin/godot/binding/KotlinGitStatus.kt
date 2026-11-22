@@ -504,6 +504,14 @@ private fun runGit(
 
 private data class GitResult(val code: Long, val output: String)
 
+private data class PreparedGitRefs(val transaction: String, val tracking: String, val branch: String) {
+    fun arguments(): List<String> = listOf(
+        "-i", "PATH=/usr/bin:/bin", "LC_ALL=C", "/bin/bash", "--noprofile", "--norc",
+        "-c", linkedGitRefTransaction, "godot-kotlin-git", transaction.substringBeforeLast('/'), transaction,
+        tracking, branch, "/usr/bin/env",
+    )
+}
+
 /** OS.execute appends stdout to its Array argument. Keep that Variant alive and read it before destroying it. */
 private fun runGitResult(
     project: String,
@@ -513,11 +521,13 @@ private fun runGitResult(
     temporaryIndex: String? = null,
     captureFile: String? = null,
     inputFile: String? = null,
+    preparedRefs: PreparedGitRefs? = null,
     gitDirectory: String = "$project/.git",
     protocol: String = transport?.protocol.orEmpty(),
     transportOptions: List<String> = transport?.gitOptions.orEmpty(),
 ): GitResult? = memScoped {
-    if (captureFile != null && inputFile != null) return null
+    if ((captureFile != null && inputFile != null) ||
+        (preparedRefs != null && (captureFile != null || inputFile != null || query.isNotEmpty()))) return null
     val os = Gd.globalGetSingleton?.invoke(cachedStringName("OS").address) ?: return null
     val bind = Gd.getMethodBind?.invoke(cachedStringName("OS").address, cachedStringName("execute").address, 1488299882L)
         ?: return null
@@ -541,6 +551,7 @@ private fun runGitResult(
     try {
         val executable = if (captureFile == null && inputFile == null) "/usr/bin/env" else "/bin/sh"
         val arguments = when {
+            preparedRefs != null -> preparedRefs.arguments() + argv
             captureFile != null -> listOf(
                 "-c", "output=$1; shift; ulimit -f 2048 || exit 125; exec \"$@\" > \"\$output\"",
                 "godot-kotlin-git", captureFile, "/usr/bin/env",
@@ -2526,20 +2537,23 @@ private data class GitTransport(
 
 private val objectIdPattern = Regex("(?:[0-9a-f]{40}|[0-9a-f]{64})")
 
+private enum class LinkedTransportScope { LOCAL_ONLY, LOCAL_OR_HTTPS_RECEIVE }
+
 private fun gitTransport(
-    project: String, remote: String, gitDirectory: String = "$project/.git", localOnly: Boolean = false,
+    project: String, remote: String, gitDirectory: String = "$project/.git", linked: LinkedTransportScope? = null,
 ): GitTransport? {
     if (!validRemote(project, remote, gitDirectory)) return null
     val url = runGit(project, "config", "--get-all", "remote.$remote.url", gitDirectory = gitDirectory)
         ?.removeSuffix("\n") ?: return null
     val protocol = grantedProtocol(url, project) ?: return null
-    if (localOnly && protocol != "file") return null
+    if (linked != null && protocol != "file" &&
+        (linked != LinkedTransportScope.LOCAL_OR_HTTPS_RECEIVE || protocol != "https")) return null
     val endpoint = if (protocol == "file" && !url.startsWith("file://"))
         fileRemoteUrl(allowedFileRemote(url, project) ?: return null) else url
     val config = runGit(project, "config", "--list", "--name-only", gitDirectory = gitDirectory) ?: return null
     // Keep destinations and credentials independent of project configuration.
     if (config.lineSequence().any {
-        it.startsWith("url.") || (localOnly && it == "remote.$remote.pushurl") ||
+        it.startsWith("url.") || (linked != null && it == "remote.$remote.pushurl") ||
             (protocol == "https" && (it.startsWith("http.") || it.startsWith("credential.") ||
                 (it.startsWith("remote.") && (it.endsWith(".proxy") || it.endsWith(".proxyauthmethod"))))) ||
             (protocol == "git" && it == "core.gitproxy")
@@ -2595,9 +2609,9 @@ private fun gitFetch(instance: GDExtensionClassInstancePtr?, args: CPointer<GDEx
     val remote = stringFromSlot(args?.get(0)) ?: return
     val project = runCatching { instance.gitState()?.activeProject() }.getOrNull()
     if (project != null && !DirAccess.dirExistsAbsolute("$project/.git")) {
-        val fetched = runCatching { receiveLinkedLocalBranch(project, remote, pull = false) }.getOrDefault(false)
-        if (fetched) report("KotlinGitStatus fetched authorized linked local branch")
-        else report("KotlinGitStatus refused fetch: linked worktree or local remote preconditions failed")
+        val fetched = runCatching { receiveLinkedBranch(project, remote, pull = false) }.getOrNull()
+        if (fetched != null) report("KotlinGitStatus fetched authorized linked ${fetched.description} branch")
+        else report("KotlinGitStatus refused fetch: linked worktree or remote preconditions failed")
         return
     }
     gitWrite(project, "fetch") {
@@ -2628,36 +2642,39 @@ private fun gitPush(instance: GDExtensionClassInstancePtr?, args: CPointer<GDExt
 }
 
 private fun pushLinkedLocalBranch(project: String, remote: String): Boolean =
-    withLinkedLocalTransport(project, remote) { transport, admin, _, stillReady ->
+    withLinkedTransport(project, remote, LinkedTransportScope.LOCAL_ONLY) { transport, admin, _, stillReady ->
         pushAuthorizedBranch(project, transport, admin, stillReady)
-    }
+    } == true
 
 /** Pin the linked branch, its registered owner and the existing authorization before a transport. */
-private fun withLinkedLocalTransport(
-    project: String, remote: String,
-    action: (GitTransport, String, String, () -> Boolean) -> Boolean,
-): Boolean = memScoped {
-    if (!MainThread.isCurrent() || !exactWriteGrant(project)) return false
-    val admin = linkedGitAdmin(project) ?: return false
-    if (!permitsStatus(project, admin) || !gitOperationIdle(project, admin)) return false
-    val transport = gitTransport(project, remote, admin, localOnly = true) ?: return false
-    val directory = mkdtemp("$admin/kotlin-transport-XXXXXX".cstr.getPointer(this))?.toKString() ?: return false
+private fun <T> withLinkedTransport(
+    project: String, remote: String, scope: LinkedTransportScope,
+    action: (GitTransport, String, String, () -> Boolean) -> T?,
+): T? = memScoped {
+    if (!MainThread.isCurrent() || !exactWriteGrant(project)) return null
+    val admin = linkedGitAdmin(project) ?: return null
+    if (!permitsStatus(project, admin) || !gitOperationIdle(project, admin)) return null
+    val transport = gitTransport(project, remote, admin, linked = scope) ?: return null
+    val directory = mkdtemp("$admin/kotlin-transport-XXXXXX".cstr.getPointer(this))?.toKString() ?: return null
     val registry = "$directory/registry"
     fun stillReady(): Boolean = permitsStatus(project, admin) && gitOperationIdle(project, admin) &&
-        gitTransport(project, remote, admin, localOnly = true) == transport &&
+        gitTransport(project, remote, admin, linked = scope) == transport &&
         ownsLinkedBranch(project, admin, registry, transport.branchRef, transport.commit) && linkedGitAdmin(project) == admin
     try {
-        return stillReady() && action(transport, admin, directory, ::stillReady)
+        return if (stillReady()) action(transport, admin, directory, ::stillReady) else null
     } finally {
         unlink("$directory/ref-transaction")
+        unlink("$directory/request")
+        unlink("$directory/response")
+        unlink("$directory/probe")
         unlink(registry)
         rmdir(directory)
     }
 }
 
 /** Linked Fetch publishes a single tracker. Linked Pull changes neither the index nor the worktree. */
-private fun receiveLinkedLocalBranch(project: String, remote: String, pull: Boolean): Boolean =
-    withLinkedLocalTransport(project, remote) { transport, admin, directory, stillReady ->
+private fun receiveLinkedBranch(project: String, remote: String, pull: Boolean): GitTransport? =
+    withLinkedTransport(project, remote, LinkedTransportScope.LOCAL_OR_HTTPS_RECEIVE) { transport, admin, directory, stillReady ->
         fun directTracker(): Boolean = runGitResult(project, "symbolic-ref", "--quiet", "--no-recurse", transport.tracking,
             gitDirectory = admin)?.code == 1L
         fun cleanIndex(): Boolean {
@@ -2670,38 +2687,44 @@ private fun receiveLinkedLocalBranch(project: String, remote: String, pull: Bool
                 runGit(project, "status", "--porcelain=v1", "--untracked-files=no", "--ignore-submodules=all",
                     gitDirectory = admin) == ""
         }
-        if (!directTracker() || (pull && !cleanIndex())) return@withLinkedLocalTransport false
-        val endpoint = allowedFileRemote(transport.url) ?: return@withLinkedLocalTransport false
-        val remoteConfig = runGit(endpoint, "config", "--local", "--includes", "--list", "--name-only", pinRepository = false)
-            ?: return@withLinkedLocalTransport false
-        if (remoteConfig.lineSequence().any { it == "core.hookspath" || it == "uploadpack.packobjectshook" } ||
-            runGit(endpoint, "rev-parse", "--is-shallow-repository", pinRepository = false)?.trim() != "false" ||
-            runGitResult(endpoint, "symbolic-ref", "--quiet", "--no-recurse", transport.branchRef,
-                pinRepository = false)?.code != 1L) return@withLinkedLocalTransport false
-        val upload = listOf("--upload-pack=/usr/bin/git -c core.hooksPath=/dev/null upload-pack")
-        val incoming = exactRemoteBranch(project, transport, admin, upload) ?: return@withLinkedLocalTransport false
+        if (!directTracker() || (pull && !cleanIndex())) return@withLinkedTransport null
+        val upload = if (transport.protocol == "file") {
+            val endpoint = allowedFileRemote(transport.url) ?: return@withLinkedTransport null
+            val remoteConfig = runGit(endpoint, "config", "--local", "--includes", "--list", "--name-only", pinRepository = false)
+                ?: return@withLinkedTransport null
+            if (remoteConfig.lineSequence().any { it == "core.hookspath" || it == "uploadpack.packobjectshook" } ||
+                runGit(endpoint, "rev-parse", "--is-shallow-repository", pinRepository = false)?.trim() != "false" ||
+                runGitResult(endpoint, "symbolic-ref", "--quiet", "--no-recurse", transport.branchRef,
+                    pinRepository = false)?.code != 1L) return@withLinkedTransport null
+            listOf("--upload-pack=/usr/bin/git -c core.hooksPath=/dev/null upload-pack")
+        } else emptyList()
+        val incoming = exactRemoteBranch(project, transport, admin, upload) ?: return@withLinkedTransport null
         val previous = runGit(project, "show-ref", "--verify", "--hash", transport.tracking, gitDirectory = admin)?.trim()
         if (!importRemoteCommit(project, transport, incoming, admin, upload) ||
             (previous != null && (!objectIdPattern.matches(previous) ||
                 runGit(project, "merge-base", "--is-ancestor", previous, incoming, gitDirectory = admin) == null)))
-            return@withLinkedLocalTransport false
-        val expected = previous ?: "0".repeat(incoming.length)
-        if (!pull) {
-            return@withLinkedLocalTransport directTracker() && stillReady() &&
-                runGit(project, "update-ref", "--no-deref", transport.tracking, incoming, expected, gitDirectory = admin) != null
+            return@withLinkedTransport null
+        if (pull) {
+            val previousTree = runGit(project, "rev-parse", "--verify", "${transport.commit}^{tree}", gitDirectory = admin)
+                ?: return@withLinkedTransport null
+            if (runGit(project, "rev-parse", "--verify", "$incoming^{tree}", gitDirectory = admin) != previousTree ||
+                runGit(project, "merge-base", "--is-ancestor", transport.commit, incoming, gitDirectory = admin) == null)
+                return@withLinkedTransport null
         }
-        val previousTree = runGit(project, "rev-parse", "--verify", "${transport.commit}^{tree}", gitDirectory = admin)
-            ?: return@withLinkedLocalTransport false
-        if (runGit(project, "rev-parse", "--verify", "$incoming^{tree}", gitDirectory = admin) != previousTree ||
-            runGit(project, "merge-base", "--is-ancestor", transport.commit, incoming, gitDirectory = admin) == null)
-            return@withLinkedLocalTransport false
-        // Either both references advance or neither does. A refused pull never publishes the tracker.
+        val expected = previous ?: "0".repeat(incoming.length)
+        val branch = transport.branchRef
+        val branchCommand = if (pull) "update $branch $incoming ${transport.commit}" else "verify $branch ${transport.commit}"
         val commands = "$directory/ref-transaction"
         val updates = "start\noption no-deref\nupdate ${transport.tracking} $incoming $expected\n" +
-            "option no-deref\nupdate ${transport.branchRef} $incoming ${transport.commit}\nprepare\ncommit\n"
-        writeTextFile(commands, updates) && cleanIndex() && directTracker() && stillReady() &&
-            runGitResult(project, "update-ref", "--stdin", "-m", "fast-forward linked branch from Godot editor",
-                inputFile = commands, gitDirectory = admin)?.code == 0L
+            "option no-deref\n$branchCommand\nprepare\n"
+        // Fetch locks the branch and HEAD without changing them. Pull publishes
+        // tracker and branch together, and never publishes a changed tree.
+        transport.takeIf {
+            updates.encodeToByteArray().size <= 4096 && writeTextFile(commands, updates) &&
+                (!pull || cleanIndex()) && stillReady() &&
+                runGitResult(project, preparedRefs = PreparedGitRefs(commands, transport.tracking, branch),
+                    gitDirectory = admin)?.code == 0L
+        }
     }
 
 private fun pushAuthorizedBranch(
@@ -2731,9 +2754,11 @@ private fun gitPull(instance: GDExtensionClassInstancePtr?, args: CPointer<GDExt
     val remote = stringFromSlot(args?.get(0)) ?: return
     val project = runCatching { instance.gitState()?.activeProject() }.getOrNull()
     if (project != null && !DirAccess.dirExistsAbsolute("$project/.git")) {
-        val pulled = runCatching { receiveLinkedLocalBranch(project, remote, pull = true) }.getOrDefault(false)
-        if (pulled) report("KotlinGitStatus pulled authorized linked same-tree fast-forward")
-        else report("KotlinGitStatus refused pull: linked worktree or local remote preconditions failed")
+        val pulled = runCatching { receiveLinkedBranch(project, remote, pull = true) }.getOrNull()
+        if (pulled != null) {
+            val suffix = if (pulled.protocol == "https") " via HTTPS" else ""
+            report("KotlinGitStatus pulled authorized linked same-tree fast-forward$suffix")
+        } else report("KotlinGitStatus refused pull: linked worktree or remote preconditions failed")
         return
     }
     gitWrite(project, "pull") { pullBranch(it, remote, allowWorktree = false) }

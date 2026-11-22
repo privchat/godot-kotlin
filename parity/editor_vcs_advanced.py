@@ -2,7 +2,7 @@
 """Exercise Git HTTPS and different-tree checkout through the real headless editor."""
 import argparse
 import base64
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 import hashlib
 import ipaddress
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -524,10 +524,11 @@ def tls_server_identity(scratch, host, san):
 
 
 @contextmanager
-def https_backend(scratch, token, host, *, zone=None):
+def https_backend(scratch, token, host, *, zone=None, first_authenticated=None):
     cert, key = tls_server_identity(scratch, host, f"IP:{host},DNS:godot-origin.invalid")
     backend = Path(subprocess.check_output(["/usr/bin/git", "--exec-path"], text=True).strip()) / "git-http-backend"
     requests = []
+    callback = first_authenticated
     authorization = "Basic " + base64.b64encode(f"parity:{token}".encode()).decode()
 
     class Handler(BaseHTTPRequestHandler):
@@ -541,6 +542,7 @@ def https_backend(scratch, token, host, *, zone=None):
             self.dispatch()
 
         def dispatch(self):
+            nonlocal callback
             parsed = urlsplit(self.path)
             if parsed.path.startswith("/redirect.git/"):
                 requests.append(("redirect", self.command))
@@ -558,6 +560,9 @@ def https_backend(scratch, token, host, *, zone=None):
                 self.end_headers()
                 return
             requests.append(("authenticated", self.command))
+            if callback is not None:
+                action, callback = callback, None
+                action()
             length = int(self.headers.get("Content-Length", 0))
             env = {"PATH": "/usr/bin:/bin", "LC_ALL": "C", "GIT_CONFIG_NOSYSTEM": "1",
                    "GIT_CONFIG_GLOBAL": "/dev/null", "GIT_PROJECT_ROOT": str(scratch),
@@ -2021,23 +2026,46 @@ def check_linked_push(engine, scratch, extension, *, cases=None):
     return results
 
 
-def check_linked_receive(engine, scratch, extension, *, cases=None):
+@contextmanager
+def linked_https_source(home, first_authenticated=None):
+    token = secrets.token_hex(20)
+    helper = home / "linked-origin-helper"
+    helper.write_text(f'#!/bin/sh\nif [ "$1" = get ]; then printf "username=parity\\npassword={token}\\n"; fi\n')
+    helper.chmod(0o700)
+    with https_backend(home, token, "127.0.0.1", first_authenticated=first_authenticated) as (origin, ca, requests):
+        url = f"{origin}/authorized.git"
+        yield url, {"GODOT_KOTLIN_VCS_HTTPS_REMOTE_URL": url, "GODOT_KOTLIN_VCS_HTTPS_CA_FILE": str(ca),
+                    "GODOT_KOTLIN_VCS_HTTPS_HELPER": str(helper)}, requests, token
+
+
+def check_linked_receive(engine, scratch, extension, *, cases=None, https=False):
     results = {}
     combinations = (
         "fetch-dirty", "fetch-first", "fetch-no-write", "fetch-no-remote-grant", "fetch-divergent-tracker",
         "fetch-symbolic-tracker", "fetch-symbolic-remote", "fetch-duplicate", "pull-same-tree", "pull-first", "pull-dirty",
         "pull-staged", "pull-hidden", "pull-different-tree", "pull-divergent", "pull-locked-tracker",
     )
+    no_origin_request = {"fetch-no-write", "fetch-no-remote-grant", "fetch-wrong-remote-grant",
+                         "fetch-symbolic-tracker", "fetch-duplicate", "pull-dirty", "pull-staged",
+                         "pull-hidden", "fetch-project-http-refused", "fetch-untrusted-origin", "push-refused"}
+    if https:
+        combinations = (
+            "fetch-no-write", "fetch-no-remote-grant", "fetch-wrong-remote-grant", "fetch-symbolic-tracker",
+            "fetch-duplicate", "fetch-project-http-refused", "pull-dirty", "pull-staged", "pull-hidden",
+            "fetch-untrusted-origin", "fetch-origin-helper-refused", "fetch-dirty", "fetch-first",
+            "pull-same-tree", "pull-first", "pull-different-tree", "pull-locked-tracker", "fetch-divergent-tracker",
+            "fetch-missing-remote-branch", "fetch-late-symbolic-tracker", "push-refused",
+        )
     for case in combinations:
         if cases is not None and case not in cases:
             continue
-        action = "Fetch" if case.startswith("fetch-") else "Pull"
+        action = case.partition("-")[0].title()
         selected = case in ("fetch-dirty", "fetch-first", "pull-same-tree", "pull-first")
         home = scratch / f"receive-{case}"
         home.mkdir()
         (home / "home").mkdir()
         primary, project, sibling = home / "primary", home / "linked", home / "sibling"
-        remote = home / "source 金.git"
+        remote = home / ("authorized.git" if https else "source 金.git")
         primary.mkdir()
         git(primary, "init", "-qb", "parity-main")
         git(home, "init", "--bare", "-q", str(remote))
@@ -2045,7 +2073,7 @@ def check_linked_receive(engine, scratch, extension, *, cases=None):
         data = b"retained\x00\r\n"
         (primary / name).write_bytes(data)
         git(primary, "add", "--", name)
-        base = commit(primary, "-m", "Start linked local receive")
+        base = commit(primary, "-m", "Start linked receive")
         branch, tracking = "refs/heads/receive-linked", "refs/remotes/transfer/receive-linked"
         git(primary, "worktree", "add", "-qb", "receive-linked", str(project), base)
         if case == "fetch-duplicate":
@@ -2056,7 +2084,7 @@ def check_linked_receive(engine, scratch, extension, *, cases=None):
             local = commit(project, "--allow-empty", "-m", "Separate local revision")
         else:
             local = base
-        # Create the incoming revision in a separate object database. The local fetch must import it.
+        # The incoming revision is exclusive to the server until Git imports it.
         outside = home / "outside"
         git(home, "clone", "--no-hardlinks", "-q", str(primary), str(outside))
         git(outside, "switch", "-q", "--detach", base)
@@ -2064,11 +2092,13 @@ def check_linked_receive(engine, scratch, extension, *, cases=None):
             (outside / name).write_bytes(b"remote asset update\x00")
             git(outside, "add", "--", name)
         incoming = commit(outside, "--allow-empty", "-m", "Remote revision")
-        git(outside, "-c", "protocol.file.allow=always", "push", "-q", str(remote), f"{incoming}:{branch}",
+        advertisement = "refs/heads/different-branch" if case == "fetch-missing-remote-branch" else branch
+        git(outside, "-c", "protocol.file.allow=always", "push", "-q", str(remote), f"{incoming}:{advertisement}",
             f"{base}:refs/heads/elsewhere", f"{incoming}:refs/tags/unselected")
         if case == "fetch-symbolic-remote":
             git(remote, "symbolic-ref", branch, "refs/heads/elsewhere")
-        git(primary, "config", "remote.transfer.url", remote.as_uri())
+        if case == "fetch-project-http-refused":
+            git(primary, "config", "http.sslVerify", "false")
         if case == "fetch-symbolic-tracker":
             git(primary, "symbolic-ref", tracking, "refs/heads/parity-main")
         elif case not in ("fetch-first", "pull-first"):
@@ -2097,6 +2127,9 @@ def check_linked_receive(engine, scratch, extension, *, cases=None):
         if case == "pull-locked-tracker":
             lock.parent.mkdir(parents=True, exist_ok=True)
             lock.write_bytes(b"owned by another writer")
+            if https:
+                # The controller deadline must win over Git's configured lock wait.
+                git(primary, "config", "core.filesRefLockTimeout", "120000")
         protected = (project / name, project / "loose.txt", project / ".git", admin / "index", admin / "HEAD",
                      admin / "gitdir", admin / "FETCH_HEAD", sibling / name, sibling_admin / "index", sibling_admin / "HEAD",
                      primary / name, primary / ".git/index", primary / ".git/HEAD", primary / ".git/config", primary / ".git/FETCH_HEAD",
@@ -2105,26 +2138,59 @@ def check_linked_receive(engine, scratch, extension, *, cases=None):
             return {path: path.read_bytes() if path.is_file() else None for path in protected}
         def refs(repo):
             return dict(row.split(" ", 1) for row in git(repo, "for-each-ref", "--format=%(refname) %(objectname)").splitlines())
-        before, local_refs, remote_refs = snapshot(), refs(primary), refs(remote)
-        grant = None if case == "fetch-no-remote-grant" else remote
-        result = run(engine, project, "--editor", write=case != "fetch-no-write", remote_root=grant)
-        output = result["output"]
-        witness = f"VCS_TRANSPORT action={action} invoked=true"
-        decision = ("fetched authorized linked local branch" if action == "Fetch" else "pulled authorized linked same-tree fast-forward")
-        if not selected:
-            decision = f"refused {action.lower()}: linked worktree"
-        assert witness in output and "ERROR:" not in output and "live=0" in output and decision in output, (case, output)
-        if selected:
-            local_refs[tracking] = incoming
-            if action == "Pull":
-                local_refs[branch] = incoming
-            assert git(project, "cat-file", "-t", incoming).strip() == "commit", case
-        assert refs(primary) == local_refs and refs(remote) == remote_refs, case
-        assert snapshot() == before and not list(admin.glob("kotlin-transport-*")), case
-        if case == "fetch-symbolic-tracker":
+        def move_tracker_to_symbolic_after_preflight():
+            git(primary, "symbolic-ref", tracking, "refs/heads/parity-main")
+        change_tracker = move_tracker_to_symbolic_after_preflight if case == "fetch-late-symbolic-tracker" else None
+        endpoint = linked_https_source(home, change_tracker) if https else nullcontext((remote.as_uri(), {}, [], ""))
+        with endpoint as (url, options, contacts, token):
+            git(primary, "config", "remote.transfer.url", url)
+            if case == "fetch-no-remote-grant":
+                options.pop("GODOT_KOTLIN_VCS_HTTPS_REMOTE_URL", None)
+            if case == "fetch-wrong-remote-grant":
+                options["GODOT_KOTLIN_VCS_HTTPS_REMOTE_URL"] = f"{url}-refused"
+            if case == "fetch-untrusted-origin":
+                del options["GODOT_KOTLIN_VCS_HTTPS_CA_FILE"]
+            if case == "fetch-origin-helper-refused":
+                del options["GODOT_KOTLIN_VCS_HTTPS_HELPER"]
+            before, local_refs, remote_refs = snapshot(), refs(primary), refs(remote)
+            grant = None if https or case == "fetch-no-remote-grant" else remote
+            result = run(engine, project, "--editor", write=case != "fetch-no-write", remote_root=grant,
+                         launch_options=options)
+            output = result["output"]
+            marker = f"VCS_TRANSPORT action={action} invoked=true"
+            transport = "HTTPS" if https else "local"
+            decision = (f"fetched authorized linked {transport} branch" if action == "Fetch" else
+                        "pulled authorized linked same-tree fast-forward")
+            if action == "Pull" and https:
+                decision += " via HTTPS"
+            if not selected:
+                decision = f"refused {action.lower()}: linked worktree"
+            record = witness(result, marker, decision)
+            if https:
+                assert token not in output, case
+                authenticated = sum(kind == "authenticated" for kind, _ in contacts)
+                if case in no_origin_request:
+                    assert not contacts, case
+                elif case == "fetch-origin-helper-refused":
+                    assert contacts and not authenticated, case
+                else:
+                    assert authenticated, case
+                record.update(origin_requests=len(contacts), authenticated_origin_requests=authenticated)
+            else:
+                record["witness"] = marker
+            if selected:
+                local_refs[tracking] = incoming
+                if action == "Pull":
+                    local_refs[branch] = incoming
+                assert git(project, "cat-file", "-t", incoming).strip() == "commit", case
+            assert refs(primary) == local_refs and refs(remote) == remote_refs, case
+            assert snapshot() == before and not list(admin.glob("kotlin-transport-*")), case
+        if case in ("fetch-symbolic-tracker", "fetch-late-symbolic-tracker"):
             assert git(primary, "symbolic-ref", tracking).strip() == "refs/heads/parity-main", case
-        results[case] = {"exit": result["exit"], "applied": selected, "only_expected_refs_changed": True,
-                         "disk_index_and_fetch_head_preserved": True, "witness": witness}
+            if https:
+                record["symbolic_tracker_preserved"] = True
+        results[case] = {**record, "applied": selected, "only_expected_refs_changed": True,
+                         "disk_index_and_fetch_head_preserved": True}
     return results
 
 
@@ -2213,6 +2279,7 @@ def main():
     focusing.add_argument("--linked-push-only", action="store_true")
     focusing.add_argument("--linked-transport-only", action="store_true")
     focusing.add_argument("--linked-tracked-only", action="store_true")
+    focusing.add_argument("--linked-https-receive-only", action="store_true")
     focusing.add_argument("--nonloopback-socks-host", type=nonloopback_socks_host,
                           help="run the anonymous IPv4 SOCKS check on this Mac's exact IPv4 address")
     args = parser.parse_args()
@@ -2224,6 +2291,14 @@ def main():
         shutil.copytree(ROOT / "tools/Godot.app", app, symlinks=True)
         (scratch / "_sc_").touch()
         engine = app / "Contents/MacOS/Godot"
+        if args.linked_https_receive_only:
+            results = check_linked_receive(engine, scratch, extension, https=True)
+            library = extension / "bin/debug/libgodot_kotlin_binding.dylib"
+            evidence = {"engine": EXPECTED_VERSION, "library_sha256": hashlib.sha256(library.read_bytes()).hexdigest(),
+                        "linked_https_receive": results}
+            args.evidence.write_text(json.dumps(evidence, ensure_ascii=False, indent=2) + "\n")
+            print(f"VCS_LINKED_HTTPS_RECEIVE cases={len(results)} failures=0")
+            return
         if args.nonloopback_socks_host:
             results = check_nonloopback_socks(engine, scratch, extension, args.nonloopback_socks_host)
             library = extension / "bin/debug/libgodot_kotlin_binding.dylib"
