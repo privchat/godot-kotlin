@@ -4,6 +4,7 @@
 // stack. Line numbers matter: the driver reads them from this file rather than hard-coding them.
 package test.project
 
+import godot.api.asTranslation
 import godot.scripting.Callable
 import godot.scripting.Export
 import godot.scripting.GodotScript
