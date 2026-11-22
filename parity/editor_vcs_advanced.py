@@ -1900,6 +1900,7 @@ def main():
     focusing.add_argument("--linked-commit-only", action="store_true")
     focusing.add_argument("--linked-deletion-only", action="store_true")
     focusing.add_argument("--linked-addition-only", action="store_true")
+    focusing.add_argument("--linked-tracked-only", action="store_true")
     args = parser.parse_args()
     extension = ROOT / "test-project/addons/godot-kotlin"
     with tempfile.TemporaryDirectory(prefix="godot-vcs-advanced-") as directory:
@@ -1920,6 +1921,11 @@ def main():
         if args.linked_addition_only:
             results = check_linked_addition(engine, scratch, extension)
             args.evidence.write_text(json.dumps({"linked_addition": results}, ensure_ascii=False, indent=2) + "\n")
+            return
+        if args.linked_tracked_only:
+            tracked = {"linked_index": check_linked_index(engine, scratch, extension),
+                       "linked_discard": check_linked_discard(engine, scratch, extension)}
+            args.evidence.write_text(json.dumps(tracked, ensure_ascii=False, indent=2) + "\n")
             return
         data = {"engine": EXPECTED_VERSION,
                 "library_sha256": hashlib.sha256((extension / "bin/debug/libgodot_kotlin_binding.dylib").read_bytes()).hexdigest(),
