@@ -10,6 +10,8 @@ func _enter_tree() -> void:
 		call_deferred("_verify_resource_uid")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "koutlinearrayrows":
 		_verify_outline_rows_editor.call_deferred()
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kulongkeyrows":
+		_verify_ulong_key_rows_inspector.call_deferred()
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kulongrows":
 		_verify_ulong_rows_inspector.call_deferred()
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kint32arrayrows":
@@ -3096,6 +3098,80 @@ func _verify_outline_rows_editor() -> void:
 	print("EDITOR_OUTLINE_ROWS metadata=", metadata, " edited=", edited, " undo_redo=", undo_redo, " cleaned=", cleaned)
 	_check(metadata and edited and undo_redo and cleaned, "packed Vector2 outlines lost Inspector typing, editing or cleanup")
 	print("EDITOR_OUTLINE_ROWS_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+
+func _verify_ulong_key_rows_inspector() -> void:
+	await _frames(15)
+	var resource := Resource.new()
+	resource.set_script(load("res://scripts/kotlin_ulong_key_rows.kt"))
+	var property := &"keyedRows"
+	var initial := {0: [0], -1: [-9223372036854775807 - 1]}
+	var expected := {0: [], 9223372036854775807: [0], -9223372036854775807 - 1: [-1, -2], -1: [-9223372036854775807 - 1]}
+	var text := "0: []\n9223372036854775807: [0]\n9223372036854775808: [18446744073709551615, 18446744073709551614]\n18446744073709551615: [9223372036854775808]"
+	var metadata := resource.get_property_list().any(func(info):
+		return info.name == property and info.type == TYPE_DICTIONARY \
+			and info.hint_string == "godot_kotlin:nonnull_ulong_key_row_map" \
+			and (info.usage & (PROPERTY_USAGE_STORAGE | PROPERTY_USAGE_EDITOR)) == PROPERTY_USAGE_STORAGE)
+	EditorInterface.inspect_object(resource)
+	await _until(func(): return _inspector_property(str(property)) != null)
+	var widget := _inspector_property(str(property))
+	var field := widget.find_child("KotlinExactInt64NonNullULongKeyRowMap", true, false) as TextEdit if widget else null
+	var apply := widget.find_child("KotlinApplyExactInt64NonNullULongKeyRowMap", true, false) as Button if widget else null
+	var mounted := field != null and apply != null
+	var field_id := field.get_instance_id() if mounted else 0
+	var edited := false
+	var refused := false
+	var undo_redo := false
+	var removed := false
+	if mounted:
+		metadata = (field.text == "0: [0]\n18446744073709551615: [9223372036854775808]"
+			and resource.property_get_revert(property) == initial and resource.get(property) == initial) and metadata
+		var manager := get_undo_redo()
+		var history_id := manager.get_object_history_id(resource)
+		var history := manager.get_history_undo_redo(history_id)
+		var version := history.get_version() if history != null else -1
+		var invalid := ["-1: [0]", "-0: []", "18446744073709551616: [0]", "1.0: []", "1e2: []", "2: [null]",
+			"2: [-1]", "2: [18446744073709551616]", "00: []", "18446744073709551615: []\n018446744073709551615: []"]
+		refused = true
+		for entry: String in invalid:
+			field.text = "0: [0]\n" + entry
+			apply.pressed.emit()
+			refused = resource.get(property) == initial and refused
+		history = manager.get_history_undo_redo(history_id)
+		refused = (history.get_version() if history != null else -1) == version and refused
+		field.text = text
+		apply.pressed.emit()
+		widget.update_property()
+		var actual: Variant = resource.get(property)
+		edited = actual is Dictionary and actual == expected and field.text == text \
+			and actual.get_typed_key_builtin() == TYPE_INT and actual.get_typed_value_builtin() == TYPE_ARRAY \
+			and actual.values().all(func(row): return row.get_typed_builtin() == TYPE_INT)
+		history = manager.get_history_undo_redo(history_id)
+		if history != null and history.has_undo():
+			history.undo()
+			undo_redo = resource.get(property) == initial
+			history.redo()
+			undo_redo = resource.get(property) == expected and undo_redo
+		field.text = ""
+		apply.pressed.emit()
+		var empty: Variant = resource.get(property)
+		edited = empty is Dictionary and empty.is_empty() and empty.get_typed_key_builtin() == TYPE_INT \
+			and empty.get_typed_value_builtin() == TYPE_ARRAY and edited
+		field.text = text
+		apply.pressed.emit()
+		var path := "user://ulong-key-rows-inspector-%d.tres" % OS.get_process_id()
+		var saved := ResourceSaver.save(resource, path) == OK
+		var loaded := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) if saved else null
+		edited = loaded != null and loaded.get(property) == expected and edited
+		removed = saved and DirAccess.remove_absolute(path) == OK
+	EditorInterface.inspect_object(null)
+	await _frames(4)
+	var cleaned := mounted and removed and not is_instance_id_valid(field_id)
+	print("EDITOR_ULONG_KEY_ROWS metadata=", metadata, " edited=", edited, " refused=", refused,
+		" undo_redo=", undo_redo, " cleaned=", cleaned)
+	_check(metadata and edited and refused and undo_redo and cleaned, "full-width ULong key and cell Inspector boundary failed")
+	print("EDITOR_ULONG_KEY_ROWS_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 

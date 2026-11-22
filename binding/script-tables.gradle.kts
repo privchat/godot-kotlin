@@ -1551,8 +1551,9 @@ fun exactRowKeyWidth(type: String?): String? = when (type) {
 /** Integral key, enum and Float32 shapes reuse the detached Variant row codecs. */
 data class EngineEnumRowShape(val cellType: String, val nullableCells: Boolean, val keyType: String?) {
     val narrowKey: Boolean get() = exactRowKeyWidth(keyType) != null
-    val generatedKey: Boolean get() = keyType != null && keyType != "String" && keyType != "Long" && !narrowKey
-    val usesInt64KeyCodec: Boolean get() = generatedKey || narrowKey
+    val unsignedKey: Boolean get() = keyType == "ULong"
+    val generatedKey: Boolean get() = keyType != null && keyType != "String" && keyType != "Long" && !narrowKey && !unsignedKey
+    val usesInt64KeyCodec: Boolean get() = generatedKey || narrowKey || unsignedKey
     val validatesDecodedRows: Boolean get() = narrowKey || cellType == "Float"
 
     fun withInspectorKeyWidth(hint: String): String =
@@ -1595,7 +1596,7 @@ data class EngineEnumRowShape(val cellType: String, val nullableCells: Boolean, 
             nullableCells -> "it?.value"
             else -> "it.value"
         }
-        val key = if (narrowKey) "entry.key.toLong()" else "entry.key.value"
+        val key = if (narrowKey || unsignedKey) "entry.key.toLong()" else "entry.key.value"
         return transform(value, cell, key, safe = false)
     }
 
@@ -1623,7 +1624,8 @@ data class EngineEnumRowShape(val cellType: String, val nullableCells: Boolean, 
             val keys = "$value${access}let(::narrow${width}RowKeys)"
             return if (cell == null) keys else "$keys?.mapValues { (_, row) -> row.map { $cell } }"
         }
-        return transform(value, cell, "$keyType(entry.key)", safe)
+        val key = if (unsignedKey) "entry.key.toULong()" else "$keyType(entry.key)"
+        return transform(value, cell, key, safe)
     }
 
     private fun transform(value: String, cell: String?, key: String, safe: Boolean): String {
@@ -1642,6 +1644,10 @@ fun engineEnumRowShape(type: String): EngineEnumRowShape? {
         type.startsWith("List<") -> null
         type.startsWith("Map<") -> type.substringAfter('<').substringBefore(',')
         else -> return null
+    }
+    if (key == "ULong") {
+        val shape = EngineEnumRowShape("ULong", nullableCells = false, keyType = key)
+        return shape.takeIf { it.typeName("ULong") == type }
     }
     val narrowKey = exactRowKeyWidth(key) != null
     val generatedKey = key != null && key != "Long" && key != "String" && !narrowKey
@@ -1762,6 +1768,7 @@ fun exactInt64InspectorHint(type: String): String? = when (type) {
     "Map<Long, ULong?>" -> "nullable_ulong_key_map"
     "List<List<ULong>>" -> "nonnull_ulong_rows"
     "Map<String, List<ULong>>" -> "nonnull_ulong_string_row_map"
+    "Map<ULong, List<ULong>>" -> "nonnull_ulong_key_row_map"
     "List<Long>" -> "nonnull_int64_list"
     "List<Long?>" -> "nullable_int64_list"
     "List<List<Long?>>" -> "nullable_int64_rows"
@@ -6845,6 +6852,7 @@ fun readExportCollectionLiteral(
     while (!c.eatPunct(")")) {
         val key = if (list) null else if (intKeys) {
             val literal = when {
+                enumKey == null && intKeyType == "ULong" -> readUnsignedRowLiteral(c, what, "key")
                 enumKey == null && intKeyType in setOf("Byte", "UByte", "Short", "UShort") ->
                     readNarrowRowKeyLiteral(c, intKeyType, name)
                 enumKey == null -> readExportValue(c, intKeyType, name)
@@ -6877,7 +6885,7 @@ fun readExportCollectionLiteral(
                     c, containerElementType(element), name, list = true, intKeys = false, maxEntries = maxEntries,
                     unsignedRowCells = element == "List<ULong>",
                 ) ?: return null
-            unsignedRowCells -> readUnsignedRowCell(c, what) ?: return null
+            unsignedRowCells -> readUnsignedRowLiteral(c, what, "cell") ?: return null
             element.endsWith("?") && c.eatWord("null") -> "null"
             else -> readExportValue(c, element.removeSuffix("?"), name, inMapPair = key != null) ?: return null
         }
@@ -6914,13 +6922,13 @@ fun readExportCollectionLiteral(
 }
 
 /** A full-width ULong literal is permitted only inside the signed-bit wire row shapes. */
-fun readUnsignedRowCell(c: Cursor, what: String): String? {
+fun readUnsignedRowLiteral(c: Cursor, what: String, part: String): String? {
     val token = c.at(0)
     val literal = token?.let(c::slice).orEmpty()
     if (token?.kind != TokKind.NUM || !Regex("(0|[1-9](?:[0-9_]*[0-9])?)[uU]L?").matches(literal) ||
         literal.replace("_", "").trimEnd('L').dropLast(1).toULongOrNull() == null
     ) {
-        c.fail("$what requires a decimal ULong row cell with a u or uL suffix")
+        c.fail("$what requires a decimal ULong row $part with a u or uL suffix")
         return null
     }
     c.pos++
@@ -7044,7 +7052,7 @@ fun readExportValue(c: Cursor, type: String, name: String, inMapPair: Boolean = 
             return readExportCollectionLiteral(
                 c, containerElementType(type), name, list = type.startsWith("List<"), intKeys = hasIntegerDictionaryKeys(type),
                 maxEntries = 256, enumKey = engineEnumRowShape(type)?.takeIf { it.generatedKey }?.keyType,
-                intKeyType = engineEnumRowShape(type)?.takeIf { it.narrowKey }?.keyType ?: "Long",
+                intKeyType = engineEnumRowShape(type)?.takeIf { it.narrowKey || it.unsignedKey }?.keyType ?: "Long",
             )
         }
         type.startsWith("List<") || type.startsWith("Map<") -> {

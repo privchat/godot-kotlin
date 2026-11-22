@@ -6,6 +6,7 @@ const ULONG_STRING_MAP_HINT := "godot_kotlin:nullable_ulong_string_map"
 const ULONG_KEY_MAP_HINT := "godot_kotlin:nullable_ulong_key_map"
 const ULONG_ROWS_HINT := "godot_kotlin:nonnull_ulong_rows"
 const ULONG_STRING_ROW_MAP_HINT := "godot_kotlin:nonnull_ulong_string_row_map"
+const ULONG_KEY_ROW_MAP_HINT := "godot_kotlin:nonnull_ulong_key_row_map"
 const INT64_LIST_HINT := "godot_kotlin:nullable_int64_list"
 const INT64_NONNULL_LIST_HINT := "godot_kotlin:nonnull_int64_list"
 const INT64_ROWS_HINT := "godot_kotlin:nullable_int64_rows"
@@ -143,6 +144,9 @@ func _parse_begin(object: Object) -> void:
 		elif info.type == TYPE_DICTIONARY and hint == ULONG_STRING_ROW_MAP_HINT:
 			add_property_editor(info.name, ExactIntegerMap.new(false, true, false, TYPE_INT, false, false,
 				IntegerCellRange.UINT64), false, label)
+		elif info.type == TYPE_DICTIONARY and hint == ULONG_KEY_ROW_MAP_HINT:
+			add_property_editor(info.name, ExactIntegerMap.new(true, true, false, TYPE_INT, false, false,
+				IntegerCellRange.UINT64, IntegerCellRange.UINT64), false, label)
 		elif info.type == TYPE_DICTIONARY and INT64_GROUP_MAP_HINTS.has(hint):
 			var group_shape: Array = INT64_GROUP_MAP_HINTS[hint]
 			add_property_editor(info.name, ExactIntegerMap.new(group_shape[0], false, group_shape[1], TYPE_INT, false, true), false, label)
@@ -747,7 +751,11 @@ class ExactIntegerMap extends ExactIntegerMultiline:
 					_bounded = false
 					break
 				var value: Variant = values[key]
-				var key_text := str(key) if _integer_keys else JSON.stringify(key)
+				var key_text: String
+				if _integer_keys:
+					key_text = String.num_uint64(key) if _key_range == IntegerCellRange.UINT64 else str(key)
+				else:
+					key_text = JSON.stringify(key)
 				var value_text: String
 				if _nested_groups:
 					value_text = _format_group(value)
@@ -795,7 +803,8 @@ class ExactIntegerMap extends ExactIntegerMultiline:
 				var token: String
 				if _integer_keys:
 					var colon := line.find(":")
-					key = _int64(line.substr(0, colon).strip_edges()) if colon >= 0 else null
+					var key_token := line.substr(0, colon).strip_edges() if colon >= 0 else ""
+					key = _uint64_bits(key_token) if _key_range == IntegerCellRange.UINT64 else _int64(key_token)
 					if key == null or not _within_cell_range(key, _key_range):
 						_report("Line %d must use a %s integer key followed by a colon." % [index + 1, _range_description(_key_range)])
 						return
