@@ -1139,6 +1139,24 @@ def compare_outline_rows(binary, project, env, dev):
     return result
 
 
+def compare_packed_byte_rows(binary, project, env, dev):
+    driver = ROOT / "parity/packed-byte-rows/probe.gd"
+    reference = project / "packed_byte_rows_probe.gd"
+    reference.write_text(driver.read_text().replace("kotlin_packed_byte_rows.kt", "PackedByteRowsReference.cs"))
+    result = {}
+    for lang, engine, workspace, script in (
+            ("csharp", binary, project, reference),
+            ("kotlin", dev.ENGINE, dev.PROJECT, driver)):
+        log = LOGS / f"csharp-reference-packed-byte-rows-{lang}.log"
+        code, output, seconds = run([str(engine), "--headless", "--path", str(workspace), "--script", str(script),
+                                     "--", "--shared-packed-byte-reference"], log, env=env, timeout=60)
+        result[lang] = {"exit": code, "seconds": seconds, "workflow": prefixed(output, "PACKED_BYTE_ROWS_SHARED "),
+                        "diagnostics": dev.engine_diagnostic_lines(output), "log": log.name}
+    result["passed"] = all(item["exit"] == 0 and item["workflow"] == [dev.PACKED_BYTE_ROWS_SHARED_RESULT]
+                           and not item["diagnostics"] for item in result.values())
+    return result
+
+
 def compare_ulong_rows(binary, project, env, dev):
     driver = ROOT / "parity/ulong-rows/probe.gd"
     reference = project / "ulong_rows_probe.gd"
@@ -1810,6 +1828,9 @@ def main():
     outline_rows_report = compare_outline_rows(binary, project, env, dev)
     report["outline_rows"] = outline_rows_report
     print(f"outline_rows: {'passed' if outline_rows_report['passed'] else 'FAILED'}")
+    packed_byte_rows_report = compare_packed_byte_rows(binary, project, env, dev)
+    report["packed_byte_rows"] = packed_byte_rows_report
+    print(f"packed_byte_rows: {'passed' if packed_byte_rows_report['passed'] else 'FAILED'}")
     ulong_rows_report = compare_ulong_rows(binary, project, env, dev)
     report["ulong_rows"] = ulong_rows_report
     print(f"ulong_rows: {'passed' if ulong_rows_report['passed'] else 'FAILED'}")
@@ -1867,7 +1888,7 @@ def main():
     preview_registration_report = compare_editor_preview_registration(binary, project, env, dev)
     report["preview_registration"] = preview_registration_report
     print(f"preview_registration: {'passed' if preview_registration_report['passed'] else 'FAILED'}")
-    report["passed"] = preview_registration_report["passed"] and outline_rows_report["passed"] and ulong_rows_report["passed"] and ulong_key_rows_report["passed"] and int32_rows_report["passed"] and float32_rows_report["passed"] and tile_runtime_report["passed"] and audio_playlist_metadata_report["passed"] and font_metrics_text_server_report["passed"] and locale_text_server_report["passed"] and camera_report["passed"] and admission_report["passed"] and graph_draw_report["passed"] and graph_ports_report["passed"] and astar3d_report["passed"] and astar2d_routes_report["passed"] and export_preset_options_report["passed"] and dependency_report["passed"] and picker_report["passed"] and gltf_report["passed"] and gltf_export_report["passed"] and gltf_animation_pointer_report["passed"] and gltf_image_report["passed"] and gltf_image_export_report["passed"] and game_control_tooltip_report["passed"] and stylebox_report["passed"] and export_customization_report["passed"] and nested_map_report["passed"] and material_report["passed"] and volume_report["passed"] and profile_report["passed"] and caption_report["passed"] and size_flags_report["passed"] and converter_report["passed"] and translation_report["passed"] and postimport_report["passed"] and editor_report["passed"] and mixed_report["passed"] and importer_report["passed"] and all(p["csharp_passed"] and p["kotlin_passed"] and p["comparison_passed"] for p in probes) and \
+    report["passed"] = preview_registration_report["passed"] and outline_rows_report["passed"] and packed_byte_rows_report["passed"] and ulong_rows_report["passed"] and ulong_key_rows_report["passed"] and int32_rows_report["passed"] and float32_rows_report["passed"] and tile_runtime_report["passed"] and audio_playlist_metadata_report["passed"] and font_metrics_text_server_report["passed"] and locale_text_server_report["passed"] and camera_report["passed"] and admission_report["passed"] and graph_draw_report["passed"] and graph_ports_report["passed"] and astar3d_report["passed"] and astar2d_routes_report["passed"] and export_preset_options_report["passed"] and dependency_report["passed"] and picker_report["passed"] and gltf_report["passed"] and gltf_export_report["passed"] and gltf_animation_pointer_report["passed"] and gltf_image_report["passed"] and gltf_image_export_report["passed"] and game_control_tooltip_report["passed"] and stylebox_report["passed"] and export_customization_report["passed"] and nested_map_report["passed"] and material_report["passed"] and volume_report["passed"] and profile_report["passed"] and caption_report["passed"] and size_flags_report["passed"] and converter_report["passed"] and translation_report["passed"] and postimport_report["passed"] and editor_report["passed"] and mixed_report["passed"] and importer_report["passed"] and all(p["csharp_passed"] and p["kotlin_passed"] and p["comparison_passed"] for p in probes) and \
         all(s["exit"] == 0 for s in steps)
     save_report(report)
     for p in probes:

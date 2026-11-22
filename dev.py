@@ -9994,6 +9994,33 @@ def verify_outline_rows():
     print("Navigation outlines: typed packed vector rows, atomic refusal, storage, engine consumption and Inspector passed")
 
 
+PACKED_BYTE_ROWS_SHARED_RESULT = "PACKED_BYTE_ROWS_SHARED exact=true detached=true consumed=true binary=true text=true"
+
+
+def verify_packed_byte_rows():
+    name = "packed-byte-rows"
+    output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
+                      "--script", str(ROOT / "parity/packed-byte-rows/probe.gd")], name, timeout=60)
+    required = (PACKED_BYTE_ROWS_SHARED_RESULT,
+                "PACKED_BYTE_ROWS_KOTLIN defaults=true property_detached=true refused=true bounds=true rejected_return=true cleared=true target_freed=true",
+                "PACKED_BYTE_ROWS_RESULT failures=0")
+    diagnostics = engine_diagnostic_lines(output)
+    if (any(marker not in output for marker in required) or len(diagnostics) != 5
+            or any("Cannot convert argument 1 from Array to Array" not in line for line in diagnostics)
+            or re.search(r"Leaked instance|leaked at exit", output)):
+        raise RuntimeError(f"packed GLTF buffer boundary failed, see logs/development/{name}.log")
+    env = editor_environment()
+    env["GODOT_KOTLIN_EDITOR_PROBE"] = "kpackedbyterows"
+    name = "editor-packed-byte-rows"
+    output = execute([str(ENGINE), "--headless", "--editor", "--path", str(PROJECT),
+                      "--max-fps", "60", "--quit-after", "2400"], name, env=env, timeout=95)
+    marker = "EDITOR_PACKED_BYTE_ROWS metadata=true edited=true undo_redo=true cleaned=true"
+    if (marker not in output or "EDITOR_PACKED_BYTE_ROWS_RESULT failures=0" not in output
+            or engine_diagnostic_lines(output) or re.search(r"Leaked instance|leaked at exit", output)):
+        raise RuntimeError(f"packed GLTF buffer Inspector failed, see logs/development/{name}.log")
+    print("GLTF buffers: typed packed bytes, atomic refusal, storage, engine consumption and Inspector passed")
+
+
 ULONG_ROWS_SHARED_RESULT = "ULONG_ROWS_SHARED exact=true detached=true unsigned=true text=true binary=true"
 
 
@@ -12539,6 +12566,7 @@ def main():
         verify_ulong_rows()
         verify_ulong_key_rows()
         verify_outline_rows()
+        verify_packed_byte_rows()
         verify_double_row_maps()
         for key_mode in ("int8", "uint8", "int16", "uint16", "int32", "uint32"):
             verify_narrow_row_keys(key_mode)

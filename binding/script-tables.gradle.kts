@@ -352,6 +352,8 @@ val engineTypes = mapOf(
     // Method-channel snapshots for bounded integer rows and the engine translation parser’s packed text rows.
     "List<List<Vector2>>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", "PackedVector2RowsValue",
         "packedVector2RowsArg", "returnPackedVector2Rows", true),
+    "List<PackedByteArray>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", "PackedByteRowsValue",
+        "packedByteRowsArg", "returnPackedByteRows", true),
     "List<List<String>>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", "PackedStringRowsValue", "packedStringRowsArg", "returnPackedStringRows", true),
     "List<List<Int>>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", "IntRowsValue", "intRowsArg", "returnIntRows", true),
     "List<List<Int?>>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", "NullableIntRowsValue",
@@ -1858,6 +1860,9 @@ fun exportShape(type: String): ExportShape? = when {
     )
     type == "List<List<Vector2>>" -> ExportShape(
         "PROPERTY_HINT_TYPE_STRING", "35:", "", "GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR2_ARRAY.toLong()", "",
+    )
+    type == "List<PackedByteArray>" -> ExportShape(
+        "PROPERTY_HINT_TYPE_STRING", "29:", "", "GDEXTENSION_VARIANT_TYPE_PACKED_BYTE_ARRAY.toLong()", "",
     )
     type == "List<List<String>>" -> ExportShape("", "", "", "GDEXTENSION_VARIANT_TYPE_PACKED_STRING_ARRAY.toLong()", "")
     type in scalarExportTypes || type in mathTypes || type == "NodePath" || type == "StringName" || narrowScalar(type) ||

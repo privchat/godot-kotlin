@@ -13,6 +13,7 @@ import godot.scripting.validPreviewMetadata
 import godot.scripting.GltfNodeJson.Value as GltfJsonValue
 import godot.gdext.*
 import godot.scripting.NodePath
+import godot.scripting.PackedByteArray
 import godot.scripting.Vector2
 import godot.scripting.Vector2i
 import kotlinx.cinterop.*
@@ -445,7 +446,8 @@ internal fun updatePlaceholder(placeholder: GDExtensionScriptInstancePtr, proper
                      * arrive as a typed empty array or the Inspector would offer the untyped widget and the saved
                      * scene would lose the element rule. Bounded nested exports write through their own value codec.
                      */
-                    is BooleanRowsValue, is PackedStringRowsValue, is PackedVector2RowsValue, is LongRowsValue, is NullableLongRowsValue, is NullableStringRowsValue, is NullableBooleanRowsValue,
+                    is BooleanRowsValue, is PackedStringRowsValue, is PackedVector2RowsValue, is PackedByteRowsValue,
+                    is LongRowsValue, is NullableLongRowsValue, is NullableStringRowsValue, is NullableBooleanRowsValue,
                     is DoubleRowsValue, is NullableDoubleRowsValue,
                     is IntRowsValue, is NullableIntRowsValue,
                     is IntRowMapValue,
@@ -1152,6 +1154,18 @@ internal fun buildPackedVector2Rows(mem: MemScope, rows: List<List<Vector2>>): V
     if (!boundedValueRows(rows)) return null
     val packedType = GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR2_ARRAY
     val packedRows = rows.map { row -> CValue.Packed(packedType, row.map { CValue.Prop(Vector2Value(it)) }) }
+    return CValue.Items(packedRows, elementBuiltin = packedType.toLong()).build(mem)
+}
+
+private const val MAX_PACKED_BYTE_ROWS_BYTES = MAX_VALUE_ROW_SIZE * MAX_VALUE_ROW_SIZE
+
+internal fun buildPackedByteRows(mem: MemScope, rows: List<PackedByteArray>): VariantSlot? {
+    if (rows.size > MAX_VALUE_ROW_SIZE || rows.sumOf { it.values.size.toLong() } > MAX_PACKED_BYTE_ROWS_BYTES) {
+        KotlinScriptType.count("container_fail")
+        return null
+    }
+    val packedType = GDEXTENSION_VARIANT_TYPE_PACKED_BYTE_ARRAY
+    val packedRows = rows.map { row -> CValue.Packed(packedType, row.values.map { CValue.Number(it.toLong()) }) }
     return CValue.Items(packedRows, elementBuiltin = packedType.toLong()).build(mem)
 }
 
@@ -2018,6 +2032,23 @@ internal fun readPackedVector2Rows(self: GDExtensionConstVariantPtr?): List<List
             if (++count > MAX_VALUE_ROW_SIZE) null
             else readMath(cell, MathKind.VECTOR2)?.let { Vector2(it[0], it[1]) }
         }
+    }
+}
+
+internal fun readPackedByteRows(self: GDExtensionConstVariantPtr?): List<PackedByteArray>? {
+    if (self == null || variantTypeOf(self) != GDEXTENSION_VARIANT_TYPE_ARRAY) return null
+    val packedType = GDEXTENSION_VARIANT_TYPE_PACKED_BYTE_ARRAY
+    if (typedArrayElementBuiltin(self) != packedType.toLong()) {
+        KotlinScriptType.count("container_fail")
+        return null
+    }
+    var remaining = MAX_PACKED_BYTE_ROWS_BYTES
+    return readBoundedRowArray(self) { row ->
+        if (variantTypeOf(row) != packedType) return@readBoundedRowArray null
+        walkIndexedWith(row) { cell ->
+            if (remaining-- <= 0 || variantTypeOf(cell) != GDEXTENSION_VARIANT_TYPE_INT) null
+            else variantReadInt(cell)?.takeIf { it in 0L..255L }?.toUByte()
+        }?.let(::PackedByteArray)
     }
 }
 

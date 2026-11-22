@@ -10,6 +10,8 @@ func _enter_tree() -> void:
 		call_deferred("_verify_resource_uid")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "koutlinearrayrows":
 		_verify_outline_rows_editor.call_deferred()
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kpackedbyterows":
+		_verify_packed_byte_rows_editor.call_deferred()
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kulongkeyrows":
 		_verify_ulong_key_rows_inspector.call_deferred()
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kulongrows":
@@ -3100,6 +3102,52 @@ func _verify_outline_rows_editor() -> void:
 	print("EDITOR_OUTLINE_ROWS metadata=", metadata, " edited=", edited, " undo_redo=", undo_redo, " cleaned=", cleaned)
 	_check(metadata and edited and undo_redo and cleaned, "packed Vector2 outlines lost Inspector typing, editing or cleanup")
 	print("EDITOR_OUTLINE_ROWS_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+
+func _verify_packed_byte_rows_editor() -> void:
+	await _frames(15)
+	var resource := Resource.new()
+	resource.set_script(load("res://scripts/kotlin_packed_byte_rows.kt"))
+	var initial: Array[PackedByteArray] = [PackedByteArray([0, 127, 128, 255]), PackedByteArray()]
+	var replacement: Array[PackedByteArray] = [PackedByteArray([255, 16, 128, 0]), PackedByteArray()]
+	resource.set("chunks", initial)
+	EditorInterface.inspect_object(resource)
+	await _until(func(): return _inspector_property("chunks") != null)
+	var outer := _inspector_property("chunks")
+	var metadata := resource.get_property_list().any(func(info):
+		return (info.name == &"chunks" and info.type == TYPE_ARRAY and info.hint == PROPERTY_HINT_TYPE_STRING
+			and info.hint_string == "%d:" % TYPE_PACKED_BYTE_ARRAY
+			and (info.usage & (PROPERTY_USAGE_STORAGE | PROPERTY_USAGE_EDITOR)) == (PROPERTY_USAGE_STORAGE | PROPERTY_USAGE_EDITOR)))
+	var edited := false
+	var undo_redo := false
+	var editor_id := outer.get_instance_id() if outer else 0
+	if outer != null:
+		for child in outer.get_children():
+			if child is Button and child.toggle_mode:
+				child.button_pressed = true
+				child.pressed.emit()
+				break
+		await _frames(4)
+		for row in outer.find_children("*", "EditorProperty", true, false):
+			if row.get_edited_property() == &"indices/0":
+				row.emit_changed(&"indices/0", replacement[0])
+				break
+		var stored: Variant = resource.get("chunks")
+		edited = stored == replacement and stored.get_typed_builtin() == TYPE_PACKED_BYTE_ARRAY
+		var manager := get_undo_redo()
+		var history := manager.get_history_undo_redo(manager.get_object_history_id(resource))
+		if history != null and history.has_undo():
+			history.undo()
+			undo_redo = resource.get("chunks") == initial
+			history.redo()
+			undo_redo = undo_redo and resource.get("chunks") == replacement
+	EditorInterface.inspect_object(null)
+	await _frames(4)
+	var cleaned := editor_id != 0 and not is_instance_id_valid(editor_id)
+	print("EDITOR_PACKED_BYTE_ROWS metadata=", metadata, " edited=", edited, " undo_redo=", undo_redo, " cleaned=", cleaned)
+	_check(metadata and edited and undo_redo and cleaned, "packed GLTF buffers lost Inspector typing, editing or cleanup")
+	print("EDITOR_PACKED_BYTE_ROWS_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 

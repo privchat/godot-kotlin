@@ -4,6 +4,7 @@ package godot.binding
 
 import godot.gdext.*
 import godot.scripting.NodePath
+import godot.scripting.PackedByteArray
 import godot.scripting.StringName
 import godot.scripting.Vector2
 import godot.scripting.Vector2i
@@ -616,6 +617,11 @@ internal class PackedVector2RowsValue(val value: List<List<Vector2>>) : PropValu
         writePropertyContainer(slot) { buildPackedVector2Rows(this, value) }
 }
 
+internal class PackedByteRowsValue(val value: List<PackedByteArray>) : PropValue(GDEXTENSION_VARIANT_TYPE_ARRAY) {
+    override fun writeInto(slot: GDExtensionVariantPtr?): Boolean =
+        writePropertyContainer(slot) { buildPackedByteRows(this, value) }
+}
+
 internal class PackedStringRowsValue(val value: List<List<String>>) : PropValue(GDEXTENSION_VARIANT_TYPE_ARRAY) {
     override fun writeInto(slot: GDExtensionVariantPtr?): Boolean =
         writePropertyContainer(slot) { buildPackedStringRows(this, value) }
@@ -968,6 +974,9 @@ private fun readArrayProperty(
     if (actual != GDEXTENSION_VARIANT_TYPE_ARRAY) return null
     if (property.default is PackedVector2RowsValue) {
         return readPackedVector2Rows(slot)?.let(::PackedVector2RowsValue)
+    }
+    if (property.default is PackedByteRowsValue) {
+        return readPackedByteRows(slot)?.let(::PackedByteRowsValue)
     }
     if (property.default is PackedStringRowsValue) {
         return readPackedStringRows(slot, bounded = true)?.let(::PackedStringRowsValue)
