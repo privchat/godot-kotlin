@@ -1,0 +1,195 @@
+#!/usr/bin/env python3
+"""Verify precise completion from the complete, authorized Native source model."""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+
+import editor_tooling as probe
+
+
+WORKFLOWS = {
+    "stock": {"parameter", "reference", "direct", "alias"},
+    "gradle": {"parameter", "reference", "direct", "alias", "caret", "revision"},
+    "workspace": {"parameter", "alias"},
+    "ungranted": {"alias"},
+    "incomplete": {"parameter", "alias"},
+}
+TOOLS = """package sdk.game
+fun launchRoute(level: Int): String = level.toString()
+fun launchRoute(name: String): Int = name.length
+fun launchText(label: String): Int = label.length
+fun discardRoute(level: String): String = level
+"""
+GATE = r"""#!/usr/bin/env python3
+import os
+from pathlib import Path
+import subprocess
+import sys
+import time
+
+status = subprocess.call([os.environ["P0_SOURCE_COMPLETION_REAL_HOST"], *sys.argv[1:]])
+gate = Path(os.environ["P0_SOURCE_COMPLETION_GATE"])
+if status == 0 and "--prefix=ceremony" in sys.argv and not gate.exists():
+    source, answer = map(Path, sys.argv[1:3])
+    if answer.is_file() and any(row.startswith("1 ceremonyReady ") for row in answer.read_text().splitlines()):
+        gate.write_text("verified compiler candidate")
+        release = gate.with_suffix(".release")
+        deadline = time.monotonic() + 4
+        while source.is_file() and not release.exists() and time.monotonic() < deadline:
+            time.sleep(.02)
+        gate.with_suffix(".finished").write_text("done")
+raise SystemExit(status)
+"""
+DRIVER = r"""
+@tool
+extends EditorPlugin
+
+const PATH := "res://scripts/debug_store.kt"
+
+func _enter_tree() -> void:
+	_run.call_deferred()
+
+func _frames(n: int) -> void:
+	for i in n:
+		await get_tree().process_frame
+
+func _until(check: Callable, timeout: int) -> bool:
+	var deadline := Time.get_ticks_msec() + timeout
+	while Time.get_ticks_msec() < deadline:
+		if check.call():
+			return true
+		await get_tree().process_frame
+	return check.call()
+
+func _options(editor: CodeEdit) -> Array:
+	return editor.get_code_completion_options().map(func(option): return str(option.get("insert_text", "")))
+
+func _request(editor: CodeEdit, source: String, row: int, prefix: String) -> void:
+	editor.cancel_code_completion()
+	editor.text = source
+	editor.set_caret_line(row)
+	editor.set_caret_column(editor.get_line(row).find(prefix) + prefix.length())
+	editor.request_code_completion(true)
+
+func _expect(editor: CodeEdit, source: String, row: int, prefix: String, names: Array) -> bool:
+	_request(editor, source, row, prefix)
+	var answered := await _until(func(): return not _options(editor).is_empty(), 14000 if not names.is_empty() else 5000)
+	return editor.text == source and (not answered if names.is_empty() else _options(editor) == names)
+
+func _run() -> void:
+	await _frames(24)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var interface := get_editor_interface()
+	var scripts := interface.get_script_editor()
+	interface.edit_script(load(PATH), 1, 0, false)
+	await _frames(12)
+	var editor := scripts.get_current_editor().get_base_editor() as CodeEdit
+	var original := editor.text
+	var profile := OS.get_environment("P0_SOURCE_COMPLETION_PROFILE")
+	var limited := profile in ["ungranted", "incomplete"]
+	var results := {}
+	if profile != "ungranted":
+		var parameter := "package test.project\nfun inspect(inputChoice: String): String {\n    return inputCh\n}\n"
+		results["parameter"] = await _expect(editor, parameter, 2, "inputCh", [] if limited else ["inputChoice"])
+	if profile in ["stock", "gradle"]:
+		var reference := "package test.project\nfun projectAction(): String = \"ok\"\nfun use(): () -> String = ::projectAc\n"
+		results["reference"] = await _expect(editor, reference, 2, "projectAc", ["projectAction"])
+		var direct := "package test.project\nimport sdk.game.launchRoute\nfun inspect(): String = launchR(level = 7)\n"
+		results["direct"] = await _expect(editor, direct, 2, "launchR", ["launchRoute"])
+	var alias := "package test.project\nimport sdk.game.launchRoute as routeReady\nimport sdk.game.discardRoute as routeWrong\nfun inspect(): String = route(level = 7)\n"
+	results["alias"] = await _expect(editor, alias, 3, "route", [] if limited else ["routeReady"])
+	if profile == "gradle":
+		var old_source := "package test.project\nimport sdk.game.launchRoute as ceremonyReady\nimport sdk.game.launchText as ceremonyChanged\nfun inspect(): String = ceremony(level = 7)\n"
+		var gate := OS.get_environment("P0_SOURCE_COMPLETION_GATE")
+		_request(editor, old_source, 3, "ceremony")
+		var gate_ready := await _until(func(): return FileAccess.file_exists(gate), 16000)
+		editor.set_caret_line(0)
+		editor.set_caret_column(0)
+		var release := FileAccess.open(gate.get_basename() + ".release", FileAccess.WRITE)
+		release.store_string("release")
+		release.close()
+		var finished := await _until(func(): return FileAccess.file_exists(gate.get_basename() + ".finished"), 2000)
+		var late := await _until(func(): return "ceremonyReady" in _options(editor), 1700)
+		results["caret"] = gate_ready and finished and not late and editor.get_caret_line() == 0 and editor.text == old_source
+		var revised := old_source.replace("inspect(): String = ceremony(level = 7)", "inspect(): Int = ceremony(label = \"ok\")")
+		results["revision"] = await _expect(editor, revised, 3, "ceremony", ["ceremonyChanged"])
+	editor.cancel_code_completion()
+	editor.text = original
+	await _frames(3)
+	editor.tag_saved_version()
+	var closed := scripts.close_file(PATH) == OK
+	await _frames(3)
+	print("SOURCE_ROOT_COMPLETION ", JSON.stringify(results))
+	var passed := closed and DisplayServer.get_name() == "headless"
+	for result in results.values():
+		passed = passed and result
+	get_tree().quit(0 if passed else 1)
+"""
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--case", action="append", choices=WORKFLOWS)
+    parser.add_argument("--log-dir", type=Path, default=probe.ROOT / "logs/development")
+    parser.add_argument("--host", type=Path, default=probe.ROOT / "binding/compiler-tools/editor-completion/host.py")
+    args = parser.parse_args()
+    args.log_dir.mkdir(parents=True, exist_ok=True)
+    records = []
+    with tempfile.TemporaryDirectory(prefix="godot-kotlin-source-roots-") as directory:
+        scratch = Path(directory).resolve()
+        app = scratch / "Godot.app"
+        subprocess.run(["cp", "-cR", probe.ROOT / "tools/Godot.app", app], check=True)
+        (scratch / "_sc_").touch()
+        wrapper = scratch / "host-gate.py"
+        wrapper.write_text(GATE)
+        wrapper.chmod(0o755)
+        for profile in args.case or WORKFLOWS:
+            project = scratch / profile
+            probe.prepare_analysis_project(project)
+            (project / "addons/kotlin-editor-probe/probe.gd").write_text(DRIVER)
+            target = project / "scripts/debug_store.kt"
+            before = hashlib.sha256(target.read_bytes()).hexdigest()
+            env = {key: value for key, value in os.environ.items() if not key.startswith("GODOT_KOTLIN_COMPLETION_")}
+            env.update(P0_SOURCE_COMPLETION_PROFILE=profile,
+                       P0_SOURCE_COMPLETION_GATE=str(scratch / (profile + ".gate")),
+                       P0_SOURCE_COMPLETION_REAL_HOST=str(args.host.resolve()),
+                       GODOT_KOTLIN_COMPLETION_HOST=str(wrapper),
+                       GODOT_KOTLIN_COMPLETION_BUILD_DIR=str(probe.ROOT / "binding/build"))
+            root = project / "scripts"
+            if profile in ("gradle", "incomplete"):
+                root = project / "src-extra"
+                (project / ".godot/kotlin-source-roots.txt").write_text(
+                    "godot-kotlin-source-roots-v1\nCOMPILATION\tmain\nsrc-extra\n"
+                    + ("INDEX\tpartial\n" if profile == "incomplete" else ""))
+            if profile in ("workspace", "ungranted"):
+                root = scratch / (profile + "-src")
+                env.update(GODOT_KOTLIN_COMPLETION_EXTERNAL_SOURCE_ROOTS=str(root),
+                           GODOT_KOTLIN_COMPLETION_EXTERNAL_PROJECT=str(project if profile == "workspace" else scratch))
+            root.mkdir(exist_ok=True)
+            (root / "Tools.kt").write_text(TOOLS)
+            result = subprocess.run([app / "Contents/MacOS/Godot", "--headless", "--editor", "--path", project],
+                                    env=env, capture_output=True, text=True, timeout=115)
+            output = result.stdout + result.stderr
+            log = args.log_dir / f"editor-source-root-completion-{profile}.log"
+            log.write_text(output + f"\n[exit {result.returncode}]\n")
+            reports = [json.loads(line.split(" ", 1)[1]) for line in output.splitlines()
+                       if line.startswith("SOURCE_ROOT_COMPLETION ")]
+            clean = hashlib.sha256(target.read_bytes()).hexdigest() == before
+            errors = [line for line in output.splitlines() if "ERROR:" in line or "leaked at exit" in line]
+            passed = (result.returncode == 0 and len(reports) == 1 and set(reports[0]) == WORKFLOWS[profile]
+                      and all(reports[0].values()) and clean and not errors)
+            records.append({"profile": profile, "passed": passed, "editor_exit": result.returncode,
+                            "disk_preserved": clean, "workflows": reports, "log": log.name})
+            print(f"SOURCE_ROOT_COMPLETION profile={profile} passed={passed} outcomes={reports}", flush=True)
+    passed = all(row["passed"] for row in records)
+    (args.log_dir / "editor-source-root-completion.json").write_text(
+        json.dumps({"passed": passed, "records": records}, indent=2) + "\n")
+    return not passed
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1333,19 +1333,24 @@ def bare_expression_completions(source_text, sources, output, env, prefix, compl
     if not complete_scope or coverage or not prefix or source_text.count(BARE_EXPRESSION_MARKER) != 1:
         return "- false false"
     before, _, after = source_text.partition(BARE_EXPRESSION_MARKER)
-    # Seed spellings from the active buffer, including its explicit imports. K2
-    # still checks the exact token, original expected type and receiver stack.
+    imports = anchor_source_text(source_text, keep_quoted_identifiers=True)
+    imported_names = {alias or imported for imported, alias in CALLABLE_REFERENCE_IMPORT.findall(imports)}
+    # Seed spellings from the active buffer and explicit imports. K2 still checks
+    # scope, expected type and the caller's existing arguments in the full buffer.
     token = re.compile(r"(?<!\w)" + re.escape(prefix) + r"\w+")
     visible_text = anchor_source_text(before) + " " + anchor_source_text(after)
-    names = set()
+    names = {name for name in imported_names if name != prefix and name.startswith(prefix) and IDENTIFIER.fullmatch(name)}
+    if len(names) > BARE_EXPRESSION_CANDIDATES:
+        return "- false false"
     for match in token.finditer(visible_text):
         names.add(match.group())
         if len(names) > BARE_EXPRESSION_CANDIDATES:
             return "- false false"
-    imports = anchor_source_text(source_text, keep_quoted_identifiers=True)
-    imported_names = {alias or imported for imported, alias in CALLABLE_REFERENCE_IMPORT.findall(imports)}
+    # A function name only becomes a candidate when the author already wrote
+    # an argument list. Do not guess arguments or insert a different expression.
+    kinds = ("1", "4", "5") if anchor_source_text(after).lstrip().startswith("(") else ("4", "5")
     return verified_completion_rows(before, after, sorted(names), sources, output, env, compile_sources,
-                                    kinds=("4", "5"), imported_names=imported_names)
+                                    kinds=kinds, imported_names=imported_names)
 
 
 def verified_completion_rows(before, after, names, sources, output, env, compile_sources, *, kinds,
@@ -1382,7 +1387,7 @@ def verified_completion_rows(before, after, names, sources, output, env, compile
     return "\n".join([empty, *(row for row in rows if row)])
 
 
-def infer(sources, output, env, overlay_count, complete_scope, coverage, attachments, prefix=""):
+def infer(sources, output, env, overlay_count, complete_scope, coverage, attachments, prefix="", *, standalone_scope=False):
     source = sources[0]
     build = compiler_build_directory(env)
     pin = KOTLIN_VERSION.search((ROOT / "binding/build.gradle.kts").read_text()).group(1)
@@ -1431,7 +1436,7 @@ def infer(sources, output, env, overlay_count, complete_scope, coverage, attachm
                                                coverage, compile_sources)
 
     answer = analysis_lookup(sources, output.parent, compiler, build, env, deadline,
-                             complete_scope and not attachments) if pin == "2.4.21" else ""
+                             complete_scope and standalone_scope and not attachments) if pin == "2.4.21" else ""
     if answer or not source.is_file():
         return answer
 
@@ -1503,7 +1508,8 @@ def gradle_root_model_complete(project, env, root_model=None):
         root_model = gradle_root_model(project)
     roots = root_model.paths
     local = sum(not Path(root).is_absolute() for root in roots)
-    if not root_model.complete or local > 32 or len(roots) - local > 32:
+    manual = env.get("GODOT_KOTLIN_COMPLETION_SOURCE_ROOTS", "").split(os.pathsep)
+    if not root_model.complete or local > 32 or len(roots) - local > 32 or len(manual) > 16:
         return False
     external_coverage = []
     authorized_external_roots(project, env, coverage=external_coverage, root_model=root_model)
@@ -2454,7 +2460,8 @@ def verified_source_census(project, roots, model, source):
 
 
 def project_sources(project, paths, scratch, overlays, configured="", prefix="", large=False, external_roots=(),
-                    *, extra_bytes=False, caret=(), lookup="", coverage=None, root_model=None, scope_proof=None):
+                    *, extra_bytes=False, caret=(), lookup="", coverage=None, root_model=None, scope_proof=None,
+                    project_roots=None):
     excluded = set(paths)
     # Unlike disk index entries, editor buffers already fit the aggregate request cap.
     # Their package, imports and declarations must follow the complete compiler input.
@@ -2465,9 +2472,9 @@ def project_sources(project, paths, scratch, overlays, configured="", prefix="",
     large_mirror_groups = defaultdict(list)
     seen_content = set()
     deadline = time.monotonic() + 4
-    project_roots = source_roots(project, configured, root_model)
-    # The standalone slice models the ordinary single Native scripts module.
-    complete = project_roots == [project / "scripts"] and not external_roots
+    if project_roots is None:
+        project_roots = source_roots(project, configured, root_model)
+    complete = True
     truncated = False
     scan_dropped = False
 
@@ -2856,13 +2863,18 @@ def main():
                     exact_completion = any(marker.encode("ascii") in request_source for marker in (
                         CALLABLE_REFERENCE_MARKER, BARE_EXPRESSION_MARKER))
                 scope_proof = [] if project is not None else None
+                standalone_scope = False
                 try:
                     external = authorized_external_roots(project, env, root_model=roots)
                     if project is not None:
+                        project_roots = source_roots(project, configured, roots)
+                        # The standalone cross-file worker models only the single scripts root.
+                        # Native FIR can check an exact menu against the full authorized corpus.
+                        standalone_scope = project_roots == [project / "scripts"] and not external
                         indexed, complete, jump_scope = project_sources(
                             project, paths, scratch, sources, configured, prefix, large, external,
                             extra_bytes=extra_bytes, caret=caret, lookup=lookup, coverage=coverage,
-                            root_model=roots, scope_proof=scope_proof)
+                            root_model=roots, scope_proof=scope_proof, project_roots=project_roots)
                 except OSError:
                     pass
                 if lookup and (not (jump_scope and root_model_complete) or scope_proof == []):
@@ -2876,7 +2888,8 @@ def main():
                     attachments, attachment_receipt = load_attachments(
                         env.get("GODOT_KOTLIN_COMPLETION_LIBRARY_ATTACHMENTS"), scratch, build, model, attachment_drops)
                     result = infer([*sources, *indexed], scratch / "probe", env, len(sources),
-                                   complete and root_model_complete, attachment_drops, attachments, prefix)
+                                   complete and root_model_complete, attachment_drops, attachments, prefix,
+                                   standalone_scope=standalone_scope)
                     if not lookup and project is not None and result and (not exact_completion or "\n" in result):
                         # A declaration's own file can stay unchanged while a separate type
                         # dependency changes the inferred receiver or a checked candidate.

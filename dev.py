@@ -12614,6 +12614,9 @@ def main():
             dirty_property_navigation = suites.submit(
                 editor_suite, "parity/editor_dirty_property_navigation.py", "editor-dirty-property-navigation", 240,
             )
+            source_root_completion = suites.submit(
+                editor_suite, "parity/editor_source_root_completion.py", "editor-source-root-completion", 240,
+            )
             completion_delivery = [
                 suites.submit(editor_suite, "parity/editor_completion_delivery.py", f"editor-completion-{phase}", 120,
                               "--phase", phase, "--log-dir", str(LOGS / f"completion-{phase}"))
@@ -12648,6 +12651,7 @@ def main():
             async_navigation.result()
             print("editor-async-navigation: stale source, changed buffer, tab switch and expired answers handled")
             print(dirty_property_navigation.result().strip())
+            print(source_root_completion.result().strip())
             for delivery in completion_delivery:
                 print(delivery.result().rstrip().splitlines()[-1])
             print(hover_invalidation.result().rstrip().splitlines()[-1])
