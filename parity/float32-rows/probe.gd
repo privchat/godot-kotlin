@@ -122,7 +122,7 @@ func _check_kotlin(resource: Resource) -> bool:
 		for invalid: Array in invalid_rows:
 			var rejected_shape: Variant = [[-0.125], invalid] if key == null else {key: [-0.125],
 				"bad" if key is String else 0: invalid}
-			refused = resource.call(row_case[1], rejected_shape) == null and refused
+			refused = resource.callv(row_case[1], [rejected_shape]) == null and refused
 			resource.set(row_case[0], rejected_shape)
 			refused = refused and resource.get(row_case[0]) == original
 	var binary := _round_trip(resource, NULLABLE_CASES, expected, "res")

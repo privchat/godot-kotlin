@@ -77,7 +77,7 @@ func _check_kotlin(resource: Resource, expected: Array) -> bool:
 		if not allows_null:
 			invalid.append([[0], [null]])
 		for shape: Array in invalid:
-			refused = resource.call(method, shape) == null and refused
+			refused = resource.callv(method, [shape]) == null and refused
 			resource.set(field, shape)
 			refused = _matches(resource.get(field), accepted, allows_null) and refused
 	var oversized_return: bool = resource.call(&"oversized_return") == null
