@@ -2563,7 +2563,12 @@ private data class GitTransport(
 
 private val objectIdPattern = Regex("(?:[0-9a-f]{40}|[0-9a-f]{64})")
 
-private enum class LinkedTransportScope { LOCAL_ONLY, LOCAL_OR_HTTPS_RECEIVE }
+private enum class LinkedTransportScope {
+    LOCAL_ONLY, AUTHORIZED_RECEIVE;
+
+    fun permits(protocol: String): Boolean =
+        protocol == "file" || (this == AUTHORIZED_RECEIVE && (protocol == "https" || protocol == "ssh"))
+}
 
 private fun gitTransport(
     project: String, remote: String, gitDirectory: String = "$project/.git", linked: LinkedTransportScope? = null,
@@ -2572,8 +2577,7 @@ private fun gitTransport(
     val url = runGit(project, "config", "--get-all", "remote.$remote.url", gitDirectory = gitDirectory)
         ?.removeSuffix("\n") ?: return null
     val protocol = grantedProtocol(url, project) ?: return null
-    if (linked != null && protocol != "file" &&
-        (linked != LinkedTransportScope.LOCAL_OR_HTTPS_RECEIVE || protocol != "https")) return null
+    if (linked != null && !linked.permits(protocol)) return null
     val endpoint = if (protocol == "file" && !url.startsWith("file://"))
         fileRemoteUrl(allowedFileRemote(url, project) ?: return null) else url
     val config = runGit(project, "config", "--list", "--name-only", gitDirectory = gitDirectory) ?: return null
@@ -2700,7 +2704,7 @@ private fun <T> withLinkedTransport(
 
 /** Linked Fetch publishes a single tracker. Linked Pull changes neither the index nor the worktree. */
 private fun receiveLinkedBranch(project: String, remote: String, pull: Boolean): GitTransport? =
-    withLinkedTransport(project, remote, LinkedTransportScope.LOCAL_OR_HTTPS_RECEIVE) { transport, admin, directory, stillReady ->
+    withLinkedTransport(project, remote, LinkedTransportScope.AUTHORIZED_RECEIVE) { transport, admin, directory, stillReady ->
         fun directTracker(): Boolean = runGitResult(project, "symbolic-ref", "--quiet", "--no-recurse", transport.tracking,
             gitDirectory = admin)?.code == 1L
         fun cleanIndex(): Boolean {
@@ -2782,7 +2786,7 @@ private fun gitPull(instance: GDExtensionClassInstancePtr?, args: CPointer<GDExt
     if (project != null && !DirAccess.dirExistsAbsolute("$project/.git")) {
         val pulled = runCatching { receiveLinkedBranch(project, remote, pull = true) }.getOrNull()
         if (pulled != null) {
-            val suffix = if (pulled.protocol == "https") " via HTTPS" else ""
+            val suffix = if (pulled.protocol == "file") "" else " via ${pulled.description}"
             report("KotlinGitStatus pulled authorized linked same-tree fast-forward$suffix")
         } else report("KotlinGitStatus refused pull: linked worktree or remote preconditions failed")
         return

@@ -15,7 +15,7 @@ import tempfile
 import time
 
 from editor_vcs import EXPECTED_VERSION, ROOT, TRANSPORT_PROBE, git, prepare, run
-from editor_vcs_advanced import commit, witness
+from editor_vcs_advanced import check_linked_receive, commit, witness
 
 
 WORKTREE_PULL = r'''@tool
@@ -75,7 +75,7 @@ def serve(command, port, log, host="127.0.0.1"):
 
 
 @contextmanager
-def ssh_remote(scratch, bare, address):
+def ssh_remote(scratch, bare, address, *, upload_log=None):
     root = scratch / "ssh-keys"
     root.mkdir(mode=0o700)
     host, identity = root / "host", root / "client"
@@ -92,12 +92,20 @@ def ssh_remote(scratch, bare, address):
         key_data = " ".join(key.with_suffix(".pub").read_text().split()[:2])
         file.write_text(f"[{address}]:{port} {key_data}\n")
     guard = root / "git-only"
+    if upload_log is None:
+        upload = ""
+        receive = f'exec /usr/bin/git receive-pack "{bare}"'
+        other = "exit 1"
+    else:
+        upload = f'printf "upload-pack\\n" >> "{upload_log}"; '
+        receive = f'printf "receive-pack\\n" >> "{upload_log}"; exit 1'
+        other = f'printf "unexpected-command\\n" >> "{upload_log}"; exit 1'
     guard.write_text(
         '#!/bin/sh\n'
         'case "$SSH_ORIGINAL_COMMAND" in\n'
-        f'  "git-upload-pack \'{bare}\'") exec /usr/bin/git upload-pack "{bare}" ;;\n'
-        f'  "git-receive-pack \'{bare}\'") exec /usr/bin/git receive-pack "{bare}" ;;\n'
-        '  *) exit 1 ;;\n'
+        f'  "git-upload-pack \'{bare}\'") {upload}exec /usr/bin/git upload-pack "{bare}" ;;\n'
+        f'  "git-receive-pack \'{bare}\'") {receive} ;;\n'
+        f'  *) {other} ;;\n'
         'esac\n'
     )
     guard.chmod(0o700)
@@ -112,6 +120,38 @@ def ssh_remote(scratch, bare, address):
         authority = f"[{address.replace('%', '%25')}]" if ":" in address else address
         url = f"ssh://{username}@{authority}:{port}{bare}"
         yield url, known, wrong, identity, host
+
+
+@contextmanager
+def linked_ssh_source(home, bare, case, address):
+    contacts = home / "linked-ssh-commands"
+    with ssh_remote(home, bare, address, upload_log=contacts) as (url, known, wrong, identity, wrong_identity):
+        known_key = "GODOT_KOTLIN_VCS_SSH_KNOWN_HOSTS"
+        identity_key = "GODOT_KOTLIN_VCS_SSH_IDENTITY"
+        options = {"GODOT_KOTLIN_VCS_SSH_REMOTE_URL": url, known_key: str(known), identity_key: str(identity)}
+        if case == "fetch-unknown-host-key":
+            options[known_key] = str(wrong)
+        if case == "fetch-wrong-identity":
+            options[identity_key] = str(wrong_identity)
+        if case == "fetch-no-identity-grant":
+            del options[identity_key]
+        yield url, options, contacts, ""
+
+
+def check_linked_ssh_receive(engine, scratch, extension):
+    ipv4, ipv6 = scratch / "linked-ssh-ipv4", scratch / "linked-ssh-ipv6"
+    ipv4.mkdir()
+    ipv6.mkdir()
+
+    def source_ipv4(home, bare, case):
+        return linked_ssh_source(home, bare, case, "127.0.0.1")
+
+    def source_ipv6(home, bare, case):
+        return linked_ssh_source(home, bare, case, "::1")
+
+    selected = {"fetch-first", "pull-first", "fetch-unknown-host-key", "fetch-wrong-identity"}
+    return {"ipv4": check_linked_receive(engine, ipv4, extension, ssh_source=source_ipv4),
+            "ipv6": check_linked_receive(engine, ipv6, extension, ssh_source=source_ipv6, cases=selected)}
 
 
 def initialize(scratch, extension, name):
@@ -1843,7 +1883,9 @@ def check_git_daemon(engine, scratch, extension, *, host="127.0.0.1"):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--evidence", type=Path, required=True)
-    parser.add_argument("--directory-split-only", action="store_true")
+    focusing = parser.add_mutually_exclusive_group()
+    focusing.add_argument("--directory-split-only", action="store_true")
+    focusing.add_argument("--linked-ssh-receive-only", action="store_true")
     args = parser.parse_args()
     extension = ROOT / "test-project/addons/godot-kotlin"
     with tempfile.TemporaryDirectory(prefix="godot-vcs-protocols-") as directory:
@@ -1853,6 +1895,14 @@ def main():
         shutil.copytree(ROOT / "tools/Godot.app", app, symlinks=True)
         (scratch / "_sc_").touch()
         engine = app / "Contents/MacOS/Godot"
+        if args.linked_ssh_receive_only:
+            results = check_linked_ssh_receive(engine, scratch, extension)
+            library = extension / "bin/debug/libgodot_kotlin_binding.dylib"
+            data = {"engine": EXPECTED_VERSION, "library_sha256": hashlib.sha256(library.read_bytes()).hexdigest(),
+                    "linked_ssh_receive": results}
+            args.evidence.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n")
+            print(f"VCS_LINKED_SSH_RECEIVE ipv4={len(results['ipv4'])} ipv6={len(results['ipv6'])} failures=0")
+            return
         directory_splits = check_directory_rename_split(engine, scratch, extension)
         if args.directory_split_only:
             library = extension / "bin/debug/libgodot_kotlin_binding.dylib"

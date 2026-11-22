@@ -2057,7 +2057,9 @@ def linked_https_source(home, first_authenticated=None):
                     "GODOT_KOTLIN_VCS_HTTPS_HELPER": str(helper)}, requests, token
 
 
-def check_linked_receive(engine, scratch, extension, *, cases=None, https=False):
+def check_linked_receive(engine, scratch, extension, *, cases=None, https=False, ssh_source=None):
+    assert not (https and ssh_source)
+    transport = "HTTPS" if https else "SSH" if ssh_source else "local"
     results = {}
     combinations = (
         "fetch-dirty", "fetch-first", "fetch-no-write", "fetch-no-remote-grant", "fetch-divergent-tracker",
@@ -2075,6 +2077,15 @@ def check_linked_receive(engine, scratch, extension, *, cases=None, https=False)
             "pull-same-tree", "pull-first", "pull-different-tree", "pull-locked-tracker", "fetch-divergent-tracker",
             "fetch-missing-remote-branch", "fetch-late-symbolic-tracker", "push-refused",
         )
+    elif ssh_source:
+        combinations = (
+            "fetch-no-write", "fetch-no-remote-grant", "fetch-wrong-remote-grant", "fetch-symbolic-tracker",
+            "fetch-duplicate", "fetch-unknown-host-key", "fetch-wrong-identity", "fetch-no-identity-grant",
+            "pull-dirty", "pull-staged", "pull-hidden", "fetch-dirty", "fetch-first", "pull-same-tree", "pull-first",
+            "pull-different-tree", "pull-locked-tracker", "fetch-divergent-tracker", "fetch-missing-remote-branch",
+            "push-refused",
+        )
+        no_origin_request.update(("fetch-unknown-host-key", "fetch-wrong-identity", "fetch-no-identity-grant"))
     for case in combinations:
         if cases is not None and case not in cases:
             continue
@@ -2084,7 +2095,7 @@ def check_linked_receive(engine, scratch, extension, *, cases=None, https=False)
         home.mkdir()
         (home / "home").mkdir()
         primary, project, sibling = home / "primary", home / "linked", home / "sibling"
-        remote = home / ("authorized.git" if https else "source 金.git")
+        remote = home / ("authorized.git" if transport != "local" else "source 金.git")
         primary.mkdir()
         git(primary, "init", "-qb", "parity-main")
         git(home, "init", "--bare", "-q", str(remote))
@@ -2160,28 +2171,33 @@ def check_linked_receive(engine, scratch, extension, *, cases=None, https=False)
         def move_tracker_to_symbolic_after_preflight():
             git(primary, "symbolic-ref", tracking, "refs/heads/parity-main")
         change_tracker = move_tracker_to_symbolic_after_preflight if case == "fetch-late-symbolic-tracker" else None
-        endpoint = linked_https_source(home, change_tracker) if https else nullcontext((remote.as_uri(), {}, [], ""))
+        if https:
+            endpoint = linked_https_source(home, change_tracker)
+        elif ssh_source:
+            endpoint = ssh_source(home, remote, case)
+        else:
+            endpoint = nullcontext((remote.as_uri(), {}, [], ""))
         with endpoint as (url, options, contacts, token):
             git(primary, "config", "remote.transfer.url", url)
+            url_key = f"GODOT_KOTLIN_VCS_{transport}_REMOTE_URL"
             if case == "fetch-no-remote-grant":
-                options.pop("GODOT_KOTLIN_VCS_HTTPS_REMOTE_URL", None)
+                options.pop(url_key, None)
             if case == "fetch-wrong-remote-grant":
-                options["GODOT_KOTLIN_VCS_HTTPS_REMOTE_URL"] = f"{url}-refused"
+                options[url_key] = f"{url}-refused"
             if case == "fetch-untrusted-origin":
                 del options["GODOT_KOTLIN_VCS_HTTPS_CA_FILE"]
             if case == "fetch-origin-helper-refused":
                 del options["GODOT_KOTLIN_VCS_HTTPS_HELPER"]
             before, local_refs, remote_refs = snapshot(), refs(primary), refs(remote)
-            grant = None if https or case == "fetch-no-remote-grant" else remote
+            grant = None if transport != "local" or case == "fetch-no-remote-grant" else remote
             result = run(engine, project, "--editor", write=case != "fetch-no-write", remote_root=grant,
                          launch_options=options)
             output = result["output"]
             marker = f"VCS_TRANSPORT action={action} invoked=true"
-            transport = "HTTPS" if https else "local"
             decision = (f"fetched authorized linked {transport} branch" if action == "Fetch" else
                         "pulled authorized linked same-tree fast-forward")
-            if action == "Pull" and https:
-                decision += " via HTTPS"
+            if action == "Pull" and transport != "local":
+                decision += f" via {transport}"
             if not selected:
                 decision = f"refused {action.lower()}: linked worktree"
             record = witness(result, marker, decision)
@@ -2195,6 +2211,13 @@ def check_linked_receive(engine, scratch, extension, *, cases=None, https=False)
                 else:
                     assert authenticated, case
                 record.update(origin_requests=len(contacts), authenticated_origin_requests=authenticated)
+            elif ssh_source:
+                commands = contacts.read_text().splitlines() if contacts.exists() else []
+                if case in no_origin_request:
+                    assert not commands, case
+                else:
+                    assert commands and set(commands) == {"upload-pack"}, case
+                record["authenticated_uploads"] = len(commands)
             else:
                 record["witness"] = marker
             if selected:
