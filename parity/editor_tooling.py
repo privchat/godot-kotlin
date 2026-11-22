@@ -758,6 +758,7 @@ class Outer {
 
 class RouteProfile
 class SelectedProfile
+class Outer
 """)
                 elif mode == "kbareexpressioncompletion":
                     prepare_bare_expression_imports(project)

@@ -9019,6 +9019,12 @@ func _kotlin_type_annotation_lookup() -> void:
 				"val selected: Middle.Leaf? = null", "Middle", "class Middle {"],
 			["package_qualified_middle", "",
 				"val selected: sdk.editor.models.Outer.Middle.Leaf? = null", "Middle", "class Middle {"],
+			["renamed_qualifier_outer", "import sdk.editor.models.Outer as Renamed",
+				"val selected: Renamed.Middle.Leaf? = null", "Renamed", "class Outer {"],
+			["renamed_qualifier_middle", "import sdk.editor.models.Outer as Renamed",
+				"val selected: Renamed.Middle.Leaf? = null", "Middle", "class Middle {"],
+			["renamed_nested_middle", "import sdk.editor.models.Outer.Middle as Renamed",
+				"val selected: Renamed.Leaf? = null", "Renamed", "class Middle {"],
 			["renamed_qualifier_leaf", "import sdk.editor.models.Outer as Renamed",
 				"val selected: Renamed.Middle.Leaf? = null", "Leaf", "class Leaf"],
 		]
@@ -9049,7 +9055,7 @@ func _kotlin_type_annotation_lookup() -> void:
 		print("KOTLIN_TYPE_ANNOTATION_LOCAL unsaved=", local, " ambiguous_refused=", ambiguous)
 		var denied := [
 			["package_segment", "", "val selected: sdk.editor.models.Outer.Middle.Leaf? = null", "models"],
-			["renamed_qualifier", "import sdk.editor.models.Outer as Renamed",
+			["unresolved_qualifier", "import sdk.editor.decoys.Outer as Renamed",
 				"val selected: Renamed.Middle.Leaf? = null", "Middle"],
 		]
 		for fixture in denied:

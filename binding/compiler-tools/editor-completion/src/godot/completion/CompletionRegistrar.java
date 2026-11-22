@@ -10,6 +10,7 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.HashSet;
 import java.util.regex.Pattern;
@@ -62,6 +63,7 @@ import org.jetbrains.kotlin.fir.analysis.extensions.FirAdditionalCheckersExtensi
 import org.jetbrains.kotlin.fir.declarations.FirResolvePhase;
 import org.jetbrains.kotlin.fir.declarations.FirNamedFunction;
 import org.jetbrains.kotlin.fir.declarations.FirFile;
+import org.jetbrains.kotlin.fir.declarations.FirResolvedImport;
 import org.jetbrains.kotlin.fir.declarations.FirAnnotationUtilsKt;
 import org.jetbrains.kotlin.fir.expressions.FirAnnotation;
 import org.jetbrains.kotlin.fir.expressions.FirAnonymousFunctionExpression;
@@ -350,7 +352,7 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
         var id = type.getLookupTag().getClassId();
         if (id.isLocal()) return;
         if (selected < parts.size() - 1) {
-            id = qualifiedTypePrefix(parts, selected, id);
+            id = qualifiedTypePrefix(context, parts, selected, id);
             if (id == null) return;
         }
         var session = context.getSession();
@@ -370,7 +372,8 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                 && token.getElementType() == KtNodeTypes.REFERENCE_EXPRESSION;
     }
 
-    private static ClassId qualifiedTypePrefix(List<FirQualifierPart> parts, int selected, ClassId resolved) {
+    private static ClassId qualifiedTypePrefix(CheckerContext context, List<FirQualifierPart> parts,
+                                               int selected, ClassId resolved) {
         int firstClass = Math.max(0, parts.size() - resolved.getRelativeClassName().pathSegments().size());
         if (selected < firstClass) return null;
         if (firstClass > 0) {
@@ -381,16 +384,32 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
             }
         }
         // FIR resolved the entire type. Only the literal class suffix can be read back from its ID.
-        // Any renamed qualifier leaves the mapping unproven, even for its following class parts.
+        // At the start of an unqualified chain, a unique resolved import can prove an alias.
         ClassId target = null;
         ClassId owner = resolved;
         for (int i = parts.size() - 1; i >= firstClass; i--) {
             var part = parts.get(i);
-            if (owner == null || !isRealTypeQualifier(part) || !part.getName().equals(owner.getShortClassName())) return null;
+            if (owner == null || !isRealTypeQualifier(part)) return null;
+            if (!part.getName().equals(owner.getShortClassName())
+                    && (i != 0 || !matchesImportedClassAlias(context, part, owner))) return null;
             if (i == selected) target = owner;
             owner = owner.getOuterClassId();
         }
         return target;
+    }
+
+    private static boolean matchesImportedClassAlias(CheckerContext context, FirQualifierPart part, ClassId owner) {
+        var file = context.getContainingFileSymbol();
+        if (file == null) return false;
+        FirResolvedImport match = null;
+        for (var item : file.getFir().getImports()) {
+            if (!part.getName().equals(item.getAliasName())) continue;
+            if (match != null || !(item instanceof FirResolvedImport resolved) || resolved.isAllUnder()) return false;
+            match = resolved;
+        }
+        return match != null && owner.getPackageFqName().equals(match.getPackageFqName())
+                && owner.getShortClassName().equals(match.getImportedName())
+                && Objects.equals(owner.getOuterClassId(), match.getResolvedParentClassId());
     }
 
     private static boolean invalidInvocationReceiver(CheckerContext context, FirPropertyAccessExpression access) {
