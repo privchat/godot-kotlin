@@ -7,7 +7,7 @@ internal data class CompletionTarget(
     val safeCall: Boolean = false,
     val compilerSource: String? = null,
     val compilerLookup: CompilerLookup? = null,
-    val completeCallableReference: Boolean = false,
+    val compilerOnlyCompletion: Boolean = false,
 )
 internal data class CompilerLookup(
     val start: Int,
@@ -70,14 +70,28 @@ internal fun completionTarget(code: String, symbol: String? = null, qualifiedLoo
     val before = masked.substring(0, start).trimEnd()
     val callableReference = before.endsWith("::")
     val annotation = before.endsWith('@')
-    // Keep annotation completion and label references on their existing no-result path.
-    if (annotation && (symbol == null || before.getOrNull(before.length - 2)?.isIdentifierPart() == true)) return null
     val canCompile = code.length <= 256_000 && COMPILER_COMPLETION_MARKER !in code &&
-        CALLABLE_REFERENCE_COMPLETION_MARKER !in code && BARE_EXPRESSION_COMPLETION_MARKER !in code
+        CALLABLE_REFERENCE_COMPLETION_MARKER !in code && BARE_EXPRESSION_COMPLETION_MARKER !in code &&
+        ANNOTATION_COMPLETION_MARKER !in code
+    val marker = when {
+        annotation -> before.lastIndex
+        symbol == null && before.endsWith(':') -> before.lastIndexOf('@')
+        else -> -1
+    }
+    val useSite = marker >= 0 && before.substring(marker + 1) in annotationUseSites
+    if (annotation || (useSite && symbol == null)) {
+        val previous = before.getOrNull(marker - 1)
+        if (previous?.isIdentifierPart() == true || previous == '`') return null
+        if (symbol == null) {
+            if (!canCompile) return null
+            val source = code.substring(0, start) + ANNOTATION_COMPLETION_MARKER + code.substring(end)
+            return CompletionTarget(identifier, null, before, compilerSource = source, compilerOnlyCompletion = true)
+        }
+    }
     if (callableReference && symbol == null) {
         if (!canCompile) return null
         val source = code.substring(0, start) + CALLABLE_REFERENCE_COMPLETION_MARKER + code.substring(end)
-        return CompletionTarget(identifier, null, before, compilerSource = source, completeCallableReference = true)
+        return CompletionTarget(identifier, null, before, compilerSource = source, compilerOnlyCompletion = true)
     }
     val suffix = code.substring(end)
     val next = suffix.trimStart()
@@ -112,6 +126,7 @@ internal fun completionTarget(code: String, symbol: String? = null, qualifiedLoo
 }
 
 private val genericCallStart = Regex("""^<[^\n]*>\s*[({]""")
+private val annotationUseSites = setOf("file:", "field:", "property:", "get:", "set:", "receiver:", "param:", "setparam:", "delegate:")
 
 private fun Char.isIdentifierPart(): Boolean = this == '_' || isLetterOrDigit()
 

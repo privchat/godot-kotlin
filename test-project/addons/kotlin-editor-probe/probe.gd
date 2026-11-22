@@ -86,6 +86,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_type_annotation_lookup")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kannotationnamelookup":
 		call_deferred("_kotlin_annotation_name_lookup")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kannotationcompletion":
+		call_deferred("_kotlin_annotation_completion")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kparameterlookup":
 		call_deferred("_kotlin_parameter_lookup")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kcompilercompletion":
@@ -9205,6 +9207,68 @@ func _kotlin_annotation_name_lookup() -> void:
 		_check(FileAccess.get_file_as_string(path) == disk, "annotation lookup touched the source file")
 		await _frames(3)
 	print("KOTLIN_ANNOTATION_NAME_LOOKUP_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+
+func _kotlin_annotation_completion() -> void:
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var scripts := EditorInterface.get_script_editor()
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	var ready := await _until_ms(func():
+		return (scripts.get_current_script() != null and scripts.get_current_script().resource_path == path
+			and scripts.get_current_editor() != null and scripts.get_current_editor().get_base_editor() is CodeEdit)
+	, 2500)
+	_check(ready and DisplayServer.get_name() == "headless", "annotation completion requires headless Kotlin CodeEdit")
+	if ready:
+		var editor := scripts.get_current_editor().get_base_editor() as CodeEdit
+		var original := editor.text
+		var imports := """package test.project
+import audit.tags.AuditTag
+import audit.tags.AuditClassOnly
+import audit.tags.AuditOrdinary
+@Aud
+fun inspect() = 0
+"""
+		var direct := await _await_compiler_options(editor, imports, 4, "Aud", ["AuditTag"], 18000)
+		_check(direct and editor.text == imports, "completion ignored the imported annotation or offered an invalid target")
+		var alias := """package test.project
+import audit.tags.AuditTag as Review
+@get:Rev(7) val inspect: Int get() = 0
+"""
+		var getter := await _await_compiler_options(editor, alias, 2, "Rev", ["Review"], 18000)
+		_check(getter and editor.text == alias, "completion ignored the annotation alias or changed its arguments")
+		var local := """package test.project
+@Target(AnnotationTarget.FUNCTION) annotation class LocalMarker
+@LocalM fun inspect() = 0
+"""
+		var local_type := await _await_compiler_options(editor, local, 2, "LocalM", ["LocalMarker"], 18000)
+		_check(local_type and editor.text == local, "completion ignored an unsaved annotation declaration")
+		var refused := true
+		for fixture in [
+			["import audit.tags.HiddenTag\n@HiddenT fun inspect() = 0", "HiddenT", 18000],
+			["import audit.tags.AuditTag\nfun inspect() = run Aud@ { return@Aud 7 }", "return@Aud", 2000],
+		]:
+			editor.cancel_code_completion()
+			var source: String = "package test.project\n" + fixture[0] + "\n"
+			editor.text = source
+			editor.set_caret_line(2)
+			editor.set_caret_column(editor.get_line(2).find(fixture[1]) + fixture[1].length())
+			editor.request_code_completion(true)
+			var offered := await _until_ms(func(): return not editor.get_code_completion_options().is_empty(), fixture[2])
+			refused = refused and not offered and editor.text == source
+		_check(refused, "completion offered an inaccessible annotation or a return label")
+		print("KOTLIN_ANNOTATION_COMPLETION imported=", direct, " use_site_alias=", getter,
+			" unsaved_local=", local_type, " refused=", refused)
+		editor.cancel_code_completion()
+		editor.text = original
+		editor.tag_saved_version()
+		_check(scripts.close_file(path) == OK, "failed to close the annotation completion tab")
+		_check(FileAccess.get_file_as_string(path) == disk, "annotation completion touched the source file")
+		await _frames(3)
+	print("KOTLIN_ANNOTATION_COMPLETION_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 

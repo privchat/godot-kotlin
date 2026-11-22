@@ -707,6 +707,8 @@ def main():
                        "KOTLIN_TYPE_ANNOTATION_LOOKUP_RESULT"))
         probes.append(("kannotationnamelookup", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
                        "KOTLIN_ANNOTATION_NAME_LOOKUP_RESULT"))
+        probes.append(("kannotationcompletion", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
+                       "KOTLIN_ANNOTATION_COMPLETION_RESULT"))
         probes.append(("kbareexpressioncompletion", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
                        "KOTLIN_BARE_EXPRESSION_COMPLETION_RESULT"))
     if args.compiler or args.analysis_api_dir is not None:
@@ -726,7 +728,7 @@ def main():
             parser.error(f"{args.only} is not enabled by the selected options")
         probes = [probe for probe in probes if probe[0] == args.only]
     source_modes = ("kparameterlookup", "kbinaryreferences", "ktypeannotationlookup", "kbareexpressioncompletion",
-                    "kannotationnamelookup")
+                    "kannotationnamelookup", "kannotationcompletion")
     for mode, source_engine, marker in probes:
         started = time.monotonic()
         log = ROOT / "logs/development" / f"{mode}.log"
@@ -773,11 +775,14 @@ class RouteProfile
 class SelectedProfile
 class Outer
 """)
-                elif mode == "kannotationnamelookup":
+                elif mode in ("kannotationnamelookup", "kannotationcompletion"):
                     (project / "scripts/EditorAnnotations.kt").write_text("""package audit.tags
 @Target(AnnotationTarget.FUNCTION, AnnotationTarget.PROPERTY_GETTER)
 annotation class AuditTag(val level: Int = 0)
 private annotation class HiddenTag
+@Target(AnnotationTarget.CLASS)
+annotation class AuditClassOnly
+class AuditOrdinary
 """)
                     (project / "scripts/OtherAnnotations.kt").write_text("""package audit.decoy
 annotation class AuditTag(val level: Int = 0)

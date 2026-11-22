@@ -29,10 +29,12 @@ MEMBER = re.compile(r"^GODOT_K2_MEMBER ([0145]) ([^\s]+) (-|buffer\.kt|overlay-[
 LOOKUP = re.compile(r"[0-9]{1,6}:[0-9]{1,6}")
 CALLABLE_REFERENCE_MARKER = "__godot_kotlin_editor_reference_42"
 BARE_EXPRESSION_MARKER = "__godot_kotlin_editor_value_42"
+ANNOTATION_MARKER = "__godot_kotlin_editor_annotation_42"
 ANALYSIS_LOOKUP_SECONDS = 6.0
 ANALYSIS_FIR_RESERVE_SECONDS = 8.0
 BARE_EXPRESSION_CANDIDATES = 4
 CALLABLE_REFERENCE_CANDIDATES = 4
+ANNOTATION_CANDIDATES = 4
 CALLABLE_REFERENCE_ARCHIVE_MAX_FILES = 64
 CALLABLE_REFERENCE_ARCHIVE_MAX_BYTES = 512 * 1024
 # Match the script compilation in binding/build.gradle.kts. A complete candidate
@@ -437,6 +439,7 @@ ANCHOR_RESTRICTED_CLASSIFIER = re.compile(
     r"\b(?:private|protected)\s+(?:(?:final|open|abstract|sealed|data|value|enum|annotation|expect|actual)\s+)*"
     r"(?:class|interface|object)\s+([^\W\d]\w*)"
 )
+ANNOTATION_DECLARATION = re.compile(r"\bannotation\s+class\s+([^\W\d]\w*)")
 STRING_TEMPLATE_EXPRESSION = re.compile(r"\$[{]")
 ANCHOR_HIDDEN = re.compile(HIDDEN_TEXT.pattern + r"|`[^`\r\n]*`")
 ANCHOR_FUNCTION_PARAMETER = re.compile(r"[^\W\d]\w*\s*:\s*")
@@ -1353,6 +1356,26 @@ def bare_expression_completions(source_text, sources, output, env, prefix, compl
                                     kinds=kinds, imported_names=imported_names)
 
 
+def annotation_completions(source_text, sources, output, env, prefix, complete_scope, coverage, compile_sources):
+    if not complete_scope or coverage or not prefix or source_text.count(ANNOTATION_MARKER) != 1:
+        return "- false false"
+    before, _, after = source_text.partition(ANNOTATION_MARKER)
+    imports = anchor_source_text(source_text, keep_quoted_identifiers=True)
+    imported = {alias or name for name, alias in CALLABLE_REFERENCE_IMPORT.findall(imports)}
+    declared = set(ANNOTATION_DECLARATION.findall(anchor_source_text(source_text)))
+    names = sorted(name for name in imported | declared
+                   if name != prefix and name.startswith(prefix) and IDENTIFIER.fullmatch(name))
+    if len(names) > ANNOTATION_CANDIDATES:
+        return "- false false"
+    # A class lookup alone also succeeds on non-annotation types or an inapplicable
+    # use-site target. Require the unchanged annotation use to compile successfully.
+    result = verified_completion_rows(before, after, names, sources, output, env, compile_sources,
+                                      kinds=("0",), imported_names=imported)
+    header, *rows = result.splitlines()
+    # A menu carries candidate names. Source coordinates are supplied only by lookup.
+    return "\n".join([header, *(" ".join([*row.split(" ")[:2], "-", "0"]) for row in rows)])
+
+
 def verified_completion_rows(before, after, names, sources, output, env, compile_sources, *, kinds,
                              imported_names=None):
     empty = "- false false"
@@ -1434,6 +1457,9 @@ def infer(sources, output, env, overlay_count, complete_scope, coverage, attachm
         if BARE_EXPRESSION_MARKER in source_text:
             return bare_expression_completions(source_text, sources, output, env, prefix, complete_scope,
                                                coverage, compile_sources)
+        if ANNOTATION_MARKER in source_text:
+            return annotation_completions(source_text, sources, output, env, prefix, complete_scope, coverage,
+                                          compile_sources)
 
     answer = analysis_lookup(sources, output.parent, compiler, build, env, deadline,
                              complete_scope and standalone_scope and not attachments) if pin == "2.4.21" else ""
@@ -2867,7 +2893,7 @@ def main():
                 if not lookup and project is not None:
                     request_source = source.read_bytes()
                     exact_completion = any(marker.encode("ascii") in request_source for marker in (
-                        CALLABLE_REFERENCE_MARKER, BARE_EXPRESSION_MARKER))
+                        CALLABLE_REFERENCE_MARKER, BARE_EXPRESSION_MARKER, ANNOTATION_MARKER))
                 scope_proof = [] if project is not None else None
                 standalone_scope = False
                 try:

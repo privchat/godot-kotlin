@@ -35,6 +35,7 @@ import kotlin.io.encoding.Base64
 internal const val COMPILER_COMPLETION_MARKER = "__godot_kotlin_editor_receiver_42"
 internal const val CALLABLE_REFERENCE_COMPLETION_MARKER = "__godot_kotlin_editor_reference_42"
 internal const val BARE_EXPRESSION_COMPLETION_MARKER = "__godot_kotlin_editor_value_42"
+internal const val ANNOTATION_COMPLETION_MARKER = "__godot_kotlin_editor_annotation_42"
 
 private const val COMPILED_LOOKUP_SOURCE_LIMIT = 256_000
 
@@ -119,7 +120,8 @@ internal object CompilerCompletion {
         val hoverRevision: Long,
     ) {
         val isExactCompletion: Boolean
-            get() = lookup == null && (CALLABLE_REFERENCE_COMPLETION_MARKER in source || BARE_EXPRESSION_COMPLETION_MARKER in source)
+            get() = lookup == null && (CALLABLE_REFERENCE_COMPLETION_MARKER in source ||
+                BARE_EXPRESSION_COMPLETION_MARKER in source || ANNOTATION_COMPLETION_MARKER in source)
 
         val isOrdinaryCompletion: Boolean
             get() = lookup == null && !isExactCompletion
@@ -766,7 +768,8 @@ internal object CompilerCompletion {
             val fields = row.split(' ')
             if (fields.size != 4) return null
             val kind = fields[0].toLongOrNull()?.takeIf {
-                it == 1L || it == 4L || it == 5L || (it == 0L && request.lookup != null)
+                it == 1L || it == 4L || it == 5L ||
+                    (it == 0L && (request.lookup != null || ANNOTATION_COMPLETION_MARKER in request.source))
             } ?: return null
             val file = fields[2]
             val line = fields[3].toIntOrNull() ?: return null
