@@ -1906,9 +1906,116 @@ def check_linked_push(engine, scratch, extension, *, cases=None):
             assert git(bare, "cat-file", "-t", f"{publish}:{name}").strip() == "blob", case
         assert refs(bare) == remote_refs and refs(other) == other_refs and refs(primary) == primary_refs, case
         assert before == {path: path.read_bytes() for path in protected} and not marker.exists(), case
-        assert not list(admin.glob("kotlin-push-*")) and not (admin / "FETCH_HEAD").exists(), case
+        assert not list(admin.glob("kotlin-transport-*")) and not (admin / "FETCH_HEAD").exists(), case
         results[case] = {"exit": result["exit"], "pushed": allowed,
                          "only_authorized_ref_changed": True, "local_and_receiver_metadata_preserved": True, "witness": witness}
+    return results
+
+
+def check_linked_receive(engine, scratch, extension, *, cases=None):
+    results = {}
+    combinations = (
+        "fetch-dirty", "fetch-first", "fetch-no-write", "fetch-no-remote-grant", "fetch-divergent-tracker",
+        "fetch-symbolic-tracker", "fetch-symbolic-remote", "fetch-duplicate", "pull-same-tree", "pull-first", "pull-dirty",
+        "pull-staged", "pull-hidden", "pull-different-tree", "pull-divergent", "pull-locked-tracker",
+    )
+    for case in combinations:
+        if cases is not None and case not in cases:
+            continue
+        action = "Fetch" if case.startswith("fetch-") else "Pull"
+        selected = case in ("fetch-dirty", "fetch-first", "pull-same-tree", "pull-first")
+        home = scratch / f"receive-{case}"
+        home.mkdir()
+        (home / "home").mkdir()
+        primary, project, sibling = home / "primary", home / "linked", home / "sibling"
+        remote = home / "source 金.git"
+        primary.mkdir()
+        git(primary, "init", "-qb", "parity-main")
+        git(home, "init", "--bare", "-q", str(remote))
+        name = 'tracked "金".bin'
+        data = b"retained\x00\r\n"
+        (primary / name).write_bytes(data)
+        git(primary, "add", "--", name)
+        base = commit(primary, "-m", "Start linked local receive")
+        branch, tracking = "refs/heads/receive-linked", "refs/remotes/transfer/receive-linked"
+        git(primary, "worktree", "add", "-qb", "receive-linked", str(project), base)
+        if case == "fetch-duplicate":
+            git(primary, "worktree", "add", "-q", "--force", str(sibling), "receive-linked")
+        else:
+            git(primary, "worktree", "add", "-q", "--detach", str(sibling), base)
+        if case in ("fetch-divergent-tracker", "pull-divergent"):
+            local = commit(project, "--allow-empty", "-m", "Separate local revision")
+        else:
+            local = base
+        # Create the incoming revision in a separate object database. The local fetch must import it.
+        outside = home / "outside"
+        git(home, "clone", "--no-hardlinks", "-q", str(primary), str(outside))
+        git(outside, "switch", "-q", "--detach", base)
+        if case == "pull-different-tree":
+            (outside / name).write_bytes(b"remote asset update\x00")
+            git(outside, "add", "--", name)
+        incoming = commit(outside, "--allow-empty", "-m", "Remote revision")
+        git(outside, "-c", "protocol.file.allow=always", "push", "-q", str(remote), f"{incoming}:{branch}",
+            f"{base}:refs/heads/elsewhere", f"{incoming}:refs/tags/unselected")
+        if case == "fetch-symbolic-remote":
+            git(remote, "symbolic-ref", branch, "refs/heads/elsewhere")
+        git(primary, "config", "remote.transfer.url", remote.as_uri())
+        if case == "fetch-symbolic-tracker":
+            git(primary, "symbolic-ref", tracking, "refs/heads/parity-main")
+        elif case not in ("fetch-first", "pull-first"):
+            previous = local if case == "fetch-divergent-tracker" else base
+            git(primary, "update-ref", tracking, previous)
+        for unrelated in (primary, sibling):
+            (unrelated / name).write_bytes(f"{unrelated.name} staged\0\r\n".encode())
+            git(unrelated, "add", "--", name)
+            (unrelated / name).write_bytes(f"{unrelated.name} disk\0\r\n".encode())
+        if case in ("fetch-dirty", "pull-staged"):
+            (project / name).write_bytes(b"user staged\x00")
+            git(project, "add", "--", name)
+        if case == "pull-hidden":
+            git(project, "update-index", "--assume-unchanged", "--", name)
+        if case in ("fetch-dirty", "pull-dirty", "pull-hidden"):
+            (project / name).write_bytes(b"user newest disk\x00")
+        (project / "loose.txt").write_bytes(b"untracked user file remains")
+        prepare(project, extension, False)
+        (project / "addons/probe/probe.gd").write_text(TRANSPORT_PROBE)
+        (project / "transport_action").write_text(action)
+        admin = Path(git(project, "rev-parse", "--absolute-git-dir").strip())
+        sibling_admin = Path(git(sibling, "rev-parse", "--absolute-git-dir").strip())
+        (admin / "FETCH_HEAD").write_text("preserve previously fetched worktree state\n")
+        (primary / ".git/FETCH_HEAD").write_text("preserve previously fetched primary state\n")
+        lock = primary / ".git" / f"{tracking}.lock"
+        if case == "pull-locked-tracker":
+            lock.parent.mkdir(parents=True, exist_ok=True)
+            lock.write_bytes(b"owned by another writer")
+        protected = (project / name, project / "loose.txt", project / ".git", admin / "index", admin / "HEAD",
+                     admin / "gitdir", admin / "FETCH_HEAD", sibling / name, sibling_admin / "index", sibling_admin / "HEAD",
+                     primary / name, primary / ".git/index", primary / ".git/HEAD", primary / ".git/config", primary / ".git/FETCH_HEAD",
+                     remote / "HEAD", remote / "config", lock)
+        def snapshot():
+            return {path: path.read_bytes() if path.is_file() else None for path in protected}
+        def refs(repo):
+            return dict(row.split(" ", 1) for row in git(repo, "for-each-ref", "--format=%(refname) %(objectname)").splitlines())
+        before, local_refs, remote_refs = snapshot(), refs(primary), refs(remote)
+        grant = None if case == "fetch-no-remote-grant" else remote
+        result = run(engine, project, "--editor", write=case != "fetch-no-write", remote_root=grant)
+        output = result["output"]
+        witness = f"VCS_TRANSPORT action={action} invoked=true"
+        decision = ("fetched authorized linked local branch" if action == "Fetch" else "pulled authorized linked same-tree fast-forward")
+        if not selected:
+            decision = f"refused {action.lower()}: linked worktree"
+        assert witness in output and "ERROR:" not in output and "live=0" in output and decision in output, (case, output)
+        if selected:
+            local_refs[tracking] = incoming
+            if action == "Pull":
+                local_refs[branch] = incoming
+            assert git(project, "cat-file", "-t", incoming).strip() == "commit", case
+        assert refs(primary) == local_refs and refs(remote) == remote_refs, case
+        assert snapshot() == before and not list(admin.glob("kotlin-transport-*")), case
+        if case == "fetch-symbolic-tracker":
+            assert git(primary, "symbolic-ref", tracking).strip() == "refs/heads/parity-main", case
+        results[case] = {"exit": result["exit"], "applied": selected, "only_expected_refs_changed": True,
+                         "disk_index_and_fetch_head_preserved": True, "witness": witness}
     return results
 
 
@@ -1995,6 +2102,7 @@ def main():
     focusing.add_argument("--linked-deletion-only", action="store_true")
     focusing.add_argument("--linked-addition-only", action="store_true")
     focusing.add_argument("--linked-push-only", action="store_true")
+    focusing.add_argument("--linked-transport-only", action="store_true")
     focusing.add_argument("--linked-tracked-only", action="store_true")
     args = parser.parse_args()
     extension = ROOT / "test-project/addons/godot-kotlin"
@@ -2026,6 +2134,11 @@ def main():
             results = check_linked_push(engine, scratch, extension)
             args.evidence.write_text(json.dumps({"linked_push": results}, ensure_ascii=False, indent=2) + "\n")
             return
+        if args.linked_transport_only:
+            results = {"linked_push": check_linked_push(engine, scratch, extension),
+                       "linked_receive": check_linked_receive(engine, scratch, extension)}
+            args.evidence.write_text(json.dumps(results, ensure_ascii=False, indent=2) + "\n")
+            return
         data = {"engine": EXPECTED_VERSION,
                 "library_sha256": hashlib.sha256((extension / "bin/debug/libgodot_kotlin_binding.dylib").read_bytes()).hexdigest(),
                 "checkout": check_checkout(engine, scratch, extension),
@@ -2035,6 +2148,7 @@ def main():
                 "linked_addition": check_linked_addition(engine, scratch, extension),
                 "linked_commit": check_linked_commit(engine, scratch, extension),
                 "linked_push": check_linked_push(engine, scratch, extension),
+                "linked_receive": check_linked_receive(engine, scratch, extension),
                 "linked_discard": check_linked_discard(engine, scratch, extension),
                 "gitlink_checkout": check_unpopulated_gitlink_checkout(engine, scratch, extension),
                 "prealigned_gitlink_checkout": check_prealigned_gitlink_checkout(engine, scratch, extension),
