@@ -1352,22 +1352,30 @@ def check_https(engine, scratch, extension, *, host="127.0.0.1"):
 
 def nonloopback_socks_host(text):
     try:
-        host = ipaddress.IPv4Address(text)
+        host = ipaddress.ip_address(text)
     except ValueError as exc:
-        raise argparse.ArgumentTypeError("supply this Mac's canonical non-loopback IPv4 address") from exc
-    if host.is_loopback or not 1 <= host.packed[0] <= 223:
-        raise argparse.ArgumentTypeError("supply this Mac's canonical non-loopback unicast IPv4 address")
+        raise argparse.ArgumentTypeError("supply this Mac's canonical non-loopback IP address") from exc
+    ipv6 = host.version == 6
+    first = host.packed[0]
+    allowed = ((0x20 <= first <= 0x3f or 0xfc <= first <= 0xfd) and host.scope_id is None) if ipv6 else (
+        1 <= first <= 223 and not host.is_loopback)
+    if not allowed or host.compressed != text:
+        raise argparse.ArgumentTypeError("supply this Mac's canonical non-loopback unicast IP address")
     # Require ownership before either the proxy or Git can contact this address.
     try:
-        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as listener:
+        with socket.socket(socket.AF_INET6 if ipv6 else socket.AF_INET, socket.SOCK_STREAM) as listener:
             listener.bind((str(host), 0))
     except OSError as exc:
-        raise argparse.ArgumentTypeError(f"cannot bind that IPv4 address locally: {exc}") from exc
+        raise argparse.ArgumentTypeError(f"cannot bind that IP address locally: {exc}") from exc
     return str(host)
 
 
 def check_nonloopback_socks(engine, scratch, extension, host):
-    project = scratch / "anonymous-ipv4-client"
+    address = ipaddress.ip_address(host)
+    ipv6 = address.version == 6
+    loopback = "::1" if ipv6 else "127.0.0.1"
+    authority = f"[{host}]" if ipv6 else host
+    project = scratch / f"anonymous-ipv{address.version}-client"
     bare = scratch / "authorized.git"
     branch = "refs/heads/parity-main"
     tracking = "refs/remotes/transfer/parity-main"
@@ -1393,7 +1401,7 @@ def check_nonloopback_socks(engine, scratch, extension, host):
     url_key = "GODOT_KOTLIN_VCS_HTTPS_REMOTE_URL"
     ca_key = "GODOT_KOTLIN_VCS_HTTPS_CA_FILE"
     methods = {}
-    with https_backend(scratch, token, "127.0.0.1") as (origin, ca, requests):
+    with https_backend(scratch, token, loopback) as (origin, ca, requests):
         def action(name, label, marker, options):
             (project / "transport_action").write_text(label)
             result = run(engine, project, "--editor", write=True, launch_options=options)
@@ -1404,9 +1412,10 @@ def check_nonloopback_socks(engine, scratch, extension, host):
 
         for at_proxy in (True, False):
             scheme = "socks5h" if at_proxy else "socks5"
-            remote_host = "godot-origin.invalid" if at_proxy else "127.0.0.1"
+            remote_host = "godot-origin.invalid" if at_proxy else loopback
             remote_port = urlsplit(origin).port
-            url = f"https://{remote_host}:{remote_port}/authorized.git"
+            origin_authority = f"godot-origin.invalid:{remote_port}" if at_proxy else urlsplit(origin).netloc
+            url = f"https://{origin_authority}/authorized.git"
             git(project, "config", "remote.transfer.url", url)
             with socks_proxy(origin, resolve_at_proxy=at_proxy, bind_host=host,
                              same_host_only=True) as (proxy, tunnels, connections):
@@ -1421,9 +1430,19 @@ def check_nonloopback_socks(engine, scratch, extension, host):
                     "plaintext-http": {proxy_key: proxy.replace(f"{scheme}://", "http://")},
                 }
                 if at_proxy:
-                    refused["not-exact-loopback"] = {proxy_key: f"{scheme}://127.0.0.2:{urlsplit(proxy).port}"}
-                    refused["ambiguous-ipv4"] = {proxy_key: f"{scheme}://127.000.000.001:{urlsplit(proxy).port}"}
-                    refused["invalid-port"] = {proxy_key: f"{scheme}://{host}:65536"}
+                    port = urlsplit(proxy).port
+                    if ipv6:
+                        refused["not-exact-loopback"] = {proxy_key: f"{scheme}://[0:0:0:0:0:0:0:1]:{port}"}
+                        refused["mapped-loopback"] = {proxy_key: f"{scheme}://[::ffff:7f00:1]:{port}"}
+                        if address.exploded != host:
+                            refused["non-canonical-ipv6"] = {proxy_key: f"{scheme}://[{address.exploded}]:{port}"}
+                        if host.upper() != host:
+                            refused["uppercase-ipv6"] = {proxy_key: f"{scheme}://[{host.upper()}]:{port}"}
+                        refused["non-link-local-zone"] = {proxy_key: f"{scheme}://[{host}%25lo0]:{port}"}
+                    else:
+                        refused["not-exact-loopback"] = {proxy_key: f"{scheme}://127.0.0.2:{port}"}
+                        refused["ambiguous-ipv4"] = {proxy_key: f"{scheme}://127.000.000.001:{port}"}
+                    refused["invalid-port"] = {proxy_key: f"{scheme}://{authority}:65536"}
                 before_refs = git(project, "show-ref", "--head")
                 for name, override in refused.items():
                     action(f"{scheme}-{name}-refused", "Fetch", "refused fetch:", {**options, **override})
@@ -1444,7 +1463,7 @@ def check_nonloopback_socks(engine, scratch, extension, host):
                 assert len(tunnels) > contact and set(tunnels) == {(remote_host, remote_port)} and len(requests) == before
                 assert git(project, "rev-parse", tracking).strip() == fresh
                 assert git(project, "rev-parse", branch).strip() == fresh
-                methods[f"{scheme}-fetch"]["target_address_type"] = "name" if at_proxy else "numeric IPv4"
+                methods[f"{scheme}-fetch"]["target_address_type"] = "name" if at_proxy else f"numeric IPv{address.version}"
                 methods[f"{scheme}-fetch"]["origin_tls_and_https_auth_verified"] = True
                 current = fresh
     return methods
@@ -2281,7 +2300,7 @@ def main():
     focusing.add_argument("--linked-tracked-only", action="store_true")
     focusing.add_argument("--linked-https-receive-only", action="store_true")
     focusing.add_argument("--nonloopback-socks-host", type=nonloopback_socks_host,
-                          help="run the anonymous IPv4 SOCKS check on this Mac's exact IPv4 address")
+                          help="run the anonymous SOCKS check on this Mac's exact IPv4 or IPv6 address")
     args = parser.parse_args()
     extension = ROOT / "test-project/addons/godot-kotlin"
     with tempfile.TemporaryDirectory(prefix="godot-vcs-advanced-") as directory:
@@ -2302,10 +2321,11 @@ def main():
         if args.nonloopback_socks_host:
             results = check_nonloopback_socks(engine, scratch, extension, args.nonloopback_socks_host)
             library = extension / "bin/debug/libgodot_kotlin_binding.dylib"
-            evidence = {"engine": EXPECTED_VERSION, "proxy_host_scope": "same Mac, non-loopback IPv4",
+            family = ipaddress.ip_address(args.nonloopback_socks_host).version
+            evidence = {"engine": EXPECTED_VERSION, "proxy_host_scope": f"same Mac, non-loopback IPv{family}",
                         "library_sha256": hashlib.sha256(library.read_bytes()).hexdigest(), "cases": results}
             args.evidence.write_text(json.dumps(evidence, ensure_ascii=False, indent=2) + "\n")
-            print(f"VCS_ANONYMOUS_IPV4_SOCKS cases={len(results)} failures=0")
+            print(f"VCS_ANONYMOUS_IPV{family}_SOCKS cases={len(results)} failures=0")
             return
         if args.linked_commit_only:
             results = check_linked_commit(engine, scratch, extension)

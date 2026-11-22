@@ -17,6 +17,8 @@ import kotlinx.cinterop.*
 import platform.posix.AF_INET6
 import platform.posix.AI_NUMERICHOST
 import platform.posix.ENOENT
+import platform.posix.INET6_ADDRSTRLEN
+import platform.posix.NI_NUMERICHOST
 import platform.posix.PATH_MAX
 import platform.posix.O_CREAT
 import platform.posix.O_DIRECTORY
@@ -52,6 +54,7 @@ import platform.posix.fstat
 import platform.posix.fdopen
 import platform.posix.freeaddrinfo
 import platform.posix.getaddrinfo
+import platform.posix.getnameinfo
 import platform.posix.getenv
 import platform.posix.getuid
 import platform.posix.lstat
@@ -2334,7 +2337,9 @@ private fun validBracketedHost(host: String): Boolean {
     return isNumericIpv6(numeric)
 }
 
-private fun isNumericIpv6(literal: String): Boolean = memScoped {
+private fun isNumericIpv6(literal: String): Boolean = withNumericIpv6(literal) { true }
+
+private inline fun withNumericIpv6(literal: String, inspect: MemScope.(addrinfo) -> Boolean): Boolean = memScoped {
     val hints = alloc<addrinfo> {
         ai_family = AF_INET6
         ai_flags = AI_NUMERICHOST
@@ -2347,8 +2352,12 @@ private fun isNumericIpv6(literal: String): Boolean = memScoped {
     }
     val result = alloc<CPointerVar<addrinfo>>()
     if (getaddrinfo(literal, null, hints.ptr, result.ptr) != 0) return@memScoped false
-    freeaddrinfo(result.value)
-    true
+    val address = result.value ?: return@memScoped false
+    try {
+        inspect(address.pointed)
+    } finally {
+        freeaddrinfo(address)
+    }
 }
 
 private fun grantedProtocol(url: String, project: String): String? = when (url) {
@@ -2393,6 +2402,21 @@ private fun canonicalNonLoopbackIpv4(host: String): Boolean {
     return octets[0].toInt() in 1..223 && octets[0] != "127"
 }
 
+private val httpsAnonymousIpv6SocksProxy =
+    Regex("socks5h?://\\[(?<host>[0-9a-f:]{2,39})\\]:(?<port>[0-9]{1,5})")
+
+private fun canonicalNonLoopbackIpv6(host: String): Boolean {
+    // Accept globally scoped unicast and unique local unicast. Link-local
+    // addresses keep the separate explicit interface check above.
+    val first = host.substringBefore(':').toIntOrNull(16) ?: return false
+    if (first !in 0x2000..0x3fff && first !in 0xfc00..0xfdff) return false
+    return withNumericIpv6(host) { address ->
+        val normalized = allocArray<ByteVar>(INET6_ADDRSTRLEN)
+        getnameinfo(address.ai_addr, address.ai_addrlen, normalized, INET6_ADDRSTRLEN.convert(), null, 0u,
+            NI_NUMERICHOST) == 0 && normalized.toKString() == host
+    }
+}
+
 private val httpsUnixSocksProxy = Regex("socks5h?://localhost(/[A-Za-z0-9._/-]+)")
 
 private fun trustedSocksSocket(path: String): Boolean = memScoped {
@@ -2429,11 +2453,13 @@ private fun httpsOptions(url: String): List<String>? {
     val loopbackProxy = proxy?.let(httpsLoopbackProxy::matchEntire)
     val anonymousIpv4Socks = proxy?.let(httpsAnonymousIpv4SocksProxy::matchEntire)
         ?.takeIf { it.groups["host"]?.value?.let(::canonicalNonLoopbackIpv4) == true }
+    val anonymousIpv6Socks = proxy?.let(httpsAnonymousIpv6SocksProxy::matchEntire)
+        ?.takeIf { it.groups["host"]?.value?.let(::canonicalNonLoopbackIpv6) == true }
     val socketPath = proxy?.let(httpsUnixSocksProxy::matchEntire)?.groupValues?.get(1)
     if (socketPath != null) {
         if (!trustedSocksSocket(socketPath)) return null
     } else if (proxy != null) {
-        val networkProxy = tlsProxy ?: scopedSocks ?: loopbackProxy ?: anonymousIpv4Socks ?: return null
+        val networkProxy = tlsProxy ?: scopedSocks ?: loopbackProxy ?: anonymousIpv4Socks ?: anonymousIpv6Socks ?: return null
         val port = networkProxy.groups["port"]?.value?.toIntOrNull() ?: return null
         if (port !in 1..65535) return null
         val checkedHost = (tlsProxy ?: scopedSocks)?.groups?.get("host")?.value
