@@ -12028,20 +12028,29 @@ func _p5295_overload_jump(editor: CodeEdit, case: String) -> void:
 	var text_tab := case == "overlay-unpaired" or case == "overlay-text-before-dirty"
 	if dirty:
 		get_editor_interface().edit_script(load(overlay_path), 1, 0, false)
-		await _frames(3)
-		var opened := scripts.get_current_editor()
-		overlay = opened.get_base_editor() as CodeEdit if opened != null else null
-		_check(overlay != null, case + ": overlay tab unavailable")
-		if overlay == null:
+		var disk_text := FileAccess.get_file_as_string(overlay_path).replace("\r\n", "\n")
+		var overlay_ready := await _until_ms(func():
+			var script := scripts.get_current_script()
+			var tab := scripts.get_current_editor()
+			if script == null or script.resource_path != overlay_path or tab == null:
+				return false
+			var code := tab.get_base_editor() as CodeEdit
+			return code != null and code.text == disk_text
+		, 2500)
+		_check(overlay_ready, case + ": primary Kotlin overlay unavailable at " + overlay_path)
+		if not overlay_ready:
 			return
+		overlay = scripts.get_current_editor().get_base_editor() as CodeEdit
 		overlay_original = overlay.text
 		overlay.tag_saved_version()
 		if case.begins_with("dirty-dependency-"):
 			overlay.text = "package test.project\nfun fromDirtyTab(): Int = review.external.makeValue()\n"
 		else:
 			overlay.text = overlay_original + "\nfun reviewPick(x: Int) = 295\n"
-		await _frames(3)
-		_check(scripts.get_unsaved_files().has(overlay_path), case + ": editor did not mark the overlay tab dirty")
+		var overlay_dirty := await _until_ms(func(): return scripts.get_unsaved_files().has(overlay_path), 2500)
+		_check(overlay_dirty, case + ": editor did not mark the overlay tab dirty at " + overlay_path)
+		if not overlay_dirty:
+			return
 		if text_tab:
 			var text_resource := load("res://overlay-pairing.json")
 			_check(text_resource != null, case + ": JSON text resource unavailable")
@@ -12049,7 +12058,14 @@ func _p5295_overload_jump(editor: CodeEdit, case: String) -> void:
 				EditorInterface.edit_resource(text_resource)
 				await _frames(3)
 		get_editor_interface().edit_script(load(buffer_path), 1, 0, false)
-		await _frames(3)
+		var buffer_ready := await _until_ms(func():
+			var script := scripts.get_current_script()
+			var tab := scripts.get_current_editor()
+			return script != null and script.resource_path == buffer_path and tab != null and tab.get_base_editor() == editor
+		, 2500)
+		_check(buffer_ready, case + ": active Kotlin buffer unavailable at " + buffer_path)
+		if not buffer_ready:
+			return
 	if text_tab:
 		var resource_count := scripts.get_open_scripts().size()
 		var open_editors := scripts.get_open_script_editors()
