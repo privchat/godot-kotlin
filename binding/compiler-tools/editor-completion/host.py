@@ -2,6 +2,7 @@
 """Run the pinned Native K2 frontend for one unsaved editor request."""
 
 import base64
+import errno
 import hashlib
 import io
 import json
@@ -91,6 +92,8 @@ ATTACHMENT_ID = re.compile(r"[a-z][a-z0-9_-]{0,31}")
 ATTACHMENT_BINARY_BYTES = 64 * 1024 * 1024
 ATTACHMENT_ARCHIVE_BYTES = 16 * 1024 * 1024
 ATTACHMENT_ARCHIVE_FILE_BYTES = 8 * 1024 * 1024
+ATTACHMENT_STAMP_PATHS = 35
+ATTACHMENT_STAMP_BYTES = 512 * 1024
 SHA256 = re.compile(r"[0-9a-f]{64}")
 BINARY = re.compile(r"^GODOT_K2_BINARY ([a-z][a-z0-9_-]{0,31}) ([A-Za-z0-9_-]+) ([^\s]+) ([0-9]+) ([0-9]+) ([0-9]+)(?: ([0-9]+|write|(?:setter|compound):[0-9]+))?(?: types:([A-Za-z0-9_.?,;<>*+-]{1,4096}))?$", re.MULTILINE)
 BINARY_ENCODED_NAME = re.compile(r"[A-Za-z0-9_-]{1,512}")
@@ -127,7 +130,29 @@ class AttachmentReadBudget:
     limited: bool = False
 
 
-def pinned_file(filename, limit, digest=None, *, budget=None):
+def attachment_identity(metadata):
+    return [metadata.st_dev, metadata.st_ino, metadata.st_mode,
+            metadata.st_size, metadata.st_mtime_ns, metadata.st_ctime_ns]
+
+
+def attachment_path_identity(filename):
+    try:
+        return attachment_identity(os.lstat(filename))
+    except FileNotFoundError:
+        return None
+
+
+def record_attachment_identity(identities, filename, value):
+    if filename in identities:
+        if identities[filename] != value:
+            raise ValueError("inconsistent attachment identity")
+        return
+    if len(identities) >= ATTACHMENT_STAMP_PATHS:
+        raise ValueError("oversized attachment identity set")
+    identities[filename] = value
+
+
+def pinned_file(filename, limit, digest=None, *, budget=None, identities=None):
     if not isinstance(filename, str) or not Path(filename).is_absolute():
         return None
     if any(ord(char) < 32 or ord(char) == 127 for char in filename):
@@ -136,6 +161,8 @@ def pinned_file(filename, limit, digest=None, *, budget=None):
         fd = os.open(filename, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
         with os.fdopen(fd, "rb", buffering=0) as stream:
             metadata = os.fstat(stream.fileno())
+            if identities is not None:
+                record_attachment_identity(identities, filename, attachment_identity(metadata))
             if not stat.S_ISREG(metadata.st_mode) or metadata.st_size > limit:
                 return None
             size = metadata.st_size
@@ -148,7 +175,18 @@ def pinned_file(filename, limit, digest=None, *, budget=None):
                 budget.remaining -= len(content)
             if len(content) != size or not mirror_snapshot_matches(metadata, os.fstat(stream.fileno())):
                 return None
-    except OSError:
+    except OSError as error:
+        if identities is not None:
+            if error.errno == errno.ENOENT:
+                record_attachment_identity(identities, filename, None)
+            elif error.errno == errno.ELOOP:
+                # A known symlink is already refused by the pin. Keep its identity as a refusal witness.
+                symlink = attachment_path_identity(filename)
+                if symlink is None or not stat.S_ISLNK(symlink[2]):
+                    raise ValueError("attachment symlink state changed") from error
+                record_attachment_identity(identities, filename, symlink)
+            else:
+                raise
         return None
     if digest is not None and hashlib.sha256(content).hexdigest() != digest:
         return None
@@ -160,8 +198,8 @@ def safe_relative(path):
                 and all(32 <= ord(char) != 127 for char in path))
 
 
-def read_attachment_manifest(path):
-    raw = pinned_file(path, 16_384)
+def read_attachment_manifest(path, identities=None):
+    raw = pinned_file(path, 16_384, identities=identities)
     if raw is None:
         return {}
     try:
@@ -174,11 +212,13 @@ def read_attachment_manifest(path):
     return manifest
 
 
-def gradle_attachment_manifest(build, project, roots):
+def gradle_attachment_manifest(build, project, roots, identities=None):
     discovered_root = build / "compiler-tools/gradle-dependencies"
+    if identities is not None:
+        record_attachment_identity(identities, str(discovered_root), attachment_path_identity(discovered_root))
     if project is None or discovered_root.resolve() != discovered_root:
         return {}
-    manifest = read_attachment_manifest(str(discovered_root / "attachments.json"))
+    manifest = read_attachment_manifest(str(discovered_root / "attachments.json"), identities)
     if manifest.get("project") != str(project):
         return {}
     if "roots_sha256" in manifest or "compilation" in manifest:
@@ -188,8 +228,8 @@ def gradle_attachment_manifest(build, project, roots):
     return manifest
 
 
-def load_attachments(configured, scratch, build, discovered, coverage):
-    explicit = read_attachment_manifest(configured)
+def load_attachments(configured, scratch, build, discovered, coverage, identities=None):
+    explicit = read_attachment_manifest(configured, identities)
     discovered_root = build / "compiler-tools/gradle-dependencies"
     published = discovered.get("libraries", [])
     if discovered.get("complete", True) is not True:
@@ -245,10 +285,11 @@ def load_attachments(configured, scratch, build, discovered, coverage):
         if len(attachments) >= 8 or identifier in attachments:
             continue
         if sources is not None:
-            archive = pinned_file(sources, ATTACHMENT_ARCHIVE_FILE_BYTES, source_hash, budget=archive_budget)
+            archive = pinned_file(sources, ATTACHMENT_ARCHIVE_FILE_BYTES, source_hash, budget=archive_budget,
+                                  identities=identities)
             if archive is None:
                 continue
-        binary = pinned_file(klib, ATTACHMENT_BINARY_BYTES, binary_hash, budget=binary_budget)
+        binary = pinned_file(klib, ATTACHMENT_BINARY_BYTES, binary_hash, budget=binary_budget, identities=identities)
         if binary is None:
             continue
         # The exact checked bytes, never the original mutable path, go to the compiler.
@@ -2598,7 +2639,7 @@ def source_scope_matches(project, roots, env, source, expected):
     return expected == verified_source_census(project, index_roots, roots, source)
 
 
-def verify_input_snapshots(answer, project, expected, env, source):
+def verify_input_snapshots(answer, project, expected, env, source, identities=None):
     roots = gradle_root_model(project)
     build = compiler_build_directory(env)
     model = gradle_attachment_manifest(build, project, roots)
@@ -2670,34 +2711,75 @@ def verify_input_snapshots(answer, project, expected, env, source):
     if attachment_expected is None or not source_scope_matches(project, roots, env, source, scope_expected):
         return False
     # Reload both attachment manifests and their bounded file pins from disk at delivery.
-    model = gradle_attachment_manifest(build, project, roots)
-    _, current = load_attachments(env.get("GODOT_KOTLIN_COMPLETION_LIBRARY_ATTACHMENTS"), None, build, model, [])
+    model = gradle_attachment_manifest(build, project, roots, identities)
+    _, current = load_attachments(env.get("GODOT_KOTLIN_COMPLETION_LIBRARY_ATTACHMENTS"),
+                                  None, build, model, [], identities)
     return current == attachment_expected
+
+
+def finish_verification(source, path, payload):
+    partial = path.with_suffix(".partial")
+    try:
+        if source.is_file():
+            partial.write_text(payload, encoding="ascii")
+            if source.is_file():
+                partial.replace(path)
+    finally:
+        if not source.is_file():
+            partial.unlink(missing_ok=True)
+            path.unlink(missing_ok=True)
+            try:
+                path.parent.rmdir()
+            except OSError:
+                pass
 
 
 def verify_navigation():
     source, answer, project, receipt = map(Path, sys.argv[2:6])
     digest = sys.argv[6]
-    partial = receipt.with_suffix(".partial")
+    identities = {} if len(sys.argv) == 8 else None
     try:
-        if source.is_file() and verify_input_snapshots(answer, project.resolve(), digest, os.environ, source) and source.is_file():
-            partial.write_text(digest, encoding="ascii")
-            partial.replace(receipt)
+        if not source.is_file() or not verify_input_snapshots(answer, project.resolve(), digest, os.environ, source, identities):
+            return
+        if identities is not None:
+            witness = json.dumps({"answer": digest, "paths": identities}, separators=(",", ":"))
+            if len(witness) > ATTACHMENT_STAMP_BYTES:
+                return
+            finish_verification(source, receipt.with_name("attachment-stamps"), witness)
+        finish_verification(source, receipt, digest)
     except (OSError, UnicodeError, ValueError, RuntimeError):
         pass
-    finally:
-        if not source.is_file():
-            partial.unlink(missing_ok=True)
-            receipt.unlink(missing_ok=True)
-            try:
-                receipt.parent.rmdir()
-            except OSError:
-                pass
+
+
+def verify_attachment_stamps():
+    source, stamps = map(Path, sys.argv[2:4])
+    receipt = Path(sys.argv[5])
+    digest = sys.argv[6]
+    try:
+        raw = pinned_file(str(stamps), ATTACHMENT_STAMP_BYTES)
+        if raw is None or not source.is_file():
+            return
+        witness = json.loads(raw)
+        if not isinstance(witness, dict) or witness.get("answer") != digest or not SHA256.fullmatch(digest):
+            return
+        paths = witness.get("paths")
+        if not isinstance(paths, dict) or not 0 < len(paths) <= ATTACHMENT_STAMP_PATHS:
+            return
+        for filename, expected in paths.items():
+            if (not Path(filename).is_absolute() or any(ord(char) < 32 or ord(char) == 127 for char in filename)
+                    or attachment_path_identity(filename) != expected):
+                return
+        finish_verification(source, receipt, digest)
+    except (OSError, UnicodeError, ValueError, RuntimeError):
+        pass
 
 
 def main():
-    if len(sys.argv) == 7 and sys.argv[1] == "--verify-inputs":
-        verify_navigation()
+    if sys.argv[1:2] == ["--verify-inputs"]:
+        if len(sys.argv) == 7 or sys.argv[7:] == ["--attachment-stamps"]:
+            verify_navigation()
+        elif sys.argv[7:] == ["--attachment-identities-only"]:
+            verify_attachment_stamps()
         return
     source, response = map(Path, sys.argv[1:3])
     project = Path(sys.argv[3]).resolve() if len(sys.argv) > 3 else None

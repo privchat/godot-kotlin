@@ -53,6 +53,7 @@ internal data class CompilerReceiver(
     val members: List<CompilerMember>,
     val requiresVerification: Boolean,
     val incompleteIndex: Boolean,
+    val attachedLibrary: Boolean,
 ) {
     fun usable(target: CompletionTarget): Boolean = !nullable || target.safeCall
 
@@ -108,6 +109,8 @@ internal object CompilerCompletion {
         val digest: String,
         val cache: Result?,
         val refreshOnFailure: Boolean,
+        val needsAttachmentCheck: Boolean,
+        val checkingAttachment: Boolean = false,
     )
     private data class Job(
         val request: Request, val directory: String, val pid: Long, val startedAt: Long,
@@ -469,12 +472,26 @@ internal object CompilerCompletion {
         val answer = "${job.directory}/answer"
         val digest = FileAccess.getSha256(answer)
         if (digest.length != 64) return false
-        val pid = OS.createProcess(command, listOf(
+        val needsAttachmentCheck = receiver.attachedLibrary && OS.getName() == "macOS"
+        val args = listOf(
             "--verify-inputs", "${job.directory}/buffer.kt", answer, ProjectSettings.globalizePath("res://"),
             "${job.directory}/verified", digest,
+        )
+        val pid = OS.createProcess(command, if (needsAttachmentCheck) args + "--attachment-stamps" else args)
+        if (pid <= 0) return false
+        running = job.copy(pid = pid, verification = Verification(receiver, digest, cache, refreshOnFailure, needsAttachmentCheck))
+        return true
+    }
+
+    private fun beginAttachmentCheck(command: String, job: Job, verification: Verification): Boolean {
+        // Authorized attachments can live on paths whose metadata reads block. Reuse the host and deadline.
+        val pid = OS.createProcess(command, listOf(
+            "--verify-inputs", "${job.directory}/buffer.kt", "${job.directory}/attachment-stamps",
+            ProjectSettings.globalizePath("res://"), "${job.directory}/verified-attachments", verification.digest,
+            "--attachment-identities-only",
         ))
         if (pid <= 0) return false
-        running = job.copy(pid = pid, verification = Verification(receiver, digest, cache, refreshOnFailure))
+        running = job.copy(pid = pid, verification = verification.copy(checkingAttachment = true))
         return true
     }
 
@@ -507,9 +524,14 @@ internal object CompilerCompletion {
         val verification = job.verification
         val receiver = if (active && !runningProcess && withinDeadline && FileAccess.fileExists(answer)) {
             if (verification != null) {
-                val receipt = "${job.directory}/verified"
-                verification.receiver.takeIf {
-                    FileAccess.fileExists(receipt) && FileAccess.getFileAsString(receipt) == verification.digest
+                val receiptName = if (verification.checkingAttachment) "verified-attachments" else "verified"
+                val receipt = "${job.directory}/$receiptName"
+                val verified = FileAccess.fileExists(receipt) && FileAccess.getFileAsString(receipt) == verification.digest
+                if (verified && verification.needsAttachmentCheck && !verification.checkingAttachment) {
+                    if (pending == null && beginAttachmentCheck(command, job, verification)) return
+                    null
+                } else {
+                    verification.receiver.takeIf { verified }
                 }
             } else {
                 val text = FileAccess.getFileAsString(answer)
@@ -711,7 +733,10 @@ internal object CompilerCompletion {
             val source = if (file == "-") librarySource?.second else snapshot?.takeIf { it.first == file }?.second
             CompilerMember(kind, name, location, indexedFile?.second, source)
         }
-        return CompilerReceiver(header[0], nullable, sourceClass, members, guards.isNotEmpty() || modelProofs.isNotEmpty(), coverage.isNotEmpty())
+        val libraryPath = librarySource?.first?.path
+        val attachedLibrary = libraryPath?.startsWith("library/") == true && guards.none { it.substringAfterLast('\t') == libraryPath }
+        return CompilerReceiver(header[0], nullable, sourceClass, members,
+            guards.isNotEmpty() || modelProofs.isNotEmpty(), coverage.isNotEmpty(), attachedLibrary)
     }
 
     private fun validInputManifest(rows: List<String>, lookup: Boolean): Boolean {
@@ -758,7 +783,9 @@ internal object CompilerCompletion {
     }
 
     private fun cleanup(directory: String, overlayCount: Int) {
-        for (name in listOf("buffer.kt", "answer", "answer.partial", "verified", "verified.partial") + (0 until overlayCount).map { "overlay-$it.kt" }) {
+        val files = listOf("buffer.kt", "answer", "answer.partial", "verified", "verified.partial",
+            "attachment-stamps", "attachment-stamps.partial", "verified-attachments", "verified-attachments.partial")
+        for (name in files + (0 until overlayCount).map { "overlay-$it.kt" }) {
             val path = "$directory/$name"
             if (FileAccess.fileExists(path)) DirAccess.removeAbsolute(path)
         }

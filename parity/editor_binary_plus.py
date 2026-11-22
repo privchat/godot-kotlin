@@ -25,7 +25,7 @@ SPELLINGS = {
 }
 
 
-ATTACHMENT_RACES = ("archive-replaced", "binary-replaced", "manifest-replaced")
+ATTACHMENT_RACES = ("archive-replaced", "binary-replaced", "manifest-replaced", "after-verification")
 ATTACHMENT_RACE_HOST = r"""#!/usr/bin/env python3
 import hashlib
 import json
@@ -36,8 +36,15 @@ import sys
 import zipfile
 
 status = subprocess.call([os.environ["GODOT_KOTLIN_BINARY_RACE_REAL_HOST"], *sys.argv[1:]])
-if not sys.argv[1].startswith("--") and status == 0:
-    answer = Path(sys.argv[2])
+case = os.environ["GODOT_KOTLIN_BINARY_NAME_CASE"]
+after_receipt = case == "after-verification"
+if after_receipt:
+    ready = (sys.argv[1] == "--verify-inputs" and sys.argv[-1] != "--attachment-identities-only"
+             and Path(sys.argv[5]).is_file())
+else:
+    ready = not sys.argv[1].startswith("--")
+if ready and status == 0:
+    answer = Path(sys.argv[3] if after_receipt else sys.argv[2])
     proof = Path(os.environ["GODOT_KOTLIN_BINARY_RACE_PROOF"])
     target = Path(os.environ["GODOT_KOTLIN_BINARY_RACE_TARGET"])
     published = answer.read_bytes() if answer.is_file() else b""
@@ -57,6 +64,7 @@ if not sys.argv[1].startswith("--") and status == 0:
         replacement.replace(target)
         proof.write_text(json.dumps({"coordinate_published_before_mutation": True,
                                     "answer_sha256": hashlib.sha256(published).hexdigest(),
+                                    "receipt_written_before_mutation": after_receipt,
                                     "before": hashlib.sha256(old).hexdigest(),
                                     "after": hashlib.sha256(target.read_bytes()).hexdigest()}))
 raise SystemExit(status)
@@ -141,7 +149,8 @@ def main():
             source_hash = hashlib.sha256(archive.read_bytes()).hexdigest()
             if case in ATTACHMENT_RACES:
                 race_proof = scratch / (case + ".proof")
-                target = {"archive-replaced": archive, "binary-replaced": case_binary, "manifest-replaced": manifest}[case]
+                target = {"archive-replaced": archive, "after-verification": archive,
+                          "binary-replaced": case_binary, "manifest-replaced": manifest}[case]
                 wrapper = scratch / "attachment-race-host.py"
                 wrapper.write_text(ATTACHMENT_RACE_HOST)
                 wrapper.chmod(0o755)
@@ -165,6 +174,8 @@ def main():
             if race_proof is not None:
                 race = json.loads(race_proof.read_text()) if race_proof.is_file() else {}
                 passed = passed and race.get("coordinate_published_before_mutation") is True and race["before"] != race["after"]
+                if case == "after-verification":
+                    passed = passed and race.get("receipt_written_before_mutation") is True
             if not passed:
                 failures.append(case)
             records.append({"case": case, "passed": passed, "log": log.name, "witnesses": witnesses,
