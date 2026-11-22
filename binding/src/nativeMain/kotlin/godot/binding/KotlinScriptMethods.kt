@@ -1105,14 +1105,26 @@ internal class ScriptCallFrame(
             return
         }
         if (mime == null || !mime.startsWith("image/") || mime.length !in 7..64 ||
-            mime.drop(6).any { it !in 'a'..'z' && it !in '0'..'9' && it !in ".+-" } ||
-            !writeGltfExportField(args?.get(index.toLong()), "mimeType", CValue.Text(mime))
+            mime.drop(6).any { it !in 'a'..'z' && it !in '0'..'9' && it !in ".+-" }
         ) {
             KotlinScriptType.count("container_fail")
             returnPackedByteArray(PackedByteArray(emptyList()))
             return
         }
-        returnPackedByteArray(payload)
+        val packedType = GDEXTENSION_VARIANT_TYPE_PACKED_BYTE_ARRAY
+        returnContainer {
+            if (Gd.variantDuplicate == null) return@returnContainer null
+            val staged = CValue.Packed(packedType, payload.values.map { CValue.Number(it.toLong()) }).build(this)
+                ?: return@returnContainer null
+            // Keep the Dictionary intact if the corresponding byte-array return cannot be built.
+            if (writeGltfExportField(args?.get(index.toLong()), "mimeType", CValue.Text(mime))) {
+                staged
+            } else {
+                staged.destroy()
+                KotlinScriptType.count("container_fail")
+                CValue.Packed(packedType, emptyList()).build(this)
+            }
+        }
     }
 
     fun returnGltfTextureExport(
