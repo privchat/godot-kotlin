@@ -152,6 +152,8 @@ PrimitiveMesh 类型化三角形、体纹理和 Build Profile 检测已有官方
 
 官方 beta3 无头验收两种完整 ULong 行容器、自定义导出预设选项及 PCK。字符串键 ULong 行字典和导出预设均通过官方 C# 同输入对照。关联工作树明确授权的本地裸仓传输通过真实 Git 面板验收。[统一验收](../logs/development/beta3-p0-linked-push-export-options/README.md)
 
+官方 beta3 无头验收完整 ULong 键和非空行单元。同输入核对 C# 的原始键身份、冷读与数组实际值。[统一验收](../logs/development/beta3-p0-unsigned-key-rows/README.md)
+
 - 目标引擎：Godot 4.8-beta3（固定，官方编辑器 `tools/Godot.app`，引擎提交 `c51ff06e8`，引擎源码 `../godot`）。
 - 参考基线：Godot .NET (C#) 语言集成。C# 是参考，不是上限：本项目可以要求更高，也不把 C# 的限制自动当作豁免。
 - 范围：Godot 的引擎语言集成与开发/发布工作流，**不是**移植 .NET 生态（NuGet、LINQ、ASP.NET 不在矩阵内）。

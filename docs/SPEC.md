@@ -199,6 +199,8 @@ Kotlin 导航和悬停交付前复查项目与授权工作区的源码闭包。�
 
 `EditorExportPlatformExtension._get_export_options` 可使用 `ExportPresetOptions` 声明布尔和文本选项。预设的显隐与警告由实际引擎调用。关联工作树在现有精确授权下可从原生面板与规范本地裸仓 Push、Fetch 及同树快进 Pull。[统一验收](../logs/development/beta3-p0-linked-push-export-options/README.md)
 
+`Map<ULong, List<ULong>>` 以 Variant INT 的有符号 64 位承载键和值的位模式。无符号十进制 Inspector 精确往返、拒绝错型与重复键。官方 C# 数据对照覆盖相同类型化外层字典的动态方法和持久化。[统一验收](../logs/development/beta3-p0-unsigned-key-rows/README.md)
+
 ## 验收与发布
 
 1. 从干净副本运行 `python3 ci.py --headless --tools <归档目录>`。核对工具安装、Native 构建、JVM 门禁、无头回归、Debug 导出、Release 导出和示例运行。
