@@ -29,6 +29,7 @@ PREVIEW_PATCHES = (
     ROOT / "patches/godot-4.8-beta3/editor-resource-preview-kotlin-metadata.patch",
     ROOT / "patches/godot-4.8-beta3/editor-resource-preview-kotlin-metadata-probe.patch",
     ROOT / "patches/godot-4.8-beta3/editor-resource-preview-kotlin-default-small.patch",
+    ROOT / "patches/godot-4.8-beta3/editor-resource-preview-kotlin-auto-image.patch",
 )
 PREVIEW_SOURCES = (
     "editor/inspector/editor_resource_preview.cpp",
@@ -47,7 +48,8 @@ name="Kotlin preview probe"
 script="probe.gd"
 """
 TEXTURE_MARKER = "KOTLIN_PREVIEW_TEXTURE size=8x4 callbacks=1 cached=true main=true"
-SMALL_MARKER = "KOTLIN_PREVIEW_SMALL default=true direct=true automatic=true refused=true fallback=true"
+SMALL_MARKER = ("KOTLIN_PREVIEW_SMALL default=true direct=true automatic=true refused=true fallback=true "
+                "unavailable_image=true recovery=true")
 RESULT_MARKER = "KOTLIN_PREVIEW_RESULT failed=false display=headless"
 METADATA_MARKER = ("KOTLIN_PREVIEW_METADATA resource=true path=true cached=true invalid_refused=true "
                    "declined=true wrong_texture=true")

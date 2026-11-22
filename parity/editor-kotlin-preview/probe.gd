@@ -97,10 +97,13 @@ func _verify_small_previews(default_small: bool) -> void:
 	var automatic := await _check_small_preview("automatic", [1, 1, 1], Vector2(-1, -1))
 	var refused := await _check_small_preview("refused", [1, 1, 2], Vector2.ZERO)
 	var fallback := await _check_small_preview("fallback", [1, 1, 2], Vector2(-1, -1))
+	var unavailable_image := await _check_unavailable_small_image()
+	var recovery := await _check_small_preview("automatic", [1, 1, 1], Vector2(-1, -1))
 	_generator.call("configure_small_preview", "")
-	_expect(default_small and direct and automatic and refused and fallback, "secondary preview dispatch or delivery differed")
+	_expect(default_small and direct and automatic and refused and fallback and unavailable_image and recovery,
+		"secondary preview dispatch or delivery differed")
 	print("KOTLIN_PREVIEW_SMALL default=", default_small, " direct=", direct, " automatic=", automatic,
-		" refused=", refused, " fallback=", fallback)
+		" refused=", refused, " fallback=", fallback, " unavailable_image=", unavailable_image, " recovery=", recovery)
 
 func _check_small_preview(mode: String, counts: Array, size: Vector2) -> bool:
 	_generator.call("configure_small_preview", mode)
@@ -115,6 +118,13 @@ func _check_small_preview(mode: String, counts: Array, size: Vector2) -> bool:
 		return false
 	var observed := small.get_size()
 	return observed == size if size.x > 0 else observed.x > 0 and observed.x == observed.y
+
+func _check_unavailable_small_image() -> bool:
+	_generator.call("configure_small_preview", "unavailable_image")
+	var resource := Resource.new()
+	var result: Array = await _preview(resource)
+	return result.size() == 3 and result[0] and result[1] is ImageTexture and result[1].get_size() == Vector2.ZERO \
+		and result[2] == null and _has_small_counts([1, 1, 1])
 
 func _has_small_counts(expected: Array) -> bool:
 	return _generator.call("small_preview_counts") == expected

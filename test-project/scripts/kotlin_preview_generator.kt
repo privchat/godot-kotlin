@@ -6,7 +6,9 @@ import godot.api.Image
 import godot.api.ImageTexture
 import godot.api.Thread
 import godot.scripting.Color
+import godot.scripting.Godot
 import godot.scripting.GodotObject
+import godot.scripting.RefCounted
 import godot.scripting.Tool
 import godot.scripting.Vector2i
 import godot.scripting.addMainThreadPreviewGenerator
@@ -14,7 +16,7 @@ import godot.scripting.removeMainThreadPreviewGenerator
 
 @Tool
 class KotlinPreviewGenerator : EditorResourcePreviewGenerator() {
-    private var texture: ImageTexture? = null
+    private var texture: RefCounted? = null
     private var generated: Long = 0
     private var smallMode = ""
     private var canSmallChecks = 0L
@@ -54,7 +56,7 @@ class KotlinPreviewGenerator : EditorResourcePreviewGenerator() {
     fun _generate_small_preview_automatically(): Boolean {
         check(Thread.isMainThread())
         automaticSmallChecks++
-        return smallMode == "automatic" || smallMode == "fallback"
+        return smallMode == "automatic" || smallMode == "fallback" || smallMode == "unavailable_image"
     }
 
     fun _generate(resource: GodotObject?, size: Vector2i, metadata: Map<String, String>): GodotObject? {
@@ -62,6 +64,12 @@ class KotlinPreviewGenerator : EditorResourcePreviewGenerator() {
         check(resource?.className == "Resource" && size.x > 0 && metadata.isEmpty())
         val secondary = smallMode.isNotEmpty() && ++smallModeCalls == 2L
         if (secondary && smallMode != "direct") return null
+        if (smallMode == "unavailable_image") {
+            val empty = Godot.instantiateRef("ImageTexture", this)
+            texture?.release()
+            texture = empty
+            return empty
+        }
         val image = requireNotNull(Image.create(
             this, if (secondary) 3 else 8, if (secondary) 2 else 4, false, Image.Format.RGBA8,
         ))

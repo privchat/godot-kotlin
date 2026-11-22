@@ -2,3 +2,4 @@ editor-resource-preview-small-callbacks.patch -whitespace
 editor-resource-preview-kotlin-metadata.patch -whitespace
 editor-resource-preview-kotlin-metadata-probe.patch -whitespace
 editor-resource-preview-kotlin-default-small.patch -whitespace
+editor-resource-preview-kotlin-auto-image.patch -whitespace

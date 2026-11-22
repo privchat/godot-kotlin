@@ -1,0 +1,18 @@
+diff --git a/editor/inspector/editor_resource_preview.cpp b/editor/inspector/editor_resource_preview.cpp
+index e37bd2908d31b7f13b7a221d10d1c3e4529afba1..0805ff37f5e9129a694ca56393967c074ad07272 100644
+--- a/editor/inspector/editor_resource_preview.cpp
++++ b/editor/inspector/editor_resource_preview.cpp
+@@ -260,8 +260,12 @@ void EditorResourcePreview::_generate_preview(Ref<ImageTexture> &r_texture, Ref<
+ 				r_small_texture = generated_small;
+ 			}
+ 
++			Ref<Image> source_image;
+ 			if (r_small_texture.is_null() && r_texture.is_valid() && generator->generate_small_preview_automatically()) {
+-				Ref<Image> small_image = r_texture->get_image()->duplicate();
++				source_image = r_texture->get_image();
++			}
++			if (source_image.is_valid() && !source_image->is_empty()) {
++				Ref<Image> small_image = source_image->duplicate();
+ 				Vector2i new_size = Vector2i(1, 1) * small_size;
+ 				const real_t aspect = small_image->get_size().aspect();
+ 				if (aspect > 1.0) {
