@@ -2397,6 +2397,17 @@ internal class ScriptCallFrame(
         returnContainer(CValue.Items(items, elementBuiltin = GDEXTENSION_VARIANT_TYPE_DICTIONARY.toLong()))
     }
 
+    fun returnExportPresetOptions(value: godot.scripting.ExportPresetOptions) {
+        val items = exportPresetOptionItems(value)
+        if (items == null) {
+            KotlinScriptType.count("container_fail")
+            variantWriteNil(rReturn)
+            rError?.pointed?.error = GDEXTENSION_CALL_ERROR_INVALID_METHOD
+            return
+        }
+        returnContainer(CValue.Items(items, elementBuiltin = GDEXTENSION_VARIANT_TYPE_DICTIONARY.toLong()))
+    }
+
     /**
      * P5-347a — a declared `AnimationNodeParameters` return: an `Array` of the six-key records
      * `PropertyInfo::from_dict` reads (see [animationNodeParameterItems]).

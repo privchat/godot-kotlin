@@ -1,0 +1,54 @@
+package test.project
+
+import godot.api.EditorExportPlatformExtension
+import godot.api.EditorExportPreset
+import godot.api.GodotError
+import godot.api.call
+import godot.scripting.ExportPresetOptions
+import godot.scripting.PackedStringArray
+import godot.scripting.StringName
+import godot.scripting.Tool
+
+@Tool
+class KotlinExportPresetOptions : EditorExportPlatformExtension() {
+    private var malformed = false
+    private var cleanupCount = 0L
+
+    fun _cleanup() {
+        cleanupCount++
+    }
+
+    fun fixture_cleanup_count(): Long = cleanupCount
+
+    fun configure_bad_reply(enabled: Boolean) {
+        malformed = enabled
+    }
+
+    fun _get_name(): String = "Preset Options Probe"
+    fun _get_os_name(): String = "PresetOptionsProbe"
+    fun _get_platform_features(): PackedStringArray = PackedStringArray(listOf("export_preset_options"))
+    fun _get_preset_features(preset: EditorExportPreset): PackedStringArray = PackedStringArray(emptyList())
+
+    fun _get_export_options(): ExportPresetOptions {
+        val enableOption = ExportPresetOptions.Option.Toggle("probe/enabled", false, updateVisibility = true)
+        val titleOption = ExportPresetOptions.Option.Text("probe/title", "", required = true)
+        return ExportPresetOptions(if (malformed) listOf(enableOption, titleOption, enableOption) else listOf(enableOption, titleOption))
+    }
+
+    fun _get_export_option_visibility(preset: EditorExportPreset, option: String): Boolean =
+        option != "probe/title" || enabled(preset)
+
+    fun _get_export_option_warning(preset: EditorExportPreset, option: StringName): String =
+        if (option == StringName("probe/title") && enabled(preset) && title(preset).isNullOrEmpty()) "A title is required." else ""
+
+    fun _export_project(preset: EditorExportPreset, debug: Boolean, path: String, flags: Long): Long {
+        if (!enabled(preset) || title(preset).isNullOrEmpty()) return GodotError.ERR_INVALID_PARAMETER.value
+        return savePack(preset, debug, path)["result"] as? Long ?: GodotError.FAILED.value
+    }
+
+    private fun enabled(preset: EditorExportPreset): Boolean =
+        preset.call(StringName("get"), "probe/enabled") == true
+
+    private fun title(preset: EditorExportPreset): String? =
+        preset.call(StringName("get"), "probe/title") as? String
+}

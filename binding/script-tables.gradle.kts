@@ -455,6 +455,7 @@ val engineTypes = mapOf(
     "PrimitiveMeshArrays" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "", "returnPrimitiveMeshArrays", false),
     "CameraFeedFormats" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "", "returnCameraFeedFormats", false),
     "AudioStreamParameters" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "", "returnAudioStreamParameters", false),
+    "ExportPresetOptions" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "", "returnExportPresetOptions", false),
     // An editor highlighter returns the engine's integer-column Dictionary of color records. Return only.
     "SyntaxHighlighting" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "", "returnSyntaxHighlighting", false),
     // P5-193 — `EditorSceneFormatImporter._import_scene`'s option Dictionary, as a read-only deep copy
@@ -833,7 +834,7 @@ fun varargElementSpelling(type: String): String = when {
 fun isVarargElement(type: String): Boolean =
     type in varargElementTypes || isObjectVarargElement(type) ||
         (!type.endsWith("?") && type != "Any" && type != "CameraFeedFormats" && type != "AudioStreamParameters" && type != "AnimationNodeParameters" &&
-            type != "AnimationNodeChildren" && type != "PrimitiveMeshArrays" &&
+            type != "AnimationNodeChildren" && type != "PrimitiveMeshArrays" && type != "ExportPresetOptions" &&
             !isInt64GroupMap(type) &&
             type != "GltfNodeJson" && type != "GltfNodeExport" && type != "PreviewMetadata" && type != "FileSystemMenuContext" && type !in scriptEngineEnums &&
             !isUnsignedInteger(type) && boundaryType(type) != null)
@@ -7274,6 +7275,16 @@ fun buildScript(file: FileShape, chain: Chain, report: GeneratorReport): ParsedS
                         method.arguments.isNotEmpty() || signaled || rpcAnnotation != null)
                 ) {
                     body.failAt(parsed.nameToken, "CameraFeedFormats requires CameraFeed._get_formats()")
+                    return null
+                }
+                if (method.arguments.any { it.type == "ExportPresetOptions" } ||
+                    (method.returnType == "ExportPresetOptions" &&
+                        (chain.baseType != "EditorExportPlatformExtension" || !shape.tool ||
+                            method.name != "_get_export_options" || method.arguments.isNotEmpty() ||
+                            signaled || rpcAnnotation != null))
+                ) {
+                    body.failAt(parsed.nameToken, "ExportPresetOptions is the return type of " +
+                        "@Tool EditorExportPlatformExtension._get_export_options() only")
                     return null
                 }
                 if (method.arguments.any { it.type == "AudioStreamParameters" }) {

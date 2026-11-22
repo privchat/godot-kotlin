@@ -10170,6 +10170,20 @@ def verify_astar2d_routes():
     print("AStar2D and AStarGrid2D: authored costs, graph filtering, detach and reattach passed")
 
 
+def verify_export_preset_options():
+    from parity import export_preset_options
+
+    name = "editor-export-preset-options"
+    with tempfile.TemporaryDirectory(prefix="godot-export-preset-options-") as directory:
+        workspace = Path(directory)
+        export_preset_options.prepare(workspace, PROJECT)
+        output = execute(export_preset_options.command(ENGINE, workspace), name, timeout=60)
+    if (not export_preset_options.trace_passed(export_preset_options.trace(output))
+            or engine_diagnostic_lines(output)):
+        raise RuntimeError(f"Custom export preset options failed; see logs/development/{name}.log")
+    print("Custom export preset: defaults, visibility, validation, saved option and PCK passed")
+
+
 def verify_nested_int64_map_inspector():
     env = editor_environment()
     env["GODOT_KOTLIN_EDITOR_PROBE"] = "knestedint64inspector"
@@ -12382,6 +12396,7 @@ def main():
         verify_gltf_image_decoder()
         verify_astar3d()
         verify_astar2d_routes()
+        verify_export_preset_options()
         verify_tile_runtime()
         verify_audio_playlist_metadata()
         verify_font_metrics_text_server()
