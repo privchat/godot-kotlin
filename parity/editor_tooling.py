@@ -769,6 +769,22 @@ class RouteProfile
 class SelectedProfile
 class Outer
 """)
+                elif mode == "kparameterlookup":
+                    (project / "scripts/NamedCallModel.kt").write_text("""package audit.named
+fun choose(
+    level: Int,
+    format: String,
+) = level
+fun choose(
+    level: String,
+    format: Int,
+) = format
+fun nullableChoice(level: String?) = 1
+fun nullableChoice(level: Int?) = 2
+class NamedDestination(
+    val detail: Int,
+)
+""")
                 elif mode == "kbareexpressioncompletion":
                     prepare_bare_expression_imports(project)
             else:
@@ -967,6 +983,8 @@ val String.p5244ExternalLength get() = length
                 timeout = 1080
             elif mode == "ktypeannotationlookup":
                 timeout = 210
+            elif mode == "kparameterlookup":
+                timeout = 180
 
             def run_session(session):
                 executable, test_project, environment, terminal = session

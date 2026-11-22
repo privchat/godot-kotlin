@@ -9098,9 +9098,11 @@ func _kotlin_parameter_lookup() -> void:
 	_check(editor != null and DisplayServer.get_name() == "headless", "parameter lookup requires the headless Kotlin CodeEdit")
 	if editor != null:
 		var previous := editor.text
-		_check(await _parameter_lookup_workflow(editor, path), "parameter and local declaration lookup failed")
-		_check(await _destructured_lookup_workflow(editor, path), "destructured declaration lookup failed")
-		_check(await _implicit_invoke_lookup_workflow(editor), "implicit invocation lookup failed")
+		if OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE_FOCUS") != "named_arguments":
+			_check(await _parameter_lookup_workflow(editor, path), "parameter and local declaration lookup failed")
+			_check(await _destructured_lookup_workflow(editor, path), "destructured declaration lookup failed")
+			_check(await _implicit_invoke_lookup_workflow(editor), "implicit invocation lookup failed")
+		_check(await _named_argument_lookup_workflow(editor), "named argument label lookup failed")
 		editor.text = previous
 		editor.tag_saved_version()
 		_check(scripts.close_file(path) == OK, "failed to close the parameter lookup tab")
@@ -9108,6 +9110,47 @@ func _kotlin_parameter_lookup() -> void:
 		await _frames(3)
 	print("KOTLIN_PARAMETER_LOOKUP_RESULT failures=", failures)
 	get_tree().quit(failures)
+
+func _named_argument_lookup_workflow(editor: CodeEdit) -> bool:
+	var base := EditorInterface.get_base_control()
+	var passed := true
+	var cases := [
+		["int_overload", "choose", 'choose(format = "r", level = 7)', "level", 3, "level: Int,"],
+		["string_overload", "choose", 'choose(level = "r", format = 7)', "level", 7, "level: String,"],
+		["constructor_parameter", "NamedDestination", "NamedDestination(detail = 7)", "detail", 13, "val detail: Int,"],
+		["callee", "choose", 'choose(format = "r", level = 7)', "choose", 2, "fun choose("],
+		["unknown_label", "choose", 'choose(format = "r", missing = 7)', "missing", 0, ""],
+		["ambiguous_overload", "nullableChoice", "nullableChoice(level = null)", "level", 0, ""],
+	]
+	for fixture in cases:
+		var source := "package test.project\nimport audit.named.%s\nval selected = %s\n" % [fixture[1], fixture[2]]
+		var label: String = fixture[3]
+		var line: int = fixture[4]
+		editor.cancel_code_completion()
+		editor.text = source
+		var column := editor.get_line(2).find(label) + 1
+		if line == 0:
+			var refused := await _p5295_lookup_refused(editor, base, label, 2, column)
+			print("KOTLIN_NAMED_ARGUMENT_LOOKUP case=", fixture[0], " refused=", refused)
+			passed = refused and passed
+			continue
+		editor.set_caret_line(0, false)
+		editor.symbol_lookup.emit(label, 2, column)
+		var exact := await _until_ms(func():
+			var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
+			if dialog == null or not dialog.visible or not dialog.title.ends_with("/NamedCallModel.kt"):
+				return false
+			var preview := dialog.get_node_or_null("KotlinSourceCode") as CodeEdit
+			return preview != null and not preview.editable and preview.get_caret_line() + 1 == line \
+				and preview.get_line(line - 1).strip_edges() == fixture[5]
+		, 18000)
+		var popup := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
+		if popup != null:
+			popup.hide()
+		var unchanged := editor.text == source and editor.get_caret_line() == 0
+		print("KOTLIN_NAMED_ARGUMENT_LOOKUP case=", fixture[0], " exact=", exact, " unchanged=", unchanged)
+		passed = exact and unchanged and passed
+	return passed
 
 func _parameter_lookup_workflow(editor: CodeEdit, path: String) -> bool:
 	var source := """package test.project

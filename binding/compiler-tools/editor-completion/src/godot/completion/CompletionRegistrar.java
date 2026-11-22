@@ -83,6 +83,8 @@ import org.jetbrains.kotlin.fir.expressions.FirQualifiedAccessExpression;
 import org.jetbrains.kotlin.fir.expressions.FirVariableAssignment;
 import org.jetbrains.kotlin.fir.expressions.FirDesugaredAssignmentValueReferenceExpression;
 import org.jetbrains.kotlin.fir.expressions.FirWrappedArgumentExpression;
+import org.jetbrains.kotlin.fir.expressions.impl.FirResolvedArgumentList;
+import org.jetbrains.kotlin.fir.expressions.impl.FirResolvedArgumentListForErrorCall;
 import org.jetbrains.kotlin.fir.references.FirNamedReference;
 import org.jetbrains.kotlin.fir.extensions.FirExtensionRegistrar;
 import org.jetbrains.kotlin.fir.extensions.FirExtensionRegistrarAdapter;
@@ -236,7 +238,10 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                                 // In `value()` the written selector names the receiver binding. FIR also
                                 // uses that token for its synthetic invoke reference.
                                 if (!(call instanceof FirImplicitInvokeCall)) {
-                                    if (QUALIFIED_NAVIGATION) reportExpressionQualifierLookup(context, call);
+                                    if (QUALIFIED_NAVIGATION) {
+                                        reportExpressionQualifierLookup(context, call);
+                                        reportNamedArgumentLookup(context, call);
+                                    }
                                     reportLookup(context, call.getCalleeReference(), call.getSource(), BinarySourceLookup.Access.CALL);
                                 }
                                 return;
@@ -377,11 +382,47 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
         if (symbol == null || symbol.getClassId().isLocal() || !symbol.getOrigin().getFromSource()
                 || symbol.getSource() == null) return;
         var file = FirProviderKt.getFirProvider(context.getSession()).getFirClassifierContainerFileIfAny(symbol.getClassId());
+        reportSourceLocation(file, symbol.getSource(), visibleName);
+    }
+
+    private static void reportSourceLocation(FirFile file, KtSourceElement declaration, Name visibleName) {
         if (file == null || file.getSourceFile() == null || file.getSourceFileLinesMapping() == null) return;
         var filename = file.getSourceFile().getName();
         if (!BUFFER.matcher(filename).matches()) return;
-        var line = file.getSourceFileLinesMapping().getLineByOffset(declarationNameOffset(symbol.getSource())) + 1;
+        var line = file.getSourceFileLinesMapping().getLineByOffset(declarationNameOffset(declaration)) + 1;
         System.out.println("GODOT_K2_MEMBER 0 " + memberWireName(visibleName) + " " + filename + " " + line);
+    }
+
+    private static void reportNamedArgumentLookup(CheckerContext context, FirFunctionCall call) {
+        if (!isLookupBuffer(context) || !(call.getCalleeReference() instanceof FirResolvedNamedReference reference)
+                || reference instanceof FirResolvedErrorReference || call.getConeTypeOrNull() == null
+                || call.getConeTypeOrNull() instanceof ConeErrorType || !call.getNonFatalDiagnostics().isEmpty()
+                || !(call.getArgumentList() instanceof FirResolvedArgumentList resolved)
+                || resolved instanceof FirResolvedArgumentListForErrorCall) return;
+        for (var original : resolved.getOriginalArgumentList().getArguments()) {
+            if (!(original instanceof FirNamedArgumentExpression named) || !matchesArgumentLabel(context, named.getSource())) continue;
+            // K2 strips the named wrapper from its mapping, but retains the very same value expression.
+            // A missing map entry is not proof, even when the target declares a similarly named parameter.
+            var mapped = resolved.getMapping().get(named.getExpression());
+            if (mapped == null || !mapped.getName().equals(named.getName())) return;
+            var parameter = mapped.getSymbol();
+            if (!parameter.getOrigin().getFromSource() || !hasExplicitParameterSource(parameter)
+                    || !(parameter.getContainingDeclarationSymbol() instanceof FirCallableSymbol<?> owner)
+                    || !owner.getOrigin().getFromSource()) return;
+            reportSourceLocation(declarationFile(context, owner), parameter.getSource(), named.getName());
+            return;
+        }
+    }
+
+    private static boolean matchesArgumentLabel(CheckerContext context, KtSourceElement source) {
+        if (source == null || source.getKind() != KtRealSourceElementKind.INSTANCE
+                || source.getElementType() != KtNodeTypes.VALUE_ARGUMENT) return false;
+        var tree = source.getTreeStructure();
+        var node = source.getLighterASTNode();
+        int offset = source.getStartOffset() - tree.getStartOffset(node);
+        return withSyntaxChildren(tree, node, children -> children.stream().anyMatch(child ->
+                child.getTokenType() == KtNodeTypes.VALUE_ARGUMENT_NAME
+                        && matchesLookup(context, offset + tree.getStartOffset(child), offset + tree.getEndOffset(child))));
     }
 
     private static void reportExpressionQualifierLookup(CheckerContext context, FirQualifiedAccessExpression access) {
