@@ -88,6 +88,9 @@ KOTLIN_VERSION = re.compile(r'kotlin\("multiplatform"\) version "([^"]+)"')
 
 BINARY_CANDIDATE = re.compile(r"^GODOT_K2_BINARY_CANDIDATE ([0-9a-f]{64})$", re.MULTILINE)
 ATTACHMENT_ID = re.compile(r"[a-z][a-z0-9_-]{0,31}")
+ATTACHMENT_BINARY_BYTES = 64 * 1024 * 1024
+ATTACHMENT_ARCHIVE_BYTES = 16 * 1024 * 1024
+ATTACHMENT_ARCHIVE_FILE_BYTES = 8 * 1024 * 1024
 SHA256 = re.compile(r"[0-9a-f]{64}")
 BINARY = re.compile(r"^GODOT_K2_BINARY ([a-z][a-z0-9_-]{0,31}) ([A-Za-z0-9_-]+) ([^\s]+) ([0-9]+) ([0-9]+) ([0-9]+)(?: ([0-9]+|write|(?:setter|compound):[0-9]+))?(?: types:([A-Za-z0-9_.?,;<>*+-]{1,4096}))?$", re.MULTILINE)
 BINARY_ENCODED_NAME = re.compile(r"[A-Za-z0-9_-]{1,512}")
@@ -118,21 +121,36 @@ class Attachment:
     discovered: bool
 
 
-def pinned_file(filename, limit, digest=None):
+@dataclass
+class AttachmentReadBudget:
+    remaining: int
+    limited: bool = False
+
+
+def pinned_file(filename, limit, digest=None, *, budget=None):
     if not isinstance(filename, str) or not Path(filename).is_absolute():
         return None
     if any(ord(char) < 32 or ord(char) == 127 for char in filename):
         return None
     try:
         fd = os.open(filename, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
-        with os.fdopen(fd, "rb") as stream:
+        with os.fdopen(fd, "rb", buffering=0) as stream:
             metadata = os.fstat(stream.fileno())
             if not stat.S_ISREG(metadata.st_mode) or metadata.st_size > limit:
                 return None
-            content = stream.read(limit + 1)
+            size = metadata.st_size
+            if budget is not None and size > budget.remaining:
+                budget.limited = True
+                return None
+            content = stream.read(size)
+            if budget is not None:
+                # Charge data that was read even when the file changed or its digest does not match.
+                budget.remaining -= len(content)
+            if len(content) != size or not mirror_snapshot_matches(metadata, os.fstat(stream.fileno())):
+                return None
     except OSError:
         return None
-    if len(content) > limit or (digest is not None and hashlib.sha256(content).hexdigest() != digest):
+    if digest is not None and hashlib.sha256(content).hexdigest() != digest:
         return None
     return content
 
@@ -178,8 +196,8 @@ def load_attachments(configured, scratch, build, discovered, coverage):
         coverage.append(False)
 
     attachments = {}
-    binary_budget = 64 * 1024 * 1024
-    archive_budget = 16 * 1024 * 1024
+    binary_budget = AttachmentReadBudget(ATTACHMENT_BINARY_BYTES)
+    archive_budget = AttachmentReadBudget(ATTACHMENT_ARCHIVE_BYTES)
     binaries = {}
     entries = [(item, False) for item in explicit.get("libraries", [])] + [(item, True) for item in published]
     for item, from_gradle in entries:
@@ -227,10 +245,10 @@ def load_attachments(configured, scratch, build, discovered, coverage):
         if len(attachments) >= 8 or identifier in attachments:
             continue
         if sources is not None:
-            archive = pinned_file(sources, min(archive_budget, 8 * 1024 * 1024), source_hash)
+            archive = pinned_file(sources, ATTACHMENT_ARCHIVE_FILE_BYTES, source_hash, budget=archive_budget)
             if archive is None:
                 continue
-        binary = pinned_file(klib, binary_budget, binary_hash)
+        binary = pinned_file(klib, ATTACHMENT_BINARY_BYTES, binary_hash, budget=binary_budget)
         if binary is None:
             continue
         # The exact checked bytes, never the original mutable path, go to the compiler.
@@ -239,15 +257,14 @@ def load_attachments(configured, scratch, build, discovered, coverage):
             target = scratch / f"attached-{identifier}.klib"
             target.write_bytes(binary)
         attachments[identifier] = Attachment(target, archive, ir_prefix, archive_prefix, from_gradle)
-        binary_budget -= len(binary)
-        archive_budget -= len(archive) if archive is not None else 0
         binaries[binary_hash] = (identifier, pairing)
-    if any(not isinstance(item, dict) or not isinstance(item.get("klib_sha256"), str)
-           or item["klib_sha256"] not in binaries for item in published):
+    limited = binary_budget.limited or archive_budget.limited
+    if limited or any(not isinstance(item, dict) or not isinstance(item.get("klib_sha256"), str)
+                      or item["klib_sha256"] not in binaries for item in published):
         coverage.append(False)
     # The modeled declarations and the actual pins selected from them both affect FIR.
     # Include rejected-to-accepted transitions even if neither manifest was rewritten.
-    receipt = model_digest({"explicit": explicit, "discovered": discovered, "selected": binaries})
+    receipt = model_digest({"explicit": explicit, "discovered": discovered, "selected": binaries, "limited": limited})
     return attachments, receipt
 
 
