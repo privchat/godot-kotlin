@@ -12817,6 +12817,9 @@ def main():
                        "--case", "iterable-map-expression", "--log", str(LOGS / "debugger-iterable-map-expression-engine.log")],
                       "debugger-iterable-map-expression", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
+                       "--case", "iterable-map-indexed", "--log", str(LOGS / "debugger-iterable-map-indexed-engine.log")],
+                      "debugger-iterable-map-indexed", timeout=150).strip())
+        print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "custom-infix", "--log", str(LOGS / "debugger-custom-infix-engine.log")],
                       "debugger-custom-infix", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),

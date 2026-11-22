@@ -3952,6 +3952,28 @@ class BreakStore : GodotScript() {
         return result
     }
 
+    private inline fun Long.mapIndexed(transform: (Int, String) -> String): List<String> =
+        listOf(transform(42, "custom"))
+
+    fun kotlin_iterable_map_indexed(populate: Boolean): String {
+        continuationTrace = ""
+        var count = 1L
+        val items: Iterable<Pair<String, Long>> = if (populate) listOf("a" to 3L, "b" to 4L) else emptyList()
+        val foreign = 9L.mapIndexed { position, key ->
+            (key + "~") + position
+        }
+        val lazy = items.asSequence().mapIndexed { position, (key, _) ->
+            (key + "!") + error("Lazy indexed map invoked at $position")
+        }
+        val mapped = items.mapIndexed { position, (key, number) ->
+            count += number
+            (key + "=") + continuationMapValue(key, position + number + count)
+        }
+        val result = "$foreign:$mapped:$count:$continuationTrace"
+        check(lazy.iterator().hasNext() == populate)
+        return result
+    }
+
     fun kotlin_map_translation(translationId: Long): String {
         val translation = godot.scripting.GodotObject.wrap(translationId).asTranslation()
         val rows = translation.messages.map { (key, value) ->

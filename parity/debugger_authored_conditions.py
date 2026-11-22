@@ -672,6 +672,26 @@ def iterable_map_expression(source):
     return fixture, expected
 
 
+def iterable_map_indexed(source):
+    function = "kotlin_iterable_map_indexed"
+    body = method_lines(source, function)
+    inner = next(i for i, line in body if "continuationMapValue(key, position + number + count)" in line)
+    foreign = next(i for i, line in body if '(key + "~")' in line)
+    lazy = next(i for i, line in body if "Lazy indexed map invoked" in line)
+    outer = next(i for i, line in body if 'val result = "$foreign:' in line)
+    fixture = {
+        "anchors": [inner, foreign, lazy, outer],
+        "calls": [[function, True], [function, False]],
+        "results": ["[custom~42]:[a=7, b=13]:8:ab", "[custom~42]:[]:1:"],
+    }
+    snapshots = [(inner, "", 4, 0, "a", 3), (inner, "a", 8, 1, "b", 4),
+                 (outer, "ab", 8, None, None, None), (outer, "", 1, None, None, None)]
+    expected = [([STORE, line, function], {
+        "continuationTrace": trace, "count": count, "position": position, "key": key, "number": number,
+    }) for line, trace, count, position, key, number in snapshots]
+    return fixture, expected
+
+
 def iterable_map_translation(source):
     function = "kotlin_map_translation"
     body = method_lines(source, function)
@@ -703,6 +723,7 @@ CASES = {
     "iterable-inline-locals": iterable_inline_locals,
     "fold-inline-locals": fold_inline_locals,
     "iterable-map-expression": iterable_map_expression,
+    "iterable-map-indexed": iterable_map_indexed,
     "iterable-map-translation": iterable_map_translation,
     "custom-infix": custom_infix,
     "assignment-setters": assignment_setters,

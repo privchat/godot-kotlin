@@ -29,6 +29,7 @@ import org.jetbrains.kotlin.ir.declarations.IrLocalDelegatedProperty;
 import org.jetbrains.kotlin.ir.declarations.IrModuleFragment;
 import org.jetbrains.kotlin.ir.declarations.IrParameterKind;
 import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction;
+import org.jetbrains.kotlin.ir.declarations.IrValueDeclaration;
 import org.jetbrains.kotlin.ir.declarations.IrValueParameter;
 import org.jetbrains.kotlin.ir.declarations.IrVariable;
 import org.jetbrains.kotlin.ir.expressions.IrBlock;
@@ -395,7 +396,15 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         }
 
         private void transformScopedStatements(List<IrStatement> statements, boolean captureInitializedVals, IrFunction mapBody) {
-            Map<Name, IrVariable> components = mapBody == null ? Map.of() : new LinkedHashMap<>();
+            Map<Name, IrValueDeclaration> components = mapBody == null ? Map.of() : new LinkedHashMap<>();
+            // The proven indexed overload passes an Int as the first callback argument.
+            if (mapBody != null && mapBody.getParameters().size() == 2) {
+                var position = mapBody.getParameters().get(0);
+                if (!position.getName().isSpecial() && position.getKind() == IrParameterKind.Regular &&
+                    position.getType().equals(context.getIrBuiltIns().getIntType())) {
+                    components.put(position.getName(), position);
+                }
+            }
             var initialized = new LinkedHashMap<>(liveScalars);
             liveScalars = initialized;
             var uninitialized = new ArrayList<IrVariable>();
@@ -440,7 +449,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         }
 
         /** A separate source line for the eager callback's direct, implicit result. */
-        private void instrumentEagerMapResult(IrReturn result, IrFunction lambda, Map<Name, IrVariable> components) {
+        private void instrumentEagerMapResult(IrReturn result, IrFunction lambda, Map<Name, IrValueDeclaration> components) {
             var start = site(lambda.getStartOffset());
             var original = result.getValue();
             // K2 groups a multiline implicit result with the preceding source statements.
@@ -748,7 +757,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 // The pinned Iterable fold evaluates its initial value once and synchronously
                 // replaces the accumulator with the callback result for each element.
                 case "kotlin.collections.fold" -> knownIterableFold(callee, parameters);
-                case "kotlin.collections.map" -> knownEagerCollectionsMap(callee);
+                case "kotlin.collections.map", "kotlin.collections.mapIndexed" -> knownEagerCollectionsMap(callee);
                 // The pinned repeat loops over 0 until count and invokes action synchronously.
                 // A scope snapshot is entered per invocation and also restored on nonlocal exit.
                 case "kotlin.repeat" -> pair && parameters.get(0).getKind() == IrParameterKind.Regular &&
@@ -760,19 +769,24 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
 
         private static boolean knownEagerCollectionsMap(IrSimpleFunction callee) {
             var parameters = callee.getParameters();
-            if (!new FqName("kotlin.collections.map").equals(IrUtilsKt.getFqNameWhenAvailable(callee)) ||
+            var name = IrUtilsKt.getFqNameWhenAvailable(callee);
+            boolean indexed = new FqName("kotlin.collections.mapIndexed").equals(name);
+            if ((!indexed && !new FqName("kotlin.collections.map").equals(name)) ||
                 IrUtilsKt.getFileOrNull(callee) != null || parameters.size() != 2 ||
                 parameters.get(0).getKind() != IrParameterKind.ExtensionReceiver || !eligibleInlineBlock(parameters.get(1)))
                 return false;
             if (!(parameters.get(0).getType() instanceof IrSimpleType receiver) ||
                 !(parameters.get(1).getType() instanceof IrSimpleType block) ||
                 !(callee.getReturnType() instanceof IrSimpleType result) ||
-                !new FqName("kotlin.Function1").equals(IrTypesKt.getClassFqName(block)) ||
+                !new FqName(indexed ? "kotlin.Function2" : "kotlin.Function1").equals(IrTypesKt.getClassFqName(block)) ||
                 !new FqName("kotlin.collections.List").equals(IrTypesKt.getClassFqName(result)) ||
-                block.getArguments().size() != 2 || result.getArguments().size() != 1)
+                block.getArguments().size() != (indexed ? 3 : 2) || result.getArguments().size() != 1)
                 return false;
-            if (!(block.getArguments().get(0) instanceof IrTypeProjection input) ||
-                !(block.getArguments().get(1) instanceof IrTypeProjection output) ||
+            if (indexed && (!(block.getArguments().get(0) instanceof IrTypeProjection position) ||
+                !new FqName("kotlin.Int").equals(IrTypesKt.getClassFqName(position.getType())))) return false;
+            int elementIndex = indexed ? 1 : 0;
+            if (!(block.getArguments().get(elementIndex) instanceof IrTypeProjection input) ||
+                !(block.getArguments().get(elementIndex + 1) instanceof IrTypeProjection output) ||
                 !(result.getArguments().get(0) instanceof IrTypeProjection mapped) ||
                 !output.getType().equals(mapped.getType())) return false;
 
@@ -784,7 +798,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     receiver.getArguments().get(0) instanceof IrTypeProjection element &&
                     element.getType().equals(input.getType());
             }
-            if (!new FqName("kotlin.collections.Map").equals(receiverClass) || receiver.getArguments().size() != 2 ||
+            if (indexed || !new FqName("kotlin.collections.Map").equals(receiverClass) || receiver.getArguments().size() != 2 ||
                 !(input.getType() instanceof IrSimpleType entryType) || entryType.getArguments().size() != 2 ||
                 !new FqName("kotlin.collections.Map.Entry").equals(IrTypesKt.getClassFqName(entryType))) return false;
             var generics = callee.getTypeParameters();
@@ -2479,7 +2493,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             return continuationCall(site, Map.of());
         }
 
-        private IrExpression continuationCall(Site site, Map<Name, IrVariable> components) {
+        private IrExpression continuationCall(Site site, Map<Name, IrValueDeclaration> components) {
             if ((liveScalars.isEmpty() && components.isEmpty()) || frameFunction == null) return lineCall(site);
             var declaration = site(frameFunction.getStartOffset());
             if (declaration == null) return lineCall(site);
@@ -2493,10 +2507,11 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             call.getArguments().set(3, BuildersKt.IrConstImpl(offset, offset, types.getIntType(), IrConstKind.Int.INSTANCE,
                 declaration.line() + 1));
             var fields = new ArrayList<IrVarargElement>();
-            var reads = liveScalars;
+            Map<Name, ? extends IrValueDeclaration> reads = liveScalars;
             if (!components.isEmpty()) {
-                reads = new LinkedHashMap<>(liveScalars);
-                reads.putAll(components);
+                var combined = new LinkedHashMap<Name, IrValueDeclaration>(liveScalars);
+                combined.putAll(components);
+                reads = combined;
             }
             for (var variable : reads.values()) {
                 fields.add(IrConstImpl.Companion.string(offset, offset, types.getStringType(),
@@ -2509,7 +2524,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 var introduced = components.containsKey(variable.getName())
                     ? IrConstImpl.Companion.string(offset, offset, types.getStringType(), "map-component")
                     : BuildersKt.IrConstImpl(offset, offset, types.getBooleanType(), IrConstKind.Boolean.INSTANCE,
-                        variable.getInitializer() == null);
+                        variable instanceof IrVariable local && local.getInitializer() == null);
                 fields.add(BuildersKt.IrTypeOperatorCallImpl(offset, offset, types.getAnyNType(),
                     IrTypeOperator.IMPLICIT_CAST, types.getAnyNType(), introduced));
             }
