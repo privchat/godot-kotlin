@@ -6,6 +6,7 @@ import godot.api.GLTFState
 import godot.api.Node3D
 import godot.api.asNode3D
 import godot.api.getChildCount
+import godot.api.setMeta
 import godot.scripting.Godot
 import godot.scripting.Node
 import godot.api.GodotError
