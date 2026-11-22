@@ -3894,6 +3894,36 @@ class BreakStore : GodotScript() {
         return "$result:$count:$scopeLabel:$continuationTrace"
     }
 
+    private fun continuationFoldValue(value: Long): Long = value
+
+    private inline fun Long.fold(initial: Long, operation: (Long, Long) -> Long): Long =
+        if (this > 0L) operation(initial, this) else initial
+
+    fun kotlin_fold_inline_scope(populate: Boolean): String {
+        continuationTrace = ""
+        var count = 1L
+        val scopeLabel = "outer"
+        val items: Iterable<Long> = if (populate) listOf(3L, 4L) else emptyList()
+        0L.fold(100L) { accum, item -> continuationTrace += "unreachable"; accum + item }
+        val folded = items.fold(
+            run { continuationTrace += "I"; 10L },
+        ) { accumulator, item ->
+            val scopeLabel = "fold"
+            var delta = 2L
+            val next = listOf(
+                run { continuationTrace += "$item"; count += item; delta += 5L; 0L },
+                continuationFoldValue(accumulator + item + count + delta + scopeLabel.length),
+            ).sum()
+            val returned = next
+            returned
+        }
+        val result = listOf(
+            folded,
+            continuationFoldValue(count + scopeLabel.length),
+        ).sum()
+        return "$result:$folded:$count:$scopeLabel:$continuationTrace"
+    }
+
 }
 
 private class ContinuationMembership(private val limit: Int, private val effect: () -> Unit) {
@@ -4116,35 +4146,5 @@ private class ContinuationLiveSlot(private val effect: (String) -> Unit) {
         effect("a")
         content += value
     }
-    private fun continuationFoldValue(value: Long): Long = value
-
-    private inline fun Long.fold(initial: Long, operation: (Long, Long) -> Long): Long =
-        if (this > 0L) operation(initial, this) else initial
-
-    fun kotlin_fold_inline_scope(populate: Boolean): String {
-        continuationTrace = ""
-        var count = 1L
-        val scopeLabel = "outer"
-        val items: Iterable<Long> = if (populate) listOf(3L, 4L) else emptyList()
-        0L.fold(100L) { accum, item -> continuationTrace += "unreachable"; accum + item }
-        val folded = items.fold(
-            run { continuationTrace += "I"; 10L },
-        ) { accumulator, item ->
-            val scopeLabel = "fold"
-            var delta = 2L
-            val next = listOf(
-                run { continuationTrace += "$item"; count += item; delta += 5L; 0L },
-                continuationFoldValue(accumulator + item + count + delta + scopeLabel.length),
-            ).sum()
-            val returned = next
-            returned
-        }
-        val result = listOf(
-            folded,
-            continuationFoldValue(count + scopeLabel.length),
-        ).sum()
-        return "$result:$folded:$count:$scopeLabel:$continuationTrace"
-    }
-
 
 }
