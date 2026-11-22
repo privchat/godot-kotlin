@@ -1,0 +1,52 @@
+diff --git a/editor/inspector/editor_resource_preview.cpp b/editor/inspector/editor_resource_preview.cpp
+index 727ffaedf149c89a55ef5b3dc88943271a54b8c5..7e993d790b3f49030afd8d8e5a31695910e63fa5 100644
+--- a/editor/inspector/editor_resource_preview.cpp
++++ b/editor/inspector/editor_resource_preview.cpp
+@@ -600,7 +600,7 @@ void EditorResourcePreview::remove_preview_generator(const Ref<EditorResourcePre
+ 
+ class MainThreadPreviewGenerator : public EditorResourcePreviewGenerator {
+ public:
+-	enum Kind { HANDLES, RESOURCE, PATH };
++	enum Kind { HANDLES, CAN_GENERATE_SMALL, GENERATE_SMALL_AUTOMATICALLY, RESOURCE, PATH };
+ 
+ 	struct Request {
+ 		Kind kind;
+@@ -610,7 +610,7 @@ public:
+ 	};
+ 
+ 	struct Result {
+-		bool handles = false;
++		bool value = false;
+ 		Ref<ImageTexture> image;
+ 	};
+ 
+@@ -666,6 +666,12 @@ private:
+ 		if (p_request.kind == HANDLES) {
+ 			return { generator->handles(p_request.text), {} };
+ 		}
++		if (p_request.kind == CAN_GENERATE_SMALL) {
++			return { generator->can_generate_small_preview(), {} };
++		}
++		if (p_request.kind == GENERATE_SMALL_AUTOMATICALLY) {
++			return { generator->generate_small_preview_automatically(), {} };
++		}
+ 
+ 		Dictionary metadata;
+ 		Ref<Texture2D> texture;
+@@ -724,7 +730,15 @@ public:
+ 	}
+ 
+ 	bool handles(const String &p_type) const override {
+-		return _run({ HANDLES, p_type, {}, {} }).handles;
++		return _run({ HANDLES, p_type, {}, {} }).value;
++	}
++
++	bool can_generate_small_preview() const override {
++		return _run({ CAN_GENERATE_SMALL, {}, {}, {} }).value;
++	}
++
++	bool generate_small_preview_automatically() const override {
++		return _run({ GENERATE_SMALL_AUTOMATICALLY, {}, {}, {} }).value;
+ 	}
+ 
+ 	Ref<Texture2D> generate(const Ref<Resource> &p_from, const Size2 &p_size, Dictionary &) const override {

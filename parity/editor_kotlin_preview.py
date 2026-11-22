@@ -18,12 +18,13 @@ FAILURE = re.compile(r"ERROR:|Leaked instance|leaked at exit|ObjectDB instances 
 
 # The locked beta3 engine retains these preview sources and editor-node contexts
 # from beta2. Both revisions use the same patch bytes rather than duplicate diffs.
-PATCH_DIR = ROOT / "patches/godot-4.8-beta2"
+BETA2_PATCH_DIR = ROOT / "patches/godot-4.8-beta2"
 PREVIEW_PATCHES = (
-    "editor-resource-preview-thread-safety.patch",
-    "editor-resource-preview-kotlin-main-thread.patch",
-    "editor-resource-preview-headless-probe.patch",
-    "editor-resource-preview-kotlin-probe.patch",
+    BETA2_PATCH_DIR / "editor-resource-preview-thread-safety.patch",
+    BETA2_PATCH_DIR / "editor-resource-preview-kotlin-main-thread.patch",
+    BETA2_PATCH_DIR / "editor-resource-preview-headless-probe.patch",
+    BETA2_PATCH_DIR / "editor-resource-preview-kotlin-probe.patch",
+    ROOT / "patches/godot-4.8-beta3/editor-resource-preview-small-callbacks.patch",
 )
 PREVIEW_SOURCES = (
     "editor/inspector/editor_resource_preview.cpp",
@@ -42,9 +43,11 @@ name="Kotlin preview probe"
 script="probe.gd"
 """
 TEXTURE_MARKER = "KOTLIN_PREVIEW_TEXTURE size=8x4 callbacks=1 cached=true main=true"
+SMALL_MARKER = "KOTLIN_PREVIEW_SMALL default=true direct=true automatic=true refused=true fallback=true"
 RESULT_MARKER = "KOTLIN_PREVIEW_RESULT failed=false display=headless"
 WORKER_MARKERS = (
     TEXTURE_MARKER,
+    SMALL_MARKER,
     "KOTLIN_PREVIEW_UNREGISTER pending=cancelled later=none",
     "KOTLIN_PREVIEW_RELOAD pending=cancelled re_registered=true new_calls=1",
     "KOTLIN_PREVIEW_STOP pending=cancelled",
@@ -52,7 +55,7 @@ WORKER_MARKERS = (
 )
 MARKERS = {
     "worker": WORKER_MARKERS,
-    "idle": (TEXTURE_MARKER, "KOTLIN_PREVIEW_IDLE worker_dispatches=0 queued_after_unregister=none", RESULT_MARKER),
+    "idle": (TEXTURE_MARKER, SMALL_MARKER, "KOTLIN_PREVIEW_IDLE worker_dispatches=0 queued_after_unregister=none", RESULT_MARKER),
     "official": ("KOTLIN_PREVIEW_OFFICIAL registered=false display=headless",),
 }
 
@@ -75,13 +78,13 @@ def check_source(source_engine):
             source = scratch / name
             source.parent.mkdir(parents=True, exist_ok=True)
             source.write_bytes(subprocess.check_output(["git", "-C", source_engine, "show", f"{revision}:{name}"]))
-        for name in PREVIEW_PATCHES:
-            args = ["git", "apply", "--whitespace=error-all", PATCH_DIR / name]
+        for patch in PREVIEW_PATCHES:
+            args = ["git", "apply", "--whitespace=error-all", patch]
             if subprocess.run([*args, "--check"], cwd=scratch).returncode != 0:
                 return False
             if subprocess.run(args, cwd=scratch).returncode != 0:
                 return False
-            print(f"KOTLIN_PREVIEW_SOURCE_PATCH name={name} applied=true")
+            print(f"KOTLIN_PREVIEW_SOURCE_PATCH name={patch.name} applied=true")
     print(f"KOTLIN_PREVIEW_SOURCE_RESULT engine={revision} patches={len(PREVIEW_PATCHES)}")
     return True
 

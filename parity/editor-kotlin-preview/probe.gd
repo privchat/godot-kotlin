@@ -44,7 +44,7 @@ func _run() -> void:
 	var first := Resource.new()
 	var first_result: Array = await _preview(first)
 	_expect(_is_texture(first_result), "the first native texture did not reach the main-thread receiver")
-	var first_texture: Texture2D = first_result[1] if first_result.size() == 2 else null
+	var first_texture: Texture2D = first_result[1] if first_result.size() == 3 else null
 	var texture_id := first_texture.get_instance_id() if first_texture else 0
 	first_texture = null
 	first_result.clear()
@@ -52,14 +52,18 @@ func _run() -> void:
 	var cached: Array = await _preview(first)
 	_expect(_is_texture(cached) and cached[1].get_instance_id() == texture_id
 		and _generator.call("preview_calls") == 1, "the hot cache did not retain the native texture")
+	var default_small: bool = _is_texture(cached) and cached[2] == null and _has_small_counts([1, 1, 0])
 	cached.clear()
 	print("KOTLIN_PREVIEW_TEXTURE size=8x4 callbacks=1 cached=true main=true")
 
-	if OS.get_environment("GODOT_PREVIEW_WORKER_PROBE") == "2":
+	var idle := OS.get_environment("GODOT_PREVIEW_WORKER_PROBE") == "2"
+	if not idle:
+		_expect(_worker_dispatches == 1, "the worker did not hand the first Kotlin callback to main")
+	await _verify_small_previews(default_small)
+	if idle:
 		await _idle_finish()
 		return
 
-	_expect(_worker_dispatches == 1, "the worker did not hand the first Kotlin callback to main")
 	var pending_remove := Resource.new()
 	_arm("remove", pending_remove)
 	_expect(_is_empty(await _preview(pending_remove)), "removed pending callback returned a texture")
@@ -82,6 +86,33 @@ func _run() -> void:
 		"deadline": Time.get_ticks_msec() + 8000,
 	})
 	_service.queue_edited_resource_preview(pending_reload, self, &"_receive", null)
+
+func _verify_small_previews(default_small: bool) -> void:
+	var direct := await _check_small_preview("direct", [1, 0, 2], Vector2(3, 2))
+	var automatic := await _check_small_preview("automatic", [1, 1, 1], Vector2(-1, -1))
+	var refused := await _check_small_preview("refused", [1, 1, 2], Vector2.ZERO)
+	var fallback := await _check_small_preview("fallback", [1, 1, 2], Vector2(-1, -1))
+	_generator.call("configure_small_preview", "")
+	_expect(default_small and direct and automatic and refused and fallback, "secondary preview dispatch or delivery differed")
+	print("KOTLIN_PREVIEW_SMALL default=", default_small, " direct=", direct, " automatic=", automatic,
+		" refused=", refused, " fallback=", fallback)
+
+func _check_small_preview(mode: String, counts: Array, size: Vector2) -> bool:
+	_generator.call("configure_small_preview", mode)
+	var resource := Resource.new()
+	var result: Array = await _preview(resource)
+	if not _is_texture(result) or not _has_small_counts(counts):
+		return false
+	var small: Texture2D = result[2]
+	if size == Vector2.ZERO:
+		return small == null
+	if not small is ImageTexture or small == result[1]:
+		return false
+	var observed := small.get_size()
+	return observed == size if size.x > 0 else observed.x > 0 and observed.x == observed.y
+
+func _has_small_counts(expected: Array) -> bool:
+	return _generator.call("small_preview_counts") == expected
 
 func _idle_finish() -> void:
 	var pending := Resource.new()
@@ -193,17 +224,17 @@ func _wait_for_preview(resource: Resource) -> Array:
 	_deliveries.erase(key)
 	return answer
 
-func _receive(key: String, texture: Texture2D, _small: Texture2D, _data: Variant) -> void:
+func _receive(key: String, texture: Texture2D, small: Texture2D, _data: Variant) -> void:
 	var deliveries: Dictionary = _deliveries
 	if Engine.has_meta(RELOAD_STATE):
 		deliveries = Engine.get_meta(RELOAD_STATE).deliveries
-	deliveries[key] = [Thread.is_main_thread(), texture]
+	deliveries[key] = [Thread.is_main_thread(), texture, small]
 
 func _is_texture(answer: Array) -> bool:
-	return answer.size() == 2 and answer[0] and answer[1] is ImageTexture and answer[1].get_size() == Vector2(8, 4)
+	return answer.size() == 3 and answer[0] and answer[1] is ImageTexture and answer[1].get_size() == Vector2(8, 4)
 
 func _is_empty(answer: Array) -> bool:
-	return answer.size() == 2 and answer[0] and answer[1] == null
+	return answer.size() == 3 and answer[0] and answer[1] == null and answer[2] == null
 
 func _expect(condition: bool, message: String) -> bool:
 	if not condition:
