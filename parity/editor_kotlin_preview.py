@@ -113,7 +113,6 @@ def run(source_engine, source_project, mode):
         (project / "project.godot").write_text(PROJECT.format(name=scratch.name))
         (addon / "plugin.cfg").write_text(PLUGIN)
         shutil.copy2(FIXTURE, addon / "probe.gd")
-        (project / "kotlin-preview-metadata.tres").write_text('[gd_resource type="Resource" format=3]\n\n[resource]\n')
         for relative in (EXTENSION, SCRIPT, METADATA_SCRIPT):
             target = project / relative
             target.parent.mkdir(parents=True, exist_ok=True)

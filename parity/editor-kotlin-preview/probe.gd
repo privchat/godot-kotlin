@@ -140,12 +140,18 @@ func _verify_metadata_previews() -> void:
 	var cached_ok: bool = _is_texture(await _preview(resource)) and _preview_metadata(key) == expected \
 		and generator.call("preview_calls") == 1 and generator.call("late_metadata_write_refused")
 
-	_service.queue_resource_preview(METADATA_RESOURCE, self, &"_receive", null)
-	var path_delivery: Array = await _wait_for_key(METADATA_RESOURCE)
-	var path_expected := {"kotlin_probe": "path", "caption": METADATA_CAPTION}
-	var path_ok: bool = _is_texture(path_delivery) and _preview_metadata(METADATA_RESOURCE) == path_expected \
-		and _preview_disk_metadata(METADATA_RESOURCE) == path_expected \
-		and generator.call("preview_calls") == 2 and generator.call("late_metadata_write_refused")
+	# Publish after registration to avoid the editor pre-caching a missing preview.
+	var file := FileAccess.open(METADATA_RESOURCE, FileAccess.WRITE)
+	var path_ok := false
+	if _expect(file != null, "metadata fixture could not create its path resource"):
+		file.store_string('[gd_resource type="Resource" format=3]\n\n[resource]\n')
+		file.close()
+		_service.queue_resource_preview(METADATA_RESOURCE, self, &"_receive", null)
+		var path_delivery: Array = await _wait_for_key(METADATA_RESOURCE)
+		var path_expected := {"kotlin_probe": "path", "caption": METADATA_CAPTION}
+		path_ok = _is_texture(path_delivery) and _preview_metadata(METADATA_RESOURCE) == path_expected \
+			and _preview_disk_metadata(METADATA_RESOURCE) == path_expected \
+			and generator.call("preview_calls") == 2 and generator.call("late_metadata_write_refused")
 
 	var invalid := await _metadata_refusal(generator, "invalid", true)
 	var declined := await _metadata_refusal(generator, "decline", false)
