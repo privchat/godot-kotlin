@@ -1,0 +1,71 @@
+{
+  "commit": "000964239868d58931647d0d053d04ab3a67da13",
+  "engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+  "steps": [
+    {
+      "command": "dev.py setup --from {tools}",
+      "exit": 0,
+      "seconds": 1,
+      "log": "logs/development/ci-dev-setup.log"
+    },
+    {
+      "command": "dev.py build",
+      "exit": 0,
+      "seconds": 102,
+      "log": "logs/development/ci-dev-build.log"
+    },
+    {
+      "command": "dev.py verify-native-only",
+      "exit": 0,
+      "seconds": 77,
+      "log": "logs/development/ci-dev-verify-native-only.log"
+    },
+    {
+      "command": "dev.py check --headless",
+      "exit": 0,
+      "seconds": 4357,
+      "log": "logs/development/ci-dev-check.log"
+    },
+    {
+      "command": "dev.py export-macos",
+      "exit": 0,
+      "seconds": 51,
+      "log": "logs/development/ci-dev-export-macos.log"
+    },
+    {
+      "command": "dev.py export-macos-release",
+      "exit": 0,
+      "seconds": 47,
+      "log": "logs/development/ci-dev-export-macos-release.log"
+    },
+    {
+      "command": "demo.py check --headless",
+      "exit": 0,
+      "seconds": 85,
+      "log": "logs/development/ci-demo-check.log"
+    },
+    {
+      "command": "parity/csharp_reference.py --mono-archive /Users/brian/projects/MMORPG/godot-kotlin/tools/godot-mono/Godot_v4.8-beta3_mono_macos.arm64.zip",
+      "exit": 0,
+      "seconds": 227,
+      "log": "logs/development/ci-csharp-reference.log"
+    },
+    {
+      "command": "parity/editor_tooling.py --analysis-api-dir /Users/brian/.codex/visualizations/2026/10/31/01a1912c-69f2-7702-8aa9-9df3531a32d0/godot-p5272/analysis-probe/locked",
+      "exit": 0,
+      "seconds": 547,
+      "log": "logs/development/ci-editor-tooling.log"
+    },
+    {
+      "command": "parity/editor_arity_bounds.py --analysis-api-dir /Users/brian/.codex/visualizations/2026/10/31/01a1912c-69f2-7702-8aa9-9df3531a32d0/godot-p5272/analysis-probe/locked",
+      "exit": 0,
+      "seconds": 23,
+      "log": "logs/development/ci-editor-arity-bounds.log"
+    }
+  ],
+  "mode": "headless",
+  "window_checks_skipped": true,
+  "passed": true,
+  "state": "finished",
+  "planned_steps": 10
+}

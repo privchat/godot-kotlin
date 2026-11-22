@@ -189,6 +189,8 @@ GLB 节点 extras 在 Kotlin 回调中暂存并仅在成功时整次提交。嵌
 
 导航和补全的回执覆盖核验时的已选源码附件，已读坏附件也消耗总预算。回执写出至编辑器消费之间仍可能发生附件变化。有限 Double 数组行按 Array 存储，可空单元保留 NIL。需要保留原始浮点位型时使用引擎二进制 .res，文本 .tres 会归一化部分值。TileMapLayer 同步回调中的 TileData 仅在引擎提供的生命周期内借用。
 
+macOS 附加库源码预览在原工作截止前再异步校验读取身份。标准库同步 repeat、Result 分支和 Iterable.forEach 调试记录每次真实调用时的局部值。Float32 行在有限范围按 Float32 舍入，溢出或非零变零整次拒绝。Int32 行精确保留有符号 32 位值和可空单元，越界和错误类型整次拒绝。Git 编辑器的 `restore_local_submodule` 在有明确写入、切换和丢弃授权时，将干净的分离检出恢复到已在本地的祖先。原提交须仍由本地分支或标签保留。
+
 ## 验收与发布
 
 1. 从干净副本运行 `python3 ci.py --headless --tools <归档目录>`。核对工具安装、Native 构建、JVM 门禁、无头回归、Debug 导出、Release 导出和示例运行。

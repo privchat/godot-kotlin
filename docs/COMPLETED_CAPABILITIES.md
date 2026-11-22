@@ -31,6 +31,8 @@
 
 ## 近期交付批次
 
+官方 beta3 已验收附加库源码交付复查、标准库内联调试、Float32 和 Int32 行容器及受限子模块恢复。可选 beta3 补丁版 CPU 预览通过工作线程、主线程 idle、缓存、注销、重载与关闭测试。官方引擎对照仍明确拒绝可选代理注册。 [统一证据](../logs/development/beta3-p0-attachment-delivery-inline-float32-preview/README.md)
+
 官方 beta3 已验收源码附件重新核对、自定义索引复合调试、Double 数组行与 TileMapLayer 回调。[统一证据](../logs/development/beta3-p0-attachment-indexed-double-tile/README.md)
 
 官方 beta3 已验收普通补全与悬停、远程调试、Byte／UByte 行字典、引擎回调和关联工作树。[统一证据](../logs/development/beta3-p0-editor-debug-containers-vcs-rollup/README.md)
