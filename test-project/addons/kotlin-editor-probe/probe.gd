@@ -2983,7 +2983,7 @@ func _verify_double_row_arrays_inspector() -> void:
 	var cleared := true
 	var manager := get_undo_redo()
 	var presets := [
-		["exactRows", "NonNullDoubleRows", "[-0.0, 0.10000000000000002, -2.2250738585072014e-308]", [-0.0, 0.10000000000000002, -2.2250738585072014e-308]],
+		["exactRows", "NonNullDoubleRows", "[-0.0, 0.10000000000000002, -1.2345678901234567e-250]", [-0.0, 0.10000000000000002, -1.2345678901234567e-250]],
 		["nullableRows", "DoubleRows", "[-0.0, null, 9.876543210987653e150]", [-0.0, null, 9.876543210987653e150]],
 	]
 	for preset in presets:

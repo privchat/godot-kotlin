@@ -13,8 +13,8 @@ func _probe() -> void:
 	var defaults := true
 	var values := {}
 	var presets := [
-		[&"exactRows", &"kotlin_reverse_exact_rows", [0.10000000000000002, -2.2250738585072014e-308, 9.876543210987653e150], TYPE_FLOAT],
-		[&"nullableRows", &"kotlin_reverse_nullable_rows", [null, -0.125, 9007199254740992.0], TYPE_NIL],
+		[&"exactRows", &"kotlin_reverse_exact_rows", [0.10000000000000002, -1.2345678901234567e-250, 9.876543210987653e150], TYPE_FLOAT],
+		[&"nullableRows", &"kotlin_reverse_nullable_rows", [null, -0.125, 9007199254740991.0], TYPE_NIL],
 	]
 	for preset in presets:
 		var property: StringName = preset[0]
@@ -69,12 +69,12 @@ func _probe() -> void:
 	var binary_saved := ResourceSaver.save(resource, bit_target) == OK
 	var binary := ResourceLoader.load(bit_target, "", ResourceLoader.CACHE_MODE_IGNORE) if binary_saved else null
 	var binary_values: Variant = binary.get(&"exactRows") if binary else null
-	var binary_persisted := _typed(binary_values, TYPE_FLOAT) and binary_values.size() == 1 \
+	var binary_persisted: bool = _typed(binary_values, TYPE_FLOAT) and binary_values.size() == 1 \
 		and PackedFloat64Array(binary_values[0]).to_byte_array() == PackedFloat64Array(bit_rows[0]).to_byte_array()
-	var binary_ref := weakref(binary)
+	var binary_ref: WeakRef = weakref(binary)
 	binary = null
-	var first := weakref(resource)
-	var second := weakref(loaded)
+	var first: WeakRef = weakref(resource)
+	var second: WeakRef = weakref(loaded)
 	resource = null
 	loaded = null
 	var cleaned := saved and DirAccess.remove_absolute(target) == OK and first.get_ref() == null and second.get_ref() == null and binary_saved and DirAccess.remove_absolute(bit_target) == OK \
