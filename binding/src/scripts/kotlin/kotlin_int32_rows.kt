@@ -4,6 +4,8 @@ import godot.api.Resource
 import godot.scripting.Export
 
 class KotlinInt32Rows : Resource() {
+    fun kotlin_state(): String = "script=Int32Rows"
+
     @Export(valueRowsInspector = true)
     var rows: List<List<Int>> = listOf(listOf(-2147483648, 2147483647), listOf())
 
