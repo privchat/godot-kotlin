@@ -445,7 +445,7 @@ internal fun updatePlaceholder(placeholder: GDExtensionScriptInstancePtr, proper
                      * arrive as a typed empty array or the Inspector would offer the untyped widget and the saved
                      * scene would lose the element rule. Bounded nested exports write through their own value codec.
                      */
-                    is BooleanRowsValue, is PackedStringRowsValue, is LongRowsValue, is NullableLongRowsValue, is NullableStringRowsValue, is NullableBooleanRowsValue,
+                    is BooleanRowsValue, is PackedStringRowsValue, is PackedVector2RowsValue, is LongRowsValue, is NullableLongRowsValue, is NullableStringRowsValue, is NullableBooleanRowsValue,
                     is DoubleRowsValue, is NullableDoubleRowsValue,
                     is IntRowsValue, is NullableIntRowsValue,
                     is IntRowMapValue,
@@ -1146,6 +1146,13 @@ internal fun buildPackedStringRows(mem: MemScope, rows: List<List<String>>): Var
     if (!boundedValueRows(rows)) return null
     return CValue.Items(rows.map { CValue.PackedTexts(it) },
         elementBuiltin = GDEXTENSION_VARIANT_TYPE_PACKED_STRING_ARRAY.toLong()).build(mem)
+}
+
+internal fun buildPackedVector2Rows(mem: MemScope, rows: List<List<Vector2>>): VariantSlot? {
+    if (!boundedValueRows(rows)) return null
+    val packedType = GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR2_ARRAY
+    val packedRows = rows.map { row -> CValue.Packed(packedType, row.map { CValue.Prop(Vector2Value(it)) }) }
+    return CValue.Items(packedRows, elementBuiltin = packedType.toLong()).build(mem)
 }
 
 internal fun buildLongRows(mem: MemScope, rows: List<List<Long>>): VariantSlot? {
@@ -1965,13 +1972,7 @@ private fun <T> readBoundedRowArray(
  */
 internal fun readPackedStringRows(self: GDExtensionConstVariantPtr?, bounded: Boolean = false): List<List<String>>? {
     if (self == null || variantTypeOf(self) != GDEXTENSION_VARIANT_TYPE_ARRAY) return null
-    val typed = memScoped {
-        val slot = callNoArgs(this, self, "get_typed_builtin") ?: return@memScoped null
-        val read = containerElement(slot)
-        slot.destroy()
-        (read as? CValue.Number)?.value
-    }
-    if (typed != GDEXTENSION_VARIANT_TYPE_PACKED_STRING_ARRAY.toLong()) {
+    if (typedArrayElementBuiltin(self) != GDEXTENSION_VARIANT_TYPE_PACKED_STRING_ARRAY.toLong()) {
         KotlinScriptType.count("container_fail")
         return null
     }
@@ -1982,6 +1983,28 @@ internal fun readPackedStringRows(self: GDExtensionConstVariantPtr?, bounded: Bo
         walkIndexedWith(row) { cell ->
             if (++count > MAX_VALUE_ROW_SIZE || variantTypeOf(cell) != GDEXTENSION_VARIANT_TYPE_STRING) null
             else variantText(cell)
+        }
+    }
+}
+
+private fun typedArrayElementBuiltin(self: GDExtensionConstVariantPtr): Long? = memScoped {
+    val slot = callNoArgs(this, self, "get_typed_builtin") ?: return@memScoped null
+    try { variantReadInt(slot.pointer) } finally { slot.destroy() }
+}
+
+internal fun readPackedVector2Rows(self: GDExtensionConstVariantPtr?): List<List<Vector2>>? {
+    if (self == null || variantTypeOf(self) != GDEXTENSION_VARIANT_TYPE_ARRAY) return null
+    val packedType = GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR2_ARRAY
+    if (typedArrayElementBuiltin(self) != packedType.toLong()) {
+        KotlinScriptType.count("container_fail")
+        return null
+    }
+    return readBoundedRowArray(self) { row ->
+        if (variantTypeOf(row) != packedType) return@readBoundedRowArray null
+        var count = 0
+        walkIndexedWith(row) { cell ->
+            if (++count > MAX_VALUE_ROW_SIZE) null
+            else readMath(cell, MathKind.VECTOR2)?.let { Vector2(it[0], it[1]) }
         }
     }
 }

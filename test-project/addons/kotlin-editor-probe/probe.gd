@@ -8,6 +8,8 @@ func _enter_tree() -> void:
 		call_deferred("_verify")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kresourceuid":
 		call_deferred("_verify_resource_uid")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "koutlinearrayrows":
+		_verify_outline_rows_editor.call_deferred()
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kint32arrayrows":
 		_verify_int32_rows_inspector.call_deferred()
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kdoublearrayrows":
@@ -3047,6 +3049,53 @@ func _verify_float32_rows_inspector() -> void:
 	_check(precise and signed_zero and refused and undone and cleared and cleaned, "Float32 rows lost precision or lifecycle")
 	print("EDITOR_FLOAT32_ROWS_RESULT failures=", failures)
 	get_tree().quit(failures)
+
+func _verify_outline_rows_editor() -> void:
+	await _frames(15)
+	var resource := Resource.new()
+	resource.set_script(load("res://scripts/kotlin_outline_rows.kt"))
+	var original: Array[PackedVector2Array] = [PackedVector2Array([Vector2.ZERO, Vector2(1.5, 0.0)])]
+	var replacement: Array[PackedVector2Array] = [PackedVector2Array([Vector2(-3.25, 9.5), Vector2(3.5, 0.0)])]
+	resource.set("outlines", original)
+	EditorInterface.inspect_object(resource)
+	await _until(func(): return _inspector_property("outlines") != null)
+	var outer := _inspector_property("outlines")
+	var metadata := false
+	for property: Dictionary in resource.get_property_list():
+		if property.name == "outlines":
+			metadata = (property.type == TYPE_ARRAY and property.hint == PROPERTY_HINT_TYPE_STRING and property.hint_string == "35:"
+				and (property.usage & (PROPERTY_USAGE_STORAGE | PROPERTY_USAGE_EDITOR)) == (PROPERTY_USAGE_STORAGE | PROPERTY_USAGE_EDITOR))
+	var edited := false
+	var undo_redo := false
+	var editor_id := outer.get_instance_id() if outer else 0
+	if outer != null:
+		for child in outer.get_children():
+			if child is Button and child.toggle_mode:
+				child.button_pressed = true
+				child.pressed.emit()
+				break
+		await _frames(4)
+		for row in outer.find_children("*", "EditorProperty", true, false):
+			if row.get_edited_property() == &"indices/0":
+				row.emit_changed(&"indices/0", replacement[0])
+				break
+		var saved: Variant = resource.get("outlines")
+		edited = saved == replacement and saved.get_typed_builtin() == TYPE_PACKED_VECTOR2_ARRAY
+		var manager := get_undo_redo()
+		var history := manager.get_history_undo_redo(manager.get_object_history_id(resource))
+		if history != null and history.has_undo():
+			history.undo()
+			undo_redo = resource.get("outlines") == original
+			history.redo()
+			undo_redo = undo_redo and resource.get("outlines") == replacement
+	EditorInterface.inspect_object(null)
+	await _frames(4)
+	var cleaned := editor_id != 0 and not is_instance_id_valid(editor_id)
+	print("EDITOR_OUTLINE_ROWS metadata=", metadata, " edited=", edited, " undo_redo=", undo_redo, " cleaned=", cleaned)
+	_check(metadata and edited and undo_redo and cleaned, "packed Vector2 outlines lost Inspector typing, editing or cleanup")
+	print("EDITOR_OUTLINE_ROWS_RESULT failures=", failures)
+	get_tree().quit(failures)
+
 
 func _verify_int32_rows_inspector() -> void:
 	await _frames(15)

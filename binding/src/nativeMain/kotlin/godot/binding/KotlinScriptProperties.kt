@@ -611,6 +611,11 @@ internal class BooleanRowsValue(val value: List<List<Boolean>>) : PropValue(GDEX
         writePropertyContainer(slot) { buildBooleanRows(this, value) }
 }
 
+internal class PackedVector2RowsValue(val value: List<List<Vector2>>) : PropValue(GDEXTENSION_VARIANT_TYPE_ARRAY) {
+    override fun writeInto(slot: GDExtensionVariantPtr?): Boolean =
+        writePropertyContainer(slot) { buildPackedVector2Rows(this, value) }
+}
+
 internal class PackedStringRowsValue(val value: List<List<String>>) : PropValue(GDEXTENSION_VARIANT_TYPE_ARRAY) {
     override fun writeInto(slot: GDExtensionVariantPtr?): Boolean =
         writePropertyContainer(slot) { buildPackedStringRows(this, value) }
@@ -961,6 +966,9 @@ private fun readArrayProperty(
     property: ScriptProperty,
 ): PropValue? {
     if (actual != GDEXTENSION_VARIANT_TYPE_ARRAY) return null
+    if (property.default is PackedVector2RowsValue) {
+        return readPackedVector2Rows(slot)?.let(::PackedVector2RowsValue)
+    }
     if (property.default is PackedStringRowsValue) {
         return readPackedStringRows(slot, bounded = true)?.let(::PackedStringRowsValue)
     }

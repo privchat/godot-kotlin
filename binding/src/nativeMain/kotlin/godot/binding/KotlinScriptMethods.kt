@@ -1451,6 +1451,9 @@ internal class ScriptCallFrame(
         return rows
     }
 
+    fun packedVector2RowsArg(index: Int): List<List<Vector2>>? =
+        readPackedVector2Rows(containerArgument(index, GDEXTENSION_VARIANT_TYPE_ARRAY))
+
     /** P5-187 — a declared `List<List<String>>` parameter: a typed `Array[PackedStringArray]` only ([readPackedStringRows]). */
     fun packedStringRowsArg(index: Int): List<List<String>>? {
         val arguments = args ?: return null
@@ -2308,6 +2311,8 @@ internal class ScriptCallFrame(
 
     fun returnIntKeyNullableLongRowMap(value: Map<Long, List<Long?>>) =
         returnContainer { buildIntKeyNullableLongRowMap(this, value) }
+
+    fun returnPackedVector2Rows(value: List<List<Vector2>>) = returnContainer { buildPackedVector2Rows(this, value) }
 
     /** P5-187 — a declared `List<List<String>>` return: a typed `Array[PackedStringArray]`, the engine's own shape. */
     fun returnPackedStringRows(value: List<List<String>>) = returnContainer(

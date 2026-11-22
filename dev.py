@@ -9962,6 +9962,33 @@ def verify_camera_feed():
     print("Synthetic CameraFeed: descriptor records, format and activation refusal, registration and release passed")
 
 
+OUTLINE_ROWS_SHARED_RESULT = "OUTLINE_ROWS_SHARED exact=true detached=true consumed=true binary=true text=true"
+
+
+def verify_outline_rows():
+    name = "outline-rows"
+    output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
+                      "--script", str(ROOT / "parity/outline-rows/probe.gd")], name, timeout=60)
+    required = (OUTLINE_ROWS_SHARED_RESULT,
+                "OUTLINE_ROWS_KOTLIN defaults=true property_detached=true refused=true bounds=true rejected_return=true cleared=true target_freed=true",
+                "OUTLINE_ROWS_RESULT failures=0")
+    diagnostics = engine_diagnostic_lines(output)
+    if (any(marker not in output for marker in required) or len(diagnostics) != 5
+            or any("Cannot convert argument 1 from Array to Array" not in line for line in diagnostics)
+            or re.search(r"Leaked instance|leaked at exit", output)):
+        raise RuntimeError(f"packed Vector2 outline boundary failed; see logs/development/{name}.log")
+    env = editor_environment()
+    env["GODOT_KOTLIN_EDITOR_PROBE"] = "koutlinearrayrows"
+    name = "editor-outline-rows"
+    output = execute([str(ENGINE), "--headless", "--editor", "--path", str(PROJECT),
+                      "--max-fps", "60", "--quit-after", "2400"], name, env=env, timeout=95)
+    marker = "EDITOR_OUTLINE_ROWS metadata=true edited=true undo_redo=true cleaned=true"
+    if (marker not in output or "EDITOR_OUTLINE_ROWS_RESULT failures=0" not in output
+            or engine_diagnostic_lines(output) or re.search(r"Leaked instance|leaked at exit", output)):
+        raise RuntimeError(f"packed Vector2 outline Inspector failed; see logs/development/{name}.log")
+    print("Navigation outlines: typed packed vector rows, atomic refusal, storage, engine consumption and Inspector passed")
+
+
 INT32_ROWS_SHARED_RESULT = "INT32_ROWS_SHARED exact=true detached=true binary=true text=true"
 
 
@@ -12348,6 +12375,7 @@ def main():
         verify_double_row_arrays()
         verify_float32_rows()
         verify_int32_rows()
+        verify_outline_rows()
         verify_double_row_maps()
         for key_mode in ("int8", "uint8", "int16", "uint16", "int32", "uint32"):
             verify_narrow_row_keys(key_mode)
