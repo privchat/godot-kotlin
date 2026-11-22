@@ -18,19 +18,24 @@ import platform.posix.AF_INET6
 import platform.posix.AI_NUMERICHOST
 import platform.posix.ENOENT
 import platform.posix.PATH_MAX
+import platform.posix.O_CREAT
 import platform.posix.O_DIRECTORY
+import platform.posix.O_EXCL
 import platform.posix.O_NOFOLLOW
 import platform.posix.O_NONBLOCK
 import platform.posix.O_RDONLY
+import platform.posix.O_WRONLY
 import platform.posix.S_IFDIR
 import platform.posix.S_IFMT
 import platform.posix.S_IFREG
 import platform.posix.S_IFSOCK
 import platform.posix.S_IRWXG
 import platform.posix.S_IRWXO
+import platform.posix.S_IRUSR
 import platform.posix.S_ISVTX
 import platform.posix.S_IWGRP
 import platform.posix.S_IWOTH
+import platform.posix.S_IWUSR
 import platform.posix.X_OK
 import platform.posix.access
 import platform.posix.addrinfo
@@ -1296,10 +1301,106 @@ private fun restoreFromIndex(project: String, path: String, gitDirectory: String
 
 private fun gitCommit(instance: GDExtensionClassInstancePtr?, args: CPointer<GDExtensionConstTypePtrVar>?, result: GDExtensionTypePtr?) {
     val message = stringFromSlot(args?.get(0)) ?: return
-    gitWrite(instance, "commit") { project ->
-        args?.get(1)?.reinterpret<UByteVar>()?.pointed?.value == 0.toUByte() &&
-            message.isNotBlank() && message.length <= 16_384 && '\u0000' !in message &&
-            runGit(project, "commit", "--no-gpg-sign", "--no-verify", "--cleanup=verbatim", "-m", message) != null
+    val valid = args?.get(1)?.reinterpret<UByteVar>()?.pointed?.value == 0.toUByte() &&
+        message.isNotBlank() && message.length <= 16_384 && '\u0000' !in message
+    val project = runCatching { instance.gitState()?.activeProject() }.getOrNull()
+    if (project != null && !DirAccess.dirExistsAbsolute("$project/.git")) {
+        val committed = runCatching { valid && commitLinkedWorktree(project, message) }.getOrDefault(false)
+        if (committed) report("KotlinGitStatus committed authorized linked worktree index")
+        else report("KotlinGitStatus refused commit: linked worktree or local write preconditions failed")
+        return
+    }
+    gitWrite(project, "commit") {
+        valid && runGit(it, "commit", "--no-gpg-sign", "--no-verify", "--cleanup=verbatim", "-m", message) != null
+    }
+}
+
+/** Hold the real linked index lock while reading the staged entries and updating the occupied branch. */
+private fun commitLinkedWorktree(project: String, message: String): Boolean = memScoped {
+    if (!MainThread.isCurrent() || !exactWriteGrant(project)) return false
+    val admin = linkedGitAdmin(project) ?: return false
+    if (!isCanonical("$admin/index") || !isCanonical("$admin/HEAD") || !permitsStatus(project, admin)) return false
+    val lock = "$admin/index.lock"
+    val descriptor = open(lock, O_CREAT or O_EXCL or O_NOFOLLOW or O_WRONLY, S_IRUSR or S_IWUSR)
+    if (descriptor < 0) return false
+    try {
+        if (!gitOperationIdle(project, admin)) return false
+        val directory = mkdtemp("$admin/kotlin-commit-XXXXXX".cstr.getPointer(this))?.toKString() ?: return false
+        try {
+            commitLinkedIndex(project, admin, directory, message)
+        } finally {
+            unlink("$directory/registry")
+            unlink("$directory/index.lock")
+            unlink("$directory/index")
+            rmdir(directory)
+        }
+    } finally {
+        val owner = alloc<stat>()
+        val current = alloc<stat>()
+        if (fstat(descriptor, owner.ptr) == 0 && lstat(lock, current.ptr) == 0 &&
+            owner.st_dev == current.st_dev && owner.st_ino == current.st_ino) unlink(lock)
+        close(descriptor)
+    }
+}
+
+private fun commitLinkedIndex(project: String, admin: String, directory: String, message: String): Boolean {
+    val branch = runGit(project, "symbolic-ref", "--quiet", "--no-recurse", "HEAD", gitDirectory = admin)
+        ?.removeSuffix("\n")?.takeIf { it.startsWith("refs/heads/") } ?: return false
+    if (!validBranch(project, branch.removePrefix("refs/heads/"), admin) ||
+        runGitResult(project, "symbolic-ref", "--quiet", "--no-recurse", branch, gitDirectory = admin)?.code != 1L)
+        return false
+    val parent = runGit(project, "rev-parse", "--verify", "HEAD^{commit}", gitDirectory = admin)
+        ?.trim()?.takeIf(gitOid::matches) ?: return false
+    if (!ownsLinkedBranch(project, admin, "$directory/registry", branch, parent)) return false
+    val changes = linkedCommitChanges(project, admin, parent) ?: return false
+    val index = "$directory/index"
+    if (runGit(project, "read-tree", parent, temporaryIndex = index, gitDirectory = admin) == null) return false
+    for ((path, mode, oid) in changes.sortedBy { it.second != "000000" }) {
+        val command = if (mode == "000000") listOf("update-index", "--force-remove", "--", path)
+            else listOf("update-index", "--add", "--cacheinfo", "$mode,$oid,$path")
+        if (runGit(project, *command.toTypedArray(), temporaryIndex = index, gitDirectory = admin) == null) return false
+    }
+    val tree = runGit(project, "write-tree", temporaryIndex = index, gitDirectory = admin)
+        ?.trim()?.takeIf(gitOid::matches) ?: return false
+    val commit = runGit(project, "-c", "user.useConfigOnly=true", "commit-tree", tree, "-p", parent, "-m", message,
+        gitDirectory = admin)?.trim()?.takeIf(gitOid::matches) ?: return false
+    if (!gitOperationIdle(project, admin) || linkedGitAdmin(project) != admin ||
+        !ownsLinkedBranch(project, admin, "$directory/registry", branch, parent)) return false
+    return runGit(project, "update-ref", "--no-deref", "-m", "commit from Godot editor", branch, commit, parent,
+        gitDirectory = admin) != null
+}
+
+private fun ownsLinkedBranch(project: String, admin: String, output: String, branch: String, parent: String): Boolean {
+    // Human-readable worktree output quotes unusual paths and has no reliable line delimiter.
+    val result = runGitResult(project, "worktree", "list", "--porcelain", "-z", captureFile = output,
+        gitDirectory = admin) ?: return false
+    if (result.code != 0L) return false
+    val registry = readCanonicalGitText(output, 256_000)?.takeIf { it.endsWith("\u0000\u0000") } ?: return false
+    val records = registry.dropLast(2).split("\u0000\u0000").map { it.split('\u0000') }
+    val record = records.singleOrNull { "branch $branch" in it } ?: return false
+    return record == listOf("worktree $project", "HEAD $parent", "branch $branch") &&
+        runGit(project, "symbolic-ref", "--quiet", "--no-recurse", "HEAD", gitDirectory = admin) == "$branch\n"
+}
+
+private fun linkedCommitChanges(project: String, admin: String, parent: String): List<Triple<String, String, String>>? {
+    val sparse = runGitResult(project, "config", "--type=bool", "--get", "core.sparseCheckout", gitDirectory = admin)
+        ?: return null
+    if (sparse.code != 1L && (sparse.code != 0L || sparse.output.trim() != "false")) return null
+    val flags = runGit(project, "ls-files", "-v", gitDirectory = admin) ?: return null
+    if (flags.lineSequence().any { it.isNotEmpty() && !it.startsWith("H ") }) return null
+    val raw = runGit(project, "diff", "--cached", "--raw", "--no-abbrev", "--no-renames", "--no-ext-diff", "--no-textconv",
+        "--ignore-submodules=none", parent, "--", gitDirectory = admin) ?: return null
+    val rows = raw.removeSuffix("\n").split('\n')
+    if (raw.length !in 1..256_000 || rows.size !in 1..256) return null
+    val ordinaryModes = setOf("000000", "100644", "100755")
+    val paths = mutableSetOf<String>()
+    return rows.map { row ->
+        val path = decodeGitPath(row.substringAfter('\t', ""))?.takeIf(::isProjectPath) ?: return null
+        val fields = row.substringBefore('\t').split(' ')
+        if (fields.size != 5 || !fields[0].startsWith(':') || fields[0].removePrefix(":") !in ordinaryModes ||
+            fields[1] !in ordinaryModes || !gitOid.matches(fields[2]) || !gitOid.matches(fields[3]) ||
+            fields[4] !in setOf("A", "M", "D") || !paths.add(path)) return null
+        Triple(path, fields[1], fields[3])
     }
 }
 

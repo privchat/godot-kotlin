@@ -1484,6 +1484,151 @@ def check_linked_index(engine, scratch, extension, *, cases=None):
     return out
 
 
+LINKED_COMMIT_PROBE = r'''@tool
+extends EditorPlugin
+
+func _enter_tree() -> void:
+    _run.call_deferred()
+
+func _run() -> void:
+    for frame in 8:
+        await get_tree().process_frame
+    var root := EditorInterface.get_base_control()
+    var button: Button
+    var message: TextEdit
+    var amend: CheckButton
+    for node in root.find_children("*", "Control", true, false):
+        if node is CheckButton and node.text == "Amend":
+            amend = node
+        elif node is Button and node.text == "Commit Changes":
+            button = node
+        elif node is TextEdit and node.accessibility_name == "Commit Message":
+            message = node
+    if button == null or message == null or amend == null:
+        print("VCS_LINKED_COMMIT requested=false")
+        get_tree().quit(1)
+        return
+    var amending := FileAccess.file_exists("res://linked-commit-amend")
+    amend.set_pressed_no_signal(amending)
+    message.text = FileAccess.get_file_as_string("res://linked-commit-message")
+    message.text_changed.emit()
+    button.pressed.emit()
+    print("VCS_LINKED_COMMIT requested=true amend=", amending)
+    get_tree().quit(0)
+'''
+
+
+def check_linked_commit(engine, scratch, extension):
+    primary = scratch / "commit-primary"
+    primary.mkdir()
+    git(primary, "init", "-q", "-b", "parity-main")
+    git(primary, "config", "user.name", "Parity Probe")
+    git(primary, "config", "user.email", "parity@example.invalid")
+    target, sibling_path, deleted, added = 'tracked "改".txt', "sibling.txt", "old.txt", "new.txt"
+    child_path = "modules/child"
+    child_source = scratch / "commit-child-source"
+    child_source.mkdir()
+    git(child_source, "init", "-q", "-b", "child")
+    (child_source / "keep.txt").write_text("child initial contents\n")
+    git(child_source, "add", "keep.txt")
+    child_oid = commit(child_source, "-m", "Child baseline")
+    for name in (target, sibling_path, deleted):
+        (primary / name).write_text("committed\n")
+    git(primary, "add", "--", target, sibling_path, deleted)
+    git(primary, "update-index", "--add", "--cacheinfo", f"160000,{child_oid},{child_path}")
+    baseline = commit(primary, "-m", "Linked commit baseline")
+    sibling = scratch / "commit-sibling"
+    git(primary, "worktree", "add", "-qb", "sibling-topic", str(sibling), baseline)
+    for repo, data in ((primary, "primary"), (sibling, "sibling")):
+        (repo / sibling_path).write_text(f"{data} staged version\n")
+        git(repo, "add", "--", sibling_path)
+        (repo / sibling_path).write_text(f"{data} worktree version\n")
+    common = primary / ".git"
+    sibling_admin = Path(git(sibling, "rev-parse", "--absolute-git-dir").strip())
+    hook_marker = scratch / "commit-hook-ran"
+    for hook in ("pre-commit", "commit-msg", "post-commit", "reference-transaction"):
+        script = common / "hooks" / hook
+        script.write_text(f'#!/bin/sh\ntouch "{hook_marker}"\nexit 1\n')
+        script.chmod(0o700)
+    # Reference-transaction hooks installed here will intentionally block fixture Git too.
+    # Set its path only in the tested repository configuration after arranging each case.
+    hooks = common / "hooks"
+    disabled_hooks = common / "held-hooks"
+    hooks.rename(disabled_hooks)
+    results = {}
+    for case in ("ordinary", "no-grant", "detached", "duplicate-owner", "symbolic-branch", "index-lock",
+                 "amend", "no-staged", "gitlink", "hidden-index"):
+        project = scratch / f"commit-linked-{case}"
+        branch = f"commit-{case}"
+        attach = ("--detach",) if case == "detached" else ("-b", branch)
+        git(primary, "worktree", "add", "-q", *attach, str(project), baseline)
+        if case == "duplicate-owner":
+            git(primary, "worktree", "add", "-q", "--force", str(scratch / "occupied-elsewhere"), branch)
+        if case == "symbolic-branch":
+            git(primary, "symbolic-ref", f"refs/heads/{branch}", "refs/heads/parity-main")
+        prepare(project, extension, False)
+        child = project / child_path
+        git(project, "clone", "--no-hardlinks", "-q", str(child_source), child_path)
+        (child / "keep.txt").write_bytes(b"user's nested edit\x00\r\n")
+        admin = Path(git(project, "rev-parse", "--absolute-git-dir").strip())
+        lock = admin / "index.lock"
+        if case != "no-staged":
+            (project / target).write_text("linked staged version\n")
+            (project / added).write_bytes(b"versioned\x00addition\r\n")
+            (project / deleted).unlink()
+            git(project, "add", "-A", "--", target, added, deleted)
+        (project / target).write_text("linked worktree version\n")
+        if case == "gitlink":
+            git(project, "update-index", "--cacheinfo", f"160000,{'1' * 40},{child_path}")
+        if case == "hidden-index":
+            git(project, "update-index", "--assume-unchanged", "--", sibling_path)
+        if case == "index-lock":
+            lock.write_bytes(b"owned by another process")
+        if case == "amend":
+            (project / "linked-commit-amend").touch()
+        message = 'Keep linked work "改" $PATH\n\nCommit only the staged snapshot.'
+        (project / "linked-commit-message").write_text(message)
+        (project / "addons/probe/probe.gd").write_text(LINKED_COMMIT_PROBE)
+        protected = (common / "HEAD", common / "index", common / "config", primary / sibling_path,
+                     sibling_admin / "HEAD", sibling_admin / "index", sibling / sibling_path, admin / "HEAD",
+                     admin / "index", admin / "gitdir", admin / "commondir", lock, project / ".git",
+                     project / target, project / added, project / deleted, child / "keep.txt", child / ".git/HEAD",
+                     child / ".git/config", child / ".git/index")
+        def snapshot():
+            return {path: path.read_bytes() if path.is_file() else None for path in protected}
+        preservation = snapshot()
+        def refs():
+            return dict(row.split(" ", 1) for row in git(primary, "for-each-ref", "--format=%(refname) %(objectname)").splitlines())
+        previous_refs = refs()
+        index_tree = git(project, "write-tree").strip() if case == "ordinary" else ""
+        # write-tree may refresh the cache-tree extension before the actual editor opens.
+        preservation = snapshot()
+        disabled_hooks.rename(hooks)
+        try:
+            result = run(engine, project, "--editor", write=case != "no-grant")
+        finally:
+            hooks.rename(disabled_hooks)
+        output = result["output"]
+        witness = f"VCS_LINKED_COMMIT requested=true amend={str(case == 'amend').lower()}"
+        assert witness in output and "ERROR:" not in output and "live=0" in output, (case, output)
+        assert snapshot() == preservation, case
+        assert not list(admin.glob("kotlin-commit-*")) and not hook_marker.exists(), case
+        head = git(project, "rev-parse", "HEAD").strip()
+        allowed = case == "ordinary"
+        if allowed:
+            assert head != baseline and "KotlinGitStatus committed authorized linked worktree index" in output, case
+            assert git(project, "rev-list", "--parents", "-n", "1", head).split() == [head, baseline], case
+            assert git(project, "rev-parse", "HEAD^{tree}").strip() == index_tree, case
+            assert git(project, "log", "-1", "--format=%B").rstrip("\n") == message, case
+            assert git(project, "log", "-1", "--format=%an <%ae>").strip() == "Parity Probe <parity@example.invalid>", case
+            previous_refs[f"refs/heads/{branch}"] = head
+        else:
+            assert head == baseline and "KotlinGitStatus refused commit: linked worktree" in output, (case, output)
+        assert refs() == previous_refs, case
+        results[case] = {"exit": result["exit"], "committed": allowed, "preserved": True, "witness": witness}
+    return results
+
+
 def check_linked_discard(engine, scratch, extension, *, cases=None):
     primary = scratch / "discard-primary"
     primary.mkdir()
@@ -1562,6 +1707,7 @@ def check_linked_discard(engine, scratch, extension, *, cases=None):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--evidence", type=Path, required=True)
+    parser.add_argument("--linked-commit-only", action="store_true")
     args = parser.parse_args()
     extension = ROOT / "test-project/addons/godot-kotlin"
     with tempfile.TemporaryDirectory(prefix="godot-vcs-advanced-") as directory:
@@ -1571,11 +1717,16 @@ def main():
         shutil.copytree(ROOT / "tools/Godot.app", app, symlinks=True)
         (scratch / "_sc_").touch()
         engine = app / "Contents/MacOS/Godot"
+        if args.linked_commit_only:
+            results = check_linked_commit(engine, scratch, extension)
+            args.evidence.write_text(json.dumps({"linked_commit": results}, ensure_ascii=False, indent=2) + "\n")
+            return
         data = {"engine": EXPECTED_VERSION,
                 "library_sha256": hashlib.sha256((extension / "bin/debug/libgodot_kotlin_binding.dylib").read_bytes()).hexdigest(),
                 "checkout": check_checkout(engine, scratch, extension),
                 "linked_checkout": check_linked_checkout(engine, scratch, extension),
                 "linked_index": check_linked_index(engine, scratch, extension),
+                "linked_commit": check_linked_commit(engine, scratch, extension),
                 "linked_discard": check_linked_discard(engine, scratch, extension),
                 "gitlink_checkout": check_unpopulated_gitlink_checkout(engine, scratch, extension),
                 "prealigned_gitlink_checkout": check_prealigned_gitlink_checkout(engine, scratch, extension),
