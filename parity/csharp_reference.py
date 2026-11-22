@@ -1006,6 +1006,28 @@ def compare_graph_node_draw(binary, project, env, dev):
     return result
 
 
+def compare_float32_rows(binary, project, env, dev):
+    driver = ROOT / "parity/float32-rows/probe.gd"
+    reference = project / "float32_rows_probe.gd"
+    reference.write_text(driver.read_text().replace("kotlin_float32_rows.kt", "Float32RowReference.cs"))
+    result = {}
+    for lang, engine, workspace, script, extra in (
+            ("csharp", binary, project, reference, ["--", "--csharp-float32-reference"]),
+            ("kotlin", dev.ENGINE, dev.PROJECT, driver, [])):
+        log = LOGS / f"csharp-reference-float32-rows-{lang}.log"
+        code, output, seconds = run([str(engine), "--headless", "--path", str(workspace), "--script", str(script), *extra],
+                                    log, env=env, timeout=60)
+        diagnostics = dev.engine_diagnostic_lines(output)
+        if lang == "kotlin":
+            diagnostics = [line for line in diagnostics if not any(
+                f"Cannot convert argument 1 from {kind} to {kind}" in line for kind in ("Array", "Dictionary"))]
+        result[lang] = {"exit": code, "seconds": seconds, "workflow": prefixed(output, "FLOAT32_ROWS_SHARED "),
+                        "diagnostics": diagnostics, "log": log.name}
+    result["passed"] = all(item["exit"] == 0 and item["workflow"] == [dev.FLOAT32_ROWS_SHARED_RESULT]
+                           and not item["diagnostics"] for item in result.values())
+    return result
+
+
 def compare_tile_runtime(binary, project, env, dev):
     driver = ROOT / "parity/tile-runtime/probe.gd"
     reference = project / "tile_runtime_probe.gd"
@@ -1550,6 +1572,9 @@ def main():
     graph_draw_report = compare_graph_node_draw(binary, project, env, dev)
     report["graph_node_draw"] = graph_draw_report
     print(f"graph_node_draw: {'passed' if graph_draw_report['passed'] else 'FAILED'}")
+    float32_rows_report = compare_float32_rows(binary, project, env, dev)
+    report["float32_rows"] = float32_rows_report
+    print(f"float32_rows: {'passed' if float32_rows_report['passed'] else 'FAILED'}")
     tile_runtime_report = compare_tile_runtime(binary, project, env, dev)
     report["tile_runtime"] = tile_runtime_report
     print(f"tile_runtime: {'passed' if tile_runtime_report['passed'] else 'FAILED'}")
@@ -1595,7 +1620,7 @@ def main():
     editor_report = compare_editor_warnings(binary, project, env, dev)
     report["editor_configuration_warning"] = editor_report
     print(f"editor_configuration_warning: {'passed' if editor_report['passed'] else 'FAILED'}")
-    report["passed"] = tile_runtime_report["passed"] and audio_playlist_metadata_report["passed"] and font_metrics_text_server_report["passed"] and locale_text_server_report["passed"] and camera_report["passed"] and admission_report["passed"] and graph_draw_report["passed"] and graph_ports_report["passed"] and astar3d_report["passed"] and dependency_report["passed"] and picker_report["passed"] and gltf_report["passed"] and gltf_export_report["passed"] and gltf_image_report["passed"] and stylebox_report["passed"] and export_customization_report["passed"] and nested_map_report["passed"] and material_report["passed"] and volume_report["passed"] and profile_report["passed"] and caption_report["passed"] and size_flags_report["passed"] and converter_report["passed"] and translation_report["passed"] and postimport_report["passed"] and editor_report["passed"] and mixed_report["passed"] and importer_report["passed"] and all(p["csharp_passed"] and p["kotlin_passed"] and p["comparison_passed"] for p in probes) and \
+    report["passed"] = float32_rows_report["passed"] and tile_runtime_report["passed"] and audio_playlist_metadata_report["passed"] and font_metrics_text_server_report["passed"] and locale_text_server_report["passed"] and camera_report["passed"] and admission_report["passed"] and graph_draw_report["passed"] and graph_ports_report["passed"] and astar3d_report["passed"] and dependency_report["passed"] and picker_report["passed"] and gltf_report["passed"] and gltf_export_report["passed"] and gltf_image_report["passed"] and stylebox_report["passed"] and export_customization_report["passed"] and nested_map_report["passed"] and material_report["passed"] and volume_report["passed"] and profile_report["passed"] and caption_report["passed"] and size_flags_report["passed"] and converter_report["passed"] and translation_report["passed"] and postimport_report["passed"] and editor_report["passed"] and mixed_report["passed"] and importer_report["passed"] and all(p["csharp_passed"] and p["kotlin_passed"] and p["comparison_passed"] for p in probes) and \
         all(s["exit"] == 0 for s in steps)
     save_report(report)
     for p in probes:

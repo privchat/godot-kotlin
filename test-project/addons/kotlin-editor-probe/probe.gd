@@ -10,6 +10,8 @@ func _enter_tree() -> void:
 		call_deferred("_verify_resource_uid")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kdoublearrayrows":
 		_verify_double_row_arrays_inspector.call_deferred()
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kfloat32rows":
+		_verify_float32_rows_inspector.call_deferred()
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kdoublerows":
 		_verify_double_row_maps_inspector.call_deferred()
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "knestedint64inspector":
@@ -2968,6 +2970,81 @@ func _verify_boolean_row_map_inspector(nullable_cells: bool) -> void:
 		" persisted=", persisted, " cleaned=", cleaned)
 	_check(mounted and metadata and stock_hidden and exact and refused and undo and redo and cleared and bounded and persisted and cleaned,
 		"Boolean row-map Inspector edit, refusal, bounds, undo/redo, persistence or cleanup failed")
+
+func _verify_float32_rows_inspector() -> void:
+	await _frames(15)
+	var resource := Resource.new()
+	resource.set_script(load("res://scripts/kotlin_float32_rows.kt"))
+	EditorInterface.inspect_object(resource)
+	await _until(func(): return _inspector_property("nullableErrors") != null)
+	var shapes := [
+		["rows", "Rows", "", "", null],
+		["strings", "StringRowMap", '"edited": ', '"other": ', "edited"],
+		["integers", "KeyRowMap", "9007199254740993: ", "0: ", 9007199254740993],
+		["errors", "KeyRowMap", "%d: " % ERR_UNAVAILABLE, "0: ", ERR_UNAVAILABLE],
+	]
+	var ids: Array[int] = []
+	var precise := true
+	var signed_zero := true
+	var refused := true
+	var undone := true
+	var cleared := true
+	var manager := get_undo_redo()
+	for shape: Array in shapes:
+		for nullable: bool in [false, true]:
+			var property: String = shape[0]
+			if nullable:
+				property = "nullable" + property[0].to_upper() + property.substr(1)
+			var kind: String = ("Float" if nullable else "NonNullFloat") + shape[1]
+			var widget := _inspector_property(property)
+			var field := widget.find_child("KotlinValue" + kind, true, false) as TextEdit if widget else null
+			var apply := widget.find_child("KotlinApplyValue" + kind, true, false) as Button if widget else null
+			if field == null or apply == null:
+				precise = false
+				continue
+			ids.append(field.get_instance_id())
+			var original: Variant = resource.get(property)
+			var invalid: Array[String] = ["[3.5e38]", "[1e-60]", "[-1e-60]", "[nan]", '["0.1"]']
+			if not nullable:
+				invalid.append("[null]")
+			for bad: String in invalid:
+				field.text = "%s[0.125]\n%s%s" % [shape[2], shape[3], bad]
+				apply.pressed.emit()
+				refused = refused and resource.get(property) == original
+			var cells := "[-0.0, null, 0.1, 16777217.0]" if nullable else "[-0.0, 0.1, 16777217.0]"
+			field.text = "%s%s\n%s[]" % [shape[2], cells, shape[3]]
+			apply.pressed.emit()
+			var edited: Variant = resource.get(property)
+			var row: Variant = edited[0] if shape[4] == null else edited.get(shape[4])
+			var expected := [-0.0, null, 0.10000000149011612, 16777216.0] if nullable else [-0.0, 0.10000000149011612, 16777216.0]
+			precise = precise and row == expected and row.get_typed_builtin() == (TYPE_NIL if nullable else TYPE_FLOAT)
+			var bytes := PackedByteArray()
+			bytes.resize(8)
+			if row is Array and not row.is_empty() and typeof(row[0]) == TYPE_FLOAT:
+				bytes.encode_double(0, row[0])
+			widget.update_property()
+			signed_zero = signed_zero and bytes[7] == 0x80 and field.text.contains(shape[2] + "[-0.0,")
+			var history := manager.get_history_undo_redo(manager.get_object_history_id(resource))
+			if history != null and history.has_undo():
+				history.undo()
+				undone = undone and resource.get(property) == original
+				history.redo()
+				undone = undone and resource.get(property) == edited
+			else:
+				undone = false
+			apply.pressed.emit()
+			precise = precise and resource.get(property) == edited
+			field.text = ""
+			apply.pressed.emit()
+			cleared = cleared and resource.get(property).is_empty()
+	EditorInterface.inspect_object(null)
+	await _frames(4)
+	var cleaned := ids.size() == 8 and ids.all(func(id): return not is_instance_id_valid(id))
+	print("EDITOR_FLOAT32_ROWS precise=", precise, " signed_zero=", signed_zero, " refused=", refused,
+		" undo_redo=", undone, " cleared=", cleared, " cleaned=", cleaned)
+	_check(precise and signed_zero and refused and undone and cleared and cleaned, "Float32 rows lost precision or lifecycle")
+	print("EDITOR_FLOAT32_ROWS_RESULT failures=", failures)
+	get_tree().quit(failures)
 
 func _verify_double_row_arrays_inspector() -> void:
 	await _frames(15)

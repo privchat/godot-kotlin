@@ -9958,6 +9958,34 @@ def verify_camera_feed():
     print("Synthetic CameraFeed: descriptor records, format and activation refusal, registration and release passed")
 
 
+FLOAT32_ROWS_SHARED_RESULT = "FLOAT32_ROWS_SHARED exact=true typed=true detached=true binary=true text=true rounded=true"
+
+
+def verify_float32_rows():
+    name = "float32-rows"
+    output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
+                      "--script", str(ROOT / "parity/float32-rows/probe.gd")], name, timeout=60)
+    diagnostics = engine_diagnostic_lines(output)
+    expected = ("FLOAT32_ROWS_KOTLIN nullable=true refused=true defaults=true binary=true refused_return=true "
+                "cleared=true")
+    conversions = ("Cannot convert argument 1 from Array to Array", "Cannot convert argument 1 from Dictionary to Dictionary")
+    if (expected not in output or FLOAT32_ROWS_SHARED_RESULT not in output or "FLOAT32_ROWS_RESULT failures=0" not in output
+            or len(diagnostics) != 52 or any(not any(phrase in line for phrase in conversions) for line in diagnostics)
+            or re.search(r"Leaked instance|leaked at exit", output)):
+        raise RuntimeError(f"Float32 row boundary failed; see logs/development/{name}.log")
+
+    env = editor_environment()
+    env["GODOT_KOTLIN_EDITOR_PROBE"] = "kfloat32rows"
+    name = "editor-float32-rows"
+    output = execute([str(ENGINE), "--headless", "--editor", "--path", str(PROJECT),
+                      "--max-fps", "60", "--quit-after", "2400"], name, env=env, timeout=95)
+    marker = "EDITOR_FLOAT32_ROWS precise=true signed_zero=true refused=true undo_redo=true cleared=true cleaned=true"
+    if (marker not in output or "EDITOR_FLOAT32_ROWS_RESULT failures=0" not in output
+            or engine_diagnostic_lines(output) or re.search(r"Leaked instance|leaked at exit", output)):
+        raise RuntimeError(f"Float32 row Inspector failed; see logs/development/{name}.log")
+    print("Float32 rows: rounding, finite refusal, storage, Inspector and cleanup passed")
+
+
 def verify_double_row_arrays():
     name = "double-row-arrays"
     output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
@@ -12288,6 +12316,7 @@ def main():
         verify_locale_text_server()
         verify_camera_feed()
         verify_double_row_arrays()
+        verify_float32_rows()
         verify_double_row_maps()
         for key_mode in ("int8", "uint8", "int16", "uint16", "int32", "uint32"):
             verify_narrow_row_keys(key_mode)
