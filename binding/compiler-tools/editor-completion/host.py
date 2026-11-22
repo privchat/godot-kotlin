@@ -2773,6 +2773,7 @@ def verify_delivery_stamps(check_attachments):
     try:
         if not project.is_absolute() or not source.is_file() or not SHA256.fullmatch(digest):
             return
+        project = project.resolve()
         raw = pinned_file(str(stamps), DELIVERY_STAMP_BYTES)
         if raw is None:
             return
@@ -2781,7 +2782,7 @@ def verify_delivery_stamps(check_attachments):
         if check_attachments:
             keys.add("paths")
         if (not isinstance(witness, dict) or set(witness) != keys
-                or witness["answer"] != digest or witness["project"] != str(project.resolve())
+                or witness["answer"] != digest or witness["project"] != str(project)
                 or not isinstance(witness["scope"], str) or not SHA256.fullmatch(witness["scope"])):
             return
         if check_attachments:

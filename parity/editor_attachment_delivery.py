@@ -151,9 +151,9 @@ def main():
                            check=True, env=env, timeout=5)
             assert receipt.read_text() == digest and source_stamp.is_file()
 
-        def source_verify(expected):
+        def source_verify(expected, scope_project=project):
             final.unlink(missing_ok=True)
-            subprocess.run([HOST, "--verify-inputs", source, source_stamp, project, final, digest,
+            subprocess.run([HOST, "--verify-inputs", source, source_stamp, scope_project, final, digest,
                             "--source-scope-only"], check=True, env=env, timeout=5)
             assert final.is_file() == expected
 
@@ -168,6 +168,9 @@ def main():
         digest = sha256(answer)
         source_phase()
         source_verify(True)
+        alias = root / "project-alias"
+        alias.symlink_to(project, target_is_directory=True)
+        source_verify(True, alias)
         added = scripts / "Competing.kt"
         added.write_text("fun target(value: Int) = 3")
         source_verify(False)
@@ -187,7 +190,7 @@ def main():
     print("EDITOR_ATTACHMENT_DELIVERY stable=true equal_size_zip_replaced=true inplace_zip_rewritten=true "
           "new_manifest=true wrong_project_refused=true crlf_accepted=true malformed_witness_refused=true "
           "half_write_refused=true cancelled=true no_extra_metadata_after_cancel=true "
-          "source_stable=true source_added_refused=true source_equal_size_rewrite_refused=true source_cancelled=true")
+          "source_stable=true source_alias=true source_added_refused=true source_equal_size_rewrite_refused=true source_cancelled=true")
     return 0
 
 
