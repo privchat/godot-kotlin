@@ -693,9 +693,10 @@ internal object CompilerCompletion {
         if (!validInputManifest(guards, request.lookup != null)) return null
         val (files, payload) = body.partition { it.startsWith("FILE\t") }
         val (sources, symbolRows) = payload.partition { it.startsWith("SOURCE\t") }
-        // Exact options can depend on sources other than the location in their own member row.
-        // Require the source scope receipt before replaying an exact nonempty menu.
-        if (exactCompletion && symbolRows.isNotEmpty() && modelProofs.none { it.startsWith("ROOTS\t") }) return null
+        // Checks on an individual declaration cannot establish the selected overload or receiver.
+        // Every nonempty lookup or exact menu needs both parts of the host's input proof.
+        if ((request.lookup != null || exactCompletion) && symbolRows.isNotEmpty() &&
+            (modelProofs.none { it.startsWith("ROOTS\t") } || modelProofs.none { it.startsWith("ATTACHMENTS\t") })) return null
         if (sources.size > 1 || (request.lookup == null && sources.isNotEmpty())) return null
         val indexed = mutableMapOf<String, Pair<String, String>>()
         for (row in files) {

@@ -12,7 +12,7 @@ import time
 import editor_tooling as probe
 
 AFTER_RECEIPT_CASES = ("overload-after-receipt", "overload-workspace-after-receipt")
-CASES = ("control", "overload-added", "overload-workspace-added", *AFTER_RECEIPT_CASES, "overload-ignored-added", "disk-replace", "dependency-static", "dependency-replace",
+CASES = ("control", "overload-added", "overload-workspace-added", *AFTER_RECEIPT_CASES, "unsealed-answer", "overload-ignored-added", "disk-replace", "dependency-static", "dependency-replace",
          "dependency-workspace-static", "dependency-workspace-replace", "buffer-edit", "switch-tab", "close-tab", "repath-tab", "disable-editor", "shutdown", "expired", "late-exit")
 GATE = '''#!/usr/bin/env python3
 import hashlib,json,os,subprocess,sys,time
@@ -42,7 +42,14 @@ source,response=map(Path,sys.argv[1:3])
 Path(str(gate)+".started").touch()
 code=subprocess.call([os.environ["GODOT_KOTLIN_ASYNC_REAL_HOST"],*sys.argv[1:]])
 answer=response.read_bytes() if response.is_file() else b""
-shutdown=os.environ.get("GODOT_KOTLIN_ASYNC_CASE")=="shutdown"
+case=os.environ.get("GODOT_KOTLIN_ASYNC_CASE")
+if case=="unsealed-answer" and answer:
+    proof = tuple(prefix + bytes([9]) for prefix in (b"ROOTS", b"ATTACHMENTS", b"GUARD"))
+    rows = answer.splitlines()
+    if any(row.startswith(proof) for row in rows):
+        response.write_bytes(bytes([10]).join(row for row in rows if not row.startswith(proof)))
+        Path(str(gate) + ".unsealed").write_text("removed")
+shutdown=case=="shutdown"
 ready=time.monotonic()
 tab=bytes([9])
 guards=[row.rsplit(tab,1)[-1] for row in answer.splitlines() if row.startswith(b"GUARD"+tab)]
@@ -134,6 +141,7 @@ def main():
             receipts = receipt_log.read_text().splitlines() if receipt_log.is_file() else []
             mutation_log = Path(str(gate) + ".mutation")
             mutation = json.loads(mutation_log.read_text()) if mutation_log.is_file() else {}
+            unsealed = Path(str(gate) + ".unsealed").is_file()
             restored = indexed.is_file() and hashlib.sha256(indexed.read_bytes()).hexdigest() == source_hash
             if case.startswith("dependency-"):
                 restored = restored and dependency.is_file() and hashlib.sha256(dependency.read_bytes()).hexdigest() == dependency_hash
@@ -160,6 +168,8 @@ def main():
                   and not unexpected and answer.get("exit") == 0 and answer.get("has_source") and restored)
         if case == "control":
             passed = passed and receipts == ["--source-stamp accepted", "--source-scope-only accepted"]
+        if case == "unsealed-answer":
+            passed = passed and unsealed and not receipts
         if case in AFTER_RECEIPT_CASES:
             passed = (passed and receipts == ["--source-stamp accepted", "--source-scope-only refused"]
                       and mutation.get("first_receipt_accepted") is True
@@ -175,6 +185,7 @@ def main():
             failures.append(case)
         records.append({"case": case, "passed": passed, "log": log.name, "compiler_answer": answer,
                         "indexed_source_restored": restored, "delivery_receipts": receipts,
+                        **({"proof_removed": unsealed} if case == "unsealed-answer" else {}),
                         **({"after_receipt_mutation": mutation} if mutation else {}),
                         **({"shutdown": shutdown} if shutdown is not None else {}),
                         "sha256": hashlib.sha256(log.read_bytes()).hexdigest(),
