@@ -757,6 +757,11 @@ class Outer {
         }
     }
 }
+class `object` {
+    class Middle {
+        class Leaf
+    }
+}
 """)
                     (project / "scripts/Decoys.kt").write_text("""package sdk.editor.decoys
 

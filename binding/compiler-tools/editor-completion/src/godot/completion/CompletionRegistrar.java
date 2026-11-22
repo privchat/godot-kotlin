@@ -399,7 +399,7 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
         var node = source.getLighterASTNode();
         var tree = source.getTreeStructure();
         if (source.getElementType() == KtNodeTypes.REFERENCE_EXPRESSION) {
-            return matchesLookup(context, source) ? plainName(tree.toString(node).toString()) : null;
+            return matchesLookup(context, source) ? expressionQualifierName(tree.toString(node).toString()) : null;
         }
         if (source.getElementType() != KtNodeTypes.DOT_QUALIFIED_EXPRESSION) return null;
         // The receiver source spans the whole prefix. Match only its own selector syntax node,
@@ -410,11 +410,14 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
             var selector = children.get(children.size() - 1);
             if (selector.getTokenType() != KtNodeTypes.REFERENCE_EXPRESSION || !matchesLookup(context,
                     offset + tree.getStartOffset(selector), offset + tree.getEndOffset(selector))) return null;
-            return plainName(tree.toString(selector).toString());
+            return expressionQualifierName(tree.toString(selector).toString());
         });
     }
 
-    private static Name plainName(String spelling) {
+    private static Name expressionQualifierName(String spelling) {
+        if (spelling.length() > 2 && spelling.startsWith("`") && spelling.endsWith("`")) {
+            spelling = spelling.substring(1, spelling.length() - 1);
+        }
         return IDENTIFIER.matcher(spelling).matches() ? Name.identifier(spelling) : null;
     }
 

@@ -9033,6 +9033,8 @@ func _kotlin_type_annotation_lookup() -> void:
 				"val selected = Outer.Middle.Leaf()", "Middle", "class Middle {"],
 			["constructor_alias_outer", "import sdk.editor.models.Outer as Renamed",
 				"val selected = Renamed.Middle.Leaf()", "Renamed", "class Outer {"],
+			["constructor_escaped_owner", "import sdk.editor.models.`object`",
+				"val selected = `object`.Middle.Leaf()", "object", "class `object` {"],
 			["companion_call_middle", "import sdk.editor.models.Outer",
 				"val selected = Outer.Middle.create()", "Middle", "class Middle {"],
 			["companion_property_middle", "import sdk.editor.models.Outer",
