@@ -1360,6 +1360,33 @@ private fun buildDoubleRows(mem: MemScope, rows: List<List<Double?>>, nullable: 
         elementBuiltin = GDEXTENSION_VARIANT_TYPE_ARRAY.toLong()).build(mem)
 }
 
+/** Narrow the detached Double row snapshots before assigning a property or invoking user code. */
+internal fun narrowFloatRows(rows: List<List<Double>>): List<List<Float>>? =
+    rows.map { narrowFloatRow(it) ?: return null }
+
+internal fun narrowNullableFloatRows(rows: List<List<Double?>>): List<List<Float?>>? =
+    rows.map { narrowNullableFloatRow(it) ?: return null }
+
+internal fun <K> narrowFloatRowMap(rows: Map<K, List<Double>>): Map<K, List<Float>>? =
+    rows.mapValues { (_, row) -> narrowFloatRow(row) ?: return null }
+
+internal fun <K> narrowNullableFloatRowMap(rows: Map<K, List<Double?>>): Map<K, List<Float?>>? =
+    rows.mapValues { (_, row) -> narrowNullableFloatRow(row) ?: return null }
+
+private fun narrowFloatRow(row: List<Double>): List<Float>? =
+    row.map { narrowFloatCell(it) ?: return null }
+
+private fun narrowNullableFloatRow(row: List<Double?>): List<Float?>? =
+    row.map { cell -> if (cell == null) null else narrowFloatCell(cell) ?: return null }
+
+private fun narrowFloatCell(value: Double): Float? {
+    val narrowed = value.toFloat()
+    // Keep Float rounding and signed zero, refusing values that overflow or vanish.
+    if (value.isFinite() && narrowed.isFinite() && (value == 0.0 || narrowed != 0.0f)) return narrowed
+    KotlinScriptType.count("container_fail")
+    return null
+}
+
 private fun validDoubleRowMap(rows: Map<*, List<Double?>>): Boolean {
     if (!finiteDoubleRows(rows.values)) return false
     if (rows.keys.none { it is String && '\u0000' in it }) return true
