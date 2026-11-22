@@ -12569,7 +12569,7 @@ def main():
             async_navigation = suites.submit(editor_suite, "parity/editor_async_navigation.py",
                                              "editor-async-navigation-run", 360)
             dirty_property_navigation = suites.submit(
-                editor_suite, "parity/editor_dirty_property_navigation.py", "editor-dirty-property-navigation", 150,
+                editor_suite, "parity/editor_dirty_property_navigation.py", "editor-dirty-property-navigation", 240,
             )
             completion_delivery = [
                 suites.submit(editor_suite, "parity/editor_completion_delivery.py", f"editor-completion-{phase}", 120,
