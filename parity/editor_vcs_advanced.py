@@ -1818,6 +1818,100 @@ def check_linked_commit(engine, scratch, extension):
     return results
 
 
+def check_linked_push(engine, scratch, extension, *, cases=None):
+    results = {}
+    case_names = ("absolute", "relative", "no-write", "no-remote-grant", "wrong-remote-grant", "detach",
+                  "duplicate-branch", "force-request", "receiver-hook", "receiver-symbolic", "pushurl-override",
+                  "non-fast-forward", "alias-remote")
+    for case in case_names:
+        if cases is not None and case not in cases:
+            continue
+        home = scratch / f"push-{case}"
+        home.mkdir()
+        (home / "home").mkdir()
+        primary, project = home / "primary", home / "linked"
+        bare, other = home / "receiver 金.git", home / "alternate.git"
+        primary.mkdir()
+        git(primary, "init", "-qb", "parity-main")
+        git(home, "init", "--bare", "-q", str(bare))
+        git(home, "init", "--bare", "-q", str(other))
+        name = 'tracked "金".bin'
+        (primary / name).write_bytes(b"starting commit\x00\r\n")
+        git(primary, "add", "--", name)
+        initial = commit(primary, "-m", "Start linked push")
+        branch = "refs/heads/publish-linked"
+        git(primary, "-c", "protocol.file.allow=always", "push", "-q", str(bare), f"{initial}:{branch}",
+            f"{initial}:refs/heads/unchanged", f"{initial}:refs/tags/untouched")
+        git(primary, "worktree", "add", "-qb", "publish-linked", str(project), initial)
+        (project / name).write_bytes(b"published commit\x00\r\n")
+        git(project, "add", "--", name)
+        publish = commit(project, "-m", "Publish only the linked commit")
+        if case == "detach":
+            git(project, "switch", "-q", "--detach", publish)
+        sibling = home / "sibling"
+        if case == "duplicate-branch":
+            git(primary, "worktree", "add", "-q", "--force", str(sibling), "publish-linked")
+        else:
+            git(primary, "worktree", "add", "-q", "--detach", str(sibling), initial)
+        if case == "non-fast-forward":
+            (sibling / name).write_bytes(b"published from a different branch\x00")
+            git(sibling, "add", "--", name)
+            diverged = commit(sibling, "-m", "Preserve the divergent receiver")
+            git(sibling, "-c", "protocol.file.allow=always", "push", "-q", str(bare), f"{diverged}:{branch}")
+        if case == "alias-remote":
+            alias = home / "receiver-alias.git"
+            alias.symlink_to(bare, target_is_directory=True)
+            endpoint = str(alias)
+        else:
+            endpoint = f"../{bare.name}" if case == "relative" else str(bare)
+        git(primary, "config", "remote.transfer.url", endpoint)
+        if case == "pushurl-override":
+            git(primary, "config", "remote.transfer.pushurl", other.as_uri())
+        if case == "receiver-symbolic":
+            git(bare, "symbolic-ref", branch, "refs/heads/unchanged")
+        marker = home / "receiver-hook-ran"
+        if case == "receiver-hook":
+            hook = bare / "hooks/pre-receive"
+            hook.write_text(f'#!/bin/sh\ntouch "{marker}"\n')
+            hook.chmod(0o700)
+        for repo in (primary, project, sibling):
+            (repo / name).write_bytes(f"{repo.name} staged\0\r\n".encode())
+            git(repo, "add", "--", name)
+            (repo / name).write_bytes(f"{repo.name} newest disk\0\r\n".encode())
+        prepare(project, extension, False)
+        (project / "addons/probe/probe.gd").write_text(TRANSPORT_PROBE)
+        action = "Force Push" if case == "force-request" else "Push"
+        (project / "transport_action").write_text(action)
+        admin = Path(git(project, "rev-parse", "--absolute-git-dir").strip())
+        sibling_admin = Path(git(sibling, "rev-parse", "--absolute-git-dir").strip())
+        protected = (primary / ".git/index", primary / ".git/HEAD", primary / ".git/config", primary / name,
+                     project / ".git", admin / "index", admin / "HEAD", admin / "gitdir", admin / "commondir", project / name,
+                     sibling / ".git", sibling_admin / "index", sibling_admin / "HEAD", sibling / name,
+                     bare / "HEAD", bare / "config")
+        before = {path: path.read_bytes() for path in protected}
+        def refs(repo):
+            return dict(row.split(" ", 1) for row in git(repo, "for-each-ref", "--format=%(refname) %(objectname)").splitlines())
+        primary_refs, remote_refs = refs(primary), refs(bare)
+        other_refs = refs(other)
+        grant = None if case == "no-remote-grant" else other if case == "wrong-remote-grant" else bare
+        result = run(engine, project, "--editor", write=case != "no-write", remote_root=grant)
+        output = result["output"]
+        witness = f"VCS_TRANSPORT action={action} invoked=true"
+        assert witness in output and "ERROR:" not in output and "live=0" in output, (case, output)
+        allowed = case in ("absolute", "relative")
+        decision = "KotlinGitStatus pushed authorized linked local branch" if allowed else "KotlinGitStatus refused push: linked worktree"
+        assert decision in output, (case, output)
+        if allowed:
+            remote_refs[branch] = publish
+            assert git(bare, "cat-file", "-t", f"{publish}:{name}").strip() == "blob", case
+        assert refs(bare) == remote_refs and refs(other) == other_refs and refs(primary) == primary_refs, case
+        assert before == {path: path.read_bytes() for path in protected} and not marker.exists(), case
+        assert not list(admin.glob("kotlin-push-*")) and not (admin / "FETCH_HEAD").exists(), case
+        results[case] = {"exit": result["exit"], "pushed": allowed,
+                         "only_authorized_ref_changed": True, "local_and_receiver_metadata_preserved": True, "witness": witness}
+    return results
+
+
 def check_linked_discard(engine, scratch, extension, *, cases=None):
     primary = scratch / "discard-primary"
     primary.mkdir()
@@ -1900,6 +1994,7 @@ def main():
     focusing.add_argument("--linked-commit-only", action="store_true")
     focusing.add_argument("--linked-deletion-only", action="store_true")
     focusing.add_argument("--linked-addition-only", action="store_true")
+    focusing.add_argument("--linked-push-only", action="store_true")
     focusing.add_argument("--linked-tracked-only", action="store_true")
     args = parser.parse_args()
     extension = ROOT / "test-project/addons/godot-kotlin"
@@ -1927,6 +2022,10 @@ def main():
                        "linked_discard": check_linked_discard(engine, scratch, extension)}
             args.evidence.write_text(json.dumps(tracked, ensure_ascii=False, indent=2) + "\n")
             return
+        if args.linked_push_only:
+            results = check_linked_push(engine, scratch, extension)
+            args.evidence.write_text(json.dumps({"linked_push": results}, ensure_ascii=False, indent=2) + "\n")
+            return
         data = {"engine": EXPECTED_VERSION,
                 "library_sha256": hashlib.sha256((extension / "bin/debug/libgodot_kotlin_binding.dylib").read_bytes()).hexdigest(),
                 "checkout": check_checkout(engine, scratch, extension),
@@ -1935,6 +2034,7 @@ def main():
                 "linked_deletion": check_linked_deletion(engine, scratch, extension),
                 "linked_addition": check_linked_addition(engine, scratch, extension),
                 "linked_commit": check_linked_commit(engine, scratch, extension),
+                "linked_push": check_linked_push(engine, scratch, extension),
                 "linked_discard": check_linked_discard(engine, scratch, extension),
                 "gitlink_checkout": check_unpopulated_gitlink_checkout(engine, scratch, extension),
                 "prealigned_gitlink_checkout": check_prealigned_gitlink_checkout(engine, scratch, extension),

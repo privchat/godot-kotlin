@@ -1465,9 +1465,7 @@ private fun commitLinkedIndex(
 ): Boolean {
     val branch = runGit(project, "symbolic-ref", "--quiet", "--no-recurse", "HEAD", gitDirectory = admin)
         ?.removeSuffix("\n")?.takeIf { it.startsWith("refs/heads/") } ?: return false
-    if (!validBranch(project, branch.removePrefix("refs/heads/"), admin) ||
-        runGitResult(project, "symbolic-ref", "--quiet", "--no-recurse", branch, gitDirectory = admin)?.code != 1L)
-        return false
+    if (!validBranch(project, branch.removePrefix("refs/heads/"), admin)) return false
     val parent = runGit(project, "rev-parse", "--verify", "HEAD^{commit}", gitDirectory = admin)
         ?.trim()?.takeIf(gitOid::matches) ?: return false
     if (!ownsLinkedBranch(project, admin, "$directory/registry", branch, parent)) return false
@@ -1501,7 +1499,8 @@ private fun ownsLinkedBranch(project: String, admin: String, output: String, bra
     val records = registry.dropLast(2).split("\u0000\u0000").map { it.split('\u0000') }
     val record = records.singleOrNull { "branch $branch" in it } ?: return false
     return record == listOf("worktree $project", "HEAD $parent", "branch $branch") &&
-        runGit(project, "symbolic-ref", "--quiet", "--no-recurse", "HEAD", gitDirectory = admin) == "$branch\n"
+        runGit(project, "symbolic-ref", "--quiet", "--no-recurse", "HEAD", gitDirectory = admin) == "$branch\n" &&
+        runGitResult(project, "symbolic-ref", "--quiet", "--no-recurse", branch, gitDirectory = admin)?.code == 1L
 }
 
 private fun linkedCommitChanges(project: String, admin: String, parent: String): List<Triple<String, String, String>>? {
@@ -2483,8 +2482,8 @@ private fun gitRemoveRemote(instance: GDExtensionClassInstancePtr?, args: CPoint
     }
 }
 
-private fun validRemote(project: String, name: String): Boolean =
-    remoteName.matches(name) && runGit(project, "check-ref-format", "refs/remotes/$name/probe") != null
+private fun validRemote(project: String, name: String, gitDirectory: String = "$project/.git"): Boolean =
+    remoteName.matches(name) && runGit(project, "check-ref-format", "refs/remotes/$name/probe", gitDirectory = gitDirectory) != null
 
 private data class GitTransport(
     val url: String,
@@ -2504,16 +2503,20 @@ private data class GitTransport(
 
 private val objectIdPattern = Regex("(?:[0-9a-f]{40}|[0-9a-f]{64})")
 
-private fun gitTransport(project: String, remote: String): GitTransport? {
-    if (!validRemote(project, remote)) return null
-    val url = runGit(project, "config", "--get-all", "remote.$remote.url")?.removeSuffix("\n") ?: return null
+private fun gitTransport(
+    project: String, remote: String, gitDirectory: String = "$project/.git", localOnly: Boolean = false,
+): GitTransport? {
+    if (!validRemote(project, remote, gitDirectory)) return null
+    val url = runGit(project, "config", "--get-all", "remote.$remote.url", gitDirectory = gitDirectory)
+        ?.removeSuffix("\n") ?: return null
     val protocol = grantedProtocol(url, project) ?: return null
+    if (localOnly && protocol != "file") return null
     val endpoint = if (protocol == "file" && !url.startsWith("file://"))
         fileRemoteUrl(allowedFileRemote(url, project) ?: return null) else url
-    val config = runGit(project, "config", "--list", "--name-only") ?: return null
+    val config = runGit(project, "config", "--list", "--name-only", gitDirectory = gitDirectory) ?: return null
     // Keep destinations and credentials independent of project configuration.
     if (config.lineSequence().any {
-        it.startsWith("url.") ||
+        it.startsWith("url.") || (localOnly && it == "remote.$remote.pushurl") ||
             (protocol == "https" && (it.startsWith("http.") || it.startsWith("credential.") ||
                 (it.startsWith("remote.") && (it.endsWith(".proxy") || it.endsWith(".proxyauthmethod"))))) ||
             (protocol == "git" && it == "core.gitproxy")
@@ -2523,14 +2526,14 @@ private fun gitTransport(project: String, remote: String): GitTransport? {
         "ssh" -> sshOptions() ?: return null
         else -> emptyList()
     }
-    if (runGit(project, "rev-parse", "--is-shallow-repository")?.trim() != "false") return null
-    val branch = runGit(project, "branch", "--show-current")?.trim().orEmpty()
-    if (!validBranch(project, branch)) return null
+    if (runGit(project, "rev-parse", "--is-shallow-repository", gitDirectory = gitDirectory)?.trim() != "false") return null
+    val branch = runGit(project, "branch", "--show-current", gitDirectory = gitDirectory)?.trim().orEmpty()
+    if (!validBranch(project, branch, gitDirectory)) return null
     val branchRef = "refs/heads/$branch"
-    val commit = runGit(project, "rev-parse", "--verify", "$branchRef^{commit}")?.trim() ?: return null
+    val commit = runGit(project, "rev-parse", "--verify", "$branchRef^{commit}", gitDirectory = gitDirectory)?.trim() ?: return null
     if (!objectIdPattern.matches(commit)) return null
     val tracking = "refs/remotes/$remote/$branch"
-    if (runGit(project, "check-ref-format", tracking) == null) return null
+    if (runGit(project, "check-ref-format", tracking, gitDirectory = gitDirectory) == null) return null
     return GitTransport(endpoint, branch, commit, tracking, protocol, options)
 }
 
@@ -2563,27 +2566,63 @@ private fun gitFetch(instance: GDExtensionClassInstancePtr?, args: CPointer<GDEx
 
 private fun gitPush(instance: GDExtensionClassInstancePtr?, args: CPointer<GDExtensionConstTypePtrVar>?, result: GDExtensionTypePtr?) {
     val remote = stringFromSlot(args?.get(0)) ?: return
-    gitWrite(instance, "push") { project ->
-        if (args?.get(1)?.reinterpret<UByteVar>()?.pointed?.value != 0.toUByte()) return@gitWrite false
-        val transport = gitTransport(project, remote) ?: return@gitWrite false
-        // The unauthenticated native Git transport is read-only.
-        if (transport.protocol == "git") return@gitWrite false
-        val receiver = if (transport.protocol == "file") {
-            // Use the granted filesystem path for hook inspection, including literal escape text.
-            val remotePath = allowedFileRemote(transport.url) ?: return@gitWrite false
-            val remoteConfig = runGit(remotePath, "config", "--local", "--includes", "--list", "--name-only", pinRepository = false)
-                ?: return@gitWrite false
-            if (remoteConfig.lineSequence().any { it == "core.hookspath" } ||
-                DirAccess.getFilesAt("$remotePath/hooks").any { !it.endsWith(".sample") }) return@gitWrite false
-            // Local receive-pack drops client config overrides. Prevent a newly added hook from running.
-            listOf("--receive-pack=/usr/bin/git -c core.hooksPath=/dev/null receive-pack")
-        } else emptyList()
-        val pushed = runGit(project, "-c", "push.followTags=false", "push", "--porcelain", "--no-verify",
-            "--recurse-submodules=no", *receiver.toTypedArray(), "--", transport.url, "${transport.commit}:${transport.branchRef}",
-            transport = transport) != null
+    val ordinary = args?.get(1)?.reinterpret<UByteVar>()?.pointed?.value == 0.toUByte()
+    val project = runCatching { instance.gitState()?.activeProject() }.getOrNull()
+    if (project != null && !DirAccess.dirExistsAbsolute("$project/.git")) {
+        val pushed = runCatching { ordinary && pushLinkedLocalBranch(project, remote) }.getOrDefault(false)
+        if (pushed) report("KotlinGitStatus pushed authorized linked local branch")
+        else report("KotlinGitStatus refused push: linked worktree or local remote preconditions failed")
+        return
+    }
+    gitWrite(project, "push") {
+        if (!ordinary) return@gitWrite false
+        val transport = gitTransport(it, remote) ?: return@gitWrite false
+        val pushed = pushAuthorizedBranch(it, transport)
         if (pushed) report("KotlinGitStatus pushed authorized ${transport.description} branch")
         pushed
     }
+}
+
+/** Ordinary Push from the linked dock targets exactly one branch of an already authorized local bare repository. */
+private fun pushLinkedLocalBranch(project: String, remote: String): Boolean = memScoped {
+    if (!MainThread.isCurrent() || !exactWriteGrant(project)) return false
+    val admin = linkedGitAdmin(project) ?: return false
+    if (!permitsStatus(project, admin) || !gitOperationIdle(project, admin)) return false
+    val transport = gitTransport(project, remote, admin, localOnly = true) ?: return false
+    val directory = mkdtemp("$admin/kotlin-push-XXXXXX".cstr.getPointer(this))?.toKString() ?: return false
+    val registry = "$directory/registry"
+    try {
+        return pushAuthorizedBranch(project, transport, admin) {
+            gitTransport(project, remote, admin, localOnly = true) == transport && gitOperationIdle(project, admin) &&
+                ownsLinkedBranch(project, admin, registry, transport.branchRef, transport.commit) && linkedGitAdmin(project) == admin
+        }
+    } finally {
+        unlink(registry)
+        rmdir(directory)
+    }
+}
+
+private fun pushAuthorizedBranch(
+    project: String, transport: GitTransport, gitDirectory: String = "$project/.git", stillReady: () -> Boolean = { true },
+): Boolean {
+    // The unauthenticated native Git transport is read-only.
+    if (transport.protocol == "git") return false
+    val receiver = if (transport.protocol == "file") {
+        // Use the granted filesystem path for hook inspection, including literal escape text.
+        val remotePath = allowedFileRemote(transport.url) ?: return false
+        val remoteConfig = runGit(remotePath, "config", "--local", "--includes", "--list", "--name-only", pinRepository = false)
+            ?: return false
+        if (remoteConfig.lineSequence().any { it == "core.hookspath" } ||
+            DirAccess.getFilesAt("$remotePath/hooks").any { !it.endsWith(".sample") } ||
+            // Git receive-pack follows symbolic branch refs, even for an explicit non-force refspec.
+            runGitResult(remotePath, "symbolic-ref", "--quiet", "--no-recurse", transport.branchRef,
+                pinRepository = false)?.code != 1L) return false
+        // Local receive-pack drops client config overrides. Prevent a newly added hook from running.
+        listOf("--receive-pack=/usr/bin/git -c core.hooksPath=/dev/null receive-pack")
+    } else emptyList()
+    return stillReady() && runGit(project, "-c", "push.followTags=false", "push", "--porcelain", "--no-verify", "--no-force",
+        "--recurse-submodules=no", *receiver.toTypedArray(), "--", transport.url, "${transport.commit}:${transport.branchRef}",
+        transport = transport, gitDirectory = gitDirectory) != null
 }
 
 private fun gitPull(instance: GDExtensionClassInstancePtr?, args: CPointer<GDExtensionConstTypePtrVar>?, result: GDExtensionTypePtr?) {
