@@ -105,6 +105,11 @@
 
 - [x] **P0-04／07 ULong 键与非空 ULong 行单元**。方法、原始无符号键查找、持久化、十进制 Inspector 和官方 C# 同输入。 [验收](logs/development/beta3-p0-unsigned-key-rows/README.md)
 
+- [x] **P0-01／02 限定嵌套类型源码导航**。真实 CodeEdit 精确定位外层、中间、末端和已核对的 import as，拒绝包名与未解析限定符。 [验收](logs/development/beta3-p0-qualified-map-gltf/README.md)
+- [x] **P0-03 标准库 Iterable.map／Map.map 作者断点**。直接同步回调的实际远程停点、解构局部值和顺序。 [验收](logs/development/beta3-p0-qualified-map-gltf/README.md)
+- [x] **P0-05／07 glTF 自定义动画指针**。官方 Godot 和 C# 同输入实跑 GLB、取样、拒绝和注销。 [验收](logs/development/beta3-p0-qualified-map-gltf/README.md)
+- [x] **P0-06 非回环 IPv4 匿名 SOCKS**。实际编辑器 Fetch、同树 Pull、源站 TLS 与拒绝保护。 [验收](logs/development/beta3-p0-qualified-map-gltf/README.md)
+
 以下各节保留未完成或待复验的范围，能力总表见 [已具备能力](docs/COMPLETED_CAPABILITIES.md)。
 
 ## P0 执行队列
@@ -120,7 +125,7 @@ P0-01／02、P0-03、P0-04／05、P0-06 四条线可并行准备，分别负责�
 - [ ] **P0-03 · 调试器与性能分析（5.1、5.2、5.4、5.7）**。优先处理会命中错误源码行、跳错单步或报告错误局部值的可复现用例。补自定义运算及区间、复合表达式和自定义或库内联的源码锚点。动态除数须先证明可安全求值，再提供局部值。通过真实远程断点、单步和副作用顺序验收。跨语言全局排序等待 Godot 提供共同栈或排序标记。
 - [ ] **P0-04 · 容器、Inspector 与方法边界（1.2、1.3、1.15）**。为尚未验收的整数键、嵌套字典、行容器导出和方法形状指定真实调用入口及所需的值域，再验收错型整次拒绝、替换及置空、保存重载、宿主销毁和所有权回收。完整 ULong 非空行单元及 ULong 键的已验形状见上。锁定官方 SDK 拒绝直接声明可空 ULong 数组，显式 Variant 形状和其他容器按实际合同与工作流验收。
 - [ ] **P0-05 · 玩法 API 与编辑器虚方法（1.2、1.3、1.15）**。按普查先补有明确引擎调用方、可无头验证的工作流，记录调用、拒绝和清理。重点核对官方 .NET 已公开的资源预览生成器注册、注销与渲染等待。可选主线程代理已在 beta3 无头验证 CPU 缩略图及完整生命周期。官方原版 C# 和 GDScript 注册及释放已经无头对照。官方原版的实际图像交付和 GPU 工作流仍待验。官方 .NET 未公开三个 AudioFrame 指针虚方法。Logger 注册变更与派发并发等待引擎同步保证。GPU 验收归 P0-12。
-- [ ] **P0-06 · Git 工作树、冲突和远端**。先验收授权本地裸仓及已核验分级管理目录之外的子模块更新、尚未覆盖的工作树操作和结构冲突，证明保留用户文件、子仓、引用和索引后才扩大写入范围。关联工作树的异树 Pull 需要先证明引用发布失败可恢复以及受影响路径的仓库所有权。隔离实跑已复现分支锁留下改写后的文件和索引，以及新增进入嵌套仓。隔离中断实跑也证实先锁引用仍会留下旧分支和新索引、文件。后续恢复须核对文件所有权及新旧指纹并保全用户的新改动。[中断证据](logs/development/beta3-p0-unsigned-key-rows/README.md)再补非回环 TCP／SOCKS、其余 TLS 代理认证及超出规范 URI 和精确授权的规范绝对、相对路径的远端边界，先确认受控对端和协议条件。[已核对的 Git 边界](logs/development/beta3-qualified-navigation/vcs-refusal.json)
+- [ ] **P0-06 · Git 工作树、冲突和远端**。先验收授权本地裸仓及已核验分级管理目录之外的子模块更新、尚未覆盖的工作树操作和结构冲突，证明保留用户文件、子仓、引用和索引后才扩大写入范围。关联工作树的异树 Pull 需要先证明引用发布失败可恢复以及受影响路径的仓库所有权。隔离实跑已复现分支锁留下改写后的文件和索引，以及新增进入嵌套仓。隔离中断实跑也证实先锁引用仍会留下旧分支和新索引、文件。后续恢复须核对文件所有权及新旧指纹并保全用户的新改动。[中断证据](logs/development/beta3-p0-unsigned-key-rows/README.md)再补非回环 TCP／SOCKS 的未验协议形态、其余 TLS 代理认证及超出规范 URI 和精确授权的规范绝对、相对路径的远端边界，先确认受控对端和协议条件。[已核对的 Git 边界](logs/development/beta3-qualified-navigation/vcs-refusal.json)
 - [ ] **P0-07 · 官方 C# 行为对照（8.1）**。为尚未覆盖的编辑器回调及本批相关改动补同输入、同引擎入口的官方 C# 对照。复用 P0-04／05 的工作流夹具，分别记录行为、拒绝和生命周期。真实 IDE 附着和恢复归 P0-10。[C# 基线](logs/development/csharp-reference-p5336.log)
 
 [编辑器架构](docs/SPEC.md#godot-内置-kotlin-编辑器) · [独立分析器用例](binding/compiler-tools/analysis-probe/README.md) · [调试核销](docs/MACOS_SIGNOFF.md) · [API 清单](docs/API_SURFACE.md) · [Inspector 精度证据](logs/development/p5-260-inspector-precision.log)
