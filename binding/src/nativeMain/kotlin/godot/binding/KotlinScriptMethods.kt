@@ -1103,10 +1103,13 @@ internal class ScriptCallFrame(
             EngineCall.long(id, "Texture2D", "get_width", 3905245786L, 0) > 0L &&
             EngineCall.long(id, "Texture2D", "get_height", 3905245786L, 0) > 0L &&
             NodeAccess.callGenerated(id, "Texture2D", "get_image", 4190603485L, 0, emptyList()) is SArg.Object
-        if (!validTexture || output == null || !writePreviewMetadata(args?.get(index.toLong()), metadata.initial, output)) {
+        if (!validTexture) {
             KotlinScriptType.count("container_fail")
             returnGodotObject(null)
             return
+        }
+        if (output == null || !writePreviewMetadata(args?.get(index.toLong()), metadata.initial, output)) {
+            KotlinScriptType.count("container_fail")
         }
         returnGodotObject(texture)
     }
