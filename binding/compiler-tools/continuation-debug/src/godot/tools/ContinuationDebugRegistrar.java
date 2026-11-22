@@ -303,6 +303,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         private Scope scope;
         private IrFunction frameFunction;
         private IrFunction inlineFrameBody;
+        private IrFunction iterableMapBody;
         private Map<Name, IrVariable> liveScalars = Map.of();
 
         Continuations(IrPluginContext context, IrSimpleFunctionSymbol hook, IrSimpleFunctionSymbol localsHook,
@@ -341,7 +342,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             }
             try {
                 if (body instanceof IrBlockBody block && frameFunction != null) {
-                    transformScopedStatements(block.getStatements(), false);
+                    transformScopedStatements(block.getStatements(), false, function == iterableMapBody ? function : null);
                     if (function == inlineFrameBody) isolateInlineSnapshot(block);
                 } else {
                     body.transformChildren(this, null);
@@ -390,21 +391,33 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         }
 
         private void transformScopedStatements(List<IrStatement> statements, boolean captureInitializedVals) {
+            transformScopedStatements(statements, captureInitializedVals, null);
+        }
+
+        private void transformScopedStatements(List<IrStatement> statements, boolean captureInitializedVals, IrFunction mapBody) {
+            Map<Name, IrVariable> components = mapBody == null ? Map.of() : new LinkedHashMap<>();
             var initialized = new LinkedHashMap<>(liveScalars);
             liveScalars = initialized;
             var uninitialized = new ArrayList<IrVariable>();
             for (int index = 0; index < statements.size(); index++) {
                 var statement = statements.get(index);
                 statements.set(index, (IrStatement) statement.transform(this, null));
+                if (mapBody != null && index == statements.size() - 1 && statement instanceof IrReturn result &&
+                    result.getReturnTargetSymbol() == mapBody.getSymbol()) instrumentIterableMapResult(result, mapBody, components);
                 // An initializer still sees the preceding scope. Afterward even a declaration
                 // we cannot refresh must hide an earlier scalar with the same source name.
                 if (statement instanceof IrVariable variable) {
+                    if (mapBody != null) {
+                        components.remove(variable.getName());
+                        if (isMapLambdaComponent(variable, mapBody)) components.put(variable.getName(), variable);
+                    }
                     initialized.remove(variable.getName());
                     if (refreshableScalar(variable, captureInitializedVals)) {
                         if (variable.getInitializer() == null) uninitialized.add(variable);
                         else initialized.put(variable.getName(), variable);
                     }
                 } else if (statement instanceof IrLocalDelegatedProperty property) {
+                    if (mapBody != null) components.remove(property.getName());
                     initialized.remove(property.getName());
                 } else if (!uninitialized.isEmpty()) {
                     // Track only writes which dominate the following statements in this scope.
@@ -416,6 +429,42 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     });
                 }
             }
+        }
+
+        private static boolean isMapLambdaComponent(IrVariable variable, IrFunction lambda) {
+            if (variable.getName().isSpecial() || variable.getOrigin() != IrDeclarationOrigin.Companion.getIR_DESTRUCTURED_PARAMETER_VARIABLE() ||
+                !(variable.getInitializer() instanceof IrCall component) ||
+                !(component.getOrigin() instanceof IrStatementOrigin.COMPONENT_N) || component.getArguments().size() != 1 ||
+                !(component.getArguments().get(0) instanceof IrGetValue receiver)) return false;
+            return lambda.getParameters().stream().anyMatch(parameter -> parameter.getSymbol() == receiver.getSymbol());
+        }
+
+        /** A separate source line for the eager callback's direct, implicit result. */
+        private void instrumentIterableMapResult(IrReturn result, IrFunction lambda, Map<Name, IrVariable> components) {
+            var start = site(lambda.getStartOffset());
+            var original = result.getValue();
+            // K2 groups a multiline implicit result with the preceding source statements.
+            // The hook belongs to its final expression, after those statements finish.
+            IrBlock statements = original instanceof IrBlock block && block.getOrigin() == null ? block : null;
+            int last = statements == null ? -1 : statements.getStatements().size() - 1;
+            if (statements != null && (last < 0 || !(statements.getStatements().get(last) instanceof IrExpression))) return;
+            var value = statements == null ? original : (IrExpression) statements.getStatements().get(last);
+            var location = expressionSite(value);
+            if (start == null || location == null || location.line() <= start.line() ||
+                !location.prefix().chars().allMatch(ch -> ch == '(' || Character.isWhitespace(ch))) return;
+            int leading = splitOperators.leadingTokens().getOrDefault(location.line(), -1);
+            if (leading < 0) return;
+            var authored = site(location.offset() - entry.getColumnNumber(location.offset()) + leading);
+            if (authored == null) return;
+            if (statements != null && statements.getStatements().subList(0, last).stream().anyMatch(statement ->
+                statement instanceof IrVariable variable && (components.containsKey(variable.getName()) ||
+                    liveScalars.containsKey(variable.getName())) ||
+                statement instanceof IrLocalDelegatedProperty property && (components.containsKey(property.getName()) ||
+                    liveScalars.containsKey(property.getName())))) return;
+            var instrumented = BuildersKt.IrBlockImpl(authored.offset(), value.getEndOffset(), value.getType(), null,
+                List.of(continuationCall(authored, components), value));
+            if (statements == null) result.setValue(instrumented);
+            else statements.getStatements().set(last, instrumented);
         }
 
         private enum AssignmentFlow {
@@ -492,11 +541,17 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         @Override public IrExpression visitFunctionAccess(IrFunctionAccessExpression expression) {
             var inlineBody = immediateInlineBody(expression);
             var enclosingInlineBody = inlineFrameBody;
-            if (inlineBody != null) inlineFrameBody = inlineBody;
+            var enclosingMapBody = iterableMapBody;
+            if (inlineBody != null) {
+                inlineFrameBody = inlineBody;
+                var callee = expression.getSymbol().getOwner();
+                if (callee instanceof IrSimpleFunction simple && knownIterableMap(simple)) iterableMapBody = inlineBody;
+            }
             try {
                 expression.transformChildren(this, null);
             } finally {
                 inlineFrameBody = enclosingInlineBody;
+                iterableMapBody = enclosingMapBody;
             }
             if (scope == null) return expression;
 
@@ -693,6 +748,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 // The pinned Iterable fold evaluates its initial value once and synchronously
                 // replaces the accumulator with the callback result for each element.
                 case "kotlin.collections.fold" -> knownIterableFold(callee, parameters);
+                case "kotlin.collections.map" -> knownIterableMap(callee);
                 // The pinned repeat loops over 0 until count and invokes action synchronously.
                 // A scope snapshot is entered per invocation and also restored on nonlocal exit.
                 case "kotlin.repeat" -> pair && parameters.get(0).getKind() == IrParameterKind.Regular &&
@@ -700,6 +756,28 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     callee.getReturnType().equals(context.getIrBuiltIns().getUnitType());
                 default -> false;
             };
+        }
+
+        private static boolean knownIterableMap(IrSimpleFunction callee) {
+            var parameters = callee.getParameters();
+            if (!new FqName("kotlin.collections.map").equals(IrUtilsKt.getFqNameWhenAvailable(callee)) ||
+                IrUtilsKt.getFileOrNull(callee) != null || parameters.size() != 2 ||
+                parameters.get(0).getKind() != IrParameterKind.ExtensionReceiver || !eligibleInlineBlock(parameters.get(1)))
+                return false;
+            if (!(parameters.get(0).getType() instanceof IrSimpleType receiver) ||
+                !(parameters.get(1).getType() instanceof IrSimpleType block) ||
+                !(callee.getReturnType() instanceof IrSimpleType result) ||
+                !new FqName("kotlin.collections.Iterable").equals(IrTypesKt.getClassFqName(receiver)) ||
+                !new FqName("kotlin.Function1").equals(IrTypesKt.getClassFqName(block)) ||
+                !new FqName("kotlin.collections.List").equals(IrTypesKt.getClassFqName(result)) ||
+                receiver.getArguments().size() != 1 || block.getArguments().size() != 2 || result.getArguments().size() != 1)
+                return false;
+            // Kotlin's pinned Iterable.map invokes transform synchronously for each item and stores only its result.
+            return receiver.getArguments().get(0) instanceof IrTypeProjection element &&
+                block.getArguments().get(0) instanceof IrTypeProjection input &&
+                block.getArguments().get(1) instanceof IrTypeProjection output &&
+                result.getArguments().get(0) instanceof IrTypeProjection mapped &&
+                element.getType().equals(input.getType()) && output.getType().equals(mapped.getType());
         }
 
         private boolean knownIterableFold(IrSimpleFunction callee, List<IrValueParameter> parameters) {
@@ -2378,7 +2456,11 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         }
 
         private IrExpression continuationCall(Site site) {
-            if (liveScalars.isEmpty() || frameFunction == null) return lineCall(site);
+            return continuationCall(site, Map.of());
+        }
+
+        private IrExpression continuationCall(Site site, Map<Name, IrVariable> components) {
+            if ((liveScalars.isEmpty() && components.isEmpty()) || frameFunction == null) return lineCall(site);
             var declaration = site(frameFunction.getStartOffset());
             if (declaration == null) return lineCall(site);
 
@@ -2391,16 +2473,23 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             call.getArguments().set(3, BuildersKt.IrConstImpl(offset, offset, types.getIntType(), IrConstKind.Int.INSTANCE,
                 declaration.line() + 1));
             var fields = new ArrayList<IrVarargElement>();
-            for (var variable : liveScalars.values()) {
+            var reads = liveScalars;
+            if (!components.isEmpty()) {
+                reads = new LinkedHashMap<>(liveScalars);
+                reads.putAll(components);
+            }
+            for (var variable : reads.values()) {
                 fields.add(IrConstImpl.Companion.string(offset, offset, types.getStringType(),
                     variable.getName().asString()));
                 var read = BuildersKt.IrGetValueImpl(offset, offset, variable.getType(), variable.getSymbol(), null);
                 fields.add(BuildersKt.IrTypeOperatorCallImpl(offset, offset, types.getAnyNType(),
                     IrTypeOperator.IMPLICIT_CAST, types.getAnyNType(), read));
-                // Only a late-assigned scalar with proven flow can add a name
-                // that the token-based statement snapshot did not recognize.
-                var introduced = BuildersKt.IrConstImpl(offset, offset, types.getBooleanType(),
-                    IrConstKind.Boolean.INSTANCE, variable.getInitializer() == null);
+                // Proven late-assigned scalars and direct map components can add a
+                // name that the token-based statement snapshot did not recognize.
+                var introduced = components.containsKey(variable.getName())
+                    ? IrConstImpl.Companion.string(offset, offset, types.getStringType(), "map-component")
+                    : BuildersKt.IrConstImpl(offset, offset, types.getBooleanType(), IrConstKind.Boolean.INSTANCE,
+                        variable.getInitializer() == null);
                 fields.add(BuildersKt.IrTypeOperatorCallImpl(offset, offset, types.getAnyNType(),
                     IrTypeOperator.IMPLICIT_CAST, types.getAnyNType(), introduced));
             }

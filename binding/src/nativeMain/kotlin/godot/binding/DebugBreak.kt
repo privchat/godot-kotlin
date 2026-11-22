@@ -30,7 +30,22 @@ internal fun restoreDebugContinuationScope(scope: DebugContinuationScope?) {
     scope?.restore()
 }
 
-/** The IR hook supplies reads of initialized scalar locals, without invoking their getters. */
+private fun mapComponentScalar(value: Any?): Boolean = when (value) {
+    null, is String, is Boolean, is Long, is Int, is Short, is Byte, is Double, is Float,
+    is godot.scripting.StringName -> true
+    else -> false
+}
+
+private fun mapComponentValue(value: Any?): Any? {
+    if (mapComponentScalar(value)) return value
+    // Translation.messages provides ArrayList values converted from Godot Arrays.
+    // Refuse custom collections and arbitrary objects without invoking user code.
+    if (value is ArrayList<*> && value::class == ArrayList::class &&
+        value.size <= 64 && value.all(::mapComponentScalar)) return value.toList()
+    return "<not available>"
+}
+
+/** The IR hook reads initialized locals directly without calling getters. */
 internal fun debugContinuationWithLocals(
     line: Int,
     source: String,
@@ -44,16 +59,25 @@ internal fun debugContinuationWithLocals(
         return
     }
 
-    // Each IR read carries a flag for a late-assigned local whose initialization
-    // was proven. These locals may be absent from the token-based snapshot.
+    // Each IR read carries a discovery marker. Proven late assignments and direct
+    // map callback components may be absent from the token-based snapshot.
     val previous = frame.bodyLocals
     val indexedReads = (values.indices step 3).associate { index -> (values[index] as String) to index }
+    fun readLocal(index: Int): Any? =
+        if (values[index + 2] == "map-component") mapComponentValue(values[index + 1]) else values[index + 1]
     val knownNames = previous.mapTo(HashSet()) { it.first }
     val discovered = indexedReads.mapNotNull { (name, index) ->
-        if (values[index + 2] == true && name !in knownNames) name to values[index + 1] else null
+        val marker = values[index + 2]
+        if ((marker == true || marker == "map-component") && name !in knownNames) name to readLocal(index) else null
     }
     frame.bodyLocals = previous.map { (name, value) ->
-        name to (indexedReads[name]?.let { values[it + 1] } ?: value)
+        val index = indexedReads[name]
+        val refreshed = when {
+            index == null -> value
+            values[index + 2] == "map-component" -> readLocal(index)
+            else -> values[index + 1] ?: value
+        }
+        name to refreshed
     } + discovered
     try {
         ScriptBreaks.line(line, source)

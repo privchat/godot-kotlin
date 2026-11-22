@@ -33,6 +33,13 @@ func run_probe() -> void:
         quit(1)
         return
     var store = load(STORE).new()
+    var translation: Translation
+    if fixture.has("translation_messages"):
+        translation = Translation.new()
+        var messages: Dictionary = {}
+        for row in fixture.translation_messages:
+            messages[row[0]] = row[1]
+        translation.messages = messages
     var values: Array = []
     for entry in fixture.calls:
         var invocation: Array = entry
@@ -41,6 +48,8 @@ func run_probe() -> void:
             # JSON numbers arrive as floats. These fixture arguments are Kotlin Longs.
             for index in arguments.size():
                 arguments[index] = int(arguments[index])
+        if translation != null:
+            arguments.append(translation.get_instance_id())
         values.append(store.callv(StringName(invocation[0]), arguments))
     store.free()
     var state: String = KotlinScript.new().probe_state()
@@ -643,6 +652,43 @@ def fold_inline_locals(source):
     return fixture, expected
 
 
+def iterable_map_expression(source):
+    function = "kotlin_iterable_map_expression"
+    body = method_lines(source, function)
+    inner = next(i for i, line in body if "continuationMapValue(key, number + count)" in line)
+    foreign = next(i for i, line in body if '(key + "~")' in line)
+    lazy = next(i for i, line in body if "Lazy map invoked" in line)
+    outer = next(i for i, line in body if 'val result = "$foreign:' in line)
+    fixture = {
+        "anchors": [inner, foreign, lazy, outer],
+        "calls": [[function, True], [function, False]],
+        "results": ["[foreign~9]:[a=7, b=12]:8:ab", "[foreign~9]:[]:1:"],
+    }
+    snapshots = [(inner, "", 4, "a", 3), (inner, "a", 8, "b", 4),
+                 (outer, "ab", 8, None, None), (outer, "", 1, None, None)]
+    expected = [([STORE, line, function], {
+        "continuationTrace": trace, "count": count, "key": key, "number": number,
+    }) for line, trace, count, key, number in snapshots]
+    return fixture, expected
+
+
+def iterable_map_translation(source):
+    function = "kotlin_iterable_map_translation"
+    body = method_lines(source, function)
+    inner = next(i for i, line in body if '(key as List<*>).joinToString' in line)
+    outer = next(i for i, line in body if 'val result = rows.joinToString' in line)
+    messages = [[["ctx1", "shared"], ["first"]], [["ctx2", "shared"], ["second"]]]
+    fixture = {
+        "anchors": [inner, outer],
+        "calls": [[function]],
+        "translation_messages": messages,
+        "results": ["ctx1|shared=>first;ctx2|shared=>second"],
+    }
+    expected = [([STORE, inner, function], {"key": key, "value": value}) for key, value in messages]
+    expected.append(([STORE, outer, function], {"key": None, "value": None}))
+    return fixture, expected
+
+
 CASES = {
     "authored-conditions": authored_conditions,
     "custom-range": custom_range,
@@ -656,6 +702,8 @@ CASES = {
     "result-inline-branches": result_inline_branches,
     "iterable-inline-locals": iterable_inline_locals,
     "fold-inline-locals": fold_inline_locals,
+    "iterable-map-expression": iterable_map_expression,
+    "iterable-map-translation": iterable_map_translation,
     "custom-infix": custom_infix,
     "assignment-setters": assignment_setters,
     "commented-destructuring": commented_destructuring,
@@ -744,6 +792,8 @@ def main():
     log = args.log.resolve()
     log.parent.mkdir(parents=True, exist_ok=True)
     verify(root, engine, log, args.case)
+    if args.case == "iterable-map-expression":
+        verify(root, engine, log.with_name(log.stem + "-translation" + log.suffix), "iterable-map-translation")
 
 
 if __name__ == "__main__":

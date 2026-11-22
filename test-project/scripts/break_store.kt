@@ -3924,6 +3924,43 @@ class BreakStore : GodotScript() {
         return "$result:$folded:$count:$scopeLabel:$continuationTrace"
     }
 
+    private fun continuationMapValue(key: String, number: Long): Long {
+        continuationTrace += key
+        return number
+    }
+
+    private inline fun Long.map(transform: (Pair<String, Long>) -> String): List<String> =
+        listOf(transform("foreign" to this))
+
+    fun kotlin_iterable_map_expression(populate: Boolean): String {
+        continuationTrace = ""
+        var count = 1L
+        val items: Iterable<Pair<String, Long>> = if (populate) listOf("a" to 3L, "b" to 4L) else emptyList()
+        val foreign = 9L.map { (key, number) ->
+            (key + "~") + number
+        }
+        val lazy = items.asSequence().map { (key, number) ->
+            (key + "!") + error("Lazy map invoked with $number")
+        }
+        val mapped = items.map { (key, number) ->
+            count += number
+            (key + "=") + continuationMapValue(key, number + count)
+        }
+        val result = "$foreign:$mapped:$count:$continuationTrace"
+        check(lazy.iterator().hasNext() == populate)
+        return result
+    }
+
+    fun kotlin_iterable_map_translation(translationId: Long): String {
+        val translation = godot.scripting.GodotObject.wrap(translationId).asTranslation()
+        val entries = translation.messages.entries.sortedBy { (it.key as List<*>).joinToString("|") }
+        val rows = entries.map { (key, value) ->
+            (key as List<*>).joinToString("|") + "=>" + (value as List<*>).joinToString(",")
+        }
+        val result = rows.joinToString(";")
+        return result
+    }
+
 }
 
 private class ContinuationMembership(private val limit: Int, private val effect: () -> Unit) {
