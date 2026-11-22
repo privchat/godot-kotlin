@@ -50,6 +50,7 @@
 - [x] **P0-01／02 否定类型判断早退后的导航**。真实 CodeEdit 精确位置、缺必要类型拒绝以及缓冲区保留。[验收](logs/development/beta3-p0-early-return-inline-uint32-graph-draw/README.md)
 - [x] **P0-03 带注释的内联 lambda 入口断点**。两个真实停点、前置实参求值及控制通过。[验收](logs/development/beta3-p0-early-return-inline-uint32-graph-draw/README.md)
 - [x] **P0-04／07 UInt32 行字典键**。高位、存储、Inspector 和官方 C# 同输入通过。[验收](logs/development/beta3-p0-early-return-inline-uint32-graph-draw/README.md)
+- [x] **P0-04／07 生成枚举键与位标志键的行字典**。枚举键 Int64 行及位标志键可空枚举行的原生方法、存储、拒绝及 Inspector 已验收。官方 C# 同输入覆盖枚举键 Int64 行方法。[验收](logs/development/beta3-enum-key-rows-submodule-forward/result.json)
 - [x] **P0-05／07 GraphNode 端口绘制**。Kotlin 和官方 C# 的调用、隐藏、重绘和清理一致。[验收](logs/development/beta3-p0-early-return-inline-uint32-graph-draw/README.md)
 
 - [x] **P0-01／02 否定类型判断后的分支和终止守卫导航**。真实 CodeEdit 精确跳转、缺类型与歧义拒绝。[验收](logs/development/beta3-p0-terminal-guards-nullable-debug-int16-peer/README.md)
@@ -90,6 +91,14 @@
 - [x] **P0-06 关联工作树原生面板提交**。十个真实入口用例覆盖提交与保全。 [验收](logs/development/beta3-p0-source-delivery-linked-commit-small-preview/README.md)
 - [x] **P0-05 可选主线程代理小缩略图**。worker 与 idle 五类场景。 [验收](logs/development/beta3-p0-source-delivery-linked-commit-small-preview/README.md)
 
+- [x] **P0-01／02 同文件和跨文件编译坐标校验**。十二个真实 CodeEdit 用例通过。 [验收](logs/development/beta3-p0-author-source-linked-deletion-preview-guard/README.md)
+- [x] **P0-01／02 授权源码根及已填实参的导入补全**。五种真实 CodeEdit 配置、15 项结果通过。 [验收](logs/development/beta3-p0-author-source-linked-deletion-preview-guard/README.md)
+- [x] **P0-03 Iterable.fold 续行和单步**。六处真实远程停点核对累加器、局部值与作用域。 [验收](logs/development/beta3-p0-author-source-linked-deletion-preview-guard/README.md)
+- [x] **P0-04／07 类型化导航轮廓**。真实 Inspector、编辑后保存、导航网格原生消费及 C# 同输入对照。 [验收](logs/development/beta3-p0-author-source-linked-deletion-preview-guard/README.md)
+- [x] **P0-05／07 原版二维寻路对照**。精确路径、代价回调、邻居过滤、恢复和释放。 [验收](logs/development/beta3-p0-author-source-linked-deletion-preview-guard/README.md)
+- [x] **P0-06 关联工作树新增和删除的原生暂存与撤回**。20 案覆盖新增删除，另有 13 案复验已跟踪修改写入前的边界。 [验收](logs/development/beta3-p0-author-source-linked-deletion-preview-guard/README.md)
+- [x] **P0-05／07 预览自动小图的空图保护和官方注册对照**。可选 CPU 执行、官方 C# 与 GDScript 注册释放。 [验收](logs/development/beta3-p0-author-source-linked-deletion-preview-guard/README.md)
+
 以下各节保留未完成或待复验的范围，能力总表见 [已具备能力](docs/COMPLETED_CAPABILITIES.md)。
 
 ## P0 执行队列
@@ -100,12 +109,12 @@
 
 P0-01／02、P0-03、P0-04／05、P0-06 四条线可并行准备，分别负责源码、调试、API 和 Git。组内先验证入口和负例，再扩展行为。P0-07 的对照夹具同步准备，待对应 Kotlin 行为稳定后再核对。各路先交专项结果，再进入同一个集成候选。
 
-- [ ] **P0-01 · 源码索引与编辑缓冲区（原 P2）**。补其余符号形态的补全和悬停。在真实 CodeEdit 验证过期、取消、索引截断、未保存缓冲区，以及上下文变化后无陈旧结果。未知 `ScriptEditorBase` 子类的拒绝用例等待可注册类并创建标签页的测试入口，官方 beta3 基类不可实例化。
-- [ ] **P0-02 · 调用语义与源码坐标（原 P3）**。复用 P0-01 的快照和过期判据，补其余调用签名。测试有界附件之外以及目标无法唯一验证时的可靠拒绝。仅在候选闭包、附件和源码坐标均可证明时扩展跳转。已覆盖首个附件回执后的复查，以及项目和授权工作区的第二次源码校验。最后一次文件采样后的竞态和其他平台的附件复查保持待验。用真实 CodeEdit 核对正确位置、错配拒绝及缓冲区保护。
+- [ ] **P0-01 · 源码索引与编辑缓冲区（原 P2）**。完整授权源码根的精确补全、过期和索引超限拒绝已通过真实 CodeEdit。真实窗口的指针悬停和隐藏归 P0-09，其他符号形态按可复现反例处理。未知 `ScriptEditorBase` 子类的拒绝用例等待可注册类并创建标签页的测试入口，官方 beta3 基类不可实例化。
+- [ ] **P0-02 · 调用语义与源码坐标（原 P3）**。复用 P0-01 的快照及过期判据。有界之外与不可唯一验证的目标继续拒绝，新的调用形态须能证明候选闭包。仅在候选闭包、附件和源码坐标均可证明时扩展跳转。已覆盖首个附件回执后的复查，以及项目和授权工作区的第二次源码校验。同文件和跨文件的编译坐标已验源码摘要复查。最后一次文件采样后的竞态和其他平台的附件复查保持待验。用真实 CodeEdit 核对正确位置、错配拒绝及缓冲区保护。
 - [ ] **P0-03 · 调试器与性能分析（5.1、5.2、5.4、5.7）**。优先处理会命中错误源码行、跳错单步或报告错误局部值的可复现用例。补自定义运算及区间、复合表达式和自定义或库内联的源码锚点。动态除数须先证明可安全求值，再提供局部值。通过真实远程断点、单步和副作用顺序验收。跨语言全局排序等待 Godot 提供共同栈或排序标记。
-- [ ] **P0-04 · 容器、Inspector 与方法边界（1.2、1.3、1.15）**。先核对精确整数和类型拒绝，再扩展其他整数键、非字符串元素的枚举行字典，以及尚未验收的嵌套字典、行容器导出和方法形状。验收覆盖错型整次拒绝、替换及置空、保存重载、宿主销毁和所有权回收。超出 Godot 有符号 INT 的元素须先确定无损表示。
-- [ ] **P0-05 · 玩法 API 与编辑器虚方法（1.2、1.3、1.15）**。按普查先补有明确引擎调用方、可无头验证的工作流，记录调用、拒绝和清理。重点核对官方 .NET 已公开的资源预览生成器注册、注销与渲染等待。可选主线程代理已在 beta3 无头验证 CPU 缩略图及完整生命周期。官方原版原生入口和 GPU 工作流仍待验。官方 .NET 未公开三个 AudioFrame 指针虚方法。Logger 注册变更与派发并发等待引擎同步保证。GPU 验收归 P0-12。
-- [ ] **P0-06 · Git 工作树、冲突和远端**。先验收授权本地裸仓及已核验分级管理目录之外的子模块更新、工作树操作和结构冲突，证明保留用户文件、子仓、引用和索引后才扩大写入范围。再补非回环 TCP／SOCKS、其余 TLS 代理认证及超出规范 URI 和精确授权的规范绝对、相对路径的远端边界，先确认受控对端和协议条件。[已核对的 Git 边界](logs/development/beta3-qualified-navigation/vcs-refusal.json)
+- [ ] **P0-04 · 容器、Inspector 与方法边界（1.2、1.3、1.15）**。为尚未验收的整数键、嵌套字典、行容器导出和方法形状指定真实调用入口及所需的值域，再验收错型整次拒绝、替换及置空、保存重载、宿主销毁和所有权回收。超过 `Long.MAX_VALUE` 的 `ULong` 行单元或键须先确定无损 Variant 表示及同输入对照。
+- [ ] **P0-05 · 玩法 API 与编辑器虚方法（1.2、1.3、1.15）**。按普查先补有明确引擎调用方、可无头验证的工作流，记录调用、拒绝和清理。重点核对官方 .NET 已公开的资源预览生成器注册、注销与渲染等待。可选主线程代理已在 beta3 无头验证 CPU 缩略图及完整生命周期。官方原版 C# 和 GDScript 注册及释放已经无头对照。官方原版的实际图像交付和 GPU 工作流仍待验。官方 .NET 未公开三个 AudioFrame 指针虚方法。Logger 注册变更与派发并发等待引擎同步保证。GPU 验收归 P0-12。
+- [ ] **P0-06 · Git 工作树、冲突和远端**。先验收授权本地裸仓及已核验分级管理目录之外的子模块更新、尚未覆盖的工作树操作和结构冲突，证明保留用户文件、子仓、引用和索引后才扩大写入范围。再补非回环 TCP／SOCKS、其余 TLS 代理认证及超出规范 URI 和精确授权的规范绝对、相对路径的远端边界，先确认受控对端和协议条件。[已核对的 Git 边界](logs/development/beta3-qualified-navigation/vcs-refusal.json)
 - [ ] **P0-07 · 官方 C# 行为对照（8.1）**。为尚未覆盖的编辑器回调及本批相关改动补同输入、同引擎入口的官方 C# 对照。复用 P0-04／05 的工作流夹具，分别记录行为、拒绝和生命周期。真实 IDE 附着和恢复归 P0-10。[C# 基线](logs/development/csharp-reference-p5336.log)
 
 [编辑器架构](docs/SPEC.md#godot-内置-kotlin-编辑器) · [独立分析器用例](binding/compiler-tools/analysis-probe/README.md) · [调试核销](docs/MACOS_SIGNOFF.md) · [API 清单](docs/API_SURFACE.md) · [Inspector 精度证据](logs/development/p5-260-inspector-precision.log)

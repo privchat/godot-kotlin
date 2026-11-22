@@ -193,6 +193,8 @@ macOS 附加库源码预览在原工作截止前再异步校验读取身份。�
 
 Kotlin 导航和悬停交付前复查项目与授权工作区的源码闭包。关联工作树原生面板可在授权下向独占本地分支提交普通暂存文件。[统一验收](../logs/development/beta3-p0-source-delivery-linked-commit-small-preview/README.md)
 
+编译时同文件和跨文件坐标只在当前源码与作者源码摘要匹配时可直接使用。完整授权源码根支持参数、可调用引用及已填写实参的显式导入函数补全。脚本方法和导出属性支持有界 List<List<Vector2>>，跨边界使用 Array[PackedVector2Array]。关联工作树的真实 Git 面板可用现有精确授权暂存跟踪文件删除和精确授权的新增，撤回仅更新索引。[统一验收](../logs/development/beta3-p0-author-source-linked-deletion-preview-guard/README.md)
+
 ## 验收与发布
 
 1. 从干净副本运行 `python3 ci.py --headless --tools <归档目录>`。核对工具安装、Native 构建、JVM 门禁、无头回归、Debug 导出、Release 导出和示例运行。

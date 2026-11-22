@@ -1,0 +1,75 @@
+{
+  "passed": true,
+  "records": [
+    {
+      "profile": "stock",
+      "passed": true,
+      "editor_exit": 0,
+      "disk_preserved": true,
+      "workflows": [
+        {
+          "alias": true,
+          "direct": true,
+          "parameter": true,
+          "reference": true
+        }
+      ],
+      "log": "editor-source-root-completion-stock.log"
+    },
+    {
+      "profile": "gradle",
+      "passed": true,
+      "editor_exit": 0,
+      "disk_preserved": true,
+      "workflows": [
+        {
+          "alias": true,
+          "caret": true,
+          "direct": true,
+          "parameter": true,
+          "reference": true,
+          "revision": true
+        }
+      ],
+      "log": "editor-source-root-completion-gradle.log"
+    },
+    {
+      "profile": "workspace",
+      "passed": true,
+      "editor_exit": 0,
+      "disk_preserved": true,
+      "workflows": [
+        {
+          "alias": true,
+          "parameter": true
+        }
+      ],
+      "log": "editor-source-root-completion-workspace.log"
+    },
+    {
+      "profile": "ungranted",
+      "passed": true,
+      "editor_exit": 0,
+      "disk_preserved": true,
+      "workflows": [
+        {
+          "alias": true
+        }
+      ],
+      "log": "editor-source-root-completion-ungranted.log"
+    },
+    {
+      "profile": "incomplete",
+      "passed": true,
+      "editor_exit": 0,
+      "disk_preserved": true,
+      "workflows": [
+        {
+          "alias": true,
+          "parameter": true
+        }
+      ],
+      "log": "editor-source-root-completion-incomplete.log"
+    }
+  ]
+}

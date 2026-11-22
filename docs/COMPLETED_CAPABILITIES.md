@@ -31,6 +31,8 @@
 
 ## 近期交付批次
 
+官方 beta3 验收同文件和跨文件源码坐标、Iterable.fold 调试、类型化导航轮廓、原版二维寻路对照、关联工作树新增删除暂存及 CPU 空图保护。官方 .NET 无头注册和释放已实测。[统一验收](../logs/development/beta3-p0-author-source-linked-deletion-preview-guard/README.md)
+
 官方 beta3 无头已验源码交付复查、关联工作树提交及可选小图。[统一验收](../logs/development/beta3-p0-source-delivery-linked-commit-small-preview/README.md)
 
 官方 beta3 已验收附加库源码交付复查、标准库内联调试、Float32 和 Int32 行容器及受限子模块恢复。可选 beta3 补丁版 CPU 预览通过工作线程、主线程 idle、缓存、注销、重载与关闭测试。官方引擎对照仍明确拒绝可选代理注册。 [统一证据](../logs/development/beta3-p0-attachment-delivery-inline-float32-preview/README.md)

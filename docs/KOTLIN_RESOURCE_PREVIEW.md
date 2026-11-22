@@ -18,6 +18,8 @@ python3 parity/editor_kotlin_preview.py --check-source /path/to/godot
 
 在 beta3 应用原有四个补丁后，可追加[小缩略图回调补丁](../patches/godot-4.8-beta3/editor-resource-preview-small-callbacks.patch)。它在主线程转发 `_can_generate_small_preview` 和 `_generate_small_preview_automatically`。随后应用[文本元数据补丁](../patches/godot-4.8-beta3/editor-resource-preview-kotlin-metadata.patch)。可选择将 `_generate` 和 `_generate_from_path` 的第三个参数声明为 `godot.scripting.PreviewMetadata`。`put` 只接收非空字符串键和字符串值。最多 32 项、每键 128 个 Unicode 码点、每值 4096 个 UTF-8 字节、总计 16 KiB。回调返回有效原生缩略图时一次写回，拒绝或过期的事务不会改缓存。已有 `Map<String, String>` 保持读取快照。无头门禁另应用[缓存测试补丁](../patches/godot-4.8-beta3/editor-resource-preview-kotlin-metadata-probe.patch)，最后应用[可选回调缺省值补丁](../patches/godot-4.8-beta3/editor-resource-preview-kotlin-default-small.patch)。[统一验收](../logs/development/beta3-p0-source-delivery-linked-commit-small-preview/README.md)
 
+自动小图先检查源图存在且非空，保留原有主图交付。锁定官方 .NET 注册及释放对照在无头仍不生成缩略图。[统一验收](../logs/development/beta3-p0-author-source-linked-deletion-preview-guard/README.md)
+
 ## 无头复验
 
 在隔离 Godot 源码目录，依次应用：
@@ -27,7 +29,7 @@ python3 parity/editor_kotlin_preview.py --check-source /path/to/godot
 3. [P5-219 无头工作线程开关](../patches/godot-4.8-beta2/editor-resource-preview-headless-probe.patch)
 4. [Kotlin 代理调度观察点](../patches/godot-4.8-beta2/editor-resource-preview-kotlin-probe.patch)
 
-第 3、4 个补丁仅用于验收。在 beta3 无头验收中，依次追加小缩略图、文本元数据及缓存测试三个补丁。缓存测试补丁也仅用于验收。最后应用可选小图回调缺省值补丁。构建命令为 `BUILD_NAME=kotlin_abi_test scons platform=macos arch=arm64 target=editor precision=single vulkan=no -j4`。在 godot-kotlin 运行 `python3 dev.py build`，再运行：
+第 3、4 个补丁仅用于验收。在 beta3 无头验收中，依次追加小缩略图、文本元数据及缓存测试三个补丁。缓存测试补丁也仅用于验收。追加可选小图回调缺省值补丁，再应用[自动小图空图保护补丁](../patches/godot-4.8-beta3/editor-resource-preview-kotlin-auto-image.patch)。构建命令为 `BUILD_NAME=kotlin_abi_test scons platform=macos arch=arm64 target=editor precision=single vulkan=no -j4`。在 godot-kotlin 运行 `python3 dev.py build`，再运行：
 
 ```sh
 python3 parity/editor_kotlin_preview.py \
