@@ -1071,8 +1071,8 @@ private fun editLinkedTrackedIndex(instance: GDExtensionClassInstancePtr?, path:
         if (stage) {
             val file = "$project/$path"
             if (missingGitPath(file)) return@runCatching editLinkedDeletion(project, admin, path, row)
-            if (!FileAccess.fileExists(file) || !isCanonical(file) || !discardPathAvailable(project, path))
-                return@runCatching false
+            if (!FileAccess.fileExists(file) || !isCanonical(file) || !discardPathAvailable(project, path) ||
+                linkedGitAdmin(project) != admin) return@runCatching false
             runGit(project, "add", "--update", "--", path, gitDirectory = admin) != null
         } else {
             val head = runGit(project, "rev-parse", "--verify", "HEAD^{commit}", gitDirectory = admin)
@@ -1083,7 +1083,8 @@ private fun editLinkedTrackedIndex(instance: GDExtensionClassInstancePtr?, path:
             val fields = original.substringBefore('\t').split(' ')
             if ('\n' in original || fields.size != 3 || fields[0] !in setOf("100644", "100755") ||
                 fields[1] != "blob" || !gitOid.matches(fields[2]) ||
-                decodeGitPath(original.substringAfter('\t', "")) != path) return@runCatching false
+                decodeGitPath(original.substringAfter('\t', "")) != path ||
+                linkedGitAdmin(project) != admin) return@runCatching false
             runGit(project, "reset", "--quiet", head, "--", path, gitDirectory = admin) != null
         }
     }.getOrDefault(false)
@@ -1401,10 +1402,10 @@ private fun restoreFromIndex(project: String, path: String, gitDirectory: String
     if (gitDirectory != "$project/.git") {
         val flag = runGit(project, "ls-files", "-v", "--", path, gitDirectory = gitDirectory)
             ?.removeSuffix("\n") ?: return false
-        if (!flag.startsWith("H ") || decodeGitPath(flag.substring(2)) != path || linkedGitAdmin(project) != gitDirectory)
-            return false
+        if (!flag.startsWith("H ") || decodeGitPath(flag.substring(2)) != path) return false
     }
-    if (!discardPathAvailable(project, path)) return false
+    if (!discardPathAvailable(project, path) ||
+        (gitDirectory != "$project/.git" && linkedGitAdmin(project) != gitDirectory)) return false
     if (runGit(project, "restore", "--worktree", "--no-recurse-submodules", "--", path, gitDirectory = gitDirectory) == null) return false
     return runGit(project, "diff", "--name-only", "--", path, gitDirectory = gitDirectory) == "" &&
         runGit(project, "ls-files", "--stage", "--", path, gitDirectory = gitDirectory) == staged &&
