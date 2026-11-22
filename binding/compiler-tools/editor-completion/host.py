@@ -2739,10 +2739,13 @@ def verify_navigation():
     digest = sys.argv[6]
     identities = {} if len(sys.argv) == 8 else None
     try:
-        if not source.is_file() or not verify_input_snapshots(answer, project.resolve(), digest, os.environ, source, identities):
+        if identities is not None and not project.is_absolute():
+            return
+        project = project.resolve()
+        if not source.is_file() or not verify_input_snapshots(answer, project, digest, os.environ, source, identities):
             return
         if identities is not None:
-            witness = json.dumps({"answer": digest, "paths": identities}, separators=(",", ":"))
+            witness = json.dumps({"answer": digest, "project": str(project), "paths": identities}, separators=(",", ":"))
             if len(witness) > ATTACHMENT_STAMP_BYTES:
                 return
             finish_verification(source, receipt.with_name("attachment-stamps"), witness)
@@ -2751,23 +2754,37 @@ def verify_navigation():
         pass
 
 
+def unique_attachment_fields(pairs):
+    fields = dict(pairs)
+    if len(fields) != len(pairs):
+        raise ValueError("duplicate attachment witness fields")
+    return fields
+
+
 def verify_attachment_stamps():
-    source, stamps = map(Path, sys.argv[2:4])
-    receipt = Path(sys.argv[5])
+    source, stamps, project, receipt = map(Path, sys.argv[2:6])
     digest = sys.argv[6]
     try:
-        raw = pinned_file(str(stamps), ATTACHMENT_STAMP_BYTES)
-        if raw is None or not source.is_file():
+        if not project.is_absolute() or not source.is_file() or not SHA256.fullmatch(digest):
             return
-        witness = json.loads(raw)
-        if not isinstance(witness, dict) or witness.get("answer") != digest or not SHA256.fullmatch(digest):
+        raw = pinned_file(str(stamps), ATTACHMENT_STAMP_BYTES)
+        if raw is None:
+            return
+        witness = json.loads(raw, object_pairs_hook=unique_attachment_fields)
+        if (not isinstance(witness, dict) or set(witness) != {"answer", "project", "paths"}
+                or witness["answer"] != digest or witness["project"] != str(project.resolve())):
             return
         paths = witness.get("paths")
         if not isinstance(paths, dict) or not 0 < len(paths) <= ATTACHMENT_STAMP_PATHS:
             return
         for filename, expected in paths.items():
-            if (not Path(filename).is_absolute() or any(ord(char) < 32 or ord(char) == 127 for char in filename)
-                    or attachment_path_identity(filename) != expected):
+            if (not source.is_file() or not Path(filename).is_absolute()
+                    or any(ord(char) < 32 or ord(char) == 127 for char in filename)):
+                return
+            if expected is not None and (not isinstance(expected, list) or len(expected) != 6
+                                         or any(type(value) is not int for value in expected)):
+                return
+            if attachment_path_identity(filename) != expected:
                 return
         finish_verification(source, receipt, digest)
     except (OSError, UnicodeError, ValueError, RuntimeError):

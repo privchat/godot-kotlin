@@ -6,7 +6,9 @@ import os
 from pathlib import Path
 import runpy
 import subprocess
+import sys
 import tempfile
+from unittest.mock import patch
 import zipfile
 
 HOST = Path(__file__).resolve().parents[1] / "binding/compiler-tools/editor-completion/host.py"
@@ -61,16 +63,56 @@ def main():
                            check=True, env=env, timeout=5)
             assert receipt.read_text() == digest and stamps.is_file()
 
-        def verify(expected):
+        def verify(expected, selected_project=project):
             final.unlink(missing_ok=True)
-            subprocess.run([HOST, "--verify-inputs", source, stamps, project, final, digest, "--attachment-identities-only"],
-                           check=True, env=env, timeout=5)
-            assert final.is_file() == expected
+            subprocess.run([HOST, "--verify-inputs", source, stamps, selected_project, final, digest,
+                            "--attachment-identities-only"], check=True, env=env, timeout=5)
+            assert final.is_file() == expected, selected_project
             if expected:
                 assert final.read_text() == digest
 
         stage()
         verify(True)
+        other_project = root / "other-project"
+        other_project.mkdir()
+        verify(False, other_project)
+        verify(False, Path("project"))
+
+        stable_witness = stamps.read_bytes()
+        document = json.loads(stable_witness)
+        stamps.write_bytes(json.dumps(document, indent=2).replace("\n", "\r\n").encode())
+        verify(True)
+        stamps.write_bytes(b'{"answer":"duplicate",' + stable_witness[1:])
+        verify(False)
+        document["paths"]["/refused\r\npath"] = None
+        stamps.write_text(json.dumps(document))
+        verify(False)
+
+        stamps.write_bytes(stable_witness)
+        partial = stamps.with_suffix(".partial")
+        stamps.replace(partial)
+        verify(False)
+        partial.replace(stamps)
+
+        verify_stamps = host["verify_attachment_stamps"]
+        real_identity = host["attachment_path_identity"]
+        input_text = source.read_bytes()
+        checked_paths = []
+
+        def cancel_after_first_path(filename):
+            checked_paths.append(filename)
+            identity = real_identity(filename)
+            source.unlink(missing_ok=True)
+            return identity
+
+        final.unlink(missing_ok=True)
+        args = [str(HOST), "--verify-inputs", str(source), str(stamps), str(project), str(final), digest,
+                "--attachment-identities-only"]
+        with patch.object(sys, "argv", args), patch.dict(verify_stamps.__globals__,
+                                                         attachment_path_identity=cancel_after_first_path):
+            verify_stamps()
+        assert len(checked_paths) == 1 and not final.exists(), checked_paths
+        source.write_bytes(input_text)
 
         replacement = root / "replacement.zip"
         archive(replacement, "\nfun target() = 2")
@@ -100,7 +142,9 @@ def main():
         source.unlink()
         verify(False)
 
-    print("EDITOR_ATTACHMENT_DELIVERY stable=true equal_size_zip_replaced=true inplace_zip_rewritten=true new_manifest=true cancelled=true")
+    print("EDITOR_ATTACHMENT_DELIVERY stable=true equal_size_zip_replaced=true inplace_zip_rewritten=true "
+          "new_manifest=true wrong_project_refused=true crlf_accepted=true malformed_witness_refused=true "
+          "half_write_refused=true cancelled=true no_extra_metadata_after_cancel=true")
     return 0
 
 
