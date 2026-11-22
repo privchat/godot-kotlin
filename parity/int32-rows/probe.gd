@@ -1,0 +1,96 @@
+extends SceneTree
+
+const DEFAULT_ROWS := [[-2147483648, 2147483647], []]
+
+func _initialize() -> void:
+	_probe.call_deferred()
+
+func _matches(value: Variant, expected: Array, nullable: bool) -> bool:
+	if not value is Array or value != expected or value.get_typed_builtin() != TYPE_ARRAY:
+		return false
+	return value.all(func(row): return row is Array and row.get_typed_builtin() == (TYPE_NIL if nullable else TYPE_INT))
+
+func _round_trip(resource: Resource, field: StringName, expected: Array, nullable: bool, extension: String, check_types: bool = true) -> bool:
+	var path := "user://int32-rows-%d.%s" % [OS.get_process_id(), extension]
+	if ResourceSaver.save(resource, path) != OK:
+		return false
+	var loaded := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE)
+	var removed := DirAccess.remove_absolute(path) == OK
+	if not removed or loaded == null:
+		return false
+	var persisted: Variant = loaded.get(field)
+	return _matches(persisted, expected, nullable) if check_types else persisted == expected
+
+func _probe() -> void:
+	var script := load("res://scripts/kotlin_int32_rows.kt") as Script
+	var resource := script.new() as Resource if script and script.can_instantiate() else null
+	if resource == null:
+		print("INT32_ROWS_RESULT failures=1 cause=mount")
+		quit(1)
+		return
+	var csharp := "--shared-int32-reference" in OS.get_cmdline_user_args()
+	var input: Array[int] = [-2147483648, -1, 0, 1, 2147483647]
+	var empty: Array[int] = []
+	var expected := [input.duplicate(), []]
+	var echoed: Variant = resource.call(&"echo_rows", [input, empty])
+	var exact := _matches(echoed, expected, false)
+	resource.set(&"rows", echoed)
+	input[0] = 1
+	var detached := _matches(echoed, expected, false) and _matches(resource.get(&"rows"), expected, false)
+	if not csharp and exact:
+		echoed[0][1] = 7
+		detached = detached and _matches(resource.get(&"rows"), expected, false)
+	# The official .res writer reloads C#'s nested INT array cells without their type tag.
+	var binary := _round_trip(resource, &"rows", expected, false, "res", not csharp)
+	var text := _round_trip(resource, &"rows", expected, false, "tres")
+	print("INT32_ROWS_SHARED exact=", exact, " detached=", detached, " binary=", binary, " text=", text)
+	var passed := exact and detached and binary and text
+	if not csharp:
+		passed = _check_kotlin(resource, expected) and passed
+	print("INT32_ROWS_RESULT failures=", 0 if passed else 1)
+	quit(0 if passed else 1)
+
+func _check_kotlin(resource: Resource, expected: Array) -> bool:
+	var expected_nulls := [[-2147483648, null, 2147483647], []]
+	var defaults := _matches(resource.property_get_revert(&"rows"), DEFAULT_ROWS, false)
+	defaults = defaults and _matches(resource.property_get_revert(&"nullableRows"), expected_nulls, true)
+	var echo: Variant = resource.call(&"echo_nullable_rows", expected_nulls)
+	var nullable := _matches(echo, expected_nulls, true)
+	resource.set(&"nullableRows", echo)
+	nullable = nullable and _round_trip(resource, &"nullableRows", expected_nulls, true, "res")
+	var refused := true
+	var oversized_row: Array[int] = []
+	oversized_row.resize(257)
+	var oversized_outer: Array[Array] = []
+	oversized_outer.resize(257)
+	oversized_outer.fill([])
+	for fixture in [
+		[&"rows", &"echo_rows", expected, false],
+		[&"nullableRows", &"echo_nullable_rows", expected_nulls, true],
+	]:
+		var field: StringName = fixture[0]
+		var method: StringName = fixture[1]
+		var accepted: Array = fixture[2]
+		var allows_null: bool = fixture[3]
+		var invalid := [[[0], [2147483648]], [[0], [-2147483649]], [[0], [1.0]], [[0], ["1"]],
+			[[0], oversized_row], oversized_outer]
+		if not allows_null:
+			invalid.append([[0], [null]])
+		for shape: Array in invalid:
+			refused = resource.call(method, shape) == null and refused
+			resource.set(field, shape)
+			refused = _matches(resource.get(field), accepted, allows_null) and refused
+	var oversized_return: bool = resource.call(&"oversized_return") == null
+	var max_row: Array[int] = []
+	max_row.resize(256)
+	var max_matrix: Array[Array] = []
+	max_matrix.resize(256)
+	max_matrix.fill(max_row)
+	var bounded: Variant = resource.call(&"echo_rows", max_matrix)
+	var limit_ok := _matches(bounded, max_matrix, false)
+	resource.set(&"rows", [])
+	resource.set(&"nullableRows", [])
+	var cleared := _matches(resource.get(&"rows"), [], false) and _matches(resource.get(&"nullableRows"), [], true)
+	print("INT32_ROWS_KOTLIN nullable=", nullable, " defaults=", defaults, " refused=", refused,
+		" bound=", limit_ok, " refused_return=", oversized_return, " cleared=", cleared)
+	return nullable and defaults and refused and limit_ok and oversized_return and cleared

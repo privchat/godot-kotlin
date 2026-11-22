@@ -585,7 +585,17 @@ internal class IntKeyVector2iDictionaryValue(val entries: Map<Long, Vector2i?>) 
         writePropertyContainer(slot) { buildIntKeyNullableVector2iDictionary(this, entries) }
 }
 
-/** Bounded storage snapshot for a nested integer-row export. Every engine read rebuilds independent rows. */
+internal class IntRowsValue(val value: List<List<Int>>) : PropValue(GDEXTENSION_VARIANT_TYPE_ARRAY) {
+    override fun writeInto(slot: GDExtensionVariantPtr?): Boolean =
+        writePropertyContainer(slot) { buildIntRows(this, value) }
+}
+
+internal class NullableIntRowsValue(val value: List<List<Int?>>) : PropValue(GDEXTENSION_VARIANT_TYPE_ARRAY) {
+    override fun writeInto(slot: GDExtensionVariantPtr?): Boolean =
+        writePropertyContainer(slot) { buildNullableIntRows(this, value) }
+}
+
+/** Bounded storage snapshot for a nested floating-point row export. Every engine read rebuilds independent rows. */
 internal class DoubleRowsValue(val value: List<List<Double>>) : PropValue(GDEXTENSION_VARIANT_TYPE_ARRAY) {
     override fun writeInto(slot: GDExtensionTypePtr?) =
         writePropertyContainer(slot) { buildDoubleRows(this, value) }
@@ -956,6 +966,8 @@ private fun readArrayProperty(
     }
     if (property.elementBuiltin == GDEXTENSION_VARIANT_TYPE_ARRAY.toLong()) {
         return when (property.default) {
+            is IntRowsValue -> readIntRows(slot)?.let(::IntRowsValue)
+            is NullableIntRowsValue -> readNullableIntRows(slot)?.let(::NullableIntRowsValue)
             is DoubleRowsValue -> readDoubleRows(slot)?.let(::DoubleRowsValue)
             is NullableDoubleRowsValue -> readNullableDoubleRows(slot)?.let(::NullableDoubleRowsValue)
             is BooleanRowsValue -> readBooleanRows(slot)?.let(::BooleanRowsValue)

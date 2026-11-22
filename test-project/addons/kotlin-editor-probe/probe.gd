@@ -8,6 +8,8 @@ func _enter_tree() -> void:
 		call_deferred("_verify")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kresourceuid":
 		call_deferred("_verify_resource_uid")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kint32arrayrows":
+		_verify_int32_rows_inspector.call_deferred()
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kdoublearrayrows":
 		_verify_double_row_arrays_inspector.call_deferred()
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kfloat32rows":
@@ -3045,6 +3047,65 @@ func _verify_float32_rows_inspector() -> void:
 	_check(precise and signed_zero and refused and undone and cleared and cleaned, "Float32 rows lost precision or lifecycle")
 	print("EDITOR_FLOAT32_ROWS_RESULT failures=", failures)
 	get_tree().quit(failures)
+
+func _verify_int32_rows_inspector() -> void:
+	await _frames(15)
+	var resource := Resource.new()
+	resource.set_script(load("res://scripts/kotlin_int32_rows.kt"))
+	EditorInterface.inspect_object(resource)
+	await _until(func(): return _inspector_property("nullableRows") != null)
+	var ids: Array[int] = []
+	var exact := true
+	var refused := true
+	var undone := true
+	var cleared := true
+	var manager := get_undo_redo()
+	for property: String in ["rows", "nullableRows"]:
+		var nullable := property == "nullableRows"
+		var widget := _inspector_property(property)
+		var kind := "Rows" if nullable else "NonNullRows"
+		var field := widget.find_child("KotlinExactInt64" + kind, true, false) as TextEdit if widget else null
+		var apply := widget.find_child("KotlinApplyExactInt64" + kind, true, false) as Button if widget else null
+		if field == null or apply == null:
+			exact = false
+			continue
+		ids.append(field.get_instance_id())
+		var prior: Variant = resource.get(property)
+		var invalid := ["[0]\n[2147483648]", "[-2147483649]", "[2.0]", '["2"]']
+		if not nullable:
+			invalid.append("[null]")
+		for candidate: String in invalid:
+			field.text = candidate
+			apply.pressed.emit()
+			refused = refused and resource.get(property) == prior
+		var row: Array = [2147483647, null, -2147483648] if nullable else [2147483647, -2147483648]
+		var expected := [row, []]
+		field.text = str(row) + "\n[]"
+		apply.pressed.emit()
+		var actual: Variant = resource.get(property)
+		exact = exact and actual == expected and actual.get_typed_builtin() == TYPE_ARRAY
+		exact = exact and actual[0].get_typed_builtin() == (TYPE_NIL if nullable else TYPE_INT)
+		var history := manager.get_history_undo_redo(manager.get_object_history_id(resource))
+		if history != null and history.has_undo():
+			history.undo()
+			undone = undone and resource.get(property) == prior
+			history.redo()
+			undone = undone and resource.get(property) == expected
+		else:
+			undone = false
+		field.text = ""
+		apply.pressed.emit()
+		var empty: Variant = resource.get(property)
+		cleared = cleared and empty is Array and empty.is_empty() and empty.get_typed_builtin() == TYPE_ARRAY
+	EditorInterface.inspect_object(null)
+	await _frames(4)
+	var cleaned := ids.size() == 2 and ids.all(func(id): return not is_instance_id_valid(id))
+	print("EDITOR_INT32_ROWS exact=", exact, " refused=", refused, " undo_redo=", undone,
+		" cleared=", cleared, " cleaned=", cleaned)
+	_check(exact and refused and undone and cleared and cleaned, "Int32 row Inspector boundary failed")
+	print("EDITOR_INT32_ROWS_RESULT failures=", failures)
+	get_tree().quit(failures)
+
 
 func _verify_double_row_arrays_inspector() -> void:
 	await _frames(15)

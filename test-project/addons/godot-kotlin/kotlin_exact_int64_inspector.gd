@@ -120,6 +120,8 @@ func _parse_begin(object: Object) -> void:
 			add_property_editor(info.name, ExactIntegerRows.new(), false, label)
 		elif info.type == TYPE_ARRAY and hint == INT64_NONNULL_ROWS_HINT:
 			add_property_editor(info.name, ExactIntegerRows.new(false), false, label)
+		elif info.type == TYPE_ARRAY and hint in ["godot_kotlin:nullable_int32_rows", "godot_kotlin:nonnull_int32_rows"]:
+			add_property_editor(info.name, ExactIntegerRows.new(hint.begins_with("godot_kotlin:nullable"), IntegerCellRange.INT32), false, label)
 		elif info.type == TYPE_ARRAY and VALUE_ROWS_HINTS.has(hint):
 			var shape: Array = VALUE_ROWS_HINTS[hint]
 			var single_precision: bool = shape[2] if shape.size() > 2 else false
@@ -465,12 +467,14 @@ class ExactIntegerMultiline extends ExactIntegerProperty:
 
 class ExactIntegerRows extends ExactIntegerMultiline:
 	var _nullable_cells: bool
+	var _cell_range: int
 
-	func _init(nullable_cells: bool = true) -> void:
+	func _init(nullable_cells: bool = true, cell_range: int = IntegerCellRange.INT64) -> void:
 		_nullable_cells = nullable_cells
+		_cell_range = cell_range
 		var kind := "Rows" if _nullable_cells else "NonNullRows"
 		var example := "[0, null]\n[]" if _nullable_cells else "[0, -1]\n[]"
-		var cell_kind := "signed 64-bit integers or null" if _nullable_cells else "signed 64-bit integers"
+		var cell_kind := _range_description(_cell_range) + (" integers or null" if _nullable_cells else " integers")
 		_configure(kind, example, "Enter one bracketed row of %s per line." % cell_kind)
 
 	func _update_property() -> void:
@@ -480,7 +484,7 @@ class ExactIntegerRows extends ExactIntegerMultiline:
 		var length := 0
 		if _bounded:
 			for row in values:
-				var text := _format_integer_row(row, _nullable_cells)
+				var text := _format_integer_row(row, _nullable_cells, _cell_range)
 				if text.is_empty():
 					_bounded = false
 					break
@@ -510,7 +514,7 @@ class ExactIntegerRows extends ExactIntegerMultiline:
 				return
 			for index in range(lines.size()):
 				var row := lines[index].strip_edges()
-				var cells: Variant = _parse_integer_row(row, "Row %d" % (index + 1), _nullable_cells)
+				var cells: Variant = _parse_integer_row(row, "Row %d" % (index + 1), _nullable_cells, _cell_range)
 				if cells == null:
 					return
 				values.append(cells)

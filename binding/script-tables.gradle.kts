@@ -350,6 +350,9 @@ val engineTypes = mapOf(
         "packedColorArrayArg", "returnPackedColorArray", false),
     // Method-channel snapshots for bounded integer rows and the engine translation parser’s packed text rows.
     "List<List<String>>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", "PackedStringRowsValue", "packedStringRowsArg", "returnPackedStringRows", true),
+    "List<List<Int>>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", "IntRowsValue", "intRowsArg", "returnIntRows", true),
+    "List<List<Int?>>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", "NullableIntRowsValue",
+        "nullableIntRowsArg", "returnNullableIntRows", true),
     "List<List<Double>>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", "DoubleRowsValue", "doubleRowsArg", "returnDoubleRows", true),
     "List<List<Double?>>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", "NullableDoubleRowsValue",
         "nullableDoubleRowsArg", "returnNullableDoubleRows", true),
@@ -1671,6 +1674,8 @@ fun valueRowsInspectorKind(type: String): String? = when (type) {
     "Map<String, List<Float?>>" -> "nullable_float_string_row_map"
     "Map<Long, List<Float>>" -> "nonnull_float_key_row_map"
     "Map<Long, List<Float?>>" -> "nullable_float_key_row_map"
+    "List<List<Int>>" -> "nonnull_int32_rows"
+    "List<List<Int?>>" -> "nullable_int32_rows"
     "List<List<Double>>" -> "nonnull_double_rows"
     "List<List<Double?>>" -> "nullable_double_rows"
     "List<List<Boolean?>>" -> "nullable_boolean_rows"
@@ -1720,6 +1725,8 @@ fun valueRowsInspectorKind(type: String): String? = when (type) {
         valueRowsInspectorKind(shape.typeName(shape.cellType, "Long"))?.let(shape::withInspectorKeyWidth)
     }
 }
+
+fun isInt32Rows(type: String): Boolean = type == "List<List<Int>>" || type == "List<List<Int?>>"
 
 fun isDoubleRows(type: String): Boolean = type == "List<List<Double>>" || type == "List<List<Double?>>"
 
@@ -1845,7 +1852,7 @@ fun exportShape(type: String): ExportShape? = when {
         "PROPERTY_HINT_DICTIONARY_TYPE",
         "${if (hasIntegerDictionaryKeys(type)) "int" else "String"};Variant", "",
         if (hasIntegerDictionaryKeys(type)) "" else "GDEXTENSION_VARIANT_TYPE_INT.toLong()", "")
-    isDoubleRows(type) || engineEnumRowShape(type)?.let { it.keyType == null } == true || type == "List<List<Boolean>>" || type == "List<List<Long>>" || type == "List<List<Long?>>" || type == "List<List<String?>>" ||
+    isInt32Rows(type) || isDoubleRows(type) || engineEnumRowShape(type)?.let { it.keyType == null } == true || type == "List<List<Boolean>>" || type == "List<List<Long>>" || type == "List<List<Long?>>" || type == "List<List<String?>>" ||
         type == "List<List<Boolean?>>" -> ExportShape("", "", "", "GDEXTENSION_VARIANT_TYPE_ARRAY.toLong()", "")
     engineEnumRowShape(type)?.keyType != null || isValueRowMap(type) || type == "Map<String, List<Long>>" || type == "Map<String, List<Long?>>" ||
         type == "Map<Long, List<Long>>" || type == "Map<Long, List<Long?>>" -> ExportShape(
@@ -6983,7 +6990,7 @@ fun readExportValue(c: Cursor, type: String, name: String, inMapPair: Boolean = 
             c, type.substringAfter(", ").removeSuffix(">"), name,
             list = false, intKeys = hasIntegerDictionaryKeys(type), maxEntries = 256,
         )
-        !negative && (isDoubleRows(type) || isValueRowMap(type) || type == "List<List<Boolean>>" || type == "List<List<String>>" || engineEnumRowShape(type) != null || type == "List<List<Long>>" || type == "List<List<Long?>>" || type == "List<List<String?>>" ||
+        !negative && (isInt32Rows(type) || isDoubleRows(type) || isValueRowMap(type) || type == "List<List<Boolean>>" || type == "List<List<String>>" || engineEnumRowShape(type) != null || type == "List<List<Long>>" || type == "List<List<Long?>>" || type == "List<List<String?>>" ||
             type == "List<List<Boolean?>>" || type == "Map<String, List<Long>>" || type == "Map<String, List<Long?>>" ||
             type == "Map<Long, List<Long>>" || type == "Map<Long, List<Long?>>") -> {
             // Match MAX_VALUE_ROW_SIZE in the runtime bridge for nested method and storage snapshots.
@@ -8740,7 +8747,7 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
         // The Inspector's numeric widgets cannot preserve all 64 bits of flags or integer dictionary keys.
         val bitfield = engineEnum?.second == true || engineEnumDescriptor(containerElementType(property.type))?.second == true
         val intDictionaryKeys = hasIntegerDictionaryKeys(property.type)
-        val baseUsage = if (property.exactInt64Inspector || isDoubleRows(property.type) || isValueRowMap(property.type) || property.type == "List<List<Boolean>>" || property.type == "List<List<String>>" || engineEnumRowShape(property.type) != null || bitfield || intDictionaryKeys || isNullableIntegerDictionary(property.type) ||
+        val baseUsage = if (property.exactInt64Inspector || isInt32Rows(property.type) || isDoubleRows(property.type) || isValueRowMap(property.type) || property.type == "List<List<Boolean>>" || property.type == "List<List<String>>" || engineEnumRowShape(property.type) != null || bitfield || intDictionaryKeys || isNullableIntegerDictionary(property.type) ||
             isNullableIntegerList(property.type) || nullableScalarElement(property.type) != null ||
             property.type == "List<List<Long>>" || property.type == "List<List<Long?>>" || property.type == "List<List<String?>>" ||
             property.type == "List<List<Boolean?>>" || property.type == "Map<String, List<Long>>" || property.type == "Map<String, List<Long?>>" ||

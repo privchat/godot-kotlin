@@ -1182,6 +1182,12 @@ internal class ScriptCallFrame(
         packedMathArgument<godot.scripting.Color>(index, GDEXTENSION_VARIANT_TYPE_PACKED_COLOR_ARRAY, MathKind.COLOR)
             ?.let(::PackedColorArray)
 
+    fun intRowsArg(index: Int): List<List<Int>>? =
+        readIntRows(containerArgument(index, GDEXTENSION_VARIANT_TYPE_ARRAY))
+
+    fun nullableIntRowsArg(index: Int): List<List<Int?>>? =
+        readNullableIntRows(containerArgument(index, GDEXTENSION_VARIANT_TYPE_ARRAY))
+
     fun doubleRowsArg(index: Int): List<List<Double>>? =
         readDoubleRows(containerArgument(index, GDEXTENSION_VARIANT_TYPE_ARRAY))
 
@@ -2130,6 +2136,10 @@ internal class ScriptCallFrame(
 
     fun returnPackedColorArray(value: PackedColorArray) =
         returnContainer(CValue.Packed(GDEXTENSION_VARIANT_TYPE_PACKED_COLOR_ARRAY, value.values.map { CValue.Prop(ColorValue(it)) }))
+
+    fun returnIntRows(value: List<List<Int>>) = returnContainer { buildIntRows(this, value) }
+
+    fun returnNullableIntRows(value: List<List<Int?>>) = returnContainer { buildNullableIntRows(this, value) }
 
     fun returnDoubleRows(value: List<List<Double>>) = returnContainer { buildDoubleRows(this, value) }
 

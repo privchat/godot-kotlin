@@ -9958,6 +9958,32 @@ def verify_camera_feed():
     print("Synthetic CameraFeed: descriptor records, format and activation refusal, registration and release passed")
 
 
+INT32_ROWS_SHARED_RESULT = "INT32_ROWS_SHARED exact=true detached=true binary=true text=true"
+
+
+def verify_int32_rows():
+    name = "int32-rows"
+    output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
+                      "--script", str(ROOT / "parity/int32-rows/probe.gd")], name, timeout=60)
+    expected = "INT32_ROWS_KOTLIN nullable=true defaults=true refused=true bound=true refused_return=true cleared=true"
+    refusals = engine_diagnostic_lines(output)
+    if (expected not in output or INT32_ROWS_SHARED_RESULT not in output or "INT32_ROWS_RESULT failures=0" not in output
+            or len(refusals) != 13 or any("Cannot convert argument 1 from Array to Array" not in line for line in refusals)
+            or re.search(r"Leaked instance|leaked at exit", output)):
+        raise RuntimeError(f"Int32 row boundary failed; see logs/development/{name}.log")
+
+    env = editor_environment()
+    env["GODOT_KOTLIN_EDITOR_PROBE"] = "kint32arrayrows"
+    name = "editor-int32-rows"
+    output = execute([str(ENGINE), "--headless", "--editor", "--path", str(PROJECT),
+                      "--max-fps", "60", "--quit-after", "2400"], name, env=env, timeout=95)
+    marker = "EDITOR_INT32_ROWS exact=true refused=true undo_redo=true cleared=true cleaned=true"
+    if (marker not in output or "EDITOR_INT32_ROWS_RESULT failures=0" not in output
+            or engine_diagnostic_lines(output) or re.search(r"Leaked instance|leaked at exit", output)):
+        raise RuntimeError(f"Int32 row Inspector failed; see logs/development/{name}.log")
+    print("Int32 rows: exact limits, atomic refusal, storage, Inspector and cleanup passed")
+
+
 FLOAT32_ROWS_SHARED_RESULT = "FLOAT32_ROWS_SHARED exact=true typed=true detached=true binary=true text=true rounded=true"
 
 
@@ -12317,6 +12343,7 @@ def main():
         verify_camera_feed()
         verify_double_row_arrays()
         verify_float32_rows()
+        verify_int32_rows()
         verify_double_row_maps()
         for key_mode in ("int8", "uint8", "int16", "uint16", "int32", "uint32"):
             verify_narrow_row_keys(key_mode)

@@ -443,6 +443,7 @@ internal fun updatePlaceholder(placeholder: GDExtensionScriptInstancePtr, proper
                      */
                     is BooleanRowsValue, is PackedStringRowsValue, is LongRowsValue, is NullableLongRowsValue, is NullableStringRowsValue, is NullableBooleanRowsValue,
                     is DoubleRowsValue, is NullableDoubleRowsValue,
+                    is IntRowsValue, is NullableIntRowsValue,
                     is IntRowMapValue,
                     is NullableIntRowMapValue,
                     is IntKeyIntRowMapValue,
@@ -1325,6 +1326,17 @@ internal fun buildIntKeyUIntRowMap(mem: MemScope, rows: Map<Long, List<UInt>>): 
 internal fun buildIntKeyNullableUIntRowMap(mem: MemScope, rows: Map<Long, List<UInt?>>): VariantSlot? =
     buildIntKeyRowMap(mem, rows, ::nullableUIntRowValue)
 
+internal fun buildIntRows(mem: MemScope, rows: List<List<Int>>): VariantSlot? =
+    buildInt32Rows(mem, rows, ::intRowValue)
+
+internal fun buildNullableIntRows(mem: MemScope, rows: List<List<Int?>>): VariantSlot? =
+    buildInt32Rows(mem, rows, ::nullableIntRowValue)
+
+private fun <T> buildInt32Rows(mem: MemScope, rows: List<List<T>>, rowValue: (List<T>) -> CValue.Items): VariantSlot? {
+    if (!boundedValueRows(rows)) return null
+    return CValue.Items(rows.map(rowValue), elementBuiltin = GDEXTENSION_VARIANT_TYPE_ARRAY.toLong()).build(mem)
+}
+
 internal fun buildIntRowMap(mem: MemScope, rows: Map<String, List<Int>>): VariantSlot? =
     if (validIntRowMapKeys(rows.keys)) buildStringKeyRowMap(mem, rows, ::intRowValue) else null
 
@@ -1693,6 +1705,12 @@ private fun readNullableIntRow(row: GDExtensionConstVariantPtr): List<Int?>? {
     } ?: return null
     return cells.map { (it as? CValue.Number)?.value?.toInt() }
 }
+
+internal fun readIntRows(self: GDExtensionConstVariantPtr?): List<List<Int>>? =
+    readBoundedRowArray(self, ::readIntRow)
+
+internal fun readNullableIntRows(self: GDExtensionConstVariantPtr?): List<List<Int?>>? =
+    readBoundedRowArray(self, ::readNullableIntRow)
 
 internal fun readIntRowMap(self: GDExtensionConstVariantPtr?): Map<String, List<Int>>? =
     readExactStringKeyRowMap(self, ::readIntRow)
