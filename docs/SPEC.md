@@ -48,6 +48,8 @@
 
 `List<ULong?>`、`Map<String, ULong?>` 与 `Map<Long, ULong?>` 的方法和导出属性以 Variant INT 表示 `0..Long.MAX_VALUE` 的值，以 NIL 表示空槽。超范围返回、负数和错型输入整次拒绝。导出属性保留空默认值、NIL 槽及整数精度。 三种可写形状均可通过 `@Export(exactInt64Inspector = true)` 启用十进制编辑。元素接受 `0..Long.MAX_VALUE` 或 `null`，整数键接受有符号 Int64。非法输入保留整份容器与撤销历史。
 
+只有 `List<List<ULong>>` 和 `Map<String, List<ULong>>` 的非空行单元采用与 Godot .NET 一致的有符号 INT 位表示，覆盖 `0..ULong.MAX_VALUE`。例如 Kotlin 的 `9223372036854775808uL` 对应 GDScript 的 `-9223372036854775808`，`ULong.MAX_VALUE` 对应 `-1`。方法、导出和回退默认值保留原位。外层与每行沿用 256 项上限，错型、NIL 和超限整次拒绝。这两种形状使用存储属性，专用 Inspector 编辑和其他 ULong 容器形状继续遵循各自现有边界。
+
 ## Godot 内置 Kotlin 编辑器
 
 `python3 dev.py editor` 从可信开发检出启动，离线发布 Gradle 项目模型并配置编辑器进程的 Kotlin 编译宿主。显式外部编辑器设置优先。macOS 编译可通过 `-Pgodot.editorCompilation` 选择并包含关联编译的源码集。项目依赖以独立 KLIB 进入编译器，保留跨模块可见性。索引截断时完成项可附带不完整提示。[真实工作流证据](../logs/development/beta3-kotlin-source-workflow/README.md)

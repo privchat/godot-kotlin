@@ -1385,6 +1385,11 @@ class WrongChildrenName : AnimationNode() {
      "    @Export var values: List<ULong?> = listOf(null, 9223372036854775808uL)\n"
      "}\n",
      "must be ULong literal in range"),
+    ("ulong-row-default-overflow",
+     "class TmpULongRowDefaultOverflow : GodotScript() {\n"
+     "    @Export var values: List<List<ULong>> = listOf(listOf(18446744073709551616uL))\n"
+     "}\n",
+     "requires a decimal ULong row cell"),
     ("nullable-int-collection-default-overflow",
      "class TmpNullableIntCollectionDefaultOverflow : GodotScript() {\n"
      "    @Export var values: List<Int?> = listOf(null, 2147483648)\n"
@@ -9989,6 +9994,23 @@ def verify_outline_rows():
     print("Navigation outlines: typed packed vector rows, atomic refusal, storage, engine consumption and Inspector passed")
 
 
+ULONG_ROWS_SHARED_RESULT = "ULONG_ROWS_SHARED exact=true detached=true unsigned=true text=true binary=true"
+
+
+def verify_ulong_rows():
+    name = "ulong-rows"
+    output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
+                      "--script", str(ROOT / "parity/ulong-rows/probe.gd")], name, timeout=60)
+    expected = "ULONG_ROWS_KOTLIN exact=true defaults=true persisted=true refused=true refused_return=true cleared=true"
+    diagnostics = engine_diagnostic_lines(output)
+    conversions = ("Cannot convert argument 1 from Array to Array", "Cannot convert argument 1 from Dictionary to Dictionary")
+    if (expected not in output or ULONG_ROWS_SHARED_RESULT not in output or "ULONG_ROWS_RESULT failures=0" not in output
+            or len(diagnostics) != 14 or any(not any(phrase in line for phrase in conversions) for line in diagnostics)
+            or re.search(r"Leaked instance|leaked at exit", output)):
+        raise RuntimeError(f"Unsigned row boundary failed; see logs/development/{name}.log")
+    print("ULong rows: signed wire bits, unsigned author values, atomic refusal and storage passed")
+
+
 INT32_ROWS_SHARED_RESULT = "INT32_ROWS_SHARED exact=true detached=true binary=true text=true"
 
 
@@ -12405,6 +12427,7 @@ def main():
         verify_double_row_arrays()
         verify_float32_rows()
         verify_int32_rows()
+        verify_ulong_rows()
         verify_outline_rows()
         verify_double_row_maps()
         for key_mode in ("int8", "uint8", "int16", "uint16", "int32", "uint32"):
