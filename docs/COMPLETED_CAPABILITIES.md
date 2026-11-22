@@ -31,6 +31,8 @@
 
 ## 近期交付批次
 
+官方 beta3 已验收源码附件重新核对、自定义索引复合调试、Double 数组行与 TileMapLayer 回调。[统一证据](../logs/development/beta3-p0-attachment-indexed-double-tile/README.md)
+
 官方 beta3 已验收普通补全与悬停、远程调试、Byte／UByte 行字典、引擎回调和关联工作树。[统一证据](../logs/development/beta3-p0-editor-debug-containers-vcs-rollup/README.md)
 
 官方 beta3 已验收精确补全过期拒绝、when 主语调试、有限 Double 行字典，以及授权关联工作树显式切换。[统一证据](../logs/development/beta3-p0-sealed-completion-when-double-linked-checkout/README.md)
