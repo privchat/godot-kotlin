@@ -12711,8 +12711,9 @@ def main():
             # directory, discard and history checks. Each editor still has its own 45-second limit.
             vcs = suites.submit(editor_suite, "parity/editor_vcs.py", "editor-vcs", 1260,
                                 "--evidence", str(LOGS / "editor-vcs.json"))
-            # Linked Push, Fetch and Pull add 29 headless dock sessions. Each retains the 45-second gate.
-            advanced = suites.submit(editor_suite, "parity/editor_vcs_advanced.py", "editor-vcs-advanced", 840,
+            # The 253-session matrix reached 242 clean shutdowns before the 840-second
+            # suite deadline under parallel load. Each editor retains its own 45-second gate.
+            advanced = suites.submit(editor_suite, "parity/editor_vcs_advanced.py", "editor-vcs-advanced", 1080,
                                      "--evidence", str(LOGS / "editor-vcs-advanced.json"))
             protocols = suites.submit(editor_suite, "parity/editor_vcs_protocols.py", "editor-vcs-protocols", 900,
                                       "--evidence", str(LOGS / "editor-vcs-protocols.json"))
