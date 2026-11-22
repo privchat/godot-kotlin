@@ -26,13 +26,7 @@ script="probe.gd"
 PROBE = """@tool
 extends EditorPlugin
 
-class Generator extends EditorResourcePreviewGenerator:
-	func _handles(type: String) -> bool:
-		return type == "Resource"
-
-	func _generate(_resource: Resource, _size: Vector2i, _metadata: Dictionary) -> Texture2D:
-		print("PREVIEW_GENERATE")
-		return null
+@GENERATOR_CLASS@
 
 var deliveries := 0
 
@@ -41,9 +35,9 @@ func _enter_tree() -> void:
 
 func _run() -> void:
 	var service := get_editor_interface().get_resource_previewer()
-	var generator := Generator.new()
+	@INSTANTIATE@
 	var witness := weakref(generator)
-	service.add_preview_generator(generator)
+	@REGISTER@
 	generator = null
 	var resource := Resource.new()
 	var pending_request := weakref(resource)
@@ -54,7 +48,7 @@ func _run() -> void:
 	await get_tree().create_timer(0.5).timeout
 	var registered := witness.get_ref() != null
 	if registered:
-		service.remove_preview_generator(witness.get_ref())
+		@UNREGISTER@
 	var released := witness.get_ref() == null
 	var pending := pending_request.get_ref() != null
 	var failed := display != "headless" or deliveries != 0 or not registered or not released or not pending
@@ -65,6 +59,38 @@ func _run() -> void:
 func _receive(_key: String, _texture: Texture2D, _small: Texture2D, _userdata: Variant) -> void:
 	deliveries += 1
 """
+
+
+GDSCRIPT_GENERATOR = """class Generator extends EditorResourcePreviewGenerator:
+	func _handles(type: String) -> bool:
+		return type == "Resource"
+
+	func _generate(_resource: Resource, _size: Vector2i, _metadata: Dictionary) -> Texture2D:
+		print("PREVIEW_GENERATE")
+		return null"""
+
+PREVIEW_TRACE = [
+    "PREVIEW_QUEUED display=headless main=true",
+    "PREVIEW_RESULT deliveries=0 pending=true registered=true released=true failed=false",
+]
+
+
+def probe_source(managed=False):
+    if not managed:
+        return (PROBE.replace("@GENERATOR_CLASS@", GDSCRIPT_GENERATOR)
+                .replace("@INSTANTIATE@", "var generator := Generator.new()")
+                .replace("@REGISTER@", "service.add_preview_generator(generator)")
+                .replace("@UNREGISTER@", "service.remove_preview_generator(witness.get_ref())"))
+    instantiate = """var script := load("res://scripts/PreviewRegistrationReference.cs") as Script
+\tif script == null or not script.can_instantiate():
+\t\tprint("PREVIEW_MOUNT unavailable=true")
+\t\tget_tree().quit(1)
+\t\treturn
+\tvar generator = script.new()"""
+    return (PROBE.replace("@GENERATOR_CLASS@", "")
+            .replace("@INSTANTIATE@", instantiate)
+            .replace("@REGISTER@", 'generator.call("register_preview", service)')
+            .replace("@UNREGISTER@", 'witness.get_ref().call("unregister_preview", service)'))
 
 
 def main():
@@ -82,7 +108,7 @@ def main():
         addon.mkdir(parents=True)
         (project / "project.godot").write_text(PROJECT.format(name=scratch.name))
         (addon / "plugin.cfg").write_text(PLUGIN)
-        (addon / "probe.gd").write_text(PROBE)
+        (addon / "probe.gd").write_text(probe_source())
         engine = app / "Contents/MacOS/Godot"
         user_data = Path.home() / "Library/Application Support/Godot/app_userdata" / scratch.name
         if user_data.exists():
@@ -98,8 +124,7 @@ def main():
     print(f"PREVIEW_PROCESS exit={result.returncode}")
     markers = [line for line in result.stdout.splitlines() if line.startswith("PREVIEW_")]
     return int(result.returncode != 0 or "4.8.beta3.official.c51ff06e8" not in result.stdout
-               or markers != ["PREVIEW_QUEUED display=headless main=true",
-                              "PREVIEW_RESULT deliveries=0 pending=true registered=true released=true failed=false"]
+               or markers != PREVIEW_TRACE
                or re.search(r"(?:SCRIPT )?ERROR:|ObjectDB instances leaked", result.stdout) is not None)
 
 

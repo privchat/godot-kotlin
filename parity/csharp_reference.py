@@ -1428,6 +1428,34 @@ def compare_editor_animation_caption(binary, project, env, dev):
     return result
 
 
+def compare_editor_preview_registration(binary, project, env, dev):
+    """Compare original editor add/remove and ownership without assuming a headless preview worker."""
+    from editor_preview_boundary import PLUGIN, PREVIEW_TRACE, PROJECT, probe_source
+
+    result = {}
+    for language in ("csharp", "gdscript"):
+        workspace = WORK / f"preview-registration-{language}"
+        if workspace.exists():
+            shutil.rmtree(workspace)
+        shutil.copytree(project, workspace)
+        addon = workspace / "addons/preview_boundary"
+        addon.mkdir(parents=True)
+        (addon / "plugin.cfg").write_text(PLUGIN)
+        (addon / "probe.gd").write_text(probe_source(managed=language == "csharp"))
+        settings = PROJECT.format(name=f"preview-registration-{language}").replace(
+            "[editor_plugins]", 'config/features=PackedStringArray("4.8", "C#")\n[editor_plugins]')
+        (workspace / "project.godot").write_text(settings + '\n[dotnet]\nproject/assembly_name="CSharpReference"\n')
+        log = LOGS / f"csharp-reference-preview-registration-{language}.log"
+        code, output, seconds = run(
+            [str(binary), "--headless", "--editor", "--path", str(workspace), "--max-fps", "60", "--quit-after", "600"],
+            log, env=env, timeout=40)
+        result[language] = {"exit": code, "seconds": seconds, "trace": prefixed(output, "PREVIEW_"),
+                            "diagnostics": dev.export_log_errors(output), "log": log.name}
+    result["passed"] = all(item["exit"] == 0 and item["trace"] == PREVIEW_TRACE and not item["diagnostics"]
+                           for item in result.values())
+    return result
+
+
 def compare_editor_warnings(binary, project, env, dev):
     kotlin = WORK / "editor-kotlin-project"
     if kotlin.exists():
@@ -1641,7 +1669,10 @@ def main():
     editor_report = compare_editor_warnings(binary, project, env, dev)
     report["editor_configuration_warning"] = editor_report
     print(f"editor_configuration_warning: {'passed' if editor_report['passed'] else 'FAILED'}")
-    report["passed"] = int32_rows_report["passed"] and float32_rows_report["passed"] and tile_runtime_report["passed"] and audio_playlist_metadata_report["passed"] and font_metrics_text_server_report["passed"] and locale_text_server_report["passed"] and camera_report["passed"] and admission_report["passed"] and graph_draw_report["passed"] and graph_ports_report["passed"] and astar3d_report["passed"] and dependency_report["passed"] and picker_report["passed"] and gltf_report["passed"] and gltf_export_report["passed"] and gltf_image_report["passed"] and stylebox_report["passed"] and export_customization_report["passed"] and nested_map_report["passed"] and material_report["passed"] and volume_report["passed"] and profile_report["passed"] and caption_report["passed"] and size_flags_report["passed"] and converter_report["passed"] and translation_report["passed"] and postimport_report["passed"] and editor_report["passed"] and mixed_report["passed"] and importer_report["passed"] and all(p["csharp_passed"] and p["kotlin_passed"] and p["comparison_passed"] for p in probes) and \
+    preview_registration_report = compare_editor_preview_registration(binary, project, env, dev)
+    report["preview_registration"] = preview_registration_report
+    print(f"preview_registration: {'passed' if preview_registration_report['passed'] else 'FAILED'}")
+    report["passed"] = preview_registration_report["passed"] and int32_rows_report["passed"] and float32_rows_report["passed"] and tile_runtime_report["passed"] and audio_playlist_metadata_report["passed"] and font_metrics_text_server_report["passed"] and locale_text_server_report["passed"] and camera_report["passed"] and admission_report["passed"] and graph_draw_report["passed"] and graph_ports_report["passed"] and astar3d_report["passed"] and dependency_report["passed"] and picker_report["passed"] and gltf_report["passed"] and gltf_export_report["passed"] and gltf_image_report["passed"] and stylebox_report["passed"] and export_customization_report["passed"] and nested_map_report["passed"] and material_report["passed"] and volume_report["passed"] and profile_report["passed"] and caption_report["passed"] and size_flags_report["passed"] and converter_report["passed"] and translation_report["passed"] and postimport_report["passed"] and editor_report["passed"] and mixed_report["passed"] and importer_report["passed"] and all(p["csharp_passed"] and p["kotlin_passed"] and p["comparison_passed"] for p in probes) and \
         all(s["exit"] == 0 for s in steps)
     save_report(report)
     for p in probes:
