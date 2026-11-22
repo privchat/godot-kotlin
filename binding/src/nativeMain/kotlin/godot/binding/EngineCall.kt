@@ -3,6 +3,7 @@
 package godot.binding
 
 import godot.scripting.StringName
+import godot.scripting.Transform3D
 import kotlinx.cinterop.*
 
 /**
@@ -246,17 +247,7 @@ internal object EngineCall {
                             check(NodeAccess.isClassOf(element.value, elementClass)) {
                                 "${site(type, name)} answered object ${element.value}, which is not a $elementClass"
                             }
-                            val pointer = RefCountBridge.pointerOf(element.value)
-                                ?: error("${site(type, name)} answered object ${element.value}, which is already gone")
-                            check(RefCountBridge.reference(pointer)) { "${site(type, name)}: an element could not be referenced" }
-                            val ticket = try {
-                                OwnedRefs.register(owner, element.value)
-                            } catch (failure: Throwable) {
-                                RefCountBridge.release(pointer)
-                                throw failure
-                            }
-                            taken.add(element.value to ticket)
-                            KotlinScriptType.count("api_owned_return")
+                            taken.add(element.value to takeOwnedArrayElement(owner, element.value, site(type, name)))
                         }
                         else -> error("${site(type, name)} answered a non-object element in a typed object array")
                     }
@@ -275,6 +266,58 @@ internal object EngineCall {
                 mismatch(type, name, "ARRAY", answer)
             }
         }
+    }
+
+    private fun takeOwnedArrayElement(owner: godot.scripting.GodotScript, id: Long, site: String): Long {
+        val pointer = RefCountBridge.pointerOf(id) ?: error("$site answered object $id, which is already gone")
+        check(RefCountBridge.reference(pointer)) { "$site: an element could not be referenced" }
+        val ticket = try {
+            OwnedRefs.register(owner, id)
+        } catch (failure: Throwable) {
+            RefCountBridge.release(pointer)
+            throw failure
+        }
+        KotlinScriptType.count("api_owned_return")
+        return ticket
+    }
+
+    /** A named stock Array with an exact alternating Resource/Transform3D layout. */
+    fun ownedTransformRows(
+        owner: godot.scripting.GodotScript, elementClass: String, resourceFirst: Boolean,
+        id: Long, type: String, name: String, hash: Long, declaredArgs: Int, vararg args: SArg,
+    ): List<Triple<Long, Long, Transform3D>> {
+        OwnedRefs.requireOwner(owner)
+        val site = site(type, name)
+        val taken = ArrayList<Triple<Long, Long, Transform3D>>()
+        val answer = NodeAccess.callGenerated(id, type, name, hash, declaredArgs, args.toList()) { result ->
+            if (result !is SArg.Items) return@callGenerated
+            val values = result.values
+            check(values.size % 2 == 0) { "$site answered an incomplete resource placement" }
+            val resourceOffset = if (resourceFirst) 0 else 1
+            val rows = (values.indices step 2).map { index ->
+                val resource = values[index + resourceOffset] as? CValue.Instance
+                    ?: error("$site answered a non-object placement resource")
+                check(NodeAccess.isClassOf(resource.value, elementClass)) {
+                    "$site answered object ${resource.value}, which is not a $elementClass"
+                }
+                val transform = (values[index + 1 - resourceOffset] as? CValue.Prop)?.value as? MathPropValue
+                    ?: error("$site answered a placement without Transform3D")
+                check(transform.kind == MathKind.TRANSFORM3D) { "$site answered a placement without Transform3D" }
+                resource.value to (mathValue(transform.kind, transform.components()) as Transform3D)
+            }
+            try {
+                for ((resource, transform) in rows) {
+                    taken.add(Triple(resource, takeOwnedArrayElement(owner, resource, site), transform))
+                }
+            } catch (failure: Throwable) {
+                taken.forEach { (_, ticket) -> OwnedRefs.release(ticket) }
+                taken.clear()
+                throw failure
+            }
+        }
+        if (answer is SArg.Items) return taken
+        taken.forEach { (_, ticket) -> OwnedRefs.release(ticket) }
+        return mismatch(type, name, "ARRAY", answer)
     }
 
     /**
