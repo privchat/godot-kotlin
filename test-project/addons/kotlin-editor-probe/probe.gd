@@ -9652,6 +9652,7 @@ func _async_navigation_gate() -> void:
 		var source := "package test.project\nimport async.boundary.asyncTarget\nfun inspect() = asyncTarget()\n"
 		var case := OS.get_environment("GODOT_KOTLIN_ASYNC_CASE")
 		var overload_case := case.begins_with("overload-")
+		var after_receipt := case.ends_with("-after-receipt")
 		var added_overload := OS.get_environment("GODOT_KOTLIN_ASYNC_ADDED_OVERLOAD")
 		var dependency_case := case.begins_with("dependency-")
 		var dependency := OS.get_environment("GODOT_KOTLIN_ASYNC_WORKSPACE_DEPENDENCY") if case.begins_with("dependency-workspace-") else "res://nav_async/Dependency.kt"
@@ -9698,7 +9699,7 @@ func _async_navigation_gate() -> void:
 		var switched_text := ""
 		var closed := false
 		if ready:
-			if overload_case:
+			if overload_case and not after_receipt:
 				var file := FileAccess.open(added_overload, FileAccess.WRITE)
 				_check(file != null, "could not add a competitor after the compiler produced its answer")
 				if file != null:
@@ -9790,6 +9791,10 @@ func _async_navigation_gate() -> void:
 				unchanged = unchanged and editor.text == expected_text and editor.get_caret_line() == 0 \
 					and current != null and current.resource_path == expected_path \
 					and (switched_buffer == null or switched_buffer.text == switched_text)
+			if after_receipt:
+				_check(FileAccess.file_exists(gate + ".mutation") and FileAccess.file_exists(added_overload)
+					and FileAccess.get_file_as_string(target) == target_original,
+					"the stronger overload was not added after the first receipt with the selected source unchanged")
 			var expired := FileAccess.get_file_as_string(gate + ".finished") == "cancelled"
 			var should_arrive := case in ["control", "overload-ignored-added", "dependency-static", "dependency-workspace-static"]
 			_check(arrived == should_arrive and selected == should_arrive and readonly and unchanged,

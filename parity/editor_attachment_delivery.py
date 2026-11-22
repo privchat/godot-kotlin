@@ -94,7 +94,7 @@ def main():
         verify(False)
         partial.replace(stamps)
 
-        verify_stamps = host["verify_attachment_stamps"]
+        verify_stamps = host["verify_delivery_stamps"]
         real_identity = host["attachment_path_identity"]
         input_text = source.read_bytes()
         checked_paths = []
@@ -110,7 +110,7 @@ def main():
                 "--attachment-identities-only"]
         with patch.object(sys, "argv", args), patch.dict(verify_stamps.__globals__,
                                                          attachment_path_identity=cancel_after_first_path):
-            verify_stamps()
+            verify_stamps(True)
         assert len(checked_paths) == 1 and not final.exists(), checked_paths
         source.write_bytes(input_text)
 
@@ -141,10 +141,53 @@ def main():
         stage()
         source.unlink()
         verify(False)
+        source.write_bytes(input_text)
+
+        source_stamp = root / "source-stamp"
+
+        def source_phase():
+            receipt.unlink(missing_ok=True)
+            subprocess.run([HOST, "--verify-inputs", source, answer, project, receipt, digest, "--source-stamp"],
+                           check=True, env=env, timeout=5)
+            assert receipt.read_text() == digest and source_stamp.is_file()
+
+        def source_verify(expected):
+            final.unlink(missing_ok=True)
+            subprocess.run([HOST, "--verify-inputs", source, source_stamp, project, final, digest,
+                            "--source-scope-only"], check=True, env=env, timeout=5)
+            assert final.is_file() == expected
+
+        scripts = project / "scripts"
+        scripts.mkdir()
+        selected = scripts / "Selected.kt"
+        selected.write_text("fun target(value: Any) = 2")
+        selected_digest = sha256(selected)
+        index = [(item, "res://") for item in host["source_roots"](project, "", roots)]
+        scope = host["verified_source_census"](project, index, roots, source)
+        answer.write_text(f"LOOKUP false false\nROOTS\t{scope}\nATTACHMENTS\t{inputs}\n")
+        digest = sha256(answer)
+        source_phase()
+        source_verify(True)
+        added = scripts / "Competing.kt"
+        added.write_text("fun target(value: Int) = 3")
+        source_verify(False)
+        assert sha256(selected) == selected_digest
+        added.unlink()
+        source_verify(True)
+
+        before = selected.stat()
+        selected.write_text("fun target(value: Any) = 3")
+        os.utime(selected, ns=(before.st_atime_ns, before.st_mtime_ns))
+        assert selected.stat().st_ino == before.st_ino and selected.stat().st_size == before.st_size
+        source_verify(False)
+
+        source.unlink()
+        source_verify(False)
 
     print("EDITOR_ATTACHMENT_DELIVERY stable=true equal_size_zip_replaced=true inplace_zip_rewritten=true "
           "new_manifest=true wrong_project_refused=true crlf_accepted=true malformed_witness_refused=true "
-          "half_write_refused=true cancelled=true no_extra_metadata_after_cancel=true")
+          "half_write_refused=true cancelled=true no_extra_metadata_after_cancel=true "
+          "source_stable=true source_added_refused=true source_equal_size_rewrite_refused=true source_cancelled=true")
     return 0
 
 

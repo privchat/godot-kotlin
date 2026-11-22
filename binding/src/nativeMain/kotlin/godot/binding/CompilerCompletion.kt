@@ -109,9 +109,13 @@ internal object CompilerCompletion {
         val digest: String,
         val cache: Result?,
         val refreshOnFailure: Boolean,
-        val needsAttachmentCheck: Boolean,
-        val checkingAttachment: Boolean = false,
+        val deliveryCheck: DeliveryCheck?,
+        val checkingDelivery: Boolean = false,
     )
+    private enum class DeliveryCheck(val stamp: String, val recheck: String) {
+        SOURCE("source-stamp", "--source-scope-only"),
+        ATTACHMENT("attachment-stamps", "--attachment-identities-only"),
+    }
     private data class Job(
         val request: Request, val directory: String, val pid: Long, val startedAt: Long,
         val verification: Verification? = null,
@@ -472,26 +476,31 @@ internal object CompilerCompletion {
         val answer = "${job.directory}/answer"
         val digest = FileAccess.getSha256(answer)
         if (digest.length != 64) return false
-        val needsAttachmentCheck = receiver.attachedLibrary && OS.getName() == "macOS"
+        val deliveryCheck = when {
+            receiver.attachedLibrary && OS.getName() == "macOS" -> DeliveryCheck.ATTACHMENT
+            job.request.lookup != null -> DeliveryCheck.SOURCE
+            else -> null
+        }
         val args = listOf(
             "--verify-inputs", "${job.directory}/buffer.kt", answer, ProjectSettings.globalizePath("res://"),
             "${job.directory}/verified", digest,
         )
-        val pid = OS.createProcess(command, if (needsAttachmentCheck) args + "--attachment-stamps" else args)
+        val pid = OS.createProcess(command, deliveryCheck?.let { args + "--${it.stamp}" } ?: args)
         if (pid <= 0) return false
-        running = job.copy(pid = pid, verification = Verification(receiver, digest, cache, refreshOnFailure, needsAttachmentCheck))
+        running = job.copy(pid = pid, verification = Verification(receiver, digest, cache, refreshOnFailure, deliveryCheck))
         return true
     }
 
-    private fun beginAttachmentCheck(command: String, job: Job, verification: Verification): Boolean {
-        // Authorized attachments can live on paths whose metadata reads block. Reuse the host and deadline.
+    private fun beginDeliveryCheck(command: String, job: Job, verification: Verification): Boolean {
+        val check = verification.deliveryCheck ?: return false
+        // Rescan metadata in the host, within the original request deadline.
         val pid = OS.createProcess(command, listOf(
-            "--verify-inputs", "${job.directory}/buffer.kt", "${job.directory}/attachment-stamps",
-            ProjectSettings.globalizePath("res://"), "${job.directory}/verified-attachments", verification.digest,
-            "--attachment-identities-only",
+            "--verify-inputs", "${job.directory}/buffer.kt", "${job.directory}/${check.stamp}",
+            ProjectSettings.globalizePath("res://"), "${job.directory}/verified-delivery", verification.digest,
+            check.recheck,
         ))
         if (pid <= 0) return false
-        running = job.copy(pid = pid, verification = verification.copy(checkingAttachment = true))
+        running = job.copy(pid = pid, verification = verification.copy(checkingDelivery = true))
         return true
     }
 
@@ -524,11 +533,11 @@ internal object CompilerCompletion {
         val verification = job.verification
         val receiver = if (active && !runningProcess && withinDeadline && FileAccess.fileExists(answer)) {
             if (verification != null) {
-                val receiptName = if (verification.checkingAttachment) "verified-attachments" else "verified"
+                val receiptName = if (verification.checkingDelivery) "verified-delivery" else "verified"
                 val receipt = "${job.directory}/$receiptName"
                 val verified = FileAccess.fileExists(receipt) && FileAccess.getFileAsString(receipt) == verification.digest
-                if (verified && verification.needsAttachmentCheck && !verification.checkingAttachment) {
-                    if (pending == null && beginAttachmentCheck(command, job, verification)) return
+                if (verified && verification.deliveryCheck != null && !verification.checkingDelivery) {
+                    if (pending == null && beginDeliveryCheck(command, job, verification)) return
                     null
                 } else {
                     verification.receiver.takeIf { verified }
@@ -784,7 +793,8 @@ internal object CompilerCompletion {
 
     private fun cleanup(directory: String, overlayCount: Int) {
         val files = listOf("buffer.kt", "answer", "answer.partial", "verified", "verified.partial",
-            "attachment-stamps", "attachment-stamps.partial", "verified-attachments", "verified-attachments.partial")
+            "source-stamp", "source-stamp.partial", "attachment-stamps", "attachment-stamps.partial",
+            "verified-delivery", "verified-delivery.partial")
         for (name in files + (0 until overlayCount).map { "overlay-$it.kt" }) {
             val path = "$directory/$name"
             if (FileAccess.fileExists(path)) DirAccess.removeAbsolute(path)

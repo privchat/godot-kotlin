@@ -11,15 +11,34 @@ import time
 
 import editor_tooling as probe
 
-CASES = ("control", "overload-added", "overload-workspace-added", "overload-ignored-added", "disk-replace", "dependency-static", "dependency-replace",
+AFTER_RECEIPT_CASES = ("overload-after-receipt", "overload-workspace-after-receipt")
+CASES = ("control", "overload-added", "overload-workspace-added", *AFTER_RECEIPT_CASES, "overload-ignored-added", "disk-replace", "dependency-static", "dependency-replace",
          "dependency-workspace-static", "dependency-workspace-replace", "buffer-edit", "switch-tab", "close-tab", "repath-tab", "disable-editor", "shutdown", "expired", "late-exit")
 GATE = '''#!/usr/bin/env python3
 import hashlib,json,os,subprocess,sys,time
 from pathlib import Path
-if sys.argv[1]=="--verify-inputs":
-    raise SystemExit(subprocess.call([os.environ["GODOT_KOTLIN_ASYNC_REAL_HOST"],*sys.argv[1:]]))
-source,response=map(Path,sys.argv[1:3])
 gate=Path(os.environ["GODOT_KOTLIN_ASYNC_GATE"])
+if sys.argv[1]=="--verify-inputs":
+    status = subprocess.call([os.environ["GODOT_KOTLIN_ASYNC_REAL_HOST"], *sys.argv[1:]])
+    mode = sys.argv[-1]
+    receipt = Path(sys.argv[5])
+    accepted = receipt.is_file() and receipt.read_text() == sys.argv[6]
+    if mode in ("--source-stamp", "--source-scope-only"):
+        with Path(str(gate) + ".receipts").open("a") as receipts:
+            receipts.write(mode + " " + ("accepted" if accepted else "refused") + chr(10))
+    if (mode == "--source-stamp" and accepted
+            and os.environ["GODOT_KOTLIN_ASYNC_CASE"].endswith("-after-receipt")):
+        target = Path(sys.argv[4]) / "nav_async/Target.kt"
+        competitor = Path(os.environ["GODOT_KOTLIN_ASYNC_ADDED_OVERLOAD"])
+        original = hashlib.sha256(target.read_bytes()).hexdigest()
+        competitor.write_text("package async.boundary" + chr(10) + "fun asyncTarget(value: Int): Int = 29" + chr(10))
+        Path(str(gate) + ".mutation").write_text(json.dumps({
+            "first_receipt_accepted": accepted,
+            "old_declaration_unchanged": hashlib.sha256(target.read_bytes()).hexdigest() == original,
+            "new_overload": competitor.read_text(),
+        }))
+    raise SystemExit(status)
+source,response=map(Path,sys.argv[1:3])
 Path(str(gate)+".started").touch()
 code=subprocess.call([os.environ["GODOT_KOTLIN_ASYNC_REAL_HOST"],*sys.argv[1:]])
 answer=response.read_bytes() if response.is_file() else b""
@@ -63,7 +82,7 @@ def main():
             indexed.parent.mkdir()
             if case.startswith("overload-"):
                 indexed.write_text("package async.boundary\nfun asyncTarget(value: Any): Int = 17\n")
-                competing_directory = scratch / "workspace" if case == "overload-workspace-added" else indexed.parent
+                competing_directory = scratch / "workspace" if case.startswith("overload-workspace-") else indexed.parent
                 if case == "overload-ignored-added":
                     competing_directory = competing_directory / "ignored"
                 competing_directory.mkdir(exist_ok=True)
@@ -98,7 +117,7 @@ def main():
                        GODOT_KOTLIN_TEST_OPENER=str(scratch / "opener.log"))
             if case.startswith("overload-"):
                 env["GODOT_KOTLIN_ASYNC_ADDED_OVERLOAD"] = str(competing)
-            if case == "overload-workspace-added":
+            if case.startswith("overload-workspace-"):
                 env.update(GODOT_KOTLIN_COMPLETION_EXTERNAL_PROJECT=str(project),
                            GODOT_KOTLIN_COMPLETION_EXTERNAL_SOURCE_ROOTS=str(competing_directory))
             if case.startswith("dependency-workspace-"):
@@ -111,6 +130,10 @@ def main():
             output = result.stdout + result.stderr
             answer = json.loads(Path(str(gate) + ".ready").read_text()) if Path(str(gate) + ".ready").exists() else {}
             request_dir = answer.pop("request_dir", None)
+            receipt_log = Path(str(gate) + ".receipts")
+            receipts = receipt_log.read_text().splitlines() if receipt_log.is_file() else []
+            mutation_log = Path(str(gate) + ".mutation")
+            mutation = json.loads(mutation_log.read_text()) if mutation_log.is_file() else {}
             restored = indexed.is_file() and hashlib.sha256(indexed.read_bytes()).hexdigest() == source_hash
             if case.startswith("dependency-"):
                 restored = restored and dependency.is_file() and hashlib.sha256(dependency.read_bytes()).hexdigest() == dependency_hash
@@ -135,6 +158,13 @@ def main():
                       or "Leaked instance" in line or ("[godot-kotlin] save " in line and not line.endswith(" result=0"))]
         passed = (result.returncode == 0 and "KOTLIN_ASYNC_NAVIGATION_RESULT failures=0" in output
                   and not unexpected and answer.get("exit") == 0 and answer.get("has_source") and restored)
+        if case == "control":
+            passed = passed and receipts == ["--source-stamp accepted", "--source-scope-only accepted"]
+        if case in AFTER_RECEIPT_CASES:
+            passed = (passed and receipts == ["--source-stamp accepted", "--source-scope-only refused"]
+                      and mutation.get("first_receipt_accepted") is True
+                      and mutation.get("old_declaration_unchanged") is True
+                      and "asyncTarget(value: Int)" in mutation.get("new_overload", ""))
         if case.startswith("dependency-workspace-"):
             passed = passed and answer.get("has_workspace_guard") is True
         if shutdown is not None:
@@ -144,7 +174,8 @@ def main():
         if not passed:
             failures.append(case)
         records.append({"case": case, "passed": passed, "log": log.name, "compiler_answer": answer,
-                        "indexed_source_restored": restored,
+                        "indexed_source_restored": restored, "delivery_receipts": receipts,
+                        **({"after_receipt_mutation": mutation} if mutation else {}),
                         **({"shutdown": shutdown} if shutdown is not None else {}),
                         "sha256": hashlib.sha256(log.read_bytes()).hexdigest(),
                         "witness": [line for line in output.splitlines() if line.startswith(("KOTLIN_ASYNC_NAVIGATION case=", "KOTLIN_ASYNC_NAVIGATION_REOPEN ", "KOTLIN_ASYNC_NAVIGATION_SHUTDOWN ",

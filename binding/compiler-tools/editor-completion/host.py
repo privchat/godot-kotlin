@@ -93,7 +93,7 @@ ATTACHMENT_BINARY_BYTES = 64 * 1024 * 1024
 ATTACHMENT_ARCHIVE_BYTES = 16 * 1024 * 1024
 ATTACHMENT_ARCHIVE_FILE_BYTES = 8 * 1024 * 1024
 ATTACHMENT_STAMP_PATHS = 35
-ATTACHMENT_STAMP_BYTES = 512 * 1024
+DELIVERY_STAMP_BYTES = 512 * 1024
 SHA256 = re.compile(r"[0-9a-f]{64}")
 BINARY = re.compile(r"^GODOT_K2_BINARY ([a-z][a-z0-9_-]{0,31}) ([A-Za-z0-9_-]+) ([^\s]+) ([0-9]+) ([0-9]+) ([0-9]+)(?: ([0-9]+|write|(?:setter|compound):[0-9]+))?(?: types:([A-Za-z0-9_.?,;<>*+-]{1,4096}))?$", re.MULTILINE)
 BINARY_ENCODED_NAME = re.compile(r"[A-Za-z0-9_-]{1,512}")
@@ -2644,13 +2644,13 @@ def verify_input_snapshots(answer, project, expected, env, source, identities=No
     build = compiler_build_directory(env)
     model = gradle_attachment_manifest(build, project, roots)
     if not gradle_root_model_complete(project, env, roots) or model.get("complete", True) is not True:
-        return False
+        return None
     if not re.fullmatch("[0-9a-f]{64}", expected):
-        return False
+        return None
     with answer.open("rb") as stream:
         body = stream.read(8 * 1024 * 1024 + 1)
     if len(body) > 8 * 1024 * 1024 or hashlib.sha256(body).hexdigest() != expected:
-        return False
+        return None
     budget = 12 * 1024 * 1024
     paths = set()
     external_roots = authorized_external_roots(project, env, root_model=roots)
@@ -2660,12 +2660,12 @@ def verify_input_snapshots(answer, project, expected, env, source, identities=No
     for row in body.decode("utf-8").splitlines():
         if row.startswith("ROOTS\t"):
             if scope_expected is not None or not re.fullmatch(r"ROOTS\t[0-9a-f]{64}", row):
-                return False
+                return None
             scope_expected = row.removeprefix("ROOTS\t")
             continue
         if row.startswith("ATTACHMENTS\t"):
             if attachment_expected is not None or not re.fullmatch(r"ATTACHMENTS\t[0-9a-f]{64}", row):
-                return False
+                return None
             attachment_expected = row.removeprefix("ATTACHMENTS\t")
             continue
         if not row.startswith("GUARD\t"):
@@ -2673,48 +2673,48 @@ def verify_input_snapshots(answer, project, expected, env, source, identities=No
         _, raw_size, digest, resource = row.split("\t")
         if (len(paths) >= 768 or resource in paths or not resource.endswith(".kt")
                 or not re.fullmatch("[0-9a-f]{64}", digest)):
-            return False
+            return None
         if resource.startswith("res://"):
             root, relative = project, resource.removeprefix("res://")
         else:
             namespace = re.match(r"library/workspace-root-(?:[1-9]|1[0-6])/", resource)
             if namespace is None:
-                return False
+                return None
             root = external.get(namespace[0])
             if root is None:
-                return False
+                return None
             relative = resource[namespace.end():]
         if not safe_relative(relative):
-            return False
+            return None
         paths.add(resource)
         size = int(raw_size)
         if not 0 <= size <= min(2 * 1024 * 1024, budget):
-            return False
+            return None
         budget -= size
         path = root / relative
         if root != project and any((parent / ".gdignore").exists()
                                    for parent in path.parents if parent.is_relative_to(root)):
-            return False
+            return None
         if path.resolve(strict=True) != path:
-            return False
+            return None
         fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
         with os.fdopen(fd, "rb") as stream:
             before = os.fstat(stream.fileno())
             if not stat.S_ISREG(before.st_mode) or before.st_size != size:
-                return False
+                return None
             content = stream.read(size + 1)
             if (len(content) != size or not mirror_snapshot_matches(before, os.fstat(stream.fileno()))
                     or hashlib.sha256(content).hexdigest() != digest):
-                return False
+                return None
     # The selected snapshots can all be unchanged while a new or formerly omitted file
     # changes which overload wins. Check the authorized Kotlin inventory before delivery.
     if attachment_expected is None or not source_scope_matches(project, roots, env, source, scope_expected):
-        return False
+        return None
     # Reload both attachment manifests and their bounded file pins from disk at delivery.
     model = gradle_attachment_manifest(build, project, roots, identities)
     _, current = load_attachments(env.get("GODOT_KOTLIN_COMPLETION_LIBRARY_ATTACHMENTS"),
                                   None, build, model, [], identities)
-    return current == attachment_expected
+    return scope_expected if current == attachment_expected else None
 
 
 def finish_verification(source, path, payload):
@@ -2734,58 +2734,75 @@ def finish_verification(source, path, payload):
                 pass
 
 
-def verify_navigation():
+def verify_navigation(stamp_name=None):
     source, answer, project, receipt = map(Path, sys.argv[2:6])
     digest = sys.argv[6]
-    identities = {} if len(sys.argv) == 8 else None
+    identities = {} if stamp_name == "attachment-stamps" else None
     try:
-        if identities is not None and not project.is_absolute():
+        if stamp_name is not None and not project.is_absolute():
             return
         project = project.resolve()
-        if not source.is_file() or not verify_input_snapshots(answer, project, digest, os.environ, source, identities):
+        if not source.is_file():
             return
-        if identities is not None:
-            witness = json.dumps({"answer": digest, "project": str(project), "paths": identities}, separators=(",", ":"))
-            if len(witness) > ATTACHMENT_STAMP_BYTES:
+        scope = verify_input_snapshots(answer, project, digest, os.environ, source, identities)
+        if scope is None:
+            return
+        if stamp_name is not None:
+            witness = {"answer": digest, "project": str(project), "scope": scope}
+            if identities is not None:
+                witness["paths"] = identities
+            payload = json.dumps(witness, separators=(",", ":"))
+            if len(payload) > DELIVERY_STAMP_BYTES:
                 return
-            finish_verification(source, receipt.with_name("attachment-stamps"), witness)
+            finish_verification(source, receipt.with_name(stamp_name), payload)
         finish_verification(source, receipt, digest)
     except (OSError, UnicodeError, ValueError, RuntimeError):
         pass
 
 
-def unique_attachment_fields(pairs):
+def unique_delivery_fields(pairs):
     fields = dict(pairs)
     if len(fields) != len(pairs):
-        raise ValueError("duplicate attachment witness fields")
+        raise ValueError("duplicate delivery witness fields")
     return fields
 
 
-def verify_attachment_stamps():
+def verify_delivery_stamps(check_attachments):
     source, stamps, project, receipt = map(Path, sys.argv[2:6])
     digest = sys.argv[6]
     try:
         if not project.is_absolute() or not source.is_file() or not SHA256.fullmatch(digest):
             return
-        raw = pinned_file(str(stamps), ATTACHMENT_STAMP_BYTES)
+        raw = pinned_file(str(stamps), DELIVERY_STAMP_BYTES)
         if raw is None:
             return
-        witness = json.loads(raw, object_pairs_hook=unique_attachment_fields)
-        if (not isinstance(witness, dict) or set(witness) != {"answer", "project", "paths"}
-                or witness["answer"] != digest or witness["project"] != str(project.resolve())):
+        witness = json.loads(raw, object_pairs_hook=unique_delivery_fields)
+        keys = {"answer", "project", "scope"}
+        if check_attachments:
+            keys.add("paths")
+        if (not isinstance(witness, dict) or set(witness) != keys
+                or witness["answer"] != digest or witness["project"] != str(project.resolve())
+                or not isinstance(witness["scope"], str) or not SHA256.fullmatch(witness["scope"])):
             return
-        paths = witness.get("paths")
-        if not isinstance(paths, dict) or not 0 < len(paths) <= ATTACHMENT_STAMP_PATHS:
+        if check_attachments:
+            paths = witness["paths"]
+            if not isinstance(paths, dict) or not 0 < len(paths) <= ATTACHMENT_STAMP_PATHS:
+                return
+            for filename, expected in paths.items():
+                if (not source.is_file() or not Path(filename).is_absolute()
+                        or any(ord(char) < 32 or ord(char) == 127 for char in filename)):
+                    return
+                if expected is not None and (not isinstance(expected, list) or len(expected) != 6
+                                             or any(type(value) is not int for value in expected)):
+                    return
+                if attachment_path_identity(filename) != expected:
+                    return
+        if not source.is_file():
             return
-        for filename, expected in paths.items():
-            if (not source.is_file() or not Path(filename).is_absolute()
-                    or any(ord(char) < 32 or ord(char) == 127 for char in filename)):
-                return
-            if expected is not None and (not isinstance(expected, list) or len(expected) != 6
-                                         or any(type(value) is not int for value in expected)):
-                return
-            if attachment_path_identity(filename) != expected:
-                return
+        roots = gradle_root_model(project)
+        if (not gradle_root_model_complete(project, os.environ, roots)
+                or not source_scope_matches(project, roots, os.environ, source, witness["scope"])):
+            return
         finish_verification(source, receipt, digest)
     except (OSError, UnicodeError, ValueError, RuntimeError):
         pass
@@ -2793,10 +2810,13 @@ def verify_attachment_stamps():
 
 def main():
     if sys.argv[1:2] == ["--verify-inputs"]:
-        if len(sys.argv) == 7 or sys.argv[7:] == ["--attachment-stamps"]:
+        mode = sys.argv[7:]
+        if len(sys.argv) == 7:
             verify_navigation()
-        elif sys.argv[7:] == ["--attachment-identities-only"]:
-            verify_attachment_stamps()
+        elif mode in (["--source-stamp"], ["--attachment-stamps"]):
+            verify_navigation(mode[0].removeprefix("--"))
+        elif mode in (["--source-scope-only"], ["--attachment-identities-only"]):
+            verify_delivery_stamps(mode == ["--attachment-identities-only"])
         return
     source, response = map(Path, sys.argv[1:3])
     project = Path(sys.argv[3]).resolve() if len(sys.argv) > 3 else None
