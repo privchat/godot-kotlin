@@ -1,0 +1,93 @@
+diff --git a/editor/inspector/editor_resource_preview.cpp b/editor/inspector/editor_resource_preview.cpp
+index 7e993d790b3f49030afd8d8e5a31695910e63fa5..6f55c4355f573ffea3e0abc2bc43aaa4948c18f0 100644
+--- a/editor/inspector/editor_resource_preview.cpp
++++ b/editor/inspector/editor_resource_preview.cpp
+@@ -612,6 +612,7 @@ public:
+ 	struct Result {
+ 		bool value = false;
+ 		Ref<ImageTexture> image;
++		Dictionary metadata;
+ 	};
+ 
+ private:
+@@ -664,13 +665,13 @@ private:
+ 			return {};
+ 		}
+ 		if (p_request.kind == HANDLES) {
+-			return { generator->handles(p_request.text), {} };
++			return { generator->handles(p_request.text), {}, {} };
+ 		}
+ 		if (p_request.kind == CAN_GENERATE_SMALL) {
+-			return { generator->can_generate_small_preview(), {} };
++			return { generator->can_generate_small_preview(), {}, {} };
+ 		}
+ 		if (p_request.kind == GENERATE_SMALL_AUTOMATICALLY) {
+-			return { generator->generate_small_preview_automatically(), {} };
++			return { generator->generate_small_preview_automatically(), {}, {} };
+ 		}
+ 
+ 		Dictionary metadata;
+@@ -688,7 +689,45 @@ private:
+ 		if (texture.is_null() || texture->get_class() != "ImageTexture" || texture->get_script_instance()) {
+ 			return {};
+ 		}
+-		return { false, texture };
++		return { false, texture, _snapshot_metadata(metadata) };
++	}
++
++	static Dictionary _snapshot_metadata(const Dictionary &p_metadata) {
++		constexpr int max_fields = 32;
++		constexpr int max_name_length = 128;
++		constexpr int max_value_bytes = 4096;
++		constexpr int max_total_bytes = 16 * 1024;
++		if (p_metadata.size() > max_fields) {
++			return {};
++		}
++		Dictionary snapshot;
++		int total_bytes = 0;
++		for (const KeyValue<Variant, Variant> &field : p_metadata) {
++			if (field.key.get_type() != Variant::STRING || field.value.get_type() != Variant::STRING) {
++				return {};
++			}
++			const String name = field.key;
++			const String value = field.value;
++			if (name.is_empty() || name.length() > max_name_length || name.contains_char(U'\0') ||
++					value.length() > max_value_bytes || value.contains_char(U'\0')) {
++				return {};
++			}
++			const int value_bytes = value.utf8().length();
++			total_bytes += name.utf8().length() + value_bytes;
++			if (value_bytes > max_value_bytes || total_bytes > max_total_bytes) {
++				return {};
++			}
++			snapshot[name] = value;
++		}
++		return snapshot;
++	}
++
++	Ref<Texture2D> _deliver(const Request &p_request, Dictionary &p_metadata) const {
++		const Result answer = _run(p_request);
++		if (answer.image.is_valid() && !answer.metadata.is_empty() && !p_metadata.is_read_only() && !p_metadata.is_typed()) {
++			p_metadata.merge(answer.metadata, true);
++		}
++		return answer.image;
+ 	}
+ 
+ public:
+@@ -741,12 +780,12 @@ public:
+ 		return _run({ GENERATE_SMALL_AUTOMATICALLY, {}, {}, {} }).value;
+ 	}
+ 
+-	Ref<Texture2D> generate(const Ref<Resource> &p_from, const Size2 &p_size, Dictionary &) const override {
+-		return _run({ RESOURCE, {}, p_from->get_instance_id(), p_size }).image;
++	Ref<Texture2D> generate(const Ref<Resource> &p_from, const Size2 &p_size, Dictionary &p_metadata) const override {
++		return _deliver({ RESOURCE, {}, p_from->get_instance_id(), p_size }, p_metadata);
+ 	}
+ 
+-	Ref<Texture2D> generate_from_path(const String &p_path, const Size2 &p_size, Dictionary &) const override {
+-		return _run({ PATH, p_path, {}, p_size }).image;
++	Ref<Texture2D> generate_from_path(const String &p_path, const Size2 &p_size, Dictionary &p_metadata) const override {
++		return _deliver({ PATH, p_path, {}, p_size }, p_metadata);
+ 	}
+ };
+ 

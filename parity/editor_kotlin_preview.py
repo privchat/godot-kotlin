@@ -14,6 +14,7 @@ FIXTURE = Path(__file__).with_name("editor-kotlin-preview") / "probe.gd"
 EXTENSION = Path("addons/godot-kotlin/godot_kotlin.gdextension")
 BINDING = Path("addons/godot-kotlin/bin/debug/libgodot_kotlin_binding.dylib")
 SCRIPT = Path("scripts/kotlin_preview_generator.kt")
+METADATA_SCRIPT = Path("scripts/kotlin_preview_metadata_generator.kt")
 FAILURE = re.compile(r"ERROR:|Leaked instance|leaked at exit|ObjectDB instances leaked|KOTLIN_PREVIEW_FAILURE")
 
 # The locked beta3 engine retains these preview sources and editor-node contexts
@@ -25,6 +26,8 @@ PREVIEW_PATCHES = (
     BETA2_PATCH_DIR / "editor-resource-preview-headless-probe.patch",
     BETA2_PATCH_DIR / "editor-resource-preview-kotlin-probe.patch",
     ROOT / "patches/godot-4.8-beta3/editor-resource-preview-small-callbacks.patch",
+    ROOT / "patches/godot-4.8-beta3/editor-resource-preview-kotlin-metadata.patch",
+    ROOT / "patches/godot-4.8-beta3/editor-resource-preview-kotlin-metadata-probe.patch",
 )
 PREVIEW_SOURCES = (
     "editor/inspector/editor_resource_preview.cpp",
@@ -45,9 +48,12 @@ script="probe.gd"
 TEXTURE_MARKER = "KOTLIN_PREVIEW_TEXTURE size=8x4 callbacks=1 cached=true main=true"
 SMALL_MARKER = "KOTLIN_PREVIEW_SMALL default=true direct=true automatic=true refused=true fallback=true"
 RESULT_MARKER = "KOTLIN_PREVIEW_RESULT failed=false display=headless"
+METADATA_MARKER = ("KOTLIN_PREVIEW_METADATA resource=true path=true cached=true invalid_refused=true "
+                   "declined=true wrong_texture=true")
 WORKER_MARKERS = (
     TEXTURE_MARKER,
     SMALL_MARKER,
+    METADATA_MARKER,
     "KOTLIN_PREVIEW_UNREGISTER pending=cancelled later=none",
     "KOTLIN_PREVIEW_RELOAD pending=cancelled re_registered=true new_calls=1",
     "KOTLIN_PREVIEW_STOP pending=cancelled",
@@ -55,7 +61,7 @@ WORKER_MARKERS = (
 )
 MARKERS = {
     "worker": WORKER_MARKERS,
-    "idle": (TEXTURE_MARKER, SMALL_MARKER, "KOTLIN_PREVIEW_IDLE worker_dispatches=0 queued_after_unregister=none", RESULT_MARKER),
+    "idle": (TEXTURE_MARKER, SMALL_MARKER, METADATA_MARKER, "KOTLIN_PREVIEW_IDLE worker_dispatches=0 queued_after_unregister=none", RESULT_MARKER),
     "official": ("KOTLIN_PREVIEW_OFFICIAL registered=false display=headless",),
 }
 
@@ -107,7 +113,8 @@ def run(source_engine, source_project, mode):
         (project / "project.godot").write_text(PROJECT.format(name=scratch.name))
         (addon / "plugin.cfg").write_text(PLUGIN)
         shutil.copy2(FIXTURE, addon / "probe.gd")
-        for relative in (EXTENSION, SCRIPT):
+        (project / "kotlin-preview-metadata.tres").write_text('[gd_resource type="Resource" format=3]\n\n[resource]\n')
+        for relative in (EXTENSION, SCRIPT, METADATA_SCRIPT):
             target = project / relative
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(source_project / relative, target)

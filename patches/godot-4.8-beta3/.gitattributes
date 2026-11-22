@@ -1,1 +1,3 @@
 editor-resource-preview-small-callbacks.patch -whitespace
+editor-resource-preview-kotlin-metadata.patch -whitespace
+editor-resource-preview-kotlin-metadata-probe.patch -whitespace

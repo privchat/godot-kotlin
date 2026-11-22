@@ -3,6 +3,10 @@ extends EditorPlugin
 
 const EXTENSION := "res://addons/godot-kotlin/godot_kotlin.gdextension"
 const SCRIPT := "res://scripts/kotlin_preview_generator.kt"
+const METADATA_SCRIPT := "res://scripts/kotlin_preview_metadata_generator.kt"
+const METADATA_RESOURCE := "res://kotlin-preview-metadata.tres"
+const METADATA_METHOD := &"_preview_worker_probe_metadata"
+const METADATA_CAPTION := "Kotlin ✓ preview"
 const LIB_DIR := "res://addons/godot-kotlin/bin/debug"
 const LIB := "libgodot_kotlin_binding.dylib"
 const BEFORE_DISPATCH := &"_preview_worker_probe_before_main_dispatch"
@@ -60,6 +64,7 @@ func _run() -> void:
 	if not idle:
 		_expect(_worker_dispatches == 1, "the worker did not hand the first Kotlin callback to main")
 	await _verify_small_previews(default_small)
+	await _verify_metadata_previews()
 	if idle:
 		await _idle_finish()
 		return
@@ -113,6 +118,61 @@ func _check_small_preview(mode: String, counts: Array, size: Vector2) -> bool:
 
 func _has_small_counts(expected: Array) -> bool:
 	return _generator.call("small_preview_counts") == expected
+
+func _verify_metadata_previews() -> void:
+	if not _expect(_generator.call("unregister_preview") and _service.has_method(METADATA_METHOD),
+			"metadata probe could not isolate its registration"):
+		return
+	var generator := EditorResourcePreviewGenerator.new()
+	generator.set_script(load(METADATA_SCRIPT))
+	if not _expect(generator.has_method("register_preview") and generator.call("register_preview"),
+			"metadata generator could not register"):
+		_generator.call("register_preview")
+		return
+
+	var resource := Resource.new()
+	var key := "ID:" + str(resource.get_instance_id())
+	var delivered: Array = await _preview(resource)
+	var expected := {"kotlin_probe": "resource", "caption": METADATA_CAPTION}
+	var resource_ok: bool = _is_texture(delivered) and _preview_metadata(key) == expected
+	var changed_copy := _preview_metadata(key)
+	changed_copy["caption"] = "producer-owned cache must retain its value"
+	var cached_ok: bool = _is_texture(await _preview(resource)) and _preview_metadata(key) == expected \
+		and generator.call("preview_calls") == 1 and generator.call("late_metadata_write_refused")
+
+	_service.queue_resource_preview(METADATA_RESOURCE, self, &"_receive", null)
+	var path_delivery: Array = await _wait_for_key(METADATA_RESOURCE)
+	var path_expected := {"kotlin_probe": "path", "caption": METADATA_CAPTION}
+	var path_ok: bool = _is_texture(path_delivery) and _preview_metadata(METADATA_RESOURCE) == path_expected \
+		and _preview_disk_metadata(METADATA_RESOURCE) == path_expected \
+		and generator.call("preview_calls") == 2 and generator.call("late_metadata_write_refused")
+
+	var invalid := await _metadata_refusal(generator, "invalid", true)
+	var declined := await _metadata_refusal(generator, "decline", false)
+	var wrong_texture := await _metadata_refusal(generator, "wrong_texture", false)
+	var restored: bool = generator.call("unregister_preview") and _generator.call("register_preview")
+	_expect(resource_ok and cached_ok and path_ok and invalid and declined and wrong_texture and restored,
+		"metadata did not reach the cache or escaped an invalid transaction")
+	print("KOTLIN_PREVIEW_METADATA resource=", resource_ok, " path=", path_ok, " cached=", cached_ok,
+		" invalid_refused=", invalid, " declined=", declined, " wrong_texture=", wrong_texture)
+
+func _metadata_refusal(generator: EditorResourcePreviewGenerator, mode: String, has_image: bool) -> bool:
+	generator.call("configure_metadata_probe", mode)
+	var resource := Resource.new()
+	var delivery: Array = await _preview(resource)
+	return (_is_texture(delivery) if has_image else _is_empty(delivery)) \
+		and _preview_metadata("ID:" + str(resource.get_instance_id())).is_empty() \
+		and generator.call("late_metadata_write_refused")
+
+func _preview_metadata(key: String) -> Dictionary:
+	return _service.call(METADATA_METHOD, key)
+
+func _preview_disk_metadata(path: String) -> Variant:
+	var cache := EditorInterface.get_editor_paths().get_cache_dir()
+	var digest := ProjectSettings.globalize_path(path).md5_text()
+	var text := FileAccess.get_file_as_string(cache.path_join("resthumb-%s.txt" % digest))
+	var lines := text.split("\n")
+	return str_to_var(lines[4]) if lines.size() > 4 else null
 
 func _idle_finish() -> void:
 	var pending := Resource.new()
@@ -214,7 +274,9 @@ func _preview(resource: Resource) -> Array:
 	return await _wait_for_preview(resource)
 
 func _wait_for_preview(resource: Resource) -> Array:
-	var key := "ID:" + str(resource.get_instance_id())
+	return await _wait_for_key("ID:" + str(resource.get_instance_id()))
+
+func _wait_for_key(key: String) -> Array:
 	var deadline := Time.get_ticks_msec() + 5000
 	while not _deliveries.has(key) and Time.get_ticks_msec() < deadline:
 		await get_tree().process_frame

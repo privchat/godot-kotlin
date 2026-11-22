@@ -1,0 +1,34 @@
+diff --git a/editor/inspector/editor_resource_preview.cpp b/editor/inspector/editor_resource_preview.cpp
+index 6f55c4355f573ffea3e0abc2bc43aaa4948c18f0..afa3c1c9cbc13cacd8a7bbe217bda6afb633c0bf 100644
+--- a/editor/inspector/editor_resource_preview.cpp
++++ b/editor/inspector/editor_resource_preview.cpp
+@@ -875,7 +875,17 @@ static void _preview_worker_probe_reload_extensions() {
+ 	}
+ }
+ 
++Dictionary EditorResourcePreview::_preview_probe_metadata(const String &p_path) const {
++	if (!_preview_worker_probe() && !_preview_idle_probe()) {
++		return {};
++	}
++	MutexLock lock(preview_mutex);
++	const Item *item = cache.getptr(p_path);
++	return item ? item->preview_metadata.duplicate() : Dictionary();
++}
++
+ void EditorResourcePreview::_bind_methods() {
++	ClassDB::bind_method(D_METHOD("_preview_worker_probe_metadata", "path"), &EditorResourcePreview::_preview_probe_metadata);
+ 	ClassDB::bind_static_method("EditorResourcePreview", D_METHOD("_preview_worker_probe_reload_extensions"), &_preview_worker_probe_reload_extensions);
+ 	ClassDB::bind_method(D_METHOD("_preview_worker_probe_stop"), &EditorResourcePreview::stop);
+ 	ADD_SIGNAL(MethodInfo("_preview_worker_probe_abort_removed"));
+diff --git a/editor/inspector/editor_resource_preview.h b/editor/inspector/editor_resource_preview.h
+index 88817124b4594f7ee2893c6704aac64098dac47f..7a8654e424c4f3c2aee4fe4e1927b96a39a0ead0 100644
+--- a/editor/inspector/editor_resource_preview.h
++++ b/editor/inspector/editor_resource_preview.h
+@@ -134,6 +134,7 @@ class EditorResourcePreview : public Node {
+ 	static void _finish_main_thread_preview_invalidation(uint64_t p_previewer, uint64_t p_target, uint64_t p_proxy);
+ 	void _invalidate_main_thread_preview(uint64_t p_target);
+ 
++	Dictionary _preview_probe_metadata(const String &p_path) const;
+ 	void _update_thumbnail_sizes();
+ 
+ 	// TODO: These should be deprecated and the new methods exposed instead.
