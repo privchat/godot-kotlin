@@ -136,6 +136,8 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
     private static final Pattern BUFFER = Pattern.compile("(?:buffer|overlay-[0-7]|indexed-[0-9]{1,3})\\.kt");
 
     private static final String LOOKUP = System.getenv("GODOT_KOTLIN_COMPLETION_LOOKUP");
+    // Completion candidates also use LOOKUP to verify a name, but never consume classifier destinations.
+    private static final boolean QUALIFIED_NAVIGATION = "1".equals(System.getenv("GODOT_KOTLIN_COMPLETION_QUALIFIED_NAVIGATION"));
 
     @Override public String getPluginId() { return "godot.kotlin.editor-completion"; }
 
@@ -234,7 +236,7 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                                 // In `value()` the written selector names the receiver binding. FIR also
                                 // uses that token for its synthetic invoke reference.
                                 if (!(call instanceof FirImplicitInvokeCall)) {
-                                    reportExpressionQualifierLookup(context, call);
+                                    if (QUALIFIED_NAVIGATION) reportExpressionQualifierLookup(context, call);
                                     reportLookup(context, call.getCalleeReference(), call.getSource(), BinarySourceLookup.Access.CALL);
                                 }
                                 return;
@@ -283,9 +285,10 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                                                     FirPropertyAccessExpression access) {
                             var reference = access.getCalleeReference();
                             boolean exact = exactLookup(context, reference) != null;
-                            if ((!exact && !(access.getExplicitReceiver() instanceof FirResolvedQualifier))
-                                    || invalidInvocationReceiver(context, access)) return;
-                            reportExpressionQualifierLookup(context, access);
+                            boolean qualified = QUALIFIED_NAVIGATION && access.getExplicitReceiver() instanceof FirResolvedQualifier
+                                    && isLookupBuffer(context);
+                            if ((!exact && !qualified) || invalidInvocationReceiver(context, access)) return;
+                            if (qualified) reportExpressionQualifierLookup(context, access);
                             if (exact) {
                                 reportLookup(context, reference, access.getSource(), BinarySourceLookup.Access.PROPERTY_READ);
                             }
@@ -345,12 +348,16 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
     }
 
     private static void reportTypeLookup(CheckerContext context, FirResolvedTypeRef ref) {
-        if (ref instanceof FirErrorTypeRef || ref.getConeType() instanceof ConeErrorType
+        if (!isLookupBuffer(context) || ref instanceof FirErrorTypeRef || ref.getConeType() instanceof ConeErrorType
                 || !(ref.getDelegatedTypeRef() instanceof FirUserTypeRef user) || user.getQualifier().isEmpty()) return;
         var parts = user.getQualifier();
         int selected = parts.size() - 1;
-        while (selected >= 0 && !matchesLookup(context, parts.get(selected).getSource())) selected--;
-        if (selected < 0) return;
+        if (QUALIFIED_NAVIGATION) {
+            while (selected >= 0 && !matchesLookup(context, parts.get(selected).getSource())) selected--;
+            if (selected < 0) return;
+        } else if (!matchesLookup(context, parts.get(selected).getSource())) {
+            return;
+        }
         var part = parts.get(selected);
         if (!isRealTypeQualifier(part)) return;
         // Preserve the alias symbol the user wrote when FIR carries its expanded type.
@@ -520,7 +527,8 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
     }
 
     private static boolean matchesLookup(CheckerContext context, KtSourceElement source) {
-        return source != null && matchesLookup(context, source.getStartOffset(), source.getEndOffset());
+        return source != null && isLookupBuffer(context)
+                && LOOKUP.equals(source.getStartOffset() + ":" + source.getEndOffset());
     }
 
     private static boolean matchesLookup(CheckerContext context, int start, int end) {

@@ -2842,6 +2842,7 @@ def main():
                 paths = sys.argv[4:]
                 env = os.environ.copy()
                 env.pop("GODOT_KOTLIN_COMPLETION_LOOKUP", None)
+                env.pop("GODOT_KOTLIN_COMPLETION_QUALIFIED_NAVIGATION", None)
                 prefix = ""
                 caret = ()
                 lookup = ""
@@ -2854,6 +2855,7 @@ def main():
                     if not LOOKUP.fullmatch(lookup):
                         raise ValueError("invalid Kotlin lookup offset")
                     env["GODOT_KOTLIN_COMPLETION_LOOKUP"] = lookup
+                    env["GODOT_KOTLIN_COMPLETION_QUALIFIED_NAVIGATION"] = "1"
                     caret = caret_names(source, lookup)
                 large = env.get("GODOT_KOTLIN_COMPLETION_LARGE_INDEX") == "1"
                 extra_bytes = env.get("GODOT_KOTLIN_COMPLETION_LARGE_INDEX_MIB") == "12"
