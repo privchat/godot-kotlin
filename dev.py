@@ -12569,6 +12569,9 @@ def main():
         verify_gltf_image_export()
         verify_game_control_tooltip()
         verify_gltf_scene_node()
+        print(execute([sys.executable, str(ROOT / "parity/gridmap_resource_rows.py"),
+                       "--evidence", str(LOGS / "gridmap-resource-rows.json")],
+                      "gridmap-resource-rows-gate", timeout=45).strip())
         verify_astar3d()
         verify_astar2d_routes()
         verify_export_preset_options()

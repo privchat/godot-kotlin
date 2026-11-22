@@ -3,7 +3,6 @@
 import argparse
 import hashlib
 import json
-import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -53,8 +52,6 @@ def main():
     log = evidence.with_suffix(".log")
     with tempfile.TemporaryDirectory(prefix="godot-gridmap-placements-") as directory:
         scratch = Path(directory)
-        home = scratch / "home"
-        home.mkdir()
         (scratch / "project.godot").write_text(
             'config_version=5\n[application]\nconfig/name="GridMap resource placements"\n'
             '[network]\ntls/certificate_bundle_override="/etc/ssl/cert.pem"\n'
@@ -71,11 +68,9 @@ def main():
             shutil.copy2(ROOT / "test-project" / STORE, scratch / STORE)
             (scratch / ".godot").mkdir()
             (scratch / ".godot/extension_list.cfg").write_text(f"res://{ADDON}/{EXTENSION}\n")
-        env = dict(os.environ, HOME=str(home), XDG_DATA_HOME=str(home), XDG_CONFIG_HOME=str(home),
-                   XDG_CACHE_HOME=str(home))
         command = [str(engine), "--headless", "--disable-crash-handler", "--log-file", str(scratch / "engine.log"),
                    "--path", str(scratch), "--script", "res://probe.gd"]
-        result = subprocess.run(command, env=env, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=25)
+        result = subprocess.run(command, cwd=scratch, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=25)
         output = result.stdout
         log.write_text(output)
     component = f"v{lock['godot_release'].replace('-', '.')}.official.{lock['engine_commit'][:9]}"
