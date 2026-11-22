@@ -673,10 +673,10 @@ def iterable_map_expression(source):
 
 
 def iterable_map_translation(source):
-    function = "kotlin_iterable_map_translation"
+    function = "kotlin_map_translation"
     body = method_lines(source, function)
     inner = next(i for i, line in body if '(key as List<*>).joinToString' in line)
-    outer = next(i for i, line in body if 'val result = rows.joinToString' in line)
+    outer = next(i for i, line in body if 'val result = rows.sorted().joinToString' in line)
     messages = [[["ctx1", "shared"], ["first"]], [["ctx2", "shared"], ["second"]]]
     fixture = {
         "anchors": [inner, outer],
@@ -774,6 +774,11 @@ def verify(root, engine, log, case):
              if line.startswith("AUTHORED_CONDITIONS_REMOTE_STOP ")]
     observed_variables = expected[0][1]
     actual = [(frame, {name: variables.get(name) for name in observed_variables}) for frame, variables in stops]
+    if case == "iterable-map-translation":
+        # Godot Dictionary may enumerate in either order. Both distinct entries must
+        # stop on the author line before the sole post-map stop.
+        actual = sorted(actual[:-1], key=json.dumps) + actual[-1:]
+        expected = sorted(expected[:-1], key=json.dumps) + expected[-1:]
     if actual != expected:
         raise RuntimeError(f"Expected remote stops {expected}, got {actual}, see {log}")
     ordered = [frame[1] for frame, _ in expected]

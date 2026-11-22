@@ -303,7 +303,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         private Scope scope;
         private IrFunction frameFunction;
         private IrFunction inlineFrameBody;
-        private IrFunction iterableMapBody;
+        private IrFunction eagerMapBody;
         private Map<Name, IrVariable> liveScalars = Map.of();
 
         Continuations(IrPluginContext context, IrSimpleFunctionSymbol hook, IrSimpleFunctionSymbol localsHook,
@@ -342,7 +342,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             }
             try {
                 if (body instanceof IrBlockBody block && frameFunction != null) {
-                    transformScopedStatements(block.getStatements(), false, function == iterableMapBody ? function : null);
+                    transformScopedStatements(block.getStatements(), false, function == eagerMapBody ? function : null);
                     if (function == inlineFrameBody) isolateInlineSnapshot(block);
                 } else {
                     body.transformChildren(this, null);
@@ -403,7 +403,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 var statement = statements.get(index);
                 statements.set(index, (IrStatement) statement.transform(this, null));
                 if (mapBody != null && index == statements.size() - 1 && statement instanceof IrReturn result &&
-                    result.getReturnTargetSymbol() == mapBody.getSymbol()) instrumentIterableMapResult(result, mapBody, components);
+                    result.getReturnTargetSymbol() == mapBody.getSymbol()) instrumentEagerMapResult(result, mapBody, components);
                 // An initializer still sees the preceding scope. Afterward even a declaration
                 // we cannot refresh must hide an earlier scalar with the same source name.
                 if (statement instanceof IrVariable variable) {
@@ -440,7 +440,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         }
 
         /** A separate source line for the eager callback's direct, implicit result. */
-        private void instrumentIterableMapResult(IrReturn result, IrFunction lambda, Map<Name, IrVariable> components) {
+        private void instrumentEagerMapResult(IrReturn result, IrFunction lambda, Map<Name, IrVariable> components) {
             var start = site(lambda.getStartOffset());
             var original = result.getValue();
             // K2 groups a multiline implicit result with the preceding source statements.
@@ -541,17 +541,17 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         @Override public IrExpression visitFunctionAccess(IrFunctionAccessExpression expression) {
             var inlineBody = immediateInlineBody(expression);
             var enclosingInlineBody = inlineFrameBody;
-            var enclosingMapBody = iterableMapBody;
+            var enclosingMapBody = eagerMapBody;
             if (inlineBody != null) {
                 inlineFrameBody = inlineBody;
                 var callee = expression.getSymbol().getOwner();
-                if (callee instanceof IrSimpleFunction simple && knownIterableMap(simple)) iterableMapBody = inlineBody;
+                if (callee instanceof IrSimpleFunction simple && knownEagerCollectionsMap(simple)) eagerMapBody = inlineBody;
             }
             try {
                 expression.transformChildren(this, null);
             } finally {
                 inlineFrameBody = enclosingInlineBody;
-                iterableMapBody = enclosingMapBody;
+                eagerMapBody = enclosingMapBody;
             }
             if (scope == null) return expression;
 
@@ -748,7 +748,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 // The pinned Iterable fold evaluates its initial value once and synchronously
                 // replaces the accumulator with the callback result for each element.
                 case "kotlin.collections.fold" -> knownIterableFold(callee, parameters);
-                case "kotlin.collections.map" -> knownIterableMap(callee);
+                case "kotlin.collections.map" -> knownEagerCollectionsMap(callee);
                 // The pinned repeat loops over 0 until count and invokes action synchronously.
                 // A scope snapshot is entered per invocation and also restored on nonlocal exit.
                 case "kotlin.repeat" -> pair && parameters.get(0).getKind() == IrParameterKind.Regular &&
@@ -758,7 +758,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             };
         }
 
-        private static boolean knownIterableMap(IrSimpleFunction callee) {
+        private static boolean knownEagerCollectionsMap(IrSimpleFunction callee) {
             var parameters = callee.getParameters();
             if (!new FqName("kotlin.collections.map").equals(IrUtilsKt.getFqNameWhenAvailable(callee)) ||
                 IrUtilsKt.getFileOrNull(callee) != null || parameters.size() != 2 ||
@@ -767,17 +767,37 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if (!(parameters.get(0).getType() instanceof IrSimpleType receiver) ||
                 !(parameters.get(1).getType() instanceof IrSimpleType block) ||
                 !(callee.getReturnType() instanceof IrSimpleType result) ||
-                !new FqName("kotlin.collections.Iterable").equals(IrTypesKt.getClassFqName(receiver)) ||
                 !new FqName("kotlin.Function1").equals(IrTypesKt.getClassFqName(block)) ||
                 !new FqName("kotlin.collections.List").equals(IrTypesKt.getClassFqName(result)) ||
-                receiver.getArguments().size() != 1 || block.getArguments().size() != 2 || result.getArguments().size() != 1)
+                block.getArguments().size() != 2 || result.getArguments().size() != 1)
                 return false;
-            // Kotlin's pinned Iterable.map invokes transform synchronously for each item and stores only its result.
-            return receiver.getArguments().get(0) instanceof IrTypeProjection element &&
-                block.getArguments().get(0) instanceof IrTypeProjection input &&
-                block.getArguments().get(1) instanceof IrTypeProjection output &&
-                result.getArguments().get(0) instanceof IrTypeProjection mapped &&
-                element.getType().equals(input.getType()) && output.getType().equals(mapped.getType());
+            if (!(block.getArguments().get(0) instanceof IrTypeProjection input) ||
+                !(block.getArguments().get(1) instanceof IrTypeProjection output) ||
+                !(result.getArguments().get(0) instanceof IrTypeProjection mapped) ||
+                !output.getType().equals(mapped.getType())) return false;
+
+            // The pinned Iterable and Map overloads both synchronously transform each
+            // item exactly once. Map passes each original entry to the callback.
+            var receiverClass = IrTypesKt.getClassFqName(receiver);
+            if (new FqName("kotlin.collections.Iterable").equals(receiverClass)) {
+                return receiver.getArguments().size() == 1 &&
+                    receiver.getArguments().get(0) instanceof IrTypeProjection element &&
+                    element.getType().equals(input.getType());
+            }
+            if (!new FqName("kotlin.collections.Map").equals(receiverClass) || receiver.getArguments().size() != 2 ||
+                !(input.getType() instanceof IrSimpleType entryType) || entryType.getArguments().size() != 2 ||
+                !new FqName("kotlin.collections.Map.Entry").equals(IrTypesKt.getClassFqName(entryType))) return false;
+            var generics = callee.getTypeParameters();
+            if (generics.size() != 3 || !(mapped.getType() instanceof IrSimpleType mappedType) ||
+                mappedType.getClassifier() != generics.get(2).getSymbol()) return false;
+            for (int index = 0; index < 2; index++) {
+                if (!(receiver.getArguments().get(index) instanceof IrTypeProjection argument) ||
+                    !(entryType.getArguments().get(index) instanceof IrTypeProjection entryArgument) ||
+                    !(argument.getType() instanceof IrSimpleType argumentType) ||
+                    argumentType.getClassifier() != generics.get(index).getSymbol() ||
+                    !argument.getType().equals(entryArgument.getType())) return false;
+            }
+            return true;
         }
 
         private boolean knownIterableFold(IrSimpleFunction callee, List<IrValueParameter> parameters) {

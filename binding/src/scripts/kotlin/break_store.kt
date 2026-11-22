@@ -3951,13 +3951,12 @@ class BreakStore : GodotScript() {
         return result
     }
 
-    fun kotlin_iterable_map_translation(translationId: Long): String {
+    fun kotlin_map_translation(translationId: Long): String {
         val translation = godot.scripting.GodotObject.wrap(translationId).asTranslation()
-        val entries = translation.messages.entries.sortedBy { (it.key as List<*>).joinToString("|") }
-        val rows = entries.map { (key, value) ->
+        val rows = translation.messages.map { (key, value) ->
             (key as List<*>).joinToString("|") + "=>" + (value as List<*>).joinToString(",")
         }
-        val result = rows.joinToString(";")
+        val result = rows.sorted().joinToString(";")
         return result
     }
 
