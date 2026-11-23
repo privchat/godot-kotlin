@@ -95,6 +95,7 @@ import org.jetbrains.kotlin.fir.references.FirResolvedNamedReference;
 import org.jetbrains.kotlin.fir.resolve.ScopeUtilsKt;
 import org.jetbrains.kotlin.fir.resolve.providers.FirProviderKt;
 import org.jetbrains.kotlin.fir.resolve.providers.FirSymbolProviderKt;
+import org.jetbrains.kotlin.fir.scopes.impl.FirAbstractImportingScopeKt;
 import org.jetbrains.kotlin.fir.scopes.impl.FirExplicitSimpleImportingScope;
 import org.jetbrains.kotlin.fir.scopes.FirDefaultImportsProviderHolderKt;
 import org.jetbrains.kotlin.fir.resolve.substitution.ConeSubstitutor;
@@ -416,16 +417,8 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                 reportImportedClassifier(context, file, resolved, classifier, visibleName, selected.owners());
                 return;
             }
-            var pkg = resolved.getPackageFqName();
-            if (selected.owners() != 0 || resolved.getResolvedParentClassId() != null ||
-                    resolved.getRelativeParentClassName() != null || !pkg.child(name).equals(resolved.getImportedFqName())
-                    || !visibleSourceImport(context, file, symbol)) return;
-            if (symbol instanceof FirPropertySymbol property) {
-                System.out.println("GODOT_K2_IMPORT_CANDIDATE");
-                reportMember(context, property, visibleName, 4);
-            } else if (symbol instanceof FirNamedFunctionSymbol function) {
-                System.out.println("GODOT_K2_IMPORT_CANDIDATE");
-                reportMember(context, function, visibleName, 1);
+            if (symbol instanceof FirCallableSymbol<?> callable) {
+                reportImportedCallable(context, file, resolved, callable, visibleName, selected.owners());
             }
             return;
         }
@@ -437,20 +430,67 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
         if (id.isLocal() || !id.asSingleFqName().equals(resolved.getImportedFqName())
                 || !Objects.equals(id.getOuterClassId(), resolved.getResolvedParentClassId())
                 || !visibleSourceImport(context, file, classifier)) return;
-        // Only a literal resolved class owner has a source declaration here.
-        // Package tokens have no enclosing ClassId, and a typealias is its own
-        // declaration rather than a reason to navigate to the expanded type.
-        for (int i = 0; i < owners; i++) {
-            id = id.getOuterClassId();
-            if (id == null) return;
-        }
         if (owners > 0) {
-            classifier = FirSymbolProviderKt.getSymbolProvider(context.getSession()).getClassLikeSymbolByClassId(id);
-            if (classifier == null || !visibleSourceImport(context, file, classifier)) return;
-            visibleName = id.getShortClassName();
+            reportImportedOwner(context, file, id.getOuterClassId(), owners - 1);
+            return;
         }
         System.out.println("GODOT_K2_IMPORT_CANDIDATE");
         reportSourceClassifier(context, classifier, visibleName);
+    }
+
+    private static void reportImportedCallable(CheckerContext context, FirFile file, FirResolvedImport resolved,
+                                                 FirCallableSymbol<?> callable, Name visibleName, int owners) {
+        var owner = resolved.getResolvedParentClassId();
+        var imported = FirAbstractImportingScopeKt.getImportedFromObjectOrStaticData(callable.getFir());
+        if (imported != null) {
+            // K2 builds a scope-local wrapper for a singleton import. Its
+            // original declaration and explicit owner still have to agree.
+            if (owner == null || !owner.equals(imported.getObjectClassId())) return;
+            callable = imported.getOriginal().getSymbol();
+        }
+        int kind;
+        if (callable instanceof FirNamedFunctionSymbol) {
+            kind = 1;
+        } else if (callable instanceof FirPropertySymbol) {
+            kind = 4;
+        } else if (callable instanceof FirEnumEntrySymbol) {
+            kind = 5;
+        } else {
+            return;
+        }
+        var id = callable.getCallableId();
+        if (id == null || id.isLocal() || !Objects.equals(id.getClassId(), owner)
+                || !id.asSingleFqName().equals(resolved.getImportedFqName())
+                || !visibleSourceImport(context, file, callable)) return;
+        if (owner == null) {
+            if (owners != 0 || resolved.getRelativeParentClassName() != null) return;
+        } else {
+            var declaring = FirSymbolProviderKt.getSymbolProvider(context.getSession()).getClassLikeSymbolByClassId(owner);
+            if (!(declaring instanceof FirRegularClassSymbol klass) || !visibleSourceImport(context, file, klass)
+                    || klass.getClassKind() != (kind == 5 ? ClassKind.ENUM_CLASS : ClassKind.OBJECT)) return;
+            // A qualified import uses the literal declaring singleton or enum.
+            // A proxy for an inherited member or an implicit companion is not its source owner.
+            if (owners > 0) {
+                reportImportedOwner(context, file, owner, owners - 1);
+                return;
+            }
+        }
+        System.out.println("GODOT_K2_IMPORT_CANDIDATE");
+        reportMember(context, callable, visibleName, kind);
+    }
+
+    private static void reportImportedOwner(CheckerContext context, FirFile file, ClassId owner, int depth) {
+        while (owner != null && depth > 0) {
+            owner = owner.getOuterClassId();
+            depth--;
+        }
+        if (owner == null) return;
+        // Package tokens have no enclosing ClassId. A typealias keeps its
+        // own declaration instead of navigating into the expanded type.
+        var symbol = FirSymbolProviderKt.getSymbolProvider(context.getSession()).getClassLikeSymbolByClassId(owner);
+        if (symbol == null || !visibleSourceImport(context, file, symbol)) return;
+        System.out.println("GODOT_K2_IMPORT_CANDIDATE");
+        reportSourceClassifier(context, symbol, owner.getShortClassName());
     }
 
     private static boolean visibleSourceImport(CheckerContext context, FirFile file, FirBasedSymbol<?> symbol) {

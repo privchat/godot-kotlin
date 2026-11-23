@@ -9253,10 +9253,27 @@ func _kotlin_import_lookup() -> void:
 			["annotation_usage", annotated_body, 2, "Review", 13, "        annotation class Mark"],
 			["private_nested", "import sdk.editor.config.Outer.HiddenProfile as Missing", 1, "Missing", -1, ""],
 		]
-		if OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE_FOCUS") == "import_classifiers":
-			cases = classifiers
-		else:
-			cases.append_array(classifiers)
+		var enum_body := "import sdk.editor.config.ViewState.READY as Current\nfun inspect() = Current"
+		var members := [
+			["object_property", "import sdk.editor.config.Theme.accent", 1, "accent", 19, "    val accent = 3"],
+			["object_function_alias", "import sdk.editor.config.Theme.format as Render", 1, "Render", 20, "    fun format(value: Int) = value"],
+			["companion_property", "import sdk.editor.config.Palette.Options.text", 1, "text", 28, "        const val text = \"bright\""],
+			["companion_owner", "import sdk.editor.config.Palette.Options.text", 1, "Options", 27, "    companion object Options {"],
+			["enum_entry_alias", enum_body, 1, "Current", 33, "    READY, BUSY"],
+		]
+		match OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE_FOCUS"):
+			"import_classifiers":
+				cases = classifiers
+			"import_members":
+				cases = members + [
+					["enum_entry_usage", enum_body, 2, "Current", 33, "    READY, BUSY"],
+					["private_object_member", "import sdk.editor.config.Theme.hidden as Inaccessible", 1, "Inaccessible", -1, ""],
+					["object_overload_group", "import sdk.editor.config.Theme.overloaded as Unresolved", 1, "Unresolved", -1, ""],
+					["member_package_segment", "import sdk.editor.config.Palette.Options.text", 1, "config", -1, ""],
+				]
+			_:
+				cases.append_array(classifiers)
+				cases.append_array(members)
 		for fixture in cases:
 			var row: int = fixture[2]
 			var name: String = fixture[3]

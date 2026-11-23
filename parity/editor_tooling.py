@@ -807,6 +807,24 @@ class Outer {
     }
     private class HiddenProfile
 }
+
+object Theme {
+    val accent = 3
+    fun format(value: Int) = value
+    private val hidden = 0
+    fun overloaded(value: Int) = value
+    fun overloaded(value: String) = value.length
+}
+
+class Palette {
+    companion object Options {
+        const val text = "bright"
+    }
+}
+
+enum class ViewState {
+    READY, BUSY
+}
 """)
                     (project / "scripts/ImportDecoys.kt").write_text("""package sdk.editor.unrelated
 
@@ -815,6 +833,9 @@ class Outer {
     class Middle {
         annotation class Mark
     }
+}
+object Theme {
+    val accent = 99
 }
 """)
                 elif mode == "kparameterlookup":
