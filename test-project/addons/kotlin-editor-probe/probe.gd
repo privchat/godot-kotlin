@@ -90,6 +90,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_annotation_completion")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kimportlookup":
 		call_deferred("_kotlin_import_lookup")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kattachedbarecompletion":
+		call_deferred("_kotlin_attached_bare_completion")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kparameterlookup":
 		call_deferred("_kotlin_parameter_lookup")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kcompilercompletion":
@@ -9210,6 +9212,71 @@ func _kotlin_annotation_name_lookup() -> void:
 		await _frames(3)
 	print("KOTLIN_ANNOTATION_NAME_LOOKUP_RESULT failures=", failures)
 	get_tree().quit(failures)
+
+
+func _kotlin_attached_bare_completion() -> void:
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var scripts := EditorInterface.get_script_editor()
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "attachment completion requires headless Kotlin CodeEdit")
+	if editor != null:
+		var original := editor.text
+		var typed_source := """package test.project
+import sdk.attachmentmenu.menuTitle as attachedTitle
+import sdk.attachmentmenu.menuCount as attachedCount
+fun inspect(): String = attached
+"""
+		if OS.get_environment("GODOT_KOTLIN_ATTACHED_MENU_MISMATCH") == "1":
+			var refused := await _attached_menu_refused(editor, typed_source, 3)
+			_check(refused, "a mismatched source archive offered an attachment candidate")
+			print("KOTLIN_ATTACHED_BARE_COMPLETION source_mismatch_refused=", refused)
+		else:
+			var typed := await _await_compiler_options(editor, typed_source, 3, "attached", ["attachedTitle"], 18000)
+			var revised_source := typed_source.replace("(): String", "(): Int")
+			var revised := await _await_compiler_options(editor, revised_source, 3, "attached", ["attachedCount"], 18000)
+			var invocation_source := """package test.project
+import sdk.attachmentmenu.menuFormat as attachedFormat
+fun inspect(): String = attached(17)
+"""
+			var invoked := await _await_compiler_options(editor, invocation_source, 2, "attached", ["attachedFormat"], 18000)
+			_check(typed and revised and invoked and editor.text == invocation_source,
+				"attached completion lost the exact expected type, current buffer, or written argument")
+			var over_budget := """package test.project
+import sdk.attachmentmenu.menuTitle as attachedA
+import sdk.attachmentmenu.menuTitle as attachedB
+import sdk.attachmentmenu.menuTitle as attachedC
+import sdk.attachmentmenu.menuTitle as attachedD
+import sdk.attachmentmenu.menuTitle as attachedE
+fun inspect(): String = attached
+"""
+			var refused := await _attached_menu_refused(editor, over_budget, 6)
+			_check(refused, "more than four attachment spellings reached the menu")
+			print("KOTLIN_ATTACHED_BARE_COMPLETION typed=", typed, " unsaved_revised=", revised,
+				" invocation=", invoked, " budget_refused=", refused)
+		editor.cancel_code_completion()
+		editor.text = original
+		editor.tag_saved_version()
+		_check(scripts.close_file(path) == OK, "failed to close the attachment completion tab")
+		_check(FileAccess.get_file_as_string(path) == disk, "attachment completion touched the source file")
+		await _frames(3)
+	print("KOTLIN_ATTACHED_BARE_COMPLETION_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+
+func _attached_menu_refused(editor: CodeEdit, source: String, row: int) -> bool:
+	editor.cancel_code_completion()
+	editor.text = source
+	editor.set_caret_line(row)
+	editor.set_caret_column(editor.get_line(row).length())
+	editor.request_code_completion(true)
+	var offered := await _until_ms(func(): return not editor.get_code_completion_options().is_empty(), 21000)
+	return not offered and editor.text == source
 
 
 func _kotlin_import_lookup() -> void:

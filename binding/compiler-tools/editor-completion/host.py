@@ -1332,7 +1332,8 @@ def reference_completions(source_text, sources, output, env, prefix, complete_sc
                                     kinds=("1", "4"))
 
 
-def bare_expression_completions(source_text, sources, output, env, prefix, complete_scope, coverage, compile_sources):
+def bare_expression_completions(source_text, sources, output, env, prefix, complete_scope, coverage, compile_sources,
+                                attached_source=None):
     if not complete_scope or coverage or not prefix or source_text.count(BARE_EXPRESSION_MARKER) != 1:
         return "- false false"
     before, _, after = source_text.partition(BARE_EXPRESSION_MARKER)
@@ -1353,7 +1354,7 @@ def bare_expression_completions(source_text, sources, output, env, prefix, compl
     # an argument list. Do not guess arguments or insert a different expression.
     kinds = ("1", "4", "5") if anchor_source_text(after).lstrip().startswith("(") else ("4", "5")
     return verified_completion_rows(before, after, sorted(names), sources, output, env, compile_sources,
-                                    kinds=kinds, imported_names=imported_names)
+                                    kinds=kinds, imported_names=imported_names, attached_source=attached_source)
 
 
 def annotation_completions(source_text, sources, output, env, prefix, complete_scope, coverage, compile_sources):
@@ -1377,7 +1378,7 @@ def annotation_completions(source_text, sources, output, env, prefix, complete_s
 
 
 def verified_completion_rows(before, after, names, sources, output, env, compile_sources, *, kinds,
-                             imported_names=None):
+                             imported_names=None, attached_source=None):
     empty = "- false false"
     if not names:
         return empty
@@ -1395,13 +1396,22 @@ def verified_completion_rows(before, after, names, sources, output, env, compile
                                        probe_env, CALLABLE_REFERENCE_NATIVE_OPT_INS)
         if code not in (0, 1):
             return None
-        matches = {row for row in MEMBER.findall(stdout)
-                   if row[0] in kinds and row[1] == name and (
-                       imported_names is None or row[2] == "buffer.kt"
-                       or (name in imported_names and row[2] != "-"))}
         # A named symbol may still have an incompatible expected type, including when it was
         # resolved before FIR reported an assignment diagnostic. Require actual compilation.
-        return " ".join(matches.pop()) if code == 0 and len(matches) == 1 else ""
+        if code != 0:
+            return ""
+        candidates = {row for row in MEMBER.findall(stdout) if row[0] in kinds and row[1] == name}
+        matches = {row for row in candidates if imported_names is None or row[2] == "buffer.kt"
+                   or (name in imported_names and row[2] != "-")}
+        if len(matches) == 1:
+            return " ".join(matches.pop())
+        if not matches and attached_source is not None and name in imported_names and len(candidates) == 1:
+            row = candidates.pop()
+            if row[0] in ("1", "4") and row[2:] == ("-", "0") and attached_source(stdout, row[0] == "4"):
+                # A menu carries names, with no coordinates. Delivery rechecks
+                # the captured attachment and source receipts.
+                return " ".join(row)
+        return ""
 
     with ThreadPoolExecutor(max_workers=2) as workers:
         rows = list(workers.map(probe, enumerate(names)))
@@ -1437,8 +1447,8 @@ def infer(sources, output, env, overlay_count, complete_scope, coverage, attachm
         env["GODOT_KOTLIN_COMPLETION_COMPLETE_SOURCE_SCOPE"] = "1"
     libraries = [argument for item in attachments.values() for argument in ("-library", item.klib)]
     env.pop("GODOT_KOTLIN_COMPLETION_LIBRARY_PATHS", None)
+    paths = [f"{identifier}\t{item.klib.resolve()}" for identifier, item in attachments.items() if item.sources is not None]
     if env.get("GODOT_KOTLIN_COMPLETION_LOOKUP"):
-        paths = [f"{identifier}\t{item.klib.resolve()}" for identifier, item in attachments.items() if item.sources is not None]
         if pin in STDLIB_ARCHIVES:
             paths.append(f"stdlib\t{(compiler.resolve().parents[1] / 'klib/common/stdlib').resolve()}")
         env["GODOT_KOTLIN_COMPLETION_LIBRARY_PATHS"] = "\n".join(paths)
@@ -1460,8 +1470,16 @@ def infer(sources, output, env, overlay_count, complete_scope, coverage, attachm
             return reference_completions(source_text, sources, output, env, prefix, complete_scope,
                                          coverage, attachments, compile_sources)
         if BARE_EXPRESSION_MARKER in source_text:
-            return bare_expression_completions(source_text, sources, output, env, prefix, complete_scope,
-                                               coverage, compile_sources)
+            def attached_source(stdout, property_read):
+                records = set(BINARY.findall(stdout))
+                if len(records) != 1 or len(set(BINARY_CANDIDATE.findall(stdout))) != 1:
+                    return False
+                record = records.pop()
+                return record[0] in attachments and bool(binary_source(compiler, pin, record, attachments, property_read))
+
+            menu_env = dict(env, GODOT_KOTLIN_COMPLETION_LIBRARY_PATHS="\n".join(paths)) if paths else env
+            return bare_expression_completions(source_text, sources, output, menu_env, prefix, complete_scope,
+                                               coverage, compile_sources, attached_source if paths else None)
         if ANNOTATION_MARKER in source_text:
             return annotation_completions(source_text, sources, output, env, prefix, complete_scope, coverage,
                                           compile_sources)

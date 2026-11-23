@@ -30,6 +30,37 @@ def compiler_toolchain(env):
     return compiler, tool_env
 
 
+def attached_menu_library(scratch, env):
+    compiler, compiler_env = compiler_toolchain(env)
+    root = scratch / "menu-library"
+    root.mkdir()
+    model = root / "Menu.kt"
+    contents = """package sdk.attachmentmenu
+
+val menuTitle: String get() = "bound"
+val menuCount: Int get() = 37
+fun menuFormat(value: Int): String = value.toString()
+"""
+    model.write_text(contents)
+    library = scratch / "menu.klib"
+    subprocess.run([compiler, "-produce", "library", "-module-name", "editor_attachment_menu",
+                    f"-Xklib-relative-path-base={root.resolve()}", model.resolve(), "-o", library],
+                   check=True, env=compiler_env, timeout=30)
+    pair = {"id": "menu", "klib": str(library),
+            "klib_sha256": hashlib.sha256(library.read_bytes()).hexdigest()}
+    manifests = []
+    for variant, source in (("valid", contents), ("mismatched", contents.replace("menuTitle", "menuOther"))):
+        archive_path = scratch / f"menu-{variant}-sources.zip"
+        with zipfile.ZipFile(archive_path, "w") as archive:
+            archive.writestr("Menu.kt", source)
+        manifest = scratch / f"menu-{variant}-attachments.json"
+        manifest.write_text(json.dumps({"version": 1, "libraries": [pair | {
+            "sources": str(archive_path), "sources_sha256": hashlib.sha256(archive_path.read_bytes()).hexdigest(),
+        }]}))
+        manifests.append(manifest)
+    return manifests
+
+
 def attached_library(scratch, env, *, check_invalid_sources=True):
     compiler, compiler_env = compiler_toolchain(env)
     source_root = scratch / "external"
@@ -702,6 +733,8 @@ def main():
                        "KOTLIN_COMPILER_COMPLETION_RESULT"))
         probes.append(("kbinaryreferences", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
                        "KOTLIN_BINARY_REFERENCE_RESULT"))
+        probes.append(("kattachedbarecompletion", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
+                       "KOTLIN_ATTACHED_BARE_COMPLETION_RESULT"))
     if args.compiler or args.analysis_api_dir is not None:
         probes.append(("ktypeannotationlookup", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
                        "KOTLIN_TYPE_ANNOTATION_LOOKUP_RESULT"))
@@ -730,7 +763,7 @@ def main():
             parser.error(f"{args.only} is not enabled by the selected options")
         probes = [probe for probe in probes if probe[0] == args.only]
     source_modes = ("kparameterlookup", "kbinaryreferences", "ktypeannotationlookup", "kbareexpressioncompletion",
-                    "kannotationnamelookup", "kannotationcompletion", "kimportlookup")
+                    "kannotationnamelookup", "kannotationcompletion", "kimportlookup", "kattachedbarecompletion")
     for mode, source_engine, marker in probes:
         started = time.monotonic()
         log = ROOT / "logs/development" / f"{mode}.log"
@@ -979,6 +1012,14 @@ val String.p5244ExternalLength get() = length
             if mode == "kcompilercompletion" and focus == "compiler_context":
                 marker = "KOTLIN_COMPILER_CONTEXT_RESULT"
             sessions = [(engine, project, env, marker)]
+            if mode == "kattachedbarecompletion":
+                valid, mismatch = attached_menu_library(scratch, env)
+                env["GODOT_KOTLIN_COMPLETION_LIBRARY_ATTACHMENTS"] = str(valid)
+                mismatch_project = scratch / "menu-mismatch"
+                prepare_analysis_project(mismatch_project)
+                mismatch_env = dict(env, GODOT_KOTLIN_COMPLETION_LIBRARY_ATTACHMENTS=str(mismatch),
+                                    GODOT_KOTLIN_ATTACHED_MENU_MISMATCH="1")
+                sessions.append((engine, mismatch_project, mismatch_env, marker))
             if mode == "kbinaryreferences":
                 mismatch_project = scratch / "bare-alias-mismatch"
                 prepare_analysis_project(mismatch_project)
