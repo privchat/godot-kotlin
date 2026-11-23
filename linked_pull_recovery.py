@@ -22,6 +22,8 @@ DIR_FLAGS = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
 FILE_FLAGS = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
 MAX_PAYLOAD = 1_048_576
 SCHEMA = "godot-kotlin-linked-pull-1"
+MULTI_SCHEMA = "godot-kotlin-linked-pull-2"
+MAX_FILES = 4
 SLOTS = {"pending": "kotlin-pull-pending", "completed": "kotlin-pull-completed",
          "rolled-back": "kotlin-pull-rolled-back"}
 OWNER = "kotlin-pull-owner"
@@ -143,27 +145,39 @@ def file_record(row):
             isinstance(row[5], str) and DIGEST.fullmatch(row[5]) and stat.S_ISREG(row[3]))
 
 
+def journal_files(manifest):
+    if manifest["schema"] == SCHEMA:
+        return [(manifest["leaf"], "swap-file", manifest["file"])]
+    return [(row["path"], f"swap-file-{position}", row["file"]) for position, row in enumerate(manifest["paths"])]
+
+
 def load_manifest(journal, root, admin, owner):
     data, _ = owned_file(journal, "manifest.json", limit=16_384)
     manifest = json.loads(data, object_pairs_hook=unique_fields)
-    need(isinstance(manifest, dict) and set(manifest) == {
-        "schema", "directories", "owner", "branch", "tracker", "old", "new", "leaf", "file", "index", "lock",
-    } and manifest["schema"] == SCHEMA, "unknown recovery schema")
+    need(isinstance(manifest, dict), "unknown recovery schema")
+    schema = manifest.get("schema")
+    common = {"schema", "directories", "owner", "branch", "tracker", "old", "new", "index", "lock"}
+    need((schema == SCHEMA and set(manifest) == common | {"leaf", "file"}) or
+         (schema == MULTI_SCHEMA and set(manifest) == common | {"paths"}), "unknown recovery schema")
     need(manifest["directories"] == [identity(os.fstat(fd)) for fd in (root, admin, journal)] and
          manifest["owner"] == identity(owner), "journal or owner inode differs")
-    for field in ("branch", "tracker", "leaf", "old", "new"):
+    for field in ("branch", "tracker", "old", "new"):
         need(isinstance(manifest[field], str), "manifest value has wrong type")
-    need(LEAF.fullmatch(manifest["leaf"]) and manifest["branch"].startswith("refs/heads/") and
-         manifest["tracker"].startswith("refs/remotes/") and
-         len(manifest["branch"]) <= 512 and len(manifest["tracker"]) <= 512,
-         "unsupported path or ref in recovery manifest")
+    need(manifest["branch"].startswith("refs/heads/") and manifest["tracker"].startswith("refs/remotes/") and
+         len(manifest["branch"]) <= 512 and len(manifest["tracker"]) <= 512, "unsupported ref in recovery manifest")
     old, new = manifest["old"], manifest["new"]
     need(OID.fullmatch(old) and OID.fullmatch(new) and len(old) == len(new) and old != new, "invalid commit pair")
-    for kind in ("file", "index"):
-        pair = manifest[kind]
-        need(isinstance(pair, list) and len(pair) == 2 and all(map(file_record, pair)) and pair[0][:2] != pair[1][:2],
-             "malformed or aliased swap slots")
-    records = manifest["file"] + manifest["index"] + [manifest["lock"]]
+    if schema == MULTI_SCHEMA:
+        paths = manifest["paths"]
+        need(isinstance(paths, list) and 2 <= len(paths) <= MAX_FILES and
+             all(isinstance(row, dict) and set(row) == {"path", "file"} for row in paths), "malformed path list")
+    files = journal_files(manifest)
+    names = [name for name, _, _ in files]
+    need(all(isinstance(name, str) and LEAF.fullmatch(name) for name in names) and
+         names == sorted(names) and len({name.lower() for name in names}) == len(names), "unsafe or unordered paths")
+    pairs = [pair for _, _, pair in files] + [manifest["index"]]
+    need(all(isinstance(pair, list) and len(pair) == 2 for pair in pairs), "malformed swap slots")
+    records = [row for pair in pairs for row in pair] + [manifest["lock"]]
     need(all(map(file_record, records)) and len({tuple(value[:2]) for value in records}) == len(records),
          "invalid or aliased recovery fingerprint")
     need(all(value[0] == os.fstat(journal).st_dev and value[2] == os.getuid() for value in records),
@@ -173,9 +187,11 @@ def load_manifest(journal, root, admin, owner):
 
 def receipt(journal, slot):
     need(slot in ("completed", "rolled-back"), "only settled journals have an archive identity")
-    _, record = owned_file(journal, "manifest.json", limit=16_384)
+    data, record = owned_file(journal, "manifest.json", limit=16_384)
     # The manifest digest includes the physical journal identity and inode fingerprints.
-    return {"schema": SCHEMA, "slot": slot, "archive_id": f"{slot}-{record[5]}", "manifest": record}
+    manifest = json.loads(data, object_pairs_hook=unique_fields)
+    need(isinstance(manifest, dict) and manifest.get("schema") in (SCHEMA, MULTI_SCHEMA), "unknown receipt schema")
+    return {"schema": manifest["schema"], "slot": slot, "archive_id": f"{slot}-{record[5]}", "manifest": record}
 
 
 def verify_receipt(journal, slot):
@@ -198,15 +214,27 @@ def verify_history(project, entries, directory, owner):
 
 
 def retained_archive(journal, manifest, slot):
-    retained_position = 0 if slot == "completed" else 1
-    retained_file = manifest["file"][retained_position]
-    retained_index = manifest["index"][retained_position]
-    data, archived_file = owned_file(journal, "swap-file")
+    role = 0 if slot == "completed" else 1
+    files = {}
+    for name, parked, pair in journal_files(manifest):
+        data, record = owned_file(journal, parked)
+        need(record[:4] == pair[role][:4], "retained file inode differs")
+        files[name] = (parked, data, record, record != pair[role])
+    retained_index = manifest["index"][role]
     _, archived_index = owned_file(journal, "swap-index")
-    need(archived_file[:4] == retained_file[:4] and archived_index[:4] == retained_index[:4] and
+    need(archived_index[:4] == retained_index[:4] and
          owned_file(journal, "lock-owner", limit=4096)[1] == manifest["lock"],
-         "retained file, index or lock-owner inode differs")
-    return data, archived_file, archived_file != retained_file, archived_index != retained_index
+         "retained index or lock-owner inode differs")
+    return files, archived_index != retained_index
+
+
+def copy_selected(stack, root, primary, journal, files, destination, selected):
+    if selected is None and len(files) == 1:
+        selected = next(iter(files))
+    need(selected in files, "select a recorded retained file with --file")
+    parked, data, fingerprint, _ = files[selected]
+    need(owned_file(journal, parked) == (data, fingerprint), "retained inode changed before copy")
+    return {"copy": archive_copy(stack, root, primary, destination, data), "sha256": hashlib.sha256(data).hexdigest()}
 
 
 def observe(directory, name):
@@ -242,23 +270,30 @@ def direct_refs(root, admin, manifest):
 
 
 def verify_commit_pair(root, admin, manifest):
-    old, new, leaf = (manifest[key] for key in ("old", "new", "leaf"))
+    old, new = manifest["old"], manifest["new"]
+    files = journal_files(manifest)
     git(root, admin, "merge-base", "--is-ancestor", old, new)
     needed = git(root, admin, "diff-tree", "-r", "-z", "--no-commit-id", "--name-only", "--no-renames", old, new)
-    need(needed == leaf.encode() + b"\0", "commit pair changes more than the recorded ordinary file")
-    for commit, record in zip((old, new), manifest["file"], strict=True):
-        leaf_type = git(root, admin, "ls-tree", "-z", commit, "--", leaf)
-        mode = b"100755" if record[3] & stat.S_IXUSR else b"100644"
-        parts = leaf_type.split(b"\t")
-        need(len(parts) == 2 and parts[1] == leaf.encode() + b"\0", "recorded file is missing from the commit")
-        fields = parts[0].split(b" ")
-        need(len(fields) == 3 and fields[:2] == [mode, b"blob"] and OID.fullmatch(fields[2].decode("ascii")),
-             "recorded path is not an ordinary tracked file")
-        object_id = fields[2].decode("ascii")
-        need(git(root, admin, "cat-file", "-s", object_id).decode("ascii").strip() == str(record[4]),
-             "recorded file size disagrees with the Git commit")
-        blob = git(root, admin, "cat-file", "blob", object_id, limit=record[4])
-        need(hashlib.sha256(blob).hexdigest() == record[5], "recorded file digest disagrees with the Git commit")
+    need(needed == b"".join(name.encode() + b"\0" for name, _, _ in files),
+         "commit pair changes paths outside the recorded files")
+    for leaf, _, pair in files:
+        if manifest["schema"] == MULTI_SCHEMA:
+            need((pair[0][3] & stat.S_IXUSR) == (pair[1][3] & stat.S_IXUSR),
+                 "multi-file Git modes must remain unchanged")
+        for commit, record in zip((old, new), pair, strict=True):
+            leaf_type = git(root, admin, "ls-tree", "-z", commit, "--", leaf)
+            mode = b"100755" if record[3] & stat.S_IXUSR else b"100644"
+            parts = leaf_type.split(b"\t")
+            need(len(parts) == 2 and parts[1] == leaf.encode() + b"\0", "recorded file is missing from the commit")
+            fields = parts[0].split(b" ")
+            need(len(fields) == 3 and fields[:2] == [mode, b"blob"] and OID.fullmatch(fields[2].decode("ascii")),
+                 "recorded path is not an ordinary tracked file")
+            object_id = fields[2].decode("ascii")
+            need(git(root, admin, "cat-file", "-s", object_id).decode("ascii").strip() == str(record[4]),
+                 "recorded file size disagrees with the Git commit")
+            blob = git(root, admin, "cat-file", "blob", object_id, limit=record[4])
+            need(hashlib.sha256(blob).hexdigest() == record[5], "recorded file digest disagrees with the Git commit")
+
 
 
 def verify_branch_owner(root, admin, manifest, branch_oid):
@@ -305,7 +340,59 @@ def archive_copy(stack, root, primary, output, data):
     return str(output / name)
 
 
-def inspect(root, *, slot, destination=None):
+def inspect_multiple(stack, root, primary, project, entries, journal, manifest, refs, slot, destination, selected, check_snapshot):
+    files = {}
+    copies = {}
+    for name, parked_name, pair in journal_files(manifest):
+        data, parked = observe(journal, parked_name)
+        _, active = observe(project, name)
+        state = orientation(active, parked, pair)
+        original = parked is not None and parked[:4] == pair[0][:4]
+        incoming = parked is not None and parked[:4] == pair[1][:4]
+        if refs[0] == manifest["new"] and original and active == pair[1]:
+            state = "new"
+        if slot == "rolled-back" and incoming and active == pair[0]:
+            state = "old"
+        role = 1 if slot == "rolled-back" else 0
+        eligible = incoming if role else original
+        edited = eligible and parked != pair[role]
+        files[name] = {"file": state, "retained": eligible, "retained_bytes_changed": edited}
+        if eligible:
+            copies[name] = (parked_name, data, parked, edited)
+    _, parked_index = observe(journal, "swap-index")
+    _, active_index = observe(entries, "index")
+    index = orientation(active_index, parked_index, manifest["index"])
+    lock = index_lock_state(entries, manifest)
+    check_snapshot()
+    states = [row["file"] for row in files.values()]
+    prefix = states.count("new")
+    proven = states == ["new"] * prefix + ["old"] * (len(states) - prefix)
+    disposition = "foreign"
+    if lock != "foreign" and proven:
+        if slot == "pending" and refs[0] == manifest["old"] and (index == "old" or (index == "new" and prefix == len(files))):
+            disposition = "pending"
+        if slot != "rolled-back" and refs[0] == manifest["new"] and index == "new" and prefix == len(files):
+            disposition = "published"
+        if slot == "rolled-back" and refs[0] == manifest["old"] and lock == "absent" and index == "old" and prefix == 0:
+            disposition = "rolled-back"
+    result = {"schema": MULTI_SCHEMA, "state": disposition, "files": files, "index": index, "index_lock": lock}
+    if destination is not None:
+        need(selected is not None, "multi-file copy-out requires --file")
+        result.update(copy_selected(stack, root, primary, journal, copies, destination, selected))
+    return result
+
+
+def index_lock_state(entries, manifest):
+    try:
+        _, lock = owned_file(entries, "index.lock", links=2, limit=4096)
+        return "owned" if lock == manifest["lock"] else "foreign"
+    except FileNotFoundError:
+        return "absent"
+    except (OSError, Refused):
+        return "foreign"
+
+
+def inspect(root, *, slot, destination=None, selected=None):
     with ExitStack() as stack:
         project, entries, admin, primary = metadata(stack, root)
         journal_path = admin / SLOTS[slot]
@@ -325,23 +412,25 @@ def inspect(root, *, slot, destination=None):
         refs = direct_refs(root, admin, manifest)
         verify_commit_pair(root, admin, manifest)
         verify_branch_owner(root, admin, manifest, refs[0])
+
+        def check_snapshot():
+            need(identity(owner) == identity(os.stat(OWNER, dir_fd=entries, follow_symlinks=False)) and
+                 identity(os.fstat(project)) == identity(root.lstat()) and identity(os.fstat(entries)) == identity(admin.lstat()) and
+                 identity(os.fstat(journal)) == identity(journal_path.lstat()) and refs == direct_refs(root, admin, manifest),
+                 "snapshot identity changed")
+
+        if manifest["schema"] == MULTI_SCHEMA:
+            return inspect_multiple(stack, root, primary, project, entries, journal, manifest, refs, slot,
+                                    destination, selected, check_snapshot)
+        need(selected is None or selected == manifest["leaf"], "requested retained file differs")
         data, parked = observe(journal, "swap-file")
         _, active = observe(project, manifest["leaf"])
         _, parked_index = observe(journal, "swap-index")
         _, index = observe(entries, "index")
         file_state = orientation(active, parked, manifest["file"])
         index_state = orientation(index, parked_index, manifest["index"])
-        try:
-            _, lock = owned_file(entries, "index.lock", links=2, limit=4096)
-            lock_state = "owned" if lock == manifest["lock"] else "foreign"
-        except FileNotFoundError:
-            lock_state = "absent"
-        except (OSError, Refused):
-            lock_state = "foreign"
-        need(identity(owner) == identity(os.stat(OWNER, dir_fd=entries, follow_symlinks=False)) and
-             identity(os.fstat(project)) == identity(root.lstat()) and identity(os.fstat(entries)) == identity(admin.lstat()) and
-             identity(os.fstat(journal)) == identity(journal_path.lstat()) and refs == direct_refs(root, admin, manifest),
-             "snapshot identity changed")
+        lock_state = index_lock_state(entries, manifest)
+        check_snapshot()
         original, incoming = manifest["file"]
         retained = parked is not None and parked[:4] == original[:4]
         retained_incoming = parked is not None and parked[:4] == incoming[:4]
@@ -368,7 +457,7 @@ def inspect(root, *, slot, destination=None):
         return result
 
 
-def inspect_history(root, archive, destination=None):
+def inspect_history(root, archive, destination=None, *, selected=None):
     match = ARCHIVE_ID.fullmatch(archive)
     need(match, "invalid archive identity")
     slot = match.group(1)
@@ -390,19 +479,20 @@ def inspect_history(root, archive, destination=None):
         manifest = load_manifest(journal, project, entries, owner)
         need(verify_receipt(journal, slot) == archive, "historical archive pointer differs")
         verify_commit_pair(root, admin, manifest)
-        data, parked, file_edited, index_edited = retained_archive(journal, manifest, slot)
+        files, index_edited = retained_archive(journal, manifest, slot)
         need(owned_file(entries, OWNER, limit=256) == (owner_record, owner_path_state) and
              identity(os.fstat(project)) == identity(root.lstat()) and identity(os.fstat(entries)) == identity(admin.lstat()) and
              identity(os.fstat(history)) == identity(os.stat(HISTORY, dir_fd=entries, follow_symlinks=False)) and
              identity(os.fstat(journal)) == identity(os.stat(archive, dir_fd=history, follow_symlinks=False)),
              "historical path identity changed")
-        result = {"schema": SCHEMA, "state": "historical", "slot": slot, "archive_id": archive,
+        result = {"schema": manifest["schema"], "state": "historical", "slot": slot, "archive_id": archive,
                   "old": manifest["old"], "incoming": manifest["new"], "branch": manifest["branch"],
-                  "retained_file_bytes_changed": file_edited, "retained_index_bytes_changed": index_edited}
+                  "retained_file_bytes_changed": any(row[3] for row in files.values()),
+                  "retained_index_bytes_changed": index_edited}
+        if manifest["schema"] == MULTI_SCHEMA:
+            result["files"] = {name: {"retained_bytes_changed": row[3]} for name, row in files.items()}
         if destination is not None:
-            need(owned_file(journal, "swap-file") == (data, parked), "retained inode changed before copy")
-            result["copy"] = archive_copy(stack, root, primary, destination, data)
-            result["sha256"] = hashlib.sha256(data).hexdigest()
+            result.update(copy_selected(stack, root, primary, journal, files, destination, selected))
         return result
 
 
@@ -412,12 +502,14 @@ def main():
     selection = parser.add_mutually_exclusive_group()
     selection.add_argument("--slot", choices=SLOTS)
     selection.add_argument("--archive")
+    parser.add_argument("--file", help="recorded root filename to copy from a multi-file journal")
     parser.add_argument("--copy-directory", type=Path,
                         help="copy only the retained inode to a preexisting private directory outside Git")
     arguments = parser.parse_args()
     try:
-        state = (inspect_history(arguments.project, arguments.archive, arguments.copy_directory) if arguments.archive is not None else
-                 inspect(arguments.project, slot=arguments.slot or "pending", destination=arguments.copy_directory))
+        state = (inspect_history(arguments.project, arguments.archive, arguments.copy_directory, selected=arguments.file)
+                 if arguments.archive is not None else inspect(arguments.project, slot=arguments.slot or "pending",
+                                                               destination=arguments.copy_directory, selected=arguments.file))
         print(json.dumps(state, sort_keys=True))
     except BlockingIOError:
         print(json.dumps({"state": "busy"}))

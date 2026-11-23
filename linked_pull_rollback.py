@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Roll back an explicitly selected, unpublished one-file linked Pull."""
+"""Roll back an explicitly selected, unpublished linked Pull."""
 
 import argparse
 from contextlib import ExitStack
@@ -17,7 +17,7 @@ from linked_pull_apply import (
     verify_slot_metadata,
 )
 from linked_pull_recovery import (
-    FILE_FLAGS, SLOTS, Refused, direct_refs, git, load_manifest, metadata, need, owned_directory, owned_file,
+    FILE_FLAGS, SLOTS, Refused, direct_refs, git, journal_files, load_manifest, metadata, need, owned_directory, owned_file,
     verify_branch_owner, verify_commit_pair,
 )
 
@@ -70,7 +70,7 @@ def acquire_index_lock(files, entries, journal, manifest, states):
     if not absent(entries, INDEX_LOCK):
         check_index_lock(entries, journal, manifest)
         return False
-    need(states == ("old", "old"), "an interrupted swap has lost its index lock")
+    need(states == (0, "old"), "an interrupted swap has lost its index lock")
     link_index_lock(files, entries, journal, manifest)
     return True
 
@@ -79,14 +79,15 @@ def rollback_locked(files, root, admin, project, entries, owner, journal, manife
     new_lock = acquire_index_lock(files, entries, journal, manifest, states)
     checkpoint("rollback-index-lock")
     exchanged = False
-    file_state, index_state = states
+    prefix, index_state = states
+    targets = journal_files(manifest)
 
     def check(*, fresh=False):
-        snapshot_matches(root, admin, project, entries, owner, journal, manifest, file_state, index_state, fresh=fresh)
+        snapshot_matches(root, admin, project, entries, owner, journal, manifest, prefix, index_state, fresh=fresh)
         check_index_lock(entries, journal, manifest)
         need(owned_file(journal, "manifest.json", limit=16_384)[1] == manifest_record and
              all(absent(entries, path) for path in GIT_IN_PROGRESS), "the manifest or current Git operation changed")
-        verify_slot_metadata(files, project, entries, journal, manifest, file_state, index_state)
+        verify_slot_metadata(files, project, entries, journal, manifest, prefix, index_state)
         check_refs(root, admin, manifest, require_clear_locks=False)
         need(ref_lock_identities(admin, manifest) == ref_locks, "a prepared Git lock changed identity")
 
@@ -105,12 +106,14 @@ def rollback_locked(files, root, admin, project, entries, owner, journal, manife
                 index_state = "old"
                 checkpoint("rollback-index")
                 check()
-            if file_state == "new":
-                checkpoint("rollback-before-file-swap")
+            while prefix:
+                name, slot, _ = targets[prefix - 1]
+                checkpoint("rollback-before-file-swap" if len(targets) == 1 else f"rollback-before-file-{prefix}")
                 exchanged = True
-                files.rename(project, manifest["leaf"], journal, "swap-file", RENAME_SWAP)
-                file_state = "old"
-                checkpoint("rollback-file")
+                files.rename(project, name, journal, slot, RENAME_SWAP)
+                checkpoint("rollback-file" if len(targets) == 1 else f"rollback-file-{prefix}")
+                prefix -= 1
+                check()
             check(fresh=True)
             verify_indexes(root, admin, manifest, index_state)
             check()
@@ -118,7 +121,7 @@ def rollback_locked(files, root, admin, project, entries, owner, journal, manife
             os.unlink(INDEX_LOCK, dir_fd=entries)
             files.sync(entries)
             checkpoint("rollback-unlocked")
-            snapshot_matches(root, admin, project, entries, owner, journal, manifest, "old", "old")
+            snapshot_matches(root, admin, project, entries, owner, journal, manifest, 0, "old")
             need(absent(entries, INDEX_LOCK), "another Git process now holds the index lock")
             settle_journal(files, journal, "rolled-back")
             files.rename(entries, SLOTS["pending"], entries, SLOTS["rolled-back"], RENAME_EXCL)
@@ -161,13 +164,13 @@ def rollback(root, old, new, *, checkpoint=lambda _: None):
         check_refs(root, admin, manifest, require_clear_locks=True)
         verify_commit_pair(root, admin, manifest)
         states = slot_orientations(project, entries, journal, manifest)
-        need("foreign" not in states and states != ("old", "new"), "the file or index differs from a recoverable state")
+        need(states[0] is not None and states[1] != "foreign", "the file or index differs from a recoverable state")
         need(absent(entries, "HEAD.lock") and all(absent(entries, path) for path in GIT_IN_PROGRESS),
              "another Git operation is in progress")
         snapshot_matches(root, admin, project, entries, owner, journal, manifest, *states, fresh=True, slot=slot)
         verify_slot_metadata(files, project, entries, journal, manifest, *states)
         if slot == "rolled-back":
-            need(states == ("old", "old") and absent(entries, INDEX_LOCK), "rolled-back archive or active state has changed")
+            need(states == (0, "old") and absent(entries, INDEX_LOCK), "rolled-back archive or active state has changed")
         else:
             need(absent(entries, SLOTS["rolled-back"]), "another rolled-back archive already occupies the slot")
             rollback_locked(files, root, admin, project, entries, owner, journal, manifest, manifest_record, states, checkpoint)

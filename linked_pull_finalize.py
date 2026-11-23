@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Seal a published one-file linked Pull that was interrupted before archiving."""
+"""Seal a published linked Pull that was interrupted before archiving."""
 
 import argparse
 from contextlib import ExitStack
@@ -15,7 +15,7 @@ from linked_pull_apply import (
     require_grants, settle_journal, snapshot_matches, verify_ref_paths, verify_slot_metadata,
 )
 from linked_pull_recovery import (
-    FILE_FLAGS, SLOTS, Refused, direct_refs, git, load_manifest, metadata, need, owned_directory,
+    FILE_FLAGS, SLOTS, Refused, direct_refs, git, journal_files, load_manifest, metadata, need, owned_directory,
     owned_file, retained_archive, verify_branch_owner, verify_commit_pair, verify_receipt,
 )
 from linked_pull_rollback import check_index_lock, link_index_lock, ref_lock_identities, verify_indexes
@@ -41,9 +41,9 @@ def seal_pending(files, root, admin, project, entries, owner, journal, manifest,
     checkpoint("finalize-index-lock")
 
     def check(*, locked):
-        snapshot_matches(root, admin, project, entries, owner, journal, manifest, "new", "new",
+        snapshot_matches(root, admin, project, entries, owner, journal, manifest, len(journal_files(manifest)), "new",
                          fresh=True, allow_original_edit=True)
-        verify_slot_metadata(files, project, entries, journal, manifest, "new", "new")
+        verify_slot_metadata(files, project, entries, journal, manifest, len(journal_files(manifest)), "new")
         need(owned_file(journal, "manifest.json", limit=16_384)[1] == manifest_record and
              all(absent(entries, path) for path in GIT_IN_PROGRESS), "the journal or Git operation changed")
         check_refs(root, admin, manifest, require_clear_locks=False)
@@ -73,7 +73,7 @@ def seal_pending(files, root, admin, project, entries, owner, journal, manifest,
             retained_archive(journal, manifest, "completed")
             files.rename(entries, SLOTS["pending"], entries, SLOTS["completed"], RENAME_EXCL)
             checkpoint("finalize-archived")
-            snapshot_matches(root, admin, project, entries, owner, journal, manifest, "new", "new",
+            snapshot_matches(root, admin, project, entries, owner, journal, manifest, len(journal_files(manifest)), "new",
                              slot="completed", allow_original_edit=True)
             need(verify_receipt(journal, "completed") == archive_id, "completed archive receipt changed")
             refs.release()
@@ -115,7 +115,7 @@ def finalize(root, old, new, *, checkpoint=lambda _: None):
         verify_commit_pair(root, admin, manifest)
         need(absent(entries, "HEAD.lock") and all(absent(entries, name) for name in GIT_IN_PROGRESS),
              "another Git operation is in progress")
-        snapshot_matches(root, admin, project, entries, owner, journal, manifest, "new", "new",
+        snapshot_matches(root, admin, project, entries, owner, journal, manifest, len(journal_files(manifest)), "new",
                          fresh=True, slot=slot, allow_original_edit=True)
         if slot == "completed":
             need(absent(entries, INDEX_LOCK), "another process holds the index lock")
@@ -125,7 +125,8 @@ def finalize(root, old, new, *, checkpoint=lambda _: None):
             need(absent(entries, SLOTS["completed"]), "another completed archive occupies the slot")
             archive_id = seal_pending(files, root, admin, project, entries, owner, journal, manifest,
                                       manifest_record, checkpoint)
-        _, _, late_file, _ = retained_archive(journal, manifest, "completed")
+        retained, _ = retained_archive(journal, manifest, "completed")
+        late_file = any(row[3] for row in retained.values())
         return {"state": "finalized", "archive_id": archive_id, "archive_slot": "completed",
                 "already_finalized": slot == "completed", "retained_original_bytes_changed": late_file,
                 "old": old, "incoming": new}

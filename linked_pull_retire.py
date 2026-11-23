@@ -16,7 +16,7 @@ from linked_pull_apply import (
     require_grants, settle_journal,
 )
 from linked_pull_recovery import (
-    ARCHIVE_ID, FILE_FLAGS, HISTORY, HISTORY_INIT, SETTLEMENT, SLOTS, Refused, direct_refs, git, history_binding,
+    ARCHIVE_ID, FILE_FLAGS, HISTORY, HISTORY_INIT, SCHEMA, SETTLEMENT, SLOTS, Refused, direct_refs, git, history_binding,
     identity, load_manifest, metadata, need, owned_directory, owned_file, receipt, retained_archive,
     verify_branch_owner, verify_commit_pair, verify_history, verify_receipt,
 )
@@ -49,6 +49,7 @@ def allowed_source(entries):
 
 
 def legacy_scope(root, admin, project, entries, journal, manifest, slot):
+    need(manifest["schema"] == SCHEMA, "multi-file archive has no settlement receipt")
     role = 1 if slot == "completed" else 0
     expected = (manifest["new"] if role else manifest["old"], manifest["new"])
     need(direct_refs(root, admin, manifest) == expected, "an older archive requires current settled refs")

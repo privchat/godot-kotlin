@@ -1,6 +1,6 @@
 # Linked worktree Pull recovery
 
-The macOS recovery command inspects a versioned journal using local Git, the registered linked worktree, and the journal's physical file identities. It verifies the recorded fast-forward changes one existing regular file at the checkout root and compares both recorded file digests with Git's committed blobs.
+The macOS recovery command inspects a versioned journal using local Git, the registered linked worktree, and the journal's physical file identities. It verifies the fast-forward's recorded existing regular root files and compares each recorded pair of digests with Git's committed blobs.
 
 ```sh
 python3 linked_pull_recovery.py /absolute/path/to/linked-worktree
@@ -20,7 +20,7 @@ Use a physically canonical path for the linked worktree. To export an archived c
 | `busy` | A process holds the journal's owner lock. Inspect again once it has finished. |
 | `refused` | The tool could not establish the linked repository, journal, branch, file or copy destination identity. |
 
-This command uses a shared owner lock and leaves the checkout, journal, Git index, Git refs, and Git locks intact. The official editor currently supports same-tree linked Pull. The command below provides a single-file transaction writer. Wider changed-tree Pull and native dock integration remain open. The parity fixture creates journals in disposable repositories and confirms recovery observations and copy-out after real process interruption.
+This command uses a shared owner lock and leaves the checkout, journal, Git index, Git refs, and Git locks intact. The official editor currently supports same-tree linked Pull. The command below provides a bounded CLI transaction writer. Wider changed-tree Pull and native dock integration remain open. The parity fixture creates journals in disposable repositories and confirms recovery observations and copy-out after real process interruption.
 
 ```sh
 python3 parity/linked_pull_recovery.py
@@ -42,6 +42,16 @@ python3 linked_pull_apply.py "$GODOT_KOTLIN_VCS_WRITABLE_ROOT" \
 The supported change modifies an existing ordinary file at the root of the linked worktree. Its Git file mode stays the same. The index must match the current commit. Unstaged edits to other files stay in place. The writer requires a registered independent linked checkout on the same macOS volume as its Git administration directory. Symlinked Git metadata, custom checkout attributes, altered file metadata, concurrent Git locks, and previous unresolved journals cause refusal.
 
 A successful apply moves the branch, updates the active index and file, and retains both original inodes in the private completed slot. An interruption or a concurrent unowned change can leave the pending slot and its index lock in place. Finalize a verified published journal or roll back an unpublished one. Retire the active archive into private history before another apply. The editor dock still accepts linked same-tree Pull. Native dock integration remains open.
+
+## Apply two to four files explicitly
+
+Add `--multi-file` to the same apply command when the incoming commit changes two to four existing ordinary files at the checkout root. The writer validates the whole Git diff, unchanged file modes, distinct canonical paths and inodes, and the original index. Nested paths, additions, deletions, renames, aliases, and five or more changed files are outside this workflow.
+
+The v2 journal records each path and its two inode fingerprints in exchange order. It can identify each verified file exchanged before interruption. After an unpublished interruption, roll back the verified prefix in reverse order. After publication, finalize the whole journal. History keeps all parked files and the original index. Add `--file ROOT_FILENAME` to live or historical copy-out to select one retained file. The default apply and the existing v1 archive commands keep the single-file format.
+
+```sh
+python3 parity/linked_pull_multi.py
+```
 
 ## Roll back an interrupted apply
 

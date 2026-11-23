@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Apply an explicitly authorized one-file fast-forward from an already-local linked tracker."""
+"""Apply an explicitly authorized fast-forward from an already-local linked tracker."""
 
 import argparse
 from contextlib import ExitStack
@@ -15,10 +15,11 @@ import stat
 import subprocess
 import sys
 import time
+import unicodedata
 
 from linked_pull_recovery import (
-    DIR_FLAGS, FILE_FLAGS, GIT, GIT_ENV, LEAF, MAX_PAYLOAD, OID, OWNER, OWNER_RECORD, SCHEMA, SETTLEMENT, SLOTS, Refused, direct_refs,
-    git, identity, metadata, need, orientation, owned_directory, owned_file, receipt, verify_branch_owner,
+    DIR_FLAGS, FILE_FLAGS, GIT, GIT_ENV, LEAF, MAX_FILES, MAX_PAYLOAD, MULTI_SCHEMA, OID, OWNER, OWNER_RECORD, SCHEMA, SETTLEMENT, SLOTS, Refused, direct_refs,
+    git, identity, journal_files, metadata, need, orientation, owned_directory, owned_file, receipt, verify_branch_owner,
     verify_commit_pair, verify_receipt,
 )
 
@@ -181,22 +182,39 @@ def safe_index(root, admin, entries, old):
     git(root, admin, "diff-index", "--cached", "--quiet", "--no-ext-diff", "--no-textconv", old, "--")
 
 
-def one_file(root, admin, old, new):
+def changed_files(root, admin, project, old, new, multi):
     git(root, admin, "merge-base", "--is-ancestor", old, new)
     raw = git(root, admin, "diff-tree", "-r", "-z", "--raw", "--no-abbrev", "--no-renames", "--no-commit-id", old, new)
-    header, leaf, end = raw.split(b"\0") if raw.count(b"\0") == 2 else (b"", b"", b"x")
-    fields = header.split(b" ")
-    need(len(fields) == 5 and not end and fields[0] in (b":100644", b":100755") and
-         fields[1] == fields[0][1:] and fields[4] == b"M", "expected one modified regular file with unchanged Git mode")
-    name = leaf.decode("ascii")
-    need(LEAF.fullmatch(name) and name.lower() != ".git", "tracked target must be an ordinary top-level name")
-    attributes = git(root, admin, "check-attr", "-z", "--all", "--", name)
-    need(not attributes, "tracked target uses Git checkout attributes")
-    oid = fields[3].decode("ascii")
-    need(OID.fullmatch(oid), "malformed incoming blob")
-    length = int(git(root, admin, "cat-file", "-s", oid))
-    need(0 <= length <= MAX_PAYLOAD, "incoming blob exceeds the size limit")
-    return name, git(root, admin, "cat-file", "blob", oid, limit=length)
+    rows = raw.split(b"\0")
+    need(not rows[-1] and len(rows) % 2 == 1, "invalid changed path list")
+    count = len(rows) // 2
+    need((2 <= count <= MAX_FILES) if multi else count == 1,
+         "expected two to four files with --multi-file or one file without it")
+    files = {}
+    for header, leaf in zip(rows[0:-1:2], rows[1:-1:2], strict=True):
+        fields = header.split(b" ")
+        need(len(fields) == 5 and fields[0] in (b":100644", b":100755") and
+             fields[1] == fields[0][1:] and fields[4] == b"M", "expected modified regular files with unchanged Git modes")
+        name = leaf.decode("ascii")
+        need(LEAF.fullmatch(name) and name not in files, "tracked target must be a unique ordinary top-level name")
+        need(not git(root, admin, "check-attr", "-z", "--all", "--", name), "tracked target uses Git checkout attributes")
+        oid = fields[3].decode("ascii")
+        need(OID.fullmatch(oid), "malformed incoming blob")
+        length = int(git(root, admin, "cat-file", "-s", oid))
+        need(0 <= length <= MAX_PAYLOAD, "incoming blob exceeds the size limit")
+        files[name] = git(root, admin, "cat-file", "blob", oid, limit=length)
+
+    # Reject folded aliases in the real checkout or either full Git root tree.
+    def checked(names):
+        folded = [unicodedata.normalize("NFKD", name).casefold() for name in names]
+        return all(name in names and folded.count(name.lower()) == 1 for name in files)
+
+    if multi:
+        need(checked(os.listdir(project)), "the checkout has an aliased target path")
+        for revision in (old, new):
+            names = git(root, admin, "ls-tree", "-z", "--name-only", revision).decode().split("\0")[:-1]
+            need(checked(names), "a Git root tree has an aliased target path")
+    return dict(sorted(files.items()))
 
 
 def verify_ref_paths(admin, manifest, *, require_clear_locks):
@@ -219,17 +237,24 @@ def verify_ref_paths(admin, manifest, *, require_clear_locks):
 
 
 def slot_orientations(project, entries, journal, manifest, *, allow_original_edit=False):
-    active = owned_file(project, manifest["leaf"])[1]
-    parked = owned_file(journal, "swap-file")[1]
-    original, incoming = manifest["file"]
-    file_state = orientation(active, parked, manifest["file"])
-    if allow_original_edit and active == incoming and parked[:4] == original[:4]:
-        file_state = "new"
+    states = []
+    for name, slot, pair in journal_files(manifest):
+        active = owned_file(project, name)[1]
+        parked = owned_file(journal, slot)[1]
+        state = orientation(active, parked, pair)
+        if allow_original_edit and active == pair[1] and parked[:4] == pair[0][:4]:
+            state = "new"
+        states.append(state)
+    prefix = states.count("new")
+    if states != ["new"] * prefix + ["old"] * (len(states) - prefix):
+        prefix = None
     index_state = orientation(owned_file(entries, "index")[1], owned_file(journal, "swap-index")[1], manifest["index"])
-    return file_state, index_state
+    if index_state == "new" and prefix != len(states):
+        prefix = None
+    return prefix, index_state
 
 
-def snapshot_matches(root, admin, project, entries, owner_fd, journal, manifest, file_state, index_state, *,
+def snapshot_matches(root, admin, project, entries, owner_fd, journal, manifest, prefix, index_state, *,
                      fresh=False, slot="pending", allow_original_edit=False):
     owner = check_owner(owner_fd, entries)
     need(identity(owner) == manifest["owner"], "transaction owner was replaced")
@@ -242,7 +267,7 @@ def snapshot_matches(root, admin, project, entries, owner_fd, journal, manifest,
             need(fresh_admin == admin and identity(os.fstat(fresh_project)) == identity(os.fstat(project)) and
                  identity(os.fstat(fresh_entries)) == identity(os.fstat(entries)), "linked Git registration changed")
     need(slot_orientations(project, entries, journal, manifest, allow_original_edit=allow_original_edit) ==
-         (file_state, index_state),
+         (prefix, index_state),
          "file or index changed during Pull")
 
 
@@ -314,9 +339,11 @@ def create_journal(stack, files, root, admin, project, entries, owner, manifest,
     os.mkdir(staging_name, mode=0o700, dir_fd=entries)
     staging_path = admin / staging_name
     journal = owned_directory(stack, staging_path, private=True)
-    current = owned_file(project, manifest["leaf"])[1]
     old_index = owned_file(entries, "index")[1]
-    new_file(files, journal, "swap-file", incoming, mode=stat.S_IMODE(current[3]))
+    for name, slot, pair in journal_files(manifest):
+        current = owned_file(project, name)[1]
+        new_file(files, journal, slot, incoming[name], mode=stat.S_IMODE(current[3]))
+        pair.extend((current, owned_file(journal, slot)[1]))
     checkpoint("initializing")
     subprocess.run(
         [GIT, "--no-optional-locks", "-c", "core.hooksPath=/dev/null", "-c", "core.splitIndex=false",
@@ -333,9 +360,8 @@ def create_journal(stack, files, root, admin, project, entries, owner, manifest,
     fresh_index = owned_file(journal, "swap-index")[1]
     new_file(files, journal, "lock-owner", b"Godot linked Pull index lock v1\n")
     manifest.update(directories=[identity(os.fstat(fd)) for fd in (project, entries, journal)], owner=identity(owner),
-                    file=[current, owned_file(journal, "swap-file")[1]], index=[old_index, fresh_index],
-                    lock=owned_file(journal, "lock-owner")[1])
-    verify_slot_metadata(files, project, entries, journal, manifest, "old", "old")
+                    index=[old_index, fresh_index], lock=owned_file(journal, "lock-owner")[1])
+    verify_slot_metadata(files, project, entries, journal, manifest, 0, "old")
     # Bind both candidate paths to real Git blobs before publishing a recovery intent.
     verify_commit_pair(root, admin, manifest)
     new_file(files, journal, "manifest.json", json.dumps(manifest, sort_keys=True).encode() + b"\n")
@@ -344,18 +370,20 @@ def create_journal(stack, files, root, admin, project, entries, owner, manifest,
     return journal
 
 
-def verify_slot_metadata(files, project, entries, journal, manifest, file_state, index_state):
-    for base, name, saved, pair, state in (
-        (project, manifest["leaf"], "swap-file", manifest["file"], file_state),
-        (entries, "index", "swap-index", manifest["index"], index_state),
-    ):
-        active, parked = pair if state == "old" else pair[::-1]
+def verify_slot_metadata(files, project, entries, journal, manifest, prefix, index_state):
+    slots = [(project, name, saved, pair, position < prefix)
+             for position, (name, saved, pair) in enumerate(journal_files(manifest))]
+    slots.append((entries, "index", "swap-index", manifest["index"], index_state == "new"))
+    for base, name, saved, pair, swapped in slots:
+        active, parked = pair[::-1] if swapped else pair
         need(files.ordinary(base, name, active) == files.ordinary(journal, saved, parked),
              "staged and original file provenance differ")
 
 
 def transaction(files, root, admin, project, entries, owner_fd, journal, manifest, checkpoint):
-    snapshot_matches(root, admin, project, entries, owner_fd, journal, manifest, "old", "old", fresh=True)
+    targets = journal_files(manifest)
+    count = len(targets)
+    snapshot_matches(root, admin, project, entries, owner_fd, journal, manifest, 0, "old", fresh=True)
     os.link("lock-owner", INDEX_LOCK, src_dir_fd=journal, dst_dir_fd=entries, follow_symlinks=False)
     files.sync(entries)
     checkpoint("index-lock")
@@ -368,24 +396,26 @@ def transaction(files, root, admin, project, entries, owner_fd, journal, manifes
             need(branch == manifest["old"], "linked branch changed before preparation")
             verify_branch_owner(root, admin, manifest, branch)
             safe_index(root, admin, entries, manifest["old"])
-            need(not git(root, admin, "check-attr", "-z", "--all", "--", manifest["leaf"]),
+            need(not git(root, admin, "check-attr", "-z", "--all", "--", *(name for name, _, _ in targets)),
                  "tracked target uses Git checkout attributes")
             checkpoint("prepared")
-            snapshot_matches(root, admin, project, entries, owner_fd, journal, manifest, "old", "old", fresh=True)
-            need(owned_file(entries, INDEX_LOCK, links=2)[1] == manifest["lock"], "index lock was replaced")
-            verify_slot_metadata(files, project, entries, journal, manifest, "old", "old")
-            checkpoint("before-worktree-swap")
-            # A failure after rename may occur inside fsync. Retain all displaced inodes and the lock.
-            swapped = True
-            files.rename(project, manifest["leaf"], journal, "swap-file", RENAME_SWAP)
-            checkpoint("worktree")
-            snapshot_matches(root, admin, project, entries, owner_fd, journal, manifest, "new", "old")
+            snapshot_matches(root, admin, project, entries, owner_fd, journal, manifest, 0, "old", fresh=True)
+            verify_slot_metadata(files, project, entries, journal, manifest, 0, "old")
+            for position, (name, slot, _) in enumerate(targets, 1):
+                need(owned_file(entries, INDEX_LOCK, links=2)[1] == manifest["lock"], "index lock was replaced")
+                checkpoint("before-worktree-swap" if count == 1 else f"before-file-{position}")
+                # Failed postflight keeps both inodes in the published intent.
+                swapped = True
+                files.rename(project, name, journal, slot, RENAME_SWAP)
+                checkpoint("worktree" if count == 1 else f"file-{position}")
+                snapshot_matches(root, admin, project, entries, owner_fd, journal, manifest, position, "old")
+                verify_slot_metadata(files, project, entries, journal, manifest, position, "old")
             need(owned_file(entries, INDEX_LOCK, links=2)[1] == manifest["lock"], "index lock was replaced")
             files.rename(entries, "index", journal, "swap-index", RENAME_SWAP)
             checkpoint("index")
-            snapshot_matches(root, admin, project, entries, owner_fd, journal, manifest, "new", "new", fresh=True)
+            snapshot_matches(root, admin, project, entries, owner_fd, journal, manifest, count, "new", fresh=True)
             need(owned_file(entries, INDEX_LOCK, links=2)[1] == manifest["lock"], "index lock was replaced")
-            verify_slot_metadata(files, project, entries, journal, manifest, "new", "new")
+            verify_slot_metadata(files, project, entries, journal, manifest, count, "new")
             need(direct_refs(root, admin, manifest) == (manifest["old"], manifest["new"]),
                  "a prepared ref is no longer direct or no longer matches")
             verify_branch_owner(root, admin, manifest, manifest["old"])
@@ -394,7 +424,7 @@ def transaction(files, root, admin, project, entries, owner_fd, journal, manifes
         checkpoint("ref")
         need(direct_refs(root, admin, manifest)[0] == manifest["new"], "ref publication could not be verified")
         # An editor can write through its old descriptor even now. Preserve the parked inode.
-        snapshot_matches(root, admin, project, entries, owner_fd, journal, manifest, "new", "new")
+        snapshot_matches(root, admin, project, entries, owner_fd, journal, manifest, count, "new")
         need(owned_file(entries, INDEX_LOCK, links=2)[1] == manifest["lock"], "index lock was replaced")
         os.unlink(INDEX_LOCK, dir_fd=entries)
         files.sync(entries)
@@ -423,7 +453,7 @@ def require_grants(root, old, new):
          "explicit expected commit IDs are required")
 
 
-def apply(root, tracker, old, new, *, checkpoint=lambda _: None):
+def apply(root, tracker, old, new, *, multi=False, checkpoint=lambda _: None):
     files = MacFiles()
     require_grants(root, old, new)
     need(tracker.startswith("refs/remotes/") and len(tracker) <= 512, "an explicit local remote-tracking ref is required")
@@ -439,9 +469,12 @@ def apply(root, tracker, old, new, *, checkpoint=lambda _: None):
         need(direct_refs(root, admin, manifest) == (old, new), "expected refs differ")
         verify_branch_owner(root, admin, manifest, old)
         safe_index(root, admin, entries, old)
-        leaf, incoming = one_file(root, admin, old, new)
-        manifest["leaf"] = leaf
-        for fd, name in ((project, leaf), (entries, "index")):
+        incoming = changed_files(root, admin, project, old, new, multi)
+        if multi:
+            manifest.update(schema=MULTI_SCHEMA, paths=[{"path": name, "file": []} for name in incoming])
+        else:
+            manifest.update(leaf=next(iter(incoming)), file=[])
+        for fd, name in [(project, name) for name in incoming] + [(entries, "index")]:
             files.ordinary(fd, name, owned_file(fd, name)[1])
         owner = lock_owner(stack, files, entries)
         owner_fd = os.open(OWNER, FILE_FLAGS, dir_fd=entries)
@@ -454,7 +487,10 @@ def apply(root, tracker, old, new, *, checkpoint=lambda _: None):
         journal = create_journal(stack, files, root, admin, project, entries, owner, manifest, incoming, checkpoint)
         checkpoint("journal")
         transaction(files, root, admin, project, entries, owner_fd, journal, manifest, checkpoint)
-        return {"state": "published", "old": old, "new": new, "archive_slot": "completed", "retained_preimage": True}
+        result = {"state": "published", "old": old, "new": new, "archive_slot": "completed", "retained_preimage": True}
+        if multi:
+            result["files"] = list(incoming)
+        return result
 
 
 def main():
@@ -463,9 +499,11 @@ def main():
     parser.add_argument("--tracker", required=True)
     parser.add_argument("--expect-old", required=True)
     parser.add_argument("--expect-incoming", required=True)
+    parser.add_argument("--multi-file", action="store_true", help="allow two to four ordinary existing root files")
     args = parser.parse_args()
     try:
-        print(json.dumps(apply(args.project, args.tracker, args.expect_old, args.expect_incoming), sort_keys=True))
+        result = apply(args.project, args.tracker, args.expect_old, args.expect_incoming, multi=args.multi_file)
+        print(json.dumps(result, sort_keys=True))
     except BlockingIOError:
         print(json.dumps({"state": "busy"}))
         return 2

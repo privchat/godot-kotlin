@@ -12848,6 +12848,8 @@ def main():
             finalization = execute([sys.executable, "parity/linked_pull_finalize.py"],
                                    "linked-pull-finalize", timeout=180)
             print(finalization.rstrip().splitlines()[-1])
+            multi_pull = execute([sys.executable, "parity/linked_pull_multi.py"], "linked-pull-multi", timeout=240)
+            print(multi_pull.rstrip().splitlines()[-1])
         # These read the same deployed binding in independent temporary projects. Finish
         # every one before the path lifecycle check starts rebuilding that binding.
         def editor_suite(script, name, timeout, *arguments):
