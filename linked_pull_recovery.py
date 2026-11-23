@@ -1,0 +1,336 @@
+#!/usr/bin/env python3
+"""Inspect an interrupted linked Pull and copy its retained file to a separate private directory."""
+
+import argparse
+from contextlib import ExitStack
+import fcntl
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import secrets
+import stat
+import subprocess
+import sys
+
+GIT = "/usr/bin/git"
+GIT_ENV = {"PATH": "/usr/bin:/bin", "LC_ALL": "C", "GIT_CONFIG_NOSYSTEM": "1",
+           "GIT_CONFIG_GLOBAL": "/dev/null", "GIT_ALLOW_PROTOCOL": "", "GIT_NO_LAZY_FETCH": "1",
+           "GIT_NO_REPLACE_OBJECTS": "1", "GIT_TERMINAL_PROMPT": "0"}
+DIR_FLAGS = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+FILE_FLAGS = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
+MAX_PAYLOAD = 1_048_576
+SCHEMA = "godot-kotlin-linked-pull-1"
+SLOTS = {"pending": "kotlin-pull-pending", "completed": "kotlin-pull-completed"}
+LEAF = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}")
+OID = re.compile(r"[0-9a-f]{40}|[0-9a-f]{64}")
+DIGEST = re.compile(r"[0-9a-f]{64}")
+
+
+class Refused(RuntimeError):
+    """The observed state is not a supported, verifiable recovery snapshot."""
+
+
+def need(condition, reason):
+    if not condition:
+        raise Refused(reason)
+
+
+def canonical(path):
+    need(path.is_absolute() and path.resolve(strict=True) == path, "path is not physically canonical")
+    return path
+
+
+def owns(info, *, links=1):
+    return info.st_uid == os.getuid() and info.st_nlink == links
+
+
+def identity(info):
+    return [info.st_dev, info.st_ino, info.st_uid, info.st_mode]
+
+
+def unchanged(info, current):
+    return (identity(info), info.st_nlink, info.st_mtime_ns, info.st_ctime_ns, info.st_size) == (
+        identity(current), current.st_nlink, current.st_mtime_ns, current.st_ctime_ns, current.st_size)
+
+
+def owned_directory(stack, path, *, private=False):
+    descriptor = os.open(canonical(path), DIR_FLAGS)
+    stack.callback(os.close, descriptor)
+    info = os.fstat(descriptor)
+    need(info.st_uid == os.getuid() and os.path.samestat(info, path.lstat()) and
+         (not private or stat.S_IMODE(info.st_mode) == 0o700), "directory identity or ownership differs")
+    return descriptor
+
+
+def owned_file(directory, name, *, links=1, limit=MAX_PAYLOAD):
+    descriptor = os.open(name, FILE_FLAGS, dir_fd=directory)
+    try:
+        info = os.fstat(descriptor)
+        need(stat.S_ISREG(info.st_mode) and owns(info, links=links) and 0 <= info.st_size <= limit,
+             "file kind, ownership or size differs")
+        data = bytearray()
+        while chunk := os.read(descriptor, min(65_536, limit + 1 - len(data))):
+            data.extend(chunk)
+            need(len(data) <= limit, "file grew beyond the recovery limit")
+        current = os.stat(name, dir_fd=directory, follow_symlinks=False)
+        need(len(data) == info.st_size and unchanged(info, os.fstat(descriptor)) and unchanged(info, current),
+             "file changed while reading recovery snapshot")
+        return bytes(data), identity(info) + [info.st_size, hashlib.sha256(data).hexdigest()]
+    finally:
+        os.close(descriptor)
+
+
+def git(root, admin, *args, status=0, limit=16_384):
+    pin = [f"--git-dir={admin}", f"--work-tree={root}"] if admin else []
+    result = subprocess.run(
+        [GIT, "--no-optional-locks", "-c", "core.hooksPath=/dev/null", "-c", "core.fsmonitor=false",
+         "-C", str(root), *pin, *args], env=GIT_ENV, capture_output=True, timeout=4,
+        check=False, stdin=subprocess.DEVNULL,
+    )
+    need(result.returncode == status and len(result.stdout) <= limit, "Git did not confirm the recovery layout or ref")
+    return result.stdout
+
+
+def metadata(stack, root):
+    project = owned_directory(stack, root)
+    marker, _ = owned_file(project, ".git", limit=4096)
+    prefix = b"gitdir: /"
+    need(marker.startswith(prefix) and marker.endswith(b"\n") and marker.count(b"\n") == 1,
+         "project does not have a conventional linked Gitfile")
+    admin = Path(os.fsdecode(marker[len(b"gitdir: "):-1]))
+    common = admin.parent.parent
+    need(admin.parent.name == "worktrees" and common.name == ".git", "invalid linked admin placement")
+    entries = owned_directory(stack, admin)
+    owned_directory(stack, common)
+    primary = common.parent
+    need(primary != root, "linked project cannot be the primary checkout")
+    need(owned_file(entries, "gitdir", limit=4096)[0] == os.fsencode(root / ".git") + b"\n" and
+         owned_file(entries, "commondir", limit=4096)[0] == b"../..\n", "Gitfile backlink differs")
+    layout = ("true", str(root), str(admin), str(common))
+    actual = git(root, None, "rev-parse", "--is-inside-work-tree", "--show-toplevel",
+                 "--absolute-git-dir", "--path-format=absolute", "--git-common-dir")
+    need(actual == ("\n".join(layout) + "\n").encode(), "Git reports another worktree")
+    primary_layout = git(primary, None, "rev-parse", "--show-toplevel", "--absolute-git-dir",
+                         "--path-format=absolute", "--git-common-dir")
+    need(primary_layout == f"{primary}\n{common}\n{common}\n".encode(), "primary repository differs")
+    return project, entries, admin, primary
+
+
+def unique_fields(pairs):
+    result = {}
+    for key, value in pairs:
+        need(key not in result, "duplicate manifest key")
+        result[key] = value
+    return result
+
+
+def integers(row, count):
+    return isinstance(row, list) and len(row) == count and all(type(item) is int and item >= 0 for item in row)
+
+
+def file_record(row):
+    return (isinstance(row, list) and len(row) == 6 and integers(row[:5], 5) and row[4] <= MAX_PAYLOAD and
+            isinstance(row[5], str) and DIGEST.fullmatch(row[5]) and stat.S_ISREG(row[3]))
+
+
+def load_manifest(journal, root, admin, owner):
+    data, _ = owned_file(journal, "manifest.json", limit=16_384)
+    manifest = json.loads(data, object_pairs_hook=unique_fields)
+    need(isinstance(manifest, dict) and set(manifest) == {
+        "schema", "directories", "owner", "branch", "tracker", "old", "new", "leaf", "file", "index", "lock",
+    } and manifest["schema"] == SCHEMA, "unknown recovery schema")
+    need(manifest["directories"] == [identity(os.fstat(fd)) for fd in (root, admin, journal)] and
+         manifest["owner"] == identity(owner), "journal or owner inode differs")
+    for field in ("branch", "tracker", "leaf", "old", "new"):
+        need(isinstance(manifest[field], str), "manifest value has wrong type")
+    need(LEAF.fullmatch(manifest["leaf"]) and manifest["branch"].startswith("refs/heads/") and
+         manifest["tracker"].startswith("refs/remotes/") and
+         len(manifest["branch"]) <= 512 and len(manifest["tracker"]) <= 512,
+         "unsupported path or ref in recovery manifest")
+    old, new = manifest["old"], manifest["new"]
+    need(OID.fullmatch(old) and OID.fullmatch(new) and len(old) == len(new) and old != new, "invalid commit pair")
+    for kind in ("file", "index"):
+        pair = manifest[kind]
+        need(isinstance(pair, list) and len(pair) == 2 and all(map(file_record, pair)) and pair[0][:2] != pair[1][:2],
+             "malformed or aliased swap slots")
+    records = manifest["file"] + manifest["index"] + [manifest["lock"]]
+    need(all(map(file_record, records)) and len({tuple(value[:2]) for value in records}) == len(records),
+         "invalid or aliased recovery fingerprint")
+    need(all(value[0] == os.fstat(journal).st_dev and value[2] == os.getuid() for value in records),
+         "swap data must belong to the same volume and owner")
+    return manifest
+
+
+def observe(directory, name):
+    try:
+        return owned_file(directory, name)
+    except (OSError, Refused):
+        return None, None
+
+
+def orientation(active, parked, expected):
+    pair = [active, parked]
+    if pair == expected:
+        return "old"
+    if pair == expected[::-1]:
+        return "new"
+    return "foreign"
+
+
+def direct_refs(root, admin, manifest):
+    branch, tracker = manifest["branch"], manifest["tracker"]
+    for ref in (branch, tracker):
+        git(root, admin, "check-ref-format", ref)
+        git(root, admin, "symbolic-ref", "--quiet", "--no-recurse", ref, status=1)
+    need(git(root, admin, "symbolic-ref", "--quiet", "--no-recurse", "HEAD") == branch.encode() + b"\n",
+         "HEAD no longer occupies the recorded branch")
+    refs = tuple(git(root, admin, "show-ref", "--verify", "--hash", ref).decode("ascii").strip()
+                 for ref in (branch, tracker))
+    need(refs[0] in (manifest["old"], manifest["new"]) and refs[1] == manifest["new"],
+         "the recorded branch or tracker has changed")
+    for oid in (manifest["old"], manifest["new"]):
+        need(git(root, admin, "cat-file", "-t", oid) == b"commit\n", "recorded commit is no longer available")
+    return refs
+
+
+def verify_commit_pair(root, admin, manifest):
+    old, new, leaf = (manifest[key] for key in ("old", "new", "leaf"))
+    git(root, admin, "merge-base", "--is-ancestor", old, new)
+    needed = git(root, admin, "diff-tree", "-r", "-z", "--no-commit-id", "--name-only", "--no-renames", old, new)
+    need(needed == leaf.encode() + b"\0", "commit pair changes more than the recorded ordinary file")
+    for commit, record in zip((old, new), manifest["file"], strict=True):
+        leaf_type = git(root, admin, "ls-tree", "-z", commit, "--", leaf)
+        mode = b"100755" if record[3] & stat.S_IXUSR else b"100644"
+        parts = leaf_type.split(b"\t")
+        need(len(parts) == 2 and parts[1] == leaf.encode() + b"\0", "recorded file is missing from the commit")
+        fields = parts[0].split(b" ")
+        need(len(fields) == 3 and fields[:2] == [mode, b"blob"] and OID.fullmatch(fields[2].decode("ascii")),
+             "recorded path is not an ordinary tracked file")
+        object_id = fields[2].decode("ascii")
+        need(git(root, admin, "cat-file", "-s", object_id).decode("ascii").strip() == str(record[4]),
+             "recorded file size disagrees with the Git commit")
+        blob = git(root, admin, "cat-file", "blob", object_id, limit=record[4])
+        need(hashlib.sha256(blob).hexdigest() == record[5], "recorded file digest disagrees with the Git commit")
+
+
+def verify_branch_owner(root, admin, manifest, branch_oid):
+    registry = git(root, admin, "worktree", "list", "--porcelain", "-z")
+    branch = b"branch " + manifest["branch"].encode()
+    records = [entry.split(b"\0") for entry in registry.split(b"\0\0") if entry]
+    owners = [entry for entry in records if branch in entry]
+    need(owners == [[b"worktree " + os.fsencode(root), b"HEAD " + branch_oid.encode(), branch]],
+         "linked checkout is not the sole registered branch owner")
+
+
+def archive_copy(stack, root, primary, output, data):
+    destination = owned_directory(stack, output, private=True)
+    need(not output.is_relative_to(root) and not output.is_relative_to(primary),
+         "archive destination must be outside both Git checkouts")
+    existing = subprocess.run([GIT, "-C", str(output), "rev-parse", "--git-dir"], env=GIT_ENV,
+                              capture_output=True, timeout=4, check=False, stdin=subprocess.DEVNULL)
+    need(existing.returncode == 128 and b"not a git repository" in existing.stderr,
+         "archive destination is inside a Git repository")
+    name = "godot-kotlin-retained-file.bin"
+    staging = f".godot-kotlin-copy-{secrets.token_hex(16)}"
+    descriptor = os.open(staging, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600, dir_fd=destination)
+    staged = os.fstat(descriptor)
+    try:
+        with os.fdopen(descriptor, "wb") as copy:
+            need(copy.write(data) == len(data), "short archive write")
+            copy.flush()
+            os.fsync(copy.fileno())
+            current = os.stat(staging, dir_fd=destination, follow_symlinks=False)
+            need(os.path.samestat(staged, current) and os.path.samestat(os.fstat(destination), output.lstat()),
+                 "archive staging or destination inode changed")
+            # Atomic, non-clobbering publication. An interruption leaves at worst a private staging file.
+            os.link(staging, name, src_dir_fd=destination, dst_dir_fd=destination, follow_symlinks=False)
+            os.fsync(destination)
+            published, fingerprint = owned_file(destination, name, links=2)
+            need(fingerprint[:2] == identity(staged)[:2] and published == data, "archive copy changed after publication")
+    finally:
+        try:
+            current = os.stat(staging, dir_fd=destination, follow_symlinks=False)
+            if os.path.samestat(staged, current):
+                os.unlink(staging, dir_fd=destination)
+        except FileNotFoundError:
+            pass
+    return str(output / name)
+
+
+def inspect(root, *, slot, destination=None):
+    with ExitStack() as stack:
+        project, entries, admin, primary = metadata(stack, root)
+        journal_path = admin / SLOTS[slot]
+        try:
+            os.stat(SLOTS[slot], dir_fd=entries, follow_symlinks=False)
+        except FileNotFoundError:
+            need(destination is None, "no retained journal to copy")
+            return {"state": "none", "schema": SCHEMA}
+        journal = owned_directory(stack, journal_path, private=True)
+        owner_fd = os.open("kotlin-pull-owner", FILE_FLAGS, dir_fd=entries)
+        stack.callback(os.close, owner_fd)
+        owner = os.fstat(owner_fd)
+        need(stat.S_ISREG(owner.st_mode) and owns(owner) and stat.S_IMODE(owner.st_mode) == 0o600,
+             "unsafe recovery owner file")
+        fcntl.flock(owner_fd, fcntl.LOCK_SH | fcntl.LOCK_NB)
+        manifest = load_manifest(journal, project, entries, owner)
+        refs = direct_refs(root, admin, manifest)
+        verify_commit_pair(root, admin, manifest)
+        verify_branch_owner(root, admin, manifest, refs[0])
+        data, parked = observe(journal, "swap-file")
+        _, active = observe(project, manifest["leaf"])
+        _, parked_index = observe(journal, "swap-index")
+        _, index = observe(entries, "index")
+        file_state = orientation(active, parked, manifest["file"])
+        index_state = orientation(index, parked_index, manifest["index"])
+        try:
+            _, lock = owned_file(entries, "index.lock", links=2, limit=4096)
+            lock_state = "owned" if lock == manifest["lock"] else "foreign"
+        except FileNotFoundError:
+            lock_state = "absent"
+        except (OSError, Refused):
+            lock_state = "foreign"
+        need(identity(owner) == identity(os.stat("kotlin-pull-owner", dir_fd=entries, follow_symlinks=False)) and
+             identity(os.fstat(project)) == identity(root.lstat()) and identity(os.fstat(entries)) == identity(admin.lstat()) and
+             identity(os.fstat(journal)) == identity(journal_path.lstat()) and refs == direct_refs(root, admin, manifest),
+             "snapshot identity changed")
+        original = manifest["file"][0]
+        retained = parked is not None and parked[:4] == original[:4]
+        disposition = "foreign"
+        if lock_state != "foreign":
+            if refs[0] == manifest["old"] and slot == "pending" and "foreign" not in (file_state, index_state):
+                disposition = "pending"
+            if refs[0] == manifest["new"] and index_state == "new" and retained and active == manifest["file"][1]:
+                disposition = "published"
+        result = {"schema": SCHEMA, "state": disposition, "file": file_state, "index": index_state, "index_lock": lock_state,
+                  "retained_preimage": retained, "retained_bytes_changed": retained and parked != original}
+        if destination is not None:
+            need(retained, "the archived original inode cannot be verified")
+            need(observe(journal, "swap-file") == (data, parked), "retained inode changed before copy")
+            result["copy"] = archive_copy(stack, root, primary, destination, data)
+            result["sha256"] = hashlib.sha256(data).hexdigest()
+        return result
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("project", type=Path)
+    parser.add_argument("--slot", choices=SLOTS, default="pending")
+    parser.add_argument("--copy-directory", type=Path,
+                        help="copy only the retained inode to a preexisting private directory outside Git")
+    arguments = parser.parse_args()
+    try:
+        print(json.dumps(inspect(arguments.project, slot=arguments.slot, destination=arguments.copy_directory), sort_keys=True))
+    except BlockingIOError:
+        print(json.dumps({"state": "busy"}))
+        return 2
+    except (OSError, Refused, ValueError, subprocess.SubprocessError) as error:
+        print(json.dumps({"state": "refused", "reason": str(error)}))
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
