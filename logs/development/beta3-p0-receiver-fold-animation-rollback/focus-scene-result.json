@@ -1,0 +1,25 @@
+{
+  "exit": 0,
+  "seconds": 2.2,
+  "trace": [
+    "CSHARP_SCENE_SUBRESOURCES_ROUND round=0 unconfigured=true defaults=true edited=true refused=true reset=true disabled=true released=true",
+    "CSHARP_SCENE_SUBRESOURCES_ROUND round=1 unconfigured=true defaults=true edited=true refused=true reset=true disabled=true released=true",
+    "CSHARP_SCENE_SUBRESOURCES_RESULT failures=0"
+  ],
+  "cleanup": {
+    "instance_create": "2",
+    "instance_free": "2",
+    "instances_alive": "0",
+    "pending_release": "0",
+    "owned_live": "0",
+    "script_refs_held": "0"
+  },
+  "artifacts": [
+    {
+      "name": "scene.gltf-6fed95f62403ae9d9dbaff08702dc109.scn",
+      "bytes": 2208,
+      "sha256": "be369a54202330ee3c879705d208c5bb48ff438313747e50ed83f1340bea87e3"
+    }
+  ],
+  "diagnostics": []
+}

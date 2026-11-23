@@ -31,6 +31,8 @@
 
 ## 近期交付批次
 
+官方 beta3 补验 Analysis API 实例导航、集合折叠调试、播放器和动画导入选项。关联工作树命令支持已授权的未发布单文件事务回滚及续跑。 [统一验收](../logs/development/beta3-p0-receiver-fold-animation-rollback/README.md)
+
 官方 beta3 补验可证明源码坐标的 Kotlin/Native 附件补全、标号 return 局部值与单步、全宽可空 ULong 行。关联工作树支持显式单文件异树快进和原 inode 恢复。 [统一验收](../logs/development/beta3-p0-attachment-return-ulong-pull/README.md)
 
 官方 beta3 补验对象与枚举导入定位、集合可空转换断点和场景内部导入选项。关联工作树恢复工具支持经验证的读取与保留文件副本导出。 [统一验收](../logs/development/beta3-p0-member-import-nullable-scene-recovery/README.md)

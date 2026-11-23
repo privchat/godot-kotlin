@@ -223,6 +223,8 @@ Kotlin 导航和悬停交付前复查项目与授权工作区的源码闭包。�
 
 官方 beta3 补验可证明源码坐标的 Kotlin/Native 附件补全、标号 return 局部值与单步、全宽可空 ULong 行。关联工作树支持显式单文件异树快进和原 inode 恢复。 [统一验收](../logs/development/beta3-p0-attachment-return-ulong-pull/README.md)
 
+官方 beta3 补验 Analysis API 实例导航、集合折叠调试、播放器和动画导入选项。关联工作树命令支持已授权的未发布单文件事务回滚及续跑。 [统一验收](../logs/development/beta3-p0-receiver-fold-animation-rollback/README.md)
+
 ## 验收与发布
 
 1. 从干净副本运行 `python3 ci.py --headless --tools <归档目录>`。核对工具安装、Native 构建、JVM 门禁、无头回归、Debug 导出、Release 导出和示例运行。
