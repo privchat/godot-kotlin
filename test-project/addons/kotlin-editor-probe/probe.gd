@@ -9220,8 +9220,12 @@ func _kotlin_import_lookup() -> void:
 	var disk := FileAccess.get_file_as_string(path)
 	EditorInterface.edit_script(load(path), 1, 0, false)
 	var ready := await _until_ms(func():
-		return (scripts.get_current_script() != null and scripts.get_current_script().resource_path == path
-			and scripts.get_current_editor() != null and scripts.get_current_editor().get_base_editor() is CodeEdit)
+		var tab := scripts.get_current_editor()
+		var current := scripts.get_current_script()
+		var code := tab.get_base_editor() as CodeEdit if tab != null else null
+		# The stock ScriptEditor handler is present before Kotlin connects on its editor tick.
+		return (current != null and current.resource_path == path and code != null
+			and code.get_signal_connection_list("symbol_lookup").size() >= 2)
 	, 2500)
 	_check(ready and DisplayServer.get_name() == "headless", "import navigation requires headless Kotlin CodeEdit")
 	if ready:
