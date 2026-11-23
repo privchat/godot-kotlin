@@ -31,6 +31,8 @@
 
 ## 近期交付批次
 
+官方 beta3 补验对象与枚举导入定位、集合可空转换断点和场景内部导入选项。关联工作树恢复工具支持经验证的读取与保留文件副本导出。 [统一验收](../logs/development/beta3-p0-member-import-nullable-scene-recovery/README.md)
+
 官方 beta3 补验 Kotlin 类型导入导航、标准库集合查找作者断点、自定义 Inspector 属性行，以及关联工作树 Add Remote。 [统一验收](../logs/development/beta3-p0-classifier-search-inspector-git/README.md)
 
 官方 beta3 补验 Kotlin 导入定位、集合 any／all／none 作者断点、glTF 节点注入和关联工作树的固定提交 Git daemon 接收。 [统一验收](../logs/development/beta3-p0-quantifiers-import-workflows/README.md)

@@ -219,6 +219,8 @@ Kotlin 导航和悬停交付前复查项目与授权工作区的源码闭包。�
 
 官方 beta3 补验 Kotlin 类型导入导航、标准库集合查找作者断点、自定义 Inspector 属性行，以及关联工作树 Add Remote。 [统一验收](../logs/development/beta3-p0-classifier-search-inspector-git/README.md)
 
+官方 beta3 补验对象与枚举导入定位、集合可空转换断点和场景内部导入选项。关联工作树恢复工具支持经验证的读取与保留文件副本导出。 [统一验收](../logs/development/beta3-p0-member-import-nullable-scene-recovery/README.md)
+
 ## 验收与发布
 
 1. 从干净副本运行 `python3 ci.py --headless --tools <归档目录>`。核对工具安装、Native 构建、JVM 门禁、无头回归、Debug 导出、Release 导出和示例运行。
