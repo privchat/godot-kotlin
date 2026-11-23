@@ -658,6 +658,8 @@ ANALYSIS_PROBES = {
                              "KOTLIN_ANALYSIS_CODEEDIT selected indexed"),
     "kanalysisconstructorlookup": ("KOTLIN_ANALYSIS_CONSTRUCTOR_LOOKUP_RESULT failures=0",
                                   "KOTLIN_ANALYSIS_CODEEDIT selected indexed"),
+    "kanalysisextensionlookup": ("KOTLIN_ANALYSIS_EXTENSION_LOOKUP_RESULT failures=0",
+                                "KOTLIN_ANALYSIS_CODEEDIT selected indexed"),
 }
 
 
@@ -840,6 +842,15 @@ class Ambiguous {
     constructor(label: String?)
 }
 class HiddenPreset private constructor(val level: Int)
+""")
+                elif mode == "kanalysisextensionlookup":
+                    (project / "scripts/AnalysisExtensions.kt").write_text("""package sdk.editor.extensions
+
+fun <T : CharSequence> List<T>.render(level: Int): String = "list"
+fun String.render(level: Int): String = "text"
+fun String.ambiguous(level: Int?): String = "number"
+fun String.ambiguous(level: String?): String = "text"
+private fun String.hidden(level: Int): String = "hidden"
 """)
                 elif mode in ("kannotationnamelookup", "kannotationcompletion"):
                     (project / "scripts/EditorAnnotations.kt").write_text("""package audit.tags
@@ -1160,9 +1171,11 @@ val String.p5244ExternalLength get() = length
             if result.returncode != 0:
                 raise RuntimeError(f"{mode} ({terminal}) exit {result.returncode}; see {log}")
         result = outcomes[0][0]
-        if mode in ("kanalysismemberlookup", "kanalysisconstructorlookup"):
+        if mode in ("kanalysismemberlookup", "kanalysisconstructorlookup", "kanalysisextensionlookup"):
             passed = (marker in result.stdout
                       and output.splitlines().count(ANALYSIS_PROBES[mode][1]) == 3)
+            if mode == "kanalysisextensionlookup":
+                passed = passed and output.splitlines().count("KOTLIN_ANALYSIS_CODEEDIT selected") == 1
         elif analysis:
             terminal = ("KOTLIN_ANALYSIS_CODEEDIT_RESULT local_jump=true nonlocal_jump=true "
                         "ambiguous_unchanged=true disk_unchanged=true" if mode == "kanalysislookup" else

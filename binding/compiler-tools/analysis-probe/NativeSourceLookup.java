@@ -11,10 +11,12 @@ import org.jetbrains.kotlin.analysis.api.components.KaSubtypingErrorTypePolicy;
 import org.jetbrains.kotlin.analysis.api.components.KaDiagnosticCheckerFilter;
 import org.jetbrains.kotlin.analysis.api.resolution.KaExplicitReceiverValue;
 import org.jetbrains.kotlin.analysis.api.resolution.KaFunctionCall;
+import org.jetbrains.kotlin.analysis.api.resolution.KaImplicitReceiverValue;
 import org.jetbrains.kotlin.analysis.api.signatures.KaVariableSignature;
 import org.jetbrains.kotlin.analysis.api.symbols.KaConstructorSymbol;
 import org.jetbrains.kotlin.analysis.api.symbols.KaFunctionSymbol;
 import org.jetbrains.kotlin.analysis.api.symbols.KaLocalVariableSymbol;
+import org.jetbrains.kotlin.analysis.api.symbols.KaNamedClassSymbol;
 import org.jetbrains.kotlin.analysis.api.symbols.KaNamedFunctionSymbol;
 import org.jetbrains.kotlin.analysis.api.symbols.KaTypeParameterSymbol;
 import org.jetbrains.kotlin.analysis.api.symbols.KaValueParameterSymbol;
@@ -96,7 +98,7 @@ public final class NativeSourceLookup {
             if (resolved.getSignature().getSymbol() instanceof KaConstructorSymbol constructor) {
                 return constructorLocation(session, file, files, call, qualified, resolved, constructor, leaf.getText());
             }
-            if (!(resolved.getSignature().getSymbol() instanceof KaNamedFunctionSymbol symbol) || symbol.isSuspend() || symbol.getReceiverParameter() != null
+            if (!(resolved.getSignature().getSymbol() instanceof KaNamedFunctionSymbol symbol) || symbol.isSuspend()
                     || !withinSignature(symbol) || !concreteTypeArguments(resolved, symbol.getTypeParameters())
                     || !matchesArguments(session, resolved, arguments)
                     || !symbol.getContextParameters().isEmpty()
@@ -105,6 +107,9 @@ public final class NativeSourceLookup {
                     || declaration.getNameIdentifier() == null) return "";
             var name = declaration.getNameIdentifier();
             var requestedName = leaf.getText();
+            if (symbol.getReceiverParameter() != null) {
+                return extensionLocation(session, file, files, qualified, resolved, symbol, declaration, target, requestedName);
+            }
             var dispatch = resolved.getPartiallyAppliedSymbol().getDispatchReceiver();
             boolean member = dispatch != null;
             var inspected = member && qualified != null ? (KtExpression) qualified : call;
@@ -151,6 +156,53 @@ public final class NativeSourceLookup {
             long line = 1 + target.getText().substring(0, name.getTextOffset()).chars().filter(c -> c == '\n').count();
             return "LOOKUP false false\n1 " + requestedName + " " + fileName + " " + line;
         });
+    }
+
+    private static String extensionLocation(KaSession session, KtFile file, List<KtFile> files,
+                                            KtQualifiedExpression qualified, KaFunctionCall<?> resolved,
+                                            KaNamedFunctionSymbol symbol, KtNamedFunction declaration,
+                                            KtFile target, String requestedName) {
+        var applied = resolved.getPartiallyAppliedSymbol();
+        if (!"1".equals(System.getenv("GODOT_KOTLIN_ANALYSIS_COMPLETE_SCOPE"))
+                || qualified == null || !(qualified.getReceiverExpression() instanceof KtNameReferenceExpression)
+                || !(applied.getExtensionReceiver() instanceof KaExplicitReceiverValue explicit)
+                || explicit.getExpression() != qualified.getReceiverExpression()
+                || explicit.isSafeNavigation() != (qualified instanceof KtSafeQualifiedExpression)
+                || !files.contains(target) || target.getVirtualFile() == null
+                || files.stream().anyMatch(PsiTreeUtil::hasErrorElements)
+                || hasExpressionErrors(session, file, (KtExpression) qualified)) return "";
+        var receiver = explicit.getType();
+        if (explicit.isSafeNavigation()) receiver = session.withNullability(receiver, false);
+        var required = resolved.getSignature().getReceiverType();
+        if (!concreteType(receiver) || !concreteType(required)
+                || !session.isSubtypeOf(receiver, required, KaSubtypingErrorTypePolicy.STRICT)) return "";
+
+        var name = declaration.getNameIdentifier();
+        var id = symbol.getCallableId();
+        var dispatch = applied.getDispatchReceiver();
+        if (dispatch != null) {
+            if (!(dispatch instanceof KaImplicitReceiverValue implicit)
+                    || !(implicit.getSymbol() instanceof KaNamedClassSymbol owner)
+                    || id == null || id.getClassId() == null || !id.getClassId().equals(owner.getClassId())
+                    || !(declaration.getParent() instanceof KtClassBody)
+                    || !requestedName.equals(name.getText())) return "";
+        } else if (declaration.isLocal()) {
+            if (target != file || !requestedName.equals(name.getText())) return "";
+        } else {
+            if (declaration.getParent() != target || id == null || id.getClassId() != null) return "";
+            var canonical = id.getCallableName().asString();
+            if (!name.getText().equals(canonical) && !name.getText().equals("`" + canonical + "`")) return "";
+            var imports = file.getImportDirectives().stream()
+                    .filter(directive -> requestedName.equals(visibleImportName(directive))).toList();
+            if (imports.isEmpty()) {
+                if (!requestedName.equals(canonical) || !id.getPackageName().equals(file.getPackageFqName())) return "";
+            } else if (imports.size() != 1 || !id.asSingleFqName().equals(imports.get(0).getImportedFqName())) {
+                return "";
+            }
+        }
+        var fileName = target == file ? "buffer.kt" : Path.of(target.getVirtualFile().getPath()).getFileName().toString();
+        long line = 1 + target.getText().substring(0, name.getTextOffset()).chars().filter(c -> c == '\n').count();
+        return "LOOKUP false false\n1 " + requestedName + " " + fileName + " " + line;
     }
 
     private static String constructorLocation(KaSession session, KtFile file, List<KtFile> files,

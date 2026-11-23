@@ -113,6 +113,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_analysis_member_lookup")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisconstructorlookup":
 		call_deferred("_kotlin_analysis_constructor_lookup")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisextensionlookup":
+		call_deferred("_kotlin_analysis_extension_lookup")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysiscrosslookup":
 		call_deferred("_kotlin_analysis_cross_lookup")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisargumentlookup":
@@ -9438,6 +9440,77 @@ fun inspect() = Choice(label = "quiet", level = 17)
 		_check(FileAccess.get_file_as_string(path) == disk, "constructor lookup touched the source file")
 		await _frames(3)
 	print("KOTLIN_ANALYSIS_CONSTRUCTOR_LOOKUP_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+
+func _kotlin_analysis_extension_lookup() -> void:
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var scripts := EditorInterface.get_script_editor()
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	var ready := await _until_ms(func():
+		var tab := scripts.get_current_editor()
+		var current := scripts.get_current_script()
+		var code := tab.get_base_editor() as CodeEdit if tab != null else null
+		return (current != null and current.resource_path == path and code != null
+			and code.get_signal_connection_list("symbol_lookup").size() >= 2)
+	, 2500)
+	_check(ready and DisplayServer.get_name() == "headless", "extension lookup requires headless Kotlin CodeEdit")
+	if ready:
+		var editor := scripts.get_current_editor().get_base_editor() as CodeEdit
+		var original := editor.text
+		var base := EditorInterface.get_base_control()
+		var target := "AnalysisExtensions.kt"
+		var source := """package test.project
+import sdk.editor.extensions.render as Render
+fun inspect(view: List<String>) = view.Render(7)
+"""
+		var inferred := await _analysis_source_preview(editor, base, source, 2, "Render", target)
+		var revised_source := source.replace("List<String>", "String")
+		var revised := await _analysis_source_preview(editor, base, revised_source, 3, "Render", target)
+		var nullable := revised_source.replace("view: String", "view: String?").replace("view.", "view?.")
+		var safe := await _analysis_source_preview(editor, base, nullable, 3, "Render", target)
+		var member_source := """package test.project
+class Panel {
+    fun inspect(view: String) = view.render(7)
+    private fun String.render(level: Int) = "panel"
+}
+"""
+		var member := await _analysis_probe_lookup(editor, member_source, "render", 2, 3)
+		_check(inferred and revised and safe and member and editor.text == member_source,
+			"extension lookup ignored its receiver, scope, unsaved state or selected overload")
+		var refused := true
+		for fixture in [
+			[source.replace("List<String>", "List<Int>"), "Render"],
+			["package test.project\nimport sdk.editor.extensions.ambiguous\nfun inspect(view: String) = view.ambiguous(null)\n", "ambiguous"],
+			["package test.project\nimport sdk.editor.extensions.hidden\nfun inspect(view: String) = view.hidden(7)\n", "hidden"],
+		]:
+			editor.text = fixture[0]
+			var symbol: String = fixture[1]
+			refused = await _p5295_lookup_refused(editor, base, symbol, 2, editor.get_line(2).find(symbol) + 1) and refused
+		_check(refused, "invalid, invisible or ambiguous extension opened a target")
+		var added: Array[String] = []
+		for index in range(65):
+			var filename := "res://scripts/ExtensionCap%03d.kt" % index
+			var file := FileAccess.open(filename, FileAccess.WRITE)
+			if file != null:
+				file.store_string("package extension.cap_%03d\nfun decoy() = %d\n" % [index, index])
+				file.close()
+				added.append(filename)
+		var fallback := await _analysis_source_preview(editor, base, source.replace("(7)", "(23)"), 2, "Render", target)
+		_check(added.size() == 65 and fallback, "extension lookup did not fall back above the standalone file ceiling")
+		for filename in added:
+			_check(DirAccess.remove_absolute(filename) == OK, "failed to remove extension index fixture")
+		print("KOTLIN_ANALYSIS_EXTENSION_LOOKUP inferred=", inferred, " unsaved_revised=", revised,
+			" safe=", safe, " member=", member, " refused=", refused, " oversized_fallback=", fallback)
+		editor.text = original
+		editor.tag_saved_version()
+		_check(scripts.close_file(path) == OK, "failed to close the Analysis API extension fixture tab")
+		_check(FileAccess.get_file_as_string(path) == disk, "extension lookup touched the source file")
+		await _frames(3)
+	print("KOTLIN_ANALYSIS_EXTENSION_LOOKUP_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 
