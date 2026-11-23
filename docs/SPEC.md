@@ -215,6 +215,8 @@ Kotlin 导航和悬停交付前复查项目与授权工作区的源码闭包。�
 
 关联工作树的 Git daemon 接收要求同时配置现有的精确授权 URL `GODOT_KOTLIN_VCS_GIT_REMOTE_URL` 和经可信渠道独立核对的完整 commit OID `GODOT_KOTLIN_VCS_LINKED_GIT_REMOTE_COMMIT`。端点限带端口的数值回环或带明确接口标识的链路本地 IPv6 地址。此协议的提交信任来自独立核对的 OID。适配器校验下载对象，Fetch 只更新跟踪引用，Pull 只允许同树快进，Push 保持关闭。
 
+官方 beta3 补验 Kotlin 导入定位、集合 any／all／none 作者断点、glTF 节点注入和关联工作树的固定提交 Git daemon 接收。 [统一验收](../logs/development/beta3-p0-quantifiers-import-workflows/README.md)
+
 ## 验收与发布
 
 1. 从干净副本运行 `python3 ci.py --headless --tools <归档目录>`。核对工具安装、Native 构建、JVM 门禁、无头回归、Debug 导出、Release 导出和示例运行。

@@ -127,6 +127,11 @@
 - [x] **P0-04／08 GridMap 网格与碰撞形状所有权**。原始网格、烘焙网格和 MeshLibrary 碰撞形状可绑定显式 Kotlin 脚本拥有者。实测同一资源独立凭证、主动释放、销毁清理及官方 C# 的输出形状。 [验收](logs/development/beta3-p0-collection-prefix-workflows/README.md)
 - [x] **P0-06 关联工作树 SSH Fetch 和同树 Pull**。IPv4、IPv6 真实编辑器入口通过 24 项验证，错误主机密钥与身份、异树及不安全写入拒绝。 [验收](logs/development/beta3-p0-collection-prefix-workflows/README.md)
 
+- [x] **P0-01／02 Kotlin 导入别名与源声明定位**。真实 CodeEdit 能从唯一可见的顶层函数、扩展属性导入名和别名声明跳到源码。既有别名用法保持精确，拒绝有歧义、不可见或无法证明的导入。 [验收](logs/development/beta3-p0-quantifiers-import-workflows/README.md)
+- [x] **P0-03 标准集合 any、all、none 谓词断点**。Iterable 和 Map 的作者条件经十四个远程停点验证。核对解构、真假、提前结束、空集合和副作用顺序。 [验收](logs/development/beta3-p0-quantifiers-import-workflows/README.md)
+- [x] **P0-04／05／07 glTF 导入子节点注入**。允许 appendGltfNode 的源场景节点为空。官方 Kotlin 与 C# 同输入验实际插入、映射、打包、拒绝、注销及引用释放。 [验收](logs/development/beta3-p0-quantifiers-import-workflows/README.md)
+- [x] **P0-06 关联工作树固定提交 Git daemon 接收**。显式授予规范 URL 和独立获授权的完整提交 OID。32 项真实编辑器验证覆盖地址、同树 Pull、错误授权和不安全写入拒绝。 [验收](logs/development/beta3-p0-quantifiers-import-workflows/README.md)
+
 以下各节保留未完成或待复验的范围，能力总表见 [已具备能力](docs/COMPLETED_CAPABILITIES.md)。
 
 ## P0 执行队列
