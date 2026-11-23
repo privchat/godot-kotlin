@@ -2057,9 +2057,10 @@ def linked_https_source(home, first_authenticated=None):
                     "GODOT_KOTLIN_VCS_HTTPS_HELPER": str(helper)}, requests, token
 
 
-def check_linked_receive(engine, scratch, extension, *, cases=None, https=False, ssh_source=None):
-    assert not (https and ssh_source)
-    transport = "HTTPS" if https else "SSH" if ssh_source else "local"
+def check_linked_receive(engine, scratch, extension, *, cases=None, https=False, ssh_source=None, daemon_source=None):
+    assert sum(bool(source) for source in (https, ssh_source, daemon_source)) <= 1
+    protocol = "https" if https else "ssh" if ssh_source else "git" if daemon_source else "file"
+    transport = {"https": "HTTPS", "ssh": "SSH", "git": "Git daemon", "file": "local"}[protocol]
     results = {}
     combinations = (
         "fetch-dirty", "fetch-first", "fetch-no-write", "fetch-no-remote-grant", "fetch-divergent-tracker",
@@ -2086,19 +2087,31 @@ def check_linked_receive(engine, scratch, extension, *, cases=None, https=False,
             "push-refused",
         )
         no_origin_request.update(("fetch-unknown-host-key", "fetch-wrong-identity", "fetch-no-identity-grant"))
+    elif daemon_source:
+        combinations = (
+            "fetch-no-write", "fetch-no-remote-grant", "fetch-wrong-remote-grant", "fetch-no-commit-pin",
+            "fetch-invalid-commit-pin", "fetch-wrong-hash-format", "fetch-nonnumeric-authority",
+            "fetch-project-gitproxy", "fetch-project-fsck-override", "fetch-symbolic-tracker", "fetch-duplicate", "fetch-wrong-commit-pin",
+            "fetch-missing-remote-branch", "pull-dirty", "pull-staged", "pull-hidden", "fetch-dirty",
+            "fetch-first", "fetch-sha256", "pull-first", "pull-same-tree", "pull-different-tree",
+            "pull-locked-tracker", "push-refused",
+        )
+        no_origin_request.update(("fetch-no-commit-pin", "fetch-invalid-commit-pin", "fetch-wrong-hash-format",
+                                  "fetch-nonnumeric-authority", "fetch-project-gitproxy", "fetch-project-fsck-override"))
     for case in combinations:
         if cases is not None and case not in cases:
             continue
         action = case.partition("-")[0].title()
-        selected = case in ("fetch-dirty", "fetch-first", "pull-same-tree", "pull-first")
+        selected = case in ("fetch-dirty", "fetch-first", "fetch-sha256", "pull-same-tree", "pull-first")
         home = scratch / f"receive-{case}"
         home.mkdir()
         (home / "home").mkdir()
         primary, project, sibling = home / "primary", home / "linked", home / "sibling"
         remote = home / ("authorized.git" if transport != "local" else "source 金.git")
         primary.mkdir()
-        git(primary, "init", "-qb", "parity-main")
-        git(home, "init", "--bare", "-q", str(remote))
+        format_options = ["--object-format=sha256"] if case == "fetch-sha256" else []
+        git(primary, "init", *format_options, "-qb", "parity-main")
+        git(home, "init", *format_options, "--bare", "-q", str(remote))
         name = 'tracked "金".bin'
         data = b"retained\x00\r\n"
         (primary / name).write_bytes(data)
@@ -2129,6 +2142,10 @@ def check_linked_receive(engine, scratch, extension, *, cases=None, https=False,
             git(remote, "symbolic-ref", branch, "refs/heads/elsewhere")
         if case == "fetch-project-http-refused":
             git(primary, "config", "http.sslVerify", "false")
+        if case == "fetch-project-gitproxy":
+            git(primary, "config", "core.gitProxy", "/usr/bin/false")
+        if case == "fetch-project-fsck-override":
+            git(primary, "config", "fetch.fsck.skipList", str(home / "skip-list"))
         if case == "fetch-symbolic-tracker":
             git(primary, "symbolic-ref", tracking, "refs/heads/parity-main")
         elif case not in ("fetch-first", "pull-first"):
@@ -2175,11 +2192,13 @@ def check_linked_receive(engine, scratch, extension, *, cases=None, https=False,
             endpoint = linked_https_source(home, change_tracker)
         elif ssh_source:
             endpoint = ssh_source(home, remote, case)
+        elif daemon_source:
+            endpoint = daemon_source(home, remote, case, base, incoming)
         else:
             endpoint = nullcontext((remote.as_uri(), {}, [], ""))
         with endpoint as (url, options, contacts, token):
             git(primary, "config", "remote.transfer.url", url)
-            url_key = f"GODOT_KOTLIN_VCS_{transport}_REMOTE_URL"
+            url_key = f"GODOT_KOTLIN_VCS_{protocol.upper()}_REMOTE_URL"
             if case == "fetch-no-remote-grant":
                 options.pop(url_key, None)
             if case == "fetch-wrong-remote-grant":
@@ -2218,6 +2237,22 @@ def check_linked_receive(engine, scratch, extension, *, cases=None, https=False,
                 else:
                     assert commands and set(commands) == {"upload-pack"}, case
                 record["authenticated_uploads"] = len(commands)
+            elif daemon_source:
+                commands = contacts.read_text()
+                uploads = commands.count("Request upload-pack")
+                assert "Request receive-pack" not in commands, case
+                if case in no_origin_request:
+                    assert uploads == 0, case
+                elif case in ("fetch-wrong-commit-pin", "fetch-missing-remote-branch"):
+                    assert uploads == 1, case
+                else:
+                    assert uploads >= 2, case
+                if case in no_origin_request or case in ("fetch-wrong-commit-pin", "fetch-missing-remote-branch"):
+                    absent = subprocess.run(["/usr/bin/git", "-C", str(project), "cat-file", "-t", incoming],
+                                            capture_output=True, text=True, timeout=4)
+                    assert absent.returncode != 0, case
+                    record["incoming_not_imported"] = True
+                record["upload_pack_requests"] = uploads
             else:
                 record["witness"] = marker
             if selected:

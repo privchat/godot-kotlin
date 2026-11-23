@@ -2552,6 +2552,7 @@ private data class GitTransport(
     val tracking: String,
     val protocol: String,
     val gitOptions: List<String>,
+    val expectedIncoming: String?,
 ) {
     val description get() = when (protocol) {
         "file" -> "local"
@@ -2567,7 +2568,20 @@ private enum class LinkedTransportScope {
     LOCAL_ONLY, AUTHORIZED_RECEIVE;
 
     fun permits(protocol: String): Boolean =
-        protocol == "file" || (this == AUTHORIZED_RECEIVE && (protocol == "https" || protocol == "ssh"))
+        protocol == "file" || (this == AUTHORIZED_RECEIVE && (protocol == "https" || protocol == "ssh" || protocol == "git"))
+}
+
+private val linkedGitDaemonAuthority =
+    Regex("(?:127\\.0\\.0\\.1|\\[::1\\]|\\[${scopedIpv6.pattern}\\]):(?<port>[1-9][0-9]{0,4})")
+
+/** A native Git daemon authenticates neither end. Link-scoped reads require a separately authorized commit. */
+private fun linkedGitDaemonCommit(url: String, objectIdLength: Int): String? {
+    val authority = url.removePrefix("git://").substringBefore('/')
+    val port = linkedGitDaemonAuthority.matchEntire(authority)?.groups?.get("port")?.value?.toIntOrNull()
+    if (port == null || port !in 1..65535 || !validBracketedHost(authority)) return null
+    return getenv("GODOT_KOTLIN_VCS_LINKED_GIT_REMOTE_COMMIT")?.toKString()?.takeIf {
+        it.length == objectIdLength && objectIdPattern.matches(it) && it.any { digit -> digit != '0' }
+    }
 }
 
 private fun gitTransport(
@@ -2586,22 +2600,26 @@ private fun gitTransport(
         it.startsWith("url.") || (linked != null && it == "remote.$remote.pushurl") ||
             (protocol == "https" && (it.startsWith("http.") || it.startsWith("credential.") ||
                 (it.startsWith("remote.") && (it.endsWith(".proxy") || it.endsWith(".proxyauthmethod"))))) ||
-            (protocol == "git" && it == "core.gitproxy")
+            (protocol == "git" && (it == "core.gitproxy" || (linked != null &&
+                (it.startsWith("fetch.fsck.") || it.startsWith("transfer.fsck.") || it.startsWith("fsck.")))))
     }) return null
-    val options = when (protocol) {
-        "https" -> httpsOptions(url) ?: return null
-        "ssh" -> sshOptions() ?: return null
-        else -> emptyList()
-    }
     if (runGit(project, "rev-parse", "--is-shallow-repository", gitDirectory = gitDirectory)?.trim() != "false") return null
     val branch = runGit(project, "branch", "--show-current", gitDirectory = gitDirectory)?.trim().orEmpty()
     if (!validBranch(project, branch, gitDirectory)) return null
     val branchRef = "refs/heads/$branch"
     val commit = runGit(project, "rev-parse", "--verify", "$branchRef^{commit}", gitDirectory = gitDirectory)?.trim() ?: return null
     if (!objectIdPattern.matches(commit)) return null
+    val expected = if (linked != null && protocol == "git") linkedGitDaemonCommit(url, commit.length) ?: return null
+        else null
+    val options = when (protocol) {
+        "https" -> httpsOptions(url) ?: return null
+        "ssh" -> sshOptions() ?: return null
+        "git" -> if (expected == null) emptyList() else listOf("-c", "fetch.fsckObjects=true", "-c", "transfer.fsckObjects=true")
+        else -> emptyList()
+    }
     val tracking = "refs/remotes/$remote/$branch"
     if (runGit(project, "check-ref-format", tracking, gitDirectory = gitDirectory) == null) return null
-    return GitTransport(endpoint, branch, commit, tracking, protocol, options)
+    return GitTransport(endpoint, branch, commit, tracking, protocol, options, expected)
 }
 
 private fun exactRemoteBranch(
@@ -2610,7 +2628,10 @@ private fun exactRemoteBranch(
     val listing = runGit(project, "ls-remote", "--exit-code", "--refs", *uploadPack.toTypedArray(), "--", transport.url,
         transport.branchRef, transport = transport, gitDirectory = gitDirectory) ?: return null
     val fields = listing.removeSuffix("\n").split('\t')
-    return fields.firstOrNull()?.takeIf { fields.size == 2 && objectIdPattern.matches(it) && fields[1] == transport.branchRef }
+    return fields.firstOrNull()?.takeIf {
+        fields.size == 2 && objectIdPattern.matches(it) && fields[1] == transport.branchRef &&
+            (transport.expectedIncoming == null || it == transport.expectedIncoming)
+    }
 }
 
 private fun importRemoteCommit(

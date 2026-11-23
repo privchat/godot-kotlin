@@ -1821,6 +1821,47 @@ def check_crisscross_merge(engine, scratch, extension, *, shapes=None):
     return results
 
 
+@contextmanager
+def linked_daemon_source(scratch, bare, case, base, incoming, host):
+    port = free_port(host)
+    authority = f"[{host.replace('%', '%25')}]" if ":" in host else host
+    url = f"git://{authority}:{port}/{bare.name}"
+    if case == "fetch-nonnumeric-authority":
+        url = f"git://localhost:{port}/{bare.name}"
+    key = "GODOT_KOTLIN_VCS_LINKED_GIT_REMOTE_COMMIT"
+    options = {"GODOT_KOTLIN_VCS_GIT_REMOTE_URL": url, key: incoming}
+    if case == "fetch-no-commit-pin":
+        del options[key]
+    elif case == "fetch-invalid-commit-pin":
+        options[key] = "0" * len(incoming)
+    elif case == "fetch-wrong-hash-format":
+        options[key] = "a" * (64 if len(incoming) == 40 else 40)
+    elif case == "fetch-wrong-commit-pin":
+        options[key] = base
+    log = scratch / "linked-git-daemon.log"
+    # Deliberately give the local fixture a writable receive-pack. The adapter
+    # must refuse Push before sending a command to the unauthenticated daemon.
+    command = ["/usr/bin/git", "daemon", "--verbose", "--reuseaddr", f"--listen={host}", f"--port={port}",
+               f"--base-path={scratch}", "--export-all", "--enable=receive-pack", "--strict-paths", str(bare)]
+    with serve(command, port, log, host):
+        yield url, options, log, ""
+
+
+def check_linked_git_daemon_receive(engine, scratch, extension):
+    ipv4, ipv6, scoped = [scratch / name for name in ("linked-git-ipv4", "linked-git-ipv6", "linked-git-scoped")]
+    for directory in (ipv4, ipv6, scoped):
+        directory.mkdir()
+
+    def source(host):
+        return lambda home, bare, case, base, incoming: linked_daemon_source(home, bare, case, base, incoming, host)
+
+    chosen = {"fetch-first", "pull-first", "fetch-no-commit-pin", "fetch-wrong-commit-pin"}
+    return {"ipv4": check_linked_receive(engine, ipv4, extension, daemon_source=source("127.0.0.1")),
+            "ipv6": check_linked_receive(engine, ipv6, extension, daemon_source=source("::1"), cases=chosen),
+            "scoped_ipv6": check_linked_receive(engine, scoped, extension, daemon_source=source("fe80::1%lo0"),
+                                                 cases=chosen)}
+
+
 def check_git_daemon(engine, scratch, extension, *, host="127.0.0.1"):
     scratch.mkdir(exist_ok=True)
     (scratch / "home").mkdir(exist_ok=True)
@@ -1886,6 +1927,7 @@ def main():
     focusing = parser.add_mutually_exclusive_group()
     focusing.add_argument("--directory-split-only", action="store_true")
     focusing.add_argument("--linked-ssh-receive-only", action="store_true")
+    focusing.add_argument("--linked-git-daemon-receive-only", action="store_true")
     args = parser.parse_args()
     extension = ROOT / "test-project/addons/godot-kotlin"
     with tempfile.TemporaryDirectory(prefix="godot-vcs-protocols-") as directory:
@@ -1902,6 +1944,15 @@ def main():
                     "linked_ssh_receive": results}
             args.evidence.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n")
             print(f"VCS_LINKED_SSH_RECEIVE ipv4={len(results['ipv4'])} ipv6={len(results['ipv6'])} failures=0")
+            return
+        if args.linked_git_daemon_receive_only:
+            results = check_linked_git_daemon_receive(engine, scratch, extension)
+            library = extension / "bin/debug/libgodot_kotlin_binding.dylib"
+            data = {"engine": EXPECTED_VERSION, "library_sha256": hashlib.sha256(library.read_bytes()).hexdigest(),
+                    "linked_git_daemon_receive": results}
+            args.evidence.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n")
+            print("VCS_LINKED_GIT_DAEMON_RECEIVE " + " ".join(f"{family}={len(cases)}" for family, cases in results.items())
+                  + " failures=0")
             return
         directory_splits = check_directory_rename_split(engine, scratch, extension)
         if args.directory_split_only:
