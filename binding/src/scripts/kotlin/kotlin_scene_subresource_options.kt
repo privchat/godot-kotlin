@@ -5,6 +5,8 @@ import godot.api.EditorScenePostImportPlugin.InternalImportCategory
 import godot.api.PropertyHint
 import godot.api.Resource
 import godot.api.VariantType
+import godot.api.asAnimationOrNull
+import godot.api.asAnimationPlayerOrNull
 import godot.api.asNode3DOrNull
 import godot.api.asStandardMaterial3DOrNull
 import godot.api.setMeta
@@ -22,6 +24,10 @@ class KotlinSceneSubresourceOptions : EditorScenePostImportPlugin() {
             InternalImportCategory.MESH_3D_NODE.value -> addImportOption("author/hidden", false)
             InternalImportCategory.MATERIAL.value -> addImportOptionAdvanced(
                 VariantType.FLOAT, "author/roughness", 0.25, PropertyHint.RANGE, "0,1,0.01",
+            )
+            InternalImportCategory.ANIMATION_NODE.value -> addImportOption("author/player_speed", 1.25)
+            InternalImportCategory.ANIMATION.value -> addImportOptionAdvanced(
+                VariantType.FLOAT, "author/clip_step", 0.2, PropertyHint.RANGE, "0.01,1,0.01",
             )
         }
     }
@@ -44,6 +50,16 @@ class KotlinSceneSubresourceOptions : EditorScenePostImportPlugin() {
                 val material = resource?.asStandardMaterial3DOrNull() ?: return
                 val amount = getOptionValue(StringName("author/roughness")) as? Double ?: return
                 if (amount in 0.0..1.0) material.roughness = amount
+            }
+            InternalImportCategory.ANIMATION_NODE.value -> {
+                val player = node?.asAnimationPlayerOrNull() ?: return
+                val speed = getOptionValue(StringName("author/player_speed")) as? Double ?: return
+                if (speed in 0.1..4.0) player.speedScale = speed
+            }
+            InternalImportCategory.ANIMATION.value -> {
+                val clip = resource?.asAnimationOrNull() ?: return
+                val step = getOptionValue(StringName("author/clip_step")) as? Double ?: return
+                if (step in 0.01..1.0) clip.step = step
             }
         }
     }

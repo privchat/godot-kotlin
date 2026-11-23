@@ -1647,7 +1647,7 @@ def compare_editor_scene_subresources(binary, project, env, dev):
         return result
     record_editor_artifacts(result, "scene-subresources", ".godot/imported/scene.gltf-*.scn")
     expected = [
-        f"CSHARP_SCENE_SUBRESOURCES_ROUND round={round_} defaults=true edited=true refused=true "
+        f"CSHARP_SCENE_SUBRESOURCES_ROUND round={round_} unconfigured=true defaults=true edited=true refused=true "
         "reset=true disabled=true released=true"
         for round_ in range(2)
     ] + ["CSHARP_SCENE_SUBRESOURCES_RESULT failures=0"]
