@@ -4275,6 +4275,45 @@ class BreakStore : GodotScript() {
         return result
     }
 
+    private fun continuationAssociationElement(tag: String, item: Long): Long {
+        continuationTrace += "$tag$item"
+        return item * 10L
+    }
+
+    private fun continuationAssociationEntry(tag: String, key: String, value: Long): Long {
+        continuationTrace += "$tag$key$value"
+        return key.length + value
+    }
+
+    fun kotlin_association_results(populate: Boolean): String {
+        continuationTrace = ""
+        val items = if (populate) listOf(3L, 4L, 5L) else emptyList()
+        val entries = if (populate) linkedMapOf("a" to 3L, "bb" to 4L, "ccc" to 5L) else emptyMap()
+        val paired = items.associate { item ->
+            (item % 2L to continuationAssociationElement("A", item))
+        }
+        val selected = items.associateBy { item ->
+            (continuationAssociationElement("B", item) / 10L % 2L)
+        }
+        val valued = items.associateWith { item ->
+            (continuationAssociationElement("C", item))
+        }
+        val grouped = items.groupBy { item ->
+            (continuationAssociationElement("D", item) / 10L % 2L)
+        }
+        val keys = entries.mapKeys { (key, value) ->
+            (continuationAssociationEntry("K", key, value) / 2L % 2L)
+        }
+        val values = entries.mapValues { (key, value) ->
+            (continuationAssociationEntry("V", key, value))
+        }
+        val sequence = items.asSequence().take(1).associateWith { item ->
+            (continuationAssociationElement("S", item))
+        }
+        val result = "$paired:$selected:$valued:$grouped:$keys:$values:$sequence:$continuationTrace"
+        return result
+    }
+
     fun kotlin_map_translation(translationId: Long): String {
         val translation = godot.scripting.GodotObject.wrap(translationId).asTranslation()
         val rows = translation.messages.map { (key, value) ->

@@ -958,6 +958,50 @@ def reduction_results(source):
     return fixture, expected
 
 
+def association_results(source):
+    function = "kotlin_association_results"
+    body = method_lines(source, function)
+    tags = "ABCDKV"
+    lines = {tag: next(i for i, line in body if f'("{tag}",' in line) for tag in tags}
+    helper = method_lines(source, "continuationAssociationEntry")
+    step = next(i for i, line in helper if 'continuationTrace += "$tag$key$value"' in line)
+    sequence = next(i for i, line in body if '("S",' in line)
+    outer = next(i for i, line in body if "val result =" in line)
+    fixture = {
+        "anchors": [*lines.values(), sequence, outer],
+        "step_after": [lines["V"]],
+        "calls": [[function, True], [function, False]],
+        "results": [
+            "{1=50, 0=40}:{1=5, 0=4}:{3=30, 4=40, 5=50}:{1=[3, 5], 0=[4]}:"
+            "{0=5, 1=4}:{a=4, bb=6, ccc=8}:{3=30}:A3A4A5B3B4B5C3C4C5D3D4D5Ka3Kbb4Kccc5Va3Vbb4Vccc5S3",
+            "{}:{}:{}:{}:{}:{}:{}:",
+        ],
+    }
+    trace = ""
+    expected = []
+
+    def stop(line, item=None, key=None, value=None):
+        expected.append(([STORE, line, function], {
+            "continuationTrace": trace, "item": item, "key": key, "value": value,
+        }))
+
+    for tag in "ABCD":
+        for item in (3, 4, 5):
+            stop(lines[tag], item=item)
+            trace += f"{tag}{item}"
+    for tag in "KV":
+        for key, value in (("a", 3), ("bb", 4), ("ccc", 5)):
+            stop(lines[tag], key=key, value=value)
+            if tag == "V":
+                stop(step)
+            trace += f"{tag}{key}{value}"
+    trace += "S3"
+    stop(outer)
+    trace = ""
+    stop(outer)
+    return fixture, expected
+
+
 def iterable_map_translation(source):
     function = "kotlin_map_translation"
     body = method_lines(source, function)
@@ -998,6 +1042,7 @@ CASES = {
     "collection-labeled-results": collection_labeled_results,
     "fold-accumulation-results": fold_accumulation_results,
     "reduction-results": reduction_results,
+    "association-results": association_results,
     "iterable-map-translation": iterable_map_translation,
     "custom-infix": custom_infix,
     "assignment-setters": assignment_setters,

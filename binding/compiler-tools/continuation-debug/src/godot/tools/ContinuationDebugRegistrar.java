@@ -599,7 +599,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 inlineFrameBody = inlineBody;
                 var callee = expression.getSymbol().getOwner();
                 if (callee instanceof IrSimpleFunction simple &&
-                    (knownEagerCollectionResult(simple) || knownCollectionAccumulation(simple))) eagerCollectionBody = inlineBody;
+                    (knownEagerCollectionResult(simple) || knownCollectionAccumulation(simple) ||
+                     knownCollectionAssociation(simple))) eagerCollectionBody = inlineBody;
             }
             try {
                 expression.transformChildren(this, null);
@@ -813,7 +814,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 case "kotlin.repeat" -> pair && parameters.get(0).getKind() == IrParameterKind.Regular &&
                     parameters.get(0).getType().equals(context.getIrBuiltIns().getIntType()) &&
                     callee.getReturnType().equals(context.getIrBuiltIns().getUnitType());
-                default -> knownCollectionAccumulation(callee);
+                default -> knownCollectionAccumulation(callee) || knownCollectionAssociation(callee);
             };
         }
 
@@ -947,6 +948,71 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             return type instanceof IrSimpleType simple &&
                 simple.getNullability() != SimpleTypeNullability.MARKED_NULLABLE &&
                 IrTypesKt.makeNullable(type).equals(transformedType);
+        }
+
+        private boolean knownCollectionAssociation(IrSimpleFunction callee) {
+            var name = IrUtilsKt.getFqNameWhenAvailable(callee);
+            if (name == null || !name.parent().asString().equals("kotlin.collections") ||
+                IrUtilsKt.getFileOrNull(callee) != null) return false;
+            var operation = name.shortName().asString();
+            boolean mapInput = operation.equals("mapKeys") || operation.equals("mapValues");
+            if (!mapInput && !Set.of("associate", "associateBy", "associateWith", "groupBy").contains(operation))
+                return false;
+            var parameters = callee.getParameters();
+            var generics = callee.getTypeParameters();
+            if (parameters.size() != 2 || parameters.get(0).getKind() != IrParameterKind.ExtensionReceiver ||
+                !eligibleInlineBlock(parameters.get(1)) || generics.size() !=
+                    (mapInput || operation.equals("associate") ? 3 : 2)) return false;
+            var receiver = parameters.get(0).getType();
+            if (!(parameters.get(1).getType() instanceof IrSimpleType callback) ||
+                !new FqName("kotlin.Function1").equals(IrTypesKt.getClassFqName(callback)) ||
+                callback.getArguments().size() != 2 ||
+                !(callback.getArguments().get(0) instanceof IrTypeProjection input) ||
+                !(callback.getArguments().get(1) instanceof IrTypeProjection output)) return false;
+            var first = IrTypesKt.getDefaultType(generics.get(0));
+            var second = IrTypesKt.getDefaultType(generics.get(1));
+            var third = generics.size() == 3 ? IrTypesKt.getDefaultType(generics.get(2)) : null;
+            var result = callee.getReturnType();
+            // These stdlib operations invoke each selector synchronously while
+            // building the map. Match the receiver, callback and result together.
+            if (mapInput) {
+                return hasTypeArguments(receiver, "kotlin.collections.Map", first, second) &&
+                    hasTypeArguments(input.getType(), "kotlin.collections.Map.Entry", first, second) &&
+                    third.equals(output.getType()) &&
+                    (operation.equals("mapKeys")
+                        ? hasTypeArguments(result, "kotlin.collections.Map", third, second)
+                        : hasTypeArguments(result, "kotlin.collections.Map", first, third));
+            }
+            if (!hasTypeArguments(receiver, "kotlin.collections.Iterable", first) ||
+                !first.equals(input.getType())) return false;
+            var mapped = output.getType();
+            if (operation.equals("associate"))
+                return hasTypeArguments(mapped, "kotlin.Pair", second, third) &&
+                    hasTypeArguments(result, "kotlin.collections.Map", second, third);
+            if (!second.equals(mapped)) return false;
+            return switch (operation) {
+                case "associateBy" -> hasTypeArguments(result, "kotlin.collections.Map", second, first);
+                // In associateWith, the declaration order is <K, V>.
+                case "associateWith" -> hasTypeArguments(result, "kotlin.collections.Map", first, second);
+                case "groupBy" -> result instanceof IrSimpleType group &&
+                    new FqName("kotlin.collections.Map").equals(IrTypesKt.getClassFqName(group)) &&
+                    group.getArguments().size() == 2 &&
+                    group.getArguments().get(0) instanceof IrTypeProjection key && second.equals(key.getType()) &&
+                    group.getArguments().get(1) instanceof IrTypeProjection values &&
+                    hasTypeArguments(values.getType(), "kotlin.collections.List", first);
+                default -> false;
+            };
+        }
+
+        private static boolean hasTypeArguments(IrType type, String qualifiedName, IrType... expected) {
+            if (!(type instanceof IrSimpleType simple) ||
+                !new FqName(qualifiedName).equals(IrTypesKt.getClassFqName(simple)) ||
+                simple.getArguments().size() != expected.length) return false;
+            for (int index = 0; index < expected.length; index++) {
+                if (!(simple.getArguments().get(index) instanceof IrTypeProjection argument) ||
+                    !expected[index].equals(argument.getType())) return false;
+            }
+            return true;
         }
 
         private boolean knownCollectionAccumulation(IrSimpleFunction callee) {
