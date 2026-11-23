@@ -749,6 +749,33 @@ def collection_prefix_predicates(source):
     return fixture, expected
 
 
+def collection_quantified_predicates(source):
+    function = "kotlin_collection_quantified_predicates"
+    body = method_lines(source, function)
+    custom = next(i for i, line in body if 'key == "custom"' in line)
+    lazy = next(i for i, line in body if '(key != "b") && value > 0L' in line)
+    names = ("any", "all", "none", "mapAny", "mapAll", "mapNone")
+    predicates = [next(i for i, line in body if f"val {name} =" in line) + 1 for name in names]
+    outer = next(i for i, line in body if 'val result = "$custom:' in line)
+    fixture = {
+        "anchors": [custom, lazy, *predicates, outer],
+        "calls": [[function, True], [function, False]],
+        "results": [
+            "true:false:true:false:false:true:false:false:abababababab",
+            "false:true:false:true:true:false:true:true:",
+        ],
+    }
+    snapshots = []
+    for index, line in enumerate(predicates):
+        trace = "ab" * index
+        snapshots.extend(((line, trace, "a", 3), (line, trace + "a", "b", 4)))
+    snapshots.extend(((outer, "ab" * len(predicates), None, None), (outer, "", None, None)))
+    expected = [([STORE, line, function], {
+        "continuationTrace": trace, "key": key, "value": value,
+    }) for line, trace, key, value in snapshots]
+    return fixture, expected
+
+
 def iterable_map_translation(source):
     function = "kotlin_map_translation"
     body = method_lines(source, function)
@@ -783,6 +810,7 @@ CASES = {
     "iterable-map-indexed": iterable_map_indexed,
     "iterable-filter-results": iterable_filter_results,
     "collection-prefix-predicates": collection_prefix_predicates,
+    "collection-quantified-predicates": collection_quantified_predicates,
     "iterable-map-translation": iterable_map_translation,
     "custom-infix": custom_infix,
     "assignment-setters": assignment_setters,

@@ -12917,6 +12917,9 @@ def main():
                        "--case", "collection-prefix-predicates", "--log", str(LOGS / "debugger-collection-prefix-engine.log")],
                       "debugger-collection-prefix", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
+                       "--case", "collection-quantified-predicates", "--log", str(LOGS / "debugger-collection-quantified-engine.log")],
+                      "debugger-collection-quantified", timeout=150).strip())
+        print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "custom-infix", "--log", str(LOGS / "debugger-custom-infix-engine.log")],
                       "debugger-custom-infix", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),

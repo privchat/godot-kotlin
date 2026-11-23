@@ -4033,6 +4033,41 @@ class BreakStore : GodotScript() {
         return result
     }
 
+    private inline fun Long.any(predicate: (String) -> Boolean): Boolean =
+        predicate("custom")
+
+    fun kotlin_collection_quantified_predicates(populate: Boolean): String {
+        continuationTrace = ""
+        val items: Iterable<Pair<String, Long>> = if (populate) listOf("a" to 3L, "b" to 4L, "c" to 5L) else emptyList()
+        val custom = 9L.any { key ->
+            (key == "custom") && populate
+        }
+        val lazy = items.asSequence().all { (key, value) ->
+            (key != "b") && value > 0L
+        }
+        val any = items.any { (key, value) ->
+            (continuationFilterValue(key, value, "b")) || value < 0L
+        }
+        val all = items.all { (key, value) ->
+            (continuationFilterValue(key, value, "a")) && value < 99L
+        }
+        val none = items.none { (key, value) ->
+            (continuationFilterValue(key, value, "b"))
+        }
+        val entries = items.toMap()
+        val mapAny = entries.any { (key, value) ->
+            (continuationFilterValue(key, value, "b"))
+        }
+        val mapAll = entries.all { (key, value) ->
+            (continuationFilterValue(key, value, "a"))
+        }
+        val mapNone = entries.none { (key, value) ->
+            (continuationFilterValue(key, value, "b"))
+        }
+        val result = "$custom:$lazy:$any:$all:$none:$mapAny:$mapAll:$mapNone:$continuationTrace"
+        return result
+    }
+
     fun kotlin_map_translation(translationId: Long): String {
         val translation = godot.scripting.GodotObject.wrap(translationId).asTranslation()
         val rows = translation.messages.map { (key, value) ->

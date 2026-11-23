@@ -766,7 +766,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 case "kotlin.collections.fold" -> knownIterableFold(callee, parameters);
                 case "kotlin.collections.map", "kotlin.collections.mapIndexed",
                      "kotlin.collections.filter", "kotlin.collections.filterIndexed", "kotlin.collections.filterNot",
-                     "kotlin.collections.takeWhile", "kotlin.collections.dropWhile" -> knownEagerCollectionResult(callee);
+                     "kotlin.collections.takeWhile", "kotlin.collections.dropWhile",
+                     "kotlin.collections.any", "kotlin.collections.all", "kotlin.collections.none" -> knownEagerCollectionResult(callee);
                 // The pinned repeat loops over 0 until count and invokes action synchronously.
                 // A scope snapshot is entered per invocation and also restored on nonlocal exit.
                 case "kotlin.repeat" -> pair && parameters.get(0).getKind() == IrParameterKind.Regular &&
@@ -782,16 +783,21 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if (name == null || IrUtilsKt.getFileOrNull(callee) != null || parameters.size() != 2 ||
                 parameters.get(0).getKind() != IrParameterKind.ExtensionReceiver || !eligibleInlineBlock(parameters.get(1)))
                 return false;
-            boolean indexed = switch (name.asString()) {
+            var qualifiedName = name.asString();
+            boolean indexed = switch (qualifiedName) {
                 case "kotlin.collections.mapIndexed", "kotlin.collections.filterIndexed" -> true;
                 default -> false;
             };
-            boolean predicate = switch (name.asString()) {
+            boolean quantified = switch (qualifiedName) {
+                case "kotlin.collections.any", "kotlin.collections.all", "kotlin.collections.none" -> true;
+                default -> false;
+            };
+            boolean predicate = quantified || switch (qualifiedName) {
                 case "kotlin.collections.filter", "kotlin.collections.filterIndexed", "kotlin.collections.filterNot",
                      "kotlin.collections.takeWhile", "kotlin.collections.dropWhile" -> true;
                 default -> false;
             };
-            boolean mapping = name.asString().equals("kotlin.collections.map") || name.asString().equals("kotlin.collections.mapIndexed");
+            boolean mapping = qualifiedName.equals("kotlin.collections.map") || qualifiedName.equals("kotlin.collections.mapIndexed");
             if (!predicate && !mapping) return false;
             if (!(parameters.get(0).getType() instanceof IrSimpleType receiver) ||
                 !(parameters.get(1).getType() instanceof IrSimpleType block) ||
@@ -803,32 +809,35 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             int elementIndex = indexed ? 1 : 0;
             if (!(block.getArguments().get(elementIndex) instanceof IrTypeProjection input) ||
                 !(block.getArguments().get(elementIndex + 1) instanceof IrTypeProjection output)) return false;
-            if (predicate && !output.getType().equals(context.getIrBuiltIns().getBooleanType())) return false;
+            var booleanType = context.getIrBuiltIns().getBooleanType();
+            if ((predicate && !output.getType().equals(booleanType)) ||
+                (quantified && !result.equals(booleanType))) return false;
 
             var receiverClass = IrTypesKt.getClassFqName(receiver);
             var resultClass = IrTypesKt.getClassFqName(result);
             // These Iterable operations invoke the predicate in caller scope and never retain it.
-            // The prefix operations stop invoking it immediately after the first false result.
+            // Prefix and quantified operations may stop before calling it for all entries.
             if (new FqName("kotlin.collections.Iterable").equals(receiverClass)) {
                 return receiver.getArguments().size() == 1 &&
                     receiver.getArguments().get(0) instanceof IrTypeProjection element &&
                     element.getType().equals(input.getType()) &&
-                    new FqName("kotlin.collections.List").equals(resultClass) &&
-                    result.getArguments().size() == 1 &&
-                    result.getArguments().get(0) instanceof IrTypeProjection resultElement &&
-                    (predicate ? input : output).getType().equals(resultElement.getType());
+                    (quantified || (new FqName("kotlin.collections.List").equals(resultClass) &&
+                        result.getArguments().size() == 1 &&
+                        result.getArguments().get(0) instanceof IrTypeProjection resultElement &&
+                        (predicate ? input : output).getType().equals(resultElement.getType())));
             }
 
             // Only the audited Map overloads synchronously pass each original entry.
-            boolean mapPredicate = name.asString().equals("kotlin.collections.filter") || name.asString().equals("kotlin.collections.filterNot");
+            boolean mapPredicate = quantified || qualifiedName.equals("kotlin.collections.filter") ||
+                qualifiedName.equals("kotlin.collections.filterNot");
             if (indexed || (!mapping && !mapPredicate) || !new FqName("kotlin.collections.Map").equals(receiverClass) ||
                 receiver.getArguments().size() != 2 || !(input.getType() instanceof IrSimpleType entryType) ||
                 entryType.getArguments().size() != 2 ||
                 !new FqName("kotlin.collections.Map.Entry").equals(IrTypesKt.getClassFqName(entryType))) return false;
             var generics = callee.getTypeParameters();
             if (mapPredicate) {
-                if (generics.size() != 2 || !new FqName("kotlin.collections.Map").equals(resultClass) ||
-                    result.getArguments().size() != 2) return false;
+                if (generics.size() != 2 || (!quantified &&
+                    (!new FqName("kotlin.collections.Map").equals(resultClass) || result.getArguments().size() != 2))) return false;
             } else if (generics.size() != 3 || !new FqName("kotlin.collections.List").equals(resultClass) ||
                 result.getArguments().size() != 1 || !(result.getArguments().get(0) instanceof IrTypeProjection resultElement) ||
                 !output.getType().equals(resultElement.getType()) ||
@@ -840,7 +849,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     !(argument.getType() instanceof IrSimpleType argumentType) ||
                     argumentType.getClassifier() != generics.get(index).getSymbol() ||
                     !argument.getType().equals(entryArgument.getType())) return false;
-                if (mapPredicate && (!(result.getArguments().get(index) instanceof IrTypeProjection resultArgument) ||
+                if (mapPredicate && !quantified && (!(result.getArguments().get(index) instanceof IrTypeProjection resultArgument) ||
                     !argument.getType().equals(resultArgument.getType()))) return false;
             }
             return true;
