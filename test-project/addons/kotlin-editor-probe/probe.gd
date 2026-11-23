@@ -9239,7 +9239,7 @@ func _kotlin_import_lookup() -> void:
 			["unique_function", "import sdk.editor.config.uniqueSetting", 1, "uniqueSetting", 4, "fun uniqueSetting() = 17"],
 			["inaccessible", "import sdk.editor.config.hiddenSetting", 1, "hiddenSetting", -1, ""],
 			["overload_group", "import sdk.editor.config.overloadSetting as Choose", 1, "Choose", -1, ""],
-			["invalid_operator_alias", "import sdk.editor.config.unaryMinus as unaryPlus", 1, "unaryPlus", -1, ""],
+			["conflicting_alias", "import sdk.editor.config.answerSize as Selected\nimport sdk.editor.config.uniqueSetting as Selected", 1, "Selected", -1, ""],
 			["package_segment", "import sdk.editor.config.answerSize", 1, "config", -1, ""],
 		]
 		for fixture in cases:

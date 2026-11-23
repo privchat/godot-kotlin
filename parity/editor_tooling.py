@@ -797,7 +797,6 @@ val String.answerSize: Int get() = length
 fun uniqueSetting() = 17
 fun overloadSetting(value: Int) = value
 fun overloadSetting(value: String) = value.length
-operator fun String.unaryMinus(): String = reversed()
 """)
                 elif mode == "kparameterlookup":
                     (project / "scripts/NamedCallModel.kt").write_text("""package audit.named
