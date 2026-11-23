@@ -10047,6 +10047,38 @@ def verify_ulong_rows():
     print("ULong rows: signed wire bits, unsigned Inspector editing, atomic refusal and storage passed")
 
 
+NULLABLE_ULONG_ROWS_SHARED = (
+    "NULLABLE_ULONG_ROWS_SHARED defaults=true exact=true detached=true text=true binary=true released=true"
+)
+NULLABLE_ULONG_ROWS_RESULT = "NULLABLE_ULONG_ROWS_RESULT failures=0"
+
+
+def verify_nullable_ulong_rows():
+    name = "nullable-ulong-rows"
+    output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
+                      "--script", str(ROOT / "parity/nullable-ulong-rows/probe.gd")], name, timeout=60)
+    expected = ["NULLABLE_ULONG_ROWS_KOTLIN refused=true cleared=true",
+                NULLABLE_ULONG_ROWS_SHARED, NULLABLE_ULONG_ROWS_RESULT]
+    trace = [line for line in output.splitlines() if line.startswith("NULLABLE_ULONG_ROWS_")]
+    diagnostics = engine_diagnostic_lines(output)
+    conversions = ("Cannot convert argument 1 from Array to Array", "Cannot convert argument 1 from Dictionary to Dictionary")
+    if (trace != expected or len(diagnostics) != 9 or any(not any(text in line for text in conversions) for line in diagnostics)
+            or re.search(r"Leaked instance|leaked at exit", output)):
+        raise RuntimeError(f"Nullable unsigned rows failed; see logs/development/{name}.log")
+
+    env = editor_environment()
+    env["GODOT_KOTLIN_EDITOR_PROBE"] = "knullableulongrows"
+    name = "editor-nullable-ulong-rows"
+    output = execute([str(ENGINE), "--headless", "--editor", "--path", str(PROJECT),
+                      "--max-fps", "60", "--quit-after", "2400"], name, env=env, timeout=95)
+    expected = ["EDITOR_NULLABLE_ULONG_ROWS mounted=true exact=true refused=true undo_redo=true persisted=true cleaned=true",
+                "EDITOR_NULLABLE_ULONG_ROWS_RESULT failures=0"]
+    trace = [line for line in output.splitlines() if line.startswith("EDITOR_NULLABLE_ULONG_ROWS")]
+    if trace != expected or export_log_errors(output):
+        raise RuntimeError(f"Nullable unsigned row Inspector failed; see logs/development/{name}.log")
+    print("Nullable ULong rows: unsigned bits and NIL, atomic refusal, and exact Inspector round trip passed")
+
+
 ULONG_KEY_ROWS_SHARED_RESULT = ("ULONG_KEY_ROWS_SHARED defaults=true exact=true detached=true lookup=true "
                                 "unsigned=true text=true binary=true")
 
@@ -12603,6 +12635,7 @@ def main():
         verify_int32_rows()
         verify_ulong_rows()
         verify_ulong_key_rows()
+        verify_nullable_ulong_rows()
         verify_outline_rows()
         verify_packed_byte_rows()
         verify_double_row_maps()

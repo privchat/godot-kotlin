@@ -1598,7 +1598,7 @@ data class EngineEnumRowShape(val cellType: String, val nullableCells: Boolean, 
             cellType == cellCodec -> null
             cellType == "Float" -> if (nullableCells) "it?.toDouble()" else "it.toDouble()"
             // C# ulong rows use the signed Variant INT slot as two's complement bits.
-            cellType == "ULong" -> "it.toLong()"
+            cellType == "ULong" -> if (nullableCells) "it?.toLong()" else "it.toLong()"
             nullableCells -> "it?.value"
             else -> "it.value"
         }
@@ -1620,7 +1620,7 @@ data class EngineEnumRowShape(val cellType: String, val nullableCells: Boolean, 
         }
         val cell = when {
             cellType == cellCodec -> null
-            cellType == "ULong" -> "it.toULong()"
+            cellType == "ULong" -> if (nullableCells) "it?.toULong()" else "it.toULong()"
             nullableCells -> "it?.let { raw -> $cellType(raw) }"
             else -> "$cellType(it)"
         }
@@ -1651,21 +1651,19 @@ fun engineEnumRowShape(type: String): EngineEnumRowShape? {
         type.startsWith("Map<") -> type.substringAfter('<').substringBefore(',')
         else -> return null
     }
-    if (key == "ULong") {
-        val shape = EngineEnumRowShape("ULong", nullableCells = false, keyType = key)
-        return shape.takeIf { it.typeName("ULong") == type }
-    }
+    val unsignedKey = key == "ULong"
     val narrowKey = exactRowKeyWidth(key) != null
-    val generatedKey = key != null && key != "Long" && key != "String" && !narrowKey
+    val generatedKey = key != null && key != "Long" && key != "String" && !narrowKey && !unsignedKey
     if (generatedKey && engineEnumDescriptor(requireNotNull(key)) == null) return null
     val row = containerElementType(type)
     if (!row.startsWith("List<") || !row.endsWith(">")) return null
     val cell = containerElementType(row)
     val cellType = cell.removeSuffix("?")
-    if (cell == "ULong" && (key == null || key == "String")) {
-        val shape = EngineEnumRowShape(cell, nullableCells = false, keyType = key)
-        return shape.takeIf { it.typeName(cell) == type }
+    if (cellType == "ULong" && (key == null || key == "String" || unsignedKey)) {
+        val shape = EngineEnumRowShape(cellType, nullableCells = cell.endsWith("?"), keyType = key)
+        return shape.takeIf { it.typeName(cellType) == type }
     }
+    if (unsignedKey) return null
     if (cellType != "Float" && !((generatedKey || narrowKey) &&
             cellType in setOf("Long", "Boolean", "String", "Double", "Int", "UInt", "Short", "UShort", "Byte", "UByte")) &&
         engineEnumDescriptor(cellType) == null) return null
@@ -1775,6 +1773,9 @@ fun exactInt64InspectorHint(type: String): String? = when (type) {
     "List<List<ULong>>" -> "nonnull_ulong_rows"
     "Map<String, List<ULong>>" -> "nonnull_ulong_string_row_map"
     "Map<ULong, List<ULong>>" -> "nonnull_ulong_key_row_map"
+    "List<List<ULong?>>" -> "nullable_ulong_rows"
+    "Map<String, List<ULong?>>" -> "nullable_ulong_string_row_map"
+    "Map<ULong, List<ULong?>>" -> "nullable_ulong_key_row_map"
     "List<Long>" -> "nonnull_int64_list"
     "List<Long?>" -> "nullable_int64_list"
     "List<List<Long?>>" -> "nullable_int64_rows"
@@ -6892,10 +6893,10 @@ fun readExportCollectionLiteral(
                 maxEntries != null ->
                 readExportCollectionLiteral(
                     c, containerElementType(element), name, list = true, intKeys = false, maxEntries = maxEntries,
-                    unsignedRowCells = element == "List<ULong>",
+                    unsignedRowCells = element == "List<ULong>" || element == "List<ULong?>",
                 ) ?: return null
-            unsignedRowCells -> readUnsignedRowLiteral(c, what, "cell") ?: return null
             element.endsWith("?") && c.eatWord("null") -> "null"
+            unsignedRowCells -> readUnsignedRowLiteral(c, what, "cell") ?: return null
             else -> readExportValue(c, element.removeSuffix("?"), name, inMapPair = key != null) ?: return null
         }
         if (list && maxEntries != null && element.removeSuffix("?") == "Double" && value != "null" &&
@@ -8451,6 +8452,11 @@ fun exportDefaultExpression(property: ParsedProperty, engine: EngineType, shape:
         val map = enumRows.keyType != null
         val emptyLiteral = if (map) "mapOf()" else "listOf()"
         val emptyValue = if (map) "emptyMap()" else "emptyList()"
+        if (enumRows.cellType == "ULong" && enumRows.nullableCells) {
+            // All-NIL and empty authored rows still need ULong as their static element type before conversion.
+            val encoded = exportReadExpression(property, engine, "defaultValues")
+            return "run { val defaultValues: ${property.type} = ${property.literal}; $encoded }"
+        }
         return if (property.literal == emptyLiteral) "${enumRows.valueClass}($emptyValue)"
         else exportReadExpression(property, engine, property.literal)
     }

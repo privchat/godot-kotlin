@@ -7,6 +7,9 @@ const ULONG_KEY_MAP_HINT := "godot_kotlin:nullable_ulong_key_map"
 const ULONG_ROWS_HINT := "godot_kotlin:nonnull_ulong_rows"
 const ULONG_STRING_ROW_MAP_HINT := "godot_kotlin:nonnull_ulong_string_row_map"
 const ULONG_KEY_ROW_MAP_HINT := "godot_kotlin:nonnull_ulong_key_row_map"
+const NULLABLE_ULONG_ROWS_HINT := "godot_kotlin:nullable_ulong_rows"
+const NULLABLE_ULONG_STRING_ROW_MAP_HINT := "godot_kotlin:nullable_ulong_string_row_map"
+const NULLABLE_ULONG_KEY_ROW_MAP_HINT := "godot_kotlin:nullable_ulong_key_row_map"
 const INT64_LIST_HINT := "godot_kotlin:nullable_int64_list"
 const INT64_NONNULL_LIST_HINT := "godot_kotlin:nonnull_int64_list"
 const INT64_ROWS_HINT := "godot_kotlin:nullable_int64_rows"
@@ -121,8 +124,8 @@ func _parse_begin(object: Object) -> void:
 			add_property_editor(info.name, ExactIntegerList.new(false, false), false, label)
 		elif info.type == TYPE_ARRAY and hint == INT64_ROWS_HINT:
 			add_property_editor(info.name, ExactIntegerRows.new(), false, label)
-		elif info.type == TYPE_ARRAY and hint == ULONG_ROWS_HINT:
-			add_property_editor(info.name, ExactIntegerRows.new(false, IntegerCellRange.UINT64), false, label)
+		elif info.type == TYPE_ARRAY and hint in [ULONG_ROWS_HINT, NULLABLE_ULONG_ROWS_HINT]:
+			add_property_editor(info.name, ExactIntegerRows.new(hint == NULLABLE_ULONG_ROWS_HINT, IntegerCellRange.UINT64), false, label)
 		elif info.type == TYPE_ARRAY and hint == INT64_NONNULL_ROWS_HINT:
 			add_property_editor(info.name, ExactIntegerRows.new(false), false, label)
 		elif info.type == TYPE_ARRAY and VALUE_ROWS_HINTS.has(hint):
@@ -139,12 +142,12 @@ func _parse_begin(object: Object) -> void:
 			add_property_editor(info.name, ExactIntegerMap.new(hint == INT64_KEY_ROW_MAP_HINT, true, true, TYPE_INT, false, false, IntegerCellRange.INT64, key_range), false, label)
 		elif info.type == TYPE_DICTIONARY and hint in [INT64_NONNULL_STRING_ROW_MAP_HINT, INT64_NONNULL_KEY_ROW_MAP_HINT]:
 			add_property_editor(info.name, ExactIntegerMap.new(hint == INT64_NONNULL_KEY_ROW_MAP_HINT, true, false, TYPE_INT, false, false, IntegerCellRange.INT64, key_range), false, label)
-		elif info.type == TYPE_DICTIONARY and hint == ULONG_STRING_ROW_MAP_HINT:
-			add_property_editor(info.name, ExactIntegerMap.new(false, true, false, TYPE_INT, false, false,
-				IntegerCellRange.UINT64), false, label)
-		elif info.type == TYPE_DICTIONARY and hint == ULONG_KEY_ROW_MAP_HINT:
-			add_property_editor(info.name, ExactIntegerMap.new(true, true, false, TYPE_INT, false, false,
-				IntegerCellRange.UINT64, IntegerCellRange.UINT64), false, label)
+		elif info.type == TYPE_DICTIONARY and hint in [ULONG_STRING_ROW_MAP_HINT, NULLABLE_ULONG_STRING_ROW_MAP_HINT]:
+			add_property_editor(info.name, ExactIntegerMap.new(false, true, hint == NULLABLE_ULONG_STRING_ROW_MAP_HINT,
+				TYPE_INT, false, false, IntegerCellRange.UINT64), false, label)
+		elif info.type == TYPE_DICTIONARY and hint in [ULONG_KEY_ROW_MAP_HINT, NULLABLE_ULONG_KEY_ROW_MAP_HINT]:
+			add_property_editor(info.name, ExactIntegerMap.new(true, true, hint == NULLABLE_ULONG_KEY_ROW_MAP_HINT,
+				TYPE_INT, false, false, IntegerCellRange.UINT64, IntegerCellRange.UINT64), false, label)
 		elif info.type == TYPE_DICTIONARY and INT64_GROUP_MAP_HINTS.has(hint):
 			var group_shape: Array = INT64_GROUP_MAP_HINTS[hint]
 			add_property_editor(info.name, ExactIntegerMap.new(group_shape[0], false, group_shape[1], TYPE_INT, false, true), false, label)
@@ -515,8 +518,8 @@ class ExactIntegerRows extends ExactIntegerMultiline:
 		var kind := "Rows" if _nullable_cells else "NonNullRows"
 		var example := "[0, null]\n[]" if _nullable_cells else "[0, -1]\n[]"
 		if _cell_range == IntegerCellRange.UINT64:
-			kind = "ULongRows"
-			example = "[0, 18446744073709551615]\n[]"
+			kind = "NullableULongRows" if _nullable_cells else "ULongRows"
+			example = "[null, 18446744073709551615]\n[]" if _nullable_cells else "[0, 18446744073709551615]\n[]"
 		var cell_kind := _range_description(_cell_range) + (" integers or null" if _nullable_cells else " integers")
 		_configure(kind, example, "Enter one bracketed row of %s per line." % cell_kind)
 

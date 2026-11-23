@@ -1,0 +1,110 @@
+extends SceneTree
+
+const SCRIPT := "res://scripts/kotlin_nullable_ulong_rows.kt"
+const LOW_BITS := -9223372036854775807 - 1
+const PROPERTIES := [&"rows", &"namedRows", &"keyedRows"]
+const METHODS := [&"echo_rows", &"echo_named_rows", &"echo_keyed_rows"]
+const DESCRIBE := [&"describe_rows", &"describe_named_rows", &"describe_keyed_rows"]
+const EXPECTED := [
+	"0,null,18446744073709551615;;9223372036854775808,null",
+	"a:0,null,18446744073709551615;b:;c:9223372036854775808,null",
+	"0:0,null,18446744073709551615;9223372036854775808:;18446744073709551615:9223372036854775808,null",
+]
+
+func _initialize() -> void:
+	_probe.call_deferred()
+
+func _values() -> Array:
+	var rows: Array[Array] = [[0, null, -1], [], [LOW_BITS, null]]
+	var names: Dictionary[String, Array] = {"a": [0, null, -1], "b": [], "c": [LOW_BITS, null]}
+	var keys: Dictionary[int, Array] = {0: [0, null, -1], LOW_BITS: [], -1: [LOW_BITS, null]}
+	return [rows, names, keys]
+
+func _shape(value: Variant, index: int) -> bool:
+	if index == 0 and (not value is Array or value.get_typed_builtin() != TYPE_ARRAY):
+		return false
+	if index != 0 and (not value is Dictionary or value.get_typed_value_builtin() != TYPE_ARRAY
+		or value.get_typed_key_builtin() != (TYPE_STRING if index == 1 else TYPE_INT)):
+		return false
+	var rows: Array = value if index == 0 else value.values()
+	for row: Array in rows:
+		if row.get_typed_builtin() != TYPE_NIL:
+			return false
+		for cell: Variant in row:
+			if typeof(cell) not in [TYPE_INT, TYPE_NIL]:
+				return false
+	return true
+
+func _storage(resource: Resource, values: Array, extension: String) -> bool:
+	var path := "user://nullable-ulong-rows-%d.%s" % [OS.get_process_id(), extension]
+	if ResourceSaver.save(resource, path) != OK:
+		return false
+	var loaded := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE)
+	var removed := DirAccess.remove_absolute(path) == OK
+	return removed and loaded != null and loaded != resource and _matches(loaded, values)
+
+func _matches(resource: Resource, values: Array) -> bool:
+	for index in PROPERTIES.size():
+		var output: Variant = resource.get(PROPERTIES[index])
+		if not _shape(output, index) or output != values[index] or resource.call(DESCRIBE[index]) != EXPECTED[index]:
+			return false
+	return true
+
+func _probe() -> void:
+	var script := load(SCRIPT) as Script
+	var resource := script.new() as Resource if script != null and script.can_instantiate() else null
+	if resource == null:
+		print("NULLABLE_ULONG_ROWS_RESULT failures=1 mount=false")
+		quit(1)
+		return
+	var defaults: bool = (resource.get(PROPERTIES[0]) == [[null, -1], []]
+		and resource.get(PROPERTIES[1]) == {"default": [LOW_BITS, null]}
+		and resource.get(PROPERTIES[2]) == {0: [null, 0], -1: [LOW_BITS, null]})
+	var input := _values()
+	var echoes := []
+	var exact := true
+	for index in PROPERTIES.size():
+		var echoed: Variant = resource.call(METHODS[index], input[index])
+		exact = _shape(echoed, index) and echoed == input[index] and exact
+		echoes.append(echoed)
+		resource.set(PROPERTIES[index], echoed)
+	input[0][0][2] = 37
+	input[1]["a"][2] = 37
+	input[2][0][2] = 37
+	var values := _values()
+	var detached := echoes == values and _matches(resource, values)
+	var binary := _storage(resource, values, "res")
+	var text := _storage(resource, values, "tres")
+	var released_id := resource.get_instance_id()
+	var kotlin := not SCRIPT.ends_with(".cs")
+	var refused := true
+	var cleared := true
+	if kotlin and "--shared-nullable-ulong" not in OS.get_cmdline_user_args():
+		for index in PROPERTIES.size():
+			var snapshot: Variant = resource.get(PROPERTIES[index])
+			snapshot.clear()
+			refused = _matches(resource, values) and refused
+		var bad := [
+			[[[0, null], [1.0]], [[0, null], null], [[0, null], ["1"]]],
+			[{"a": [0, null], "b": [false]}, {"a": null}, {1: [0, null]}],
+			[{0: [0, null], LOW_BITS: [true]}, {0: null}, {"0": [0, null]}],
+		]
+		for index in PROPERTIES.size():
+			for malformed: Variant in bad[index]:
+				refused = resource.callv(METHODS[index], [malformed]) == null and refused
+				resource.set(PROPERTIES[index], malformed)
+				refused = _matches(resource, values) and refused
+		for index in PROPERTIES.size():
+			resource.set(PROPERTIES[index], [] if index == 0 else {})
+			var empty: Variant = resource.get(PROPERTIES[index])
+			cleared = _shape(empty, index) and empty.is_empty() and cleared
+		print("NULLABLE_ULONG_ROWS_KOTLIN refused=", refused, " cleared=", cleared)
+	if not kotlin:
+		resource.call("dispose_reference")
+	resource = null
+	var released := not is_instance_id_valid(released_id)
+	print("NULLABLE_ULONG_ROWS_SHARED defaults=", defaults, " exact=", exact, " detached=", detached,
+		" text=", text, " binary=", binary, " released=", released)
+	var passed: bool = defaults and exact and detached and text and binary and released and refused and cleared
+	print("NULLABLE_ULONG_ROWS_RESULT failures=", 0 if passed else 1)
+	quit(0 if passed else 1)

@@ -12,6 +12,8 @@ func _enter_tree() -> void:
 		_verify_outline_rows_editor.call_deferred()
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kpackedbyterows":
 		_verify_packed_byte_rows_editor.call_deferred()
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "knullableulongrows":
+		_verify_nullable_ulong_rows_inspector.call_deferred()
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kulongkeyrows":
 		_verify_ulong_key_rows_inspector.call_deferred()
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kulongrows":
@@ -3154,6 +3156,83 @@ func _verify_packed_byte_rows_editor() -> void:
 	print("EDITOR_PACKED_BYTE_ROWS metadata=", metadata, " edited=", edited, " undo_redo=", undo_redo, " cleaned=", cleaned)
 	_check(metadata and edited and undo_redo and cleaned, "packed GLTF buffers lost Inspector typing, editing or cleanup")
 	print("EDITOR_PACKED_BYTE_ROWS_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+
+func _verify_nullable_ulong_rows_inspector() -> void:
+	await _frames(15)
+	var resource := Resource.new()
+	resource.set_script(load("res://scripts/kotlin_nullable_ulong_rows.kt"))
+	var high := -9223372036854775807 - 1
+	var cases := {
+		"rows": ["NullableULongRows", "rows", "[null, 18446744073709551615]\n[]", "[18446744073709551615, null]\n[9223372036854775808]",
+			[[-1, null], [high]], "[18446744073709551616, null]"],
+		"namedRows": ["ULongStringRowMap", "string_row_map", "\"default\": [9223372036854775808, null]",
+			"\"selected\": [18446744073709551615, null]", {"selected": [-1, null]}, "\"bad\": [-1, null]"],
+		"keyedRows": ["ULongKeyRowMap", "key_row_map", "0: [null, 0]\n18446744073709551615: [9223372036854775808, null]",
+			"9223372036854775808: [null]\n18446744073709551615: [18446744073709551615, null]",
+			{high: [null], -1: [-1, null]}, "18446744073709551616: [null]"],
+	}
+	var ids: Array[int] = []
+	var mounted := true
+	var exact := true
+	var refused := true
+	var undo_redo := true
+	var persisted := true
+	EditorInterface.inspect_object(resource)
+	await _until(func(): return _inspector_property("keyedRows") != null)
+	for property: String in cases:
+		var spec: Array = cases[property]
+		var editor := _inspector_property(property)
+		var field := editor.find_child("KotlinExactInt64" + spec[0], true, false) as TextEdit if editor else null
+		var apply := editor.find_child("KotlinApplyExactInt64" + spec[0], true, false) as Button if editor else null
+		var hint := "godot_kotlin:nullable_ulong_" + str(spec[1])
+		var hinted := resource.get_property_list().any(func(info): return info.name == property and info.hint_string == hint)
+		mounted = mounted and field != null and apply != null and hinted
+		if field == null or apply == null:
+			continue
+		ids.append(field.get_instance_id())
+		var initial: Variant = resource.get(property)
+		var script_default: Variant = resource.get_script().get_property_default_value(StringName(property))
+		exact = exact and field.text == spec[2] and script_default == initial
+		var manager := get_undo_redo()
+		var history_id := manager.get_object_history_id(resource)
+		var history := manager.get_history_undo_redo(history_id)
+		var version := history.get_version() if history != null else -1
+		field.text = spec[5]
+		apply.pressed.emit()
+		history = manager.get_history_undo_redo(history_id)
+		refused = refused and resource.get(property) == initial and (history.get_version() if history != null else -1) == version
+		field.text = spec[3]
+		apply.pressed.emit()
+		editor.update_property()
+		exact = exact and field.text == spec[3] and resource.get(property) == spec[4]
+		history = manager.get_history_undo_redo(history_id)
+		if history == null or not history.has_undo():
+			undo_redo = false
+		else:
+			history.undo()
+			undo_redo = undo_redo and resource.get(property) == initial
+			history.redo()
+			undo_redo = undo_redo and resource.get(property) == spec[4]
+
+	var path := "user://nullable-ulong-row-inspector-%d.tres" % OS.get_process_id()
+	if ResourceSaver.save(resource, path) == OK:
+		var restored := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE)
+		for property: String in cases:
+			persisted = persisted and restored != null and restored.get(property) == cases[property][4]
+		persisted = DirAccess.remove_absolute(path) == OK and persisted
+	else:
+		persisted = false
+	EditorInterface.inspect_object(null)
+	await _frames(4)
+	var cleaned := ids.size() == cases.size()
+	for id in ids:
+		cleaned = cleaned and not is_instance_id_valid(id)
+	_check(mounted and exact and refused and undo_redo and persisted and cleaned, "nullable unsigned rows Inspector boundary")
+	print("EDITOR_NULLABLE_ULONG_ROWS mounted=", mounted, " exact=", exact, " refused=", refused,
+		" undo_redo=", undo_redo, " persisted=", persisted, " cleaned=", cleaned)
+	print("EDITOR_NULLABLE_ULONG_ROWS_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 
