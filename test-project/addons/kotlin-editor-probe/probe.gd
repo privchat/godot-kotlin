@@ -9444,6 +9444,8 @@ fun inspect() = Choice(label = "quiet", level = 17)
 
 
 func _kotlin_analysis_extension_lookup() -> void:
+	# Like the standalone locality probe, drive the caret without the headless minimap draw.
+	EditorInterface.get_editor_settings().set_setting("text_editor/appearance/minimap/show_minimap", false)
 	await _frames(15)
 	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
 	var scripts := EditorInterface.get_script_editor()
