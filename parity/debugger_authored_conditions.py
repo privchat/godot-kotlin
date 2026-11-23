@@ -1002,6 +1002,53 @@ def association_results(source):
     return fixture, expected
 
 
+def paired_collection_results(source):
+    function = "kotlin_paired_collection_results"
+    body = method_lines(source, function)
+    lines = {tag: next(i for i, line in body if f'("{tag}",' in line) for tag in "AVGLM"}
+    lines["W"] = next(i for i, line in body if "(continuationGroupedValue(valueItem))" in line)
+    step = next(i for i, line in method_lines(source, "continuationGroupedValue") if 'continuationTrace += "W$item"' in line)
+    outer = next(i for i, line in body if "val result =" in line)
+    fixture = {
+        "anchors": [*lines.values(), outer],
+        "step_after": [lines["W"]],
+        "calls": [[function, 2], [function, 1], [function, 0]],
+        "integer_arguments": True,
+        "results": [
+            "{1=50, 0=40}:{1=[300, null], 0=[400]}:{30=30}:A3V3A4V4A5V5G3W3G4W4G5W5L3M3",
+            "halt:A3V3A4",
+            "{}:{}:{}:",
+        ],
+    }
+    trace = ""
+    expected = []
+
+    def stop(line, key=None, value=None):
+        expected.append(([STORE, line, function], {
+            "continuationTrace": trace, "keyItem": key, "valueItem": value,
+        }))
+
+    for key_tag, value_tag in (("A", "V"), ("G", "W")):
+        for item in (3, 4, 5):
+            stop(lines[key_tag], key=item)
+            trace += f"{key_tag}{item}"
+            stop(lines[value_tag], value=item)
+            if value_tag == "W":
+                stop(step)
+            trace += f"{value_tag}{item}"
+    trace += "L3M3"
+    stop(outer)
+    trace = ""
+    stop(lines["A"], key=3)
+    trace += "A3"
+    stop(lines["V"], value=3)
+    trace += "V3"
+    stop(lines["A"], key=4)
+    trace = ""
+    stop(outer)
+    return fixture, expected
+
+
 def iterable_map_translation(source):
     function = "kotlin_map_translation"
     body = method_lines(source, function)
@@ -1043,6 +1090,7 @@ CASES = {
     "fold-accumulation-results": fold_accumulation_results,
     "reduction-results": reduction_results,
     "association-results": association_results,
+    "paired-collection-results": paired_collection_results,
     "iterable-map-translation": iterable_map_translation,
     "custom-infix": custom_infix,
     "assignment-setters": assignment_setters,

@@ -13004,6 +13004,9 @@ def main():
                        "--case", "association-results", "--log", str(LOGS / "debugger-association-engine.log")],
                       "debugger-association", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
+                       "--case", "paired-collection-results", "--log", str(LOGS / "debugger-paired-collection-engine.log")],
+                      "debugger-paired-collection", timeout=150).strip())
+        print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "custom-infix", "--log", str(LOGS / "debugger-custom-infix-engine.log")],
                       "debugger-custom-infix", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),

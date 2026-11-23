@@ -4314,6 +4314,48 @@ class BreakStore : GodotScript() {
         return result
     }
 
+    private fun continuationPairedValue(tag: String, item: Long): Long {
+        continuationTrace += "$tag$item"
+        return item * 10L
+    }
+
+    private fun continuationGroupedValue(item: Long): Long? {
+        continuationTrace += "W$item"
+        return if (item == 5L) null else item * 100L
+    }
+
+    fun kotlin_paired_collection_results(mode: Long): String {
+        continuationTrace = ""
+        val items = if (mode == 0L) emptyList() else listOf(3L, 4L, 5L)
+        val associated = items.associateBy(
+            keySelector = { keyItem ->
+                (continuationPairedValue("A", keyItem) / 10L % 2L)
+            },
+            valueTransform = { valueItem ->
+                if (mode == 1L && valueItem == 4L) return "halt:$continuationTrace"
+                (continuationPairedValue("V", valueItem))
+            },
+        )
+        val grouped = items.groupBy(
+            keySelector = { keyItem ->
+                (continuationPairedValue("G", keyItem) / 10L % 2L)
+            },
+            valueTransform = { valueItem ->
+                (continuationGroupedValue(valueItem))
+            },
+        )
+        val sequence = items.asSequence().take(1).associateBy(
+            keySelector = { keyItem ->
+                (continuationPairedValue("L", keyItem))
+            },
+            valueTransform = { valueItem ->
+                (continuationPairedValue("M", valueItem))
+            },
+        )
+        val result = "$associated:$grouped:$sequence:$continuationTrace"
+        return result
+    }
+
     fun kotlin_map_translation(translationId: Long): String {
         val translation = godot.scripting.GodotObject.wrap(translationId).asTranslation()
         val rows = translation.messages.map { (key, value) ->

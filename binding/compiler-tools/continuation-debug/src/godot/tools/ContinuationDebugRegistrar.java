@@ -304,8 +304,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         private final SplitOperators splitOperators;
         private Scope scope;
         private IrFunction frameFunction;
-        private IrFunction inlineFrameBody;
-        private IrFunction eagerCollectionBody;
+        private List<IrFunction> inlineFrameBodies = List.of();
+        private List<IrFunction> eagerCollectionBodies = List.of();
         private IrBlock groupedCollectionResult;
         private Map<Name, IrValueDeclaration> collectionComponents = Map.of();
         private Map<Name, IrVariable> liveScalars = Map.of();
@@ -336,7 +336,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var enclosingComponents = collectionComponents;
             collectionComponents = Map.of();
             scope = new Scope(function.getSymbol());
-            if (function == inlineFrameBody) {
+            if (inlineFrameBodies.contains(function)) {
                 var captures = new LinkedHashMap<>(enclosingScalars);
                 // The statement snapshot uses the lambda binding for a shadowed name.
                 // Refreshing from the caller's symbol would overwrite that argument.
@@ -348,8 +348,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             }
             try {
                 if (body instanceof IrBlockBody block && frameFunction != null) {
-                    transformScopedStatements(block.getStatements(), false, function == eagerCollectionBody ? function : null);
-                    if (function == inlineFrameBody) isolateInlineSnapshot(block);
+                    transformScopedStatements(block.getStatements(), false, eagerCollectionBodies.contains(function) ? function : null);
+                    if (inlineFrameBodies.contains(function)) isolateInlineSnapshot(block);
                 } else {
                     body.transformChildren(this, null);
                 }
@@ -592,21 +592,23 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         }
 
         @Override public IrExpression visitFunctionAccess(IrFunctionAccessExpression expression) {
-            var inlineBody = immediateInlineBody(expression);
-            var enclosingInlineBody = inlineFrameBody;
-            var enclosingCollectionBody = eagerCollectionBody;
-            if (inlineBody != null) {
-                inlineFrameBody = inlineBody;
-                var callee = expression.getSymbol().getOwner();
+            var callee = expression.getSymbol().getOwner();
+            boolean pairedSelectors = frameFunction != null && callee instanceof IrSimpleFunction simple &&
+                simple.isInline() && knownPairedCollectionSelectors(simple);
+            var inlineBodies = immediateInlineBodies(expression, pairedSelectors);
+            var enclosingInlineBodies = inlineFrameBodies;
+            var enclosingCollectionBodies = eagerCollectionBodies;
+            if (!inlineBodies.isEmpty()) {
+                inlineFrameBodies = inlineBodies;
                 if (callee instanceof IrSimpleFunction simple &&
-                    (knownEagerCollectionResult(simple) || knownCollectionAccumulation(simple) ||
-                     knownCollectionAssociation(simple))) eagerCollectionBody = inlineBody;
+                    (pairedSelectors || knownEagerCollectionResult(simple) || knownCollectionAccumulation(simple) ||
+                     knownCollectionAssociation(simple))) eagerCollectionBodies = inlineBodies;
             }
             try {
                 expression.transformChildren(this, null);
             } finally {
-                inlineFrameBody = enclosingInlineBody;
-                eagerCollectionBody = enclosingCollectionBody;
+                inlineFrameBodies = enclosingInlineBodies;
+                eagerCollectionBodies = enclosingCollectionBodies;
             }
             if (scope == null) return expression;
 
@@ -634,7 +636,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     }
                 } else if (value instanceof IrFunctionExpression lambda &&
                            expression.getSymbol().getOwner().isInline() && !parameter.isNoinline()) {
-                    instrumentInlineEntry(lambda, parameter, site.line(), lambda.getFunction() == inlineBody);
+                    instrumentInlineEntry(lambda, parameter, site.line(), inlineBodies.contains(lambda.getFunction()));
                 } else {
                     var instrumented = continued(value, site.line(), true);
                     if (instrumented == value && index == 1 && args.size() == 2 &&
@@ -748,13 +750,14 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             return instrument(value, operand);
         }
 
-        private IrFunction immediateInlineBody(IrFunctionAccessExpression expression) {
-            if (frameFunction == null || !(expression instanceof IrCall call)) return null;
+        private List<IrFunction> immediateInlineBodies(IrFunctionAccessExpression expression, boolean pairedSelectors) {
+            if (frameFunction == null || !(expression instanceof IrCall call)) return List.of();
             var args = call.getArguments();
             var callee = call.getSymbol().getOwner();
             var parameters = callee.getParameters();
-            if (!callee.isInline() || callee.isSuspend() || args.size() != parameters.size()) return null;
-            boolean standardCallback = knownImmediateStdlibCallback(callee);
+            if (!callee.isInline() || callee.isSuspend() || args.size() != parameters.size()) return List.of();
+            boolean standardCallback = !pairedSelectors && knownImmediateStdlibCallback(callee);
+            var selectors = pairedSelectors ? new ArrayList<IrFunction>(2) : null;
             for (int index = 0; index < args.size(); index++) {
                 if (!(args.get(index) instanceof IrFunctionExpression lambda) ||
                     IrUtilsKt.isSuspend(lambda.getFunction().getSymbol())) continue;
@@ -765,14 +768,18 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 var tail = lines.get(start.line()).substring(entry.getColumnNumber(start.offset()));
                 if (!tail.startsWith("{") || tail.substring(1).stripLeading()
                         .startsWith("if (godot.binding.ScriptBreaks.on)")) continue;
-                // The audited stdlib routines take the final callback. A script
-                // helper can invoke a callback at any resolved regular position.
+                if (pairedSelectors) {
+                    selectors.add(lambda.getFunction());
+                    continue;
+                }
+                // The one-selector stdlib operations take the final callback.
+                // A script helper can invoke a callback at any proven regular position.
                 if (standardCallback ? index == args.size() - 1
                     : invokesScriptBlockOnce(new InlineCall(call, null), block, new HashSet<>())) {
-                    return lambda.getFunction();
+                    return List.of(lambda.getFunction());
                 }
             }
-            return null;
+            return selectors == null ? List.of() : selectors;
         }
 
         private static boolean eligibleInlineBlock(IrValueParameter parameter) {
@@ -994,14 +1001,41 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 case "associateBy" -> hasTypeArguments(result, "kotlin.collections.Map", second, first);
                 // In associateWith, the declaration order is <K, V>.
                 case "associateWith" -> hasTypeArguments(result, "kotlin.collections.Map", first, second);
-                case "groupBy" -> result instanceof IrSimpleType group &&
-                    new FqName("kotlin.collections.Map").equals(IrTypesKt.getClassFqName(group)) &&
-                    group.getArguments().size() == 2 &&
-                    group.getArguments().get(0) instanceof IrTypeProjection key && second.equals(key.getType()) &&
-                    group.getArguments().get(1) instanceof IrTypeProjection values &&
-                    hasTypeArguments(values.getType(), "kotlin.collections.List", first);
+                case "groupBy" -> hasGroupedResult(result, second, first);
                 default -> false;
             };
+        }
+
+        private boolean knownPairedCollectionSelectors(IrSimpleFunction callee) {
+            var name = IrUtilsKt.getFqNameWhenAvailable(callee);
+            if (name == null || IrUtilsKt.getFileOrNull(callee) != null) return false;
+            boolean grouped = name.asString().equals("kotlin.collections.groupBy");
+            if (!grouped && !name.asString().equals("kotlin.collections.associateBy")) return false;
+            var parameters = callee.getParameters();
+            var generics = callee.getTypeParameters();
+            if (parameters.size() != 3 || generics.size() != 3 ||
+                parameters.get(0).getKind() != IrParameterKind.ExtensionReceiver ||
+                !eligibleInlineBlock(parameters.get(1)) || !eligibleInlineBlock(parameters.get(2))) return false;
+            var item = IrTypesKt.getDefaultType(generics.get(0));
+            var key = IrTypesKt.getDefaultType(generics.get(1));
+            var value = IrTypesKt.getDefaultType(generics.get(2));
+            // The pinned implementations call keySelector then valueTransform for
+            // each element before inserting into the map or the selected group.
+            if (!hasTypeArguments(parameters.get(0).getType(), "kotlin.collections.Iterable", item) ||
+                !hasTypeArguments(parameters.get(1).getType(), "kotlin.Function1", item, key) ||
+                !hasTypeArguments(parameters.get(2).getType(), "kotlin.Function1", item, value)) return false;
+            var result = callee.getReturnType();
+            return grouped ? hasGroupedResult(result, key, value)
+                : hasTypeArguments(result, "kotlin.collections.Map", key, value);
+        }
+
+        private static boolean hasGroupedResult(IrType result, IrType key, IrType value) {
+            return result instanceof IrSimpleType group &&
+                new FqName("kotlin.collections.Map").equals(IrTypesKt.getClassFqName(group)) &&
+                group.getArguments().size() == 2 &&
+                group.getArguments().get(0) instanceof IrTypeProjection keyArgument && key.equals(keyArgument.getType()) &&
+                group.getArguments().get(1) instanceof IrTypeProjection values &&
+                hasTypeArguments(values.getType(), "kotlin.collections.List", value);
         }
 
         private static boolean hasTypeArguments(IrType type, String qualifiedName, IrType... expected) {
@@ -2404,7 +2438,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
 
         @Override public IrExpression visitReturn(IrReturn expression) {
             super.visitReturn(expression);
-            var components = eagerCollectionBody != null && expression.getReturnTargetSymbol() == eagerCollectionBody.getSymbol()
+            var components = eagerCollectionBodies.stream().anyMatch(body -> expression.getReturnTargetSymbol() == body.getSymbol())
                 ? collectionComponents : Map.<Name, IrValueDeclaration>of();
             expression.setValue(explicitTransferOperand(expression, expression.getValue(), "return", components));
             return expression;
