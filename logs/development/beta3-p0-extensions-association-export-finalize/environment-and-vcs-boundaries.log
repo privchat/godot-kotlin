@@ -1,0 +1,71 @@
+2026-11-24T01:12:49+08:00
+visual_studio_code=not_found
+codelldb=0
+/Applications/Xcode.app/Contents/Developer/usr/bin/lldb-dap
+developer_id_application=not_found
+requested_ui=none
+vcs_source_commit=c51ff06e8836a70ea905701c081bf94124dcd6ce
+126:	GDVIRTUAL1_REQUIRED(_pull, String);
+void VersionControlEditorPlugin::_pull() {
+	CHECK_PLUGIN_INITIALIZED();
+
+	EditorVCSInterface::get_singleton()->pull(remote_select->get_selected_metadata());
+	_refresh_stage_area();
+	_refresh_branch_list();
+	_refresh_commit_list();
+	_clear_diff();
+	_update_opened_tabs();
+}
+
+void VersionControlEditorPlugin::_push() {
+	CHECK_PLUGIN_INITIALIZED();
+
+	EditorVCSInterface::get_singleton()->push(remote_select->get_selected_metadata(), false);
+}
+
+void VersionControlEditorPlugin::_force_push() {
+	CHECK_PLUGIN_INITIALIZED();
+
+	EditorVCSInterface::get_singleton()->push(remote_select->get_selected_metadata(), true);
+}
+
+void VersionControlEditorPlugin::_update_opened_tabs() {
+	Vector<EditorData::EditedScene> open_scenes = EditorNode::get_editor_data().get_edited_scenes();
+	for (int i = 0; i < open_scenes.size(); i++) {
+		if (open_scenes[i].root == nullptr) {
+			continue;
+		}
+		EditorNode::get_singleton()->reload_scene(open_scenes[i].path);
+	}
+void EditorNode::reload_scene(const String &p_path) {
+	int scene_idx = -1;
+
+	const String lpath = ProjectSettings::get_singleton()->localize_path(p_path);
+	for (int i = 0; i < editor_data.get_edited_scene_count(); i++) {
+		if (editor_data.get_scene_path(i) == lpath) {
+			scene_idx = i;
+			break;
+		}
+	}
+	ERR_FAIL_COND_MSG(scene_idx == -1, vformat("Can't reload scene %s, as it's not opened.", p_path));
+
+	int current_tab = editor_data.get_edited_scene();
+	bool is_current_scene = current_tab == scene_idx;
+	if (is_current_scene) {
+		editor_data.apply_changes_in_editors();
+	}
+
+	// Reload scene.
+	_remove_scene(scene_idx, false);
+	Error err = load_scene(p_path, true, false, true, false);
+	if (err != OK) {
+		return;
+	}
+
+	// Adjust index so tab is back a the previous position.
+	editor_data.move_scene_to_index(editor_data.get_edited_scene_count() - 1, scene_idx);
+	EditorUndoRedoManager::get_singleton()->clear_history(editor_data.get_scene_history_id(scene_idx), false);
+
+	// Recover the current tab.
+missing /Users/brian/projects/MMORPG/privchat-sdk
+missing /Users/brian/projects/privchat/privchat-sdk

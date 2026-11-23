@@ -31,6 +31,8 @@
 
 ## 近期交付批次
 
+官方 beta3 补验 Analysis API 显式扩展函数导航、集合关联和分组远程调试、EditorExportPlugin 的有限预设覆盖及引用已发布的单文件 Pull 显式收尾。 [统一验收](../logs/development/beta3-p0-extensions-association-export-finalize/README.md)
+
 官方 beta3 补验 Analysis API 源码构造器、集合归约和原生插件导出选项。已结算的关联工作树日志可保留原 inode 进入历史并让出写入槽。 [统一验收](../logs/development/beta3-p0-constructors-reduce-export-history/README.md)
 
 官方 beta3 补验 Analysis API 实例导航、集合折叠调试、播放器和动画导入选项。关联工作树命令支持已授权的未发布单文件事务回滚及续跑。 [统一验收](../logs/development/beta3-p0-receiver-fold-animation-rollback/README.md)

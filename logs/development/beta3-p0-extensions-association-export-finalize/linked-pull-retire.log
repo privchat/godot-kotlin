@@ -1,0 +1,28 @@
+LINKED_PULL_RETIRE case=second-apply exit=0 history_exit=0 preserved=true
+LINKED_PULL_RETIRE case=branch-changed exit=0 history_exit=0 preserved=true
+LINKED_PULL_RETIRE case=worktree-moved exit=0 history_exit=0 preserved=true
+LINKED_PULL_RETIRE case=late-completed-fd exit=0 history_exit=0 preserved=true
+LINKED_PULL_RETIRE case=late-rollback-fd exit=0 history_exit=0 preserved=true
+LINKED_PULL_RETIRE case=same-pair exit=0 history_exit=0 preserved=true
+LINKED_PULL_RETIRE case=legacy exit=0 history_exit=0 preserved=true
+LINKED_PULL_RETIRE case=kill-created exit=0 history_exit=0 preserved=true
+LINKED_PULL_RETIRE case=kill-prepared exit=0 history_exit=0 preserved=true
+LINKED_PULL_RETIRE case=kill-history exit=0 history_exit=0 preserved=true
+LINKED_PULL_RETIRE case=kill-before-rename exit=0 history_exit=0 preserved=true
+LINKED_PULL_RETIRE case=kill-after-rename exit=0 history_exit=0 preserved=true
+LINKED_PULL_RETIRE case=busy exit=2 preserved=true
+LINKED_PULL_RETIRE case=copied-history exit=0 history_exit=1 preserved=true
+LINKED_PULL_RETIRE case=history-alias exit=1 preserved=true
+LINKED_PULL_RETIRE case=late-collision exit=1 preserved=true
+LINKED_PULL_RETIRE case=late-pointer exit=1 preserved=true
+LINKED_PULL_RETIRE case=legacy-drift exit=1 preserved=true
+LINKED_PULL_RETIRE case=mislabeled-terminal exit=1 preserved=true
+LINKED_PULL_RETIRE case=output-exists exit=0 history_exit=1 preserved=true
+LINKED_PULL_RETIRE case=pending exit=1 preserved=true
+LINKED_PULL_RETIRE case=replaced-inode exit=0 history_exit=1 preserved=true
+LINKED_PULL_RETIRE case=wrong-commits exit=1 preserved=true
+LINKED_PULL_RETIRE case=wrong-history-id exit=0 history_exit=1 preserved=true
+LINKED_PULL_RETIRE case=wrong-id exit=1 preserved=true
+LINKED_PULL_RETIRE case=wrong-owner exit=0 history_exit=1 preserved=true
+LINKED_PULL_RETIRE_RESULT cases=26 failures=0
+DEVELOPMENT_EXIT_CODE=0

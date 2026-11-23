@@ -1,0 +1,26 @@
+LINKED_PULL_ROLLBACK case=before-index-lock apply_crash=-9 exit=0 preserved=true
+LINKED_PULL_ROLLBACK case=after-index-lock apply_crash=-9 exit=0 preserved=true
+LINKED_PULL_ROLLBACK case=worktree-only apply_crash=-9 exit=0 preserved=true
+LINKED_PULL_ROLLBACK case=index-and-worktree apply_crash=-9 exit=0 preserved=true
+LINKED_PULL_ROLLBACK case=rollback-held-lock apply_crash=-9 exit=0 preserved=true
+LINKED_PULL_ROLLBACK case=rollback-prepared apply_crash=-9 exit=0 preserved=true
+LINKED_PULL_ROLLBACK case=rollback-index apply_crash=-9 exit=0 preserved=true
+LINKED_PULL_ROLLBACK case=rollback-file apply_crash=-9 exit=0 preserved=true
+LINKED_PULL_ROLLBACK case=rollback-unlocked apply_crash=-9 exit=0 preserved=true
+LINKED_PULL_ROLLBACK case=rollback-archived apply_crash=-9 exit=0 preserved=true
+LINKED_PULL_ROLLBACK case=late-descriptor-edit apply_crash=-9 exit=0 preserved=true
+LINKED_PULL_ROLLBACK case=late-live-write apply_crash=-9 exit=1 preserved=true
+LINKED_PULL_ROLLBACK case=late-foreign-index apply_crash=-9 exit=1 preserved=true
+LINKED_PULL_ROLLBACK case=foreign-live apply_crash=-9 exit=1 preserved=true
+LINKED_PULL_ROLLBACK case=foreign-parked apply_crash=-9 exit=1 preserved=true
+LINKED_PULL_ROLLBACK case=foreign-lock apply_crash=-9 exit=1 preserved=true
+LINKED_PULL_ROLLBACK case=absent-lock apply_crash=-9 exit=1 preserved=true
+LINKED_PULL_ROLLBACK case=forged-index-digest apply_crash=-9 exit=1 preserved=true
+LINKED_PULL_ROLLBACK case=busy apply_crash=-9 exit=2 preserved=true
+LINKED_PULL_ROLLBACK case=user-retargeted-tracker apply_crash=-9 exit=1 preserved=true
+LINKED_PULL_ROLLBACK case=wrong-expected apply_crash=-9 exit=1 preserved=true
+LINKED_PULL_ROLLBACK case=missing-grant apply_crash=-9 exit=1 preserved=true
+LINKED_PULL_ROLLBACK case=published-pending apply_crash=-9 exit=1 preserved=true
+LINKED_PULL_ROLLBACK case=published-archive apply_crash=-9 exit=1 preserved=true
+LINKED_PULL_ROLLBACK_RESULT cases=24 failures=0
+DEVELOPMENT_EXIT_CODE=0
