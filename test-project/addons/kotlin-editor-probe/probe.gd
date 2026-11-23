@@ -111,6 +111,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_analysis_lookup")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysismemberlookup":
 		call_deferred("_kotlin_analysis_member_lookup")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisconstructorlookup":
+		call_deferred("_kotlin_analysis_constructor_lookup")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysiscrosslookup":
 		call_deferred("_kotlin_analysis_cross_lookup")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisargumentlookup":
@@ -9318,9 +9320,9 @@ func _kotlin_analysis_member_lookup() -> void:
 import sdk.editor.members.Outer
 fun inspect(palette: Outer.Palette) = palette.format(7)
 """
-		var direct := await _analysis_member_preview(editor, base, source, 4)
-		var revised := await _analysis_member_preview(editor, base, source.replace("format(7)", "format(\"text\")"), 5)
-		var safe := await _analysis_member_preview(editor, base, source.replace("Palette)", "Palette?)").replace("palette.", "palette?."), 4)
+		var direct := await _analysis_source_preview(editor, base, source, 4)
+		var revised := await _analysis_source_preview(editor, base, source.replace("format(7)", "format(\"text\")"), 5)
+		var safe := await _analysis_source_preview(editor, base, source.replace("Palette)", "Palette?)").replace("palette.", "palette?."), 4)
 		_check(direct and revised and safe, "Analysis API member lookup lost the receiver or selected the wrong overload")
 		var refused := true
 		for fixture in [
@@ -9342,7 +9344,7 @@ fun inspect(palette: Outer.Palette) = palette.format(7)
 				file.store_string("package member.cap_%03d\nfun decoy() = %d\n" % [index, index])
 				file.close()
 				added.append(filename)
-		var fallback := await _analysis_member_preview(editor, base, source.replace("format(7)", "format(9)"), 4)
+		var fallback := await _analysis_source_preview(editor, base, source.replace("format(7)", "format(9)"), 4)
 		_check(added.size() == 65 and fallback, "member lookup did not fall back above the standalone file ceiling")
 		for filename in added:
 			_check(DirAccess.remove_absolute(filename) == OK, "failed to remove member index fixture")
@@ -9357,13 +9359,14 @@ fun inspect(palette: Outer.Palette) = palette.format(7)
 	get_tree().quit(failures)
 
 
-func _analysis_member_preview(editor: CodeEdit, base: Control, source: String, expected_row: int) -> bool:
+func _analysis_source_preview(editor: CodeEdit, base: Control, source: String, expected_row: int,
+		symbol := "format", source_file := "AnalysisMembers.kt", caller_row := 2) -> bool:
 	editor.text = source
 	editor.set_caret_line(0, false)
-	editor.symbol_lookup.emit("format", 2, editor.get_line(2).find("format") + 1)
+	editor.symbol_lookup.emit(symbol, caller_row, editor.get_line(caller_row).find(symbol) + 1)
 	var exact := await _until_ms(func():
 		var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
-		if dialog == null or not dialog.visible or not dialog.title.ends_with("/AnalysisMembers.kt"):
+		if dialog == null or not dialog.visible or not dialog.title.ends_with("/" + source_file):
 			return false
 		var preview := dialog.get_node_or_null("KotlinSourceCode") as CodeEdit
 		return preview != null and not preview.editable and preview.get_caret_line() == expected_row
@@ -9372,6 +9375,70 @@ func _analysis_member_preview(editor: CodeEdit, base: Control, source: String, e
 	if popup != null:
 		popup.hide()
 	return exact and editor.text == source and editor.get_caret_line() == 0
+
+
+func _kotlin_analysis_constructor_lookup() -> void:
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var scripts := EditorInterface.get_script_editor()
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	var ready := await _until_ms(func():
+		var tab := scripts.get_current_editor()
+		var current := scripts.get_current_script()
+		var code := tab.get_base_editor() as CodeEdit if tab != null else null
+		return (current != null and current.resource_path == path and code != null
+			and code.get_signal_connection_list("symbol_lookup").size() >= 2)
+	, 2500)
+	_check(ready and DisplayServer.get_name() == "headless", "constructor lookup requires headless Kotlin CodeEdit")
+	if ready:
+		var editor := scripts.get_current_editor().get_base_editor() as CodeEdit
+		var original := editor.text
+		var base := EditorInterface.get_base_control()
+		var target := "AnalysisConstructors.kt"
+		var source := """package test.project
+import sdk.editor.constructors.Outer.Preset as Choice
+fun inspect() = Choice(label = "quiet", level = 17)
+"""
+		var primary := await _analysis_source_preview(editor, base, source, 3, "Choice", target)
+		var revised_source := source.replace('label = "quiet", level = 17', '"quiet"')
+		var secondary := await _analysis_source_preview(editor, base, revised_source, 4, "Choice", target)
+		var qualified := "package test.project\nfun inspect() = sdk.editor.constructors.Outer.Preset(17)\n"
+		var defaulted := await _analysis_source_preview(editor, base, qualified, 3, "Preset", target, 1)
+		_check(primary and secondary and defaulted, "constructor lookup selected a wrong overload or wrote the editor buffer")
+		var refused := true
+		for fixture in [
+			["Ambiguous", "Ambiguous(null)"],
+			["HiddenPreset", "HiddenPreset(17)"],
+			["Outer.Preset", "Preset(false)"],
+		]:
+			var candidate := "package test.project\nimport sdk.editor.constructors.%s\nfun inspect() = %s\n" % fixture
+			editor.text = candidate
+			var symbol := str(fixture[0]).get_slice(".", str(fixture[0]).get_slice_count(".") - 1)
+			refused = await _p5295_lookup_refused(editor, base, symbol, 2, editor.get_line(2).find(symbol) + 1) and refused
+		_check(refused, "invalid, inaccessible or ambiguous constructors opened a target")
+		var added: Array[String] = []
+		for index in range(65):
+			var filename := "res://scripts/ConstructorCap%03d.kt" % index
+			var file := FileAccess.open(filename, FileAccess.WRITE)
+			if file != null:
+				file.store_string("package constructor.cap_%03d\nfun decoy() = %d\n" % [index, index])
+				file.close()
+				added.append(filename)
+		var fallback := await _analysis_source_preview(editor, base, qualified.replace("(17)", "(23)"), 3, "Preset", target, 1)
+		_check(added.size() == 65 and fallback, "constructor lookup did not fall back above the standalone file ceiling")
+		for filename in added:
+			_check(DirAccess.remove_absolute(filename) == OK, "failed to remove constructor index fixture")
+		print("KOTLIN_ANALYSIS_CONSTRUCTOR_LOOKUP primary=", primary, " unsaved_secondary=", secondary,
+			" qualified_default=", defaulted, " refused=", refused, " oversized_fallback=", fallback)
+		editor.text = original
+		editor.tag_saved_version()
+		_check(scripts.close_file(path) == OK, "failed to close the Analysis API constructor fixture tab")
+		_check(FileAccess.get_file_as_string(path) == disk, "constructor lookup touched the source file")
+		await _frames(3)
+	print("KOTLIN_ANALYSIS_CONSTRUCTOR_LOOKUP_RESULT failures=", failures)
+	get_tree().quit(failures)
 
 
 func _kotlin_attached_bare_completion() -> void:

@@ -1173,6 +1173,20 @@ def run_cancellable(command, env, source, deadline):
                 return -1, ""
 
 
+def analysis_source_qualifier(qualifier, candidates):
+    # A literal nested constructor has source class names after the package.
+    # This only routes the query. K2 must match the selected owner's exact name.
+    for path in candidates:
+        header = source_header(path.read_bytes())
+        if qualifier == header.package:
+            return True
+        prefix = header.package + "." if header.package else ""
+        owner = qualifier.removeprefix(prefix).partition(".")[0]
+        if qualifier.startswith(prefix) and owner in header.names:
+            return True
+    return False
+
+
 def analysis_lookup(sources, scratch, compiler, build, env, deadline, cross_file_scope):
     source = sources[0]
     configured = env.get("GODOT_KOTLIN_COMPLETION_ANALYSIS_API_DIR", "")
@@ -1223,8 +1237,7 @@ def analysis_lookup(sources, scratch, compiler, build, env, deadline, cross_file
             candidates.update({path.name: path for path in sources[1:]})
         if qualified and not complete_candidates:
             return ""
-        if package and not possible_member and not any(source_header(path.read_bytes()).package == package[1]
-                                                      for path in candidates.values() if path != source):
+        if package and not possible_member and not analysis_source_qualifier(package[1], candidates.values()):
             return ""
         # Snapshot verification, javac and the lookup JVM all share this allowance.
         # Reserve time for Native FIR without extending the existing host deadline.
@@ -1232,9 +1245,11 @@ def analysis_lookup(sources, scratch, compiler, build, env, deadline, cross_file
         budget = min(launch + ANALYSIS_LOOKUP_SECONDS, deadline - ANALYSIS_FIR_RESERVE_SECONDS)
         allowance = max(0.0, budget - launch)
         if allowance > 0:
+            worker_env = dict(env, GODOT_KOTLIN_ANALYSIS_COMPLETE_SCOPE="1" if complete_candidates else "0")
             code, answer = run_cancellable([sys.executable, "-B", runner, source, work, configured, env["JAVA_HOME"],
                                             compiler.resolve().parents[1], build, str(start), str(end),
-                                            *(path for path in candidates.values() if path != source)], env, source, budget)
+                                            *(path for path in candidates.values() if path != source)],
+                                           worker_env, source, budget)
             if not source.is_file():
                 reason = "snapshot-removed"
             elif code == -1 or time.monotonic() >= budget:

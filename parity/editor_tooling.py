@@ -656,6 +656,8 @@ ANALYSIS_PROBES = {
                                          "KOTLIN_ANALYSIS_CODEEDIT selected indexed"),
     "kanalysismemberlookup": ("KOTLIN_ANALYSIS_MEMBER_LOOKUP_RESULT failures=0",
                              "KOTLIN_ANALYSIS_CODEEDIT selected indexed"),
+    "kanalysisconstructorlookup": ("KOTLIN_ANALYSIS_CONSTRUCTOR_LOOKUP_RESULT failures=0",
+                                  "KOTLIN_ANALYSIS_CODEEDIT selected indexed"),
 }
 
 
@@ -824,6 +826,20 @@ class Outer {
         private fun hidden(value: Int): String = "hidden"
     }
 }
+""")
+                elif mode == "kanalysisconstructorlookup":
+                    (project / "scripts/AnalysisConstructors.kt").write_text("""package sdk.editor.constructors
+
+class Outer {
+    class Preset(val level: Int, val label: String = "auto") {
+        constructor(label: String) : this(0, label)
+    }
+}
+class Ambiguous {
+    constructor(level: Int?)
+    constructor(label: String?)
+}
+class HiddenPreset private constructor(val level: Int)
 """)
                 elif mode in ("kannotationnamelookup", "kannotationcompletion"):
                     (project / "scripts/EditorAnnotations.kt").write_text("""package audit.tags
@@ -1144,7 +1160,7 @@ val String.p5244ExternalLength get() = length
             if result.returncode != 0:
                 raise RuntimeError(f"{mode} ({terminal}) exit {result.returncode}; see {log}")
         result = outcomes[0][0]
-        if mode == "kanalysismemberlookup":
+        if mode in ("kanalysismemberlookup", "kanalysisconstructorlookup"):
             passed = (marker in result.stdout
                       and output.splitlines().count(ANALYSIS_PROBES[mode][1]) == 3)
         elif analysis:

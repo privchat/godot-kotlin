@@ -12,19 +12,25 @@ import org.jetbrains.kotlin.analysis.api.components.KaDiagnosticCheckerFilter;
 import org.jetbrains.kotlin.analysis.api.resolution.KaExplicitReceiverValue;
 import org.jetbrains.kotlin.analysis.api.resolution.KaFunctionCall;
 import org.jetbrains.kotlin.analysis.api.signatures.KaVariableSignature;
+import org.jetbrains.kotlin.analysis.api.symbols.KaConstructorSymbol;
+import org.jetbrains.kotlin.analysis.api.symbols.KaFunctionSymbol;
 import org.jetbrains.kotlin.analysis.api.symbols.KaLocalVariableSymbol;
 import org.jetbrains.kotlin.analysis.api.symbols.KaNamedFunctionSymbol;
+import org.jetbrains.kotlin.analysis.api.symbols.KaTypeParameterSymbol;
 import org.jetbrains.kotlin.analysis.api.symbols.KaValueParameterSymbol;
 import org.jetbrains.kotlin.analysis.api.types.KaClassType;
 import org.jetbrains.kotlin.analysis.api.types.KaFunctionType;
 import org.jetbrains.kotlin.analysis.api.diagnostics.KaSeverity;
 import org.jetbrains.kotlin.analysis.api.types.KaType;
 import org.jetbrains.kotlin.analysis.api.types.KaTypeArgumentWithVariance;
+import org.jetbrains.kotlin.com.intellij.psi.PsiElement;
 import org.jetbrains.kotlin.com.intellij.psi.util.PsiTreeUtil;
 import org.jetbrains.kotlin.lexer.KtTokens;
 import org.jetbrains.kotlin.psi.KtCallExpression;
+import org.jetbrains.kotlin.psi.KtClass;
 import org.jetbrains.kotlin.psi.KtClassBody;
 import org.jetbrains.kotlin.psi.KtConstantExpression;
+import org.jetbrains.kotlin.psi.KtConstructor;
 import org.jetbrains.kotlin.psi.KtDotQualifiedExpression;
 import org.jetbrains.kotlin.psi.KtExpression;
 import org.jetbrains.kotlin.psi.KtFile;
@@ -86,9 +92,12 @@ public final class NativeSourceLookup {
         var hasLambda = arguments.stream().anyMatch(argument -> argument.getArgumentExpression() instanceof KtLambdaExpression);
         return AnalyzeKt.analyze(file, session -> {
             var resolved = session.resolveCall(call);
-            if (resolved == null || !(resolved.getSignature().getSymbol() instanceof KaNamedFunctionSymbol symbol)
-                    || symbol.isSuspend() || symbol.getReceiverParameter() != null
-                    || !withinSignature(symbol) || !concreteTypeArguments(resolved, symbol)
+            if (resolved == null) return "";
+            if (resolved.getSignature().getSymbol() instanceof KaConstructorSymbol constructor) {
+                return constructorLocation(session, file, files, call, qualified, resolved, constructor, leaf.getText());
+            }
+            if (!(resolved.getSignature().getSymbol() instanceof KaNamedFunctionSymbol symbol) || symbol.isSuspend() || symbol.getReceiverParameter() != null
+                    || !withinSignature(symbol) || !concreteTypeArguments(resolved, symbol.getTypeParameters())
                     || !matchesArguments(session, resolved, arguments)
                     || !symbol.getContextParameters().isEmpty()
                     || !(symbol.getPsi() instanceof KtNamedFunction declaration)
@@ -100,9 +109,7 @@ public final class NativeSourceLookup {
             boolean member = dispatch != null;
             var inspected = member && qualified != null ? (KtExpression) qualified : call;
             if ((member || hasLambda || !symbol.getTypeParameters().isEmpty())
-                    && session.collectDiagnostics(file, KaDiagnosticCheckerFilter.ONLY_COMMON_CHECKERS)
-                    .stream().anyMatch(diagnostic -> diagnostic.getSeverity() == KaSeverity.ERROR
-                            && diagnostic.getTextRanges().stream().anyMatch(inspected.getTextRange()::intersects))) return "";
+                    && hasExpressionErrors(session, file, inspected)) return "";
             String fileName;
             if (member) {
                 var callable = symbol.getCallableId();
@@ -146,9 +153,64 @@ public final class NativeSourceLookup {
         });
     }
 
-    private static boolean concreteTypeArguments(KaFunctionCall<?> call, KaNamedFunctionSymbol symbol) {
+    private static String constructorLocation(KaSession session, KtFile file, List<KtFile> files,
+                                              KtCallExpression call, KtQualifiedExpression qualified, KaFunctionCall<?> resolved,
+                                              KaConstructorSymbol constructor, String requestedName) {
+        // The host may use a buffer-only module for local functions. A class
+        // constructor requires the entire authorized source slice.
+        if (!"1".equals(System.getenv("GODOT_KOTLIN_ANALYSIS_COMPLETE_SCOPE"))
+                || !withinSignature(constructor) || !concreteTypeArguments(resolved, constructor.getTypeParameters())
+                || !matchesArguments(session, resolved, call.getValueArguments())
+                || resolved.getPartiallyAppliedSymbol().getDispatchReceiver() != null
+                || hasExpressionErrors(session, file, qualified == null ? call : (KtExpression) qualified)) return "";
+        var id = constructor.getContainingClassId();
+        if (id == null || id.isLocal()) return "";
+
+        var declaration = constructor.getPsi();
+        KtClass owner;
+        PsiElement anchor;
+        if (declaration instanceof KtConstructor<?> syntax
+                && syntax.getContainingClassOrObject() instanceof KtClass klass) {
+            owner = klass;
+            anchor = syntax.getConstructorKeyword();
+            if (constructor.isPrimary() && anchor == null) anchor = owner.getNameIdentifier();
+        } else if (constructor.isPrimary() && declaration instanceof KtClass klass
+                && klass.getPrimaryConstructor() == null) {
+            owner = klass;
+            anchor = owner.getNameIdentifier();
+        } else {
+            return "";
+        }
+        if (anchor == null || owner.isInner() || !id.asSingleFqName().equals(owner.getFqName())
+                || !(owner.getContainingFile() instanceof KtFile target) || !files.contains(target)
+                || target.getVirtualFile() == null || files.stream().anyMatch(PsiTreeUtil::hasErrorElements)) return "";
+
+        var canonicalName = id.getShortClassName().asString();
+        var explicitImports = file.getImportDirectives().stream()
+                .filter(directive -> requestedName.equals(visibleImportName(directive))).toList();
+        if (qualified != null) {
+            if (!(qualified instanceof KtDotQualifiedExpression) || !requestedName.equals(canonicalName)
+                    || !qualified.getReceiverExpression().getText().equals(id.asSingleFqName().parent().asString())) return "";
+        } else if (explicitImports.isEmpty()) {
+            if (id.isNestedClass() || !id.getPackageFqName().equals(file.getPackageFqName())
+                    || !requestedName.equals(canonicalName)) return "";
+        } else if (explicitImports.size() != 1 || !id.asSingleFqName().equals(explicitImports.get(0).getImportedFqName())) {
+            return "";
+        }
+        var fileName = target == file ? "buffer.kt" : Path.of(target.getVirtualFile().getPath()).getFileName().toString();
+        long line = 1 + target.getText().substring(0, anchor.getTextOffset()).chars().filter(c -> c == '\n').count();
+        return "LOOKUP false false\n1 " + requestedName + " " + fileName + " " + line;
+    }
+
+    private static boolean hasExpressionErrors(KaSession session, KtFile file, KtExpression expression) {
+        return session.collectDiagnostics(file, KaDiagnosticCheckerFilter.ONLY_COMMON_CHECKERS)
+                .stream().anyMatch(diagnostic -> diagnostic.getSeverity() == KaSeverity.ERROR
+                        && diagnostic.getTextRanges().stream().anyMatch(expression.getTextRange()::intersects));
+    }
+
+    private static boolean concreteTypeArguments(KaFunctionCall<?> call, List<KaTypeParameterSymbol> parameters) {
         var inferred = call.getTypeArgumentsMapping();
-        return inferred.size() == symbol.getTypeParameters().size() && symbol.getTypeParameters().stream()
+        return inferred.size() == parameters.size() && parameters.stream()
                 .allMatch(parameter -> concreteType(inferred.get(parameter)));
     }
 
@@ -158,7 +220,7 @@ public final class NativeSourceLookup {
     }
 
     /** Every supplied argument has an exact K2 mapping, including omitted defaults and a single vararg slot. */
-    private static boolean withinSignature(KaNamedFunctionSymbol symbol) {
+    private static boolean withinSignature(KaFunctionSymbol symbol) {
         var parameters = symbol.getValueParameters();
         return parameters.size() <= ARGUMENT_CEILING
                 && parameters.stream().filter(KaValueParameterSymbol::isVararg).count() <= 1;
