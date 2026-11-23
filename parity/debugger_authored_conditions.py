@@ -776,6 +776,40 @@ def collection_quantified_predicates(source):
     return fixture, expected
 
 
+def collection_selection_predicates(source):
+    function = "kotlin_collection_selection_predicates"
+    body = method_lines(source, function)
+    scans = {
+        "first": "ab", "found": "ab", "iterableLast": "abc",
+        "listLast": "cb", "foundLast": "cb", "single": "abc", "multiple": "ab",
+    }
+    predicates = {
+        name: next(i for i, line in body if f"val {name} =" in line) + 1
+        for name in scans
+    }
+    lazy = next(i for i, line in body if '(key == "a") && value > 0L' in line)
+    outer = next(i for i, line in body if 'val result =' in line)
+    trace = ""
+    snapshots = []
+    for name, keys in scans.items():
+        for key in keys:
+            snapshots.append((predicates[name], trace, key, {"a": 3, "b": 4, "c": 5}[key]))
+            trace += key
+    snapshots.extend(((outer, trace, None, None), (outer, "", None, None)))
+    fixture = {
+        "anchors": [*predicates.values(), lazy, outer],
+        "calls": [[function, True], [function, False]],
+        "results": [
+            "b:b:b:b:b:b:null:a:abababccbcbabcab",
+            "null:null:null:null:null:null:null:null:",
+        ],
+    }
+    expected = [([STORE, line, function], {
+        "continuationTrace": seen, "key": key, "value": value,
+    }) for line, seen, key, value in snapshots]
+    return fixture, expected
+
+
 def iterable_map_translation(source):
     function = "kotlin_map_translation"
     body = method_lines(source, function)
@@ -811,6 +845,7 @@ CASES = {
     "iterable-filter-results": iterable_filter_results,
     "collection-prefix-predicates": collection_prefix_predicates,
     "collection-quantified-predicates": collection_quantified_predicates,
+    "collection-selection-predicates": collection_selection_predicates,
     "iterable-map-translation": iterable_map_translation,
     "custom-infix": custom_infix,
     "assignment-setters": assignment_setters,

@@ -767,7 +767,10 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 case "kotlin.collections.map", "kotlin.collections.mapIndexed",
                      "kotlin.collections.filter", "kotlin.collections.filterIndexed", "kotlin.collections.filterNot",
                      "kotlin.collections.takeWhile", "kotlin.collections.dropWhile",
-                     "kotlin.collections.any", "kotlin.collections.all", "kotlin.collections.none" -> knownEagerCollectionResult(callee);
+                     "kotlin.collections.any", "kotlin.collections.all", "kotlin.collections.none",
+                     "kotlin.collections.firstOrNull", "kotlin.collections.find",
+                     "kotlin.collections.lastOrNull", "kotlin.collections.findLast",
+                     "kotlin.collections.singleOrNull" -> knownEagerCollectionResult(callee);
                 // The pinned repeat loops over 0 until count and invokes action synchronously.
                 // A scope snapshot is entered per invocation and also restored on nonlocal exit.
                 case "kotlin.repeat" -> pair && parameters.get(0).getKind() == IrParameterKind.Regular &&
@@ -777,6 +780,32 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             };
         }
 
+        private boolean knownCollectionSelection(IrSimpleFunction callee, String name) {
+            // The pinned predicate overloads traverse synchronously, including the reverse List overloads.
+            var parameters = callee.getParameters();
+            var generics = callee.getTypeParameters();
+            if (generics.size() != 1 ||
+                !(parameters.get(0).getType() instanceof IrSimpleType receiver) ||
+                !(parameters.get(1).getType() instanceof IrSimpleType predicate) ||
+                !(callee.getReturnType() instanceof IrSimpleType result)) return false;
+            var receiverClass = IrTypesKt.getClassFqName(receiver);
+            boolean reverseList = name.equals("kotlin.collections.lastOrNull") || name.equals("kotlin.collections.findLast");
+            var elementSymbol = generics.get(0).getSymbol();
+            return (new FqName("kotlin.collections.Iterable").equals(receiverClass) ||
+                    (reverseList && new FqName("kotlin.collections.List").equals(receiverClass))) &&
+                receiver.getArguments().size() == 1 &&
+                receiver.getArguments().get(0) instanceof IrTypeProjection element &&
+                element.getType() instanceof IrSimpleType elementType &&
+                elementType.getClassifier() == elementSymbol &&
+                new FqName("kotlin.Function1").equals(IrTypesKt.getClassFqName(predicate)) &&
+                predicate.getArguments().size() == 2 &&
+                predicate.getArguments().get(0) instanceof IrTypeProjection input &&
+                input.getType().equals(elementType) &&
+                predicate.getArguments().get(1) instanceof IrTypeProjection output &&
+                output.getType().equals(context.getIrBuiltIns().getBooleanType()) &&
+                result.equals(IrTypesKt.makeNullable(elementType));
+        }
+
         private boolean knownEagerCollectionResult(IrSimpleFunction callee) {
             var parameters = callee.getParameters();
             var name = IrUtilsKt.getFqNameWhenAvailable(callee);
@@ -784,6 +813,13 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 parameters.get(0).getKind() != IrParameterKind.ExtensionReceiver || !eligibleInlineBlock(parameters.get(1)))
                 return false;
             var qualifiedName = name.asString();
+            switch (qualifiedName) {
+                case "kotlin.collections.firstOrNull", "kotlin.collections.find",
+                     "kotlin.collections.lastOrNull", "kotlin.collections.findLast", "kotlin.collections.singleOrNull":
+                    return knownCollectionSelection(callee, qualifiedName);
+                default:
+                    break;
+            }
             boolean indexed = switch (qualifiedName) {
                 case "kotlin.collections.mapIndexed", "kotlin.collections.filterIndexed" -> true;
                 default -> false;

@@ -4068,6 +4068,38 @@ class BreakStore : GodotScript() {
         return result
     }
 
+    fun kotlin_collection_selection_predicates(populate: Boolean): String {
+        continuationTrace = ""
+        val items: List<Pair<String, Long>> = if (populate) listOf("a" to 3L, "b" to 4L, "c" to 5L) else emptyList()
+        val iterable: Iterable<Pair<String, Long>> = items
+        val first = iterable.firstOrNull { (key, value) ->
+            (continuationFilterValue(key, value, "b")) || value < 0L
+        }
+        val found = iterable.find { (key, value) ->
+            (continuationFilterValue(key, value, "b"))
+        }
+        val iterableLast = iterable.lastOrNull { (key, value) ->
+            (continuationFilterValue(key, value, "b"))
+        }
+        val listLast = items.lastOrNull { (key, value) ->
+            (continuationFilterValue(key, value, "b"))
+        }
+        val foundLast = items.findLast { (key, value) ->
+            (continuationFilterValue(key, value, "b"))
+        }
+        val single = iterable.singleOrNull { (key, value) ->
+            (continuationFilterValue(key, value, "b"))
+        }
+        val multiple = iterable.singleOrNull { (key, value) ->
+            (continuationFilterValue(key, value, "missing")) || value < 5L
+        }
+        val lazy = iterable.asSequence().find { (key, value) ->
+            (key == "a") && value > 0L
+        }
+        val result = "${first?.first}:${found?.first}:${iterableLast?.first}:${listLast?.first}:${foundLast?.first}:${single?.first}:${multiple?.first}:${lazy?.first}:$continuationTrace"
+        return result
+    }
+
     fun kotlin_map_translation(translationId: Long): String {
         val translation = godot.scripting.GodotObject.wrap(translationId).asTranslation()
         val rows = translation.messages.map { (key, value) ->
