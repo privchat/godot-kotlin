@@ -109,6 +109,8 @@ func _enter_tree() -> void:
 		call_deferred("_analysis_arity_bounds")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysislookup":
 		call_deferred("_kotlin_analysis_lookup")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysismemberlookup":
+		call_deferred("_kotlin_analysis_member_lookup")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysiscrosslookup":
 		call_deferred("_kotlin_analysis_cross_lookup")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisargumentlookup":
@@ -9291,6 +9293,85 @@ func _kotlin_annotation_name_lookup() -> void:
 		await _frames(3)
 	print("KOTLIN_ANNOTATION_NAME_LOOKUP_RESULT failures=", failures)
 	get_tree().quit(failures)
+
+
+func _kotlin_analysis_member_lookup() -> void:
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var scripts := EditorInterface.get_script_editor()
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	var ready := await _until_ms(func():
+		var tab := scripts.get_current_editor()
+		var current := scripts.get_current_script()
+		var code := tab.get_base_editor() as CodeEdit if tab != null else null
+		return (current != null and current.resource_path == path and code != null
+			and code.get_signal_connection_list("symbol_lookup").size() >= 2)
+	, 2500)
+	_check(ready and DisplayServer.get_name() == "headless", "member lookup requires headless Kotlin CodeEdit")
+	if ready:
+		var editor := scripts.get_current_editor().get_base_editor() as CodeEdit
+		var original := editor.text
+		var base := EditorInterface.get_base_control()
+		var source := """package test.project
+import sdk.editor.members.Outer
+fun inspect(palette: Outer.Palette) = palette.format(7)
+"""
+		var direct := await _analysis_member_preview(editor, base, source, 4)
+		var revised := await _analysis_member_preview(editor, base, source.replace("format(7)", "format(\"text\")"), 5)
+		var safe := await _analysis_member_preview(editor, base, source.replace("Palette)", "Palette?)").replace("palette.", "palette?."), 4)
+		_check(direct and revised and safe, "Analysis API member lookup lost the receiver or selected the wrong overload")
+		var refused := true
+		for fixture in [
+			[source.replace("Palette)", "Palette?)"), "format"],
+			[source.replace("format(7)", "ambiguous(null)"), "ambiguous"],
+			[source.replace("format(7)", "hidden(7)"), "hidden"],
+		]:
+			editor.text = fixture[0]
+			var symbol: String = fixture[1]
+			refused = await _p5295_lookup_refused(editor, base, symbol, 2, editor.get_line(2).find(symbol) + 1) and refused
+		_check(refused, "invalid, invisible or ambiguous member lookup opened a target")
+		# The normal FIR fallback is still expected to work when the optional
+		# Analysis API declines its complete-corpus file ceiling.
+		var added: Array[String] = []
+		for index in range(65):
+			var filename := "res://scripts/MemberCap%03d.kt" % index
+			var file := FileAccess.open(filename, FileAccess.WRITE)
+			if file != null:
+				file.store_string("package member.cap_%03d\nfun decoy() = %d\n" % [index, index])
+				file.close()
+				added.append(filename)
+		var fallback := await _analysis_member_preview(editor, base, source.replace("format(7)", "format(9)"), 4)
+		_check(added.size() == 65 and fallback, "member lookup did not fall back above the standalone file ceiling")
+		for filename in added:
+			_check(DirAccess.remove_absolute(filename) == OK, "failed to remove member index fixture")
+		print("KOTLIN_ANALYSIS_MEMBER_LOOKUP direct=", direct, " unsaved_revised=", revised,
+			" safe=", safe, " refused=", refused, " oversized_fallback=", fallback)
+		editor.text = original
+		editor.tag_saved_version()
+		_check(scripts.close_file(path) == OK, "failed to close the Analysis API member fixture tab")
+		_check(FileAccess.get_file_as_string(path) == disk, "member lookup touched the source file")
+		await _frames(3)
+	print("KOTLIN_ANALYSIS_MEMBER_LOOKUP_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+
+func _analysis_member_preview(editor: CodeEdit, base: Control, source: String, expected_row: int) -> bool:
+	editor.text = source
+	editor.set_caret_line(0, false)
+	editor.symbol_lookup.emit("format", 2, editor.get_line(2).find("format") + 1)
+	var exact := await _until_ms(func():
+		var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
+		if dialog == null or not dialog.visible or not dialog.title.ends_with("/AnalysisMembers.kt"):
+			return false
+		var preview := dialog.get_node_or_null("KotlinSourceCode") as CodeEdit
+		return preview != null and not preview.editable and preview.get_caret_line() == expected_row
+	, 21000)
+	var popup := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
+	if popup != null:
+		popup.hide()
+	return exact and editor.text == source and editor.get_caret_line() == 0
 
 
 func _kotlin_attached_bare_completion() -> void:

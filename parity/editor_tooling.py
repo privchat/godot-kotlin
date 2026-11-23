@@ -654,6 +654,8 @@ ANALYSIS_PROBES = {
                                    "KOTLIN_ANALYSIS_CODEEDIT selected indexed"),
     "kanalysisvarargstringarraylookup": ("empty_direct_spread=true empty_generic_named=true invalid_arguments_refused=true",
                                          "KOTLIN_ANALYSIS_CODEEDIT selected indexed"),
+    "kanalysismemberlookup": ("KOTLIN_ANALYSIS_MEMBER_LOOKUP_RESULT failures=0",
+                             "KOTLIN_ANALYSIS_CODEEDIT selected indexed"),
 }
 
 
@@ -809,6 +811,19 @@ class `object` {
 class RouteProfile
 class SelectedProfile
 class Outer
+""")
+                elif mode == "kanalysismemberlookup":
+                    (project / "scripts/AnalysisMembers.kt").write_text("""package sdk.editor.members
+
+class Outer {
+    class Palette {
+        fun format(value: Int): String = "number"
+        fun format(value: String): String = "text"
+        fun ambiguous(value: Int?): String = "number"
+        fun ambiguous(value: String?): String = "text"
+        private fun hidden(value: Int): String = "hidden"
+    }
+}
 """)
                 elif mode in ("kannotationnamelookup", "kannotationcompletion"):
                     (project / "scripts/EditorAnnotations.kt").write_text("""package audit.tags
@@ -1129,7 +1144,10 @@ val String.p5244ExternalLength get() = length
             if result.returncode != 0:
                 raise RuntimeError(f"{mode} ({terminal}) exit {result.returncode}; see {log}")
         result = outcomes[0][0]
-        if analysis:
+        if mode == "kanalysismemberlookup":
+            passed = (marker in result.stdout
+                      and output.splitlines().count(ANALYSIS_PROBES[mode][1]) == 3)
+        elif analysis:
             terminal = ("KOTLIN_ANALYSIS_CODEEDIT_RESULT local_jump=true nonlocal_jump=true "
                         "ambiguous_unchanged=true disk_unchanged=true" if mode == "kanalysislookup" else
                         "KOTLIN_ANALYSIS_CROSS_LOOKUP overlay=true revised_overlay=true indexed=true "

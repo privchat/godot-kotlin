@@ -9,6 +9,7 @@ import org.jetbrains.kotlin.analysis.api.KaSession;
 import org.jetbrains.kotlin.analysis.api.base.KaConstantValue;
 import org.jetbrains.kotlin.analysis.api.components.KaSubtypingErrorTypePolicy;
 import org.jetbrains.kotlin.analysis.api.components.KaDiagnosticCheckerFilter;
+import org.jetbrains.kotlin.analysis.api.resolution.KaExplicitReceiverValue;
 import org.jetbrains.kotlin.analysis.api.resolution.KaFunctionCall;
 import org.jetbrains.kotlin.analysis.api.signatures.KaVariableSignature;
 import org.jetbrains.kotlin.analysis.api.symbols.KaLocalVariableSymbol;
@@ -22,6 +23,7 @@ import org.jetbrains.kotlin.analysis.api.types.KaTypeArgumentWithVariance;
 import org.jetbrains.kotlin.com.intellij.psi.util.PsiTreeUtil;
 import org.jetbrains.kotlin.lexer.KtTokens;
 import org.jetbrains.kotlin.psi.KtCallExpression;
+import org.jetbrains.kotlin.psi.KtClassBody;
 import org.jetbrains.kotlin.psi.KtConstantExpression;
 import org.jetbrains.kotlin.psi.KtDotQualifiedExpression;
 import org.jetbrains.kotlin.psi.KtExpression;
@@ -33,6 +35,7 @@ import org.jetbrains.kotlin.psi.KtNamedFunction;
 import org.jetbrains.kotlin.psi.KtPrefixExpression;
 import org.jetbrains.kotlin.psi.KtProperty;
 import org.jetbrains.kotlin.psi.KtQualifiedExpression;
+import org.jetbrains.kotlin.psi.KtSafeQualifiedExpression;
 import org.jetbrains.kotlin.psi.KtStringTemplateExpression;
 import org.jetbrains.kotlin.psi.KtValueArgument;
 import org.jetbrains.kotlin.types.Variance;
@@ -73,7 +76,8 @@ public final class NativeSourceLookup {
                 || PsiTreeUtil.hasErrorElements(file)) return "";
         var qualified = call.getParent() instanceof KtQualifiedExpression parent && parent.getSelectorExpression() == call
                 ? parent : null;
-        if (qualified != null && !(qualified instanceof KtDotQualifiedExpression)) return "";
+        if (qualified != null && !(qualified instanceof KtDotQualifiedExpression)
+                && !(qualified instanceof KtSafeQualifiedExpression)) return "";
         var arguments = call.getValueArguments();
         if (arguments.stream().anyMatch(argument -> !isLiteral(argument.getArgumentExpression())
                 && !(argument.getArgumentExpression() instanceof KtNameReferenceExpression)
@@ -86,18 +90,35 @@ public final class NativeSourceLookup {
                     || symbol.isSuspend() || symbol.getReceiverParameter() != null
                     || !withinSignature(symbol) || !concreteTypeArguments(resolved, symbol)
                     || !matchesArguments(session, resolved, arguments)
-                    || ((hasLambda || !symbol.getTypeParameters().isEmpty())
-                            && session.collectDiagnostics(file, KaDiagnosticCheckerFilter.ONLY_COMMON_CHECKERS)
-                            .stream().anyMatch(diagnostic -> diagnostic.getSeverity() == KaSeverity.ERROR
-                                    && diagnostic.getTextRanges().stream().anyMatch(call.getTextRange()::intersects)))
                     || !symbol.getContextParameters().isEmpty()
                     || !(symbol.getPsi() instanceof KtNamedFunction declaration)
                     || !(declaration.getContainingFile() instanceof KtFile target)
                     || declaration.getNameIdentifier() == null) return "";
             var name = declaration.getNameIdentifier();
             var requestedName = leaf.getText();
+            var dispatch = resolved.getPartiallyAppliedSymbol().getDispatchReceiver();
+            boolean member = dispatch != null;
+            var inspected = member && qualified != null ? (KtExpression) qualified : call;
+            if ((member || hasLambda || !symbol.getTypeParameters().isEmpty())
+                    && session.collectDiagnostics(file, KaDiagnosticCheckerFilter.ONLY_COMMON_CHECKERS)
+                    .stream().anyMatch(diagnostic -> diagnostic.getSeverity() == KaSeverity.ERROR
+                            && diagnostic.getTextRanges().stream().anyMatch(inspected.getTextRange()::intersects))) return "";
             String fileName;
-            if (target == file) {
+            if (member) {
+                var callable = symbol.getCallableId();
+                if (qualified == null || !(qualified.getReceiverExpression() instanceof KtNameReferenceExpression)
+                        || !(dispatch instanceof KaExplicitReceiverValue explicit)
+                        || explicit.getExpression() != qualified.getReceiverExpression()
+                        || explicit.isSafeNavigation() != (qualified instanceof KtSafeQualifiedExpression)
+                        || !(explicit.getType() instanceof KaClassType) || callable == null || callable.getClassId() == null
+                        || !(declaration.getParent() instanceof KtClassBody)
+                        || !requestedName.equals(callable.getCallableName().asString()) || !requestedName.equals(name.getText())
+                        || !files.contains(target) || files.stream().anyMatch(PsiTreeUtil::hasErrorElements)
+                        || target.getVirtualFile() == null) return "";
+                fileName = target == file ? "buffer.kt" : Path.of(target.getVirtualFile().getPath()).getFileName().toString();
+            } else if (qualified instanceof KtSafeQualifiedExpression) {
+                return "";
+            } else if (target == file) {
                 if (qualified != null || !declaration.isLocal() || !name.getText().equals(requestedName)) return "";
                 fileName = "buffer.kt";
             } else {

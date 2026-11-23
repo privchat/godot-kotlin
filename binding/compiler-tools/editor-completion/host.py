@@ -45,6 +45,7 @@ CALLABLE_REFERENCE_NATIVE_OPT_INS = (
     "-opt-in=kotlin.experimental.ExperimentalNativeApi",
 )
 LOOKUP_PACKAGE = re.compile(r"(?<![\w.`])([^\W\d]\w*(?:\.[^\W\d]\w*)*)\.\s*\Z")
+LOOKUP_TYPED_RECEIVER = re.compile(r"(?<![\w.`@])([^\W\d]\w*)[ \t]*(?:\?\.|\.)[ \t]*\Z")
 PACKAGE = re.compile(r"(?m)^\s*package\s+([\w.]+)")
 IMPORT = re.compile(r"(?m)^\s*import\s+([\w.]+\*?)")
 HIDDEN_TEXT = re.compile(r"""(?s)/\*.*?(?:\*/|\Z)|//[^\r\n]*|"{3}.*?(?:"{3}|\Z)|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'""")
@@ -1193,12 +1194,15 @@ def analysis_lookup(sources, scratch, compiler, build, env, deadline, cross_file
     call = re.match(r'\s*\(\s*(?:\)|(?:[^\W\d]\w*\s*=\s*)?(?:["\'0-9]|[+-]\s*[0-9]|(?:\*\s*)?[^\W\d]\w*(?=\s*[,)]|\s*\(|\s*<\s*String\s*>\s*\()))', after)
     qualified = before.rstrip().endswith(".")
     package = LOOKUP_PACKAGE.search(before) if qualified else None
-    if not IDENTIFIER.fullmatch(symbol) or not (call or after.lstrip().startswith("{")) or qualified and not package:
+    receiver = LOOKUP_TYPED_RECEIVER.search(before) if qualified else None
+    possible_member = receiver is not None and re.search(
+        rf"(?<!\w){re.escape(receiver[1])}\s*:[ \t]*[^\W\d]\w*", anchor_source_text(before)) is not None
+    if (not IDENTIFIER.fullmatch(symbol) or not (call or after.lstrip().startswith("{"))
+            or qualified and not (package or possible_member)):
         return ""
-    # A local function and its overloads are entirely inside this buffer. Arguments do not require
-    # an indexed project snapshot. The worker still admits cross-file answers only from supplied candidates.
-    needs_cross_file = qualified
-    if needs_cross_file and (not cross_file_scope or len(sources) <= 1):
+    # A local function and its overloads are entirely within this buffer. A
+    # member may inherit overloads, even when its selected declaration is here.
+    if qualified and not cross_file_scope:
         return ""
     trace = env.get("GODOT_KOTLIN_COMPLETION_ANALYSIS_API_TRACE") == "1"
     result = ""
@@ -1211,14 +1215,16 @@ def analysis_lookup(sources, scratch, compiler, build, env, deadline, cross_file
         work.mkdir()
         runner = ROOT / "binding/compiler-tools/analysis-probe/lookup.py"
         candidates = {source.name: source}
-        if (cross_file_scope and len(sources) <= 64
-                and all(re.fullmatch(r"(?:overlay-[0-7]|indexed-[0-9]{1,3})\.kt", path.name) for path in sources[1:])
-                and sum(path.stat().st_size for path in sources) <= 384 * 1024):
+        complete_candidates = (cross_file_scope and len(sources) <= 64
+                               and all(re.fullmatch(r"(?:overlay-[0-7]|indexed-[0-9]{1,3})\.kt", path.name)
+                                       for path in sources[1:])
+                               and sum(path.stat().st_size for path in sources) <= 384 * 1024)
+        if complete_candidates:
             candidates.update({path.name: path for path in sources[1:]})
-        if needs_cross_file and len(candidates) <= 1:
+        if qualified and not complete_candidates:
             return ""
-        if package and not any(source_header(path.read_bytes()).package == package[1]
-                               for path in candidates.values() if path != source):
+        if package and not possible_member and not any(source_header(path.read_bytes()).package == package[1]
+                                                      for path in candidates.values() if path != source):
             return ""
         # Snapshot verification, javac and the lookup JVM all share this allowance.
         # Reserve time for Native FIR without extending the existing host deadline.
