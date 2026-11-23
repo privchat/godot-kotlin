@@ -12992,6 +12992,9 @@ def main():
                        "--case", "fold-accumulation-results", "--log", str(LOGS / "debugger-fold-accumulation-engine.log")],
                       "debugger-fold-accumulation", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
+                       "--case", "reduction-results", "--log", str(LOGS / "debugger-reduction-engine.log")],
+                      "debugger-reduction", timeout=150).strip())
+        print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "custom-infix", "--log", str(LOGS / "debugger-custom-infix-engine.log")],
                       "debugger-custom-infix", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),

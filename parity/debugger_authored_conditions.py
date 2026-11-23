@@ -915,6 +915,48 @@ def fold_accumulation_results(source):
     return fixture, expected
 
 
+def reduction_results(source):
+    function = "kotlin_reduction_results"
+    body = method_lines(source, function)
+    modes = (
+        ("F", False, False), ("I", True, False), ("R", False, True), ("Q", True, True),
+        ("N", False, False), ("O", True, False), ("P", False, True), ("Z", True, True),
+        ("A", False, False), ("B", True, False),
+    )
+    lines = {tag: next(i for i, line in body if f'continuationReduceElement("{tag}",' in line) for tag, *_ in modes}
+    step = next(i for i, line in method_lines(source, "continuationReduceElement") if 'continuationTrace += "$tag$item"' in line)
+    lazy = next(i for i, line in body if 'continuationReduceElement("L",' in line)
+    outer = next(i for i, line in body if "val result =" in line)
+    fixture = {
+        "anchors": [*lines.values(), lazy, outer],
+        "step_after": [lines["B"]],
+        "calls": [[function, 2], [function, 1], [function, 0]],
+        "results": [
+            "25:29:31:33:25:29:31:33:[3, 10, 25]:[3, 11, 29]:[3, 11]:F4F5I4I5R4R3Q4Q3N4N5O4O5P4P3Z4Z3A4A5B4B5L4",
+            "3:3:3:3:3:3:3:3:[3]:[3]:[3]:",
+            "empty:empty:empty:empty:null:null:null:null:[]:[]:[]:",
+        ],
+    }
+    trace = ""
+    snapshots = []
+    items = [3, 4, 5]
+    for tag, indexed, reverse in modes:
+        accumulator = items[-1] if reverse else items[0]
+        for i in (range(1, -1, -1) if reverse else range(1, len(items))):
+            item = items[i]
+            snapshots.append((lines[tag], trace, i if indexed else None, accumulator, item))
+            if tag == "B":
+                snapshots.append((step, trace, None, None, None))
+            trace += f"{tag}{item}"
+            accumulator = accumulator * 2 + item + (i if indexed else 0)
+    snapshots.extend(((outer, trace + "L4", None, None, None),
+                      (outer, "", None, None, None), (outer, "", None, None, None)))
+    expected = [([STORE, line, function], {
+        "continuationTrace": seen, "position": position, "accumulator": accumulator, "item": item,
+    }) for line, seen, position, accumulator, item in snapshots]
+    return fixture, expected
+
+
 def iterable_map_translation(source):
     function = "kotlin_map_translation"
     body = method_lines(source, function)
@@ -954,6 +996,7 @@ CASES = {
     "collection-nullable-transforms": collection_nullable_transforms,
     "collection-labeled-results": collection_labeled_results,
     "fold-accumulation-results": fold_accumulation_results,
+    "reduction-results": reduction_results,
     "iterable-map-translation": iterable_map_translation,
     "custom-infix": custom_infix,
     "assignment-setters": assignment_setters,

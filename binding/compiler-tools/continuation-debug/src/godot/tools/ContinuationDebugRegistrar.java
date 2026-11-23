@@ -599,7 +599,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 inlineFrameBody = inlineBody;
                 var callee = expression.getSymbol().getOwner();
                 if (callee instanceof IrSimpleFunction simple &&
-                    (knownEagerCollectionResult(simple) || knownCollectionFold(simple))) eagerCollectionBody = inlineBody;
+                    (knownEagerCollectionResult(simple) || knownCollectionAccumulation(simple))) eagerCollectionBody = inlineBody;
             }
             try {
                 expression.transformChildren(this, null);
@@ -799,10 +799,6 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     new FqName("kotlin.collections.Iterable").equals(
                         IrTypesKt.getClassFqName(parameters.get(0).getType())) &&
                     callee.getReturnType().equals(context.getIrBuiltIns().getUnitType());
-                case "kotlin.collections.fold", "kotlin.collections.foldIndexed",
-                     "kotlin.collections.foldRight", "kotlin.collections.foldRightIndexed",
-                     "kotlin.collections.runningFold", "kotlin.collections.runningFoldIndexed",
-                     "kotlin.collections.scan", "kotlin.collections.scanIndexed" -> knownCollectionFold(callee);
                 case "kotlin.collections.map", "kotlin.collections.mapIndexed",
                      "kotlin.collections.filter", "kotlin.collections.filterIndexed", "kotlin.collections.filterNot",
                      "kotlin.collections.takeWhile", "kotlin.collections.dropWhile",
@@ -817,7 +813,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 case "kotlin.repeat" -> pair && parameters.get(0).getKind() == IrParameterKind.Regular &&
                     parameters.get(0).getType().equals(context.getIrBuiltIns().getIntType()) &&
                     callee.getReturnType().equals(context.getIrBuiltIns().getUnitType());
-                default -> false;
+                default -> knownCollectionAccumulation(callee);
             };
         }
 
@@ -953,56 +949,64 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 IrTypesKt.makeNullable(type).equals(transformedType);
         }
 
-        private boolean knownCollectionFold(IrSimpleFunction callee) {
+        private boolean knownCollectionAccumulation(IrSimpleFunction callee) {
             var name = IrUtilsKt.getFqNameWhenAvailable(callee);
+            if (name == null || !name.parent().asString().equals("kotlin.collections") ||
+                IrUtilsKt.getFileOrNull(callee) != null) return false;
+            var operation = name.shortName().asString();
+            boolean seeded = switch (operation) {
+                case "fold", "foldIndexed", "foldRight", "foldRightIndexed",
+                     "runningFold", "runningFoldIndexed", "scan", "scanIndexed" -> true;
+                default -> false;
+            };
+            boolean reduced = switch (operation) {
+                case "reduce", "reduceIndexed", "reduceRight", "reduceRightIndexed", "reduceOrNull",
+                     "reduceIndexedOrNull", "reduceRightOrNull", "reduceRightIndexedOrNull",
+                     "runningReduce", "runningReduceIndexed" -> true;
+                default -> false;
+            };
+            if (!seeded && !reduced) return false;
+
             var parameters = callee.getParameters();
             var generics = callee.getTypeParameters();
-            if (name == null || parameters.size() != 3 || generics.size() != 2 ||
-                IrUtilsKt.getFileOrNull(callee) != null ||
+            int callbackIndex = seeded ? 2 : 1;
+            if (parameters.size() != callbackIndex + 1 || generics.size() != 2 ||
                 parameters.get(0).getKind() != IrParameterKind.ExtensionReceiver ||
-                parameters.get(1).getKind() != IrParameterKind.Regular ||
-                !eligibleInlineBlock(parameters.get(2))) return false;
-            var qualified = name.asString();
-            boolean reverse = switch (qualified) {
-                case "kotlin.collections.foldRight", "kotlin.collections.foldRightIndexed" -> true;
-                default -> false;
-            };
-            boolean running = switch (qualified) {
-                case "kotlin.collections.runningFold", "kotlin.collections.runningFoldIndexed",
-                     "kotlin.collections.scan", "kotlin.collections.scanIndexed" -> true;
-                default -> false;
-            };
-            if (!reverse && !running && !qualified.equals("kotlin.collections.fold") &&
-                !qualified.equals("kotlin.collections.foldIndexed")) return false;
+                !eligibleInlineBlock(parameters.get(callbackIndex))) return false;
 
-            // Every audited overload consumes its initial value once and invokes the
-            // operation synchronously. Right folds pass the item before the accumulator.
-            int indexed = qualified.endsWith("Indexed") ? 1 : 0;
+            // The pinned routines consume their seed or first element once, then
+            // call the operation synchronously with the documented argument order.
+            boolean reverse = operation.contains("Right");
+            boolean running = operation.startsWith("running") || operation.startsWith("scan");
+            int indexed = operation.contains("Indexed") ? 1 : 0;
             if (!(parameters.get(0).getType() instanceof IrSimpleType receiver) ||
-                !(parameters.get(1).getType() instanceof IrSimpleType accumulated) ||
-                !(parameters.get(2).getType() instanceof IrSimpleType callback) ||
+                !(parameters.get(callbackIndex).getType() instanceof IrSimpleType callback) ||
                 !(callee.getReturnType() instanceof IrSimpleType result) ||
-                accumulated.getClassifier() != generics.get(1).getSymbol() ||
                 !new FqName(reverse ? "kotlin.collections.List" : "kotlin.collections.Iterable").equals(
                     IrTypesKt.getClassFqName(receiver)) ||
                 !new FqName(indexed == 1 ? "kotlin.Function3" : "kotlin.Function2").equals(IrTypesKt.getClassFqName(callback)) ||
                 receiver.getArguments().size() != 1 || callback.getArguments().size() != 3 + indexed) return false;
             if (indexed == 1 && (!(callback.getArguments().get(0) instanceof IrTypeProjection position) ||
                 !position.getType().equals(context.getIrBuiltIns().getIntType()))) return false;
-
-            return receiver.getArguments().get(0) instanceof IrTypeProjection element &&
-                element.getType() instanceof IrSimpleType elementType && elementType.getClassifier() == generics.get(0).getSymbol() &&
-                callback.getArguments().get(indexed + (reverse ? 1 : 0)) instanceof IrTypeProjection input &&
-                callback.getArguments().get(indexed + (reverse ? 0 : 1)) instanceof IrTypeProjection item &&
-                callback.getArguments().get(indexed + 2) instanceof IrTypeProjection output &&
-                accumulated.equals(input.getType()) && accumulated.equals(output.getType()) &&
-                elementType.equals(item.getType()) &&
-                (running
-                    ? new FqName("kotlin.collections.List").equals(IrTypesKt.getClassFqName(result)) &&
-                        result.getArguments().size() == 1 &&
-                        result.getArguments().get(0) instanceof IrTypeProjection itemResult &&
-                        accumulated.equals(itemResult.getType())
-                    : accumulated.equals(result));
+            if (!(receiver.getArguments().get(0) instanceof IrTypeProjection element) ||
+                !(element.getType() instanceof IrSimpleType elementType) ||
+                elementType.getClassifier() != generics.get(seeded ? 0 : 1).getSymbol() ||
+                !(callback.getArguments().get(indexed + (reverse ? 1 : 0)) instanceof IrTypeProjection input) ||
+                !(input.getType() instanceof IrSimpleType accumulated) ||
+                accumulated.getClassifier() != generics.get(seeded ? 1 : 0).getSymbol() ||
+                !(callback.getArguments().get(indexed + (reverse ? 0 : 1)) instanceof IrTypeProjection item) ||
+                !(callback.getArguments().get(indexed + 2) instanceof IrTypeProjection output) ||
+                !accumulated.equals(output.getType()) || !elementType.equals(item.getType())) return false;
+            if (seeded
+                ? parameters.get(1).getKind() != IrParameterKind.Regular || !parameters.get(1).getType().equals(accumulated)
+                : !generics.get(1).getSuperTypes().contains(accumulated)) return false;
+            if (running) {
+                return new FqName("kotlin.collections.List").equals(IrTypesKt.getClassFqName(result)) &&
+                    result.getArguments().size() == 1 &&
+                    result.getArguments().get(0) instanceof IrTypeProjection itemResult &&
+                    accumulated.equals(itemResult.getType());
+            }
+            return result.equals(operation.endsWith("OrNull") ? IrTypesKt.makeNullable(accumulated) : accumulated);
         }
 
         // Each delegation step retains the call whose type arguments are in

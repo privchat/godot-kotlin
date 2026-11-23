@@ -4210,6 +4210,71 @@ class BreakStore : GodotScript() {
         return result
     }
 
+    private fun continuationReduceElement(tag: String, position: Int, accumulator: Long, item: Long): Long {
+        continuationTrace += "$tag$item"
+        return accumulator * 2L + item + position
+    }
+
+    fun kotlin_reduction_results(mode: Long): String {
+        continuationTrace = ""
+        val items: List<Long> = when (mode) {
+            2L -> listOf(3L, 4L, 5L)
+            1L -> listOf(3L)
+            else -> emptyList()
+        }
+        val forward = try {
+            items.reduce { accumulator, item ->
+                (continuationReduceElement("F", 0, accumulator, item))
+            }.toString()
+        } catch (_: UnsupportedOperationException) {
+            "empty"
+        }
+        val forwardIndexed = try {
+            items.reduceIndexed { position, accumulator, item ->
+                (continuationReduceElement("I", position, accumulator, item))
+            }.toString()
+        } catch (_: UnsupportedOperationException) {
+            "empty"
+        }
+        val reverse = try {
+            items.reduceRight { item, accumulator ->
+                (continuationReduceElement("R", 0, accumulator, item))
+            }.toString()
+        } catch (_: UnsupportedOperationException) {
+            "empty"
+        }
+        val reverseIndexed = try {
+            items.reduceRightIndexed { position, item, accumulator ->
+                (continuationReduceElement("Q", position, accumulator, item))
+            }.toString()
+        } catch (_: UnsupportedOperationException) {
+            "empty"
+        }
+        val forwardOrNull = items.reduceOrNull { accumulator, item ->
+            (continuationReduceElement("N", 0, accumulator, item))
+        }
+        val forwardIndexedOrNull = items.reduceIndexedOrNull { position, accumulator, item ->
+            (continuationReduceElement("O", position, accumulator, item))
+        }
+        val reverseOrNull = items.reduceRightOrNull { item, accumulator ->
+            (continuationReduceElement("P", 0, accumulator, item))
+        }
+        val reverseIndexedOrNull = items.reduceRightIndexedOrNull { position, item, accumulator ->
+            (continuationReduceElement("Z", position, accumulator, item))
+        }
+        val running = items.runningReduce { accumulator, item ->
+            (continuationReduceElement("A", 0, accumulator, item))
+        }
+        val runningIndexed = items.runningReduceIndexed { position, accumulator, item ->
+            (continuationReduceElement("B", position, accumulator, item))
+        }
+        val lazy = items.asSequence().runningReduceIndexed { position, accumulator, item ->
+            (continuationReduceElement("L", position, accumulator, item))
+        }.take(2).toList()
+        val result = "$forward:$forwardIndexed:$reverse:$reverseIndexed:$forwardOrNull:$forwardIndexedOrNull:$reverseOrNull:$reverseIndexedOrNull:$running:$runningIndexed:$lazy:$continuationTrace"
+        return result
+    }
+
     fun kotlin_map_translation(translationId: Long): String {
         val translation = godot.scripting.GodotObject.wrap(translationId).asTranslation()
         val rows = translation.messages.map { (key, value) ->
