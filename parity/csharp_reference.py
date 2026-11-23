@@ -1618,6 +1618,30 @@ def compare_editor_converter(binary, project, env, dev):
     return result
 
 
+def compare_editor_scene_subresources(binary, project, env, dev):
+    scripts = {"csharp": "SceneSubresourceOptionsReference.cs", "kotlin": "kotlin_scene_subresource_options.kt"}
+
+    def prepare(workspace):
+        source = ROOT / "parity/csharp-scene-subresources/scene.gltf"
+        shutil.copy2(source, workspace / "scene.gltf")
+
+    result = run_editor_asset_workflow(binary, project, env, dev, "scene-subresources", scripts, prepare)
+    if not all("exit" in result.get(lang, {}) for lang in scripts):
+        return result
+    record_editor_artifacts(result, "scene-subresources", ".godot/imported/scene.gltf-*.scn")
+    expected = [
+        f"CSHARP_SCENE_SUBRESOURCES_ROUND round={round_} defaults=true edited=true refused=true "
+        "reset=true disabled=true released=true"
+        for round_ in range(2)
+    ] + ["CSHARP_SCENE_SUBRESOURCES_RESULT failures=0"]
+    cleanup = dict(EXPECTED_KOTLIN_CLEANUP, instance_create="2", instance_free="2")
+    result["passed"] = result["kotlin"]["cleanup"] == cleanup and all(
+        result[lang]["exit"] == 0 and not result[lang]["diagnostics"] and result[lang]["trace"] == expected
+        and len(result[lang]["artifacts"]) == 1 and result[lang]["artifacts"][0]["size"] > 0
+        for lang in scripts)
+    return result
+
+
 def compare_editor_inspector_authoring(binary, project, env, dev):
     scripts = {"csharp": "AuthoredInspectorReference.cs", "kotlin": "kotlin_authored_inspector.kt"}
 
@@ -1948,6 +1972,9 @@ def main():
     converter_report = compare_editor_converter(binary, project, env, dev)
     report["editor_resource_converter"] = converter_report
     print(f"editor_resource_converter: {'passed' if converter_report['passed'] else 'FAILED'}")
+    scene_subresources_report = compare_editor_scene_subresources(binary, project, env, dev)
+    report["editor_scene_subresources"] = scene_subresources_report
+    print(f"editor_scene_subresources: {'passed' if scene_subresources_report['passed'] else 'FAILED'}")
     inspector_authoring_report = compare_editor_inspector_authoring(binary, project, env, dev)
     report["editor_inspector_authoring"] = inspector_authoring_report
     print(f"editor_inspector_authoring: {'passed' if inspector_authoring_report['passed'] else 'FAILED'}")
@@ -1963,7 +1990,7 @@ def main():
     preview_registration_report = compare_editor_preview_registration(binary, project, env, dev)
     report["preview_registration"] = preview_registration_report
     print(f"preview_registration: {'passed' if preview_registration_report['passed'] else 'FAILED'}")
-    report["passed"] = preview_registration_report["passed"] and outline_rows_report["passed"] and packed_byte_rows_report["passed"] and ulong_rows_report["passed"] and ulong_key_rows_report["passed"] and int32_rows_report["passed"] and float32_rows_report["passed"] and tile_runtime_report["passed"] and audio_playlist_metadata_report["passed"] and font_metrics_text_server_report["passed"] and locale_text_server_report["passed"] and camera_report["passed"] and admission_report["passed"] and graph_draw_report["passed"] and graph_ports_report["passed"] and astar3d_report["passed"] and astar2d_routes_report["passed"] and export_preset_options_report["passed"] and dependency_report["passed"] and picker_report["passed"] and gltf_report["passed"] and gltf_export_report["passed"] and gltf_animation_pointer_report["passed"] and gltf_image_report["passed"] and gltf_image_export_report["passed"] and game_control_tooltip_report["passed"] and gltf_scene_node_report["passed"] and gltf_node_injection_report["passed"] and stylebox_report["passed"] and export_customization_report["passed"] and nested_map_report["passed"] and material_report["passed"] and volume_report["passed"] and profile_report["passed"] and caption_report["passed"] and size_flags_report["passed"] and inspector_authoring_report["passed"] and converter_report["passed"] and translation_report["passed"] and postimport_report["passed"] and editor_report["passed"] and mixed_report["passed"] and importer_report["passed"] and all(p["csharp_passed"] and p["kotlin_passed"] and p["comparison_passed"] for p in probes) and \
+    report["passed"] = preview_registration_report["passed"] and outline_rows_report["passed"] and packed_byte_rows_report["passed"] and ulong_rows_report["passed"] and ulong_key_rows_report["passed"] and int32_rows_report["passed"] and float32_rows_report["passed"] and tile_runtime_report["passed"] and audio_playlist_metadata_report["passed"] and font_metrics_text_server_report["passed"] and locale_text_server_report["passed"] and camera_report["passed"] and admission_report["passed"] and graph_draw_report["passed"] and graph_ports_report["passed"] and astar3d_report["passed"] and astar2d_routes_report["passed"] and export_preset_options_report["passed"] and dependency_report["passed"] and picker_report["passed"] and gltf_report["passed"] and gltf_export_report["passed"] and gltf_animation_pointer_report["passed"] and gltf_image_report["passed"] and gltf_image_export_report["passed"] and game_control_tooltip_report["passed"] and gltf_scene_node_report["passed"] and gltf_node_injection_report["passed"] and stylebox_report["passed"] and export_customization_report["passed"] and nested_map_report["passed"] and material_report["passed"] and volume_report["passed"] and profile_report["passed"] and caption_report["passed"] and size_flags_report["passed"] and inspector_authoring_report["passed"] and scene_subresources_report["passed"] and converter_report["passed"] and translation_report["passed"] and postimport_report["passed"] and editor_report["passed"] and mixed_report["passed"] and importer_report["passed"] and all(p["csharp_passed"] and p["kotlin_passed"] and p["comparison_passed"] for p in probes) and \
         all(s["exit"] == 0 for s in steps)
     save_report(report)
     for p in probes:
