@@ -4100,6 +4100,51 @@ class BreakStore : GodotScript() {
         return result
     }
 
+    private fun continuationNullableTransform(key: String, value: Long, chosen: String): String? {
+        continuationTrace += key
+        return if (key == chosen) "$key=$value" else null
+    }
+
+    fun kotlin_collection_nullable_transforms(populate: Boolean): String {
+        continuationTrace = ""
+        val items: Iterable<Pair<String, Long>> = if (populate) listOf("a" to 3L, "b" to 4L, "c" to 5L) else emptyList()
+        val mapped = items.mapNotNull { (key, value) ->
+            (continuationNullableTransform(key, value, "b"))
+        }
+        val indexed = items.mapIndexedNotNull { index, (key, value) ->
+            (continuationNullableTransform(key, value + index, "c"))
+        }
+        val entries = items.toMap()
+        val mapMapped = entries.mapNotNull { (key, value) ->
+            (continuationNullableTransform(key, value, "a"))
+        }
+        val first = items.firstNotNullOfOrNull { (key, value) ->
+            (continuationNullableTransform(key, value, "b"))
+        }
+        val firstMap = entries.firstNotNullOfOrNull { (key, value) ->
+            (continuationNullableTransform(key, value, "c"))
+        }
+        val strict = try {
+            items.firstNotNullOf { (key, value) ->
+                (continuationNullableTransform(key, value, "none"))
+            }
+        } catch (_: NoSuchElementException) {
+            "missing"
+        }
+        val strictMap = try {
+            entries.firstNotNullOf { (key, value) ->
+                (continuationNullableTransform(key, value, "b"))
+            }
+        } catch (_: NoSuchElementException) {
+            "missing"
+        }
+        val lazy = items.asSequence().mapNotNull { (key, value) ->
+            (continuationNullableTransform(key, value, "a"))
+        }.firstOrNull()
+        val result = "$mapped:$indexed:$mapMapped:$first:$firstMap:$strict:$strictMap:$lazy:$continuationTrace"
+        return result
+    }
+
     fun kotlin_map_translation(translationId: Long): String {
         val translation = godot.scripting.GodotObject.wrap(translationId).asTranslation()
         val rows = translation.messages.map { (key, value) ->

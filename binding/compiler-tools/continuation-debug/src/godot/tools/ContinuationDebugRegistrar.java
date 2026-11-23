@@ -79,6 +79,7 @@ import org.jetbrains.kotlin.ir.types.IrStarProjection;
 import org.jetbrains.kotlin.ir.types.IrType;
 import org.jetbrains.kotlin.ir.types.IrTypeProjection;
 import org.jetbrains.kotlin.ir.types.IrTypesKt;
+import org.jetbrains.kotlin.ir.types.SimpleTypeNullability;
 import org.jetbrains.kotlin.ir.util.IrUtilsKt;
 import org.jetbrains.kotlin.ir.visitors.IrElementTransformerVoid;
 import org.jetbrains.kotlin.ir.visitors.IrVisitor;
@@ -770,7 +771,9 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                      "kotlin.collections.any", "kotlin.collections.all", "kotlin.collections.none",
                      "kotlin.collections.firstOrNull", "kotlin.collections.find",
                      "kotlin.collections.lastOrNull", "kotlin.collections.findLast",
-                     "kotlin.collections.singleOrNull" -> knownEagerCollectionResult(callee);
+                     "kotlin.collections.singleOrNull", "kotlin.collections.mapNotNull",
+                     "kotlin.collections.mapIndexedNotNull", "kotlin.collections.firstNotNullOf",
+                     "kotlin.collections.firstNotNullOfOrNull" -> knownEagerCollectionResult(callee);
                 // The pinned repeat loops over 0 until count and invokes action synchronously.
                 // A scope snapshot is entered per invocation and also restored on nonlocal exit.
                 case "kotlin.repeat" -> pair && parameters.get(0).getKind() == IrParameterKind.Regular &&
@@ -821,7 +824,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     break;
             }
             boolean indexed = switch (qualifiedName) {
-                case "kotlin.collections.mapIndexed", "kotlin.collections.filterIndexed" -> true;
+                case "kotlin.collections.mapIndexed", "kotlin.collections.filterIndexed",
+                     "kotlin.collections.mapIndexedNotNull" -> true;
                 default -> false;
             };
             boolean quantified = switch (qualifiedName) {
@@ -833,7 +837,12 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                      "kotlin.collections.takeWhile", "kotlin.collections.dropWhile" -> true;
                 default -> false;
             };
-            boolean mapping = qualifiedName.equals("kotlin.collections.map") || qualifiedName.equals("kotlin.collections.mapIndexed");
+            boolean firstNonNull = qualifiedName.equals("kotlin.collections.firstNotNullOf") ||
+                qualifiedName.equals("kotlin.collections.firstNotNullOfOrNull");
+            boolean nullableMapping = firstNonNull || qualifiedName.equals("kotlin.collections.mapNotNull") ||
+                qualifiedName.equals("kotlin.collections.mapIndexedNotNull");
+            boolean mapping = nullableMapping || qualifiedName.equals("kotlin.collections.map") ||
+                qualifiedName.equals("kotlin.collections.mapIndexed");
             if (!predicate && !mapping) return false;
             if (!(parameters.get(0).getType() instanceof IrSimpleType receiver) ||
                 !(parameters.get(1).getType() instanceof IrSimpleType block) ||
@@ -849,18 +858,30 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if ((predicate && !output.getType().equals(booleanType)) ||
                 (quantified && !result.equals(booleanType))) return false;
 
+            var generics = callee.getTypeParameters();
+            var transformedType = output.getType();
+            if (nullableMapping && (!(transformedType instanceof IrSimpleType transformed) ||
+                generics.isEmpty() || transformed.getClassifier() != generics.get(generics.size() - 1).getSymbol() ||
+                transformed.getNullability() != SimpleTypeNullability.MARKED_NULLABLE)) return false;
             var receiverClass = IrTypesKt.getClassFqName(receiver);
             var resultClass = IrTypesKt.getClassFqName(result);
-            // These Iterable operations invoke the predicate in caller scope and never retain it.
-            // Prefix and quantified operations may stop before calling it for all entries.
+            boolean matchesMappedResult = firstNonNull
+                ? (qualifiedName.endsWith("OrNull") ? result.equals(transformedType) : nonNullResult(result, transformedType))
+                : new FqName("kotlin.collections.List").equals(resultClass) &&
+                    result.getArguments().size() == 1 &&
+                    result.getArguments().get(0) instanceof IrTypeProjection resultElement &&
+                    (nullableMapping ? nonNullResult(resultElement.getType(), transformedType) :
+                        resultElement.getType().equals(predicate ? input.getType() : transformedType));
+            // These Iterable operations invoke the callback in caller scope and never retain it.
+            // Prefix, quantified and first-non-null operations may terminate early.
             if (new FqName("kotlin.collections.Iterable").equals(receiverClass)) {
                 return receiver.getArguments().size() == 1 &&
                     receiver.getArguments().get(0) instanceof IrTypeProjection element &&
                     element.getType().equals(input.getType()) &&
-                    (quantified || (new FqName("kotlin.collections.List").equals(resultClass) &&
-                        result.getArguments().size() == 1 &&
-                        result.getArguments().get(0) instanceof IrTypeProjection resultElement &&
-                        (predicate ? input : output).getType().equals(resultElement.getType())));
+                    (!nullableMapping || (generics.size() == 2 &&
+                        element.getType() instanceof IrSimpleType elementType &&
+                        elementType.getClassifier() == generics.get(0).getSymbol())) &&
+                    (quantified || matchesMappedResult);
             }
 
             // Only the audited Map overloads synchronously pass each original entry.
@@ -870,14 +891,11 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 receiver.getArguments().size() != 2 || !(input.getType() instanceof IrSimpleType entryType) ||
                 entryType.getArguments().size() != 2 ||
                 !new FqName("kotlin.collections.Map.Entry").equals(IrTypesKt.getClassFqName(entryType))) return false;
-            var generics = callee.getTypeParameters();
             if (mapPredicate) {
                 if (generics.size() != 2 || (!quantified &&
                     (!new FqName("kotlin.collections.Map").equals(resultClass) || result.getArguments().size() != 2))) return false;
-            } else if (generics.size() != 3 || !new FqName("kotlin.collections.List").equals(resultClass) ||
-                result.getArguments().size() != 1 || !(result.getArguments().get(0) instanceof IrTypeProjection resultElement) ||
-                !output.getType().equals(resultElement.getType()) ||
-                !(resultElement.getType() instanceof IrSimpleType mappedType) ||
+            } else if (generics.size() != 3 || !matchesMappedResult ||
+                !(transformedType instanceof IrSimpleType mappedType) ||
                 mappedType.getClassifier() != generics.get(2).getSymbol()) return false;
             for (int index = 0; index < 2; index++) {
                 if (!(receiver.getArguments().get(index) instanceof IrTypeProjection argument) ||
@@ -889,6 +907,12 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     !argument.getType().equals(resultArgument.getType()))) return false;
             }
             return true;
+        }
+
+        private static boolean nonNullResult(IrType type, IrType transformedType) {
+            return type instanceof IrSimpleType simple &&
+                simple.getNullability() != SimpleTypeNullability.MARKED_NULLABLE &&
+                IrTypesKt.makeNullable(type).equals(transformedType);
         }
 
         private boolean knownIterableFold(IrSimpleFunction callee, List<IrValueParameter> parameters) {

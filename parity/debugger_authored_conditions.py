@@ -810,6 +810,38 @@ def collection_selection_predicates(source):
     return fixture, expected
 
 
+def collection_nullable_transforms(source):
+    function = "kotlin_collection_nullable_transforms"
+    body = method_lines(source, function)
+    scans = (
+        ("val mapped =", "abc"), ("val indexed =", "abc"), ("val mapMapped =", "abc"),
+        ("val first =", "ab"), ("val firstMap =", "abc"),
+        ("items.firstNotNullOf {", "abc"), ("entries.firstNotNullOf {", "ab"),
+    )
+    predicates = [(next(i for i, line in body if marker in line) + 1, keys) for marker, keys in scans]
+    lazy = next(i for i, line in body if "asSequence().mapNotNull" in line) + 1
+    outer = next(i for i, line in body if 'val result =' in line)
+    trace = ""
+    snapshots = []
+    for lane, (line, keys) in enumerate(predicates):
+        for index, key in enumerate(keys):
+            snapshots.append((line, trace, index if lane == 1 else None, key, {"a": 3, "b": 4, "c": 5}[key]))
+            trace += key
+    snapshots.extend(((outer, trace + "a", None, None, None), (outer, "", None, None, None)))
+    fixture = {
+        "anchors": [*(line for line, _ in predicates), lazy, outer],
+        "calls": [[function, True], [function, False]],
+        "results": [
+            "[b=4]:[c=7]:[a=3]:b=4:c=5:missing:b=4:a=3:abcabcabcababcabcaba",
+            "[]:[]:[]:null:null:missing:missing:null:",
+        ],
+    }
+    expected = [([STORE, line, function], {
+        "continuationTrace": seen, "index": index, "key": key, "value": value,
+    }) for line, seen, index, key, value in snapshots]
+    return fixture, expected
+
+
 def iterable_map_translation(source):
     function = "kotlin_map_translation"
     body = method_lines(source, function)
@@ -846,6 +878,7 @@ CASES = {
     "collection-prefix-predicates": collection_prefix_predicates,
     "collection-quantified-predicates": collection_quantified_predicates,
     "collection-selection-predicates": collection_selection_predicates,
+    "collection-nullable-transforms": collection_nullable_transforms,
     "iterable-map-translation": iterable_map_translation,
     "custom-infix": custom_infix,
     "assignment-setters": assignment_setters,
