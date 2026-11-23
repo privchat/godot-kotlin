@@ -142,6 +142,11 @@
 - [x] **P0-04／05／07 场景内部导入选项**。官方 Kotlin 与 C# 同输入重导入真实 glTF，验证普通节点的精确 Int64、网格节点显隐及材质粗糙度的默认值、局部覆盖、错误值拒绝、重置与注销清理。两端分别记录实际 PackedScene 产物。 [验收](logs/development/beta3-p0-member-import-nullable-scene-recovery/README.md)
 - [x] **P0-06 关联工作树 Pull 归档恢复工具**。真实 Git/APFS 通过 22 项验证。检查单个已跟踪普通文件的中断日志、分支及 inode，允许从保留的原文件导出副本，保住通过旧描述符写入的内容。 [验收](logs/development/beta3-p0-member-import-nullable-scene-recovery/README.md)
 
+- [x] **P0-01／02 附件源码校验后的 Kotlin 补全**。真实 CodeEdit 补全显式导入的 Native 依赖属性和已有实参的调用。K2 验证候选与附件坐标，未保存类型修改可刷新，超候选预算和源码内容错配拒绝。 [验收](logs/development/beta3-p0-attachment-return-ulong-pull/README.md)
+- [x] **P0-03 集合回调的标号 return 调试**。真实远程调试验显式返回操作数、落入隐式结果、进入下一行的单步和局部作用域清理。两处旧版缺失的下标、解构值及遮蔽值现可读取。 [验收](logs/development/beta3-p0-attachment-return-ulong-pull/README.md)
+- [x] **P0-04／07 全宽可空 ULong 行**。列表行、String 键和 ULong 键字典保留完整无符号位和值中的 NIL。原生调用、九项错形拒绝、Inspector 编辑与撤销、文本及二进制重载通过，官方 C# 使用显式 Variant 单元同输入对照。 [验收](logs/development/beta3-p0-attachment-return-ulong-pull/README.md)
+- [x] **P0-06 关联工作树单文件异树 Pull 命令**。已导入本地跟踪引用可在明确授权下快进一份已跟踪普通根文件。保留原文件和索引 inode，37 项真实 Git/APFS 验证覆盖强制中断、并发替换、引用争用和归档容量。 [验收](logs/development/beta3-p0-attachment-return-ulong-pull/README.md)
+
 以下各节保留未完成或待复验的范围，能力总表见 [已具备能力](docs/COMPLETED_CAPABILITIES.md)。
 
 ## P0 执行队列
@@ -155,9 +160,9 @@ P0-01／02、P0-03、P0-04／05、P0-06 四条线可并行准备，分别负责�
 - [ ] **P0-01 · 源码索引与编辑缓冲区（原 P2）**。完整授权源码根的精确补全、过期和索引超限拒绝已通过真实 CodeEdit。真实窗口的指针悬停和隐藏归 P0-09，其他符号形态按可复现反例处理。未知 `ScriptEditorBase` 子类的拒绝用例等待可注册类并创建标签页的测试入口，官方 beta3 基类不可实例化。
 - [ ] **P0-02 · 调用语义与源码坐标（原 P3）**。复用 P0-01 的快照及过期判据。有界之外与不可唯一验证的目标继续拒绝，新的调用形态须能证明候选闭包。仅在候选闭包、附件和源码坐标均可证明时扩展跳转。已覆盖首个附件回执后的复查，以及项目和授权工作区的第二次源码校验。同文件和跨文件的编译坐标已验源码摘要复查。最终源码采样之后的外部写入竞态已在项目和授权工作区复现。当前结果对应最后一次采样的快照，交付时的同步方案与其他平台的附件复查仍待处理。 [两种外部写入复现](logs/development/beta3-p0-collection-prefix-workflows/README.md)用真实 CodeEdit 核对正确位置、错配拒绝及缓冲区保护。
 - [ ] **P0-03 · 调试器与性能分析（5.1、5.2、5.4、5.7）**。优先处理会命中错误源码行、跳错单步或报告错误局部值的可复现用例。补自定义运算及区间、复合表达式和自定义或库内联的源码锚点。动态除数须先证明可安全求值，再提供局部值。通过真实远程断点、单步和副作用顺序验收。跨语言全局排序等待 Godot 提供共同栈或排序标记。
-- [ ] **P0-04 · 容器、Inspector 与方法边界（1.2、1.3、1.15）**。为尚未验收的整数键、嵌套字典、行容器导出和方法形状指定真实调用入口及所需的值域，再验收错型整次拒绝、替换及置空、保存重载、宿主销毁和所有权回收。完整 ULong 非空行单元及 ULong 键的已验形状见上。锁定官方 SDK 拒绝直接声明可空 ULong 数组，显式 Variant 形状和其他容器按实际合同与工作流验收。
+- [ ] **P0-04 · 容器、Inspector 与方法边界（1.2、1.3、1.15）**。为尚未验收的整数键、嵌套字典、行容器导出和方法形状指定真实调用入口及所需的值域，再验收错型整次拒绝、替换及置空、保存重载、宿主销毁和所有权回收。完整 ULong 非空行、全宽可空行和 ULong 键的已验形状见上。锁定官方 SDK 拒绝直接声明可空 ULong 数组，显式 Variant 形状和其他容器按实际合同与工作流验收。
 - [ ] **P0-05 · 玩法 API 与编辑器虚方法（1.2、1.3、1.15）**。按普查先补有明确引擎调用方、可无头验证的工作流，记录调用、拒绝和清理。重点核对官方 .NET 已公开的资源预览生成器注册、注销与渲染等待。可选主线程代理已在 beta3 无头验证 CPU 缩略图及完整生命周期。官方原版 C# 和 GDScript 注册及释放已经无头对照。官方原版的实际图像交付和 GPU 工作流仍待验。官方 .NET 未公开三个 AudioFrame 指针虚方法。Logger 注册变更与派发并发等待引擎同步保证。GPU 验收归 P0-12。
-- [ ] **P0-06 · Git 工作树、冲突和远端**。先验收授权本地裸仓及已核验分级管理目录之外的子模块更新、尚未覆盖的工作树操作和结构冲突，证明保留用户文件、子仓、引用和索引后才扩大写入范围。关联工作树的异树 Pull 需要先证明引用发布失败可恢复以及受影响路径的仓库所有权。隔离实跑已复现分支锁留下改写后的文件和索引，以及新增进入嵌套仓。隔离中断实跑也证实先锁引用仍会留下旧分支和新索引、文件。后续恢复须核对文件所有权及新旧指纹并保全用户的新改动。[中断证据](logs/development/beta3-p0-unsigned-key-rows/README.md) 关联工作树异树 Pull 仍待完成。真实 Git/APFS 隔离实跑覆盖强制中断和身份复核，并复现外部编辑器通过旧文件描述符写入后，自动清理使新内容失去文件路径。保留原 inode 的持久归档通过对照，已提供单文件持久日志的只读检查和原 inode 副本导出，实际事务协调、自动回滚及归档清理仍待接入。 [恢复工具](docs/LINKED_PULL_RECOVERY.md) [恢复证据](logs/development/beta3-p0-annotation-filters-workflows/README.md) 再补非回环 TCP／SOCKS 的未验协议形态、其余 TLS 代理认证及超出规范 URI 和精确授权的规范绝对、相对路径的远端边界，先确认受控对端和协议条件。[已核对的 Git 边界](logs/development/beta3-qualified-navigation/vcs-refusal.json)
+- [ ] **P0-06 · Git 工作树、冲突和远端**。先验收授权本地裸仓及已核验分级管理目录之外的子模块更新、尚未覆盖的工作树操作和结构冲突，证明保留用户文件、子仓、引用和索引后才扩大写入范围。关联工作树的异树 Pull 需要先证明引用发布失败可恢复以及受影响路径的仓库所有权。隔离实跑已复现分支锁留下改写后的文件和索引，以及新增进入嵌套仓。隔离中断实跑也证实先锁引用仍会留下旧分支和新索引、文件。后续恢复须核对文件所有权及新旧指纹并保全用户的新改动。[中断证据](logs/development/beta3-p0-unsigned-key-rows/README.md) 已通过显式命令验证关联工作树单文件异树快进。编辑器接入及更宽文件形状仍待完成。真实 Git/APFS 隔离实跑覆盖强制中断和身份复核，并复现外部编辑器通过旧文件描述符写入后，自动清理使新内容失去文件路径。保留原 inode 的持久归档通过对照，已提供单文件持久日志的只读检查和原 inode 副本导出，已有单文件事务写入，自动回滚及归档清理仍待接入。 [恢复工具](docs/LINKED_PULL_RECOVERY.md) [恢复证据](logs/development/beta3-p0-annotation-filters-workflows/README.md) 再补非回环 TCP／SOCKS 的未验协议形态、其余 TLS 代理认证及超出规范 URI 和精确授权的规范绝对、相对路径的远端边界，先确认受控对端和协议条件。[已核对的 Git 边界](logs/development/beta3-qualified-navigation/vcs-refusal.json)
 - [ ] **P0-07 · 官方 C# 行为对照（8.1）**。为尚未覆盖的编辑器回调及本批相关改动补同输入、同引擎入口的官方 C# 对照。复用 P0-04／05 的工作流夹具，分别记录行为、拒绝和生命周期。真实 IDE 附着和恢复归 P0-10。[C# 基线](logs/development/csharp-reference-p5336.log)
 
 [编辑器架构](docs/SPEC.md#godot-内置-kotlin-编辑器) · [独立分析器用例](binding/compiler-tools/analysis-probe/README.md) · [调试核销](docs/MACOS_SIGNOFF.md) · [API 清单](docs/API_SURFACE.md) · [Inspector 精度证据](logs/development/p5-260-inspector-precision.log)
