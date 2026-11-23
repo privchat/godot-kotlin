@@ -797,6 +797,25 @@ val String.answerSize: Int get() = length
 fun uniqueSetting() = 17
 fun overloadSetting(value: Int) = value
 fun overloadSetting(value: String) = value.length
+
+class Profile
+typealias ActiveProfile = Profile
+
+class Outer {
+    class Middle {
+        annotation class Mark
+    }
+    private class HiddenProfile
+}
+""")
+                    (project / "scripts/ImportDecoys.kt").write_text("""package sdk.editor.unrelated
+
+class Profile
+class Outer {
+    class Middle {
+        annotation class Mark
+    }
+}
 """)
                 elif mode == "kparameterlookup":
                     (project / "scripts/NamedCallModel.kt").write_text("""package audit.named

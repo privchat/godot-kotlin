@@ -95,6 +95,7 @@ import org.jetbrains.kotlin.fir.references.FirResolvedNamedReference;
 import org.jetbrains.kotlin.fir.resolve.ScopeUtilsKt;
 import org.jetbrains.kotlin.fir.resolve.providers.FirProviderKt;
 import org.jetbrains.kotlin.fir.resolve.providers.FirSymbolProviderKt;
+import org.jetbrains.kotlin.fir.scopes.impl.FirExplicitSimpleImportingScope;
 import org.jetbrains.kotlin.fir.scopes.FirDefaultImportsProviderHolderKt;
 import org.jetbrains.kotlin.fir.resolve.substitution.ConeSubstitutor;
 import org.jetbrains.kotlin.fir.resolve.substitution.ConeSubstitutorByMap;
@@ -369,18 +370,17 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
         }
     }
 
+    private record ImportToken(boolean alias, int owners) {}
+
     private static void reportImportLookup(CheckerContext context, FirFile file) {
         if (!isLookupBuffer(context)) return;
         var session = context.getSession();
-        var symbols = FirSymbolProviderKt.getSymbolProvider(session);
         for (var item : file.getImports()) {
-            if (!(item instanceof FirResolvedImport resolved) || resolved.isAllUnder()
-                    || resolved.getResolvedParentClassId() != null || resolved.getRelativeParentClassName() != null) continue;
-            var visibleName = importLookupToken(context, resolved);
-            if (visibleName == null) continue;
-            var pkg = resolved.getPackageFqName();
+            if (!(item instanceof FirResolvedImport resolved) || resolved.isAllUnder()) continue;
+            var selected = importLookupToken(context, resolved);
+            if (selected == null) continue;
             var name = resolved.getImportedName();
-            if (name == null || !pkg.child(name).equals(resolved.getImportedFqName())) return;
+            if (name == null) return;
             var importedName = resolved.getAliasName() == null ? name : resolved.getAliasName();
             for (var other : file.getImports()) {
                 if (other == resolved || other.isAllUnder()) continue;
@@ -390,23 +390,77 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                 }
                 if (importedName.equals(otherName)) return;
             }
-            var callable = symbols.getTopLevelCallableSymbols(pkg, name);
-            // A directive names a declaration group. There is no call here to
-            // choose an overload, including a same-named constructor.
-            if (callable.size() != 1 || symbols.getClassLikeSymbolByClassId(new ClassId(pkg, name)) != null) return;
-            var symbol = callable.get(0);
-            if (!symbol.getOrigin().getFromSource() || symbol.getSource() == null ||
-                    !FirVisibilityCheckerKt.isVisible(FirVisibilityCheckerKt.getVisibilityChecker(session),
-                            symbol, session, file.getSymbol(), List.of(), null, true)) return;
-            if (symbol instanceof FirPropertySymbol || symbol instanceof FirNamedFunctionSymbol) {
+            // Ask the same explicit importing scope as the compiler. It can
+            // see nested classifiers and distinguishes them from named callables.
+            var scope = new FirExplicitSimpleImportingScope(List.of(resolved), session, context.getScopeSession());
+            Set<FirBasedSymbol<?>> candidates = new HashSet<>();
+            scope.processClassifiersByNameWithSubstitution(importedName, (symbol, substitution) -> {
+                candidates.add(symbol);
+                return Unit.INSTANCE;
+            });
+            scope.processFunctionsByName(importedName, symbol -> {
+                candidates.add(symbol);
+                return Unit.INSTANCE;
+            });
+            scope.processPropertiesByName(importedName, symbol -> {
+                candidates.add(symbol);
+                return Unit.INSTANCE;
+            });
+            var enumEntry = scope.findEnumEntryWithoutResolution(importedName);
+            if (enumEntry != null) candidates.add(enumEntry);
+            // Imports have no call arguments to choose an overload.
+            if (candidates.size() != 1) return;
+            var symbol = candidates.iterator().next();
+            var visibleName = selected.alias() ? importedName : name;
+            if (symbol instanceof FirClassLikeSymbol<?> classifier) {
+                reportImportedClassifier(context, file, resolved, classifier, visibleName, selected.owners());
+                return;
+            }
+            var pkg = resolved.getPackageFqName();
+            if (selected.owners() != 0 || resolved.getResolvedParentClassId() != null ||
+                    resolved.getRelativeParentClassName() != null || !pkg.child(name).equals(resolved.getImportedFqName())
+                    || !visibleSourceImport(context, file, symbol)) return;
+            if (symbol instanceof FirPropertySymbol property) {
                 System.out.println("GODOT_K2_IMPORT_CANDIDATE");
-                reportMember(context, symbol, visibleName, symbol instanceof FirPropertySymbol ? 4 : 1);
+                reportMember(context, property, visibleName, 4);
+            } else if (symbol instanceof FirNamedFunctionSymbol function) {
+                System.out.println("GODOT_K2_IMPORT_CANDIDATE");
+                reportMember(context, function, visibleName, 1);
             }
             return;
         }
     }
 
-    private static Name importLookupToken(CheckerContext context, FirResolvedImport resolved) {
+    private static void reportImportedClassifier(CheckerContext context, FirFile file, FirResolvedImport resolved,
+                                                   FirClassLikeSymbol<?> classifier, Name visibleName, int owners) {
+        var id = classifier.getClassId();
+        if (id.isLocal() || !id.asSingleFqName().equals(resolved.getImportedFqName())
+                || !Objects.equals(id.getOuterClassId(), resolved.getResolvedParentClassId())
+                || !visibleSourceImport(context, file, classifier)) return;
+        // Only a literal resolved class owner has a source declaration here.
+        // Package tokens have no enclosing ClassId, and a typealias is its own
+        // declaration rather than a reason to navigate to the expanded type.
+        for (int i = 0; i < owners; i++) {
+            id = id.getOuterClassId();
+            if (id == null) return;
+        }
+        if (owners > 0) {
+            classifier = FirSymbolProviderKt.getSymbolProvider(context.getSession()).getClassLikeSymbolByClassId(id);
+            if (classifier == null || !visibleSourceImport(context, file, classifier)) return;
+            visibleName = id.getShortClassName();
+        }
+        System.out.println("GODOT_K2_IMPORT_CANDIDATE");
+        reportSourceClassifier(context, classifier, visibleName);
+    }
+
+    private static boolean visibleSourceImport(CheckerContext context, FirFile file, FirBasedSymbol<?> symbol) {
+        var session = context.getSession();
+        return symbol.getOrigin().getFromSource() && symbol.getSource() != null
+                && FirVisibilityCheckerKt.isVisible(FirVisibilityCheckerKt.getVisibilityChecker(session),
+                        symbol, session, file.getSymbol(), List.of(), null, true);
+    }
+
+    private static ImportToken importLookupToken(CheckerContext context, FirResolvedImport resolved) {
         var source = resolved.getSource();
         if (source == null || source.getKind() != KtRealSourceElementKind.INSTANCE
                 || source.getElementType() != KtNodeTypes.IMPORT_DIRECTIVE) return null;
@@ -415,21 +469,29 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
         int offset = source.getStartOffset() - tree.getStartOffset(node);
         return withSyntaxChildren(tree, node, children -> {
             for (var child : children) {
-                var type = child.getTokenType();
-                if (type == KtNodeTypes.REFERENCE_EXPRESSION && matchesImportLeaf(context, tree, child, offset)) {
-                    return resolved.getImportedName();
-                }
-                if (type == KtNodeTypes.DOT_QUALIFIED_EXPRESSION && withSyntaxChildren(tree, child, parts ->
-                        !parts.isEmpty() && parts.get(parts.size() - 1).getTokenType() == KtNodeTypes.REFERENCE_EXPRESSION
-                                && matchesImportLeaf(context, tree, parts.get(parts.size() - 1), offset))) {
-                    return resolved.getImportedName();
-                }
-                if (type == KtNodeTypes.IMPORT_ALIAS && withSyntaxChildren(tree, child, parts -> parts.stream().anyMatch(
+                if (child.getTokenType() == KtNodeTypes.IMPORT_ALIAS && withSyntaxChildren(tree, child, parts -> parts.stream().anyMatch(
                         part -> part.getTokenType() == KtTokens.IDENTIFIER && matchesImportLeaf(context, tree, part, offset)))) {
-                    return resolved.getAliasName();
+                    return new ImportToken(true, 0);
                 }
+                var owners = importOwnerDistance(context, tree, child, offset, 0);
+                if (owners >= 0) return new ImportToken(false, owners);
             }
             return null;
+        });
+    }
+
+    private static int importOwnerDistance(CheckerContext context, FlyweightCapableTreeStructure<LighterASTNode> tree,
+                                            LighterASTNode node, int offset, int owners) {
+        if (node.getTokenType() == KtNodeTypes.REFERENCE_EXPRESSION) {
+            return matchesImportLeaf(context, tree, node, offset) ? owners : -1;
+        }
+        if (owners >= 32 || node.getTokenType() != KtNodeTypes.DOT_QUALIFIED_EXPRESSION) return -1;
+        return withSyntaxChildren(tree, node, parts -> {
+            if (parts.size() < 3) return -1;
+            var selector = parts.get(parts.size() - 1);
+            if (selector.getTokenType() != KtNodeTypes.REFERENCE_EXPRESSION) return -1;
+            if (matchesImportLeaf(context, tree, selector, offset)) return owners;
+            return importOwnerDistance(context, tree, parts.get(0), offset, owners + 1);
         });
     }
 

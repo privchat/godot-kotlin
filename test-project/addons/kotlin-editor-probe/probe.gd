@@ -9240,8 +9240,23 @@ func _kotlin_import_lookup() -> void:
 			["inaccessible", "import sdk.editor.config.hiddenSetting", 1, "hiddenSetting", -1, ""],
 			["overload_group", "import sdk.editor.config.overloadSetting as Choose", 1, "Choose", -1, ""],
 			["conflicting_alias", "import sdk.editor.config.answerSize as Selected\nimport sdk.editor.config.uniqueSetting as Selected", 1, "Selected", -1, ""],
-			["package_segment", "import sdk.editor.config.answerSize", 1, "config", -1, ""],
+			["package_segment", "import sdk.editor.config.Outer.Middle.Mark", 1, "config", -1, ""],
 		]
+		var annotated_body := "import sdk.editor.config.Outer.Middle.Mark as Review\n@Review fun inspect() = 0"
+		var classifiers := [
+			["classifier_directive", "import sdk.editor.config.Profile as Pick", 1, "Profile", 8, "class Profile"],
+			["typealias_declaration", "import sdk.editor.config.ActiveProfile as Current", 1, "Current", 9, "typealias ActiveProfile = Profile"],
+			["nested_owner", annotated_body, 1, "Outer", 11, "class Outer {"],
+			["nested_middle", annotated_body, 1, "Middle", 12, "    class Middle {"],
+			["nested_annotation", annotated_body, 1, "Mark", 13, "        annotation class Mark"],
+			["nested_annotation_alias", annotated_body, 1, "Review", 13, "        annotation class Mark"],
+			["annotation_usage", annotated_body, 2, "Review", 13, "        annotation class Mark"],
+			["private_nested", "import sdk.editor.config.Outer.HiddenProfile as Missing", 1, "Missing", -1, ""],
+		]
+		if OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE_FOCUS") == "import_classifiers":
+			cases = classifiers
+		else:
+			cases.append_array(classifiers)
 		for fixture in cases:
 			var row: int = fixture[2]
 			var name: String = fixture[3]
