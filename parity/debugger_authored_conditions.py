@@ -903,7 +903,8 @@ def fold_accumulation_results(source):
             state = (trace, position, accumulator, key, value)
             snapshots.append((lines[name], *state))
             if name == "reverseIndexed":
-                snapshots.append((callback_step, *state))
+                # The ordinary helper's source stop is outside the inline callback's locals.
+                snapshots.append((callback_step, trace, None, None, None, None))
             trace += key
             accumulator = accumulator * 2 + value + (position or 0)
     snapshots.extend(((outer, trace + "La", None, None, None, None),
