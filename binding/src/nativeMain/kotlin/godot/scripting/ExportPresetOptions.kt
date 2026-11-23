@@ -1,9 +1,10 @@
 package godot.scripting
 
 /**
- * Scalar defaults declared by a tool script in EditorExportPlatformExtension._get_export_options.
- * Godot stores the options on each EditorExportPreset and asks the platform for visibility and warnings.
+ * Scalar defaults for a tool script's EditorExportPlatformExtension or EditorExportPlugin _get_export_options.
+ * Godot stores the options on each EditorExportPreset and asks the declaring extension for visibility and warnings.
  * The entire answer is refused for duplicate or invalid names, or when a preset's option budget is exceeded.
+ * A required option is a platform-extension feature. Plugin replies that declare one are refused.
  */
 class ExportPresetOptions(val options: List<Option>) {
     sealed class Option {

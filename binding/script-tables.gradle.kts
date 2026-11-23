@@ -7335,14 +7335,20 @@ fun buildScript(file: FileShape, chain: Chain, report: GeneratorReport): ParsedS
                         "GLTFDocumentExtension._import_object_model_property() only")
                     return null
                 }
+                val exportOptionsArguments = when (chain.baseType) {
+                    "EditorExportPlatformExtension" -> emptyList()
+                    "EditorExportPlugin" -> listOf("EditorExportPlatform")
+                    else -> null
+                }
                 if (method.arguments.any { it.type == "ExportPresetOptions" } ||
                     (method.returnType == "ExportPresetOptions" &&
-                        (chain.baseType != "EditorExportPlatformExtension" || !shape.tool ||
-                            method.name != "_get_export_options" || method.arguments.isNotEmpty() ||
-                            signaled || rpcAnnotation != null))
+                        (!shape.tool || method.name != "_get_export_options" ||
+                            method.arguments.map { it.type } != exportOptionsArguments ||
+                            method.arguments.any { it.vararg || it.default != null } || signaled || rpcAnnotation != null))
                 ) {
-                    body.failAt(parsed.nameToken, "ExportPresetOptions is the return type of " +
-                        "@Tool EditorExportPlatformExtension._get_export_options() only")
+                    body.failAt(parsed.nameToken, "ExportPresetOptions requires @Tool " +
+                        "EditorExportPlatformExtension._get_export_options() or " +
+                        "EditorExportPlugin._get_export_options(EditorExportPlatform)")
                     return null
                 }
                 if (method.arguments.any { it.type == "AudioStreamParameters" }) {
@@ -8650,8 +8656,11 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
         val call = "state.user.${method.name}($argList)"
         // The C++ virtual stores the answer in TypedArray<Vector2i>. Its assignment
         // rejects an untyped Array even if every cell happens to be a Vector2i.
-        val writer = if (isFontKerningListVirtual(script.baseType, method.name)) "returnTypedVector2iList"
-        else method.returnType?.let { types.getValue(it.removeSuffix("?")).writer }
+        val writer = when {
+            isFontKerningListVirtual(script.baseType, method.name) -> "returnTypedVector2iList"
+            script.baseType == "EditorExportPlugin" && method.returnType == "ExportPresetOptions" -> "returnExportPluginOptions"
+            else -> method.returnType?.let { types.getValue(it.removeSuffix("?")).writer }
+        }
         if (method.name == "_export_node" && method.arguments.getOrNull(2)?.type == "GltfNodeExport") {
             line("    frame.returnGltfNodeExport(2, kotlinArg_${method.arguments[2].name}) { $call }")
         } else if (method.arguments.getOrNull(2)?.type == "GltfImageExport") {

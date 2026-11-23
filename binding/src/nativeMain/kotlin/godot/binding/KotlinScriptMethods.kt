@@ -2475,8 +2475,12 @@ internal class ScriptCallFrame(
         returnContainer(CValue.Items(items, elementBuiltin = GDEXTENSION_VARIANT_TYPE_DICTIONARY.toLong()))
     }
 
-    fun returnExportPresetOptions(value: godot.scripting.ExportPresetOptions) {
-        val items = exportPresetOptionItems(value)
+    fun returnExportPresetOptions(value: godot.scripting.ExportPresetOptions) = returnExportOptions(value, forPlugin = false)
+
+    fun returnExportPluginOptions(value: godot.scripting.ExportPresetOptions) = returnExportOptions(value, forPlugin = true)
+
+    private fun returnExportOptions(value: godot.scripting.ExportPresetOptions, forPlugin: Boolean) {
+        val items = exportPresetOptionItems(value, forPlugin)
         if (items == null) {
             KotlinScriptType.count("container_fail")
             variantWriteNil(rReturn)
