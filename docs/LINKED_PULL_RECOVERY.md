@@ -15,11 +15,12 @@ Use a physically canonical path for the linked worktree. To export an archived c
 | `none` | The selected journal slot has no published journal. |
 | `pending` | The linked branch still points to the original commit and the file/index slots match the journal. |
 | `published` | The branch points to the incoming commit and the published file and index match the journal. The original inode is still available. |
+| `rolled-back` | The branch, original file and original index match the recorded pre-Pull state. The archive retains the incoming inode. |
 | `foreign` | A file, index, or lock differs from the recorded state. Copy-out is possible only if the archived original inode still matches. |
 | `busy` | A process holds the journal's owner lock. Inspect again once it has finished. |
 | `refused` | The tool could not establish the linked repository, journal, branch, file or copy destination identity. |
 
-This command uses a shared owner lock and leaves the checkout, journal, Git index, Git refs, and Git locks intact. The official editor currently supports same-tree linked Pull. The command below provides a single-file transaction writer. Wider changed-tree Pull and automated rollback remain open. The parity fixture creates journals in disposable repositories and confirms recovery observations and copy-out after real process interruption.
+This command uses a shared owner lock and leaves the checkout, journal, Git index, Git refs, and Git locks intact. The official editor currently supports same-tree linked Pull. The command below provides a single-file transaction writer. Wider changed-tree Pull and native dock integration remain open. The parity fixture creates journals in disposable repositories and confirms recovery observations and copy-out after real process interruption.
 
 ```sh
 python3 parity/linked_pull_recovery.py
@@ -40,4 +41,23 @@ python3 linked_pull_apply.py "$GODOT_KOTLIN_VCS_WRITABLE_ROOT" \
 
 The supported change modifies an existing ordinary file at the root of the linked worktree. Its Git file mode stays the same. The index must match the current commit. Unstaged edits to other files stay in place. The writer requires a registered independent linked checkout on the same macOS volume as its Git administration directory. Symlinked Git metadata, custom checkout attributes, altered file metadata, concurrent Git locks, and previous unresolved journals cause refusal.
 
-A successful apply moves the branch, updates the active index and file, and retains both original inodes in the private completed slot. An interruption or a concurrent unowned change can leave the pending slot and an index lock for manual recovery. Inspect the journal before intervening. The writer reserves one archive slot and requires manual retention review before a second apply. The editor dock still accepts linked same-tree Pull. Native dock integration, automated rollback and archive retirement remain open.
+A successful apply moves the branch, updates the active index and file, and retains both original inodes in the private completed slot. An interruption or a concurrent unowned change can leave the pending slot and its index lock in place. The writer reserves one archive and requires manual retention review before a second apply. The editor dock still accepts linked same-tree Pull. Native dock integration and archive retirement remain open.
+
+## Roll back an interrupted apply
+
+Use the same two exact local grants as for apply. Supply the two original expected commit IDs.
+
+```sh
+python3 linked_pull_rollback.py "$GODOT_KOTLIN_VCS_WRITABLE_ROOT" \
+  --expect-old CURRENT_FULL_COMMIT_ID \
+  --expect-incoming INCOMING_FULL_COMMIT_ID
+python3 linked_pull_recovery.py "$GODOT_KOTLIN_VCS_WRITABLE_ROOT" --slot rolled-back
+```
+
+Rollback requires the old commit on the linked branch and the incoming commit on the recorded tracker. It verifies the file and index inodes, digests, Git tree contents and index lock ownership under Git's verify-only branch, tracker and HEAD locks. A successful rollback restores the original file and index inodes and retains the displaced incoming inodes in the rolled-back archive. The branch, tracker and reflogs stay unchanged. If the rollback itself is interrupted, repeat the same command and commit IDs after the process exits. The command recognizes completed rollback or continues from the remaining verified slot orientation.
+
+Use `--slot rolled-back --copy-directory` to save the retained incoming file to a private directory outside Git. If an editor wrote to that inode through an old descriptor after rollback, the copy includes those bytes and reports `retained_incoming_bytes_changed`. Foreign bytes or locks detected during rollback leave the journal available for inspection. Published and divergent refs require inspection through the recovery command.
+
+```sh
+python3 parity/linked_pull_rollback.py
+```

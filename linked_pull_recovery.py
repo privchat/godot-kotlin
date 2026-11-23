@@ -22,7 +22,8 @@ DIR_FLAGS = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
 FILE_FLAGS = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
 MAX_PAYLOAD = 1_048_576
 SCHEMA = "godot-kotlin-linked-pull-1"
-SLOTS = {"pending": "kotlin-pull-pending", "completed": "kotlin-pull-completed"}
+SLOTS = {"pending": "kotlin-pull-pending", "completed": "kotlin-pull-completed",
+         "rolled-back": "kotlin-pull-rolled-back"}
 LEAF = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}")
 OID = re.compile(r"[0-9a-f]{40}|[0-9a-f]{64}")
 DIGEST = re.compile(r"[0-9a-f]{64}")
@@ -82,11 +83,12 @@ def owned_file(directory, name, *, links=1, limit=MAX_PAYLOAD):
         os.close(descriptor)
 
 
-def git(root, admin, *args, status=0, limit=16_384):
+def git(root, admin, *args, status=0, limit=16_384, index=None):
     pin = [f"--git-dir={admin}", f"--work-tree={root}"] if admin else []
+    environment = dict(GIT_ENV, GIT_INDEX_FILE=os.fspath(index)) if index is not None else GIT_ENV
     result = subprocess.run(
         [GIT, "--no-optional-locks", "-c", "core.hooksPath=/dev/null", "-c", "core.fsmonitor=false",
-         "-C", str(root), *pin, *args], env=GIT_ENV, capture_output=True, timeout=4,
+         "-C", str(root), *pin, *args], env=environment, capture_output=True, timeout=4,
         check=False, stdin=subprocess.DEVNULL,
     )
     need(result.returncode == status and len(result.stdout) <= limit, "Git did not confirm the recovery layout or ref")
@@ -296,18 +298,26 @@ def inspect(root, *, slot, destination=None):
              identity(os.fstat(project)) == identity(root.lstat()) and identity(os.fstat(entries)) == identity(admin.lstat()) and
              identity(os.fstat(journal)) == identity(journal_path.lstat()) and refs == direct_refs(root, admin, manifest),
              "snapshot identity changed")
-        original = manifest["file"][0]
+        original, incoming = manifest["file"]
         retained = parked is not None and parked[:4] == original[:4]
+        retained_incoming = parked is not None and parked[:4] == incoming[:4]
         disposition = "foreign"
         if lock_state != "foreign":
             if refs[0] == manifest["old"] and slot == "pending" and "foreign" not in (file_state, index_state):
                 disposition = "pending"
             if refs[0] == manifest["new"] and index_state == "new" and retained and active == manifest["file"][1]:
                 disposition = "published"
+            if slot == "rolled-back" and refs[0] == manifest["old"] and index_state == "old" and lock_state == "absent" and (
+                retained_incoming and active == original
+            ):
+                disposition = "rolled-back"
         result = {"schema": SCHEMA, "state": disposition, "file": file_state, "index": index_state, "index_lock": lock_state,
                   "retained_preimage": retained, "retained_bytes_changed": retained and parked != original}
+        if slot == "rolled-back":
+            result["retained_incoming"] = retained_incoming
+            result["retained_incoming_bytes_changed"] = retained_incoming and parked != incoming
         if destination is not None:
-            need(retained, "the archived original inode cannot be verified")
+            need(retained_incoming if slot == "rolled-back" else retained, "the archived inode cannot be verified")
             need(observe(journal, "swap-file") == (data, parked), "retained inode changed before copy")
             result["copy"] = archive_copy(stack, root, primary, destination, data)
             result["sha256"] = hashlib.sha256(data).hexdigest()

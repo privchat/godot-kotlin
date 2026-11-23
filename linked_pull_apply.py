@@ -211,24 +211,29 @@ def verify_ref_paths(admin, manifest, *, require_clear_locks):
              "another writer holds the branch or tracker")
 
 
-def snapshot_matches(root, admin, project, entries, owner_fd, journal, manifest, file_state, index_state, *, fresh=False):
+def slot_orientations(project, entries, journal, manifest):
+    file_state = orientation(owned_file(project, manifest["leaf"])[1], owned_file(journal, "swap-file")[1], manifest["file"])
+    index_state = orientation(owned_file(entries, "index")[1], owned_file(journal, "swap-index")[1], manifest["index"])
+    return file_state, index_state
+
+
+def snapshot_matches(root, admin, project, entries, owner_fd, journal, manifest, file_state, index_state, *, fresh=False, slot="pending"):
     owner = check_owner(owner_fd, entries)
     need(identity(owner) == manifest["owner"], "transaction owner was replaced")
     need(identity(os.fstat(project)) == identity(root.lstat()) and identity(os.fstat(entries)) == identity(admin.lstat()) and
-         identity(os.fstat(journal)) == identity(os.stat(SLOTS["pending"], dir_fd=entries, follow_symlinks=False)),
+         identity(os.fstat(journal)) == identity(os.stat(SLOTS[slot], dir_fd=entries, follow_symlinks=False)),
          "linked worktree or journal identity changed")
     if fresh:
         with ExitStack() as check:
             fresh_project, fresh_entries, fresh_admin, _ = metadata(check, root)
             need(fresh_admin == admin and identity(os.fstat(fresh_project)) == identity(os.fstat(project)) and
                  identity(os.fstat(fresh_entries)) == identity(os.fstat(entries)), "linked Git registration changed")
-    observed_file = orientation(owned_file(project, manifest["leaf"])[1], owned_file(journal, "swap-file")[1], manifest["file"])
-    observed_index = orientation(owned_file(entries, "index")[1], owned_file(journal, "swap-index")[1], manifest["index"])
-    need((observed_file, observed_index) == (file_state, index_state), "file or index changed during Pull")
+    need(slot_orientations(project, entries, journal, manifest) == (file_state, index_state),
+         "file or index changed during Pull")
 
 
 class PreparedRefs:
-    def __init__(self, stack, root, admin, manifest):
+    def __init__(self, stack, root, admin, manifest, *, verify_only=False):
         self.process = subprocess.Popen(
             [GIT, "--no-optional-locks", "-c", "core.hooksPath=/dev/null", "-c", "core.fsync=all",
              "-c", "core.fsyncMethod=fsync", "-C", str(root), f"--git-dir={admin}", f"--work-tree={root}",
@@ -240,7 +245,8 @@ class PreparedRefs:
         self.reader.register(self.process.stdout, selectors.EVENT_READ)
         self.pending = b""
         branch, tracker, old, new = (manifest[key] for key in ("branch", "tracker", "old", "new"))
-        self.command(f"start\noption no-deref\nverify {tracker} {new}\noption no-deref\nupdate {branch} {new} {old}\nprepare\n")
+        action = f"verify {branch} {old}" if verify_only else f"update {branch} {new} {old}"
+        self.command(f"start\noption no-deref\nverify {tracker} {new}\noption no-deref\n{action}\nprepare\n")
         self.ack(b"start: ok")
         self.ack(b"prepare: ok")
 
@@ -259,11 +265,17 @@ class PreparedRefs:
         line, self.pending = self.pending.split(b"\n", 1)
         need(line == expected, "unexpected Git ref acknowledgement")
 
-    def publish(self):
-        self.command("commit\n")
-        self.ack(b"commit: ok")
+    def finish(self, action):
+        self.command(action + "\n")
+        self.ack(action.encode() + b": ok")
         self.process.stdin.close()
-        need(self.process.wait(timeout=4) == 0, "Git did not exit after ref publication")
+        need(self.process.wait(timeout=4) == 0, "Git did not exit after the ref transaction")
+
+    def publish(self):
+        self.finish("commit")
+
+    def release(self):
+        self.finish("abort")
 
     def close(self):
         # EOF aborts an uncommitted prepared transaction and releases standard Git locks.
@@ -387,13 +399,17 @@ def transaction(files, root, admin, project, entries, owner_fd, journal, manifes
         raise
 
 
-def apply(root, tracker, old, new, *, checkpoint=lambda _: None):
-    files = MacFiles()
+def require_grants(root, old, new):
     need(all(os.environ.get(grant) == str(root) for grant in
              ("GODOT_KOTLIN_VCS_WRITABLE_ROOT", "GODOT_KOTLIN_VCS_SWITCH_WORKTREE_ROOT")),
          "exact write and worktree-switch grants are required")
     need(OID.fullmatch(old) and OID.fullmatch(new) and old != new and len(old) == len(new),
          "explicit expected commit IDs are required")
+
+
+def apply(root, tracker, old, new, *, checkpoint=lambda _: None):
+    files = MacFiles()
+    require_grants(root, old, new)
     need(tracker.startswith("refs/remotes/") and len(tracker) <= 512, "an explicit local remote-tracking ref is required")
     with ExitStack() as stack:
         project, entries, admin, primary = metadata(stack, root)
