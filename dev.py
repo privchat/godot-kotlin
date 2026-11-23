@@ -12802,6 +12802,10 @@ def main():
         index_selection = execute([sys.executable, "parity/editor_index_selection.py", "--evidence",
                                    str(LOGS / "editor-index-selection.json")], "editor-index-selection", timeout=120)
         print(index_selection.rstrip().splitlines()[-1])
+        if sys.platform == "darwin":
+            recovery = execute([sys.executable, "parity/linked_pull_recovery.py"],
+                               "linked-pull-recovery", timeout=180)
+            print(recovery.rstrip().splitlines()[-1])
         # These read the same deployed binding in independent temporary projects. Finish
         # every one before the path lifecycle check starts rebuilding that binding.
         def editor_suite(script, name, timeout, *arguments):
