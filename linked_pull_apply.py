@@ -218,13 +218,19 @@ def verify_ref_paths(admin, manifest, *, require_clear_locks):
              "another writer holds the branch or tracker")
 
 
-def slot_orientations(project, entries, journal, manifest):
-    file_state = orientation(owned_file(project, manifest["leaf"])[1], owned_file(journal, "swap-file")[1], manifest["file"])
+def slot_orientations(project, entries, journal, manifest, *, allow_original_edit=False):
+    active = owned_file(project, manifest["leaf"])[1]
+    parked = owned_file(journal, "swap-file")[1]
+    original, incoming = manifest["file"]
+    file_state = orientation(active, parked, manifest["file"])
+    if allow_original_edit and active == incoming and parked[:4] == original[:4]:
+        file_state = "new"
     index_state = orientation(owned_file(entries, "index")[1], owned_file(journal, "swap-index")[1], manifest["index"])
     return file_state, index_state
 
 
-def snapshot_matches(root, admin, project, entries, owner_fd, journal, manifest, file_state, index_state, *, fresh=False, slot="pending"):
+def snapshot_matches(root, admin, project, entries, owner_fd, journal, manifest, file_state, index_state, *,
+                     fresh=False, slot="pending", allow_original_edit=False):
     owner = check_owner(owner_fd, entries)
     need(identity(owner) == manifest["owner"], "transaction owner was replaced")
     need(identity(os.fstat(project)) == identity(root.lstat()) and identity(os.fstat(entries)) == identity(admin.lstat()) and
@@ -235,12 +241,13 @@ def snapshot_matches(root, admin, project, entries, owner_fd, journal, manifest,
             fresh_project, fresh_entries, fresh_admin, _ = metadata(check, root)
             need(fresh_admin == admin and identity(os.fstat(fresh_project)) == identity(os.fstat(project)) and
                  identity(os.fstat(fresh_entries)) == identity(os.fstat(entries)), "linked Git registration changed")
-    need(slot_orientations(project, entries, journal, manifest) == (file_state, index_state),
+    need(slot_orientations(project, entries, journal, manifest, allow_original_edit=allow_original_edit) ==
+         (file_state, index_state),
          "file or index changed during Pull")
 
 
 class PreparedRefs:
-    def __init__(self, stack, root, admin, manifest, *, verify_only=False):
+    def __init__(self, stack, root, admin, manifest, *, verify_branch=None):
         self.process = subprocess.Popen(
             [GIT, "--no-optional-locks", "-c", "core.hooksPath=/dev/null", "-c", "core.fsync=all",
              "-c", "core.fsyncMethod=fsync", "-C", str(root), f"--git-dir={admin}", f"--work-tree={root}",
@@ -252,7 +259,7 @@ class PreparedRefs:
         self.reader.register(self.process.stdout, selectors.EVENT_READ)
         self.pending = b""
         branch, tracker, old, new = (manifest[key] for key in ("branch", "tracker", "old", "new"))
-        action = f"verify {branch} {old}" if verify_only else f"update {branch} {new} {old}"
+        action = f"verify {branch} {verify_branch}" if verify_branch is not None else f"update {branch} {new} {old}"
         self.command(f"start\noption no-deref\nverify {tracker} {new}\noption no-deref\n{action}\nprepare\n")
         self.ack(b"start: ok")
         self.ack(b"prepare: ok")
@@ -393,6 +400,7 @@ def transaction(files, root, admin, project, entries, owner_fd, journal, manifes
         files.sync(entries)
         checkpoint("unlocked")
         settle_journal(files, journal, "completed")
+        checkpoint("settled")
         files.rename(entries, SLOTS["pending"], entries, SLOTS["completed"], RENAME_EXCL)
         checkpoint("completed")
     except BaseException:

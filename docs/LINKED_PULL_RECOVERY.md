@@ -41,7 +41,7 @@ python3 linked_pull_apply.py "$GODOT_KOTLIN_VCS_WRITABLE_ROOT" \
 
 The supported change modifies an existing ordinary file at the root of the linked worktree. Its Git file mode stays the same. The index must match the current commit. Unstaged edits to other files stay in place. The writer requires a registered independent linked checkout on the same macOS volume as its Git administration directory. Symlinked Git metadata, custom checkout attributes, altered file metadata, concurrent Git locks, and previous unresolved journals cause refusal.
 
-A successful apply moves the branch, updates the active index and file, and retains both original inodes in the private completed slot. An interruption or a concurrent unowned change can leave the pending slot and its index lock in place. Retire the active archive into private history before another apply. The editor dock still accepts linked same-tree Pull. Native dock integration remains open.
+A successful apply moves the branch, updates the active index and file, and retains both original inodes in the private completed slot. An interruption or a concurrent unowned change can leave the pending slot and its index lock in place. Finalize a verified published journal or roll back an unpublished one. Retire the active archive into private history before another apply. The editor dock still accepts linked same-tree Pull. Native dock integration remains open.
 
 ## Roll back an interrupted apply
 
@@ -56,10 +56,28 @@ python3 linked_pull_recovery.py "$GODOT_KOTLIN_VCS_WRITABLE_ROOT" --slot rolled-
 
 Rollback requires the old commit on the linked branch and the incoming commit on the recorded tracker. It verifies the file and index inodes, digests, Git tree contents and index lock ownership under Git's verify-only branch, tracker and HEAD locks. A successful rollback restores the original file and index inodes and retains the displaced incoming inodes in the rolled-back archive. The branch, tracker and reflogs stay unchanged. If the rollback itself is interrupted, repeat the same command and commit IDs after the process exits. The command recognizes completed rollback or continues from the remaining verified slot orientation.
 
-Use `--slot rolled-back --copy-directory` to save the retained incoming file to a private directory outside Git. If an editor wrote to that inode through an old descriptor after rollback, the copy includes those bytes and reports `retained_incoming_bytes_changed`. Foreign bytes or locks detected during rollback leave the journal available for inspection. Published and divergent refs require inspection through the recovery command.
+Use `--slot rolled-back --copy-directory` to save the retained incoming file to a private directory outside Git. If an editor wrote to that inode through an old descriptor after rollback, the copy includes those bytes and reports `retained_incoming_bytes_changed`. Foreign bytes or locks detected during rollback leave the journal available for inspection. Use the finalizer below for a verified published journal. Divergent refs require inspection.
 
 ```sh
 python3 parity/linked_pull_rollback.py
+```
+
+## Finalize a published pending journal
+
+If recovery reports that a pending journal is published, use the same two exact local grants and the original expected commit IDs to seal it.
+
+```sh
+python3 linked_pull_finalize.py "$GODOT_KOTLIN_VCS_WRITABLE_ROOT" \
+  --expect-old CURRENT_FULL_COMMIT_ID \
+  --expect-incoming INCOMING_FULL_COMMIT_ID
+```
+
+The finalizer matches the current branch and tracker to the incoming commit, verifies both indexes against their Git trees, and checks the active file and parked inodes under verify-only Git locks. It returns the index lock owned by the journal and seals the existing archive without changing the active file, index, refs, or reflogs. Late writes on the verified parked original inode stay with that inode. Finalization refuses a changed active file, foreign lock, divergent ref, or uncertain archive identity.
+
+Repeat the same command after an interruption. A verified completed archive returns its existing archive ID. Retire that ID to free the slot for the next apply.
+
+```sh
+python3 parity/linked_pull_finalize.py
 ```
 
 ## Retire a settled archive and apply again

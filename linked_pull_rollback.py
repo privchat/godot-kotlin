@@ -42,11 +42,11 @@ def ref_lock_identities(admin, manifest):
     return identities
 
 
-def verify_indexes(root, admin, manifest, index_state):
+def verify_indexes(root, admin, manifest, index_state, *, slot="pending"):
     current, parked = manifest["old"], manifest["new"]
     if index_state == "new":
         current, parked = parked, current
-    journal = admin / SLOTS["pending"]
+    journal = admin / SLOTS[slot]
     for location, expected in ((admin / "index", current), (journal / "swap-index", parked)):
         git(root, admin, "diff-index", "--cached", "--quiet", "--no-ext-diff", "--no-textconv",
             expected, "--", index=location)
@@ -59,15 +59,19 @@ def check_index_lock(entries, journal, manifest):
          "the index lock does not belong to this journal")
 
 
+def link_index_lock(files, entries, journal, manifest):
+    need(owned_file(journal, "lock-owner")[1] == manifest["lock"], "journal index lock identity differs")
+    os.link("lock-owner", INDEX_LOCK, src_dir_fd=journal, dst_dir_fd=entries, follow_symlinks=False)
+    files.sync(entries)
+    check_index_lock(entries, journal, manifest)
+
+
 def acquire_index_lock(files, entries, journal, manifest, states):
     if not absent(entries, INDEX_LOCK):
         check_index_lock(entries, journal, manifest)
         return False
     need(states == ("old", "old"), "an interrupted swap has lost its index lock")
-    need(owned_file(journal, "lock-owner")[1] == manifest["lock"], "journal index lock identity differs")
-    os.link("lock-owner", INDEX_LOCK, src_dir_fd=journal, dst_dir_fd=entries, follow_symlinks=False)
-    files.sync(entries)
-    check_index_lock(entries, journal, manifest)
+    link_index_lock(files, entries, journal, manifest)
     return True
 
 
@@ -88,7 +92,7 @@ def rollback_locked(files, root, admin, project, entries, owner, journal, manife
 
     try:
         with ExitStack() as ref_scope:
-            refs = PreparedRefs(ref_scope, root, admin, manifest, verify_only=True)
+            refs = PreparedRefs(ref_scope, root, admin, manifest, verify_branch=manifest["old"])
             ref_locks = ref_lock_identities(admin, manifest)
             checkpoint("rollback-prepared")
             check(fresh=True)
