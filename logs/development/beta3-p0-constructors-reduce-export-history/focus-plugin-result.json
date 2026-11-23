@@ -1,0 +1,36 @@
+{
+  "exit": 0,
+  "seconds": 2.2,
+  "trace": [
+    "CSHARP_EXPORT_PLUGIN_OPTIONS_REJECTION atomic=true",
+    "CSHARP_EXPORT_PLUGIN_OPTIONS_WORKFLOW defaults=true visible=true warnings=true refused=true debug=true release=true isolated=true unregistered=true released=true",
+    "CSHARP_EXPORT_PLUGIN_OPTIONS_RESULT failures=0"
+  ],
+  "packs": [
+    {
+      "stage": "wrong",
+      "sha256": "11b48b99a13e49e7818c314a209c691b03eafe820a69f0a4959f492705f4ec9e"
+    },
+    {
+      "stage": "debug",
+      "sha256": "51cebcb75f5f5517bd8a6c22a37d75925f2203fb2d69ba7e4216254ff8ed080b"
+    },
+    {
+      "stage": "release",
+      "sha256": "9ecf541ccea9f2f52a8ccbcb2be3dc8c8a5d3a208f8a4e0accb54c69b84fe96e"
+    },
+    {
+      "stage": "clean",
+      "sha256": "16bcdd25077286cd348af1955d233bd1363f04e3e67efd914cf3b7f798131713"
+    }
+  ],
+  "cleanup": {
+    "instance_create": "1",
+    "instance_free": "1",
+    "instances_alive": "0",
+    "pending_release": "0",
+    "owned_live": "0",
+    "script_refs_held": "0"
+  },
+  "diagnostics": []
+}

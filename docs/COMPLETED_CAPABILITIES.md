@@ -31,6 +31,8 @@
 
 ## 近期交付批次
 
+官方 beta3 补验 Analysis API 源码构造器、集合归约和原生插件导出选项。已结算的关联工作树日志可保留原 inode 进入历史并让出写入槽。 [统一验收](../logs/development/beta3-p0-constructors-reduce-export-history/README.md)
+
 官方 beta3 补验 Analysis API 实例导航、集合折叠调试、播放器和动画导入选项。关联工作树命令支持已授权的未发布单文件事务回滚及续跑。 [统一验收](../logs/development/beta3-p0-receiver-fold-animation-rollback/README.md)
 
 官方 beta3 补验可证明源码坐标的 Kotlin/Native 附件补全、标号 return 局部值与单步、全宽可空 ULong 行。关联工作树支持显式单文件异树快进和原 inode 恢复。 [统一验收](../logs/development/beta3-p0-attachment-return-ulong-pull/README.md)
