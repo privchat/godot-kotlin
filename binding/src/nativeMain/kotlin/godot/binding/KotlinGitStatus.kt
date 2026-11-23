@@ -45,12 +45,14 @@ import platform.posix.close
 import platform.posix.closedir
 import platform.posix.errno
 import platform.posix.fdopendir
+import platform.posix.fchmod
 import platform.posix.fclose
 import platform.posix.feof
 import platform.posix.ferror
 import platform.posix.fopen
 import platform.posix.fread
 import platform.posix.fstat
+import platform.posix.fsync
 import platform.posix.fdopen
 import platform.posix.freeaddrinfo
 import platform.posix.getaddrinfo
@@ -62,9 +64,11 @@ import platform.posix.mkdtemp
 import platform.posix.open
 import platform.posix.realpath
 import platform.posix.readdir
+import platform.posix.rename
 import platform.posix.rmdir
 import platform.posix.stat
 import platform.posix.unlink
+import platform.posix.write
 
 /**
  * Godot's VersionControlEditorPlugin discovers native ClassDB children of EditorVCSInterface.
@@ -1471,12 +1475,12 @@ private fun commitLinkedWorktree(project: String, message: String): Boolean = me
             rmdir(directory)
         }
     } finally {
-        if (ownsLinkedIndexLock(lock, descriptor)) unlink(lock)
+        if (ownsGitLock(lock, descriptor)) unlink(lock)
         close(descriptor)
     }
 }
 
-private fun ownsLinkedIndexLock(lock: String, descriptor: Int): Boolean = memScoped {
+private fun ownsGitLock(lock: String, descriptor: Int): Boolean = memScoped {
     val owner = alloc<stat>()
     val current = alloc<stat>()
     fstat(descriptor, owner.ptr) == 0 && lstat(lock, current.ptr) == 0 &&
@@ -1508,7 +1512,7 @@ private fun commitLinkedIndex(
     if (!gitOperationIdle(project, admin) || linkedGitAdmin(project) != admin ||
         !ownsLinkedBranch(project, admin, "$directory/registry", branch, parent) ||
         linkedCommitChanges(project, admin, parent) != changes ||
-        !ownsLinkedIndexLock("$admin/index.lock", lockDescriptor)) return false
+        !ownsGitLock("$admin/index.lock", lockDescriptor)) return false
     return runGit(project, "update-ref", "--no-deref", "-m", "commit from Godot editor", branch, commit, parent,
         gitDirectory = admin) != null
 }
@@ -2517,11 +2521,95 @@ private fun validHttpsHelper(path: String): Boolean =
 private fun gitCreateRemote(instance: GDExtensionClassInstancePtr?, args: CPointer<GDExtensionConstTypePtrVar>?, result: GDExtensionTypePtr?) {
     val name = stringFromSlot(args?.get(0)) ?: return
     val url = stringFromSlot(args?.get(1)) ?: return
-    gitWrite(instance, "add remote metadata") { project ->
+    val project = runCatching { instance.gitState()?.activeProject() }.getOrNull()
+    if (project != null && !DirAccess.dirExistsAbsolute("$project/.git")) {
+        val added = runCatching { addLinkedRemote(project, name, url) }.getOrDefault(false)
+        if (added) report("KotlinGitStatus added authorized linked worktree remote")
+        else report("KotlinGitStatus refused add remote metadata: linked worktree or local remote preconditions failed")
+        return
+    }
+    gitWrite(project, "add remote metadata") { project ->
         validRemote(project, name) && grantedProtocol(url, project) != null &&
             runGit(project, "remote")?.lineSequence()?.none { it == name } == true &&
             runGit(project, "config", "--local", "--add", "remote.$name.url", url) != null
     }
+}
+
+/** Write only a previously enabled per-worktree config, under Git's standard config locks. */
+private fun addLinkedRemote(project: String, name: String, url: String): Boolean {
+    if (!MainThread.isCurrent() || !exactWriteGrant(project)) return false
+    val admin = linkedGitAdmin(project) ?: return false
+    if (!validRemote(project, name, admin)) return false
+    val endpoint = allowedFileRemote(url, project) ?: return false
+    val common = admin.substringBeforeLast('/').removeSuffix("/worktrees")
+    val commonConfig = "$common/config"
+    val worktreeConfig = "$admin/config.worktree"
+    val commonLock = "$commonConfig.lock"
+    val worktreeLock = "$worktreeConfig.lock"
+    val commonDescriptor = open(commonLock, O_CREAT or O_EXCL or O_NOFOLLOW or O_WRONLY, S_IRUSR or S_IWUSR)
+    if (commonDescriptor < 0) return false
+    try {
+        val descriptor = open(worktreeLock, O_CREAT or O_EXCL or O_NOFOLLOW or O_WRONLY, S_IRUSR or S_IWUSR)
+        if (descriptor < 0) return false
+        try {
+            return installLinkedRemoteConfig(project, admin, commonConfig, worktreeConfig, commonDescriptor, descriptor, name, url, endpoint)
+        } finally {
+            if (ownsGitLock(worktreeLock, descriptor)) unlink(worktreeLock)
+            close(descriptor)
+        }
+    } finally {
+        if (ownsGitLock(commonLock, commonDescriptor)) unlink(commonLock)
+        close(commonDescriptor)
+    }
+}
+
+private data class WorktreeConfig(val device: Long, val inode: ULong, val mode: Int, val text: String)
+
+private fun readWorktreeConfig(path: String): WorktreeConfig? = memScoped {
+    val info = alloc<stat>()
+    if (lstat(path, info.ptr) != 0) {
+        return if (errno == ENOENT && missingGitPath(path)) WorktreeConfig(0L, 0uL, S_IRUSR or S_IWUSR, "") else null
+    }
+    val mode = info.st_mode.toInt()
+    if (info.st_nlink.toInt() != 1 || info.st_uid != getuid() || mode and S_IFMT != S_IFREG ||
+        mode and (0xE00 or S_IWGRP or S_IWOTH) != 0) return null
+    val content = readCanonicalLocalText(path, 128_000)?.takeIf {
+        '\u0000' !in it && (it.isEmpty() || (it.endsWith('\n') && !it.dropLast(1).endsWith('\\')))
+    } ?: return null
+    val current = alloc<stat>()
+    if (lstat(path, current.ptr) != 0 || info.st_dev != current.st_dev || info.st_ino != current.st_ino ||
+        info.st_uid != current.st_uid || info.st_nlink != current.st_nlink || info.st_mode != current.st_mode) return null
+    WorktreeConfig(info.st_dev.toLong(), info.st_ino.toULong(), mode and 0x1ff, content)
+}
+
+private fun installLinkedRemoteConfig(
+    project: String, admin: String, commonConfig: String, worktreeConfig: String,
+    commonDescriptor: Int, descriptor: Int, name: String, url: String, endpoint: String,
+): Boolean {
+    val shared = readWorktreeConfig(commonConfig)?.takeIf { it.inode != 0uL } ?: return false
+    if (!gitOperationIdle(project, admin) ||
+        runGit(project, "config", "--local", "--no-includes", "--type=bool", "--get-all", "extensions.worktreeConfig",
+            gitDirectory = admin) != "true\n") return false
+    val original = readWorktreeConfig(worktreeConfig) ?: return false
+    // Include files have independent locks. URL rewriting, existing sections and tracker
+    // namespaces are outside this metadata-only operation.
+    val configured = runGit(project, "config", "--no-includes", "--list", "--name-only", gitDirectory = admin)
+        ?: return false
+    if (configured.lineSequence().any {
+            it.startsWith("url.") || it == "include.path" || it.startsWith("includeif.") ||
+                it.startsWith("filter.") || it.startsWith("remote.$name.")
+        } || runGit(project, "remote", gitDirectory = admin)?.lineSequence()?.none { it == name } != true ||
+        runGit(project, "for-each-ref", "--format=%(refname)", "refs/remotes/$name", gitDirectory = admin) != "")
+        return false
+    // Both the subsection and normalized URL contain only literal Git config characters.
+    val content = (original.text + "[remote \"$name\"]\n\turl = ${fileRemoteUrl(endpoint)}\n").encodeToByteArray()
+    val written = content.usePinned { write(descriptor, it.addressOf(0), content.size.convert()).toLong() }
+    if (written != content.size.toLong() || fchmod(descriptor, original.mode.convert()) != 0 || fsync(descriptor) != 0)
+        return false
+    return linkedGitAdmin(project) == admin && allowedFileRemote(url, project) == endpoint &&
+        gitOperationIdle(project, admin) && readWorktreeConfig(commonConfig) == shared &&
+        readWorktreeConfig(worktreeConfig) == original && ownsGitLock("$commonConfig.lock", commonDescriptor) && ownsGitLock("$worktreeConfig.lock", descriptor) &&
+        rename("$worktreeConfig.lock", worktreeConfig) == 0
 }
 
 private fun gitRemoveRemote(instance: GDExtensionClassInstancePtr?, args: CPointer<GDExtensionConstTypePtrVar>?, result: GDExtensionTypePtr?) {

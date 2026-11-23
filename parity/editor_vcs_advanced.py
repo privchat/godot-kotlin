@@ -2346,10 +2346,152 @@ def check_linked_discard(engine, scratch, extension, *, cases=None):
                           "primary_refs_and_staged_entries_preserved": True, "witness": marker}
     return outcomes
 
+
+LINKED_REMOTE_ADD_PROBE = """@tool
+extends EditorPlugin
+
+func _enter_tree() -> void:
+    _run.call_deferred()
+
+func _run() -> void:
+    for frame in 8:
+        await get_tree().process_frame
+    var base := EditorInterface.get_base_control()
+    var dialog: AcceptDialog
+    var remote_name: LineEdit
+    var remote_url: LineEdit
+    var remotes: OptionButton
+    for candidate in base.find_children("*", "AcceptDialog", true, false):
+        if candidate.title == "Create New Remote":
+            dialog = candidate
+    for candidate in base.find_children("*", "LineEdit", true, false):
+        if candidate.accessibility_name == "Remote Name":
+            remote_name = candidate
+        if candidate.accessibility_name == "Remote URL":
+            remote_url = candidate
+    for candidate in base.find_children("*", "OptionButton", true, false):
+        if candidate.tooltip_text == "Remotes":
+            remotes = candidate
+    if dialog == null or remote_name == null or remote_url == null or remotes == null:
+        print("VCS_LINKED_REMOTE_ADD controls_missing=true")
+        get_tree().quit(2)
+        return
+    remote_name.text = FileAccess.get_file_as_string("res://linked-remote-name")
+    remote_url.text = FileAccess.get_file_as_string("res://linked-remote-url")
+    dialog.get_ok_button().pressed.emit()
+    var available := false
+    for item in remotes.item_count:
+        available = available or remotes.get_item_text(item) == "dock-local"
+    print("VCS_LINKED_REMOTE_ADD requested=true available=", available)
+    get_tree().quit(0)
+"""
+
+
+def check_linked_remote_add(engine, scratch, extension, *, cases=None):
+    bare = scratch / "authorized remote.git"
+    bare.mkdir()
+    git(bare, "init", "--bare", "-q")
+    results = {}
+    for case in ("absent-config", "existing-config", "no-write", "wrong-endpoint", "missing-extension",
+                 "shared-name", "worktree-name", "shared-lock", "worktree-lock", "worktree-symlink",
+                 "worktree-hardlink", "url-rewrite", "included-config", "existing-tracker", "network-url"):
+        if cases is not None and case not in cases:
+            continue
+        primary = scratch / f"remote-primary-{case}"
+        primary.mkdir()
+        git(primary, "init", "-qb", "parity-main")
+        (primary / "asset.txt").write_bytes(b"fixture baseline\n")
+        git(primary, "add", "asset.txt")
+        baseline = commit(primary, "-m", "Worktree remote fixture")
+        (primary / "asset.txt").write_bytes(b"primary staged bytes\n")
+        git(primary, "add", "asset.txt")
+        linked = scratch / f"remote-linked-{case}"
+        sibling = scratch / f"remote-sibling-{case}"
+        git(primary, "worktree", "add", "-qb", "linked", str(linked), baseline)
+        git(primary, "worktree", "add", "-qb", "sibling", str(sibling), baseline)
+        if case != "missing-extension":
+            git(primary, "config", "extensions.worktreeConfig", "true")
+        admin = Path(git(linked, "rev-parse", "--absolute-git-dir").strip())
+        sibling_admin = Path(git(sibling, "rev-parse", "--absolute-git-dir").strip())
+        config = admin / "config.worktree"
+        shared = primary / ".git/config"
+        shared_lock = shared.with_suffix(".lock")
+        worktree_lock = admin / "config.worktree.lock"
+        foreign = scratch / f"foreign-{case}"
+        foreign.write_bytes(b"[parity]\n\tsentinel = foreign\n")
+        (linked / "asset.txt").write_bytes(b"linked staged bytes\n")
+        git(linked, "add", "asset.txt")
+        (linked / "asset.txt").write_bytes(b"linked disk bytes\n")
+        if case == "existing-config":
+            config.write_bytes(b"# preserve comments and spacing\n[parity]\n\tsentinel = written\n")
+            config.chmod(0o640)
+        if case == "shared-name":
+            git(primary, "config", "remote.dock-local.url", "https://example.invalid/shared")
+        if case == "worktree-name":
+            git(linked, "config", "--worktree", "remote.dock-local.url", "https://example.invalid/linked")
+        if case == "shared-lock":
+            shared_lock.write_bytes(b"held by another writer")
+        if case == "worktree-lock":
+            worktree_lock.write_bytes(b"held by another writer")
+        if case == "worktree-symlink":
+            config.symlink_to(foreign)
+        if case == "worktree-hardlink":
+            config.hardlink_to(foreign)
+        if case == "url-rewrite":
+            git(primary, "config", "url.https://example.invalid/.insteadOf", "file://")
+        if case == "included-config":
+            git(primary, "config", "include.path", str(foreign))
+        if case == "existing-tracker":
+            git(primary, "update-ref", "refs/remotes/dock-local/parity-main", baseline)
+        url = bare.as_uri() if case == "existing-config" else str(bare)
+        if case == "wrong-endpoint":
+            url = str(scratch / "different.git")
+        if case == "network-url":
+            url = "https://example.invalid/local-only"
+        prepare(linked, extension, False)
+        (linked / "addons/probe/probe.gd").write_text(LINKED_REMOTE_ADD_PROBE)
+        (linked / "linked-remote-name").write_text("dock-local")
+        (linked / "linked-remote-url").write_text(url)
+        protected = [shared, shared_lock, worktree_lock, admin / "index", admin / "HEAD", admin / "gitdir",
+                     sibling_admin / "HEAD", sibling_admin / "index", sibling_admin / "config.worktree",
+                     primary / ".git/HEAD", primary / ".git/index", primary / "asset.txt",
+                     linked / "asset.txt", sibling / "asset.txt", linked / ".git", foreign]
+        def snapshot(path):
+            if path.is_symlink():
+                return ("symlink", path.readlink())
+            return (path.stat().st_ino, path.stat().st_mode, path.read_bytes()) if path.is_file() else None
+        before = [snapshot(path) for path in protected]
+        old_config = snapshot(config)
+        previous_remotes = git(linked, "remote").splitlines()
+        old_refs = git(primary, "show-ref")
+        old_dest_refs = git(bare, "for-each-ref")
+        result = run(engine, linked, "--editor", write=case != "no-write", remote_root=bare)
+        accepted = case in ("absent-config", "existing-config")
+        visible = accepted or "dock-local" in previous_remotes
+        witness = f"VCS_LINKED_REMOTE_ADD requested=true available={str(visible).lower()}"
+        assert witness in result["output"] and "ERROR:" not in result["output"] and "live=0" in result["output"], case
+        assert ("KotlinGitStatus added authorized linked worktree remote" in result["output"]) == accepted, case
+        assert [snapshot(path) for path in protected] == before, case
+        assert git(primary, "show-ref") == old_refs and git(bare, "for-each-ref") == old_dest_refs, case
+        if accepted:
+            old_bytes = old_config[2] if old_config else b""
+            assert config.read_bytes() == old_bytes + f'[remote "dock-local"]\n\turl = {bare.as_uri()}\n'.encode(), case
+            assert config.stat().st_mode & 0o777 == (old_config[1] & 0o777 if old_config else 0o600), case
+            assert git(linked, "config", "--worktree", "--get-all", "remote.dock-local.url").strip() == bare.as_uri(), case
+            assert "dock-local" not in git(primary, "remote").splitlines(), case
+            assert "dock-local" not in git(sibling, "remote").splitlines(), case
+        else:
+            assert snapshot(config) == old_config, case
+        results[case] = {"exit": result["exit"], "added": accepted, "witness": witness,
+                         "private_config_only": True, "common_config_refs_indices_assets_and_other_worktrees_preserved": True}
+    return results
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--evidence", type=Path, required=True)
     focusing = parser.add_mutually_exclusive_group()
+    focusing.add_argument("--linked-remote-add-only", action="store_true")
     focusing.add_argument("--linked-commit-only", action="store_true")
     focusing.add_argument("--linked-deletion-only", action="store_true")
     focusing.add_argument("--linked-addition-only", action="store_true")
@@ -2385,6 +2527,14 @@ def main():
             args.evidence.write_text(json.dumps(evidence, ensure_ascii=False, indent=2) + "\n")
             print(f"VCS_ANONYMOUS_IPV{family}_SOCKS cases={len(results)} failures=0")
             return
+        if args.linked_remote_add_only:
+            results = check_linked_remote_add(engine, scratch, extension)
+            library = extension / "bin/debug/libgodot_kotlin_binding.dylib"
+            evidence = {"engine": EXPECTED_VERSION, "library_sha256": hashlib.sha256(library.read_bytes()).hexdigest(),
+                        "linked_remote_add": results}
+            args.evidence.write_text(json.dumps(evidence, ensure_ascii=False, indent=2) + "\n")
+            print(f"VCS_LINKED_REMOTE_ADD_RESULT cases={len(results)} failures=0")
+            return
         if args.linked_commit_only:
             results = check_linked_commit(engine, scratch, extension)
             args.evidence.write_text(json.dumps({"linked_commit": results}, ensure_ascii=False, indent=2) + "\n")
@@ -2418,6 +2568,7 @@ def main():
                 "linked_index": check_linked_index(engine, scratch, extension),
                 "linked_deletion": check_linked_deletion(engine, scratch, extension),
                 "linked_addition": check_linked_addition(engine, scratch, extension),
+                "linked_remote_add": check_linked_remote_add(engine, scratch, extension),
                 "linked_commit": check_linked_commit(engine, scratch, extension),
                 "linked_push": check_linked_push(engine, scratch, extension),
                 "linked_receive": check_linked_receive(engine, scratch, extension),
@@ -2428,7 +2579,7 @@ def main():
                 "https_ipv6": check_https(engine, scratch / "ipv6", extension, host="::1"),
                 "https_scoped_ipv6": check_scoped_https(engine, scratch / "scoped-ipv6", extension)}
     args.evidence.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n")
-    print(f"VCS_ADVANCED_RESULT checkout={len(data['checkout'])} linked_checkout={len(data['linked_checkout'])} linked_index={len(data['linked_index'])} linked_discard={len(data['linked_discard'])} gitlink_checkout={len(data['gitlink_checkout'])} prealigned_gitlink_checkout={len(data['prealigned_gitlink_checkout'])} https={len(data['https'])} https_ipv6={len(data['https_ipv6'])} https_scoped_ipv6={len(data['https_scoped_ipv6'])} failures=0")
+    print(f"VCS_ADVANCED_RESULT checkout={len(data['checkout'])} linked_checkout={len(data['linked_checkout'])} linked_remote_add={len(data['linked_remote_add'])} linked_index={len(data['linked_index'])} linked_discard={len(data['linked_discard'])} gitlink_checkout={len(data['gitlink_checkout'])} prealigned_gitlink_checkout={len(data['prealigned_gitlink_checkout'])} https={len(data['https'])} https_ipv6={len(data['https_ipv6'])} https_scoped_ipv6={len(data['https_scoped_ipv6'])} failures=0")
 
 
 if __name__ == "__main__":
