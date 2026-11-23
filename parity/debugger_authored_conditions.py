@@ -931,6 +931,7 @@ def reduction_results(source):
         "anchors": [*lines.values(), lazy, outer],
         "step_after": [lines["B"]],
         "calls": [[function, 2], [function, 1], [function, 0]],
+        "integer_arguments": True,
         "results": [
             "25:29:31:33:25:29:31:33:[3, 10, 25]:[3, 11, 29]:[3, 11]:F4F5I4I5R4R3Q4Q3N4N5O4O5P4P3Z4Z3A4A5B4B5L4",
             "3:3:3:3:3:3:3:3:[3]:[3]:[3]:",
