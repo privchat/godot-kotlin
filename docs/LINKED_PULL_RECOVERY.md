@@ -41,7 +41,7 @@ python3 linked_pull_apply.py "$GODOT_KOTLIN_VCS_WRITABLE_ROOT" \
 
 The supported change modifies an existing ordinary file at the root of the linked worktree. Its Git file mode stays the same. The index must match the current commit. Unstaged edits to other files stay in place. The writer requires a registered independent linked checkout on the same macOS volume as its Git administration directory. Symlinked Git metadata, custom checkout attributes, altered file metadata, concurrent Git locks, and previous unresolved journals cause refusal.
 
-A successful apply moves the branch, updates the active index and file, and retains both original inodes in the private completed slot. An interruption or a concurrent unowned change can leave the pending slot and its index lock in place. The writer reserves one archive and requires manual retention review before a second apply. The editor dock still accepts linked same-tree Pull. Native dock integration and archive retirement remain open.
+A successful apply moves the branch, updates the active index and file, and retains both original inodes in the private completed slot. An interruption or a concurrent unowned change can leave the pending slot and its index lock in place. Retire the active archive into private history before another apply. The editor dock still accepts linked same-tree Pull. Native dock integration remains open.
 
 ## Roll back an interrupted apply
 
@@ -60,4 +60,27 @@ Use `--slot rolled-back --copy-directory` to save the retained incoming file to 
 
 ```sh
 python3 parity/linked_pull_rollback.py
+```
+
+## Retire a settled archive and apply again
+
+Use the same two exact local grants as for apply. Choose `completed` for a successful apply or `rolled-back` for a completed rollback. Preview the archive identity, then pass that identity to retire exactly that journal.
+
+```sh
+python3 linked_pull_retire.py "$GODOT_KOTLIN_VCS_WRITABLE_ROOT" \
+  --slot completed --expect-old CURRENT_FULL_COMMIT_ID \
+  --expect-incoming INCOMING_FULL_COMMIT_ID --preview
+python3 linked_pull_retire.py "$GODOT_KOTLIN_VCS_WRITABLE_ROOT" \
+  --slot completed --expect-old CURRENT_FULL_COMMIT_ID \
+  --expect-incoming INCOMING_FULL_COMMIT_ID --archive-id RETURNED_ARCHIVE_ID
+python3 linked_pull_recovery.py "$GODOT_KOTLIN_VCS_WRITABLE_ROOT" \
+  --archive RETURNED_ARCHIVE_ID --copy-directory /absolute/private-directory
+```
+
+Retirement moves the private archive directory and its existing inodes into Git-admin history. The active checkout, index, refs, and reflogs stay intact. The terminal slot becomes available for the next apply. If retirement is interrupted, rerun the command with the same archive ID. A verified previously retired entry returns success and leaves any newer active archive in place.
+
+Historical inspection checks the linked registration, archive identity, and recorded commit pair independently of the current branch or tracker. It records whether the saved file or index bytes changed on the same inode. A copy includes late writes through an existing file descriptor, reports its hash, and refuses an existing destination. Histories remain in the linked worktree's Git administration directory. Historical verification uses the recorded Git objects while they remain available. Previously created archives without a settlement receipt can be retired while their active slots and refs still establish the recorded outcome.
+
+```sh
+python3 parity/linked_pull_retire.py
 ```

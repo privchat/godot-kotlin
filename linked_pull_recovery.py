@@ -24,6 +24,12 @@ MAX_PAYLOAD = 1_048_576
 SCHEMA = "godot-kotlin-linked-pull-1"
 SLOTS = {"pending": "kotlin-pull-pending", "completed": "kotlin-pull-completed",
          "rolled-back": "kotlin-pull-rolled-back"}
+OWNER = "kotlin-pull-owner"
+OWNER_RECORD = b"godot-kotlin-linked-pull-owner-v1\n"
+HISTORY = "kotlin-pull-history"
+HISTORY_INIT = "kotlin-pull-history-init"
+SETTLEMENT = "settled.json"
+ARCHIVE_ID = re.compile(r"(completed|rolled-back)-[0-9a-f]{64}")
 LEAF = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}")
 OID = re.compile(r"[0-9a-f]{40}|[0-9a-f]{64}")
 DIGEST = re.compile(r"[0-9a-f]{64}")
@@ -165,6 +171,44 @@ def load_manifest(journal, root, admin, owner):
     return manifest
 
 
+def receipt(journal, slot):
+    need(slot in ("completed", "rolled-back"), "only settled journals have an archive identity")
+    _, record = owned_file(journal, "manifest.json", limit=16_384)
+    # The manifest digest includes the physical journal identity and inode fingerprints.
+    return {"schema": SCHEMA, "slot": slot, "archive_id": f"{slot}-{record[5]}", "manifest": record}
+
+
+def verify_receipt(journal, slot):
+    expected = receipt(journal, slot)
+    data, state = owned_file(journal, SETTLEMENT, limit=16_384)
+    need(stat.S_IMODE(state[3]) == 0o600 and json.loads(data, object_pairs_hook=unique_fields) == expected,
+         "settlement receipt does not bind this journal")
+    return expected["archive_id"]
+
+
+def history_binding(project, entries, directory, owner):
+    return {"schema": SCHEMA, "directories": [identity(os.fstat(fd)) for fd in (project, entries, directory)],
+            "owner": identity(owner)}
+
+
+def verify_history(project, entries, directory, owner):
+    data, state = owned_file(directory, "registry.json", limit=4096)
+    need(stat.S_IMODE(state[3]) == 0o600 and json.loads(data, object_pairs_hook=unique_fields) ==
+         history_binding(project, entries, directory, owner), "archive history identity differs")
+
+
+def retained_archive(journal, manifest, slot):
+    retained_position = 0 if slot == "completed" else 1
+    retained_file = manifest["file"][retained_position]
+    retained_index = manifest["index"][retained_position]
+    data, archived_file = owned_file(journal, "swap-file")
+    _, archived_index = owned_file(journal, "swap-index")
+    need(archived_file[:4] == retained_file[:4] and archived_index[:4] == retained_index[:4] and
+         owned_file(journal, "lock-owner", limit=4096)[1] == manifest["lock"],
+         "retained file, index or lock-owner inode differs")
+    return data, archived_file, archived_file != retained_file, archived_index != retained_index
+
+
 def observe(directory, name):
     try:
         return owned_file(directory, name)
@@ -271,7 +315,7 @@ def inspect(root, *, slot, destination=None):
             need(destination is None, "no retained journal to copy")
             return {"state": "none", "schema": SCHEMA}
         journal = owned_directory(stack, journal_path, private=True)
-        owner_fd = os.open("kotlin-pull-owner", FILE_FLAGS, dir_fd=entries)
+        owner_fd = os.open(OWNER, FILE_FLAGS, dir_fd=entries)
         stack.callback(os.close, owner_fd)
         owner = os.fstat(owner_fd)
         need(stat.S_ISREG(owner.st_mode) and owns(owner) and stat.S_IMODE(owner.st_mode) == 0o600,
@@ -294,7 +338,7 @@ def inspect(root, *, slot, destination=None):
             lock_state = "absent"
         except (OSError, Refused):
             lock_state = "foreign"
-        need(identity(owner) == identity(os.stat("kotlin-pull-owner", dir_fd=entries, follow_symlinks=False)) and
+        need(identity(owner) == identity(os.stat(OWNER, dir_fd=entries, follow_symlinks=False)) and
              identity(os.fstat(project)) == identity(root.lstat()) and identity(os.fstat(entries)) == identity(admin.lstat()) and
              identity(os.fstat(journal)) == identity(journal_path.lstat()) and refs == direct_refs(root, admin, manifest),
              "snapshot identity changed")
@@ -324,15 +368,57 @@ def inspect(root, *, slot, destination=None):
         return result
 
 
+def inspect_history(root, archive, destination=None):
+    match = ARCHIVE_ID.fullmatch(archive)
+    need(match, "invalid archive identity")
+    slot = match.group(1)
+    with ExitStack() as stack:
+        project, entries, admin, primary = metadata(stack, root)
+        owner_fd = os.open(OWNER, FILE_FLAGS, dir_fd=entries)
+        stack.callback(os.close, owner_fd)
+        owner = os.fstat(owner_fd)
+        need(stat.S_ISREG(owner.st_mode) and owns(owner) and stat.S_IMODE(owner.st_mode) == 0o600,
+             "unsafe recovery owner file")
+        fcntl.flock(owner_fd, fcntl.LOCK_SH | fcntl.LOCK_NB)
+        owner_record, owner_path_state = owned_file(entries, OWNER, limit=256)
+        need(owner_record == OWNER_RECORD and owner_path_state[:4] == identity(owner), "archive owner identity differs")
+        history_path = admin / HISTORY
+        history = owned_directory(stack, history_path, private=True)
+        verify_history(project, entries, history, owner)
+        archived_path = history_path / archive
+        journal = owned_directory(stack, archived_path, private=True)
+        manifest = load_manifest(journal, project, entries, owner)
+        need(verify_receipt(journal, slot) == archive, "historical archive pointer differs")
+        verify_commit_pair(root, admin, manifest)
+        data, parked, file_edited, index_edited = retained_archive(journal, manifest, slot)
+        need(owned_file(entries, OWNER, limit=256) == (owner_record, owner_path_state) and
+             identity(os.fstat(project)) == identity(root.lstat()) and identity(os.fstat(entries)) == identity(admin.lstat()) and
+             identity(os.fstat(history)) == identity(os.stat(HISTORY, dir_fd=entries, follow_symlinks=False)) and
+             identity(os.fstat(journal)) == identity(os.stat(archive, dir_fd=history, follow_symlinks=False)),
+             "historical path identity changed")
+        result = {"schema": SCHEMA, "state": "historical", "slot": slot, "archive_id": archive,
+                  "old": manifest["old"], "incoming": manifest["new"], "branch": manifest["branch"],
+                  "retained_file_bytes_changed": file_edited, "retained_index_bytes_changed": index_edited}
+        if destination is not None:
+            need(owned_file(journal, "swap-file") == (data, parked), "retained inode changed before copy")
+            result["copy"] = archive_copy(stack, root, primary, destination, data)
+            result["sha256"] = hashlib.sha256(data).hexdigest()
+        return result
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("project", type=Path)
-    parser.add_argument("--slot", choices=SLOTS, default="pending")
+    selection = parser.add_mutually_exclusive_group()
+    selection.add_argument("--slot", choices=SLOTS)
+    selection.add_argument("--archive")
     parser.add_argument("--copy-directory", type=Path,
                         help="copy only the retained inode to a preexisting private directory outside Git")
     arguments = parser.parse_args()
     try:
-        print(json.dumps(inspect(arguments.project, slot=arguments.slot, destination=arguments.copy_directory), sort_keys=True))
+        state = (inspect_history(arguments.project, arguments.archive, arguments.copy_directory) if arguments.archive is not None else
+                 inspect(arguments.project, slot=arguments.slot or "pending", destination=arguments.copy_directory))
+        print(json.dumps(state, sort_keys=True))
     except BlockingIOError:
         print(json.dumps({"state": "busy"}))
         return 2

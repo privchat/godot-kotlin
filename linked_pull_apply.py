@@ -17,13 +17,11 @@ import sys
 import time
 
 from linked_pull_recovery import (
-    DIR_FLAGS, FILE_FLAGS, GIT, GIT_ENV, LEAF, MAX_PAYLOAD, OID, SCHEMA, SLOTS, Refused, direct_refs,
-    git, identity, metadata, need, orientation, owned_directory, owned_file, verify_branch_owner,
-    verify_commit_pair,
+    DIR_FLAGS, FILE_FLAGS, GIT, GIT_ENV, LEAF, MAX_PAYLOAD, OID, OWNER, OWNER_RECORD, SCHEMA, SETTLEMENT, SLOTS, Refused, direct_refs,
+    git, identity, metadata, need, orientation, owned_directory, owned_file, receipt, verify_branch_owner,
+    verify_commit_pair, verify_receipt,
 )
 
-OWNER = "kotlin-pull-owner"
-OWNER_RECORD = b"godot-kotlin-linked-pull-owner-v1\n"
 STAGING = "kotlin-pull-init-"
 INDEX_LOCK = "index.lock"
 GIT_IN_PROGRESS = ("MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD", "rebase-apply", "rebase-merge",
@@ -120,6 +118,15 @@ def new_file(files, directory, name, data, mode=0o600):
         files.sync(descriptor)
     finally:
         os.close(descriptor)
+
+
+def settle_journal(files, journal, slot):
+    if absent(journal, SETTLEMENT):
+        pending = "settlement-init-" + secrets.token_hex(16)
+        record = receipt(journal, slot)
+        new_file(files, journal, pending, json.dumps(record, sort_keys=True).encode() + b"\n")
+        files.rename(journal, pending, journal, SETTLEMENT, RENAME_EXCL)
+    return verify_receipt(journal, slot)
 
 
 def lock_owner(stack, files, entries):
@@ -385,6 +392,7 @@ def transaction(files, root, admin, project, entries, owner_fd, journal, manifes
         os.unlink(INDEX_LOCK, dir_fd=entries)
         files.sync(entries)
         checkpoint("unlocked")
+        settle_journal(files, journal, "completed")
         files.rename(entries, SLOTS["pending"], entries, SLOTS["completed"], RENAME_EXCL)
         checkpoint("completed")
     except BaseException:

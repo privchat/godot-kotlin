@@ -12842,6 +12842,9 @@ def main():
             rollback = execute([sys.executable, "parity/linked_pull_rollback.py"],
                                "linked-pull-rollback", timeout=180)
             print(rollback.rstrip().splitlines()[-1])
+            retirement = execute([sys.executable, "parity/linked_pull_retire.py"],
+                                 "linked-pull-retire", timeout=180)
+            print(retirement.rstrip().splitlines()[-1])
         # These read the same deployed binding in independent temporary projects. Finish
         # every one before the path lifecycle check starts rebuilding that binding.
         def editor_suite(script, name, timeout, *arguments):

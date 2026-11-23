@@ -13,7 +13,7 @@ import sys
 
 from linked_pull_apply import (
     GIT_IN_PROGRESS, INDEX_LOCK, OWNER, RENAME_EXCL, RENAME_SWAP, MacFiles, PreparedRefs,
-    absent, check_owner, require_grants, slot_orientations, snapshot_matches, verify_ref_paths,
+    absent, check_owner, require_grants, settle_journal, slot_orientations, snapshot_matches, verify_ref_paths,
     verify_slot_metadata,
 )
 from linked_pull_recovery import (
@@ -116,6 +116,7 @@ def rollback_locked(files, root, admin, project, entries, owner, journal, manife
             checkpoint("rollback-unlocked")
             snapshot_matches(root, admin, project, entries, owner, journal, manifest, "old", "old")
             need(absent(entries, INDEX_LOCK), "another Git process now holds the index lock")
+            settle_journal(files, journal, "rolled-back")
             files.rename(entries, SLOTS["pending"], entries, SLOTS["rolled-back"], RENAME_EXCL)
             checkpoint("rollback-archived")
             refs.release()
