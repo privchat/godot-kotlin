@@ -660,6 +660,8 @@ ANALYSIS_PROBES = {
                                   "KOTLIN_ANALYSIS_CODEEDIT selected indexed"),
     "kanalysisextensionlookup": ("KOTLIN_ANALYSIS_EXTENSION_LOOKUP_RESULT failures=0",
                                 "KOTLIN_ANALYSIS_CODEEDIT selected indexed"),
+    "kanalysisextensionpropertylookup": ("KOTLIN_ANALYSIS_EXTENSION_PROPERTY_LOOKUP_RESULT failures=0",
+                                        "KOTLIN_ANALYSIS_CODEEDIT selected indexed"),
 }
 
 
@@ -851,6 +853,22 @@ fun String.render(level: Int): String = "text"
 fun String.ambiguous(level: Int?): String = "number"
 fun String.ambiguous(level: String?): String = "text"
 private fun String.hidden(level: Int): String = "hidden"
+""")
+                elif mode == "kanalysisextensionpropertylookup":
+                    (project / "scripts/AnalysisExtensionProperties.kt").write_text("""package sdk.editor.extensionproperties
+
+val <T : CharSequence> List<T>.title: String
+    get() = "list"
+val String.title: String get() = "text"
+private val String.hidden: String get() = "hidden"
+interface Left
+interface Right
+class Both : Left, Right
+val Left.conflict: String get() = "left"
+val Right.conflict: String get() = "right"
+var String.editable: Int
+    get() = length
+    set(value) { check(value >= 0) }
 """)
                 elif mode in ("kannotationnamelookup", "kannotationcompletion"):
                     (project / "scripts/EditorAnnotations.kt").write_text("""package audit.tags
@@ -1176,6 +1194,10 @@ val String.p5244ExternalLength get() = length
                       and output.splitlines().count(ANALYSIS_PROBES[mode][1]) == 3)
             if mode == "kanalysisextensionlookup":
                 passed = passed and output.splitlines().count("KOTLIN_ANALYSIS_CODEEDIT selected") == 1
+        elif mode == "kanalysisextensionpropertylookup":
+            passed = (marker in result.stdout
+                      and output.splitlines().count(ANALYSIS_PROBES[mode][1]) == 4
+                      and output.splitlines().count("KOTLIN_ANALYSIS_CODEEDIT selected") == 1)
         elif analysis:
             terminal = ("KOTLIN_ANALYSIS_CODEEDIT_RESULT local_jump=true nonlocal_jump=true "
                         "ambiguous_unchanged=true disk_unchanged=true" if mode == "kanalysislookup" else

@@ -12,8 +12,14 @@ import org.jetbrains.kotlin.analysis.api.components.KaDiagnosticCheckerFilter;
 import org.jetbrains.kotlin.analysis.api.resolution.KaExplicitReceiverValue;
 import org.jetbrains.kotlin.analysis.api.resolution.KaFunctionCall;
 import org.jetbrains.kotlin.analysis.api.resolution.KaImplicitReceiverValue;
+import org.jetbrains.kotlin.analysis.api.resolution.KaPartiallyAppliedSymbol;
+import org.jetbrains.kotlin.analysis.api.resolution.KaSimpleVariableAccess;
+import org.jetbrains.kotlin.analysis.api.resolution.KaSimpleVariableAccessCall;
+import org.jetbrains.kotlin.analysis.api.resolution.KaSuccessCallInfo;
 import org.jetbrains.kotlin.analysis.api.signatures.KaVariableSignature;
+import org.jetbrains.kotlin.analysis.api.symbols.KaCallableSymbol;
 import org.jetbrains.kotlin.analysis.api.symbols.KaConstructorSymbol;
+import org.jetbrains.kotlin.analysis.api.symbols.KaKotlinPropertySymbol;
 import org.jetbrains.kotlin.analysis.api.symbols.KaFunctionSymbol;
 import org.jetbrains.kotlin.analysis.api.symbols.KaLocalVariableSymbol;
 import org.jetbrains.kotlin.analysis.api.symbols.KaNamedClassSymbol;
@@ -28,6 +34,7 @@ import org.jetbrains.kotlin.analysis.api.types.KaTypeArgumentWithVariance;
 import org.jetbrains.kotlin.com.intellij.psi.PsiElement;
 import org.jetbrains.kotlin.com.intellij.psi.util.PsiTreeUtil;
 import org.jetbrains.kotlin.lexer.KtTokens;
+import org.jetbrains.kotlin.psi.KtBinaryExpression;
 import org.jetbrains.kotlin.psi.KtCallExpression;
 import org.jetbrains.kotlin.psi.KtClass;
 import org.jetbrains.kotlin.psi.KtClassBody;
@@ -39,12 +46,15 @@ import org.jetbrains.kotlin.psi.KtFile;
 import org.jetbrains.kotlin.psi.KtImportDirective;
 import org.jetbrains.kotlin.psi.KtLambdaExpression;
 import org.jetbrains.kotlin.psi.KtNameReferenceExpression;
+import org.jetbrains.kotlin.psi.KtNamedDeclaration;
 import org.jetbrains.kotlin.psi.KtNamedFunction;
+import org.jetbrains.kotlin.psi.KtParenthesizedExpression;
 import org.jetbrains.kotlin.psi.KtPrefixExpression;
 import org.jetbrains.kotlin.psi.KtProperty;
 import org.jetbrains.kotlin.psi.KtQualifiedExpression;
 import org.jetbrains.kotlin.psi.KtSafeQualifiedExpression;
 import org.jetbrains.kotlin.psi.KtStringTemplateExpression;
+import org.jetbrains.kotlin.psi.KtUnaryExpression;
 import org.jetbrains.kotlin.psi.KtValueArgument;
 import org.jetbrains.kotlin.types.Variance;
 
@@ -75,13 +85,17 @@ public final class NativeSourceLookup {
         var leaf = file.findElementAt(start);
         if (leaf == null || !(leaf.getParent() instanceof KtNameReferenceExpression reference)
                 || reference.getReferencedNameElement() != leaf
-                || leaf.getTextRange().getEndOffset() != end
-                || !(reference.getParent() instanceof KtCallExpression call)
+                || leaf.getTextRange().getEndOffset() != end || PsiTreeUtil.hasErrorElements(file)) return "";
+        if (reference.getParent() instanceof KtQualifiedExpression property
+                && property.getSelectorExpression() == reference) {
+            if (isMutationTarget((KtExpression) property)) return "";
+            return AnalyzeKt.analyze(file, session -> extensionPropertyLocation(session, file, files, property, leaf.getText()));
+        }
+        if (!(reference.getParent() instanceof KtCallExpression call)
                 || call.getCalleeExpression() != reference
                 || (call.getValueArgumentList() == null && call.getLambdaArguments().isEmpty())
                 || call.getValueArguments().size() > ARGUMENT_CEILING || call.getLambdaArguments().size() > 1
-                || !call.getTypeArguments().isEmpty()
-                || PsiTreeUtil.hasErrorElements(file)) return "";
+                || !call.getTypeArguments().isEmpty()) return "";
         var qualified = call.getParent() instanceof KtQualifiedExpression parent && parent.getSelectorExpression() == call
                 ? parent : null;
         if (qualified != null && !(qualified instanceof KtDotQualifiedExpression)
@@ -108,7 +122,8 @@ public final class NativeSourceLookup {
             var name = declaration.getNameIdentifier();
             var requestedName = leaf.getText();
             if (symbol.getReceiverParameter() != null) {
-                return extensionLocation(session, file, files, qualified, resolved, symbol, declaration, target, requestedName);
+                return extensionLocation(session, file, files, qualified, resolved.getPartiallyAppliedSymbol(),
+                        symbol, declaration, declaration.isLocal(), target, requestedName, 1);
             }
             var dispatch = resolved.getPartiallyAppliedSymbol().getDispatchReceiver();
             boolean member = dispatch != null;
@@ -158,11 +173,39 @@ public final class NativeSourceLookup {
         });
     }
 
+    private static boolean isMutationTarget(KtExpression expression) {
+        // A resolver can expose only the read portion when queried inside a
+        // compound mutation. Keep these operations on the existing FIR path.
+        while (expression.getParent() instanceof KtParenthesizedExpression parent
+                && parent.getExpression() == expression) {
+            expression = parent;
+        }
+        if (expression.getParent() instanceof KtBinaryExpression binary) {
+            return binary.getLeft() == expression && KtTokens.ALL_ASSIGNMENTS.contains(binary.getOperationToken());
+        }
+        return expression.getParent() instanceof KtUnaryExpression unary && unary.getBaseExpression() == expression
+                && (unary.getOperationToken() == KtTokens.PLUSPLUS || unary.getOperationToken() == KtTokens.MINUSMINUS);
+    }
+
+    private static String extensionPropertyLocation(KaSession session, KtFile file, List<KtFile> files,
+                                                    KtQualifiedExpression qualified, String requestedName) {
+        if (!(session.resolveToCall(qualified) instanceof KaSuccessCallInfo success)
+                || !(success.getCall() instanceof KaSimpleVariableAccessCall access)
+                || !(access.getSimpleAccess() instanceof KaSimpleVariableAccess.Read)
+                || !(access.getPartiallyAppliedSymbol().getSignature().getSymbol() instanceof KaKotlinPropertySymbol symbol)
+                || symbol.getReceiverParameter() == null || !symbol.getContextParameters().isEmpty()
+                || !(symbol.getPsi() instanceof KtProperty declaration)
+                || !(declaration.getContainingFile() instanceof KtFile target)
+                || declaration.getNameIdentifier() == null || declaration.getGetter() == null
+                || symbol.getGetter() == null || symbol.getGetter().getPsi() != declaration.getGetter()) return "";
+        return extensionLocation(session, file, files, qualified, access.getPartiallyAppliedSymbol(),
+                symbol, declaration, declaration.isLocal(), target, requestedName, 4);
+    }
+
     private static String extensionLocation(KaSession session, KtFile file, List<KtFile> files,
-                                            KtQualifiedExpression qualified, KaFunctionCall<?> resolved,
-                                            KaNamedFunctionSymbol symbol, KtNamedFunction declaration,
-                                            KtFile target, String requestedName) {
-        var applied = resolved.getPartiallyAppliedSymbol();
+                                            KtQualifiedExpression qualified, KaPartiallyAppliedSymbol<?, ?> applied,
+                                            KaCallableSymbol symbol, KtNamedDeclaration declaration, boolean local,
+                                            KtFile target, String requestedName, int kind) {
         if (!"1".equals(System.getenv("GODOT_KOTLIN_ANALYSIS_COMPLETE_SCOPE"))
                 || qualified == null || !(qualified.getReceiverExpression() instanceof KtNameReferenceExpression)
                 || !(applied.getExtensionReceiver() instanceof KaExplicitReceiverValue explicit)
@@ -173,7 +216,7 @@ public final class NativeSourceLookup {
                 || hasExpressionErrors(session, file, (KtExpression) qualified)) return "";
         var receiver = explicit.getType();
         if (explicit.isSafeNavigation()) receiver = session.withNullability(receiver, false);
-        var required = resolved.getSignature().getReceiverType();
+        var required = applied.getSignature().getReceiverType();
         if (!concreteType(receiver) || !concreteType(required)
                 || !session.isSubtypeOf(receiver, required, KaSubtypingErrorTypePolicy.STRICT)) return "";
 
@@ -186,7 +229,7 @@ public final class NativeSourceLookup {
                     || id == null || id.getClassId() == null || !id.getClassId().equals(owner.getClassId())
                     || !(declaration.getParent() instanceof KtClassBody)
                     || !requestedName.equals(name.getText())) return "";
-        } else if (declaration.isLocal()) {
+        } else if (local) {
             if (target != file || !requestedName.equals(name.getText())) return "";
         } else {
             if (declaration.getParent() != target || id == null || id.getClassId() != null) return "";
@@ -202,7 +245,7 @@ public final class NativeSourceLookup {
         }
         var fileName = target == file ? "buffer.kt" : Path.of(target.getVirtualFile().getPath()).getFileName().toString();
         long line = 1 + target.getText().substring(0, name.getTextOffset()).chars().filter(c -> c == '\n').count();
-        return "LOOKUP false false\n1 " + requestedName + " " + fileName + " " + line;
+        return "LOOKUP false false\n" + kind + " " + requestedName + " " + fileName + " " + line;
     }
 
     private static String constructorLocation(KaSession session, KtFile file, List<KtFile> files,

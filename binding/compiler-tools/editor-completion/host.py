@@ -1211,7 +1211,9 @@ def analysis_lookup(sources, scratch, compiler, build, env, deadline, cross_file
     receiver = LOOKUP_TYPED_RECEIVER.search(before) if qualified else None
     possible_member = receiver is not None and re.search(
         rf"(?<!\w){re.escape(receiver[1])}\s*:[ \t]*[^\W\d]\w*", anchor_source_text(before)) is not None
-    if (not IDENTIFIER.fullmatch(symbol) or not (call or after.lstrip().startswith("{"))
+    possible_call = call is not None or after.lstrip().startswith("{")
+    possible_property = not possible_call and possible_member and not after.lstrip().startswith("(")
+    if (not IDENTIFIER.fullmatch(symbol) or not (possible_call or possible_property)
             or qualified and not (package or possible_member)):
         return ""
     # A local function and its overloads are entirely within this buffer. A
@@ -1257,7 +1259,8 @@ def analysis_lookup(sources, scratch, compiler, build, env, deadline, cross_file
             elif code != 0:
                 reason = f"worker-exit-{code}"
             else:
-                match = re.fullmatch(r"LOOKUP false false\n1 ([^\s]+) ([^\s]+) ([1-9][0-9]{0,5})", answer)
+                kind = 4 if possible_property else 1
+                match = re.fullmatch(rf"LOOKUP false false\n{kind} ([^\s]+) ([^\s]+) ([1-9][0-9]{{0,5}})", answer)
                 reason = "worker-replied"
                 status = "declined"
                 if match and match[1] == symbol and match[2] in candidates:
