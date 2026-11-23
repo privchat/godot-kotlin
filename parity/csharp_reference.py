@@ -1673,19 +1673,19 @@ def compare_editor_export_plugin_options(binary, project, env, dev):
     if not all("exit" in result.get(lang, {}) for lang in scripts):
         return result
     workflow = ("CSHARP_EXPORT_PLUGIN_OPTIONS_WORKFLOW defaults=true visible=true warnings=true refused=true "
-                "debug=true release=true isolated=true locked=true persisted=true restored=true unregistered=true released=true")
+                "debug=true release=true isolated=true typed=true locked=true persisted=true restored=true unregistered=true released=true")
     success = "CSHARP_EXPORT_PLUGIN_OPTIONS_RESULT failures=0"
     rejection = "CSHARP_EXPORT_PLUGIN_OPTIONS_REJECTION atomic=true"
     for lang in scripts:
         item = result[lang]
         output = (LOGS / item["log"]).read_text()
-        packs = re.findall(r"^PLUGIN_OPTIONS_PACK stage=(wrong|debug|release|locked|clean) child_exit=0 removed=true sha256=([0-9a-f]{64})$",
+        packs = re.findall(r"^PLUGIN_OPTIONS_PACK stage=(wrong|debug|wrong-profile|release|locked|clean) child_exit=0 removed=true sha256=([0-9a-f]{64})$",
                            output, re.MULTILINE)
         item["packs"] = [{"stage": stage, "sha256": digest} for stage, digest in packs]
         override_rejection = "CSHARP_EXPORT_PLUGIN_OPTIONS_OVERRIDE_REJECTION atomic=true"
         expected = [override_rejection, rejection, workflow, success] if lang == "kotlin" else [workflow, success]
         item["passed"] = (item["exit"] == 0 and not item["diagnostics"] and item["trace"] == expected
-                          and [stage for stage, _digest in packs] == ["wrong", "debug", "release", "locked", "clean"])
+                          and [stage for stage, _digest in packs] == ["wrong", "debug", "wrong-profile", "release", "locked", "clean"])
     result["passed"] = result["kotlin"]["cleanup"] == EXPECTED_KOTLIN_CLEANUP and all(result[lang]["passed"] for lang in scripts)
     return result
 

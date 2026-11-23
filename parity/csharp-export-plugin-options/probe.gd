@@ -4,6 +4,14 @@ extends EditorPlugin
 const ENABLED := &"publication/enabled"
 const TITLE := &"publication/title"
 const LOCK := &"publication/lock"
+const BUILD := &"publication/build_sequence"
+const QUALITY := &"publication/quality"
+const RESOLUTION := &"publication/resolution"
+const FORMAT := &"publication/format"
+const PROFILE_OPTIONS := [BUILD, QUALITY, RESOLUTION, FORMAT]
+const STOCK_PROFILE := [9007199254740993, 0.25, Vector2i(1280, 720), 1]
+const USER_PROFILE := [9223372036854775807, 0.75, Vector2i(1920, 1080), 2]
+const POLICY_PROFILE := [9223372036854775806, 0.5, Vector2i(640, 360), 0]
 const POLICY_TITLE := "锁定 β"
 const SAVED_TITLE := "Author retained ✓"
 const RELEASE_TITLE := "Release π"
@@ -18,6 +26,21 @@ func _has_option(preset: EditorExportPreset, name: StringName, type: int) -> boo
 		if property.name == name:
 			return property.type == type
 	return false
+
+func _option_hint(preset: EditorExportPreset, option: StringName, type: int, hint: int, text: String) -> bool:
+	for info in preset.get_property_list():
+		if info.name == option:
+			return info.type == type and info.hint == hint and info.hint_string == text
+	return false
+
+func _profile(preset: EditorExportPreset) -> Array:
+	return PROFILE_OPTIONS.map(func(name): return preset.get(name))
+
+func _visible_profile(preset: EditorExportPreset) -> bool:
+	return (_has_option(preset, BUILD, TYPE_INT)
+		and _has_option(preset, RESOLUTION, TYPE_VECTOR2I)
+		and _option_hint(preset, QUALITY, TYPE_FLOAT, PROPERTY_HINT_RANGE, "0.0,1.0,0.25")
+		and _option_hint(preset, FORMAT, TYPE_INT, PROPERTY_HINT_ENUM, "Fast,Balanced,Compact"))
 
 func _pack(platform: EditorExportPlatform, preset: EditorExportPreset, stage: String, debug: bool,
 		mode: String, expected: String) -> bool:
@@ -70,6 +93,7 @@ func _probe() -> void:
 	var fresh := platform.create_preset()
 	var defaults: bool = (_has_option(preset, ENABLED, TYPE_BOOL) and not _has_option(preset, TITLE, TYPE_STRING)
 		and preset.get(ENABLED) == false and preset.get(TITLE) == "" and preset.get(LOCK) == false)
+	var typed_defaults := _profile(preset) == STOCK_PROFILE and _visible_profile(preset)
 	var changes := [0]
 	preset.property_list_changed.connect(func(): changes[0] += 1)
 	preset.set(ENABLED, true)
@@ -80,19 +104,25 @@ func _probe() -> void:
 	var refused := _pack(platform, preset, "wrong", true, "debug", "")
 	preset.set(TITLE, DEBUG_TITLE)
 	var clear: bool = preset.call("_get_property_warning", TITLE) == ""
-	var debug_pack := _pack(platform, preset, "debug", true, "debug", "debug:" + DEBUG_TITLE)
+	var debug_pack := _pack(platform, preset, "debug", true, "debug", "debug:" + DEBUG_TITLE + "|9007199254740993|25|1280x720|1")
+	preset.set(QUALITY, 1)
+	var wrong_profile := _pack(platform, preset, "wrong-profile", true, "debug", "")
 	preset.set(TITLE, RELEASE_TITLE)
-	var release_pack := _pack(platform, preset, "release", false, "release", "release:" + RELEASE_TITLE)
+	for index in PROFILE_OPTIONS.size():
+		preset.set(PROFILE_OPTIONS[index], USER_PROFILE[index])
+	var edited := _profile(preset) == USER_PROFILE and _profile(fresh) == STOCK_PROFILE
+	var release_pack := _pack(platform, preset, "release", false, "release", "release:" + RELEASE_TITLE + "|9223372036854775807|75|1920x1080|2")
 	preset.set(ENABLED, false)
 	var isolated: bool = (not _has_option(preset, TITLE, TYPE_STRING) and preset.get(TITLE) == RELEASE_TITLE
 		and fresh.get(ENABLED) == false and fresh.get(TITLE) == "")
 	preset.set(LOCK, true)
 	var locked: bool = (preset.get(TITLE) == POLICY_TITLE and preset.get(ENABLED) == true
 		and not _has_option(preset, TITLE, TYPE_STRING) and not _has_option(preset, ENABLED, TYPE_BOOL)
-		and preset.call("_get_property_warning", TITLE) == "")
+		and preset.call("_get_property_warning", TITLE) == "" and _profile(preset) == POLICY_PROFILE)
+	locked = locked and preset.get_property_list().all(func(info): return not PROFILE_OPTIONS.has(info.name))
 	preset.set(TITLE, SAVED_TITLE)
 	locked = locked and preset.get(TITLE) == POLICY_TITLE and preset.get(ENABLED) == true
-	var locked_pack := _pack(platform, preset, "locked", false, "release", "release:" + POLICY_TITLE)
+	var locked_pack := _pack(platform, preset, "locked", false, "release", "release:" + POLICY_TITLE + "|9223372036854775806|50|640x360|0")
 	var persisted := false
 	var config := ConfigFile.new()
 	for frame in range(150):
@@ -100,33 +130,40 @@ func _probe() -> void:
 			and config.get_value("preset.0.options", str(TITLE), "") == SAVED_TITLE
 			and config.get_value("preset.0.options", str(LOCK), false) == true):
 			persisted = config.get_value("preset.0.options", str(ENABLED), true) == false
+			for index in PROFILE_OPTIONS.size():
+				persisted = persisted and config.get_value("preset.0.options", str(PROFILE_OPTIONS[index])) == USER_PROFILE[index]
 			break
 		await get_tree().process_frame
 	var override_refused := true
 	if exporter.has_method("configure_bad_override"):
-		for mode in [1, 2, 3]:
+		for mode in [1, 2, 3, 4]:
 			exporter.call("configure_bad_override", mode)
 			preset.set(LOCK, true)
-			override_refused = override_refused and preset.get(TITLE) == SAVED_TITLE and preset.get(ENABLED) == false
+			override_refused = (override_refused and preset.get(TITLE) == SAVED_TITLE
+				and preset.get(ENABLED) == false and _profile(preset) == USER_PROFILE)
 		exporter.call("configure_bad_override", 0)
 		preset.set(LOCK, true)
-		override_refused = override_refused and preset.get(TITLE) == POLICY_TITLE and preset.get(ENABLED) == true
+		override_refused = (override_refused and preset.get(TITLE) == POLICY_TITLE
+			and preset.get(ENABLED) == true and _profile(preset) == POLICY_PROFILE)
 		print("CSHARP_EXPORT_PLUGIN_OPTIONS_OVERRIDE_REJECTION atomic=", override_refused)
 	preset.set(LOCK, false)
 	var restored: bool = (preset.get(TITLE) == SAVED_TITLE and preset.get(ENABLED) == false
-		and _has_option(preset, ENABLED, TYPE_BOOL) and not _has_option(preset, TITLE, TYPE_STRING))
+		and _has_option(preset, ENABLED, TYPE_BOOL) and not _has_option(preset, TITLE, TYPE_STRING)
+		and _visible_profile(preset) and _profile(preset) == USER_PROFILE)
 	preset.set(ENABLED, true)
 	restored = restored and _has_option(preset, TITLE, TYPE_STRING) and preset.call("_get_property_warning", TITLE) == ""
 	preset.set(ENABLED, false)
 	var rejected := true
 	if exporter.has_method("configure_bad_reply"):
-		for mode in [1, 2]:
+		for mode in [1, 2, 3, 4, 5]:
 			exporter.call("configure_bad_reply", mode)
 			var invalid := platform.create_preset()
-			rejected = invalid.get(ENABLED) == null and invalid.get(TITLE) == null and rejected
+			rejected = (invalid.get(ENABLED) == null and invalid.get(TITLE) == null
+				and _profile(invalid) == [null, null, null, null] and rejected)
 		exporter.call("configure_bad_reply", 0)
 		var recovered := platform.create_preset()
-		rejected = rejected and recovered.get(ENABLED) == false and recovered.get(TITLE) == ""
+		rejected = (rejected and recovered.get(ENABLED) == false and recovered.get(TITLE) == ""
+			and _profile(recovered) == STOCK_PROFILE and _visible_profile(recovered))
 		print("CSHARP_EXPORT_PLUGIN_OPTIONS_REJECTION atomic=", rejected)
 	remove_export_plugin(exporter)
 	if "@SCRIPT@".ends_with(".cs"):
@@ -135,12 +172,12 @@ func _probe() -> void:
 	await get_tree().process_frame
 	var released := not is_instance_id_valid(owner_id)
 	var clean := platform.create_preset()
-	var unregistered: bool = clean.get(TITLE) == null and clean.get(ENABLED) == null
+	var unregistered: bool = clean.get(TITLE) == null and clean.get(ENABLED) == null and _profile(clean) == [null, null, null, null]
 	unregistered = unregistered and _pack(platform, preset, "clean", true, "none", "")
 	remove_export_platform(platform)
-	var passed := defaults and visible and warning and wrong and clear and refused and debug_pack and release_pack and isolated and locked and locked_pack and persisted and restored and unregistered and released and rejected and override_refused
+	var passed := defaults and visible and warning and wrong and clear and refused and debug_pack and release_pack and isolated and locked and locked_pack and persisted and restored and unregistered and released and rejected and override_refused and typed_defaults and edited and wrong_profile
 	print("CSHARP_EXPORT_PLUGIN_OPTIONS_WORKFLOW defaults=", defaults, " visible=", visible, " warnings=", warning and wrong and clear,
-		" refused=", refused, " debug=", debug_pack, " release=", release_pack, " isolated=", isolated,
-		" locked=", locked and locked_pack, " persisted=", persisted, " restored=", restored, " unregistered=", unregistered, " released=", released)
+		" refused=", refused and wrong_profile, " debug=", debug_pack, " release=", release_pack, " isolated=", isolated,
+		" typed=", typed_defaults and edited, " locked=", locked and locked_pack, " persisted=", persisted, " restored=", restored, " unregistered=", unregistered, " released=", released)
 	print("CSHARP_EXPORT_PLUGIN_OPTIONS_RESULT failures=", 0 if passed else 1)
 	get_tree().quit(0 if passed else 1)
