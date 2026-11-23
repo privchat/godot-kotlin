@@ -850,13 +850,17 @@ def collection_labeled_results(source):
         for choice in ("a", "b", "skip")
     ]
     outer = next(i for i, line in body if 'val result =' in line)
+    callback_step = next(i for i, line in method_lines(source, "continuationFilterValue")
+                         if line.strip() == "continuationTrace += key")
     fixture = {
         "anchors": [first, second, implicit, outer],
+        "step_after": [first],
         "calls": [[function, True], [function, False]],
         "results": ["[(a, 3), (b, 4)]:abc", "[]:"],
     }
     snapshots = [
-        (first, "", 0, "a", 3), (second, "a", 1, "b", 31), (implicit, "ab", 2, "c", 5),
+        (first, "", 0, "a", 3), (callback_step, "", 0, "a", 3),
+        (second, "a", 1, "b", 31), (implicit, "ab", 2, "c", 5),
         (outer, "abc", None, None, None), (outer, "", None, None, None),
     ]
     expected = [([STORE, line, function], {
