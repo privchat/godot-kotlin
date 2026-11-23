@@ -2394,7 +2394,7 @@ def check_linked_remote_add(engine, scratch, extension, *, cases=None):
     results = {}
     for case in ("absent-config", "existing-config", "no-write", "wrong-endpoint", "missing-extension",
                  "shared-name", "worktree-name", "shared-lock", "worktree-lock", "worktree-symlink",
-                 "worktree-hardlink", "url-rewrite", "included-config", "existing-tracker", "network-url"):
+                 "worktree-hardlink", "crlf-continuation", "url-rewrite", "included-config", "existing-tracker", "network-url"):
         if cases is not None and case not in cases:
             continue
         primary = scratch / f"remote-primary-{case}"
@@ -2425,6 +2425,9 @@ def check_linked_remote_add(engine, scratch, extension, *, cases=None):
         if case == "existing-config":
             config.write_bytes(b"# preserve comments and spacing\n[parity]\n\tsentinel = written\n")
             config.chmod(0o640)
+        if case == "crlf-continuation":
+            config.write_bytes(b"[parity]\r\n\tsentinel = untouched\\\r\n")
+            assert git(linked, "config", "--worktree", "--get", "parity.sentinel").strip() == "untouched"
         if case == "shared-name":
             git(primary, "config", "remote.dock-local.url", "https://example.invalid/shared")
         if case == "worktree-name":

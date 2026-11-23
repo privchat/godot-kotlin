@@ -2574,7 +2574,7 @@ private fun readWorktreeConfig(path: String): WorktreeConfig? = memScoped {
     if (info.st_nlink.toInt() != 1 || info.st_uid != getuid() || mode and S_IFMT != S_IFREG ||
         mode and (0xE00 or S_IWGRP or S_IWOTH) != 0) return null
     val content = readCanonicalLocalText(path, 128_000)?.takeIf {
-        '\u0000' !in it && (it.isEmpty() || (it.endsWith('\n') && !it.dropLast(1).endsWith('\\')))
+        '\u0000' !in it && (it.isEmpty() || (it.endsWith('\n') && !it.dropLast(1).removeSuffix("\r").endsWith('\\')))
     } ?: return null
     val current = alloc<stat>()
     if (lstat(path, current.ptr) != 0 || info.st_dev != current.st_dev || info.st_ino != current.st_ino ||
