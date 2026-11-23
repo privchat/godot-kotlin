@@ -10354,6 +10354,23 @@ def verify_game_control_tooltip():
     print("Game Control tooltip: real viewport scheduling, custom body, fallback, cancellation and cleanup passed")
 
 
+GLTF_NODE_INJECTION_WORKFLOW = (
+    "GLTF_NODE_INJECTION_WORKFLOW injected=true mapped=true detached=true persisted=true "
+    "refused=true disabled=true repeated=true released=true"
+)
+GLTF_NODE_INJECTION_RESULT = "GLTF_NODE_INJECTION_RESULT failures=0"
+
+
+def verify_gltf_node_injection():
+    output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
+                      "--script", str(ROOT / "parity/gltf-node-injection/probe.gd")],
+                     "gltf-node-injection", timeout=30)
+    trace = [line for line in output.splitlines() if line.startswith("GLTF_NODE_INJECTION_")]
+    if trace != [GLTF_NODE_INJECTION_WORKFLOW, GLTF_NODE_INJECTION_RESULT] or export_log_errors(output):
+        raise RuntimeError("GLTF node injection failed; see logs/development/gltf-node-injection.log")
+    print("GLTF node injection: stock scene mapping, placement, persistence, unregister and release passed")
+
+
 GLTF_SCENE_NODE_WORKFLOW = (
     "GLTF_SCENE_NODE_WORKFLOW authored=true persisted=true disabled=true repeated=true released=true"
 )
@@ -12569,6 +12586,7 @@ def main():
         verify_gltf_image_export()
         verify_game_control_tooltip()
         verify_gltf_scene_node()
+        verify_gltf_node_injection()
         print(execute([sys.executable, str(ROOT / "parity/gridmap_resource_rows.py"),
                        "--evidence", str(LOGS / "gridmap-resource-rows.json")],
                       "gridmap-resource-rows-gate", timeout=45).strip())

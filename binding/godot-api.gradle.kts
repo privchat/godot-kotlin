@@ -1332,8 +1332,10 @@ fun generatedMethod(
         val name = if (candidate in reservedKotlinNames || parameters.any { it.startsWith("$candidate:") }) "arg$index" else candidate
         // P5-145 — the setter of a property refused only for being reference counted is the one way to write that
         // property, and `null` is how the engine clears it (`sprite.texture = null` in GDScript, C#'s nullable
-        // reference); that setter alone takes a nullable object. Every other object parameter keeps its contract.
-        val clearable = clearableObject && argument.type in knownObjectTypes
+        // reference). GLTFState::append_gltf_node explicitly documents a null source scene node during imports.
+        val nullableObject = (clearableObject && argument.type in knownObjectTypes) ||
+            (declaring == "GLTFState" && method.name == "append_gltf_node" &&
+                index == 1 && argument.name == "godot_scene_node" && argument.type == "Node")
         val nullableCallable = argument.type == "Callable" && (argument.default == "Callable()" ||
             (declaring == "MultiplayerSpawner" && method.name == "set_spawn_function") ||
             (declaring == "SceneMultiplayer" && method.name == "set_auth_callback"))
@@ -1343,14 +1345,14 @@ fun generatedMethod(
                 (declaring == "ImporterMesh" && method.name == "add_surface") ||
                 (declaring == "RenderingServer" && method.name == "mesh_add_surface_from_arrays"))
         val kotlinType = when {
-            clearable -> "${wrapperName(argument.type)}?"
+            nullableObject -> "${wrapperName(argument.type)}?"
             meshLods -> "Map<out Any, Any?>"
             nullableCallable -> "godot.scripting.Callable?"
             else -> kotlinParameterType(argument.type, argument.default)
         }
         parameters.add(if (literal != null) "$name: $kotlinType = $literal" else "$name: $kotlinType")
         writers.add(if (meshLods) "godot.binding.meshLodsSArg($name)" else
-            sArgFor(argument.type, name, clearable || nullableCallable || argument.default == "null"))
+            sArgFor(argument.type, name, nullableObject || nullableCallable || argument.default == "null"))
     }
     // P5-156 — a vararg bind's extra arguments are Kotlin values written through the Variant path (the same writer a
     // `Variant` parameter uses); the declared count is emitted as `-(fixed + 1)`, which [godot.binding.NodeAccess]'s
