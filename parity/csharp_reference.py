@@ -1503,7 +1503,7 @@ TRANSLATION_EDITOR_TRACE = [
 ]
 
 
-def run_editor_asset_workflow(binary, project, env, dev, name, scripts, prepare_fixture):
+def run_editor_asset_workflow(binary, project, env, dev, name, scripts, prepare_fixture, *, extra_kotlin_scripts=()):
     """Run one shared editor driver in isolated C# and Kotlin projects."""
     result = {"passed": False}
     probe = (ROOT / f"parity/csharp-{name}/probe.gd").read_text()
@@ -1520,6 +1520,8 @@ def run_editor_asset_workflow(binary, project, env, dev, name, scripts, prepare_
                 f'config_version=5\n[application]\nconfig/name="godot-kotlin-{name}-reference"\n'
                 '[rendering]\nrenderer/rendering_method="gl_compatibility"\n')
             stage_kotlin_extension(workspace, script, dev)
+            for extra in extra_kotlin_scripts:
+                shutil.copy2(dev.PROJECT / "scripts" / extra, workspace / "scripts" / extra)
         prepare_fixture(workspace)
         warm = LOGS / f"csharp-reference-{name}-{lang}-warmup.log"
         code, output, seconds = run(
@@ -1540,7 +1542,7 @@ def run_editor_asset_workflow(binary, project, env, dev, name, scripts, prepare_
         code, output, seconds = run(
             [str(engine), "--headless", "--editor", "--path", str(workspace), "--max-fps", "60", "--quit-after", "2100"],
             log, env=dict(env, GODOT_KOTLIN_PIPELINE_LOG=str(events)), timeout=55)
-        item.update(exit=code, seconds=seconds, trace=prefixed(output, f"CSHARP_{name.upper()}"),
+        item.update(exit=code, seconds=seconds, trace=prefixed(output, "CSHARP_" + name.upper().replace("-", "_")),
                     diagnostics=dev.export_log_errors(output), log=log.name,
                     callbacks=events.read_text() if events.is_file() else "")
         if lang == "kotlin":
@@ -1612,6 +1614,34 @@ def compare_editor_converter(binary, project, env, dev):
     result["passed"] = result["kotlin"]["cleanup"] == cleanup and all(
         result[lang]["exit"] == 0 and not result[lang]["diagnostics"] and result[lang]["trace"] == CONVERTER_EDITOR_TRACE
         and [item["name"] for item in result[lang]["artifacts"]] == ["converted_0.tres", "converted_1.tres"]
+        for lang in scripts)
+    return result
+
+
+def compare_editor_inspector_authoring(binary, project, env, dev):
+    scripts = {"csharp": "AuthoredInspectorReference.cs", "kotlin": "kotlin_authored_inspector.kt"}
+
+    def prepare(workspace):
+        target = ROOT / "parity/csharp-inspector-authoring/target.gd"
+        shutil.copy2(target, workspace / "authored_inspector_target.gd")
+
+    result = run_editor_asset_workflow(
+        binary, project, env, dev, "inspector-authoring", scripts, prepare,
+        extra_kotlin_scripts=("kotlin_authored_inspector_row.kt",),
+    )
+    if not all("exit" in result.get(lang, {}) for lang in scripts):
+        return result
+    expected = [
+        f"CSHARP_INSPECTOR_AUTHORING_ROUND round={round_} layout=true initial=true changed=true readonly=true "
+        "undone=true redone=true refreshed=true fallback=true released=true"
+        for round_ in range(2)
+    ] + ["CSHARP_INSPECTOR_AUTHORING_RESULT failures=0"]
+    cleanup = result["kotlin"]["cleanup"]
+    created = cleanup["instance_create"]
+    balanced = (created is not None and created.isdigit() and int(created) >= 6
+                and cleanup == dict(EXPECTED_KOTLIN_CLEANUP, instance_create=created, instance_free=created))
+    result["passed"] = balanced and all(
+        result[lang]["exit"] == 0 and not result[lang]["diagnostics"] and result[lang]["trace"] == expected
         for lang in scripts)
     return result
 
@@ -1918,6 +1948,9 @@ def main():
     converter_report = compare_editor_converter(binary, project, env, dev)
     report["editor_resource_converter"] = converter_report
     print(f"editor_resource_converter: {'passed' if converter_report['passed'] else 'FAILED'}")
+    inspector_authoring_report = compare_editor_inspector_authoring(binary, project, env, dev)
+    report["editor_inspector_authoring"] = inspector_authoring_report
+    print(f"editor_inspector_authoring: {'passed' if inspector_authoring_report['passed'] else 'FAILED'}")
     size_flags_report = compare_editor_size_flags(binary, project, env, dev)
     report["editor_container_size_flags"] = size_flags_report
     print(f"editor_container_size_flags: {'passed' if size_flags_report['passed'] else 'FAILED'}")
@@ -1930,7 +1963,7 @@ def main():
     preview_registration_report = compare_editor_preview_registration(binary, project, env, dev)
     report["preview_registration"] = preview_registration_report
     print(f"preview_registration: {'passed' if preview_registration_report['passed'] else 'FAILED'}")
-    report["passed"] = preview_registration_report["passed"] and outline_rows_report["passed"] and packed_byte_rows_report["passed"] and ulong_rows_report["passed"] and ulong_key_rows_report["passed"] and int32_rows_report["passed"] and float32_rows_report["passed"] and tile_runtime_report["passed"] and audio_playlist_metadata_report["passed"] and font_metrics_text_server_report["passed"] and locale_text_server_report["passed"] and camera_report["passed"] and admission_report["passed"] and graph_draw_report["passed"] and graph_ports_report["passed"] and astar3d_report["passed"] and astar2d_routes_report["passed"] and export_preset_options_report["passed"] and dependency_report["passed"] and picker_report["passed"] and gltf_report["passed"] and gltf_export_report["passed"] and gltf_animation_pointer_report["passed"] and gltf_image_report["passed"] and gltf_image_export_report["passed"] and game_control_tooltip_report["passed"] and gltf_scene_node_report["passed"] and gltf_node_injection_report["passed"] and stylebox_report["passed"] and export_customization_report["passed"] and nested_map_report["passed"] and material_report["passed"] and volume_report["passed"] and profile_report["passed"] and caption_report["passed"] and size_flags_report["passed"] and converter_report["passed"] and translation_report["passed"] and postimport_report["passed"] and editor_report["passed"] and mixed_report["passed"] and importer_report["passed"] and all(p["csharp_passed"] and p["kotlin_passed"] and p["comparison_passed"] for p in probes) and \
+    report["passed"] = preview_registration_report["passed"] and outline_rows_report["passed"] and packed_byte_rows_report["passed"] and ulong_rows_report["passed"] and ulong_key_rows_report["passed"] and int32_rows_report["passed"] and float32_rows_report["passed"] and tile_runtime_report["passed"] and audio_playlist_metadata_report["passed"] and font_metrics_text_server_report["passed"] and locale_text_server_report["passed"] and camera_report["passed"] and admission_report["passed"] and graph_draw_report["passed"] and graph_ports_report["passed"] and astar3d_report["passed"] and astar2d_routes_report["passed"] and export_preset_options_report["passed"] and dependency_report["passed"] and picker_report["passed"] and gltf_report["passed"] and gltf_export_report["passed"] and gltf_animation_pointer_report["passed"] and gltf_image_report["passed"] and gltf_image_export_report["passed"] and game_control_tooltip_report["passed"] and gltf_scene_node_report["passed"] and gltf_node_injection_report["passed"] and stylebox_report["passed"] and export_customization_report["passed"] and nested_map_report["passed"] and material_report["passed"] and volume_report["passed"] and profile_report["passed"] and caption_report["passed"] and size_flags_report["passed"] and inspector_authoring_report["passed"] and converter_report["passed"] and translation_report["passed"] and postimport_report["passed"] and editor_report["passed"] and mixed_report["passed"] and importer_report["passed"] and all(p["csharp_passed"] and p["kotlin_passed"] and p["comparison_passed"] for p in probes) and \
         all(s["exit"] == 0 for s in steps)
     save_report(report)
     for p in probes:
