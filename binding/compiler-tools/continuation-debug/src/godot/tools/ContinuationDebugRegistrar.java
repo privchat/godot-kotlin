@@ -306,6 +306,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         private IrFunction frameFunction;
         private IrFunction inlineFrameBody;
         private IrFunction eagerCollectionBody;
+        private IrBlock groupedCollectionResult;
+        private Map<Name, IrValueDeclaration> collectionComponents = Map.of();
         private Map<Name, IrVariable> liveScalars = Map.of();
 
         Continuations(IrPluginContext context, IrSimpleFunctionSymbol hook, IrSimpleFunctionSymbol localsHook,
@@ -331,6 +333,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var enclosingScope = scope;
             var enclosingFrame = frameFunction;
             var enclosingScalars = liveScalars;
+            var enclosingComponents = collectionComponents;
+            collectionComponents = Map.of();
             scope = new Scope(function.getSymbol());
             if (function == inlineFrameBody) {
                 var captures = new LinkedHashMap<>(enclosingScalars);
@@ -350,6 +354,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     body.transformChildren(this, null);
                 }
             } finally {
+                collectionComponents = enclosingComponents;
                 liveScalars = enclosingScalars;
                 frameFunction = enclosingFrame;
                 scope = enclosingScope;
@@ -397,47 +402,74 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         }
 
         private void transformScopedStatements(List<IrStatement> statements, boolean captureInitializedVals, IrFunction collectionBody) {
-            Map<Name, IrValueDeclaration> components = collectionBody == null ? Map.of() : new LinkedHashMap<>();
-            // The proven indexed callbacks receive the current position as their first argument.
-            if (collectionBody != null && collectionBody.getParameters().size() == 2) {
-                var position = collectionBody.getParameters().get(0);
-                if (!position.getName().isSpecial() && position.getKind() == IrParameterKind.Regular &&
-                    position.getType().equals(context.getIrBuiltIns().getIntType())) {
-                    components.put(position.getName(), position);
-                }
-            }
-            var initialized = new LinkedHashMap<>(liveScalars);
-            liveScalars = initialized;
-            var uninitialized = new ArrayList<IrVariable>();
-            for (int index = 0; index < statements.size(); index++) {
-                var statement = statements.get(index);
-                statements.set(index, (IrStatement) statement.transform(this, null));
-                if (collectionBody != null && index == statements.size() - 1 && statement instanceof IrReturn result &&
-                    result.getReturnTargetSymbol() == collectionBody.getSymbol()) instrumentEagerCollectionResult(result, collectionBody, components);
-                // An initializer still sees the preceding scope. Afterward even a declaration
-                // we cannot refresh must hide an earlier scalar with the same source name.
-                if (statement instanceof IrVariable variable) {
-                    if (collectionBody != null) {
-                        components.remove(variable.getName());
-                        if (isDestructuredLambdaComponent(variable, collectionBody)) components.put(variable.getName(), variable);
+            var enclosingComponents = collectionComponents;
+            boolean collectionScope = collectionBody != null || !enclosingComponents.isEmpty();
+            Map<Name, IrValueDeclaration> components = collectionScope
+                ? new LinkedHashMap<>(enclosingComponents) : Map.of();
+            collectionComponents = components;
+            try {
+                // The proven indexed callbacks receive the current position as their first argument.
+                if (collectionBody != null && collectionBody.getParameters().size() == 2) {
+                    var position = collectionBody.getParameters().get(0);
+                    if (!position.getName().isSpecial() && position.getKind() == IrParameterKind.Regular &&
+                        position.getType().equals(context.getIrBuiltIns().getIntType())) {
+                        components.put(position.getName(), position);
                     }
-                    initialized.remove(variable.getName());
-                    if (refreshableScalar(variable, captureInitializedVals)) {
-                        if (variable.getInitializer() == null) uninitialized.add(variable);
-                        else initialized.put(variable.getName(), variable);
-                    }
-                } else if (statement instanceof IrLocalDelegatedProperty property) {
-                    if (collectionBody != null) components.remove(property.getName());
-                    initialized.remove(property.getName());
-                } else if (!uninitialized.isEmpty()) {
-                    // Track only writes which dominate the following statements in this scope.
-                    // The RHS itself is transformed before the write makes the local readable.
-                    uninitialized.removeIf(variable -> {
-                        if (!assignsOnFallthrough(statement, variable)) return false;
-                        initialized.put(variable.getName(), variable);
-                        return true;
-                    });
                 }
+                var initialized = new LinkedHashMap<>(liveScalars);
+                liveScalars = initialized;
+                var uninitialized = new ArrayList<IrVariable>();
+                for (int index = 0; index < statements.size(); index++) {
+                    var statement = statements.get(index);
+                    if (collectionBody != null && index == statements.size() - 1 && statement instanceof IrReturn result &&
+                        result.getReturnTargetSymbol() == collectionBody.getSymbol()) {
+                        var enclosingResult = groupedCollectionResult;
+                        // K2 can put the source statement sequence and its implicit result
+                        // in one origin-less block starting at the first authored statement.
+                        var owner = site(result.getStartOffset());
+                        if (result.getValue() instanceof IrBlock block && block.getOrigin() == null &&
+                            (owner == null || !lines.get(owner.line()).startsWith("return", entry.getColumnNumber(owner.offset())))) {
+                            groupedCollectionResult = block;
+                        }
+                        try {
+                            statements.set(index, (IrStatement) result.transform(this, null));
+                        } finally {
+                            groupedCollectionResult = enclosingResult;
+                        }
+                        instrumentEagerCollectionResult(result, collectionBody, components);
+                    } else {
+                        statements.set(index, (IrStatement) statement.transform(this, null));
+                    }
+                    // An initializer still sees the preceding scope. Afterward even a declaration
+                    // we cannot refresh must hide an earlier scalar with the same source name.
+                    if (statement instanceof IrVariable variable) {
+                        if (collectionScope) {
+                            var shadowed = components.remove(variable.getName());
+                            if (collectionBody != null && isDestructuredLambdaComponent(variable, collectionBody) ||
+                                shadowed != null && variable.getInitializer() != null && refreshableScalar(variable, true)) {
+                                components.put(variable.getName(), variable);
+                            }
+                        }
+                        initialized.remove(variable.getName());
+                        if (refreshableScalar(variable, captureInitializedVals)) {
+                            if (variable.getInitializer() == null) uninitialized.add(variable);
+                            else initialized.put(variable.getName(), variable);
+                        }
+                    } else if (statement instanceof IrLocalDelegatedProperty property) {
+                        if (collectionScope) components.remove(property.getName());
+                        initialized.remove(property.getName());
+                    } else if (!uninitialized.isEmpty()) {
+                        // Track only writes which dominate the following statements in this scope.
+                        // The RHS itself is transformed before the write makes the local readable.
+                        uninitialized.removeIf(variable -> {
+                            if (!assignsOnFallthrough(statement, variable)) return false;
+                            initialized.put(variable.getName(), variable);
+                            return true;
+                        });
+                    }
+                }
+            } finally {
+                collectionComponents = enclosingComponents;
             }
         }
 
@@ -1870,12 +1902,19 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
 
         @Override public IrCatch visitCatch(IrCatch expression) {
             var enclosingScalars = liveScalars;
+            var enclosingComponents = collectionComponents;
+            var name = expression.getCatchParameter().getName();
             var visible = new LinkedHashMap<>(enclosingScalars);
-            visible.remove(expression.getCatchParameter().getName());
+            visible.remove(name);
             liveScalars = visible;
+            if (collectionComponents.containsKey(name)) {
+                collectionComponents = new LinkedHashMap<>(collectionComponents);
+                collectionComponents.remove(name);
+            }
             try {
                 return super.visitCatch(expression);
             } finally {
+                collectionComponents = enclosingComponents;
                 liveScalars = enclosingScalars;
             }
         }
@@ -1888,10 +1927,11 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
 
         @Override public IrExpression visitBlock(IrBlock expression) {
             var enclosingScalars = liveScalars;
+            var enclosingComponents = collectionComponents;
             var origin = expression.getOrigin();
             var subject = scope == null ? null : whenSubject(expression);
             try {
-                if (scope != null && sourceBlock(expression)) {
+                if (scope != null && (sourceBlock(expression) || expression == groupedCollectionResult)) {
                     transformScopedStatements(expression.getStatements(), false);
                 } else if (subject != null) {
                     // The initializer sees the caller scope. Only the authored subject
@@ -1903,10 +1943,12 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                         !transparentArgumentOrder(expression) && !transparentIndexedSetter(expression)) {
                         // Other lowered blocks can introduce bindings with an ambiguous source scope.
                         liveScalars = Map.of();
+                        collectionComponents = Map.of();
                     }
                     super.visitBlock(expression);
                 }
             } finally {
+                collectionComponents = enclosingComponents;
                 liveScalars = enclosingScalars;
             }
             if (scope == null || origin == null) return expression;
@@ -2256,17 +2298,20 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
 
         @Override public IrExpression visitReturn(IrReturn expression) {
             super.visitReturn(expression);
-            expression.setValue(explicitTransferOperand(expression, expression.getValue(), "return"));
+            var components = eagerCollectionBody != null && expression.getReturnTargetSymbol() == eagerCollectionBody.getSymbol()
+                ? collectionComponents : Map.<Name, IrValueDeclaration>of();
+            expression.setValue(explicitTransferOperand(expression, expression.getValue(), "return", components));
             return expression;
         }
 
         @Override public IrExpression visitThrow(IrThrow expression) {
             super.visitThrow(expression);
-            expression.setValue(explicitTransferOperand(expression, expression.getValue(), "throw"));
+            expression.setValue(explicitTransferOperand(expression, expression.getValue(), "throw", Map.of()));
             return expression;
         }
 
-        private IrExpression explicitTransferOperand(IrExpression transfer, IrExpression value, String keyword) {
+        private IrExpression explicitTransferOperand(IrExpression transfer, IrExpression value, String keyword,
+                                                     Map<Name, IrValueDeclaration> components) {
             var owner = site(transfer.getStartOffset());
             if (scope == null || owner == null) return value;
             var text = lines.get(owner.line());
@@ -2281,7 +2326,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if (operand != null && operand.line() > owner.line() &&
                 (operand.prefix().isEmpty() || constructor && CONSTRUCTOR_QUALIFIER.matcher(operand.prefix()).matches()) &&
                 !lines.get(operand.line()).contains("godot.binding.ScriptBreaks.line("))
-                return instrument(value, operand);
+                // The resolved return target proves whose components are in scope.
+                return instrument(value, operand, text.startsWith("return@", column) ? components : Map.of());
             return value;
         }
 
@@ -2586,8 +2632,12 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         }
 
         private IrExpression instrument(IrExpression value, Site site) {
+            return instrument(value, site, Map.of());
+        }
+
+        private IrExpression instrument(IrExpression value, Site site, Map<Name, IrValueDeclaration> components) {
             return BuildersKt.IrBlockImpl(site.offset(), value.getEndOffset(), value.getType(), null,
-                List.of(continuationCall(site), value));
+                List.of(continuationCall(site, components), value));
         }
 
         private IrExpression continuationCall(Site site) {

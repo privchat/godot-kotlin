@@ -842,6 +842,29 @@ def collection_nullable_transforms(source):
     return fixture, expected
 
 
+def collection_labeled_results(source):
+    function = "kotlin_collection_labeled_results"
+    body = method_lines(source, function)
+    first, second, implicit = [
+        next(i for i, line in body if f'continuationFilterValue(key, value, "{choice}")' in line)
+        for choice in ("a", "b", "skip")
+    ]
+    outer = next(i for i, line in body if 'val result =' in line)
+    fixture = {
+        "anchors": [first, second, implicit, outer],
+        "calls": [[function, True], [function, False]],
+        "results": ["[(a, 3), (b, 4)]:abc", "[]:"],
+    }
+    snapshots = [
+        (first, "", 0, "a", 3), (second, "a", 1, "b", 31), (implicit, "ab", 2, "c", 5),
+        (outer, "abc", None, None, None), (outer, "", None, None, None),
+    ]
+    expected = [([STORE, line, function], {
+        "continuationTrace": seen, "position": position, "key": key, "value": value,
+    }) for line, seen, position, key, value in snapshots]
+    return fixture, expected
+
+
 def iterable_map_translation(source):
     function = "kotlin_map_translation"
     body = method_lines(source, function)
@@ -879,6 +902,7 @@ CASES = {
     "collection-quantified-predicates": collection_quantified_predicates,
     "collection-selection-predicates": collection_selection_predicates,
     "collection-nullable-transforms": collection_nullable_transforms,
+    "collection-labeled-results": collection_labeled_results,
     "iterable-map-translation": iterable_map_translation,
     "custom-infix": custom_infix,
     "assignment-setters": assignment_setters,

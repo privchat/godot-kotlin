@@ -4145,6 +4145,27 @@ class BreakStore : GodotScript() {
         return result
     }
 
+    fun kotlin_collection_labeled_results(populate: Boolean): String {
+        continuationTrace = ""
+        val items: Iterable<Pair<String, Long>> = if (populate) listOf("a" to 3L, "b" to 4L, "c" to 5L) else emptyList()
+        val selected = items.filterIndexed choose@{ position, (key, value) ->
+            if (position == 0) {
+                return@choose (
+                    continuationFilterValue(key, value, "a")
+                )
+            }
+            if (position == 1) {
+                val value = 31L
+                return@choose (
+                    continuationFilterValue(key, value, "b")
+                )
+            }
+            (continuationFilterValue(key, value, "skip"))
+        }
+        val result = "$selected:$continuationTrace"
+        return result
+    }
+
     fun kotlin_map_translation(translationId: Long): String {
         val translation = godot.scripting.GodotObject.wrap(translationId).asTranslation()
         val rows = translation.messages.map { (key, value) ->
