@@ -2,7 +2,6 @@
 """Use disposable real Git worktrees to exercise linked Pull recovery after actual SIGKILL."""
 
 from contextlib import ExitStack
-import ctypes
 import fcntl
 import hashlib
 import json
@@ -20,6 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 # Make the tool module visible before this same-named parity entry.
 sys.path.insert(0, str(ROOT))
 import linked_pull_recovery as tool
+import linked_pull_apply as writer
 
 BRANCH = "refs/heads/linked-candidate"
 TRACKER = "refs/remotes/fixture/linked-candidate"
@@ -49,21 +49,6 @@ def run_git(root, *args, index=None):
     return result.stdout.decode().strip()
 
 
-def durable(path):
-    with path.open("rb") as source:
-        os.fsync(source.fileno())
-        fcntl.fcntl(source.fileno(), fcntl.F_FULLFSYNC)
-
-
-def sync_directory(path):
-    fd = os.open(path, tool.DIR_FLAGS)
-    try:
-        os.fsync(fd)
-        fcntl.fcntl(fd, fcntl.F_FULLFSYNC)
-    finally:
-        os.close(fd)
-
-
 def fixture(root):
     primary = root / "primary"
     linked = root / "linked"
@@ -90,95 +75,26 @@ def fixture(root):
     return primary, linked, admin, old, new
 
 
-def file_id(path):
-    details = path.stat(follow_symlinks=False)
-    payload = path.read_bytes()
-    return [details.st_dev, details.st_ino, details.st_uid, details.st_mode, details.st_size, hashlib.sha256(payload).hexdigest()]
-
-
 def directory_id(path):
     details = path.stat(follow_symlinks=False)
     return [details.st_dev, details.st_ino, details.st_uid, details.st_mode]
 
 
-def exchange(path, parked):
-    rename = ctypes.CDLL(None, use_errno=True).renameatx_np
-    rename.argtypes = [ctypes.c_int, ctypes.c_char_p, ctypes.c_int, ctypes.c_char_p, ctypes.c_uint]
-    rename.restype = ctypes.c_int
-    with ExitStack() as stack:
-        first, second = (os.open(entry.parent, tool.DIR_FLAGS) for entry in (path, parked))
-        stack.callback(os.close, first)
-        stack.callback(os.close, second)
-        assert rename(first, os.fsencode(path.name), second, os.fsencode(parked.name), 2) == 0, ctypes.get_errno()
-        for handle in (first, second):
-            os.fsync(handle)
-            fcntl.fcntl(handle, fcntl.F_FULLFSYNC)
+def grants(linked):
+    return {"GODOT_KOTLIN_VCS_WRITABLE_ROOT": str(linked),
+            "GODOT_KOTLIN_VCS_SWITCH_WORKTREE_ROOT": str(linked)}
 
 
 def crash_worker(root, phase):
     linked = root / "linked"
-    admin = Path(run_git(linked, "rev-parse", "--absolute-git-dir"))
-    old, new = [run_git(linked, "rev-parse", ref) for ref in (BRANCH, TRACKER)]
-    owner_path = admin / "kotlin-pull-owner"
-    owner_fd = os.open(owner_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
-    fcntl.flock(owner_fd, fcntl.LOCK_EX)
-    os.fsync(owner_fd)
-    sync_directory(admin)
+    old, new = (run_git(linked, "rev-parse", ref) for ref in (BRANCH, TRACKER))
+    os.environ.update(grants(linked))
 
-    def pause(at):
-        if phase == at:
+    def kill_at_checkpoint(checkpoint):
+        if phase == checkpoint:
             os.kill(os.getpid(), signal.SIGKILL)
 
-    journal = Path(tempfile.mkdtemp(prefix="kotlin-pull-init-", dir=admin))
-    (journal / "swap-file").write_bytes(NEW)
-    (journal / "swap-file").chmod(stat.S_IMODE((linked / LEAF).stat().st_mode))
-    pause("initializing")
-    run_git(linked, "read-tree", new, index=journal / "swap-index")
-    (journal / "lock-owner").write_bytes(b"controlled Git index lock\n")
-    manifest = {
-        "schema": tool.SCHEMA, "directories": [directory_id(path) for path in (linked, admin, journal)],
-        "owner": directory_id(owner_path), "branch": BRANCH, "tracker": TRACKER,
-        "old": old, "new": new, "leaf": LEAF, "lock": file_id(journal / "lock-owner"),
-        "file": [file_id(linked / LEAF), file_id(journal / "swap-file")],
-        "index": [file_id(admin / "index"), file_id(journal / "swap-index")],
-    }
-    (journal / "manifest.json").write_text(json.dumps(manifest) + "\n")
-    for entry in journal.iterdir():
-        durable(entry)
-    sync_directory(journal)
-    pending = admin / tool.SLOTS["pending"]
-    journal.rename(pending)
-    journal = pending
-    sync_directory(admin)
-    pause("journal")
-    (admin / "index.lock").hardlink_to(journal / "lock-owner")
-    sync_directory(admin)
-    pause("index-lock")
-    with subprocess.Popen([tool.GIT, "--no-optional-locks", "-c", "core.hooksPath=/dev/null", "-c", "core.fsync=all",
-                          "-C", str(linked), "update-ref", "--stdin"], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                          stderr=subprocess.DEVNULL, text=True, env=tool.GIT_ENV) as refs:
-        refs.stdin.write(f"start\noption no-deref\nverify {TRACKER} {new}\n"
-                         f"option no-deref\nupdate {BRANCH} {new} {old}\nprepare\n")
-        refs.stdin.flush()
-        assert refs.stdout.readline() == "start: ok\n"
-        assert refs.stdout.readline() == "prepare: ok\n"
-        pause("prepared")
-        exchange(linked / LEAF, journal / "swap-file")
-        pause("worktree")
-        exchange(admin / "index", journal / "swap-index")
-        pause("index")
-        refs.stdin.write("commit\n")
-        refs.stdin.flush()
-        assert refs.stdout.readline() == "commit: ok\n"
-        refs.stdin.close()
-        assert refs.wait(timeout=4) == 0
-    pause("ref")
-    (admin / "index.lock").unlink()
-    sync_directory(admin)
-    pause("unlocked")
-    journal.rename(admin / tool.SLOTS["completed"])
-    sync_directory(admin)
-    pause("completed")
+    writer.apply(linked, TRACKER, old, new, checkpoint=kill_at_checkpoint)
     raise AssertionError(phase)
 
 
@@ -310,13 +226,144 @@ def check(case, phase):
         print(f"LINKED_PULL_RECOVERY case={case} crash={worker.returncode} exit={exit_code} state={expected} preserved=true")
 
 
+
+APPLY_CASES = ("success", "unrelated-dirty", "staged-index", "dirty-target", "missing-write", "missing-switch",
+               "held-index", "held-tracker", "symlink-reflog", "user-hardlink", "user-xattr", "gitattributes",
+               "late-target-inode", "late-symbolic-tracker", "archive-capacity")
+
+
+def edit_worker(root, case):
+    linked = root / "linked"
+    primary = root / "primary"
+    old, new = (run_git(linked, "rev-parse", ref) for ref in (BRANCH, TRACKER))
+    os.environ.update(grants(linked))
+
+    def edit_at_checkpoint(phase):
+        if case == "late-target-inode" and phase == "before-worktree-swap":
+            replacement = linked / "new-save"
+            replacement.write_bytes(EDIT)
+            replacement.replace(linked / LEAF)
+        elif case == "late-symbolic-tracker" and phase == "index":
+            (primary / ".git" / TRACKER).write_text("ref: refs/heads/main\n")
+
+    try:
+        writer.apply(linked, TRACKER, old, new, checkpoint=edit_at_checkpoint)
+    except tool.Refused as refusal:
+        print(json.dumps({"state": "refused", "reason": str(refusal)}))
+        return 1
+    return 0
+
+
+def apply_cli(linked, old, new, *, missing=None, controlled_edit=None):
+    if controlled_edit:
+        command = [sys.executable, __file__, "--worker-edit", str(linked.parent), controlled_edit]
+    else:
+        command = [sys.executable, str(ROOT / "linked_pull_apply.py"), str(linked), "--tracker", TRACKER,
+                   "--expect-old", old, "--expect-incoming", new]
+    env = dict(os.environ, **grants(linked))
+    if missing:
+        del env[missing]
+    result = subprocess.run(command, capture_output=True, text=True, timeout=20, env=env)
+    assert not result.stderr, result.stderr
+    return result.returncode, json.loads(result.stdout)
+
+
+def check_apply(case):
+    with tempfile.TemporaryDirectory(prefix="godot-linked-public-apply-") as directory:
+        root = Path(directory).resolve()
+        primary, linked, admin, old, new = fixture(root)
+        if case == "unrelated-dirty":
+            (linked / "protected.txt").write_bytes(EDIT)
+        if case == "staged-index":
+            (linked / "protected.txt").write_bytes(EDIT)
+            run_git(linked, "add", "protected.txt")
+        if case == "dirty-target":
+            (linked / LEAF).write_bytes(EDIT)
+        if case == "held-index":
+            (admin / "index.lock").write_bytes(b"separate index writer")
+        if case == "held-tracker":
+            (primary / ".git" / f"{TRACKER}.lock").write_bytes(b"separate tracker writer")
+        if case == "symlink-reflog":
+            original_log = primary / ".git/logs" / BRANCH
+            external_log = root / "externally-owned-reflog"
+            original_log.rename(external_log)
+            original_log.symlink_to(external_log)
+        if case == "user-hardlink":
+            (linked / "outside-hardlink").hardlink_to(linked / LEAF)
+        if case == "user-xattr":
+            subprocess.run(["/usr/bin/xattr", "-w", "com.example.godot.recovery", "saved", str(linked / LEAF)], check=True)
+        if case == "gitattributes":
+            (linked / ".gitattributes").write_text("asset.bin text eol=crlf\n")
+        protected = [primary / LEAF, primary / "protected.txt", primary / ".git/index", primary / ".git/config",
+                     linked / "protected.txt", admin / "HEAD", admin / "gitdir", admin / "commondir"]
+        if case == "symlink-reflog":
+            protected.extend((original_log, external_log))
+        before = snapshot(protected)
+        before_active = snapshot([linked / LEAF, admin / "index", admin / "index.lock"])
+        previous_refs = run_git(primary, "show-ref")
+        pending = admin / tool.SLOTS["pending"]
+        archived = admin / tool.SLOTS["completed"]
+        missing = {"missing-write": "GODOT_KOTLIN_VCS_WRITABLE_ROOT",
+                   "missing-switch": "GODOT_KOTLIN_VCS_SWITCH_WORKTREE_ROOT"}.get(case)
+        late_edit = case if case.startswith("late-") else None
+        result, report = apply_cli(linked, old, new, missing=missing, controlled_edit=late_edit)
+        success = case in ("success", "unrelated-dirty", "archive-capacity")
+        assert result == int(not success) and report["state"] == ("published" if success else "refused"), (case, report)
+        assert snapshot(protected) == before, case
+        if success:
+            assert not pending.exists() and archived.is_dir() and not (admin / "index.lock").exists(), case
+            assert run_git(linked, "rev-parse", BRANCH) == new and run_git(linked, "rev-parse", TRACKER) == new, case
+            assert run_git(linked, "diff-index", "--cached", "--quiet", new, "--") == "", case
+            assert (linked / LEAF).read_bytes() == NEW and (archived / "swap-file").read_bytes() == OLD, case
+            assert snapshot([archived / "swap-file"])[archived / "swap-file"] == before_active[linked / LEAF], case
+            assert cli(linked, slot="completed")[1]["state"] == "published", case
+            if case == "archive-capacity":
+                outside = root / "source"
+                (outside / LEAF).write_bytes(b"next update\n")
+                run_git(outside, "add", LEAF)
+                run_git(outside, "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid",
+                        "commit", "-qm", "third")
+                third = run_git(outside, "rev-parse", "HEAD")
+                run_git(linked, "fetch", "-q", "--no-write-fetch-head", str(outside), third)
+                run_git(linked, "update-ref", TRACKER, third)
+                archive_before = snapshot([archived / "swap-file", archived / "swap-index", archived / "manifest.json",
+                                           linked / LEAF, admin / "index"])
+                refused, detail = apply_cli(linked, new, third)
+                assert refused == 1 and "prior archive" in detail["reason"], detail
+                assert snapshot(archive_before) == archive_before and run_git(linked, "rev-parse", BRANCH) == new
+        elif late_edit:
+            assert pending.is_dir() and not archived.exists() and run_git(linked, "rev-parse", BRANCH) == old, case
+            assert (admin / "index.lock").samefile(pending / "lock-owner"), case
+            if case == "late-target-inode":
+                assert (pending / "swap-file").read_bytes() == EDIT and (linked / LEAF).read_bytes() == NEW
+                assert snapshot([admin / "index"])[admin / "index"] == before_active[admin / "index"]
+                assert cli(linked)[1]["state"] == "foreign"
+            else:
+                assert run_git(linked, "symbolic-ref", "--no-recurse", TRACKER) == "refs/heads/main"
+                assert (pending / "swap-file").read_bytes() == OLD and (linked / LEAF).read_bytes() == NEW
+                assert snapshot([pending / "swap-index"])[pending / "swap-index"] == before_active[admin / "index"]
+        else:
+            assert not pending.exists() and not archived.exists(), case
+            assert snapshot(before_active) == before_active and run_git(primary, "show-ref") == previous_refs, case
+        print(f"LINKED_PULL_APPLY case={case} exit={result} preserved=true")
+
+
 def main():
     if len(sys.argv) > 1 and sys.argv[1] == "--worker":
         crash_worker(Path(sys.argv[2]), sys.argv[3])
+    elif len(sys.argv) > 1 and sys.argv[1] == "--worker-edit":
+        sys.exit(edit_worker(Path(sys.argv[2]), sys.argv[3]))
+    elif len(sys.argv) > 1 and sys.argv[1] == "--apply-only":
+        for case in APPLY_CASES:
+            check_apply(case)
+        print(f"LINKED_PULL_APPLY_RESULT cases={len(APPLY_CASES)} failures=0")
     else:
         for case, phase in CASE_PHASES.items():
             check(case, phase)
         print(f"LINKED_PULL_RECOVERY_RESULT cases={len(CASE_PHASES)} failures=0")
+        for case in APPLY_CASES:
+            check_apply(case)
+        print(f"LINKED_PULL_APPLY_RESULT cases={len(APPLY_CASES)} failures=0")
 
 
 if __name__ == "__main__":

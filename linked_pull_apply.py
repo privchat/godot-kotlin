@@ -1,0 +1,447 @@
+#!/usr/bin/env python3
+"""Apply an explicitly authorized one-file fast-forward from an already-local linked tracker."""
+
+import argparse
+from contextlib import ExitStack
+import ctypes
+import errno
+import fcntl
+import json
+import os
+from pathlib import Path
+import secrets
+import selectors
+import stat
+import subprocess
+import sys
+import time
+
+from linked_pull_recovery import (
+    DIR_FLAGS, FILE_FLAGS, GIT, GIT_ENV, LEAF, MAX_PAYLOAD, OID, SCHEMA, SLOTS, Refused, direct_refs,
+    git, identity, metadata, need, orientation, owned_directory, owned_file, verify_branch_owner,
+    verify_commit_pair,
+)
+
+OWNER = "kotlin-pull-owner"
+OWNER_RECORD = b"godot-kotlin-linked-pull-owner-v1\n"
+STAGING = "kotlin-pull-init-"
+INDEX_LOCK = "index.lock"
+GIT_IN_PROGRESS = ("MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD", "rebase-apply", "rebase-merge",
+                   "sequencer", "BISECT_START", "AUTO_MERGE")
+RENAME_SWAP = 2
+RENAME_EXCL = 4
+
+
+class MacFiles:
+    def __init__(self):
+        need(sys.platform == "darwin" and hasattr(fcntl, "F_FULLFSYNC"), "macOS durable file operations required")
+        library = ctypes.CDLL(None, use_errno=True)
+        self.move = self.function(library, "renameatx_np",
+                                  (ctypes.c_int, ctypes.c_char_p, ctypes.c_int, ctypes.c_char_p, ctypes.c_uint),
+                                  ctypes.c_int)
+        self.attributes = self.function(library, "flistxattr",
+                                        (ctypes.c_int, ctypes.c_void_p, ctypes.c_size_t, ctypes.c_int),
+                                        ctypes.c_ssize_t)
+        self.attribute = self.function(library, "fgetxattr",
+                                       (ctypes.c_int, ctypes.c_char_p, ctypes.c_void_p, ctypes.c_size_t,
+                                        ctypes.c_uint32, ctypes.c_int), ctypes.c_ssize_t)
+        self.acl = self.function(library, "acl_get_fd_np", (ctypes.c_int, ctypes.c_int), ctypes.c_void_p)
+        self.release_acl = self.function(library, "acl_free", (ctypes.c_void_p,), ctypes.c_int)
+
+    @staticmethod
+    def function(library, name, types, result):
+        method = getattr(library, name)
+        method.argtypes = types
+        method.restype = result
+        return method
+
+    @staticmethod
+    def sync(descriptor):
+        os.fsync(descriptor)
+        fcntl.fcntl(descriptor, fcntl.F_FULLFSYNC)
+
+    def rename(self, source, source_name, destination, destination_name, operation):
+        if self.move(source, os.fsencode(source_name), destination, os.fsencode(destination_name), operation):
+            code = ctypes.get_errno()
+            raise OSError(code, os.strerror(code))
+        self.sync(source)
+        if destination != source:
+            self.sync(destination)
+
+    def provenance(self, descriptor):
+        names = ctypes.create_string_buffer(64)
+        size = self.attributes(descriptor, names, len(names), 0)
+        if size == 0:
+            return b""
+        # macOS may attach the same protected provenance attribute to every file
+        # written by one responsible process. Preserve it by comparing, never by copying it.
+        name = b"com.apple.provenance"
+        need(size == len(name) + 1 and names.raw[:size] == name + b"\0", "file has extended attributes")
+        value = ctypes.create_string_buffer(64)
+        size = self.attribute(descriptor, name, value, len(value), 0, 0)
+        need(0 < size <= len(value), "file provenance could not be read")
+        return value.raw[:size]
+
+    def ordinary(self, directory, name, expected):
+        descriptor = os.open(name, FILE_FLAGS, dir_fd=directory)
+        try:
+            info = os.fstat(descriptor)
+            need(identity(info) == expected[:4] and info.st_nlink == 1 and info.st_flags == 0 and
+                 stat.S_IMODE(info.st_mode) in (0o600, 0o644, 0o700, 0o755) and info.st_gid == os.getegid(),
+                 "file has unsupported flags, permissions, group or identity")
+            provenance = self.provenance(descriptor)
+            ctypes.set_errno(0)
+            acl = self.acl(descriptor, 0x00000100)  # ACL_TYPE_EXTENDED
+            if acl:
+                self.release_acl(acl)
+                raise Refused("file has an extended ACL")
+            need(ctypes.get_errno() == errno.ENOENT, "could not establish file ACL")
+            self.sync(descriptor)
+            return provenance
+        finally:
+            os.close(descriptor)
+
+
+def absent(directory, name):
+    try:
+        os.stat(name, dir_fd=directory, follow_symlinks=False)
+    except FileNotFoundError:
+        return True
+    return False
+
+
+def new_file(files, directory, name, data, mode=0o600):
+    descriptor = os.open(name, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, mode, dir_fd=directory)
+    try:
+        os.fchmod(descriptor, mode)
+        with os.fdopen(descriptor, "wb", closefd=False) as output:
+            need(output.write(data) == len(data), "short transaction file write")
+            output.flush()
+        files.sync(descriptor)
+    finally:
+        os.close(descriptor)
+
+
+def lock_owner(stack, files, entries):
+    try:
+        descriptor = os.open(OWNER, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600, dir_fd=entries)
+    except FileExistsError:
+        descriptor = os.open(OWNER, FILE_FLAGS, dir_fd=entries)
+    else:
+        # Lock before publication of the record. Contenders refuse or observe the live lock.
+        stack.callback(os.close, descriptor)
+        fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        os.fchmod(descriptor, 0o600)
+        need(os.write(descriptor, OWNER_RECORD) == len(OWNER_RECORD), "cannot initialize transaction owner")
+        files.sync(descriptor)
+        files.sync(entries)
+        return check_owner(descriptor, entries)
+    stack.callback(os.close, descriptor)
+    fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    return check_owner(descriptor, entries)
+
+
+def check_owner(descriptor, entries):
+    owner = os.fstat(descriptor)
+    data, observed = owned_file(entries, OWNER, limit=256)
+    need(data == OWNER_RECORD and stat.S_IMODE(owner.st_mode) == 0o600 and identity(owner) == observed[:4],
+         "transaction owner file differs")
+    return owner
+
+
+def safe_index(root, admin, entries, old):
+    need(all(absent(entries, name) for name in GIT_IN_PROGRESS), "another Git operation is in progress")
+    keys = git(root, admin, "config", "--no-includes", "--list", "--name-only").splitlines()
+    banned = {b"core.sparsecheckout", b"core.sparsecheckoutcone", b"index.sparse", b"core.splitindex",
+              b"core.fsmonitor", b"core.worktree", b"core.attributesfile", b"core.ignorestat", b"core.autocrlf",
+              b"core.eol", b"extensions.partialclone", b"include.path"}
+    # A standard false fsmonitor override is injected into every controlled Git invocation.
+    relevant = [key for key in keys if key != b"core.fsmonitor"]
+    need(keys.count(b"core.fsmonitor") == 1 and not any(
+        key in banned or key.startswith((b"includeif.", b"filter.")) for key in relevant),
+        "repository configuration can alter the checkout or index")
+    need(git(root, admin, "rev-parse", "--is-shallow-repository") == b"false\n" and
+         git(root, admin, "rev-parse", "--shared-index-path") == b"" and
+         git(root, admin, "rev-parse", "--show-ref-format") == b"files\n",
+         "shallow repositories, split indexes and alternate ref storage are outside scope")
+    rows = git(root, admin, "ls-files", "-v", "-z").split(b"\0")
+    need(rows[-1:] == [b""] and all(row.startswith(b"H ") for row in rows[:-1]), "unsafe index flags")
+    indexed = git(root, admin, "ls-files", "--stage", "-z").split(b"\0")
+    need(indexed[-1:] == [b""] and all(row.startswith((b"100644 ", b"100755 ")) and
+         row.partition(b"\t")[0].endswith(b" 0") for row in indexed[:-1]), "unsafe paths or unresolved index entries")
+    # Compare only the index to the parent. Unstaged edits on unaffected paths are preserved,
+    # and this indexed query does not run working-tree filters.
+    git(root, admin, "diff-index", "--cached", "--quiet", "--no-ext-diff", "--no-textconv", old, "--")
+
+
+def one_file(root, admin, old, new):
+    git(root, admin, "merge-base", "--is-ancestor", old, new)
+    raw = git(root, admin, "diff-tree", "-r", "-z", "--raw", "--no-abbrev", "--no-renames", "--no-commit-id", old, new)
+    header, leaf, end = raw.split(b"\0") if raw.count(b"\0") == 2 else (b"", b"", b"x")
+    fields = header.split(b" ")
+    need(len(fields) == 5 and not end and fields[0] in (b":100644", b":100755") and
+         fields[1] == fields[0][1:] and fields[4] == b"M", "expected one modified regular file with unchanged Git mode")
+    name = leaf.decode("ascii")
+    need(LEAF.fullmatch(name) and name.lower() != ".git", "tracked target must be an ordinary top-level name")
+    attributes = git(root, admin, "check-attr", "-z", "--all", "--", name)
+    need(not attributes, "tracked target uses Git checkout attributes")
+    oid = fields[3].decode("ascii")
+    need(OID.fullmatch(oid), "malformed incoming blob")
+    length = int(git(root, admin, "cat-file", "-s", oid))
+    need(0 <= length <= MAX_PAYLOAD, "incoming blob exceeds the size limit")
+    return name, git(root, admin, "cat-file", "blob", oid, limit=length)
+
+
+def verify_ref_paths(admin, manifest, *, require_clear_locks):
+    common = admin.parent.parent
+    branch, tracker = (manifest[key] for key in ("branch", "tracker"))
+    # Git takes the final standard locks and appends branch and HEAD reflogs. A linked
+    # repo can only grant these specific canonical metadata paths, not an aliased destination.
+    paths = (common / branch, common / tracker, common / "logs" / branch, admin / "logs/HEAD")
+    for path in paths:
+        need(path.resolve(strict=False) == path, "Git reference or reflog path aliases another location")
+        try:
+            info = path.lstat()
+        except FileNotFoundError:
+            continue
+        need(stat.S_ISREG(info.st_mode) and info.st_uid == os.getuid() and info.st_nlink == 1,
+             "Git reference or reflog is not an ordinary owned file")
+    if require_clear_locks:
+        need(all(not os.path.lexists(common / (ref + ".lock")) for ref in (branch, tracker)),
+             "another writer holds the branch or tracker")
+
+
+def snapshot_matches(root, admin, project, entries, owner_fd, journal, manifest, file_state, index_state, *, fresh=False):
+    owner = check_owner(owner_fd, entries)
+    need(identity(owner) == manifest["owner"], "transaction owner was replaced")
+    need(identity(os.fstat(project)) == identity(root.lstat()) and identity(os.fstat(entries)) == identity(admin.lstat()) and
+         identity(os.fstat(journal)) == identity(os.stat(SLOTS["pending"], dir_fd=entries, follow_symlinks=False)),
+         "linked worktree or journal identity changed")
+    if fresh:
+        with ExitStack() as check:
+            fresh_project, fresh_entries, fresh_admin, _ = metadata(check, root)
+            need(fresh_admin == admin and identity(os.fstat(fresh_project)) == identity(os.fstat(project)) and
+                 identity(os.fstat(fresh_entries)) == identity(os.fstat(entries)), "linked Git registration changed")
+    observed_file = orientation(owned_file(project, manifest["leaf"])[1], owned_file(journal, "swap-file")[1], manifest["file"])
+    observed_index = orientation(owned_file(entries, "index")[1], owned_file(journal, "swap-index")[1], manifest["index"])
+    need((observed_file, observed_index) == (file_state, index_state), "file or index changed during Pull")
+
+
+class PreparedRefs:
+    def __init__(self, stack, root, admin, manifest):
+        self.process = subprocess.Popen(
+            [GIT, "--no-optional-locks", "-c", "core.hooksPath=/dev/null", "-c", "core.fsync=all",
+             "-c", "core.fsyncMethod=fsync", "-C", str(root), f"--git-dir={admin}", f"--work-tree={root}",
+             "update-ref", "--stdin", "-m", "Godot linked explicit Pull"],
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, env=GIT_ENV,
+        )
+        stack.callback(self.close)
+        self.reader = stack.enter_context(selectors.DefaultSelector())
+        self.reader.register(self.process.stdout, selectors.EVENT_READ)
+        self.pending = b""
+        branch, tracker, old, new = (manifest[key] for key in ("branch", "tracker", "old", "new"))
+        self.command(f"start\noption no-deref\nverify {tracker} {new}\noption no-deref\nupdate {branch} {new} {old}\nprepare\n")
+        self.ack(b"start: ok")
+        self.ack(b"prepare: ok")
+
+    def command(self, command):
+        self.process.stdin.write(command.encode())
+        self.process.stdin.flush()
+
+    def ack(self, expected):
+        deadline = time.monotonic() + 4
+        while b"\n" not in self.pending:
+            remaining = deadline - time.monotonic()
+            need(remaining > 0 and self.reader.select(remaining), "Git ref transaction timed out")
+            row = os.read(self.process.stdout.fileno(), 128)
+            need(row and len(self.pending) + len(row) <= 512, "Git ref transaction did not prepare or publish")
+            self.pending += row
+        line, self.pending = self.pending.split(b"\n", 1)
+        need(line == expected, "unexpected Git ref acknowledgement")
+
+    def publish(self):
+        self.command("commit\n")
+        self.ack(b"commit: ok")
+        self.process.stdin.close()
+        need(self.process.wait(timeout=4) == 0, "Git did not exit after ref publication")
+
+    def close(self):
+        # EOF aborts an uncommitted prepared transaction and releases standard Git locks.
+        try:
+            self.process.stdin.close()
+        except BrokenPipeError:
+            pass
+        try:
+            self.process.wait(timeout=2)
+        except subprocess.TimeoutExpired:
+            self.process.terminate()
+            try:
+                self.process.wait(timeout=2)
+            except subprocess.TimeoutExpired:
+                self.process.kill()
+                self.process.wait()
+        self.process.stdout.close()
+
+
+def create_journal(stack, files, root, admin, project, entries, owner, manifest, incoming, checkpoint):
+    staging_name = STAGING + secrets.token_hex(16)
+    os.mkdir(staging_name, mode=0o700, dir_fd=entries)
+    staging_path = admin / staging_name
+    journal = owned_directory(stack, staging_path, private=True)
+    current = owned_file(project, manifest["leaf"])[1]
+    old_index = owned_file(entries, "index")[1]
+    new_file(files, journal, "swap-file", incoming, mode=stat.S_IMODE(current[3]))
+    checkpoint("initializing")
+    subprocess.run(
+        [GIT, "--no-optional-locks", "-c", "core.hooksPath=/dev/null", "-c", "core.splitIndex=false",
+         "-c", "index.sparse=false", "-c", "core.fsmonitor=false", "-C", str(root), f"--git-dir={admin}", f"--work-tree={root}", "read-tree", manifest["new"]],
+        env=dict(GIT_ENV, GIT_INDEX_FILE=str(staging_path / "swap-index")), capture_output=True,
+        check=True, timeout=4, stdin=subprocess.DEVNULL,
+    )
+    descriptor = os.open("swap-index", FILE_FLAGS, dir_fd=journal)
+    try:
+        os.fchmod(descriptor, stat.S_IMODE(old_index[3]))
+        files.sync(descriptor)
+    finally:
+        os.close(descriptor)
+    fresh_index = owned_file(journal, "swap-index")[1]
+    new_file(files, journal, "lock-owner", b"Godot linked Pull index lock v1\n")
+    manifest.update(directories=[identity(os.fstat(fd)) for fd in (project, entries, journal)], owner=identity(owner),
+                    file=[current, owned_file(journal, "swap-file")[1]], index=[old_index, fresh_index],
+                    lock=owned_file(journal, "lock-owner")[1])
+    verify_slot_metadata(files, project, entries, journal, manifest, "old", "old")
+    # Bind both candidate paths to real Git blobs before publishing a recovery intent.
+    verify_commit_pair(root, admin, manifest)
+    new_file(files, journal, "manifest.json", json.dumps(manifest, sort_keys=True).encode() + b"\n")
+    files.sync(journal)
+    files.rename(entries, staging_name, entries, SLOTS["pending"], RENAME_EXCL)
+    return journal
+
+
+def verify_slot_metadata(files, project, entries, journal, manifest, file_state, index_state):
+    for base, name, saved, pair, state in (
+        (project, manifest["leaf"], "swap-file", manifest["file"], file_state),
+        (entries, "index", "swap-index", manifest["index"], index_state),
+    ):
+        active, parked = pair if state == "old" else pair[::-1]
+        need(files.ordinary(base, name, active) == files.ordinary(journal, saved, parked),
+             "staged and original file provenance differ")
+
+
+def transaction(files, root, admin, project, entries, owner_fd, journal, manifest, checkpoint):
+    snapshot_matches(root, admin, project, entries, owner_fd, journal, manifest, "old", "old", fresh=True)
+    os.link("lock-owner", INDEX_LOCK, src_dir_fd=journal, dst_dir_fd=entries, follow_symlinks=False)
+    files.sync(entries)
+    checkpoint("index-lock")
+    swapped = False
+    try:
+        with ExitStack() as refs_scope:
+            refs = PreparedRefs(refs_scope, root, admin, manifest)
+            # The ordinary Git locks now hold the tracker, branch and linked HEAD.
+            branch = direct_refs(root, admin, manifest)[0]
+            need(branch == manifest["old"], "linked branch changed before preparation")
+            verify_branch_owner(root, admin, manifest, branch)
+            safe_index(root, admin, entries, manifest["old"])
+            need(not git(root, admin, "check-attr", "-z", "--all", "--", manifest["leaf"]),
+                 "tracked target uses Git checkout attributes")
+            checkpoint("prepared")
+            snapshot_matches(root, admin, project, entries, owner_fd, journal, manifest, "old", "old", fresh=True)
+            need(owned_file(entries, INDEX_LOCK, links=2)[1] == manifest["lock"], "index lock was replaced")
+            verify_slot_metadata(files, project, entries, journal, manifest, "old", "old")
+            checkpoint("before-worktree-swap")
+            # A failure after rename may occur inside fsync. Retain all displaced inodes and the lock.
+            swapped = True
+            files.rename(project, manifest["leaf"], journal, "swap-file", RENAME_SWAP)
+            checkpoint("worktree")
+            snapshot_matches(root, admin, project, entries, owner_fd, journal, manifest, "new", "old")
+            need(owned_file(entries, INDEX_LOCK, links=2)[1] == manifest["lock"], "index lock was replaced")
+            files.rename(entries, "index", journal, "swap-index", RENAME_SWAP)
+            checkpoint("index")
+            snapshot_matches(root, admin, project, entries, owner_fd, journal, manifest, "new", "new", fresh=True)
+            need(owned_file(entries, INDEX_LOCK, links=2)[1] == manifest["lock"], "index lock was replaced")
+            verify_slot_metadata(files, project, entries, journal, manifest, "new", "new")
+            need(direct_refs(root, admin, manifest) == (manifest["old"], manifest["new"]),
+                 "a prepared ref is no longer direct or no longer matches")
+            verify_branch_owner(root, admin, manifest, manifest["old"])
+            verify_ref_paths(admin, manifest, require_clear_locks=False)
+            refs.publish()
+        checkpoint("ref")
+        need(direct_refs(root, admin, manifest)[0] == manifest["new"], "ref publication could not be verified")
+        # An editor can write through its old descriptor even now. Preserve the parked inode.
+        snapshot_matches(root, admin, project, entries, owner_fd, journal, manifest, "new", "new")
+        need(owned_file(entries, INDEX_LOCK, links=2)[1] == manifest["lock"], "index lock was replaced")
+        os.unlink(INDEX_LOCK, dir_fd=entries)
+        files.sync(entries)
+        checkpoint("unlocked")
+        files.rename(entries, SLOTS["pending"], entries, SLOTS["completed"], RENAME_EXCL)
+        checkpoint("completed")
+    except BaseException:
+        if not swapped and not absent(entries, INDEX_LOCK):
+            # No worktree or index swap happened. Free only the exact lock we installed.
+            try:
+                if owned_file(entries, INDEX_LOCK, links=2)[1] == manifest["lock"]:
+                    os.unlink(INDEX_LOCK, dir_fd=entries)
+                    files.sync(entries)
+            except (OSError, Refused):
+                pass
+        raise
+
+
+def apply(root, tracker, old, new, *, checkpoint=lambda _: None):
+    files = MacFiles()
+    need(all(os.environ.get(grant) == str(root) for grant in
+             ("GODOT_KOTLIN_VCS_WRITABLE_ROOT", "GODOT_KOTLIN_VCS_SWITCH_WORKTREE_ROOT")),
+         "exact write and worktree-switch grants are required")
+    need(OID.fullmatch(old) and OID.fullmatch(new) and old != new and len(old) == len(new),
+         "explicit expected commit IDs are required")
+    need(tracker.startswith("refs/remotes/") and len(tracker) <= 512, "an explicit local remote-tracking ref is required")
+    with ExitStack() as stack:
+        project, entries, admin, primary = metadata(stack, root)
+        need(not root.is_relative_to(primary) and not primary.is_relative_to(root),
+             "linked and primary checkouts must not overlap")
+        git(root.parent, None, "rev-parse", "--git-dir", status=128)
+        need(os.fstat(project).st_dev == os.fstat(entries).st_dev, "checkout and Git admin must use the same volume")
+        branch = git(root, admin, "symbolic-ref", "--quiet", "--no-recurse", "HEAD").decode().strip()
+        need(branch.startswith("refs/heads/") and len(branch) <= 512, "a direct attached branch is required")
+        manifest = dict(schema=SCHEMA, branch=branch, tracker=tracker, old=old, new=new)
+        need(direct_refs(root, admin, manifest) == (old, new), "expected refs differ")
+        verify_branch_owner(root, admin, manifest, old)
+        safe_index(root, admin, entries, old)
+        leaf, incoming = one_file(root, admin, old, new)
+        manifest["leaf"] = leaf
+        for fd, name in ((project, leaf), (entries, "index")):
+            files.ordinary(fd, name, owned_file(fd, name)[1])
+        owner = lock_owner(stack, files, entries)
+        owner_fd = os.open(OWNER, FILE_FLAGS, dir_fd=entries)
+        stack.callback(os.close, owner_fd)
+        need(identity(os.fstat(owner_fd)) == identity(owner), "owner was replaced")
+        need(all(absent(entries, name) for name in (*SLOTS.values(), INDEX_LOCK, "HEAD.lock")) and
+             not any(name.startswith(STAGING) for name in os.listdir(entries)),
+             "a prior archive, interrupted preparation or Git lock is present")
+        verify_ref_paths(admin, manifest, require_clear_locks=True)
+        journal = create_journal(stack, files, root, admin, project, entries, owner, manifest, incoming, checkpoint)
+        checkpoint("journal")
+        transaction(files, root, admin, project, entries, owner_fd, journal, manifest, checkpoint)
+        return {"state": "published", "old": old, "new": new, "archive_slot": "completed", "retained_preimage": True}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("project", type=Path)
+    parser.add_argument("--tracker", required=True)
+    parser.add_argument("--expect-old", required=True)
+    parser.add_argument("--expect-incoming", required=True)
+    args = parser.parse_args()
+    try:
+        print(json.dumps(apply(args.project, args.tracker, args.expect_old, args.expect_incoming), sort_keys=True))
+    except BlockingIOError:
+        print(json.dumps({"state": "busy"}))
+        return 2
+    except (OSError, Refused, ValueError, subprocess.SubprocessError) as error:
+        print(json.dumps({"state": "refused", "reason": str(error)}))
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
