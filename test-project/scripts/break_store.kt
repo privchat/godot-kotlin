@@ -4166,6 +4166,50 @@ class BreakStore : GodotScript() {
         return result
     }
 
+    private fun continuationFoldSeed(tag: String): Long {
+        continuationTrace += tag
+        return 1L
+    }
+
+    private fun continuationFoldElement(position: Int, accumulator: Long, key: String, value: Long): Long {
+        continuationTrace += key
+        return accumulator * 2L + value + position
+    }
+
+    fun kotlin_fold_accumulation_results(populate: Boolean): String {
+        continuationTrace = ""
+        val items: List<Pair<String, Long>> = if (populate) listOf("a" to 3L, "b" to 4L, "c" to 5L) else emptyList()
+        val fold = items.fold(continuationFoldSeed("F")) { accumulator, (key, value) ->
+            (continuationFoldElement(0, accumulator, key, value))
+        }
+        val forward = items.foldIndexed(continuationFoldSeed("I")) { position, accumulator, (key, value) ->
+            (continuationFoldElement(position, accumulator, key, value))
+        }
+        val reverse = items.foldRight(continuationFoldSeed("R")) { (key, value), accumulator ->
+            (continuationFoldElement(0, accumulator, key, value))
+        }
+        val reverseIndexed = items.foldRightIndexed(continuationFoldSeed("Q")) { position, (key, value), accumulator ->
+            (continuationFoldElement(position, accumulator, key, value))
+        }
+        val running = items.runningFold(continuationFoldSeed("S")) { accumulator, (key, value) ->
+            (continuationFoldElement(0, accumulator, key, value))
+        }
+        val runningIndexed = items.runningFoldIndexed(continuationFoldSeed("U")) { position, accumulator, (key, value) ->
+            (continuationFoldElement(position, accumulator, key, value))
+        }
+        val scan = items.scan(continuationFoldSeed("X")) { accumulator, (key, value) ->
+            (continuationFoldElement(0, accumulator, key, value))
+        }
+        val scanIndexed = items.scanIndexed(continuationFoldSeed("Y")) { position, accumulator, (key, value) ->
+            (continuationFoldElement(position, accumulator, key, value))
+        }
+        val lazy = items.asSequence().scanIndexed(continuationFoldSeed("L")) { position, accumulator, (key, value) ->
+            (continuationFoldElement(position, accumulator, key, value))
+        }.take(2).toList()
+        val result = "$fold:$forward:$reverse:$reverseIndexed:$running:$runningIndexed:$scan:$scanIndexed:$lazy:$continuationTrace"
+        return result
+    }
+
     fun kotlin_map_translation(translationId: Long): String {
         val translation = godot.scripting.GodotObject.wrap(translationId).asTranslation()
         val rows = translation.messages.map { (key, value) ->
