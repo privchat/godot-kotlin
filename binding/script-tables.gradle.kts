@@ -458,6 +458,7 @@ val engineTypes = mapOf(
     "CameraFeedFormats" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "", "returnCameraFeedFormats", false),
     "AudioStreamParameters" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "", "returnAudioStreamParameters", false),
     "ExportPresetOptions" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "", "returnExportPresetOptions", false),
+    "ExportPresetOverrides" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "", "returnExportPresetOverrides", false),
     // An editor highlighter returns the engine's integer-column Dictionary of color records. Return only.
     "SyntaxHighlighting" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "", "returnSyntaxHighlighting", false),
     // P5-193 — `EditorSceneFormatImporter._import_scene`'s option Dictionary, as a read-only deep copy
@@ -839,7 +840,7 @@ fun varargElementSpelling(type: String): String = when {
 fun isVarargElement(type: String): Boolean =
     type in varargElementTypes || isObjectVarargElement(type) ||
         (!type.endsWith("?") && type != "Any" && type != "CameraFeedFormats" && type != "AudioStreamParameters" && type != "AnimationNodeParameters" &&
-            type != "AnimationNodeChildren" && type != "PrimitiveMeshArrays" && type != "ExportPresetOptions" &&
+            type != "AnimationNodeChildren" && type != "PrimitiveMeshArrays" && type != "ExportPresetOptions" && type != "ExportPresetOverrides" &&
             type != "List<NodePath>" &&
             !isInt64GroupMap(type) &&
             type != "GltfNodeJson" && type != "GltfNodeExport" && type != "GltfImageExport" && type != "GltfTextureExport" && type != "PreviewMetadata" && type != "FileSystemMenuContext" && type !in scriptEngineEnums &&
@@ -7349,6 +7350,16 @@ fun buildScript(file: FileShape, chain: Chain, report: GeneratorReport): ParsedS
                     body.failAt(parsed.nameToken, "ExportPresetOptions requires @Tool " +
                         "EditorExportPlatformExtension._get_export_options() or " +
                         "EditorExportPlugin._get_export_options(EditorExportPlatform)")
+                    return null
+                }
+                if (method.arguments.any { it.type == "ExportPresetOverrides" } ||
+                    (method.returnType == "ExportPresetOverrides" &&
+                        (chain.baseType != "EditorExportPlugin" || !shape.tool || method.name != "_get_export_options_overrides" ||
+                            method.arguments.map { it.type } != listOf("EditorExportPlatform") ||
+                            method.arguments.any { it.vararg || it.default != null } || signaled || rpcAnnotation != null))
+                ) {
+                    body.failAt(parsed.nameToken, "ExportPresetOverrides requires @Tool " +
+                        "EditorExportPlugin._get_export_options_overrides(EditorExportPlatform)")
                     return null
                 }
                 if (method.arguments.any { it.type == "AudioStreamParameters" }) {

@@ -7,6 +7,7 @@ public partial class ExportPluginOptionsReference : EditorExportPlugin
 {
     private const string Enabled = "publication/enabled";
     private const string Title = "publication/title";
+    private const string Lock = "publication/lock";
 
     public override string _GetName() => "Publication Options Plugin";
     public override bool _SupportsPlatform(EditorExportPlatform platform) => platform?.HasMeta("publication_options_fixture") == true;
@@ -19,6 +20,7 @@ public partial class ExportPluginOptionsReference : EditorExportPlugin
         {
             MakeOption(Enabled, Variant.Type.Bool, false, true),
             MakeOption(Title, Variant.Type.String, "", false),
+            MakeOption(Lock, Variant.Type.Bool, false, true),
         };
     }
 
@@ -28,6 +30,11 @@ public partial class ExportPluginOptionsReference : EditorExportPlugin
         ["default_value"] = value,
         ["update_visibility"] = updates,
     };
+
+    public override Dictionary _GetExportOptionsOverrides(EditorExportPlatform platform) =>
+        _SupportsPlatform(platform) && GetOption(Lock).AsBool()
+            ? new Dictionary { [Enabled] = true, [Title] = "锁定 β" }
+            : new Dictionary();
 
     public override bool _GetExportOptionVisibility(EditorExportPlatform platform, string option) =>
         option != Title || IsEnabled();

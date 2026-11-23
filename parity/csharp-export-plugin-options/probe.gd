@@ -3,6 +3,9 @@ extends EditorPlugin
 
 const ENABLED := &"publication/enabled"
 const TITLE := &"publication/title"
+const LOCK := &"publication/lock"
+const POLICY_TITLE := "锁定 β"
+const SAVED_TITLE := "Author retained ✓"
 const RELEASE_TITLE := "Release π"
 const DEBUG_TITLE := "Debug 工具"
 const WARNING := "Set a publication title.\n"
@@ -66,7 +69,7 @@ func _probe() -> void:
 	presets.clear()
 	var fresh := platform.create_preset()
 	var defaults: bool = (_has_option(preset, ENABLED, TYPE_BOOL) and not _has_option(preset, TITLE, TYPE_STRING)
-		and preset.get(ENABLED) == false and preset.get(TITLE) == "")
+		and preset.get(ENABLED) == false and preset.get(TITLE) == "" and preset.get(LOCK) == false)
 	var changes := [0]
 	preset.property_list_changed.connect(func(): changes[0] += 1)
 	preset.set(ENABLED, true)
@@ -83,6 +86,38 @@ func _probe() -> void:
 	preset.set(ENABLED, false)
 	var isolated: bool = (not _has_option(preset, TITLE, TYPE_STRING) and preset.get(TITLE) == RELEASE_TITLE
 		and fresh.get(ENABLED) == false and fresh.get(TITLE) == "")
+	preset.set(LOCK, true)
+	var locked: bool = (preset.get(TITLE) == POLICY_TITLE and preset.get(ENABLED) == true
+		and not _has_option(preset, TITLE, TYPE_STRING) and not _has_option(preset, ENABLED, TYPE_BOOL)
+		and preset.call("_get_property_warning", TITLE) == "")
+	preset.set(TITLE, SAVED_TITLE)
+	locked = locked and preset.get(TITLE) == POLICY_TITLE and preset.get(ENABLED) == true
+	var locked_pack := _pack(platform, preset, "locked", false, "release", "release:" + POLICY_TITLE)
+	var persisted := false
+	var config := ConfigFile.new()
+	for frame in range(150):
+		if (config.load("res://export_presets.cfg") == OK
+			and config.get_value("preset.0.options", str(TITLE), "") == SAVED_TITLE
+			and config.get_value("preset.0.options", str(LOCK), false) == true):
+			persisted = config.get_value("preset.0.options", str(ENABLED), true) == false
+			break
+		await get_tree().process_frame
+	var override_refused := true
+	if exporter.has_method("configure_bad_override"):
+		for mode in [1, 2, 3]:
+			exporter.call("configure_bad_override", mode)
+			preset.set(LOCK, true)
+			override_refused = override_refused and preset.get(TITLE) == SAVED_TITLE and preset.get(ENABLED) == false
+		exporter.call("configure_bad_override", 0)
+		preset.set(LOCK, true)
+		override_refused = override_refused and preset.get(TITLE) == POLICY_TITLE and preset.get(ENABLED) == true
+		print("CSHARP_EXPORT_PLUGIN_OPTIONS_OVERRIDE_REJECTION atomic=", override_refused)
+	preset.set(LOCK, false)
+	var restored: bool = (preset.get(TITLE) == SAVED_TITLE and preset.get(ENABLED) == false
+		and _has_option(preset, ENABLED, TYPE_BOOL) and not _has_option(preset, TITLE, TYPE_STRING))
+	preset.set(ENABLED, true)
+	restored = restored and _has_option(preset, TITLE, TYPE_STRING) and preset.call("_get_property_warning", TITLE) == ""
+	preset.set(ENABLED, false)
 	var rejected := true
 	if exporter.has_method("configure_bad_reply"):
 		for mode in [1, 2]:
@@ -103,9 +138,9 @@ func _probe() -> void:
 	var unregistered: bool = clean.get(TITLE) == null and clean.get(ENABLED) == null
 	unregistered = unregistered and _pack(platform, preset, "clean", true, "none", "")
 	remove_export_platform(platform)
-	var passed := defaults and visible and warning and wrong and clear and refused and debug_pack and release_pack and isolated and unregistered and released and rejected
+	var passed := defaults and visible and warning and wrong and clear and refused and debug_pack and release_pack and isolated and locked and locked_pack and persisted and restored and unregistered and released and rejected and override_refused
 	print("CSHARP_EXPORT_PLUGIN_OPTIONS_WORKFLOW defaults=", defaults, " visible=", visible, " warnings=", warning and wrong and clear,
 		" refused=", refused, " debug=", debug_pack, " release=", release_pack, " isolated=", isolated,
-		" unregistered=", unregistered, " released=", released)
+		" locked=", locked and locked_pack, " persisted=", persisted, " restored=", restored, " unregistered=", unregistered, " released=", released)
 	print("CSHARP_EXPORT_PLUGIN_OPTIONS_RESULT failures=", 0 if passed else 1)
 	get_tree().quit(0 if passed else 1)

@@ -2479,15 +2479,28 @@ internal class ScriptCallFrame(
 
     fun returnExportPluginOptions(value: godot.scripting.ExportPresetOptions) = returnExportOptions(value, forPlugin = true)
 
+    fun returnExportPresetOverrides(value: godot.scripting.ExportPresetOverrides) {
+        val overrides = exportPresetOverrideValues(value)
+        if (overrides == null) {
+            rejectExportOptionsReturn()
+            return
+        }
+        returnContainer(overrides)
+    }
+
     private fun returnExportOptions(value: godot.scripting.ExportPresetOptions, forPlugin: Boolean) {
         val items = exportPresetOptionItems(value, forPlugin)
         if (items == null) {
-            KotlinScriptType.count("container_fail")
-            variantWriteNil(rReturn)
-            rError?.pointed?.error = GDEXTENSION_CALL_ERROR_INVALID_METHOD
+            rejectExportOptionsReturn()
             return
         }
         returnContainer(CValue.Items(items, elementBuiltin = GDEXTENSION_VARIANT_TYPE_DICTIONARY.toLong()))
+    }
+
+    private fun rejectExportOptionsReturn() {
+        KotlinScriptType.count("container_fail")
+        variantWriteNil(rReturn)
+        rError?.pointed?.error = GDEXTENSION_CALL_ERROR_INVALID_METHOD
     }
 
     /**
