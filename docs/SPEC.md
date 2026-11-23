@@ -52,6 +52,8 @@
 
 脚本方法和可写导出的 `List<PackedByteArray>` 在引擎侧是类型化的 `Array[PackedByteArray]`，可交给 `GLTFState.set_buffers`。每项是独立的无符号字节快照，最多 256 块且总计最多 64 KiB。错型及越界整次拒绝，Inspector 编辑、撤销和重做保留类型化元数据。 [验收](../logs/development/beta3-p0-annotation-filters-workflows/README.md)
 
+GridMap 的 `getMeshes(owner)`、`getBakeMeshes(owner)` 与 MeshLibrary 的 `getItemShapes(owner, id)` 返回带 Transform3D 的类型化资源快照。每行独立取一个引用，可主动释放，未释放的引用随当前 Kotlin 脚本实例销毁。 [所有权验收](../logs/development/beta3-p0-collection-prefix-workflows/README.md)
+
 ## Godot 内置 Kotlin 编辑器
 
 `python3 dev.py editor` 从可信开发检出启动，离线发布 Gradle 项目模型并配置编辑器进程的 Kotlin 编译宿主。显式外部编辑器设置优先。macOS 编译可通过 `-Pgodot.editorCompilation` 选择并包含关联编译的源码集。项目依赖以独立 KLIB 进入编译器，保留跨模块可见性。索引截断时完成项可附带不完整提示。[真实工作流证据](../logs/development/beta3-kotlin-source-workflow/README.md)
@@ -208,6 +210,8 @@ Kotlin 导航和悬停交付前复查项目与授权工作区的源码闭包。�
 命名实参形参导航、Iterable.mapIndexed 作者断点、glTF CPU 图像导出与关联工作树 HTTPS 接收均经官方 beta3 无头验收。[统一验收](../logs/development/beta3-p0-labels-indexed-gltf-linked/README.md)
 
 官方 beta3 追加验收 CodeEdit 注解跳转、Iterable 筛选谓词断点、glTF 类型化二进制缓冲区、游戏 Control 提示框及非回环 IPv6 SOCKS。 [统一验收](../logs/development/beta3-p0-annotation-filters-workflows/README.md)
+
+官方 beta3 补验注解名补全、集合谓词作者断点、glTF 场景节点和关联工作树 SSH。 [统一验收](../logs/development/beta3-p0-collection-prefix-workflows/README.md)
 
 ## 验收与发布
 

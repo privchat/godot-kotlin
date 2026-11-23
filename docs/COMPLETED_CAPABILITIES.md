@@ -31,6 +31,8 @@
 
 ## 近期交付批次
 
+官方 beta3 补验注解名补全、集合谓词作者断点、glTF 场景节点和关联工作树 SSH。 [统一验收](../logs/development/beta3-p0-collection-prefix-workflows/README.md)
+
 官方 beta3 追加验收 CodeEdit 注解跳转、Iterable 筛选谓词断点、glTF 类型化二进制缓冲区、游戏 Control 提示框及非回环 IPv6 SOCKS。 [统一验收](../logs/development/beta3-p0-annotation-filters-workflows/README.md)
 
 命名实参形参导航、Iterable.mapIndexed 作者断点、glTF CPU 图像导出与关联工作树 HTTPS 接收均经官方 beta3 无头验收。[统一验收](../logs/development/beta3-p0-labels-indexed-gltf-linked/README.md)

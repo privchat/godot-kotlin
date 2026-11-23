@@ -1,0 +1,27 @@
+{
+  "exit": 0,
+  "engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+  "engine_sha256": "23a3e096f408e075e8a6d7521ac19424d63612eee4a8c4283f67bff98f8e8564",
+  "library_sha256": "29c5380ec728cf853312c5c3fd1a5ab5d082c2f0e43fddabc1413d29f1ec8f11",
+  "stock_only": false,
+  "markers": [
+    "v4.8.beta3.official.c51ff06e8",
+    "GRIDMAP_STOCK_RESOURCE_ROWS factory_only=true empty=true source=true baked=true collision=true strong_rows_release=true",
+    "GRIDMAP_RESOURCE_ROWS_RESULT display=headless failures=0",
+    "GRIDMAP_KOTLIN_RESOURCE_ROWS empty=true exact_ids_and_transforms=true retained_after_engine_drop=true independent_shape_and_mesh_leases=true explicit_bake_release=true owner_cleanup=true"
+  ],
+  "method_binds": {
+    "GridMap.get_meshes": [
+      3995934104,
+      0
+    ],
+    "GridMap.get_bake_meshes": [
+      2915620761,
+      0
+    ],
+    "MeshLibrary.get_item_shapes": [
+      663333327,
+      1
+    ]
+  }
+}

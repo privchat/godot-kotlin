@@ -121,6 +121,12 @@
 - [x] **P0-05／07 · 游戏 Control 提示框**。官方 Kotlin 与 C# 经真实 Viewport 调度验证自定义内容、回退、隐藏与空内容、定时取消、重复运行和对象释放。 [验收](logs/development/beta3-p0-annotation-filters-workflows/README.md)
 - [x] **P0-06 · 非回环 IPv6 SOCKS**。同机拥有的非回环 IPv6 地址覆盖匿名 SOCKS5 和 SOCKS5h，20 项真实 VCS 面板试验通过。验证 HTTPS 来源身份、代理端和客户端解析、规范地址及拒绝。 [验收](logs/development/beta3-p0-annotation-filters-workflows/README.md)
 
+- [x] **P0-01 注解名补全**。真实 CodeEdit 验证直接导入、使用位置别名和未保存本地注解。拒绝普通类、不可见和不适用目标。 [验收](logs/development/beta3-p0-collection-prefix-workflows/README.md)
+- [x] **P0-03 标准集合谓词断点**。Iterable.filterNot、takeWhile、dropWhile 与 Map.filter、filterNot 覆盖十五个真实远程停点，核对局部值、提前终止和副作用顺序。 [验收](logs/development/beta3-p0-collection-prefix-workflows/README.md)
+- [x] **P0-05／07 glTF 场景节点生成**。官方 Kotlin 与 C# 同输入验证自定义生成、原生回退、所有权、PackedScene 持久化与注销清理。 [验收](logs/development/beta3-p0-collection-prefix-workflows/README.md)
+- [x] **P0-04／08 GridMap 网格与碰撞形状所有权**。原始网格、烘焙网格和 MeshLibrary 碰撞形状可绑定显式 Kotlin 脚本拥有者。实测同一资源独立凭证、主动释放、销毁清理及官方 C# 的输出形状。 [验收](logs/development/beta3-p0-collection-prefix-workflows/README.md)
+- [x] **P0-06 关联工作树 SSH Fetch 和同树 Pull**。IPv4、IPv6 真实编辑器入口通过 24 项验证，错误主机密钥与身份、异树及不安全写入拒绝。 [验收](logs/development/beta3-p0-collection-prefix-workflows/README.md)
+
 以下各节保留未完成或待复验的范围，能力总表见 [已具备能力](docs/COMPLETED_CAPABILITIES.md)。
 
 ## P0 执行队列
@@ -132,7 +138,7 @@
 P0-01／02、P0-03、P0-04／05、P0-06 四条线可并行准备，分别负责源码、调试、API 和 Git。组内先验证入口和负例，再扩展行为。P0-07 的对照夹具同步准备，待对应 Kotlin 行为稳定后再核对。各路先交专项结果，再进入同一个集成候选。
 
 - [ ] **P0-01 · 源码索引与编辑缓冲区（原 P2）**。完整授权源码根的精确补全、过期和索引超限拒绝已通过真实 CodeEdit。真实窗口的指针悬停和隐藏归 P0-09，其他符号形态按可复现反例处理。未知 `ScriptEditorBase` 子类的拒绝用例等待可注册类并创建标签页的测试入口，官方 beta3 基类不可实例化。
-- [ ] **P0-02 · 调用语义与源码坐标（原 P3）**。复用 P0-01 的快照及过期判据。有界之外与不可唯一验证的目标继续拒绝，新的调用形态须能证明候选闭包。仅在候选闭包、附件和源码坐标均可证明时扩展跳转。已覆盖首个附件回执后的复查，以及项目和授权工作区的第二次源码校验。同文件和跨文件的编译坐标已验源码摘要复查。最后一次文件采样后的竞态和其他平台的附件复查保持待验。用真实 CodeEdit 核对正确位置、错配拒绝及缓冲区保护。
+- [ ] **P0-02 · 调用语义与源码坐标（原 P3）**。复用 P0-01 的快照及过期判据。有界之外与不可唯一验证的目标继续拒绝，新的调用形态须能证明候选闭包。仅在候选闭包、附件和源码坐标均可证明时扩展跳转。已覆盖首个附件回执后的复查，以及项目和授权工作区的第二次源码校验。同文件和跨文件的编译坐标已验源码摘要复查。最终源码采样之后的外部写入竞态已在项目和授权工作区复现。当前结果对应最后一次采样的快照，交付时的同步方案与其他平台的附件复查仍待处理。 [两种外部写入复现](logs/development/beta3-p0-collection-prefix-workflows/README.md)用真实 CodeEdit 核对正确位置、错配拒绝及缓冲区保护。
 - [ ] **P0-03 · 调试器与性能分析（5.1、5.2、5.4、5.7）**。优先处理会命中错误源码行、跳错单步或报告错误局部值的可复现用例。补自定义运算及区间、复合表达式和自定义或库内联的源码锚点。动态除数须先证明可安全求值，再提供局部值。通过真实远程断点、单步和副作用顺序验收。跨语言全局排序等待 Godot 提供共同栈或排序标记。
 - [ ] **P0-04 · 容器、Inspector 与方法边界（1.2、1.3、1.15）**。为尚未验收的整数键、嵌套字典、行容器导出和方法形状指定真实调用入口及所需的值域，再验收错型整次拒绝、替换及置空、保存重载、宿主销毁和所有权回收。完整 ULong 非空行单元及 ULong 键的已验形状见上。锁定官方 SDK 拒绝直接声明可空 ULong 数组，显式 Variant 形状和其他容器按实际合同与工作流验收。
 - [ ] **P0-05 · 玩法 API 与编辑器虚方法（1.2、1.3、1.15）**。按普查先补有明确引擎调用方、可无头验证的工作流，记录调用、拒绝和清理。重点核对官方 .NET 已公开的资源预览生成器注册、注销与渲染等待。可选主线程代理已在 beta3 无头验证 CPU 缩略图及完整生命周期。官方原版 C# 和 GDScript 注册及释放已经无头对照。官方原版的实际图像交付和 GPU 工作流仍待验。官方 .NET 未公开三个 AudioFrame 指针虚方法。Logger 注册变更与派发并发等待引擎同步保证。GPU 验收归 P0-12。
@@ -145,11 +151,11 @@ P0-01／02、P0-03、P0-04／05、P0-06 四条线可并行准备，分别负责�
 
 开工时同步核对这些条件。条件齐备就接入对应候选验收。缺条件时记录复验入口，继续第一组和本地发布。各项取得对应证据后再勾选。
 
-- [ ] **P0-08 · 第三方原生扩展与 GridMap**。用可信且获准加载的本地构建复验 Privchat 与 Kotlin 共存，记录加载与退出。现有二进制停在 dyld 映射阶段。重建所需 Privchat SDK 在构建脚本的两个默认位置均缺失。[环境证据](logs/development/beta3-p0-cache-debugger-exact-maps-submodules/README.md) 官方 beta3 普通 GridMap 单元格读写和编辑器选择接口已核对。自定义替换注册需要可选引擎接口，按独立范围评估。
+- [ ] **P0-08 · 第三方原生扩展与 GridMap**。用可信且获准加载的本地构建复验 Privchat 与 Kotlin 共存，记录加载与退出。现有二进制停在 dyld 映射阶段。重建所需 Privchat SDK 在构建脚本的两个默认位置均缺失。[环境证据](logs/development/beta3-p0-cache-debugger-exact-maps-submodules/README.md) 官方 beta3 普通 GridMap 单元格读写和编辑器选择接口已核对。自定义替换注册需要可选引擎接口，按独立范围评估。 [本机条件复核](logs/development/beta3-p0-collection-prefix-workflows/README.md)
 - [ ] **P0-09 · 悬停的实际窗口行为（原 P4）**。P0-01／02 专项通过后，在独立图形环境验证鼠标悬停触发、提示框绘制和失效清理。
-- [ ] **P0-10 · 真实 VS Code CodeLLDB 附着与恢复**。P0-03 专项通过后，在对应图形环境用开发签名进程验证选择进程、映射作者源码、断点、继续和恢复。
+- [ ] **P0-10 · 真实 VS Code CodeLLDB 附着与恢复**。P0-03 专项通过后，在对应图形环境用开发签名进程验证选择进程、映射作者源码、断点、继续和恢复。 [本机条件复核](logs/development/beta3-p0-collection-prefix-workflows/README.md)
 - [ ] **P0-11 · 原生界面与应用窗口**。在独立图形环境验原生断点槽点击与绘制（P5-341）、原生菜单点击、Gizmo 拖拽、原生对话框、Connections 子窗口指针和 LaunchServices 游戏窗口。使用同一候选并记录实际权限及环境。
-- [ ] **P0-12 · GPU 与视频输出**。在有 RenderingDevice 的环境验 GPU 预览像素读回、等待和取消，验证视频 GPU 输出及 MultiMesh 逐实例变换、颜色和自定义分量数组的写入与读回。[GPU 无头边界证据](logs/development/p5-228-gpu-headless.log)
+- [ ] **P0-12 · GPU 与视频输出**。在有 RenderingDevice 的环境验 GPU 预览像素读回、等待和取消，验证视频 GPU 输出及 MultiMesh 逐实例变换、颜色和自定义分量数组的写入与读回。 [本机条件复核](logs/development/beta3-p0-collection-prefix-workflows/README.md)[GPU 无头边界证据](logs/development/p5-228-gpu-headless.log)
 - [ ] **P0-13 · 签名、公证与最终产物**。本机签名库当前未检出 Developer ID Application。使用对应发布凭据，验证同一候选的独立应用签名、公证及最终产物。先取得 Debug／Release 导出的产物校验值，再核对签名版的来源与实际运行。
 
 ### 第三组 · 一次集成、统一发布与远端确认

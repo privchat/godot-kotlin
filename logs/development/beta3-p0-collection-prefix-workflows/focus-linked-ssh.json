@@ -1,0 +1,346 @@
+{
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "library_sha256": "04ae5fa8f4a32550bdb9381302f4c1eef27f3b5ce09fce5001f170404ab16d5f",
+  "linked_ssh_receive": {
+    "ipv4": {
+      "fetch-no-write": {
+        "exit": 0,
+        "witness": [
+          "[godot-kotlin] KotlinGitStatus initialized",
+          "[godot-kotlin] KotlinGitStatus refused fetch: linked worktree or remote preconditions failed",
+          "VCS_TRANSPORT action=Fetch invoked=true",
+          "[godot-kotlin] KotlinGitStatus shut down",
+          "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+        ],
+        "authenticated_uploads": 0,
+        "applied": false,
+        "only_expected_refs_changed": true,
+        "disk_index_and_fetch_head_preserved": true
+      },
+      "fetch-no-remote-grant": {
+        "exit": 0,
+        "witness": [
+          "[godot-kotlin] KotlinGitStatus initialized",
+          "[godot-kotlin] KotlinGitStatus refused fetch: linked worktree or remote preconditions failed",
+          "VCS_TRANSPORT action=Fetch invoked=true",
+          "[godot-kotlin] KotlinGitStatus shut down",
+          "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+        ],
+        "authenticated_uploads": 0,
+        "applied": false,
+        "only_expected_refs_changed": true,
+        "disk_index_and_fetch_head_preserved": true
+      },
+      "fetch-wrong-remote-grant": {
+        "exit": 0,
+        "witness": [
+          "[godot-kotlin] KotlinGitStatus initialized",
+          "[godot-kotlin] KotlinGitStatus refused fetch: linked worktree or remote preconditions failed",
+          "VCS_TRANSPORT action=Fetch invoked=true",
+          "[godot-kotlin] KotlinGitStatus shut down",
+          "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+        ],
+        "authenticated_uploads": 0,
+        "applied": false,
+        "only_expected_refs_changed": true,
+        "disk_index_and_fetch_head_preserved": true
+      },
+      "fetch-symbolic-tracker": {
+        "exit": 0,
+        "witness": [
+          "[godot-kotlin] KotlinGitStatus initialized",
+          "[godot-kotlin] KotlinGitStatus refused fetch: linked worktree or remote preconditions failed",
+          "VCS_TRANSPORT action=Fetch invoked=true",
+          "[godot-kotlin] KotlinGitStatus shut down",
+          "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+        ],
+        "authenticated_uploads": 0,
+        "applied": false,
+        "only_expected_refs_changed": true,
+        "disk_index_and_fetch_head_preserved": true
+      },
+      "fetch-duplicate": {
+        "exit": 0,
+        "witness": [
+          "[godot-kotlin] KotlinGitStatus initialized",
+          "[godot-kotlin] KotlinGitStatus refused fetch: linked worktree or remote preconditions failed",
+          "VCS_TRANSPORT action=Fetch invoked=true",
+          "[godot-kotlin] KotlinGitStatus shut down",
+          "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+        ],
+        "authenticated_uploads": 0,
+        "applied": false,
+        "only_expected_refs_changed": true,
+        "disk_index_and_fetch_head_preserved": true
+      },
+      "fetch-unknown-host-key": {
+        "exit": 0,
+        "witness": [
+          "[godot-kotlin] KotlinGitStatus initialized",
+          "[godot-kotlin] KotlinGitStatus refused fetch: linked worktree or remote preconditions failed",
+          "VCS_TRANSPORT action=Fetch invoked=true",
+          "[godot-kotlin] KotlinGitStatus shut down",
+          "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+        ],
+        "authenticated_uploads": 0,
+        "applied": false,
+        "only_expected_refs_changed": true,
+        "disk_index_and_fetch_head_preserved": true
+      },
+      "fetch-wrong-identity": {
+        "exit": 0,
+        "witness": [
+          "[godot-kotlin] KotlinGitStatus initialized",
+          "[godot-kotlin] KotlinGitStatus refused fetch: linked worktree or remote preconditions failed",
+          "VCS_TRANSPORT action=Fetch invoked=true",
+          "[godot-kotlin] KotlinGitStatus shut down",
+          "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+        ],
+        "authenticated_uploads": 0,
+        "applied": false,
+        "only_expected_refs_changed": true,
+        "disk_index_and_fetch_head_preserved": true
+      },
+      "fetch-no-identity-grant": {
+        "exit": 0,
+        "witness": [
+          "[godot-kotlin] KotlinGitStatus initialized",
+          "[godot-kotlin] KotlinGitStatus refused fetch: linked worktree or remote preconditions failed",
+          "VCS_TRANSPORT action=Fetch invoked=true",
+          "[godot-kotlin] KotlinGitStatus shut down",
+          "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+        ],
+        "authenticated_uploads": 0,
+        "applied": false,
+        "only_expected_refs_changed": true,
+        "disk_index_and_fetch_head_preserved": true
+      },
+      "pull-dirty": {
+        "exit": 0,
+        "witness": [
+          "[godot-kotlin] KotlinGitStatus initialized",
+          "[godot-kotlin] KotlinGitStatus refused pull: linked worktree or remote preconditions failed",
+          "VCS_TRANSPORT action=Pull invoked=true",
+          "[godot-kotlin] KotlinGitStatus shut down",
+          "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+        ],
+        "authenticated_uploads": 0,
+        "applied": false,
+        "only_expected_refs_changed": true,
+        "disk_index_and_fetch_head_preserved": true
+      },
+      "pull-staged": {
+        "exit": 0,
+        "witness": [
+          "[godot-kotlin] KotlinGitStatus initialized",
+          "[godot-kotlin] KotlinGitStatus refused pull: linked worktree or remote preconditions failed",
+          "VCS_TRANSPORT action=Pull invoked=true",
+          "[godot-kotlin] KotlinGitStatus shut down",
+          "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+        ],
+        "authenticated_uploads": 0,
+        "applied": false,
+        "only_expected_refs_changed": true,
+        "disk_index_and_fetch_head_preserved": true
+      },
+      "pull-hidden": {
+        "exit": 0,
+        "witness": [
+          "[godot-kotlin] KotlinGitStatus initialized",
+          "[godot-kotlin] KotlinGitStatus refused pull: linked worktree or remote preconditions failed",
+          "VCS_TRANSPORT action=Pull invoked=true",
+          "[godot-kotlin] KotlinGitStatus shut down",
+          "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+        ],
+        "authenticated_uploads": 0,
+        "applied": false,
+        "only_expected_refs_changed": true,
+        "disk_index_and_fetch_head_preserved": true
+      },
+      "fetch-dirty": {
+        "exit": 0,
+        "witness": [
+          "[godot-kotlin] KotlinGitStatus initialized",
+          "[godot-kotlin] KotlinGitStatus fetched authorized linked SSH branch",
+          "VCS_TRANSPORT action=Fetch invoked=true",
+          "[godot-kotlin] KotlinGitStatus shut down",
+          "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+        ],
+        "authenticated_uploads": 2,
+        "applied": true,
+        "only_expected_refs_changed": true,
+        "disk_index_and_fetch_head_preserved": true
+      },
+      "fetch-first": {
+        "exit": 0,
+        "witness": [
+          "[godot-kotlin] KotlinGitStatus initialized",
+          "[godot-kotlin] KotlinGitStatus fetched authorized linked SSH branch",
+          "VCS_TRANSPORT action=Fetch invoked=true",
+          "[godot-kotlin] KotlinGitStatus shut down",
+          "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+        ],
+        "authenticated_uploads": 2,
+        "applied": true,
+        "only_expected_refs_changed": true,
+        "disk_index_and_fetch_head_preserved": true
+      },
+      "pull-same-tree": {
+        "exit": 0,
+        "witness": [
+          "[godot-kotlin] KotlinGitStatus initialized",
+          "[godot-kotlin] KotlinGitStatus pulled authorized linked same-tree fast-forward via SSH",
+          "VCS_TRANSPORT action=Pull invoked=true",
+          "[godot-kotlin] KotlinGitStatus shut down",
+          "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+        ],
+        "authenticated_uploads": 2,
+        "applied": true,
+        "only_expected_refs_changed": true,
+        "disk_index_and_fetch_head_preserved": true
+      },
+      "pull-first": {
+        "exit": 0,
+        "witness": [
+          "[godot-kotlin] KotlinGitStatus initialized",
+          "[godot-kotlin] KotlinGitStatus pulled authorized linked same-tree fast-forward via SSH",
+          "VCS_TRANSPORT action=Pull invoked=true",
+          "[godot-kotlin] KotlinGitStatus shut down",
+          "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+        ],
+        "authenticated_uploads": 2,
+        "applied": true,
+        "only_expected_refs_changed": true,
+        "disk_index_and_fetch_head_preserved": true
+      },
+      "pull-different-tree": {
+        "exit": 0,
+        "witness": [
+          "[godot-kotlin] KotlinGitStatus initialized",
+          "[godot-kotlin] KotlinGitStatus refused pull: linked worktree or remote preconditions failed",
+          "VCS_TRANSPORT action=Pull invoked=true",
+          "[godot-kotlin] KotlinGitStatus shut down",
+          "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+        ],
+        "authenticated_uploads": 2,
+        "applied": false,
+        "only_expected_refs_changed": true,
+        "disk_index_and_fetch_head_preserved": true
+      },
+      "pull-locked-tracker": {
+        "exit": 0,
+        "witness": [
+          "[godot-kotlin] KotlinGitStatus initialized",
+          "[godot-kotlin] KotlinGitStatus refused pull: linked worktree or remote preconditions failed",
+          "VCS_TRANSPORT action=Pull invoked=true",
+          "[godot-kotlin] KotlinGitStatus shut down",
+          "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+        ],
+        "authenticated_uploads": 2,
+        "applied": false,
+        "only_expected_refs_changed": true,
+        "disk_index_and_fetch_head_preserved": true
+      },
+      "fetch-divergent-tracker": {
+        "exit": 0,
+        "witness": [
+          "[godot-kotlin] KotlinGitStatus initialized",
+          "[godot-kotlin] KotlinGitStatus refused fetch: linked worktree or remote preconditions failed",
+          "VCS_TRANSPORT action=Fetch invoked=true",
+          "[godot-kotlin] KotlinGitStatus shut down",
+          "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+        ],
+        "authenticated_uploads": 2,
+        "applied": false,
+        "only_expected_refs_changed": true,
+        "disk_index_and_fetch_head_preserved": true
+      },
+      "fetch-missing-remote-branch": {
+        "exit": 0,
+        "witness": [
+          "[godot-kotlin] KotlinGitStatus initialized",
+          "[godot-kotlin] KotlinGitStatus refused fetch: linked worktree or remote preconditions failed",
+          "VCS_TRANSPORT action=Fetch invoked=true",
+          "[godot-kotlin] KotlinGitStatus shut down",
+          "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+        ],
+        "authenticated_uploads": 1,
+        "applied": false,
+        "only_expected_refs_changed": true,
+        "disk_index_and_fetch_head_preserved": true
+      },
+      "push-refused": {
+        "exit": 0,
+        "witness": [
+          "[godot-kotlin] KotlinGitStatus initialized",
+          "[godot-kotlin] KotlinGitStatus refused push: linked worktree or local remote preconditions failed",
+          "VCS_TRANSPORT action=Push invoked=true",
+          "[godot-kotlin] KotlinGitStatus shut down",
+          "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+        ],
+        "authenticated_uploads": 0,
+        "applied": false,
+        "only_expected_refs_changed": true,
+        "disk_index_and_fetch_head_preserved": true
+      }
+    },
+    "ipv6": {
+      "fetch-unknown-host-key": {
+        "exit": 0,
+        "witness": [
+          "[godot-kotlin] KotlinGitStatus initialized",
+          "[godot-kotlin] KotlinGitStatus refused fetch: linked worktree or remote preconditions failed",
+          "VCS_TRANSPORT action=Fetch invoked=true",
+          "[godot-kotlin] KotlinGitStatus shut down",
+          "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+        ],
+        "authenticated_uploads": 0,
+        "applied": false,
+        "only_expected_refs_changed": true,
+        "disk_index_and_fetch_head_preserved": true
+      },
+      "fetch-wrong-identity": {
+        "exit": 0,
+        "witness": [
+          "[godot-kotlin] KotlinGitStatus initialized",
+          "[godot-kotlin] KotlinGitStatus refused fetch: linked worktree or remote preconditions failed",
+          "VCS_TRANSPORT action=Fetch invoked=true",
+          "[godot-kotlin] KotlinGitStatus shut down",
+          "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+        ],
+        "authenticated_uploads": 0,
+        "applied": false,
+        "only_expected_refs_changed": true,
+        "disk_index_and_fetch_head_preserved": true
+      },
+      "fetch-first": {
+        "exit": 0,
+        "witness": [
+          "[godot-kotlin] KotlinGitStatus initialized",
+          "[godot-kotlin] KotlinGitStatus fetched authorized linked SSH branch",
+          "VCS_TRANSPORT action=Fetch invoked=true",
+          "[godot-kotlin] KotlinGitStatus shut down",
+          "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+        ],
+        "authenticated_uploads": 2,
+        "applied": true,
+        "only_expected_refs_changed": true,
+        "disk_index_and_fetch_head_preserved": true
+      },
+      "pull-first": {
+        "exit": 0,
+        "witness": [
+          "[godot-kotlin] KotlinGitStatus initialized",
+          "[godot-kotlin] KotlinGitStatus pulled authorized linked same-tree fast-forward via SSH",
+          "VCS_TRANSPORT action=Pull invoked=true",
+          "[godot-kotlin] KotlinGitStatus shut down",
+          "[godot-kotlin] KotlinGitStatus factory: allocated=1 freed=1 live=0"
+        ],
+        "authenticated_uploads": 2,
+        "applied": true,
+        "only_expected_refs_changed": true,
+        "disk_index_and_fetch_head_preserved": true
+      }
+    }
+  }
+}
