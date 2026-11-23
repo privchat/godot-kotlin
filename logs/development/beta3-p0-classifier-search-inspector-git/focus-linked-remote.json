@@ -1,0 +1,118 @@
+{
+  "engine": "4.8.beta3.official.c51ff06e8",
+  "library_sha256": "5c9ee5d75b0c90d60d660e67dae1270e43b718221a7cc30307ad4fee5515538c",
+  "linked_remote_add": {
+    "absent-config": {
+      "exit": 0,
+      "added": true,
+      "witness": "VCS_LINKED_REMOTE_ADD requested=true available=true",
+      "private_config_only": true,
+      "common_config_refs_indices_assets_and_other_worktrees_preserved": true
+    },
+    "existing-config": {
+      "exit": 0,
+      "added": true,
+      "witness": "VCS_LINKED_REMOTE_ADD requested=true available=true",
+      "private_config_only": true,
+      "common_config_refs_indices_assets_and_other_worktrees_preserved": true
+    },
+    "no-write": {
+      "exit": 0,
+      "added": false,
+      "witness": "VCS_LINKED_REMOTE_ADD requested=true available=false",
+      "private_config_only": true,
+      "common_config_refs_indices_assets_and_other_worktrees_preserved": true
+    },
+    "wrong-endpoint": {
+      "exit": 0,
+      "added": false,
+      "witness": "VCS_LINKED_REMOTE_ADD requested=true available=false",
+      "private_config_only": true,
+      "common_config_refs_indices_assets_and_other_worktrees_preserved": true
+    },
+    "missing-extension": {
+      "exit": 0,
+      "added": false,
+      "witness": "VCS_LINKED_REMOTE_ADD requested=true available=false",
+      "private_config_only": true,
+      "common_config_refs_indices_assets_and_other_worktrees_preserved": true
+    },
+    "shared-name": {
+      "exit": 0,
+      "added": false,
+      "witness": "VCS_LINKED_REMOTE_ADD requested=true available=true",
+      "private_config_only": true,
+      "common_config_refs_indices_assets_and_other_worktrees_preserved": true
+    },
+    "worktree-name": {
+      "exit": 0,
+      "added": false,
+      "witness": "VCS_LINKED_REMOTE_ADD requested=true available=true",
+      "private_config_only": true,
+      "common_config_refs_indices_assets_and_other_worktrees_preserved": true
+    },
+    "shared-lock": {
+      "exit": 0,
+      "added": false,
+      "witness": "VCS_LINKED_REMOTE_ADD requested=true available=false",
+      "private_config_only": true,
+      "common_config_refs_indices_assets_and_other_worktrees_preserved": true
+    },
+    "worktree-lock": {
+      "exit": 0,
+      "added": false,
+      "witness": "VCS_LINKED_REMOTE_ADD requested=true available=false",
+      "private_config_only": true,
+      "common_config_refs_indices_assets_and_other_worktrees_preserved": true
+    },
+    "worktree-symlink": {
+      "exit": 0,
+      "added": false,
+      "witness": "VCS_LINKED_REMOTE_ADD requested=true available=false",
+      "private_config_only": true,
+      "common_config_refs_indices_assets_and_other_worktrees_preserved": true
+    },
+    "worktree-hardlink": {
+      "exit": 0,
+      "added": false,
+      "witness": "VCS_LINKED_REMOTE_ADD requested=true available=false",
+      "private_config_only": true,
+      "common_config_refs_indices_assets_and_other_worktrees_preserved": true
+    },
+    "crlf-continuation": {
+      "exit": 0,
+      "added": false,
+      "witness": "VCS_LINKED_REMOTE_ADD requested=true available=false",
+      "private_config_only": true,
+      "common_config_refs_indices_assets_and_other_worktrees_preserved": true
+    },
+    "url-rewrite": {
+      "exit": 0,
+      "added": false,
+      "witness": "VCS_LINKED_REMOTE_ADD requested=true available=false",
+      "private_config_only": true,
+      "common_config_refs_indices_assets_and_other_worktrees_preserved": true
+    },
+    "included-config": {
+      "exit": 0,
+      "added": false,
+      "witness": "VCS_LINKED_REMOTE_ADD requested=true available=false",
+      "private_config_only": true,
+      "common_config_refs_indices_assets_and_other_worktrees_preserved": true
+    },
+    "existing-tracker": {
+      "exit": 0,
+      "added": false,
+      "witness": "VCS_LINKED_REMOTE_ADD requested=true available=false",
+      "private_config_only": true,
+      "common_config_refs_indices_assets_and_other_worktrees_preserved": true
+    },
+    "network-url": {
+      "exit": 0,
+      "added": false,
+      "witness": "VCS_LINKED_REMOTE_ADD requested=true available=false",
+      "private_config_only": true,
+      "common_config_refs_indices_assets_and_other_worktrees_preserved": true
+    }
+  }
+}

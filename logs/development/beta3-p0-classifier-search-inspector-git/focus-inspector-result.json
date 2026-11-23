@@ -1,0 +1,18 @@
+{
+  "exit": 0,
+  "seconds": 2.6,
+  "trace": [
+    "CSHARP_INSPECTOR_AUTHORING_ROUND round=0 layout=true initial=true changed=true readonly=true undone=true redone=true refreshed=true fallback=true released=true",
+    "CSHARP_INSPECTOR_AUTHORING_ROUND round=1 layout=true initial=true changed=true readonly=true undone=true redone=true refreshed=true fallback=true released=true",
+    "CSHARP_INSPECTOR_AUTHORING_RESULT failures=0"
+  ],
+  "cleanup": {
+    "instance_create": "6",
+    "instance_free": "6",
+    "instances_alive": "0",
+    "pending_release": "0",
+    "owned_live": "0",
+    "script_refs_held": "0"
+  },
+  "diagnostics": []
+}
