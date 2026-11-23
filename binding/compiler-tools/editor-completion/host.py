@@ -1430,6 +1430,11 @@ def infer(sources, output, env, overlay_count, complete_scope, coverage, attachm
 
     if env.get("GODOT_KOTLIN_COMPLETION_LOOKUP") and coverage:
         return ""
+    # An import has no call arguments to narrow a declaration group. Its exact
+    # checker must see the complete inventory, including same-name callables.
+    env.pop("GODOT_KOTLIN_COMPLETION_COMPLETE_SOURCE_SCOPE", None)
+    if complete_scope and not coverage:
+        env["GODOT_KOTLIN_COMPLETION_COMPLETE_SOURCE_SCOPE"] = "1"
     libraries = [argument for item in attachments.values() for argument in ("-library", item.klib)]
     env.pop("GODOT_KOTLIN_COMPLETION_LIBRARY_PATHS", None)
     if env.get("GODOT_KOTLIN_COMPLETION_LOOKUP"):
@@ -1469,7 +1474,11 @@ def infer(sources, output, env, overlay_count, complete_scope, coverage, attachm
     exit_code, stdout = compile_sources(sources)
     members = sorted(set(MEMBER.findall(stdout)))
     if env.get("GODOT_KOTLIN_COMPLETION_LOOKUP"):
+        # The import checker identifies a single declaration. The full compiler
+        # must also accept the directive, including rules for aliases and APIs.
         if exit_code not in (0, 1) or len(members) != 1:
+            return ""
+        if exit_code != 0 and "GODOT_K2_IMPORT_CANDIDATE" in stdout.splitlines():
             return ""
         result = "LOOKUP false false\n" + " ".join(members[0])
         binary = set(BINARY.findall(stdout))

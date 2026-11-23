@@ -88,6 +88,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_annotation_name_lookup")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kannotationcompletion":
 		call_deferred("_kotlin_annotation_completion")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kimportlookup":
+		call_deferred("_kotlin_import_lookup")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kparameterlookup":
 		call_deferred("_kotlin_parameter_lookup")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kcompilercompletion":
@@ -9207,6 +9209,69 @@ func _kotlin_annotation_name_lookup() -> void:
 		_check(FileAccess.get_file_as_string(path) == disk, "annotation lookup touched the source file")
 		await _frames(3)
 	print("KOTLIN_ANNOTATION_NAME_LOOKUP_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+
+func _kotlin_import_lookup() -> void:
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var scripts := EditorInterface.get_script_editor()
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	var ready := await _until_ms(func():
+		return (scripts.get_current_script() != null and scripts.get_current_script().resource_path == path
+			and scripts.get_current_editor() != null and scripts.get_current_editor().get_base_editor() is CodeEdit)
+	, 2500)
+	_check(ready and DisplayServer.get_name() == "headless", "import navigation requires headless Kotlin CodeEdit")
+	if ready:
+		var editor := scripts.get_current_editor().get_base_editor() as CodeEdit
+		var original := editor.text
+		var base := EditorInterface.get_base_control()
+		var cases := [
+			["property_directive", "import sdk.editor.config.answerSize as importedSize", 1, "answerSize", 3, "val String.answerSize: Int get() = length"],
+			["alias_declaration", "import sdk.editor.config.answerSize as importedSize", 1, "importedSize", 3, "val String.answerSize: Int get() = length"],
+			["alias_usage", "import sdk.editor.config.answerSize as importedSize\nfun inspect() = \"abc\".importedSize", 2, "importedSize", 3, "val String.answerSize: Int get() = length"],
+			["unique_function", "import sdk.editor.config.uniqueSetting", 1, "uniqueSetting", 4, "fun uniqueSetting() = 17"],
+			["inaccessible", "import sdk.editor.config.hiddenSetting", 1, "hiddenSetting", -1, ""],
+			["overload_group", "import sdk.editor.config.overloadSetting as Choose", 1, "Choose", -1, ""],
+			["invalid_operator_alias", "import sdk.editor.config.unaryMinus as unaryPlus", 1, "unaryPlus", -1, ""],
+			["package_segment", "import sdk.editor.config.answerSize", 1, "config", -1, ""],
+		]
+		for fixture in cases:
+			var row: int = fixture[2]
+			var name: String = fixture[3]
+			var expected_row: int = fixture[4]
+			var source: String = "package test.project\n" + fixture[1] + "\n"
+			editor.text = source
+			var column := editor.get_line(row).find(name) + 1
+			if expected_row < 0:
+				var refused := await _p5295_lookup_refused(editor, base, name, row, column)
+				print("KOTLIN_IMPORT_LOOKUP case=", fixture[0], " refused=", refused)
+				_check(refused, "unproven import offered a target")
+				continue
+			editor.set_caret_line(0, false)
+			editor.symbol_lookup.emit(name, row, column)
+			var exact := await _until_ms(func():
+				var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
+				if dialog == null or not dialog.visible or not dialog.title.ends_with("/EditorImportModel.kt"):
+					return false
+				var preview := dialog.get_node_or_null("KotlinSourceCode") as CodeEdit
+				return (preview != null and not preview.editable and preview.get_caret_line() == expected_row
+					and preview.get_line(expected_row) == fixture[5])
+			, 18000)
+			var popup := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
+			if popup != null:
+				popup.hide()
+			var unchanged := editor.text == source and editor.get_caret_line() == 0
+			print("KOTLIN_IMPORT_LOOKUP case=", fixture[0], " exact=", exact, " unchanged=", unchanged)
+			_check(exact and unchanged, "import did not open the exact source without changing the edited buffer")
+		editor.text = original
+		editor.tag_saved_version()
+		_check(scripts.close_file(path) == OK, "failed to close the import lookup tab")
+		_check(FileAccess.get_file_as_string(path) == disk, "import lookup touched the source file")
+		await _frames(3)
+	print("KOTLIN_IMPORT_LOOKUP_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 

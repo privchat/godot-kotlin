@@ -709,6 +709,8 @@ def main():
                        "KOTLIN_ANNOTATION_NAME_LOOKUP_RESULT"))
         probes.append(("kannotationcompletion", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
                        "KOTLIN_ANNOTATION_COMPLETION_RESULT"))
+        probes.append(("kimportlookup", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
+                       "KOTLIN_IMPORT_LOOKUP_RESULT"))
         probes.append(("kbareexpressioncompletion", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
                        "KOTLIN_BARE_EXPRESSION_COMPLETION_RESULT"))
     if args.compiler or args.analysis_api_dir is not None:
@@ -728,7 +730,7 @@ def main():
             parser.error(f"{args.only} is not enabled by the selected options")
         probes = [probe for probe in probes if probe[0] == args.only]
     source_modes = ("kparameterlookup", "kbinaryreferences", "ktypeannotationlookup", "kbareexpressioncompletion",
-                    "kannotationnamelookup", "kannotationcompletion")
+                    "kannotationnamelookup", "kannotationcompletion", "kimportlookup")
     for mode, source_engine, marker in probes:
         started = time.monotonic()
         log = ROOT / "logs/development" / f"{mode}.log"
@@ -786,6 +788,16 @@ class AuditOrdinary
 """)
                     (project / "scripts/OtherAnnotations.kt").write_text("""package audit.decoy
 annotation class AuditTag(val level: Int = 0)
+""")
+                elif mode == "kimportlookup":
+                    (project / "scripts/EditorImportModel.kt").write_text("""package sdk.editor.config
+
+private const val hiddenSetting = 9
+val String.answerSize: Int get() = length
+fun uniqueSetting() = 17
+fun overloadSetting(value: Int) = value
+fun overloadSetting(value: String) = value.length
+operator fun String.unaryMinus(): String = reversed()
 """)
                 elif mode == "kparameterlookup":
                     (project / "scripts/NamedCallModel.kt").write_text("""package audit.named
@@ -1001,7 +1013,7 @@ val String.p5244ExternalLength get() = length
                 timeout = 1080
             elif mode == "ktypeannotationlookup":
                 timeout = 210
-            elif mode == "kparameterlookup":
+            elif mode in ("kparameterlookup", "kimportlookup"):
                 timeout = 180
 
             def run_session(session):

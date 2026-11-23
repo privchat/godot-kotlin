@@ -48,6 +48,8 @@ import org.jetbrains.kotlin.fir.resolve.ToSymbolUtilsKt;
 import org.jetbrains.kotlin.fir.resolve.TypeExpansionUtilsKt;
 import org.jetbrains.kotlin.fir.symbols.FirBasedSymbol;
 import org.jetbrains.kotlin.fir.analysis.checkers.MppCheckerKind;
+import org.jetbrains.kotlin.fir.analysis.checkers.declaration.DeclarationCheckers;
+import org.jetbrains.kotlin.fir.analysis.checkers.declaration.FirDeclarationChecker;
 import org.jetbrains.kotlin.fir.analysis.checkers.context.CheckerContext;
 import org.jetbrains.kotlin.fir.analysis.checkers.expression.ExpressionCheckers;
 import org.jetbrains.kotlin.fir.analysis.checkers.type.FirTypeChecker;
@@ -139,6 +141,8 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
 
     private static final String LOOKUP = System.getenv("GODOT_KOTLIN_COMPLETION_LOOKUP");
     // Completion candidates also use LOOKUP to verify a name, but never consume classifier destinations.
+    private static final boolean COMPLETE_SOURCE_SCOPE =
+            "1".equals(System.getenv("GODOT_KOTLIN_COMPLETION_COMPLETE_SOURCE_SCOPE"));
     private static final boolean QUALIFIED_NAVIGATION = "1".equals(System.getenv("GODOT_KOTLIN_COMPLETION_QUALIFIED_NAVIGATION"));
 
     @Override public String getPluginId() { return "godot.kotlin.editor-completion"; }
@@ -215,6 +219,19 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
 
     private static final class Checkers extends FirAdditionalCheckersExtension {
         Checkers(FirSession session) { super(session); }
+
+        @Override public DeclarationCheckers getDeclarationCheckers() {
+            return new DeclarationCheckers() {
+                @Override public Set<FirDeclarationChecker<FirFile>> getFileCheckers() {
+                    if (LOOKUP == null || !QUALIFIED_NAVIGATION || !COMPLETE_SOURCE_SCOPE) return Set.of();
+                    return Set.of(new FirDeclarationChecker<>(MppCheckerKind.Common) {
+                        @Override public void check(CheckerContext context, DiagnosticReporter reporter, FirFile file) {
+                            reportImportLookup(context, file);
+                        }
+                    });
+                }
+            };
+        }
 
         @Override public TypeCheckers getTypeCheckers() {
             return new TypeCheckers() {
@@ -350,6 +367,75 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                 }
             };
         }
+    }
+
+    private static void reportImportLookup(CheckerContext context, FirFile file) {
+        if (!isLookupBuffer(context)) return;
+        var session = context.getSession();
+        var symbols = FirSymbolProviderKt.getSymbolProvider(session);
+        for (var item : file.getImports()) {
+            if (!(item instanceof FirResolvedImport resolved) || resolved.isAllUnder()
+                    || resolved.getResolvedParentClassId() != null || resolved.getRelativeParentClassName() != null) continue;
+            var visibleName = importLookupToken(context, resolved);
+            if (visibleName == null) continue;
+            var pkg = resolved.getPackageFqName();
+            var name = resolved.getImportedName();
+            if (name == null || !pkg.child(name).equals(resolved.getImportedFqName())) return;
+            var importedName = resolved.getAliasName() == null ? name : resolved.getAliasName();
+            for (var other : file.getImports()) {
+                if (other == resolved || other.isAllUnder()) continue;
+                var otherName = other.getAliasName();
+                if (otherName == null && other.getImportedFqName() != null) {
+                    otherName = other.getImportedFqName().shortNameOrSpecial();
+                }
+                if (importedName.equals(otherName)) return;
+            }
+            var callable = symbols.getTopLevelCallableSymbols(pkg, name);
+            // A directive names a declaration group. There is no call here to
+            // choose an overload, including a same-named constructor.
+            if (callable.size() != 1 || symbols.getClassLikeSymbolByClassId(new ClassId(pkg, name)) != null) return;
+            var symbol = callable.get(0);
+            if (!symbol.getOrigin().getFromSource() || symbol.getSource() == null ||
+                    !FirVisibilityCheckerKt.isVisible(FirVisibilityCheckerKt.getVisibilityChecker(session),
+                            symbol, session, file.getSymbol(), List.of(), null, true)) return;
+            if (symbol instanceof FirPropertySymbol || symbol instanceof FirNamedFunctionSymbol) {
+                System.out.println("GODOT_K2_IMPORT_CANDIDATE");
+                reportMember(context, symbol, visibleName, symbol instanceof FirPropertySymbol ? 4 : 1);
+            }
+            return;
+        }
+    }
+
+    private static Name importLookupToken(CheckerContext context, FirResolvedImport resolved) {
+        var source = resolved.getSource();
+        if (source == null || source.getKind() != KtRealSourceElementKind.INSTANCE
+                || source.getElementType() != KtNodeTypes.IMPORT_DIRECTIVE) return null;
+        var tree = source.getTreeStructure();
+        var node = source.getLighterASTNode();
+        int offset = source.getStartOffset() - tree.getStartOffset(node);
+        return withSyntaxChildren(tree, node, children -> {
+            for (var child : children) {
+                var type = child.getTokenType();
+                if (type == KtNodeTypes.REFERENCE_EXPRESSION && matchesImportLeaf(context, tree, child, offset)) {
+                    return resolved.getImportedName();
+                }
+                if (type == KtNodeTypes.DOT_QUALIFIED_EXPRESSION && withSyntaxChildren(tree, child, parts ->
+                        !parts.isEmpty() && parts.get(parts.size() - 1).getTokenType() == KtNodeTypes.REFERENCE_EXPRESSION
+                                && matchesImportLeaf(context, tree, parts.get(parts.size() - 1), offset))) {
+                    return resolved.getImportedName();
+                }
+                if (type == KtNodeTypes.IMPORT_ALIAS && withSyntaxChildren(tree, child, parts -> parts.stream().anyMatch(
+                        part -> part.getTokenType() == KtTokens.IDENTIFIER && matchesImportLeaf(context, tree, part, offset)))) {
+                    return resolved.getAliasName();
+                }
+            }
+            return null;
+        });
+    }
+
+    private static boolean matchesImportLeaf(CheckerContext context, FlyweightCapableTreeStructure<LighterASTNode> tree,
+                                             LighterASTNode leaf, int offset) {
+        return matchesLookup(context, offset + tree.getStartOffset(leaf), offset + tree.getEndOffset(leaf));
     }
 
     private static void reportTypeLookup(CheckerContext context, FirResolvedTypeRef ref) {
