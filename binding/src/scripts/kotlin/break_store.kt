@@ -4451,7 +4451,9 @@ class BreakStore : GodotScript() {
                 continuationIterationValue("P", item * 2L + index),
             ).sum()
         }
-        entries.forEach { (key, item) ->
+        entries.forEach { entry ->
+            val key = entry.key
+            val item = entry.value
             var pending = 0L
             listOf(
                 run { pending += item; total += item; 0L },
