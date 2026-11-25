@@ -801,12 +801,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 case "kotlin.onSuccess", "kotlin.onFailure" -> extension &&
                     parameters.get(0).getType().equals(callee.getReturnType()) &&
                     new FqName("kotlin.Result").equals(IrTypesKt.getClassFqName(callee.getReturnType()));
-                // The pinned Iterable extension iterates in caller scope and never retains action.
-                // Member, array, sequence and user-defined forEach overloads require separate proof.
-                case "kotlin.collections.forEach" -> extension &&
-                    new FqName("kotlin.collections.Iterable").equals(
-                        IrTypesKt.getClassFqName(parameters.get(0).getType())) &&
-                    callee.getReturnType().equals(context.getIrBuiltIns().getUnitType());
+                case "kotlin.collections.forEach", "kotlin.collections.forEachIndexed" ->
+                    knownCollectionAction(callee, name.shortName().asString().equals("forEachIndexed"));
                 case "kotlin.collections.map", "kotlin.collections.mapIndexed",
                      "kotlin.collections.filter", "kotlin.collections.filterIndexed", "kotlin.collections.filterNot",
                      "kotlin.collections.takeWhile", "kotlin.collections.dropWhile",
@@ -844,6 +840,34 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 case "kotlin.DoubleArray" -> types.getDoubleType();
                 default -> null;
             };
+        }
+
+        private boolean knownCollectionAction(IrSimpleFunction callee, boolean indexed) {
+            var parameters = callee.getParameters();
+            var unit = context.getIrBuiltIns().getUnitType();
+            if (IrUtilsKt.getFileOrNull(callee) != null || parameters.size() != 2 ||
+                parameters.get(0).getKind() != IrParameterKind.ExtensionReceiver ||
+                !eligibleInlineBlock(parameters.get(1)) || !unit.equals(callee.getReturnType()) ||
+                !(parameters.get(0).getType() instanceof IrSimpleType receiver)) return false;
+            var generics = callee.getTypeParameters();
+            var action = parameters.get(1).getType();
+            var element = synchronousElement(receiver, false);
+            if (element != null) {
+                if (generics.size() != receiver.getArguments().size() ||
+                    (!generics.isEmpty() && !IrTypesKt.getDefaultType(generics.get(0)).equals(element))) return false;
+                return indexed
+                    ? hasTypeArguments(action, "kotlin.Function2", context.getIrBuiltIns().getIntType(), element, unit)
+                    : hasTypeArguments(action, "kotlin.Function1", element, unit);
+            }
+            // The standard Map overload passes an original entry once per iteration.
+            if (indexed || generics.size() != 2 || !(action instanceof IrSimpleType function) ||
+                function.getArguments().size() != 2 ||
+                !(function.getArguments().get(0) instanceof IrTypeProjection entry)) return false;
+            var key = IrTypesKt.getDefaultType(generics.get(0));
+            var value = IrTypesKt.getDefaultType(generics.get(1));
+            return hasTypeArguments(receiver, "kotlin.collections.Map", key, value) &&
+                hasTypeArguments(entry.getType(), "kotlin.collections.Map.Entry", key, value) &&
+                hasTypeArguments(action, "kotlin.Function1", entry.getType(), unit);
         }
 
         private boolean knownCollectionSelection(IrSimpleFunction callee, String name) {

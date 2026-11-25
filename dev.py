@@ -13014,6 +13014,9 @@ def main():
                        "--case", "array-callback-results", "--log", str(LOGS / "debugger-array-callback-engine.log")],
                       "debugger-array-callback", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
+                       "--case", "iteration-callbacks", "--log", str(LOGS / "debugger-iteration-engine.log")],
+                      "debugger-iteration", timeout=150).strip())
+        print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "custom-infix", "--log", str(LOGS / "debugger-custom-infix-engine.log")],
                       "debugger-custom-infix", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),

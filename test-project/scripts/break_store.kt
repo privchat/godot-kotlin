@@ -4418,6 +4418,55 @@ class BreakStore : GodotScript() {
         return result
     }
 
+    private fun continuationIterationValue(tag: String, value: Long): Long {
+        continuationTrace += "$tag$value;"
+        return value
+    }
+
+    fun kotlin_iteration_callbacks(populate: Boolean): String {
+        continuationTrace = ""
+        val values = if (populate) listOf(3L, 4L) else emptyList()
+        val objects = values.toTypedArray()
+        val primitive = values.toLongArray()
+        val entries = if (populate) linkedMapOf("a" to 3L, "bb" to 4L) else emptyMap()
+        var total = 0L
+        values.forEachIndexed { index, item ->
+            var pending = 0L
+            listOf(
+                run { pending += item; total += item; 0L },
+                continuationIterationValue("L", item + index),
+            ).sum()
+        }
+        objects.forEach { item ->
+            var pending = 0L
+            listOf(
+                run { pending += item; total += item; 0L },
+                continuationIterationValue("A", item + 10L),
+            ).sum()
+        }
+        primitive.forEachIndexed { index, item ->
+            var pending = 0L
+            listOf(
+                run { pending += item; total += item; 0L },
+                continuationIterationValue("P", item * 2L + index),
+            ).sum()
+        }
+        entries.forEach { (key, item) ->
+            var pending = 0L
+            listOf(
+                run { pending += item; total += item; 0L },
+                continuationIterationValue("M", item + key.length),
+            ).sum()
+        }
+        values.asSequence().take(1).forEach { item ->
+            listOf(0L,
+                continuationIterationValue("S", item + 20L),
+            ).sum()
+        }
+        val result = "$total:$continuationTrace"
+        return result
+    }
+
     fun kotlin_map_translation(translationId: Long): String {
         val translation = godot.scripting.GodotObject.wrap(translationId).asTranslation()
         val rows = translation.messages.map { (key, value) ->

@@ -1103,6 +1103,49 @@ def array_callback_results(source):
     return fixture, expected
 
 
+def iteration_callbacks(source):
+    function = "kotlin_iteration_callbacks"
+    body = method_lines(source, function)
+    lines = {tag: next(i for i, line in body if f'continuationIterationValue("{tag}",' in line) for tag in "LAPMS"}
+    outer = next(i for i, line in body if "val result =" in line)
+    fixture = {
+        "anchors": [*lines.values(), outer],
+        "calls": [[function, True], [function, False]],
+        "results": ["28:L3;L5;A13;A14;P6;P9;M4;M6;S23;", "0:"],
+    }
+    trace = ""
+    total = 0
+    expected = []
+
+    def stop(line, index=None, item=None, key=None, pending=None):
+        expected.append(([STORE, line, function], {
+            "continuationTrace": trace, "total": total, "index": index, "item": item, "key": key, "pending": pending,
+        }))
+
+    for index, item in enumerate((3, 4)):
+        total += item
+        stop(lines["L"], index=index, item=item, pending=item)
+        trace += f"L{item + index};"
+    for item in (3, 4):
+        total += item
+        stop(lines["A"], item=item, pending=item)
+        trace += f"A{item + 10};"
+    for index, item in enumerate((3, 4)):
+        total += item
+        stop(lines["P"], index=index, item=item, pending=item)
+        trace += f"P{item * 2 + index};"
+    for key, item in (("a", 3), ("bb", 4)):
+        total += item
+        stop(lines["M"], item=item, key=key, pending=item)
+        trace += f"M{item + len(key)};"
+    stop(lines["S"], item=3)
+    trace += "S23;"
+    stop(outer)
+    trace, total = "", 0
+    stop(outer)
+    return fixture, expected
+
+
 def iterable_map_translation(source):
     function = "kotlin_map_translation"
     body = method_lines(source, function)
@@ -1146,6 +1189,7 @@ CASES = {
     "association-results": association_results,
     "paired-collection-results": paired_collection_results,
     "array-callback-results": array_callback_results,
+    "iteration-callbacks": iteration_callbacks,
     "iterable-map-translation": iterable_map_translation,
     "custom-infix": custom_infix,
     "assignment-setters": assignment_setters,
