@@ -1721,6 +1721,51 @@ def compare_editor_inspector_authoring(binary, project, env, dev):
     return result
 
 
+def compare_editor_play(binary, project, env, dev):
+    scripts = {"csharp": "EditorPlayReference.cs", "kotlin": "kotlin_editor_play.kt"}
+    fixture = ROOT / "parity/csharp-editor-play"
+
+    def prepare(workspace):
+        script = scripts["csharp"] if (workspace / "scripts" / scripts["csharp"]).is_file() else scripts["kotlin"]
+        addon = workspace / "addons/editor_play_parity"
+        addon.mkdir(parents=True)
+        (addon / "plugin.cfg").write_text(
+            f'[plugin]\nname="Editor Play Reference"\nscript="../../scripts/{script}"\n')
+        for suffix in ("gd", "tscn"):
+            shutil.copy2(fixture / f"game.{suffix}", workspace / f"editor_play_game.{suffix}")
+
+    result = run_editor_asset_workflow(binary, project, env, dev, "editor-play", scripts, prepare)
+    if not all("exit" in result.get(lang, {}) for lang in scripts):
+        return result
+    expected = [
+        f"CSHARP_EDITOR_PLAY_ROUND round={round_} registered=true blocked=true launched=true called=true "
+        "paused=true released=true inactive=true"
+        for round_ in range(2)
+    ] + ["CSHARP_EDITOR_PLAY_RESULT failures=0"]
+    refused = "ERROR: An EditorPlugin build callback failed."
+    artifact = hashlib.sha256(b"headless|res://editor_play_game.tscn|from-editor-plugin").hexdigest()
+    for lang in scripts:
+        item = result[lang]
+        output = (LOGS / item["log"]).read_text()
+        records = re.findall(r"^EDITOR_PLAY_ARTIFACT round=(\d+) sha256=([0-9a-f]{64})$", output, re.MULTILINE)
+        item["artifacts"] = [{"round": int(round_), "sha256": digest} for round_, digest in records]
+        item["expected_build_refusals"] = item["diagnostics"].count(refused)
+        item["passed"] = (item["exit"] == 0 and item["diagnostics"] == [refused, refused] and item["trace"] == expected
+                          and records == [("0", artifact), ("1", artifact)])
+    # The launched headless games load the same extension. Only the parent editor mounts Kotlin scripts.
+    output = (LOGS / result["kotlin"]["log"]).read_text()
+    counters = [dict(re.findall(r"\b(\w+)=(\d+)\b", line))
+                for line in prefixed(output, "[godot-kotlin] script counters: ")]
+    ledgers = [{key: counter.get(key) for key in EXPECTED_KOTLIN_CLEANUP} for counter in counters]
+    idle = dict.fromkeys(EXPECTED_KOTLIN_CLEANUP, "0")
+    active = [ledger for ledger in ledgers if ledger != idle]
+    cleanup = dict(EXPECTED_KOTLIN_CLEANUP, instance_create="2", instance_free="2")
+    result["kotlin"]["cleanup"] = active[0] if len(active) == 1 else None
+    result["kotlin"]["idle_subprocess_ledgers"] = ledgers.count(idle)
+    result["passed"] = active == [cleanup] and all(result[lang]["passed"] for lang in scripts)
+    return result
+
+
 def compare_editor_scene_state(binary, project, env, dev):
     scripts = {"csharp": "EditorSceneStateReference.cs", "kotlin": "kotlin_editor_scene_state.kt"}
 
@@ -2092,6 +2137,9 @@ def main():
     inspector_authoring_report = compare_editor_inspector_authoring(binary, project, env, dev)
     report["editor_inspector_authoring"] = inspector_authoring_report
     print(f"editor_inspector_authoring: {'passed' if inspector_authoring_report['passed'] else 'FAILED'}")
+    editor_play_report = compare_editor_play(binary, project, env, dev)
+    report["editor_play"] = editor_play_report
+    print(f"editor_play: {'passed' if editor_play_report['passed'] else 'FAILED'}")
     scene_state_report = compare_editor_scene_state(binary, project, env, dev)
     report["editor_scene_state"] = scene_state_report
     print(f"editor_scene_state: {'passed' if scene_state_report['passed'] else 'FAILED'}")
@@ -2110,7 +2158,7 @@ def main():
     preview_registration_report = compare_editor_preview_registration(binary, project, env, dev)
     report["preview_registration"] = preview_registration_report
     print(f"preview_registration: {'passed' if preview_registration_report['passed'] else 'FAILED'}")
-    report["passed"] = preview_registration_report["passed"] and outline_rows_report["passed"] and packed_byte_rows_report["passed"] and ulong_rows_report["passed"] and ulong_key_rows_report["passed"] and nullable_ulong_rows_report["passed"] and int32_rows_report["passed"] and float32_rows_report["passed"] and tile_runtime_report["passed"] and audio_playlist_metadata_report["passed"] and font_metrics_text_server_report["passed"] and locale_text_server_report["passed"] and camera_report["passed"] and admission_report["passed"] and graph_draw_report["passed"] and graph_ports_report["passed"] and astar3d_report["passed"] and astar2d_routes_report["passed"] and export_preset_options_report["passed"] and dependency_report["passed"] and picker_report["passed"] and gltf_report["passed"] and gltf_export_report["passed"] and gltf_animation_pointer_report["passed"] and gltf_image_report["passed"] and gltf_image_export_report["passed"] and game_control_tooltip_report["passed"] and gltf_scene_node_report["passed"] and gltf_node_injection_report["passed"] and stylebox_report["passed"] and export_customization_report["passed"] and nested_map_report["passed"] and material_report["passed"] and volume_report["passed"] and profile_report["passed"] and caption_report["passed"] and size_flags_report["passed"] and inspector_authoring_report["passed"] and breakpoint_panel_report["passed"] and scene_state_report["passed"] and export_plugin_options_report["passed"] and scene_subresources_report["passed"] and converter_report["passed"] and translation_report["passed"] and postimport_report["passed"] and editor_report["passed"] and mixed_report["passed"] and importer_report["passed"] and all(p["csharp_passed"] and p["kotlin_passed"] and p["comparison_passed"] for p in probes) and \
+    report["passed"] = preview_registration_report["passed"] and outline_rows_report["passed"] and packed_byte_rows_report["passed"] and ulong_rows_report["passed"] and ulong_key_rows_report["passed"] and nullable_ulong_rows_report["passed"] and int32_rows_report["passed"] and float32_rows_report["passed"] and tile_runtime_report["passed"] and audio_playlist_metadata_report["passed"] and font_metrics_text_server_report["passed"] and locale_text_server_report["passed"] and camera_report["passed"] and admission_report["passed"] and graph_draw_report["passed"] and graph_ports_report["passed"] and astar3d_report["passed"] and astar2d_routes_report["passed"] and export_preset_options_report["passed"] and dependency_report["passed"] and picker_report["passed"] and gltf_report["passed"] and gltf_export_report["passed"] and gltf_animation_pointer_report["passed"] and gltf_image_report["passed"] and gltf_image_export_report["passed"] and game_control_tooltip_report["passed"] and gltf_scene_node_report["passed"] and gltf_node_injection_report["passed"] and stylebox_report["passed"] and export_customization_report["passed"] and nested_map_report["passed"] and material_report["passed"] and volume_report["passed"] and profile_report["passed"] and caption_report["passed"] and size_flags_report["passed"] and inspector_authoring_report["passed"] and breakpoint_panel_report["passed"] and scene_state_report["passed"] and editor_play_report["passed"] and export_plugin_options_report["passed"] and scene_subresources_report["passed"] and converter_report["passed"] and translation_report["passed"] and postimport_report["passed"] and editor_report["passed"] and mixed_report["passed"] and importer_report["passed"] and all(p["csharp_passed"] and p["kotlin_passed"] and p["comparison_passed"] for p in probes) and \
         all(s["exit"] == 0 for s in steps)
     save_report(report)
     for p in probes:
