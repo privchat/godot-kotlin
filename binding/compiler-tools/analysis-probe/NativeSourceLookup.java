@@ -19,6 +19,7 @@ import org.jetbrains.kotlin.analysis.api.resolution.KaSuccessCallInfo;
 import org.jetbrains.kotlin.analysis.api.signatures.KaVariableSignature;
 import org.jetbrains.kotlin.analysis.api.symbols.KaCallableSymbol;
 import org.jetbrains.kotlin.analysis.api.symbols.KaConstructorSymbol;
+import org.jetbrains.kotlin.analysis.api.symbols.KaContextParameterSymbol;
 import org.jetbrains.kotlin.analysis.api.symbols.KaKotlinPropertySymbol;
 import org.jetbrains.kotlin.analysis.api.symbols.KaFunctionSymbol;
 import org.jetbrains.kotlin.analysis.api.symbols.KaLocalVariableSymbol;
@@ -53,6 +54,7 @@ import org.jetbrains.kotlin.psi.KtLambdaExpression;
 import org.jetbrains.kotlin.psi.KtNameReferenceExpression;
 import org.jetbrains.kotlin.psi.KtNamedDeclaration;
 import org.jetbrains.kotlin.psi.KtNamedFunction;
+import org.jetbrains.kotlin.psi.KtParameter;
 import org.jetbrains.kotlin.psi.KtParenthesizedExpression;
 import org.jetbrains.kotlin.psi.KtPrefixExpression;
 import org.jetbrains.kotlin.psi.KtProperty;
@@ -128,7 +130,7 @@ public final class NativeSourceLookup {
             if (!(resolved.getSignature().getSymbol() instanceof KaNamedFunctionSymbol symbol) || symbol.isSuspend()
                     || !withinSignature(symbol) || !concreteTypeArguments(resolved, symbol.getTypeParameters())
                     || !matchesArguments(session, resolved, arguments)
-                    || !symbol.getContextParameters().isEmpty()
+                    || (symbol.getReceiverParameter() == null && !symbol.getContextParameters().isEmpty())
                     || !(symbol.getPsi() instanceof KtNamedFunction declaration)
                     || !(declaration.getContainingFile() instanceof KtFile target)
                     || declaration.getNameIdentifier() == null) return "";
@@ -275,7 +277,7 @@ public final class NativeSourceLookup {
                 || !(success.getCall() instanceof KaSimpleVariableAccessCall access)
                 || !(access.getSimpleAccess() instanceof KaSimpleVariableAccess.Read)
                 || !(access.getPartiallyAppliedSymbol().getSignature().getSymbol() instanceof KaKotlinPropertySymbol symbol)
-                || symbol.getReceiverParameter() == null || !symbol.getContextParameters().isEmpty()
+                || symbol.getReceiverParameter() == null
                 || !(symbol.getPsi() instanceof KtProperty declaration)
                 || !(declaration.getContainingFile() instanceof KtFile target)
                 || declaration.getNameIdentifier() == null || declaration.getGetter() == null
@@ -295,6 +297,7 @@ public final class NativeSourceLookup {
                 || explicit.isSafeNavigation() != (qualified instanceof KtSafeQualifiedExpression)
                 || !files.contains(target) || target.getVirtualFile() == null
                 || files.stream().anyMatch(PsiTreeUtil::hasErrorElements)
+                || !matchesContextArguments(session, file, applied)
                 || hasExpressionErrors(session, file, (KtExpression) qualified)) return "";
         var receiver = explicit.getType();
         if (explicit.isSafeNavigation()) receiver = session.withNullability(receiver, false);
@@ -328,6 +331,26 @@ public final class NativeSourceLookup {
         var fileName = target == file ? "buffer.kt" : Path.of(target.getVirtualFile().getPath()).getFileName().toString();
         long line = 1 + target.getText().substring(0, name.getTextOffset()).chars().filter(c -> c == '\n').count();
         return "LOOKUP false false\n" + kind + " " + requestedName + " " + fileName + " " + line;
+    }
+
+    private static boolean matchesContextArguments(KaSession session, KtFile file, KaPartiallyAppliedSymbol<?, ?> applied) {
+        // The resolved signature substitutes inferred type arguments. Match its
+        // ordered slots to the exact values supplied by K2, with source identity.
+        var signature = applied.getSignature();
+        var parameters = signature.getContextParameters();
+        var supplied = applied.getContextArguments();
+        if (parameters.size() > 8 || parameters.size() != signature.getSymbol().getContextParameters().size()
+                || supplied.size() != parameters.size()) return false;
+        for (int index = 0; index < parameters.size(); index++) {
+            if (!(supplied.get(index) instanceof KaImplicitReceiverValue receiver)
+                    || !(receiver.getSymbol() instanceof KaContextParameterSymbol parameter)
+                    || !(parameter.getPsi() instanceof KtParameter source) || source.getContainingFile() != file) return false;
+            var actual = receiver.getType();
+            var required = parameters.get(index).getReturnType();
+            if (!concreteType(actual) || !concreteType(required)
+                    || !session.isSubtypeOf(actual, required, KaSubtypingErrorTypePolicy.STRICT)) return false;
+        }
+        return true;
     }
 
     private static String constructorLocation(KaSession session, KtFile file, List<KtFile> files,

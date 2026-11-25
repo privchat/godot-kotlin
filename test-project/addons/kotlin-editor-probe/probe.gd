@@ -117,6 +117,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_analysis_constructor_lookup")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisextensionlookup":
 		call_deferred("_kotlin_analysis_extension_lookup")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysiscontextlookup":
+		call_deferred("_kotlin_analysis_context_lookup")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysiscallablereference":
 		call_deferred("_kotlin_analysis_callable_reference")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisextensionpropertylookup":
@@ -9575,6 +9577,91 @@ fun inspect(view: String): String = view.contextExact() { number: Int -> number.
 			"context completion altered its original project source")
 		await _frames(3)
 	print("KOTLIN_CONTEXT_EXACT_COMPLETION_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+
+func _kotlin_analysis_context_lookup() -> void:
+	# Like the standalone locality probe, drive the caret without the headless minimap draw.
+	EditorInterface.get_editor_settings().set_setting("text_editor/appearance/minimap/show_minimap", false)
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var scripts := EditorInterface.get_script_editor()
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	var ready := await _until_ms(func():
+		var tab := scripts.get_current_editor()
+		var current := scripts.get_current_script()
+		var code := tab.get_base_editor() as CodeEdit if tab != null else null
+		return (current != null and current.resource_path == path and code != null
+			and code.get_signal_connection_list("symbol_lookup").size() >= 2)
+	, 2500)
+	_check(ready and DisplayServer.get_name() == "headless", "context extension lookup requires headless Kotlin CodeEdit")
+	if ready:
+		var editor := scripts.get_current_editor().get_base_editor() as CodeEdit
+		var original := editor.text
+		var base := EditorInterface.get_base_control()
+		var target := "AnalysisContexts.kt"
+		var source := """package test.project
+import model.context.Env
+import model.context.Token
+import model.context.command as Command
+context(env: Env, token: Token)
+fun inspect(view: String) = view.Command(7)
+"""
+		var exact := await _analysis_source_preview(editor, base, source, 9, "Command", target, 5)
+		var safe_source := source.replace("view: String", "view: String?").replace("view.Command(7)", "view?.Command(\"v\")")
+		var safe := await _analysis_source_preview(editor, base, safe_source, 11, "Command", target, 5)
+		var generic := """package test.project
+import model.context.Choice
+import model.context.render as Render
+context(whole: Choice<Int>, text: Choice<String>)
+fun inspect(view: String) = view.Render { value: Int -> value.toString() }
+"""
+		var inferred := await _analysis_source_preview(editor, base, generic, 6, "Render", target, 4)
+		var revised := await _analysis_source_preview(editor, base,
+			generic.replace("value: Int -> value.toString()", "value: String -> value"), 6, "Render", target, 4)
+		var property := await _analysis_source_preview(editor, base, """package test.project
+import model.context.Env
+import model.context.title as Title
+context(env: Env)
+fun inspect(view: String) = view.Title
+""", 13, "Title", target, 4)
+		_check(exact and safe and inferred and revised and property, "selected context or exact source location was lost")
+		var supplied := source.replace("context(env: Env, token: Token)\n", "") \
+			.replace("= view.Command(7)", "= context(Env(), Token()) { view.Command(7) }")
+		var supplied_fallback := await _analysis_source_preview(editor, base, supplied, 9, "Command", target, 4)
+		_check(supplied_fallback, "FIR did not retain the explicit context scope workflow")
+		var refused := true
+		for text: String in [
+			source.replace(", token: Token", ""),
+			source.replace("token: Token", "token: Token, other: Token"),
+			source.replace("Command(7)", "Command(7.0)"),
+		]:
+			editor.text = text
+			refused = await _p5295_lookup_refused(editor, base, "Command", 5, editor.get_line(5).find("Command") + 1) and refused
+		_check(refused, "missing or ambiguous context, or wrong value type, opened a target")
+		var added: Array[String] = []
+		for index in range(65):
+			var filename := "res://scripts/ContextLookupCap%03d.kt" % index
+			var file := FileAccess.open(filename, FileAccess.WRITE)
+			if file != null:
+				file.store_string("package contextlookup.cap_%03d\nfun decoy() = %d\n" % [index, index])
+				file.close()
+				added.append(filename)
+		var fallback := await _analysis_source_preview(editor, base, source.replace("Command(7)", "Command(9)"), 9, "Command", target, 5)
+		_check(added.size() == 65 and fallback, "FIR did not retain contextual lookup above the standalone file ceiling")
+		for filename in added:
+			_check(DirAccess.remove_absolute(filename) == OK, "failed to remove context lookup fixture")
+		print("KOTLIN_ANALYSIS_CONTEXT_LOOKUP exact=", exact, " safe=", safe, " inferred=", inferred,
+			" unsaved_revised=", revised, " property=", property, " supplied_fallback=", supplied_fallback,
+			" refused=", refused, " oversized_fallback=", fallback)
+		editor.text = original
+		editor.tag_saved_version()
+		_check(scripts.close_file(path) == OK and FileAccess.get_file_as_string(path) == disk,
+			"context extension lookup changed the original project source")
+		await _frames(3)
+	print("KOTLIN_ANALYSIS_CONTEXT_LOOKUP_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 

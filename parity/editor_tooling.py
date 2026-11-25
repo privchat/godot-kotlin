@@ -660,6 +660,8 @@ ANALYSIS_PROBES = {
                                   "KOTLIN_ANALYSIS_CODEEDIT selected indexed"),
     "kanalysisextensionlookup": ("KOTLIN_ANALYSIS_EXTENSION_LOOKUP_RESULT failures=0",
                                 "KOTLIN_ANALYSIS_CODEEDIT selected indexed"),
+    "kanalysiscontextlookup": ("KOTLIN_ANALYSIS_CONTEXT_LOOKUP_RESULT failures=0",
+                              "KOTLIN_ANALYSIS_CODEEDIT selected indexed"),
     "kanalysiscallablereference": ("KOTLIN_ANALYSIS_CALLABLE_REFERENCE_RESULT failures=0",
                                   "KOTLIN_ANALYSIS_CODEEDIT selected indexed"),
     "kanalysisextensionpropertylookup": ("KOTLIN_ANALYSIS_EXTENSION_PROPERTY_LOOKUP_RESULT failures=0",
@@ -858,6 +860,22 @@ fun String.render(level: Int): String = "text"
 fun String.ambiguous(level: Int?): String = "number"
 fun String.ambiguous(level: String?): String = "text"
 private fun String.hidden(level: Int): String = "hidden"
+""")
+                elif mode == "kanalysiscontextlookup":
+                    (project / "scripts/AnalysisContexts.kt").write_text("""package model.context
+
+class Choice<T>(val value: T)
+class Env
+class Token
+context(choice: Choice<T>)
+fun <T> String.render(formatter: (T) -> String): String = formatter(choice.value)
+
+context(env: Env, token: Token)
+fun String.command(value: Int): String = "$this$env$token$value"
+context(env: Env, token: Token)
+fun String.command(value: String): String = this + env + token + value
+context(env: Env)
+val String.title: String get() = this + env
 """)
                 elif mode == "kanalysiscallablereference":
                     (project / "scripts/AnalysisCallableReferences.kt").write_text("""package model.refs
@@ -1215,6 +1233,8 @@ val String.p5244ExternalLength get() = length
                       and output.splitlines().count(ANALYSIS_PROBES[mode][1]) == 3)
             if mode == "kanalysisextensionlookup":
                 passed = passed and output.splitlines().count("KOTLIN_ANALYSIS_CODEEDIT selected") == 1
+        elif mode == "kanalysiscontextlookup":
+            passed = marker in result.stdout and output.splitlines().count(ANALYSIS_PROBES[mode][1]) == 5
         elif mode == "kanalysiscallablereference":
             passed = marker in result.stdout and output.splitlines().count(ANALYSIS_PROBES[mode][1]) == 6
         elif mode == "kanalysisextensionpropertylookup":
