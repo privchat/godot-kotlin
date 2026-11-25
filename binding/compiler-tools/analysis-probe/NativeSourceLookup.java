@@ -31,18 +31,23 @@ import org.jetbrains.kotlin.analysis.api.types.KaFunctionType;
 import org.jetbrains.kotlin.analysis.api.diagnostics.KaSeverity;
 import org.jetbrains.kotlin.analysis.api.types.KaType;
 import org.jetbrains.kotlin.analysis.api.types.KaTypeArgumentWithVariance;
+import org.jetbrains.kotlin.com.intellij.openapi.util.TextRange;
 import org.jetbrains.kotlin.com.intellij.psi.PsiElement;
 import org.jetbrains.kotlin.com.intellij.psi.util.PsiTreeUtil;
 import org.jetbrains.kotlin.lexer.KtTokens;
+import org.jetbrains.kotlin.name.FqName;
 import org.jetbrains.kotlin.psi.KtBinaryExpression;
 import org.jetbrains.kotlin.psi.KtCallExpression;
+import org.jetbrains.kotlin.psi.KtCallableReferenceExpression;
 import org.jetbrains.kotlin.psi.KtClass;
 import org.jetbrains.kotlin.psi.KtClassBody;
+import org.jetbrains.kotlin.psi.KtClassOrObject;
 import org.jetbrains.kotlin.psi.KtConstantExpression;
 import org.jetbrains.kotlin.psi.KtConstructor;
 import org.jetbrains.kotlin.psi.KtDotQualifiedExpression;
 import org.jetbrains.kotlin.psi.KtExpression;
 import org.jetbrains.kotlin.psi.KtFile;
+import org.jetbrains.kotlin.psi.KtFunctionType;
 import org.jetbrains.kotlin.psi.KtImportDirective;
 import org.jetbrains.kotlin.psi.KtLambdaExpression;
 import org.jetbrains.kotlin.psi.KtNameReferenceExpression;
@@ -86,6 +91,14 @@ public final class NativeSourceLookup {
         if (leaf == null || !(leaf.getParent() instanceof KtNameReferenceExpression reference)
                 || reference.getReferencedNameElement() != leaf
                 || leaf.getTextRange().getEndOffset() != end || PsiTreeUtil.hasErrorElements(file)) return "";
+        if (reference.getParent() instanceof KtCallableReferenceExpression callable
+                && callable.getCallableReference() == reference) {
+            if (!"1".equals(System.getenv("GODOT_KOTLIN_ANALYSIS_COMPLETE_SCOPE"))
+                    || !(callable.getParent() instanceof KtProperty context) || context.getInitializer() != callable
+                    || context.getTypeReference() == null
+                    || !(context.getTypeReference().getTypeElement() instanceof KtFunctionType)) return "";
+            return AnalyzeKt.analyze(file, session -> callableReferenceLocation(session, file, files, callable, context, leaf.getText()));
+        }
         if (reference.getParent() instanceof KtQualifiedExpression property
                 && property.getSelectorExpression() == reference) {
             if (isMutationTarget((KtExpression) property)) return "";
@@ -173,6 +186,75 @@ public final class NativeSourceLookup {
         });
     }
 
+    private static String callableReferenceLocation(KaSession session, KtFile file, List<KtFile> files,
+                                                    KtCallableReferenceExpression expression, KtProperty context,
+                                                    String requestedName) {
+        var expectedType = session.getExpectedType(expression);
+        var actualType = session.getExpressionType(expression);
+        if (!(expectedType instanceof KaFunctionType expected) || expected.isSuspend()
+                || expected.getHasReceiver() || expected.getHasContextReceivers()
+                || expected.getArity() > ARGUMENT_CEILING || !concreteType(expected) || !concreteType(actualType)
+                || !session.isSubtypeOf(actualType, expected, KaSubtypingErrorTypePolicy.STRICT)
+                || hasExpressionErrors(session, file, context.getTextRange())) return "";
+        var resolved = session.resolveCall(expression);
+        if (resolved == null) return "";
+        var symbol = resolved.getSignature().getSymbol();
+        if (!symbol.getContextParameters().isEmpty() || !resolved.getContextArguments().isEmpty()) return "";
+        var receiver = expression.getReceiverExpression();
+        if (symbol instanceof KaConstructorSymbol constructor) {
+            if (receiver != null || resolved.getDispatchReceiver() != null || resolved.getExtensionReceiver() != null
+                    || !withinSignature(constructor) || !constructor.getTypeParameters().isEmpty()) return "";
+            return constructorSourceLocation(file, files, null, constructor, requestedName);
+        }
+
+        KtNamedDeclaration declaration;
+        int kind;
+        if (symbol instanceof KaNamedFunctionSymbol function && !function.isSuspend()
+                && withinSignature(function) && function.getTypeParameters().isEmpty()
+                && function.getPsi() instanceof KtNamedFunction source) {
+            declaration = source;
+            kind = 1;
+        } else if (symbol instanceof KaKotlinPropertySymbol property && property.getTypeParameters().isEmpty()
+                && property.getPsi() instanceof KtProperty source) {
+            declaration = source;
+            kind = 4;
+        } else {
+            return "";
+        }
+
+        var name = declaration.getNameIdentifier();
+        var id = symbol.getCallableId();
+        if (name == null || id == null || !(declaration.getContainingFile() instanceof KtFile target)
+                || !files.contains(target) || target.getVirtualFile() == null
+                || files.stream().anyMatch(PsiTreeUtil::hasErrorElements)) return "";
+        var canonical = id.getCallableName().asString();
+        if (!name.getText().equals(canonical) && !name.getText().equals("`" + canonical + "`")) return "";
+        var dispatch = resolved.getDispatchReceiver();
+        var extension = resolved.getExtensionReceiver();
+        if (receiver == null) {
+            if (dispatch != null || extension != null || declaration.getParent() != target
+                    || !referenceImportMatches(file, requestedName, id.asSingleFqName(), canonical)) return "";
+        } else {
+            // Exact receiver bindings distinguish a bound value reference from Class::unbound.
+            if (!(receiver instanceof KtNameReferenceExpression)
+                    || !(dispatch instanceof KaExplicitReceiverValue explicit) || explicit.getExpression() != receiver
+                    || !concreteType(explicit.getType()) || extension != null || id.getClassId() == null
+                    || !(declaration.getParent() instanceof KtClassBody body)
+                    || !(body.getParent() instanceof KtClassOrObject owner)
+                    || !id.getClassId().asSingleFqName().equals(owner.getFqName())
+                    || !requestedName.equals(canonical)) return "";
+        }
+        return sourceLookupRow(file, target, name, requestedName, kind);
+    }
+
+    private static boolean referenceImportMatches(KtFile file, String visibleName,
+                                                   FqName target, String canonical) {
+        var imports = file.getImportDirectives().stream()
+                .filter(directive -> visibleName.equals(visibleImportName(directive))).toList();
+        return imports.isEmpty() ? visibleName.equals(canonical) && target.parent().equals(file.getPackageFqName())
+                : imports.size() == 1 && target.equals(imports.get(0).getImportedFqName());
+    }
+
     private static boolean isMutationTarget(KtExpression expression) {
         // A resolver can expose only the read portion when queried inside a
         // compound mutation. Keep these operations on the existing FIR path.
@@ -258,6 +340,11 @@ public final class NativeSourceLookup {
                 || !matchesArguments(session, resolved, call.getValueArguments())
                 || resolved.getPartiallyAppliedSymbol().getDispatchReceiver() != null
                 || hasExpressionErrors(session, file, qualified == null ? call : (KtExpression) qualified)) return "";
+        return constructorSourceLocation(file, files, qualified, constructor, requestedName);
+    }
+
+    private static String constructorSourceLocation(KtFile file, List<KtFile> files, KtQualifiedExpression qualified,
+                                                    KaConstructorSymbol constructor, String requestedName) {
         var id = constructor.getContainingClassId();
         if (id == null || id.isLocal()) return "";
 
@@ -292,15 +379,24 @@ public final class NativeSourceLookup {
         } else if (explicitImports.size() != 1 || !id.asSingleFqName().equals(explicitImports.get(0).getImportedFqName())) {
             return "";
         }
+        return sourceLookupRow(file, target, anchor, requestedName, 1);
+    }
+
+    private static String sourceLookupRow(KtFile file, KtFile target, PsiElement anchor, String requestedName, int kind) {
         var fileName = target == file ? "buffer.kt" : Path.of(target.getVirtualFile().getPath()).getFileName().toString();
         long line = 1 + target.getText().substring(0, anchor.getTextOffset()).chars().filter(c -> c == '\n').count();
-        return "LOOKUP false false\n1 " + requestedName + " " + fileName + " " + line;
+        return "LOOKUP false false\n" + kind + " " + requestedName + " " + fileName + " " + line;
     }
 
     private static boolean hasExpressionErrors(KaSession session, KtFile file, KtExpression expression) {
+        return hasExpressionErrors(session, file, expression.getTextRange());
+    }
+
+    private static boolean hasExpressionErrors(KaSession session, KtFile file,
+                                                TextRange range) {
         return session.collectDiagnostics(file, KaDiagnosticCheckerFilter.ONLY_COMMON_CHECKERS)
                 .stream().anyMatch(diagnostic -> diagnostic.getSeverity() == KaSeverity.ERROR
-                        && diagnostic.getTextRanges().stream().anyMatch(expression.getTextRange()::intersects));
+                        && diagnostic.getTextRanges().stream().anyMatch(range::intersects));
     }
 
     private static boolean concreteTypeArguments(KaFunctionCall<?> call, List<KaTypeParameterSymbol> parameters) {

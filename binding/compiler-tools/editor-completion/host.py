@@ -1215,14 +1215,15 @@ def analysis_lookup(sources, scratch, compiler, build, env, deadline, cross_file
     receiver = LOOKUP_TYPED_RECEIVER.search(before) if qualified else None
     possible_member = receiver is not None and re.search(
         rf"(?<!\w){re.escape(receiver[1])}\s*:[ \t]*[^\W\d]\w*", anchor_source_text(before)) is not None
+    callable_reference = before.rstrip().endswith("::")
     possible_call = call is not None or after.lstrip().startswith("{")
     possible_property = not possible_call and possible_member and not after.lstrip().startswith("(")
-    if (not IDENTIFIER.fullmatch(symbol) or not (possible_call or possible_property)
+    if (not IDENTIFIER.fullmatch(symbol) or not (callable_reference or possible_call or possible_property)
             or qualified and not (package or possible_member)):
         return ""
     # A local function and its overloads are entirely within this buffer. A
     # member may inherit overloads, even when its selected declaration is here.
-    if qualified and not cross_file_scope:
+    if (qualified or callable_reference) and not cross_file_scope:
         return ""
     trace = env.get("GODOT_KOTLIN_COMPLETION_ANALYSIS_API_TRACE") == "1"
     result = ""
@@ -1241,7 +1242,7 @@ def analysis_lookup(sources, scratch, compiler, build, env, deadline, cross_file
                                and sum(path.stat().st_size for path in sources) <= 384 * 1024)
         if complete_candidates:
             candidates.update({path.name: path for path in sources[1:]})
-        if qualified and not complete_candidates:
+        if (qualified or callable_reference) and not complete_candidates:
             return ""
         if package and not possible_member and not analysis_source_qualifier(package[1], candidates.values()):
             return ""
@@ -1263,7 +1264,7 @@ def analysis_lookup(sources, scratch, compiler, build, env, deadline, cross_file
             elif code != 0:
                 reason = f"worker-exit-{code}"
             else:
-                kind = 4 if possible_property else 1
+                kind = "[14]" if callable_reference else "4" if possible_property else "1"
                 match = re.fullmatch(rf"LOOKUP false false\n{kind} ([^\s]+) ([^\s]+) ([1-9][0-9]{{0,5}})", answer)
                 reason = "worker-replied"
                 status = "declined"

@@ -117,6 +117,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_analysis_constructor_lookup")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisextensionlookup":
 		call_deferred("_kotlin_analysis_extension_lookup")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysiscallablereference":
+		call_deferred("_kotlin_analysis_callable_reference")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisextensionpropertylookup":
 		call_deferred("_kotlin_analysis_extension_property_lookup")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysiscrosslookup":
@@ -9573,6 +9575,88 @@ fun inspect(view: String): String = view.contextExact() { number: Int -> number.
 			"context completion altered its original project source")
 		await _frames(3)
 	print("KOTLIN_CONTEXT_EXACT_COMPLETION_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+
+func _kotlin_analysis_callable_reference() -> void:
+	# Like the standalone locality probe, drive the caret without the headless minimap draw.
+	EditorInterface.get_editor_settings().set_setting("text_editor/appearance/minimap/show_minimap", false)
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var scripts := EditorInterface.get_script_editor()
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	var ready := await _until_ms(func():
+		var tab := scripts.get_current_editor()
+		var current := scripts.get_current_script()
+		var code := tab.get_base_editor() as CodeEdit if tab != null else null
+		return (current != null and current.resource_path == path and code != null
+			and code.get_signal_connection_list("symbol_lookup").size() >= 2)
+	, 2500)
+	_check(ready and DisplayServer.get_name() == "headless", "callable reference lookup requires headless Kotlin CodeEdit")
+	if ready:
+		var editor := scripts.get_current_editor().get_base_editor() as CodeEdit
+		var original := editor.text
+		var base := EditorInterface.get_base_control()
+		var target := "AnalysisCallableReferences.kt"
+		var source := """package test.project
+import model.refs.choose as select
+val chosen: (String) -> Int = ::select
+"""
+		var imported := await _analysis_source_preview(editor, base, source, 3, "select", target, 2)
+		var revised := await _analysis_source_preview(editor, base, source.replace("(String)", "(Int)"), 2, "select", target, 2)
+		var member := """package test.project
+import model.refs.Owner
+fun inspect(owner: Owner) {
+    val chosen: (String) -> Int = owner::pick
+}
+"""
+		var bound := await _analysis_source_preview(editor, base, member, 7, "pick", target, 3)
+		var property := await _analysis_source_preview(editor, base,
+			member.replace("(String) -> Int", "() -> String").replace("::pick", "::label"), 8, "label", target, 3)
+		var constructor := """package test.project
+import model.refs.Preset as Constructor
+val chosen: (String) -> Any = ::Constructor
+"""
+		var secondary := await _analysis_source_preview(editor, base, constructor, 12, "Constructor", target, 2)
+		var primary := await _analysis_source_preview(editor, base, constructor.replace("(String)", "(Int)"), 11, "Constructor", target, 2)
+		_check(imported and revised and bound and property and secondary and primary,
+			"Analysis API callable reference did not reach the exact source declaration")
+		var unbound := await _analysis_source_preview(editor, base,
+			member.replace("(String)", "(Owner, String)").replace("owner::pick", "Owner::pick"), 7, "pick", target, 3)
+		_check(unbound, "FIR did not retain unbound callable reference navigation")
+		var refused := true
+		for fixture in [
+			[source.replace("(String)", "(Double)"), "select"],
+			[source.replace(": (String) -> Int", ""), "select"],
+			[source.replace("choose as select", "hidden").replace("::select", "::hidden"), "hidden"],
+		]:
+			editor.text = fixture[0]
+			var symbol: String = fixture[1]
+			refused = await _p5295_lookup_refused(editor, base, symbol, 2, editor.get_line(2).rfind(symbol) + 1) and refused
+		_check(refused, "incompatible, ambiguous or invisible reference opened a target")
+		var added: Array[String] = []
+		for index in range(65):
+			var filename := "res://scripts/CallableReferenceCap%03d.kt" % index
+			var file := FileAccess.open(filename, FileAccess.WRITE)
+			if file != null:
+				file.store_string("package references.cap_%03d\nfun decoy() = %d\n" % [index, index])
+				file.close()
+				added.append(filename)
+		var fallback := await _analysis_source_preview(editor, base, source.replace("chosen", "fallbackChosen"), 3, "select", target, 2)
+		_check(added.size() == 65 and fallback, "callable reference did not fall back above the standalone file ceiling")
+		for filename in added:
+			_check(DirAccess.remove_absolute(filename) == OK, "could not remove callable reference index fixture")
+		print("KOTLIN_ANALYSIS_CALLABLE_REFERENCE imported=", imported, " unsaved_revised=", revised,
+			" bound=", bound, " property=", property, " primary=", primary, " secondary=", secondary,
+			" unbound_fallback=", unbound, " refused=", refused, " oversized_fallback=", fallback)
+		editor.text = original
+		editor.tag_saved_version()
+		_check(scripts.close_file(path) == OK and FileAccess.get_file_as_string(path) == disk,
+			"callable reference changed the original source")
+		await _frames(3)
+	print("KOTLIN_ANALYSIS_CALLABLE_REFERENCE_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 

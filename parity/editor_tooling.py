@@ -660,6 +660,8 @@ ANALYSIS_PROBES = {
                                   "KOTLIN_ANALYSIS_CODEEDIT selected indexed"),
     "kanalysisextensionlookup": ("KOTLIN_ANALYSIS_EXTENSION_LOOKUP_RESULT failures=0",
                                 "KOTLIN_ANALYSIS_CODEEDIT selected indexed"),
+    "kanalysiscallablereference": ("KOTLIN_ANALYSIS_CALLABLE_REFERENCE_RESULT failures=0",
+                                  "KOTLIN_ANALYSIS_CODEEDIT selected indexed"),
     "kanalysisextensionpropertylookup": ("KOTLIN_ANALYSIS_EXTENSION_PROPERTY_LOOKUP_RESULT failures=0",
                                         "KOTLIN_ANALYSIS_CODEEDIT selected indexed"),
 }
@@ -856,6 +858,22 @@ fun String.render(level: Int): String = "text"
 fun String.ambiguous(level: Int?): String = "number"
 fun String.ambiguous(level: String?): String = "text"
 private fun String.hidden(level: Int): String = "hidden"
+""")
+                elif mode == "kanalysiscallablereference":
+                    (project / "scripts/AnalysisCallableReferences.kt").write_text("""package model.refs
+
+fun choose(value: Int): Int = value
+fun choose(value: String): Int = value.length
+private fun hidden(value: String): Int = value.length
+
+class Owner {
+    fun pick(value: String): Int = value.length
+    val label: String = "owner"
+}
+
+class Preset(val number: Int) {
+    constructor(value: String) : this(value.length)
+}
 """)
                 elif mode == "kanalysisextensionpropertylookup":
                     (project / "scripts/AnalysisExtensionProperties.kt").write_text("""package sdk.editor.extensionproperties
@@ -1197,6 +1215,8 @@ val String.p5244ExternalLength get() = length
                       and output.splitlines().count(ANALYSIS_PROBES[mode][1]) == 3)
             if mode == "kanalysisextensionlookup":
                 passed = passed and output.splitlines().count("KOTLIN_ANALYSIS_CODEEDIT selected") == 1
+        elif mode == "kanalysiscallablereference":
+            passed = marker in result.stdout and output.splitlines().count(ANALYSIS_PROBES[mode][1]) == 6
         elif mode == "kanalysisextensionpropertylookup":
             passed = (marker in result.stdout
                       and output.splitlines().count(ANALYSIS_PROBES[mode][1]) == 4
