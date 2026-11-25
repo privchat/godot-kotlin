@@ -4356,6 +4356,68 @@ class BreakStore : GodotScript() {
         return result
     }
 
+    private fun continuationArrayText(tag: String, item: String): Int {
+        continuationTrace += "$tag$item;"
+        return item.length
+    }
+
+    private fun continuationArrayNullable(item: String): Int? {
+        continuationTrace += "N$item;"
+        return item.length.takeIf { it > 1 }
+    }
+
+    private fun continuationArrayFilter(position: Int, item: Int): Boolean {
+        continuationTrace += "I$position=$item;"
+        return position + item > 4
+    }
+
+    private fun continuationArrayLong(item: Long): Boolean {
+        continuationTrace += "L$item;"
+        return item % 2L == 0L
+    }
+
+    private fun continuationArrayBoolean(item: Boolean): Boolean {
+        continuationTrace += "B$item;"
+        return item
+    }
+
+    private fun continuationArrayDouble(item: Double): Double {
+        continuationTrace += "D$item;"
+        return item * 2.0
+    }
+
+    fun kotlin_array_callback_results(populate: Boolean): String {
+        continuationTrace = ""
+        val words = if (populate) arrayOf("ab", "x", "cde") else emptyArray()
+        val ints = if (populate) intArrayOf(3, 4, 5) else intArrayOf()
+        val longs = if (populate) longArrayOf(1L, 6L, 7L) else longArrayOf()
+        val flags = if (populate) booleanArrayOf(true, false, true) else booleanArrayOf()
+        val decimals = if (populate) doubleArrayOf(1.25, 2.25) else doubleArrayOf()
+        val mapped = words.mapIndexed { position, text ->
+            (continuationArrayText("M", text) + position)
+        }
+        val nonNull = words.mapNotNull { text ->
+            (continuationArrayNullable(text))
+        }
+        val filtered = ints.filterIndexed { position, number ->
+            (continuationArrayFilter(position, number))
+        }
+        val last = longs.lastOrNull { number ->
+            (continuationArrayLong(number))
+        }
+        val all = flags.all { flag ->
+            (continuationArrayBoolean(flag))
+        }
+        val doubled = decimals.map { decimal ->
+            (continuationArrayDouble(decimal))
+        }
+        val lazy = words.asSequence().take(1).map { text ->
+            (continuationArrayText("S", text))
+        }.toList()
+        val result = "$mapped:$nonNull:$filtered:$last:$all:$doubled:$lazy:$continuationTrace"
+        return result
+    }
+
     fun kotlin_map_translation(translationId: Long): String {
         val translation = godot.scripting.GodotObject.wrap(translationId).asTranslation()
         val rows = translation.messages.map { (key, value) ->

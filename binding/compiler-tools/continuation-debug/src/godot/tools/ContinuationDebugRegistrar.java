@@ -825,30 +825,37 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             };
         }
 
+        private IrType synchronousElement(IrSimpleType receiver, boolean reverseList) {
+            var name = IrTypesKt.getClassFqName(receiver);
+            if (name == null) return null;
+            var types = context.getIrBuiltIns();
+            return switch (name.asString()) {
+                case "kotlin.Array", "kotlin.collections.Iterable", "kotlin.collections.List" ->
+                    (reverseList || !name.asString().equals("kotlin.collections.List")) &&
+                    receiver.getArguments().size() == 1 &&
+                    receiver.getArguments().get(0) instanceof IrTypeProjection element ? element.getType() : null;
+                case "kotlin.BooleanArray" -> types.getBooleanType();
+                case "kotlin.ByteArray" -> types.getByteType();
+                case "kotlin.CharArray" -> types.getCharType();
+                case "kotlin.ShortArray" -> types.getShortType();
+                case "kotlin.IntArray" -> types.getIntType();
+                case "kotlin.LongArray" -> types.getLongType();
+                case "kotlin.FloatArray" -> types.getFloatType();
+                case "kotlin.DoubleArray" -> types.getDoubleType();
+                default -> null;
+            };
+        }
+
         private boolean knownCollectionSelection(IrSimpleFunction callee, String name) {
-            // The pinned predicate overloads traverse synchronously, including the reverse List overloads.
             var parameters = callee.getParameters();
-            var generics = callee.getTypeParameters();
-            if (generics.size() != 1 ||
-                !(parameters.get(0).getType() instanceof IrSimpleType receiver) ||
-                !(parameters.get(1).getType() instanceof IrSimpleType predicate) ||
-                !(callee.getReturnType() instanceof IrSimpleType result)) return false;
-            var receiverClass = IrTypesKt.getClassFqName(receiver);
+            if (!(parameters.get(0).getType() instanceof IrSimpleType receiver)) return false;
             boolean reverseList = name.equals("kotlin.collections.lastOrNull") || name.equals("kotlin.collections.findLast");
-            var elementSymbol = generics.get(0).getSymbol();
-            return (new FqName("kotlin.collections.Iterable").equals(receiverClass) ||
-                    (reverseList && new FqName("kotlin.collections.List").equals(receiverClass))) &&
-                receiver.getArguments().size() == 1 &&
-                receiver.getArguments().get(0) instanceof IrTypeProjection element &&
-                element.getType() instanceof IrSimpleType elementType &&
-                elementType.getClassifier() == elementSymbol &&
-                new FqName("kotlin.Function1").equals(IrTypesKt.getClassFqName(predicate)) &&
-                predicate.getArguments().size() == 2 &&
-                predicate.getArguments().get(0) instanceof IrTypeProjection input &&
-                input.getType().equals(elementType) &&
-                predicate.getArguments().get(1) instanceof IrTypeProjection output &&
-                output.getType().equals(context.getIrBuiltIns().getBooleanType()) &&
-                result.equals(IrTypesKt.makeNullable(elementType));
+            var element = synchronousElement(receiver, reverseList);
+            var generics = callee.getTypeParameters();
+            if (element == null || generics.size() != receiver.getArguments().size() ||
+                (!generics.isEmpty() && !IrTypesKt.getDefaultType(generics.get(0)).equals(element))) return false;
+            return hasTypeArguments(parameters.get(1).getType(), "kotlin.Function1", element,
+                context.getIrBuiltIns().getBooleanType()) && IrTypesKt.makeNullable(element).equals(callee.getReturnType());
         }
 
         private boolean knownEagerCollectionResult(IrSimpleFunction callee) {
@@ -914,16 +921,16 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     result.getArguments().get(0) instanceof IrTypeProjection resultElement &&
                     (nullableMapping ? nonNullResult(resultElement.getType(), transformedType) :
                         resultElement.getType().equals(predicate ? input.getType() : transformedType));
-            // These Iterable operations invoke the callback in caller scope and never retain it.
-            // Prefix, quantified and first-non-null operations may terminate early.
-            if (new FqName("kotlin.collections.Iterable").equals(receiverClass)) {
-                return receiver.getArguments().size() == 1 &&
-                    receiver.getArguments().get(0) instanceof IrTypeProjection element &&
-                    element.getType().equals(input.getType()) &&
-                    (!nullableMapping || (generics.size() == 2 &&
-                        element.getType() instanceof IrSimpleType elementType &&
-                        elementType.getClassifier() == generics.get(0).getSymbol())) &&
-                    (quantified || matchesMappedResult);
+            // Iterable and the pinned JVM/Native array extensions consume the
+            // callback synchronously. Sequence and user-defined overloads are excluded.
+            var element = synchronousElement(receiver, false);
+            if (element != null) {
+                int receiverParameters = receiver.getArguments().size();
+                if (!element.equals(input.getType()) || generics.size() != receiverParameters + (mapping ? 1 : 0) ||
+                    (receiverParameters == 1 && !IrTypesKt.getDefaultType(generics.get(0)).equals(element))) return false;
+                if (mapping && !nullableMapping &&
+                    !IrTypesKt.getDefaultType(generics.get(receiverParameters)).equals(transformedType)) return false;
+                return quantified || matchesMappedResult;
             }
 
             // Only the audited Map overloads synchronously pass each original entry.

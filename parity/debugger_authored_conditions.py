@@ -1049,6 +1049,60 @@ def paired_collection_results(source):
     return fixture, expected
 
 
+def array_callback_results(source):
+    function = "kotlin_array_callback_results"
+    body = method_lines(source, function)
+    markers = {
+        "M": 'continuationArrayText("M",', "N": "(continuationArrayNullable(",
+        "I": "(continuationArrayFilter(", "L": "(continuationArrayLong(",
+        "B": "(continuationArrayBoolean(", "D": "(continuationArrayDouble(",
+        "S": 'continuationArrayText("S",',
+    }
+    lines = {tag: next(i for i, line in body if marker in line) for tag, marker in markers.items()}
+    step = next(i for i, line in method_lines(source, "continuationArrayFilter") if 'continuationTrace +=' in line)
+    outer = next(i for i, line in body if "val result =" in line)
+    fixture = {
+        "anchors": [*lines.values(), outer],
+        "step_after": [lines["I"]],
+        "calls": [[function, True], [function, False]],
+        "results": [
+            "[2, 2, 5]:[2, 3]:[4, 5]:6:false:[2.5, 4.5]:[2]:"
+            "Mab;Mx;Mcde;Nab;Nx;Ncde;I0=3;I1=4;I2=5;L7;L6;Btrue;Bfalse;D1.25;D2.25;Sab;",
+            "[]:[]:[]:null:true:[]:[]:",
+        ],
+    }
+    trace = ""
+    expected = []
+
+    def stop(line, **locals_):
+        values = dict.fromkeys(("position", "text", "number", "flag", "decimal"))
+        values.update(locals_)
+        expected.append(([STORE, line, function], {"continuationTrace": trace, **values}))
+
+    for tag in "MN":
+        for position, word in enumerate(("ab", "x", "cde")):
+            stop(lines[tag], position=position if tag == "M" else None, text=word)
+            trace += f"{tag}{word};"
+    for position, number in enumerate((3, 4, 5)):
+        stop(lines["I"], position=position, number=number)
+        stop(step)
+        trace += f"I{position}={number};"
+    for number in (7, 6):
+        stop(lines["L"], number=number)
+        trace += f"L{number};"
+    for flag, spelling in ((True, "true"), (False, "false")):
+        stop(lines["B"], flag=flag)
+        trace += f"B{spelling};"
+    for value in (1.25, 2.25):
+        stop(lines["D"], decimal=value)
+        trace += f"D{value};"
+    trace += "Sab;"
+    stop(outer)
+    trace = ""
+    stop(outer)
+    return fixture, expected
+
+
 def iterable_map_translation(source):
     function = "kotlin_map_translation"
     body = method_lines(source, function)
@@ -1091,6 +1145,7 @@ CASES = {
     "reduction-results": reduction_results,
     "association-results": association_results,
     "paired-collection-results": paired_collection_results,
+    "array-callback-results": array_callback_results,
     "iterable-map-translation": iterable_map_translation,
     "custom-infix": custom_infix,
     "assignment-setters": assignment_setters,
