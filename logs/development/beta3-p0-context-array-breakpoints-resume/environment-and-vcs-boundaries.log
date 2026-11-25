@@ -1,0 +1,11 @@
+2026-11-26T02:40:58+08:00
+missing /Users/brian/projects/MMORPG/privchat-sdk
+missing /Users/brian/projects/privchat/privchat-sdk
+visual_studio_code=not_found
+codelldb=0
+developer_id_application=not_found
+requested_ui=none
+PREVIEW_GPU_HEADLESS display=headless driver=metal method=forward_plus root_window=0 main=false local=false
+PREVIEW_GPU_HEADLESS display=headless driver=metal method=mobile root_window=0 main=false local=false
+PREVIEW_GPU_HEADLESS display=headless driver=vulkan method=mobile root_window=0 main=false local=false
+126:	GDVIRTUAL1_REQUIRED(_pull, String);

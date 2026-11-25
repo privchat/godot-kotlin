@@ -1,0 +1,18 @@
+{
+  "exit": 0,
+  "seconds": 1.9,
+  "trace": [
+    "CSHARP_BREAKPOINT_PANEL_ROUND round=0 seeded=true ignored=true jumped=true removed=true cleared=true retained=true released=true inactive=true",
+    "CSHARP_BREAKPOINT_PANEL_ROUND round=1 seeded=true ignored=true jumped=true removed=true cleared=true retained=true released=true inactive=true",
+    "CSHARP_BREAKPOINT_PANEL_RESULT failures=0"
+  ],
+  "cleanup": {
+    "instance_create": "2",
+    "instance_free": "2",
+    "instances_alive": "0",
+    "pending_release": "0",
+    "owned_live": "0",
+    "script_refs_held": "0"
+  },
+  "diagnostics": []
+}
