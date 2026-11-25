@@ -176,6 +176,8 @@ PrimitiveMesh 类型化三角形、体纹理和 Build Profile 检测已有官方
 
 官方 beta3 补验 Analysis API 显式扩展函数导航、集合关联和分组远程调试、EditorExportPlugin 的有限预设覆盖及引用已发布的单文件 Pull 显式收尾。 [统一验收](../logs/development/beta3-p0-extensions-association-export-finalize/README.md)
 
+官方 beta3 补验 Analysis API 扩展属性读取导航、Iterable 双选择器断点、类型化发布预设及关联工作树的 2 至 4 个根目录普通文件异树 Pull。 [统一验收](../logs/development/beta3-p0-properties-paired-publishing-multifile/README.md)
+
 - 目标引擎：Godot 4.8-beta3（固定，官方编辑器 `tools/Godot.app`，引擎提交 `c51ff06e8`，引擎源码 `../godot`）。
 - 参考基线：Godot .NET (C#) 语言集成。C# 是参考，不是上限：本项目可以要求更高，也不把 C# 的限制自动当作豁免。
 - 范围：Godot 的引擎语言集成与开发/发布工作流，**不是**移植 .NET 生态（NuGet、LINQ、ASP.NET 不在矩阵内）。

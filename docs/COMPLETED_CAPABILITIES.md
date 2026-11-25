@@ -31,6 +31,8 @@
 
 ## 近期交付批次
 
+官方 beta3 补验 Analysis API 扩展属性读取导航、Iterable 双选择器断点、类型化发布预设及关联工作树的 2 至 4 个根目录普通文件异树 Pull。 [统一验收](../logs/development/beta3-p0-properties-paired-publishing-multifile/README.md)
+
 官方 beta3 补验 Analysis API 显式扩展函数导航、集合关联和分组远程调试、EditorExportPlugin 的有限预设覆盖及引用已发布的单文件 Pull 显式收尾。 [统一验收](../logs/development/beta3-p0-extensions-association-export-finalize/README.md)
 
 官方 beta3 补验 Analysis API 源码构造器、集合归约和原生插件导出选项。已结算的关联工作树日志可保留原 inode 进入历史并让出写入槽。 [统一验收](../logs/development/beta3-p0-constructors-reduce-export-history/README.md)

@@ -229,6 +229,8 @@ Kotlin 导航和悬停交付前复查项目与授权工作区的源码闭包。�
 
 官方 beta3 补验 Analysis API 显式扩展函数导航、集合关联和分组远程调试、EditorExportPlugin 的有限预设覆盖及引用已发布的单文件 Pull 显式收尾。 [统一验收](../logs/development/beta3-p0-extensions-association-export-finalize/README.md)
 
+官方 beta3 补验 Analysis API 扩展属性读取导航、Iterable 双选择器断点、类型化发布预设及关联工作树的 2 至 4 个根目录普通文件异树 Pull。 [统一验收](../logs/development/beta3-p0-properties-paired-publishing-multifile/README.md)
+
 ## 验收与发布
 
 1. 从干净副本运行 `python3 ci.py --headless --tools <归档目录>`。核对工具安装、Native 构建、JVM 门禁、无头回归、Debug 导出、Release 导出和示例运行。

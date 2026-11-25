@@ -1,0 +1,59 @@
+2026-11-24T03:25:08+08:00
+missing /Users/brian/projects/MMORPG/privchat-sdk
+missing /Users/brian/projects/privchat/privchat-sdk
+visual_studio_code=not_found
+codelldb=0
+/Applications/Xcode.app/Contents/Developer/usr/bin/lldb-dap
+developer_id_application=not_found
+requested_ui=none
+PREVIEW_GPU_HEADLESS display=headless driver=metal method=forward_plus root_window=0 main=false local=false
+PREVIEW_GPU_HEADLESS display=headless driver=metal method=mobile root_window=0 main=false local=false
+PREVIEW_GPU_HEADLESS display=headless driver=vulkan method=mobile root_window=0 main=false local=false
+126:	GDVIRTUAL1_REQUIRED(_pull, String);
+void VersionControlEditorPlugin::_pull() {
+	CHECK_PLUGIN_INITIALIZED();
+
+	EditorVCSInterface::get_singleton()->pull(remote_select->get_selected_metadata());
+	_refresh_stage_area();
+	_refresh_branch_list();
+	_refresh_commit_list();
+	_clear_diff();
+	_update_opened_tabs();
+}
+
+void VersionControlEditorPlugin::_push() {
+	CHECK_PLUGIN_INITIALIZED();
+
+	EditorVCSInterface::get_singleton()->push(remote_select->get_selected_metadata(), false);
+}
+
+void VersionControlEditorPlugin::_force_push() {
+	CHECK_PLUGIN_INITIALIZED();
+
+	EditorVCSInterface::get_singleton()->push(remote_select->get_selected_metadata(), true);
+}
+
+void VersionControlEditorPlugin::_update_opened_tabs() {
+	Vector<EditorData::EditedScene> open_scenes = EditorNode::get_editor_data().get_edited_scenes();
+	for (int i = 0; i < open_scenes.size(); i++) {
+		if (open_scenes[i].root == nullptr) {
+			continue;
+		}
+		EditorNode::get_singleton()->reload_scene(open_scenes[i].path);
+	}
+   596	void EditorResourcePreview::start() {
+   597		if (DisplayServer::get_singleton()->get_name() == "headless") {
+   598			return;
+   599		}
+   600
+   601		if (is_threaded()) {
+   602			ERR_FAIL_COND_MSG(thread.is_started(), "Thread already started.");
+   603			thread.start(_thread_func, this);
+   604		} else {
+   605			SceneTree *st = Object::cast_to<SceneTree>(OS::get_singleton()->get_main_loop());
+   606			ERR_FAIL_NULL_MSG(st, "Editor's MainLoop is not a SceneTree. This is a bug.");
+   607			st->add_idle_callback(&_idle_callback);
+   608		}
+   609	}
+   610
+   611	void EditorResourcePreview::stop() {
