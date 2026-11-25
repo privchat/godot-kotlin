@@ -13020,6 +13020,9 @@ def main():
                        "--case", "iteration-callbacks", "--log", str(LOGS / "debugger-iteration-engine.log")],
                       "debugger-iteration", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
+                       "--case", "array-accumulation-results", "--log", str(LOGS / "debugger-array-accumulation-engine.log")],
+                      "debugger-array-accumulation", timeout=150).strip())
+        print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "custom-infix", "--log", str(LOGS / "debugger-custom-infix-engine.log")],
                       "debugger-custom-infix", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),

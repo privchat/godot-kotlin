@@ -4467,6 +4467,64 @@ class BreakStore : GodotScript() {
         return result
     }
 
+    private fun continuationArrayAccumulate(tag: String, position: Int, accumulator: Long, item: Long): Long {
+        continuationTrace += "$tag$item;"
+        return accumulator * 2L + item + position
+    }
+
+    private fun continuationIntReduce(accumulator: Int, item: Int): Int {
+        continuationTrace += "I$item;"
+        return accumulator * 2 + item
+    }
+
+    private fun continuationDoubleReduce(accumulator: Double, item: Double): Double {
+        continuationTrace += "D$item;"
+        return accumulator * 2.0 + item
+    }
+
+    private fun continuationBooleanScan(position: Int, accumulator: Int, item: Boolean): Int {
+        continuationTrace += "B$item;"
+        return accumulator + position + if (item) 1 else 0
+    }
+
+    fun kotlin_array_accumulation(mode: Long): String {
+        continuationTrace = ""
+        val items = when (mode) {
+            2L -> listOf(3L, 4L, 5L)
+            1L -> listOf(3L)
+            else -> emptyList()
+        }
+        val objects = items.toTypedArray()
+        val ints = items.map(Long::toInt).toIntArray()
+        val longs = items.toLongArray()
+        val decimals = items.map { it.toDouble() - 1.5 }.toDoubleArray()
+        val flags = items.map { it % 2L == 1L }.toBooleanArray()
+        val folded = objects.foldIndexed(10L) { position, accumulator, item ->
+            (continuationArrayAccumulate("F", position, accumulator, item))
+        }
+        val reverse = objects.reduceRightIndexedOrNull { position, item, accumulator ->
+            (continuationArrayAccumulate("R", position, accumulator, item))
+        }
+        val strict = try {
+            ints.reduce { accumulator, item ->
+                (continuationIntReduce(accumulator, item))
+            }.toString()
+        } catch (_: UnsupportedOperationException) {
+            "empty"
+        }
+        val longFold = longs.foldRightIndexed(10L) { position, item, accumulator ->
+            (continuationArrayAccumulate("L", position, accumulator, item))
+        }
+        val running = decimals.runningReduce { accumulator, item ->
+            (continuationDoubleReduce(accumulator, item))
+        }
+        val scanned = flags.scanIndexed(10) { position, accumulator, item ->
+            (continuationBooleanScan(position, accumulator, item))
+        }
+        val result = "$folded:$reverse:$strict:$longFold:$running:$scanned:$continuationTrace"
+        return result
+    }
+
     fun kotlin_map_translation(translationId: Long): String {
         val translation = godot.scripting.GodotObject.wrap(translationId).asTranslation()
         val rows = translation.messages.map { (key, value) ->

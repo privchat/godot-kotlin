@@ -1146,6 +1146,55 @@ def iteration_callbacks(source):
     return fixture, expected
 
 
+def array_accumulation_results(source):
+    function = "kotlin_array_accumulation"
+    body = method_lines(source, function)
+    markers = {
+        "F": 'continuationArrayAccumulate("F",', "R": 'continuationArrayAccumulate("R",',
+        "I": "(continuationIntReduce(", "L": 'continuationArrayAccumulate("L",',
+        "D": "(continuationDoubleReduce(", "B": "(continuationBooleanScan(",
+    }
+    lines = {tag: next(i for i, line in body if marker in line) for tag, marker in markers.items()}
+    step = next(i for i, line in method_lines(source, "continuationDoubleReduce") if "continuationTrace +=" in line)
+    outer = next(i for i, line in body if "val result =" in line)
+    fixture = {
+        "anchors": [*lines.values(), outer],
+        "step_after": [lines["D"]],
+        "calls": [[function, 2], [function, 1], [function, 0]],
+        "integer_arguments": True,
+        "results": [
+            "109:33:25:121:[1.5, 5.5, 14.5]:[10, 11, 12, 15]:"
+            "F3;F4;F5;R4;R3;I4;I5;L5;L4;L3;D2.5;D3.5;Btrue;Bfalse;Btrue;",
+            "23:3:3:23:[1.5]:[10, 11]:F3;L3;Btrue;",
+            "10:null:empty:10:[]:[10]:",
+        ],
+    }
+    events = (
+        ("F", 0, 10, 3), ("F", 1, 23, 4), ("F", 2, 51, 5),
+        ("R", 1, 5, 4), ("R", 0, 15, 3),
+        ("I", None, 3, 4), ("I", None, 10, 5),
+        ("L", 2, 10, 5), ("L", 1, 27, 4), ("L", 0, 59, 3),
+        ("D", None, 1.5, 2.5), ("D", None, 5.5, 3.5),
+        ("B", 0, 10, True), ("B", 1, 11, False), ("B", 2, 12, True),
+    )
+    expected = []
+    for rows in (events, (("F", 0, 10, 3), ("L", 0, 10, 3), ("B", 0, 10, True)), ()):
+        trace = ""
+        for tag, position, accumulator, item in rows:
+            expected.append(([STORE, lines[tag], function], {
+                "continuationTrace": trace, "position": position, "accumulator": accumulator, "item": item,
+            }))
+            if tag == "D":
+                expected.append(([STORE, step, function], {
+                    "continuationTrace": trace, "position": None, "accumulator": None, "item": None,
+                }))
+            trace += f"{tag}{str(item).lower()};"
+        expected.append(([STORE, outer, function], {
+            "continuationTrace": trace, "position": None, "accumulator": None, "item": None,
+        }))
+    return fixture, expected
+
+
 def iterable_map_translation(source):
     function = "kotlin_map_translation"
     body = method_lines(source, function)
@@ -1190,6 +1239,7 @@ CASES = {
     "paired-collection-results": paired_collection_results,
     "array-callback-results": array_callback_results,
     "iteration-callbacks": iteration_callbacks,
+    "array-accumulation-results": array_accumulation_results,
     "iterable-map-translation": iterable_map_translation,
     "custom-infix": custom_infix,
     "assignment-setters": assignment_setters,
