@@ -306,7 +306,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         private IrFunction frameFunction;
         private List<IrFunction> inlineFrameBodies = List.of();
         private List<IrFunction> eagerCollectionBodies = List.of();
-        private IrBlock groupedCollectionResult;
+        private IrBlock scopedCallbackBlock;
         private Map<Name, IrValueDeclaration> collectionComponents = Map.of();
         private Map<Name, IrVariable> liveScalars = Map.of();
 
@@ -346,20 +346,41 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 frameFunction = function.getName().isSpecial() ? null : function;
                 liveScalars = Map.of();
             }
+            var enclosingResult = scopedCallbackBlock;
             try {
                 if (body instanceof IrBlockBody block && frameFunction != null) {
+                    if (inlineFrameBodies.contains(function)) {
+                        var destructured = destructuredUnitBody(function, block);
+                        if (destructured != null) scopedCallbackBlock = destructured;
+                    }
                     transformScopedStatements(block.getStatements(), false, eagerCollectionBodies.contains(function) ? function : null);
                     if (inlineFrameBodies.contains(function)) isolateInlineSnapshot(block);
                 } else {
                     body.transformChildren(this, null);
                 }
             } finally {
+                scopedCallbackBlock = enclosingResult;
                 collectionComponents = enclosingComponents;
                 liveScalars = enclosingScalars;
                 frameFunction = enclosingFrame;
                 scope = enclosingScope;
             }
             return function;
+        }
+
+        private static IrBlock destructuredUnitBody(IrFunction function, IrBlockBody body) {
+            var statements = body.getStatements();
+            int last = statements.size() - 1;
+            if (last < 1 || !(statements.get(last) instanceof IrTypeOperatorCall coercion) ||
+                coercion.getOperator() != IrTypeOperator.IMPLICIT_COERCION_TO_UNIT ||
+                !(coercion.getArgument() instanceof IrBlock block) || block.getOrigin() != null) return null;
+            // FIR keeps the verified callback's destructuring declarations
+            // before a single block of authored statements coerced to Unit.
+            for (int index = 0; index < last; index++) {
+                if (!(statements.get(index) instanceof IrVariable variable) ||
+                    !isDestructuredLambdaComponent(variable, function)) return null;
+            }
+            return block;
         }
 
         private void isolateInlineSnapshot(IrBlockBody body) {
@@ -427,18 +448,18 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     var statement = statements.get(index);
                     if (collectionBody != null && index == statements.size() - 1 && statement instanceof IrReturn result &&
                         result.getReturnTargetSymbol() == collectionBody.getSymbol()) {
-                        var enclosingResult = groupedCollectionResult;
+                        var enclosingResult = scopedCallbackBlock;
                         // K2 can put the source statement sequence and its implicit result
                         // in one origin-less block starting at the first authored statement.
                         var owner = site(result.getStartOffset());
                         if (result.getValue() instanceof IrBlock block && block.getOrigin() == null &&
                             (owner == null || !lines.get(owner.line()).startsWith("return", entry.getColumnNumber(owner.offset())))) {
-                            groupedCollectionResult = block;
+                            scopedCallbackBlock = block;
                         }
                         try {
                             statements.set(index, (IrStatement) result.transform(this, null));
                         } finally {
-                            groupedCollectionResult = enclosingResult;
+                            scopedCallbackBlock = enclosingResult;
                         }
                         instrumentEagerCollectionResult(result, collectionBody, components);
                     } else {
@@ -2102,7 +2123,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var origin = expression.getOrigin();
             var subject = scope == null ? null : whenSubject(expression);
             try {
-                if (scope != null && (sourceBlock(expression) || expression == groupedCollectionResult)) {
+                if (scope != null && (sourceBlock(expression) || expression == scopedCallbackBlock)) {
                     transformScopedStatements(expression.getStatements(), false);
                 } else if (subject != null) {
                     // The initializer sees the caller scope. Only the authored subject
