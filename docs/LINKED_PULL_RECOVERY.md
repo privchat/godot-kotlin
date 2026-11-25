@@ -53,6 +53,14 @@ The v2 journal records each path and its two inode fingerprints in exchange orde
 python3 parity/linked_pull_multi.py
 ```
 
+## Retry an interrupted preparation
+
+If the writer exits before the pending journal is published, retry the original apply command after its owner process exits. A new attempt uses a fresh private directory. Prior preparation files remain intact, and a late Git process from the old attempt still writes only to its original directory. A published pending journal, terminal archive, live owner, or Git lock retains its normal gate.
+
+```sh
+python3 parity/linked_pull_preparation.py
+```
+
 ## Resume an unpublished multi-file apply
 
 Use the same project, tracker, expected commit IDs, and two local grants as the original multi-file apply. Select `--resume` in place of `--multi-file`.

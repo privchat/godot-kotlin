@@ -6,6 +6,7 @@ from contextlib import ExitStack
 import ctypes
 import errno
 import fcntl
+from functools import partial
 import json
 import os
 from pathlib import Path
@@ -348,17 +349,22 @@ def create_journal(stack, files, root, admin, project, entries, owner, manifest,
     os.mkdir(staging_name, mode=0o700, dir_fd=entries)
     staging_path = admin / staging_name
     journal = owned_directory(stack, staging_path, private=True)
+    need(not os.listdir(journal), "private preparation is not empty")
+    checkpoint("initializing-empty")
     old_index = owned_file(entries, "index")[1]
     for name, slot, pair in journal_files(manifest):
         current = owned_file(project, name)[1]
         new_file(files, journal, slot, incoming[name], mode=stat.S_IMODE(current[3]))
         pair.extend((current, owned_file(journal, slot)[1]))
     checkpoint("initializing")
+    # The CLI is single threaded. Pin the child's cwd to the owned directory
+    # inode so moving/replacing its textual path cannot redirect the staged index.
     subprocess.run(
         [GIT, "--no-optional-locks", "-c", "core.hooksPath=/dev/null", "-c", "core.splitIndex=false",
-         "-c", "index.sparse=false", "-c", "core.fsmonitor=false", "-C", str(root), f"--git-dir={admin}", f"--work-tree={root}", "read-tree", manifest["new"]],
-        env=dict(GIT_ENV, GIT_INDEX_FILE=str(staging_path / "swap-index")), capture_output=True,
-        check=True, timeout=4, stdin=subprocess.DEVNULL,
+         "-c", "index.sparse=false", "-c", "core.fsmonitor=false", f"--git-dir={admin}",
+         f"--work-tree={root}", "read-tree", manifest["new"]],
+        env=dict(GIT_ENV, GIT_INDEX_FILE="swap-index"), preexec_fn=partial(os.fchdir, journal),
+        pass_fds=(journal,), capture_output=True, check=True, timeout=4, stdin=subprocess.DEVNULL,
     )
     descriptor = os.open("swap-index", FILE_FLAGS, dir_fd=journal)
     try:
@@ -367,6 +373,7 @@ def create_journal(stack, files, root, admin, project, entries, owner, manifest,
     finally:
         os.close(descriptor)
     fresh_index = owned_file(journal, "swap-index")[1]
+    checkpoint("initializing-index")
     new_file(files, journal, "lock-owner", b"Godot linked Pull index lock v1\n")
     manifest.update(directories=[identity(os.fstat(fd)) for fd in (project, entries, journal)], owner=identity(owner),
                     index=[old_index, fresh_index], lock=owned_file(journal, "lock-owner")[1])
@@ -375,7 +382,13 @@ def create_journal(stack, files, root, admin, project, entries, owner, manifest,
     verify_commit_pair(root, admin, manifest)
     new_file(files, journal, "manifest.json", json.dumps(manifest, sort_keys=True).encode() + b"\n")
     files.sync(journal)
+    checkpoint("initializing-ledger")
+    expected = identity(os.fstat(journal))
+    need(identity(os.stat(staging_name, dir_fd=entries, follow_symlinks=False)) == expected,
+         "private preparation changed identity before publication")
     files.rename(entries, staging_name, entries, SLOTS["pending"], RENAME_EXCL)
+    need(identity(os.stat(SLOTS["pending"], dir_fd=entries, follow_symlinks=False)) == expected,
+         "published private preparation changed identity")
     return journal
 
 
@@ -551,9 +564,11 @@ def apply(root, tracker, old, new, *, multi=False, checkpoint=lambda _: None):
         owner_fd = os.open(OWNER, FILE_FLAGS, dir_fd=entries)
         stack.callback(os.close, owner_fd)
         need(identity(os.fstat(owner_fd)) == identity(owner), "owner was replaced")
-        need(all(absent(entries, name) for name in (*SLOTS.values(), INDEX_LOCK, "HEAD.lock")) and
-             not any(name.startswith(STAGING) for name in os.listdir(entries)),
-             "a prior archive, interrupted preparation or Git lock is present")
+        # A prior process may have died before renaming its private preparation.
+        # Only the published slots and Git locks can claim mutation. The new
+        # transaction creates a distinct directory and leaves every old inode alone.
+        need(all(absent(entries, name) for name in (*SLOTS.values(), INDEX_LOCK, "HEAD.lock")),
+             "a prior published journal, archive or Git lock is present")
         verify_ref_paths(admin, manifest, require_clear_locks=True)
         journal = create_journal(stack, files, root, admin, project, entries, owner, manifest, incoming, checkpoint)
         checkpoint("journal")

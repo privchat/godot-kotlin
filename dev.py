@@ -12852,6 +12852,9 @@ def main():
             print(multi_pull.rstrip().splitlines()[-1])
             resume = execute([sys.executable, "parity/linked_pull_resume.py"], "linked-pull-resume", timeout=240)
             print(resume.rstrip().splitlines()[-1])
+            preparation = execute([sys.executable, "parity/linked_pull_preparation.py"],
+                                  "linked-pull-preparation", timeout=180)
+            print(preparation.rstrip().splitlines()[-1])
         # These read the same deployed binding in independent temporary projects. Finish
         # every one before the path lifecycle check starts rebuilding that binding.
         def editor_suite(script, name, timeout, *arguments):
