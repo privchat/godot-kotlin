@@ -30,14 +30,14 @@ REFUSALS = ("default", "single-opt-in", "budget", "addition", "deletion", "neste
             "local-hardlink", "staged")
 
 
-def prepare(root, case, count=3):
+def prepare(root, case, count=3, *, object_format="sha1"):
     if case == "budget":
         count = 5
     if case == "single-opt-in":
         count = 1
     names = NAMES[:count]
     primary, linked, source = (root / name for name in ("primary", "linked", "source"))
-    run_git(root, "init", "-qb", "main", str(primary))
+    run_git(root, "init", f"--object-format={object_format}", "-qb", "main", str(primary))
     for name in names:
         (primary / name).write_bytes(OLD[name])
     (primary / "untouched.txt").write_bytes(b"untouched baseline\n")

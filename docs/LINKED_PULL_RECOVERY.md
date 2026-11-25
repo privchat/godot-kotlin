@@ -133,8 +133,11 @@ python3 linked_pull_recovery.py "$GODOT_KOTLIN_VCS_WRITABLE_ROOT" \
 
 Retirement moves the private archive directory and its existing inodes into Git-admin history. The active checkout, index, refs, and reflogs stay intact. The terminal slot becomes available for the next apply. If retirement is interrupted, rerun the command with the same archive ID. A verified previously retired entry returns success and leaves any newer active archive in place.
 
-Historical inspection checks the linked registration, archive identity, and recorded commit pair independently of the current branch or tracker. It records whether the saved file or index bytes changed on the same inode. A copy includes late writes through an existing file descriptor, reports its hash, and refuses an existing destination. Histories remain in the linked worktree's Git administration directory. Historical verification uses the recorded Git objects while they remain available. Previously created archives without a settlement receipt can be retired while their active slots and refs still establish the recorded outcome.
+Historical inspection checks the linked registration, archive identity, and recorded commit pair independently of the current branch or tracker. It records whether the saved file or index bytes changed on the same inode. A copy includes late writes through an existing file descriptor, reports its hash, and refuses an existing destination. Histories remain in the linked worktree's Git administration directory. Retirement also stores a private, bounded copy of the two Git commit and root-tree objects and their affected blobs. When Git has pruned a recorded commit, inspection verifies the archived object IDs, exact changed paths, and original blob digests before copying the retained inode. The response reports `object_proof: archived`. Bytes saved late through that inode remain available and are reported as edited.
+
+The proof bounds each commit, tree and affected blob at 1 MiB. Older proofless histories and histories with oversized commits or trees continue to use live Git objects. Previously created archives without a settlement receipt can be retired while their active slots and refs still establish the recorded outcome.
 
 ```sh
 python3 parity/linked_pull_retire.py
+python3 parity/linked_pull_history_gc.py
 ```

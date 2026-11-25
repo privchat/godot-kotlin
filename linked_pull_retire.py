@@ -16,9 +16,9 @@ from linked_pull_apply import (
     require_grants, settle_journal,
 )
 from linked_pull_recovery import (
-    ARCHIVE_ID, FILE_FLAGS, HISTORY, HISTORY_INIT, SCHEMA, SETTLEMENT, SLOTS, Refused, direct_refs, git, history_binding,
-    identity, load_manifest, metadata, need, owned_directory, owned_file, receipt, retained_archive,
-    verify_branch_owner, verify_commit_pair, verify_history, verify_receipt,
+    ARCHIVE_ID, FILE_FLAGS, HISTORY, HISTORY_INIT, OBJECT_PROOF, SCHEMA, SETTLEMENT, SLOTS, Refused, direct_refs, git, history_binding,
+    identity, load_manifest, metadata, need, owned_directory, owned_file, prepare_object_proof, receipt, retained_archive,
+    verify_archived_proof, verify_branch_owner, verify_historical_objects, verify_history, verify_receipt,
 )
 
 
@@ -41,6 +41,28 @@ def open_history(stack, files, admin, project, entries, owner, checkpoint):
     history = owned_directory(stack, admin / HISTORY, private=True)
     verify_history(project, entries, history, owner)
     return history
+
+
+def store_object_proof(stack, files, root, admin, source_path, source, manifest, checkpoint):
+    if absent(source, OBJECT_PROOF):
+        objects = prepare_object_proof(root, admin, manifest)
+        if objects is None:
+            return
+        temporary = "object-proof-init-" + secrets.token_hex(16)
+        os.mkdir(temporary, mode=0o700, dir_fd=source)
+        staging = owned_directory(stack, source_path / temporary, private=True)
+        for label, data in objects.items():
+            new_file(files, staging, label, data)
+        files.sync(staging)
+        checkpoint("before-object-proof")
+        need(identity(os.fstat(staging)) == identity(os.stat(temporary, dir_fd=source, follow_symlinks=False)),
+             "Git proof staging location changed")
+        files.rename(source, temporary, source, OBJECT_PROOF, RENAME_EXCL)
+        checkpoint("object-proof")
+    proof = owned_directory(stack, source_path / OBJECT_PROOF, private=True)
+    verify_archived_proof(proof, manifest)
+    need(identity(os.fstat(proof)) == identity(os.stat(OBJECT_PROOF, dir_fd=source, follow_symlinks=False)),
+         "Git proof location changed")
 
 
 def allowed_source(entries):
@@ -91,7 +113,7 @@ def retire(root, slot, old, new, archive, *, checkpoint=lambda _: None):
                 manifest = load_manifest(previous, project, entries, owner)
                 need((manifest["old"], manifest["new"]) == (old, new) and verify_receipt(previous, slot) == archive,
                      "an existing history entry did not match the requested retirement")
-                verify_commit_pair(root, admin, manifest)
+                verify_historical_objects(stack, root, admin, admin / HISTORY / archive, previous, manifest)
                 retained_archive(previous, manifest, slot)
                 verify_location(root, admin, project, entries, owner_fd, owner, previous, history, archive)
                 need(identity(os.fstat(history)) == identity(os.stat(HISTORY, dir_fd=entries, follow_symlinks=False)),
@@ -104,7 +126,7 @@ def retire(root, slot, old, new, archive, *, checkpoint=lambda _: None):
         source = owned_directory(stack, admin / SLOTS[slot], private=True)
         manifest = load_manifest(source, project, entries, owner)
         need((manifest["old"], manifest["new"]) == (old, new), "expected commits do not match the settled journal")
-        verify_commit_pair(root, admin, manifest)
+        verify_historical_objects(stack, root, admin, admin / SLOTS[slot], source, manifest)
         retained_archive(source, manifest, slot)
         legacy = absent(source, SETTLEMENT)
         computed = receipt(source, slot)["archive_id"]
@@ -122,6 +144,7 @@ def retire(root, slot, old, new, archive, *, checkpoint=lambda _: None):
         if legacy:
             legacy_scope(root, admin, project, entries, source, manifest, slot)
             need(settle_journal(files, source, slot) == archive, "legacy receipt changed archive identity")
+        store_object_proof(stack, files, root, admin, admin / SLOTS[slot], source, manifest, checkpoint)
         retained_archive(source, manifest, slot)
         need(verify_receipt(source, slot) == archive, "archive receipt changed")
         verify_location(root, admin, project, entries, owner_fd, owner, source, entries, SLOTS[slot])

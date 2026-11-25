@@ -12855,6 +12855,9 @@ def main():
             preparation = execute([sys.executable, "parity/linked_pull_preparation.py"],
                                   "linked-pull-preparation", timeout=180)
             print(preparation.rstrip().splitlines()[-1])
+            history_gc = execute([sys.executable, "parity/linked_pull_history_gc.py"],
+                                 "linked-pull-history-gc", timeout=180)
+            print(history_gc.rstrip().splitlines()[-1])
         # These read the same deployed binding in independent temporary projects. Finish
         # every one before the path lifecycle check starts rebuilding that binding.
         def editor_suite(script, name, timeout, *arguments):

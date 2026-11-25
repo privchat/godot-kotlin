@@ -31,6 +31,8 @@ OWNER_RECORD = b"godot-kotlin-linked-pull-owner-v1\n"
 HISTORY = "kotlin-pull-history"
 HISTORY_INIT = "kotlin-pull-history-init"
 SETTLEMENT = "settled.json"
+OBJECT_PROOF = "object-proof"
+MAX_PROOF_METADATA = 1_048_576
 ARCHIVE_ID = re.compile(r"(completed|rolled-back)-[0-9a-f]{64}")
 LEAF = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}")
 OID = re.compile(r"[0-9a-f]{40}|[0-9a-f]{64}")
@@ -91,13 +93,13 @@ def owned_file(directory, name, *, links=1, limit=MAX_PAYLOAD):
         os.close(descriptor)
 
 
-def git(root, admin, *args, status=0, limit=16_384, index=None):
+def git(root, admin, *args, status=0, limit=16_384, index=None, input_data=None):
     pin = [f"--git-dir={admin}", f"--work-tree={root}"] if admin else []
     environment = dict(GIT_ENV, GIT_INDEX_FILE=os.fspath(index)) if index is not None else GIT_ENV
     result = subprocess.run(
         [GIT, "--no-optional-locks", "-c", "core.hooksPath=/dev/null", "-c", "core.fsmonitor=false",
          "-C", str(root), *pin, *args], env=environment, capture_output=True, timeout=4,
-        check=False, stdin=subprocess.DEVNULL,
+        check=False, **({"stdin": subprocess.DEVNULL} if input_data is None else {"input": input_data}),
     )
     need(result.returncode == status and len(result.stdout) <= limit, "Git did not confirm the recovery layout or ref")
     return result.stdout
@@ -296,6 +298,112 @@ def verify_commit_pair(root, admin, manifest):
 
 
 
+class ProofTooLarge(RuntimeError):
+    """A large commit or tree remains supported via live Git verification."""
+
+
+def proof_git_oid(kind, data, width):
+    header = f"{kind} {len(data)}".encode() + b"\0"
+    return hashlib.new("sha1" if width == 40 else "sha256", header + data).hexdigest()
+
+
+def root_tree_entries(data, width):
+    entries = {}
+    cursor = 0
+    while cursor < len(data):
+        end = data.find(b"\0", cursor)
+        split = data.find(b" ", cursor, end) if end >= 0 else -1
+        oid_start = end + 1
+        need(cursor < split < end - 1 and oid_start + width <= len(data), "invalid raw Git root tree")
+        path = data[split + 1:end]
+        need(b"/" not in path and path not in entries, "duplicate or nested Git root entry")
+        entries[path] = data[cursor:split], data[oid_start:oid_start + width].hex()
+        cursor = oid_start + width
+    return entries
+
+
+def verify_object_proof(manifest, payload):
+    files = journal_files(manifest)
+    trees = []
+    for role, commit_oid in enumerate((manifest["old"], manifest["new"])):
+        def object_bytes(label, kind, oid, cap):
+            data = payload(label, kind, oid, cap)
+            need(len(data) <= cap and proof_git_oid(kind, data, len(oid)) == oid,
+                 "archived Git object does not match its ID")
+            return data
+
+        commit = object_bytes(f"commit-{role}", "commit", commit_oid, MAX_PROOF_METADATA)
+        header, separator, _ = commit.partition(b"\n")
+        tree_oid = header.removeprefix(b"tree ").decode("ascii")
+        need(separator and header.startswith(b"tree ") and OID.fullmatch(tree_oid) and len(tree_oid) == len(commit_oid),
+             "archived commit has no matching root tree")
+        tree = object_bytes(f"tree-{role}", "tree", tree_oid, MAX_PROOF_METADATA)
+        entries = root_tree_entries(tree, len(tree_oid) // 2)
+        trees.append(entries)
+        for i, (name, _, pair) in enumerate(files):
+            record = pair[role]
+            entry = entries.get(name.encode())
+            mode = b"100755" if record[3] & stat.S_IXUSR else b"100644"
+            need(entry is not None and entry[0] == mode, "archived tree does not contain the recorded ordinary file")
+            blob = object_bytes(f"blob-{role}-{i}", "blob", entry[1], record[4])
+            need(len(blob) == record[4] and hashlib.sha256(blob).hexdigest() == record[5],
+                 "archived Git blob differs from the recorded file digest")
+    old, new = trees
+    changed = {path for path in old.keys() | new.keys() if old.get(path) != new.get(path)}
+    need(changed == {name.encode() for name, _, _ in files}, "archived Git trees changed unrecorded paths")
+
+
+def prepare_object_proof(root, admin, manifest):
+    objects = {}
+
+    def payload(label, kind, oid, cap):
+        need(git(root, admin, "cat-file", "-t", oid) == kind.encode() + b"\n", "Git object has the wrong type")
+        size = int(git(root, admin, "cat-file", "-s", oid))
+        if kind in ("commit", "tree") and size > cap:
+            raise ProofTooLarge()
+        need(0 <= size <= cap, "Git object exceeds the archived size")
+        data = git(root, admin, "cat-file", kind, oid, limit=size)
+        need(len(data) == size, "Git object size changed")
+        objects[label] = data
+        return data
+
+    try:
+        verify_object_proof(manifest, payload)
+    except ProofTooLarge:
+        return None
+    return objects
+
+
+def verify_archived_proof(directory, manifest):
+    def payload(label, _kind, _oid, cap):
+        data, record = owned_file(directory, label, limit=cap)
+        need(stat.S_IMODE(record[3]) == 0o600, "archived proof object is not private")
+        return data
+
+    verify_object_proof(manifest, payload)
+
+
+def historical_objects(root, admin, manifest):
+    ids = manifest["old"], manifest["new"]
+    response = git(root, admin, "cat-file", "--batch-check=%(objectname) %(objecttype)",
+                   input_data=("\n".join(ids) + "\n").encode())
+    rows = response.splitlines()
+    need(len(rows) == len(ids) and all(row in (oid.encode() + b" commit", oid.encode() + b" missing")
+         for row, oid in zip(rows, ids, strict=True)), "unexpected historic Git object status")
+    return all(row.endswith(b" commit") for row in rows)
+
+
+def verify_historical_objects(stack, root, admin, path, journal, manifest):
+    if historical_objects(root, admin, manifest):
+        verify_commit_pair(root, admin, manifest)
+        return False
+    proof = owned_directory(stack, path / OBJECT_PROOF, private=True)
+    verify_archived_proof(proof, manifest)
+    need(identity(os.fstat(proof)) == identity(os.stat(OBJECT_PROOF, dir_fd=journal, follow_symlinks=False)),
+         "archived Git proof location changed")
+    return True
+
+
 def verify_branch_owner(root, admin, manifest, branch_oid):
     registry = git(root, admin, "worktree", "list", "--porcelain", "-z")
     branch = b"branch " + manifest["branch"].encode()
@@ -478,7 +586,7 @@ def inspect_history(root, archive, destination=None, *, selected=None):
         journal = owned_directory(stack, archived_path, private=True)
         manifest = load_manifest(journal, project, entries, owner)
         need(verify_receipt(journal, slot) == archive, "historical archive pointer differs")
-        verify_commit_pair(root, admin, manifest)
+        archived_proof = verify_historical_objects(stack, root, admin, archived_path, journal, manifest)
         files, index_edited = retained_archive(journal, manifest, slot)
         need(owned_file(entries, OWNER, limit=256) == (owner_record, owner_path_state) and
              identity(os.fstat(project)) == identity(root.lstat()) and identity(os.fstat(entries)) == identity(admin.lstat()) and
@@ -489,6 +597,8 @@ def inspect_history(root, archive, destination=None, *, selected=None):
                   "old": manifest["old"], "incoming": manifest["new"], "branch": manifest["branch"],
                   "retained_file_bytes_changed": any(row[3] for row in files.values()),
                   "retained_index_bytes_changed": index_edited}
+        if archived_proof:
+            result["object_proof"] = "archived"
         if manifest["schema"] == MULTI_SCHEMA:
             result["files"] = {name: {"retained_bytes_changed": row[3]} for name, row in files.items()}
         if destination is not None:
