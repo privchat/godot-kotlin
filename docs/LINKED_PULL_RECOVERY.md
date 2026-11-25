@@ -47,10 +47,28 @@ A successful apply moves the branch, updates the active index and file, and reta
 
 Add `--multi-file` to the same apply command when the incoming commit changes two to four existing ordinary files at the checkout root. The writer validates the whole Git diff, unchanged file modes, distinct canonical paths and inodes, and the original index. Nested paths, additions, deletions, renames, aliases, and five or more changed files are outside this workflow.
 
-The v2 journal records each path and its two inode fingerprints in exchange order. It can identify each verified file exchanged before interruption. After an unpublished interruption, roll back the verified prefix in reverse order. After publication, finalize the whole journal. History keeps all parked files and the original index. Add `--file ROOT_FILENAME` to live or historical copy-out to select one retained file. The default apply and the existing v1 archive commands keep the single-file format.
+The v2 journal records each path and its two inode fingerprints in exchange order. It can identify each verified file exchanged before interruption. After an unpublished interruption, resume the remaining ordered exchanges or roll back the verified prefix in reverse order. After publication, finalize the whole journal. History keeps all parked files and the original index. Add `--file ROOT_FILENAME` to live or historical copy-out to select one retained file. The default apply and the existing v1 archive commands keep the single-file format.
 
 ```sh
 python3 parity/linked_pull_multi.py
+```
+
+## Resume an unpublished multi-file apply
+
+Use the same project, tracker, expected commit IDs, and two local grants as the original multi-file apply. Select `--resume` in place of `--multi-file`.
+
+```sh
+python3 linked_pull_apply.py "$GODOT_KOTLIN_VCS_WRITABLE_ROOT" \
+  --tracker refs/remotes/origin/feature --expect-old CURRENT_FULL_COMMIT_ID \
+  --expect-incoming INCOMING_FULL_COMMIT_ID --resume
+```
+
+The branch must still point to the expected old commit, and the tracker must point to the expected incoming commit. The journal must describe the current prefix of exchanged files and both Git indexes. A partial exchange requires the index lock already owned by that journal. Resume retains both inodes for every file and publishes only after the entire new index and worktree match the intent. If interrupted again, repeat the same command. An already-published pending journal uses the finalizer below. Divergent refs, uncertain ownership, and edits to either side of an unpublished swap require inspection.
+
+The root-file transaction still limits writes to replacements of existing regular files. An exclusive APFS rename alone accepts a source directory that replaced a file, so additions, deletions, renames, and nested paths remain outside this workflow.
+
+```sh
+python3 parity/linked_pull_resume.py
 ```
 
 ## Roll back an interrupted apply

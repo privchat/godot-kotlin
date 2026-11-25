@@ -7,13 +7,12 @@ import fcntl
 import json
 import os
 from pathlib import Path
-import stat
 import subprocess
 import sys
 
 from linked_pull_apply import (
-    GIT_IN_PROGRESS, INDEX_LOCK, OWNER, RENAME_EXCL, RENAME_SWAP, MacFiles, PreparedRefs,
-    absent, check_owner, require_grants, settle_journal, slot_orientations, snapshot_matches, verify_ref_paths,
+    GIT_IN_PROGRESS, INDEX_LOCK, OWNER, RENAME_EXCL, MacFiles, PreparedRefs,
+    absent, acquire_index_lock, check_index_lock, check_owner, ref_lock_identities, verify_indexes, require_grants, settle_journal, slot_orientations, snapshot_matches, verify_ref_paths,
     verify_slot_metadata,
 )
 from linked_pull_recovery import (
@@ -27,52 +26,6 @@ def check_refs(root, admin, manifest, *, require_clear_locks):
     need(direct_refs(root, admin, manifest) == (old, new), "Pull has published or its refs have changed")
     verify_branch_owner(root, admin, manifest, old)
     verify_ref_paths(admin, manifest, require_clear_locks=require_clear_locks)
-
-
-def ref_lock_identities(admin, manifest):
-    common = admin.parent.parent
-    paths = (admin / "HEAD.lock", common / (manifest["branch"] + ".lock"),
-             common / (manifest["tracker"] + ".lock"))
-    identities = []
-    for path in paths:
-        info = path.lstat()
-        need(path.resolve(strict=True) == path and stat.S_ISREG(info.st_mode) and info.st_uid == os.getuid() and
-             info.st_nlink == 1, "Git did not hold an ordinary branch, tracker and HEAD lock")
-        identities.append((info.st_dev, info.st_ino))
-    return identities
-
-
-def verify_indexes(root, admin, manifest, index_state, *, slot="pending"):
-    current, parked = manifest["old"], manifest["new"]
-    if index_state == "new":
-        current, parked = parked, current
-    journal = admin / SLOTS[slot]
-    for location, expected in ((admin / "index", current), (journal / "swap-index", parked)):
-        git(root, admin, "diff-index", "--cached", "--quiet", "--no-ext-diff", "--no-textconv",
-            expected, "--", index=location)
-
-
-def check_index_lock(entries, journal, manifest):
-    expected = manifest["lock"]
-    need(owned_file(entries, INDEX_LOCK, links=2)[1] == expected and
-         owned_file(journal, "lock-owner", links=2)[1] == expected,
-         "the index lock does not belong to this journal")
-
-
-def link_index_lock(files, entries, journal, manifest):
-    need(owned_file(journal, "lock-owner")[1] == manifest["lock"], "journal index lock identity differs")
-    os.link("lock-owner", INDEX_LOCK, src_dir_fd=journal, dst_dir_fd=entries, follow_symlinks=False)
-    files.sync(entries)
-    check_index_lock(entries, journal, manifest)
-
-
-def acquire_index_lock(files, entries, journal, manifest, states):
-    if not absent(entries, INDEX_LOCK):
-        check_index_lock(entries, journal, manifest)
-        return False
-    need(states == (0, "old"), "an interrupted swap has lost its index lock")
-    link_index_lock(files, entries, journal, manifest)
-    return True
 
 
 def rollback_locked(files, root, admin, project, entries, owner, journal, manifest, manifest_record, states, checkpoint):
@@ -102,7 +55,7 @@ def rollback_locked(files, root, admin, project, entries, owner, journal, manife
             if index_state == "new":
                 checkpoint("rollback-before-index-swap")
                 exchanged = True
-                files.rename(entries, "index", journal, "swap-index", RENAME_SWAP)
+                files.swap_regular(entries, "index", journal, "swap-index")
                 index_state = "old"
                 checkpoint("rollback-index")
                 check()
@@ -110,7 +63,7 @@ def rollback_locked(files, root, admin, project, entries, owner, journal, manife
                 name, slot, _ = targets[prefix - 1]
                 checkpoint("rollback-before-file-swap" if len(targets) == 1 else f"rollback-before-file-{prefix}")
                 exchanged = True
-                files.rename(project, name, journal, slot, RENAME_SWAP)
+                files.swap_regular(project, name, journal, slot)
                 checkpoint("rollback-file" if len(targets) == 1 else f"rollback-file-{prefix}")
                 prefix -= 1
                 check()

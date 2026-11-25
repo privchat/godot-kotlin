@@ -12,13 +12,13 @@ import sys
 
 from linked_pull_apply import (
     GIT_IN_PROGRESS, INDEX_LOCK, OWNER, RENAME_EXCL, MacFiles, PreparedRefs, absent, check_owner,
-    require_grants, settle_journal, snapshot_matches, verify_ref_paths, verify_slot_metadata,
+    check_index_lock, link_index_lock, ref_lock_identities, require_grants, settle_journal, snapshot_matches,
+    verify_indexes, verify_ref_paths, verify_slot_metadata,
 )
 from linked_pull_recovery import (
     FILE_FLAGS, SLOTS, Refused, direct_refs, git, journal_files, load_manifest, metadata, need, owned_directory,
     owned_file, retained_archive, verify_branch_owner, verify_commit_pair, verify_receipt,
 )
-from linked_pull_rollback import check_index_lock, link_index_lock, ref_lock_identities, verify_indexes
 
 
 def check_refs(root, admin, manifest, *, require_clear_locks):

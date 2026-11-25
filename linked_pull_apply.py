@@ -19,7 +19,7 @@ import unicodedata
 
 from linked_pull_recovery import (
     DIR_FLAGS, FILE_FLAGS, GIT, GIT_ENV, LEAF, MAX_FILES, MAX_PAYLOAD, MULTI_SCHEMA, OID, OWNER, OWNER_RECORD, SCHEMA, SETTLEMENT, SLOTS, Refused, direct_refs,
-    git, identity, journal_files, metadata, need, orientation, owned_directory, owned_file, receipt, verify_branch_owner,
+    git, identity, journal_files, load_manifest, metadata, need, orientation, owned_directory, owned_file, receipt, verify_branch_owner,
     verify_commit_pair, verify_receipt,
 )
 
@@ -66,6 +66,15 @@ class MacFiles:
         self.sync(source)
         if destination != source:
             self.sync(destination)
+
+    def swap_regular(self, source, name, journal, slot):
+        # Darwin permits RENAME_SWAP between a regular file and a directory.
+        # Refuse an observed kind change immediately before the anchored exchange.
+        for directory, item in ((source, name), (journal, slot)):
+            info = os.stat(item, dir_fd=directory, follow_symlinks=False)
+            need(stat.S_ISREG(info.st_mode) and info.st_uid == os.getuid() and info.st_nlink == 1,
+                 "a swap slot is no longer an owned regular file")
+        self.rename(source, name, journal, slot, RENAME_SWAP)
 
     def provenance(self, descriptor):
         names = ctypes.create_string_buffer(64)
@@ -380,42 +389,104 @@ def verify_slot_metadata(files, project, entries, journal, manifest, prefix, ind
              "staged and original file provenance differ")
 
 
-def transaction(files, root, admin, project, entries, owner_fd, journal, manifest, checkpoint):
-    targets = journal_files(manifest)
-    count = len(targets)
-    snapshot_matches(root, admin, project, entries, owner_fd, journal, manifest, 0, "old", fresh=True)
+def ref_lock_identities(admin, manifest):
+    common = admin.parent.parent
+    paths = (admin / "HEAD.lock", common / (manifest["branch"] + ".lock"),
+             common / (manifest["tracker"] + ".lock"))
+    identities = []
+    for path in paths:
+        info = path.lstat()
+        need(path.resolve(strict=True) == path and stat.S_ISREG(info.st_mode) and info.st_uid == os.getuid() and
+             info.st_nlink == 1, "Git did not hold an ordinary branch, tracker and HEAD lock")
+        identities.append((info.st_dev, info.st_ino))
+    return identities
+
+
+def verify_indexes(root, admin, manifest, index_state, *, slot="pending"):
+    current, parked = manifest["old"], manifest["new"]
+    if index_state == "new":
+        current, parked = parked, current
+    journal = admin / SLOTS[slot]
+    for location, expected in ((admin / "index", current), (journal / "swap-index", parked)):
+        git(root, admin, "diff-index", "--cached", "--quiet", "--no-ext-diff", "--no-textconv",
+            expected, "--", index=location)
+
+
+def check_index_lock(entries, journal, manifest):
+    expected = manifest["lock"]
+    need(owned_file(entries, INDEX_LOCK, links=2)[1] == expected and
+         owned_file(journal, "lock-owner", links=2)[1] == expected,
+         "the index lock does not belong to this journal")
+
+
+def link_index_lock(files, entries, journal, manifest):
+    need(owned_file(journal, "lock-owner")[1] == manifest["lock"], "journal index lock identity differs")
     os.link("lock-owner", INDEX_LOCK, src_dir_fd=journal, dst_dir_fd=entries, follow_symlinks=False)
     files.sync(entries)
+    check_index_lock(entries, journal, manifest)
+
+
+def acquire_index_lock(files, entries, journal, manifest, states):
+    if not absent(entries, INDEX_LOCK):
+        check_index_lock(entries, journal, manifest)
+        return False
+    need(states == (0, "old"), "an interrupted swap has lost its index lock")
+    link_index_lock(files, entries, journal, manifest)
+    return True
+
+
+def transaction(files, root, admin, project, entries, owner_fd, journal, manifest, checkpoint, *, resume=False):
+    targets = journal_files(manifest)
+    count = len(targets)
+    manifest_record = owned_file(journal, "manifest.json", limit=16_384)[1]
+    need(load_manifest(journal, project, entries, check_owner(owner_fd, entries)) == manifest,
+         "published manifest differs from transaction")
+    prefix, index_state = slot_orientations(project, entries, journal, manifest) if resume else (0, "old")
+    need(prefix is not None and index_state != "foreign", "the pending file or index slots are not a verified prefix")
+    snapshot_matches(root, admin, project, entries, owner_fd, journal, manifest, prefix, index_state, fresh=True)
+    if not resume:
+        need(absent(entries, INDEX_LOCK), "another writer holds the index lock")
+    new_lock = acquire_index_lock(files, entries, journal, manifest, (prefix, index_state))
     checkpoint("index-lock")
-    swapped = False
+    swapped = prefix != 0 or index_state == "new"
+
+    def check(expected_prefix, expected_index, *, fresh=False):
+        snapshot_matches(root, admin, project, entries, owner_fd, journal, manifest,
+                         expected_prefix, expected_index, fresh=fresh)
+        check_index_lock(entries, journal, manifest)
+        need(owned_file(journal, "manifest.json", limit=16_384)[1] == manifest_record and
+             all(absent(entries, path) for path in GIT_IN_PROGRESS), "the manifest or Git operation changed")
+        verify_slot_metadata(files, project, entries, journal, manifest, expected_prefix, expected_index)
+        need(ref_lock_identities(admin, manifest) == ref_locks, "a prepared Git lock changed identity")
+
     try:
         with ExitStack() as refs_scope:
             refs = PreparedRefs(refs_scope, root, admin, manifest)
-            # The ordinary Git locks now hold the tracker, branch and linked HEAD.
+            ref_locks = ref_lock_identities(admin, manifest)
             branch = direct_refs(root, admin, manifest)[0]
             need(branch == manifest["old"], "linked branch changed before preparation")
             verify_branch_owner(root, admin, manifest, branch)
-            safe_index(root, admin, entries, manifest["old"])
+            safe_index(root, admin, entries, manifest[index_state])
+            verify_indexes(root, admin, manifest, index_state)
             need(not git(root, admin, "check-attr", "-z", "--all", "--", *(name for name, _, _ in targets)),
                  "tracked target uses Git checkout attributes")
             checkpoint("prepared")
-            snapshot_matches(root, admin, project, entries, owner_fd, journal, manifest, 0, "old", fresh=True)
-            verify_slot_metadata(files, project, entries, journal, manifest, 0, "old")
-            for position, (name, slot, _) in enumerate(targets, 1):
-                need(owned_file(entries, INDEX_LOCK, links=2)[1] == manifest["lock"], "index lock was replaced")
+            check(prefix, index_state, fresh=True)
+            for position, (name, slot, _) in enumerate(targets[prefix:], prefix + 1):
+                check_index_lock(entries, journal, manifest)
                 checkpoint("before-worktree-swap" if count == 1 else f"before-file-{position}")
                 # Failed postflight keeps both inodes in the published intent.
                 swapped = True
-                files.rename(project, name, journal, slot, RENAME_SWAP)
+                files.swap_regular(project, name, journal, slot)
                 checkpoint("worktree" if count == 1 else f"file-{position}")
-                snapshot_matches(root, admin, project, entries, owner_fd, journal, manifest, position, "old")
-                verify_slot_metadata(files, project, entries, journal, manifest, position, "old")
-            need(owned_file(entries, INDEX_LOCK, links=2)[1] == manifest["lock"], "index lock was replaced")
-            files.rename(entries, "index", journal, "swap-index", RENAME_SWAP)
-            checkpoint("index")
-            snapshot_matches(root, admin, project, entries, owner_fd, journal, manifest, count, "new", fresh=True)
-            need(owned_file(entries, INDEX_LOCK, links=2)[1] == manifest["lock"], "index lock was replaced")
-            verify_slot_metadata(files, project, entries, journal, manifest, count, "new")
+                check(position, "old")
+            if index_state == "old":
+                check_index_lock(entries, journal, manifest)
+                files.swap_regular(entries, "index", journal, "swap-index")
+                checkpoint("index")
+                swapped = True
+            check(count, "new", fresh=True)
+            verify_indexes(root, admin, manifest, "new")
             need(direct_refs(root, admin, manifest) == (manifest["old"], manifest["new"]),
                  "a prepared ref is no longer direct or no longer matches")
             verify_branch_owner(root, admin, manifest, manifest["old"])
@@ -425,7 +496,7 @@ def transaction(files, root, admin, project, entries, owner_fd, journal, manifes
         need(direct_refs(root, admin, manifest)[0] == manifest["new"], "ref publication could not be verified")
         # An editor can write through its old descriptor even now. Preserve the parked inode.
         snapshot_matches(root, admin, project, entries, owner_fd, journal, manifest, count, "new")
-        need(owned_file(entries, INDEX_LOCK, links=2)[1] == manifest["lock"], "index lock was replaced")
+        check_index_lock(entries, journal, manifest)
         os.unlink(INDEX_LOCK, dir_fd=entries)
         files.sync(entries)
         checkpoint("unlocked")
@@ -434,12 +505,12 @@ def transaction(files, root, admin, project, entries, owner_fd, journal, manifes
         files.rename(entries, SLOTS["pending"], entries, SLOTS["completed"], RENAME_EXCL)
         checkpoint("completed")
     except BaseException:
-        if not swapped and not absent(entries, INDEX_LOCK):
+        if new_lock and not swapped and not absent(entries, INDEX_LOCK):
             # No worktree or index swap happened. Free only the exact lock we installed.
             try:
-                if owned_file(entries, INDEX_LOCK, links=2)[1] == manifest["lock"]:
-                    os.unlink(INDEX_LOCK, dir_fd=entries)
-                    files.sync(entries)
+                check_index_lock(entries, journal, manifest)
+                os.unlink(INDEX_LOCK, dir_fd=entries)
+                files.sync(entries)
             except (OSError, Refused):
                 pass
         raise
@@ -493,16 +564,52 @@ def apply(root, tracker, old, new, *, multi=False, checkpoint=lambda _: None):
         return result
 
 
+def resume_apply(root, tracker, old, new, *, checkpoint=lambda _: None):
+    files = MacFiles()
+    require_grants(root, old, new)
+    with ExitStack() as stack:
+        project, entries, admin, primary = metadata(stack, root)
+        need(not root.is_relative_to(primary) and not primary.is_relative_to(root),
+             "linked and primary checkouts must not overlap")
+        git(root.parent, None, "rev-parse", "--git-dir", status=128)
+        need(os.fstat(project).st_dev == os.fstat(entries).st_dev and
+             git(root, admin, "rev-parse", "--show-ref-format") == b"files\n",
+             "resume requires the same volume and Git files refs")
+        owner_fd = os.open(OWNER, FILE_FLAGS, dir_fd=entries)
+        stack.callback(os.close, owner_fd)
+        fcntl.flock(owner_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        owner = check_owner(owner_fd, entries)
+        need(all(absent(entries, name) for name in (SLOTS["completed"], SLOTS["rolled-back"], "HEAD.lock", *GIT_IN_PROGRESS)),
+             "a terminal archive or other Git operation is present")
+        journal = owned_directory(stack, admin / SLOTS["pending"], private=True)
+        manifest = load_manifest(journal, project, entries, owner)
+        need(manifest["schema"] == MULTI_SCHEMA and
+             (manifest["tracker"], manifest["old"], manifest["new"]) == (tracker, old, new),
+             "expected refs or the multi-file pending journal differ")
+        need(direct_refs(root, admin, manifest) == (old, new), "the pending branch is already published or its refs changed")
+        verify_branch_owner(root, admin, manifest, old)
+        verify_ref_paths(admin, manifest, require_clear_locks=True)
+        verify_commit_pair(root, admin, manifest)
+        transaction(files, root, admin, project, entries, owner_fd, journal, manifest, checkpoint, resume=True)
+        return {"state": "published", "old": old, "new": new, "archive_slot": "completed", "retained_preimage": True,
+                "files": [name for name, _, _ in journal_files(manifest)], "resumed": True}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("project", type=Path)
     parser.add_argument("--tracker", required=True)
     parser.add_argument("--expect-old", required=True)
     parser.add_argument("--expect-incoming", required=True)
-    parser.add_argument("--multi-file", action="store_true", help="allow two to four ordinary existing root files")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--multi-file", action="store_true", help="allow two to four ordinary existing root files")
+    mode.add_argument("--resume", action="store_true", help="finish an existing unpublished multi-file journal")
     args = parser.parse_args()
     try:
-        result = apply(args.project, args.tracker, args.expect_old, args.expect_incoming, multi=args.multi_file)
+        if args.resume:
+            result = resume_apply(args.project, args.tracker, args.expect_old, args.expect_incoming)
+        else:
+            result = apply(args.project, args.tracker, args.expect_old, args.expect_incoming, multi=args.multi_file)
         print(json.dumps(result, sort_keys=True))
     except BlockingIOError:
         print(json.dumps({"state": "busy"}))
