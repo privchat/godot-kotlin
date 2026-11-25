@@ -568,7 +568,7 @@ def apply(root, tracker, old, new, *, multi=False, checkpoint=lambda _: None):
         # Only the published slots and Git locks can claim mutation. The new
         # transaction creates a distinct directory and leaves every old inode alone.
         need(all(absent(entries, name) for name in (*SLOTS.values(), INDEX_LOCK, "HEAD.lock")),
-             "a prior published journal, archive or Git lock is present")
+             "a prior archive, published journal or Git lock is present")
         verify_ref_paths(admin, manifest, require_clear_locks=True)
         journal = create_journal(stack, files, root, admin, project, entries, owner, manifest, incoming, checkpoint)
         checkpoint("journal")
