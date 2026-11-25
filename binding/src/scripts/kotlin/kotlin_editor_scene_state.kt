@@ -55,10 +55,10 @@ class KotlinEditorSceneState : EditorPlugin() {
 
     fun _set_state(state: Map<String, String>) {
         val root = EditorInterface.getEditedSceneRoot() ?: return
-        val value = state["revision"] ?: return
-        if (value.isEmpty()) return
+        val revision = state["revision"] ?: return
+        if (revision.isEmpty()) return
 
-        revisions[root.sceneFilePath] = value
+        revisions[root.sceneFilePath] = revision
         Engine.setMeta(restored, revision)
         note("restore:$revision")
     }
