@@ -233,6 +233,8 @@ Kotlin 导航和悬停交付前复查项目与授权工作区的源码闭包。�
 
 官方 beta3 补验类型明确的尾随 lambda 上下文补全、同步数组远程断点、原生断点面板回调和多文件异树 Pull 发布前原地续跑。 [统一验收](../logs/development/beta3-p0-context-array-breakpoints-resume/README.md)
 
+官方 beta3 补验显式类型的可调用引用导航、同步迭代局部值、编辑插件场景状态保存与恢复，以及异树 Pull 准备中断后的无损重试。 [统一验收](../logs/development/beta3-p0-reference-iteration-scene-state-preparation/README.md)
+
 ## 验收与发布
 
 1. 从干净副本运行 `python3 ci.py --headless --tools <归档目录>`。核对工具安装、Native 构建、JVM 门禁、无头回归、Debug 导出、Release 导出和示例运行。

@@ -1,0 +1,16 @@
+LINKED_PULL_PREPARATION case=initializing-empty-v1 retry_exit=0 preserved=true
+LINKED_PULL_PREPARATION case=initializing-empty-v2 retry_exit=0 preserved=true
+LINKED_PULL_PREPARATION case=initializing-v1 retry_exit=0 preserved=true
+LINKED_PULL_PREPARATION case=initializing-v2 retry_exit=0 preserved=true
+LINKED_PULL_PREPARATION case=initializing-index-v1 retry_exit=0 preserved=true
+LINKED_PULL_PREPARATION case=initializing-index-v2 retry_exit=0 preserved=true
+LINKED_PULL_PREPARATION case=initializing-ledger-v1 retry_exit=0 preserved=true
+LINKED_PULL_PREPARATION case=initializing-ledger-v2 retry_exit=0 preserved=true
+LINKED_PULL_PREPARATION case=foreign-names retry_exit=0 preserved=true
+LINKED_PULL_PREPARATION case=live-owner retry_exit=0 preserved=true
+LINKED_PULL_PREPARATION case=late-git retry_exit=0 orphan_git_wrote_only_to_its_old_inode=true preserved=true
+LINKED_PULL_PREPARATION case=substituted-stage retry_exit=0 preserved=true
+LINKED_PULL_PREPARATION case=index-lock retry_exit=1 preserved=true
+LINKED_PULL_PREPARATION case=durable-intent retry_exit=1 preserved=true
+LINKED_PULL_PREPARATION_RESULT cases=14 failures=0
+DEVELOPMENT_EXIT_CODE=0

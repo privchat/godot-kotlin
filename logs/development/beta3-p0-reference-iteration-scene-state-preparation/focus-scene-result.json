@@ -1,0 +1,18 @@
+{
+  "exit": 0,
+  "seconds": 2.5,
+  "trace": [
+    "CSHARP_EDITOR_SCENE_STATE_ROUND round=0 registered=true applied=true recorded=true refused=true restored=true released=true inactive=true",
+    "CSHARP_EDITOR_SCENE_STATE_ROUND round=1 registered=true applied=true recorded=true refused=true restored=true released=true inactive=true",
+    "CSHARP_EDITOR_SCENE_STATE_RESULT failures=0"
+  ],
+  "cleanup": {
+    "instance_create": "2",
+    "instance_free": "2",
+    "instances_alive": "0",
+    "pending_release": "0",
+    "owned_live": "0",
+    "script_refs_held": "0"
+  },
+  "diagnostics": []
+}
