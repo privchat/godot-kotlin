@@ -8,6 +8,7 @@ import java.util.function.Function;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -147,6 +148,11 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
             "1".equals(System.getenv("GODOT_KOTLIN_COMPLETION_COMPLETE_SOURCE_SCOPE"));
     private static final boolean QUALIFIED_NAVIGATION = "1".equals(System.getenv("GODOT_KOTLIN_COMPLETION_QUALIFIED_NAVIGATION"));
 
+    private static final String CONTEXT_PREFIX = System.getenv().getOrDefault("GODOT_KOTLIN_COMPLETION_CONTEXT_PREFIX", "");
+    private static final boolean CONTEXT_PROOF = "1".equals(System.getenv("GODOT_KOTLIN_COMPLETION_CONTEXT_PROOF"));
+    // Send one extra spelling so the host can detect an incomplete verification set.
+    private static final int CONTEXT_CANDIDATE_LIMIT = 5;
+
     @Override public String getPluginId() { return "godot.kotlin.editor-completion"; }
 
     @Override public boolean getSupportsK2() { return true; }
@@ -261,6 +267,7 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                                         reportExpressionQualifierLookup(context, call);
                                         reportNamedArgumentLookup(context, call);
                                     }
+                                    if (CONTEXT_PROOF) reportContextProof(context, call);
                                     reportLookup(context, call.getCalleeReference(), call.getSource(), BinarySourceLookup.Access.CALL);
                                 }
                                 return;
@@ -820,6 +827,16 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
         return Unit.INSTANCE;
     }
 
+    private static void reportContextProof(CheckerContext context, FirFunctionCall call) {
+        var reference = call.getCalleeReference();
+        if (exactLookup(context, reference) instanceof FirNamedFunctionSymbol symbol
+                && symbol.getOrigin().getFromSource() && symbol.getReceiverParameterSymbol() != null
+                && call.getExplicitReceiver() != null && !symbol.getContextParameterSymbols().isEmpty()
+                && call.getContextArguments().size() == symbol.getContextParameterSymbols().size()) {
+            System.out.println("GODOT_K2_CONTEXT_CONFIRMED " + reference.getName().asString());
+        }
+    }
+
     private static void reportExtensions(CheckerContext context, ConeClassLikeType receiver, FirFunctionCall call) {
         var active = context.getContainingFileSymbol().getFir();
         var provider = FirProviderKt.getFirProvider(context.getSession());
@@ -869,7 +886,23 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
         }
         collectLibraryExtensions(context, receiver, explicit, starImports, sourceCallables, candidates);
         var argumentSyntax = sourceArgumentSyntax(call);
-        candidates.removeIf(extension -> !contextArgumentsAvailable(context, scope, receiver, extension.symbol(), call, argumentSyntax));
+        var deferredNames = new LinkedHashSet<String>();
+        boolean canDefer = COMPLETE_SOURCE_SCOPE && !CONTEXT_PREFIX.isEmpty() && scope != null
+                && !scope.contextGroups().isEmpty() && argumentSyntax != null
+                && argumentSyntax.stream().anyMatch(ArgumentSyntax::trailingLambda);
+        candidates.removeIf(extension -> {
+            if (contextArgumentsAvailable(context, scope, receiver, extension.symbol(), call, argumentSyntax)) return false;
+            var symbol = extension.symbol();
+            var name = extension.name().asString();
+            if (canDefer && deferredNames.size() < CONTEXT_CANDIDATE_LIMIT && name.startsWith(CONTEXT_PREFIX)
+                    && IDENTIFIER.matcher(name).matches() && symbol instanceof FirNamedFunctionSymbol
+                    && symbol.getOrigin().getFromSource() && !symbol.getOwnTypeParameterSymbols().isEmpty()
+                    && !symbol.getContextParameterSymbols().isEmpty() && symbol.getContextParameterSymbols().size() <= 8) {
+                deferredNames.add(name);
+            }
+            return true;
+        });
+        for (var name : deferredNames) System.out.println("GODOT_K2_CONTEXT_DEFERRED " + name);
         for (var extension : candidates) priorities.merge(extension.name(), extension.priority(), Math::min);
         for (var extension : candidates) {
             int nearest = priorities.get(extension.name());

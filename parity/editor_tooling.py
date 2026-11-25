@@ -744,6 +744,8 @@ def main():
         probes.append(("kattachedbarecompletion", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
                        "KOTLIN_ATTACHED_BARE_COMPLETION_RESULT"))
     if args.compiler or args.analysis_api_dir is not None:
+        probes.append(("kcontextexactcompletion", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
+                       "KOTLIN_CONTEXT_EXACT_COMPLETION_RESULT"))
         probes.append(("ktypeannotationlookup", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
                        "KOTLIN_TYPE_ANNOTATION_LOOKUP_RESULT"))
         probes.append(("kannotationnamelookup", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
@@ -771,7 +773,8 @@ def main():
             parser.error(f"{args.only} is not enabled by the selected options")
         probes = [probe for probe in probes if probe[0] == args.only]
     source_modes = ("kparameterlookup", "kbinaryreferences", "ktypeannotationlookup", "kbareexpressioncompletion",
-                    "kannotationnamelookup", "kannotationcompletion", "kimportlookup", "kattachedbarecompletion")
+                    "kannotationnamelookup", "kannotationcompletion", "kimportlookup", "kattachedbarecompletion",
+                    "kcontextexactcompletion")
     for mode, source_engine, marker in probes:
         started = time.monotonic()
         log = ROOT / "logs/development" / f"{mode}.log"

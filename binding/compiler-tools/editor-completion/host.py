@@ -26,6 +26,10 @@ from typing import NamedTuple
 ROOT = Path(__file__).resolve().parents[3]
 ANSWER = re.compile(r"^GODOT_K2_RECEIVER ([^\s]+) (true|false) (true|false)$", re.MULTILINE)
 MEMBER = re.compile(r"^GODOT_K2_MEMBER ([0145]) ([^\s]+) (-|buffer\.kt|overlay-[0-7]\.kt|indexed-[0-9]{1,3}\.kt) ([0-9]+)$", re.MULTILINE)
+CONTEXT_DEFERRED = re.compile(r"^GODOT_K2_CONTEXT_DEFERRED ([^\s]+)$", re.MULTILINE)
+CONTEXT_CONFIRMED = re.compile(r"^GODOT_K2_CONTEXT_CONFIRMED ([^\s]+)$", re.MULTILINE)
+RECEIVER_MARKER = "__godot_kotlin_editor_receiver_42"
+CONTEXT_COMPLETION_CANDIDATES = 4
 LOOKUP = re.compile(r"[0-9]{1,6}:[0-9]{1,6}")
 CALLABLE_REFERENCE_MARKER = "__godot_kotlin_editor_reference_42"
 BARE_EXPRESSION_MARKER = "__godot_kotlin_editor_value_42"
@@ -1402,7 +1406,7 @@ def annotation_completions(source_text, sources, output, env, prefix, complete_s
 
 
 def verified_completion_rows(before, after, names, sources, output, env, compile_sources, *, kinds,
-                             imported_names=None, attached_source=None):
+                             imported_names=None, attached_source=None, verify_context=False):
     empty = "- false false"
     if not names:
         return empty
@@ -1416,13 +1420,15 @@ def verified_completion_rows(before, after, names, sources, output, env, compile
         buffer.write_text(before + name + after, encoding="utf-8")
         stop = offset + len(name.encode("utf-16-le")) // 2
         probe_env = dict(env, GODOT_KOTLIN_COMPLETION_LOOKUP=f"{offset}:{stop}")
+        if verify_context:
+            probe_env["GODOT_KOTLIN_COMPLETION_CONTEXT_PROOF"] = "1"
         code, stdout = compile_sources([buffer, *sources[1:]], work / "answer",
                                        probe_env, CALLABLE_REFERENCE_NATIVE_OPT_INS)
         if code not in (0, 1):
             return None
         # A named symbol may still have an incompatible expected type, including when it was
         # resolved before FIR reported an assignment diagnostic. Require actual compilation.
-        if code != 0:
+        if code != 0 or (verify_context and set(CONTEXT_CONFIRMED.findall(stdout)) != {name}):
             return ""
         candidates = {row for row in MEMBER.findall(stdout) if row[0] in kinds and row[1] == name}
         matches = {row for row in candidates if imported_names is None or row[2] == "buffer.kt"
@@ -1464,6 +1470,8 @@ def infer(sources, output, env, overlay_count, complete_scope, coverage, attachm
 
     if env.get("GODOT_KOTLIN_COMPLETION_LOOKUP") and coverage:
         return ""
+    env.pop("GODOT_KOTLIN_COMPLETION_CONTEXT_PREFIX", None)
+    env.pop("GODOT_KOTLIN_COMPLETION_CONTEXT_PROOF", None)
     # An import has no call arguments to narrow a declaration group. Its exact
     # checker must see the complete inventory, including same-name callables.
     env.pop("GODOT_KOTLIN_COMPLETION_COMPLETE_SOURCE_SCOPE", None)
@@ -1508,6 +1516,11 @@ def infer(sources, output, env, overlay_count, complete_scope, coverage, attachm
             return annotation_completions(source_text, sources, output, env, prefix, complete_scope, coverage,
                                           compile_sources)
 
+        if (complete_scope and not coverage and IDENTIFIER.fullmatch(prefix)
+                and len(sources) <= 64 and source_text.count(RECEIVER_MARKER) == 1
+                and sum(path.stat().st_size for path in sources) <= 384 * 1024):
+            env["GODOT_KOTLIN_COMPLETION_CONTEXT_PREFIX"] = prefix
+
     answer = analysis_lookup(sources, output.parent, compiler, build, env, deadline,
                              complete_scope and standalone_scope and not attachments) if pin == "2.4.21" else ""
     if answer or not source.is_file():
@@ -1540,6 +1553,17 @@ def infer(sources, output, env, overlay_count, complete_scope, coverage, attachm
     if exit_code not in (0, 1) or len(types) != 1:
         return ""
     class_name, nullable, source_class = types.pop()
+    if "GODOT_KOTLIN_COMPLETION_CONTEXT_PREFIX" in env:
+        deferred = {name for name in CONTEXT_DEFERRED.findall(stdout)
+                    if name.startswith(prefix) and IDENTIFIER.fullmatch(name)}
+        to_verify = deferred.difference(name for _, name, _, _ in members)
+        if to_verify and len(deferred) <= CONTEXT_COMPLETION_CANDIDATES:
+            before, _, after = source_text.partition(RECEIVER_MARKER)
+            # Compile actual calls with the user's existing receiver, arguments,
+            # lambda and expected type. A lexical seed cannot supply a menu row.
+            verified = verified_completion_rows(before, after, sorted(to_verify), sources, output, env,
+                                                compile_sources, kinds=("1",), verify_context=True)
+            members = sorted({*members, *(tuple(row.split(" ")) for row in verified.splitlines()[1:])})
     if len(members) > 4096:
         return ""
     return "\n".join([f"{class_name} {nullable} {source_class}", *(" ".join(member) for member in members)])

@@ -107,6 +107,8 @@ func _enter_tree() -> void:
 			call_deferred("_kotlin_compiler_completion")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisaritybounds":
 		call_deferred("_analysis_arity_bounds")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kcontextexactcompletion":
+		call_deferred("_kotlin_context_exact_completion")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysislookup":
 		call_deferred("_kotlin_analysis_lookup")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysismemberlookup":
@@ -9515,6 +9517,62 @@ class Panel {
 		_check(FileAccess.get_file_as_string(path) == disk, "extension lookup touched the source file")
 		await _frames(3)
 	print("KOTLIN_ANALYSIS_EXTENSION_LOOKUP_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+
+func _kotlin_context_exact_completion() -> void:
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var scripts := EditorInterface.get_script_editor()
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	var ready := await _until_ms(func():
+		var tab := scripts.get_current_editor()
+		var current := scripts.get_current_script()
+		return (current != null and current.resource_path == path
+			and tab != null and tab.get_base_editor() is CodeEdit)
+	, 2500)
+	_check(ready and DisplayServer.get_name() == "headless", "exact context completion requires headless Kotlin CodeEdit")
+	if ready:
+		var editor := scripts.get_current_editor().get_base_editor() as CodeEdit
+		var original := editor.text
+		var source := """package test.project
+class Choice<T>(val value: T)
+context(choice: Choice<T>)
+fun <T> String.contextExactMatch(project: (T) -> String): String = project(choice.value)
+fun String.contextLegacy(): Int = length
+context(whole: Choice<Int>, text: Choice<String>)
+fun inspect(view: String): String = view.contextExact() { number: Int -> number.toString() }
+"""
+		var competing := await _await_compiler_options(editor, source, 6, "contextExact", ["contextExactMatch"], 19000)
+		var projected_source := source.replace("class Choice<T>", "class Choice<out T>") \
+			.replace("context(whole: Choice<Int>, text: Choice<String>)", "context(whole: Choice<Int>)")
+		var projected := await _await_compiler_options(editor, projected_source, 6, "contextExact", ["contextExactMatch"], 19000)
+		var ordinary := await _await_compiler_options(editor,
+			source.replace("fun inspect(view: String): String = view.contextExact() { number: Int -> number.toString() }",
+				"fun inspect(view: String) = view.contextLeg"), 6, "contextLeg", ["contextLegacy"], 19000)
+		var refused := true
+		for requirement in ["", "context(whole: Choice<Int>, other: Choice<Int>)"]:
+			editor.cancel_code_completion()
+			var negative := source.replace("context(whole: Choice<Int>, text: Choice<String>)", requirement)
+			editor.text = negative
+			editor.set_caret_line(6, false)
+			editor.set_caret_column(editor.get_line(6).find("contextExact") + "contextExact".length())
+			editor.request_code_completion(true)
+			var appeared := await _until_ms(func(): return not editor.get_code_completion_options().is_empty(), 18000)
+			refused = not appeared and editor.text == negative and refused
+		print("KOTLIN_CONTEXT_EXACT_COMPLETION competing=", competing, " projected=", projected,
+			" ordinary=", ordinary, " refused=", refused)
+		_check(competing and projected and ordinary and refused,
+			"compiler-authoritative context completion missed a valid selected callable or admitted an invalid candidate")
+		editor.cancel_code_completion()
+		editor.text = original
+		editor.tag_saved_version()
+		_check(scripts.close_file(path) == OK and FileAccess.get_file_as_string(path) == disk,
+			"context completion altered its original project source")
+		await _frames(3)
+	print("KOTLIN_CONTEXT_EXACT_COMPLETION_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 
