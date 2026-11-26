@@ -1,0 +1,17 @@
+LINKED_PULL_HISTORY_GC case=sha1 copy_exit=0 git_pruned=true preserved=true
+LINKED_PULL_HISTORY_GC case=sha256-multi copy_exit=0 git_pruned=true preserved=true
+LINKED_PULL_HISTORY_GC case=both-commits copy_exit=0 git_pruned=true preserved=true
+LINKED_PULL_HISTORY_GC case=late-descriptor copy_exit=0 git_pruned=true preserved=true
+LINKED_PULL_HISTORY_GC case=kill-before-proof copy_exit=0 git_pruned=true preserved=true
+LINKED_PULL_HISTORY_GC case=kill-after-proof copy_exit=0 git_pruned=true preserved=true
+LINKED_PULL_HISTORY_GC case=tamper-commit copy_exit=1 git_pruned=true preserved=true
+LINKED_PULL_HISTORY_GC case=tamper-tree copy_exit=1 git_pruned=true preserved=true
+LINKED_PULL_HISTORY_GC case=tamper-blob copy_exit=1 git_pruned=true preserved=true
+LINKED_PULL_HISTORY_GC case=missing-object copy_exit=1 git_pruned=true preserved=true
+LINKED_PULL_HISTORY_GC case=wrong-mode copy_exit=1 git_pruned=true preserved=true
+LINKED_PULL_HISTORY_GC case=alias-proof copy_exit=1 git_pruned=true preserved=true
+LINKED_PULL_HISTORY_GC case=existing-output copy_exit=1 git_pruned=true preserved=true
+LINKED_PULL_HISTORY_GC case=legacy copy_exit=1 git_pruned=true preserved=true
+LINKED_PULL_HISTORY_GC case=large-commit copy_exit=1 git_pruned=true preserved=true
+LINKED_PULL_HISTORY_GC_RESULT cases=15 failures=0
+DEVELOPMENT_EXIT_CODE=0

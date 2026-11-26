@@ -1,0 +1,33 @@
+{
+  "exit": 0,
+  "seconds": 3.2,
+  "trace": [
+    "CSHARP_EDITOR_PLAY_ROUND round=0 registered=true blocked=true launched=true called=true paused=true released=true inactive=true",
+    "CSHARP_EDITOR_PLAY_ROUND round=1 registered=true blocked=true launched=true called=true paused=true released=true inactive=true",
+    "CSHARP_EDITOR_PLAY_RESULT failures=0"
+  ],
+  "artifacts": [
+    [
+      "0",
+      "85ade4d9b0db93decd7ce0875a9e3a591e306bc12a3bbd80592e22d7d186cb9a"
+    ],
+    [
+      "1",
+      "85ade4d9b0db93decd7ce0875a9e3a591e306bc12a3bbd80592e22d7d186cb9a"
+    ]
+  ],
+  "cleanup": [
+    {
+      "instance_create": "2",
+      "instance_free": "2",
+      "instances_alive": "0",
+      "pending_release": "0",
+      "owned_live": "0",
+      "script_refs_held": "0"
+    }
+  ],
+  "diagnostics": [
+    "ERROR: An EditorPlugin build callback failed.",
+    "ERROR: An EditorPlugin build callback failed."
+  ]
+}

@@ -31,6 +31,8 @@
 
 ## 近期交付批次
 
+官方 beta3 补验 Kotlin 上下文参数导航、数组折叠调试、编辑器 Play 与断点及异树 Pull 的归档恢复。 [统一验收](../logs/development/beta3-p0-context-call-array-fold-editor-play-history/README.md)
+
 官方 beta3 补验显式类型的可调用引用导航、同步迭代局部值、编辑插件场景状态保存与恢复，以及异树 Pull 准备中断后的无损重试。 [统一验收](../logs/development/beta3-p0-reference-iteration-scene-state-preparation/README.md)
 
 官方 beta3 补验类型明确的尾随 lambda 上下文补全、同步数组远程断点、原生断点面板回调和多文件异树 Pull 发布前原地续跑。 [统一验收](../logs/development/beta3-p0-context-array-breakpoints-resume/README.md)
