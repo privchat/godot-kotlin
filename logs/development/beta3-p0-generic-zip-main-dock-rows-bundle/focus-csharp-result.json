@@ -1,0 +1,149 @@
+{
+  "provenance": {
+    "asset": "Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "release": "https://github.com/godotengine/godot-builds/releases/tag/4.8-beta3",
+    "release_published_at": "2026-11-09T16:16:14Z",
+    "uploader": "GodotBuilder",
+    "published_size": 91690408,
+    "published_digest": "sha256:72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "local_size": 91690408,
+    "local_sha256": "72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "download_url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta3/Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "matches": true
+  },
+  "editor": {
+    "codesign_verify_exit": 0,
+    "authority": [
+      "Developer ID Application: Prehensile Tales B.V. (6K46PWY5DM)",
+      "Developer ID Certification Authority",
+      "Apple Root CA"
+    ],
+    "team": "6K46PWY5DM",
+    "version": "4.8.beta3.mono.official.c51ff06e8",
+    "binary_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b"
+  },
+  "build_exit": 0,
+  "build_seconds": 1.3,
+  "assembly_sha256": "bc1817698c7eb48e01279e8be85d6b500772ac7ff72d1e00ad223707adc760e1",
+  "workflows": {
+    "editor_main_screen": {
+      "passed": true,
+      "csharp": {
+        "warmup_exit": 0,
+        "warmup_seconds": 3.0,
+        "warmup_diagnostics": [],
+        "warmup_log": "csharp-reference-editor-main-screen-csharp-warmup.log",
+        "exit": 0,
+        "seconds": 2.4,
+        "trace": [
+          "CSHARP_EDITOR_MAIN_SCREEN_ROUND round=0 mounted=true dock=true starts_hidden=true selected=true hidden=true selected_again=true removed=true callbacks=true inactive=true dock_released=true",
+          "CSHARP_EDITOR_MAIN_SCREEN_ROUND round=1 mounted=true dock=true starts_hidden=true selected=true hidden=true selected_again=true removed=true callbacks=true inactive=true dock_released=true",
+          "CSHARP_EDITOR_MAIN_SCREEN_RESULT failures=0"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-editor-main-screen-csharp.log",
+        "callbacks": "",
+        "events": [
+          "EDITOR_MAIN_SCREEN_EVENTS round=0 enter;icon;enable;screen:KotlinMain;screen:2D;screen:KotlinMain;screen:2D;visible:false;disable;exit",
+          "EDITOR_MAIN_SCREEN_EVENTS round=1 enter;icon;enable;screen:KotlinMain;screen:2D;screen:KotlinMain;screen:2D;visible:false;disable;exit"
+        ],
+        "passed": true
+      },
+      "kotlin": {
+        "warmup_exit": 0,
+        "warmup_seconds": 3.2,
+        "warmup_diagnostics": [],
+        "warmup_log": "csharp-reference-editor-main-screen-kotlin-warmup.log",
+        "exit": 0,
+        "seconds": 1.9,
+        "trace": [
+          "CSHARP_EDITOR_MAIN_SCREEN_ROUND round=0 mounted=true dock=true starts_hidden=true selected=true hidden=true selected_again=true removed=true callbacks=true inactive=true dock_released=true",
+          "CSHARP_EDITOR_MAIN_SCREEN_ROUND round=1 mounted=true dock=true starts_hidden=true selected=true hidden=true selected_again=true removed=true callbacks=true inactive=true dock_released=true",
+          "CSHARP_EDITOR_MAIN_SCREEN_RESULT failures=0"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-editor-main-screen-kotlin.log",
+        "callbacks": "",
+        "cleanup": {
+          "instance_create": "2",
+          "instance_free": "2",
+          "instances_alive": "0",
+          "pending_release": "0",
+          "owned_live": "0",
+          "script_refs_held": "0"
+        },
+        "events": [
+          "EDITOR_MAIN_SCREEN_EVENTS round=0 enter;icon;enable;screen:KotlinMain;screen:2D;screen:KotlinMain;screen:2D;visible:false;disable;exit",
+          "EDITOR_MAIN_SCREEN_EVENTS round=1 enter;icon;enable;screen:KotlinMain;screen:2D;screen:KotlinMain;screen:2D;visible:false;disable;exit"
+        ],
+        "passed": true
+      }
+    },
+    "editor_owned_dock": {
+      "passed": true,
+      "csharp": {
+        "warmup_exit": 0,
+        "warmup_seconds": 3.0,
+        "warmup_diagnostics": [],
+        "warmup_log": "csharp-reference-editor-owned-dock-csharp-warmup.log",
+        "exit": 0,
+        "seconds": 1.9,
+        "trace": [
+          "CSHARP_EDITOR_OWNED_DOCK_ROUND round=0 empty=true registered=true typed=true content=true shown=true hidden=true reopened=true detached=true released=true inactive=true",
+          "CSHARP_EDITOR_OWNED_DOCK_ROUND round=1 empty=true registered=true typed=true content=true shown=true hidden=true reopened=true detached=true released=true inactive=true",
+          "CSHARP_EDITOR_OWNED_DOCK_RESULT failures=0"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-editor-owned-dock-csharp.log",
+        "callbacks": "",
+        "passed": true
+      },
+      "kotlin": {
+        "warmup_exit": 0,
+        "warmup_seconds": 3.6,
+        "warmup_diagnostics": [],
+        "warmup_log": "csharp-reference-editor-owned-dock-kotlin-warmup.log",
+        "exit": 0,
+        "seconds": 1.7,
+        "trace": [
+          "CSHARP_EDITOR_OWNED_DOCK_ROUND round=0 empty=true registered=true typed=true content=true shown=true hidden=true reopened=true detached=true released=true inactive=true",
+          "CSHARP_EDITOR_OWNED_DOCK_ROUND round=1 empty=true registered=true typed=true content=true shown=true hidden=true reopened=true detached=true released=true inactive=true",
+          "CSHARP_EDITOR_OWNED_DOCK_RESULT failures=0"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-editor-owned-dock-kotlin.log",
+        "callbacks": "",
+        "cleanup": {
+          "instance_create": "2",
+          "instance_free": "2",
+          "instances_alive": "0",
+          "pending_release": "0",
+          "owned_live": "0",
+          "script_refs_held": "0"
+        },
+        "passed": true
+      }
+    },
+    "float32_rows": {
+      "csharp": {
+        "exit": 0,
+        "seconds": 0.3,
+        "workflow": [
+          "FLOAT32_ROWS_SHARED exact=true typed=true detached=true binary=true text=true rounded=true unsigned=true"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-float32-rows-csharp.log"
+      },
+      "kotlin": {
+        "exit": 0,
+        "seconds": 0.3,
+        "workflow": [
+          "FLOAT32_ROWS_SHARED exact=true typed=true detached=true binary=true text=true rounded=true unsigned=true"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-float32-rows-kotlin.log"
+      },
+      "passed": true
+    }
+  }
+}

@@ -31,6 +31,8 @@
 
 ## 近期交付批次
 
+官方 beta3 补验泛型上下文补全和显式类型实参导航、zip 回调断点、主屏幕和现代停靠栏、ULong 键 Float32 行及保留文件 ZIP 导出。 [统一验收](../logs/development/beta3-p0-generic-zip-main-dock-rows-bundle/README.md)
+
 官方 beta3 补验上下文成员补全与导航、集合分区调试、有符号键无符号行、编辑器外部数据及布局和显式授权的五至八文件 Pull。 [统一验收](../logs/development/beta3-p0-context-partition-external-wide-rows/README.md)
 
 官方 beta3 补验 Kotlin 上下文参数导航、数组折叠调试、编辑器 Play 与断点及异树 Pull 的归档恢复。 [统一验收](../logs/development/beta3-p0-context-call-array-fold-editor-play-history/README.md)
