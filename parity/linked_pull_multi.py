@@ -21,7 +21,7 @@ from parity.linked_pull_recovery import BRANCH, TRACKER, grants, run_git, snapsh
 from parity.linked_pull_retire import invoke, retirement
 from parity.linked_pull_rollback import run_rollback, wait_ref_locks
 
-NAMES = ("asset-a.bin", "asset-b.bin", "asset-c.bin", "asset-d.bin", "asset-e.bin")
+NAMES = tuple(f"asset-{letter}.bin" for letter in "abcdefghi")
 OLD = {name: f"old {name}\x00\r\n".encode() for name in NAMES}
 NEW = {name: f"new {name}\x00\r\n".encode() for name in NAMES}
 LATE = b"independent editor bytes\x00\r\n"
@@ -78,8 +78,8 @@ def prepare(root, case, count=3, *, object_format="sha1"):
     return primary, linked, admin, old, new, names
 
 
-def apply_cli(linked, old, new, *, multi=True):
-    choices = ["--multi-file"] if multi else []
+def apply_cli(linked, old, new, *, multi=True, wide=False):
+    choices = ["--wide-file-set"] if wide else ["--multi-file"] if multi else []
     return invoke("linked_pull_apply.py", linked, "--tracker", TRACKER,
                   "--expect-old", old, "--expect-incoming", new, *choices)
 
@@ -124,7 +124,8 @@ def worker(root, action, phase):
         if action == "rollback":
             rollback(linked, old, new, checkpoint=checkpoint)
         else:
-            writer.apply(linked, TRACKER, old, new, multi=True, checkpoint=checkpoint)
+            writer.apply(linked, TRACKER, old, new, multi=action != "apply-wide", wide=action == "apply-wide",
+                         checkpoint=checkpoint)
     except tool.Refused as error:
         if action != "late":
             raise

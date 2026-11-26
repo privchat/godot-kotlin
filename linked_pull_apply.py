@@ -19,9 +19,9 @@ import time
 import unicodedata
 
 from linked_pull_recovery import (
-    DIR_FLAGS, FILE_FLAGS, GIT, GIT_ENV, LEAF, MAX_FILES, MAX_PAYLOAD, MULTI_SCHEMA, OID, OWNER, OWNER_RECORD, SCHEMA, SETTLEMENT, SLOTS, Refused, direct_refs,
-    git, identity, journal_files, load_manifest, metadata, need, orientation, owned_directory, owned_file, receipt, verify_branch_owner,
-    verify_commit_pair, verify_receipt,
+    DIR_FLAGS, FILE_COUNTS, FILE_FLAGS, GIT, GIT_ENV, LEAF, MAX_PAYLOAD, MULTI_SCHEMA, OID, OWNER, OWNER_RECORD,
+    SCHEMA, SETTLEMENT, SLOTS, WIDE_SCHEMA, Refused, direct_refs, git, identity, journal_files, load_manifest,
+    metadata, need, orientation, owned_directory, owned_file, receipt, verify_branch_owner, verify_commit_pair, verify_receipt,
 )
 
 STAGING = "kotlin-pull-init-"
@@ -192,14 +192,13 @@ def safe_index(root, admin, entries, old):
     git(root, admin, "diff-index", "--cached", "--quiet", "--no-ext-diff", "--no-textconv", old, "--")
 
 
-def changed_files(root, admin, project, old, new, multi):
+def changed_files(root, admin, project, old, new, schema):
     git(root, admin, "merge-base", "--is-ancestor", old, new)
     raw = git(root, admin, "diff-tree", "-r", "-z", "--raw", "--no-abbrev", "--no-renames", "--no-commit-id", old, new)
     rows = raw.split(b"\0")
     need(not rows[-1] and len(rows) % 2 == 1, "invalid changed path list")
     count = len(rows) // 2
-    need((2 <= count <= MAX_FILES) if multi else count == 1,
-         "expected two to four files with --multi-file or one file without it")
+    need(count in FILE_COUNTS[schema], "changed file count does not match the selected transaction mode")
     files = {}
     for header, leaf in zip(rows[0:-1:2], rows[1:-1:2], strict=True):
         fields = header.split(b" ")
@@ -219,7 +218,7 @@ def changed_files(root, admin, project, old, new, multi):
         folded = [unicodedata.normalize("NFKD", name).casefold() for name in names]
         return all(name in names and folded.count(name.lower()) == 1 for name in files)
 
-    if multi:
+    if schema != SCHEMA:
         need(checked(os.listdir(project)), "the checkout has an aliased target path")
         for revision in (old, new):
             names = git(root, admin, "ls-tree", "-z", "--name-only", revision).decode().split("\0")[:-1]
@@ -537,9 +536,11 @@ def require_grants(root, old, new):
          "explicit expected commit IDs are required")
 
 
-def apply(root, tracker, old, new, *, multi=False, checkpoint=lambda _: None):
+def apply(root, tracker, old, new, *, multi=False, wide=False, checkpoint=lambda _: None):
     files = MacFiles()
     require_grants(root, old, new)
+    need(not (multi and wide), "choose one multi-file transaction mode")
+    schema = WIDE_SCHEMA if wide else MULTI_SCHEMA if multi else SCHEMA
     need(tracker.startswith("refs/remotes/") and len(tracker) <= 512, "an explicit local remote-tracking ref is required")
     with ExitStack() as stack:
         project, entries, admin, primary = metadata(stack, root)
@@ -549,13 +550,13 @@ def apply(root, tracker, old, new, *, multi=False, checkpoint=lambda _: None):
         need(os.fstat(project).st_dev == os.fstat(entries).st_dev, "checkout and Git admin must use the same volume")
         branch = git(root, admin, "symbolic-ref", "--quiet", "--no-recurse", "HEAD").decode().strip()
         need(branch.startswith("refs/heads/") and len(branch) <= 512, "a direct attached branch is required")
-        manifest = dict(schema=SCHEMA, branch=branch, tracker=tracker, old=old, new=new)
+        manifest = dict(schema=schema, branch=branch, tracker=tracker, old=old, new=new)
         need(direct_refs(root, admin, manifest) == (old, new), "expected refs differ")
         verify_branch_owner(root, admin, manifest, old)
         safe_index(root, admin, entries, old)
-        incoming = changed_files(root, admin, project, old, new, multi)
-        if multi:
-            manifest.update(schema=MULTI_SCHEMA, paths=[{"path": name, "file": []} for name in incoming])
+        incoming = changed_files(root, admin, project, old, new, schema)
+        if schema != SCHEMA:
+            manifest["paths"] = [{"path": name, "file": []} for name in incoming]
         else:
             manifest.update(leaf=next(iter(incoming)), file=[])
         for fd, name in [(project, name) for name in incoming] + [(entries, "index")]:
@@ -574,7 +575,7 @@ def apply(root, tracker, old, new, *, multi=False, checkpoint=lambda _: None):
         checkpoint("journal")
         transaction(files, root, admin, project, entries, owner_fd, journal, manifest, checkpoint)
         result = {"state": "published", "old": old, "new": new, "archive_slot": "completed", "retained_preimage": True}
-        if multi:
+        if schema != SCHEMA:
             result["files"] = list(incoming)
         return result
 
@@ -598,7 +599,7 @@ def resume_apply(root, tracker, old, new, *, checkpoint=lambda _: None):
              "a terminal archive or other Git operation is present")
         journal = owned_directory(stack, admin / SLOTS["pending"], private=True)
         manifest = load_manifest(journal, project, entries, owner)
-        need(manifest["schema"] == MULTI_SCHEMA and
+        need(manifest["schema"] in (MULTI_SCHEMA, WIDE_SCHEMA) and
              (manifest["tracker"], manifest["old"], manifest["new"]) == (tracker, old, new),
              "expected refs or the multi-file pending journal differ")
         need(direct_refs(root, admin, manifest) == (old, new), "the pending branch is already published or its refs changed")
@@ -618,13 +619,15 @@ def main():
     parser.add_argument("--expect-incoming", required=True)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--multi-file", action="store_true", help="allow two to four ordinary existing root files")
+    mode.add_argument("--wide-file-set", action="store_true", help="allow five to eight ordinary existing root files")
     mode.add_argument("--resume", action="store_true", help="finish an existing unpublished multi-file journal")
     args = parser.parse_args()
     try:
         if args.resume:
             result = resume_apply(args.project, args.tracker, args.expect_old, args.expect_incoming)
         else:
-            result = apply(args.project, args.tracker, args.expect_old, args.expect_incoming, multi=args.multi_file)
+            result = apply(args.project, args.tracker, args.expect_old, args.expect_incoming,
+                           multi=args.multi_file, wide=args.wide_file_set)
         print(json.dumps(result, sort_keys=True))
     except BlockingIOError:
         print(json.dumps({"state": "busy"}))

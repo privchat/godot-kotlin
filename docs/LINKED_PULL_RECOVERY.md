@@ -45,12 +45,22 @@ A successful apply moves the branch, updates the active index and file, and reta
 
 ## Apply two to four files explicitly
 
-Add `--multi-file` to the same apply command when the incoming commit changes two to four existing ordinary files at the checkout root. The writer validates the whole Git diff, unchanged file modes, distinct canonical paths and inodes, and the original index. Nested paths, additions, deletions, renames, aliases, and five or more changed files are outside this workflow.
+Add `--multi-file` to the same apply command when the incoming commit changes two to four existing ordinary files at the checkout root. The writer validates the whole Git diff, unchanged file modes, distinct canonical paths and inodes, and the original index. Nested paths, additions, deletions, renames, and aliases are refused.
 
 The v2 journal records each path and its two inode fingerprints in exchange order. It can identify each verified file exchanged before interruption. After an unpublished interruption, resume the remaining ordered exchanges or roll back the verified prefix in reverse order. After publication, finalize the whole journal. History keeps all parked files and the original index. Add `--file ROOT_FILENAME` to live or historical copy-out to select one retained file. The default apply and the existing v1 archive commands keep the single-file format.
 
 ```sh
 python3 parity/linked_pull_multi.py
+```
+
+## Apply five to eight existing root files explicitly
+
+Use `--wide-file-set` in the same apply command to opt in to five to eight replacements. This uses a v3 journal and enforces the same ownership, file kind, Git mode, per-file size, index and ref checks as v2. The existing single-file and two-to-four-file modes retain their limits. A nine-file diff, a nested file, a delete or add, and a checkout alias still cause refusal.
+
+The v3 journal supports the same `--resume`, rollback, finalize, retire, and selected file copy-out operations. If the retired archive has a bounded Git object proof, copy-out also works after Git prunes the objects. Upgrade recovery tools before using v3.
+
+```sh
+python3 parity/linked_pull_wide.py
 ```
 
 ## Retry an interrupted preparation
@@ -63,7 +73,7 @@ python3 parity/linked_pull_preparation.py
 
 ## Resume an unpublished multi-file apply
 
-Use the same project, tracker, expected commit IDs, and two local grants as the original multi-file apply. Select `--resume` in place of `--multi-file`.
+Use the same project, tracker, expected commit IDs, and two local grants as the original multi-file apply. Select `--resume` in place of `--multi-file` or `--wide-file-set`.
 
 ```sh
 python3 linked_pull_apply.py "$GODOT_KOTLIN_VCS_WRITABLE_ROOT" \

@@ -12850,6 +12850,8 @@ def main():
             print(finalization.rstrip().splitlines()[-1])
             multi_pull = execute([sys.executable, "parity/linked_pull_multi.py"], "linked-pull-multi", timeout=240)
             print(multi_pull.rstrip().splitlines()[-1])
+            wide_pull = execute([sys.executable, "parity/linked_pull_wide.py"], "linked-pull-wide", timeout=180)
+            print(wide_pull.rstrip().splitlines()[-1])
             resume = execute([sys.executable, "parity/linked_pull_resume.py"], "linked-pull-resume", timeout=240)
             print(resume.rstrip().splitlines()[-1])
             preparation = execute([sys.executable, "parity/linked_pull_preparation.py"],
