@@ -29,7 +29,7 @@ public partial class EditorLayoutReference : EditorPlugin
         if (!configuration.HasSectionKey(Section, "revision"))
             return;
         var revision = configuration.GetValue(Section, "revision", "");
-        var position = configuration.GetValue(Section, "position", default);
+        var position = configuration.GetValue(Section, "position", "");
         var engine = Engine.Singleton;
         if (revision.VariantType != Variant.Type.String || revision.AsString().Length == 0
             || position.VariantType != Variant.Type.Vector2I)

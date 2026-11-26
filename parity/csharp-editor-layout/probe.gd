@@ -82,8 +82,18 @@ func _probe() -> void:
 		var rejected: bool = Engine.get_meta(REJECTED, false) and Engine.get_meta(RESTORED, "") == ""
 		var unchanged: bool = (config.get_value(SECTION, "position", "") == "wrong-type"
 			and config.get_value(FOREIGN, "sentinel", "") == "preserve-me")
-		print("CSHARP_EDITOR_LAYOUT_REJECT rejected=", rejected, " unchanged=", unchanged)
-		_finish(phase, rejected and unchanged)
+		config.erase_section_key(SECTION, "position")
+		var prepared := config.save(_layout_path()) == OK
+		print("CSHARP_EDITOR_LAYOUT_REJECT rejected=", rejected, " unchanged=", unchanged, " prepared_missing=", prepared)
+		_finish(phase, rejected and unchanged and prepared)
+	elif phase == "missing":
+		var config := _read_layout()
+		var rejected: bool = Engine.get_meta(REJECTED, false) and Engine.get_meta(RESTORED, "") == ""
+		var scoped: bool = (not config.has_section_key(SECTION, "position")
+			and config.get_value(SECTION, "revision", "") == "layout-v2"
+			and config.get_value(FOREIGN, "sentinel", "") == "preserve-me")
+		print("CSHARP_EDITOR_LAYOUT_MISSING rejected=", rejected, " scoped=", scoped)
+		_finish(phase, rejected and scoped)
 	else:
 		_finish(phase, false)
 

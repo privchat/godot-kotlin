@@ -1727,7 +1727,8 @@ def compare_editor_layout(binary, project, env, dev):
     expected = {
         "save": "empty=true seeded=true first=true second=true",
         "restore": "restored=true released=true inactive=true malformed=true",
-        "reject": "rejected=true unchanged=true",
+        "reject": "rejected=true unchanged=true prepared_missing=true",
+        "missing": "rejected=true scoped=true",
     }
     plugin_cfg = "res://addons/editor_layout_parity/plugin.cfg"
     driver_cfg = "res://addons/layout_driver/plugin.cfg"

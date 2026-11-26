@@ -19,6 +19,8 @@ class KotlinEditorLayout : EditorPlugin() {
     private val rejected = StringName("layout_rejected")
     private val section = "GodotKotlinLayoutParity"
 
+    fun kotlin_state(): String = "script=KotlinEditorLayout"
+
     override fun _enter_tree() = Engine.setMeta(pluginId, instanceId)
 
     fun _get_window_layout(configuration: ConfigFile) {
@@ -32,7 +34,7 @@ class KotlinEditorLayout : EditorPlugin() {
     fun _set_window_layout(configuration: ConfigFile) {
         if (!configuration.hasSectionKey(section, "revision")) return
         val revision = configuration.getValue(section, "revision", "") as? String
-        val position = configuration.getValue(section, "position", null) as? Vector2i
+        val position = configuration.getValue(section, "position", "") as? Vector2i
         if (revision.isNullOrEmpty() || position == null) {
             Engine.setMeta(rejected, true)
             return
