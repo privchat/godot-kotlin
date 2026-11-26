@@ -130,7 +130,6 @@ public final class NativeSourceLookup {
             if (!(resolved.getSignature().getSymbol() instanceof KaNamedFunctionSymbol symbol) || symbol.isSuspend()
                     || !withinSignature(symbol) || !concreteTypeArguments(resolved, symbol.getTypeParameters())
                     || !matchesArguments(session, resolved, arguments)
-                    || (symbol.getReceiverParameter() == null && !symbol.getContextParameters().isEmpty())
                     || !(symbol.getPsi() instanceof KtNamedFunction declaration)
                     || !(declaration.getContainingFile() instanceof KtFile target)
                     || declaration.getNameIdentifier() == null) return "";
@@ -140,10 +139,14 @@ public final class NativeSourceLookup {
                 return extensionLocation(session, file, files, qualified, resolved.getPartiallyAppliedSymbol(),
                         symbol, declaration, declaration.isLocal(), target, requestedName, 1);
             }
-            var dispatch = resolved.getPartiallyAppliedSymbol().getDispatchReceiver();
+            var applied = resolved.getPartiallyAppliedSymbol();
+            boolean contextual = !symbol.getContextParameters().isEmpty();
+            if (contextual && (!"1".equals(System.getenv("GODOT_KOTLIN_ANALYSIS_COMPLETE_SCOPE"))
+                    || !matchesContextArguments(session, file, applied))) return "";
+            var dispatch = applied.getDispatchReceiver();
             boolean member = dispatch != null;
-            var inspected = member && qualified != null ? (KtExpression) qualified : call;
-            if ((member || hasLambda || !symbol.getTypeParameters().isEmpty())
+            var inspected = qualified != null && (member || contextual) ? (KtExpression) qualified : call;
+            if ((member || contextual || hasLambda || !symbol.getTypeParameters().isEmpty())
                     && hasExpressionErrors(session, file, inspected)) return "";
             String fileName;
             if (member) {
@@ -153,7 +156,9 @@ public final class NativeSourceLookup {
                         || explicit.getExpression() != qualified.getReceiverExpression()
                         || explicit.isSafeNavigation() != (qualified instanceof KtSafeQualifiedExpression)
                         || !(explicit.getType() instanceof KaClassType) || callable == null || callable.getClassId() == null
-                        || !(declaration.getParent() instanceof KtClassBody)
+                        || !(declaration.getParent() instanceof KtClassBody body)
+                        || (contextual && (!(body.getParent() instanceof KtClassOrObject owner)
+                            || !callable.getClassId().asSingleFqName().equals(owner.getFqName())))
                         || !requestedName.equals(callable.getCallableName().asString()) || !requestedName.equals(name.getText())
                         || !files.contains(target) || files.stream().anyMatch(PsiTreeUtil::hasErrorElements)
                         || target.getVirtualFile() == null) return "";

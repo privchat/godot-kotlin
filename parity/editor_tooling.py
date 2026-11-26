@@ -662,6 +662,8 @@ ANALYSIS_PROBES = {
                                 "KOTLIN_ANALYSIS_CODEEDIT selected indexed"),
     "kanalysiscontextlookup": ("KOTLIN_ANALYSIS_CONTEXT_LOOKUP_RESULT failures=0",
                               "KOTLIN_ANALYSIS_CODEEDIT selected indexed"),
+    "kanalysiscontextcall": ("KOTLIN_ANALYSIS_CONTEXT_CALL_RESULT failures=0",
+                            "KOTLIN_ANALYSIS_CODEEDIT selected indexed"),
     "kanalysiscallablereference": ("KOTLIN_ANALYSIS_CALLABLE_REFERENCE_RESULT failures=0",
                                   "KOTLIN_ANALYSIS_CODEEDIT selected indexed"),
     "kanalysisextensionpropertylookup": ("KOTLIN_ANALYSIS_EXTENSION_PROPERTY_LOOKUP_RESULT failures=0",
@@ -876,6 +878,27 @@ context(env: Env, token: Token)
 fun String.command(value: String): String = this + env + token + value
 context(env: Env)
 val String.title: String get() = this + env
+""")
+                elif mode == "kanalysiscontextcall":
+                    (project / "scripts/AnalysisContextCalls.kt").write_text("""package model.contextcalls
+
+class Env
+class Token
+// Types shared by the candidate overloads.
+
+context(env: Env, token: Token)
+fun inspect(value: Int): String = "$env$token$value"
+context(env: Env, token: Token)
+fun inspect(value: String): String = value + env + token
+context(env: Env, token: Token)
+private fun hidden(value: Int): String = "$env$token$value"
+
+class Reader {
+    context(env: Env, token: Token)
+    fun read(value: Int): String = "$env$token$value"
+    context(env: Env, token: Token)
+    fun read(value: String): String = value + env + token
+}
 """)
                 elif mode == "kanalysiscallablereference":
                     (project / "scripts/AnalysisCallableReferences.kt").write_text("""package model.refs
@@ -1234,6 +1257,8 @@ val String.p5244ExternalLength get() = length
             if mode == "kanalysisextensionlookup":
                 passed = passed and output.splitlines().count("KOTLIN_ANALYSIS_CODEEDIT selected") == 1
         elif mode == "kanalysiscontextlookup":
+            passed = marker in result.stdout and output.splitlines().count(ANALYSIS_PROBES[mode][1]) == 5
+        elif mode == "kanalysiscontextcall":
             passed = marker in result.stdout and output.splitlines().count(ANALYSIS_PROBES[mode][1]) == 5
         elif mode == "kanalysiscallablereference":
             passed = marker in result.stdout and output.splitlines().count(ANALYSIS_PROBES[mode][1]) == 6

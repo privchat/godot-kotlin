@@ -119,6 +119,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_analysis_extension_lookup")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysiscontextlookup":
 		call_deferred("_kotlin_analysis_context_lookup")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysiscontextcall":
+		call_deferred("_kotlin_analysis_context_call")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysiscallablereference":
 		call_deferred("_kotlin_analysis_callable_reference")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisextensionpropertylookup":
@@ -9674,6 +9676,72 @@ fun inspect(view: String) = view.Title
 			"context extension lookup changed the original project source")
 		await _frames(3)
 	print("KOTLIN_ANALYSIS_CONTEXT_LOOKUP_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+
+func _kotlin_analysis_context_call() -> void:
+	EditorInterface.get_editor_settings().set_setting("text_editor/appearance/minimap/show_minimap", false)
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var scripts := EditorInterface.get_script_editor()
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	var ready := await _until_ms(func():
+		var tab := scripts.get_current_editor()
+		var current := scripts.get_current_script()
+		var code := tab.get_base_editor() as CodeEdit if tab != null else null
+		return (current != null and current.resource_path == path and code != null
+			and code.get_signal_connection_list("symbol_lookup").size() >= 2)
+	, 2500)
+	_check(ready and DisplayServer.get_name() == "headless", "context call lookup requires headless Kotlin CodeEdit")
+	if ready:
+		var editor := scripts.get_current_editor().get_base_editor() as CodeEdit
+		var original := editor.text
+		var base := EditorInterface.get_base_control()
+		var target := "AnalysisContextCalls.kt"
+		var imported := """package test.project
+import model.contextcalls.Env
+import model.contextcalls.Token
+import model.contextcalls.inspect as Process
+context(env: Env, token: Token)
+fun examine() = Process(7)
+"""
+		var aliased := await _analysis_source_preview(editor, base, imported, 7, "Process", target, 5)
+		var revised := await _analysis_source_preview(editor, base, imported.replace("Process(7)", 'Process("v")'),
+			9, "Process", target, 5)
+		var qualified := imported.replace("import model.contextcalls.inspect as Process", "") \
+			.replace("Process(7)", "model.contextcalls.inspect(7)")
+		var qualified_call := await _analysis_source_preview(editor, base, qualified, 7, "inspect", target, 5)
+		var member := """package test.project
+import model.contextcalls.Env
+import model.contextcalls.Token
+import model.contextcalls.Reader
+context(env: Env, token: Token)
+fun examine(source: Reader) = source.read(7)
+"""
+		var explicit := await _analysis_source_preview(editor, base, member, 15, "read", target, 5)
+		var safe_source := member.replace("source: Reader", "source: Reader?").replace("source.read(7)", 'source?.read("v")')
+		var safe := await _analysis_source_preview(editor, base, safe_source, 17, "read", target, 5)
+		_check(aliased and revised and qualified_call and explicit and safe, "context call lost exact navigation")
+		var refused := true
+		for text: String in [
+			imported.replace(", token: Token", ""),
+			imported.replace("token: Token", "token: Token, other: Token"),
+			imported.replace("Process(7)", "Process(7.0)"),
+			imported.replace("inspect as Process", "hidden as Process"),
+		]:
+			editor.text = text
+			refused = await _p5295_lookup_refused(editor, base, "Process", 5, editor.get_line(5).find("Process") + 1) and refused
+		_check(refused, "unresolved or inaccessible context call opened a target")
+		print("KOTLIN_ANALYSIS_CONTEXT_CALL alias=", aliased, " revised=", revised,
+			" qualified=", qualified_call, " member=", explicit, " safe=", safe, " refused=", refused)
+		editor.text = original
+		editor.tag_saved_version()
+		_check(scripts.close_file(path) == OK and FileAccess.get_file_as_string(path) == disk,
+			"context call lookup changed the original project source")
+		await _frames(3)
+	print("KOTLIN_ANALYSIS_CONTEXT_CALL_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 
