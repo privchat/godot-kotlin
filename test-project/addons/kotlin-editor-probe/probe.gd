@@ -11170,6 +11170,9 @@ func _async_navigation_gate() -> void:
 	if case in ["destination-match", "destination-stale", "destination-overlay"]:
 		await _async_navigation_destination(scripts, path, case)
 		return
+	if case in ["destination-cache-match", "destination-cache-stale"]:
+		await _async_navigation_closed_cache(scripts, path, case == "destination-cache-stale")
+		return
 	var target := "res://nav_async/Target.kt"
 	get_editor_interface().edit_script(load(path), 1, 0, false)
 	await _frames(10)
@@ -11428,6 +11431,57 @@ func _async_navigation_destination(scripts: ScriptEditor, path: String, case: St
 	editor.text = original
 	editor.tag_saved_version()
 	_check(scripts.close_file(path) == OK and scripts.close_file(target) == OK, "could not close destination fixture tabs")
+	await _frames(3)
+	print("KOTLIN_ASYNC_NAVIGATION_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+func _async_navigation_closed_cache(scripts: ScriptEditor, path: String, stale: bool) -> void:
+	var target := "res://scripts/chain_middle.kt"
+	var target_disk := FileAccess.get_file_as_string(target)
+	var retained := load(target) as Script
+	retained.source_code = target_disk
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var editor := scripts.get_current_editor().get_base_editor() as CodeEdit
+	var original := editor.text
+	var source := "package test.project\nfun inspect() = asyncTarget()\n"
+	editor.text = source
+	editor.set_caret_line(0, false)
+	if stale:
+		var file := FileAccess.open(target, FileAccess.WRITE)
+		file.store_string(target_disk + "\nfun asyncTarget(): Int = 17\n")
+		file.close()
+	var same := retained.source_code == FileAccess.get_file_as_string(target)
+	_check(same == not stale and ResourceLoader.get_cached_ref(target) == retained
+		and not scripts.get_open_scripts().has(retained), "closed destination cache fixture was not isolated")
+	var gate := OS.get_environment("GODOT_KOTLIN_ASYNC_GATE")
+	editor.symbol_lookup.emit("asyncTarget", 1, editor.get_line(1).find("asyncTarget") + 1)
+	var ready := await _until_ms(func(): return FileAccess.file_exists(gate + ".ready"), 18000)
+	_check(ready, "real compiler did not reach the closed cache answer gate")
+	if ready:
+		var release := FileAccess.open(gate + ".release", FileAccess.WRITE)
+		release.store_string("release")
+		release.close()
+		_check(await _until_ms(func(): return FileAccess.file_exists(gate + ".finished"), 4000),
+			"closed cache compiler gate did not exit")
+		var navigated := await _until_ms(func(): return scripts.get_current_script().resource_path == target, 4000)
+		var selected := scripts.get_current_editor().get_base_editor() as CodeEdit
+		var declaration := navigated and selected.get_line(selected.get_caret_line()) == "fun asyncTarget(): Int = 17"
+		var preserved := (retained.source_code == target_disk and editor.text == source
+			and (not stale or (not scripts.get_open_scripts().has(retained) and editor.get_caret_line() == 0)))
+		print("KOTLIN_ASYNC_DESTINATION cache=true stale=", stale, " same=", same,
+			" navigated=", navigated, " declaration=", declaration, " preserved=", preserved)
+		_check(navigated == not stale and declaration == not stale and preserved,
+			"lookup applied a coordinate to a different cached script or changed editor state")
+	if scripts.get_open_scripts().has(retained):
+		_check(scripts.close_file(target) == OK, "could not close cached destination fixture tab")
+	if stale:
+		var restore := FileAccess.open(target, FileAccess.WRITE)
+		restore.store_string(target_disk)
+		restore.close()
+	editor.text = original
+	editor.tag_saved_version()
+	_check(scripts.close_file(path) == OK, "could not close cached source fixture tab")
 	await _frames(3)
 	print("KOTLIN_ASYNC_NAVIGATION_RESULT failures=", failures)
 	get_tree().quit(failures)

@@ -16,6 +16,7 @@ import godot.api.Label
 import godot.api.OS
 import godot.api.PanelContainer
 import godot.api.ProjectSettings
+import godot.api.ResourceLoader
 import godot.api.ScriptEditor
 import godot.api.ScriptEditorBase
 import godot.api.Time
@@ -203,7 +204,7 @@ internal object CompilerCompletion {
         val project = canonicalLocalPath(ProjectSettings.globalizePath("res://")) ?: return true
         // This only runs for tentative compiled navigation, never for a completion keystroke.
         val source = readCanonicalLocalText("$project/$relative", maxBytes = COMPILED_LOOKUP_SOURCE_LIMIT) ?: return true
-        return source.sha256ForCompiledLookup() != digest || !openDestinationMatches(scripts, location.path, source)
+        return source.sha256ForCompiledLookup() != digest || !destinationMatches(scripts, location.path, source)
     }
 
     fun typeOf(path: String?, target: CompletionTarget, clicked: Boolean = false,
@@ -316,12 +317,35 @@ internal object CompilerCompletion {
     private fun scriptCodeEdit(id: Long): CodeEdit? =
         ScriptEditorBase().also { tab -> tab.instanceId = id }.getBaseEditor()?.asCodeEditOrNull()
 
-    private fun openDestinationMatches(scripts: ScriptEditor, path: String, expected: String?): Boolean {
+    private fun destinationMatches(scripts: ScriptEditor, path: String, expected: String?): Boolean {
         val editors = openScriptEditors(scripts) ?: return false
-        val destination = editors[path] ?: return true
-        if (expected == null) return false
+        val destination = editors[path] ?: return cachedDestinationMatches(path, expected)
         val text = scriptCodeEdit(destination)?.text ?: return false
-        return text == expected || text == expected.replace("\r\n", "\n")
+        return destinationTextMatches(text, expected)
+    }
+
+    private fun destinationTextMatches(text: String, expected: String?): Boolean =
+        expected != null && (text == expected || text == expected.replace("\r\n", "\n"))
+
+    private fun cachedDestinationMatches(path: String, expected: String?): Boolean {
+        val table = generatedScriptPaths[path] ?: return false
+        var matches = false
+        // The native editor loads the target in cache-reuse mode. Read a cached
+        // KotlinScript's override while the return Variant keeps it alive.
+        // A bound script without an override reads its already-checked disk source.
+        NodeAccess.callGenerated(ResourceLoader.instanceId, "ResourceLoader", "get_cached_ref", 1748875256L, 1,
+            listOf(SArg.Text(path))) { resource ->
+            matches = when (resource) {
+                SArg.Nil -> true
+                is SArg.Object -> {
+                    val pointer = NodeAccess.pointerOrNull(resource.instanceId)
+                    pointer != null && scriptClassOf(pointer) === table &&
+                        scriptSourceOverrideOf(pointer)?.let { destinationTextMatches(it, expected) } != false
+                }
+                else -> false
+            }
+        }
+        return matches
     }
 
     private fun indexedDestinationMatches(scripts: ScriptEditor, member: CompilerMember): Boolean {
@@ -329,7 +353,7 @@ internal object CompilerCompletion {
         if (member.indexedDigest == null || path !in generatedScriptPaths) return true
         // A clean tab can still display a previous revision after an external write.
         // The cached editor will use its displayed text when applying the line.
-        return openDestinationMatches(scripts, path, member.sourceSnapshot)
+        return destinationMatches(scripts, path, member.sourceSnapshot)
     }
 
     private fun <T> objectIds(scripts: ScriptEditor, method: String, read: (Long) -> T): List<T> {

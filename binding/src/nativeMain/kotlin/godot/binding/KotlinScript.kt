@@ -1009,11 +1009,14 @@ internal fun setScriptSource(objectPtr: GDExtensionObjectPtr, text: String) {
     withBindingLock { scriptSourceOverrides[objectPtr] = text }
 }
 
+/** The in-memory text only. A missing override means a bound script reads the file. */
+internal fun scriptSourceOverrideOf(objectPtr: GDExtensionObjectPtr): String? =
+    withBindingLock { scriptSourceOverrides[objectPtr] }
+
 /** The text a script object stands for: its in-memory source, else its bound table's file, else null. */
 internal fun scriptSourceOf(objectPtr: GDExtensionObjectPtr?): String? {
     if (objectPtr == null) return null
-    withBindingLock { scriptSourceOverrides[objectPtr] }?.let { return it }
-    return scriptClassOf(objectPtr)?.let { readScriptSource(it) }
+    return scriptSourceOverrideOf(objectPtr) ?: scriptClassOf(objectPtr)?.let { readScriptSource(it) }
 }
 
 /** The table bound to a `KotlinScript` object, or null when nothing bound it. */

@@ -12,7 +12,8 @@ import time
 import editor_tooling as probe
 
 AFTER_RECEIPT_CASES = ("overload-after-receipt", "overload-workspace-after-receipt")
-DESTINATION_CASES = ("destination-match", "destination-stale", "destination-overlay")
+DESTINATION_CASES = ("destination-match", "destination-stale", "destination-overlay",
+                     "destination-cache-match", "destination-cache-stale")
 CASES = ("control", *DESTINATION_CASES, "overload-added", "overload-workspace-added", *AFTER_RECEIPT_CASES, "unsealed-answer", "overload-ignored-added", "disk-replace", "dependency-static", "dependency-replace",
          "dependency-workspace-static", "dependency-workspace-replace", "buffer-edit", "switch-tab", "close-tab", "repath-tab", "disable-editor", "shutdown", "expired", "late-exit")
 GATE = '''#!/usr/bin/env python3
@@ -91,7 +92,7 @@ def main():
             if case not in DESTINATION_CASES:
                 indexed.parent.mkdir()
             if case in DESTINATION_CASES:
-                if case == "destination-match":
+                if case in ("destination-match", "destination-cache-match"):
                     indexed.write_text(old_destination + "\nfun asyncTarget(): Int = 17\n")
             elif case.startswith("overload-"):
                 indexed.write_text("package async.boundary\nfun asyncTarget(value: Any): Int = 17\n")
