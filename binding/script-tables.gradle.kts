@@ -1660,7 +1660,7 @@ fun engineEnumRowShape(type: String): EngineEnumRowShape? {
     if (!row.startsWith("List<") || !row.endsWith(">")) return null
     val cell = containerElementType(row)
     val cellType = cell.removeSuffix("?")
-    if (cellType == "ULong" && (key == null || key == "String" || unsignedKey)) {
+    if (cellType == "ULong" && (key == null || key == "String" || key == "Long" || unsignedKey)) {
         val shape = EngineEnumRowShape(cellType, nullableCells = cell.endsWith("?"), keyType = key)
         return shape.takeIf { it.typeName(cellType) == type }
     }
@@ -1773,9 +1773,11 @@ fun exactInt64InspectorHint(type: String): String? = when (type) {
     "Map<Long, ULong?>" -> "nullable_ulong_key_map"
     "List<List<ULong>>" -> "nonnull_ulong_rows"
     "Map<String, List<ULong>>" -> "nonnull_ulong_string_row_map"
+    "Map<Long, List<ULong>>" -> "nonnull_ulong_signed_key_row_map"
     "Map<ULong, List<ULong>>" -> "nonnull_ulong_key_row_map"
     "List<List<ULong?>>" -> "nullable_ulong_rows"
     "Map<String, List<ULong?>>" -> "nullable_ulong_string_row_map"
+    "Map<Long, List<ULong?>>" -> "nullable_ulong_signed_key_row_map"
     "Map<ULong, List<ULong?>>" -> "nullable_ulong_key_row_map"
     "List<Long>" -> "nonnull_int64_list"
     "List<Long?>" -> "nullable_int64_list"

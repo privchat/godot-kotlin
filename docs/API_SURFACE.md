@@ -52,3 +52,5 @@ glTF 导出由 `append_from_scene` 和 `generate_buffer` 触发 `GLTFDocumentExt
 | Reviewed caller | Container::get_allowed_size_flags_horizontal | scene/gui/control.cpp:647 |
 | Reviewed caller | Container::get_allowed_size_flags_vertical | scene/gui/control.cpp:649 |
 | [官方 beta3 无头 GLB 往返](../parity/gltf-export-node/probe.gd) | GLTFDocumentExtension::_export_node | modules/gltf/gltf_document.cpp:446 |
+
+`Map<Long, List<ULong>>` 和 `Map<Long, List<ULong?>>` 将有符号 Int64 键与全宽 ULong 单元分开处理。Inspector 以有符号十进制显示键，以无符号十进制显示单元，例如 `-1: [18446744073709551615]`。仅可空单元允许 NIL。方法、属性和默认值使用同样的位表示，验证失败时保留原值。官方 beta3 的 C# 二进制资源重载保留键和值，但公开读回的非空内层数组不再带类型；Kotlin Getter 仍返回 `Array[int]`。

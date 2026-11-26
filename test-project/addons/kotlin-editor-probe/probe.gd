@@ -3186,6 +3186,15 @@ func _verify_nullable_ulong_rows_inspector() -> void:
 		"keyedRows": ["ULongKeyRowMap", "key_row_map", "0: [null, 0]\n18446744073709551615: [9223372036854775808, null]",
 			"9223372036854775808: [null]\n18446744073709551615: [18446744073709551615, null]",
 			{high: [null], -1: [-1, null]}, "18446744073709551616: [null]"],
+		"signedRows": ["NonNullULongKeyRowMap", "signed_key_row_map",
+			"-9223372036854775807: [18446744073709551615]\n-1: [0]",
+			"-9223372036854775808: [18446744073709551615]\n9223372036854775807: [0]", {high: [-1], 9223372036854775807: [0]},
+			["-9223372036854775809: [0]", "-1: [null]", "-1: [0]\n-1: [1]"], false],
+		"signedNullableRows": ["ULongKeyRowMap", "signed_key_row_map",
+			"-9223372036854775807: [null]\n-1: [9223372036854775808, null]",
+			"-9223372036854775808: [null, 18446744073709551615]\n9223372036854775807: []",
+			{high: [null, -1], 9223372036854775807: []},
+			["9223372036854775808: [0]", "-1: [-1]", "-1: [18446744073709551616]"], true],
 	}
 	var ids: Array[int] = []
 	var mounted := true
@@ -3200,7 +3209,8 @@ func _verify_nullable_ulong_rows_inspector() -> void:
 		var editor := _inspector_property(property)
 		var field := editor.find_child("KotlinExactInt64" + spec[0], true, false) as TextEdit if editor else null
 		var apply := editor.find_child("KotlinApplyExactInt64" + spec[0], true, false) as Button if editor else null
-		var hint := "godot_kotlin:nullable_ulong_" + str(spec[1])
+		var nullable: bool = spec[6] if spec.size() > 6 else true
+		var hint := "godot_kotlin:%s_ulong_%s" % ["nullable" if nullable else "nonnull", spec[1]]
 		var hinted := resource.get_property_list().any(func(info): return info.name == property and info.hint_string == hint)
 		mounted = mounted and field != null and apply != null and hinted
 		if field == null or apply == null:
@@ -3213,10 +3223,12 @@ func _verify_nullable_ulong_rows_inspector() -> void:
 		var history_id := manager.get_object_history_id(resource)
 		var history := manager.get_history_undo_redo(history_id)
 		var version := history.get_version() if history != null else -1
-		field.text = spec[5]
-		apply.pressed.emit()
-		history = manager.get_history_undo_redo(history_id)
-		refused = refused and resource.get(property) == initial and (history.get_version() if history != null else -1) == version
+		var bad_inputs: Array = spec[5] if spec[5] is Array else [spec[5]]
+		for bad: String in bad_inputs:
+			field.text = bad
+			apply.pressed.emit()
+			history = manager.get_history_undo_redo(history_id)
+			refused = refused and resource.get(property) == initial and (history.get_version() if history != null else -1) == version
 		field.text = spec[3]
 		apply.pressed.emit()
 		editor.update_property()

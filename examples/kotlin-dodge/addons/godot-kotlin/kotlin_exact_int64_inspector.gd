@@ -6,6 +6,8 @@ const ULONG_STRING_MAP_HINT := "godot_kotlin:nullable_ulong_string_map"
 const ULONG_KEY_MAP_HINT := "godot_kotlin:nullable_ulong_key_map"
 const ULONG_ROWS_HINT := "godot_kotlin:nonnull_ulong_rows"
 const ULONG_STRING_ROW_MAP_HINT := "godot_kotlin:nonnull_ulong_string_row_map"
+const ULONG_SIGNED_KEY_ROW_MAP_HINT := "godot_kotlin:nonnull_ulong_signed_key_row_map"
+const NULLABLE_ULONG_SIGNED_KEY_ROW_MAP_HINT := "godot_kotlin:nullable_ulong_signed_key_row_map"
 const ULONG_KEY_ROW_MAP_HINT := "godot_kotlin:nonnull_ulong_key_row_map"
 const NULLABLE_ULONG_ROWS_HINT := "godot_kotlin:nullable_ulong_rows"
 const NULLABLE_ULONG_STRING_ROW_MAP_HINT := "godot_kotlin:nullable_ulong_string_row_map"
@@ -144,6 +146,9 @@ func _parse_begin(object: Object) -> void:
 			add_property_editor(info.name, ExactIntegerMap.new(hint == INT64_NONNULL_KEY_ROW_MAP_HINT, true, false, TYPE_INT, false, false, IntegerCellRange.INT64, key_range), false, label)
 		elif info.type == TYPE_DICTIONARY and hint in [ULONG_STRING_ROW_MAP_HINT, NULLABLE_ULONG_STRING_ROW_MAP_HINT]:
 			add_property_editor(info.name, ExactIntegerMap.new(false, true, hint == NULLABLE_ULONG_STRING_ROW_MAP_HINT,
+				TYPE_INT, false, false, IntegerCellRange.UINT64), false, label)
+		elif info.type == TYPE_DICTIONARY and hint in [ULONG_SIGNED_KEY_ROW_MAP_HINT, NULLABLE_ULONG_SIGNED_KEY_ROW_MAP_HINT]:
+			add_property_editor(info.name, ExactIntegerMap.new(true, true, hint == NULLABLE_ULONG_SIGNED_KEY_ROW_MAP_HINT,
 				TYPE_INT, false, false, IntegerCellRange.UINT64), false, label)
 		elif info.type == TYPE_DICTIONARY and hint in [ULONG_KEY_ROW_MAP_HINT, NULLABLE_ULONG_KEY_ROW_MAP_HINT]:
 			add_property_editor(info.name, ExactIntegerMap.new(true, true, hint == NULLABLE_ULONG_KEY_ROW_MAP_HINT,

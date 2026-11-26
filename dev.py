@@ -10062,7 +10062,7 @@ def verify_nullable_ulong_rows():
     trace = [line for line in output.splitlines() if line.startswith("NULLABLE_ULONG_ROWS_")]
     diagnostics = engine_diagnostic_lines(output)
     conversions = ("Cannot convert argument 1 from Array to Array", "Cannot convert argument 1 from Dictionary to Dictionary")
-    if (trace != expected or len(diagnostics) != 9 or any(not any(text in line for text in conversions) for line in diagnostics)
+    if (trace != expected or len(diagnostics) != 15 or any(not any(text in line for text in conversions) for line in diagnostics)
             or re.search(r"Leaked instance|leaked at exit", output)):
         raise RuntimeError(f"Nullable unsigned rows failed; see logs/development/{name}.log")
 
