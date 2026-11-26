@@ -41,7 +41,7 @@ python3 linked_pull_apply.py "$GODOT_KOTLIN_VCS_WRITABLE_ROOT" \
 
 The supported change modifies an existing ordinary file at the root of the linked worktree. Its Git file mode stays the same. The index must match the current commit. Unstaged edits to other files stay in place. The writer requires a registered independent linked checkout on the same macOS volume as its Git administration directory. Symlinked Git metadata, custom checkout attributes, altered file metadata, concurrent Git locks, and previous unresolved journals cause refusal.
 
-A successful apply moves the branch, updates the active index and file, and retains both original inodes in the private completed slot. An interruption or a concurrent unowned change can leave the pending slot and its index lock in place. Finalize a verified published journal or roll back an unpublished one. Retire the active archive into private history before another apply. The editor dock still accepts linked same-tree Pull. Native dock integration remains open.
+A successful apply moves the branch, updates the active index and file, and retains both original inodes in the private completed slot. An interruption or a concurrent unowned change can leave the pending slot and its index lock in place. Finalize a verified published journal. Resume or roll back an unpublished journal. Retire the active archive into private history before another apply. The editor dock still accepts linked same-tree Pull. Native dock integration remains open.
 
 ## Apply two to four files explicitly
 
@@ -71,9 +71,9 @@ If the writer exits before the pending journal is published, retry the original 
 python3 parity/linked_pull_preparation.py
 ```
 
-## Resume an unpublished multi-file apply
+## Resume an unpublished apply
 
-Use the same project, tracker, expected commit IDs, and two local grants as the original multi-file apply. Select `--resume` in place of `--multi-file` or `--wide-file-set`.
+Use the same project, tracker, expected commit IDs, and two local grants as the original apply. Select `--resume` to continue an existing pending journal for one file or a multi-file set. Omit `--multi-file` and `--wide-file-set` when resuming. The journal already records the original mode and file count.
 
 ```sh
 python3 linked_pull_apply.py "$GODOT_KOTLIN_VCS_WRITABLE_ROOT" \

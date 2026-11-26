@@ -124,7 +124,7 @@ def worker(root, action, phase):
         if action == "rollback":
             rollback(linked, old, new, checkpoint=checkpoint)
         else:
-            writer.apply(linked, TRACKER, old, new, multi=action != "apply-wide", wide=action == "apply-wide",
+            writer.apply(linked, TRACKER, old, new, multi=action in ("apply", "late"), wide=action == "apply-wide",
                          checkpoint=checkpoint)
     except tool.Refused as error:
         if action != "late":

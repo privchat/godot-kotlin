@@ -282,9 +282,8 @@ def verify_commit_pair(root, admin, manifest):
     need(needed == b"".join(name.encode() + b"\0" for name, _, _ in files),
          "commit pair changes paths outside the recorded files")
     for leaf, _, pair in files:
-        if manifest["schema"] in (MULTI_SCHEMA, WIDE_SCHEMA):
-            need((pair[0][3] & stat.S_IXUSR) == (pair[1][3] & stat.S_IXUSR),
-                 "multi-file Git modes must remain unchanged")
+        need((pair[0][3] & stat.S_IXUSR) == (pair[1][3] & stat.S_IXUSR),
+             "Git modes must remain unchanged")
         for commit, record in zip((old, new), pair, strict=True):
             leaf_type = git(root, admin, "ls-tree", "-z", commit, "--", leaf)
             mode = b"100755" if record[3] & stat.S_IXUSR else b"100644"

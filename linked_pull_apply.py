@@ -599,9 +599,8 @@ def resume_apply(root, tracker, old, new, *, checkpoint=lambda _: None):
              "a terminal archive or other Git operation is present")
         journal = owned_directory(stack, admin / SLOTS["pending"], private=True)
         manifest = load_manifest(journal, project, entries, owner)
-        need(manifest["schema"] in (MULTI_SCHEMA, WIDE_SCHEMA) and
-             (manifest["tracker"], manifest["old"], manifest["new"]) == (tracker, old, new),
-             "expected refs or the multi-file pending journal differ")
+        need((manifest["tracker"], manifest["old"], manifest["new"]) == (tracker, old, new),
+             "expected refs or the pending journal differ")
         need(direct_refs(root, admin, manifest) == (old, new), "the pending branch is already published or its refs changed")
         verify_branch_owner(root, admin, manifest, old)
         verify_ref_paths(admin, manifest, require_clear_locks=True)
@@ -620,7 +619,7 @@ def main():
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--multi-file", action="store_true", help="allow two to four ordinary existing root files")
     mode.add_argument("--wide-file-set", action="store_true", help="allow five to eight ordinary existing root files")
-    mode.add_argument("--resume", action="store_true", help="finish an existing unpublished multi-file journal")
+    mode.add_argument("--resume", action="store_true", help="finish an existing unpublished Pull journal")
     args = parser.parse_args()
     try:
         if args.resume:
