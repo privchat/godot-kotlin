@@ -151,3 +151,26 @@ The proof bounds each commit, tree and affected blob at 1 MiB. Older proofless h
 python3 parity/linked_pull_retire.py
 python3 parity/linked_pull_history_gc.py
 ```
+
+## Copy a complete retired multi-file transaction
+
+After retirement, request one ZIP containing every retained root file in a v2 or v3 archive.
+
+```sh
+python3 linked_pull_recovery.py /absolute/path/to/linked-worktree \
+  --archive RETURNED_ARCHIVE_ID --bundle --copy-directory /absolute/private-directory
+```
+
+The destination must exist with mode `0700` outside any Git checkout. The command
+publishes a single `godot-kotlin-retained-files.zip` atomically and refuses to replace
+an existing file. The ZIP contains the verified root filenames and bytes with their
+retained file modes. The command outputs the ZIP SHA-256, each file's SHA-256, and
+whether each file's current bytes or fingerprint differs from the archived record.
+An editor save already made through a descriptor to a parked file is included.
+Later outside writes remain on the parked file. This uses the existing proof and
+size limits and works after Git prunes a commit when an archived proof is present.
+A single-file archive can still use the original binary copy command.
+
+```sh
+python3 parity/linked_pull_bundle.py
+```

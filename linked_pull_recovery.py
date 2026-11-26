@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Inspect an interrupted linked Pull and copy its retained file to a separate private directory."""
+"""Inspect linked Pull recovery data and copy verified retained files outside Git."""
 
 import argparse
 from contextlib import ExitStack
 import fcntl
 import hashlib
+import io
 import json
 import os
 from pathlib import Path
@@ -13,6 +14,7 @@ import secrets
 import stat
 import subprocess
 import sys
+from zipfile import ZIP_STORED, ZipFile, ZipInfo
 
 GIT = "/usr/bin/git"
 GIT_ENV = {"PATH": "/usr/bin:/bin", "LC_ALL": "C", "GIT_CONFIG_NOSYSTEM": "1",
@@ -414,7 +416,7 @@ def verify_branch_owner(root, admin, manifest, branch_oid):
          "linked checkout is not the sole registered branch owner")
 
 
-def archive_copy(stack, root, primary, output, data):
+def archive_copy(stack, root, primary, output, data, *, name="godot-kotlin-retained-file.bin"):
     destination = owned_directory(stack, output, private=True)
     need(not output.is_relative_to(root) and not output.is_relative_to(primary),
          "archive destination must be outside both Git checkouts")
@@ -422,7 +424,6 @@ def archive_copy(stack, root, primary, output, data):
                               capture_output=True, timeout=4, check=False, stdin=subprocess.DEVNULL)
     need(existing.returncode == 128 and b"not a git repository" in existing.stderr,
          "archive destination is inside a Git repository")
-    name = "godot-kotlin-retained-file.bin"
     staging = f".godot-kotlin-copy-{secrets.token_hex(16)}"
     descriptor = os.open(staging, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600, dir_fd=destination)
     staged = os.fstat(descriptor)
@@ -437,7 +438,7 @@ def archive_copy(stack, root, primary, output, data):
             # Atomic, non-clobbering publication. An interruption leaves at worst a private staging file.
             os.link(staging, name, src_dir_fd=destination, dst_dir_fd=destination, follow_symlinks=False)
             os.fsync(destination)
-            published, fingerprint = owned_file(destination, name, links=2)
+            published, fingerprint = owned_file(destination, name, links=2, limit=len(data))
             need(fingerprint[:2] == identity(staged)[:2] and published == data, "archive copy changed after publication")
     finally:
         try:
@@ -566,7 +567,31 @@ def inspect(root, *, slot, destination=None, selected=None):
         return result
 
 
-def inspect_history(root, archive, destination=None, *, selected=None):
+def copy_bundle(stack, root, primary, journal, files, destination):
+    need(len(files) >= 2, "bundle requires a multi-file historical archive")
+    buffer = io.BytesIO()
+    with ZipFile(buffer, "w", compression=ZIP_STORED, allowZip64=False) as bundle:
+        for name, (_, data, fingerprint, _) in files.items():
+            entry = ZipInfo(name)
+            entry.create_system = 3
+            entry.external_attr = fingerprint[3] << 16
+            bundle.writestr(entry, data)
+    # Recheck every retained inode after collecting the complete bundle. As with
+    # single-file copy-out, later outside writes remain on the original inode.
+    for parked, data, fingerprint, _ in files.values():
+        need(owned_file(journal, parked) == (data, fingerprint), "retained inode changed before bundle copy")
+    payload = buffer.getvalue()
+    return {
+        "bundle": archive_copy(stack, root, primary, destination, payload, name="godot-kotlin-retained-files.zip"),
+        "bundle_sha256": hashlib.sha256(payload).hexdigest(),
+        "bundle_files": {name: {"sha256": fingerprint[5], "retained_bytes_changed": edited}
+                         for name, (_, _, fingerprint, edited) in files.items()},
+    }
+
+
+def inspect_history(root, archive, destination=None, *, selected=None, bundle=False):
+    need(not bundle or (destination is not None and selected is None),
+         "bundle requires a destination and cannot select a file")
     match = ARCHIVE_ID.fullmatch(archive)
     need(match, "invalid archive identity")
     slot = match.group(1)
@@ -602,7 +627,9 @@ def inspect_history(root, archive, destination=None, *, selected=None):
             result["object_proof"] = "archived"
         if manifest["schema"] in (MULTI_SCHEMA, WIDE_SCHEMA):
             result["files"] = {name: {"retained_bytes_changed": row[3]} for name, row in files.items()}
-        if destination is not None:
+        if bundle:
+            result.update(copy_bundle(stack, root, primary, journal, files, destination))
+        elif destination is not None:
             result.update(copy_selected(stack, root, primary, journal, files, destination, selected))
         return result
 
@@ -613,12 +640,17 @@ def main():
     selection = parser.add_mutually_exclusive_group()
     selection.add_argument("--slot", choices=SLOTS)
     selection.add_argument("--archive")
-    parser.add_argument("--file", help="recorded root filename to copy from a multi-file journal")
+    files = parser.add_mutually_exclusive_group()
+    files.add_argument("--file", help="recorded root filename to copy from a multi-file journal")
+    files.add_argument("--bundle", action="store_true", help="bundle all files from a multi-file historical archive")
     parser.add_argument("--copy-directory", type=Path,
-                        help="copy only the retained inode to a preexisting private directory outside Git")
+                        help="copy retained data to a preexisting private directory outside Git")
     arguments = parser.parse_args()
+    if arguments.bundle and (arguments.archive is None or arguments.copy_directory is None):
+        parser.error("--bundle requires --archive and --copy-directory")
     try:
-        state = (inspect_history(arguments.project, arguments.archive, arguments.copy_directory, selected=arguments.file)
+        state = (inspect_history(arguments.project, arguments.archive, arguments.copy_directory,
+                                 selected=arguments.file, bundle=arguments.bundle)
                  if arguments.archive is not None else inspect(arguments.project, slot=arguments.slot or "pending",
                                                                destination=arguments.copy_directory, selected=arguments.file))
         print(json.dumps(state, sort_keys=True))
