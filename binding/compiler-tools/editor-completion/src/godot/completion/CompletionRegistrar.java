@@ -284,8 +284,9 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                                 var companion = enumClass == null ? null : enumClass.getCompanionObjectSymbol();
                                 if (!id.isLocal() && (enumClass == null || companion != null && companion.getClassId().equals(id))) {
                                     reportReceiver(context, id, ConeTypeUtilsKt.isMarkedOrFlexiblyNullable(type));
-                                    reportMembers(context, klass);
-                                    reportExtensions(context, klass, call);
+                                    var scope = callScopeAtCall(context, call);
+                                    reportMembers(context, klass, scope);
+                                    reportExtensions(context, klass, call, scope);
                                     return;
                                 }
                             }
@@ -808,22 +809,28 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                 .forEach(entry -> reportMember(context, entry, entry.getName(), 5));
     }
 
-    private static void reportMembers(CheckerContext context, ConeClassLikeType type) {
+    private static void reportMembers(CheckerContext context, ConeClassLikeType type, CallScope callScope) {
         var scope = ScopeUtilsKt.scope(context, type, context.getReturnTypeCalculator().getCallableCopyTypeCalculator(),
                 FirResolvePhase.STATUS);
         if (scope == null) return;
         scope.getCallableNames().stream().filter(name -> !name.isSpecial())
                 .sorted(Comparator.comparing(Name::asString)).limit(512).forEach(name -> {
-                    scope.processFunctionsByName(name, symbol -> reportOrdinaryMember(context, symbol, 1));
-                    scope.processPropertiesByName(name, symbol -> reportOrdinaryMember(context, symbol, 4));
+                    scope.processFunctionsByName(name, symbol -> reportOrdinaryMember(context, callScope, symbol, 1));
+                    scope.processPropertiesByName(name, symbol -> reportOrdinaryMember(context, callScope, symbol, 4));
                 });
     }
 
-    private static Unit reportOrdinaryMember(CheckerContext context, FirCallableSymbol<?> symbol, int kind) {
-        if (symbol.getReceiverParameterSymbol() == null &&
-                symbol.getResolvedStatus().getVisibility() == Visibilities.Public.INSTANCE) {
-            reportMember(context, symbol, symbol.getName(), kind);
+    private static Unit reportOrdinaryMember(CheckerContext context, CallScope scope, FirCallableSymbol<?> symbol, int kind) {
+        if (symbol.getReceiverParameterSymbol() != null
+                || symbol.getResolvedStatus().getVisibility() != Visibilities.Public.INSTANCE) return Unit.INSTANCE;
+        // The member scope already substitutes the receiver's type arguments, including inherited members.
+        var parameters = symbol.getContextParameterSymbols();
+        if (!parameters.isEmpty() && (scope == null || parameters.size() > 8
+                || !contextRequirementsAvailable(context, scope,
+                        parameters.stream().map(FirValueParameterSymbol::getResolvedReturnType).toList()))) {
+            return Unit.INSTANCE;
         }
+        reportMember(context, symbol, symbol.getName(), kind);
         return Unit.INSTANCE;
     }
 
@@ -837,7 +844,8 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
         }
     }
 
-    private static void reportExtensions(CheckerContext context, ConeClassLikeType receiver, FirFunctionCall call) {
+    private static void reportExtensions(CheckerContext context, ConeClassLikeType receiver, FirFunctionCall call,
+                                         CallScope scope) {
         var active = context.getContainingFileSymbol().getFir();
         var provider = FirProviderKt.getFirProvider(context.getSession());
         var packages = new LinkedHashMap<FqName, Integer>();
@@ -861,7 +869,6 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
         var priorities = new LinkedHashMap<Name, Integer>();
         var candidates = new ArrayList<Extension>();
         collectLexicalExtensions(context, receiver, call.getSource(), candidates);
-        var scope = callScopeAtCall(context, call);
         if (scope == null) {
             collectNearestClassExtensions(context, receiver, candidates);
         } else {

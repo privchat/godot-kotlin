@@ -107,6 +107,8 @@ func _enter_tree() -> void:
 			call_deferred("_kotlin_compiler_completion")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisaritybounds":
 		call_deferred("_analysis_arity_bounds")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kcontextmembercompletion":
+		call_deferred("_kotlin_context_member_completion")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kcontextexactcompletion":
 		call_deferred("_kotlin_context_exact_completion")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysislookup":
@@ -9535,6 +9537,68 @@ class Panel {
 		_check(FileAccess.get_file_as_string(path) == disk, "extension lookup touched the source file")
 		await _frames(3)
 	print("KOTLIN_ANALYSIS_EXTENSION_LOOKUP_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+
+func _kotlin_context_member_completion() -> void:
+	EditorInterface.get_editor_settings().set_setting("text_editor/appearance/minimap/show_minimap", false)
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var scripts := EditorInterface.get_script_editor()
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	var ready := await _until_ms(func():
+		var tab := scripts.get_current_editor()
+		var current := scripts.get_current_script()
+		return (current != null and current.resource_path == path
+			and tab != null and tab.get_base_editor() is CodeEdit)
+	, 2500)
+	_check(ready and DisplayServer.get_name() == "headless", "context member completion requires headless Kotlin CodeEdit")
+	if ready:
+		var editor := scripts.get_current_editor().get_base_editor() as CodeEdit
+		var original := editor.text
+		var source := """package test.project
+class Permit
+class Token
+open class GateBase<T> {
+    context(permission: Permit)
+    fun featureAction(): Int = permission.hashCode()
+    context(item: T)
+    fun featureGeneric(): Int = item.hashCode()
+    fun featurePlain(): Int = 0
+    context(permission: Permit)
+    val featureValue: Int get() = permission.hashCode()
+}
+class Gate : GateBase<Token>()
+context(permission: Permit, token: Token)
+fun inspect(gate: Gate) = gate.feature
+"""
+		var options := ["featureAction", "featureGeneric", "featurePlain", "featureValue"]
+		var exact := await _await_compiler_options(editor, source, 14, "feature", options, 14000)
+		var missing_source := source.replace("context(permission: Permit, token: Token)", "")
+		var missing := await _await_compiler_options(editor, missing_source, 14, "feature", ["featurePlain"], 14000)
+		var ambiguous_source := source.replace("permission: Permit, token: Token", "first: Permit, second: Permit, token: Token")
+		var ambiguous := await _await_compiler_options(editor, ambiguous_source, 14, "feature",
+			["featureGeneric", "featurePlain"], 14000)
+		var nearest_source := ambiguous_source.replace("= gate.feature", "= context(Permit()) { gate.feature }")
+		var nearest := await _await_compiler_options(editor, nearest_source, 14, "feature", options, 14000)
+		var changed_source := source.replace("permission: Permit, token: Token", "permission: Permit")
+		var revised := await _await_compiler_options(editor, changed_source, 14, "feature",
+			["featureAction", "featurePlain", "featureValue"], 14000)
+		var safe_source := source.replace("gate: Gate)", "gate: Gate?)").replace("gate.feature", "gate?.feature")
+		var safe := await _await_compiler_options(editor, safe_source, 14, "feature", options, 14000)
+		_check(exact and missing and ambiguous and nearest and revised and safe and editor.text == safe_source,
+			"context member completion did not respect compiler scope or unsaved revisions")
+		print("KOTLIN_CONTEXT_MEMBER_COMPLETION exact=", exact, " missing=", missing,
+			" ambiguous=", ambiguous, " nearest=", nearest, " revised=", revised, " safe=", safe)
+		editor.cancel_code_completion()
+		editor.text = original
+		editor.tag_saved_version()
+		_check(scripts.close_file(path) == OK and FileAccess.get_file_as_string(path) == disk,
+			"context member completion altered its original project source")
+		await _frames(3)
+	print("KOTLIN_CONTEXT_MEMBER_COMPLETION_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 

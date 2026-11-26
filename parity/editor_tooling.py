@@ -752,6 +752,8 @@ def main():
     if args.compiler or args.analysis_api_dir is not None:
         probes.append(("kcontextexactcompletion", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
                        "KOTLIN_CONTEXT_EXACT_COMPLETION_RESULT"))
+        probes.append(("kcontextmembercompletion", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
+                       "KOTLIN_CONTEXT_MEMBER_COMPLETION_RESULT"))
         probes.append(("ktypeannotationlookup", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
                        "KOTLIN_TYPE_ANNOTATION_LOOKUP_RESULT"))
         probes.append(("kannotationnamelookup", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
@@ -780,7 +782,7 @@ def main():
         probes = [probe for probe in probes if probe[0] == args.only]
     source_modes = ("kparameterlookup", "kbinaryreferences", "ktypeannotationlookup", "kbareexpressioncompletion",
                     "kannotationnamelookup", "kannotationcompletion", "kimportlookup", "kattachedbarecompletion",
-                    "kcontextexactcompletion")
+                    "kcontextexactcompletion", "kcontextmembercompletion")
     for mode, source_engine, marker in probes:
         started = time.monotonic()
         log = ROOT / "logs/development" / f"{mode}.log"
