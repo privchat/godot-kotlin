@@ -834,7 +834,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                      "kotlin.collections.lastOrNull", "kotlin.collections.findLast",
                      "kotlin.collections.singleOrNull", "kotlin.collections.mapNotNull",
                      "kotlin.collections.mapIndexedNotNull", "kotlin.collections.firstNotNullOf",
-                     "kotlin.collections.firstNotNullOfOrNull" -> knownEagerCollectionResult(callee);
+                     "kotlin.collections.firstNotNullOfOrNull",
+                     "kotlin.collections.zip", "kotlin.collections.zipWithNext" -> knownEagerCollectionResult(callee);
                 // The pinned repeat loops over 0 until count and invokes action synchronously.
                 // A scope snapshot is entered per invocation and also restored on nonlocal exit.
                 case "kotlin.repeat" -> pair && parameters.get(0).getKind() == IrParameterKind.Regular &&
@@ -908,10 +909,12 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         private boolean knownEagerCollectionResult(IrSimpleFunction callee) {
             var parameters = callee.getParameters();
             var name = IrUtilsKt.getFqNameWhenAvailable(callee);
-            if (name == null || IrUtilsKt.getFileOrNull(callee) != null || parameters.size() != 2 ||
-                parameters.get(0).getKind() != IrParameterKind.ExtensionReceiver || !eligibleInlineBlock(parameters.get(1)))
-                return false;
+            if (name == null || IrUtilsKt.getFileOrNull(callee) != null) return false;
             var qualifiedName = name.asString();
+            if (qualifiedName.equals("kotlin.collections.zip") || qualifiedName.equals("kotlin.collections.zipWithNext"))
+                return knownCollectionZip(callee, name.shortName().asString().equals("zipWithNext"));
+            if (parameters.size() != 2 || parameters.get(0).getKind() != IrParameterKind.ExtensionReceiver ||
+                !eligibleInlineBlock(parameters.get(1))) return false;
             switch (qualifiedName) {
                 case "kotlin.collections.firstOrNull", "kotlin.collections.find",
                      "kotlin.collections.lastOrNull", "kotlin.collections.findLast", "kotlin.collections.singleOrNull":
@@ -1011,6 +1014,48 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     !argument.getType().equals(resultArgument.getType()))) return false;
             }
             return true;
+        }
+
+        private boolean knownCollectionZip(IrSimpleFunction callee, boolean adjacent) {
+            var parameters = callee.getParameters();
+            int callbackPosition = adjacent ? 1 : 2;
+            if (parameters.size() != callbackPosition + 1 ||
+                parameters.get(0).getKind() != IrParameterKind.ExtensionReceiver ||
+                !eligibleInlineBlock(parameters.get(callbackPosition)) ||
+                !(parameters.get(0).getType() instanceof IrSimpleType receiver)) return false;
+            var receiverClass = IrTypesKt.getClassFqName(receiver);
+            var iterableClass = new FqName("kotlin.collections.Iterable");
+            var left = synchronousElement(receiver, false);
+            if (left == null) return false;
+            var generics = callee.getTypeParameters();
+            int declaredInputs = receiver.getArguments().size();
+            if (declaredInputs != 0 && (generics.isEmpty() ||
+                !left.equals(IrTypesKt.getDefaultType(generics.get(0))))) return false;
+
+            // Only the eager stdlib variants take adjacent values or a paired
+            // Iterable/array input. The matched functions call the transform
+            // synchronously in order, including when the input lengths differ.
+            var right = left;
+            if (adjacent) {
+                if (!iterableClass.equals(receiverClass)) return false;
+            } else {
+                var otherParameter = parameters.get(1);
+                if (otherParameter.getKind() != IrParameterKind.Regular ||
+                    !(otherParameter.getType() instanceof IrSimpleType other)) return false;
+                var otherClass = IrTypesKt.getClassFqName(other);
+                right = synchronousElement(other, false);
+                if (right == null || (iterableClass.equals(receiverClass) && !iterableClass.equals(otherClass)))
+                    return false;
+                if (!other.getArguments().isEmpty()) {
+                    if (generics.size() <= declaredInputs ||
+                        !right.equals(IrTypesKt.getDefaultType(generics.get(declaredInputs)))) return false;
+                    declaredInputs++;
+                } else if (!receiverClass.equals(otherClass)) return false;
+            }
+            if (generics.size() != declaredInputs + 1) return false;
+            var output = IrTypesKt.getDefaultType(generics.get(declaredInputs));
+            return hasTypeArguments(parameters.get(callbackPosition).getType(), "kotlin.Function2", left, right, output) &&
+                hasTypeArguments(callee.getReturnType(), "kotlin.collections.List", output);
         }
 
         private static boolean nonNullResult(IrType type, IrType transformedType) {

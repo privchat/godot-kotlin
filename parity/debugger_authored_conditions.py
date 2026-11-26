@@ -1228,6 +1228,46 @@ def collection_partition_results(source):
     return fixture, expected
 
 
+def collection_zip_results(source):
+    function = "kotlin_collection_zip"
+    body = method_lines(source, function)
+    anchors = {
+        tag: next(i for i, line in body if f'continuationZipPair("{tag}", left, right)' in line)
+        for tag in "IAPBNS"
+    }
+    outer = next(i for i, line in body if "val result =" in line)
+    fixture = {
+        "anchors": [*anchors.values(), outer],
+        "calls": [[function, 2], [function, 1], [function, 0]],
+        "integer_arguments": True,
+        "results": [
+            "[2/aa, 3/b]:[2/aa, null/b]:[2/10, 3/20]:[true/aa, false/b]:[2/3, 3/4]:[2/3, 3/4]:"
+            "I2/aa;I3/b;A2/aa;Anull/b;P2/10;P3/20;Btrue/aa;Bfalse/b;N2/3;N3/4;S2/3;S3/4;",
+            "[3/aa]:[3/aa]:[3/10]:[false/aa]:[]:[]:I3/aa;A3/aa;P3/10;Bfalse/aa;",
+            "[]:[]:[]:[]:[]:[]:",
+        ],
+    }
+    rows = (
+        (("I", 2, "aa"), ("I", 3, "b"), ("A", 2, "aa"), ("A", None, "b"), ("P", 2, 10), ("P", 3, 20),
+         ("B", True, "aa"), ("B", False, "b"), ("N", 2, 3), ("N", 3, 4), ("S", 2, 3), ("S", 3, 4)),
+        (("I", 3, "aa"), ("A", 3, "aa"), ("P", 3, 10), ("B", False, "aa")),
+        (),
+    )
+
+    def kotlin_text(value):
+        return "null" if value is None else str(value).lower()
+
+    expected = []
+    for events in rows:
+        trace = ""
+        for tag, left, right in events:
+            if tag != "S":
+                expected.append(([STORE, anchors[tag], function], {"continuationTrace": trace, "left": left, "right": right}))
+            trace += f"{tag}{kotlin_text(left)}/{kotlin_text(right)};"
+        expected.append(([STORE, outer, function], {"continuationTrace": trace, "left": None, "right": None}))
+    return fixture, expected
+
+
 def iterable_map_translation(source):
     function = "kotlin_map_translation"
     body = method_lines(source, function)
@@ -1274,6 +1314,7 @@ CASES = {
     "iteration-callbacks": iteration_callbacks,
     "array-accumulation-results": array_accumulation_results,
     "collection-partition-results": collection_partition_results,
+    "collection-zip-results": collection_zip_results,
     "iterable-map-translation": iterable_map_translation,
     "custom-infix": custom_infix,
     "assignment-setters": assignment_setters,
@@ -1349,6 +1390,11 @@ def verify(root, engine, log, case):
         callback_lines = set(fixture["anchors"][:-1])
         if any(("item" in locals_) != (frame[1] in callback_lines) for frame, locals_ in stops):
             raise RuntimeError(f"Wrong lifetime for nullable partition argument, see {log}")
+    if case == "collection-zip-results":
+        callback_lines = set(fixture["anchors"][:-1])
+        if any(any((name in locals_) != (frame[1] in callback_lines) for name in ("left", "right"))
+               for frame, locals_ in stops):
+            raise RuntimeError(f"Wrong lifetime for zip callback arguments, see {log}")
     if case == "iterable-map-translation":
         # Godot Dictionary may enumerate in either order. Both distinct entries must
         # stop on the author line before the sole post-map stop.

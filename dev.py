@@ -13033,6 +13033,9 @@ def main():
                        "--case", "collection-partition-results", "--log", str(LOGS / "debugger-collection-partition-engine.log")],
                       "debugger-collection-partition", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
+                       "--case", "collection-zip-results", "--log", str(LOGS / "debugger-collection-zip-engine.log")],
+                      "debugger-collection-zip", timeout=150).strip())
+        print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "custom-infix", "--log", str(LOGS / "debugger-custom-infix-engine.log")],
                       "debugger-custom-infix", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),

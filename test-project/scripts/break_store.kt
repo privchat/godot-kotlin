@@ -4553,6 +4553,42 @@ class BreakStore : GodotScript() {
         return result
     }
 
+    private fun continuationZipPair(tag: String, left: Any?, right: Any?): String {
+        continuationTrace += "$tag$left/$right;"
+        return "$left/$right"
+    }
+
+    fun kotlin_collection_zip(mode: Long): String {
+        continuationTrace = ""
+        val values = when (mode) {
+            2L -> listOf(2L, 3L, 4L)
+            1L -> listOf(3L)
+            else -> emptyList()
+        }
+        val objects = if (mode == 2L) arrayOf(2L, null, 4L) else values.toTypedArray<Long?>()
+        val strings = listOf("aa", "b")
+        val iterable = values.zip(strings) { left, right ->
+            (continuationZipPair("I", left, right))
+        }
+        val arrays = objects.zip(strings.toTypedArray()) { left, right ->
+            (continuationZipPair("A", left, right))
+        }
+        val numbers = values.toLongArray().zip(longArrayOf(10L, 20L)) { left, right ->
+            (continuationZipPair("P", left, right))
+        }
+        val flags = values.map { it % 2L == 0L }.toBooleanArray().zip(strings) { left, right ->
+            (continuationZipPair("B", left, right))
+        }
+        val adjacent = values.zipWithNext { left, right ->
+            (continuationZipPair("N", left, right))
+        }
+        val deferred = values.asSequence().zipWithNext { left, right ->
+            (continuationZipPair("S", left, right))
+        }.toList()
+        val result = "$iterable:$arrays:$numbers:$flags:$adjacent:$deferred:$continuationTrace"
+        return result
+    }
+
     fun kotlin_map_translation(translationId: Long): String {
         val translation = godot.scripting.GodotObject.wrap(translationId).asTranslation()
         val rows = translation.messages.map { (key, value) ->
