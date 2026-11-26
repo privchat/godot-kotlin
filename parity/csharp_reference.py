@@ -1784,6 +1784,15 @@ def compare_editor_scene_state(binary, project, env, dev):
         "restored=true released=true inactive=true"
         for round_ in range(2)
     ] + ["CSHARP_EDITOR_SCENE_STATE_RESULT failures=0"]
+    external_expected = [
+        f"CSHARP_EDITOR_EXTERNAL_DATA_ROUND round={round_} failed_write=true reported=true recovered=true "
+        "repeated=true scoped=true inactive=true"
+        for round_ in range(2)
+    ]
+    external_artifacts = [
+        {"round": round_, "sha256": hashlib.sha256(f"revision-{round_ + 1}".encode()).hexdigest()}
+        for round_ in range(2)
+    ]
     for lang in scripts:
         item = result[lang]
         output = (LOGS / item["log"]).read_text()
@@ -1792,8 +1801,12 @@ def compare_editor_scene_state(binary, project, env, dev):
             output, re.MULTILINE)
         item["artifacts"] = [{"round": int(round_), "scene_sha256": scene, "state_sha256": state}
                              for round_, scene, state in artifacts]
+        external = re.findall(r"^EDITOR_EXTERNAL_DATA_ARTIFACT round=(\d+) sha256=([0-9a-f]{64})$", output, re.MULTILINE)
+        item["external_trace"] = prefixed(output, "CSHARP_EDITOR_EXTERNAL_DATA_ROUND ")
+        item["external_artifacts"] = [{"round": int(round_), "sha256": digest} for round_, digest in external]
         item["passed"] = (item["exit"] == 0 and not item["diagnostics"] and item["trace"] == expected
-                          and [row["round"] for row in item["artifacts"]] == [0, 1])
+                          and [row["round"] for row in item["artifacts"]] == [0, 1]
+                          and item["external_trace"] == external_expected and item["external_artifacts"] == external_artifacts)
     cleanup = dict(EXPECTED_KOTLIN_CLEANUP, instance_create="2", instance_free="2")
     result["passed"] = result["kotlin"]["cleanup"] == cleanup and all(result[lang]["passed"] for lang in scripts)
     return result

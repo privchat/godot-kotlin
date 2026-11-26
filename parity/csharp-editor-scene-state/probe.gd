@@ -5,6 +5,7 @@ const ADDON := "editor_scene_state"
 const EDITOR_NAME := "SceneStateParity"
 const FIRST := "res://primary.tscn"
 const SECOND := "res://secondary.tscn"
+const EXTERNAL_SUFFIX := ".authoring.txt"
 const PLUGIN_ID := &"scene_state_plugin_id"
 const DRAFT_SCENE := &"scene_state_draft_scene"
 const DRAFT_VALUE := &"scene_state_draft_value"
@@ -58,6 +59,10 @@ func _stage(scene_path: String, revision: String) -> void:
 func _has_event(event: String) -> bool:
 	return str(Engine.get_meta(EVENTS, "")).split(";").has(event)
 
+func _sidecar_has_revision(path: String, revision: String) -> bool:
+	var sidecar := path + EXTERNAL_SUFFIX
+	return FileAccess.file_exists(sidecar) and FileAccess.get_file_as_string(sidecar) == revision
+
 func _probe() -> void:
 	await _frames(12)
 	if not _scene(FIRST, "Primary") or not _scene(SECOND, "Secondary"):
@@ -75,11 +80,29 @@ func _probe() -> void:
 		var revision := "revision-%d" % (round + 1)
 		EditorInterface.open_scene_from_path(FIRST)
 		await _frames()
+		var external_path := FIRST + EXTERNAL_SUFFIX
+		if FileAccess.file_exists(external_path) and DirAccess.remove_absolute(external_path) != OK:
+			_finish(false)
+			return
+		if DirAccess.make_dir_absolute(external_path) != OK:
+			_finish(false)
+			return
 		_stage(FIRST, revision)
 		var applied := EditorInterface.save_scene() == OK and _has_event("apply:" + revision) and _saved_scene(FIRST, revision)
 		var recorded := _state_saved(FIRST, revision) and _has_event("capture:" + revision)
 		print("EDITOR_SCENE_STATE_ARTIFACT round=", round, " scene_sha256=", FileAccess.get_sha256(FIRST),
 			" state_sha256=", FileAccess.get_sha256(_state_file(FIRST)))
+		var failed_write := (not FileAccess.file_exists(external_path) and DirAccess.dir_exists_absolute(external_path)
+			and _has_event("external-open-failed:" + revision) and not _has_event("external-saved:" + revision))
+		var reported := FIRST in EditorInterface.get_unsaved_scenes() and _has_event("external-unsaved:" + revision)
+		var recovered := (DirAccess.remove_absolute(external_path) == OK and EditorInterface.save_scene() == OK
+			and _has_event("external-saved:" + revision) and _sidecar_has_revision(FIRST, revision)
+			and FIRST not in EditorInterface.get_unsaved_scenes())
+		var before_repeat := str(Engine.get_meta(EVENTS, "")).split(";").count("external-saved:" + revision)
+		var repeated := (EditorInterface.save_scene() == OK and _sidecar_has_revision(FIRST, revision)
+			and before_repeat == 1
+			and str(Engine.get_meta(EVENTS, "")).split(";").count("external-saved:" + revision) == before_repeat)
+		print("EDITOR_EXTERNAL_DATA_ARTIFACT round=", round, " sha256=", FileAccess.get_sha256(external_path))
 		var closed := EditorInterface.close_scene() == OK
 		await _frames()
 		EditorInterface.open_scene_from_path(SECOND)
@@ -97,6 +120,7 @@ func _probe() -> void:
 		await _frames()
 		var released := not EditorInterface.is_plugin_enabled(ADDON) and not is_instance_id_valid(id)
 		released = released and str(Engine.get_meta(EVENTS, "")) == "clear;disable;exit;"
+		var sidecar_scoped := not FileAccess.file_exists(SECOND + EXTERNAL_SUFFIX)
 		var after := str(Engine.get_meta(EVENTS, ""))
 		_stage(FIRST, "disabled")
 		var inactive: bool = EditorInterface.save_scene() == OK and _saved_scene(FIRST, revision) and Engine.get_meta(EVENTS, "") == after
@@ -109,7 +133,11 @@ func _probe() -> void:
 			await _frames()
 		print("CSHARP_EDITOR_SCENE_STATE_ROUND round=", round, " registered=", registered, " applied=", applied,
 			" recorded=", recorded, " refused=", refused, " restored=", restored, " released=", released, " inactive=", inactive)
-		all_passed = registered and applied and recorded and refused and restored and released and inactive and all_passed
+		var sidecar_inactive := inactive and _sidecar_has_revision(FIRST, revision)
+		print("CSHARP_EDITOR_EXTERNAL_DATA_ROUND round=", round, " failed_write=", failed_write, " reported=", reported,
+			" recovered=", recovered, " repeated=", repeated, " scoped=", sidecar_scoped, " inactive=", sidecar_inactive)
+		all_passed = (registered and applied and recorded and refused and restored and released and inactive
+			and failed_write and reported and recovered and repeated and sidecar_scoped and sidecar_inactive and all_passed)
 	for key in [PLUGIN_ID, DRAFT_SCENE, DRAFT_VALUE, RESTORED, EVENTS]:
 		Engine.remove_meta(key)
 	_finish(all_passed)

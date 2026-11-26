@@ -3,6 +3,7 @@ package test.project
 import godot.api.EditorInterface
 import godot.api.EditorPlugin
 import godot.api.Engine
+import godot.api.FileAccess
 import godot.api.getMeta
 import godot.api.sceneFilePath
 import godot.api.setMeta
@@ -18,6 +19,8 @@ class KotlinEditorSceneState : EditorPlugin() {
     private val events = StringName("scene_state_events")
     private val savedProperty = StringName("authored_revision")
     private val revisions = mutableMapOf<String, String>()
+    private val externalDrafts = mutableMapOf<String, String>()
+    private var reportedDraft: String? = null
 
     fun kotlin_state(): String = "script=KotlinEditorSceneState"
 
@@ -41,8 +44,40 @@ class KotlinEditorSceneState : EditorPlugin() {
 
         Engine.setMeta(draftValue, "")
         revisions[root.sceneFilePath] = draft
+        externalDrafts[root.sceneFilePath] = draft
         root.setMeta(savedProperty, draft)
         note("apply:$draft")
+    }
+
+    fun _get_unsaved_status(forScene: String): String {
+        val draft = externalDrafts[forScene] ?: return ""
+        if (reportedDraft != draft) {
+            reportedDraft = draft
+            note("external-unsaved:$draft")
+        }
+        return "External data pending for $forScene"
+    }
+
+    fun _save_external_data() {
+        val path = EditorInterface.getEditedSceneRoot()?.sceneFilePath ?: return
+        val draft = externalDrafts[path] ?: return
+        val file = FileAccess.open(this, "$path.authoring.txt", FileAccess.ModeFlags.WRITE)
+        if (file == null) {
+            note("external-open-failed:$draft")
+            return
+        }
+        val stored = try {
+            file.storeString(draft)
+        } finally {
+            file.close()
+        }
+        if (!stored) {
+            note("external-store-failed:$draft")
+            return
+        }
+        externalDrafts.remove(path)
+        reportedDraft = null
+        note("external-saved:$draft")
     }
 
     fun _get_state(): Map<String, String> {
@@ -65,6 +100,8 @@ class KotlinEditorSceneState : EditorPlugin() {
 
     fun _clear() {
         revisions.clear()
+        externalDrafts.clear()
+        reportedDraft = null
         note("clear")
     }
 

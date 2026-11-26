@@ -11,6 +11,8 @@ public partial class EditorSceneStateReference : EditorPlugin
     private static readonly StringName Events = "scene_state_events";
     private static readonly StringName SavedProperty = "authored_revision";
     private readonly System.Collections.Generic.Dictionary<string, string> revisions = new();
+    private readonly System.Collections.Generic.Dictionary<string, string> externalDrafts = new();
+    private string reportedDraft;
 
     public override void _EnterTree()
     {
@@ -32,8 +34,45 @@ public partial class EditorSceneStateReference : EditorPlugin
             return;
         engine.SetMeta(DraftValue, "");
         revisions[root.SceneFilePath] = draft;
+        externalDrafts[root.SceneFilePath] = draft;
         root.SetMeta(SavedProperty, draft);
         Note("apply:" + draft);
+    }
+
+    public override string _GetUnsavedStatus(string forScene)
+    {
+        if (!externalDrafts.TryGetValue(forScene, out var draft))
+            return "";
+        if (reportedDraft != draft)
+        {
+            reportedDraft = draft;
+            Note("external-unsaved:" + draft);
+        }
+        return "External data pending for " + forScene;
+    }
+
+    public override void _SaveExternalData()
+    {
+        var root = EditorInterface.Singleton.GetEditedSceneRoot();
+        if (root == null || !externalDrafts.TryGetValue(root.SceneFilePath, out var draft))
+            return;
+
+        using var file = FileAccess.Open(root.SceneFilePath + ".authoring.txt", FileAccess.ModeFlags.Write);
+        if (file == null)
+        {
+            Note("external-open-failed:" + draft);
+            return;
+        }
+        var stored = file.StoreString(draft);
+        file.Close();
+        if (!stored)
+        {
+            Note("external-store-failed:" + draft);
+            return;
+        }
+        externalDrafts.Remove(root.SceneFilePath);
+        reportedDraft = null;
+        Note("external-saved:" + draft);
     }
 
     public override Dictionary _GetState()
@@ -60,6 +99,8 @@ public partial class EditorSceneStateReference : EditorPlugin
     public override void _Clear()
     {
         revisions.Clear();
+        externalDrafts.Clear();
+        reportedDraft = null;
         Note("clear");
     }
 
