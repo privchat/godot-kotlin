@@ -9592,6 +9592,42 @@ fun inspect(gate: Gate) = gate.feature
 			"context member completion did not respect compiler scope or unsaved revisions")
 		print("KOTLIN_CONTEXT_MEMBER_COMPLETION exact=", exact, " missing=", missing,
 			" ambiguous=", ambiguous, " nearest=", nearest, " revised=", revised, " safe=", safe)
+		var generic := """package test.project
+open class Token
+class Child : Token()
+class Alternative : Token()
+class Grant<T>(val value: T)
+class Proof<T>
+class Gate {
+    context(grant: Grant<T>)
+    fun <T : Token> featureBound(): T = grant.value
+    context(grant: Grant<T>, proof: Proof<T>)
+    fun <T : Token> featurePaired(): T = grant.value
+    fun featurePlain(): Int = 0
+}
+context(grant: Grant<Child>, proof: Proof<Child>)
+fun inspect(gate: Gate) = gate.feature
+"""
+		var generic_row := generic.split("\n").size() - 2
+		var generic_exact := await _await_compiler_options(editor, generic, generic_row, "feature",
+			["featureBound", "featurePaired", "featurePlain"], 14000)
+		var generic_missing := generic.replace("context(grant: Grant<Child>, proof: Proof<Child>)", "")
+		var generic_refused_missing := await _await_compiler_options(editor, generic_missing, generic_row, "feature",
+			["featurePlain"], 14000)
+		var wrong_bounds := generic.replace("Grant<Child>, proof: Proof<Child>", "Grant<String>, proof: Proof<String>")
+		var generic_refused_bounds := await _await_compiler_options(editor, wrong_bounds, generic_row, "feature",
+			["featurePlain"], 14000)
+		var conflicting := generic.replace("proof: Proof<Child>", "proof: Proof<Alternative>")
+		var generic_refused_mismatch := await _await_compiler_options(editor, conflicting, generic_row, "feature",
+			["featureBound", "featurePlain"], 14000)
+		var competing := generic.replace("context(grant: Grant<Child>, proof: Proof<Child>)",
+			"context(grant: Grant<Child>, other: Grant<Alternative>, proof: Proof<Child>)")
+		var generic_refused_ambiguity := await _await_compiler_options(editor, competing, generic_row, "feature",
+			["featurePlain"], 14000)
+		_check(generic_exact and generic_refused_missing and generic_refused_bounds and generic_refused_mismatch
+			and generic_refused_ambiguity and editor.text == competing, "generic contextual member completion scope mismatch")
+		print("KOTLIN_CONTEXT_GENERIC_MEMBER_COMPLETION exact=", generic_exact, " missing=", generic_refused_missing,
+			" bounds=", generic_refused_bounds, " mismatch=", generic_refused_mismatch, " ambiguous=", generic_refused_ambiguity)
 		editor.cancel_code_completion()
 		editor.text = original
 		editor.tag_saved_version()

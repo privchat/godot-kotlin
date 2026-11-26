@@ -825,10 +825,10 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                 || symbol.getResolvedStatus().getVisibility() != Visibilities.Public.INSTANCE) return Unit.INSTANCE;
         // The member scope already substitutes the receiver's type arguments, including inherited members.
         var parameters = symbol.getContextParameterSymbols();
-        if (!parameters.isEmpty() && (scope == null || parameters.size() > 8
-                || !contextRequirementsAvailable(context, scope,
-                        parameters.stream().map(FirValueParameterSymbol::getResolvedReturnType).toList()))) {
-            return Unit.INSTANCE;
+        if (!parameters.isEmpty()) {
+            if (scope == null || parameters.size() > 8) return Unit.INSTANCE;
+            var requirements = parameters.stream().map(FirValueParameterSymbol::getResolvedReturnType).toList();
+            if (!memberContextArgumentsAvailable(context, scope, symbol, requirements)) return Unit.INSTANCE;
         }
         reportMember(context, symbol, symbol.getName(), kind);
         return Unit.INSTANCE;
@@ -969,6 +969,22 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
         return symbol instanceof FirCallableSymbol<?> callable
                 && (symbol instanceof FirNamedFunctionSymbol || symbol instanceof FirPropertySymbol)
                 && callable.getReceiverParameterSymbol() != null;
+    }
+
+    private static boolean memberContextArgumentsAvailable(CheckerContext context, CallScope scope,
+                                                           FirCallableSymbol<?> symbol, List<ConeKotlinType> requirements) {
+        if (requirements.stream().noneMatch(CompletionRegistrar::unresolvedContextType)) {
+            return contextRequirementsAvailable(context, scope, requirements);
+        }
+        if (!(symbol instanceof FirNamedFunctionSymbol)) return false;
+        var variables = symbol.getOwnTypeParameterSymbols();
+        if (variables.isEmpty() || variables.size() > 8) return false;
+        var bindings = invariantContextBindings(context, scope, requirements, variables, Map.of());
+        if (bindings == null || bindings.values().stream().anyMatch(type ->
+                ConeTypeUtilsKt.contains(type, item -> item instanceof ConeCapturedType))) return false;
+        var substitutor = ConeSubstitutorByMap.Companion.create(bindings, context.getSession(), false);
+        return typeBindingsSatisfyBounds(context, bindings, substitutor)
+                && contextRequirementsAvailable(context, scope, requirements.stream().map(substitutor::substituteOrSelf).toList());
     }
 
     private static boolean contextArgumentsAvailable(CheckerContext context, CallScope scope,
@@ -1271,23 +1287,30 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                                                   FirCallableSymbol<?> symbol, List<ConeKotlinType> requirements,
                                                   List<ConeKotlinType> partiallyResolvedRequirements,
                                                   Map<FirTypeParameterSymbol, ConeKotlinType> receiverBindings) {
-        var variables = symbol.getOwnTypeParameterSymbols();
-        var bindings = new LinkedHashMap<>(receiverBindings);
-        for (var partiallyResolved : partiallyResolvedRequirements) {
-            if (!unresolvedContextType(partiallyResolved)) continue;
-            var fixed = invariantTypeVariables(context, partiallyResolved, variables);
-            if (fixed.isEmpty()) return false;
-            var candidate = uniqueContextBindings(context, scope, (ConeClassLikeType) partiallyResolved, variables, fixed);
-            if (candidate == null) return false;
-            for (var entry : candidate.entrySet()) {
-                var previous = bindings.putIfAbsent(entry.getKey(), entry.getValue());
-                if (previous != null && !previous.equals(entry.getValue())) return false;
-            }
-        }
-        if (bindings.size() != variables.size()) return false;
+        var bindings = invariantContextBindings(context, scope, partiallyResolvedRequirements,
+                symbol.getOwnTypeParameterSymbols(), receiverBindings);
+        if (bindings == null) return false;
         var substitutor = ConeSubstitutorByMap.Companion.create(bindings, context.getSession(), false);
         return validReceiverBindings(context, receiver, symbol.getResolvedReceiverType(), bindings, substitutor)
                 && contextRequirementsAvailable(context, scope, requirements.stream().map(substitutor::substituteOrSelf).toList());
+    }
+
+    private static Map<FirTypeParameterSymbol, ConeKotlinType> invariantContextBindings(
+            CheckerContext context, CallScope scope, List<ConeKotlinType> requirements,
+            List<FirTypeParameterSymbol> variables, Map<FirTypeParameterSymbol, ConeKotlinType> initialBindings) {
+        var bindings = new LinkedHashMap<>(initialBindings);
+        for (var requirement : requirements) {
+            if (!unresolvedContextType(requirement)) continue;
+            var fixed = invariantTypeVariables(context, requirement, variables);
+            if (fixed.isEmpty()) return null;
+            var candidate = uniqueContextBindings(context, scope, (ConeClassLikeType) requirement, variables, fixed);
+            if (candidate == null) return null;
+            for (var entry : candidate.entrySet()) {
+                var previous = bindings.putIfAbsent(entry.getKey(), entry.getValue());
+                if (previous != null && !previous.equals(entry.getValue())) return null;
+            }
+        }
+        return bindings.size() == variables.size() ? bindings : null;
     }
 
     private static Map<FirTypeParameterSymbol, ConeKotlinType> uniqueContextBindings(CheckerContext context, CallScope scope,
@@ -1544,12 +1567,19 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                                                  Map<FirTypeParameterSymbol, ConeKotlinType> inferred,
                                                  ConeSubstitutor substitutor) {
         var types = TypeComponentsKt.getTypeContext(context.getSession());
+        return AbstractTypeChecker.INSTANCE.isSubtypeOf(types, actual, substitutor.substituteOrSelf(required), false)
+                && typeBindingsSatisfyBounds(context, inferred, substitutor);
+    }
+
+    private static boolean typeBindingsSatisfyBounds(CheckerContext context,
+                                                      Map<FirTypeParameterSymbol, ConeKotlinType> bindings,
+                                                      ConeSubstitutor substitutor) {
+        var types = TypeComponentsKt.getTypeContext(context.getSession());
         var checker = AbstractTypeChecker.INSTANCE;
-        return checker.isSubtypeOf(types, actual, substitutor.substituteOrSelf(required), false)
-                && inferred.entrySet().stream().allMatch(entry -> entry.getKey().getResolvedBounds().stream()
-                        .map(bound -> substitutor.substituteOrSelf(bound.getConeType()))
-                        .allMatch(bound -> !(bound instanceof ConeErrorType)
-                                && checker.isSubtypeOf(types, entry.getValue(), bound, false)));
+        return bindings.entrySet().stream().allMatch(entry -> entry.getKey().getResolvedBounds().stream()
+                .map(bound -> substitutor.substituteOrSelf(bound.getConeType()))
+                .allMatch(bound -> !(bound instanceof ConeErrorType)
+                        && checker.isSubtypeOf(types, entry.getValue(), bound, false)));
     }
 
     private static boolean unresolvedContextType(ConeKotlinType type) {
