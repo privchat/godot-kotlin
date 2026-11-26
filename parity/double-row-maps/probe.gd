@@ -14,6 +14,7 @@ func _probe() -> void:
 		["indexed", LARGE_KEY, 0, TYPE_INT],
 		["enum", ERR_BUSY, ERR_UNAVAILABLE, TYPE_INT],
 		["flags", 1, 2, TYPE_INT],
+		["unsigned", -1, -9223372036854775807 - 1, TYPE_INT],
 	]
 	var exact := true
 	var rejected := true
@@ -60,7 +61,7 @@ func _probe() -> void:
 	var filename := "user://double-row-maps-%d.tres" % OS.get_process_id()
 	var saved := ResourceSaver.save(resource, filename) == OK
 	var loaded := ResourceLoader.load(filename, "", ResourceLoader.CACHE_MODE_IGNORE) if saved else null
-	var persisted := loaded != null and staged.size() == 8
+	var persisted := loaded != null and staged.size() == 10
 	var cleared := true
 	for property in staged:
 		persisted = persisted and loaded.get(property) == staged[property]

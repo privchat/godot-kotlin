@@ -10193,7 +10193,7 @@ def verify_double_row_maps():
     marker = ("DOUBLE_ROW_MAPS exact=true rejected=true refused_return=true defaults=true detached=true "
               "persisted=true cleared=true cleaned=true")
     diagnostics = engine_diagnostic_lines(output)
-    if (marker not in output or len(diagnostics) != 44
+    if (marker not in output or len(diagnostics) != 55
             or any("Cannot convert argument 1 from Dictionary to Dictionary" not in line for line in diagnostics)):
         raise RuntimeError(f"Double row map boundary failed; see logs/development/{name}.log")
 

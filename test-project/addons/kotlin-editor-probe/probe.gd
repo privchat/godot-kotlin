@@ -3577,6 +3577,7 @@ func _verify_double_row_maps_inspector() -> void:
 		["indexed", "9007199254740993", "0", 9007199254740993, 0],
 		["enum", "44", "0", 44, 0],
 		["flags", "32", "1", 32, 1],
+		["unsigned", "18446744073709551615", "9223372036854775808", -1, -9223372036854775807 - 1],
 	]
 	var ids: Array[int] = []
 	var precision := true
@@ -3604,6 +3605,11 @@ func _verify_double_row_maps_inspector() -> void:
 				field.text = "%s: [0.5]\n%s: %s" % [shape[1], shape[2], bad]
 				apply.pressed.emit()
 				refusal = refusal and resource.get(property) == initial
+			if shape[0] == "unsigned":
+				for bad_key in ["-1", "18446744073709551616", shape[1]]:
+					field.text = "%s: [0.5]\n%s: []" % [shape[1], bad_key]
+					apply.pressed.emit()
+					refusal = refusal and resource.get(property) == initial
 			var decimals := "[1.0000000000000002, null, -16.5]" if nullable else "[1.0000000000000002, -16.5]"
 			field.text = "%s: %s\n%s: []" % [shape[1], decimals, shape[2]]
 			apply.pressed.emit()
@@ -3628,7 +3634,7 @@ func _verify_double_row_maps_inspector() -> void:
 			cleared = cleared and resource.get(property).is_empty()
 	EditorInterface.inspect_object(null)
 	await _frames(4)
-	var cleaned := ids.size() == 8 and ids.all(func(id): return not is_instance_id_valid(id))
+	var cleaned := ids.size() == 10 and ids.all(func(id): return not is_instance_id_valid(id))
 	print("EDITOR_DOUBLE_ROW_MAPS precision=", precision, " refused=", refusal, " undo_redo=", undo_redo,
 		" cleared=", cleared, " cleaned=", cleaned)
 	_check(precision and refusal and undo_redo and cleared and cleaned, "Double row maps lost precision or lifecycle")
