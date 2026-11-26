@@ -12863,6 +12863,9 @@ def main():
             bundle = execute([sys.executable, "parity/linked_pull_bundle.py"],
                              "linked-pull-bundle", timeout=180)
             print(bundle.rstrip().splitlines()[-1])
+            history_list = execute([sys.executable, "parity/linked_pull_history_list.py"],
+                                   "linked-pull-history-list", timeout=180)
+            print(history_list.rstrip().splitlines()[-1])
         # These read the same deployed binding in independent temporary projects. Finish
         # every one before the path lifecycle check starts rebuilding that binding.
         def editor_suite(script, name, timeout, *arguments):

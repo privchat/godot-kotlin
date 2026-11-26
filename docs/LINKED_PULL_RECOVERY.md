@@ -152,6 +152,28 @@ python3 parity/linked_pull_retire.py
 python3 parity/linked_pull_history_gc.py
 ```
 
+## Find an archived transaction
+
+If the retirement response is missing or the archive ID is unknown, list the
+recorded transactions without write grants.
+
+```sh
+python3 linked_pull_recovery.py /absolute/path/to/linked-worktree --list-history
+```
+
+The list is ordered by archive ID and shows each verified receipt's slot, branch,
+commits and filenames. A missing history returns an empty list. Discovery checks
+the linked registration, history registry, journal identity and settlement
+receipt. Use the returned exact ID with `--archive` to verify retained bytes and
+Git object proof before copying. Discovery takes a shared owner lock when history
+exists and returns busy for an active retire operation. Invalid entries or more
+than 128 entries cause refusal. An exact archive ID still supports direct
+inspection in a larger history.
+
+```sh
+python3 parity/linked_pull_history_list.py
+```
+
 ## Copy a complete retired multi-file transaction
 
 After retirement, request one ZIP containing every retained root file in a v2 or v3 archive.

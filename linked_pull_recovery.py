@@ -36,6 +36,7 @@ HISTORY_INIT = "kotlin-pull-history-init"
 SETTLEMENT = "settled.json"
 OBJECT_PROOF = "object-proof"
 MAX_PROOF_METADATA = 1_048_576
+MAX_DISCOVERY_ARCHIVES = 128
 ARCHIVE_ID = re.compile(r"(completed|rolled-back)-[0-9a-f]{64}")
 LEAF = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}")
 OID = re.compile(r"[0-9a-f]{40}|[0-9a-f]{64}")
@@ -588,6 +589,63 @@ def copy_bundle(stack, root, primary, journal, files, destination):
     }
 
 
+def open_archive_history(stack, root, admin, project, entries):
+    owner_fd = os.open(OWNER, FILE_FLAGS, dir_fd=entries)
+    stack.callback(os.close, owner_fd)
+    owner = os.fstat(owner_fd)
+    need(stat.S_ISREG(owner.st_mode) and owns(owner) and stat.S_IMODE(owner.st_mode) == 0o600,
+         "unsafe recovery owner file")
+    fcntl.flock(owner_fd, fcntl.LOCK_SH | fcntl.LOCK_NB)
+    owner_snapshot = owned_file(entries, OWNER, limit=256)
+    need(owner_snapshot[0] == OWNER_RECORD and owner_snapshot[1][:4] == identity(owner), "archive owner identity differs")
+    history = owned_directory(stack, admin / HISTORY, private=True)
+    verify_history(project, entries, history, owner)
+
+    def check_history():
+        need(owned_file(entries, OWNER, limit=256) == owner_snapshot and
+             identity(os.fstat(project)) == identity(root.lstat()) and identity(os.fstat(entries)) == identity(admin.lstat()) and
+             identity(os.fstat(history)) == identity(os.stat(HISTORY, dir_fd=entries, follow_symlinks=False)),
+             "historical path identity changed")
+        verify_history(project, entries, history, owner)
+
+    return history, owner, check_history
+
+
+def list_history(root):
+    with ExitStack() as stack:
+        project, entries, admin, _ = metadata(stack, root)
+        try:
+            os.stat(HISTORY, dir_fd=entries, follow_symlinks=False)
+        except FileNotFoundError:
+            return {"state": "history", "archives": []}
+        history, owner, check_history = open_archive_history(stack, root, admin, project, entries)
+        initial = os.fstat(history)
+        names = []
+        with os.scandir(history) as children:
+            for child in children:
+                if child.name != "registry.json":
+                    names.append(child.name)
+                    need(len(names) <= MAX_DISCOVERY_ARCHIVES,
+                         "history exceeds the discovery limit; inspect an exact archive ID")
+        rows = []
+        for archive in sorted(names):
+            match = ARCHIVE_ID.fullmatch(archive)
+            need(match, "invalid entry in archive history")
+            slot = match.group(1)
+            with ExitStack() as entry:
+                journal = owned_directory(entry, admin / HISTORY / archive, private=True)
+                manifest = load_manifest(journal, project, entries, owner)
+                need(verify_receipt(journal, slot) == archive and
+                     identity(os.fstat(journal)) == identity(os.stat(archive, dir_fd=history, follow_symlinks=False)),
+                     "historical archive pointer differs")
+            rows.append({"archive_id": archive, "slot": slot, "schema": manifest["schema"],
+                         "old": manifest["old"], "incoming": manifest["new"], "branch": manifest["branch"],
+                         "files": [name for name, _, _ in journal_files(manifest)]})
+        check_history()
+        need(unchanged(initial, os.fstat(history)), "archive history changed while listing")
+        return {"state": "history", "archives": rows}
+
+
 def inspect_history(root, archive, destination=None, *, selected=None, bundle=False):
     need(not bundle or (destination is not None and selected is None),
          "bundle requires a destination and cannot select a file")
@@ -596,27 +654,15 @@ def inspect_history(root, archive, destination=None, *, selected=None, bundle=Fa
     slot = match.group(1)
     with ExitStack() as stack:
         project, entries, admin, primary = metadata(stack, root)
-        owner_fd = os.open(OWNER, FILE_FLAGS, dir_fd=entries)
-        stack.callback(os.close, owner_fd)
-        owner = os.fstat(owner_fd)
-        need(stat.S_ISREG(owner.st_mode) and owns(owner) and stat.S_IMODE(owner.st_mode) == 0o600,
-             "unsafe recovery owner file")
-        fcntl.flock(owner_fd, fcntl.LOCK_SH | fcntl.LOCK_NB)
-        owner_record, owner_path_state = owned_file(entries, OWNER, limit=256)
-        need(owner_record == OWNER_RECORD and owner_path_state[:4] == identity(owner), "archive owner identity differs")
-        history_path = admin / HISTORY
-        history = owned_directory(stack, history_path, private=True)
-        verify_history(project, entries, history, owner)
-        archived_path = history_path / archive
+        history, owner, check_history = open_archive_history(stack, root, admin, project, entries)
+        archived_path = admin / HISTORY / archive
         journal = owned_directory(stack, archived_path, private=True)
         manifest = load_manifest(journal, project, entries, owner)
         need(verify_receipt(journal, slot) == archive, "historical archive pointer differs")
         archived_proof = verify_historical_objects(stack, root, admin, archived_path, journal, manifest)
         files, index_edited = retained_archive(journal, manifest, slot)
-        need(owned_file(entries, OWNER, limit=256) == (owner_record, owner_path_state) and
-             identity(os.fstat(project)) == identity(root.lstat()) and identity(os.fstat(entries)) == identity(admin.lstat()) and
-             identity(os.fstat(history)) == identity(os.stat(HISTORY, dir_fd=entries, follow_symlinks=False)) and
-             identity(os.fstat(journal)) == identity(os.stat(archive, dir_fd=history, follow_symlinks=False)),
+        check_history()
+        need(identity(os.fstat(journal)) == identity(os.stat(archive, dir_fd=history, follow_symlinks=False)),
              "historical path identity changed")
         result = {"schema": manifest["schema"], "state": "historical", "slot": slot, "archive_id": archive,
                   "old": manifest["old"], "incoming": manifest["new"], "branch": manifest["branch"],
@@ -639,19 +685,26 @@ def main():
     selection = parser.add_mutually_exclusive_group()
     selection.add_argument("--slot", choices=SLOTS)
     selection.add_argument("--archive")
+    selection.add_argument("--list-history", action="store_true", help="list verified historical receipts")
     files = parser.add_mutually_exclusive_group()
     files.add_argument("--file", help="recorded root filename to copy from a multi-file journal")
     files.add_argument("--bundle", action="store_true", help="bundle all files from a multi-file historical archive")
     parser.add_argument("--copy-directory", type=Path,
                         help="copy retained data to a preexisting private directory outside Git")
     arguments = parser.parse_args()
+    if arguments.list_history and (arguments.file is not None or arguments.bundle or arguments.copy_directory is not None):
+        parser.error("--list-history is read-only and cannot select or copy a file")
     if arguments.bundle and (arguments.archive is None or arguments.copy_directory is None):
         parser.error("--bundle requires --archive and --copy-directory")
     try:
-        state = (inspect_history(arguments.project, arguments.archive, arguments.copy_directory,
-                                 selected=arguments.file, bundle=arguments.bundle)
-                 if arguments.archive is not None else inspect(arguments.project, slot=arguments.slot or "pending",
-                                                               destination=arguments.copy_directory, selected=arguments.file))
+        if arguments.list_history:
+            state = list_history(arguments.project)
+        elif arguments.archive is not None:
+            state = inspect_history(arguments.project, arguments.archive, arguments.copy_directory,
+                                    selected=arguments.file, bundle=arguments.bundle)
+        else:
+            state = inspect(arguments.project, slot=arguments.slot or "pending",
+                            destination=arguments.copy_directory, selected=arguments.file)
         print(json.dumps(state, sort_keys=True))
     except BlockingIOError:
         print(json.dumps({"state": "busy"}))
