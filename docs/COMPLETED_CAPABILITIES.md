@@ -31,6 +31,8 @@
 
 ## 近期交付批次
 
+官方 beta3 补验上下文成员补全与导航、集合分区调试、有符号键无符号行、编辑器外部数据及布局和显式授权的五至八文件 Pull。 [统一验收](../logs/development/beta3-p0-context-partition-external-wide-rows/README.md)
+
 官方 beta3 补验 Kotlin 上下文参数导航、数组折叠调试、编辑器 Play 与断点及异树 Pull 的归档恢复。 [统一验收](../logs/development/beta3-p0-context-call-array-fold-editor-play-history/README.md)
 
 官方 beta3 补验显式类型的可调用引用导航、同步迭代局部值、编辑插件场景状态保存与恢复，以及异树 Pull 准备中断后的无损重试。 [统一验收](../logs/development/beta3-p0-reference-iteration-scene-state-preparation/README.md)

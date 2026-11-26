@@ -237,6 +237,8 @@ Kotlin 导航和悬停交付前复查项目与授权工作区的源码闭包。�
 
 官方 beta3 补验 Kotlin 上下文参数导航、数组折叠调试、编辑器 Play 与断点及异树 Pull 的归档恢复。 [统一验收](../logs/development/beta3-p0-context-call-array-fold-editor-play-history/README.md)
 
+官方 beta3 补验上下文成员补全与导航、集合分区调试、有符号键无符号行、编辑器外部数据及布局和显式授权的五至八文件 Pull。 [统一验收](../logs/development/beta3-p0-context-partition-external-wide-rows/README.md)
+
 ## 验收与发布
 
 1. 从干净副本运行 `python3 ci.py --headless --tools <归档目录>`。核对工具安装、Native 构建、JVM 门禁、无头回归、Debug 导出、Release 导出和示例运行。

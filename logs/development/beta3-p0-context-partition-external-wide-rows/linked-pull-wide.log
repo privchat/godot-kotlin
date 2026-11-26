@@ -1,0 +1,17 @@
+LINKED_PULL_WIDE case=minimum paths=5 preserved=true
+LINKED_PULL_WIDE case=maximum paths=8 preserved=true
+LINKED_PULL_WIDE case=resume paths=8 preserved=true
+LINKED_PULL_WIDE case=rollback paths=8 preserved=true
+LINKED_PULL_WIDE case=finalize paths=8 preserved=true
+LINKED_PULL_WIDE case=below-minimum paths=4 preserved=true
+LINKED_PULL_WIDE case=above-maximum paths=9 preserved=true
+LINKED_PULL_WIDE case=old-mode paths=5 preserved=true
+LINKED_PULL_WIDE case=nested paths=5 preserved=true
+LINKED_PULL_WIDE case=addition paths=5 preserved=true
+LINKED_PULL_WIDE case=deletion paths=6 preserved=true
+LINKED_PULL_WIDE case=renamed paths=5 preserved=true
+LINKED_PULL_WIDE case=alias paths=5 preserved=true
+LINKED_PULL_WIDE case=local-hardlink paths=5 preserved=true
+LINKED_PULL_WIDE case=staged paths=5 preserved=true
+LINKED_PULL_WIDE_RESULT cases=15 failures=0
+DEVELOPMENT_EXIT_CODE=0
