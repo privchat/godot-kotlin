@@ -54,6 +54,13 @@ PACKAGE = re.compile(r"(?m)^\s*package\s+([\w.]+)")
 IMPORT = re.compile(r"(?m)^\s*import\s+([\w.]+\*?)")
 HIDDEN_TEXT = re.compile(r"""(?s)/\*.*?(?:\*/|\Z)|//[^\r\n]*|"{3}.*?(?:"{3}|\Z)|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'""")
 IDENTIFIER = re.compile(r"[^\W\d]\w*")
+# Route at most four explicitly written, simple named types. The PSI worker
+# checks the syntax and the resolved type mapping against the full source slice.
+LOOKUP_SIMPLE_TYPE = rf"{IDENTIFIER.pattern}(?:\.{IDENTIFIER.pattern})*\??"
+LOOKUP_EXPLICIT_TYPES = re.compile(
+    rf"[ \t]*<[ \t]*{LOOKUP_SIMPLE_TYPE}(?:[ \t]*,[ \t]*{LOOKUP_SIMPLE_TYPE}){{0,3}}"
+    rf"[ \t]*>[ \t]*(?=\()"
+)
 # These escaped names cannot denote an identifier written without backticks.
 # Keep the whole token, including backticks, distinct from bare declarations.
 INDEX_QUOTED_NAME = r"`[^\W\d]\w*(?: [^\W\d]\w*)+`"
@@ -1209,7 +1216,9 @@ def analysis_lookup(sources, scratch, compiler, build, env, deadline, cross_file
         after = encoded[end * 2:].decode("utf-16-le")
     except (OSError, UnicodeError):
         return ""
-    call = re.match(r'\s*\(\s*(?:\)|(?:[^\W\d]\w*\s*=\s*)?(?:["\'0-9]|[+-]\s*[0-9]|(?:\*\s*)?[^\W\d]\w*(?=\s*[,)]|\s*\(|\s*<\s*String\s*>\s*\()))', after)
+    explicit_types = LOOKUP_EXPLICIT_TYPES.match(after[:256])
+    call_suffix = after[explicit_types.end():] if explicit_types else after
+    call = re.match(r'\s*\(\s*(?:\)|(?:[^\W\d]\w*\s*=\s*)?(?:["\'0-9]|[+-]\s*[0-9]|(?:\*\s*)?[^\W\d]\w*(?=\s*[,)]|\s*\(|\s*<\s*String\s*>\s*\()))', call_suffix)
     qualified = before.rstrip().endswith(".")
     package = LOOKUP_PACKAGE.search(before) if qualified else None
     receiver = LOOKUP_TYPED_RECEIVER.search(before) if qualified else None
@@ -1223,7 +1232,8 @@ def analysis_lookup(sources, scratch, compiler, build, env, deadline, cross_file
         return ""
     # A local function and its overloads are entirely within this buffer. A
     # member may inherit overloads, even when its selected declaration is here.
-    if (qualified or callable_reference) and not cross_file_scope:
+    requires_full_scope = qualified or callable_reference or explicit_types is not None
+    if requires_full_scope and not cross_file_scope:
         return ""
     trace = env.get("GODOT_KOTLIN_COMPLETION_ANALYSIS_API_TRACE") == "1"
     result = ""
@@ -1242,7 +1252,7 @@ def analysis_lookup(sources, scratch, compiler, build, env, deadline, cross_file
                                and sum(path.stat().st_size for path in sources) <= 384 * 1024)
         if complete_candidates:
             candidates.update({path.name: path for path in sources[1:]})
-        if (qualified or callable_reference) and not complete_candidates:
+        if requires_full_scope and not complete_candidates:
             return ""
         if package and not possible_member and not analysis_source_qualifier(package[1], candidates.values()):
             return ""

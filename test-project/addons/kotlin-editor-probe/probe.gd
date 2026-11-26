@@ -123,6 +123,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_analysis_context_lookup")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysiscontextcall":
 		call_deferred("_kotlin_analysis_context_call")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisexplicittypelookup":
+		call_deferred("_kotlin_analysis_explicit_type_lookup")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysiscallablereference":
 		call_deferred("_kotlin_analysis_callable_reference")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisextensionpropertylookup":
@@ -9851,6 +9853,70 @@ fun examine(source: Reader) = source.read(7)
 			"context call lookup changed the original project source")
 		await _frames(3)
 	print("KOTLIN_ANALYSIS_CONTEXT_CALL_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+
+func _kotlin_analysis_explicit_type_lookup() -> void:
+	EditorInterface.get_editor_settings().set_setting("text_editor/appearance/minimap/show_minimap", false)
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var scripts := EditorInterface.get_script_editor()
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	var ready := await _until_ms(func():
+		var tab := scripts.get_current_editor()
+		var current := scripts.get_current_script()
+		var code := tab.get_base_editor() as CodeEdit if tab != null else null
+		return (current != null and current.resource_path == path and code != null
+			and code.get_signal_connection_list("symbol_lookup").size() >= 2)
+	, 2500)
+	_check(ready and DisplayServer.get_name() == "headless", "explicit type lookup requires headless Kotlin CodeEdit")
+	if ready:
+		var editor := scripts.get_current_editor().get_base_editor() as CodeEdit
+		var original := editor.text
+		var base := EditorInterface.get_base_control()
+		var target := "AnalysisExplicitTypes.kt"
+		var imported := """package test.project
+import model.explicit.choose as Process
+fun examine() = Process<Int>(7)
+"""
+		var aliased := await _analysis_source_preview(editor, base, imported, 2, "Process", target, 2)
+		var revised := await _analysis_source_preview(editor, base, imported.replace("Process<Int>(7)", 'Process<Long>("v")'),
+			3, "Process", target, 2)
+		var member_source := """package test.project
+import model.explicit.Reader
+fun examine(source: Reader?) = source?.read<String>("v")
+"""
+		var member := await _analysis_source_preview(editor, base, member_source, 8, "read", target, 2)
+		var extension_source := """package test.project
+import model.explicit.decorate as Paint
+fun examine(source: String) = source.Paint<kotlin.Int, model.explicit.Reader>(7)
+"""
+		var extension := await _analysis_source_preview(editor, base, extension_source, 5, "Paint", target, 2)
+		var constructor_source := """package test.project
+import model.explicit.Store as Box
+fun examine() = Box<Int>("v")
+"""
+		var constructor := await _analysis_source_preview(editor, base, constructor_source, 11, "Box", target, 2)
+		_check(aliased and revised and member and extension and constructor, "explicit arguments lost compiler lookup")
+		var refused := true
+		for source: String in [
+			imported.replace("Process<Int>", "Process<String>"),
+			imported.replace("Process<Int>", "Process<Absent>"),
+			imported.replace("choose as Process", "hidden as Process"),
+		]:
+			editor.text = source
+			refused = await _p5295_lookup_refused(editor, base, "Process", 2, editor.get_line(2).find("Process") + 1) and refused
+		_check(refused, "invalid explicit arguments or private calls opened a target")
+		print("KOTLIN_ANALYSIS_EXPLICIT_TYPE_LOOKUP alias=", aliased, " revised=", revised,
+			" member=", member, " extension=", extension, " constructor=", constructor, " refused=", refused)
+		editor.text = original
+		editor.tag_saved_version()
+		_check(scripts.close_file(path) == OK and FileAccess.get_file_as_string(path) == disk,
+			"explicit type lookup changed the original project source")
+		await _frames(3)
+	print("KOTLIN_ANALYSIS_EXPLICIT_TYPE_LOOKUP_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 

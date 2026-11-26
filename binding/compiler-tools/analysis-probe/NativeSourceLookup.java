@@ -27,6 +27,7 @@ import org.jetbrains.kotlin.analysis.api.symbols.KaNamedClassSymbol;
 import org.jetbrains.kotlin.analysis.api.symbols.KaNamedFunctionSymbol;
 import org.jetbrains.kotlin.analysis.api.symbols.KaTypeParameterSymbol;
 import org.jetbrains.kotlin.analysis.api.symbols.KaValueParameterSymbol;
+import org.jetbrains.kotlin.analysis.api.symbols.markers.KaTypeParameterOwnerSymbol;
 import org.jetbrains.kotlin.analysis.api.types.KaClassType;
 import org.jetbrains.kotlin.analysis.api.types.KaFunctionType;
 import org.jetbrains.kotlin.analysis.api.diagnostics.KaSeverity;
@@ -62,6 +63,9 @@ import org.jetbrains.kotlin.psi.KtQualifiedExpression;
 import org.jetbrains.kotlin.psi.KtSafeQualifiedExpression;
 import org.jetbrains.kotlin.psi.KtStringTemplateExpression;
 import org.jetbrains.kotlin.psi.KtUnaryExpression;
+import org.jetbrains.kotlin.psi.KtNullableType;
+import org.jetbrains.kotlin.psi.KtProjectionKind;
+import org.jetbrains.kotlin.psi.KtUserType;
 import org.jetbrains.kotlin.psi.KtValueArgument;
 import org.jetbrains.kotlin.types.Variance;
 
@@ -109,8 +113,7 @@ public final class NativeSourceLookup {
         if (!(reference.getParent() instanceof KtCallExpression call)
                 || call.getCalleeExpression() != reference
                 || (call.getValueArgumentList() == null && call.getLambdaArguments().isEmpty())
-                || call.getValueArguments().size() > ARGUMENT_CEILING || call.getLambdaArguments().size() > 1
-                || !call.getTypeArguments().isEmpty()) return "";
+                || call.getValueArguments().size() > ARGUMENT_CEILING || call.getLambdaArguments().size() > 1) return "";
         var qualified = call.getParent() instanceof KtQualifiedExpression parent && parent.getSelectorExpression() == call
                 ? parent : null;
         if (qualified != null && !(qualified instanceof KtDotQualifiedExpression)
@@ -123,7 +126,7 @@ public final class NativeSourceLookup {
         var hasLambda = arguments.stream().anyMatch(argument -> argument.getArgumentExpression() instanceof KtLambdaExpression);
         return AnalyzeKt.analyze(file, session -> {
             var resolved = session.resolveCall(call);
-            if (resolved == null) return "";
+            if (resolved == null || !matchesExplicitTypeArguments(session, call, resolved)) return "";
             if (resolved.getSignature().getSymbol() instanceof KaConstructorSymbol constructor) {
                 return constructorLocation(session, file, files, call, qualified, resolved, constructor, leaf.getText());
             }
@@ -425,6 +428,34 @@ public final class NativeSourceLookup {
         return session.collectDiagnostics(file, KaDiagnosticCheckerFilter.ONLY_COMMON_CHECKERS)
                 .stream().anyMatch(diagnostic -> diagnostic.getSeverity() == KaSeverity.ERROR
                         && diagnostic.getTextRanges().stream().anyMatch(range::intersects));
+    }
+
+    private static boolean matchesExplicitTypeArguments(KaSession session, KtCallExpression syntax, KaFunctionCall<?> call) {
+        var arguments = syntax.getTypeArguments();
+        if (arguments.isEmpty()) return true;
+        if (!"1".equals(System.getenv("GODOT_KOTLIN_ANALYSIS_COMPLETE_SCOPE"))
+                || syntax.getValueArgumentList() == null || syntax.getTypeArgumentList().getTextLength() > 256
+                || arguments.size() > 4) return false;
+        if (!(call.getSignature().getSymbol() instanceof KaTypeParameterOwnerSymbol owner)) return false;
+        var parameters = owner.getTypeParameters();
+        if (parameters.size() != arguments.size()) return false;
+        for (int index = 0; index < arguments.size(); index++) {
+            var argument = arguments.get(index);
+            var reference = argument.getTypeReference();
+            if (argument.getProjectionKind() != KtProjectionKind.NONE || reference == null) return false;
+            var element = reference.getTypeElement();
+            if (element instanceof KtNullableType nullable) element = nullable.getInnerType();
+            if (!(element instanceof KtUserType named)) return false;
+            for (var segment = named; segment != null; segment = segment.getQualifier()) {
+                if (segment.getReferencedName() == null || segment.getReferencedName().equals("_")
+                        || !segment.getTypeArguments().isEmpty()) return false;
+            }
+            var explicit = session.getType(reference);
+            var resolved = call.getTypeArgumentsMapping().get(parameters.get(index));
+            if (!concreteType(explicit) || !concreteType(resolved)
+                    || !session.semanticallyEquals(explicit, resolved, KaSubtypingErrorTypePolicy.STRICT)) return false;
+        }
+        return true;
     }
 
     private static boolean concreteTypeArguments(KaFunctionCall<?> call, List<KaTypeParameterSymbol> parameters) {

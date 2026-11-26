@@ -664,6 +664,8 @@ ANALYSIS_PROBES = {
                               "KOTLIN_ANALYSIS_CODEEDIT selected indexed"),
     "kanalysiscontextcall": ("KOTLIN_ANALYSIS_CONTEXT_CALL_RESULT failures=0",
                             "KOTLIN_ANALYSIS_CODEEDIT selected indexed"),
+    "kanalysisexplicittypelookup": ("KOTLIN_ANALYSIS_EXPLICIT_TYPE_LOOKUP_RESULT failures=0",
+                                    "KOTLIN_ANALYSIS_CODEEDIT selected indexed"),
     "kanalysiscallablereference": ("KOTLIN_ANALYSIS_CALLABLE_REFERENCE_RESULT failures=0",
                                   "KOTLIN_ANALYSIS_CODEEDIT selected indexed"),
     "kanalysisextensionpropertylookup": ("KOTLIN_ANALYSIS_EXTENSION_PROPERTY_LOOKUP_RESULT failures=0",
@@ -900,6 +902,21 @@ class Reader {
     fun read(value: Int): String = "$env$token$value"
     context(env: Env, token: Token)
     fun read(value: String): String = value + env + token
+}
+""")
+                elif mode == "kanalysisexplicittypelookup":
+                    (project / "scripts/AnalysisExplicitTypes.kt").write_text("""package model.explicit
+
+fun <T : Number> choose(value: Int): String = "int"
+fun <T : Number> choose(value: String): String = "text"
+private fun <T : Number> hidden(value: Int) = value
+fun <T : Number, U> String.decorate(value: Int) = this + value
+
+class Reader {
+    fun <T> read(value: String) = value
+}
+class Store<T : Number>(value: Int) {
+    constructor(value: String) : this(value.length)
 }
 """)
                 elif mode == "kanalysiscallablereference":
@@ -1261,6 +1278,8 @@ val String.p5244ExternalLength get() = length
         elif mode == "kanalysiscontextlookup":
             passed = marker in result.stdout and output.splitlines().count(ANALYSIS_PROBES[mode][1]) == 5
         elif mode == "kanalysiscontextcall":
+            passed = marker in result.stdout and output.splitlines().count(ANALYSIS_PROBES[mode][1]) == 5
+        elif mode == "kanalysisexplicittypelookup":
             passed = marker in result.stdout and output.splitlines().count(ANALYSIS_PROBES[mode][1]) == 5
         elif mode == "kanalysiscallablereference":
             passed = marker in result.stdout and output.splitlines().count(ANALYSIS_PROBES[mode][1]) == 6
