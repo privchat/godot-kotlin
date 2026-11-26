@@ -203,7 +203,7 @@ internal object CompilerCompletion {
         val project = canonicalLocalPath(ProjectSettings.globalizePath("res://")) ?: return true
         // This only runs for tentative compiled navigation, never for a completion keystroke.
         val source = readCanonicalLocalText("$project/$relative", maxBytes = COMPILED_LOOKUP_SOURCE_LIMIT) ?: return true
-        return source.sha256ForCompiledLookup() != digest
+        return source.sha256ForCompiledLookup() != digest || !openDestinationMatches(scripts, location.path, source)
     }
 
     fun typeOf(path: String?, target: CompletionTarget, clicked: Boolean = false,
@@ -232,6 +232,8 @@ internal object CompilerCompletion {
                     (request.lookup != null || receiver?.indexedMembersAreCurrent() != false)
                 ) {
                     val member = cached.receiver?.members?.singleOrNull()
+                    if (request.lookup != null && member != null &&
+                        !indexedDestinationMatches(scripts, member)) return null
                     if (clicked && member != null) previewSource(member)
                     if (hover && member != null) {
                         member.currentLocation()?.let { showHover(editor, request, it, member) }
@@ -278,6 +280,21 @@ internal object CompilerCompletion {
         if (dirty.isEmpty()) return emptyList()
         // A disk version can select a different declaration than an unavailable dirty tab.
         if (dirty.size > 8) return null
+        val editors = openScriptEditors(scripts) ?: return null
+        if (editors[activePath]?.let(::scriptCodeEdit)?.instanceId != activeEditor) return null
+        val result = mutableListOf<Overlay>()
+        var total = sourceLength
+        for (path in dirty.sorted()) {
+            val editor = editors[path]?.let(::scriptCodeEdit) ?: return null
+            val source = editor.text
+            total += source.length
+            if (total > 256_000 || source.contains(COMPILER_COMPLETION_MARKER)) return null
+            result += Overlay(path, source)
+        }
+        return result
+    }
+
+    private fun openScriptEditors(scripts: ScriptEditor): Map<String, Long>? {
         val editorIds = mutableListOf<Long>()
         for (id in objectIds(scripts, "get_open_script_editors") { it }) {
             when (NodeAccess.classNameOf(id)) {
@@ -293,21 +310,26 @@ internal object CompilerCompletion {
         // for Scripts and TextEditor for TextFile/JSON, which get_open_scripts omits.
         // Keep refusing if a candidate class, path, or active editor cannot be paired.
         if (paths.size != editorIds.size || paths.distinct().size != paths.size) return null
-        val editors = paths.zip(editorIds).toMap()
-        fun base(path: String): CodeEdit? = editors[path]?.let {
-            ScriptEditorBase().also { tab -> tab.instanceId = it }.getBaseEditor()?.asCodeEditOrNull()
-        }
-        if (base(activePath)?.instanceId != activeEditor) return null
-        val result = mutableListOf<Overlay>()
-        var total = sourceLength
-        for (path in dirty.sorted()) {
-            val editor = base(path) ?: return null
-            val source = editor.text
-            total += source.length
-            if (total > 256_000 || source.contains(COMPILER_COMPLETION_MARKER)) return null
-            result += Overlay(path, source)
-        }
-        return result
+        return paths.zip(editorIds).toMap()
+    }
+
+    private fun scriptCodeEdit(id: Long): CodeEdit? =
+        ScriptEditorBase().also { tab -> tab.instanceId = id }.getBaseEditor()?.asCodeEditOrNull()
+
+    private fun openDestinationMatches(scripts: ScriptEditor, path: String, expected: String?): Boolean {
+        val editors = openScriptEditors(scripts) ?: return false
+        val destination = editors[path] ?: return true
+        if (expected == null) return false
+        val text = scriptCodeEdit(destination)?.text ?: return false
+        return text == expected || text == expected.replace("\r\n", "\n")
+    }
+
+    private fun indexedDestinationMatches(scripts: ScriptEditor, member: CompilerMember): Boolean {
+        val path = member.location?.path ?: return false
+        if (member.indexedDigest == null || path !in generatedScriptPaths) return true
+        // A clean tab can still display a previous revision after an external write.
+        // The cached editor will use its displayed text when applying the line.
+        return openDestinationMatches(scripts, path, member.sourceSnapshot)
     }
 
     private fun <T> objectIds(scripts: ScriptEditor, method: String, read: (Long) -> T): List<T> {
@@ -645,6 +667,10 @@ internal object CompilerCompletion {
             if (editor.text != job.request.source) return
             val member = receiver.members.singleOrNull() ?: return
             val location = member.currentLocation() ?: return
+            if (!indexedDestinationMatches(scripts, member)) {
+                result = null
+                return
+            }
             if (job.request.hover) {
                 showHover(editor, job.request, location, member)
                 return

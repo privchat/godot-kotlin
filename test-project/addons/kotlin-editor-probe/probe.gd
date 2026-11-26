@@ -11160,6 +11160,10 @@ func _async_navigation_gate() -> void:
 	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
 	var scripts := get_editor_interface().get_script_editor()
 	var path := "res://scripts/debug_store.kt"
+	var case := OS.get_environment("GODOT_KOTLIN_ASYNC_CASE")
+	if case in ["destination-match", "destination-stale", "destination-overlay"]:
+		await _async_navigation_destination(scripts, path, case)
+		return
 	var target := "res://nav_async/Target.kt"
 	get_editor_interface().edit_script(load(path), 1, 0, false)
 	await _frames(10)
@@ -11171,7 +11175,6 @@ func _async_navigation_gate() -> void:
 		var disk := FileAccess.get_file_as_string(path)
 		var target_original := FileAccess.get_file_as_string(target)
 		var source := "package test.project\nimport async.boundary.asyncTarget\nfun inspect() = asyncTarget()\n"
-		var case := OS.get_environment("GODOT_KOTLIN_ASYNC_CASE")
 		var overload_case := case.begins_with("overload-")
 		var after_receipt := case.ends_with("-after-receipt")
 		var added_overload := OS.get_environment("GODOT_KOTLIN_ASYNC_ADDED_OVERLOAD")
@@ -11359,6 +11362,66 @@ func _async_navigation_gate() -> void:
 				switched_buffer.tag_saved_version()
 				_check(scripts.close_file(expected_path) == OK, "could not close the switched tab")
 			_check(scripts.close_file(path) == OK, "could not close asynchronous navigation tab")
+	await _frames(3)
+	print("KOTLIN_ASYNC_NAVIGATION_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+func _async_navigation_destination(scripts: ScriptEditor, path: String, case: String) -> void:
+	var stale := case == "destination-stale"
+	var overlay := case == "destination-overlay"
+	var target := "res://scripts/chain_middle.kt"
+	var settings := EditorInterface.get_editor_settings()
+	settings.set_setting("text_editor/behavior/files/auto_reload_scripts_on_external_change", false)
+	var target_disk := FileAccess.get_file_as_string(target)
+	EditorInterface.edit_script(load(target), 1, 0, false)
+	await _frames(10)
+	var destination := scripts.get_current_editor().get_base_editor() as CodeEdit
+	var original_destination := destination.text
+	if overlay:
+		destination.text += "\nfun asyncTarget(): Int = 17\n"
+	var expected_destination := destination.text
+	var original_line := destination.get_caret_line()
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var editor := scripts.get_current_editor().get_base_editor() as CodeEdit
+	var original := editor.text
+	var source := "package test.project\nfun inspect() = asyncTarget()\n"
+	editor.text = source
+	editor.set_caret_line(0, false)
+	if stale:
+		var file := FileAccess.open(target, FileAccess.WRITE)
+		file.store_string(target_disk + "\nfun asyncTarget(): Int = 17\n")
+		file.close()
+	var same := destination.text == FileAccess.get_file_as_string(target)
+	var dirty := scripts.get_unsaved_files().has(target)
+	_check(same == not (stale or overlay) and dirty == overlay,
+		"destination fixture text or unsaved state does not match its selected mode")
+	var gate := OS.get_environment("GODOT_KOTLIN_ASYNC_GATE")
+	editor.symbol_lookup.emit("asyncTarget", 1, editor.get_line(1).find("asyncTarget") + 1)
+	var ready := await _until_ms(func(): return FileAccess.file_exists(gate + ".ready"), 18000)
+	_check(ready, "real compiler did not reach the destination answer gate")
+	if ready:
+		var release := FileAccess.open(gate + ".release", FileAccess.WRITE)
+		release.store_string("release")
+		release.close()
+		var finished := await _until_ms(func(): return FileAccess.file_exists(gate + ".finished"), 4000)
+		_check(finished, "destination compiler gate did not exit")
+		var navigated := await _until_ms(func(): return scripts.get_current_script().resource_path == target, 4000)
+		var declaration := destination.get_line(destination.get_caret_line()) == "fun asyncTarget(): Int = 17"
+		var preserved := destination.text == expected_destination and editor.text == source and (not stale or destination.get_caret_line() == original_line)
+		print("KOTLIN_ASYNC_DESTINATION stale=", stale, " dirty=", dirty, " same=", same, " navigated=", navigated, " declaration=", declaration, " preserved=", preserved)
+		_check(navigated == not stale and declaration == not stale and preserved,
+			"lookup applied a coordinate to a different editor text")
+	if stale:
+		var restore := FileAccess.open(target, FileAccess.WRITE)
+		restore.store_string(target_disk)
+		restore.close()
+	if overlay:
+		destination.text = original_destination
+		destination.tag_saved_version()
+	editor.text = original
+	editor.tag_saved_version()
+	_check(scripts.close_file(path) == OK and scripts.close_file(target) == OK, "could not close destination fixture tabs")
 	await _frames(3)
 	print("KOTLIN_ASYNC_NAVIGATION_RESULT failures=", failures)
 	get_tree().quit(failures)

@@ -12,7 +12,8 @@ import time
 import editor_tooling as probe
 
 AFTER_RECEIPT_CASES = ("overload-after-receipt", "overload-workspace-after-receipt")
-CASES = ("control", "overload-added", "overload-workspace-added", *AFTER_RECEIPT_CASES, "unsealed-answer", "overload-ignored-added", "disk-replace", "dependency-static", "dependency-replace",
+DESTINATION_CASES = ("destination-match", "destination-stale", "destination-overlay")
+CASES = ("control", *DESTINATION_CASES, "overload-added", "overload-workspace-added", *AFTER_RECEIPT_CASES, "unsealed-answer", "overload-ignored-added", "disk-replace", "dependency-static", "dependency-replace",
          "dependency-workspace-static", "dependency-workspace-replace", "buffer-edit", "switch-tab", "close-tab", "repath-tab", "disable-editor", "shutdown", "expired", "late-exit")
 GATE = '''#!/usr/bin/env python3
 import hashlib,json,os,subprocess,sys,time
@@ -53,7 +54,7 @@ shutdown=case=="shutdown"
 ready=time.monotonic()
 tab=bytes([9])
 guards=[row.rsplit(tab,1)[-1] for row in answer.splitlines() if row.startswith(b"GUARD"+tab)]
-Path(str(gate)+".ready").write_text(json.dumps({"exit":code,"answer_bytes":len(answer),"sha256":hashlib.sha256(answer).hexdigest(),"has_source":b"SOURCE\\t" in answer,"has_dependency_guard":b"res://nav_async/Dependency.kt" in guards,"has_workspace_guard":b"library/workspace-root-1/Dependency.kt" in guards,"request_dir":str(source.parent)}))
+Path(str(gate)+".ready").write_text(json.dumps({"exit":code,"answer_bytes":len(answer),"sha256":hashlib.sha256(answer).hexdigest(),"has_source":b"SOURCE\\t" in answer,"has_overlay":b" overlay-0.kt " in answer,"has_dependency_guard":b"res://nav_async/Dependency.kt" in guards,"has_workspace_guard":b"library/workspace-root-1/Dependency.kt" in guards,"request_dir":str(source.parent)}))
 while source.is_file() and not Path(str(gate)+".release").exists():
     if shutdown and time.monotonic()-ready>25:
         break
@@ -85,9 +86,14 @@ def main():
             probe.prepare_analysis_project(project)
             saved = project / "scripts/debug_store.kt"
             saved_hash = hashlib.sha256(saved.read_bytes()).hexdigest()
-            indexed = project / "nav_async/Target.kt"
-            indexed.parent.mkdir()
-            if case.startswith("overload-"):
+            indexed = project / ("scripts/chain_middle.kt" if case in DESTINATION_CASES else "nav_async/Target.kt")
+            old_destination = indexed.read_text() if case in DESTINATION_CASES else None
+            if case not in DESTINATION_CASES:
+                indexed.parent.mkdir()
+            if case in DESTINATION_CASES:
+                if case == "destination-match":
+                    indexed.write_text(old_destination + "\nfun asyncTarget(): Int = 17\n")
+            elif case.startswith("overload-"):
                 indexed.write_text("package async.boundary\nfun asyncTarget(value: Any): Int = 17\n")
                 competing_directory = scratch / "workspace" if case.startswith("overload-workspace-") else indexed.parent
                 if case == "overload-ignored-added":
@@ -165,8 +171,9 @@ def main():
         unexpected = [line for line in output.splitlines() if "ERROR:" in line or "leaked at exit" in line
                       or "Leaked instance" in line or ("[godot-kotlin] save " in line and not line.endswith(" result=0"))]
         passed = (result.returncode == 0 and "KOTLIN_ASYNC_NAVIGATION_RESULT failures=0" in output
-                  and not unexpected and answer.get("exit") == 0 and answer.get("has_source") and restored)
-        if case == "control":
+                  and not unexpected and answer.get("exit") == 0 and restored
+                  and answer.get("has_overlay" if case == "destination-overlay" else "has_source"))
+        if case in ("control", *DESTINATION_CASES):
             passed = passed and receipts == ["--source-stamp accepted", "--source-scope-only accepted"]
         if case == "unsealed-answer":
             passed = passed and unsealed and not receipts
@@ -189,7 +196,7 @@ def main():
                         **({"after_receipt_mutation": mutation} if mutation else {}),
                         **({"shutdown": shutdown} if shutdown is not None else {}),
                         "sha256": hashlib.sha256(log.read_bytes()).hexdigest(),
-                        "witness": [line for line in output.splitlines() if line.startswith(("KOTLIN_ASYNC_NAVIGATION case=", "KOTLIN_ASYNC_NAVIGATION_REOPEN ", "KOTLIN_ASYNC_NAVIGATION_SHUTDOWN ",
+                        "witness": [line for line in output.splitlines() if line.startswith(("KOTLIN_ASYNC_NAVIGATION case=", "KOTLIN_ASYNC_DESTINATION ", "KOTLIN_ASYNC_NAVIGATION_REOPEN ", "KOTLIN_ASYNC_NAVIGATION_SHUTDOWN ",
                                                                                                    "KOTLIN_ASYNC_NAVIGATION_DISABLED ", "KOTLIN_ASYNC_NAVIGATION_REPATH "))]})
         print(f"ASYNC_NAVIGATION case={case} passed={bool(passed)}", flush=True)
     (args.log_dir / "editor-async-navigation.json").write_text(json.dumps({"passed": not failures,
