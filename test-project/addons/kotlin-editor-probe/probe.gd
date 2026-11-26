@@ -3020,6 +3020,7 @@ func _verify_float32_rows_inspector() -> void:
 		["strings", "StringRowMap", '"edited": ', '"other": ', "edited"],
 		["integers", "KeyRowMap", "9007199254740993: ", "0: ", 9007199254740993],
 		["errors", "KeyRowMap", "%d: " % ERR_UNAVAILABLE, "0: ", ERR_UNAVAILABLE],
+		["unsignedKeys", "KeyRowMap", "18446744073709551615: ", "9223372036854775808: ", -1],
 	]
 	var ids: Array[int] = []
 	var precise := true
@@ -3049,6 +3050,12 @@ func _verify_float32_rows_inspector() -> void:
 				field.text = "%s[0.125]\n%s%s" % [shape[2], shape[3], bad]
 				apply.pressed.emit()
 				refused = refused and resource.get(property) == original
+			if shape[0] == "unsignedKeys":
+				for invalid_keys: String in ["18446744073709551616: [0.125]", "-1: [0.125]",
+						"18446744073709551615: [0.125]\n18446744073709551615: [0.25]"]:
+					field.text = invalid_keys
+					apply.pressed.emit()
+					refused = refused and resource.get(property) == original
 			var cells := "[-0.0, null, 0.1, 16777217.0]" if nullable else "[-0.0, 0.1, 16777217.0]"
 			field.text = "%s%s\n%s[]" % [shape[2], cells, shape[3]]
 			apply.pressed.emit()
@@ -3061,6 +3068,8 @@ func _verify_float32_rows_inspector() -> void:
 			if row is Array and not row.is_empty() and typeof(row[0]) == TYPE_FLOAT:
 				bytes.encode_double(0, row[0])
 			widget.update_property()
+			if shape[0] == "unsignedKeys":
+				precise = precise and edited.get(-9223372036854775807 - 1) == [] and field.text.contains(shape[3] + "[]")
 			signed_zero = signed_zero and bytes[7] == 0x80 and field.text.contains(shape[2] + "[-0.0,")
 			var history := manager.get_history_undo_redo(manager.get_object_history_id(resource))
 			if history != null and history.has_undo():
@@ -3077,7 +3086,7 @@ func _verify_float32_rows_inspector() -> void:
 			cleared = cleared and resource.get(property).is_empty()
 	EditorInterface.inspect_object(null)
 	await _frames(4)
-	var cleaned := ids.size() == 8 and ids.all(func(id): return not is_instance_id_valid(id))
+	var cleaned := ids.size() == 10 and ids.all(func(id): return not is_instance_id_valid(id))
 	print("EDITOR_FLOAT32_ROWS precise=", precise, " signed_zero=", signed_zero, " refused=", refused,
 		" undo_redo=", undone, " cleared=", cleared, " cleaned=", cleaned)
 	_check(precise and signed_zero and refused and undone and cleared and cleaned, "Float32 rows lost precision or lifecycle")

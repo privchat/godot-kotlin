@@ -1564,7 +1564,7 @@ data class EngineEnumRowShape(val cellType: String, val nullableCells: Boolean, 
     val validatesDecodedRows: Boolean get() = narrowKey || cellType == "Float"
 
     fun withInspectorKeyWidth(hint: String): String =
-        exactRowKeyWidth(keyType)?.let { "${it.lowercase()}_keys:$hint" } ?: hint
+        if (unsignedKey) "uint64_keys:$hint" else exactRowKeyWidth(keyType)?.let { "${it.lowercase()}_keys:$hint" } ?: hint
 
     fun typeName(cell: String, key: String? = keyType): String {
         val row = "List<$cell${if (nullableCells) "?" else ""}>"
@@ -1615,6 +1615,7 @@ data class EngineEnumRowShape(val cellType: String, val nullableCells: Boolean, 
             val width = exactRowKeyWidth(keyType)
             return when {
                 width != null -> "$narrowed?.let(::narrow${width}RowKeys)"
+                unsignedKey -> "$narrowed?.entries?.associate { (key, row) -> key.toULong() to row }"
                 generatedKey -> "$narrowed?.entries?.associate { (key, row) -> $keyType(key) to row }"
                 else -> narrowed
             }
@@ -1664,7 +1665,7 @@ fun engineEnumRowShape(type: String): EngineEnumRowShape? {
         val shape = EngineEnumRowShape(cellType, nullableCells = cell.endsWith("?"), keyType = key)
         return shape.takeIf { it.typeName(cellType) == type }
     }
-    if (unsignedKey) return null
+    if (unsignedKey && cellType != "Float") return null
     if (cellType != "Float" && !((generatedKey || narrowKey) &&
             cellType in setOf("Long", "Boolean", "String", "Double", "Int", "UInt", "Short", "UShort", "Byte", "UByte")) &&
         engineEnumDescriptor(cellType) == null) return null

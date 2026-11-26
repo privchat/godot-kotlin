@@ -5,12 +5,14 @@ const CASES := [
 	[&"strings", &"echo_strings", "edited"],
 	[&"integers", &"echo_integers", 9007199254740993],
 	[&"errors", &"echo_errors", ERR_UNAVAILABLE],
+	[&"unsignedKeys", &"echo_unsigned_keys", -1],
 ]
 const NULLABLE_CASES := [
 	[&"nullableRows", &"echo_nullable_rows", null],
 	[&"nullableStrings", &"echo_nullable_strings", "edited"],
 	[&"nullableIntegers", &"echo_nullable_integers", 9007199254740993],
 	[&"nullableErrors", &"echo_nullable_errors", ERR_UNAVAILABLE],
+	[&"nullableUnsignedKeys", &"echo_nullable_unsigned_keys", -1],
 ]
 
 func _initialize() -> void:
@@ -80,6 +82,12 @@ func _probe() -> void:
 		resource.set(row_case[0], echoed)
 		row[0] = 42.0
 		detached = detached and _same_bits(exact_input, _row(row_case[2], resource.get(row_case[0])))
+	var unsigned := _same_bits(exact_input, resource.call(&"unsigned_lookup", -1))
+	var unsigned_shape := {-1: exact_input, 0: [0.125], -9223372036854775807 - 1: [-0.25]}
+	var unsigned_echo: Variant = resource.call(&"echo_unsigned_keys", unsigned_shape)
+	unsigned = unsigned and unsigned_echo is Dictionary and unsigned_echo.size() == unsigned_shape.size()
+	for key: int in unsigned_shape:
+		unsigned = unsigned and _same_bits(unsigned_shape[key], unsigned_echo.get(key))
 	var binary := _round_trip(resource, CASES, exact_input, "res")
 	var text_input := [0.125, -0.25, 32.0]
 	for row_case: Array in CASES:
@@ -89,8 +97,8 @@ func _probe() -> void:
 	var rounded_expected := [_float32(0x3dcccccd), _float32(0xbdcccccd), 16777216.0]
 	var rounded := _same_bits(rounded_expected, _row(null, resource.call(&"echo_rows", _shape(null, rounded_input))))
 	print("FLOAT32_ROWS_SHARED exact=", exact, " typed=", typed, " detached=", detached,
-		" binary=", binary, " text=", text, " rounded=", rounded)
-	var passed := exact and typed and detached and binary and text and rounded
+		" binary=", binary, " text=", text, " rounded=", rounded, " unsigned=", unsigned)
+	var passed := exact and typed and detached and binary and text and rounded and unsigned
 	if not csharp:
 		passed = _check_kotlin(resource) and passed
 	print("FLOAT32_ROWS_RESULT failures=", 0 if passed else 1)

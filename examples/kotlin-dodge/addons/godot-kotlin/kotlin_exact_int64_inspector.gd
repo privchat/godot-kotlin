@@ -109,6 +109,7 @@ func _parse_begin(object: Object) -> void:
 			"godot_kotlin:uint16_keys:": IntegerCellRange.UINT16,
 			"godot_kotlin:int32_keys:": IntegerCellRange.INT32,
 			"godot_kotlin:uint32_keys:": IntegerCellRange.UINT32,
+			"godot_kotlin:uint64_keys:": IntegerCellRange.UINT64,
 		}
 		if info.type == TYPE_DICTIONARY:
 			for prefix in ROW_KEY_RANGE_PREFIXES:

@@ -8,6 +8,11 @@ public partial class Float32RowReference : Resource
     [Export] public Dictionary<long, Array<float>> integers = new() { { 9, new Array<float> { 0.125f } } };
     [Export] public Dictionary<Godot.Error, Array<float>> errors = new() { { Godot.Error.Unavailable, new Array<float> { 0.125f } } };
 
+    [Export] public Dictionary<ulong, Array<float>> unsignedKeys = new() { { ulong.MaxValue, new Array<float> { 0.125f } } };
+
+    public Array<float> unsigned_lookup(long key) => unsignedKeys[unchecked((ulong)key)];
+    public Dictionary<ulong, Array<float>> echo_unsigned_keys(Dictionary<ulong, Array<float>> values) => CopyMap(values);
+
     public string kotlin_state() => "script=Float32Rows";
 
     private static Array<float> Copy(Array<float> values)

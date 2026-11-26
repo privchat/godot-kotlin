@@ -10136,7 +10136,7 @@ def verify_int32_rows():
     print("Int32 rows: exact limits, atomic refusal, storage, Inspector and cleanup passed")
 
 
-FLOAT32_ROWS_SHARED_RESULT = "FLOAT32_ROWS_SHARED exact=true typed=true detached=true binary=true text=true rounded=true"
+FLOAT32_ROWS_SHARED_RESULT = "FLOAT32_ROWS_SHARED exact=true typed=true detached=true binary=true text=true rounded=true unsigned=true"
 
 
 def verify_float32_rows():
@@ -10148,7 +10148,7 @@ def verify_float32_rows():
                 "cleared=true")
     conversions = ("Cannot convert argument 1 from Array to Array", "Cannot convert argument 1 from Dictionary to Dictionary")
     if (expected not in output or FLOAT32_ROWS_SHARED_RESULT not in output or "FLOAT32_ROWS_RESULT failures=0" not in output
-            or len(diagnostics) != 52 or any(not any(phrase in line for phrase in conversions) for line in diagnostics)
+            or len(diagnostics) != 65 or any(not any(phrase in line for phrase in conversions) for line in diagnostics)
             or re.search(r"Leaked instance|leaked at exit", output)):
         raise RuntimeError(f"Float32 row boundary failed; see logs/development/{name}.log")
 
