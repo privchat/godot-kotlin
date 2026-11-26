@@ -12865,9 +12865,11 @@ def main():
         def editor_suite(script, name, timeout, *arguments):
             return execute([sys.executable, script, *arguments], name, timeout=timeout)
 
-        # Preserve the existing suite budget and reserve the added import lookup's
-        # own 180-second limit. Individual editor deadlines remain in editor_tooling.py.
-        print(editor_suite("parity/editor_tooling.py", "editor-completion", 2430, "--compiler").strip())
+        # The combined beta3 run reached 2430 seconds after the successful import lookup,
+        # before bare expressions and parameter lookup. Include the new context-member
+        # session and observed variance of the compiler stress case. Per-editor deadlines
+        # and all result markers remain enforced by editor_tooling.py.
+        print(editor_suite("parity/editor_tooling.py", "editor-completion", 2760, "--compiler").strip())
         with ThreadPoolExecutor(max_workers=4) as suites:
             # The full beta3 run hit 960 seconds after 728 launches, before the final
             # directory, discard and history checks. Each editor still has its own 45-second limit.
