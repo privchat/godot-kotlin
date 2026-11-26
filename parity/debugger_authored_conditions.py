@@ -230,6 +230,26 @@ def odd_divisors(source):
     return fixture, expected
 
 
+def parity_divisors(source):
+    function = "kotlin_parity_divisor_continuations"
+    body = method_lines(source, function)
+    anchors = [next(line for line, text in body if f"continuationParity{operation}Scalar(" in text)
+               for operation in ("Quotient", "Remainder", "Product", "Opaque")]
+    results = [
+        "18:23:36:57:4:1:qrpo",
+        "18:31:44:57:4:1:qrpo",
+        "14:31:44:57:4:1:qrpo",
+        "18:31:36:57:4:0:qrpo",
+    ]
+    fixture = {"anchors": anchors, "calls": [[function, str(mode)] for mode in range(len(results))], "results": results}
+    # The effectful selector preserves normal execution and the earlier source snapshot,
+    # even though the expression's bit pattern could otherwise prove a nonzero divisor.
+    states = ((1, 7), (2, 7), (3, 7), (3, 2))
+    expected = [([STORE, line, function], {"calls": calls, "delta": delta})
+                for _ in results for line, (calls, delta) in zip(anchors, states, strict=True)]
+    return fixture, expected
+
+
 def earlier_inline_callbacks(source):
     function = "kotlin_earlier_inline_callbacks"
     body = method_lines(source, function)
@@ -1291,6 +1311,7 @@ CASES = {
     "grouped-boolean": grouped_boolean,
     "local-updates": local_updates,
     "odd-divisors": odd_divisors,
+    "parity-divisors": parity_divisors,
     "cross-width-divisors": cross_width_divisors,
     "earlier-inline": earlier_inline_callbacks,
     "standard-inline": standard_inline_callbacks,

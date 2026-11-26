@@ -12967,6 +12967,9 @@ def main():
                        "--case", "odd-divisors", "--log", str(LOGS / "debugger-odd-divisors-engine.log")],
                       "debugger-odd-divisors", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
+                       "--case", "parity-divisors", "--log", str(LOGS / "debugger-parity-divisors-engine.log")],
+                      "debugger-parity-divisors", timeout=150).strip())
+        print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "cross-width-divisors", "--log", str(LOGS / "debugger-cross-width-divisors-engine.log")],
                       "debugger-cross-width-divisors", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),

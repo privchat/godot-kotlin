@@ -3168,6 +3168,53 @@ class BreakStore : GodotScript() {
     private fun continuationEarlierRepeatedScalar(value: Long): Long = value
     private fun continuationEarlierDuplicateScalar(value: Long): Long = value
 
+    private fun continuationParityQuotientScalar(value: Long): Long = value
+    private fun continuationParityRemainderScalar(value: Long): Long = value
+    private fun continuationParityProductScalar(value: Long): Long = value
+    private fun continuationParityOpaqueScalar(value: Long): Long = value
+
+    fun kotlin_parity_divisor_continuations(mode: String): String {
+        continuationTrace = ""
+        val bits = when (mode) {
+            "1" -> 4L
+            "2" -> -4L
+            "3" -> Long.MAX_VALUE
+            else -> 0L
+        }
+        val value = if (mode == "3") Long.MIN_VALUE else 11L
+        var calls = 0L
+        var reads = 0L
+        val quotient = continuationModuleParityQuotient(value, bits, 3L, 5L) { selected ->
+            var delta = 2L
+            listOf(
+                run { calls += 1L; delta += 5L; continuationTrace += "q"; selected },
+                continuationParityQuotientScalar(selected + calls + delta),
+            ).sum()
+        }
+        val remainder = continuationModuleParityNarrowRemainder(value, bits, 7L, 11L) { selected ->
+            var delta = 2L
+            listOf(
+                run { calls += 1L; delta += 5L; continuationTrace += "r"; selected },
+                continuationParityRemainderScalar(selected + calls + delta),
+            ).sum()
+        }
+        val product = continuationModuleParityProduct(value, bits, 13L, 17L) { selected ->
+            var delta = 2L
+            listOf(
+                run { calls += 1L; delta += 5L; continuationTrace += "p"; selected },
+                continuationParityProductScalar(selected + calls + delta),
+            ).sum()
+        }
+        val opaque = continuationModuleParityOpaque(mode != "3", value, 19L, 23L, { reads += 1L; bits }) { selected ->
+            var delta = 2L
+            listOf(
+                run { calls += 1L; delta += 5L; continuationTrace += "o"; selected },
+                continuationParityOpaqueScalar(selected + calls + delta),
+            ).sum()
+        }
+        return "$quotient:$remainder:$product:$opaque:$calls:$reads:$continuationTrace"
+    }
+
     fun kotlin_earlier_inline_callbacks(): String {
         continuationTrace = ""
         var calls = 0L

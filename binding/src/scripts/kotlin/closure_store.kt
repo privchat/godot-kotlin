@@ -1043,6 +1043,22 @@ internal inline fun continuationModuleUnprovenOddDivisor(enabled: Boolean, value
                                                           hit: Long, miss: Long, block: (Long) -> Long): Long =
     if (enabled && value % ((bits shl distance) xor 1) == 0L) block(hit) else block(miss)
 
+internal inline fun continuationModuleParityQuotient(value: Long, bits: Long, hit: Long, miss: Long,
+                                                      block: (Long) -> Long): Long =
+    if (value / ((bits and -2L) + 3L) < 0L) block(hit) else block(miss)
+
+internal inline fun continuationModuleParityNarrowRemainder(value: Long, bits: Long, hit: Long, miss: Long,
+                                                             block: (Long) -> Long): Long =
+    if (value % ((bits and -2L) - 1L).toInt() == 0L) block(hit) else block(miss)
+
+internal inline fun continuationModuleParityProduct(value: Long, bits: Long, hit: Long, miss: Long,
+                                                     block: (Long) -> Long): Long =
+    if (value % (bits * 2L + 1L) == 0L) block(hit) else block(miss)
+
+internal inline fun continuationModuleParityOpaque(enabled: Boolean, value: Long, hit: Long, miss: Long,
+                                                    bits: () -> Long, block: (Long) -> Long): Long =
+    if (enabled && value / ((bits() and -2L) + 3L) == 0L) block(hit) else block(miss)
+
 internal inline fun continuationModuleEarlierBlock(block: (Long) -> Long, value: Long): Long = block(value)
 
 internal inline fun continuationModuleEarlierDefault(block: (Long) -> Long, value: Long = 13L): Long = block(value)

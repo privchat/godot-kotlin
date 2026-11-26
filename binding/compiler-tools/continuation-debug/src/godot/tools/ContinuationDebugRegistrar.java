@@ -1831,6 +1831,14 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if (!(expression instanceof IrCall call)) return LowBit.UNKNOWN;
 
             var args = call.getArguments();
+            if (args.size() == 1 && args.get(0) != null) {
+                var operand = args.get(0);
+                var from = signedIntegerOwner(operand.getType());
+                // Signed conversions preserve the least significant bit even when
+                // narrowing would invalidate a plain nonzero proof.
+                if (from != null && isNamedCall(call, from + ".to" + owner.substring("kotlin.".length()), 1))
+                    return knownLowBit(operand, from);
+            }
             if (isNamedCall(call, owner + ".unaryMinus", 1)) return knownLowBit(args.get(0), owner);
             if (isNamedCall(call, owner + ".inv", 1)) {
                 return switch (knownLowBit(args.get(0), owner)) {
@@ -1846,9 +1854,12 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 return (amount & mask) == 0 ? knownLowBit(args.get(0), owner) : LowBit.CLEAR;
             }
 
-            boolean and = isNamedCall(call, owner + ".and", 2);
+            // At bit zero, wrapping multiply is AND and wrapping
+            // addition/subtraction are XOR. Higher bits and overflow are irrelevant.
+            boolean and = isNamedCall(call, owner + ".and", 2) || isNamedCall(call, owner + ".times", 2);
             boolean or = isNamedCall(call, owner + ".or", 2);
-            boolean xor = isNamedCall(call, owner + ".xor", 2);
+            boolean xor = isNamedCall(call, owner + ".xor", 2) ||
+                isNamedCall(call, owner + ".plus", 2) || isNamedCall(call, owner + ".minus", 2);
             if (!and && !or && !xor) return LowBit.UNKNOWN;
             var left = knownLowBit(args.get(0), owner);
             var right = knownLowBit(args.get(1), owner);
