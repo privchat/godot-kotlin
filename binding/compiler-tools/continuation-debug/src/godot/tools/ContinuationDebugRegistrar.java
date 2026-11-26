@@ -432,7 +432,9 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 if (collectionBody != null) {
                     var types = context.getIrBuiltIns();
                     for (var parameter : collectionBody.getParameters()) {
-                        var type = parameter.getType();
+                        // An initialized nullable scalar is safe to read as the original
+                        // boxed value. The snapshot keeps null without evaluating anything.
+                        var type = IrTypesKt.makeNotNull(parameter.getType());
                         if (parameter.getKind() == IrParameterKind.Regular && !parameter.getName().isSpecial() &&
                             (type.equals(types.getIntType()) || type.equals(types.getLongType()) ||
                              type.equals(types.getDoubleType()) || type.equals(types.getBooleanType()) ||
@@ -826,7 +828,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     knownCollectionAction(callee, name.shortName().asString().equals("forEachIndexed"));
                 case "kotlin.collections.map", "kotlin.collections.mapIndexed",
                      "kotlin.collections.filter", "kotlin.collections.filterIndexed", "kotlin.collections.filterNot",
-                     "kotlin.collections.takeWhile", "kotlin.collections.dropWhile",
+                     "kotlin.collections.takeWhile", "kotlin.collections.dropWhile", "kotlin.collections.partition",
                      "kotlin.collections.any", "kotlin.collections.all", "kotlin.collections.none",
                      "kotlin.collections.firstOrNull", "kotlin.collections.find",
                      "kotlin.collections.lastOrNull", "kotlin.collections.findLast",
@@ -926,7 +928,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 case "kotlin.collections.any", "kotlin.collections.all", "kotlin.collections.none" -> true;
                 default -> false;
             };
-            boolean predicate = quantified || switch (qualifiedName) {
+            boolean partitioned = qualifiedName.equals("kotlin.collections.partition");
+            boolean predicate = quantified || partitioned || switch (qualifiedName) {
                 case "kotlin.collections.filter", "kotlin.collections.filterIndexed", "kotlin.collections.filterNot",
                      "kotlin.collections.takeWhile", "kotlin.collections.dropWhile" -> true;
                 default -> false;
@@ -975,6 +978,13 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     (receiverParameters == 1 && !IrTypesKt.getDefaultType(generics.get(0)).equals(element))) return false;
                 if (mapping && !nullableMapping &&
                     !IrTypesKt.getDefaultType(generics.get(receiverParameters)).equals(transformedType)) return false;
+                // The pinned partition executes the predicate exactly once per element
+                // and returns both lists with the original element type.
+                if (partitioned)
+                    return new FqName("kotlin.Pair").equals(resultClass) && result.getArguments().size() == 2 &&
+                        result.getArguments().get(0) instanceof IrTypeProjection accepted &&
+                        hasTypeArguments(accepted.getType(), "kotlin.collections.List", element) &&
+                        hasTypeArguments(result, "kotlin.Pair", accepted.getType(), accepted.getType());
                 return quantified || matchesMappedResult;
             }
 

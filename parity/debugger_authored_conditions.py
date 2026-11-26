@@ -1195,6 +1195,39 @@ def array_accumulation_results(source):
     return fixture, expected
 
 
+def collection_partition_results(source):
+    function = "kotlin_collection_partition"
+    body = method_lines(source, function)
+    markers = {
+        tag: next(i for i, line in body if f'continuationPartitionAccept("{tag}", item)' in line)
+        for tag in "IAP"
+    }
+    step = next(i for i, line in method_lines(source, "continuationPartitionAccept") if "continuationTrace +=" in line)
+    outer = next(i for i, line in body if "val result =" in line)
+    fixture = {
+        "anchors": [*markers.values(), outer],
+        "step_after": [markers["A"]],
+        "calls": [[function, 2], [function, 1], [function, 0]],
+        "integer_arguments": True,
+        "results": [
+            "[2, 4]/[3, null]:([2, 4], [3, null]):([2, 4], [3]):I2;I3;I4;Inull;A2;A3;A4;Anull;P2;P3;P4;",
+            "[]/[3]:([], [3]):([], [3]):I3;A3;P3;",
+            "[]/[]:([], []):([], []):",
+        ],
+    }
+    expected = []
+    for items in ((2, 3, 4, None), (3,), ()):
+        trace = ""
+        for tag, values in (("I", items), ("A", items), ("P", tuple(item for item in items if item is not None))):
+            for item in values:
+                expected.append(([STORE, markers[tag], function], {"continuationTrace": trace, "item": item, "tag": None}))
+                if tag == "A":
+                    expected.append(([STORE, step, function], {"continuationTrace": trace, "item": None, "tag": None}))
+                trace += f"{tag}{'null' if item is None else item};"
+        expected.append(([STORE, outer, function], {"continuationTrace": trace, "item": None, "tag": None}))
+    return fixture, expected
+
+
 def iterable_map_translation(source):
     function = "kotlin_map_translation"
     body = method_lines(source, function)
@@ -1240,6 +1273,7 @@ CASES = {
     "array-callback-results": array_callback_results,
     "iteration-callbacks": iteration_callbacks,
     "array-accumulation-results": array_accumulation_results,
+    "collection-partition-results": collection_partition_results,
     "iterable-map-translation": iterable_map_translation,
     "custom-infix": custom_infix,
     "assignment-setters": assignment_setters,
@@ -1311,6 +1345,10 @@ def verify(root, engine, log, case):
              if line.startswith("AUTHORED_CONDITIONS_REMOTE_STOP ")]
     observed_variables = expected[0][1]
     actual = [(frame, {name: variables.get(name) for name in observed_variables}) for frame, variables in stops]
+    if case == "collection-partition-results":
+        callback_lines = set(fixture["anchors"][:-1])
+        if any(("item" in locals_) != (frame[1] in callback_lines) for frame, locals_ in stops):
+            raise RuntimeError(f"Wrong lifetime for nullable partition argument, see {log}")
     if case == "iterable-map-translation":
         # Godot Dictionary may enumerate in either order. Both distinct entries must
         # stop on the author line before the sole post-map stop.

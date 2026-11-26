@@ -4525,6 +4525,34 @@ class BreakStore : GodotScript() {
         return result
     }
 
+    private fun continuationPartitionAccept(tag: String, item: Long?): Boolean {
+        continuationTrace += "$tag$item;"
+        return item != null && item % 2L == 0L
+    }
+
+    fun kotlin_collection_partition(mode: Long): String {
+        continuationTrace = ""
+        val items = when (mode) {
+            2L -> listOf(2L, 3L, 4L)
+            1L -> listOf(3L)
+            else -> emptyList()
+        }
+        val iterable: Iterable<Long?> = if (mode == 2L) items + listOf(null) else items
+        val objects = iterable.toList().toTypedArray()
+        val primitives = items.toLongArray()
+        val (accepted, rejected) = iterable.partition { item ->
+            (continuationPartitionAccept("I", item))
+        }
+        val objectResult = objects.partition { item ->
+            (continuationPartitionAccept("A", item))
+        }
+        val primitiveResult = primitives.partition { item ->
+            (continuationPartitionAccept("P", item))
+        }
+        val result = "$accepted/$rejected:$objectResult:$primitiveResult:$continuationTrace"
+        return result
+    }
+
     fun kotlin_map_translation(translationId: Long): String {
         val translation = godot.scripting.GodotObject.wrap(translationId).asTranslation()
         val rows = translation.messages.map { (key, value) ->

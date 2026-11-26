@@ -13026,6 +13026,9 @@ def main():
                        "--case", "array-accumulation-results", "--log", str(LOGS / "debugger-array-accumulation-engine.log")],
                       "debugger-array-accumulation", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
+                       "--case", "collection-partition-results", "--log", str(LOGS / "debugger-collection-partition-engine.log")],
+                      "debugger-collection-partition", timeout=150).strip())
+        print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "custom-infix", "--log", str(LOGS / "debugger-custom-infix-engine.log")],
                       "debugger-custom-infix", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
