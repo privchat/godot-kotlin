@@ -243,6 +243,8 @@ Kotlin 导航和悬停交付前复查项目与授权工作区的源码闭包。�
 
 官方 beta3 补验已打开和缓存目标的导航互证、动态整数除数的调试局部值、EditorPlugin 检查对象、ULong 键 Double 行与 Git 续跑及历史发现。 [统一验收](../logs/development/beta3-p0-source-integrity-divisors-inspection-double-recovery/README.md)
 
+官方 beta3 补验扩展可调用引用、写入既有集合的回调调试、ULong 键 Int32 行、图像文件解码及关联工作树 Pull 的文件保全。 [统一验收](../logs/development/beta3-p0-extension-references-collection-destination-int32-git-safety/README.md)
+
 ## 验收与发布
 
 1. 从干净副本运行 `python3 ci.py --headless --tools <归档目录>`。核对工具安装、Native 构建、JVM 门禁、无头回归、Debug 导出、Release 导出和示例运行。
