@@ -12843,6 +12843,9 @@ def main():
             recovery = execute([sys.executable, "parity/linked_pull_recovery.py"],
                                "linked-pull-recovery", timeout=180)
             print(recovery.rstrip().splitlines()[-1])
+            sealed = execute([sys.executable, "parity/linked_pull_sealed.py"],
+                             "linked-pull-sealed", timeout=180)
+            print(sealed.rstrip().splitlines()[-1])
             rollback = execute([sys.executable, "parity/linked_pull_rollback.py"],
                                "linked-pull-rollback", timeout=180)
             print(rollback.rstrip().splitlines()[-1])

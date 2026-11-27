@@ -615,7 +615,7 @@ def copy_bundle(stack, root, primary, journal, files, destination):
     }
 
 
-def open_archive_history(stack, root, admin, project, entries):
+def open_archive_owner(stack, entries):
     owner_fd = os.open(OWNER, FILE_FLAGS, dir_fd=entries)
     stack.callback(os.close, owner_fd)
     owner = os.fstat(owner_fd)
@@ -624,6 +624,37 @@ def open_archive_history(stack, root, admin, project, entries):
     fcntl.flock(owner_fd, fcntl.LOCK_SH | fcntl.LOCK_NB)
     owner_snapshot = owned_file(entries, OWNER, limit=256)
     need(owner_snapshot[0] == OWNER_RECORD and owner_snapshot[1][:4] == identity(owner), "archive owner identity differs")
+    return owner, owner_snapshot
+
+
+def inspect_sealed_slot(root, slot, destination=None, *, selected=None):
+    need(slot in ("completed", "rolled-back"), "select a sealed terminal Pull slot")
+    with ExitStack() as stack:
+        project, entries, admin, primary = metadata(stack, root)
+        owner, owner_snapshot = open_archive_owner(stack, entries)
+        path = admin / SLOTS[slot]
+        journal = owned_directory(stack, path, private=True)
+        archive = verify_receipt(journal, slot)
+        manifest = load_manifest(journal, project, entries, owner)
+        archived_proof = verify_historical_objects(stack, root, admin, path, journal, manifest)
+        files, index_edited = retained_archive(journal, manifest, slot)
+        need(owned_file(entries, OWNER, limit=256) == owner_snapshot and
+             identity(os.fstat(project)) == identity(root.lstat()) and identity(os.fstat(entries)) == identity(admin.lstat()) and
+             identity(os.fstat(journal)) == identity(os.stat(SLOTS[slot], dir_fd=entries, follow_symlinks=False)) and
+             verify_receipt(journal, slot) == archive, "sealed archive or owner identity changed")
+        result = {"schema": manifest["schema"], "state": "sealed", "slot": slot, "archive_id": archive,
+                  "old": manifest["old"], "incoming": manifest["new"], "branch": manifest["branch"],
+                  "retained_index_bytes_changed": index_edited,
+                  "files": {name: {"retained_bytes_changed": row[3]} for name, row in files.items()}}
+        if archived_proof:
+            result["object_proof"] = "archived"
+        if destination is not None:
+            result.update(copy_selected(stack, root, primary, journal, files, destination, selected))
+        return result
+
+
+def open_archive_history(stack, root, admin, project, entries):
+    owner, owner_snapshot = open_archive_owner(stack, entries)
     history = owned_directory(stack, admin / HISTORY, private=True)
     verify_history(project, entries, history, owner)
 
@@ -710,6 +741,8 @@ def main():
     parser.add_argument("project", type=Path)
     selection = parser.add_mutually_exclusive_group()
     selection.add_argument("--slot", choices=SLOTS)
+    selection.add_argument("--sealed-slot", choices=("completed", "rolled-back"),
+                           help="inspect a settled journal independently of the live checkout")
     selection.add_argument("--archive")
     selection.add_argument("--list-history", action="store_true", help="list verified historical receipts")
     files = parser.add_mutually_exclusive_group()
@@ -728,6 +761,9 @@ def main():
         elif arguments.archive is not None:
             state = inspect_history(arguments.project, arguments.archive, arguments.copy_directory,
                                     selected=arguments.file, bundle=arguments.bundle)
+        elif arguments.sealed_slot is not None:
+            state = inspect_sealed_slot(arguments.project, arguments.sealed_slot, arguments.copy_directory,
+                                        selected=arguments.file)
         else:
             state = inspect(arguments.project, slot=arguments.slot or "pending",
                             destination=arguments.copy_directory, selected=arguments.file)

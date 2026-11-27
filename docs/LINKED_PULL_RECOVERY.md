@@ -26,6 +26,20 @@ This command uses a shared owner lock and leaves the checkout, journal, Git inde
 python3 parity/linked_pull_recovery.py
 ```
 
+## Copy from a sealed terminal journal after Git moves on
+
+After a later commit, branch switch, or fetch, the live `--slot` check may refuse because the recorded refs have changed. Use `--sealed-slot completed` to read the original file retained by a completed Pull or `--sealed-slot rolled-back` to read the incoming file retained by a rollback.
+
+```sh
+python3 linked_pull_recovery.py /absolute/path/to/linked-worktree --sealed-slot completed
+python3 linked_pull_recovery.py /absolute/path/to/linked-worktree --sealed-slot completed \
+  --copy-directory /absolute/private-directory
+```
+
+For a multi-file slot, add `--file EXACT_RECORDED_NAME` when copying. The report lists the retained files and marks files changed through an older editor descriptor. The command verifies the recorded settlement, Git commit pair or archived proof, and retained inodes, then copies outside Git without overwriting the destination. A pending or unsealed journal still requires live inspection. An independent Git index lock can stay in place. The recovery owner lock still prevents reading during an active recovery transaction.
+
+Retire a settled archive when you want to reuse the terminal slot or keep its proof for recovery after Git object pruning.
+
 ## Apply a one-file fast-forward
 
 The macOS CLI can apply an already-local tracker from an explicitly authorized linked checkout. Supply the current branch tip and the incoming commit as full object IDs. The command checks these values against the branch and tracker before preparing Git's ref transaction.
