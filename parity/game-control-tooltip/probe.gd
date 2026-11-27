@@ -14,8 +14,8 @@ func _push_motion(viewport: Viewport, point: Vector2) -> void:
 	event.relative = Vector2(20, 20)
 	viewport.push_input(event, true)
 
-func _hover(viewport: Viewport) -> void:
-	_push_motion(viewport, INSIDE)
+func _hover(viewport: Viewport, point: Vector2 = INSIDE) -> void:
+	_push_motion(viewport, point)
 	await create_timer(0.10).timeout
 
 func _leave(viewport: Viewport) -> void:
@@ -62,6 +62,42 @@ func _run_cycle(viewport: SubViewport, owner: Control, prior_id: int) -> Diction
 	return {"authored": authored, "fallback": fallback, "hidden": hidden, "empty": empty,
 		"disposed": disposed, "custom_id": custom_id}
 
+func _check_translation(viewport: SubViewport, owner: Control) -> bool:
+	var previous_locale := TranslationServer.get_locale()
+	var messages := Translation.new()
+	messages.locale = "fr"
+	messages.add_message("default hint", "Conseil de traduction")
+	TranslationServer.add_translation(messages)
+	TranslationServer.set_locale("fr")
+
+	var point_verified := true
+	var displayed := true
+	var cancelled_and_custom: bool = owner.has_method("tooltip_translation_calls") \
+		and owner.call("tooltip_translation_calls") == 2
+	var disposed := true
+	owner.tooltip_auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	owner.call("configure_tooltip", "default")
+	var placements := [[INSIDE, Node.AUTO_TRANSLATE_MODE_ALWAYS, "Conseil de traduction".length()],
+		[Vector2(80, 30), Node.AUTO_TRANSLATE_MODE_DISABLED, "default hint".length()]]
+	for placement: Array in placements:
+		var point: Vector2 = placement[0]
+		await _hover(viewport, point)
+		var panel := _panel(owner)
+		var label := panel.get_child(0) as Label if panel else null
+		var id := label.get_instance_id() if label else 0
+		displayed = displayed and label != null and label.text == "default hint" \
+			and label.auto_translate_mode == placement[1] and label.get_total_character_count() == placement[2]
+		point_verified = point_verified and owner.has_method("tooltip_translation_point") \
+			and owner.call("tooltip_translation_point") == point - owner.position
+		await _leave(viewport)
+		disposed = disposed and _panel(owner) == null and id != 0 and not is_instance_id_valid(id)
+	var counted: bool = cancelled_and_custom and owner.call("tooltip_translation_calls") == 4
+	TranslationServer.remove_translation(messages)
+	TranslationServer.set_locale(previous_locale)
+	print("GAME_CONTROL_TOOLTIP_TRANSLATION displayed=", displayed, " local_point=", point_verified,
+		" stock_only=", counted, " disposed=", disposed)
+	return displayed and point_verified and counted and disposed
+
 func _probe() -> void:
 	var script := load(SCRIPT) as Script
 	if script == null or not script.can_instantiate():
@@ -100,9 +136,10 @@ func _probe() -> void:
 	var refused: bool = first.hidden and second.hidden and first.empty and second.empty
 	var disposed: bool = first.disposed and second.disposed
 	var callbacks: bool = owner.call("tooltip_calls") == 8
+	var translation := await _check_translation(viewport, owner)
 	viewport.free()
 	var released := disposed and not is_instance_id_valid(owner_id)
-	var passed := authored and fallback and refused and cancelled and callbacks and released
+	var passed := authored and fallback and refused and cancelled and callbacks and released and translation
 	print("GAME_CONTROL_TOOLTIP_WORKFLOW authored=", authored, " fallback=", fallback, " refused=", refused,
 		" cancelled=", cancelled, " callbacks=", callbacks, " released=", released)
 	print("GAME_CONTROL_TOOLTIP_RESULT failures=", 0 if passed else 1)

@@ -49,6 +49,7 @@ glTF 导出由 `append_from_scene` 和 `generate_buffer` 触发 `GLTFDocumentExt
 | --- | --- | --- |
 | Reviewed caller | AnimationNode::get_caption | editor/animation/animation_blend_tree_editor_plugin.cpp:182 |
 | [Headless Kotlin/C# probe](../logs/development/beta3-window-and-navigation/README.md) | Window::get_contents_minimum_size | scene/main/window.cpp:2431 |
+| [Godot 运行探针](../parity/game-control-tooltip/probe.gd) | Control::_get_tooltip_auto_translate_mode_at | scene/main/viewport.cpp:1688 |
 | Reviewed caller | Container::get_allowed_size_flags_horizontal | scene/gui/control.cpp:647 |
 | Reviewed caller | Container::get_allowed_size_flags_vertical | scene/gui/control.cpp:649 |
 | [官方 beta3 无头 GLB 往返](../parity/gltf-export-node/probe.gd) | GLTFDocumentExtension::_export_node | modules/gltf/gltf_document.cpp:446 |

@@ -908,7 +908,8 @@ def compare_game_control_tooltip(binary, project, env, dev):
         trace = prefixed(output, "GAME_CONTROL_TOOLTIP_")
         diagnostics = dev.export_log_errors(output)
         result[lang] = {"exit": code, "seconds": seconds, "trace": trace, "diagnostics": diagnostics, "log": log.name,
-                        "passed": code == 0 and trace == [dev.GAME_CONTROL_TOOLTIP_WORKFLOW, dev.GAME_CONTROL_TOOLTIP_RESULT]
+                        "passed": code == 0 and trace == [dev.GAME_CONTROL_TOOLTIP_TRANSLATION, dev.GAME_CONTROL_TOOLTIP_WORKFLOW,
+                                                    dev.GAME_CONTROL_TOOLTIP_RESULT]
                         and not diagnostics}
     result["passed"] = all(trial["passed"] for trial in result.values())
     return result

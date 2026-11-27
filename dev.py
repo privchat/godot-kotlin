@@ -10442,6 +10442,9 @@ def verify_gltf_animation_pointer():
     print("glTF animation pointer: custom animation tracks, refusal, stock behavior and lifetime passed")
 
 
+GAME_CONTROL_TOOLTIP_TRANSLATION = (
+    "GAME_CONTROL_TOOLTIP_TRANSLATION displayed=true local_point=true stock_only=true disposed=true"
+)
 GAME_CONTROL_TOOLTIP_WORKFLOW = (
     "GAME_CONTROL_TOOLTIP_WORKFLOW authored=true fallback=true refused=true cancelled=true callbacks=true released=true"
 )
@@ -10453,9 +10456,10 @@ def verify_game_control_tooltip():
                       "--script", str(ROOT / "parity/game-control-tooltip/probe.gd")],
                      "game-control-tooltip", timeout=30)
     trace = [line for line in output.splitlines() if line.startswith("GAME_CONTROL_TOOLTIP_")]
-    if trace != [GAME_CONTROL_TOOLTIP_WORKFLOW, GAME_CONTROL_TOOLTIP_RESULT] or export_log_errors(output):
+    if (trace != [GAME_CONTROL_TOOLTIP_TRANSLATION, GAME_CONTROL_TOOLTIP_WORKFLOW, GAME_CONTROL_TOOLTIP_RESULT]
+            or export_log_errors(output)):
         raise RuntimeError("Game Control tooltip failed; see logs/development/game-control-tooltip.log")
-    print("Game Control tooltip: real viewport scheduling, custom body, fallback, cancellation and cleanup passed")
+    print("Game Control tooltip: real viewport scheduling, localization, custom body, fallback, cancellation and cleanup passed")
 
 
 GLTF_NODE_INJECTION_WORKFLOW = (

@@ -1,6 +1,7 @@
 package test.project
 
 import godot.api.Control
+import godot.api.NodeAutoTranslateMode
 import godot.api.asLabel
 import godot.scripting.Godot
 import godot.scripting.GodotObject
@@ -10,10 +11,14 @@ class KotlinControlTooltip : Control() {
     private var mode = "custom"
     private var lastBody = 0L
     private var calls = 0L
+    private var translationCalls = 0L
+    private var translationPoint = Vector2(0.0, 0.0)
 
     fun kotlin_state(): String = "script=KotlinControlTooltip"
     fun tooltip_calls(): Long = calls
     fun tooltip_last_body(): Long = lastBody
+    fun tooltip_translation_calls(): Long = translationCalls
+    fun tooltip_translation_point(): Vector2 = translationPoint
 
     fun configure_tooltip(next: String) {
         mode = next
@@ -22,6 +27,12 @@ class KotlinControlTooltip : Control() {
 
     fun _get_tooltip(atPosition: Vector2): String =
         if (mode == "empty" || atPosition.x !in 0.0..size.x) "" else "  $mode hint  "
+
+    fun _get_tooltip_auto_translate_mode_at(atPosition: Vector2): NodeAutoTranslateMode {
+        translationCalls++
+        translationPoint = atPosition
+        return if (atPosition.x < size.x / 2.0) NodeAutoTranslateMode.ALWAYS else NodeAutoTranslateMode.DISABLED
+    }
 
     fun _make_custom_tooltip(text: String): GodotObject? {
         calls++
