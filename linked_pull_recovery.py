@@ -615,7 +615,7 @@ def copy_bundle(stack, root, primary, journal, files, destination):
     }
 
 
-def open_archive_owner(stack, entries):
+def open_recovery_owner(stack, entries):
     owner_fd = os.open(OWNER, FILE_FLAGS, dir_fd=entries)
     stack.callback(os.close, owner_fd)
     owner = os.fstat(owner_fd)
@@ -627,13 +627,49 @@ def open_archive_owner(stack, entries):
     return owner, owner_snapshot
 
 
+def inspect_pending_preimages(root, destination=None, *, selected=None, bundle=False):
+    need(not bundle or (destination is not None and selected is None),
+         "bundle requires a destination and cannot select a file")
+    with ExitStack() as stack:
+        project, entries, admin, primary = metadata(stack, root)
+        owner, owner_snapshot = open_recovery_owner(stack, entries)
+        name = SLOTS["pending"]
+        journal = owned_directory(stack, admin / name, private=True)
+        # Identity and original bytes are tied to the recorded Git commit pair.
+        # No live ref or index orientation is inferred from the parked files.
+        manifest = load_manifest(journal, project, entries, owner)
+        verify_commit_pair(root, admin, manifest)
+        rows = journal_files(manifest)
+        files = {}
+        for path, parked, (original, _) in rows:
+            data, record = observe(journal, parked)
+            if record is not None and record[:4] == original[:4]:
+                files[path] = (parked, data, record, record != original)
+        need(files, "no parked original inode can be verified")
+        need(owned_file(entries, OWNER, limit=256) == owner_snapshot and
+             identity(os.fstat(project)) == identity(root.lstat()) and
+             identity(os.fstat(entries)) == identity(admin.lstat()) and
+             identity(os.fstat(journal)) == identity(os.stat(name, dir_fd=entries, follow_symlinks=False)) and
+             load_manifest(journal, project, entries, owner) == manifest, "pending journal or owner identity changed")
+        result = {"schema": manifest["schema"], "state": "pending-preimages",
+                  "old": manifest["old"], "incoming": manifest["new"], "path_count": len(rows),
+                  "files": {path: {"retained_bytes_changed": row[3]} for path, row in files.items()}}
+        if bundle:
+            need(len(files) == len(rows), "bundle requires every recorded original inode")
+            result.update(copy_bundle(stack, root, primary, journal, files, destination))
+        elif destination is not None:
+            need(len(rows) == 1 or selected is not None, "multi-file copy-out requires --file")
+            result.update(copy_selected(stack, root, primary, journal, files, destination, selected))
+        return result
+
+
 def inspect_sealed_slot(root, slot, destination=None, *, selected=None, bundle=False):
     need(not bundle or (destination is not None and selected is None),
          "bundle requires a destination and cannot select a file")
     need(slot in ("completed", "rolled-back"), "select a sealed terminal Pull slot")
     with ExitStack() as stack:
         project, entries, admin, primary = metadata(stack, root)
-        owner, owner_snapshot = open_archive_owner(stack, entries)
+        owner, owner_snapshot = open_recovery_owner(stack, entries)
         path = admin / SLOTS[slot]
         journal = owned_directory(stack, path, private=True)
         archive = verify_receipt(journal, slot)
@@ -658,7 +694,7 @@ def inspect_sealed_slot(root, slot, destination=None, *, selected=None, bundle=F
 
 
 def open_archive_history(stack, root, admin, project, entries):
-    owner, owner_snapshot = open_archive_owner(stack, entries)
+    owner, owner_snapshot = open_recovery_owner(stack, entries)
     history = owned_directory(stack, admin / HISTORY, private=True)
     verify_history(project, entries, history, owner)
 
@@ -747,25 +783,30 @@ def main():
     selection.add_argument("--slot", choices=SLOTS)
     selection.add_argument("--sealed-slot", choices=("completed", "rolled-back"),
                            help="inspect a settled journal independently of the live checkout")
+    selection.add_argument("--pending-preimages", action="store_true",
+                           help="inspect verified originals in a pending journal without settling it")
     selection.add_argument("--archive")
     selection.add_argument("--list-history", action="store_true", help="list verified historical receipts")
     files = parser.add_mutually_exclusive_group()
     files.add_argument("--file", help="recorded root filename to copy from a multi-file journal")
-    files.add_argument("--bundle", action="store_true", help="bundle all files from a sealed or historical multi-file archive")
+    files.add_argument("--bundle", action="store_true", help="bundle all retained files from a verified multi-file journal")
     parser.add_argument("--copy-directory", type=Path,
                         help="copy retained data to a preexisting private directory outside Git")
     arguments = parser.parse_args()
     if arguments.list_history and (arguments.file is not None or arguments.bundle or arguments.copy_directory is not None):
         parser.error("--list-history is read-only and cannot select or copy a file")
-    if arguments.bundle and (arguments.copy_directory is None or
-                             (arguments.archive is None and arguments.sealed_slot is None)):
-        parser.error("--bundle requires --copy-directory and either --archive or --sealed-slot")
+    if arguments.bundle and (arguments.copy_directory is None or not (
+            arguments.archive or arguments.sealed_slot or arguments.pending_preimages)):
+        parser.error("--bundle requires --copy-directory and --archive, --sealed-slot, or --pending-preimages")
     try:
         if arguments.list_history:
             state = list_history(arguments.project)
         elif arguments.archive is not None:
             state = inspect_history(arguments.project, arguments.archive, arguments.copy_directory,
                                     selected=arguments.file, bundle=arguments.bundle)
+        elif arguments.pending_preimages:
+            state = inspect_pending_preimages(arguments.project, arguments.copy_directory,
+                                              selected=arguments.file, bundle=arguments.bundle)
         elif arguments.sealed_slot is not None:
             state = inspect_sealed_slot(arguments.project, arguments.sealed_slot, arguments.copy_directory,
                                         selected=arguments.file, bundle=arguments.bundle)

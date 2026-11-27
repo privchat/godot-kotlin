@@ -131,6 +131,18 @@ Use `--slot rolled-back --copy-directory` to save the retained incoming file to 
 python3 parity/linked_pull_rollback.py
 ```
 
+## Copy parked original files from a pending journal
+
+When current Git refs and slots no longer establish whether a Pull can finish, use a pending journal to find original files that still have their recorded inodes. This operation verifies the original Git commits, file digests, path set, journal and owner. It checks which recorded original inodes are still parked and reports how many paths the full journal contains. It preserves late writes through an open descriptor.
+
+```sh
+python3 linked_pull_recovery.py /absolute/path/to/linked-worktree --pending-preimages
+python3 linked_pull_recovery.py /absolute/path/to/linked-worktree --pending-preimages \
+  --file EXACT_RECORDED_NAME --copy-directory /absolute/private-directory
+```
+
+Use `--bundle` with a destination if every original in a multi-file journal is verified. An interrupted prefix can still expose individual original files with `--file`. The output leaves the journal pending and the Git index, refs and working files in place. If a recovery writer holds the owner lock, the command reports busy. Missing Git objects, mismatched inodes and an existing output cause refusal.
+
 ## Finalize a published pending journal
 
 If recovery reports that a pending journal is published, use the same two exact local grants and the original expected commit IDs to seal it.

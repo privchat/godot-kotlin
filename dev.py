@@ -12920,6 +12920,9 @@ def main():
             sealed = execute([sys.executable, "parity/linked_pull_sealed.py"],
                              "linked-pull-sealed", timeout=180)
             print(sealed.rstrip().splitlines()[-1])
+            preimages = execute([sys.executable, "parity/linked_pull_pending_preimages.py"],
+                                "linked-pull-pending-preimages", timeout=180)
+            print(preimages.rstrip().splitlines()[-1])
             rollback = execute([sys.executable, "parity/linked_pull_rollback.py"],
                                "linked-pull-rollback", timeout=180)
             print(rollback.rstrip().splitlines()[-1])
