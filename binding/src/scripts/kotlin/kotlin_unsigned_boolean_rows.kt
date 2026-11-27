@@ -4,6 +4,8 @@ import godot.api.Resource
 import godot.scripting.Export
 
 class KotlinUnsignedBooleanRows : Resource() {
+    fun kotlin_state(): String = "script=UnsignedBooleanRows"
+
     @Export(valueRowsInspector = true)
     var flags: Map<ULong, List<Boolean>> = mapOf(0uL to listOf())
 
