@@ -13,10 +13,10 @@ Use a physically canonical path for the linked worktree. To export an archived c
 | State | Meaning |
 | --- | --- |
 | `none` | The selected journal slot has no published journal. |
-| `pending` | The linked branch still points to the original commit and the file/index slots match the journal. |
+| `pending` | The linked branch still points to the original commit and the file/index slots follow the recorded exchange order. Once a file or index has been exchanged, the journal must still own its exact Git index lock. |
 | `published` | The branch points to the incoming commit and the published file and index match the journal. The original inode is still available. |
 | `rolled-back` | The branch, original file and original index match the recorded pre-Pull state. The archive retains the incoming inode. |
-| `foreign` | A file, index, or lock differs from the recorded state. Copy-out is possible only if the archived original inode still matches. |
+| `foreign` | A file, index, lock, or exchange position differs from a recoverable state. Copy-out is possible only if the archived original inode still matches. |
 | `busy` | A process holds the journal's owner lock. Inspect again once it has finished. |
 | `refused` | The tool could not establish the linked repository, journal, branch, file or copy destination identity. |
 

@@ -450,6 +450,14 @@ def archive_copy(stack, root, primary, output, data, *, name="godot-kotlin-retai
     return str(output / name)
 
 
+def pending_orientation(prefix, count, index, lock):
+    if prefix is None or (index != "old" and (index != "new" or prefix != count)):
+        return False
+    # Before any swap the recovery writer can acquire a new lock. Afterwards
+    # it will continue only with the original hard link to the journal owner.
+    return lock == "owned" or (lock == "absent" and prefix == 0 and index == "old")
+
+
 def inspect_multiple(stack, root, primary, project, entries, journal, manifest, refs, slot, destination, selected, check_snapshot):
     files = {}
     copies = {}
@@ -472,14 +480,14 @@ def inspect_multiple(stack, root, primary, project, entries, journal, manifest, 
     _, parked_index = observe(journal, "swap-index")
     _, active_index = observe(entries, "index")
     index = orientation(active_index, parked_index, manifest["index"])
-    lock = index_lock_state(entries, manifest)
+    lock = index_lock_state(entries, journal, manifest)
     check_snapshot()
     states = [row["file"] for row in files.values()]
     prefix = states.count("new")
     proven = states == ["new"] * prefix + ["old"] * (len(states) - prefix)
     disposition = "foreign"
     if lock != "foreign" and proven:
-        if slot == "pending" and refs[0] == manifest["old"] and (index == "old" or (index == "new" and prefix == len(files))):
+        if slot == "pending" and refs[0] == manifest["old"] and pending_orientation(prefix, len(files), index, lock):
             disposition = "pending"
         if slot != "rolled-back" and refs[0] == manifest["new"] and index == "new" and prefix == len(files):
             disposition = "published"
@@ -492,14 +500,20 @@ def inspect_multiple(stack, root, primary, project, entries, journal, manifest, 
     return result
 
 
-def index_lock_state(entries, manifest):
+def index_lock_state(entries, journal, manifest):
     try:
         _, lock = owned_file(entries, "index.lock", links=2, limit=4096)
-        return "owned" if lock == manifest["lock"] else "foreign"
     except FileNotFoundError:
-        return "absent"
+        lock = None
     except (OSError, Refused):
         return "foreign"
+    try:
+        _, owner = owned_file(journal, "lock-owner", links=1 if lock is None else 2, limit=4096)
+    except (OSError, Refused):
+        return "foreign"
+    if owner != manifest["lock"] or (lock is not None and lock != owner):
+        return "foreign"
+    return "absent" if lock is None else "owned"
 
 
 def inspect(root, *, slot, destination=None, selected=None):
@@ -539,14 +553,16 @@ def inspect(root, *, slot, destination=None, selected=None):
         _, index = observe(entries, "index")
         file_state = orientation(active, parked, manifest["file"])
         index_state = orientation(index, parked_index, manifest["index"])
-        lock_state = index_lock_state(entries, manifest)
+        lock_state = index_lock_state(entries, journal, manifest)
         check_snapshot()
         original, incoming = manifest["file"]
         retained = parked is not None and parked[:4] == original[:4]
         retained_incoming = parked is not None and parked[:4] == incoming[:4]
         disposition = "foreign"
         if lock_state != "foreign":
-            if refs[0] == manifest["old"] and slot == "pending" and "foreign" not in (file_state, index_state):
+            prefix = {"old": 0, "new": 1}.get(file_state)
+            if (refs[0] == manifest["old"] and slot == "pending" and
+                    pending_orientation(prefix, 1, index_state, lock_state)):
                 disposition = "pending"
             if refs[0] == manifest["new"] and index_state == "new" and retained and active == manifest["file"][1]:
                 disposition = "published"

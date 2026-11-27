@@ -167,6 +167,20 @@ def check(case, *, count=3):
             assert run_git(linked, "rev-parse", BRANCH) == old and snapshot(initial_index) == initial_index
             assert inspect_cli(linked)[1]["state"] == "foreign"
             assert run_rollback(linked, old, new)[0] == 1 and foreign.read_bytes() == LATE
+        elif case == "lost-index-lock":
+            interrupt(root, primary, admin, "apply", "file-1")
+            (admin / "index.lock").unlink()
+            observed = files + [admin / "index", admin / "index.lock", pending / "lock-owner",
+                                *(pending / f"swap-file-{i}" for i in range(len(names)))]
+            before = snapshot(observed)
+            output = root / "saved"
+            output.mkdir(mode=0o700)
+            status, state = inspect_cli(linked, output=output, selected=names[0])
+            assert status == 0 and state["state"] == "foreign" and state["index_lock"] == "absent", state
+            assert [row["file"] for row in state["files"].values()] == ["new", "old", "old"], state
+            assert (output / "godot-kotlin-retained-file.bin").read_bytes() == OLD[names[0]]
+            assert run_rollback(linked, old, new)[0] == 1
+            assert snapshot(observed) == before and run_git(linked, "rev-parse", BRANCH) == old
         elif case.startswith(("apply-file-", "rollback-file-")) or case == "non-prefix":
             if case == "non-prefix":
                 interrupt(root, primary, admin, "apply", "file-1")
@@ -254,7 +268,7 @@ def check(case, *, count=3):
 def main():
     if len(sys.argv) > 1 and sys.argv[1] == "--worker":
         return worker(Path(sys.argv[2]), sys.argv[3], sys.argv[4])
-    cases = ("success", "minimum", "finalize", "late-descriptors", "non-prefix", *REFUSALS,
+    cases = ("success", "minimum", "finalize", "late-descriptors", "non-prefix", "lost-index-lock", *REFUSALS,
              *(f"{action}-file-{position}" for action in ("apply", "rollback", "late") for position in range(1, 5)))
     for case in cases:
         count = 2 if case == "minimum" else 4 if case == "success" or "-file-" in case else 3

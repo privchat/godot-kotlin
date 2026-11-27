@@ -32,6 +32,7 @@ CASE_PHASES = {
     "index": "index", "ref": "ref", "unlocked": "unlocked", "completed": "completed",
     "foreign-edit": "worktree", "same-bytes-foreign-inode": "worktree", "copied-journal": "worktree",
     "foreign-owner": "worktree", "foreign-index-lock": "worktree", "late-archived-edit": "completed",
+    "lost-index-lock": "worktree", "displaced-lock-owner": "worktree", "index-before-file": "index-lock",
     "duplicate-manifest": "worktree", "symlink-slot": "worktree", "no-overwrite-copy": "completed",
     "foreign-ref": "completed", "no-pending": "initializing", "busy": "worktree",
     "wrong-manifest-leaf": "worktree", "repo-output-refused": "completed",
@@ -163,6 +164,21 @@ def check(case, phase):
             lock = admin / "index.lock"
             lock.unlink()
             lock.write_bytes(b"held by another writer")
+        if case == "lost-index-lock":
+            (admin / "index.lock").unlink()
+        if case == "displaced-lock-owner":
+            lock_owner = journal / "lock-owner"
+            lock_owner.rename(journal / "displaced-lock-owner")
+            lock_owner.write_bytes((admin / "index.lock").read_bytes())
+            lock_owner.chmod(0o600)
+        if case == "index-before-file":
+            admin_fd = os.open(admin, tool.DIR_FLAGS)
+            journal_fd = os.open(journal, tool.DIR_FLAGS)
+            try:
+                writer.MacFiles().swap_regular(admin_fd, "index", journal_fd, "swap-index")
+            finally:
+                os.close(journal_fd)
+                os.close(admin_fd)
         if case == "duplicate-manifest":
             manifest = journal / "manifest.json"
             manifest.write_bytes(b'{"schema":"foreign",' + manifest.read_bytes()[1:])
@@ -184,11 +200,12 @@ def check(case, phase):
             destination.write_bytes(b"user-owned destination")
         protected = [primary / LEAF, primary / "protected.txt", primary / ".git/index", primary / ".git/config",
                      linked / LEAF, linked / "protected.txt", admin / "index", admin / "index.lock",
-                     journal, journal / "manifest.json", journal / "swap-file", journal / "swap-index"]
+                     journal, journal / "manifest.json", journal / "swap-file", journal / "swap-index",
+                     journal / "lock-owner", journal / "displaced-lock-owner"]
         before = snapshot(protected)
         before_refs = run_git(primary, "show-ref")
         wants_copy = case in ("worktree", "completed", "foreign-edit", "late-archived-edit", "no-overwrite-copy",
-                              "repo-output-refused")
+                              "repo-output-refused", "lost-index-lock", "displaced-lock-owner")
         output = linked / "private-repo-output" if case == "repo-output-refused" else private
         output.mkdir(mode=0o700, exist_ok=True)
         with ExitStack() as stack:
@@ -205,13 +222,23 @@ def check(case, phase):
             expected = "refused"
         elif case == "no-pending":
             expected = "none"
-        elif case in {"foreign-edit", "same-bytes-foreign-inode", "foreign-index-lock", "symlink-slot"}:
+        elif case in {"foreign-edit", "same-bytes-foreign-inode", "foreign-index-lock", "symlink-slot",
+                      "lost-index-lock", "displaced-lock-owner", "index-before-file"}:
             expected = "foreign"
         elif case in {"ref", "unlocked", "completed", "late-archived-edit"}:
             expected = "published"
         else:
             expected = "pending"
         assert report["state"] == expected, (case, report)
+        if case in ("lost-index-lock", "displaced-lock-owner", "index-before-file"):
+            assert report["index_lock"] == {
+                "lost-index-lock": "absent", "displaced-lock-owner": "foreign", "index-before-file": "owned",
+            }[case], report
+            original = [sys.executable, str(ROOT / "linked_pull_apply.py"), str(linked), "--tracker", TRACKER,
+                        "--expect-old", old, "--expect-incoming", new, "--resume"]
+            attempted = subprocess.run(original, env={**os.environ, **grants(linked)}, capture_output=True,
+                                       text=True, timeout=20)
+            assert attempted.returncode == 1 and json.loads(attempted.stdout)["state"] == "refused", attempted.stdout
         assert snapshot(protected) == before and run_git(primary, "show-ref") == before_refs, case
         assert not list(private.glob(".godot-kotlin-copy-*")), case
         if case == "no-overwrite-copy":
