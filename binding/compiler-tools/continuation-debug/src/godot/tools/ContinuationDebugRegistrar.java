@@ -835,7 +835,11 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                      "kotlin.collections.singleOrNull", "kotlin.collections.mapNotNull",
                      "kotlin.collections.mapIndexedNotNull", "kotlin.collections.firstNotNullOf",
                      "kotlin.collections.firstNotNullOfOrNull",
-                     "kotlin.collections.zip", "kotlin.collections.zipWithNext" -> knownEagerCollectionResult(callee);
+                     "kotlin.collections.zip", "kotlin.collections.zipWithNext",
+                     "kotlin.collections.mapTo", "kotlin.collections.mapIndexedTo",
+                     "kotlin.collections.mapNotNullTo", "kotlin.collections.mapIndexedNotNullTo",
+                     "kotlin.collections.filterTo", "kotlin.collections.filterNotTo",
+                     "kotlin.collections.filterIndexedTo" -> knownEagerCollectionResult(callee);
                 // The pinned repeat loops over 0 until count and invokes action synchronously.
                 // A scope snapshot is entered per invocation and also restored on nonlocal exit.
                 case "kotlin.repeat" -> pair && parameters.get(0).getKind() == IrParameterKind.Regular &&
@@ -913,6 +917,15 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var qualifiedName = name.asString();
             if (qualifiedName.equals("kotlin.collections.zip") || qualifiedName.equals("kotlin.collections.zipWithNext"))
                 return knownCollectionZip(callee, name.shortName().asString().equals("zipWithNext"));
+            switch (qualifiedName) {
+                case "kotlin.collections.mapTo", "kotlin.collections.mapIndexedTo",
+                     "kotlin.collections.mapNotNullTo", "kotlin.collections.mapIndexedNotNullTo",
+                     "kotlin.collections.filterTo", "kotlin.collections.filterNotTo",
+                     "kotlin.collections.filterIndexedTo":
+                    return knownCollectionDestination(callee, name.shortName().asString());
+                default:
+                    break;
+            }
             if (parameters.size() != 2 || parameters.get(0).getKind() != IrParameterKind.ExtensionReceiver ||
                 !eligibleInlineBlock(parameters.get(1))) return false;
             switch (qualifiedName) {
@@ -1014,6 +1027,38 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     !argument.getType().equals(resultArgument.getType()))) return false;
             }
             return true;
+        }
+
+        private boolean knownCollectionDestination(IrSimpleFunction callee, String name) {
+            var parameters = callee.getParameters();
+            if (parameters.size() != 3 || parameters.get(0).getKind() != IrParameterKind.ExtensionReceiver ||
+                parameters.get(1).getKind() != IrParameterKind.Regular || !eligibleInlineBlock(parameters.get(2)) ||
+                !(parameters.get(0).getType() instanceof IrSimpleType receiver)) return false;
+            var element = synchronousElement(receiver, false);
+            if (element == null) return false;
+            var generics = callee.getTypeParameters();
+            int receiverTypes = receiver.getArguments().size();
+            boolean mapping = name.startsWith("map");
+            int destinationIndex = receiverTypes + (mapping ? 1 : 0);
+            if (generics.size() != destinationIndex + 1 ||
+                (receiverTypes != 0 && !element.equals(IrTypesKt.getDefaultType(generics.get(0))))) return false;
+            var destination = generics.get(destinationIndex);
+            var destinationType = IrTypesKt.getDefaultType(destination);
+            if (!parameters.get(1).getType().equals(destinationType) || !callee.getReturnType().equals(destinationType))
+                return false;
+            var value = mapping ? IrTypesKt.getDefaultType(generics.get(receiverTypes)) : element;
+            // These pinned Iterable and array overloads invoke callbacks while
+            // populating the same destination, which may reorder or reject adds.
+            // The breakpoint never calls add or publishes a replacement.
+            if (destination.getSuperTypes().stream()
+                .noneMatch(bound -> hasTypeArguments(bound, "kotlin.collections.MutableCollection", value))) return false;
+            var result = mapping
+                ? (name.endsWith("NotNullTo") ? IrTypesKt.makeNullable(value) : value)
+                : context.getIrBuiltIns().getBooleanType();
+            var callback = parameters.get(2).getType();
+            return name.contains("Indexed")
+                ? hasTypeArguments(callback, "kotlin.Function2", context.getIrBuiltIns().getIntType(), element, result)
+                : hasTypeArguments(callback, "kotlin.Function1", element, result);
         }
 
         private boolean knownCollectionZip(IrSimpleFunction callee, boolean adjacent) {

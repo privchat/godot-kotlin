@@ -1288,6 +1288,43 @@ def collection_zip_results(source):
     return fixture, expected
 
 
+def destination_collection_results(source):
+    function = "kotlin_collection_destination"
+    body = method_lines(source, function)
+    anchors = {tag: next(line for line, text in body if f"(continuationDestination{name}(" in text)
+               for tag, name in zip("MNFR", ("Map", "Nullable", "Filter", "Reject"), strict=True)}
+    outer = next(line for line, text in body if "val result =" in text)
+    fixture = {
+        "anchors": [*anchors.values(), outer],
+        "calls": [[function, 2], [function, 1], [function, 0]],
+        "integer_arguments": True,
+        "results": [
+            "true:[100, 2, 4, 6, 20, 40, 2, 4, 3]:M0/2/1;M1/3/2;M2/4/3;N2/4;Nnull/5;N4/5;"
+            "F0/2/6;F1/3/7;F2/4/7;R2/8;R3/8;R4/9;",
+            "true:[100, 3, 30, 3, 3]:M0/3/1;N3/2;F0/3/3;R3/4;",
+            "true:[100]:",
+        ],
+    }
+    rows = (
+        (("M", 0, 2, 1), ("M", 1, 3, 2), ("M", 2, 4, 3),
+         ("N", None, 2, 4), ("N", None, None, 5), ("N", None, 4, 5),
+         ("F", 0, 2, 6), ("F", 1, 3, 7), ("F", 2, 4, 7),
+         ("R", None, 2, 8), ("R", None, 3, 8), ("R", None, 4, 9)),
+        (("M", 0, 3, 1), ("N", None, 3, 2), ("F", 0, 3, 3), ("R", None, 3, 4)),
+        (),
+    )
+    expected = []
+    for events in rows:
+        trace = ""
+        for tag, position, item, size in events:
+            expected.append(([STORE, anchors[tag], function], {"continuationTrace": trace, "position": position, "item": item}))
+            position_text = "" if position is None else f"{position}/"
+            item_text = "null" if item is None else str(item)
+            trace += f"{tag}{position_text}{item_text}/{size};"
+        expected.append(([STORE, outer, function], {"continuationTrace": trace, "position": None, "item": None}))
+    return fixture, expected
+
+
 def iterable_map_translation(source):
     function = "kotlin_map_translation"
     body = method_lines(source, function)
@@ -1336,6 +1373,7 @@ CASES = {
     "array-accumulation-results": array_accumulation_results,
     "collection-partition-results": collection_partition_results,
     "collection-zip-results": collection_zip_results,
+    "destination-collection-results": destination_collection_results,
     "iterable-map-translation": iterable_map_translation,
     "custom-infix": custom_infix,
     "assignment-setters": assignment_setters,
@@ -1407,6 +1445,10 @@ def verify(root, engine, log, case):
              if line.startswith("AUTHORED_CONDITIONS_REMOTE_STOP ")]
     observed_variables = expected[0][1]
     actual = [(frame, {name: variables.get(name) for name in observed_variables}) for frame, variables in stops]
+    if case == "destination-collection-results":
+        callback_lines = set(fixture["anchors"][:-1])
+        if any(("item" in locals_) != (frame[1] in callback_lines) for frame, locals_ in stops):
+            raise RuntimeError(f"Wrong lifetime for destination callback argument, see {log}")
     if case == "collection-partition-results":
         callback_lines = set(fixture["anchors"][:-1])
         if any(("item" in locals_) != (frame[1] in callback_lines) for frame, locals_ in stops):

@@ -4636,6 +4636,53 @@ class BreakStore : GodotScript() {
         return result
     }
 
+    private fun continuationDestinationMap(position: Int, item: Long, size: Int): Long {
+        continuationTrace += "M$position/$item/$size;"
+        return item + position
+    }
+
+    private fun continuationDestinationNullable(item: Long?, size: Int): Long? {
+        continuationTrace += "N$item/$size;"
+        return item?.times(10L)
+    }
+
+    private fun continuationDestinationFilter(position: Int, item: Long, size: Int): Boolean {
+        continuationTrace += "F$position/$item/$size;"
+        return position % 2 == 0
+    }
+
+    private fun continuationDestinationReject(item: Long, size: Int): Boolean {
+        continuationTrace += "R$item/$size;"
+        return item % 2L == 0L
+    }
+
+    fun kotlin_collection_destination(mode: Long): String {
+        continuationTrace = ""
+        val items = when (mode) {
+            2L -> listOf(2L, 3L, 4L)
+            1L -> listOf(3L)
+            else -> emptyList()
+        }
+        val boxed = if (mode == 2L) arrayOf(2L, null, 4L) else items.toTypedArray<Long?>()
+        val primitives = items.toLongArray()
+        val destination = mutableListOf(100L)
+        val mapped = items.mapIndexedTo(destination) { position, item ->
+            (continuationDestinationMap(position, item, destination.size))
+        }
+        val nullable = boxed.mapNotNullTo(destination) { item ->
+            (continuationDestinationNullable(item, destination.size))
+        }
+        val filtered = primitives.filterIndexedTo(destination) { position, item ->
+            (continuationDestinationFilter(position, item, destination.size))
+        }
+        val rejected = items.filterNotTo(destination) { item ->
+            (continuationDestinationReject(item, destination.size))
+        }
+        val same = destination === mapped && destination === nullable && destination === filtered && destination === rejected
+        val result = "$same:$destination:$continuationTrace"
+        return result
+    }
+
     fun kotlin_map_translation(translationId: Long): String {
         val translation = godot.scripting.GodotObject.wrap(translationId).asTranslation()
         val rows = translation.messages.map { (key, value) ->
