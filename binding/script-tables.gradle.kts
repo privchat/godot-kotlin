@@ -1665,7 +1665,7 @@ fun engineEnumRowShape(type: String): EngineEnumRowShape? {
         val shape = EngineEnumRowShape(cellType, nullableCells = cell.endsWith("?"), keyType = key)
         return shape.takeIf { it.typeName(cellType) == type }
     }
-    if (unsignedKey && cellType !in setOf("Float", "Double")) return null
+    if (unsignedKey && cellType !in setOf("Float", "Double", "Int")) return null
     if (cellType != "Float" && !((generatedKey || narrowKey || unsignedKey) &&
             cellType in setOf("Long", "Boolean", "String", "Double", "Int", "UInt", "Short", "UShort", "Byte", "UByte")) &&
         engineEnumDescriptor(cellType) == null) return null

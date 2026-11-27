@@ -58,3 +58,5 @@ glTF 导出由 `append_from_scene` 和 `generate_buffer` 触发 `GLTFDocumentExt
 `Map<ULong, List<Float>>` 和 `Map<ULong, List<Float?>>` 使用 Variant INT 的原始 64 位表示保存键。Inspector 用无符号十进制编辑键，按 Float32 精确规则转换有限单元。可空行允许 NIL。非零下溢、溢出、非法键与重复键拒绝整次写入。
 
 `Map<ULong, List<Double>>` 和 `Map<ULong, List<Double?>>` 使用同样的全宽无符号键。有限单元保留 Float64 精度，例如 `1.0000000000000002`。可空单元保留 NIL，Inspector 拒绝非法键、重复键和非有限值。需要保留原始位和值的资源可使用二进制 `.res`。
+
+`Map<ULong, List<Int>>` 与 `Map<ULong, List<Int?>>` 同样保留无符号 64 位键。Int 单元按有符号 32 位校验，可空单元接受 NIL。越界单元、非法键或重复键拒绝整次写入。需要从 Godot 传入单个全宽键时，接收 Variant INT 对应的 `Long` 位表示，再转换为 `ULong` 查询。

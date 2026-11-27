@@ -1,5 +1,6 @@
 extends SceneTree
 
+const MID := -9223372036854775807 - 1
 const DEFAULT_ROWS := [[-2147483648, 2147483647], []]
 
 func _initialize() -> void:
@@ -43,8 +44,9 @@ func _probe() -> void:
 	# The official .res writer reloads C#'s nested INT array cells without their type tag.
 	var binary := _round_trip(resource, &"rows", expected, false, "res", not csharp)
 	var text := _round_trip(resource, &"rows", expected, false, "tres")
-	print("INT32_ROWS_SHARED exact=", exact, " detached=", detached, " binary=", binary, " text=", text)
-	var passed := exact and detached and binary and text
+	var unsigned := _check_unsigned(resource, csharp)
+	print("INT32_ROWS_SHARED exact=", exact, " detached=", detached, " binary=", binary, " text=", text, " unsigned=", unsigned)
+	var passed := exact and detached and binary and text and unsigned
 	if not csharp:
 		passed = _check_kotlin(resource, expected) and passed
 	print("INT32_ROWS_RESULT failures=", 0 if passed else 1)
@@ -94,3 +96,54 @@ func _check_kotlin(resource: Resource, expected: Array) -> bool:
 	print("INT32_ROWS_KOTLIN nullable=", nullable, " defaults=", defaults, " refused=", refused,
 		" bound=", limit_ok, " refused_return=", oversized_return, " cleared=", cleared)
 	return nullable and defaults and refused and limit_ok and oversized_return and cleared
+
+func _matches_unsigned(value: Variant, expected: Dictionary, nullable: bool) -> bool:
+	return value is Dictionary and value == expected and value.get_typed_key_builtin() == TYPE_INT \
+		and value.get_typed_value_builtin() == TYPE_ARRAY \
+		and value.values().all(func(row): return row is Array and row.get_typed_builtin() == (TYPE_NIL if nullable else TYPE_INT))
+
+func _check_unsigned(resource: Resource, csharp: bool) -> bool:
+	var default_value: Variant = resource.get(&"unsignedRows")
+	if not _matches_unsigned(default_value, {-1: [-2147483648, 2147483647]}, false):
+		return false
+	var input := {-1: [-2147483648, 2147483647], MID: [-1], 0: []}
+	var expected := input.duplicate(true)
+	var answer: Variant = resource.call(&"echo_unsigned_rows", input)
+	if not _matches_unsigned(answer, expected, false):
+		return false
+	input[-1][0] = 0
+	resource.set(&"unsignedRows", answer)
+	var lookup: bool = answer == expected and resource.call(&"unsigned_lookup", -1) == expected[-1] \
+		and resource.call(&"unsigned_lookup", MID) == [-1] and resource.call(&"unsigned_lookup", 0) == []
+	var stored := true
+	for extension: String in ["res", "tres"]:
+		stored = _round_trip_unsigned(resource, &"unsignedRows", expected, extension) and stored
+	if csharp:
+		return lookup and stored
+	var nullable := {-1: [-2147483648, null], MID: [2147483647], 0: []}
+	var nullable_answer: Variant = resource.call(&"echo_unsigned_nullable_rows", nullable)
+	resource.set(&"unsignedNullableRows", nullable_answer)
+	var allowed := _matches_unsigned(nullable_answer, nullable, true) \
+		and _round_trip_unsigned(resource, &"unsignedNullableRows", nullable, "res")
+	var refused := true
+	var oversized: Array[int] = []
+	oversized.resize(257)
+	for shape in [[&"unsignedRows", &"echo_unsigned_rows", expected, false],
+			[&"unsignedNullableRows", &"echo_unsigned_nullable_rows", nullable, true]]:
+		var invalid := [{0: [], -1: [2147483648]}, {-1: [-2147483649]}, {-1: [1.0]}, {-1: ["1"]},
+			{-1: oversized}, {"0": [0]}]
+		if not shape[3]:
+			invalid.append({-1: [null]})
+		for wrong: Dictionary in invalid:
+			refused = resource.callv(shape[1], [wrong]) == null and refused
+			resource.set(shape[0], wrong)
+			refused = _matches_unsigned(resource.get(shape[0]), shape[2], shape[3]) and refused
+	return lookup and stored and allowed and refused
+
+func _round_trip_unsigned(resource: Resource, field: StringName, expected: Dictionary, extension: String) -> bool:
+	var path := "user://unsigned-int32-rows-%d.%s" % [OS.get_process_id(), extension]
+	if ResourceSaver.save(resource, path) != OK:
+		return false
+	var loaded := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE)
+	var cleaned := DirAccess.remove_absolute(path) == OK
+	return cleaned and loaded != null and loaded.get(field) == expected

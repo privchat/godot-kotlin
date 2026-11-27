@@ -3446,7 +3446,7 @@ func _verify_int32_rows_inspector() -> void:
 	var resource := Resource.new()
 	resource.set_script(load("res://scripts/kotlin_int32_rows.kt"))
 	EditorInterface.inspect_object(resource)
-	await _until(func(): return _inspector_property("nullableRows") != null)
+	await _until(func(): return _inspector_property("unsignedNullableRows") != null)
 	var ids: Array[int] = []
 	var exact := true
 	var refused := true
@@ -3490,9 +3490,46 @@ func _verify_int32_rows_inspector() -> void:
 		apply.pressed.emit()
 		var empty: Variant = resource.get(property)
 		cleared = cleared and empty is Array and empty.is_empty() and empty.get_typed_builtin() == TYPE_ARRAY
+	for property: String in ["unsignedRows", "unsignedNullableRows"]:
+		var nullable := property == "unsignedNullableRows"
+		var widget := _inspector_property(property)
+		var kind := "Int32KeyRowMap" if nullable else "NonNullInt32KeyRowMap"
+		var field := widget.find_child("KotlinExactInt64" + kind, true, false) as TextEdit if widget else null
+		var apply := widget.find_child("KotlinApplyExactInt64" + kind, true, false) as Button if widget else null
+		if field == null or apply == null:
+			exact = false
+			continue
+		ids.append(field.get_instance_id())
+		var prior: Variant = resource.get(property)
+		var invalid := ["18446744073709551616: []", "-1: []", "0: []\n0: []",
+			"0: []\n18446744073709551615: [2147483648]", "18446744073709551615: [-2147483649]"]
+		if not nullable:
+			invalid.append("18446744073709551615: [null]")
+		for candidate: String in invalid:
+			field.text = candidate
+			apply.pressed.emit()
+			refused = refused and resource.get(property) == prior
+		var row := [2147483647, null, -2147483648] if nullable else [2147483647, -2147483648]
+		var expected := {-1: row, -9223372036854775807 - 1: [], 0: []}
+		var cells := "[2147483647, null, -2147483648]" if nullable else "[2147483647, -2147483648]"
+		field.text = "18446744073709551615: %s\n9223372036854775808: []\n0: []" % cells
+		apply.pressed.emit()
+		var edited: Variant = resource.get(property)
+		exact = exact and edited == expected and edited[-1].get_typed_builtin() == (TYPE_NIL if nullable else TYPE_INT)
+		var history := manager.get_history_undo_redo(manager.get_object_history_id(resource))
+		if history != null and history.has_undo():
+			history.undo()
+			undone = undone and resource.get(property) == prior
+			history.redo()
+			undone = undone and resource.get(property) == expected
+		else:
+			undone = false
+		field.text = ""
+		apply.pressed.emit()
+		cleared = cleared and resource.get(property).is_empty()
 	EditorInterface.inspect_object(null)
 	await _frames(4)
-	var cleaned := ids.size() == 2 and ids.all(func(id): return not is_instance_id_valid(id))
+	var cleaned := ids.size() == 4 and ids.all(func(id): return not is_instance_id_valid(id))
 	print("EDITOR_INT32_ROWS exact=", exact, " refused=", refused, " undo_redo=", undone,
 		" cleared=", cleared, " cleaned=", cleaned)
 	_check(exact and refused and undone and cleared and cleaned, "Int32 row Inspector boundary failed")

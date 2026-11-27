@@ -10112,7 +10112,7 @@ def verify_ulong_key_rows():
     print("ULong-key rows: exact unsigned identity, atomic refusal, storage and Inspector editing passed")
 
 
-INT32_ROWS_SHARED_RESULT = "INT32_ROWS_SHARED exact=true detached=true binary=true text=true"
+INT32_ROWS_SHARED_RESULT = "INT32_ROWS_SHARED exact=true detached=true binary=true text=true unsigned=true"
 
 
 def verify_int32_rows():
@@ -10122,7 +10122,9 @@ def verify_int32_rows():
     expected = "INT32_ROWS_KOTLIN nullable=true defaults=true refused=true bound=true refused_return=true cleared=true"
     refusals = engine_diagnostic_lines(output)
     if (expected not in output or INT32_ROWS_SHARED_RESULT not in output or "INT32_ROWS_RESULT failures=0" not in output
-            or len(refusals) != 13 or any("Cannot convert argument 1 from Array to Array" not in line for line in refusals)
+            or sum("Cannot convert argument 1 from Array to Array" in line for line in refusals) != 13
+            or sum("Cannot convert argument 1 from Dictionary to Dictionary" in line for line in refusals) != 13
+            or len(refusals) != 26
             or re.search(r"Leaked instance|leaked at exit", output)):
         raise RuntimeError(f"Int32 row boundary failed; see logs/development/{name}.log")
 
