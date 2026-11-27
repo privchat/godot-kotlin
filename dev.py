@@ -12979,7 +12979,8 @@ def main():
                                              "editor-async-navigation-run", 360)
             template_navigation = suites.submit(
                 editor_suite, "parity/editor_async_navigation.py", "editor-template-navigation", 120,
-                "--case", "template-lookup", "--log-dir", str(LOGS / "template-navigation"),
+                "--case", "template-lookup", "--case", "template-short-lookup",
+                "--log-dir", str(LOGS / "template-navigation"),
             )
             dirty_property_navigation = suites.submit(
                 editor_suite, "parity/editor_dirty_property_navigation.py", "editor-dirty-property-navigation", 240,

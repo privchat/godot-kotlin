@@ -72,7 +72,7 @@ internal fun completionTarget(code: String, symbol: String? = null, qualifiedLoo
     val masked = KotlinEditorSource(code.substring(0, end)).mask()
     if (masked?.get(caret) != '\uFFFF') {
         // Keep template text masked for completion and the generated-table lookup.
-        // An explicit symbol can use the exact compiler offset within a balanced template expression.
+        // An explicit symbol can use its exact compiler offset in a Kotlin string entry.
         if (symbol == null || !canCompile || !KotlinEditorSource(code, caret).lookupInStringTemplate()) return null
         val lineStart = code.lastIndexOf('\n', caret - 1) + 1
         val lookup = CompilerLookup(start, end - 1, symbol, code.take(lineStart).count { it == '\n' },
@@ -199,6 +199,7 @@ private class KotlinEditorSource(private val source: String, private val lookupC
         // Keep the literal as one opaque token so `val name = "text"` still shadows that name.
         masked[start] = '\uFFFC'
         val interpolates = delimiter.startsWith('"')
+        val simpleEntry = interpolates && source.getOrNull(start - 1) != '$'
         while (index < source.length) {
             when {
                 source.startsWith(delimiter, index) -> {
@@ -212,6 +213,13 @@ private class KotlinEditorSource(private val source: String, private val lookupC
                 interpolates && source[index] == '$' && source.getOrNull(index + 1) == '{' -> {
                     hide(2)
                     if (!scan(true, depth + 1)) return false
+                }
+                simpleEntry && source[index] == '$' -> {
+                    hide()
+                    val nameStart = index
+                    while (index < source.length &&
+                        (index == lookupCaret || source[index].isIdentifierPart())) hide()
+                    if (lookupCaret in nameStart until index && index - nameStart > 1) templateLookup = true
                 }
                 else -> hide()
             }
