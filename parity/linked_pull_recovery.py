@@ -33,6 +33,7 @@ CASE_PHASES = {
     "foreign-edit": "worktree", "same-bytes-foreign-inode": "worktree", "copied-journal": "worktree",
     "foreign-owner": "worktree", "foreign-index-lock": "worktree", "late-archived-edit": "completed",
     "lost-index-lock": "worktree", "displaced-lock-owner": "worktree", "index-before-file": "index-lock",
+    "case-renamed-after-swap": "worktree",
     "duplicate-manifest": "worktree", "symlink-slot": "worktree", "no-overwrite-copy": "completed",
     "foreign-ref": "completed", "no-pending": "initializing", "busy": "worktree",
     "wrong-manifest-leaf": "worktree", "repo-output-refused": "completed",
@@ -110,6 +111,18 @@ def snapshot(paths):
     return {path: capture(path) for path in paths}
 
 
+def rename_case_only(linked):
+    exact = linked / LEAF
+    intermediate = linked / "case-change-intermediate"
+    alias = linked / LEAF.upper()
+    before = exact.stat()
+    exact.rename(intermediate)
+    intermediate.rename(alias)
+    assert os.path.samestat(before, alias.stat()) and LEAF not in os.listdir(linked)
+    assert exact.exists(), "the fixture requires case-insensitive APFS lookup"
+    return alias
+
+
 def cli(linked, *, slot="pending", destination=None):
     args = [sys.executable, str(ROOT / "linked_pull_recovery.py"), str(linked), "--slot", slot]
     if destination is not None:
@@ -145,6 +158,8 @@ def check(case, phase):
         complete_slot = phase == "completed"
         slot = "completed" if complete_slot else "pending"
         journal = admin / tool.SLOTS[slot]
+        if case == "case-renamed-after-swap":
+            rename_case_only(linked)
         if case == "foreign-edit":
             (linked / LEAF).write_bytes(EDIT)
         if case == "same-bytes-foreign-inode":
@@ -205,7 +220,7 @@ def check(case, phase):
         before = snapshot(protected)
         before_refs = run_git(primary, "show-ref")
         wants_copy = case in ("worktree", "completed", "foreign-edit", "late-archived-edit", "no-overwrite-copy",
-                              "repo-output-refused", "lost-index-lock", "displaced-lock-owner")
+                              "repo-output-refused", "lost-index-lock", "displaced-lock-owner", "case-renamed-after-swap")
         output = linked / "private-repo-output" if case == "repo-output-refused" else private
         output.mkdir(mode=0o700, exist_ok=True)
         with ExitStack() as stack:
@@ -223,16 +238,17 @@ def check(case, phase):
         elif case == "no-pending":
             expected = "none"
         elif case in {"foreign-edit", "same-bytes-foreign-inode", "foreign-index-lock", "symlink-slot",
-                      "lost-index-lock", "displaced-lock-owner", "index-before-file"}:
+                      "lost-index-lock", "displaced-lock-owner", "index-before-file", "case-renamed-after-swap"}:
             expected = "foreign"
         elif case in {"ref", "unlocked", "completed", "late-archived-edit"}:
             expected = "published"
         else:
             expected = "pending"
         assert report["state"] == expected, (case, report)
-        if case in ("lost-index-lock", "displaced-lock-owner", "index-before-file"):
+        if case in ("lost-index-lock", "displaced-lock-owner", "index-before-file", "case-renamed-after-swap"):
             assert report["index_lock"] == {
                 "lost-index-lock": "absent", "displaced-lock-owner": "foreign", "index-before-file": "owned",
+                "case-renamed-after-swap": "owned",
             }[case], report
             original = [sys.executable, str(ROOT / "linked_pull_apply.py"), str(linked), "--tracker", TRACKER,
                         "--expect-old", old, "--expect-incoming", new, "--resume"]
@@ -240,6 +256,8 @@ def check(case, phase):
                                        text=True, timeout=20)
             assert attempted.returncode == 1 and json.loads(attempted.stdout)["state"] == "refused", attempted.stdout
         assert snapshot(protected) == before and run_git(primary, "show-ref") == before_refs, case
+        if case == "case-renamed-after-swap":
+            assert (linked / LEAF.upper()).read_bytes() == NEW and LEAF not in os.listdir(linked), case
         assert not list(private.glob(".godot-kotlin-copy-*")), case
         if case == "no-overwrite-copy":
             assert destination.read_bytes() == b"user-owned destination"
@@ -256,7 +274,7 @@ def check(case, phase):
 
 APPLY_CASES = ("success", "unrelated-dirty", "staged-index", "dirty-target", "missing-write", "missing-switch",
                "held-index", "held-tracker", "symlink-reflog", "user-hardlink", "user-xattr", "gitattributes",
-               "late-target-inode", "late-symbolic-tracker", "archive-capacity")
+               "late-target-inode", "late-symbolic-tracker", "archive-capacity", "case-renamed", "late-case-rename")
 
 
 def edit_worker(root, case):
@@ -270,6 +288,8 @@ def edit_worker(root, case):
             replacement = linked / "new-save"
             replacement.write_bytes(EDIT)
             replacement.replace(linked / LEAF)
+        elif case == "late-case-rename" and phase == "before-worktree-swap":
+            rename_case_only(linked)
         elif case == "late-symbolic-tracker" and phase == "index":
             (primary / ".git" / TRACKER).write_text("ref: refs/heads/main\n")
 
@@ -299,6 +319,8 @@ def check_apply(case):
     with tempfile.TemporaryDirectory(prefix="godot-linked-public-apply-") as directory:
         root = Path(directory).resolve()
         primary, linked, admin, old, new = fixture(root)
+        if case == "case-renamed":
+            rename_case_only(linked)
         if case == "unrelated-dirty":
             (linked / "protected.txt").write_bytes(EDIT)
         if case == "staged-index":
@@ -365,6 +387,12 @@ def check_apply(case):
                 assert (pending / "swap-file").read_bytes() == EDIT and (linked / LEAF).read_bytes() == NEW
                 assert snapshot([admin / "index"])[admin / "index"] == before_active[admin / "index"]
                 assert cli(linked)[1]["state"] == "foreign"
+            elif case == "late-case-rename":
+                assert (pending / "swap-file").read_bytes() == NEW and (linked / LEAF.upper()).read_bytes() == OLD
+                assert snapshot([admin / "index"])[admin / "index"] == before_active[admin / "index"]
+                assert snapshot([linked / LEAF]) == {linked / LEAF: before_active[linked / LEAF]}
+                assert LEAF not in os.listdir(linked) and cli(linked)[1]["state"] == "foreign"
+                assert run_git(primary, "show-ref") == previous_refs
             else:
                 assert run_git(linked, "symbolic-ref", "--no-recurse", TRACKER) == "refs/heads/main"
                 assert (pending / "swap-file").read_bytes() == OLD and (linked / LEAF).read_bytes() == NEW
@@ -372,6 +400,8 @@ def check_apply(case):
         else:
             assert not pending.exists() and not archived.exists(), case
             assert snapshot(before_active) == before_active and run_git(primary, "show-ref") == previous_refs, case
+            if case == "case-renamed":
+                assert LEAF not in os.listdir(linked) and (linked / LEAF.upper()).read_bytes() == OLD
         print(f"LINKED_PULL_APPLY case={case} exit={result} preserved=true")
 
 

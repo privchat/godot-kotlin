@@ -39,7 +39,7 @@ python3 linked_pull_apply.py "$GODOT_KOTLIN_VCS_WRITABLE_ROOT" \
   --expect-incoming INCOMING_FULL_COMMIT_ID
 ```
 
-The supported change modifies an existing ordinary file at the root of the linked worktree. Its Git file mode stays the same. The index must match the current commit. Unstaged edits to other files stay in place. The writer requires a registered independent linked checkout on the same macOS volume as its Git administration directory. Symlinked Git metadata, custom checkout attributes, altered file metadata, concurrent Git locks, and previous unresolved journals cause refusal.
+The supported change modifies an existing ordinary file at the root of the linked worktree. Its Git file mode stays the same. The index must match the current commit. Unstaged edits to other files stay in place. The writer requires a registered independent linked checkout on the same macOS volume as its Git administration directory. A path whose spelling changed only by case is refused, including on case-insensitive APFS. Symlinked Git metadata, custom checkout attributes, altered file metadata, concurrent Git locks, and previous unresolved journals cause refusal.
 
 A successful apply moves the branch, updates the active index and file, and retains both original inodes in the private completed slot. An interruption or a concurrent unowned change can leave the pending slot and its index lock in place. Finalize a verified published journal. Resume or roll back an unpublished journal. Retire the active archive into private history before another apply. The editor dock still accepts linked same-tree Pull. Native dock integration remains open.
 

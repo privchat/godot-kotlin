@@ -16,11 +16,10 @@ import stat
 import subprocess
 import sys
 import time
-import unicodedata
 
 from linked_pull_recovery import (
     DIR_FLAGS, FILE_COUNTS, FILE_FLAGS, GIT, GIT_ENV, LEAF, MAX_PAYLOAD, MULTI_SCHEMA, OID, OWNER, OWNER_RECORD,
-    SCHEMA, SETTLEMENT, SLOTS, WIDE_SCHEMA, Refused, direct_refs, git, identity, journal_files, load_manifest,
+    SCHEMA, SETTLEMENT, SLOTS, WIDE_SCHEMA, Refused, direct_refs, exact_spelling, git, identity, journal_files, load_manifest,
     metadata, need, orientation, owned_directory, owned_file, receipt, verify_branch_owner, verify_commit_pair, verify_receipt,
 )
 
@@ -72,6 +71,7 @@ class MacFiles:
         # Darwin permits RENAME_SWAP between a regular file and a directory.
         # Refuse an observed kind change immediately before the anchored exchange.
         for directory, item in ((source, name), (journal, slot)):
+            need(exact_spelling(os.listdir(directory), item), "a swap slot has aliased spelling")
             info = os.stat(item, dir_fd=directory, follow_symlinks=False)
             need(stat.S_ISREG(info.st_mode) and info.st_uid == os.getuid() and info.st_nlink == 1,
                  "a swap slot is no longer an owned regular file")
@@ -213,16 +213,12 @@ def changed_files(root, admin, project, old, new, schema):
         need(0 <= length <= MAX_PAYLOAD, "incoming blob exceeds the size limit")
         files[name] = git(root, admin, "cat-file", "blob", oid, limit=length)
 
-    # Reject folded aliases in the real checkout or either full Git root tree.
-    def checked(names):
-        folded = [unicodedata.normalize("NFKD", name).casefold() for name in names]
-        return all(name in names and folded.count(name.lower()) == 1 for name in files)
-
+    names = os.listdir(project)
+    need(all(exact_spelling(names, name) for name in files), "the checkout has an aliased target path")
     if schema != SCHEMA:
-        need(checked(os.listdir(project)), "the checkout has an aliased target path")
         for revision in (old, new):
             names = git(root, admin, "ls-tree", "-z", "--name-only", revision).decode().split("\0")[:-1]
-            need(checked(names), "a Git root tree has an aliased target path")
+            need(all(exact_spelling(names, name) for name in files), "a Git root tree has an aliased target path")
     return dict(sorted(files.items()))
 
 
@@ -392,6 +388,9 @@ def create_journal(stack, files, root, admin, project, entries, owner, manifest,
 
 
 def verify_slot_metadata(files, project, entries, journal, manifest, prefix, index_state):
+    names = os.listdir(project)
+    need(all(exact_spelling(names, name) for name, _, _ in journal_files(manifest)),
+         "the checkout has an aliased target path")
     slots = [(project, name, saved, pair, position < prefix)
              for position, (name, saved, pair) in enumerate(journal_files(manifest))]
     slots.append((entries, "index", "swap-index", manifest["index"], index_state == "new"))

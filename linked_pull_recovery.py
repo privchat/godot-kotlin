@@ -14,6 +14,7 @@ import secrets
 import stat
 import subprocess
 import sys
+import unicodedata
 from zipfile import ZIP_STORED, ZipFile, ZipInfo
 
 GIT = "/usr/bin/git"
@@ -77,6 +78,14 @@ def owned_directory(stack, path, *, private=False):
     need(info.st_uid == os.getuid() and os.path.samestat(info, path.lstat()) and
          (not private or stat.S_IMODE(info.st_mode) == 0o700), "directory identity or ownership differs")
     return descriptor
+
+
+def exact_spelling(names, target):
+    # Changed leaf names are ASCII. Check the spelling and reject any equivalent
+    # directory entry without resolving an alias through APFS's folded lookup.
+    return target in names and sum(
+        unicodedata.normalize("NFKD", name).casefold() == target.casefold() for name in names
+    ) == 1
 
 
 def owned_file(directory, name, *, links=1, limit=MAX_PAYLOAD):
@@ -461,9 +470,10 @@ def pending_orientation(prefix, count, index, lock):
 def inspect_multiple(stack, root, primary, project, entries, journal, manifest, refs, slot, destination, selected, check_snapshot):
     files = {}
     copies = {}
+    names = os.listdir(project)
     for name, parked_name, pair in journal_files(manifest):
         data, parked = observe(journal, parked_name)
-        _, active = observe(project, name)
+        _, active = observe(project, name) if exact_spelling(names, name) else (None, None)
         state = orientation(active, parked, pair)
         original = parked is not None and parked[:4] == pair[0][:4]
         incoming = parked is not None and parked[:4] == pair[1][:4]
@@ -548,7 +558,7 @@ def inspect(root, *, slot, destination=None, selected=None):
                                     destination, selected, check_snapshot)
         need(selected is None or selected == manifest["leaf"], "requested retained file differs")
         data, parked = observe(journal, "swap-file")
-        _, active = observe(project, manifest["leaf"])
+        _, active = observe(project, manifest["leaf"]) if exact_spelling(os.listdir(project), manifest["leaf"]) else (None, None)
         _, parked_index = observe(journal, "swap-index")
         _, index = observe(entries, "index")
         file_state = orientation(active, parked, manifest["file"])
