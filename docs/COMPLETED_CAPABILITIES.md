@@ -31,6 +31,8 @@
 
 ## 近期交付批次
 
+官方 beta3 验证 Kotlin 模板内反引号导航、带绑定的分组 when 调试、ULong 键窄整数行和已回收 Git 对象的文件保全。 [统一验收](../logs/development/beta3-p0-escaped-bound-when-narrow-rows-journal-proof/README.md)
+
 官方 beta3 验证 Kotlin 简写模板导航、分组 when 调试、ULong 键 Int64 与 UInt32 行及待结算 Git 文件保全。 [统一验收](../logs/development/beta3-p0-shorthand-grouped-when-integral-pending-pull/README.md)
 
 官方 beta3 验证 Kotlin 字符串模板导航、多行 when 主体调试、ULong 键字符串行、原生 Control 提示翻译及 Git 已结算文件打包。 [统一验收](../logs/development/beta3-p0-template-when-string-rows-tooltip-pull-bundle/README.md)
