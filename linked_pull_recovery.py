@@ -594,7 +594,7 @@ def inspect(root, *, slot, destination=None, selected=None):
 
 
 def copy_bundle(stack, root, primary, journal, files, destination):
-    need(len(files) >= 2, "bundle requires a multi-file historical archive")
+    need(len(files) >= 2, "bundle requires a multi-file archive")
     buffer = io.BytesIO()
     with ZipFile(buffer, "w", compression=ZIP_STORED, allowZip64=False) as bundle:
         for name, (_, data, fingerprint, _) in files.items():
@@ -627,7 +627,9 @@ def open_archive_owner(stack, entries):
     return owner, owner_snapshot
 
 
-def inspect_sealed_slot(root, slot, destination=None, *, selected=None):
+def inspect_sealed_slot(root, slot, destination=None, *, selected=None, bundle=False):
+    need(not bundle or (destination is not None and selected is None),
+         "bundle requires a destination and cannot select a file")
     need(slot in ("completed", "rolled-back"), "select a sealed terminal Pull slot")
     with ExitStack() as stack:
         project, entries, admin, primary = metadata(stack, root)
@@ -648,7 +650,9 @@ def inspect_sealed_slot(root, slot, destination=None, *, selected=None):
                   "files": {name: {"retained_bytes_changed": row[3]} for name, row in files.items()}}
         if archived_proof:
             result["object_proof"] = "archived"
-        if destination is not None:
+        if bundle:
+            result.update(copy_bundle(stack, root, primary, journal, files, destination))
+        elif destination is not None:
             result.update(copy_selected(stack, root, primary, journal, files, destination, selected))
         return result
 
@@ -747,14 +751,15 @@ def main():
     selection.add_argument("--list-history", action="store_true", help="list verified historical receipts")
     files = parser.add_mutually_exclusive_group()
     files.add_argument("--file", help="recorded root filename to copy from a multi-file journal")
-    files.add_argument("--bundle", action="store_true", help="bundle all files from a multi-file historical archive")
+    files.add_argument("--bundle", action="store_true", help="bundle all files from a sealed or historical multi-file archive")
     parser.add_argument("--copy-directory", type=Path,
                         help="copy retained data to a preexisting private directory outside Git")
     arguments = parser.parse_args()
     if arguments.list_history and (arguments.file is not None or arguments.bundle or arguments.copy_directory is not None):
         parser.error("--list-history is read-only and cannot select or copy a file")
-    if arguments.bundle and (arguments.archive is None or arguments.copy_directory is None):
-        parser.error("--bundle requires --archive and --copy-directory")
+    if arguments.bundle and (arguments.copy_directory is None or
+                             (arguments.archive is None and arguments.sealed_slot is None)):
+        parser.error("--bundle requires --copy-directory and either --archive or --sealed-slot")
     try:
         if arguments.list_history:
             state = list_history(arguments.project)
@@ -763,7 +768,7 @@ def main():
                                     selected=arguments.file, bundle=arguments.bundle)
         elif arguments.sealed_slot is not None:
             state = inspect_sealed_slot(arguments.project, arguments.sealed_slot, arguments.copy_directory,
-                                        selected=arguments.file)
+                                        selected=arguments.file, bundle=arguments.bundle)
         else:
             state = inspect(arguments.project, slot=arguments.slot or "pending",
                             destination=arguments.copy_directory, selected=arguments.file)

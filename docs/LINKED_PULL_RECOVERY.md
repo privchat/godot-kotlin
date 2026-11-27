@@ -38,6 +38,15 @@ python3 linked_pull_recovery.py /absolute/path/to/linked-worktree --sealed-slot 
 
 For a multi-file slot, add `--file EXACT_RECORDED_NAME` when copying. The report lists the retained files and marks files changed through an older editor descriptor. The command verifies the recorded settlement, Git commit pair or archived proof, and retained inodes, then copies outside Git without overwriting the destination. A pending or unsealed journal still requires live inspection. An independent Git index lock can stay in place. The recovery owner lock still prevents reading during an active recovery transaction.
 
+To copy every file from a verified multi-file slot in one operation, use:
+
+```sh
+python3 linked_pull_recovery.py /absolute/path/to/linked-worktree --sealed-slot completed \
+  --bundle --copy-directory /absolute/private-directory
+```
+
+The ZIP preserves recorded filenames and file modes and reports the checksum and late-write status of each retained file. The command rechecks each file before writing and refuses an existing ZIP or a destination in a Git checkout. Both terminal slots support this operation.
+
 Retire a settled archive when you want to reuse the terminal slot or keep its proof for recovery after Git object pruning.
 
 ## Apply a one-file fast-forward
