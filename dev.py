@@ -13067,6 +13067,9 @@ def main():
                        "--case", "scoped-loop-tail", "--log", str(LOGS / "debugger-scoped-loop-tail-engine.log")],
                       "debugger-scoped-loop-tail", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
+                       "--case", "initialized-continue-tail", "--log", str(LOGS / "debugger-initialized-continue-tail-engine.log")],
+                      "debugger-initialized-continue-tail", timeout=150).strip())
+        print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "commented-inline-entry", "--log", str(LOGS / "debugger-commented-inline-entry-engine.log")],
                       "debugger-commented-inline-entry", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),

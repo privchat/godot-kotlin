@@ -2359,17 +2359,19 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         private static boolean hasSafeTailScope(IrDoWhileLoop loop) {
             if (loop.getOrigin() != IrStatementOrigin.Companion.getDO_WHILE_LOOP() ||
                 !(loop.getBody() instanceof IrComposite body)) return false;
-            boolean declaresLocal = false;
-            for (var statement : body.getStatements()) {
-                if (!(statement instanceof IrDeclaration)) continue;
-                if (!(statement instanceof IrVariable local) || local.getName().isSpecial() ||
+            var statements = body.getStatements();
+            int lastInitializer = -1;
+            for (int index = 0; index < statements.size(); index++) {
+                if (!(statements.get(index) instanceof IrDeclaration declaration)) continue;
+                if (!(declaration instanceof IrVariable local) || local.getName().isSpecial() ||
                     local.getOrigin() != IrDeclarationOrigin.Companion.getDEFINED() ||
                     local.getInitializer() == null) return false;
-                declaresLocal = true;
+                lastInitializer = index;
             }
-            if (!declaresLocal) return true;
+            if (lastInitializer < 0) return true;
 
-            // A continue to this loop can skip an initializer on the path to the tail.
+            // A continue within the initialization prefix can reach the tail before
+            // a local has a value. Later continues share the initialized tail scope.
             // A continue inside a nested loop remains local to that loop.
             class TailContinueSearch extends IrVisitor<Unit, Void> {
                 boolean found;
@@ -2385,7 +2387,9 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 }
             }
             var search = new TailContinueSearch();
-            body.acceptChildren(search, null);
+            for (int index = 0; index <= lastInitializer && !search.found; index++) {
+                statements.get(index).accept(search, null);
+            }
             return !search.found;
         }
 

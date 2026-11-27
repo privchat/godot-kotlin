@@ -4683,6 +4683,28 @@ class BreakStore : GodotScript() {
         return result
     }
 
+    fun kotlin_initialized_continue_tail(enabled: Boolean): String {
+        continuationTrace = ""
+        if (!enabled) return "disabled:"
+        var count = 91L
+        var total = 0L
+        do {
+            var count = 4L
+            val expected = if (total == 0L) 7L else 9L
+            total += 1L
+            if (total == 1L) {
+                count += expected + 1L
+                continuationTrace += "C"
+                continue
+            }
+            count += expected
+            continuationTrace += "N"
+        } while (
+            /* Every edge reaches both initializers before evaluating this tail. */ continuationScopedTail(count, expected, total)
+        )
+        return "$count:$total:$continuationTrace"
+    }
+
     fun kotlin_map_translation(translationId: Long): String {
         val translation = godot.scripting.GodotObject.wrap(translationId).asTranslation()
         val rows = translation.messages.map { (key, value) ->

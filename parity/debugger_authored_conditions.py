@@ -382,6 +382,27 @@ def scoped_loop_tail(source):
     return fixture, expected
 
 
+def initialized_continue_tail(source):
+    function = "kotlin_initialized_continue_tail"
+    body = method_lines(source, function)
+    tail = next(line for line, text in body if "continuationScopedTail(count, expected, total)" in text)
+    outside = next(line for line, text in body if text.strip() == 'return "$count:$total:$continuationTrace"')
+    fixture = {
+        "anchors": [tail, outside],
+        "calls": [[function, False], [function, True]],
+        "results": ["disabled:", "91:2:C12/7/1;N13/9/2;"],
+    }
+    snapshots = (
+        (tail, "C", 12, 7, 1),
+        (tail, "C12/7/1;N", 13, 9, 2),
+        (outside, "C12/7/1;N13/9/2;", 91, None, 2),
+    )
+    expected = [([STORE, line, function], {"continuationTrace": trace, "count": count,
+                                          "expected": bound, "total": total})
+                for line, trace, count, bound, total in snapshots]
+    return fixture, expected
+
+
 def commented_inline_entries(source):
     function = "kotlin_commented_inline_entries"
     body = method_lines(source, function)
@@ -1380,6 +1401,7 @@ CASES = {
     "commented-destructuring": commented_destructuring,
     "composite-control": composite_control_conditions,
     "scoped-loop-tail": scoped_loop_tail,
+    "initialized-continue-tail": initialized_continue_tail,
     "commented-inline-entry": commented_inline_entries,
     "nullable-inline-scope": nullable_inline_scope,
     "reordered-inline-scope": reordered_inline_scope,
