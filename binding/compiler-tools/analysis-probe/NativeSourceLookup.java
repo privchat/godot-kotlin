@@ -1,5 +1,7 @@
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.Arrays;
+import java.util.Base64;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -143,6 +145,10 @@ public final class NativeSourceLookup {
                     || declaration.getNameIdentifier() == null) return "";
             var name = declaration.getNameIdentifier();
             var requestedName = leaf.getText();
+            if (requestedName.startsWith("`")) {
+                return qualified == null ? escapedCallLocation(session, file, files, resolved, symbol, declaration,
+                        target, call, reference, requestedName) : "";
+            }
             if (symbol.getReceiverParameter() != null) {
                 return extensionLocation(session, file, files, qualified, resolved.getPartiallyAppliedSymbol(),
                         symbol, declaration, declaration.isLocal(), target, requestedName, 1);
@@ -199,6 +205,30 @@ public final class NativeSourceLookup {
             long line = 1 + target.getText().substring(0, name.getTextOffset()).chars().filter(c -> c == '\n').count();
             return "LOOKUP false false\n1 " + requestedName + " " + fileName + " " + line;
         });
+    }
+
+    private static String escapedCallLocation(KaSession session, KtFile file, List<KtFile> files,
+                                              KaFunctionCall<?> resolved, KaNamedFunctionSymbol symbol,
+                                              KtNamedFunction declaration, KtFile target, KtCallExpression call,
+                                              KtNameReferenceExpression reference, String spelling) {
+        // Leave receiver, local, and incomplete-scope escaped names to the exact compiler fallback.
+        var applied = resolved.getPartiallyAppliedSymbol();
+        var id = symbol.getCallableId();
+        var name = declaration.getNameIdentifier();
+        String requested = reference.getReferencedName();
+        if (!"1".equals(System.getenv("GODOT_KOTLIN_ANALYSIS_COMPLETE_SCOPE"))
+                || applied.getDispatchReceiver() != null || applied.getExtensionReceiver() != null
+                || !symbol.getContextParameters().isEmpty() || id == null || id.getClassId() != null
+                || target == file || declaration.getParent() != target || !files.contains(target)
+                || target.getVirtualFile() == null || files.stream().anyMatch(PsiTreeUtil::hasErrorElements)
+                || name == null || !spelling.equals("`" + requested + "`") || !spelling.equals(name.getText())
+                || !requested.equals(id.getCallableName().asString())
+                || hasExpressionErrors(session, file, call)) return "";
+        var imports = file.getImportDirectives().stream()
+                .filter(directive -> requested.equals(visibleImportName(directive))).toList();
+        if (imports.size() != 1 || !id.asSingleFqName().equals(imports.get(0).getImportedFqName())) return "";
+        String encoded = "~" + Base64.getUrlEncoder().encodeToString(requested.getBytes(StandardCharsets.UTF_8));
+        return sourceLookupRow(file, target, name, encoded, 1);
     }
 
     private static String callableReferenceLocation(KaSession session, KtFile file, List<KtFile> files,

@@ -35,7 +35,12 @@ internal fun completionTarget(code: String, symbol: String? = null, qualifiedLoo
             if (closing > caret && code.substring(caret + 1, closing).none { it == '\n' || it == '\r' }) {
                 val lexer = KotlinEditorSource(code.substring(0, closing + 1), caret)
                 val masked = lexer.mask()
-                if (masked != null && lexer.escapedIdentifier == lastBacktick..closing) {
+                val token = lastBacktick..closing
+                // Truncating a braced string at the token leaves its interpolation open.
+                // Require the whole buffer to prove that this token is in template code.
+                val inTemplate = masked == null && lexer.escapedIdentifier == token &&
+                    KotlinEditorSource(code, caret).lookupInEscapedTemplate(token)
+                if (lexer.escapedIdentifier == token && (masked != null || inTemplate)) {
                     val name = code.substring(lastBacktick + 1, caret) + code.substring(caret + 1, closing)
                     if (name.isEmpty()) return null
                     // CodeEdit may report a word within the escaped identifier instead of its whole name.
@@ -49,7 +54,8 @@ internal fun completionTarget(code: String, symbol: String? = null, qualifiedLoo
                     val lookup = CompilerLookup(lastBacktick, closing, name,
                         code.take(lineStart).count { it == '\n' },
                         code.substring(lineStart, caret).count { !it.isLowSurrogate() },
-                        callableReference = masked.substring(0, lastBacktick).trimEnd().endsWith("::"))
+                        callableReference = masked?.substring(0, lastBacktick)?.trimEnd()?.endsWith("::") == true,
+                        inStringTemplate = inTemplate)
                     return CompletionTarget(name, null, "", compilerSource = code.removeRange(caret, caret + 1),
                         compilerLookup = lookup)
                 }
@@ -152,6 +158,9 @@ private class KotlinEditorSource(private val source: String, private val lookupC
 
     fun lookupInStringTemplate(): Boolean = scan(false, 0) && templateLookup
 
+    fun lookupInEscapedTemplate(token: IntRange): Boolean =
+        scan(false, 0) && templateLookup && escapedIdentifier == token
+
     private fun hide(count: Int = 1) {
         repeat(minOf(count, source.length - index)) {
             if (source[index] != '\n' && source[index] != '\r') masked[index] = ' '
@@ -205,6 +214,7 @@ private class KotlinEditorSource(private val source: String, private val lookupC
                 source.startsWith(delimiter, index) -> {
                     if (delimiter == "`" && lookupCaret in (start + 1) until index) {
                         escapedIdentifier = start..index
+                        if (depth > 0) templateLookup = true
                     }
                     hide(delimiter.length)
                     return true

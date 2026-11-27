@@ -11478,8 +11478,8 @@ func _async_navigation_gate() -> void:
 	if case == "replace-lookup":
 		await _async_navigation_replacement(scripts, path)
 		return
-	if case in ["template-lookup", "template-short-lookup"]:
-		await _async_navigation_templates(scripts, path, case == "template-short-lookup")
+	if case in ["template-lookup", "template-short-lookup", "template-escaped-lookup"]:
+		await _async_navigation_templates(scripts, path, case)
 		return
 	if case in ["destination-match", "destination-stale", "destination-overlay"]:
 		await _async_navigation_destination(scripts, path, case)
@@ -11689,7 +11689,7 @@ func _async_navigation_gate() -> void:
 	print("KOTLIN_ASYNC_NAVIGATION_RESULT failures=", failures)
 	get_tree().quit(failures)
 
-func _async_navigation_templates(scripts: ScriptEditor, path: String, short: bool) -> void:
+func _async_navigation_templates(scripts: ScriptEditor, path: String, case: String) -> void:
 	EditorInterface.edit_script(load(path), 1, 0, false)
 	await _frames(10)
 	var tab := scripts.get_current_editor()
@@ -11700,6 +11700,8 @@ func _async_navigation_templates(scripts: ScriptEditor, path: String, short: boo
 		var base := EditorInterface.get_base_control()
 		var original := editor.text
 		var disk := FileAccess.get_file_as_string(path)
+		var short := case == "template-short-lookup"
+		var escaped := case == "template-escaped-lookup"
 		var symbol := "asyncLabel" if short else "asyncTarget"
 		var negatives := [
 			'fun plain() = "asyncTarget(7)"',
@@ -11725,7 +11727,24 @@ func _async_navigation_templates(scripts: ScriptEditor, path: String, short: boo
 				'fun nested() = "${"nested $asyncLabel"}"',
 			]
 			expected_line = 'val asyncLabel: String get() = "indexed value"'
-		var source := "package test.project\nimport async.boundary." + symbol + "\n" + "\n".join(negatives + positives) + "\n"
+		var imported := symbol
+		if escaped:
+			symbol = "target"
+			imported = "`target name`"
+			negatives = [
+				'fun plain() = "`target name`(7)"',
+				'fun escaped() = "\\${`target name`(7)}"',
+				'fun quoted() = "${"`target name`(7)"}"',
+				'fun comment() = "${/* `target name`(7) */ 7}"',
+			]
+			positives = [
+				'fun bare() = `target name`(7)',
+				'fun ordinary() = "${`target name`(7)}"',
+				'fun raw() = """before ${`target name`(7)} after"""',
+				'fun nested() = "${"nested ${`target name`(7)}"}"',
+			]
+			expected_line = "fun `target name`(value: Int): Int = 17"
+		var source := "package test.project\nimport async.boundary." + imported + "\n" + "\n".join(negatives + positives) + "\n"
 		var first_positive := 2 + negatives.size()
 		editor.text = source
 		var found := []
@@ -11760,7 +11779,11 @@ func _async_navigation_templates(scripts: ScriptEditor, path: String, short: boo
 		for i in range(expected.size()):
 			expected[i] = i >= negatives.size()
 		_check(found == expected and unchanged, "template lookup selected the wrong target: %s" % [found])
-		if short:
+		if escaped:
+			print("KOTLIN_ASYNC_NAVIGATION_TEMPLATE_ESCAPED literal=", found[0], " escaped=", found[1],
+				" quoted=", found[2], " comment=", found[3], " bare=", found[4], " ordinary=", found[5],
+				" raw=", found[6], " nested=", found[7], " unchanged=", unchanged)
+		elif short:
 			print("KOTLIN_ASYNC_NAVIGATION_TEMPLATE_SHORT literal=", found[0], " escaped=", found[1],
 				" quoted=", found[2], " comment=", found[3], " ordinary=", found[4], " raw=", found[5],
 				" nested=", found[6], " unchanged=", unchanged)

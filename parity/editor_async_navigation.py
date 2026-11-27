@@ -17,7 +17,8 @@ DESTINATION_CASES = ("destination-match", "destination-stale", "destination-over
 REPLACEMENT_CASE = "replace-lookup"
 TEMPLATE_CASE = "template-lookup"
 TEMPLATE_SHORT_CASE = "template-short-lookup"
-TEMPLATE_CASES = (TEMPLATE_CASE, TEMPLATE_SHORT_CASE)
+TEMPLATE_ESCAPED_CASE = "template-escaped-lookup"
+TEMPLATE_CASES = (TEMPLATE_CASE, TEMPLATE_SHORT_CASE, TEMPLATE_ESCAPED_CASE)
 CASES = ("control", REPLACEMENT_CASE, *DESTINATION_CASES, "overload-added", "overload-workspace-added", *AFTER_RECEIPT_CASES, "unsealed-answer", "overload-ignored-added", "disk-replace", "dependency-static", "dependency-replace",
          "dependency-workspace-static", "dependency-workspace-replace", "buffer-edit", "switch-tab", "close-tab", "repath-tab", "disable-editor", "shutdown", "expired", "late-exit")
 GATE = '''#!/usr/bin/env python3
@@ -139,6 +140,9 @@ def main():
                                    "fun asyncTarget(value: Int): Int = 17\n")
             if case == TEMPLATE_SHORT_CASE:
                 indexed.write_text('package async.boundary\nval asyncLabel: String get() = "indexed value"\n')
+            if case == TEMPLATE_ESCAPED_CASE:
+                indexed.write_text("package async.boundary\nfun `target name`(value: Any): Int = 29\n"
+                                   "fun `target name`(value: Int): Int = 17\n")
             source_hash = hashlib.sha256(indexed.read_bytes()).hexdigest()
             gate = scratch / "gate"
             wrapper = scratch / "gated-host.py"
@@ -219,9 +223,10 @@ def main():
         if case in ("control", REPLACEMENT_CASE, *DESTINATION_CASES):
             passed = passed and receipts == ["--source-stamp accepted", "--source-scope-only accepted"]
         if case in TEMPLATE_CASES:
-            passed = passed and receipts == ["--source-stamp accepted", "--source-scope-only accepted"] * 3
+            expected_lookups = 4 if case == TEMPLATE_ESCAPED_CASE else 3
+            passed = passed and receipts == ["--source-stamp accepted", "--source-scope-only accepted"] * expected_lookups
             if analysis_dir:
-                passed = passed and output.splitlines().count("KOTLIN_ANALYSIS_CODEEDIT selected indexed") == 3
+                passed = passed and output.splitlines().count("KOTLIN_ANALYSIS_CODEEDIT selected indexed") == expected_lookups
         if replacement is not None:
             passed = (passed and replacement["requests"] == ["first", "second"]
                       and replacement["first_answer"].get("exit") == 0

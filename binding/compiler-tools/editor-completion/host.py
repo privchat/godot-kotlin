@@ -1227,13 +1227,15 @@ def analysis_lookup(sources, scratch, compiler, build, env, deadline, cross_file
     callable_reference = before.rstrip().endswith("::")
     possible_call = call is not None or after.lstrip().startswith("{")
     short_template = before.endswith("$")
+    escaped_call = bool(re.fullmatch(INDEX_QUOTED_NAME, symbol) and possible_call and not qualified
+                        and not callable_reference)
     possible_property = short_template or (not possible_call and possible_member and not after.lstrip().startswith("("))
-    if (not IDENTIFIER.fullmatch(symbol) or not (callable_reference or possible_call or possible_property)
+    if (not (IDENTIFIER.fullmatch(symbol) or escaped_call) or not (callable_reference or possible_call or possible_property)
             or qualified and not (package or possible_member)):
         return ""
     # A local function and its overloads are entirely within this buffer. A
     # member may inherit overloads, even when its selected declaration is here.
-    requires_full_scope = qualified or callable_reference or short_template or explicit_types is not None
+    requires_full_scope = qualified or callable_reference or short_template or escaped_call or explicit_types is not None
     if requires_full_scope and not cross_file_scope:
         return ""
     trace = env.get("GODOT_KOTLIN_COMPLETION_ANALYSIS_API_TRACE") == "1"
@@ -1279,7 +1281,9 @@ def analysis_lookup(sources, scratch, compiler, build, env, deadline, cross_file
                 match = re.fullmatch(rf"LOOKUP false false\n{kind} ([^\s]+) ([^\s]+) ([1-9][0-9]{{0,5}})", answer)
                 reason = "worker-replied"
                 status = "declined"
-                if match and match[1] == symbol and match[2] in candidates:
+                expected_name = ("~" + base64.urlsafe_b64encode(symbol[1:-1].encode("utf-8")).decode("ascii")
+                                 if escaped_call else symbol)
+                if match and match[1] == expected_name and match[2] in candidates:
                     target = candidates[match[2]]
                     lines = (before.count("\n") + after.count("\n") + 1 if target == source
                              else target.read_bytes().count(b"\n") + 1)
