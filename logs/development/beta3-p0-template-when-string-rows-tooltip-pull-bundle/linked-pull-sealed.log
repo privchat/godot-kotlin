@@ -1,0 +1,14 @@
+LINKED_PULL_SEALED case=completed exit=0 state=sealed preserved=true
+LINKED_PULL_SEALED case=rolled-back exit=0 state=sealed preserved=true
+LINKED_PULL_SEALED case=multi exit=0 state=sealed preserved=true
+LINKED_PULL_SEALED case=wide exit=0 state=sealed preserved=true
+LINKED_PULL_SEALED case=wrong-file exit=1 state=refused preserved=true
+LINKED_PULL_SEALED case=no-selection exit=1 state=refused preserved=true
+LINKED_PULL_SEALED case=unsealed exit=1 state=refused preserved=true
+LINKED_PULL_SEALED case=wrong-slot exit=1 state=refused preserved=true
+LINKED_PULL_SEALED case=replaced-archive exit=1 state=refused preserved=true
+LINKED_PULL_SEALED case=wrong-owner exit=1 state=refused preserved=true
+LINKED_PULL_SEALED case=busy-owner exit=2 state=busy preserved=true
+LINKED_PULL_SEALED case=no-overwrite exit=1 state=refused preserved=true
+LINKED_PULL_SEALED_RESULT cases=12 failures=0
+DEVELOPMENT_EXIT_CODE=0

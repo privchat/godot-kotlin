@@ -1,0 +1,78 @@
+{
+  "provenance": {
+    "asset": "Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "release": "https://github.com/godotengine/godot-builds/releases/tag/4.8-beta3",
+    "release_published_at": "2026-11-09T16:16:14Z",
+    "uploader": "GodotBuilder",
+    "published_size": 91690408,
+    "published_digest": "sha256:72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "local_size": 91690408,
+    "local_sha256": "72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "download_url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta3/Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "matches": true
+  },
+  "editor": {
+    "codesign_verify_exit": 0,
+    "authority": [
+      "Developer ID Application: Prehensile Tales B.V. (6K46PWY5DM)",
+      "Developer ID Certification Authority",
+      "Apple Root CA"
+    ],
+    "team": "6K46PWY5DM",
+    "version": "4.8.beta3.mono.official.c51ff06e8",
+    "binary_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b"
+  },
+  "build_exit": 0,
+  "build_seconds": 2.5,
+  "assembly_sha256": "4e0d5df6e1b71b872c925014dbfdcc1f14d63264eada040c6ff8586390647d6c",
+  "workflows": {
+    "unsigned_string_rows": {
+      "csharp": {
+        "exit": 0,
+        "seconds": 0.3,
+        "workflow": [
+          "UNSIGNED_STRING_ROWS_SHARED defaults=true exact=true detached=true lookup=true binary=true text=true"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-unsigned-string-rows-csharp.log"
+      },
+      "kotlin": {
+        "exit": 0,
+        "seconds": 0.3,
+        "workflow": [
+          "UNSIGNED_STRING_ROWS_SHARED defaults=true exact=true detached=true lookup=true binary=true text=true"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-unsigned-string-rows-kotlin.log"
+      },
+      "passed": true
+    },
+    "game_control_tooltip": {
+      "csharp": {
+        "exit": 0,
+        "seconds": 1.5,
+        "trace": [
+          "GAME_CONTROL_TOOLTIP_TRANSLATION displayed=true local_point=true stock_only=true disposed=true",
+          "GAME_CONTROL_TOOLTIP_WORKFLOW authored=true fallback=true refused=true cancelled=true callbacks=true released=true",
+          "GAME_CONTROL_TOOLTIP_RESULT failures=0"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-game-control-tooltip-csharp.log",
+        "passed": true
+      },
+      "kotlin": {
+        "exit": 0,
+        "seconds": 1.4,
+        "trace": [
+          "GAME_CONTROL_TOOLTIP_TRANSLATION displayed=true local_point=true stock_only=true disposed=true",
+          "GAME_CONTROL_TOOLTIP_WORKFLOW authored=true fallback=true refused=true cancelled=true callbacks=true released=true",
+          "GAME_CONTROL_TOOLTIP_RESULT failures=0"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-game-control-tooltip-kotlin.log",
+        "passed": true
+      },
+      "passed": true
+    }
+  }
+}

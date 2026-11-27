@@ -31,6 +31,8 @@
 
 ## 近期交付批次
 
+官方 beta3 验证 Kotlin 字符串模板导航、多行 when 主体调试、ULong 键字符串行、原生 Control 提示翻译及 Git 已结算文件打包。 [统一验收](../logs/development/beta3-p0-template-when-string-rows-tooltip-pull-bundle/README.md)
+
 官方 beta3 验证连续 CodeEdit 导航、已初始化的 do/while 局部变量、ULong 键布尔行及 Git 已结算文件恢复。 [统一验收](../logs/development/beta3-p0-latest-navigation-loop-tail-boolean-sealed-pull/README.md)
 
 官方 beta3 补验扩展可调用引用、写入既有集合的回调调试、ULong 键 Int32 行、图像文件解码及关联工作树 Pull 的文件保全。 [统一验收](../logs/development/beta3-p0-extension-references-collection-destination-int32-git-safety/README.md)
