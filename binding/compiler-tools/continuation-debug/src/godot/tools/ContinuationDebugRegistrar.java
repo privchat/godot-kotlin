@@ -145,7 +145,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                                   Map<Integer, Integer> rangeUntilOperands, Map<Integer, Integer> leadingTokens,
                                   Set<Integer> trailingIndexOpeners,
                                   Set<SourcePosition> authoredConditionHeaders,
-                                  Map<SourcePosition, SourcePosition> authoredWhenSubjects,
+                                  Map<SourcePosition, Set<SourcePosition>> authoredWhenSubjects,
                                   Set<SourcePosition> authoredLoopConditions,
                                   Set<SourcePosition> destructuringHeaders,
                                   Map<SourcePosition, SplitOperandToken> binaryOperands,
@@ -175,7 +175,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var leadingTokens = new HashMap<Integer, Integer>();
             var trailingIndexOpeners = new HashSet<Integer>();
             var authoredConditionHeaders = new HashSet<SourcePosition>();
-            var authoredWhenSubjects = new HashMap<SourcePosition, SourcePosition>();
+            var authoredWhenSubjects = new HashMap<SourcePosition, Set<SourcePosition>>();
             var authoredLoopConditions = new HashSet<SourcePosition>();
             var destructuringHeaders = new HashSet<SourcePosition>();
             var binaryOperands = new HashMap<SourcePosition, SplitOperandToken>();
@@ -242,8 +242,14 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 // A subjectless when starts with a brace. Exclude subjectful
                 // comparisons even when the condition reuses an authored offset.
                 if (pendingWhen != null && token == KtTokens.LBRACE) authoredConditionHeaders.add(pendingWhen);
-                if (openedWhen != null && line > openedWhen.line()) authoredWhenSubjects.put(openedWhen, position);
-                openedWhen = pendingWhen != null && token == KtTokens.LPAR ? pendingWhen : null;
+                if (openedWhen != null) {
+                    // Kotlin IR can omit a chain of authored parentheses. Keep their positions
+                    // and the first inner token as the only valid subject starts.
+                    if (line > openedWhen.line())
+                        authoredWhenSubjects.computeIfAbsent(openedWhen, ignored -> new HashSet<>()).add(position);
+                    if (token != KtTokens.LPAR) openedWhen = null;
+                }
+                if (pendingWhen != null && token == KtTokens.LPAR) openedWhen = pendingWhen;
                 pendingWhen = token == KtTokens.WHEN_KEYWORD ? position : null;
                 if (token == KtTokens.IF_KEYWORD) authoredConditionHeaders.add(position);
                 if (openedWhile != null && line > openedWhile.line()) authoredLoopConditions.add(position);
@@ -2282,10 +2288,10 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var initializer = subject.getInitializer();
             var location = expressionSite(initializer);
             if (header == null || location == null) return;
-            var token = splitOperators.authoredWhenSubjects().get(
+            var tokens = splitOperators.authoredWhenSubjects().get(
                 new SourcePosition(header.line(), entry.getColumnNumber(header.offset())));
-            if (token == null || token.line() != location.line() ||
-                token.column() != entry.getColumnNumber(location.offset())) return;
+            var subjectStart = new SourcePosition(location.line(), entry.getColumnNumber(location.offset()));
+            if (tokens == null || !tokens.contains(subjectStart)) return;
             // The temporary is initialized before any branch compares its value. Wrapping
             // this exact operand leaves the lowering and its single evaluation intact.
             subject.setInitializer(instrument(initializer, location));

@@ -4743,6 +4743,35 @@ class BreakStore : GodotScript() {
         return "$first:$second:$bound:$sameLine:$count:$continuationTrace"
     }
 
+    fun kotlin_when_grouped_subject(enabled: Boolean): String {
+        continuationTrace = ""
+        if (!enabled) return "disabled:"
+        var count = 2L
+        val first = when (((
+            /* Evaluate the grouped operand once before matching. */ continuationWhenSubject("S", count)
+        ))) {
+            2L -> {
+                continuationTrace += "A"
+                count += 3L
+                10L
+            }
+            else -> continuationWhenSubject("X", -1L)
+        }
+        val second = when (
+            (
+                /* See the mutation from the first arm. */ continuationWhenSubject("T", count)
+            )
+        ) {
+            2L -> continuationWhenSubject("Y", -2L)
+            else -> continuationWhenSubject("B", 20L)
+        }
+        val inline = when ((continuationWhenSubject("U", count))) {
+            5L -> 30L
+            else -> -3L
+        }
+        return "$first:$second:$inline:$count:$continuationTrace"
+    }
+
     fun kotlin_map_translation(translationId: Long): String {
         val translation = godot.scripting.GodotObject.wrap(translationId).asTranslation()
         val rows = translation.messages.map { (key, value) ->

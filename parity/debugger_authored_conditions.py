@@ -430,6 +430,33 @@ def when_subject_entry(source):
     return fixture, expected
 
 
+def when_grouped_subject(source):
+    function = "kotlin_when_grouped_subject"
+    body = method_lines(source, function)
+    first, second, inline = [
+        next(line for line, text in body if f'continuationWhenSubject("{tag}",' in text)
+        for tag in "STU"
+    ]
+    outside = next(line for line, text in body if text.strip().startswith('return "$first:'))
+    first_arm, rejected_label, inline_arm = [
+        line for line, text in body if text.lstrip().startswith(("2L ->", "5L ->"))
+    ]
+    open_group = next(line for line, text in body if text.strip() == "(")
+    close_group = next(line for line, text in body if text.strip() == ")")
+    fixture = {
+        "anchors": [first, first_arm, open_group, second, close_group, rejected_label, inline, inline_arm, outside],
+        "calls": [[function, False], [function, True]],
+        "results": ["disabled:", "10:20:30:5:SATBU"],
+    }
+    snapshots = (
+        (first, "", 2), (first_arm, "S", 2), (second, "SA", 5),
+        (rejected_label, "SAT", 5), (inline, "SATB", 5), (inline_arm, "SATBU", 5), (outside, "SATBU", 5),
+    )
+    expected = [([STORE, line, function], {"continuationTrace": trace, "count": count})
+                for line, trace, count in snapshots]
+    return fixture, expected
+
+
 def commented_inline_entries(source):
     function = "kotlin_commented_inline_entries"
     body = method_lines(source, function)
@@ -1430,6 +1457,7 @@ CASES = {
     "scoped-loop-tail": scoped_loop_tail,
     "initialized-continue-tail": initialized_continue_tail,
     "when-subject-entry": when_subject_entry,
+    "when-grouped-subject": when_grouped_subject,
     "commented-inline-entry": commented_inline_entries,
     "nullable-inline-scope": nullable_inline_scope,
     "reordered-inline-scope": reordered_inline_scope,
