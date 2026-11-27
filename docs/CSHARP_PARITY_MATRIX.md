@@ -192,6 +192,8 @@ PrimitiveMesh 类型化三角形、体纹理和 Build Profile 检测已有官方
 
 官方 beta3 补验扩展可调用引用、写入既有集合的回调调试、ULong 键 Int32 行、图像文件解码及关联工作树 Pull 的文件保全。 [统一验收](../logs/development/beta3-p0-extension-references-collection-destination-int32-git-safety/README.md)
 
+官方 beta3 验证连续 CodeEdit 导航、已初始化的 do/while 局部变量、ULong 键布尔行及 Git 已结算文件恢复。 [统一验收](../logs/development/beta3-p0-latest-navigation-loop-tail-boolean-sealed-pull/README.md)
+
 - 目标引擎：Godot 4.8-beta3（固定，官方编辑器 `tools/Godot.app`，引擎提交 `c51ff06e8`，引擎源码 `../godot`）。
 - 参考基线：Godot .NET (C#) 语言集成。C# 是参考，不是上限：本项目可以要求更高，也不把 C# 的限制自动当作豁免。
 - 范围：Godot 的引擎语言集成与开发/发布工作流，**不是**移植 .NET 生态（NuGet、LINQ、ASP.NET 不在矩阵内）。

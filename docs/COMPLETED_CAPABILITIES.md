@@ -31,6 +31,8 @@
 
 ## 近期交付批次
 
+官方 beta3 验证连续 CodeEdit 导航、已初始化的 do/while 局部变量、ULong 键布尔行及 Git 已结算文件恢复。 [统一验收](../logs/development/beta3-p0-latest-navigation-loop-tail-boolean-sealed-pull/README.md)
+
 官方 beta3 补验扩展可调用引用、写入既有集合的回调调试、ULong 键 Int32 行、图像文件解码及关联工作树 Pull 的文件保全。 [统一验收](../logs/development/beta3-p0-extension-references-collection-destination-int32-git-safety/README.md)
 
 官方 beta3 补验已打开和缓存目标的导航互证、动态整数除数的调试局部值、EditorPlugin 检查对象、ULong 键 Double 行与 Git 续跑及历史发现。 [统一验收](../logs/development/beta3-p0-source-integrity-divisors-inspection-double-recovery/README.md)
