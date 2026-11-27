@@ -10210,6 +10210,7 @@ def verify_unsigned_string_rows():
 
 UNSIGNED_INTEGRAL_ROWS = ("signed", "bounded")
 UNSIGNED_NARROW_ROWS = ("byteRows", "uByteRows", "shortRows", "uShortRows")
+UNSIGNED_ENUM_ROWS = ("errorRows", "modifierRows")
 UNSIGNED_INTEGRAL_ROWS_SHARED_RESULT = [
     f"UNSIGNED_INTEGRAL_ROWS_SHARED kind={kind} defaults=true exact=true detached=true lookup=true binary=true text=true"
     for kind in UNSIGNED_INTEGRAL_ROWS
@@ -10217,6 +10218,11 @@ UNSIGNED_INTEGRAL_ROWS_SHARED_RESULT = [
 UNSIGNED_NARROW_ROWS_SHARED_RESULT = [
     f"UNSIGNED_NARROW_ROWS_SHARED kind={kind} defaults=true exact=true detached=true lookup=true binary=true text=true"
     for kind in UNSIGNED_NARROW_ROWS
+]
+
+UNSIGNED_ENUM_ROWS_SHARED_RESULT = [
+    f"UNSIGNED_ENUM_ROWS_SHARED kind={kind} defaults=true exact=true detached=true lookup=true binary=true text=true"
+    for kind in UNSIGNED_ENUM_ROWS
 ]
 
 
@@ -10256,6 +10262,10 @@ def verify_unsigned_integral_rows():
 
 def verify_unsigned_narrow_rows():
     verify_unsigned_row_bounds("narrow", UNSIGNED_NARROW_ROWS, UNSIGNED_NARROW_ROWS_SHARED_RESULT, 60)
+
+
+def verify_unsigned_enum_rows():
+    verify_unsigned_row_bounds("enum", UNSIGNED_ENUM_ROWS, UNSIGNED_ENUM_ROWS_SHARED_RESULT, 22)
 
 
 FLOAT32_ROWS_SHARED_RESULT = "FLOAT32_ROWS_SHARED exact=true typed=true detached=true binary=true text=true rounded=true unsigned=true"
@@ -12763,6 +12773,7 @@ def main():
         verify_unsigned_string_rows()
         verify_unsigned_integral_rows()
         verify_unsigned_narrow_rows()
+        verify_unsigned_enum_rows()
         verify_ulong_rows()
         verify_ulong_key_rows()
         verify_nullable_ulong_rows()

@@ -28,6 +28,8 @@ func _enter_tree() -> void:
 		_verify_unsigned_integral_rows_inspector.call_deferred()
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kunsignednarrowrows":
 		_verify_unsigned_narrow_rows_inspector.call_deferred()
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kunsignedenumrows":
+		_verify_unsigned_enum_rows_inspector.call_deferred()
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kdoublearrayrows":
 		_verify_double_row_arrays_inspector.call_deferred()
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kfloat32rows":
@@ -3684,6 +3686,18 @@ func _verify_unsigned_narrow_rows_inspector() -> void:
 		"uShortRows": ["UInt16KeyRowMap", "65535", "0", "65535", "-1", "65536"],
 	}
 	await _verify_unsigned_row_bounds_inspector("narrow", "NARROW", specs)
+
+
+func _verify_unsigned_enum_rows_inspector() -> void:
+	var low := "-9223372036854775808"
+	var high := "9223372036854775807"
+	var under := "-9223372036854775809"
+	var over := "9223372036854775808"
+	var specs := {
+		"errorRows": ["KeyRowMap", str(ERR_BUSY), low, high, under, over],
+		"modifierRows": ["KeyRowMap", str(KEY_MASK_SHIFT | KEY_MASK_CTRL), low, high, under, over],
+	}
+	await _verify_unsigned_row_bounds_inspector("enum", "ENUM", specs)
 
 
 func _verify_unsigned_row_bounds_inspector(file_kind: String, marker: String, specs: Dictionary) -> void:

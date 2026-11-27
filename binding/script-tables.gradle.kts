@@ -1665,7 +1665,6 @@ fun engineEnumRowShape(type: String): EngineEnumRowShape? {
         val shape = EngineEnumRowShape(cellType, nullableCells = cell.endsWith("?"), keyType = key)
         return shape.takeIf { it.typeName(cellType) == type }
     }
-    if (unsignedKey && cellType !in setOf("Boolean", "String", "Float", "Double", "Int", "Long", "UInt", "Byte", "UByte", "Short", "UShort")) return null
     if (cellType != "Float" && !((generatedKey || narrowKey || unsignedKey) &&
             cellType in setOf("Long", "Boolean", "String", "Double", "Int", "UInt", "Short", "UShort", "Byte", "UByte")) &&
         engineEnumDescriptor(cellType) == null) return null
@@ -8472,8 +8471,10 @@ fun exportDefaultExpression(property: ParsedProperty, engine: EngineType, shape:
         val map = enumRows.keyType != null
         val emptyLiteral = if (map) "mapOf()" else "listOf()"
         val emptyValue = if (map) "emptyMap()" else "emptyList()"
-        if (enumRows.cellType == "ULong" && enumRows.nullableCells) {
-            // All-NIL and empty authored rows still need ULong as their static element type before conversion.
+        if ((enumRows.cellType == "ULong" && enumRows.nullableCells) ||
+            (enumRows.unsignedKey && engineEnumDescriptor(enumRows.cellType) != null)
+        ) {
+            // Empty and all-NIL rows still need the declared cell type before conversion.
             val encoded = exportReadExpression(property, engine, "defaultValues")
             return "run { val defaultValues: ${property.type} = ${property.literal}; $encoded }"
         }
