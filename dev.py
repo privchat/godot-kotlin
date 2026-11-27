@@ -13221,6 +13221,9 @@ def main():
         print(execute([sys.executable, "parity/debugger_authored_conditions.py",
                        "--case", "when-grouped-subject", "--log", str(LOGS / "debugger-when-grouped-subject-engine.log")],
                       "debugger-when-grouped-subject", timeout=150).strip())
+        print(execute([sys.executable, "parity/debugger_authored_conditions.py",
+                       "--case", "when-bound-continuation", "--log", str(LOGS / "debugger-when-bound-continuation-engine.log")],
+                      "debugger-when-bound-continuation", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "commented-inline-entry", "--log", str(LOGS / "debugger-commented-inline-entry-engine.log")],
                       "debugger-commented-inline-entry", timeout=150).strip())

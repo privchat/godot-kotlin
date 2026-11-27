@@ -457,6 +457,31 @@ def when_grouped_subject(source):
     return fixture, expected
 
 
+def when_bound_continuation(source):
+    function = "kotlin_when_bound_continuation"
+    body = method_lines(source, function)
+    first, second, selected = [
+        next(line for line, text in body if f'continuationWhenSubject("{tag}",' in text)
+        for tag in "STB"
+    ]
+    first_label, second_label = [line for line, text in body if text.lstrip().startswith("5L ->")]
+    binding_header = next(line for line, text in body if text.strip() == "val measured = (")
+    group_close = next(line for line, text in body if text.strip() == ")")
+    outside = next(line for line, text in body if text.strip().startswith('return "$first:'))
+    fixture = {
+        "anchors": [first, first_label, binding_header, second, group_close, second_label, selected, outside],
+        "calls": [[function, False], [function, True]],
+        "results": ["disabled:", "10:20:3:SATB"],
+    }
+    snapshots = (
+        (first, "", 2), (first_label, "S", 5), (second, "SA", 3),
+        (second_label, "SAT", 7), (selected, "SAT", 7), (outside, "SATB", 3),
+    )
+    expected = [([STORE, line, function], {"continuationTrace": trace, "measured": measured})
+                for line, trace, measured in snapshots]
+    return fixture, expected
+
+
 def commented_inline_entries(source):
     function = "kotlin_commented_inline_entries"
     body = method_lines(source, function)
@@ -1458,6 +1483,7 @@ CASES = {
     "initialized-continue-tail": initialized_continue_tail,
     "when-subject-entry": when_subject_entry,
     "when-grouped-subject": when_grouped_subject,
+    "when-bound-continuation": when_bound_continuation,
     "commented-inline-entry": commented_inline_entries,
     "nullable-inline-scope": nullable_inline_scope,
     "reordered-inline-scope": reordered_inline_scope,

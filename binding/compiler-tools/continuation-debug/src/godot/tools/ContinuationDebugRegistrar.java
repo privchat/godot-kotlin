@@ -191,6 +191,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             Map<Integer, Integer> pending = null;
             SourcePosition pendingWhen = null;
             SourcePosition openedWhen = null;
+            IElementType whenBindingToken = null;
             SourcePosition pendingWhile = null;
             SourcePosition openedWhile = null;
             SourcePosition pendingBinding = null;
@@ -243,13 +244,25 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 // comparisons even when the condition reuses an authored offset.
                 if (pendingWhen != null && token == KtTokens.LBRACE) authoredConditionHeaders.add(pendingWhen);
                 if (openedWhen != null) {
-                    // Kotlin IR can omit a chain of authored parentheses. Keep their positions
-                    // and the first inner token as the only valid subject starts.
-                    if (line > openedWhen.line())
-                        authoredWhenSubjects.computeIfAbsent(openedWhen, ignored -> new HashSet<>()).add(position);
-                    if (token != KtTokens.LPAR) openedWhen = null;
+                    if (token == whenBindingToken) {
+                        // A plain subject binding contributes only its initializer, never its declaration.
+                        whenBindingToken = token == KtTokens.VAL_KEYWORD ? KtTokens.IDENTIFIER
+                            : token == KtTokens.IDENTIFIER ? KtTokens.EQ : null;
+                    } else if (whenBindingToken == null || whenBindingToken == KtTokens.VAL_KEYWORD) {
+                        // Kotlin IR can omit authored parentheses. Keep their positions and the first inner token.
+                        whenBindingToken = null;
+                        if (line > openedWhen.line())
+                            authoredWhenSubjects.computeIfAbsent(openedWhen, ignored -> new HashSet<>()).add(position);
+                        if (token != KtTokens.LPAR) openedWhen = null;
+                    } else {
+                        openedWhen = null;
+                        whenBindingToken = null;
+                    }
                 }
-                if (pendingWhen != null && token == KtTokens.LPAR) openedWhen = pendingWhen;
+                if (pendingWhen != null && token == KtTokens.LPAR) {
+                    openedWhen = pendingWhen;
+                    whenBindingToken = KtTokens.VAL_KEYWORD;
+                }
                 pendingWhen = token == KtTokens.WHEN_KEYWORD ? position : null;
                 if (token == KtTokens.IF_KEYWORD) authoredConditionHeaders.add(position);
                 if (openedWhile != null && line > openedWhile.line()) authoredLoopConditions.add(position);
@@ -434,6 +447,11 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         }
 
         private void transformScopedStatements(List<IrStatement> statements, boolean captureInitializedVals, IrFunction collectionBody) {
+            transformScopedStatements(statements, captureInitializedVals, collectionBody, null);
+        }
+
+        private void transformScopedStatements(List<IrStatement> statements, boolean captureInitializedVals,
+                                               IrFunction collectionBody, IrBlock boundWhen) {
             var enclosingComponents = collectionComponents;
             boolean collectionScope = collectionBody != null || !enclosingComponents.isEmpty();
             Map<Name, IrValueDeclaration> components = collectionScope
@@ -481,6 +499,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     // An initializer still sees the preceding scope. Afterward even a declaration
                     // we cannot refresh must hide an earlier scalar with the same source name.
                     if (statement instanceof IrVariable variable) {
+                        if (boundWhen != null && index == 0) instrumentWhenSubject(boundWhen, variable);
                         if (collectionScope) {
                             var shadowed = components.remove(variable.getName());
                             if (collectionBody != null && isDestructuredLambdaComponent(variable, collectionBody) ||
@@ -2256,7 +2275,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                         super.visitBlock(expression);
                         instrumentWhenSubject(expression, subject);
                     } else {
-                        transformScopedStatements(expression.getStatements(), true);
+                        transformScopedStatements(expression.getStatements(), true, null, expression);
                     }
                 } else {
                     if (!transparentDoWhile(expression) && !transparentNullChoice(expression) &&
@@ -2288,11 +2307,15 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var initializer = subject.getInitializer();
             var location = expressionSite(initializer);
             if (header == null || location == null) return;
+            if (!isArgumentTemporary(subject)) {
+                var declaration = site(subject.getStartOffset());
+                if (declaration == null || location.line() <= declaration.line()) return;
+            }
             var tokens = splitOperators.authoredWhenSubjects().get(
                 new SourcePosition(header.line(), entry.getColumnNumber(header.offset())));
             var subjectStart = new SourcePosition(location.line(), entry.getColumnNumber(location.offset()));
             if (tokens == null || !tokens.contains(subjectStart)) return;
-            // The temporary is initialized before any branch compares its value. Wrapping
+            // The subject is initialized before any branch compares its value. Wrapping
             // this exact operand leaves the lowering and its single evaluation intact.
             subject.setInitializer(instrument(initializer, location));
         }

@@ -4772,6 +4772,32 @@ class BreakStore : GodotScript() {
         return "$first:$second:$inline:$count:$continuationTrace"
     }
 
+    fun kotlin_when_bound_continuation(enabled: Boolean): String {
+        continuationTrace = ""
+        if (!enabled) return "disabled:"
+        var measured = 2L
+        val first = when (val measured = ((
+            /* The initializer reads the outer local. */ continuationWhenSubject("S", measured + 3L)
+        ))) {
+            5L -> {
+                continuationTrace += "A"
+                measured + 5L
+            }
+            else -> continuationWhenSubject("X", -1L)
+        }
+        measured += 1L
+        val second = when (
+            val measured = (
+                /* The selected arm reads the new binding. */ continuationWhenSubject("T", measured + 4L)
+            )
+        ) {
+            5L -> continuationWhenSubject("Y", -2L)
+            else ->
+                continuationWhenSubject("B", measured + 13L)
+        }
+        return "$first:$second:$measured:$continuationTrace"
+    }
+
     fun kotlin_map_translation(translationId: Long): String {
         val translation = godot.scripting.GodotObject.wrap(translationId).asTranslation()
         val rows = translation.messages.map { (key, value) ->
