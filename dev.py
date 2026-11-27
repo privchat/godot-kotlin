@@ -9861,8 +9861,10 @@ def verify_editor_hot_reload():
 def verify_editor_source_workflow():
     env = editor_environment({key: value for key, value in java_env().items()
                               if not key.startswith("GODOT_KOTLIN_COMPLETION_")})
+    # Let compiler workers run without a competing unbounded editor frame loop.
+    command = [str(ENGINE), "--headless", "--editor", "--path", str(PROJECT), "--max-fps", "60"]
     env["GODOT_KOTLIN_EDITOR_PROBE"] = "ksourceworkflow"
-    output = execute([str(ENGINE), "--headless", "--editor", "--path", str(PROJECT)],
+    output = execute(command,
                      # The complete reference matrix took 173 seconds with its per-query limits intact.
                      "editor-source-workflow", env=env, timeout=240)
     marker = (
@@ -9874,7 +9876,7 @@ def verify_editor_source_workflow():
     print("editor-source-workflow: passed")
 
     env["GODOT_KOTLIN_EDITOR_PROBE"] = "kconstructorreference"
-    output = execute([str(ENGINE), "--headless", "--editor", "--path", str(PROJECT)],
+    output = execute(command,
                      "editor-constructor-reference", env=env, timeout=180)
     marker = ("KOTLIN_CONSTRUCTOR_REFERENCE primary=true overloaded_secondary=true "
               "typed_completion=true hover=true hover_cleared=true ambiguous_refused=true")
