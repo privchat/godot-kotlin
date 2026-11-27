@@ -11016,6 +11016,8 @@ val completion: (String) -> Any = ::ConstructorRefText
 	editor.text = source
 	editor.cancel_code_completion()
 	editor.set_caret_line(0, false)
+	# Observe the full native 20-second request budget plus editor delivery time.
+	var hover_started := Time.get_ticks_msec()
 	editor.symbol_hovered.emit("ConstructorRefOverload", 8, editor.get_line(8).rfind("ConstructorRefOverload") + 1)
 	var hover := await _until_ms(func():
 		var panel := editor.get_node_or_null("KotlinSymbolTooltip")
@@ -11024,7 +11026,8 @@ val completion: (String) -> Any = ::ConstructorRefText
 		var label := panel.get_child(0) as Label
 		return (label != null and label.text.begins_with("constructor(text: String)")
 			and label.text.ends_with(path + ":6") and editor.get_caret_line() == 0)
-	, 18000)
+	, 20500)
+	print("KOTLIN_CONSTRUCTOR_REFERENCE_HOVER elapsed_ms=", Time.get_ticks_msec() - hover_started)
 	var ambiguous := source.replace("val selected: (String) -> Any", "val selected")
 	editor.text = ambiguous
 	var cleared := await _until_ms(func(): return not editor.has_node("KotlinSymbolTooltip"), 2000)
