@@ -19,6 +19,8 @@ TEMPLATE_CASE = "template-lookup"
 TEMPLATE_SHORT_CASE = "template-short-lookup"
 TEMPLATE_ESCAPED_CASE = "template-escaped-lookup"
 TEMPLATE_CASES = (TEMPLATE_CASE, TEMPLATE_SHORT_CASE, TEMPLATE_ESCAPED_CASE)
+PROPERTY_READ_CASE = "property-read-lookup"
+COMPLETE_SCOPE_CASES = (*TEMPLATE_CASES, PROPERTY_READ_CASE)
 CASES = ("control", REPLACEMENT_CASE, *DESTINATION_CASES, "overload-added", "overload-workspace-added", *AFTER_RECEIPT_CASES, "unsealed-answer", "overload-ignored-added", "disk-replace", "dependency-static", "dependency-replace",
          "dependency-workspace-static", "dependency-workspace-replace", "buffer-edit", "switch-tab", "close-tab", "repath-tab", "disable-editor", "shutdown", "expired", "late-exit")
 GATE = '''#!/usr/bin/env python3
@@ -85,7 +87,7 @@ raise SystemExit(code)
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--log-dir", type=Path, default=probe.ROOT / "logs/development")
-    parser.add_argument("--case", action="append", choices=(*CASES, *TEMPLATE_CASES))
+    parser.add_argument("--case", action="append", choices=(*CASES, *COMPLETE_SCOPE_CASES))
     args = parser.parse_args()
     args.log_dir.mkdir(parents=True, exist_ok=True)
     records, failures = [], []
@@ -100,12 +102,12 @@ def main():
             probe.prepare_analysis_project(project)
             saved = project / "scripts/debug_store.kt"
             saved_hash = hashlib.sha256(saved.read_bytes()).hexdigest()
-            if case in TEMPLATE_CASES:
+            if case in COMPLETE_SCOPE_CASES:
                 indexed = project / "scripts/TemplateTargets.kt"
             else:
                 indexed = project / ("scripts/chain_middle.kt" if case in DESTINATION_CASES else "nav_async/Target.kt")
             old_destination = indexed.read_text() if case in DESTINATION_CASES else None
-            if case not in DESTINATION_CASES and case not in TEMPLATE_CASES:
+            if case not in DESTINATION_CASES and case not in COMPLETE_SCOPE_CASES:
                 indexed.parent.mkdir()
             if case in DESTINATION_CASES:
                 if case in ("destination-match", "destination-cache-match"):
@@ -143,6 +145,8 @@ def main():
             if case == TEMPLATE_ESCAPED_CASE:
                 indexed.write_text("package async.boundary\nfun `target name`(value: Any): Int = 29\n"
                                    "fun `target name`(value: Int): Int = 17\n")
+            if case == PROPERTY_READ_CASE:
+                indexed.write_text('package async.boundary\nval descriptor: String = "answer"\nvar readings: Int = 17\n')
             source_hash = hashlib.sha256(indexed.read_bytes()).hexdigest()
             gate = scratch / "gate"
             wrapper = scratch / "gated-host.py"
@@ -156,8 +160,8 @@ def main():
                        GODOT_KOTLIN_COMPLETION_BUILD_DIR=str(probe.ROOT / "binding/build"),
                        GODOT_KOTLIN_COMPLETION_SOURCE_ROOTS="nav_async",
                        GODOT_KOTLIN_TEST_OPENER=str(scratch / "opener.log"))
-            analysis_dir = os.environ.get("GODOT_KOTLIN_COMPLETION_ANALYSIS_API_DIR") if case in TEMPLATE_CASES else None
-            if case in TEMPLATE_CASES:
+            analysis_dir = os.environ.get("GODOT_KOTLIN_COMPLETION_ANALYSIS_API_DIR") if case in COMPLETE_SCOPE_CASES else None
+            if case in COMPLETE_SCOPE_CASES:
                 env.pop("GODOT_KOTLIN_COMPLETION_SOURCE_ROOTS")
                 if analysis_dir:
                     env["GODOT_KOTLIN_COMPLETION_ANALYSIS_API_DIR"] = analysis_dir
@@ -222,8 +226,8 @@ def main():
                   and answer.get("has_overlay" if case == "destination-overlay" else "has_source"))
         if case in ("control", REPLACEMENT_CASE, *DESTINATION_CASES):
             passed = passed and receipts == ["--source-stamp accepted", "--source-scope-only accepted"]
-        if case in TEMPLATE_CASES:
-            expected_lookups = 4 if case == TEMPLATE_ESCAPED_CASE else 3
+        if case in COMPLETE_SCOPE_CASES:
+            expected_lookups = {TEMPLATE_ESCAPED_CASE: 4, PROPERTY_READ_CASE: 2}.get(case, 3)
             passed = passed and receipts == ["--source-stamp accepted", "--source-scope-only accepted"] * expected_lookups
             if analysis_dir:
                 passed = passed and output.splitlines().count("KOTLIN_ANALYSIS_CODEEDIT selected indexed") == expected_lookups
@@ -257,7 +261,7 @@ def main():
                         "sha256": hashlib.sha256(log.read_bytes()).hexdigest(),
                         "witness": [line for line in output.splitlines() if line.startswith(("KOTLIN_ASYNC_NAVIGATION case=", "KOTLIN_ASYNC_DESTINATION ", "KOTLIN_ASYNC_NAVIGATION_REOPEN ", "KOTLIN_ASYNC_NAVIGATION_SHUTDOWN ",
                                                                                                    "KOTLIN_ASYNC_NAVIGATION_DISABLED ", "KOTLIN_ASYNC_NAVIGATION_REPATH ", "KOTLIN_ASYNC_NAVIGATION_REPLACEMENT ",
-                                                                                                   "KOTLIN_ASYNC_NAVIGATION_TEMPLATE "))]})
+                                                                                                   "KOTLIN_ASYNC_NAVIGATION_TEMPLATE ", "KOTLIN_ASYNC_NAVIGATION_PROPERTY_READ "))]})
         print(f"ASYNC_NAVIGATION case={case} passed={bool(passed)}", flush=True)
     (args.log_dir / "editor-async-navigation.json").write_text(json.dumps({"passed": not failures,
         "headless": True, "records": records, "failures": failures,

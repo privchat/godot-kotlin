@@ -63,7 +63,6 @@ import org.jetbrains.kotlin.psi.KtPrefixExpression;
 import org.jetbrains.kotlin.psi.KtProperty;
 import org.jetbrains.kotlin.psi.KtQualifiedExpression;
 import org.jetbrains.kotlin.psi.KtSafeQualifiedExpression;
-import org.jetbrains.kotlin.psi.KtSimpleNameStringTemplateEntry;
 import org.jetbrains.kotlin.psi.KtStringTemplateExpression;
 import org.jetbrains.kotlin.psi.KtUnaryExpression;
 import org.jetbrains.kotlin.psi.KtNullableType;
@@ -108,18 +107,16 @@ public final class NativeSourceLookup {
                     || !(context.getTypeReference().getTypeElement() instanceof KtFunctionType)) return "";
             return AnalyzeKt.analyze(file, session -> callableReferenceLocation(session, file, files, callable, context, leaf.getText()));
         }
-        if (reference.getParent() instanceof KtSimpleNameStringTemplateEntry entry
-                && entry.getExpression() == reference) {
-            return AnalyzeKt.analyze(file, session -> templatePropertyLocation(session, file, files, reference, leaf.getText()));
-        }
         if (reference.getParent() instanceof KtQualifiedExpression property
                 && property.getSelectorExpression() == reference) {
             if (isMutationTarget((KtExpression) property)) return "";
             return AnalyzeKt.analyze(file, session -> extensionPropertyLocation(session, file, files, property, leaf.getText()));
         }
-        if (!(reference.getParent() instanceof KtCallExpression call)
-                || call.getCalleeExpression() != reference
-                || (call.getValueArgumentList() == null && call.getLambdaArguments().isEmpty())
+        if (!(reference.getParent() instanceof KtCallExpression call) || call.getCalleeExpression() != reference) {
+            if (isMutationTarget(reference)) return "";
+            return AnalyzeKt.analyze(file, session -> topLevelPropertyLocation(session, file, files, reference, leaf.getText()));
+        }
+        if ((call.getValueArgumentList() == null && call.getLambdaArguments().isEmpty())
                 || call.getValueArguments().size() > ARGUMENT_CEILING || call.getLambdaArguments().size() > 1) return "";
         var qualified = call.getParent() instanceof KtQualifiedExpression parent && parent.getSelectorExpression() == call
                 ? parent : null;
@@ -335,7 +332,7 @@ public final class NativeSourceLookup {
                 && (unary.getOperationToken() == KtTokens.PLUSPLUS || unary.getOperationToken() == KtTokens.MINUSMINUS);
     }
 
-    private static String templatePropertyLocation(KaSession session, KtFile file, List<KtFile> files,
+    private static String topLevelPropertyLocation(KaSession session, KtFile file, List<KtFile> files,
                                                     KtNameReferenceExpression reference, String requestedName) {
         if (!"1".equals(System.getenv("GODOT_KOTLIN_ANALYSIS_COMPLETE_SCOPE"))
                 || !(session.resolveToCall(reference) instanceof KaSuccessCallInfo success)

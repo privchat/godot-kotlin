@@ -1229,13 +1229,19 @@ def analysis_lookup(sources, scratch, compiler, build, env, deadline, cross_file
     short_template = before.endswith("$")
     escaped_call = bool(re.fullmatch(INDEX_QUOTED_NAME, symbol) and possible_call and not qualified
                         and not callable_reference)
-    possible_property = short_template or (not possible_call and possible_member and not after.lstrip().startswith("("))
+    # Enter the exact K2 property path only for spellings from an explicit import
+    # or a shorthand template. PSI resolution still proves which declaration is read.
+    property_candidate = not possible_call and not callable_reference and not after.lstrip().startswith("(")
+    imported_property = property_candidate and not qualified and IDENTIFIER.fullmatch(symbol) and any(
+        (alias or imported) == symbol for imported, alias in CALLABLE_REFERENCE_IMPORT.findall(
+            anchor_source_text(before + symbol + after, keep_quoted_identifiers=True)))
+    possible_property = short_template or imported_property or (property_candidate and possible_member)
     if (not (IDENTIFIER.fullmatch(symbol) or escaped_call) or not (callable_reference or possible_call or possible_property)
             or qualified and not (package or possible_member)):
         return ""
     # A local function and its overloads are entirely within this buffer. A
     # member may inherit overloads, even when its selected declaration is here.
-    requires_full_scope = qualified or callable_reference or short_template or escaped_call or explicit_types is not None
+    requires_full_scope = qualified or callable_reference or short_template or imported_property or escaped_call or explicit_types is not None
     if requires_full_scope and not cross_file_scope:
         return ""
     trace = env.get("GODOT_KOTLIN_COMPLETION_ANALYSIS_API_TRACE") == "1"

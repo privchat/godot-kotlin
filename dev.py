@@ -13044,6 +13044,10 @@ def main():
                 editor_suite, "parity/editor_async_navigation.py", "editor-escaped-template-navigation", 120,
                 "--case", "template-escaped-lookup", "--log-dir", str(LOGS / "template-escaped-navigation"),
             )
+            property_read_navigation = suites.submit(
+                editor_suite, "parity/editor_async_navigation.py", "editor-property-read-navigation", 120,
+                "--case", "property-read-lookup", "--log-dir", str(LOGS / "property-read-navigation"),
+            )
             dirty_property_navigation = suites.submit(
                 editor_suite, "parity/editor_dirty_property_navigation.py", "editor-dirty-property-navigation", 240,
             )
@@ -13085,6 +13089,7 @@ def main():
             print("editor-async-navigation: stale source, changed buffer, tab switch and expired answers handled")
             print(template_navigation.result().strip())
             print(escaped_template_navigation.result().strip())
+            print(property_read_navigation.result().strip())
             print(dirty_property_navigation.result().strip())
             print(source_root_completion.result().strip())
             for delivery in completion_delivery:

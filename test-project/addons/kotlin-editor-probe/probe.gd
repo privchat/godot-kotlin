@@ -11501,6 +11501,9 @@ func _async_navigation_gate() -> void:
 	if case == "replace-lookup":
 		await _async_navigation_replacement(scripts, path)
 		return
+	if case == "property-read-lookup":
+		await _async_navigation_property_reads(scripts, path)
+		return
 	if case in ["template-lookup", "template-short-lookup", "template-escaped-lookup"]:
 		await _async_navigation_templates(scripts, path, case)
 		return
@@ -11708,6 +11711,59 @@ func _async_navigation_gate() -> void:
 				switched_buffer.tag_saved_version()
 				_check(scripts.close_file(expected_path) == OK, "could not close the switched tab")
 			_check(scripts.close_file(path) == OK, "could not close asynchronous navigation tab")
+	await _frames(3)
+	print("KOTLIN_ASYNC_NAVIGATION_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+func _async_navigation_property_reads(scripts: ScriptEditor, path: String) -> void:
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "property lookup CodeEdit unavailable")
+	if editor != null:
+		var gate := OS.get_environment("GODOT_KOTLIN_ASYNC_GATE")
+		var base := EditorInterface.get_base_control()
+		var original := editor.text
+		var disk := FileAccess.get_file_as_string(path)
+		var source := """package test.project
+import async.boundary.descriptor
+import async.boundary.readings as chosenReading
+fun readDescriptor(): String = descriptor
+fun readAliased(): Int = chosenReading
+"""
+		editor.text = source
+		var selected := []
+		var rows := [[3, "descriptor", 'val descriptor: String = "answer"'],
+			[4, "chosenReading", "var readings: Int = 17"]]
+		for lookup in rows:
+			for suffix in [".started", ".ready", ".release", ".finished"]:
+				if FileAccess.file_exists(gate + suffix):
+					DirAccess.remove_absolute(gate + suffix)
+			editor.symbol_lookup.emit(lookup[1], lookup[0], editor.get_line(lookup[0]).rfind(lookup[1]) + 1)
+			var ready := await _until_ms(func(): return FileAccess.file_exists(gate + ".ready"), 18000)
+			var release := FileAccess.open(gate + ".release", FileAccess.WRITE)
+			if release != null:
+				release.close()
+			var arrived := await _until_ms(func():
+				var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
+				return dialog != null and dialog.visible
+			, 2500)
+			var matches_target := false
+			var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
+			if dialog != null and dialog.visible:
+				var code := dialog.get_node_or_null("KotlinSourceCode") as CodeEdit
+				matches_target = code != null and not code.editable and dialog.title.ends_with("scripts/TemplateTargets.kt") \
+					and code.get_line(code.get_caret_line()) == lookup[2]
+				dialog.hide()
+			selected.append(ready and arrived and matches_target)
+		var unchanged := editor.text == source and FileAccess.get_file_as_string(path) == disk
+		_check(selected == [true, true] and unchanged, "property read lookup selected the wrong target")
+		print("KOTLIN_ASYNC_NAVIGATION_PROPERTY_READ imported=", selected[0], " alias=", selected[1],
+			" unchanged=", unchanged)
+		editor.text = original
+		editor.tag_saved_version()
+		_check(scripts.close_file(path) == OK, "could not close property lookup tab")
 	await _frames(3)
 	print("KOTLIN_ASYNC_NAVIGATION_RESULT failures=", failures)
 	get_tree().quit(failures)
