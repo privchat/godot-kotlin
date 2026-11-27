@@ -62,3 +62,5 @@ glTF 导出由 `append_from_scene` 和 `generate_buffer` 触发 `GLTFDocumentExt
 `Map<ULong, List<Int>>` 与 `Map<ULong, List<Int?>>` 同样保留无符号 64 位键。Int 单元按有符号 32 位校验，可空单元接受 NIL。越界单元、非法键或重复键拒绝整次写入。需要从 Godot 传入单个全宽键时，接收 Variant INT 对应的 `Long` 位表示，再转换为 `ULong` 查询。
 
 `Map<ULong, List<Boolean>>` 与 `Map<ULong, List<Boolean?>>` 支持方法及导出属性。字典键经过 Variant INT 传递原始 64 位位模式，Inspector 以无符号十进制输入和显示。单元严格接收 BOOL，可空版本也接收 NIL。单元类型错误或 Inspector 输入含非法键、重复键时整次写入被拒绝。官方 C# 对照覆盖非空 `Dictionary<ulong, Array<bool>>` 的默认值、方法、查询以及二进制和文本资源往返。
+
+`Map<ULong, List<String>>` 和 `Map<ULong, List<String?>>` 支持方法、导出属性及以无符号十进制显示键的 Inspector。严格接收 STRING，只有可空形状接收 NIL。资源读写保留 Unicode、空字符串和换行等转义字符。沿用字符串行的 NUL、值域和整次写入校验。官方 C# 以 `Dictionary<ulong, Array<string>>` 对照非空行。

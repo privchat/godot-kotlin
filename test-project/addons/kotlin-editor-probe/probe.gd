@@ -22,6 +22,8 @@ func _enter_tree() -> void:
 		_verify_int32_rows_inspector.call_deferred()
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kunsignedbooleanrows":
 		_verify_unsigned_boolean_rows_inspector.call_deferred()
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kunsignedstringrows":
+		_verify_unsigned_string_rows_inspector.call_deferred()
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kdoublearrayrows":
 		_verify_double_row_arrays_inspector.call_deferred()
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kfloat32rows":
@@ -3597,6 +3599,68 @@ func _verify_unsigned_boolean_rows_inspector() -> void:
 		" cleared=", cleared, " cleaned=", cleaned)
 	_check(exact and refused and undone and cleared and cleaned, "Unsigned Boolean row Inspector boundary failed")
 	print("EDITOR_UNSIGNED_BOOLEAN_ROWS_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+
+func _verify_unsigned_string_rows_inspector() -> void:
+	await _frames(15)
+	var resource := Resource.new()
+	resource.set_script(load("res://scripts/kotlin_unsigned_string_rows.kt"))
+	EditorInterface.inspect_object(resource)
+	await _until(func(): return _inspector_property("nullableText") != null)
+	var ids: Array[int] = []
+	var exact := true
+	var refused := true
+	var undone := true
+	var cleared := true
+	var manager := get_undo_redo()
+	for property: String in ["text", "nullableText"]:
+		var nullable := property == "nullableText"
+		var widget := _inspector_property(property)
+		var kind := "TextKeyRowMap" if nullable else "NonNullTextKeyRowMap"
+		var field := widget.find_child("KotlinValue" + kind, true, false) as TextEdit if widget else null
+		var apply := widget.find_child("KotlinApplyValue" + kind, true, false) as Button if widget else null
+		if field == null or apply == null:
+			exact = false
+			continue
+		ids.append(field.get_instance_id())
+		var prior: Variant = resource.get(property)
+		var invalid := ["18446744073709551616: []", "-1: []", "0: []\n0: []",
+			"0: []\n18446744073709551615: [1]", "18446744073709551615: [false]", '18446744073709551615: ["\\u0000"]']
+		if not nullable:
+			invalid.append("18446744073709551615: [null]")
+		for candidate: String in invalid:
+			field.text = candidate
+			apply.pressed.emit()
+			refused = refused and resource.get(property) == prior
+		var row := ["猫 🐉", null, "line\nquote \"", ""] if nullable else ["猫 🐉", "line\nquote \"", ""]
+		var expected := {-1: row, -9223372036854775807 - 1: [], 0: []}
+		var cells := JSON.stringify(row)
+		field.text = "18446744073709551615: %s\n9223372036854775808: []\n0: []" % cells
+		apply.pressed.emit()
+		var edited: Variant = resource.get(property)
+		exact = exact and edited == expected and edited[-1].get_typed_builtin() == (TYPE_NIL if nullable else TYPE_STRING)
+		widget.update_property()
+		exact = exact and field.text.contains("18446744073709551615: " + cells) \
+			and field.text.contains("9223372036854775808: []")
+		var history := manager.get_history_undo_redo(manager.get_object_history_id(resource))
+		if history != null and history.has_undo():
+			history.undo()
+			undone = undone and resource.get(property) == prior
+			history.redo()
+			undone = undone and resource.get(property) == expected
+		else:
+			undone = false
+		field.text = ""
+		apply.pressed.emit()
+		cleared = cleared and resource.get(property).is_empty()
+	EditorInterface.inspect_object(null)
+	await _frames(4)
+	var cleaned := ids.size() == 2 and ids.all(func(id): return not is_instance_id_valid(id))
+	print("EDITOR_UNSIGNED_STRING_ROWS exact=", exact, " refused=", refused, " undo_redo=", undone,
+		" cleared=", cleared, " cleaned=", cleaned)
+	_check(exact and refused and undone and cleared and cleaned, "Unsigned String row Inspector boundary failed")
+	print("EDITOR_UNSIGNED_STRING_ROWS_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 
