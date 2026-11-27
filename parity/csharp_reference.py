@@ -1397,6 +1397,35 @@ def compare_camera_feed(binary, project, env, dev):
     return result
 
 
+def compare_image_format_loader(binary, project, env, dev):
+    driver = ROOT / "parity/image-format-loader/probe.gd"
+    reference = project / "image_format_loader_probe.gd"
+    reference.write_text(driver.read_text().replace("kotlin_image_format_loader.kt", "ImageFormatLoaderReference.cs"))
+    result = {}
+    expected = ("IMAGE_LOADER_SHARED unavailable=true held=true decoded=true rejected=true "
+                "image_refs_released=true removed=true reinstalled=true counted=true freed=true fixtures_removed=true")
+    for lang, engine, workspace, probe in (("csharp", binary, project, reference),
+                                          ("kotlin", dev.ENGINE, dev.PROJECT, driver)):
+        log = LOGS / f"csharp-reference-image-format-loader-{lang}.log"
+        code, output, seconds = run([str(engine), "--headless", "--path", str(workspace), "--script", str(probe)],
+                                    log, env=env, timeout=45)
+        diagnostics = dev.engine_diagnostic_lines(output)
+        result[lang] = {"exit": code, "seconds": seconds, "workflow": prefixed(output, "IMAGE_LOADER_SHARED "),
+                        "result": prefixed(output, "IMAGE_LOADER_RESULT "),
+                        "lifetime": prefixed(output, "IMAGE_LOADER_LIFETIME "),
+                        "diagnostics": diagnostics, "log": log.name,
+                        "leaks": bool(re.search(r"ObjectDB instances were leaked|RIDs? .*were leaked|RID allocations.*leaked", output))}
+    result["passed"] = all(
+        row["exit"] == 0 and row["workflow"] == [expected] and row["result"] == ["IMAGE_LOADER_RESULT failures=0"]
+        and len(row["diagnostics"]) == 1 and re.fullmatch(
+            r"ERROR: Error loading image: 'user://parity-loader-corrupt-[0-9]+\.kpix'\.", row["diagnostics"][0])
+        and not row["leaks"]
+        for row in result.values()) and (
+        result["kotlin"]["lifetime"] == ["IMAGE_LOADER_LIFETIME immediate_image_release=true managed_dispose=false"]
+        and result["csharp"]["lifetime"] == ["IMAGE_LOADER_LIFETIME immediate_image_release=false managed_dispose=true"])
+    return result
+
+
 def compare_multiplayer_admission(binary, project, env, dev):
     driver = ROOT / "parity/multiplayer-admission/probe.gd"
     reference = project / "multiplayer_admission_probe.gd"
@@ -2313,6 +2342,9 @@ def main():
     camera_report = compare_camera_feed(binary, project, env, dev)
     report["camera_feed"] = camera_report
     print(f"camera_feed: {'passed' if camera_report['passed'] else 'FAILED'}")
+    image_format_loader_report = compare_image_format_loader(binary, project, env, dev)
+    report["image_format_loader"] = image_format_loader_report
+    print(f"image_format_loader: {'passed' if image_format_loader_report['passed'] else 'FAILED'}")
     admission_report = compare_multiplayer_admission(binary, project, env, dev)
     report["multiplayer_admission"] = admission_report
     print(f"multiplayer_admission: {'passed' if admission_report['passed'] else 'FAILED'}")
@@ -2377,7 +2409,7 @@ def main():
     preview_registration_report = compare_editor_preview_registration(binary, project, env, dev)
     report["preview_registration"] = preview_registration_report
     print(f"preview_registration: {'passed' if preview_registration_report['passed'] else 'FAILED'}")
-    report["passed"] = preview_registration_report["passed"] and outline_rows_report["passed"] and packed_byte_rows_report["passed"] and ulong_rows_report["passed"] and ulong_key_rows_report["passed"] and nullable_ulong_rows_report["passed"] and int32_rows_report["passed"] and float32_rows_report["passed"] and unsigned_double_rows_report["passed"] and tile_runtime_report["passed"] and audio_playlist_metadata_report["passed"] and font_metrics_text_server_report["passed"] and locale_text_server_report["passed"] and camera_report["passed"] and admission_report["passed"] and graph_draw_report["passed"] and graph_ports_report["passed"] and astar3d_report["passed"] and astar2d_routes_report["passed"] and export_preset_options_report["passed"] and dependency_report["passed"] and picker_report["passed"] and gltf_report["passed"] and gltf_export_report["passed"] and gltf_animation_pointer_report["passed"] and gltf_image_report["passed"] and gltf_image_export_report["passed"] and game_control_tooltip_report["passed"] and gltf_scene_node_report["passed"] and gltf_node_injection_report["passed"] and stylebox_report["passed"] and export_customization_report["passed"] and nested_map_report["passed"] and material_report["passed"] and volume_report["passed"] and profile_report["passed"] and caption_report["passed"] and size_flags_report["passed"] and inspector_authoring_report["passed"] and breakpoint_panel_report["passed"] and scene_state_report["passed"] and editor_inspection_report["passed"] and editor_owned_dock_report["passed"] and editor_main_screen_report["passed"] and layout_report["passed"] and editor_play_report["passed"] and export_plugin_options_report["passed"] and scene_subresources_report["passed"] and converter_report["passed"] and translation_report["passed"] and postimport_report["passed"] and editor_report["passed"] and mixed_report["passed"] and importer_report["passed"] and all(p["csharp_passed"] and p["kotlin_passed"] and p["comparison_passed"] for p in probes) and \
+    report["passed"] = preview_registration_report["passed"] and outline_rows_report["passed"] and packed_byte_rows_report["passed"] and ulong_rows_report["passed"] and ulong_key_rows_report["passed"] and nullable_ulong_rows_report["passed"] and int32_rows_report["passed"] and float32_rows_report["passed"] and unsigned_double_rows_report["passed"] and tile_runtime_report["passed"] and audio_playlist_metadata_report["passed"] and font_metrics_text_server_report["passed"] and locale_text_server_report["passed"] and camera_report["passed"] and image_format_loader_report["passed"] and admission_report["passed"] and graph_draw_report["passed"] and graph_ports_report["passed"] and astar3d_report["passed"] and astar2d_routes_report["passed"] and export_preset_options_report["passed"] and dependency_report["passed"] and picker_report["passed"] and gltf_report["passed"] and gltf_export_report["passed"] and gltf_animation_pointer_report["passed"] and gltf_image_report["passed"] and gltf_image_export_report["passed"] and game_control_tooltip_report["passed"] and gltf_scene_node_report["passed"] and gltf_node_injection_report["passed"] and stylebox_report["passed"] and export_customization_report["passed"] and nested_map_report["passed"] and material_report["passed"] and volume_report["passed"] and profile_report["passed"] and caption_report["passed"] and size_flags_report["passed"] and inspector_authoring_report["passed"] and breakpoint_panel_report["passed"] and scene_state_report["passed"] and editor_inspection_report["passed"] and editor_owned_dock_report["passed"] and editor_main_screen_report["passed"] and layout_report["passed"] and editor_play_report["passed"] and export_plugin_options_report["passed"] and scene_subresources_report["passed"] and converter_report["passed"] and translation_report["passed"] and postimport_report["passed"] and editor_report["passed"] and mixed_report["passed"] and importer_report["passed"] and all(p["csharp_passed"] and p["kotlin_passed"] and p["comparison_passed"] for p in probes) and \
         all(s["exit"] == 0 for s in steps)
     save_report(report)
     for p in probes:
