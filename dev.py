@@ -10247,7 +10247,7 @@ def verify_unsigned_row_bounds(kind, fields, expected_shared, diagnostics_count)
     if (trace != expected or engine_diagnostic_lines(output)
             or re.search(r"Leaked instance|leaked at exit", output)):
         raise RuntimeError(f"Unsigned {kind} row Inspector failed; see logs/development/{name}.log")
-    print("Unsigned {kind} rows: exact keys, signed and UInt32 limits, storage, Inspector and cleanup passed")
+    print(f"Unsigned {kind} rows: exact keys, cell limits, storage, Inspector and cleanup passed")
 
 
 def verify_unsigned_integral_rows():

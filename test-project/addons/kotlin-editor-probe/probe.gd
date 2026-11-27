@@ -3691,12 +3691,12 @@ func _verify_unsigned_row_bounds_inspector(file_kind: String, marker: String, sp
 	var resource := Resource.new()
 	resource.set_script(load("res://scripts/kotlin_unsigned_%s_rows.kt" % file_kind))
 	EditorInterface.inspect_object(resource)
-	await _until(func(): return _inspector_property(specs.keys()[0]) != null)
 	var properties := []
 	for property: String in specs:
 		properties.append([property, false, specs[property]])
 		var nullable := "nullable" + property.left(1).to_upper() + property.substr(1)
 		properties.append([nullable, true, specs[property]])
+	await _until(func(): return _inspector_property(properties[-1][0]) != null)
 	var ids: Array[int] = []
 	var exact := true
 	var refused := true
