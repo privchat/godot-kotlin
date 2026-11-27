@@ -68,6 +68,8 @@ A successful apply moves the branch, updates the active index and file, and reta
 
 ## Apply two to four files explicitly
 
+Every selected root path must have a unique exact spelling in the checkout and in both recorded Git trees. An unchanged case-folded or Unicode-equivalent Git sibling can be hidden by the working filesystem. The writer and recovery checks refuse an ambiguous target before applying or copying it.
+
 Add `--multi-file` to the same apply command when the incoming commit changes two to four existing ordinary files at the checkout root. The writer validates the whole Git diff, unchanged file modes, distinct canonical paths and inodes, and the original index. Nested paths, additions, deletions, renames, and aliases are refused.
 
 The v2 journal records each path and its two inode fingerprints in exchange order. It can identify each verified file exchanged before interruption. After an unpublished interruption, resume the remaining ordered exchanges or roll back the verified prefix in reverse order. After publication, finalize the whole journal. History keeps all parked files and the original index. Add `--file ROOT_FILENAME` to live or historical copy-out to select one retained file. The default apply and the existing v1 archive commands keep the single-file format.

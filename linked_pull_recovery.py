@@ -284,10 +284,18 @@ def direct_refs(root, admin, manifest):
     return refs
 
 
+def verify_root_spellings(root, admin, revisions, paths):
+    for revision in revisions:
+        names = os.fsdecode(git(root, admin, "ls-tree", "-z", "--name-only", revision,
+                                 limit=MAX_PROOF_METADATA)).split("\0")[:-1]
+        need(all(exact_spelling(names, path) for path in paths), "a Git root tree has an aliased target path")
+
+
 def verify_commit_pair(root, admin, manifest):
     old, new = manifest["old"], manifest["new"]
     files = journal_files(manifest)
     git(root, admin, "merge-base", "--is-ancestor", old, new)
+    verify_root_spellings(root, admin, (old, new), tuple(name for name, _, _ in files))
     needed = git(root, admin, "diff-tree", "-r", "-z", "--no-commit-id", "--name-only", "--no-renames", old, new)
     need(needed == b"".join(name.encode() + b"\0" for name, _, _ in files),
          "commit pair changes paths outside the recorded files")
@@ -351,6 +359,9 @@ def verify_object_proof(manifest, payload):
              "archived commit has no matching root tree")
         tree = object_bytes(f"tree-{role}", "tree", tree_oid, MAX_PROOF_METADATA)
         entries = root_tree_entries(tree, len(tree_oid) // 2)
+        names = [os.fsdecode(path) for path in entries]
+        need(all(exact_spelling(names, name) for name, _, _ in files),
+             "an archived Git root tree has an aliased target path")
         trees.append(entries)
         for i, (name, _, pair) in enumerate(files):
             record = pair[role]

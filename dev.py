@@ -12978,6 +12978,9 @@ def main():
             journal_proof = execute([sys.executable, "parity/linked_pull_journal_proof.py"],
                                     "linked-pull-journal-proof", timeout=180)
             print(journal_proof.rstrip().splitlines()[-1])
+            tree_spelling = execute([sys.executable, "parity/linked_pull_tree_spelling.py"],
+                                    "linked-pull-tree-spelling", timeout=180)
+            print(tree_spelling.rstrip().splitlines()[-1])
             rollback = execute([sys.executable, "parity/linked_pull_rollback.py"],
                                "linked-pull-rollback", timeout=180)
             print(rollback.rstrip().splitlines()[-1])

@@ -21,7 +21,7 @@ from linked_pull_recovery import (
     DIR_FLAGS, FILE_COUNTS, FILE_FLAGS, GIT, GIT_ENV, LEAF, MAX_PAYLOAD, MULTI_SCHEMA, OBJECT_PROOF, OID, OWNER, OWNER_RECORD,
     SCHEMA, SETTLEMENT, SLOTS, WIDE_SCHEMA, Refused, direct_refs, exact_spelling, git, identity, journal_files, load_manifest,
     metadata, need, orientation, owned_directory, owned_file, prepare_object_proof, receipt, verify_archived_proof,
-    verify_branch_owner, verify_commit_pair, verify_receipt,
+    verify_branch_owner, verify_commit_pair, verify_receipt, verify_root_spellings,
 )
 
 STAGING = "kotlin-pull-init-"
@@ -216,10 +216,7 @@ def changed_files(root, admin, project, old, new, schema):
 
     names = os.listdir(project)
     need(all(exact_spelling(names, name) for name in files), "the checkout has an aliased target path")
-    if schema != SCHEMA:
-        for revision in (old, new):
-            names = git(root, admin, "ls-tree", "-z", "--name-only", revision).decode().split("\0")[:-1]
-            need(all(exact_spelling(names, name) for name in files), "a Git root tree has an aliased target path")
+    verify_root_spellings(root, admin, (old, new), files)
     return dict(sorted(files.items()))
 
 
