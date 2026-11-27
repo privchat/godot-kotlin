@@ -1,0 +1,13 @@
+LINKED_PULL_HISTORY_LIST case=empty exit=0 preserved=true
+LINKED_PULL_HISTORY_LIST case=pending exit=0 preserved=true
+LINKED_PULL_HISTORY_LIST case=before-retirement exit=0 preserved=true
+LINKED_PULL_HISTORY_LIST case=lost-response exit=0 preserved=true
+LINKED_PULL_HISTORY_LIST case=both-slots exit=0 preserved=true
+LINKED_PULL_HISTORY_LIST case=pruned-wide exit=0 preserved=true
+LINKED_PULL_HISTORY_LIST case=busy exit=2 preserved=true
+LINKED_PULL_HISTORY_LIST case=forged-receipt exit=1 preserved=true
+LINKED_PULL_HISTORY_LIST case=archive-alias exit=1 preserved=true
+LINKED_PULL_HISTORY_LIST case=history-registry exit=1 preserved=true
+LINKED_PULL_HISTORY_LIST case=bounded exit=1 preserved=true
+LINKED_PULL_HISTORY_LIST_RESULT cases=11 failures=0
+DEVELOPMENT_EXIT_CODE=0

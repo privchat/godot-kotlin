@@ -1,0 +1,104 @@
+{
+  "provenance": {
+    "asset": "Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "release": "https://github.com/godotengine/godot-builds/releases/tag/4.8-beta3",
+    "release_published_at": "2026-11-09T16:16:14Z",
+    "uploader": "GodotBuilder",
+    "published_size": 91690408,
+    "published_digest": "sha256:72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "local_size": 91690408,
+    "local_sha256": "72d8f0b788c9b250ba8da1cb4824c437954cb2a7584ca15991178188e448425a",
+    "download_url": "https://github.com/godotengine/godot-builds/releases/download/4.8-beta3/Godot_v4.8-beta3_mono_macos.arm64.zip",
+    "matches": true
+  },
+  "editor": {
+    "codesign_verify_exit": 0,
+    "authority": [
+      "Developer ID Application: Prehensile Tales B.V. (6K46PWY5DM)",
+      "Developer ID Certification Authority",
+      "Apple Root CA"
+    ],
+    "team": "6K46PWY5DM",
+    "version": "4.8.beta3.mono.official.c51ff06e8",
+    "binary_sha256": "40e9a3df44e56bf89f49a090272ac8154c9f1cd356e4ee45a2500b54b5576f6b"
+  },
+  "build_exit": 0,
+  "build_seconds": 2.5,
+  "assembly_sha256": "80c1383cea37c7828c6e1e851de6413e175ab9723d35c95368e535dccb3b8962",
+  "workflows": {
+    "editor_inspection": {
+      "passed": true,
+      "csharp": {
+        "warmup_exit": 0,
+        "warmup_seconds": 3.0,
+        "warmup_diagnostics": [],
+        "warmup_log": "csharp-reference-editor-inspection-csharp-warmup.log",
+        "exit": 0,
+        "seconds": 2.3,
+        "trace": [
+          "CSHARP_EDITOR_INSPECTION_ROUND round=0 bypassed=true edited=true replaced=true refused=true cleared=true inactive=true",
+          "CSHARP_EDITOR_INSPECTION_ROUND round=1 bypassed=true edited=true replaced=true refused=true cleared=true inactive=true",
+          "CSHARP_EDITOR_INSPECTION_RESULT failures=0"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-editor-inspection-csharp.log",
+        "callbacks": "",
+        "events": [
+          "EDITOR_INSPECTION_EVENTS round=0 edit:A;show:true;edit:none;show:false;edit:B;show:true;edit:none;show:false",
+          "EDITOR_INSPECTION_EVENTS round=1 edit:A;show:true;edit:none;show:false;edit:B;show:true;edit:none;show:false"
+        ],
+        "passed": true
+      },
+      "kotlin": {
+        "warmup_exit": 0,
+        "warmup_seconds": 3.6,
+        "warmup_diagnostics": [],
+        "warmup_log": "csharp-reference-editor-inspection-kotlin-warmup.log",
+        "exit": 0,
+        "seconds": 1.9,
+        "trace": [
+          "CSHARP_EDITOR_INSPECTION_ROUND round=0 bypassed=true edited=true replaced=true refused=true cleared=true inactive=true",
+          "CSHARP_EDITOR_INSPECTION_ROUND round=1 bypassed=true edited=true replaced=true refused=true cleared=true inactive=true",
+          "CSHARP_EDITOR_INSPECTION_RESULT failures=0"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-editor-inspection-kotlin.log",
+        "callbacks": "",
+        "cleanup": {
+          "instance_create": "2",
+          "instance_free": "2",
+          "instances_alive": "0",
+          "pending_release": "0",
+          "owned_live": "0",
+          "script_refs_held": "0"
+        },
+        "events": [
+          "EDITOR_INSPECTION_EVENTS round=0 edit:A;show:true;edit:none;show:false;edit:B;show:true;edit:none;show:false",
+          "EDITOR_INSPECTION_EVENTS round=1 edit:A;show:true;edit:none;show:false;edit:B;show:true;edit:none;show:false"
+        ],
+        "passed": true
+      }
+    },
+    "unsigned_double_rows": {
+      "csharp": {
+        "exit": 0,
+        "seconds": 0.3,
+        "workflow": [
+          "UNSIGNED_DOUBLE_ROWS_SHARED defaults=true exact=true typed=true detached=true lookup=true binary=true cleaned=true"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-unsigned-double-rows-csharp.log"
+      },
+      "kotlin": {
+        "exit": 0,
+        "seconds": 0.2,
+        "workflow": [
+          "UNSIGNED_DOUBLE_ROWS_SHARED defaults=true exact=true typed=true detached=true lookup=true binary=true cleaned=true"
+        ],
+        "diagnostics": [],
+        "log": "csharp-reference-unsigned-double-rows-kotlin.log"
+      },
+      "passed": true
+    }
+  }
+}
