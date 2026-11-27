@@ -12962,6 +12962,9 @@ def main():
             preimages = execute([sys.executable, "parity/linked_pull_pending_preimages.py"],
                                 "linked-pull-pending-preimages", timeout=180)
             print(preimages.rstrip().splitlines()[-1])
+            journal_proof = execute([sys.executable, "parity/linked_pull_journal_proof.py"],
+                                    "linked-pull-journal-proof", timeout=180)
+            print(journal_proof.rstrip().splitlines()[-1])
             rollback = execute([sys.executable, "parity/linked_pull_rollback.py"],
                                "linked-pull-rollback", timeout=180)
             print(rollback.rstrip().splitlines()[-1])

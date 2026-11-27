@@ -141,7 +141,7 @@ python3 linked_pull_recovery.py /absolute/path/to/linked-worktree --pending-prei
   --file EXACT_RECORDED_NAME --copy-directory /absolute/private-directory
 ```
 
-Use `--bundle` with a destination if every original in a multi-file journal is verified. An interrupted prefix can still expose individual original files with `--file`. The output leaves the journal pending and the Git index, refs and working files in place. If a recovery writer holds the owner lock, the command reports busy. Missing Git objects, mismatched inodes and an existing output cause refusal.
+Use `--bundle` with a destination if every original in a multi-file journal is verified. An interrupted prefix can still expose individual original files with `--file`. The output leaves the journal pending and the Git index, refs and working files in place. If a recovery writer holds the owner lock, the command reports busy. If Git pruned either recorded object, a new journal can use the bounded proof stored before publication. The same proof supports sealed slots before retirement. The status includes `object_proof: archived` after verification. Older or oversized journals need live Git objects. Mismatched inodes, invalid proof and an existing output cause refusal.
 
 ## Finalize a published pending journal
 

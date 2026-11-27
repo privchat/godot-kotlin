@@ -18,9 +18,10 @@ import sys
 import time
 
 from linked_pull_recovery import (
-    DIR_FLAGS, FILE_COUNTS, FILE_FLAGS, GIT, GIT_ENV, LEAF, MAX_PAYLOAD, MULTI_SCHEMA, OID, OWNER, OWNER_RECORD,
+    DIR_FLAGS, FILE_COUNTS, FILE_FLAGS, GIT, GIT_ENV, LEAF, MAX_PAYLOAD, MULTI_SCHEMA, OBJECT_PROOF, OID, OWNER, OWNER_RECORD,
     SCHEMA, SETTLEMENT, SLOTS, WIDE_SCHEMA, Refused, direct_refs, exact_spelling, git, identity, journal_files, load_manifest,
-    metadata, need, orientation, owned_directory, owned_file, receipt, verify_branch_owner, verify_commit_pair, verify_receipt,
+    metadata, need, orientation, owned_directory, owned_file, prepare_object_proof, receipt, verify_archived_proof,
+    verify_branch_owner, verify_commit_pair, verify_receipt,
 )
 
 STAGING = "kotlin-pull-init-"
@@ -339,6 +340,24 @@ class PreparedRefs:
         self.process.stdout.close()
 
 
+def stage_journal_proof(stack, files, root, admin, journal, manifest):
+    objects = prepare_object_proof(root, admin, manifest)
+    if objects is None:
+        return
+    os.mkdir(OBJECT_PROOF, mode=0o700, dir_fd=journal)
+    proof = os.open(OBJECT_PROOF, DIR_FLAGS, dir_fd=journal)
+    stack.callback(os.close, proof)
+    saved = os.fstat(proof)
+    need(saved.st_uid == os.getuid() and stat.S_IMODE(saved.st_mode) == 0o700,
+         "staged proof directory is not private")
+    for label, data in objects.items():
+        new_file(files, proof, label, data)
+    verify_archived_proof(proof, manifest)
+    need(identity(saved) == identity(os.stat(OBJECT_PROOF, dir_fd=journal, follow_symlinks=False)),
+         "staged proof directory changed identity")
+    files.sync(proof)
+
+
 def create_journal(stack, files, root, admin, project, entries, owner, manifest, incoming, checkpoint):
     staging_name = STAGING + secrets.token_hex(16)
     os.mkdir(staging_name, mode=0o700, dir_fd=entries)
@@ -375,6 +394,7 @@ def create_journal(stack, files, root, admin, project, entries, owner, manifest,
     verify_slot_metadata(files, project, entries, journal, manifest, 0, "old")
     # Bind both candidate paths to real Git blobs before publishing a recovery intent.
     verify_commit_pair(root, admin, manifest)
+    stage_journal_proof(stack, files, root, admin, journal, manifest)
     new_file(files, journal, "manifest.json", json.dumps(manifest, sort_keys=True).encode() + b"\n")
     files.sync(journal)
     checkpoint("initializing-ledger")

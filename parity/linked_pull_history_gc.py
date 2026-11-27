@@ -93,6 +93,8 @@ def check(case):
         private = root / "output"
         private.mkdir(mode=0o700)
         if case.startswith("kill-"):
+            # Older completed journals did not carry proof until retirement.
+            shutil.rmtree(source / tool.OBJECT_PROOF)
             point = "object-proof" if case == "kill-after-proof" else "before-object-proof"
             stopped = subprocess.run([sys.executable, __file__, "--worker", str(root), slot, archive, point],
                                      capture_output=True, timeout=20)

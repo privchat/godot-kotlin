@@ -638,7 +638,7 @@ def inspect_pending_preimages(root, destination=None, *, selected=None, bundle=F
         # Identity and original bytes are tied to the recorded Git commit pair.
         # No live ref or index orientation is inferred from the parked files.
         manifest = load_manifest(journal, project, entries, owner)
-        verify_commit_pair(root, admin, manifest)
+        archived_proof = verify_historical_objects(stack, root, admin, admin / name, journal, manifest)
         rows = journal_files(manifest)
         files = {}
         for path, parked, (original, _) in rows:
@@ -654,6 +654,8 @@ def inspect_pending_preimages(root, destination=None, *, selected=None, bundle=F
         result = {"schema": manifest["schema"], "state": "pending-preimages",
                   "old": manifest["old"], "incoming": manifest["new"], "path_count": len(rows),
                   "files": {path: {"retained_bytes_changed": row[3]} for path, row in files.items()}}
+        if archived_proof:
+            result["object_proof"] = "archived"
         if bundle:
             need(len(files) == len(rows), "bundle requires every recorded original inode")
             result.update(copy_bundle(stack, root, primary, journal, files, destination))
