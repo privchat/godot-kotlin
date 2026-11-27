@@ -666,6 +666,8 @@ ANALYSIS_PROBES = {
                             "KOTLIN_ANALYSIS_CODEEDIT selected indexed"),
     "kanalysisexplicittypelookup": ("KOTLIN_ANALYSIS_EXPLICIT_TYPE_LOOKUP_RESULT failures=0",
                                     "KOTLIN_ANALYSIS_CODEEDIT selected indexed"),
+    "kanalysisextensionreference": ("KOTLIN_ANALYSIS_EXTENSION_REFERENCE_RESULT failures=0",
+                                    "KOTLIN_ANALYSIS_CODEEDIT selected indexed"),
     "kanalysiscallablereference": ("KOTLIN_ANALYSIS_CALLABLE_REFERENCE_RESULT failures=0",
                                   "KOTLIN_ANALYSIS_CODEEDIT selected indexed"),
     "kanalysisextensionpropertylookup": ("KOTLIN_ANALYSIS_EXTENSION_PROPERTY_LOOKUP_RESULT failures=0",
@@ -918,6 +920,15 @@ class Reader {
 class Store<T : Number>(value: Int) {
     constructor(value: String) : this(value.length)
 }
+""")
+                elif mode == "kanalysisextensionreference":
+                    (project / "scripts/AnalysisExtensionReferences.kt").write_text("""package model.extrefs
+
+fun String.decorate(value: Int): String = this + value
+fun String.decorate(value: String): String = this + value
+fun CharSequence.describe(): Int = length
+val CharSequence.caption: Int get() = length
+private fun String.hidden(value: Int) = this + value
 """)
                 elif mode == "kanalysiscallablereference":
                     (project / "scripts/AnalysisCallableReferences.kt").write_text("""package model.refs
@@ -1281,6 +1292,10 @@ val String.p5244ExternalLength get() = length
             passed = marker in result.stdout and output.splitlines().count(ANALYSIS_PROBES[mode][1]) == 5
         elif mode == "kanalysisexplicittypelookup":
             passed = marker in result.stdout and output.splitlines().count(ANALYSIS_PROBES[mode][1]) == 5
+        elif mode == "kanalysisextensionreference":
+            decisions = [line for line in output.splitlines() if line.startswith("KOTLIN_ANALYSIS_CODEEDIT ")]
+            passed = (marker in result.stdout
+                      and decisions == [ANALYSIS_PROBES[mode][1]] * 4 + ["KOTLIN_ANALYSIS_CODEEDIT declined"] * 3)
         elif mode == "kanalysiscallablereference":
             passed = marker in result.stdout and output.splitlines().count(ANALYSIS_PROBES[mode][1]) == 6
         elif mode == "kanalysisextensionpropertylookup":

@@ -244,6 +244,27 @@ public final class NativeSourceLookup {
         if (receiver == null) {
             if (dispatch != null || extension != null || declaration.getParent() != target
                     || !referenceImportMatches(file, requestedName, id.asSingleFqName(), canonical)) return "";
+        } else if (symbol.getReceiverParameter() != null) {
+            if (!(receiver instanceof KtNameReferenceExpression reference)
+                    || dispatch != null || id.getClassId() != null || declaration.getParent() != target
+                    || !referenceImportMatches(file, requestedName, id.asSingleFqName(), canonical)) return "";
+            KaType receiverType;
+            if (extension instanceof KaExplicitReceiverValue explicit
+                    && explicit.getExpression() == receiver && !explicit.isSafeNavigation()) {
+                receiverType = explicit.getType();
+            } else if (extension == null && actualType instanceof KaFunctionType functionType
+                    && functionType.getReceiverType() instanceof KaClassType unbound
+                    // K2 models Type::extension with no applied receiver. Its
+                    // resulting reflection type exposes the compiler's receiver.
+                    && session.resolveSymbol(reference) instanceof KaNamedClassSymbol classifier
+                    && unbound.getClassId().equals(classifier.getClassId())) {
+                receiverType = unbound;
+            } else {
+                return "";
+            }
+            var required = resolved.getSignature().getReceiverType();
+            if (!concreteType(receiverType) || !concreteType(required)
+                    || !session.isSubtypeOf(receiverType, required, KaSubtypingErrorTypePolicy.STRICT)) return "";
         } else {
             // Exact receiver bindings distinguish a bound value reference from Class::unbound.
             if (!(receiver instanceof KtNameReferenceExpression)

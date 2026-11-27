@@ -125,6 +125,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_analysis_context_call")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisexplicittypelookup":
 		call_deferred("_kotlin_analysis_explicit_type_lookup")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisextensionreference":
+		call_deferred("_kotlin_analysis_extension_reference")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysiscallablereference":
 		call_deferred("_kotlin_analysis_callable_reference")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisextensionpropertylookup":
@@ -9960,6 +9962,71 @@ fun examine() = Box<Int>("v")
 			"explicit type lookup changed the original project source")
 		await _frames(3)
 	print("KOTLIN_ANALYSIS_EXPLICIT_TYPE_LOOKUP_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+
+func _kotlin_analysis_extension_reference() -> void:
+	EditorInterface.get_editor_settings().set_setting("text_editor/appearance/minimap/show_minimap", false)
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var scripts := EditorInterface.get_script_editor()
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	var ready := await _until_ms(func():
+		var tab := scripts.get_current_editor()
+		var current := scripts.get_current_script()
+		var code := tab.get_base_editor() as CodeEdit if tab != null else null
+		return (current != null and current.resource_path == path and code != null
+			and code.get_signal_connection_list("symbol_lookup").size() >= 2)
+	, 2500)
+	_check(ready and DisplayServer.get_name() == "headless", "extension reference requires headless Kotlin CodeEdit")
+	if ready:
+		var editor := scripts.get_current_editor().get_base_editor() as CodeEdit
+		var original := editor.text
+		var base := EditorInterface.get_base_control()
+		var target := "AnalysisExtensionReferences.kt"
+		var source := """package test.project
+import model.extrefs.decorate as Render
+fun inspect(subject: String) {
+    val selected: (Int) -> String = subject::Render
+}
+"""
+		var bound := await _analysis_source_preview(editor, base, source, 2, "Render", target, 3)
+		var revised := await _analysis_source_preview(editor, base, source.replace("(Int)", "(String)"),
+			3, "Render", target, 3)
+		var classifier := """package test.project
+import model.extrefs.describe as Inspect
+val selected: (String) -> Int = String::Inspect
+"""
+		var unbound := await _analysis_source_preview(editor, base, classifier, 4, "Inspect", target, 2)
+		var member := """package test.project
+import model.extrefs.caption as Length
+fun inspect(subject: String) {
+    val selected: () -> Int = subject::Length
+}
+"""
+		var property := await _analysis_source_preview(editor, base, member, 5, "Length", target, 3)
+		_check(bound and revised and unbound and property, "extension callable reference did not reach its declaration")
+		var refused := true
+		for fixture in [
+			[source.replace("(Int)", "(Double)"), "Render"],
+			[source.replace("decorate as Render", "hidden as Render"), "Render"],
+			[classifier.replace("String::Inspect", "Int::Inspect"), "Inspect"],
+		]:
+			editor.text = fixture[0]
+			var symbol: String = fixture[1]
+			var row := 3 if fixture[0].contains("fun inspect") else 2
+			refused = await _p5295_lookup_refused(editor, base, symbol, row, editor.get_line(row).rfind(symbol) + 1) and refused
+		_check(refused, "invalid extension callable reference opened a source")
+		print("KOTLIN_ANALYSIS_EXTENSION_REFERENCE bound=", bound, " revised=", revised,
+			" unbound=", unbound, " property=", property, " refused=", refused)
+		editor.text = original
+		editor.tag_saved_version()
+		_check(scripts.close_file(path) == OK and FileAccess.get_file_as_string(path) == disk,
+			"extension reference changed the original project source")
+		await _frames(3)
+	print("KOTLIN_ANALYSIS_EXTENSION_REFERENCE_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 
