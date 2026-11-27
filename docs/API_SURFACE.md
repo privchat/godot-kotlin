@@ -67,3 +67,5 @@ glTF 导出由 `append_from_scene` 和 `generate_buffer` 触发 `GLTFDocumentExt
 `Map<ULong, List<String>>` 和 `Map<ULong, List<String?>>` 支持方法、导出属性及以无符号十进制显示键的 Inspector。严格接收 STRING，只有可空形状接收 NIL。资源读写保留 Unicode、空字符串和换行等转义字符。沿用字符串行的 NUL、值域和整次写入校验。官方 C# 以 `Dictionary<ulong, Array<string>>` 对照非空行。
 
 `Map<ULong, List<Long>>`、`Map<ULong, List<Long?>>`、`Map<ULong, List<UInt>>` 和 `Map<ULong, List<UInt?>>` 支持全宽无符号键。Inspector 使用无符号十进制解析键，按单元类型分别校验有符号 Int64 与 UInt32 值域。可空版本允许 NIL，错型或越界拒绝整次写入。官方 C# 对照非空 `Dictionary<ulong, Array<long>>` 和 `Dictionary<ulong, Array<uint>>`。
+
+`Map<ULong, List<Byte>>`、`Map<ULong, List<UByte>>`、`Map<ULong, List<Short>>`、`Map<ULong, List<UShort>>` 及其可空单元形式保留完整 ULong 键域。Inspector 按各自的有符号和无符号值域验证单元，错型、越界和非可空单元中的 NIL 拒绝整次写入。官方 C# 对照核对 `sbyte`、`byte`、`short`、`ushort` 非空行的默认值、方法和资源往返。

@@ -26,6 +26,8 @@ func _enter_tree() -> void:
 		_verify_unsigned_string_rows_inspector.call_deferred()
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kunsignedintegralrows":
 		_verify_unsigned_integral_rows_inspector.call_deferred()
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kunsignednarrowrows":
+		_verify_unsigned_narrow_rows_inspector.call_deferred()
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kdoublearrayrows":
 		_verify_double_row_arrays_inspector.call_deferred()
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kfloat32rows":
@@ -3667,11 +3669,34 @@ func _verify_unsigned_string_rows_inspector() -> void:
 
 
 func _verify_unsigned_integral_rows_inspector() -> void:
+	var specs := {
+		"signed": ["KeyRowMap", "9007199254740993", "-9223372036854775808", "9223372036854775807", "-9223372036854775809", "9223372036854775808"],
+		"bounded": ["UInt32KeyRowMap", "4294967295", "0", "4294967295", "-1", "4294967296"],
+	}
+	await _verify_unsigned_row_bounds_inspector("integral", "INTEGRAL", specs)
+
+
+func _verify_unsigned_narrow_rows_inspector() -> void:
+	var specs := {
+		"byteRows": ["Int8KeyRowMap", "127", "-128", "127", "-129", "128"],
+		"uByteRows": ["UInt8KeyRowMap", "255", "0", "255", "-1", "256"],
+		"shortRows": ["Int16KeyRowMap", "32767", "-32768", "32767", "-32769", "32768"],
+		"uShortRows": ["UInt16KeyRowMap", "65535", "0", "65535", "-1", "65536"],
+	}
+	await _verify_unsigned_row_bounds_inspector("narrow", "NARROW", specs)
+
+
+func _verify_unsigned_row_bounds_inspector(file_kind: String, marker: String, specs: Dictionary) -> void:
 	await _frames(15)
 	var resource := Resource.new()
-	resource.set_script(load("res://scripts/kotlin_unsigned_integral_rows.kt"))
+	resource.set_script(load("res://scripts/kotlin_unsigned_%s_rows.kt" % file_kind))
 	EditorInterface.inspect_object(resource)
-	await _until(func(): return _inspector_property("nullableBounded") != null)
+	await _until(func(): return _inspector_property(specs.keys()[0]) != null)
+	var properties := []
+	for property: String in specs:
+		properties.append([property, false, specs[property]])
+		var nullable := "nullable" + property.left(1).to_upper() + property.substr(1)
+		properties.append([nullable, true, specs[property]])
 	var ids: Array[int] = []
 	var exact := true
 	var refused := true
@@ -3679,10 +3704,11 @@ func _verify_unsigned_integral_rows_inspector() -> void:
 	var cleared := true
 	var manager := get_undo_redo()
 	var min_i64 := -9223372036854775807 - 1
-	for property: String in ["signed", "nullableSigned", "bounded", "nullableBounded"]:
-		var bounded := property.to_lower().ends_with("bounded")
-		var nullable := property.begins_with("nullable")
-		var kind := "UInt32KeyRowMap" if bounded else "KeyRowMap"
+	for entry: Array in properties:
+		var property: String = entry[0]
+		var nullable: bool = entry[1]
+		var spec: Array = entry[2]
+		var kind: String = spec[0]
 		if not nullable:
 			kind = "NonNull" + kind
 		var widget := _inspector_property(property)
@@ -3693,23 +3719,20 @@ func _verify_unsigned_integral_rows_inspector() -> void:
 			continue
 		ids.append(field.get_instance_id())
 		var prior: Variant = resource.get(property)
-		var initial := "4294967295" if bounded else "9007199254740993"
+		var initial: String = spec[1]
 		var key := "18446744073709551615"
 		exact = exact and field.text.contains("%s: [%s%s]" % [key, initial, ", null" if nullable else ""])
 		var invalid := ["18446744073709551616: []", "-1: []", "0: []\n0: []",
 			"0: []\n%s: [1.25]" % key, "%s: [true]" % key]
-		if bounded:
-			invalid.append_array(["%s: [-1]" % key, "%s: [4294967296]" % key])
-		else:
-			invalid.append_array(["%s: [-9223372036854775809]" % key, "%s: [9223372036854775808]" % key])
+		invalid.append_array(["%s: [%s]" % [key, spec[4]], "%s: [%s]" % [key, spec[5]]])
 		if not nullable:
 			invalid.append("%s: [null]" % key)
 		for candidate: String in invalid:
 			field.text = candidate
 			apply.pressed.emit()
 			refused = refused and resource.get(property) == prior
-		var low := 0 if bounded else min_i64
-		var high := 4294967295 if bounded else 9223372036854775807
+		var low := String(spec[2]).to_int()
+		var high := String(spec[3]).to_int()
 		var row := [low, null, high] if nullable else [low, high]
 		var expected := {-1: row, min_i64: [], 0: []}
 		var cells := "[%d%s, %d]" % [low, ", null" if nullable else "", high]
@@ -3732,11 +3755,11 @@ func _verify_unsigned_integral_rows_inspector() -> void:
 		cleared = cleared and resource.get(property).is_empty()
 	EditorInterface.inspect_object(null)
 	await _frames(4)
-	var cleaned := ids.size() == 4 and ids.all(func(id): return not is_instance_id_valid(id))
-	print("EDITOR_UNSIGNED_INTEGRAL_ROWS exact=", exact, " refused=", refused, " undo_redo=", undone,
+	var cleaned := ids.size() == properties.size() and ids.all(func(id): return not is_instance_id_valid(id))
+	print("EDITOR_UNSIGNED_%s_ROWS exact=" % marker, exact, " refused=", refused, " undo_redo=", undone,
 		" cleared=", cleared, " cleaned=", cleaned)
-	_check(exact and refused and undone and cleared and cleaned, "Unsigned integral row Inspector boundary failed")
-	print("EDITOR_UNSIGNED_INTEGRAL_ROWS_RESULT failures=", failures)
+	_check(exact and refused and undone and cleared and cleaned, "Unsigned %s row Inspector boundary failed" % file_kind)
+	print("EDITOR_UNSIGNED_%s_ROWS_RESULT failures=" % marker, failures)
 	get_tree().quit(failures)
 
 

@@ -10208,42 +10208,54 @@ def verify_unsigned_string_rows():
     print("Unsigned String rows: exact keys, strict cells, storage, Inspector and cleanup passed")
 
 
+UNSIGNED_INTEGRAL_ROWS = ("signed", "bounded")
+UNSIGNED_NARROW_ROWS = ("byteRows", "uByteRows", "shortRows", "uShortRows")
 UNSIGNED_INTEGRAL_ROWS_SHARED_RESULT = [
     f"UNSIGNED_INTEGRAL_ROWS_SHARED kind={kind} defaults=true exact=true detached=true lookup=true binary=true text=true"
-    for kind in ("signed", "bounded")
+    for kind in UNSIGNED_INTEGRAL_ROWS
+]
+UNSIGNED_NARROW_ROWS_SHARED_RESULT = [
+    f"UNSIGNED_NARROW_ROWS_SHARED kind={kind} defaults=true exact=true detached=true lookup=true binary=true text=true"
+    for kind in UNSIGNED_NARROW_ROWS
 ]
 
 
-def verify_unsigned_integral_rows():
-    name = "unsigned-integral-rows"
+def verify_unsigned_row_bounds(kind, fields, expected_shared, diagnostics_count):
+    name = f"unsigned-{kind}-rows"
     output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
-                      "--script", str(ROOT / "parity/unsigned-integral-rows/probe.gd")], name, timeout=60)
-    trace = [line for line in output.splitlines() if line.startswith("UNSIGNED_INTEGRAL_ROWS_")]
-    expected = [
-        UNSIGNED_INTEGRAL_ROWS_SHARED_RESULT[0],
-        "UNSIGNED_INTEGRAL_ROWS_KOTLIN kind=signed nullable=true refused=true cleared=true storage_detached=true",
-        UNSIGNED_INTEGRAL_ROWS_SHARED_RESULT[1],
-        "UNSIGNED_INTEGRAL_ROWS_KOTLIN kind=bounded nullable=true refused=true cleared=true storage_detached=true",
-        "UNSIGNED_INTEGRAL_ROWS_RESULT failures=0",
-    ]
+                      "--script", str(ROOT / "parity" / name / "probe.gd")], name, timeout=60)
+    marker = f"UNSIGNED_{kind.upper()}_ROWS"
+    trace = [line for line in output.splitlines() if line.startswith(marker + "_")]
+    expected = []
+    for field, shared in zip(fields, expected_shared, strict=True):
+        expected.extend((shared, f"{marker}_KOTLIN kind={field} nullable=true refused=true cleared=true storage_detached=true"))
+    expected.append(f"{marker}_RESULT failures=0")
     diagnostics = engine_diagnostic_lines(output)
-    if (trace != expected or len(diagnostics) != 26
+    if (trace != expected or len(diagnostics) != diagnostics_count
             or any("Cannot convert argument 1 from Dictionary to Dictionary" not in line for line in diagnostics)
             or re.search(r"Leaked instance|leaked at exit", output)):
-        raise RuntimeError(f"Unsigned integral row boundary failed; see logs/development/{name}.log")
+        raise RuntimeError(f"Unsigned {kind} row boundary failed; see logs/development/{name}.log")
 
     env = editor_environment()
-    env["GODOT_KOTLIN_EDITOR_PROBE"] = "kunsignedintegralrows"
-    name = "editor-unsigned-integral-rows"
+    env["GODOT_KOTLIN_EDITOR_PROBE"] = f"kunsigned{kind}rows"
+    name = f"editor-unsigned-{kind}-rows"
     output = execute([str(ENGINE), "--headless", "--editor", "--path", str(PROJECT),
                       "--max-fps", "60", "--quit-after", "2400"], name, env=env, timeout=95)
-    trace = [line for line in output.splitlines() if line.startswith("EDITOR_UNSIGNED_INTEGRAL_ROWS")]
-    expected = ["EDITOR_UNSIGNED_INTEGRAL_ROWS exact=true refused=true undo_redo=true cleared=true cleaned=true",
-                "EDITOR_UNSIGNED_INTEGRAL_ROWS_RESULT failures=0"]
+    trace = [line for line in output.splitlines() if line.startswith("EDITOR_" + marker)]
+    expected = [f"EDITOR_{marker} exact=true refused=true undo_redo=true cleared=true cleaned=true",
+                f"EDITOR_{marker}_RESULT failures=0"]
     if (trace != expected or engine_diagnostic_lines(output)
             or re.search(r"Leaked instance|leaked at exit", output)):
-        raise RuntimeError(f"Unsigned integral row Inspector failed; see logs/development/{name}.log")
-    print("Unsigned integral rows: exact keys, signed and UInt32 limits, storage, Inspector and cleanup passed")
+        raise RuntimeError(f"Unsigned {kind} row Inspector failed; see logs/development/{name}.log")
+    print("Unsigned {kind} rows: exact keys, signed and UInt32 limits, storage, Inspector and cleanup passed")
+
+
+def verify_unsigned_integral_rows():
+    verify_unsigned_row_bounds("integral", UNSIGNED_INTEGRAL_ROWS, UNSIGNED_INTEGRAL_ROWS_SHARED_RESULT, 26)
+
+
+def verify_unsigned_narrow_rows():
+    verify_unsigned_row_bounds("narrow", UNSIGNED_NARROW_ROWS, UNSIGNED_NARROW_ROWS_SHARED_RESULT, 60)
 
 
 FLOAT32_ROWS_SHARED_RESULT = "FLOAT32_ROWS_SHARED exact=true typed=true detached=true binary=true text=true rounded=true unsigned=true"
@@ -12750,6 +12762,7 @@ def main():
         verify_unsigned_boolean_rows()
         verify_unsigned_string_rows()
         verify_unsigned_integral_rows()
+        verify_unsigned_narrow_rows()
         verify_ulong_rows()
         verify_ulong_key_rows()
         verify_nullable_ulong_rows()
