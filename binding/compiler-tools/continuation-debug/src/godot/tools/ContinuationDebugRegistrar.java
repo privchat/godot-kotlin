@@ -145,6 +145,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                                   Map<Integer, Integer> rangeUntilOperands, Map<Integer, Integer> leadingTokens,
                                   Set<Integer> trailingIndexOpeners,
                                   Set<SourcePosition> authoredConditionHeaders,
+                                  Map<SourcePosition, SourcePosition> authoredWhenSubjects,
                                   Set<SourcePosition> authoredLoopConditions,
                                   Set<SourcePosition> destructuringHeaders,
                                   Map<SourcePosition, SplitOperandToken> binaryOperands,
@@ -174,6 +175,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var leadingTokens = new HashMap<Integer, Integer>();
             var trailingIndexOpeners = new HashSet<Integer>();
             var authoredConditionHeaders = new HashSet<SourcePosition>();
+            var authoredWhenSubjects = new HashMap<SourcePosition, SourcePosition>();
             var authoredLoopConditions = new HashSet<SourcePosition>();
             var destructuringHeaders = new HashSet<SourcePosition>();
             var binaryOperands = new HashMap<SourcePosition, SplitOperandToken>();
@@ -188,6 +190,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             int operatorEnd = -1;
             Map<Integer, Integer> pending = null;
             SourcePosition pendingWhen = null;
+            SourcePosition openedWhen = null;
             SourcePosition pendingWhile = null;
             SourcePosition openedWhile = null;
             SourcePosition pendingBinding = null;
@@ -239,7 +242,9 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 // A subjectless when starts with a brace. Exclude subjectful
                 // comparisons even when the condition reuses an authored offset.
                 if (pendingWhen != null && token == KtTokens.LBRACE) authoredConditionHeaders.add(pendingWhen);
-                pendingWhen = token == KtTokens.WHEN_KEYWORD ? new SourcePosition(line, column) : null;
+                if (openedWhen != null && line > openedWhen.line()) authoredWhenSubjects.put(openedWhen, position);
+                openedWhen = pendingWhen != null && token == KtTokens.LPAR ? pendingWhen : null;
+                pendingWhen = token == KtTokens.WHEN_KEYWORD ? position : null;
                 if (token == KtTokens.IF_KEYWORD) authoredConditionHeaders.add(position);
                 if (openedWhile != null && line > openedWhile.line()) authoredLoopConditions.add(position);
                 openedWhile = pendingWhile != null && token == KtTokens.LPAR ? pendingWhile : null;
@@ -269,7 +274,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             }
             return new SplitOperators(selectors, elvisFallbacks, membershipReceivers, rangeToOperands,
                 rangeUntilOperands, leadingTokens, trailingIndexOpeners, authoredConditionHeaders,
-                authoredLoopConditions, destructuringHeaders, binaryOperands, infixOperands);
+                authoredWhenSubjects, authoredLoopConditions, destructuringHeaders, binaryOperands, infixOperands);
         }
     }
 
@@ -2241,8 +2246,12 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 } else if (subject != null) {
                     // The initializer sees the caller scope. Only the authored subject
                     // binds a name across the conditions and bodies.
-                    if (isArgumentTemporary(subject)) super.visitBlock(expression);
-                    else transformScopedStatements(expression.getStatements(), true);
+                    if (isArgumentTemporary(subject)) {
+                        super.visitBlock(expression);
+                        instrumentWhenSubject(expression, subject);
+                    } else {
+                        transformScopedStatements(expression.getStatements(), true);
+                    }
                 } else {
                     if (!transparentDoWhile(expression) && !transparentNullChoice(expression) &&
                         !transparentArgumentOrder(expression) && !transparentIndexedSetter(expression)) {
@@ -2266,6 +2275,20 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 instrumentSplitPropertyUpdate(expression);
             }
             return expression;
+        }
+
+        private void instrumentWhenSubject(IrBlock block, IrVariable subject) {
+            var header = site(block.getStartOffset());
+            var initializer = subject.getInitializer();
+            var location = expressionSite(initializer);
+            if (header == null || location == null) return;
+            var token = splitOperators.authoredWhenSubjects().get(
+                new SourcePosition(header.line(), entry.getColumnNumber(header.offset())));
+            if (token == null || token.line() != location.line() ||
+                token.column() != entry.getColumnNumber(location.offset())) return;
+            // The temporary is initialized before any branch compares its value. Wrapping
+            // this exact operand leaves the lowering and its single evaluation intact.
+            subject.setInitializer(instrument(initializer, location));
         }
 
         private static IrVariable whenSubject(IrBlock block) {

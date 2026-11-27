@@ -403,6 +403,33 @@ def initialized_continue_tail(source):
     return fixture, expected
 
 
+def when_subject_entry(source):
+    function = "kotlin_when_subject_entry"
+    body = method_lines(source, function)
+    first, second, declared = [
+        next(line for line, text in body if f'continuationWhenSubject("{tag}",' in text)
+        for tag in "STU"
+    ]
+    outside = next(line for line, text in body if text.strip().startswith('return "$first:'))
+    first_arm, rejected_label, declared_arm, same_line_arm = [
+        line for line, text in body if text.lstrip().startswith(("2L ->", "5L ->"))
+    ]
+    fixture = {
+        "anchors": [first, first_arm, second, rejected_label, declared, declared_arm, same_line_arm, outside],
+        "calls": [[function, False], [function, True]],
+        "results": ["disabled:", "10:20:30:40:5:SATBUV"],
+    }
+    snapshots = (
+        (first, "", 2, None), (first_arm, "S", 2, None),
+        (second, "SA", 5, None), (rejected_label, "SAT", 5, None),
+        (declared, "SATB", 5, None), (declared_arm, "SATBU", 5, 5),
+        (same_line_arm, "SATBUV", 5, None), (outside, "SATBUV", 5, None),
+    )
+    expected = [([STORE, line, function], {"continuationTrace": trace, "count": count, "measured": measured})
+                for line, trace, count, measured in snapshots]
+    return fixture, expected
+
+
 def commented_inline_entries(source):
     function = "kotlin_commented_inline_entries"
     body = method_lines(source, function)
@@ -1402,6 +1429,7 @@ CASES = {
     "composite-control": composite_control_conditions,
     "scoped-loop-tail": scoped_loop_tail,
     "initialized-continue-tail": initialized_continue_tail,
+    "when-subject-entry": when_subject_entry,
     "commented-inline-entry": commented_inline_entries,
     "nullable-inline-scope": nullable_inline_scope,
     "reordered-inline-scope": reordered_inline_scope,

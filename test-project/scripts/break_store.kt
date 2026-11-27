@@ -4705,6 +4705,44 @@ class BreakStore : GodotScript() {
         return "$count:$total:$continuationTrace"
     }
 
+    private fun continuationWhenSubject(tag: String, value: Long): Long {
+        continuationTrace += tag
+        return value
+    }
+
+    fun kotlin_when_subject_entry(enabled: Boolean): String {
+        continuationTrace = ""
+        if (!enabled) return "disabled:"
+        var count = 2L
+        val first = when (
+            /* The subject must run exactly once. */ continuationWhenSubject("S", count)
+        ) {
+            2L -> {
+                continuationTrace += "A"
+                count += 3L
+                10L
+            }
+            else -> continuationWhenSubject("X", -1L)
+        }
+        val second = when (
+            /* The second subject sees the mutation from the first arm. */ continuationWhenSubject("T", count)
+        ) {
+            2L -> continuationWhenSubject("Y", -2L)
+            else -> continuationWhenSubject("B", 20L)
+        }
+        val bound = when (val measured =
+            continuationWhenSubject("U", count)
+        ) {
+            5L -> measured + 25L
+            else -> -3L
+        }
+        val sameLine = when (continuationWhenSubject("V", count)) {
+            5L -> 40L
+            else -> -4L
+        }
+        return "$first:$second:$bound:$sameLine:$count:$continuationTrace"
+    }
+
     fun kotlin_map_translation(translationId: Long): String {
         val translation = godot.scripting.GodotObject.wrap(translationId).asTranslation()
         val rows = translation.messages.map { (key, value) ->
