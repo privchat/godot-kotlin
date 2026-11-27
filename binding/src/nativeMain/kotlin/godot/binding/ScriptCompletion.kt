@@ -16,6 +16,7 @@ internal data class CompilerLookup(
     val row: Int,
     val column: Int,
     val callableReference: Boolean = false,
+    val inStringTemplate: Boolean = false,
 )
 internal data class CompletionLocation(val path: String, val line: Int)
 
@@ -65,14 +66,23 @@ internal fun completionTarget(code: String, symbol: String? = null, qualifiedLoo
         if (end != caret + 1) return null
     } else if (symbol != identifier) return null
 
-    val masked = KotlinEditorSource(code.substring(0, end)).mask() ?: return null
-    if (masked[caret] != '\uFFFF') return null
-    val before = masked.substring(0, start).trimEnd()
-    val callableReference = before.endsWith("::")
-    val annotation = before.endsWith('@')
     val canCompile = code.length <= 256_000 && COMPILER_COMPLETION_MARKER !in code &&
         CALLABLE_REFERENCE_COMPLETION_MARKER !in code && BARE_EXPRESSION_COMPLETION_MARKER !in code &&
         ANNOTATION_COMPLETION_MARKER !in code
+    val masked = KotlinEditorSource(code.substring(0, end)).mask()
+    if (masked?.get(caret) != '\uFFFF') {
+        // Keep template text masked for completion and the generated-table lookup.
+        // An explicit symbol can use the exact compiler offset within a balanced template expression.
+        if (symbol == null || !canCompile || !KotlinEditorSource(code, caret).lookupInStringTemplate()) return null
+        val lineStart = code.lastIndexOf('\n', caret - 1) + 1
+        val lookup = CompilerLookup(start, end - 1, symbol, code.take(lineStart).count { it == '\n' },
+            code.substring(lineStart, caret).count { !it.isLowSurrogate() }, inStringTemplate = true)
+        return CompletionTarget(identifier, null, "", compilerSource = code.removeRange(caret, caret + 1),
+            compilerLookup = lookup)
+    }
+    val before = masked.substring(0, start).trimEnd()
+    val callableReference = before.endsWith("::")
+    val annotation = before.endsWith('@')
     val marker = when {
         annotation -> before.lastIndex
         symbol == null && before.endsWith(':') -> before.lastIndexOf('@')
@@ -136,8 +146,11 @@ private class KotlinEditorSource(private val source: String, private val lookupC
         private set
     private val masked = source.toCharArray()
     private var index = 0
+    private var templateLookup = false
 
     fun mask(): String? = if (scan(false, 0)) masked.concatToString() else null
+
+    fun lookupInStringTemplate(): Boolean = scan(false, 0) && templateLookup
 
     private fun hide(count: Int = 1) {
         repeat(minOf(count, source.length - index)) {
@@ -156,6 +169,7 @@ private class KotlinEditorSource(private val source: String, private val lookupC
                 source.startsWith("\"\"\"", index) -> if (!quoted("\"\"\"", depth)) return false
                 source[index] in "\"'`" -> if (!quoted(source[index].toString(), depth)) return false
                 interpolation -> {
+                    if (index == lookupCaret) templateLookup = true
                     val character = source[index]
                     hide()
                     if (character == '{') braces++

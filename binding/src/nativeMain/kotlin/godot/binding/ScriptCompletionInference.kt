@@ -387,7 +387,7 @@ internal fun CompletionTarget.memberTable(current: ScriptClass?): ScriptClass? {
 
 internal fun CompletionTarget.lookup(current: ScriptClass?): CompletionLocation? {
     // An expected callable-reference type can select an overload different from an apparent name match.
-    if (current == null || compilerLookup?.callableReference == true) return null
+    if (current == null || compilerLookup?.let { it.callableReference || it.inStringTemplate } == true) return null
     val scope = CompletionInference(before, current).takeIf { it.prepare() } ?: return null
     val table = if (receiver == null) current.takeUnless { scope.shadows(prefix) } else scope.table(receiver, safeCall)
     return table?.completionLocation(prefix)

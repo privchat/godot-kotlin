@@ -11399,6 +11399,9 @@ func _async_navigation_gate() -> void:
 	if case == "replace-lookup":
 		await _async_navigation_replacement(scripts, path)
 		return
+	if case == "template-lookup":
+		await _async_navigation_templates(scripts, path)
+		return
 	if case in ["destination-match", "destination-stale", "destination-overlay"]:
 		await _async_navigation_destination(scripts, path, case)
 		return
@@ -11603,6 +11606,64 @@ func _async_navigation_gate() -> void:
 				switched_buffer.tag_saved_version()
 				_check(scripts.close_file(expected_path) == OK, "could not close the switched tab")
 			_check(scripts.close_file(path) == OK, "could not close asynchronous navigation tab")
+	await _frames(3)
+	print("KOTLIN_ASYNC_NAVIGATION_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+func _async_navigation_templates(scripts: ScriptEditor, path: String) -> void:
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "template navigation CodeEdit unavailable")
+	if editor != null:
+		var gate := OS.get_environment("GODOT_KOTLIN_ASYNC_GATE")
+		var base := EditorInterface.get_base_control()
+		var original := editor.text
+		var disk := FileAccess.get_file_as_string(path)
+		var source := 'package test.project\nimport async.boundary.asyncTarget\n' + '\n'.join([
+			'fun plain() = "asyncTarget(7)"',
+			'fun escaped() = "\\${asyncTarget(7)}"',
+			'fun quoted() = "${"asyncTarget(7)"}"',
+			'fun ordinary() = "${asyncTarget(7)}"',
+			'fun raw() = """before ${asyncTarget(7)} after"""',
+			'fun nested() = "${"nested ${asyncTarget(7)}"}"',
+		]) + '\n'
+		editor.text = source
+		var found := []
+		for row in range(2, 8):
+			for suffix in [".started", ".ready", ".release", ".finished"]:
+				if FileAccess.file_exists(gate + suffix):
+					DirAccess.remove_absolute(gate + suffix)
+			editor.symbol_lookup.emit("asyncTarget", row, editor.get_line(row).find("asyncTarget") + 1)
+			var started := await _until_ms(func(): return FileAccess.file_exists(gate + ".started"), 700 if row < 5 else 2500)
+			if not started:
+				found.append(false)
+				continue
+			var ready := await _until_ms(func(): return FileAccess.file_exists(gate + ".ready"), 18000)
+			var release := FileAccess.open(gate + ".release", FileAccess.WRITE)
+			if release != null:
+				release.close()
+			var arrived := await _until_ms(func():
+				var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
+				return dialog != null and dialog.visible
+			, 2500)
+			var selected := false
+			var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
+			if dialog != null and dialog.visible:
+				var code := dialog.get_node_or_null("KotlinSourceCode") as CodeEdit
+				selected = code != null and not code.editable and dialog.title.ends_with("scripts/TemplateTargets.kt") \
+					and code.get_line(code.get_caret_line()) == "fun asyncTarget(value: Int): Int = 17"
+				dialog.hide()
+			found.append(true if row < 5 else ready and arrived and selected)
+		var unchanged := editor.text == source and FileAccess.get_file_as_string(path) == disk
+		_check(found == [false, false, false, true, true, true] and unchanged,
+			"template lookup could not distinguish embedded Kotlin from literal text or missed the Int overload: %s" % [found])
+		print("KOTLIN_ASYNC_NAVIGATION_TEMPLATE literal=", found[0], " escaped=", found[1], " quoted=", found[2],
+			" ordinary=", found[3], " raw=", found[4], " nested=", found[5], " unchanged=", unchanged)
+		editor.text = original
+		editor.tag_saved_version()
+		_check(scripts.close_file(path) == OK, "could not close template navigation tab")
 	await _frames(3)
 	print("KOTLIN_ASYNC_NAVIGATION_RESULT failures=", failures)
 	get_tree().quit(failures)
