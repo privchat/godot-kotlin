@@ -10208,6 +10208,44 @@ def verify_unsigned_string_rows():
     print("Unsigned String rows: exact keys, strict cells, storage, Inspector and cleanup passed")
 
 
+UNSIGNED_INTEGRAL_ROWS_SHARED_RESULT = [
+    f"UNSIGNED_INTEGRAL_ROWS_SHARED kind={kind} defaults=true exact=true detached=true lookup=true binary=true text=true"
+    for kind in ("signed", "bounded")
+]
+
+
+def verify_unsigned_integral_rows():
+    name = "unsigned-integral-rows"
+    output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
+                      "--script", str(ROOT / "parity/unsigned-integral-rows/probe.gd")], name, timeout=60)
+    trace = [line for line in output.splitlines() if line.startswith("UNSIGNED_INTEGRAL_ROWS_")]
+    expected = [
+        UNSIGNED_INTEGRAL_ROWS_SHARED_RESULT[0],
+        "UNSIGNED_INTEGRAL_ROWS_KOTLIN kind=signed nullable=true refused=true cleared=true storage_detached=true",
+        UNSIGNED_INTEGRAL_ROWS_SHARED_RESULT[1],
+        "UNSIGNED_INTEGRAL_ROWS_KOTLIN kind=bounded nullable=true refused=true cleared=true storage_detached=true",
+        "UNSIGNED_INTEGRAL_ROWS_RESULT failures=0",
+    ]
+    diagnostics = engine_diagnostic_lines(output)
+    if (trace != expected or len(diagnostics) != 26
+            or any("Cannot convert argument 1 from Dictionary to Dictionary" not in line for line in diagnostics)
+            or re.search(r"Leaked instance|leaked at exit", output)):
+        raise RuntimeError(f"Unsigned integral row boundary failed; see logs/development/{name}.log")
+
+    env = editor_environment()
+    env["GODOT_KOTLIN_EDITOR_PROBE"] = "kunsignedintegralrows"
+    name = "editor-unsigned-integral-rows"
+    output = execute([str(ENGINE), "--headless", "--editor", "--path", str(PROJECT),
+                      "--max-fps", "60", "--quit-after", "2400"], name, env=env, timeout=95)
+    trace = [line for line in output.splitlines() if line.startswith("EDITOR_UNSIGNED_INTEGRAL_ROWS")]
+    expected = ["EDITOR_UNSIGNED_INTEGRAL_ROWS exact=true refused=true undo_redo=true cleared=true cleaned=true",
+                "EDITOR_UNSIGNED_INTEGRAL_ROWS_RESULT failures=0"]
+    if (trace != expected or engine_diagnostic_lines(output)
+            or re.search(r"Leaked instance|leaked at exit", output)):
+        raise RuntimeError(f"Unsigned integral row Inspector failed; see logs/development/{name}.log")
+    print("Unsigned integral rows: exact keys, signed and UInt32 limits, storage, Inspector and cleanup passed")
+
+
 FLOAT32_ROWS_SHARED_RESULT = "FLOAT32_ROWS_SHARED exact=true typed=true detached=true binary=true text=true rounded=true unsigned=true"
 
 
@@ -12711,6 +12749,7 @@ def main():
         verify_int32_rows()
         verify_unsigned_boolean_rows()
         verify_unsigned_string_rows()
+        verify_unsigned_integral_rows()
         verify_ulong_rows()
         verify_ulong_key_rows()
         verify_nullable_ulong_rows()
