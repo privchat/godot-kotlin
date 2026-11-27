@@ -11271,6 +11271,9 @@ func _async_navigation_gate() -> void:
 	var scripts := get_editor_interface().get_script_editor()
 	var path := "res://scripts/debug_store.kt"
 	var case := OS.get_environment("GODOT_KOTLIN_ASYNC_CASE")
+	if case == "replace-lookup":
+		await _async_navigation_replacement(scripts, path)
+		return
 	if case in ["destination-match", "destination-stale", "destination-overlay"]:
 		await _async_navigation_destination(scripts, path, case)
 		return
@@ -11475,6 +11478,62 @@ func _async_navigation_gate() -> void:
 				switched_buffer.tag_saved_version()
 				_check(scripts.close_file(expected_path) == OK, "could not close the switched tab")
 			_check(scripts.close_file(path) == OK, "could not close asynchronous navigation tab")
+	await _frames(3)
+	print("KOTLIN_ASYNC_NAVIGATION_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+func _async_navigation_replacement(scripts: ScriptEditor, path: String) -> void:
+	get_editor_interface().edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "replacement navigation CodeEdit unavailable")
+	if editor != null:
+		var gate := OS.get_environment("GODOT_KOTLIN_ASYNC_GATE")
+		var base := EditorInterface.get_base_control()
+		var original := editor.text
+		var disk := FileAccess.get_file_as_string(path)
+		var source := "package test.project\nimport async.boundary.asyncTarget\nimport async.boundary.asyncReplacement\nfun first() = asyncTarget()\nfun second() = asyncReplacement()\n"
+		editor.text = source
+		var first_column := editor.get_line(3).find("asyncTarget") + 1
+		editor.symbol_lookup.emit("asyncTarget", 3, first_column)
+		var first_ready := await _until_ms(func(): return FileAccess.file_exists(gate + ".first.ready"), 18000)
+		editor.symbol_lookup.emit("asyncTarget", 3, first_column)
+		await get_tree().create_timer(0.35).timeout
+		var coalesced := FileAccess.get_file_as_string(gate + ".requests") == "first\n"
+		editor.symbol_lookup.emit("asyncReplacement", 4, editor.get_line(4).find("asyncReplacement") + 1)
+		# Keep the first answer blocked until the second starts and the old host observes cancellation.
+		var started := await _until_ms(func(): return FileAccess.file_exists(gate + ".second.started"), 4000)
+		var finished := await _until_ms(func(): return FileAccess.file_exists(gate + ".first.finished"), 4000) if started else false
+		var cancelled := finished and FileAccess.get_file_as_string(gate + ".first.finished") == "cancelled"
+		if not cancelled:
+			# Release the old process even when the implementation cannot preempt it.
+			var release := FileAccess.open(gate + ".first.release", FileAccess.WRITE)
+			if release != null:
+				release.close()
+		var second_ready := await _until_ms(func(): return FileAccess.file_exists(gate + ".second.ready"), 18000)
+		var second_release := FileAccess.open(gate + ".second.release", FileAccess.WRITE)
+		if second_release != null:
+			second_release.close()
+		var arrived := await _until_ms(func():
+			var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
+			return dialog != null and dialog.visible
+		, 4000)
+		var selected := false
+		var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
+		if dialog != null and dialog.visible:
+			var code := dialog.get_node_or_null("KotlinSourceCode") as CodeEdit
+			selected = code != null and not code.editable and dialog.title.ends_with("nav_async/Target.kt") \
+				and code.get_line(code.get_caret_line()) == "fun asyncReplacement(): Int = 29"
+			dialog.hide()
+		var unchanged := editor.text == source and FileAccess.get_file_as_string(path) == disk
+		_check(first_ready and coalesced and started and cancelled and second_ready and arrived and selected and unchanged,
+			"replaced lookup failed to preempt the old request or changed the active buffer")
+		print("KOTLIN_ASYNC_NAVIGATION_REPLACEMENT first_ready=", first_ready, " coalesced=", coalesced,
+			" second_started_while_held=", started, " first_cancelled=", cancelled, " second_selected=", selected, " unchanged=", unchanged)
+		editor.text = original
+		editor.tag_saved_version()
+		_check(scripts.close_file(path) == OK, "could not close replacement navigation tab")
 	await _frames(3)
 	print("KOTLIN_ASYNC_NAVIGATION_RESULT failures=", failures)
 	get_tree().quit(failures)

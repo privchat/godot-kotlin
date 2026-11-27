@@ -14,7 +14,8 @@ import editor_tooling as probe
 AFTER_RECEIPT_CASES = ("overload-after-receipt", "overload-workspace-after-receipt")
 DESTINATION_CASES = ("destination-match", "destination-stale", "destination-overlay",
                      "destination-cache-match", "destination-cache-stale")
-CASES = ("control", *DESTINATION_CASES, "overload-added", "overload-workspace-added", *AFTER_RECEIPT_CASES, "unsealed-answer", "overload-ignored-added", "disk-replace", "dependency-static", "dependency-replace",
+REPLACEMENT_CASE = "replace-lookup"
+CASES = ("control", REPLACEMENT_CASE, *DESTINATION_CASES, "overload-added", "overload-workspace-added", *AFTER_RECEIPT_CASES, "unsealed-answer", "overload-ignored-added", "disk-replace", "dependency-static", "dependency-replace",
          "dependency-workspace-static", "dependency-workspace-replace", "buffer-edit", "switch-tab", "close-tab", "repath-tab", "disable-editor", "shutdown", "expired", "late-exit")
 GATE = '''#!/usr/bin/env python3
 import hashlib,json,os,subprocess,sys,time
@@ -41,6 +42,14 @@ if sys.argv[1]=="--verify-inputs":
         }))
     raise SystemExit(status)
 source,response=map(Path,sys.argv[1:3])
+if os.environ.get("GODOT_KOTLIN_ASYNC_CASE")=="replace-lookup":
+    lookup=next(arg for arg in sys.argv if arg.startswith("--lookup="))
+    start,end=map(int,lookup.split("=",1)[1].split(":"))
+    name=source.read_text().encode("utf-16-le")[start*2:end*2].decode("utf-16-le")
+    label={"asyncTarget":"first","asyncReplacement":"second"}[name]
+    with Path(str(gate)+".requests").open("a") as requests:
+        requests.write(label+chr(10))
+    gate=Path(str(gate)+"."+label)
 Path(str(gate)+".started").touch()
 code=subprocess.call([os.environ["GODOT_KOTLIN_ASYNC_REAL_HOST"],*sys.argv[1:]])
 answer=response.read_bytes() if response.is_file() else b""
@@ -116,6 +125,9 @@ def main():
                 dependency_hash = hashlib.sha256(dependency.read_bytes()).hexdigest()
             else:
                 indexed.write_text("package async.boundary\nfun asyncTarget(): Int = 17\n")
+            if case == REPLACEMENT_CASE:
+                with indexed.open("a") as target:
+                    target.write("fun asyncReplacement(): Int = 29\n")
             source_hash = hashlib.sha256(indexed.read_bytes()).hexdigest()
             gate = scratch / "gate"
             wrapper = scratch / "gated-host.py"
@@ -142,7 +154,20 @@ def main():
                                      "--log-file", scratch / "engine.log"], capture_output=True, text=True,
                                     env=env, timeout=90)
             output = result.stdout + result.stderr
-            answer = json.loads(Path(str(gate) + ".ready").read_text()) if Path(str(gate) + ".ready").exists() else {}
+            ready = Path(str(gate) + (".second.ready" if case == REPLACEMENT_CASE else ".ready"))
+            answer = json.loads(ready.read_text()) if ready.exists() else {}
+            replacement = None
+            if case == REPLACEMENT_CASE:
+                first_answer = Path(str(gate) + ".first.ready")
+                first_finished = Path(str(gate) + ".first.finished")
+                starts = Path(str(gate) + ".requests")
+                replacement = {
+                    "requests": starts.read_text().splitlines() if starts.is_file() else [],
+                    "first_answer": json.loads(first_answer.read_text()) if first_answer.is_file() else {},
+                    "first_finished": first_finished.read_text() if first_finished.is_file() else "",
+                }
+                first_dir = replacement["first_answer"].pop("request_dir", None)
+                replacement["first_directory_removed"] = first_dir is not None and not Path(first_dir).exists()
             request_dir = answer.pop("request_dir", None)
             receipt_log = Path(str(gate) + ".receipts")
             receipts = receipt_log.read_text().splitlines() if receipt_log.is_file() else []
@@ -174,8 +199,14 @@ def main():
         passed = (result.returncode == 0 and "KOTLIN_ASYNC_NAVIGATION_RESULT failures=0" in output
                   and not unexpected and answer.get("exit") == 0 and restored
                   and answer.get("has_overlay" if case == "destination-overlay" else "has_source"))
-        if case in ("control", *DESTINATION_CASES):
+        if case in ("control", REPLACEMENT_CASE, *DESTINATION_CASES):
             passed = passed and receipts == ["--source-stamp accepted", "--source-scope-only accepted"]
+        if replacement is not None:
+            passed = (passed and replacement["requests"] == ["first", "second"]
+                      and replacement["first_answer"].get("exit") == 0
+                      and replacement["first_answer"].get("has_source") is True
+                      and replacement["first_finished"] == "cancelled"
+                      and replacement["first_directory_removed"])
         if case == "unsealed-answer":
             passed = passed and unsealed and not receipts
         if case in AFTER_RECEIPT_CASES:
@@ -193,12 +224,13 @@ def main():
             failures.append(case)
         records.append({"case": case, "passed": passed, "log": log.name, "compiler_answer": answer,
                         "indexed_source_restored": restored, "delivery_receipts": receipts,
+                        **({"replacement": replacement} if replacement is not None else {}),
                         **({"proof_removed": unsealed} if case == "unsealed-answer" else {}),
                         **({"after_receipt_mutation": mutation} if mutation else {}),
                         **({"shutdown": shutdown} if shutdown is not None else {}),
                         "sha256": hashlib.sha256(log.read_bytes()).hexdigest(),
                         "witness": [line for line in output.splitlines() if line.startswith(("KOTLIN_ASYNC_NAVIGATION case=", "KOTLIN_ASYNC_DESTINATION ", "KOTLIN_ASYNC_NAVIGATION_REOPEN ", "KOTLIN_ASYNC_NAVIGATION_SHUTDOWN ",
-                                                                                                   "KOTLIN_ASYNC_NAVIGATION_DISABLED ", "KOTLIN_ASYNC_NAVIGATION_REPATH "))]})
+                                                                                                   "KOTLIN_ASYNC_NAVIGATION_DISABLED ", "KOTLIN_ASYNC_NAVIGATION_REPATH ", "KOTLIN_ASYNC_NAVIGATION_REPLACEMENT "))]})
         print(f"ASYNC_NAVIGATION case={case} passed={bool(passed)}", flush=True)
     (args.log_dir / "editor-async-navigation.json").write_text(json.dumps({"passed": not failures,
         "headless": True, "records": records, "failures": failures,

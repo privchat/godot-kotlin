@@ -256,7 +256,9 @@ internal object CompilerCompletion {
                 navigation == null && pending?.lookup == null &&
                 active.editorId == request.editorId && active.scriptId == request.scriptId && active.path == request.path &&
                 (active.source != request.source || active.overlays != request.overlays)
-            if ((clicked && (active.lookup == null || active.hover)) || obsoleteCompletion) {
+            // A new explicit destination replaces the old lookup; identical clicks still coalesce.
+            val supersededLookup = clicked && !active.covers(request)
+            if (supersededLookup || obsoleteCompletion) {
                 // Removing the snapshot lets the host cancel cooperatively.
                 cleanup(job.directory, active.overlays.size)
                 running = null
