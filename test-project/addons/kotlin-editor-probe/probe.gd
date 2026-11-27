@@ -3557,8 +3557,8 @@ func _verify_unsigned_boolean_rows_inspector() -> void:
 		var nullable := property == "nullableFlags"
 		var widget := _inspector_property(property)
 		var kind := "BooleanKeyRowMap" if nullable else "NonNullBooleanKeyRowMap"
-		var field := widget.find_child("KotlinExactInt64" + kind, true, false) as TextEdit if widget else null
-		var apply := widget.find_child("KotlinApplyExactInt64" + kind, true, false) as Button if widget else null
+		var field := widget.find_child("KotlinValue" + kind, true, false) as TextEdit if widget else null
+		var apply := widget.find_child("KotlinApplyValue" + kind, true, false) as Button if widget else null
 		if field == null or apply == null:
 			exact = false
 			continue
