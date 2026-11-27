@@ -1226,13 +1226,14 @@ def analysis_lookup(sources, scratch, compiler, build, env, deadline, cross_file
         rf"(?<!\w){re.escape(receiver[1])}\s*:[ \t]*[^\W\d]\w*", anchor_source_text(before)) is not None
     callable_reference = before.rstrip().endswith("::")
     possible_call = call is not None or after.lstrip().startswith("{")
-    possible_property = not possible_call and possible_member and not after.lstrip().startswith("(")
+    short_template = before.endswith("$")
+    possible_property = short_template or (not possible_call and possible_member and not after.lstrip().startswith("("))
     if (not IDENTIFIER.fullmatch(symbol) or not (callable_reference or possible_call or possible_property)
             or qualified and not (package or possible_member)):
         return ""
     # A local function and its overloads are entirely within this buffer. A
     # member may inherit overloads, even when its selected declaration is here.
-    requires_full_scope = qualified or callable_reference or explicit_types is not None
+    requires_full_scope = qualified or callable_reference or short_template or explicit_types is not None
     if requires_full_scope and not cross_file_scope:
         return ""
     trace = env.get("GODOT_KOTLIN_COMPLETION_ANALYSIS_API_TRACE") == "1"

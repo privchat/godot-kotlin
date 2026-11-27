@@ -61,6 +61,7 @@ import org.jetbrains.kotlin.psi.KtPrefixExpression;
 import org.jetbrains.kotlin.psi.KtProperty;
 import org.jetbrains.kotlin.psi.KtQualifiedExpression;
 import org.jetbrains.kotlin.psi.KtSafeQualifiedExpression;
+import org.jetbrains.kotlin.psi.KtSimpleNameStringTemplateEntry;
 import org.jetbrains.kotlin.psi.KtStringTemplateExpression;
 import org.jetbrains.kotlin.psi.KtUnaryExpression;
 import org.jetbrains.kotlin.psi.KtNullableType;
@@ -104,6 +105,10 @@ public final class NativeSourceLookup {
                     || context.getTypeReference() == null
                     || !(context.getTypeReference().getTypeElement() instanceof KtFunctionType)) return "";
             return AnalyzeKt.analyze(file, session -> callableReferenceLocation(session, file, files, callable, context, leaf.getText()));
+        }
+        if (reference.getParent() instanceof KtSimpleNameStringTemplateEntry entry
+                && entry.getExpression() == reference) {
+            return AnalyzeKt.analyze(file, session -> templatePropertyLocation(session, file, files, reference, leaf.getText()));
         }
         if (reference.getParent() instanceof KtQualifiedExpression property
                 && property.getSelectorExpression() == reference) {
@@ -298,6 +303,31 @@ public final class NativeSourceLookup {
         }
         return expression.getParent() instanceof KtUnaryExpression unary && unary.getBaseExpression() == expression
                 && (unary.getOperationToken() == KtTokens.PLUSPLUS || unary.getOperationToken() == KtTokens.MINUSMINUS);
+    }
+
+    private static String templatePropertyLocation(KaSession session, KtFile file, List<KtFile> files,
+                                                    KtNameReferenceExpression reference, String requestedName) {
+        if (!"1".equals(System.getenv("GODOT_KOTLIN_ANALYSIS_COMPLETE_SCOPE"))
+                || !(session.resolveToCall(reference) instanceof KaSuccessCallInfo success)
+                || !(success.getCall() instanceof KaSimpleVariableAccessCall access)
+                || !(access.getSimpleAccess() instanceof KaSimpleVariableAccess.Read)) return "";
+        var applied = access.getPartiallyAppliedSymbol();
+        if (applied.getDispatchReceiver() != null || applied.getExtensionReceiver() != null
+                || !(applied.getSignature().getSymbol() instanceof KaKotlinPropertySymbol symbol)
+                || !symbol.getContextParameters().isEmpty()
+                || !(symbol.getPsi() instanceof KtProperty declaration)
+                || !(declaration.getParent() instanceof KtFile target)
+                || !files.contains(target) || target.getVirtualFile() == null
+                || files.stream().anyMatch(PsiTreeUtil::hasErrorElements)
+                || declaration.getNameIdentifier() == null
+                || hasExpressionErrors(session, file, reference)) return "";
+        var id = symbol.getCallableId();
+        if (id == null || id.getClassId() != null) return "";
+        var name = declaration.getNameIdentifier();
+        var canonical = id.getCallableName().asString();
+        if (!canonical.equals(name.getText())
+                || !referenceImportMatches(file, requestedName, id.asSingleFqName(), canonical)) return "";
+        return sourceLookupRow(file, target, name, requestedName, 4);
     }
 
     private static String extensionPropertyLocation(KaSession session, KtFile file, List<KtFile> files,
