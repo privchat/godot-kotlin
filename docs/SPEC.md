@@ -249,6 +249,8 @@ Kotlin 导航和悬停交付前复查项目与授权工作区的源码闭包。�
 
 官方 beta3 验证 Kotlin 字符串模板导航、多行 when 主体调试、ULong 键字符串行、原生 Control 提示翻译及 Git 已结算文件打包。 [统一验收](../logs/development/beta3-p0-template-when-string-rows-tooltip-pull-bundle/README.md)
 
+官方 beta3 验证 Kotlin 简写模板导航、分组 when 调试、ULong 键 Int64 与 UInt32 行及待结算 Git 文件保全。 [统一验收](../logs/development/beta3-p0-shorthand-grouped-when-integral-pending-pull/README.md)
+
 ## 验收与发布
 
 1. 从干净副本运行 `python3 ci.py --headless --tools <归档目录>`。核对工具安装、Native 构建、JVM 门禁、无头回归、Debug 导出、Release 导出和示例运行。

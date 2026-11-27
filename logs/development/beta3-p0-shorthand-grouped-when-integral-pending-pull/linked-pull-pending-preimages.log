@@ -1,0 +1,12 @@
+LINKED_PULL_PENDING_PREIMAGES case=published-drift exit=0 state=pending-preimages preserved=true
+LINKED_PULL_PENDING_PREIMAGES case=partial-swap exit=0 state=pending-preimages preserved=true
+LINKED_PULL_PENDING_PREIMAGES case=wide-bundle exit=0 state=pending-preimages preserved=true
+LINKED_PULL_PENDING_PREIMAGES case=before-swap exit=1 state=refused preserved=true
+LINKED_PULL_PENDING_PREIMAGES case=missing-commit exit=1 state=refused preserved=true
+LINKED_PULL_PENDING_PREIMAGES case=replaced-file exit=1 state=refused preserved=true
+LINKED_PULL_PENDING_PREIMAGES case=tampered-manifest exit=1 state=refused preserved=true
+LINKED_PULL_PENDING_PREIMAGES case=busy exit=2 state=busy preserved=true
+LINKED_PULL_PENDING_PREIMAGES case=existing-output exit=1 state=refused preserved=true
+LINKED_PULL_PENDING_PREIMAGES case=partial-bundle exit=1 state=refused preserved=true
+LINKED_PULL_PENDING_PREIMAGES_RESULT cases=10 failures=0
+DEVELOPMENT_EXIT_CODE=0

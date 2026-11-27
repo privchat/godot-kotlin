@@ -1,0 +1,20 @@
+LINKED_PULL_BUNDLE case=legacy-multi exit=0 preserved=true
+LINKED_PULL_BUNDLE case=wide-pruned exit=0 preserved=true
+LINKED_PULL_BUNDLE case=rollback exit=0 preserved=true
+LINKED_PULL_BUNDLE case=late-edit exit=0 preserved=true
+LINKED_PULL_BUNDLE case=large-bundle exit=0 preserved=true
+LINKED_PULL_BUNDLE case=existing-output exit=1 preserved=true
+LINKED_PULL_BUNDLE case=output-symlink exit=1 preserved=true
+LINKED_PULL_BUNDLE case=archive-symlink exit=1 preserved=true
+LINKED_PULL_BUNDLE case=inside-checkout exit=1 preserved=true
+LINKED_PULL_BUNDLE case=inside-other-repo exit=1 preserved=true
+LINKED_PULL_BUNDLE case=single-refused exit=1 preserved=true
+LINKED_PULL_BUNDLE case=sealed-completed exit=0 preserved=true
+LINKED_PULL_BUNDLE case=sealed-wide exit=0 preserved=true
+LINKED_PULL_BUNDLE case=sealed-rollback exit=0 preserved=true
+LINKED_PULL_BUNDLE case=sealed-existing-output exit=1 preserved=true
+LINKED_PULL_BUNDLE case=sealed-archive-symlink exit=1 preserved=true
+LINKED_PULL_BUNDLE case=sealed-inside-other-repo exit=1 preserved=true
+LINKED_PULL_BUNDLE case=sealed-single-refused exit=1 preserved=true
+LINKED_PULL_BUNDLE_RESULT cases=18 failures=0
+DEVELOPMENT_EXIT_CODE=0
