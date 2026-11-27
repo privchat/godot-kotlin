@@ -1665,7 +1665,7 @@ fun engineEnumRowShape(type: String): EngineEnumRowShape? {
         val shape = EngineEnumRowShape(cellType, nullableCells = cell.endsWith("?"), keyType = key)
         return shape.takeIf { it.typeName(cellType) == type }
     }
-    if (unsignedKey && cellType !in setOf("Float", "Double", "Int")) return null
+    if (unsignedKey && cellType !in setOf("Boolean", "Float", "Double", "Int")) return null
     if (cellType != "Float" && !((generatedKey || narrowKey || unsignedKey) &&
             cellType in setOf("Long", "Boolean", "String", "Double", "Int", "UInt", "Short", "UShort", "Byte", "UByte")) &&
         engineEnumDescriptor(cellType) == null) return null
@@ -1748,7 +1748,7 @@ fun valueRowsInspectorKind(type: String): String? = when (type) {
     "Map<Long, List<Boolean>>" -> "nonnull_boolean_key_row_map"
     else -> engineEnumRowShape(type)?.takeIf {
         it.usesInt64KeyCodec && (it.cellType in setOf("String", "Double", "Float", "Int", "UInt", "Short", "UShort", "Byte", "UByte") ||
-            (it.narrowKey && it.cellType == "Boolean"))
+            ((it.narrowKey || it.unsignedKey) && it.cellType == "Boolean"))
     }?.let { shape ->
         valueRowsInspectorKind(shape.typeName(shape.cellType, "Long"))?.let(shape::withInspectorKeyWidth)
     }

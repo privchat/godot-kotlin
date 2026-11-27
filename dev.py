@@ -10140,6 +10140,40 @@ def verify_int32_rows():
     print("Int32 rows: exact limits, atomic refusal, storage, Inspector and cleanup passed")
 
 
+UNSIGNED_BOOLEAN_ROWS_SHARED_RESULT = (
+    "UNSIGNED_BOOLEAN_ROWS_SHARED defaults=true exact=true detached=true lookup=true binary=true text=true"
+)
+
+
+def verify_unsigned_boolean_rows():
+    name = "unsigned-boolean-rows"
+    output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
+                      "--script", str(ROOT / "parity/unsigned-boolean-rows/probe.gd")], name, timeout=60)
+    trace = [line for line in output.splitlines() if line.startswith("UNSIGNED_BOOLEAN_ROWS_")]
+    expected = [UNSIGNED_BOOLEAN_ROWS_SHARED_RESULT,
+                "UNSIGNED_BOOLEAN_ROWS_KOTLIN nullable=true refused=true cleared=true storage_detached=true",
+                "UNSIGNED_BOOLEAN_ROWS_RESULT failures=0"]
+    diagnostics = engine_diagnostic_lines(output)
+    if (trace != expected
+            or len(diagnostics) != 11
+            or any("Cannot convert argument 1 from Dictionary to Dictionary" not in line for line in diagnostics)
+            or re.search(r"Leaked instance|leaked at exit", output)):
+        raise RuntimeError(f"Unsigned Boolean row boundary failed; see logs/development/{name}.log")
+
+    env = editor_environment()
+    env["GODOT_KOTLIN_EDITOR_PROBE"] = "kunsignedbooleanrows"
+    name = "editor-unsigned-boolean-rows"
+    output = execute([str(ENGINE), "--headless", "--editor", "--path", str(PROJECT),
+                      "--max-fps", "60", "--quit-after", "2400"], name, env=env, timeout=95)
+    trace = [line for line in output.splitlines() if line.startswith("EDITOR_UNSIGNED_BOOLEAN_ROWS")]
+    expected = ["EDITOR_UNSIGNED_BOOLEAN_ROWS exact=true refused=true undo_redo=true cleared=true cleaned=true",
+                "EDITOR_UNSIGNED_BOOLEAN_ROWS_RESULT failures=0"]
+    if (trace != expected or engine_diagnostic_lines(output)
+            or re.search(r"Leaked instance|leaked at exit", output)):
+        raise RuntimeError(f"Unsigned Boolean row Inspector failed; see logs/development/{name}.log")
+    print("Unsigned Boolean rows: exact keys, strict cells, storage, Inspector and cleanup passed")
+
+
 FLOAT32_ROWS_SHARED_RESULT = "FLOAT32_ROWS_SHARED exact=true typed=true detached=true binary=true text=true rounded=true unsigned=true"
 
 
@@ -12637,6 +12671,7 @@ def main():
         verify_double_row_arrays()
         verify_float32_rows()
         verify_int32_rows()
+        verify_unsigned_boolean_rows()
         verify_ulong_rows()
         verify_ulong_key_rows()
         verify_nullable_ulong_rows()
