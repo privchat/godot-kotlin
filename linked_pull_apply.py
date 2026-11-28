@@ -18,10 +18,10 @@ import sys
 import time
 
 from linked_pull_recovery import (
-    DIR_FLAGS, EXTENDED_SCHEMA, FILE_COUNTS, FILE_FLAGS, GIT, GIT_ENV, MAX_MANIFEST, MAX_PAYLOAD, NESTED_SCHEMA,
+    DELETION_SCHEMA, DIR_FLAGS, EXTENDED_SCHEMA, FILE_COUNTS, FILE_FLAGS, GIT, GIT_ENV, MAX_MANIFEST, MAX_PAYLOAD, NESTED_SCHEMA,
     MULTI_SCHEMA, OBJECT_PROOF, OID, OWNER, OWNER_RECORD,
     SCHEMA, SETTLEMENT, SLOTS, WIDE_SCHEMA, Refused, active_file, capture_parents, direct_refs, exact_spelling,
-    git, identity, journal_files, load_manifest, portable_leaf_name, supported_path, worktree_target,
+    git, identity, journal_files, load_manifest, optional_file, portable_leaf_name, supported_path, worktree_target,
     metadata, need, orientation, owned_directory, owned_file, prepare_object_proof, receipt, verify_archived_proof,
     verify_branch_owner, verify_commit_pair, verify_receipt, verify_root_spellings,
 )
@@ -78,6 +78,17 @@ class MacFiles:
             need(owned_file(directory, item)[1] == fingerprint,
                  "file identity or contents changed immediately before exchange")
         self.rename(source, name, journal, slot, RENAME_SWAP)
+
+    def exchange_path(self, source, name, journal, slot, expected):
+        if all(record is not None for record in expected):
+            self.swap_regular(source, name, journal, slot, expected)
+            return
+        for (directory, item), record in zip(((source, name), (journal, slot)), expected, strict=True):
+            need(optional_file(directory, item)[1] == record, "file or absent slot changed immediately before exchange")
+        if expected[0] is None:
+            self.rename(journal, slot, source, name, RENAME_EXCL)
+        else:
+            self.rename(source, name, journal, slot, RENAME_EXCL)
 
     def provenance(self, descriptor):
         names = ctypes.create_string_buffer(64)
@@ -194,7 +205,7 @@ def safe_index(root, admin, entries, old):
     git(root, admin, "diff-index", "--cached", "--quiet", "--no-ext-diff", "--no-textconv", old, "--")
 
 
-def changed_files(root, admin, old, new, schema, *, allow_mode_change, allow_utf8_paths, allow_literal_names, allow_nested_paths):
+def changed_files(root, admin, old, new, schema, *, allow_mode_change, allow_utf8_paths, allow_literal_names, allow_nested_paths, allow_deletions):
     git(root, admin, "merge-base", "--is-ancestor", old, new)
     raw = git(root, admin, "diff-tree", "-r", "-z", "--raw", "--no-abbrev", "--no-renames", "--no-commit-id", old, new)
     rows = raw.split(b"\0")
@@ -204,9 +215,13 @@ def changed_files(root, admin, old, new, schema, *, allow_mode_change, allow_utf
     files = {}
     for header, leaf in zip(rows[0:-1:2], rows[1:-1:2], strict=True):
         fields = header.split(b" ")
-        need(len(fields) == 5 and fields[0] in (b":100644", b":100755") and
-             fields[1] in (b"100644", b"100755") and fields[4] == b"M", "expected modified regular files")
-        need(allow_mode_change or fields[1] == fields[0][1:], "Git executable-bit changes require explicit authorization")
+        need(len(fields) == 5 and fields[0] in (b":100644", b":100755"), "expected existing regular files")
+        deleted = fields[4] == b"D" and fields[1] == b"000000" and fields[3] == b"0" * len(old)
+        if deleted:
+            need(allow_deletions, "Git deletions require explicit authorization")
+        else:
+            need(fields[1] in (b"100644", b"100755") and fields[4] == b"M", "expected modified regular files")
+            need(allow_mode_change or fields[1] == fields[0][1:], "Git executable-bit changes require explicit authorization")
         name = leaf.decode("utf-8")
         need(supported_path(name, nested=allow_nested_paths) and name not in files,
              "tracked target must be a unique supported ordinary path")
@@ -215,14 +230,17 @@ def changed_files(root, admin, old, new, schema, *, allow_mode_change, allow_utf
         need(allow_literal_names or allow_utf8_paths or (name.isascii() and " " not in name),
              "non-ASCII or spaced root names require explicit authorization")
         need(not git(root, admin, "--literal-pathspecs", "check-attr", "-z", "--all", "--", name), "tracked target uses Git checkout attributes")
-        oid = fields[3].decode("ascii")
-        need(OID.fullmatch(oid), "malformed incoming blob")
-        length = int(git(root, admin, "cat-file", "-s", oid))
-        need(0 <= length <= MAX_PAYLOAD, "incoming blob exceeds the size limit")
-        data = git(root, admin, "cat-file", "blob", oid, limit=length)
+        data = None
+        if not deleted:
+            oid = fields[3].decode("ascii")
+            need(OID.fullmatch(oid), "malformed incoming blob")
+            length = int(git(root, admin, "cat-file", "-s", oid))
+            need(0 <= length <= MAX_PAYLOAD, "incoming blob exceeds the size limit")
+            data = git(root, admin, "cat-file", "blob", oid, limit=length)
         files[name] = data, fields[0] == b":100755", fields[1] == b"100755"
 
-    verify_root_spellings(root, admin, (old, new), files)
+    verify_root_spellings(root, admin, (old, new), files,
+                          missing={name for name, (data, _, _) in files.items() if data is None})
     return dict(sorted(files.items()))
 
 
@@ -249,9 +267,9 @@ def slot_orientations(project, entries, journal, manifest, *, allow_original_edi
     states = []
     for name, slot, pair in journal_files(manifest):
         active = active_file(project, manifest, name)[1]
-        parked = owned_file(journal, slot)[1]
+        parked = optional_file(journal, slot)[1] if pair[1] is None else owned_file(journal, slot)[1]
         state = orientation(active, parked, pair)
-        if allow_original_edit and active == pair[1] and parked[:4] == pair[0][:4]:
+        if allow_original_edit and active == pair[1] and parked is not None and parked[:4] == pair[0][:4]:
             state = "new"
         states.append(state)
     prefix = states.count("new")
@@ -374,10 +392,13 @@ def create_journal(stack, files, root, admin, project, entries, owner, manifest,
         data, old_executable, new_executable = incoming[name]
         mode = stat.S_IMODE(current[3])
         need(bool(mode & stat.S_IXUSR) == old_executable, "the worktree executable bit differs from the old Git tree")
-        if old_executable != new_executable:
-            mode = mode | ((mode & 0o444) >> 2) if new_executable else mode & ~0o111
-        new_file(files, journal, slot, data, mode=mode)
-        pair.extend((current, owned_file(journal, slot)[1]))
+        if data is None:
+            pair.extend((current, None))
+        else:
+            if old_executable != new_executable:
+                mode = mode | ((mode & 0o444) >> 2) if new_executable else mode & ~0o111
+            new_file(files, journal, slot, data, mode=mode)
+            pair.extend((current, owned_file(journal, slot)[1]))
     checkpoint("initializing")
     # The CLI is single threaded. Pin the child's cwd to the owned directory
     # inode so moving/replacing its textual path cannot redirect the staged index.
@@ -420,9 +441,16 @@ def create_journal(stack, files, root, admin, project, entries, owner, manifest,
 def verify_slot_metadata(files, project, entries, journal, manifest, prefix, index_state):
     for position, (name, saved, pair) in enumerate(journal_files(manifest)):
         active, parked = pair[::-1] if position < prefix else pair
-        with worktree_target(project, name, manifest.get("parents")) as (directory, leaf):
-            need(files.ordinary(directory, leaf, active) == files.ordinary(journal, saved, parked),
-                 "staged and original file provenance differ")
+        with worktree_target(project, name, manifest.get("parents"), allow_absent=active is None) as (directory, leaf):
+            if active is None:
+                need(optional_file(directory, leaf)[1] is None, "a deleted path acquired a file")
+                files.ordinary(journal, saved, parked)
+            elif parked is None:
+                need(optional_file(journal, saved)[1] is None, "an empty archive slot acquired a file")
+                files.ordinary(directory, leaf, active)
+            else:
+                need(files.ordinary(directory, leaf, active) == files.ordinary(journal, saved, parked),
+                     "staged and original file provenance differ")
     active, parked = manifest["index"][::-1] if index_state == "new" else manifest["index"]
     need(files.ordinary(entries, "index", active) == files.ordinary(journal, "swap-index", parked),
          "staged and original index provenance differ")
@@ -517,7 +545,7 @@ def transaction(files, root, admin, project, entries, owner_fd, journal, manifes
                 # Preserve the journal and owned lock if this attempt sees a foreign slot.
                 swapped = True
                 with worktree_target(project, name, manifest.get("parents")) as (directory, leaf):
-                    files.swap_regular(directory, leaf, journal, slot, pair)
+                    files.exchange_path(directory, leaf, journal, slot, pair)
                 checkpoint("worktree" if count == 1 else f"file-{position}")
                 check(position, "old")
             if index_state == "old":
@@ -568,7 +596,7 @@ def require_grants(root, old, new):
 
 
 def apply(root, tracker, old, new, *, multi=False, wide=False, extended=False, allow_mode_change=False,
-          allow_utf8_paths=False, allow_literal_names=False, allow_nested_paths=False, checkpoint=lambda _: None):
+          allow_utf8_paths=False, allow_literal_names=False, allow_nested_paths=False, allow_deletions=False, checkpoint=lambda _: None):
     files = MacFiles()
     require_grants(root, old, new)
     need(sum((multi, wide, extended)) <= 1, "choose one multi-file transaction mode")
@@ -595,9 +623,12 @@ def apply(root, tracker, old, new, *, multi=False, wide=False, extended=False, a
         safe_index(root, admin, entries, old)
         incoming = changed_files(root, admin, old, new, schema, allow_mode_change=allow_mode_change,
                                  allow_utf8_paths=allow_utf8_paths, allow_literal_names=allow_literal_names,
-                                 allow_nested_paths=allow_nested_paths)
-        if any("/" in name for name in incoming):
+                                 allow_nested_paths=allow_nested_paths, allow_deletions=allow_deletions)
+        if any(data is None for data, _, _ in incoming.values()):
+            manifest["schema"] = schema = DELETION_SCHEMA
+        elif any("/" in name for name in incoming):
             manifest["schema"] = schema = NESTED_SCHEMA
+        if schema in (NESTED_SCHEMA, DELETION_SCHEMA):
             manifest["parents"] = capture_parents(project, incoming)
         if schema != SCHEMA:
             manifest["paths"] = [{"path": name, "file": []} for name in incoming]
@@ -675,9 +706,11 @@ def main():
                         help="also allow bounded literal punctuation and symbols in existing root names")
     parser.add_argument("--allow-nested-paths", action="store_true",
                         help="also allow existing files under up to three ordinary owned directories")
+    parser.add_argument("--allow-deletions", action="store_true",
+                        help="also allow removal of an existing regular file without discarding the original")
     args = parser.parse_args()
     if args.resume and any((args.allow_git_mode_change, args.allow_utf8_paths,
-                            args.allow_literal_root_names, args.allow_nested_paths)):
+                            args.allow_literal_root_names, args.allow_nested_paths, args.allow_deletions)):
         parser.error("--resume uses the paths and modes already recorded by the original invocation")
     try:
         if args.resume:
@@ -686,7 +719,8 @@ def main():
             result = apply(args.project, args.tracker, args.expect_old, args.expect_incoming,
                            multi=args.multi_file, wide=args.wide_file_set, extended=args.extended_file_set,
                            allow_mode_change=args.allow_git_mode_change, allow_utf8_paths=args.allow_utf8_paths,
-                           allow_literal_names=args.allow_literal_root_names, allow_nested_paths=args.allow_nested_paths)
+                           allow_literal_names=args.allow_literal_root_names, allow_nested_paths=args.allow_nested_paths,
+                           allow_deletions=args.allow_deletions)
         print(json.dumps(result, sort_keys=True))
     except BlockingIOError:
         print(json.dumps({"state": "busy"}))

@@ -13049,6 +13049,9 @@ def main():
             nested_paths = execute([sys.executable, "parity/linked_pull_nested.py"],
                                    "linked-pull-nested", timeout=180)
             print(nested_paths.rstrip().splitlines()[-1])
+            deletions = execute([sys.executable, "parity/linked_pull_deletions.py"],
+                                "linked-pull-deletions", timeout=180)
+            print(deletions.rstrip().splitlines()[-1])
             rollback = execute([sys.executable, "parity/linked_pull_rollback.py"],
                                "linked-pull-rollback", timeout=180)
             print(rollback.rstrip().splitlines()[-1])

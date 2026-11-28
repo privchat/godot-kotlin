@@ -66,8 +66,8 @@ def rollback_locked(files, root, admin, project, entries, owner, journal, manife
                 checkpoint("rollback-before-file-swap" if len(targets) == 1 else f"rollback-before-file-{prefix}")
                 check_index_lock(entries, journal, manifest)
                 exchanged = True
-                with worktree_target(project, name, manifest.get("parents")) as (directory, leaf):
-                    files.swap_regular(directory, leaf, journal, slot, pair[::-1])
+                with worktree_target(project, name, manifest.get("parents"), allow_absent=pair[1] is None) as (directory, leaf):
+                    files.exchange_path(directory, leaf, journal, slot, pair[::-1])
                 checkpoint("rollback-file" if len(targets) == 1 else f"rollback-file-{prefix}")
                 prefix -= 1
                 check()
