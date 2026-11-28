@@ -3,6 +3,7 @@ package godot.tools;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -143,6 +144,59 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
 
     private record TypeOperandToken(IrTypeOperator operation, SourcePosition type) {}
 
+    private record IndexOperandToken(SourcePosition receiverEnd, SourcePosition group) {}
+
+    private static final class IndexGroups {
+        private record Delimiter(IElementType close, SourcePosition receiverEnd) {}
+
+        private final ArrayDeque<Delimiter> delimiters = new ArrayDeque<>();
+        private final Map<SourcePosition, IndexOperandToken> operands = new HashMap<>();
+        private SourcePosition receiverEnd;
+        private SourcePosition separator;
+        private SourcePosition group;
+
+        void accept(IElementType token, SourcePosition position, int previousEndColumn) {
+            if (receiverEnd != null) {
+                if (token == KtTokens.LPAR) {
+                    if (group == null) group = position;
+                } else {
+                    if (group != null && group.line() > separator.line()) {
+                        var proof = new IndexOperandToken(receiverEnd, group);
+                        operands.put(group, proof);
+                        operands.put(position, proof);
+                    }
+                    receiverEnd = null;
+                    group = null;
+                }
+            }
+
+            if (token == KtTokens.LBRACKET) {
+                var end = previousEndColumn < 0 ? null : new SourcePosition(position.line(), previousEndColumn);
+                delimiters.push(new Delimiter(KtTokens.RBRACKET, end));
+                beginIndex(position);
+            } else if (token == KtTokens.COMMA && !delimiters.isEmpty() &&
+                       delimiters.peek().close() == KtTokens.RBRACKET) {
+                beginIndex(position);
+            } else if (token == KtTokens.LPAR) {
+                delimiters.push(new Delimiter(KtTokens.RPAR, null));
+            } else if (token == KtTokens.LBRACE) {
+                delimiters.push(new Delimiter(KtTokens.RBRACE, null));
+            } else if (token == KtTokens.LONG_TEMPLATE_ENTRY_START) {
+                delimiters.push(new Delimiter(KtTokens.LONG_TEMPLATE_ENTRY_END, null));
+            } else if (token == KtTokens.RBRACKET || token == KtTokens.RPAR || token == KtTokens.RBRACE ||
+                       token == KtTokens.LONG_TEMPLATE_ENTRY_END) {
+                if (!delimiters.isEmpty() && delimiters.peek().close() == token) delimiters.pop();
+                else delimiters.clear();
+            }
+        }
+
+        private void beginIndex(SourcePosition position) {
+            receiverEnd = delimiters.peek().receiverEnd();
+            separator = position;
+            group = null;
+        }
+    }
+
     private static final class WhenSubjectPrefix {
         private enum Part { START, BINDING_NAME, SEPARATOR, TYPE_NAME, TYPE_SUFFIX, TYPE_END, INITIALIZER }
         private Part part = Part.START;
@@ -197,7 +251,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                                   Set<SourcePosition> destructuringHeaders,
                                   Map<SourcePosition, SplitOperandToken> operatorOperands,
                                   Map<SourcePosition, InfixOperandToken> infixOperands,
-                                  Map<SourcePosition, TypeOperandToken> typeOperands) {
+                                  Map<SourcePosition, TypeOperandToken> typeOperands,
+                                  Map<SourcePosition, IndexOperandToken> indexOperands) {
         private static final Map<IElementType, IrTypeOperator> TYPE_OPERATORS = Map.of(
             KtTokens.AS_KEYWORD, IrTypeOperator.CAST,
             KtTokens.AS_SAFE, IrTypeOperator.SAFE_CAST,
@@ -245,6 +300,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var operatorOperands = new HashMap<SourcePosition, SplitOperandToken>();
             var infixOperands = new HashMap<SourcePosition, InfixOperandToken>();
             var typeOperands = new HashMap<SourcePosition, TypeOperandToken>();
+            var indexGroups = new IndexGroups();
             var text = String.join("\n", lines);
             var lexer = new KotlinLexer();
             lexer.start(text);
@@ -323,6 +379,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     pendingTypeLeftEnd = new SourcePosition(line, previousTokenEnd - lineStart);
                     pendingTypeOperation = typeOperation;
                 }
+                indexGroups.accept(token, position, previousTokenEnd - lineStart);
                 previousTokenEnd = lexer.getTokenEnd();
                 // A subjectless when starts with a brace. Exclude subjectful
                 // comparisons even when the condition reuses an authored offset.
@@ -368,7 +425,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             return new SplitOperators(selectors, elvisFallbacks, leadingTokens, trailingIndexOpeners,
                 authoredConditionHeaders,
                 authoredWhenSubjects, authoredLoopConditions, destructuringHeaders, operatorOperands, infixOperands,
-                typeOperands);
+                typeOperands, indexGroups.operands);
         }
     }
 
@@ -777,8 +834,9 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 } else {
                     var binary = index == 1 && args.size() == 2 && isReceiver(parameters.get(0).getKind()) &&
                         expression instanceof IrCall candidate ? candidate : null;
-                    var instrumented = value;
-                    if (binary != null) {
+                    var instrumented = expression instanceof IrCall call
+                        ? instrumentIndexedRead(call, receiver, value) : value;
+                    if (instrumented == value && binary != null) {
                         instrumented = instrumentInfixOperand(binary, value);
                         if (instrumented == value) instrumented = instrumentCustomRangeOperand(binary, value);
                     }
@@ -809,6 +867,27 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 args.set(receiver, instrumentMembershipReceiver(call, args.get(receiver)));
             }
             return expression;
+        }
+
+        private IrExpression instrumentIndexedRead(IrCall call, int receiverIndex, IrExpression index) {
+            if (receiverIndex < 0 || call.getOrigin() != IrStatementOrigin.Companion.getGET_ARRAY_ELEMENT())
+                return index;
+            var function = call.getSymbol().getOwner();
+            if (!function.isOperator() || !function.getName().asString().equals("get")) return index;
+            var location = groupedIndexLocation(call.getArguments().get(receiverIndex), index);
+            return location == null ? index : instrument(index, location);
+        }
+
+        private Site groupedIndexLocation(IrExpression receiver, IrExpression index) {
+            if (receiver == null || frameFunction == null || frameFunction.isInline()) return null;
+            var receiverEnd = site(receiver.getEndOffset());
+            var indexStart = splitOperandStart(index);
+            if (receiverEnd == null || indexStart == null) return null;
+            var proof = splitOperators.indexOperands().get(
+                new SourcePosition(indexStart.line(), entry.getColumnNumber(indexStart.offset())));
+            if (proof == null || !proof.receiverEnd().equals(
+                new SourcePosition(receiverEnd.line(), entry.getColumnNumber(receiverEnd.offset())))) return null;
+            return splitOperandLocation(proof.group());
         }
 
         private IrExpression instrumentMembershipReceiver(IrCall call, IrExpression receiver) {
@@ -2671,14 +2750,18 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if (statements.isEmpty() || !(statements.get(0) instanceof IrVariable receiver) ||
                 !isArgumentTemporary(receiver) || !receiver.getName().asString().equals("<array>")) return;
             var opening = site(receiver.getStartOffset());
-            if (opening == null || !splitOperators.trailingIndexOpeners().contains(opening.line())) return;
+            if (opening == null) return;
             for (int index = 1; index < statements.size(); index++) {
                 if (!(statements.get(index) instanceof IrVariable operand) || !isArgumentTemporary(operand) ||
                     !INDEX_TEMPORARY.matcher(operand.getName().asString()).matches()) break;
                 var initializer = operand.getInitializer();
-                var location = expressionSite(initializer);
-                if (location == null || location.line() <= opening.line() ||
-                    !startsSplitOperand(splitOperators.leadingTokens(), location)) continue;
+                var location = groupedIndexLocation(receiver.getInitializer(), initializer);
+                if (location == null) {
+                    location = expressionSite(initializer);
+                    if (location == null || location.line() <= opening.line() ||
+                        !splitOperators.trailingIndexOpeners().contains(opening.line()) ||
+                        !startsSplitOperand(splitOperators.leadingTokens(), location)) continue;
+                }
                 // Native reuses each index for get and set. Match the first nontrivia
                 // source token and instrument only the original initializer.
                 operand.setInitializer(instrument(initializer, location));

@@ -213,6 +213,19 @@ def custom_range(source):
     return fixture, expected
 
 
+def grouped_index_operands(source):
+    function = "kotlin_grouped_index_operands"
+    body = method_lines(source, function)
+    markers = ("read row opener", "read column opener", "update row opener", "update column opener",
+               'run { index("r", 1)', 'run { index("R", 1)', "explicit row group", "explicit column group")
+    anchors = [next(i for i, text in body if marker in text) for marker in markers]
+    fixture = {"anchors": anchors, "calls": [[function, False], [function, True]],
+               "results": ["disabled:", "22:39:27:33:trcgTRCgvsxyzg"]}
+    expected = [([STORE, line, function], {"continuationTrace": trace, "observed": number})
+                for line, trace, number in zip(anchors[:4], ("t", "tr", "trcgT", "trcgTR"), (5, 7, 13, 15), strict=True)]
+    return fixture, expected
+
+
 def grouped_custom_ranges(source):
     function = "kotlin_grouped_custom_ranges"
     body = method_lines(source, function)
@@ -1638,6 +1651,7 @@ CASES = {
     "authored-conditions": authored_conditions,
     "custom-range": custom_range,
     "grouped-custom-ranges": grouped_custom_ranges,
+    "grouped-index-operands": grouped_index_operands,
     "grouped-membership": grouped_membership,
     "split-type-operands": split_type_operands,
     "grouped-boolean": grouped_boolean,

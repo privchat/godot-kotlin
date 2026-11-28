@@ -432,6 +432,45 @@ class BreakStore : GodotScript() {
         return "${values[0]}:$continuationTrace"
     }
 
+    fun kotlin_grouped_index_operands(enabled: Boolean): String {
+        continuationTrace = ""
+        if (!enabled) return "disabled:"
+        var observed = 1L
+        val board = ContinuationGroupedBoard { continuationTrace += it }
+        fun target(mark: String): ContinuationGroupedBoard {
+            observed += 4L
+            continuationTrace += mark
+            return board
+        }
+        fun index(mark: String, value: Int): Int {
+            observed += 2L
+            continuationTrace += mark
+            return value
+        }
+        fun delta(): Long {
+            observed += 8L
+            continuationTrace += "v"
+            return 5L
+        }
+        val read = target("t")[
+            /* read row opener */ (
+                run { index("r", 1) }
+            ),
+            /* read column opener */ (index("c", 2)),
+        ]
+        target("T")[
+            /* update row opener */ (
+                run { index("R", 1) }
+            ),
+            /* update column opener */ (index("C", 2)),
+        ] += delta()
+        val explicit = target("x").get(
+            /* explicit row group */ (index("y", 1)),
+            /* explicit column group */ (index("z", 2)),
+        )
+        return "$read:$explicit:${board.stored}:$observed:$continuationTrace"
+    }
+
     private fun continuationUpdateIndex(tag: String): Int {
         continuationTrace += tag
         return 0
@@ -5316,5 +5355,21 @@ private class ContinuationMembershipBucket(private val maximum: Long, private va
     operator fun contains(value: Long): Boolean {
         checked()
         return value <= maximum
+    }
+}
+
+private class ContinuationGroupedBoard(private val effect: (String) -> Unit) {
+    var stored = 10L
+        private set
+
+    operator fun get(row: Int, column: Int): Long {
+        effect("g")
+        return stored + row * 10L + column
+    }
+
+    operator fun set(row: Int, column: Int, value: Long) {
+        check(row == 1 && column == 2)
+        effect("s")
+        stored = value
     }
 }
