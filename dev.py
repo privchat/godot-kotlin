@@ -13612,6 +13612,9 @@ def main():
                        "--case", "conditional-arms", "--log", str(LOGS / "debugger-conditional-arms-engine.log")],
                       "debugger-conditional-arms", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
+                       "--case", "conditional-subjects", "--log", str(LOGS / "debugger-conditional-subjects-engine.log")],
+                      "debugger-conditional-subjects", timeout=150).strip())
+        print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "grouped-membership", "--log", str(LOGS / "debugger-grouped-membership-engine.log")],
                       "debugger-grouped-membership", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),

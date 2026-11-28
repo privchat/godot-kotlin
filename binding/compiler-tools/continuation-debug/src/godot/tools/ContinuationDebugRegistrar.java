@@ -2852,7 +2852,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         private void instrumentWhenSubject(IrBlock block, IrVariable subject) {
             var header = site(block.getStartOffset());
             var initializer = subject.getInitializer();
-            var location = expressionSite(initializer);
+            var location = whenSubjectLocation(initializer);
             if (header == null || location == null) return;
             if (!isArgumentTemporary(subject)) {
                 var declaration = site(subject.getStartOffset());
@@ -2865,6 +2865,16 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             // The subject is initialized before any branch compares its value. Wrapping
             // this exact operand leaves the lowering and its single evaluation intact.
             subject.setInitializer(instrument(initializer, location));
+        }
+
+        private Site whenSubjectLocation(IrExpression initializer) {
+            var ordinary = splitOperandStart(initializer);
+            if (ordinary != null || initializer == null) return ordinary;
+            var keyword = conditionalKeyword(initializer);
+            if (!"if".equals(keyword) && !"when".equals(keyword)) return null;
+            var start = site(initializer.getStartOffset());
+            if (start == null || !startsConditionalKeyword(start, keyword)) return null;
+            return splitOperandLocation(new SourcePosition(start.line(), entry.getColumnNumber(start.offset())));
         }
 
         private void instrumentWhenLabels(IrBlock block, IrVariable subject) {

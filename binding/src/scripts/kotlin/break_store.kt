@@ -1025,6 +1025,68 @@ class BreakStore : GodotScript() {
 
     fun kotlin_conditional_arms_trace(): String = continuationTrace
 
+    fun kotlin_conditional_subjects(mode: Long): String {
+        continuationTrace = ""
+        var observed = 90L
+        fun text(tag: String, result: String): String {
+            continuationTrace += tag
+            return result
+        }
+        fun test(tag: String, result: Boolean): Boolean {
+            continuationTrace += tag
+            return result
+        }
+        if (mode == 1L) {
+            observed += 1L
+            return when ((
+                (/* when grouped if subject */ if (test("a", true)) text("b", "selected") else text("n", "wrong"))
+            )) {
+                "selected" -> text("c", "first")
+                else -> text("n", "wrong")
+            }
+        }
+        if (mode == 2L) {
+            observed += 2L
+            return when (
+                (/* when grouped when subject */ when (text("d", "selected")) {
+                    "selected" -> text("e", "value")
+                    else -> text("n", "wrong")
+                })
+            ) {
+                "value" -> text("f", "second")
+                else -> text("n", "wrong")
+            }
+        }
+        if (mode == 3L) {
+            observed += 3L
+            return when ((
+                /* when grouped boolean subject */ test("g", false) && test("n", true)
+            )) {
+                false -> text("h", "short")
+                true -> text("n", "wrong")
+            }
+        }
+        if (mode == 4L) {
+            observed += 4L
+            return when (
+                /* when ordinary subject control */ text("i", "control")
+            ) {
+                "control" -> text("j", "fourth")
+                else -> text("n", "wrong")
+            }
+        }
+        if (mode == 5L && test("k", false)) {
+            return when ((
+                (/* when untaken conditional subject */ if (test("n", true)) text("n", "wrong") else text("n", "wrong"))
+            )) {
+                else -> text("n", "wrong")
+            }
+        }
+        return text("z", "none")
+    }
+
+    fun kotlin_conditional_subjects_trace(): String = continuationTrace
+
     private fun continuationBoolean(tag: String, value: Boolean): Boolean {
         continuationTrace += tag
         return value

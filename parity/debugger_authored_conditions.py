@@ -436,6 +436,26 @@ def conditional_arms(source):
     return fixture, expected
 
 
+def conditional_subjects(source):
+    function = "kotlin_conditional_subjects"
+    body = method_lines(source, function)
+    markers = ("when grouped if subject", "when grouped when subject", "when grouped boolean subject",
+               "when ordinary subject control", "when untaken conditional subject")
+    anchors = [next(i for i, line in body if marker in line) for marker in markers]
+    trace = "kotlin_conditional_subjects_trace"
+    fixture = {
+        "anchors": anchors,
+        "calls": [call for mode in range(6) for call in ([function, mode], [trace])],
+        "integer_arguments": True,
+        "results": ["none", "z", "first", "abc", "second", "def", "short", "gh", "fourth", "ij", "none", "kz"],
+    }
+    expected = [
+        ([STORE, line, function], {"continuationTrace": "", "observed": count})
+        for line, count in zip(anchors[:4], range(91, 95), strict=True)
+    ]
+    return fixture, expected
+
+
 def grouped_custom_ranges(source):
     function = "kotlin_grouped_custom_ranges"
     body = method_lines(source, function)
@@ -2116,6 +2136,7 @@ CASES = {
     "reordered-conditionals": reordered_conditionals,
     "conditional-loops": conditional_loops,
     "conditional-arms": conditional_arms,
+    "conditional-subjects": conditional_subjects,
     "grouped-membership": grouped_membership,
     "split-type-operands": split_type_operands,
     "grouped-boolean": grouped_boolean,
