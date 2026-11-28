@@ -15,6 +15,7 @@ from editor_vcs import ROOT, prepare, run
 from editor_vcs_buffer_panel import ADDON, PROJECT
 
 sys.path.insert(0, str(ROOT))
+from parity.linked_pull_history_gc import prune
 from parity.linked_pull_multi import LATE, OLD as MULTI_OLD, apply_cli as apply_multi, interrupt, prepare as multi_fixture
 from parity.linked_pull_recovery import EDIT, LEAF, NEW, TRACKER, fixture, run_git, snapshot
 from parity.linked_pull_retire import apply_crash, invoke, retirement
@@ -163,6 +164,9 @@ def fixture_material(root, case, stack):
             assert status == 0, result
             archive = result["archive_id"]
             assert retirement(linked, "completed", old, new, archive)[0] == 0
+            prune(primary, linked, admin, old, new, both=True)
+            status, report = invoke("linked_pull_recovery.py", linked, "--archive", archive)
+            assert status == 0 and report["object_proof"] == "archived", report
             return primary, linked, admin, (LEAF,), 5, "Retained Git index", original, archive
         return primary, linked, admin, (LEAF,), 2, "Retained Git index", original, ""
     if case == "no-view":
