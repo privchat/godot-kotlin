@@ -10077,6 +10077,22 @@ RPC_PAYLOAD_SHARED_RESULT = (
 )
 
 
+PHYSICS_SHAPE_SNAPSHOTS_SHARED_RESULT = (
+    "PHYSICS_SHAPE_SNAPSHOTS_SHARED exact_2d=true exact_3d=true alive=true capacity=true invalid=true "
+    "excluded=true retained=true stale=true released=true"
+)
+
+
+def verify_physics_shape_snapshots():
+    name = "physics-shape-snapshots"
+    output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
+                      "--script", str(ROOT / "parity/physics-shape-snapshots/probe.gd")], name, timeout=60)
+    if (PHYSICS_SHAPE_SNAPSHOTS_SHARED_RESULT not in output or "PHYSICS_SHAPE_SNAPSHOTS_RESULT failures=0" not in output
+            or engine_diagnostic_lines(output) or re.search(r"Leaked instance|leaked at exit", output)):
+        raise RuntimeError(f"Physics shape snapshots failed; see logs/development/{name}.log")
+    print("Physics shape snapshots: 2D and 3D overlaps, capacity, reuse and detached identities passed")
+
+
 def verify_rpc_payload():
     name = "rpc-payload"
     output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
@@ -12951,6 +12967,7 @@ def main():
         verify_outline_rows()
         verify_projected_obstructions()
         verify_rpc_payload()
+        verify_physics_shape_snapshots()
         verify_packed_byte_rows()
         verify_double_row_maps()
         for key_mode in ("int8", "uint8", "int16", "uint16", "int32", "uint32"):
