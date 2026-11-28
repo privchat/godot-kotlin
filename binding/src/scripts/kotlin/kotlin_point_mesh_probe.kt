@@ -19,6 +19,8 @@ class KotlinPointMeshProbe : PrimitiveMesh() {
 
     fun kotlin_point_boundary_probe(): Boolean = true
 
+    fun kotlin_state(): String = "script=KotlinPointMeshProbe"
+
     fun _create_mesh_array(): PrimitiveMeshArrays {
         calls += 1
         val points = when (mode) {
