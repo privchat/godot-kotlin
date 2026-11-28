@@ -86,6 +86,8 @@ glTF 导出由 `append_from_scene` 和 `generate_buffer` 触发 `GLTFDocumentExt
 
 `Map<String, PackedByteArray>` 可作为方法参数、返回值及导出属性。Godot 侧使用 `Dictionary[String, PackedByteArray]`，Inspector 元数据与原版 Godot 一致。每次调用或属性写入最多接收 256 组、总计 64 KiB 字节。键最长 256 个 Unicode 码点且不能含 NUL。错误类型或超限时拒绝整次写入。
 
+`Map<String, PackedFloat32Array>` 和 `Map<String, PackedFloat64Array>` 支持脚本方法参数、返回值和 Inspector 导出。每组字典最多 256 个名称、合计 64 KiB 数值，分别等于 16384 个 Float32 或 8192 个 Float64 单元。错型、非有限数和超限拒绝整次操作。共享夹具将命名时间和值送入原生 Animation 值轨道并检验实际插值。二进制资源保留 Float64 的低位精度。
+
 `Map<String, PackedStringArray>` 可用于脚本方法参数、返回值和导出属性，Inspector 以 `Dictionary[String, PackedStringArray]` 编辑。每次最多 256 组、4096 个单元及 65536 个 Unicode 码点，单元最多 1024 个码点，键最多 256 个码点。空字符串合法，NUL、错型及超限拒绝整次操作。官方对照覆盖文本和二进制资源往返、真实多语言注册、上下文回退与卸载。
 
 `Map<String, PackedInt32Array>` 支持脚本方法参数、返回值和导出属性，Inspector 按 `Dictionary[String, PackedInt32Array]` 编辑。每次最多 256 个组、总计 16384 个整数，使用带符号完整 32 位值域。字符串键最长 256 个 Unicode 码点且不含 NUL。错型或超限拒绝整次操作；文本和二进制资源保留类型。对照夹具将选中的索引组载入真实 `ArrayMesh`，验证三角面拓扑，并在名称缺失、索引越界或数量不完整时保持原网格。

@@ -362,6 +362,10 @@ val engineTypes = mapOf(
         "packedInt32MapArg", "returnPackedInt32Map", true),
     "Map<String, PackedStringArray>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", "PackedStringMapValue",
         "packedStringMapArg", "returnPackedStringMap", true),
+    "Map<String, PackedFloat32Array>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", "PackedFloat32MapValue",
+        "packedFloat32MapArg", "returnPackedFloat32Map", true),
+    "Map<String, PackedFloat64Array>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", "PackedFloat64MapValue",
+        "packedFloat64MapArg", "returnPackedFloat64Map", true),
     "Map<String, PackedByteArray>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", "PackedByteMapValue",
         "packedByteMapArg", "returnPackedByteMap", true),
     "List<PackedByteArray>" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", "PackedByteRowsValue",
@@ -1957,6 +1961,14 @@ fun exportShape(type: String): ExportShape? = when {
     type == "Map<String, PackedStringArray>" -> ExportShape(
         "PROPERTY_HINT_TYPE_STRING", "4:;34:",
         "", "GDEXTENSION_VARIANT_TYPE_PACKED_STRING_ARRAY.toLong()", "",
+    )
+    type == "Map<String, PackedFloat32Array>" -> ExportShape(
+        "PROPERTY_HINT_TYPE_STRING", "4:;32:",
+        "", "GDEXTENSION_VARIANT_TYPE_PACKED_FLOAT32_ARRAY.toLong()", "",
+    )
+    type == "Map<String, PackedFloat64Array>" -> ExportShape(
+        "PROPERTY_HINT_TYPE_STRING", "4:;33:",
+        "", "GDEXTENSION_VARIANT_TYPE_PACKED_FLOAT64_ARRAY.toLong()", "",
     )
     type == "Map<String, PackedByteArray>" -> ExportShape(
         "PROPERTY_HINT_TYPE_STRING", "4:;29:",

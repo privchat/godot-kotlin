@@ -23,6 +23,8 @@ import godot.scripting.MultiplayerRpcPayload.Value as RpcValue
 import godot.scripting.PackedInt32Array
 import godot.scripting.NodePath
 import godot.scripting.PackedByteArray
+import godot.scripting.PackedFloat64Array
+import godot.scripting.PackedFloat32Array
 import godot.scripting.PackedStringArray
 import godot.scripting.PackedColorArray
 import godot.scripting.PackedVector3Array
@@ -460,6 +462,8 @@ internal fun updatePlaceholder(placeholder: GDExtensionScriptInstancePtr, proper
                      * scene would lose the element rule. Bounded nested exports write through their own value codec.
                      */
                     is BooleanRowsValue, is PackedStringRowsValue, is PackedVector2RowsValue, is PackedByteRowsValue,
+                    is PackedFloat32MapValue,
+                    is PackedFloat64MapValue,
                     is PackedByteMapValue, is PackedStringMapValue, is PackedInt32MapValue, is PackedVector2MapValue, is PackedVector3MapValue, is PackedColorMapValue,
                     is LongRowsValue, is NullableLongRowsValue, is NullableStringRowsValue, is NullableBooleanRowsValue,
                     is DoubleRowsValue, is NullableDoubleRowsValue,
@@ -1247,6 +1251,38 @@ internal fun buildPackedStringMap(mem: MemScope, values: Map<String, PackedStrin
     val entries = values.map { (key, row) -> key to CValue.PackedTexts(row.values) }
     return CValue.Entries(entries, valueBuiltin = GDEXTENSION_VARIANT_TYPE_PACKED_STRING_ARRAY.toLong()).build(mem)
 }
+
+private const val PACKED_FLOAT32_CELL_BYTES = 4
+private const val PACKED_FLOAT64_CELL_BYTES = 8
+
+private fun <Packed, Element> buildPackedFloatMap(
+    mem: MemScope,
+    values: Map<String, Packed>,
+    type: GDExtensionVariantType,
+    elementBytes: Int,
+    elements: (Packed) -> List<Element>,
+    asDouble: (Element) -> Double,
+): VariantSlot? {
+    if (values.size > MAX_VALUE_ROW_SIZE || !validPackedMapKeys(values.keys) ||
+        values.values.sumOf { elements(it).size.toLong() } > MAX_PACKED_CONTAINER_BYTES / elementBytes ||
+        values.values.any { row -> elements(row).any { !asDouble(it).isFinite() } }
+    ) {
+        KotlinScriptType.count("container_fail")
+        return null
+    }
+    val entries = values.map { (key, row) ->
+        key to CValue.Packed(type, elements(row).map { CValue.Decimal(asDouble(it)) })
+    }
+    return CValue.Entries(entries, valueBuiltin = type.toLong()).build(mem)
+}
+
+internal fun buildPackedFloat32Map(mem: MemScope, values: Map<String, PackedFloat32Array>): VariantSlot? =
+    buildPackedFloatMap(mem, values, GDEXTENSION_VARIANT_TYPE_PACKED_FLOAT32_ARRAY,
+        PACKED_FLOAT32_CELL_BYTES, PackedFloat32Array::values, Float::toDouble)
+
+internal fun buildPackedFloat64Map(mem: MemScope, values: Map<String, PackedFloat64Array>): VariantSlot? =
+    buildPackedFloatMap(mem, values, GDEXTENSION_VARIANT_TYPE_PACKED_FLOAT64_ARRAY,
+        PACKED_FLOAT64_CELL_BYTES, PackedFloat64Array::values, Double::toDouble)
 
 private fun Vector2.isFinitePackedPoint(): Boolean =
     x.toFloat().isFinite() && y.toFloat().isFinite()
@@ -2201,6 +2237,33 @@ internal fun readPackedStringMap(self: GDExtensionConstVariantPtr?): Map<String,
         }?.let(::PackedStringArray)
     }
 }
+
+private fun <Packed, Element> readPackedFloatMap(
+    self: GDExtensionConstVariantPtr?,
+    type: GDExtensionVariantType,
+    elementBytes: Int,
+    convert: (Double) -> Element?,
+    pack: (List<Element>) -> Packed,
+): Map<String, Packed>? {
+    if (!boundedRowMap(self)) return null
+    var remaining = MAX_PACKED_CONTAINER_BYTES / elementBytes
+    return readDictionaryValues(self, GDEXTENSION_VARIANT_TYPE_STRING, ::readStringGroupKey,
+        readKeyText = { readBoundedString(it, MAX_PACKED_MAP_KEY_POINTS) }) { packed ->
+        if (variantTypeOf(packed) != type) return@readDictionaryValues null
+        walkIndexedWith(packed) { cell ->
+            if (remaining-- <= 0 || variantTypeOf(cell) != GDEXTENSION_VARIANT_TYPE_FLOAT) null
+            else variantReadFloat(cell)?.let(convert)
+        }?.let(pack)
+    }
+}
+
+internal fun readPackedFloat32Map(self: GDExtensionConstVariantPtr?): Map<String, PackedFloat32Array>? =
+    readPackedFloatMap(self, GDEXTENSION_VARIANT_TYPE_PACKED_FLOAT32_ARRAY, PACKED_FLOAT32_CELL_BYTES,
+        { value -> value.toFloat().takeIf(Float::isFinite) }, ::PackedFloat32Array)
+
+internal fun readPackedFloat64Map(self: GDExtensionConstVariantPtr?): Map<String, PackedFloat64Array>? =
+    readPackedFloatMap(self, GDEXTENSION_VARIANT_TYPE_PACKED_FLOAT64_ARRAY, PACKED_FLOAT64_CELL_BYTES,
+        { value -> value.takeIf(Double::isFinite) }, ::PackedFloat64Array)
 
 private fun <Packed, Value> readPackedMathMap(
     self: GDExtensionConstVariantPtr?,

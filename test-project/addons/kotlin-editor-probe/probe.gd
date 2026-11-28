@@ -16,6 +16,8 @@ func _enter_tree() -> void:
 		_verify_named_mesh_indices_editor.call_deferred()
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "knamedtranslationrows":
 		_verify_named_translation_rows_editor.call_deferred()
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "knamedanimationsamples":
+		_verify_named_animation_samples_editor.call_deferred()
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kpackedbyterows":
 		_verify_packed_byte_rows_editor.call_deferred()
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "knullableulongrows":
@@ -3297,6 +3299,27 @@ func _verify_named_translation_rows_editor() -> void:
 	await _verify_packed_map_editor(resource, "messages", initial,
 		PackedStringArray(["Enregistrer", "Quitter"]), TYPE_PACKED_STRING_ARRAY, "EDITOR_NAMED_TRANSLATION_ROWS")
 	print("EDITOR_NAMED_TRANSLATION_ROWS_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+func _verify_named_animation_samples_editor() -> void:
+	await _frames(15)
+	var resource := Resource.new()
+	resource.set_script(load("res://scripts/kotlin_named_animation_samples.kt"))
+	var values: Dictionary[String, PackedFloat32Array] = {
+		"走🎮": PackedFloat32Array([0.0, 8.0, 16.0]),
+		"empty": PackedFloat32Array(),
+	}
+	var times: Dictionary[String, PackedFloat64Array] = {
+		"走🎮": PackedFloat64Array([0.25, 1.25, 2.5]),
+		"empty": PackedFloat64Array(),
+	}
+	EditorInterface.inspect_object(resource)
+	await _verify_packed_map_editor(resource, "sampleValues", values,
+		PackedFloat32Array([2.5, 8.25, 13.75]), TYPE_PACKED_FLOAT32_ARRAY, "EDITOR_NAMED_ANIMATION_VALUES")
+	EditorInterface.inspect_object(resource)
+	await _verify_packed_map_editor(resource, "sampleTimes", times,
+		PackedFloat64Array([0.25, 1.0000000000000002, 2.75]), TYPE_PACKED_FLOAT64_ARRAY, "EDITOR_NAMED_ANIMATION_TIMES")
+	print("EDITOR_NAMED_ANIMATION_SAMPLES_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 func _verify_packed_map_editor(resource: Resource, name: String, initial: Dictionary, replacement: Variant,

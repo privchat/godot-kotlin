@@ -10267,6 +10267,37 @@ def verify_named_translation_rows():
     print("Named mesh indices: typed dictionary, contextual localization, refusal, persistence and Inspector passed")
 
 
+NAMED_ANIMATION_SAMPLES_SHARED_RESULT = (
+    "NAMED_ANIMATION_SAMPLES_SHARED defaults=true metadata=true exact=true detached=true track=true sampled=true "
+    "refused_selection=true binary=true text=true precision=true released=true"
+)
+
+
+def verify_named_animation_samples():
+    name = "named-animation-samples"
+    output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
+                      "--script", str(ROOT / "parity/named-animation-samples/probe.gd")], name, timeout=60)
+    required = (NAMED_ANIMATION_SAMPLES_SHARED_RESULT,
+                "NAMED_ANIMATION_SAMPLES_KOTLIN limits=true refused=true output_refused=true reverted=true cleared=true",
+                "NAMED_ANIMATION_SAMPLES_RESULT failures=0")
+    diagnostics = engine_diagnostic_lines(output)
+    if (any(marker not in output for marker in required) or len(diagnostics) != 12
+            or any("Cannot convert argument 1 from Dictionary to Dictionary" not in line for line in diagnostics)
+            or re.search(r"Leaked instance|leaked at exit", output)):
+        raise RuntimeError(f"Named animation sample dictionary failed; see logs/development/{name}.log")
+    env = editor_environment()
+    env["GODOT_KOTLIN_EDITOR_PROBE"] = "knamedanimationsamples"
+    name = "editor-named-animation-samples"
+    output = execute([str(ENGINE), "--headless", "--editor", "--path", str(PROJECT),
+                      "--max-fps", "60", "--quit-after", "2400"], name, env=env, timeout=95)
+    if ("EDITOR_NAMED_ANIMATION_VALUES metadata=true edited=true undo_redo=true cleaned=true" not in output
+            or "EDITOR_NAMED_ANIMATION_TIMES metadata=true edited=true undo_redo=true cleaned=true" not in output
+            or "EDITOR_NAMED_ANIMATION_SAMPLES_RESULT failures=0" not in output or engine_diagnostic_lines(output)
+            or re.search(r"Leaked instance|leaked at exit", output)):
+        raise RuntimeError(f"Named animation sample Inspector failed; see logs/development/{name}.log")
+    print("Named mesh indices: typed dictionary, Animation track, refusal, persistence and Inspector passed")
+
+
 def verify_outline_rows():
     name = "outline-rows"
     output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
@@ -13122,6 +13153,7 @@ def main():
         verify_named_2d_paths()
         verify_named_mesh_indices()
         verify_named_translation_rows()
+        verify_named_animation_samples()
         verify_projected_obstructions()
         verify_rpc_payload()
         verify_physics_shape_snapshots()
