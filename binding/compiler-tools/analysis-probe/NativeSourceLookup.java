@@ -76,6 +76,7 @@ import org.jetbrains.kotlin.types.Variance;
 public final class NativeSourceLookup {
     // Bound both the supplied arguments and the declaration. K2 still proves each parameter mapping.
     private static final int ARGUMENT_CEILING = 16;
+    private static final int MEMBER_RECEIVER_HOPS = 3;
     private static final Set<String> NULLABLE_LITERAL_TYPES = Set.of(
             "kotlin.String", "kotlin.Boolean", "kotlin.Char", "kotlin.Byte", "kotlin.Short",
             "kotlin.Int", "kotlin.Long", "kotlin.Float", "kotlin.Double");
@@ -395,7 +396,7 @@ public final class NativeSourceLookup {
                                                  KaKotlinPropertySymbol symbol, String requestedName) {
         if (!"1".equals(System.getenv("GODOT_KOTLIN_ANALYSIS_COMPLETE_SCOPE"))
                 || applied.getExtensionReceiver() != null || !symbol.getContextParameters().isEmpty()
-                || !matchesMemberPropertyReceiver(file, expression, applied)
+                || !matchesMemberPropertyReceiver(session, file, expression, applied)
                 || files.stream().anyMatch(PsiTreeUtil::hasErrorElements)
                 || hasExpressionErrors(session, file, expression)) return "";
 
@@ -426,15 +427,15 @@ public final class NativeSourceLookup {
                 ? sourceLookupRow(file, target, name, requestedName, 4) : "";
     }
 
-    private static boolean matchesMemberPropertyReceiver(KtFile file, KtExpression expression,
+    private static boolean matchesMemberPropertyReceiver(KaSession session, KtFile file, KtExpression expression,
                                                          KaPartiallyAppliedSymbol<?, ?> applied) {
         var dispatch = applied.getDispatchReceiver();
         if (dispatch == null || !(dispatch.getType() instanceof KaClassType type) || !concreteType(type)) return false;
         if (expression instanceof KtQualifiedExpression qualified) {
             var receiver = qualified.getReceiverExpression();
-            return (receiver instanceof KtNameReferenceExpression || receiver instanceof KtThisExpression)
-                    && dispatch instanceof KaExplicitReceiverValue explicit && explicit.getExpression() == receiver
-                    && explicit.isSafeNavigation() == (qualified instanceof KtSafeQualifiedExpression);
+            return dispatch instanceof KaExplicitReceiverValue explicit && explicit.getExpression() == receiver
+                    && explicit.isSafeNavigation() == (qualified instanceof KtSafeQualifiedExpression)
+                    && exactReceiverPath(session, receiver);
         }
         // Bare expressions cannot borrow a DSL or extension receiver. The implicit receiver
         // must be the concrete class that lexically encloses this exact reference.
@@ -443,6 +444,27 @@ public final class NativeSourceLookup {
                 && type.getClassId().equals(lexical.getClassId())
                 && lexical.getPsi() instanceof KtClassOrObject owner && owner.getContainingFile() == file
                 && PsiTreeUtil.isAncestor(owner, expression, true);
+    }
+
+    private static boolean exactReceiverPath(KaSession session, KtExpression receiver) {
+        if (receiver instanceof KtThisExpression) return true;
+        int hops = 0;
+        while (receiver instanceof KtQualifiedExpression qualified) {
+            if (++hops > MEMBER_RECEIVER_HOPS
+                    || !(qualified.getSelectorExpression() instanceof KtNameReferenceExpression)
+                    || !(session.resolveToCall(receiver) instanceof KaSuccessCallInfo success)
+                    || !(success.getCall() instanceof KaSimpleVariableAccessCall access)
+                    || !(access.getSimpleAccess() instanceof KaSimpleVariableAccess.Read)) return false;
+            var applied = access.getPartiallyAppliedSymbol();
+            if (!(applied.getSignature().getSymbol() instanceof KaKotlinPropertySymbol property)
+                    || !property.getContextParameters().isEmpty() || applied.getExtensionReceiver() != null
+                    || !(applied.getDispatchReceiver() instanceof KaExplicitReceiverValue explicit)
+                    || explicit.getExpression() != qualified.getReceiverExpression()
+                    || explicit.isSafeNavigation() != (qualified instanceof KtSafeQualifiedExpression)
+                    || !(explicit.getType() instanceof KaClassType type) || !concreteType(type)) return false;
+            receiver = qualified.getReceiverExpression();
+        }
+        return receiver instanceof KtNameReferenceExpression;
     }
 
     private static String extensionLocation(KaSession session, KtFile file, List<KtFile> files,

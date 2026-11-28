@@ -51,6 +51,8 @@ CALLABLE_REFERENCE_NATIVE_OPT_INS = (
 LOOKUP_PACKAGE = re.compile(r"(?<![\w.`])([^\W\d]\w*(?:\.[^\W\d]\w*)*)\.\s*\Z")
 LOOKUP_TYPED_RECEIVER = re.compile(r"(?<![\w.`@])([^\W\d]\w*)[ \t]*(?:\?\.|\.)[ \t]*\Z")
 LOOKUP_THIS_RECEIVER = re.compile(r"(?<![\w.`@])this(?:@[^\W\d]\w*)?[ \t]*\.[ \t]*\Z")
+LOOKUP_CHAIN_RECEIVER = re.compile(
+    r"(?<![\w.`@])([^\W\d]\w*)(?:[ \t]*(?:\?\.|\.)[ \t]*[^\W\d]\w*){1,3}[ \t]*(?:\?\.|\.)[ \t]*\Z")
 PACKAGE = re.compile(r"(?m)^\s*package\s+([\w.]+)")
 IMPORT = re.compile(r"(?m)^\s*import\s+([\w.]+\*?)")
 HIDDEN_TEXT = re.compile(r"""(?s)/\*.*?(?:\*/|\Z)|//[^\r\n]*|"{3}.*?(?:"{3}|\Z)|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'""")
@@ -1222,9 +1224,6 @@ def analysis_lookup(sources, scratch, compiler, build, env, deadline, cross_file
     call = re.match(r'\s*\(\s*(?:\)|(?:[^\W\d]\w*\s*=\s*)?(?:["\'0-9]|[+-]\s*[0-9]|(?:\*\s*)?[^\W\d]\w*(?=\s*[,)]|\s*\(|\s*<\s*String\s*>\s*\()))', call_suffix)
     qualified = before.rstrip().endswith(".")
     package = LOOKUP_PACKAGE.search(before) if qualified else None
-    receiver = LOOKUP_TYPED_RECEIVER.search(before) if qualified else None
-    possible_member = receiver is not None and re.search(
-        rf"(?<!\w){re.escape(receiver[1])}\s*:[ \t]*[^\W\d]\w*", anchor_source_text(before)) is not None
     callable_reference = before.rstrip().endswith("::")
     possible_call = call is not None or after.lstrip().startswith("{")
     short_template = before.endswith("$")
@@ -1232,6 +1231,11 @@ def analysis_lookup(sources, scratch, compiler, build, env, deadline, cross_file
                         and not callable_reference)
     # This is only a launch filter. PSI resolution still proves the unique read and receiver.
     property_candidate = not possible_call and not callable_reference and not after.lstrip().startswith("(")
+    receiver = LOOKUP_TYPED_RECEIVER.search(before) if qualified else None
+    chain = LOOKUP_CHAIN_RECEIVER.search(before) if property_candidate and qualified else None
+    typed_receiver = chain or receiver
+    possible_member = typed_receiver is not None and re.search(
+        rf"(?<!\w){re.escape(typed_receiver[1])}\s*:[ \t]*[^\W\d]\w*", anchor_source_text(before)) is not None
     imported_property = property_candidate and not qualified and IDENTIFIER.fullmatch(symbol) and any(
         (alias or imported) == symbol for imported, alias in CALLABLE_REFERENCE_IMPORT.findall(
             anchor_source_text(before + symbol + after, keep_quoted_identifiers=True)))

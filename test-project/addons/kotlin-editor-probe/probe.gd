@@ -11591,8 +11591,8 @@ func _async_navigation_gate() -> void:
 	if case == "replace-lookup":
 		await _async_navigation_replacement(scripts, path)
 		return
-	if case in ["member-property-lookup", "member-property-this-lookup"]:
-		await _async_navigation_member_properties(scripts, path, case == "member-property-this-lookup")
+	if case in ["member-property-lookup", "member-property-this-lookup", "member-property-chain-lookup"]:
+		await _async_navigation_member_properties(scripts, path, case)
 		return
 	if case in ["property-read-lookup", "same-package-overload-lookup"]:
 		await _async_navigation_indexed_source(scripts, path, case == "same-package-overload-lookup")
@@ -11808,7 +11808,7 @@ func _async_navigation_gate() -> void:
 	print("KOTLIN_ASYNC_NAVIGATION_RESULT failures=", failures)
 	get_tree().quit(failures)
 
-func _async_navigation_member_properties(scripts: ScriptEditor, path: String, this_receiver: bool) -> void:
+func _async_navigation_member_properties(scripts: ScriptEditor, path: String, case: String) -> void:
 	EditorInterface.edit_script(load(path), 1, 0, false)
 	await _frames(10)
 	var tab := scripts.get_current_editor()
@@ -11829,6 +11829,8 @@ func _async_navigation_member_properties(scripts: ScriptEditor, path: String, th
 			["fun readPrivate(item: LookupReceiver): Int = item.hidden", "hidden", ""],
 			["fun readMissing(item: LookupReceiver): Int = item.missing", "missing", ""],
 		]
+		var this_receiver := case == "member-property-this-lookup"
+		var chain_receiver := case == "member-property-chain-lookup"
 		var starting_line := 2
 		if this_receiver:
 			imports = "package test.project\nimport async.boundary.LookupBase\nclass Derived : LookupBase() {\n"
@@ -11839,6 +11841,15 @@ func _async_navigation_member_properties(scripts: ScriptEditor, path: String, th
 				["    inner class Inner { val inherited: Int = 99; fun readOuter(): Int = this@Derived.inherited }", "inherited", "    val inherited: Int get() = 61"],
 				["    fun readPrivate(): Int = this.hidden", "hidden", ""],
 				["    fun readMissing(): Int = missing", "missing", ""],
+			]
+		elif chain_receiver:
+			imports = "package test.project\nimport async.boundary.PropertyHolder\n"
+			rows = [
+				["fun readChain(item: PropertyHolder): Int = item.child.state", "state", "    var state: Int = 17"],
+				["fun readSafe(item: PropertyHolder?): Int? = item?.child?.state", "state", "    var state: Int = 17"],
+				["fun readNested(item: PropertyHolder): Int = item.nested . child .state", "state", "    var state: Int = 17"],
+				["fun refuseIntermediate(item: PropertyHolder): Int = item.missing.state", "state", ""],
+				["fun refuseTerminal(item: PropertyHolder): Int = item.child.missing", "missing", ""],
 			]
 		var source := imports
 		for row in rows:
@@ -11874,6 +11885,9 @@ func _async_navigation_member_properties(scripts: ScriptEditor, path: String, th
 		if this_receiver:
 			print("KOTLIN_ASYNC_NAVIGATION_MEMBER_PROPERTY_THIS explicit=", passed_rows[0], " implicit=", passed_rows[1],
 				" outer=", passed_rows[2], " private_refused=", passed_rows[3], " missing_refused=", passed_rows[4])
+		elif chain_receiver:
+			print("KOTLIN_ASYNC_NAVIGATION_MEMBER_PROPERTY_CHAIN simple=", passed_rows[0], " safe=", passed_rows[1],
+				" nested=", passed_rows[2], " intermediate_refused=", passed_rows[3], " terminal_refused=", passed_rows[4])
 		else:
 			print("KOTLIN_ASYNC_NAVIGATION_MEMBER_PROPERTY override=", passed_rows[0], " inherited=", passed_rows[1],
 				" safe_var=", passed_rows[2], " safe_override=", passed_rows[3], " constructor_val=", passed_rows[4],
