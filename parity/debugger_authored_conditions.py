@@ -300,6 +300,26 @@ def grouped_transfers(source):
     return fixture, expected
 
 
+def grouped_try_transfers(source):
+    function = "kotlin_grouped_try_transfer"
+    body = method_lines(source, function)
+    markers = ("grouped direct return try", "grouped labeled return try",
+               "grouped throw try", "ordinary try operand control")
+    anchors = [next(i for i, line in body if marker in line) for marker in markers]
+    trace = "kotlin_grouped_try_transfer_trace"
+    fixture = {
+        "anchors": anchors,
+        "calls": [call for mode in range(5) for call in ([function, mode], [trace])],
+        "integer_arguments": True,
+        "results": ["default", "xz", "direct", "abcz", "label", "dexz", "error", "fgyz", "plain", "hiz"],
+    }
+    expected = [
+        ([STORE, line, function], {"continuationTrace": "", "observed": count})
+        for line, count in zip(anchors, (21, 22, 23, 24), strict=True)
+    ]
+    return fixture, expected
+
+
 def grouped_custom_ranges(source):
     function = "kotlin_grouped_custom_ranges"
     body = method_lines(source, function)
@@ -1974,6 +1994,7 @@ CASES = {
     "grouped-index-compound": grouped_index_compound,
     "grouped-elvis": grouped_elvis,
     "grouped-transfers": grouped_transfers,
+    "grouped-try-transfers": grouped_try_transfers,
     "grouped-membership": grouped_membership,
     "split-type-operands": split_type_operands,
     "grouped-boolean": grouped_boolean,

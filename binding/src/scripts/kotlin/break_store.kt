@@ -704,6 +704,69 @@ class BreakStore : GodotScript() {
 
     fun kotlin_grouped_transfer_trace(): String = continuationTrace
 
+    fun kotlin_grouped_try_transfer(mode: Long): String {
+        continuationTrace = ""
+        var observed = 20L
+        fun value(tag: String, result: String): String {
+            continuationTrace += tag
+            return result
+        }
+        try {
+            if (mode == 1L) {
+                observed += 1L
+                return (
+                    (/* grouped direct return try */ try {
+                        throw IllegalArgumentException(value("a", "direct"))
+                    } catch (failure: IllegalArgumentException) {
+                        value("b", failure.message ?: "?")
+                    } finally {
+                        value("c", "")
+                    })
+                )
+            }
+            val selected = run picked@{
+                if (mode == 2L) {
+                    observed += 2L
+                    return@picked (
+                        (/* grouped labeled return try */ try {
+                            value("d", "label")
+                        } finally {
+                            value("e", "")
+                        })
+                    )
+                }
+                "default"
+            }
+            if (mode == 3L) {
+                observed += 3L
+                throw (
+                    (/* grouped throw try */ try {
+                        IllegalArgumentException(value("f", "error"))
+                    } finally {
+                        value("g", "")
+                    })
+                )
+            }
+            if (mode == 4L) {
+                observed += 4L
+                return (
+                    try { // ordinary try operand control
+                        value("h", "plain")
+                    } finally {
+                        value("i", "")
+                    }
+                )
+            }
+            return value("x", selected)
+        } catch (failure: IllegalArgumentException) {
+            return value("y", failure.message ?: "?")
+        } finally {
+            value("z", "")
+        }
+    }
+
+    fun kotlin_grouped_try_transfer_trace(): String = continuationTrace
+
     private fun continuationBoolean(tag: String, value: Boolean): Boolean {
         continuationTrace += tag
         return value

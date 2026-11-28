@@ -174,7 +174,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     return;
                 }
                 if (stage == Stage.OPEN_GROUP && position.line() > transfer.line() &&
-                    (token == KtTokens.IF_KEYWORD || token == KtTokens.WHEN_KEYWORD))
+                    (token == KtTokens.IF_KEYWORD || token == KtTokens.WHEN_KEYWORD || token == KtTokens.TRY_KEYWORD))
                     operands.put(transfer, new TransferOperandToken(position, token));
                 transfer = null;
             }
@@ -3331,8 +3331,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             return grouped == null ? value : instrument(value, grouped, visibleComponents);
         }
 
-        /** Preserve the complete conditional and its chosen arm. The authored group, IR origin
-         * and compiler offset must identify the same operand before adding a stop. */
+        /** Keep the chosen branch or the whole try/catch/finally within the transfer operand.
+         * The authored group and IR shape must identify the same source offset. */
         private Site groupedTransferOperand(Site owner, IrExpression value) {
             var proof = splitOperators.transferOperands().get(
                 new SourcePosition(owner.line(), entry.getColumnNumber(owner.offset())));
@@ -3340,7 +3340,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var origin = value instanceof IrWhen conditional ? conditional.getOrigin()
                 : value instanceof IrBlock lowered ? lowered.getOrigin() : null;
             if (proof.keyword() == KtTokens.IF_KEYWORD && origin != IrStatementOrigin.Companion.getIF() ||
-                proof.keyword() == KtTokens.WHEN_KEYWORD && origin != IrStatementOrigin.Companion.getWHEN()) return null;
+                proof.keyword() == KtTokens.WHEN_KEYWORD && origin != IrStatementOrigin.Companion.getWHEN() ||
+                proof.keyword() == KtTokens.TRY_KEYWORD && !(value instanceof IrTry)) return null;
             var site = splitOperandLocation(proof.source());
             return site != null && site.offset() == value.getStartOffset() ? site : null;
         }
