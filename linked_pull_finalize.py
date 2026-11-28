@@ -17,8 +17,9 @@ from linked_pull_apply import (
 )
 from linked_pull_recovery import (
     MAX_MANIFEST,
-    FILE_FLAGS, SLOTS, Refused, direct_refs, git, journal_files, load_manifest, metadata, need, owned_directory,
-    owned_file, retained_archive, verify_branch_owner, verify_commit_pair, verify_receipt,
+    FILE_FLAGS, SLOTS, Refused, direct_refs, exact_spelling, git, identity, journal_files, load_manifest, metadata, need,
+    owned_directory, owned_file, retained_archive, verify_branch_owner, verify_commit_pair, verify_historical_objects,
+    verify_receipt,
 )
 
 
@@ -92,7 +93,42 @@ def seal_pending(files, root, admin, project, entries, owner, journal, manifest,
         raise
 
 
-def finalize(root, old, new, *, checkpoint=lambda _: None):
+def archive_settled_journal(stack, files, root, admin, project, entries, owner, owner_info, journal,
+                            manifest, manifest_record, slot, checkpoint):
+    # A completed receipt is written only after branch publication and index unlock.
+    # This path never infers publication from the current checkout or moves live files.
+    archive_id = verify_receipt(journal, "completed")
+    verify_historical_objects(stack, root, admin, admin / SLOTS[slot], journal, manifest)
+
+    def check(location):
+        name = SLOTS[location]
+        need(identity(check_owner(owner, entries)) == identity(owner_info) and
+             identity(os.fstat(project)) == identity(root.lstat()) and
+             identity(os.fstat(entries)) == identity(admin.lstat()) and exact_spelling(os.listdir(entries), name) and
+             identity(os.fstat(journal)) == identity(os.stat(name, dir_fd=entries, follow_symlinks=False)),
+             "the linked worktree or archive identity changed")
+        need(owned_file(journal, "manifest.json", limit=MAX_MANIFEST)[1] == manifest_record and
+             verify_receipt(journal, "completed") == archive_id, "settled archive receipt changed")
+        need(all(absent(entries, path) for path in (INDEX_LOCK, "HEAD.lock", *GIT_IN_PROGRESS)),
+             "the linked worktree has another Git operation in progress")
+        need(absent(entries, SLOTS["rolled-back"]) and
+             absent(entries, SLOTS["completed" if location == "pending" else "pending"]),
+             "another Pull journal occupies the worktree")
+        retained, _ = retained_archive(journal, manifest, "completed")
+        return any(row[3] for row in retained.values())
+
+    if slot == "pending":
+        checkpoint("before-settled-archive")
+        check(slot)
+        files.rename(entries, SLOTS["pending"], entries, SLOTS["completed"], RENAME_EXCL)
+        checkpoint("settled-archived")
+    late_file = check("completed")
+    return {"state": "finalized", "archive_id": archive_id, "archive_slot": "completed", "archive_only": True,
+            "already_finalized": slot == "completed", "retained_original_bytes_changed": late_file,
+            "old": manifest["old"], "incoming": manifest["new"]}
+
+
+def finalize(root, old, new, *, archive_settled=False, checkpoint=lambda _: None):
     files = MacFiles()
     require_grants(root, old, new)
     with ExitStack() as stack:
@@ -112,6 +148,9 @@ def finalize(root, old, new, *, checkpoint=lambda _: None):
         manifest = load_manifest(journal, project, entries, owner_info)
         need(owned_file(journal, "manifest.json", limit=MAX_MANIFEST)[1] == manifest_record and
              (manifest["old"], manifest["new"]) == (old, new), "expected commits or journal identity differ")
+        if archive_settled:
+            return archive_settled_journal(stack, files, root, admin, project, entries, owner, owner_info, journal,
+                                           manifest, manifest_record, slot, checkpoint)
         check_refs(root, admin, manifest, require_clear_locks=True)
         verify_commit_pair(root, admin, manifest)
         need(absent(entries, "HEAD.lock") and all(absent(entries, name) for name in GIT_IN_PROGRESS),
@@ -138,9 +177,12 @@ def main():
     parser.add_argument("project", type=Path)
     parser.add_argument("--expect-old", required=True)
     parser.add_argument("--expect-incoming", required=True)
+    parser.add_argument("--archive-settled", action="store_true",
+                        help="archive a verified completed receipt without changing the current checkout")
     args = parser.parse_args()
     try:
-        print(json.dumps(finalize(args.project, args.expect_old, args.expect_incoming), sort_keys=True))
+        print(json.dumps(finalize(args.project, args.expect_old, args.expect_incoming,
+                                  archive_settled=args.archive_settled), sort_keys=True))
     except BlockingIOError:
         print(json.dumps({"state": "busy"}))
         return 2

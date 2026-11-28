@@ -20,7 +20,7 @@ from linked_pull_finalize import finalize
 from parity.linked_pull_recovery import (
     BRANCH, EDIT, LEAF, NEW, OLD, TRACKER, apply_cli, cli, fixture, grants, run_git, snapshot,
 )
-from parity.linked_pull_retire import advance, apply_crash, retirement
+from parity.linked_pull_retire import advance, apply_crash, invoke, retirement
 from parity.linked_pull_rollback import ref_locks, run_rollback, wait_ref_locks
 
 KILL = {"kill-index-lock": "finalize-index-lock", "kill-prepared": "finalize-prepared",
@@ -32,6 +32,8 @@ REFUSED = {"old-branch", "wrong-commits", "missing-grant", "foreign-tracker", "s
 CASES = ("published", "writer-unlocked", "writer-settled", "writer-completed", "late-original-fd", "retire-apply",
          "busy", "late-live-edit", "late-index-lock") + tuple(KILL) + tuple(sorted(REFUSED))
 LATE = {"late-live-edit", "late-index-lock"}
+SETTLED_CASES = ("advanced-tracker", "advanced-branch", "late-original", "missing-receipt", "bad-receipt",
+                 "foreign-lock", "occupied-slot", "uncertain-archive", "fault-before-archive", "fault-after-archive")
 
 
 def worker(root, case):
@@ -41,7 +43,12 @@ def worker(root, case):
     manifest = json.loads((admin / tool.SLOTS["pending"] / "manifest.json").read_bytes())
     os.environ.update(grants(linked))
 
+    settled_checkpoints = {"fault-before-archive": "before-settled-archive",
+                           "fault-after-archive": "settled-archived"}
+
     def checkpoint(phase):
+        if settled_checkpoints.get(case) == phase:
+            os.kill(os.getpid(), signal.SIGKILL)
         if phase == "finalize-prepared":
             assert all(path.is_file() for path in ref_locks(primary, admin))
         if KILL.get(case) == phase:
@@ -53,19 +60,23 @@ def worker(root, case):
                 (admin / "index.lock").write_bytes(b"new foreign lock")
 
     try:
-        finalize(linked, manifest["old"], manifest["new"], checkpoint=checkpoint)
+        if case in settled_checkpoints:
+            finalize(linked, manifest["old"], manifest["new"], archive_settled=True, checkpoint=checkpoint)
+        else:
+            finalize(linked, manifest["old"], manifest["new"], checkpoint=checkpoint)
     except (OSError, tool.Refused) as error:
         print(json.dumps({"state": "refused", "reason": str(error)}))
         return 1
     raise AssertionError("fault did not interrupt finalize")
 
 
-def finalize_cli(linked, old, new, *, missing=False):
+def finalize_cli(linked, old, new, *, missing=False, archive_settled=False):
     env = dict(os.environ, **grants(linked))
     if missing:
         del env["GODOT_KOTLIN_VCS_SWITCH_WORKTREE_ROOT"]
     process = subprocess.run([sys.executable, str(ROOT / "linked_pull_finalize.py"), str(linked),
-                              "--expect-old", old, "--expect-incoming", new],
+                              "--expect-old", old, "--expect-incoming", new,
+                              *(["--archive-settled"] if archive_settled else [])],
                              env=env, capture_output=True, text=True, timeout=25)
     assert not process.stderr, process.stderr
     return process.returncode, json.loads(process.stdout)
@@ -193,12 +204,85 @@ def check(case):
         print(f"LINKED_PULL_FINALIZE case={case} finalize_exit={result} preserved=true")
 
 
+def check_settled(case):
+    with tempfile.TemporaryDirectory(prefix="godot-linked-settled-") as directory, ExitStack() as stack:
+        root = Path(directory).resolve()
+        primary, linked, admin, old, new = fixture(root)
+        pending, completed = (admin / tool.SLOTS[slot] for slot in ("pending", "completed"))
+        descriptor = stack.enter_context((linked / LEAF).open("r+b")) if case == "late-original" else None
+        apply_crash(root, admin, "unlocked" if case == "missing-receipt" else "settled")
+        tip = advance(root, linked)
+        if case != "advanced-tracker":
+            run_git(linked, "-c", "core.hooksPath=/dev/null", "merge", "--ff-only", tip)
+        if case == "late-original":
+            descriptor.write(EDIT)
+            descriptor.truncate()
+            descriptor.flush()
+            os.fsync(descriptor.fileno())
+        if case == "bad-receipt":
+            (pending / tool.SETTLEMENT).write_text("{}")
+        if case == "foreign-lock":
+            (admin / "index.lock").write_bytes(EDIT)
+        if case == "occupied-slot":
+            completed.mkdir(mode=0o700)
+            (completed / "foreign").write_bytes(EDIT)
+        if case == "uncertain-archive":
+            path = pending / "swap-file"
+            stack.enter_context(path.open("rb"))
+            path.unlink()
+            path.write_bytes(OLD)
+        protected = [
+            linked / LEAF, linked / "protected.txt", admin / "index", admin / "index.lock", admin / "HEAD",
+            admin / "logs/HEAD", primary / LEAF, primary / ".git/index",
+            primary / ".git" / BRANCH, primary / ".git" / TRACKER,
+            primary / ".git/logs" / BRANCH, primary / ".git/logs" / TRACKER,
+        ]
+        state = snapshot(protected)
+        refs = run_git(primary, "show-ref")
+        archived = snapshot_archive(pending)
+        pending_inode = pending.stat().st_ino
+        default, detail = finalize_cli(linked, old, new)
+        assert default == 1 and detail["state"] == "refused" and snapshot_archive(pending) == archived, detail
+        if case.startswith("fault-"):
+            interrupted = subprocess.run([sys.executable, __file__, "--worker", str(root), case],
+                                         capture_output=True, text=True, timeout=20)
+            assert interrupted.returncode == -signal.SIGKILL and not interrupted.stderr, interrupted
+        result, detail = finalize_cli(linked, old, new, archive_settled=True)
+        refused = case in {"missing-receipt", "bad-receipt", "foreign-lock", "occupied-slot", "uncertain-archive"}
+        assert result == int(refused), (case, detail)
+        assert snapshot(protected) == state and run_git(primary, "show-ref") == refs, case
+        if refused:
+            assert detail["state"] == "refused" and snapshot_archive(pending) == archived, (case, detail)
+            if case == "occupied-slot":
+                assert (completed / "foreign").read_bytes() == EDIT
+            else:
+                assert not completed.exists()
+        else:
+            assert detail["state"] == "finalized" and detail["archive_only"], (case, detail)
+            assert detail["already_finalized"] == (case == "fault-after-archive")
+            assert detail["retained_original_bytes_changed"] == (case == "late-original")
+            assert not pending.exists() and completed.stat().st_ino == pending_inode
+            for leaf in ("manifest.json", "swap-file", "swap-index", "lock-owner", tool.SETTLEMENT):
+                assert snapshot([completed / leaf])[completed / leaf] == archived[pending / leaf], case
+            result, repeated = finalize_cli(linked, old, new, archive_settled=True)
+            assert result == 0 and repeated["already_finalized"] and repeated["archive_id"] == detail["archive_id"]
+            output = root / "private"
+            output.mkdir(mode=0o700)
+            read, copied = invoke("linked_pull_recovery.py", linked, "--sealed-slot", "completed",
+                                  "--copy-directory", str(output))
+            assert read == 0 and copied["archive_id"] == detail["archive_id"], copied
+            assert (output / "godot-kotlin-retained-file.bin").read_bytes() == (EDIT if case == "late-original" else OLD)
+        print(f"LINKED_PULL_ARCHIVE_SETTLED case={case} finalize_exit={result} preserved=true")
+
+
 def main():
     if len(sys.argv) > 1 and sys.argv[1] == "--worker":
         return worker(Path(sys.argv[2]), sys.argv[3])
     for case in CASES:
         check(case)
-    print(f"LINKED_PULL_FINALIZE_RESULT cases={len(CASES)} failures=0")
+    for case in SETTLED_CASES:
+        check_settled(case)
+    print(f"LINKED_PULL_FINALIZE_RESULT cases={len(CASES)} settled_cases={len(SETTLED_CASES)} failures=0")
     return 0
 
 

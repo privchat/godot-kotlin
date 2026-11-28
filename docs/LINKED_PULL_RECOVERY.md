@@ -157,6 +157,15 @@ python3 linked_pull_finalize.py "$GODOT_KOTLIN_VCS_WRITABLE_ROOT" \
 
 The finalizer matches the current branch and tracker to the incoming commit, verifies both indexes against their Git trees, and checks the active file and parked inodes under verify-only Git locks. It returns the index lock owned by the journal and seals the existing archive without changing the active file, index, refs, or reflogs. Late writes on the verified parked original inode stay with that inode. Finalization refuses a changed active file, foreign lock, divergent ref, or uncertain archive identity.
 
+If the operation wrote its completed settlement receipt and stopped before moving the journal, use the archive-only mode after the branch or tracker changes.
+
+```sh
+python3 linked_pull_finalize.py "$GODOT_KOTLIN_VCS_WRITABLE_ROOT" \
+  --expect-old "$OLD" --expect-incoming "$INCOMING" --archive-settled
+```
+
+This mode requires the same explicit write and switch grants. It verifies the completed receipt, recorded Git objects or their saved proof, and retained file and index identities. It moves the existing journal to the completed slot without changing the current files, index, refs, or reflogs. The receipt and the original inodes follow the journal, including late writes on a retained inode. Repeating the command returns the same archive ID once the completed slot is verified. A journal interrupted before writing the receipt still requires the normal finalizer and its live checkout checks. Foreign locks, conflicting journals and uncertain archive identities require inspection.
+
 Repeat the same command after an interruption. A verified completed archive returns its existing archive ID. Retire that ID to free the slot for the next apply.
 
 ```sh
