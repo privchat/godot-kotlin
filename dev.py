@@ -13100,6 +13100,9 @@ def main():
             advanced_tracker = execute([sys.executable, "parity/linked_pull_advanced_tracker.py"],
                                        "linked-pull-advanced-tracker", timeout=180)
             print(advanced_tracker.rstrip().splitlines()[-1])
+            settled_lock = execute([sys.executable, "parity/linked_pull_settled_lock.py"],
+                                   "linked-pull-settled-lock", timeout=180)
+            print(settled_lock.rstrip().splitlines()[-1])
             multi_pull = execute([sys.executable, "parity/linked_pull_multi.py"], "linked-pull-multi", timeout=240)
             print(multi_pull.rstrip().splitlines()[-1])
             wide_pull = execute([sys.executable, "parity/linked_pull_wide.py"], "linked-pull-wide", timeout=180)

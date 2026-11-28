@@ -220,12 +220,13 @@ python3 linked_pull_finalize.py "$GODOT_KOTLIN_VCS_WRITABLE_ROOT" \
   --expect-old "$OLD" --expect-incoming "$INCOMING" --archive-settled
 ```
 
-This mode requires the same explicit write and switch grants. It verifies the completed receipt, recorded Git objects or their saved proof, and retained file and index identities. It moves the existing journal to the completed slot without changing the current files, index, refs, or reflogs. The receipt and the original inodes follow the journal, including late writes on a retained inode. Repeating the command returns the same archive ID once the completed slot is verified. New writers and finalizers persist the receipt before releasing their verified index lock. The archive-only command still requires the lock to be absent. If a later change makes normal finalization refuse, the verified receipt remains with the parked inodes. An older journal or one interrupted before writing the receipt requires the normal finalizer and its live checkout checks. Foreign locks, conflicting journals and uncertain archive identities require inspection.
+This mode requires the same explicit write and switch grants. It verifies the completed receipt, recorded Git objects or their saved proof, and retained file and index identities. It moves the existing journal to the completed slot without changing the current files, index, refs, or reflogs. The receipt and the original inodes follow the journal, including late writes on a retained inode. Repeating the command returns the same archive ID once the completed slot is verified. New writers and finalizers persist the receipt before releasing their verified index lock. The archive-only command requires the index lock to be absent by default. If the process stopped after persisting the receipt and before releasing its own lock, add `--release-journal-index-lock` to `--archive-settled`. This releases the pending journal's exact hard-linked lock after verifying the receipt, journal and retained inodes. Current checkout files, the index and refs are preserved, including subsequent edits and ref changes. A different lock, a mismatched owner, a missing receipt, or another Git operation prevents release. Use the same command again if interrupted after release. If a later change makes normal finalization refuse, the verified receipt remains with the parked inodes. An older journal or one interrupted before writing the receipt requires the normal finalizer and its live checkout checks. Foreign locks, conflicting journals and uncertain archive identities require inspection.
 
 Repeat the same command after an interruption. A verified completed archive returns its existing archive ID. Retire that ID to free the slot for the next apply.
 
 ```sh
 python3 parity/linked_pull_finalize.py
+python3 parity/linked_pull_settled_lock.py
 ```
 
 ## Retire a settled archive and apply again

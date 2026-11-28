@@ -351,7 +351,7 @@ def verify_history(project, entries, directory, owner):
          history_binding(project, entries, directory, owner), "archive history identity differs")
 
 
-def retained_archive(journal, manifest, slot):
+def retained_archive(journal, manifest, slot, *, linked_index_lock=False):
     role = 0 if slot == "completed" else 1
     files = {}
     for name, parked, pair in journal_files(manifest):
@@ -364,7 +364,7 @@ def retained_archive(journal, manifest, slot):
     retained_index = manifest["index"][role]
     _, archived_index = owned_file(journal, "swap-index")
     need(archived_index[:4] == retained_index[:4] and
-         owned_file(journal, "lock-owner", limit=4096)[1] == manifest["lock"],
+         owned_file(journal, "lock-owner", links=2 if linked_index_lock else 1, limit=4096)[1] == manifest["lock"],
          "retained index or lock-owner inode differs")
     return files, archived_index != retained_index
 

@@ -71,6 +71,7 @@ def seal_pending(files, root, admin, project, entries, owner, journal, manifest,
             # Publication has been verified under the locks. Persist its proof
             # before releasing the linked index so later Git changes cannot hide it.
             archive_id = settle_journal(files, journal, "completed")
+            checkpoint("finalize-receipt-written")
             check(locked=True)
             os.unlink(INDEX_LOCK, dir_fd=entries)
             files.sync(entries)
@@ -99,13 +100,13 @@ def seal_pending(files, root, admin, project, entries, owner, journal, manifest,
 
 
 def archive_settled_journal(stack, files, root, admin, project, entries, owner, owner_info, journal,
-                            manifest, manifest_record, slot, checkpoint):
+                            manifest, manifest_record, slot, checkpoint, *, release_journal_index_lock):
     # A completed receipt is written only after verified branch publication.
     # This path never infers publication from the current checkout or moves live files.
     archive_id = verify_receipt(journal, "completed")
     verify_historical_objects(stack, root, admin, admin / SLOTS[slot], journal, manifest)
 
-    def check(location):
+    def check(location, *, allow_owned_lock=False):
         name = SLOTS[location]
         need(identity(check_owner(owner, entries)) == identity(owner_info) and
              identity(os.fstat(project)) == identity(root.lstat()) and
@@ -114,15 +115,28 @@ def archive_settled_journal(stack, files, root, admin, project, entries, owner, 
              "the linked worktree or archive identity changed")
         need(owned_file(journal, "manifest.json", limit=MAX_MANIFEST)[1] == manifest_record and
              verify_receipt(journal, "completed") == archive_id, "settled archive receipt changed")
-        need(all(absent(entries, path) for path in (INDEX_LOCK, "HEAD.lock", *GIT_IN_PROGRESS)),
+        need(all(absent(entries, path) for path in ("HEAD.lock", *GIT_IN_PROGRESS)),
              "the linked worktree has another Git operation in progress")
+        if allow_owned_lock:
+            check_index_lock(entries, journal, manifest)
+        else:
+            need(absent(entries, INDEX_LOCK), "a Git index lock is still present")
         need(absent(entries, SLOTS["rolled-back"]) and
              absent(entries, SLOTS["completed" if location == "pending" else "pending"]),
              "another Pull journal occupies the worktree")
-        retained, _ = retained_archive(journal, manifest, "completed")
+        retained, _ = retained_archive(journal, manifest, "completed", linked_index_lock=allow_owned_lock)
         return any(row[3] for row in retained.values())
 
     if slot == "pending":
+        if release_journal_index_lock and not absent(entries, INDEX_LOCK):
+            checkpoint("before-settled-unlock")
+            check(slot, allow_owned_lock=True)
+            # Git's exclusive index lock excludes cooperating writers here. Release only
+            # the hard link proved by the receipt's journal and never touch the live index.
+            check_index_lock(entries, journal, manifest)
+            os.unlink(INDEX_LOCK, dir_fd=entries)
+            files.sync(entries)
+            checkpoint("settled-unlocked")
         checkpoint("before-settled-archive")
         check(slot)
         files.rename(entries, SLOTS["pending"], entries, SLOTS["completed"], RENAME_EXCL)
@@ -133,7 +147,9 @@ def archive_settled_journal(stack, files, root, admin, project, entries, owner, 
             "old": manifest["old"], "incoming": manifest["new"]}
 
 
-def finalize(root, old, new, *, archive_settled=False, expected_tracker=None, checkpoint=lambda _: None):
+def finalize(root, old, new, *, archive_settled=False, expected_tracker=None, release_journal_index_lock=False,
+             checkpoint=lambda _: None):
+    need(not release_journal_index_lock or archive_settled, "journal lock release requires archive-only mode")
     need(not archive_settled or expected_tracker is None, "archive-only mode does not consult the tracker")
     need(expected_tracker is None or (OID.fullmatch(expected_tracker) and len(expected_tracker) == len(new)),
          "an exact tracker commit ID is required")
@@ -158,7 +174,8 @@ def finalize(root, old, new, *, archive_settled=False, expected_tracker=None, ch
              (manifest["old"], manifest["new"]) == (old, new), "expected commits or journal identity differ")
         if archive_settled:
             return archive_settled_journal(stack, files, root, admin, project, entries, owner, owner_info, journal,
-                                           manifest, manifest_record, slot, checkpoint)
+                                           manifest, manifest_record, slot, checkpoint,
+                                           release_journal_index_lock=release_journal_index_lock)
         check_refs(root, admin, manifest, require_clear_locks=True, expected_tracker=expected_tracker)
         if expected_tracker is not None:
             # A verified live branch stays at the publication commit while fetch advances
@@ -195,10 +212,15 @@ def main():
     mode.add_argument("--expect-tracker", help="verify this exact descendant when only the tracker moved after publication")
     mode.add_argument("--archive-settled", action="store_true",
                       help="archive a verified completed receipt without changing the current checkout")
+    parser.add_argument("--release-journal-index-lock", action="store_true",
+                        help="with --archive-settled, release only the verified pending journal's own index lock")
     args = parser.parse_args()
+    if args.release_journal_index_lock and not args.archive_settled:
+        parser.error("--release-journal-index-lock requires --archive-settled")
     try:
         result = finalize(args.project, args.expect_old, args.expect_incoming,
-                          archive_settled=args.archive_settled, expected_tracker=args.expect_tracker)
+                          archive_settled=args.archive_settled, expected_tracker=args.expect_tracker,
+                          release_journal_index_lock=args.release_journal_index_lock)
         print(json.dumps(result, sort_keys=True))
     except BlockingIOError:
         print(json.dumps({"state": "busy"}))
