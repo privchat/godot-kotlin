@@ -16,16 +16,18 @@ from linked_pull_apply import (
     verify_indexes, verify_ref_paths, verify_slot_metadata,
 )
 from linked_pull_recovery import (
-    MAX_MANIFEST,
-    FILE_FLAGS, SLOTS, Refused, direct_refs, exact_spelling, git, identity, journal_files, load_manifest, metadata, need,
-    owned_directory, owned_file, retained_archive, verify_branch_owner, verify_commit_pair, verify_historical_objects,
+    FILE_FLAGS, MAX_MANIFEST, OID, SLOTS, Refused, direct_refs, exact_spelling, git, identity, journal_files,
+    load_manifest, metadata, need, owned_directory, owned_file, retained_archive, verify_branch_owner,
+    verify_commit_pair, verify_historical_objects,
     verify_receipt,
 )
 
 
-def check_refs(root, admin, manifest, *, require_clear_locks):
+def check_refs(root, admin, manifest, *, require_clear_locks, expected_tracker):
     tip = manifest["new"]
-    need(direct_refs(root, admin, manifest) == (tip, tip), "the linked Pull has not published or its refs changed")
+    branch_tip, _ = direct_refs(root, admin, manifest, expected_tracker=expected_tracker)
+    need(branch_tip == tip,
+         "the linked Pull has not published or its refs changed")
     verify_branch_owner(root, admin, manifest, tip)
     verify_ref_paths(admin, manifest, require_clear_locks=require_clear_locks)
 
@@ -38,7 +40,8 @@ def pending_index_lock(files, entries, journal, manifest):
     return False
 
 
-def seal_pending(files, root, admin, project, entries, owner, journal, manifest, manifest_record, checkpoint):
+def seal_pending(files, root, admin, project, entries, owner, journal, manifest, manifest_record, checkpoint,
+                 *, expected_tracker):
     new_lock = pending_index_lock(files, entries, journal, manifest)
     checkpoint("finalize-index-lock")
 
@@ -48,7 +51,7 @@ def seal_pending(files, root, admin, project, entries, owner, journal, manifest,
         verify_slot_metadata(files, project, entries, journal, manifest, len(journal_files(manifest)), "new")
         need(owned_file(journal, "manifest.json", limit=MAX_MANIFEST)[1] == manifest_record and
              all(absent(entries, path) for path in GIT_IN_PROGRESS), "the journal or Git operation changed")
-        check_refs(root, admin, manifest, require_clear_locks=False)
+        check_refs(root, admin, manifest, require_clear_locks=False, expected_tracker=expected_tracker)
         need(ref_lock_identities(admin, manifest) == ref_locks, "a prepared Git lock changed identity")
         if locked:
             check_index_lock(entries, journal, manifest)
@@ -57,7 +60,8 @@ def seal_pending(files, root, admin, project, entries, owner, journal, manifest,
 
     try:
         with ExitStack() as ref_scope:
-            refs = PreparedRefs(ref_scope, root, admin, manifest, verify_branch=manifest["new"])
+            refs = PreparedRefs(ref_scope, root, admin, manifest, verify_branch=manifest["new"],
+                                verify_tracker=expected_tracker)
             ref_locks = ref_lock_identities(admin, manifest)
             checkpoint("finalize-prepared")
             check(locked=True)
@@ -129,7 +133,10 @@ def archive_settled_journal(stack, files, root, admin, project, entries, owner, 
             "old": manifest["old"], "incoming": manifest["new"]}
 
 
-def finalize(root, old, new, *, archive_settled=False, checkpoint=lambda _: None):
+def finalize(root, old, new, *, archive_settled=False, expected_tracker=None, checkpoint=lambda _: None):
+    need(not archive_settled or expected_tracker is None, "archive-only mode does not consult the tracker")
+    need(expected_tracker is None or (OID.fullmatch(expected_tracker) and len(expected_tracker) == len(new)),
+         "an exact tracker commit ID is required")
     files = MacFiles()
     require_grants(root, old, new)
     with ExitStack() as stack:
@@ -152,7 +159,13 @@ def finalize(root, old, new, *, archive_settled=False, checkpoint=lambda _: None
         if archive_settled:
             return archive_settled_journal(stack, files, root, admin, project, entries, owner, owner_info, journal,
                                            manifest, manifest_record, slot, checkpoint)
-        check_refs(root, admin, manifest, require_clear_locks=True)
+        check_refs(root, admin, manifest, require_clear_locks=True, expected_tracker=expected_tracker)
+        if expected_tracker is not None:
+            # A verified live branch stays at the publication commit while fetch advances
+            # the tracker. Refuse a rewind, divergent tip or non-commit even under opt-in.
+            need(git(root, admin, "cat-file", "-t", expected_tracker) == b"commit\n",
+                 "expected tracker does not point to a commit")
+            git(root, admin, "merge-base", "--is-ancestor", new, expected_tracker)
         verify_commit_pair(root, admin, manifest)
         need(absent(entries, "HEAD.lock") and all(absent(entries, name) for name in GIT_IN_PROGRESS),
              "another Git operation is in progress")
@@ -165,7 +178,7 @@ def finalize(root, old, new, *, archive_settled=False, checkpoint=lambda _: None
         else:
             need(absent(entries, SLOTS["completed"]), "another completed archive occupies the slot")
             archive_id = seal_pending(files, root, admin, project, entries, owner, journal, manifest,
-                                      manifest_record, checkpoint)
+                                      manifest_record, checkpoint, expected_tracker=expected_tracker)
         retained, _ = retained_archive(journal, manifest, "completed")
         late_file = any(row[3] for row in retained.values())
         return {"state": "finalized", "archive_id": archive_id, "archive_slot": "completed",
@@ -178,12 +191,15 @@ def main():
     parser.add_argument("project", type=Path)
     parser.add_argument("--expect-old", required=True)
     parser.add_argument("--expect-incoming", required=True)
-    parser.add_argument("--archive-settled", action="store_true",
-                        help="archive a verified completed receipt without changing the current checkout")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--expect-tracker", help="verify this exact descendant when only the tracker moved after publication")
+    mode.add_argument("--archive-settled", action="store_true",
+                      help="archive a verified completed receipt without changing the current checkout")
     args = parser.parse_args()
     try:
-        print(json.dumps(finalize(args.project, args.expect_old, args.expect_incoming,
-                                  archive_settled=args.archive_settled), sort_keys=True))
+        result = finalize(args.project, args.expect_old, args.expect_incoming,
+                          archive_settled=args.archive_settled, expected_tracker=args.expect_tracker)
+        print(json.dumps(result, sort_keys=True))
     except BlockingIOError:
         print(json.dumps({"state": "busy"}))
         return 2

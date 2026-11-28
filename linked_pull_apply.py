@@ -307,7 +307,10 @@ def snapshot_matches(root, admin, project, entries, owner_fd, journal, manifest,
 
 
 class PreparedRefs:
-    def __init__(self, stack, root, admin, manifest, *, verify_branch=None):
+    def __init__(self, stack, root, admin, manifest, *, verify_branch=None, verify_tracker=None):
+        need(verify_tracker is None or (verify_branch is not None and OID.fullmatch(verify_tracker) and
+             len(verify_tracker) == len(manifest["new"])),
+             "a different exact tracker expectation is allowed only for verify-only ref transactions")
         self.process = subprocess.Popen(
             [GIT, "--no-optional-locks", "-c", "core.hooksPath=/dev/null", "-c", "core.fsync=all",
              "-c", "core.fsyncMethod=fsync", "-C", str(root), f"--git-dir={admin}", f"--work-tree={root}",
@@ -320,7 +323,8 @@ class PreparedRefs:
         self.pending = b""
         branch, tracker, old, new = (manifest[key] for key in ("branch", "tracker", "old", "new"))
         action = f"verify {branch} {verify_branch}" if verify_branch is not None else f"update {branch} {new} {old}"
-        self.command(f"start\noption no-deref\nverify {tracker} {new}\noption no-deref\n{action}\nprepare\n")
+        tracker_tip = new if verify_tracker is None else verify_tracker
+        self.command(f"start\noption no-deref\nverify {tracker} {tracker_tip}\noption no-deref\n{action}\nprepare\n")
         self.ack(b"start: ok")
         self.ack(b"prepare: ok")
 

@@ -394,7 +394,7 @@ def orientation(active, parked, expected):
     return "foreign"
 
 
-def direct_refs(root, admin, manifest):
+def direct_refs(root, admin, manifest, *, expected_tracker=None):
     branch, tracker = manifest["branch"], manifest["tracker"]
     for ref in (branch, tracker):
         git(root, admin, "check-ref-format", ref)
@@ -403,7 +403,8 @@ def direct_refs(root, admin, manifest):
          "HEAD no longer occupies the recorded branch")
     refs = tuple(git(root, admin, "show-ref", "--verify", "--hash", ref).decode("ascii").strip()
                  for ref in (branch, tracker))
-    need(refs[0] in (manifest["old"], manifest["new"]) and refs[1] == manifest["new"],
+    tracker_tip = manifest["new"] if expected_tracker is None else expected_tracker
+    need(refs[0] in (manifest["old"], manifest["new"]) and refs[1] == tracker_tip,
          "the recorded branch or tracker has changed")
     for oid in (manifest["old"], manifest["new"]):
         need(git(root, admin, "cat-file", "-t", oid) == b"commit\n", "recorded commit is no longer available")
