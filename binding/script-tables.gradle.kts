@@ -2382,7 +2382,7 @@ fun lineHookEdits(toks: List<Tok>, resPath: String, infixNames: Set<String>): Li
             }
         }
     }
-    fun isDoTrailer(index: Int): Boolean {
+    fun simpleDoTrailer(index: Int): Boolean {
         if (toks.getOrNull(index)?.text != "while") return false
         val block = braceOpenOf[index - 1]
         if (block != null) return toks.getOrNull(block - 1)?.text == "do"
@@ -2402,9 +2402,11 @@ fun lineHookEdits(toks: List<Tok>, resPath: String, infixNames: Set<String>): Li
     }
 
     // An unbraced assignment with one numeric token has no nested if that could capture the next else.
-    fun ifBranchEnd(start: Int): Int? {
+    fun ifBranchEnd(start: Int, allowCall: Boolean): Int? {
         closeOf[start]?.let { return it }
         val target = bareId(start) ?: return null
+        if (allowCall && target.text !in setOf("if", "for", "while", "when", "catch"))
+            parenCloseOf[start + 1]?.let { return it }
         val assignment = toks.getOrNull(start + 1) ?: return null
         val value = toks.getOrNull(start + 2) ?: return null
         return (start + 2).takeIf {
@@ -2415,20 +2417,21 @@ fun lineHookEdits(toks: List<Tok>, resPath: String, infixNames: Set<String>): Li
 
     // Find the end of a compound body only when its own delimiters identify it. A nested if can be wrapped
     // after matching its explicit else to a braced arm or a complete single-line assignment.
-    fun structuredBodyEnd(index: Int): Int? {
+    fun structuredBodyEnd(index: Int, findDoTail: Boolean = false): Int? {
         fun headerBlockEnd(head: Int): Int? = parenCloseOf[head + 1]?.let { closeOf[it + 1] }
         when (toks[index].text) {
             "if" -> {
                 var branch = index
                 while (true) {
                     val headerEnd = parenCloseOf[branch + 1] ?: return null
-                    val end = ifBranchEnd(headerEnd + 1) ?: return null
+                    val end = ifBranchEnd(headerEnd + 1, findDoTail) ?: return null
                     val otherwise = bareId(end + 1) ?: return null
-                    if (otherwise.text != "else") return null
+                    if (otherwise.text != "else") return end.takeIf { findDoTail && otherwise.text == "while" }
                     // The existing leaf hook can wrap the whole line only when the else starts on its own line.
-                    if (toks[headerEnd + 1].line != toks[headerEnd].line && otherwise.line == toks[end].line) return null
+                    if (!findDoTail && toks[headerEnd + 1].line != toks[headerEnd].line &&
+                        otherwise.line == toks[end].line) return null
                     val body = end + 2
-                    if (bareId(body)?.text != "if") return ifBranchEnd(body)
+                    if (bareId(body)?.text != "if") return ifBranchEnd(body, findDoTail)
                     branch = body
                 }
             }
@@ -2447,11 +2450,21 @@ fun lineHookEdits(toks: List<Tok>, resPath: String, infixNames: Set<String>): Li
             }
             "do" -> {
                 val bodyEnd = closeOf[index + 1] ?: return null
-                return if (isDoTrailer(bodyEnd + 1)) parenCloseOf[bodyEnd + 2] else null
+                return if (simpleDoTrailer(bodyEnd + 1)) parenCloseOf[bodyEnd + 2] else null
             }
             else -> return null
         }
     }
+    // Conditional do bodies can end in a call or a when brace. In that case the
+    // preceding token alone cannot distinguish the mandatory while from a new loop.
+    val conditionalDoTrailers = toks.indices.mapNotNull { index ->
+        if (bareId(index)?.text != "do") return@mapNotNull null
+        val body = index + 1
+        if (bareId(body)?.text !in setOf("if", "when")) return@mapNotNull null
+        val tail = (structuredBodyEnd(body, findDoTail = true) ?: return@mapNotNull null) + 1
+        tail.takeIf { bareId(it)?.text == "while" && parenCloseOf[it + 1] != null }
+    }.toSet()
+    fun isDoTrailer(index: Int): Boolean = index in conditionalDoTrailers || simpleDoTrailer(index)
     fun opensLambda(index: Int): Boolean {
         val before = toks.getOrNull(index - 1) ?: return false
         if (before.kind == TokKind.ID && before.text in setOf("else", "try", "finally", "do", "init", "get", "set", "object")) return false
@@ -2643,14 +2656,19 @@ fun lineHookEdits(toks: List<Tok>, resPath: String, infixNames: Set<String>): Li
             // `kotlin.run { <hook>; <statement> }`. `run` is inline, so the body keeps its value (an `if`/`when` used as
             // an expression), `return` stays non-local and `break`/`continue` still reach the loop (Kotlin 2.2+). Only a
             // body whose end is known from its delimiters can be wrapped.
-            val controlHeader = previous.text == ")" && openOf[index - 1]?.let { openAt ->
-                toks.getOrNull(openAt - 1)?.let {
+            val controlHead = if (previous.text == ")") openOf[index - 1]?.let { openAt ->
+                toks.getOrNull(openAt - 1)?.takeIf {
                     it.kind == TokKind.ID && it.text in setOf("if", "for", "while") && !isDoTrailer(openAt - 1)
-                }
-            } == true
+                }?.text
+            } else null
+            val controlHeader = controlHead != null
             val bracelessBody = !lambdaArrow && (controlHeader || (previous.kind == TokKind.ID && previous.text in setOf("else", "do")) ||
                 (previous.text == "->" && open.lastOrNull() == 'W'))
-            if (bracelessBody && startsStatement && tok.text !in setOf("val", "var", "fun", "class")) {
+            // The compiler pass owns these exact conditional loop bodies. A synthetic
+            // source block here would hide the body shape and its real lexical scope.
+            val compilerLoopBody = bareId(index)?.text in setOf("if", "when") &&
+                (controlHead in setOf("for", "while") || previous.kind == TokKind.ID && previous.text == "do")
+            if (bracelessBody && !compilerLoopBody && startsStatement && tok.text !in setOf("val", "var", "fun", "class")) {
                 val structured = tok.kind == TokKind.ID && tok.text in setOf("if", "when", "try", "do")
                 val structuredEnd = if (structured) structuredBodyEnd(index) else null
                 var e = structuredEnd ?: index
@@ -2701,7 +2719,7 @@ fun lineHookEdits(toks: List<Tok>, resPath: String, infixNames: Set<String>): Li
                     edits.add(SourceEdit(last.end, 0, " }"))
                 }
             }
-            if (statementContext() && previousEnds && startsStatement) {
+            if (statementContext() && !compilerLoopBody && previousEnds && startsStatement) {
                 // The statement that ended here completes a pending declaration of this block.
                 val level = open.size - 1
                 pending[level]?.let { completed ->
