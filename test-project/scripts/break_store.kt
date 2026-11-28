@@ -4825,6 +4825,42 @@ class BreakStore : GodotScript() {
         return "$first:$second:$measured:$continuationTrace"
     }
 
+
+    private fun continuationNestedWhenSubject(tag: String, value: Long): List<List<Long?>?> =
+        listOf(listOf(continuationWhenSubject(tag, value)))
+
+    fun kotlin_when_parameterized_continuation(enabled: Boolean): String {
+        continuationTrace = ""
+        if (!enabled) return "disabled:"
+        var measured = 2L
+        val first = when (
+            val measured:
+                Long? = (
+                /* This nullable binding still sees the caller number. */ continuationWhenSubject("S", measured + 3L)
+            )
+        ) {
+            5L -> {
+                continuationTrace += "A"
+                (measured ?: -1L) + 5L
+            }
+            else -> continuationWhenSubject("X", -1L)
+        }
+        measured += 1L
+        val second = when (
+            val measured:
+                kotlin.collections.List<
+                    List<Long?>?
+                >? = (
+                /* The generic subject still sees the caller number. */ continuationNestedWhenSubject("T", measured + 4L)
+            )
+        ) {
+            null -> continuationWhenSubject("Y", -2L)
+            else ->
+                continuationWhenSubject("B", measured!!.single()!!.single()!! + 13L)
+        }
+        return "$first:$second:$measured:$continuationTrace"
+    }
+
     fun kotlin_map_translation(translationId: Long): String {
         val translation = godot.scripting.GodotObject.wrap(translationId).asTranslation()
         val rows = translation.messages.map { (key, value) ->

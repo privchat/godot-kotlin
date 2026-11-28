@@ -140,24 +140,48 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
 
     private record InfixOperandToken(SourcePosition operator, String spelling) {}
 
-    private enum WhenSubjectPrefix {
-        START, BINDING_NAME, SEPARATOR, TYPE_NAME, TYPE_SUFFIX, INITIALIZER;
+    private static final class WhenSubjectPrefix {
+        private enum Part { START, BINDING_NAME, SEPARATOR, TYPE_NAME, TYPE_SUFFIX, TYPE_END, INITIALIZER }
+        private Part part = Part.START;
+        private int typeArguments;
 
-        WhenSubjectPrefix advance(IElementType token) {
-            return switch (this) {
-                case START -> token == KtTokens.VAL_KEYWORD ? BINDING_NAME : null;
-                case BINDING_NAME -> token == KtTokens.IDENTIFIER ? SEPARATOR : null;
-                case SEPARATOR -> token == KtTokens.COLON ? TYPE_NAME :
-                    token == KtTokens.EQ ? INITIALIZER : null;
-                case TYPE_NAME -> token == KtTokens.IDENTIFIER ? TYPE_SUFFIX : null;
-                case TYPE_SUFFIX -> token == KtTokens.DOT ? TYPE_NAME :
-                    token == KtTokens.EQ ? INITIALIZER : null;
+        boolean advance(IElementType token) {
+            part = switch (part) {
+                case START -> token == KtTokens.VAL_KEYWORD ? Part.BINDING_NAME : null;
+                case BINDING_NAME -> token == KtTokens.IDENTIFIER ? Part.SEPARATOR : null;
+                case SEPARATOR -> token == KtTokens.COLON ? Part.TYPE_NAME :
+                    token == KtTokens.EQ ? Part.INITIALIZER : null;
+                case TYPE_NAME -> token == KtTokens.IDENTIFIER ? Part.TYPE_SUFFIX : null;
+                case TYPE_SUFFIX, TYPE_END -> advanceTypeSuffix(token);
                 case INITIALIZER -> null;
             };
+            return part != null;
+        }
+
+        private Part advanceTypeSuffix(IElementType token) {
+            if (part == Part.TYPE_SUFFIX && token == KtTokens.DOT) return Part.TYPE_NAME;
+            if (part == Part.TYPE_SUFFIX && token == KtTokens.LT) {
+                typeArguments++;
+                return Part.TYPE_NAME;
+            }
+            if (part == Part.TYPE_SUFFIX && token == KtTokens.QUEST) return Part.TYPE_END;
+            if (typeArguments != 0) {
+                if (token == KtTokens.COMMA) return Part.TYPE_NAME;
+                if (token == KtTokens.GT) {
+                    typeArguments--;
+                    return Part.TYPE_SUFFIX;
+                }
+                return null;
+            }
+            return token == KtTokens.EQ ? Part.INITIALIZER : null;
         }
 
         boolean startsExpression(IElementType token) {
-            return this == INITIALIZER || this == START && token != KtTokens.VAL_KEYWORD;
+            return part == Part.INITIALIZER || part == Part.START && token != KtTokens.VAL_KEYWORD;
+        }
+
+        void beginExpression() {
+            part = Part.INITIALIZER;
         }
     }
 
@@ -267,19 +291,18 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 if (openedWhen != null) {
                     if (whenPrefix.startsExpression(token)) {
                         // Kotlin IR can omit authored parentheses. Keep their positions and the first inner token.
-                        whenPrefix = WhenSubjectPrefix.INITIALIZER;
+                        whenPrefix.beginExpression();
                         if (line > openedWhen.line())
                             authoredWhenSubjects.computeIfAbsent(openedWhen, ignored -> new HashSet<>()).add(position);
                         if (token != KtTokens.LPAR) openedWhen = null;
                     } else {
-                        // Accept a plain name with an optional qualified type. Type tokens are not breakpoints.
-                        whenPrefix = whenPrefix.advance(token);
-                        if (whenPrefix == null) openedWhen = null;
+                        // A bound subject begins after its complete optional type, never on a type line.
+                        if (!whenPrefix.advance(token)) openedWhen = null;
                     }
                 }
                 if (pendingWhen != null && token == KtTokens.LPAR) {
                     openedWhen = pendingWhen;
-                    whenPrefix = WhenSubjectPrefix.START;
+                    whenPrefix = new WhenSubjectPrefix();
                 }
                 pendingWhen = token == KtTokens.WHEN_KEYWORD ? position : null;
                 if (token == KtTokens.IF_KEYWORD) authoredConditionHeaders.add(position);

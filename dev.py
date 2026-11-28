@@ -13255,6 +13255,10 @@ def main():
                        "--case", "when-typed-continuation", "--log", str(LOGS / "debugger-when-typed-continuation-engine.log")],
                       "debugger-when-typed-continuation", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
+                       "--case", "when-parameterized-continuation",
+                       "--log", str(LOGS / "debugger-when-parameterized-continuation-engine.log")],
+                      "debugger-when-parameterized-continuation", timeout=150).strip())
+        print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "commented-inline-entry", "--log", str(LOGS / "debugger-commented-inline-entry-engine.log")],
                       "debugger-commented-inline-entry", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
