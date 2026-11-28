@@ -499,6 +499,24 @@ def conditional_do_tails(source):
     return fixture, expected
 
 
+def conditional_for_sources(source):
+    function = "kotlin_conditional_for_sources"
+    body = method_lines(source, function)
+    markers = ("grouped if iterable source", "grouped when iterable source",
+               "ordinary iterable source control", "untaken grouped iterable source")
+    anchors = [next(i for i, line in body if marker in line) for marker in markers]
+    trace = "kotlin_conditional_for_sources_trace"
+    fixture = {
+        "anchors": anchors,
+        "calls": [call for mode in range(5) for call in ([function, mode], [trace])],
+        "integer_arguments": True,
+        "results": ["120", "", "123", "aihnb", "129", "cde", "122", "fg", "120", "k"],
+    }
+    expected = [([STORE, line, function], {"continuationTrace": "", "observed": 120})
+                for line in anchors[:3]]
+    return fixture, expected
+
+
 def grouped_custom_ranges(source):
     function = "kotlin_grouped_custom_ranges"
     body = method_lines(source, function)
@@ -2182,6 +2200,7 @@ CASES = {
     "conditional-subjects": conditional_subjects,
     "conditional-headers": conditional_headers,
     "conditional-do-tails": conditional_do_tails,
+    "conditional-for-sources": conditional_for_sources,
     "grouped-membership": grouped_membership,
     "split-type-operands": split_type_operands,
     "grouped-boolean": grouped_boolean,

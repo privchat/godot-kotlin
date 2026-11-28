@@ -3130,9 +3130,12 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 call.getArguments().size() != 1 ||
                 !isReceiver(call.getSymbol().getOwner().getParameters().get(0).getKind())) return loop;
             var owner = site(loop.getStartOffset());
-            var location = expressionSite(call.getArguments().get(0));
-            if (owner == null || location == null || location.line() <= owner.line() || !location.prefix().isEmpty())
-                return loop;
+            if (owner == null) return loop;
+            var source = call.getArguments().get(0);
+            var location = expressionSite(source);
+            if (location == null || !location.prefix().isEmpty())
+                location = conditionalValueOnLaterLine(source, owner.line());
+            if (location == null || location.line() <= owner.line()) return loop;
             // The source expression is the first evaluation of this lowered loop. Wrap the intact
             // block so Native still sees the original iterator and range shapes for lowering.
             return instrument(loop, location);
@@ -3524,7 +3527,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     branch.setCondition(instrumentAuthoredCondition(branch.getCondition(), owner));
                 }
                 var value = branch.getResult();
-                var nested = owner == null ? null : unbracedConditionalArm(value, owner.line());
+                var nested = owner == null ? null : conditionalValueOnLaterLine(value, owner.line());
                 if (nested != null) {
                     branch.setResult(instrument(value, nested));
                     continue;
@@ -3629,15 +3632,15 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             return instrument(condition, location);
         }
 
-        private Site unbracedConditionalArm(IrExpression value, int ownerLine) {
+        private Site conditionalValueOnLaterLine(IrExpression value, int ownerLine) {
             var keyword = conditionalKeyword(value);
             if (!"if".equals(keyword) && !"when".equals(keyword)) return null;
             var start = site(value.getStartOffset());
             if (start == null || start.line() <= ownerLine ||
                 !startsConditionalKeyword(start, keyword) || !conditionalArgumentPrefix(start.prefix(), ""))
                 return null;
-            // Hook the compiler's whole selected arm. Authored parentheses do not
-            // change the association of either when's labels or a nested if's else.
+            // Hook the whole resolved expression, retaining the associations of
+            // its when labels or if/else branches inside the authored group.
             return splitOperandLocation(new SourcePosition(start.line(), entry.getColumnNumber(start.offset())));
         }
 

@@ -1198,6 +1198,77 @@ class BreakStore : GodotScript() {
 
     fun kotlin_conditional_do_tails_trace(): String = continuationTrace
 
+    fun kotlin_conditional_for_sources(mode: Long): String {
+        continuationTrace = ""
+        var observed = 120L
+        class Source(private val items: LongArray) {
+            operator fun iterator(): Iterator<Long> {
+                continuationTrace += "i"
+                return object : Iterator<Long> {
+                    var index = 0
+                    override fun hasNext(): Boolean {
+                        continuationTrace += "h"
+                        return index < items.size
+                    }
+                    override fun next(): Long {
+                        continuationTrace += "n"
+                        return items[index++]
+                    }
+                }
+            }
+        }
+        fun wrapped(tag: String, vararg values: Long): Source {
+            continuationTrace += tag
+            return Source(values)
+        }
+        fun array(tag: String, vararg values: Long): LongArray {
+            continuationTrace += tag
+            return values
+        }
+        fun guard(): Boolean {
+            continuationTrace += "k"
+            return false
+        }
+        if (mode == 1L) {
+            for (entry in ((
+                (/* grouped if iterable source */ if (mode == 1L) wrapped("a", 3L, 9L) else wrapped("n"))
+            ))) {
+                observed += entry
+                continuationTrace += "b"
+                break
+            }
+        }
+        if (mode == 2L) {
+            for (entry in (
+                (/* grouped when iterable source */ when (mode) {
+                    2L -> array("c", 4L, 5L)
+                    else -> array("n")
+                })
+            )) {
+                observed += entry
+                continuationTrace += if (entry == 4L) "d" else "e"
+            }
+        }
+        if (mode == 3L) {
+            for (entry in
+                array("f", 2L) // ordinary iterable source control
+            ) {
+                observed += entry
+                continuationTrace += "g"
+            }
+        }
+        if (mode == 4L && guard()) {
+            for (entry in (
+                (/* untaken grouped iterable source */ if (mode == 4L) array("n", 2L) else array("x"))
+            )) {
+                observed += entry
+            }
+        }
+        return observed.toString()
+    }
+
+    fun kotlin_conditional_for_sources_trace(): String = continuationTrace
+
     private fun continuationBoolean(tag: String, value: Boolean): Boolean {
         continuationTrace += tag
         return value
