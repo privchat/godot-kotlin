@@ -37,6 +37,8 @@
 
 候选 `ffc2561f` 的真实 Git／APFS 专项 13 项通过，含 64 个深层文件、强制中断、对象回收后的 ZIP 和七项拒绝。原有嵌套与大批量事务共 22 项回归通过。 [操作与边界](LINKED_PULL_RECOVERY.md#replace-up-to-64-files-inside-existing-directory-trees)
 
+候选 `8ab41abb` 将八层、64 文件的替换事务接入 Godot 的 **Verify and Apply Linked Git Files** 菜单。官方 beta3 无头编辑器共验证 25 项，覆盖预览确认、归档原文件、保留无关缓冲区的未保存编辑及撤销记录、拒绝已打开的目标文件、拒绝确认后的外部改写，以及上限之外和不支持的增删。 [编辑器操作](LINKED_PULL_RECOVERY.md#preview-the-exact-incoming-changes)
+
 ### Godot beta3 构造器别名导航、条件主体停点与动画采样
 
 原生构建提交为 `f29dcab0`，专项驱动为 `d454d814`。以下为各专项的验证范围。
