@@ -271,7 +271,7 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                                         reportNamedArgumentLookup(context, call);
                                     }
                                     if (CONTEXT_PROOF) reportContextProof(context, call);
-                                    reportLookup(context, call.getCalleeReference(), call.getSource(), BinarySourceLookup.Access.CALL);
+                                    reportFunctionLookup(context, call);
                                 }
                                 return;
                             }
@@ -713,6 +713,22 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
         return match != null && owner.getPackageFqName().equals(match.getPackageFqName())
                 && owner.getShortClassName().equals(match.getImportedName())
                 && Objects.equals(owner.getOuterClassId(), match.getResolvedParentClassId());
+    }
+
+    private static void reportFunctionLookup(CheckerContext context, FirFunctionCall call) {
+        var reference = call.getCalleeReference();
+        var symbol = exactLookup(context, reference);
+        if (!(symbol instanceof FirNamedFunctionSymbol) && !(symbol instanceof FirConstructorSymbol)) return;
+        var source = call.getSource();
+        var receiver = call.getExplicitReceiver();
+        var receiverSource = receiver == null ? null : receiver.getSource();
+        int start = source == null ? -1 : source.getStartOffset();
+        if (receiverSource != null) start = Math.min(start, receiverSource.getStartOffset());
+        int end = source == null ? -1 : source.getEndOffset();
+        // Match compiler-reported errors to this exact input after diagnostics finish.
+        // A recovered FIR symbol can otherwise look resolved while an argument has no type.
+        System.out.println("GODOT_K2_CALL_SPAN " + start + " " + end);
+        reportLookup(context, reference, source, BinarySourceLookup.Access.CALL);
     }
 
     private static void reportPropertyWrite(CheckerContext context, FirVariableAssignment assignment,

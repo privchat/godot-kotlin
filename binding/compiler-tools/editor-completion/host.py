@@ -1172,12 +1172,15 @@ def binary_source(compiler, pin, record, attachments, property_read=False):
     return f"LIB\t{title}/{entry}\t{line}\t{base64.b64encode(content).decode('ascii')}"
 
 
-def run_cancellable(command, env, source, deadline):
-    process = subprocess.Popen(command, env=env, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
+def run_cancellable(command, env, source, deadline, *, diagnostics=None):
+    stderr = subprocess.PIPE if diagnostics is not None else subprocess.DEVNULL
+    process = subprocess.Popen(command, env=env, stdout=subprocess.PIPE, stderr=stderr, text=True,
                                start_new_session=True)
     while True:
         try:
-            stdout, _ = process.communicate(timeout=0.2)
+            stdout, errors = process.communicate(timeout=0.2)
+            if diagnostics is not None:
+                diagnostics.append(errors)
             return process.returncode, stdout
         except subprocess.TimeoutExpired:
             if time.monotonic() >= deadline or not source.is_file():
@@ -1500,6 +1503,41 @@ def verified_completion_rows(before, after, names, sources, output, env, compile
     return "\n".join([empty, *(row for row in rows if row)])
 
 
+FIR_CALL_SPAN = re.compile(r"^GODOT_K2_CALL_SPAN (-?[0-9]+) (-?[0-9]+)$", re.MULTILINE)
+FIR_SOURCE_ERROR = re.compile(r"^(/[^\n]+):([1-9][0-9]*):([1-9][0-9]*): error:", re.MULTILINE)
+
+
+def errors_allow_fir_call(source, lookup, output, diagnostics):
+    spans = set(FIR_CALL_SPAN.findall(output))
+    if not spans:
+        return True
+    if len(spans) != 1:
+        return False
+    start, end = map(int, spans.pop())
+    lookup_start, lookup_end = map(int, lookup.split(":"))
+    # Offsets and diagnostic columns are UTF-16 in the pinned Kotlin/Native compiler.
+    lines = source.read_bytes().decode("utf-8").split("\n")
+    lengths = [len(line.encode("utf-16-le")) // 2 for line in lines]
+    offsets = [0]
+    for length in lengths[:-1]:
+        offsets.append(offsets[-1] + length + 1)
+    if not 0 <= start <= lookup_start < lookup_end <= end <= offsets[-1] + lengths[-1]:
+        return False
+    errors = FIR_SOURCE_ERROR.findall(diagnostics)
+    if not errors:
+        return False
+    active = source.resolve()
+    for file, line, column in errors:
+        if Path(file).resolve() != active:
+            continue
+        row, column = int(line) - 1, int(column) - 1
+        if row >= len(offsets) or column > lengths[row]:
+            return False
+        if start <= offsets[row] + column < end:
+            return False
+    return True
+
+
 def infer(sources, output, env, overlay_count, complete_scope, coverage, attachments, prefix="", *, standalone_scope=False):
     source = sources[0]
     build = compiler_build_directory(env)
@@ -1540,11 +1578,11 @@ def infer(sources, output, env, overlay_count, complete_scope, coverage, attachm
     # editor buffers only, and accept the IR coordinates if FIR selects the same signature.
     deadline = time.monotonic() + (23 if env.get("GODOT_KOTLIN_COMPLETION_LARGE_INDEX") == "1" else 15)
 
-    def compile_sources(inputs, destination=output, process_env=env, options=()):
+    def compile_sources(inputs, destination=output, process_env=env, options=(), *, diagnostics=None):
         return run_cancellable([compiler, "-produce", "library", "-module-name", "godot_editor_probe",
                                 "-library", klib, "-library", interop, "-friend-modules", klib,
                                 f"-Xplugin={plugin}", *options, *libraries, *inputs, "-o", destination],
-                               process_env, source, deadline)
+                               process_env, source, deadline, diagnostics=diagnostics)
 
     if not env.get("GODOT_KOTLIN_COMPLETION_LOOKUP"):
         source_text = source.read_text(encoding="utf-8")
@@ -1576,14 +1614,19 @@ def infer(sources, output, env, overlay_count, complete_scope, coverage, attachm
     if answer or not source.is_file():
         return answer
 
-    exit_code, stdout = compile_sources(sources)
+    lookup = env.get("GODOT_KOTLIN_COMPLETION_LOOKUP")
+    # Keep the compiler's diagnostic stream separate from plugin records. Error reports
+    # can echo arbitrary source text that must never be interpreted as a destination.
+    diagnostics = []
+    exit_code, stdout = compile_sources(sources, diagnostics=diagnostics if lookup else None)
     members = sorted(set(MEMBER.findall(stdout)))
-    if env.get("GODOT_KOTLIN_COMPLETION_LOOKUP"):
+    if lookup:
         # The import checker identifies a single declaration. The full compiler
         # must also accept the directive, including rules for aliases and APIs.
         if exit_code not in (0, 1) or len(members) != 1:
             return ""
-        if exit_code != 0 and "GODOT_K2_IMPORT_CANDIDATE" in stdout.splitlines():
+        if exit_code != 0 and ("GODOT_K2_IMPORT_CANDIDATE" in stdout.splitlines()
+                               or not errors_allow_fir_call(source, lookup, stdout, "".join(diagnostics))):
             return ""
         result = "LOOKUP false false\n" + " ".join(members[0])
         binary = set(BINARY.findall(stdout))

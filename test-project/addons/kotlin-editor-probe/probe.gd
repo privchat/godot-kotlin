@@ -11754,7 +11754,7 @@ func _async_navigation_gate() -> void:
 	if case == "replace-lookup":
 		await _async_navigation_replacement(scripts, path)
 		return
-	if case in ["member-property-lookup", "member-property-this-lookup", "member-property-chain-lookup", "member-property-super-lookup", "member-property-object-lookup", "member-property-mutation-lookup", "extension-property-lookup", "member-call-receiver-lookup"]:
+	if case in ["member-property-lookup", "member-property-this-lookup", "member-property-chain-lookup", "member-property-super-lookup", "member-property-object-lookup", "member-property-mutation-lookup", "extension-property-lookup", "member-call-receiver-lookup", "invalid-call-input-lookup"]:
 		await _async_navigation_authored_targets(scripts, path, case)
 		return
 	if case in ["property-read-lookup", "same-package-overload-lookup"]:
@@ -11999,6 +11999,7 @@ func _async_navigation_authored_targets(scripts: ScriptEditor, path: String, cas
 		var mutation := case == "member-property-mutation-lookup"
 		var extension_property := case == "extension-property-lookup"
 		var call_receiver := case == "member-call-receiver-lookup"
+		var invalid_call_input := case == "invalid-call-input-lookup"
 		var starting_line := 2
 		if this_receiver:
 			imports = "package test.project\nimport async.boundary.LookupBase\nclass Derived : LookupBase() {\n"
@@ -12085,6 +12086,21 @@ func _async_navigation_authored_targets(scripts: ScriptEditor, path: String, cas
 				["fun refuseType(holder: CallHolder) = holder.child.describe(false)", "describe", ""],
 				["fun refuseVisibility(holder: CallHolder) = holder.child.hidden(7)", "hidden", ""],
 			]
+		elif invalid_call_input:
+			imports = "package test.project\nimport async.boundary.choose\nimport async.boundary.number\nimport async.boundary.singleton\n"
+			starting_line = 4
+			rows = [
+				["fun validNested() = choose(number(7))", "choose", 'fun choose(value: Int): String = "exact"'],
+				["fun validReceiver() = singleton(7).picked(17)", "picked", "    fun picked(arg: Int): Int = arg"],
+				["fun validDespiteNeighbors() = choose(17)", "choose", 'fun choose(value: Int): String = "exact"'],
+				["fun invalidProvider() = choose(number(false))", "choose", ""],
+				["fun unresolvedProvider() = choose(unknown())", "choose", ""],
+				["fun unresolvedValue() = choose(unknown)", "choose", ""],
+				["fun invalidReceiver() = singleton(false).picked(17)", "picked", ""],
+				["fun invalidIndex() = choose(arrayOf(17)[false])", "choose", ""],
+				['fun invalidCondition() = "🎮" + choose(if (17) 1 else 2)', "choose", ""],
+				["fun invalidArithmetic() = choose(1 + false)", "choose", ""],
+			]
 		var source := imports
 		for row in rows:
 			source += row[0] + "\n"
@@ -12145,6 +12161,12 @@ func _async_navigation_authored_targets(scripts: ScriptEditor, path: String, cas
 				" implicit=", passed_rows[2], " explicit=", passed_rows[3], " outer=", passed_rows[4],
 				" super=", passed_rows[5], " qualified_super=", passed_rows[6], " singleton=", passed_rows[7],
 				" extension=", passed_rows[8], " wrong_type_refused=", passed_rows[9], " private_refused=", passed_rows[10])
+		elif invalid_call_input:
+			print("KOTLIN_ASYNC_NAVIGATION_CALL_INPUT valid_nested=", passed_rows[0], " valid_receiver=", passed_rows[1],
+				" unrelated_errors_preserved=", passed_rows[2], " nested_refused=", passed_rows[3],
+				" missing_call_refused=", passed_rows[4], " missing_value_refused=", passed_rows[5],
+				" receiver_refused=", passed_rows[6], " index_refused=", passed_rows[7],
+				" condition_refused=", passed_rows[8], " arithmetic_refused=", passed_rows[9])
 		else:
 			print("KOTLIN_ASYNC_NAVIGATION_MEMBER_PROPERTY override=", passed_rows[0], " inherited=", passed_rows[1],
 				" safe_var=", passed_rows[2], " safe_override=", passed_rows[3], " constructor_val=", passed_rows[4],

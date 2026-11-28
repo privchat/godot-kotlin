@@ -31,9 +31,10 @@ MEMBER_PROPERTY_OBJECT_CASE = "member-property-object-lookup"
 MEMBER_PROPERTY_MUTATION_CASE = "member-property-mutation-lookup"
 EXTENSION_PROPERTY_CASE = "extension-property-lookup"
 MEMBER_CALL_RECEIVER_CASE = "member-call-receiver-lookup"
+INVALID_CALL_INPUT_CASE = "invalid-call-input-lookup"
 AUTHORED_TARGET_CASES = (MEMBER_PROPERTY_CASE, MEMBER_PROPERTY_THIS_CASE, MEMBER_PROPERTY_CHAIN_CASE,
                          MEMBER_PROPERTY_SUPER_CASE, MEMBER_PROPERTY_OBJECT_CASE, MEMBER_PROPERTY_MUTATION_CASE, EXTENSION_PROPERTY_CASE,
-                         MEMBER_CALL_RECEIVER_CASE)
+                         MEMBER_CALL_RECEIVER_CASE, INVALID_CALL_INPUT_CASE)
 COMPLETE_SCOPE_CASES = (*TEMPLATE_CASES, PROPERTY_READ_CASE, SAME_PACKAGE_CASE, *AUTHORED_TARGET_CASES)
 CASES = ("control", REPLACEMENT_CASE, *DESTINATION_CASES, "overload-added", "overload-workspace-added", *AFTER_RECEIPT_CASES, "unsealed-answer", "overload-ignored-added", "disk-replace", "dependency-static", "dependency-replace",
          "dependency-workspace-static", "dependency-workspace-replace", "buffer-edit", "switch-tab", "close-tab", "repath-tab", "disable-editor", "shutdown", "expired", "late-exit")
@@ -283,6 +284,16 @@ object CallRegistry {
 }
 fun CallChild.encoded(value: Int): Int = value + 61
 """)
+            if case == INVALID_CALL_INPUT_CASE:
+                indexed.write_text("""package async.boundary
+fun choose(value: Int): String = "exact"
+fun choose(value: Any): String = "wider"
+fun number(mode: Int): Int = mode
+fun singleton(mode: Int): InputSelector = InputSelector()
+class InputSelector {
+    fun picked(arg: Int): Int = arg
+}
+""")
             source_hash = hashlib.sha256(indexed.read_bytes()).hexdigest()
             gate = scratch / "gate"
             wrapper = scratch / "gated-host.py"
@@ -296,7 +307,8 @@ fun CallChild.encoded(value: Int): Int = value + 61
                        GODOT_KOTLIN_COMPLETION_BUILD_DIR=str(probe.ROOT / "binding/build"),
                        GODOT_KOTLIN_COMPLETION_SOURCE_ROOTS="nav_async",
                        GODOT_KOTLIN_TEST_OPENER=str(scratch / "opener.log"))
-            analysis_dir = os.environ.get("GODOT_KOTLIN_COMPLETION_ANALYSIS_API_DIR") if case in COMPLETE_SCOPE_CASES else None
+            analysis_dir = (os.environ.get("GODOT_KOTLIN_COMPLETION_ANALYSIS_API_DIR")
+                            if case in COMPLETE_SCOPE_CASES and case != INVALID_CALL_INPUT_CASE else None)
             if case in COMPLETE_SCOPE_CASES:
                 env.pop("GODOT_KOTLIN_COMPLETION_SOURCE_ROOTS")
                 if analysis_dir:
@@ -376,7 +388,7 @@ fun CallChild.encoded(value: Int): Int = value + 61
             expected_lookups = {
                 TEMPLATE_ESCAPED_CASE: 4, PROPERTY_READ_CASE: 2, SAME_PACKAGE_CASE: 2,
                 MEMBER_PROPERTY_CASE: 5, MEMBER_PROPERTY_THIS_CASE: 3, MEMBER_PROPERTY_CHAIN_CASE: 3,
-                MEMBER_PROPERTY_SUPER_CASE: 3, MEMBER_PROPERTY_OBJECT_CASE: 5, MEMBER_PROPERTY_MUTATION_CASE: 6, EXTENSION_PROPERTY_CASE: 5, MEMBER_CALL_RECEIVER_CASE: 9,
+                MEMBER_PROPERTY_SUPER_CASE: 3, MEMBER_PROPERTY_OBJECT_CASE: 5, MEMBER_PROPERTY_MUTATION_CASE: 6, EXTENSION_PROPERTY_CASE: 5, MEMBER_CALL_RECEIVER_CASE: 9, INVALID_CALL_INPUT_CASE: 3,
             }.get(case, 3)
             pair = ["--source-stamp accepted", "--source-scope-only accepted"]
             expected_receipts = [pair * expected_lookups]
