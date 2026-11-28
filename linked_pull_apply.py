@@ -528,10 +528,13 @@ def transaction(files, root, admin, project, entries, owner_fd, journal, manifes
         # An editor can write through its old descriptor even now. Preserve the parked inode.
         snapshot_matches(root, admin, project, entries, owner_fd, journal, manifest, count, "new")
         check_index_lock(entries, journal, manifest)
+        # A subsequent Git operation may advance the refs once the lock is gone.
+        # Make publication independently provable before exposing that boundary.
+        settle_journal(files, journal, "completed")
+        check_index_lock(entries, journal, manifest)
         os.unlink(INDEX_LOCK, dir_fd=entries)
         files.sync(entries)
         checkpoint("unlocked")
-        settle_journal(files, journal, "completed")
         checkpoint("settled")
         files.rename(entries, SLOTS["pending"], entries, SLOTS["completed"], RENAME_EXCL)
         checkpoint("completed")

@@ -32,7 +32,8 @@ REFUSED = {"old-branch", "wrong-commits", "missing-grant", "foreign-tracker", "s
 CASES = ("published", "writer-unlocked", "writer-settled", "writer-completed", "late-original-fd", "retire-apply",
          "busy", "late-live-edit", "late-index-lock") + tuple(KILL) + tuple(sorted(REFUSED))
 LATE = {"late-live-edit", "late-index-lock"}
-SETTLED_CASES = ("advanced-tracker", "advanced-branch", "late-original", "missing-receipt", "bad-receipt",
+SETTLED_CASES = ("advanced-tracker", "advanced-branch", "late-original", "crashed-after-unlock",
+                 "crashed-during-finalize", "missing-receipt", "bad-receipt",
                  "foreign-lock", "occupied-slot", "uncertain-archive", "fault-before-archive", "fault-after-archive")
 
 
@@ -167,7 +168,16 @@ def check(case):
         wait_ref_locks(primary, admin)
         if expected:
             assert detail["state"] == ("busy" if expected == 2 else "refused"), (case, detail)
-            assert snapshot_archive(archive) == preserved, case
+            after = snapshot_archive(archive)
+            if case in LATE:
+                # Only a verified receipt is retained when a later checkout change
+                # forces refusal. Every original archive file keeps its exact inode.
+                receipt = archive / tool.SETTLEMENT
+                assert preserved[receipt] is None and after[receipt] is not None
+                journal = tool.owned_directory(stack, archive, private=True)
+                assert tool.verify_receipt(journal, "completed").startswith("completed-")
+                after[receipt] = None
+            assert after == preserved, case
             if case == "late-live-edit":
                 assert (linked / LEAF).read_bytes() == EDIT and not (admin / "index.lock").exists()
             elif case == "late-index-lock":
@@ -210,7 +220,20 @@ def check_settled(case):
         primary, linked, admin, old, new = fixture(root)
         pending, completed = (admin / tool.SLOTS[slot] for slot in ("pending", "completed"))
         descriptor = stack.enter_context((linked / LEAF).open("r+b")) if case == "late-original" else None
-        apply_crash(root, admin, "unlocked" if case == "missing-receipt" else "settled")
+        phase = {"crashed-after-unlock": "unlocked", "missing-receipt": "unlocked",
+                 "crashed-during-finalize": "ref"}.get(case, "settled")
+        apply_crash(root, admin, phase)
+        if case == "crashed-during-finalize":
+            stopped = subprocess.run([sys.executable, __file__, "--worker", str(root), "kill-unlocked"],
+                                     capture_output=True, text=True, timeout=20)
+            assert stopped.returncode == -signal.SIGKILL and not stopped.stderr, stopped
+            wait_ref_locks(primary, admin)
+        if case in ("crashed-after-unlock", "crashed-during-finalize"):
+            assert (pending / tool.SETTLEMENT).is_file(), "Git index unlocked before persisting the completed receipt"
+            assert not (admin / "index.lock").exists()
+        elif case == "missing-receipt" and (pending / tool.SETTLEMENT).is_file():
+            # Model a legacy writer that stopped before creating a receipt.
+            (pending / tool.SETTLEMENT).unlink()
         tip = advance(root, linked)
         if case != "advanced-tracker":
             run_git(linked, "-c", "core.hooksPath=/dev/null", "merge", "--ff-only", tip)

@@ -64,12 +64,13 @@ def seal_pending(files, root, admin, project, entries, owner, journal, manifest,
             verify_indexes(root, admin, manifest, "new")
             checkpoint("finalize-before-unlock")
             check(locked=True)
-            # The writer already published. File and active index never change here.
+            # Publication has been verified under the locks. Persist its proof
+            # before releasing the linked index so later Git changes cannot hide it.
+            archive_id = settle_journal(files, journal, "completed")
+            check(locked=True)
             os.unlink(INDEX_LOCK, dir_fd=entries)
             files.sync(entries)
             checkpoint("finalize-unlocked")
-            check(locked=False)
-            archive_id = settle_journal(files, journal, "completed")
             checkpoint("finalize-settled")
             check(locked=False)
             retained_archive(journal, manifest, "completed")
@@ -95,7 +96,7 @@ def seal_pending(files, root, admin, project, entries, owner, journal, manifest,
 
 def archive_settled_journal(stack, files, root, admin, project, entries, owner, owner_info, journal,
                             manifest, manifest_record, slot, checkpoint):
-    # A completed receipt is written only after branch publication and index unlock.
+    # A completed receipt is written only after verified branch publication.
     # This path never infers publication from the current checkout or moves live files.
     archive_id = verify_receipt(journal, "completed")
     verify_historical_objects(stack, root, admin, admin / SLOTS[slot], journal, manifest)
