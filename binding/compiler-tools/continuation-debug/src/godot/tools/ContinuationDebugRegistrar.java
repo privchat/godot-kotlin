@@ -148,6 +148,44 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
 
     private record IndexOperandToken(SourcePosition receiverEnd, SourcePosition group) {}
 
+    private record TransferOperandToken(SourcePosition source, IElementType keyword) {}
+
+    private static final class TransferGroups {
+        private enum Stage { OPERAND, LABEL, LABELED_OPERAND, OPEN_GROUP }
+
+        private final Map<SourcePosition, TransferOperandToken> operands = new HashMap<>();
+        private SourcePosition transfer;
+        private Stage stage;
+        private boolean acceptsLabel;
+
+        void accept(IElementType token, SourcePosition position) {
+            if (transfer != null) {
+                if (stage == Stage.OPERAND && acceptsLabel && token == KtTokens.AT &&
+                    position.line() == transfer.line() && position.column() == transfer.column() + "return".length()) {
+                    stage = Stage.LABEL;
+                    return;
+                }
+                if (stage == Stage.LABEL && token == KtTokens.IDENTIFIER && position.line() == transfer.line()) {
+                    stage = Stage.LABELED_OPERAND;
+                    return;
+                }
+                if (stage != Stage.LABEL && token == KtTokens.LPAR) {
+                    stage = Stage.OPEN_GROUP;
+                    return;
+                }
+                if (stage == Stage.OPEN_GROUP && position.line() > transfer.line() &&
+                    (token == KtTokens.IF_KEYWORD || token == KtTokens.WHEN_KEYWORD))
+                    operands.put(transfer, new TransferOperandToken(position, token));
+                transfer = null;
+            }
+            if (token == KtTokens.RETURN_KEYWORD || token == KtTokens.THROW_KEYWORD) {
+                transfer = position;
+                stage = Stage.OPERAND;
+                acceptsLabel = token == KtTokens.RETURN_KEYWORD;
+            }
+        }
+    }
+
     private static final class IndexGroups {
         private record Delimiter(IElementType close, SourcePosition receiverEnd) {}
 
@@ -254,7 +292,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                                   Map<SourcePosition, SplitOperandToken> operatorOperands,
                                   Map<SourcePosition, InfixOperandToken> infixOperands,
                                   Map<SourcePosition, TypeOperandToken> typeOperands,
-                                  Map<SourcePosition, IndexOperandToken> indexOperands) {
+                                  Map<SourcePosition, IndexOperandToken> indexOperands,
+                                  Map<SourcePosition, TransferOperandToken> transferOperands) {
         private static final Map<IElementType, IrTypeOperator> TYPE_OPERATORS = Map.of(
             KtTokens.AS_KEYWORD, IrTypeOperator.CAST,
             KtTokens.AS_SAFE, IrTypeOperator.SAFE_CAST,
@@ -303,6 +342,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var infixOperands = new HashMap<SourcePosition, InfixOperandToken>();
             var typeOperands = new HashMap<SourcePosition, TypeOperandToken>();
             var indexGroups = new IndexGroups();
+            var transferGroups = new TransferGroups();
             var text = String.join("\n", lines);
             var lexer = new KotlinLexer();
             lexer.start(text);
@@ -385,6 +425,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     pendingTypeOperation = typeOperation;
                 }
                 indexGroups.accept(token, position, previousTokenEnd - lineStart);
+                transferGroups.accept(token, position);
                 previousTokenEnd = lexer.getTokenEnd();
                 // A subjectless when starts with a brace. Exclude subjectful
                 // comparisons even when the condition reuses an authored offset.
@@ -430,7 +471,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             return new SplitOperators(selectors, elvisFallbacks, leadingTokens, trailingIndexOpeners,
                 authoredConditionHeaders,
                 authoredWhenSubjects, authoredLoopConditions, destructuringHeaders, operatorOperands, infixOperands,
-                typeOperands, indexGroups.operands);
+                typeOperands, indexGroups.operands, transferGroups.operands);
         }
     }
 
@@ -3277,6 +3318,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             int after = column + keyword.length();
             if (!text.startsWith(keyword, column) ||
                 after < text.length() && Character.isJavaIdentifierPart(text.charAt(after))) return value;
+            var visibleComponents = text.startsWith("return@", column) ? components : Map.<Name, IrValueDeclaration>of();
             // A directly constructed value is still an explicit operand. FIR can start a qualified
             // constructor's source at its callee after the qualifier rather than at the whole call.
             boolean constructor = value instanceof IrConstructorCall call && call.getOrigin() == null;
@@ -3284,9 +3326,23 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if (operand != null && operand.line() > owner.line() &&
                 (operand.prefix().isEmpty() || constructor && CONSTRUCTOR_QUALIFIER.matcher(operand.prefix()).matches()) &&
                 !lines.get(operand.line()).contains("godot.binding.ScriptBreaks.line("))
-                // The resolved return target proves whose components are in scope.
-                return instrument(value, operand, text.startsWith("return@", column) ? components : Map.of());
-            return value;
+                return instrument(value, operand, visibleComponents);
+            var grouped = groupedTransferOperand(owner, value);
+            return grouped == null ? value : instrument(value, grouped, visibleComponents);
+        }
+
+        /** Preserve the complete conditional and its chosen arm. The authored group, IR origin
+         * and compiler offset must identify the same operand before adding a stop. */
+        private Site groupedTransferOperand(Site owner, IrExpression value) {
+            var proof = splitOperators.transferOperands().get(
+                new SourcePosition(owner.line(), entry.getColumnNumber(owner.offset())));
+            if (proof == null) return null;
+            var origin = value instanceof IrWhen conditional ? conditional.getOrigin()
+                : value instanceof IrBlock lowered ? lowered.getOrigin() : null;
+            if (proof.keyword() == KtTokens.IF_KEYWORD && origin != IrStatementOrigin.Companion.getIF() ||
+                proof.keyword() == KtTokens.WHEN_KEYWORD && origin != IrStatementOrigin.Companion.getWHEN()) return null;
+            var site = splitOperandLocation(proof.source());
+            return site != null && site.offset() == value.getStartOffset() ? site : null;
         }
 
         @Override public IrExpression visitWhen(IrWhen expression) {

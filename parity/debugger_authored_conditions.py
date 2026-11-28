@@ -281,6 +281,25 @@ def grouped_elvis(source):
     return fixture, expected
 
 
+def grouped_transfers(source):
+    function = "kotlin_grouped_transfer"
+    body = method_lines(source, function)
+    markers = ("direct return group", "labeled return group", "throw operand group")
+    anchors = [next(i for i, line in body if marker in line) for marker in markers]
+    trace = "kotlin_grouped_transfer_trace"
+    fixture = {
+        "anchors": anchors,
+        "calls": [call for mode in range(4) for call in ([function, mode], [trace])],
+        "integer_arguments": True,
+        "results": ["default", "ez", "return", "az", "label", "bcez", "error", "dfz"],
+    }
+    expected = [
+        ([STORE, line, function], {"continuationTrace": "", "observed": count})
+        for line, count in zip(anchors, (11, 12, 13), strict=True)
+    ]
+    return fixture, expected
+
+
 def grouped_custom_ranges(source):
     function = "kotlin_grouped_custom_ranges"
     body = method_lines(source, function)
@@ -1954,6 +1973,7 @@ CASES = {
     "grouped-index-assignments": grouped_index_assignments,
     "grouped-index-compound": grouped_index_compound,
     "grouped-elvis": grouped_elvis,
+    "grouped-transfers": grouped_transfers,
     "grouped-membership": grouped_membership,
     "split-type-operands": split_type_operands,
     "grouped-boolean": grouped_boolean,

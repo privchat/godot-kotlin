@@ -659,6 +659,51 @@ class BreakStore : GodotScript() {
         return "$first:$second:$third:$fourth:$observed:$continuationTrace"
     }
 
+    fun kotlin_grouped_transfer(mode: Long): String {
+        continuationTrace = ""
+        var observed = 10L
+        fun value(tag: String, result: String): String {
+            continuationTrace += tag
+            return result
+        }
+        try {
+            if (mode == 1L) {
+                observed += 1L
+                return (
+                    if (value("a", "yes") == "yes") "return" else "no" // direct return group
+                )
+            }
+            val selected = run picked@{
+                if (mode == 2L) {
+                    observed += 2L
+                    return@picked (
+                        when (value("b", "yes")) { // labeled return group
+                            "yes" -> value("c", "label")
+                            else -> "no"
+                        }
+                    )
+                }
+                "default"
+            }
+            if (mode == 3L) {
+                observed += 3L
+                throw (
+                    if (value("d", "yes") == "yes") // throw operand group
+                        IllegalArgumentException("error")
+                    else
+                        IllegalArgumentException("no")
+                )
+            }
+            return value("e", selected)
+        } catch (failure: IllegalArgumentException) {
+            return value("f", failure.message ?: "?")
+        } finally {
+            value("z", "")
+        }
+    }
+
+    fun kotlin_grouped_transfer_trace(): String = continuationTrace
+
     private fun continuationBoolean(tag: String, value: Boolean): Boolean {
         continuationTrace += tag
         return value
