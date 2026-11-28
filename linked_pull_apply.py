@@ -20,7 +20,8 @@ import sys
 import time
 
 from linked_pull_recovery import (
-    ADDITION_SCHEMA, DEEP_PARENT_LIMIT, DEEP_SCHEMA, DELETION_SCHEMA, DIGEST, DIR_FLAGS, EXTENDED_SCHEMA, FILE_COUNTS,
+    ADDITION_SCHEMA, DEEP_CHANGES_SCHEMA, DEEP_PARENT_LIMIT, DEEP_SCHEMA, DEEP_SCHEMAS, DELETION_SCHEMA,
+    DIGEST, DIR_FLAGS, EXTENDED_SCHEMA, FILE_COUNTS,
     FILE_FLAGS, GIT, GIT_ENV, LARGE_PAYLOAD_SCHEMAS, LARGE_SCHEMA, MAX_LARGE_BLOB_BYTES, MAX_MANIFEST,
     MAX_PAYLOAD, NESTED_SCHEMA,
     MULTI_SCHEMA, OBJECT_PROOF, OID, OWNER, OWNER_RECORD, PARENT_SCHEMAS,
@@ -234,7 +235,7 @@ def changed_rows(root, admin, old, new, *, large):
 def changed_files(root, admin, old, new, schema, rows, *, allow_mode_change, allow_utf8_paths,
                   allow_literal_names, allow_nested_paths, allow_deletions, allow_additions):
     large = schema in LARGE_PAYLOAD_SCHEMAS
-    max_parents = DEEP_PARENT_LIMIT if schema == DEEP_SCHEMA else (3 if allow_nested_paths else 0)
+    max_parents = DEEP_PARENT_LIMIT if schema in DEEP_SCHEMAS else (3 if allow_nested_paths else 0)
     need(len(rows) in FILE_COUNTS[schema], "changed file count does not match the selected transaction mode")
     files = {}
     blob_bytes = 0
@@ -264,18 +265,16 @@ def changed_files(root, admin, old, new, schema, rows, *, allow_mode_change, all
         original_blob = None if added else fields[2].decode("ascii")
         need(original_blob is None or (OID.fullmatch(original_blob) and len(original_blob) == len(old)),
              "malformed original blob")
-        data = None
-        if not deleted:
-            oid = fields[3].decode("ascii")
-            need(OID.fullmatch(oid), "malformed incoming blob")
-            length = int(git(root, admin, "cat-file", "-s", oid))
-            need(0 <= length <= MAX_PAYLOAD, "incoming blob exceeds the size limit")
-            if large:
-                original_length = int(git(root, admin, "cat-file", "-s", original_blob))
-                blob_bytes += length + original_length
-                need(0 <= original_length <= MAX_PAYLOAD and blob_bytes <= MAX_LARGE_BLOB_BYTES,
-                     "large Pull exceeds its file byte budget")
-            data = git(root, admin, "cat-file", "blob", oid, limit=length)
+        oid = None if deleted else fields[3].decode("ascii")
+        need(oid is None or (OID.fullmatch(oid) and len(oid) == len(new)), "malformed incoming blob")
+        length = 0 if oid is None else int(git(root, admin, "cat-file", "-s", oid))
+        need(0 <= length <= MAX_PAYLOAD, "incoming blob exceeds the size limit")
+        if large:
+            original_length = 0 if original_blob is None else int(git(root, admin, "cat-file", "-s", original_blob))
+            blob_bytes += length + original_length
+            need(0 <= original_length <= MAX_PAYLOAD and blob_bytes <= MAX_LARGE_BLOB_BYTES,
+                 "large Pull exceeds its file byte budget")
+        data = None if oid is None else git(root, admin, "cat-file", "blob", oid, limit=length)
         files[name] = PullPath(original_blob, fields[0] == b":100755", data, fields[1] == b"100755")
 
     verify_root_spellings(root, admin, (old, new), files,
@@ -682,9 +681,9 @@ def preview_id(root, project, entries, manifest, index, paths, options):
 
 
 def apply(root, tracker, old, new, *, multi=False, wide=False, extended=False, large=False, deep=False,
-          auto_file_set=False, allow_deep_replacements=False, allow_mode_change=False,
-          allow_utf8_paths=False, allow_literal_names=False, allow_nested_paths=False, allow_deletions=False,
-          allow_additions=False, preview=False, expect_plan=None, checkpoint=lambda _: None):
+          auto_file_set=False, allow_deep_replacements=False, allow_deep_file_changes=False,
+          allow_mode_change=False, allow_utf8_paths=False, allow_literal_names=False, allow_nested_paths=False,
+          allow_deletions=False, allow_additions=False, preview=False, expect_plan=None, checkpoint=lambda _: None):
     files = MacFiles()
     require_grants(root, old, new)
     need(not preview or expect_plan is None, "preview and confirmed apply are distinct operations")
@@ -693,6 +692,8 @@ def apply(root, tracker, old, new, *, multi=False, wide=False, extended=False, l
     need(sum((multi, wide, extended, large, deep, auto_file_set)) <= 1, "choose one multi-file transaction mode")
     need(not allow_deep_replacements or auto_file_set,
          "automatic deep replacements require automatic file selection")
+    need(not allow_deep_file_changes or auto_file_set,
+         "deep additions and deletions require automatic file selection")
     need(not deep or not any((allow_deletions, allow_additions)),
          "deep Pull supports only existing ordinary files")
     need(not large or not any((allow_nested_paths, allow_deletions, allow_additions)),
@@ -730,7 +731,10 @@ def apply(root, tracker, old, new, *, multi=False, wide=False, extended=False, l
             supported = (SCHEMA, MULTI_SCHEMA, WIDE_SCHEMA, EXTENDED_SCHEMA, LARGE_SCHEMA)
             schema = next((item for item in supported if len(rows) in FILE_COUNTS[item]), None)
             need(schema is not None, "automatic Pull requires one to 64 changed files")
-            if allow_deep_replacements and any(
+            wider = schema == LARGE_SCHEMA or any(path.count(b"/") > 3 for _, path in rows)
+            if allow_deep_file_changes and wider and any(header.endswith((b" A", b" D")) for header, _ in rows):
+                schema = DEEP_CHANGES_SCHEMA
+            elif allow_deep_replacements and any(
                     path.count(b"/") > (0 if schema == LARGE_SCHEMA else 3) for _, path in rows):
                 need(all(header.endswith(b" M") for header, _ in rows),
                      "deeper or more than 32 changed files require ordinary replacements")
@@ -746,12 +750,13 @@ def apply(root, tracker, old, new, *, multi=False, wide=False, extended=False, l
                                  allow_deletions=allow_deletions and schema != DEEP_SCHEMA,
                                  allow_additions=allow_additions and schema != DEEP_SCHEMA)
         additions = {name for name, row in incoming.items() if row.original_blob is None}
-        if additions:
-            manifest["schema"] = schema = ADDITION_SCHEMA
-        elif any(row.incoming_bytes is None for row in incoming.values()):
-            manifest["schema"] = schema = DELETION_SCHEMA
-        elif schema != DEEP_SCHEMA and any("/" in name for name in incoming):
-            manifest["schema"] = schema = NESTED_SCHEMA
+        if schema not in DEEP_SCHEMAS:
+            if additions:
+                manifest["schema"] = schema = ADDITION_SCHEMA
+            elif any(row.incoming_bytes is None for row in incoming.values()):
+                manifest["schema"] = schema = DELETION_SCHEMA
+            elif any("/" in name for name in incoming):
+                manifest["schema"] = schema = NESTED_SCHEMA
         if schema in PARENT_SCHEMAS:
             manifest["parents"] = capture_parents(project, incoming, missing=additions)
         if schema != SCHEMA:
@@ -794,7 +799,8 @@ def apply(root, tracker, old, new, *, multi=False, wide=False, extended=False, l
                                allow_nested_paths, allow_deletions, allow_additions) +
                               (("large",) if large else ()) + (("auto",) if auto_file_set else ()) +
                               (("deep",) if deep else ()) +
-                              (("allow-deep-replacements",) if allow_deep_replacements else ()))
+                              (("allow-deep-replacements",) if allow_deep_replacements else ()) +
+                              (("allow-deep-file-changes",) if allow_deep_file_changes else ()))
             if preview:
                 return {"state": "preview", "old": old, "new": new, "branch": branch, "tracker": tracker,
                         "schema": schema, "changes": readiness, "plan_sha256": plan}
@@ -867,6 +873,8 @@ def main():
     mode.add_argument("--resume", action="store_true", help="finish an existing unpublished Pull journal")
     parser.add_argument("--allow-deep-replacements", action="store_true",
                         help="permit automatic selection of the deep existing-file replacement mode")
+    parser.add_argument("--allow-deep-file-changes", action="store_true",
+                        help="allow automatic selection of a deep or large journal for additions and deletions")
     parser.add_argument("--allow-git-mode-change", action="store_true",
                         help="also allow an explicit executable-bit change for existing regular files")
     parser.add_argument("--allow-utf8-paths", action="store_true",
@@ -888,6 +896,8 @@ def main():
         parser.error("--expect-operation-id requires --resume and a SHA-256 recovery ID")
     if args.allow_deep_replacements and not args.auto_file_set:
         parser.error("--allow-deep-replacements requires --auto-file-set")
+    if args.allow_deep_file_changes and not args.auto_file_set:
+        parser.error("--allow-deep-file-changes requires --auto-file-set")
     if args.resume and (args.preview or args.expect_plan is not None):
         parser.error("preview and plan confirmation apply only to a new Pull")
     if args.preview and args.expect_plan is not None:
@@ -904,6 +914,7 @@ def main():
                            multi=args.multi_file, wide=args.wide_file_set, extended=args.extended_file_set, large=args.large_file_set,
                            deep=args.deep_file_set, auto_file_set=args.auto_file_set,
                            allow_deep_replacements=args.allow_deep_replacements,
+                           allow_deep_file_changes=args.allow_deep_file_changes,
                            allow_mode_change=args.allow_git_mode_change, allow_utf8_paths=args.allow_utf8_paths,
                            allow_literal_names=args.allow_literal_root_names, allow_nested_paths=args.allow_nested_paths,
                            allow_deletions=args.allow_deletions, allow_additions=args.allow_additions, preview=args.preview,

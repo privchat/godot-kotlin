@@ -51,7 +51,7 @@ func _run() -> void:
 	var code: CodeEdit
 	var original := ""
 	var drafted := ""
-	if mode in ["apply", "mixed", "deep-set", "open", "open-batch", "deep-open"]:
+	if mode in ["apply", "mixed", "deep-set", "deep-mixed", "deep-large-mixed", "open", "open-batch", "deep-open"]:
 		code = _open_buffer(leaf if mode in ["open", "open-batch", "deep-open"] else "unrelated.gd")
 		if code == null:
 			get_tree().quit(2)
@@ -126,9 +126,11 @@ func _run() -> void:
 
 CASES = ("apply", "cancel", "open", "late-open", "dirty", "late-disk", "no-tool", "foreign-tool", "aliased-tool",
          "no-grant", "mixed", "small-set", "wide-set", "extended-set", "full-root-set", "open-batch",
-         "over-limit", "nested-over-limit", "new-parent", "unsupported-type",
-         "deep-set", "deep-open", "deep-late-disk", "deep-over-depth", "deep-addition")
-APPLIED = {"apply", "mixed", "small-set", "wide-set", "extended-set", "full-root-set", "deep-set"}
+         "over-limit", "nested-large-mixed", "new-parent", "unsupported-type",
+         "deep-set", "deep-open", "deep-late-disk", "deep-over-depth", "deep-mixed", "deep-large-mixed",
+         "deep-remove-parent")
+APPLIED = {"apply", "mixed", "small-set", "wide-set", "extended-set", "full-root-set", "deep-set",
+           "deep-mixed", "deep-large-mixed", "nested-large-mixed"}
 REFUSED = set(CASES) - APPLIED - {"cancel", "late-open", "late-disk", "deep-late-disk"}
 AUTHOR = ("-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid")
 OLD = "extends Node\n# original\n"
@@ -145,11 +147,10 @@ EXPECTED = {
     "aliased-tool": "Configure the trusted linked Pull tool",
     "no-grant": "grants are required",
     "over-limit": "one to 64 changed files",
-    "nested-over-limit": "more than 32 changed files",
     "deep-open": "Close the affected file",
     "deep-late-disk": "has local contents",
     "deep-over-depth": "supported ordinary path",
-    "deep-addition": "require ordinary replacements",
+    "deep-remove-parent": "a Git tree has an aliased target path",
     "new-parent": "a Git tree has an aliased target path",
     "unsupported-type": "Only regular non-executable project text and script files",
 }
@@ -164,12 +165,12 @@ def changes_for(case):
             "maps/zone/level/new.md": (None, "new chapter\n"),
         }
     counts = {"small-set": 2, "wide-set": 5, "extended-set": 9, "full-root-set": 64, "over-limit": 65,
-              "nested-over-limit": 33}
+              "nested-large-mixed": 33}
     if case in counts:
-        prefix = "maps/" if case == "nested-over-limit" else ""
+        prefix = "maps/" if case == "nested-large-mixed" else ""
         files = {f"{prefix}notes {n:02}.txt": (f"original {n}\n", f"incoming {n}\n")
                  for n in range(counts[case])}
-        if case == "nested-over-limit":
+        if case == "nested-large-mixed":
             files[f"{prefix}notes 00.txt"] = (None, "added\n")
         return files
     if case.startswith("deep-"):
@@ -178,8 +179,14 @@ def changes_for(case):
         if case == "deep-set":
             return {f"{parent}/notes {i:02}.txt": (f"original {i}\n", f"incoming {i}\n") for i in range(64)}
         changes = {f"{parent}/victim.gd": (OLD, NEW)}
-        if case == "deep-addition":
+        if case == "deep-remove-parent":
+            return {f"{parent}/victim.gd": (OLD, None)}
+        if case in ("deep-mixed", "deep-large-mixed"):
             changes[f"{parent}/added.txt"] = (None, "added\n")
+            changes[f"{parent}/retired.txt"] = ("retired\n", None)
+            if case == "deep-large-mixed":
+                changes.update({f"{parent}/more {i:02}.txt": (f"original {i}\n", f"incoming {i}\n")
+                                for i in range(61)})
         return changes
     if case == "new-parent":
         return {"maps/new.txt": (None, "new chapter\n")}
@@ -274,6 +281,9 @@ def check(case, engine, extension_dir):
             manifest = json.loads((archive / "manifest.json").read_text())
             if case == "deep-set":
                 assert manifest["schema"] == "godot-kotlin-linked-pull-9" and len(manifest["parents"]) == 8
+            if case in ("deep-mixed", "deep-large-mixed", "nested-large-mixed"):
+                assert manifest["schema"] == "godot-kotlin-linked-pull-10"
+                assert len(manifest["parents"]) == (1 if case == "nested-large-mixed" else 8)
             originals = {path: (archive / slot).read_text() if (archive / slot).is_file() else None
                          for path, slot, _ in journal_files(manifest)}
             assert originals == before

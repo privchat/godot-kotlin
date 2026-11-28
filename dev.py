@@ -13605,6 +13605,9 @@ def main():
             deep_pull = execute([sys.executable, "parity/linked_pull_large.py", "--deep"],
                                 "linked-pull-deep", timeout=450)
             print(deep_pull.rstrip().splitlines()[-1])
+            deep_changes = execute([sys.executable, "parity/linked_pull_deep_changes.py"],
+                                   "linked-pull-deep-changes", timeout=180)
+            print(deep_changes.rstrip().splitlines()[-1])
             mode_changes = execute([sys.executable, "parity/linked_pull_modes.py"],
                                    "linked-pull-modes", timeout=180)
             print(mode_changes.rstrip().splitlines()[-1])

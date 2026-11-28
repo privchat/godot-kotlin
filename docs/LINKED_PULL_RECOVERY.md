@@ -86,11 +86,11 @@ When the preview identifies an ahead commit with the same tree, use **Project > 
 
 After previewing a changed-tree fast-forward, choose **Project > Tools > Verify and Apply Linked Git Files**. The confirmation lists every replacement, addition and deletion. The editor process needs the same two path grants as the earlier action. Set GODOT_KOTLIN_LINKED_PULL_PYTHON to the absolute path of a trusted Python 3.10+ interpreter and GODOT_KOTLIN_LINKED_PULL_TOOL to the absolute path of the repository's linked_pull_apply.py in a trusted directory outside the edited checkout. Keep linked_pull_recovery.py alongside it. The action passes an independently verified preview ID back to the same tool at confirmation.
 
-The action accepts closed .txt, .md, .kt, .gd and .cs files. It supports up to 64 replacements of existing files under up to eight existing parent directories. A batch with additions or deletions may change up to 32 files and use up to three existing owned parent directories per path. It refuses a cached resource or an affected tab, including a tab opened after verification. Beta3 does not expose paths for every generic text tab, so the action also refuses ambiguous text tabs. Other script buffers and their undo history stay in place. The guarded writer also refuses staged changes, conflicting file edits, changed file identities and pending transactions. On success the branch and index advance, and the original files remain in the recovery archive. Use the explicit command for other path shapes or for recovery.
+The action accepts closed .txt, .md, .kt, .gd and .cs files. It supports up to 64 additions, deletions and replacements under up to eight existing owned parent directories per path. It refuses a cached resource or an affected tab, including a tab opened after verification. Beta3 does not expose paths for every generic text tab, so the action also refuses ambiguous text tabs. Other script buffers and their undo history stay in place. The guarded writer also refuses staged changes, conflicting file edits, changed file identities and pending transactions. On success the branch and index advance, and the original files remain in the recovery archive. Use the explicit command for other path shapes or for recovery.
 
 With the locked beta3 editor, `ScriptEditor.reload_open_files()` scans every open script. In a headless two-tab test, reloading two clean modified scripts preserved earlier undo entries but replaced an existing redo branch. If one modified tab contained a dirty buffer, the editor kept both buffers and deferred the target reload to the external-change dialog. Applying updates to already-open affected files therefore requires a per-buffer transition that preserves both undo directions and does not reload unrelated tabs. The verified file-set action continues to refuse that case.
 
-The CLI `--auto-file-set` option selects the journal capacity from the exact commit pair. Pass it to both preview and apply. Pass `--allow-deep-replacements` to let automatic selection use the deep existing-file replacement journal. Use the same flags for preview and confirmation. Separate flags control shallow nested paths, additions, deletions and mode changes.
+The CLI `--auto-file-set` option selects the journal capacity from the exact commit pair. Pass it to both preview and apply. Pass `--allow-deep-replacements` to let automatic selection use the deep existing-file replacement journal. Add `--allow-deep-file-changes` to let automatic selection use the v10 journal for deep or large batches with additions and deletions. Retain `--allow-additions` and `--allow-deletions` for the operations to be authorized. Use the same flags for preview and confirmation. Separate flags control shallow nested paths, additions, deletions and mode changes.
 
 Add `--preview` to any new apply command, including the file-count and path options below. It reports the exact branch and tracker IDs, operations and Git modes. Preview checks that each affected path agrees with the old Git tree and that proposed additions have no local file. It leaves unrelated edits in place and refuses active journals, locks, path aliases and staged changes. It creates no owner file, lockfile or journal and performs no fetch.
 
@@ -206,6 +206,16 @@ python3 linked_pull_apply.py /absolute/linked/checkout \
   --tracker refs/remotes/origin/main --expect-old "$OLD" --expect-incoming "$NEW" \
   --deep-file-set --preview
 python3 parity/linked_pull_large.py --deep
+```
+
+The v10 journal retains the same depth and file limits for opted-in additions and deletions. Each affected parent must exist with the same spelling in both commit trees and have a stable identity in the checkout. The combined byte budget includes the original bytes of deleted files and the incoming bytes of added files. A local file at an addition target or a later edit to an installed file prevents an overwrite during apply or recovery.
+
+```sh
+python3 linked_pull_apply.py /absolute/linked/checkout \
+  --tracker refs/remotes/origin/main --expect-old "$OLD" --expect-incoming "$NEW" \
+  --auto-file-set --allow-deep-replacements --allow-deep-file-changes \
+  --allow-additions --allow-deletions --preview
+python3 parity/linked_pull_deep_changes.py
 ```
 
 ## Resume an unpublished apply

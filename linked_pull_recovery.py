@@ -35,15 +35,17 @@ NESTED_SCHEMA = "godot-kotlin-linked-pull-5"
 DELETION_SCHEMA = "godot-kotlin-linked-pull-6"
 ADDITION_SCHEMA = "godot-kotlin-linked-pull-7"
 LARGE_SCHEMA = "godot-kotlin-linked-pull-8"
-ABSENT_SLOT_SCHEMAS = (DELETION_SCHEMA, ADDITION_SCHEMA)
 DEEP_SCHEMA = "godot-kotlin-linked-pull-9"
-PARENT_SCHEMAS = (NESTED_SCHEMA, *ABSENT_SLOT_SCHEMAS, DEEP_SCHEMA)
-LARGE_PAYLOAD_SCHEMAS = (LARGE_SCHEMA, DEEP_SCHEMA)
+DEEP_CHANGES_SCHEMA = "godot-kotlin-linked-pull-10"
+DEEP_SCHEMAS = (DEEP_SCHEMA, DEEP_CHANGES_SCHEMA)
+ABSENT_SLOT_SCHEMAS = (DELETION_SCHEMA, ADDITION_SCHEMA, DEEP_CHANGES_SCHEMA)
+PARENT_SCHEMAS = (NESTED_SCHEMA, *DEEP_SCHEMAS, DELETION_SCHEMA, ADDITION_SCHEMA)
+LARGE_PAYLOAD_SCHEMAS = (LARGE_SCHEMA, *DEEP_SCHEMAS)
 DEEP_PARENT_LIMIT = 8
 FILE_COUNTS = {
     SCHEMA: range(1, 2), MULTI_SCHEMA: range(2, 5), WIDE_SCHEMA: range(5, 9), EXTENDED_SCHEMA: range(9, 33),
     **{schema: range(1, 33) for schema in PARENT_SCHEMAS},
-    LARGE_SCHEMA: range(33, 65), DEEP_SCHEMA: range(1, 65),
+    LARGE_SCHEMA: range(33, 65), **{schema: range(1, 65) for schema in DEEP_SCHEMAS},
 }
 SLOTS = {"pending": "kotlin-pull-pending", "completed": "kotlin-pull-completed",
          "rolled-back": "kotlin-pull-rolled-back"}
@@ -309,7 +311,7 @@ def load_manifest(journal, root, admin, owner):
              all(isinstance(row, dict) and set(row) == {"path", "file"} for row in paths), "malformed path list")
     files = journal_files(manifest)
     names = [name for name, _, _ in files]
-    max_parents = DEEP_PARENT_LIMIT if schema == DEEP_SCHEMA else (3 if schema in PARENT_SCHEMAS else 0)
+    max_parents = DEEP_PARENT_LIMIT if schema in DEEP_SCHEMAS else (3 if schema in PARENT_SCHEMAS else 0)
     need(all(supported_path(name, max_parents=max_parents) for name in names) and
          names == sorted(names) and len({folded_spelling(name) for name in names}) == len(names), "unsafe or unordered paths")
     if schema in PARENT_SCHEMAS:
@@ -326,13 +328,16 @@ def load_manifest(journal, root, admin, owner):
     elif schema == ADDITION_SCHEMA:
         need(any(pair[0] is None for pair in pairs[:-1]) and all(any(record is not None for record in pair)
              for pair in pairs[:-1]) and None not in pairs[-1], "invalid absence in added file or index slots")
+    elif schema == DEEP_CHANGES_SCHEMA:
+        need(any(None in pair for pair in pairs[:-1]) and all(any(record is not None for record in pair)
+             for pair in pairs[:-1]) and None not in pairs[-1], "invalid absence in deep file or index slots")
     else:
         need(all(row is not None for pair in pairs for row in pair), "unexpected absent file slot")
     records = [row for pair in pairs for row in pair if row is not None] + [manifest["lock"]]
     need(all(map(file_record, records)) and len({tuple(value[:2]) for value in records}) == len(records),
          "invalid or aliased recovery fingerprint")
     if schema in LARGE_PAYLOAD_SCHEMAS:
-        need(sum(record[4] for pair in pairs[:-1] for record in pair) <= MAX_LARGE_BLOB_BYTES,
+        need(sum(record[4] for pair in pairs[:-1] for record in pair if record is not None) <= MAX_LARGE_BLOB_BYTES,
              "large Pull archive exceeds its file byte budget")
     need(all(value[0] == os.fstat(journal).st_dev and value[2] == os.getuid() for value in records),
          "swap data must belong to the same volume and owner")
