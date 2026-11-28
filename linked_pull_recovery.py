@@ -36,10 +36,14 @@ DELETION_SCHEMA = "godot-kotlin-linked-pull-6"
 ADDITION_SCHEMA = "godot-kotlin-linked-pull-7"
 LARGE_SCHEMA = "godot-kotlin-linked-pull-8"
 ABSENT_SLOT_SCHEMAS = (DELETION_SCHEMA, ADDITION_SCHEMA)
-PARENT_SCHEMAS = (NESTED_SCHEMA, *ABSENT_SLOT_SCHEMAS)
+DEEP_SCHEMA = "godot-kotlin-linked-pull-9"
+PARENT_SCHEMAS = (NESTED_SCHEMA, *ABSENT_SLOT_SCHEMAS, DEEP_SCHEMA)
+LARGE_PAYLOAD_SCHEMAS = (LARGE_SCHEMA, DEEP_SCHEMA)
+DEEP_PARENT_LIMIT = 8
 FILE_COUNTS = {
     SCHEMA: range(1, 2), MULTI_SCHEMA: range(2, 5), WIDE_SCHEMA: range(5, 9), EXTENDED_SCHEMA: range(9, 33),
-    **{schema: range(1, 33) for schema in PARENT_SCHEMAS}, LARGE_SCHEMA: range(33, 65),
+    **{schema: range(1, 33) for schema in PARENT_SCHEMAS},
+    LARGE_SCHEMA: range(33, 65), DEEP_SCHEMA: range(1, 65),
 }
 SLOTS = {"pending": "kotlin-pull-pending", "completed": "kotlin-pull-completed",
          "rolled-back": "kotlin-pull-rolled-back"}
@@ -112,11 +116,11 @@ def folded_spelling(name):
     return unicodedata.normalize("NFKD", unicodedata.normalize("NFKD", name).casefold())
 
 
-def supported_path(name, *, nested):
+def supported_path(name, *, max_parents):
     if not isinstance(name, str):
         return False
     parts = name.split("/")
-    return len(parts) <= (4 if nested else 1) and all(leaf_name(part) for part in parts)
+    return len(parts) <= max_parents + 1 and all(leaf_name(part) for part in parts)
 
 
 def required_parents(names):
@@ -276,7 +280,7 @@ def journal_files(manifest):
 
 
 def manifest_size_limit(schema):
-    return MAX_MANIFEST if schema == LARGE_SCHEMA else MAX_LEGACY_MANIFEST
+    return MAX_MANIFEST if schema in LARGE_PAYLOAD_SCHEMAS else MAX_LEGACY_MANIFEST
 
 
 def load_manifest(journal, root, admin, owner):
@@ -305,7 +309,8 @@ def load_manifest(journal, root, admin, owner):
              all(isinstance(row, dict) and set(row) == {"path", "file"} for row in paths), "malformed path list")
     files = journal_files(manifest)
     names = [name for name, _, _ in files]
-    need(all(supported_path(name, nested=schema in PARENT_SCHEMAS) for name in names) and
+    max_parents = DEEP_PARENT_LIMIT if schema == DEEP_SCHEMA else (3 if schema in PARENT_SCHEMAS else 0)
+    need(all(supported_path(name, max_parents=max_parents) for name in names) and
          names == sorted(names) and len({folded_spelling(name) for name in names}) == len(names), "unsafe or unordered paths")
     if schema in PARENT_SCHEMAS:
         parents = manifest["parents"]
@@ -326,7 +331,7 @@ def load_manifest(journal, root, admin, owner):
     records = [row for pair in pairs for row in pair if row is not None] + [manifest["lock"]]
     need(all(map(file_record, records)) and len({tuple(value[:2]) for value in records}) == len(records),
          "invalid or aliased recovery fingerprint")
-    if schema == LARGE_SCHEMA:
+    if schema in LARGE_PAYLOAD_SCHEMAS:
         need(sum(record[4] for pair in pairs[:-1] for record in pair) <= MAX_LARGE_BLOB_BYTES,
              "large Pull archive exceeds its file byte budget")
     need(all(value[0] == os.fstat(journal).st_dev and value[2] == os.getuid() for value in records),
@@ -463,7 +468,8 @@ def verify_commit_pair(root, admin, manifest):
     verify_root_spellings(root, admin, (old, new), (name for name, _, _ in files),
                           old_missing={name for name, _, pair in files if pair[0] is None},
                           new_missing={name for name, _, pair in files if pair[1] is None})
-    needed = git(root, admin, "diff-tree", "-r", "-z", "--no-commit-id", "--name-only", "--no-renames", old, new)
+    needed = git(root, admin, "diff-tree", "-r", "-z", "--no-commit-id", "--name-only", "--no-renames", old, new,
+                 limit=manifest_size_limit(manifest["schema"]))
     need(needed == b"".join(name.encode() + b"\0" for name, _, _ in files),
          "commit pair changes paths outside the recorded files")
     for leaf, _, pair in files:

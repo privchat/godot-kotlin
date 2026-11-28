@@ -191,6 +191,19 @@ Preview and confirmed apply use the same options. Routine resume, rollback, fina
 python3 parity/linked_pull_large.py
 ```
 
+## Replace up to 64 files inside existing directory trees
+
+Use `--deep-file-set` on the initial command to replace one to 64 ordinary tracked files under up to eight existing parent directories. The v9 journal records each parent directory's identity. Both Git trees and the worktree must match the exact path spellings. Directory creation, additions, deletions and nested repositories are refused. The existing path and executable-bit grants still apply.
+
+The file size cap is 1 MiB per version and 16 MiB over all old and new file bytes. The raw change list and the recovery manifest each have a 64 KiB cap. Preview with the same mode and grants, then pass `--expect-plan` from that preview. On interruption use the normal resume, rollback or finalize commands. They use the saved journal and its parent identities. Retired journals can still be bundled after Git object pruning when their saved object proof fits its own budget.
+
+```sh
+python3 linked_pull_apply.py /absolute/linked/checkout \
+  --tracker refs/remotes/origin/main --expect-old "$OLD" --expect-incoming "$NEW" \
+  --deep-file-set --preview
+python3 parity/linked_pull_large.py --deep
+```
+
 ## Resume an unpublished apply
 
 Use the same project, tracker, expected commit IDs, and two local grants as the original apply. Select `--resume` to continue an existing pending journal for one file or a multi-file set. Omit `--multi-file` and `--wide-file-set` when resuming. The journal already records the original mode and file count.
