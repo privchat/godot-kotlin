@@ -8,10 +8,12 @@ from pathlib import Path
 import subprocess
 import tempfile
 import time
+import zipfile
 
 import editor_tooling as probe
 
-AFTER_RECEIPT_CASES = ("overload-after-receipt", "overload-workspace-after-receipt")
+ATTACHMENT_OVERLOAD_CASE = "overload-attachment-after-receipt"
+AFTER_RECEIPT_CASES = ("overload-after-receipt", "overload-workspace-after-receipt", ATTACHMENT_OVERLOAD_CASE)
 DESTINATION_CASES = ("destination-match", "destination-stale", "destination-overlay",
                      "destination-cache-match", "destination-cache-stale")
 REPLACEMENT_CASE = "replace-lookup"
@@ -52,11 +54,21 @@ if sys.argv[1]=="--verify-inputs":
         target = Path(sys.argv[4]) / "nav_async/Target.kt"
         competitor = Path(os.environ["GODOT_KOTLIN_ASYNC_ADDED_OVERLOAD"])
         original = hashlib.sha256(target.read_bytes()).hexdigest()
-        competitor.write_text("package async.boundary" + chr(10) + "fun asyncTarget(value: Int): Int = 29" + chr(10))
+        attachment_manifest = os.environ.get("GODOT_KOTLIN_ASYNC_REPLACEMENT_MANIFEST")
+        attachment_state = {}
+        if attachment_manifest:
+            live = Path(os.environ["GODOT_KOTLIN_COMPLETION_LIBRARY_ATTACHMENTS"])
+            old_manifest = hashlib.sha256(live.read_bytes()).hexdigest()
+            replacement = Path(attachment_manifest)
+            replacement.replace(live)
+            attachment_state = {"manifest_before": old_manifest, "manifest_after": hashlib.sha256(live.read_bytes()).hexdigest()}
+        else:
+            competitor.write_text("package async.boundary" + chr(10) + "fun asyncTarget(value: Int): Int = 29" + chr(10))
         Path(str(gate) + ".mutation").write_text(json.dumps({
             "first_receipt_accepted": accepted,
             "old_declaration_unchanged": hashlib.sha256(target.read_bytes()).hexdigest() == original,
             "new_overload": competitor.read_text(),
+            **attachment_state,
         }))
     raise SystemExit(status)
 source,response=map(Path,sys.argv[1:3])
@@ -94,6 +106,41 @@ if os.environ.get("GODOT_KOTLIN_ASYNC_CASE")=="late-exit":
 Path(str(gate)+".finished").write_text("released" if source.is_file() else "cancelled")
 raise SystemExit(code)
 '''
+
+
+def prepare_attachment_overload(scratch, env):
+    source = scratch / "Attached.kt"
+    source.write_text("package async.boundary\nfun asyncTarget(value: Int): Int = 29\n")
+    compiler, compiler_env = probe.compiler_toolchain(env)
+    binary = scratch / "attached.klib"
+    subprocess.run([compiler, "-produce", "library", "-module-name", "async_overload_probe",
+                    f"-Xklib-relative-path-base={scratch}", source, "-o", binary],
+                   check=True, env=compiler_env, timeout=45)
+    archive = scratch / "sources.zip"
+    with zipfile.ZipFile(archive, "w") as bundle:
+        bundle.write(source, source.name)
+    live = scratch / "attachments.json"
+    replacement = scratch / "replacement.json"
+    live.write_text('{"version":1,"libraries":[]}')
+    replacement.write_text(json.dumps({"version": 1, "libraries": [{
+        "id": "race", "klib": str(binary), "klib_sha256": hashlib.sha256(binary.read_bytes()).hexdigest(),
+        "sources": str(archive), "sources_sha256": hashlib.sha256(archive.read_bytes()).hexdigest(),
+    }]}))
+    env.update(GODOT_KOTLIN_COMPLETION_LIBRARY_ATTACHMENTS=str(live),
+               GODOT_KOTLIN_ASYNC_REPLACEMENT_MANIFEST=str(replacement),
+               GODOT_KOTLIN_ASYNC_ADDED_OVERLOAD=str(source))
+
+
+def attachment_replacement_selects(scratch, project, env):
+    buffer = scratch / "buffer.kt"
+    response = scratch / "replacement-answer"
+    code = "package test.project\nimport async.boundary.asyncTarget\nfun inspect() = asyncTarget(7)\n"
+    buffer.write_text(code)
+    symbol = "asyncTarget"
+    start = code.rfind(symbol)
+    subprocess.run([env["GODOT_KOTLIN_ASYNC_REAL_HOST"], buffer, response, project, f"--lookup={start}:{start + len(symbol)}"],
+                   check=True, env=env, timeout=20)
+    return any(line.startswith("LIB\tlibrary/race/Attached.kt\t2\t") for line in response.read_text().splitlines())
 
 
 def main():
@@ -257,6 +304,8 @@ fun CallChild.encoded(value: Int): Int = value + 61
                     env["GODOT_KOTLIN_COMPLETION_ANALYSIS_API_TRACE"] = "1"
             if case.startswith("overload-"):
                 env["GODOT_KOTLIN_ASYNC_ADDED_OVERLOAD"] = str(competing)
+            if case == ATTACHMENT_OVERLOAD_CASE:
+                prepare_attachment_overload(scratch, env)
             if case.startswith("overload-workspace-"):
                 env.update(GODOT_KOTLIN_COMPLETION_EXTERNAL_PROJECT=str(project),
                            GODOT_KOTLIN_COMPLETION_EXTERNAL_SOURCE_ROOTS=str(competing_directory))
@@ -287,6 +336,8 @@ fun CallChild.encoded(value: Int): Int = value + 61
             receipts = receipt_log.read_text().splitlines() if receipt_log.is_file() else []
             mutation_log = Path(str(gate) + ".mutation")
             mutation = json.loads(mutation_log.read_text()) if mutation_log.is_file() else {}
+            if case == ATTACHMENT_OVERLOAD_CASE and mutation:
+                mutation["replacement_overload_selected"] = attachment_replacement_selects(scratch, project, env)
             unsealed = Path(str(gate) + ".unsealed").is_file()
             restored = indexed.is_file() and hashlib.sha256(indexed.read_bytes()).hexdigest() == source_hash
             if case.startswith("dependency-"):
@@ -356,6 +407,9 @@ fun CallChild.encoded(value: Int): Int = value + 61
                       and mutation.get("first_receipt_accepted") is True
                       and mutation.get("old_declaration_unchanged") is True
                       and "asyncTarget(value: Int)" in mutation.get("new_overload", ""))
+        if case == ATTACHMENT_OVERLOAD_CASE:
+            passed = (passed and mutation.get("replacement_overload_selected") is True
+                      and mutation.get("manifest_before") != mutation.get("manifest_after"))
         if case.startswith("dependency-workspace-"):
             passed = passed and answer.get("has_workspace_guard") is True
         if shutdown is not None:

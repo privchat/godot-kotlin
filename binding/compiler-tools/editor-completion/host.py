@@ -2899,7 +2899,9 @@ def finish_verification(source, path, payload):
 def verify_navigation(stamp_name=None):
     source, answer, project, receipt = map(Path, sys.argv[2:6])
     digest = sys.argv[6]
-    identities = {} if stamp_name == "attachment-stamps" else None
+    # Attached overloads affect source destinations even when the selected
+    # declaration itself came from the project index.
+    identities = {} if stamp_name is not None else None
     try:
         if stamp_name is not None and not project.is_absolute():
             return
@@ -2910,9 +2912,7 @@ def verify_navigation(stamp_name=None):
         if scope is None:
             return
         if stamp_name is not None:
-            witness = {"answer": digest, "project": str(project), "scope": scope}
-            if identities is not None:
-                witness["paths"] = identities
+            witness = {"answer": digest, "project": str(project), "scope": scope, "paths": identities}
             payload = json.dumps(witness, separators=(",", ":"))
             if len(payload) > DELIVERY_STAMP_BYTES:
                 return
@@ -2929,7 +2929,7 @@ def unique_delivery_fields(pairs):
     return fields
 
 
-def verify_delivery_stamps(check_attachments):
+def verify_delivery_stamps():
     source, stamps, project, receipt = map(Path, sys.argv[2:6])
     digest = sys.argv[6]
     try:
@@ -2940,26 +2940,23 @@ def verify_delivery_stamps(check_attachments):
         if raw is None:
             return
         witness = json.loads(raw, object_pairs_hook=unique_delivery_fields)
-        keys = {"answer", "project", "scope"}
-        if check_attachments:
-            keys.add("paths")
+        keys = {"answer", "project", "scope", "paths"}
         if (not isinstance(witness, dict) or set(witness) != keys
                 or witness["answer"] != digest or witness["project"] != str(project)
                 or not isinstance(witness["scope"], str) or not SHA256.fullmatch(witness["scope"])):
             return
-        if check_attachments:
-            paths = witness["paths"]
-            if not isinstance(paths, dict) or not 0 < len(paths) <= ATTACHMENT_STAMP_PATHS:
+        paths = witness["paths"]
+        if not isinstance(paths, dict) or not 0 < len(paths) <= ATTACHMENT_STAMP_PATHS:
+            return
+        for filename, expected in paths.items():
+            if (not source.is_file() or not Path(filename).is_absolute()
+                    or any(ord(char) < 32 or ord(char) == 127 for char in filename)):
                 return
-            for filename, expected in paths.items():
-                if (not source.is_file() or not Path(filename).is_absolute()
-                        or any(ord(char) < 32 or ord(char) == 127 for char in filename)):
-                    return
-                if expected is not None and (not isinstance(expected, list) or len(expected) != 6
-                                             or any(type(value) is not int for value in expected)):
-                    return
-                if attachment_path_identity(filename) != expected:
-                    return
+            if expected is not None and (not isinstance(expected, list) or len(expected) != 6
+                                         or any(type(value) is not int for value in expected)):
+                return
+            if attachment_path_identity(filename) != expected:
+                return
         if not source.is_file():
             return
         roots = gradle_root_model(project)
@@ -2979,7 +2976,7 @@ def main():
         elif mode in (["--source-stamp"], ["--attachment-stamps"]):
             verify_navigation(mode[0].removeprefix("--"))
         elif mode in (["--source-scope-only"], ["--attachment-identities-only"]):
-            verify_delivery_stamps(mode == ["--attachment-identities-only"])
+            verify_delivery_stamps()
         return
     source, response = map(Path, sys.argv[1:3])
     project = Path(sys.argv[3]).resolve() if len(sys.argv) > 3 else None

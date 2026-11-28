@@ -110,7 +110,7 @@ def main():
                 "--attachment-identities-only"]
         with patch.object(sys, "argv", args), patch.dict(verify_stamps.__globals__,
                                                          attachment_path_identity=cancel_after_first_path):
-            verify_stamps(True)
+            verify_stamps()
         assert len(checked_paths) == 1 and not final.exists(), checked_paths
         source.write_bytes(input_text)
 
@@ -178,6 +178,23 @@ def main():
         added.unlink()
         source_verify(True)
 
+        # A coordinate into project source can depend on linked libraries for its overload.
+        # Change only the attachment model after the content verification already succeeded.
+        original_manifest = manifest.read_bytes()
+        manifest.write_text('{"version":1,"libraries":[]}')
+        source_verify(False)
+        manifest.write_bytes(original_manifest)
+        source_phase()
+        source_verify(True)
+        previous = sources.stat()
+        sources.write_bytes(replacement_bytes)
+        os.utime(sources, ns=(previous.st_atime_ns, previous.st_mtime_ns))
+        assert sources.stat().st_size == previous.st_size and sources.stat().st_ino == previous.st_ino
+        source_verify(False)
+        sources.write_bytes(original_archive.read_bytes())
+        source_phase()
+        source_verify(True)
+
         before = selected.stat()
         selected.write_text("fun target(value: Any) = 3")
         os.utime(selected, ns=(before.st_atime_ns, before.st_mtime_ns))
@@ -190,7 +207,8 @@ def main():
     print("EDITOR_ATTACHMENT_DELIVERY stable=true equal_size_zip_replaced=true inplace_zip_rewritten=true "
           "new_manifest=true wrong_project_refused=true crlf_accepted=true malformed_witness_refused=true "
           "half_write_refused=true cancelled=true no_extra_metadata_after_cancel=true "
-          "source_stable=true source_alias=true source_added_refused=true source_equal_size_rewrite_refused=true source_cancelled=true")
+          "source_stable=true source_alias=true source_added_refused=true source_equal_size_rewrite_refused=true source_cancelled=true "
+          "source_attachment_manifest_refused=true source_attachment_equal_size_rewrite_refused=true")
     return 0
 
 
