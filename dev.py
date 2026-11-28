@@ -13795,6 +13795,10 @@ def main():
                        "--log", str(LOGS / "debugger-boolean-return-groups-engine.log")],
                       "debugger-boolean-return-groups", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
+                       "--case", "elvis-transfer-groups",
+                       "--log", str(LOGS / "debugger-elvis-transfer-groups-engine.log")],
+                      "debugger-elvis-transfer-groups", timeout=150).strip())
+        print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "grouped-membership", "--log", str(LOGS / "debugger-grouped-membership-engine.log")],
                       "debugger-grouped-membership", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),

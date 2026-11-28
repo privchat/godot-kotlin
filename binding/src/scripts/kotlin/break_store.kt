@@ -1324,6 +1324,70 @@ class BreakStore : GodotScript() {
 
     fun kotlin_boolean_return_groups_trace(): String = continuationTrace
 
+    fun kotlin_elvis_transfer_groups(mode: Long): String {
+        continuationTrace = ""
+        var observed = 140L
+        fun text(tag: String, value: String): String {
+            continuationTrace += tag
+            return value
+        }
+        fun nullable(tag: String, value: String?): String? {
+            continuationTrace += tag
+            return value
+        }
+        fun issue(tag: String): IllegalArgumentException? {
+            continuationTrace += tag
+            return null
+        }
+        try {
+            if (mode == 1L) {
+                observed += 1L
+                return (
+                    (/* grouped return left present */ nullable("a", "left") ?: text("n", "wrong"))
+                )
+            }
+            if (mode == 2L) {
+                observed += 2L
+                return ((
+                    (/* grouped return fallback */ nullable("b", null) ?: text("c", "right"))
+                ))
+            }
+            if (mode == 3L) {
+                observed += 3L
+                throw (
+                    (/* grouped throw fallback */ issue("d") ?: IllegalArgumentException(text("e", "error")))
+                )
+            }
+            if (mode == 4L) {
+                observed += 4L
+                val result = run done@{
+                    return@done ((
+                        (/* grouped labeled null choice */ nullable("h", "label") ?: text("n", "wrong"))
+                    ))
+                }
+                return text("i", result)
+            }
+            if (mode == 5L) {
+                observed += 5L
+                throw (
+                    IllegalArgumentException(text("j", "control")) // ordinary throw control
+                )
+            }
+            if (mode == 6L && nullable("k", null) != null) {
+                throw ((
+                    (/* unvisited grouped null choice */ issue("n") ?: IllegalArgumentException("wrong"))
+                ))
+            }
+            return text("z", "none")
+        } catch (failure: IllegalArgumentException) {
+            return text("f", failure.message ?: "?")
+        } finally {
+            continuationTrace += "g"
+        }
+    }
+
+    fun kotlin_elvis_transfer_groups_trace(): String = continuationTrace
+
     private fun continuationBoolean(tag: String, value: Boolean): Boolean {
         continuationTrace += tag
         return value

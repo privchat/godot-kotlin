@@ -536,6 +536,25 @@ def boolean_return_groups(source):
     return fixture, expected
 
 
+def elvis_transfer_groups(source):
+    function = "kotlin_elvis_transfer_groups"
+    body = method_lines(source, function)
+    markers = ("grouped return left present", "grouped return fallback", "grouped throw fallback",
+               "grouped labeled null choice", "ordinary throw control", "unvisited grouped null choice")
+    anchors = [next(i for i, line in body if marker in line) for marker in markers]
+    trace = "kotlin_elvis_transfer_groups_trace"
+    fixture = {
+        "anchors": anchors,
+        "calls": [call for mode in range(7) for call in ([function, mode], [trace])],
+        "integer_arguments": True,
+        "results": ["none", "zg", "left", "ag", "right", "bcg", "error", "defg",
+                    "label", "hig", "control", "jfg", "none", "kzg"],
+    }
+    expected = [([STORE, line, function], {"continuationTrace": "", "observed": count})
+                for line, count in zip(anchors[:5], range(141, 146), strict=True)]
+    return fixture, expected
+
+
 def grouped_custom_ranges(source):
     function = "kotlin_grouped_custom_ranges"
     body = method_lines(source, function)
@@ -2221,6 +2240,7 @@ CASES = {
     "conditional-do-tails": conditional_do_tails,
     "conditional-for-sources": conditional_for_sources,
     "boolean-return-groups": boolean_return_groups,
+    "elvis-transfer-groups": elvis_transfer_groups,
     "grouped-membership": grouped_membership,
     "split-type-operands": split_type_operands,
     "grouped-boolean": grouped_boolean,

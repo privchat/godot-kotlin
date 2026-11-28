@@ -3478,7 +3478,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             return grouped == null ? value : instrument(value, grouped, visibleComponents);
         }
 
-        /** Keep the chosen branch or the whole try/catch/finally within the transfer operand.
+        /** Keep the chosen branch, null fallback or whole try/catch/finally inside the transfer operand.
          * The authored group and IR shape must identify the same source offset. */
         private Site groupedTransferOperand(Site owner, IrExpression value) {
             var proof = splitOperators.transferOperands().get(
@@ -3489,7 +3489,9 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 proof.keyword() == KtTokens.WHEN_KEYWORD && origin == IrStatementOrigin.Companion.getWHEN() ||
                 proof.keyword() == KtTokens.TRY_KEYWORD && value instanceof IrTry;
             boolean shortCircuit = value instanceof IrWhen when && shortCircuitOperand(when) != null;
-            if (!conditional && !shortCircuit) return null;
+            boolean elvis = value instanceof IrBlock block && block.getOrigin() == IrStatementOrigin.Companion.getELVIS() &&
+                transparentNullChoice(block);
+            if (!conditional && !shortCircuit && !elvis) return null;
             var site = splitOperandLocation(proof.source());
             return site != null && site.offset() == value.getStartOffset() ? site : null;
         }
