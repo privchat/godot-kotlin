@@ -1413,6 +1413,52 @@ def reference_completions(source_text, sources, output, env, prefix, complete_sc
                                     kinds=("1", "4"))
 
 
+BARE_PACKAGE_STAR_IMPORT = re.compile(r"(?m)^[ \t]*import[ \t]+(" + ANCHOR_TYPE_NAME + r")[ \t]*\.[ \t]*\*[ \t]*;?[ \t]*\r?$")
+BARE_PACKAGE_TOKENS = re.compile(r"\b(?:val|var|fun)\b|[(){}\[\]]")
+
+
+def source_package(masked_source):
+    package = ANCHOR_PACKAGE.search(masked_source)
+    return QUALIFIED_SEPARATOR.sub(".", package[1]) if package else ""
+
+
+def bare_package_candidates(imports, sources, prefix, allow_functions, existing):
+    packages = {source_package(imports)}
+    packages.update(QUALIFIED_SEPARATOR.sub(".", imported) for imported in BARE_PACKAGE_STAR_IMPORT.findall(imports))
+    names = set(existing)
+    candidates = {}
+    prefix_bytes = prefix.encode("utf-8")
+    for source in sources:
+        content = source.read_bytes()
+        if prefix_bytes not in content:
+            continue
+        text = anchor_source_text(content.decode("utf-8"))
+        if source_package(text) not in packages:
+            continue
+        # A constructor parameter or member must not consume a top-level candidate slot.
+        depth = 0
+        for match in BARE_PACKAGE_TOKENS.finditer(text):
+            token = match[0]
+            if token in ("(", "{", "["):
+                depth += 1
+            elif token in (")", "}", "]"):
+                depth = max(0, depth - 1)
+            elif depth == 0:
+                if token == "fun":
+                    if not allow_functions:
+                        continue
+                    name, _ = function_name(text, match.end())
+                else:
+                    spelling = IDENTIFIER.match(text, skip_whitespace(text, match.end()))
+                    name = spelling[0] if spelling else None
+                if name and name != prefix and name.startswith(prefix):
+                    names.add(name)
+                    if len(names) > BARE_EXPRESSION_CANDIDATES:
+                        return None
+                    candidates.setdefault(name, set()).add(source.name)
+    return candidates
+
+
 def bare_expression_completions(source_text, sources, output, env, prefix, complete_scope, coverage, compile_sources,
                                 attached_source=None):
     if not complete_scope or coverage or not prefix or source_text.count(BARE_EXPRESSION_MARKER) != 1:
@@ -1420,8 +1466,8 @@ def bare_expression_completions(source_text, sources, output, env, prefix, compl
     before, _, after = source_text.partition(BARE_EXPRESSION_MARKER)
     imports = anchor_source_text(source_text, keep_quoted_identifiers=True)
     imported_names = {alias or imported for imported, alias in CALLABLE_REFERENCE_IMPORT.findall(imports)}
-    # Seed spellings from the active buffer and explicit imports. K2 still checks
-    # scope, expected type and the caller's existing arguments in the full buffer.
+    # Start with active spellings and explicit imports, then add indexed declarations
+    # in the active package and wildcard packages. The original buffer still has to compile.
     token = re.compile(r"(?<!\w)" + re.escape(prefix) + r"\w+")
     visible_text = anchor_source_text(before) + " " + anchor_source_text(after)
     names = {name for name in imported_names if name != prefix and name.startswith(prefix) and IDENTIFIER.fullmatch(name)}
@@ -1433,9 +1479,14 @@ def bare_expression_completions(source_text, sources, output, env, prefix, compl
             return "- false false"
     # A function name only becomes a candidate when the author already wrote
     # an argument list. Do not guess arguments or insert a different expression.
-    kinds = ("1", "4", "5") if anchor_source_text(after).lstrip().startswith("(") else ("4", "5")
-    return verified_completion_rows(before, after, sorted(names), sources, output, env, compile_sources,
-                                    kinds=kinds, imported_names=imported_names, attached_source=attached_source)
+    allow_functions = anchor_source_text(after).lstrip().startswith("(")
+    kinds = ("1", "4", "5") if allow_functions else ("4", "5")
+    indexed = bare_package_candidates(imports, sources[1:], prefix, allow_functions, names)
+    if indexed is None:
+        return "- false false"
+    return verified_completion_rows(before, after, sorted(names | indexed.keys()), sources, output, env, compile_sources,
+                                    kinds=kinds, imported_names=imported_names, indexed_names=indexed,
+                                    attached_source=attached_source)
 
 
 def annotation_completions(source_text, sources, output, env, prefix, complete_scope, coverage, compile_sources):
@@ -1459,7 +1510,7 @@ def annotation_completions(source_text, sources, output, env, prefix, complete_s
 
 
 def verified_completion_rows(before, after, names, sources, output, env, compile_sources, *, kinds,
-                             imported_names=None, attached_source=None, verify_context=False):
+                             imported_names=None, indexed_names=None, attached_source=None, verify_context=False):
     empty = "- false false"
     if not names:
         return empty
@@ -1485,7 +1536,8 @@ def verified_completion_rows(before, after, names, sources, output, env, compile
             return ""
         candidates = {row for row in MEMBER.findall(stdout) if row[0] in kinds and row[1] == name}
         matches = {row for row in candidates if imported_names is None or row[2] == "buffer.kt"
-                   or (name in imported_names and row[2] != "-")}
+                   or (name in imported_names and row[2] != "-")
+                   or (indexed_names is not None and row[2] in indexed_names.get(name, ()))}
         if len(matches) == 1:
             return " ".join(matches.pop())
         if not matches and attached_source is not None and name in imported_names and len(candidates) == 1:

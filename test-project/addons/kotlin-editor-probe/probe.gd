@@ -88,6 +88,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_binary_alias_refusal")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbareexpressioncompletion":
 		call_deferred("_kotlin_bare_expression_completion")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kindexedbarepackages":
+		call_deferred("_kotlin_indexed_bare_packages")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kindexedhoverinvalidation":
 		call_deferred("_kotlin_indexed_hover_invalidation")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kindexedcompletiondelivery":
@@ -9260,6 +9262,51 @@ fun inspect(): Int {
 		await _frames(3)
 	print("KOTLIN_BARE_EXPRESSION_COMPLETION_RESULT failures=", failures)
 	get_tree().quit(failures)
+
+func _kotlin_indexed_bare_packages() -> void:
+	EditorInterface.get_editor_settings().set_setting("text_editor/appearance/minimap/show_minimap", false)
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var scripts := EditorInterface.get_script_editor()
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "indexed package completion requires CodeEdit")
+	if editor != null:
+		var original := editor.text
+		var rows := [
+			["same_package", "package test.project\nfun inspect(): String = group\n", 1, "group", ["groupTitle"]],
+			["wildcard", "package test.project\nimport editor.assets.*\nfun inspect(): String = zone\n", 2, "zone", ["zoneName"]],
+			["existing_arguments", 'package test.project\nfun inspect(): String = siblingF("name")\n', 1, "siblingF", ["siblingFind"]],
+			["local_and_indexed", 'package test.project\nfun inspect(): String {\n    val groupLocal = "local"\n    return group\n}\n',
+				3, "group", ["groupLocal", "groupTitle"]],
+		]
+		for row in rows:
+			var exact := await _await_compiler_options(editor, row[1], row[2], row[3], row[4], 12500)
+			var passed: bool = exact and editor.text == row[1]
+			print("KOTLIN_INDEXED_BARE_PACKAGE case=", row[0], " passed=", passed)
+			_check(passed, "indexed Kotlin bare completion failed for " + row[0])
+		var refused_source := "package test.project\nfun inspect(): Int = packageCap\n"
+		editor.cancel_code_completion()
+		editor.text = refused_source
+		editor.set_caret_line(1)
+		editor.set_caret_column(editor.get_line(1).length())
+		editor.request_code_completion(true)
+		var excessive := await _until_ms(func(): return not editor.get_code_completion_options().is_empty(), 21000)
+		_check(not excessive and editor.text == refused_source, "indexed package completion exceeded its candidate limit")
+		print("KOTLIN_INDEXED_BARE_PACKAGE overflow_refused=", not excessive)
+		editor.cancel_code_completion()
+		editor.text = original
+		editor.tag_saved_version()
+		_check(scripts.close_file(path) == OK and FileAccess.get_file_as_string(path) == disk,
+			"indexed package completion changed the saved file")
+	await _frames(3)
+	print("KOTLIN_INDEXED_BARE_PACKAGE_RESULT failures=", failures)
+	get_tree().quit(failures)
+
 
 func _kotlin_indexed_completion_refresh() -> void:
 	EditorInterface.get_editor_settings().set_setting("text_editor/appearance/minimap/show_minimap", false)
