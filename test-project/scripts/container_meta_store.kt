@@ -69,6 +69,18 @@ class ContainerMetaStore : Node2D() {
 
     fun kotlin_indexed_int64_groups(groups: Map<Long, Map<Long, Long>>): Map<Long, Map<Long, Long>> = groups
 
+    fun kotlin_named_ulong_groups(groups: Map<String, Map<ULong, ULong>>): Map<String, Map<ULong, ULong>> = groups
+
+    fun kotlin_named_nullable_ulong_groups(groups: Map<String, Map<ULong, ULong?>>): Map<String, Map<ULong, ULong?>> =
+        groups
+
+    fun kotlin_ulong_group_order(groups: Map<String, Map<ULong, ULong>>): String {
+        val entries = groups["wide"] ?: return ""
+        val first = entries.keys.minOrNull() ?: return ""
+        val last = entries.keys.maxOrNull() ?: return ""
+        return "$first:${entries[first]}|$last:${entries[last]}"
+    }
+
     fun kotlin_group_calls(): Long = groupCalls
 
     fun kotlin_oversized_groups(): Map<String, Map<Long, Long?>> =

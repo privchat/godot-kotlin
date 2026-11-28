@@ -54,11 +54,12 @@ func _probe() -> void:
 	var recovery: Variant = holder.call("kotlin_exact_groups", {"main": {high: 11}})
 	var recovered: bool = recovery is Dictionary and recovery["main"][high] == 11
 	var shapes := _probe_other_group_shapes(holder, managed_reference)
+	var full_unsigned := _probe_unsigned_groups(holder, managed_reference)
 	holder.free()
 	var released := not is_instance_id_valid(id)
 	print("NESTED_INT64_MAP exact=", exact, " typed=", typed, " detached=", detached,
 		" refused=", refused, " return_refused=", wide_return == null, " recovered=", recovered, " released=", released)
-	quit(0 if exact and typed != managed_reference and detached and refused and wide_return == null and recovered and released and shapes else 1)
+	quit(0 if exact and typed != managed_reference and detached and refused and wide_return == null and recovered and released and shapes and full_unsigned else 1)
 
 
 func _probe_other_group_shapes(holder: Node2D, managed_reference: bool) -> bool:
@@ -117,3 +118,31 @@ func _probe_other_group_shapes(holder: Node2D, managed_reference: bool) -> bool:
 	print("NESTED_INT64_VARIANTS exact=", exact, " typed=", typed, " detached=", detached,
 		" bounded=", bounded, " refused=", refused)
 	return exact and typed != managed_reference and detached and bounded and refused
+
+
+func _probe_unsigned_groups(holder: Node2D, managed_reference: bool) -> bool:
+	var high := -9223372036854775807 - 1
+	var source := {"wide": {0: -1, high: 2, -1: high}, "名字🎮": {}}
+	var expected := source.duplicate(true)
+	var plain: Variant = holder.call("kotlin_named_ulong_groups", source)
+	var order: Variant = holder.call("kotlin_ulong_group_order", source)
+	var nullable: Variant = holder.call("kotlin_named_nullable_ulong_groups", {"empty": {}, "wide": {0: null, -1: -1}})
+	var unsigned_order: bool = order == "0:18446744073709551615|18446744073709551615:9223372036854775808"
+	var exact: bool = plain == expected and nullable == {"empty": {}, "wide": {0: null, -1: -1}}
+	var detached := false
+	var native_shape := managed_reference
+	if exact:
+		if not managed_reference:
+			native_shape = (plain.get_typed_key_builtin() == TYPE_STRING and plain.get_typed_value_builtin() == TYPE_DICTIONARY
+				and plain["wide"].get_typed_key_builtin() == TYPE_INT and plain["wide"].get_typed_value_builtin() == TYPE_INT
+				and nullable["wide"].get_typed_key_builtin() == TYPE_INT and nullable["wide"].get_typed_value_builtin() == TYPE_NIL)
+		source["wide"][0] = 11
+		detached = plain == expected
+		plain["wide"][-1] = 12
+		detached = detached and source["wide"][-1] == high
+	var refused: bool = holder.callv("kotlin_named_ulong_groups", [{"wide": {0: null}}]) == null
+	refused = holder.callv("kotlin_named_nullable_ulong_groups", [{"valid": {0: -1}, "bad": {1.5: high}}]) == null and refused
+	refused = holder.callv("kotlin_named_nullable_ulong_groups", [{"valid": {0: -1}, "bad": {1: false}}]) == null and refused
+	print("NESTED_ULONG_MAP exact=", exact, " unsigned_order=", unsigned_order, " detached=", detached,
+		" binding_shape=", native_shape, " refused=", refused)
+	return exact and unsigned_order and detached and native_shape and refused

@@ -1540,17 +1540,20 @@ def compare_nested_int64_map(binary, project, env, dev):
                                     log, env=env, timeout=60)
         result[lang] = {"exit": code, "seconds": seconds, "trace": prefixed(output, "NESTED_INT64_MAP "),
                         "variants": prefixed(output, "NESTED_INT64_VARIANTS "),
+                        "unsigned": prefixed(output, "NESTED_ULONG_MAP "),
                         "diagnostics": dev.engine_diagnostic_lines(output), "log": log.name}
     expected = ("NESTED_INT64_MAP exact=true typed={typed} detached=true refused=true "
                 "return_refused=true recovered=true released=true")
     variants = "NESTED_INT64_VARIANTS exact=true typed={typed} detached=true bounded=true refused=true"
+    unsigned = "NESTED_ULONG_MAP exact=true unsigned_order=true detached=true binding_shape=true refused=true"
     kotlin_errors = result["kotlin"]["diagnostics"]
     result["passed"] = (result["kotlin"]["exit"] == result["csharp"]["exit"] == 0
                         and result["kotlin"]["trace"] == [expected.format(typed="true")]
                         and result["csharp"]["trace"] == [expected.format(typed="false")]
                         and result["kotlin"]["variants"] == [variants.format(typed="true")]
                         and result["csharp"]["variants"] == [variants.format(typed="false")]
-                        and not result["csharp"]["diagnostics"] and len(kotlin_errors) == 14
+                        and result["kotlin"]["unsigned"] == result["csharp"]["unsigned"] == [unsigned]
+                        and not result["csharp"]["diagnostics"] and len(kotlin_errors) == 17
                         and all("Cannot convert argument 1 from Dictionary to Dictionary" in error for error in kotlin_errors))
     return result
 

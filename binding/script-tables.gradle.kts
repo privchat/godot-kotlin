@@ -446,6 +446,8 @@ val engineTypes = mapOf(
         "intKeyNestedNullableInt64MapArg", "returnIntKeyNestedNullableInt64Map", true),
     "Map<Long, Map<Long, Long>>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", "IntKeyNestedInt64MapValue",
         "intKeyNestedInt64MapArg", "returnIntKeyNestedInt64Map", true),
+    "Map<String, Map<ULong, ULong>>" to UnsignedGroupMap(false).boundaryType(),
+    "Map<String, Map<ULong, ULong?>>" to UnsignedGroupMap(true).boundaryType(),
     "Map<String, Map<Long, Long?>>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", "NestedNullableInt64MapValue",
         "nestedNullableInt64MapArg", "returnNestedNullableInt64Map", true),
     "Map<String, List<Long>>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", "LongRowMapValue", "longRowMapArg", "returnLongRowMap", true),
@@ -1053,6 +1055,7 @@ fun isFontKerningListVirtual(baseType: String, methodName: String): Boolean =
 /** Engine enum and narrow nullable integer values use INT Variants. */
 fun methodBoundaryWriteValue(type: String?, value: String): String {
     if (type == null) return value
+    unsignedGroupMap(type)?.let { return it.encode(value) }
     engineEnumRowShape(type)?.let { return it.encode(value) }
     engineEnumKeyedMap(type)?.let { return it.encode(value) }
     return when {
@@ -1757,13 +1760,44 @@ fun isInt32Rows(type: String): Boolean = type == "List<List<Int>>" || type == "L
 
 fun isDoubleRows(type: String): Boolean = type == "List<List<Double>>" || type == "List<List<Double?>>"
 
+/** Preserve every unsigned bit through the existing signed INT dictionary wire format. */
+class UnsignedGroupMap(val nullable: Boolean) {
+    val valueClass: String get() = if (nullable) "NestedNullableInt64MapValue" else "NestedInt64MapValue"
+
+    fun boundaryType(): EngineType {
+        val prefix = if (nullable) "Nullable" else ""
+        return EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", valueClass,
+            decode("nested${prefix}Int64MapArg(%i)", safe = true), "returnNested${prefix}Int64Map", true)
+    }
+
+    fun encode(value: String): String {
+        val cell = if (nullable) "cell?.toLong()" else "cell.toLong()"
+        return "$value.mapValues { (_, group) -> group.entries.associate { (key, cell) -> key.toLong() to $cell } }"
+    }
+
+    fun decode(value: String, safe: Boolean = false): String {
+        val cell = if (nullable) "cell?.toULong()" else "cell.toULong()"
+        val access = if (safe) "?." else "."
+        return "$value${access}mapValues { (_, group) -> group.entries.associate { (key, cell) -> key.toULong() to $cell } }"
+    }
+}
+
+fun unsignedGroupMap(type: String): UnsignedGroupMap? = when (type) {
+    "Map<String, Map<ULong, ULong>>" -> UnsignedGroupMap(false)
+    "Map<String, Map<ULong, ULong?>>" -> UnsignedGroupMap(true)
+    else -> null
+}
+
 fun isInt64GroupMap(type: String): Boolean = when (type) {
     "Map<String, Map<Long, Long?>>", "Map<String, Map<Long, Long>>",
-    "Map<Long, Map<Long, Long?>>", "Map<Long, Map<Long, Long>>" -> true
+    "Map<Long, Map<Long, Long?>>", "Map<Long, Map<Long, Long>>",
+    "Map<String, Map<ULong, ULong>>", "Map<String, Map<ULong, ULong?>>" -> true
     else -> false
 }
 
 fun exactInt64InspectorHint(type: String): String? = when (type) {
+    "Map<String, Map<ULong, ULong>>" -> "nonnull_ulong_group_map"
+    "Map<String, Map<ULong, ULong?>>" -> "nullable_ulong_group_map"
     "Map<String, Map<Long, Long>>" -> "nonnull_int64_group_map"
     "Map<Long, Map<Long, Long?>>" -> "nullable_int64_key_group_map"
     "Map<Long, Map<Long, Long>>" -> "nonnull_int64_key_group_map"
@@ -6895,6 +6929,9 @@ fun readExportCollectionLiteral(
             c.slice(token)
         }
         val value = when {
+            (element == "Map<ULong, ULong?>" || element == "Map<ULong, ULong>") && maxEntries != null ->
+                readExportCollectionLiteral(c, containerElementType(element), name, list = false, intKeys = true,
+                    maxEntries = maxEntries, intKeyType = "ULong", unsignedRowCells = true) ?: return null
             (element == "Map<Long, Long?>" || element == "Map<Long, Long>") && maxEntries != null ->
                 readExportCollectionLiteral(c, containerElementType(element), name, list = false, intKeys = true, maxEntries = maxEntries)
                     ?: return null
@@ -8093,7 +8130,9 @@ fun exportReadExpression(property: ParsedProperty, engine: EngineType, field: St
     val nullableNarrow = nullableNarrowIntegerElement(element)
     val enumRows = engineEnumRowShape(property.type)
     val enumKeyed = engineEnumKeyedMap(property.type)
+    val unsignedGroups = unsignedGroupMap(property.type)
     return when {
+        unsignedGroups != null -> "${unsignedGroups.valueClass}(${unsignedGroups.encode(field)})"
         enumRows != null -> "${enumRows.valueClass}(${enumRows.encode(field)})"
         enumKeyed != null ->
             "IntKeyIntegerDictionaryValue(${enumKeyed.encode(field)}, nullableValues = ${enumKeyed.nullable})"
@@ -8163,7 +8202,13 @@ fun exportWriteStatements(property: ParsedProperty, engine: EngineType, field: S
     val nullableNarrow = nullableNarrowIntegerElement(element)
     val enumRows = engineEnumRowShape(property.type)
     val enumKeyed = engineEnumKeyedMap(property.type)
+    val unsignedGroups = unsignedGroupMap(property.type)
     return when {
+        unsignedGroups != null -> listOf(
+            "    val groups = (value as? ${unsignedGroups.valueClass})?.value ?: return false",
+            "    $field = ${unsignedGroups.decode("groups")}",
+            "    return true",
+        )
         enumRows != null -> listOf(
             "    val rows = (value as? ${enumRows.valueClass})?.value ?: return false",
             "    $field = ${enumRows.decode("rows")}${if (enumRows.validatesDecodedRows) " ?: return false" else ""}",
@@ -8471,6 +8516,10 @@ fun exportDefaultExpression(property: ParsedProperty, engine: EngineType, shape:
     if (containerElementType(property.type) == "ULong?") {
         val encoded = exportReadExpression(property, engine, "defaultValues")
         return "run { val defaultValues: ${property.type} = ${property.literal}; requireNotNull($encoded) }"
+    }
+    if (unsignedGroupMap(property.type) != null) {
+        val encoded = exportReadExpression(property, engine, "defaultValues")
+        return "run { val defaultValues: ${property.type} = ${property.literal}; $encoded }"
     }
     val enumRows = engineEnumRowShape(property.type)
     if (enumRows != null) {

@@ -1,5 +1,7 @@
 using Godot;
 using Godot.Collections;
+using System.Globalization;
+using System.Linq;
 
 public partial class NestedInt64MapReference : Node2D
 {
@@ -14,6 +16,21 @@ public partial class NestedInt64MapReference : Node2D
     public Variant kotlin_indexed_nullable_int64_groups(Dictionary source) => CopyGroups(source, Variant.Type.Int, true, false);
 
     public Variant kotlin_indexed_int64_groups(Dictionary source) => CopyGroups(source, Variant.Type.Int, false, false);
+
+    public Variant kotlin_named_ulong_groups(Dictionary source) => CopyGroups(source, Variant.Type.String, false, false);
+
+    public Variant kotlin_named_nullable_ulong_groups(Dictionary source) => CopyGroups(source, Variant.Type.String, true, false);
+
+    public string kotlin_ulong_group_order(Dictionary source)
+    {
+        var group = source["wide"].AsGodotDictionary();
+        var keys = group.Keys.Select(key => unchecked((ulong)key.AsInt64())).ToArray();
+        var first = keys.Min();
+        var last = keys.Max();
+        var firstValue = unchecked((ulong)group[unchecked((long)first)].AsInt64());
+        var lastValue = unchecked((ulong)group[unchecked((long)last)].AsInt64());
+        return string.Create(CultureInfo.InvariantCulture, $"{first}:{firstValue}|{last}:{lastValue}");
+    }
 
     private Variant CopyGroups(Dictionary source, Variant.Type keyType, bool nullable, bool count)
     {

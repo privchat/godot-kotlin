@@ -1760,6 +1760,8 @@ func _verify_nested_int64_map_inspector() -> void:
 		[&"exactNamedIntegerGroups", false, false],
 		[&"exactIndexedNullableIntegerGroups", true, true],
 		[&"exactIndexedIntegerGroups", true, false],
+		[&"exactUnsignedGroups", false, false, true],
+		[&"exactNullableUnsignedGroups", false, true, true],
 	]
 	EditorInterface.inspect_object(resource)
 	await _until(func(): return (_inspector_property("exactIntegerGroups") != null
@@ -1780,11 +1782,13 @@ func _verify_nested_int64_map_inspector() -> void:
 		var name: StringName = fixture[0]
 		var integer_keys: bool = fixture[1]
 		var nullable: bool = fixture[2]
+		var unsigned: bool = fixture.size() > 3
 		var initial_key: Variant = adjacent if integer_keys else "wide"
 		var empty_key: Variant = 0 if integer_keys else "empty"
 		var initial_cell: Variant = null if nullable else 0
 		var initial: Variant = resource.get(name)
-		defaults = (defaults and initial == {initial_key: {adjacent: -maximum, -7: initial_cell}, empty_key: {}}
+		var initial_group := {-1: minimum, 0: initial_cell} if unsigned else {adjacent: -maximum, -7: initial_cell}
+		defaults = (defaults and initial == {initial_key: initial_group, empty_key: {}}
 			and script.get_property_default_value(name) == initial)
 		var metadata := false
 		for info in resource.get_property_list():
@@ -1795,7 +1799,7 @@ func _verify_nested_int64_map_inspector() -> void:
 		var kind := ("" if nullable else "NonNull") + ("KeyGroupMap" if integer_keys else "GroupMap")
 		var field := widget.find_child("KotlinExactInt64" + kind, true, false) as TextEdit if widget else null
 		var apply := widget.find_child("KotlinApplyExactInt64" + kind, true, false) as Button if widget else null
-		mounted = mounted and field != null and apply != null and field.text.contains("9007199254740993")
+		mounted = mounted and field != null and apply != null and field.text.contains("18446744073709551615" if unsigned else "9007199254740993")
 		if field == null or apply == null:
 			continue
 		var group: Variant = adjacent - 1 if integer_keys else "名字:🎮"
@@ -1806,20 +1810,27 @@ func _verify_nested_int64_map_inspector() -> void:
 		controls.append(field.get_instance_id())
 		var broken_rows := [
 			group_text + ": {1: 2, 1: 3}",
-			group_text + ": {9007199254740993: 9223372036854775808}",
+			group_text + (": {1: 18446744073709551616}" if unsigned else ": {9007199254740993: 9223372036854775808}"),
 			group_text + ": {1: false}",
 			group_text + ": {}\n" + group_text + ": {}",
 		]
 		if not nullable:
 			broken_rows.append(group_text + ": {1: null}")
+		if unsigned:
+			broken_rows.append(group_text + ": {-1: 2}")
+			broken_rows.append(group_text + ": {18446744073709551616: 2}")
 		if integer_keys:
 			broken_rows.append("9223372036854775808: {}")
 		for broken in broken_rows:
 			field.text = broken
 			apply.pressed.emit()
 			refused = refused and resource.get(name) == initial
-		var expected := {group: {adjacent - 1: minimum, adjacent: maximum, -1: initial_cell}, empty_key: {}}
+		var expected_group := {minimum: -1, -1: minimum, 9007199254740993: initial_cell} if unsigned else {adjacent - 1: minimum, adjacent: maximum, -1: initial_cell}
+		var expected := {group: expected_group, empty_key: {}}
 		field.text = group_text + ": {9007199254740992: -9223372036854775808, 9007199254740993: 9223372036854775807, -1: " 			+ ("null" if nullable else "0") + "}\n" + empty_text + ": {}"
+		if unsigned:
+			field.text = group_text + ": {9223372036854775808: 18446744073709551615, 18446744073709551615: 9223372036854775808, 9007199254740993: " \
+				+ ("null" if nullable else "0") + "}\n" + empty_text + ": {}"
 		apply.pressed.emit()
 		var written: Variant = resource.get(name)
 		exact = (exact and written == expected and written.get_typed_key_builtin() == outer_type

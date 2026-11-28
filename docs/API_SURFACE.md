@@ -79,3 +79,5 @@ glTF 导出由 `append_from_scene` 和 `generate_buffer` 触发 `GLTFDocumentExt
 窄整数键或生成的 Godot 枚举、位标志键可与 `List<ULong>` 或 `List<ULong?>` 组成行字典。精确 Inspector 按键的原生整数范围校验输入，使用无符号十进制编辑 ULong 单元。非空形式严格接收 INT，只有可空单元可为 NIL。官方 C# 参考覆盖 `short`、`uint`、`Error` 和 `KeyModifierMask` 键的非空行。
 
 `Control._structured_text_parser` 返回带 Vector3i 元素类型的范围数组。范围以 Unicode 码点定位，须无重叠地完整覆盖引擎传入的段落，可以按作者指定的显示顺序重排。空结果回到默认排版，越界、缺段、重叠或方向值无效时也回到默认排版。
+
+`Map<String, Map<ULong, ULong>>` 和 `Map<String, Map<ULong, ULong?>>` 允许使用 UTF-8 分组名以及全宽无符号内层键和单元。Godot Variant INT 保留其原始位模式，Kotlin 按 ULong 读取，精确 Inspector 按无符号十进制编辑。可空形状允许 NIL，错型、越限或无效编辑拒绝整组修改。
