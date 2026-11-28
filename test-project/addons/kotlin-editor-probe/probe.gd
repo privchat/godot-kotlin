@@ -3173,6 +3173,11 @@ func _verify_outline_rows_editor() -> void:
 	}
 	await _verify_packed_map_editor(resource, "namedRoutes", routes,
 		PackedVector3Array([Vector3(5, 6.25, 3)]), TYPE_PACKED_VECTOR3_ARRAY, "EDITOR_PACKED_VECTOR3_MAP")
+	var palettes: Dictionary[String, PackedColorArray] = {
+		"palette": PackedColorArray([Color.RED, Color.GREEN]), "empty": PackedColorArray(),
+	}
+	await _verify_packed_map_editor(resource, "namedPalettes", palettes,
+		PackedColorArray([Color(2, 0.25, 0.75)]), TYPE_PACKED_COLOR_ARRAY, "EDITOR_PACKED_COLOR_MAP")
 	EditorInterface.inspect_object(null)
 	await _frames(4)
 	var cleaned := editor_id != 0 and not is_instance_id_valid(editor_id)

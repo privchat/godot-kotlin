@@ -12,8 +12,10 @@ import godot.scripting.PREVIEW_METADATA_MAX_VALUE_BYTES
 import godot.scripting.validPreviewMetadata
 import godot.scripting.GltfNodeJson.Value as GltfJsonValue
 import godot.gdext.*
+import godot.scripting.Color
 import godot.scripting.NodePath
 import godot.scripting.PackedByteArray
+import godot.scripting.PackedColorArray
 import godot.scripting.PackedVector3Array
 import godot.scripting.Vector2
 import godot.scripting.Vector2i
@@ -448,7 +450,7 @@ internal fun updatePlaceholder(placeholder: GDExtensionScriptInstancePtr, proper
                      * scene would lose the element rule. Bounded nested exports write through their own value codec.
                      */
                     is BooleanRowsValue, is PackedStringRowsValue, is PackedVector2RowsValue, is PackedByteRowsValue,
-                    is PackedByteMapValue, is PackedVector3MapValue,
+                    is PackedByteMapValue, is PackedVector3MapValue, is PackedColorMapValue,
                     is LongRowsValue, is NullableLongRowsValue, is NullableStringRowsValue, is NullableBooleanRowsValue,
                     is DoubleRowsValue, is NullableDoubleRowsValue,
                     is IntRowsValue, is NullableIntRowsValue,
@@ -1161,7 +1163,7 @@ internal fun buildPackedVector2Rows(mem: MemScope, rows: List<List<Vector2>>): V
 
 private const val MAX_PACKED_CONTAINER_BYTES = MAX_VALUE_ROW_SIZE * MAX_VALUE_ROW_SIZE
 private const val MAX_PACKED_MAP_KEY_POINTS = 256
-private const val MAX_PACKED_VECTOR3_MAP_POINTS = 4096
+private const val MAX_PACKED_MATH_MAP_VALUES = 4096
 
 private fun validPackedMapKeys(keys: Set<String>): Boolean =
     keys.none { '\u0000' in it || it.count { char -> !char.isLowSurrogate() } > MAX_PACKED_MAP_KEY_POINTS }
@@ -1195,20 +1197,37 @@ internal fun buildPackedByteMap(mem: MemScope, values: Map<String, PackedByteArr
 private fun Vector3.isFinitePackedPoint(): Boolean =
     x.toFloat().isFinite() && y.toFloat().isFinite() && z.toFloat().isFinite()
 
-internal fun buildPackedVector3Map(mem: MemScope, values: Map<String, PackedVector3Array>): VariantSlot? {
+private fun Color.isFinitePackedColor(): Boolean =
+    r.toFloat().isFinite() && g.toFloat().isFinite() && b.toFloat().isFinite() && a.toFloat().isFinite()
+
+private fun <Packed, Value> buildPackedMathMap(
+    mem: MemScope,
+    values: Map<String, Packed>,
+    type: GDExtensionVariantType,
+    elements: (Packed) -> List<Value>,
+    valid: (Value) -> Boolean,
+    encode: (Value) -> PropValue,
+): VariantSlot? {
     if (values.size > MAX_VALUE_ROW_SIZE || !validPackedMapKeys(values.keys) ||
-        values.values.sumOf { it.values.size.toLong() } > MAX_PACKED_VECTOR3_MAP_POINTS ||
-        values.values.any { path -> path.values.any { !it.isFinitePackedPoint() } }
+        values.values.sumOf { elements(it).size.toLong() } > MAX_PACKED_MATH_MAP_VALUES ||
+        values.values.any { packed -> elements(packed).any { !valid(it) } }
     ) {
         KotlinScriptType.count("container_fail")
         return null
     }
-    val type = GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR3_ARRAY
-    val entries = values.map { (key, path) ->
-        key to CValue.Packed(type, path.values.map { CValue.Prop(Vector3Value(it)) })
+    val entries = values.map { (key, packed) ->
+        key to CValue.Packed(type, elements(packed).map { CValue.Prop(encode(it)) })
     }
     return CValue.Entries(entries, valueBuiltin = type.toLong()).build(mem)
 }
+
+internal fun buildPackedVector3Map(mem: MemScope, values: Map<String, PackedVector3Array>): VariantSlot? =
+    buildPackedMathMap(mem, values, GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR3_ARRAY,
+        PackedVector3Array::values, Vector3::isFinitePackedPoint, ::Vector3Value)
+
+internal fun buildPackedColorMap(mem: MemScope, values: Map<String, PackedColorArray>): VariantSlot? =
+    buildPackedMathMap(mem, values, GDEXTENSION_VARIANT_TYPE_PACKED_COLOR_ARRAY,
+        PackedColorArray::values, Color::isFinitePackedColor, ::ColorValue)
 
 internal fun buildLongRows(mem: MemScope, rows: List<List<Long>>): VariantSlot? {
     if (!boundedValueRows(rows)) return null
@@ -2095,18 +2114,31 @@ internal fun readPackedByteMap(self: GDExtensionConstVariantPtr?): Map<String, P
         readKeyText = { readBoundedString(it, MAX_PACKED_MAP_KEY_POINTS) }, read = budget::read)
 }
 
-internal fun readPackedVector3Map(self: GDExtensionConstVariantPtr?): Map<String, PackedVector3Array>? {
+private fun <Packed, Value> readPackedMathMap(
+    self: GDExtensionConstVariantPtr?,
+    type: GDExtensionVariantType,
+    kind: MathKind,
+    decode: (DoubleArray) -> Value?,
+    pack: (List<Value>) -> Packed,
+): Map<String, Packed>? {
     if (!boundedRowMap(self)) return null
-    var remaining = MAX_PACKED_VECTOR3_MAP_POINTS
+    var remaining = MAX_PACKED_MATH_MAP_VALUES
     return readDictionaryValues(self, GDEXTENSION_VARIANT_TYPE_STRING, ::readStringGroupKey,
-        readKeyText = { readBoundedString(it, MAX_PACKED_MAP_KEY_POINTS) }) { path ->
-        if (variantTypeOf(path) != GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR3_ARRAY) return@readDictionaryValues null
-        walkIndexedWith(path) { point ->
-            if (remaining-- <= 0) null
-            else readMath(point, MathKind.VECTOR3)?.let { Vector3(it[0], it[1], it[2]) }?.takeIf { it.isFinitePackedPoint() }
-        }?.let(::PackedVector3Array)
+        readKeyText = { readBoundedString(it, MAX_PACKED_MAP_KEY_POINTS) }) { packed ->
+        if (variantTypeOf(packed) != type) return@readDictionaryValues null
+        walkIndexedWith(packed) { element ->
+            if (remaining-- <= 0) null else readMath(element, kind)?.let(decode)
+        }?.let(pack)
     }
 }
+
+internal fun readPackedVector3Map(self: GDExtensionConstVariantPtr?): Map<String, PackedVector3Array>? =
+    readPackedMathMap(self, GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR3_ARRAY, MathKind.VECTOR3,
+        { Vector3(it[0], it[1], it[2]).takeIf(Vector3::isFinitePackedPoint) }, ::PackedVector3Array)
+
+internal fun readPackedColorMap(self: GDExtensionConstVariantPtr?): Map<String, PackedColorArray>? =
+    readPackedMathMap(self, GDEXTENSION_VARIANT_TYPE_PACKED_COLOR_ARRAY, MathKind.COLOR,
+        { it.toColor().takeIf(Color::isFinitePackedColor) }, ::PackedColorArray)
 
 private class PackedByteSnapshot {
     private var remaining = MAX_PACKED_CONTAINER_BYTES

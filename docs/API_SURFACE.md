@@ -87,3 +87,5 @@ glTF 导出由 `append_from_scene` 和 `generate_buffer` 触发 `GLTFDocumentExt
 `Map<String, PackedByteArray>` 可作为方法参数、返回值及导出属性。Godot 侧使用 `Dictionary[String, PackedByteArray]`，Inspector 元数据与原版 Godot 一致。每次调用或属性写入最多接收 256 组、总计 64 KiB 字节。键最长 256 个 Unicode 码点且不能含 NUL。错误类型或超限时拒绝整次写入。
 
 `Map<String, PackedVector3Array>` 支持命名三维路径的方法和导出属性。Inspector 使用原版的 `Dictionary[String, PackedVector3Array]` 提示。输入和输出须为单精度可表示的有限坐标，最多 256 个路径、总计 4096 个点。路径快照可按名称载入真实 `Curve3D`，缺少名称时不改动已有曲线。
+
+`Map<String, PackedColorArray>` 用于脚本方法及导出属性，编组后的颜色走 `Dictionary[String, PackedColorArray]`。键限制与命名路线一致，每个字典最多 4096 种颜色。四个分量必须能以有限 Float32 保存，保留 HDR 和 alpha 值。示例通过原生 Gradient 同尺寸设置颜色，保留既有停靠点、一次发出 changed，并拒绝缺失或数量不匹配的色板。官方引擎对照覆盖实际采样和文本／二进制资源重载。

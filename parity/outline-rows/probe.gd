@@ -43,6 +43,7 @@ func _probe() -> void:
 		" binary=", binary, " text=", text)
 	var passed: bool = exact and detached and consumed and binary and text
 	passed = _check_named_routes(resource) and passed
+	passed = _check_named_palettes(resource) and passed
 	if not "--shared-outline-reference" in OS.get_cmdline_user_args():
 		var target_lifetime: WeakRef = weakref(navigation)
 		navigation = null
@@ -166,5 +167,88 @@ func _check_route_limits(resource: Resource, expected: Dictionary) -> bool:
 	var stored: Variant = resource.get("namedRoutes")
 	var cleared: bool = _typed_routes(stored) and stored.is_empty()
 	print("PACKED_VECTOR3_MAP_KOTLIN limits=", at_limit, " refused=", refused, " overflow_refused=", overflow_refused,
+		" defaults=", typed_defaults, " cleared=", cleared)
+	return at_limit and refused and overflow_refused and typed_defaults and cleared
+
+
+func _typed_palettes(value: Variant) -> bool:
+	return value is Dictionary and value.get_typed_key_builtin() == TYPE_STRING \
+		and value.get_typed_value_builtin() == TYPE_PACKED_COLOR_ARRAY
+
+
+func _palette_round_trip(resource: Resource, expected: Dictionary, extension: String) -> bool:
+	var path := "user://named-gradient-%d.%s" % [OS.get_process_id(), extension]
+	if ResourceSaver.save(resource, path) != OK:
+		return false
+	var loaded := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE)
+	var removed := DirAccess.remove_absolute(path) == OK
+	if not removed or loaded == null:
+		return false
+	var stored: Variant = loaded.get("namedPalettes")
+	return _typed_palettes(stored) and stored == expected
+
+
+func _check_named_palettes(resource: Resource) -> bool:
+	var palette := PackedColorArray([Color(2, 0, 0.25, 0.5), Color(0, 1, 0.75, 1)])
+	var expected: Dictionary[String, PackedColorArray] = {
+		"黄昏🎨": palette, "single": PackedColorArray([Color.BLUE]), "empty": PackedColorArray(),
+		"wrong-count": PackedColorArray([Color.RED, Color.GREEN, Color.BLUE]),
+	}
+	var input := expected.duplicate()
+	var reflected: Variant = resource.call("echo_palettes", input)
+	var exact: bool = _typed_palettes(reflected) and reflected == expected
+	resource.set("namedPalettes", reflected)
+	input["黄昏🎨"] = PackedColorArray()
+	var detached: bool = reflected == expected and resource.get("namedPalettes") == expected
+	if reflected is Dictionary:
+		reflected["single"] = PackedColorArray()
+		detached = detached and resource.get("namedPalettes") == expected
+	var target := Gradient.new()
+	target.offsets = PackedFloat32Array([0.25, 0.75])
+	var notifications := [0]
+	target.changed.connect(func(): notifications[0] += 1)
+	var applied: bool = resource.call("apply_palette", target, "黄昏🎨") == true
+	var offsets := PackedFloat32Array([0.25, 0.75])
+	var consumed: bool = applied and target.colors == palette and target.offsets == offsets and notifications[0] == 1
+	var sampled: bool = target.sample(0.5).is_equal_approx(Color(1, 0.5, 0.5, 0.75))
+	var refused := true
+	for invalid in ["missing", "single", "empty", "wrong-count"]:
+		refused = resource.call("apply_palette", target, invalid) == false and refused
+	refused = refused and target.colors == palette and target.offsets == offsets and notifications[0] == 1
+	var binary := _palette_round_trip(resource, expected, "res")
+	var text := _palette_round_trip(resource, expected, "tres")
+	print("PACKED_COLOR_MAP_SHARED exact=", exact, " detached=", detached, " consumed=", consumed,
+		" sampled=", sampled, " refused=", refused, " binary=", binary, " text=", text)
+	var passed: bool = exact and detached and consumed and sampled and refused and binary and text
+	if not "--shared-outline-reference" in OS.get_cmdline_user_args():
+		passed = _check_palette_limits(resource, expected) and passed
+	return passed
+
+
+func _check_palette_limits(resource: Resource, expected: Dictionary) -> bool:
+	var edge := PackedColorArray()
+	edge.resize(4096)
+	var boundary: Variant = resource.call("echo_palettes", {"bound": edge})
+	var at_limit: bool = _typed_palettes(boundary) and boundary["bound"] == edge
+	var over := {"bound": edge, "extra": PackedColorArray([Color.WHITE])}
+	var over_keys := {}
+	for index in range(257):
+		over_keys[str(index)] = PackedColorArray()
+	var malformed := [
+		{&"palette": edge}, {"palette": [Color.WHITE]}, {"palette": PackedVector3Array([Vector3.ZERO])},
+		{"palette": PackedColorArray([Color(1, 1, 1, INF)])}, over, over_keys,
+	]
+	var refused := true
+	for bad: Dictionary in malformed:
+		refused = resource.callv("echo_palettes", [bad]) == null and refused
+		resource.set("namedPalettes", bad)
+		refused = refused and resource.get("namedPalettes") == expected
+	var overflow_refused: bool = resource.call("overflowing_palettes") == null
+	var defaults: Variant = resource.property_get_revert("namedPalettes")
+	var typed_defaults: bool = _typed_palettes(defaults) and defaults.is_empty()
+	resource.set("namedPalettes", {})
+	var stored: Variant = resource.get("namedPalettes")
+	var cleared: bool = _typed_palettes(stored) and stored.is_empty()
+	print("PACKED_COLOR_MAP_KOTLIN limits=", at_limit, " refused=", refused, " overflow_refused=", overflow_refused,
 		" defaults=", typed_defaults, " cleared=", cleared)
 	return at_limit and refused and overflow_refused and typed_defaults and cleared

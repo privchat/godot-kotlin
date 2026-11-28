@@ -618,6 +618,11 @@ internal class PackedVector2RowsValue(val value: List<List<Vector2>>) : PropValu
         writePropertyContainer(slot) { buildPackedVector2Rows(this, value) }
 }
 
+internal class PackedColorMapValue(val value: Map<String, PackedColorArray>) : PropValue(GDEXTENSION_VARIANT_TYPE_DICTIONARY) {
+    override fun writeInto(slot: GDExtensionVariantPtr?): Boolean =
+        writePropertyContainer(slot) { buildPackedColorMap(this, value) }
+}
+
 internal class PackedVector3MapValue(val value: Map<String, PackedVector3Array>) : PropValue(GDEXTENSION_VARIANT_TYPE_DICTIONARY) {
     override fun writeInto(slot: GDExtensionVariantPtr?): Boolean =
         writePropertyContainer(slot) { buildPackedVector3Map(this, value) }
@@ -1069,6 +1074,8 @@ private fun readDictionaryProperty(
     property: ScriptProperty,
 ): PropValue? {
     if (actual != GDEXTENSION_VARIANT_TYPE_DICTIONARY) return null
+    if (property.default is PackedColorMapValue)
+        return readPackedColorMap(slot)?.let(::PackedColorMapValue)
     if (property.default is PackedVector3MapValue)
         return readPackedVector3Map(slot)?.let(::PackedVector3MapValue)
     if (property.default is PackedByteMapValue)
