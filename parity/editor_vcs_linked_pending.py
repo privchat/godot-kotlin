@@ -13,11 +13,16 @@ from editor_vcs_buffer_panel import ADDON, PROJECT
 
 sys.path.insert(0, str(ROOT))
 from parity.linked_pull_recovery import BRANCH, LEAF, TRACKER, fixture, run_git, snapshot
-from parity.linked_pull_retire import apply_crash, invoke
+from parity.linked_pull_retire import advance, apply_crash, invoke
 
 CASES = ("resume", "rollback", "cancel", "missing-grant", "no-inspection", "late-disk", "late-open",
-         "finalize", "finalize-open", "finalize-late-disk", "finalize-missing-grant")
-MUTATING = {"resume", "rollback", "finalize", "finalize-open"}
+         "finalize", "finalize-open", "finalize-late-disk", "finalize-missing-grant",
+         "archive-drift", "archive-settled", "archive-no-receipt", "archive-foreign-lock")
+MUTATING = {"resume", "rollback", "finalize", "finalize-open", "archive-drift", "archive-settled"}
+ARCHIVE_REFUSALS = {
+    "archive-no-receipt": "no durable publication receipt",
+    "archive-foreign-lock": "index lock does not belong",
+}
 
 PROBE = r'''@tool
 extends EditorPlugin
@@ -49,18 +54,30 @@ func _run() -> void:
 	if facts.case != "no-inspection":
 		_action("Inspect Linked Git Pull Recovery", true)
 		inspect = base.find_child("KotlinGitPullRecovery", true, false) as ConfirmationDialog
+		if facts.archive_only:
+			var mode := inspect.find_child("KotlinGitPullRecoveryMode", true, false) as OptionButton
+			mode.select(6)
 		inspect.get_ok_button().pressed.emit()
-		prepared = str(facts.operation) in _panel().text and str(facts.leaf) in _panel().text
+		if str(facts.inspect_refusal).is_empty():
+			prepared = str(facts.operation) in _panel().text and str(facts.leaf) in _panel().text
+		else:
+			prepared = str(facts.inspect_refusal) in _panel().text
 		await get_tree().process_frame
 	var found := _action("Recover Inspected Pending Pull", true)
 	var dialog := base.find_child("KotlinGitPullPendingAction", true, false) as ConfirmationDialog
 	var result := false
 	var undo := true
-	if facts.case == "no-inspection":
+	if facts.case == "no-inspection" or not str(facts.inspect_refusal).is_empty():
 		result = dialog == null and "Inspect the recoverable pending transaction" in _panel().text
 	elif dialog != null and str(facts.old) in dialog.dialog_text and str(facts.new) in dialog.dialog_text:
 		var choice := dialog.find_child("KotlinGitPullPendingActionMode", true, false) as OptionButton
-		if str(facts.case).begins_with("finalize"):
+		if facts.archive_only:
+			var offers_release := "Release this journal's verified index lock." in dialog.dialog_text
+			if choice.item_count != 1 or choice.get_item_text(0) != "Archive the verified publication receipt" \
+				or offers_release != (facts.case == "archive-drift"):
+				get_tree().quit(3)
+				return
+		elif str(facts.case).begins_with("finalize"):
 			if choice.item_count != 1 or choice.get_item_text(0) != "Finalize the published fast-forward":
 				get_tree().quit(2)
 				return
@@ -132,18 +149,38 @@ def check(case, engine, extension_dir):
     with tempfile.TemporaryDirectory(prefix="godot-editor-linked-pending-") as work:
         root = Path(work).resolve()
         (root / "home").mkdir()
-        published = case.startswith("finalize")
+        archive_only = case.startswith("archive-")
+        published = archive_only or case.startswith("finalize")
         primary, linked, admin, old, new, leaf = fixture_material(root, case in ("late-open", "finalize-open"))
-        original = (linked / leaf).read_bytes()
-        apply_crash(root, admin, "ref" if published else ("worktree" if case == "resume" else "index"))
-        code, report = invoke("linked_pull_recovery.py", linked, "--slot", "pending", "--identify-operation")
-        state = "published" if published else "pending"
-        assert code == 0 and report["state"] == report["operation"]["state"] == state, report
-        assert report["operation"]["files"] == [leaf]
-        live_path = linked / leaf
-        index_path = admin / "index"
+        live_path, index_path = linked / leaf, admin / "index"
+        original = live_path.read_bytes()
+        phase = {"archive-settled": "unlocked", "archive-no-receipt": "before-publication-record",
+                 "resume": "worktree"}.get(case, "ref" if published else "index")
+        apply_crash(root, admin, phase)
+        inspect_refusal = ARCHIVE_REFUSALS.get(case, "")
+        if archive_only:
+            later = advance(root, linked)
+            run_git(linked, "update-ref", BRANCH, later)
+            if case == "archive-foreign-lock":
+                lock = admin / "index.lock"
+                lock.unlink()
+                lock.write_bytes(b"foreign index lock")
+            if case == "archive-settled":
+                live_path.write_bytes(b"keep the disk edit after publication")
+            code, report = invoke("linked_pull_recovery.py", linked, "--pending-publication")
+            if inspect_refusal:
+                assert code == 1 and inspect_refusal in report["reason"], report
+            else:
+                assert code == 0 and report["state"] == "archive-published", report
+                assert report["operation"]["owned_index_lock"] == (case == "archive-drift"), report
+        else:
+            code, report = invoke("linked_pull_recovery.py", linked, "--slot", "pending", "--identify-operation")
+            state = "published" if published else "pending"
+            assert code == 0 and report["state"] == report["operation"]["state"] == state, report
+        if not inspect_refusal:
+            assert report["operation"]["files"] == [leaf]
         published_checkout = snapshot([live_path, index_path])
-        operation = report["operation"]["id"]
+        operation = report.get("operation", {}).get("id", "")
         previous_admin = set(admin.rglob("*"))
         protected = snapshot(previous_admin | {linked / leaf, primary / ".git/index", primary / leaf})
         refs = run_git(primary, "show-ref")
@@ -164,13 +201,16 @@ def check(case, engine, extension_dir):
                 "missing-grant": "grants are required", "late-disk": "Linked Pull recovery refused",
                 "late-open": "Close the affected file", "finalize": "Finalized the published linked Pull",
                 "finalize-open": "Finalized the published linked Pull",
-                "finalize-late-disk": "Linked Pull recovery refused", "finalize-missing-grant": "grants are required"}
+                "finalize-late-disk": "Linked Pull recovery refused", "finalize-missing-grant": "grants are required",
+                "archive-drift": "Archived the verified linked Pull publication",
+                "archive-settled": "Archived the verified linked Pull publication"}
         prepare(linked, extension_dir, False)
         shutil.copytree(ROOT / "editor-addons" / ADDON, linked / "addons" / ADDON)
         (linked / "project.godot").write_text(PROJECT)
         (linked / "addons/probe/probe.gd").write_text(PROBE)
         (linked / "cases.json").write_text(json.dumps({
             "case": case, "operation": operation, "leaf": leaf, "old": old, "new": new, "want": want.get(case, ""),
+            "archive_only": archive_only, "inspect_refusal": inspect_refusal,
         }))
         tools = root / "trusted $tools"
         tools.mkdir()
@@ -204,7 +244,8 @@ def check(case, engine, extension_dir):
                 assert (slot / "swap-file").read_bytes() == original
             else:
                 assert (linked / leaf).read_bytes() == original
-            assert run_git(linked, "diff", "--name-only") == ""
+            if not archive_only:
+                assert run_git(linked, "diff", "--name-only") == ""
         else:
             assert set(admin.rglob("*")) == previous_admin
             if case in ("late-disk", "finalize-late-disk"):

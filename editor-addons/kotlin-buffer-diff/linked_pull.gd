@@ -110,6 +110,8 @@ static func recovery(mode: int, archive: String = "") -> Dictionary:
 			if not _is_archive_id(archive):
 				return {"reason": "Enter the exact completed or rolled-back archive ID."}
 			args = PackedStringArray(["--archive", archive])
+		6:
+			args = PackedStringArray(["--pending-publication"])
 		_:
 			return {"reason": "Select a linked Pull recovery view."}
 	return _run_tool(tools, "recover", args)
@@ -165,7 +167,8 @@ static func retire_archive(archive: Dictionary, confirm: bool = false) -> Dictio
 
 static func pending_action_available(operation: Dictionary) -> bool:
 	var files: Variant = operation.get("files")
-	return files is Array and not files.is_empty() and (operation.get("state") == "published" or _can_change(PackedStringArray(files)))
+	return files is Array and not files.is_empty() \
+		and (operation.get("state") in ["published", "archive-published"] or _can_change(PackedStringArray(files)))
 
 
 static func pending_action(operation: Dictionary, resume: bool) -> Dictionary:
@@ -177,12 +180,17 @@ static func pending_action(operation: Dictionary, resume: bool) -> Dictionary:
 	if digest.length() != 64 or not digest.is_valid_hex_number(false) or not files is Array or files.is_empty():
 		return {"reason": "Inspect the recoverable pending transaction first."}
 	var paths := PackedStringArray(files)
-	var published: bool = operation.get("state") == "published"
+	var archive_only: bool = operation.get("state") == "archive-published"
+	var published: bool = archive_only or operation.get("state") == "published"
 	if not published and not _can_change(paths):
 		return {"reason": "Close the affected file and resolve any open text tabs before recovering the transaction."}
 	var args := PackedStringArray([
 		"--expect-old", operation["old"], "--expect-incoming", operation["incoming"], "--expect-operation-id", digest,
 	])
+	if archive_only:
+		args.append("--archive-published")
+		if operation.get("owned_index_lock") == true:
+			args.append("--release-journal-index-lock")
 	if published:
 		return _run_tool(tools, "finalize", args)
 	if resume:

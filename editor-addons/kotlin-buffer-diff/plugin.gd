@@ -312,7 +312,7 @@ func _open_recovery_dialog() -> void:
 		_recovery_mode = OptionButton.new()
 		_recovery_mode.name = &"KotlinGitPullRecoveryMode"
 		for label in ["Pending status", "Pending original files", "Completed archive", "Rolled-back archive",
-				"Archive history", "Exact historical archive"]:
+				"Archive history", "Exact historical archive", "Pending publication receipt"]:
 			_recovery_mode.add_item(label)
 		_recovery_mode.item_selected.connect(_set_recovery_mode)
 		choices.add_child(_recovery_mode)
@@ -334,7 +334,7 @@ func _set_recovery_mode(mode: int) -> void:
 func _inspect_recovery() -> void:
 	var report := LinkedPull.recovery(_recovery_mode.selected, _recovery_id.text)
 	_inspected_pending.clear()
-	if report.get("state") in ["pending", "published"] and report.get("operation") is Dictionary:
+	if report.get("state") in ["pending", "published", "archive-published"] and report.get("operation") is Dictionary:
 		_inspected_pending = report["operation"].duplicate(true)
 	_inspected_archive.clear()
 	if (report.get("state") in ["sealed", "historical"] and report.has("archive_id")) \
@@ -469,26 +469,32 @@ func _confirm_pending_recovery() -> void:
 		_pending_dialog.confirmed.connect(_recover_pending)
 		_pending_dialog.canceled.connect(func() -> void: _pending_snapshot.clear())
 		EditorInterface.get_base_control().add_child(_pending_dialog)
-	var published: bool = _pending_snapshot.get("state") == "published"
+	var archive_only: bool = _pending_snapshot.get("state") == "archive-published"
+	var published: bool = archive_only or _pending_snapshot.get("state") == "published"
 	_pending_choice.clear()
-	if published:
+	if archive_only:
+		_pending_choice.add_item("Archive the verified publication receipt")
+	elif published:
 		_pending_choice.add_item("Finalize the published fast-forward")
 	else:
 		_pending_choice.add_item("Roll back to the original state")
 		_pending_choice.add_item("Resume the fast-forward")
 	_pending_choice.select(0)
 	var paths: Array = _pending_snapshot["files"]
-	var action := "Finalize" if published else "Recover"
+	var action := "Archive" if archive_only else ("Finalize" if published else "Recover")
 	_pending_dialog.dialog_text = "%s the inspected transaction for %d file(s).\n\n%s\n→ %s" % [
 		action, paths.size(), _pending_snapshot["old"], _pending_snapshot["incoming"],
 	]
+	if archive_only and _pending_snapshot.get("owned_index_lock") == true:
+		_pending_dialog.dialog_text += "\n\nRelease this journal's verified index lock."
 	_pending_dialog.popup_centered()
 
 
 func _recover_pending() -> void:
 	if _pending_snapshot.is_empty():
 		return
-	var published: bool = _pending_snapshot.get("state") == "published"
+	var archive_only: bool = _pending_snapshot.get("state") == "archive-published"
+	var published: bool = archive_only or _pending_snapshot.get("state") == "published"
 	var resume := not published and _pending_choice.selected == 1
 	var result := LinkedPull.pending_action(_pending_snapshot, resume)
 	_pending_snapshot.clear()
@@ -498,8 +504,8 @@ func _recover_pending() -> void:
 		_show_result("Linked Pull recovery refused.\n" + str(result.get("reason", "Inspect the pending transaction again.")))
 		return
 	if published:
-		_show_result("Finalized the published linked Pull. The working files remain in place.\n"
-			+ str(result["archive_id"]))
+		var message := "Archived the verified linked Pull publication." if archive_only else "Finalized the published linked Pull."
+		_show_result(message + " The working files remain in place.\n" + str(result["archive_id"]))
 		return
 	_show_result("Resumed and completed the linked Pull." if resume else "Rolled back the linked Pull.")
 	EditorInterface.get_resource_filesystem().scan()

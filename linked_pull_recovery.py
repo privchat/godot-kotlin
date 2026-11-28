@@ -899,6 +899,41 @@ def inspect_pending_preimages(root, destination=None, *, selected=None, bundle=F
         return result
 
 
+def inspect_pending_publication(root):
+    with ExitStack() as stack:
+        project, entries, admin, _ = metadata(stack, root)
+        owner, owner_snapshot = open_recovery_owner(stack, entries)
+        name = SLOTS["pending"]
+        path = admin / name
+        journal = owned_directory(stack, path, private=True)
+        manifest = load_manifest(journal, project, entries, owner)
+        has_settlement = optional_file(journal, SETTLEMENT)[1] is not None
+        need(has_settlement or optional_file(journal, PUBLICATION)[1] is not None,
+             "pending Pull has no durable publication receipt")
+        verify_evidence = verify_receipt if has_settlement else verify_publication
+        evidence_args = (journal, "completed") if has_settlement else (journal,)
+        archive = verify_evidence(*evidence_args)
+        verify_historical_objects(stack, root, admin, path, journal, manifest)
+        lock = index_lock_state(entries, journal, manifest)
+        need(lock != "foreign", "the index lock does not belong to this journal")
+        for occupied in ("completed", "rolled-back"):
+            need(not folded_matches(os.listdir(entries), SLOTS[occupied]), "another Pull journal occupies the worktree")
+        retained_archive(journal, manifest, "completed", linked_index_lock=lock == "owned")
+        need(owned_file(entries, OWNER, limit=256) == owner_snapshot and
+             identity(os.fstat(project)) == identity(root.lstat()) and
+             identity(os.fstat(entries)) == identity(admin.lstat()) and
+             identity(os.fstat(journal)) == identity(os.stat(name, dir_fd=entries, follow_symlinks=False)) and
+             load_manifest(journal, project, entries, owner) == manifest and
+             index_lock_state(entries, journal, manifest) == lock and verify_evidence(*evidence_args) == archive,
+             "pending publication changed during inspection")
+        return {"state": "archive-published", "archive_id": archive, "operation": {
+            "id": pending_operation_id(manifest), "state": "archive-published",
+            "old": manifest["old"], "incoming": manifest["new"],
+            "files": [name for name, _, _ in journal_files(manifest)],
+            "owned_index_lock": lock == "owned",
+        }}
+
+
 def inspect_sealed_slot(root, slot, destination=None, *, selected=None, bundle=False, expected_archive=None):
     need(not bundle or (destination is not None and selected is None),
          "bundle requires a destination and cannot select a file")
@@ -1023,6 +1058,8 @@ def main():
                            help="inspect a settled journal independently of the live checkout")
     selection.add_argument("--pending-preimages", action="store_true",
                            help="inspect verified originals in a pending journal without settling it")
+    selection.add_argument("--pending-publication", action="store_true",
+                           help="inspect a durable publication receipt independently of current Git refs")
     selection.add_argument("--archive")
     selection.add_argument("--list-history", action="store_true", help="list verified historical receipts")
     parser.add_argument("--identify-operation", action="store_true",
@@ -1047,6 +1084,8 @@ def main():
         parser.error("--expect-operation-id requires --pending-preimages and a SHA-256 ID")
     if arguments.list_history and (arguments.file is not None or arguments.bundle or arguments.copy_directory is not None):
         parser.error("--list-history is read-only and cannot select or copy a file")
+    if arguments.pending_publication and (arguments.file is not None or arguments.bundle or arguments.copy_directory is not None):
+        parser.error("--pending-publication is read-only and cannot select or copy a file")
     if arguments.bundle and (arguments.copy_directory is None or not (
             arguments.archive or arguments.sealed_slot or arguments.pending_preimages)):
         parser.error("--bundle requires --copy-directory and --archive, --sealed-slot, or --pending-preimages")
@@ -1056,6 +1095,8 @@ def main():
         elif arguments.archive is not None:
             state = inspect_history(arguments.project, arguments.archive, arguments.copy_directory,
                                     selected=arguments.file, bundle=arguments.bundle)
+        elif arguments.pending_publication:
+            state = inspect_pending_publication(arguments.project)
         elif arguments.pending_preimages:
             state = inspect_pending_preimages(arguments.project, arguments.copy_directory,
                                               selected=arguments.file, bundle=arguments.bundle,
