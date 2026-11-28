@@ -1237,6 +1237,12 @@ class WrongCompletionOptionsParameter : CodeEdit() {
 """, "CodeCompletionOptions is the parameter and the return of CodeEdit._filter_code_completion_candidates"
        "(candidates: CodeCompletionOptions), and a method of that name or of that type has to keep that whole shape "
        "on a CodeEdit chain", [], 1),
+    ("multiplayer-rpc-payload-wrong-method", """
+import godot.scripting.MultiplayerRpcPayload
+class WrongRpcPayload : GodotScript() {
+    fun receive(payload: MultiplayerRpcPayload) {}
+}
+""", "MultiplayerRpcPayload requires MultiplayerAPIExtension._rpc", [], 1),
     ("mesh-blend-shape-carrier-in-other-method", """
 import godot.api.Mesh
 import godot.scripting.MeshBlendShapeArrays
@@ -10049,6 +10055,22 @@ PROJECTED_OBSTRUCTIONS_SHARED_RESULT = (
 )
 
 
+RPC_PAYLOAD_SHARED_RESULT = (
+    "RPC_PAYLOAD_SHARED installed=true direct=true node=true deliveries=true copied=true refused=true "
+    "restored=true no_target=true released=true"
+)
+
+
+def verify_rpc_payload():
+    name = "rpc-payload"
+    output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
+                      "--script", str(ROOT / "parity/rpc-payload/probe.gd")], name, timeout=60)
+    if (RPC_PAYLOAD_SHARED_RESULT not in output or "RPC_PAYLOAD_RESULT failures=0" not in output
+            or engine_diagnostic_lines(output) or re.search(r"Leaked instance|leaked at exit", output)):
+        raise RuntimeError(f"RPC payload workflow failed; see logs/development/{name}.log")
+    print("RPC payload: direct API, node routing, detached packed data, refusal and release passed")
+
+
 def verify_projected_obstructions():
     name = "projected-obstructions"
     output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
@@ -12911,6 +12933,7 @@ def main():
         verify_nullable_ulong_rows()
         verify_outline_rows()
         verify_projected_obstructions()
+        verify_rpc_payload()
         verify_packed_byte_rows()
         verify_double_row_maps()
         for key_mode in ("int8", "uint8", "int16", "uint16", "int32", "uint32"):

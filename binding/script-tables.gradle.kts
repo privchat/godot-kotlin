@@ -505,6 +505,7 @@ val engineTypes = mapOf(
     // itself, which the blend tree's own `node` property already is.
     "AnimationNodeChildren" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "", "returnAnimationNodeChildren", false),
     "PreviewMetadata" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "previewMetadataArg", "", false),
+    "MultiplayerRpcPayload" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "multiplayerRpcPayloadArg", "", false),
     "GltfNodeJson" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "gltfNodeJsonArg", "", false),
     "GltfNodeExport" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "gltfNodeExportArg", "", false),
     "GltfImageExport" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "gltfImageExportArg", "", false),
@@ -858,7 +859,7 @@ fun isVarargElement(type: String): Boolean =
             type != "AnimationNodeChildren" && type != "MeshBlendShapeArrays" && type != "PrimitiveMeshArrays" && type != "ExportPresetOptions" && type != "ExportPresetOverrides" &&
             type != "List<NodePath>" &&
             !isInt64GroupMap(type) &&
-            type != "GltfNodeJson" && type != "GltfNodeExport" && type != "GltfImageExport" && type != "GltfTextureExport" && type != "PreviewMetadata" && type != "FileSystemMenuContext" && type !in scriptEngineEnums &&
+            type != "MultiplayerRpcPayload" && type != "GltfNodeJson" && type != "GltfNodeExport" && type != "GltfImageExport" && type != "GltfTextureExport" && type != "PreviewMetadata" && type != "FileSystemMenuContext" && type !in scriptEngineEnums &&
             !isUnsignedInteger(type) && boundaryType(type) != null)
 
 val supportedVarargTypes = "any non-null boundary type except unsigned integers, generated enum value classes, and `Any`"
@@ -6384,6 +6385,11 @@ fun parseFunction(c: Cursor): MethodShape? {
             rejected = true
             null
         }
+        declaredReturn.removeSuffix("?") == "MultiplayerRpcPayload" -> {
+            c.fail("`$name` returns `$declaredReturn` — MultiplayerRpcPayload is a MultiplayerAPIExtension callback argument only")
+            rejected = true
+            null
+        }
         declaredReturn.removeSuffix("?") == "PreviewMetadata" -> {
             c.fail("`$name` returns `$declaredReturn` — PreviewMetadata is an editor preview callback argument only")
             rejected = true
@@ -7549,6 +7555,16 @@ fun buildScript(file: FileShape, chain: Chain, report: GeneratorReport): ParsedS
                 ) {
                     body.failAt(parsed.nameToken, "GltfNodeExport requires GLTFDocumentExtension._export_node(" +
                         "state: GLTFState, gltfNode: GLTFNode, json: GltfNodeExport, node: Node?) returning GodotError")
+                    return null
+                }
+                if (method.arguments.any { it.type == "MultiplayerRpcPayload" } &&
+                    (!engineDerives(chain.baseType, "MultiplayerAPIExtension") || method.name != "_rpc" ||
+                        method.arguments.map { it.type } != listOf("Long", "GodotObject?", "StringName", "MultiplayerRpcPayload") ||
+                        method.returnType != "godot.api.GodotError" ||
+                        method.arguments.any { it.vararg || it.default != null } || signaled || rpcAnnotation != null)
+                ) {
+                    body.failAt(parsed.nameToken, "MultiplayerRpcPayload requires MultiplayerAPIExtension._rpc(" +
+                        "peer: Long, target: GodotObject?, method: StringName, arguments: MultiplayerRpcPayload): GodotError")
                     return null
                 }
                 if (method.arguments.any { it.type == "GltfNodeJson" }) {
@@ -8739,7 +8755,11 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
             } else if (argument.default == null) {
                 line("    val kotlinArg_${argument.name} = frame.${readerCall(engine, index.toString())}")
                 line("    if (kotlinArg_${argument.name} == null) {")
-                line("        frame.invalidArgument($index, ${engine.variantEnum})")
+                if (argument.type == "MultiplayerRpcPayload") {
+                    line("        frame.rejectMultiplayerRpcPayload()")
+                } else {
+                    line("        frame.invalidArgument($index, ${engine.variantEnum})")
+                }
                 line("        return")
                 line("    }")
             } else {

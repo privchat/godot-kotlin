@@ -18,6 +18,9 @@ import godot.scripting.MAX_PROJECTED_OBSTRUCTIONS
 import godot.scripting.MAX_PROJECTED_POINTS
 import godot.scripting.validProjectedObstruction
 import godot.scripting.PackedVector2Array
+import godot.scripting.MultiplayerRpcPayload
+import godot.scripting.MultiplayerRpcPayload.Value as RpcValue
+import godot.scripting.PackedInt32Array
 import godot.scripting.NodePath
 import godot.scripting.PackedByteArray
 import godot.scripting.PackedColorArray
@@ -2193,6 +2196,77 @@ private fun sceneOptionsFrom(entries: List<Pair<String, CValue>>): godot.scripti
         }
     }
     return godot.scripting.SceneImportOptions(out)
+}
+
+internal fun readMultiplayerRpcPayload(source: GDExtensionConstVariantPtr?): MultiplayerRpcPayload? {
+    if (source == null || variantTypeOf(source) != GDEXTENSION_VARIANT_TYPE_ARRAY) return null
+    return (MultiplayerRpcPayloadReader().read(source, 0) as? RpcValue.Array)
+        ?.let { MultiplayerRpcPayload(it.values) }
+}
+
+private class MultiplayerRpcPayloadReader {
+    private var remainingValues = 4096
+    private var remainingPackedBytes = 65536
+    private var remainingTextUnits = 65536
+
+    fun read(source: GDExtensionConstVariantPtr, depth: Int): RpcValue? {
+        if (depth > MAX_CONTAINER_NESTING || remainingValues-- <= 0) return null
+        return when (variantTypeOf(source)) {
+            GDEXTENSION_VARIANT_TYPE_NIL -> RpcValue.Nil
+            GDEXTENSION_VARIANT_TYPE_BOOL -> variantReadBoolean(source)?.let { RpcValue.Flag(it) }
+            GDEXTENSION_VARIANT_TYPE_INT -> variantReadInt(source)?.let { RpcValue.Integer(it) }
+            GDEXTENSION_VARIANT_TYPE_FLOAT -> memScoped {
+                val decode = Gd.variantToTypeConstructor?.invoke(GDEXTENSION_VARIANT_TYPE_FLOAT) ?: return@memScoped null
+                val number = alloc<DoubleVar>()
+                decode.invoke(number.ptr, source)
+                number.value.takeIf { it.isFinite() }?.let { RpcValue.Number(it) }
+            }
+            GDEXTENSION_VARIANT_TYPE_STRING -> text(source)?.let { RpcValue.Text(it) }
+            GDEXTENSION_VARIANT_TYPE_PACKED_BYTE_ARRAY -> readPackedIntegers(source, 1, 0L..255L)
+                ?.let { RpcValue.Bytes(PackedByteArray(it.map(Long::toUByte))) }
+            GDEXTENSION_VARIANT_TYPE_PACKED_INT32_ARRAY -> readPackedIntegers(
+                source, 4, Int.MIN_VALUE.toLong()..Int.MAX_VALUE.toLong(),
+            )?.let { RpcValue.Int32s(PackedInt32Array(it.map(Long::toInt))) }
+            GDEXTENSION_VARIANT_TYPE_ARRAY -> {
+                if (!fits(source, remainingValues)) return null
+                walkIndexedWith(source) { read(it, depth + 1) }?.let { RpcValue.Array(it) }
+            }
+            GDEXTENSION_VARIANT_TYPE_DICTIONARY -> {
+                if (!fits(source, remainingValues)) return null
+                readDictionaryValues(source, GDEXTENSION_VARIANT_TYPE_STRING, { (it as? CValue.Text)?.value },
+                    readKeyText = ::text) { read(it, depth + 1) }?.let { RpcValue.Dictionary(it) }
+            }
+            else -> null
+        }
+    }
+
+    private fun text(source: GDExtensionConstVariantPtr): String? {
+        val value = readBoundedString(source, 4096) ?: return null
+        if (value.length > remainingTextUnits) return null
+        remainingTextUnits -= value.length
+        return value
+    }
+
+    private fun readPackedIntegers(source: GDExtensionConstVariantPtr, width: Int, range: LongRange): List<Long>? {
+        if (!fits(source, remainingPackedBytes / width)) return null
+        return walkIndexedWith(source) { cell ->
+            if (remainingPackedBytes < width || variantTypeOf(cell) != GDEXTENSION_VARIANT_TYPE_INT) null
+            else {
+                remainingPackedBytes -= width
+                variantReadInt(cell)?.takeIf { it in range }
+            }
+        }
+    }
+
+    private fun fits(source: GDExtensionConstVariantPtr, remaining: Int): Boolean = memScoped {
+        val length = callNoArgs(this, source, "size") ?: return@memScoped false
+        try {
+            val count = variantReadInt(length.pointer)
+            count != null && count in 0L..remaining.toLong()
+        } finally {
+            length.destroy()
+        }
+    }
 }
 
 /** Read glTF node JSON with an eight-level limit and at most 4096 values across the snapshot. */

@@ -99,3 +99,5 @@ glTF 导出由 `append_from_scene` 和 `generate_buffer` 触发 `GLTFDocumentExt
 `GLTFState.editDocumentExtras` 可在主线程暂存并更新文档顶层 `extras`。从 `GLTFDocumentExtension._export_post` 返回该方法的结果即可把更新写入 GLB。非 OK 回调、非法 JSON 数据和非字典的既有 extras 保留原文档。成功只写一次顶层 extras，保留节点 extras、其他顶层字段和未编辑的对象键。保留草稿供后续调用也无法再写回。与 C# 的同输入对照使用带真实网格和二进制区段的 GLB。
 
 `NavigationMeshSourceGeometryData2D.replaceProjectedObstructions` 和 `projectedObstructionSnapshot` 在 Kotlin 中读写 `NavigationProjectedObstruction2D`。替换前验证全部 1 版记录和打包坐标，每批最多 128 个闭合多边形、4096 个顶点。退化、非有限或超过坐标范围的多边形拒绝整批。空列表只清除投影障碍，保留可通行轮廓。调用应在主线程且先于烘焙。官方 .NET 对照通过真实 NavigationServer2D 烘焙核对普通障碍的半径扩张和 carve 的精确裁切，并验证文本、二进制资源往返。
+
+自定义 `MultiplayerAPIExtension._rpc` 可接收 `MultiplayerRpcPayload`。引擎的 Array 转成与对象生命周期无关的 Kotlin 快照，支持嵌套数组、字符串键字典、标量、PackedByteArray 和 PackedInt32Array。非法值、过深或超限输入在运行 Kotlin 回调前返回 ERR_INVALID_DATA。原有 Any? 签名仍可用。官方 .NET 的进程内对照覆盖 MultiplayerAPI.rpc、节点 rpc_id、路径注册／注销、快照独立性和释放。

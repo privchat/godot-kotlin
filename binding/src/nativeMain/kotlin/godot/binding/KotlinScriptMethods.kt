@@ -1055,6 +1055,14 @@ internal class ScriptCallFrame(
 
     fun nullableStringListArg(index: Int): List<String?>? = arrayElements(index)?.let(ContainerRules::nullableStrings)
 
+    fun multiplayerRpcPayloadArg(index: Int): godot.scripting.MultiplayerRpcPayload? =
+        readMultiplayerRpcPayload(containerArgument(index, GDEXTENSION_VARIANT_TYPE_ARRAY))
+
+    fun rejectMultiplayerRpcPayload() {
+        KotlinScriptType.count("container_fail")
+        returnLong(godot.api.GodotError.ERR_INVALID_DATA.value)
+    }
+
     fun gltfNodeJsonArg(index: Int): godot.scripting.GltfNodeJson? {
         val arguments = args ?: return null
         if (index < 0 || index.toLong() >= argumentCount) return null
