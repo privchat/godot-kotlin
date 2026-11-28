@@ -1538,6 +1538,9 @@ internal class ScriptCallFrame(
     fun packedVector3MapArg(index: Int): Map<String, PackedVector3Array>? =
         readPackedVector3Map(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY))
 
+    fun packedInt32MapArg(index: Int): Map<String, PackedInt32Array>? =
+        readPackedInt32Map(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY))
+
     fun packedByteMapArg(index: Int): Map<String, PackedByteArray>? =
         readPackedByteMap(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY))
 
@@ -2439,6 +2442,9 @@ internal class ScriptCallFrame(
     fun returnPackedVector2Map(value: Map<String, PackedVector2Array>) = returnContainer { buildPackedVector2Map(this, value) }
 
     fun returnPackedVector3Map(value: Map<String, PackedVector3Array>) = returnContainer { buildPackedVector3Map(this, value) }
+
+    fun returnPackedInt32Map(value: Map<String, PackedInt32Array>) =
+        returnContainer { buildPackedInt32Map(this, value) }
 
     fun returnPackedByteMap(value: Map<String, PackedByteArray>) = returnContainer { buildPackedByteMap(this, value) }
 

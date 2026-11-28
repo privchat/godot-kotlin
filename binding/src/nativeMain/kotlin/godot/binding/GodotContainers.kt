@@ -459,7 +459,7 @@ internal fun updatePlaceholder(placeholder: GDExtensionScriptInstancePtr, proper
                      * scene would lose the element rule. Bounded nested exports write through their own value codec.
                      */
                     is BooleanRowsValue, is PackedStringRowsValue, is PackedVector2RowsValue, is PackedByteRowsValue,
-                    is PackedByteMapValue, is PackedVector2MapValue, is PackedVector3MapValue, is PackedColorMapValue,
+                    is PackedByteMapValue, is PackedInt32MapValue, is PackedVector2MapValue, is PackedVector3MapValue, is PackedColorMapValue,
                     is LongRowsValue, is NullableLongRowsValue, is NullableStringRowsValue, is NullableBooleanRowsValue,
                     is DoubleRowsValue, is NullableDoubleRowsValue,
                     is IntRowsValue, is NullableIntRowsValue,
@@ -1201,6 +1201,22 @@ internal fun buildPackedByteMap(mem: MemScope, values: Map<String, PackedByteArr
     }
     return CValue.Entries(values.map { (key, bytes) -> key to packedByteValue(bytes) },
         valueBuiltin = GDEXTENSION_VARIANT_TYPE_PACKED_BYTE_ARRAY.toLong()).build(mem)
+}
+
+private const val MAX_PACKED_INT32_MAP_VALUES = MAX_PACKED_CONTAINER_BYTES / Int.SIZE_BYTES
+
+internal fun buildPackedInt32Map(mem: MemScope, values: Map<String, PackedInt32Array>): VariantSlot? {
+    if (values.size > MAX_VALUE_ROW_SIZE || !validPackedMapKeys(values.keys) ||
+        values.values.sumOf { it.values.size.toLong() } > MAX_PACKED_INT32_MAP_VALUES
+    ) {
+        KotlinScriptType.count("container_fail")
+        return null
+    }
+    val type = GDEXTENSION_VARIANT_TYPE_PACKED_INT32_ARRAY
+    val entries = values.map { (key, packed) ->
+        key to CValue.Packed(type, packed.values.map { CValue.Number(it.toLong()) })
+    }
+    return CValue.Entries(entries, valueBuiltin = type.toLong()).build(mem)
 }
 
 private fun Vector2.isFinitePackedPoint(): Boolean =
@@ -2128,6 +2144,20 @@ internal fun readPackedByteMap(self: GDExtensionConstVariantPtr?): Map<String, P
     val budget = PackedByteSnapshot()
     return readDictionaryValues(self, GDEXTENSION_VARIANT_TYPE_STRING, ::readStringGroupKey,
         readKeyText = { readBoundedString(it, MAX_PACKED_MAP_KEY_POINTS) }, read = budget::read)
+}
+
+/** Detached signed 32-bit rows, with one integer budget across every named entry. */
+internal fun readPackedInt32Map(self: GDExtensionConstVariantPtr?): Map<String, PackedInt32Array>? {
+    if (!boundedRowMap(self)) return null
+    var remaining = MAX_PACKED_INT32_MAP_VALUES
+    return readDictionaryValues(self, GDEXTENSION_VARIANT_TYPE_STRING, ::readStringGroupKey,
+        readKeyText = { readBoundedString(it, MAX_PACKED_MAP_KEY_POINTS) }) { packed ->
+        if (variantTypeOf(packed) != GDEXTENSION_VARIANT_TYPE_PACKED_INT32_ARRAY) return@readDictionaryValues null
+        walkIndexedWith(packed) { cell ->
+            if (remaining-- <= 0 || variantTypeOf(cell) != GDEXTENSION_VARIANT_TYPE_INT) null
+            else variantReadInt(cell)?.takeIf { it in Int.MIN_VALUE.toLong()..Int.MAX_VALUE.toLong() }?.toInt()
+        }?.let(::PackedInt32Array)
+    }
 }
 
 private fun <Packed, Value> readPackedMathMap(

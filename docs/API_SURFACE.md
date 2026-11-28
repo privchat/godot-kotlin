@@ -86,6 +86,8 @@ glTF 导出由 `append_from_scene` 和 `generate_buffer` 触发 `GLTFDocumentExt
 
 `Map<String, PackedByteArray>` 可作为方法参数、返回值及导出属性。Godot 侧使用 `Dictionary[String, PackedByteArray]`，Inspector 元数据与原版 Godot 一致。每次调用或属性写入最多接收 256 组、总计 64 KiB 字节。键最长 256 个 Unicode 码点且不能含 NUL。错误类型或超限时拒绝整次写入。
 
+`Map<String, PackedInt32Array>` 支持脚本方法参数、返回值和导出属性，Inspector 按 `Dictionary[String, PackedInt32Array]` 编辑。每次最多 256 个组、总计 16384 个整数，使用带符号完整 32 位值域。字符串键最长 256 个 Unicode 码点且不含 NUL。错型或超限拒绝整次操作；文本和二进制资源保留类型。对照夹具将选中的索引组载入真实 `ArrayMesh`，验证三角面拓扑，并在名称缺失、索引越界或数量不完整时保持原网格。
+
 `Map<String, PackedVector2Array>` 支持脚本方法参数、返回值和导出属性。原生 Inspector 按 `Dictionary[String, PackedVector2Array]` 编辑命名二维路径，文本和二进制资源均保留类型。每次最多 256 组、总计 4096 个有限 Float32 坐标点，键最长 256 个 Unicode 码点且不可含 NUL。错型或超限拒绝整次操作。对照夹具把路径载入真实 `Curve2D` 并验证烘焙长度、空路径清除和缺失名称拒绝。
 
 `Map<String, PackedVector3Array>` 支持命名三维路径的方法和导出属性。Inspector 使用原版的 `Dictionary[String, PackedVector3Array]` 提示。输入和输出须为单精度可表示的有限坐标，最多 256 个路径、总计 4096 个点。路径快照可按名称载入真实 `Curve3D`，缺少名称时不改动已有曲线。

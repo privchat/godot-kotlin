@@ -10207,6 +10207,36 @@ def verify_named_2d_paths():
     print("Named 2D paths: typed dictionary, Curve2D baking, refusal, persistence and Inspector passed")
 
 
+NAMED_MESH_INDICES_SHARED_RESULT = (
+    "NAMED_MESH_INDICES_SHARED defaults=true metadata=true exact=true detached=true consumed=true topology=true "
+    "selection_refused=true signed=true binary=true text=true released=true"
+)
+
+
+def verify_named_mesh_indices():
+    name = "named-mesh-indices"
+    output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
+                      "--script", str(ROOT / "parity/named-mesh-indices/probe.gd")], name, timeout=60)
+    required = (NAMED_MESH_INDICES_SHARED_RESULT,
+                "NAMED_MESH_INDICES_KOTLIN limits=true refused=true oversized_return_refused=true reverted=true cleared=true",
+                "NAMED_MESH_INDICES_RESULT failures=0")
+    diagnostics = engine_diagnostic_lines(output)
+    if (any(marker not in output for marker in required) or len(diagnostics) != 7
+            or any("Cannot convert argument 1 from Dictionary to Dictionary" not in line for line in diagnostics)
+            or re.search(r"Leaked instance|leaked at exit", output)):
+        raise RuntimeError(f"Named mesh index dictionary failed; see logs/development/{name}.log")
+    env = editor_environment()
+    env["GODOT_KOTLIN_EDITOR_PROBE"] = "knamedmeshindices"
+    name = "editor-named-mesh-indices"
+    output = execute([str(ENGINE), "--headless", "--editor", "--path", str(PROJECT),
+                      "--max-fps", "60", "--quit-after", "2400"], name, env=env, timeout=95)
+    if ("EDITOR_NAMED_MESH_INDICES metadata=true edited=true undo_redo=true cleaned=true" not in output
+            or "EDITOR_NAMED_MESH_INDICES_RESULT failures=0" not in output or engine_diagnostic_lines(output)
+            or re.search(r"Leaked instance|leaked at exit", output)):
+        raise RuntimeError(f"Named mesh index Inspector failed; see logs/development/{name}.log")
+    print("Named mesh indexs: typed dictionary, ArrayMesh topology, refusal, persistence and Inspector passed")
+
+
 def verify_outline_rows():
     name = "outline-rows"
     output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
@@ -13060,6 +13090,7 @@ def main():
         verify_nullable_ulong_rows()
         verify_outline_rows()
         verify_named_2d_paths()
+        verify_named_mesh_indices()
         verify_projected_obstructions()
         verify_rpc_payload()
         verify_physics_shape_snapshots()
