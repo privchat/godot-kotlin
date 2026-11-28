@@ -767,6 +767,58 @@ class BreakStore : GodotScript() {
 
     fun kotlin_grouped_try_transfer_trace(): String = continuationTrace
 
+    fun kotlin_conditional_assignment(mode: Long): String {
+        continuationTrace = ""
+        var observed = 30L
+        var current = "prior"
+        fun value(tag: String, result: String): String {
+            continuationTrace += tag
+            return result
+        }
+        if (mode == 1L) {
+            observed += 1L
+            val initialized = (
+                (/* conditional initializer if */ if (mode == 1L) value("a", "first") else value("n", "never"))
+            )
+            return value("z", initialized)
+        }
+        if (mode == 2L) {
+            observed += 2L
+            val initialized: String =
+                when (mode) { // conditional initializer when
+                    2L -> value("b", "second")
+                    else -> value("n", "never")
+                }
+            return value("z", initialized)
+        }
+        if (mode == 3L) {
+            observed += 3L
+            current = (
+                (/* conditional assignment if */ if (mode == 3L) value("c", "third") else value("n", "never"))
+            )
+        }
+        if (mode == 4L) {
+            observed += 4L
+            current = (
+                (/* conditional assignment try */ try {
+                    throw IllegalArgumentException(value("d", "fourth"))
+                } catch (failure: IllegalArgumentException) {
+                    value("e", failure.message ?: "?")
+                } finally {
+                    value("f", "")
+                })
+            )
+        }
+        if (mode == 5L) {
+            observed += 5L
+            current =
+                value("g", "control") // conditional assignment control
+        }
+        return value("z", current)
+    }
+
+    fun kotlin_conditional_assignment_trace(): String = continuationTrace
+
     private fun continuationBoolean(tag: String, value: Boolean): Boolean {
         continuationTrace += tag
         return value

@@ -3233,7 +3233,10 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                             variable.setInitializer(continuedDestructuringComponent(call, owner, destructuring));
                     }
                 } else if (owner != null) {
-                    variable.setInitializer(continued(initializer, owner.line(), false));
+                    var value = continued(initializer, owner.line(), false);
+                    if (value == initializer)
+                        value = continuedConditionalAssignment(initializer, owner);
+                    variable.setInitializer(value);
                 }
             }
             return variable;
@@ -3288,11 +3291,44 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 var updated = continued(original, owner.line(), false);
                 if (updated == original && assignment.getOrigin() == IrStatementOrigin.Companion.getEQ() &&
                     isAuthoredLocal(assignment.getSymbol())) {
-                    updated = instrumentSplitOperand(original, assignment.getOrigin(), owner.offset());
+                    updated = continuedConditionalAssignment(original, owner);
+                    if (updated == original)
+                        updated = instrumentSplitOperand(original, assignment.getOrigin(), owner.offset());
                 }
                 assignment.setValue(updated);
             }
             return assignment;
+        }
+
+        private IrExpression continuedConditionalAssignment(IrExpression value, Site owner) {
+            if (value == null) return null;
+            var start = site(value.getStartOffset());
+            if (start == null || start.line() <= owner.line()) return value;
+            var proof = splitOperandToken(start);
+            int column = entry.getColumnNumber(start.offset());
+            var origin = conditionalOrigin(value);
+            String keyword = value instanceof IrTry ? "try" :
+                origin == IrStatementOrigin.Companion.getIF() ? "if" :
+                origin == IrStatementOrigin.Companion.getWHEN() ? "when" : null;
+            if (keyword == null || proof == null || proof.origin() != IrStatementOrigin.Companion.getEQ() ||
+                proof.operator().line() > start.line() ||
+                proof.operator().line() == start.line() && proof.operator().column() >= column ||
+                proof.operator().line() < owner.line() ||
+                proof.operator().line() == owner.line() &&
+                    proof.operator().column() <= entry.getColumnNumber(owner.offset())) return value;
+            var text = lines.get(start.line());
+            int after = column + keyword.length();
+            if (!text.startsWith(keyword, column) ||
+                after < text.length() && Character.isJavaIdentifierPart(text.charAt(after))) return value;
+            // Unlike an authored open parenthesis, the conditional keyword is an executable
+            // line. Keep the entire value before initialization or assignment.
+            var location = splitOperandLocation(new SourcePosition(start.line(), column));
+            return location == null ? value : instrument(value, location);
+        }
+
+        private static IrStatementOrigin conditionalOrigin(IrExpression value) {
+            return value instanceof IrWhen conditional ? conditional.getOrigin()
+                : value instanceof IrBlock lowered ? lowered.getOrigin() : null;
         }
 
         @Override public IrExpression visitReturn(IrReturn expression) {
@@ -3337,8 +3373,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var proof = splitOperators.transferOperands().get(
                 new SourcePosition(owner.line(), entry.getColumnNumber(owner.offset())));
             if (proof == null) return null;
-            var origin = value instanceof IrWhen conditional ? conditional.getOrigin()
-                : value instanceof IrBlock lowered ? lowered.getOrigin() : null;
+            var origin = conditionalOrigin(value);
             if (proof.keyword() == KtTokens.IF_KEYWORD && origin != IrStatementOrigin.Companion.getIF() ||
                 proof.keyword() == KtTokens.WHEN_KEYWORD && origin != IrStatementOrigin.Companion.getWHEN() ||
                 proof.keyword() == KtTokens.TRY_KEYWORD && !(value instanceof IrTry)) return null;

@@ -320,6 +320,28 @@ def grouped_try_transfers(source):
     return fixture, expected
 
 
+def conditional_assignments(source):
+    function = "kotlin_conditional_assignment"
+    body = method_lines(source, function)
+    markers = ("conditional initializer if", "conditional initializer when",
+               "conditional assignment if", "conditional assignment try",
+               "conditional assignment control")
+    anchors = [next(i for i, line in body if marker in line) for marker in markers]
+    trace = "kotlin_conditional_assignment_trace"
+    fixture = {
+        "anchors": anchors,
+        "calls": [call for mode in range(6) for call in ([function, mode], [trace])],
+        "integer_arguments": True,
+        "results": ["prior", "z", "first", "az", "second", "bz", "third", "cz",
+                    "fourth", "defz", "control", "gz"],
+    }
+    expected = [
+        ([STORE, line, function], {"continuationTrace": "", "observed": count})
+        for line, count in zip(anchors, range(31, 36), strict=True)
+    ]
+    return fixture, expected
+
+
 def grouped_custom_ranges(source):
     function = "kotlin_grouped_custom_ranges"
     body = method_lines(source, function)
@@ -1995,6 +2017,7 @@ CASES = {
     "grouped-elvis": grouped_elvis,
     "grouped-transfers": grouped_transfers,
     "grouped-try-transfers": grouped_try_transfers,
+    "conditional-assignments": conditional_assignments,
     "grouped-membership": grouped_membership,
     "split-type-operands": split_type_operands,
     "grouped-boolean": grouped_boolean,
