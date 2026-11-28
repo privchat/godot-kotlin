@@ -198,6 +198,14 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         private static final Map<IElementType, IrStatementOrigin> BINARY_OPERATOR_ORIGINS = Map.ofEntries(
             Map.entry(KtTokens.ANDAND, IrStatementOrigin.Companion.getANDAND()),
             Map.entry(KtTokens.OROR, IrStatementOrigin.Companion.getOROR()),
+            Map.entry(KtTokens.LT, IrStatementOrigin.Companion.getLT()),
+            Map.entry(KtTokens.GT, IrStatementOrigin.Companion.getGT()),
+            Map.entry(KtTokens.LTEQ, IrStatementOrigin.Companion.getLTEQ()),
+            Map.entry(KtTokens.GTEQ, IrStatementOrigin.Companion.getGTEQ()),
+            Map.entry(KtTokens.EQEQ, IrStatementOrigin.Companion.getEQEQ()),
+            Map.entry(KtTokens.EXCLEQ, IrStatementOrigin.Companion.getEXCLEQ()),
+            Map.entry(KtTokens.EQEQEQ, IrStatementOrigin.Companion.getEQEQEQ()),
+            Map.entry(KtTokens.EXCLEQEQEQ, IrStatementOrigin.Companion.getEXCLEQEQ()),
             Map.entry(KtTokens.EQ, IrStatementOrigin.Companion.getEQ()),
             Map.entry(KtTokens.PLUS, IrStatementOrigin.Companion.getPLUS()),
             Map.entry(KtTokens.MINUS, IrStatementOrigin.Companion.getMINUS()),
@@ -712,6 +720,11 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var parameters = expression.getSymbol().getOwner().getParameters();
             if (args.size() != parameters.size()) return expression;
 
+            if (args.size() == 2 && expression instanceof IrCall call) {
+                var comparison = instrumentComparisonOperand(call);
+                if (comparison != call) return comparison;
+            }
+
             int receiver = -1;
             for (int index = 0; index < args.size(); index++) {
                 var parameter = parameters.get(index);
@@ -797,6 +810,72 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             // in-place operator or an operator whose result is assigned to the local.
             // Preserve the original receiver read, invocation and write in both forms.
             return instrumentSplitOperand(value, origin, left.getEndOffset());
+        }
+
+        private IrExpression instrumentComparisonOperand(IrCall call) {
+            // Inline helper bodies also serve as the compiler proof that a
+            // caller's lambda runs exactly once. Preserve that analyzable IR.
+            if (frameFunction == null || frameFunction.isInline()) return call;
+            var origin = call.getOrigin();
+            var kinds = IrStatementOrigin.Companion;
+            var types = context.getIrBuiltIns();
+            var symbol = call.getSymbol();
+            var args = call.getArguments();
+            var left = args.get(0);
+            var right = args.get(1);
+            if (left == null || right == null || right.getEndOffset() > call.getEndOffset()) return call;
+
+            boolean equality = origin == kinds.getEQEQ() || origin == kinds.getEXCLEQ();
+            boolean identity = origin == kinds.getEQEQEQ() || origin == kinds.getEXCLEQEQ();
+            if (equality) {
+                if (symbol != types.getEqeqSymbol() &&
+                    !types.getIeee754equalsFunByOperandType().containsValue(symbol)) return call;
+            } else if (identity) {
+                if (symbol != types.getEqeqeqSymbol()) return call;
+            } else if (!isResolvedOrderingComparison(call, left, right)) {
+                return call;
+            }
+
+            var location = splitOperandSite(right, origin, left.getEndOffset());
+            if (location == null) return call;
+            // Keep the resolved operation and evaluate its RHS once, after the LHS.
+            if (!(equality || identity) || !isNullConstant(right)) {
+                args.set(1, instrument(right, location));
+                return call;
+            }
+            // Kotlin/Native recognizes a literal null before lowering equality.
+            // Do not obscure it and accidentally dispatch a user equals(null).
+            if (isNullConstant(left)) return instrument(call, location);
+            var temporary = scope.createTemporaryVariable(left, "debugComparisonLeft", false,
+                IrDeclarationOrigin.Companion.getIR_TEMPORARY_VARIABLE(), left.getType(),
+                left.getStartOffset(), left.getEndOffset(), false);
+            args.set(0, BuildersKt.IrGetValueImpl(left.getStartOffset(), left.getEndOffset(),
+                temporary.getSymbol(), null));
+            return BuildersKt.IrBlockImpl(call.getStartOffset(), call.getEndOffset(), call.getType(), null,
+                List.of(temporary, continuationCall(location), call));
+        }
+
+        private boolean isResolvedOrderingComparison(IrCall call, IrExpression left, IrExpression right) {
+            var origin = call.getOrigin();
+            var kinds = IrStatementOrigin.Companion;
+            if (origin != kinds.getLT() && origin != kinds.getGT() &&
+                origin != kinds.getLTEQ() && origin != kinds.getGTEQ()) return false;
+            var callee = call.getSymbol().getOwner();
+            if (callee.isOperator() && callee.getName().asString().equals("compareTo"))
+                return isReceiver(callee.getParameters().get(0).getKind()) &&
+                    callee.getParameters().get(1).getKind() == IrParameterKind.Regular;
+            // An overloaded comparison has an outer intrinsic against synthetic zero.
+            if (left instanceof IrCall compareTo && compareTo.getOrigin() == origin &&
+                compareTo.getSymbol().getOwner().getName().asString().equals("compareTo") &&
+                right instanceof IrConst constant && Integer.valueOf(0).equals(constant.getValue())) return false;
+            if (!(left.getType() instanceof IrSimpleType simple)) return false;
+            var types = context.getIrBuiltIns();
+            var classifier = simple.getClassifier();
+            var expected = origin == kinds.getLT() ? types.getLessFunByOperandType().get(classifier) :
+                origin == kinds.getGT() ? types.getGreaterFunByOperandType().get(classifier) :
+                origin == kinds.getLTEQ() ? types.getLessOrEqualFunByOperandType().get(classifier) :
+                    types.getGreaterOrEqualFunByOperandType().get(classifier);
+            return call.getSymbol() == expected;
         }
 
         private static boolean isAuthoredLocal(IrValueSymbol symbol) {
@@ -2208,8 +2287,10 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if (name == null || !name.asString().equals("kotlin.Function" + (arguments.size() - 1) + ".invoke"))
                 return false;
             var parameters = callee.getParameters();
-            return arguments.stream().skip(1).allMatch(argument -> argument instanceof IrGetValue read &&
-                (parameters.contains(read.getSymbol().getOwner()) || forwarded.contains(read.getSymbol())));
+            // Constants cannot run user code or expose the callback before invoke.
+            return arguments.stream().skip(1).allMatch(argument -> argument instanceof IrConst ||
+                argument instanceof IrGetValue read &&
+                    (parameters.contains(read.getSymbol().getOwner()) || forwarded.contains(read.getSymbol())));
         }
 
         private static boolean isReceiver(IrParameterKind kind) {
@@ -2782,24 +2863,29 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         }
 
         private IrExpression instrumentSplitOperand(IrExpression right, IrStatementOrigin origin, int leftEndOffset) {
+            var location = splitOperandSite(right, origin, leftEndOffset);
+            return location == null ? right : instrument(right, location);
+        }
+
+        private Site splitOperandSite(IrExpression right, IrStatementOrigin origin, int leftEndOffset) {
             // Grouped conditionals are IrWhen nodes rather than ordinary expression sites.
             // Their first token is still authored after the corresponding short-circuit operator.
             var start = right instanceof IrWhen when && shortCircuitOperand(when) != null
                 ? site(right.getStartOffset()) : expressionSite(right);
             var leftEnd = site(leftEndOffset);
             if (start == null || leftEnd == null ||
-                lines.get(start.line()).contains("godot.binding.ScriptBreaks.line(")) return right;
+                lines.get(start.line()).contains("godot.binding.ScriptBreaks.line(")) return null;
             int startColumn = entry.getColumnNumber(start.offset());
             var proof = splitOperators.binaryOperands().get(new SourcePosition(start.line(), startColumn));
             if (proof == null || proof.origin() != origin || leftEnd.line() > proof.operator().line() ||
                 leftEnd.line() == proof.operator().line() &&
-                entry.getColumnNumber(leftEnd.offset()) > proof.operator().column()) return right;
+                entry.getColumnNumber(leftEnd.offset()) > proof.operator().column()) return null;
             var operand = proof.operand();
             var lineOffsets = entry.getLineStartOffsets();
             if (operand.line() >= lineOffsets.length ||
-                lines.get(operand.line()).contains("godot.binding.ScriptBreaks.line(")) return right;
+                lines.get(operand.line()).contains("godot.binding.ScriptBreaks.line(")) return null;
             var location = site(lineOffsets[operand.line()] + operand.column());
-            return location == null || location.line() != operand.line() ? right : instrument(right, location);
+            return location != null && location.line() == operand.line() ? location : null;
         }
 
         private IrExpression instrumentAuthoredCondition(IrExpression condition, Site owner) {

@@ -13171,6 +13171,12 @@ def main():
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "cross-width-divisors", "--log", str(LOGS / "debugger-cross-width-divisors-engine.log")],
                       "debugger-cross-width-divisors", timeout=150).strip())
+        for comparison_case in ("split-comparisons", "split-literal-null", "split-floating-comparisons",
+                                "split-comparison-inline-guard"):
+            print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
+                           "--case", comparison_case,
+                           "--log", str(LOGS / f"debugger-{comparison_case}-engine.log")],
+                          f"debugger-{comparison_case}", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "earlier-inline", "--log", str(LOGS / "debugger-earlier-inline-engine.log")],
                       "debugger-earlier-inline", timeout=150).strip())

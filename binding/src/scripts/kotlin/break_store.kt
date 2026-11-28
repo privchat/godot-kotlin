@@ -3733,6 +3733,86 @@ class BreakStore : GodotScript() {
         return "$first:$second:$third:$calls:$continuationTrace"
     }
 
+    fun kotlin_split_comparisons(mode: Long): String {
+        continuationTrace = ""
+        var count = 1L
+        val ordered = run { count += 2L; continuationTrace += "l"; count } <
+            (run { count += 4L; continuationTrace += "r"; count - mode })
+        val equal = run { count += 8L; continuationTrace += "s"; count } ==
+            /* equal right */ run { count += 16L; continuationTrace += "t"; count - 16L + mode }
+        val different = run { count += 32L; continuationTrace += "u"; count } !=
+            (run { count += 64L; continuationTrace += "v"; count })
+        return "$ordered:$equal:$different:$count:$continuationTrace"
+    }
+
+    fun kotlin_split_custom_comparisons(mode: Long): String {
+        continuationTrace = ""
+        var count = 1L
+        fun probe(tag: String, value: Long): ContinuationCompareOperand {
+            continuationTrace += tag
+            return ContinuationCompareOperand(value) { continuationTrace += it }
+        }
+        val ordered = run { count += 2L; probe("a", count) } >=
+            (run { count += 4L; probe("b", count - mode) })
+        val left: ContinuationCompareOperand? = if (mode < 0L) null else probe("l", count)
+        val right: ContinuationCompareOperand? = if (mode < 0L) null else left
+        val equal = left ==
+            /* nullable right */ run { count += 8L; if (mode > 0L) probe("d", count - 8L) else right }
+        val identical = left ===
+            (run { count += 16L; continuationTrace += "i"; right })
+        return "$ordered:$equal:$identical:$count:$continuationTrace"
+    }
+
+    fun kotlin_split_literal_null(mode: Long): String {
+        continuationTrace = ""
+        var count = 1L
+        fun operand(tag: String, increment: Long): ContinuationCompareOperand? {
+            count += increment
+            continuationTrace += tag
+            return if (mode == 0L) null else ContinuationCompareOperand(count) { continuationTrace += it }
+        }
+        val same = operand("l", 2L) ==
+            /* literal null comparison */ null
+        val different = operand("r", 4L) !==
+            (null)
+        return "$same:$different:$count:$continuationTrace"
+    }
+
+    fun kotlin_split_floating_comparisons(mode: Long): String {
+        continuationTrace = ""
+        var count = 1L
+        val left = if (mode == 0L) Double.NaN else -0.0
+        val right = if (mode == 0L) Double.NaN else 0.0
+        val equal = run { count += 2L; continuationTrace += "a"; left } ==
+            (run { count += 4L; continuationTrace += "b"; right })
+        val greater = run { count += 8L; continuationTrace += "c"; left } >
+            /* floating order */ run { count += 16L; continuationTrace += "d"; right }
+        val lessOrEqual = run { count += 32L; continuationTrace += "e"; left } <=
+            (
+                run { count += 64L; continuationTrace += "f"; right }
+            )
+        return "$equal:$greater:$lessOrEqual:$count:$continuationTrace"
+    }
+
+    private inline fun <T> continuationComparisonGate(pivot: Long, action: (Long) -> T): T =
+        if (pivot >=
+            (0L)
+        ) action(3L) else action(5L)
+
+    fun kotlin_split_comparison_inline_guard(mode: Long): String {
+        continuationTrace = ""
+        var count = 1L
+        val result = continuationComparisonGate(mode) { delivered ->
+            var delta = 1L
+            val parts = listOf(
+                run { count += 4L; delta += 2L; continuationTrace += "m"; delivered },
+                continuationSnapshotValue(count + delta),
+            )
+            parts.sum()
+        }
+        return "$result:$count:$continuationTrace"
+    }
+
     fun kotlin_selector_chain_direct(): String {
         continuationTrace = ""
         var count = 1L
@@ -5093,4 +5173,18 @@ private class ContinuationLiveSlot(private val effect: (String) -> Unit) {
         content += value
     }
 
+}
+
+private class ContinuationCompareOperand(private val value: Long, private val effect: (String) -> Unit) {
+    operator fun compareTo(other: ContinuationCompareOperand): Int {
+        effect("c")
+        return value.compareTo(other.value)
+    }
+
+    override fun equals(other: Any?): Boolean {
+        effect("e")
+        return other is ContinuationCompareOperand && value == other.value
+    }
+
+    override fun hashCode(): Int = value.hashCode()
 }

@@ -616,6 +616,77 @@ def cross_width_divisors(source):
     return fixture, expected
 
 
+def split_comparisons(source):
+    primitive = "kotlin_split_comparisons"
+    custom = "kotlin_split_custom_comparisons"
+    primitive_source = method_lines(source, primitive)
+    custom_source = method_lines(source, custom)
+    primitive_anchors = [next(i for i, text in primitive_source if f'continuationTrace += "{tag}"' in text)
+                         for tag in "rtv"]
+    custom_anchors = [next(i for i, text in custom_source if f'probe("{tag}"' in text) for tag in "bd"]
+    custom_anchors.append(next(i for i, text in custom_source if 'continuationTrace += "i"' in text))
+    modes = (-1, 0, 8)
+    results = (["true:false:true:127:lrstuv", "true:true:true:127:lrstuv",
+                "false:false:true:127:lrstuv"] +
+               ["false:true:true:31:abci", "false:true:true:31:abclei", "true:true:true:31:abcldei"])
+    return_after_step = next(i for i, text in primitive_source if 'return "$ordered:' in text)
+    expected = []
+    for _ in modes:
+        expected.extend(([STORE, line, primitive], {"continuationTrace": trace, "count": count})
+                        for line, trace, count in zip([*primitive_anchors, return_after_step],
+                                                      ("l", "lrs", "lrstu", "lrstuv"), (3, 15, 63, 127)))
+    for before_equal, before_identity in (("abc", "abc"), ("abcl", "abcle"), ("abcl", "abclde")):
+        expected.extend(([STORE, line, custom], {"continuationTrace": trace, "count": count})
+                        for line, trace, count in zip(custom_anchors, ("a", before_equal, before_identity), (3, 7, 15)))
+    fixture = {"anchors": primitive_anchors + custom_anchors,
+               "step_after": primitive_anchors[-1:],
+               "calls": [[name, mode] for name in (primitive, custom) for mode in modes],
+               "integer_arguments": True, "results": results}
+    return fixture, expected
+
+
+def split_literal_null(source):
+    function = "kotlin_split_literal_null"
+    body = method_lines(source, function)
+    anchors = [next(i for i, text in body if 'literal null comparison' in text),
+               next(i for i, text in body if text.strip() == '(null)')]
+    fixture = {"anchors": anchors, "calls": [[function, 0], [function, 1]],
+               "integer_arguments": True, "results": ["true:false:7:lr", "false:true:7:lr"]}
+    expected = [([STORE, line, function], {"continuationTrace": trace, "count": count})
+                for _ in fixture["calls"] for line, trace, count in zip(anchors, ("l", "lr"), (3, 7))]
+    return fixture, expected
+
+
+def split_floating_comparisons(source):
+    function = "kotlin_split_floating_comparisons"
+    body = method_lines(source, function)
+    rhs_lines = {tag: next(i for i, text in body if f'continuationTrace += "{tag}"' in text) for tag in "bdf"}
+    opener = next(i for i, text in body if text.strip() == "(")
+    anchors = [rhs_lines["b"], rhs_lines["d"], opener]
+    fixture = {"anchors": [*anchors, rhs_lines["f"]], "calls": [[function, 0], [function, 1]],
+               "integer_arguments": True,
+               "results": ["false:false:false:127:abcdef", "true:false:true:127:abcdef"]}
+    expected = [([STORE, line, function], {"continuationTrace": trace, "count": count})
+                for _ in fixture["calls"] for line, trace, count in zip(anchors, ("a", "abc", "abcde"), (3, 15, 63))]
+    return fixture, expected
+
+
+def split_comparison_inline_guard(source):
+    function = "kotlin_split_comparison_inline_guard"
+    body = method_lines(source, function)
+    anchor = next(i for i, text in body if "continuationSnapshotValue(" in text)
+    after = next(i for i, text in body if 'return "$result:' in text)
+    fixture = {"anchors": [anchor, after], "calls": [[function, 0], [function, -1]],
+               "integer_arguments": True, "results": ["11:5:m", "13:5:m"]}
+    expected = []
+    for value in (3, 5):
+        expected.extend([
+            ([STORE, anchor, function], {"continuationTrace": "m", "count": 5, "delta": 3, "delivered": value}),
+            ([STORE, after, function], {"continuationTrace": "m", "count": 5, "delta": None, "delivered": None}),
+        ])
+    return fixture, expected
+
+
 def selector_chain_locals(source):
     direct = "kotlin_selector_chain_direct"
     nullable = "kotlin_selector_chain_nullable"
@@ -1522,6 +1593,10 @@ CASES = {
     "nullable-inline-scope": nullable_inline_scope,
     "reordered-inline-scope": reordered_inline_scope,
     "when-inline-scope": when_inline_scope,
+    "split-comparisons": split_comparisons,
+    "split-literal-null": split_literal_null,
+    "split-floating-comparisons": split_floating_comparisons,
+    "split-comparison-inline-guard": split_comparison_inline_guard,
     "selector-chain-locals": selector_chain_locals,
     "inline-scope-snapshot": inline_scope_snapshot,
     "finally-definite-assignment": finally_definite_assignment,
