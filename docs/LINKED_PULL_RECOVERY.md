@@ -257,7 +257,9 @@ Pass the inspected `operation_id` back as `--expect-operation-id ID` to require 
 
 ## Finalize a published pending journal
 
-If recovery reports that a pending journal is published, use the same two exact local grants and the original expected commit IDs to seal it.
+In the editor, select **Pending status** under **Inspect Linked Git Pull Recovery**. If the report verifies that the pending journal is published, the **Recover Inspected Pending Pull** menu offers **Finalize the published fast-forward**. Keep `linked_pull_finalize.py` beside the other trusted commands. The action checks the inspected journal ID and both exact local path grants. It seals the archive without refreshing or rewriting open script buffers, working files, or the active index.
+
+On the command line, use the same two path grants and the original expected commit IDs. Add `--expect-operation-id` with the ID from `--slot pending --identify-operation` to bind the command to the inspected journal.
 
 ```sh
 python3 linked_pull_finalize.py "$GODOT_KOTLIN_VCS_WRITABLE_ROOT" \

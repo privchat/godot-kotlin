@@ -772,9 +772,9 @@ def inspect(root, *, slot, destination=None, selected=None, identify_operation=F
                  "snapshot identity changed")
 
         def report(result):
-            if identify_operation and result["state"] == "pending":
+            if identify_operation and result["state"] in ("pending", "published"):
                 result["operation"] = {
-                    "id": pending_operation_id(manifest),
+                    "id": pending_operation_id(manifest), "state": result["state"],
                     "old": manifest["old"], "incoming": manifest["new"], "tracker": manifest["tracker"],
                     "files": [name for name, _, _ in journal_files(manifest)],
                 }

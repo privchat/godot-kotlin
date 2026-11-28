@@ -16,8 +16,8 @@ from linked_pull_apply import (
     verify_indexes, verify_ref_paths, verify_slot_metadata,
 )
 from linked_pull_recovery import (
-    FILE_FLAGS, MAX_MANIFEST, OID, SLOTS, Refused, direct_refs, exact_spelling, git, identity, journal_files,
-    load_manifest, metadata, need, owned_directory, owned_file, retained_archive, verify_branch_owner,
+    DIGEST, FILE_FLAGS, MAX_MANIFEST, OID, SLOTS, Refused, direct_refs, exact_spelling, git, identity, journal_files,
+    load_manifest, metadata, need, owned_directory, owned_file, pending_operation_id, retained_archive, verify_branch_owner,
     verify_commit_pair, verify_historical_objects, verify_publication, verify_receipt,
     SETTLEMENT,
 )
@@ -162,7 +162,7 @@ def archive_settled_journal(stack, files, root, admin, project, entries, owner, 
 
 
 def finalize(root, old, new, *, archive_settled=False, archive_published=False, expected_tracker=None,
-             release_journal_index_lock=False, checkpoint=lambda _: None):
+             release_journal_index_lock=False, expected_operation=None, checkpoint=lambda _: None):
     archive_only = archive_settled or archive_published
     need(not (archive_settled and archive_published), "choose one archive-only mode")
     need(not release_journal_index_lock or archive_only, "journal lock release requires archive-only mode")
@@ -188,6 +188,8 @@ def finalize(root, old, new, *, archive_settled=False, archive_published=False, 
         manifest = load_manifest(journal, project, entries, owner_info)
         need(owned_file(journal, "manifest.json", limit=MAX_MANIFEST)[1] == manifest_record and
              (manifest["old"], manifest["new"]) == (old, new), "expected commits or journal identity differ")
+        need(expected_operation is None or pending_operation_id(manifest) == expected_operation,
+             "pending journal changed since inspection")
         if archive_only:
             return archive_settled_journal(stack, files, root, admin, project, entries, owner, owner_info, journal,
                                            manifest, manifest_record, slot, checkpoint,
@@ -233,13 +235,17 @@ def main():
                       help="recover an acknowledged Git ref commit and archive its journal without changing the checkout")
     parser.add_argument("--release-journal-index-lock", action="store_true",
                         help="with an archive-only mode, release only the verified pending journal's own index lock")
+    parser.add_argument("--expect-operation-id", help="require the exact inspected journal identity")
     args = parser.parse_args()
+    if args.expect_operation_id is not None and not DIGEST.fullmatch(args.expect_operation_id):
+        parser.error("--expect-operation-id requires a full lowercase SHA-256 recovery ID")
     if args.release_journal_index_lock and not (args.archive_settled or args.archive_published):
         parser.error("--release-journal-index-lock requires an archive-only mode")
     try:
         result = finalize(args.project, args.expect_old, args.expect_incoming,
                           archive_settled=args.archive_settled, archive_published=args.archive_published,
-                          expected_tracker=args.expect_tracker, release_journal_index_lock=args.release_journal_index_lock)
+                          expected_tracker=args.expect_tracker, release_journal_index_lock=args.release_journal_index_lock,
+                          expected_operation=args.expect_operation_id)
         print(json.dumps(result, sort_keys=True))
     except BlockingIOError:
         print(json.dumps({"state": "busy"}))

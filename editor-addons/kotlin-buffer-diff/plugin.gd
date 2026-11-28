@@ -334,7 +334,7 @@ func _set_recovery_mode(mode: int) -> void:
 func _inspect_recovery() -> void:
 	var report := LinkedPull.recovery(_recovery_mode.selected, _recovery_id.text)
 	_inspected_pending.clear()
-	if report.get("state") == "pending" and report.get("operation") is Dictionary:
+	if report.get("state") in ["pending", "published"] and report.get("operation") is Dictionary:
 		_inspected_pending = report["operation"].duplicate(true)
 	_inspected_archive.clear()
 	if (report.get("state") in ["sealed", "historical"] and report.has("archive_id")) \
@@ -465,16 +465,22 @@ func _confirm_pending_recovery() -> void:
 		_pending_dialog.add_child(fields)
 		_pending_choice = OptionButton.new()
 		_pending_choice.name = &"KotlinGitPullPendingActionMode"
-		_pending_choice.add_item("Roll back to the original state")
-		_pending_choice.add_item("Resume the fast-forward")
 		fields.add_child(_pending_choice)
 		_pending_dialog.confirmed.connect(_recover_pending)
 		_pending_dialog.canceled.connect(func() -> void: _pending_snapshot.clear())
 		EditorInterface.get_base_control().add_child(_pending_dialog)
+	var published: bool = _pending_snapshot.get("state") == "published"
+	_pending_choice.clear()
+	if published:
+		_pending_choice.add_item("Finalize the published fast-forward")
+	else:
+		_pending_choice.add_item("Roll back to the original state")
+		_pending_choice.add_item("Resume the fast-forward")
 	_pending_choice.select(0)
 	var paths: Array = _pending_snapshot["files"]
-	_pending_dialog.dialog_text = "Recover the inspected transaction for %d file(s).\n\n%s\n→ %s" % [
-		paths.size(), _pending_snapshot["old"], _pending_snapshot["incoming"],
+	var action := "Finalize" if published else "Recover"
+	_pending_dialog.dialog_text = "%s the inspected transaction for %d file(s).\n\n%s\n→ %s" % [
+		action, paths.size(), _pending_snapshot["old"], _pending_snapshot["incoming"],
 	]
 	_pending_dialog.popup_centered()
 
@@ -482,12 +488,18 @@ func _confirm_pending_recovery() -> void:
 func _recover_pending() -> void:
 	if _pending_snapshot.is_empty():
 		return
-	var resume := _pending_choice.selected == 1
+	var published: bool = _pending_snapshot.get("state") == "published"
+	var resume := not published and _pending_choice.selected == 1
 	var result := LinkedPull.pending_action(_pending_snapshot, resume)
 	_pending_snapshot.clear()
 	_inspected_pending.clear()
-	if result.get("state") != ("published" if resume else "rolled-back"):
+	var expected := "finalized" if published else ("published" if resume else "rolled-back")
+	if result.get("state") != expected:
 		_show_result("Linked Pull recovery refused.\n" + str(result.get("reason", "Inspect the pending transaction again.")))
+		return
+	if published:
+		_show_result("Finalized the published linked Pull. The working files remain in place.\n"
+			+ str(result["archive_id"]))
 		return
 	_show_result("Resumed and completed the linked Pull." if resume else "Rolled back the linked Pull.")
 	EditorInterface.get_resource_filesystem().scan()

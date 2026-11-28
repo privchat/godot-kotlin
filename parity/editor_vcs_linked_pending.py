@@ -15,8 +15,9 @@ sys.path.insert(0, str(ROOT))
 from parity.linked_pull_recovery import BRANCH, LEAF, TRACKER, fixture, run_git, snapshot
 from parity.linked_pull_retire import apply_crash, invoke
 
-CASES = ("resume", "rollback", "cancel", "missing-grant", "no-inspection", "late-disk", "late-open")
-MUTATING = {"resume", "rollback"}
+CASES = ("resume", "rollback", "cancel", "missing-grant", "no-inspection", "late-disk", "late-open",
+         "finalize", "finalize-open", "finalize-late-disk", "finalize-missing-grant")
+MUTATING = {"resume", "rollback", "finalize", "finalize-open"}
 
 PROBE = r'''@tool
 extends EditorPlugin
@@ -58,21 +59,25 @@ func _run() -> void:
 	if facts.case == "no-inspection":
 		result = dialog == null and "Inspect the recoverable pending transaction" in _panel().text
 	elif dialog != null and str(facts.old) in dialog.dialog_text and str(facts.new) in dialog.dialog_text:
+		var choice := dialog.find_child("KotlinGitPullPendingActionMode", true, false) as OptionButton
+		if str(facts.case).begins_with("finalize"):
+			if choice.item_count != 1 or choice.get_item_text(0) != "Finalize the published fast-forward":
+				get_tree().quit(2)
+				return
 		if facts.case == "cancel":
 			dialog.get_cancel_button().pressed.emit()
 			await get_tree().process_frame
 			result = not dialog.visible and str(facts.operation) in _panel().text
 		else:
-			var choice := dialog.find_child("KotlinGitPullPendingActionMode", true, false) as OptionButton
 			choice.select(int(facts.case == "resume" or facts.case == "late-disk"))
-			if facts.case == "late-disk":
+			if facts.case in ["late-disk", "finalize-late-disk"]:
 				var file := FileAccess.open("res://" + str(facts.leaf), FileAccess.WRITE)
 				file.store_string("late disk edit\n")
 				file.close()
 			var code: CodeEdit
 			var original := ""
 			var draft := ""
-			if facts.case == "late-open":
+			if facts.case in ["late-open", "finalize-open"]:
 				var script: Script = load("res://" + str(facts.leaf))
 				EditorInterface.edit_script(script, 0, 0, false)
 				code = EditorInterface.get_script_editor().get_current_editor().get_base_editor() as CodeEdit
@@ -127,11 +132,17 @@ def check(case, engine, extension_dir):
     with tempfile.TemporaryDirectory(prefix="godot-editor-linked-pending-") as work:
         root = Path(work).resolve()
         (root / "home").mkdir()
-        primary, linked, admin, old, new, leaf = fixture_material(root, case == "late-open")
+        published = case.startswith("finalize")
+        primary, linked, admin, old, new, leaf = fixture_material(root, case in ("late-open", "finalize-open"))
         original = (linked / leaf).read_bytes()
-        apply_crash(root, admin, "worktree" if case == "resume" else "index")
+        apply_crash(root, admin, "ref" if published else ("worktree" if case == "resume" else "index"))
         code, report = invoke("linked_pull_recovery.py", linked, "--slot", "pending", "--identify-operation")
-        assert code == 0 and report["state"] == "pending" and report["operation"]["files"] == [leaf]
+        state = "published" if published else "pending"
+        assert code == 0 and report["state"] == report["operation"]["state"] == state, report
+        assert report["operation"]["files"] == [leaf]
+        live_path = linked / leaf
+        index_path = admin / "index"
+        published_checkout = snapshot([live_path, index_path])
         operation = report["operation"]["id"]
         previous_admin = set(admin.rglob("*"))
         protected = snapshot(previous_admin | {linked / leaf, primary / ".git/index", primary / leaf})
@@ -143,9 +154,17 @@ def check(case, engine, extension_dir):
                                        "--expect-operation-id", other_id, *flags)
                 assert code == 1 and verdict["reason"] == "pending journal changed since inspection", verdict
             assert set(admin.rglob("*")) == previous_admin and snapshot(protected) == protected
+        if case == "finalize":
+            other_id = ("f" if operation[-1] != "f" else "e") * 64
+            code, verdict = invoke("linked_pull_finalize.py", linked, "--expect-old", old, "--expect-incoming", new,
+                                   "--expect-operation-id", other_id)
+            assert code == 1 and verdict["reason"] == "pending journal changed since inspection", verdict
+            assert set(admin.rglob("*")) == previous_admin and snapshot(protected) == protected
         want = {"resume": "Resumed and completed", "rollback": "Rolled back the linked Pull",
                 "missing-grant": "grants are required", "late-disk": "Linked Pull recovery refused",
-                "late-open": "Close the affected file"}
+                "late-open": "Close the affected file", "finalize": "Finalized the published linked Pull",
+                "finalize-open": "Finalized the published linked Pull",
+                "finalize-late-disk": "Linked Pull recovery refused", "finalize-missing-grant": "grants are required"}
         prepare(linked, extension_dir, False)
         shutil.copytree(ROOT / "editor-addons" / ADDON, linked / "addons" / ADDON)
         (linked / "project.godot").write_text(PROJECT)
@@ -155,11 +174,11 @@ def check(case, engine, extension_dir):
         }))
         tools = root / "trusted $tools"
         tools.mkdir()
-        for name in ("linked_pull_apply.py", "linked_pull_recovery.py", "linked_pull_rollback.py"):
+        for name in ("linked_pull_apply.py", "linked_pull_recovery.py", "linked_pull_rollback.py", "linked_pull_finalize.py"):
             shutil.copy2(ROOT / name, tools / name)
         launch = {"GODOT_KOTLIN_LINKED_PULL_PYTHON": str(Path(sys.executable).resolve()),
                   "GODOT_KOTLIN_LINKED_PULL_TOOL": str(tools / "linked_pull_apply.py")}
-        if case != "missing-grant":
+        if case not in ("missing-grant", "finalize-missing-grant"):
             launch["GODOT_KOTLIN_VCS_SWITCH_WORKTREE_ROOT"] = str(linked)
         result = run(engine, linked, "--editor", write=True, launch_options=launch)["output"]
         assert f"VCS_PENDING_ACTION_CASE name={case} undo=true cleaned=true ok=true" in result
@@ -169,17 +188,26 @@ def check(case, engine, extension_dir):
         assert snapshot(primary_paths) == primary_paths
         assert (primary / leaf).read_bytes() == original
         if case in MUTATING:
-            slot = admin / ("kotlin-pull-completed" if case == "resume" else "kotlin-pull-rolled-back")
+            slot = admin / ("kotlin-pull-rolled-back" if case == "rollback" else "kotlin-pull-completed")
             assert slot.is_dir() and not (admin / "kotlin-pull-pending").exists()
-            assert not (admin / "index.lock").exists() and run_git(linked, "diff", "--name-only") == ""
+            assert not (admin / "index.lock").exists()
             if case == "resume":
                 refs = refs.replace(f"{old} {BRANCH}", f"{new} {BRANCH}")
                 assert (slot / "swap-file").read_bytes() == original
+            elif published:
+                # git diff can refresh the index; check the editor's effects first.
+                current = snapshot(published_checkout)
+                assert current == published_checkout, [
+                    (path.name, current[path][0], old[0], current[path][1] == old[1])
+                    for path, old in published_checkout.items() if current[path] != old
+                ]
+                assert (slot / "swap-file").read_bytes() == original
             else:
                 assert (linked / leaf).read_bytes() == original
+            assert run_git(linked, "diff", "--name-only") == ""
         else:
             assert set(admin.rglob("*")) == previous_admin
-            if case == "late-disk":
+            if case in ("late-disk", "finalize-late-disk"):
                 protected.pop(linked / leaf)
                 assert (linked / leaf).read_bytes() == b"late disk edit\n"
             assert snapshot(protected) == protected
