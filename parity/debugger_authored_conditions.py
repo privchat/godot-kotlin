@@ -385,6 +385,31 @@ def reordered_conditionals(source):
     return fixture, expected
 
 
+def conditional_loops(source):
+    function = "kotlin_conditional_loops"
+    body = method_lines(source, function)
+    markers = ("while conditional body", "for conditional body", "do conditional body",
+               "grouped ordinary loop body control", "skipped conditional body", "shadowed conditional body")
+    anchors = [next(i for i, line in body if marker in line) for marker in markers]
+    trace = "kotlin_conditional_loops_trace"
+    fixture = {
+        "anchors": anchors,
+        "calls": [call for mode in range(7) for call in ([function, mode], [trace])],
+        "integer_arguments": True,
+        "results": [70, "", 72, "ab", 75, "cd", 72, "ef", 72, "gg", 70, "", 11, "ij"],
+    }
+    expected = [
+        ([STORE, line, function], {"continuationTrace": prefix, "observed": count, "untouched": None})
+        for line, first in zip(anchors[:4], ("a", "c", "e", "g"), strict=True)
+        for prefix, count in (("", 70), (first, 72 if first == "c" else 71))
+    ]
+    expected.extend(
+        ([STORE, anchors[5], function], {"continuationTrace": prefix, "observed": None, "untouched": count})
+        for prefix, count in (("", 8), ("i", 9))
+    )
+    return fixture, expected
+
+
 def grouped_custom_ranges(source):
     function = "kotlin_grouped_custom_ranges"
     body = method_lines(source, function)
@@ -2063,6 +2088,7 @@ CASES = {
     "conditional-assignments": conditional_assignments,
     "conditional-arguments": conditional_arguments,
     "reordered-conditionals": reordered_conditionals,
+    "conditional-loops": conditional_loops,
     "grouped-membership": grouped_membership,
     "split-type-operands": split_type_operands,
     "grouped-boolean": grouped_boolean,

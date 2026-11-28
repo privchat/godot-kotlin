@@ -915,6 +915,58 @@ class BreakStore : GodotScript() {
 
     fun kotlin_reordered_conditionals_trace(): String = continuationTrace
 
+    fun kotlin_conditional_loops(mode: Long): Long {
+        continuationTrace = ""
+        var observed = 70L
+        fun effect(tag: String, delta: Long) {
+            continuationTrace += tag
+            observed += delta
+        }
+        if (mode == 1L) {
+            while (observed < 72L)
+                if (observed == 70L) effect("a", 1L) else effect("b", 1L) // while conditional body
+        }
+        if (mode == 2L) {
+            for (index in longArrayOf(1L, 2L))
+                when (index) { // for conditional body
+                    1L -> effect("c", 2L)
+                    else -> effect("d", 3L)
+                }
+        }
+        if (mode == 3L) {
+            do
+                if (observed == 70L) effect("e", 1L) else effect("f", 1L) // do conditional body
+            while (observed < 72L)
+        }
+        if (mode == 4L) {
+            while (observed < 72L) (
+                effect("g", 1L) // grouped ordinary loop body control
+            )
+        }
+        if (mode == 5L) {
+            while (observed < 70L)
+                if (mode == 5L) effect("n", 1L) else effect("x", 1L) // skipped conditional body
+        }
+        if (mode == 6L) {
+            var untouched = 8L
+            for (observed in longArrayOf(1L, 2L))
+                when (observed) { // shadowed conditional body
+                    1L -> {
+                        untouched += 1L
+                        effect("i", 0L)
+                    }
+                    else -> {
+                        untouched += 2L
+                        effect("j", 0L)
+                    }
+                }
+            return untouched
+        }
+        return observed
+    }
+
+    fun kotlin_conditional_loops_trace(): String = continuationTrace
+
     private fun continuationBoolean(tag: String, value: Boolean): Boolean {
         continuationTrace += tag
         return value

@@ -2822,7 +2822,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     }
                 } else {
                     var reordered = scope == null ? null : reorderedArgumentCall(expression);
-                    if (!transparentDoWhile(expression) && !transparentNullChoice(expression) &&
+                    if (!transparentDoWhile(expression) && !transparentForConditionalBody(expression) &&
+                        !transparentNullChoice(expression) &&
                         reordered == null && !transparentIndexedSetter(expression)) {
                         // Other lowered blocks can introduce bindings with an ambiguous source scope.
                         liveScalars = Map.of();
@@ -3035,8 +3036,25 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         }
 
         private boolean transparentDoWhile(IrBlock block) {
-            return block.getOrigin() == null && block.getStatements().size() == 1 &&
-                block.getStatements().get(0) instanceof IrDoWhileLoop loop && hasSafeTailScope(loop);
+            if (block.getOrigin() != null || block.getStatements().size() != 1 ||
+                !(block.getStatements().get(0) instanceof IrDoWhileLoop loop) ||
+                loop.getOrigin() != IrStatementOrigin.Companion.getDO_WHILE_LOOP()) return false;
+            if (hasSafeTailScope(loop)) return true;
+            var owner = site(loop.getStartOffset());
+            return owner != null && unbracedConditionalLoopSite(loop.getBody(), owner.line()) != null;
+        }
+
+        private boolean transparentForConditionalBody(IrBlock block) {
+            var statements = block.getStatements();
+            if (block.getOrigin() != IrStatementOrigin.Companion.getFOR_LOOP() || statements.size() != 2 ||
+                !(statements.get(0) instanceof IrVariable iterator) ||
+                iterator.getOrigin() != IrDeclarationOrigin.Companion.getFOR_LOOP_ITERATOR() ||
+                !(statements.get(1) instanceof IrLoop loop)) return false;
+            int index = forBodyIndex(loop);
+            var owner = site(loop.getStartOffset());
+            return index >= 0 && owner != null &&
+                unbracedConditionalLoopSite((IrExpression) ((IrBlock) loop.getBody()).getStatements().get(index),
+                    owner.line()) != null;
         }
 
         private boolean hasSafeTailScope(IrDoWhileLoop loop) {
@@ -3622,22 +3640,38 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 origin == IrStatementOrigin.Companion.getDO_WHILE_LOOP()) {
                 loop.setCondition(instrumentLoopCondition(loop, owner, false));
                 if (body != null) loop.setBody(instrumentUnbracedLoopBody(body, owner.line()));
-            } else if (origin == IrStatementOrigin.Companion.getFOR_LOOP_INNER_WHILE() &&
-                       body instanceof IrBlock lowered && lowered.getOrigin() == origin) {
-                var statements = lowered.getStatements();
-                int bodyIndex = statements.size() - 1;
-                if (bodyIndex >= 1 && statements.get(0) instanceof IrVariable variable &&
-                    isForLoopVariable(variable) &&
-                    statements.get(bodyIndex) instanceof IrExpression sourceBody &&
-                    statements.subList(1, bodyIndex).stream().allMatch(statement ->
-                        statement instanceof IrVariable component && component.getInitializer() instanceof IrCall call &&
-                        call.getOrigin() instanceof IrStatementOrigin.COMPONENT_N)) {
+            } else {
+                int index = forBodyIndex(loop);
+                if (index >= 0) {
                     // FIR places the source body after next() and any destructuring bindings.
                     // Preserve that order and do not hook the generated component calls here.
-                    statements.set(bodyIndex, instrumentUnbracedLoopBody(sourceBody, owner.line()));
+                    var statements = ((IrBlock) body).getStatements();
+                    var enclosingScalars = liveScalars;
+                    var visible = new LinkedHashMap<>(enclosingScalars);
+                    for (int local = 0; local < index; local++)
+                        visible.remove(((IrVariable) statements.get(local)).getName());
+                    liveScalars = visible;
+                    try {
+                        statements.set(index, instrumentUnbracedLoopBody((IrExpression) statements.get(index), owner.line()));
+                    } finally {
+                        liveScalars = enclosingScalars;
+                    }
                 }
             }
             return loop;
+        }
+
+        private static int forBodyIndex(IrLoop loop) {
+            var origin = loop.getOrigin();
+            if (origin != IrStatementOrigin.Companion.getFOR_LOOP_INNER_WHILE() ||
+                !(loop.getBody() instanceof IrBlock lowered) || lowered.getOrigin() != origin) return -1;
+            var statements = lowered.getStatements();
+            int index = statements.size() - 1;
+            return index >= 1 && statements.get(0) instanceof IrVariable variable && isForLoopVariable(variable) &&
+                statements.get(index) instanceof IrExpression &&
+                statements.subList(1, index).stream().allMatch(statement ->
+                    statement instanceof IrVariable component && component.getInitializer() instanceof IrCall call &&
+                    call.getOrigin() instanceof IrStatementOrigin.COMPONENT_N) ? index : -1;
         }
 
         private static boolean isForLoopVariable(IrVariable variable) {
@@ -3646,15 +3680,33 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         }
 
         private IrExpression instrumentUnbracedLoopBody(IrExpression body, int ownerLine) {
-            var coercion = body instanceof IrTypeOperatorCall conversion &&
-                conversion.getOperator() == IrTypeOperator.IMPLICIT_COERCION_TO_UNIT ? conversion : null;
-            var value = coercion != null ? coercion.getArgument() : body;
+            var value = loopBodyValue(body);
             var location = expressionSite(value);
-            if (location == null || location.line() <= ownerLine || !isUnbracedOperand(value, location)) return body;
+            if (location == null || location.line() <= ownerLine || !isUnbracedOperand(value, location))
+                location = unbracedConditionalLoopSite(body, ownerLine);
+            if (location == null) return body;
             var instrumented = instrument(value, location);
-            if (coercion == null) return instrumented;
-            coercion.setArgument(instrumented);
+            if (body == value) return instrumented;
+            ((IrTypeOperatorCall) body).setArgument(instrumented);
             return body;
+        }
+
+        private static IrExpression loopBodyValue(IrExpression body) {
+            return body instanceof IrTypeOperatorCall conversion &&
+                conversion.getOperator() == IrTypeOperator.IMPLICIT_COERCION_TO_UNIT
+                ? conversion.getArgument() : body;
+        }
+
+        private Site unbracedConditionalLoopSite(IrExpression body, int ownerLine) {
+            var value = loopBodyValue(body);
+            if (value == null) return null;
+            // Match the IR's whole conditional before any arm executes.
+            var start = site(value.getStartOffset());
+            var keyword = conditionalKeyword(value);
+            if (keyword == null || start == null || start.line() <= ownerLine ||
+                !startsConditionalKeyword(start, keyword) || !conditionalArgumentPrefix(start.prefix(), ""))
+                return null;
+            return splitOperandLocation(new SourcePosition(start.line(), entry.getColumnNumber(start.offset())));
         }
 
         private boolean isUnbracedOperand(IrExpression value, Site site) {
