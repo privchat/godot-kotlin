@@ -21,6 +21,7 @@ import godot.scripting.PackedVector2Array
 import godot.scripting.MultiplayerRpcPayload
 import godot.scripting.MultiplayerRpcPayload.Value as RpcValue
 import godot.scripting.PackedInt32Array
+import godot.scripting.PackedInt64Array
 import godot.scripting.NodePath
 import godot.scripting.PackedByteArray
 import godot.scripting.PackedFloat64Array
@@ -464,7 +465,7 @@ internal fun updatePlaceholder(placeholder: GDExtensionScriptInstancePtr, proper
                     is BooleanRowsValue, is PackedStringRowsValue, is PackedVector2RowsValue, is PackedByteRowsValue,
                     is PackedFloat32MapValue,
                     is PackedFloat64MapValue,
-                    is PackedByteMapValue, is PackedStringMapValue, is PackedInt32MapValue, is PackedVector2MapValue, is PackedVector3MapValue, is PackedColorMapValue,
+                    is PackedByteMapValue, is PackedStringMapValue, is PackedInt32MapValue, is PackedInt64MapValue, is PackedVector2MapValue, is PackedVector3MapValue, is PackedColorMapValue,
                     is LongRowsValue, is NullableLongRowsValue, is NullableStringRowsValue, is NullableBooleanRowsValue,
                     is DoubleRowsValue, is NullableDoubleRowsValue,
                     is IntRowsValue, is NullableIntRowsValue,
@@ -1208,21 +1209,33 @@ internal fun buildPackedByteMap(mem: MemScope, values: Map<String, PackedByteArr
         valueBuiltin = GDEXTENSION_VARIANT_TYPE_PACKED_BYTE_ARRAY.toLong()).build(mem)
 }
 
-private const val MAX_PACKED_INT32_MAP_VALUES = MAX_PACKED_CONTAINER_BYTES / Int.SIZE_BYTES
-
-internal fun buildPackedInt32Map(mem: MemScope, values: Map<String, PackedInt32Array>): VariantSlot? {
+private fun <Packed, Element> buildPackedIntegerMap(
+    mem: MemScope,
+    values: Map<String, Packed>,
+    type: GDExtensionVariantType,
+    elementBytes: Int,
+    elements: (Packed) -> List<Element>,
+    asLong: (Element) -> Long,
+): VariantSlot? {
     if (values.size > MAX_VALUE_ROW_SIZE || !validPackedMapKeys(values.keys) ||
-        values.values.sumOf { it.values.size.toLong() } > MAX_PACKED_INT32_MAP_VALUES
+        values.values.sumOf { elements(it).size.toLong() } > MAX_PACKED_CONTAINER_BYTES / elementBytes
     ) {
         KotlinScriptType.count("container_fail")
         return null
     }
-    val type = GDEXTENSION_VARIANT_TYPE_PACKED_INT32_ARRAY
     val entries = values.map { (key, packed) ->
-        key to CValue.Packed(type, packed.values.map { CValue.Number(it.toLong()) })
+        key to CValue.Packed(type, elements(packed).map { CValue.Number(asLong(it)) })
     }
     return CValue.Entries(entries, valueBuiltin = type.toLong()).build(mem)
 }
+
+internal fun buildPackedInt32Map(mem: MemScope, values: Map<String, PackedInt32Array>): VariantSlot? =
+    buildPackedIntegerMap(mem, values, GDEXTENSION_VARIANT_TYPE_PACKED_INT32_ARRAY,
+        Int.SIZE_BYTES, PackedInt32Array::values, Int::toLong)
+
+internal fun buildPackedInt64Map(mem: MemScope, values: Map<String, PackedInt64Array>): VariantSlot? =
+    buildPackedIntegerMap(mem, values, GDEXTENSION_VARIANT_TYPE_PACKED_INT64_ARRAY,
+        Long.SIZE_BYTES, PackedInt64Array::values) { it }
 
 private const val MAX_PACKED_STRING_MAP_VALUES = 4096
 private const val MAX_PACKED_STRING_MAP_CELL_POINTS = 1024
@@ -2211,19 +2224,31 @@ internal fun readPackedByteMap(self: GDExtensionConstVariantPtr?): Map<String, P
         readKeyText = { readBoundedString(it, MAX_PACKED_MAP_KEY_POINTS) }, read = budget::read)
 }
 
-/** Detached signed 32-bit rows, with one integer budget across every named entry. */
-internal fun readPackedInt32Map(self: GDExtensionConstVariantPtr?): Map<String, PackedInt32Array>? {
+private fun <Packed, Element> readPackedIntegerMap(
+    self: GDExtensionConstVariantPtr?,
+    type: GDExtensionVariantType,
+    elementBytes: Int,
+    convert: (Long) -> Element?,
+    pack: (List<Element>) -> Packed,
+): Map<String, Packed>? {
     if (!boundedRowMap(self)) return null
-    var remaining = MAX_PACKED_INT32_MAP_VALUES
+    var remaining = MAX_PACKED_CONTAINER_BYTES / elementBytes
     return readDictionaryValues(self, GDEXTENSION_VARIANT_TYPE_STRING, ::readStringGroupKey,
         readKeyText = { readBoundedString(it, MAX_PACKED_MAP_KEY_POINTS) }) { packed ->
-        if (variantTypeOf(packed) != GDEXTENSION_VARIANT_TYPE_PACKED_INT32_ARRAY) return@readDictionaryValues null
+        if (variantTypeOf(packed) != type) return@readDictionaryValues null
         walkIndexedWith(packed) { cell ->
             if (remaining-- <= 0 || variantTypeOf(cell) != GDEXTENSION_VARIANT_TYPE_INT) null
-            else variantReadInt(cell)?.takeIf { it in Int.MIN_VALUE.toLong()..Int.MAX_VALUE.toLong() }?.toInt()
-        }?.let(::PackedInt32Array)
+            else variantReadInt(cell)?.let(convert)
+        }?.let(pack)
     }
 }
+
+internal fun readPackedInt32Map(self: GDExtensionConstVariantPtr?): Map<String, PackedInt32Array>? =
+    readPackedIntegerMap(self, GDEXTENSION_VARIANT_TYPE_PACKED_INT32_ARRAY, Int.SIZE_BYTES,
+        { value -> value.takeIf { it in Int.MIN_VALUE.toLong()..Int.MAX_VALUE.toLong() }?.toInt() }, ::PackedInt32Array)
+
+internal fun readPackedInt64Map(self: GDExtensionConstVariantPtr?): Map<String, PackedInt64Array>? =
+    readPackedIntegerMap(self, GDEXTENSION_VARIANT_TYPE_PACKED_INT64_ARRAY, Long.SIZE_BYTES, { it }, ::PackedInt64Array)
 
 /** Detached packed text rows, with shared cell and code-point budgets across all entries. */
 internal fun readPackedStringMap(self: GDExtensionConstVariantPtr?): Map<String, PackedStringArray>? {

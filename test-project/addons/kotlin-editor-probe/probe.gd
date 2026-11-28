@@ -18,6 +18,8 @@ func _enter_tree() -> void:
 		_verify_named_translation_rows_editor.call_deferred()
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "knamedanimationsamples":
 		_verify_named_animation_samples_editor.call_deferred()
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "knamedastarroutes":
+		_verify_named_astar_routes_editor.call_deferred()
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kpackedbyterows":
 		_verify_packed_byte_rows_editor.call_deferred()
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "knullableulongrows":
@@ -3320,6 +3322,20 @@ func _verify_named_animation_samples_editor() -> void:
 	await _verify_packed_map_editor(resource, "sampleTimes", times,
 		PackedFloat64Array([0.25, 1.0000000000000002, 2.75]), TYPE_PACKED_FLOAT64_ARRAY, "EDITOR_NAMED_ANIMATION_TIMES")
 	print("EDITOR_NAMED_ANIMATION_SAMPLES_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+func _verify_named_astar_routes_editor() -> void:
+	await _frames(15)
+	var resource := Resource.new()
+	resource.set_script(load("res://scripts/kotlin_named_astar_routes.kt"))
+	var initial: Dictionary[String, PackedInt64Array] = {
+		"路🎮": PackedInt64Array([9007199254740993, 9007199254740997, 9223372036854775806]),
+		"empty": PackedInt64Array(),
+	}
+	EditorInterface.inspect_object(resource)
+	await _verify_packed_map_editor(resource, "namedRoutes", initial,
+		PackedInt64Array([-9223372036854775807 - 1, 9223372036854775807]), TYPE_PACKED_INT64_ARRAY, "EDITOR_NAMED_ASTAR_ROUTES")
+	print("EDITOR_NAMED_ASTAR_ROUTES_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 func _verify_packed_map_editor(resource: Resource, name: String, initial: Dictionary, replacement: Variant,

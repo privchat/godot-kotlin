@@ -90,6 +90,8 @@ glTF 导出由 `append_from_scene` 和 `generate_buffer` 触发 `GLTFDocumentExt
 
 `Map<String, PackedStringArray>` 可用于脚本方法参数、返回值和导出属性，Inspector 以 `Dictionary[String, PackedStringArray]` 编辑。每次最多 256 组、4096 个单元及 65536 个 Unicode 码点，单元最多 1024 个码点，键最多 256 个码点。空字符串合法，NUL、错型及超限拒绝整次操作。官方对照覆盖文本和二进制资源往返、真实多语言注册、上下文回退与卸载。
 
+`Map<String, PackedInt64Array>` 可用于 Kotlin 脚本方法参数、返回值和导出属性，键值分别使用 Godot String 与 PackedInt64Array。每次最多 256 个名称、8192 个整数，支持完整的带符号 64 位值域。错型或超限拒绝整次操作。官方对照用真实 AStar2D 验证超过 2^53 的整数仍作为精确节点标识，按名称接通有向路线，并验证 Inspector、资源往返和无效节点拒绝。
+
 `Map<String, PackedInt32Array>` 支持脚本方法参数、返回值和导出属性，Inspector 按 `Dictionary[String, PackedInt32Array]` 编辑。每次最多 256 个组、总计 16384 个整数，使用带符号完整 32 位值域。字符串键最长 256 个 Unicode 码点且不含 NUL。错型或超限拒绝整次操作；文本和二进制资源保留类型。对照夹具将选中的索引组载入真实 `ArrayMesh`，验证三角面拓扑，并在名称缺失、索引越界或数量不完整时保持原网格。
 
 `Map<String, PackedVector2Array>` 支持脚本方法参数、返回值和导出属性。原生 Inspector 按 `Dictionary[String, PackedVector2Array]` 编辑命名二维路径，文本和二进制资源均保留类型。每次最多 256 组、总计 4096 个有限 Float32 坐标点，键最长 256 个 Unicode 码点且不可含 NUL。错型或超限拒绝整次操作。对照夹具把路径载入真实 `Curve2D` 并验证烘焙长度、空路径清除和缺失名称拒绝。

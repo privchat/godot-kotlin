@@ -9,6 +9,7 @@ import godot.scripting.PackedFloat64Array
 import godot.scripting.PackedFloat32Array
 import godot.scripting.PackedStringArray
 import godot.scripting.PackedInt32Array
+import godot.scripting.PackedInt64Array
 import godot.scripting.PackedColorArray
 import godot.scripting.PackedVector2Array
 import godot.scripting.PackedVector3Array
@@ -643,6 +644,10 @@ internal class PackedInt32MapValue(val value: Map<String, PackedInt32Array>) : P
     override fun writeInto(slot: GDExtensionVariantPtr?): Boolean =
         writePropertyContainer(slot) { buildPackedInt32Map(this, value) }
 }
+internal class PackedInt64MapValue(val value: Map<String, PackedInt64Array>) : PropValue(GDEXTENSION_VARIANT_TYPE_DICTIONARY) {
+    override fun writeInto(slot: GDExtensionVariantPtr?): Boolean =
+        writePropertyContainer(slot) { buildPackedInt64Map(this, value) }
+}
 
 internal class PackedStringMapValue(val value: Map<String, PackedStringArray>) : PropValue(GDEXTENSION_VARIANT_TYPE_DICTIONARY) {
     override fun writeInto(slot: GDExtensionVariantPtr?): Boolean =
@@ -1113,6 +1118,8 @@ private fun readDictionaryProperty(
         return readPackedVector3Map(slot)?.let(::PackedVector3MapValue)
     if (property.default is PackedInt32MapValue)
         return readPackedInt32Map(slot)?.let(::PackedInt32MapValue)
+    if (property.default is PackedInt64MapValue)
+        return readPackedInt64Map(slot)?.let(::PackedInt64MapValue)
     if (property.default is PackedStringMapValue)
         return readPackedStringMap(slot)?.let(::PackedStringMapValue)
     if (property.default is PackedFloat32MapValue)

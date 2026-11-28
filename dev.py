@@ -10298,6 +10298,36 @@ def verify_named_animation_samples():
     print("Named animation samples: typed dictionary, Animation track, refusal, persistence and Inspector passed")
 
 
+NAMED_ASTAR_ROUTES_SHARED_RESULT = (
+    "NAMED_ASTAR_ROUTES_SHARED defaults=true metadata=true exact=true detached=true connected=true path=true "
+    "selection_refused=true signed=true binary=true text=true released=true"
+)
+
+
+def verify_named_astar_routes():
+    name = "named-astar-routes"
+    output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
+                      "--script", str(ROOT / "parity/named-astar-routes/probe.gd")], name, timeout=60)
+    required = (NAMED_ASTAR_ROUTES_SHARED_RESULT,
+                "NAMED_ASTAR_ROUTES_KOTLIN limits=true refused=true oversized_return_refused=true reverted=true cleared=true",
+                "NAMED_ASTAR_ROUTES_RESULT failures=0")
+    diagnostics = engine_diagnostic_lines(output)
+    if (any(marker not in output for marker in required) or len(diagnostics) != 7
+            or any("Cannot convert argument 1 from Dictionary to Dictionary" not in line for line in diagnostics)
+            or re.search(r"Leaked instance|leaked at exit", output)):
+        raise RuntimeError(f"Named AStar route dictionary failed; see logs/development/{name}.log")
+    env = editor_environment()
+    env["GODOT_KOTLIN_EDITOR_PROBE"] = "knamedastarroutes"
+    name = "editor-named-astar-routes"
+    output = execute([str(ENGINE), "--headless", "--editor", "--path", str(PROJECT),
+                      "--max-fps", "60", "--quit-after", "2400"], name, env=env, timeout=95)
+    if ("EDITOR_NAMED_ASTAR_ROUTES metadata=true edited=true undo_redo=true cleaned=true" not in output
+            or "EDITOR_NAMED_ASTAR_ROUTES_RESULT failures=0" not in output or engine_diagnostic_lines(output)
+            or re.search(r"Leaked instance|leaked at exit", output)):
+        raise RuntimeError(f"Named AStar route Inspector failed; see logs/development/{name}.log")
+    print("Named AStar routes: typed dictionary, AStar2D directed path, refusal, persistence and Inspector passed")
+
+
 def verify_outline_rows():
     name = "outline-rows"
     output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
@@ -13152,6 +13182,7 @@ def main():
         verify_outline_rows()
         verify_named_2d_paths()
         verify_named_mesh_indices()
+        verify_named_astar_routes()
         verify_named_translation_rows()
         verify_named_animation_samples()
         verify_projected_obstructions()
