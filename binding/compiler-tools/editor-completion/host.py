@@ -83,8 +83,8 @@ QUALIFIED_SEPARATOR = re.compile(r"\s*\.\s*")
 PACKAGE_OR_IMPORT = re.compile(r"(?m)^[ \t]*(?:package|import)[ \t]+[\w.]+\*?")
 # The `fun` branch only delimits a declaration head so classifier scanning is unchanged; its captured name
 # is never trusted, because the prefix stops at the first `(`. `function_name` confirms each one instead.
-DECLARATION = re.compile(INDEX_QUOTED_NAME + r"|\b(?:class|interface|object|typealias|val|var)\s+("
-                         + INDEX_IDENTIFIER.pattern + r")|"
+DECLARATION = re.compile(INDEX_QUOTED_NAME + r"|\b(?:class|interface|object|typealias)\s+("
+                         + INDEX_IDENTIFIER.pattern + r")|\b(val|var)\b|"
                          r"\bfun\s+[^(){}=;]*?\b([^\W\d]\w*)\s*\(|([{}])")
 # A `fun interface` declares a classifier, not a callable, so it is not a function this reader owes a name.
 FUN_KEYWORD = re.compile(r"\bfun\b(?!\s+interface\b)")
@@ -2022,15 +2022,20 @@ def declaration_scan(text):
 
     The regex's `fun` branch stops at the first `(`, so an annotation with arguments inside a type
     parameter list supplies the annotation's name instead of the function's. Only the structural walk
-    decides a function's name; the regex still supplies classifiers, properties and brace depth.
+    decides a function's name. The same parser distinguishes a property name from its receiver type.
+    The regex supplies classifier names, property keywords and brace depth.
     """
     events = []
     for match in DECLARATION.finditer(text):
-        classifier, _function, brace = match.groups()
+        classifier, property_keyword, _function, brace = match.groups()
         if brace:
             events.append((match.start(), (brace,)))
         elif classifier:
             events.append((match.start(), ("name", classifier)))
+        elif property_keyword:
+            property_name, _ = callable_declaration_name(text, match.end())
+            if property_name:
+                events.append((match.start(), ("name", property_name)))
     # A keyword within a supported quoted identifier is part of its name.
     for match in FUN_KEYWORD.finditer(mask_index_quoted_names(text)):
         declared, paren = function_name(text, match.end())
