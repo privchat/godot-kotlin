@@ -745,23 +745,31 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                                             String cleanCompileCandidate) {
         if (parameter.getContainingDeclarationSymbol() instanceof FirFunctionSymbol<?> selected) {
             if (ClassMembersKt.isIntersectionOverride(selected)) return;
-            if (ClassMembersKt.isSubstitutionOverride(selected)) {
-                if (!COMPLETE_SOURCE_SCOPE) return;
-                FirFunctionSymbol<?> original = selected;
-                for (int depth = 0; ClassMembersKt.isSubstitutionOverride(original); depth++) {
-                    var base = ClassMembersKt.getOriginalForSubstitutionOverrideAttr(original.getFir());
-                    if (depth >= 32 || base == null || base.getSymbol() == original) return;
-                    original = base.getSymbol();
+            FirFunctionSymbol<?> original = selected;
+            if (selected instanceof FirConstructorSymbol constructor) {
+                var alias = TypeAliasConstructorsSubstitutingScopeKt.getTypeAliasConstructorInfo(constructor);
+                if (alias != null && alias.getTypeAliasSymbol().getOrigin().getFromSource()) {
+                    original = alias.getOriginalConstructor().getSymbol();
+                    cleanCompileCandidate = "GODOT_K2_CONSTRUCTOR_ALIAS_ARGUMENT_CANDIDATE";
                 }
-                if (ClassMembersKt.isIntersectionOverride(original)) return;
+            }
+            if (original == selected && ClassMembersKt.isSubstitutionOverride(selected)) {
+                cleanCompileCandidate = "GODOT_K2_INHERITED_ARGUMENT_CANDIDATE";
+            }
+            for (int depth = 0; ClassMembersKt.isSubstitutionOverride(original); depth++) {
+                var base = ClassMembersKt.getOriginalForSubstitutionOverrideAttr(original.getFir());
+                if (depth >= 32 || base == null || base.getSymbol() == original) return;
+                original = base.getSymbol();
+            }
+            if (original != selected) {
+                if (!COMPLETE_SOURCE_SCOPE || ClassMembersKt.isIntersectionOverride(original)) return;
                 var selectedParameters = selected.getValueParameterSymbols();
                 var sourceParameters = original.getValueParameterSymbols();
                 var slot = selectedParameters.indexOf(parameter);
                 if (slot < 0 || selectedParameters.size() != sourceParameters.size()) return;
-                // Substitution changes the parameter type. The indexed slot and authored label must both agree.
+                // The substituted types may differ, but the ordinal and the authored label must agree.
                 parameter = sourceParameters.get(slot);
                 if (!name.equals(parameter.getName())) return;
-                cleanCompileCandidate = "GODOT_K2_INHERITED_ARGUMENT_CANDIDATE";
             }
         }
         if (!parameter.getOrigin().getFromSource() || !hasExplicitParameterSource(parameter)

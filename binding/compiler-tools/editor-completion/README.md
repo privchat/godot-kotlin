@@ -105,3 +105,5 @@ Annotation argument labels use Kotlin's resolved annotation argument mapping and
 Constructor delegation uses Kotlin's exact resolved argument mapping as well. An existing value in a this or super delegation can receive a parameter label completion and open the matching source constructor parameter. The whole delegation must compile before either result is delivered.
 
 An inherited Kotlin method can use a named parameter after generic type substitution. FIR must resolve the concrete call and preserve the argument's parameter slot and name back to one authored declaration. Multiple inherited declarations represented as an intersection do not supply one navigation target.
+
+A constructor called through a source type alias can complete an authored named label and navigate to the parameter of the selected original constructor. The compiler must verify the actual generic substitution, overload and argument value. Ambiguous constructor calls supply no parameter menu or source preview.

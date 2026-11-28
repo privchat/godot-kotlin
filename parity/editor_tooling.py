@@ -777,6 +777,8 @@ def main():
                        "KOTLIN_DELEGATED_ARGUMENT_LABEL_RESULT"))
         probes.append(("kinheritedargumentlabels", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
                        "KOTLIN_INHERITED_ARGUMENT_LABEL_RESULT"))
+        probes.append(("kconstructoraliasargumentlabels", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
+                       "KOTLIN_CONSTRUCTOR_ALIAS_ARGUMENT_LABEL_RESULT"))
         probes.append(("kannotationpackages", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
                        "KOTLIN_ANNOTATION_PACKAGE_RESULT"))
         probes.append(("kimportlookup", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
@@ -808,7 +810,7 @@ def main():
             parser.error(f"{args.only} is not enabled by the selected options")
         probes = [probe for probe in probes if probe[0] == args.only]
     source_modes = ("kparameterlookup", "kfunctionvaluelookup", "kbinaryreferences", "ktypeannotationlookup", "kbareexpressioncompletion", "kindexedbarepackages", "kindexednestedsingletons", "kindexedconstructoraliases",
-                    "kannotationnamelookup", "kannotationcompletion", "kannotationpackages", "knamedargumentcompletion", "kannotationargumentlabels", "kdelegatedargumentlabels", "kinheritedargumentlabels", "kimportlookup", "kattachedbarecompletion",
+                    "kannotationnamelookup", "kannotationcompletion", "kannotationpackages", "knamedargumentcompletion", "kannotationargumentlabels", "kdelegatedargumentlabels", "kinheritedargumentlabels", "kconstructoraliasargumentlabels", "kimportlookup", "kattachedbarecompletion",
                     "kcontextexactcompletion", "kcontextmembercompletion")
     for mode, source_engine, marker in probes:
         started = time.monotonic()
@@ -1002,6 +1004,26 @@ class AuditOrdinary
 """)
                     (project / "scripts/OtherAnnotations.kt").write_text("""package audit.decoy
 annotation class AuditTag(val level: Int = 0)
+""")
+                elif mode == "kconstructoraliasargumentlabels":
+                    (project / "scripts/ConstructorAliasLabels.kt").write_text("""package audit.construct
+class Holder<T>(
+    val details: T,
+)
+typealias TextHolder = Holder<String>
+class Panel(
+    val detailId: Int,
+) {
+    constructor(
+        details: String,
+    ) : this(details.length)
+}
+typealias PanelAlias = Panel
+class Either private constructor(val size: Long) {
+    constructor(details: String?) : this(details?.length?.toLong() ?: 0L)
+    constructor(details: Int?) : this(details?.toLong() ?: 0L)
+}
+typealias AmbiguousAlias = Either
 """)
                 elif mode == "kinheritedargumentlabels":
                     (project / "scripts/InheritedArgumentLabels.kt").write_text("""package audit.members
