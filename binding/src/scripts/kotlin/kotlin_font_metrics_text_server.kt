@@ -1,6 +1,10 @@
 package test.project
 
 import godot.api.TextServerExtension
+import godot.scripting.FontGlyphContours
+import godot.scripting.FontGlyphContours.Contour
+import godot.scripting.FontGlyphContours.Point
+import godot.scripting.FontGlyphContours.Tag
 import godot.scripting.FontSizeCacheInfo
 import godot.scripting.RID
 import godot.scripting.Vector2
@@ -12,6 +16,7 @@ class KotlinFontMetricsTextServer : TextServerExtension() {
     private var fontName = ""
     private var ascent = 0.0
     private var cacheTestMode = 0L
+    private var glyphTestMode = 0L
     private val advances = mutableMapOf<Long, Vector2>()
     private val kerning = mutableMapOf<Vector2i, Vector2>()
 
@@ -41,6 +46,7 @@ class KotlinFontMetricsTextServer : TextServerExtension() {
         offered = RID(0L)
         fontName = ""
         cacheTestMode = 0L
+        glyphTestMode = 0L
         ascent = 0.0
         advances.clear()
         kerning.clear()
@@ -64,6 +70,39 @@ class KotlinFontMetricsTextServer : TextServerExtension() {
 
     fun _font_get_glyph_advance(font: RID, size: Long, glyph: Long): Vector2 =
         if (_has(font) && size == 16L) advances[glyph] ?: Vector2(0.0, 0.0) else Vector2(0.0, 0.0)
+
+    fun kotlin_glyph_test_mode(mode: Long) {
+        glyphTestMode = mode
+    }
+
+    private fun point(x: Double, y: Double, tag: Tag = Tag.ON): Point = Point(Vector2(x, y), tag)
+
+    fun _font_get_glyph_contours(font: RID, size: Long, index: Long): FontGlyphContours {
+        if (!_has(font) || size != 16L) return FontGlyphContours(emptyList(), false)
+        if (index == 79L) {
+            val quadratic = Contour(listOf(point(0.0, 2.0, Tag.QUADRATIC_CONTROL),
+                point(0.0, 0.0), point(4.0, 0.0), point(4.0, 2.0, Tag.QUADRATIC_CONTROL)))
+            val cubic = Contour(listOf(point(6.0, 0.0), point(8.0, 0.0, Tag.CUBIC_CONTROL),
+                point(8.0, 4.0, Tag.CUBIC_CONTROL), point(6.0, 4.0)))
+            return FontGlyphContours(listOf(quadratic, cubic), false)
+        }
+        if (index != 65L) return FontGlyphContours(emptyList(), false)
+        val origin = point(0.0, 0.0)
+        val triangle = Contour(listOf(origin, point(8.0, 0.0), point(0.0, 6.0)))
+        val extra = when (glyphTestMode) {
+            1L -> Contour(listOf(point(Double.MAX_VALUE, 0.0)))
+            2L -> Contour(listOf(origin, point(1.0, 1.0, Tag.CUBIC_CONTROL), point(2.0, 0.0)))
+            3L -> Contour(emptyList())
+            4L -> Contour(listOf(origin, point(1.0, 0.0, Tag.QUADRATIC_CONTROL),
+                point(2.0, 0.0, Tag.CUBIC_CONTROL), point(3.0, 0.0, Tag.CUBIC_CONTROL), point(4.0, 0.0)))
+            5L -> Contour(List(4094) { origin })
+            6L -> Contour(List(4093) { origin })
+            7L -> Contour(listOf(point(1.0, 0.0, Tag.CUBIC_CONTROL), point(2.0, 0.0, Tag.CUBIC_CONTROL),
+                point(4.0, 0.0), origin))
+            else -> null
+        }
+        return FontGlyphContours(listOfNotNull(triangle, extra), true)
+    }
 
     fun kotlin_cache_test_mode(mode: Long) {
         cacheTestMode = mode

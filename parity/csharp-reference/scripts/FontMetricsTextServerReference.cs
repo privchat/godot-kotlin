@@ -70,6 +70,37 @@ public partial class FontMetricsTextServerReference : TextServerExtension
     public override Vector2 _FontGetGlyphAdvance(Rid font, long size, long glyph) =>
         _Has(font) && size == 16 && _advances.TryGetValue(glyph, out var value) ? value : Vector2.Zero;
 
+    public override Godot.Collections.Dictionary _FontGetGlyphContours(Rid font, long size, long index)
+    {
+        if (_Has(font) && size == 16)
+        {
+            if (index == 65)
+                return new Godot.Collections.Dictionary
+                {
+                    ["points"] = new Vector3[] { new(0, 0, 1), new(8, 0, 1), new(0, 6, 1) },
+                    ["contours"] = new int[] { 2 },
+                    ["orientation"] = true,
+                };
+            if (index == 79)
+                return new Godot.Collections.Dictionary
+                {
+                    ["points"] = new Vector3[]
+                    {
+                        new(0, 2, 0), new(0, 0, 1), new(4, 0, 1), new(4, 2, 0),
+                        new(6, 0, 1), new(8, 0, 2), new(8, 4, 2), new(6, 4, 1),
+                    },
+                    ["contours"] = new int[] { 3, 7 },
+                    ["orientation"] = false,
+                };
+        }
+        return new Godot.Collections.Dictionary
+        {
+            ["points"] = System.Array.Empty<Vector3>(),
+            ["contours"] = System.Array.Empty<int>(),
+            ["orientation"] = false,
+        };
+    }
+
     public override Godot.Collections.Array<Godot.Collections.Dictionary> _FontGetSizeCacheInfo(Rid font)
     {
         var entries = new Godot.Collections.Array<Godot.Collections.Dictionary>();

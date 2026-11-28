@@ -467,6 +467,7 @@ val engineTypes = mapOf(
         "intKeyNullableLongRowMapArg", "returnIntKeyNullableLongRowMap", true),
     // PrimitiveMesh geometry uses the engine's packed array surface slots. Return only.
     "PrimitiveMeshArrays" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "", "returnPrimitiveMeshArrays", false),
+    "FontGlyphContours" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "", "returnFontGlyphContours", false),
     "FontSizeCacheInfo" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "", "returnFontSizeCacheInfo", false),
     "CameraFeedFormats" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "", "returnCameraFeedFormats", false),
     "AudioStreamParameters" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "", "returnAudioStreamParameters", false),
@@ -852,7 +853,7 @@ fun varargElementSpelling(type: String): String = when {
 /** P5-98 — whether [type] may be a `vararg` element: a primitive spelling, an object type, or any other non-null boundary type. */
 fun isVarargElement(type: String): Boolean =
     type in varargElementTypes || isObjectVarargElement(type) ||
-        (!type.endsWith("?") && type != "Any" && type != "FontSizeCacheInfo" && type != "CameraFeedFormats" && type != "AudioStreamParameters" && type != "AnimationNodeParameters" &&
+        (!type.endsWith("?") && type != "Any" && type != "FontSizeCacheInfo" && type != "FontGlyphContours" && type != "CameraFeedFormats" && type != "AudioStreamParameters" && type != "AnimationNodeParameters" &&
             type != "AnimationNodeChildren" && type != "PrimitiveMeshArrays" && type != "ExportPresetOptions" && type != "ExportPresetOverrides" &&
             type != "List<NodePath>" &&
             !isInt64GroupMap(type) &&
@@ -7394,6 +7395,18 @@ fun buildScript(file: FileShape, chain: Chain, report: GeneratorReport): ParsedS
                 ) {
                     body.failAt(parsed.nameToken, "TextServerExtension._font_get_kerning_list requires " +
                         "(font: RID, size: Long): List<Vector2i>")
+                    return null
+                }
+                val glyphContoursVirtual = engineDerives(chain.baseType, "TextServerExtension") &&
+                    method.name == "_font_get_glyph_contours"
+                if (method.arguments.any { it.type == "FontGlyphContours" } ||
+                    ((glyphContoursVirtual || method.returnType == "FontGlyphContours") &&
+                        (!glyphContoursVirtual || method.returnType != "FontGlyphContours" ||
+                            method.arguments.map { it.type } != listOf("RID", "Long", "Long") ||
+                            method.arguments.any { it.vararg || it.default != null } || signaled || rpcAnnotation != null))
+                ) {
+                    body.failAt(parsed.nameToken,
+                        "FontGlyphContours requires TextServerExtension._font_get_glyph_contours(font: RID, size: Long, index: Long): FontGlyphContours")
                     return null
                 }
                 val sizeCacheInfoVirtual = engineDerives(chain.baseType, "TextServerExtension") &&

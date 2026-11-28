@@ -66,6 +66,7 @@ func _run() -> void:
 	var empty := server.font_get_kerning_list(issued, 16)
 	var cleared := _typed_pairs(empty) and empty.is_empty()
 
+	var glyphs_ok := _check_glyph_contours(server, issued, foreign)
 	var cache_info := _check_cache_info(server, issued, foreign)
 	server.font_set_glyph_advance(issued, 16, 65, Vector2(7.25, 2.5))
 	server.free_rid(issued)
@@ -105,7 +106,7 @@ func _run() -> void:
 		" removed=", removed, " cleared=", cleared, " closed=", closed, " reopened=", reopened,
 		" cleaned_handles=", cleaned_handles, " unregistered=", unregistered, " released=", released)
 	var passed := mounted and registered and handles and metrics and typed and detached and generic_unchanged and refused \
-		and removed and cleared and closed and reopened and cleaned_handles and unregistered and released and cache_passed
+		and removed and cleared and closed and reopened and cleaned_handles and unregistered and released and cache_passed and glyphs_ok
 	print("FONT_METRICS_TEXT_SERVER_RESULT failures=", 0 if passed else 1)
 	quit(0 if passed else 1)
 
@@ -158,3 +159,57 @@ func _check_cache_info(server: TextServerExtension, issued: RID, foreign: RID) -
 	var cleared := restored_by_set and _empty_cache_info(server.font_get_size_cache_info(issued)) \
 		and server.font_get_glyph_advance(issued, 16, 65) == Vector2.ZERO
 	return [exact, detached, foreign_safe, removed, cleared, bounds_ok]
+
+
+func _glyph_contour_shape(outline: Dictionary) -> bool:
+	return outline.size() == 3 and typeof(outline.get("points")) == TYPE_PACKED_VECTOR3_ARRAY \
+		and typeof(outline.get("contours")) == TYPE_PACKED_INT32_ARRAY and typeof(outline.get("orientation")) == TYPE_BOOL
+
+
+func _empty_glyph_outline(outline: Dictionary) -> bool:
+	return _glyph_contour_shape(outline) and outline.points.is_empty() and outline.contours.is_empty()
+
+
+func _check_glyph_contours(server: TextServerExtension, issued: RID, foreign: RID) -> bool:
+	var triangle := PackedVector3Array([Vector3(0, 0, 1), Vector3(8, 0, 1), Vector3(0, 6, 1)])
+	var expected := {"points": triangle, "contours": PackedInt32Array([2]), "orientation": true}
+	var outline := server.font_get_glyph_contours(issued, 16, 65)
+	var exact := _glyph_contour_shape(outline) and outline == expected
+	var triangles := PackedInt32Array()
+	if exact:
+		var polygon := PackedVector2Array()
+		for glyph_point: Vector3 in outline.points:
+			polygon.append(Vector2(glyph_point.x, glyph_point.y))
+		triangles = Geometry2D.triangulate_polygon(polygon)
+		outline.points = PackedVector3Array()
+		outline.contours = PackedInt32Array()
+	var triangulated := triangles.size() == 3 and triangles.has(0) and triangles.has(1) and triangles.has(2)
+	var detached := server.font_get_glyph_contours(issued, 16, 65) == expected
+	var curved := server.font_get_glyph_contours(issued, 16, 79)
+	var curved_points := PackedVector3Array([
+		Vector3(0, 2, 0), Vector3(0, 0, 1), Vector3(4, 0, 1), Vector3(4, 2, 0),
+		Vector3(6, 0, 1), Vector3(8, 0, 2), Vector3(8, 4, 2), Vector3(6, 4, 1),
+	])
+	var curves := _glyph_contour_shape(curved) and curved == {
+		"points": curved_points, "contours": PackedInt32Array([3, 7]), "orientation": false,
+	}
+	var absent := _empty_glyph_outline(server.font_get_glyph_contours(foreign, 16, 65)) \
+		and _empty_glyph_outline(server.font_get_glyph_contours(issued, 12, 65)) \
+		and _empty_glyph_outline(server.font_get_glyph_contours(issued, 16, 32))
+	print("FONT_GLYPH_CONTOURS_SHARED exact=", exact, " triangulated=", triangulated, " detached=", detached,
+		" curves=", curves, " absent=", absent)
+	var valid := exact and triangulated and detached and curves and absent
+	if not server.has_method("kotlin_glyph_test_mode"):
+		return valid
+	var rejected := true
+	for mode in [1, 2, 3, 4, 5, 7]:
+		server.call("kotlin_glyph_test_mode", mode)
+		rejected = _empty_glyph_outline(server.font_get_glyph_contours(issued, 16, 65)) and rejected
+	server.call("kotlin_glyph_test_mode", 6)
+	var maximum := server.font_get_glyph_contours(issued, 16, 65)
+	var capacity: bool = _glyph_contour_shape(maximum) and maximum.points.size() == 4096 \
+		and maximum.contours == PackedInt32Array([2, 4095])
+	server.call("kotlin_glyph_test_mode", 0)
+	var restored := server.font_get_glyph_contours(issued, 16, 65) == expected
+	print("FONT_GLYPH_CONTOURS_KOTLIN rejected=", rejected, " maximum=", capacity, " restored=", restored)
+	return valid and rejected and capacity and restored

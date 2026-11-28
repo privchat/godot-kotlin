@@ -5,6 +5,7 @@ package godot.binding
 import godot.gdext.*
 import godot.scripting.AudioStreamParameters
 import godot.scripting.CameraFeedFormats
+import godot.scripting.FontGlyphContours
 import godot.scripting.FontSizeCacheInfo
 import godot.scripting.Callable
 import godot.scripting.GodotObject
@@ -2512,6 +2513,8 @@ internal class ScriptCallFrame(
         }
         returnContainer(CValue.Items(fields))
     }
+
+    fun returnFontGlyphContours(value: FontGlyphContours) = returnContainer(fontGlyphContourValues(value))
 
     fun returnFontSizeCacheInfo(value: FontSizeCacheInfo) {
         val entries = value.entries
