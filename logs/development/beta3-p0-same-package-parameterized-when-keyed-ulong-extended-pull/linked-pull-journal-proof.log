@@ -1,0 +1,9 @@
+LINKED_PULL_JOURNAL_PROOF case=pending exit=0 slot=pending pruned=true preserved=true
+LINKED_PULL_JOURNAL_PROOF case=pending-sha256 exit=0 slot=pending pruned=true preserved=true
+LINKED_PULL_JOURNAL_PROOF case=sealed exit=0 slot=completed pruned=true preserved=true
+LINKED_PULL_JOURNAL_PROOF case=rolled-back exit=0 slot=rolled-back pruned=true preserved=true
+LINKED_PULL_JOURNAL_PROOF case=tampered exit=1 slot=pending pruned=true preserved=true
+LINKED_PULL_JOURNAL_PROOF case=legacy exit=1 slot=pending pruned=true preserved=true
+LINKED_PULL_JOURNAL_PROOF case=oversized exit=1 slot=pending pruned=true preserved=true
+LINKED_PULL_JOURNAL_PROOF_RESULT cases=7 failures=0
+DEVELOPMENT_EXIT_CODE=0

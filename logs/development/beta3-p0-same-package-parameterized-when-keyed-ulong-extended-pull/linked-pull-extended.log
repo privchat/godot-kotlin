@@ -1,0 +1,11 @@
+LINKED_PULL_EXTENDED case=minimum files=9 exit=0 slot=completed preserved=true
+LINKED_PULL_EXTENDED case=maximum files=32 exit=0 slot=completed preserved=true
+LINKED_PULL_EXTENDED case=resume files=18 exit=0 slot=completed preserved=true
+LINKED_PULL_EXTENDED case=rollback files=18 exit=0 slot=rolled-back preserved=true
+LINKED_PULL_EXTENDED case=finalize files=9 exit=0 slot=completed preserved=true
+LINKED_PULL_EXTENDED case=above-limit files=33 exit=1 preserved=true
+LINKED_PULL_EXTENDED case=below-limit files=8 exit=1 preserved=true
+LINKED_PULL_EXTENDED case=prior-mode files=9 exit=1 preserved=true
+LINKED_PULL_EXTENDED case=outside-shape files=9 exit=1 preserved=true
+LINKED_PULL_EXTENDED_RESULT cases=9 failures=0
+DEVELOPMENT_EXIT_CODE=0
