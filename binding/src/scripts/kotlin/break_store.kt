@@ -1388,6 +1388,74 @@ class BreakStore : GodotScript() {
 
     fun kotlin_elvis_transfer_groups_trace(): String = continuationTrace
 
+    fun kotlin_safe_transfer_groups(mode: Long): String? {
+        continuationTrace = ""
+        var observed = 150L
+        class Node {
+            fun next(tag: String, present: Boolean): Node? {
+                continuationTrace += tag
+                return if (present) this else null
+            }
+            fun label(tag: String): String {
+                continuationTrace += tag
+                return "ok"
+            }
+        }
+        fun owner(tag: String, present: Boolean): Node? {
+            continuationTrace += tag
+            return if (present) Node() else null
+        }
+        fun text(tag: String, result: String): String {
+            continuationTrace += tag
+            return result
+        }
+        fun guard(): Boolean {
+            continuationTrace += "k"
+            return false
+        }
+        if (mode == 1L) {
+            observed += 1L
+            return (
+                (/* grouped safe direct present */ owner("a", true)?.label("b"))
+            )
+        }
+        if (mode == 2L) {
+            observed += 2L
+            return ((
+                (/* grouped safe direct null */ owner("c", false)?.label("n"))
+            ))
+        }
+        if (mode == 3L) {
+            observed += 3L
+            return (
+                (/* grouped safe chain present */ owner("d", true)?.next("e", true)?.label("f"))
+            )
+        }
+        if (mode == 4L) {
+            observed += 4L
+            val result = run done@{
+                return@done ((
+                    (/* grouped safe labeled null */ owner("g", true)?.next("h", false)?.label("n"))
+                ))
+            }
+            return result ?: text("i", "fallback")
+        }
+        if (mode == 5L) {
+            observed += 5L
+            return (
+                text("j", "control") // ordinary safe transfer control
+            )
+        }
+        if (mode == 6L && guard()) {
+            return (
+                (/* unopened safe transfer check */ owner("n", true)?.label("n"))
+            )
+        }
+        return text("z", "none")
+    }
+
+    fun kotlin_safe_transfer_groups_trace(): String = continuationTrace
+
     private fun continuationBoolean(tag: String, value: Boolean): Boolean {
         continuationTrace += tag
         return value

@@ -3478,7 +3478,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             return grouped == null ? value : instrument(value, grouped, visibleComponents);
         }
 
-        /** Keep the chosen branch, null fallback or whole try/catch/finally inside the transfer operand.
+        /** Keep the whole conditional, null check or try/catch/finally inside the transfer operand.
          * The authored group and IR shape must identify the same source offset. */
         private Site groupedTransferOperand(Site owner, IrExpression value) {
             var proof = splitOperators.transferOperands().get(
@@ -3489,11 +3489,26 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 proof.keyword() == KtTokens.WHEN_KEYWORD && origin == IrStatementOrigin.Companion.getWHEN() ||
                 proof.keyword() == KtTokens.TRY_KEYWORD && value instanceof IrTry;
             boolean shortCircuit = value instanceof IrWhen when && shortCircuitOperand(when) != null;
-            boolean elvis = value instanceof IrBlock block && block.getOrigin() == IrStatementOrigin.Companion.getELVIS() &&
-                transparentNullChoice(block);
-            if (!conditional && !shortCircuit && !elvis) return null;
+            boolean nullChoice = value instanceof IrBlock block && transparentNullChoice(block);
+            if (!conditional && !shortCircuit && !nullChoice) return null;
             var site = splitOperandLocation(proof.source());
-            return site != null && site.offset() == value.getStartOffset() ? site : null;
+            if (site == null) return null;
+            if (site.offset() == value.getStartOffset()) return site;
+            // FIR assigns the safe-call block the selector's start offset. Its
+            // proven cached receiver, and the receiver of each nested safe call,
+            // still retain the location where evaluation really begins.
+            var receiver = safeCallReceiver(value);
+            var receiverSite = receiver == value ? null : expressionSite(receiver);
+            return receiverSite != null && receiverSite.offset() == site.offset() ? site : null;
+        }
+
+        private IrExpression safeCallReceiver(IrExpression value) {
+            var receiver = value;
+            while (receiver instanceof IrBlock block && block.getOrigin() == IrStatementOrigin.Companion.getSAFE_CALL() &&
+                   transparentNullChoice(block)) {
+                receiver = ((IrVariable) block.getStatements().get(0)).getInitializer();
+            }
+            return receiver;
         }
 
         @Override public IrExpression visitWhen(IrWhen expression) {

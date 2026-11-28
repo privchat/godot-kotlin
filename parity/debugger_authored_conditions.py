@@ -555,6 +555,25 @@ def elvis_transfer_groups(source):
     return fixture, expected
 
 
+def safe_transfer_groups(source):
+    function = "kotlin_safe_transfer_groups"
+    body = method_lines(source, function)
+    markers = ("grouped safe direct present", "grouped safe direct null", "grouped safe chain present",
+               "grouped safe labeled null", "ordinary safe transfer control", "unopened safe transfer check")
+    anchors = [next(i for i, line in body if marker in line) for marker in markers]
+    trace = "kotlin_safe_transfer_groups_trace"
+    fixture = {
+        "anchors": anchors,
+        "calls": [call for mode in range(7) for call in ([function, mode], [trace])],
+        "integer_arguments": True,
+        "results": ["none", "z", "ok", "ab", None, "c", "ok", "def",
+                    "fallback", "ghi", "control", "j", "none", "kz"],
+    }
+    expected = [([STORE, line, function], {"continuationTrace": "", "observed": count})
+                for line, count in zip(anchors[:5], range(151, 156), strict=True)]
+    return fixture, expected
+
+
 def grouped_custom_ranges(source):
     function = "kotlin_grouped_custom_ranges"
     body = method_lines(source, function)
@@ -2241,6 +2260,7 @@ CASES = {
     "conditional-for-sources": conditional_for_sources,
     "boolean-return-groups": boolean_return_groups,
     "elvis-transfer-groups": elvis_transfer_groups,
+    "safe-transfer-groups": safe_transfer_groups,
     "grouped-membership": grouped_membership,
     "split-type-operands": split_type_operands,
     "grouped-boolean": grouped_boolean,
