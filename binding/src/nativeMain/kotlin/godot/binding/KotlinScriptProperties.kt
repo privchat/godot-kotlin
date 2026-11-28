@@ -5,6 +5,7 @@ package godot.binding
 import godot.gdext.*
 import godot.scripting.NodePath
 import godot.scripting.PackedByteArray
+import godot.scripting.PackedColorArray
 import godot.scripting.PackedVector3Array
 import godot.scripting.StringName
 import godot.scripting.Vector2

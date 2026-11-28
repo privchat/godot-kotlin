@@ -27,6 +27,7 @@ import godot.scripting.PackedColorArray
 import godot.scripting.PackedVector3Array
 import godot.scripting.Vector2
 import godot.scripting.Vector2i
+import godot.scripting.Vector3
 import kotlinx.cinterop.*
 
 /**
