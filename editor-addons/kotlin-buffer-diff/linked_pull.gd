@@ -122,12 +122,17 @@ static func export_archive(archive: Dictionary, directory: String, file: String,
 	if not directory.begins_with("/") or directory != directory.simplify_path():
 		return {"reason": "Enter the absolute path of an existing private directory outside Git."}
 	var archive_id: String = archive.get("archive_id", "")
-	if not _is_archive_id(archive_id):
-		return {"reason": "Inspect a verified archive before exporting."}
 	var args: PackedStringArray
-	if archive.get("state") == "historical":
+	if archive.get("state") == "pending-preimages":
+		var operation: String = archive.get("operation_id", "")
+		if operation.length() != 64 or not operation.is_valid_hex_number(false):
+			return {"reason": "Inspect the verified pending originals before exporting."}
+		if (bundle and archive.get("bundle_available") != true) or (not bundle and not archive["files"].has(file)):
+			return {"reason": "Select verified parked originals from the inspected pending journal."}
+		args = PackedStringArray(["--pending-preimages", "--expect-operation-id", operation])
+	elif _is_archive_id(archive_id) and archive.get("state") == "historical":
 		args = PackedStringArray(["--archive", archive_id])
-	elif archive.get("state") == "sealed":
+	elif _is_archive_id(archive_id) and archive.get("state") == "sealed":
 		args = PackedStringArray(["--sealed-slot", archive["slot"], "--expect-archive-id", archive_id])
 	else:
 		return {"reason": "Inspect a verified archive before exporting."}

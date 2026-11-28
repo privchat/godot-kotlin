@@ -64,7 +64,9 @@ def check(case):
         owner = admin / tool.OWNER
         index_lock = admin / "index.lock"
         manifest_path = pending / "manifest.json"
-        assert not (pending / tool.SETTLEMENT).exists()
+        # The writer persists the settlement before releasing its index lock.
+        has_settlement = case not in ("partial-swap", "partial-bundle", "before-swap")
+        assert (pending / tool.SETTLEMENT).exists() == has_settlement
         if case != "before-swap":
             descriptor.write(suffix)
             descriptor.flush()

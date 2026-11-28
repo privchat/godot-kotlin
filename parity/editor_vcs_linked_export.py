@@ -15,15 +15,15 @@ from editor_vcs import ROOT, prepare, run
 from editor_vcs_buffer_panel import ADDON, PROJECT
 
 sys.path.insert(0, str(ROOT))
-from parity.linked_pull_multi import OLD as MULTI_OLD, apply_cli as apply_multi, prepare as multi_fixture
-from parity.linked_pull_recovery import EDIT, LEAF, NEW, fixture, run_git, snapshot
+from parity.linked_pull_multi import LATE, OLD as MULTI_OLD, apply_cli as apply_multi, interrupt, prepare as multi_fixture
+from parity.linked_pull_recovery import EDIT, LEAF, NEW, TRACKER, fixture, run_git, snapshot
 from parity.linked_pull_retire import apply_crash, invoke, retirement
 from parity.linked_pull_rollback import run_rollback
 
 FILE = "godot-kotlin-retained-file.bin"
 BUNDLE = "godot-kotlin-retained-files.zip"
 CASES = ("sealed-single", "sealed-selected", "historical-bundle", "rolled-back", "private-required",
-         "repo-destination", "no-view")
+         "repo-destination", "no-view", "pending-partial", "pending-bundle")
 
 PROBE = r'''@tool
 extends EditorPlugin
@@ -73,6 +73,9 @@ func _run() -> void:
 		selection = dialog.find_child("KotlinGitPullExportSelection", true, false) as OptionButton
 		directory = dialog.find_child("KotlinGitPullExportDirectory", true, false) as LineEdit
 		var selected := -1
+		if facts.case == "pending-partial" and selection.item_count != 1:
+			get_tree().quit(2)
+			return
 		for index in selection.item_count:
 			if selection.get_item_text(index) == str(facts.choice):
 				selected = index
@@ -84,7 +87,7 @@ func _run() -> void:
 			ok = str(facts.expected) in panel.text
 			if facts.has("digest"):
 				ok = ok and str(facts.digest) in panel.text and str(facts.artifact) in panel.text
-			if facts.case == "historical-bundle" and ok:
+			if facts.case in ["historical-bundle", "pending-bundle"] and ok:
 				print("VCS_ARCHIVE_EXPORT_BUNDLE ", panel.text)
 			if facts.case == "sealed-single":
 				await get_tree().process_frame
@@ -109,6 +112,22 @@ def sha(data):
 
 
 def fixture_material(root, case, stack):
+    if case in ("pending-partial", "pending-bundle"):
+        full = case == "pending-bundle"
+        primary, linked, admin, old, new, paths = multi_fixture(root, case)
+        original = stack.enter_context((linked / paths[0]).open("ab"))
+        interrupt(root, primary, admin, "apply", "unlocked" if full else "file-1")
+        original.write(LATE)
+        original.flush()
+        first = MULTI_OLD[paths[0]] + LATE
+        if full:
+            run_git(linked, "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid",
+                    "commit", "--allow-empty", "-qm", "later commit")
+            run_git(linked, "update-ref", "-d", TRACKER)
+            contents = {path: MULTI_OLD[path] for path in paths}
+            contents[paths[0]] = first
+            return primary, linked, admin, paths, 1, "All retained files as ZIP", contents, ""
+        return primary, linked, admin, paths, 1, paths[0], first, ""
     if case in ("sealed-selected", "historical-bundle"):
         primary, linked, admin, old, new, paths = multi_fixture(root, "editor")
         original = stack.enter_context((linked / paths[-1]).open("r+b"))
@@ -160,6 +179,16 @@ def check(case, engine, extension_dir):
                                        "--expect-archive-id", different, "--copy-directory", str(destination))
                 assert code == 1 and verdict["reason"] == "sealed archive changed since inspection"
                 assert not list(destination.iterdir())
+        if mode == 1:
+            status, report = invoke("linked_pull_recovery.py", linked, "--pending-preimages")
+            assert status == 0 and report["bundle_available"] == (case == "pending-bundle"), report
+            archive = report["operation_id"]
+            stale = ("f" if archive[0] != "f" else "e") * 64
+            status, verdict = invoke("linked_pull_recovery.py", linked, "--pending-preimages",
+                                     "--expect-operation-id", stale, "--file", paths[0],
+                                     "--copy-directory", str(destination))
+            assert status == 1 and verdict["reason"] == "pending journal changed since inspection", verdict
+            assert not list(destination.iterdir())
         prepare(linked, extension_dir, False)
         shutil.copytree(ROOT / "editor-addons" / ADDON, linked / "addons" / ADDON)
         (linked / "project.godot").write_text(PROJECT)
@@ -185,12 +214,12 @@ def check(case, engine, extension_dir):
         assert "ERROR:" not in result
         assert set(admin.rglob("*")) == before and snapshot(protected) == protected
         assert run_git(primary, "show-ref") == refs
-        if case == "historical-bundle":
+        if case in ("historical-bundle", "pending-bundle"):
             assert sorted(path.name for path in destination.iterdir()) == [BUNDLE]
             with ZipFile(destination / BUNDLE) as bundle:
                 assert {path: bundle.read(path) for path in bundle.namelist()} == expected_bytes
             assert sha((destination / BUNDLE).read_bytes()) in result
-        elif case in ("sealed-single", "sealed-selected", "rolled-back"):
+        elif case in ("sealed-single", "sealed-selected", "rolled-back", "pending-partial"):
             assert sorted(path.name for path in destination.iterdir()) == [FILE]
             assert (destination / FILE).read_bytes() == expected_bytes
         else:

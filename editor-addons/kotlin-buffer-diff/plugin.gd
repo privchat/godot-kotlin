@@ -337,7 +337,8 @@ func _inspect_recovery() -> void:
 	if report.get("state") == "pending" and report.get("operation") is Dictionary:
 		_inspected_pending = report["operation"].duplicate(true)
 	_inspected_archive.clear()
-	if report.get("state") in ["sealed", "historical"] and report.has("archive_id"):
+	if (report.get("state") in ["sealed", "historical"] and report.has("archive_id")) \
+		or (report.get("state") == "pending-preimages" and report.has("operation_id")):
 		_inspected_archive = report.duplicate(true)
 	var header := "Linked Pull Recovery · " + _recovery_mode.get_item_text(_recovery_mode.selected)
 	if report.has("reason"):
@@ -348,7 +349,7 @@ func _inspect_recovery() -> void:
 
 func _open_archive_export() -> void:
 	if _inspected_archive.is_empty():
-		_show_result("Inspect a completed, rolled-back or exact historical archive first.")
+		_show_result("Inspect a completed, rolled-back or exact historical archive, or verified pending originals first.")
 		return
 	if not is_instance_valid(_export_dialog):
 		_export_dialog = ConfirmationDialog.new()
@@ -371,7 +372,11 @@ func _open_archive_export() -> void:
 	var paths := files.keys()
 	paths.sort()
 	_export_selection.clear()
-	if paths.size() > 1 or (paths.size() == 1 and "/" in str(paths[0])):
+	var pending: bool = _inspected_archive.get("state") == "pending-preimages"
+	var can_bundle: bool = paths.size() > 1 or (paths.size() == 1 and "/" in str(paths[0]))
+	if pending:
+		can_bundle = _inspected_archive.get("bundle_available") == true
+	if can_bundle:
 		_export_selection.add_item("All retained files as ZIP")
 		_export_selection.set_item_metadata(0, {"bundle": true, "path": ""})
 	for path: String in paths:
@@ -383,7 +388,11 @@ func _open_archive_export() -> void:
 		_export_selection.set_item_metadata(0, {"bundle": false, "path": ""})
 	_export_selection.select(0)
 	_export_directory.clear()
-	_export_dialog.dialog_text = "Copy from archive %s. Existing output files stay in place." % _inspected_archive["archive_id"]
+	if pending:
+		_export_dialog.dialog_text = "Copy parked originals from pending journal %s. Existing output files stay in place." \
+			% _inspected_archive["operation_id"]
+	else:
+		_export_dialog.dialog_text = "Copy from archive %s. Existing output files stay in place." % _inspected_archive["archive_id"]
 	_export_dialog.popup_centered()
 
 

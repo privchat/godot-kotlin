@@ -243,6 +243,8 @@ python3 parity/linked_pull_rollback.py
 
 ## Copy parked original files from a pending journal
 
+In the editor, use **Inspect Linked Git Pull Recovery** and select **Pending original files**. Then choose **Export Inspected Linked Pull Archive** and an existing private directory outside Git. The dialog lists only original files whose parked inodes can still be verified. ZIP export is offered when all original inodes are present and the archive has multiple files or a nested path. The export checks the inspected journal ID again and leaves the pending transaction in place.
+
 When current Git refs and slots no longer establish whether a Pull can finish, use a pending journal to find original files that still have their recorded inodes. This operation verifies the original Git commits, file digests, path set, journal and owner. It checks which recorded original inodes are still parked and reports how many paths the full journal contains. It preserves late writes through an open descriptor.
 
 ```sh
@@ -251,7 +253,7 @@ python3 linked_pull_recovery.py /absolute/path/to/linked-worktree --pending-prei
   --file EXACT_RECORDED_NAME --copy-directory /absolute/private-directory
 ```
 
-Use `--bundle` with a destination if every original in a multi-file journal is verified. An interrupted prefix can still expose individual original files with `--file`. The output leaves the journal pending and the Git index, refs and working files in place. If a recovery writer holds the owner lock, the command reports busy. If Git pruned either recorded object, a new journal can use the bounded proof stored before publication. The same proof supports sealed slots before retirement. The status includes `object_proof: archived` after verification. Older or oversized journals need live Git objects. Mismatched inodes, invalid proof and an existing output cause refusal.
+Pass the inspected `operation_id` back as `--expect-operation-id ID` to require the same journal. Use `--bundle` with a destination if every original in a multi-file journal is verified. An interrupted prefix can still expose individual original files with `--file`. The output leaves the journal pending and the Git index, refs and working files in place. If a recovery writer holds the owner lock, the command reports busy. If Git pruned either recorded object, a new journal can use the bounded proof stored before publication. The same proof supports sealed slots before retirement. The status includes `object_proof: archived` after verification. Older or oversized journals need live Git objects. Mismatched inodes, invalid proof and an existing output cause refusal.
 
 ## Finalize a published pending journal
 

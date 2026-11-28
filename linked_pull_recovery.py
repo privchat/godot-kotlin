@@ -855,7 +855,7 @@ def open_recovery_owner(stack, entries):
     return owner, owner_snapshot
 
 
-def inspect_pending_preimages(root, destination=None, *, selected=None, bundle=False):
+def inspect_pending_preimages(root, destination=None, *, selected=None, bundle=False, expected_operation=None):
     need(not bundle or (destination is not None and selected is None),
          "bundle requires a destination and cannot select a file")
     with ExitStack() as stack:
@@ -866,6 +866,9 @@ def inspect_pending_preimages(root, destination=None, *, selected=None, bundle=F
         # Identity and original bytes are tied to the recorded Git commit pair.
         # No live ref or index orientation is inferred from the parked files.
         manifest = load_manifest(journal, project, entries, owner)
+        operation = pending_operation_id(manifest)
+        need(expected_operation is None or operation == expected_operation,
+             "pending journal changed since inspection")
         archived_proof = verify_historical_objects(stack, root, admin, admin / name, journal, manifest)
         rows = journal_files(manifest)
         files = {}
@@ -879,14 +882,16 @@ def inspect_pending_preimages(root, destination=None, *, selected=None, bundle=F
              identity(os.fstat(entries)) == identity(admin.lstat()) and
              identity(os.fstat(journal)) == identity(os.stat(name, dir_fd=entries, follow_symlinks=False)) and
              load_manifest(journal, project, entries, owner) == manifest, "pending journal or owner identity changed")
+        all_originals = len(files) == sum(original is not None for _, _, (original, _) in rows)
+        bundle_available = all_originals and (len(files) >= 2 or any("/" in path for path in files))
         result = {"schema": manifest["schema"], "state": "pending-preimages",
                   "old": manifest["old"], "incoming": manifest["new"], "path_count": len(rows),
+                  "operation_id": operation, "bundle_available": bundle_available,
                   "files": {path: {"retained_bytes_changed": row[3]} for path, row in files.items()}}
         if archived_proof:
             result["object_proof"] = "archived"
         if bundle:
-            need(len(files) == sum(original is not None for _, _, (original, _) in rows),
-                 "bundle requires every recorded original inode")
+            need(all_originals, "bundle requires every recorded original inode")
             result.update(copy_bundle(stack, root, primary, journal, files, destination))
         elif destination is not None:
             need(len(rows) == 1 or selected is not None, "multi-file copy-out requires --file")
@@ -1023,6 +1028,7 @@ def main():
     parser.add_argument("--identify-operation", action="store_true",
                         help="include the exact recovery ID and paths of a verified pending journal")
     parser.add_argument("--expect-archive-id", help="require the exact archive ID in the selected sealed slot")
+    parser.add_argument("--expect-operation-id", help="require the exact pending journal ID for original file export")
     files = parser.add_mutually_exclusive_group()
     files.add_argument("--file", help="recorded root filename to copy from a multi-file journal")
     files.add_argument("--bundle", action="store_true", help="bundle all retained files from a verified multi-file journal")
@@ -1036,6 +1042,9 @@ def main():
             not ARCHIVE_ID.fullmatch(arguments.expect_archive_id) or
             not arguments.expect_archive_id.startswith(arguments.sealed_slot + "-")):
         parser.error("--expect-archive-id requires a matching archive ID and sealed slot")
+    if arguments.expect_operation_id is not None and (not arguments.pending_preimages or
+            not DIGEST.fullmatch(arguments.expect_operation_id)):
+        parser.error("--expect-operation-id requires --pending-preimages and a SHA-256 ID")
     if arguments.list_history and (arguments.file is not None or arguments.bundle or arguments.copy_directory is not None):
         parser.error("--list-history is read-only and cannot select or copy a file")
     if arguments.bundle and (arguments.copy_directory is None or not (
@@ -1049,7 +1058,8 @@ def main():
                                     selected=arguments.file, bundle=arguments.bundle)
         elif arguments.pending_preimages:
             state = inspect_pending_preimages(arguments.project, arguments.copy_directory,
-                                              selected=arguments.file, bundle=arguments.bundle)
+                                              selected=arguments.file, bundle=arguments.bundle,
+                                              expected_operation=arguments.expect_operation_id)
         elif arguments.sealed_slot is not None:
             state = inspect_sealed_slot(arguments.project, arguments.sealed_slot, arguments.copy_directory,
                                         selected=arguments.file, bundle=arguments.bundle,
