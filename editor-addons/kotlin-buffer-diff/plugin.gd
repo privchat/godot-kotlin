@@ -8,6 +8,7 @@ const APPLY_TRACKER_MENU_LABEL := "Apply Previewed Same-Tree Git Pull"
 const APPLY_FILE_MENU_LABEL := "Verify and Apply Linked Git Files"
 const RECOVERY_MENU_LABEL := "Inspect Linked Git Pull Recovery"
 const EXPORT_MENU_LABEL := "Export Inspected Linked Pull Archive"
+const RETIRE_MENU_LABEL := "Move Settled Linked Pull to History"
 const LinkedPull := preload("linked_pull.gd")
 
 var _panel: TextEdit
@@ -27,6 +28,8 @@ var _inspected_archive: Dictionary
 var _export_dialog: ConfirmationDialog
 var _export_selection: OptionButton
 var _export_directory: LineEdit
+var _retire_dialog: ConfirmationDialog
+var _retire_snapshot: Dictionary
 
 
 func _enter_tree() -> void:
@@ -37,6 +40,7 @@ func _enter_tree() -> void:
 	add_tool_menu_item(APPLY_FILE_MENU_LABEL, _confirm_file_pull)
 	add_tool_menu_item(RECOVERY_MENU_LABEL, _open_recovery_dialog)
 	add_tool_menu_item(EXPORT_MENU_LABEL, _open_archive_export)
+	add_tool_menu_item(RETIRE_MENU_LABEL, _confirm_archive_retirement)
 
 
 func _exit_tree() -> void:
@@ -47,6 +51,11 @@ func _exit_tree() -> void:
 	remove_tool_menu_item(APPLY_FILE_MENU_LABEL)
 	remove_tool_menu_item(RECOVERY_MENU_LABEL)
 	remove_tool_menu_item(EXPORT_MENU_LABEL)
+	remove_tool_menu_item(RETIRE_MENU_LABEL)
+	_retire_snapshot.clear()
+	if is_instance_valid(_retire_dialog):
+		_retire_dialog.free()
+		_retire_dialog = null
 	_inspected_archive.clear()
 	if is_instance_valid(_export_dialog):
 		_export_dialog.free()
@@ -269,6 +278,9 @@ func _apply_file_pull() -> void:
 
 func _open_recovery_dialog() -> void:
 	_inspected_archive.clear()
+	_retire_snapshot.clear()
+	if is_instance_valid(_retire_dialog):
+		_retire_dialog.hide()
 	if is_instance_valid(_export_dialog):
 		_export_dialog.hide()
 	if not is_instance_valid(_recovery_dialog):
@@ -367,6 +379,40 @@ func _export_archive() -> void:
 	_show_result("Linked Pull export complete.\n%s\nSHA-256 %s" % [
 		artifact, result.get("bundle_sha256", result.get("sha256", "")),
 	])
+
+
+func _confirm_archive_retirement() -> void:
+	_retire_snapshot.clear()
+	if is_instance_valid(_retire_dialog):
+		_retire_dialog.hide()
+	var report := LinkedPull.retire_archive(_inspected_archive)
+	if report.get("state") != "ready" or report.get("archive_id") != _inspected_archive.get("archive_id"):
+		_show_result(str(report.get("reason", "The active archive changed. Inspect the current record again.")))
+		return
+	_retire_snapshot = _inspected_archive.duplicate(true)
+	if not is_instance_valid(_retire_dialog):
+		_retire_dialog = ConfirmationDialog.new()
+		_retire_dialog.name = &"KotlinGitPullRetire"
+		_retire_dialog.title = RETIRE_MENU_LABEL
+		_retire_dialog.ok_button_text = "Move to History"
+		_retire_dialog.confirmed.connect(_retire_archive)
+		_retire_dialog.canceled.connect(func() -> void: _retire_snapshot.clear())
+		EditorInterface.get_base_control().add_child(_retire_dialog)
+	_retire_dialog.dialog_text = "Move archive %s into recovery history? Its files will remain available there." % _retire_snapshot["archive_id"]
+	_retire_dialog.popup_centered()
+
+
+func _retire_archive() -> void:
+	if _retire_snapshot.is_empty():
+		return
+	var archive_id: String = _retire_snapshot["archive_id"]
+	var report := LinkedPull.retire_archive(_retire_snapshot, true)
+	_retire_snapshot.clear()
+	_inspected_archive.clear()
+	if report.get("state") != "retired" or report.get("archive_id") != archive_id:
+		_show_result("Linked Pull archive could not move to history.\n" + str(report.get("reason", "Inspect the active archive again.")))
+		return
+	_show_result("Moved linked Pull archive to history.\n" + archive_id)
 
 
 func _git_adapter(method: StringName) -> Object:

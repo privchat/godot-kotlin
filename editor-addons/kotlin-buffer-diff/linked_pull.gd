@@ -14,8 +14,15 @@ try:
     project = Path(sys.argv[2]).resolve(strict=True)
     tool = Path(sys.argv[1]).resolve(strict=True)
     recovery = tool.with_name("linked_pull_recovery.py").resolve(strict=True)
-    target = {"apply": tool, "recover": recovery}[sys.argv[3]]
+    mode = sys.argv[3]
     paths = (tool, recovery)
+    if mode == "retire":
+        target = tool.with_name("linked_pull_retire.py").resolve(strict=True)
+        paths += (target,)
+        if target.name != "linked_pull_retire.py" or target.parent != tool.parent:
+            raise ValueError("invalid retirement tool location")
+    else:
+        target = {"apply": tool, "recover": recovery}[mode]
     allowed = (tool.name == "linked_pull_apply.py" and recovery.name == "linked_pull_recovery.py" and
                recovery.parent == tool.parent and
                all(path.is_file() and not any(parent.samefile(project) for parent in path.parents)
@@ -127,6 +134,25 @@ static func export_archive(archive: Dictionary, directory: String, file: String,
 	elif not file.is_empty():
 		args.append_array(PackedStringArray(["--file", file]))
 	return _run_tool(tools, "recover", args)
+
+
+static func retire_archive(archive: Dictionary, confirm: bool = false) -> Dictionary:
+	var tools := _tools()
+	if tools.is_empty():
+		return {"reason": "Configure the trusted linked Pull tool and its Python interpreter outside the checkout."}
+	var archive_id: String = archive.get("archive_id", "")
+	var slot: String = archive.get("slot", "")
+	if archive.get("state") != "sealed" or slot not in ["completed", "rolled-back"] \
+		or not _is_archive_id(archive_id) or not archive_id.begins_with(slot + "-"):
+		return {"reason": "Inspect the active completed or rolled-back archive first."}
+	var args := PackedStringArray([
+		"--slot", slot, "--expect-old", archive["old"], "--expect-incoming", archive["incoming"],
+	])
+	if confirm:
+		args.append_array(PackedStringArray(["--archive-id", archive_id]))
+	else:
+		args.append("--preview")
+	return _run_tool(tools, "retire", args)
 
 
 static func _is_archive_id(archive: String) -> bool:

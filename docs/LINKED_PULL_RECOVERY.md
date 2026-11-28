@@ -55,6 +55,8 @@ In an editor with the linked Pull tools configured, choose **Project > Tools > I
 
 After inspecting a completed, rolled-back or exact historical archive, choose **Project > Tools > Export Inspected Linked Pull Archive**. Select a retained file, or the ZIP option when the archive contains multiple files or a nested path. Enter the absolute path of an existing private directory outside Git, then confirm. The tool copies the currently verified retained bytes, including late writes. It checks the exact archive ID again, refuses a changed sealed slot or existing output file, and shows the output path and SHA-256. Pending journals still use the separate recovery commands below.
 
+With the corresponding path grants and linked_pull_retire.py installed alongside the trusted tools, choose **Project > Tools > Move Settled Linked Pull to History** after inspecting the active completed or rolled-back record. The tool checks the same archive and commit IDs before opening confirmation and again on confirmation. The entire archive moves into recovery history, where it remains available for inspection or export. A new Pull can then use the released slot. This action accepts only settled records. Resume or roll back pending work first.
+
 ## Apply a one-file fast-forward
 
 The macOS CLI can apply an already-local tracker from an explicitly authorized linked checkout. Supply the current branch tip and the incoming commit as full object IDs. The command checks these values against the branch and tracker before preparing Git's ref transaction.
