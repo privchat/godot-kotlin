@@ -1106,16 +1106,29 @@ class Holder(val groupConstructor: String) {
 }
 fun siblingFind(value: String): String = value
 fun siblingFilter(value: Int): String = value.toString()
+class StageCabin(val number: Int)
+class StageCastle(val name: String)
+private class StageCamp(val number: Int)
+class StageGeneric<T>(val value: T)
+class StageGem(val value: String)
 val packageCapAlpha = 1
 val packageCapBeta = 2
 val packageCapGamma = 3
 val packageCapDelta = 4
 val packageCapEpsilon = 5
 """)
+                    (project / "scripts/PackageAliases.kt").write_text("""package test.project
+typealias StageCaptain = StageCabin
+""")
                     (project / "scripts/WildcardValues.kt").write_text("""package editor.assets
 val zoneName: String = "north"
 val zoneNumber: Int = 7
 private val zoneHidden: String = "internal"
+class TownTower private constructor(val height: Double) {
+    constructor(stories: Int) : this(stories.toDouble())
+}
+class TownTownhouse(val height: Int)
+private class TownTownPrefab(val height: Int)
 """)
                     (project / "scripts/WildcardDecoy.kt").write_text("""package editor.assets.hidden
 val zoneOutside: String = "different package"

@@ -1416,7 +1416,7 @@ def reference_completions(source_text, sources, output, env, prefix, complete_sc
 
 
 SOURCE_PACKAGE_STAR_IMPORT = re.compile(r"(?m)^[ \t]*import[ \t]+(" + ANCHOR_TYPE_NAME + r")[ \t]*\.[ \t]*\*[ \t]*;?[ \t]*\r?$")
-BARE_PACKAGE_TOKENS = re.compile(r"\b(?:val|var|fun)\b|[(){}\[\]]")
+BARE_PACKAGE_TOKENS = re.compile(r"::\s*class\b|\b(?:val|var|fun|class|typealias)\b|[(){}\[\]]")
 
 
 def source_package(masked_source):
@@ -1430,7 +1430,7 @@ def visible_source_packages(imports):
     return packages
 
 
-def bare_package_candidates(imports, sources, prefix, allow_functions, existing):
+def bare_package_candidates(imports, sources, prefix, allow_calls, existing):
     packages = visible_source_packages(imports)
     names = set(existing)
     candidates = {}
@@ -1450,14 +1450,14 @@ def bare_package_candidates(imports, sources, prefix, allow_functions, existing)
                 depth += 1
             elif token in (")", "}", "]"):
                 depth = max(0, depth - 1)
-            elif depth == 0:
+            elif depth == 0 and not token.startswith("::"):
+                if token in ("fun", "class", "typealias") and not allow_calls:
+                    continue
                 if token == "fun":
-                    if not allow_functions:
-                        continue
                     name, _ = function_name(text, match.end())
                 else:
                     spelling = IDENTIFIER.match(text, skip_whitespace(text, match.end()))
-                    name = spelling[0] if spelling else None
+                    name = spelling[0] if spelling and spelling[0] not in KOTLIN_HARD_KEYWORDS else None
                 if name and name != prefix and name.startswith(prefix):
                     names.add(name)
                     if len(names) > BARE_EXPRESSION_CANDIDATES:
@@ -1510,15 +1510,18 @@ def bare_expression_completions(source_text, sources, output, env, prefix, compl
         names.add(match.group())
         if len(names) > BARE_EXPRESSION_CANDIDATES:
             return "- false false"
-    # A function name only becomes a candidate when the author already wrote
-    # an argument list. Do not guess arguments or insert a different expression.
-    allow_functions = anchor_source_text(after).lstrip().startswith("(")
-    kinds = ("1", "4", "5") if allow_functions else ("4", "5")
-    indexed = bare_package_candidates(imports, sources[1:], prefix, allow_functions, names)
+    # Callable and constructor spellings require an existing argument list.
+    # The original type arguments and values remain part of the compiler proof.
+    arguments = anchor_source_text(after).lstrip()
+    type_end = angle_brackets_end(arguments, 0) if arguments.startswith("<") else 0
+    allow_calls = type_end is not None and arguments[type_end:].lstrip().startswith("(")
+    kinds = ("1", "4", "5") if allow_calls else ("4", "5")
+    indexed = bare_package_candidates(imports, sources[1:], prefix, allow_calls, names)
     if indexed is None:
         return "- false false"
-    return verified_completion_rows(before, after, sorted(names | indexed.keys()), sources, output, env, compile_sources,
-                                    kinds=kinds, imported_names=imported_names, indexed_names=indexed,
+    probe_env = dict(env, GODOT_KOTLIN_COMPLETION_CONSTRUCTOR_ALIAS="1") if allow_calls else env
+    return verified_completion_rows(before, after, sorted(names | indexed.keys()), sources, output, probe_env,
+                                    compile_sources, kinds=kinds, imported_names=imported_names, indexed_names=indexed,
                                     attached_source=attached_source)
 
 
@@ -3164,6 +3167,7 @@ def main():
                 env.pop("GODOT_KOTLIN_COMPLETION_LOOKUP", None)
                 env.pop("GODOT_KOTLIN_COMPLETION_QUALIFIED_NAVIGATION", None)
                 env.pop("GODOT_KOTLIN_COMPLETION_ARGUMENT_LABEL_PROOF", None)
+                env.pop("GODOT_KOTLIN_COMPLETION_CONSTRUCTOR_ALIAS", None)
                 prefix = ""
                 caret = ()
                 lookup = ""

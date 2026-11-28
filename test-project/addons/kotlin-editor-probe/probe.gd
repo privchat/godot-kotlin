@@ -9285,6 +9285,13 @@ func _kotlin_indexed_bare_packages() -> void:
 			["same_package", "package test.project\nfun inspect(): String = group\n", 1, "group", ["groupTitle"]],
 			["wildcard", "package test.project\nimport editor.assets.*\nfun inspect(): String = zone\n", 2, "zone", ["zoneName"]],
 			["existing_arguments", 'package test.project\nfun inspect(): String = siblingF("name")\n', 1, "siblingF", ["siblingFind"]],
+			["same_package_constructor", "package test.project\nfun inspect(): StageCabin =\n    StageCa(7)\n", 2, "StageCa",
+				["StageCabin", "StageCaptain"]],
+			["wildcard_secondary_constructor", "package test.project\nimport editor.assets.*\nfun inspect(): TownTower =\n    TownTo(4)\n",
+				3, "TownTo", ["TownTower"]],
+			["explicit_type_arguments",
+				'package test.project\nfun inspect(): StageGeneric<String> =\n    StageGe<String>("name")\n', 2, "StageGe",
+				["StageGeneric"]],
 			["local_and_indexed", 'package test.project\nfun inspect(): String {\n    val groupLocal = "local"\n    return group\n}\n',
 				3, "group", ["groupLocal", "groupTitle"]],
 		]
@@ -9293,6 +9300,12 @@ func _kotlin_indexed_bare_packages() -> void:
 			var passed: bool = exact and editor.text == row[1]
 			print("KOTLIN_INDEXED_BARE_PACKAGE case=", row[0], " passed=", passed)
 			_check(passed, "indexed Kotlin bare completion failed for " + row[0])
+			if passed and row[0] == "wildcard_secondary_constructor":
+				editor.set_code_completion_selected_index(0)
+				editor.confirm_code_completion(true)
+				var inserted := editor.text == String(row[1]).replace("TownTo(4)", "TownTower(4)")
+				print("KOTLIN_INDEXED_BARE_PACKAGE constructor_inserted=", inserted)
+				_check(inserted, "constructor completion changed existing arguments")
 		var refused_source := "package test.project\nfun inspect(): Int = packageCap\n"
 		editor.cancel_code_completion()
 		editor.text = refused_source

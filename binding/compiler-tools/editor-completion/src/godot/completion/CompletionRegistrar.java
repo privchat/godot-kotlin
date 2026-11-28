@@ -101,6 +101,7 @@ import org.jetbrains.kotlin.fir.resolve.providers.FirProviderKt;
 import org.jetbrains.kotlin.fir.resolve.providers.FirSymbolProviderKt;
 import org.jetbrains.kotlin.fir.scopes.impl.FirAbstractImportingScopeKt;
 import org.jetbrains.kotlin.fir.scopes.impl.FirExplicitSimpleImportingScope;
+import org.jetbrains.kotlin.fir.scopes.impl.TypeAliasConstructorsSubstitutingScopeKt;
 import org.jetbrains.kotlin.fir.scopes.FirDefaultImportsProviderHolderKt;
 import org.jetbrains.kotlin.fir.resolve.substitution.ConeSubstitutor;
 import org.jetbrains.kotlin.fir.resolve.substitution.ConeSubstitutorByMap;
@@ -153,6 +154,8 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
 
     private static final boolean ARGUMENT_LABEL_PROOF =
             "1".equals(System.getenv("GODOT_KOTLIN_COMPLETION_ARGUMENT_LABEL_PROOF"));
+    private static final boolean CONSTRUCTOR_ALIAS_COMPLETION =
+            "1".equals(System.getenv("GODOT_KOTLIN_COMPLETION_CONSTRUCTOR_ALIAS"));
     private static final String CONTEXT_PREFIX = System.getenv().getOrDefault("GODOT_KOTLIN_COMPLETION_CONTEXT_PREFIX", "");
     private static final boolean CONTEXT_PROOF = "1".equals(System.getenv("GODOT_KOTLIN_COMPLETION_CONTEXT_PROOF"));
     // Send one extra spelling so the host can detect an incomplete verification set.
@@ -579,18 +582,22 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
     }
 
     private static void reportSourceClassifier(CheckerContext context, FirClassLikeSymbol<?> symbol, Name visibleName) {
+        reportSourceClassifier(context, symbol, visibleName, 0);
+    }
+
+    private static void reportSourceClassifier(CheckerContext context, FirClassLikeSymbol<?> symbol, Name visibleName, int kind) {
         if (symbol == null || symbol.getClassId().isLocal() || !symbol.getOrigin().getFromSource()
                 || symbol.getSource() == null) return;
         var file = FirProviderKt.getFirProvider(context.getSession()).getFirClassifierContainerFileIfAny(symbol.getClassId());
-        reportSourceLocation(file, symbol.getSource(), visibleName);
+        reportSourceLocation(file, symbol.getSource(), visibleName, kind);
     }
 
-    private static void reportSourceLocation(FirFile file, KtSourceElement declaration, Name visibleName) {
+    private static void reportSourceLocation(FirFile file, KtSourceElement declaration, Name visibleName, int kind) {
         if (file == null || file.getSourceFile() == null || file.getSourceFileLinesMapping() == null) return;
         var filename = file.getSourceFile().getName();
         if (!BUFFER.matcher(filename).matches()) return;
         var line = file.getSourceFileLinesMapping().getLineByOffset(declarationNameOffset(declaration)) + 1;
-        System.out.println("GODOT_K2_MEMBER 0 " + memberWireName(visibleName) + " " + filename + " " + line);
+        System.out.println("GODOT_K2_MEMBER " + kind + " " + memberWireName(visibleName) + " " + filename + " " + line);
     }
 
     private static void reportNamedArgumentLookup(CheckerContext context, FirFunctionCall call) {
@@ -612,7 +619,7 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
             if (ARGUMENT_LABEL_PROOF) {
                 System.out.println("GODOT_K2_ARGUMENT_LABEL " + memberWireName(named.getName()));
             }
-            reportSourceLocation(declarationFile(context, owner), parameter.getSource(), named.getName());
+            reportSourceLocation(declarationFile(context, owner), parameter.getSource(), named.getName(), 0);
             return;
         }
     }
@@ -850,6 +857,14 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                 var text = org.jetbrains.kotlin.KtSourceElementKt.getText(reference.getSource());
                 if (text == null || !IDENTIFIER.matcher(text).matches()) return;
                 visibleName = Name.identifier(text.toString());
+            }
+            if (CONSTRUCTOR_ALIAS_COMPLETION && lookup == BinarySourceLookup.Access.CALL
+                    && symbol instanceof FirConstructorSymbol constructor) {
+                var alias = TypeAliasConstructorsSubstitutingScopeKt.getTypeAliasConstructorInfo(constructor);
+                if (alias != null) {
+                    reportSourceClassifier(context, alias.getTypeAliasSymbol(), visibleName, 1);
+                    return;
+                }
             }
             if (symbol instanceof FirEnumEntrySymbol) {
                 reportMember(context, symbol, visibleName, 5);
