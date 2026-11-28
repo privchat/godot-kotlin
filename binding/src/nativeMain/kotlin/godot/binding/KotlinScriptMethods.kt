@@ -2435,6 +2435,8 @@ internal class ScriptCallFrame(
     fun returnPackedStringRows(value: List<List<String>>) = returnContainer(
         CValue.Items(value.map { CValue.PackedTexts(it) }, elementBuiltin = GDEXTENSION_VARIANT_TYPE_PACKED_STRING_ARRAY.toLong()))
 
+    fun returnMeshBlendShapeArrays(value: godot.scripting.MeshBlendShapeArrays) = returnContainer(meshBlendShapeItems(value))
+
     fun returnPrimitiveMeshArrays(owner: godot.api.PrimitiveMesh, value: godot.scripting.PrimitiveMeshArrays) {
         val vertices = value.vertices.values
         val normals = value.normals?.values

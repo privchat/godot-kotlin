@@ -93,3 +93,5 @@ glTF 导出由 `append_from_scene` 和 `generate_buffer` 触发 `GLTFDocumentExt
 自定义 `TextServerExtension._font_get_size_cache_info(font: RID)` 可以返回 `FontSizeCacheInfo`。公开的 `font_get_size_cache_info` 输出 `Array[Dictionary]`，字段与官方缓存统计一致。允许同一整数像素尺寸下有多个缓存项。负尺寸、负计数、非法视口过采样或超过 256 项时返回带类型的空数组。实际 TextServer 调用覆盖查询、删除、清空以及 RID 重新挂接。
 
 `TextServerExtension._font_get_glyph_contours(font: RID, size: Long, index: Long)` 可返回 `FontGlyphContours`。引擎收到打包的坐标及曲线标记、每条闭合轮廓的端点索引和填充方向。每个字形最多 256 条轮廓、4096 个点。坐标须能以有限 Float32 表示。拒绝空轮廓、无效三次控制点序列或超出预算时返回带类型的空轮廓。官方 .NET 对照通过公开 TextServer 入口验证直线、二次和三次控制点、多轮廓边界以及空字形。官方原版的内置字体另行通过公开 TextMesh 网格入口生成顶点。
+
+`Mesh._surface_get_blend_shape_arrays(surface: Long)` 可返回 `MeshBlendShapeArrays`。按形状顺序发布带类型的 `Array[Array]`，包括顶点和可选法线、切线。传入同一基准表面的顶点数并保持形状的通道一致。错误尺寸、非有限值和超出预算会拒绝整批。官方 .NET 对照以公开 ImporterMesh 和 SurfaceTool 读取两个形状，并检验 SurfaceTool 保留基准索引。

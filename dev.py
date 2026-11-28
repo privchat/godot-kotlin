@@ -1237,6 +1237,13 @@ class WrongCompletionOptionsParameter : CodeEdit() {
 """, "CodeCompletionOptions is the parameter and the return of CodeEdit._filter_code_completion_candidates"
        "(candidates: CodeCompletionOptions), and a method of that name or of that type has to keep that whole shape "
        "on a CodeEdit chain", [], 1),
+    ("mesh-blend-shape-carrier-in-other-method", """
+import godot.api.Mesh
+import godot.scripting.MeshBlendShapeArrays
+class WrongBlendShapeMethod : Mesh() {
+    fun other(index: Long): MeshBlendShapeArrays = MeshBlendShapeArrays(0, emptyList())
+}
+""", "MeshBlendShapeArrays requires Mesh._surface_get_blend_shape_arrays(surface: Long): MeshBlendShapeArrays", [], 1),
     ("textserver-font-glyph-contours-wrong-result", """
 import godot.api.TextServerExtension
 import godot.scripting.RID
@@ -9965,6 +9972,22 @@ FONT_GLYPH_CONTOURS_SHARED_RESULT = (
 FONT_GLYPH_CONTOURS_KOTLIN_RESULT = "FONT_GLYPH_CONTOURS_KOTLIN rejected=true maximum=true restored=true"
 
 
+MESH_BLEND_SHAPES_SHARED_RESULT = (
+    "MESH_BLEND_SHAPES_SHARED exact=true detached=true imported=true surface=true empty=true released=true"
+)
+
+
+def verify_mesh_blend_shapes():
+    name = "mesh-blend-shapes"
+    output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
+                      "--script", str(ROOT / "parity/mesh-blend-shapes/probe.gd")], name, timeout=45)
+    if (MESH_BLEND_SHAPES_SHARED_RESULT not in output or "MESH_BLEND_SHAPES_RESULT failures=0" not in output
+            or "MESH_BLEND_SHAPES_KOTLIN refused=true restored=true" not in output
+            or engine_diagnostic_lines(output) or re.search(r"Leaked instance|leaked at exit", output)):
+        raise RuntimeError(f"Mesh blend shape workflow failed; see logs/development/{name}.log")
+    print("Mesh blend shapes: typed targets, importer, SurfaceTool and release passed")
+
+
 def verify_font_metrics_text_server():
     name = "font-metrics-text-server"
     output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
@@ -12838,6 +12861,7 @@ def main():
         verify_tile_runtime()
         verify_audio_playlist_metadata()
         verify_font_metrics_text_server()
+        verify_mesh_blend_shapes()
         verify_locale_text_server()
         verify_camera_feed()
         verify_double_row_arrays()

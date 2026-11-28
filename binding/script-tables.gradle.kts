@@ -466,6 +466,7 @@ val engineTypes = mapOf(
     "Map<Long, List<Long?>>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", "IntKeyNullableLongRowMapValue",
         "intKeyNullableLongRowMapArg", "returnIntKeyNullableLongRowMap", true),
     // PrimitiveMesh geometry uses the engine's packed array surface slots. Return only.
+    "MeshBlendShapeArrays" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "", "returnMeshBlendShapeArrays", false),
     "PrimitiveMeshArrays" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "", "returnPrimitiveMeshArrays", false),
     "FontGlyphContours" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", null, "", "returnFontGlyphContours", false),
     "FontSizeCacheInfo" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "", "returnFontSizeCacheInfo", false),
@@ -854,7 +855,7 @@ fun varargElementSpelling(type: String): String = when {
 fun isVarargElement(type: String): Boolean =
     type in varargElementTypes || isObjectVarargElement(type) ||
         (!type.endsWith("?") && type != "Any" && type != "FontSizeCacheInfo" && type != "FontGlyphContours" && type != "CameraFeedFormats" && type != "AudioStreamParameters" && type != "AnimationNodeParameters" &&
-            type != "AnimationNodeChildren" && type != "PrimitiveMeshArrays" && type != "ExportPresetOptions" && type != "ExportPresetOverrides" &&
+            type != "AnimationNodeChildren" && type != "MeshBlendShapeArrays" && type != "PrimitiveMeshArrays" && type != "ExportPresetOptions" && type != "ExportPresetOverrides" &&
             type != "List<NodePath>" &&
             !isInt64GroupMap(type) &&
             type != "GltfNodeJson" && type != "GltfNodeExport" && type != "GltfImageExport" && type != "GltfTextureExport" && type != "PreviewMetadata" && type != "FileSystemMenuContext" && type !in scriptEngineEnums &&
@@ -7381,6 +7382,16 @@ fun buildScript(file: FileShape, chain: Chain, report: GeneratorReport): ParsedS
                     overrides = "override" in modifiers,
                     final = "final" in modifiers,
                 )
+                if (method.arguments.any { it.type == "MeshBlendShapeArrays" } ||
+                    (method.returnType == "MeshBlendShapeArrays" &&
+                        (!engineDerives(chain.baseType, "Mesh") || method.name != "_surface_get_blend_shape_arrays" ||
+                            method.arguments.map { it.type } != listOf("Long") ||
+                            method.arguments.any { it.vararg || it.default != null } || signaled || rpcAnnotation != null))
+                ) {
+                    body.failAt(parsed.nameToken,
+                        "MeshBlendShapeArrays requires Mesh._surface_get_blend_shape_arrays(surface: Long): MeshBlendShapeArrays")
+                    return null
+                }
                 if (method.arguments.any { it.type == "PrimitiveMeshArrays" } ||
                     (method.returnType == "PrimitiveMeshArrays" &&
                         (!engineDerives(baseType, "PrimitiveMesh") || method.name != "_create_mesh_array" ||
