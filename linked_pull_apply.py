@@ -23,10 +23,10 @@ from linked_pull_recovery import (
     ADDITION_SCHEMA, DELETION_SCHEMA, DIGEST, DIR_FLAGS, EXTENDED_SCHEMA, FILE_COUNTS, FILE_FLAGS, GIT, GIT_ENV, LARGE_SCHEMA, MAX_LARGE_BLOB_BYTES, MAX_MANIFEST,
     MAX_PAYLOAD, NESTED_SCHEMA,
     MULTI_SCHEMA, OBJECT_PROOF, OID, OWNER, OWNER_RECORD, PARENT_SCHEMAS,
-    SCHEMA, SETTLEMENT, SLOTS, WIDE_SCHEMA, Refused, active_file, capture_parents, direct_refs, exact_spelling,
+    PUBLICATION, SCHEMA, SETTLEMENT, SLOTS, WIDE_SCHEMA, Refused, active_file, capture_parents, direct_refs, exact_spelling,
     git, identity, journal_files, load_manifest, manifest_size_limit, open_recovery_owner, optional_file, portable_leaf_name, proof_git_oid,
     supported_path, worktree_target,
-    metadata, need, orientation, owned_directory, owned_file, prepare_object_proof, receipt, verify_archived_proof,
+    metadata, need, orientation, owned_directory, owned_file, prepare_object_proof, publication_record, receipt, verify_archived_proof,
     verify_branch_owner, verify_commit_pair, verify_receipt, verify_root_spellings,
 )
 
@@ -149,12 +149,15 @@ def new_file(files, directory, name, data, mode=0o600):
         os.close(descriptor)
 
 
+def install_receipt(files, journal, name, record):
+    pending = "receipt-init-" + secrets.token_hex(16)
+    new_file(files, journal, pending, json.dumps(record, sort_keys=True).encode() + b"\n")
+    files.rename(journal, pending, journal, name, RENAME_EXCL)
+
+
 def settle_journal(files, journal, slot):
     if absent(journal, SETTLEMENT):
-        pending = "settlement-init-" + secrets.token_hex(16)
-        record = receipt(journal, slot)
-        new_file(files, journal, pending, json.dumps(record, sort_keys=True).encode() + b"\n")
-        files.rename(journal, pending, journal, SETTLEMENT, RENAME_EXCL)
+        install_receipt(files, journal, SETTLEMENT, receipt(journal, slot))
     return verify_receipt(journal, slot)
 
 
@@ -610,7 +613,13 @@ def transaction(files, root, admin, project, entries, owner_fd, journal, manifes
                  "a prepared ref is no longer direct or no longer matches")
             verify_branch_owner(root, admin, manifest, manifest["old"])
             verify_ref_paths(admin, manifest, require_clear_locks=False)
+            publication = publication_record(journal)
+            need(publication["record"]["manifest"] == manifest_record and absent(journal, PUBLICATION),
+                 "publication record differs from the verified manifest or already exists")
             refs.publish()
+            checkpoint("before-publication-record")
+            # Persist the acknowledgement before consulting the live refs again.
+            install_receipt(files, journal, PUBLICATION, publication)
         checkpoint("ref")
         need(direct_refs(root, admin, manifest)[0] == manifest["new"], "ref publication could not be verified")
         # An editor can write through its old descriptor even now. Preserve the parked inode.

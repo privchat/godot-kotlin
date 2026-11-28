@@ -47,6 +47,7 @@ OWNER = "kotlin-pull-owner"
 OWNER_RECORD = b"godot-kotlin-linked-pull-owner-v1\n"
 HISTORY = "kotlin-pull-history"
 HISTORY_INIT = "kotlin-pull-history-init"
+PUBLICATION = "published.json"
 SETTLEMENT = "settled.json"
 OBJECT_PROOF = "object-proof"
 MAX_PROOF_METADATA = 1_048_576
@@ -342,6 +343,18 @@ def receipt(journal, slot):
     need(isinstance(schema, str) and schema in FILE_COUNTS and len(data) <= manifest_size_limit(schema),
          "unknown or oversized receipt schema")
     return {"schema": manifest["schema"], "slot": slot, "archive_id": f"{slot}-{record[5]}", "manifest": record}
+
+
+def publication_record(journal):
+    return {"event": "git-ref-commit-acknowledged", "record": receipt(journal, "completed")}
+
+
+def verify_publication(journal):
+    record = publication_record(journal)
+    data, state = owned_file(journal, PUBLICATION, limit=16_384)
+    need(stat.S_IMODE(state[3]) == 0o600 and json.loads(data, object_pairs_hook=unique_fields) == record,
+         "publication receipt does not bind this journal")
+    return record["record"]["archive_id"]
 
 
 def verify_receipt(journal, slot):

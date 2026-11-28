@@ -13187,6 +13187,9 @@ def main():
             settled_lock = execute([sys.executable, "parity/linked_pull_settled_lock.py"],
                                    "linked-pull-settled-lock", timeout=180)
             print(settled_lock.rstrip().splitlines()[-1])
+            publication = execute([sys.executable, "parity/linked_pull_publication.py"],
+                                  "linked-pull-publication", timeout=180)
+            print(publication.rstrip().splitlines()[-1])
             pull_preview = execute([sys.executable, "parity/linked_pull_preview.py"],
                                    "linked-pull-preview", timeout=180)
             print(pull_preview.rstrip().splitlines()[-1])
