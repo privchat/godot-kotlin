@@ -13452,6 +13452,9 @@ def main():
         print(execute([sys.executable, "parity/debugger_authored_conditions.py",
                        "--case", "when-grouped-subject", "--log", str(LOGS / "debugger-when-grouped-subject-engine.log")],
                       "debugger-when-grouped-subject", timeout=150).strip())
+        print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
+                       "--case", "when-dynamic-labels", "--log", str(LOGS / "debugger-when-dynamic-labels-engine.log")],
+                      "debugger-when-dynamic-labels", timeout=150).strip())
         print(execute([sys.executable, "parity/debugger_authored_conditions.py",
                        "--case", "when-bound-continuation", "--log", str(LOGS / "debugger-when-bound-continuation-engine.log")],
                       "debugger-when-bound-continuation", timeout=150).strip())

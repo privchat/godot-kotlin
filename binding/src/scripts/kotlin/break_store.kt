@@ -5239,6 +5239,51 @@ class BreakStore : GodotScript() {
         return "$first:$second:$bound:$sameLine:$count:$continuationTrace"
     }
 
+    fun kotlin_when_dynamic_labels(mode: Long): String {
+        continuationTrace = ""
+        var observed = 1L
+        fun label(mark: String, value: Long): Long {
+            continuationTrace += mark
+            observed += 2L
+            return value
+        }
+        fun bounds(mark: String, from: Long, to: Long): LongRange {
+            continuationTrace += mark
+            observed += 4L
+            return from..to
+        }
+        val declared = when (val selected = label("s", mode)) {
+            /* first value label */ (label("a", 1L)),
+            /* second value label */ (label("b", 2L)) -> "listed"
+            /* range label */ in bounds("r", 3L, 4L) -> "range"
+            /* negated range label */ !in bounds("n", 5L, 6L) -> "outside"
+            else -> "fallback"
+        }
+        val temporary = when (label("t", mode)) {
+            /* simple value label */ label("c", 2L) -> "two"
+            /* temporary range label */ in bounds("d", 3L, 6L) -> "inside"
+            else -> "other"
+        }
+        return "$declared:$temporary:$observed:$continuationTrace"
+    }
+
+    fun kotlin_when_ieee_labels(mode: Long): String {
+        continuationTrace = ""
+        var observed = 1L
+        fun label(mark: String, value: Double): Double {
+            continuationTrace += mark
+            observed += 2L
+            return value
+        }
+        val input = if (mode == 1L) -0.0 else 4.0
+        val matched = when (label("s", input)) {
+            /* zero label */ (label("z", 0.0)) -> "zero"
+            /* nan label */ (label("n", Double.NaN)) -> "nan"
+            else -> "other"
+        }
+        return "$matched:$observed:$continuationTrace"
+    }
+
     fun kotlin_when_grouped_subject(enabled: Boolean): String {
         continuationTrace = ""
         if (!enabled) return "disabled:"

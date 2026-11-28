@@ -661,6 +661,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                         });
                     }
                 }
+                if (boundWhen != null) instrumentWhenLabels(boundWhen, (IrVariable) statements.get(0));
             } finally {
                 collectionComponents = enclosingComponents;
             }
@@ -2732,6 +2733,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     if (isArgumentTemporary(subject)) {
                         super.visitBlock(expression);
                         instrumentWhenSubject(expression, subject);
+                        instrumentWhenLabels(expression, subject);
                     } else {
                         transformScopedStatements(expression.getStatements(), true, null, expression);
                     }
@@ -2776,6 +2778,70 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             // The subject is initialized before any branch compares its value. Wrapping
             // this exact operand leaves the lowering and its single evaluation intact.
             subject.setInitializer(instrument(initializer, location));
+        }
+
+        private void instrumentWhenLabels(IrBlock block, IrVariable subject) {
+            if (frameFunction == null || frameFunction.isInline()) return;
+            var owner = site(block.getStartOffset());
+            if (owner == null) return;
+            var choice = (IrWhen) block.getStatements().get(1);
+            for (var branch : choice.getBranches()) {
+                if (!(branch instanceof IrElseBranch)) instrumentWhenLabel(branch.getCondition(), subject.getSymbol(), owner);
+            }
+        }
+
+        private void instrumentWhenLabel(IrExpression guard, IrValueSymbol subject, Site owner) {
+            var kinds = IrStatementOrigin.Companion;
+            if (guard instanceof IrWhen alternatives &&
+                (alternatives.getOrigin() == kinds.getOROR() || alternatives.getOrigin() == kinds.getWHEN_COMMA())) {
+                var branches = alternatives.getBranches();
+                // Comma alternatives lower to a short-circuit OR. Instrument only
+                // actual tests: a successful match must still skip later alternatives.
+                if (branches.size() == 2 && branches.get(1) instanceof IrElseBranch &&
+                    branches.get(0).getResult() instanceof IrConst matched && Boolean.TRUE.equals(matched.getValue())) {
+                    instrumentWhenLabel(branches.get(0).getCondition(), subject, owner);
+                    instrumentWhenLabel(branches.get(1).getResult(), subject, owner);
+                }
+                return;
+            }
+            if (!(guard instanceof IrCall call)) return;
+            var origin = call.getOrigin();
+            if (origin == kinds.getNOT_IN() && isNamedCall(call, "kotlin.Boolean.not", 1)) {
+                if (!(call.getArguments().get(0) instanceof IrCall membership) || membership.getOrigin() != origin)
+                    return;
+                call = membership;
+            }
+            if (call.getArguments().size() != 2) return;
+            int testIndex;
+            int labelIndex;
+            if (isMembershipCall(call) && call.getSymbol().getOwner().isOperator() && updateReceiverIndex(call) == 0) {
+                testIndex = 1;
+                labelIndex = 0;
+            } else if (origin == kinds.getEQEQ()) {
+                var types = context.getIrBuiltIns();
+                var type = subject.getOwner().getType();
+                var ieeeEquality = type instanceof IrSimpleType simple
+                    ? types.getIeee754equalsFunByOperandType().get(simple.getClassifier()) : null;
+                if (call.getSymbol() != types.getEqeqSymbol() && call.getSymbol() != ieeeEquality) return;
+                testIndex = 0;
+                labelIndex = 1;
+            } else {
+                return;
+            }
+            // An equality or membership call is a label test only when its
+            // tested operand still reads this exact compiler-cached subject.
+            var arguments = call.getArguments();
+            if (!(primitiveEqualityOperand(arguments.get(testIndex)) instanceof IrGetValue tested) ||
+                tested.getSymbol() != subject) return;
+            var original = arguments.get(labelIndex);
+            var operand = primitiveEqualityOperand(original);
+            if (operand instanceof IrConst) return; // Leave literal tests (and Native's null recognizer) intact.
+            var value = expressionSite(operand);
+            var location = site(guard.getStartOffset());
+            if (location == null || value == null || location.line() <= owner.line() ||
+                !startsSplitOperand(splitOperators.leadingTokens(), location) ||
+                location.offset() > value.offset() || operand.getEndOffset() > guard.getEndOffset()) return;
+            arguments.set(labelIndex, instrument(original, location));
         }
 
         private static IrVariable whenSubject(IrBlock block) {

@@ -551,6 +551,52 @@ def when_subject_entry(source):
     return fixture, expected
 
 
+def when_dynamic_labels(source):
+    function = "kotlin_when_dynamic_labels"
+    ieee = "kotlin_when_ieee_labels"
+    body = method_lines(source, function)
+    ieee_body = method_lines(source, ieee)
+    markers = ("first value", "second value", "range", "negated range", "simple value", "temporary range")
+    anchors = {tag: next(line for line, text in body if f"/* {name} label */" in text)
+               for tag, name in zip("abrncd", markers, strict=True)}
+    points = {tag: next(line for line, text in ieee_body if f"/* {name} label */" in text)
+              for tag, name in (("z", "zero"), ("n", "nan"))}
+    fixture = {
+        "anchors": [*anchors.values(), *points.values()],
+        "calls": [[function, mode] for mode in (1, 2, 3, 5, 8)] + [[ieee, 1], [ieee, 2]],
+        "integer_arguments": True,
+        "results": [
+            "listed:other:13:satcd",
+            "listed:two:11:sabtc",
+            "range:inside:19:sabrtcd",
+            "fallback:inside:23:sabrntcd",
+            "outside:other:23:sabrntcd",
+            "zero:5:sz", "other:7:szn",
+        ],
+    }
+    expected = []
+    labels = (
+        (1, "satcd", "acd"),
+        (2, "sabtc", "abc"),
+        (3, "sabrtcd", "abrcd"),
+        (5, "sabrntcd", "abrncd"),
+        (8, "sabrntcd", "abrncd"),
+    )
+    for selected, effects, evaluated in labels:
+        for tag in evaluated:
+            trace = effects[:effects.index(tag)]
+            observed = 1 + sum(4 if effect in "rnd" else 2 for effect in trace)
+            expected.append(([STORE, anchors[tag], function], {
+                "continuationTrace": trace, "observed": observed, "selected": selected if tag in "abrn" else None,
+            }))
+    for labels in ("z", "zn"):
+        for index, tag in enumerate(labels):
+            expected.append(([STORE, points[tag], ieee], {
+                "continuationTrace": "s" + labels[:index], "observed": 3 + 2 * index, "selected": None,
+            }))
+    return fixture, expected
+
+
 def when_grouped_subject(source):
     function = "kotlin_when_grouped_subject"
     body = method_lines(source, function)
@@ -1858,6 +1904,7 @@ CASES = {
     "scoped-loop-tail": scoped_loop_tail,
     "initialized-continue-tail": initialized_continue_tail,
     "when-subject-entry": when_subject_entry,
+    "when-dynamic-labels": when_dynamic_labels,
     "when-grouped-subject": when_grouped_subject,
     "when-bound-continuation": when_bound_continuation,
     "when-typed-continuation": when_typed_continuation,
