@@ -91,6 +91,18 @@ def check(case):
         assert snapshot(protected_paths) == protected and run_git(primary, "show-ref") == refs, case
         expected = 0 if case in POSITIVE else 2 if case == "concurrent-owner" else 1
         assert status == expected, (case, detail)
+        reasons = {
+            "affected-edit": "local contents or permissions",
+            "untracked-addition": "overwrite a local file",
+            "wrong-tip": "recorded branch or tracker has changed",
+            "index-lock": "archive, published journal or Git lock",
+            "pending": "archive, published journal or Git lock",
+            "terminal": "archive, published journal or Git lock",
+            "disallowed-mode": "executable-bit changes require explicit authorization",
+            "disallowed-additions": "additions require explicit authorization",
+        }
+        if case in reasons:
+            assert reasons[case] in detail.get("reason", ""), (case, detail)
         if expected == 0:
             assert detail["state"] == "preview" and detail["old"] == old and detail["new"] == new, detail
             assert detail["tracker"] == TRACKER and detail["branch"] == BRANCH, detail
