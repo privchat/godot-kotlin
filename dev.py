@@ -10295,7 +10295,7 @@ def verify_named_animation_samples():
             or "EDITOR_NAMED_ANIMATION_SAMPLES_RESULT failures=0" not in output or engine_diagnostic_lines(output)
             or re.search(r"Leaked instance|leaked at exit", output)):
         raise RuntimeError(f"Named animation sample Inspector failed; see logs/development/{name}.log")
-    print("Named mesh indices: typed dictionary, Animation track, refusal, persistence and Inspector passed")
+    print("Named animation samples: typed dictionary, Animation track, refusal, persistence and Inspector passed")
 
 
 def verify_outline_rows():
