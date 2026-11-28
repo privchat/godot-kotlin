@@ -70,14 +70,13 @@ class MacFiles:
         if destination != source:
             self.sync(destination)
 
-    def swap_regular(self, source, name, journal, slot):
-        # Darwin permits RENAME_SWAP between a regular file and a directory.
-        # Refuse an observed kind change immediately before the anchored exchange.
-        for directory, item in ((source, name), (journal, slot)):
+    def swap_regular(self, source, name, journal, slot, expected):
+        # Darwin permits exchanging paths with different kinds or different inodes.
+        # A replacement or a newly written file belongs at its observed live path.
+        for (directory, item), fingerprint in zip(((source, name), (journal, slot)), expected, strict=True):
             need(exact_spelling(os.listdir(directory), item), "a swap slot has aliased spelling")
-            info = os.stat(item, dir_fd=directory, follow_symlinks=False)
-            need(stat.S_ISREG(info.st_mode) and info.st_uid == os.getuid() and info.st_nlink == 1,
-                 "a swap slot is no longer an owned regular file")
+            need(owned_file(directory, item)[1] == fingerprint,
+                 "file identity or contents changed immediately before exchange")
         self.rename(source, name, journal, slot, RENAME_SWAP)
 
     def provenance(self, descriptor):
@@ -512,18 +511,18 @@ def transaction(files, root, admin, project, entries, owner_fd, journal, manifes
                  "tracked target uses Git checkout attributes")
             checkpoint("prepared")
             check(prefix, index_state, fresh=True)
-            for position, (name, slot, _) in enumerate(targets[prefix:], prefix + 1):
-                check_index_lock(entries, journal, manifest)
+            for position, (name, slot, pair) in enumerate(targets[prefix:], prefix + 1):
                 checkpoint("before-worktree-swap" if count == 1 else f"before-file-{position}")
-                # Failed postflight keeps both inodes in the published intent.
+                check_index_lock(entries, journal, manifest)
+                # Preserve the journal and owned lock if this attempt sees a foreign slot.
                 swapped = True
                 with worktree_target(project, name, manifest.get("parents")) as (directory, leaf):
-                    files.swap_regular(directory, leaf, journal, slot)
+                    files.swap_regular(directory, leaf, journal, slot, pair)
                 checkpoint("worktree" if count == 1 else f"file-{position}")
                 check(position, "old")
             if index_state == "old":
                 check_index_lock(entries, journal, manifest)
-                files.swap_regular(entries, "index", journal, "swap-index")
+                files.swap_regular(entries, "index", journal, "swap-index", manifest["index"])
                 checkpoint("index")
                 swapped = True
             check(count, "new", fresh=True)

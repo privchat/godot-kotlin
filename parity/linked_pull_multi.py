@@ -163,10 +163,10 @@ def check(case, *, count=3):
             n = int(case.rsplit("-", 1)[1])
             interrupt(root, primary, admin, "late", f"before-file-{n}")
             foreign = pending / f"swap-file-{n-1}"
-            assert foreign.read_bytes() == LATE and (linked / names[n-1]).read_bytes() == NEW[names[n-1]]
+            assert foreign.read_bytes() == NEW[names[n-1]] and (linked / names[n-1]).read_bytes() == LATE
             assert run_git(linked, "rev-parse", BRANCH) == old and snapshot(initial_index) == initial_index
             assert inspect_cli(linked)[1]["state"] == "foreign"
-            assert run_rollback(linked, old, new)[0] == 1 and foreign.read_bytes() == LATE
+            assert run_rollback(linked, old, new)[0] == 1 and foreign.read_bytes() == NEW[names[n-1]]
         elif case == "lost-index-lock":
             interrupt(root, primary, admin, "apply", "file-1")
             (admin / "index.lock").unlink()

@@ -179,11 +179,11 @@ def check(case, apply_phase):
             assert (admin / "index.lock").samefile(pending / "lock-owner")
             assert cli(linked)[1]["state"] == "foreign"
             if case == "late-live-write":
-                assert (linked / LEAF).read_bytes() == OLD and (pending / "swap-file").read_bytes() == EDIT
+                assert (linked / LEAF).read_bytes() == EDIT and (pending / "swap-file").read_bytes() == OLD
             else:
-                assert (admin / "index").read_bytes() == old_index[1]
-                assert (pending / "swap-index").read_bytes() == before_live[admin / "index"][1]
-                assert directory_id(pending / "swap-index") != before_live[admin / "index"][0]
+                assert (admin / "index").read_bytes() == before_live[admin / "index"][1]
+                assert directory_id(admin / "index") != before_live[admin / "index"][0]
+                assert snapshot([pending / "swap-index"]) == {pending / "swap-index": before_archives[pending / "swap-index"]}
         elif expected:
             assert report["state"] == ("busy" if expected == 2 else "refused")
             assert snapshot(live_paths) == before_live and archive_snapshot(pending) == before_archives, case

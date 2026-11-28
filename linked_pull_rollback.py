@@ -55,17 +55,19 @@ def rollback_locked(files, root, admin, project, entries, owner, journal, manife
             check()
             if index_state == "new":
                 checkpoint("rollback-before-index-swap")
+                check_index_lock(entries, journal, manifest)
                 exchanged = True
-                files.swap_regular(entries, "index", journal, "swap-index")
+                files.swap_regular(entries, "index", journal, "swap-index", manifest["index"][::-1])
                 index_state = "old"
                 checkpoint("rollback-index")
                 check()
             while prefix:
-                name, slot, _ = targets[prefix - 1]
+                name, slot, pair = targets[prefix - 1]
                 checkpoint("rollback-before-file-swap" if len(targets) == 1 else f"rollback-before-file-{prefix}")
+                check_index_lock(entries, journal, manifest)
                 exchanged = True
                 with worktree_target(project, name, manifest.get("parents")) as (directory, leaf):
-                    files.swap_regular(directory, leaf, journal, slot)
+                    files.swap_regular(directory, leaf, journal, slot, pair[::-1])
                 checkpoint("rollback-file" if len(targets) == 1 else f"rollback-file-{prefix}")
                 prefix -= 1
                 check()

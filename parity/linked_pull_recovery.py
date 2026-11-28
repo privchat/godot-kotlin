@@ -190,7 +190,7 @@ def check(case, phase):
             admin_fd = os.open(admin, tool.DIR_FLAGS)
             journal_fd = os.open(journal, tool.DIR_FLAGS)
             try:
-                writer.MacFiles().swap_regular(admin_fd, "index", journal_fd, "swap-index")
+                writer.MacFiles().rename(admin_fd, "index", journal_fd, "swap-index", writer.RENAME_SWAP)
             finally:
                 os.close(journal_fd)
                 os.close(admin_fd)
@@ -274,7 +274,7 @@ def check(case, phase):
 
 APPLY_CASES = ("success", "unrelated-dirty", "staged-index", "dirty-target", "missing-write", "missing-switch",
                "held-index", "held-tracker", "symlink-reflog", "user-hardlink", "user-xattr", "gitattributes",
-               "late-target-inode", "late-symbolic-tracker", "archive-capacity", "case-renamed", "late-case-rename")
+               "late-target-inode", "late-target-bytes", "late-index-lock", "late-symbolic-tracker", "archive-capacity", "case-renamed", "late-case-rename")
 
 
 def edit_worker(root, case):
@@ -288,6 +288,13 @@ def edit_worker(root, case):
             replacement = linked / "new-save"
             replacement.write_bytes(EDIT)
             replacement.replace(linked / LEAF)
+        elif case == "late-target-bytes" and phase == "before-worktree-swap":
+            (linked / LEAF).write_bytes(EDIT)
+        elif case == "late-index-lock" and phase == "before-worktree-swap":
+            admin = Path(run_git(linked, "rev-parse", "--absolute-git-dir"))
+            index_lock = admin / "index.lock"
+            index_lock.unlink()
+            index_lock.write_bytes(b"other writer")
         elif case == "late-case-rename" and phase == "before-worktree-swap":
             rename_case_only(linked)
         elif case == "late-symbolic-tracker" and phase == "index":
@@ -382,18 +389,27 @@ def check_apply(case):
                 assert snapshot(archive_before) == archive_before and run_git(linked, "rev-parse", BRANCH) == new
         elif late_edit:
             assert pending.is_dir() and not archived.exists() and run_git(linked, "rev-parse", BRANCH) == old, case
-            assert (admin / "index.lock").samefile(pending / "lock-owner"), case
-            if case == "late-target-inode":
-                assert (pending / "swap-file").read_bytes() == EDIT and (linked / LEAF).read_bytes() == NEW
+            if case == "late-index-lock":
+                assert (admin / "index.lock").read_bytes() == b"other writer"
+                assert not (admin / "index.lock").samefile(pending / "lock-owner")
+                assert (linked / LEAF).read_bytes() == OLD and (pending / "swap-file").read_bytes() == NEW
                 assert snapshot([admin / "index"])[admin / "index"] == before_active[admin / "index"]
-                assert cli(linked)[1]["state"] == "foreign"
+                assert cli(linked)[1]["state"] == "foreign" and run_git(primary, "show-ref") == previous_refs
+            else:
+                assert (admin / "index.lock").samefile(pending / "lock-owner"), case
+            if case in ("late-target-inode", "late-target-bytes"):
+                assert (pending / "swap-file").read_bytes() == NEW and (linked / LEAF).read_bytes() == EDIT
+                assert snapshot([admin / "index"])[admin / "index"] == before_active[admin / "index"]
+                assert cli(linked)[1]["state"] == "foreign" and run_git(primary, "show-ref") == previous_refs
+                if case == "late-target-bytes":
+                    assert directory_id(linked / LEAF) == before_active[linked / LEAF][0]
             elif case == "late-case-rename":
                 assert (pending / "swap-file").read_bytes() == NEW and (linked / LEAF.upper()).read_bytes() == OLD
                 assert snapshot([admin / "index"])[admin / "index"] == before_active[admin / "index"]
                 assert snapshot([linked / LEAF]) == {linked / LEAF: before_active[linked / LEAF]}
                 assert LEAF not in os.listdir(linked) and cli(linked)[1]["state"] == "foreign"
                 assert run_git(primary, "show-ref") == previous_refs
-            else:
+            elif case == "late-symbolic-tracker":
                 assert run_git(linked, "symbolic-ref", "--no-recurse", TRACKER) == "refs/heads/main"
                 assert (pending / "swap-file").read_bytes() == OLD and (linked / LEAF).read_bytes() == NEW
                 assert snapshot([pending / "swap-index"])[pending / "swap-index"] == before_active[admin / "index"]
