@@ -51,7 +51,9 @@ Retire a settled archive when you want to reuse the terminal slot or keep its pr
 
 ## Inspect recovery in the editor
 
-In an editor with the linked Pull tools configured, choose **Project > Tools > Inspect Linked Git Pull Recovery**. Select pending status, verified parked originals, a completed or rolled-back archive, or archive history. To inspect a historical record, enter the exact archive ID displayed by the history view. The Git Diff panel shows the verified report, including late writes to retained files when present. The view works without write grants and leaves the index, refs, buffers and journals in place. Use the corresponding commands below to recover or export data.
+In an editor with the linked Pull tools configured, choose **Project > Tools > Inspect Linked Git Pull Recovery**. Select pending status, verified parked originals, a completed or rolled-back archive, or archive history. To inspect a historical record, enter the exact archive ID displayed by the history view. The Git Diff panel shows the verified report, including late writes to retained files when present. The view works without write grants and leaves the index, refs, buffers and journals in place.
+
+After inspecting a completed, rolled-back or exact historical archive, choose **Project > Tools > Export Inspected Linked Pull Archive**. Select a retained file, or the ZIP option when the archive contains multiple files or a nested path. Enter the absolute path of an existing private directory outside Git, then confirm. The tool copies the currently verified retained bytes, including late writes. It checks the exact archive ID again, refuses a changed sealed slot or existing output file, and shows the output path and SHA-256. Pending journals still use the separate recovery commands below.
 
 ## Apply a one-file fast-forward
 
