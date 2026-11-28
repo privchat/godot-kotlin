@@ -187,7 +187,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
     }
 
     private record SplitOperators(Map<Integer, Integer> selectors, Map<Integer, Integer> elvisFallbacks,
-                                  Map<Integer, Integer> membershipReceivers, Map<Integer, Integer> rangeToOperands,
+                                  Map<Integer, Integer> rangeToOperands,
                                   Map<Integer, Integer> rangeUntilOperands, Map<Integer, Integer> leadingTokens,
                                   Set<Integer> trailingIndexOpeners,
                                   Set<SourcePosition> authoredConditionHeaders,
@@ -199,6 +199,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         private static final Map<IElementType, IrStatementOrigin> SPLIT_OPERATOR_ORIGINS = Map.ofEntries(
             Map.entry(KtTokens.ANDAND, IrStatementOrigin.Companion.getANDAND()),
             Map.entry(KtTokens.OROR, IrStatementOrigin.Companion.getOROR()),
+            Map.entry(KtTokens.IN_KEYWORD, IrStatementOrigin.Companion.getIN()),
+            Map.entry(KtTokens.NOT_IN, IrStatementOrigin.Companion.getNOT_IN()),
             Map.entry(KtTokens.LT, IrStatementOrigin.Companion.getLT()),
             Map.entry(KtTokens.GT, IrStatementOrigin.Companion.getGT()),
             Map.entry(KtTokens.LTEQ, IrStatementOrigin.Companion.getLTEQ()),
@@ -224,7 +226,6 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         static SplitOperators read(List<String> lines) {
             var selectors = new HashMap<Integer, Integer>();
             var elvisFallbacks = new HashMap<Integer, Integer>();
-            var membershipReceivers = new HashMap<Integer, Integer>();
             var rangeToOperands = new HashMap<Integer, Integer>();
             var rangeUntilOperands = new HashMap<Integer, Integer>();
             var leadingTokens = new HashMap<Integer, Integer>();
@@ -334,10 +335,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 pending = null;
                 // The lexer emits '?' and the punctuation of a safe call or Elvis separately.
                 // Match them only when adjacent, then wait for the next nontrivia token.
-                if (token == KtTokens.IN_KEYWORD || token == KtTokens.NOT_IN) {
-                    pending = membershipReceivers;
-                    operatorEnd = lexer.getTokenEnd();
-                } else if (token == KtTokens.RANGE || token == KtTokens.RANGE_UNTIL) {
+                if (token == KtTokens.RANGE || token == KtTokens.RANGE_UNTIL) {
                     pending = token == KtTokens.RANGE ? rangeToOperands : rangeUntilOperands;
                     operatorEnd = lexer.getTokenEnd();
                 } else if (token == KtTokens.QUEST && text.startsWith("?:", start)) {
@@ -349,7 +347,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 }
                 if (pending != null) operatorLine = line;
             }
-            return new SplitOperators(selectors, elvisFallbacks, membershipReceivers, rangeToOperands,
+            return new SplitOperators(selectors, elvisFallbacks, rangeToOperands,
                 rangeUntilOperands, leadingTokens, trailingIndexOpeners, authoredConditionHeaders,
                 authoredWhenSubjects, authoredLoopConditions, destructuringHeaders, operatorOperands, infixOperands);
         }
@@ -789,15 +787,26 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                         List.of(temporary, continuationCall(site), read)));
                 }
             } else if (receiver >= 0 && expression instanceof IrCall call && isMembershipCall(call)) {
-                var value = args.get(receiver);
-                var location = expressionSite(value);
-                if (location != null && startsSplitOperand(splitOperators.membershipReceivers(), location)) {
-                    // The right operand of in/!in is the receiver of contains.
-                    // Preserve the compiler's receiver and argument order, also inside a when arm.
-                    args.set(receiver, instrument(value, location));
-                }
+                args.set(receiver, instrumentMembershipReceiver(call, args.get(receiver)));
             }
             return expression;
+        }
+
+        private IrExpression instrumentMembershipReceiver(IrCall call, IrExpression receiver) {
+            var proof = splitOperandToken(receiver);
+            if (proof == null || proof.origin() != call.getOrigin()) return receiver;
+            var location = splitOperandLocation(proof.operand());
+            if (location == null) return receiver;
+            // Keep the plain legacy shape in helpers which can act as
+            // compiler evidence for the caller's inline scope.
+            if (frameFunction == null || frameFunction.isInline()) {
+                var legacy = expressionSite(receiver);
+                if (legacy == null || location.offset() != legacy.offset()) return receiver;
+            }
+
+            // The authored right operand is the resolved contains receiver.
+            // Keep both operands and any outer negation in their compiler order.
+            return instrument(receiver, location);
         }
 
         private IrExpression instrumentAssignmentValue(IrCall call, IrExpression value) {

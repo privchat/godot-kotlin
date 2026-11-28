@@ -622,6 +622,33 @@ class BreakStore : GodotScript() {
         return value
     }
 
+    fun kotlin_grouped_membership(enabled: Boolean): String {
+        continuationTrace = ""
+        var observed = 1L
+        fun value(mark: String, number: Long): Long {
+            continuationTrace += mark
+            observed += 2L
+            return number
+        }
+        fun bucket(mark: String, max: Long, checked: String): ContinuationMembershipBucket {
+            continuationTrace += mark
+            observed += 4L
+            return ContinuationMembershipBucket(max) { continuationTrace += checked; observed += 8L }
+        }
+        val inside = value("l", 3L) in
+            /* membership opener */ (
+                run { bucket("r", 5L, "c") }
+            )
+        val outside = value("L", 9L) !in
+            /* negated membership right */ (run { bucket("R", 5L, "C") })
+        val conditional = enabled && (value("s", 2L) in
+            /* conditional membership right */ (run { bucket("t", 2L, "u") }))
+        val explicit = bucket("x", 1L, "z").contains(
+            /* explicit contains argument */ (value("y", 0L))
+        )
+        return "$inside:$outside:$conditional:$explicit:$observed:$continuationTrace"
+    }
+
     fun kotlin_custom_range_continuations(enabled: Boolean): String {
         continuationTrace = ""
         if (!enabled) return "disabled:$continuationTrace"
@@ -5240,5 +5267,12 @@ private class ContinuationPrefixOperand(val value: Long, private val effect: (St
     operator fun not(): Boolean {
         effect("N")
         return value == 0L
+    }
+}
+
+private class ContinuationMembershipBucket(private val maximum: Long, private val checked: () -> Unit) {
+    operator fun contains(value: Long): Boolean {
+        checked()
+        return value <= maximum
     }
 }

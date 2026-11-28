@@ -164,6 +164,26 @@ def authored_conditions(source):
     return fixture, expected
 
 
+def grouped_membership(source):
+    function = "kotlin_grouped_membership"
+    body = method_lines(source, function)
+    markers = ("membership opener", "negated membership right", "conditional membership right",
+               'bucket("r", 5L, "c")', "explicit contains argument")
+    inside, outside, conditional, interior, explicit = [
+        next(i for i, text in body if marker in text) for marker in markers
+    ]
+    fixture = {
+        "anchors": [inside, outside, conditional, interior, explicit],
+        "calls": [[function, False], [function, True]],
+        "results": ["true:true:false:true:43:rlcRLCxyz", "true:true:true:true:57:rlcRLCtsuxyz"],
+    }
+    snapshots = [(inside, "", 1), (outside, "rlc", 15),
+                 (inside, "", 1), (outside, "rlc", 15), (conditional, "rlcRLC", 29)]
+    expected = [([STORE, line, function], {"continuationTrace": trace, "observed": observed})
+                for line, trace, observed in snapshots]
+    return fixture, expected
+
+
 def custom_range(source):
     function = "kotlin_custom_range_continuations"
     explicit = "kotlin_explicit_range_call"
@@ -1591,6 +1611,7 @@ def iterable_map_translation(source):
 CASES = {
     "authored-conditions": authored_conditions,
     "custom-range": custom_range,
+    "grouped-membership": grouped_membership,
     "grouped-boolean": grouped_boolean,
     "local-updates": local_updates,
     "odd-divisors": odd_divisors,
