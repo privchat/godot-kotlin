@@ -70,10 +70,11 @@ A successful apply moves the branch, updates the active index and file, and reta
 
 Add `--preview` to any new apply command, including the file-count and path options below. It reports the exact branch and tracker IDs, operations and Git modes. Preview checks that each affected path agrees with the old Git tree and that proposed additions have no local file. It leaves unrelated edits in place and refuses active journals, locks, path aliases and staged changes. It creates no owner file, lockfile or journal and performs no fetch.
 
-Preview records the state it observed. Apply rechecks that state independently and is a separate command with the same IDs and options. A rename appears as a deletion and an addition. New Pull preview is separate from inspecting or resuming an existing transaction.
+Preview records the state it observed. Apply rechecks that state independently and is a separate command with the same IDs and options. For a preview-and-confirm workflow, pass the reported `plan_sha256` back to apply as `--expect-plan PLAN_SHA256`. The ID binds the exact options, linked checkout and administration identities, refs, index, affected file identities and contents, and verified absences. A replaced file with identical bytes or a different worktree requires a new preview. Unrelated, unstaged edits stay outside the plan. Apply checks the plan before preparing a journal and rechecks the selected paths before making the journal available for writes. A rename appears as a deletion and an addition. New Pull preview is separate from inspecting or resuming an existing transaction.
 
 ```sh
 python3 parity/linked_pull_preview.py
+python3 parity/linked_pull_confirmed_preview.py
 ```
 
 ## Apply two to four files explicitly

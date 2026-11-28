@@ -8,6 +8,7 @@ from dataclasses import dataclass
 import errno
 import fcntl
 from functools import partial
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -19,7 +20,7 @@ import sys
 import time
 
 from linked_pull_recovery import (
-    ADDITION_SCHEMA, DELETION_SCHEMA, DIR_FLAGS, EXTENDED_SCHEMA, FILE_COUNTS, FILE_FLAGS, GIT, GIT_ENV, MAX_MANIFEST, MAX_PAYLOAD, NESTED_SCHEMA,
+    ADDITION_SCHEMA, DELETION_SCHEMA, DIGEST, DIR_FLAGS, EXTENDED_SCHEMA, FILE_COUNTS, FILE_FLAGS, GIT, GIT_ENV, MAX_MANIFEST, MAX_PAYLOAD, NESTED_SCHEMA,
     MULTI_SCHEMA, OBJECT_PROOF, OID, OWNER, OWNER_RECORD, PARENT_SCHEMAS,
     SCHEMA, SETTLEMENT, SLOTS, WIDE_SCHEMA, Refused, active_file, capture_parents, direct_refs, exact_spelling,
     git, identity, journal_files, load_manifest, open_recovery_owner, optional_file, portable_leaf_name, proof_git_oid,
@@ -405,7 +406,7 @@ def stage_journal_proof(stack, files, root, admin, journal, manifest):
     files.sync(proof)
 
 
-def create_journal(stack, files, root, admin, project, entries, owner, manifest, incoming, checkpoint):
+def create_journal(stack, files, root, admin, project, entries, owner, manifest, incoming, checkpoint, *, confirmed=None):
     staging_name = STAGING + secrets.token_hex(16)
     os.mkdir(staging_name, mode=0o700, dir_fd=entries)
     staging_path = admin / staging_name
@@ -413,8 +414,13 @@ def create_journal(stack, files, root, admin, project, entries, owner, manifest,
     need(not os.listdir(journal), "private preparation is not empty")
     checkpoint("initializing-empty")
     old_index = owned_file(entries, "index")[1]
+    if confirmed is not None:
+        planned_index, planned_paths = confirmed
+        need(old_index == planned_index, "the confirmed index changed before preparing the journal")
     for name, slot, pair in journal_files(manifest):
         current = active_file(project, manifest, name)[1]
+        if confirmed is not None:
+            need(current == planned_paths[name], "a confirmed path changed before preparing the journal")
         path = incoming[name]
         data = path.incoming_bytes
         if path.original_blob is None:
@@ -462,6 +468,9 @@ def create_journal(stack, files, root, admin, project, entries, owner, manifest,
     new_file(files, journal, "manifest.json", record)
     files.sync(journal)
     checkpoint("initializing-ledger")
+    if confirmed is not None:
+        need(slot_orientations(project, entries, journal, manifest) == (0, "old"),
+             "the confirmed checkout changed before publishing its journal")
     expected = identity(os.fstat(journal))
     need(identity(os.stat(staging_name, dir_fd=entries, follow_symlinks=False)) == expected,
          "private preparation changed identity before publication")
@@ -635,11 +644,27 @@ def require_grants(root, old, new):
          "explicit expected commit IDs are required")
 
 
+def preview_id(root, project, entries, manifest, index, paths, options):
+    snapshot = {
+        "format": 1,
+        "project": str(root),
+        "directories": [identity(os.fstat(fd)) for fd in (project, entries)],
+        "manifest": manifest,
+        "index": index,
+        "paths": paths,
+        "options": options,
+    }
+    return hashlib.sha256(json.dumps(snapshot, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+
 def apply(root, tracker, old, new, *, multi=False, wide=False, extended=False, allow_mode_change=False,
           allow_utf8_paths=False, allow_literal_names=False, allow_nested_paths=False, allow_deletions=False,
-          allow_additions=False, preview=False, checkpoint=lambda _: None):
+          allow_additions=False, preview=False, expect_plan=None, checkpoint=lambda _: None):
     files = MacFiles()
     require_grants(root, old, new)
+    need(not preview or expect_plan is None, "preview and confirmed apply are distinct operations")
+    need(expect_plan is None or DIGEST.fullmatch(expect_plan), "a full lowercase SHA-256 preview ID is required")
+    needs_plan = preview or expect_plan is not None
     need(sum((multi, wide, extended)) <= 1, "choose one multi-file transaction mode")
     if extended:
         schema = EXTENDED_SCHEMA
@@ -683,18 +708,22 @@ def apply(root, tracker, old, new, *, multi=False, wide=False, extended=False, a
         else:
             manifest.update(leaf=next(iter(incoming)), file=[])
         readiness = []
+        planned_paths = {}
         for name, row in incoming.items():
             added = name in additions
             with worktree_target(project, name, manifest.get("parents"), allow_absent=added) as (directory, leaf):
                 if added:
-                    need(optional_file(directory, leaf)[1] is None, "an incoming addition would overwrite a local file")
+                    record = optional_file(directory, leaf)[1]
+                    need(record is None, "an incoming addition would overwrite a local file")
                 else:
                     data, record = owned_file(directory, leaf)
                     files.ordinary(directory, leaf, record, flush=not preview)
-                    if preview:
+                    if needs_plan:
                         need(proof_git_oid("blob", data, len(old)) == row.original_blob and
                              bool(record[3] & stat.S_IXUSR) == row.original_executable,
                              "a changed path has local contents or permissions to preserve")
+                if needs_plan:
+                    planned_paths[name] = record
                 if preview:
                     deleted = row.incoming_bytes is None
                     readiness.append({
@@ -704,13 +733,18 @@ def apply(root, tracker, old, new, *, multi=False, wide=False, extended=False, a
                         "incoming_mode": None if deleted else "100755" if row.incoming_executable else "100644",
                     })
         files.ordinary(entries, "index", index, flush=not preview)
-        if preview:
+        if needs_plan:
             verify_apply_slots(entries, admin, manifest)
             need(direct_refs(root, admin, manifest) == (old, new) and owned_file(entries, "index")[1] == index,
                  "the index or expected refs changed during preview")
             verify_branch_owner(root, admin, manifest, old)
-            return {"state": "preview", "old": old, "new": new, "branch": branch, "tracker": tracker,
-                    "schema": schema, "changes": readiness}
+            plan = preview_id(root, project, entries, manifest, index, planned_paths,
+                              (multi, wide, extended, allow_mode_change, allow_utf8_paths, allow_literal_names,
+                               allow_nested_paths, allow_deletions, allow_additions))
+            if preview:
+                return {"state": "preview", "old": old, "new": new, "branch": branch, "tracker": tracker,
+                        "schema": schema, "changes": readiness, "plan_sha256": plan}
+            need(plan == expect_plan, "the confirmed Pull preview no longer matches the checkout or options")
         owner = lock_owner(stack, files, entries)
         owner_fd = os.open(OWNER, FILE_FLAGS, dir_fd=entries)
         stack.callback(os.close, owner_fd)
@@ -719,7 +753,9 @@ def apply(root, tracker, old, new, *, multi=False, wide=False, extended=False, a
         # Only the published slots and Git locks can claim mutation. The new
         # transaction creates a distinct directory and leaves every old inode alone.
         verify_apply_slots(entries, admin, manifest)
-        journal = create_journal(stack, files, root, admin, project, entries, owner, manifest, incoming, checkpoint)
+        confirmed = (index, planned_paths) if expect_plan is not None else None
+        journal = create_journal(stack, files, root, admin, project, entries, owner, manifest, incoming, checkpoint,
+                                 confirmed=confirmed)
         checkpoint("journal")
         transaction(files, root, admin, project, entries, owner_fd, journal, manifest, checkpoint)
         result = {"state": "published", "old": old, "new": new, "archive_slot": "completed", "retained_preimage": True}
@@ -783,9 +819,12 @@ def main():
                         help="also allow new regular files inside existing owned directories")
     parser.add_argument("--preview", action="store_true",
                         help="report the verified changed paths without writing the checkout, index, refs or journal")
+    parser.add_argument("--expect-plan", help="apply only the exact plan_sha256 produced by --preview")
     args = parser.parse_args()
-    if args.resume and args.preview:
-        parser.error("--preview plans a new Pull and cannot be combined with --resume")
+    if args.resume and (args.preview or args.expect_plan is not None):
+        parser.error("preview and plan confirmation apply only to a new Pull")
+    if args.preview and args.expect_plan is not None:
+        parser.error("--preview cannot be combined with --expect-plan")
     if args.resume and any((args.allow_git_mode_change, args.allow_utf8_paths,
                             args.allow_literal_root_names, args.allow_nested_paths, args.allow_deletions, args.allow_additions)):
         parser.error("--resume uses the paths and modes already recorded by the original invocation")
@@ -797,7 +836,8 @@ def main():
                            multi=args.multi_file, wide=args.wide_file_set, extended=args.extended_file_set,
                            allow_mode_change=args.allow_git_mode_change, allow_utf8_paths=args.allow_utf8_paths,
                            allow_literal_names=args.allow_literal_root_names, allow_nested_paths=args.allow_nested_paths,
-                           allow_deletions=args.allow_deletions, allow_additions=args.allow_additions, preview=args.preview)
+                           allow_deletions=args.allow_deletions, allow_additions=args.allow_additions, preview=args.preview,
+                           expect_plan=args.expect_plan)
         print(json.dumps(result, sort_keys=True))
     except BlockingIOError:
         print(json.dumps({"state": "busy"}))
