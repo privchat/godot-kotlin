@@ -118,6 +118,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_annotation_name_lookup")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kannotationcompletion":
 		call_deferred("_kotlin_annotation_completion")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kannotationargumentlabels":
+		call_deferred("_kotlin_annotation_argument_labels")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "knamedargumentcompletion":
 		await _kotlin_named_argument_completion()
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kannotationpackages":
@@ -11184,6 +11186,52 @@ func _kotlin_named_argument_completion() -> void:
 			"argument label completion changed the saved file")
 	await _frames(3)
 	print("KOTLIN_NAMED_ARGUMENT_COMPLETION_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+
+func _kotlin_annotation_argument_labels() -> void:
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var scripts := EditorInterface.get_script_editor()
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "annotation labels require CodeEdit")
+	if editor != null:
+		var original := editor.text
+		var base := EditorInterface.get_base_control()
+		var fixtures := [
+			["direct", "package test.project\nimport audit.tags.AuditTag\n@AuditTag(det = \"x\") fun inspect() = 0\n",
+				2, "details", 3],
+			["qualified_alias", "package test.project\n@get:audit.tags.AuditAlias(det = \"x\") val inspect: Int get() = 0\n",
+				1, "details", 3],
+			["ordinary_control", "package test.project\nimport audit.tags.refine\nfun inspect() = refine(det = \"x\")\n",
+				2, "detailValue", 7],
+		]
+		for row in fixtures:
+			var expected := String(row[1]).replace("(det =", "(" + str(row[3]) + " =")
+			var completed := await _await_compiler_options(editor, row[1], row[2], "det", [row[3]], 12500)
+			if completed:
+				editor.set_code_completion_selected_index(0)
+				editor.confirm_code_completion(true)
+				completed = editor.text == expected
+			editor.cancel_code_completion()
+			var exact := await _analysis_source_preview(editor, base, expected, row[4], row[3], "AnnotationLabels.kt", row[2])
+			print("KOTLIN_ANNOTATION_ARGUMENT_LABEL case=", row[0], " completion=", completed, " exact=", exact)
+			_check(completed and exact, "annotation argument label failed for " + row[0])
+		editor.text = "package test.project\nimport audit.tags.AuditTag\n@AuditTag(details = 7) fun inspect() = 0\n"
+		var wrong := await _p5295_lookup_refused(editor, base, "details", 2, editor.get_line(2).find("details") + 1)
+		print("KOTLIN_ANNOTATION_ARGUMENT_LABEL invalid_refused=", wrong)
+		_check(wrong, "invalid annotation argument navigated")
+		editor.text = original
+		editor.tag_saved_version()
+		_check(scripts.close_file(path) == OK and FileAccess.get_file_as_string(path) == disk,
+			"annotation argument labels changed the saved file")
+	await _frames(3)
+	print("KOTLIN_ANNOTATION_ARGUMENT_LABEL_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 

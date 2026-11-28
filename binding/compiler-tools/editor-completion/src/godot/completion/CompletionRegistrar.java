@@ -304,13 +304,15 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                     });
                 }
                 @Override public Set<FirExpressionChecker<FirAnnotationCall>> getAnnotationCallCheckers() {
-                    if (LOOKUP == null || !QUALIFIED_NAVIGATION || !COMPLETE_SOURCE_SCOPE) return Set.of();
+                    if (LOOKUP == null || !COMPLETE_SOURCE_SCOPE
+                            || (!QUALIFIED_NAVIGATION && !ARGUMENT_LABEL_PROOF)) return Set.of();
                     return Set.of(new FirExpressionChecker<>(MppCheckerKind.Common) {
                         @Override public void check(CheckerContext context, DiagnosticReporter reporter,
                                                     FirAnnotationCall annotation) {
-                            if (annotation.getAnnotationTypeRef() instanceof FirResolvedTypeRef type) {
+                            if (QUALIFIED_NAVIGATION && annotation.getAnnotationTypeRef() instanceof FirResolvedTypeRef type) {
                                 reportTypeLookup(context, type, true);
                             }
+                            reportAnnotationArgumentLookup(context, annotation);
                         }
                     });
                 }
@@ -689,16 +691,52 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
             // A missing map entry is not proof, even when the target declares a similarly named parameter.
             var mapped = resolved.getMapping().get(named.getExpression());
             if (mapped == null || !mapped.getName().equals(named.getName())) return;
-            var parameter = mapped.getSymbol();
-            if (!parameter.getOrigin().getFromSource() || !hasExplicitParameterSource(parameter)
-                    || !(parameter.getContainingDeclarationSymbol() instanceof FirCallableSymbol<?> owner)
-                    || !owner.getOrigin().getFromSource()) return;
-            if (ARGUMENT_LABEL_PROOF) {
-                System.out.println("GODOT_K2_ARGUMENT_LABEL " + memberWireName(named.getName()));
-            }
-            reportSourceLocation(declarationFile(context, owner), parameter.getSource(), named.getName(), 0);
+            reportArgumentLabel(context, named.getName(), mapped.getSymbol(), false);
             return;
         }
+    }
+
+    private static void reportAnnotationArgumentLookup(CheckerContext context, FirAnnotationCall annotation) {
+        if (!isLookupBuffer(context) || !(annotation.getCalleeReference() instanceof FirResolvedNamedReference reference)
+                || reference instanceof FirResolvedErrorReference
+                || !(reference.getResolvedSymbol() instanceof FirConstructorSymbol constructor)) return;
+        var alias = TypeAliasConstructorsSubstitutingScopeKt.getTypeAliasConstructorInfo(constructor);
+        var sourceConstructor = alias == null ? constructor : alias.getOriginalConstructor().getSymbol();
+        for (var entry : annotation.getArgumentMapping().getMapping().entrySet()) {
+            var name = entry.getKey();
+            var source = entry.getValue().getSource();
+            if (source == null || source.getKind() != KtRealSourceElementKind.INSTANCE) continue;
+            var tree = source.getTreeStructure();
+            var node = source.getLighterASTNode();
+            var argument = tree.getParent(node);
+            // The annotation mapping contains values instead of FirNamedArgumentExpression wrappers.
+            // Match the written label immediately around the exact mapped value, excluding positional arguments.
+            if (argument == null || argument.getTokenType() != KtNodeTypes.VALUE_ARGUMENT) continue;
+            int offset = source.getStartOffset() - tree.getStartOffset(node);
+            var exact = withSyntaxChildren(tree, argument, children -> children.stream().anyMatch(child ->
+                    child.getTokenType() == KtNodeTypes.VALUE_ARGUMENT_NAME
+                            && matchesLookup(context, offset + tree.getStartOffset(child), offset + tree.getEndOffset(child))
+                            && name.asString().contentEquals(tree.toString(child))));
+            if (!Boolean.TRUE.equals(exact)) continue;
+            for (var parameter : sourceConstructor.getValueParameterSymbols()) {
+                if (name.equals(parameter.getName())) {
+                    reportArgumentLabel(context, name, parameter, true);
+                    return;
+                }
+            }
+        }
+    }
+
+    private static void reportArgumentLabel(CheckerContext context, Name name, FirValueParameterSymbol parameter,
+                                            boolean annotation) {
+        if (!parameter.getOrigin().getFromSource() || !hasExplicitParameterSource(parameter)
+                || !(parameter.getContainingDeclarationSymbol() instanceof FirCallableSymbol<?> owner)
+                || !owner.getOrigin().getFromSource()) return;
+        if (ARGUMENT_LABEL_PROOF) {
+            System.out.println("GODOT_K2_ARGUMENT_LABEL " + memberWireName(name));
+        }
+        if (annotation) System.out.println("GODOT_K2_ANNOTATION_ARGUMENT_CANDIDATE");
+        reportSourceLocation(declarationFile(context, owner), parameter.getSource(), name, 0);
     }
 
     private static boolean matchesArgumentLabel(CheckerContext context, KtSourceElement source) {

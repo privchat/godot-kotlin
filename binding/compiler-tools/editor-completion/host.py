@@ -1764,7 +1764,8 @@ def infer(sources, output, env, overlay_count, complete_scope, coverage, attachm
             return ""
         if exit_code != 0:
             exact_values = {"GODOT_K2_IMPORT_CANDIDATE", "GODOT_K2_SINGLETON_VALUE_CANDIDATE",
-                            "GODOT_K2_CONSTRUCTOR_ALIAS_REFERENCE_CANDIDATE", "GODOT_K2_ANNOTATION_ALIAS_CANDIDATE"}
+                            "GODOT_K2_CONSTRUCTOR_ALIAS_REFERENCE_CANDIDATE", "GODOT_K2_ANNOTATION_ALIAS_CANDIDATE",
+                            "GODOT_K2_ANNOTATION_ARGUMENT_CANDIDATE"}
             if exact_values.intersection(stdout.splitlines()) or not errors_allow_fir_call(
                     source, lookup, stdout, "".join(diagnostics)):
                 return ""

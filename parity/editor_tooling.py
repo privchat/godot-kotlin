@@ -771,6 +771,8 @@ def main():
                        "KOTLIN_ANNOTATION_COMPLETION_RESULT"))
         probes.append(("knamedargumentcompletion", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
                        "KOTLIN_NAMED_ARGUMENT_COMPLETION_RESULT"))
+        probes.append(("kannotationargumentlabels", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
+                       "KOTLIN_ANNOTATION_ARGUMENT_LABEL_RESULT"))
         probes.append(("kannotationpackages", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
                        "KOTLIN_ANNOTATION_PACKAGE_RESULT"))
         probes.append(("kimportlookup", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
@@ -802,7 +804,7 @@ def main():
             parser.error(f"{args.only} is not enabled by the selected options")
         probes = [probe for probe in probes if probe[0] == args.only]
     source_modes = ("kparameterlookup", "kfunctionvaluelookup", "kbinaryreferences", "ktypeannotationlookup", "kbareexpressioncompletion", "kindexedbarepackages", "kindexednestedsingletons", "kindexedconstructoraliases",
-                    "kannotationnamelookup", "kannotationcompletion", "kannotationpackages", "knamedargumentcompletion", "kimportlookup", "kattachedbarecompletion",
+                    "kannotationnamelookup", "kannotationcompletion", "kannotationpackages", "knamedargumentcompletion", "kannotationargumentlabels", "kimportlookup", "kattachedbarecompletion",
                     "kcontextexactcompletion", "kcontextmembercompletion")
     for mode, source_engine, marker in probes:
         started = time.monotonic()
@@ -996,6 +998,16 @@ class AuditOrdinary
 """)
                     (project / "scripts/OtherAnnotations.kt").write_text("""package audit.decoy
 annotation class AuditTag(val level: Int = 0)
+""")
+                elif mode == "kannotationargumentlabels":
+                    (project / "scripts/AnnotationLabels.kt").write_text("""package audit.tags
+@Target(AnnotationTarget.FUNCTION, AnnotationTarget.PROPERTY_GETTER)
+annotation class AuditTag(
+    val details: String = "",
+    val depth: Int = 0,
+)
+typealias AuditAlias = AuditTag
+fun refine(detailValue: String): Int = detailValue.length
 """)
                 elif mode == "knamedargumentcompletion":
                     (project / "scripts/CallOptions.kt").write_text("""package editor.options
