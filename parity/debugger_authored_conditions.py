@@ -254,6 +254,33 @@ def grouped_index_compound(source):
     return fixture, expected
 
 
+def grouped_elvis(source):
+    function = "kotlin_grouped_elvis"
+    body = method_lines(source, function)
+    markers = ("outer fallback group", "fallback after same-line opener", "conditional fallback group",
+               "nested fallback group", "inner fallback group")
+    anchors = [next(i for i, line in body if marker in line) for marker in markers]
+    interior = next(i for i, line in body if 'fallback("b", "first")' in line)
+    fixture = {
+        "anchors": [*anchors, interior],
+        "calls": [[function, mode] for mode in range(3)],
+        "integer_arguments": True,
+        "results": [
+            "present-a:present-c:present-e:present-h:9:aceh",
+            "first:second:third:fourth:27:abcdefhij",
+            "first:second:alternate:nested:23:abcdeghi",
+        ],
+    }
+    expected = []
+    for traces, counts in (
+        (("a", "abc", "abcde", "abcdefh", "abcdefhi"), (3, 9, 15, 21, 23)),
+        (("a", "abc", "abcde", "abcdegh"), (3, 9, 15, 21)),
+    ):
+        expected.extend(([STORE, line, function], {"continuationTrace": trace, "observed": count})
+                        for line, trace, count in zip(anchors[:len(traces)], traces, counts, strict=True))
+    return fixture, expected
+
+
 def grouped_custom_ranges(source):
     function = "kotlin_grouped_custom_ranges"
     body = method_lines(source, function)
@@ -1926,6 +1953,7 @@ CASES = {
     "grouped-index-operands": grouped_index_operands,
     "grouped-index-assignments": grouped_index_assignments,
     "grouped-index-compound": grouped_index_compound,
+    "grouped-elvis": grouped_elvis,
     "grouped-membership": grouped_membership,
     "split-type-operands": split_type_operands,
     "grouped-boolean": grouped_boolean,

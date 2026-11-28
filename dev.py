@@ -13389,6 +13389,9 @@ def main():
                        "--case", "grouped-index-compound", "--log", str(LOGS / "debugger-grouped-index-compound-engine.log")],
                       "debugger-grouped-index-compound", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
+                       "--case", "grouped-elvis", "--log", str(LOGS / "debugger-grouped-elvis-engine.log")],
+                      "debugger-grouped-elvis", timeout=150).strip())
+        print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "grouped-membership", "--log", str(LOGS / "debugger-grouped-membership-engine.log")],
                       "debugger-grouped-membership", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),

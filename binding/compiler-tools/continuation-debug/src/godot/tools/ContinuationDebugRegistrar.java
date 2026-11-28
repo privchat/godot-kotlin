@@ -361,7 +361,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                         groupedOperand = null;
                     }
                 }
-                var origin = SPLIT_OPERATOR_ORIGINS.get(token);
+                boolean elvis = token == KtTokens.QUEST && text.startsWith("?:", start);
+                var origin = elvis ? IrStatementOrigin.Companion.getELVIS() : SPLIT_OPERATOR_ORIGINS.get(token);
                 if (origin != null) {
                     pendingSplitOperator = position;
                     pendingOrigin = origin;
@@ -417,7 +418,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 pending = null;
                 // The lexer emits '?' and the punctuation of a safe call or Elvis separately.
                 // Match them only when adjacent, then wait for the next nontrivia token.
-                if (token == KtTokens.QUEST && text.startsWith("?:", start)) {
+                if (elvis) {
                     pending = elvisFallbacks;
                     operatorEnd = start + 2;
                 } else if (token == KtTokens.DOT || token == KtTokens.QUEST && text.startsWith("?.", start)) {
@@ -3129,11 +3130,33 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             // The null branch alone evaluates the fallback. Only add a line when the source has
             // a split operator before the operand; the same-line case is already handled.
             var fallback = branches.get(0);
-            var location = expressionSite(fallback.getResult());
+            var result = fallback.getResult();
             var owner = site(expression.getStartOffset());
-            if (location != null && owner != null && location.line() > owner.line() &&
+            if (owner == null) return;
+            if (transparentNullChoice(expression)) {
+                var location = splitOperandSite(elvisOperandStart(result), IrStatementOrigin.Companion.getELVIS(),
+                    subject.getInitializer().getEndOffset());
+                if (location != null && location.line() > owner.line()) {
+                    fallback.setResult(instrument(result, location));
+                    return;
+                }
+            }
+            var location = expressionSite(result);
+            if (location != null && location.line() > owner.line() &&
                 startsSplitOperand(splitOperators.elvisFallbacks(), location))
-                fallback.setResult(instrument(fallback.getResult(), location));
+                fallback.setResult(instrument(result, location));
+        }
+
+        private Site elvisOperandStart(IrExpression result) {
+            if (result instanceof IrWhen condition && condition.getOrigin() == IrStatementOrigin.Companion.getIF() ||
+                result instanceof IrBlock block && transparentNullChoice(block)) {
+                // Match the source start of the intact conditional or nested null choice,
+                // keeping all branches and short circuits inside the single fallback.
+                var location = site(result.getStartOffset());
+                return location == null || lines.get(location.line()).contains("godot.binding.ScriptBreaks.line(")
+                    ? null : location;
+            }
+            return splitOperandStart(result);
         }
 
         @Override public IrStatement visitVariable(IrVariable variable) {
@@ -3320,6 +3343,10 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         }
 
         private Site splitOperandSite(IrExpression right, IrStatementOrigin origin, int leftEndOffset) {
+            return splitOperandSite(splitOperandStart(right), origin, leftEndOffset);
+        }
+
+        private Site splitOperandSite(Site right, IrStatementOrigin origin, int leftEndOffset) {
             var proof = splitOperandToken(right);
             var leftEnd = site(leftEndOffset);
             if (proof == null || proof.origin() != origin || leftEnd == null ||
@@ -3329,7 +3356,10 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         }
 
         private SplitOperandToken splitOperandToken(IrExpression value) {
-            var start = splitOperandStart(value);
+            return splitOperandToken(splitOperandStart(value));
+        }
+
+        private SplitOperandToken splitOperandToken(Site start) {
             return start == null ? null : splitOperators.operatorOperands().get(
                 new SourcePosition(start.line(), entry.getColumnNumber(start.offset())));
         }

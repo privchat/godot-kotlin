@@ -627,6 +627,38 @@ class BreakStore : GodotScript() {
         return "$value:$continuationTrace"
     }
 
+    fun kotlin_grouped_elvis(mode: Long): String {
+        continuationTrace = ""
+        var observed = 1L
+        fun subject(mark: String, text: String?): String? {
+            observed += 2L
+            continuationTrace += mark
+            return text
+        }
+        fun fallback(mark: String, text: String): String {
+            observed += 4L
+            continuationTrace += mark
+            return text
+        }
+        val first = subject("a", if (mode == 0L) "present-a" else null) ?:
+            /* outer fallback group */ (
+                fallback("b", "first")
+            )
+        val second = subject("c", if (mode == 0L) "present-c" else null) ?: (
+            /* fallback after same-line opener */ fallback("d", "second")
+        )
+        val third = subject("e", if (mode == 0L) "present-e" else null) ?:
+            /* conditional fallback group */ (
+                if (mode == 1L) fallback("f", "third") else fallback("g", "alternate")
+            )
+        val fourth = subject("h", if (mode == 0L) "present-h" else null) ?:
+            /* nested fallback group */ (
+                subject("i", if (mode == 2L) "nested" else null) ?:
+                    /* inner fallback group */ (fallback("j", "fourth"))
+            )
+        return "$first:$second:$third:$fourth:$observed:$continuationTrace"
+    }
+
     private fun continuationBoolean(tag: String, value: Boolean): Boolean {
         continuationTrace += tag
         return value
