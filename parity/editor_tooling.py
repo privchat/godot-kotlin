@@ -773,6 +773,8 @@ def main():
                        "KOTLIN_NAMED_ARGUMENT_COMPLETION_RESULT"))
         probes.append(("kannotationargumentlabels", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
                        "KOTLIN_ANNOTATION_ARGUMENT_LABEL_RESULT"))
+        probes.append(("kannotationvararglabels", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
+                       "KOTLIN_ANNOTATION_VARARG_LABEL_RESULT"))
         probes.append(("kdelegatedargumentlabels", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
                        "KOTLIN_DELEGATED_ARGUMENT_LABEL_RESULT"))
         probes.append(("kinheritedargumentlabels", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
@@ -810,7 +812,7 @@ def main():
             parser.error(f"{args.only} is not enabled by the selected options")
         probes = [probe for probe in probes if probe[0] == args.only]
     source_modes = ("kparameterlookup", "kfunctionvaluelookup", "kbinaryreferences", "ktypeannotationlookup", "kbareexpressioncompletion", "kindexedbarepackages", "kindexednestedsingletons", "kindexedconstructoraliases",
-                    "kannotationnamelookup", "kannotationcompletion", "kannotationpackages", "knamedargumentcompletion", "kannotationargumentlabels", "kdelegatedargumentlabels", "kinheritedargumentlabels", "kconstructoraliasargumentlabels", "kimportlookup", "kattachedbarecompletion",
+                    "kannotationnamelookup", "kannotationcompletion", "kannotationpackages", "knamedargumentcompletion", "kannotationargumentlabels", "kannotationvararglabels", "kdelegatedargumentlabels", "kinheritedargumentlabels", "kconstructoraliasargumentlabels", "kimportlookup", "kattachedbarecompletion",
                     "kcontextexactcompletion", "kcontextmembercompletion")
     for mode, source_engine, marker in probes:
         started = time.monotonic()
@@ -1047,6 +1049,16 @@ open class Panel(
     val details: String,
 )
 fun neutral(detailValue: String): Int = detailValue.length
+""")
+                elif mode == "kannotationvararglabels":
+                    (project / "scripts/AnnotationVarargLabels.kt").write_text("""package audit.tags
+@Target(AnnotationTarget.FUNCTION, AnnotationTarget.PROPERTY_GETTER)
+annotation class CollectionTag(
+    vararg val names: String,
+    val note: String = "",
+)
+typealias CollectionAlias = CollectionTag
+fun ordinary(nameCode: Int): Int = nameCode
 """)
                 elif mode == "kannotationargumentlabels":
                     (project / "scripts/AnnotationLabels.kt").write_text("""package audit.tags

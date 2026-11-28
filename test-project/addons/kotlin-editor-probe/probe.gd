@@ -126,6 +126,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_inherited_argument_labels")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kdelegatedargumentlabels":
 		call_deferred("_kotlin_delegated_argument_labels")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kannotationvararglabels":
+		call_deferred("_kotlin_annotation_vararg_labels")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kannotationargumentlabels":
 		call_deferred("_kotlin_annotation_argument_labels")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "knamedargumentcompletion":
@@ -11351,6 +11353,52 @@ func _kotlin_delegated_argument_labels() -> void:
 			"delegated argument labels changed the saved file")
 	await _frames(3)
 	print("KOTLIN_DELEGATED_ARGUMENT_LABEL_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+
+func _kotlin_annotation_vararg_labels() -> void:
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var scripts := EditorInterface.get_script_editor()
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "annotation vararg labels require CodeEdit")
+	if editor != null:
+		var original := editor.text
+		var base := EditorInterface.get_base_control()
+		var fixtures := [
+			["array", "package test.project\nimport audit.tags.CollectionTag\n@CollectionTag(na = [\"preserve\", \"these\"]) fun inspect() = 0\n",
+				2, "na", "names", 3],
+			["empty_alias", "package test.project\n@get:audit.tags.CollectionAlias(na = []) val inspect: Int get() = 0\n",
+				1, "na", "names", 3],
+			["scalar_control", "package test.project\nimport audit.tags.CollectionTag\n@CollectionTag(no = \"kept\") fun inspect() = 0\n",
+				2, "no", "note", 4],
+		]
+		for row in fixtures:
+			var expected := String(row[1]).replace("(" + str(row[3]) + " =", "(" + str(row[4]) + " =")
+			var completed := await _await_compiler_options(editor, row[1], row[2], row[3], [row[4]], 12500)
+			if completed:
+				editor.set_code_completion_selected_index(0)
+				editor.confirm_code_completion(true)
+				completed = editor.text == expected
+			editor.cancel_code_completion()
+			var exact := await _analysis_source_preview(editor, base, expected, row[5], row[4], "AnnotationVarargLabels.kt", row[2])
+			print("KOTLIN_ANNOTATION_VARARG_LABEL case=", row[0], " completion=", completed, " exact=", exact)
+			_check(completed and exact, "annotation vararg label failed for " + row[0])
+		editor.text = "package test.project\nimport audit.tags.CollectionTag\n@CollectionTag(names = [7]) fun inspect() = 0\n"
+		var wrong := await _p5295_lookup_refused(editor, base, "names", 2, editor.get_line(2).find("names") + 1)
+		print("KOTLIN_ANNOTATION_VARARG_LABEL invalid_refused=", wrong)
+		_check(wrong, "invalid annotation array navigated")
+		editor.text = original
+		editor.tag_saved_version()
+		_check(scripts.close_file(path) == OK and FileAccess.get_file_as_string(path) == disk,
+			"annotation vararg labels changed the saved file")
+	await _frames(3)
+	print("KOTLIN_ANNOTATION_VARARG_LABEL_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 

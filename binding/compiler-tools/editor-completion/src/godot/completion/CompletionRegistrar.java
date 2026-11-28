@@ -90,6 +90,7 @@ import org.jetbrains.kotlin.fir.expressions.FirPropertyAccessExpression;
 import org.jetbrains.kotlin.fir.expressions.FirQualifiedAccessExpression;
 import org.jetbrains.kotlin.fir.expressions.FirVariableAssignment;
 import org.jetbrains.kotlin.fir.expressions.FirDesugaredAssignmentValueReferenceExpression;
+import org.jetbrains.kotlin.fir.expressions.FirVarargArgumentsExpression;
 import org.jetbrains.kotlin.fir.expressions.FirWrappedArgumentExpression;
 import org.jetbrains.kotlin.fir.expressions.impl.FirResolvedArgumentList;
 import org.jetbrains.kotlin.fir.expressions.impl.FirResolvedArgumentListForErrorCall;
@@ -718,11 +719,25 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
         var sourceConstructor = alias == null ? constructor : alias.getOriginalConstructor().getSymbol();
         for (var entry : annotation.getArgumentMapping().getMapping().entrySet()) {
             var name = entry.getKey();
-            var source = entry.getValue().getSource();
-            if (source == null || source.getKind() != KtRealSourceElementKind.INSTANCE) continue;
+            var expression = entry.getValue();
+            var source = expression.getSource();
+            if (source == null) continue;
+            var grouped = expression instanceof FirVarargArgumentsExpression;
             var tree = source.getTreeStructure();
             var node = source.getLighterASTNode();
-            var argument = tree.getParent(node);
+            LighterASTNode argument;
+            if (grouped) {
+                // FIR flattens named arrays, even empty arrays, into operands. The synthetic
+                // group still points at the single whole authored argument and its label.
+                if (!(source.getKind() instanceof KtFakeSourceElementKind.VarargArgument)
+                        || source.getElementType() != KtNodeTypes.VALUE_ARGUMENT
+                        || source.getEndOffset() - source.getStartOffset()
+                            != tree.getEndOffset(node) - tree.getStartOffset(node)) continue;
+                argument = node;
+            } else {
+                if (source.getKind() != KtRealSourceElementKind.INSTANCE) continue;
+                argument = tree.getParent(node);
+            }
             // The annotation mapping contains values instead of FirNamedArgumentExpression wrappers.
             // Match the written label immediately around the exact mapped value, excluding positional arguments.
             if (argument == null || argument.getTokenType() != KtNodeTypes.VALUE_ARGUMENT) continue;
@@ -733,7 +748,7 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                             && name.asString().contentEquals(tree.toString(child))));
             if (!Boolean.TRUE.equals(exact)) continue;
             for (var parameter : sourceConstructor.getValueParameterSymbols()) {
-                if (name.equals(parameter.getName())) {
+                if (name.equals(parameter.getName()) && (!grouped || parameter.isVararg())) {
                     reportArgumentLabel(context, name, parameter, "GODOT_K2_ANNOTATION_ARGUMENT_CANDIDATE");
                     return;
                 }
