@@ -450,7 +450,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 pendingWhen = token == KtTokens.WHEN_KEYWORD ? position : null;
                 if (token == KtTokens.IF_KEYWORD) authoredConditionHeaders.add(position);
                 if (openedWhile != null && line > openedWhile.line()) authoredLoopConditions.add(position);
-                openedWhile = pendingWhile != null && token == KtTokens.LPAR ? pendingWhile : null;
+                if (pendingWhile != null && token == KtTokens.LPAR) openedWhile = pendingWhile;
+                else if (token != KtTokens.LPAR) openedWhile = null;
                 pendingWhile = token == KtTokens.WHILE_KEYWORD ? position : null;
                 if (pendingBinding != null && token == KtTokens.LPAR) destructuringHeaders.add(pendingBinding);
                 pendingBinding = token == KtTokens.VAL_KEYWORD || token == KtTokens.VAR_KEYWORD ? position : null;
@@ -3577,8 +3578,9 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
 
         private IrExpression instrumentAuthoredCondition(IrExpression condition, Site owner) {
             var location = authoredConditionSite(condition);
-            if (location == null || location.line() <= owner.line() ||
-                !startsSplitOperand(splitOperators.leadingTokens(), location)) return condition;
+            if (location == null || !startsSplitOperand(splitOperators.leadingTokens(), location))
+                location = nestedBooleanConditionSite(condition);
+            if (location == null || location.line() <= owner.line()) return condition;
             // Preserve the resolved whole condition. Its right operand remains
             // inside the branch that evaluates it.
             return instrument(condition, location);
@@ -3599,12 +3601,23 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 !lines.get(location.line()).contains("godot.binding.ScriptBreaks.line(") ? location : null;
         }
 
+        private Site nestedBooleanConditionSite(IrExpression condition) {
+            if (!condition.getType().equals(context.getIrBuiltIns().getBooleanType())) return null;
+            var keyword = conditionalKeyword(condition);
+            if (!"if".equals(keyword) && !"when".equals(keyword)) return null;
+            var start = site(condition.getStartOffset());
+            if (start == null || !startsConditionalKeyword(start, keyword) ||
+                !conditionalArgumentPrefix(start.prefix(), "")) return null;
+            return splitOperandLocation(new SourcePosition(start.line(), entry.getColumnNumber(start.offset())));
+        }
+
         private IrExpression instrumentLoopCondition(IrLoop loop, Site owner, boolean provenTailScope) {
             var condition = loop.getCondition();
             var value = continued(condition, owner.line(), false);
             if (value != condition) return value;
             if (loop instanceof IrDoWhileLoop && !provenTailScope) return condition;
             var location = authoredConditionSite(condition);
+            if (location == null) location = nestedBooleanConditionSite(condition);
             if (location == null || location.line() <= owner.line() ||
                 !splitOperators.authoredLoopConditions().contains(
                     new SourcePosition(location.line(), entry.getColumnNumber(location.offset())))) return condition;

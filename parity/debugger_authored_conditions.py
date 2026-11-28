@@ -456,6 +456,27 @@ def conditional_subjects(source):
     return fixture, expected
 
 
+def conditional_headers(source):
+    function = "kotlin_conditional_headers"
+    body = method_lines(source, function)
+    markers = ("nested if header condition", "nested when label condition",
+               "nested while header condition", "ordinary header control", "skipped nested header condition")
+    anchors = [next(i for i, line in body if marker in line) for marker in markers]
+    trace = "kotlin_conditional_headers_trace"
+    fixture = {
+        "anchors": anchors,
+        "calls": [call for mode in range(6) for call in ([function, mode], [trace])],
+        "integer_arguments": True,
+        "results": ["none", "z", "first", "abc", "second", "def", "third", "gigihj", "fourth", "kl", "skipped", "mo"],
+    }
+    expected = [
+        ([STORE, anchors[index], function], {"continuationTrace": prefix, "observed": count})
+        for index, prefix, count in ((0, "", 101), (1, "", 102), (2, "", 100),
+                                     (2, "gi", 101), (2, "gigi", 102), (3, "", 104))
+    ]
+    return fixture, expected
+
+
 def grouped_custom_ranges(source):
     function = "kotlin_grouped_custom_ranges"
     body = method_lines(source, function)
@@ -2137,6 +2158,7 @@ CASES = {
     "conditional-loops": conditional_loops,
     "conditional-arms": conditional_arms,
     "conditional-subjects": conditional_subjects,
+    "conditional-headers": conditional_headers,
     "grouped-membership": grouped_membership,
     "split-type-operands": split_type_operands,
     "grouped-boolean": grouped_boolean,

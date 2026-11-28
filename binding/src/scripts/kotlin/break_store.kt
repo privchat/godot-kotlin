@@ -1087,6 +1087,64 @@ class BreakStore : GodotScript() {
 
     fun kotlin_conditional_subjects_trace(): String = continuationTrace
 
+    fun kotlin_conditional_headers(mode: Long): String {
+        continuationTrace = ""
+        var observed = 100L
+        fun text(tag: String, result: String): String {
+            continuationTrace += tag
+            return result
+        }
+        fun test(tag: String, result: Boolean): Boolean {
+            continuationTrace += tag
+            return result
+        }
+        if (mode == 1L) {
+            observed += 1L
+            return if ((
+                (/* nested if header condition */ if (test("a", true)) test("b", true) else test("n", false))
+            )) text("c", "first") else text("n", "wrong")
+        }
+        if (mode == 2L) {
+            observed += 2L
+            return when {
+                (
+                    (/* nested when label condition */ when (text("d", "selected")) {
+                        "selected" -> test("e", true)
+                        else -> test("n", false)
+                    })
+                ) -> text("f", "second")
+                else -> text("n", "wrong")
+            }
+        }
+        if (mode == 3L) {
+            while ((
+                (/* nested while header condition */ if (observed < 102L) test("g", true) else test("h", false))
+            )) {
+                observed += 1L
+                continuationTrace += "i"
+            }
+            return text("j", "third")
+        }
+        if (mode == 4L) {
+            observed += 4L
+            return if (
+                test("k", true) // ordinary header control
+            ) text("l", "fourth") else text("n", "wrong")
+        }
+        if (mode == 5L) {
+            return when {
+                test("m", true) -> text("o", "skipped")
+                (
+                    (/* skipped nested header condition */ if (true) test("n", true) else test("n", false))
+                ) -> text("n", "wrong")
+                else -> text("n", "wrong")
+            }
+        }
+        return text("z", "none")
+    }
+
+    fun kotlin_conditional_headers_trace(): String = continuationTrace
+
     private fun continuationBoolean(tag: String, value: Boolean): Boolean {
         continuationTrace += tag
         return value
