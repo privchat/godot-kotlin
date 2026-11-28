@@ -10483,6 +10483,31 @@ val chosen: (String) -> Any = ::Constructor
 			var symbol: String = fixture[1]
 			refused = await _p5295_lookup_refused(editor, base, symbol, 2, editor.get_line(2).rfind(symbol) + 1) and refused
 		_check(refused, "incompatible, ambiguous or invisible reference opened a target")
+		var expression_body := await _analysis_source_preview(editor, base,
+			"package test.project\nimport model.refs.choose as select\nfun expected(): (String) -> Int = ::select\n", 3, "select", target)
+		var block_return := await _analysis_source_preview(editor, base,
+			"package test.project\nimport model.refs.choose as select\nfun expected(): (Int) -> Int { return ::select }\n", 2, "select", target)
+		var direct_argument := await _analysis_source_preview(editor, base,
+			"package test.project\nimport model.refs.choose as select\nimport model.refs.consumeText\nfun expected() = consumeText(::select)\n",
+			3, "select", target, 3)
+		var named_argument := await _analysis_source_preview(editor, base,
+			"package test.project\nimport model.refs.choose as select\nimport model.refs.consumeNumber\nfun expected() = consumeNumber(action = ::select)\n",
+			2, "select", target, 3)
+		var constructor_argument := await _analysis_source_preview(editor, base,
+			"package test.project\nimport model.refs.Preset as Constructor\nimport model.refs.consumePreset\nfun expected() = consumePreset(::Constructor)\n",
+			12, "Constructor", target, 3)
+		var contextual_refused := true
+		for fixture in [
+			["consumeText", "consumeText(::select, false)"],
+			["consumeEither", "consumeEither(::select, null)"],
+		]:
+			editor.text = "package test.project\nimport model.refs.choose as select\nimport model.refs.%s\nfun expected() = %s\n" % fixture
+			contextual_refused = await _p5295_lookup_refused(editor, base, "select", 3, editor.get_line(3).find("select") + 1) and contextual_refused
+		_check(expression_body and block_return and direct_argument and named_argument and constructor_argument and contextual_refused,
+			"callable reference did not use the enclosing return or argument context")
+		print("KOTLIN_ANALYSIS_CALLABLE_CONTEXT expression_body=", expression_body, " block_return=", block_return,
+			" argument=", direct_argument, " named=", named_argument, " constructor=", constructor_argument,
+			" refused=", contextual_refused)
 		var added: Array[String] = []
 		for index in range(65):
 			var filename := "res://scripts/CallableReferenceCap%03d.kt" % index

@@ -45,6 +45,7 @@ import org.jetbrains.kotlin.com.intellij.psi.util.PsiTreeUtil;
 import org.jetbrains.kotlin.lexer.KtTokens;
 import org.jetbrains.kotlin.name.FqName;
 import org.jetbrains.kotlin.psi.KtBinaryExpression;
+import org.jetbrains.kotlin.psi.KtBlockExpression;
 import org.jetbrains.kotlin.psi.KtCallExpression;
 import org.jetbrains.kotlin.psi.KtCallableReferenceExpression;
 import org.jetbrains.kotlin.psi.KtClass;
@@ -68,6 +69,7 @@ import org.jetbrains.kotlin.psi.KtPrefixExpression;
 import org.jetbrains.kotlin.psi.KtPrimaryConstructor;
 import org.jetbrains.kotlin.psi.KtProperty;
 import org.jetbrains.kotlin.psi.KtQualifiedExpression;
+import org.jetbrains.kotlin.psi.KtReturnExpression;
 import org.jetbrains.kotlin.psi.KtSafeQualifiedExpression;
 import org.jetbrains.kotlin.psi.KtStringTemplateExpression;
 import org.jetbrains.kotlin.psi.KtSuperExpression;
@@ -122,11 +124,8 @@ public final class NativeSourceLookup {
         }
         if (reference.getParent() instanceof KtCallableReferenceExpression callable
                 && callable.getCallableReference() == reference) {
-            if (!"1".equals(System.getenv("GODOT_KOTLIN_ANALYSIS_COMPLETE_SCOPE"))
-                    || !(callable.getParent() instanceof KtProperty context) || context.getInitializer() != callable
-                    || context.getTypeReference() == null
-                    || !(context.getTypeReference().getTypeElement() instanceof KtFunctionType)) return "";
-            return AnalyzeKt.analyze(file, session -> callableReferenceLocation(session, file, files, callable, context, leaf.getText()));
+            if (!"1".equals(System.getenv("GODOT_KOTLIN_ANALYSIS_COMPLETE_SCOPE"))) return "";
+            return AnalyzeKt.analyze(file, session -> callableReferenceLocation(session, file, files, callable, leaf.getText()));
         }
         if (reference.getParent() instanceof KtQualifiedExpression property
                 && property.getSelectorExpression() == reference) {
@@ -346,16 +345,45 @@ public final class NativeSourceLookup {
         return sourceLookupRow(file, target, name, encoded, 1);
     }
 
+    private static TextRange callableReferenceContext(KaSession session, KtCallableReferenceExpression expression,
+                                                        KaFunctionType expected) {
+        var parent = expression.getParent();
+        if (parent instanceof KtProperty property && property.getInitializer() == expression
+                && property.getTypeReference() != null
+                && property.getTypeReference().getTypeElement() instanceof KtFunctionType) return property.getTextRange();
+        if (parent instanceof KtNamedFunction function && function.getBodyExpression() == expression
+                && function.getTypeReference() != null
+                && function.getTypeReference().getTypeElement() instanceof KtFunctionType) return expression.getTextRange();
+        if (parent instanceof KtReturnExpression returned && returned.getReturnedExpression() == expression
+                && returned.getTargetLabel() == null && returned.getParent() instanceof KtBlockExpression body
+                && body.getParent() instanceof KtNamedFunction function && function.getBodyExpression() == body
+                && function.getTypeReference() != null
+                && function.getTypeReference().getTypeElement() instanceof KtFunctionType) return returned.getTextRange();
+        if (parent instanceof KtValueArgument argument && argument.getArgumentExpression() == expression
+                && argument.getParent() instanceof KtValueArgumentList arguments
+                && arguments.getParent() instanceof KtCallExpression call && call.getValueArgumentList() == arguments
+                && call.getValueArguments().size() <= ARGUMENT_CEILING) {
+            var resolved = session.resolveCall(call);
+            var mapped = resolved == null ? null : resolved.getValueArgumentMapping().get(expression);
+            if (mapped == null || !concreteType(mapped.getReturnType())
+                    || !session.semanticallyEquals(mapped.getReturnType(), expected, KaSubtypingErrorTypePolicy.STRICT)) return null;
+            var qualified = call.getParent() instanceof KtQualifiedExpression owner && owner.getSelectorExpression() == call
+                    ? owner : call;
+            return qualified.getTextRange();
+        }
+        return null;
+    }
+
     private static String callableReferenceLocation(KaSession session, KtFile file, List<KtFile> files,
-                                                    KtCallableReferenceExpression expression, KtProperty context,
-                                                    String requestedName) {
+                                                    KtCallableReferenceExpression expression, String requestedName) {
         var expectedType = session.getExpectedType(expression);
         var actualType = session.getExpressionType(expression);
         if (!(expectedType instanceof KaFunctionType expected) || expected.isSuspend()
                 || expected.getHasReceiver() || expected.getHasContextReceivers()
                 || expected.getArity() > ARGUMENT_CEILING || !concreteType(expected) || !concreteType(actualType)
-                || !session.isSubtypeOf(actualType, expected, KaSubtypingErrorTypePolicy.STRICT)
-                || hasExpressionErrors(session, file, context.getTextRange())) return "";
+                || !session.isSubtypeOf(actualType, expected, KaSubtypingErrorTypePolicy.STRICT)) return "";
+        var scope = callableReferenceContext(session, expression, expected);
+        if (scope == null || hasExpressionErrors(session, file, scope)) return "";
         var resolved = session.resolveCall(expression);
         if (resolved == null) return "";
         var symbol = resolved.getSignature().getSymbol();

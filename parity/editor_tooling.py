@@ -952,6 +952,12 @@ class Owner {
 class Preset(val number: Int) {
     constructor(value: String) : this(value.length)
 }
+
+fun consumeText(action: (String) -> Int, count: Int = 1): Int = action("sample") * count
+fun consumeNumber(action: (Int) -> Int): Int = action(7)
+fun consumePreset(factory: (String) -> Preset): Preset = factory("sample")
+fun consumeEither(action: (String) -> Int, tag: String?): Int = action(tag.orEmpty())
+fun consumeEither(action: (Int) -> Int, tag: Int?): Int = action(tag ?: 0)
 """)
                 elif mode == "kanalysisextensionpropertylookup":
                     (project / "scripts/AnalysisExtensionProperties.kt").write_text("""package sdk.editor.extensionproperties
@@ -1320,7 +1326,10 @@ val String.p5244ExternalLength get() = length
             passed = (marker in result.stdout
                       and decisions == [ANALYSIS_PROBES[mode][1]] * 4 + ["KOTLIN_ANALYSIS_CODEEDIT declined"] * 3)
         elif mode == "kanalysiscallablereference":
-            passed = marker in result.stdout and output.splitlines().count(ANALYSIS_PROBES[mode][1]) == 6
+            contextual = ("KOTLIN_ANALYSIS_CALLABLE_CONTEXT expression_body=true block_return=true argument=true "
+                          "named=true constructor=true refused=true")
+            passed = (marker in result.stdout and contextual in result.stdout.splitlines()
+                      and output.splitlines().count(ANALYSIS_PROBES[mode][1]) == 11)
         elif mode == "kanalysisextensionpropertylookup":
             passed = (marker in result.stdout
                       and output.splitlines().count(ANALYSIS_PROBES[mode][1]) == 4

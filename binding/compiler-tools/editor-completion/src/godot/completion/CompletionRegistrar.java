@@ -339,6 +339,7 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                             if (type == null || type instanceof ConeErrorType || !access.getNonFatalDiagnostics().isEmpty()) return;
                             var reference = access.getCalleeReference();
                             var callable = exactLookup(context, reference);
+                            if (callable == null || invalidCallableReferenceArgument(context, access)) return;
                             if (callable instanceof FirNamedFunctionSymbol || callable instanceof FirPropertySymbol) {
                                 boolean property = callable instanceof FirPropertySymbol;
                                 reportMember(context, callable, reference.getName(), property ? 4 : 1);
@@ -738,6 +739,26 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
             var left = assignment.getLValue();
             if (left == access || left instanceof FirDesugaredAssignmentValueReferenceExpression reference
                     && reference.getExpressionRef().getValue() == access) return true;
+        }
+        return false;
+    }
+
+    private static boolean invalidCallableReferenceArgument(CheckerContext context, FirCallableReferenceAccess access) {
+        for (var statement : context.getCallsOrAssignments()) {
+            if (!(statement instanceof FirFunctionCall call)) continue;
+            var arguments = call.getArgumentList();
+            var resolved = arguments instanceof FirResolvedArgumentList mapping ? mapping : null;
+            var original = resolved == null ? arguments : resolved.getOriginalArgumentList();
+            boolean direct = original.getArguments().stream().anyMatch(argument -> argument == access
+                    || argument instanceof FirNamedArgumentExpression named && named.getExpression() == access);
+            if (!direct && (resolved == null || !resolved.getMapping().containsKey(access))) continue;
+            // A callable reference can resolve while the call supplying its expected type fails.
+            var callee = call.getCalleeReference();
+            var type = call.getConeTypeOrNull();
+            return !(callee instanceof FirResolvedNamedReference) || callee instanceof FirResolvedErrorReference
+                    || type == null || type instanceof ConeErrorType || !call.getNonFatalDiagnostics().isEmpty()
+                    || resolved == null || resolved instanceof FirResolvedArgumentListForErrorCall
+                    || !resolved.getMapping().containsKey(access);
         }
         return false;
     }
