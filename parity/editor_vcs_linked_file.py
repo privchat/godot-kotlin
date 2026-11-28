@@ -104,8 +104,8 @@ func _run() -> void:
 				file.close()
 			dialog.get_ok_button().pressed.emit()
 			outcome = selection_ok and expected in panel.text
-			if not outcome:
-				print("VCS_LINKED_FILE_OUTPUT ", panel.text)
+	if not outcome and panel != null:
+		print("VCS_LINKED_FILE_OUTPUT ", panel.text)
 	var undo := true
 	if code != null:
 		undo = drafted != original and code.text == drafted and code.has_undo()
@@ -145,7 +145,7 @@ EXPECTED = {
     "no-grant": "grants are required",
     "over-limit": "one to 64 changed files",
     "nested-over-limit": "more than 32 changed files",
-    "new-parent": "checkout parent spelling differs",
+    "new-parent": "a Git tree has an aliased target path",
     "unsupported-type": "Only regular non-executable project text and script files",
 }
 
@@ -264,6 +264,8 @@ def check(case, engine, extension_dir):
             assert read_paths(linked, changes) == before
             assert (admin / "index").read_bytes() == linked_index
             assert not list(admin.glob("kotlin-pull-*"))
+        if case == "new-parent":
+            assert not (linked / "maps").exists()
         assert git(primary, "show-ref") == refs and not list((primary / ".git").rglob("*.lock"))
 
 
