@@ -10685,6 +10685,22 @@ def verify_gltf_image_decoder():
     print("glTF image decoder: bytes, file type callback, built-in fallback and cleanup passed")
 
 
+GLTF_DOCUMENT_EXTRAS_SHARED_RESULT = (
+    "GLTF_DOCUMENT_EXTRAS_SHARED committed=true cancelled=true invalid=true oversized=true shape=true absent=true "
+    "stable=true late=true unregistered=true released=true"
+)
+
+
+def verify_gltf_document_extras():
+    name = "gltf-document-extras"
+    output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
+                      "--script", str(ROOT / "parity/gltf-document-extras/probe.gd")], name, timeout=60)
+    if (GLTF_DOCUMENT_EXTRAS_SHARED_RESULT not in output or "GLTF_DOCUMENT_EXTRAS_RESULT failures=0" not in output
+            or engine_diagnostic_lines(output) or re.search(r"Leaked instance|leaked at exit", output)):
+        raise RuntimeError(f"glTF document extras failed; see logs/development/{name}.log")
+    print("glTF document extras: staged GLB metadata, refusal and release passed")
+
+
 def verify_gltf_node_export():
     output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
                       "--script", str(ROOT / "parity/gltf-export-node/probe.gd")], "gltf-node-export", timeout=90)
@@ -12846,6 +12862,7 @@ def main():
         run_scene("mesh_texture_virtuals_probe", "mesh-texture-virtuals-probe", expected="MESH_TEXTURE_VIRTUALS_RESULT failures=0", error_lines=6)
         verify_texture_volume()
         verify_gltf_node_export()
+        verify_gltf_document_extras()
         verify_gltf_animation_pointer()
         verify_gltf_image_decoder()
         verify_gltf_image_export()

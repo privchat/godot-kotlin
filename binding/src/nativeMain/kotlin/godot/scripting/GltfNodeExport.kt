@@ -8,9 +8,17 @@ import godot.binding.withBindingLock
  * no engine reference, and writes attempted after the callback ends are ignored.
  */
 class GltfNodeExport internal constructor(val json: GltfNodeJson) {
+    private val pending = PendingGltfExtras()
+
+    fun setExtra(name: String, value: GltfNodeJson.Value) = pending.set(name, value)
+
+    internal fun finish(): Map<String, GltfNodeJson.Value>? = pending.finish()
+}
+
+internal class PendingGltfExtras {
     private var edits: MutableMap<String, GltfNodeJson.Value>? = LinkedHashMap()
 
-    fun setExtra(name: String, value: GltfNodeJson.Value) {
+    fun set(name: String, value: GltfNodeJson.Value) {
         withBindingLock {
             val current = edits ?: return
             if (name !in current && current.size == 4096) {
@@ -21,7 +29,7 @@ class GltfNodeExport internal constructor(val json: GltfNodeJson) {
         }
     }
 
-    internal fun finish(): Map<String, GltfNodeJson.Value>? = withBindingLock {
+    fun finish(): Map<String, GltfNodeJson.Value>? = withBindingLock {
         val result = edits
         edits = null
         result

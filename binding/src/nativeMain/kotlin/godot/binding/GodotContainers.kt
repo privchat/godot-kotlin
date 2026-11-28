@@ -2259,6 +2259,55 @@ internal fun writeGltfNodeExport(
     return writeGltfExportField(source, "extras", replacement)
 }
 
+internal fun readGltfDocumentExtras(stateId: Long): GltfNodeJson? =
+    withGltfDocumentJson(stateId, ::readGltfExtrasField)
+
+internal fun writeGltfDocumentExtras(stateId: Long, edits: Map<String, GltfJsonValue>): Boolean {
+    if (edits.isEmpty()) return true
+    return withGltfDocumentJson(stateId) { json ->
+        val writable = memScoped {
+            val flag = callNoArgs(this, json, "is_read_only") ?: return@memScoped false
+            try { variantReadBoolean(flag.pointer) == false } finally { flag.destroy() }
+        }
+        if (!writable) return@withGltfDocumentJson false
+        val current = readGltfExtrasField(json) ?: return@withGltfDocumentJson false
+        val snapshot = GltfNodeJson(mapOf("extras" to GltfJsonValue.Object(current)))
+        writeGltfNodeExport(json, snapshot, edits)
+    } == true
+}
+
+/** GLTFState.get_json returns a Dictionary sharing the state backing storage. */
+private fun <T> withGltfDocumentJson(stateId: Long, read: (GDExtensionConstVariantPtr) -> T?): T? = memScoped {
+    if (!NodeAccess.isClassOf(stateId, "GLTFState")) return null
+    val state = CValue.Instance(stateId).build(this) ?: return null
+    try {
+        val json = callNoArgs(this, state.pointer, "get_json") ?: return null
+        try {
+            if (variantTypeOf(json.pointer) != GDEXTENSION_VARIANT_TYPE_DICTIONARY) return null
+            read(json.pointer)
+        } finally {
+            json.destroy()
+        }
+    } finally {
+        state.destroy()
+    }
+}
+
+private fun readGltfExtrasField(json: GDExtensionConstVariantPtr): GltfNodeJson? = memScoped {
+    val getKeyed = Gd.variantGetKeyed ?: return null
+    val key = CValue.Text("extras").build(this) ?: return null
+    val result = VariantSlot.uninitialized(this)
+    val valid = alloc<UByteVar>()
+    valid.value = 0.toUByte()
+    try {
+        getKeyed.invoke(json, key.pointer, result.pointer, valid.ptr)
+        if (valid.value == 0.toUByte()) GltfNodeJson(emptyMap()) else readGltfNodeJson(result.pointer)
+    } finally {
+        result.destroy()
+        key.destroy()
+    }
+}
+
 /** Mutate the original Dictionary through a temporary reference after the replacement Variant is built. */
 internal fun writeGltfExportField(source: GDExtensionConstVariantPtr?, key: String, replacement: CValue): Boolean {
     if (source == null || variantTypeOf(source) != GDEXTENSION_VARIANT_TYPE_DICTIONARY) return false

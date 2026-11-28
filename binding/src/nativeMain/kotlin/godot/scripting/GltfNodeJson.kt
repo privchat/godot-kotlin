@@ -8,6 +8,11 @@ class GltfNodeJson internal constructor(internal val fields: Map<String, Value>)
     val size: Int get() = fields.size
     operator fun get(key: String): Value? = fields[key]
 
+    companion object {
+        fun obj(fields: Map<String, Value>): Value.Object = Value.Object(GltfNodeJson(fields.toMap()))
+        fun array(values: List<Value>): Value.Array = Value.Array(values.toList())
+    }
+
     sealed interface Value {
         data object Nil : Value
         data class Text(val value: String) : Value
