@@ -10328,6 +10328,36 @@ def verify_named_astar_routes():
     print("Named AStar routes: typed dictionary, AStar2D directed path, refusal, persistence and Inspector passed")
 
 
+NAMED_MESH_TANGENTS_SHARED_RESULT = (
+    "NAMED_MESH_TANGENTS_SHARED defaults=true metadata=true exact=true detached=true imported=true baked=true "
+    "selection_refused=true binary=true text=true released=true"
+)
+
+
+def verify_named_mesh_tangents():
+    name = "named-mesh-tangents"
+    output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
+                      "--script", str(ROOT / "parity/named-mesh-tangents/probe.gd")], name, timeout=60)
+    required = (NAMED_MESH_TANGENTS_SHARED_RESULT,
+                "NAMED_MESH_TANGENTS_KOTLIN limits=true refused=true overflow_refused=true reverted=true cleared=true",
+                "NAMED_MESH_TANGENTS_RESULT failures=0")
+    diagnostics = engine_diagnostic_lines(output)
+    if (any(marker not in output for marker in required) or len(diagnostics) != 8
+            or any("Cannot convert argument 1 from Dictionary to Dictionary" not in line for line in diagnostics)
+            or re.search(r"Leaked instance|leaked at exit", output)):
+        raise RuntimeError(f"Named mesh tangent dictionary failed; see logs/development/{name}.log")
+    env = editor_environment()
+    env["GODOT_KOTLIN_EDITOR_PROBE"] = "knamedmeshtangents"
+    name = "editor-named-mesh-tangents"
+    output = execute([str(ENGINE), "--headless", "--editor", "--path", str(PROJECT),
+                      "--max-fps", "60", "--quit-after", "2400"], name, env=env, timeout=95)
+    if ("EDITOR_NAMED_MESH_TANGENTS metadata=true edited=true undo_redo=true cleaned=true" not in output
+            or "EDITOR_NAMED_MESH_TANGENTS_RESULT failures=0" not in output or engine_diagnostic_lines(output)
+            or re.search(r"Leaked instance|leaked at exit", output)):
+        raise RuntimeError(f"Named mesh tangent Inspector failed; see logs/development/{name}.log")
+    print("Named mesh tangents: typed dictionary, ImporterMesh tangent bake, refusal, persistence and Inspector passed")
+
+
 def verify_outline_rows():
     name = "outline-rows"
     output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
@@ -13182,6 +13212,7 @@ def main():
         verify_outline_rows()
         verify_named_2d_paths()
         verify_named_mesh_indices()
+        verify_named_mesh_tangents()
         verify_named_astar_routes()
         verify_named_translation_rows()
         verify_named_animation_samples()

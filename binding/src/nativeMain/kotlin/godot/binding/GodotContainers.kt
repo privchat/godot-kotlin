@@ -29,9 +29,11 @@ import godot.scripting.PackedFloat32Array
 import godot.scripting.PackedStringArray
 import godot.scripting.PackedColorArray
 import godot.scripting.PackedVector3Array
+import godot.scripting.PackedVector4Array
 import godot.scripting.Vector2
 import godot.scripting.Vector2i
 import godot.scripting.Vector3
+import godot.scripting.Vector4
 import kotlinx.cinterop.*
 
 /**
@@ -465,7 +467,7 @@ internal fun updatePlaceholder(placeholder: GDExtensionScriptInstancePtr, proper
                     is BooleanRowsValue, is PackedStringRowsValue, is PackedVector2RowsValue, is PackedByteRowsValue,
                     is PackedFloat32MapValue,
                     is PackedFloat64MapValue,
-                    is PackedByteMapValue, is PackedStringMapValue, is PackedInt32MapValue, is PackedInt64MapValue, is PackedVector2MapValue, is PackedVector3MapValue, is PackedColorMapValue,
+                    is PackedByteMapValue, is PackedStringMapValue, is PackedInt32MapValue, is PackedInt64MapValue, is PackedVector2MapValue, is PackedVector3MapValue, is PackedVector4MapValue, is PackedColorMapValue,
                     is LongRowsValue, is NullableLongRowsValue, is NullableStringRowsValue, is NullableBooleanRowsValue,
                     is DoubleRowsValue, is NullableDoubleRowsValue,
                     is IntRowsValue, is NullableIntRowsValue,
@@ -1303,6 +1305,9 @@ private fun Vector2.isFinitePackedPoint(): Boolean =
 private fun Vector3.isFinitePackedPoint(): Boolean =
     x.toFloat().isFinite() && y.toFloat().isFinite() && z.toFloat().isFinite()
 
+private fun Vector4.isFinitePackedPoint(): Boolean =
+    x.toFloat().isFinite() && y.toFloat().isFinite() && z.toFloat().isFinite() && w.toFloat().isFinite()
+
 private fun Color.isFinitePackedColor(): Boolean =
     r.toFloat().isFinite() && g.toFloat().isFinite() && b.toFloat().isFinite() && a.toFloat().isFinite()
 
@@ -1334,6 +1339,10 @@ internal fun buildPackedVector2Map(mem: MemScope, values: Map<String, PackedVect
 internal fun buildPackedVector3Map(mem: MemScope, values: Map<String, PackedVector3Array>): VariantSlot? =
     buildPackedMathMap(mem, values, GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR3_ARRAY,
         PackedVector3Array::values, Vector3::isFinitePackedPoint, ::Vector3Value)
+
+internal fun buildPackedVector4Map(mem: MemScope, values: Map<String, PackedVector4Array>): VariantSlot? =
+    buildPackedMathMap(mem, values, GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR4_ARRAY,
+        PackedVector4Array::values, Vector4::isFinitePackedPoint, ::Vector4Value)
 
 internal fun buildPackedColorMap(mem: MemScope, values: Map<String, PackedColorArray>): VariantSlot? =
     buildPackedMathMap(mem, values, GDEXTENSION_VARIANT_TYPE_PACKED_COLOR_ARRAY,
@@ -2315,6 +2324,10 @@ internal fun readPackedVector2Map(self: GDExtensionConstVariantPtr?): Map<String
 internal fun readPackedVector3Map(self: GDExtensionConstVariantPtr?): Map<String, PackedVector3Array>? =
     readPackedMathMap(self, GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR3_ARRAY, MathKind.VECTOR3,
         { Vector3(it[0], it[1], it[2]).takeIf(Vector3::isFinitePackedPoint) }, ::PackedVector3Array)
+
+internal fun readPackedVector4Map(self: GDExtensionConstVariantPtr?): Map<String, PackedVector4Array>? =
+    readPackedMathMap(self, GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR4_ARRAY, MathKind.VECTOR4,
+        { Vector4(it[0], it[1], it[2], it[3]).takeIf(Vector4::isFinitePackedPoint) }, ::PackedVector4Array)
 
 internal fun readPackedColorMap(self: GDExtensionConstVariantPtr?): Map<String, PackedColorArray>? =
     readPackedMathMap(self, GDEXTENSION_VARIANT_TYPE_PACKED_COLOR_ARRAY, MathKind.COLOR,

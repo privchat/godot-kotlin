@@ -20,6 +20,8 @@ func _enter_tree() -> void:
 		_verify_named_animation_samples_editor.call_deferred()
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "knamedastarroutes":
 		_verify_named_astar_routes_editor.call_deferred()
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "knamedmeshtangents":
+		_verify_named_mesh_tangents_editor.call_deferred()
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kpackedbyterows":
 		_verify_packed_byte_rows_editor.call_deferred()
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "knullableulongrows":
@@ -3338,6 +3340,20 @@ func _verify_named_astar_routes_editor() -> void:
 	await _verify_packed_map_editor(resource, "namedRoutes", initial,
 		PackedInt64Array([-9223372036854775807 - 1, 9223372036854775807]), TYPE_PACKED_INT64_ARRAY, "EDITOR_NAMED_ASTAR_ROUTES")
 	print("EDITOR_NAMED_ASTAR_ROUTES_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+func _verify_named_mesh_tangents_editor() -> void:
+	await _frames(15)
+	var resource := Resource.new()
+	resource.set_script(load("res://scripts/kotlin_named_mesh_tangents.kt"))
+	var initial: Dictionary[String, PackedVector4Array] = {
+		"切线🎮": PackedVector4Array([Vector4(1, 0, 0, 1), Vector4(0, 1, 0, -1), Vector4(-1, 0, 0, 1)]),
+		"empty": PackedVector4Array(),
+	}
+	EditorInterface.inspect_object(resource)
+	await _verify_packed_map_editor(resource, "namedTangents", initial,
+		PackedVector4Array([Vector4(0.25, 1.0, 0.0, -1.0)]), TYPE_PACKED_VECTOR4_ARRAY, "EDITOR_NAMED_MESH_TANGENTS")
+	print("EDITOR_NAMED_MESH_TANGENTS_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 func _verify_packed_map_editor(resource: Resource, name: String, initial: Dictionary, replacement: Variant,
