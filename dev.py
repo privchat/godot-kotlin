@@ -1271,6 +1271,15 @@ class WrongFontKerningList : TextServerExtension() {
     fun _font_get_kerning_list(font: RID, size: Long): List<Long> = emptyList()
 }
 """, "TextServerExtension._font_get_kerning_list requires (font: RID, size: Long): List<Vector2i>", [], 1),
+    ("visual-shader-code-wrong-port-type", """
+import godot.api.Shader
+import godot.api.VisualShader
+import godot.api.VisualShaderNodeCustom
+import godot.scripting.PackedStringArray
+class WrongVisualShaderCode : VisualShaderNodeCustom() {
+    fun _get_code(inputs: PackedStringArray, outputs: List<String>, mode: Shader.Mode, stage: VisualShader.Type): String = ""
+}
+""", "VisualShaderNodeCustom._get_code requires (List<String>, List<String>, Shader.Mode, VisualShader.Type): String", [], 1),
     # P5-347a — `AnimationNodeParameters` names the engine's `GDVIRTUAL0RC(Array, _get_parameter_list)`
     # (scene/animation/animation_tree.h:193, bound at scene/animation/animation_tree.cpp:579, asked at :46). Unlike the
     # trio above it is never an argument — the reader/writer pair mounted for it only ever *answers* that call — so the
@@ -10358,6 +10367,24 @@ def verify_named_mesh_tangents():
     print("Named mesh tangents: typed dictionary, ImporterMesh tangent bake, refusal, persistence and Inspector passed")
 
 
+VISUAL_SHADER_CODE_SHARED_RESULT = "VISUAL_SHADER_CODE_SHARED ports=true generated=true removed=true released=true"
+
+
+def verify_visual_shader_code():
+    name = "visual-shader-code"
+    output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
+                      "--script", str(ROOT / "parity/visual-shader-code/probe.gd")], name, timeout=60)
+    required = (VISUAL_SHADER_CODE_SHARED_RESULT,
+                "VISUAL_SHADER_CODE_KOTLIN typed=true refused=true unchanged=true ordinary=true",
+                "VISUAL_SHADER_CODE_RESULT failures=0")
+    diagnostics = engine_diagnostic_lines(output)
+    if (any(marker not in output for marker in required) or len(diagnostics) != 5
+            or any("::_get_code" not in line or "Cannot convert argument" not in line for line in diagnostics)
+            or re.search(r"Leaked instance|leaked at exit", output)):
+        raise RuntimeError(f"Visual shader code callback failed; see logs/development/{name}.log")
+    print("Visual shader code: typed port names, engine source generation, refusal and cleanup passed")
+
+
 def verify_outline_rows():
     name = "outline-rows"
     output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
@@ -13210,6 +13237,7 @@ def main():
         verify_ulong_key_rows()
         verify_nullable_ulong_rows()
         verify_outline_rows()
+        verify_visual_shader_code()
         verify_named_2d_paths()
         verify_named_mesh_indices()
         verify_named_mesh_tangents()

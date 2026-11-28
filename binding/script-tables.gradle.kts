@@ -1080,6 +1080,9 @@ fun engineEnumHint(constants: Map<String, Long>): String =
 fun isFontKerningListVirtual(baseType: String, methodName: String): Boolean =
     baseType == "TextServerExtension" && methodName == "_font_get_kerning_list"
 
+fun isVisualShaderCodeVirtual(baseType: String, methodName: String): Boolean =
+    methodName == "_get_code" && engineDerives(baseType, "VisualShaderNodeCustom")
+
 /** Engine enum and narrow nullable integer values use INT Variants. */
 fun methodBoundaryWriteValue(type: String?, value: String): String {
     if (type == null) return value
@@ -7478,6 +7481,17 @@ fun buildScript(file: FileShape, chain: Chain, report: GeneratorReport): ParsedS
                         "(font: RID, size: Long): List<Vector2i>")
                     return null
                 }
+                if (isVisualShaderCodeVirtual(chain.baseType, method.name) &&
+                    (method.returnType != "String" ||
+                        method.arguments.map { it.type } != listOf(
+                            "List<String>", "List<String>", "godot.api.Shader.Mode", "godot.api.VisualShader.Type",
+                        ) ||
+                        method.arguments.any { it.vararg || it.default != null } || signaled || rpcAnnotation != null)
+                ) {
+                    body.failAt(parsed.nameToken,
+                        "VisualShaderNodeCustom._get_code requires (List<String>, List<String>, Shader.Mode, VisualShader.Type): String")
+                    return null
+                }
                 val glyphContoursVirtual = engineDerives(chain.baseType, "TextServerExtension") &&
                     method.name == "_font_get_glyph_contours"
                 if (method.arguments.any { it.type == "FontGlyphContours" } ||
@@ -8802,6 +8816,8 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
         line("    val state = self as $holder")
         for ((index, argument) in method.publishedArguments.withIndex()) {
             val engine = types.getValue(argument.type.removeSuffix("?"))
+            val readArgument = if (index < 2 && isVisualShaderCodeVirtual(script.baseType, method.name))
+                "visualShaderNamesArg($index)" else readerCall(engine, index.toString())
             if (isNullableObject(argument.type) || isNullableValue(argument.type)) {
                 // P1-6 — a supplied NIL is the caller's `null` and arrives as Kotlin's; anything else still has to
                 // be a live object of the declared class, so a wrong class or a freed object is refused exactly as
@@ -8809,7 +8825,7 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
                 val omitted = argument.default?.let { "if (!frame.hasArgument($index)) $it else " }.orEmpty()
                 val declared = if (isNullableValue(argument.type)) qualifiedValueType(argument.type) else qualifiedObjectType(argument.type)
                 line("    val kotlinArg_${argument.name}: $declared = ${omitted}if (frame.isNilArg($index)) null else {")
-                line("        val given = frame.${readerCall(engine, index.toString())}")
+                line("        val given = frame.$readArgument")
                 line("        if (given == null) {")
                 line("            frame.invalidArgument($index, ${engine.variantEnum})")
                 line("            return")
@@ -8817,7 +8833,7 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
                 line("        given")
                 line("    }")
             } else if (argument.default == null) {
-                line("    val kotlinArg_${argument.name} = frame.${readerCall(engine, index.toString())}")
+                line("    val kotlinArg_${argument.name} = frame.$readArgument")
                 line("    if (kotlinArg_${argument.name} == null) {")
                 if (argument.type == "MultiplayerRpcPayload") {
                     line("        frame.rejectMultiplayerRpcPayload()")
@@ -8832,7 +8848,7 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
                 // the engine side knows this parameter was omitted — the same arithmetic `MethodBind` uses for a
                 // native method (`method_bind.h:71`, trailing-only) is this branch.
                 line("    val kotlinArg_${argument.name} = if (frame.hasArgument($index)) {")
-                line("        val given = frame.${readerCall(engine, index.toString())}")
+                line("        val given = frame.$readArgument")
                 line("        if (given == null) {")
                 line("            frame.invalidArgument($index, ${engine.variantEnum})")
                 line("            return")

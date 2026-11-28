@@ -2180,6 +2180,17 @@ internal fun readPackedStringRows(self: GDExtensionConstVariantPtr?, bounded: Bo
     }
 }
 
+/** VisualShaderNodeCustom::generate_code supplies Array[String], including empty arrays. */
+internal fun readVisualShaderNames(self: GDExtensionConstVariantPtr?): List<String>? {
+    if (self == null || typedArrayElementBuiltin(self) != GDEXTENSION_VARIANT_TYPE_STRING.toLong()) {
+        KotlinScriptType.count("container_fail")
+        return null
+    }
+    return walkIndexedWith(self) { cell ->
+        if (variantTypeOf(cell) == GDEXTENSION_VARIANT_TYPE_STRING) variantText(cell) else null
+    }
+}
+
 private fun typedArrayElementBuiltin(self: GDExtensionConstVariantPtr): Long? = memScoped {
     val slot = callNoArgs(this, self, "get_typed_builtin") ?: return@memScoped null
     try { variantReadInt(slot.pointer) } finally { slot.destroy() }
