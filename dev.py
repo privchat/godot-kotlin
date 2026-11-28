@@ -10234,7 +10234,7 @@ def verify_named_mesh_indices():
             or "EDITOR_NAMED_MESH_INDICES_RESULT failures=0" not in output or engine_diagnostic_lines(output)
             or re.search(r"Leaked instance|leaked at exit", output)):
         raise RuntimeError(f"Named mesh index Inspector failed; see logs/development/{name}.log")
-    print("Named mesh indexs: typed dictionary, ArrayMesh topology, refusal, persistence and Inspector passed")
+    print("Named mesh indices: typed dictionary, ArrayMesh topology, refusal, persistence and Inspector passed")
 
 
 def verify_outline_rows():
