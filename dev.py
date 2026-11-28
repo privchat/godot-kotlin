@@ -13012,6 +13012,9 @@ def main():
             mode_changes = execute([sys.executable, "parity/linked_pull_modes.py"],
                                    "linked-pull-modes", timeout=180)
             print(mode_changes.rstrip().splitlines()[-1])
+            unicode_names = execute([sys.executable, "parity/linked_pull_unicode.py"],
+                                    "linked-pull-unicode", timeout=180)
+            print(unicode_names.rstrip().splitlines()[-1])
             rollback = execute([sys.executable, "parity/linked_pull_rollback.py"],
                                "linked-pull-rollback", timeout=180)
             print(rollback.rstrip().splitlines()[-1])

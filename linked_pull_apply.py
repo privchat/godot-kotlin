@@ -18,9 +18,9 @@ import sys
 import time
 
 from linked_pull_recovery import (
-    DIR_FLAGS, EXTENDED_SCHEMA, FILE_COUNTS, FILE_FLAGS, GIT, GIT_ENV, LEAF, MAX_MANIFEST, MAX_PAYLOAD,
+    DIR_FLAGS, EXTENDED_SCHEMA, FILE_COUNTS, FILE_FLAGS, GIT, GIT_ENV, MAX_MANIFEST, MAX_PAYLOAD,
     MULTI_SCHEMA, OBJECT_PROOF, OID, OWNER, OWNER_RECORD,
-    SCHEMA, SETTLEMENT, SLOTS, WIDE_SCHEMA, Refused, direct_refs, exact_spelling, git, identity, journal_files, load_manifest,
+    SCHEMA, SETTLEMENT, SLOTS, WIDE_SCHEMA, Refused, direct_refs, exact_spelling, git, identity, journal_files, leaf_name, load_manifest,
     metadata, need, orientation, owned_directory, owned_file, prepare_object_proof, receipt, verify_archived_proof,
     verify_branch_owner, verify_commit_pair, verify_receipt, verify_root_spellings,
 )
@@ -194,7 +194,7 @@ def safe_index(root, admin, entries, old):
     git(root, admin, "diff-index", "--cached", "--quiet", "--no-ext-diff", "--no-textconv", old, "--")
 
 
-def changed_files(root, admin, project, old, new, schema, *, allow_mode_change):
+def changed_files(root, admin, project, old, new, schema, *, allow_mode_change, allow_utf8_paths):
     git(root, admin, "merge-base", "--is-ancestor", old, new)
     raw = git(root, admin, "diff-tree", "-r", "-z", "--raw", "--no-abbrev", "--no-renames", "--no-commit-id", old, new)
     rows = raw.split(b"\0")
@@ -207,8 +207,10 @@ def changed_files(root, admin, project, old, new, schema, *, allow_mode_change):
         need(len(fields) == 5 and fields[0] in (b":100644", b":100755") and
              fields[1] in (b"100644", b"100755") and fields[4] == b"M", "expected modified regular files")
         need(allow_mode_change or fields[1] == fields[0][1:], "Git executable-bit changes require explicit authorization")
-        name = leaf.decode("ascii")
-        need(LEAF.fullmatch(name) and name not in files, "tracked target must be a unique ordinary top-level name")
+        name = leaf.decode("utf-8")
+        need(leaf_name(name) and name not in files, "tracked target must be a unique ordinary top-level name")
+        need(allow_utf8_paths or (name.isascii() and " " not in name),
+             "non-ASCII or spaced root names require explicit authorization")
         need(not git(root, admin, "check-attr", "-z", "--all", "--", name), "tracked target uses Git checkout attributes")
         oid = fields[3].decode("ascii")
         need(OID.fullmatch(oid), "malformed incoming blob")
@@ -399,7 +401,7 @@ def create_journal(stack, files, root, admin, project, entries, owner, manifest,
     verify_slot_metadata(files, project, entries, journal, manifest, 0, "old")
     # Bind both candidate paths to real Git blobs before publishing a recovery intent.
     verify_commit_pair(root, admin, manifest)
-    record = json.dumps(manifest, sort_keys=True).encode() + b"\n"
+    record = json.dumps(manifest, sort_keys=True, ensure_ascii=False).encode() + b"\n"
     need(len(record) <= MAX_MANIFEST, "transaction manifest exceeds the recovery limit")
     stage_journal_proof(stack, files, root, admin, journal, manifest)
     new_file(files, journal, "manifest.json", record)
@@ -566,7 +568,7 @@ def require_grants(root, old, new):
 
 
 def apply(root, tracker, old, new, *, multi=False, wide=False, extended=False, allow_mode_change=False,
-          checkpoint=lambda _: None):
+          allow_utf8_paths=False, checkpoint=lambda _: None):
     files = MacFiles()
     require_grants(root, old, new)
     need(sum((multi, wide, extended)) <= 1, "choose one multi-file transaction mode")
@@ -591,7 +593,8 @@ def apply(root, tracker, old, new, *, multi=False, wide=False, extended=False, a
         need(direct_refs(root, admin, manifest) == (old, new), "expected refs differ")
         verify_branch_owner(root, admin, manifest, old)
         safe_index(root, admin, entries, old)
-        incoming = changed_files(root, admin, project, old, new, schema, allow_mode_change=allow_mode_change)
+        incoming = changed_files(root, admin, project, old, new, schema, allow_mode_change=allow_mode_change,
+                                 allow_utf8_paths=allow_utf8_paths)
         if schema != SCHEMA:
             manifest["paths"] = [{"path": name, "file": []} for name in incoming]
         else:
@@ -660,16 +663,18 @@ def main():
     mode.add_argument("--resume", action="store_true", help="finish an existing unpublished Pull journal")
     parser.add_argument("--allow-git-mode-change", action="store_true",
                         help="also allow an explicit executable-bit change for existing regular files")
+    parser.add_argument("--allow-utf8-paths", action="store_true",
+                        help="also allow bounded UTF-8 or space-containing existing root names")
     args = parser.parse_args()
-    if args.resume and args.allow_git_mode_change:
-        parser.error("--resume uses the modes already recorded by the original invocation")
+    if args.resume and (args.allow_git_mode_change or args.allow_utf8_paths):
+        parser.error("--resume uses the paths and modes already recorded by the original invocation")
     try:
         if args.resume:
             result = resume_apply(args.project, args.tracker, args.expect_old, args.expect_incoming)
         else:
             result = apply(args.project, args.tracker, args.expect_old, args.expect_incoming,
                            multi=args.multi_file, wide=args.wide_file_set, extended=args.extended_file_set,
-                           allow_mode_change=args.allow_git_mode_change)
+                           allow_mode_change=args.allow_git_mode_change, allow_utf8_paths=args.allow_utf8_paths)
         print(json.dumps(result, sort_keys=True))
     except BlockingIOError:
         print(json.dumps({"state": "busy"}))

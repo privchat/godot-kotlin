@@ -78,6 +78,14 @@ The v2 journal records each path and its two inode fingerprints in exchange orde
 python3 parity/linked_pull_multi.py
 ```
 
+## Apply existing UTF-8 root paths explicitly
+
+Use `--allow-utf8-paths` on the initial apply for root names with non-ASCII letters, numbers, combining marks or spaces. Names must begin with a letter or number, contain only those characters and the punctuation `._-`, and fit within 128 UTF-8 bytes. Trailing spaces are refused. The literal checkout and both Git trees must use the same exact spelling, with no equivalent sibling under case folding and Unicode normalization. Pattern punctuation, nested paths and non-ordinary files remain outside this workflow. Recovery and ZIP copy preserve the exact original name. Use the matching recovery tools for these journals.
+
+```sh
+python3 parity/linked_pull_unicode.py
+```
+
 ## Apply executable-bit changes explicitly
 
 Add `--allow-git-mode-change` to the initial apply command, alongside the file-count option when needed, to accept changes between Git modes `100644` and `100755`. Both commits must still contain the same existing ordinary paths. Mode-only changes and mode changes with modified contents are allowed. The writer checks that the original executable bit agrees with the old Git tree and adjusts only executable permissions. An existing private file remains private. Resume, rollback, finalization and archive export use the original and incoming modes recorded in the journal.

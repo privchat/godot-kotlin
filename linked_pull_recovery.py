@@ -43,7 +43,6 @@ OBJECT_PROOF = "object-proof"
 MAX_PROOF_METADATA = 1_048_576
 MAX_DISCOVERY_ARCHIVES = 128
 ARCHIVE_ID = re.compile(r"(completed|rolled-back)-[0-9a-f]{64}")
-LEAF = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}")
 OID = re.compile(r"[0-9a-f]{40}|[0-9a-f]{64}")
 DIGEST = re.compile(r"[0-9a-f]{64}")
 
@@ -84,12 +83,23 @@ def owned_directory(stack, path, *, private=False):
     return descriptor
 
 
+def leaf_name(name):
+    if not isinstance(name, str) or not name or not name[0].isalnum() or name.endswith(" "):
+        return False
+    # Admit Unicode letters, decimal numbers and combining marks. Keep printable
+    # punctuation deliberately small so the same literal path is safe in Git and ZIP.
+    return all(char in " ._-" or unicodedata.category(char)[0] in "LMN" for char in name) and len(name.encode()) <= 128
+
+
+def folded_spelling(name):
+    return unicodedata.normalize("NFKD", unicodedata.normalize("NFKD", name).casefold())
+
+
 def exact_spelling(names, target):
-    # Changed leaf names are ASCII. Check the spelling and reject any equivalent
-    # directory entry without resolving an alias through APFS's folded lookup.
-    return target in names and sum(
-        unicodedata.normalize("NFKD", name).casefold() == target.casefold() for name in names
-    ) == 1
+    # Require exact persisted spelling in addition to unique case/normalization
+    # identity. Never resolve an alternate spelling via APFS's folded lookup.
+    folded = folded_spelling(target)
+    return target in names and sum(folded_spelling(name) == folded for name in names) == 1
 
 
 def owned_file(directory, name, *, links=1, limit=MAX_PAYLOAD):
@@ -193,8 +203,8 @@ def load_manifest(journal, root, admin, owner):
              all(isinstance(row, dict) and set(row) == {"path", "file"} for row in paths), "malformed path list")
     files = journal_files(manifest)
     names = [name for name, _, _ in files]
-    need(all(isinstance(name, str) and LEAF.fullmatch(name) for name in names) and
-         names == sorted(names) and len({name.lower() for name in names}) == len(names), "unsafe or unordered paths")
+    need(all(leaf_name(name) for name in names) and
+         names == sorted(names) and len({folded_spelling(name) for name in names}) == len(names), "unsafe or unordered paths")
     pairs = [pair for _, _, pair in files] + [manifest["index"]]
     need(all(isinstance(pair, list) and len(pair) == 2 for pair in pairs), "malformed swap slots")
     records = [row for pair in pairs for row in pair] + [manifest["lock"]]
