@@ -31,6 +31,12 @@
 
 ## 本地已实现，待统一验收
 
+### 在 Godot 收尾已发布的关联工作树 Pull
+
+在 **Recover Inspected Pending Pull** 菜单中，已验证发布状态的日志可以精确日志 ID 与原提交对收尾。该操作只完成归档并清理对应索引锁，保留工作文件、活跃索引及编辑器缓冲区。未保存的修改、撤销历史和原 inode 均有实测。
+
+候选 `edfc59c7` 的官方 beta3 无头编辑器专项 11 项通过，包含正常收尾、保持打开缓冲区、拒绝确认后磁盘改写和缺少授权。CLI 的收尾、结算及发布回归共 53 项通过。 [收尾操作](LINKED_PULL_RECOVERY.md#finalize-a-published-pending-journal)
+
 ### Godot beta3 注解别名、条件断点、寻路字典和挂起原件导出
 
 原生构建提交为 `c56055da`。以下范围已通过各自专项。
