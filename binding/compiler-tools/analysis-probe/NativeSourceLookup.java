@@ -192,10 +192,20 @@ public final class NativeSourceLookup {
                 } else {
                     var visibleImports = file.getImportDirectives().stream()
                             .filter(directive -> requestedName.equals(visibleImportName(directive))).toList();
-                    var exactImports = visibleImports.stream()
-                            .filter(directive -> callable.asSingleFqName().equals(directive.getImportedFqName())).toList();
-                    if (exactImports.size() != 1 || visibleImports.size() > 1
-                            && visibleImports.stream().anyMatch(directive -> directive.getAliasName() != null)) return "";
+                    if (visibleImports.isEmpty()) {
+                        // Unimported top-level overloads are visible throughout the package.
+                        // Accept the resolved declaration only with every project source in scope.
+                        if (!"1".equals(System.getenv("GODOT_KOTLIN_ANALYSIS_COMPLETE_SCOPE"))
+                                || !requestedName.equals(canonicalName)
+                                || !file.getPackageFqName().equals(callable.getPackageName())
+                                || file.getImportDirectives().stream().anyMatch(KtImportDirective::isAllUnder)
+                                || hasExpressionErrors(session, file, call)) return "";
+                    } else {
+                        var exactImports = visibleImports.stream()
+                                .filter(directive -> callable.asSingleFqName().equals(directive.getImportedFqName())).toList();
+                        if (exactImports.size() != 1 || visibleImports.size() > 1
+                                && visibleImports.stream().anyMatch(directive -> directive.getAliasName() != null)) return "";
+                    }
                 }
                 fileName = path.getFileName().toString();
             }

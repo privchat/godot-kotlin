@@ -20,7 +20,8 @@ TEMPLATE_SHORT_CASE = "template-short-lookup"
 TEMPLATE_ESCAPED_CASE = "template-escaped-lookup"
 TEMPLATE_CASES = (TEMPLATE_CASE, TEMPLATE_SHORT_CASE, TEMPLATE_ESCAPED_CASE)
 PROPERTY_READ_CASE = "property-read-lookup"
-COMPLETE_SCOPE_CASES = (*TEMPLATE_CASES, PROPERTY_READ_CASE)
+SAME_PACKAGE_CASE = "same-package-overload-lookup"
+COMPLETE_SCOPE_CASES = (*TEMPLATE_CASES, PROPERTY_READ_CASE, SAME_PACKAGE_CASE)
 CASES = ("control", REPLACEMENT_CASE, *DESTINATION_CASES, "overload-added", "overload-workspace-added", *AFTER_RECEIPT_CASES, "unsealed-answer", "overload-ignored-added", "disk-replace", "dependency-static", "dependency-replace",
          "dependency-workspace-static", "dependency-workspace-replace", "buffer-edit", "switch-tab", "close-tab", "repath-tab", "disable-editor", "shutdown", "expired", "late-exit")
 GATE = '''#!/usr/bin/env python3
@@ -147,6 +148,9 @@ def main():
                                    "fun `target name`(value: Int): Int = 17\n")
             if case == PROPERTY_READ_CASE:
                 indexed.write_text('package async.boundary\nval descriptor: String = "answer"\nvar readings: Int = 17\n')
+            if case == SAME_PACKAGE_CASE:
+                indexed.write_text("package test.project\nfun samePackageTarget(value: String): Int = 29\n"
+                                   "fun samePackageTarget(value: Int): Int = 17\n")
             source_hash = hashlib.sha256(indexed.read_bytes()).hexdigest()
             gate = scratch / "gate"
             wrapper = scratch / "gated-host.py"
@@ -227,7 +231,7 @@ def main():
         if case in ("control", REPLACEMENT_CASE, *DESTINATION_CASES):
             passed = passed and receipts == ["--source-stamp accepted", "--source-scope-only accepted"]
         if case in COMPLETE_SCOPE_CASES:
-            expected_lookups = {TEMPLATE_ESCAPED_CASE: 4, PROPERTY_READ_CASE: 2}.get(case, 3)
+            expected_lookups = {TEMPLATE_ESCAPED_CASE: 4, PROPERTY_READ_CASE: 2, SAME_PACKAGE_CASE: 2}.get(case, 3)
             passed = passed and receipts == ["--source-stamp accepted", "--source-scope-only accepted"] * expected_lookups
             if analysis_dir:
                 passed = passed and output.splitlines().count("KOTLIN_ANALYSIS_CODEEDIT selected indexed") == expected_lookups
