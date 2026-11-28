@@ -105,6 +105,30 @@ static func recovery(mode: int, archive: String = "") -> Dictionary:
 	return _run_tool(tools, "recover", args)
 
 
+static func export_archive(archive: Dictionary, directory: String, file: String, bundle: bool) -> Dictionary:
+	var tools := _tools()
+	if tools.is_empty():
+		return {"reason": "Configure the trusted linked Pull tool and its Python interpreter outside the checkout."}
+	if not directory.begins_with("/") or directory != directory.simplify_path():
+		return {"reason": "Enter the absolute path of an existing private directory outside Git."}
+	var archive_id: String = archive.get("archive_id", "")
+	if not _is_archive_id(archive_id):
+		return {"reason": "Inspect a verified archive before exporting."}
+	var args: PackedStringArray
+	if archive.get("state") == "historical":
+		args = PackedStringArray(["--archive", archive_id])
+	elif archive.get("state") == "sealed":
+		args = PackedStringArray(["--sealed-slot", archive["slot"], "--expect-archive-id", archive_id])
+	else:
+		return {"reason": "Inspect a verified archive before exporting."}
+	args.append_array(PackedStringArray(["--copy-directory", directory]))
+	if bundle:
+		args.append("--bundle")
+	elif not file.is_empty():
+		args.append_array(PackedStringArray(["--file", file]))
+	return _run_tool(tools, "recover", args)
+
+
 static func _is_archive_id(archive: String) -> bool:
 	for prefix in ["completed-", "rolled-back-"]:
 		if archive.begins_with(prefix):

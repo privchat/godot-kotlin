@@ -872,7 +872,7 @@ def inspect_pending_preimages(root, destination=None, *, selected=None, bundle=F
         return result
 
 
-def inspect_sealed_slot(root, slot, destination=None, *, selected=None, bundle=False):
+def inspect_sealed_slot(root, slot, destination=None, *, selected=None, bundle=False, expected_archive=None):
     need(not bundle or (destination is not None and selected is None),
          "bundle requires a destination and cannot select a file")
     need(slot in ("completed", "rolled-back"), "select a sealed terminal Pull slot")
@@ -882,6 +882,8 @@ def inspect_sealed_slot(root, slot, destination=None, *, selected=None, bundle=F
         path = admin / SLOTS[slot]
         journal = owned_directory(stack, path, private=True)
         archive = verify_receipt(journal, slot)
+        need(expected_archive is None or archive == expected_archive,
+             "sealed archive changed since inspection")
         manifest = load_manifest(journal, project, entries, owner)
         archived_proof = verify_historical_objects(stack, root, admin, path, journal, manifest)
         files, index_edited = retained_archive(journal, manifest, slot)
@@ -996,12 +998,17 @@ def main():
                            help="inspect verified originals in a pending journal without settling it")
     selection.add_argument("--archive")
     selection.add_argument("--list-history", action="store_true", help="list verified historical receipts")
+    parser.add_argument("--expect-archive-id", help="require the exact archive ID in the selected sealed slot")
     files = parser.add_mutually_exclusive_group()
     files.add_argument("--file", help="recorded root filename to copy from a multi-file journal")
     files.add_argument("--bundle", action="store_true", help="bundle all retained files from a verified multi-file journal")
     parser.add_argument("--copy-directory", type=Path,
                         help="copy retained data to a preexisting private directory outside Git")
     arguments = parser.parse_args()
+    if arguments.expect_archive_id is not None and (arguments.sealed_slot is None or
+            not ARCHIVE_ID.fullmatch(arguments.expect_archive_id) or
+            not arguments.expect_archive_id.startswith(arguments.sealed_slot + "-")):
+        parser.error("--expect-archive-id requires a matching archive ID and sealed slot")
     if arguments.list_history and (arguments.file is not None or arguments.bundle or arguments.copy_directory is not None):
         parser.error("--list-history is read-only and cannot select or copy a file")
     if arguments.bundle and (arguments.copy_directory is None or not (
@@ -1018,7 +1025,8 @@ def main():
                                               selected=arguments.file, bundle=arguments.bundle)
         elif arguments.sealed_slot is not None:
             state = inspect_sealed_slot(arguments.project, arguments.sealed_slot, arguments.copy_directory,
-                                        selected=arguments.file, bundle=arguments.bundle)
+                                        selected=arguments.file, bundle=arguments.bundle,
+                                        expected_archive=arguments.expect_archive_id)
         else:
             state = inspect(arguments.project, slot=arguments.slot or "pending",
                             destination=arguments.copy_directory, selected=arguments.file)

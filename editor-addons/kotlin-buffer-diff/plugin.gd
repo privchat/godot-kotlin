@@ -7,6 +7,7 @@ const TRACKER_MENU_LABEL := "Preview Linked Git Pull"
 const APPLY_TRACKER_MENU_LABEL := "Apply Previewed Same-Tree Git Pull"
 const APPLY_FILE_MENU_LABEL := "Verify and Apply Linked Git Files"
 const RECOVERY_MENU_LABEL := "Inspect Linked Git Pull Recovery"
+const EXPORT_MENU_LABEL := "Export Inspected Linked Pull Archive"
 const LinkedPull := preload("linked_pull.gd")
 
 var _panel: TextEdit
@@ -22,6 +23,10 @@ var _file_paths: TextEdit
 var _recovery_dialog: ConfirmationDialog
 var _recovery_mode: OptionButton
 var _recovery_id: LineEdit
+var _inspected_archive: Dictionary
+var _export_dialog: ConfirmationDialog
+var _export_selection: OptionButton
+var _export_directory: LineEdit
 
 
 func _enter_tree() -> void:
@@ -31,6 +36,7 @@ func _enter_tree() -> void:
 	add_tool_menu_item(APPLY_TRACKER_MENU_LABEL, _confirm_same_tree_pull)
 	add_tool_menu_item(APPLY_FILE_MENU_LABEL, _confirm_file_pull)
 	add_tool_menu_item(RECOVERY_MENU_LABEL, _open_recovery_dialog)
+	add_tool_menu_item(EXPORT_MENU_LABEL, _open_archive_export)
 
 
 func _exit_tree() -> void:
@@ -40,6 +46,13 @@ func _exit_tree() -> void:
 	remove_tool_menu_item(APPLY_TRACKER_MENU_LABEL)
 	remove_tool_menu_item(APPLY_FILE_MENU_LABEL)
 	remove_tool_menu_item(RECOVERY_MENU_LABEL)
+	remove_tool_menu_item(EXPORT_MENU_LABEL)
+	_inspected_archive.clear()
+	if is_instance_valid(_export_dialog):
+		_export_dialog.free()
+		_export_dialog = null
+		_export_selection = null
+		_export_directory = null
 	if is_instance_valid(_recovery_dialog):
 		_recovery_dialog.free()
 		_recovery_dialog = null
@@ -255,6 +268,9 @@ func _apply_file_pull() -> void:
 
 
 func _open_recovery_dialog() -> void:
+	_inspected_archive.clear()
+	if is_instance_valid(_export_dialog):
+		_export_dialog.hide()
 	if not is_instance_valid(_recovery_dialog):
 		_recovery_dialog = ConfirmationDialog.new()
 		_recovery_dialog.name = &"KotlinGitPullRecovery"
@@ -288,11 +304,69 @@ func _set_recovery_mode(mode: int) -> void:
 
 func _inspect_recovery() -> void:
 	var report := LinkedPull.recovery(_recovery_mode.selected, _recovery_id.text)
+	_inspected_archive.clear()
+	if report.get("state") in ["sealed", "historical"] and report.has("archive_id"):
+		_inspected_archive = report.duplicate(true)
 	var header := "Linked Pull Recovery · " + _recovery_mode.get_item_text(_recovery_mode.selected)
 	if report.has("reason"):
 		_show_result(header + "\n" + str(report["reason"]))
 	else:
 		_show_result(header + "\n" + JSON.stringify(report, "  "))
+
+
+func _open_archive_export() -> void:
+	if _inspected_archive.is_empty():
+		_show_result("Inspect a completed, rolled-back or exact historical archive first.")
+		return
+	if not is_instance_valid(_export_dialog):
+		_export_dialog = ConfirmationDialog.new()
+		_export_dialog.name = &"KotlinGitPullExport"
+		_export_dialog.title = EXPORT_MENU_LABEL
+		_export_dialog.ok_button_text = "Export Copy"
+		var fields := VBoxContainer.new()
+		fields.custom_minimum_size.x = 420
+		_export_dialog.add_child(fields)
+		_export_selection = OptionButton.new()
+		_export_selection.name = &"KotlinGitPullExportSelection"
+		fields.add_child(_export_selection)
+		_export_directory = LineEdit.new()
+		_export_directory.name = &"KotlinGitPullExportDirectory"
+		_export_directory.placeholder_text = "Absolute path to a private directory outside Git"
+		fields.add_child(_export_directory)
+		_export_dialog.confirmed.connect(_export_archive)
+		EditorInterface.get_base_control().add_child(_export_dialog)
+	var files: Dictionary = _inspected_archive.get("files", {})
+	var paths := files.keys()
+	paths.sort()
+	_export_selection.clear()
+	if paths.size() > 1 or (paths.size() == 1 and "/" in str(paths[0])):
+		_export_selection.add_item("All retained files as ZIP")
+		_export_selection.set_item_metadata(0, {"bundle": true, "path": ""})
+	for path: String in paths:
+		var index := _export_selection.item_count
+		_export_selection.add_item(path)
+		_export_selection.set_item_metadata(index, {"bundle": false, "path": path})
+	if paths.is_empty():
+		_export_selection.add_item("Retained file")
+		_export_selection.set_item_metadata(0, {"bundle": false, "path": ""})
+	_export_selection.select(0)
+	_export_directory.clear()
+	_export_dialog.dialog_text = "Copy from archive %s. Existing output files stay in place." % _inspected_archive["archive_id"]
+	_export_dialog.popup_centered()
+
+
+func _export_archive() -> void:
+	if _inspected_archive.is_empty() or _export_selection.selected < 0:
+		return
+	var choice: Dictionary = _export_selection.get_selected_metadata()
+	var result := LinkedPull.export_archive(_inspected_archive, _export_directory.text, choice["path"], choice["bundle"])
+	var artifact: String = result.get("bundle", result.get("copy", ""))
+	if artifact.is_empty():
+		_show_result("Linked Pull export refused.\n" + str(result.get("reason", "The tool returned no artifact.")))
+		return
+	_show_result("Linked Pull export complete.\n%s\nSHA-256 %s" % [
+		artifact, result.get("bundle_sha256", result.get("sha256", "")),
+	])
 
 
 func _git_adapter(method: StringName) -> Object:
