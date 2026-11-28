@@ -5,6 +5,7 @@ package godot.binding
 import godot.gdext.*
 import godot.scripting.AudioStreamParameters
 import godot.scripting.CameraFeedFormats
+import godot.scripting.FontSizeCacheInfo
 import godot.scripting.Callable
 import godot.scripting.GodotObject
 import godot.scripting.Node
@@ -2510,6 +2511,26 @@ internal class ScriptCallFrame(
             fields[12] = CValue.Packed(GDEXTENSION_VARIANT_TYPE_PACKED_INT32_ARRAY, indices.map { CValue.Number(it.toLong()) })
         }
         returnContainer(CValue.Items(fields))
+    }
+
+    fun returnFontSizeCacheInfo(value: FontSizeCacheInfo) {
+        val entries = value.entries
+        val valid = entries.size <= 256 && entries.all { entry ->
+            entry.sizePx.x >= 0 && entry.sizePx.y >= 0 &&
+                entry.glyphs >= 0 && entry.textures >= 0 && entry.texturesSize >= 0 &&
+                (entry.viewportOversampling?.let { it.isFinite() && it > 0.0 } ?: true)
+        }
+        if (!valid) KotlinScriptType.count("container_fail")
+        val rows = if (valid) entries.map { entry ->
+            CValue.Entries(buildList {
+                add("size_px" to CValue.Prop(Vector2iValue(entry.sizePx)))
+                add("glyphs" to CValue.Number(entry.glyphs))
+                add("textures" to CValue.Number(entry.textures))
+                add("textures_size" to CValue.Number(entry.texturesSize))
+                entry.viewportOversampling?.let { add("viewport_oversampling" to CValue.Decimal(it)) }
+            })
+        } else emptyList()
+        returnContainer(CValue.Items(rows, elementBuiltin = GDEXTENSION_VARIANT_TYPE_DICTIONARY.toLong()))
     }
 
     fun returnCameraFeedFormats(value: CameraFeedFormats) {

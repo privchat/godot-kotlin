@@ -66,12 +66,19 @@ func _run() -> void:
 	var empty := server.font_get_kerning_list(issued, 16)
 	var cleared := _typed_pairs(empty) and empty.is_empty()
 
+	var cache_info := _check_cache_info(server, issued, foreign)
+	server.font_set_glyph_advance(issued, 16, 65, Vector2(7.25, 2.5))
 	server.free_rid(issued)
+	var cache_closed := _empty_cache_info(server.font_get_size_cache_info(issued))
 	var stale := server.font_get_kerning_list(issued, 16)
 	var closed := not server.has(issued) and primary.has(issued) and _typed_pairs(stale) and stale.is_empty()
 	server.call("kotlin_offer_font", issued)
 	var reopened := server.create_font() == issued and server.font_get_name(issued).is_empty() \
 		and server.font_get_ascent(issued, 16) == 0.0 and server.font_get_glyph_advance(issued, 16, 65) == Vector2.ZERO
+	var cache_reopened := _empty_cache_info(server.font_get_size_cache_info(issued))
+	print("FONT_CACHE_INFO_SHARED exact=", cache_info[0], " detached=", cache_info[1], " foreign=", cache_info[2],
+		" removed=", cache_info[3], " cleared=", cache_info[4], " closed=", cache_closed, " reopened=", cache_reopened)
+	var cache_passed := not cache_info.has(false) and cache_closed and cache_reopened
 	server.free_rid(issued)
 	if primary.has(issued):
 		primary.free_rid(issued)
@@ -98,6 +105,56 @@ func _run() -> void:
 		" removed=", removed, " cleared=", cleared, " closed=", closed, " reopened=", reopened,
 		" cleaned_handles=", cleaned_handles, " unregistered=", unregistered, " released=", released)
 	var passed := mounted and registered and handles and metrics and typed and detached and generic_unchanged and refused \
-		and removed and cleared and closed and reopened and cleaned_handles and unregistered and released
+		and removed and cleared and closed and reopened and cleaned_handles and unregistered and released and cache_passed
 	print("FONT_METRICS_TEXT_SERVER_RESULT failures=", 0 if passed else 1)
 	quit(0 if passed else 1)
+
+
+func _typed_cache_info(info: Variant) -> bool:
+	return info is Array and info.get_typed_builtin() == TYPE_DICTIONARY
+
+
+func _empty_cache_info(info: Variant) -> bool:
+	return _typed_cache_info(info) and info.is_empty()
+
+
+func _check_cache_info(server: TextServerExtension, issued: RID, foreign: RID) -> Array[bool]:
+	var expected: Array[Dictionary] = [
+		{"size_px": Vector2i(16, 0), "glyphs": 1, "textures": 1, "textures_size": 65536},
+		{"size_px": Vector2i(16, 0), "glyphs": 1, "textures": 2, "textures_size": 131072, "viewport_oversampling": 1.5},
+	]
+	var rows := server.font_get_size_cache_info(issued)
+	var exact := _typed_cache_info(rows) and rows == expected
+	if exact:
+		exact = typeof(rows[0]["glyphs"]) == TYPE_INT and typeof(rows[1]["viewport_oversampling"]) == TYPE_FLOAT
+		rows[0]["glyphs"] = 999
+		rows.clear()
+	var detached := server.font_get_size_cache_info(issued) == expected
+	server.font_remove_size_cache(issued, Vector2i(16, 1))
+	server.font_remove_size_cache(foreign, Vector2i(16, 0))
+	server.font_clear_size_cache(foreign)
+	var foreign_safe := _empty_cache_info(server.font_get_size_cache_info(foreign)) \
+		and server.font_get_size_cache_info(issued) == expected
+	var bounds_ok := true
+	if server.has_method("kotlin_cache_test_mode"):
+		var rejected := true
+		for mode in [1, 2, 3, 4]:
+			server.call("kotlin_cache_test_mode", mode)
+			rejected = _empty_cache_info(server.font_get_size_cache_info(issued)) and rejected
+		server.call("kotlin_cache_test_mode", 5)
+		var maximum := server.font_get_size_cache_info(issued)
+		var capacity: bool = _typed_cache_info(maximum) and maximum.size() == 256 \
+			and maximum.front() == expected[0] and maximum.back() == expected[0]
+		server.call("kotlin_cache_test_mode", 0)
+		var restored := server.font_get_size_cache_info(issued) == expected
+		print("FONT_CACHE_INFO_KOTLIN rejected=", rejected, " maximum=", capacity, " restored=", restored)
+		bounds_ok = rejected and capacity and restored
+	server.font_remove_size_cache(issued, Vector2i(16, 0))
+	var removed := _empty_cache_info(server.font_get_size_cache_info(issued)) \
+		and server.font_get_glyph_advance(issued, 16, 65) == Vector2.ZERO
+	server.font_set_glyph_advance(issued, 16, 65, Vector2(7.25, 2.5))
+	var restored_by_set := server.font_get_size_cache_info(issued) == expected
+	server.font_clear_size_cache(issued)
+	var cleared := restored_by_set and _empty_cache_info(server.font_get_size_cache_info(issued)) \
+		and server.font_get_glyph_advance(issued, 16, 65) == Vector2.ZERO
+	return [exact, detached, foreign_safe, removed, cleared, bounds_ok]

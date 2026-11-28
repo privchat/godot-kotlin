@@ -70,6 +70,42 @@ public partial class FontMetricsTextServerReference : TextServerExtension
     public override Vector2 _FontGetGlyphAdvance(Rid font, long size, long glyph) =>
         _Has(font) && size == 16 && _advances.TryGetValue(glyph, out var value) ? value : Vector2.Zero;
 
+    public override Godot.Collections.Array<Godot.Collections.Dictionary> _FontGetSizeCacheInfo(Rid font)
+    {
+        var entries = new Godot.Collections.Array<Godot.Collections.Dictionary>();
+        if (_Has(font) && _advances.Count > 0)
+        {
+            entries.Add(new Godot.Collections.Dictionary
+            {
+                ["size_px"] = new Vector2I(16, 0),
+                ["glyphs"] = _advances.Count,
+                ["textures"] = 1,
+                ["textures_size"] = 65536,
+            });
+            entries.Add(new Godot.Collections.Dictionary
+            {
+                ["size_px"] = new Vector2I(16, 0),
+                ["glyphs"] = _advances.Count,
+                ["textures"] = 2,
+                ["textures_size"] = 131072,
+                ["viewport_oversampling"] = 1.5,
+            });
+        }
+        return entries;
+    }
+
+    public override void _FontRemoveSizeCache(Rid font, Vector2I size)
+    {
+        if (_Has(font) && size == new Vector2I(16, 0))
+            _advances.Clear();
+    }
+
+    public override void _FontClearSizeCache(Rid font)
+    {
+        if (_Has(font))
+            _advances.Clear();
+    }
+
     public override void _FontSetKerning(Rid font, long size, Vector2I pair, Vector2 offset)
     {
         if (_Has(font) && size == 16)

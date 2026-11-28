@@ -467,6 +467,7 @@ val engineTypes = mapOf(
         "intKeyNullableLongRowMapArg", "returnIntKeyNullableLongRowMap", true),
     // PrimitiveMesh geometry uses the engine's packed array surface slots. Return only.
     "PrimitiveMeshArrays" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "", "returnPrimitiveMeshArrays", false),
+    "FontSizeCacheInfo" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "", "returnFontSizeCacheInfo", false),
     "CameraFeedFormats" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "", "returnCameraFeedFormats", false),
     "AudioStreamParameters" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "", "returnAudioStreamParameters", false),
     "ExportPresetOptions" to EngineType("GDEXTENSION_VARIANT_TYPE_ARRAY", null, "", "returnExportPresetOptions", false),
@@ -851,7 +852,7 @@ fun varargElementSpelling(type: String): String = when {
 /** P5-98 — whether [type] may be a `vararg` element: a primitive spelling, an object type, or any other non-null boundary type. */
 fun isVarargElement(type: String): Boolean =
     type in varargElementTypes || isObjectVarargElement(type) ||
-        (!type.endsWith("?") && type != "Any" && type != "CameraFeedFormats" && type != "AudioStreamParameters" && type != "AnimationNodeParameters" &&
+        (!type.endsWith("?") && type != "Any" && type != "FontSizeCacheInfo" && type != "CameraFeedFormats" && type != "AudioStreamParameters" && type != "AnimationNodeParameters" &&
             type != "AnimationNodeChildren" && type != "PrimitiveMeshArrays" && type != "ExportPresetOptions" && type != "ExportPresetOverrides" &&
             type != "List<NodePath>" &&
             !isInt64GroupMap(type) &&
@@ -7393,6 +7394,18 @@ fun buildScript(file: FileShape, chain: Chain, report: GeneratorReport): ParsedS
                 ) {
                     body.failAt(parsed.nameToken, "TextServerExtension._font_get_kerning_list requires " +
                         "(font: RID, size: Long): List<Vector2i>")
+                    return null
+                }
+                val sizeCacheInfoVirtual = engineDerives(chain.baseType, "TextServerExtension") &&
+                    method.name == "_font_get_size_cache_info"
+                if (method.arguments.any { it.type == "FontSizeCacheInfo" } ||
+                    ((sizeCacheInfoVirtual || method.returnType == "FontSizeCacheInfo") &&
+                        (!sizeCacheInfoVirtual || method.returnType != "FontSizeCacheInfo" ||
+                            method.arguments.map { it.type } != listOf("RID") ||
+                            method.arguments.any { it.vararg || it.default != null } || signaled || rpcAnnotation != null))
+                ) {
+                    body.failAt(parsed.nameToken,
+                        "FontSizeCacheInfo requires TextServerExtension._font_get_size_cache_info(font: RID): FontSizeCacheInfo")
                     return null
                 }
                 if (method.arguments.any { it.type == "CameraFeedFormats" }) {

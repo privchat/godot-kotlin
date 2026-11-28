@@ -1237,6 +1237,13 @@ class WrongCompletionOptionsParameter : CodeEdit() {
 """, "CodeCompletionOptions is the parameter and the return of CodeEdit._filter_code_completion_candidates"
        "(candidates: CodeCompletionOptions), and a method of that name or of that type has to keep that whole shape "
        "on a CodeEdit chain", [], 1),
+    ("textserver-font-size-cache-info-wrong-result", """
+import godot.api.TextServerExtension
+import godot.scripting.RID
+class WrongFontCacheInfo : TextServerExtension() {
+    fun _font_get_size_cache_info(font: RID): List<Long> = emptyList()
+}
+""", "FontSizeCacheInfo requires TextServerExtension._font_get_size_cache_info(font: RID): FontSizeCacheInfo", [], 1),
     ("textserver-font-kerning-list-wrong-result", """
 import godot.api.TextServerExtension
 import godot.scripting.RID
@@ -9939,14 +9946,21 @@ FONT_METRICS_TEXT_SERVER_PROBE_RESULT = (
 )
 
 
+FONT_CACHE_INFO_SHARED_RESULT = (
+    "FONT_CACHE_INFO_SHARED exact=true detached=true foreign=true removed=true cleared=true closed=true reopened=true"
+)
+FONT_CACHE_INFO_KOTLIN_RESULT = "FONT_CACHE_INFO_KOTLIN rejected=true maximum=true restored=true"
+
+
 def verify_font_metrics_text_server():
     name = "font-metrics-text-server"
     output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
                       "--script", str(ROOT / "parity/font-metrics-text-server/probe.gd")], name, timeout=45)
     if ("FONT_METRICS_TEXT_SERVER_RESULT failures=0" not in output or FONT_METRICS_TEXT_SERVER_PROBE_RESULT not in output
+            or FONT_CACHE_INFO_SHARED_RESULT not in output or FONT_CACHE_INFO_KOTLIN_RESULT not in output
             or engine_diagnostic_lines(output) or re.search(r"Leaked instance|leaked at exit", output)):
         raise RuntimeError(f"Font metrics TextServer failed; see logs/development/{name}.log")
-    print("Font metrics TextServer: borrowed RID, scalar metrics, typed pairs and cleanup passed")
+    print("Font metrics TextServer: borrowed RID, scalar metrics, typed pairs and cache records, and cleanup passed")
 
 
 LOCALE_TEXT_SERVER_PROBE_RESULT = (

@@ -1,6 +1,7 @@
 package test.project
 
 import godot.api.TextServerExtension
+import godot.scripting.FontSizeCacheInfo
 import godot.scripting.RID
 import godot.scripting.Vector2
 import godot.scripting.Vector2i
@@ -10,6 +11,7 @@ class KotlinFontMetricsTextServer : TextServerExtension() {
     private var active = false
     private var fontName = ""
     private var ascent = 0.0
+    private var cacheTestMode = 0L
     private val advances = mutableMapOf<Long, Vector2>()
     private val kerning = mutableMapOf<Vector2i, Vector2>()
 
@@ -38,6 +40,7 @@ class KotlinFontMetricsTextServer : TextServerExtension() {
         active = false
         offered = RID(0L)
         fontName = ""
+        cacheTestMode = 0L
         ascent = 0.0
         advances.clear()
         kerning.clear()
@@ -61,6 +64,33 @@ class KotlinFontMetricsTextServer : TextServerExtension() {
 
     fun _font_get_glyph_advance(font: RID, size: Long, glyph: Long): Vector2 =
         if (_has(font) && size == 16L) advances[glyph] ?: Vector2(0.0, 0.0) else Vector2(0.0, 0.0)
+
+    fun kotlin_cache_test_mode(mode: Long) {
+        cacheTestMode = mode
+    }
+
+    fun _font_get_size_cache_info(font: RID): FontSizeCacheInfo {
+        if (!_has(font) || advances.isEmpty()) return FontSizeCacheInfo(emptyList())
+        val regular = FontSizeCacheInfo.Entry(Vector2i(16, 0), advances.size.toLong(), 1, 65536)
+        val viewport = FontSizeCacheInfo.Entry(Vector2i(16, 0), advances.size.toLong(), 2, 131072, 1.5)
+        val entries = when (cacheTestMode) {
+            1L -> listOf(regular, viewport.copy(viewportOversampling = Double.NaN))
+            2L -> List(257) { regular }
+            3L -> listOf(regular, viewport.copy(glyphs = -1L))
+            4L -> listOf(regular, viewport.copy(sizePx = Vector2i(16, -1)))
+            5L -> List(256) { regular }
+            else -> listOf(regular, viewport)
+        }
+        return FontSizeCacheInfo(entries)
+    }
+
+    fun _font_remove_size_cache(font: RID, size: Vector2i) {
+        if (_has(font) && size == Vector2i(16, 0)) advances.clear()
+    }
+
+    fun _font_clear_size_cache(font: RID) {
+        if (_has(font)) advances.clear()
+    }
 
     fun _font_set_kerning(font: RID, size: Long, pair: Vector2i, offset: Vector2) {
         if (_has(font) && size == 16L) kerning[pair] = offset
