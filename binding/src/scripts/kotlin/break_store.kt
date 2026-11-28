@@ -685,6 +685,22 @@ class BreakStore : GodotScript() {
         return "$closed:$open:$continuationTrace"
     }
 
+    fun kotlin_grouped_custom_ranges(enabled: Boolean): String {
+        continuationTrace = ""
+        if (!enabled) return "disabled:"
+        var observed = 7L
+        val closed = (continuationRangeStart("l", 2L) ..
+            /* closed upper group */ (run { observed += 2L; continuationRangeEnd("r", 5L) })).contains(5L)
+        val open = (continuationRangeStart("L", 2L) ..<
+            /* half-open upper group */ (
+                run { observed += 4L; continuationRangeEnd("R", 5L) }
+            )).contains(5L)
+        val explicit = continuationRangeStart("x", 2L).rangeTo(
+            /* explicit range call group */ (continuationRangeEnd("y", 5L))
+        ).contains(5L)
+        return "$closed:$open:$explicit:$observed:$continuationTrace"
+    }
+
     fun kotlin_explicit_range_call(): String {
         continuationTrace = ""
         val closed = continuationRangeStart("x", 2L).rangeTo(

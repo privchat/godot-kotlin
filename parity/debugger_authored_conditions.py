@@ -213,6 +213,19 @@ def custom_range(source):
     return fixture, expected
 
 
+def grouped_custom_ranges(source):
+    function = "kotlin_grouped_custom_ranges"
+    body = method_lines(source, function)
+    markers = ("closed upper group", "half-open upper group",
+               'continuationRangeEnd("R", 5L)', "explicit range call group")
+    anchors = [next(i for i, text in body if marker in text) for marker in markers]
+    fixture = {"anchors": anchors, "calls": [[function, False], [function, True]],
+               "results": ["disabled:", "true:false:true:13:lricLReCxyic"]}
+    expected = [([STORE, line, function], {"continuationTrace": trace, "observed": observed})
+                for line, trace, observed in zip(anchors[:2], ("l", "lricL"), (7, 9), strict=True)]
+    return fixture, expected
+
+
 def grouped_boolean(source):
     function = "kotlin_grouped_boolean_continuations"
     eager = "kotlin_explicit_boolean_call"
@@ -1624,6 +1637,7 @@ def iterable_map_translation(source):
 CASES = {
     "authored-conditions": authored_conditions,
     "custom-range": custom_range,
+    "grouped-custom-ranges": grouped_custom_ranges,
     "grouped-membership": grouped_membership,
     "split-type-operands": split_type_operands,
     "grouped-boolean": grouped_boolean,

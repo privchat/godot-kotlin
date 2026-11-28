@@ -189,8 +189,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
     }
 
     private record SplitOperators(Map<Integer, Integer> selectors, Map<Integer, Integer> elvisFallbacks,
-                                  Map<Integer, Integer> rangeToOperands,
-                                  Map<Integer, Integer> rangeUntilOperands, Map<Integer, Integer> leadingTokens,
+                                  Map<Integer, Integer> leadingTokens,
                                   Set<Integer> trailingIndexOpeners,
                                   Set<SourcePosition> authoredConditionHeaders,
                                   Map<SourcePosition, Set<SourcePosition>> authoredWhenSubjects,
@@ -210,6 +209,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             Map.entry(KtTokens.OROR, IrStatementOrigin.Companion.getOROR()),
             Map.entry(KtTokens.IN_KEYWORD, IrStatementOrigin.Companion.getIN()),
             Map.entry(KtTokens.NOT_IN, IrStatementOrigin.Companion.getNOT_IN()),
+            Map.entry(KtTokens.RANGE, IrStatementOrigin.Companion.getRANGE()),
+            Map.entry(KtTokens.RANGE_UNTIL, IrStatementOrigin.Companion.getRANGE_UNTIL()),
             Map.entry(KtTokens.LT, IrStatementOrigin.Companion.getLT()),
             Map.entry(KtTokens.GT, IrStatementOrigin.Companion.getGT()),
             Map.entry(KtTokens.LTEQ, IrStatementOrigin.Companion.getLTEQ()),
@@ -235,8 +236,6 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         static SplitOperators read(List<String> lines) {
             var selectors = new HashMap<Integer, Integer>();
             var elvisFallbacks = new HashMap<Integer, Integer>();
-            var rangeToOperands = new HashMap<Integer, Integer>();
-            var rangeUntilOperands = new HashMap<Integer, Integer>();
             var leadingTokens = new HashMap<Integer, Integer>();
             var trailingIndexOpeners = new HashSet<Integer>();
             var authoredConditionHeaders = new HashSet<SourcePosition>();
@@ -357,10 +356,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 pending = null;
                 // The lexer emits '?' and the punctuation of a safe call or Elvis separately.
                 // Match them only when adjacent, then wait for the next nontrivia token.
-                if (token == KtTokens.RANGE || token == KtTokens.RANGE_UNTIL) {
-                    pending = token == KtTokens.RANGE ? rangeToOperands : rangeUntilOperands;
-                    operatorEnd = lexer.getTokenEnd();
-                } else if (token == KtTokens.QUEST && text.startsWith("?:", start)) {
+                if (token == KtTokens.QUEST && text.startsWith("?:", start)) {
                     pending = elvisFallbacks;
                     operatorEnd = start + 2;
                 } else if (token == KtTokens.DOT || token == KtTokens.QUEST && text.startsWith("?.", start)) {
@@ -369,8 +365,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 }
                 if (pending != null) operatorLine = line;
             }
-            return new SplitOperators(selectors, elvisFallbacks, rangeToOperands,
-                rangeUntilOperands, leadingTokens, trailingIndexOpeners, authoredConditionHeaders,
+            return new SplitOperators(selectors, elvisFallbacks, leadingTokens, trailingIndexOpeners,
+                authoredConditionHeaders,
                 authoredWhenSubjects, authoredLoopConditions, destructuringHeaders, operatorOperands, infixOperands,
                 typeOperands);
         }
@@ -779,16 +775,16 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                            expression.getSymbol().getOwner().isInline() && !parameter.isNoinline()) {
                     instrumentInlineEntry(lambda, parameter, site.line(), inlineBodies.contains(lambda.getFunction()));
                 } else {
+                    var binary = index == 1 && args.size() == 2 && isReceiver(parameters.get(0).getKind()) &&
+                        expression instanceof IrCall candidate ? candidate : null;
                     var instrumented = value;
-                    if (index == 1 && args.size() == 2 && isReceiver(parameters.get(0).getKind()) &&
-                        expression instanceof IrCall call)
-                        instrumented = instrumentInfixOperand(call, value);
-                    if (instrumented == value) instrumented = continued(value, site.line(), true);
-                    if (instrumented == value && index == 1 && args.size() == 2 &&
-                        isReceiver(parameters.get(0).getKind()) && expression instanceof IrCall call) {
-                        instrumented = instrumentCustomRangeOperand(call, value, site.line());
-                        if (instrumented == value) instrumented = instrumentArithmeticOperand(call, value);
+                    if (binary != null) {
+                        instrumented = instrumentInfixOperand(binary, value);
+                        if (instrumented == value) instrumented = instrumentCustomRangeOperand(binary, value);
                     }
+                    if (instrumented == value) instrumented = continued(value, site.line(), true);
+                    if (instrumented == value && binary != null)
+                        instrumented = instrumentArithmeticOperand(binary, value);
                     if (instrumented == value && receiver >= 0 && index == args.size() - 1 &&
                         expression instanceof IrCall call) {
                         instrumented = instrumentAssignmentValue(call, value);
@@ -988,7 +984,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             return location == null ? value : instrument(value, location);
         }
 
-        private IrExpression instrumentCustomRangeOperand(IrCall call, IrExpression value, int callLine) {
+        private IrExpression instrumentCustomRangeOperand(IrCall call, IrExpression value) {
             var origin = call.getOrigin();
             boolean closed = origin == IrStatementOrigin.Companion.getRANGE();
             if (!closed && origin != IrStatementOrigin.Companion.getRANGE_UNTIL()) return value;
@@ -996,14 +992,17 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var functionFile = IrUtilsKt.getFileOrNull(function);
             if (functionFile == null || !scriptFiles.contains(functionFile) ||
                 !function.getName().asString().equals(closed ? "rangeTo" : "rangeUntil")) return value;
-            var operand = expressionSite(value);
-            var authoredOperands = closed ? splitOperators.rangeToOperands() : splitOperators.rangeUntilOperands();
-            if (operand == null || operand.line() <= callLine || !startsSplitOperand(authoredOperands, operand))
-                return value;
+            var lower = call.getArguments().get(0);
+            var location = lower == null ? null : splitOperandSite(value, origin, lower.getEndOffset());
+            if (location == null) return value;
+            if (frameFunction == null || frameFunction.isInline()) {
+                var legacy = expressionSite(value);
+                if (legacy == null || legacy.offset() != location.offset()) return value;
+            }
 
-            // The overload's resolved regular argument is the original upper
-            // bound. The call retains its receiver, argument order and effects.
-            return instrument(value, operand);
+            // Stop before the original upper endpoint. The resolved call still
+            // evaluates the lower endpoint first and invokes the same overload.
+            return instrument(value, location);
         }
 
         private List<IrFunction> immediateInlineBodies(IrFunctionAccessExpression expression, boolean pairedSelectors) {
