@@ -321,7 +321,7 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                                     && isLookupBuffer(context);
                             if ((!exact && !qualified) || invalidInvocationReceiver(context, access)) return;
                             if (qualified) reportExpressionQualifierLookup(context, access);
-                            if (exact) {
+                            if (exact && !isAssignmentTarget(context, access)) {
                                 reportLookup(context, reference, access.getSource(), BinarySourceLookup.Access.PROPERTY_READ);
                             }
                         }
@@ -709,6 +709,18 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
         return match != null && owner.getPackageFqName().equals(match.getPackageFqName())
                 && owner.getShortClassName().equals(match.getImportedName())
                 && Objects.equals(owner.getOuterClassId(), match.getResolvedParentClassId());
+    }
+
+    private static boolean isAssignmentTarget(CheckerContext context, FirPropertyAccessExpression access) {
+        // A write's LHS can also be visited as a property access. Let the assignment checker
+        // own the coordinate so a rejected write cannot still surface as an ordinary read.
+        for (var statement : context.getCallsOrAssignments()) {
+            if (!(statement instanceof FirVariableAssignment assignment)) continue;
+            var left = assignment.getLValue();
+            if (left == access || left instanceof FirDesugaredAssignmentValueReferenceExpression reference
+                    && reference.getExpressionRef().getValue() == access) return true;
+        }
+        return false;
     }
 
     private static boolean invalidInvocationReceiver(CheckerContext context, FirPropertyAccessExpression access) {

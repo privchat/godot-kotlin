@@ -26,8 +26,9 @@ MEMBER_PROPERTY_THIS_CASE = "member-property-this-lookup"
 MEMBER_PROPERTY_CHAIN_CASE = "member-property-chain-lookup"
 MEMBER_PROPERTY_SUPER_CASE = "member-property-super-lookup"
 MEMBER_PROPERTY_OBJECT_CASE = "member-property-object-lookup"
+MEMBER_PROPERTY_MUTATION_CASE = "member-property-mutation-lookup"
 MEMBER_PROPERTY_CASES = (MEMBER_PROPERTY_CASE, MEMBER_PROPERTY_THIS_CASE, MEMBER_PROPERTY_CHAIN_CASE,
-                         MEMBER_PROPERTY_SUPER_CASE, MEMBER_PROPERTY_OBJECT_CASE)
+                         MEMBER_PROPERTY_SUPER_CASE, MEMBER_PROPERTY_OBJECT_CASE, MEMBER_PROPERTY_MUTATION_CASE)
 COMPLETE_SCOPE_CASES = (*TEMPLATE_CASES, PROPERTY_READ_CASE, SAME_PACKAGE_CASE, *MEMBER_PROPERTY_CASES)
 CASES = ("control", REPLACEMENT_CASE, *DESTINATION_CASES, "overload-added", "overload-workspace-added", *AFTER_RECEIPT_CASES, "unsealed-answer", "overload-ignored-added", "disk-replace", "dependency-static", "dependency-replace",
          "dependency-workspace-static", "dependency-workspace-replace", "buffer-edit", "switch-tab", "close-tab", "repath-tab", "disable-editor", "shutdown", "expired", "late-exit")
@@ -194,6 +195,15 @@ def main():
                                    "        val code: Int get() = 239\n"
                                    "    }\n"
                                    "}\n")
+            if case == MEMBER_PROPERTY_MUTATION_CASE:
+                indexed.write_text("package async.boundary\n"
+                                   "var mutableSetting: Int = 17\n"
+                                   "class MutationTarget {\n"
+                                   "    var updated: Int = 23\n"
+                                   "    val view: Int = 41\n"
+                                   "    val edits = EditCounter()\n"
+                                   "}\n"
+                                   "class EditCounter { operator fun plusAssign(value: Int) { check(value >= 0) } }\n")
             source_hash = hashlib.sha256(indexed.read_bytes()).hexdigest()
             gate = scratch / "gate"
             wrapper = scratch / "gated-host.py"
@@ -283,7 +293,7 @@ def main():
             expected_lookups = {
                 TEMPLATE_ESCAPED_CASE: 4, PROPERTY_READ_CASE: 2, SAME_PACKAGE_CASE: 2,
                 MEMBER_PROPERTY_CASE: 5, MEMBER_PROPERTY_THIS_CASE: 3, MEMBER_PROPERTY_CHAIN_CASE: 3,
-                MEMBER_PROPERTY_SUPER_CASE: 3, MEMBER_PROPERTY_OBJECT_CASE: 5,
+                MEMBER_PROPERTY_SUPER_CASE: 3, MEMBER_PROPERTY_OBJECT_CASE: 5, MEMBER_PROPERTY_MUTATION_CASE: 6,
             }.get(case, 3)
             pair = ["--source-stamp accepted", "--source-scope-only accepted"]
             expected_receipts = [pair * expected_lookups]
@@ -295,7 +305,9 @@ def main():
                 trace_prefix = "KOTLIN_ANALYSIS_CODEEDIT "
                 traces = [line.removeprefix(trace_prefix) for line in output.splitlines()
                           if line.startswith(trace_prefix)]
-                if case in MEMBER_PROPERTY_CASES:
+                if case == MEMBER_PROPERTY_MUTATION_CASE:
+                    passed = passed and traces == ["selected indexed"] * (expected_lookups - 1) + ["declined"] * 2
+                elif case in MEMBER_PROPERTY_CASES:
                     passed = passed and traces == ["selected indexed"] * expected_lookups + ["declined"] * 2
                 else:
                     passed = passed and traces.count("selected indexed") == expected_lookups

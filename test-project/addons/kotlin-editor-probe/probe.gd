@@ -11724,7 +11724,7 @@ func _async_navigation_gate() -> void:
 	if case == "replace-lookup":
 		await _async_navigation_replacement(scripts, path)
 		return
-	if case in ["member-property-lookup", "member-property-this-lookup", "member-property-chain-lookup", "member-property-super-lookup", "member-property-object-lookup"]:
+	if case in ["member-property-lookup", "member-property-this-lookup", "member-property-chain-lookup", "member-property-super-lookup", "member-property-object-lookup", "member-property-mutation-lookup"]:
 		await _async_navigation_member_properties(scripts, path, case)
 		return
 	if case in ["property-read-lookup", "same-package-overload-lookup"]:
@@ -11966,6 +11966,7 @@ func _async_navigation_member_properties(scripts: ScriptEditor, path: String, ca
 		var chain_receiver := case == "member-property-chain-lookup"
 		var super_receiver := case == "member-property-super-lookup"
 		var object_receiver := case == "member-property-object-lookup"
+		var mutation := case == "member-property-mutation-lookup"
 		var starting_line := 2
 		if this_receiver:
 			imports = "package test.project\nimport async.boundary.LookupBase\nclass Derived : LookupBase() {\n"
@@ -12011,6 +12012,18 @@ func _async_navigation_member_properties(scripts: ScriptEditor, path: String, ca
 				["fun readQualified(): Int = async.boundary.NavigationCatalog.code", "code", "        val code: Int get() = 239"],
 				["fun refusePrivate(): Int = RegistryAlias.hidden", "hidden", ""],
 				["fun refuseUnknown(): Int = NavigationCatalog.Missing.code", "code", ""],
+			]
+		elif mutation:
+			imports = "package test.project\nimport async.boundary.mutableSetting\nimport async.boundary.MutationTarget\n"
+			starting_line = 3
+			rows = [
+				["fun writeGlobal() { mutableSetting = 7 }", "mutableSetting", "var mutableSetting: Int = 17"],
+				["fun writeMember(item: MutationTarget) { item.updated = 9 }", "updated", "    var updated: Int = 23"],
+				["fun compoundMember(item: MutationTarget) { item.updated += 2 }", "updated", "    var updated: Int = 23"],
+				["fun incrementMember(item: MutationTarget) { item.updated++ }", "updated", "    var updated: Int = 23"],
+				["fun decrementGlobal() { --mutableSetting }", "mutableSetting", "var mutableSetting: Int = 17"],
+				["fun inPlace(item: MutationTarget) { item.edits += 1 }", "edits", "    val edits = EditCounter()"],
+				["fun refuseReadOnly(item: MutationTarget) { item.view = 9 }", "view", ""],
 			]
 		var source := imports
 		for row in rows:
@@ -12059,6 +12072,10 @@ func _async_navigation_member_properties(scripts: ScriptEditor, path: String, ca
 			print("KOTLIN_ASYNC_NAVIGATION_MEMBER_PROPERTY_OBJECT alias=", passed_rows[0], " companion=", passed_rows[1],
 				" named=", passed_rows[2], " package_object=", passed_rows[3], " package_companion=", passed_rows[4],
 				" private_refused=", passed_rows[5], " unknown_refused=", passed_rows[6])
+		elif mutation:
+			print("KOTLIN_ASYNC_NAVIGATION_MEMBER_PROPERTY_MUTATION global=", passed_rows[0], " member=", passed_rows[1],
+				" compound=", passed_rows[2], " increment=", passed_rows[3], " decrement=", passed_rows[4],
+				" in_place_fir=", passed_rows[5], " readonly_refused=", passed_rows[6])
 		else:
 			print("KOTLIN_ASYNC_NAVIGATION_MEMBER_PROPERTY override=", passed_rows[0], " inherited=", passed_rows[1],
 				" safe_var=", passed_rows[2], " safe_override=", passed_rows[3], " constructor_val=", passed_rows[4],

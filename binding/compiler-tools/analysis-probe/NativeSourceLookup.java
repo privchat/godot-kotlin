@@ -11,6 +11,9 @@ import org.jetbrains.kotlin.analysis.api.KaSession;
 import org.jetbrains.kotlin.analysis.api.base.KaConstantValue;
 import org.jetbrains.kotlin.analysis.api.components.KaSubtypingErrorTypePolicy;
 import org.jetbrains.kotlin.analysis.api.components.KaDiagnosticCheckerFilter;
+import org.jetbrains.kotlin.analysis.api.resolution.KaCompoundAssignOperation;
+import org.jetbrains.kotlin.analysis.api.resolution.KaCompoundUnaryOperation;
+import org.jetbrains.kotlin.analysis.api.resolution.KaCompoundVariableAccessCall;
 import org.jetbrains.kotlin.analysis.api.resolution.KaExplicitReceiverValue;
 import org.jetbrains.kotlin.analysis.api.resolution.KaFunctionCall;
 import org.jetbrains.kotlin.analysis.api.resolution.KaImplicitInvokeCall;
@@ -82,6 +85,7 @@ public final class NativeSourceLookup {
     // Bound both the supplied arguments and the declaration. K2 still proves each parameter mapping.
     private static final int ARGUMENT_CEILING = 16;
     private static final int MEMBER_RECEIVER_HOPS = 3;
+    private static final Set<String> NUMERIC_WRITEBACK_OWNERS = Set.of("Byte", "Short", "Int", "Long", "Float", "Double");
     private static final Set<String> NULLABLE_LITERAL_TYPES = Set.of(
             "kotlin.String", "kotlin.Boolean", "kotlin.Char", "kotlin.Byte", "kotlin.Short",
             "kotlin.Int", "kotlin.Long", "kotlin.Float", "kotlin.Double");
@@ -126,12 +130,10 @@ public final class NativeSourceLookup {
         }
         if (reference.getParent() instanceof KtQualifiedExpression property
                 && property.getSelectorExpression() == reference) {
-            if (isMutationTarget((KtExpression) property)) return "";
-            return AnalyzeKt.analyze(file, session -> qualifiedPropertyLocation(session, file, files, property, leaf.getText()));
+            return propertyLocation(file, files, (KtExpression) property, leaf.getText());
         }
         if (!(reference.getParent() instanceof KtCallExpression call) || call.getCalleeExpression() != reference) {
-            if (isMutationTarget(reference)) return "";
-            return AnalyzeKt.analyze(file, session -> barePropertyLocation(session, file, files, reference, leaf.getText()));
+            return propertyLocation(file, files, reference, leaf.getText());
         }
         if ((call.getValueArgumentList() == null && call.getLambdaArguments().isEmpty())
                 || call.getValueArguments().size() > ARGUMENT_CEILING || call.getLambdaArguments().size() > 1) return "";
@@ -434,22 +436,76 @@ public final class NativeSourceLookup {
                 : imports.size() == 1 && target.equals(imports.get(0).getImportedFqName());
     }
 
-    private static boolean isMutationTarget(KtExpression expression) {
-        // A resolver can expose only the read portion when queried inside a
-        // compound mutation. Keep these operations on the existing FIR path.
+    private static String propertyLocation(KtFile file, List<KtFile> files, KtExpression property, String requestedName) {
+        var operation = propertyMutation(property);
+        if (operation != null) {
+            return AnalyzeKt.analyze(file, session -> propertyWriteLocation(session, file, files, property, operation, requestedName));
+        }
+        return AnalyzeKt.analyze(file, session -> property instanceof KtQualifiedExpression qualified
+                ? qualifiedPropertyLocation(session, file, files, qualified, requestedName)
+                : barePropertyLocation(session, file, files, property, requestedName));
+    }
+
+    private static KtExpression propertyMutation(KtExpression expression) {
         while (expression.getParent() instanceof KtParenthesizedExpression parent
                 && parent.getExpression() == expression) {
             expression = parent;
         }
-        if (expression.getParent() instanceof KtBinaryExpression binary) {
-            return binary.getLeft() == expression && KtTokens.ALL_ASSIGNMENTS.contains(binary.getOperationToken());
+        if (expression.getParent() instanceof KtBinaryExpression binary && binary.getLeft() == expression
+                && KtTokens.ALL_ASSIGNMENTS.contains(binary.getOperationToken())) return binary;
+        if (expression.getParent() instanceof KtUnaryExpression unary && unary.getBaseExpression() == expression
+                && (unary.getOperationToken() == KtTokens.PLUSPLUS || unary.getOperationToken() == KtTokens.MINUSMINUS)) return unary;
+        return null;
+    }
+
+    private static String propertyWriteLocation(KaSession session, KtFile file, List<KtFile> files,
+                                                 KtExpression target, KtExpression operation, String requestedName) {
+        if (!"1".equals(System.getenv("GODOT_KOTLIN_ANALYSIS_COMPLETE_SCOPE"))
+                || files.stream().anyMatch(PsiTreeUtil::hasErrorElements)
+                || !(session.resolveToCall(operation) instanceof KaSuccessCallInfo success)
+                || hasExpressionErrors(session, file, operation)) return "";
+        // Resolve the whole write. Resolving only the target can silently return the read half
+        // of a compound operation, or miss the assignment's inaccessible setter or type error.
+        KaPartiallyAppliedSymbol<?, ?> applied;
+        if (operation instanceof KtBinaryExpression assignment && assignment.getOperationToken() == KtTokens.EQ
+                && assignment.getRight() != null
+                && success.getCall() instanceof KaSimpleVariableAccessCall access
+                && access.getSimpleAccess() instanceof KaSimpleVariableAccess.Write write
+                && write.getValue() == assignment.getRight()) {
+            applied = access.getPartiallyAppliedSymbol();
+        } else if (success.getCall() instanceof KaCompoundVariableAccessCall compound
+                && builtinPropertyWriteback(operation, compound)) {
+            applied = compound.getVariablePartiallyAppliedSymbol();
+        } else {
+            return "";
         }
-        return expression.getParent() instanceof KtUnaryExpression unary && unary.getBaseExpression() == expression
-                && (unary.getOperationToken() == KtTokens.PLUSPLUS || unary.getOperationToken() == KtTokens.MINUSMINUS);
+        if (!(applied.getSignature().getSymbol() instanceof KaKotlinPropertySymbol symbol)
+                || symbol.getSetter() == null || symbol.isDelegatedProperty()
+                || applied.getExtensionReceiver() != null) return "";
+        if (target instanceof KtQualifiedExpression) {
+            return memberPropertyLocation(session, file, files, target, applied, symbol, requestedName);
+        }
+        return unqualifiedPropertyLocation(session, file, files, target, applied, symbol, requestedName);
+    }
+
+    private static boolean builtinPropertyWriteback(KtExpression expression, KaCompoundVariableAccessCall compound) {
+        var operation = compound.getCompoundOperation();
+        var operator = operation.getOperationCall().getSignature().getSymbol().getCallableId();
+        if (operator == null || operator.getClassId() == null || !operator.getPackageName().asString().equals("kotlin")
+                || !NUMERIC_WRITEBACK_OWNERS.contains(operator.getClassId().getRelativeClassName().asString())) return false;
+        if (expression instanceof KtBinaryExpression binary && operation instanceof KaCompoundAssignOperation assign) {
+            return binary.getOperationToken() != KtTokens.EQ && binary.getRight() != null && assign.getOperand() == binary.getRight();
+        }
+        if (!(expression instanceof KtUnaryExpression unary) || !(operation instanceof KaCompoundUnaryOperation update)) return false;
+        var kind = unary.getOperationToken() == KtTokens.PLUSPLUS
+                ? KaCompoundUnaryOperation.Kind.INC : KaCompoundUnaryOperation.Kind.DEC;
+        var order = unary instanceof KtPrefixExpression
+                ? KaCompoundUnaryOperation.Precedence.PREFIX : KaCompoundUnaryOperation.Precedence.POSTFIX;
+        return update.getKind() == kind && update.getPrecedence() == order;
     }
 
     private static String barePropertyLocation(KaSession session, KtFile file, List<KtFile> files,
-                                                KtNameReferenceExpression reference, String requestedName) {
+                                                KtExpression reference, String requestedName) {
         if (!"1".equals(System.getenv("GODOT_KOTLIN_ANALYSIS_COMPLETE_SCOPE"))
                 || !(session.resolveToCall(reference) instanceof KaSuccessCallInfo success)
                 || !(success.getCall() instanceof KaSimpleVariableAccessCall access)
@@ -457,6 +513,12 @@ public final class NativeSourceLookup {
         var applied = access.getPartiallyAppliedSymbol();
         if (!(applied.getSignature().getSymbol() instanceof KaKotlinPropertySymbol symbol)
                 || applied.getExtensionReceiver() != null) return "";
+        return unqualifiedPropertyLocation(session, file, files, reference, applied, symbol, requestedName);
+    }
+
+    private static String unqualifiedPropertyLocation(KaSession session, KtFile file, List<KtFile> files,
+                                                      KtExpression reference, KaPartiallyAppliedSymbol<?, ?> applied,
+                                                      KaKotlinPropertySymbol symbol, String requestedName) {
         if (applied.getDispatchReceiver() != null) {
             return memberPropertyLocation(session, file, files, reference, applied, symbol, requestedName);
         }

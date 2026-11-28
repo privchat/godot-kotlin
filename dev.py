@@ -13132,6 +13132,11 @@ def main():
                 editor_suite, "parity/editor_async_navigation.py", "editor-member-property-object-navigation", 90,
                 "--case", "member-property-object-lookup", "--log-dir", str(LOGS / "member-property-object-navigation"),
             )
+            property_mutation_navigation = suites.submit(
+                editor_suite, "parity/editor_async_navigation.py", "editor-member-property-mutation-navigation", 90,
+                "--case", "member-property-mutation-lookup",
+                "--log-dir", str(LOGS / "member-property-mutation-navigation"),
+            )
             dirty_property_navigation = suites.submit(
                 editor_suite, "parity/editor_dirty_property_navigation.py", "editor-dirty-property-navigation", 240,
             )
@@ -13177,6 +13182,7 @@ def main():
             print(same_package_navigation.result().strip())
             print(member_property_navigation.result().strip())
             print(object_property_navigation.result().strip())
+            print(property_mutation_navigation.result().strip())
             print(dirty_property_navigation.result().strip())
             print(source_root_completion.result().strip())
             for delivery in completion_delivery:
