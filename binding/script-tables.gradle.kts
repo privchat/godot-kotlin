@@ -7492,6 +7492,24 @@ fun buildScript(file: FileShape, chain: Chain, report: GeneratorReport): ParsedS
                         "VisualShaderNodeCustom._get_code requires (List<String>, List<String>, Shader.Mode, VisualShader.Type): String")
                     return null
                 }
+                if (engineDerives(chain.baseType, "VisualShaderNodeCustom")) {
+                    val signature = when (method.name) {
+                        "_get_property_options" -> Triple("PackedStringArray", listOf("Long"),
+                            "(index: Long): PackedStringArray")
+                        "_get_global_code" -> Triple("String", listOf("godot.api.Shader.Mode"),
+                            "(mode: Shader.Mode): String")
+                        "_get_func_code" -> Triple("String", listOf("godot.api.Shader.Mode", "godot.api.VisualShader.Type"),
+                            "(mode: Shader.Mode, stage: VisualShader.Type): String")
+                        else -> null
+                    }
+                    if (signature != null && (method.returnType != signature.first ||
+                            method.arguments.map { it.type } != signature.second ||
+                            method.arguments.any { it.vararg || it.default != null } || signaled || rpcAnnotation != null)
+                    ) {
+                        body.failAt(parsed.nameToken, "VisualShaderNodeCustom." + method.name + " requires " + signature.third)
+                        return null
+                    }
+                }
                 if (engineDerives(chain.baseType, "GLTFDocumentExtension") && method.name == "_import_post_parse" &&
                     (method.returnType != "godot.api.GodotError" || method.arguments.map { it.type } != listOf("GLTFState") ||
                         method.arguments.any { it.vararg || it.default != null } || signaled || rpcAnnotation != null)

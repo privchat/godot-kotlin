@@ -1280,6 +1280,25 @@ class WrongVisualShaderCode : VisualShaderNodeCustom() {
     fun _get_code(inputs: PackedStringArray, outputs: List<String>, mode: Shader.Mode, stage: VisualShader.Type): String = ""
 }
 """, "VisualShaderNodeCustom._get_code requires (List<String>, List<String>, Shader.Mode, VisualShader.Type): String", [], 1),
+    ("visual-shader-options-wrong-result", """
+import godot.api.VisualShaderNodeCustom
+class WrongVisualShaderOptions : VisualShaderNodeCustom() {
+    fun _get_property_options(index: Long): List<String> = emptyList()
+}
+""", "VisualShaderNodeCustom._get_property_options requires (index: Long): PackedStringArray", [], 1),
+    ("visual-shader-global-wrong-mode", """
+import godot.api.VisualShaderNodeCustom
+class WrongVisualShaderGlobal : VisualShaderNodeCustom() {
+    fun _get_global_code(mode: Long): String = ""
+}
+""", "VisualShaderNodeCustom._get_global_code requires (mode: Shader.Mode): String", [], 1),
+    ("visual-shader-function-wrong-stage", """
+import godot.api.Shader
+import godot.api.VisualShaderNodeCustom
+class WrongVisualShaderFunction : VisualShaderNodeCustom() {
+    fun _get_func_code(mode: Shader.Mode, stage: Long): String = ""
+}
+""", "VisualShaderNodeCustom._get_func_code requires (mode: Shader.Mode, stage: VisualShader.Type): String", [], 1),
     ("gltf-import-post-parse-wrong-result", """
 import godot.api.GLTFDocumentExtension
 import godot.api.GLTFState
@@ -10400,6 +10419,27 @@ def verify_visual_shader_code():
     print("Visual shader code: typed port names, engine source generation, refusal and cleanup passed")
 
 
+VISUAL_SHADER_HOOKS_TRACE = [
+    "VISUAL_SHADER_HOOKS_SHARED options=true default=true selected=true persisted=true removed=true released=true",
+    "VISUAL_SHADER_HOOKS_RESULT failures=0",
+]
+
+
+def visual_shader_hooks_passed(output):
+    trace = [line for line in output.splitlines() if line.startswith("VISUAL_SHADER_HOOKS_")]
+    return (trace == VISUAL_SHADER_HOOKS_TRACE and not export_log_errors(output)
+            and not re.search(r"Leaked instance|leaked at exit", output))
+
+
+def verify_visual_shader_hooks():
+    name = "visual-shader-hooks"
+    output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
+                      "--script", str(ROOT / "parity/visual-shader-hooks/probe.gd")], name, timeout=60)
+    if not visual_shader_hooks_passed(output):
+        raise RuntimeError(f"VisualShader option and code hooks failed; see logs/development/{name}.log")
+    print("VisualShader hooks: dropdown, global and fragment source, persistence and cleanup passed")
+
+
 def verify_outline_rows():
     name = "outline-rows"
     output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
@@ -13279,6 +13319,7 @@ def main():
         verify_nullable_ulong_rows()
         verify_outline_rows()
         verify_visual_shader_code()
+        verify_visual_shader_hooks()
         verify_named_2d_paths()
         verify_named_mesh_indices()
         verify_named_mesh_tangents()

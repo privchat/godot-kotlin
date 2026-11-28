@@ -130,3 +130,5 @@ glTF 导出由 `append_from_scene` 和 `generate_buffer` 触发 `GLTFDocumentExt
 `VisualShaderNodeCustom._get_code` 接收 `List<String>` 输入和输出变量、`Shader.Mode` 及 `VisualShader.Type`，返回 GLSL 片段。对应引擎入口为 `modules/visual_shader/visual_shader.cpp:704`。回调只接收 Godot `Array[String]`，未定型、打包数组或错型参数在 Kotlin 执行前拒绝。普通 Kotlin 字符串列表方法的入参兼容性保持原样。官方 beta3 无头对照在真实 CanvasItem 片元图检查代码生成、删除节点后重新生成及节点释放；着色器渲染需 GPU。
 
 `GLTFDocumentExtension._import_post_parse(state: GLTFState): GodotError` 可以在场景节点生成前修改解析所得节点，或通过 `ERR_INVALID_DATA` 拒绝导入。对照探针从同一 glTF 分别走 `append_from_file` 和 `append_from_buffer`，检查生成节点的名称和变换、拒绝码、注销与重复注册及引用释放。生成器拒绝返回整数或把回调状态声明为可空。引擎调用点为 `modules/gltf/gltf_document.cpp:7366,7394`。[无头验证脚本](../parity/gltf-import-policy/probe.gd)
+
+`VisualShaderNodeCustom` 的 `_get_property_options` 返回 `PackedStringArray`，`_get_global_code` 和 `_get_func_code` 分别接收 `Shader.Mode` 与阶段枚举。官方 beta3 对照用实际 CanvasItem 图触发回调，检查默认及显式选择产生的全局常量、片元函数插入位置、资源保存重载、移除节点后的着色器源码和引用清理。图形界面下拉菜单和 GPU 渲染的验收仍需对应环境。[无头验证脚本](../parity/visual-shader-hooks/probe.gd)
