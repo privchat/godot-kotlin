@@ -138,7 +138,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
 
     private record SplitOperandToken(SourcePosition operator, SourcePosition operand, IrStatementOrigin origin) {}
 
-    private record InfixOperandToken(SourcePosition operator, String spelling) {}
+    private record InfixOperandToken(SourcePosition receiverEnd, SourcePosition operator, SourcePosition operand,
+                                     String spelling, boolean grouped) {}
 
     private static final class WhenSubjectPrefix {
         private enum Part { START, BINDING_NAME, SEPARATOR, TYPE_NAME, TYPE_SUFFIX, TYPE_END, INITIALIZER }
@@ -252,9 +253,9 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             SourcePosition pendingSplitOperator = null;
             SourcePosition groupedOperand = null;
             IrStatementOrigin pendingOrigin = null;
-            SourcePosition previousIdentifier = null;
-            int previousStart = 0;
-            int previousEnd = 0;
+            SourcePosition pendingReceiverEnd = null;
+            String pendingSpelling = null;
+            int previousTokenEnd = -1;
             for (var token = lexer.getTokenType(); token != null; lexer.advance(), token = lexer.getTokenType()) {
                 int start = lexer.getTokenStart();
                 while (lineEnd >= 0 && lineEnd < start) {
@@ -266,12 +267,6 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 int column = start - lineStart;
                 leadingTokens.putIfAbsent(line, column);
                 var position = new SourcePosition(line, column);
-                if (previousIdentifier != null && line > previousIdentifier.line())
-                    infixOperands.put(position, new InfixOperandToken(previousIdentifier,
-                        text.substring(previousStart, previousEnd)));
-                previousIdentifier = token == KtTokens.IDENTIFIER ? position : null;
-                previousStart = start;
-                previousEnd = lexer.getTokenEnd();
                 if (pendingSplitOperator != null) {
                     if (token == KtTokens.LPAR) {
                         if (groupedOperand == null) groupedOperand = position;
@@ -281,9 +276,16 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                         var operand = groupedOperand != null && groupedOperand.line() > pendingSplitOperator.line()
                             ? groupedOperand : position;
                         if (operand.line() > pendingSplitOperator.line()) {
-                            var proof = new SplitOperandToken(pendingSplitOperator, operand, pendingOrigin);
-                            operatorOperands.put(position, proof);
-                            if (groupedOperand != null) operatorOperands.put(groupedOperand, proof);
+                            if (pendingOrigin != null) {
+                                var proof = new SplitOperandToken(pendingSplitOperator, operand, pendingOrigin);
+                                operatorOperands.put(position, proof);
+                                if (groupedOperand != null) operatorOperands.put(groupedOperand, proof);
+                            } else {
+                                var proof = new InfixOperandToken(pendingReceiverEnd, pendingSplitOperator, operand,
+                                    pendingSpelling, groupedOperand != null);
+                                infixOperands.put(position, proof);
+                                if (groupedOperand != null) infixOperands.put(groupedOperand, proof);
+                            }
                         }
                         pendingSplitOperator = null;
                         groupedOperand = null;
@@ -293,7 +295,13 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 if (origin != null) {
                     pendingSplitOperator = position;
                     pendingOrigin = origin;
+                } else if (token == KtTokens.IDENTIFIER && previousTokenEnd >= lineStart) {
+                    pendingSplitOperator = position;
+                    pendingOrigin = null;
+                    pendingReceiverEnd = new SourcePosition(line, previousTokenEnd - lineStart);
+                    pendingSpelling = text.substring(start, lexer.getTokenEnd());
                 }
+                previousTokenEnd = lexer.getTokenEnd();
                 // A subjectless when starts with a brace. Exclude subjectful
                 // comparisons even when the condition reuses an authored offset.
                 if (pendingWhen != null && token == KtTokens.LBRACE) authoredConditionHeaders.add(pendingWhen);
@@ -750,12 +758,15 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                            expression.getSymbol().getOwner().isInline() && !parameter.isNoinline()) {
                     instrumentInlineEntry(lambda, parameter, site.line(), inlineBodies.contains(lambda.getFunction()));
                 } else {
-                    var instrumented = continued(value, site.line(), true);
+                    var instrumented = value;
+                    if (index == 1 && args.size() == 2 && isReceiver(parameters.get(0).getKind()) &&
+                        expression instanceof IrCall call)
+                        instrumented = instrumentInfixOperand(call, value);
+                    if (instrumented == value) instrumented = continued(value, site.line(), true);
                     if (instrumented == value && index == 1 && args.size() == 2 &&
                         isReceiver(parameters.get(0).getKind()) && expression instanceof IrCall call) {
                         instrumented = instrumentCustomRangeOperand(call, value, site.line());
                         if (instrumented == value) instrumented = instrumentArithmeticOperand(call, value);
-                        if (instrumented == value) instrumented = instrumentInfixOperand(call, value);
                     }
                     if (instrumented == value && receiver >= 0 && index == args.size() - 1 &&
                         expression instanceof IrCall call) {
@@ -841,7 +852,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var operatorPosition = new SourcePosition(operator.line(), entry.getColumnNumber(operator.offset()));
             if (proof == null || proof.origin() != expected || !proof.operator().equals(operatorPosition))
                 return operand;
-            var location = splitOperandLocation(proof);
+            var location = splitOperandLocation(proof.operand());
             return location == null ? operand : instrument(operand, location);
         }
 
@@ -920,22 +931,29 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var function = call.getSymbol().getOwner();
             if (!function.isInfix()) return value;
             var left = call.getArguments().get(0);
-            var right = expressionSite(value);
+            var right = splitOperandStart(value);
             var leftEnd = left == null ? null : site(left.getEndOffset());
             if (leftEnd == null || right == null) return value;
             var token = splitOperators.infixOperands().get(
                 new SourcePosition(right.line(), entry.getColumnNumber(right.offset())));
-            if (token == null || token.operator().line() != leftEnd.line()) return value;
+            var receiverEnd = new SourcePosition(leftEnd.line(), entry.getColumnNumber(leftEnd.offset()));
+            if (token == null || !token.receiverEnd().equals(receiverEnd) ||
+                value.getEndOffset() > call.getEndOffset()) return value;
             var spelling = token.spelling();
             if (spelling.length() > 1 && spelling.startsWith("`") && spelling.endsWith("`"))
                 spelling = spelling.substring(1, spelling.length() - 1);
-            int endColumn = entry.getColumnNumber(leftEnd.offset());
-            if (!spelling.equals(function.getName().asString()) || endColumn >= token.operator().column() ||
-                !lines.get(leftEnd.line()).substring(endColumn, token.operator().column()).isBlank()) return value;
+            if (!spelling.equals(function.getName().asString())) return value;
 
-            // Match the authored infix spelling between the operands.
-            // Preserve the original receiver evaluation and resolved call.
-            return instrument(value, right);
+            // Do not extend hooks inside inline helpers that supply the proof
+            // for a caller's live callback scope.
+            if ((frameFunction == null || frameFunction.isInline()) &&
+                (token.grouped() || !lines.get(leftEnd.line()).substring(receiverEnd.column(),
+                    token.operator().column()).isBlank())) return value;
+
+            // The lexical receiver ends at the resolved receiver's boundary.
+            // Keep its evaluation ahead of the hook at the first authored RHS token.
+            var location = splitOperandLocation(token.operand());
+            return location == null ? value : instrument(value, location);
         }
 
         private IrExpression instrumentCustomRangeOperand(IrCall call, IrExpression value, int callLine) {
@@ -2906,21 +2924,24 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if (proof == null || proof.origin() != origin || leftEnd == null ||
                 leftEnd.line() > proof.operator().line() || leftEnd.line() == proof.operator().line() &&
                 entry.getColumnNumber(leftEnd.offset()) > proof.operator().column()) return null;
-            return splitOperandLocation(proof);
+            return splitOperandLocation(proof.operand());
         }
 
         private SplitOperandToken splitOperandToken(IrExpression value) {
+            var start = splitOperandStart(value);
+            return start == null ? null : splitOperators.operatorOperands().get(
+                new SourcePosition(start.line(), entry.getColumnNumber(start.offset())));
+        }
+
+        private Site splitOperandStart(IrExpression value) {
             // Grouped Boolean expressions lower to IrWhen, which may still start
             // at the first token of the authored operand.
             var start = value instanceof IrWhen when && shortCircuitOperand(when) != null
                 ? site(value.getStartOffset()) : expressionSite(value);
-            if (start == null || lines.get(start.line()).contains("godot.binding.ScriptBreaks.line(")) return null;
-            return splitOperators.operatorOperands().get(
-                new SourcePosition(start.line(), entry.getColumnNumber(start.offset())));
+            return start == null || lines.get(start.line()).contains("godot.binding.ScriptBreaks.line(") ? null : start;
         }
 
-        private Site splitOperandLocation(SplitOperandToken proof) {
-            var operand = proof.operand();
+        private Site splitOperandLocation(SourcePosition operand) {
             var lineOffsets = entry.getLineStartOffsets();
             if (operand.line() >= lineOffsets.length ||
                 lines.get(operand.line()).contains("godot.binding.ScriptBreaks.line(")) return null;

@@ -3337,6 +3337,22 @@ class BreakStore : GodotScript() {
         return "$observed:$second:$continuationTrace"
     }
 
+    fun kotlin_grouped_infix_continuations(enabled: Boolean): String {
+        continuationTrace = ""
+        if (!enabled) return "disabled:"
+        var observed = 7L
+        val first = continuationInfixValue("s", 10L) /* receiver trivia */ combine
+            /* member right */ (run { observed += 2L; continuationRangeEnd("r", observed) })
+        val second = continuationInfixValue("S", 30L) `with offset`
+            /* extension opener */ (
+                run { observed += 4L; continuationRangeEnd("R", observed) }
+            )
+        val explicit = continuationInfixValue("x", 2L).combine(
+            /* explicit grouped argument */ (continuationRangeEnd("y", observed))
+        )
+        return "$first:$second:$explicit:$observed:$continuationTrace"
+    }
+
     fun kotlin_explicit_infix_calls(): String {
         continuationTrace = ""
         val first = continuationInfixValue("x", 2L).combine(

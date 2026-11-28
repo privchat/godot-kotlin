@@ -13257,6 +13257,9 @@ def main():
                        "--case", "custom-infix", "--log", str(LOGS / "debugger-custom-infix-engine.log")],
                       "debugger-custom-infix", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
+                       "--case", "grouped-infix", "--log", str(LOGS / "debugger-grouped-infix-engine.log")],
+                      "debugger-grouped-infix", timeout=150).strip())
+        print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "assignment-setters", "--log", str(LOGS / "debugger-assignment-setters-engine.log")],
                       "debugger-assignment-setters", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),

@@ -298,6 +298,21 @@ def custom_infix(source):
     return fixture, expected
 
 
+def grouped_infix(source):
+    function = "kotlin_grouped_infix_continuations"
+    body = method_lines(source, function)
+    member = next(i for i, text in body if "member right" in text)
+    opener = next(i for i, text in body if "extension opener" in text)
+    interior = next(i for i, text in body if 'continuationRangeEnd("R", observed)' in text)
+    explicit = next(i for i, text in body if "explicit grouped argument" in text)
+    fixture = {"anchors": [member, opener, interior, explicit],
+               "calls": [[function, False], [function, True]],
+               "results": ["disabled:", "19:17:15:13:srmSRnxym"]}
+    expected = [([STORE, member, function], {"continuationTrace": "s", "observed": 7}),
+                ([STORE, opener, function], {"continuationTrace": "srmS", "observed": 9})]
+    return fixture, expected
+
+
 def assignment_setters(source):
     function = "kotlin_setter_continuations"
     explicit = "kotlin_explicit_indexed_set_call"
@@ -1607,6 +1622,7 @@ CASES = {
     "destination-collection-results": destination_collection_results,
     "iterable-map-translation": iterable_map_translation,
     "custom-infix": custom_infix,
+    "grouped-infix": grouped_infix,
     "assignment-setters": assignment_setters,
     "commented-destructuring": commented_destructuring,
     "composite-control": composite_control_conditions,
