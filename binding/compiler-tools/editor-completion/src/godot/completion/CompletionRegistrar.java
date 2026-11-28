@@ -113,6 +113,7 @@ import org.jetbrains.kotlin.fir.symbols.impl.FirAnonymousObjectSymbol;
 import org.jetbrains.kotlin.fir.symbols.impl.FirCallableSymbol;
 import org.jetbrains.kotlin.fir.symbols.impl.FirClassLikeSymbol;
 import org.jetbrains.kotlin.fir.symbols.impl.FirConstructorSymbol;
+import org.jetbrains.kotlin.fir.symbols.impl.FirFunctionSymbol;
 import org.jetbrains.kotlin.fir.symbols.impl.FirNamedFunctionSymbol;
 import org.jetbrains.kotlin.fir.symbols.impl.FirPropertyAccessorSymbol;
 import org.jetbrains.kotlin.fir.symbols.impl.FirPropertySymbol;
@@ -742,6 +743,27 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
 
     private static void reportArgumentLabel(CheckerContext context, Name name, FirValueParameterSymbol parameter,
                                             String cleanCompileCandidate) {
+        if (parameter.getContainingDeclarationSymbol() instanceof FirFunctionSymbol<?> selected) {
+            if (ClassMembersKt.isIntersectionOverride(selected)) return;
+            if (ClassMembersKt.isSubstitutionOverride(selected)) {
+                if (!COMPLETE_SOURCE_SCOPE) return;
+                FirFunctionSymbol<?> original = selected;
+                for (int depth = 0; ClassMembersKt.isSubstitutionOverride(original); depth++) {
+                    var base = ClassMembersKt.getOriginalForSubstitutionOverrideAttr(original.getFir());
+                    if (depth >= 32 || base == null || base.getSymbol() == original) return;
+                    original = base.getSymbol();
+                }
+                if (ClassMembersKt.isIntersectionOverride(original)) return;
+                var selectedParameters = selected.getValueParameterSymbols();
+                var sourceParameters = original.getValueParameterSymbols();
+                var slot = selectedParameters.indexOf(parameter);
+                if (slot < 0 || selectedParameters.size() != sourceParameters.size()) return;
+                // Substitution changes the parameter type. The indexed slot and authored label must both agree.
+                parameter = sourceParameters.get(slot);
+                if (!name.equals(parameter.getName())) return;
+                cleanCompileCandidate = "GODOT_K2_INHERITED_ARGUMENT_CANDIDATE";
+            }
+        }
         if (!parameter.getOrigin().getFromSource() || !hasExplicitParameterSource(parameter)
                 || !(parameter.getContainingDeclarationSymbol() instanceof FirCallableSymbol<?> owner)
                 || !owner.getOrigin().getFromSource()) return;

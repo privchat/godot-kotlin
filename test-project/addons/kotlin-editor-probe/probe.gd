@@ -120,6 +120,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_annotation_name_lookup")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kannotationcompletion":
 		call_deferred("_kotlin_annotation_completion")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kinheritedargumentlabels":
+		call_deferred("_kotlin_inherited_argument_labels")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kdelegatedargumentlabels":
 		call_deferred("_kotlin_delegated_argument_labels")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kannotationargumentlabels":
@@ -11204,6 +11206,52 @@ func _kotlin_named_argument_completion() -> void:
 			"argument label completion changed the saved file")
 	await _frames(3)
 	print("KOTLIN_NAMED_ARGUMENT_COMPLETION_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+
+func _kotlin_inherited_argument_labels() -> void:
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var scripts := EditorInterface.get_script_editor()
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "inherited labels require CodeEdit")
+	if editor != null:
+		var original := editor.text
+		var base := EditorInterface.get_base_control()
+		var fixtures := [
+			["superclass", "package test.project\nimport audit.members.Panel\nfun run(panel: Panel) = panel.inspect(det = \"kept\")\n",
+				2, "details", 2],
+			["interface", "package test.project\nimport audit.members.NamedPanel\nfun run(panel: NamedPanel) = panel.show(det = \"kept\")\n",
+				2, "details", 7],
+			["ordinary_control", "package test.project\nimport audit.members.neutral\nfun run() = neutral(det = \"kept\")\n",
+				2, "detailValue", 10],
+		]
+		for row in fixtures:
+			var expected := String(row[1]).replace("(det =", "(" + str(row[3]) + " =")
+			var completed := await _await_compiler_options(editor, row[1], row[2], "det", [row[3]], 12500)
+			if completed:
+				editor.set_code_completion_selected_index(0)
+				editor.confirm_code_completion(true)
+				completed = editor.text == expected
+			editor.cancel_code_completion()
+			var exact := await _analysis_source_preview(editor, base, expected, row[4], row[3], "InheritedArgumentLabels.kt", row[2])
+			print("KOTLIN_INHERITED_ARGUMENT_LABEL case=", row[0], " completion=", completed, " exact=", exact)
+			_check(completed and exact, "inherited argument label failed for " + row[0])
+		editor.text = "package test.project\nimport audit.members.Both\nfun run(value: Both) = value.choose(details = \"kept\")\n"
+		var ambiguous := await _p5295_lookup_refused(editor, base, "details", 2, editor.get_line(2).find("details") + 1)
+		print("KOTLIN_INHERITED_ARGUMENT_LABEL intersection_refused=", ambiguous)
+		_check(ambiguous, "intersection parameter navigated to an arbitrary source")
+		editor.text = original
+		editor.tag_saved_version()
+		_check(scripts.close_file(path) == OK and FileAccess.get_file_as_string(path) == disk,
+			"inherited argument labels changed the saved file")
+	await _frames(3)
+	print("KOTLIN_INHERITED_ARGUMENT_LABEL_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 

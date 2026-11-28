@@ -775,6 +775,8 @@ def main():
                        "KOTLIN_ANNOTATION_ARGUMENT_LABEL_RESULT"))
         probes.append(("kdelegatedargumentlabels", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
                        "KOTLIN_DELEGATED_ARGUMENT_LABEL_RESULT"))
+        probes.append(("kinheritedargumentlabels", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
+                       "KOTLIN_INHERITED_ARGUMENT_LABEL_RESULT"))
         probes.append(("kannotationpackages", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
                        "KOTLIN_ANNOTATION_PACKAGE_RESULT"))
         probes.append(("kimportlookup", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
@@ -806,7 +808,7 @@ def main():
             parser.error(f"{args.only} is not enabled by the selected options")
         probes = [probe for probe in probes if probe[0] == args.only]
     source_modes = ("kparameterlookup", "kfunctionvaluelookup", "kbinaryreferences", "ktypeannotationlookup", "kbareexpressioncompletion", "kindexedbarepackages", "kindexednestedsingletons", "kindexedconstructoraliases",
-                    "kannotationnamelookup", "kannotationcompletion", "kannotationpackages", "knamedargumentcompletion", "kannotationargumentlabels", "kdelegatedargumentlabels", "kimportlookup", "kattachedbarecompletion",
+                    "kannotationnamelookup", "kannotationcompletion", "kannotationpackages", "knamedargumentcompletion", "kannotationargumentlabels", "kdelegatedargumentlabels", "kinheritedargumentlabels", "kimportlookup", "kattachedbarecompletion",
                     "kcontextexactcompletion", "kcontextmembercompletion")
     for mode, source_engine, marker in probes:
         started = time.monotonic()
@@ -1000,6 +1002,22 @@ class AuditOrdinary
 """)
                     (project / "scripts/OtherAnnotations.kt").write_text("""package audit.decoy
 annotation class AuditTag(val level: Int = 0)
+""")
+                elif mode == "kinheritedargumentlabels":
+                    (project / "scripts/InheritedArgumentLabels.kt").write_text("""package audit.members
+open class Parent<T> {
+    fun inspect(details: T): T = details
+    fun inspect(detailDepth: Int): String = detailDepth.toString()
+}
+class Panel : Parent<String>()
+interface Named<T> {
+    fun show(details: T): T = details
+}
+class NamedPanel : Named<String>
+fun neutral(detailValue: String): Int = detailValue.length
+interface First<T> { fun choose(details: T): T }
+interface Second<T> { fun choose(details: T): T }
+abstract class Both : First<String>, Second<String>
 """)
                 elif mode == "kdelegatedargumentlabels":
                     (project / "scripts/DelegatedLabels.kt").write_text("""package audit.construct
