@@ -1087,3 +1087,24 @@ internal inline fun continuationModuleWideSafeRemainder(value: Long, divisor: In
 
 internal inline fun continuationModuleWideNarrowingControl(value: Long, divisor: Long, hit: Long, miss: Long, block: (Long) -> Long): Long =
     if (divisor != 0L && divisor.toInt() != 0 && value % divisor.toInt() == 0L) block(hit) else block(miss)
+
+internal inline fun continuationModuleForcedBitQuotient(value: Int, bits: Int, hit: Long, miss: Long,
+                                                        block: (Long) -> Long): Long =
+    if (value / ((bits and Int.MAX_VALUE) xor Int.MIN_VALUE) != 0) block(hit) else block(miss)
+
+internal inline fun continuationModuleForcedBitRemainder(value: Long, bits: Long, hit: Long, miss: Long,
+                                                         block: (Long) -> Long): Long =
+    if (value % ((bits shl 68) xor 8L) == 3L) block(hit) else block(miss)
+
+internal inline fun continuationModuleForcedBitWidened(value: Long, bits: Int, wide: Long, hit: Long, miss: Long,
+                                                       block: (Long) -> Long): Long =
+    if (value % (((bits and 255) xor 256).toLong()) != 300L ||
+        value % ((wide ushr 65) xor Long.MIN_VALUE) == 1L) block(hit) else block(miss)
+
+internal inline fun continuationModuleForcedBitUnproven(enabled: Boolean, value: Long, bits: Int, hit: Long,
+                                                         miss: Long, block: (Long) -> Long): Long =
+    if (enabled && value % ((bits shl 32) xor Int.MIN_VALUE) == 0L) block(hit) else block(miss)
+
+internal inline fun continuationModuleForcedBitOpaque(enabled: Boolean, value: Long, hit: Long, miss: Long,
+                                                       supply: () -> Long, block: (Long) -> Long): Long =
+    if (enabled && value % ((supply() and Long.MAX_VALUE) xor Long.MIN_VALUE) == 0L) block(hit) else block(miss)

@@ -3411,6 +3411,57 @@ class BreakStore : GodotScript() {
         return "$quotient:$remainder:$product:$opaque:$calls:$reads:$continuationTrace"
     }
 
+    private fun continuationForcedBitQuotientScalar(value: Long): Long = value
+    private fun continuationForcedBitRemainderScalar(value: Long): Long = value
+    private fun continuationForcedBitWidenedScalar(value: Long): Long = value
+    private fun continuationForcedBitUnprovenScalar(value: Long): Long = value
+    private fun continuationForcedBitOpaqueScalar(value: Long): Long = value
+
+    fun kotlin_forced_bit_divisor_continuations(mode: String): String {
+        continuationTrace = ""
+        val bits = when (mode) { "1" -> -1; "2" -> Int.MIN_VALUE; else -> 0 }
+        val wide = when (mode) { "1" -> Long.MAX_VALUE; "2" -> Long.MIN_VALUE; else -> 0L }
+        val value = if (mode == "1") Int.MIN_VALUE else 11
+        var calls = 0L
+        var reads = 0L
+        val first = continuationModuleForcedBitQuotient(value, bits, 3L, 5L) { selected ->
+            var delta = 2L
+            listOf(
+                run { calls += 1L; delta += 5L; continuationTrace += "q"; selected },
+                continuationForcedBitQuotientScalar(selected + calls + delta),
+            ).sum()
+        }
+        val second = continuationModuleForcedBitRemainder(11L, wide, 7L, 11L) { selected ->
+            var delta = 2L
+            listOf(
+                run { calls += 1L; delta += 5L; continuationTrace += "r"; selected },
+                continuationForcedBitRemainderScalar(selected + calls + delta),
+            ).sum()
+        }
+        val third = continuationModuleForcedBitWidened(300L, bits, wide, 13L, 17L) { selected ->
+            var delta = 2L
+            listOf(
+                run { calls += 1L; delta += 5L; continuationTrace += "w"; selected },
+                continuationForcedBitWidenedScalar(selected + calls + delta),
+            ).sum()
+        }
+        val fourth = continuationModuleForcedBitUnproven(mode != "2", 300L, bits, 19L, 23L) { selected ->
+            var delta = 2L
+            listOf(
+                run { calls += 1L; delta += 5L; continuationTrace += "u"; selected },
+                continuationForcedBitUnprovenScalar(selected + calls + delta),
+            ).sum()
+        }
+        val fifth = continuationModuleForcedBitOpaque(mode != "0", 300L, 29L, 31L, { reads += 1L; wide }) { selected ->
+            var delta = 2L
+            listOf(
+                run { calls += 1L; delta += 5L; continuationTrace += "o"; selected },
+                continuationForcedBitOpaqueScalar(selected + calls + delta),
+            ).sum()
+        }
+        return "$first:$second:$third:$fourth:$fifth:$calls:$reads:$continuationTrace"
+    }
+
     fun kotlin_earlier_inline_callbacks(): String {
         continuationTrace = ""
         var calls = 0L

@@ -337,6 +337,25 @@ def parity_divisors(source):
     return fixture, expected
 
 
+def forced_bit_divisors(source):
+    function = "kotlin_forced_bit_divisor_continuations"
+    body = method_lines(source, function)
+    anchors = [next(line for line, text in body if f"continuationForcedBit{operation}Scalar(" in text)
+               for operation in ("Quotient", "Remainder", "Widened", "Unproven", "Opaque")]
+    results = [
+        "18:23:36:57:74:5:0:qrwuo",
+        "14:23:44:57:70:5:1:qrwuo",
+        "18:23:36:57:74:5:1:qrwuo",
+    ]
+    fixture = {"anchors": anchors, "calls": [[function, str(mode)] for mode in range(len(results))], "results": results}
+    # Outer values refresh for the three pure selectors with forced bits. A
+    # masked shift may still permit zero and an opaque supplier may run user code.
+    rows = (("q", 1, 7), ("qr", 2, 7), ("qrw", 3, 7), ("qrwu", 3, 2), ("qrwuo", 4, 2))
+    expected = [([STORE, line, function], {"continuationTrace": trace, "calls": calls, "delta": delta})
+                for _ in results for line, (trace, calls, delta) in zip(anchors, rows, strict=True)]
+    return fixture, expected
+
+
 def earlier_inline_callbacks(source):
     function = "kotlin_earlier_inline_callbacks"
     body = method_lines(source, function)
@@ -1688,6 +1707,7 @@ CASES = {
     "local-updates": local_updates,
     "odd-divisors": odd_divisors,
     "parity-divisors": parity_divisors,
+    "forced-bit-divisors": forced_bit_divisors,
     "cross-width-divisors": cross_width_divisors,
     "earlier-inline": earlier_inline_callbacks,
     "standard-inline": standard_inline_callbacks,

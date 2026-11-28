@@ -13272,6 +13272,9 @@ def main():
                        "--case", "parity-divisors", "--log", str(LOGS / "debugger-parity-divisors-engine.log")],
                       "debugger-parity-divisors", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
+                       "--case", "forced-bit-divisors", "--log", str(LOGS / "debugger-forced-bit-divisors-engine.log")],
+                      "debugger-forced-bit-divisors", timeout=150).strip())
+        print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "cross-width-divisors", "--log", str(LOGS / "debugger-cross-width-divisors-engine.log")],
                       "debugger-cross-width-divisors", timeout=150).strip())
         for comparison_case in ("split-comparisons", "split-literal-null", "split-floating-comparisons",

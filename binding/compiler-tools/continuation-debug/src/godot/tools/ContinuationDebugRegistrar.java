@@ -2072,9 +2072,9 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var widened = widenedSignedOperand(operation);
             if (widened != null && owner.equals(signedIntegerOwner(operation.getType())))
                 return isNonzeroRangeDivisor(widened, signedIntegerOwner(widened.getType()), nonzero);
-            // An odd bit pattern cannot be zero at either signed integer width.
-            // The range proof separately checks every evaluated operand for purity.
-            if (knownLowBit(operation, owner) == LowBit.SET) return true;
+            // Any forced set bit excludes zero. The caller still checks purity
+            // for every evaluated operand, even one whose value cannot affect that bit.
+            if (knownIntegerBits(operation, owner).ones() != 0L) return true;
             // Negating even MIN_VALUE cannot turn a nonzero integer into zero.
             if (isNamedCall(operation, owner + ".unaryMinus", 1))
                 return isNonzeroRangeDivisor(operation.getArguments().get(0), owner, nonzero);
@@ -2090,8 +2090,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 if (left == null || right == null || !owner.equals(signedIntegerOwner(operation.getType())) ||
                     !left.getType().equals(operation.getType()) || !right.getType().equals(operation.getType()))
                     return false;
-                return knownLowBit(left, owner) == LowBit.SET && isNonzeroRangeDivisor(right, owner, nonzero) ||
-                    knownLowBit(right, owner) == LowBit.SET && isNonzeroRangeDivisor(left, owner, nonzero);
+                return (knownIntegerBits(left, owner).ones() & 1L) != 0L && isNonzeroRangeDivisor(right, owner, nonzero) ||
+                    (knownIntegerBits(right, owner).ones() & 1L) != 0L && isNonzeroRangeDivisor(left, owner, nonzero);
             }
             // OR keeps every set bit from either operand. The caller also proves
             // purity for both operands, including the side with unknown bits.
@@ -2214,58 +2214,83 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             return (amount & mask) != 0;
         }
 
-        private enum LowBit { CLEAR, SET, UNKNOWN }
+        // Masks contain only bits within the primitive result width. An unset
+        // bit in both masks is unknown, including when a variable's value is not tracked.
+        private record KnownBits(long ones, long zeros) {
+            private static final KnownBits UNKNOWN = new KnownBits(0L, 0L);
+        }
 
-        private LowBit knownLowBit(IrExpression expression, String owner) {
+        private KnownBits knownIntegerBits(IrExpression expression, String owner) {
             if (expression == null || !owner.equals(signedIntegerOwner(expression.getType())))
-                return LowBit.UNKNOWN;
+                return KnownBits.UNKNOWN;
+            int width = signedIntegerWidth(owner);
+            long mask = -1L >>> (64 - width);
             if (expression instanceof IrConst constant && constant.getValue() instanceof Number number)
-                return (number.longValue() & 1L) == 0L ? LowBit.CLEAR : LowBit.SET;
-            if (!(expression instanceof IrCall call)) return LowBit.UNKNOWN;
+                return new KnownBits(number.longValue() & mask, ~number.longValue() & mask);
+            if (!(expression instanceof IrCall call)) return KnownBits.UNKNOWN;
 
             var args = call.getArguments();
             if (args.size() == 1 && args.get(0) != null) {
                 var operand = args.get(0);
                 var from = signedIntegerOwner(operand.getType());
-                // Signed conversions preserve the least significant bit even when
-                // narrowing would invalidate a plain nonzero proof.
-                if (from != null && isNamedCall(call, from + ".to" + owner.substring("kotlin.".length()), 1))
-                    return knownLowBit(operand, from);
+                if (from != null && isNamedCall(call, from + ".to" + owner.substring("kotlin.".length()), 1)) {
+                    var bits = knownIntegerBits(operand, from);
+                    int sourceWidth = signedIntegerWidth(from);
+                    if (sourceWidth >= width) return new KnownBits(bits.ones() & mask, bits.zeros() & mask);
+                    long extension = mask << sourceWidth & mask;
+                    return signExtendedBits(bits, 1L << (sourceWidth - 1), extension);
+                }
             }
-            if (isNamedCall(call, owner + ".unaryMinus", 1)) return knownLowBit(args.get(0), owner);
+            if (isNamedCall(call, owner + ".unaryMinus", 1)) {
+                // Two's-complement negation preserves the least significant bit.
+                var bits = knownIntegerBits(args.get(0), owner);
+                return new KnownBits(bits.ones() & 1L, bits.zeros() & 1L);
+            }
             if (isNamedCall(call, owner + ".inv", 1)) {
-                return switch (knownLowBit(args.get(0), owner)) {
-                    case CLEAR -> LowBit.SET;
-                    case SET -> LowBit.CLEAR;
-                    case UNKNOWN -> LowBit.UNKNOWN;
-                };
+                var bits = knownIntegerBits(args.get(0), owner);
+                return new KnownBits(bits.zeros(), bits.ones());
             }
-            if (isNamedCall(call, owner + ".shl", 2)) {
-                if (!(args.get(1) instanceof IrConst distance) ||
-                    !(distance.getValue() instanceof Integer amount)) return LowBit.UNKNOWN;
-                int mask = owner.equals("kotlin.Long") ? 63 : 31;
-                return (amount & mask) == 0 ? knownLowBit(args.get(0), owner) : LowBit.CLEAR;
+            boolean leftShift = isNamedCall(call, owner + ".shl", 2);
+            boolean logicalRight = isNamedCall(call, owner + ".ushr", 2);
+            if (leftShift || logicalRight || isNamedCall(call, owner + ".shr", 2)) {
+                if (!(args.get(1) instanceof IrConst distance) || !(distance.getValue() instanceof Integer amount))
+                    return KnownBits.UNKNOWN;
+                int shift = amount & (width - 1);
+                var bits = knownIntegerBits(args.get(0), owner);
+                if (shift == 0) return bits;
+                if (leftShift)
+                    return new KnownBits((bits.ones() << shift) & mask, ((bits.zeros() << shift) | ((1L << shift) - 1L)) & mask);
+                long extension = mask ^ (mask >>> shift);
+                var shifted = new KnownBits(bits.ones() >>> shift, bits.zeros() >>> shift);
+                return logicalRight ? new KnownBits(shifted.ones(), shifted.zeros() | extension)
+                    : signExtendedBits(shifted, 1L << (width - 1 - shift), extension);
             }
 
-            // At bit zero, wrapping multiply is AND and wrapping
-            // addition/subtraction are XOR. Higher bits and overflow are irrelevant.
-            boolean and = isNamedCall(call, owner + ".and", 2) || isNamedCall(call, owner + ".times", 2);
+            boolean multiply = isNamedCall(call, owner + ".times", 2);
+            boolean addOrSubtract = isNamedCall(call, owner + ".plus", 2) ||
+                isNamedCall(call, owner + ".minus", 2);
+            boolean and = isNamedCall(call, owner + ".and", 2);
             boolean or = isNamedCall(call, owner + ".or", 2);
-            boolean xor = isNamedCall(call, owner + ".xor", 2) ||
-                isNamedCall(call, owner + ".plus", 2) || isNamedCall(call, owner + ".minus", 2);
-            if (!and && !or && !xor) return LowBit.UNKNOWN;
-            var left = knownLowBit(args.get(0), owner);
-            var right = knownLowBit(args.get(1), owner);
-            if (and) {
-                if (left == LowBit.CLEAR || right == LowBit.CLEAR) return LowBit.CLEAR;
-                return left == LowBit.SET && right == LowBit.SET ? LowBit.SET : LowBit.UNKNOWN;
+            boolean xor = isNamedCall(call, owner + ".xor", 2);
+            if (!and && !or && !xor && !multiply && !addOrSubtract) return KnownBits.UNKNOWN;
+            var left = knownIntegerBits(args.get(0), owner);
+            var right = knownIntegerBits(args.get(1), owner);
+            // At bit zero, wrapping multiply is AND and wrapping add/subtract
+            // is XOR. Higher bits can carry and remain unknown for those operations.
+            if (and || multiply) {
+                long resultMask = multiply ? 1L : mask;
+                return new KnownBits((left.ones() & right.ones()) & resultMask,
+                                     (left.zeros() | right.zeros()) & resultMask);
             }
-            if (or) {
-                if (left == LowBit.SET || right == LowBit.SET) return LowBit.SET;
-                return left == LowBit.CLEAR && right == LowBit.CLEAR ? LowBit.CLEAR : LowBit.UNKNOWN;
-            }
-            if (left == LowBit.UNKNOWN || right == LowBit.UNKNOWN) return LowBit.UNKNOWN;
-            return left == right ? LowBit.CLEAR : LowBit.SET;
+            if (or) return new KnownBits(left.ones() | right.ones(), left.zeros() & right.zeros());
+            long resultMask = addOrSubtract ? 1L : mask;
+            return new KnownBits(((left.ones() & right.zeros()) | (left.zeros() & right.ones())) & resultMask,
+                                 ((left.ones() & right.ones()) | (left.zeros() & right.zeros())) & resultMask);
+        }
+
+        private static KnownBits signExtendedBits(KnownBits bits, long sign, long extension) {
+            return new KnownBits((bits.ones() & sign) == 0L ? bits.ones() : bits.ones() | extension,
+                                 (bits.zeros() & sign) == 0L ? bits.zeros() : bits.zeros() | extension);
         }
 
         private static boolean maskClearsBit(IrExpression operand) {
