@@ -97,3 +97,5 @@ glTF 导出由 `append_from_scene` 和 `generate_buffer` 触发 `GLTFDocumentExt
 `Mesh._surface_get_blend_shape_arrays(surface: Long)` 可返回 `MeshBlendShapeArrays`。按形状顺序发布带类型的 `Array[Array]`，包括顶点和可选法线、切线。传入同一基准表面的顶点数并保持形状的通道一致。错误尺寸、非有限值和超出预算会拒绝整批。官方 .NET 对照以公开 ImporterMesh 和 SurfaceTool 读取两个形状，并检验 SurfaceTool 保留基准索引。
 
 `GLTFState.editDocumentExtras` 可在主线程暂存并更新文档顶层 `extras`。从 `GLTFDocumentExtension._export_post` 返回该方法的结果即可把更新写入 GLB。非 OK 回调、非法 JSON 数据和非字典的既有 extras 保留原文档。成功只写一次顶层 extras，保留节点 extras、其他顶层字段和未编辑的对象键。保留草稿供后续调用也无法再写回。与 C# 的同输入对照使用带真实网格和二进制区段的 GLB。
+
+`NavigationMeshSourceGeometryData2D.replaceProjectedObstructions` 和 `projectedObstructionSnapshot` 在 Kotlin 中读写 `NavigationProjectedObstruction2D`。替换前验证全部 1 版记录和打包坐标，每批最多 128 个闭合多边形、4096 个顶点。退化、非有限或超过坐标范围的多边形拒绝整批。空列表只清除投影障碍，保留可通行轮廓。调用应在主线程且先于烘焙。官方 .NET 对照通过真实 NavigationServer2D 烘焙核对普通障碍的半径扩张和 carve 的精确裁切，并验证文本、二进制资源往返。

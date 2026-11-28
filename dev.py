@@ -10043,6 +10043,22 @@ PACKED_COLOR_MAP_SHARED_RESULT = ("PACKED_COLOR_MAP_SHARED exact=true detached=t
                                   "refused=true binary=true text=true")
 
 
+PROJECTED_OBSTRUCTIONS_SHARED_RESULT = (
+    "PROJECTED_OBSTRUCTIONS_SHARED exact=true detached=true centers=true radius=true refused=true "
+    "binary=true text=true cleared=true released=true"
+)
+
+
+def verify_projected_obstructions():
+    name = "projected-obstructions"
+    output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
+                      "--script", str(ROOT / "parity/projected-obstructions/probe.gd")], name, timeout=60)
+    if (PROJECTED_OBSTRUCTIONS_SHARED_RESULT not in output or "PROJECTED_OBSTRUCTIONS_RESULT failures=0" not in output
+            or engine_diagnostic_lines(output) or re.search(r"Leaked instance|leaked at exit", output)):
+        raise RuntimeError(f"Navigation projected obstructions failed; see logs/development/{name}.log")
+    print("Projected obstructions: typed records, actual carve bake, persistence and release passed")
+
+
 def verify_outline_rows():
     name = "outline-rows"
     output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
@@ -12894,6 +12910,7 @@ def main():
         verify_ulong_key_rows()
         verify_nullable_ulong_rows()
         verify_outline_rows()
+        verify_projected_obstructions()
         verify_packed_byte_rows()
         verify_double_row_maps()
         for key_mode in ("int8", "uint8", "int16", "uint16", "int32", "uint32"):

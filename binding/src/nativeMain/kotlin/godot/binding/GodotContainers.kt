@@ -13,6 +13,11 @@ import godot.scripting.validPreviewMetadata
 import godot.scripting.GltfNodeJson.Value as GltfJsonValue
 import godot.gdext.*
 import godot.scripting.Color
+import godot.scripting.NavigationProjectedObstruction2D
+import godot.scripting.MAX_PROJECTED_OBSTRUCTIONS
+import godot.scripting.MAX_PROJECTED_POINTS
+import godot.scripting.validProjectedObstruction
+import godot.scripting.PackedVector2Array
 import godot.scripting.NodePath
 import godot.scripting.PackedByteArray
 import godot.scripting.PackedColorArray
@@ -2277,21 +2282,65 @@ internal fun writeGltfDocumentExtras(stateId: Long, edits: Map<String, GltfJsonV
 }
 
 /** GLTFState.get_json returns a Dictionary sharing the state backing storage. */
-private fun <T> withGltfDocumentJson(stateId: Long, read: (GDExtensionConstVariantPtr) -> T?): T? = memScoped {
-    if (!NodeAccess.isClassOf(stateId, "GLTFState")) return null
-    val state = CValue.Instance(stateId).build(this) ?: return null
+private fun <T> withGltfDocumentJson(stateId: Long, read: (GDExtensionConstVariantPtr) -> T?): T? =
+    withObjectMethodResult(stateId, "GLTFState", "get_json") { json ->
+        if (variantTypeOf(json) == GDEXTENSION_VARIANT_TYPE_DICTIONARY) read(json) else null
+    }
+
+private fun <T> withObjectMethodResult(
+    id: Long, type: String, method: String, read: (GDExtensionConstVariantPtr) -> T?,
+): T? = memScoped {
+    if (!NodeAccess.isClassOf(id, type)) return null
+    val objectSlot = CValue.Instance(id).build(this) ?: return null
     try {
-        val json = callNoArgs(this, state.pointer, "get_json") ?: return null
+        val result = callNoArgs(this, objectSlot.pointer, method) ?: return null
         try {
-            if (variantTypeOf(json.pointer) != GDEXTENSION_VARIANT_TYPE_DICTIONARY) return null
-            read(json.pointer)
+            read(result.pointer)
         } finally {
-            json.destroy()
+            result.destroy()
         }
     } finally {
-        state.destroy()
+        objectSlot.destroy()
     }
 }
+
+internal fun readProjectedObstructions2D(id: Long): List<NavigationProjectedObstruction2D>? =
+    withObjectMethodResult(id, "NavigationMeshSourceGeometryData2D", "get_projected_obstructions") { result ->
+        if (variantTypeOf(result) != GDEXTENSION_VARIANT_TYPE_ARRAY) return@withObjectMethodResult null
+        var remaining = MAX_PROJECTED_POINTS * 2
+        var rows = 0
+        walkIndexedWith(result) { row ->
+            if (++rows > MAX_PROJECTED_OBSTRUCTIONS || variantTypeOf(row) != GDEXTENSION_VARIANT_TYPE_DICTIONARY)
+                return@walkIndexedWith null
+            val fields = readDictionaryWith(row) { value ->
+                when (variantTypeOf(value)) {
+                    GDEXTENSION_VARIANT_TYPE_INT -> variantReadInt(value)
+                    GDEXTENSION_VARIANT_TYPE_BOOL -> variantReadBoolean(value)
+                    GDEXTENSION_VARIANT_TYPE_PACKED_FLOAT32_ARRAY -> walkIndexedWith(value) { cell ->
+                        if (remaining-- <= 0 || variantTypeOf(cell) != GDEXTENSION_VARIANT_TYPE_FLOAT) null
+                        else memScoped {
+                            val decode = Gd.variantToTypeConstructor?.invoke(GDEXTENSION_VARIANT_TYPE_FLOAT) ?: return@memScoped null
+                            val number = alloc<DoubleVar>()
+                            decode.invoke(number.ptr, cell)
+                            number.value
+                        }
+                    }
+                    else -> null
+                }
+            } ?: return@walkIndexedWith null
+            if (fields.size != 3 || fields["version"] != 1L) return@walkIndexedWith null
+            val carve = fields["carve"] as? Boolean ?: return@walkIndexedWith null
+            val flat = fields["vertices"] as? List<*> ?: return@walkIndexedWith null
+            if (flat.size < 6 || flat.size % 2 != 0) return@walkIndexedWith null
+            val points = (flat.indices step 2).map { index ->
+                val x = flat[index] as? Double ?: return@walkIndexedWith null
+                val y = flat[index + 1] as? Double ?: return@walkIndexedWith null
+                Vector2(x, y)
+            }
+            if (!validProjectedObstruction(points)) return@walkIndexedWith null
+            NavigationProjectedObstruction2D(PackedVector2Array(points), carve)
+        }
+    }
 
 private fun readGltfExtrasField(json: GDExtensionConstVariantPtr): GltfNodeJson? = memScoped {
     val getKeyed = Gd.variantGetKeyed ?: return null
