@@ -1116,6 +1116,11 @@ object TerrainCache : TerrainRole
 object TerrainColor
 private object TerrainCamera : TerrainRole
 class TerrainCastle : TerrainRole
+class Shelf
+val Shelf.shelfCaption: String get() = "caption"
+val Shelf.shelfCapacity: Int get() = 9
+private val Shelf.shelfCamera: String get() = "private"
+val Int.shelfCaret: String get() = "different receiver"
 val packageCapAlpha = 1
 val packageCapBeta = 2
 val packageCapGamma = 3
@@ -1139,6 +1144,10 @@ data object RouteBeacon : RouteRole
 object RouteBridge
 private object RouteBell : RouteRole
 class RouteBase : RouteRole
+val <T> kotlin.collections.List<T>?.wardLimit: Int get() = this?.size ?: 0
+val <T> List<T>?.wardLabel: String get() = "different type"
+val String.wardLedger: Int get() = length
+private val <T> List<T>?.wardLock: Int get() = 0
 """)
                     (project / "scripts/WildcardDecoy.kt").write_text("""package editor.assets.hidden
 val zoneOutside: String = "different package"

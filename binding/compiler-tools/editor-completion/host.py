@@ -1455,6 +1455,10 @@ def bare_package_candidates(imports, sources, prefix, allow_calls, existing):
                     continue
                 if token == "fun":
                     name, _ = function_name(text, match.end())
+                elif token in ("val", "var"):
+                    name, _ = callable_declaration_name(text, match.end())
+                    if name and not IDENTIFIER.fullmatch(name):
+                        name = None
                 else:
                     spelling = IDENTIFIER.match(text, skip_whitespace(text, match.end()))
                     name = spelling[0] if spelling and spelling[0] not in KOTLIN_HARD_KEYWORDS else None
@@ -1964,6 +1968,14 @@ def function_name(text, start):
     and a receiver type are walked structurally. A name this reader cannot pin down refuses the whole
     file, so a misread head may never stand in for a candidate that is not there.
     """
+    name, index = callable_declaration_name(text, start)
+    if index is None or index >= len(text) or text[index] != "(":
+        return None, None
+    return name, index
+
+
+def callable_declaration_name(text, start):
+    """Find a function or property name after any type parameters and receiver segments."""
     index = skip_whitespace(text, start)
     if index < len(text) and text[index] == "<":
         index = angle_brackets_end(text, index)
@@ -1997,8 +2009,6 @@ def function_name(text, start):
         if index >= len(text) or text[index] != ".":
             break
         index = skip_whitespace(text, index + 1)
-    if index >= len(text) or text[index] != "(":
-        return None, None
     return declared, index
 
 

@@ -9296,6 +9296,11 @@ func _kotlin_indexed_bare_packages() -> void:
 				2, "TerrainCa", ["TerrainCache"]],
 			["wildcard_data_object", "package test.project\nimport editor.assets.*\nfun inspect(): RouteRole =\n    RouteB\n",
 				3, "RouteB", ["RouteBeacon"]],
+			["same_package_extension_property", "package test.project\nfun Shelf.inspect(): String =\n    shelfCa\n",
+				2, "shelfCa", ["shelfCaption"]],
+			["wildcard_generic_extension_property",
+				"package test.project\nimport editor.assets.*\nfun List<String>?.inspect(): Int =\n    wardL\n",
+				3, "wardL", ["wardLimit"]],
 			["local_and_indexed", 'package test.project\nfun inspect(): String {\n    val groupLocal = "local"\n    return group\n}\n',
 				3, "group", ["groupLocal", "groupTitle"]],
 		]
@@ -9304,6 +9309,12 @@ func _kotlin_indexed_bare_packages() -> void:
 			var passed: bool = exact and editor.text == row[1]
 			print("KOTLIN_INDEXED_BARE_PACKAGE case=", row[0], " passed=", passed)
 			_check(passed, "indexed Kotlin bare completion failed for " + row[0])
+			if passed and row[0] == "wildcard_generic_extension_property":
+				editor.set_code_completion_selected_index(0)
+				editor.confirm_code_completion(true)
+				var extension_inserted: bool = editor.text == String(row[1]).replace("wardL\n", "wardLimit\n")
+				print("KOTLIN_INDEXED_BARE_PACKAGE extension_property_inserted=", extension_inserted)
+				_check(extension_inserted, "extension property completion changed the receiver or surrounding expression")
 			if passed and row[0] == "same_package_singleton":
 				editor.set_code_completion_selected_index(0)
 				editor.confirm_code_completion(true)
