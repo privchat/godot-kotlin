@@ -524,6 +524,39 @@ def initialized_continue_tail(source):
     return fixture, expected
 
 
+def late_initialized_tail(source):
+    branch = "kotlin_late_initialized_tail"
+    cleanup = "kotlin_finally_initialized_tail"
+    unsafe = "kotlin_late_tail_continue_control"
+
+    def locations(function):
+        body = method_lines(source, function)
+        tail = next(line for line, text in body if "continuationScopedTail(count, expected, total)" in text)
+        outside = next(line for line, text in body if text.strip() == 'return "$count:$total:$continuationTrace"')
+        return tail, outside
+
+    branch_tail, branch_outside = locations(branch)
+    cleanup_tail, cleanup_outside = locations(cleanup)
+    skipped = next(line for line, text in method_lines(source, unsafe) if "continue can skip the late value" in text)
+    fixture = {
+        "anchors": [branch_tail, branch_outside, cleanup_tail, cleanup_outside, skipped],
+        "calls": [[branch, False], [branch, True], [cleanup, False], [cleanup, True], [unsafe]],
+        "results": ["disabled:", "91:2:C12/7/1;N14/9/2;", "disabled:", "93:2:KF16/5/1;TFN19/6/2;", "2:1/0/1;W9;2/0/2;"],
+    }
+    snapshots = (
+        (branch, branch_tail, "C", 12, 7, 1),
+        (branch, branch_tail, "C12/7/1;N", 14, 9, 2),
+        (branch, branch_outside, "C12/7/1;N14/9/2;", 91, None, 2),
+        (cleanup, cleanup_tail, "KF", 16, 5, 1),
+        (cleanup, cleanup_tail, "KF16/5/1;TFN", 19, 6, 2),
+        (cleanup, cleanup_outside, "KF16/5/1;TFN19/6/2;", 93, None, 2),
+    )
+    expected = [([STORE, line, function], {"continuationTrace": trace, "count": count,
+                 "expected": value, "total": total, "waiting": None})
+                for function, line, trace, count, value, total in snapshots]
+    return fixture, expected
+
+
 def when_subject_entry(source):
     function = "kotlin_when_subject_entry"
     body = method_lines(source, function)
@@ -1903,6 +1936,7 @@ CASES = {
     "composite-control": composite_control_conditions,
     "scoped-loop-tail": scoped_loop_tail,
     "initialized-continue-tail": initialized_continue_tail,
+    "late-initialized-tail": late_initialized_tail,
     "when-subject-entry": when_subject_entry,
     "when-dynamic-labels": when_dynamic_labels,
     "when-grouped-subject": when_grouped_subject,

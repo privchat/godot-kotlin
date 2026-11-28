@@ -2927,28 +2927,25 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             return expression instanceof IrConst constant && constant.getValue() == null;
         }
 
-        private static boolean transparentDoWhile(IrBlock block) {
+        private boolean transparentDoWhile(IrBlock block) {
             return block.getOrigin() == null && block.getStatements().size() == 1 &&
                 block.getStatements().get(0) instanceof IrDoWhileLoop loop && hasSafeTailScope(loop);
         }
 
-        private static boolean hasSafeTailScope(IrDoWhileLoop loop) {
-            if (loop.getOrigin() != IrStatementOrigin.Companion.getDO_WHILE_LOOP() ||
+        private boolean hasSafeTailScope(IrDoWhileLoop loop) {
+            if (scope == null || loop.getOrigin() != IrStatementOrigin.Companion.getDO_WHILE_LOOP() ||
                 !(loop.getBody() instanceof IrComposite body)) return false;
             var statements = body.getStatements();
-            int lastInitializer = -1;
-            for (int index = 0; index < statements.size(); index++) {
-                if (!(statements.get(index) instanceof IrDeclaration declaration)) continue;
+            int remaining = 0;
+            for (var statement : statements) {
+                if (!(statement instanceof IrDeclaration declaration)) continue;
                 if (!(declaration instanceof IrVariable local) || local.getName().isSpecial() ||
                     local.getOrigin() != IrDeclarationOrigin.Companion.getDEFINED() ||
-                    local.getInitializer() == null) return false;
-                lastInitializer = index;
+                    local.getInitializer() == null && !refreshableScalar(local, true)) return false;
+                remaining++;
             }
-            if (lastInitializer < 0) return true;
+            if (remaining == 0) return true;
 
-            // A continue within the initialization prefix can reach the tail before
-            // a local has a value. Later continues share the initialized tail scope.
-            // A continue inside a nested loop remains local to that loop.
             class TailContinueSearch extends IrVisitor<Unit, Void> {
                 boolean found;
 
@@ -2963,10 +2960,23 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 }
             }
             var search = new TailContinueSearch();
-            for (int index = 0; index <= lastInitializer && !search.found; index++) {
-                statements.get(index).accept(search, null);
+            var uninitialized = new ArrayList<IrVariable>();
+            for (var statement : statements) {
+                // A target-loop continue in this prefix may bypass a value, even
+                // if the statement would definitely assign it on normal exit.
+                statement.accept(search, null);
+                if (search.found) return false;
+                if (statement instanceof IrVariable local) {
+                    if (local.getInitializer() == null) uninitialized.add(local);
+                    else remaining--;
+                } else {
+                    int before = uninitialized.size();
+                    uninitialized.removeIf(variable -> assignsOnFallthrough(statement, variable));
+                    remaining -= before - uninitialized.size();
+                }
+                if (remaining == 0) return true;
             }
-            return !search.found;
+            return false;
         }
 
         private IrExpression instrumentForSource(IrBlock loop) {

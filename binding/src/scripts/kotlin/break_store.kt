@@ -5201,6 +5201,79 @@ class BreakStore : GodotScript() {
         return "$count:$total:$continuationTrace"
     }
 
+    fun kotlin_late_initialized_tail(enabled: Boolean): String {
+        continuationTrace = ""
+        if (!enabled) return "disabled:"
+        var count = 91L
+        var total = 0L
+        do {
+            var count: Long
+            val expected: Long
+            if (total == 0L) {
+                count = 4L
+                expected = 7L
+            } else {
+                count = 5L
+                expected = 9L
+            }
+            total += 1L
+            if (total == 1L) {
+                count += expected + 1L
+                continuationTrace += "C"
+                continue
+            }
+            count += expected
+            continuationTrace += "N"
+        } while (
+            /* Late-assigned condition locals */ continuationScopedTail(count, expected, total)
+        )
+        return "$count:$total:$continuationTrace"
+    }
+
+    fun kotlin_finally_initialized_tail(enabled: Boolean): String {
+        continuationTrace = ""
+        if (!enabled) return "disabled:"
+        var count = 93L
+        var total = 0L
+        do {
+            var count: Long
+            val expected: Long
+            try {
+                if (total == 0L) throw IllegalStateException("first")
+                count = 13L
+                continuationTrace += "T"
+            } catch (_: IllegalStateException) {
+                count = 11L
+                continuationTrace += "K"
+            } finally {
+                expected = 5L + total
+                continuationTrace += "F"
+            }
+            count += expected
+            total += 1L
+            if (total == 1L) continue
+            continuationTrace += "N"
+        } while (
+            /* Try and finally settle condition locals */ continuationScopedTail(count, expected, total)
+        )
+        return "$count:$total:$continuationTrace"
+    }
+
+    fun kotlin_late_tail_continue_control(): String {
+        continuationTrace = ""
+        var total = 0L
+        do {
+            var waiting: Long
+            total += 1L
+            if (total == 1L) continue
+            waiting = 9L
+            continuationTrace += "W$waiting;"
+        } while (
+            /* A continue can skip the late value */ continuationScopedTail(total, 0L, total)
+        )
+        return "$total:$continuationTrace"
+    }
+
     private fun continuationWhenSubject(tag: String, value: Long): Long {
         continuationTrace += tag
         return value
