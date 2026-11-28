@@ -156,6 +156,8 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
             "1".equals(System.getenv("GODOT_KOTLIN_COMPLETION_ARGUMENT_LABEL_PROOF"));
     private static final boolean CONSTRUCTOR_ALIAS_COMPLETION =
             "1".equals(System.getenv("GODOT_KOTLIN_COMPLETION_CONSTRUCTOR_ALIAS"));
+    private static final boolean SINGLETON_VALUE_COMPLETION =
+            "1".equals(System.getenv("GODOT_KOTLIN_COMPLETION_SINGLETON_VALUE"));
     private static final String CONTEXT_PREFIX = System.getenv().getOrDefault("GODOT_KOTLIN_COMPLETION_CONTEXT_PREFIX", "");
     private static final boolean CONTEXT_PROOF = "1".equals(System.getenv("GODOT_KOTLIN_COMPLETION_CONTEXT_PROOF"));
     // Send one extra spelling so the host can detect an incomplete verification set.
@@ -316,6 +318,24 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                         }
                     });
                 }
+                @Override public Set<FirExpressionChecker<FirResolvedQualifier>> getResolvedQualifierCheckers() {
+                    if (LOOKUP == null || !COMPLETE_SOURCE_SCOPE || !SINGLETON_VALUE_COMPLETION) return Set.of();
+                    return Set.of(new FirExpressionChecker<>(MppCheckerKind.Common) {
+                        @Override public void check(CheckerContext context, DiagnosticReporter reporter,
+                                                    FirResolvedQualifier qualifier) {
+                            if (!isLookupBuffer(context) || qualifier instanceof FirErrorResolvedQualifier
+                                    || qualifier.getConeTypeOrNull() == null
+                                    || qualifier.getConeTypeOrNull() instanceof ConeErrorType
+                                    || !qualifier.getNonFatalDiagnostics().isEmpty()
+                                    || !(qualifier.getQualifierSymbol() instanceof FirRegularClassSymbol singleton)
+                                    || singleton.getClassKind() != ClassKind.OBJECT
+                                    || singleton.getClassId().getOuterClassId() != null) return;
+                            var name = expressionQualifierToken(context, qualifier.getSource());
+                            if (name != null) reportSourceClassifier(context, singleton, name, 4);
+                        }
+                    });
+                }
+
                 @Override public Set<FirExpressionChecker<FirPropertyAccessExpression>> getPropertyAccessExpressionCheckers() {
                     if (LOOKUP == null) return Set.of();
                     return Set.of(new FirExpressionChecker<>(MppCheckerKind.Common) {

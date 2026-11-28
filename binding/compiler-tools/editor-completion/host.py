@@ -1416,7 +1416,7 @@ def reference_completions(source_text, sources, output, env, prefix, complete_sc
 
 
 SOURCE_PACKAGE_STAR_IMPORT = re.compile(r"(?m)^[ \t]*import[ \t]+(" + ANCHOR_TYPE_NAME + r")[ \t]*\.[ \t]*\*[ \t]*;?[ \t]*\r?$")
-BARE_PACKAGE_TOKENS = re.compile(r"::\s*class\b|\b(?:val|var|fun|class|typealias)\b|[(){}\[\]]")
+BARE_PACKAGE_TOKENS = re.compile(r"::\s*class\b|\b(?:val|var|fun|class|object|typealias)\b|[(){}\[\]]")
 
 
 def source_package(masked_source):
@@ -1519,7 +1519,9 @@ def bare_expression_completions(source_text, sources, output, env, prefix, compl
     indexed = bare_package_candidates(imports, sources[1:], prefix, allow_calls, names)
     if indexed is None:
         return "- false false"
-    probe_env = dict(env, GODOT_KOTLIN_COMPLETION_CONSTRUCTOR_ALIAS="1") if allow_calls else env
+    probe_env = dict(env, GODOT_KOTLIN_COMPLETION_SINGLETON_VALUE="1")
+    if allow_calls:
+        probe_env["GODOT_KOTLIN_COMPLETION_CONSTRUCTOR_ALIAS"] = "1"
     return verified_completion_rows(before, after, sorted(names | indexed.keys()), sources, output, probe_env,
                                     compile_sources, kinds=kinds, imported_names=imported_names, indexed_names=indexed,
                                     attached_source=attached_source)

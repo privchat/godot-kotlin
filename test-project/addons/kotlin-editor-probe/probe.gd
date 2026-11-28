@@ -9292,6 +9292,10 @@ func _kotlin_indexed_bare_packages() -> void:
 			["explicit_type_arguments",
 				'package test.project\nfun inspect(): StageGeneric<String> =\n    StageGe<String>("name")\n', 2, "StageGe",
 				["StageGeneric"]],
+			["same_package_singleton", "package test.project\nfun inspect(): TerrainRole =\n    TerrainCa\n",
+				2, "TerrainCa", ["TerrainCache"]],
+			["wildcard_data_object", "package test.project\nimport editor.assets.*\nfun inspect(): RouteRole =\n    RouteB\n",
+				3, "RouteB", ["RouteBeacon"]],
 			["local_and_indexed", 'package test.project\nfun inspect(): String {\n    val groupLocal = "local"\n    return group\n}\n',
 				3, "group", ["groupLocal", "groupTitle"]],
 		]
@@ -9300,6 +9304,12 @@ func _kotlin_indexed_bare_packages() -> void:
 			var passed: bool = exact and editor.text == row[1]
 			print("KOTLIN_INDEXED_BARE_PACKAGE case=", row[0], " passed=", passed)
 			_check(passed, "indexed Kotlin bare completion failed for " + row[0])
+			if passed and row[0] == "same_package_singleton":
+				editor.set_code_completion_selected_index(0)
+				editor.confirm_code_completion(true)
+				var object_inserted: bool = editor.text == String(row[1]).replace("TerrainCa\n", "TerrainCache\n")
+				print("KOTLIN_INDEXED_BARE_PACKAGE singleton_inserted=", object_inserted)
+				_check(object_inserted, "singleton completion changed the surrounding expression")
 			if passed and row[0] == "wildcard_secondary_constructor":
 				editor.set_code_completion_selected_index(0)
 				editor.confirm_code_completion(true)

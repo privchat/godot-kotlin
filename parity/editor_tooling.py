@@ -1111,6 +1111,11 @@ class StageCastle(val name: String)
 private class StageCamp(val number: Int)
 class StageGeneric<T>(val value: T)
 class StageGem(val value: String)
+interface TerrainRole
+object TerrainCache : TerrainRole
+object TerrainColor
+private object TerrainCamera : TerrainRole
+class TerrainCastle : TerrainRole
 val packageCapAlpha = 1
 val packageCapBeta = 2
 val packageCapGamma = 3
@@ -1129,6 +1134,11 @@ class TownTower private constructor(val height: Double) {
 }
 class TownTownhouse(val height: Int)
 private class TownTownPrefab(val height: Int)
+interface RouteRole
+data object RouteBeacon : RouteRole
+object RouteBridge
+private object RouteBell : RouteRole
+class RouteBase : RouteRole
 """)
                     (project / "scripts/WildcardDecoy.kt").write_text("""package editor.assets.hidden
 val zoneOutside: String = "different package"
