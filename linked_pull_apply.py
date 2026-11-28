@@ -20,10 +20,11 @@ import sys
 import time
 
 from linked_pull_recovery import (
-    ADDITION_SCHEMA, DELETION_SCHEMA, DIGEST, DIR_FLAGS, EXTENDED_SCHEMA, FILE_COUNTS, FILE_FLAGS, GIT, GIT_ENV, MAX_MANIFEST, MAX_PAYLOAD, NESTED_SCHEMA,
+    ADDITION_SCHEMA, DELETION_SCHEMA, DIGEST, DIR_FLAGS, EXTENDED_SCHEMA, FILE_COUNTS, FILE_FLAGS, GIT, GIT_ENV, LARGE_SCHEMA, MAX_LARGE_BLOB_BYTES, MAX_MANIFEST,
+    MAX_PAYLOAD, NESTED_SCHEMA,
     MULTI_SCHEMA, OBJECT_PROOF, OID, OWNER, OWNER_RECORD, PARENT_SCHEMAS,
     SCHEMA, SETTLEMENT, SLOTS, WIDE_SCHEMA, Refused, active_file, capture_parents, direct_refs, exact_spelling,
-    git, identity, journal_files, load_manifest, open_recovery_owner, optional_file, portable_leaf_name, proof_git_oid,
+    git, identity, journal_files, load_manifest, manifest_size_limit, open_recovery_owner, optional_file, portable_leaf_name, proof_git_oid,
     supported_path, worktree_target,
     metadata, need, orientation, owned_directory, owned_file, prepare_object_proof, receipt, verify_archived_proof,
     verify_branch_owner, verify_commit_pair, verify_receipt, verify_root_spellings,
@@ -219,12 +220,15 @@ class PullPath:
 
 def changed_files(root, admin, old, new, schema, *, allow_mode_change, allow_utf8_paths, allow_literal_names, allow_nested_paths, allow_deletions, allow_additions):
     git(root, admin, "merge-base", "--is-ancestor", old, new)
-    raw = git(root, admin, "diff-tree", "-r", "-z", "--raw", "--no-abbrev", "--no-renames", "--no-commit-id", old, new)
+    large = schema == LARGE_SCHEMA
+    raw = git(root, admin, "diff-tree", "-r", "-z", "--raw", "--no-abbrev", "--no-renames", "--no-commit-id",
+              old, new, limit=MAX_MANIFEST if large else 16_384)
     rows = raw.split(b"\0")
     need(not rows[-1] and len(rows) % 2 == 1, "invalid changed path list")
     count = len(rows) // 2
     need(count in FILE_COUNTS[schema], "changed file count does not match the selected transaction mode")
     files = {}
+    blob_bytes = 0
     for header, leaf in zip(rows[0:-1:2], rows[1:-1:2], strict=True):
         fields = header.split(b" ")
         need(len(fields) == 5, "expected Git path status and blob IDs")
@@ -248,16 +252,21 @@ def changed_files(root, admin, old, new, schema, *, allow_mode_change, allow_utf
         need(allow_literal_names or allow_utf8_paths or (name.isascii() and " " not in name),
              "non-ASCII or spaced root names require explicit authorization")
         need(not git(root, admin, "--literal-pathspecs", "check-attr", "-z", "--all", "--", name), "tracked target uses Git checkout attributes")
+        original_blob = None if added else fields[2].decode("ascii")
+        need(original_blob is None or (OID.fullmatch(original_blob) and len(original_blob) == len(old)),
+             "malformed original blob")
         data = None
         if not deleted:
             oid = fields[3].decode("ascii")
             need(OID.fullmatch(oid), "malformed incoming blob")
             length = int(git(root, admin, "cat-file", "-s", oid))
             need(0 <= length <= MAX_PAYLOAD, "incoming blob exceeds the size limit")
+            if large:
+                original_length = int(git(root, admin, "cat-file", "-s", original_blob))
+                blob_bytes += length + original_length
+                need(0 <= original_length <= MAX_PAYLOAD and blob_bytes <= MAX_LARGE_BLOB_BYTES,
+                     "large Pull exceeds its file byte budget")
             data = git(root, admin, "cat-file", "blob", oid, limit=length)
-        original_blob = None if added else fields[2].decode("ascii")
-        need(original_blob is None or (OID.fullmatch(original_blob) and len(original_blob) == len(old)),
-             "malformed original blob")
         files[name] = PullPath(original_blob, fields[0] == b":100755", data, fields[1] == b"100755")
 
     verify_root_spellings(root, admin, (old, new), files,
@@ -463,7 +472,7 @@ def create_journal(stack, files, root, admin, project, entries, owner, manifest,
     # Bind both candidate paths to real Git blobs before publishing a recovery intent.
     verify_commit_pair(root, admin, manifest)
     record = json.dumps(manifest, sort_keys=True, ensure_ascii=False).encode() + b"\n"
-    need(len(record) <= MAX_MANIFEST, "transaction manifest exceeds the recovery limit")
+    need(len(record) <= manifest_size_limit(manifest["schema"]), "transaction manifest exceeds the recovery limit")
     stage_journal_proof(stack, files, root, admin, journal, manifest)
     new_file(files, journal, "manifest.json", record)
     files.sync(journal)
@@ -657,7 +666,7 @@ def preview_id(root, project, entries, manifest, index, paths, options):
     return hashlib.sha256(json.dumps(snapshot, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 
-def apply(root, tracker, old, new, *, multi=False, wide=False, extended=False, allow_mode_change=False,
+def apply(root, tracker, old, new, *, multi=False, wide=False, extended=False, large=False, allow_mode_change=False,
           allow_utf8_paths=False, allow_literal_names=False, allow_nested_paths=False, allow_deletions=False,
           allow_additions=False, preview=False, expect_plan=None, checkpoint=lambda _: None):
     files = MacFiles()
@@ -665,8 +674,12 @@ def apply(root, tracker, old, new, *, multi=False, wide=False, extended=False, a
     need(not preview or expect_plan is None, "preview and confirmed apply are distinct operations")
     need(expect_plan is None or DIGEST.fullmatch(expect_plan), "a full lowercase SHA-256 preview ID is required")
     needs_plan = preview or expect_plan is not None
-    need(sum((multi, wide, extended)) <= 1, "choose one multi-file transaction mode")
-    if extended:
+    need(sum((multi, wide, extended, large)) <= 1, "choose one multi-file transaction mode")
+    need(not large or not any((allow_nested_paths, allow_deletions, allow_additions)),
+         "large Pull supports only existing ordinary root paths")
+    if large:
+        schema = LARGE_SCHEMA
+    elif extended:
         schema = EXTENDED_SCHEMA
     elif wide:
         schema = WIDE_SCHEMA
@@ -740,7 +753,7 @@ def apply(root, tracker, old, new, *, multi=False, wide=False, extended=False, a
             verify_branch_owner(root, admin, manifest, old)
             plan = preview_id(root, project, entries, manifest, index, planned_paths,
                               (multi, wide, extended, allow_mode_change, allow_utf8_paths, allow_literal_names,
-                               allow_nested_paths, allow_deletions, allow_additions))
+                               allow_nested_paths, allow_deletions, allow_additions) + (("large",) if large else ()))
             if preview:
                 return {"state": "preview", "old": old, "new": new, "branch": branch, "tracker": tracker,
                         "schema": schema, "changes": readiness, "plan_sha256": plan}
@@ -804,6 +817,7 @@ def main():
     mode.add_argument("--multi-file", action="store_true", help="allow two to four ordinary existing root files")
     mode.add_argument("--wide-file-set", action="store_true", help="allow five to eight ordinary existing root files")
     mode.add_argument("--extended-file-set", action="store_true", help="allow nine to 32 ordinary existing root files")
+    mode.add_argument("--large-file-set", action="store_true", help="allow 33 to 64 ordinary existing root files")
     mode.add_argument("--resume", action="store_true", help="finish an existing unpublished Pull journal")
     parser.add_argument("--allow-git-mode-change", action="store_true",
                         help="also allow an explicit executable-bit change for existing regular files")
@@ -833,7 +847,7 @@ def main():
             result = resume_apply(args.project, args.tracker, args.expect_old, args.expect_incoming)
         else:
             result = apply(args.project, args.tracker, args.expect_old, args.expect_incoming,
-                           multi=args.multi_file, wide=args.wide_file_set, extended=args.extended_file_set,
+                           multi=args.multi_file, wide=args.wide_file_set, extended=args.extended_file_set, large=args.large_file_set,
                            allow_mode_change=args.allow_git_mode_change, allow_utf8_paths=args.allow_utf8_paths,
                            allow_literal_names=args.allow_literal_root_names, allow_nested_paths=args.allow_nested_paths,
                            allow_deletions=args.allow_deletions, allow_additions=args.allow_additions, preview=args.preview,

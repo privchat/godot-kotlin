@@ -145,7 +145,7 @@ python3 parity/linked_pull_modes.py
 
 ## Apply five to eight existing root files explicitly
 
-Use `--wide-file-set` in the same apply command to opt in to five to eight replacements. This uses a v3 journal and enforces the same ownership, file kind, Git mode, per-file size, index and ref checks as v2. The existing single-file and two-to-four-file modes retain their limits. This mode refuses nine or more files. For nine to 32 replacements, opt in with `--extended-file-set`. It records a v4 journal and uses the same file, index, reference, and archive checks. The 1 MiB limit on each file and the 16 KiB manifest limit apply. The earlier modes keep their existing bounds. In every mode, additions and checkout aliases cause refusal. Deletions need a separate opt-in.
+Use `--wide-file-set` in the same apply command to opt in to five to eight replacements. This uses a v3 journal and enforces the same ownership, file kind, Git mode, per-file size, index and ref checks as v2. The existing single-file and two-to-four-file modes retain their limits. This mode refuses nine or more files. For nine to 32 replacements, opt in with `--extended-file-set`. It records a v4 journal and uses the same file, index, reference, and archive checks. The 1 MiB limit on each file and the 16 KiB manifest limit apply. The earlier modes keep their existing bounds. In these modes, additions and deletions need separate opt-ins. Checkout aliases are refused.
 
 The v3 journal supports the same `--resume`, rollback, finalize, retire, and selected file copy-out operations. If the retired archive has a bounded Git object proof, copy-out also works after Git prunes the objects. Upgrade recovery tools before using v3.
 
@@ -159,6 +159,16 @@ If the writer exits before the pending journal is published, retry the original 
 
 ```sh
 python3 parity/linked_pull_preparation.py
+```
+
+## Apply 33 to 64 existing root files explicitly
+
+Use `--large-file-set` for a fast-forward that replaces 33 to 64 ordinary root files. It uses a v8 journal, the same recorded index, ref and ownership rules, and a 64 KiB ceiling for the manifest. The old and incoming tracked file bytes together must stay within 16 MiB, with the same 1 MiB limit per file. This mode is limited to root-file replacements. Existing modes retain their previous limits.
+
+Preview and confirmed apply use the same options. Routine resume, rollback, finalization and historical ZIP copy continue to use the original expected commit IDs. Use matching recovery tools for v8 journals.
+
+```sh
+python3 parity/linked_pull_large.py
 ```
 
 ## Resume an unpublished apply

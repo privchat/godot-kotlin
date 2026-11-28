@@ -13128,6 +13128,9 @@ def main():
             extended = execute([sys.executable, "parity/linked_pull_extended.py"],
                                "linked-pull-extended", timeout=450)
             print(extended.rstrip().splitlines()[-1])
+            large_pull = execute([sys.executable, "parity/linked_pull_large.py"],
+                                 "linked-pull-large", timeout=300)
+            print(large_pull.rstrip().splitlines()[-1])
             mode_changes = execute([sys.executable, "parity/linked_pull_modes.py"],
                                    "linked-pull-modes", timeout=180)
             print(mode_changes.rstrip().splitlines()[-1])

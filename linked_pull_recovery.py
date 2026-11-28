@@ -24,7 +24,9 @@ GIT_ENV = {"PATH": "/usr/bin:/bin", "LC_ALL": "C", "GIT_CONFIG_NOSYSTEM": "1",
 DIR_FLAGS = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
 FILE_FLAGS = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
 MAX_PAYLOAD = 1_048_576
-MAX_MANIFEST = 16_384
+MAX_LEGACY_MANIFEST = 16_384
+MAX_MANIFEST = 65_536
+MAX_LARGE_BLOB_BYTES = 16 * MAX_PAYLOAD
 SCHEMA = "godot-kotlin-linked-pull-1"
 MULTI_SCHEMA = "godot-kotlin-linked-pull-2"
 WIDE_SCHEMA = "godot-kotlin-linked-pull-3"
@@ -32,11 +34,12 @@ EXTENDED_SCHEMA = "godot-kotlin-linked-pull-4"
 NESTED_SCHEMA = "godot-kotlin-linked-pull-5"
 DELETION_SCHEMA = "godot-kotlin-linked-pull-6"
 ADDITION_SCHEMA = "godot-kotlin-linked-pull-7"
+LARGE_SCHEMA = "godot-kotlin-linked-pull-8"
 ABSENT_SLOT_SCHEMAS = (DELETION_SCHEMA, ADDITION_SCHEMA)
 PARENT_SCHEMAS = (NESTED_SCHEMA, *ABSENT_SLOT_SCHEMAS)
 FILE_COUNTS = {
     SCHEMA: range(1, 2), MULTI_SCHEMA: range(2, 5), WIDE_SCHEMA: range(5, 9), EXTENDED_SCHEMA: range(9, 33),
-    **{schema: range(1, 33) for schema in PARENT_SCHEMAS},
+    **{schema: range(1, 33) for schema in PARENT_SCHEMAS}, LARGE_SCHEMA: range(33, 65),
 }
 SLOTS = {"pending": "kotlin-pull-pending", "completed": "kotlin-pull-completed",
          "rolled-back": "kotlin-pull-rolled-back"}
@@ -271,13 +274,18 @@ def journal_files(manifest):
     return [(row["path"], f"swap-file-{position}", row["file"]) for position, row in enumerate(manifest["paths"])]
 
 
+def manifest_size_limit(schema):
+    return MAX_MANIFEST if schema == LARGE_SCHEMA else MAX_LEGACY_MANIFEST
+
+
 def load_manifest(journal, root, admin, owner):
     data, _ = owned_file(journal, "manifest.json", limit=MAX_MANIFEST)
     manifest = json.loads(data, object_pairs_hook=unique_fields)
     need(isinstance(manifest, dict), "unknown recovery schema")
     schema = manifest.get("schema")
     common = {"schema", "directories", "owner", "branch", "tracker", "old", "new", "index", "lock"}
-    need(isinstance(schema, str) and schema in FILE_COUNTS, "unknown recovery schema")
+    need(isinstance(schema, str) and schema in FILE_COUNTS and len(data) <= manifest_size_limit(schema),
+         "unknown or oversized recovery schema")
     fields = {"leaf", "file"} if schema == SCHEMA else {"paths"}
     if schema in PARENT_SCHEMAS:
         fields.add("parents")
@@ -317,6 +325,9 @@ def load_manifest(journal, root, admin, owner):
     records = [row for pair in pairs for row in pair if row is not None] + [manifest["lock"]]
     need(all(map(file_record, records)) and len({tuple(value[:2]) for value in records}) == len(records),
          "invalid or aliased recovery fingerprint")
+    if schema == LARGE_SCHEMA:
+        need(sum(record[4] for pair in pairs[:-1] for record in pair) <= MAX_LARGE_BLOB_BYTES,
+             "large Pull archive exceeds its file byte budget")
     need(all(value[0] == os.fstat(journal).st_dev and value[2] == os.getuid() for value in records),
          "swap data must belong to the same volume and owner")
     return manifest
@@ -328,7 +339,8 @@ def receipt(journal, slot):
     # The manifest digest includes the physical journal identity and inode fingerprints.
     manifest = json.loads(data, object_pairs_hook=unique_fields)
     schema = manifest.get("schema") if isinstance(manifest, dict) else None
-    need(isinstance(schema, str) and schema in FILE_COUNTS, "unknown receipt schema")
+    need(isinstance(schema, str) and schema in FILE_COUNTS and len(data) <= manifest_size_limit(schema),
+         "unknown or oversized receipt schema")
     return {"schema": manifest["schema"], "slot": slot, "archive_id": f"{slot}-{record[5]}", "manifest": record}
 
 
