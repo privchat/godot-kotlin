@@ -13271,6 +13271,8 @@ def main():
                                       "--evidence", str(LOGS / "editor-vcs-protocols.json"))
             linked_preview = suites.submit(editor_suite, "parity/editor_vcs_linked_preview.py",
                                            "editor-vcs-linked-preview", 180)
+            linked_apply = suites.submit(editor_suite, "parity/editor_vcs_linked_apply.py",
+                                         "editor-vcs-linked-apply", 360)
             overlay = suites.submit(editor_suite, "parity/editor_overlay_bounds.py", "editor-overlay-bounds", 240)
             binary_plus = suites.submit(editor_suite, "parity/editor_binary_plus.py", "editor-binary-plus", 360)
             binary_punctuation = suites.submit(editor_suite, "parity/editor_binary_plus.py", "editor-binary-punctuation", 360,
@@ -13349,6 +13351,7 @@ def main():
             print(advanced.result().rstrip().splitlines()[-1])
             print(protocols.result().rstrip().splitlines()[-1])
             print(linked_preview.result().rstrip().splitlines()[-1])
+            print(linked_apply.result().rstrip().splitlines()[-1])
             print(overlay.result().rstrip().splitlines()[-1])
             binary_plus.result()
             print("editor-binary-plus: read-only source coordinates and attachment refusals passed")
