@@ -208,6 +208,8 @@ python3 linked_pull_apply.py /absolute/linked/checkout \
 python3 parity/linked_pull_large.py --deep
 ```
 
+### Add and delete files within existing parent directories
+
 The v10 journal retains the same depth and file limits for opted-in additions and deletions. Each affected parent must exist with the same spelling in both commit trees and have a stable identity in the checkout. The combined byte budget includes the original bytes of deleted files and the incoming bytes of added files. A local file at an addition target or a later edit to an installed file prevents an overwrite during apply or recovery.
 
 ```sh
