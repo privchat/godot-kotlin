@@ -2821,13 +2821,15 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                         transformScopedStatements(expression.getStatements(), true, null, expression);
                     }
                 } else {
+                    var reordered = scope == null ? null : reorderedArgumentCall(expression);
                     if (!transparentDoWhile(expression) && !transparentNullChoice(expression) &&
-                        !transparentArgumentOrder(expression) && !transparentIndexedSetter(expression)) {
+                        reordered == null && !transparentIndexedSetter(expression)) {
                         // Other lowered blocks can introduce bindings with an ambiguous source scope.
                         liveScalars = Map.of();
                         collectionComponents = Map.of();
                     }
                     super.visitBlock(expression);
+                    if (reordered != null) instrumentReorderedConditionalArguments(expression, reordered);
                 }
             } finally {
                 collectionComponents = enclosingComponents;
@@ -2939,25 +2941,47 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 !subject.getName().isSpecial() ? subject : null;
         }
 
-        private static boolean transparentArgumentOrder(IrBlock block) {
-            if (block.getOrigin() != IrStatementOrigin.Companion.getARGUMENTS_REORDERING_FOR_CALL()) return false;
+        private static IrFunctionAccessExpression reorderedArgumentCall(IrBlock block) {
+            if (block.getOrigin() != IrStatementOrigin.Companion.getARGUMENTS_REORDERING_FOR_CALL()) return null;
             var statements = block.getStatements();
             int last = statements.size() - 1;
-            if (last < 1 || !(statements.get(last) instanceof IrFunctionAccessExpression call)) return false;
+            if (last < 1 || !(statements.get(last) instanceof IrFunctionAccessExpression call)) return null;
 
             // FIR evaluates authored arguments into these temporary slots in
             // source order. They introduce no names into the caller's scope.
             var temporaries = new HashSet<IrValueSymbol>();
             for (int index = 0; index < last; index++) {
                 if (!(statements.get(index) instanceof IrVariable slot) || !isArgumentTemporary(slot) ||
-                    slot.isVar() || slot.getInitializer() == null || !temporaries.add(slot.getSymbol())) return false;
+                    slot.isVar() || slot.getInitializer() == null || !temporaries.add(slot.getSymbol())) return null;
             }
             var bound = new HashSet<IrValueSymbol>();
             for (var argument : call.getArguments()) {
                 if (argument instanceof IrGetValue read && temporaries.contains(read.getSymbol()) &&
-                    !bound.add(read.getSymbol())) return false;
+                    !bound.add(read.getSymbol())) return null;
             }
-            return bound.equals(temporaries);
+            return bound.equals(temporaries) ? call : null;
+        }
+
+        private void instrumentReorderedConditionalArguments(IrBlock block, IrFunctionAccessExpression call) {
+            var owner = site(call.getStartOffset());
+            var args = call.getArguments();
+            var parameters = call.getSymbol().getOwner().getParameters();
+            if (owner == null || args.size() != parameters.size()) return;
+            var names = new HashMap<IrValueSymbol, String>();
+            for (int index = 0; index < args.size(); index++) {
+                var parameter = parameters.get(index);
+                if (parameter.getKind() == IrParameterKind.Regular && args.get(index) instanceof IrGetValue read)
+                    names.put(read.getSymbol(), parameter.getName().asString());
+            }
+            // The call itself now reads lowered temporaries in parameter order. Instrument their
+            // original initializers in the existing source order, keeping the earlier side effects.
+            var statements = block.getStatements();
+            for (int index = 0; index < statements.size() - 1; index++) {
+                if (!(statements.get(index) instanceof IrVariable slot)) continue;
+                var name = names.get(slot.getSymbol());
+                if (name != null)
+                    slot.setInitializer(continuedConditionalArgument(slot.getInitializer(), owner.line(), name));
+            }
         }
 
         private static boolean transparentIndexedSetter(IrBlock block) {

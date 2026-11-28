@@ -13500,6 +13500,10 @@ def main():
                        "--log", str(LOGS / "debugger-conditional-arguments-engine.log")],
                       "debugger-conditional-arguments", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
+                       "--case", "reordered-conditionals",
+                       "--log", str(LOGS / "debugger-reordered-conditionals-engine.log")],
+                      "debugger-reordered-conditionals", timeout=150).strip())
+        print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "grouped-membership", "--log", str(LOGS / "debugger-grouped-membership-engine.log")],
                       "debugger-grouped-membership", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),

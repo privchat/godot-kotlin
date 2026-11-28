@@ -363,6 +363,28 @@ def conditional_arguments(source):
     return fixture, expected
 
 
+def reordered_conditionals(source):
+    function = "kotlin_reordered_conditionals"
+    body = method_lines(source, function)
+    markers = ("reordered conditional if", "reordered conditional when",
+               "reordered conditional try", "reordered ordinary control")
+    anchors = [next(i for i, line in body if marker in line) for marker in markers]
+    trace = "kotlin_reordered_conditionals_trace"
+    output = "first:second:third"
+    fixture = {
+        "anchors": anchors,
+        "calls": [call for mode in range(5) for call in ([function, mode], [trace])],
+        "integer_arguments": True,
+        "results": ["untaken", "z", output, "abco", output, "defo",
+                    output, "ghijo", output, "klmo"],
+    }
+    expected = [
+        ([STORE, line, function], {"continuationTrace": prefix, "observed": count})
+        for line, prefix, count in zip(anchors, "adgk", range(61, 65), strict=True)
+    ]
+    return fixture, expected
+
+
 def grouped_custom_ranges(source):
     function = "kotlin_grouped_custom_ranges"
     body = method_lines(source, function)
@@ -2040,6 +2062,7 @@ CASES = {
     "grouped-try-transfers": grouped_try_transfers,
     "conditional-assignments": conditional_assignments,
     "conditional-arguments": conditional_arguments,
+    "reordered-conditionals": reordered_conditionals,
     "grouped-membership": grouped_membership,
     "split-type-operands": split_type_operands,
     "grouped-boolean": grouped_boolean,

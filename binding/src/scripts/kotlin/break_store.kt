@@ -866,6 +866,55 @@ class BreakStore : GodotScript() {
 
     fun kotlin_conditional_arguments_trace(): String = continuationTrace
 
+    fun kotlin_reordered_conditionals(mode: Long): String {
+        continuationTrace = ""
+        var observed = 60L
+        fun value(tag: String, result: String): String {
+            continuationTrace += tag
+            return result
+        }
+        fun ordered(first: String, second: String, third: String): String {
+            continuationTrace += "o"
+            return "$first:$second:$third"
+        }
+        if (mode == 1L) {
+            observed += 1L
+            return ordered(third = value("a", "third"),
+                second = ((/* reordered conditional if */ if (mode == 1L) value("b", "second") else value("n", "never"))),
+                first = value("c", "first"))
+        }
+        if (mode == 2L) {
+            observed += 2L
+            return ordered(third = value("d", "third"),
+                second = (
+                    when (mode) { // reordered conditional when
+                        2L -> value("e", "second")
+                        else -> value("n", "never")
+                    }
+                ),
+                first = value("f", "first"))
+        }
+        if (mode == 3L) {
+            observed += 3L
+            return ordered(third = value("g", "third"),
+                second = (/* reordered conditional try */ try {
+                    value("h", "second")
+                } finally {
+                    value("i", "")
+                }),
+                first = value("j", "first"))
+        }
+        if (mode == 4L) {
+            observed += 4L
+            return ordered(third = value("k", "third"),
+                second = value("l", "second"), // reordered ordinary control
+                first = value("m", "first"))
+        }
+        return value("z", "untaken")
+    }
+
+    fun kotlin_reordered_conditionals_trace(): String = continuationTrace
+
     private fun continuationBoolean(tag: String, value: Boolean): Boolean {
         continuationTrace += tag
         return value
