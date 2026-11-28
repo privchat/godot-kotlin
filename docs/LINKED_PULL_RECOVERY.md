@@ -66,11 +66,21 @@ The supported change modifies an existing ordinary file at the root of the linke
 
 A successful apply moves the branch, updates the active index and file, and retains both original inodes in the private completed slot. An interruption or a concurrent unowned change can leave the pending slot and its index lock in place. Apply and rollback recheck the checkout file, parked file and owned index lock immediately before each exchange. An observed late edit, inode replacement or foreign index lock stays at its current path. The journal remains available for inspection. Finalize a verified published journal. Resume or roll back an unpublished journal. Retire the active archive into private history before another apply. The editor dock still accepts linked same-tree Pull. Native dock integration remains open.
 
+## Preview the exact incoming changes
+
+Add `--preview` to any new apply command, including the file-count and path options below. It reports the exact branch and tracker IDs, operations and Git modes. Preview checks that each affected path agrees with the old Git tree and that proposed additions have no local file. It leaves unrelated edits in place and refuses active journals, locks, path aliases and staged changes. It creates no owner file, lockfile or journal and performs no fetch.
+
+Preview records the state it observed. Apply rechecks that state independently and is a separate command with the same IDs and options. A rename appears as a deletion and an addition. New Pull preview is separate from inspecting or resuming an existing transaction.
+
+```sh
+python3 parity/linked_pull_preview.py
+```
+
 ## Apply two to four files explicitly
 
 Every selected root path must have a unique exact spelling in the checkout and in both recorded Git trees. An unchanged case-folded or Unicode-equivalent Git sibling can be hidden by the working filesystem. The writer and recovery checks refuse an ambiguous target before applying or copying it.
 
-Add `--multi-file` to the same apply command when the incoming commit changes two to four existing ordinary files at the checkout root. The writer validates the whole Git diff, file modes, distinct canonical paths and inodes, and the original index. Use the nested-path option below for existing files in subdirectories. Additions, renames, and aliases are refused. For explicitly authorized tracked deletions, see below.
+Add `--multi-file` to the same apply command when the incoming commit changes two to four existing ordinary files at the checkout root. The writer validates the whole Git diff, file modes, distinct canonical paths and inodes, and the original index. Use the nested-path option below for existing files in subdirectories. Use the explicitly authorized addition and deletion options below for other file changes. Alias spellings are refused.
 
 The v2 journal records each path and its two inode fingerprints in exchange order. It can identify each verified file exchanged before interruption. After an unpublished interruption, resume the remaining ordered exchanges or roll back the verified prefix in reverse order. After publication, finalize the whole journal. History keeps all parked files and the original index. Add `--file ROOT_FILENAME` to live or historical copy-out to select one retained file. The default apply and the existing v1 archive commands keep the single-file format.
 

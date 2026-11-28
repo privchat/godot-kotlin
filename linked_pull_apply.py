@@ -4,6 +4,7 @@
 import argparse
 from contextlib import ExitStack
 import ctypes
+from dataclasses import dataclass
 import errno
 import fcntl
 from functools import partial
@@ -21,7 +22,8 @@ from linked_pull_recovery import (
     ADDITION_SCHEMA, DELETION_SCHEMA, DIR_FLAGS, EXTENDED_SCHEMA, FILE_COUNTS, FILE_FLAGS, GIT, GIT_ENV, MAX_MANIFEST, MAX_PAYLOAD, NESTED_SCHEMA,
     MULTI_SCHEMA, OBJECT_PROOF, OID, OWNER, OWNER_RECORD, PARENT_SCHEMAS,
     SCHEMA, SETTLEMENT, SLOTS, WIDE_SCHEMA, Refused, active_file, capture_parents, direct_refs, exact_spelling,
-    git, identity, journal_files, load_manifest, optional_file, portable_leaf_name, supported_path, worktree_target,
+    git, identity, journal_files, load_manifest, open_recovery_owner, optional_file, portable_leaf_name, proof_git_oid,
+    supported_path, worktree_target,
     metadata, need, orientation, owned_directory, owned_file, prepare_object_proof, receipt, verify_archived_proof,
     verify_branch_owner, verify_commit_pair, verify_receipt, verify_root_spellings,
 )
@@ -104,7 +106,7 @@ class MacFiles:
         need(0 < size <= len(value), "file provenance could not be read")
         return value.raw[:size]
 
-    def ordinary(self, directory, name, expected):
+    def ordinary(self, directory, name, expected, *, flush=True):
         descriptor = os.open(name, FILE_FLAGS, dir_fd=directory)
         try:
             info = os.fstat(descriptor)
@@ -118,7 +120,8 @@ class MacFiles:
                 self.release_acl(acl)
                 raise Refused("file has an extended ACL")
             need(ctypes.get_errno() == errno.ENOENT, "could not establish file ACL")
-            self.sync(descriptor)
+            if flush:
+                self.sync(descriptor)
             return provenance
         finally:
             os.close(descriptor)
@@ -205,6 +208,14 @@ def safe_index(root, admin, entries, old):
     git(root, admin, "diff-index", "--cached", "--quiet", "--no-ext-diff", "--no-textconv", old, "--")
 
 
+@dataclass(frozen=True)
+class PullPath:
+    original_blob: str | None
+    original_executable: bool
+    incoming_bytes: bytes | None
+    incoming_executable: bool
+
+
 def changed_files(root, admin, old, new, schema, *, allow_mode_change, allow_utf8_paths, allow_literal_names, allow_nested_paths, allow_deletions, allow_additions):
     git(root, admin, "merge-base", "--is-ancestor", old, new)
     raw = git(root, admin, "diff-tree", "-r", "-z", "--raw", "--no-abbrev", "--no-renames", "--no-commit-id", old, new)
@@ -243,11 +254,14 @@ def changed_files(root, admin, old, new, schema, *, allow_mode_change, allow_utf
             length = int(git(root, admin, "cat-file", "-s", oid))
             need(0 <= length <= MAX_PAYLOAD, "incoming blob exceeds the size limit")
             data = git(root, admin, "cat-file", "blob", oid, limit=length)
-        files[name] = data, None if added else fields[0] == b":100755", fields[1] == b"100755"
+        original_blob = None if added else fields[2].decode("ascii")
+        need(original_blob is None or (OID.fullmatch(original_blob) and len(original_blob) == len(old)),
+             "malformed original blob")
+        files[name] = PullPath(original_blob, fields[0] == b":100755", data, fields[1] == b"100755")
 
     verify_root_spellings(root, admin, (old, new), files,
-                          old_missing={name for name, (_, old_mode, _) in files.items() if old_mode is None},
-                          new_missing={name for name, (data, _, _) in files.items() if data is None})
+                          old_missing={name for name, row in files.items() if row.original_blob is None},
+                          new_missing={name for name, row in files.items() if row.incoming_bytes is None})
     return dict(sorted(files.items()))
 
 
@@ -401,16 +415,18 @@ def create_journal(stack, files, root, admin, project, entries, owner, manifest,
     old_index = owned_file(entries, "index")[1]
     for name, slot, pair in journal_files(manifest):
         current = active_file(project, manifest, name)[1]
-        data, old_executable, new_executable = incoming[name]
-        if old_executable is None:
+        path = incoming[name]
+        data = path.incoming_bytes
+        if path.original_blob is None:
             need(current is None, "an incoming addition would overwrite a local file")
-            mode = 0o755 if new_executable else 0o644
+            mode = 0o755 if path.incoming_executable else 0o644
         else:
             need(current is not None, "an original tracked file is missing")
             mode = stat.S_IMODE(current[3])
-            need(bool(mode & stat.S_IXUSR) == old_executable, "the worktree executable bit differs from the old Git tree")
-            if old_executable != new_executable and data is not None:
-                mode = mode | ((mode & 0o444) >> 2) if new_executable else mode & ~0o111
+            need(bool(mode & stat.S_IXUSR) == path.original_executable,
+                 "the worktree executable bit differs from the old Git tree")
+            if path.original_executable != path.incoming_executable and data is not None:
+                mode = mode | ((mode & 0o444) >> 2) if path.incoming_executable else mode & ~0o111
         if data is None:
             pair.extend((current, None))
         else:
@@ -605,6 +621,12 @@ def transaction(files, root, admin, project, entries, owner_fd, journal, manifes
         raise
 
 
+def verify_apply_slots(entries, admin, manifest):
+    need(all(absent(entries, name) for name in (*SLOTS.values(), INDEX_LOCK, "HEAD.lock", *GIT_IN_PROGRESS)),
+         "a prior archive, published journal or Git lock is present")
+    verify_ref_paths(admin, manifest, require_clear_locks=True)
+
+
 def require_grants(root, old, new):
     need(all(os.environ.get(grant) == str(root) for grant in
              ("GODOT_KOTLIN_VCS_WRITABLE_ROOT", "GODOT_KOTLIN_VCS_SWITCH_WORKTREE_ROOT")),
@@ -615,7 +637,7 @@ def require_grants(root, old, new):
 
 def apply(root, tracker, old, new, *, multi=False, wide=False, extended=False, allow_mode_change=False,
           allow_utf8_paths=False, allow_literal_names=False, allow_nested_paths=False, allow_deletions=False,
-          allow_additions=False, checkpoint=lambda _: None):
+          allow_additions=False, preview=False, checkpoint=lambda _: None):
     files = MacFiles()
     require_grants(root, old, new)
     need(sum((multi, wide, extended)) <= 1, "choose one multi-file transaction mode")
@@ -639,15 +661,18 @@ def apply(root, tracker, old, new, *, multi=False, wide=False, extended=False, a
         manifest = dict(schema=schema, branch=branch, tracker=tracker, old=old, new=new)
         need(direct_refs(root, admin, manifest) == (old, new), "expected refs differ")
         verify_branch_owner(root, admin, manifest, old)
+        if preview and not absent(entries, OWNER):
+            open_recovery_owner(stack, entries)
+        index = owned_file(entries, "index")[1]
         safe_index(root, admin, entries, old)
         incoming = changed_files(root, admin, old, new, schema, allow_mode_change=allow_mode_change,
                                  allow_utf8_paths=allow_utf8_paths, allow_literal_names=allow_literal_names,
                                  allow_nested_paths=allow_nested_paths, allow_deletions=allow_deletions,
                                  allow_additions=allow_additions)
-        additions = {name for name, (_, old_mode, _) in incoming.items() if old_mode is None}
+        additions = {name for name, row in incoming.items() if row.original_blob is None}
         if additions:
             manifest["schema"] = schema = ADDITION_SCHEMA
-        elif any(data is None for data, _, _ in incoming.values()):
+        elif any(row.incoming_bytes is None for row in incoming.values()):
             manifest["schema"] = schema = DELETION_SCHEMA
         elif any("/" in name for name in incoming):
             manifest["schema"] = schema = NESTED_SCHEMA
@@ -657,14 +682,35 @@ def apply(root, tracker, old, new, *, multi=False, wide=False, extended=False, a
             manifest["paths"] = [{"path": name, "file": []} for name in incoming]
         else:
             manifest.update(leaf=next(iter(incoming)), file=[])
-        for name in incoming:
+        readiness = []
+        for name, row in incoming.items():
             added = name in additions
             with worktree_target(project, name, manifest.get("parents"), allow_absent=added) as (directory, leaf):
                 if added:
                     need(optional_file(directory, leaf)[1] is None, "an incoming addition would overwrite a local file")
                 else:
-                    files.ordinary(directory, leaf, owned_file(directory, leaf)[1])
-        files.ordinary(entries, "index", owned_file(entries, "index")[1])
+                    data, record = owned_file(directory, leaf)
+                    files.ordinary(directory, leaf, record, flush=not preview)
+                    if preview:
+                        need(proof_git_oid("blob", data, len(old)) == row.original_blob and
+                             bool(record[3] & stat.S_IXUSR) == row.original_executable,
+                             "a changed path has local contents or permissions to preserve")
+                if preview:
+                    deleted = row.incoming_bytes is None
+                    readiness.append({
+                        "path": name,
+                        "operation": "add" if added else "delete" if deleted else "replace",
+                        "old_mode": None if added else "100755" if row.original_executable else "100644",
+                        "incoming_mode": None if deleted else "100755" if row.incoming_executable else "100644",
+                    })
+        files.ordinary(entries, "index", index, flush=not preview)
+        if preview:
+            verify_apply_slots(entries, admin, manifest)
+            need(direct_refs(root, admin, manifest) == (old, new) and owned_file(entries, "index")[1] == index,
+                 "the index or expected refs changed during preview")
+            verify_branch_owner(root, admin, manifest, old)
+            return {"state": "preview", "old": old, "new": new, "branch": branch, "tracker": tracker,
+                    "schema": schema, "changes": readiness}
         owner = lock_owner(stack, files, entries)
         owner_fd = os.open(OWNER, FILE_FLAGS, dir_fd=entries)
         stack.callback(os.close, owner_fd)
@@ -672,9 +718,7 @@ def apply(root, tracker, old, new, *, multi=False, wide=False, extended=False, a
         # A prior process may have died before renaming its private preparation.
         # Only the published slots and Git locks can claim mutation. The new
         # transaction creates a distinct directory and leaves every old inode alone.
-        need(all(absent(entries, name) for name in (*SLOTS.values(), INDEX_LOCK, "HEAD.lock")),
-             "a prior archive, published journal or Git lock is present")
-        verify_ref_paths(admin, manifest, require_clear_locks=True)
+        verify_apply_slots(entries, admin, manifest)
         journal = create_journal(stack, files, root, admin, project, entries, owner, manifest, incoming, checkpoint)
         checkpoint("journal")
         transaction(files, root, admin, project, entries, owner_fd, journal, manifest, checkpoint)
@@ -737,7 +781,11 @@ def main():
                         help="also allow removal of an existing regular file without discarding the original")
     parser.add_argument("--allow-additions", action="store_true",
                         help="also allow new regular files inside existing owned directories")
+    parser.add_argument("--preview", action="store_true",
+                        help="report the verified changed paths without writing the checkout, index, refs or journal")
     args = parser.parse_args()
+    if args.resume and args.preview:
+        parser.error("--preview plans a new Pull and cannot be combined with --resume")
     if args.resume and any((args.allow_git_mode_change, args.allow_utf8_paths,
                             args.allow_literal_root_names, args.allow_nested_paths, args.allow_deletions, args.allow_additions)):
         parser.error("--resume uses the paths and modes already recorded by the original invocation")
@@ -749,7 +797,7 @@ def main():
                            multi=args.multi_file, wide=args.wide_file_set, extended=args.extended_file_set,
                            allow_mode_change=args.allow_git_mode_change, allow_utf8_paths=args.allow_utf8_paths,
                            allow_literal_names=args.allow_literal_root_names, allow_nested_paths=args.allow_nested_paths,
-                           allow_deletions=args.allow_deletions, allow_additions=args.allow_additions)
+                           allow_deletions=args.allow_deletions, allow_additions=args.allow_additions, preview=args.preview)
         print(json.dumps(result, sort_keys=True))
     except BlockingIOError:
         print(json.dumps({"state": "busy"}))
