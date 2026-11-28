@@ -1661,7 +1661,7 @@ fun engineEnumRowShape(type: String): EngineEnumRowShape? {
     if (!row.startsWith("List<") || !row.endsWith(">")) return null
     val cell = containerElementType(row)
     val cellType = cell.removeSuffix("?")
-    if (cellType == "ULong" && (key == null || key == "String" || key == "Long" || unsignedKey)) {
+    if (cellType == "ULong") {
         val shape = EngineEnumRowShape(cellType, nullableCells = cell.endsWith("?"), keyType = key)
         return shape.takeIf { it.typeName(cellType) == type }
     }
@@ -1791,7 +1791,13 @@ fun exactInt64InspectorHint(type: String): String? = when (type) {
     "List<List<Long>>" -> "nonnull_int64_rows"
     "Map<String, List<Long>>" -> "nonnull_int64_string_row_map"
     "Map<Long, List<Long>>" -> "nonnull_int64_key_row_map"
-    else -> engineEnumRowShape(type)?.takeUnless { it.cellType in setOf("String", "Double", "Float", "Int", "UInt", "Short", "UShort", "Byte", "UByte", "ULong") }?.inspectorHint ?: run {
+    else -> engineEnumRowShape(type)?.let { rows ->
+        when (rows.cellType) {
+            "ULong" -> exactInt64InspectorHint(rows.typeName("ULong", "Long"))?.let(rows::withInspectorKeyWidth)
+            "String", "Double", "Float", "Int", "UInt", "Short", "UShort", "Byte", "UByte" -> null
+            else -> rows.inspectorHint
+        }
+    } ?: run {
         engineEnumKeyedMap(type)?.let {
             return@run if (it.nullable) "nullable_int64_key_map" else "nonnull_int64_key_map"
         }

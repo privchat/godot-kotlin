@@ -71,3 +71,5 @@ glTF 导出由 `append_from_scene` 和 `generate_buffer` 触发 `GLTFDocumentExt
 `Map<ULong, List<Byte>>`、`Map<ULong, List<UByte>>`、`Map<ULong, List<Short>>`、`Map<ULong, List<UShort>>` 及其可空单元形式保留完整 ULong 键域。Inspector 按各自的有符号和无符号值域验证单元，错型、越界和非可空单元中的 NIL 拒绝整次写入。官方 C# 对照核对 `sbyte`、`byte`、`short`、`ushort` 非空行的默认值、方法和资源往返。
 
 `Map<ULong, List<E>>` 及可空单元形式可使用生成的 Godot 枚举或位标志 `E`。精确 Inspector 以无符号十进制编辑键，以有符号十进制编辑枚举和位标志的原始 INT 值。方法和资源保留原始值，包括超出已知枚举成员的整数。只在可空单元中接受 NIL，错型拒绝整次写入。官方 C# 对照覆盖非空 `Dictionary<ulong, Array<Error>>` 和 `Dictionary<ulong, Array<KeyModifierMask>>` 在已知值域内的共享行为。
+
+窄整数键或生成的 Godot 枚举、位标志键可与 `List<ULong>` 或 `List<ULong?>` 组成行字典。精确 Inspector 按键的原生整数范围校验输入，使用无符号十进制编辑 ULong 单元。非空形式严格接收 INT，只有可空单元可为 NIL。官方 C# 参考覆盖 `short`、`uint`、`Error` 和 `KeyModifierMask` 键的非空行。

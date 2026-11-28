@@ -30,6 +30,8 @@ func _enter_tree() -> void:
 		_verify_unsigned_narrow_rows_inspector.call_deferred()
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kunsignedenumrows":
 		_verify_unsigned_enum_rows_inspector.call_deferred()
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kkeyedulongrows":
+		_verify_keyed_ulong_rows_inspector.call_deferred()
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kdoublearrayrows":
 		_verify_double_row_arrays_inspector.call_deferred()
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kfloat32rows":
@@ -3774,6 +3776,80 @@ func _verify_unsigned_row_bounds_inspector(file_kind: String, marker: String, sp
 		" cleared=", cleared, " cleaned=", cleaned)
 	_check(exact and refused and undone and cleared and cleaned, "Unsigned %s row Inspector boundary failed" % file_kind)
 	print("EDITOR_UNSIGNED_%s_ROWS_RESULT failures=" % marker, failures)
+	get_tree().quit(failures)
+
+
+func _verify_keyed_ulong_rows_inspector() -> void:
+	await _frames(15)
+	var resource := Resource.new()
+	resource.set_script(load("res://scripts/kotlin_keyed_ulong_rows.kt"))
+	EditorInterface.inspect_object(resource)
+	var specs := {
+		"signedRows": [-32768, 32767, ["-32769: []", "32768: []"]],
+		"boundedRows": [4294967295, 0, ["-1: []", "4294967296: []"]],
+		"errorRows": [ERR_BUSY, OK, []],
+		"modifierRows": [KEY_MASK_SHIFT, KEY_MASK_CTRL | KEY_MASK_ALT, []],
+	}
+	await _until(func(): return _inspector_property("nullableModifierRows") != null)
+	var ids: Array[int] = []
+	var exact := true
+	var refused := true
+	var undone := true
+	var cleared := true
+	var manager := get_undo_redo()
+	for name: String in specs:
+		var spec: Array = specs[name]
+		var key: int = spec[0]
+		var alternate: int = spec[1]
+		for nullable: bool in [false, true]:
+			var property := "nullable" + name.left(1).to_upper() + name.substr(1) if nullable else name
+			var kind := "ULongKeyRowMap" if nullable else "NonNullULongKeyRowMap"
+			var widget := _inspector_property(property)
+			var field := widget.find_child("KotlinExactInt64" + kind, true, false) as TextEdit if widget else null
+			var apply := widget.find_child("KotlinApplyExactInt64" + kind, true, false) as Button if widget else null
+			if field == null or apply == null:
+				exact = false
+				continue
+			ids.append(field.get_instance_id())
+			var prior: Dictionary = resource.get(property)
+			var default_cell := "null" if nullable else "18446744073709551615"
+			exact = exact and field.text.contains("%d: [%s]" % [key, default_cell])
+			var invalid := ["%d: [-1]" % key, "%d: [18446744073709551616]" % key,
+				"%d: [1.25]" % key, "%d: []\n%d: []" % [key, key]]
+			invalid.append_array(spec[2])
+			if not nullable:
+				invalid.append("%d: [null]" % key)
+			for draft: String in invalid:
+				field.text = draft
+				apply.pressed.emit()
+				refused = refused and resource.get(property) == prior
+			var cells := "[9223372036854775808, %s18446744073709551615]" % ("null, " if nullable else "")
+			var expected := {key: [-9223372036854775807 - 1, null, -1] if nullable else [-9223372036854775807 - 1, -1],
+				alternate: []}
+			field.text = "%d: %s\n%d: []" % [key, cells, alternate]
+			apply.pressed.emit()
+			var edited: Dictionary = resource.get(property)
+			exact = exact and edited == expected
+			widget.update_property()
+			exact = exact and field.text.contains("%d: %s" % [key, cells]) and field.text.contains("%d: []" % alternate)
+			var history := manager.get_history_undo_redo(manager.get_object_history_id(resource))
+			if history != null and history.has_undo():
+				history.undo()
+				undone = undone and resource.get(property) == prior
+				history.redo()
+				undone = undone and resource.get(property) == expected
+			else:
+				undone = false
+			field.text = ""
+			apply.pressed.emit()
+			cleared = cleared and resource.get(property).is_empty()
+	EditorInterface.inspect_object(null)
+	await _frames(4)
+	var cleaned := ids.size() == specs.size() * 2 and ids.all(func(id): return not is_instance_id_valid(id))
+	_check(exact and refused and undone and cleared and cleaned, "Keyed unsigned-cell Inspector boundary failed")
+	print("EDITOR_KEYED_ULONG_ROWS exact=", exact, " refused=", refused, " undo_redo=", undone,
+		" cleared=", cleared, " cleaned=", cleaned)
+	print("EDITOR_KEYED_ULONG_ROWS_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 

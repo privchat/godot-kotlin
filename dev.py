@@ -10211,6 +10211,11 @@ def verify_unsigned_string_rows():
 UNSIGNED_INTEGRAL_ROWS = ("signed", "bounded")
 UNSIGNED_NARROW_ROWS = ("byteRows", "uByteRows", "shortRows", "uShortRows")
 UNSIGNED_ENUM_ROWS = ("errorRows", "modifierRows")
+KEYED_ULONG_ROWS = ("signedRows", "boundedRows", "errorRows", "modifierRows")
+KEYED_ULONG_ROWS_SHARED_RESULT = [
+    f"KEYED_ULONG_ROWS_SHARED kind={kind} defaults=true exact=true detached=true lookup=true binary=true text=true"
+    for kind in KEYED_ULONG_ROWS
+]
 UNSIGNED_INTEGRAL_ROWS_SHARED_RESULT = [
     f"UNSIGNED_INTEGRAL_ROWS_SHARED kind={kind} defaults=true exact=true detached=true lookup=true binary=true text=true"
     for kind in UNSIGNED_INTEGRAL_ROWS
@@ -10226,11 +10231,9 @@ UNSIGNED_ENUM_ROWS_SHARED_RESULT = [
 ]
 
 
-def verify_unsigned_row_bounds(kind, fields, expected_shared, diagnostics_count):
-    name = f"unsigned-{kind}-rows"
+def verify_integral_row_contract(name, marker, editor_probe, fields, expected_shared, diagnostics_count):
     output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
                       "--script", str(ROOT / "parity" / name / "probe.gd")], name, timeout=60)
-    marker = f"UNSIGNED_{kind.upper()}_ROWS"
     trace = [line for line in output.splitlines() if line.startswith(marker + "_")]
     expected = []
     for field, shared in zip(fields, expected_shared, strict=True):
@@ -10240,11 +10243,11 @@ def verify_unsigned_row_bounds(kind, fields, expected_shared, diagnostics_count)
     if (trace != expected or len(diagnostics) != diagnostics_count
             or any("Cannot convert argument 1 from Dictionary to Dictionary" not in line for line in diagnostics)
             or re.search(r"Leaked instance|leaked at exit", output)):
-        raise RuntimeError(f"Unsigned {kind} row boundary failed; see logs/development/{name}.log")
+        raise RuntimeError(f"Integral row boundary failed; see logs/development/{name}.log")
 
     env = editor_environment()
-    env["GODOT_KOTLIN_EDITOR_PROBE"] = f"kunsigned{kind}rows"
-    name = f"editor-unsigned-{kind}-rows"
+    env["GODOT_KOTLIN_EDITOR_PROBE"] = editor_probe
+    name = f"editor-{name}"
     output = execute([str(ENGINE), "--headless", "--editor", "--path", str(PROJECT),
                       "--max-fps", "60", "--quit-after", "2400"], name, env=env, timeout=95)
     trace = [line for line in output.splitlines() if line.startswith("EDITOR_" + marker)]
@@ -10252,8 +10255,18 @@ def verify_unsigned_row_bounds(kind, fields, expected_shared, diagnostics_count)
                 f"EDITOR_{marker}_RESULT failures=0"]
     if (trace != expected or engine_diagnostic_lines(output)
             or re.search(r"Leaked instance|leaked at exit", output)):
-        raise RuntimeError(f"Unsigned {kind} row Inspector failed; see logs/development/{name}.log")
-    print(f"Unsigned {kind} rows: exact keys, cell limits, storage, Inspector and cleanup passed")
+        raise RuntimeError(f"Integral row Inspector failed; see logs/development/{name}.log")
+    print(f"{marker}: exact keys, cell limits, storage, Inspector and cleanup passed")
+
+
+def verify_unsigned_row_bounds(kind, fields, expected_shared, diagnostics_count):
+    verify_integral_row_contract(f"unsigned-{kind}-rows", f"UNSIGNED_{kind.upper()}_ROWS", f"kunsigned{kind}rows",
+                                 fields, expected_shared, diagnostics_count)
+
+
+def verify_keyed_ulong_rows():
+    verify_integral_row_contract("keyed-ulong-rows", "KEYED_ULONG_ROWS", "kkeyedulongrows",
+                                 KEYED_ULONG_ROWS, KEYED_ULONG_ROWS_SHARED_RESULT, 52)
 
 
 def verify_unsigned_integral_rows():
@@ -12774,6 +12787,7 @@ def main():
         verify_unsigned_integral_rows()
         verify_unsigned_narrow_rows()
         verify_unsigned_enum_rows()
+        verify_keyed_ulong_rows()
         verify_ulong_rows()
         verify_ulong_key_rows()
         verify_nullable_ulong_rows()

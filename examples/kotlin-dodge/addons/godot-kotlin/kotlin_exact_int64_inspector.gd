@@ -117,7 +117,8 @@ func _parse_begin(object: Object) -> void:
 					hint = "godot_kotlin:" + hint.trim_prefix(prefix)
 					key_range = ROW_KEY_RANGE_PREFIXES[prefix]
 					break
-			if key_range != IntegerCellRange.INT64 and hint not in [INT64_KEY_ROW_MAP_HINT, INT64_NONNULL_KEY_ROW_MAP_HINT] and (
+			if key_range != IntegerCellRange.INT64 and hint not in [INT64_KEY_ROW_MAP_HINT, INT64_NONNULL_KEY_ROW_MAP_HINT,
+				ULONG_SIGNED_KEY_ROW_MAP_HINT, NULLABLE_ULONG_SIGNED_KEY_ROW_MAP_HINT] and (
 				not VALUE_ROW_MAP_HINTS.has(hint) or not VALUE_ROW_MAP_HINTS[hint][0]
 			):
 				continue
@@ -150,7 +151,7 @@ func _parse_begin(object: Object) -> void:
 				TYPE_INT, false, false, IntegerCellRange.UINT64), false, label)
 		elif info.type == TYPE_DICTIONARY and hint in [ULONG_SIGNED_KEY_ROW_MAP_HINT, NULLABLE_ULONG_SIGNED_KEY_ROW_MAP_HINT]:
 			add_property_editor(info.name, ExactIntegerMap.new(true, true, hint == NULLABLE_ULONG_SIGNED_KEY_ROW_MAP_HINT,
-				TYPE_INT, false, false, IntegerCellRange.UINT64), false, label)
+				TYPE_INT, false, false, IntegerCellRange.UINT64, key_range), false, label)
 		elif info.type == TYPE_DICTIONARY and hint in [ULONG_KEY_ROW_MAP_HINT, NULLABLE_ULONG_KEY_ROW_MAP_HINT]:
 			add_property_editor(info.name, ExactIntegerMap.new(true, true, hint == NULLABLE_ULONG_KEY_ROW_MAP_HINT,
 				TYPE_INT, false, false, IntegerCellRange.UINT64, IntegerCellRange.UINT64), false, label)
