@@ -49,6 +49,10 @@ The ZIP preserves recorded filenames and file modes and reports the checksum and
 
 Retire a settled archive when you want to reuse the terminal slot or keep its proof for recovery after Git object pruning.
 
+## Inspect recovery in the editor
+
+In an editor with the linked Pull tools configured, choose **Project > Tools > Inspect Linked Git Pull Recovery**. Select pending status, verified parked originals, a completed or rolled-back archive, or archive history. To inspect a historical record, enter the exact archive ID displayed by the history view. The Git Diff panel shows the verified report, including late writes to retained files when present. The view works without write grants and leaves the index, refs, buffers and journals in place. Use the corresponding commands below to recover or export data.
+
 ## Apply a one-file fast-forward
 
 The macOS CLI can apply an already-local tracker from an explicitly authorized linked checkout. Supply the current branch tip and the incoming commit as full object IDs. The command checks these values against the branch and tracker before preparing Git's ref transaction.
