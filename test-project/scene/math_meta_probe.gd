@@ -105,6 +105,7 @@ func _ready() -> void:
 	_twin_types()
 	_mesh_arrays()
 	_mesh_skin()
+	_mesh_custom_channels()
 	_point_geometry()
 	print("MATH_META_RESULT failures=", failures)
 	preload("res://scene/probe_result.gd").finish(get_tree(), "math_meta_probe", failures)
@@ -230,6 +231,72 @@ func _mesh_skin() -> void:
 		" updated=", updated, " cleared=", cleared, " detached=", detached)
 	_check(absent and four and eight and updated and cleared and detached,
 		"PrimitiveMesh skin callback, CPU reconstruction, or detach failed")
+
+func _custom_slots_match(arrays: Array, mask: int) -> bool:
+	if arrays.size() != Mesh.ARRAY_MAX:
+		return false
+	for slot in range(4):
+		var value: Variant = arrays[Mesh.ARRAY_CUSTOM0 + slot]
+		if (mask & (1 << slot)) == 0:
+			if value != null:
+				return false
+		else:
+			var expected := PackedByteArray()
+			for index in range(16):
+				expected.append((slot * 51 + index * 73) % 256)
+			if value is not PackedByteArray or value != expected:
+				return false
+	return true
+
+func _mesh_custom_channels() -> void:
+	var mesh := BoxMesh.new()
+	mesh.set_script(load("res://scripts/kotlin_primitive_mesh_probe.kt") as Script)
+	var absent := _custom_slots_match(mesh.get_mesh_arrays(), 0)
+	mesh.call("kotlin_set_width", 6.0)
+	mesh.call("kotlin_set_custom_mask", 15)
+	var before: int = mesh.call("kotlin_mesh_calls")
+	mesh.request_update()
+	var arrays := mesh.get_mesh_arrays()
+	var all_channels := _custom_slots_match(arrays, 15)
+	var updated: bool = mesh.get_aabb() == AABB(Vector3.ZERO, Vector3(6, 3, 0)) \
+		and mesh.call("kotlin_mesh_calls") == before + 1
+	var cpu_round_trip := false
+	if all_channels:
+		var copy := ArrayMesh.new()
+		copy.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		var flags := Mesh.ARRAY_FORMAT_CUSTOM0 | Mesh.ARRAY_FORMAT_CUSTOM1 | Mesh.ARRAY_FORMAT_CUSTOM2 | Mesh.ARRAY_FORMAT_CUSTOM3
+		cpu_round_trip = copy.get_surface_count() == 1 and (copy.surface_get_format(0) & flags) == flags \
+			and _custom_slots_match(copy.surface_get_arrays(0), 15)
+	mesh.call("kotlin_set_custom_mask", 10)
+	mesh.request_update()
+	var sparse := _custom_slots_match(mesh.get_mesh_arrays(), 10)
+	mesh.call("kotlin_set_custom_mask", 0)
+	mesh.request_update()
+	var cleared := _custom_slots_match(mesh.get_mesh_arrays(), 0)
+
+	if mesh.has_method("kotlin_set_custom_fault"):
+		var rejected := 0
+		var recovered := 0
+		mesh.call("kotlin_set_custom_mask", 15)
+		for fault in range(1, 4):
+			mesh.call("kotlin_set_custom_fault", fault)
+			mesh.request_update()
+			if mesh.get_aabb() == AABB(Vector3(-0.5, -0.5, -0.5), Vector3.ONE) and _custom_slots_match(mesh.get_mesh_arrays(), 0):
+				rejected += 1
+			mesh.call("kotlin_set_custom_fault", 0)
+			mesh.request_update()
+			if mesh.get_aabb() == AABB(Vector3.ZERO, Vector3(6, 3, 0)) and _custom_slots_match(mesh.get_mesh_arrays(), 15):
+				recovered += 1
+		print("PRIMITIVE_MESH_CUSTOM rejected=", rejected, " recovered=", recovered)
+		_check(rejected == 3 and recovered == 3, "PrimitiveMesh must reject malformed custom channels atomically")
+
+	mesh.set_script(null)
+	mesh.request_update()
+	var detached := mesh.get_aabb() == AABB(Vector3(-0.5, -0.5, -0.5), Vector3.ONE) and _custom_slots_match(mesh.get_mesh_arrays(), 0)
+	print("MATH_META_PRIMITIVE_CUSTOM absent=", absent, " all_channels=", all_channels, " updated=", updated,
+		" cpu_round_trip=", cpu_round_trip, " sparse=", sparse, " cleared=", cleared, " detached=", detached)
+	_check(absent and all_channels and updated and cpu_round_trip and sparse and cleared and detached,
+		"PrimitiveMesh custom bytes must survive geometry update, copy, removal, and detach")
 
 func _point_geometry() -> void:
 	var fixture := load("res://scripts/kotlin_point_mesh_probe.kt") as Script

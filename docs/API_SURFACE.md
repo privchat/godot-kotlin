@@ -56,6 +56,8 @@ glTF 导出由 `append_from_scene` 和 `generate_buffer` 触发 `GLTFDocumentExt
 
 `PrimitiveMesh._create_mesh_array` 在 `PrimitiveMeshArrays.skin` 中接收成对的骨骼索引和权重。每个顶点可有四个或八个槽。骨骼索引须能以 16 位无符号数存储，权重须在 0 至 1 内且为有限值。官方 beta3 无头探针核对真实 BoxMesh 更新、SurfaceTool 读写、错值回退和清除。PointMesh 按实际引擎宿主允许单个顶点及索引点，三角网格仍按三元组检查。启用翻面时拒绝会触发引擎按三元组反转的不完整索引与法线组合。[官方 beta3 共享场景](../test-project/scene/math_meta_probe.gd)
 
+`PrimitiveMeshArrays.custom0` 至 `custom3` 可独立返回 `PackedByteArray`。每个已提供通道必须按顶点顺序包含四个无符号字节，短、长或空的通道拒绝整组几何。该回调使用引擎默认的 RGBA8_UNORM，其他自定义格式需经可显式设置格式的网格 API。
+
 `Map<Long, List<ULong>>` 和 `Map<Long, List<ULong?>>` 将有符号 Int64 键与全宽 ULong 单元分开处理。Inspector 以有符号十进制显示键，以无符号十进制显示单元，例如 `-1: [18446744073709551615]`。仅可空单元允许 NIL。方法、属性和默认值使用同样的位表示，验证失败时保留原值。官方 beta3 的 C# 二进制资源重载保留键和值，但公开读回的非空内层数组不再带类型；Kotlin Getter 仍返回 `Array[int]`。
 
 `Map<ULong, List<Float>>` 和 `Map<ULong, List<Float?>>` 使用 Variant INT 的原始 64 位表示保存键。Inspector 用无符号十进制编辑键，按 Float32 精确规则转换有限单元。可空行允许 NIL。非零下溢、溢出、非法键与重复键拒绝整次写入。

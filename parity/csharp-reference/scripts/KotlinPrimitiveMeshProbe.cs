@@ -6,12 +6,15 @@ public partial class KotlinPrimitiveMeshProbe : BoxMesh
     private double width = 2.0;
     private long calls;
     private int skinInfluences;
+    private int customMask;
 
     public void kotlin_set_width(double value) => width = value;
 
     public long kotlin_mesh_calls() => calls;
 
     public void kotlin_set_skin_influences(int value) => skinInfluences = value;
+
+    public void kotlin_set_custom_mask(int value) => customMask = value;
 
     public override Array _CreateMeshArray()
     {
@@ -42,6 +45,16 @@ public partial class KotlinPrimitiveMeshProbe : BoxMesh
             }
             arrays[(int)Mesh.ArrayType.Bones] = bones;
             arrays[(int)Mesh.ArrayType.Weights] = weights;
+        }
+        for (int slot = 0; slot < 4; slot++)
+        {
+            if ((customMask & (1 << slot)) != 0)
+            {
+                var bytes = new byte[16];
+                for (int index = 0; index < bytes.Length; index++)
+                    bytes[index] = unchecked((byte)(slot * 51 + index * 73));
+                arrays[(int)Mesh.ArrayType.Custom0 + slot] = bytes;
+            }
         }
         return arrays;
     }

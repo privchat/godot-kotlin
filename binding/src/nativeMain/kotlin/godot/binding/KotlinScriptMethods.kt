@@ -2423,7 +2423,11 @@ internal class ScriptCallFrame(
         } else {
             vertices.size < 3 || drawCount < 3 || drawCount % 3 != 0
         }
-        if (invalidTopology ||
+        // PrimitiveMesh supplies no format flags, so each custom slot is RGBA8_UNORM.
+        val customChannels = arrayOf(value.custom0, value.custom1, value.custom2, value.custom3)
+        val customSize = 4L * vertices.size
+        val invalidCustom = customChannels.any { it != null && it.values.size.toLong() != customSize }
+        if (invalidTopology || invalidCustom ||
             (normals != null && normals.size != vertices.size) || (uvs != null && uvs.size != vertices.size) ||
             (tangents != null && tangents.size.toLong() != 4L * vertices.size) ||
             (colors != null && colors.size != vertices.size) ||
@@ -2452,6 +2456,12 @@ internal class ScriptCallFrame(
         }
         if (uvs != null) {
             fields[4] = CValue.Packed(GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR2_ARRAY, uvs.map { CValue.Prop(Vector2Value(it)) })
+        }
+        for ((slot, channel) in customChannels.withIndex()) {
+            if (channel != null) {
+                fields[6 + slot] = CValue.Packed(GDEXTENSION_VARIANT_TYPE_PACKED_BYTE_ARRAY,
+                    channel.values.map { CValue.Number(it.toLong()) })
+            }
         }
         if (skin != null) {
             fields[10] = CValue.Packed(GDEXTENSION_VARIANT_TYPE_PACKED_INT32_ARRAY,

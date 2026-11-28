@@ -2,6 +2,7 @@ package test.project
 
 import godot.api.BoxMesh
 import godot.scripting.Color
+import godot.scripting.PackedByteArray
 import godot.scripting.PackedColorArray
 import godot.scripting.PackedFloat32Array
 import godot.scripting.PackedInt32Array
@@ -19,6 +20,8 @@ class KotlinPrimitiveMeshProbe : BoxMesh() {
     private var invalidTangents = false
     private var skinInfluences = 0
     private var skinFault = 0
+    private var customMask = 0
+    private var customFault = 0
 
     fun kotlin_set_width(value: Double) {
         width = value
@@ -40,6 +43,25 @@ class KotlinPrimitiveMeshProbe : BoxMesh() {
 
     fun kotlin_set_skin_fault(value: Int) {
         skinFault = value
+    }
+
+    fun kotlin_set_custom_mask(value: Int) {
+        customMask = value
+    }
+
+    fun kotlin_set_custom_fault(value: Int) {
+        customFault = value
+    }
+
+    private fun customChannel(slot: Int): PackedByteArray? {
+        if ((customMask and (1 shl slot)) == 0) return null
+        val size = when {
+            customFault == 1 && slot == 0 -> 15
+            customFault == 2 && slot == 2 -> 17
+            customFault == 3 && slot == 3 -> 0
+            else -> 16
+        }
+        return PackedByteArray(List(size) { index -> (slot * 51 + index * 73).toUByte() })
     }
 
     private fun skin(): PrimitiveMeshSkin? {
@@ -84,6 +106,10 @@ class KotlinPrimitiveMeshProbe : BoxMesh() {
                 Color(0.0, 0.0, 1.0, 1.0), Color(1.0, 1.0, 1.0, 1.0),
             )),
             skin = skin(),
+            custom0 = customChannel(0),
+            custom1 = customChannel(1),
+            custom2 = customChannel(2),
+            custom3 = customChannel(3),
             secondaryUvs = PackedVector2Array(listOf(
                 Vector2(0.0, 0.0), Vector2(0.5, 0.0), Vector2(0.5, 0.5), Vector2(0.0, 0.5),
             )),

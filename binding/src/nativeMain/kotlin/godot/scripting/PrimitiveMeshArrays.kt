@@ -7,6 +7,8 @@ package godot.scripting
  * Indices address the vertex array. Triangle meshes draw in triples. A PointMesh
  * draws each vertex or index as a point.
  * Supply [skin] to emit the two optional skinning channels together.
+ * Custom channels use the engine's default RGBA8_UNORM format. Each supplied
+ * channel takes four unsigned bytes per vertex. Omitted channels remain empty.
  */
 class PrimitiveMeshArrays(
     val vertices: PackedVector3Array,
@@ -17,6 +19,10 @@ class PrimitiveMeshArrays(
     val colors: PackedColorArray? = null,
     val secondaryUvs: PackedVector2Array? = null,
     val skin: PrimitiveMeshSkin? = null,
+    val custom0: PackedByteArray? = null,
+    val custom1: PackedByteArray? = null,
+    val custom2: PackedByteArray? = null,
+    val custom3: PackedByteArray? = null,
 )
 
 /**
