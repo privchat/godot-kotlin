@@ -5,7 +5,7 @@ const MENU_LABEL := "Compare Script Buffer with Git Index"
 const BRANCH_MENU_LABEL := "Compare Local Git Branch"
 const TRACKER_MENU_LABEL := "Preview Linked Git Pull"
 const APPLY_TRACKER_MENU_LABEL := "Apply Previewed Same-Tree Git Pull"
-const APPLY_FILE_MENU_LABEL := "Verify and Apply Linked Git File"
+const APPLY_FILE_MENU_LABEL := "Verify and Apply Linked Git Files"
 const LinkedPull := preload("linked_pull.gd")
 
 var _panel: TextEdit
@@ -17,6 +17,7 @@ var _tracker_snapshot := PackedStringArray()
 var _file_snapshot := PackedStringArray()
 var _file_confirmation: Dictionary
 var _file_dialog: ConfirmationDialog
+var _file_paths: TextEdit
 
 
 func _enter_tree() -> void:
@@ -38,6 +39,7 @@ func _exit_tree() -> void:
 	if is_instance_valid(_file_dialog):
 		_file_dialog.free()
 		_file_dialog = null
+		_file_paths = null
 	_tracker_snapshot.clear()
 	if is_instance_valid(_apply_dialog):
 		_apply_dialog.free()
@@ -204,12 +206,20 @@ func _confirm_file_pull() -> void:
 		_file_dialog = ConfirmationDialog.new()
 		_file_dialog.name = &"KotlinGitApplyFile"
 		_file_dialog.title = APPLY_FILE_MENU_LABEL
-		_file_dialog.ok_button_text = "Apply Verified File"
+		_file_dialog.ok_button_text = "Apply Verified Changes"
+		_file_paths = TextEdit.new()
+		_file_paths.name = &"KotlinGitApplyPaths"
+		_file_paths.editable = false
+		_file_paths.custom_minimum_size = Vector2(360, 130)
+		_file_dialog.add_child(_file_paths)
 		_file_dialog.confirmed.connect(_apply_file_pull)
 		_file_dialog.canceled.connect(_cancel_file_pull)
 		EditorInterface.get_base_control().add_child(_file_dialog)
-	_file_dialog.dialog_text = "Update %s and advance %s? The recovery archive will retain the original file.\n\n%s\n→ %s" % [
-		_file_confirmation["path"], _file_snapshot[0], _file_snapshot[2], _file_snapshot[3],
+	var paths: PackedStringArray = _file_confirmation["paths"]
+	_file_paths.text = "\n".join(_file_confirmation["operations"])
+	var selection := paths[0] if paths.size() == 1 else "%d files" % paths.size()
+	_file_dialog.dialog_text = "Apply changes to %s and advance %s? The recovery archive keeps the original files.\n\n%s\n→ %s" % [
+		selection, _file_snapshot[0], _file_snapshot[2], _file_snapshot[3],
 	]
 	_file_dialog.popup_centered()
 
@@ -222,13 +232,14 @@ func _apply_file_pull() -> void:
 	if _file_confirmation.is_empty():
 		return
 	var result := LinkedPull.apply(_file_confirmation)
-	var path: String = _file_confirmation["path"]
+	var paths: PackedStringArray = _file_confirmation["paths"]
 	_cancel_file_pull()
 	_file_snapshot.clear()
 	if not result.get("applied", false):
 		_show_result(result["reason"])
 		return
-	_show_result("Applied verified linked Pull to %s. The original file is retained in the recovery archive." % path)
+	_show_result("Applied verified linked Pull to %d file(s). The original files are retained in the recovery archive.\n%s"
+		% [paths.size(), "\n".join(paths)])
 	EditorInterface.get_resource_filesystem().scan()
 
 

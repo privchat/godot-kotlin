@@ -11,11 +11,14 @@ import tempfile
 from editor_vcs import ROOT, git, prepare, run
 from editor_vcs_buffer_panel import ADDON, PROJECT
 
+sys.path.insert(0, str(ROOT))
+from linked_pull_recovery import journal_files
+
 PROBE = r'''@tool
 extends EditorPlugin
 
 const PREVIEW := "Preview Linked Git Pull"
-const APPLY := "Verify and Apply Linked Git File"
+const APPLY := "Verify and Apply Linked Git Files"
 
 func _enter_tree() -> void:
 	_run.call_deferred()
@@ -48,8 +51,8 @@ func _run() -> void:
 	var code: CodeEdit
 	var original := ""
 	var drafted := ""
-	if mode == "apply" or mode == "open":
-		code = _open_buffer("unrelated.gd" if mode == "apply" else leaf)
+	if mode in ["apply", "mixed", "open", "open-batch"]:
+		code = _open_buffer(leaf if mode in ["open", "open-batch"] else "unrelated.gd")
 		if code == null:
 			get_tree().quit(2)
 			return
@@ -73,13 +76,17 @@ func _run() -> void:
 	var dialog := base.find_child("KotlinGitApplyFile", true, false) as ConfirmationDialog
 	var outcome := false
 	var expected: String = facts.expected
-	if mode in ["open", "dirty", "no-tool", "foreign-tool", "aliased-tool", "no-grant"]:
+	if bool(facts.refused):
 		outcome = dialog == null and expected in panel.text
-	elif dialog != null and dialog.visible and leaf in dialog.dialog_text and str(facts.new) in dialog.dialog_text:
+	elif dialog != null and dialog.visible and str(facts.new) in dialog.dialog_text:
+		var paths := dialog.find_child("KotlinGitApplyPaths", true, false) as TextEdit
+		var selection_ok := paths != null and not paths.editable and paths.text.split("\n").size() == int(facts.changes.size())
+		for change: String in facts.changes:
+			selection_ok = selection_ok and change in paths.text
 		if mode == "cancel":
 			dialog.get_cancel_button().pressed.emit()
 			await get_tree().process_frame
-			outcome = not dialog.visible
+			outcome = selection_ok and not dialog.visible
 		else:
 			if mode == "late-open":
 				code = _open_buffer(leaf)
@@ -96,7 +103,7 @@ func _run() -> void:
 				file.store_string("outside editor\n")
 				file.close()
 			dialog.get_ok_button().pressed.emit()
-			outcome = expected in panel.text
+			outcome = selection_ok and expected in panel.text
 			if not outcome:
 				print("VCS_LINKED_FILE_OUTPUT ", panel.text)
 	var undo := true
@@ -110,20 +117,25 @@ func _run() -> void:
 	EditorInterface.set_plugin_enabled("kotlin-buffer-diff", false)
 	await get_tree().process_frame
 	var cleanup := not is_instance_valid(panel) and not is_instance_valid(preview) and not is_instance_valid(dialog)
+	cleanup = cleanup and base.find_child("KotlinGitApplyPaths", true, false) == null
 	cleanup = cleanup and not _action(APPLY) and not _action(PREVIEW)
 	var ok := outcome and undo and cleanup
 	print("VCS_LINKED_FILE case=", mode, " outcome=", outcome, " undo=", undo, " cleanup=", cleanup, " ok=", ok)
 	get_tree().quit(int(not ok))
 '''
 
-CASES = ("apply", "cancel", "open", "late-open", "dirty", "late-disk", "no-tool", "foreign-tool", "aliased-tool", "no-grant")
+CASES = ("apply", "cancel", "open", "late-open", "dirty", "late-disk", "no-tool", "foreign-tool", "aliased-tool",
+         "no-grant", "mixed", "small-set", "wide-set", "extended-set", "full-root-set", "open-batch",
+         "over-limit", "nested-over-limit", "new-parent", "unsupported-type")
+APPLIED = {"apply", "mixed", "small-set", "wide-set", "extended-set", "full-root-set"}
+REFUSED = set(CASES) - APPLIED - {"cancel", "late-open", "late-disk"}
 AUTHOR = ("-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid")
 OLD = "extends Node\n# original\n"
 NEW = "extends Node\n# incoming\n"
 REF = "refs/remotes/origin/linked"
 EXPECTED = {
-    "apply": "Applied verified linked Pull",
     "open": "Close the affected file",
+    "open-batch": "Close the affected file",
     "late-open": "after verification",
     "dirty": "has local contents",
     "late-disk": "has local contents",
@@ -131,8 +143,50 @@ EXPECTED = {
     "foreign-tool": "Configure the trusted linked Pull tool",
     "aliased-tool": "Configure the trusted linked Pull tool",
     "no-grant": "grants are required",
+    "over-limit": "one to 64 changed files",
+    "nested-over-limit": "more than 32 changed files",
+    "new-parent": "checkout parent spelling differs",
+    "unsupported-type": "Only regular non-executable project text and script files",
 }
 
+
+def changes_for(case):
+    if case == "mixed":
+        return {
+            "story notes.txt": (OLD, NEW),
+            "maps/zone/level/旧 notes.md": ("old translated notes\n", "new translated notes\n"),
+            "maps/zone/level/retired.md": ("archived chapter\n", None),
+            "maps/zone/level/new.md": (None, "new chapter\n"),
+        }
+    counts = {"small-set": 2, "wide-set": 5, "extended-set": 9, "full-root-set": 64, "over-limit": 65,
+              "nested-over-limit": 33}
+    if case in counts:
+        prefix = "maps/" if case == "nested-over-limit" else ""
+        return {f"{prefix}notes {n:02}.txt": (f"original {n}\n", f"incoming {n}\n")
+                for n in range(counts[case])}
+    if case == "new-parent":
+        return {"maps/new.txt": (None, "new chapter\n")}
+    if case == "unsupported-type":
+        return {"asset.data": ("old\n", "new\n")}
+    if case == "open-batch":
+        return {"victim.gd": (OLD, NEW), "notes.txt": ("original notes\n", "incoming notes\n")}
+    if case in ("open", "late-open"):
+        return {"victim.gd": (OLD, NEW)}
+    return {"story notes.txt": (OLD, NEW)}
+
+
+def write_paths(root, contents):
+    for path, value in contents.items():
+        target = root / path
+        if value is None:
+            target.unlink(missing_ok=True)
+        else:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(value)
+
+
+def read_paths(root, paths):
+    return {path: (root / path).read_text() if (root / path).exists() else None for path in paths}
 
 def check(case, engine, extension_dir):
     with tempfile.TemporaryDirectory(prefix="godot-linked-file-editor-") as work:
@@ -141,14 +195,18 @@ def check(case, engine, extension_dir):
         primary = root / "primary"
         primary.mkdir()
         git(primary, "init", "-qb", "main")
-        leaf = "victim.gd" if case in ("open", "late-open") else "story notes.txt"
-        (primary / leaf).write_text(OLD)
+        changes = changes_for(case)
+        leaf = next(iter(changes))
+        before = {path: pair[0] for path, pair in changes.items()}
+        after = {path: pair[1] for path, pair in changes.items()}
+        write_paths(primary, before)
         (primary / "unrelated.gd").write_text("extends Node\n# original unrelated\n")
-        git(primary, "add", "--", leaf, "unrelated.gd")
+        git(primary, "add", "-A")
         git(primary, *AUTHOR, "commit", "-qm", "base")
         old = git(primary, "rev-parse", "HEAD").strip()
-        (primary / leaf).write_text(NEW)
-        git(primary, *AUTHOR, "commit", "-qam", "incoming")
+        write_paths(primary, after)
+        git(primary, "add", "-A")
+        git(primary, *AUTHOR, "commit", "-qm", "incoming")
         new = git(primary, "rev-parse", "HEAD").strip()
         git(primary, "update-ref", REF, new)
         linked = root / 'linked $literal'
@@ -159,7 +217,10 @@ def check(case, engine, extension_dir):
         (linked / "project.godot").write_text(PROJECT)
         (linked / "addons/probe/probe.gd").write_text(PROBE)
         (linked / "commits.json").write_text(json.dumps({
-            "mode": case, "leaf": leaf, "new": new, "expected": EXPECTED.get(case, ""),
+            "mode": case, "leaf": leaf, "new": new, "refused": case in REFUSED,
+            "expected": "Applied verified linked Pull" if case in APPLIED else EXPECTED.get(case, ""),
+            "changes": [f"{'Add' if pair[0] is None else 'Delete' if pair[1] is None else 'Replace'} {path}"
+                        for path, pair in changes.items()],
         }))
         tool_home = linked if case in ("foreign-tool", "aliased-tool") else root / 'tools $literal "quoted"'
         tool_home.mkdir(exist_ok=True)
@@ -186,17 +247,21 @@ def check(case, engine, extension_dir):
         assert f"VCS_LINKED_FILE case={case} outcome=true undo=true cleanup=true ok=true" in result
         assert "ERROR:" not in result and "factory: allocated=1 freed=1 live=0" in result
         assert (primary / ".git/index").read_bytes() == primary_index
-        assert (primary / leaf).read_text() == NEW
+        assert read_paths(primary, changes) == after
         assert (linked / "unrelated.gd").read_bytes() == unrelated
-        if case == "apply":
-            assert live.read_text() == NEW and git(linked, "diff", "--name-only") == ""
-            assert git(linked, "diff", "--cached", "--name-only") == ""
+        if case in APPLIED:
+            assert read_paths(linked, changes) == after
+            assert git(linked, "diff", "--name-only") == "" and git(linked, "diff", "--cached", "--name-only") == ""
             refs = refs.replace(f"{old} refs/heads/checked-out\n", f"{new} refs/heads/checked-out\n")
             archive = admin / "kotlin-pull-completed"
-            assert archive.is_dir()
-            assert any(path.is_file() and path.read_bytes() == OLD.encode() for path in archive.iterdir())
+            manifest = json.loads((archive / "manifest.json").read_text())
+            originals = {path: (archive / slot).read_text() if (archive / slot).is_file() else None
+                         for path, slot, _ in journal_files(manifest)}
+            assert originals == before
         else:
-            assert live.read_text() == ("outside editor\n" if case in ("dirty", "late-disk") else OLD)
+            if case in ("dirty", "late-disk"):
+                before[leaf] = "outside editor\n"
+            assert read_paths(linked, changes) == before
             assert (admin / "index").read_bytes() == linked_index
             assert not list(admin.glob("kotlin-pull-*"))
         assert git(primary, "show-ref") == refs and not list((primary / ".git").rglob("*.lock"))

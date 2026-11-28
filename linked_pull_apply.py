@@ -221,18 +221,22 @@ class PullPath:
     incoming_executable: bool
 
 
-def changed_files(root, admin, old, new, schema, *, allow_mode_change, allow_utf8_paths, allow_literal_names, allow_nested_paths, allow_deletions, allow_additions):
+def changed_rows(root, admin, old, new, *, large):
     git(root, admin, "merge-base", "--is-ancestor", old, new)
-    large = schema == LARGE_SCHEMA
     raw = git(root, admin, "diff-tree", "-r", "-z", "--raw", "--no-abbrev", "--no-renames", "--no-commit-id",
               old, new, limit=MAX_MANIFEST if large else 16_384)
     rows = raw.split(b"\0")
     need(not rows[-1] and len(rows) % 2 == 1, "invalid changed path list")
-    count = len(rows) // 2
-    need(count in FILE_COUNTS[schema], "changed file count does not match the selected transaction mode")
+    return list(zip(rows[0:-1:2], rows[1:-1:2], strict=True))
+
+
+def changed_files(root, admin, old, new, schema, rows, *, allow_mode_change, allow_utf8_paths,
+                  allow_literal_names, allow_nested_paths, allow_deletions, allow_additions):
+    large = schema == LARGE_SCHEMA
+    need(len(rows) in FILE_COUNTS[schema], "changed file count does not match the selected transaction mode")
     files = {}
     blob_bytes = 0
-    for header, leaf in zip(rows[0:-1:2], rows[1:-1:2], strict=True):
+    for header, leaf in rows:
         fields = header.split(b" ")
         need(len(fields) == 5, "expected Git path status and blob IDs")
         old_regular = fields[0] in (b":100644", b":100755")
@@ -675,7 +679,8 @@ def preview_id(root, project, entries, manifest, index, paths, options):
     return hashlib.sha256(json.dumps(snapshot, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 
-def apply(root, tracker, old, new, *, multi=False, wide=False, extended=False, large=False, allow_mode_change=False,
+def apply(root, tracker, old, new, *, multi=False, wide=False, extended=False, large=False, auto_file_set=False,
+          allow_mode_change=False,
           allow_utf8_paths=False, allow_literal_names=False, allow_nested_paths=False, allow_deletions=False,
           allow_additions=False, preview=False, expect_plan=None, checkpoint=lambda _: None):
     files = MacFiles()
@@ -683,7 +688,7 @@ def apply(root, tracker, old, new, *, multi=False, wide=False, extended=False, l
     need(not preview or expect_plan is None, "preview and confirmed apply are distinct operations")
     need(expect_plan is None or DIGEST.fullmatch(expect_plan), "a full lowercase SHA-256 preview ID is required")
     needs_plan = preview or expect_plan is not None
-    need(sum((multi, wide, extended, large)) <= 1, "choose one multi-file transaction mode")
+    need(sum((multi, wide, extended, large, auto_file_set)) <= 1, "choose one multi-file transaction mode")
     need(not large or not any((allow_nested_paths, allow_deletions, allow_additions)),
          "large Pull supports only existing ordinary root paths")
     if large:
@@ -712,7 +717,17 @@ def apply(root, tracker, old, new, *, multi=False, wide=False, extended=False, l
             open_recovery_owner(stack, entries)
         index = owned_file(entries, "index")[1]
         safe_index(root, admin, entries, old)
-        incoming = changed_files(root, admin, old, new, schema, allow_mode_change=allow_mode_change,
+        rows = changed_rows(root, admin, old, new, large=large or auto_file_set)
+        if auto_file_set:
+            supported = (SCHEMA, MULTI_SCHEMA, WIDE_SCHEMA, EXTENDED_SCHEMA, LARGE_SCHEMA)
+            schema = next((item for item in supported if len(rows) in FILE_COUNTS[item]), None)
+            need(schema is not None, "automatic Pull requires one to 64 changed files")
+            large = schema == LARGE_SCHEMA
+            if large:
+                need(all(b"/" not in path and header.endswith(b" M") for header, path in rows),
+                     "more than 32 changed files require ordinary root replacements")
+            manifest["schema"] = schema
+        incoming = changed_files(root, admin, old, new, schema, rows, allow_mode_change=allow_mode_change,
                                  allow_utf8_paths=allow_utf8_paths, allow_literal_names=allow_literal_names,
                                  allow_nested_paths=allow_nested_paths, allow_deletions=allow_deletions,
                                  allow_additions=allow_additions)
@@ -762,7 +777,8 @@ def apply(root, tracker, old, new, *, multi=False, wide=False, extended=False, l
             verify_branch_owner(root, admin, manifest, old)
             plan = preview_id(root, project, entries, manifest, index, planned_paths,
                               (multi, wide, extended, allow_mode_change, allow_utf8_paths, allow_literal_names,
-                               allow_nested_paths, allow_deletions, allow_additions) + (("large",) if large else ()))
+                               allow_nested_paths, allow_deletions, allow_additions) +
+                              (("large",) if large else ()) + (("auto",) if auto_file_set else ()))
             if preview:
                 return {"state": "preview", "old": old, "new": new, "branch": branch, "tracker": tracker,
                         "schema": schema, "changes": readiness, "plan_sha256": plan}
@@ -827,6 +843,7 @@ def main():
     mode.add_argument("--wide-file-set", action="store_true", help="allow five to eight ordinary existing root files")
     mode.add_argument("--extended-file-set", action="store_true", help="allow nine to 32 ordinary existing root files")
     mode.add_argument("--large-file-set", action="store_true", help="allow 33 to 64 ordinary existing root files")
+    mode.add_argument("--auto-file-set", action="store_true", help="select the file capacity from the exact commit pair")
     mode.add_argument("--resume", action="store_true", help="finish an existing unpublished Pull journal")
     parser.add_argument("--allow-git-mode-change", action="store_true",
                         help="also allow an explicit executable-bit change for existing regular files")
@@ -857,6 +874,7 @@ def main():
         else:
             result = apply(args.project, args.tracker, args.expect_old, args.expect_incoming,
                            multi=args.multi_file, wide=args.wide_file_set, extended=args.extended_file_set, large=args.large_file_set,
+                           auto_file_set=args.auto_file_set,
                            allow_mode_change=args.allow_git_mode_change, allow_utf8_paths=args.allow_utf8_paths,
                            allow_literal_names=args.allow_literal_root_names, allow_nested_paths=args.allow_nested_paths,
                            allow_deletions=args.allow_deletions, allow_additions=args.allow_additions, preview=args.preview,
