@@ -1051,10 +1051,11 @@ internal class ScriptCallFrame(
 
     fun floatMapArg(index: Int): Map<String, Float>? = doubleMapArg(index)?.mapValues { it.value.toDouble().toFloat() }
 
-    /** A declared `List<String>` parameter; STRING_NAME elements are accepted as text, as [stringArg] does. */
+    /** Port names from the engine's typed Array[String] virtual arguments. */
     fun visualShaderNamesArg(index: Int): List<String>? =
         readVisualShaderNames(containerArgument(index, GDEXTENSION_VARIANT_TYPE_ARRAY))
 
+    /** A declared `List<String>` parameter; STRING_NAME elements are accepted as text, as [stringArg] does. */
     fun stringListArg(index: Int): List<String>? = arrayElements(index)?.let { items -> ContainerRules.texts(items) }
 
     fun nullableStringListArg(index: Int): List<String?>? = arrayElements(index)?.let(ContainerRules::nullableStrings)
