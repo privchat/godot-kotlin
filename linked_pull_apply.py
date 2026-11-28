@@ -682,7 +682,7 @@ def preview_id(root, project, entries, manifest, index, paths, options):
 
 
 def apply(root, tracker, old, new, *, multi=False, wide=False, extended=False, large=False, deep=False,
-          auto_file_set=False, allow_mode_change=False,
+          auto_file_set=False, allow_deep_replacements=False, allow_mode_change=False,
           allow_utf8_paths=False, allow_literal_names=False, allow_nested_paths=False, allow_deletions=False,
           allow_additions=False, preview=False, expect_plan=None, checkpoint=lambda _: None):
     files = MacFiles()
@@ -691,6 +691,8 @@ def apply(root, tracker, old, new, *, multi=False, wide=False, extended=False, l
     need(expect_plan is None or DIGEST.fullmatch(expect_plan), "a full lowercase SHA-256 preview ID is required")
     needs_plan = preview or expect_plan is not None
     need(sum((multi, wide, extended, large, deep, auto_file_set)) <= 1, "choose one multi-file transaction mode")
+    need(not allow_deep_replacements or auto_file_set,
+         "automatic deep replacements require automatic file selection")
     need(not deep or not any((allow_deletions, allow_additions)),
          "deep Pull supports only existing ordinary files")
     need(not large or not any((allow_nested_paths, allow_deletions, allow_additions)),
@@ -728,6 +730,11 @@ def apply(root, tracker, old, new, *, multi=False, wide=False, extended=False, l
             supported = (SCHEMA, MULTI_SCHEMA, WIDE_SCHEMA, EXTENDED_SCHEMA, LARGE_SCHEMA)
             schema = next((item for item in supported if len(rows) in FILE_COUNTS[item]), None)
             need(schema is not None, "automatic Pull requires one to 64 changed files")
+            if allow_deep_replacements and any(
+                    path.count(b"/") > (0 if schema == LARGE_SCHEMA else 3) for _, path in rows):
+                need(all(header.endswith(b" M") for header, _ in rows),
+                     "deeper or more than 32 changed files require ordinary replacements")
+                schema = DEEP_SCHEMA
             large = schema == LARGE_SCHEMA
             if large:
                 need(all(b"/" not in path and header.endswith(b" M") for header, path in rows),
@@ -735,8 +742,9 @@ def apply(root, tracker, old, new, *, multi=False, wide=False, extended=False, l
             manifest["schema"] = schema
         incoming = changed_files(root, admin, old, new, schema, rows, allow_mode_change=allow_mode_change,
                                  allow_utf8_paths=allow_utf8_paths, allow_literal_names=allow_literal_names,
-                                 allow_nested_paths=allow_nested_paths, allow_deletions=allow_deletions,
-                                 allow_additions=allow_additions)
+                                 allow_nested_paths=allow_nested_paths,
+                                 allow_deletions=allow_deletions and schema != DEEP_SCHEMA,
+                                 allow_additions=allow_additions and schema != DEEP_SCHEMA)
         additions = {name for name, row in incoming.items() if row.original_blob is None}
         if additions:
             manifest["schema"] = schema = ADDITION_SCHEMA
@@ -785,7 +793,8 @@ def apply(root, tracker, old, new, *, multi=False, wide=False, extended=False, l
                               (multi, wide, extended, allow_mode_change, allow_utf8_paths, allow_literal_names,
                                allow_nested_paths, allow_deletions, allow_additions) +
                               (("large",) if large else ()) + (("auto",) if auto_file_set else ()) +
-                              (("deep",) if deep else ()))
+                              (("deep",) if deep else ()) +
+                              (("allow-deep-replacements",) if allow_deep_replacements else ()))
             if preview:
                 return {"state": "preview", "old": old, "new": new, "branch": branch, "tracker": tracker,
                         "schema": schema, "changes": readiness, "plan_sha256": plan}
@@ -856,6 +865,8 @@ def main():
     mode.add_argument("--deep-file-set", action="store_true",
                       help="allow up to 64 existing ordinary files under up to eight parent directories")
     mode.add_argument("--resume", action="store_true", help="finish an existing unpublished Pull journal")
+    parser.add_argument("--allow-deep-replacements", action="store_true",
+                        help="permit automatic selection of the deep existing-file replacement mode")
     parser.add_argument("--allow-git-mode-change", action="store_true",
                         help="also allow an explicit executable-bit change for existing regular files")
     parser.add_argument("--allow-utf8-paths", action="store_true",
@@ -875,6 +886,8 @@ def main():
     args = parser.parse_args()
     if args.expect_operation_id is not None and (not args.resume or not DIGEST.fullmatch(args.expect_operation_id)):
         parser.error("--expect-operation-id requires --resume and a SHA-256 recovery ID")
+    if args.allow_deep_replacements and not args.auto_file_set:
+        parser.error("--allow-deep-replacements requires --auto-file-set")
     if args.resume and (args.preview or args.expect_plan is not None):
         parser.error("preview and plan confirmation apply only to a new Pull")
     if args.preview and args.expect_plan is not None:
@@ -890,6 +903,7 @@ def main():
             result = apply(args.project, args.tracker, args.expect_old, args.expect_incoming,
                            multi=args.multi_file, wide=args.wide_file_set, extended=args.extended_file_set, large=args.large_file_set,
                            deep=args.deep_file_set, auto_file_set=args.auto_file_set,
+                           allow_deep_replacements=args.allow_deep_replacements,
                            allow_mode_change=args.allow_git_mode_change, allow_utf8_paths=args.allow_utf8_paths,
                            allow_literal_names=args.allow_literal_root_names, allow_nested_paths=args.allow_nested_paths,
                            allow_deletions=args.allow_deletions, allow_additions=args.allow_additions, preview=args.preview,

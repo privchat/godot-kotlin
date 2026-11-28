@@ -51,8 +51,8 @@ func _run() -> void:
 	var code: CodeEdit
 	var original := ""
 	var drafted := ""
-	if mode in ["apply", "mixed", "open", "open-batch"]:
-		code = _open_buffer(leaf if mode in ["open", "open-batch"] else "unrelated.gd")
+	if mode in ["apply", "mixed", "deep-set", "open", "open-batch", "deep-open"]:
+		code = _open_buffer(leaf if mode in ["open", "open-batch", "deep-open"] else "unrelated.gd")
 		if code == null:
 			get_tree().quit(2)
 			return
@@ -98,7 +98,7 @@ func _run() -> void:
 				code.set_caret_column(0)
 				code.insert_text_at_caret("# unsaved draft\n")
 				drafted = code.text
-			elif mode == "late-disk":
+			elif mode in ["late-disk", "deep-late-disk"]:
 				var file := FileAccess.open("res://" + leaf, FileAccess.WRITE)
 				file.store_string("outside editor\n")
 				file.close()
@@ -126,9 +126,10 @@ func _run() -> void:
 
 CASES = ("apply", "cancel", "open", "late-open", "dirty", "late-disk", "no-tool", "foreign-tool", "aliased-tool",
          "no-grant", "mixed", "small-set", "wide-set", "extended-set", "full-root-set", "open-batch",
-         "over-limit", "nested-over-limit", "new-parent", "unsupported-type")
-APPLIED = {"apply", "mixed", "small-set", "wide-set", "extended-set", "full-root-set"}
-REFUSED = set(CASES) - APPLIED - {"cancel", "late-open", "late-disk"}
+         "over-limit", "nested-over-limit", "new-parent", "unsupported-type",
+         "deep-set", "deep-open", "deep-late-disk", "deep-over-depth", "deep-addition")
+APPLIED = {"apply", "mixed", "small-set", "wide-set", "extended-set", "full-root-set", "deep-set"}
+REFUSED = set(CASES) - APPLIED - {"cancel", "late-open", "late-disk", "deep-late-disk"}
 AUTHOR = ("-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid")
 OLD = "extends Node\n# original\n"
 NEW = "extends Node\n# incoming\n"
@@ -145,6 +146,10 @@ EXPECTED = {
     "no-grant": "grants are required",
     "over-limit": "one to 64 changed files",
     "nested-over-limit": "more than 32 changed files",
+    "deep-open": "Close the affected file",
+    "deep-late-disk": "has local contents",
+    "deep-over-depth": "supported ordinary path",
+    "deep-addition": "require ordinary replacements",
     "new-parent": "a Git tree has an aliased target path",
     "unsupported-type": "Only regular non-executable project text and script files",
 }
@@ -162,8 +167,20 @@ def changes_for(case):
               "nested-over-limit": 33}
     if case in counts:
         prefix = "maps/" if case == "nested-over-limit" else ""
-        return {f"{prefix}notes {n:02}.txt": (f"original {n}\n", f"incoming {n}\n")
-                for n in range(counts[case])}
+        files = {f"{prefix}notes {n:02}.txt": (f"original {n}\n", f"incoming {n}\n")
+                 for n in range(counts[case])}
+        if case == "nested-over-limit":
+            files[f"{prefix}notes 00.txt"] = (None, "added\n")
+        return files
+    if case.startswith("deep-"):
+        depth = 9 if case == "deep-over-depth" else 8
+        parent = "/".join(f"layer-{i}" for i in range(depth))
+        if case == "deep-set":
+            return {f"{parent}/notes {i:02}.txt": (f"original {i}\n", f"incoming {i}\n") for i in range(64)}
+        changes = {f"{parent}/victim.gd": (OLD, NEW)}
+        if case == "deep-addition":
+            changes[f"{parent}/added.txt"] = (None, "added\n")
+        return changes
     if case == "new-parent":
         return {"maps/new.txt": (None, "new chapter\n")}
     if case == "unsupported-type":
@@ -255,11 +272,13 @@ def check(case, engine, extension_dir):
             refs = refs.replace(f"{old} refs/heads/checked-out\n", f"{new} refs/heads/checked-out\n")
             archive = admin / "kotlin-pull-completed"
             manifest = json.loads((archive / "manifest.json").read_text())
+            if case == "deep-set":
+                assert manifest["schema"] == "godot-kotlin-linked-pull-9" and len(manifest["parents"]) == 8
             originals = {path: (archive / slot).read_text() if (archive / slot).is_file() else None
                          for path, slot, _ in journal_files(manifest)}
             assert originals == before
         else:
-            if case in ("dirty", "late-disk"):
+            if case in ("dirty", "late-disk", "deep-late-disk"):
                 before[leaf] = "outside editor\n"
             assert read_paths(linked, changes) == before
             assert (admin / "index").read_bytes() == linked_index

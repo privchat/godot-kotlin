@@ -4,6 +4,7 @@ extends RefCounted
 const TOOL_ENV := "GODOT_KOTLIN_LINKED_PULL_TOOL"
 const PYTHON_ENV := "GODOT_KOTLIN_LINKED_PULL_PYTHON"
 const EDITABLE_EXTENSIONS := ["txt", "md", "kt", "gd", "cs"]
+const DEEP_REPLACEMENT_SCHEMA := "godot-kotlin-linked-pull-9"
 const RUN_TOOL := """
 import json
 from pathlib import Path
@@ -50,6 +51,7 @@ static func inspect(snapshot: PackedStringArray) -> Dictionary:
 	if result.get("branch") != snapshot[0] or result.get("tracker") != snapshot[1] \
 		or result.get("old") != snapshot[2] or result.get("new") != snapshot[3]:
 		return {"reason": "The branch or tracker changed. Preview the tracker again."}
+	var deep: bool = result.get("schema") == DEEP_REPLACEMENT_SCHEMA
 	var paths := PackedStringArray()
 	var operations := PackedStringArray()
 	for change in changes:
@@ -62,7 +64,7 @@ static func inspect(snapshot: PackedStringArray) -> Dictionary:
 			or (operation == "add" and old_mode == null and incoming_mode == "100644") \
 			or (operation == "delete" and old_mode == "100644" and incoming_mode == null)
 		var path: String = change.get("path", "")
-		if not plain or not _supported_path(path) or paths.has(path):
+		if not plain or (deep and operation != "replace") or not _supported_path(path, 8 if deep else 3) or paths.has(path):
 			return {"reason": "Only regular non-executable project text and script files are supported."}
 		paths.append(path)
 		operations.append("%s %s" % [operation.capitalize(), path])
@@ -188,11 +190,11 @@ static func _is_archive_id(archive: String) -> bool:
 	return false
 
 
-static func _supported_path(path: String) -> bool:
+static func _supported_path(path: String, max_parents: int) -> bool:
 	if path.is_empty() or path.contains("\\") or path.contains(":") or not path.get_extension().to_lower() in EDITABLE_EXTENSIONS:
 		return false
 	var parts := path.split("/")
-	if parts.size() > 4:
+	if parts.size() > max_parents + 1:
 		return false
 	for part in parts:
 		if part.is_empty() or part in [".", "..", ".git"]:
@@ -235,7 +237,8 @@ static func _tools() -> PackedStringArray:
 static func _run(tools: PackedStringArray, snapshot: PackedStringArray, flag: String, digest: String = "") -> Dictionary:
 	var query := PackedStringArray([
 		"--tracker", snapshot[1], "--expect-old", snapshot[2], "--expect-incoming", snapshot[3],
-		"--auto-file-set", "--allow-utf8-paths", "--allow-nested-paths", "--allow-additions", "--allow-deletions", flag,
+		"--auto-file-set", "--allow-deep-replacements", "--allow-utf8-paths",
+		"--allow-nested-paths", "--allow-additions", "--allow-deletions", flag,
 	])
 	if not digest.is_empty():
 		query.append(digest)
