@@ -722,6 +722,37 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
         return false;
     }
 
+    private static Name propertyLookupName(CheckerContext context, FirNamedReference reference, FirPropertySymbol property) {
+        var original = reference.getName();
+        var id = property.getCallableId();
+        var source = org.jetbrains.kotlin.KtSourceElementKt.getText(reference.getSource());
+        if (!property.getOrigin().getFromSource() || id == null || id.isLocal() || id.getClassId() != null
+                || source == null || !IDENTIFIER.matcher(source).matches() || original.asString().contentEquals(source)) return original;
+        // FirImplicitInvokeCall can replace the source import alias with the property's canonical name.
+        // Use the spelling only for the exact property access proven to serve as this call's receiver.
+        boolean invocation = context.getCallsOrAssignments().stream().anyMatch(statement ->
+                statement instanceof FirImplicitInvokeCall call
+                        && call.getDispatchReceiver() instanceof FirPropertyAccessExpression access
+                        && access.getCalleeReference() == reference && !invalidInvocationReceiver(context, access));
+        if (!invocation) return original;
+        var file = context.getContainingFileSymbol();
+        if (file == null) return null;
+        var written = Name.identifier(source.toString());
+        FirResolvedImport match = null;
+        for (var item : file.getFir().getImports()) {
+            var visible = item.getAliasName();
+            if (visible == null && !item.isAllUnder() && item instanceof FirResolvedImport resolved) {
+                visible = resolved.getImportedName();
+            }
+            if (!written.equals(visible)) continue;
+            if (match != null || !(item instanceof FirResolvedImport resolved) || resolved.isAllUnder()
+                    || !written.equals(resolved.getAliasName())
+                    || !id.asSingleFqName().equals(resolved.getImportedFqName())) return null;
+            match = resolved;
+        }
+        return match == null ? null : written;
+    }
+
     private static void reportLookup(CheckerContext context, FirNamedReference reference,
                                      KtSourceElement expression, BinarySourceLookup.Access lookup) {
         reportLookup(context, reference, expression, lookup, null);
@@ -740,6 +771,10 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
         };
         if (accepted) {
             var visibleName = reference.getName();
+            if (lookup == BinarySourceLookup.Access.PROPERTY_READ && symbol instanceof FirPropertySymbol property) {
+                visibleName = propertyLookupName(context, reference, property);
+                if (visibleName == null) return;
+            }
             if (visibleName.isSpecial() && symbol instanceof FirConstructorSymbol) {
                 var text = org.jetbrains.kotlin.KtSourceElementKt.getText(reference.getSource());
                 if (text == null || !IDENTIFIER.matcher(text).matches()) return;
