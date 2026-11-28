@@ -206,6 +206,14 @@ internal object KotlinGitStatus {
                 call = staticCFunction(::gitCompareBranchCall),
                 ptrcall = staticCFunction(::gitCompareBranchPtrCall),
             )
+            registerNativeMethod(
+                it,
+                "preview_linked_tracker",
+                arguments = listOf("tracker" to GDEXTENSION_VARIANT_TYPE_STRING),
+                returnType = GDEXTENSION_VARIANT_TYPE_DICTIONARY,
+                call = staticCFunction(::gitPreviewLinkedTrackerCall),
+                ptrcall = staticCFunction(::gitPreviewLinkedTrackerPtrCall),
+            )
         }
     }
 
@@ -754,7 +762,56 @@ private fun compareLocalBranch(branch: String?): List<Pair<String, CValue>> {
     }.getOrDefault(refused)
 }
 
-private fun boundedBranchPatch(project: String, current: String, target: String): String? = memScoped {
+private fun previewLinkedTracker(tracker: String?): List<Pair<String, CValue>> {
+    val refused = listOf("ok" to CValue.Flag(false))
+    return runCatching {
+        if (tracker == null || tracker.length > 512 || !tracker.startsWith("refs/remotes/") || !MainThread.isCurrent()) {
+            return refused
+        }
+        val project = ProjectSettings.globalizePath("res://").trimEnd('/')
+        val admin = linkedGitAdmin(project) ?: return refused
+        if (!permitsStatus(project, admin) || runGit(project, "check-ref-format", tracker, gitDirectory = admin) == null) {
+            return refused
+        }
+        fun snapshot(): Triple<String, String, String>? {
+            val branch = runGit(project, "symbolic-ref", "--quiet", "--no-recurse", "HEAD", gitDirectory = admin)
+                ?.trim()?.takeIf { it.startsWith("refs/heads/") } ?: return null
+            fun commit(ref: String): String? {
+                if (runGitResult(project, "symbolic-ref", "--quiet", "--no-recurse", ref, gitDirectory = admin)?.code != 1L) {
+                    return null
+                }
+                val oid = runGit(project, "show-ref", "--verify", "--hash", ref, gitDirectory = admin)
+                    ?.trim()?.takeIf(gitOid::matches) ?: return null
+                return oid.takeIf { runGit(project, "cat-file", "-t", oid, gitDirectory = admin)?.trim() == "commit" }
+            }
+            val current = commit(branch) ?: return null
+            val incoming = commit(tracker) ?: return null
+            return Triple(branch, current, incoming)
+        }
+        val observed = snapshot() ?: return refused
+        val (branch, current, incoming) = observed
+        val patch = boundedBranchPatch(project, current, incoming, admin) ?: return refused
+        val relation = if (current == incoming) "same-commit" else when (
+            runGitResult(project, "merge-base", "--is-ancestor", current, incoming, gitDirectory = admin)?.code
+        ) {
+            0L -> {
+                val before = runGit(project, "rev-parse", "--verify", "$current^{tree}", gitDirectory = admin) ?: return refused
+                val after = runGit(project, "rev-parse", "--verify", "$incoming^{tree}", gitDirectory = admin) ?: return refused
+                if (before == after) "same-tree" else "fast-forward"
+            }
+            1L -> "not-fast-forward"
+            else -> return refused
+        }
+        if (linkedGitAdmin(project) != admin || snapshot() != observed) return refused
+        listOf("ok" to CValue.Flag(true), "branch" to CValue.Text(branch), "tracker" to CValue.Text(tracker),
+            "current" to CValue.Text(current), "target" to CValue.Text(incoming), "relation" to CValue.Text(relation),
+            "patch" to CValue.Text(patch))
+    }.getOrDefault(refused)
+}
+
+private fun boundedBranchPatch(
+    project: String, current: String, target: String, gitDirectory: String = "$project/.git",
+): String? = memScoped {
     if (current == target) return ""
     val temp = getenv("TMPDIR")?.toKString()?.takeIf { it.startsWith('/') } ?: "/tmp"
     val canonicalTemp = realpath(temp, allocArray<ByteVar>(PATH_MAX))?.toKString() ?: return null
@@ -763,7 +820,8 @@ private fun boundedBranchPatch(project: String, current: String, target: String)
     try {
         // Keep the size ceiling before native text allocation. The bounded reader enforces the UI limit.
         if (runGitResult(project, "diff", "--patch", "--word-diff=none", "--ignore-submodules=none", "--submodule=short",
-                *patchFlags.toTypedArray(), current, target, "--", captureFile = output)?.code != 0L) return null
+                *patchFlags.toTypedArray(), current, target, "--",
+                captureFile = output, gitDirectory = gitDirectory)?.code != 0L) return null
         readCanonicalLocalText(output, maxBranchComparisonBytes)
     } finally {
         unlink(output)
@@ -781,15 +839,40 @@ private fun gitCompareBranchCall(
 ) {
     if (result == null) return
     val branch = worktreeMethodArgument(args, count, error) ?: return
-    val copy = Gd.variantNewCopy ?: return
-    memScoped {
-        val dictionary = CValue.Entries(compareLocalBranch(branch)).build(this) ?: return
-        try {
-            copy.invoke(result, dictionary.pointer)
-        } finally {
-            dictionary.destroy()
-        }
+    writeGitPreviewVariant(result, compareLocalBranch(branch))
+}
+
+private fun writeGitPreviewVariant(result: GDExtensionVariantPtr, entries: List<Pair<String, CValue>>) = memScoped {
+    val copy = Gd.variantNewCopy ?: return@memScoped
+    val dictionary = CValue.Entries(entries).build(this) ?: return@memScoped
+    try {
+        copy.invoke(result, dictionary.pointer)
+    } finally {
+        dictionary.destroy()
     }
+}
+
+private fun gitPreviewLinkedTrackerCall(
+    methodUserdata: COpaquePointer?,
+    instance: GDExtensionClassInstancePtr?,
+    args: CPointer<GDExtensionConstVariantPtrVar>?,
+    count: GDExtensionInt,
+    result: GDExtensionVariantPtr?,
+    error: CPointer<GDExtensionCallError>?,
+) {
+    if (result == null) return
+    val tracker = worktreeMethodArgument(args, count, error) ?: return
+    writeGitPreviewVariant(result, previewLinkedTracker(tracker))
+}
+
+private fun gitPreviewLinkedTrackerPtrCall(
+    methodUserdata: COpaquePointer?,
+    instance: GDExtensionClassInstancePtr?,
+    args: CPointer<GDExtensionConstTypePtrVar>?,
+    result: GDExtensionTypePtr?,
+) {
+    if (result == null) return
+    fillDictionary(result, previewLinkedTracker(stringFromSlot(args?.get(0))))
 }
 
 private fun gitCompareBranchPtrCall(
