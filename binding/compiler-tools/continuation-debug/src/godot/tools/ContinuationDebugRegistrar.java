@@ -3051,9 +3051,14 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if (block.getOrigin() != null || block.getStatements().size() != 1 ||
                 !(block.getStatements().get(0) instanceof IrDoWhileLoop loop) ||
                 loop.getOrigin() != IrStatementOrigin.Companion.getDO_WHILE_LOOP()) return false;
-            if (hasSafeTailScope(loop)) return true;
-            var owner = site(loop.getStartOffset());
-            return owner != null && unbracedConditionalLoopSite(loop.getBody(), owner.line()) != null;
+            return hasSafeTailScope(loop) || hasUnbracedDoScope(loop, site(loop.getStartOffset()));
+        }
+
+        private boolean hasUnbracedDoScope(IrDoWhileLoop loop, Site owner) {
+            // The single resolved conditional has no declarations that enter the tail's
+            // scope. Declaring a name inside an arm cannot shadow a caller local here.
+            return owner != null && loop.getOrigin() == IrStatementOrigin.Companion.getDO_WHILE_LOOP() &&
+                unbracedConditionalLoopSite(loop.getBody(), owner.line()) != null;
         }
 
         private boolean transparentForConditionalBody(IrBlock block) {
@@ -3652,6 +3657,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     liveScalars = enclosingScalars;
                 }
             }
+            var independentDoTail = scope != null && loop instanceof IrDoWhileLoop tail && hasUnbracedDoScope(tail, owner);
             super.visitLoop(loop);
             var body = loop.getBody();
             if (scope == null || owner == null) return loop;
@@ -3659,7 +3665,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var origin = loop.getOrigin();
             if (origin == IrStatementOrigin.Companion.getWHILE_LOOP() ||
                 origin == IrStatementOrigin.Companion.getDO_WHILE_LOOP()) {
-                loop.setCondition(instrumentLoopCondition(loop, owner, false));
+                loop.setCondition(instrumentLoopCondition(loop, owner, independentDoTail));
                 if (body != null) loop.setBody(instrumentUnbracedLoopBody(body, owner.line()));
             } else {
                 int index = forBodyIndex(loop);

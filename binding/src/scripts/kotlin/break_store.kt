@@ -1145,6 +1145,59 @@ class BreakStore : GodotScript() {
 
     fun kotlin_conditional_headers_trace(): String = continuationTrace
 
+    fun kotlin_conditional_do_tails(mode: Long): String {
+        continuationTrace = ""
+        var observed = 110L
+        fun effect(tag: String, change: Long) {
+            continuationTrace += tag
+            observed += change
+        }
+        fun test(tag: String, value: Boolean): Boolean {
+            continuationTrace += tag
+            return value
+        }
+        if (mode == 1L) {
+            do
+                if (observed == 110L) effect("a", 1L) else effect("b", 1L)
+            while ((
+                (/* grouped tail after if body */ if (observed < 112L) test("c", true) else test("d", false))
+            ))
+        }
+        if (mode == 2L) {
+            do
+                when (observed) {
+                    110L -> effect("e", 2L)
+                    else -> effect("f", 2L)
+                }
+            while ((
+                (/* grouped tail after when body */ when (observed) {
+                    112L -> test("g", true)
+                    else -> test("h", false)
+                })
+            ))
+        }
+        if (mode == 3L) {
+            do {
+                var gate = observed + 1L
+                effect("i", 1L)
+                gate += 2L
+            } while ((
+                (/* grouped tail with local control */ if (gate < 114L) test("j", true) else test("k", false))
+            ))
+        }
+        if (mode == 4L) {
+            do {
+                effect("l", 1L)
+                break
+            } while ((
+                (/* skipped tail after break */ if (observed == 111L) test("n", true) else test("n", false))
+            ))
+        }
+        return observed.toString()
+    }
+
+    fun kotlin_conditional_do_tails_trace(): String = continuationTrace
+
     private fun continuationBoolean(tag: String, value: Boolean): Boolean {
         continuationTrace += tag
         return value

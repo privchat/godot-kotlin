@@ -477,6 +477,28 @@ def conditional_headers(source):
     return fixture, expected
 
 
+def conditional_do_tails(source):
+    function = "kotlin_conditional_do_tails"
+    body = method_lines(source, function)
+    markers = ("grouped tail after if body", "grouped tail after when body",
+               "grouped tail with local control", "skipped tail after break")
+    anchors = [next(i for i, line in body if marker in line) for marker in markers]
+    trace = "kotlin_conditional_do_tails_trace"
+    fixture = {
+        "anchors": anchors,
+        "calls": [call for mode in range(5) for call in ([function, mode], [trace])],
+        "integer_arguments": True,
+        "results": ["110", "", "112", "acbd", "114", "egfh", "112", "ijik", "111", "l"],
+    }
+    expected = [
+        ([STORE, anchors[index], function], {"continuationTrace": prefix, "observed": count, "gate": gate})
+        for index, prefix, count, gate in ((0, "a", 111, None), (0, "acb", 112, None),
+                                           (1, "e", 112, None), (1, "egf", 114, None),
+                                           (2, "i", 111, 113), (2, "iji", 112, 114))
+    ]
+    return fixture, expected
+
+
 def grouped_custom_ranges(source):
     function = "kotlin_grouped_custom_ranges"
     body = method_lines(source, function)
@@ -2159,6 +2181,7 @@ CASES = {
     "conditional-arms": conditional_arms,
     "conditional-subjects": conditional_subjects,
     "conditional-headers": conditional_headers,
+    "conditional-do-tails": conditional_do_tails,
     "grouped-membership": grouped_membership,
     "split-type-operands": split_type_operands,
     "grouped-boolean": grouped_boolean,

@@ -13684,6 +13684,9 @@ def main():
                        "--case", "conditional-headers", "--log", str(LOGS / "debugger-conditional-headers-engine.log")],
                       "debugger-conditional-headers", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
+                       "--case", "conditional-do-tails", "--log", str(LOGS / "debugger-conditional-do-tails-engine.log")],
+                      "debugger-conditional-do-tails", timeout=150).strip())
+        print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "grouped-membership", "--log", str(LOGS / "debugger-grouped-membership-engine.log")],
                       "debugger-grouped-membership", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
