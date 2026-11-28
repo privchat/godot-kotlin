@@ -56,7 +56,12 @@ func run_probe() -> void:
     var live := int(state.get_slice("instances_alive=", 1).get_slice(" ", 0))
     EngineDebugger.send_message("authored_conditions_probe:done", [values, DisplayServer.get_name(), live])
     await create_timer(0.35).timeout
-    quit(0 if values == fixture.results and live == 0 else 1)
+    var expected: Array = fixture.results
+    if fixture.get("integer_results", false):
+        for index in expected.size():
+            if expected[index] is float:
+                expected[index] = int(expected[index])
+    quit(0 if values == expected and live == 0 else 1)
 """
 RECEIVER = """extends SceneTree
 
@@ -396,6 +401,7 @@ def conditional_loops(source):
         "anchors": anchors,
         "calls": [call for mode in range(7) for call in ([function, mode], [trace])],
         "integer_arguments": True,
+        "integer_results": True,
         "results": [70, "", 72, "ab", 75, "cd", 72, "ef", 72, "gg", 70, "", 11, "ij"],
     }
     expected = [

@@ -72,6 +72,7 @@ internal class ScriptStackFrame(
      * (`val`/`var` declarations already completed in the enclosing blocks). Shown after the parameters.
      */
     var bodyLocals: List<Pair<String, Any?>> = emptyList()
+    var maskedLocalNames: Set<String> = emptySet()
 
     /**
      * The parameters this call actually supplied, in declaration order, as aligned name/value pairs.
@@ -83,7 +84,8 @@ internal class ScriptStackFrame(
      * receives are the same length (see [fillVariableDictionary]).
      */
     fun locals(): List<Pair<String, CValue>> =
-        method.arguments.take(supplied).mapIndexed { index, argument ->
+        method.arguments.take(supplied).mapIndexedNotNull { index, argument ->
+            if (argument.name in maskedLocalNames) return@mapIndexedNotNull null
             val slot = arguments?.get(index.toLong())
             argument.name to if (slot == null) CValue.Nil else CValue.Copy(slot)
         } + bodyLocals.map { (name, value) -> name to debugValue(value) }
@@ -133,7 +135,7 @@ internal class ScriptStackFrame(
         // The Variant takes the evaluator's first reference (a RefCounted's `init_ref`), and destroying it frees it.
         alloc<COpaquePointerVar>().also { it.value = pointer }.let { holder -> toVariant.invoke(evaluator.pointer, holder.ptr) }
         try {
-            val inputs = (locals() + members()).distinctBy { it.first }
+            val inputs = (locals() + members()).filterNot { it.first in maskedLocalNames }.distinctBy { it.first }
             fun invoke(method: String, args: List<CValue>): VariantSlot? {
                 val slots = args.map { it.build(this) ?: return null }
                 val argv = allocArray<GDExtensionConstVariantPtrVar>(maxOf(slots.size, 1))
@@ -182,7 +184,7 @@ internal class ScriptStackFrame(
      */
     fun expressionValue(expression: String): String? {
         val name = expression.trim()
-        if (name.isEmpty()) return null
+        if (name.isEmpty() || name in maskedLocalNames) return null
         // Matrix 5.4 (P5-113) — anything but a bare name goes to the engine's own Expression evaluator.
         if (name.any { !it.isLetterOrDigit() && it != '_' }) return evaluate(name)
         val localIndex = method.arguments.take(supplied).indexOfFirst { it.name == name }

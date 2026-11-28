@@ -63,6 +63,8 @@ internal fun debugContinuationWithLocals(
     // map callback components may be absent from the token-based snapshot.
     val previous = frame.bodyLocals
     val indexedReads = (values.indices step 3).associate { index -> (values[index] as String) to index }
+    val masked = indexedReads.filterValues { values[it + 2] == "masked-local" }.keys
+    val previousMask = frame.maskedLocalNames
     fun readLocal(index: Int): Any? =
         if (values[index + 2] == "map-component") mapComponentValue(values[index + 1]) else values[index + 1]
     val knownNames = previous.mapTo(HashSet()) { it.first }
@@ -70,7 +72,8 @@ internal fun debugContinuationWithLocals(
         val marker = values[index + 2]
         if ((marker == true || marker == "map-component") && name !in knownNames) name to readLocal(index) else null
     }
-    frame.bodyLocals = previous.map { (name, value) ->
+    frame.bodyLocals = previous.mapNotNull { (name, value) ->
+        if (name in masked) return@mapNotNull null
         val index = indexedReads[name]
         val refreshed = when {
             index == null -> value
@@ -79,9 +82,11 @@ internal fun debugContinuationWithLocals(
         }
         name to refreshed
     } + discovered
+    if (masked.isNotEmpty()) frame.maskedLocalNames = previousMask + masked
     try {
         ScriptBreaks.line(line, source)
     } finally {
+        frame.maskedLocalNames = previousMask
         frame.bodyLocals = previous
     }
 }
