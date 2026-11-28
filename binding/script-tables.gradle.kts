@@ -8690,6 +8690,8 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
             line("    frame.returnGltfTextureExport(1, kotlinArg_${method.arguments[1].name}, kotlinArg_${method.arguments[2].name}.srcImage) { $call }")
         } else if (method.arguments.getOrNull(2)?.type == "PreviewMetadata") {
             line("    frame.returnPreviewMetadata(2, kotlinArg_${method.arguments[2].name}) { $call }")
+        } else if (method.returnType == "PrimitiveMeshArrays") {
+            line("    frame.returnPrimitiveMeshArrays(state.user, $call)")
         } else if (writer == null) {
             line("    $call")
             line("    frame.returnVoid()")

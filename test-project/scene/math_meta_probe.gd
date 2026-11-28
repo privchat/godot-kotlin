@@ -104,6 +104,8 @@ func _ready() -> void:
 	_class_names()
 	_twin_types()
 	_mesh_arrays()
+	_mesh_skin()
+	_point_geometry()
 	print("MATH_META_RESULT failures=", failures)
 	preload("res://scene/probe_result.gd").finish(get_tree(), "math_meta_probe", failures)
 
@@ -150,6 +152,127 @@ func _mesh_arrays() -> void:
 	var detached: bool = mesh.get_aabb() == AABB(Vector3(-0.5, -0.5, -0.5), Vector3.ONE)
 	_check(initial and updated and slots and detached, "PrimitiveMesh callback failed to build, update, or restore geometry")
 	print("MATH_META_PRIMITIVE_MESH initial=", initial, " updated=", updated, " slots=", slots, " detached=", detached)
+
+func _skin_slots(arrays: Variant, influences: int) -> bool:
+	if arrays is not Array or arrays.size() != Mesh.ARRAY_MAX:
+		return false
+	var bones: Variant = arrays[Mesh.ARRAY_BONES]
+	var weights: Variant = arrays[Mesh.ARRAY_WEIGHTS]
+	if influences == 0:
+		return bones == null and weights == null
+	var count := 4 * influences
+	if bones is not PackedInt32Array or weights is not PackedFloat32Array or bones.size() != count or weights.size() != count:
+		return false
+	for index in range(count):
+		var slot := index % influences
+		var expected_weight := 0.75 if slot == 0 else (0.25 if slot == influences - 1 else 0.0)
+		if bones[index] != (65535 if index == count - 1 else index) or weights[index] != expected_weight:
+			return false
+	return true
+
+func _mesh_skin() -> void:
+	var mesh := BoxMesh.new()
+	mesh.set_script(load("res://scripts/kotlin_primitive_mesh_probe.kt") as Script)
+	var absent := _skin_slots(mesh.call("_create_mesh_array"), 0)
+	var updated := mesh.get_aabb() == AABB(Vector3.ZERO, Vector3(2, 3, 0))
+	var four := false
+	var eight := false
+	for influences in [4, 8]:
+		mesh.call("kotlin_set_width", float(influences))
+		mesh.call("kotlin_set_skin_influences", influences)
+		var before: int = mesh.call("kotlin_mesh_calls")
+		mesh.request_update()
+		updated = updated and mesh.get_aabb() == AABB(Vector3.ZERO, Vector3(influences, 3, 0)) \
+			and mesh.call("kotlin_mesh_calls") == before + 1
+		var arrays: Variant = mesh.call("_create_mesh_array")
+		var matched := _skin_slots(arrays, influences)
+		if matched:
+			var tool := SurfaceTool.new()
+			tool.create_from_arrays(arrays)
+			tool.set_skin_weight_count(SurfaceTool.SKIN_4_WEIGHTS if influences == 4 else SurfaceTool.SKIN_8_WEIGHTS)
+			matched = _skin_slots(tool.commit_to_arrays(), influences)
+		if influences == 4:
+			four = matched
+		else:
+			eight = matched
+
+	var kotlin_boundary := mesh.has_method("kotlin_set_skin_fault")
+	if kotlin_boundary:
+		var refused := 0
+		var recovered := 0
+		for fault in range(1, 10):
+			mesh.call("kotlin_set_skin_fault", fault)
+			mesh.call("kotlin_set_skin_influences", 6 if fault == 9 else 8)
+			mesh.request_update()
+			if mesh.get_aabb() == AABB(Vector3(-0.5, -0.5, -0.5), Vector3.ONE):
+				refused += 1
+			mesh.call("kotlin_set_skin_fault", 0)
+			mesh.call("kotlin_set_skin_influences", 8)
+			mesh.request_update()
+			if mesh.get_aabb() == AABB(Vector3.ZERO, Vector3(8, 3, 0)):
+				recovered += 1
+		print("PRIMITIVE_MESH_SKIN refused=", refused, " recovered=", recovered)
+		_check(refused == 9 and recovered == 9, "PrimitiveMesh must reject malformed skin and recover")
+
+	mesh.call("kotlin_set_skin_influences", 0)
+	mesh.request_update()
+	var cleared := _skin_slots(mesh.call("_create_mesh_array"), 0)
+	mesh.set_script(null)
+	mesh.request_update()
+	var detached := mesh.get_aabb() == AABB(Vector3(-0.5, -0.5, -0.5), Vector3.ONE)
+	var lifetime: WeakRef = weakref(mesh)
+	mesh = null
+	var released: bool = lifetime.get_ref() == null
+	if kotlin_boundary:
+		print("PRIMITIVE_MESH_SKIN released=", released)
+		_check(released, "Detached Kotlin PrimitiveMesh must release its native resource")
+	print("MATH_META_PRIMITIVE_SKIN absent=", absent, " four=", four, " eight=", eight,
+		" updated=", updated, " cleared=", cleared, " detached=", detached)
+	_check(absent and four and eight and updated and cleared and detached,
+		"PrimitiveMesh skin callback, CPU reconstruction, or detach failed")
+
+func _point_geometry() -> void:
+	var fixture := load("res://scripts/kotlin_point_mesh_probe.kt") as Script
+	var mesh := PointMesh.new()
+	mesh.set_script(fixture)
+	var point := Vector3(2, 3, 4)
+	var initial: bool = mesh.get_aabb() == AABB(point, Vector3.ZERO) and mesh.call("kotlin_point_calls") == 1
+	var emitted: Variant = mesh.call("_create_mesh_array") if initial else null
+	initial = initial and emitted is Array and emitted.size() == Mesh.ARRAY_MAX \
+		and emitted[Mesh.ARRAY_VERTEX] == PackedVector3Array([point]) and emitted[Mesh.ARRAY_INDEX] == null
+	mesh.call("kotlin_set_point_mode", 1)
+	mesh.request_update()
+	var two_points := AABB(point, Vector3(3, 4, 5))
+	var indexed: bool = mesh.get_aabb() == two_points \
+		and mesh.call("kotlin_point_calls") == 3
+	emitted = mesh.call("_create_mesh_array") if indexed else null
+	indexed = indexed and emitted is Array and emitted.size() == Mesh.ARRAY_MAX \
+		and emitted[Mesh.ARRAY_INDEX] == PackedInt32Array([1, 0])
+
+	if mesh.has_method("kotlin_point_boundary_probe"):
+		var refused := 0
+		for mode in [2, 3, 4]:
+			mesh.call("kotlin_set_point_mode", mode)
+			mesh.flip_faces = mode == 4
+			mesh.request_update()
+			if mesh.get_aabb() == AABB():
+				refused += 1
+		mesh.call("kotlin_set_point_mode", 1)
+		mesh.flip_faces = false
+		mesh.request_update()
+		var recovered := mesh.get_aabb() == two_points
+		var triangles := BoxMesh.new()
+		triangles.set_script(fixture)
+		var triangle_guard := triangles.get_aabb() == AABB(Vector3(-0.5, -0.5, -0.5), Vector3.ONE)
+		triangles.set_script(null)
+		print("PRIMITIVE_MESH_POINTS refused=", refused, " recovered=", recovered, " triangle_guard=", triangle_guard)
+		_check(refused == 3 and recovered and triangle_guard, "Invalid point geometry must fall back without changing triangle rules")
+
+	mesh.set_script(null)
+	mesh.request_update()
+	var detached := mesh.get_aabb() == AABB()
+	print("MATH_META_PRIMITIVE_POINTS single=", initial, " indexed=", indexed, " detached=", detached)
+	_check(initial and indexed and detached, "PointMesh override must author one point or an indexed pair")
 
 # --- 1.4 the identity witness: a declared property still reads its String beside the struct methods (shared) -------
 func _state() -> void:

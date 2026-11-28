@@ -5,10 +5,13 @@ public partial class KotlinPrimitiveMeshProbe : BoxMesh
 {
     private double width = 2.0;
     private long calls;
+    private int skinInfluences;
 
     public void kotlin_set_width(double value) => width = value;
 
     public long kotlin_mesh_calls() => calls;
+
+    public void kotlin_set_skin_influences(int value) => skinInfluences = value;
 
     public override Array _CreateMeshArray()
     {
@@ -26,6 +29,20 @@ public partial class KotlinPrimitiveMeshProbe : BoxMesh
         arrays[(int)Mesh.ArrayType.Color] = new Color[] { Colors.Red, Colors.Lime, Colors.Blue, Colors.White };
         arrays[(int)Mesh.ArrayType.TexUV2] = new Vector2[] { Vector2.Zero, new(0.5f, 0), new(0.5f, 0.5f), new(0, 0.5f) };
         arrays[(int)Mesh.ArrayType.Index] = new int[] { 0, 1, 2, 0, 2, 3 };
+        if (skinInfluences != 0)
+        {
+            int count = 4 * skinInfluences;
+            var bones = new int[count];
+            var weights = new float[count];
+            for (int index = 0; index < count; ++index)
+            {
+                bones[index] = index == count - 1 ? 65535 : index;
+                int slot = index % skinInfluences;
+                weights[index] = slot == 0 ? 0.75f : slot == skinInfluences - 1 ? 0.25f : 0f;
+            }
+            arrays[(int)Mesh.ArrayType.Bones] = bones;
+            arrays[(int)Mesh.ArrayType.Weights] = weights;
+        }
         return arrays;
     }
 }

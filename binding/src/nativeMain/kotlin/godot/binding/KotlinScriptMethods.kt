@@ -2396,7 +2396,7 @@ internal class ScriptCallFrame(
     fun returnPackedStringRows(value: List<List<String>>) = returnContainer(
         CValue.Items(value.map { CValue.PackedTexts(it) }, elementBuiltin = GDEXTENSION_VARIANT_TYPE_PACKED_STRING_ARRAY.toLong()))
 
-    fun returnPrimitiveMeshArrays(value: godot.scripting.PrimitiveMeshArrays) {
+    fun returnPrimitiveMeshArrays(owner: godot.api.PrimitiveMesh, value: godot.scripting.PrimitiveMeshArrays) {
         val vertices = value.vertices.values
         val normals = value.normals?.values
         val uvs = value.uvs?.values
@@ -2404,13 +2404,31 @@ internal class ScriptCallFrame(
         val tangents = value.tangents?.values
         val colors = value.colors?.values
         val secondaryUvs = value.secondaryUvs?.values
+        val skin = value.skin
+        val invalidSkin = skin != null && run {
+            val bones = skin.bones.values
+            val weights = skin.weights.values
+            val slots = bones.size.toLong()
+            (slots != 4L * vertices.size && slots != 8L * vertices.size) ||
+                bones.size != weights.size || bones.any { it !in 0..65535 } ||
+                weights.any { !it.isFinite() || it < 0.0f || it > 1.0f }
+        }
         val drawCount = indices?.size ?: vertices.size
-        if (vertices.size < 3 || drawCount < 3 || drawCount % 3 != 0 ||
+        // A script declared on PrimitiveMesh can be installed on a PointMesh by Godot.
+        val points = NodeAccess.isClassOf(owner.instanceId, "PointMesh")
+        // PrimitiveMesh::_update reverses indexed normals in triples even on a PointMesh.
+        val invalidTopology = if (points) {
+            vertices.isEmpty() || drawCount == 0 ||
+                (normals != null && indices != null && drawCount % 3 != 0 && owner.flipFaces)
+        } else {
+            vertices.size < 3 || drawCount < 3 || drawCount % 3 != 0
+        }
+        if (invalidTopology ||
             (normals != null && normals.size != vertices.size) || (uvs != null && uvs.size != vertices.size) ||
             (tangents != null && tangents.size.toLong() != 4L * vertices.size) ||
             (colors != null && colors.size != vertices.size) ||
             (secondaryUvs != null && secondaryUvs.size != vertices.size) ||
-            (indices != null && indices.any { it < 0 || it >= vertices.size })
+            (indices != null && indices.any { it < 0 || it >= vertices.size }) || invalidSkin
         ) {
             KotlinScriptType.count("container_fail")
             variantWriteNil(rReturn)
@@ -2434,6 +2452,12 @@ internal class ScriptCallFrame(
         }
         if (uvs != null) {
             fields[4] = CValue.Packed(GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR2_ARRAY, uvs.map { CValue.Prop(Vector2Value(it)) })
+        }
+        if (skin != null) {
+            fields[10] = CValue.Packed(GDEXTENSION_VARIANT_TYPE_PACKED_INT32_ARRAY,
+                skin.bones.values.map { CValue.Number(it.toLong()) })
+            fields[11] = CValue.Packed(GDEXTENSION_VARIANT_TYPE_PACKED_FLOAT32_ARRAY,
+                skin.weights.values.map { CValue.Decimal(it.toDouble()) })
         }
         if (indices != null) {
             fields[12] = CValue.Packed(GDEXTENSION_VARIANT_TYPE_PACKED_INT32_ARRAY, indices.map { CValue.Number(it.toLong()) })

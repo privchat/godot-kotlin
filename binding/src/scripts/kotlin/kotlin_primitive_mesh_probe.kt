@@ -8,6 +8,7 @@ import godot.scripting.PackedInt32Array
 import godot.scripting.PackedVector2Array
 import godot.scripting.PackedVector3Array
 import godot.scripting.PrimitiveMeshArrays
+import godot.scripting.PrimitiveMeshSkin
 import godot.scripting.Vector2
 import godot.scripting.Vector3
 
@@ -16,6 +17,8 @@ class KotlinPrimitiveMeshProbe : BoxMesh() {
     private var calls = 0L
     private var invalidIndex = false
     private var invalidTangents = false
+    private var skinInfluences = 0
+    private var skinFault = 0
 
     fun kotlin_set_width(value: Double) {
         width = value
@@ -29,6 +32,38 @@ class KotlinPrimitiveMeshProbe : BoxMesh() {
 
     fun kotlin_set_invalid_tangents(value: Boolean) {
         invalidTangents = value
+    }
+
+    fun kotlin_set_skin_influences(value: Int) {
+        skinInfluences = value
+    }
+
+    fun kotlin_set_skin_fault(value: Int) {
+        skinFault = value
+    }
+
+    private fun skin(): PrimitiveMeshSkin? {
+        if (skinInfluences == 0) return null
+        val count = 4 * skinInfluences
+        val bones = MutableList(count) { if (it == count - 1) 65535 else it }
+        val weights = MutableList(count) { index ->
+            when (index % skinInfluences) {
+                0 -> 0.75f
+                skinInfluences - 1 -> 0.25f
+                else -> 0.0f
+            }
+        }
+        when (skinFault) {
+            1 -> bones.removeAt(bones.lastIndex)
+            2 -> weights.removeAt(weights.lastIndex)
+            3 -> bones[0] = -1
+            4 -> bones[0] = 65536
+            5 -> weights[0] = Float.NaN
+            6 -> weights[0] = Float.POSITIVE_INFINITY
+            7 -> weights[0] = -0.125f
+            8 -> weights[0] = 1.125f
+        }
+        return PrimitiveMeshSkin(PackedInt32Array(bones), PackedFloat32Array(weights))
     }
 
     fun _create_mesh_array(): PrimitiveMeshArrays {
@@ -48,6 +83,7 @@ class KotlinPrimitiveMeshProbe : BoxMesh() {
                 Color(1.0, 0.0, 0.0, 1.0), Color(0.0, 1.0, 0.0, 1.0),
                 Color(0.0, 0.0, 1.0, 1.0), Color(1.0, 1.0, 1.0, 1.0),
             )),
+            skin = skin(),
             secondaryUvs = PackedVector2Array(listOf(
                 Vector2(0.0, 0.0), Vector2(0.5, 0.0), Vector2(0.5, 0.5), Vector2(0.0, 0.5),
             )),
