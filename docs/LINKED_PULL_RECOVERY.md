@@ -98,6 +98,16 @@ The v6 journal records the absent incoming file as an empty slot. The writer mov
 python3 parity/linked_pull_deletions.py
 ```
 
+## Apply new files and bounded renames explicitly
+
+Use `--allow-additions` on the initial apply to install an incoming regular file only at an absent checkout path. The transaction can combine additions, replacements and opted-in deletions. A rename between distinct, non-aliased spellings is represented as a deletion and an addition and requires both `--allow-deletions` and `--allow-additions`. Nested paths additionally require `--allow-nested-paths` and owned parent directories that already exist on disk and in both Git trees. Case-folded or Unicode-equivalent renames, newly created directories, and symlink additions are refused.
+
+The v7 journal records the missing original as an empty slot. Checkout publication uses an exclusive rename. Rollback parks the exact installed inode only after confirming its recorded identity and contents. A local file at the proposed destination, including an edit to a file installed by an interrupted Pull, causes a refusal and stays at its live path. The archive exports only actual retained inodes. A published transaction with only additions has no original file to export. A rolled-back addition retains the incoming inode. Use matching recovery tools for v7 journals.
+
+```sh
+python3 parity/linked_pull_additions.py
+```
+
 ## Apply existing UTF-8 root paths explicitly
 
 Use `--allow-utf8-paths` on the initial apply for root names with non-ASCII letters, numbers, combining marks or spaces. Names must begin with a letter or number, contain only those characters and the punctuation `._-`, and fit within 128 UTF-8 bytes. Trailing spaces are refused. The literal checkout and both Git trees must use the same exact spelling, with no equivalent sibling under case folding and Unicode normalization. Pattern punctuation, nested paths and non-ordinary files remain outside this workflow. Recovery and ZIP copy preserve the exact original name. Use the matching recovery tools for these journals.

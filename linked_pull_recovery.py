@@ -31,9 +31,12 @@ WIDE_SCHEMA = "godot-kotlin-linked-pull-3"
 EXTENDED_SCHEMA = "godot-kotlin-linked-pull-4"
 NESTED_SCHEMA = "godot-kotlin-linked-pull-5"
 DELETION_SCHEMA = "godot-kotlin-linked-pull-6"
+ADDITION_SCHEMA = "godot-kotlin-linked-pull-7"
+ABSENT_SLOT_SCHEMAS = (DELETION_SCHEMA, ADDITION_SCHEMA)
+PARENT_SCHEMAS = (NESTED_SCHEMA, *ABSENT_SLOT_SCHEMAS)
 FILE_COUNTS = {
     SCHEMA: range(1, 2), MULTI_SCHEMA: range(2, 5), WIDE_SCHEMA: range(5, 9), EXTENDED_SCHEMA: range(9, 33),
-    NESTED_SCHEMA: range(1, 33), DELETION_SCHEMA: range(1, 33),
+    **{schema: range(1, 33) for schema in PARENT_SCHEMAS},
 }
 SLOTS = {"pending": "kotlin-pull-pending", "completed": "kotlin-pull-completed",
          "rolled-back": "kotlin-pull-rolled-back"}
@@ -143,7 +146,7 @@ def worktree_target(root, name, parents=None, *, allow_absent=False):
         yield directory, leaf
 
 
-def capture_parents(root, names):
+def capture_parents(root, names, *, missing=()):
     result = {}
     for prefix in required_parents(names):
         # The path check descends only as far as the parent being captured.
@@ -154,13 +157,13 @@ def capture_parents(root, names):
             finally:
                 os.close(descriptor)
     for name in names:
-        with worktree_target(root, name, result):
+        with worktree_target(root, name, result, allow_absent=name in missing):
             pass
     return result
 
 
 def active_file(root, manifest, name):
-    may_be_absent = manifest["schema"] == DELETION_SCHEMA
+    may_be_absent = manifest["schema"] in ABSENT_SLOT_SCHEMAS
     with worktree_target(root, name, manifest.get("parents"), allow_absent=may_be_absent) as (directory, leaf):
         if may_be_absent:
             return optional_file(directory, leaf)
@@ -276,7 +279,7 @@ def load_manifest(journal, root, admin, owner):
     common = {"schema", "directories", "owner", "branch", "tracker", "old", "new", "index", "lock"}
     need(isinstance(schema, str) and schema in FILE_COUNTS, "unknown recovery schema")
     fields = {"leaf", "file"} if schema == SCHEMA else {"paths"}
-    if schema in (NESTED_SCHEMA, DELETION_SCHEMA):
+    if schema in PARENT_SCHEMAS:
         fields.add("parents")
     need(set(manifest) == common | fields, "unknown recovery schema")
     need(manifest["directories"] == [identity(os.fstat(fd)) for fd in (root, admin, journal)] and
@@ -293,9 +296,9 @@ def load_manifest(journal, root, admin, owner):
              all(isinstance(row, dict) and set(row) == {"path", "file"} for row in paths), "malformed path list")
     files = journal_files(manifest)
     names = [name for name, _, _ in files]
-    need(all(supported_path(name, nested=schema in (NESTED_SCHEMA, DELETION_SCHEMA)) for name in names) and
+    need(all(supported_path(name, nested=schema in PARENT_SCHEMAS) for name in names) and
          names == sorted(names) and len({folded_spelling(name) for name in names}) == len(names), "unsafe or unordered paths")
-    if schema in (NESTED_SCHEMA, DELETION_SCHEMA):
+    if schema in PARENT_SCHEMAS:
         parents = manifest["parents"]
         need(isinstance(parents, dict) and sorted(parents) == required_parents(names) and all(
             integers(record, 4) and record[0] == os.fstat(root).st_dev and record[2] == os.getuid() and
@@ -306,6 +309,9 @@ def load_manifest(journal, root, admin, owner):
     if schema == DELETION_SCHEMA:
         need(any(pair[1] is None for pair in pairs[:-1]) and all(pair[0] is not None for pair in pairs) and
              pairs[-1][1] is not None, "deletion journal does not describe existing originals and indexes")
+    elif schema == ADDITION_SCHEMA:
+        need(any(pair[0] is None for pair in pairs[:-1]) and all(any(record is not None for record in pair)
+             for pair in pairs[:-1]) and None not in pairs[-1], "invalid absence in added file or index slots")
     else:
         need(all(row is not None for pair in pairs for row in pair), "unexpected absent file slot")
     records = [row for pair in pairs for row in pair if row is not None] + [manifest["lock"]]
@@ -404,9 +410,9 @@ def direct_refs(root, admin, manifest):
     return refs
 
 
-def verify_root_spellings(root, admin, revisions, paths, *, missing=()):
+def verify_root_spellings(root, admin, revisions, paths, *, old_missing=(), new_missing=()):
     paths = tuple(paths)
-    for revision in revisions:
+    for revision, missing in zip(revisions, (old_missing, new_missing), strict=True):
         names_by_parent = {}
         for path in paths:
             parents = (*required_parents([path]), path)
@@ -418,8 +424,8 @@ def verify_root_spellings(root, admin, revisions, paths, *, missing=()):
                         root, admin, "ls-tree", "-z", "--name-only", tree, limit=MAX_PROOF_METADATA,
                     )).split("\0")[:-1]
                 entries = names_by_parent[parent]
-                if revision == revisions[-1] and item in missing:
-                    need(not folded_matches(entries, leaf), "a deleted Git path has an aliased target path")
+                if item in missing:
+                    need(not folded_matches(entries, leaf), "an absent Git path has an aliased target path")
                 else:
                     need(exact_spelling(entries, leaf), "a Git tree has an aliased target path")
 
@@ -429,7 +435,8 @@ def verify_commit_pair(root, admin, manifest):
     files = journal_files(manifest)
     git(root, admin, "merge-base", "--is-ancestor", old, new)
     verify_root_spellings(root, admin, (old, new), (name for name, _, _ in files),
-                          missing={name for name, _, pair in files if pair[1] is None})
+                          old_missing={name for name, _, pair in files if pair[0] is None},
+                          new_missing={name for name, _, pair in files if pair[1] is None})
     needed = git(root, admin, "diff-tree", "-r", "-z", "--no-commit-id", "--name-only", "--no-renames", old, new)
     need(needed == b"".join(name.encode() + b"\0" for name, _, _ in files),
          "commit pair changes paths outside the recorded files")
@@ -437,7 +444,7 @@ def verify_commit_pair(root, admin, manifest):
         for commit, record in zip((old, new), pair, strict=True):
             leaf_type = git(root, admin, "--literal-pathspecs", "ls-tree", "-z", commit, "--", leaf)
             if record is None:
-                need(not leaf_type, "deleted path is still in the incoming commit")
+                need(not leaf_type, "expected absent path is still in the Git commit")
                 continue
             mode = b"100755" if record[3] & stat.S_IXUSR else b"100644"
             parts = leaf_type.split(b"\t")
@@ -519,7 +526,7 @@ def verify_object_proof(manifest, payload):
             table = entries[parent]
             names = [os.fsdecode(path) for path in table]
             if record is None:
-                need(not folded_matches(names, leaf), "an archived deletion still has a matching path")
+                need(not folded_matches(names, leaf), "an archived absence still has a matching path")
                 continue
             need(exact_spelling(names, leaf), "an archived Git tree has an aliased target path")
             entry = table.get(leaf.encode())
@@ -648,7 +655,7 @@ def inspect_multiple(stack, root, primary, project, entries, journal, manifest, 
         except (OSError, Refused):
             active = False
         state = orientation(active, parked, pair)
-        original = isinstance(parked, list) and parked[:4] == pair[0][:4]
+        original = isinstance(parked, list) and pair[0] is not None and parked[:4] == pair[0][:4]
         incoming = isinstance(parked, list) and pair[1] is not None and parked[:4] == pair[1][:4]
         if refs[0] == manifest["new"] and original and active == pair[1]:
             state = "new"
@@ -816,7 +823,7 @@ def inspect_pending_preimages(root, destination=None, *, selected=None, bundle=F
         files = {}
         for path, parked, (original, _) in rows:
             data, record = observe(journal, parked)
-            if record is not None and record[:4] == original[:4]:
+            if original is not None and record is not None and record[:4] == original[:4]:
                 files[path] = (parked, data, record, record != original)
         need(files, "no parked original inode can be verified")
         need(owned_file(entries, OWNER, limit=256) == owner_snapshot and
@@ -830,7 +837,8 @@ def inspect_pending_preimages(root, destination=None, *, selected=None, bundle=F
         if archived_proof:
             result["object_proof"] = "archived"
         if bundle:
-            need(len(files) == len(rows), "bundle requires every recorded original inode")
+            need(len(files) == sum(original is not None for _, _, (original, _) in rows),
+                 "bundle requires every recorded original inode")
             result.update(copy_bundle(stack, root, primary, journal, files, destination))
         elif destination is not None:
             need(len(rows) == 1 or selected is not None, "multi-file copy-out requires --file")
