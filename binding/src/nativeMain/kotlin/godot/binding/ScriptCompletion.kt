@@ -124,11 +124,14 @@ internal fun completionTarget(code: String, symbol: String? = null, qualifiedLoo
     } else null
     if ((annotation || callableReference) && lookup == null) return null
     val exactSource = lookup?.let { code.removeRange(caret, caret + 1) }
+    val argumentLabel = canCompile && symbol == null && (before.endsWith('(') || before.endsWith(',')) &&
+        KotlinEditorSource(suffix).mask()?.trimStart()?.let { it.startsWith('=') && !it.startsWith("==") } == true
     if (!before.endsWith('.')) {
         val source = exactSource ?: if (canCompile && symbol == null) {
             code.substring(0, start) + BARE_EXPRESSION_COMPLETION_MARKER + code.substring(end)
         } else null
-        return CompletionTarget(identifier, null, before, compilerSource = source, compilerLookup = lookup)
+        return CompletionTarget(identifier, null, before, compilerSource = source, compilerLookup = lookup,
+            compilerOnlyCompletion = argumentLabel)
     }
     val safeCall = before.endsWith("?.")
     val qualified = before.dropLast(if (safeCall) 2 else 1).trimEnd()

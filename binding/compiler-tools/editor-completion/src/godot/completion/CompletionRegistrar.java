@@ -151,6 +151,8 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
             "1".equals(System.getenv("GODOT_KOTLIN_COMPLETION_COMPLETE_SOURCE_SCOPE"));
     private static final boolean QUALIFIED_NAVIGATION = "1".equals(System.getenv("GODOT_KOTLIN_COMPLETION_QUALIFIED_NAVIGATION"));
 
+    private static final boolean ARGUMENT_LABEL_PROOF =
+            "1".equals(System.getenv("GODOT_KOTLIN_COMPLETION_ARGUMENT_LABEL_PROOF"));
     private static final String CONTEXT_PREFIX = System.getenv().getOrDefault("GODOT_KOTLIN_COMPLETION_CONTEXT_PREFIX", "");
     private static final boolean CONTEXT_PROOF = "1".equals(System.getenv("GODOT_KOTLIN_COMPLETION_CONTEXT_PROOF"));
     // Send one extra spelling so the host can detect an incomplete verification set.
@@ -266,10 +268,8 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                                 // In `value()` the written selector names the receiver binding. FIR also
                                 // uses that token for its synthetic invoke reference.
                                 if (!(call instanceof FirImplicitInvokeCall)) {
-                                    if (QUALIFIED_NAVIGATION) {
-                                        reportExpressionQualifierLookup(context, call);
-                                        reportNamedArgumentLookup(context, call);
-                                    }
+                                    if (QUALIFIED_NAVIGATION) reportExpressionQualifierLookup(context, call);
+                                    if (QUALIFIED_NAVIGATION || ARGUMENT_LABEL_PROOF) reportNamedArgumentLookup(context, call);
                                     if (CONTEXT_PROOF) reportContextProof(context, call);
                                     reportFunctionLookup(context, call);
                                 }
@@ -609,6 +609,9 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
             if (!parameter.getOrigin().getFromSource() || !hasExplicitParameterSource(parameter)
                     || !(parameter.getContainingDeclarationSymbol() instanceof FirCallableSymbol<?> owner)
                     || !owner.getOrigin().getFromSource()) return;
+            if (ARGUMENT_LABEL_PROOF) {
+                System.out.println("GODOT_K2_ARGUMENT_LABEL " + memberWireName(named.getName()));
+            }
             reportSourceLocation(declarationFile(context, owner), parameter.getSource(), named.getName());
             return;
         }

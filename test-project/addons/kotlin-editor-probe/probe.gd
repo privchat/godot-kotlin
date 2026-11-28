@@ -104,6 +104,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_annotation_name_lookup")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kannotationcompletion":
 		call_deferred("_kotlin_annotation_completion")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "knamedargumentcompletion":
+		await _kotlin_named_argument_completion()
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kannotationpackages":
 		call_deferred("_kotlin_annotation_packages")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kimportlookup":
@@ -10882,6 +10884,51 @@ import audit.tags.AuditTag as Review
 		_check(FileAccess.get_file_as_string(path) == disk, "annotation completion touched the source file")
 		await _frames(3)
 	print("KOTLIN_ANNOTATION_COMPLETION_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+
+func _kotlin_named_argument_completion() -> void:
+	EditorInterface.get_editor_settings().set_setting("text_editor/appearance/minimap/show_minimap", false)
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var scripts := EditorInterface.get_script_editor()
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "argument label completion requires CodeEdit")
+	if editor != null:
+		var original := editor.text
+		var header := "package test.project\nimport editor.options.*\n"
+		var rows := [
+			["function", header + "fun inspect() = configureText(1, optionT = 12)\n", 2, "optionT", ["optionTimeout"]],
+			["constructor", header + "fun inspect() = Panel(layoutW = 30)\n", 2, "layoutW", ["layoutWidth"]],
+			["member_overload", header + "fun inspect() = Preferences().apply(1, preset = 2)\n", 2, "preset", ["presetWidth"]],
+			["unsaved_overload", header + "fun inspect() = Preferences().apply(\"one\", preset = \"wide\")\n", 2, "preset", ["presetName"]],
+		]
+		for row in rows:
+			var exact := await _await_compiler_options(editor, row[1], row[2], row[3], row[4], 13000)
+			var passed: bool = exact and editor.text == row[1]
+			print("KOTLIN_NAMED_ARGUMENT_COMPLETION case=", row[0], " passed=", passed)
+			_check(passed, "argument label completion failed for " + row[0])
+		var refused_source := header + "fun inspect() = configureText(1, optionTimeout = 2, optionT = 7)\n"
+		editor.cancel_code_completion()
+		editor.text = refused_source
+		editor.set_caret_line(2)
+		editor.set_caret_column(editor.get_line(2).rfind("optionT") + "optionT".length())
+		editor.request_code_completion(true)
+		var offered := await _until_ms(func(): return not editor.get_code_completion_options().is_empty(), 16000)
+		_check(not offered and editor.text == refused_source, "duplicate or mistyped argument label was offered")
+		print("KOTLIN_NAMED_ARGUMENT_COMPLETION duplicate_refused=", not offered)
+		editor.cancel_code_completion()
+		editor.text = original
+		editor.tag_saved_version()
+		_check(scripts.close_file(path) == OK and FileAccess.get_file_as_string(path) == disk,
+			"argument label completion changed the saved file")
+	await _frames(3)
+	print("KOTLIN_NAMED_ARGUMENT_COMPLETION_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 

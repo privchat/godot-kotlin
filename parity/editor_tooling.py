@@ -769,6 +769,8 @@ def main():
                        "KOTLIN_ANNOTATION_NAME_LOOKUP_RESULT"))
         probes.append(("kannotationcompletion", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
                        "KOTLIN_ANNOTATION_COMPLETION_RESULT"))
+        probes.append(("knamedargumentcompletion", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
+                       "KOTLIN_NAMED_ARGUMENT_COMPLETION_RESULT"))
         probes.append(("kannotationpackages", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
                        "KOTLIN_ANNOTATION_PACKAGE_RESULT"))
         probes.append(("kimportlookup", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
@@ -796,7 +798,7 @@ def main():
             parser.error(f"{args.only} is not enabled by the selected options")
         probes = [probe for probe in probes if probe[0] == args.only]
     source_modes = ("kparameterlookup", "kfunctionvaluelookup", "kbinaryreferences", "ktypeannotationlookup", "kbareexpressioncompletion", "kindexedbarepackages",
-                    "kannotationnamelookup", "kannotationcompletion", "kannotationpackages", "kimportlookup", "kattachedbarecompletion",
+                    "kannotationnamelookup", "kannotationcompletion", "kannotationpackages", "knamedargumentcompletion", "kimportlookup", "kattachedbarecompletion",
                     "kcontextexactcompletion", "kcontextmembercompletion")
     for mode, source_engine, marker in probes:
         started = time.monotonic()
@@ -990,6 +992,17 @@ class AuditOrdinary
 """)
                     (project / "scripts/OtherAnnotations.kt").write_text("""package audit.decoy
 annotation class AuditTag(val level: Int = 0)
+""")
+                elif mode == "knamedargumentcompletion":
+                    (project / "scripts/CallOptions.kt").write_text("""package editor.options
+
+fun configureText(seed: Int, optionTimeout: Int, optionTheme: String = "dark") = seed + optionTimeout + optionTheme.length
+class Panel(val layoutWidth: Int, val layoutHeight: Int = 10)
+class Preferences {
+    fun apply(marker: Int, presetWidth: Int) = marker + presetWidth
+    fun apply(marker: String, presetName: String) = marker + presetName
+}
+fun unrelated(edge: Int, optionForeign: Int) = edge + optionForeign
 """)
                 elif mode == "kannotationpackages":
                     (project / "scripts/LocalAnnotations.kt").write_text("""package test.project

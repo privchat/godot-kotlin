@@ -28,6 +28,7 @@ ANSWER = re.compile(r"^GODOT_K2_RECEIVER ([^\s]+) (true|false) (true|false)$", r
 MEMBER = re.compile(r"^GODOT_K2_MEMBER ([0145]) ([^\s]+) (-|buffer\.kt|overlay-[0-7]\.kt|indexed-[0-9]{1,3}\.kt) ([0-9]+)$", re.MULTILINE)
 CONTEXT_DEFERRED = re.compile(r"^GODOT_K2_CONTEXT_DEFERRED ([^\s]+)$", re.MULTILINE)
 CONTEXT_CONFIRMED = re.compile(r"^GODOT_K2_CONTEXT_CONFIRMED ([^\s]+)$", re.MULTILINE)
+ARGUMENT_LABEL_CONFIRMED = re.compile(r"^GODOT_K2_ARGUMENT_LABEL ([^\s]+)$", re.MULTILINE)
 RECEIVER_MARKER = "__godot_kotlin_editor_receiver_42"
 CONTEXT_COMPLETION_CANDIDATES = 4
 LOOKUP = re.compile(r"[0-9]{1,6}:[0-9]{1,6}")
@@ -37,6 +38,7 @@ ANNOTATION_MARKER = "__godot_kotlin_editor_annotation_42"
 ANALYSIS_LOOKUP_SECONDS = 6.0
 ANALYSIS_FIR_RESERVE_SECONDS = 8.0
 BARE_EXPRESSION_CANDIDATES = 4
+ARGUMENT_LABEL_CANDIDATES = 4
 CALLABLE_REFERENCE_CANDIDATES = 4
 ANNOTATION_CANDIDATES = 4
 CALLABLE_REFERENCE_ARCHIVE_MAX_FILES = 64
@@ -1464,11 +1466,35 @@ def bare_package_candidates(imports, sources, prefix, allow_functions, existing)
     return candidates
 
 
+def argument_label_completions(before, after, sources, output, env, prefix, compile_sources):
+    parameter = re.compile(r"(?<!\w)(" + re.escape(prefix) + r"\w+)\s*:(?![:=])")
+    names = set()
+    prefix_bytes = prefix.encode("utf-8")
+    for source in sources:
+        content = source.read_bytes()
+        if prefix_bytes not in content:
+            continue
+        # Text only seeds spellings. A matching declaration type, property or
+        # parameter of another callable cannot prove a label at the caret.
+        text = anchor_source_text(content.decode("utf-8"))
+        for match in parameter.finditer(text):
+            names.add(match[1])
+            if len(names) > ARGUMENT_LABEL_CANDIDATES:
+                return "- false false"
+    result = verified_completion_rows(before, after, sorted(names), sources, output, env, compile_sources,
+                                      kinds=("0",), proof=("GODOT_KOTLIN_COMPLETION_ARGUMENT_LABEL_PROOF",
+                                                          ARGUMENT_LABEL_CONFIRMED))
+    header, *rows = result.splitlines()
+    return "\n".join([header, *(" ".join([*row.split(" ")[:2], "-", "0"]) for row in rows)])
+
+
 def bare_expression_completions(source_text, sources, output, env, prefix, complete_scope, coverage, compile_sources,
                                 attached_source=None):
     if not complete_scope or coverage or not prefix or source_text.count(BARE_EXPRESSION_MARKER) != 1:
         return "- false false"
     before, _, after = source_text.partition(BARE_EXPRESSION_MARKER)
+    if anchor_source_text(before).rstrip().endswith(("(", ",")) and re.match(r"\s*=(?!=)", anchor_source_text(after)):
+        return argument_label_completions(before, after, sources, output, env, prefix, compile_sources)
     imports = anchor_source_text(source_text, keep_quoted_identifiers=True)
     imported_names = {alias or imported for imported, alias in CALLABLE_REFERENCE_IMPORT.findall(imports)}
     # Start with active spellings and explicit imports, then add indexed declarations
@@ -1558,7 +1584,7 @@ def annotation_completions(source_text, sources, output, env, prefix, complete_s
 
 
 def verified_completion_rows(before, after, names, sources, output, env, compile_sources, *, kinds,
-                             imported_names=None, indexed_names=None, attached_source=None, verify_context=False):
+                             imported_names=None, indexed_names=None, attached_source=None, proof=None):
     empty = "- false false"
     if not names:
         return empty
@@ -1572,15 +1598,15 @@ def verified_completion_rows(before, after, names, sources, output, env, compile
         buffer.write_text(before + name + after, encoding="utf-8")
         stop = offset + len(name.encode("utf-16-le")) // 2
         probe_env = dict(env, GODOT_KOTLIN_COMPLETION_LOOKUP=f"{offset}:{stop}")
-        if verify_context:
-            probe_env["GODOT_KOTLIN_COMPLETION_CONTEXT_PROOF"] = "1"
+        if proof is not None:
+            probe_env[proof[0]] = "1"
         code, stdout = compile_sources([buffer, *sources[1:]], work / "answer",
                                        probe_env, CALLABLE_REFERENCE_NATIVE_OPT_INS)
         if code not in (0, 1):
             return None
         # A named symbol may still have an incompatible expected type, including when it was
         # resolved before FIR reported an assignment diagnostic. Require actual compilation.
-        if code != 0 or (verify_context and set(CONTEXT_CONFIRMED.findall(stdout)) != {name}):
+        if code != 0 or (proof is not None and set(proof[1].findall(stdout)) != {name}):
             return ""
         candidates = {row for row in MEMBER.findall(stdout) if row[0] in kinds and row[1] == name}
         matches = {row for row in candidates if imported_names is None or row[2] == "buffer.kt"
@@ -1755,7 +1781,8 @@ def infer(sources, output, env, overlay_count, complete_scope, coverage, attachm
             # Compile actual calls with the user's existing receiver, arguments,
             # lambda and expected type. A lexical seed cannot supply a menu row.
             verified = verified_completion_rows(before, after, sorted(to_verify), sources, output, env,
-                                                compile_sources, kinds=("1",), verify_context=True)
+                                                compile_sources, kinds=("1",),
+                                                proof=("GODOT_KOTLIN_COMPLETION_CONTEXT_PROOF", CONTEXT_CONFIRMED))
             members = sorted({*members, *(tuple(row.split(" ")) for row in verified.splitlines()[1:])})
     if len(members) > 4096:
         return ""
@@ -3134,6 +3161,7 @@ def main():
                 env = os.environ.copy()
                 env.pop("GODOT_KOTLIN_COMPLETION_LOOKUP", None)
                 env.pop("GODOT_KOTLIN_COMPLETION_QUALIFIED_NAVIGATION", None)
+                env.pop("GODOT_KOTLIN_COMPLETION_ARGUMENT_LABEL_PROOF", None)
                 prefix = ""
                 caret = ()
                 lookup = ""
