@@ -253,6 +253,8 @@ Kotlin 导航和悬停交付前复查项目与授权工作区的源码闭包。�
 
 官方 beta3 验证 Kotlin 模板内反引号导航、带绑定的分组 when 调试、ULong 键窄整数行和已回收 Git 对象的文件保全。 [统一验收](../logs/development/beta3-p0-escaped-bound-when-narrow-rows-journal-proof/README.md)
 
+官方 beta3 验证 K2 导入属性导航、显式类型 when 绑定调试、ULong 键枚举行及 Git 树拼写保全。 [统一验收](../logs/development/beta3-p0-imported-property-typed-when-enum-tree-spelling/README.md)
+
 ## 验收与发布
 
 1. 从干净副本运行 `python3 ci.py --headless --tools <归档目录>`。核对工具安装、Native 构建、JVM 门禁、无头回归、Debug 导出、Release 导出和示例运行。

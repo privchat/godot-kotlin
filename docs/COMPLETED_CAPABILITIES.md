@@ -31,6 +31,8 @@
 
 ## 近期交付批次
 
+官方 beta3 验证 K2 导入属性导航、显式类型 when 绑定调试、ULong 键枚举行及 Git 树拼写保全。 [统一验收](../logs/development/beta3-p0-imported-property-typed-when-enum-tree-spelling/README.md)
+
 官方 beta3 验证 Kotlin 模板内反引号导航、带绑定的分组 when 调试、ULong 键窄整数行和已回收 Git 对象的文件保全。 [统一验收](../logs/development/beta3-p0-escaped-bound-when-narrow-rows-journal-proof/README.md)
 
 官方 beta3 验证 Kotlin 简写模板导航、分组 when 调试、ULong 键 Int64 与 UInt32 行及待结算 Git 文件保全。 [统一验收](../logs/development/beta3-p0-shorthand-grouped-when-integral-pending-pull/README.md)

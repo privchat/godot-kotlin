@@ -1,0 +1,10 @@
+LINKED_PULL_TREE_SPELLING case=single exit=0 state=published
+LINKED_PULL_TREE_SPELLING case=multi exit=0 state=published
+LINKED_PULL_TREE_SPELLING case=ascii-alias exit=1 state=refused
+LINKED_PULL_TREE_SPELLING case=unicode-alias exit=1 state=refused
+LINKED_PULL_TREE_SPELLING case=directory-alias exit=1 state=refused
+LINKED_PULL_TREE_SPELLING case=unrelated-alias exit=0 state=published
+LINKED_PULL_TREE_SPELLING case=live-recovery-alias exit=1 state=refused
+LINKED_PULL_TREE_SPELLING case=archived-recovery-alias exit=1 state=refused
+LINKED_PULL_TREE_SPELLING_RESULT cases=8 failures=0
+DEVELOPMENT_EXIT_CODE=0

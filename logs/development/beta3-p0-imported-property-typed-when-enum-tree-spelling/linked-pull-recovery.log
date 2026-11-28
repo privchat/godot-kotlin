@@ -1,0 +1,46 @@
+LINKED_PULL_RECOVERY case=journal crash=-9 exit=0 state=pending preserved=true
+LINKED_PULL_RECOVERY case=index-lock crash=-9 exit=0 state=pending preserved=true
+LINKED_PULL_RECOVERY case=prepared crash=-9 exit=0 state=pending preserved=true
+LINKED_PULL_RECOVERY case=worktree crash=-9 exit=0 state=pending preserved=true
+LINKED_PULL_RECOVERY case=index crash=-9 exit=0 state=pending preserved=true
+LINKED_PULL_RECOVERY case=ref crash=-9 exit=0 state=published preserved=true
+LINKED_PULL_RECOVERY case=unlocked crash=-9 exit=0 state=published preserved=true
+LINKED_PULL_RECOVERY case=completed crash=-9 exit=0 state=published preserved=true
+LINKED_PULL_RECOVERY case=foreign-edit crash=-9 exit=0 state=foreign preserved=true
+LINKED_PULL_RECOVERY case=same-bytes-foreign-inode crash=-9 exit=0 state=foreign preserved=true
+LINKED_PULL_RECOVERY case=copied-journal crash=-9 exit=1 state=refused preserved=true
+LINKED_PULL_RECOVERY case=foreign-owner crash=-9 exit=1 state=refused preserved=true
+LINKED_PULL_RECOVERY case=foreign-index-lock crash=-9 exit=0 state=foreign preserved=true
+LINKED_PULL_RECOVERY case=late-archived-edit crash=-9 exit=0 state=published preserved=true
+LINKED_PULL_RECOVERY case=lost-index-lock crash=-9 exit=0 state=foreign preserved=true
+LINKED_PULL_RECOVERY case=displaced-lock-owner crash=-9 exit=0 state=foreign preserved=true
+LINKED_PULL_RECOVERY case=index-before-file crash=-9 exit=0 state=foreign preserved=true
+LINKED_PULL_RECOVERY case=case-renamed-after-swap crash=-9 exit=0 state=foreign preserved=true
+LINKED_PULL_RECOVERY case=duplicate-manifest crash=-9 exit=1 state=refused preserved=true
+LINKED_PULL_RECOVERY case=symlink-slot crash=-9 exit=0 state=foreign preserved=true
+LINKED_PULL_RECOVERY case=no-overwrite-copy crash=-9 exit=1 state=refused preserved=true
+LINKED_PULL_RECOVERY case=foreign-ref crash=-9 exit=1 state=refused preserved=true
+LINKED_PULL_RECOVERY case=no-pending crash=-9 exit=0 state=none preserved=true
+LINKED_PULL_RECOVERY case=busy crash=-9 exit=2 state=busy preserved=true
+LINKED_PULL_RECOVERY case=wrong-manifest-leaf crash=-9 exit=1 state=refused preserved=true
+LINKED_PULL_RECOVERY case=repo-output-refused crash=-9 exit=1 state=refused preserved=true
+LINKED_PULL_RECOVERY_RESULT cases=26 failures=0
+LINKED_PULL_APPLY case=success exit=0 preserved=true
+LINKED_PULL_APPLY case=unrelated-dirty exit=0 preserved=true
+LINKED_PULL_APPLY case=staged-index exit=1 preserved=true
+LINKED_PULL_APPLY case=dirty-target exit=1 preserved=true
+LINKED_PULL_APPLY case=missing-write exit=1 preserved=true
+LINKED_PULL_APPLY case=missing-switch exit=1 preserved=true
+LINKED_PULL_APPLY case=held-index exit=1 preserved=true
+LINKED_PULL_APPLY case=held-tracker exit=1 preserved=true
+LINKED_PULL_APPLY case=symlink-reflog exit=1 preserved=true
+LINKED_PULL_APPLY case=user-hardlink exit=1 preserved=true
+LINKED_PULL_APPLY case=user-xattr exit=1 preserved=true
+LINKED_PULL_APPLY case=gitattributes exit=1 preserved=true
+LINKED_PULL_APPLY case=late-target-inode exit=1 preserved=true
+LINKED_PULL_APPLY case=late-symbolic-tracker exit=1 preserved=true
+LINKED_PULL_APPLY case=archive-capacity exit=0 preserved=true
+LINKED_PULL_APPLY case=case-renamed exit=1 preserved=true
+LINKED_PULL_APPLY case=late-case-rename exit=1 preserved=true
+LINKED_PULL_APPLY_RESULT cases=17 failures=0
+DEVELOPMENT_EXIT_CODE=0
