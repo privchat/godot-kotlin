@@ -2497,10 +2497,13 @@ fun lineHookEdits(toks: List<Tok>, resPath: String, infixNames: Set<String>): Li
     }
     fun localsInScope(): List<DebugLocal> {
         val names = ArrayList<DebugLocal>()
+        val hidden = HashSet<String>()
         for (level in open.indices.reversed()) {
             val kind = open[level]
             if (kind == 'C' || kind == 'X') break
-            names.addAll(0, locals[level])
+            // A declaration already shadows outer bindings even before it is readable.
+            hidden.addAll(unassigned[level])
+            names.addAll(0, locals[level].filterNot { it.name in hidden })
             if (kind == 'F') break
         }
         return names.asReversed().distinctBy { it.name }.asReversed()
@@ -2689,14 +2692,16 @@ fun lineHookEdits(toks: List<Tok>, resPath: String, infixNames: Set<String>): Li
             if (statementContext() && previousEnds && startsStatement) {
                 // The statement that ended here completes a pending declaration of this block.
                 val level = open.size - 1
-                pending[level]?.let { locals[level].addAll(it) }
+                pending[level]?.let { completed ->
+                    locals[level].addAll(completed)
+                    completed.forEach { unassigned[level].remove(it.name) }
+                }
                 pending[level] = null
                 val pairs = hookArguments()
                 edits.add(SourceEdit(tok.start, 0,
                     "if (godot.binding.ScriptBreaks.on) godot.binding.ScriptBreaks.line(${tok.line}, \"$resPath\"$pairs); "))
                 // P5-140 — `name = …` as a statement of the block that declared `name` without an initializer.
                 if (tok.kind == TokKind.ID && tok.text in unassigned[level] && toks.getOrNull(index + 1)?.text == "=") {
-                    unassigned[level].remove(tok.text)
                     pending[level] = listOf(DebugLocal(tok.text))
                 }
                 // P5-148 — an `if … else if … else` chain every branch of which assigns `name` as one of its own
@@ -2708,7 +2713,6 @@ fun lineHookEdits(toks: List<Tok>, resPath: String, infixNames: Set<String>): Li
                         if (tok.text == "if") ifChainAssigns(toks, index, name) else whenAssigns(toks, index, name)
                     }
                     if (assigned.isNotEmpty()) {
-                        unassigned[level].removeAll(assigned.toSet())
                         pending[level] = assigned.map { DebugLocal(it) }
                     }
                 }
