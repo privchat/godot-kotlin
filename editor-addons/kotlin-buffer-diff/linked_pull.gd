@@ -16,11 +16,12 @@ try:
     recovery = tool.with_name("linked_pull_recovery.py").resolve(strict=True)
     mode = sys.argv[3]
     paths = (tool, recovery)
-    if mode == "retire":
-        target = tool.with_name("linked_pull_retire.py").resolve(strict=True)
+    if mode in {"retire", "rollback"}:
+        filename = "linked_pull_" + mode + ".py"
+        target = tool.with_name(filename).resolve(strict=True)
         paths += (target,)
-        if target.name != "linked_pull_retire.py" or target.parent != tool.parent:
-            raise ValueError("invalid retirement tool location")
+        if target.name != filename or target.parent != tool.parent:
+            raise ValueError("invalid recovery tool location")
     else:
         target = {"apply": tool, "recover": recovery}[mode]
     allowed = (tool.name == "linked_pull_apply.py" and recovery.name == "linked_pull_recovery.py" and
@@ -94,7 +95,7 @@ static func recovery(mode: int, archive: String = "") -> Dictionary:
 	var args: PackedStringArray
 	match mode:
 		0:
-			args = PackedStringArray(["--slot", "pending"])
+			args = PackedStringArray(["--slot", "pending", "--identify-operation"])
 		1:
 			args = PackedStringArray(["--pending-preimages"])
 		2:
@@ -153,6 +154,30 @@ static func retire_archive(archive: Dictionary, confirm: bool = false) -> Dictio
 	else:
 		args.append("--preview")
 	return _run_tool(tools, "retire", args)
+
+
+static func pending_action_available(operation: Dictionary) -> bool:
+	var files: Variant = operation.get("files")
+	return files is Array and not files.is_empty() and _can_change(PackedStringArray(files))
+
+
+static func pending_action(operation: Dictionary, resume: bool) -> Dictionary:
+	var tools := _tools()
+	if tools.is_empty():
+		return {"reason": "Configure the trusted linked Pull tool and its Python interpreter outside the checkout."}
+	var digest: String = operation.get("id", "")
+	var files: Variant = operation.get("files")
+	if digest.length() != 64 or not digest.is_valid_hex_number(false) or not files is Array or files.is_empty():
+		return {"reason": "Inspect the recoverable pending transaction first."}
+	var paths := PackedStringArray(files)
+	if not _can_change(paths):
+		return {"reason": "Close the affected file and resolve any open text tabs before recovering the transaction."}
+	var args := PackedStringArray([
+		"--expect-old", operation["old"], "--expect-incoming", operation["incoming"], "--expect-operation-id", digest,
+	])
+	if resume:
+		args.append_array(PackedStringArray(["--resume", "--tracker", operation["tracker"]]))
+	return _run_tool(tools, "apply" if resume else "rollback", args)
 
 
 static func _is_archive_id(archive: String) -> bool:

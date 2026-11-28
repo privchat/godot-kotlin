@@ -9,6 +9,7 @@ const APPLY_FILE_MENU_LABEL := "Verify and Apply Linked Git Files"
 const RECOVERY_MENU_LABEL := "Inspect Linked Git Pull Recovery"
 const EXPORT_MENU_LABEL := "Export Inspected Linked Pull Archive"
 const RETIRE_MENU_LABEL := "Move Settled Linked Pull to History"
+const PENDING_MENU_LABEL := "Recover Inspected Pending Pull"
 const LinkedPull := preload("linked_pull.gd")
 
 var _panel: TextEdit
@@ -30,6 +31,10 @@ var _export_selection: OptionButton
 var _export_directory: LineEdit
 var _retire_dialog: ConfirmationDialog
 var _retire_snapshot: Dictionary
+var _inspected_pending: Dictionary
+var _pending_snapshot: Dictionary
+var _pending_dialog: ConfirmationDialog
+var _pending_choice: OptionButton
 
 
 func _enter_tree() -> void:
@@ -41,6 +46,7 @@ func _enter_tree() -> void:
 	add_tool_menu_item(RECOVERY_MENU_LABEL, _open_recovery_dialog)
 	add_tool_menu_item(EXPORT_MENU_LABEL, _open_archive_export)
 	add_tool_menu_item(RETIRE_MENU_LABEL, _confirm_archive_retirement)
+	add_tool_menu_item(PENDING_MENU_LABEL, _confirm_pending_recovery)
 
 
 func _exit_tree() -> void:
@@ -52,6 +58,13 @@ func _exit_tree() -> void:
 	remove_tool_menu_item(RECOVERY_MENU_LABEL)
 	remove_tool_menu_item(EXPORT_MENU_LABEL)
 	remove_tool_menu_item(RETIRE_MENU_LABEL)
+	remove_tool_menu_item(PENDING_MENU_LABEL)
+	_inspected_pending.clear()
+	_pending_snapshot.clear()
+	if is_instance_valid(_pending_dialog):
+		_pending_dialog.free()
+		_pending_dialog = null
+		_pending_choice = null
 	_retire_snapshot.clear()
 	if is_instance_valid(_retire_dialog):
 		_retire_dialog.free()
@@ -278,6 +291,10 @@ func _apply_file_pull() -> void:
 
 func _open_recovery_dialog() -> void:
 	_inspected_archive.clear()
+	_inspected_pending.clear()
+	_pending_snapshot.clear()
+	if is_instance_valid(_pending_dialog):
+		_pending_dialog.hide()
 	_retire_snapshot.clear()
 	if is_instance_valid(_retire_dialog):
 		_retire_dialog.hide()
@@ -316,6 +333,9 @@ func _set_recovery_mode(mode: int) -> void:
 
 func _inspect_recovery() -> void:
 	var report := LinkedPull.recovery(_recovery_mode.selected, _recovery_id.text)
+	_inspected_pending.clear()
+	if report.get("state") == "pending" and report.get("operation") is Dictionary:
+		_inspected_pending = report["operation"].duplicate(true)
 	_inspected_archive.clear()
 	if report.get("state") in ["sealed", "historical"] and report.has("archive_id"):
 		_inspected_archive = report.duplicate(true)
@@ -413,6 +433,55 @@ func _retire_archive() -> void:
 		_show_result("Linked Pull archive could not move to history.\n" + str(report.get("reason", "Inspect the active archive again.")))
 		return
 	_show_result("Moved linked Pull archive to history.\n" + archive_id)
+
+
+func _confirm_pending_recovery() -> void:
+	_pending_snapshot.clear()
+	if is_instance_valid(_pending_dialog):
+		_pending_dialog.hide()
+	if _inspected_pending.is_empty():
+		_show_result("Inspect the recoverable pending transaction first.")
+		return
+	if not LinkedPull.pending_action_available(_inspected_pending):
+		_show_result("Close the affected file and resolve any open text tabs before recovering the transaction.")
+		return
+	_pending_snapshot = _inspected_pending.duplicate(true)
+	if not is_instance_valid(_pending_dialog):
+		_pending_dialog = ConfirmationDialog.new()
+		_pending_dialog.name = &"KotlinGitPullPendingAction"
+		_pending_dialog.title = PENDING_MENU_LABEL
+		_pending_dialog.ok_button_text = "Apply Selected Recovery"
+		var fields := VBoxContainer.new()
+		fields.custom_minimum_size.x = 420
+		_pending_dialog.add_child(fields)
+		_pending_choice = OptionButton.new()
+		_pending_choice.name = &"KotlinGitPullPendingActionMode"
+		_pending_choice.add_item("Roll back to the original state")
+		_pending_choice.add_item("Resume the fast-forward")
+		fields.add_child(_pending_choice)
+		_pending_dialog.confirmed.connect(_recover_pending)
+		_pending_dialog.canceled.connect(func() -> void: _pending_snapshot.clear())
+		EditorInterface.get_base_control().add_child(_pending_dialog)
+	_pending_choice.select(0)
+	var paths: Array = _pending_snapshot["files"]
+	_pending_dialog.dialog_text = "Recover the inspected transaction for %d file(s).\n\n%s\n→ %s" % [
+		paths.size(), _pending_snapshot["old"], _pending_snapshot["incoming"],
+	]
+	_pending_dialog.popup_centered()
+
+
+func _recover_pending() -> void:
+	if _pending_snapshot.is_empty():
+		return
+	var resume := _pending_choice.selected == 1
+	var result := LinkedPull.pending_action(_pending_snapshot, resume)
+	_pending_snapshot.clear()
+	_inspected_pending.clear()
+	if result.get("state") != ("published" if resume else "rolled-back"):
+		_show_result("Linked Pull recovery refused.\n" + str(result.get("reason", "Inspect the pending transaction again.")))
+		return
+	_show_result("Resumed and completed the linked Pull." if resume else "Rolled back the linked Pull.")
+	EditorInterface.get_resource_filesystem().scan()
 
 
 func _git_adapter(method: StringName) -> Object:

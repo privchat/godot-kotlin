@@ -16,6 +16,7 @@ from linked_pull_apply import (
     verify_slot_metadata,
 )
 from linked_pull_recovery import (
+    DIGEST, pending_operation_id,
     MAX_MANIFEST,
     FILE_FLAGS, SLOTS, Refused, direct_refs, git, journal_files, load_manifest, metadata, need, owned_directory, owned_file,
     verify_branch_owner, verify_commit_pair, worktree_target,
@@ -96,7 +97,7 @@ def rollback_locked(files, root, admin, project, entries, owner, journal, manife
         raise
 
 
-def rollback(root, old, new, *, checkpoint=lambda _: None):
+def rollback(root, old, new, *, expected_operation=None, checkpoint=lambda _: None):
     files = MacFiles()
     require_grants(root, old, new)
     with ExitStack() as stack:
@@ -115,6 +116,8 @@ def rollback(root, old, new, *, checkpoint=lambda _: None):
         journal = owned_directory(stack, admin / SLOTS[slot], private=True)
         manifest_record = owned_file(journal, "manifest.json", limit=MAX_MANIFEST)[1]
         manifest = load_manifest(journal, project, entries, owner_info)
+        need(expected_operation is None or pending_operation_id(manifest) == expected_operation,
+             "pending journal changed since inspection")
         need(owned_file(journal, "manifest.json", limit=MAX_MANIFEST)[1] == manifest_record,
              "journal manifest changed")
         need((manifest["old"], manifest["new"]) == (old, new), "expected commits do not match the pending journal")
@@ -140,9 +143,14 @@ def main():
     parser.add_argument("project", type=Path)
     parser.add_argument("--expect-old", required=True)
     parser.add_argument("--expect-incoming", required=True)
+    parser.add_argument("--expect-operation-id", help="require the exact inspected pending journal")
     args = parser.parse_args()
+    if args.expect_operation_id is not None and not DIGEST.fullmatch(args.expect_operation_id):
+        parser.error("--expect-operation-id requires a SHA-256 recovery ID")
     try:
-        print(json.dumps(rollback(args.project, args.expect_old, args.expect_incoming), sort_keys=True))
+        result = rollback(args.project, args.expect_old, args.expect_incoming,
+                          expected_operation=args.expect_operation_id)
+        print(json.dumps(result, sort_keys=True))
     except BlockingIOError:
         print(json.dumps({"state": "busy"}))
         return 2

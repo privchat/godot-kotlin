@@ -26,7 +26,7 @@ from linked_pull_recovery import (
     PUBLICATION, SCHEMA, SETTLEMENT, SLOTS, WIDE_SCHEMA, Refused, active_file, capture_parents, direct_refs, exact_spelling,
     git, identity, journal_files, load_manifest, manifest_size_limit, open_recovery_owner, optional_file, portable_leaf_name, proof_git_oid,
     supported_path, worktree_target,
-    metadata, need, orientation, owned_directory, owned_file, prepare_object_proof, publication_record, receipt, verify_archived_proof,
+    metadata, need, orientation, owned_directory, owned_file, pending_operation_id, prepare_object_proof, publication_record, receipt, verify_archived_proof,
     verify_branch_owner, verify_commit_pair, verify_receipt, verify_root_spellings,
 )
 
@@ -802,7 +802,7 @@ def apply(root, tracker, old, new, *, multi=False, wide=False, extended=False, l
         return result
 
 
-def resume_apply(root, tracker, old, new, *, checkpoint=lambda _: None):
+def resume_apply(root, tracker, old, new, *, expected_operation=None, checkpoint=lambda _: None):
     files = MacFiles()
     require_grants(root, old, new)
     with ExitStack() as stack:
@@ -821,6 +821,8 @@ def resume_apply(root, tracker, old, new, *, checkpoint=lambda _: None):
              "a terminal archive or other Git operation is present")
         journal = owned_directory(stack, admin / SLOTS["pending"], private=True)
         manifest = load_manifest(journal, project, entries, owner)
+        need(expected_operation is None or pending_operation_id(manifest) == expected_operation,
+             "pending journal changed since inspection")
         need((manifest["tracker"], manifest["old"], manifest["new"]) == (tracker, old, new),
              "expected refs or the pending journal differ")
         need(direct_refs(root, admin, manifest) == (old, new), "the pending branch is already published or its refs changed")
@@ -860,7 +862,10 @@ def main():
     parser.add_argument("--preview", action="store_true",
                         help="report the verified changed paths without writing the checkout, index, refs or journal")
     parser.add_argument("--expect-plan", help="apply only the exact plan_sha256 produced by --preview")
+    parser.add_argument("--expect-operation-id", help="require the exact pending journal identity when resuming")
     args = parser.parse_args()
+    if args.expect_operation_id is not None and (not args.resume or not DIGEST.fullmatch(args.expect_operation_id)):
+        parser.error("--expect-operation-id requires --resume and a SHA-256 recovery ID")
     if args.resume and (args.preview or args.expect_plan is not None):
         parser.error("preview and plan confirmation apply only to a new Pull")
     if args.preview and args.expect_plan is not None:
@@ -870,7 +875,8 @@ def main():
         parser.error("--resume uses the paths and modes already recorded by the original invocation")
     try:
         if args.resume:
-            result = resume_apply(args.project, args.tracker, args.expect_old, args.expect_incoming)
+            result = resume_apply(args.project, args.tracker, args.expect_old, args.expect_incoming,
+                                  expected_operation=args.expect_operation_id)
         else:
             result = apply(args.project, args.tracker, args.expect_old, args.expect_incoming,
                            multi=args.multi_file, wide=args.wide_file_set, extended=args.extended_file_set, large=args.large_file_set,

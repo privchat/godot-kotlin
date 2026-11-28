@@ -732,7 +732,13 @@ def index_lock_state(entries, journal, manifest):
     return "absent" if lock is None else "owned"
 
 
-def inspect(root, *, slot, destination=None, selected=None):
+def pending_operation_id(manifest):
+    # The validated manifest includes the checkout, owner and journal directory
+    # identities and the exact tracked path and index fingerprints.
+    return hashlib.sha256(json.dumps(manifest, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+
+def inspect(root, *, slot, destination=None, selected=None, identify_operation=False):
     with ExitStack() as stack:
         project, entries, admin, primary = metadata(stack, root)
         journal_path = admin / SLOTS[slot]
@@ -759,9 +765,19 @@ def inspect(root, *, slot, destination=None, selected=None):
                  identity(os.fstat(journal)) == identity(journal_path.lstat()) and refs == direct_refs(root, admin, manifest),
                  "snapshot identity changed")
 
+        def report(result):
+            if identify_operation and result["state"] == "pending":
+                result["operation"] = {
+                    "id": pending_operation_id(manifest),
+                    "old": manifest["old"], "incoming": manifest["new"], "tracker": manifest["tracker"],
+                    "files": [name for name, _, _ in journal_files(manifest)],
+                }
+            return result
+
         if manifest["schema"] != SCHEMA:
-            return inspect_multiple(stack, root, primary, project, entries, journal, manifest, refs, slot,
-                                    destination, selected, check_snapshot)
+            result = inspect_multiple(stack, root, primary, project, entries, journal, manifest, refs, slot,
+                                      destination, selected, check_snapshot)
+            return report(result)
         need(selected is None or selected == manifest["leaf"], "requested retained file differs")
         data, parked = observe(journal, "swap-file")
         _, active = observe(project, manifest["leaf"]) if exact_spelling(os.listdir(project), manifest["leaf"]) else (None, None)
@@ -796,7 +812,7 @@ def inspect(root, *, slot, destination=None, selected=None):
             need(observe(journal, "swap-file") == (data, parked), "retained inode changed before copy")
             result["copy"] = archive_copy(stack, root, primary, destination, data)
             result["sha256"] = hashlib.sha256(data).hexdigest()
-        return result
+        return report(result)
 
 
 def copy_bundle(stack, root, primary, journal, files, destination):
@@ -998,6 +1014,8 @@ def main():
                            help="inspect verified originals in a pending journal without settling it")
     selection.add_argument("--archive")
     selection.add_argument("--list-history", action="store_true", help="list verified historical receipts")
+    parser.add_argument("--identify-operation", action="store_true",
+                        help="include the exact recovery ID and paths of a verified pending journal")
     parser.add_argument("--expect-archive-id", help="require the exact archive ID in the selected sealed slot")
     files = parser.add_mutually_exclusive_group()
     files.add_argument("--file", help="recorded root filename to copy from a multi-file journal")
@@ -1005,6 +1023,9 @@ def main():
     parser.add_argument("--copy-directory", type=Path,
                         help="copy retained data to a preexisting private directory outside Git")
     arguments = parser.parse_args()
+    if arguments.identify_operation and (arguments.slot != "pending" or any((
+            arguments.copy_directory, arguments.file, arguments.bundle))):
+        parser.error("--identify-operation requires a read-only pending-slot inspection")
     if arguments.expect_archive_id is not None and (arguments.sealed_slot is None or
             not ARCHIVE_ID.fullmatch(arguments.expect_archive_id) or
             not arguments.expect_archive_id.startswith(arguments.sealed_slot + "-")):
@@ -1029,7 +1050,8 @@ def main():
                                         expected_archive=arguments.expect_archive_id)
         else:
             state = inspect(arguments.project, slot=arguments.slot or "pending",
-                            destination=arguments.copy_directory, selected=arguments.file)
+                            destination=arguments.copy_directory, selected=arguments.file,
+                            identify_operation=arguments.identify_operation)
         print(json.dumps(state, sort_keys=True))
     except BlockingIOError:
         print(json.dumps({"state": "busy"}))
