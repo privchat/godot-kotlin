@@ -107,3 +107,5 @@ glTF 导出由 `append_from_scene` 和 `generate_buffer` 触发 `GLTFDocumentExt
 `PhysicsDirectSpaceState2D` 和 `PhysicsDirectSpaceState3D` 的 `intersectShapeSnapshot` 复用调用者的 beta3 原生结果缓冲区，并复制命中的碰撞体 ID、RID 和形状索引。无命中返回空列表。查询没有形状或输入对象不可用时返回空值。已保存命中在缓冲区复用和碰撞体释放后仍保留原始数据，可以用 `isColliderAlive` 再检查实例。该 API 应在主线程的可访问物理阶段调用。官方 .NET 对照在两个真实物理世界检验容量、排除、旧结果和释放。
 
 `intersectRaySnapshot` 同时支持 2D 和 3D。传入可复用的 `PhysicsIntersectRayResult`，返回独立的命中位置、法线、碰撞体 ID、RID、形状编号，3D 另包含引擎返回的面编号。查询在可访问物理空间的主线程执行。空命中、退化端点和无效实例返回 `null`。之前的命中结果可跨查询保留，使用碰撞体前仍需检查存活状态。
+
+`castMotionSnapshot` 同时支持 2D 和 3D。传入可复用的 `PhysicsCastMotionResult`，在可访问物理空间的主线程调用，返回分离的安全与碰撞进度以及 `blocked` 状态。路径畅通时两个进度均为 1.0。查询形状缺失、移动向量无效或对象不可用时返回 `null`。重复查询或释放结果资源后，先前的快照保持有效。
