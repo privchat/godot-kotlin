@@ -106,7 +106,7 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_import_lookup")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kattachedbarecompletion":
 		call_deferred("_kotlin_attached_bare_completion")
-	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kparameterlookup":
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") in ["kparameterlookup", "kanalysisnamedargumentlookup"]:
 		call_deferred("_kotlin_parameter_lookup")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kcompilercompletion":
 		if OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE_FOCUS") == "caretindexbudget":

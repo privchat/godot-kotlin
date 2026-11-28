@@ -1241,6 +1241,8 @@ def analysis_lookup(sources, scratch, compiler, build, env, deadline, cross_file
     short_template = before.endswith("$")
     escaped_call = bool(re.fullmatch(INDEX_QUOTED_NAME, symbol) and possible_call and not qualified
                         and not callable_reference)
+    # The delimiters only route a possible named argument. K2 still verifies its PSI and mapping.
+    named_argument = before.rstrip().endswith(("(", ",")) and re.match(r"\s*=(?!=)", after) is not None
     # This is only a launch filter. PSI resolution still proves the unique read and receiver.
     property_candidate = not possible_call and not callable_reference and not after.lstrip().startswith("(")
     receiver = LOOKUP_TYPED_RECEIVER.search(before) if qualified else None
@@ -1258,13 +1260,13 @@ def analysis_lookup(sources, scratch, compiler, build, env, deadline, cross_file
         implicit_property = scopes is not None and any(header and CLASS_SCOPE.search(header) for header, _ in scopes[0])
     possible_property = short_template or imported_property or implicit_property or instance_property or (
         property_candidate and (possible_member or package is not None))
-    if (not (IDENTIFIER.fullmatch(symbol) or escaped_call) or not (callable_reference or possible_call or possible_property)
+    if (not (IDENTIFIER.fullmatch(symbol) or escaped_call) or not (callable_reference or possible_call or possible_property or named_argument)
             or qualified and not (package or possible_member or instance_property)):
         return ""
     # A local function and its overloads are entirely within this buffer. A
     # member may inherit overloads, even when its selected declaration is here.
     requires_full_scope = (qualified or callable_reference or short_template or imported_property
-                           or implicit_property or escaped_call or explicit_types is not None)
+                           or implicit_property or escaped_call or named_argument or explicit_types is not None)
     if requires_full_scope and not cross_file_scope:
         return ""
     trace = env.get("GODOT_KOTLIN_COMPLETION_ANALYSIS_API_TRACE") == "1"
@@ -1308,7 +1310,7 @@ def analysis_lookup(sources, scratch, compiler, build, env, deadline, cross_file
             elif code != 0:
                 reason = f"worker-exit-{code}"
             else:
-                kind = "[14]" if callable_reference else "4" if possible_property else "1"
+                kind = "0" if named_argument else "[14]" if callable_reference else "4" if possible_property else "1"
                 match = re.fullmatch(rf"LOOKUP false false\n{kind} ([^\s]+) ([^\s]+) ([1-9][0-9]{{0,5}})", answer)
                 reason = "worker-replied"
                 status = "declined"

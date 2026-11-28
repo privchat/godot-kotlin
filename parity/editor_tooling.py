@@ -645,6 +645,8 @@ def prepare_mirror_depth_fixture(project):
 
 
 ANALYSIS_PROBES = {
+    "kanalysisnamedargumentlookup": ("KOTLIN_PARAMETER_LOOKUP_RESULT failures=0",
+                                     "KOTLIN_ANALYSIS_CODEEDIT selected indexed"),
     "kanalysislookup": ("KOTLIN_ANALYSIS_CODEEDIT_ARGUMENTS defaults=true nullable=true spread=true",
                         "KOTLIN_ANALYSIS_CODEEDIT selected"),
     "kanalysismanylookup": ("KOTLIN_ANALYSIS_MANY_LOOKUP positional_overlay=true reordered_indexed=true",
@@ -1024,7 +1026,7 @@ object Theme {
     val accent = 99
 }
 """)
-                elif mode == "kparameterlookup":
+                elif mode in ("kparameterlookup", "kanalysisnamedargumentlookup"):
                     (project / "scripts/NamedCallModel.kt").write_text("""package audit.named
 fun choose(
     level: Int,
@@ -1058,6 +1060,8 @@ class NamedDestination(
                 env.update(GODOT_KOTLIN_COMPLETION_HOST=str(ROOT / "binding/compiler-tools/editor-completion/host.py"),
                            GODOT_KOTLIN_COMPLETION_ANALYSIS_API_DIR=str(args.analysis_api_dir.resolve()),
                            GODOT_KOTLIN_COMPLETION_ANALYSIS_API_TRACE="1")
+                if mode == "kanalysisnamedargumentlookup":
+                    env["GODOT_KOTLIN_EDITOR_PROBE_FOCUS"] = "named_arguments"
             elif mode in source_modes:
                 env = {key: value for key, value in env.items() if not key.startswith("GODOT_KOTLIN_COMPLETION_")}
                 env["GODOT_KOTLIN_COMPLETION_HOST"] = str(ROOT / "binding/compiler-tools/editor-completion/host.py")
@@ -1242,7 +1246,9 @@ val String.p5244ExternalLength get() = length
                                  "KOTLIN_COMPILER_CONTEXT_RESULT"))
 
             timeout = 120
-            if analysis or mode == "kcompilercompletion":
+            if mode == "kanalysisnamedargumentlookup":
+                timeout = 90
+            elif analysis or mode == "kcompilercompletion":
                 timeout = 1080
             elif mode == "ktypeannotationlookup":
                 timeout = 210
@@ -1293,6 +1299,10 @@ val String.p5244ExternalLength get() = length
             passed = marker in result.stdout and output.splitlines().count(ANALYSIS_PROBES[mode][1]) == 5
         elif mode == "kanalysisexplicittypelookup":
             passed = marker in result.stdout and output.splitlines().count(ANALYSIS_PROBES[mode][1]) == 5
+        elif mode == "kanalysisnamedargumentlookup":
+            decisions = [line for line in output.splitlines() if line.startswith("KOTLIN_ANALYSIS_CODEEDIT ")]
+            passed = (marker in result.stdout
+                      and decisions == [ANALYSIS_PROBES[mode][1]] * 4 + ["KOTLIN_ANALYSIS_CODEEDIT declined"] * 2)
         elif mode == "kanalysisextensionreference":
             decisions = [line for line in output.splitlines() if line.startswith("KOTLIN_ANALYSIS_CODEEDIT ")]
             passed = (marker in result.stdout

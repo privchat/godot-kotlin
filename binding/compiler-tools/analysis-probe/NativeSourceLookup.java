@@ -73,6 +73,8 @@ import org.jetbrains.kotlin.psi.KtNullableType;
 import org.jetbrains.kotlin.psi.KtProjectionKind;
 import org.jetbrains.kotlin.psi.KtUserType;
 import org.jetbrains.kotlin.psi.KtValueArgument;
+import org.jetbrains.kotlin.psi.KtValueArgumentList;
+import org.jetbrains.kotlin.psi.KtValueArgumentName;
 import org.jetbrains.kotlin.types.Variance;
 
 public final class NativeSourceLookup {
@@ -104,6 +106,15 @@ public final class NativeSourceLookup {
         if (leaf == null || !(leaf.getParent() instanceof KtNameReferenceExpression reference)
                 || reference.getReferencedNameElement() != leaf
                 || leaf.getTextRange().getEndOffset() != end || PsiTreeUtil.hasErrorElements(file)) return "";
+        if (reference.getParent() instanceof KtValueArgumentName label
+                && label.getReferenceExpression() == reference
+                && label.getParent() instanceof KtValueArgument argument
+                && argument.getArgumentName() == label
+                && argument.getParent() instanceof KtValueArgumentList arguments
+                && arguments.getParent() instanceof KtCallExpression call
+                && call.getValueArgumentList() == arguments) {
+            return AnalyzeKt.analyze(file, session -> namedArgumentLocation(session, file, files, call, argument, label));
+        }
         if (reference.getParent() instanceof KtCallableReferenceExpression callable
                 && callable.getCallableReference() == reference) {
             if (!"1".equals(System.getenv("GODOT_KOTLIN_ANALYSIS_COMPLETE_SCOPE"))
@@ -217,6 +228,43 @@ public final class NativeSourceLookup {
             long line = 1 + target.getText().substring(0, name.getTextOffset()).chars().filter(c -> c == '\n').count();
             return "LOOKUP false false\n1 " + requestedName + " " + fileName + " " + line;
         });
+    }
+
+    private static String namedArgumentLocation(KaSession session, KtFile file, List<KtFile> files,
+                                                KtCallExpression call, KtValueArgument argument, KtValueArgumentName label) {
+        if (!"1".equals(System.getenv("GODOT_KOTLIN_ANALYSIS_COMPLETE_SCOPE"))
+                || !(call.getCalleeExpression() instanceof KtNameReferenceExpression)
+                || call.getParent() instanceof KtQualifiedExpression qualified && qualified.getSelectorExpression() == call
+                || !call.getLambdaArguments().isEmpty() || call.getValueArguments().size() > ARGUMENT_CEILING
+                || files.stream().anyMatch(PsiTreeUtil::hasErrorElements)) return "";
+        var resolved = session.resolveCall(call);
+        if (resolved == null || !matchesExplicitTypeArguments(session, call, resolved)) return "";
+        var applied = resolved.getPartiallyAppliedSymbol();
+        var symbol = resolved.getSignature().getSymbol();
+        if (!(symbol instanceof KaConstructorSymbol || symbol instanceof KaNamedFunctionSymbol function && !function.isSuspend())
+                || !(symbol instanceof KaTypeParameterOwnerSymbol generic)
+                || !withinSignature(symbol) || !symbol.getContextParameters().isEmpty()
+                || applied.getDispatchReceiver() != null || applied.getExtensionReceiver() != null
+                || !concreteTypeArguments(resolved, generic.getTypeParameters())
+                || !matchesArguments(session, resolved, call.getValueArguments())
+                || hasExpressionErrors(session, file, call)) return "";
+
+        // The named wrapper is absent from K2's mapping. Use the exact value expression
+        // instead of looking for the same name in the declaration's parameter list.
+        var mapped = resolved.getValueArgumentMapping().get(argument.getArgumentExpression());
+        if (mapped == null || !label.getAsName().equals(mapped.getSymbol().getName())
+                || !(mapped.getSymbol().getPsi() instanceof KtParameter parameter)
+                || !(parameter.getContainingFile() instanceof KtFile target) || !files.contains(target)
+                || target.getVirtualFile() == null || parameter.getNameIdentifier() == null) return "";
+        var owner = parameter.getOwnerFunction();
+        var declaration = symbol.getPsi();
+        if (owner == null || owner != declaration
+                && !(symbol instanceof KaConstructorSymbol constructor && constructor.isPrimary()
+                    && owner instanceof KtPrimaryConstructor primary && primary.getContainingClassOrObject() == declaration)) return "";
+
+        var name = label.getReferenceExpression().getText();
+        return name.equals(parameter.getNameIdentifier().getText())
+                ? sourceLookupRow(file, target, parameter.getNameIdentifier(), name, 0) : "";
     }
 
     private static String escapedCallLocation(KaSession session, KtFile file, List<KtFile> files,
