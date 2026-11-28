@@ -104,6 +104,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_annotation_name_lookup")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kannotationcompletion":
 		call_deferred("_kotlin_annotation_completion")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kannotationpackages":
+		call_deferred("_kotlin_annotation_packages")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kimportlookup":
 		call_deferred("_kotlin_import_lookup")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kattachedbarecompletion":
@@ -10880,6 +10882,50 @@ import audit.tags.AuditTag as Review
 		_check(FileAccess.get_file_as_string(path) == disk, "annotation completion touched the source file")
 		await _frames(3)
 	print("KOTLIN_ANNOTATION_COMPLETION_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+
+func _kotlin_annotation_packages() -> void:
+	EditorInterface.get_editor_settings().set_setting("text_editor/appearance/minimap/show_minimap", false)
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var scripts := EditorInterface.get_script_editor()
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "package annotation completion requires CodeEdit")
+	if editor != null:
+		var original := editor.text
+		var rows := [
+			["same_package", "package test.project\n@ProjectM fun inspect() = 0\n", 1, "ProjectM", ["ProjectMarker"]],
+			["wildcard", "package test.project\nimport editor.labels.*\n@Session fun inspect() = 0\n", 2, "Session", ["SessionMarker"]],
+			["qualified", "package test.project\n@editor.labels.Session fun inspect() = 0\n", 1, "Session", ["SessionMarker"]],
+			["qualified_use_site", "package test.project\n@get:editor.labels.Session(7) val inspect: Int get() = 0\n", 1, "Session", ["SessionMarker"]],
+		]
+		for row in rows:
+			var exact := await _await_compiler_options(editor, row[1], row[2], row[3], row[4], 9500)
+			var passed: bool = exact and editor.text == row[1]
+			print("KOTLIN_ANNOTATION_PACKAGE case=", row[0], " passed=", passed)
+			_check(passed, "package annotation completion failed for " + row[0])
+		var ambiguous_source := "package test.project\nimport editor.labels.*\nimport editor.labels.other.*\n@SessionM fun inspect() = 0\n"
+		editor.cancel_code_completion()
+		editor.text = ambiguous_source
+		editor.set_caret_line(3)
+		editor.set_caret_column(editor.get_line(3).find("SessionM") + "SessionM".length())
+		editor.request_code_completion(true)
+		var offered := await _until_ms(func(): return not editor.get_code_completion_options().is_empty(), 21000)
+		_check(not offered and editor.text == ambiguous_source, "ambiguous wildcard annotation was offered")
+		print("KOTLIN_ANNOTATION_PACKAGE ambiguous_refused=", not offered)
+		editor.cancel_code_completion()
+		editor.text = original
+		editor.tag_saved_version()
+		_check(scripts.close_file(path) == OK and FileAccess.get_file_as_string(path) == disk,
+			"package annotation completion changed the saved file")
+	await _frames(3)
+	print("KOTLIN_ANNOTATION_PACKAGE_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 

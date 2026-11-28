@@ -1413,7 +1413,7 @@ def reference_completions(source_text, sources, output, env, prefix, complete_sc
                                     kinds=("1", "4"))
 
 
-BARE_PACKAGE_STAR_IMPORT = re.compile(r"(?m)^[ \t]*import[ \t]+(" + ANCHOR_TYPE_NAME + r")[ \t]*\.[ \t]*\*[ \t]*;?[ \t]*\r?$")
+SOURCE_PACKAGE_STAR_IMPORT = re.compile(r"(?m)^[ \t]*import[ \t]+(" + ANCHOR_TYPE_NAME + r")[ \t]*\.[ \t]*\*[ \t]*;?[ \t]*\r?$")
 BARE_PACKAGE_TOKENS = re.compile(r"\b(?:val|var|fun)\b|[(){}\[\]]")
 
 
@@ -1422,9 +1422,14 @@ def source_package(masked_source):
     return QUALIFIED_SEPARATOR.sub(".", package[1]) if package else ""
 
 
-def bare_package_candidates(imports, sources, prefix, allow_functions, existing):
+def visible_source_packages(imports):
     packages = {source_package(imports)}
-    packages.update(QUALIFIED_SEPARATOR.sub(".", imported) for imported in BARE_PACKAGE_STAR_IMPORT.findall(imports))
+    packages.update(QUALIFIED_SEPARATOR.sub(".", imported) for imported in SOURCE_PACKAGE_STAR_IMPORT.findall(imports))
+    return packages
+
+
+def bare_package_candidates(imports, sources, prefix, allow_functions, existing):
+    packages = visible_source_packages(imports)
     names = set(existing)
     candidates = {}
     prefix_bytes = prefix.encode("utf-8")
@@ -1489,21 +1494,64 @@ def bare_expression_completions(source_text, sources, output, env, prefix, compl
                                     attached_source=attached_source)
 
 
+ANNOTATION_PACKAGE_QUALIFIER = re.compile(
+    r"(?<![\w`])@(?:(?:file|field|property|get|set|receiver|param|setparam|delegate):\s*)?("
+    + ANCHOR_TYPE_NAME + r")\s*\.\s*\Z"
+)
+ANNOTATION_PACKAGE_TOKENS = re.compile(ANNOTATION_DECLARATION.pattern + r"|([{}])")
+
+
+def indexed_annotation_candidates(sources, packages, prefix, names):
+    candidates = {}
+    prefix_bytes = prefix.encode("utf-8")
+    for source in sources:
+        content = source.read_bytes()
+        if prefix_bytes not in content:
+            continue
+        text = anchor_source_text(content.decode("utf-8"))
+        if source_package(text) not in packages:
+            continue
+        # A package qualifier does not expose annotations declared inside another class.
+        depth = 0
+        for match in ANNOTATION_PACKAGE_TOKENS.finditer(text):
+            if match[2] == "{":
+                depth += 1
+            elif match[2] == "}":
+                depth = max(0, depth - 1)
+            elif depth == 0 and match[1] != prefix and match[1].startswith(prefix):
+                names.add(match[1])
+                if len(names) > ANNOTATION_CANDIDATES:
+                    return None
+                candidates.setdefault(match[1], set()).add(source.name)
+    return candidates
+
+
 def annotation_completions(source_text, sources, output, env, prefix, complete_scope, coverage, compile_sources):
     if not complete_scope or coverage or not prefix or source_text.count(ANNOTATION_MARKER) != 1:
         return "- false false"
     before, _, after = source_text.partition(ANNOTATION_MARKER)
     imports = anchor_source_text(source_text, keep_quoted_identifiers=True)
-    imported = {alias or name for name, alias in CALLABLE_REFERENCE_IMPORT.findall(imports)}
-    declared = set(ANNOTATION_DECLARATION.findall(anchor_source_text(source_text)))
-    names = sorted(name for name in imported | declared
-                   if name != prefix and name.startswith(prefix) and IDENTIFIER.fullmatch(name))
+    qualifier = ANNOTATION_PACKAGE_QUALIFIER.search(anchor_source_text(before))
+    if qualifier:
+        packages = {QUALIFIED_SEPARATOR.sub(".", qualifier[1])}
+        imported, names = set(), set()
+        indexed_sources = sources
+    else:
+        packages = visible_source_packages(imports)
+        imported = {alias or name for name, alias in CALLABLE_REFERENCE_IMPORT.findall(imports)}
+        declared = set(ANNOTATION_DECLARATION.findall(anchor_source_text(source_text)))
+        names = {name for name in imported | declared
+                 if name != prefix and name.startswith(prefix) and IDENTIFIER.fullmatch(name)}
+        indexed_sources = sources[1:]
     if len(names) > ANNOTATION_CANDIDATES:
+        return "- false false"
+    indexed = indexed_annotation_candidates(indexed_sources, packages, prefix, names)
+    if indexed is None:
         return "- false false"
     # A class lookup alone also succeeds on non-annotation types or an inapplicable
     # use-site target. Require the unchanged annotation use to compile successfully.
-    result = verified_completion_rows(before, after, names, sources, output, env, compile_sources,
-                                      kinds=("0",), imported_names=imported)
+    result = verified_completion_rows(before, after, sorted(names), sources, output, env, compile_sources,
+                                      kinds=("0",), imported_names=imported, indexed_names=indexed)
     header, *rows = result.splitlines()
     # A menu carries candidate names. Source coordinates are supplied only by lookup.
     return "\n".join([header, *(" ".join([*row.split(" ")[:2], "-", "0"]) for row in rows)])

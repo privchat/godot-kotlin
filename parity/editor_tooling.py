@@ -769,6 +769,8 @@ def main():
                        "KOTLIN_ANNOTATION_NAME_LOOKUP_RESULT"))
         probes.append(("kannotationcompletion", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
                        "KOTLIN_ANNOTATION_COMPLETION_RESULT"))
+        probes.append(("kannotationpackages", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
+                       "KOTLIN_ANNOTATION_PACKAGE_RESULT"))
         probes.append(("kimportlookup", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
                        "KOTLIN_IMPORT_LOOKUP_RESULT"))
         probes.append(("kbareexpressioncompletion", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
@@ -794,7 +796,7 @@ def main():
             parser.error(f"{args.only} is not enabled by the selected options")
         probes = [probe for probe in probes if probe[0] == args.only]
     source_modes = ("kparameterlookup", "kfunctionvaluelookup", "kbinaryreferences", "ktypeannotationlookup", "kbareexpressioncompletion", "kindexedbarepackages",
-                    "kannotationnamelookup", "kannotationcompletion", "kimportlookup", "kattachedbarecompletion",
+                    "kannotationnamelookup", "kannotationcompletion", "kannotationpackages", "kimportlookup", "kattachedbarecompletion",
                     "kcontextexactcompletion", "kcontextmembercompletion")
     for mode, source_engine, marker in probes:
         started = time.monotonic()
@@ -988,6 +990,28 @@ class AuditOrdinary
 """)
                     (project / "scripts/OtherAnnotations.kt").write_text("""package audit.decoy
 annotation class AuditTag(val level: Int = 0)
+""")
+                elif mode == "kannotationpackages":
+                    (project / "scripts/LocalAnnotations.kt").write_text("""package test.project
+@Target(AnnotationTarget.FUNCTION)
+annotation class ProjectMarker
+private annotation class ProjectHidden
+@Target(AnnotationTarget.CLASS)
+annotation class ProjectOnlyClass
+class Scope { annotation class ProjectNested }
+""")
+                    (project / "scripts/SessionAnnotations.kt").write_text("""package editor.labels
+@Target(AnnotationTarget.FUNCTION, AnnotationTarget.PROPERTY_GETTER)
+annotation class SessionMarker(val level: Int = 0)
+private annotation class SessionHidden
+@Target(AnnotationTarget.CLASS)
+annotation class SessionClassOnly
+class SessionOrdinary
+class Scope { annotation class SessionNested }
+""")
+                    (project / "scripts/DecoyAnnotations.kt").write_text("""package editor.labels.other
+annotation class SessionMarker(val level: Int = 0)
+annotation class SessionForeign
 """)
                 elif mode == "kimportlookup":
                     (project / "scripts/EditorImportModel.kt").write_text("""package sdk.editor.config

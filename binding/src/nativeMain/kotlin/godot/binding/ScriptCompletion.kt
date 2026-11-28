@@ -95,7 +95,9 @@ internal fun completionTarget(code: String, symbol: String? = null, qualifiedLoo
         else -> -1
     }
     val useSite = marker >= 0 && before.substring(marker + 1) in annotationUseSites
-    if (annotation || (useSite && symbol == null)) {
+    val dottedAnnotation = symbol == null && before.endsWith('.') &&
+        qualifiedAnnotationStart.find(before)?.groupValues?.get(1)?.let { it.isEmpty() || "$it:" in annotationUseSites } == true
+    if (annotation || dottedAnnotation || (useSite && symbol == null)) {
         val previous = before.getOrNull(marker - 1)
         if (previous?.isIdentifierPart() == true || previous == '`') return null
         if (symbol == null) {
@@ -142,6 +144,9 @@ internal fun completionTarget(code: String, symbol: String? = null, qualifiedLoo
 }
 
 private val genericCallStart = Regex("""^<[^\n]*>\s*[({]""")
+private val qualifiedAnnotationStart = Regex(
+    """(?<![\p{L}\p{N}_`])@(?:([\p{L}_][\p{L}\p{N}_]*):\s*)?(?:[\p{L}_][\p{L}\p{N}_]*\s*\.\s*)+\z""",
+)
 private val annotationUseSites = setOf("file:", "field:", "property:", "get:", "set:", "receiver:", "param:", "setparam:", "delegate:")
 
 private fun Char.isIdentifierPart(): Boolean = this == '_' || isLetterOrDigit()
