@@ -111,3 +111,5 @@ glTF 导出由 `append_from_scene` 和 `generate_buffer` 触发 `GLTFDocumentExt
 `castMotionSnapshot` 同时支持 2D 和 3D。传入可复用的 `PhysicsCastMotionResult`，在可访问物理空间的主线程调用，返回分离的安全与碰撞进度以及 `blocked` 状态。路径畅通时两个进度均为 1.0。查询形状缺失、移动向量无效或对象不可用时返回 `null`。重复查询或释放结果资源后，先前的快照保持有效。
 
 在可访问物理空间的主线程，可传入调用者持有的可复用结果资源调用 `intersectPointSnapshot`、`collideShapeSnapshot` 和 `getRestInfoSnapshot`。2D 和 3D 点查询复制命中标识，形状接触查询复制两侧表面点，静止接触查询复制接触点、法线、碰撞体速度和标识。前两类未命中返回空列表，静止接触未命中返回 `null`。无效实例或非有限输入返回 `null`，且保留原缓冲区。所有快照均可跨复用和释放留存。
+
+在主线程可访问物理空间时，对已经进入场景树且属于物理空间的 2D／3D 刚体调用 `testMotionSnapshot`。传入调用方持有的 `PhysicsTestMotionResult2D` 或 `PhysicsTestMotionResult3D`，复制实际行程、剩余移动、命中分数及每个接触的几何和碰撞体标识。调用不会移动刚体。畅通时接触列表为空、分数为空，即使 2D 引擎缓冲区保留了上一轮的碰撞分数。无效输入返回 `null`，3D 查询最多接受 32 个接触，快照可独立于结果资源使用。

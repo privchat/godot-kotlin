@@ -10141,6 +10141,22 @@ def verify_physics_contact_snapshots():
     print("Physics contact snapshots: 2D and 3D points, contact pairs, rest geometry and release passed")
 
 
+PHYSICS_BODY_MOTION_SNAPSHOTS_SHARED_RESULT = (
+    "PHYSICS_BODY_MOTION_SNAPSHOTS_SHARED exact_2d=true exact_3d=true multiple=true alive=true unmoved=true "
+    "detached=true invalid=true untouched=true capacity=true cleared=true stale=true retained=true released=true"
+)
+
+
+def verify_physics_body_motion_snapshots():
+    name = "physics-body-motion-snapshots"
+    output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
+                      "--script", str(ROOT / "parity/physics-body-motion-snapshots/probe.gd")], name, timeout=60)
+    if (PHYSICS_BODY_MOTION_SNAPSHOTS_SHARED_RESULT not in output or "PHYSICS_BODY_MOTION_SNAPSHOTS_RESULT failures=0" not in output
+            or engine_diagnostic_lines(output) or re.search(r"Leaked instance|leaked at exit", output)):
+        raise RuntimeError(f"Physics motion snapshots failed; see logs/development/{name}.log")
+    print("Physics body motion snapshots: travel, collision identities, multiple contacts and clear paths passed")
+
+
 def verify_rpc_payload():
     name = "rpc-payload"
     output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
@@ -13019,6 +13035,7 @@ def main():
         verify_physics_ray_snapshots()
         verify_physics_motion_snapshots()
         verify_physics_contact_snapshots()
+        verify_physics_body_motion_snapshots()
         verify_packed_byte_rows()
         verify_double_row_maps()
         for key_mode in ("int8", "uint8", "int16", "uint16", "int32", "uint32"):
