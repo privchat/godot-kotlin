@@ -23,7 +23,7 @@ from parity.linked_pull_recovery import BRANCH, TRACKER, grants, run_git, snapsh
 from parity.linked_pull_retire import invoke
 from parity.linked_pull_rollback import wait_ref_locks
 
-CASES = ("minimum", "maximum", "resume", "rollback", "finalize", "above-limit", "below-limit",
+CASES = ("minimum", "maximum", "resume", "rollback", "finalize", "settled-after-gc", "above-limit", "below-limit",
          "prior-mode", "outside-shape")
 SCHEMA = "godot-kotlin-linked-pull-4"
 
@@ -83,7 +83,7 @@ def read_slot(linked, slot):
 
 
 def check(case):
-    count = {"minimum": 9, "maximum": 32, "resume": 18, "rollback": 18, "finalize": 9, "above-limit": 33,
+    count = {"minimum": 9, "maximum": 32, "resume": 18, "rollback": 18, "finalize": 9, "settled-after-gc": 9, "above-limit": 33,
              "below-limit": 8, "prior-mode": 9, "outside-shape": 9}[case]
     with tempfile.TemporaryDirectory(prefix="godot-linked-extended-") as folder, ExitStack() as stack:
         root = Path(folder).resolve()
@@ -105,8 +105,8 @@ def check(case):
         editor = stack.enter_context((linked / names[0]).open("ab"))
         slot = "completed"
         saved_name = names[0]
-        if case in ("resume", "rollback", "finalize"):
-            phase = "ref" if case == "finalize" else "file-9"
+        if case in ("resume", "rollback", "finalize", "settled-after-gc"):
+            phase = {"finalize": "ref", "settled-after-gc": "settled"}.get(case, "file-9")
             stopped = subprocess.run(
                 [sys.executable, __file__, "--worker", str(root), old, new, phase],
                 capture_output=True, text=True, timeout=110,
@@ -115,7 +115,7 @@ def check(case):
             wait_ref_locks(primary, admin)
             code, pending = read_slot(linked, "pending")
             assert code == 0 and pending["schema"] == SCHEMA, pending
-            assert pending["state"] == ("published" if case == "finalize" else "pending"), pending
+            assert pending["state"] == ("published" if case in ("finalize", "settled-after-gc") else "pending"), pending
             if case == "resume":
                 code, report = apply_cli(linked, old, new, "--resume")
                 assert report["resumed"] and report["files"] == list(names), report
@@ -126,15 +126,24 @@ def check(case):
                 code, report = invoke("linked_pull_rollback.py", linked, "--expect-old", old,
                                       "--expect-incoming", new, timeout=120)
             else:
-                code, report = invoke("linked_pull_finalize.py", linked, "--expect-old", old,
-                                      "--expect-incoming", new, timeout=120)
+                finalization = ["--expect-old", old, "--expect-incoming", new]
+                if case == "settled-after-gc":
+                    prune(primary, linked, admin, old, new, both=True)
+                    current = snapshot([admin / "index", admin / "HEAD", *(linked / path for path in names)])
+                    live_refs = run_git(primary, "show-ref")
+                    finalization.append("--archive-settled")
+                code, report = invoke("linked_pull_finalize.py", linked, *finalization, timeout=120)
+                if case == "settled-after-gc":
+                    assert report.get("archive_only"), report
+                    assert snapshot(current) == current and run_git(primary, "show-ref") == live_refs
         else:
             code, report = apply_cli(linked, old, new, "--extended-file-set")
             assert report.get("files") == list(names), report
 
         assert code == 0, report
-        assert run_git(linked, "rev-parse", BRANCH) == (old if slot == "rolled-back" else new)
-        assert run_git(linked, "rev-parse", TRACKER) == new
+        if case != "settled-after-gc":
+            assert run_git(linked, "rev-parse", BRANCH) == (old if slot == "rolled-back" else new)
+            assert run_git(linked, "rev-parse", TRACKER) == new
         assert all((linked / name).read_bytes() == contents(name, slot == "completed") for name in names)
         assert not (admin / "index.lock").exists()
         terminal = admin / recovery.SLOTS[slot]
@@ -162,7 +171,7 @@ def check(case):
         code, copied = invoke("linked_pull_recovery.py", linked, *selection, "--bundle", "--copy-directory",
                               str(output), timeout=120)
         assert code == 0, copied
-        if case == "minimum":
+        if case in ("minimum", "settled-after-gc"):
             assert copied["object_proof"] == "archived", copied
         archive = Path(copied["bundle"])
         assert copied["bundle_sha256"] == hashlib.sha256(archive.read_bytes()).hexdigest()
