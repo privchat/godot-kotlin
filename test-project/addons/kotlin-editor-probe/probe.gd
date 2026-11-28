@@ -11389,6 +11389,23 @@ func _kotlin_annotation_vararg_labels() -> void:
 			var exact := await _analysis_source_preview(editor, base, expected, row[5], row[4], "AnnotationVarargLabels.kt", row[2])
 			print("KOTLIN_ANNOTATION_VARARG_LABEL case=", row[0], " completion=", completed, " exact=", exact)
 			_check(completed and exact, "annotation vararg label failed for " + row[0])
+		var quoted_labels := [
+			["quoted_scalar", "package test.project\n@audit.tags.QuotedTag(`when` = \"kept\") fun inspect() = 0\n",
+				"when", 11],
+			["quoted_vararg_alias", "package test.project\n@get:audit.tags.QuotedAlias(`search keys` = []) val inspect: Int get() = 0\n",
+				"search", 10],
+			["quoted_call_control", "package test.project\nfun inspect() = audit.tags.trace(`trace id` = \"kept\")\n",
+				"trace id", 15],
+		]
+		for row in quoted_labels:
+			var exact := await _analysis_source_preview(editor, base, row[1], row[3], row[2],
+				"AnnotationVarargLabels.kt", 1)
+			print("KOTLIN_QUOTED_ARGUMENT_LABEL case=", row[0], " exact=", exact)
+			_check(exact, "quoted argument label failed for " + row[0])
+		editor.text = "package test.project\n@audit.tags.QuotedAlias(`search keys` = [7]) fun inspect() = 0\n"
+		var quoted_refused := await _p5295_lookup_refused(editor, base, "keys", 1, editor.get_line(1).find("keys") + 1)
+		print("KOTLIN_QUOTED_ARGUMENT_LABEL invalid_refused=", quoted_refused)
+		_check(quoted_refused, "invalid quoted annotation array navigated")
 		editor.text = "package test.project\nimport audit.tags.CollectionTag\n@CollectionTag(names = [7]) fun inspect() = 0\n"
 		var wrong := await _p5295_lookup_refused(editor, base, "names", 2, editor.get_line(2).find("names") + 1)
 		print("KOTLIN_ANNOTATION_VARARG_LABEL invalid_refused=", wrong)

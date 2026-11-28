@@ -1059,6 +1059,15 @@ annotation class CollectionTag(
 )
 typealias CollectionAlias = CollectionTag
 fun ordinary(nameCode: Int): Int = nameCode
+@Target(AnnotationTarget.FUNCTION, AnnotationTarget.PROPERTY_GETTER)
+annotation class QuotedTag(
+    vararg val `search keys`: String,
+    val `when`: String = "",
+)
+typealias QuotedAlias = QuotedTag
+fun trace(
+    `trace id`: String,
+): Int = `trace id`.length
 """)
                 elif mode == "kannotationargumentlabels":
                     (project / "scripts/AnnotationLabels.kt").write_text("""package audit.tags

@@ -742,10 +742,15 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
             // Match the written label immediately around the exact mapped value, excluding positional arguments.
             if (argument == null || argument.getTokenType() != KtNodeTypes.VALUE_ARGUMENT) continue;
             int offset = source.getStartOffset() - tree.getStartOffset(node);
-            var exact = withSyntaxChildren(tree, argument, children -> children.stream().anyMatch(child ->
-                    child.getTokenType() == KtNodeTypes.VALUE_ARGUMENT_NAME
-                            && matchesLookup(context, offset + tree.getStartOffset(child), offset + tree.getEndOffset(child))
-                            && name.asString().contentEquals(tree.toString(child))));
+            var exact = withSyntaxChildren(tree, argument, children -> children.stream().anyMatch(child -> {
+                if (child.getTokenType() != KtNodeTypes.VALUE_ARGUMENT_NAME
+                        || !matchesLookup(context, offset + tree.getStartOffset(child), offset + tree.getEndOffset(child))) {
+                    return false;
+                }
+                // FIR uses the semantic name while the exact syntax leaf includes any enclosing backticks.
+                var authored = tree.toString(child);
+                return name.asString().contentEquals(authored) || ("`" + name.asString() + "`").contentEquals(authored);
+            }));
             if (!Boolean.TRUE.equals(exact)) continue;
             for (var parameter : sourceConstructor.getValueParameterSymbols()) {
                 if (name.equals(parameter.getName()) && (!grouped || parameter.isVararg())) {
