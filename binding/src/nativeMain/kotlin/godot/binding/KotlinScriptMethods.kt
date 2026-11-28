@@ -1985,6 +1985,28 @@ internal class ScriptCallFrame(
         CValue.Items(value.map { CValue.Prop(Vector2iValue(it)) }, elementBuiltin = GDEXTENSION_VARIANT_TYPE_VECTOR2I.toLong()),
     )
 
+    fun returnStructuredTextRanges(text: String, ranges: List<godot.scripting.Vector3i>) {
+        val valid = structuredTextRangesCover(text, ranges)
+        if (!valid) KotlinScriptType.count("container_fail")
+        // Preserve authored visual order. Refuse the entire answer with a typed empty array.
+        val items = if (valid) ranges.map { CValue.Prop(Vector3iValue(it)) } else emptyList()
+        returnContainer(CValue.Items(items, elementBuiltin = GDEXTENSION_VARIANT_TYPE_VECTOR3I.toLong()))
+    }
+
+    private fun structuredTextRangesCover(text: String, ranges: List<godot.scripting.Vector3i>): Boolean {
+        if (ranges.isEmpty()) return true
+        // Godot String indices count code points, including Label's paragraph sentinel.
+        val length = text.count { !it.isLowSurrogate() }
+        if (ranges.size > length) return false
+        var end = 0
+        for (range in ranges.sortedBy { it.x }) {
+            // TextServer.Direction has four values: auto, LTR, RTL and inherited.
+            if (range.x != end || range.y <= end || range.y > length || range.z !in 0..3) return false
+            end = range.y
+        }
+        return end == length
+    }
+
     fun returnVector2List(value: List<godot.scripting.Vector2>) = returnContainer(CValue.Items(value.map { CValue.Prop(Vector2Value(it)) }))
     fun returnVector3List(value: List<godot.scripting.Vector3>) = returnContainer(CValue.Items(value.map { CValue.Prop(Vector3Value(it)) }))
     fun returnColorList(value: List<godot.scripting.Color>) = returnContainer(CValue.Items(value.map { CValue.Prop(ColorValue(it)) }))

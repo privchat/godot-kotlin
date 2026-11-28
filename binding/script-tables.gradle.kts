@@ -8690,6 +8690,10 @@ fun render(script: ParsedScript, knownTypes: Map<String, EngineType>, scriptResR
             line("    frame.returnGltfTextureExport(1, kotlinArg_${method.arguments[1].name}, kotlinArg_${method.arguments[2].name}.srcImage) { $call }")
         } else if (method.arguments.getOrNull(2)?.type == "PreviewMetadata") {
             line("    frame.returnPreviewMetadata(2, kotlinArg_${method.arguments[2].name}) { $call }")
+        } else if (method.name == "_structured_text_parser" && engineDerives(script.baseType, "Control") &&
+            method.returnType == "List<Vector3i>" && method.arguments.size == 2 && method.arguments[1].type == "String"
+        ) {
+            line("    frame.returnStructuredTextRanges(kotlinArg_${method.arguments[1].name}, $call)")
         } else if (method.returnType == "PrimitiveMeshArrays") {
             line("    frame.returnPrimitiveMeshArrays(state.user, $call)")
         } else if (writer == null) {
