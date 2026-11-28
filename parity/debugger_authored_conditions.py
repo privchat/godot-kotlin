@@ -342,6 +342,27 @@ def conditional_assignments(source):
     return fixture, expected
 
 
+def conditional_arguments(source):
+    function = "kotlin_conditional_arguments"
+    body = method_lines(source, function)
+    markers = ("positional conditional argument", "named conditional argument",
+               "vararg conditional argument", "ordinary argument control")
+    anchors = [next(i for i, line in body if marker in line) for marker in markers]
+    trace = "kotlin_conditional_arguments_trace"
+    fixture = {
+        "anchors": anchors,
+        "calls": [call for mode in range(5) for call in ([function, mode], [trace])],
+        "integer_arguments": True,
+        "results": ["untaken", "z", "head:first", "abo", "head:second", "cdo",
+                    "head:third", "efm", "head:control", "gho"],
+    }
+    expected = [
+        ([STORE, line, function], {"continuationTrace": prefix, "observed": count})
+        for line, prefix, count in zip(anchors, "aceg", range(51, 55), strict=True)
+    ]
+    return fixture, expected
+
+
 def grouped_custom_ranges(source):
     function = "kotlin_grouped_custom_ranges"
     body = method_lines(source, function)
@@ -2018,6 +2039,7 @@ CASES = {
     "grouped-transfers": grouped_transfers,
     "grouped-try-transfers": grouped_try_transfers,
     "conditional-assignments": conditional_assignments,
+    "conditional-arguments": conditional_arguments,
     "grouped-membership": grouped_membership,
     "split-type-operands": split_type_operands,
     "grouped-boolean": grouped_boolean,

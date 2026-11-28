@@ -871,9 +871,12 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     // Keep the Vararg/Spread nodes intact for Native lowerings.
                     var elements = vararg.getElements();
                     for (int item = 0; item < elements.size(); item++) {
-                        if (elements.get(item) instanceof IrExpression element)
-                            elements.set(item, continued(element, site.line(), true));
-                        else if (elements.get(item) instanceof IrSpreadElement spread)
+                        if (elements.get(item) instanceof IrExpression element) {
+                            var instrumented = continued(element, site.line(), true);
+                            if (instrumented == element)
+                                instrumented = continuedConditionalArgument(element, site.line(), parameter.getName().asString());
+                            elements.set(item, instrumented);
+                        } else if (elements.get(item) instanceof IrSpreadElement spread)
                             spread.setExpression(continued(spread.getExpression(), site.line(), true, "*"));
                     }
                 } else if (value instanceof IrFunctionExpression lambda &&
@@ -896,6 +899,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                         expression instanceof IrCall call) {
                         instrumented = instrumentAssignmentValue(call, value);
                     }
+                    if (instrumented == value)
+                        instrumented = continuedConditionalArgument(value, site.line(), parameter.getName().asString());
                     args.set(index, instrumented);
                 }
             }
@@ -3306,24 +3311,69 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if (start == null || start.line() <= owner.line()) return value;
             var proof = splitOperandToken(start);
             int column = entry.getColumnNumber(start.offset());
-            var origin = conditionalOrigin(value);
-            String keyword = value instanceof IrTry ? "try" :
-                origin == IrStatementOrigin.Companion.getIF() ? "if" :
-                origin == IrStatementOrigin.Companion.getWHEN() ? "when" : null;
+            String keyword = conditionalKeyword(value);
             if (keyword == null || proof == null || proof.origin() != IrStatementOrigin.Companion.getEQ() ||
                 proof.operator().line() > start.line() ||
                 proof.operator().line() == start.line() && proof.operator().column() >= column ||
                 proof.operator().line() < owner.line() ||
                 proof.operator().line() == owner.line() &&
                     proof.operator().column() <= entry.getColumnNumber(owner.offset())) return value;
-            var text = lines.get(start.line());
-            int after = column + keyword.length();
-            if (!text.startsWith(keyword, column) ||
-                after < text.length() && Character.isJavaIdentifierPart(text.charAt(after))) return value;
+            if (!startsConditionalKeyword(start, keyword)) return value;
             // Unlike an authored open parenthesis, the conditional keyword is an executable
             // line. Keep the entire value before initialization or assignment.
             var location = splitOperandLocation(new SourcePosition(start.line(), column));
             return location == null ? value : instrument(value, location);
+        }
+
+        private IrExpression continuedConditionalArgument(IrExpression value, int callLine, String parameterName) {
+            if (value == null) return null;
+            var start = site(value.getStartOffset());
+            String keyword = conditionalKeyword(value);
+            if (keyword == null || start == null || start.line() <= callLine ||
+                !startsConditionalKeyword(start, keyword) || !conditionalArgumentPrefix(start.prefix(), parameterName))
+                return value;
+            var location = splitOperandLocation(new SourcePosition(start.line(), entry.getColumnNumber(start.offset())));
+            return location == null ? value : instrument(value, location);
+        }
+
+        /** A regular IR argument can start after authored parentheses or an optional exact label on its line. */
+        private static boolean conditionalArgumentPrefix(String prefix, String parameterName) {
+            var lexer = new KotlinLexer();
+            lexer.start(prefix);
+            boolean label = false;
+            boolean equals = false;
+            boolean grouped = false;
+            for (var token = lexer.getTokenType(); token != null; lexer.advance(), token = lexer.getTokenType()) {
+                if (KtTokens.WHITE_SPACE_OR_COMMENT_BIT_SET.contains(token)) continue;
+                if (!grouped && !label && token == KtTokens.IDENTIFIER) {
+                    var spelling = prefix.substring(lexer.getTokenStart(), lexer.getTokenEnd());
+                    if (!spelling.equals(parameterName) && !spelling.equals("`" + parameterName + "`")) return false;
+                    label = true;
+                } else if (label && !equals && token == KtTokens.EQ) {
+                    equals = true;
+                } else if (label == equals && token == KtTokens.LPAR) {
+                    grouped = true;
+                } else {
+                    return false;
+                }
+            }
+            return label == equals;
+        }
+
+        private boolean startsConditionalKeyword(Site start, String keyword) {
+            var text = lines.get(start.line());
+            int column = entry.getColumnNumber(start.offset());
+            int after = column + keyword.length();
+            return text.startsWith(keyword, column) &&
+                (after >= text.length() || !Character.isJavaIdentifierPart(text.charAt(after)));
+        }
+
+        private static String conditionalKeyword(IrExpression value) {
+            if (value instanceof IrTry) return "try";
+            var origin = conditionalOrigin(value);
+            if (origin == IrStatementOrigin.Companion.getIF()) return "if";
+            if (origin == IrStatementOrigin.Companion.getWHEN()) return "when";
+            return null;
         }
 
         private static IrStatementOrigin conditionalOrigin(IrExpression value) {

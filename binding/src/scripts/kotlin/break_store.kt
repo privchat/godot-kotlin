@@ -819,6 +819,53 @@ class BreakStore : GodotScript() {
 
     fun kotlin_conditional_assignment_trace(): String = continuationTrace
 
+    fun kotlin_conditional_arguments(mode: Long): String {
+        continuationTrace = ""
+        var observed = 50L
+        fun value(tag: String, result: String): String {
+            continuationTrace += tag
+            return result
+        }
+        fun ordered(first: String, chosen: String): String {
+            continuationTrace += "o"
+            return "$first:$chosen"
+        }
+        fun many(vararg entries: String): String {
+            continuationTrace += "m"
+            return entries.joinToString(":")
+        }
+        if (mode == 1L) {
+            observed += 1L
+            return ordered(value("a", "head"),
+                if (mode == 1L) value("b", "first") else value("n", "never") // positional conditional argument
+            )
+        }
+        if (mode == 2L) {
+            observed += 2L
+            return ordered(value("c", "head"),
+                chosen = ((/* named conditional argument */ when (mode) {
+                    2L -> value("d", "second")
+                    else -> value("n", "never")
+                }))
+            )
+        }
+        if (mode == 3L) {
+            observed += 3L
+            return many(value("e", "head"),
+                (/* vararg conditional argument */ if (mode == 3L) value("f", "third") else value("n", "never"))
+            )
+        }
+        if (mode == 4L) {
+            observed += 4L
+            return ordered(value("g", "head"),
+                value("h", "control") // ordinary argument control
+            )
+        }
+        return value("z", "untaken")
+    }
+
+    fun kotlin_conditional_arguments_trace(): String = continuationTrace
+
     private fun continuationBoolean(tag: String, value: Boolean): Boolean {
         continuationTrace += tag
         return value
