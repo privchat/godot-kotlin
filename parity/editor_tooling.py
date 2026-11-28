@@ -645,6 +645,8 @@ def prepare_mirror_depth_fixture(project):
 
 
 ANALYSIS_PROBES = {
+    "kanalysisfunctionvaluelookup": ("KOTLIN_FUNCTION_VALUE_LOOKUP_RESULT failures=0",
+                                     "KOTLIN_ANALYSIS_CODEEDIT selected"),
     "kanalysisnamedargumentlookup": ("KOTLIN_PARAMETER_LOOKUP_RESULT failures=0",
                                      "KOTLIN_ANALYSIS_CODEEDIT selected indexed"),
     "kanalysislookup": ("KOTLIN_ANALYSIS_CODEEDIT_ARGUMENTS defaults=true nullable=true spread=true",
@@ -774,6 +776,8 @@ def main():
     if args.compiler or args.analysis_api_dir is not None:
         probes.append(("kparameterlookup", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
                        "KOTLIN_PARAMETER_LOOKUP_RESULT"))
+        probes.append(("kfunctionvaluelookup", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
+                       "KOTLIN_FUNCTION_VALUE_LOOKUP_RESULT"))
     if args.analysis_api_dir is not None:
         probes.extend((mode, ROOT / "tools/Godot.app/Contents/MacOS/Godot", markers[0])
                       for mode, markers in ANALYSIS_PROBES.items())
@@ -787,7 +791,7 @@ def main():
         if args.only not in {mode for mode, _, _ in probes}:
             parser.error(f"{args.only} is not enabled by the selected options")
         probes = [probe for probe in probes if probe[0] == args.only]
-    source_modes = ("kparameterlookup", "kbinaryreferences", "ktypeannotationlookup", "kbareexpressioncompletion",
+    source_modes = ("kparameterlookup", "kfunctionvaluelookup", "kbinaryreferences", "ktypeannotationlookup", "kbareexpressioncompletion",
                     "kannotationnamelookup", "kannotationcompletion", "kimportlookup", "kattachedbarecompletion",
                     "kcontextexactcompletion", "kcontextmembercompletion")
     for mode, source_engine, marker in probes:
@@ -1026,6 +1030,9 @@ object Theme {
     val accent = 99
 }
 """)
+                elif mode in ("kfunctionvaluelookup", "kanalysisfunctionvaluelookup"):
+                    (project / "scripts/FunctionValueModel.kt").write_text(
+                        "package audit.values\nval indexedCallback: (Int) -> Int = { it + 3 }\n")
                 elif mode in ("kparameterlookup", "kanalysisnamedargumentlookup"):
                     (project / "scripts/NamedCallModel.kt").write_text("""package audit.named
 fun choose(
@@ -1246,7 +1253,7 @@ val String.p5244ExternalLength get() = length
                                  "KOTLIN_COMPILER_CONTEXT_RESULT"))
 
             timeout = 120
-            if mode == "kanalysisnamedargumentlookup":
+            if mode in ("kanalysisnamedargumentlookup", "kfunctionvaluelookup", "kanalysisfunctionvaluelookup"):
                 timeout = 90
             elif analysis or mode == "kcompilercompletion":
                 timeout = 1080
@@ -1299,6 +1306,11 @@ val String.p5244ExternalLength get() = length
             passed = marker in result.stdout and output.splitlines().count(ANALYSIS_PROBES[mode][1]) == 5
         elif mode == "kanalysisexplicittypelookup":
             passed = marker in result.stdout and output.splitlines().count(ANALYSIS_PROBES[mode][1]) == 5
+        elif mode == "kanalysisfunctionvaluelookup":
+            decisions = [line for line in output.splitlines() if line.startswith("KOTLIN_ANALYSIS_CODEEDIT ")]
+            selected = ANALYSIS_PROBES[mode][1]
+            passed = (marker in result.stdout
+                      and decisions == [selected, selected, selected + " indexed"] + ["KOTLIN_ANALYSIS_CODEEDIT declined"] * 2)
         elif mode == "kanalysisnamedargumentlookup":
             decisions = [line for line in output.splitlines() if line.startswith("KOTLIN_ANALYSIS_CODEEDIT ")]
             passed = (marker in result.stdout

@@ -106,6 +106,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_import_lookup")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kattachedbarecompletion":
 		call_deferred("_kotlin_attached_bare_completion")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") in ["kfunctionvaluelookup", "kanalysisfunctionvaluelookup"]:
+		call_deferred("_kotlin_function_value_lookup")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") in ["kparameterlookup", "kanalysisnamedargumentlookup"]:
 		call_deferred("_kotlin_parameter_lookup")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kcompilercompletion":
@@ -10982,6 +10984,63 @@ val transform: (Pair<String, Int>) -> Int = {
 	print("KOTLIN_DESTRUCTURED_LOOKUP write=", write, " read=", read, " loop=", loop, " lambda=", lambda,
 		" hover=", hover, " hover_cleared=", cleared, " updated_unsaved=", updated)
 	return write and read and loop and lambda and hover and cleared and updated
+
+func _kotlin_function_value_lookup() -> void:
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var scripts := EditorInterface.get_script_editor()
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "function value lookup requires headless Kotlin CodeEdit")
+	if editor != null:
+		var original := editor.text
+		var source := """package test.project
+import audit.values.indexedCallback as chosenCallback
+class CallableOperator { operator fun invoke(value: Int) = value + 1 }
+fun evaluate(callback: (Int) -> Int): Int {
+    val localCallback: (Int) -> Int = { it + 2 }
+    val customCallback = CallableOperator()
+    val localResult = localCallback(7)
+    val parameterResult = callback(8)
+    val indexedResult = chosenCallback(9)
+    val operatorResult = customCallback(10)
+    return localResult + parameterResult + indexedResult + operatorResult
+}
+"""
+		var local := await _analysis_probe_lookup(editor, source, "localCallback", 6, 4)
+		var parameter := await _analysis_probe_lookup(editor, source, "callback", 7, 3)
+		var base := EditorInterface.get_base_control()
+		editor.set_caret_line(0, false)
+		editor.symbol_lookup.emit("chosenCallback", 8, editor.get_line(8).find("chosenCallback") + 1)
+		var indexed := await _until_ms(func():
+			var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
+			if dialog == null or not dialog.visible or not dialog.title.ends_with("/FunctionValueModel.kt"):
+				return false
+			var preview := dialog.get_node_or_null("KotlinSourceCode") as CodeEdit
+			return preview != null and not preview.editable and preview.get_caret_line() == 1 \
+				and preview.get_line(1).begins_with("val indexedCallback: (Int) -> Int")
+		, 18000)
+		var popup := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
+		if popup != null:
+			popup.hide()
+		var custom := await _analysis_probe_lookup(editor, source, "customCallback", 9, 5)
+		var invalid := source.replace("callback(8)", 'callback("wrong")')
+		editor.text = invalid
+		var wrong := await _p5295_lookup_refused(editor, base, "callback", 7, editor.get_line(7).find("callback") + 1)
+		var unchanged := editor.text == invalid and FileAccess.get_file_as_string(path) == disk
+		_check(local and parameter and indexed and custom and wrong and unchanged, "function value lookup or fallback failed")
+		print("KOTLIN_FUNCTION_VALUE_LOOKUP local=", local, " parameter=", parameter, " indexed_alias=", indexed,
+			" custom_fir=", custom, " wrong_argument_refused=", wrong, " unchanged=", unchanged)
+		editor.text = original
+		editor.tag_saved_version()
+		_check(scripts.close_file(path) == OK, "could not close function value lookup tab")
+	await _frames(3)
+	print("KOTLIN_FUNCTION_VALUE_LOOKUP_RESULT failures=", failures)
+	get_tree().quit(failures)
 
 func _implicit_invoke_lookup_workflow(editor: CodeEdit) -> bool:
 	var source := """package test.project

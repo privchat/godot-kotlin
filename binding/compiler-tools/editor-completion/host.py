@@ -1310,7 +1310,7 @@ def analysis_lookup(sources, scratch, compiler, build, env, deadline, cross_file
             elif code != 0:
                 reason = f"worker-exit-{code}"
             else:
-                kind = "0" if named_argument else "[14]" if callable_reference else "4" if possible_property else "1"
+                kind = "0" if named_argument else "4" if possible_property and not callable_reference else "[14]"
                 match = re.fullmatch(rf"LOOKUP false false\n{kind} ([^\s]+) ([^\s]+) ([1-9][0-9]{{0,5}})", answer)
                 reason = "worker-replied"
                 status = "declined"
