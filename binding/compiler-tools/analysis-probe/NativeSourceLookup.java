@@ -157,8 +157,14 @@ public final class NativeSourceLookup {
             }
             if (!(resolved.getSignature().getSymbol() instanceof KaNamedFunctionSymbol symbol) || symbol.isSuspend()
                     || !withinSignature(symbol) || !concreteTypeArguments(resolved, symbol.getTypeParameters())
-                    || !matchesArguments(session, resolved, arguments)
-                    || !(symbol.getPsi() instanceof KtNamedFunction declaration)
+                    || !matchesArguments(session, resolved, arguments)) return "";
+            var applied = resolved.getPartiallyAppliedSymbol();
+            var dispatch = applied.getDispatchReceiver();
+            boolean member = dispatch != null && symbol.getReceiverParameter() == null;
+            if (member && session.getIntersectionOverriddenSymbols(symbol).size() > 1) return "";
+            var original = member ? session.getFakeOverrideOriginal(symbol) : symbol;
+            if (!(original instanceof KaNamedFunctionSymbol authored)
+                    || !(authored.getPsi() instanceof KtNamedFunction declaration)
                     || !(declaration.getContainingFile() instanceof KtFile target)
                     || declaration.getNameIdentifier() == null) return "";
             var name = declaration.getNameIdentifier();
@@ -171,26 +177,21 @@ public final class NativeSourceLookup {
                 return extensionLocation(session, file, files, qualified, resolved.getPartiallyAppliedSymbol(),
                         symbol, declaration, declaration.isLocal(), target, requestedName, 1);
             }
-            var applied = resolved.getPartiallyAppliedSymbol();
             boolean contextual = !symbol.getContextParameters().isEmpty();
             if (contextual && (!"1".equals(System.getenv("GODOT_KOTLIN_ANALYSIS_COMPLETE_SCOPE"))
                     || !matchesContextArguments(session, file, applied))) return "";
-            var dispatch = applied.getDispatchReceiver();
-            boolean member = dispatch != null;
             var inspected = qualified != null && (member || contextual) ? (KtExpression) qualified : call;
             if ((member || contextual || hasLambda || !symbol.getTypeParameters().isEmpty())
                     && hasExpressionErrors(session, file, inspected)) return "";
             String fileName;
             if (member) {
-                var callable = symbol.getCallableId();
-                if (qualified == null || !(qualified.getReceiverExpression() instanceof KtNameReferenceExpression)
-                        || !(dispatch instanceof KaExplicitReceiverValue explicit)
-                        || explicit.getExpression() != qualified.getReceiverExpression()
-                        || explicit.isSafeNavigation() != (qualified instanceof KtSafeQualifiedExpression)
-                        || !(explicit.getType() instanceof KaClassType) || callable == null || callable.getClassId() == null
+                if (!"1".equals(System.getenv("GODOT_KOTLIN_ANALYSIS_COMPLETE_SCOPE"))
+                        || !matchesMemberReceiver(session, file, files, inspected, applied)
                         || !(declaration.getParent() instanceof KtClassBody body)
-                        || (contextual && (!(body.getParent() instanceof KtClassOrObject owner)
-                            || !callable.getClassId().asSingleFqName().equals(owner.getFqName())))
+                        || !(body.getParent() instanceof KtClassOrObject owner)) return "";
+                var callable = authored.getCallableId();
+                if (callable == null || callable.getClassId() == null
+                        || !callable.getClassId().asSingleFqName().equals(owner.getFqName())
                         || !requestedName.equals(callable.getCallableName().asString()) || !requestedName.equals(name.getText())
                         || !files.contains(target) || files.stream().anyMatch(PsiTreeUtil::hasErrorElements)
                         || target.getVirtualFile() == null) return "";
@@ -601,7 +602,7 @@ public final class NativeSourceLookup {
                                                  KaKotlinPropertySymbol symbol, String requestedName) {
         if (!"1".equals(System.getenv("GODOT_KOTLIN_ANALYSIS_COMPLETE_SCOPE"))
                 || applied.getExtensionReceiver() != null || !symbol.getContextParameters().isEmpty()
-                || !matchesMemberPropertyReceiver(session, file, files, expression, applied)
+                || !matchesMemberReceiver(session, file, files, expression, applied)
                 || files.stream().anyMatch(PsiTreeUtil::hasErrorElements)
                 || hasExpressionErrors(session, file, expression)) return "";
 
@@ -632,7 +633,7 @@ public final class NativeSourceLookup {
                 ? sourceLookupRow(file, target, name, requestedName, 4) : "";
     }
 
-    private static boolean matchesMemberPropertyReceiver(KaSession session, KtFile file, List<KtFile> files,
+    private static boolean matchesMemberReceiver(KaSession session, KtFile file, List<KtFile> files,
                                                          KtExpression expression, KaPartiallyAppliedSymbol<?, ?> applied) {
         var dispatch = applied.getDispatchReceiver();
         if (dispatch == null || !(dispatch.getType() instanceof KaClassType type) || !concreteType(type)) return false;
@@ -683,7 +684,6 @@ public final class NativeSourceLookup {
     }
 
     private static boolean exactReceiverPath(KaSession session, KtExpression receiver) {
-        if (receiver instanceof KtThisExpression) return true;
         int hops = 0;
         while (receiver instanceof KtQualifiedExpression qualified) {
             if (++hops > MEMBER_RECEIVER_HOPS
@@ -700,7 +700,7 @@ public final class NativeSourceLookup {
                     || !(explicit.getType() instanceof KaClassType type) || !concreteType(type)) return false;
             receiver = qualified.getReceiverExpression();
         }
-        return receiver instanceof KtNameReferenceExpression;
+        return receiver instanceof KtNameReferenceExpression || receiver instanceof KtThisExpression;
     }
 
     private static String extensionLocation(KaSession session, KtFile file, List<KtFile> files,
@@ -708,9 +708,7 @@ public final class NativeSourceLookup {
                                             KaCallableSymbol symbol, KtNamedDeclaration declaration, boolean local,
                                             KtFile target, String requestedName, int kind) {
         if (!"1".equals(System.getenv("GODOT_KOTLIN_ANALYSIS_COMPLETE_SCOPE"))
-                || qualified == null
-                || !(qualified.getReceiverExpression() instanceof KtNameReferenceExpression
-                    || declaration instanceof KtProperty && exactReceiverPath(session, qualified.getReceiverExpression()))
+                || qualified == null || !exactReceiverPath(session, qualified.getReceiverExpression())
                 || !(applied.getExtensionReceiver() instanceof KaExplicitReceiverValue explicit)
                 || explicit.getExpression() != qualified.getReceiverExpression()
                 || explicit.isSafeNavigation() != (qualified instanceof KtSafeQualifiedExpression)

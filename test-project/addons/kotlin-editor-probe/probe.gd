@@ -11754,8 +11754,8 @@ func _async_navigation_gate() -> void:
 	if case == "replace-lookup":
 		await _async_navigation_replacement(scripts, path)
 		return
-	if case in ["member-property-lookup", "member-property-this-lookup", "member-property-chain-lookup", "member-property-super-lookup", "member-property-object-lookup", "member-property-mutation-lookup", "extension-property-lookup"]:
-		await _async_navigation_member_properties(scripts, path, case)
+	if case in ["member-property-lookup", "member-property-this-lookup", "member-property-chain-lookup", "member-property-super-lookup", "member-property-object-lookup", "member-property-mutation-lookup", "extension-property-lookup", "member-call-receiver-lookup"]:
+		await _async_navigation_authored_targets(scripts, path, case)
 		return
 	if case in ["property-read-lookup", "same-package-overload-lookup"]:
 		await _async_navigation_indexed_source(scripts, path, case == "same-package-overload-lookup")
@@ -11971,12 +11971,12 @@ func _async_navigation_gate() -> void:
 	print("KOTLIN_ASYNC_NAVIGATION_RESULT failures=", failures)
 	get_tree().quit(failures)
 
-func _async_navigation_member_properties(scripts: ScriptEditor, path: String, case: String) -> void:
+func _async_navigation_authored_targets(scripts: ScriptEditor, path: String, case: String) -> void:
 	EditorInterface.edit_script(load(path), 1, 0, false)
 	await _frames(10)
 	var tab := scripts.get_current_editor()
 	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
-	_check(editor != null and DisplayServer.get_name() == "headless", "member property lookup CodeEdit unavailable")
+	_check(editor != null and DisplayServer.get_name() == "headless", "authored Kotlin lookup requires CodeEdit")
 	if editor != null:
 		var gate := OS.get_environment("GODOT_KOTLIN_ASYNC_GATE")
 		var base := EditorInterface.get_base_control()
@@ -11998,6 +11998,7 @@ func _async_navigation_member_properties(scripts: ScriptEditor, path: String, ca
 		var object_receiver := case == "member-property-object-lookup"
 		var mutation := case == "member-property-mutation-lookup"
 		var extension_property := case == "extension-property-lookup"
+		var call_receiver := case == "member-call-receiver-lookup"
 		var starting_line := 2
 		if this_receiver:
 			imports = "package test.project\nimport async.boundary.LookupBase\nclass Derived : LookupBase() {\n"
@@ -12068,6 +12069,22 @@ func _async_navigation_member_properties(scripts: ScriptEditor, path: String, ca
 				["fun refuseReadOnly(holder: ExtensionHolder) { holder.receiver.readonly = 1 }", "readonly", ""],
 				["fun refuseWrongType(holder: ExtensionHolder) { holder.receiver.level = false }", "level", ""],
 			]
+		elif call_receiver:
+			imports = "package test.project\nimport async.boundary.CallBase\nimport async.boundary.CallHolder\nimport async.boundary.CallLeft\nimport async.boundary.CallRight\nimport async.boundary.encoded as aliasEncode\n"
+			starting_line = 6
+			rows = [
+				["fun ordinary(holder: CallHolder) = holder.child.describe(7)", "describe", "    fun describe(value: Int): Int = value + 17"],
+				['fun safe(holder: CallHolder?) = holder?.child?.describe("text")', "describe", "    fun describe(value: String): Int = value.length + 23"],
+				["class Implicit : CallBase() { fun here() = describe(7) }", "describe", "    fun describe(value: Int): Int = value + 17"],
+				['class Explicit : CallBase() { fun here() = this.describe("text") }', "describe", "    fun describe(value: String): Int = value.length + 23"],
+				["class Outer(val holder: CallHolder) { inner class Inner { fun here() = this@Outer.holder.child.describe(7) } }", "describe", "    fun describe(value: Int): Int = value + 17"],
+				["class Override : CallBase() { override fun resolve(value: Int) = value; fun here() = super.resolve(7) }", "resolve", "    protected open fun resolve(value: Int): Int = value + 11"],
+				["class Choice : CallLeft, CallRight { override fun choose(value: Int) = value; fun here() = super<CallRight>.choose(7) }", "choose", "    fun choose(value: Int): Int = value + 41"],
+				["fun singleton() = async.boundary.CallRegistry.select(7)", "select", "    fun select(value: Int): Int = value + 53"],
+				["fun extension(holder: CallHolder?) = holder?.child?.aliasEncode(7)", "aliasEncode", "fun CallChild.encoded(value: Int): Int = value + 61"],
+				["fun refuseType(holder: CallHolder) = holder.child.describe(false)", "describe", ""],
+				["fun refuseVisibility(holder: CallHolder) = holder.child.hidden(7)", "hidden", ""],
+			]
 		var source := imports
 		for row in rows:
 			source += row[0] + "\n"
@@ -12101,7 +12118,7 @@ func _async_navigation_member_properties(scripts: ScriptEditor, path: String, ca
 					and code.get_line(code.get_caret_line()) == row[2]
 				dialog.hide()
 			passed_rows.append(ready and matches_target and editor.text == source and FileAccess.get_file_as_string(path) == disk)
-		_check(passed_rows.size() == rows.size() and not passed_rows.has(false), "member property targets or refusals did not match")
+		_check(passed_rows.size() == rows.size() and not passed_rows.has(false), "authored Kotlin targets or refusals did not match")
 		if this_receiver:
 			print("KOTLIN_ASYNC_NAVIGATION_MEMBER_PROPERTY_THIS explicit=", passed_rows[0], " implicit=", passed_rows[1],
 				" outer=", passed_rows[2], " private_refused=", passed_rows[3], " missing_refused=", passed_rows[4])
@@ -12123,13 +12140,18 @@ func _async_navigation_member_properties(scripts: ScriptEditor, path: String, ca
 			print("KOTLIN_ASYNC_NAVIGATION_EXTENSION_PROPERTY chain=", passed_rows[0], " safe=", passed_rows[1],
 				" write=", passed_rows[2], " compound=", passed_rows[3], " prefix=", passed_rows[4],
 				" readonly_refused=", passed_rows[5], " wrong_type_refused=", passed_rows[6])
+		elif call_receiver:
+			print("KOTLIN_ASYNC_NAVIGATION_CALL_RECEIVER chain=", passed_rows[0], " safe=", passed_rows[1],
+				" implicit=", passed_rows[2], " explicit=", passed_rows[3], " outer=", passed_rows[4],
+				" super=", passed_rows[5], " qualified_super=", passed_rows[6], " singleton=", passed_rows[7],
+				" extension=", passed_rows[8], " wrong_type_refused=", passed_rows[9], " private_refused=", passed_rows[10])
 		else:
 			print("KOTLIN_ASYNC_NAVIGATION_MEMBER_PROPERTY override=", passed_rows[0], " inherited=", passed_rows[1],
 				" safe_var=", passed_rows[2], " safe_override=", passed_rows[3], " constructor_val=", passed_rows[4],
 				" private_refused=", passed_rows[5], " missing_refused=", passed_rows[6])
 		editor.text = original
 		editor.tag_saved_version()
-		_check(scripts.close_file(path) == OK, "could not close member property lookup tab")
+		_check(scripts.close_file(path) == OK, "could not close authored Kotlin lookup tab")
 	await _frames(3)
 	print("KOTLIN_ASYNC_NAVIGATION_RESULT failures=", failures)
 	get_tree().quit(failures)

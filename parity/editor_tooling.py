@@ -1378,6 +1378,11 @@ val String.p5244ExternalLength get() = length
                         "--log-dir", ROOT / "logs/development/editor-extension-property-navigation"],
                        check=True, env=member_property_env, timeout=60)
 
+        subprocess.run([sys.executable, ROOT / "parity/editor_async_navigation.py",
+                        "--case", "member-call-receiver-lookup",
+                        "--log-dir", ROOT / "logs/development/editor-member-call-receiver-navigation"],
+                       check=True, env=member_property_env, timeout=90)
+
 
 if __name__ == "__main__":
     main()

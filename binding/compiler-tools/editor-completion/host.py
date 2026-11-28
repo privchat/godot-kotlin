@@ -51,7 +51,8 @@ CALLABLE_REFERENCE_NATIVE_OPT_INS = (
 LOOKUP_PACKAGE = re.compile(r"(?<![\w.`])([^\W\d]\w*(?:\.[^\W\d]\w*)*)\.\s*\Z")
 LOOKUP_TYPED_RECEIVER = re.compile(r"(?<![\w.`@])([^\W\d]\w*)[ \t]*(?:\?\.|\.)[ \t]*\Z")
 LOOKUP_INSTANCE_RECEIVER = re.compile(
-    r"(?<![\w.`@])(?:this(?:@[^\W\d]\w*)?|super(?:[ \t]*<[ \t]*[^\W\d]\w*[ \t]*>)?)[ \t]*\.[ \t]*\Z")
+    r"(?<![\w.`@])(?:this(?:@[^\W\d]\w*)?(?:[ \t]*(?:\?\.|\.)[ \t]*[^\W\d]\w*){0,3}[ \t]*(?:\?\.|\.)"
+    r"|super(?:[ \t]*<[ \t]*[^\W\d]\w*[ \t]*>)?[ \t]*\.)[ \t]*\Z")
 LOOKUP_CHAIN_RECEIVER = re.compile(
     r"(?<![\w.`@])([^\W\d]\w*)(?:[ \t]*(?:\?\.|\.)[ \t]*[^\W\d]\w*){1,3}[ \t]*(?:\?\.|\.)[ \t]*\Z")
 PACKAGE = re.compile(r"(?m)^\s*package\s+([\w.]+)")
@@ -1188,11 +1189,11 @@ def run_cancellable(command, env, source, deadline):
                 return -1, ""
 
 
-def analysis_source_qualifier(qualifier, candidates, *, property_source=None):
+def analysis_source_qualifier(qualifier, candidates, *, receiver_source=None):
     # These spellings only route the query. K2 must prove the selected qualifier and dispatch.
     spellings = [qualifier]
-    if property_source is not None:
-        active = anchor_source_text(property_source)
+    if receiver_source is not None:
+        active = anchor_source_text(receiver_source)
         visible, dot, suffix = qualifier.partition(".")
         package = PACKAGE.search(active)
         if package:
@@ -1246,22 +1247,22 @@ def analysis_lookup(sources, scratch, compiler, build, env, deadline, cross_file
     # This is only a launch filter. PSI resolution still proves the unique read and receiver.
     property_candidate = not possible_call and not callable_reference and not after.lstrip().startswith("(")
     receiver = LOOKUP_TYPED_RECEIVER.search(before) if qualified else None
-    chain = LOOKUP_CHAIN_RECEIVER.search(before) if property_candidate and qualified else None
+    chain = LOOKUP_CHAIN_RECEIVER.search(before) if qualified and (property_candidate or possible_call) else None
     typed_receiver = chain or receiver
     possible_member = typed_receiver is not None and re.search(
         rf"(?<!\w){re.escape(typed_receiver[1])}\s*:[ \t]*[^\W\d]\w*", anchor_source_text(before)) is not None
     imported_property = property_candidate and not qualified and IDENTIFIER.fullmatch(symbol) and any(
         (alias or imported) == symbol for imported, alias in CALLABLE_REFERENCE_IMPORT.findall(
             anchor_source_text(before + symbol + after, keep_quoted_identifiers=True)))
-    instance_property = property_candidate and qualified and LOOKUP_INSTANCE_RECEIVER.search(before) is not None
+    instance_receiver = qualified and LOOKUP_INSTANCE_RECEIVER.search(before) is not None
     implicit_property = False
     if property_candidate and not (qualified or short_template or imported_property) and IDENTIFIER.fullmatch(symbol):
         scopes = enclosing_scopes(preserved_mask(before), before, len(before), "")
         implicit_property = scopes is not None and any(header and CLASS_SCOPE.search(header) for header, _ in scopes[0])
-    possible_property = short_template or imported_property or implicit_property or instance_property or (
-        property_candidate and (possible_member or package is not None))
+    possible_property = short_template or imported_property or implicit_property or (
+        property_candidate and (possible_member or package is not None or instance_receiver))
     if (not (IDENTIFIER.fullmatch(symbol) or escaped_call) or not (callable_reference or possible_call or possible_property or named_argument)
-            or qualified and not (package or possible_member or instance_property)):
+            or qualified and not (package or possible_member or instance_receiver)):
         return ""
     # A local function and its overloads are entirely within this buffer. A
     # member may inherit overloads, even when its selected declaration is here.
@@ -1288,9 +1289,9 @@ def analysis_lookup(sources, scratch, compiler, build, env, deadline, cross_file
             candidates.update({path.name: path for path in sources[1:]})
         if requires_full_scope and not complete_candidates:
             return ""
-        if package and not (possible_member or instance_property):
-            property_source = before + symbol + after if property_candidate else None
-            if not analysis_source_qualifier(package[1], candidates.values(), property_source=property_source):
+        if package and not (possible_member or instance_receiver):
+            receiver_source = before + symbol + after if property_candidate or possible_call else None
+            if not analysis_source_qualifier(package[1], candidates.values(), receiver_source=receiver_source):
                 return ""
         # Snapshot verification, javac and the lookup JVM all share this allowance.
         # Reserve time for Native FIR without extending the existing host deadline.

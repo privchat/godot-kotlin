@@ -28,9 +28,11 @@ MEMBER_PROPERTY_SUPER_CASE = "member-property-super-lookup"
 MEMBER_PROPERTY_OBJECT_CASE = "member-property-object-lookup"
 MEMBER_PROPERTY_MUTATION_CASE = "member-property-mutation-lookup"
 EXTENSION_PROPERTY_CASE = "extension-property-lookup"
-MEMBER_PROPERTY_CASES = (MEMBER_PROPERTY_CASE, MEMBER_PROPERTY_THIS_CASE, MEMBER_PROPERTY_CHAIN_CASE,
-                         MEMBER_PROPERTY_SUPER_CASE, MEMBER_PROPERTY_OBJECT_CASE, MEMBER_PROPERTY_MUTATION_CASE, EXTENSION_PROPERTY_CASE)
-COMPLETE_SCOPE_CASES = (*TEMPLATE_CASES, PROPERTY_READ_CASE, SAME_PACKAGE_CASE, *MEMBER_PROPERTY_CASES)
+MEMBER_CALL_RECEIVER_CASE = "member-call-receiver-lookup"
+AUTHORED_TARGET_CASES = (MEMBER_PROPERTY_CASE, MEMBER_PROPERTY_THIS_CASE, MEMBER_PROPERTY_CHAIN_CASE,
+                         MEMBER_PROPERTY_SUPER_CASE, MEMBER_PROPERTY_OBJECT_CASE, MEMBER_PROPERTY_MUTATION_CASE, EXTENSION_PROPERTY_CASE,
+                         MEMBER_CALL_RECEIVER_CASE)
+COMPLETE_SCOPE_CASES = (*TEMPLATE_CASES, PROPERTY_READ_CASE, SAME_PACKAGE_CASE, *AUTHORED_TARGET_CASES)
 CASES = ("control", REPLACEMENT_CASE, *DESTINATION_CASES, "overload-added", "overload-workspace-added", *AFTER_RECEIPT_CASES, "unsealed-answer", "overload-ignored-added", "disk-replace", "dependency-static", "dependency-replace",
          "dependency-workspace-static", "dependency-workspace-replace", "buffer-edit", "switch-tab", "close-tab", "repath-tab", "disable-editor", "shutdown", "expired", "late-exit")
 GATE = '''#!/usr/bin/env python3
@@ -160,7 +162,7 @@ def main():
             if case == SAME_PACKAGE_CASE:
                 indexed.write_text("package test.project\nfun samePackageTarget(value: String): Int = 29\n"
                                    "fun samePackageTarget(value: Int): Int = 17\n")
-            if case in MEMBER_PROPERTY_CASES:
+            if case in AUTHORED_TARGET_CASES:
                 indexed.write_text("package async.boundary\n"
                                    "open class LookupBase {\n"
                                    "    open val label: String get() = \"base\"\n"
@@ -213,6 +215,27 @@ def main():
                                    "    get() = stored\n"
                                    "    set(value) { stored = value }\n"
                                    "val ExtensionReceiver.readonly: Int get() = stored\n")
+            if case == MEMBER_CALL_RECEIVER_CASE:
+                indexed.write_text("""package async.boundary
+open class CallBase {
+    protected open fun resolve(value: Int): Int = value + 11
+    fun describe(value: Int): Int = value + 17
+    fun describe(value: String): Int = value.length + 23
+    private fun hidden(value: Int): Int = value
+}
+class CallChild : CallBase()
+class CallHolder(val child: CallChild)
+interface CallLeft {
+    fun choose(value: Int): Int = value + 37
+}
+interface CallRight {
+    fun choose(value: Int): Int = value + 41
+}
+object CallRegistry {
+    fun select(value: Int): Int = value + 53
+}
+fun CallChild.encoded(value: Int): Int = value + 61
+""")
             source_hash = hashlib.sha256(indexed.read_bytes()).hexdigest()
             gate = scratch / "gate"
             wrapper = scratch / "gated-host.py"
@@ -289,7 +312,7 @@ def main():
                       or "Leaked instance" in line or ("[godot-kotlin] save " in line and not line.endswith(" result=0"))]
         if case == MEMBER_PROPERTY_OBJECT_CASE:
             has_expected_answer = not any(answer.get(key) for key in ("has_source", "has_overlay", "has_library"))
-        elif case in MEMBER_PROPERTY_CASES:
+        elif case in AUTHORED_TARGET_CASES:
             has_expected_answer = not answer.get("answer_bytes")
         else:
             has_expected_answer = answer.get("has_overlay" if case == "destination-overlay" else "has_source")
@@ -302,7 +325,7 @@ def main():
             expected_lookups = {
                 TEMPLATE_ESCAPED_CASE: 4, PROPERTY_READ_CASE: 2, SAME_PACKAGE_CASE: 2,
                 MEMBER_PROPERTY_CASE: 5, MEMBER_PROPERTY_THIS_CASE: 3, MEMBER_PROPERTY_CHAIN_CASE: 3,
-                MEMBER_PROPERTY_SUPER_CASE: 3, MEMBER_PROPERTY_OBJECT_CASE: 5, MEMBER_PROPERTY_MUTATION_CASE: 6, EXTENSION_PROPERTY_CASE: 5,
+                MEMBER_PROPERTY_SUPER_CASE: 3, MEMBER_PROPERTY_OBJECT_CASE: 5, MEMBER_PROPERTY_MUTATION_CASE: 6, EXTENSION_PROPERTY_CASE: 5, MEMBER_CALL_RECEIVER_CASE: 9,
             }.get(case, 3)
             pair = ["--source-stamp accepted", "--source-scope-only accepted"]
             expected_receipts = [pair * expected_lookups]
@@ -316,7 +339,7 @@ def main():
                           if line.startswith(trace_prefix)]
                 if case == MEMBER_PROPERTY_MUTATION_CASE:
                     passed = passed and traces == ["selected indexed"] * (expected_lookups - 1) + ["declined"] * 2
-                elif case in MEMBER_PROPERTY_CASES:
+                elif case in AUTHORED_TARGET_CASES:
                     passed = passed and traces == ["selected indexed"] * expected_lookups + ["declined"] * 2
                 else:
                     passed = passed and traces.count("selected indexed") == expected_lookups
