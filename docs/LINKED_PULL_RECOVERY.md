@@ -57,6 +57,8 @@ After inspecting a completed, rolled-back or exact historical archive, choose **
 
 With the corresponding path grants and linked_pull_retire.py installed alongside the trusted tools, choose **Project > Tools > Move Settled Linked Pull to History** after inspecting the active completed or rolled-back record. The tool checks the same archive and commit IDs before opening confirmation and again on confirmation. The entire archive moves into recovery history, where it remains available for inspection or export. A new Pull can then use the released slot. This action accepts only settled records. Resume or roll back pending work first.
 
+To resume or roll back an unpublished interruption, inspect **Pending status**, then choose **Project > Tools > Recover Inspected Pending Pull**. Select rollback or resume and confirm the displayed commits. Keep linked_pull_rollback.py alongside the trusted tools for rollback. Both actions require the exact write and switch path grants. They verify the inspected journal ID while its owner lock is held and refuse changed files, index, refs or opened affected tabs. The result becomes a sealed archive. Published or foreign journals use the separate recovery commands below.
+
 ## Apply a one-file fast-forward
 
 The macOS CLI can apply an already-local tracker from an explicitly authorized linked checkout. Supply the current branch tip and the incoming commit as full object IDs. The command checks these values against the branch and tracker before preparing Git's ref transaction.

@@ -1,0 +1,202 @@
+#!/usr/bin/env python3
+"""Resume or roll back real interrupted linked Pulls from Godot's Tools menu."""
+
+import argparse
+import json
+from pathlib import Path
+import shutil
+import sys
+import tempfile
+
+from editor_vcs import ROOT, prepare, run
+from editor_vcs_buffer_panel import ADDON, PROJECT
+
+sys.path.insert(0, str(ROOT))
+from parity.linked_pull_recovery import BRANCH, LEAF, TRACKER, fixture, run_git, snapshot
+from parity.linked_pull_retire import apply_crash, invoke
+
+CASES = ("resume", "rollback", "cancel", "missing-grant", "no-inspection", "late-disk", "late-open")
+MUTATING = {"resume", "rollback"}
+
+PROBE = r'''@tool
+extends EditorPlugin
+
+func _enter_tree() -> void:
+	_run.call_deferred()
+
+func _action(label: String, invoke := false) -> bool:
+	for item in EditorInterface.get_base_control().find_children("*", "PopupMenu", true, false):
+		var menu := item as PopupMenu
+		for index in menu.item_count:
+			if menu.get_item_text(index) == label:
+				if invoke:
+					menu.index_pressed.emit(index)
+				return true
+	return false
+
+func _panel() -> TextEdit:
+	return EditorInterface.get_base_control().find_child("KotlinGitBufferDiff", true, false) as TextEdit
+
+func _run() -> void:
+	for frame in 15:
+		await get_tree().process_frame
+	EditorInterface.set_plugin_enabled("kotlin-buffer-diff", true)
+	var facts: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://cases.json"))
+	var base := EditorInterface.get_base_control()
+	var inspect: ConfirmationDialog
+	var prepared := true
+	if facts.case != "no-inspection":
+		_action("Inspect Linked Git Pull Recovery", true)
+		inspect = base.find_child("KotlinGitPullRecovery", true, false) as ConfirmationDialog
+		inspect.get_ok_button().pressed.emit()
+		prepared = str(facts.operation) in _panel().text and str(facts.leaf) in _panel().text
+		await get_tree().process_frame
+	var found := _action("Recover Inspected Pending Pull", true)
+	var dialog := base.find_child("KotlinGitPullPendingAction", true, false) as ConfirmationDialog
+	var result := false
+	var undo := true
+	if facts.case == "no-inspection":
+		result = dialog == null and "Inspect the recoverable pending transaction" in _panel().text
+	elif dialog != null and str(facts.old) in dialog.dialog_text and str(facts.new) in dialog.dialog_text:
+		if facts.case == "cancel":
+			dialog.get_cancel_button().pressed.emit()
+			await get_tree().process_frame
+			result = not dialog.visible and str(facts.operation) in _panel().text
+		else:
+			var choice := dialog.find_child("KotlinGitPullPendingActionMode", true, false) as OptionButton
+			choice.select(int(facts.case == "resume" or facts.case == "late-disk"))
+			if facts.case == "late-disk":
+				var file := FileAccess.open("res://" + str(facts.leaf), FileAccess.WRITE)
+				file.store_string("late disk edit\n")
+				file.close()
+			var code: CodeEdit
+			var original := ""
+			var draft := ""
+			if facts.case == "late-open":
+				var script: Script = load("res://" + str(facts.leaf))
+				EditorInterface.edit_script(script, 0, 0, false)
+				code = EditorInterface.get_script_editor().get_current_editor().get_base_editor() as CodeEdit
+				original = code.text
+				code.set_caret_line(0)
+				code.set_caret_column(0)
+				code.insert_text_at_caret("# an unsaved edit\n")
+				draft = code.text
+			dialog.get_ok_button().pressed.emit()
+			result = str(facts.want) in _panel().text
+			if code != null:
+				undo = original != draft and code.text == draft and code.has_undo()
+				code.undo()
+				undo = undo and code.text == original and code.has_redo()
+			if not result:
+				print("VCS_PENDING_ACTION_UNEXPECTED ", _panel().text)
+	var panel := _panel()
+	EditorInterface.set_plugin_enabled("kotlin-buffer-diff", false)
+	await get_tree().process_frame
+	var clean := not _action("Recover Inspected Pending Pull") and not is_instance_valid(dialog)
+	clean = clean and not is_instance_valid(inspect) and not is_instance_valid(panel)
+	var ok := prepared and found and result and clean and undo
+	print("VCS_PENDING_ACTION_CASE name=", facts.case, " undo=", undo, " cleaned=", clean, " ok=", ok)
+	get_tree().quit(int(not ok))
+'''
+
+
+def fixture_material(root, special):
+    if not special:
+        return (*fixture(root), LEAF)
+    leaf = "victim.gd"
+    primary, linked, source = (root / name for name in ("primary", "linked", "source"))
+    user = ("-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid")
+    run_git(root, "init", "-qb", "main", str(primary))
+    (primary / leaf).write_text("extends Node\n# original\n")
+    run_git(primary, "add", leaf)
+    run_git(primary, *user, "commit", "-qm", "base")
+    old = run_git(primary, "rev-parse", "HEAD")
+    run_git(primary, "worktree", "add", "-qb", BRANCH.removeprefix("refs/heads/"), str(linked), old)
+    run_git(root, "clone", "--no-hardlinks", "-q", str(primary), str(source))
+    (source / leaf).write_text("extends Node\n# incoming\n")
+    run_git(source, *user, "commit", "-qam", "incoming")
+    new = run_git(source, "rev-parse", "HEAD")
+    run_git(linked, "fetch", "-q", "--no-tags", "--no-write-fetch-head", "--no-auto-maintenance",
+            "--refmap=", str(source), new)
+    run_git(linked, "update-ref", TRACKER, new)
+    admin = Path(run_git(linked, "rev-parse", "--absolute-git-dir"))
+    return primary, linked, admin, old, new, leaf
+
+
+def check(case, engine, extension_dir):
+    with tempfile.TemporaryDirectory(prefix="godot-editor-linked-pending-") as work:
+        root = Path(work).resolve()
+        (root / "home").mkdir()
+        primary, linked, admin, old, new, leaf = fixture_material(root, case == "late-open")
+        original = (linked / leaf).read_bytes()
+        apply_crash(root, admin, "worktree" if case == "resume" else "index")
+        code, report = invoke("linked_pull_recovery.py", linked, "--slot", "pending", "--identify-operation")
+        assert code == 0 and report["state"] == "pending" and report["operation"]["files"] == [leaf]
+        operation = report["operation"]["id"]
+        previous_admin = set(admin.rglob("*"))
+        protected = snapshot(previous_admin | {linked / leaf, primary / ".git/index", primary / leaf})
+        refs = run_git(primary, "show-ref")
+        if case == "resume":
+            for tool, flags in (("linked_pull_apply.py", ("--resume", "--tracker", TRACKER)), ("linked_pull_rollback.py", ())):
+                other_id = ("f" if operation[-1] != "f" else "e") * 64
+                code, verdict = invoke(tool, linked, "--expect-old", old, "--expect-incoming", new,
+                                       "--expect-operation-id", other_id, *flags)
+                assert code == 1 and verdict["reason"] == "pending journal changed since inspection", verdict
+            assert set(admin.rglob("*")) == previous_admin and snapshot(protected) == protected
+        want = {"resume": "Resumed and completed", "rollback": "Rolled back the linked Pull",
+                "missing-grant": "grants are required", "late-disk": "Linked Pull recovery refused",
+                "late-open": "Close the affected file"}
+        prepare(linked, extension_dir, False)
+        shutil.copytree(ROOT / "editor-addons" / ADDON, linked / "addons" / ADDON)
+        (linked / "project.godot").write_text(PROJECT)
+        (linked / "addons/probe/probe.gd").write_text(PROBE)
+        (linked / "cases.json").write_text(json.dumps({
+            "case": case, "operation": operation, "leaf": leaf, "old": old, "new": new, "want": want.get(case, ""),
+        }))
+        tools = root / "trusted $tools"
+        tools.mkdir()
+        for name in ("linked_pull_apply.py", "linked_pull_recovery.py", "linked_pull_rollback.py"):
+            shutil.copy2(ROOT / name, tools / name)
+        launch = {"GODOT_KOTLIN_LINKED_PULL_PYTHON": str(Path(sys.executable).resolve()),
+                  "GODOT_KOTLIN_LINKED_PULL_TOOL": str(tools / "linked_pull_apply.py")}
+        if case != "missing-grant":
+            launch["GODOT_KOTLIN_VCS_SWITCH_WORKTREE_ROOT"] = str(linked)
+        result = run(engine, linked, "--editor", write=True, launch_options=launch)["output"]
+        assert f"VCS_PENDING_ACTION_CASE name={case} undo=true cleaned=true ok=true" in result
+        assert "ERROR:" not in result
+        primary_paths = {path: value for path, value in protected.items() if path.is_relative_to(primary / ".git") and
+                         not path.is_relative_to(admin) and path != primary / ".git"}
+        assert snapshot(primary_paths) == primary_paths
+        assert (primary / leaf).read_bytes() == original
+        if case in MUTATING:
+            slot = admin / ("kotlin-pull-completed" if case == "resume" else "kotlin-pull-rolled-back")
+            assert slot.is_dir() and not (admin / "kotlin-pull-pending").exists()
+            assert not (admin / "index.lock").exists() and run_git(linked, "diff", "--name-only") == ""
+            if case == "resume":
+                refs = refs.replace(f"{old} {BRANCH}", f"{new} {BRANCH}")
+                assert (slot / "swap-file").read_bytes() == original
+            else:
+                assert (linked / leaf).read_bytes() == original
+        else:
+            assert set(admin.rglob("*")) == previous_admin
+            if case == "late-disk":
+                protected.pop(linked / leaf)
+                assert (linked / leaf).read_bytes() == b"late disk edit\n"
+            assert snapshot(protected) == protected
+        assert run_git(primary, "show-ref") == refs
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--engine", type=Path, default=ROOT / "tools/Godot.app/Contents/MacOS/Godot")
+    parser.add_argument("--extension-dir", type=Path, default=ROOT / "test-project/addons/godot-kotlin")
+    parser.add_argument("--case", choices=CASES, action="append")
+    args = parser.parse_args()
+    cases = args.case or CASES
+    for case in cases:
+        check(case, args.engine, args.extension_dir)
+    print(f"VCS_PENDING_ACTION_RESULT cases={len(cases)} failures=0")
+
+
+if __name__ == "__main__":
+    main()

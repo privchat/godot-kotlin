@@ -13411,6 +13411,8 @@ def main():
                                          "editor-vcs-linked-export", 420)
             linked_retire = suites.submit(editor_suite, "parity/editor_vcs_linked_retire.py",
                                          "editor-vcs-linked-retire", 360)
+            linked_pending = suites.submit(editor_suite, "parity/editor_vcs_linked_pending.py",
+                                          "editor-vcs-linked-pending", 420)
             overlay = suites.submit(editor_suite, "parity/editor_overlay_bounds.py", "editor-overlay-bounds", 240)
             binary_plus = suites.submit(editor_suite, "parity/editor_binary_plus.py", "editor-binary-plus", 360)
             binary_punctuation = suites.submit(editor_suite, "parity/editor_binary_plus.py", "editor-binary-punctuation", 360,
@@ -13494,6 +13496,7 @@ def main():
             print(linked_recovery.result().rstrip().splitlines()[-1])
             print(linked_export.result().rstrip().splitlines()[-1])
             print(linked_retire.result().rstrip().splitlines()[-1])
+            print(linked_pending.result().rstrip().splitlines()[-1])
             print(overlay.result().rstrip().splitlines()[-1])
             binary_plus.result()
             print("editor-binary-plus: read-only source coordinates and attachment refusals passed")
