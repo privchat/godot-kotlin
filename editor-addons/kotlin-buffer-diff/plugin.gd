@@ -4,23 +4,32 @@ extends EditorPlugin
 const MENU_LABEL := "Compare Script Buffer with Git Index"
 const BRANCH_MENU_LABEL := "Compare Local Git Branch"
 const TRACKER_MENU_LABEL := "Preview Linked Git Pull"
+const APPLY_TRACKER_MENU_LABEL := "Apply Previewed Same-Tree Git Pull"
 
 var _panel: TextEdit
 var _branch_dialog: ConfirmationDialog
 var _branch_input: LineEdit
 var _previewing_tracker := false
+var _apply_dialog: ConfirmationDialog
+var _tracker_snapshot := PackedStringArray()
 
 
 func _enter_tree() -> void:
 	add_tool_menu_item(MENU_LABEL, _compare_current_buffer)
 	add_tool_menu_item(BRANCH_MENU_LABEL, _open_branch_dialog)
 	add_tool_menu_item(TRACKER_MENU_LABEL, _open_tracker_dialog)
+	add_tool_menu_item(APPLY_TRACKER_MENU_LABEL, _confirm_same_tree_pull)
 
 
 func _exit_tree() -> void:
 	remove_tool_menu_item(MENU_LABEL)
 	remove_tool_menu_item(BRANCH_MENU_LABEL)
 	remove_tool_menu_item(TRACKER_MENU_LABEL)
+	remove_tool_menu_item(APPLY_TRACKER_MENU_LABEL)
+	_tracker_snapshot.clear()
+	if is_instance_valid(_apply_dialog):
+		_apply_dialog.free()
+		_apply_dialog = null
 	if is_instance_valid(_branch_dialog):
 		_branch_dialog.free()
 		_branch_dialog = null
@@ -70,6 +79,9 @@ func _open_branch_dialog() -> void:
 
 
 func _open_tracker_dialog() -> void:
+	_tracker_snapshot.clear()
+	if is_instance_valid(_apply_dialog):
+		_apply_dialog.hide()
 	_open_revision_dialog(true)
 
 
@@ -118,8 +130,44 @@ func _compare_branch() -> void:
 			"not-fast-forward": "The tracker cannot fast-forward the checked-out commit.",
 		}
 		heading += "\n" + relations[comparison["relation"]]
+		if comparison["relation"] == "same-tree":
+			_tracker_snapshot = PackedStringArray([
+				comparison["branch"], comparison["tracker"], comparison["current"], comparison["target"],
+			])
 	var patch: String = comparison["patch"]
 	_show_result(heading + "\n" + (patch if not patch.is_empty() else "The committed trees match."))
+
+func _confirm_same_tree_pull() -> void:
+	if _tracker_snapshot.is_empty():
+		_show_result("Preview a tracker that advances the current branch without changing the committed tree first.")
+		return
+	if not is_instance_valid(_apply_dialog):
+		_apply_dialog = ConfirmationDialog.new()
+		_apply_dialog.name = &"KotlinGitApplySameTree"
+		_apply_dialog.title = APPLY_TRACKER_MENU_LABEL
+		_apply_dialog.ok_button_text = "Advance Branch"
+		_apply_dialog.confirmed.connect(_apply_same_tree_pull)
+		EditorInterface.get_base_control().add_child(_apply_dialog)
+	_apply_dialog.dialog_text = "Advance %s to the previewed %s? Working files and the index stay in place.\n\n%s\n→ %s" % [
+		_tracker_snapshot[0], _tracker_snapshot[1], _tracker_snapshot[2], _tracker_snapshot[3],
+	]
+	_apply_dialog.popup_centered()
+
+
+func _apply_same_tree_pull() -> void:
+	if _tracker_snapshot.is_empty():
+		return
+	var snapshot := "\n".join(_tracker_snapshot)
+	_tracker_snapshot.clear()
+	var adapter := _git_adapter(&"apply_linked_same_tree_preview")
+	if adapter == null:
+		_show_result("Kotlin Git linked Pull is unavailable in this editor.")
+		return
+	var applied: bool = adapter.call(&"apply_linked_same_tree_preview", snapshot)
+	adapter.free()
+	_show_result("Advanced the linked branch to the previewed commit. Working files and the index stayed in place."
+		if applied else "Git could not apply the previewed Pull. Check the write grants and preview the tracker again.")
+
 
 func _git_adapter(method: StringName) -> Object:
 	if not ClassDB.class_exists(&"KotlinGitStatus") or not ClassDB.can_instantiate(&"KotlinGitStatus"):

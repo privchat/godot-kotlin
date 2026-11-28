@@ -214,6 +214,14 @@ internal object KotlinGitStatus {
                 call = staticCFunction(::gitPreviewLinkedTrackerCall),
                 ptrcall = staticCFunction(::gitPreviewLinkedTrackerPtrCall),
             )
+            registerNativeMethod(
+                it,
+                "apply_linked_same_tree_preview",
+                arguments = listOf("snapshot" to GDEXTENSION_VARIANT_TYPE_STRING),
+                returnType = GDEXTENSION_VARIANT_TYPE_BOOL,
+                call = staticCFunction(::gitApplyLinkedSameTreePreviewCall),
+                ptrcall = staticCFunction(::gitApplyLinkedSameTreePreviewPtrCall),
+            )
         }
     }
 
@@ -762,51 +770,100 @@ private fun compareLocalBranch(branch: String?): List<Pair<String, CValue>> {
     }.getOrDefault(refused)
 }
 
+private data class LinkedTrackerSnapshot(val branch: String, val tracker: String, val current: String, val incoming: String) {
+    fun sameTree(project: String, admin: String): Boolean {
+        val before = runGit(project, "rev-parse", "--verify", "$current^{tree}", gitDirectory = admin) ?: return false
+        return before == runGit(project, "rev-parse", "--verify", "$incoming^{tree}", gitDirectory = admin)
+    }
+}
+
+private fun linkedTrackerSnapshot(project: String, admin: String, tracker: String): LinkedTrackerSnapshot? {
+    if (tracker.length > 512 || !tracker.startsWith("refs/remotes/") || '\u0000' in tracker ||
+        runGit(project, "check-ref-format", tracker, gitDirectory = admin) == null) return null
+    val branch = runGit(project, "symbolic-ref", "--quiet", "--no-recurse", "HEAD", gitDirectory = admin)
+        ?.removeSuffix("\n")?.takeIf { it.startsWith("refs/heads/") && it.length <= 512 } ?: return null
+    if (runGit(project, "check-ref-format", branch, gitDirectory = admin) == null) return null
+    fun commit(ref: String): String? {
+        if (runGitResult(project, "symbolic-ref", "--quiet", "--no-recurse", ref, gitDirectory = admin)?.code != 1L)
+            return null
+        val oid = runGit(project, "show-ref", "--verify", "--hash", ref, gitDirectory = admin)
+            ?.removeSuffix("\n")?.takeIf(gitOid::matches) ?: return null
+        return oid.takeIf { runGit(project, "cat-file", "-t", oid, gitDirectory = admin) == "commit\n" }
+    }
+    return LinkedTrackerSnapshot(branch, tracker, commit(branch) ?: return null, commit(tracker) ?: return null)
+}
+
 private fun previewLinkedTracker(tracker: String?): List<Pair<String, CValue>> {
     val refused = listOf("ok" to CValue.Flag(false))
     return runCatching {
-        if (tracker == null || tracker.length > 512 || !tracker.startsWith("refs/remotes/") || !MainThread.isCurrent()) {
-            return refused
-        }
+        if (tracker == null || !MainThread.isCurrent()) return refused
         val project = ProjectSettings.globalizePath("res://").trimEnd('/')
         val admin = linkedGitAdmin(project) ?: return refused
-        if (!permitsStatus(project, admin) || runGit(project, "check-ref-format", tracker, gitDirectory = admin) == null) {
-            return refused
-        }
-        fun snapshot(): Triple<String, String, String>? {
-            val branch = runGit(project, "symbolic-ref", "--quiet", "--no-recurse", "HEAD", gitDirectory = admin)
-                ?.trim()?.takeIf { it.startsWith("refs/heads/") } ?: return null
-            fun commit(ref: String): String? {
-                if (runGitResult(project, "symbolic-ref", "--quiet", "--no-recurse", ref, gitDirectory = admin)?.code != 1L) {
-                    return null
-                }
-                val oid = runGit(project, "show-ref", "--verify", "--hash", ref, gitDirectory = admin)
-                    ?.trim()?.takeIf(gitOid::matches) ?: return null
-                return oid.takeIf { runGit(project, "cat-file", "-t", oid, gitDirectory = admin)?.trim() == "commit" }
-            }
-            val current = commit(branch) ?: return null
-            val incoming = commit(tracker) ?: return null
-            return Triple(branch, current, incoming)
-        }
-        val observed = snapshot() ?: return refused
-        val (branch, current, incoming) = observed
+        if (!permitsStatus(project, admin)) return refused
+        val observed = linkedTrackerSnapshot(project, admin, tracker) ?: return refused
+        val (branch, _, current, incoming) = observed
         val patch = boundedBranchPatch(project, current, incoming, admin) ?: return refused
         val relation = if (current == incoming) "same-commit" else when (
             runGitResult(project, "merge-base", "--is-ancestor", current, incoming, gitDirectory = admin)?.code
         ) {
-            0L -> {
-                val before = runGit(project, "rev-parse", "--verify", "$current^{tree}", gitDirectory = admin) ?: return refused
-                val after = runGit(project, "rev-parse", "--verify", "$incoming^{tree}", gitDirectory = admin) ?: return refused
-                if (before == after) "same-tree" else "fast-forward"
-            }
+            0L -> if (observed.sameTree(project, admin)) "same-tree" else if (patch.isNotEmpty()) "fast-forward" else return refused
             1L -> "not-fast-forward"
             else -> return refused
         }
-        if (linkedGitAdmin(project) != admin || snapshot() != observed) return refused
+        if (linkedGitAdmin(project) != admin || linkedTrackerSnapshot(project, admin, tracker) != observed) return refused
         listOf("ok" to CValue.Flag(true), "branch" to CValue.Text(branch), "tracker" to CValue.Text(tracker),
             "current" to CValue.Text(current), "target" to CValue.Text(incoming), "relation" to CValue.Text(relation),
             "patch" to CValue.Text(patch))
     }.getOrDefault(refused)
+}
+
+private fun applyLinkedSameTreePreview(snapshot: String?): Boolean = runCatching {
+    if (!MainThread.isCurrent() || snapshot == null || snapshot.length > 1200) return false
+    val fields = snapshot.split('\n')
+    if (fields.size != 4) return false
+    val (branch, tracker, current, incoming) = fields
+    if (!gitOid.matches(current) || !gitOid.matches(incoming) || current == incoming) return false
+    val expected = LinkedTrackerSnapshot(branch, tracker, current, incoming)
+    val project = ProjectSettings.globalizePath("res://").trimEnd('/')
+    if (!exactWriteGrant(project) || getenv("GODOT_KOTLIN_VCS_SWITCH_WORKTREE_ROOT")?.toKString() != project)
+        return false
+    val admin = linkedGitAdmin(project) ?: return false
+    val indexLock = "$admin/index.lock"
+    val descriptor = open(indexLock, O_CREAT or O_EXCL or O_NOFOLLOW or O_WRONLY, S_IRUSR or S_IWUSR)
+    if (descriptor < 0) return false
+    try {
+        applyLinkedSameTreeWithIndexLock(project, admin, indexLock, descriptor, expected)
+    } finally {
+        if (ownsGitLock(indexLock, descriptor)) unlink(indexLock)
+        close(descriptor)
+    }
+}.getOrDefault(false)
+
+private fun applyLinkedSameTreeWithIndexLock(
+    project: String, admin: String, indexLock: String, descriptor: Int, expected: LinkedTrackerSnapshot,
+): Boolean = memScoped {
+    val (branch, tracker, current, incoming) = expected
+    val journals = listOf("kotlin-pull-pending", "kotlin-pull-completed", "kotlin-pull-rolled-back")
+    fun ready(): Boolean =
+        journals.all { missingGitPath("$admin/$it") } && gitOperationIdle(project, admin) &&
+            linkedGitAdmin(project) == admin && permitsStatus(project, admin) &&
+            linkedTrackerSnapshot(project, admin, tracker) == expected
+    if (!ready() || !expected.sameTree(project, admin) ||
+        runGit(project, "merge-base", "--is-ancestor", current, incoming, gitDirectory = admin) == null)
+        return false
+    val directory = mkdtemp("$admin/kotlin-transport-XXXXXX".cstr.getPointer(this))?.toKString() ?: return false
+    val registry = "$directory/registry"
+    val commands = "$directory/ref-transaction"
+    try {
+        val updates = "start\noption no-deref\nverify $tracker $incoming\n" +
+            "option no-deref\nupdate $branch $incoming $current\nprepare\n"
+        return ready() && ownsLinkedBranch(project, admin, registry, branch, current) &&
+            writeTextFile(commands, updates) && ownsGitLock(indexLock, descriptor) &&
+            runGitResult(project, preparedRefs = PreparedGitRefs(commands, tracker, branch), gitDirectory = admin)?.code == 0L
+    } finally {
+        for (file in listOf(commands, registry, "$directory/request", "$directory/response", "$directory/probe")) unlink(file)
+        rmdir(directory)
+    }
 }
 
 private fun boundedBranchPatch(
@@ -873,6 +930,27 @@ private fun gitPreviewLinkedTrackerPtrCall(
 ) {
     if (result == null) return
     fillDictionary(result, previewLinkedTracker(stringFromSlot(args?.get(0))))
+}
+
+private fun gitApplyLinkedSameTreePreviewCall(
+    methodUserdata: COpaquePointer?,
+    instance: GDExtensionClassInstancePtr?,
+    args: CPointer<GDExtensionConstVariantPtrVar>?,
+    count: GDExtensionInt,
+    result: GDExtensionVariantPtr?,
+    error: CPointer<GDExtensionCallError>?,
+) {
+    val snapshot = worktreeMethodArgument(args, count, error) ?: return
+    variantWriteBool(result, applyLinkedSameTreePreview(snapshot))
+}
+
+private fun gitApplyLinkedSameTreePreviewPtrCall(
+    methodUserdata: COpaquePointer?,
+    instance: GDExtensionClassInstancePtr?,
+    args: CPointer<GDExtensionConstTypePtrVar>?,
+    result: GDExtensionTypePtr?,
+) {
+    writeBoolSlot(result, applyLinkedSameTreePreview(stringFromSlot(args?.get(0))))
 }
 
 private fun gitCompareBranchPtrCall(
