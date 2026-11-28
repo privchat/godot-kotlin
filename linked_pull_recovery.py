@@ -2,7 +2,7 @@
 """Inspect linked Pull recovery data and copy verified retained files outside Git."""
 
 import argparse
-from contextlib import ExitStack
+from contextlib import ExitStack, contextmanager
 import fcntl
 import hashlib
 import io
@@ -29,8 +29,10 @@ SCHEMA = "godot-kotlin-linked-pull-1"
 MULTI_SCHEMA = "godot-kotlin-linked-pull-2"
 WIDE_SCHEMA = "godot-kotlin-linked-pull-3"
 EXTENDED_SCHEMA = "godot-kotlin-linked-pull-4"
+NESTED_SCHEMA = "godot-kotlin-linked-pull-5"
 FILE_COUNTS = {
     SCHEMA: range(1, 2), MULTI_SCHEMA: range(2, 5), WIDE_SCHEMA: range(5, 9), EXTENDED_SCHEMA: range(9, 33),
+    NESTED_SCHEMA: range(1, 33),
 }
 SLOTS = {"pending": "kotlin-pull-pending", "completed": "kotlin-pull-completed",
          "rolled-back": "kotlin-pull-rolled-back"}
@@ -100,6 +102,62 @@ def leaf_name(name):
 
 def folded_spelling(name):
     return unicodedata.normalize("NFKD", unicodedata.normalize("NFKD", name).casefold())
+
+
+def supported_path(name, *, nested):
+    if not isinstance(name, str):
+        return False
+    parts = name.split("/")
+    return len(parts) <= (4 if nested else 1) and all(leaf_name(part) for part in parts)
+
+
+def required_parents(names):
+    return sorted({name[:i] for name in names for i, character in enumerate(name) if character == "/"})
+
+
+@contextmanager
+def worktree_target(root, name, parents=None):
+    parts = name.split("/")
+    with ExitStack() as stack:
+        directory = root
+        for index, component in enumerate(parts[:-1]):
+            need(exact_spelling(os.listdir(directory), component), "checkout parent spelling differs")
+            child = os.open(component, DIR_FLAGS, dir_fd=directory)
+            stack.callback(os.close, child)
+            info = os.fstat(child)
+            actual = os.stat(component, dir_fd=directory, follow_symlinks=False)
+            need(identity(info) == identity(actual) and info.st_dev == os.fstat(root).st_dev and
+                 info.st_uid == os.getuid() and (stat.S_IMODE(info.st_mode) & 0o022) == 0,
+                 "checkout parent is not an owned ordinary directory")
+            need(not any(folded_spelling(entry) == ".git" for entry in os.listdir(child)),
+                 "target belongs to a nested Git checkout")
+            prefix = "/".join(parts[:index + 1])
+            if parents is not None:
+                need(parents.get(prefix) == identity(info), "checkout parent changed identity")
+            directory = child
+        need(exact_spelling(os.listdir(directory), parts[-1]), "checkout target spelling differs")
+        yield directory, parts[-1]
+
+
+def capture_parents(root, names):
+    result = {}
+    for prefix in required_parents(names):
+        # The path check descends only as far as the parent being captured.
+        with worktree_target(root, prefix) as (parent, leaf):
+            descriptor = os.open(leaf, DIR_FLAGS, dir_fd=parent)
+            try:
+                result[prefix] = identity(os.fstat(descriptor))
+            finally:
+                os.close(descriptor)
+    for name in names:
+        with worktree_target(root, name, result):
+            pass
+    return result
+
+
+def active_file(root, manifest, name):
+    with worktree_target(root, name, manifest.get("parents")) as (directory, leaf):
+        return owned_file(directory, leaf)
 
 
 def exact_spelling(names, target):
@@ -195,6 +253,8 @@ def load_manifest(journal, root, admin, owner):
     common = {"schema", "directories", "owner", "branch", "tracker", "old", "new", "index", "lock"}
     need(isinstance(schema, str) and schema in FILE_COUNTS, "unknown recovery schema")
     fields = {"leaf", "file"} if schema == SCHEMA else {"paths"}
+    if schema == NESTED_SCHEMA:
+        fields.add("parents")
     need(set(manifest) == common | fields, "unknown recovery schema")
     need(manifest["directories"] == [identity(os.fstat(fd)) for fd in (root, admin, journal)] and
          manifest["owner"] == identity(owner), "journal or owner inode differs")
@@ -210,8 +270,14 @@ def load_manifest(journal, root, admin, owner):
              all(isinstance(row, dict) and set(row) == {"path", "file"} for row in paths), "malformed path list")
     files = journal_files(manifest)
     names = [name for name, _, _ in files]
-    need(all(leaf_name(name) for name in names) and
+    need(all(supported_path(name, nested=schema == NESTED_SCHEMA) for name in names) and
          names == sorted(names) and len({folded_spelling(name) for name in names}) == len(names), "unsafe or unordered paths")
+    if schema == NESTED_SCHEMA:
+        parents = manifest["parents"]
+        need(isinstance(parents, dict) and sorted(parents) == required_parents(names) and all(
+            integers(record, 4) and record[0] == os.fstat(root).st_dev and record[2] == os.getuid() and
+            stat.S_ISDIR(record[3]) for record in parents.values()
+        ), "invalid recorded checkout parents")
     pairs = [pair for _, _, pair in files] + [manifest["index"]]
     need(all(isinstance(pair, list) and len(pair) == 2 for pair in pairs), "malformed swap slots")
     records = [row for pair in pairs for row in pair] + [manifest["lock"]]
@@ -309,9 +375,17 @@ def direct_refs(root, admin, manifest):
 
 def verify_root_spellings(root, admin, revisions, paths):
     for revision in revisions:
-        names = os.fsdecode(git(root, admin, "ls-tree", "-z", "--name-only", revision,
-                                 limit=MAX_PROOF_METADATA)).split("\0")[:-1]
-        need(all(exact_spelling(names, path) for path in paths), "a Git root tree has an aliased target path")
+        names_by_parent = {}
+        for path in paths:
+            parents = (*required_parents([path]), path)
+            for item in parents:
+                parent, _, leaf = item.rpartition("/")
+                if parent not in names_by_parent:
+                    tree = f"{revision}:{parent}" if parent else revision
+                    names_by_parent[parent] = os.fsdecode(git(
+                        root, admin, "ls-tree", "-z", "--name-only", tree, limit=MAX_PROOF_METADATA,
+                    )).split("\0")[:-1]
+                need(exact_spelling(names_by_parent[parent], leaf), "a Git tree has an aliased target path")
 
 
 def verify_commit_pair(root, admin, manifest):
@@ -365,6 +439,12 @@ def root_tree_entries(data, width):
 
 def verify_object_proof(manifest, payload):
     files = journal_files(manifest)
+    paths = [name for name, _, _ in files]
+    parents = required_parents(paths)
+    expected_changes = {}
+    for path in (*parents, *paths):
+        parent, _, leaf = path.rpartition("/")
+        expected_changes.setdefault(parent, set()).add(leaf.encode())
     trees = []
     for role, commit_oid in enumerate((manifest["old"], manifest["new"])):
         def object_bytes(label, kind, oid, cap):
@@ -379,23 +459,36 @@ def verify_object_proof(manifest, payload):
         need(separator and header.startswith(b"tree ") and OID.fullmatch(tree_oid) and len(tree_oid) == len(commit_oid),
              "archived commit has no matching root tree")
         tree = object_bytes(f"tree-{role}", "tree", tree_oid, MAX_PROOF_METADATA)
-        entries = root_tree_entries(tree, len(tree_oid) // 2)
-        names = [os.fsdecode(path) for path in entries]
-        need(all(exact_spelling(names, name) for name, _, _ in files),
-             "an archived Git root tree has an aliased target path")
+        width = len(tree_oid) // 2
+        entries = {"": root_tree_entries(tree, width)}
+        remaining = 4 * MAX_PROOF_METADATA - len(tree)
+        for i, name in enumerate(parents):
+            parent, _, leaf = name.rpartition("/")
+            table = entries[parent]
+            entry = table.get(leaf.encode())
+            need(entry is not None and entry[0] == b"40000" and
+                 exact_spelling([os.fsdecode(path) for path in table], leaf),
+                 "archived Git parent tree is missing or aliased")
+            data = object_bytes(f"tree-{role}-{i}", "tree", entry[1], min(MAX_PROOF_METADATA, remaining))
+            remaining -= len(data)
+            entries[name] = root_tree_entries(data, width)
         trees.append(entries)
         for i, (name, _, pair) in enumerate(files):
             record = pair[role]
-            entry = entries.get(name.encode())
+            parent, _, leaf = name.rpartition("/")
+            table = entries[parent]
+            need(exact_spelling([os.fsdecode(path) for path in table], leaf),
+                 "an archived Git tree has an aliased target path")
+            entry = table.get(leaf.encode())
             mode = b"100755" if record[3] & stat.S_IXUSR else b"100644"
             need(entry is not None and entry[0] == mode, "archived tree does not contain the recorded ordinary file")
             blob = object_bytes(f"blob-{role}-{i}", "blob", entry[1], record[4])
             need(len(blob) == record[4] and hashlib.sha256(blob).hexdigest() == record[5],
                  "archived Git blob differs from the recorded file digest")
-    old, new = trees
-    changed = {path for path in old.keys() | new.keys() if old.get(path) != new.get(path)}
-    need(changed == {name.encode() for name, _, _ in files}, "archived Git trees changed unrecorded paths")
-
+    for parent, expected in expected_changes.items():
+        old, new = (revision[parent] for revision in trees)
+        changed = {path for path in old.keys() | new.keys() if old.get(path) != new.get(path)}
+        need(changed == expected, "archived Git trees changed unrecorded paths")
 
 def prepare_object_proof(root, admin, manifest):
     objects = {}
@@ -502,10 +595,12 @@ def pending_orientation(prefix, count, index, lock):
 def inspect_multiple(stack, root, primary, project, entries, journal, manifest, refs, slot, destination, selected, check_snapshot):
     files = {}
     copies = {}
-    names = os.listdir(project)
     for name, parked_name, pair in journal_files(manifest):
         data, parked = observe(journal, parked_name)
-        _, active = observe(project, name) if exact_spelling(names, name) else (None, None)
+        try:
+            _, active = active_file(project, manifest, name)
+        except (OSError, Refused):
+            active = None
         state = orientation(active, parked, pair)
         original = parked is not None and parked[:4] == pair[0][:4]
         incoming = parked is not None and parked[:4] == pair[1][:4]
@@ -626,7 +721,7 @@ def inspect(root, *, slot, destination=None, selected=None):
 
 
 def copy_bundle(stack, root, primary, journal, files, destination):
-    need(len(files) >= 2, "bundle requires a multi-file archive")
+    need(len(files) >= 2 or any("/" in name for name in files), "bundle requires multiple files or a nested path")
     buffer = io.BytesIO()
     with ZipFile(buffer, "w", compression=ZIP_STORED, allowZip64=False) as bundle:
         for name, (_, data, fingerprint, _) in files.items():

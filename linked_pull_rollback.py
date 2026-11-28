@@ -18,7 +18,7 @@ from linked_pull_apply import (
 from linked_pull_recovery import (
     MAX_MANIFEST,
     FILE_FLAGS, SLOTS, Refused, direct_refs, git, journal_files, load_manifest, metadata, need, owned_directory, owned_file,
-    verify_branch_owner, verify_commit_pair,
+    verify_branch_owner, verify_commit_pair, worktree_target,
 )
 
 
@@ -64,7 +64,8 @@ def rollback_locked(files, root, admin, project, entries, owner, journal, manife
                 name, slot, _ = targets[prefix - 1]
                 checkpoint("rollback-before-file-swap" if len(targets) == 1 else f"rollback-before-file-{prefix}")
                 exchanged = True
-                files.swap_regular(project, name, journal, slot)
+                with worktree_target(project, name, manifest.get("parents")) as (directory, leaf):
+                    files.swap_regular(directory, leaf, journal, slot)
                 checkpoint("rollback-file" if len(targets) == 1 else f"rollback-file-{prefix}")
                 prefix -= 1
                 check()

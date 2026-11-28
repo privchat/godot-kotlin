@@ -70,12 +70,22 @@ A successful apply moves the branch, updates the active index and file, and reta
 
 Every selected root path must have a unique exact spelling in the checkout and in both recorded Git trees. An unchanged case-folded or Unicode-equivalent Git sibling can be hidden by the working filesystem. The writer and recovery checks refuse an ambiguous target before applying or copying it.
 
-Add `--multi-file` to the same apply command when the incoming commit changes two to four existing ordinary files at the checkout root. The writer validates the whole Git diff, file modes, distinct canonical paths and inodes, and the original index. Nested paths, additions, deletions, renames, and aliases are refused.
+Add `--multi-file` to the same apply command when the incoming commit changes two to four existing ordinary files at the checkout root. The writer validates the whole Git diff, file modes, distinct canonical paths and inodes, and the original index. Use the nested-path option below for existing files in subdirectories. Additions, deletions, renames, and aliases are refused.
 
 The v2 journal records each path and its two inode fingerprints in exchange order. It can identify each verified file exchanged before interruption. After an unpublished interruption, resume the remaining ordered exchanges or roll back the verified prefix in reverse order. After publication, finalize the whole journal. History keeps all parked files and the original index. Add `--file ROOT_FILENAME` to live or historical copy-out to select one retained file. The default apply and the existing v1 archive commands keep the single-file format.
 
 ```sh
 python3 parity/linked_pull_multi.py
+```
+
+## Apply existing files in subdirectories explicitly
+
+Pass `--allow-nested-paths` on the initial apply to replace existing ordinary files under up to three directories. The usual file-count option selects the number of replacements. A single transaction can mix root and nested files. The filename options also apply to each component. The writer refuses symlinks, nested Git checkouts, alias spellings, and parent directories that are group- or world-writable. It binds each affected parent directory identity in the v5 journal. Resume, rollback and finalization recheck those identities. Use a matching version of the recovery tools.
+
+The owning directory and original file inodes are preserved through interruptions and exchanges. A bounded Git object proof includes each affected subtree, so sealed copy-out can keep relative paths in a ZIP even after Git prunes the commits. The manifest and object-proof size limits still apply. Additions, removals, and directory renames require a different workflow.
+
+```sh
+python3 parity/linked_pull_nested.py
 ```
 
 ## Apply existing UTF-8 root paths explicitly
@@ -104,7 +114,7 @@ python3 parity/linked_pull_modes.py
 
 ## Apply five to eight existing root files explicitly
 
-Use `--wide-file-set` in the same apply command to opt in to five to eight replacements. This uses a v3 journal and enforces the same ownership, file kind, Git mode, per-file size, index and ref checks as v2. The existing single-file and two-to-four-file modes retain their limits. This mode refuses nine or more files. For nine to 32 replacements, opt in with `--extended-file-set`. It records a v4 journal and uses the same file, index, reference, and archive checks. The 1 MiB limit on each file and the 16 KiB manifest limit apply. The earlier modes keep their existing bounds. In every mode, nested paths, additions, deletions, and checkout aliases cause refusal.
+Use `--wide-file-set` in the same apply command to opt in to five to eight replacements. This uses a v3 journal and enforces the same ownership, file kind, Git mode, per-file size, index and ref checks as v2. The existing single-file and two-to-four-file modes retain their limits. This mode refuses nine or more files. For nine to 32 replacements, opt in with `--extended-file-set`. It records a v4 journal and uses the same file, index, reference, and archive checks. The 1 MiB limit on each file and the 16 KiB manifest limit apply. The earlier modes keep their existing bounds. In every mode, additions, deletions, and checkout aliases cause refusal.
 
 The v3 journal supports the same `--resume`, rollback, finalize, retire, and selected file copy-out operations. If the retired archive has a bounded Git object proof, copy-out also works after Git prunes the objects. Upgrade recovery tools before using v3.
 

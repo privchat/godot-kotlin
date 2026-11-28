@@ -18,9 +18,10 @@ import sys
 import time
 
 from linked_pull_recovery import (
-    DIR_FLAGS, EXTENDED_SCHEMA, FILE_COUNTS, FILE_FLAGS, GIT, GIT_ENV, MAX_MANIFEST, MAX_PAYLOAD,
+    DIR_FLAGS, EXTENDED_SCHEMA, FILE_COUNTS, FILE_FLAGS, GIT, GIT_ENV, MAX_MANIFEST, MAX_PAYLOAD, NESTED_SCHEMA,
     MULTI_SCHEMA, OBJECT_PROOF, OID, OWNER, OWNER_RECORD,
-    SCHEMA, SETTLEMENT, SLOTS, WIDE_SCHEMA, Refused, direct_refs, exact_spelling, git, identity, journal_files, leaf_name, load_manifest, portable_leaf_name,
+    SCHEMA, SETTLEMENT, SLOTS, WIDE_SCHEMA, Refused, active_file, capture_parents, direct_refs, exact_spelling,
+    git, identity, journal_files, load_manifest, portable_leaf_name, supported_path, worktree_target,
     metadata, need, orientation, owned_directory, owned_file, prepare_object_proof, receipt, verify_archived_proof,
     verify_branch_owner, verify_commit_pair, verify_receipt, verify_root_spellings,
 )
@@ -194,7 +195,7 @@ def safe_index(root, admin, entries, old):
     git(root, admin, "diff-index", "--cached", "--quiet", "--no-ext-diff", "--no-textconv", old, "--")
 
 
-def changed_files(root, admin, project, old, new, schema, *, allow_mode_change, allow_utf8_paths, allow_literal_names):
+def changed_files(root, admin, old, new, schema, *, allow_mode_change, allow_utf8_paths, allow_literal_names, allow_nested_paths):
     git(root, admin, "merge-base", "--is-ancestor", old, new)
     raw = git(root, admin, "diff-tree", "-r", "-z", "--raw", "--no-abbrev", "--no-renames", "--no-commit-id", old, new)
     rows = raw.split(b"\0")
@@ -208,8 +209,9 @@ def changed_files(root, admin, project, old, new, schema, *, allow_mode_change, 
              fields[1] in (b"100644", b"100755") and fields[4] == b"M", "expected modified regular files")
         need(allow_mode_change or fields[1] == fields[0][1:], "Git executable-bit changes require explicit authorization")
         name = leaf.decode("utf-8")
-        need(leaf_name(name) and name not in files, "tracked target must be a unique ordinary top-level name")
-        need(allow_literal_names or portable_leaf_name(name),
+        need(supported_path(name, nested=allow_nested_paths) and name not in files,
+             "tracked target must be a unique supported ordinary path")
+        need(allow_literal_names or all(portable_leaf_name(part) for part in name.split("/")),
              "literal punctuation or symbols require explicit authorization")
         need(allow_literal_names or allow_utf8_paths or (name.isascii() and " " not in name),
              "non-ASCII or spaced root names require explicit authorization")
@@ -221,8 +223,6 @@ def changed_files(root, admin, project, old, new, schema, *, allow_mode_change, 
         data = git(root, admin, "cat-file", "blob", oid, limit=length)
         files[name] = data, fields[0] == b":100755", fields[1] == b"100755"
 
-    names = os.listdir(project)
-    need(all(exact_spelling(names, name) for name in files), "the checkout has an aliased target path")
     verify_root_spellings(root, admin, (old, new), files)
     return dict(sorted(files.items()))
 
@@ -249,7 +249,7 @@ def verify_ref_paths(admin, manifest, *, require_clear_locks):
 def slot_orientations(project, entries, journal, manifest, *, allow_original_edit=False):
     states = []
     for name, slot, pair in journal_files(manifest):
-        active = owned_file(project, name)[1]
+        active = active_file(project, manifest, name)[1]
         parked = owned_file(journal, slot)[1]
         state = orientation(active, parked, pair)
         if allow_original_edit and active == pair[1] and parked[:4] == pair[0][:4]:
@@ -371,7 +371,7 @@ def create_journal(stack, files, root, admin, project, entries, owner, manifest,
     checkpoint("initializing-empty")
     old_index = owned_file(entries, "index")[1]
     for name, slot, pair in journal_files(manifest):
-        current = owned_file(project, name)[1]
+        current = active_file(project, manifest, name)[1]
         data, old_executable, new_executable = incoming[name]
         mode = stat.S_IMODE(current[3])
         need(bool(mode & stat.S_IXUSR) == old_executable, "the worktree executable bit differs from the old Git tree")
@@ -419,16 +419,14 @@ def create_journal(stack, files, root, admin, project, entries, owner, manifest,
 
 
 def verify_slot_metadata(files, project, entries, journal, manifest, prefix, index_state):
-    names = os.listdir(project)
-    need(all(exact_spelling(names, name) for name, _, _ in journal_files(manifest)),
-         "the checkout has an aliased target path")
-    slots = [(project, name, saved, pair, position < prefix)
-             for position, (name, saved, pair) in enumerate(journal_files(manifest))]
-    slots.append((entries, "index", "swap-index", manifest["index"], index_state == "new"))
-    for base, name, saved, pair, swapped in slots:
-        active, parked = pair[::-1] if swapped else pair
-        need(files.ordinary(base, name, active) == files.ordinary(journal, saved, parked),
-             "staged and original file provenance differ")
+    for position, (name, saved, pair) in enumerate(journal_files(manifest)):
+        active, parked = pair[::-1] if position < prefix else pair
+        with worktree_target(project, name, manifest.get("parents")) as (directory, leaf):
+            need(files.ordinary(directory, leaf, active) == files.ordinary(journal, saved, parked),
+                 "staged and original file provenance differ")
+    active, parked = manifest["index"][::-1] if index_state == "new" else manifest["index"]
+    need(files.ordinary(entries, "index", active) == files.ordinary(journal, "swap-index", parked),
+         "staged and original index provenance differ")
 
 
 def ref_lock_identities(admin, manifest):
@@ -519,7 +517,8 @@ def transaction(files, root, admin, project, entries, owner_fd, journal, manifes
                 checkpoint("before-worktree-swap" if count == 1 else f"before-file-{position}")
                 # Failed postflight keeps both inodes in the published intent.
                 swapped = True
-                files.swap_regular(project, name, journal, slot)
+                with worktree_target(project, name, manifest.get("parents")) as (directory, leaf):
+                    files.swap_regular(directory, leaf, journal, slot)
                 checkpoint("worktree" if count == 1 else f"file-{position}")
                 check(position, "old")
             if index_state == "old":
@@ -570,7 +569,7 @@ def require_grants(root, old, new):
 
 
 def apply(root, tracker, old, new, *, multi=False, wide=False, extended=False, allow_mode_change=False,
-          allow_utf8_paths=False, allow_literal_names=False, checkpoint=lambda _: None):
+          allow_utf8_paths=False, allow_literal_names=False, allow_nested_paths=False, checkpoint=lambda _: None):
     files = MacFiles()
     require_grants(root, old, new)
     need(sum((multi, wide, extended)) <= 1, "choose one multi-file transaction mode")
@@ -595,14 +594,20 @@ def apply(root, tracker, old, new, *, multi=False, wide=False, extended=False, a
         need(direct_refs(root, admin, manifest) == (old, new), "expected refs differ")
         verify_branch_owner(root, admin, manifest, old)
         safe_index(root, admin, entries, old)
-        incoming = changed_files(root, admin, project, old, new, schema, allow_mode_change=allow_mode_change,
-                                 allow_utf8_paths=allow_utf8_paths, allow_literal_names=allow_literal_names)
+        incoming = changed_files(root, admin, old, new, schema, allow_mode_change=allow_mode_change,
+                                 allow_utf8_paths=allow_utf8_paths, allow_literal_names=allow_literal_names,
+                                 allow_nested_paths=allow_nested_paths)
+        if any("/" in name for name in incoming):
+            manifest["schema"] = schema = NESTED_SCHEMA
+            manifest["parents"] = capture_parents(project, incoming)
         if schema != SCHEMA:
             manifest["paths"] = [{"path": name, "file": []} for name in incoming]
         else:
             manifest.update(leaf=next(iter(incoming)), file=[])
-        for fd, name in [(project, name) for name in incoming] + [(entries, "index")]:
-            files.ordinary(fd, name, owned_file(fd, name)[1])
+        for name in incoming:
+            with worktree_target(project, name, manifest.get("parents")) as (directory, leaf):
+                files.ordinary(directory, leaf, owned_file(directory, leaf)[1])
+        files.ordinary(entries, "index", owned_file(entries, "index")[1])
         owner = lock_owner(stack, files, entries)
         owner_fd = os.open(OWNER, FILE_FLAGS, dir_fd=entries)
         stack.callback(os.close, owner_fd)
@@ -669,8 +674,11 @@ def main():
                         help="also allow bounded UTF-8 or space-containing existing root names")
     parser.add_argument("--allow-literal-root-names", action="store_true",
                         help="also allow bounded literal punctuation and symbols in existing root names")
+    parser.add_argument("--allow-nested-paths", action="store_true",
+                        help="also allow existing files under up to three ordinary owned directories")
     args = parser.parse_args()
-    if args.resume and (args.allow_git_mode_change or args.allow_utf8_paths or args.allow_literal_root_names):
+    if args.resume and any((args.allow_git_mode_change, args.allow_utf8_paths,
+                            args.allow_literal_root_names, args.allow_nested_paths)):
         parser.error("--resume uses the paths and modes already recorded by the original invocation")
     try:
         if args.resume:
@@ -679,7 +687,7 @@ def main():
             result = apply(args.project, args.tracker, args.expect_old, args.expect_incoming,
                            multi=args.multi_file, wide=args.wide_file_set, extended=args.extended_file_set,
                            allow_mode_change=args.allow_git_mode_change, allow_utf8_paths=args.allow_utf8_paths,
-                           allow_literal_names=args.allow_literal_root_names)
+                           allow_literal_names=args.allow_literal_root_names, allow_nested_paths=args.allow_nested_paths)
         print(json.dumps(result, sort_keys=True))
     except BlockingIOError:
         print(json.dumps({"state": "busy"}))
