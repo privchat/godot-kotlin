@@ -3508,7 +3508,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     branch.setCondition(instrumentAuthoredCondition(branch.getCondition(), owner));
                 }
                 var value = branch.getResult();
-                var nested = owner == null ? null : unbracedIfSite(value, owner.line());
+                var nested = owner == null ? null : unbracedConditionalArm(value, owner.line());
                 if (nested != null) {
                     branch.setResult(instrument(value, nested));
                     continue;
@@ -3601,19 +3601,16 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             return instrument(condition, location);
         }
 
-        private Site unbracedIfSite(IrExpression value, int ownerLine) {
-            if (!(value instanceof IrWhen nested) || nested.getOrigin() != IrStatementOrigin.Companion.getIF())
+        private Site unbracedConditionalArm(IrExpression value, int ownerLine) {
+            var keyword = conditionalKeyword(value);
+            if (!"if".equals(keyword) && !"when".equals(keyword)) return null;
+            var start = site(value.getStartOffset());
+            if (start == null || start.line() <= ownerLine ||
+                !startsConditionalKeyword(start, keyword) || !conditionalArgumentPrefix(start.prefix(), ""))
                 return null;
-            var location = site(nested.getStartOffset());
-            if (location == null || location.line() <= ownerLine ||
-                !startsSplitOperand(splitOperators.leadingTokens(), location)) return null;
-            var text = lines.get(location.line());
-            int column = entry.getColumnNumber(location.offset());
-            if (text.contains("godot.binding.ScriptBreaks.line(") || !text.startsWith("if", column) ||
-                column + 2 < text.length() && Character.isJavaIdentifierPart(text.charAt(column + 2))) return null;
-            // Hook the compiler's whole branch, retaining the association of
-            // every else and keeping the condition inside the selected parent arm.
-            return location;
+            // Hook the compiler's whole selected arm. Authored parentheses do not
+            // change the association of either when's labels or a nested if's else.
+            return splitOperandLocation(new SourcePosition(start.line(), entry.getColumnNumber(start.offset())));
         }
 
         @Override public IrExpression visitLoop(IrLoop loop) {

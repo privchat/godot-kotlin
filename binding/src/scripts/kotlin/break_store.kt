@@ -967,6 +967,64 @@ class BreakStore : GodotScript() {
 
     fun kotlin_conditional_loops_trace(): String = continuationTrace
 
+    fun kotlin_conditional_arms(mode: Long): String {
+        continuationTrace = ""
+        var observed = 80L
+        fun text(tag: String, result: String): String {
+            continuationTrace += tag
+            return result
+        }
+        fun matches(tag: String, result: Boolean): Boolean {
+            continuationTrace += tag
+            return result
+        }
+        if (mode == 1L) {
+            observed += 1L
+            return if (matches("a", true)) (
+                (/* selected grouped when arm */ when (mode) {
+                    1L -> text("b", "first")
+                    else -> text("n", "unreachable")
+                })
+            ) else text("x", "wrong arm")
+        }
+        if (mode == 2L) {
+            observed += 2L
+            return when (text("c", "case")) {
+                "case" -> (
+                    (/* selected grouped if case */ if (matches("d", false)) text("n", "wrong") else text("e", "second"))
+                )
+                else -> text("x", "wrong arm")
+            }
+        }
+        if (mode == 3L) {
+            observed += 3L
+            return if (matches("f", false)) text("x", "wrong arm") else (
+                (/* selected grouped else when */ when (text("g", "case")) {
+                    "case" -> text("h", "third")
+                    else -> text("n", "unreachable")
+                })
+            )
+        }
+        if (mode == 4L) {
+            observed += 4L
+            return if (matches("i", true))
+                if (matches("j", false)) text("n", "wrong") else text("k", "control") // plain nested if control
+            else text("x", "wrong arm")
+        }
+        if (mode == 5L) {
+            observed += 5L
+            return if (matches("l", false)) (
+                (/* untaken grouped when check */ when (mode) {
+                    5L -> text("n", "wrong")
+                    else -> text("x", "wrong arm")
+                })
+            ) else text("m", "skipped")
+        }
+        return text("z", "none")
+    }
+
+    fun kotlin_conditional_arms_trace(): String = continuationTrace
+
     private fun continuationBoolean(tag: String, value: Boolean): Boolean {
         continuationTrace += tag
         return value
