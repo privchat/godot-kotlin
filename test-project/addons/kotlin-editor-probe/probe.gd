@@ -9334,6 +9334,23 @@ func _kotlin_indexed_nested_singletons() -> void:
 				print("KOTLIN_INDEXED_NESTED_SINGLETON alias_inserted=", inserted)
 				_check(inserted, "nested singleton completion changed the import or original expression")
 		editor.cancel_code_completion()
+		var base := EditorInterface.get_base_control()
+		var lookup_rows := [
+			["direct", "package test.project\nimport model.nodes.Mode\nimport model.nodes.Panel.Display\nfun inspect(): Mode = Display\n",
+				4, "Display", 3],
+			["alias", "package test.project\nimport model.nodes.Mode\nimport model.nodes.Panel.Disabled as SceneDisabled\nfun inspect(): Mode = SceneDisabled\n",
+				5, "SceneDisabled", 3],
+			["qualified", "package test.project\nimport model.nodes.Mode\nfun inspect(): Mode = model.nodes.Panel.Display\n",
+				4, "Display", 2],
+		]
+		for row in lookup_rows:
+			var exact := await _analysis_source_preview(editor, base, row[1], row[2], row[3], "NestedSingletons.kt", row[4])
+			print("KOTLIN_INDEXED_NESTED_SINGLETON_LOOKUP case=", row[0], " exact=", exact)
+			_check(exact, "singleton value did not preview its exact source declaration: " + row[0])
+		editor.text = "package test.project\nimport model.nodes.Panel.Display\nfun inspect(): String = Display\n"
+		var wrong_type := await _p5295_lookup_refused(editor, base, "Display", 2, editor.get_line(2).find("Display") + 1)
+		print("KOTLIN_INDEXED_NESTED_SINGLETON_LOOKUP incompatible_refused=", wrong_type)
+		_check(wrong_type, "incompatible singleton value was allowed to navigate")
 		editor.text = original
 		editor.tag_saved_version()
 		_check(scripts.close_file(path) == OK and FileAccess.get_file_as_string(path) == disk,

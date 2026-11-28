@@ -319,7 +319,8 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                     });
                 }
                 @Override public Set<FirExpressionChecker<FirResolvedQualifier>> getResolvedQualifierCheckers() {
-                    if (LOOKUP == null || !COMPLETE_SOURCE_SCOPE || !SINGLETON_VALUE_COMPLETION) return Set.of();
+                    if (LOOKUP == null || !COMPLETE_SOURCE_SCOPE
+                            || (!SINGLETON_VALUE_COMPLETION && !QUALIFIED_NAVIGATION)) return Set.of();
                     return Set.of(new FirExpressionChecker<>(MppCheckerKind.Common) {
                         @Override public void check(CheckerContext context, DiagnosticReporter reporter,
                                                     FirResolvedQualifier qualifier) {
@@ -328,16 +329,33 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                                     || qualifier.getConeTypeOrNull() instanceof ConeErrorType
                                     || !qualifier.getNonFatalDiagnostics().isEmpty()
                                     || !(qualifier.getQualifierSymbol() instanceof FirRegularClassSymbol singleton)
-                                    || singleton.getClassKind() != ClassKind.OBJECT) return;
+                                    || singleton.getClassKind() != ClassKind.OBJECT
+                                    || singleton.getClassId().isLocal() || !singleton.getOrigin().getFromSource()
+                                    || singleton.getSource() == null) return;
                             var source = qualifier.getSource();
                             var name = expressionQualifierToken(context, source);
                             if (name == null) return;
                             var id = singleton.getClassId();
-                            // The bare expression names an imported object, not the class token
-                            // that can stand in for a companion or a member selected through an owner.
-                            if (id.getOuterClassId() != null && (source.getElementType() != KtNodeTypes.REFERENCE_EXPRESSION
-                                    || !matchesImportedClassName(context, name, id, false))) return;
-                            reportSourceClassifier(context, singleton, name, 4);
+                            var bare = source.getElementType() == KtNodeTypes.REFERENCE_EXPRESSION;
+                            if (SINGLETON_VALUE_COMPLETION) {
+                                // Bare nested-value menus are limited to a uniquely imported object.
+                                if (id.getOuterClassId() != null
+                                        && (!bare || !matchesImportedClassName(context, name, id, false))) return;
+                                reportSourceClassifier(context, singleton, name, 4);
+                                return;
+                            }
+                            // Member navigation already checks the explicit receiver in its enclosing access.
+                            if (context.getCallsOrAssignments().stream().anyMatch(statement ->
+                                    statement instanceof FirQualifiedAccessExpression access
+                                            && access.getExplicitReceiver() == qualifier)) return;
+                            // A qualified use names the actual terminal object. A bare nested name
+                            // or a visible alias must also prove its exact direct import.
+                            var declaredName = id.getShortClassName().equals(name);
+                            var requiresImport = bare && (id.getOuterClassId() != null || !declaredName);
+                            if ((!bare && !declaredName)
+                                    || (requiresImport && !matchesImportedClassName(context, name, id, false))) return;
+                            System.out.println("GODOT_K2_SINGLETON_VALUE_CANDIDATE");
+                            reportSourceClassifier(context, singleton, name);
                         }
                     });
                 }

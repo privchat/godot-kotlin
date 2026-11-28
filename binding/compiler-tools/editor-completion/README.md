@@ -88,6 +88,8 @@ Top-level Kotlin objects are offered as values from the current package or a sta
 
 A nested object can be completed as a bare value when exactly one direct import proves the written name, including an import alias. Kotlin still verifies the original expected type and source object. A class name that Kotlin treats as its implicit companion does not enter this menu.
 
+Exact navigation from an object value opens the resolved source declaration. Nested bare uses must prove their direct import, and a qualified use must match the actual terminal object token. This requires complete source scope and successful compilation of the authored use.
+
 The bounded bare-value index also recognizes top-level extension properties written with named receiver types, including qualified, generic and nullable receivers. FIR must still resolve the exact property at the caret and compile it with the existing implicit receiver and expected type.
 
 Callable-reference completion also indexes the declared extension-property name. The compiler proves the bound or unbound receiver and the existing expected function type before CodeEdit offers a completion.
