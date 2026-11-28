@@ -60,6 +60,7 @@ import org.jetbrains.kotlin.psi.KtNamedFunction;
 import org.jetbrains.kotlin.psi.KtParameter;
 import org.jetbrains.kotlin.psi.KtParenthesizedExpression;
 import org.jetbrains.kotlin.psi.KtPrefixExpression;
+import org.jetbrains.kotlin.psi.KtPrimaryConstructor;
 import org.jetbrains.kotlin.psi.KtProperty;
 import org.jetbrains.kotlin.psi.KtQualifiedExpression;
 import org.jetbrains.kotlin.psi.KtSafeQualifiedExpression;
@@ -110,7 +111,7 @@ public final class NativeSourceLookup {
         if (reference.getParent() instanceof KtQualifiedExpression property
                 && property.getSelectorExpression() == reference) {
             if (isMutationTarget((KtExpression) property)) return "";
-            return AnalyzeKt.analyze(file, session -> extensionPropertyLocation(session, file, files, property, leaf.getText()));
+            return AnalyzeKt.analyze(file, session -> qualifiedPropertyLocation(session, file, files, property, leaf.getText()));
         }
         if (!(reference.getParent() instanceof KtCallExpression call) || call.getCalleeExpression() != reference) {
             if (isMutationTarget(reference)) return "";
@@ -367,19 +368,62 @@ public final class NativeSourceLookup {
         return sourceLookupRow(file, target, name, requestedName, 4);
     }
 
-    private static String extensionPropertyLocation(KaSession session, KtFile file, List<KtFile> files,
+    private static String qualifiedPropertyLocation(KaSession session, KtFile file, List<KtFile> files,
                                                     KtQualifiedExpression qualified, String requestedName) {
         if (!(session.resolveToCall(qualified) instanceof KaSuccessCallInfo success)
                 || !(success.getCall() instanceof KaSimpleVariableAccessCall access)
-                || !(access.getSimpleAccess() instanceof KaSimpleVariableAccess.Read)
-                || !(access.getPartiallyAppliedSymbol().getSignature().getSymbol() instanceof KaKotlinPropertySymbol symbol)
-                || symbol.getReceiverParameter() == null
-                || !(symbol.getPsi() instanceof KtProperty declaration)
+                || !(access.getSimpleAccess() instanceof KaSimpleVariableAccess.Read)) return "";
+        var applied = access.getPartiallyAppliedSymbol();
+        if (!(applied.getSignature().getSymbol() instanceof KaKotlinPropertySymbol symbol)) return "";
+        if (symbol.getReceiverParameter() == null) {
+            return memberPropertyLocation(session, file, files, qualified, applied, symbol, requestedName);
+        }
+        if (!(symbol.getPsi() instanceof KtProperty declaration)
                 || !(declaration.getContainingFile() instanceof KtFile target)
                 || declaration.getNameIdentifier() == null || declaration.getGetter() == null
                 || symbol.getGetter() == null || symbol.getGetter().getPsi() != declaration.getGetter()) return "";
-        return extensionLocation(session, file, files, qualified, access.getPartiallyAppliedSymbol(),
-                symbol, declaration, declaration.isLocal(), target, requestedName, 4);
+        return extensionLocation(session, file, files, qualified, applied, symbol, declaration,
+                declaration.isLocal(), target, requestedName, 4);
+    }
+
+    private static String memberPropertyLocation(KaSession session, KtFile file, List<KtFile> files,
+                                                 KtQualifiedExpression qualified, KaPartiallyAppliedSymbol<?, ?> applied,
+                                                 KaKotlinPropertySymbol symbol, String requestedName) {
+        if (!"1".equals(System.getenv("GODOT_KOTLIN_ANALYSIS_COMPLETE_SCOPE"))
+                || !(qualified.getReceiverExpression() instanceof KtNameReferenceExpression receiver)
+                || !(applied.getDispatchReceiver() instanceof KaExplicitReceiverValue explicit)
+                || explicit.getExpression() != receiver
+                || explicit.isSafeNavigation() != (qualified instanceof KtSafeQualifiedExpression)
+                || !(explicit.getType() instanceof KaClassType) || !concreteType(explicit.getType())
+                || applied.getExtensionReceiver() != null || !symbol.getContextParameters().isEmpty()
+                || files.stream().anyMatch(PsiTreeUtil::hasErrorElements)
+                || hasExpressionErrors(session, file, (KtExpression) qualified)) return "";
+
+        // The member K2 sees through an inherited receiver may be a fake
+        // override. Follow it only to an authored declaration with a unique owner.
+        if (session.getIntersectionOverriddenSymbols(symbol).size() > 1
+                || !(session.getFakeOverrideOriginal(symbol) instanceof KaKotlinPropertySymbol original)
+                || !(original.getPsi() instanceof KtNamedDeclaration declaration)
+                || !(declaration.getContainingFile() instanceof KtFile target)
+                || !files.contains(target) || target.getVirtualFile() == null) return "";
+        var id = original.getCallableId();
+        var name = declaration.getNameIdentifier();
+        if (id == null || id.getClassId() == null || name == null
+                || !requestedName.equals(id.getCallableName().asString())
+                || !requestedName.equals(name.getText())) return "";
+
+        KtClassOrObject owner;
+        if (declaration instanceof KtProperty && declaration.getParent() instanceof KtClassBody body
+                && body.getParent() instanceof KtClassOrObject declaredOwner) {
+            owner = declaredOwner;
+        } else if (declaration instanceof KtParameter parameter && parameter.hasValOrVar()
+                && parameter.getOwnerFunction() instanceof KtPrimaryConstructor constructor) {
+            owner = constructor.getContainingClassOrObject();
+        } else {
+            return "";
+        }
+        return id.getClassId().asSingleFqName().equals(owner.getFqName())
+                ? sourceLookupRow(file, target, name, requestedName, 4) : "";
     }
 
     private static String extensionLocation(KaSession session, KtFile file, List<KtFile> files,

@@ -11591,6 +11591,9 @@ func _async_navigation_gate() -> void:
 	if case == "replace-lookup":
 		await _async_navigation_replacement(scripts, path)
 		return
+	if case == "member-property-lookup":
+		await _async_navigation_member_properties(scripts, path)
+		return
 	if case in ["property-read-lookup", "same-package-overload-lookup"]:
 		await _async_navigation_indexed_source(scripts, path, case == "same-package-overload-lookup")
 		return
@@ -11801,6 +11804,66 @@ func _async_navigation_gate() -> void:
 				switched_buffer.tag_saved_version()
 				_check(scripts.close_file(expected_path) == OK, "could not close the switched tab")
 			_check(scripts.close_file(path) == OK, "could not close asynchronous navigation tab")
+	await _frames(3)
+	print("KOTLIN_ASYNC_NAVIGATION_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+func _async_navigation_member_properties(scripts: ScriptEditor, path: String) -> void:
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "member property lookup CodeEdit unavailable")
+	if editor != null:
+		var gate := OS.get_environment("GODOT_KOTLIN_ASYNC_GATE")
+		var base := EditorInterface.get_base_control()
+		var original := editor.text
+		var disk := FileAccess.get_file_as_string(path)
+		var imports := "package test.project\nimport async.boundary.LookupReceiver\n"
+		var rows := [
+			["fun readOverride(item: LookupReceiver): String = item.label", "label", '    override val label: String get() = "derived"'],
+			["fun readInherited(item: LookupReceiver): Int = item.inherited", "inherited", "    val inherited: Int get() = 61"],
+			["fun readNullableState(item: LookupReceiver?): Int? = item?.state", "state", "    var state: Int = 17"],
+			["fun readNullableOverride(item: LookupReceiver?): String? = item?.label", "label", '    override val label: String get() = "derived"'],
+			["fun readSerial(item: LookupReceiver): Int = item.serial", "serial", "class LookupReceiver(val serial: Int) : LookupBase() {"],
+			["fun readPrivate(item: LookupReceiver): Int = item.hidden", "hidden", ""],
+			["fun readMissing(item: LookupReceiver): Int = item.missing", "missing", ""],
+		]
+		var source := imports
+		for row in rows:
+			source += row[0] + "\n"
+		editor.text = source
+		var passed_rows := []
+		for index in rows.size():
+			var row: Array = rows[index]
+			var line := index + 2
+			for suffix in [".started", ".ready", ".release", ".finished"]:
+				if FileAccess.file_exists(gate + suffix):
+					DirAccess.remove_absolute(gate + suffix)
+			editor.symbol_lookup.emit(row[1], line, editor.get_line(line).rfind(row[1]) + 1)
+			var ready := await _until_ms(func(): return FileAccess.file_exists(gate + ".ready"), 18000)
+			var release := FileAccess.open(gate + ".release", FileAccess.WRITE)
+			if release != null:
+				release.close()
+			var arrived := await _until_ms(func():
+				var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
+				return dialog != null and dialog.visible
+			, 5500 if row[2].is_empty() else 8500)
+			var matches_target: bool = not arrived and row[2].is_empty()
+			var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
+			if dialog != null and dialog.visible:
+				var code := dialog.get_node_or_null("KotlinSourceCode") as CodeEdit
+				matches_target = code != null and not code.editable and dialog.title.ends_with("scripts/TemplateTargets.kt") \
+					and code.get_line(code.get_caret_line()) == row[2]
+				dialog.hide()
+			passed_rows.append(ready and matches_target and editor.text == source and FileAccess.get_file_as_string(path) == disk)
+		_check(passed_rows == [true, true, true, true, true, true, true], "member property targets or refusals did not match")
+		print("KOTLIN_ASYNC_NAVIGATION_MEMBER_PROPERTY override=", passed_rows[0], " inherited=", passed_rows[1],
+			" safe_var=", passed_rows[2], " safe_override=", passed_rows[3], " constructor_val=", passed_rows[4],
+			" private_refused=", passed_rows[5], " missing_refused=", passed_rows[6])
+		editor.text = original
+		editor.tag_saved_version()
+		_check(scripts.close_file(path) == OK, "could not close member property lookup tab")
 	await _frames(3)
 	print("KOTLIN_ASYNC_NAVIGATION_RESULT failures=", failures)
 	get_tree().quit(failures)

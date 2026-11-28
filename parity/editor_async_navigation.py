@@ -21,7 +21,8 @@ TEMPLATE_ESCAPED_CASE = "template-escaped-lookup"
 TEMPLATE_CASES = (TEMPLATE_CASE, TEMPLATE_SHORT_CASE, TEMPLATE_ESCAPED_CASE)
 PROPERTY_READ_CASE = "property-read-lookup"
 SAME_PACKAGE_CASE = "same-package-overload-lookup"
-COMPLETE_SCOPE_CASES = (*TEMPLATE_CASES, PROPERTY_READ_CASE, SAME_PACKAGE_CASE)
+MEMBER_PROPERTY_CASE = "member-property-lookup"
+COMPLETE_SCOPE_CASES = (*TEMPLATE_CASES, PROPERTY_READ_CASE, SAME_PACKAGE_CASE, MEMBER_PROPERTY_CASE)
 CASES = ("control", REPLACEMENT_CASE, *DESTINATION_CASES, "overload-added", "overload-workspace-added", *AFTER_RECEIPT_CASES, "unsealed-answer", "overload-ignored-added", "disk-replace", "dependency-static", "dependency-replace",
          "dependency-workspace-static", "dependency-workspace-replace", "buffer-edit", "switch-tab", "close-tab", "repath-tab", "disable-editor", "shutdown", "expired", "late-exit")
 GATE = '''#!/usr/bin/env python3
@@ -151,6 +152,17 @@ def main():
             if case == SAME_PACKAGE_CASE:
                 indexed.write_text("package test.project\nfun samePackageTarget(value: String): Int = 29\n"
                                    "fun samePackageTarget(value: Int): Int = 17\n")
+            if case == MEMBER_PROPERTY_CASE:
+                indexed.write_text("package async.boundary\n"
+                                   "open class LookupBase {\n"
+                                   "    open val label: String get() = \"base\"\n"
+                                   "    val inherited: Int get() = 61\n"
+                                   "    private val hidden: Int = 7\n"
+                                   "}\n"
+                                   "class LookupReceiver(val serial: Int) : LookupBase() {\n"
+                                   "    override val label: String get() = \"derived\"\n"
+                                   "    var state: Int = 17\n"
+                                   "}\n")
             source_hash = hashlib.sha256(indexed.read_bytes()).hexdigest()
             gate = scratch / "gate"
             wrapper = scratch / "gated-host.py"
@@ -227,14 +239,23 @@ def main():
                       or "Leaked instance" in line or ("[godot-kotlin] save " in line and not line.endswith(" result=0"))]
         passed = (result.returncode == 0 and "KOTLIN_ASYNC_NAVIGATION_RESULT failures=0" in output
                   and not unexpected and answer.get("exit") == 0 and restored
-                  and answer.get("has_overlay" if case == "destination-overlay" else "has_source"))
+                  and (not answer.get("answer_bytes") if case == MEMBER_PROPERTY_CASE
+                       else answer.get("has_overlay" if case == "destination-overlay" else "has_source")))
         if case in ("control", REPLACEMENT_CASE, *DESTINATION_CASES):
             passed = passed and receipts == ["--source-stamp accepted", "--source-scope-only accepted"]
         if case in COMPLETE_SCOPE_CASES:
-            expected_lookups = {TEMPLATE_ESCAPED_CASE: 4, PROPERTY_READ_CASE: 2, SAME_PACKAGE_CASE: 2}.get(case, 3)
+            expected_lookups = {
+                TEMPLATE_ESCAPED_CASE: 4, PROPERTY_READ_CASE: 2, SAME_PACKAGE_CASE: 2, MEMBER_PROPERTY_CASE: 5,
+            }.get(case, 3)
             passed = passed and receipts == ["--source-stamp accepted", "--source-scope-only accepted"] * expected_lookups
             if analysis_dir:
-                passed = passed and output.splitlines().count("KOTLIN_ANALYSIS_CODEEDIT selected indexed") == expected_lookups
+                trace_prefix = "KOTLIN_ANALYSIS_CODEEDIT "
+                traces = [line.removeprefix(trace_prefix) for line in output.splitlines()
+                          if line.startswith(trace_prefix)]
+                if case == MEMBER_PROPERTY_CASE:
+                    passed = passed and traces == ["selected indexed"] * expected_lookups + ["declined"] * 2
+                else:
+                    passed = passed and traces.count("selected indexed") == expected_lookups
         if replacement is not None:
             passed = (passed and replacement["requests"] == ["first", "second"]
                       and replacement["first_answer"].get("exit") == 0

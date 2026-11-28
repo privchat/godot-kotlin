@@ -9,6 +9,7 @@ import re
 import shutil
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import time
 import zipfile
@@ -1323,6 +1324,14 @@ val String.p5244ExternalLength get() = length
             if unexpected:
                 raise RuntimeError(f"{mode} reported errors after navigation: {unexpected[0]}; see {log}")
         print(f"{mode}: passed")
+
+    if args.analysis_api_dir is not None and args.only is None:
+        member_property_env = dict(os.environ,
+                                   GODOT_KOTLIN_COMPLETION_ANALYSIS_API_DIR=str(args.analysis_api_dir.resolve()))
+        subprocess.run([sys.executable, ROOT / "parity/editor_async_navigation.py",
+                        "--case", "member-property-lookup",
+                        "--log-dir", ROOT / "logs/development/editor-member-property-navigation"],
+                       check=True, env=member_property_env, timeout=100)
 
 
 if __name__ == "__main__":
