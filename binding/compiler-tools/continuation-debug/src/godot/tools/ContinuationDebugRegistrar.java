@@ -835,7 +835,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     var binary = index == 1 && args.size() == 2 && isReceiver(parameters.get(0).getKind()) &&
                         expression instanceof IrCall candidate ? candidate : null;
                     var instrumented = expression instanceof IrCall call
-                        ? instrumentIndexedRead(call, receiver, value) : value;
+                        ? instrumentIndexedArgument(call, receiver, index, value) : value;
                     if (instrumented == value && binary != null) {
                         instrumented = instrumentInfixOperand(binary, value);
                         if (instrumented == value) instrumented = instrumentCustomRangeOperand(binary, value);
@@ -869,11 +869,23 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             return expression;
         }
 
-        private IrExpression instrumentIndexedRead(IrCall call, int receiverIndex, IrExpression index) {
-            if (receiverIndex < 0 || call.getOrigin() != IrStatementOrigin.Companion.getGET_ARRAY_ELEMENT())
+        private IrExpression instrumentIndexedArgument(IrCall call, int receiverIndex, int argumentIndex,
+                                                       IrExpression index) {
+            if (receiverIndex < 0) return index;
+            var origin = call.getOrigin();
+            var kinds = IrStatementOrigin.Companion;
+            String expected;
+            if (origin == kinds.getGET_ARRAY_ELEMENT()) {
+                expected = "get";
+            } else if (origin == kinds.getEQ() && argumentIndex < call.getArguments().size() - 1) {
+                // The final setter argument is the assigned value. Keep its
+                // separate continuation proof and leave it after every index.
+                expected = "set";
+            } else {
                 return index;
+            }
             var function = call.getSymbol().getOwner();
-            if (!function.isOperator() || !function.getName().asString().equals("get")) return index;
+            if (!function.isOperator() || !function.getName().asString().equals(expected)) return index;
             var location = groupedIndexLocation(call.getArguments().get(receiverIndex), index);
             return location == null ? index : instrument(index, location);
         }

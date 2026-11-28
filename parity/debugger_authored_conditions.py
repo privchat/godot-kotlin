@@ -226,6 +226,19 @@ def grouped_index_operands(source):
     return fixture, expected
 
 
+def grouped_index_assignments(source):
+    function = "kotlin_grouped_index_assignments"
+    body = method_lines(source, function)
+    markers = ("setter row opener", "setter column opener", "assigned value group",
+               'run { index("r", 1)', "explicit setter row", "explicit setter column", "explicit setter value")
+    anchors = [next(i for i, text in body if marker in text) for marker in markers]
+    fixture = {"anchors": anchors, "calls": [[function, False], [function, True]],
+               "results": ["disabled:", "17:37:33:arcvsxyzws"]}
+    expected = [([STORE, line, function], {"continuationTrace": trace, "observed": number})
+                for line, trace, number in zip(anchors[:3], ("a", "ar", "arc"), (5, 7, 9), strict=True)]
+    return fixture, expected
+
+
 def grouped_custom_ranges(source):
     function = "kotlin_grouped_custom_ranges"
     body = method_lines(source, function)
@@ -1652,6 +1665,7 @@ CASES = {
     "custom-range": custom_range,
     "grouped-custom-ranges": grouped_custom_ranges,
     "grouped-index-operands": grouped_index_operands,
+    "grouped-index-assignments": grouped_index_assignments,
     "grouped-membership": grouped_membership,
     "split-type-operands": split_type_operands,
     "grouped-boolean": grouped_boolean,

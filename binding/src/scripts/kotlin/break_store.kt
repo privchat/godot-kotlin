@@ -471,6 +471,42 @@ class BreakStore : GodotScript() {
         return "$read:$explicit:${board.stored}:$observed:$continuationTrace"
     }
 
+    fun kotlin_grouped_index_assignments(enabled: Boolean): String {
+        continuationTrace = ""
+        if (!enabled) return "disabled:"
+        var observed = 1L
+        val board = ContinuationGroupedBoard { continuationTrace += it }
+        fun target(mark: String): ContinuationGroupedBoard {
+            observed += 4L
+            continuationTrace += mark
+            return board
+        }
+        fun index(mark: String, position: Int): Int {
+            observed += 2L
+            continuationTrace += mark
+            return position
+        }
+        fun value(mark: String, assigned: Long): Long {
+            observed += 8L
+            continuationTrace += mark
+            return assigned
+        }
+        target("a")[
+            /* setter row opener */ (
+                run { index("r", 1) }
+            ),
+            /* setter column opener */ (index("c", 2)),
+        ] =
+            /* assigned value group */ (value("v", 17L))
+        val first = board.stored
+        target("x").set(
+            /* explicit setter row */ (index("y", 1)),
+            /* explicit setter column */ (index("z", 2)),
+            /* explicit setter value */ (value("w", 37L)),
+        )
+        return "$first:${board.stored}:$observed:$continuationTrace"
+    }
+
     private fun continuationUpdateIndex(tag: String): Int {
         continuationTrace += tag
         return 0
