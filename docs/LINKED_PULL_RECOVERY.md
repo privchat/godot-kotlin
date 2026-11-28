@@ -68,7 +68,7 @@ A successful apply moves the branch, updates the active index and file, and reta
 
 ## Preview the exact incoming changes
 
-With the Kotlin Git diff addon enabled, choose **Project > Tools > Preview Linked Git Pull** in a registered linked worktree. Enter the full name of an already-fetched tracker, such as \`refs/remotes/origin/main\`. The Git Diff panel shows the observed commit IDs, whether the tracker can fast-forward the current branch, and their committed patch within the preview size limit. The menu reads Git state and leaves the branch, index and working files in place. Use the separate command below to request a preview that also checks working-file identities and produces an apply confirmation ID.
+With the Kotlin Git diff addon enabled, choose **Project > Tools > Preview Linked Git Pull** in a registered linked worktree. Enter the full name of an already-fetched tracker, such as `refs/remotes/origin/main`. The Git Diff panel shows the observed commit IDs, whether the tracker can fast-forward the current branch, and their committed patch within the preview size limit. The menu reads Git state and leaves the branch, index and working files in place. Use the separate command below to request a preview that also checks working-file identities and produces an apply confirmation ID.
 
 Add `--preview` to any new apply command, including the file-count and path options below. It reports the exact branch and tracker IDs, operations and Git modes. Preview checks that each affected path agrees with the old Git tree and that proposed additions have no local file. It leaves unrelated edits in place and refuses active journals, locks, path aliases and staged changes. It creates no owner file, lockfile or journal and performs no fetch.
 

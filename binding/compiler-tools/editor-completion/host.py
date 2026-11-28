@@ -1485,7 +1485,9 @@ def argument_label_completions(before, after, sources, output, env, prefix, comp
                                       kinds=("0",), proof=("GODOT_KOTLIN_COMPLETION_ARGUMENT_LABEL_PROOF",
                                                           ARGUMENT_LABEL_CONFIRMED))
     header, *rows = result.splitlines()
-    return "\n".join([header, *(" ".join([*row.split(" ")[:2], "-", "0"]) for row in rows)])
+    # CodeEdit inserts a parameter label as a plain identifier. Its declaration
+    # coordinates are only used for proof, not carried by the menu row.
+    return "\n".join([header, *(f"4 {row.split(' ')[1]} - 0" for row in rows)])
 
 
 def bare_expression_completions(source_text, sources, output, env, prefix, complete_scope, coverage, compile_sources,
