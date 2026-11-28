@@ -62,7 +62,7 @@ python3 linked_pull_apply.py "$GODOT_KOTLIN_VCS_WRITABLE_ROOT" \
   --expect-incoming INCOMING_FULL_COMMIT_ID
 ```
 
-The supported change modifies an existing ordinary file at the root of the linked worktree. Its Git file mode stays the same. The index must match the current commit. Unstaged edits to other files stay in place. The writer requires a registered independent linked checkout on the same macOS volume as its Git administration directory. A path whose spelling changed only by case is refused, including on case-insensitive APFS. Symlinked Git metadata, custom checkout attributes, altered file metadata, concurrent Git locks, and previous unresolved journals cause refusal.
+The supported change modifies an existing ordinary file at the root of the linked worktree. By default its Git file mode stays the same. The index must match the current commit. Unstaged edits to other files stay in place. The writer requires a registered independent linked checkout on the same macOS volume as its Git administration directory. A path whose spelling changed only by case is refused, including on case-insensitive APFS. Symlinked Git metadata, custom checkout attributes, altered file metadata, concurrent Git locks, and previous unresolved journals cause refusal.
 
 A successful apply moves the branch, updates the active index and file, and retains both original inodes in the private completed slot. An interruption or a concurrent unowned change can leave the pending slot and its index lock in place. Finalize a verified published journal. Resume or roll back an unpublished journal. Retire the active archive into private history before another apply. The editor dock still accepts linked same-tree Pull. Native dock integration remains open.
 
@@ -70,12 +70,20 @@ A successful apply moves the branch, updates the active index and file, and reta
 
 Every selected root path must have a unique exact spelling in the checkout and in both recorded Git trees. An unchanged case-folded or Unicode-equivalent Git sibling can be hidden by the working filesystem. The writer and recovery checks refuse an ambiguous target before applying or copying it.
 
-Add `--multi-file` to the same apply command when the incoming commit changes two to four existing ordinary files at the checkout root. The writer validates the whole Git diff, unchanged file modes, distinct canonical paths and inodes, and the original index. Nested paths, additions, deletions, renames, and aliases are refused.
+Add `--multi-file` to the same apply command when the incoming commit changes two to four existing ordinary files at the checkout root. The writer validates the whole Git diff, file modes, distinct canonical paths and inodes, and the original index. Nested paths, additions, deletions, renames, and aliases are refused.
 
 The v2 journal records each path and its two inode fingerprints in exchange order. It can identify each verified file exchanged before interruption. After an unpublished interruption, resume the remaining ordered exchanges or roll back the verified prefix in reverse order. After publication, finalize the whole journal. History keeps all parked files and the original index. Add `--file ROOT_FILENAME` to live or historical copy-out to select one retained file. The default apply and the existing v1 archive commands keep the single-file format.
 
 ```sh
 python3 parity/linked_pull_multi.py
+```
+
+## Apply executable-bit changes explicitly
+
+Add `--allow-git-mode-change` to the initial apply command, alongside the file-count option when needed, to accept changes between Git modes `100644` and `100755`. Both commits must still contain the same existing ordinary paths. Mode-only changes and mode changes with modified contents are allowed. The writer checks that the original executable bit agrees with the old Git tree and adjusts only executable permissions. An existing private file remains private. Resume, rollback, finalization and archive export use the original and incoming modes recorded in the journal.
+
+```sh
+python3 parity/linked_pull_modes.py
 ```
 
 ## Apply five to eight existing root files explicitly

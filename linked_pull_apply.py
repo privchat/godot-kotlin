@@ -194,7 +194,7 @@ def safe_index(root, admin, entries, old):
     git(root, admin, "diff-index", "--cached", "--quiet", "--no-ext-diff", "--no-textconv", old, "--")
 
 
-def changed_files(root, admin, project, old, new, schema):
+def changed_files(root, admin, project, old, new, schema, *, allow_mode_change):
     git(root, admin, "merge-base", "--is-ancestor", old, new)
     raw = git(root, admin, "diff-tree", "-r", "-z", "--raw", "--no-abbrev", "--no-renames", "--no-commit-id", old, new)
     rows = raw.split(b"\0")
@@ -205,7 +205,8 @@ def changed_files(root, admin, project, old, new, schema):
     for header, leaf in zip(rows[0:-1:2], rows[1:-1:2], strict=True):
         fields = header.split(b" ")
         need(len(fields) == 5 and fields[0] in (b":100644", b":100755") and
-             fields[1] == fields[0][1:] and fields[4] == b"M", "expected modified regular files with unchanged Git modes")
+             fields[1] in (b"100644", b"100755") and fields[4] == b"M", "expected modified regular files")
+        need(allow_mode_change or fields[1] == fields[0][1:], "Git executable-bit changes require explicit authorization")
         name = leaf.decode("ascii")
         need(LEAF.fullmatch(name) and name not in files, "tracked target must be a unique ordinary top-level name")
         need(not git(root, admin, "check-attr", "-z", "--all", "--", name), "tracked target uses Git checkout attributes")
@@ -213,7 +214,8 @@ def changed_files(root, admin, project, old, new, schema):
         need(OID.fullmatch(oid), "malformed incoming blob")
         length = int(git(root, admin, "cat-file", "-s", oid))
         need(0 <= length <= MAX_PAYLOAD, "incoming blob exceeds the size limit")
-        files[name] = git(root, admin, "cat-file", "blob", oid, limit=length)
+        data = git(root, admin, "cat-file", "blob", oid, limit=length)
+        files[name] = data, fields[0] == b":100755", fields[1] == b"100755"
 
     names = os.listdir(project)
     need(all(exact_spelling(names, name) for name in files), "the checkout has an aliased target path")
@@ -366,7 +368,12 @@ def create_journal(stack, files, root, admin, project, entries, owner, manifest,
     old_index = owned_file(entries, "index")[1]
     for name, slot, pair in journal_files(manifest):
         current = owned_file(project, name)[1]
-        new_file(files, journal, slot, incoming[name], mode=stat.S_IMODE(current[3]))
+        data, old_executable, new_executable = incoming[name]
+        mode = stat.S_IMODE(current[3])
+        need(bool(mode & stat.S_IXUSR) == old_executable, "the worktree executable bit differs from the old Git tree")
+        if old_executable != new_executable:
+            mode = mode | ((mode & 0o444) >> 2) if new_executable else mode & ~0o111
+        new_file(files, journal, slot, data, mode=mode)
         pair.extend((current, owned_file(journal, slot)[1]))
     checkpoint("initializing")
     # The CLI is single threaded. Pin the child's cwd to the owned directory
@@ -558,7 +565,8 @@ def require_grants(root, old, new):
          "explicit expected commit IDs are required")
 
 
-def apply(root, tracker, old, new, *, multi=False, wide=False, extended=False, checkpoint=lambda _: None):
+def apply(root, tracker, old, new, *, multi=False, wide=False, extended=False, allow_mode_change=False,
+          checkpoint=lambda _: None):
     files = MacFiles()
     require_grants(root, old, new)
     need(sum((multi, wide, extended)) <= 1, "choose one multi-file transaction mode")
@@ -583,7 +591,7 @@ def apply(root, tracker, old, new, *, multi=False, wide=False, extended=False, c
         need(direct_refs(root, admin, manifest) == (old, new), "expected refs differ")
         verify_branch_owner(root, admin, manifest, old)
         safe_index(root, admin, entries, old)
-        incoming = changed_files(root, admin, project, old, new, schema)
+        incoming = changed_files(root, admin, project, old, new, schema, allow_mode_change=allow_mode_change)
         if schema != SCHEMA:
             manifest["paths"] = [{"path": name, "file": []} for name in incoming]
         else:
@@ -650,13 +658,18 @@ def main():
     mode.add_argument("--wide-file-set", action="store_true", help="allow five to eight ordinary existing root files")
     mode.add_argument("--extended-file-set", action="store_true", help="allow nine to 32 ordinary existing root files")
     mode.add_argument("--resume", action="store_true", help="finish an existing unpublished Pull journal")
+    parser.add_argument("--allow-git-mode-change", action="store_true",
+                        help="also allow an explicit executable-bit change for existing regular files")
     args = parser.parse_args()
+    if args.resume and args.allow_git_mode_change:
+        parser.error("--resume uses the modes already recorded by the original invocation")
     try:
         if args.resume:
             result = resume_apply(args.project, args.tracker, args.expect_old, args.expect_incoming)
         else:
             result = apply(args.project, args.tracker, args.expect_old, args.expect_incoming,
-                           multi=args.multi_file, wide=args.wide_file_set, extended=args.extended_file_set)
+                           multi=args.multi_file, wide=args.wide_file_set, extended=args.extended_file_set,
+                           allow_mode_change=args.allow_git_mode_change)
         print(json.dumps(result, sort_keys=True))
     except BlockingIOError:
         print(json.dumps({"state": "busy"}))
