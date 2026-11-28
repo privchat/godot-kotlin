@@ -5,6 +5,8 @@ const MENU_LABEL := "Compare Script Buffer with Git Index"
 const BRANCH_MENU_LABEL := "Compare Local Git Branch"
 const TRACKER_MENU_LABEL := "Preview Linked Git Pull"
 const APPLY_TRACKER_MENU_LABEL := "Apply Previewed Same-Tree Git Pull"
+const APPLY_FILE_MENU_LABEL := "Verify and Apply Linked Git File"
+const LinkedPull := preload("linked_pull.gd")
 
 var _panel: TextEdit
 var _branch_dialog: ConfirmationDialog
@@ -12,6 +14,9 @@ var _branch_input: LineEdit
 var _previewing_tracker := false
 var _apply_dialog: ConfirmationDialog
 var _tracker_snapshot := PackedStringArray()
+var _file_snapshot := PackedStringArray()
+var _file_confirmation: Dictionary
+var _file_dialog: ConfirmationDialog
 
 
 func _enter_tree() -> void:
@@ -19,6 +24,7 @@ func _enter_tree() -> void:
 	add_tool_menu_item(BRANCH_MENU_LABEL, _open_branch_dialog)
 	add_tool_menu_item(TRACKER_MENU_LABEL, _open_tracker_dialog)
 	add_tool_menu_item(APPLY_TRACKER_MENU_LABEL, _confirm_same_tree_pull)
+	add_tool_menu_item(APPLY_FILE_MENU_LABEL, _confirm_file_pull)
 
 
 func _exit_tree() -> void:
@@ -26,6 +32,12 @@ func _exit_tree() -> void:
 	remove_tool_menu_item(BRANCH_MENU_LABEL)
 	remove_tool_menu_item(TRACKER_MENU_LABEL)
 	remove_tool_menu_item(APPLY_TRACKER_MENU_LABEL)
+	remove_tool_menu_item(APPLY_FILE_MENU_LABEL)
+	_file_snapshot.clear()
+	_file_confirmation.clear()
+	if is_instance_valid(_file_dialog):
+		_file_dialog.free()
+		_file_dialog = null
 	_tracker_snapshot.clear()
 	if is_instance_valid(_apply_dialog):
 		_apply_dialog.free()
@@ -80,6 +92,10 @@ func _open_branch_dialog() -> void:
 
 func _open_tracker_dialog() -> void:
 	_tracker_snapshot.clear()
+	_file_snapshot.clear()
+	_cancel_file_pull()
+	if is_instance_valid(_file_dialog):
+		_file_dialog.hide()
 	if is_instance_valid(_apply_dialog):
 		_apply_dialog.hide()
 	_open_revision_dialog(true)
@@ -130,10 +146,13 @@ func _compare_branch() -> void:
 			"not-fast-forward": "The tracker cannot fast-forward the checked-out commit.",
 		}
 		heading += "\n" + relations[comparison["relation"]]
+		var snapshot := PackedStringArray([
+			comparison["branch"], comparison["tracker"], comparison["current"], comparison["target"],
+		])
 		if comparison["relation"] == "same-tree":
-			_tracker_snapshot = PackedStringArray([
-				comparison["branch"], comparison["tracker"], comparison["current"], comparison["target"],
-			])
+			_tracker_snapshot = snapshot
+		elif comparison["relation"] == "fast-forward":
+			_file_snapshot = snapshot
 	var patch: String = comparison["patch"]
 	_show_result(heading + "\n" + (patch if not patch.is_empty() else "The committed trees match."))
 
@@ -167,6 +186,48 @@ func _apply_same_tree_pull() -> void:
 	adapter.free()
 	_show_result("Advanced the linked branch to the previewed commit. Working files and the index stayed in place."
 		if applied else "Git could not apply the previewed Pull. Check the write grants and preview the tracker again.")
+
+
+func _confirm_file_pull() -> void:
+	_cancel_file_pull()
+	if _file_snapshot.is_empty():
+		_show_result("Preview a tracker that fast-forwards and changes the committed tree first.")
+		return
+	_file_confirmation = LinkedPull.inspect(_file_snapshot)
+	if not _file_confirmation.has("digest"):
+		_show_result(_file_confirmation["reason"])
+		_cancel_file_pull()
+		return
+	if not is_instance_valid(_file_dialog):
+		_file_dialog = ConfirmationDialog.new()
+		_file_dialog.name = &"KotlinGitApplyFile"
+		_file_dialog.title = APPLY_FILE_MENU_LABEL
+		_file_dialog.ok_button_text = "Apply Verified File"
+		_file_dialog.confirmed.connect(_apply_file_pull)
+		_file_dialog.canceled.connect(_cancel_file_pull)
+		EditorInterface.get_base_control().add_child(_file_dialog)
+	_file_dialog.dialog_text = "Update %s and advance %s? The recovery archive will retain the original file.\n\n%s\n→ %s" % [
+		_file_confirmation["path"], _file_snapshot[0], _file_snapshot[2], _file_snapshot[3],
+	]
+	_file_dialog.popup_centered()
+
+
+func _cancel_file_pull() -> void:
+	_file_confirmation.clear()
+
+
+func _apply_file_pull() -> void:
+	if _file_confirmation.is_empty():
+		return
+	var result := LinkedPull.apply(_file_confirmation)
+	var path: String = _file_confirmation["path"]
+	_cancel_file_pull()
+	_file_snapshot.clear()
+	if not result.get("applied", false):
+		_show_result(result["reason"])
+		return
+	_show_result("Applied verified linked Pull to %s. The original file is retained in the recovery archive." % path)
+	EditorInterface.get_resource_filesystem().scan()
 
 
 func _git_adapter(method: StringName) -> Object:
