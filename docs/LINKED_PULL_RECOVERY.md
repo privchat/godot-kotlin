@@ -86,6 +86,14 @@ Use `--allow-utf8-paths` on the initial apply for root names with non-ASCII lett
 python3 parity/linked_pull_unicode.py
 ```
 
+## Apply literal punctuation and symbols explicitly
+
+Use `--allow-literal-root-names` on the initial apply for existing root names that contain allowed punctuation or symbols, including brackets, wildcards and emoji. The option also accepts the UTF-8 names described above. The writer and recovery use literal Git paths for every selected file. An unrelated file that would match the same pattern stays unchanged. Names still start with a letter or number and fit within 128 UTF-8 bytes. Separators, volume qualifiers, controls, and Git checkout attributes remain unsupported. ZIP recovery stores the exact names as recorded, subject to the destination filesystem when later unpacked.
+
+```sh
+python3 parity/linked_pull_literal_names.py
+```
+
 ## Apply executable-bit changes explicitly
 
 Add `--allow-git-mode-change` to the initial apply command, alongside the file-count option when needed, to accept changes between Git modes `100644` and `100755`. Both commits must still contain the same existing ordinary paths. Mode-only changes and mode changes with modified contents are allowed. The writer checks that the original executable bit agrees with the old Git tree and adjusts only executable permissions. An existing private file remains private. Resume, rollback, finalization and archive export use the original and incoming modes recorded in the journal.

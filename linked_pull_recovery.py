@@ -83,12 +83,19 @@ def owned_directory(stack, path, *, private=False):
     return descriptor
 
 
+def portable_leaf_name(name):
+    return all(char in " ._-" or unicodedata.category(char)[0] in "LMN" for char in name)
+
+
 def leaf_name(name):
     if not isinstance(name, str) or not name or not name[0].isalnum() or name.endswith(" "):
         return False
-    # Admit Unicode letters, decimal numbers and combining marks. Keep printable
-    # punctuation deliberately small so the same literal path is safe in Git and ZIP.
-    return all(char in " ._-" or unicodedata.category(char)[0] in "LMN" for char in name) and len(name.encode()) <= 128
+    # Paths start with an alphanumeric character and never contain separators,
+    # a volume qualifier, control characters or Unicode formatting controls.
+    punctuation = " ._-[](){}!#&+@%=,~*?"
+    return len(name.encode()) <= 128 and not any(char in "<>|" for char in name) and all(
+        char in punctuation or unicodedata.category(char)[0] in "LMNS" for char in name
+    )
 
 
 def folded_spelling(name):
@@ -317,7 +324,7 @@ def verify_commit_pair(root, admin, manifest):
          "commit pair changes paths outside the recorded files")
     for leaf, _, pair in files:
         for commit, record in zip((old, new), pair, strict=True):
-            leaf_type = git(root, admin, "ls-tree", "-z", commit, "--", leaf)
+            leaf_type = git(root, admin, "--literal-pathspecs", "ls-tree", "-z", commit, "--", leaf)
             mode = b"100755" if record[3] & stat.S_IXUSR else b"100644"
             parts = leaf_type.split(b"\t")
             need(len(parts) == 2 and parts[1] == leaf.encode() + b"\0", "recorded file is missing from the commit")

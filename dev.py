@@ -13026,6 +13026,9 @@ def main():
             unicode_names = execute([sys.executable, "parity/linked_pull_unicode.py"],
                                     "linked-pull-unicode", timeout=180)
             print(unicode_names.rstrip().splitlines()[-1])
+            literal_names = execute([sys.executable, "parity/linked_pull_literal_names.py"],
+                                     "linked-pull-literal-names", timeout=180)
+            print(literal_names.rstrip().splitlines()[-1])
             rollback = execute([sys.executable, "parity/linked_pull_rollback.py"],
                                "linked-pull-rollback", timeout=180)
             print(rollback.rstrip().splitlines()[-1])

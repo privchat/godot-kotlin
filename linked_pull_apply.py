@@ -20,7 +20,7 @@ import time
 from linked_pull_recovery import (
     DIR_FLAGS, EXTENDED_SCHEMA, FILE_COUNTS, FILE_FLAGS, GIT, GIT_ENV, MAX_MANIFEST, MAX_PAYLOAD,
     MULTI_SCHEMA, OBJECT_PROOF, OID, OWNER, OWNER_RECORD,
-    SCHEMA, SETTLEMENT, SLOTS, WIDE_SCHEMA, Refused, direct_refs, exact_spelling, git, identity, journal_files, leaf_name, load_manifest,
+    SCHEMA, SETTLEMENT, SLOTS, WIDE_SCHEMA, Refused, direct_refs, exact_spelling, git, identity, journal_files, leaf_name, load_manifest, portable_leaf_name,
     metadata, need, orientation, owned_directory, owned_file, prepare_object_proof, receipt, verify_archived_proof,
     verify_branch_owner, verify_commit_pair, verify_receipt, verify_root_spellings,
 )
@@ -194,7 +194,7 @@ def safe_index(root, admin, entries, old):
     git(root, admin, "diff-index", "--cached", "--quiet", "--no-ext-diff", "--no-textconv", old, "--")
 
 
-def changed_files(root, admin, project, old, new, schema, *, allow_mode_change, allow_utf8_paths):
+def changed_files(root, admin, project, old, new, schema, *, allow_mode_change, allow_utf8_paths, allow_literal_names):
     git(root, admin, "merge-base", "--is-ancestor", old, new)
     raw = git(root, admin, "diff-tree", "-r", "-z", "--raw", "--no-abbrev", "--no-renames", "--no-commit-id", old, new)
     rows = raw.split(b"\0")
@@ -209,9 +209,11 @@ def changed_files(root, admin, project, old, new, schema, *, allow_mode_change, 
         need(allow_mode_change or fields[1] == fields[0][1:], "Git executable-bit changes require explicit authorization")
         name = leaf.decode("utf-8")
         need(leaf_name(name) and name not in files, "tracked target must be a unique ordinary top-level name")
-        need(allow_utf8_paths or (name.isascii() and " " not in name),
+        need(allow_literal_names or portable_leaf_name(name),
+             "literal punctuation or symbols require explicit authorization")
+        need(allow_literal_names or allow_utf8_paths or (name.isascii() and " " not in name),
              "non-ASCII or spaced root names require explicit authorization")
-        need(not git(root, admin, "check-attr", "-z", "--all", "--", name), "tracked target uses Git checkout attributes")
+        need(not git(root, admin, "--literal-pathspecs", "check-attr", "-z", "--all", "--", name), "tracked target uses Git checkout attributes")
         oid = fields[3].decode("ascii")
         need(OID.fullmatch(oid), "malformed incoming blob")
         length = int(git(root, admin, "cat-file", "-s", oid))
@@ -508,7 +510,7 @@ def transaction(files, root, admin, project, entries, owner_fd, journal, manifes
             verify_branch_owner(root, admin, manifest, branch)
             safe_index(root, admin, entries, manifest[index_state])
             verify_indexes(root, admin, manifest, index_state)
-            need(not git(root, admin, "check-attr", "-z", "--all", "--", *(name for name, _, _ in targets)),
+            need(not git(root, admin, "--literal-pathspecs", "check-attr", "-z", "--all", "--", *(name for name, _, _ in targets)),
                  "tracked target uses Git checkout attributes")
             checkpoint("prepared")
             check(prefix, index_state, fresh=True)
@@ -568,7 +570,7 @@ def require_grants(root, old, new):
 
 
 def apply(root, tracker, old, new, *, multi=False, wide=False, extended=False, allow_mode_change=False,
-          allow_utf8_paths=False, checkpoint=lambda _: None):
+          allow_utf8_paths=False, allow_literal_names=False, checkpoint=lambda _: None):
     files = MacFiles()
     require_grants(root, old, new)
     need(sum((multi, wide, extended)) <= 1, "choose one multi-file transaction mode")
@@ -594,7 +596,7 @@ def apply(root, tracker, old, new, *, multi=False, wide=False, extended=False, a
         verify_branch_owner(root, admin, manifest, old)
         safe_index(root, admin, entries, old)
         incoming = changed_files(root, admin, project, old, new, schema, allow_mode_change=allow_mode_change,
-                                 allow_utf8_paths=allow_utf8_paths)
+                                 allow_utf8_paths=allow_utf8_paths, allow_literal_names=allow_literal_names)
         if schema != SCHEMA:
             manifest["paths"] = [{"path": name, "file": []} for name in incoming]
         else:
@@ -665,8 +667,10 @@ def main():
                         help="also allow an explicit executable-bit change for existing regular files")
     parser.add_argument("--allow-utf8-paths", action="store_true",
                         help="also allow bounded UTF-8 or space-containing existing root names")
+    parser.add_argument("--allow-literal-root-names", action="store_true",
+                        help="also allow bounded literal punctuation and symbols in existing root names")
     args = parser.parse_args()
-    if args.resume and (args.allow_git_mode_change or args.allow_utf8_paths):
+    if args.resume and (args.allow_git_mode_change or args.allow_utf8_paths or args.allow_literal_root_names):
         parser.error("--resume uses the paths and modes already recorded by the original invocation")
     try:
         if args.resume:
@@ -674,7 +678,8 @@ def main():
         else:
             result = apply(args.project, args.tracker, args.expect_old, args.expect_incoming,
                            multi=args.multi_file, wide=args.wide_file_set, extended=args.extended_file_set,
-                           allow_mode_change=args.allow_git_mode_change, allow_utf8_paths=args.allow_utf8_paths)
+                           allow_mode_change=args.allow_git_mode_change, allow_utf8_paths=args.allow_utf8_paths,
+                           allow_literal_names=args.allow_literal_root_names)
         print(json.dumps(result, sort_keys=True))
     except BlockingIOError:
         print(json.dumps({"state": "busy"}))
