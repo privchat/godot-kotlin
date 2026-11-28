@@ -12,16 +12,20 @@ from editor_vcs import ROOT, prepare, run
 from editor_vcs_buffer_panel import ADDON, PROJECT
 
 sys.path.insert(0, str(ROOT))
+from parity.linked_pull_advanced_tracker import diverge
 from parity.linked_pull_recovery import BRANCH, LEAF, TRACKER, fixture, run_git, snapshot
 from parity.linked_pull_retire import advance, apply_crash, invoke
 
 CASES = ("resume", "rollback", "cancel", "missing-grant", "no-inspection", "late-disk", "late-open",
          "finalize", "finalize-open", "finalize-late-disk", "finalize-missing-grant",
-         "archive-drift", "archive-settled", "archive-no-receipt", "archive-foreign-lock")
-MUTATING = {"resume", "rollback", "finalize", "finalize-open", "archive-drift", "archive-settled"}
-ARCHIVE_REFUSALS = {
+         "archive-drift", "archive-settled", "archive-no-receipt", "archive-foreign-lock",
+         "tracker-advanced", "tracker-stale", "tracker-diverged", "tracker-unpublished")
+MUTATING = {"resume", "rollback", "finalize", "finalize-open", "archive-drift", "archive-settled", "tracker-advanced"}
+INSPECTION_REFUSALS = {
     "archive-no-receipt": "no durable publication receipt",
     "archive-foreign-lock": "index lock does not belong",
+    "tracker-diverged": "Git did not confirm the recovery layout or ref",
+    "tracker-unpublished": "the linked Pull has not published at the recorded branch tip",
 }
 
 PROBE = r'''@tool
@@ -77,8 +81,9 @@ func _run() -> void:
 				or offers_release != (facts.case == "archive-drift"):
 				get_tree().quit(3)
 				return
-		elif str(facts.case).begins_with("finalize"):
-			if choice.item_count != 1 or choice.get_item_text(0) != "Finalize the published fast-forward":
+		elif str(facts.case).begins_with("finalize") or not str(facts.expected_tracker).is_empty():
+			if choice.item_count != 1 or choice.get_item_text(0) != "Finalize the published fast-forward" \
+				or (not str(facts.expected_tracker).is_empty() and not str(facts.expected_tracker) in dialog.dialog_text):
 				get_tree().quit(2)
 				return
 		if facts.case == "cancel":
@@ -87,6 +92,13 @@ func _run() -> void:
 			result = not dialog.visible and str(facts.operation) in _panel().text
 		else:
 			choice.select(int(facts.case == "resume" or facts.case == "late-disk"))
+			if facts.case == "tracker-stale":
+				var project := ProjectSettings.globalize_path("res://")
+				var git_exit := OS.execute("/usr/bin/git", ["-C", project, "update-ref",
+					str(facts.tracker_ref), str(facts.new), str(facts.expected_tracker)])
+				if git_exit != 0:
+					get_tree().quit(4)
+					return
 			if facts.case in ["late-disk", "finalize-late-disk"]:
 				var file := FileAccess.open("res://" + str(facts.leaf), FileAccess.WRITE)
 				file.store_string("late disk edit\n")
@@ -150,14 +162,21 @@ def check(case, engine, extension_dir):
         root = Path(work).resolve()
         (root / "home").mkdir()
         archive_only = case.startswith("archive-")
-        published = archive_only or case.startswith("finalize")
+        advanced_tracker = case.startswith("tracker-")
+        published = archive_only or case.startswith("finalize") or (advanced_tracker and case != "tracker-unpublished")
         primary, linked, admin, old, new, leaf = fixture_material(root, case in ("late-open", "finalize-open"))
         live_path, index_path = linked / leaf, admin / "index"
         original = live_path.read_bytes()
         phase = {"archive-settled": "unlocked", "archive-no-receipt": "before-publication-record",
                  "resume": "worktree"}.get(case, "ref" if published else "index")
+        if advanced_tracker and published:
+            phase = "before-publication-record"
         apply_crash(root, admin, phase)
-        inspect_refusal = ARCHIVE_REFUSALS.get(case, "")
+        inspect_refusal = INSPECTION_REFUSALS.get(case, "")
+        tracker = ""
+        if advanced_tracker:
+            tracker = diverge(root, linked, old) if case == "tracker-diverged" else advance(root, linked)
+            assert not (admin / "kotlin-pull-pending" / "published.json").exists()
         if archive_only:
             later = advance(root, linked)
             run_git(linked, "update-ref", BRANCH, later)
@@ -175,8 +194,13 @@ def check(case, engine, extension_dir):
                 assert report["operation"]["owned_index_lock"] == (case == "archive-drift"), report
         else:
             code, report = invoke("linked_pull_recovery.py", linked, "--slot", "pending", "--identify-operation")
-            state = "published" if published else "pending"
-            assert code == 0 and report["state"] == report["operation"]["state"] == state, report
+            if inspect_refusal:
+                assert code == 1 and inspect_refusal in report["reason"], report
+            else:
+                state = "published" if published else "pending"
+                assert code == 0 and report["state"] == report["operation"]["state"] == state, report
+                if advanced_tracker:
+                    assert report["operation"]["expected_tracker"] == tracker, report
         if not inspect_refusal:
             assert report["operation"]["files"] == [leaf]
         published_checkout = snapshot([live_path, index_path])
@@ -203,14 +227,17 @@ def check(case, engine, extension_dir):
                 "finalize-open": "Finalized the published linked Pull",
                 "finalize-late-disk": "Linked Pull recovery refused", "finalize-missing-grant": "grants are required",
                 "archive-drift": "Archived the verified linked Pull publication",
-                "archive-settled": "Archived the verified linked Pull publication"}
+                "archive-settled": "Archived the verified linked Pull publication",
+                "tracker-advanced": "Finalized the published linked Pull",
+                "tracker-stale": "the recorded branch or tracker has changed"}
         prepare(linked, extension_dir, False)
         shutil.copytree(ROOT / "editor-addons" / ADDON, linked / "addons" / ADDON)
         (linked / "project.godot").write_text(PROJECT)
         (linked / "addons/probe/probe.gd").write_text(PROBE)
         (linked / "cases.json").write_text(json.dumps({
             "case": case, "operation": operation, "leaf": leaf, "old": old, "new": new, "want": want.get(case, ""),
-            "archive_only": archive_only, "inspect_refusal": inspect_refusal,
+            "archive_only": archive_only, "inspect_refusal": inspect_refusal, "expected_tracker": tracker,
+            "tracker_ref": TRACKER,
         }))
         tools = root / "trusted $tools"
         tools.mkdir()
@@ -252,6 +279,8 @@ def check(case, engine, extension_dir):
                 protected.pop(linked / leaf)
                 assert (linked / leaf).read_bytes() == b"late disk edit\n"
             assert snapshot(protected) == protected
+        if case == "tracker-stale":
+            refs = refs.replace(f"{tracker} {TRACKER}", f"{new} {TRACKER}")
         assert run_git(primary, "show-ref") == refs
 
 

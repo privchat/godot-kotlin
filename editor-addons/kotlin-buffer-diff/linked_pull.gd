@@ -195,6 +195,9 @@ static func pending_action(operation: Dictionary, resume: bool) -> Dictionary:
 		if operation.get("owned_index_lock") == true:
 			args.append("--release-journal-index-lock")
 	if published:
+		var tracker: String = operation.get("expected_tracker", "")
+		if not tracker.is_empty():
+			args.append_array(PackedStringArray(["--expect-tracker", tracker]))
 		return _run_tool(tools, "finalize", args)
 	if resume:
 		args.append_array(PackedStringArray(["--resume", "--tracker", operation["tracker"]]))

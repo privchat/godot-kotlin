@@ -492,6 +492,8 @@ func _confirm_pending_recovery() -> void:
 	]
 	if archive_only and _pending_snapshot.get("owned_index_lock") == true:
 		_pending_dialog.dialog_text += "\n\nRelease this journal's verified index lock."
+	if _pending_snapshot.has("expected_tracker"):
+		_pending_dialog.dialog_text += "\n\nVerified tracker: " + _pending_snapshot["expected_tracker"]
 	_pending_dialog.popup_centered()
 
 

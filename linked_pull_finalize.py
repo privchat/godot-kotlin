@@ -18,7 +18,7 @@ from linked_pull_apply import (
 from linked_pull_recovery import (
     DIGEST, FILE_FLAGS, MAX_MANIFEST, OID, SLOTS, Refused, direct_refs, exact_spelling, git, identity, journal_files,
     load_manifest, metadata, need, owned_directory, owned_file, pending_operation_id, retained_archive, verify_branch_owner,
-    verify_commit_pair, verify_historical_objects, verify_publication, verify_receipt,
+    verify_commit_pair, verify_historical_objects, verify_publication, verify_receipt, verify_tracker_descendant,
     SETTLEMENT,
 )
 
@@ -199,9 +199,7 @@ def finalize(root, old, new, *, archive_settled=False, archive_published=False, 
         if expected_tracker is not None:
             # A verified live branch stays at the publication commit while fetch advances
             # the tracker. Refuse a rewind, divergent tip or non-commit even under opt-in.
-            need(git(root, admin, "cat-file", "-t", expected_tracker) == b"commit\n",
-                 "expected tracker does not point to a commit")
-            git(root, admin, "merge-base", "--is-ancestor", new, expected_tracker)
+            verify_tracker_descendant(root, admin, new, expected_tracker)
         verify_commit_pair(root, admin, manifest)
         need(absent(entries, "HEAD.lock") and all(absent(entries, name) for name in GIT_IN_PROGRESS),
              "another Git operation is in progress")

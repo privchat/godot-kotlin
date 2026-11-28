@@ -448,6 +448,12 @@ def direct_refs(root, admin, manifest, *, expected_tracker=None):
     return refs
 
 
+def verify_tracker_descendant(root, admin, incoming, tracker):
+    need(git(root, admin, "cat-file", "-t", tracker) == b"commit\n",
+         "expected tracker does not point to a commit")
+    git(root, admin, "merge-base", "--is-ancestor", incoming, tracker)
+
+
 def verify_root_spellings(root, admin, revisions, paths, *, old_missing=(), new_missing=()):
     paths = tuple(paths)
     for revision, missing in zip(revisions, (old_missing, new_missing), strict=True):
@@ -768,15 +774,24 @@ def inspect(root, *, slot, destination=None, selected=None, identify_operation=F
              "unsafe recovery owner file")
         fcntl.flock(owner_fd, fcntl.LOCK_SH | fcntl.LOCK_NB)
         manifest = load_manifest(journal, project, entries, owner)
-        refs = direct_refs(root, admin, manifest)
+        expected_tracker = None
+        if identify_operation:
+            tracker = git(root, admin, "show-ref", "--verify", "--hash", manifest["tracker"]).decode("ascii").strip()
+            need(OID.fullmatch(tracker) and len(tracker) == len(manifest["new"]), "invalid tracker commit ID")
+            if tracker != manifest["new"]:
+                expected_tracker = tracker
+        refs = direct_refs(root, admin, manifest, expected_tracker=expected_tracker)
+        if expected_tracker is not None:
+            need(refs[0] == manifest["new"], "the linked Pull has not published at the recorded branch tip")
+            verify_tracker_descendant(root, admin, manifest["new"], expected_tracker)
         verify_commit_pair(root, admin, manifest)
         verify_branch_owner(root, admin, manifest, refs[0])
 
         def check_snapshot():
             need(identity(owner) == identity(os.stat(OWNER, dir_fd=entries, follow_symlinks=False)) and
                  identity(os.fstat(project)) == identity(root.lstat()) and identity(os.fstat(entries)) == identity(admin.lstat()) and
-                 identity(os.fstat(journal)) == identity(journal_path.lstat()) and refs == direct_refs(root, admin, manifest),
-                 "snapshot identity changed")
+                 identity(os.fstat(journal)) == identity(journal_path.lstat()) and
+                 refs == direct_refs(root, admin, manifest, expected_tracker=expected_tracker), "snapshot identity changed")
 
         def report(result):
             if identify_operation and result["state"] in ("pending", "published"):
@@ -785,6 +800,8 @@ def inspect(root, *, slot, destination=None, selected=None, identify_operation=F
                     "old": manifest["old"], "incoming": manifest["new"], "tracker": manifest["tracker"],
                     "files": [name for name, _, _ in journal_files(manifest)],
                 }
+                if expected_tracker is not None:
+                    result["operation"]["expected_tracker"] = expected_tracker
             return result
 
         if manifest["schema"] != SCHEMA:
