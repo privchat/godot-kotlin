@@ -97,3 +97,5 @@ Callable-reference completion also indexes the declared extension-property name.
 Constructor references written through source type aliases use the exact alias spelling for completion and open the alias declaration for navigation. Kotlin must select a constructor using the existing expected function type, and typing or ambiguity errors refuse the result.
 
 Both exact menus recognize parenthesized function types in extension declaration heads. The spelling still needs a successful FIR check with the actual receiver and expected type. A destructuring declaration or anonymous function does not provide an extension name.
+
+The annotation menu considers top-level source type aliases in the current package, wildcard imports and the written package qualifier. The compiler proves the actual annotation constructor, arguments and use-site target. Navigating from an annotation alias opens its declaration only after a successful compile.

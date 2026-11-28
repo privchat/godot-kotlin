@@ -1016,6 +1016,10 @@ private annotation class ProjectHidden
 @Target(AnnotationTarget.CLASS)
 annotation class ProjectOnlyClass
 class Scope { annotation class ProjectNested }
+typealias InspectLabel = ProjectMarker
+typealias InspectLabelInvalid = Int
+typealias InspectLabelWrong = ProjectOnlyClass
+private typealias InspectLabelPrivate = ProjectMarker
 """)
                     (project / "scripts/SessionAnnotations.kt").write_text("""package editor.labels
 @Target(AnnotationTarget.FUNCTION, AnnotationTarget.PROPERTY_GETTER)
@@ -1025,10 +1029,14 @@ private annotation class SessionHidden
 annotation class SessionClassOnly
 class SessionOrdinary
 class Scope { annotation class SessionNested }
+typealias ReviewStamp = SessionMarker
+typealias ReviewStampWrong = SessionClassOnly
+typealias ReviewStub = SessionOrdinary
 """)
                     (project / "scripts/DecoyAnnotations.kt").write_text("""package editor.labels.other
 annotation class SessionMarker(val level: Int = 0)
 annotation class SessionForeign
+typealias ReviewStray = SessionForeign
 """)
                 elif mode == "kimportlookup":
                     (project / "scripts/EditorImportModel.kt").write_text("""package sdk.editor.config

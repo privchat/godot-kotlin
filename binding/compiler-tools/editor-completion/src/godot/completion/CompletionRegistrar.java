@@ -79,6 +79,7 @@ import org.jetbrains.kotlin.fir.expressions.FirResolvedQualifier;
 import org.jetbrains.kotlin.fir.expressions.FirBlock;
 import org.jetbrains.kotlin.fir.expressions.FirFunctionCall;
 import org.jetbrains.kotlin.fir.expressions.FirImplicitInvokeCall;
+import org.jetbrains.kotlin.fir.expressions.FirAnnotationCall;
 import org.jetbrains.kotlin.fir.expressions.FirCall;
 import org.jetbrains.kotlin.fir.expressions.FirCallableReferenceAccess;
 import org.jetbrains.kotlin.fir.expressions.FirDelegatedConstructorCall;
@@ -302,6 +303,18 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                         }
                     });
                 }
+                @Override public Set<FirExpressionChecker<FirAnnotationCall>> getAnnotationCallCheckers() {
+                    if (LOOKUP == null || !QUALIFIED_NAVIGATION || !COMPLETE_SOURCE_SCOPE) return Set.of();
+                    return Set.of(new FirExpressionChecker<>(MppCheckerKind.Common) {
+                        @Override public void check(CheckerContext context, DiagnosticReporter reporter,
+                                                    FirAnnotationCall annotation) {
+                            if (annotation.getAnnotationTypeRef() instanceof FirResolvedTypeRef type) {
+                                reportTypeLookup(context, type, true);
+                            }
+                        }
+                    });
+                }
+
                 @Override public Set<FirExpressionChecker<FirCall>> getCallCheckers() {
                     if (LOOKUP == null) return Set.of();
                     return Set.of(new FirExpressionChecker<>(MppCheckerKind.Common) {
@@ -610,6 +623,10 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
     }
 
     private static void reportTypeLookup(CheckerContext context, FirResolvedTypeRef ref) {
+        reportTypeLookup(context, ref, false);
+    }
+
+    private static void reportTypeLookup(CheckerContext context, FirResolvedTypeRef ref, boolean annotationUse) {
         if (!isLookupBuffer(context) || ref instanceof FirErrorTypeRef || ref.getConeType() instanceof ConeErrorType
                 || !(ref.getDelegatedTypeRef() instanceof FirUserTypeRef user) || user.getQualifier().isEmpty()) return;
         var parts = user.getQualifier();
@@ -632,6 +649,12 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
             if (id == null) return;
         }
         var symbol = FirSymbolProviderKt.getSymbolProvider(context.getSession()).getClassLikeSymbolByClassId(id);
+        if (annotationUse) {
+            if (!(symbol instanceof FirTypeAliasSymbol alias) || !alias.getOrigin().getFromSource()
+                    || alias.getSource() == null) return;
+            // FIR can resolve an alias before Kotlin rejects its annotation target or arguments.
+            System.out.println("GODOT_K2_ANNOTATION_ALIAS_CANDIDATE");
+        }
         reportSourceClassifier(context, symbol, part.getName());
     }
 

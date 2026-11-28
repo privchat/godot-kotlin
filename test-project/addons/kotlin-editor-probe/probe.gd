@@ -11190,12 +11190,33 @@ func _kotlin_annotation_packages() -> void:
 			["wildcard", "package test.project\nimport editor.labels.*\n@Session fun inspect() = 0\n", 2, "Session", ["SessionMarker"]],
 			["qualified", "package test.project\n@editor.labels.Session fun inspect() = 0\n", 1, "Session", ["SessionMarker"]],
 			["qualified_use_site", "package test.project\n@get:editor.labels.Session(7) val inspect: Int get() = 0\n", 1, "Session", ["SessionMarker"]],
+			["same_package_typealias", "package test.project\n@InspectL fun inspect() = 0\n", 1, "InspectL", ["InspectLabel"]],
+			["wildcard_typealias", "package test.project\nimport editor.labels.*\n@ReviewSt(7) fun inspect() = 0\n",
+				2, "ReviewSt", ["ReviewStamp"]],
+			["qualified_typealias", "package test.project\n@get:editor.labels.ReviewSt(7) val inspect: Int get() = 0\n",
+				1, "ReviewSt", ["ReviewStamp"]],
 		]
 		for row in rows:
 			var exact := await _await_compiler_options(editor, row[1], row[2], row[3], row[4], 9500)
 			var passed: bool = exact and editor.text == row[1]
 			print("KOTLIN_ANNOTATION_PACKAGE case=", row[0], " passed=", passed)
 			_check(passed, "package annotation completion failed for " + row[0])
+			if passed and row[0] == "qualified_typealias":
+				editor.set_code_completion_selected_index(0)
+				editor.confirm_code_completion(true)
+				var inserted: bool = editor.text == String(row[1]).replace("ReviewSt(7)", "ReviewStamp(7)")
+				print("KOTLIN_ANNOTATION_PACKAGE alias_inserted=", inserted)
+				_check(inserted, "annotation alias insertion changed the use-site or arguments")
+		editor.cancel_code_completion()
+		var base := EditorInterface.get_base_control()
+		var alias_use := "package test.project\n@InspectLabel fun inspect() = 0\n"
+		var alias_exact := await _analysis_source_preview(editor, base, alias_use, 7, "InspectLabel", "LocalAnnotations.kt", 1)
+		print("KOTLIN_ANNOTATION_PACKAGE alias_exact=", alias_exact)
+		_check(alias_exact, "annotation alias use did not open its exact declaration")
+		editor.text = "package test.project\n@InspectLabelWrong fun inspect() = 0\n"
+		var wrong_use_refused := await _p5295_lookup_refused(editor, base, "InspectLabelWrong", 1, 2)
+		print("KOTLIN_ANNOTATION_PACKAGE wrong_use_site_refused=", wrong_use_refused)
+		_check(wrong_use_refused, "invalid target annotation alias navigated")
 		var ambiguous_source := "package test.project\nimport editor.labels.*\nimport editor.labels.other.*\n@SessionM fun inspect() = 0\n"
 		editor.cancel_code_completion()
 		editor.text = ambiguous_source

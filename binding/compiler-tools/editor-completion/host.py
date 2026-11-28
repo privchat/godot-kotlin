@@ -458,7 +458,7 @@ ANCHOR_RESTRICTED_CLASSIFIER = re.compile(
     r"\b(?:private|protected)\s+(?:(?:final|open|abstract|sealed|data|value|enum|annotation|expect|actual)\s+)*"
     r"(?:class|interface|object)\s+([^\W\d]\w*)"
 )
-ANNOTATION_DECLARATION = re.compile(r"\bannotation\s+class\s+([^\W\d]\w*)")
+ANNOTATION_CANDIDATE_DECLARATION = re.compile(r"\b(?:annotation\s+class|typealias)\s+([^\W\d]\w*)")
 STRING_TEMPLATE_EXPRESSION = re.compile(r"\$[{]")
 ANCHOR_HIDDEN = re.compile(HIDDEN_TEXT.pattern + r"|`[^`\r\n]*`")
 ANCHOR_FUNCTION_PARAMETER = re.compile(r"[^\W\d]\w*\s*:\s*")
@@ -1535,7 +1535,7 @@ ANNOTATION_PACKAGE_QUALIFIER = re.compile(
     r"(?<![\w`])@(?:(?:file|field|property|get|set|receiver|param|setparam|delegate):\s*)?("
     + ANCHOR_TYPE_NAME + r")\s*\.\s*\Z"
 )
-ANNOTATION_PACKAGE_TOKENS = re.compile(ANNOTATION_DECLARATION.pattern + r"|([{}])")
+ANNOTATION_PACKAGE_TOKENS = re.compile(ANNOTATION_CANDIDATE_DECLARATION.pattern + r"|([{}])")
 
 
 def indexed_annotation_candidates(sources, packages, prefix, names):
@@ -1576,7 +1576,7 @@ def annotation_completions(source_text, sources, output, env, prefix, complete_s
     else:
         packages = visible_source_packages(imports)
         imported = {alias or name for name, alias in CALLABLE_REFERENCE_IMPORT.findall(imports)}
-        declared = set(ANNOTATION_DECLARATION.findall(anchor_source_text(source_text)))
+        declared = set(ANNOTATION_CANDIDATE_DECLARATION.findall(anchor_source_text(source_text)))
         names = {name for name in imported | declared
                  if name != prefix and name.startswith(prefix) and IDENTIFIER.fullmatch(name)}
         indexed_sources = sources[1:]
@@ -1764,7 +1764,7 @@ def infer(sources, output, env, overlay_count, complete_scope, coverage, attachm
             return ""
         if exit_code != 0:
             exact_values = {"GODOT_K2_IMPORT_CANDIDATE", "GODOT_K2_SINGLETON_VALUE_CANDIDATE",
-                            "GODOT_K2_CONSTRUCTOR_ALIAS_REFERENCE_CANDIDATE"}
+                            "GODOT_K2_CONSTRUCTOR_ALIAS_REFERENCE_CANDIDATE", "GODOT_K2_ANNOTATION_ALIAS_CANDIDATE"}
             if exact_values.intersection(stdout.splitlines()) or not errors_allow_fir_call(
                     source, lookup, stdout, "".join(diagnostics)):
                 return ""
