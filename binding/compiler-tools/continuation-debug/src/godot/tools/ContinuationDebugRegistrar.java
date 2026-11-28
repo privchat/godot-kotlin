@@ -174,8 +174,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     stage = Stage.OPEN_GROUP;
                     return;
                 }
-                if (stage == Stage.OPEN_GROUP && position.line() > transfer.line() &&
-                    (token == KtTokens.IF_KEYWORD || token == KtTokens.WHEN_KEYWORD || token == KtTokens.TRY_KEYWORD))
+                if (stage == Stage.OPEN_GROUP && position.line() > transfer.line())
                     operands.put(transfer, new TransferOperandToken(position, token));
                 transfer = null;
             }
@@ -3486,9 +3485,11 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 new SourcePosition(owner.line(), entry.getColumnNumber(owner.offset())));
             if (proof == null) return null;
             var origin = conditionalOrigin(value);
-            if (proof.keyword() == KtTokens.IF_KEYWORD && origin != IrStatementOrigin.Companion.getIF() ||
-                proof.keyword() == KtTokens.WHEN_KEYWORD && origin != IrStatementOrigin.Companion.getWHEN() ||
-                proof.keyword() == KtTokens.TRY_KEYWORD && !(value instanceof IrTry)) return null;
+            boolean conditional = proof.keyword() == KtTokens.IF_KEYWORD && origin == IrStatementOrigin.Companion.getIF() ||
+                proof.keyword() == KtTokens.WHEN_KEYWORD && origin == IrStatementOrigin.Companion.getWHEN() ||
+                proof.keyword() == KtTokens.TRY_KEYWORD && value instanceof IrTry;
+            boolean shortCircuit = value instanceof IrWhen when && shortCircuitOperand(when) != null;
+            if (!conditional && !shortCircuit) return null;
             var site = splitOperandLocation(proof.source());
             return site != null && site.offset() == value.getStartOffset() ? site : null;
         }

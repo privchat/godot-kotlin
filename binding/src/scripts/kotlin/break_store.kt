@@ -1269,6 +1269,61 @@ class BreakStore : GodotScript() {
 
     fun kotlin_conditional_for_sources_trace(): String = continuationTrace
 
+    fun kotlin_boolean_return_groups(mode: Long): Boolean {
+        continuationTrace = ""
+        var observed = 130L
+        fun test(tag: String, value: Boolean): Boolean {
+            continuationTrace += tag
+            return value
+        }
+        if (mode == 1L) {
+            observed += 1L
+            return (
+                (/* direct grouped and skipped */ test("a", false) && test("n", true))
+            )
+        }
+        if (mode == 2L) {
+            observed += 2L
+            return ((
+                (/* direct grouped and evaluated */ test("b", true) && test("c", true))
+            ))
+        }
+        if (mode == 3L) {
+            observed += 3L
+            val result = run done@{
+                return@done (
+                    (/* labeled grouped or skipped */ test("d", true) || test("n", false))
+                )
+            }
+            continuationTrace += "e"
+            return result
+        }
+        if (mode == 4L) {
+            observed += 4L
+            val result = run done@{
+                return@done ((
+                    (/* labeled grouped or evaluated */ test("f", false) || test("g", true))
+                ))
+            }
+            continuationTrace += "h"
+            return result
+        }
+        if (mode == 5L) {
+            observed += 5L
+            return (
+                test("i", true) // ordinary return control
+            )
+        }
+        if (mode == 6L && test("j", false)) {
+            return ((
+                (/* unopened grouped return check */ test("n", true) || test("n", false))
+            ))
+        }
+        return test("z", false)
+    }
+
+    fun kotlin_boolean_return_groups_trace(): String = continuationTrace
+
     private fun continuationBoolean(tag: String, value: Boolean): Boolean {
         continuationTrace += tag
         return value

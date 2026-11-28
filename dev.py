@@ -13750,6 +13750,10 @@ def main():
                        "--log", str(LOGS / "debugger-conditional-for-sources-engine.log")],
                       "debugger-conditional-for-sources", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
+                       "--case", "boolean-return-groups",
+                       "--log", str(LOGS / "debugger-boolean-return-groups-engine.log")],
+                      "debugger-boolean-return-groups", timeout=150).strip())
+        print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "grouped-membership", "--log", str(LOGS / "debugger-grouped-membership-engine.log")],
                       "debugger-grouped-membership", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
