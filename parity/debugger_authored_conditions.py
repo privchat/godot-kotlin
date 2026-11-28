@@ -687,6 +687,34 @@ def split_comparison_inline_guard(source):
     return fixture, expected
 
 
+def split_prefix_operands(source):
+    function = "kotlin_split_prefix_operands"
+    body = method_lines(source, function)
+    markers = ("minus group", "plus right", "Boolean not right", "custom not right",
+               "constant right", "native number right")
+    negative, positive, conditional, custom_not, literal, builtin = [
+        next(i for i, text in body if marker in text) for marker in markers
+    ]
+    interior = next(i for i, text in body if 'continuationTrace += "m"' in text)
+    returned = next(i for i, text in body if 'return "' in text)
+    fixture = {
+        "anchors": [negative, positive, conditional, custom_not, literal, builtin, interior],
+        "step_after": [builtin],
+        "calls": [[function, False], [function, True]],
+        "results": ["-3:14:false:true:-12:-55:55:mMpPcNn", "-3:14:true:true:-12:-63:63:mMpPbcNn"],
+    }
+    snapshots = [
+        (negative, "", 1), (positive, "mM", 3), (custom_not, "mMpP", 7),
+        (literal, "mMpPcN", 23), (builtin, "mMpPcN", 23), (returned, "mMpPcNn", 55),
+        (negative, "", 1), (positive, "mM", 3), (conditional, "mMpP", 7),
+        (custom_not, "mMpPb", 15), (literal, "mMpPbcN", 31),
+        (builtin, "mMpPbcN", 31), (returned, "mMpPbcNn", 63),
+    ]
+    expected = [([STORE, line, function], {"continuationTrace": trace, "count": count})
+                for line, trace, count in snapshots]
+    return fixture, expected
+
+
 def selector_chain_locals(source):
     direct = "kotlin_selector_chain_direct"
     nullable = "kotlin_selector_chain_nullable"
@@ -1597,6 +1625,7 @@ CASES = {
     "split-literal-null": split_literal_null,
     "split-floating-comparisons": split_floating_comparisons,
     "split-comparison-inline-guard": split_comparison_inline_guard,
+    "split-prefix-operands": split_prefix_operands,
     "selector-chain-locals": selector_chain_locals,
     "inline-scope-snapshot": inline_scope_snapshot,
     "finally-definite-assignment": finally_definite_assignment,

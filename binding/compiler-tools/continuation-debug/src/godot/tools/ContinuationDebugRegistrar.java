@@ -193,9 +193,9 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                                   Map<SourcePosition, Set<SourcePosition>> authoredWhenSubjects,
                                   Set<SourcePosition> authoredLoopConditions,
                                   Set<SourcePosition> destructuringHeaders,
-                                  Map<SourcePosition, SplitOperandToken> binaryOperands,
+                                  Map<SourcePosition, SplitOperandToken> operatorOperands,
                                   Map<SourcePosition, InfixOperandToken> infixOperands) {
-        private static final Map<IElementType, IrStatementOrigin> BINARY_OPERATOR_ORIGINS = Map.ofEntries(
+        private static final Map<IElementType, IrStatementOrigin> SPLIT_OPERATOR_ORIGINS = Map.ofEntries(
             Map.entry(KtTokens.ANDAND, IrStatementOrigin.Companion.getANDAND()),
             Map.entry(KtTokens.OROR, IrStatementOrigin.Companion.getOROR()),
             Map.entry(KtTokens.LT, IrStatementOrigin.Companion.getLT()),
@@ -211,6 +211,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             Map.entry(KtTokens.MINUS, IrStatementOrigin.Companion.getMINUS()),
             Map.entry(KtTokens.MUL, IrStatementOrigin.Companion.getMUL()),
             Map.entry(KtTokens.DIV, IrStatementOrigin.Companion.getDIV()),
+            Map.entry(KtTokens.EXCL, IrStatementOrigin.Companion.getEXCL()),
             Map.entry(KtTokens.PERC, IrStatementOrigin.Companion.getPERC()),
             Map.entry(KtTokens.PLUSEQ, IrStatementOrigin.Companion.getPLUSEQ()),
             Map.entry(KtTokens.MINUSEQ, IrStatementOrigin.Companion.getMINUSEQ()),
@@ -231,7 +232,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var authoredWhenSubjects = new HashMap<SourcePosition, Set<SourcePosition>>();
             var authoredLoopConditions = new HashSet<SourcePosition>();
             var destructuringHeaders = new HashSet<SourcePosition>();
-            var binaryOperands = new HashMap<SourcePosition, SplitOperandToken>();
+            var operatorOperands = new HashMap<SourcePosition, SplitOperandToken>();
             var infixOperands = new HashMap<SourcePosition, InfixOperandToken>();
             var text = String.join("\n", lines);
             var lexer = new KotlinLexer();
@@ -248,7 +249,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             SourcePosition pendingWhile = null;
             SourcePosition openedWhile = null;
             SourcePosition pendingBinding = null;
-            SourcePosition pendingBinaryOperator = null;
+            SourcePosition pendingSplitOperator = null;
             SourcePosition groupedOperand = null;
             IrStatementOrigin pendingOrigin = null;
             SourcePosition previousIdentifier = null;
@@ -271,26 +272,26 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 previousIdentifier = token == KtTokens.IDENTIFIER ? position : null;
                 previousStart = start;
                 previousEnd = lexer.getTokenEnd();
-                if (pendingBinaryOperator != null) {
+                if (pendingSplitOperator != null) {
                     if (token == KtTokens.LPAR) {
                         if (groupedOperand == null) groupedOperand = position;
                     } else {
                         // The IR may start at either the opening group or its first inner token.
                         // Prefer the authored opener unless it is still on the operator's line.
-                        var operand = groupedOperand != null && groupedOperand.line() > pendingBinaryOperator.line()
+                        var operand = groupedOperand != null && groupedOperand.line() > pendingSplitOperator.line()
                             ? groupedOperand : position;
-                        if (operand.line() > pendingBinaryOperator.line()) {
-                            var proof = new SplitOperandToken(pendingBinaryOperator, operand, pendingOrigin);
-                            binaryOperands.put(position, proof);
-                            if (groupedOperand != null) binaryOperands.put(groupedOperand, proof);
+                        if (operand.line() > pendingSplitOperator.line()) {
+                            var proof = new SplitOperandToken(pendingSplitOperator, operand, pendingOrigin);
+                            operatorOperands.put(position, proof);
+                            if (groupedOperand != null) operatorOperands.put(groupedOperand, proof);
                         }
-                        pendingBinaryOperator = null;
+                        pendingSplitOperator = null;
                         groupedOperand = null;
                     }
                 }
-                var origin = BINARY_OPERATOR_ORIGINS.get(token);
+                var origin = SPLIT_OPERATOR_ORIGINS.get(token);
                 if (origin != null) {
-                    pendingBinaryOperator = position;
+                    pendingSplitOperator = position;
                     pendingOrigin = origin;
                 }
                 // A subjectless when starts with a brace. Exclude subjectful
@@ -342,7 +343,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             }
             return new SplitOperators(selectors, elvisFallbacks, membershipReceivers, rangeToOperands,
                 rangeUntilOperands, leadingTokens, trailingIndexOpeners, authoredConditionHeaders,
-                authoredWhenSubjects, authoredLoopConditions, destructuringHeaders, binaryOperands, infixOperands);
+                authoredWhenSubjects, authoredLoopConditions, destructuringHeaders, operatorOperands, infixOperands);
         }
     }
 
@@ -720,9 +721,13 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var parameters = expression.getSymbol().getOwner().getParameters();
             if (args.size() != parameters.size()) return expression;
 
-            if (args.size() == 2 && expression instanceof IrCall call) {
-                var comparison = instrumentComparisonOperand(call);
-                if (comparison != call) return comparison;
+            if (expression instanceof IrCall call) {
+                if (args.size() == 1 && isReceiver(parameters.get(0).getKind())) {
+                    args.set(0, instrumentPrefixOperand(call, args.get(0), site));
+                } else if (args.size() == 2) {
+                    var comparison = instrumentComparisonOperand(call);
+                    if (comparison != call) return comparison;
+                }
             }
 
             int receiver = -1;
@@ -810,6 +815,34 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             // in-place operator or an operator whose result is assigned to the local.
             // Preserve the original receiver read, invocation and write in both forms.
             return instrumentSplitOperand(value, origin, left.getEndOffset());
+        }
+
+        private IrExpression instrumentPrefixOperand(IrCall call, IrExpression operand, Site operator) {
+            // As with split comparisons, preserve inline-helper IR used for
+            // proving an exactly-once call into the author's lambda.
+            if (frameFunction == null || frameFunction.isInline() || operand == null ||
+                operand.getStartOffset() <= call.getStartOffset() || operand.getEndOffset() > call.getEndOffset())
+                return operand;
+            var function = call.getSymbol().getOwner();
+            if (!function.isOperator() || call.getOrigin() != null) return operand;
+            var kinds = IrStatementOrigin.Companion;
+            var expected = switch (function.getName().asString()) {
+                case "unaryPlus" -> kinds.getPLUS();
+                case "unaryMinus" -> kinds.getMINUS();
+                case "not" -> kinds.getEXCL();
+                default -> null;
+            };
+            if (expected == null) return operand;
+
+            // FIR represents prefix notation as a receiver call without an origin.
+            // Prove the exact prefix token so explicit .not()/.unaryMinus() calls
+            // and neighboring binary operators cannot acquire this breakpoint.
+            var proof = splitOperandToken(operand);
+            var operatorPosition = new SourcePosition(operator.line(), entry.getColumnNumber(operator.offset()));
+            if (proof == null || proof.origin() != expected || !proof.operator().equals(operatorPosition))
+                return operand;
+            var location = splitOperandLocation(proof);
+            return location == null ? operand : instrument(operand, location);
         }
 
         private IrExpression instrumentComparisonOperand(IrCall call) {
@@ -2868,18 +2901,25 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         }
 
         private Site splitOperandSite(IrExpression right, IrStatementOrigin origin, int leftEndOffset) {
-            // Grouped conditionals are IrWhen nodes rather than ordinary expression sites.
-            // Their first token is still authored after the corresponding short-circuit operator.
-            var start = right instanceof IrWhen when && shortCircuitOperand(when) != null
-                ? site(right.getStartOffset()) : expressionSite(right);
+            var proof = splitOperandToken(right);
             var leftEnd = site(leftEndOffset);
-            if (start == null || leftEnd == null ||
-                lines.get(start.line()).contains("godot.binding.ScriptBreaks.line(")) return null;
-            int startColumn = entry.getColumnNumber(start.offset());
-            var proof = splitOperators.binaryOperands().get(new SourcePosition(start.line(), startColumn));
-            if (proof == null || proof.origin() != origin || leftEnd.line() > proof.operator().line() ||
-                leftEnd.line() == proof.operator().line() &&
+            if (proof == null || proof.origin() != origin || leftEnd == null ||
+                leftEnd.line() > proof.operator().line() || leftEnd.line() == proof.operator().line() &&
                 entry.getColumnNumber(leftEnd.offset()) > proof.operator().column()) return null;
+            return splitOperandLocation(proof);
+        }
+
+        private SplitOperandToken splitOperandToken(IrExpression value) {
+            // Grouped Boolean expressions lower to IrWhen, which may still start
+            // at the first token of the authored operand.
+            var start = value instanceof IrWhen when && shortCircuitOperand(when) != null
+                ? site(value.getStartOffset()) : expressionSite(value);
+            if (start == null || lines.get(start.line()).contains("godot.binding.ScriptBreaks.line(")) return null;
+            return splitOperators.operatorOperands().get(
+                new SourcePosition(start.line(), entry.getColumnNumber(start.offset())));
+        }
+
+        private Site splitOperandLocation(SplitOperandToken proof) {
             var operand = proof.operand();
             var lineOffsets = entry.getLineStartOffsets();
             if (operand.line() >= lineOffsets.length ||

@@ -3813,6 +3813,27 @@ class BreakStore : GodotScript() {
         return "$result:$count:$continuationTrace"
     }
 
+    fun kotlin_split_prefix_operands(enabled: Boolean): String {
+        continuationTrace = ""
+        var count = 1L
+        fun operand(value: Long) = ContinuationPrefixOperand(value) { continuationTrace += it }
+        val negative = -
+            /* minus group */ (
+                run { count += 2L; continuationTrace += "m"; operand(count) }
+            )
+        val positive = +
+            /* plus right */ (run { count += 4L; continuationTrace += "p"; operand(count + negative.value) })
+        val conditional = enabled && !
+            /* Boolean not right */ run { count += 8L; continuationTrace += "b"; false }
+        val customNot = !
+            /* custom not right */ (run { count += 16L; continuationTrace += "c"; operand(0L) })
+        val literal = -
+            /* constant right */ (12L)
+        val builtinMinus = -
+            /* native number right */ (run { count += 32L; continuationTrace += "n"; count })
+        return "${negative.value}:${positive.value}:$conditional:$customNot:$literal:$builtinMinus:$count:$continuationTrace"
+    }
+
     fun kotlin_selector_chain_direct(): String {
         continuationTrace = ""
         var count = 1L
@@ -5187,4 +5208,21 @@ private class ContinuationCompareOperand(private val value: Long, private val ef
     }
 
     override fun hashCode(): Int = value.hashCode()
+}
+
+private class ContinuationPrefixOperand(val value: Long, private val effect: (String) -> Unit) {
+    operator fun unaryMinus(): ContinuationPrefixOperand {
+        effect("M")
+        return ContinuationPrefixOperand(-value, effect)
+    }
+
+    operator fun unaryPlus(): ContinuationPrefixOperand {
+        effect("P")
+        return ContinuationPrefixOperand(value + 10L, effect)
+    }
+
+    operator fun not(): Boolean {
+        effect("N")
+        return value == 0L
+    }
 }
