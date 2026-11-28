@@ -239,6 +239,21 @@ def grouped_index_assignments(source):
     return fixture, expected
 
 
+def grouped_index_compound(source):
+    function = "kotlin_grouped_index_compound"
+    body = method_lines(source, function)
+    markers = ("plus group", "minus group", "times group", "division group", "remainder group",
+               "in-place group", 'operand("v", 5L)', "explicit plus group")
+    anchors = [next(i for i, text in body if marker in text) for marker in markers]
+    fixture = {"anchors": anchors, "calls": [[function, False], [function, True]],
+               "results": ["disabled:", "27:35:94:53:0:13:19:109:arcgvsbrcgvscrcgvsdrcgvsercgvsirchvpxgw"]}
+    traces = ("arcg", "arcgvsbrcg", "arcgvsbrcgvscrcg", "arcgvsbrcgvscrcgvsdrcg",
+              "arcgvsbrcgvscrcgvsdrcgvsercg", "arcgvsbrcgvscrcgvsdrcgvsercgvsirch")
+    expected = [([STORE, line, function], {"continuationTrace": trace, "observed": number})
+                for line, trace, number in zip(anchors[:6], traces, (9, 25, 41, 57, 73, 89), strict=True)]
+    return fixture, expected
+
+
 def grouped_custom_ranges(source):
     function = "kotlin_grouped_custom_ranges"
     body = method_lines(source, function)
@@ -1666,6 +1681,7 @@ CASES = {
     "grouped-custom-ranges": grouped_custom_ranges,
     "grouped-index-operands": grouped_index_operands,
     "grouped-index-assignments": grouped_index_assignments,
+    "grouped-index-compound": grouped_index_compound,
     "grouped-membership": grouped_membership,
     "split-type-operands": split_type_operands,
     "grouped-boolean": grouped_boolean,

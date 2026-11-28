@@ -507,6 +507,58 @@ class BreakStore : GodotScript() {
         return "$first:${board.stored}:$observed:$continuationTrace"
     }
 
+    fun kotlin_grouped_index_compound(enabled: Boolean): String {
+        continuationTrace = ""
+        if (!enabled) return "disabled:"
+        var observed = 1L
+        val board = ContinuationGroupedBoard { continuationTrace += it }
+        val cell = ContinuationMutableCell { continuationTrace += it }
+        val mutableBoard = ContinuationMutableBoard(cell) { continuationTrace += it }
+        fun target(mark: String): ContinuationGroupedBoard {
+            observed += 4L
+            continuationTrace += mark
+            return board
+        }
+        fun mutableTarget(): ContinuationMutableBoard {
+            observed += 4L
+            continuationTrace += "i"
+            return mutableBoard
+        }
+        fun index(mark: String, position: Int): Int {
+            observed += 2L
+            continuationTrace += mark
+            return position
+        }
+        fun operand(mark: String, value: Long): Long {
+            observed += 8L
+            continuationTrace += mark
+            return value
+        }
+        target("a")[index("r", 1), index("c", 2)] +=
+            /* plus group */ (
+                operand("v", 5L)
+            )
+        val added = board.stored
+        target("b")[index("r", 1), index("c", 2)] -=
+            /* minus group */ (operand("v", 4L))
+        val subtracted = board.stored
+        target("c")[index("r", 1), index("c", 2)] *=
+            /* times group */ (operand("v", 2L))
+        val multiplied = board.stored
+        target("d")[index("r", 1), index("c", 2)] /=
+            /* division group */ (operand("v", 2L))
+        val divided = board.stored
+        target("e")[index("r", 1), index("c", 2)] %=
+            /* remainder group */ (operand("v", 5L))
+        val remainder = board.stored
+        mutableTarget()[index("r", 1), index("c", 2)] +=
+            /* in-place group */ (operand("v", 3L))
+        val explicit = target("x").get(1, 2).plus(
+            /* explicit plus group */ (operand("w", 7L)),
+        )
+        return "$added:$subtracted:$multiplied:$divided:$remainder:${cell.stored}:$explicit:$observed:$continuationTrace"
+    }
+
     private fun continuationUpdateIndex(tag: String): Int {
         continuationTrace += tag
         return 0
@@ -5407,5 +5459,26 @@ private class ContinuationGroupedBoard(private val effect: (String) -> Unit) {
         check(row == 1 && column == 2)
         effect("s")
         stored = value
+    }
+}
+
+private class ContinuationMutableCell(private val effect: (String) -> Unit) {
+    var stored = 10L
+        private set
+
+    operator fun plusAssign(value: Long) {
+        effect("p")
+        stored += value
+    }
+}
+
+private class ContinuationMutableBoard(
+    private val cell: ContinuationMutableCell,
+    private val effect: (String) -> Unit,
+) {
+    operator fun get(row: Int, column: Int): ContinuationMutableCell {
+        check(row == 1 && column == 2)
+        effect("h")
+        return cell
     }
 }

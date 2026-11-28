@@ -137,7 +137,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
 
     private record SourcePosition(int line, int column) {}
 
-    private record SplitOperandToken(SourcePosition operator, SourcePosition operand, IrStatementOrigin origin) {}
+    private record SplitOperandToken(SourcePosition operator, SourcePosition operand,
+                                     IrStatementOrigin origin, SourcePosition leftEnd) {}
 
     private record InfixOperandToken(SourcePosition receiverEnd, SourcePosition operator, SourcePosition operand,
                                      String spelling, boolean grouped) {}
@@ -345,7 +346,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                             ? groupedOperand : position;
                         if (operand.line() > pendingSplitOperator.line()) {
                             if (pendingOrigin != null) {
-                                var proof = new SplitOperandToken(pendingSplitOperator, operand, pendingOrigin);
+                                var proof = new SplitOperandToken(pendingSplitOperator, operand, pendingOrigin, pendingReceiverEnd);
                                 operatorOperands.put(position, proof);
                                 if (groupedOperand != null) operatorOperands.put(groupedOperand, proof);
                             } else {
@@ -363,6 +364,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 if (origin != null) {
                     pendingSplitOperator = position;
                     pendingOrigin = origin;
+                    pendingReceiverEnd = previousTokenEnd < lineStart
+                        ? null : new SourcePosition(line, previousTokenEnd - lineStart);
                 } else if (token == KtTokens.IDENTIFIER && previousTokenEnd >= lineStart) {
                     pendingSplitOperator = position;
                     pendingOrigin = null;
@@ -837,7 +840,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     var instrumented = expression instanceof IrCall call
                         ? instrumentIndexedArgument(call, receiver, index, value) : value;
                     if (instrumented == value && binary != null) {
-                        instrumented = instrumentInfixOperand(binary, value);
+                        instrumented = instrumentIndexedCompoundValue(binary, value);
+                        if (instrumented == value) instrumented = instrumentInfixOperand(binary, value);
                         if (instrumented == value) instrumented = instrumentCustomRangeOperand(binary, value);
                     }
                     if (instrumented == value) instrumented = continued(value, site.line(), true);
@@ -888,6 +892,27 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if (!function.isOperator() || !function.getName().asString().equals(expected)) return index;
             var location = groupedIndexLocation(call.getArguments().get(receiverIndex), index);
             return location == null ? index : instrument(index, location);
+        }
+
+        private IrExpression instrumentIndexedCompoundValue(IrCall operation, IrExpression value) {
+            var origin = operation.getOrigin();
+            if (origin == null || !INDEXED_UPDATES.contains(origin) || frameFunction == null || frameFunction.isInline() ||
+                !operation.getSymbol().getOwner().isOperator() ||
+                !(operation.getArguments().get(0) instanceof IrCall getter)) return value;
+            var function = getter.getSymbol().getOwner();
+            if ((getter.getOrigin() != origin && getter.getOrigin() != IrStatementOrigin.Companion.getGET_ARRAY_ELEMENT()) ||
+                !function.isOperator() || !function.getName().asString().equals("get")) return value;
+
+            var proof = splitOperandToken(value);
+            var end = site(getter.getEndOffset());
+            if (proof == null || proof.origin() != origin || end == null || proof.leftEnd() == null) return value;
+            int column = entry.getColumnNumber(end.offset());
+            if (column <= 0 || lines.get(end.line()).charAt(column - 1) != ']' ||
+                !proof.leftEnd().equals(new SourcePosition(end.line(), column))) return value;
+            var location = splitOperandLocation(proof.operand());
+            // The resolved bracket getter is evaluated before this RHS, including
+            // getters whose result implements the in-place assignment operator.
+            return location == null ? value : instrument(value, location);
         }
 
         private Site groupedIndexLocation(IrExpression receiver, IrExpression index) {
