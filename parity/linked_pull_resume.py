@@ -131,9 +131,15 @@ def check(case, *, initial, interrupt_again=None, count=4, object_format="sha1")
         expected = 2 if case == "busy" else int(case in REFUSED)
         assert code == expected and snapshot(protected) == unchanged, (case, status)
         if case == "late-regular":
-            assert (pending / parked_names[changed]).read_bytes() == LATE
-            assert live[changed].read_bytes() == NEW[names[changed]]
-            assert (linked / "saved-target").read_bytes() == OLD[names[changed]]
+            # A file installed by an outside process at the final exchange
+            # boundary must remain live; the verified incoming inode stays parked.
+            parked = pending / parked_names[changed]
+            assert snapshot([parked])[parked] == before[parked]
+            assert parked.read_bytes() == NEW[names[changed]]
+            assert live[changed].read_bytes() == LATE
+            saved = linked / "saved-target"
+            assert snapshot([saved])[saved] == original[live[changed]]
+            assert saved.read_bytes() == OLD[names[changed]]
             assert (admin / "index").read_bytes() == before[admin / "index"][1]
             assert run_git(primary, "show-ref") == former_refs and lock.samefile(pending / "lock-owner")
         elif case == "late-directory":
