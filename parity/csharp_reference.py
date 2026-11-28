@@ -934,6 +934,23 @@ def compare_gltf_node_injection(binary, project, env, dev):
     return result
 
 
+def compare_gltf_import_policy(binary, project, env, dev):
+    driver = ROOT / "parity/gltf-import-policy/probe.gd"
+    reference = project / "gltf_import_policy_probe.gd"
+    reference.write_text(driver.read_text().replace("kotlin_gltf_import_policy.kt", "GltfImportPolicyReference.cs"))
+    result = {}
+    for lang, engine, workspace, probe in (
+            ("csharp", binary, project, reference), ("kotlin", dev.ENGINE, dev.PROJECT, driver)):
+        log = LOGS / f"csharp-reference-gltf-import-policy-{lang}.log"
+        code, output, seconds = run([str(engine), "--headless", "--path", str(workspace), "--script", str(probe)],
+                                    log, env=env, timeout=60)
+        result[lang] = {"exit": code, "seconds": seconds, "trace": prefixed(output, "GLTF_IMPORT_POLICY_"),
+                        "diagnostics": dev.engine_diagnostic_lines(output), "log": log.name,
+                        "passed": code == 0 and dev.gltf_import_policy_passed(output)}
+    result["passed"] = all(trial["passed"] for trial in result.values())
+    return result
+
+
 def compare_gltf_scene_node(binary, project, env, dev):
     driver = ROOT / "parity/gltf-scene-node/probe.gd"
     reference = project / "gltf_scene_node_probe.gd"
@@ -2682,6 +2699,9 @@ def main():
     gltf_node_injection_report = compare_gltf_node_injection(binary, project, env, dev)
     report["gltf_node_injection"] = gltf_node_injection_report
     print(f"gltf_node_injection: {'passed' if gltf_node_injection_report['passed'] else 'FAILED'}")
+    gltf_import_policy_report = compare_gltf_import_policy(binary, project, env, dev)
+    report["gltf_import_policy"] = gltf_import_policy_report
+    print(f"gltf_import_policy: {'passed' if gltf_import_policy_report['passed'] else 'FAILED'}")
     gltf_scene_node_report = compare_gltf_scene_node(binary, project, env, dev)
     report["gltf_scene_node"] = gltf_scene_node_report
     print(f"gltf_scene_node: {'passed' if gltf_scene_node_report['passed'] else 'FAILED'}")
@@ -2881,7 +2901,7 @@ def main():
     preview_registration_report = compare_editor_preview_registration(binary, project, env, dev)
     report["preview_registration"] = preview_registration_report
     print(f"preview_registration: {'passed' if preview_registration_report['passed'] else 'FAILED'}")
-    report["passed"] = preview_registration_report["passed"] and outline_rows_report["passed"] and visual_shader_code_report["passed"] and named_2d_paths_report["passed"] and named_mesh_indices_report["passed"] and named_mesh_tangents_report["passed"] and named_astar_routes_report["passed"] and named_translation_rows_report["passed"] and named_animation_samples_report["passed"] and projected_obstructions_report["passed"] and packed_byte_rows_report["passed"] and ulong_rows_report["passed"] and ulong_key_rows_report["passed"] and nullable_ulong_rows_report["passed"] and int32_rows_report["passed"] and unsigned_boolean_rows_report["passed"] and unsigned_string_rows_report["passed"] and unsigned_integral_rows_report["passed"] and unsigned_narrow_rows_report["passed"] and unsigned_enum_rows_report["passed"] and keyed_ulong_rows_report["passed"] and float32_rows_report["passed"] and unsigned_double_rows_report["passed"] and tile_runtime_report["passed"] and audio_playlist_metadata_report["passed"] and wav_import_report["passed"] and font_metrics_text_server_report["passed"] and mesh_blend_shapes_report["passed"] and locale_text_server_report["passed"] and camera_report["passed"] and image_format_loader_report["passed"] and admission_report["passed"] and rpc_payload_report["passed"] and physics_shape_snapshots_report["passed"] and physics_ray_snapshots_report["passed"] and physics_motion_snapshots_report["passed"] and physics_contact_snapshots_report["passed"] and physics_body_motion_snapshots_report["passed"] and graph_draw_report["passed"] and graph_ports_report["passed"] and astar3d_report["passed"] and astar2d_routes_report["passed"] and export_preset_options_report["passed"] and dependency_report["passed"] and picker_report["passed"] and gltf_report["passed"] and gltf_export_report["passed"] and gltf_document_extras_report["passed"] and gltf_animation_pointer_report["passed"] and gltf_image_report["passed"] and gltf_image_export_report["passed"] and game_control_tooltip_report["passed"] and gltf_scene_node_report["passed"] and gltf_node_injection_report["passed"] and stylebox_report["passed"] and export_customization_report["passed"] and nested_map_report["passed"] and material_report["passed"] and volume_report["passed"] and profile_report["passed"] and caption_report["passed"] and size_flags_report["passed"] and inspector_authoring_report["passed"] and breakpoint_panel_report["passed"] and scene_state_report["passed"] and editor_inspection_report["passed"] and editor_owned_dock_report["passed"] and editor_main_screen_report["passed"] and layout_report["passed"] and editor_play_report["passed"] and export_plugin_options_report["passed"] and scene_subresources_report["passed"] and converter_report["passed"] and translation_report["passed"] and postimport_report["passed"] and editor_report["passed"] and mixed_report["passed"] and importer_report["passed"] and all(p["csharp_passed"] and p["kotlin_passed"] and p["comparison_passed"] for p in probes) and \
+    report["passed"] = preview_registration_report["passed"] and outline_rows_report["passed"] and visual_shader_code_report["passed"] and named_2d_paths_report["passed"] and named_mesh_indices_report["passed"] and named_mesh_tangents_report["passed"] and named_astar_routes_report["passed"] and named_translation_rows_report["passed"] and named_animation_samples_report["passed"] and projected_obstructions_report["passed"] and packed_byte_rows_report["passed"] and ulong_rows_report["passed"] and ulong_key_rows_report["passed"] and nullable_ulong_rows_report["passed"] and int32_rows_report["passed"] and unsigned_boolean_rows_report["passed"] and unsigned_string_rows_report["passed"] and unsigned_integral_rows_report["passed"] and unsigned_narrow_rows_report["passed"] and unsigned_enum_rows_report["passed"] and keyed_ulong_rows_report["passed"] and float32_rows_report["passed"] and unsigned_double_rows_report["passed"] and tile_runtime_report["passed"] and audio_playlist_metadata_report["passed"] and wav_import_report["passed"] and font_metrics_text_server_report["passed"] and mesh_blend_shapes_report["passed"] and locale_text_server_report["passed"] and camera_report["passed"] and image_format_loader_report["passed"] and admission_report["passed"] and rpc_payload_report["passed"] and physics_shape_snapshots_report["passed"] and physics_ray_snapshots_report["passed"] and physics_motion_snapshots_report["passed"] and physics_contact_snapshots_report["passed"] and physics_body_motion_snapshots_report["passed"] and graph_draw_report["passed"] and graph_ports_report["passed"] and astar3d_report["passed"] and astar2d_routes_report["passed"] and export_preset_options_report["passed"] and dependency_report["passed"] and picker_report["passed"] and gltf_report["passed"] and gltf_export_report["passed"] and gltf_document_extras_report["passed"] and gltf_animation_pointer_report["passed"] and gltf_image_report["passed"] and gltf_image_export_report["passed"] and game_control_tooltip_report["passed"] and gltf_scene_node_report["passed"] and gltf_import_policy_report["passed"] and gltf_node_injection_report["passed"] and stylebox_report["passed"] and export_customization_report["passed"] and nested_map_report["passed"] and material_report["passed"] and volume_report["passed"] and profile_report["passed"] and caption_report["passed"] and size_flags_report["passed"] and inspector_authoring_report["passed"] and breakpoint_panel_report["passed"] and scene_state_report["passed"] and editor_inspection_report["passed"] and editor_owned_dock_report["passed"] and editor_main_screen_report["passed"] and layout_report["passed"] and editor_play_report["passed"] and export_plugin_options_report["passed"] and scene_subresources_report["passed"] and converter_report["passed"] and translation_report["passed"] and postimport_report["passed"] and editor_report["passed"] and mixed_report["passed"] and importer_report["passed"] and all(p["csharp_passed"] and p["kotlin_passed"] and p["comparison_passed"] for p in probes) and \
         all(s["exit"] == 0 for s in steps)
     save_report(report)
     for p in probes:

@@ -7492,6 +7492,14 @@ fun buildScript(file: FileShape, chain: Chain, report: GeneratorReport): ParsedS
                         "VisualShaderNodeCustom._get_code requires (List<String>, List<String>, Shader.Mode, VisualShader.Type): String")
                     return null
                 }
+                if (engineDerives(chain.baseType, "GLTFDocumentExtension") && method.name == "_import_post_parse" &&
+                    (method.returnType != "godot.api.GodotError" || method.arguments.map { it.type } != listOf("GLTFState") ||
+                        method.arguments.any { it.vararg || it.default != null } || signaled || rpcAnnotation != null)
+                ) {
+                    body.failAt(parsed.nameToken,
+                        "GLTFDocumentExtension._import_post_parse requires (state: GLTFState): GodotError")
+                    return null
+                }
                 val glyphContoursVirtual = engineDerives(chain.baseType, "TextServerExtension") &&
                     method.name == "_font_get_glyph_contours"
                 if (method.arguments.any { it.type == "FontGlyphContours" } ||

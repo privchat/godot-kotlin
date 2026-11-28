@@ -1280,6 +1280,21 @@ class WrongVisualShaderCode : VisualShaderNodeCustom() {
     fun _get_code(inputs: PackedStringArray, outputs: List<String>, mode: Shader.Mode, stage: VisualShader.Type): String = ""
 }
 """, "VisualShaderNodeCustom._get_code requires (List<String>, List<String>, Shader.Mode, VisualShader.Type): String", [], 1),
+    ("gltf-import-post-parse-wrong-result", """
+import godot.api.GLTFDocumentExtension
+import godot.api.GLTFState
+class WrongGltfImportResult : GLTFDocumentExtension() {
+    fun _import_post_parse(state: GLTFState): Long = 0L
+}
+""", "GLTFDocumentExtension._import_post_parse requires (state: GLTFState): GodotError", [], 1),
+    ("gltf-import-post-parse-wrong-state", """
+import godot.api.GLTFDocumentExtension
+import godot.api.GLTFState
+import godot.api.GodotError
+class WrongGltfImportState : GLTFDocumentExtension() {
+    fun _import_post_parse(state: GLTFState?): GodotError = GodotError.OK
+}
+""", "GLTFDocumentExtension._import_post_parse requires (state: GLTFState): GodotError", [], 1),
     # P5-347a — `AnimationNodeParameters` names the engine's `GDVIRTUAL0RC(Array, _get_parameter_list)`
     # (scene/animation/animation_tree.h:193, bound at scene/animation/animation_tree.cpp:579, asked at :46). Unlike the
     # trio above it is never an argument — the reader/writer pair mounted for it only ever *answers* that call — so the
@@ -10978,6 +10993,31 @@ def verify_gltf_node_injection():
     print("GLTF node injection: stock scene mapping, placement, persistence, unregister and release passed")
 
 
+GLTF_IMPORT_POLICY_TRACE = [
+    "GLTF_IMPORT_POLICY_CALLBACK " + decision for decision in ("allow", "allow", "reject", "reject", "allow")
+] + [
+    "GLTF_IMPORT_POLICY_SHARED buffer=true file=true veto=true stock=true repeated=true released=true",
+    "GLTF_IMPORT_POLICY_RESULT failures=0",
+]
+
+
+def gltf_import_policy_passed(output):
+    trace = [line for line in output.splitlines() if line.startswith("GLTF_IMPORT_POLICY_")]
+    diagnostics = export_log_errors(output)
+    return (trace == GLTF_IMPORT_POLICY_TRACE and len(diagnostics) == 2
+            and all('Condition "err != OK" is true. Returning: err' in line for line in diagnostics)
+            and not re.search(r"Leaked instance|leaked at exit", output))
+
+
+def verify_gltf_import_policy():
+    name = "gltf-import-policy"
+    output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
+                      "--script", str(ROOT / "parity/gltf-import-policy/probe.gd")], name, timeout=60)
+    if not gltf_import_policy_passed(output):
+        raise RuntimeError(f"glTF import policy failed; see logs/development/{name}.log")
+    print("glTF import policy: parsed-node edits, file and buffer veto, unregister and cleanup passed")
+
+
 GLTF_SCENE_NODE_WORKFLOW = (
     "GLTF_SCENE_NODE_WORKFLOW authored=true persisted=true disabled=true repeated=true released=true"
 )
@@ -13210,6 +13250,7 @@ def main():
         verify_gltf_image_export()
         verify_game_control_tooltip()
         verify_gltf_scene_node()
+        verify_gltf_import_policy()
         verify_gltf_node_injection()
         print(execute([sys.executable, str(ROOT / "parity/gridmap_resource_rows.py"),
                        "--evidence", str(LOGS / "gridmap-resource-rows.json")],
