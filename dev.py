@@ -10177,6 +10177,36 @@ def verify_projected_obstructions():
     print("Projected obstructions: typed records, actual carve bake, persistence and release passed")
 
 
+NAMED_2D_PATHS_SHARED_RESULT = (
+    "NAMED_2D_PATHS_SHARED defaults=true metadata=true exact=true detached=true consumed=true baked=true "
+    "selection_refused=true cleared=true binary=true text=true released=true"
+)
+
+
+def verify_named_2d_paths():
+    name = "named-2d-paths"
+    output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
+                      "--script", str(ROOT / "parity/named-paths-2d/probe.gd")], name, timeout=60)
+    required = (NAMED_2D_PATHS_SHARED_RESULT,
+                "NAMED_2D_PATHS_KOTLIN limits=true refused=true overflow_refused=true reverted=true cleared=true",
+                "NAMED_2D_PATHS_RESULT failures=0")
+    diagnostics = engine_diagnostic_lines(output)
+    if (any(marker not in output for marker in required) or len(diagnostics) != 8
+            or any("Cannot convert argument 1 from Dictionary to Dictionary" not in line for line in diagnostics)
+            or re.search(r"Leaked instance|leaked at exit", output)):
+        raise RuntimeError(f"Named 2D path dictionary failed; see logs/development/{name}.log")
+    env = editor_environment()
+    env["GODOT_KOTLIN_EDITOR_PROBE"] = "knamed2dpaths"
+    name = "editor-named-2d-paths"
+    output = execute([str(ENGINE), "--headless", "--editor", "--path", str(PROJECT),
+                      "--max-fps", "60", "--quit-after", "2400"], name, env=env, timeout=95)
+    if ("EDITOR_NAMED_2D_PATHS metadata=true edited=true undo_redo=true cleaned=true" not in output
+            or "EDITOR_NAMED_2D_PATHS_RESULT failures=0" not in output or engine_diagnostic_lines(output)
+            or re.search(r"Leaked instance|leaked at exit", output)):
+        raise RuntimeError(f"Named 2D path Inspector failed; see logs/development/{name}.log")
+    print("Named 2D paths: typed dictionary, Curve2D baking, refusal, persistence and Inspector passed")
+
+
 def verify_outline_rows():
     name = "outline-rows"
     output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
@@ -13029,6 +13059,7 @@ def main():
         verify_ulong_key_rows()
         verify_nullable_ulong_rows()
         verify_outline_rows()
+        verify_named_2d_paths()
         verify_projected_obstructions()
         verify_rpc_payload()
         verify_physics_shape_snapshots()

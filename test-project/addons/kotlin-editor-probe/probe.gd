@@ -10,6 +10,8 @@ func _enter_tree() -> void:
 		call_deferred("_verify_resource_uid")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "koutlinearrayrows":
 		_verify_outline_rows_editor.call_deferred()
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "knamed2dpaths":
+		_verify_named_2d_paths_editor.call_deferred()
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kpackedbyterows":
 		_verify_packed_byte_rows_editor.call_deferred()
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "knullableulongrows":
@@ -3246,6 +3248,20 @@ func _verify_packed_byte_map_editor(resource: Resource) -> void:
 	await _verify_packed_map_editor(resource, "chunksByName", initial,
 		PackedByteArray([255, 0, 128]), TYPE_PACKED_BYTE_ARRAY, "EDITOR_PACKED_BYTE_MAP")
 
+
+func _verify_named_2d_paths_editor() -> void:
+	await _frames(15)
+	var resource := Resource.new()
+	resource.set_script(load("res://scripts/kotlin_named_paths_2d.kt"))
+	var initial: Dictionary[String, PackedVector2Array] = {
+		"楼🎮": PackedVector2Array([Vector2.ZERO, Vector2(3, 4)]),
+		"empty": PackedVector2Array(),
+	}
+	EditorInterface.inspect_object(resource)
+	await _verify_packed_map_editor(resource, "namedPaths", initial,
+		PackedVector2Array([Vector2(5, 6.25)]), TYPE_PACKED_VECTOR2_ARRAY, "EDITOR_NAMED_2D_PATHS")
+	print("EDITOR_NAMED_2D_PATHS_RESULT failures=", failures)
+	get_tree().quit(failures)
 
 func _verify_packed_map_editor(resource: Resource, name: String, initial: Dictionary, replacement: Variant,
 		value_type: int, marker: String) -> void:

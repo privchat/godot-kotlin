@@ -459,7 +459,7 @@ internal fun updatePlaceholder(placeholder: GDExtensionScriptInstancePtr, proper
                      * scene would lose the element rule. Bounded nested exports write through their own value codec.
                      */
                     is BooleanRowsValue, is PackedStringRowsValue, is PackedVector2RowsValue, is PackedByteRowsValue,
-                    is PackedByteMapValue, is PackedVector3MapValue, is PackedColorMapValue,
+                    is PackedByteMapValue, is PackedVector2MapValue, is PackedVector3MapValue, is PackedColorMapValue,
                     is LongRowsValue, is NullableLongRowsValue, is NullableStringRowsValue, is NullableBooleanRowsValue,
                     is DoubleRowsValue, is NullableDoubleRowsValue,
                     is IntRowsValue, is NullableIntRowsValue,
@@ -1203,6 +1203,9 @@ internal fun buildPackedByteMap(mem: MemScope, values: Map<String, PackedByteArr
         valueBuiltin = GDEXTENSION_VARIANT_TYPE_PACKED_BYTE_ARRAY.toLong()).build(mem)
 }
 
+private fun Vector2.isFinitePackedPoint(): Boolean =
+    x.toFloat().isFinite() && y.toFloat().isFinite()
+
 private fun Vector3.isFinitePackedPoint(): Boolean =
     x.toFloat().isFinite() && y.toFloat().isFinite() && z.toFloat().isFinite()
 
@@ -1229,6 +1232,10 @@ private fun <Packed, Value> buildPackedMathMap(
     }
     return CValue.Entries(entries, valueBuiltin = type.toLong()).build(mem)
 }
+
+internal fun buildPackedVector2Map(mem: MemScope, values: Map<String, PackedVector2Array>): VariantSlot? =
+    buildPackedMathMap(mem, values, GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR2_ARRAY,
+        PackedVector2Array::values, Vector2::isFinitePackedPoint, ::Vector2Value)
 
 internal fun buildPackedVector3Map(mem: MemScope, values: Map<String, PackedVector3Array>): VariantSlot? =
     buildPackedMathMap(mem, values, GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR3_ARRAY,
@@ -2140,6 +2147,10 @@ private fun <Packed, Value> readPackedMathMap(
         }?.let(pack)
     }
 }
+
+internal fun readPackedVector2Map(self: GDExtensionConstVariantPtr?): Map<String, PackedVector2Array>? =
+    readPackedMathMap(self, GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR2_ARRAY, MathKind.VECTOR2,
+        { Vector2(it[0], it[1]).takeIf(Vector2::isFinitePackedPoint) }, ::PackedVector2Array)
 
 internal fun readPackedVector3Map(self: GDExtensionConstVariantPtr?): Map<String, PackedVector3Array>? =
     readPackedMathMap(self, GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR3_ARRAY, MathKind.VECTOR3,

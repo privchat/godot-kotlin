@@ -1532,6 +1532,9 @@ internal class ScriptCallFrame(
     fun packedColorMapArg(index: Int): Map<String, PackedColorArray>? =
         readPackedColorMap(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY))
 
+    fun packedVector2MapArg(index: Int): Map<String, PackedVector2Array>? =
+        readPackedVector2Map(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY))
+
     fun packedVector3MapArg(index: Int): Map<String, PackedVector3Array>? =
         readPackedVector3Map(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY))
 
@@ -2432,6 +2435,8 @@ internal class ScriptCallFrame(
     fun returnPackedVector2Rows(value: List<List<Vector2>>) = returnContainer { buildPackedVector2Rows(this, value) }
 
     fun returnPackedColorMap(value: Map<String, PackedColorArray>) = returnContainer { buildPackedColorMap(this, value) }
+
+    fun returnPackedVector2Map(value: Map<String, PackedVector2Array>) = returnContainer { buildPackedVector2Map(this, value) }
 
     fun returnPackedVector3Map(value: Map<String, PackedVector3Array>) = returnContainer { buildPackedVector3Map(this, value) }
 
