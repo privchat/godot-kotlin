@@ -80,6 +80,7 @@ import org.jetbrains.kotlin.fir.expressions.FirBlock;
 import org.jetbrains.kotlin.fir.expressions.FirFunctionCall;
 import org.jetbrains.kotlin.fir.expressions.FirImplicitInvokeCall;
 import org.jetbrains.kotlin.fir.expressions.FirAnnotationCall;
+import org.jetbrains.kotlin.fir.expressions.FirArgumentList;
 import org.jetbrains.kotlin.fir.expressions.FirCall;
 import org.jetbrains.kotlin.fir.expressions.FirCallableReferenceAccess;
 import org.jetbrains.kotlin.fir.expressions.FirDelegatedConstructorCall;
@@ -329,6 +330,13 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                                 }
                                 if (ownerSource != null) reportLookup(context, reference, delegated.getSource(),
                                         BinarySourceLookup.Access.CALL, ownerSource);
+                                if (COMPLETE_SOURCE_SCOPE && (QUALIFIED_NAVIGATION || ARGUMENT_LABEL_PROOF)
+                                        && isLookupBuffer(context) && reference instanceof FirResolvedNamedReference resolved
+                                        && !(reference instanceof FirResolvedErrorReference)
+                                        && resolved.getResolvedSymbol() instanceof FirConstructorSymbol) {
+                                    reportResolvedArgumentLabel(context, delegated.getArgumentList(),
+                                            "GODOT_K2_DELEGATED_ARGUMENT_CANDIDATE");
+                                }
                             }
                         }
                     });
@@ -682,8 +690,13 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
     private static void reportNamedArgumentLookup(CheckerContext context, FirFunctionCall call) {
         if (!isLookupBuffer(context) || !(call.getCalleeReference() instanceof FirResolvedNamedReference reference)
                 || reference instanceof FirResolvedErrorReference || call.getConeTypeOrNull() == null
-                || call.getConeTypeOrNull() instanceof ConeErrorType || !call.getNonFatalDiagnostics().isEmpty()
-                || !(call.getArgumentList() instanceof FirResolvedArgumentList resolved)
+                || call.getConeTypeOrNull() instanceof ConeErrorType || !call.getNonFatalDiagnostics().isEmpty()) return;
+        reportResolvedArgumentLabel(context, call.getArgumentList(), null);
+    }
+
+    private static void reportResolvedArgumentLabel(CheckerContext context, FirArgumentList arguments,
+                                                    String cleanCompileCandidate) {
+        if (!(arguments instanceof FirResolvedArgumentList resolved)
                 || resolved instanceof FirResolvedArgumentListForErrorCall) return;
         for (var original : resolved.getOriginalArgumentList().getArguments()) {
             if (!(original instanceof FirNamedArgumentExpression named) || !matchesArgumentLabel(context, named.getSource())) continue;
@@ -691,7 +704,7 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
             // A missing map entry is not proof, even when the target declares a similarly named parameter.
             var mapped = resolved.getMapping().get(named.getExpression());
             if (mapped == null || !mapped.getName().equals(named.getName())) return;
-            reportArgumentLabel(context, named.getName(), mapped.getSymbol(), false);
+            reportArgumentLabel(context, named.getName(), mapped.getSymbol(), cleanCompileCandidate);
             return;
         }
     }
@@ -720,7 +733,7 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
             if (!Boolean.TRUE.equals(exact)) continue;
             for (var parameter : sourceConstructor.getValueParameterSymbols()) {
                 if (name.equals(parameter.getName())) {
-                    reportArgumentLabel(context, name, parameter, true);
+                    reportArgumentLabel(context, name, parameter, "GODOT_K2_ANNOTATION_ARGUMENT_CANDIDATE");
                     return;
                 }
             }
@@ -728,14 +741,14 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
     }
 
     private static void reportArgumentLabel(CheckerContext context, Name name, FirValueParameterSymbol parameter,
-                                            boolean annotation) {
+                                            String cleanCompileCandidate) {
         if (!parameter.getOrigin().getFromSource() || !hasExplicitParameterSource(parameter)
                 || !(parameter.getContainingDeclarationSymbol() instanceof FirCallableSymbol<?> owner)
                 || !owner.getOrigin().getFromSource()) return;
         if (ARGUMENT_LABEL_PROOF) {
             System.out.println("GODOT_K2_ARGUMENT_LABEL " + memberWireName(name));
         }
-        if (annotation) System.out.println("GODOT_K2_ANNOTATION_ARGUMENT_CANDIDATE");
+        if (cleanCompileCandidate != null) System.out.println(cleanCompileCandidate);
         reportSourceLocation(declarationFile(context, owner), parameter.getSource(), name, 0);
     }
 
