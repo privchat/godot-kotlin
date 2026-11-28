@@ -386,6 +386,10 @@ func _open_archive_export() -> void:
 	if paths.is_empty():
 		_export_selection.add_item("Retained file")
 		_export_selection.set_item_metadata(0, {"bundle": false, "path": ""})
+	if not pending:
+		var index := _export_selection.item_count
+		_export_selection.add_item("Retained Git index")
+		_export_selection.set_item_metadata(index, {"bundle": false, "path": "", "index": true})
 	_export_selection.select(0)
 	_export_directory.clear()
 	if pending:
@@ -400,7 +404,8 @@ func _export_archive() -> void:
 	if _inspected_archive.is_empty() or _export_selection.selected < 0:
 		return
 	var choice: Dictionary = _export_selection.get_selected_metadata()
-	var result := LinkedPull.export_archive(_inspected_archive, _export_directory.text, choice["path"], choice["bundle"])
+	var result := LinkedPull.export_archive(_inspected_archive, _export_directory.text,
+		choice["path"], choice["bundle"], choice.get("index", false))
 	var artifact: String = result.get("bundle", result.get("copy", ""))
 	if artifact.is_empty():
 		_show_result("Linked Pull export refused.\n" + str(result.get("reason", "The tool returned no artifact.")))

@@ -22,8 +22,10 @@ from parity.linked_pull_rollback import run_rollback
 
 FILE = "godot-kotlin-retained-file.bin"
 BUNDLE = "godot-kotlin-retained-files.zip"
+INDEX = "godot-kotlin-retained-index.bin"
+INDEX_CASES = ("sealed-index", "historical-index", "rolled-back-index", "index-existing-output")
 CASES = ("sealed-single", "sealed-selected", "historical-bundle", "rolled-back", "private-required",
-         "repo-destination", "no-view", "pending-partial", "pending-bundle")
+         "repo-destination", "no-view", "pending-partial", "pending-bundle", *INDEX_CASES)
 
 PROBE = r'''@tool
 extends EditorPlugin
@@ -146,6 +148,23 @@ def fixture_material(root, case, stack):
         assert retirement(linked, "completed", old, new, archive)[0] == 0
         return primary, linked, admin, paths, 5, "All retained files as ZIP", contents, archive
     primary, linked, admin, old, new = fixture(root)
+    if case in INDEX_CASES:
+        pending = admin / "kotlin-pull-pending"
+        original = (admin / "index").read_bytes()
+        if case == "rolled-back-index":
+            apply_crash(root, admin, "index")
+            incoming = (admin / "index").read_bytes()
+            assert incoming.startswith(b"DIRC") and incoming != original
+            assert run_rollback(linked, old, new)[0] == 0 and not pending.exists()
+            return primary, linked, admin, (LEAF,), 3, "Retained Git index", incoming, ""
+        apply_crash(root, admin, "completed")
+        if case == "historical-index":
+            status, result = retirement(linked, "completed", old, new)
+            assert status == 0, result
+            archive = result["archive_id"]
+            assert retirement(linked, "completed", old, new, archive)[0] == 0
+            return primary, linked, admin, (LEAF,), 5, "Retained Git index", original, archive
+        return primary, linked, admin, (LEAF,), 2, "Retained Git index", original, ""
     if case == "no-view":
         return primary, linked, admin, (LEAF,), 0, "", None, ""
     if case == "rolled-back":
@@ -168,6 +187,8 @@ def check(case, engine, extension_dir):
         target = linked if case == "repo-destination" else root
         destination = target / 'output $literal "directory"'
         destination.mkdir(mode=0o755 if case == "private-required" else 0o700)
+        if case == "index-existing-output":
+            (destination / INDEX).write_bytes(b"keep the existing index output")
         if mode in (2, 3):
             slot = "completed" if mode == 2 else "rolled-back"
             code, report = invoke("linked_pull_recovery.py", linked, "--sealed-slot", slot)
@@ -195,10 +216,11 @@ def check(case, engine, extension_dir):
         (linked / "addons/probe/probe.gd").write_text(PROBE)
         (linked / "cases.json").write_text(json.dumps({
             "case": case, "mode": mode, "archive": archive, "choice": choice, "destination": str(destination),
-            "expected": "Linked Pull export refused" if case in ("private-required", "repo-destination") else
-                        "Linked Pull export complete",
-            **({"artifact": FILE, "digest": sha(expected_bytes)}
-               if isinstance(expected_bytes, bytes) and case not in ("private-required", "repo-destination") else {}),
+            "expected": "Linked Pull export refused" if case in ("private-required", "repo-destination", "index-existing-output")
+                        else "Linked Pull export complete",
+            **({"artifact": INDEX if case in INDEX_CASES else FILE, "digest": sha(expected_bytes)}
+               if isinstance(expected_bytes, bytes) and case not in ("private-required", "repo-destination", "index-existing-output")
+               else {}),
         }))
         tools = root / "trusted $tools"
         tools.mkdir()
@@ -222,6 +244,12 @@ def check(case, engine, extension_dir):
         elif case in ("sealed-single", "sealed-selected", "rolled-back", "pending-partial"):
             assert sorted(path.name for path in destination.iterdir()) == [FILE]
             assert (destination / FILE).read_bytes() == expected_bytes
+        elif case == "index-existing-output":
+            assert sorted(path.name for path in destination.iterdir()) == [INDEX]
+            assert (destination / INDEX).read_bytes() == b"keep the existing index output"
+        elif case in INDEX_CASES:
+            assert sorted(path.name for path in destination.iterdir()) == [INDEX]
+            assert (destination / INDEX).read_bytes() == expected_bytes
         else:
             assert not list(destination.iterdir())
 

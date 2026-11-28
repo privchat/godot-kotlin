@@ -408,6 +408,15 @@ def copy_selected(stack, root, primary, journal, files, destination, selected):
     return {"copy": archive_copy(stack, root, primary, destination, data), "sha256": hashlib.sha256(data).hexdigest()}
 
 
+def copy_retained_index(stack, root, primary, journal, manifest, slot, destination):
+    role = 0 if slot == "completed" else 1
+    original = manifest["index"][role]
+    data, fingerprint = owned_file(journal, "swap-index")
+    need(fingerprint[:4] == original[:4], "retained index inode differs")
+    return {"copy": archive_copy(stack, root, primary, destination, data, name="godot-kotlin-retained-index.bin"),
+            "sha256": fingerprint[5], "retained_index_bytes_changed": fingerprint != original}
+
+
 def observe(directory, name):
     try:
         return owned_file(directory, name)
@@ -934,9 +943,11 @@ def inspect_pending_publication(root):
         }}
 
 
-def inspect_sealed_slot(root, slot, destination=None, *, selected=None, bundle=False, expected_archive=None):
+def inspect_sealed_slot(root, slot, destination=None, *, selected=None, bundle=False, copy_index=False, expected_archive=None):
     need(not bundle or (destination is not None and selected is None),
          "bundle requires a destination and cannot select a file")
+    need(not copy_index or (destination is not None and not bundle and selected is None),
+         "index copy requires a destination and cannot select or bundle files")
     need(slot in ("completed", "rolled-back"), "select a sealed terminal Pull slot")
     with ExitStack() as stack:
         project, entries, admin, primary = metadata(stack, root)
@@ -959,7 +970,9 @@ def inspect_sealed_slot(root, slot, destination=None, *, selected=None, bundle=F
                   "files": {name: {"retained_bytes_changed": row[3]} for name, row in files.items()}}
         if archived_proof:
             result["object_proof"] = "archived"
-        if bundle:
+        if copy_index:
+            result.update(copy_retained_index(stack, root, primary, journal, manifest, slot, destination))
+        elif bundle:
             result.update(copy_bundle(stack, root, primary, journal, files, destination))
         elif destination is not None:
             result.update(copy_selected(stack, root, primary, journal, files, destination, selected))
@@ -1016,9 +1029,11 @@ def list_history(root):
         return {"state": "history", "archives": rows}
 
 
-def inspect_history(root, archive, destination=None, *, selected=None, bundle=False):
+def inspect_history(root, archive, destination=None, *, selected=None, bundle=False, copy_index=False):
     need(not bundle or (destination is not None and selected is None),
          "bundle requires a destination and cannot select a file")
+    need(not copy_index or (destination is not None and not bundle and selected is None),
+         "index copy requires a destination and cannot select or bundle files")
     match = ARCHIVE_ID.fullmatch(archive)
     need(match, "invalid archive identity")
     slot = match.group(1)
@@ -1042,7 +1057,9 @@ def inspect_history(root, archive, destination=None, *, selected=None, bundle=Fa
             result["object_proof"] = "archived"
         if manifest["schema"] != SCHEMA:
             result["files"] = {name: {"retained_bytes_changed": row[3]} for name, row in files.items()}
-        if bundle:
+        if copy_index:
+            result.update(copy_retained_index(stack, root, primary, journal, manifest, slot, destination))
+        elif bundle:
             result.update(copy_bundle(stack, root, primary, journal, files, destination))
         elif destination is not None:
             result.update(copy_selected(stack, root, primary, journal, files, destination, selected))
@@ -1069,6 +1086,7 @@ def main():
     files = parser.add_mutually_exclusive_group()
     files.add_argument("--file", help="recorded root filename to copy from a multi-file journal")
     files.add_argument("--bundle", action="store_true", help="bundle all retained files from a verified multi-file journal")
+    files.add_argument("--copy-index", action="store_true", help="copy the Git index retained by a terminal archive")
     parser.add_argument("--copy-directory", type=Path,
                         help="copy retained data to a preexisting private directory outside Git")
     arguments = parser.parse_args()
@@ -1086,6 +1104,8 @@ def main():
         parser.error("--list-history is read-only and cannot select or copy a file")
     if arguments.pending_publication and (arguments.file is not None or arguments.bundle or arguments.copy_directory is not None):
         parser.error("--pending-publication is read-only and cannot select or copy a file")
+    if arguments.copy_index and (arguments.copy_directory is None or not (arguments.archive or arguments.sealed_slot)):
+        parser.error("--copy-index requires --copy-directory and --archive or --sealed-slot")
     if arguments.bundle and (arguments.copy_directory is None or not (
             arguments.archive or arguments.sealed_slot or arguments.pending_preimages)):
         parser.error("--bundle requires --copy-directory and --archive, --sealed-slot, or --pending-preimages")
@@ -1094,7 +1114,7 @@ def main():
             state = list_history(arguments.project)
         elif arguments.archive is not None:
             state = inspect_history(arguments.project, arguments.archive, arguments.copy_directory,
-                                    selected=arguments.file, bundle=arguments.bundle)
+                                    selected=arguments.file, bundle=arguments.bundle, copy_index=arguments.copy_index)
         elif arguments.pending_publication:
             state = inspect_pending_publication(arguments.project)
         elif arguments.pending_preimages:
@@ -1103,7 +1123,7 @@ def main():
                                               expected_operation=arguments.expect_operation_id)
         elif arguments.sealed_slot is not None:
             state = inspect_sealed_slot(arguments.project, arguments.sealed_slot, arguments.copy_directory,
-                                        selected=arguments.file, bundle=arguments.bundle,
+                                        selected=arguments.file, bundle=arguments.bundle, copy_index=arguments.copy_index,
                                         expected_archive=arguments.expect_archive_id)
         else:
             state = inspect(arguments.project, slot=arguments.slot or "pending",

@@ -47,6 +47,8 @@ python3 linked_pull_recovery.py /absolute/path/to/linked-worktree --sealed-slot 
 
 The ZIP preserves recorded filenames and file modes and reports the checksum and late-write status of each retained file. The command rechecks each file before writing and refuses an existing ZIP or a destination in a Git checkout. Both terminal slots support this operation.
 
+Select **Retained Git index** in the editor's archive export dialog or add `--copy-index` to a command using `--sealed-slot` or an exact `--archive` ID. The tool verifies the archived inode and exports its raw bytes and checksum to `godot-kotlin-retained-index.bin` without overwriting an existing file. The copy leaves the current index in place. The retained index is the original index for a completed Pull and the displaced incoming index for a rollback.
+
 Retire a settled archive when you want to reuse the terminal slot or keep its proof for recovery after Git object pruning.
 
 ## Inspect recovery in the editor

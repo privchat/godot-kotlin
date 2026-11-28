@@ -117,7 +117,7 @@ static func recovery(mode: int, archive: String = "") -> Dictionary:
 	return _run_tool(tools, "recover", args)
 
 
-static func export_archive(archive: Dictionary, directory: String, file: String, bundle: bool) -> Dictionary:
+static func export_archive(archive: Dictionary, directory: String, file: String, bundle: bool, index: bool = false) -> Dictionary:
 	var tools := _tools()
 	if tools.is_empty():
 		return {"reason": "Configure the trusted linked Pull tool and its Python interpreter outside the checkout."}
@@ -126,6 +126,8 @@ static func export_archive(archive: Dictionary, directory: String, file: String,
 	var archive_id: String = archive.get("archive_id", "")
 	var args: PackedStringArray
 	if archive.get("state") == "pending-preimages":
+		if index:
+			return {"reason": "Inspect a completed archive before copying its retained index."}
 		var operation: String = archive.get("operation_id", "")
 		if operation.length() != 64 or not operation.is_valid_hex_number(false):
 			return {"reason": "Inspect the verified pending originals before exporting."}
@@ -139,7 +141,9 @@ static func export_archive(archive: Dictionary, directory: String, file: String,
 	else:
 		return {"reason": "Inspect a verified archive before exporting."}
 	args.append_array(PackedStringArray(["--copy-directory", directory]))
-	if bundle:
+	if index:
+		args.append("--copy-index")
+	elif bundle:
 		args.append("--bundle")
 	elif not file.is_empty():
 		args.append_array(PackedStringArray(["--file", file]))
