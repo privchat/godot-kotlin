@@ -43,19 +43,22 @@ func _run() -> void:
 	input.text = facts.tracker
 	preview.get_ok_button().pressed.emit()
 	var panel := base.find_child("KotlinGitBufferDiff", true, false) as TextEdit
-	var found := panel != null and facts.ref_target in panel.text and facts.relation in panel.text
+	var found := panel != null and str(facts.ref_target) in panel.text and str(facts.relation) in panel.text
 	var invoked := _action(APPLY, true)
 	var dialog := base.find_child("KotlinGitApplySameTree", true, false) as ConfirmationDialog
 	var expected := str(facts.expected)
 	var mutated := true
 	if facts.case == "stale":
 		mutated = OS.execute("/usr/bin/git", ["-C", facts.checkout, "update-ref", facts.tracker, facts.replacement]) == 0
+	elif facts.case == "symbolic":
+		mutated = OS.execute("/usr/bin/git", ["-C", facts.checkout, "symbolic-ref", facts.tracker, facts.alias]) == 0
 	var outcome := false
 	if facts.case == "different":
 		outcome = dialog == null and "Preview a tracker that advances" in panel.text
 	elif dialog != null and dialog.visible and facts.ref_target in dialog.dialog_text:
 		if facts.case == "cancel":
 			dialog.get_cancel_button().pressed.emit()
+			await get_tree().process_frame
 			outcome = not dialog.visible and facts.ref_target in panel.text
 		else:
 			dialog.get_ok_button().pressed.emit()
@@ -69,7 +72,7 @@ func _run() -> void:
 	get_tree().quit(int(not passed))
 '''
 
-CASES = ("apply", "cancel", "different", "stale", "no-grant", "index-lock", "pending")
+CASES = ("apply", "cancel", "different", "stale", "symbolic", "no-grant", "index-lock", "pending")
 TRACKER = "refs/remotes/origin/empty"
 SUCCESS = "Advanced the linked branch to the previewed commit."
 REFUSAL = "Git could not apply the previewed Pull."
@@ -99,10 +102,13 @@ def check(case, engine, extension_dir):
             extras[marker] = marker.read_bytes()
         before = {path: path.read_bytes() for path in (live, admin / "index", admin / "HEAD", primary / ".git/index")}
         before.update(extras)
+        alias = "refs/remotes/origin/alias"
+        if case == "symbolic":
+            git(primary, "update-ref", alias, target)
         refs = git(primary, "show-ref")
         (linked / "commits.json").write_text(json.dumps({
             "case": case, "tracker": tracker, "ref_target": target, "checkout": str(linked),
-            "replacement": facts["target"], "relation": relation, "expected": expected,
+            "replacement": facts["target"], "relation": relation, "expected": expected, "alias": alias,
         }))
         (linked / "addons/probe/probe.gd").write_text(PROBE)
         grant = {} if case == "no-grant" else {"GODOT_KOTLIN_VCS_SWITCH_WORKTREE_ROOT": str(linked)}
@@ -115,6 +121,8 @@ def check(case, engine, extension_dir):
         if case == "stale":
             refs = refs.replace(f"{target} {tracker}\n", f"{facts['target']} {tracker}\n")
         assert git(primary, "show-ref") == refs
+        if case == "symbolic":
+            assert git(primary, "symbolic-ref", tracker).strip() == alias
         expected_locks = [admin / "index.lock"] if case == "index-lock" else []
         assert list((primary / ".git").rglob("*.lock")) == expected_locks
         assert not list(admin.glob("kotlin-transport-*"))
