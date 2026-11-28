@@ -50,7 +50,8 @@ CALLABLE_REFERENCE_NATIVE_OPT_INS = (
 )
 LOOKUP_PACKAGE = re.compile(r"(?<![\w.`])([^\W\d]\w*(?:\.[^\W\d]\w*)*)\.\s*\Z")
 LOOKUP_TYPED_RECEIVER = re.compile(r"(?<![\w.`@])([^\W\d]\w*)[ \t]*(?:\?\.|\.)[ \t]*\Z")
-LOOKUP_THIS_RECEIVER = re.compile(r"(?<![\w.`@])this(?:@[^\W\d]\w*)?[ \t]*\.[ \t]*\Z")
+LOOKUP_INSTANCE_RECEIVER = re.compile(
+    r"(?<![\w.`@])(?:this(?:@[^\W\d]\w*)?|super(?:[ \t]*<[ \t]*[^\W\d]\w*[ \t]*>)?)[ \t]*\.[ \t]*\Z")
 LOOKUP_CHAIN_RECEIVER = re.compile(
     r"(?<![\w.`@])([^\W\d]\w*)(?:[ \t]*(?:\?\.|\.)[ \t]*[^\W\d]\w*){1,3}[ \t]*(?:\?\.|\.)[ \t]*\Z")
 PACKAGE = re.compile(r"(?m)^\s*package\s+([\w.]+)")
@@ -1239,15 +1240,15 @@ def analysis_lookup(sources, scratch, compiler, build, env, deadline, cross_file
     imported_property = property_candidate and not qualified and IDENTIFIER.fullmatch(symbol) and any(
         (alias or imported) == symbol for imported, alias in CALLABLE_REFERENCE_IMPORT.findall(
             anchor_source_text(before + symbol + after, keep_quoted_identifiers=True)))
-    this_property = property_candidate and qualified and LOOKUP_THIS_RECEIVER.search(before) is not None
+    instance_property = property_candidate and qualified and LOOKUP_INSTANCE_RECEIVER.search(before) is not None
     implicit_property = False
     if property_candidate and not (qualified or short_template or imported_property) and IDENTIFIER.fullmatch(symbol):
         scopes = enclosing_scopes(preserved_mask(before), before, len(before), "")
         implicit_property = scopes is not None and any(header and CLASS_SCOPE.search(header) for header, _ in scopes[0])
-    possible_property = short_template or imported_property or implicit_property or this_property or (
+    possible_property = short_template or imported_property or implicit_property or instance_property or (
         property_candidate and possible_member)
     if (not (IDENTIFIER.fullmatch(symbol) or escaped_call) or not (callable_reference or possible_call or possible_property)
-            or qualified and not (package or possible_member or this_property)):
+            or qualified and not (package or possible_member or instance_property)):
         return ""
     # A local function and its overloads are entirely within this buffer. A
     # member may inherit overloads, even when its selected declaration is here.
@@ -1274,7 +1275,7 @@ def analysis_lookup(sources, scratch, compiler, build, env, deadline, cross_file
             candidates.update({path.name: path for path in sources[1:]})
         if requires_full_scope and not complete_candidates:
             return ""
-        if package and not (possible_member or this_property) and not analysis_source_qualifier(package[1], candidates.values()):
+        if package and not (possible_member or instance_property) and not analysis_source_qualifier(package[1], candidates.values()):
             return ""
         # Snapshot verification, javac and the lookup JVM all share this allowance.
         # Reserve time for Native FIR without extending the existing host deadline.

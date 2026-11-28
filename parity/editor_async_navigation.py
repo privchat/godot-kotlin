@@ -24,7 +24,9 @@ SAME_PACKAGE_CASE = "same-package-overload-lookup"
 MEMBER_PROPERTY_CASE = "member-property-lookup"
 MEMBER_PROPERTY_THIS_CASE = "member-property-this-lookup"
 MEMBER_PROPERTY_CHAIN_CASE = "member-property-chain-lookup"
-MEMBER_PROPERTY_CASES = (MEMBER_PROPERTY_CASE, MEMBER_PROPERTY_THIS_CASE, MEMBER_PROPERTY_CHAIN_CASE)
+MEMBER_PROPERTY_SUPER_CASE = "member-property-super-lookup"
+MEMBER_PROPERTY_CASES = (MEMBER_PROPERTY_CASE, MEMBER_PROPERTY_THIS_CASE, MEMBER_PROPERTY_CHAIN_CASE,
+                         MEMBER_PROPERTY_SUPER_CASE)
 COMPLETE_SCOPE_CASES = (*TEMPLATE_CASES, PROPERTY_READ_CASE, SAME_PACKAGE_CASE, *MEMBER_PROPERTY_CASES)
 CASES = ("control", REPLACEMENT_CASE, *DESTINATION_CASES, "overload-added", "overload-workspace-added", *AFTER_RECEIPT_CASES, "unsealed-answer", "overload-ignored-added", "disk-replace", "dependency-static", "dependency-replace",
          "dependency-workspace-static", "dependency-workspace-replace", "buffer-edit", "switch-tab", "close-tab", "repath-tab", "disable-editor", "shutdown", "expired", "late-exit")
@@ -171,6 +173,16 @@ def main():
                                    "}\n"
                                    "class NestedHolder(val child: LookupReceiver) {\n"
                                    "    val state: Int = 59\n"
+                                   "}\n"
+                                   "open class LookupSuper {\n"
+                                   "    protected open val badge: Int get() = 17\n"
+                                   "    private val hidden: Int = 5\n"
+                                   "}\n"
+                                   "interface LookupLeft {\n"
+                                   "    val badge: Int get() = 21\n"
+                                   "}\n"
+                                   "interface LookupRight {\n"
+                                   "    val badge: Int get() = 31\n"
                                    "}\n")
             source_hash = hashlib.sha256(indexed.read_bytes()).hexdigest()
             gate = scratch / "gate"
@@ -256,6 +268,7 @@ def main():
             expected_lookups = {
                 TEMPLATE_ESCAPED_CASE: 4, PROPERTY_READ_CASE: 2, SAME_PACKAGE_CASE: 2,
                 MEMBER_PROPERTY_CASE: 5, MEMBER_PROPERTY_THIS_CASE: 3, MEMBER_PROPERTY_CHAIN_CASE: 3,
+                MEMBER_PROPERTY_SUPER_CASE: 3,
             }.get(case, 3)
             passed = passed and receipts == ["--source-stamp accepted", "--source-scope-only accepted"] * expected_lookups
             if analysis_dir:

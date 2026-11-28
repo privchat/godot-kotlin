@@ -65,6 +65,7 @@ import org.jetbrains.kotlin.psi.KtProperty;
 import org.jetbrains.kotlin.psi.KtQualifiedExpression;
 import org.jetbrains.kotlin.psi.KtSafeQualifiedExpression;
 import org.jetbrains.kotlin.psi.KtStringTemplateExpression;
+import org.jetbrains.kotlin.psi.KtSuperExpression;
 import org.jetbrains.kotlin.psi.KtThisExpression;
 import org.jetbrains.kotlin.psi.KtUnaryExpression;
 import org.jetbrains.kotlin.psi.KtNullableType;
@@ -435,7 +436,9 @@ public final class NativeSourceLookup {
             var receiver = qualified.getReceiverExpression();
             return dispatch instanceof KaExplicitReceiverValue explicit && explicit.getExpression() == receiver
                     && explicit.isSafeNavigation() == (qualified instanceof KtSafeQualifiedExpression)
-                    && exactReceiverPath(session, receiver);
+                    && (receiver instanceof KtSuperExpression base
+                        ? !explicit.isSafeNavigation() && matchesSuperReceiver(session, base, type)
+                        : exactReceiverPath(session, receiver));
         }
         // Bare expressions cannot borrow a DSL or extension receiver. The implicit receiver
         // must be the concrete class that lexically encloses this exact reference.
@@ -444,6 +447,13 @@ public final class NativeSourceLookup {
                 && type.getClassId().equals(lexical.getClassId())
                 && lexical.getPsi() instanceof KtClassOrObject owner && owner.getContainingFile() == file
                 && PsiTreeUtil.isAncestor(owner, expression, true);
+    }
+
+    private static boolean matchesSuperReceiver(KaSession session, KtSuperExpression receiver, KaClassType dispatch) {
+        if (receiver.getTargetLabel() != null) return false;
+        var qualifier = receiver.getSuperTypeQualifier();
+        return qualifier == null || session.getType(qualifier) instanceof KaClassType named
+                && concreteType(named) && named.getClassId().equals(dispatch.getClassId());
     }
 
     private static boolean exactReceiverPath(KaSession session, KtExpression receiver) {

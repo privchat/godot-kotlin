@@ -11591,7 +11591,7 @@ func _async_navigation_gate() -> void:
 	if case == "replace-lookup":
 		await _async_navigation_replacement(scripts, path)
 		return
-	if case in ["member-property-lookup", "member-property-this-lookup", "member-property-chain-lookup"]:
+	if case in ["member-property-lookup", "member-property-this-lookup", "member-property-chain-lookup", "member-property-super-lookup"]:
 		await _async_navigation_member_properties(scripts, path, case)
 		return
 	if case in ["property-read-lookup", "same-package-overload-lookup"]:
@@ -11831,6 +11831,7 @@ func _async_navigation_member_properties(scripts: ScriptEditor, path: String, ca
 		]
 		var this_receiver := case == "member-property-this-lookup"
 		var chain_receiver := case == "member-property-chain-lookup"
+		var super_receiver := case == "member-property-super-lookup"
 		var starting_line := 2
 		if this_receiver:
 			imports = "package test.project\nimport async.boundary.LookupBase\nclass Derived : LookupBase() {\n"
@@ -11850,6 +11851,20 @@ func _async_navigation_member_properties(scripts: ScriptEditor, path: String, ca
 				["fun readNested(item: PropertyHolder): Int = item.nested . child .state", "state", "    var state: Int = 17"],
 				["fun refuseIntermediate(item: PropertyHolder): Int = item.missing.state", "state", ""],
 				["fun refuseTerminal(item: PropertyHolder): Int = item.child.missing", "missing", ""],
+			]
+		elif super_receiver:
+			imports = "package test.project\nimport async.boundary.LookupSuper\nimport async.boundary.LookupLeft\nimport async.boundary.LookupRight\n"
+			starting_line = 4
+			rows = [
+				["class Derived : LookupSuper() { override val badge: Int get() = 41; fun read(): Int = super.badge }",
+					"badge", "    protected open val badge: Int get() = 17"],
+				["class ReadLeft : LookupLeft, LookupRight { override val badge: Int get() = 41; fun read(): Int = super<LookupLeft>.badge }",
+					"badge", "    val badge: Int get() = 21"],
+				["class ReadRight : LookupLeft, LookupRight { override val badge: Int get() = 41; fun read(): Int = super<LookupRight>.badge }",
+					"badge", "    val badge: Int get() = 31"],
+				["class PrivateRead : LookupSuper() { fun read(): Int = super.hidden }", "hidden", ""],
+				["class Ambiguous : LookupLeft, LookupRight { override val badge: Int get() = 41; fun read(): Int = super.badge }",
+					"badge", ""],
 			]
 		var source := imports
 		for row in rows:
@@ -11888,6 +11903,9 @@ func _async_navigation_member_properties(scripts: ScriptEditor, path: String, ca
 		elif chain_receiver:
 			print("KOTLIN_ASYNC_NAVIGATION_MEMBER_PROPERTY_CHAIN simple=", passed_rows[0], " safe=", passed_rows[1],
 				" nested=", passed_rows[2], " intermediate_refused=", passed_rows[3], " terminal_refused=", passed_rows[4])
+		elif super_receiver:
+			print("KOTLIN_ASYNC_NAVIGATION_MEMBER_PROPERTY_SUPER base=", passed_rows[0], " left=", passed_rows[1],
+				" right=", passed_rows[2], " private_refused=", passed_rows[3], " ambiguous_refused=", passed_rows[4])
 		else:
 			print("KOTLIN_ASYNC_NAVIGATION_MEMBER_PROPERTY override=", passed_rows[0], " inherited=", passed_rows[1],
 				" safe_var=", passed_rows[2], " safe_override=", passed_rows[3], " constructor_val=", passed_rows[4],
