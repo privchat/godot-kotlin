@@ -76,10 +76,12 @@ func _run() -> void:
 	var freed := not is_instance_valid(panel) and not is_instance_valid(dialog) and _action().is_empty()
 	EditorInterface.set_plugin_enabled("kotlin-buffer-diff", true)
 	var again := _preview("refs/remotes/origin/same")
+	var was_visible := again != null and again.is_visible_in_tree()
 	EditorInterface.set_plugin_enabled("kotlin-buffer-diff", false)
 	await get_tree().process_frame
-	var repeated := again != null and not is_instance_valid(again) and _action().is_empty()
-	var ok := changed and visible and matches and aligned and divergent and unknown and symbolic and revision 		and local and budget and freed and repeated
+	var repeated := was_visible and not is_instance_valid(again) and _action().is_empty()
+	var ok := (changed and visible and matches and aligned and divergent and unknown
+		and symbolic and revision and local and budget and freed and repeated)
 	print("VCS_LINKED_PREVIEW changed=", changed, " visible=", visible, " matches=", matches, " same_tree=", aligned,
 		" divergent=", divergent, " refusal=", unknown and symbolic and revision and local and budget,
 		" cleaned=", freed and repeated, " ok=", ok)
@@ -93,31 +95,26 @@ def fixture(root, extension_dir):
     git(primary, "init", "-qb", "main")
     author = ("-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid")
     tracked = primary / "level with spaces.txt"
-    tracked.write_text("first common content
-")
+    tracked.write_text("first common content\n")
     git(primary, "add", "--", tracked.name)
     git(primary, *author, "commit", "-qm", "common")
     common = git(primary, "rev-parse", "HEAD").strip()
-    tracked.write_text("base content
-")
+    tracked.write_text("base content\n")
     git(primary, *author, "commit", "-qam", "base")
     current = git(primary, "rev-parse", "HEAD").strip()
     git(primary, "switch", "-qc", "incoming")
-    tracked.write_text("incoming content
-")
+    tracked.write_text("incoming content\n")
     git(primary, *author, "commit", "-qam", "incoming")
     target = git(primary, "rev-parse", "HEAD").strip()
     git(primary, "branch", "large", target)
     git(primary, "switch", "-q", "large")
-    (primary / "oversize.txt").write_text("0123456789" * 32_000 + "
-")
+    (primary / "oversize.txt").write_text("0123456789" * 32_000 + "\n")
     git(primary, "add", "--", "oversize.txt")
     git(primary, *author, "commit", "-qm", "large")
     git(primary, "switch", "-qc", "same-tree", current)
     git(primary, *author, "commit", "--allow-empty", "-qm", "empty")
     git(primary, "switch", "-qc", "other", common)
-    tracked.write_text("divergent content
-")
+    tracked.write_text("divergent content\n")
     git(primary, *author, "commit", "-qam", "diverged")
     for ref, rev in (("work", "incoming"), ("same", current), ("empty", "same-tree"), ("diverged", "other"), ("large", "large")):
         git(primary, "update-ref", f"refs/remotes/origin/{ref}", rev)
@@ -125,11 +122,9 @@ def fixture(root, extension_dir):
     linked = root / "linked"
     git(primary, "worktree", "add", "-qb", "linked-candidate", str(linked), current)
     live = linked / tracked.name
-    live.write_text("Staged draft
-")
+    live.write_text("Staged draft\n")
     git(linked, "add", "--", tracked.name)
-    live.write_text("Unsaved disk
-")
+    live.write_text("Unsaved disk\n")
     facts = {"current": current, "target": target}
     for path, flags in ((linked, {}), (primary, {"primary": True})):
         prepare(path, extension_dir, False)
