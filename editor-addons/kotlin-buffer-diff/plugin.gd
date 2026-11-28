@@ -190,6 +190,8 @@ func _apply_same_tree_pull() -> void:
 
 func _confirm_file_pull() -> void:
 	_cancel_file_pull()
+	if is_instance_valid(_file_dialog):
+		_file_dialog.hide()
 	if _file_snapshot.is_empty():
 		_show_result("Preview a tracker that fast-forwards and changes the committed tree first.")
 		return

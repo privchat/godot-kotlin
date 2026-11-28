@@ -4,6 +4,29 @@ extends RefCounted
 const TOOL_ENV := "GODOT_KOTLIN_LINKED_PULL_TOOL"
 const PYTHON_ENV := "GODOT_KOTLIN_LINKED_PULL_PYTHON"
 const EDITABLE_EXTENSIONS := ["txt", "md", "kt", "gd", "cs"]
+const RUN_TOOL := """
+import json
+from pathlib import Path
+import runpy
+import sys
+
+try:
+    project = Path(sys.argv[2]).resolve(strict=True)
+    tool = Path(sys.argv[1]).resolve(strict=True)
+    recovery = tool.with_name("linked_pull_recovery.py").resolve(strict=True)
+    paths = (tool, recovery)
+    allowed = (tool.name == "linked_pull_apply.py" and recovery.parent == tool.parent and
+               all(path.is_file() and not any(parent.samefile(project) for parent in path.parents)
+                   for path in paths))
+except (OSError, ValueError):
+    allowed = False
+if not allowed:
+    print(json.dumps({"reason": "Configure the trusted linked Pull tool and its Python interpreter outside the checkout."}))
+    raise SystemExit(1)
+sys.path.append(str(tool.parent))
+sys.argv = [str(tool), *sys.argv[2:]]
+runpy.run_path(str(tool), run_name="__main__")
+"""
 
 
 static func inspect(snapshot: PackedStringArray) -> Dictionary:
@@ -70,7 +93,7 @@ static func _tools() -> PackedStringArray:
 	var tool := OS.get_environment(TOOL_ENV)
 	for path in [python, tool]:
 		if not path.begins_with("/") or path != path.simplify_path() \
-			or path.begins_with(project + "/") or not FileAccess.file_exists(path):
+			or path.to_lower().begins_with(project.to_lower() + "/") or not FileAccess.file_exists(path):
 			return PackedStringArray()
 	# Godot's Unix OS.execute passes the executable itself to popen.
 	return PackedStringArray([python, tool])
@@ -79,7 +102,7 @@ static func _tools() -> PackedStringArray:
 static func _run(tools: PackedStringArray, snapshot: PackedStringArray, flag: String, digest: String = "") -> Dictionary:
 	var project := ProjectSettings.globalize_path("res://").trim_suffix("/")
 	var args := PackedStringArray([
-		tools[0], "-E", "-s", "-B", tools[1], project,
+		tools[0], "-I", "-S", "-B", "-c", RUN_TOOL, tools[1], project,
 		"--tracker", snapshot[1], "--expect-old", snapshot[2], "--expect-incoming", snapshot[3],
 		"--allow-utf8-paths", flag,
 	])
