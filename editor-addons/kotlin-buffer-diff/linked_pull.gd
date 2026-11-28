@@ -14,18 +14,20 @@ try:
     project = Path(sys.argv[2]).resolve(strict=True)
     tool = Path(sys.argv[1]).resolve(strict=True)
     recovery = tool.with_name("linked_pull_recovery.py").resolve(strict=True)
+    target = {"apply": tool, "recover": recovery}[sys.argv[3]]
     paths = (tool, recovery)
-    allowed = (tool.name == "linked_pull_apply.py" and recovery.parent == tool.parent and
+    allowed = (tool.name == "linked_pull_apply.py" and recovery.name == "linked_pull_recovery.py" and
+               recovery.parent == tool.parent and
                all(path.is_file() and not any(parent.samefile(project) for parent in path.parents)
                    for path in paths))
-except (OSError, ValueError):
+except (OSError, ValueError, KeyError):
     allowed = False
 if not allowed:
     print(json.dumps({"reason": "Configure the trusted linked Pull tool and its Python interpreter outside the checkout."}))
     raise SystemExit(1)
 sys.path.append(str(tool.parent))
-sys.argv = [str(tool), *sys.argv[2:]]
-runpy.run_path(str(tool), run_name="__main__")
+sys.argv = [str(target), str(project), *sys.argv[4:]]
+runpy.run_path(str(target), run_name="__main__")
 """
 
 
@@ -78,6 +80,39 @@ static func apply(confirmation: Dictionary) -> Dictionary:
 	return {"reason": result.get("reason", "Git could not confirm publication. Inspect the linked Pull recovery state.")}
 
 
+static func recovery(mode: int, archive: String = "") -> Dictionary:
+	var tools := _tools()
+	if tools.is_empty():
+		return {"reason": "Configure the trusted linked Pull tool and its Python interpreter outside the checkout."}
+	var args: PackedStringArray
+	match mode:
+		0:
+			args = PackedStringArray(["--slot", "pending"])
+		1:
+			args = PackedStringArray(["--pending-preimages"])
+		2:
+			args = PackedStringArray(["--sealed-slot", "completed"])
+		3:
+			args = PackedStringArray(["--sealed-slot", "rolled-back"])
+		4:
+			args = PackedStringArray(["--list-history"])
+		5:
+			if not _is_archive_id(archive):
+				return {"reason": "Enter the exact completed or rolled-back archive ID."}
+			args = PackedStringArray(["--archive", archive])
+		_:
+			return {"reason": "Select a linked Pull recovery view."}
+	return _run_tool(tools, "recover", args)
+
+
+static func _is_archive_id(archive: String) -> bool:
+	for prefix in ["completed-", "rolled-back-"]:
+		if archive.begins_with(prefix):
+			var digest := archive.trim_prefix(prefix)
+			return digest.length() == 64 and digest.is_valid_hex_number(false) and digest == digest.to_lower()
+	return false
+
+
 static func _supported_path(path: String) -> bool:
 	if path.is_empty() or path.contains("\\") or path.contains(":") or not path.get_extension().to_lower() in EDITABLE_EXTENSIONS:
 		return false
@@ -123,24 +158,31 @@ static func _tools() -> PackedStringArray:
 
 
 static func _run(tools: PackedStringArray, snapshot: PackedStringArray, flag: String, digest: String = "") -> Dictionary:
-	var project := ProjectSettings.globalize_path("res://").trim_suffix("/")
-	var args := PackedStringArray([
-		tools[0], "-I", "-S", "-B", "-c", RUN_TOOL, tools[1], project,
+	var query := PackedStringArray([
 		"--tracker", snapshot[1], "--expect-old", snapshot[2], "--expect-incoming", snapshot[3],
 		"--auto-file-set", "--allow-utf8-paths", "--allow-nested-paths", "--allow-additions", "--allow-deletions", flag,
 	])
 	if not digest.is_empty():
-		args.append(digest)
+		query.append(digest)
+	return _run_tool(tools, "apply", query)
+
+
+static func _run_tool(tools: PackedStringArray, mode: String, query: PackedStringArray) -> Dictionary:
+	var project := ProjectSettings.globalize_path("res://").trim_suffix("/")
+	var args := PackedStringArray([tools[0], "-I", "-S", "-B", "-c", RUN_TOOL, tools[1], project, mode])
+	args.append_array(query)
 	var shell_quote := String.chr(96)
 	for index in args.size():
 		args[index] = args[index].replace("\\", "\\\\").replace("\"", "\\\"").replace("$", "\\$").replace(shell_quote, "\\" + shell_quote)
 	var output: Array = []
 	var status := OS.execute("/usr/bin/env", args, output)
 	if output.size() != 1 or not output[0] is String or output[0].length() > 65536:
-		return {}
+		return {"reason": "The linked Pull tool produced no usable report or exceeded the output limit."}
 	var parsed: Variant = JSON.parse_string(output[0])
 	if not parsed is Dictionary:
-		return {}
+		return {"reason": "The linked Pull tool returned an invalid report."}
 	if status == 0:
 		return parsed
+	if status == 2 and parsed.get("state") == "busy":
+		return {"reason": "A linked Pull operation currently owns the recovery journal."}
 	return {"reason": parsed.get("reason", "The linked Pull tool did not authorize this update.")}

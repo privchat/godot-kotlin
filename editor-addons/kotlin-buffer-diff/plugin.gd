@@ -6,6 +6,7 @@ const BRANCH_MENU_LABEL := "Compare Local Git Branch"
 const TRACKER_MENU_LABEL := "Preview Linked Git Pull"
 const APPLY_TRACKER_MENU_LABEL := "Apply Previewed Same-Tree Git Pull"
 const APPLY_FILE_MENU_LABEL := "Verify and Apply Linked Git Files"
+const RECOVERY_MENU_LABEL := "Inspect Linked Git Pull Recovery"
 const LinkedPull := preload("linked_pull.gd")
 
 var _panel: TextEdit
@@ -18,6 +19,9 @@ var _file_snapshot := PackedStringArray()
 var _file_confirmation: Dictionary
 var _file_dialog: ConfirmationDialog
 var _file_paths: TextEdit
+var _recovery_dialog: ConfirmationDialog
+var _recovery_mode: OptionButton
+var _recovery_id: LineEdit
 
 
 func _enter_tree() -> void:
@@ -26,6 +30,7 @@ func _enter_tree() -> void:
 	add_tool_menu_item(TRACKER_MENU_LABEL, _open_tracker_dialog)
 	add_tool_menu_item(APPLY_TRACKER_MENU_LABEL, _confirm_same_tree_pull)
 	add_tool_menu_item(APPLY_FILE_MENU_LABEL, _confirm_file_pull)
+	add_tool_menu_item(RECOVERY_MENU_LABEL, _open_recovery_dialog)
 
 
 func _exit_tree() -> void:
@@ -34,6 +39,12 @@ func _exit_tree() -> void:
 	remove_tool_menu_item(TRACKER_MENU_LABEL)
 	remove_tool_menu_item(APPLY_TRACKER_MENU_LABEL)
 	remove_tool_menu_item(APPLY_FILE_MENU_LABEL)
+	remove_tool_menu_item(RECOVERY_MENU_LABEL)
+	if is_instance_valid(_recovery_dialog):
+		_recovery_dialog.free()
+		_recovery_dialog = null
+		_recovery_mode = null
+		_recovery_id = null
 	_file_snapshot.clear()
 	_file_confirmation.clear()
 	if is_instance_valid(_file_dialog):
@@ -241,6 +252,47 @@ func _apply_file_pull() -> void:
 	_show_result("Applied verified linked Pull to %d file(s). The original files are retained in the recovery archive.\n%s"
 		% [paths.size(), "\n".join(paths)])
 	EditorInterface.get_resource_filesystem().scan()
+
+
+func _open_recovery_dialog() -> void:
+	if not is_instance_valid(_recovery_dialog):
+		_recovery_dialog = ConfirmationDialog.new()
+		_recovery_dialog.name = &"KotlinGitPullRecovery"
+		_recovery_dialog.title = RECOVERY_MENU_LABEL
+		_recovery_dialog.dialog_text = "Choose the recovery record to inspect."
+		_recovery_dialog.ok_button_text = "Inspect"
+		var choices := VBoxContainer.new()
+		choices.custom_minimum_size.x = 360
+		_recovery_dialog.add_child(choices)
+		_recovery_mode = OptionButton.new()
+		_recovery_mode.name = &"KotlinGitPullRecoveryMode"
+		for label in ["Pending status", "Pending original files", "Completed archive", "Rolled-back archive",
+				"Archive history", "Exact historical archive"]:
+			_recovery_mode.add_item(label)
+		_recovery_mode.item_selected.connect(_set_recovery_mode)
+		choices.add_child(_recovery_mode)
+		_recovery_id = LineEdit.new()
+		_recovery_id.name = &"KotlinGitPullRecoveryArchive"
+		_recovery_id.placeholder_text = "Exact archive ID"
+		_recovery_id.max_length = 76
+		choices.add_child(_recovery_id)
+		_set_recovery_mode(0)
+		_recovery_dialog.confirmed.connect(_inspect_recovery)
+		EditorInterface.get_base_control().add_child(_recovery_dialog)
+	_recovery_dialog.popup_centered()
+
+
+func _set_recovery_mode(mode: int) -> void:
+	_recovery_id.visible = mode == 5
+
+
+func _inspect_recovery() -> void:
+	var report := LinkedPull.recovery(_recovery_mode.selected, _recovery_id.text)
+	var header := "Linked Pull Recovery · " + _recovery_mode.get_item_text(_recovery_mode.selected)
+	if report.has("reason"):
+		_show_result(header + "\n" + str(report["reason"]))
+	else:
+		_show_result(header + "\n" + JSON.stringify(report, "  "))
 
 
 func _git_adapter(method: StringName) -> Object:
