@@ -1299,6 +1299,31 @@ class WrongVisualShaderFunction : VisualShaderNodeCustom() {
     fun _get_func_code(mode: Shader.Mode, stage: Long): String = ""
 }
 """, "VisualShaderNodeCustom._get_func_code requires (mode: Shader.Mode, stage: VisualShader.Type): String", [], 1),
+    ("gltf-convert-scene-node-wrong-result", """
+import godot.api.GLTFDocumentExtension
+import godot.api.GLTFNode
+import godot.api.GLTFState
+import godot.scripting.Node
+class WrongGltfConvertSceneNode : GLTFDocumentExtension() {
+    fun _convert_scene_node(state: GLTFState, gltfNode: GLTFNode, sceneNode: Node): Long = 1L
+}
+""", "GLTFDocumentExtension._convert_scene_node requires (state: GLTFState, gltfNode: GLTFNode, sceneNode: Node): Unit", [], 1),
+    ("gltf-export-post-convert-wrong-root", """
+import godot.api.GLTFDocumentExtension
+import godot.api.GLTFState
+import godot.api.GodotError
+import godot.scripting.Node
+class WrongGltfPostConvertRoot : GLTFDocumentExtension() {
+    fun _export_post_convert(state: GLTFState, root: Node?): GodotError = GodotError.OK
+}
+""", "GLTFDocumentExtension._export_post_convert requires (state: GLTFState, root: Node): GodotError", [], 1),
+    ("gltf-export-preserialize-wrong-result", """
+import godot.api.GLTFDocumentExtension
+import godot.api.GLTFState
+class WrongGltfPreserializeResult : GLTFDocumentExtension() {
+    fun _export_preserialize(state: GLTFState): Long = 0L
+}
+""", "GLTFDocumentExtension._export_preserialize requires (state: GLTFState): GodotError", [], 1),
     ("gltf-import-post-parse-wrong-result", """
 import godot.api.GLTFDocumentExtension
 import godot.api.GLTFState
@@ -11033,6 +11058,29 @@ def verify_gltf_node_injection():
     print("GLTF node injection: stock scene mapping, placement, persistence, unregister and release passed")
 
 
+GLTF_EXPORT_CONVERSION_TRACE = [
+    "GLTF_EXPORT_CONVERSION_CALLBACK " + phase for phase in ("converted", "post", "serialize") * 2
+] + [
+    "GLTF_EXPORT_CONVERSION_SHARED buffer=true stock=true file=true released=true",
+    "GLTF_EXPORT_CONVERSION_RESULT failures=0",
+]
+
+
+def gltf_export_conversion_passed(output):
+    trace = [line for line in output.splitlines() if line.startswith("GLTF_EXPORT_CONVERSION_")]
+    return (trace == GLTF_EXPORT_CONVERSION_TRACE and not export_log_errors(output)
+            and not re.search(r"Leaked instance|leaked at exit", output))
+
+
+def verify_gltf_export_conversion():
+    name = "gltf-export-conversion"
+    output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
+                      "--script", str(ROOT / "parity/gltf-export-conversion/probe.gd")], name, timeout=60)
+    if not gltf_export_conversion_passed(output):
+        raise RuntimeError(f"glTF export conversion failed; see logs/development/{name}.log")
+    print("glTF export conversion: ordered node edits, GLB file and buffer, unregister and cleanup passed")
+
+
 GLTF_IMPORT_POLICY_TRACE = [
     "GLTF_IMPORT_POLICY_CALLBACK " + decision for decision in ("allow", "allow", "reject", "reject", "allow")
 ] + [
@@ -13291,6 +13339,7 @@ def main():
         verify_game_control_tooltip()
         verify_gltf_scene_node()
         verify_gltf_import_policy()
+        verify_gltf_export_conversion()
         verify_gltf_node_injection()
         print(execute([sys.executable, str(ROOT / "parity/gridmap_resource_rows.py"),
                        "--evidence", str(LOGS / "gridmap-resource-rows.json")],

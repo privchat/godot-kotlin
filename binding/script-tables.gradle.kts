@@ -7518,6 +7518,24 @@ fun buildScript(file: FileShape, chain: Chain, report: GeneratorReport): ParsedS
                         "GLTFDocumentExtension._import_post_parse requires (state: GLTFState): GodotError")
                     return null
                 }
+                if (engineDerives(chain.baseType, "GLTFDocumentExtension")) {
+                    val signature = when (method.name) {
+                        "_convert_scene_node" -> Triple(null, listOf("GLTFState", "GLTFNode", "Node"),
+                            "(state: GLTFState, gltfNode: GLTFNode, sceneNode: Node): Unit")
+                        "_export_post_convert" -> Triple("godot.api.GodotError", listOf("GLTFState", "Node"),
+                            "(state: GLTFState, root: Node): GodotError")
+                        "_export_preserialize" -> Triple("godot.api.GodotError", listOf("GLTFState"),
+                            "(state: GLTFState): GodotError")
+                        else -> null
+                    }
+                    if (signature != null && (method.returnType != signature.first ||
+                            method.arguments.map { it.type } != signature.second ||
+                            method.arguments.any { it.vararg || it.default != null } || signaled || rpcAnnotation != null)
+                    ) {
+                        body.failAt(parsed.nameToken, "GLTFDocumentExtension." + method.name + " requires " + signature.third)
+                        return null
+                    }
+                }
                 val glyphContoursVirtual = engineDerives(chain.baseType, "TextServerExtension") &&
                     method.name == "_font_get_glyph_contours"
                 if (method.arguments.any { it.type == "FontGlyphContours" } ||
