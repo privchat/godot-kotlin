@@ -30,6 +30,7 @@ import org.jetbrains.kotlin.ir.declarations.IrLocalDelegatedProperty;
 import org.jetbrains.kotlin.ir.declarations.IrModuleFragment;
 import org.jetbrains.kotlin.ir.declarations.IrParameterKind;
 import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction;
+import org.jetbrains.kotlin.ir.declarations.IrTypeParameter;
 import org.jetbrains.kotlin.ir.declarations.IrValueDeclaration;
 import org.jetbrains.kotlin.ir.declarations.IrValueParameter;
 import org.jetbrains.kotlin.ir.declarations.IrVariable;
@@ -1184,6 +1185,9 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                      "kotlin.collections.mapIndexedNotNull", "kotlin.collections.firstNotNullOf",
                      "kotlin.collections.firstNotNullOfOrNull",
                      "kotlin.collections.zip", "kotlin.collections.zipWithNext",
+                     "kotlin.collections.flatMap", "kotlin.collections.flatMapIndexed",
+                     "kotlin.collections.flatMapTo", "kotlin.collections.flatMapIndexedTo",
+                     "kotlin.sequences.flatMapTo", "kotlin.sequences.flatMapIndexedTo",
                      "kotlin.collections.mapTo", "kotlin.collections.mapIndexedTo",
                      "kotlin.collections.mapNotNullTo", "kotlin.collections.mapIndexedNotNullTo",
                      "kotlin.collections.filterTo", "kotlin.collections.filterNotTo",
@@ -1266,6 +1270,10 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if (qualifiedName.equals("kotlin.collections.zip") || qualifiedName.equals("kotlin.collections.zipWithNext"))
                 return knownCollectionZip(callee, name.shortName().asString().equals("zipWithNext"));
             switch (qualifiedName) {
+                case "kotlin.collections.flatMap", "kotlin.collections.flatMapIndexed",
+                     "kotlin.collections.flatMapTo", "kotlin.collections.flatMapIndexedTo",
+                     "kotlin.sequences.flatMapTo", "kotlin.sequences.flatMapIndexedTo":
+                    return knownCollectionFlattening(callee, name.shortName().asString());
                 case "kotlin.collections.mapTo", "kotlin.collections.mapIndexedTo",
                      "kotlin.collections.mapNotNullTo", "kotlin.collections.mapIndexedNotNullTo",
                      "kotlin.collections.filterTo", "kotlin.collections.filterNotTo",
@@ -1380,7 +1388,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         private boolean knownCollectionDestination(IrSimpleFunction callee, String name) {
             var parameters = callee.getParameters();
             if (parameters.size() != 3 || parameters.get(0).getKind() != IrParameterKind.ExtensionReceiver ||
-                parameters.get(1).getKind() != IrParameterKind.Regular || !eligibleInlineBlock(parameters.get(2)) ||
+                !eligibleInlineBlock(parameters.get(2)) ||
                 !(parameters.get(0).getType() instanceof IrSimpleType receiver)) return false;
             var element = synchronousElement(receiver, false);
             if (element == null) return false;
@@ -1390,16 +1398,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             int destinationIndex = receiverTypes + (mapping ? 1 : 0);
             if (generics.size() != destinationIndex + 1 ||
                 (receiverTypes != 0 && !element.equals(IrTypesKt.getDefaultType(generics.get(0))))) return false;
-            var destination = generics.get(destinationIndex);
-            var destinationType = IrTypesKt.getDefaultType(destination);
-            if (!parameters.get(1).getType().equals(destinationType) || !callee.getReturnType().equals(destinationType))
-                return false;
             var value = mapping ? IrTypesKt.getDefaultType(generics.get(receiverTypes)) : element;
-            // These pinned Iterable and array overloads invoke callbacks while
-            // populating the same destination, which may reorder or reject adds.
-            // The breakpoint never calls add or publishes a replacement.
-            if (destination.getSuperTypes().stream()
-                .noneMatch(bound -> hasTypeArguments(bound, "kotlin.collections.MutableCollection", value))) return false;
+            if (!returnsCollectionDestination(callee, generics.get(destinationIndex), value)) return false;
             var result = mapping
                 ? (name.endsWith("NotNullTo") ? IrTypesKt.makeNullable(value) : value)
                 : context.getIrBuiltIns().getBooleanType();
@@ -1407,6 +1407,63 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             return name.contains("Indexed")
                 ? hasTypeArguments(callback, "kotlin.Function2", context.getIrBuiltIns().getIntType(), element, result)
                 : hasTypeArguments(callback, "kotlin.Function1", element, result);
+        }
+
+        private static boolean returnsCollectionDestination(IrSimpleFunction callee, IrTypeParameter destination,
+                                                            IrType element) {
+            var type = IrTypesKt.getDefaultType(destination);
+            var parameter = callee.getParameters().get(1);
+            return parameter.getKind() == IrParameterKind.Regular && parameter.getType().equals(type) &&
+                callee.getReturnType().equals(type) && destination.getSuperTypes().stream()
+                    .anyMatch(bound -> hasTypeArguments(bound, "kotlin.collections.MutableCollection", element));
+        }
+
+        private boolean knownCollectionFlattening(IrSimpleFunction callee, String name) {
+            boolean indexed = name.contains("Indexed");
+            boolean destination = name.endsWith("To");
+            int callbackIndex = destination ? 2 : 1;
+            var parameters = callee.getParameters();
+            var generics = callee.getTypeParameters();
+            if (parameters.size() != callbackIndex + 1 ||
+                parameters.get(0).getKind() != IrParameterKind.ExtensionReceiver ||
+                !(parameters.get(0).getType() instanceof IrSimpleType receiver) ||
+                !eligibleInlineBlock(parameters.get(callbackIndex)) ||
+                !(parameters.get(callbackIndex).getType() instanceof IrSimpleType callback)) return false;
+            int receiverTypes = receiver.getArguments().size();
+            if (generics.size() != receiverTypes + (destination ? 2 : 1)) return false;
+            var resultElement = IrTypesKt.getDefaultType(generics.get(receiverTypes));
+            int inputIndex = indexed ? 1 : 0;
+            if (callback.getArguments().size() != inputIndex + 2 ||
+                !(callback.getArguments().get(inputIndex) instanceof IrTypeProjection input) ||
+                !(callback.getArguments().get(inputIndex + 1) instanceof IrTypeProjection output)) return false;
+
+            var element = synchronousElement(receiver, false);
+            var receiverName = IrTypesKt.getClassFqName(receiver);
+            if (new FqName("kotlin.collections.Map").equals(receiverName)) {
+                if (indexed || receiverTypes != 2) return false;
+                var key = IrTypesKt.getDefaultType(generics.get(0));
+                var value = IrTypesKt.getDefaultType(generics.get(1));
+                if (!hasTypeArguments(receiver, "kotlin.collections.Map", key, value) ||
+                    !hasTypeArguments(input.getType(), "kotlin.collections.Map.Entry", key, value)) return false;
+                element = input.getType();
+            } else {
+                // Sequence.flatMap/flatMapIndexed are deferred. Their pinned To
+                // overloads consume the source and selector output before returning.
+                if (destination && receiverTypes == 1 &&
+                    hasTypeArguments(receiver, "kotlin.sequences.Sequence", IrTypesKt.getDefaultType(generics.get(0))))
+                    element = IrTypesKt.getDefaultType(generics.get(0));
+                if (element == null || (receiverTypes != 0 &&
+                    (receiverTypes != 1 || !element.equals(IrTypesKt.getDefaultType(generics.get(0)))))) return false;
+            }
+            var selected = output.getType();
+            if (!hasTypeArguments(selected, "kotlin.collections.Iterable", resultElement) &&
+                !hasTypeArguments(selected, "kotlin.sequences.Sequence", resultElement)) return false;
+            boolean matchesCallback = indexed
+                ? hasTypeArguments(callback, "kotlin.Function2", context.getIrBuiltIns().getIntType(), element, selected)
+                : hasTypeArguments(callback, "kotlin.Function1", element, selected);
+            return matchesCallback && (destination
+                ? returnsCollectionDestination(callee, generics.get(receiverTypes + 1), resultElement)
+                : hasTypeArguments(callee.getReturnType(), "kotlin.collections.List", resultElement));
         }
 
         private boolean knownCollectionZip(IrSimpleFunction callee, boolean adjacent) {

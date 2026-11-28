@@ -13370,6 +13370,9 @@ def main():
                        "--case", "collection-zip-results", "--log", str(LOGS / "debugger-collection-zip-engine.log")],
                       "debugger-collection-zip", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
+                       "--case", "collection-flattening-results", "--log", str(LOGS / "debugger-collection-flattening-engine.log")],
+                      "debugger-collection-flattening", timeout=150).strip())
+        print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "destination-collection-results", "--log", str(LOGS / "debugger-destination-collection-engine.log")],
                       "debugger-destination-collection", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),

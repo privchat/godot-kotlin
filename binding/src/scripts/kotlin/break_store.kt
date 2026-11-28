@@ -5047,6 +5047,68 @@ class BreakStore : GodotScript() {
         return result
     }
 
+    private fun continuationFlattenValues(tag: String, item: Long?, position: String = "-"): List<Long> {
+        continuationTrace += "$tag$position=$item;"
+        return when {
+            item == null -> emptyList()
+            item % 2L == 0L -> listOf(item, item + 10L)
+            else -> listOf(item)
+        }
+    }
+
+    private fun continuationFlattenSequence(position: Int, item: Long?): Sequence<Long> {
+        continuationTrace += "A$position=$item;"
+        return sequence {
+            continuationTrace += "D$position=$item;"
+            if (item != null) yield(item + position)
+        }
+    }
+
+    private fun continuationFlattenDestination(position: Int, item: Long): Sequence<Long> =
+        continuationFlattenValues("S", item, position.toString()).asSequence()
+
+    fun kotlin_collection_flattening(mode: Long): String {
+        continuationTrace = ""
+        val values = when (mode) {
+            2L -> listOf(2L, 3L)
+            1L -> listOf(3L)
+            else -> emptyList()
+        }
+        val boxed = if (mode == 2L) arrayOf(2L, null) else values.toTypedArray<Long?>()
+        val entries = values.mapIndexed { i, value -> "k$i" to value }.toMap()
+        var calls = 0L
+        val iterable = values.flatMap { item ->
+            calls += 1L
+            (continuationFlattenValues("I", item))
+        }
+        val indexed = boxed.flatMapIndexed { position, item ->
+            calls += 1L
+            (continuationFlattenSequence(position, item))
+        }
+        val mapped = entries.flatMap { (key, value) ->
+            calls += 1L
+            (continuationFlattenValues("M", value, key))
+        }
+        val destination = mutableListOf(100L)
+        val appended = values.toLongArray().flatMapTo(destination) { item ->
+            calls += 1L
+            (continuationFlattenValues("P", item))
+        }
+        val fromSequence = values.asSequence().flatMapIndexedTo(destination) { position, item ->
+            calls += 1L
+            (continuationFlattenDestination(position, item))
+        }
+        val lazy = values.asSequence().flatMap { item ->
+            calls += 1L
+            (continuationFlattenValues("L", item))
+        }
+        val beforeLazy = calls
+        val consumed = lazy.toList()
+        val same = appended === destination && fromSequence === destination
+        val result = "$iterable:$indexed:$mapped:$same:$destination:$consumed:$beforeLazy/$calls:$continuationTrace"
+        return result
+    }
+
     fun kotlin_initialized_continue_tail(enabled: Boolean): String {
         continuationTrace = ""
         if (!enabled) return "disabled:"

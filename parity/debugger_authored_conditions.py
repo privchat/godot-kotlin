@@ -1677,6 +1677,51 @@ def destination_collection_results(source):
     return fixture, expected
 
 
+def collection_flattening(source):
+    function = "kotlin_collection_flattening"
+    body = method_lines(source, function)
+    anchors = {tag: next(i for i, line in body if f'continuationFlattenValues("{tag}",' in line)
+               for tag in "IMPL"}
+    anchors["A"] = next(i for i, line in body if "continuationFlattenSequence(position, item)" in line)
+    anchors["S"] = next(i for i, line in body if "continuationFlattenDestination(position, item)" in line)
+    outer = next(i for i, line in body if "val result =" in line)
+    fixture = {
+        "anchors": [*anchors.values(), outer],
+        "calls": [[function, 2], [function, 1], [function, 0]],
+        "integer_arguments": True,
+        "results": [
+            "[2, 12, 3]:[2]:[2, 12, 3]:true:[100, 2, 12, 3, 2, 12, 3]:[2, 12, 3]:10/12:"
+            "I-=2;I-=3;A0=2;D0=2;A1=null;D1=null;Mk0=2;Mk1=3;P-=2;P-=3;S0=2;S1=3;L-=2;L-=3;",
+            "[3]:[3]:[3]:true:[100, 3, 3]:[3]:5/6:I-=3;A0=3;D0=3;Mk0=3;P-=3;S0=3;L-=3;",
+            "[]:[]:[]:true:[100]:[]:0/0:",
+        ],
+    }
+    expected = []
+    for values, boxed in (((2, 3), (2, None)), ((3,), (3,)), ((), ())):
+        trace = ""
+        calls = 0
+        for tag in "IAMPSL":
+            for index, item in enumerate(boxed if tag == "A" else values):
+                calls += 1
+                position = index if tag in "AS" else None
+                key = f"k{index}" if tag == "M" else None
+                value = item if tag == "M" else None
+                if tag != "L":
+                    expected.append(([STORE, anchors[tag], function], {
+                        "continuationTrace": trace, "calls": calls, "position": position,
+                        "item": item if tag != "M" else None, "key": key, "value": value,
+                    }))
+                item_text = "null" if item is None else str(item)
+                label = key if key is not None else str(position) if position is not None else "-"
+                trace += f"{tag}{label}={item_text};"
+                if tag == "A":
+                    trace += f"D{position}={item_text};"
+        expected.append(([STORE, outer, function], {
+            "continuationTrace": trace, "calls": calls, "position": None, "item": None, "key": None, "value": None,
+        }))
+    return fixture, expected
+
+
 def iterable_map_translation(source):
     function = "kotlin_map_translation"
     body = method_lines(source, function)
@@ -1732,6 +1777,7 @@ CASES = {
     "array-accumulation-results": array_accumulation_results,
     "collection-partition-results": collection_partition_results,
     "collection-zip-results": collection_zip_results,
+    "collection-flattening-results": collection_flattening,
     "destination-collection-results": destination_collection_results,
     "iterable-map-translation": iterable_map_translation,
     "custom-infix": custom_infix,
