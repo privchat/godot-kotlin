@@ -85,3 +85,5 @@ glTF 导出由 `append_from_scene` 和 `generate_buffer` 触发 `GLTFDocumentExt
 嵌套 ULong 单元的分组外键也支持 `Long` 或 `ULong`。精确 Inspector 分别按外键和内键的整数类型显示和校验。混合 `Long` 外键可以是负数，`ULong` 外键则用完整的无符号十进制范围。
 
 `Map<String, PackedByteArray>` 可作为方法参数、返回值及导出属性。Godot 侧使用 `Dictionary[String, PackedByteArray]`，Inspector 元数据与原版 Godot 一致。每次调用或属性写入最多接收 256 组、总计 64 KiB 字节。键最长 256 个 Unicode 码点且不能含 NUL。错误类型或超限时拒绝整次写入。
+
+`Map<String, PackedVector3Array>` 支持命名三维路径的方法和导出属性。Inspector 使用原版的 `Dictionary[String, PackedVector3Array]` 提示。输入和输出须为单精度可表示的有限坐标，最多 256 个路径、总计 4096 个点。路径快照可按名称载入真实 `Curve3D`，缺少名称时不改动已有曲线。

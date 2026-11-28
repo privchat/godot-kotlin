@@ -14,6 +14,7 @@ import godot.scripting.GltfNodeJson.Value as GltfJsonValue
 import godot.gdext.*
 import godot.scripting.NodePath
 import godot.scripting.PackedByteArray
+import godot.scripting.PackedVector3Array
 import godot.scripting.Vector2
 import godot.scripting.Vector2i
 import kotlinx.cinterop.*
@@ -447,7 +448,7 @@ internal fun updatePlaceholder(placeholder: GDExtensionScriptInstancePtr, proper
                      * scene would lose the element rule. Bounded nested exports write through their own value codec.
                      */
                     is BooleanRowsValue, is PackedStringRowsValue, is PackedVector2RowsValue, is PackedByteRowsValue,
-                    is PackedByteMapValue,
+                    is PackedByteMapValue, is PackedVector3MapValue,
                     is LongRowsValue, is NullableLongRowsValue, is NullableStringRowsValue, is NullableBooleanRowsValue,
                     is DoubleRowsValue, is NullableDoubleRowsValue,
                     is IntRowsValue, is NullableIntRowsValue,
@@ -1159,7 +1160,11 @@ internal fun buildPackedVector2Rows(mem: MemScope, rows: List<List<Vector2>>): V
 }
 
 private const val MAX_PACKED_CONTAINER_BYTES = MAX_VALUE_ROW_SIZE * MAX_VALUE_ROW_SIZE
-private const val MAX_PACKED_BYTE_MAP_KEY_POINTS = 256
+private const val MAX_PACKED_MAP_KEY_POINTS = 256
+private const val MAX_PACKED_VECTOR3_MAP_POINTS = 4096
+
+private fun validPackedMapKeys(keys: Set<String>): Boolean =
+    keys.none { '\u0000' in it || it.count { char -> !char.isLowSurrogate() } > MAX_PACKED_MAP_KEY_POINTS }
 
 private fun packedByteValue(value: PackedByteArray): CValue.Packed =
     CValue.Packed(GDEXTENSION_VARIANT_TYPE_PACKED_BYTE_ARRAY, value.values.map { CValue.Number(it.toLong()) })
@@ -1179,12 +1184,30 @@ internal fun buildPackedByteRows(mem: MemScope, rows: List<PackedByteArray>): Va
 
 internal fun buildPackedByteMap(mem: MemScope, values: Map<String, PackedByteArray>): VariantSlot? {
     if (!boundedPackedByteValues(values.values)) return null
-    if (values.keys.any { '\u0000' in it || it.count { char -> !char.isLowSurrogate() } > MAX_PACKED_BYTE_MAP_KEY_POINTS }) {
+    if (!validPackedMapKeys(values.keys)) {
         KotlinScriptType.count("container_fail")
         return null
     }
     return CValue.Entries(values.map { (key, bytes) -> key to packedByteValue(bytes) },
         valueBuiltin = GDEXTENSION_VARIANT_TYPE_PACKED_BYTE_ARRAY.toLong()).build(mem)
+}
+
+private fun Vector3.isFinitePackedPoint(): Boolean =
+    x.toFloat().isFinite() && y.toFloat().isFinite() && z.toFloat().isFinite()
+
+internal fun buildPackedVector3Map(mem: MemScope, values: Map<String, PackedVector3Array>): VariantSlot? {
+    if (values.size > MAX_VALUE_ROW_SIZE || !validPackedMapKeys(values.keys) ||
+        values.values.sumOf { it.values.size.toLong() } > MAX_PACKED_VECTOR3_MAP_POINTS ||
+        values.values.any { path -> path.values.any { !it.isFinitePackedPoint() } }
+    ) {
+        KotlinScriptType.count("container_fail")
+        return null
+    }
+    val type = GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR3_ARRAY
+    val entries = values.map { (key, path) ->
+        key to CValue.Packed(type, path.values.map { CValue.Prop(Vector3Value(it)) })
+    }
+    return CValue.Entries(entries, valueBuiltin = type.toLong()).build(mem)
 }
 
 internal fun buildLongRows(mem: MemScope, rows: List<List<Long>>): VariantSlot? {
@@ -2069,7 +2092,20 @@ internal fun readPackedByteMap(self: GDExtensionConstVariantPtr?): Map<String, P
     if (!boundedRowMap(self)) return null
     val budget = PackedByteSnapshot()
     return readDictionaryValues(self, GDEXTENSION_VARIANT_TYPE_STRING, ::readStringGroupKey,
-        readKeyText = { readBoundedString(it, MAX_PACKED_BYTE_MAP_KEY_POINTS) }, read = budget::read)
+        readKeyText = { readBoundedString(it, MAX_PACKED_MAP_KEY_POINTS) }, read = budget::read)
+}
+
+internal fun readPackedVector3Map(self: GDExtensionConstVariantPtr?): Map<String, PackedVector3Array>? {
+    if (!boundedRowMap(self)) return null
+    var remaining = MAX_PACKED_VECTOR3_MAP_POINTS
+    return readDictionaryValues(self, GDEXTENSION_VARIANT_TYPE_STRING, ::readStringGroupKey,
+        readKeyText = { readBoundedString(it, MAX_PACKED_MAP_KEY_POINTS) }) { path ->
+        if (variantTypeOf(path) != GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR3_ARRAY) return@readDictionaryValues null
+        walkIndexedWith(path) { point ->
+            if (remaining-- <= 0) null
+            else readMath(point, MathKind.VECTOR3)?.let { Vector3(it[0], it[1], it[2]) }?.takeIf { it.isFinitePackedPoint() }
+        }?.let(::PackedVector3Array)
+    }
 }
 
 private class PackedByteSnapshot {

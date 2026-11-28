@@ -1519,6 +1519,9 @@ internal class ScriptCallFrame(
     fun packedVector2RowsArg(index: Int): List<List<Vector2>>? =
         readPackedVector2Rows(containerArgument(index, GDEXTENSION_VARIANT_TYPE_ARRAY))
 
+    fun packedVector3MapArg(index: Int): Map<String, PackedVector3Array>? =
+        readPackedVector3Map(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY))
+
     fun packedByteMapArg(index: Int): Map<String, PackedByteArray>? =
         readPackedByteMap(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY))
 
@@ -2414,6 +2417,8 @@ internal class ScriptCallFrame(
         returnContainer { buildIntKeyNullableLongRowMap(this, value) }
 
     fun returnPackedVector2Rows(value: List<List<Vector2>>) = returnContainer { buildPackedVector2Rows(this, value) }
+
+    fun returnPackedVector3Map(value: Map<String, PackedVector3Array>) = returnContainer { buildPackedVector3Map(this, value) }
 
     fun returnPackedByteMap(value: Map<String, PackedByteArray>) = returnContainer { buildPackedByteMap(this, value) }
 

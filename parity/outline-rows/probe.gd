@@ -42,6 +42,7 @@ func _probe() -> void:
 	print("OUTLINE_ROWS_SHARED exact=", exact, " detached=", detached, " consumed=", consumed,
 		" binary=", binary, " text=", text)
 	var passed: bool = exact and detached and consumed and binary and text
+	passed = _check_named_routes(resource) and passed
 	if not "--shared-outline-reference" in OS.get_cmdline_user_args():
 		var target_lifetime: WeakRef = weakref(navigation)
 		navigation = null
@@ -89,3 +90,81 @@ func _check_kotlin(resource: Resource, expected: Array, target_freed: bool) -> b
 		" refused=", refused, " bounds=", bounds, " rejected_return=", rejected_return,
 		" cleared=", cleared_typed, " target_freed=", target_freed)
 	return defaults and property_detached and refused and bounds and rejected_return and cleared_typed and target_freed
+
+
+func _typed_routes(value: Variant) -> bool:
+	return value is Dictionary and value.get_typed_key_builtin() == TYPE_STRING \
+		and value.get_typed_value_builtin() == TYPE_PACKED_VECTOR3_ARRAY
+
+func _routes_round_trip(resource: Resource, expected: Dictionary, extension: String) -> bool:
+	var path := "user://named-curve-%d.%s" % [OS.get_process_id(), extension]
+	if ResourceSaver.save(resource, path) != OK:
+		return false
+	var loaded := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE)
+	var removed := DirAccess.remove_absolute(path) == OK
+	if not removed or loaded == null:
+		return false
+	var stored: Variant = loaded.get("namedRoutes")
+	return _typed_routes(stored) and stored == expected
+
+func _check_named_routes(resource: Resource) -> bool:
+	var path := PackedVector3Array([Vector3.ZERO, Vector3(3, 4, 0), Vector3(3, 4, 12)])
+	var expected: Dictionary[String, PackedVector3Array] = {
+		"楼🎮": path, "alternate": PackedVector3Array([Vector3(-2.5, 4.25, -0.5)]), "empty": PackedVector3Array(),
+	}
+	var input := expected.duplicate()
+	var reflected: Variant = resource.call("echo_routes", input)
+	var exact: bool = _typed_routes(reflected) and reflected == expected
+	resource.set("namedRoutes", reflected)
+	input["楼🎮"] = PackedVector3Array()
+	var detached: bool = reflected == expected and resource.get("namedRoutes") == expected
+	if reflected is Dictionary:
+		reflected["alternate"] = PackedVector3Array([Vector3.ONE])
+		detached = detached and resource.get("namedRoutes") == expected
+	var target := Curve3D.new()
+	target.add_point(Vector3(-1, -1, -1))
+	var applied: bool = resource.call("apply_route", target, "楼🎮") == true
+	var consumed: bool = applied and target.point_count == path.size()
+	for index in range(path.size()):
+		consumed = consumed and target.get_point_position(index) == path[index]
+	var length := target.get_baked_length()
+	var baked: bool = consumed and absf(length - 17.0) < 0.25
+	var refused: bool = resource.call("apply_route", target, "missing") == false \
+		and target.point_count == path.size() and target.get_point_position(2) == path[2] and target.get_baked_length() == length
+	var cleared: bool = resource.call("apply_route", target, "empty") == true and target.point_count == 0
+	var binary := _routes_round_trip(resource, expected, "res")
+	var text := _routes_round_trip(resource, expected, "tres")
+	print("PACKED_VECTOR3_MAP_SHARED exact=", exact, " detached=", detached, " consumed=", consumed,
+		" baked=", baked, " refused=", refused, " cleared=", cleared, " binary=", binary, " text=", text)
+	var passed: bool = exact and detached and consumed and baked and refused and cleared and binary and text
+	if not "--shared-outline-reference" in OS.get_cmdline_user_args():
+		passed = _check_route_limits(resource, expected) and passed
+	return passed
+
+func _check_route_limits(resource: Resource, expected: Dictionary) -> bool:
+	var edge := PackedVector3Array()
+	edge.resize(4096)
+	var boundary: Variant = resource.call("echo_routes", {"bound": edge})
+	var at_limit: bool = _typed_routes(boundary) and boundary["bound"] == edge
+	var over := {"bound": edge, "extra": PackedVector3Array([Vector3.ZERO])}
+	var over_keys := {}
+	for index in range(257):
+		over_keys[str(index)] = PackedVector3Array()
+	var malformed := [
+		{&"route": edge}, {"route": PackedVector2Array([Vector2.ZERO])}, {"route": [Vector3.ZERO]}, {"route": null},
+		{"route": PackedVector3Array([Vector3(INF, 0, 0)])}, over, over_keys,
+	]
+	var refused := true
+	for bad: Dictionary in malformed:
+		refused = resource.callv("echo_routes", [bad]) == null and refused
+		resource.set("namedRoutes", bad)
+		refused = refused and resource.get("namedRoutes") == expected
+	var overflow_refused: bool = resource.call("overflowing_routes") == null
+	var defaults: Variant = resource.property_get_revert("namedRoutes")
+	var typed_defaults: bool = _typed_routes(defaults) and defaults.is_empty()
+	resource.set("namedRoutes", {})
+	var stored: Variant = resource.get("namedRoutes")
+	var cleared: bool = _typed_routes(stored) and stored.is_empty()
+	print("PACKED_VECTOR3_MAP_KOTLIN limits=", at_limit, " refused=", refused, " overflow_refused=", overflow_refused,
+		" defaults=", typed_defaults, " cleared=", cleared)
+	return at_limit and refused and overflow_refused and typed_defaults and cleared

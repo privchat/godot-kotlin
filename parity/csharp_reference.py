@@ -1171,9 +1171,10 @@ def compare_outline_rows(binary, project, env, dev):
         code, output, seconds = run([str(engine), "--headless", "--path", str(workspace), "--script", str(script),
                                      "--", "--shared-outline-reference"], log, env=env, timeout=60)
         result[lang] = {"exit": code, "seconds": seconds, "workflow": prefixed(output, "OUTLINE_ROWS_SHARED "),
+                        "named": prefixed(output, "PACKED_VECTOR3_MAP_SHARED "),
                         "diagnostics": dev.engine_diagnostic_lines(output), "log": log.name}
     result["passed"] = all(item["exit"] == 0 and item["workflow"] == [dev.OUTLINE_ROWS_SHARED_RESULT]
-                           and not item["diagnostics"] for item in result.values())
+                           and item["named"] == [dev.PACKED_VECTOR3_MAP_SHARED_RESULT] and not item["diagnostics"] for item in result.values())
     return result
 
 

@@ -5,6 +5,7 @@ package godot.binding
 import godot.gdext.*
 import godot.scripting.NodePath
 import godot.scripting.PackedByteArray
+import godot.scripting.PackedVector3Array
 import godot.scripting.StringName
 import godot.scripting.Vector2
 import godot.scripting.Vector2i
@@ -617,6 +618,11 @@ internal class PackedVector2RowsValue(val value: List<List<Vector2>>) : PropValu
         writePropertyContainer(slot) { buildPackedVector2Rows(this, value) }
 }
 
+internal class PackedVector3MapValue(val value: Map<String, PackedVector3Array>) : PropValue(GDEXTENSION_VARIANT_TYPE_DICTIONARY) {
+    override fun writeInto(slot: GDExtensionVariantPtr?): Boolean =
+        writePropertyContainer(slot) { buildPackedVector3Map(this, value) }
+}
+
 internal class PackedByteMapValue(val value: Map<String, PackedByteArray>) : PropValue(GDEXTENSION_VARIANT_TYPE_DICTIONARY) {
     override fun writeInto(slot: GDExtensionVariantPtr?): Boolean =
         writePropertyContainer(slot) { buildPackedByteMap(this, value) }
@@ -1063,6 +1069,8 @@ private fun readDictionaryProperty(
     property: ScriptProperty,
 ): PropValue? {
     if (actual != GDEXTENSION_VARIANT_TYPE_DICTIONARY) return null
+    if (property.default is PackedVector3MapValue)
+        return readPackedVector3Map(slot)?.let(::PackedVector3MapValue)
     if (property.default is PackedByteMapValue)
         return readPackedByteMap(slot)?.let(::PackedByteMapValue)
     if (property.default is NestedInt64MapValue)
