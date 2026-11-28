@@ -393,11 +393,21 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                                 BinarySourceLookup.select(callable, reference.getSource().getStartOffset(),
                                         access.getSource(), property ? BinarySourceLookup.Access.PROPERTY_READ
                                                 : BinarySourceLookup.Access.CALL, null, true);
-                            } else if (callable instanceof FirConstructorSymbol) {
+                            } else if (callable instanceof FirConstructorSymbol constructor) {
                                 // The constructor symbol can be named <init>; CodeEdit needs the exact source token.
                                 var spelling = org.jetbrains.kotlin.KtSourceElementKt.getText(reference.getSource());
                                 if (spelling != null && IDENTIFIER.matcher(spelling).matches()) {
-                                    reportMember(context, callable, Name.identifier(spelling.toString()), 1);
+                                    var visibleName = Name.identifier(spelling.toString());
+                                    var alias = TypeAliasConstructorsSubstitutingScopeKt.getTypeAliasConstructorInfo(constructor);
+                                    if (COMPLETE_SOURCE_SCOPE && alias != null
+                                            && alias.getTypeAliasSymbol().getOrigin().getFromSource()) {
+                                        // FIR has already selected the constructor using the expected function
+                                        // type. The synthetic constructor has no written source name or location.
+                                        System.out.println("GODOT_K2_CONSTRUCTOR_ALIAS_REFERENCE_CANDIDATE");
+                                        reportSourceClassifier(context, alias.getTypeAliasSymbol(), visibleName, 1);
+                                        return;
+                                    }
+                                    reportMember(context, callable, visibleName, 1);
                                     BinarySourceLookup.select(callable, reference.getSource().getStartOffset(),
                                             access.getSource(), BinarySourceLookup.Access.CALL, null, true);
                                 }

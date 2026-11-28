@@ -1758,12 +1758,13 @@ def infer(sources, output, env, overlay_count, complete_scope, coverage, attachm
     exit_code, stdout = compile_sources(sources, diagnostics=diagnostics if lookup else None)
     members = sorted(set(MEMBER.findall(stdout)))
     if lookup:
-        # An import or a singleton token can resolve before its directive or value type fails.
-        # Those exact results require clean compilation rather than the call-span exception.
+        # These exact results require clean compilation of the directive or surrounding value,
+        # rather than the exception for diagnostics outside an otherwise resolved call.
         if exit_code not in (0, 1) or len(members) != 1:
             return ""
         if exit_code != 0:
-            exact_values = {"GODOT_K2_IMPORT_CANDIDATE", "GODOT_K2_SINGLETON_VALUE_CANDIDATE"}
+            exact_values = {"GODOT_K2_IMPORT_CANDIDATE", "GODOT_K2_SINGLETON_VALUE_CANDIDATE",
+                            "GODOT_K2_CONSTRUCTOR_ALIAS_REFERENCE_CANDIDATE"}
             if exact_values.intersection(stdout.splitlines()) or not errors_allow_fir_call(
                     source, lookup, stdout, "".join(diagnostics)):
                 return ""

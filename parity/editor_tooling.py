@@ -781,6 +781,8 @@ def main():
                        "KOTLIN_INDEXED_BARE_PACKAGE_RESULT"))
         probes.append(("kindexednestedsingletons", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
                        "KOTLIN_INDEXED_NESTED_SINGLETON_RESULT"))
+        probes.append(("kindexedconstructoraliases", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
+                       "KOTLIN_INDEXED_CONSTRUCTOR_ALIAS_RESULT"))
     if args.compiler or args.analysis_api_dir is not None:
         probes.append(("kparameterlookup", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
                        "KOTLIN_PARAMETER_LOOKUP_RESULT"))
@@ -799,7 +801,7 @@ def main():
         if args.only not in {mode for mode, _, _ in probes}:
             parser.error(f"{args.only} is not enabled by the selected options")
         probes = [probe for probe in probes if probe[0] == args.only]
-    source_modes = ("kparameterlookup", "kfunctionvaluelookup", "kbinaryreferences", "ktypeannotationlookup", "kbareexpressioncompletion", "kindexedbarepackages", "kindexednestedsingletons",
+    source_modes = ("kparameterlookup", "kfunctionvaluelookup", "kbinaryreferences", "ktypeannotationlookup", "kbareexpressioncompletion", "kindexedbarepackages", "kindexednestedsingletons", "kindexedconstructoraliases",
                     "kannotationnamelookup", "kannotationcompletion", "kannotationpackages", "knamedargumentcompletion", "kimportlookup", "kattachedbarecompletion",
                     "kcontextexactcompletion", "kcontextmembercompletion")
     for mode, source_engine, marker in probes:
@@ -1098,6 +1100,21 @@ class NamedDestination(
 """)
                 elif mode == "kbareexpressioncompletion":
                     prepare_bare_expression_imports(project)
+                elif mode == "kindexedconstructoraliases":
+                    (project / "scripts/ConstructorAliases.kt").write_text("""package test.project
+class IndexedCard(val title: String) {
+    constructor(id: Int) : this(id.toString())
+}
+typealias AgendaText = IndexedCard
+class IndexedNumber(val id: Int)
+typealias AgendaTextNumber = IndexedNumber
+""")
+                    (project / "scripts/ExternalConstructorAliases.kt").write_text("""package model.refs
+class IndexedPanel(val id: Int) {
+    constructor(text: String) : this(text.length)
+}
+typealias PanelAlias = IndexedPanel
+""")
                 elif mode == "kindexednestedsingletons":
                     (project / "scripts/NestedSingletons.kt").write_text("""package model.nodes
 interface Mode

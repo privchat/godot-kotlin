@@ -94,6 +94,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_binary_alias_refusal")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbareexpressioncompletion":
 		call_deferred("_kotlin_bare_expression_completion")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kindexedconstructoraliases":
+		call_deferred("_kotlin_indexed_constructor_aliases")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kindexednestedsingletons":
 		call_deferred("_kotlin_indexed_nested_singletons")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kindexedbarepackages":
@@ -9316,6 +9318,53 @@ fun inspect(): Int {
 		await _frames(3)
 	print("KOTLIN_BARE_EXPRESSION_COMPLETION_RESULT failures=", failures)
 	get_tree().quit(failures)
+
+func _kotlin_indexed_constructor_aliases() -> void:
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var scripts := EditorInterface.get_script_editor()
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "constructor alias completion requires CodeEdit")
+	if editor != null:
+		var original := editor.text
+		var base := EditorInterface.get_base_control()
+		var local := "package test.project\nval reference: (String) -> Any = ::AgendaText\n"
+		var imported := "package test.project\nimport model.refs.PanelAlias as ScreenChoice\nval reference: (String) -> Any = ::ScreenChoice\n"
+		for row in [
+			["local", local, 1, "AgendaText", "AgendaTe", "ConstructorAliases.kt", 4],
+			["renamed", imported, 2, "ScreenChoice", "ScreenCh", "ExternalConstructorAliases.kt", 4],
+		]:
+			var partial := String(row[1]).replace("::" + str(row[3]), "::" + str(row[4]))
+			var completed := await _await_compiler_options(editor, partial, row[2], row[4], [row[3]], 12500)
+			if completed:
+				editor.set_code_completion_selected_index(0)
+				editor.confirm_code_completion(true)
+				completed = editor.text == row[1]
+			editor.cancel_code_completion()
+			var exact := await _analysis_source_preview(editor, base, row[1], row[6], row[3], row[5], row[2])
+			print("KOTLIN_INDEXED_CONSTRUCTOR_ALIAS case=", row[0], " completion=", completed, " exact=", exact)
+			_check(completed and exact, "constructor alias reference failed for " + row[0])
+		var ordinary := "package test.project\nval reference: (String) -> Any = ::IndexedCard\n"
+		var unchanged := await _analysis_source_preview(editor, base, ordinary, 1, "IndexedCard", "ConstructorAliases.kt", 1)
+		print("KOTLIN_INDEXED_CONSTRUCTOR_ALIAS ordinary_constructor=", unchanged)
+		_check(unchanged, "ordinary constructor reference no longer opens its source")
+		editor.text = "package test.project\nval reference = ::AgendaText\n"
+		var refused := await _p5295_lookup_refused(editor, base, "AgendaText", 1, editor.get_line(1).find("AgendaText") + 1)
+		print("KOTLIN_INDEXED_CONSTRUCTOR_ALIAS ambiguous_refused=", refused)
+		_check(refused, "ambiguous constructor reference selected one overload")
+		editor.text = original
+		editor.tag_saved_version()
+		_check(scripts.close_file(path) == OK and FileAccess.get_file_as_string(path) == disk,
+			"constructor alias reference changed the saved file")
+	await _frames(3)
+	print("KOTLIN_INDEXED_CONSTRUCTOR_ALIAS_RESULT failures=", failures)
+	get_tree().quit(failures)
+
 
 func _kotlin_indexed_nested_singletons() -> void:
 	await _frames(15)
