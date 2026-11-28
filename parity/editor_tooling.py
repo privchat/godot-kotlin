@@ -1329,7 +1329,7 @@ val String.p5244ExternalLength get() = length
         member_property_env = dict(os.environ,
                                    GODOT_KOTLIN_COMPLETION_ANALYSIS_API_DIR=str(args.analysis_api_dir.resolve()))
         subprocess.run([sys.executable, ROOT / "parity/editor_async_navigation.py",
-                        "--case", "member-property-lookup",
+                        "--case", "member-property-lookup", "--case", "member-property-this-lookup",
                         "--log-dir", ROOT / "logs/development/editor-member-property-navigation"],
                        check=True, env=member_property_env, timeout=100)
 

@@ -13082,7 +13082,7 @@ def main():
             )
             member_property_navigation = suites.submit(
                 editor_suite, "parity/editor_async_navigation.py", "editor-member-property-navigation", 120,
-                "--case", "member-property-lookup", "--log-dir", str(LOGS / "member-property-navigation"),
+                "--case", "member-property-lookup", "--case", "member-property-this-lookup", "--log-dir", str(LOGS / "member-property-navigation"),
             )
             dirty_property_navigation = suites.submit(
                 editor_suite, "parity/editor_dirty_property_navigation.py", "editor-dirty-property-navigation", 240,

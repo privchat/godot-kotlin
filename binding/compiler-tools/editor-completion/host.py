@@ -50,6 +50,7 @@ CALLABLE_REFERENCE_NATIVE_OPT_INS = (
 )
 LOOKUP_PACKAGE = re.compile(r"(?<![\w.`])([^\W\d]\w*(?:\.[^\W\d]\w*)*)\.\s*\Z")
 LOOKUP_TYPED_RECEIVER = re.compile(r"(?<![\w.`@])([^\W\d]\w*)[ \t]*(?:\?\.|\.)[ \t]*\Z")
+LOOKUP_THIS_RECEIVER = re.compile(r"(?<![\w.`@])this(?:@[^\W\d]\w*)?[ \t]*\.[ \t]*\Z")
 PACKAGE = re.compile(r"(?m)^\s*package\s+([\w.]+)")
 IMPORT = re.compile(r"(?m)^\s*import\s+([\w.]+\*?)")
 HIDDEN_TEXT = re.compile(r"""(?s)/\*.*?(?:\*/|\Z)|//[^\r\n]*|"{3}.*?(?:"{3}|\Z)|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'""")
@@ -1229,19 +1230,25 @@ def analysis_lookup(sources, scratch, compiler, build, env, deadline, cross_file
     short_template = before.endswith("$")
     escaped_call = bool(re.fullmatch(INDEX_QUOTED_NAME, symbol) and possible_call and not qualified
                         and not callable_reference)
-    # Enter the exact K2 property path only for spellings from an explicit import
-    # or a shorthand template. PSI resolution still proves which declaration is read.
+    # This is only a launch filter. PSI resolution still proves the unique read and receiver.
     property_candidate = not possible_call and not callable_reference and not after.lstrip().startswith("(")
     imported_property = property_candidate and not qualified and IDENTIFIER.fullmatch(symbol) and any(
         (alias or imported) == symbol for imported, alias in CALLABLE_REFERENCE_IMPORT.findall(
             anchor_source_text(before + symbol + after, keep_quoted_identifiers=True)))
-    possible_property = short_template or imported_property or (property_candidate and possible_member)
+    this_property = property_candidate and qualified and LOOKUP_THIS_RECEIVER.search(before) is not None
+    implicit_property = False
+    if property_candidate and not (qualified or short_template or imported_property) and IDENTIFIER.fullmatch(symbol):
+        scopes = enclosing_scopes(preserved_mask(before), before, len(before), "")
+        implicit_property = scopes is not None and any(header and CLASS_SCOPE.search(header) for header, _ in scopes[0])
+    possible_property = short_template or imported_property or implicit_property or this_property or (
+        property_candidate and possible_member)
     if (not (IDENTIFIER.fullmatch(symbol) or escaped_call) or not (callable_reference or possible_call or possible_property)
-            or qualified and not (package or possible_member)):
+            or qualified and not (package or possible_member or this_property)):
         return ""
     # A local function and its overloads are entirely within this buffer. A
     # member may inherit overloads, even when its selected declaration is here.
-    requires_full_scope = qualified or callable_reference or short_template or imported_property or escaped_call or explicit_types is not None
+    requires_full_scope = (qualified or callable_reference or short_template or imported_property
+                           or implicit_property or escaped_call or explicit_types is not None)
     if requires_full_scope and not cross_file_scope:
         return ""
     trace = env.get("GODOT_KOTLIN_COMPLETION_ANALYSIS_API_TRACE") == "1"
@@ -1263,7 +1270,7 @@ def analysis_lookup(sources, scratch, compiler, build, env, deadline, cross_file
             candidates.update({path.name: path for path in sources[1:]})
         if requires_full_scope and not complete_candidates:
             return ""
-        if package and not possible_member and not analysis_source_qualifier(package[1], candidates.values()):
+        if package and not (possible_member or this_property) and not analysis_source_qualifier(package[1], candidates.values()):
             return ""
         # Snapshot verification, javac and the lookup JVM all share this allowance.
         # Reserve time for Native FIR without extending the existing host deadline.

@@ -11591,8 +11591,8 @@ func _async_navigation_gate() -> void:
 	if case == "replace-lookup":
 		await _async_navigation_replacement(scripts, path)
 		return
-	if case == "member-property-lookup":
-		await _async_navigation_member_properties(scripts, path)
+	if case in ["member-property-lookup", "member-property-this-lookup"]:
+		await _async_navigation_member_properties(scripts, path, case == "member-property-this-lookup")
 		return
 	if case in ["property-read-lookup", "same-package-overload-lookup"]:
 		await _async_navigation_indexed_source(scripts, path, case == "same-package-overload-lookup")
@@ -11808,7 +11808,7 @@ func _async_navigation_gate() -> void:
 	print("KOTLIN_ASYNC_NAVIGATION_RESULT failures=", failures)
 	get_tree().quit(failures)
 
-func _async_navigation_member_properties(scripts: ScriptEditor, path: String) -> void:
+func _async_navigation_member_properties(scripts: ScriptEditor, path: String, this_receiver: bool) -> void:
 	EditorInterface.edit_script(load(path), 1, 0, false)
 	await _frames(10)
 	var tab := scripts.get_current_editor()
@@ -11829,14 +11829,27 @@ func _async_navigation_member_properties(scripts: ScriptEditor, path: String) ->
 			["fun readPrivate(item: LookupReceiver): Int = item.hidden", "hidden", ""],
 			["fun readMissing(item: LookupReceiver): Int = item.missing", "missing", ""],
 		]
+		var starting_line := 2
+		if this_receiver:
+			imports = "package test.project\nimport async.boundary.LookupBase\nclass Derived : LookupBase() {\n"
+			starting_line = 3
+			rows = [
+				["    fun readExplicit(): Int = this.inherited", "inherited", "    val inherited: Int get() = 61"],
+				["    fun readImplicit(): Int = inherited", "inherited", "    val inherited: Int get() = 61"],
+				["    inner class Inner { val inherited: Int = 99; fun readOuter(): Int = this@Derived.inherited }", "inherited", "    val inherited: Int get() = 61"],
+				["    fun readPrivate(): Int = this.hidden", "hidden", ""],
+				["    fun readMissing(): Int = missing", "missing", ""],
+			]
 		var source := imports
 		for row in rows:
 			source += row[0] + "\n"
+		if this_receiver:
+			source += "}\n"
 		editor.text = source
 		var passed_rows := []
 		for index in rows.size():
 			var row: Array = rows[index]
-			var line := index + 2
+			var line := index + starting_line
 			for suffix in [".started", ".ready", ".release", ".finished"]:
 				if FileAccess.file_exists(gate + suffix):
 					DirAccess.remove_absolute(gate + suffix)
@@ -11857,10 +11870,14 @@ func _async_navigation_member_properties(scripts: ScriptEditor, path: String) ->
 					and code.get_line(code.get_caret_line()) == row[2]
 				dialog.hide()
 			passed_rows.append(ready and matches_target and editor.text == source and FileAccess.get_file_as_string(path) == disk)
-		_check(passed_rows == [true, true, true, true, true, true, true], "member property targets or refusals did not match")
-		print("KOTLIN_ASYNC_NAVIGATION_MEMBER_PROPERTY override=", passed_rows[0], " inherited=", passed_rows[1],
-			" safe_var=", passed_rows[2], " safe_override=", passed_rows[3], " constructor_val=", passed_rows[4],
-			" private_refused=", passed_rows[5], " missing_refused=", passed_rows[6])
+		_check(passed_rows.size() == rows.size() and not passed_rows.has(false), "member property targets or refusals did not match")
+		if this_receiver:
+			print("KOTLIN_ASYNC_NAVIGATION_MEMBER_PROPERTY_THIS explicit=", passed_rows[0], " implicit=", passed_rows[1],
+				" outer=", passed_rows[2], " private_refused=", passed_rows[3], " missing_refused=", passed_rows[4])
+		else:
+			print("KOTLIN_ASYNC_NAVIGATION_MEMBER_PROPERTY override=", passed_rows[0], " inherited=", passed_rows[1],
+				" safe_var=", passed_rows[2], " safe_override=", passed_rows[3], " constructor_val=", passed_rows[4],
+				" private_refused=", passed_rows[5], " missing_refused=", passed_rows[6])
 		editor.text = original
 		editor.tag_saved_version()
 		_check(scripts.close_file(path) == OK, "could not close member property lookup tab")

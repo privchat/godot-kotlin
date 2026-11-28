@@ -22,7 +22,9 @@ TEMPLATE_CASES = (TEMPLATE_CASE, TEMPLATE_SHORT_CASE, TEMPLATE_ESCAPED_CASE)
 PROPERTY_READ_CASE = "property-read-lookup"
 SAME_PACKAGE_CASE = "same-package-overload-lookup"
 MEMBER_PROPERTY_CASE = "member-property-lookup"
-COMPLETE_SCOPE_CASES = (*TEMPLATE_CASES, PROPERTY_READ_CASE, SAME_PACKAGE_CASE, MEMBER_PROPERTY_CASE)
+MEMBER_PROPERTY_THIS_CASE = "member-property-this-lookup"
+MEMBER_PROPERTY_CASES = (MEMBER_PROPERTY_CASE, MEMBER_PROPERTY_THIS_CASE)
+COMPLETE_SCOPE_CASES = (*TEMPLATE_CASES, PROPERTY_READ_CASE, SAME_PACKAGE_CASE, *MEMBER_PROPERTY_CASES)
 CASES = ("control", REPLACEMENT_CASE, *DESTINATION_CASES, "overload-added", "overload-workspace-added", *AFTER_RECEIPT_CASES, "unsealed-answer", "overload-ignored-added", "disk-replace", "dependency-static", "dependency-replace",
          "dependency-workspace-static", "dependency-workspace-replace", "buffer-edit", "switch-tab", "close-tab", "repath-tab", "disable-editor", "shutdown", "expired", "late-exit")
 GATE = '''#!/usr/bin/env python3
@@ -152,7 +154,7 @@ def main():
             if case == SAME_PACKAGE_CASE:
                 indexed.write_text("package test.project\nfun samePackageTarget(value: String): Int = 29\n"
                                    "fun samePackageTarget(value: Int): Int = 17\n")
-            if case == MEMBER_PROPERTY_CASE:
+            if case in MEMBER_PROPERTY_CASES:
                 indexed.write_text("package async.boundary\n"
                                    "open class LookupBase {\n"
                                    "    open val label: String get() = \"base\"\n"
@@ -239,20 +241,21 @@ def main():
                       or "Leaked instance" in line or ("[godot-kotlin] save " in line and not line.endswith(" result=0"))]
         passed = (result.returncode == 0 and "KOTLIN_ASYNC_NAVIGATION_RESULT failures=0" in output
                   and not unexpected and answer.get("exit") == 0 and restored
-                  and (not answer.get("answer_bytes") if case == MEMBER_PROPERTY_CASE
+                  and (not answer.get("answer_bytes") if case in MEMBER_PROPERTY_CASES
                        else answer.get("has_overlay" if case == "destination-overlay" else "has_source")))
         if case in ("control", REPLACEMENT_CASE, *DESTINATION_CASES):
             passed = passed and receipts == ["--source-stamp accepted", "--source-scope-only accepted"]
         if case in COMPLETE_SCOPE_CASES:
             expected_lookups = {
-                TEMPLATE_ESCAPED_CASE: 4, PROPERTY_READ_CASE: 2, SAME_PACKAGE_CASE: 2, MEMBER_PROPERTY_CASE: 5,
+                TEMPLATE_ESCAPED_CASE: 4, PROPERTY_READ_CASE: 2, SAME_PACKAGE_CASE: 2,
+                MEMBER_PROPERTY_CASE: 5, MEMBER_PROPERTY_THIS_CASE: 3,
             }.get(case, 3)
             passed = passed and receipts == ["--source-stamp accepted", "--source-scope-only accepted"] * expected_lookups
             if analysis_dir:
                 trace_prefix = "KOTLIN_ANALYSIS_CODEEDIT "
                 traces = [line.removeprefix(trace_prefix) for line in output.splitlines()
                           if line.startswith(trace_prefix)]
-                if case == MEMBER_PROPERTY_CASE:
+                if case in MEMBER_PROPERTY_CASES:
                     passed = passed and traces == ["selected indexed"] * expected_lookups + ["declined"] * 2
                 else:
                     passed = passed and traces.count("selected indexed") == expected_lookups
