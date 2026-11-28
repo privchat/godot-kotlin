@@ -83,3 +83,5 @@ glTF 导出由 `append_from_scene` 和 `generate_buffer` 触发 `GLTFDocumentExt
 `Map<String, Map<ULong, ULong>>` 和 `Map<String, Map<ULong, ULong?>>` 允许使用 UTF-8 分组名以及全宽无符号内层键和单元。Godot Variant INT 保留其原始位模式，Kotlin 按 ULong 读取，精确 Inspector 按无符号十进制编辑。可空形状允许 NIL，错型、越限或无效编辑拒绝整组修改。
 
 嵌套 ULong 单元的分组外键也支持 `Long` 或 `ULong`。精确 Inspector 分别按外键和内键的整数类型显示和校验。混合 `Long` 外键可以是负数，`ULong` 外键则用完整的无符号十进制范围。
+
+`Map<String, PackedByteArray>` 可作为方法参数、返回值及导出属性。Godot 侧使用 `Dictionary[String, PackedByteArray]`，Inspector 元数据与原版 Godot 一致。每次调用或属性写入最多接收 256 组、总计 64 KiB 字节。键最长 256 个 Unicode 码点且不能含 NUL。错误类型或超限时拒绝整次写入。

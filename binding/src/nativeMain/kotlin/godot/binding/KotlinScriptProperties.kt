@@ -617,6 +617,11 @@ internal class PackedVector2RowsValue(val value: List<List<Vector2>>) : PropValu
         writePropertyContainer(slot) { buildPackedVector2Rows(this, value) }
 }
 
+internal class PackedByteMapValue(val value: Map<String, PackedByteArray>) : PropValue(GDEXTENSION_VARIANT_TYPE_DICTIONARY) {
+    override fun writeInto(slot: GDExtensionVariantPtr?): Boolean =
+        writePropertyContainer(slot) { buildPackedByteMap(this, value) }
+}
+
 internal class PackedByteRowsValue(val value: List<PackedByteArray>) : PropValue(GDEXTENSION_VARIANT_TYPE_ARRAY) {
     override fun writeInto(slot: GDExtensionVariantPtr?): Boolean =
         writePropertyContainer(slot) { buildPackedByteRows(this, value) }
@@ -1058,6 +1063,8 @@ private fun readDictionaryProperty(
     property: ScriptProperty,
 ): PropValue? {
     if (actual != GDEXTENSION_VARIANT_TYPE_DICTIONARY) return null
+    if (property.default is PackedByteMapValue)
+        return readPackedByteMap(slot)?.let(::PackedByteMapValue)
     if (property.default is NestedInt64MapValue)
         return readNestedInt64Map(slot)?.let(::NestedInt64MapValue)
     if (property.default is IntKeyNestedNullableInt64MapValue)

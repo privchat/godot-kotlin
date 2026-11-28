@@ -447,6 +447,7 @@ internal fun updatePlaceholder(placeholder: GDExtensionScriptInstancePtr, proper
                      * scene would lose the element rule. Bounded nested exports write through their own value codec.
                      */
                     is BooleanRowsValue, is PackedStringRowsValue, is PackedVector2RowsValue, is PackedByteRowsValue,
+                    is PackedByteMapValue,
                     is LongRowsValue, is NullableLongRowsValue, is NullableStringRowsValue, is NullableBooleanRowsValue,
                     is DoubleRowsValue, is NullableDoubleRowsValue,
                     is IntRowsValue, is NullableIntRowsValue,
@@ -1157,16 +1158,33 @@ internal fun buildPackedVector2Rows(mem: MemScope, rows: List<List<Vector2>>): V
     return CValue.Items(packedRows, elementBuiltin = packedType.toLong()).build(mem)
 }
 
-private const val MAX_PACKED_BYTE_ROWS_BYTES = MAX_VALUE_ROW_SIZE * MAX_VALUE_ROW_SIZE
+private const val MAX_PACKED_CONTAINER_BYTES = MAX_VALUE_ROW_SIZE * MAX_VALUE_ROW_SIZE
+private const val MAX_PACKED_BYTE_MAP_KEY_POINTS = 256
+
+private fun packedByteValue(value: PackedByteArray): CValue.Packed =
+    CValue.Packed(GDEXTENSION_VARIANT_TYPE_PACKED_BYTE_ARRAY, value.values.map { CValue.Number(it.toLong()) })
+
+private fun boundedPackedByteValues(values: Collection<PackedByteArray>): Boolean {
+    val valid = values.size <= MAX_VALUE_ROW_SIZE &&
+        values.sumOf { it.values.size.toLong() } <= MAX_PACKED_CONTAINER_BYTES
+    if (!valid) KotlinScriptType.count("container_fail")
+    return valid
+}
 
 internal fun buildPackedByteRows(mem: MemScope, rows: List<PackedByteArray>): VariantSlot? {
-    if (rows.size > MAX_VALUE_ROW_SIZE || rows.sumOf { it.values.size.toLong() } > MAX_PACKED_BYTE_ROWS_BYTES) {
+    if (!boundedPackedByteValues(rows)) return null
+    return CValue.Items(rows.map(::packedByteValue),
+        elementBuiltin = GDEXTENSION_VARIANT_TYPE_PACKED_BYTE_ARRAY.toLong()).build(mem)
+}
+
+internal fun buildPackedByteMap(mem: MemScope, values: Map<String, PackedByteArray>): VariantSlot? {
+    if (!boundedPackedByteValues(values.values)) return null
+    if (values.keys.any { '\u0000' in it || it.count { char -> !char.isLowSurrogate() } > MAX_PACKED_BYTE_MAP_KEY_POINTS }) {
         KotlinScriptType.count("container_fail")
         return null
     }
-    val packedType = GDEXTENSION_VARIANT_TYPE_PACKED_BYTE_ARRAY
-    val packedRows = rows.map { row -> CValue.Packed(packedType, row.values.map { CValue.Number(it.toLong()) }) }
-    return CValue.Items(packedRows, elementBuiltin = packedType.toLong()).build(mem)
+    return CValue.Entries(values.map { (key, bytes) -> key to packedByteValue(bytes) },
+        valueBuiltin = GDEXTENSION_VARIANT_TYPE_PACKED_BYTE_ARRAY.toLong()).build(mem)
 }
 
 internal fun buildLongRows(mem: MemScope, rows: List<List<Long>>): VariantSlot? {
@@ -2042,10 +2060,24 @@ internal fun readPackedByteRows(self: GDExtensionConstVariantPtr?): List<PackedB
         KotlinScriptType.count("container_fail")
         return null
     }
-    var remaining = MAX_PACKED_BYTE_ROWS_BYTES
-    return readBoundedRowArray(self) { row ->
-        if (variantTypeOf(row) != packedType) return@readBoundedRowArray null
-        walkIndexedWith(row) { cell ->
+    val budget = PackedByteSnapshot()
+    return readBoundedRowArray(self, budget::read)
+}
+
+/** A complete typed snapshot with one shared byte budget over all packed values. */
+internal fun readPackedByteMap(self: GDExtensionConstVariantPtr?): Map<String, PackedByteArray>? {
+    if (!boundedRowMap(self)) return null
+    val budget = PackedByteSnapshot()
+    return readDictionaryValues(self, GDEXTENSION_VARIANT_TYPE_STRING, ::readStringGroupKey,
+        readKeyText = { readBoundedString(it, MAX_PACKED_BYTE_MAP_KEY_POINTS) }, read = budget::read)
+}
+
+private class PackedByteSnapshot {
+    private var remaining = MAX_PACKED_CONTAINER_BYTES
+
+    fun read(value: GDExtensionConstVariantPtr): PackedByteArray? {
+        if (variantTypeOf(value) != GDEXTENSION_VARIANT_TYPE_PACKED_BYTE_ARRAY) return null
+        return walkIndexedWith(value) { cell ->
             if (remaining-- <= 0 || variantTypeOf(cell) != GDEXTENSION_VARIANT_TYPE_INT) null
             else variantReadInt(cell)?.takeIf { it in 0L..255L }?.toUByte()
         }?.let(::PackedByteArray)
@@ -2192,12 +2224,12 @@ internal fun readPreviewMetadata(source: GDExtensionConstVariantPtr?): Map<Strin
     }
     if (readOnly != false || typed != false || size == null || size !in 0L..PREVIEW_METADATA_MAX_FIELDS.toLong()) return null
     val fields = readDictionaryValues(source, GDEXTENSION_VARIANT_TYPE_STRING, { (it as? CValue.Text)?.value },
-        readKeyText = { readPreviewMetadataText(it, PREVIEW_METADATA_MAX_NAME_POINTS) },
-    ) { readPreviewMetadataText(it, PREVIEW_METADATA_MAX_VALUE_BYTES) } ?: return null
+        readKeyText = { readBoundedString(it, PREVIEW_METADATA_MAX_NAME_POINTS) },
+    ) { readBoundedString(it, PREVIEW_METADATA_MAX_VALUE_BYTES) } ?: return null
     return fields.takeIf(::validPreviewMetadata)
 }
 
-private fun readPreviewMetadataText(value: GDExtensionConstVariantPtr, maxPoints: Int): String? = memScoped {
+private fun readBoundedString(value: GDExtensionConstVariantPtr, maxPoints: Int): String? = memScoped {
     if (variantTypeOf(value) != GDEXTENSION_VARIANT_TYPE_STRING) return null
     val size = callNoArgs(this, value, "length") ?: return null
     val points = try { variantReadInt(size.pointer) } finally { size.destroy() }

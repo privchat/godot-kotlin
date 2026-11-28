@@ -3212,6 +3212,7 @@ func _verify_packed_byte_rows_editor() -> void:
 			undo_redo = resource.get("chunks") == initial
 			history.redo()
 			undo_redo = undo_redo and resource.get("chunks") == replacement
+	await _verify_packed_byte_map_editor(resource)
 	EditorInterface.inspect_object(null)
 	await _frames(4)
 	var cleaned := editor_id != 0 and not is_instance_id_valid(editor_id)
@@ -3220,6 +3221,48 @@ func _verify_packed_byte_rows_editor() -> void:
 	print("EDITOR_PACKED_BYTE_ROWS_RESULT failures=", failures)
 	get_tree().quit(failures)
 
+
+
+func _verify_packed_byte_map_editor(resource: Resource) -> void:
+	var initial: Dictionary[String, PackedByteArray] = {"mesh": PackedByteArray([0, 128, 255]), "empty": PackedByteArray()}
+	var replacement := PackedByteArray([255, 0, 128])
+	resource.set("chunksByName", initial)
+	await _until(func(): return _inspector_property("chunksByName") != null)
+	var widget := _inspector_property("chunksByName")
+	var metadata := resource.get_property_list().any(func(info):
+		return (info.name == &"chunksByName" and info.type == TYPE_DICTIONARY
+			and info.hint == PROPERTY_HINT_TYPE_STRING and info.hint_string == "%d:;%d:" % [TYPE_STRING, TYPE_PACKED_BYTE_ARRAY]
+			and (info.usage & (PROPERTY_USAGE_STORAGE | PROPERTY_USAGE_EDITOR)) == (PROPERTY_USAGE_STORAGE | PROPERTY_USAGE_EDITOR)))
+	var edited := false
+	var undo_redo := false
+	var widget_id := widget.get_instance_id() if widget else 0
+	if widget:
+		for child in widget.get_children():
+			if child is Button and child.toggle_mode:
+				child.button_pressed = true
+				child.pressed.emit()
+				break
+		await _frames(4)
+		for row in widget.find_children("*", "EditorProperty", true, false):
+			if row.get_edited_property() == &"indices/0":
+				row.emit_changed(&"indices/0", replacement)
+				break
+		var current: Variant = resource.get("chunksByName")
+		edited = (current is Dictionary and current.get_typed_key_builtin() == TYPE_STRING
+			and current.get_typed_value_builtin() == TYPE_PACKED_BYTE_ARRAY
+			and current == {"mesh": replacement, "empty": PackedByteArray()})
+		var manager := get_undo_redo()
+		var history := manager.get_history_undo_redo(manager.get_object_history_id(resource))
+		if history != null and history.has_undo():
+			history.undo()
+			undo_redo = resource.get("chunksByName") == initial
+			history.redo()
+			undo_redo = undo_redo and resource.get("chunksByName") == current
+	EditorInterface.inspect_object(null)
+	await _frames(4)
+	var cleaned := widget_id != 0 and not is_instance_id_valid(widget_id)
+	print("EDITOR_PACKED_BYTE_MAP metadata=", metadata, " edited=", edited, " undo_redo=", undo_redo, " cleaned=", cleaned)
+	_check(metadata and edited and undo_redo and cleaned, "named packed buffers lost Inspector typing, editing or cleanup")
 
 func _verify_nullable_ulong_rows_inspector() -> void:
 	await _frames(15)
