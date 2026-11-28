@@ -457,19 +457,21 @@ def when_grouped_subject(source):
     return fixture, expected
 
 
-def when_bound_continuation(source):
-    function = "kotlin_when_bound_continuation"
+def when_bound_continuation(source, *, typed=False):
+    function = "kotlin_when_typed_continuation" if typed else "kotlin_when_bound_continuation"
     body = method_lines(source, function)
     first, second, selected = [
         next(line for line, text in body if f'continuationWhenSubject("{tag}",' in text)
         for tag in "STB"
     ]
     first_label, second_label = [line for line, text in body if text.lstrip().startswith("5L ->")]
-    binding_header = next(line for line, text in body if text.strip() == "val measured = (")
+    binding_text = "val measured:" if typed else "val measured = ("
+    binding_header = next(line for line, text in body if text.strip() == binding_text)
+    type_lines = [line for line, text in body if typed and text.strip() == "kotlin.Long = ("]
     group_close = next(line for line, text in body if text.strip() == ")")
     outside = next(line for line, text in body if text.strip().startswith('return "$first:'))
     fixture = {
-        "anchors": [first, first_label, binding_header, second, group_close, second_label, selected, outside],
+        "anchors": [first, first_label, binding_header, *type_lines, second, group_close, second_label, selected, outside],
         "calls": [[function, False], [function, True]],
         "results": ["disabled:", "10:20:3:SATB"],
     }
@@ -480,6 +482,10 @@ def when_bound_continuation(source):
     expected = [([STORE, line, function], {"continuationTrace": trace, "measured": measured})
                 for line, trace, measured in snapshots]
     return fixture, expected
+
+
+def when_typed_continuation(source):
+    return when_bound_continuation(source, typed=True)
 
 
 def commented_inline_entries(source):
@@ -1484,6 +1490,7 @@ CASES = {
     "when-subject-entry": when_subject_entry,
     "when-grouped-subject": when_grouped_subject,
     "when-bound-continuation": when_bound_continuation,
+    "when-typed-continuation": when_typed_continuation,
     "commented-inline-entry": commented_inline_entries,
     "nullable-inline-scope": nullable_inline_scope,
     "reordered-inline-scope": reordered_inline_scope,

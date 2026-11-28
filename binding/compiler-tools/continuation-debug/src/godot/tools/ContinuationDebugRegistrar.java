@@ -140,6 +140,27 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
 
     private record InfixOperandToken(SourcePosition operator, String spelling) {}
 
+    private enum WhenSubjectPrefix {
+        START, BINDING_NAME, SEPARATOR, TYPE_NAME, TYPE_SUFFIX, INITIALIZER;
+
+        WhenSubjectPrefix advance(IElementType token) {
+            return switch (this) {
+                case START -> token == KtTokens.VAL_KEYWORD ? BINDING_NAME : null;
+                case BINDING_NAME -> token == KtTokens.IDENTIFIER ? SEPARATOR : null;
+                case SEPARATOR -> token == KtTokens.COLON ? TYPE_NAME :
+                    token == KtTokens.EQ ? INITIALIZER : null;
+                case TYPE_NAME -> token == KtTokens.IDENTIFIER ? TYPE_SUFFIX : null;
+                case TYPE_SUFFIX -> token == KtTokens.DOT ? TYPE_NAME :
+                    token == KtTokens.EQ ? INITIALIZER : null;
+                case INITIALIZER -> null;
+            };
+        }
+
+        boolean startsExpression(IElementType token) {
+            return this == INITIALIZER || this == START && token != KtTokens.VAL_KEYWORD;
+        }
+    }
+
     private record SplitOperators(Map<Integer, Integer> selectors, Map<Integer, Integer> elvisFallbacks,
                                   Map<Integer, Integer> membershipReceivers, Map<Integer, Integer> rangeToOperands,
                                   Map<Integer, Integer> rangeUntilOperands, Map<Integer, Integer> leadingTokens,
@@ -191,7 +212,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             Map<Integer, Integer> pending = null;
             SourcePosition pendingWhen = null;
             SourcePosition openedWhen = null;
-            IElementType whenBindingToken = null;
+            WhenSubjectPrefix whenPrefix = null;
             SourcePosition pendingWhile = null;
             SourcePosition openedWhile = null;
             SourcePosition pendingBinding = null;
@@ -244,24 +265,21 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 // comparisons even when the condition reuses an authored offset.
                 if (pendingWhen != null && token == KtTokens.LBRACE) authoredConditionHeaders.add(pendingWhen);
                 if (openedWhen != null) {
-                    if (token == whenBindingToken) {
-                        // A plain subject binding contributes only its initializer, never its declaration.
-                        whenBindingToken = token == KtTokens.VAL_KEYWORD ? KtTokens.IDENTIFIER
-                            : token == KtTokens.IDENTIFIER ? KtTokens.EQ : null;
-                    } else if (whenBindingToken == null || whenBindingToken == KtTokens.VAL_KEYWORD) {
+                    if (whenPrefix.startsExpression(token)) {
                         // Kotlin IR can omit authored parentheses. Keep their positions and the first inner token.
-                        whenBindingToken = null;
+                        whenPrefix = WhenSubjectPrefix.INITIALIZER;
                         if (line > openedWhen.line())
                             authoredWhenSubjects.computeIfAbsent(openedWhen, ignored -> new HashSet<>()).add(position);
                         if (token != KtTokens.LPAR) openedWhen = null;
                     } else {
-                        openedWhen = null;
-                        whenBindingToken = null;
+                        // Accept a plain name with an optional qualified type. Type tokens are not breakpoints.
+                        whenPrefix = whenPrefix.advance(token);
+                        if (whenPrefix == null) openedWhen = null;
                     }
                 }
                 if (pendingWhen != null && token == KtTokens.LPAR) {
                     openedWhen = pendingWhen;
-                    whenBindingToken = KtTokens.VAL_KEYWORD;
+                    whenPrefix = WhenSubjectPrefix.START;
                 }
                 pendingWhen = token == KtTokens.WHEN_KEYWORD ? position : null;
                 if (token == KtTokens.IF_KEYWORD) authoredConditionHeaders.add(position);
