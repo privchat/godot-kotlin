@@ -90,6 +90,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_binary_alias_refusal")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kbareexpressioncompletion":
 		call_deferred("_kotlin_bare_expression_completion")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kindexednestedsingletons":
+		call_deferred("_kotlin_indexed_nested_singletons")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kindexedbarepackages":
 		call_deferred("_kotlin_indexed_bare_packages")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kindexedhoverinvalidation":
@@ -9282,6 +9284,48 @@ fun inspect(): Int {
 		await _frames(3)
 	print("KOTLIN_BARE_EXPRESSION_COMPLETION_RESULT failures=", failures)
 	get_tree().quit(failures)
+
+func _kotlin_indexed_nested_singletons() -> void:
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var scripts := EditorInterface.get_script_editor()
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "nested singleton completion requires CodeEdit")
+	if editor != null:
+		var original := editor.text
+		var rows := [
+			["direct", "package test.project\nimport model.nodes.Mode\nimport model.nodes.Panel.Display\nimport model.nodes.Panel.DisplayWrong\nimport model.nodes.Panel.DisplayClass\nfun inspect(): Mode =\n    Disp\n",
+				6, "Disp", ["Display"]],
+			["alias", "package test.project\nimport model.nodes.Mode\nimport model.nodes.Panel.Disabled as SceneDisabled\nfun inspect(): Mode =\n    SceneDis\n",
+				4, "SceneDis", ["SceneDisabled"]],
+			["top_level_control", "package test.project\nimport model.nodes.Mode\nimport model.nodes.KnownDisplay\nfun inspect(): Mode =\n    KnownD\n",
+				4, "KnownD", ["KnownDisplay"]],
+		]
+		for row in rows:
+			var passed := await _await_compiler_options(editor, row[1], row[2], row[3], row[4], 12500)
+			passed = passed and editor.text == row[1]
+			print("KOTLIN_INDEXED_NESTED_SINGLETON case=", row[0], " passed=", passed)
+			_check(passed, "indexed nested singleton completion failed for " + row[0])
+			if passed and row[0] == "alias":
+				editor.set_code_completion_selected_index(0)
+				editor.confirm_code_completion(true)
+				var inserted: bool = editor.text == String(row[1]).replace("    SceneDis\n", "    SceneDisabled\n")
+				print("KOTLIN_INDEXED_NESTED_SINGLETON alias_inserted=", inserted)
+				_check(inserted, "nested singleton completion changed the import or original expression")
+		editor.cancel_code_completion()
+		editor.text = original
+		editor.tag_saved_version()
+		_check(scripts.close_file(path) == OK and FileAccess.get_file_as_string(path) == disk,
+			"nested singleton completion changed the saved file")
+	await _frames(3)
+	print("KOTLIN_INDEXED_NESTED_SINGLETON_RESULT failures=", failures)
+	get_tree().quit(failures)
+
 
 func _kotlin_indexed_bare_packages() -> void:
 	EditorInterface.get_editor_settings().set_setting("text_editor/appearance/minimap/show_minimap", false)

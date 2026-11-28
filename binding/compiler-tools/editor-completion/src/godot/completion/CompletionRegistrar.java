@@ -328,10 +328,16 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                                     || qualifier.getConeTypeOrNull() instanceof ConeErrorType
                                     || !qualifier.getNonFatalDiagnostics().isEmpty()
                                     || !(qualifier.getQualifierSymbol() instanceof FirRegularClassSymbol singleton)
-                                    || singleton.getClassKind() != ClassKind.OBJECT
-                                    || singleton.getClassId().getOuterClassId() != null) return;
-                            var name = expressionQualifierToken(context, qualifier.getSource());
-                            if (name != null) reportSourceClassifier(context, singleton, name, 4);
+                                    || singleton.getClassKind() != ClassKind.OBJECT) return;
+                            var source = qualifier.getSource();
+                            var name = expressionQualifierToken(context, source);
+                            if (name == null) return;
+                            var id = singleton.getClassId();
+                            // The bare expression names an imported object, not the class token
+                            // that can stand in for a companion or a member selected through an owner.
+                            if (id.getOuterClassId() != null && (source.getElementType() != KtNodeTypes.REFERENCE_EXPRESSION
+                                    || !matchesImportedClassName(context, name, id, false))) return;
+                            reportSourceClassifier(context, singleton, name, 4);
                         }
                     });
                 }
@@ -732,11 +738,19 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
     }
 
     private static boolean matchesImportedClassAlias(CheckerContext context, FirQualifierPart part, ClassId owner) {
+        return matchesImportedClassName(context, part.getName(), owner, true);
+    }
+
+    private static boolean matchesImportedClassName(CheckerContext context, Name written, ClassId owner, boolean aliasOnly) {
         var file = context.getContainingFileSymbol();
         if (file == null) return false;
         FirResolvedImport match = null;
         for (var item : file.getFir().getImports()) {
-            if (!part.getName().equals(item.getAliasName())) continue;
+            var visible = item.getAliasName();
+            if (!aliasOnly && visible == null && !item.isAllUnder() && item.getImportedFqName() != null) {
+                visible = item.getImportedFqName().shortNameOrSpecial();
+            }
+            if (!written.equals(visible)) continue;
             if (match != null || !(item instanceof FirResolvedImport resolved) || resolved.isAllUnder()) return false;
             match = resolved;
         }

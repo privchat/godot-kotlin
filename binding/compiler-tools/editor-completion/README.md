@@ -86,6 +86,8 @@ When editing a non-empty prefix on an existing named Kotlin argument before its 
 
 Top-level Kotlin objects are offered as values from the current package or a star import. FIR must resolve the substituted token to a source singleton and compile the full expression with its expected type. This check also covers data objects. Inaccessible declarations and incompatible values are left out of the menu.
 
+A nested object can be completed as a bare value when exactly one direct import proves the written name, including an import alias. Kotlin still verifies the original expected type and source object. A class name that Kotlin treats as its implicit companion does not enter this menu.
+
 The bounded bare-value index also recognizes top-level extension properties written with named receiver types, including qualified, generic and nullable receivers. FIR must still resolve the exact property at the caret and compile it with the existing implicit receiver and expected type.
 
 Callable-reference completion also indexes the declared extension-property name. The compiler proves the bound or unbound receiver and the existing expected function type before CodeEdit offers a completion.

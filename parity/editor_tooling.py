@@ -779,6 +779,8 @@ def main():
                        "KOTLIN_BARE_EXPRESSION_COMPLETION_RESULT"))
         probes.append(("kindexedbarepackages", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
                        "KOTLIN_INDEXED_BARE_PACKAGE_RESULT"))
+        probes.append(("kindexednestedsingletons", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
+                       "KOTLIN_INDEXED_NESTED_SINGLETON_RESULT"))
     if args.compiler or args.analysis_api_dir is not None:
         probes.append(("kparameterlookup", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
                        "KOTLIN_PARAMETER_LOOKUP_RESULT"))
@@ -797,7 +799,7 @@ def main():
         if args.only not in {mode for mode, _, _ in probes}:
             parser.error(f"{args.only} is not enabled by the selected options")
         probes = [probe for probe in probes if probe[0] == args.only]
-    source_modes = ("kparameterlookup", "kfunctionvaluelookup", "kbinaryreferences", "ktypeannotationlookup", "kbareexpressioncompletion", "kindexedbarepackages",
+    source_modes = ("kparameterlookup", "kfunctionvaluelookup", "kbinaryreferences", "ktypeannotationlookup", "kbareexpressioncompletion", "kindexedbarepackages", "kindexednestedsingletons",
                     "kannotationnamelookup", "kannotationcompletion", "kannotationpackages", "knamedargumentcompletion", "kimportlookup", "kattachedbarecompletion",
                     "kcontextexactcompletion", "kcontextmembercompletion")
     for mode, source_engine, marker in probes:
@@ -1096,6 +1098,20 @@ class NamedDestination(
 """)
                 elif mode == "kbareexpressioncompletion":
                     prepare_bare_expression_imports(project)
+                elif mode == "kindexednestedsingletons":
+                    (project / "scripts/NestedSingletons.kt").write_text("""package model.nodes
+interface Mode
+object KnownDisplay : Mode
+class Panel {
+    object Display : Mode
+    data object Disabled : Mode
+    object DisplayWrong
+    class DisplayClass {
+        companion object : Mode
+    }
+    private object HiddenMode : Mode
+}
+""")
                 elif mode == "kindexedbarepackages":
                     (project / "scripts/PackageValues.kt").write_text("""package test.project
 val groupTitle: String = "visible"
