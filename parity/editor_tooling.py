@@ -1121,6 +1121,10 @@ val Shelf.shelfCaption: String get() = "caption"
 val Shelf.shelfCapacity: Int get() = 9
 private val Shelf.shelfCamera: String get() = "private"
 val Int.shelfCaret: String get() = "different receiver"
+val ((Int) -> String).renderCount: Int get() = this(2).length
+val ((Int) -> String).renderCase: String get() = this(2)
+val ((String) -> Int).renderCost: Int get() = this("no")
+private val ((Int) -> String).renderCache: Int get() = 0
 val packageCapAlpha = 1
 val packageCapBeta = 2
 val packageCapGamma = 3
@@ -1148,6 +1152,10 @@ val <T> kotlin.collections.List<T>?.wardLimit: Int get() = this?.size ?: 0
 val <T> List<T>?.wardLabel: String get() = "different type"
 val String.wardLedger: Int get() = length
 private val <T> List<T>?.wardLock: Int get() = 0
+fun ((Int) -> String).stampText(value: Int): Int = this(value).length
+fun ((Int) -> String).stampTopic(value: String): Int = value.length
+fun ((String) -> Int).stampTrack(value: Int): Int = this(value.toString())
+private fun ((Int) -> String).stampTiny(value: Int): Int = value
 """)
                     (project / "scripts/WildcardDecoy.kt").write_text("""package editor.assets.hidden
 val zoneOutside: String = "different package"

@@ -9307,6 +9307,12 @@ func _kotlin_indexed_bare_packages() -> void:
 			["bound_generic_extension_property_reference",
 				"package test.project\nimport editor.assets.*\nfun inspect(values: List<String>?): () -> Int =\n    values::wardL\n",
 				3, "wardL", ["wardLimit"]],
+			["same_package_function_receiver_property",
+				"package test.project\nfun ((Int) -> String).inspect(): Int =\n    renderC\n",
+				2, "renderC", ["renderCount"]],
+			["wildcard_function_receiver_reference",
+				"package test.project\nimport editor.assets.*\nfun inspect(transform: (Int) -> String): (Int) -> Int =\n    transform::stampT\n",
+				3, "stampT", ["stampText"]],
 			["local_and_indexed", 'package test.project\nfun inspect(): String {\n    val groupLocal = "local"\n    return group\n}\n',
 				3, "group", ["groupLocal", "groupTitle"]],
 		]
@@ -9315,6 +9321,12 @@ func _kotlin_indexed_bare_packages() -> void:
 			var passed: bool = exact and editor.text == row[1]
 			print("KOTLIN_INDEXED_BARE_PACKAGE case=", row[0], " passed=", passed)
 			_check(passed, "indexed Kotlin bare completion failed for " + row[0])
+			if passed and row[0] == "wildcard_function_receiver_reference":
+				editor.set_code_completion_selected_index(0)
+				editor.confirm_code_completion(true)
+				var function_receiver_inserted: bool = editor.text == String(row[1]).replace("::stampT\n", "::stampText\n")
+				print("KOTLIN_INDEXED_BARE_PACKAGE function_receiver_inserted=", function_receiver_inserted)
+				_check(function_receiver_inserted, "function-type receiver completion changed the authored receiver")
 			if passed and row[0] == "bound_generic_extension_property_reference":
 				editor.set_code_completion_selected_index(0)
 				editor.confirm_code_completion(true)

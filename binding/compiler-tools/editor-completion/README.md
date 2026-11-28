@@ -89,3 +89,5 @@ Top-level Kotlin objects are offered as values from the current package or a sta
 The bounded bare-value index also recognizes top-level extension properties written with named receiver types, including qualified, generic and nullable receivers. FIR must still resolve the exact property at the caret and compile it with the existing implicit receiver and expected type.
 
 Callable-reference completion also indexes the declared extension-property name. The compiler proves the bound or unbound receiver and the existing expected function type before CodeEdit offers a completion.
+
+Both exact menus recognize parenthesized function types in extension declaration heads. The spelling still needs a successful FIR check with the actual receiver and expected type. A destructuring declaration or anonymous function does not provide an extension name.

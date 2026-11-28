@@ -1994,6 +1994,18 @@ def callable_declaration_name(text, start):
                 if index is None:
                     return None, None
                 index = skip_whitespace(text, index)
+        if declared is None and index < len(text) and text[index] == "(":
+            # Function types used as receivers are enclosed in another pair of parentheses.
+            # A destructuring declaration or anonymous function lacks the receiver's following dot.
+            end = parentheses_end(text, index)
+            if end is None:
+                return None, None
+            index = skip_whitespace(text, end)
+            if index < len(text) and text[index] == "?":
+                index = skip_whitespace(text, index + 1)
+            if index >= len(text) or text[index] != ".":
+                return None, None
+            index = skip_whitespace(text, index + 1)
         word = INDEX_IDENTIFIER.match(text, index)
         if word is None or word.group() in KOTLIN_HARD_KEYWORDS:
             return None, None
