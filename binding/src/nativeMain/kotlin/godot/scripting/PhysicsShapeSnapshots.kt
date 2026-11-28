@@ -28,7 +28,7 @@ fun PhysicsDirectSpaceState2D.intersectShapeSnapshot(
     val capacity = result.maxIntersections
     if (capacity <= 0) return null
     if (!intersectShapeInto(parameters, result)) return emptyList()
-    return copyHits(result.getIntersectionCount(), capacity,
+    return copyShapeHits(result.getIntersectionCount(), capacity,
         result::getColliderId, result::getColliderRid, result::getColliderShape)
 }
 
@@ -42,11 +42,11 @@ fun PhysicsDirectSpaceState3D.intersectShapeSnapshot(
     val capacity = result.maxIntersections
     if (capacity <= 0) return null
     if (!intersectShapeInto(parameters, result)) return emptyList()
-    return copyHits(result.getIntersectionCount(), capacity,
+    return copyShapeHits(result.getIntersectionCount(), capacity,
         result::getColliderId, result::getColliderRid, result::getColliderShape)
 }
 
-private fun copyHits(
+internal fun copyShapeHits(
     count: Long, capacity: Long, colliderId: (Long) -> Long, rid: (Long) -> RID, shape: (Long) -> Long,
 ): List<PhysicsShapeHit>? {
     if (count !in 0L..capacity || count > Int.MAX_VALUE) return null

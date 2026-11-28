@@ -109,3 +109,5 @@ glTF 导出由 `append_from_scene` 和 `generate_buffer` 触发 `GLTFDocumentExt
 `intersectRaySnapshot` 同时支持 2D 和 3D。传入可复用的 `PhysicsIntersectRayResult`，返回独立的命中位置、法线、碰撞体 ID、RID、形状编号，3D 另包含引擎返回的面编号。查询在可访问物理空间的主线程执行。空命中、退化端点和无效实例返回 `null`。之前的命中结果可跨查询保留，使用碰撞体前仍需检查存活状态。
 
 `castMotionSnapshot` 同时支持 2D 和 3D。传入可复用的 `PhysicsCastMotionResult`，在可访问物理空间的主线程调用，返回分离的安全与碰撞进度以及 `blocked` 状态。路径畅通时两个进度均为 1.0。查询形状缺失、移动向量无效或对象不可用时返回 `null`。重复查询或释放结果资源后，先前的快照保持有效。
+
+在可访问物理空间的主线程，可传入调用者持有的可复用结果资源调用 `intersectPointSnapshot`、`collideShapeSnapshot` 和 `getRestInfoSnapshot`。2D 和 3D 点查询复制命中标识，形状接触查询复制两侧表面点，静止接触查询复制接触点、法线、碰撞体速度和标识。前两类未命中返回空列表，静止接触未命中返回 `null`。无效实例或非有限输入返回 `null`，且保留原缓冲区。所有快照均可跨复用和释放留存。
