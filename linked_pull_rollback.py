@@ -16,6 +16,7 @@ from linked_pull_apply import (
     verify_slot_metadata,
 )
 from linked_pull_recovery import (
+    MAX_MANIFEST,
     FILE_FLAGS, SLOTS, Refused, direct_refs, git, journal_files, load_manifest, metadata, need, owned_directory, owned_file,
     verify_branch_owner, verify_commit_pair,
 )
@@ -38,7 +39,7 @@ def rollback_locked(files, root, admin, project, entries, owner, journal, manife
     def check(*, fresh=False):
         snapshot_matches(root, admin, project, entries, owner, journal, manifest, prefix, index_state, fresh=fresh)
         check_index_lock(entries, journal, manifest)
-        need(owned_file(journal, "manifest.json", limit=16_384)[1] == manifest_record and
+        need(owned_file(journal, "manifest.json", limit=MAX_MANIFEST)[1] == manifest_record and
              all(absent(entries, path) for path in GIT_IN_PROGRESS), "the manifest or current Git operation changed")
         verify_slot_metadata(files, project, entries, journal, manifest, prefix, index_state)
         check_refs(root, admin, manifest, require_clear_locks=False)
@@ -109,9 +110,9 @@ def rollback(root, old, new, *, checkpoint=lambda _: None):
         need(absent(entries, SLOTS["completed"]), "a published archive requires inspection, not rollback")
         slot = "rolled-back" if absent(entries, SLOTS["pending"]) else "pending"
         journal = owned_directory(stack, admin / SLOTS[slot], private=True)
-        manifest_record = owned_file(journal, "manifest.json", limit=16_384)[1]
+        manifest_record = owned_file(journal, "manifest.json", limit=MAX_MANIFEST)[1]
         manifest = load_manifest(journal, project, entries, owner_info)
-        need(owned_file(journal, "manifest.json", limit=16_384)[1] == manifest_record,
+        need(owned_file(journal, "manifest.json", limit=MAX_MANIFEST)[1] == manifest_record,
              "journal manifest changed")
         need((manifest["old"], manifest["new"]) == (old, new), "expected commits do not match the pending journal")
         check_refs(root, admin, manifest, require_clear_locks=True)

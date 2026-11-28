@@ -18,7 +18,8 @@ import sys
 import time
 
 from linked_pull_recovery import (
-    DIR_FLAGS, FILE_COUNTS, FILE_FLAGS, GIT, GIT_ENV, LEAF, MAX_PAYLOAD, MULTI_SCHEMA, OBJECT_PROOF, OID, OWNER, OWNER_RECORD,
+    DIR_FLAGS, EXTENDED_SCHEMA, FILE_COUNTS, FILE_FLAGS, GIT, GIT_ENV, LEAF, MAX_MANIFEST, MAX_PAYLOAD,
+    MULTI_SCHEMA, OBJECT_PROOF, OID, OWNER, OWNER_RECORD,
     SCHEMA, SETTLEMENT, SLOTS, WIDE_SCHEMA, Refused, direct_refs, exact_spelling, git, identity, journal_files, load_manifest,
     metadata, need, orientation, owned_directory, owned_file, prepare_object_proof, receipt, verify_archived_proof,
     verify_branch_owner, verify_commit_pair, verify_receipt, verify_root_spellings,
@@ -391,8 +392,10 @@ def create_journal(stack, files, root, admin, project, entries, owner, manifest,
     verify_slot_metadata(files, project, entries, journal, manifest, 0, "old")
     # Bind both candidate paths to real Git blobs before publishing a recovery intent.
     verify_commit_pair(root, admin, manifest)
+    record = json.dumps(manifest, sort_keys=True).encode() + b"\n"
+    need(len(record) <= MAX_MANIFEST, "transaction manifest exceeds the recovery limit")
     stage_journal_proof(stack, files, root, admin, journal, manifest)
-    new_file(files, journal, "manifest.json", json.dumps(manifest, sort_keys=True).encode() + b"\n")
+    new_file(files, journal, "manifest.json", record)
     files.sync(journal)
     checkpoint("initializing-ledger")
     expected = identity(os.fstat(journal))
@@ -466,7 +469,7 @@ def acquire_index_lock(files, entries, journal, manifest, states):
 def transaction(files, root, admin, project, entries, owner_fd, journal, manifest, checkpoint, *, resume=False):
     targets = journal_files(manifest)
     count = len(targets)
-    manifest_record = owned_file(journal, "manifest.json", limit=16_384)[1]
+    manifest_record = owned_file(journal, "manifest.json", limit=MAX_MANIFEST)[1]
     need(load_manifest(journal, project, entries, check_owner(owner_fd, entries)) == manifest,
          "published manifest differs from transaction")
     prefix, index_state = slot_orientations(project, entries, journal, manifest) if resume else (0, "old")
@@ -482,7 +485,7 @@ def transaction(files, root, admin, project, entries, owner_fd, journal, manifes
         snapshot_matches(root, admin, project, entries, owner_fd, journal, manifest,
                          expected_prefix, expected_index, fresh=fresh)
         check_index_lock(entries, journal, manifest)
-        need(owned_file(journal, "manifest.json", limit=16_384)[1] == manifest_record and
+        need(owned_file(journal, "manifest.json", limit=MAX_MANIFEST)[1] == manifest_record and
              all(absent(entries, path) for path in GIT_IN_PROGRESS), "the manifest or Git operation changed")
         verify_slot_metadata(files, project, entries, journal, manifest, expected_prefix, expected_index)
         need(ref_lock_identities(admin, manifest) == ref_locks, "a prepared Git lock changed identity")
@@ -552,11 +555,18 @@ def require_grants(root, old, new):
          "explicit expected commit IDs are required")
 
 
-def apply(root, tracker, old, new, *, multi=False, wide=False, checkpoint=lambda _: None):
+def apply(root, tracker, old, new, *, multi=False, wide=False, extended=False, checkpoint=lambda _: None):
     files = MacFiles()
     require_grants(root, old, new)
-    need(not (multi and wide), "choose one multi-file transaction mode")
-    schema = WIDE_SCHEMA if wide else MULTI_SCHEMA if multi else SCHEMA
+    need(sum((multi, wide, extended)) <= 1, "choose one multi-file transaction mode")
+    if extended:
+        schema = EXTENDED_SCHEMA
+    elif wide:
+        schema = WIDE_SCHEMA
+    elif multi:
+        schema = MULTI_SCHEMA
+    else:
+        schema = SCHEMA
     need(tracker.startswith("refs/remotes/") and len(tracker) <= 512, "an explicit local remote-tracking ref is required")
     with ExitStack() as stack:
         project, entries, admin, primary = metadata(stack, root)
@@ -635,6 +645,7 @@ def main():
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--multi-file", action="store_true", help="allow two to four ordinary existing root files")
     mode.add_argument("--wide-file-set", action="store_true", help="allow five to eight ordinary existing root files")
+    mode.add_argument("--extended-file-set", action="store_true", help="allow nine to 32 ordinary existing root files")
     mode.add_argument("--resume", action="store_true", help="finish an existing unpublished Pull journal")
     args = parser.parse_args()
     try:
@@ -642,7 +653,7 @@ def main():
             result = resume_apply(args.project, args.tracker, args.expect_old, args.expect_incoming)
         else:
             result = apply(args.project, args.tracker, args.expect_old, args.expect_incoming,
-                           multi=args.multi_file, wide=args.wide_file_set)
+                           multi=args.multi_file, wide=args.wide_file_set, extended=args.extended_file_set)
         print(json.dumps(result, sort_keys=True))
     except BlockingIOError:
         print(json.dumps({"state": "busy"}))

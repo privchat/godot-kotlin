@@ -80,7 +80,7 @@ python3 parity/linked_pull_multi.py
 
 ## Apply five to eight existing root files explicitly
 
-Use `--wide-file-set` in the same apply command to opt in to five to eight replacements. This uses a v3 journal and enforces the same ownership, file kind, Git mode, per-file size, index and ref checks as v2. The existing single-file and two-to-four-file modes retain their limits. A nine-file diff, a nested file, a delete or add, and a checkout alias still cause refusal.
+Use `--wide-file-set` in the same apply command to opt in to five to eight replacements. This uses a v3 journal and enforces the same ownership, file kind, Git mode, per-file size, index and ref checks as v2. The existing single-file and two-to-four-file modes retain their limits. This mode refuses nine or more files. For nine to 32 replacements, opt in with `--extended-file-set`. It records a v4 journal and uses the same file, index, reference, and archive checks. The 1 MiB limit on each file and the 16 KiB manifest limit apply. The earlier modes keep their existing bounds. In every mode, nested paths, additions, deletions, and checkout aliases cause refusal.
 
 The v3 journal supports the same `--resume`, rollback, finalize, retire, and selected file copy-out operations. If the retired archive has a bounded Git object proof, copy-out also works after Git prunes the objects. Upgrade recovery tools before using v3.
 

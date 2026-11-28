@@ -12992,6 +12992,9 @@ def main():
             tree_spelling = execute([sys.executable, "parity/linked_pull_tree_spelling.py"],
                                     "linked-pull-tree-spelling", timeout=180)
             print(tree_spelling.rstrip().splitlines()[-1])
+            extended = execute([sys.executable, "parity/linked_pull_extended.py"],
+                               "linked-pull-extended", timeout=450)
+            print(extended.rstrip().splitlines()[-1])
             rollback = execute([sys.executable, "parity/linked_pull_rollback.py"],
                                "linked-pull-rollback", timeout=180)
             print(rollback.rstrip().splitlines()[-1])

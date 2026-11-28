@@ -16,6 +16,7 @@ from linked_pull_apply import (
     verify_indexes, verify_ref_paths, verify_slot_metadata,
 )
 from linked_pull_recovery import (
+    MAX_MANIFEST,
     FILE_FLAGS, SLOTS, Refused, direct_refs, git, journal_files, load_manifest, metadata, need, owned_directory,
     owned_file, retained_archive, verify_branch_owner, verify_commit_pair, verify_receipt,
 )
@@ -44,7 +45,7 @@ def seal_pending(files, root, admin, project, entries, owner, journal, manifest,
         snapshot_matches(root, admin, project, entries, owner, journal, manifest, len(journal_files(manifest)), "new",
                          fresh=True, allow_original_edit=True)
         verify_slot_metadata(files, project, entries, journal, manifest, len(journal_files(manifest)), "new")
-        need(owned_file(journal, "manifest.json", limit=16_384)[1] == manifest_record and
+        need(owned_file(journal, "manifest.json", limit=MAX_MANIFEST)[1] == manifest_record and
              all(absent(entries, path) for path in GIT_IN_PROGRESS), "the journal or Git operation changed")
         check_refs(root, admin, manifest, require_clear_locks=False)
         need(ref_lock_identities(admin, manifest) == ref_locks, "a prepared Git lock changed identity")
@@ -107,9 +108,9 @@ def finalize(root, old, new, *, checkpoint=lambda _: None):
         need(absent(entries, SLOTS["rolled-back"]), "a rolled-back Pull cannot be finalized")
         slot = "completed" if absent(entries, SLOTS["pending"]) else "pending"
         journal = owned_directory(stack, admin / SLOTS[slot], private=True)
-        manifest_record = owned_file(journal, "manifest.json", limit=16_384)[1]
+        manifest_record = owned_file(journal, "manifest.json", limit=MAX_MANIFEST)[1]
         manifest = load_manifest(journal, project, entries, owner_info)
-        need(owned_file(journal, "manifest.json", limit=16_384)[1] == manifest_record and
+        need(owned_file(journal, "manifest.json", limit=MAX_MANIFEST)[1] == manifest_record and
              (manifest["old"], manifest["new"]) == (old, new), "expected commits or journal identity differ")
         check_refs(root, admin, manifest, require_clear_locks=True)
         verify_commit_pair(root, admin, manifest)

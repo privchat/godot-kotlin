@@ -24,10 +24,14 @@ GIT_ENV = {"PATH": "/usr/bin:/bin", "LC_ALL": "C", "GIT_CONFIG_NOSYSTEM": "1",
 DIR_FLAGS = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
 FILE_FLAGS = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
 MAX_PAYLOAD = 1_048_576
+MAX_MANIFEST = 16_384
 SCHEMA = "godot-kotlin-linked-pull-1"
 MULTI_SCHEMA = "godot-kotlin-linked-pull-2"
 WIDE_SCHEMA = "godot-kotlin-linked-pull-3"
-FILE_COUNTS = {SCHEMA: range(1, 2), MULTI_SCHEMA: range(2, 5), WIDE_SCHEMA: range(5, 9)}
+EXTENDED_SCHEMA = "godot-kotlin-linked-pull-4"
+FILE_COUNTS = {
+    SCHEMA: range(1, 2), MULTI_SCHEMA: range(2, 5), WIDE_SCHEMA: range(5, 9), EXTENDED_SCHEMA: range(9, 33),
+}
 SLOTS = {"pending": "kotlin-pull-pending", "completed": "kotlin-pull-completed",
          "rolled-back": "kotlin-pull-rolled-back"}
 OWNER = "kotlin-pull-owner"
@@ -167,13 +171,14 @@ def journal_files(manifest):
 
 
 def load_manifest(journal, root, admin, owner):
-    data, _ = owned_file(journal, "manifest.json", limit=16_384)
+    data, _ = owned_file(journal, "manifest.json", limit=MAX_MANIFEST)
     manifest = json.loads(data, object_pairs_hook=unique_fields)
     need(isinstance(manifest, dict), "unknown recovery schema")
     schema = manifest.get("schema")
     common = {"schema", "directories", "owner", "branch", "tracker", "old", "new", "index", "lock"}
-    need((schema == SCHEMA and set(manifest) == common | {"leaf", "file"}) or
-         (schema in (MULTI_SCHEMA, WIDE_SCHEMA) and set(manifest) == common | {"paths"}), "unknown recovery schema")
+    need(isinstance(schema, str) and schema in FILE_COUNTS, "unknown recovery schema")
+    fields = {"leaf", "file"} if schema == SCHEMA else {"paths"}
+    need(set(manifest) == common | fields, "unknown recovery schema")
     need(manifest["directories"] == [identity(os.fstat(fd)) for fd in (root, admin, journal)] and
          manifest["owner"] == identity(owner), "journal or owner inode differs")
     for field in ("branch", "tracker", "old", "new"):
@@ -182,7 +187,7 @@ def load_manifest(journal, root, admin, owner):
          len(manifest["branch"]) <= 512 and len(manifest["tracker"]) <= 512, "unsupported ref in recovery manifest")
     old, new = manifest["old"], manifest["new"]
     need(OID.fullmatch(old) and OID.fullmatch(new) and len(old) == len(new) and old != new, "invalid commit pair")
-    if schema in (MULTI_SCHEMA, WIDE_SCHEMA):
+    if schema != SCHEMA:
         paths = manifest["paths"]
         need(isinstance(paths, list) and len(paths) in FILE_COUNTS[schema] and
              all(isinstance(row, dict) and set(row) == {"path", "file"} for row in paths), "malformed path list")
@@ -202,10 +207,11 @@ def load_manifest(journal, root, admin, owner):
 
 def receipt(journal, slot):
     need(slot in ("completed", "rolled-back"), "only settled journals have an archive identity")
-    data, record = owned_file(journal, "manifest.json", limit=16_384)
+    data, record = owned_file(journal, "manifest.json", limit=MAX_MANIFEST)
     # The manifest digest includes the physical journal identity and inode fingerprints.
     manifest = json.loads(data, object_pairs_hook=unique_fields)
-    need(isinstance(manifest, dict) and manifest.get("schema") in (SCHEMA, MULTI_SCHEMA, WIDE_SCHEMA), "unknown receipt schema")
+    schema = manifest.get("schema") if isinstance(manifest, dict) else None
+    need(isinstance(schema, str) and schema in FILE_COUNTS, "unknown receipt schema")
     return {"schema": manifest["schema"], "slot": slot, "archive_id": f"{slot}-{record[5]}", "manifest": record}
 
 
@@ -564,7 +570,7 @@ def inspect(root, *, slot, destination=None, selected=None):
                  identity(os.fstat(journal)) == identity(journal_path.lstat()) and refs == direct_refs(root, admin, manifest),
                  "snapshot identity changed")
 
-        if manifest["schema"] in (MULTI_SCHEMA, WIDE_SCHEMA):
+        if manifest["schema"] != SCHEMA:
             return inspect_multiple(stack, root, primary, project, entries, journal, manifest, refs, slot,
                                     destination, selected, check_snapshot)
         need(selected is None or selected == manifest["leaf"], "requested retained file differs")
@@ -780,7 +786,7 @@ def inspect_history(root, archive, destination=None, *, selected=None, bundle=Fa
                   "retained_index_bytes_changed": index_edited}
         if archived_proof:
             result["object_proof"] = "archived"
-        if manifest["schema"] in (MULTI_SCHEMA, WIDE_SCHEMA):
+        if manifest["schema"] != SCHEMA:
             result["files"] = {name: {"retained_bytes_changed": row[3]} for name, row in files.items()}
         if bundle:
             result.update(copy_bundle(stack, root, primary, journal, files, destination))
