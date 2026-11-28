@@ -24,7 +24,7 @@ from parity.linked_pull_rollback import run_rollback
 FILE = "godot-kotlin-retained-file.bin"
 BUNDLE = "godot-kotlin-retained-files.zip"
 INDEX = "godot-kotlin-retained-index.bin"
-INDEX_CASES = ("sealed-index", "historical-index", "rolled-back-index", "index-existing-output")
+INDEX_CASES = ("sealed-index", "historical-index", "rolled-back-index", "index-existing-output", "pending-index")
 CASES = ("sealed-single", "sealed-selected", "historical-bundle", "rolled-back", "private-required",
          "repo-destination", "no-view", "pending-partial", "pending-bundle", *INDEX_CASES)
 
@@ -152,6 +152,11 @@ def fixture_material(root, case, stack):
     if case in INDEX_CASES:
         pending = admin / "kotlin-pull-pending"
         original = (admin / "index").read_bytes()
+        if case == "pending-index":
+            apply_crash(root, admin, "index")
+            assert (pending / "swap-index").read_bytes() == original
+            run_git(linked, "update-ref", "-d", TRACKER)
+            return primary, linked, admin, (LEAF,), 1, "Retained Git index", original, ""
         if case == "rolled-back-index":
             apply_crash(root, admin, "index")
             incoming = (admin / "index").read_bytes()
@@ -207,13 +212,21 @@ def check(case, engine, extension_dir):
         if mode == 1:
             status, report = invoke("linked_pull_recovery.py", linked, "--pending-preimages")
             assert status == 0 and report["bundle_available"] == (case == "pending-bundle"), report
+            assert report["index_available"] == (case in ("pending-index", "pending-bundle")), report
             archive = report["operation_id"]
             stale = ("f" if archive[0] != "f" else "e") * 64
+            selection = ("--copy-index",) if case == "pending-index" else ("--file", paths[0])
             status, verdict = invoke("linked_pull_recovery.py", linked, "--pending-preimages",
-                                     "--expect-operation-id", stale, "--file", paths[0],
+                                     "--expect-operation-id", stale, *selection,
                                      "--copy-directory", str(destination))
             assert status == 1 and verdict["reason"] == "pending journal changed since inspection", verdict
             assert not list(destination.iterdir())
+            if case == "pending-partial":
+                status, verdict = invoke("linked_pull_recovery.py", linked, "--pending-preimages",
+                                         "--expect-operation-id", archive, "--copy-index",
+                                         "--copy-directory", str(destination))
+                assert status == 1 and verdict["reason"] == "the original index inode is not parked", verdict
+                assert not list(destination.iterdir())
         prepare(linked, extension_dir, False)
         shutil.copytree(ROOT / "editor-addons" / ADDON, linked / "addons" / ADDON)
         (linked / "project.godot").write_text(PROJECT)

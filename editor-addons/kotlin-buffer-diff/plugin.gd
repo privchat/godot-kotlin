@@ -383,10 +383,10 @@ func _open_archive_export() -> void:
 		var index := _export_selection.item_count
 		_export_selection.add_item(path)
 		_export_selection.set_item_metadata(index, {"bundle": false, "path": path})
-	if paths.is_empty():
+	if paths.is_empty() and not pending:
 		_export_selection.add_item("Retained file")
 		_export_selection.set_item_metadata(0, {"bundle": false, "path": ""})
-	if not pending:
+	if not pending or _inspected_archive.get("index_available") == true:
 		var index := _export_selection.item_count
 		_export_selection.add_item("Retained Git index")
 		_export_selection.set_item_metadata(index, {"bundle": false, "path": "", "index": true})

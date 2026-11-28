@@ -408,9 +408,7 @@ def copy_selected(stack, root, primary, journal, files, destination, selected):
     return {"copy": archive_copy(stack, root, primary, destination, data), "sha256": hashlib.sha256(data).hexdigest()}
 
 
-def copy_retained_index(stack, root, primary, journal, manifest, slot, destination):
-    role = 0 if slot == "completed" else 1
-    original = manifest["index"][role]
+def copy_retained_index(stack, root, primary, journal, original, destination):
     data, fingerprint = owned_file(journal, "swap-index")
     need(fingerprint[:4] == original[:4], "retained index inode differs")
     return {"copy": archive_copy(stack, root, primary, destination, data, name="godot-kotlin-retained-index.bin"),
@@ -864,9 +862,12 @@ def open_recovery_owner(stack, entries):
     return owner, owner_snapshot
 
 
-def inspect_pending_preimages(root, destination=None, *, selected=None, bundle=False, expected_operation=None):
+def inspect_pending_preimages(root, destination=None, *, selected=None, bundle=False, copy_index=False,
+                              expected_operation=None):
     need(not bundle or (destination is not None and selected is None),
          "bundle requires a destination and cannot select a file")
+    need(not copy_index or (destination is not None and not bundle and selected is None),
+         "index copy requires a destination and cannot select or bundle files")
     with ExitStack() as stack:
         project, entries, admin, primary = metadata(stack, root)
         owner, owner_snapshot = open_recovery_owner(stack, entries)
@@ -885,7 +886,10 @@ def inspect_pending_preimages(root, destination=None, *, selected=None, bundle=F
             data, record = observe(journal, parked)
             if original is not None and record is not None and record[:4] == original[:4]:
                 files[path] = (parked, data, record, record != original)
-        need(files, "no parked original inode can be verified")
+        original_index = manifest["index"][0]
+        _, parked_index = observe(journal, "swap-index")
+        index_available = parked_index is not None and parked_index[:4] == original_index[:4]
+        need(files or index_available, "no parked original inode can be verified")
         need(owned_file(entries, OWNER, limit=256) == owner_snapshot and
              identity(os.fstat(project)) == identity(root.lstat()) and
              identity(os.fstat(entries)) == identity(admin.lstat()) and
@@ -896,10 +900,15 @@ def inspect_pending_preimages(root, destination=None, *, selected=None, bundle=F
         result = {"schema": manifest["schema"], "state": "pending-preimages",
                   "old": manifest["old"], "incoming": manifest["new"], "path_count": len(rows),
                   "operation_id": operation, "bundle_available": bundle_available,
+                  "index_available": index_available,
+                  "retained_index_bytes_changed": index_available and parked_index != original_index,
                   "files": {path: {"retained_bytes_changed": row[3]} for path, row in files.items()}}
         if archived_proof:
             result["object_proof"] = "archived"
-        if bundle:
+        if copy_index:
+            need(index_available, "the original index inode is not parked")
+            result.update(copy_retained_index(stack, root, primary, journal, original_index, destination))
+        elif bundle:
             need(all_originals, "bundle requires every recorded original inode")
             result.update(copy_bundle(stack, root, primary, journal, files, destination))
         elif destination is not None:
@@ -971,7 +980,8 @@ def inspect_sealed_slot(root, slot, destination=None, *, selected=None, bundle=F
         if archived_proof:
             result["object_proof"] = "archived"
         if copy_index:
-            result.update(copy_retained_index(stack, root, primary, journal, manifest, slot, destination))
+            retained = manifest["index"][0 if slot == "completed" else 1]
+            result.update(copy_retained_index(stack, root, primary, journal, retained, destination))
         elif bundle:
             result.update(copy_bundle(stack, root, primary, journal, files, destination))
         elif destination is not None:
@@ -1058,7 +1068,8 @@ def inspect_history(root, archive, destination=None, *, selected=None, bundle=Fa
         if manifest["schema"] != SCHEMA:
             result["files"] = {name: {"retained_bytes_changed": row[3]} for name, row in files.items()}
         if copy_index:
-            result.update(copy_retained_index(stack, root, primary, journal, manifest, slot, destination))
+            retained = manifest["index"][0 if slot == "completed" else 1]
+            result.update(copy_retained_index(stack, root, primary, journal, retained, destination))
         elif bundle:
             result.update(copy_bundle(stack, root, primary, journal, files, destination))
         elif destination is not None:
@@ -1086,7 +1097,7 @@ def main():
     files = parser.add_mutually_exclusive_group()
     files.add_argument("--file", help="recorded root filename to copy from a multi-file journal")
     files.add_argument("--bundle", action="store_true", help="bundle all retained files from a verified multi-file journal")
-    files.add_argument("--copy-index", action="store_true", help="copy the Git index retained by a terminal archive")
+    files.add_argument("--copy-index", action="store_true", help="copy the verified Git index retained by a Pull journal")
     parser.add_argument("--copy-directory", type=Path,
                         help="copy retained data to a preexisting private directory outside Git")
     arguments = parser.parse_args()
@@ -1104,8 +1115,9 @@ def main():
         parser.error("--list-history is read-only and cannot select or copy a file")
     if arguments.pending_publication and (arguments.file is not None or arguments.bundle or arguments.copy_directory is not None):
         parser.error("--pending-publication is read-only and cannot select or copy a file")
-    if arguments.copy_index and (arguments.copy_directory is None or not (arguments.archive or arguments.sealed_slot)):
-        parser.error("--copy-index requires --copy-directory and --archive or --sealed-slot")
+    if arguments.copy_index and (arguments.copy_directory is None or not (
+            arguments.archive or arguments.sealed_slot or arguments.pending_preimages)):
+        parser.error("--copy-index requires --copy-directory and an archive, sealed slot or pending originals")
     if arguments.bundle and (arguments.copy_directory is None or not (
             arguments.archive or arguments.sealed_slot or arguments.pending_preimages)):
         parser.error("--bundle requires --copy-directory and --archive, --sealed-slot, or --pending-preimages")
@@ -1119,7 +1131,7 @@ def main():
             state = inspect_pending_publication(arguments.project)
         elif arguments.pending_preimages:
             state = inspect_pending_preimages(arguments.project, arguments.copy_directory,
-                                              selected=arguments.file, bundle=arguments.bundle,
+                                              selected=arguments.file, bundle=arguments.bundle, copy_index=arguments.copy_index,
                                               expected_operation=arguments.expect_operation_id)
         elif arguments.sealed_slot is not None:
             state = inspect_sealed_slot(arguments.project, arguments.sealed_slot, arguments.copy_directory,

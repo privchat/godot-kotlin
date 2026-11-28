@@ -126,12 +126,11 @@ static func export_archive(archive: Dictionary, directory: String, file: String,
 	var archive_id: String = archive.get("archive_id", "")
 	var args: PackedStringArray
 	if archive.get("state") == "pending-preimages":
-		if index:
-			return {"reason": "Inspect a completed archive before copying its retained index."}
 		var operation: String = archive.get("operation_id", "")
 		if operation.length() != 64 or not operation.is_valid_hex_number(false):
 			return {"reason": "Inspect the verified pending originals before exporting."}
-		if (bundle and archive.get("bundle_available") != true) or (not bundle and not archive["files"].has(file)):
+		if (index and archive.get("index_available") != true) or (bundle and archive.get("bundle_available") != true) \
+			or (not index and not bundle and not archive["files"].has(file)):
 			return {"reason": "Select verified parked originals from the inspected pending journal."}
 		args = PackedStringArray(["--pending-preimages", "--expect-operation-id", operation])
 	elif _is_archive_id(archive_id) and archive.get("state") == "historical":
