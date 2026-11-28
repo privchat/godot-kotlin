@@ -465,7 +465,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         private Scope scope;
         private IrFunction frameFunction;
         private List<IrFunction> inlineFrameBodies = List.of();
-        private List<IrFunction> eagerCollectionBodies = List.of();
+        private List<IrFunction> scopedResultBodies = List.of();
         private IrBlock scopedCallbackBlock;
         private Map<Name, IrValueDeclaration> collectionComponents = Map.of();
         private Map<Name, IrVariable> liveScalars = Map.of();
@@ -513,7 +513,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                         var destructured = destructuredUnitBody(function, block);
                         if (destructured != null) scopedCallbackBlock = destructured;
                     }
-                    transformScopedStatements(block.getStatements(), false, eagerCollectionBodies.contains(function) ? function : null);
+                    transformScopedStatements(block.getStatements(), false, scopedResultBodies.contains(function) ? function : null);
                     if (inlineFrameBodies.contains(function)) isolateInlineSnapshot(block);
                 } else {
                     body.transformChildren(this, null);
@@ -628,7 +628,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                         } finally {
                             scopedCallbackBlock = enclosingResult;
                         }
-                        instrumentEagerCollectionResult(result, collectionBody, components);
+                        instrumentScopedCallbackResult(result, collectionBody, components);
                     } else {
                         statements.set(index, (IrStatement) statement.transform(this, null));
                     }
@@ -675,8 +675,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             return lambda.getParameters().stream().anyMatch(parameter -> parameter.getSymbol() == receiver.getSymbol());
         }
 
-        /** A separate source line for the eager callback's direct, implicit result. */
-        private void instrumentEagerCollectionResult(IrReturn result, IrFunction lambda, Map<Name, IrValueDeclaration> components) {
+        /** A separate source line for the synchronous callback's direct, implicit result. */
+        private void instrumentScopedCallbackResult(IrReturn result, IrFunction lambda, Map<Name, IrValueDeclaration> components) {
             var start = site(lambda.getStartOffset());
             var original = result.getValue();
             // K2 groups a multiline implicit result with the preceding source statements.
@@ -784,21 +784,22 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         @Override public IrExpression visitFunctionAccess(IrFunctionAccessExpression expression) {
             var callee = expression.getSymbol().getOwner();
             boolean pairedSelectors = frameFunction != null && callee instanceof IrSimpleFunction simple &&
-                simple.isInline() && knownPairedCollectionSelectors(simple);
+                simple.isInline() && knownPairedCallbacks(simple);
             var inlineBodies = immediateInlineBodies(expression, pairedSelectors);
             var enclosingInlineBodies = inlineFrameBodies;
-            var enclosingCollectionBodies = eagerCollectionBodies;
+            var enclosingResultBodies = scopedResultBodies;
             if (!inlineBodies.isEmpty()) {
                 inlineFrameBodies = inlineBodies;
                 if (callee instanceof IrSimpleFunction simple &&
                     (pairedSelectors || knownEagerCollectionResult(simple) || knownCollectionAccumulation(simple) ||
-                     knownCollectionAssociation(simple) || knownGroupingCallbacks(simple, false))) eagerCollectionBodies = inlineBodies;
+                     knownCollectionAssociation(simple) || knownGroupingCallbacks(simple, false) ||
+                     knownResultCallbacks(simple, false))) scopedResultBodies = inlineBodies;
             }
             try {
                 expression.transformChildren(this, null);
             } finally {
                 inlineFrameBodies = enclosingInlineBodies;
-                eagerCollectionBodies = enclosingCollectionBodies;
+                scopedResultBodies = enclosingResultBodies;
             }
             if (scope == null) return expression;
 
@@ -1199,7 +1200,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     parameters.get(0).getType().equals(context.getIrBuiltIns().getIntType()) &&
                     callee.getReturnType().equals(context.getIrBuiltIns().getUnitType());
                 default -> knownCollectionAccumulation(callee) || knownCollectionAssociation(callee) ||
-                    knownGroupingCallbacks(callee, false);
+                    knownGroupingCallbacks(callee, false) || knownResultCallbacks(callee, false);
             };
         }
 
@@ -1565,8 +1566,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             };
         }
 
-        private boolean knownPairedCollectionSelectors(IrSimpleFunction callee) {
-            if (knownGroupingCallbacks(callee, true)) return true;
+        private boolean knownPairedCallbacks(IrSimpleFunction callee) {
+            if (knownGroupingCallbacks(callee, true) || knownResultCallbacks(callee, true)) return true;
             var name = IrUtilsKt.getFqNameWhenAvailable(callee);
             if (name == null || IrUtilsKt.getFileOrNull(callee) != null) return false;
             boolean grouped = name.asString().equals("kotlin.collections.groupBy");
@@ -1607,6 +1608,41 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     !expected[index].equals(argument.getType())) return false;
             }
             return true;
+        }
+
+        private boolean knownResultCallbacks(IrSimpleFunction callee, boolean paired) {
+            var name = IrUtilsKt.getFqNameWhenAvailable(callee);
+            if (name == null || !name.parent().asString().equals("kotlin") ||
+                IrUtilsKt.getFileOrNull(callee) != null) return false;
+            var operation = name.shortName().asString();
+            boolean fold = operation.equals("fold");
+            boolean mapsValue = operation.equals("map") || operation.equals("mapCatching");
+            boolean fallback = operation.equals("getOrElse");
+            boolean recovers = operation.equals("recover") || operation.equals("recoverCatching");
+            if (fold != paired || !(fold || mapsValue || fallback || recovers)) return false;
+
+            var parameters = callee.getParameters();
+            var generics = callee.getTypeParameters();
+            int last = fold ? 2 : 1;
+            if (parameters.size() != last + 1 || generics.size() != 2 ||
+                parameters.get(0).getKind() != IrParameterKind.ExtensionReceiver ||
+                !eligibleInlineBlock(parameters.get(last))) return false;
+
+            // The pinned methods declare <R, T>, bounded by T : R for
+            // methods that can return the original success value.
+            var output = IrTypesKt.getDefaultType(generics.get(0));
+            var input = IrTypesKt.getDefaultType(generics.get(1));
+            if (!hasTypeArguments(parameters.get(0).getType(), "kotlin.Result", input) ||
+                (fallback || recovers) && !generics.get(1).getSuperTypes().contains(output)) return false;
+            if (fold && (!eligibleInlineBlock(parameters.get(1)) ||
+                !hasTypeArguments(parameters.get(1).getType(), "kotlin.Function1", input, output))) return false;
+
+            // Fold selects exactly one callback. The other methods invoke
+            // at most one transform, without moving any exception boundary.
+            var argument = mapsValue ? input : context.getIrBuiltIns().getThrowableType();
+            return hasTypeArguments(parameters.get(last).getType(), "kotlin.Function1", argument, output) &&
+                (fold || fallback ? callee.getReturnType().equals(output)
+                    : hasTypeArguments(callee.getReturnType(), "kotlin.Result", output));
         }
 
         private boolean knownGroupingCallbacks(IrSimpleFunction callee, boolean paired) {
@@ -3197,7 +3233,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
 
         @Override public IrExpression visitReturn(IrReturn expression) {
             super.visitReturn(expression);
-            var components = eagerCollectionBodies.stream().anyMatch(body -> expression.getReturnTargetSymbol() == body.getSymbol())
+            var components = scopedResultBodies.stream().anyMatch(body -> expression.getReturnTargetSymbol() == body.getSymbol())
                 ? collectionComponents : Map.<Name, IrValueDeclaration>of();
             expression.setValue(explicitTransferOperand(expression, expression.getValue(), "return", components));
             return expression;

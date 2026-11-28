@@ -4277,6 +4277,62 @@ class BreakStore : GodotScript() {
         return "$result:$count:$scopeLabel:$continuationTrace"
     }
 
+    private fun continuationResultSelected(tag: String, total: Long, throwable: Throwable? = null): Long {
+        continuationTrace += tag
+        if (throwable != null) throw throwable
+        return total
+    }
+
+    fun kotlin_result_selected_callbacks(mode: Long): String {
+        continuationTrace = ""
+        var count = 1L
+        val original = IllegalStateException("original")
+        val derived = IllegalArgumentException("derived")
+        val receiver = if (mode % 2L == 0L) Result.success(10L) else Result.failure(original)
+        val folded = receiver.fold(onSuccess = { value ->
+            count += 1L
+            (continuationResultSelected("S", value + count))
+        }, onFailure = { error ->
+            check(error === original)
+            count += 2L
+            (continuationResultSelected("F", 20L + count))
+        })
+        val mapped = receiver.map { value ->
+            count += 4L
+            (continuationResultSelected("M", value + count))
+        }
+        val mappedCatching = receiver.mapCatching { value ->
+            count += 8L
+            (continuationResultSelected("C", value + count, if (mode == 2L) derived else null))
+        }
+        val recovered = receiver.recover { error ->
+            check(error === original)
+            count += 16L
+            (continuationResultSelected("R", 30L + count))
+        }
+        val recoveredCatching = receiver.recoverCatching { error ->
+            check(error === original)
+            count += 32L
+            (continuationResultSelected("Y", 40L + count, if (mode == 3L) derived else null))
+        }
+        val fallback = receiver.getOrElse { error ->
+            check(error === original)
+            count += 64L
+            (continuationResultSelected("G", 50L + count))
+        }
+        fun describe(result: Result<Long>): String {
+            val error = result.exceptionOrNull()
+            return when {
+                error === original -> "original"
+                error === derived -> "derived"
+                else -> result.getOrThrow().toString()
+            }
+        }
+        val outcome = "$folded:${describe(mapped)}:${describe(mappedCatching)}:" +
+            "${describe(recovered)}:${describe(recoveredCatching)}:$fallback:$count:$continuationTrace"
+        return outcome
+    }
+
     private fun continuationIterableValue(value: Long): Long = value
 
     private inline fun Long.forEach(action: (Long) -> Unit) {

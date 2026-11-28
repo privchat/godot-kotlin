@@ -13411,6 +13411,9 @@ def main():
                        "--case", "result-inline-branches", "--log", str(LOGS / "debugger-result-inline-branches-engine.log")],
                       "debugger-result-inline-branches", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
+                       "--case", "result-selected-callbacks", "--log", str(LOGS / "debugger-result-selected-callbacks-engine.log")],
+                      "debugger-result-selected-callbacks", timeout=150).strip())
+        print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "iterable-inline-locals", "--log", str(LOGS / "debugger-iterable-inline-locals-engine.log")],
                       "debugger-iterable-inline-locals", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),

@@ -1054,6 +1054,38 @@ def result_inline_branches(source):
     return fixture, expected
 
 
+def result_selected_callbacks(source):
+    function = "kotlin_result_selected_callbacks"
+    body = method_lines(source, function)
+    anchors = {tag: next(i for i, line in body if f'continuationResultSelected("{tag}",' in line)
+               for tag in "SFMCRYG"}
+    outer = next(i for i, line in body if "val outcome =" in line)
+    fixture = {
+        "anchors": [*anchors.values(), outer],
+        "calls": [[function, mode] for mode in range(4)],
+        "integer_arguments": True,
+        "results": [
+            "12:16:24:10:10:10:14:SMC",
+            "23:original:original:49:91:165:115:FRYG",
+            "12:16:derived:10:10:10:14:SMC",
+            "23:original:original:49:derived:165:115:FRYG",
+        ],
+    }
+    expected = []
+    for mode in range(4):
+        success = mode % 2 == 0
+        trace = "SMC" if success else "FRYG"
+        counts = (2, 6, 14) if success else (3, 19, 51, 115)
+        for i, (tag, count) in enumerate(zip(trace, counts, strict=True)):
+            expected.append(([STORE, anchors[tag], function], {
+                "continuationTrace": trace[:i], "count": count, "value": 10 if success else None,
+            }))
+        expected.append(([STORE, outer, function], {
+            "continuationTrace": trace, "count": counts[-1], "value": None,
+        }))
+    return fixture, expected
+
+
 def iterable_inline_locals(source):
     function = "kotlin_iterable_inline_scope"
     body = method_lines(source, function)
@@ -1906,6 +1938,7 @@ CASES = {
     "standard-inline": standard_inline_callbacks,
     "repeat-inline-locals": repeat_inline_locals,
     "result-inline-branches": result_inline_branches,
+    "result-selected-callbacks": result_selected_callbacks,
     "iterable-inline-locals": iterable_inline_locals,
     "fold-inline-locals": fold_inline_locals,
     "iterable-map-expression": iterable_map_expression,
