@@ -25,8 +25,9 @@ MEMBER_PROPERTY_CASE = "member-property-lookup"
 MEMBER_PROPERTY_THIS_CASE = "member-property-this-lookup"
 MEMBER_PROPERTY_CHAIN_CASE = "member-property-chain-lookup"
 MEMBER_PROPERTY_SUPER_CASE = "member-property-super-lookup"
+MEMBER_PROPERTY_OBJECT_CASE = "member-property-object-lookup"
 MEMBER_PROPERTY_CASES = (MEMBER_PROPERTY_CASE, MEMBER_PROPERTY_THIS_CASE, MEMBER_PROPERTY_CHAIN_CASE,
-                         MEMBER_PROPERTY_SUPER_CASE)
+                         MEMBER_PROPERTY_SUPER_CASE, MEMBER_PROPERTY_OBJECT_CASE)
 COMPLETE_SCOPE_CASES = (*TEMPLATE_CASES, PROPERTY_READ_CASE, SAME_PACKAGE_CASE, *MEMBER_PROPERTY_CASES)
 CASES = ("control", REPLACEMENT_CASE, *DESTINATION_CASES, "overload-added", "overload-workspace-added", *AFTER_RECEIPT_CASES, "unsealed-answer", "overload-ignored-added", "disk-replace", "dependency-static", "dependency-replace",
          "dependency-workspace-static", "dependency-workspace-replace", "buffer-edit", "switch-tab", "close-tab", "repath-tab", "disable-editor", "shutdown", "expired", "late-exit")
@@ -77,7 +78,7 @@ shutdown=case=="shutdown"
 ready=time.monotonic()
 tab=bytes([9])
 guards=[row.rsplit(tab,1)[-1] for row in answer.splitlines() if row.startswith(b"GUARD"+tab)]
-Path(str(gate)+".ready").write_text(json.dumps({"exit":code,"answer_bytes":len(answer),"sha256":hashlib.sha256(answer).hexdigest(),"has_source":b"SOURCE\\t" in answer,"has_overlay":b" overlay-0.kt " in answer,"has_dependency_guard":b"res://nav_async/Dependency.kt" in guards,"has_workspace_guard":b"library/workspace-root-1/Dependency.kt" in guards,"request_dir":str(source.parent)}))
+Path(str(gate)+".ready").write_text(json.dumps({"exit":code,"answer_bytes":len(answer),"sha256":hashlib.sha256(answer).hexdigest(),"has_source":b"SOURCE\\t" in answer,"has_library":(b"LIB"+tab) in answer,"has_overlay":b" overlay-0.kt " in answer,"has_dependency_guard":b"res://nav_async/Dependency.kt" in guards,"has_workspace_guard":b"library/workspace-root-1/Dependency.kt" in guards,"request_dir":str(source.parent)}))
 while source.is_file() and not Path(str(gate)+".release").exists():
     if shutdown and time.monotonic()-ready>25:
         break
@@ -183,6 +184,15 @@ def main():
                                    "}\n"
                                    "interface LookupRight {\n"
                                    "    val badge: Int get() = 31\n"
+                                   "}\n"
+                                   "object NavigationRegistry {\n"
+                                   "    val code: Int get() = 171\n"
+                                   "    private val hidden: Int = 7\n"
+                                   "}\n"
+                                   "class NavigationCatalog {\n"
+                                   "    companion object Named {\n"
+                                   "        val code: Int get() = 239\n"
+                                   "    }\n"
                                    "}\n")
             source_hash = hashlib.sha256(indexed.read_bytes()).hexdigest()
             gate = scratch / "gate"
@@ -258,19 +268,29 @@ def main():
         log.write_text(output + f"\n[exit {result.returncode}]\n")
         unexpected = [line for line in output.splitlines() if "ERROR:" in line or "leaked at exit" in line
                       or "Leaked instance" in line or ("[godot-kotlin] save " in line and not line.endswith(" result=0"))]
+        if case == MEMBER_PROPERTY_OBJECT_CASE:
+            has_expected_answer = not any(answer.get(key) for key in ("has_source", "has_overlay", "has_library"))
+        elif case in MEMBER_PROPERTY_CASES:
+            has_expected_answer = not answer.get("answer_bytes")
+        else:
+            has_expected_answer = answer.get("has_overlay" if case == "destination-overlay" else "has_source")
         passed = (result.returncode == 0 and "KOTLIN_ASYNC_NAVIGATION_RESULT failures=0" in output
                   and not unexpected and answer.get("exit") == 0 and restored
-                  and (not answer.get("answer_bytes") if case in MEMBER_PROPERTY_CASES
-                       else answer.get("has_overlay" if case == "destination-overlay" else "has_source")))
+                  and has_expected_answer)
         if case in ("control", REPLACEMENT_CASE, *DESTINATION_CASES):
             passed = passed and receipts == ["--source-stamp accepted", "--source-scope-only accepted"]
         if case in COMPLETE_SCOPE_CASES:
             expected_lookups = {
                 TEMPLATE_ESCAPED_CASE: 4, PROPERTY_READ_CASE: 2, SAME_PACKAGE_CASE: 2,
                 MEMBER_PROPERTY_CASE: 5, MEMBER_PROPERTY_THIS_CASE: 3, MEMBER_PROPERTY_CHAIN_CASE: 3,
-                MEMBER_PROPERTY_SUPER_CASE: 3,
+                MEMBER_PROPERTY_SUPER_CASE: 3, MEMBER_PROPERTY_OBJECT_CASE: 5,
             }.get(case, 3)
-            passed = passed and receipts == ["--source-stamp accepted", "--source-scope-only accepted"] * expected_lookups
+            pair = ["--source-stamp accepted", "--source-scope-only accepted"]
+            expected_receipts = [pair * expected_lookups]
+            if case == MEMBER_PROPERTY_OBJECT_CASE and answer.get("answer_bytes"):
+                # FIR can retain lookup metadata without a navigation coordinate.
+                expected_receipts.append(pair * (expected_lookups + 1))
+            passed = passed and receipts in expected_receipts
             if analysis_dir:
                 trace_prefix = "KOTLIN_ANALYSIS_CODEEDIT "
                 traces = [line.removeprefix(trace_prefix) for line in output.splitlines()

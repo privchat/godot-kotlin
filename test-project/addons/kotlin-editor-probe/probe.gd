@@ -11610,7 +11610,7 @@ func _async_navigation_gate() -> void:
 	if case == "replace-lookup":
 		await _async_navigation_replacement(scripts, path)
 		return
-	if case in ["member-property-lookup", "member-property-this-lookup", "member-property-chain-lookup", "member-property-super-lookup"]:
+	if case in ["member-property-lookup", "member-property-this-lookup", "member-property-chain-lookup", "member-property-super-lookup", "member-property-object-lookup"]:
 		await _async_navigation_member_properties(scripts, path, case)
 		return
 	if case in ["property-read-lookup", "same-package-overload-lookup"]:
@@ -11851,6 +11851,7 @@ func _async_navigation_member_properties(scripts: ScriptEditor, path: String, ca
 		var this_receiver := case == "member-property-this-lookup"
 		var chain_receiver := case == "member-property-chain-lookup"
 		var super_receiver := case == "member-property-super-lookup"
+		var object_receiver := case == "member-property-object-lookup"
 		var starting_line := 2
 		if this_receiver:
 			imports = "package test.project\nimport async.boundary.LookupBase\nclass Derived : LookupBase() {\n"
@@ -11885,6 +11886,18 @@ func _async_navigation_member_properties(scripts: ScriptEditor, path: String, ca
 				["class Ambiguous : LookupLeft, LookupRight { override val badge: Int get() = 41; fun read(): Int = super.badge }",
 					"badge", ""],
 			]
+		elif object_receiver:
+			imports = "package test.project\nimport async.boundary.NavigationRegistry as RegistryAlias\nimport async.boundary.NavigationCatalog\n"
+			starting_line = 3
+			rows = [
+				["fun readAliased(): Int = RegistryAlias.code", "code", "    val code: Int get() = 171"],
+				["fun readCompanion(): Int = NavigationCatalog.code", "code", "        val code: Int get() = 239"],
+				["fun readNamed(): Int = NavigationCatalog.Named.code", "code", "        val code: Int get() = 239"],
+				["fun readRegistry(): Int = async.boundary.NavigationRegistry.code", "code", "    val code: Int get() = 171"],
+				["fun readQualified(): Int = async.boundary.NavigationCatalog.code", "code", "        val code: Int get() = 239"],
+				["fun refusePrivate(): Int = RegistryAlias.hidden", "hidden", ""],
+				["fun refuseUnknown(): Int = NavigationCatalog.Missing.code", "code", ""],
+			]
 		var source := imports
 		for row in rows:
 			source += row[0] + "\n"
@@ -11898,6 +11911,8 @@ func _async_navigation_member_properties(scripts: ScriptEditor, path: String, ca
 			for suffix in [".started", ".ready", ".release", ".finished"]:
 				if FileAccess.file_exists(gate + suffix):
 					DirAccess.remove_absolute(gate + suffix)
+			var caret_line := editor.get_caret_line()
+			var caret_column := editor.get_caret_column()
 			editor.symbol_lookup.emit(row[1], line, editor.get_line(line).rfind(row[1]) + 1)
 			var ready := await _until_ms(func(): return FileAccess.file_exists(gate + ".ready"), 18000)
 			var release := FileAccess.open(gate + ".release", FileAccess.WRITE)
@@ -11907,7 +11922,8 @@ func _async_navigation_member_properties(scripts: ScriptEditor, path: String, ca
 				var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
 				return dialog != null and dialog.visible
 			, 5500 if row[2].is_empty() else 8500)
-			var matches_target: bool = not arrived and row[2].is_empty()
+			var matches_target: bool = not arrived and row[2].is_empty() and scripts.get_current_editor() == tab \
+				and editor.get_caret_line() == caret_line and editor.get_caret_column() == caret_column
 			var dialog := base.find_child("KotlinCompletionSource", true, false) as AcceptDialog
 			if dialog != null and dialog.visible:
 				var code := dialog.get_node_or_null("KotlinSourceCode") as CodeEdit
@@ -11925,6 +11941,10 @@ func _async_navigation_member_properties(scripts: ScriptEditor, path: String, ca
 		elif super_receiver:
 			print("KOTLIN_ASYNC_NAVIGATION_MEMBER_PROPERTY_SUPER base=", passed_rows[0], " left=", passed_rows[1],
 				" right=", passed_rows[2], " private_refused=", passed_rows[3], " ambiguous_refused=", passed_rows[4])
+		elif object_receiver:
+			print("KOTLIN_ASYNC_NAVIGATION_MEMBER_PROPERTY_OBJECT alias=", passed_rows[0], " companion=", passed_rows[1],
+				" named=", passed_rows[2], " package_object=", passed_rows[3], " package_companion=", passed_rows[4],
+				" private_refused=", passed_rows[5], " unknown_refused=", passed_rows[6])
 		else:
 			print("KOTLIN_ASYNC_NAVIGATION_MEMBER_PROPERTY override=", passed_rows[0], " inherited=", passed_rows[1],
 				" safe_var=", passed_rows[2], " safe_override=", passed_rows[3], " constructor_val=", passed_rows[4],

@@ -1188,17 +1188,28 @@ def run_cancellable(command, env, source, deadline):
                 return -1, ""
 
 
-def analysis_source_qualifier(qualifier, candidates):
-    # A literal nested constructor has source class names after the package.
-    # This only routes the query. K2 must match the selected owner's exact name.
+def analysis_source_qualifier(qualifier, candidates, *, property_source=None):
+    # These spellings only route the query. K2 must prove the selected qualifier and dispatch.
+    spellings = [qualifier]
+    if property_source is not None:
+        active = anchor_source_text(property_source)
+        visible, dot, suffix = qualifier.partition(".")
+        package = PACKAGE.search(active)
+        if package:
+            spellings.append(package[1] + "." + qualifier)
+        for imported, alias in ANCHOR_TYPE_IMPORT.findall(active):
+            canonical = re.sub(r"\s+", "", imported)
+            if (alias or canonical.rsplit(".", 1)[-1]) == visible:
+                spellings.append(canonical + dot + suffix)
     for path in candidates:
         header = source_header(path.read_bytes())
-        if qualifier == header.package:
-            return True
         prefix = header.package + "." if header.package else ""
-        owner = qualifier.removeprefix(prefix).partition(".")[0]
-        if qualifier.startswith(prefix) and owner in header.names:
-            return True
+        for spelling in spellings:
+            if spelling == header.package:
+                return True
+            owner = spelling.removeprefix(prefix).partition(".")[0]
+            if spelling.startswith(prefix) and owner in header.names:
+                return True
     return False
 
 
@@ -1246,7 +1257,7 @@ def analysis_lookup(sources, scratch, compiler, build, env, deadline, cross_file
         scopes = enclosing_scopes(preserved_mask(before), before, len(before), "")
         implicit_property = scopes is not None and any(header and CLASS_SCOPE.search(header) for header, _ in scopes[0])
     possible_property = short_template or imported_property or implicit_property or instance_property or (
-        property_candidate and possible_member)
+        property_candidate and (possible_member or package is not None))
     if (not (IDENTIFIER.fullmatch(symbol) or escaped_call) or not (callable_reference or possible_call or possible_property)
             or qualified and not (package or possible_member or instance_property)):
         return ""
@@ -1275,8 +1286,10 @@ def analysis_lookup(sources, scratch, compiler, build, env, deadline, cross_file
             candidates.update({path.name: path for path in sources[1:]})
         if requires_full_scope and not complete_candidates:
             return ""
-        if package and not (possible_member or instance_property) and not analysis_source_qualifier(package[1], candidates.values()):
-            return ""
+        if package and not (possible_member or instance_property):
+            property_source = before + symbol + after if property_candidate else None
+            if not analysis_source_qualifier(package[1], candidates.values(), property_source=property_source):
+                return ""
         # Snapshot verification, javac and the lookup JVM all share this allowance.
         # Reserve time for Native FIR without extending the existing host deadline.
         launch = time.monotonic()

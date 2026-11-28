@@ -1333,6 +1333,10 @@ val String.p5244ExternalLength get() = length
                         "--case", "member-property-chain-lookup", "--case", "member-property-super-lookup",
                         "--log-dir", ROOT / "logs/development/editor-member-property-navigation"],
                        check=True, env=member_property_env, timeout=100)
+        subprocess.run([sys.executable, ROOT / "parity/editor_async_navigation.py",
+                        "--case", "member-property-object-lookup",
+                        "--log-dir", ROOT / "logs/development/editor-member-property-object-navigation"],
+                       check=True, env=member_property_env, timeout=60)
 
 
 if __name__ == "__main__":

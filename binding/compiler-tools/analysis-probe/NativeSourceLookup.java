@@ -57,6 +57,7 @@ import org.jetbrains.kotlin.psi.KtLambdaExpression;
 import org.jetbrains.kotlin.psi.KtNameReferenceExpression;
 import org.jetbrains.kotlin.psi.KtNamedDeclaration;
 import org.jetbrains.kotlin.psi.KtNamedFunction;
+import org.jetbrains.kotlin.psi.KtObjectDeclaration;
 import org.jetbrains.kotlin.psi.KtParameter;
 import org.jetbrains.kotlin.psi.KtParenthesizedExpression;
 import org.jetbrains.kotlin.psi.KtPrefixExpression;
@@ -397,7 +398,7 @@ public final class NativeSourceLookup {
                                                  KaKotlinPropertySymbol symbol, String requestedName) {
         if (!"1".equals(System.getenv("GODOT_KOTLIN_ANALYSIS_COMPLETE_SCOPE"))
                 || applied.getExtensionReceiver() != null || !symbol.getContextParameters().isEmpty()
-                || !matchesMemberPropertyReceiver(session, file, expression, applied)
+                || !matchesMemberPropertyReceiver(session, file, files, expression, applied)
                 || files.stream().anyMatch(PsiTreeUtil::hasErrorElements)
                 || hasExpressionErrors(session, file, expression)) return "";
 
@@ -428,8 +429,8 @@ public final class NativeSourceLookup {
                 ? sourceLookupRow(file, target, name, requestedName, 4) : "";
     }
 
-    private static boolean matchesMemberPropertyReceiver(KaSession session, KtFile file, KtExpression expression,
-                                                         KaPartiallyAppliedSymbol<?, ?> applied) {
+    private static boolean matchesMemberPropertyReceiver(KaSession session, KtFile file, List<KtFile> files,
+                                                         KtExpression expression, KaPartiallyAppliedSymbol<?, ?> applied) {
         var dispatch = applied.getDispatchReceiver();
         if (dispatch == null || !(dispatch.getType() instanceof KaClassType type) || !concreteType(type)) return false;
         if (expression instanceof KtQualifiedExpression qualified) {
@@ -438,7 +439,8 @@ public final class NativeSourceLookup {
                     && explicit.isSafeNavigation() == (qualified instanceof KtSafeQualifiedExpression)
                     && (receiver instanceof KtSuperExpression base
                         ? !explicit.isSafeNavigation() && matchesSuperReceiver(session, base, type)
-                        : exactReceiverPath(session, receiver));
+                        : exactReceiverPath(session, receiver) || !explicit.isSafeNavigation()
+                            && exactQualifiedSingleton(session, files, receiver, type));
         }
         // Bare expressions cannot borrow a DSL or extension receiver. The implicit receiver
         // must be the concrete class that lexically encloses this exact reference.
@@ -447,6 +449,27 @@ public final class NativeSourceLookup {
                 && type.getClassId().equals(lexical.getClassId())
                 && lexical.getPsi() instanceof KtClassOrObject owner && owner.getContainingFile() == file
                 && PsiTreeUtil.isAncestor(owner, expression, true);
+    }
+
+    private static boolean exactQualifiedSingleton(KaSession session, List<KtFile> files,
+                                                   KtExpression receiver, KaClassType dispatch) {
+        if (!(receiver instanceof KtDotQualifiedExpression qualified)
+                || !(qualified.getSelectorExpression() instanceof KtNameReferenceExpression reference)
+                || !(session.resolveSymbol(reference) instanceof KaNamedClassSymbol singleton)
+                || !dispatch.getClassId().equals(singleton.getClassId())
+                || !(singleton.getPsi() instanceof KtObjectDeclaration declaration)
+                || !(declaration.getContainingFile() instanceof KtFile target) || !files.contains(target)
+                || !(session.getExpressionType(receiver) instanceof KaClassType receiverType)
+                || !concreteType(receiverType) || !dispatch.getClassId().equals(receiverType.getClassId())) return false;
+
+        // Only name qualifiers, never another call, safecall or property chain masquerading as a scope.
+        KtExpression path = receiver;
+        int selectors = 0;
+        while (path instanceof KtDotQualifiedExpression part) {
+            if (++selectors > 8 || !(part.getSelectorExpression() instanceof KtNameReferenceExpression)) return false;
+            path = part.getReceiverExpression();
+        }
+        return path instanceof KtNameReferenceExpression;
     }
 
     private static boolean matchesSuperReceiver(KaSession session, KtSuperExpression receiver, KaClassType dispatch) {
