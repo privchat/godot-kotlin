@@ -23,6 +23,7 @@ import godot.scripting.MultiplayerRpcPayload.Value as RpcValue
 import godot.scripting.PackedInt32Array
 import godot.scripting.NodePath
 import godot.scripting.PackedByteArray
+import godot.scripting.PackedStringArray
 import godot.scripting.PackedColorArray
 import godot.scripting.PackedVector3Array
 import godot.scripting.Vector2
@@ -459,7 +460,7 @@ internal fun updatePlaceholder(placeholder: GDExtensionScriptInstancePtr, proper
                      * scene would lose the element rule. Bounded nested exports write through their own value codec.
                      */
                     is BooleanRowsValue, is PackedStringRowsValue, is PackedVector2RowsValue, is PackedByteRowsValue,
-                    is PackedByteMapValue, is PackedInt32MapValue, is PackedVector2MapValue, is PackedVector3MapValue, is PackedColorMapValue,
+                    is PackedByteMapValue, is PackedStringMapValue, is PackedInt32MapValue, is PackedVector2MapValue, is PackedVector3MapValue, is PackedColorMapValue,
                     is LongRowsValue, is NullableLongRowsValue, is NullableStringRowsValue, is NullableBooleanRowsValue,
                     is DoubleRowsValue, is NullableDoubleRowsValue,
                     is IntRowsValue, is NullableIntRowsValue,
@@ -1217,6 +1218,34 @@ internal fun buildPackedInt32Map(mem: MemScope, values: Map<String, PackedInt32A
         key to CValue.Packed(type, packed.values.map { CValue.Number(it.toLong()) })
     }
     return CValue.Entries(entries, valueBuiltin = type.toLong()).build(mem)
+}
+
+private const val MAX_PACKED_STRING_MAP_VALUES = 4096
+private const val MAX_PACKED_STRING_MAP_CELL_POINTS = 1024
+private const val MAX_PACKED_STRING_MAP_TOTAL_POINTS = 65_536
+
+private class PackedStringMapBudget {
+    private var strings = MAX_PACKED_STRING_MAP_VALUES
+    private var points = MAX_PACKED_STRING_MAP_TOTAL_POINTS
+
+    fun accept(text: String): Boolean {
+        if (--strings < 0 || '\u0000' in text) return false
+        val size = text.count { !it.isLowSurrogate() }
+        points -= size
+        return size <= MAX_PACKED_STRING_MAP_CELL_POINTS && points >= 0
+    }
+}
+
+internal fun buildPackedStringMap(mem: MemScope, values: Map<String, PackedStringArray>): VariantSlot? {
+    val budget = PackedStringMapBudget()
+    if (values.size > MAX_VALUE_ROW_SIZE || !validPackedMapKeys(values.keys) ||
+        values.values.any { row -> row.values.any { !budget.accept(it) } }
+    ) {
+        KotlinScriptType.count("container_fail")
+        return null
+    }
+    val entries = values.map { (key, row) -> key to CValue.PackedTexts(row.values) }
+    return CValue.Entries(entries, valueBuiltin = GDEXTENSION_VARIANT_TYPE_PACKED_STRING_ARRAY.toLong()).build(mem)
 }
 
 private fun Vector2.isFinitePackedPoint(): Boolean =
@@ -2157,6 +2186,19 @@ internal fun readPackedInt32Map(self: GDExtensionConstVariantPtr?): Map<String, 
             if (remaining-- <= 0 || variantTypeOf(cell) != GDEXTENSION_VARIANT_TYPE_INT) null
             else variantReadInt(cell)?.takeIf { it in Int.MIN_VALUE.toLong()..Int.MAX_VALUE.toLong() }?.toInt()
         }?.let(::PackedInt32Array)
+    }
+}
+
+/** Detached packed text rows, with shared cell and code-point budgets across all entries. */
+internal fun readPackedStringMap(self: GDExtensionConstVariantPtr?): Map<String, PackedStringArray>? {
+    if (!boundedRowMap(self)) return null
+    val budget = PackedStringMapBudget()
+    return readDictionaryValues(self, GDEXTENSION_VARIANT_TYPE_STRING, ::readStringGroupKey,
+        readKeyText = { readBoundedString(it, MAX_PACKED_MAP_KEY_POINTS) }) { packed ->
+        if (variantTypeOf(packed) != GDEXTENSION_VARIANT_TYPE_PACKED_STRING_ARRAY) return@readDictionaryValues null
+        walkIndexedWith(packed) { cell ->
+            readBoundedString(cell, MAX_PACKED_STRING_MAP_CELL_POINTS)?.takeIf(budget::accept)
+        }?.let(::PackedStringArray)
     }
 }
 

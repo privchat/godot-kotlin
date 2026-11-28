@@ -13,6 +13,7 @@ import godot.scripting.Node
 import godot.scripting.Node2D
 import godot.scripting.NodePath
 import godot.scripting.PackedByteArray
+import godot.scripting.PackedStringArray
 import godot.scripting.PackedColorArray
 import godot.scripting.PackedFloat32Array
 import godot.scripting.PackedFloat64Array
@@ -1541,6 +1542,9 @@ internal class ScriptCallFrame(
     fun packedInt32MapArg(index: Int): Map<String, PackedInt32Array>? =
         readPackedInt32Map(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY))
 
+    fun packedStringMapArg(index: Int): Map<String, PackedStringArray>? =
+        readPackedStringMap(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY))
+
     fun packedByteMapArg(index: Int): Map<String, PackedByteArray>? =
         readPackedByteMap(containerArgument(index, GDEXTENSION_VARIANT_TYPE_DICTIONARY))
 
@@ -2445,6 +2449,9 @@ internal class ScriptCallFrame(
 
     fun returnPackedInt32Map(value: Map<String, PackedInt32Array>) =
         returnContainer { buildPackedInt32Map(this, value) }
+
+    fun returnPackedStringMap(value: Map<String, PackedStringArray>) =
+        returnContainer { buildPackedStringMap(this, value) }
 
     fun returnPackedByteMap(value: Map<String, PackedByteArray>) = returnContainer { buildPackedByteMap(this, value) }
 

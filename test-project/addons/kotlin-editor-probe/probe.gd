@@ -14,6 +14,8 @@ func _enter_tree() -> void:
 		_verify_named_2d_paths_editor.call_deferred()
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "knamedmeshindices":
 		_verify_named_mesh_indices_editor.call_deferred()
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "knamedtranslationrows":
+		_verify_named_translation_rows_editor.call_deferred()
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kpackedbyterows":
 		_verify_packed_byte_rows_editor.call_deferred()
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "knullableulongrows":
@@ -3279,6 +3281,20 @@ func _verify_named_mesh_indices_editor() -> void:
 	await _verify_packed_map_editor(resource, "namedIndices", initial,
 		PackedInt32Array([0, 2, -2147483648, 2147483647]), TYPE_PACKED_INT32_ARRAY, "EDITOR_NAMED_MESH_INDICES")
 	print("EDITOR_NAMED_MESH_INDICES_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+func _verify_named_translation_rows_editor() -> void:
+	await _frames(15)
+	var resource := Resource.new()
+	resource.set_script(load("res://scripts/kotlin_named_translation_rows.kt"))
+	var initial: Dictionary[String, PackedStringArray] = {
+		"fr": PackedStringArray(["Sauvegarder 💾", "Quitter"]),
+		"empty": PackedStringArray(),
+	}
+	EditorInterface.inspect_object(resource)
+	await _verify_packed_map_editor(resource, "messages", initial,
+		PackedStringArray(["Enregistrer", "Quitter"]), TYPE_PACKED_STRING_ARRAY, "EDITOR_NAMED_TRANSLATION_ROWS")
+	print("EDITOR_NAMED_TRANSLATION_ROWS_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 func _verify_packed_map_editor(resource: Resource, name: String, initial: Dictionary, replacement: Variant,
