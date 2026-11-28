@@ -1722,6 +1722,75 @@ def collection_flattening(source):
     return fixture, expected
 
 
+def collection_grouping(source):
+    function = "kotlin_collection_grouping"
+    body = method_lines(source, function)
+    anchors = {tag: next(i for i, line in body if f'("{tag}",' in line) for tag in "ATFUSPBORV"}
+    deferred_key = next(i for i, line in body if "(continuationGroupingKey(item))" in line)
+    outer = next(i for i, line in body if "val result =" in line)
+    fixture = {
+        "anchors": [*anchors.values(), deferred_key, outer],
+        "calls": [[function, 2], [function, 1], [function, 0]],
+        "integer_arguments": True,
+        "results": [],
+    }
+    expected = []
+
+    def show(value):
+        if value is None:
+            return "null"
+        if isinstance(value, bool):
+            return str(value).lower()
+        return str(value)
+
+    for values in ((1, 2, 3), (3,), ()):
+        trace = ""
+        results = []
+
+        def stop(tag, item, team, accumulator=None, first=None):
+            expected.append(([STORE, anchors[tag], function], {
+                "continuationTrace": trace, "item": item, "team": team, "accumulator": accumulator, "first": first,
+            }))
+
+        for tag, starting, selector in (
+            ("A", {}, None), ("T", {"o": None}, None),
+            ("F", {}, None), ("U", {"o": 20}, None),
+            ("P", {}, "S"), ("O", {"o": 20}, "B"),
+            ("R", {}, None), ("V", {"o": 20}, None),
+        ):
+            groups = starting.copy()
+            for item in values:
+                team = "e" if item % 2 == 0 else "o"
+                trace += f"K{item};"
+                first = team not in groups
+                accumulator = groups.get(team)
+                if tag in "AT":
+                    stop(tag, item, team, accumulator, first)
+                    trace += f"{tag}{team}/{show(accumulator)}/{item}/{show(first)};"
+                    groups[team] = None if tag == "A" and first and item == 1 else (accumulator or 0) + item
+                    continue
+                if first:
+                    if tag in "RV":
+                        groups[team] = item
+                        continue
+                    if selector is not None:
+                        stop(selector, item, team)
+                        trace += f"{selector}{team}/{item};"
+                        accumulator = item * 10
+                    else:
+                        accumulator = 10
+                local_team = None if tag in "FU" else team
+                stop(tag, item, local_team, accumulator)
+                trace += f"{tag}{local_team or '-'}/{accumulator}/{item};"
+                groups[team] = accumulator + item
+            results.append("{" + ", ".join(f"{team}={show(value)}" for team, value in groups.items()) + "}")
+        expected.append(([STORE, outer, function], {
+            "continuationTrace": trace, "item": None, "team": None, "accumulator": None, "first": None,
+        }))
+        fixture["results"].append("true/true:" + ":".join(results) + ":" + trace)
+    return fixture, expected
+
+
 def iterable_map_translation(source):
     function = "kotlin_map_translation"
     body = method_lines(source, function)
@@ -1778,6 +1847,7 @@ CASES = {
     "collection-partition-results": collection_partition_results,
     "collection-zip-results": collection_zip_results,
     "collection-flattening-results": collection_flattening,
+    "collection-grouping-results": collection_grouping,
     "destination-collection-results": destination_collection_results,
     "iterable-map-translation": iterable_map_translation,
     "custom-infix": custom_infix,

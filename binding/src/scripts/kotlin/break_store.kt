@@ -5109,6 +5109,76 @@ class BreakStore : GodotScript() {
         return result
     }
 
+    private fun continuationGroupingKey(item: Long): String {
+        continuationTrace += "K$item;"
+        return if (item % 2L == 0L) "e" else "o"
+    }
+
+    private fun continuationGroupingAggregate(
+        tag: String, team: String, accumulator: Long?, item: Long, first: Boolean,
+    ): Long? {
+        continuationTrace += "$tag$team/$accumulator/$item/$first;"
+        return if (tag == "A" && first && item == 1L) null else (accumulator ?: 0L) + item
+    }
+
+    private fun continuationGroupingSeed(tag: String, team: String, item: Long): Long {
+        continuationTrace += "$tag$team/$item;"
+        return item * 10L
+    }
+
+    private fun continuationGroupingAdd(tag: String, team: String, accumulator: Long, item: Long): Long {
+        continuationTrace += "$tag$team/$accumulator/$item;"
+        return accumulator + item
+    }
+
+    fun kotlin_collection_grouping(mode: Long): String {
+        continuationTrace = ""
+        val values = when (mode) {
+            2L -> listOf(1L, 2L, 3L)
+            1L -> listOf(3L)
+            else -> emptyList()
+        }
+        val groups = values.groupingBy { item ->
+            (continuationGroupingKey(item))
+        }
+        val deferred = continuationTrace.isEmpty()
+        val aggregated = groups.aggregate { team, accumulator: Long?, item, first ->
+            (continuationGroupingAggregate("A", team, accumulator, item, first))
+        }
+        val aggregateDest = linkedMapOf<String, Long?>("o" to null)
+        val aggregatedTo = groups.aggregateTo(aggregateDest) { team, accumulator, item, first ->
+            (continuationGroupingAggregate("T", team, accumulator, item, first))
+        }
+        val plain = groups.fold(10L) { accumulator, item ->
+            (continuationGroupingAdd("F", "-", accumulator, item))
+        }
+        val plainDest = linkedMapOf("o" to 20L)
+        val plainTo = groups.foldTo(plainDest, 10L) { accumulator, item ->
+            (continuationGroupingAdd("U", "-", accumulator, item))
+        }
+        val folded = groups.fold(initialValueSelector = { team, item ->
+            (continuationGroupingSeed("S", team, item))
+        }, operation = { team, accumulator, item ->
+            (continuationGroupingAdd("P", team, accumulator, item))
+        })
+        val foldDest = linkedMapOf("o" to 20L)
+        val foldedTo = groups.foldTo(foldDest, initialValueSelector = { team, item ->
+            (continuationGroupingSeed("B", team, item))
+        }, operation = { team, accumulator, item ->
+            (continuationGroupingAdd("O", team, accumulator, item))
+        })
+        val reduced = groups.reduce { team, accumulator, item ->
+            (continuationGroupingAdd("R", team, accumulator, item))
+        }
+        val reduceDest = linkedMapOf("o" to 20L)
+        val reducedTo = groups.reduceTo(reduceDest) { team, accumulator, item ->
+            (continuationGroupingAdd("V", team, accumulator, item))
+        }
+        val same = aggregateDest === aggregatedTo && plainDest === plainTo && foldDest === foldedTo && reduceDest === reducedTo
+        val result = "$deferred/$same:$aggregated:$aggregateDest:$plain:$plainDest:$folded:$foldDest:$reduced:$reduceDest:$continuationTrace"
+        return result
+    }
+
     fun kotlin_initialized_continue_tail(enabled: Boolean): String {
         continuationTrace = ""
         if (!enabled) return "disabled:"

@@ -791,7 +791,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 inlineFrameBodies = inlineBodies;
                 if (callee instanceof IrSimpleFunction simple &&
                     (pairedSelectors || knownEagerCollectionResult(simple) || knownCollectionAccumulation(simple) ||
-                     knownCollectionAssociation(simple))) eagerCollectionBodies = inlineBodies;
+                     knownCollectionAssociation(simple) || knownGroupingCallbacks(simple, false))) eagerCollectionBodies = inlineBodies;
             }
             try {
                 expression.transformChildren(this, null);
@@ -1197,7 +1197,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 case "kotlin.repeat" -> pair && parameters.get(0).getKind() == IrParameterKind.Regular &&
                     parameters.get(0).getType().equals(context.getIrBuiltIns().getIntType()) &&
                     callee.getReturnType().equals(context.getIrBuiltIns().getUnitType());
-                default -> knownCollectionAccumulation(callee) || knownCollectionAssociation(callee);
+                default -> knownCollectionAccumulation(callee) || knownCollectionAssociation(callee) ||
+                    knownGroupingCallbacks(callee, false);
             };
         }
 
@@ -1564,6 +1565,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         }
 
         private boolean knownPairedCollectionSelectors(IrSimpleFunction callee) {
+            if (knownGroupingCallbacks(callee, true)) return true;
             var name = IrUtilsKt.getFqNameWhenAvailable(callee);
             if (name == null || IrUtilsKt.getFileOrNull(callee) != null) return false;
             boolean grouped = name.asString().equals("kotlin.collections.groupBy");
@@ -1604,6 +1606,60 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     !expected[index].equals(argument.getType())) return false;
             }
             return true;
+        }
+
+        private boolean knownGroupingCallbacks(IrSimpleFunction callee, boolean paired) {
+            var name = IrUtilsKt.getFqNameWhenAvailable(callee);
+            if (name == null || !name.parent().asString().equals("kotlin.collections") ||
+                IrUtilsKt.getFileOrNull(callee) != null) return false;
+            var operation = name.shortName().asString();
+            boolean aggregate = operation.equals("aggregate") || operation.equals("aggregateTo");
+            boolean fold = operation.equals("fold") || operation.equals("foldTo");
+            boolean reduce = operation.equals("reduce") || operation.equals("reduceTo");
+            if (!(aggregate || fold || reduce) || paired && !fold) return false;
+            boolean destination = operation.endsWith("To");
+            int callbackIndex = (destination ? 2 : 1) + (fold ? 1 : 0);
+            var parameters = callee.getParameters();
+            var generics = callee.getTypeParameters();
+            if (parameters.size() != callbackIndex + 1 || generics.size() != (destination ? 4 : 3) ||
+                parameters.get(0).getKind() != IrParameterKind.ExtensionReceiver ||
+                !eligibleInlineBlock(parameters.get(callbackIndex))) return false;
+
+            // Reduce declares <S, T : S, K>; aggregate and fold declare <T, K, R>.
+            var item = IrTypesKt.getDefaultType(generics.get(reduce ? 1 : 0));
+            var key = IrTypesKt.getDefaultType(generics.get(reduce ? 2 : 1));
+            var result = IrTypesKt.getDefaultType(generics.get(reduce ? 0 : 2));
+            if (!hasTypeArguments(parameters.get(0).getType(), "kotlin.collections.Grouping", item, key) ||
+                reduce && !generics.get(1).getSuperTypes().contains(result)) return false;
+            if (destination) {
+                var map = generics.get(3);
+                var mapType = IrTypesKt.getDefaultType(map);
+                var output = parameters.get(1);
+                if (output.getKind() != IrParameterKind.Regular || !output.getType().equals(mapType) ||
+                    !callee.getReturnType().equals(mapType) || map.getSuperTypes().stream()
+                        .noneMatch(bound -> hasTypeArguments(bound, "kotlin.collections.MutableMap", key, result)))
+                    return false;
+            } else if (!hasTypeArguments(callee.getReturnType(), "kotlin.collections.Map", key, result)) {
+                return false;
+            }
+            if (fold) {
+                var initial = parameters.get(callbackIndex - 1);
+                if (paired) {
+                    if (!eligibleInlineBlock(initial) ||
+                        !hasTypeArguments(initial.getType(), "kotlin.Function2", key, item, result)) return false;
+                } else if (initial.getKind() != IrParameterKind.Regular || !initial.getType().equals(result)) {
+                    return false;
+                }
+            }
+
+            // The pinned terminal calls consume the Grouping immediately. The
+            // key selector passed earlier to groupingBy is a different, retained callback.
+            var callback = parameters.get(callbackIndex).getType();
+            if (aggregate)
+                return hasTypeArguments(callback, "kotlin.Function4", key, IrTypesKt.makeNullable(result), item,
+                    context.getIrBuiltIns().getBooleanType(), result);
+            if (fold && !paired) return hasTypeArguments(callback, "kotlin.Function2", result, item, result);
+            return hasTypeArguments(callback, "kotlin.Function3", key, result, item, result);
         }
 
         private boolean knownCollectionAccumulation(IrSimpleFunction callee) {
