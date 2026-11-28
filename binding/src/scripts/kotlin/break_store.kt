@@ -622,6 +622,32 @@ class BreakStore : GodotScript() {
         return value
     }
 
+    fun kotlin_split_type_operands(enabled: Boolean): String {
+        continuationTrace = ""
+        var observed = 1L
+        fun value(mark: String): Any {
+            continuationTrace += mark
+            observed += 2L
+            return if (enabled) "ok" else 3L
+        }
+        val safe = value("s") as?
+            /* safe cast type */ String
+        val tested = value("i") is
+            /* positive test type */ String
+        val rejected = value("n") !is
+            /* negative test type */ String
+        val hard = try {
+            value("h") as
+                /* checked cast type */ String
+        } catch (_: ClassCastException) {
+            continuationTrace += "e"
+            "caught"
+        }
+        val conditional = enabled && (value("t") is
+            /* optional test type */ String)
+        return "$safe:$tested:$rejected:$hard:$conditional:$observed:$continuationTrace"
+    }
+
     fun kotlin_grouped_membership(enabled: Boolean): String {
         continuationTrace = ""
         var observed = 1L

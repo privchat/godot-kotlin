@@ -13181,6 +13181,9 @@ def main():
                        "--case", "grouped-membership", "--log", str(LOGS / "debugger-grouped-membership-engine.log")],
                       "debugger-grouped-membership", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
+                       "--case", "split-type-operands", "--log", str(LOGS / "debugger-split-type-operands-engine.log")],
+                      "debugger-split-type-operands", timeout=150).strip())
+        print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "grouped-boolean", "--log", str(LOGS / "debugger-grouped-boolean-engine.log")],
                       "debugger-grouped-boolean", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),

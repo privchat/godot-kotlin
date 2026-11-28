@@ -141,6 +141,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
     private record InfixOperandToken(SourcePosition receiverEnd, SourcePosition operator, SourcePosition operand,
                                      String spelling, boolean grouped) {}
 
+    private record TypeOperandToken(IrTypeOperator operation, SourcePosition type) {}
+
     private static final class WhenSubjectPrefix {
         private enum Part { START, BINDING_NAME, SEPARATOR, TYPE_NAME, TYPE_SUFFIX, TYPE_END, INITIALIZER }
         private Part part = Part.START;
@@ -195,7 +197,14 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                                   Set<SourcePosition> authoredLoopConditions,
                                   Set<SourcePosition> destructuringHeaders,
                                   Map<SourcePosition, SplitOperandToken> operatorOperands,
-                                  Map<SourcePosition, InfixOperandToken> infixOperands) {
+                                  Map<SourcePosition, InfixOperandToken> infixOperands,
+                                  Map<SourcePosition, TypeOperandToken> typeOperands) {
+        private static final Map<IElementType, IrTypeOperator> TYPE_OPERATORS = Map.of(
+            KtTokens.AS_KEYWORD, IrTypeOperator.CAST,
+            KtTokens.AS_SAFE, IrTypeOperator.SAFE_CAST,
+            KtTokens.IS_KEYWORD, IrTypeOperator.INSTANCEOF,
+            KtTokens.NOT_IS, IrTypeOperator.NOT_INSTANCEOF
+        );
         private static final Map<IElementType, IrStatementOrigin> SPLIT_OPERATOR_ORIGINS = Map.ofEntries(
             Map.entry(KtTokens.ANDAND, IrStatementOrigin.Companion.getANDAND()),
             Map.entry(KtTokens.OROR, IrStatementOrigin.Companion.getOROR()),
@@ -236,6 +245,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var destructuringHeaders = new HashSet<SourcePosition>();
             var operatorOperands = new HashMap<SourcePosition, SplitOperandToken>();
             var infixOperands = new HashMap<SourcePosition, InfixOperandToken>();
+            var typeOperands = new HashMap<SourcePosition, TypeOperandToken>();
             var text = String.join("\n", lines);
             var lexer = new KotlinLexer();
             lexer.start(text);
@@ -256,6 +266,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             IrStatementOrigin pendingOrigin = null;
             SourcePosition pendingReceiverEnd = null;
             String pendingSpelling = null;
+            SourcePosition pendingTypeLeftEnd = null;
+            IrTypeOperator pendingTypeOperation = null;
             int previousTokenEnd = -1;
             for (var token = lexer.getTokenType(); token != null; lexer.advance(), token = lexer.getTokenType()) {
                 int start = lexer.getTokenStart();
@@ -301,6 +313,16 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     pendingOrigin = null;
                     pendingReceiverEnd = new SourcePosition(line, previousTokenEnd - lineStart);
                     pendingSpelling = text.substring(start, lexer.getTokenEnd());
+                }
+                if (pendingTypeLeftEnd != null) {
+                    if (line > pendingTypeLeftEnd.line() && (token == KtTokens.IDENTIFIER || token == KtTokens.LPAR))
+                        typeOperands.put(pendingTypeLeftEnd, new TypeOperandToken(pendingTypeOperation, position));
+                    pendingTypeLeftEnd = null;
+                }
+                var typeOperation = TYPE_OPERATORS.get(token);
+                if (typeOperation != null && previousTokenEnd >= lineStart) {
+                    pendingTypeLeftEnd = new SourcePosition(line, previousTokenEnd - lineStart);
+                    pendingTypeOperation = typeOperation;
                 }
                 previousTokenEnd = lexer.getTokenEnd();
                 // A subjectless when starts with a brace. Exclude subjectful
@@ -349,7 +371,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             }
             return new SplitOperators(selectors, elvisFallbacks, rangeToOperands,
                 rangeUntilOperands, leadingTokens, trailingIndexOpeners, authoredConditionHeaders,
-                authoredWhenSubjects, authoredLoopConditions, destructuringHeaders, operatorOperands, infixOperands);
+                authoredWhenSubjects, authoredLoopConditions, destructuringHeaders, operatorOperands, infixOperands,
+                typeOperands);
         }
     }
 
@@ -3131,6 +3154,29 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     return receiver;
             }
             return location;
+        }
+
+        @Override public IrExpression visitTypeOperator(IrTypeOperatorCall conversion) {
+            super.visitTypeOperator(conversion);
+            if (scope == null || frameFunction == null || frameFunction.isInline()) return conversion;
+            var argument = conversion.getArgument();
+            var argumentEnd = site(argument.getEndOffset());
+            if (argumentEnd == null) return conversion;
+            var proof = splitOperators.typeOperands().get(
+                new SourcePosition(argumentEnd.line(), entry.getColumnNumber(argumentEnd.offset())));
+            if (proof == null || proof.operation() != conversion.getOperator()) return conversion;
+            var location = splitOperandLocation(proof.type());
+            if (location == null || location.offset() >= conversion.getEndOffset()) return conversion;
+
+            // Read the exact source value once, then stop before the resolved
+            // cast or check. Preserve the argument span for enclosing hooks.
+            var evaluated = scope.createTemporaryVariable(argument, "debugTypeOperand", false,
+                IrDeclarationOrigin.Companion.getIR_TEMPORARY_VARIABLE(), argument.getType(),
+                argument.getStartOffset(), argument.getEndOffset(), false);
+            var read = BuildersKt.IrGetValueImpl(location.offset(), location.offset(), evaluated.getSymbol(), null);
+            conversion.setArgument(BuildersKt.IrBlockImpl(argument.getStartOffset(), argument.getEndOffset(),
+                argument.getType(), null, List.of(evaluated, continuationCall(location), read)));
+            return conversion;
         }
 
         private boolean isSourceTypeOperator(IrTypeOperatorCall expression) {

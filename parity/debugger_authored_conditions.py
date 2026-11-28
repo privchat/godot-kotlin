@@ -164,6 +164,19 @@ def authored_conditions(source):
     return fixture, expected
 
 
+def split_type_operands(source):
+    function = "kotlin_split_type_operands"
+    body = method_lines(source, function)
+    markers = ("safe cast type", "positive test type", "negative test type", "checked cast type", "optional test type")
+    anchors = [next(i for i, text in body if marker in text) for marker in markers]
+    fixture = {"anchors": anchors, "calls": [[function, False], [function, True]],
+               "results": ["null:false:true:caught:false:9:sinhe", "ok:true:false:ok:true:11:sinht"]}
+    snapshots = [("s", 3), ("si", 5), ("sin", 7), ("sinh", 9), ("sinht", 11)]
+    expected = [([STORE, line, function], {"continuationTrace": trace, "observed": observed})
+                for length in (4, 5) for line, (trace, observed) in zip(anchors[:length], snapshots[:length], strict=True)]
+    return fixture, expected
+
+
 def grouped_membership(source):
     function = "kotlin_grouped_membership"
     body = method_lines(source, function)
@@ -1612,6 +1625,7 @@ CASES = {
     "authored-conditions": authored_conditions,
     "custom-range": custom_range,
     "grouped-membership": grouped_membership,
+    "split-type-operands": split_type_operands,
     "grouped-boolean": grouped_boolean,
     "local-updates": local_updates,
     "odd-divisors": odd_divisors,
