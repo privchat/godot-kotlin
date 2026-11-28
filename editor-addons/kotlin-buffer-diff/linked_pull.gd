@@ -48,7 +48,7 @@ static func inspect(snapshot: PackedStringArray) -> Dictionary:
 		var operation: String = change.get("operation", "")
 		var old_mode: Variant = change.get("old_mode")
 		var incoming_mode: Variant = change.get("incoming_mode")
-		var plain := (operation == "replace" and old_mode == "100644" and incoming_mode == "100644") \
+		var plain: bool = (operation == "replace" and old_mode == "100644" and incoming_mode == "100644") \
 			or (operation == "add" and old_mode == null and incoming_mode == "100644") \
 			or (operation == "delete" and old_mode == "100644" and incoming_mode == null)
 		var path: String = change.get("path", "")
