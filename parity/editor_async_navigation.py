@@ -27,8 +27,9 @@ MEMBER_PROPERTY_CHAIN_CASE = "member-property-chain-lookup"
 MEMBER_PROPERTY_SUPER_CASE = "member-property-super-lookup"
 MEMBER_PROPERTY_OBJECT_CASE = "member-property-object-lookup"
 MEMBER_PROPERTY_MUTATION_CASE = "member-property-mutation-lookup"
+EXTENSION_PROPERTY_CASE = "extension-property-lookup"
 MEMBER_PROPERTY_CASES = (MEMBER_PROPERTY_CASE, MEMBER_PROPERTY_THIS_CASE, MEMBER_PROPERTY_CHAIN_CASE,
-                         MEMBER_PROPERTY_SUPER_CASE, MEMBER_PROPERTY_OBJECT_CASE, MEMBER_PROPERTY_MUTATION_CASE)
+                         MEMBER_PROPERTY_SUPER_CASE, MEMBER_PROPERTY_OBJECT_CASE, MEMBER_PROPERTY_MUTATION_CASE, EXTENSION_PROPERTY_CASE)
 COMPLETE_SCOPE_CASES = (*TEMPLATE_CASES, PROPERTY_READ_CASE, SAME_PACKAGE_CASE, *MEMBER_PROPERTY_CASES)
 CASES = ("control", REPLACEMENT_CASE, *DESTINATION_CASES, "overload-added", "overload-workspace-added", *AFTER_RECEIPT_CASES, "unsealed-answer", "overload-ignored-added", "disk-replace", "dependency-static", "dependency-replace",
          "dependency-workspace-static", "dependency-workspace-replace", "buffer-edit", "switch-tab", "close-tab", "repath-tab", "disable-editor", "shutdown", "expired", "late-exit")
@@ -204,6 +205,14 @@ def main():
                                    "    val edits = EditCounter()\n"
                                    "}\n"
                                    "class EditCounter { operator fun plusAssign(value: Int) { check(value >= 0) } }\n")
+            if case == EXTENSION_PROPERTY_CASE:
+                indexed.write_text("package async.boundary\n"
+                                   "class ExtensionReceiver(var stored: Int = 17)\n"
+                                   "class ExtensionHolder(val receiver: ExtensionReceiver)\n"
+                                   "var ExtensionReceiver.setting: Int\n"
+                                   "    get() = stored\n"
+                                   "    set(value) { stored = value }\n"
+                                   "val ExtensionReceiver.readonly: Int get() = stored\n")
             source_hash = hashlib.sha256(indexed.read_bytes()).hexdigest()
             gate = scratch / "gate"
             wrapper = scratch / "gated-host.py"
@@ -293,7 +302,7 @@ def main():
             expected_lookups = {
                 TEMPLATE_ESCAPED_CASE: 4, PROPERTY_READ_CASE: 2, SAME_PACKAGE_CASE: 2,
                 MEMBER_PROPERTY_CASE: 5, MEMBER_PROPERTY_THIS_CASE: 3, MEMBER_PROPERTY_CHAIN_CASE: 3,
-                MEMBER_PROPERTY_SUPER_CASE: 3, MEMBER_PROPERTY_OBJECT_CASE: 5, MEMBER_PROPERTY_MUTATION_CASE: 6,
+                MEMBER_PROPERTY_SUPER_CASE: 3, MEMBER_PROPERTY_OBJECT_CASE: 5, MEMBER_PROPERTY_MUTATION_CASE: 6, EXTENSION_PROPERTY_CASE: 5,
             }.get(case, 3)
             pair = ["--source-stamp accepted", "--source-scope-only accepted"]
             expected_receipts = [pair * expected_lookups]

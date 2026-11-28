@@ -480,8 +480,12 @@ public final class NativeSourceLookup {
             return "";
         }
         if (!(applied.getSignature().getSymbol() instanceof KaKotlinPropertySymbol symbol)
-                || symbol.getSetter() == null || symbol.isDelegatedProperty()
-                || applied.getExtensionReceiver() != null) return "";
+                || symbol.getSetter() == null || symbol.isDelegatedProperty()) return "";
+        if (applied.getExtensionReceiver() != null) {
+            return target instanceof KtQualifiedExpression qualified
+                    ? authoredExtensionPropertyLocation(session, file, files, qualified, applied, symbol, requestedName, true)
+                    : "";
+        }
         if (target instanceof KtQualifiedExpression) {
             return memberPropertyLocation(session, file, files, target, applied, symbol, requestedName);
         }
@@ -548,10 +552,18 @@ public final class NativeSourceLookup {
         if (symbol.getReceiverParameter() == null) {
             return memberPropertyLocation(session, file, files, (KtExpression) qualified, applied, symbol, requestedName);
         }
+        return authoredExtensionPropertyLocation(session, file, files, qualified, applied, symbol, requestedName, false);
+    }
+
+    private static String authoredExtensionPropertyLocation(KaSession session, KtFile file, List<KtFile> files,
+                                                            KtQualifiedExpression qualified, KaPartiallyAppliedSymbol<?, ?> applied,
+                                                            KaKotlinPropertySymbol symbol, String requestedName, boolean write) {
         if (!(symbol.getPsi() instanceof KtProperty declaration)
                 || !(declaration.getContainingFile() instanceof KtFile target)
                 || declaration.getNameIdentifier() == null || declaration.getGetter() == null
                 || symbol.getGetter() == null || symbol.getGetter().getPsi() != declaration.getGetter()) return "";
+        if (write && (declaration.getSetter() == null || symbol.getSetter() == null
+                || symbol.getSetter().getPsi() != declaration.getSetter())) return "";
         return extensionLocation(session, file, files, qualified, applied, symbol, declaration,
                 declaration.isLocal(), target, requestedName, 4);
     }
@@ -668,7 +680,9 @@ public final class NativeSourceLookup {
                                             KaCallableSymbol symbol, KtNamedDeclaration declaration, boolean local,
                                             KtFile target, String requestedName, int kind) {
         if (!"1".equals(System.getenv("GODOT_KOTLIN_ANALYSIS_COMPLETE_SCOPE"))
-                || qualified == null || !(qualified.getReceiverExpression() instanceof KtNameReferenceExpression)
+                || qualified == null
+                || !(qualified.getReceiverExpression() instanceof KtNameReferenceExpression
+                    || declaration instanceof KtProperty && exactReceiverPath(session, qualified.getReceiverExpression()))
                 || !(applied.getExtensionReceiver() instanceof KaExplicitReceiverValue explicit)
                 || explicit.getExpression() != qualified.getReceiverExpression()
                 || explicit.isSafeNavigation() != (qualified instanceof KtSafeQualifiedExpression)

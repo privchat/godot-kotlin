@@ -30,6 +30,7 @@ import org.jetbrains.kotlin.config.CompilerConfiguration;
 import org.jetbrains.kotlin.descriptors.ClassKind;
 import org.jetbrains.kotlin.descriptors.Visibilities;
 import org.jetbrains.kotlin.diagnostics.DiagnosticReporter;
+import org.jetbrains.kotlin.diagnostics.impl.DiagnosticsCollectorImpl;
 import org.jetbrains.kotlin.fir.ClassMembersKt;
 import org.jetbrains.kotlin.fir.FirSession;
 import org.jetbrains.kotlin.fir.FirVisibilityCheckerKt;
@@ -61,7 +62,9 @@ import org.jetbrains.kotlin.fir.types.FirUserTypeRef;
 import org.jetbrains.kotlin.fir.types.FirErrorTypeRef;
 import org.jetbrains.kotlin.fir.types.AbbreviatedTypeAttributeKt;
 import org.jetbrains.kotlin.fir.resolve.providers.FirSymbolProviderKt;
+import org.jetbrains.kotlin.fir.analysis.checkers.expression.FirAssignmentTypeMismatchChecker;
 import org.jetbrains.kotlin.fir.analysis.checkers.expression.FirExpressionChecker;
+import org.jetbrains.kotlin.fir.analysis.checkers.expression.FirReassignmentAndInvisibleSetterChecker;
 import org.jetbrains.kotlin.fir.analysis.extensions.FirAdditionalCheckersExtension;
 import org.jetbrains.kotlin.fir.declarations.FirResolvePhase;
 import org.jetbrains.kotlin.fir.declarations.FirNamedFunction;
@@ -365,12 +368,12 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                             var left = assignment.getLValue();
                             if (source.getKind() == KtRealSourceElementKind.INSTANCE
                                     && left instanceof FirPropertyAccessExpression access) {
-                                reportLookup(context, access.getCalleeReference(), source, BinarySourceLookup.Access.PROPERTY_WRITE);
+                                reportPropertyWrite(context, assignment, access, BinarySourceLookup.Access.PROPERTY_WRITE);
                             } else if ((source.getKind() instanceof KtFakeSourceElementKind.DesugaredAugmentedAssign
                                         || source.getKind() instanceof KtFakeSourceElementKind.DesugaredIncrementOrDecrement)
                                     && left instanceof FirDesugaredAssignmentValueReferenceExpression reference
                                     && reference.getExpressionRef().getValue() instanceof FirPropertyAccessExpression access) {
-                                reportLookup(context, access.getCalleeReference(), source, BinarySourceLookup.Access.COMPOUND_WRITE);
+                                reportPropertyWrite(context, assignment, access, BinarySourceLookup.Access.COMPOUND_WRITE);
                             }
                         }
                     });
@@ -709,6 +712,22 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
         return match != null && owner.getPackageFqName().equals(match.getPackageFqName())
                 && owner.getShortClassName().equals(match.getImportedName())
                 && Objects.equals(owner.getOuterClassId(), match.getResolvedParentClassId());
+    }
+
+    private static void reportPropertyWrite(CheckerContext context, FirVariableAssignment assignment,
+                                            FirPropertyAccessExpression access, BinarySourceLookup.Access write) {
+        var reference = access.getCalleeReference();
+        if (!(exactLookup(context, reference) instanceof FirPropertySymbol property) || !property.isVar()) return;
+        var assigned = assignment.getRValue().getConeTypeOrNull();
+        var target = assignment.getLValue().getConeTypeOrNull();
+        if (assigned == null || assigned instanceof ConeErrorType || target == null || target instanceof ConeErrorType) return;
+
+        // A resolved LHS may coexist with an invalid assignment. Use the compiler's local checks
+        // so unrelated errors in the buffer do not hide a valid destination.
+        var diagnostics = new DiagnosticsCollectorImpl();
+        FirAssignmentTypeMismatchChecker.INSTANCE.check(context, diagnostics, assignment);
+        FirReassignmentAndInvisibleSetterChecker.INSTANCE.check(context, diagnostics, assignment);
+        if (!diagnostics.getHasErrors()) reportLookup(context, reference, assignment.getSource(), write);
     }
 
     private static boolean isAssignmentTarget(CheckerContext context, FirPropertyAccessExpression access) {

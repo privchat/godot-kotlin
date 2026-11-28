@@ -11729,7 +11729,7 @@ func _async_navigation_gate() -> void:
 	if case == "replace-lookup":
 		await _async_navigation_replacement(scripts, path)
 		return
-	if case in ["member-property-lookup", "member-property-this-lookup", "member-property-chain-lookup", "member-property-super-lookup", "member-property-object-lookup", "member-property-mutation-lookup"]:
+	if case in ["member-property-lookup", "member-property-this-lookup", "member-property-chain-lookup", "member-property-super-lookup", "member-property-object-lookup", "member-property-mutation-lookup", "extension-property-lookup"]:
 		await _async_navigation_member_properties(scripts, path, case)
 		return
 	if case in ["property-read-lookup", "same-package-overload-lookup"]:
@@ -11972,6 +11972,7 @@ func _async_navigation_member_properties(scripts: ScriptEditor, path: String, ca
 		var super_receiver := case == "member-property-super-lookup"
 		var object_receiver := case == "member-property-object-lookup"
 		var mutation := case == "member-property-mutation-lookup"
+		var extension_property := case == "extension-property-lookup"
 		var starting_line := 2
 		if this_receiver:
 			imports = "package test.project\nimport async.boundary.LookupBase\nclass Derived : LookupBase() {\n"
@@ -12030,6 +12031,18 @@ func _async_navigation_member_properties(scripts: ScriptEditor, path: String, ca
 				["fun inPlace(item: MutationTarget) { item.edits += 1 }", "edits", "    val edits = EditCounter()"],
 				["fun refuseReadOnly(item: MutationTarget) { item.view = 9 }", "view", ""],
 			]
+		elif extension_property:
+			imports = "package test.project\nimport async.boundary.ExtensionHolder\nimport async.boundary.setting as level\nimport async.boundary.readonly\n"
+			starting_line = 4
+			rows = [
+				["fun read(holder: ExtensionHolder): Int = holder.receiver.level", "level", "var ExtensionReceiver.setting: Int"],
+				["fun readSafe(holder: ExtensionHolder?): Int? = holder?.receiver?.level", "level", "var ExtensionReceiver.setting: Int"],
+				["fun write(holder: ExtensionHolder?) { holder?.receiver?.level = 11 }", "level", "var ExtensionReceiver.setting: Int"],
+				["fun accumulate(holder: ExtensionHolder) { holder.receiver.level += 2 }", "level", "var ExtensionReceiver.setting: Int"],
+				["fun update(holder: ExtensionHolder) { --holder.receiver.level }", "level", "var ExtensionReceiver.setting: Int"],
+				["fun refuseReadOnly(holder: ExtensionHolder) { holder.receiver.readonly = 1 }", "readonly", ""],
+				["fun refuseWrongType(holder: ExtensionHolder) { holder.receiver.level = false }", "level", ""],
+			]
 		var source := imports
 		for row in rows:
 			source += row[0] + "\n"
@@ -12081,6 +12094,10 @@ func _async_navigation_member_properties(scripts: ScriptEditor, path: String, ca
 			print("KOTLIN_ASYNC_NAVIGATION_MEMBER_PROPERTY_MUTATION global=", passed_rows[0], " member=", passed_rows[1],
 				" compound=", passed_rows[2], " increment=", passed_rows[3], " decrement=", passed_rows[4],
 				" in_place_fir=", passed_rows[5], " readonly_refused=", passed_rows[6])
+		elif extension_property:
+			print("KOTLIN_ASYNC_NAVIGATION_EXTENSION_PROPERTY chain=", passed_rows[0], " safe=", passed_rows[1],
+				" write=", passed_rows[2], " compound=", passed_rows[3], " prefix=", passed_rows[4],
+				" readonly_refused=", passed_rows[5], " wrong_type_refused=", passed_rows[6])
 		else:
 			print("KOTLIN_ASYNC_NAVIGATION_MEMBER_PROPERTY override=", passed_rows[0], " inherited=", passed_rows[1],
 				" safe_var=", passed_rows[2], " safe_override=", passed_rows[3], " constructor_val=", passed_rows[4],
