@@ -19,7 +19,7 @@ const INT64_STRING_MAP_HINT := "godot_kotlin:nullable_int64_string_map"
 const INT64_NONNULL_STRING_MAP_HINT := "godot_kotlin:nonnull_int64_string_map"
 const INT64_KEY_MAP_HINT := "godot_kotlin:nullable_int64_key_map"
 const INT64_NONNULL_KEY_MAP_HINT := "godot_kotlin:nonnull_int64_key_map"
-# Each entry stores [integer_group_keys, nullable_cells, optional_inner_integer_range].
+# Each entry stores [integer_group_keys, nullable_cells, optional_inner_integer_range, optional_outer_integer_range].
 const INT64_GROUP_MAP_HINTS := {
 	"godot_kotlin:nullable_int64_group_map": [false, true],
 	"godot_kotlin:nonnull_int64_group_map": [false, false],
@@ -27,6 +27,10 @@ const INT64_GROUP_MAP_HINTS := {
 	"godot_kotlin:nonnull_int64_key_group_map": [true, false],
 	"godot_kotlin:nullable_ulong_group_map": [false, true, IntegerCellRange.UINT64],
 	"godot_kotlin:nonnull_ulong_group_map": [false, false, IntegerCellRange.UINT64],
+	"godot_kotlin:nullable_ulong_signed_key_group_map": [true, true, IntegerCellRange.UINT64],
+	"godot_kotlin:nonnull_ulong_signed_key_group_map": [true, false, IntegerCellRange.UINT64],
+	"godot_kotlin:nullable_ulong_key_group_map": [true, true, IntegerCellRange.UINT64, IntegerCellRange.UINT64],
+	"godot_kotlin:nonnull_ulong_key_group_map": [true, false, IntegerCellRange.UINT64, IntegerCellRange.UINT64],
 }
 const INT64_STRING_ROW_MAP_HINT := "godot_kotlin:nullable_int64_string_row_map"
 const INT64_KEY_ROW_MAP_HINT := "godot_kotlin:nullable_int64_key_row_map"
@@ -162,7 +166,9 @@ func _parse_begin(object: Object) -> void:
 		elif info.type == TYPE_DICTIONARY and INT64_GROUP_MAP_HINTS.has(hint):
 			var group_shape: Array = INT64_GROUP_MAP_HINTS[hint]
 			var group_range: int = group_shape[2] if group_shape.size() > 2 else IntegerCellRange.INT64
-			add_property_editor(info.name, ExactIntegerMap.new(group_shape[0], false, group_shape[1], TYPE_INT, false, true, group_range), false, label)
+			var group_key_range: int = group_shape[3] if group_shape.size() > 3 else IntegerCellRange.INT64
+			add_property_editor(info.name, ExactIntegerMap.new(group_shape[0], false, group_shape[1], TYPE_INT,
+				false, true, group_range, group_key_range), false, label)
 		elif info.type == TYPE_DICTIONARY and VALUE_ROW_MAP_HINTS.has(hint):
 			var map_shape: Array = VALUE_ROW_MAP_HINTS[hint]
 			var cell_range: int = map_shape[3] if map_shape.size() > 3 else IntegerCellRange.INT64

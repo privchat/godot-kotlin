@@ -1965,6 +1965,11 @@ class WrongChildrenName : AnimationNode() {
      "    @Export(exactInt64Inspector = true) var groups: Map<String, Map<ULong, ULong?>> = mapOf(\"bad\" to mapOf(1uL to 18446744073709551616uL))\n"
      "}\n",
      "requires a decimal ULong row cell"),
+    ("nested-ulong-index-map-signed-key",
+     "class TmpNestedULongIndexMapSignedKey : GodotScript() {\n"
+     "    @Export(exactInt64Inspector = true) var groups: Map<ULong, Map<ULong, ULong>> = mapOf(-1L to mapOf(0uL to 0uL))\n"
+     "}\n",
+     "requires a decimal ULong row key"),
     ("int8-row-map-out-of-range-default",
      "class TmpInt8RowMapOutOfRangeDefault : GodotScript() {\n"
      "    @Export(valueRowsInspector = true) var rows: Map<Long, List<Byte>> = mapOf(1L to listOf(128))\n"
@@ -10491,7 +10496,9 @@ def verify_nested_int64_map():
     invalid_argument = "Cannot convert argument 1 from Dictionary to Dictionary"
     variants = "NESTED_INT64_VARIANTS exact=true typed=true detached=true bounded=true refused=true"
     unsigned = "NESTED_ULONG_MAP exact=true unsigned_order=true detached=true binding_shape=true refused=true"
-    if expected not in output or variants not in output or unsigned not in output or len(errors) != 17 or any(invalid_argument not in error for error in errors):
+    indexed = "NESTED_INTEGRAL_ULONG_MAP exact=true unsigned_order=true detached=true binding_shape=true refused=true"
+    if (expected not in output or variants not in output or unsigned not in output or indexed not in output
+            or len(errors) != 20 or any(invalid_argument not in error for error in errors)):
         raise RuntimeError("Nested Int64 method boundary failed; see logs/development/nested-int64-map.log")
     print("Nested Int64 map: typed arguments, detached output, rejection and cleanup passed")
 

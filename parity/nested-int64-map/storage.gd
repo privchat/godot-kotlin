@@ -20,6 +20,10 @@ func _probe() -> void:
 		[&"exactIndexedIntegerGroups", true, false],
 		[&"exactUnsignedGroups", false, false, true],
 		[&"exactNullableUnsignedGroups", false, true, true],
+		[&"exactIndexedUnsignedGroups", true, false, true],
+		[&"exactIndexedNullableUnsignedGroups", true, true, true],
+		[&"exactUnsignedKeyGroups", true, false, true, true],
+		[&"exactNullableUnsignedKeyGroups", true, true, true, true],
 	]
 	var defaults := true
 	var exact := true
@@ -31,9 +35,10 @@ func _probe() -> void:
 		var integer_keys: bool = fixture[1]
 		var nullable: bool = fixture[2]
 		var unsigned: bool = fixture.size() > 3
-		var original_key: Variant = wide if integer_keys else "wide"
+		var unsigned_outer: bool = fixture.size() > 4
+		var original_key: Variant = -1 if unsigned_outer else (wide if integer_keys else "wide")
 		var other_key: Variant = 0 if integer_keys else "empty"
-		var update_key: Variant = wide - 1 if integer_keys else "名字🎮"
+		var update_key: Variant = minimum if unsigned_outer else (wide - 1 if integer_keys else "名字🎮")
 		var cell_type := TYPE_NIL if nullable else TYPE_INT
 		var outer_type := TYPE_INT if integer_keys else TYPE_STRING
 		var initial: Variant = resource.get(name)

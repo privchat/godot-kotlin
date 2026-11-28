@@ -11,6 +11,18 @@ import godot.scripting.Vector2
 import godot.scripting.Vector2i
 
 class KotlinResourceLifecycle : Resource() {
+    @Export(exactInt64Inspector = true) var exactIndexedUnsignedGroups: Map<Long, Map<ULong, ULong>> =
+        mapOf(9007199254740993L to mapOf(18446744073709551615uL to 9223372036854775808uL, 0uL to 0uL), 0L to mapOf())
+
+    @Export(exactInt64Inspector = true) var exactIndexedNullableUnsignedGroups: Map<Long, Map<ULong, ULong?>> =
+        mapOf(9007199254740993L to mapOf(18446744073709551615uL to 9223372036854775808uL, 0uL to null), 0L to mapOf())
+
+    @Export(exactInt64Inspector = true) var exactUnsignedKeyGroups: Map<ULong, Map<ULong, ULong>> =
+        mapOf(18446744073709551615uL to mapOf(18446744073709551615uL to 9223372036854775808uL, 0uL to 0uL), 0uL to mapOf())
+
+    @Export(exactInt64Inspector = true) var exactNullableUnsignedKeyGroups: Map<ULong, Map<ULong, ULong?>> =
+        mapOf(18446744073709551615uL to mapOf(18446744073709551615uL to 9223372036854775808uL, 0uL to null), 0uL to mapOf())
+
     @Export(exactInt64Inspector = true) var exactUnsignedGroups: Map<String, Map<ULong, ULong>> =
         mapOf("wide" to mapOf(18446744073709551615uL to 9223372036854775808uL, 0uL to 0uL), "empty" to mapOf())
 

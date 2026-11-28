@@ -21,6 +21,25 @@ public partial class NestedInt64MapReference : Node2D
 
     public Variant kotlin_named_nullable_ulong_groups(Dictionary source) => CopyGroups(source, Variant.Type.String, true, false);
 
+    public Variant kotlin_indexed_ulong_groups(Dictionary source) => CopyGroups(source, Variant.Type.Int, false, false);
+
+    public Variant kotlin_indexed_nullable_ulong_groups(Dictionary source) => CopyGroups(source, Variant.Type.Int, true, false);
+
+    public Variant kotlin_unsigned_key_groups(Dictionary source) => CopyGroups(source, Variant.Type.Int, false, false);
+
+    public Variant kotlin_unsigned_key_nullable_groups(Dictionary source) => CopyGroups(source, Variant.Type.Int, true, false);
+
+    public string kotlin_unsigned_index_order(Dictionary source)
+    {
+        var keys = source.Keys.Select(key => unchecked((ulong)key.AsInt64())).ToArray();
+        var first = keys.Min();
+        var last = keys.Max();
+        var group = source[unchecked((long)last)].AsGodotDictionary();
+        var key = group.Keys.Select(cell => unchecked((ulong)cell.AsInt64())).Max();
+        var value = unchecked((ulong)group[unchecked((long)key)].AsInt64());
+        return string.Create(CultureInfo.InvariantCulture, $"{first}|{last}|{key}:{value}");
+    }
+
     public string kotlin_ulong_group_order(Dictionary source)
     {
         var group = source["wide"].AsGodotDictionary();

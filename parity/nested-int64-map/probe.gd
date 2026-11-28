@@ -55,11 +55,12 @@ func _probe() -> void:
 	var recovered: bool = recovery is Dictionary and recovery["main"][high] == 11
 	var shapes := _probe_other_group_shapes(holder, managed_reference)
 	var full_unsigned := _probe_unsigned_groups(holder, managed_reference)
+	var integral_unsigned := _probe_integral_unsigned_groups(holder, managed_reference)
 	holder.free()
 	var released := not is_instance_id_valid(id)
 	print("NESTED_INT64_MAP exact=", exact, " typed=", typed, " detached=", detached,
 		" refused=", refused, " return_refused=", wide_return == null, " recovered=", recovered, " released=", released)
-	quit(0 if exact and typed != managed_reference and detached and refused and wide_return == null and recovered and released and shapes and full_unsigned else 1)
+	quit(0 if exact and typed != managed_reference and detached and refused and wide_return == null and recovered and released and shapes and full_unsigned and integral_unsigned else 1)
 
 
 func _probe_other_group_shapes(holder: Node2D, managed_reference: bool) -> bool:
@@ -144,5 +145,46 @@ func _probe_unsigned_groups(holder: Node2D, managed_reference: bool) -> bool:
 	refused = holder.callv("kotlin_named_nullable_ulong_groups", [{"valid": {0: -1}, "bad": {1.5: high}}]) == null and refused
 	refused = holder.callv("kotlin_named_nullable_ulong_groups", [{"valid": {0: -1}, "bad": {1: false}}]) == null and refused
 	print("NESTED_ULONG_MAP exact=", exact, " unsigned_order=", unsigned_order, " detached=", detached,
+		" binding_shape=", native_shape, " refused=", refused)
+	return exact and unsigned_order and detached and native_shape and refused
+
+
+func _probe_integral_unsigned_groups(holder: Node2D, managed_reference: bool) -> bool:
+	var high := -9223372036854775807 - 1
+	var low := 0
+	var both := {low: {high: -1}, -1: {0: 2, -1: high}}
+	var order: Variant = holder.call("kotlin_unsigned_index_order", both)
+	var unsigned_order: bool = order == "0|18446744073709551615|18446744073709551615:9223372036854775808"
+	var tests := [
+		[&"kotlin_indexed_ulong_groups", false], [&"kotlin_indexed_nullable_ulong_groups", true],
+		[&"kotlin_unsigned_key_groups", false], [&"kotlin_unsigned_key_nullable_groups", true],
+	]
+	var exact := true
+	var detached := true
+	var native_shape := true
+	for test in tests:
+		var method: StringName = test[0]
+		var nullable: bool = test[1]
+		var value: Variant = null if nullable else -1
+		var source := {0: {}, high: {-1: value, high: -1}, -1: {0: high}}
+		var original := source.duplicate(true)
+		var result: Variant = holder.call(method, source)
+		exact = exact and result == original
+		if result is not Dictionary or not result.has(high):
+			detached = false
+			native_shape = false
+			continue
+		if not managed_reference:
+			native_shape = (native_shape and result.get_typed_key_builtin() == TYPE_INT
+				and result.get_typed_value_builtin() == TYPE_DICTIONARY and result[high].get_typed_key_builtin() == TYPE_INT
+				and result[high].get_typed_value_builtin() == (TYPE_NIL if nullable else TYPE_INT))
+		source[high][-1] = 0
+		detached = detached and result == original
+		result[high][high] = 11
+		detached = detached and source[high][high] == -1
+	var refused: bool = holder.callv("kotlin_unsigned_key_groups", [{1: {0: 1}, "wrong": {0: 1}}]) == null
+	refused = holder.callv("kotlin_unsigned_key_groups", [{1: {0: null}}]) == null and refused
+	refused = holder.callv("kotlin_indexed_nullable_ulong_groups", [{1: {false: 2}}]) == null and refused
+	print("NESTED_INTEGRAL_ULONG_MAP exact=", exact, " unsigned_order=", unsigned_order, " detached=", detached,
 		" binding_shape=", native_shape, " refused=", refused)
 	return exact and unsigned_order and detached and native_shape and refused

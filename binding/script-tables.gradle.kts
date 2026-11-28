@@ -446,8 +446,12 @@ val engineTypes = mapOf(
         "intKeyNestedNullableInt64MapArg", "returnIntKeyNestedNullableInt64Map", true),
     "Map<Long, Map<Long, Long>>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", "IntKeyNestedInt64MapValue",
         "intKeyNestedInt64MapArg", "returnIntKeyNestedInt64Map", true),
-    "Map<String, Map<ULong, ULong>>" to UnsignedGroupMap(false).boundaryType(),
-    "Map<String, Map<ULong, ULong?>>" to UnsignedGroupMap(true).boundaryType(),
+    "Map<String, Map<ULong, ULong>>" to UnsignedGroupMap("String", false).boundaryType(),
+    "Map<String, Map<ULong, ULong?>>" to UnsignedGroupMap("String", true).boundaryType(),
+    "Map<Long, Map<ULong, ULong>>" to UnsignedGroupMap("Long", false).boundaryType(),
+    "Map<Long, Map<ULong, ULong?>>" to UnsignedGroupMap("Long", true).boundaryType(),
+    "Map<ULong, Map<ULong, ULong>>" to UnsignedGroupMap("ULong", false).boundaryType(),
+    "Map<ULong, Map<ULong, ULong?>>" to UnsignedGroupMap("ULong", true).boundaryType(),
     "Map<String, Map<Long, Long?>>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", "NestedNullableInt64MapValue",
         "nestedNullableInt64MapArg", "returnNestedNullableInt64Map", true),
     "Map<String, List<Long>>" to EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", "LongRowMapValue", "longRowMapArg", "returnLongRowMap", true),
@@ -1532,7 +1536,8 @@ fun generatedKeyDictionaryBoundary(type: String): EngineType? =
         ?.takeIf { it.usesInt64KeyCodec || it.cellType == "Float" || it.cellType == "ULong" }?.boundaryType()
 
 fun hasIntegerDictionaryKeys(type: String): Boolean =
-    type.startsWith("Map<Long, ") || engineEnumKeyedMap(type) != null || engineEnumRowShape(type)?.usesInt64KeyCodec == true
+    type.startsWith("Map<Long, ") || unsignedGroupMap(type)?.outerKey == "ULong" ||
+        engineEnumKeyedMap(type) != null || engineEnumRowShape(type)?.usesInt64KeyCodec == true
 
 fun isNullableIntegerDictionary(type: String): Boolean {
     if (!hasIntegerDictionaryKeys(type) && !type.startsWith("Map<String, ")) return false
@@ -1761,43 +1766,55 @@ fun isInt32Rows(type: String): Boolean = type == "List<List<Int>>" || type == "L
 fun isDoubleRows(type: String): Boolean = type == "List<List<Double>>" || type == "List<List<Double?>>"
 
 /** Preserve every unsigned bit through the existing signed INT dictionary wire format. */
-class UnsignedGroupMap(val nullable: Boolean) {
-    val valueClass: String get() = if (nullable) "NestedNullableInt64MapValue" else "NestedInt64MapValue"
+class UnsignedGroupMap(val outerKey: String, val nullable: Boolean) {
+    private val wireShape = (if (outerKey == "String") "" else "IntKey") +
+        (if (nullable) "NestedNullableInt64Map" else "NestedInt64Map")
+    val valueClass: String get() = "${wireShape}Value"
 
-    fun boundaryType(): EngineType {
-        val prefix = if (nullable) "Nullable" else ""
-        return EngineType("GDEXTENSION_VARIANT_TYPE_DICTIONARY", valueClass,
-            decode("nested${prefix}Int64MapArg(%i)", safe = true), "returnNested${prefix}Int64Map", true)
-    }
+    fun boundaryType(): EngineType = EngineType(
+        "GDEXTENSION_VARIANT_TYPE_DICTIONARY", valueClass,
+        transform("${wireShape.replaceFirstChar { it.lowercase() }}Arg(%i)", "toULong", safe = true),
+        "return$wireShape", true,
+    )
 
-    fun encode(value: String): String {
-        val cell = if (nullable) "cell?.toLong()" else "cell.toLong()"
-        return "$value.mapValues { (_, group) -> group.entries.associate { (key, cell) -> key.toLong() to $cell } }"
-    }
+    fun encode(value: String): String = transform(value, "toLong")
 
-    fun decode(value: String, safe: Boolean = false): String {
-        val cell = if (nullable) "cell?.toULong()" else "cell.toULong()"
+    fun decode(value: String): String = transform(value, "toULong")
+
+    private fun transform(value: String, conversion: String, safe: Boolean = false): String {
         val access = if (safe) "?." else "."
-        return "$value${access}mapValues { (_, group) -> group.entries.associate { (key, cell) -> key.toULong() to $cell } }"
+        val cellAccess = if (nullable) "?." else "."
+        val inner = "group.entries.associate { (key, cell) -> key.$conversion() to cell$cellAccess$conversion() }"
+        return if (outerKey == "ULong")
+            "$value${access}entries${access}associate { (outer, group) -> outer.$conversion() to $inner }"
+        else
+            "$value${access}mapValues { (_, group) -> $inner }"
     }
 }
 
 fun unsignedGroupMap(type: String): UnsignedGroupMap? = when (type) {
-    "Map<String, Map<ULong, ULong>>" -> UnsignedGroupMap(false)
-    "Map<String, Map<ULong, ULong?>>" -> UnsignedGroupMap(true)
+    "Map<String, Map<ULong, ULong>>" -> UnsignedGroupMap("String", false)
+    "Map<String, Map<ULong, ULong?>>" -> UnsignedGroupMap("String", true)
+    "Map<Long, Map<ULong, ULong>>" -> UnsignedGroupMap("Long", false)
+    "Map<Long, Map<ULong, ULong?>>" -> UnsignedGroupMap("Long", true)
+    "Map<ULong, Map<ULong, ULong>>" -> UnsignedGroupMap("ULong", false)
+    "Map<ULong, Map<ULong, ULong?>>" -> UnsignedGroupMap("ULong", true)
     else -> null
 }
 
 fun isInt64GroupMap(type: String): Boolean = when (type) {
     "Map<String, Map<Long, Long?>>", "Map<String, Map<Long, Long>>",
-    "Map<Long, Map<Long, Long?>>", "Map<Long, Map<Long, Long>>",
-    "Map<String, Map<ULong, ULong>>", "Map<String, Map<ULong, ULong?>>" -> true
-    else -> false
+    "Map<Long, Map<Long, Long?>>", "Map<Long, Map<Long, Long>>" -> true
+    else -> unsignedGroupMap(type) != null
 }
 
 fun exactInt64InspectorHint(type: String): String? = when (type) {
     "Map<String, Map<ULong, ULong>>" -> "nonnull_ulong_group_map"
     "Map<String, Map<ULong, ULong?>>" -> "nullable_ulong_group_map"
+    "Map<Long, Map<ULong, ULong>>" -> "nonnull_ulong_signed_key_group_map"
+    "Map<Long, Map<ULong, ULong?>>" -> "nullable_ulong_signed_key_group_map"
+    "Map<ULong, Map<ULong, ULong>>" -> "nonnull_ulong_key_group_map"
+    "Map<ULong, Map<ULong, ULong?>>" -> "nullable_ulong_key_group_map"
     "Map<String, Map<Long, Long>>" -> "nonnull_int64_group_map"
     "Map<Long, Map<Long, Long?>>" -> "nullable_int64_key_group_map"
     "Map<Long, Map<Long, Long>>" -> "nonnull_int64_key_group_map"
@@ -7100,6 +7117,7 @@ fun readExportValue(c: Cursor, type: String, name: String, inMapPair: Boolean = 
         !negative && isInt64GroupMap(type) -> return readExportCollectionLiteral(
             c, type.substringAfter(", ").removeSuffix(">"), name,
             list = false, intKeys = hasIntegerDictionaryKeys(type), maxEntries = 256,
+            intKeyType = unsignedGroupMap(type)?.outerKey ?: "Long",
         )
         !negative && (isInt32Rows(type) || isDoubleRows(type) || isValueRowMap(type) || type == "List<List<Boolean>>" || type == "List<List<String>>" || engineEnumRowShape(type) != null || type == "List<List<Long>>" || type == "List<List<Long?>>" || type == "List<List<String?>>" ||
             type == "List<List<Boolean?>>" || type == "Map<String, List<Long>>" || type == "Map<String, List<Long?>>" ||

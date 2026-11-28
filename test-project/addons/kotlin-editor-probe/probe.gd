@@ -1762,6 +1762,10 @@ func _verify_nested_int64_map_inspector() -> void:
 		[&"exactIndexedIntegerGroups", true, false],
 		[&"exactUnsignedGroups", false, false, true],
 		[&"exactNullableUnsignedGroups", false, true, true],
+		[&"exactIndexedUnsignedGroups", true, false, true],
+		[&"exactIndexedNullableUnsignedGroups", true, true, true],
+		[&"exactUnsignedKeyGroups", true, false, true, true],
+		[&"exactNullableUnsignedKeyGroups", true, true, true, true],
 	]
 	EditorInterface.inspect_object(resource)
 	await _until(func(): return (_inspector_property("exactIntegerGroups") != null
@@ -1783,7 +1787,8 @@ func _verify_nested_int64_map_inspector() -> void:
 		var integer_keys: bool = fixture[1]
 		var nullable: bool = fixture[2]
 		var unsigned: bool = fixture.size() > 3
-		var initial_key: Variant = adjacent if integer_keys else "wide"
+		var unsigned_outer: bool = fixture.size() > 4
+		var initial_key: Variant = -1 if unsigned_outer else (adjacent if integer_keys else "wide")
 		var empty_key: Variant = 0 if integer_keys else "empty"
 		var initial_cell: Variant = null if nullable else 0
 		var initial: Variant = resource.get(name)
@@ -1802,10 +1807,10 @@ func _verify_nested_int64_map_inspector() -> void:
 		mounted = mounted and field != null and apply != null and field.text.contains("18446744073709551615" if unsigned else "9007199254740993")
 		if field == null or apply == null:
 			continue
-		var group: Variant = adjacent - 1 if integer_keys else "名字:🎮"
+		var group: Variant = (minimum if unsigned else adjacent - 1) if integer_keys else "名字:🎮"
 		var outer_type := TYPE_INT if integer_keys else TYPE_STRING
 		var cell_type := TYPE_NIL if nullable else TYPE_INT
-		var group_text := str(group) if integer_keys else JSON.stringify(group)
+		var group_text := String.num_uint64(group) if unsigned_outer else (str(group) if integer_keys else JSON.stringify(group))
 		var empty_text := str(empty_key) if integer_keys else JSON.stringify(empty_key)
 		controls.append(field.get_instance_id())
 		var broken_rows := [
@@ -1819,7 +1824,10 @@ func _verify_nested_int64_map_inspector() -> void:
 		if unsigned:
 			broken_rows.append(group_text + ": {-1: 2}")
 			broken_rows.append(group_text + ": {18446744073709551616: 2}")
-		if integer_keys:
+		if unsigned_outer:
+			broken_rows.append("18446744073709551616: {}")
+			broken_rows.append("-1: {}")
+		elif integer_keys:
 			broken_rows.append("9223372036854775808: {}")
 		for broken in broken_rows:
 			field.text = broken
