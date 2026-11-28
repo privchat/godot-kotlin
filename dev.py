@@ -9949,6 +9949,22 @@ AUDIO_PLAYLIST_METADATA_PROBE_RESULT = (
 )
 
 
+WAV_IMPORT_SHARED_RESULT = (
+    "WAV_IMPORT_SHARED converted=true file=true trim=true codecs=true refused=true text=true binary=true "
+    "detached=true released=true cleaned=true"
+)
+
+
+def verify_wav_import():
+    name = "wav-import"
+    output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
+                      "--script", str(ROOT / "parity/wav-import/probe.gd")], name, timeout=60)
+    if (WAV_IMPORT_SHARED_RESULT not in output or "WAV_IMPORT_RESULT failures=0" not in output
+            or engine_diagnostic_lines(output) or re.search(r"Leaked instance|leaked at exit", output)):
+        raise RuntimeError(f"Typed WAV import failed; see logs/development/{name}.log")
+    print("WAV import: buffer and file, PCM conversion, compression, retention and cleanup passed")
+
+
 def verify_audio_playlist_metadata():
     name = "audio-playlist-metadata"
     output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
@@ -12915,6 +12931,7 @@ def main():
         verify_export_preset_options()
         verify_tile_runtime()
         verify_audio_playlist_metadata()
+        verify_wav_import()
         verify_font_metrics_text_server()
         verify_mesh_blend_shapes()
         verify_locale_text_server()
