@@ -8,7 +8,7 @@ const DEEP_REPLACEMENT_SCHEMA := "godot-kotlin-linked-pull-9"
 const DEEP_FILE_CHANGES_SCHEMA := "godot-kotlin-linked-pull-10"
 const EXPANDED_FILE_SET_SCHEMA := "godot-kotlin-linked-pull-11"
 const EXPANDED_FILE_LIMIT := 128
-const EXPANDED_PARENT_LIMIT := 16
+const EXPANDED_PARENT_LIMIT := 32
 const RUN_TOOL := """
 import json
 from pathlib import Path

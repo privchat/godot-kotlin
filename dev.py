@@ -13871,6 +13871,9 @@ def main():
             expanded_payloads = execute([sys.executable, "parity/linked_pull_deep_changes.py", "--expanded-payload"],
                                         "linked-pull-expanded-payloads", timeout=240)
             print(expanded_payloads.rstrip().splitlines()[-1])
+            expanded_depth = execute([sys.executable, "parity/linked_pull_deep_changes.py", "--expanded-deep"],
+                                     "linked-pull-expanded-deep", timeout=240)
+            print(expanded_depth.rstrip().splitlines()[-1])
             mode_changes = execute([sys.executable, "parity/linked_pull_modes.py"],
                                    "linked-pull-modes", timeout=180)
             print(mode_changes.rstrip().splitlines()[-1])

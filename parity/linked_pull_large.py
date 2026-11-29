@@ -55,7 +55,7 @@ def check(case, *, kind="large"):
         root = Path(work).resolve()
         depth = 16 if expanded else 8 if deep else 0
         if case == "overdepth":
-            depth += 1
+            depth = recovery.EXPANDED_PARENT_LIMIT + 1 if expanded else depth + 1
         wide_manifest = case == "wide-manifest"
         primary, linked, admin, old, new, names = fixture(
             root, count, long=wide_manifest or (case == "maximum" and not expanded),
