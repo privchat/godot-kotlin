@@ -13986,6 +13986,10 @@ def main():
                        "--log", str(LOGS / "debugger-elvis-argument-groups-engine.log")],
                       "debugger-elvis-argument-groups", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
+                       "--case", "null-control-operands",
+                       "--log", str(LOGS / "debugger-null-control-operands-engine.log")],
+                      "debugger-null-control-operands", timeout=150).strip())
+        print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "safe-values",
                        "--log", str(LOGS / "debugger-safe-values-engine.log")],
                       "debugger-safe-values", timeout=150).strip())

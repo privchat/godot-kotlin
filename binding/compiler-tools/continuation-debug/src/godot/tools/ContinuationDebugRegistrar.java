@@ -2871,9 +2871,14 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var ordinary = splitOperandStart(initializer);
             if (ordinary != null || initializer == null) return ordinary;
             var keyword = conditionalKeyword(initializer);
-            if (!"if".equals(keyword) && !"when".equals(keyword)) return null;
-            var start = site(initializer.getStartOffset());
-            if (start == null || !startsConditionalKeyword(start, keyword)) return null;
+            Site start;
+            if ("if".equals(keyword) || "when".equals(keyword)) {
+                start = site(initializer.getStartOffset());
+                if (start == null || !startsConditionalKeyword(start, keyword)) return null;
+            } else {
+                start = nullChoiceValueStart(initializer);
+                if (start == null) return null;
+            }
             return splitOperandLocation(new SourcePosition(start.line(), entry.getColumnNumber(start.offset())));
         }
 
@@ -3134,6 +3139,11 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var location = expressionSite(source);
             if (location == null || !location.prefix().isEmpty())
                 location = conditionalValueOnLaterLine(source, owner.line());
+            if (location == null) {
+                var start = nullChoiceValueStart(source);
+                if (start != null && conditionalArgumentPrefix(start.prefix(), ""))
+                    location = splitOperandLocation(new SourcePosition(start.line(), entry.getColumnNumber(start.offset())));
+            }
             if (location == null || location.line() <= owner.line()) return loop;
             // The source expression is the first evaluation of this lowered loop. Wrap the intact
             // block so Native still sees the original iterator and range shapes for lowering.
@@ -3373,6 +3383,10 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 var start = site(value.getStartOffset());
                 return start != null && startsConditionalKeyword(start, keyword) ? start : null;
             }
+            return nullChoiceValueStart(value);
+        }
+
+        private Site nullChoiceValueStart(IrExpression value) {
             var first = value;
             while (first instanceof IrBlock block && block.getOrigin() == IrStatementOrigin.Companion.getELVIS() &&
                    transparentNullChoice(block)) {

@@ -1598,6 +1598,97 @@ class BreakStore : GodotScript() {
 
     fun kotlin_elvis_argument_groups_trace(): String = continuationTrace
 
+    fun kotlin_null_control_operands(mode: Long): String {
+        continuationTrace = ""
+        var observed = 170L
+        class Node {
+            fun label(tag: String): String {
+                continuationTrace += tag
+                return "selected"
+            }
+        }
+        fun owner(tag: String, present: Boolean): Node? {
+            continuationTrace += tag
+            return if (present) Node() else null
+        }
+        fun nullable(tag: String): String? {
+            continuationTrace += tag
+            return null
+        }
+        fun nullableArray(tag: String): LongArray? {
+            continuationTrace += tag
+            return null
+        }
+        fun text(tag: String, value: String): String {
+            continuationTrace += tag
+            return value
+        }
+        fun items(tag: String): LongArray {
+            continuationTrace += tag
+            return longArrayOf(4L, 6L)
+        }
+        fun guard(): Boolean {
+            continuationTrace += "q"
+            return false
+        }
+        if (mode == 1L) {
+            observed += 1L
+            return when ((
+                (/* grouped Elvis safe subject */ owner("a", true)?.label("b") ?: text("n", "wrong"))
+            )) {
+                "selected" -> text("c", "first")
+                else -> text("n", "wrong")
+            }
+        }
+        if (mode == 2L) {
+            observed += 2L
+            return when ((
+                (/* grouped Elvis fallback subject */ nullable("d") ?: text("e", "value"))
+            )) {
+                "value" -> text("f", "second")
+                else -> text("n", "wrong")
+            }
+        }
+        if (mode == 3L) {
+            observed += 3L
+            for (entry in ((
+                (/* grouped Elvis iterable operand */ nullableArray("g") ?: items("h"))
+            ))) {
+                observed += entry
+                continuationTrace += if (entry == 4L) "i" else "j"
+            }
+            return observed.toString()
+        }
+        if (mode == 4L) {
+            observed += 4L
+            return when ((
+                (/* grouped safe null subject */ owner("k", false)?.label("n"))
+            )) {
+                null -> text("l", "fourth")
+                else -> text("n", "wrong")
+            }
+        }
+        if (mode == 5L) {
+            observed += 5L
+            return when (
+                text("m", "control") // ordinary operand control
+            ) {
+                "control" -> text("o", "fifth")
+                else -> text("n", "wrong")
+            }
+        }
+        if (mode == 6L && guard()) {
+            return when ((
+                (/* unopened grouped control operand */ nullable("n") ?: text("n", "wrong"))
+            )) {
+                else -> text("n", "wrong")
+            }
+        }
+        return text("z", "none")
+    }
+
+    fun kotlin_null_control_operands_trace(): String = continuationTrace
+
     private fun continuationBoolean(tag: String, value: Boolean): Boolean {
         continuationTrace += tag
         return value
