@@ -2282,6 +2282,40 @@ class BreakStore : GodotScript() {
 
     fun kotlin_structured_writes_trace(): String = continuationTrace
 
+    fun kotlin_structured_when_labels(mode: Long): String {
+        continuationTrace = ""
+        var observed = 250L
+        fun step(mark: String, value: Long): Long {
+            continuationTrace += mark
+            observed += 1L
+            return value
+        }
+        fun optional(mark: String): Long? {
+            step(mark, 0L)
+            return null
+        }
+        if (mode == 0L) return observed.toString()
+        return when (step("a", mode)) {
+            (/* structured conditional when label */
+                if (mode == 1L) step("b", 1L) else step("c", 9L) // structured conditional when inner
+            ),
+            (/* structured Elvis when label */
+                optional("d") ?: step("e", 2L) // structured Elvis when inner
+            ) -> "selected"
+            (/* structured try when label */
+                try { // structured try when inner
+                    step("f", 3L)
+                } finally {
+                    step("g", 0L)
+                }
+            ) -> "try"
+            step("h", 4L) /* ordinary dynamic when label */ -> "plain"
+            else -> "absent"
+        }
+    }
+
+    fun kotlin_structured_when_labels_trace(): String = continuationTrace
+
     private fun continuationBoolean(tag: String, value: Boolean): Boolean {
         continuationTrace += tag
         return value

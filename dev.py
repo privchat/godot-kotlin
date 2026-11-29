@@ -14239,6 +14239,10 @@ def main():
                        "--log", str(LOGS / "debugger-structured-writes-engine.log")],
                       "debugger-structured-writes", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
+                       "--case", "structured-when-labels",
+                       "--log", str(LOGS / "debugger-structured-when-labels-engine.log")],
+                      "debugger-structured-when-labels", timeout=150).strip())
+        print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "safe-values",
                        "--log", str(LOGS / "debugger-safe-values-engine.log")],
                       "debugger-safe-values", timeout=150).strip())

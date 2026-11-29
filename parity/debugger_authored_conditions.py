@@ -826,6 +826,29 @@ def structured_writes(source):
     return fixture, expected
 
 
+def structured_when_labels(source):
+    function = "kotlin_structured_when_labels"
+    body = method_lines(source, function)
+    markers = ("/* structured conditional when label */", "/* structured Elvis when label */",
+               "// structured Elvis when inner", "/* structured try when label */",
+               "/* ordinary dynamic when label */", "// structured conditional when inner",
+               "// structured try when inner")
+    anchors = [next(i for i, line in body if marker in line) for marker in markers]
+    trace = "kotlin_structured_when_labels_trace"
+    fixture = {
+        "anchors": anchors,
+        "calls": [call for mode in range(6) for call in ([function, mode], [trace])],
+        "integer_arguments": True,
+        "results": ["250", "", "selected", "ab", "selected", "acde", "try", "acdefg",
+                    "plain", "acdefgh", "absent", "acdefgh"],
+    }
+    expected = [([STORE, line, function], {"continuationTrace": prefix, "observed": observed})
+                for count in (1, 3, 4, 5, 5)
+                for line, prefix, observed in zip(anchors[:count], ("a", "ac", "ac", "acde", "acdefg")[:count],
+                                                   (251, 252, 252, 254, 256)[:count], strict=True)]
+    return fixture, expected
+
+
 def grouped_custom_ranges(source):
     function = "kotlin_grouped_custom_ranges"
     body = method_lines(source, function)
@@ -2523,6 +2546,7 @@ CASES = {
     "structured-spreads": structured_spreads,
     "catch-scope": catch_scope,
     "structured-writes": structured_writes,
+    "structured-when-labels": structured_when_labels,
     "safe-values": safe_values,
     "grouped-membership": grouped_membership,
     "split-type-operands": split_type_operands,

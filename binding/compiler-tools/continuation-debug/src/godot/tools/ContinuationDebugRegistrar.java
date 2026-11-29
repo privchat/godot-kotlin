@@ -3000,13 +3000,39 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 tested.getSymbol() != subject) return;
             var original = arguments.get(labelIndex);
             var operand = primitiveEqualityOperand(original);
-            if (operand instanceof IrConst) return; // Leave literal tests (and Native's null recognizer) intact.
-            var value = expressionSite(operand);
             var location = site(guard.getStartOffset());
-            if (location == null || value == null || location.line() <= owner.line() ||
+            if (operand instanceof IrConst || location == null || location.line() <= owner.line() ||
                 !startsSplitOperand(splitOperators.leadingTokens(), location) ||
-                location.offset() > value.offset() || operand.getEndOffset() > guard.getEndOffset()) return;
-            arguments.set(labelIndex, instrument(original, location));
+                operand.getEndOffset() > guard.getEndOffset()) return;
+            // Child transformation may already have attached the inner If/Try
+            // argument hook. Move that exact hook to the compiler's label group
+            // before comparing its value to the cached subject.
+            var inner = origin == kinds.getEQEQ() ? continuedWhenLabelValue(operand, location) : null;
+            var value = operatorOperandStart(inner == null ? operand : inner);
+            if (value == null || location.offset() > value.offset()) return;
+            if (inner == null) {
+                arguments.set(labelIndex, instrument(original, location));
+            } else if (original == operand) {
+                arguments.set(labelIndex, instrument(inner, location));
+            } else {
+                ((IrTypeOperatorCall) original).setArgument(instrument(inner, location));
+            }
+        }
+
+        private IrExpression continuedWhenLabelValue(IrExpression operand, Site label) {
+            if (!(operand instanceof IrBlock wrapped) || wrapped.getOrigin() != null ||
+                wrapped.getStatements().size() != 2 ||
+                !(wrapped.getStatements().get(1) instanceof IrExpression value) ||
+                conditionalKeyword(value) == null || wrapped.getStartOffset() != value.getStartOffset() ||
+                label.offset() >= wrapped.getStartOffset() ||
+                lines.get(label.line()).charAt(entry.getColumnNumber(label.offset())) != '(') return null;
+            var statement = wrapped.getStatements().get(0);
+            if (statement instanceof IrWhen gate && gate.getBranches().size() == 1 &&
+                gate.getBranches().get(0).getCondition() instanceof IrCall active && active.getSymbol() == activeHook) {
+                statement = gate.getBranches().get(0).getResult();
+            }
+            return statement instanceof IrCall hookCall &&
+                (hookCall.getSymbol() == hook || hookCall.getSymbol() == localsHook) ? value : null;
         }
 
         private static IrVariable whenSubject(IrBlock block) {
