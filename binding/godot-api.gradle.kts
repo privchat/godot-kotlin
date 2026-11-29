@@ -1351,8 +1351,12 @@ fun generatedMethod(
             else -> kotlinParameterType(argument.type, argument.default)
         }
         parameters.add(if (literal != null) "$name: $kotlinType = $literal" else "$name: $kotlinType")
-        writers.add(if (meshLods) "godot.binding.meshLodsSArg($name)" else
-            sArgFor(argument.type, name, nullableObject || nullableCallable || argument.default == "null"))
+        writers.add(when {
+            meshLods -> "godot.binding.meshLodsSArg($name)"
+            declaring == "FileAccess" && method.name == "store_var" && index == 0 && argument.type == "Variant" ->
+                "godot.binding.fileVariantSArg($name)"
+            else -> sArgFor(argument.type, name, nullableObject || nullableCallable || argument.default == "null")
+        })
     }
     // P5-156 — a vararg bind's extra arguments are Kotlin values written through the Variant path (the same writer a
     // `Variant` parameter uses); the declared count is emitted as `-(fixed + 1)`, which [godot.binding.NodeAccess]'s

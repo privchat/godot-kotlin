@@ -10499,6 +10499,31 @@ def verify_visual_shader_code():
     print("Visual shader code: typed port names, engine source generation, refusal and cleanup passed")
 
 
+FILE_DICTIONARY_KEYS_TRACE = [
+    "FILE_DICTIONARY_KEYS_SHARED copied=true width=true disjoint=true nested=true nil=true identical=true cleanup=true",
+    "FILE_DICTIONARY_KEYS_RESULT failures=0",
+]
+FILE_DICTIONARY_KEYS_REFUSAL = (
+    "FILE_DICTIONARY_KEYS_KOTLIN write_refused=true stable=true read_refused=true cleaned=true"
+)
+
+
+def file_dictionary_keys_passed(output, shared=False):
+    trace = [line for line in output.splitlines() if line.startswith("FILE_DICTIONARY_KEYS_")]
+    expected = FILE_DICTIONARY_KEYS_TRACE if shared else [FILE_DICTIONARY_KEYS_REFUSAL, *FILE_DICTIONARY_KEYS_TRACE]
+    return (trace == expected and not export_log_errors(output)
+            and not re.search(r"Leaked instance|leaked at exit", output))
+
+
+def verify_file_dictionary_keys():
+    name = "file-dictionary-keys"
+    output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
+                      "--script", str(ROOT / "parity/file-dictionary-keys/probe.gd")], name, timeout=60)
+    if not file_dictionary_keys_passed(output):
+        raise RuntimeError(f"FileAccess signed dictionary keys failed; see logs/development/{name}.log")
+    print("FileAccess dictionaries: nested signed keys, byte-identical copies and atomic refusal passed")
+
+
 PACKED_FILE_VARIANTS_TRACE = [
     "PACKED_FILE_VARIANTS_SHARED kinds=true values=true nested=true ordinary=true identical=true snapshot=true cleanup=true",
     "PACKED_FILE_VARIANTS_RESULT failures=0",
@@ -13446,6 +13471,7 @@ def main():
         verify_visual_shader_code()
         verify_visual_shader_hooks()
         verify_packed_file_variants()
+        verify_file_dictionary_keys()
         verify_named_2d_paths()
         verify_named_mesh_indices()
         verify_named_mesh_tangents()

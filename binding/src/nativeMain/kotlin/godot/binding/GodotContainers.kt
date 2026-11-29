@@ -157,6 +157,8 @@ internal sealed class CValue {
 
     class LineColors(val colors: Map<Int, godot.scripting.Color>) : CValue()
 
+    class FileDictionary(val entries: List<Pair<CValue, CValue>>) : CValue()
+
     /**
      * Dictionary entries: the key is a String because that is what the engine's own literals are.
      *
@@ -293,6 +295,7 @@ internal fun CValue.build(mem: MemScope): VariantSlot? = when (this) {
         }
         slot
     }
+    is CValue.FileDictionary -> buildDictionaryEntries(mem, entries, keyBuiltin = 0, valueBuiltin = 0)
     is CValue.Entries -> {
         val slot = if (valueBuiltin == 0L && !typedStringKeys) {
             constructBasic(mem, GDEXTENSION_VARIANT_TYPE_DICTIONARY)
@@ -1074,6 +1077,7 @@ internal fun containerElement(slot: VariantSlot): CValue? = when (val type = var
     }
     GDEXTENSION_VARIANT_TYPE_DICTIONARY -> nested {
         readDictionary(slot.pointer)?.let { pairs ->
+            if (ContainerNesting.signedDictionaryKeys) return@let CValue.FileDictionary(pairs)
             val entries = pairs.map { (key, value) -> ((key as? CValue.Text)?.value ?: return@let null) to value }
             CValue.Entries(entries)
         }
@@ -1092,14 +1096,18 @@ private var nestingDepth = 0
 @kotlin.native.concurrent.ThreadLocal
 internal object ContainerNesting {
     var allowed = false
+    var signedDictionaryKeys = false
 
-    inline fun <R> allowing(read: () -> R): R {
+    inline fun <R> allowing(signedKeys: Boolean = false, read: () -> R): R {
         val before = allowed
+        val previousSignedKeys = signedDictionaryKeys
         allowed = true
+        signedDictionaryKeys = signedKeys
         try {
             return read()
         } finally {
             allowed = before
+            signedDictionaryKeys = previousSignedKeys
         }
     }
 }
@@ -2957,7 +2965,8 @@ internal fun readDictionary(
     for (key in walked) {
         val isValueKey = key is CValue.Number || key is CValue.Decimal ||
             (key is CValue.Prop && (key.value as? MathPropValue)?.kind == MathKind.COLOR)
-        if (key !is CValue.Text && !(allowValueKeys && isValueKey)) {
+        val isSignedKey = ContainerNesting.signedDictionaryKeys && key is CValue.Number
+        if (key !is CValue.Text && !isSignedKey && !(allowValueKeys && isValueKey)) {
             KotlinScriptType.count("container_fail")
             return null
         }

@@ -221,7 +221,7 @@ internal fun signalArgument(value: Any?): SArg? = when (value) {
 }
 
 /** A container element as the writer that builds the engine's Variant wants it, or null when it has no spelling. */
-internal fun containerValue(value: Any?, nesting: Int = 0): CValue? = when (value) {
+internal fun containerValue(value: Any?, nesting: Int = 0, signedDictionaryKeys: Boolean = false): CValue? = when (value) {
     is Long -> CValue.Number(value)
     is Double -> CValue.Decimal(value)
     is Int -> CValue.Number(value.toLong())
@@ -247,13 +247,29 @@ internal fun containerValue(value: Any?, nesting: Int = 0): CValue? = when (valu
     is godot.scripting.PackedStringArray -> CValue.PackedTexts(value.values)
     is List<*> -> {
         if (nesting >= MAX_CONTAINER_NESTING) return null
-        CValue.Items(value.map { containerValue(it, nesting + 1) ?: return null })
+        CValue.Items(value.map { containerValue(it, nesting + 1, signedDictionaryKeys) ?: return null })
     }
     is Map<*, *> -> {
         if (nesting >= MAX_CONTAINER_NESTING) return null
-        CValue.Entries(value.entries.map { (key, item) ->
-            ((key as? String) ?: return null) to (containerValue(item, nesting + 1) ?: return null)
-        })
+        if (signedDictionaryKeys) {
+            val integerKeys = HashSet<Long>()
+            CValue.FileDictionary(value.entries.map { (key, item) ->
+                val encoded = when (key) {
+                    is String -> CValue.Text(key)
+                    is Long -> CValue.Number(key)
+                    is Int -> CValue.Number(key.toLong())
+                    is Short -> CValue.Number(key.toLong())
+                    is Byte -> CValue.Number(key.toLong())
+                    else -> return null
+                }
+                if (encoded is CValue.Number && !integerKeys.add(encoded.value)) return null
+                encoded to (containerValue(item, nesting + 1, signedDictionaryKeys = true) ?: return null)
+            })
+        } else {
+            CValue.Entries(value.entries.map { (key, item) ->
+                ((key as? String) ?: return null) to (containerValue(item, nesting + 1) ?: return null)
+            })
+        }
     }
     else -> mathComponents(value)?.let { (kind, components) -> CValue.Prop(mathPropOf(kind, components)) }
 }
