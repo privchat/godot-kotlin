@@ -61,6 +61,12 @@ With the corresponding path grants and linked_pull_retire.py installed alongside
 
 To resume or roll back an unpublished interruption, inspect **Pending status**, then choose **Project > Tools > Recover Inspected Pending Pull**. Select rollback or resume and confirm the displayed commits. Keep linked_pull_rollback.py alongside the trusted tools for rollback. Both actions require the exact write and switch path grants. They verify the inspected journal ID while its owner lock is held and refuse changed files, index, refs or opened affected tabs. The result becomes a sealed archive. Published or foreign journals use the separate recovery commands below.
 
+## Preflight a group of local submodule updates
+
+The native `KotlinGitStatus.preflight_local_submodule_updates(PackedStringArray)` editor method accepts up to 16 explicitly selected leaf checkouts. Each path can name a nested child of an already aligned and verified owner. The method checks every selected checkout and its administration, the exact parent gitlink, clean index and working files, root and selected checkout locks, and the locally present target tree. It requires the same repository and checkout grants as an update. Duplicate paths, ancestor-child pairs, and selected checkouts whose indexes contain Gitlinks are refused.
+
+A successful result means that the selected local-only updates passed the read-only preflight. The method performs no fetch or checkout and leaves files, indexes, refs and object stores in place. If a target is missing locally, this group check refuses it even when an individually authorized update could fetch it. Each subsequent update has its own checks. Applying a group as one recoverable transaction remains pending. [Headless evidence](../logs/development/beta3-p0-submodule-group-preflight/result.json)
+
 ## Apply a one-file fast-forward
 
 The macOS CLI can apply an already-local tracker from an explicitly authorized linked checkout. Supply the current branch tip and the incoming commit as full object IDs. The command checks these values against the branch and tracker before preparing Git's ref transaction.

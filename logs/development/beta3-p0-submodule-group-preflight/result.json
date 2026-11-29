@@ -1,0 +1,92 @@
+{
+  "baseline": "788cace1",
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "deployed_library_sha256": "d28e80b4b604632dc6ac3863c8dbd97a21c3784eda924293f7b3065b99ace5a7",
+  "source_sha256": {
+    "binding/src/nativeMain/kotlin/godot/binding/KotlinGitStatus.kt": "bc0823b35e38827b40f0c757e836c3ebce53eeb8aa4f20cd3273f67849212d71",
+    "parity/editor_vcs.py": "7fd86d74a7dc8f7ad0f7f39455aeafbf04d41ebab024c0681fef4fc8de3852cd"
+  },
+  "editor_group_preflight": {
+    "command": "python3 parity/editor_vcs.py --submodule-group-preflight-only --evidence /tmp/p0-vcs-group-preflight-final.json",
+    "exit_code": 0,
+    "failures": 0,
+    "cases": {
+      "managed": {
+        "exit": 0,
+        "ready": true,
+        "all_repositories_preserved": true
+      },
+      "embedded-owner": {
+        "exit": 0,
+        "ready": true,
+        "all_repositories_preserved": true
+      },
+      "managed-aligned": {
+        "exit": 0,
+        "ready": true,
+        "all_repositories_preserved": true
+      },
+      "managed-fetch": {
+        "exit": 0,
+        "ready": false,
+        "all_repositories_preserved": true
+      },
+      "misaligned-owner": {
+        "exit": 0,
+        "ready": false,
+        "all_repositories_preserved": true
+      },
+      "staged-owner": {
+        "exit": 0,
+        "ready": false,
+        "all_repositories_preserved": true
+      },
+      "edited-declaration": {
+        "exit": 0,
+        "ready": false,
+        "all_repositories_preserved": true
+      },
+      "dirty-leaf": {
+        "exit": 0,
+        "ready": false,
+        "all_repositories_preserved": true
+      },
+      "dirty-sibling": {
+        "exit": 0,
+        "ready": false,
+        "all_repositories_preserved": true
+      },
+      "locked-sibling": {
+        "exit": 0,
+        "ready": false,
+        "all_repositories_preserved": true
+      },
+      "no-switch-grant": {
+        "exit": 0,
+        "ready": false,
+        "all_repositories_preserved": true
+      },
+      "no-write-grant": {
+        "exit": 0,
+        "ready": false,
+        "all_repositories_preserved": true
+      }
+    },
+    "log": "editor.log"
+  },
+  "earlier_non_leaf_control": {
+    "exit_code": 1,
+    "log": "before.log"
+  },
+  "single_update": {
+    "exit_code": 0,
+    "cases": [
+      "managed",
+      "managed-fetch",
+      "dirty-leaf"
+    ],
+    "log": "single-update.log",
+    "driver": "parity.editor_vcs.verify_nested_submodule_update"
+  },
+  "scope": "Read-only compatibility preflight for explicitly selected local leaf checkouts. Atomic application and interruption recovery for the whole group remain open."
+}

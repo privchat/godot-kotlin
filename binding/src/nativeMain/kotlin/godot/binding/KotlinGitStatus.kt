@@ -167,6 +167,14 @@ internal object KotlinGitStatus {
             )
             registerNativeMethod(
                 it,
+                "preflight_local_submodule_updates",
+                arguments = listOf("paths" to GDEXTENSION_VARIANT_TYPE_PACKED_STRING_ARRAY),
+                returnType = GDEXTENSION_VARIANT_TYPE_BOOL,
+                call = staticCFunction(::gitPreflightSubmoduleUpdatesCall),
+                ptrcall = staticCFunction(::gitPreflightSubmoduleUpdatesPtrCall),
+            )
+            registerNativeMethod(
+                it,
                 "restore_local_submodule",
                 arguments = listOf("path" to GDEXTENSION_VARIANT_TYPE_STRING),
                 returnType = GDEXTENSION_VARIANT_TYPE_BOOL,
@@ -2156,6 +2164,94 @@ private fun submoduleUpdateTarget(project: String, path: String, traverse: Boole
     return null
 }
 
+private fun localSubmoduleAdvanceReady(checkout: String, admin: String, current: String, indexed: String): Boolean =
+    runGit(checkout, "merge-base", "--is-ancestor", current, indexed, gitDirectory = admin) != null &&
+        worktreeChangesAllowed(checkout, current, indexed, admin) &&
+        uniqueCheckoutPaths(checkout, indexed, admin)
+
+private const val SUBMODULE_PREFLIGHT_LIMIT = 16
+
+/** Read-only proof for an explicit group of already checked-out leaves with local target objects. */
+private fun preflightLocalSubmoduleUpdates(
+    instance: GDExtensionClassInstancePtr?, value: GDExtensionConstVariantPtr?,
+): Boolean {
+    var count = 0
+    val paths = walkIndexedWith(value) { item ->
+        if (++count > SUBMODULE_PREFLIGHT_LIMIT) null else strictGitString(item)?.takeIf {
+            it.length <= 1024 && it.count { char -> char == '/' } <= 32 && isProjectPath(it)
+        }
+    } ?: return false
+    if (paths.isEmpty() || paths.toSet().size != paths.size ||
+        paths.any { path -> paths.any { other -> other.startsWith("$path/") } }) return false
+    val project = editorProject(instance) ?: return false
+    return gitWrite(project, "preflight local submodule updates") { root ->
+        if (getenv("GODOT_KOTLIN_VCS_SWITCH_WORKTREE_ROOT")?.toKString() != root ||
+            !editorAllowsWorktreeRewrite() ||
+            listOf("index.lock", "HEAD.lock", "config.lock").any { !missingGitPath("$root/.git/$it") }) return@gitWrite false
+        val checkouts = mutableSetOf<String>()
+        val admins = mutableSetOf<String>()
+        paths.all { path ->
+            val target = submoduleUpdateTarget(root, path, traverse = true) ?: return@all false
+            val (parent, parentAdmin, relative, name, indexed) = target
+            val checkout = "$parent/$relative"
+            val admin = verifiedSubmoduleWorktreeAdmin(parent, relative, name, parentAdmin) ?: return@all false
+            val current = trustedSubmoduleHead(parent, relative, admin, parentAdmin) ?: return@all false
+            checkouts.add(checkout) && admins.add(admin) &&
+                listOf("index.lock", "HEAD.lock", "config.lock").all { missingGitPath("$admin/$it") } &&
+                runGit(checkout, "ls-files", "--stage", gitDirectory = admin)
+                    ?.lineSequence()?.none { it.startsWith("160000 ") } == true &&
+                cleanSubmoduleWorktree(checkout, admin, allowAttached = true) &&
+                runGit(checkout, "cat-file", "-t", indexed, gitDirectory = admin)?.trim() == "commit" &&
+                (current == indexed || localSubmoduleAdvanceReady(checkout, admin, current, indexed)) &&
+                runGit(checkout, "rev-list", "--objects", "--quiet", "--missing=error",
+                    "$indexed^{tree}", gitDirectory = admin) != null
+        }
+    }
+}
+
+private fun gitPreflightSubmoduleUpdatesCall(
+    methodUserdata: COpaquePointer?,
+    instance: GDExtensionClassInstancePtr?,
+    args: CPointer<GDExtensionConstVariantPtrVar>?,
+    count: GDExtensionInt,
+    result: GDExtensionVariantPtr?,
+    error: CPointer<GDExtensionCallError>?,
+) {
+    val value = if (count == 1L) args?.get(0) else null
+    if (count != 1L || variantTypeOf(value) != GDEXTENSION_VARIANT_TYPE_PACKED_STRING_ARRAY) {
+        error?.pointed?.apply {
+            this.error = when {
+                count < 1L -> GDEXTENSION_CALL_ERROR_TOO_FEW_ARGUMENTS
+                count > 1L -> GDEXTENSION_CALL_ERROR_TOO_MANY_ARGUMENTS
+                else -> GDEXTENSION_CALL_ERROR_INVALID_ARGUMENT
+            }
+            argument = 0
+            expected = GDEXTENSION_VARIANT_TYPE_PACKED_STRING_ARRAY.toInt()
+        }
+        return
+    }
+    variantWriteBool(result, preflightLocalSubmoduleUpdates(instance, value))
+}
+
+private fun gitPreflightSubmoduleUpdatesPtrCall(
+    methodUserdata: COpaquePointer?,
+    instance: GDExtensionClassInstancePtr?,
+    args: CPointer<GDExtensionConstTypePtrVar>?,
+    result: GDExtensionTypePtr?,
+) {
+    val value = args?.get(0) ?: return
+    val toVariant = Gd.variantFromTypeConstructor?.invoke(GDEXTENSION_VARIANT_TYPE_PACKED_STRING_ARRAY) ?: return
+    memScoped {
+        val slot = VariantSlot.uninitialized(this)
+        toVariant.invoke(slot.pointer, value)
+        try {
+            writeBoolSlot(result, preflightLocalSubmoduleUpdates(instance, slot.pointer))
+        } finally {
+            slot.destroy()
+        }
+    }
+}
+
 /** Update a clean child to its indexed descendant. The explicit attached entry keeps the local branch. */
 private fun updateLocalSubmodule(
     instance: GDExtensionClassInstancePtr?, path: String?, detachAttached: Boolean = false,
@@ -2192,9 +2288,7 @@ private fun updateLocalSubmodule(
             if (!fetchLocalSubmoduleRevision(parent, checkout, admin, name, current, indexed, parentAdmin) ||
                 !checkoutStillMatches()) return@gitWrite false
         } else if (indexedType != "commit") return@gitWrite false
-        if (runGit(checkout, "merge-base", "--is-ancestor", current, indexed, gitDirectory = admin) == null ||
-            !worktreeChangesAllowed(checkout, current, indexed, admin) ||
-            !uniqueCheckoutPaths(checkout, indexed, admin)) return@gitWrite false
+        if (!localSubmoduleAdvanceReady(checkout, admin, current, indexed)) return@gitWrite false
         if (detachAttached && !checkoutStillMatches()) return@gitWrite false
         runGit(checkout, "switch", "--detach", "--no-recurse-submodules", "--no-overwrite-ignore",
             indexed, gitDirectory = admin) != null && verifiedHead() == indexed

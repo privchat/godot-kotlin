@@ -2011,7 +2011,37 @@ def verify_submodule_fetch_update(engine, scratch, extension_dir, *, cases=None)
     return results
 
 
-def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None):
+SUBMODULE_PREFLIGHT_PROBE = r'''@tool
+extends EditorPlugin
+
+func _enter_tree() -> void:
+    _run.call_deferred()
+
+func _run() -> void:
+    var plan: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://submodule-checkout.json"))
+    var adapter := ClassDB.instantiate(&"KotlinGitStatus") as KotlinGitStatus
+    if adapter == null:
+        get_tree().quit(1)
+        return
+    var paths := PackedStringArray(plan.paths)
+    var ready := adapter.preflight_local_submodule_updates(paths)
+    var dynamic: bool = adapter.call(&"preflight_local_submodule_updates", paths)
+    var too_many := PackedStringArray()
+    for index in 17:
+        too_many.append("module" + str(index))
+    var invalid := not adapter.preflight_local_submodule_updates(PackedStringArray()) \
+        and not adapter.preflight_local_submodule_updates(PackedStringArray([paths[0], paths[0]])) \
+        and not adapter.preflight_local_submodule_updates(PackedStringArray([plan.owner, paths[0]])) \
+        and not adapter.preflight_local_submodule_updates(PackedStringArray([plan.owner])) \
+        and not adapter.preflight_local_submodule_updates(PackedStringArray([paths[0], "../outside"])) \
+        and not adapter.preflight_local_submodule_updates(too_many)
+    adapter.free()
+    print("VCS_SUBMODULE_GROUP_PREFLIGHT ready=", ready, " variant=", dynamic, " invalid_refused=", invalid)
+    get_tree().quit(int(ready != plan.expected or dynamic != ready or not invalid))
+'''
+
+
+def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None, preflight=False):
     scratch = scratch.resolve()
     author = ("-c", "user.name=Parity Probe", "-c", "user.email=parity@example.invalid")
     leaf = scratch / "nested-leaf-source"
@@ -2050,6 +2080,10 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
     all_cases = ("managed", "embedded-owner", "managed-fetch", "managed-refuse-fetch", "managed-fetch-alias",
                  "misaligned-owner", "staged-owner", "edited-declaration",
                  "dirty-leaf", "no-switch-grant", "no-write-grant")
+    if preflight:
+        all_cases = ("managed", "embedded-owner", "managed-aligned", "managed-fetch", "misaligned-owner", "staged-owner",
+                     "edited-declaration", "dirty-leaf", "dirty-sibling", "locked-sibling",
+                     "no-switch-grant", "no-write-grant")
     for case in cases or all_cases:
         root = scratch / f"nested-submodule-{case}"
         prepare(root, extension_dir, False)
@@ -2078,11 +2112,15 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
             git(outer, "-c", "protocol.file.allow=always", "submodule", "update", "--init", "--", sibling_path)
         else:
             git(outer, "-c", "protocol.file.allow=always", "submodule", "update", "--init")
-        git(child, "switch", "-qc", "keep-leaf-branch", initial)
+        local_checkout = target if case == "managed-aligned" else initial
+        git(child, "switch", "-qc", "keep-leaf-branch", local_checkout)
         objects = lambda: git(child, "cat-file", "--batch-all-objects", "--batch-check=%(objectname)").splitlines()
         before_objects = objects()
         assert (selected_target not in before_objects) == fetching, case
-        (sibling / "asset.txt").write_bytes(b"preserve unselected child\xff")
+        if preflight:
+            git(sibling, "switch", "-qc", "keep-sibling-branch", local_checkout)
+        if not preflight or case == "dirty-sibling":
+            (sibling / "asset.txt").write_bytes(b"preserve unselected child\xff")
         if case in ("misaligned-owner", "staged-owner"):
             git(outer, "switch", "-qc", "owner-diverged")
             git(outer, *author, "commit", "--allow-empty", "-qm", "New ancestor revision")
@@ -2094,32 +2132,49 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
                 f.write("# preserve user text\n")
         elif case == "dirty-leaf":
             (child / "asset.txt").write_bytes(b"preserve local edit\xff")
-        allowed = case in ("managed", "embedded-owner", "managed-fetch")
+        allowed = case in ("managed", "embedded-owner", "managed-aligned") or (not preflight and case == "managed-fetch")
         selected = f"{outer_path}/{leaf_path}"
-        (root / "submodule-checkout.json").write_text(json.dumps({
-            "path": selected, "expected": allowed, "update": True, "detach_attached": True,
-        }))
-        (root / "addons/probe/probe.gd").write_text(SUBMODULE_CHECKOUT_PROBE)
+        payload = {"path": selected, "expected": allowed, "update": True, "detach_attached": True}
+        if preflight:
+            payload.update(paths=[selected, f"{outer_path}/{sibling_path}"], owner=outer_path)
+        (root / "submodule-checkout.json").write_text(json.dumps(payload))
+        (root / "addons/probe/probe.gd").write_text(SUBMODULE_PREFLIGHT_PROBE if preflight else SUBMODULE_CHECKOUT_PROBE)
         repositories = (root, outer, child, sibling)
         admins = [Path(git(repo, "rev-parse", "--absolute-git-dir").strip()) for repo in repositories]
+        if case == "locked-sibling":
+            (admins[3] / "index.lock").write_bytes(b"another owner's lock")
         protected = [admin / name for admin in admins for name in ("config", "FETCH_HEAD")]
         protected += [admin / name for admin in (admins[0], admins[1], admins[3]) for name in ("HEAD", "index")]
         protected += [root / ".gitmodules", outer / ".gitmodules", sibling / "asset.txt", child / ".git"]
+        if preflight:
+            protected += [admin / name for admin in admins for name in ("index.lock", "HEAD.lock", "logs/HEAD")]
+            protected += [outer / ".git", sibling / ".git"]
         snapshot = lambda paths: {p: p.read_bytes() if p.is_file() else None for p in paths}
         before = snapshot(protected)
         leaf_paths = [admins[2] / "HEAD", admins[2] / "index", child / "asset.txt"]
         leaf_before = snapshot(leaf_paths)
         refs = [git(repo, "for-each-ref", "--format=%(refname) %(objectname)") for repo in repositories]
+        object_inventory = lambda: [
+            git(repo, "cat-file", "--batch-all-objects", "--batch-check=%(objectname)") for repo in repositories
+        ]
+        inventory_before = object_inventory() if preflight else None
         result = run(engine, root, "--editor", write=case != "no-write-grant",
                      remote_root=remote if case in ("managed-fetch", "managed-fetch-alias") else None, launch_options=(
             {} if case == "no-switch-grant" else {"GODOT_KOTLIN_VCS_SWITCH_WORKTREE_ROOT": str(root)}
         ))
         flag = str(allowed).lower()
         output = result["output"]
-        assert f"VCS_SUBMODULE_DETACH_UPDATE refused=true checkout={flag} repeated={flag}" in output, (case, output)
+        marker = (f"VCS_SUBMODULE_GROUP_PREFLIGHT ready={flag} variant={flag} invalid_refused=true" if preflight else
+                  f"VCS_SUBMODULE_DETACH_UPDATE refused=true checkout={flag} repeated={flag}")
+        assert marker in output, (case, output)
         assert "KotlinGitStatus factory: allocated=2 freed=2 live=0" in output and "ERROR:" not in output, (case, output)
         assert snapshot(protected) == before, case
         assert [git(repo, "for-each-ref", "--format=%(refname) %(objectname)") for repo in repositories] == refs, case
+        if preflight:
+            assert snapshot(leaf_paths) == leaf_before and object_inventory() == inventory_before, case
+            results[case] = {"exit": result["exit"], "ready": allowed, "all_repositories_preserved": True}
+            print(f"VCS_SUBMODULE_GROUP case={case} ready={flag} preserved=true", flush=True)
+            continue
         if allowed:
             assert git(child, "rev-parse", "HEAD").strip() == target
             assert git(child, "rev-parse", "refs/heads/keep-leaf-branch").strip() == initial
@@ -3168,6 +3223,7 @@ def main() -> int:
     parser.add_argument("--evidence", type=Path)
     parser.add_argument("--submodule-restore-only", action="store_true")
     parser.add_argument("--submodule-attached-update-only", action="store_true")
+    parser.add_argument("--submodule-group-preflight-only", action="store_true")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix="godot-vcs-") as temp:
         scratch = Path(temp)
@@ -3176,6 +3232,12 @@ def main() -> int:
         shutil.copytree(args.godot_app, app, symlinks=True)
         (scratch / "_sc_").touch()
         engine = app / "Contents/MacOS/Godot"
+        if args.submodule_group_preflight_only:
+            results = verify_nested_submodule_update(engine, scratch, args.extension_dir, preflight=True)
+            if args.evidence:
+                args.evidence.write_text(json.dumps({"group_preflight": results}, indent=2) + "\n")
+            print(f"VCS_SUBMODULE_GROUP_RESULT cases={len(results)} failures=0")
+            return 0
         if args.submodule_attached_update_only:
             managed = verify_submodule_update(engine, scratch, args.extension_dir,
                                               cases=(*ATTACHED_UPDATE_CASES, "forward", "attached"))

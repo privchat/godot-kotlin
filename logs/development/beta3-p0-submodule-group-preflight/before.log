@@ -1,0 +1,7 @@
+Intermediate native build before the selected non-leaf index guard.
+The third case selects an aligned owner containing Gitlinks. The invalid-group probe fails and exits 1.
+VCS_SUBMODULE_GROUP_PREFLIGHT ready=true variant=true invalid_refused=true
+VCS_SUBMODULE_GROUP case=managed ready=true preserved=true
+VCS_SUBMODULE_GROUP_PREFLIGHT ready=true variant=true invalid_refused=true
+VCS_SUBMODULE_GROUP case=embedded-owner ready=true preserved=true
+VCS_SUBMODULE_GROUP_PREFLIGHT ready=true variant=true invalid_refused=false
