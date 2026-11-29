@@ -31,6 +31,10 @@
 
 ## 本地已实现，待统一验收
 
+### Godot beta3 内部子节点与类型化路径
+
+- 提交 `d022bd39` 补齐 `Node.addChild` 的可读重名和内部前后分组、`getChild`／`getChild2D` 的内部节点选择，以及 `NodePath` 版节点查找。枚举按 Godot ptrcall 的 64 位值传递，非法模式在修改场景树前拒绝。原有单参数方法可作为原类型的可调用引用。官方 beta3 Kotlin／C# 的六个共享结果完全一致，覆盖负索引、默认隐藏、内部节点顺序、名称、路径和释放。原版签名编译反例、Debug 和 Kotlin/Native 门禁均已记录。[共享夹具](../parity/node-child-options/probe.gd)
+
 ### Godot beta3 带组合字符的参数标签补全
 
 - 提交 `3873c512` 支持反引号参数标签中的组合字符。官方无头 CodeEdit 对普通函数光标右侧已有组合符号、注解别名可变参数光标左侧含组合符号的场景进行替换、合并和撤销，保留拆分拼写和原有值。两项新增场景修复，八项既有场景通过。规范等价但码点不匹配的词尾仍拒绝。固定 Kotlin 编译器独立六案覆盖前后位置、天城文间距符号、错型和不完整源码；Debug 与 Kotlin/Native 门禁通过。[补全说明](../binding/compiler-tools/editor-completion/README.md)
