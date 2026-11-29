@@ -1079,6 +1079,10 @@ fun owners(`owner!trace-id`: String): Int = `owner!trace-id`.length
 annotation class TabLabel(vararg val `trace\tkeys+limit`: String)
 typealias TabAlias = TabLabel
 fun tabLabel(`trace\tkeys`: String): Int = `trace\tkeys`.length
+fun composedLabel(`cafe\u0301Keys`: String): Int = `cafe\u0301Keys`.length
+@Target(AnnotationTarget.FUNCTION, AnnotationTarget.PROPERTY_GETTER)
+annotation class UnicodeLabel(vararg val `re\u0301sume\u0301-keys`: String)
+typealias UnicodeLabelAlias = UnicodeLabel
 """)
                 elif mode == "kannotationargumentlabels":
                     (project / "scripts/AnnotationLabels.kt").write_text("""package audit.tags

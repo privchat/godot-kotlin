@@ -53,7 +53,7 @@ internal fun completionTarget(code: String, symbol: String? = null, qualifiedLoo
                         if ((!before.endsWith('(') && !before.endsWith(',')) ||
                             after == null || !after.startsWith('=') || after.startsWith("==")) return null
                         // Keep both backticks and all text to the right of the caret in the compiler request.
-                        val prefix = code.substring(lastBacktick + 1, caret).takeLastWhile(Char::isIdentifierPart)
+                        val prefix = code.substring(lastBacktick + 1, caret).takeLastWhile(Char::isQuotedArgumentWordPart)
                         if (prefix.isEmpty()) return null
                         val source = code.substring(0, caret - prefix.length) +
                             QUOTED_ARGUMENT_COMPLETION_MARKER + code.substring(caret + 1)
@@ -159,7 +159,13 @@ internal fun completionTarget(code: String, symbol: String? = null, qualifiedLoo
         safeCall, compilerSource, lookup)
 }
 
-internal val quotedArgumentLabel = Regex("""[\p{L}_][\p{L}\p{N}_]*(?:[\t !#%&*+,\-.=?@^|~]+[\p{L}_][\p{L}\p{N}_]*)*""")
+private const val QUOTED_ARGUMENT_WORD = """[\p{L}_][\p{L}\p{N}\p{M}_]*"""
+internal val quotedArgumentLabel = Regex("""$QUOTED_ARGUMENT_WORD(?:[\t !#%&*+,\-.=?@^|~]+$QUOTED_ARGUMENT_WORD)*""")
+
+internal fun Char.isQuotedArgumentWordPart(): Boolean = isIdentifierPart() || when (category) {
+    CharCategory.NON_SPACING_MARK, CharCategory.COMBINING_SPACING_MARK, CharCategory.ENCLOSING_MARK -> true
+    else -> false
+}
 
 private val genericCallStart = Regex("""^<[^\n]*>\s*[({]""")
 private val qualifiedAnnotationStart = Regex(
@@ -167,7 +173,7 @@ private val qualifiedAnnotationStart = Regex(
 )
 private val annotationUseSites = setOf("file:", "field:", "property:", "get:", "set:", "receiver:", "param:", "setparam:", "delegate:")
 
-internal fun Char.isIdentifierPart(): Boolean = this == '_' || isLetterOrDigit()
+private fun Char.isIdentifierPart(): Boolean = this == '_' || isLetterOrDigit()
 
 /** Discard quoted content, including balanced Kotlin interpolations and nested block comments. */
 private class KotlinEditorSource(private val source: String, private val lookupCaret: Int = -1) {

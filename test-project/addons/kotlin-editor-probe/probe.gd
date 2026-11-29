@@ -11484,6 +11484,10 @@ func _kotlin_quoted_label_middle() -> void:
 				"`trace\tke", "`trace\tke`", "`trace\tkeys`", "keys"],
 			["tab_vararg_alias", "@get:audit.tags.TabAlias(`trace\tke+limit` = []) val test: Int get() = 0",
 				"`trace\tk", "`trace\tke+limit`", "`trace\tkeys+limit`", "keys"],
+			["combining_tail", "fun test() = audit.tags.composedLabel(`cafe\u0301` = \"keep\")",
+				"`cafe", "`cafe\u0301`", "`cafe\u0301Keys`", "cafe\u0301Keys"],
+			["combining_prefix", "@get:audit.tags.UnicodeLabelAlias(`re\u0301sume-keys` = []) val test: Int get() = 0",
+				"`re\u0301s", "`re\u0301sume-keys`", "`re\u0301sume\u0301-keys`", "re\u0301sume\u0301"],
 		]
 		for row in rows:
 			var source := "package test.project\n" + str(row[1]) + "\n"
@@ -11509,6 +11513,7 @@ func _kotlin_quoted_label_middle() -> void:
 			["@audit.tags.QuotedAlias(`search key` = [7]) fun test() = 0", "search ke"],
 			["@audit.tags.PunctuatedAlias(`range-fi+wrong` = []) fun test() = 0", "range-f"],
 			["@audit.tags.PunctuatedAlias(`range-fi+limit` = [7]) fun test() = 0", "range-f"],
+			["fun test() = audit.tags.composedLabel(`caf\u00e9` = \"keep\")", "`caf"],
 		]:
 			var untouched := "package test.project\n" + str(row[0]) + "\n"
 			editor.text = untouched

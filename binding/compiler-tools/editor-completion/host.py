@@ -38,7 +38,10 @@ ANNOTATION_MARKER = "__godot_kotlin_editor_annotation_42"
 QUOTED_ARGUMENT_MARKER = "__godot_kotlin_editor_quoted_label_42"
 # These separators split words in both stock CodeEdit confirmation modes.
 QUOTED_ARGUMENT_SEPARATOR = r"[\t !#%&*+,\-.=?@^|~]+"
-QUOTED_ARGUMENT_WORD = r"[^\W\d]\w*"
+# Regexes collect whole words first. Validation checks the Unicode categories
+# without normalizing the authored spelling.
+QUOTED_ARGUMENT_WORD_PART = r"[\w\x80-\U0010ffff]"
+QUOTED_ARGUMENT_WORD = rf"[^\W\d]{QUOTED_ARGUMENT_WORD_PART}*"
 ANALYSIS_LOOKUP_SECONDS = 6.0
 ANALYSIS_FIR_RESERVE_SECONDS = 8.0
 BARE_EXPRESSION_CANDIDATES = 4
@@ -1474,6 +1477,16 @@ def bare_package_candidates(imports, sources, prefix, allow_calls, existing):
     return candidates
 
 
+def quoted_argument_word_allowed(word):
+    return (bool(word) and (word[0] == "_" or word[0].isalpha())
+            and all(character == "_" or character.isalnum() or unicodedata.category(character).startswith("M")
+                    for character in word[1:]))
+
+
+def quoted_argument_label_allowed(name):
+    return all(quoted_argument_word_allowed(word) for word in re.split(QUOTED_ARGUMENT_SEPARATOR, name))
+
+
 def argument_label_completions(before, after, sources, output, env, prefix, compile_sources, *, quoted_context=None):
     if quoted_context is None:
         current = prefix
@@ -1482,7 +1495,8 @@ def argument_label_completions(before, after, sources, output, env, prefix, comp
         earlier_words, tail, following_words = quoted_context
         current = earlier_words + prefix + tail
         parameter = re.compile(
-            rf"(`{re.escape(current)}\w*(?:{QUOTED_ARGUMENT_SEPARATOR}{QUOTED_ARGUMENT_WORD})*`)\s*:(?![:=])")
+            rf"(`{re.escape(current)}{QUOTED_ARGUMENT_WORD_PART}*"
+            rf"(?:{QUOTED_ARGUMENT_SEPARATOR}{QUOTED_ARGUMENT_WORD})*`)\s*:(?![:=])")
     candidates = {}
     prefix_bytes = current.encode("utf-8")
     for source in sources:
@@ -1497,13 +1511,14 @@ def argument_label_completions(before, after, sources, output, env, prefix, comp
                 candidates[authored] = authored
             else:
                 semantic = authored[1:-1]
-                if semantic == current + following_words or not semantic.endswith(following_words):
+                if (semantic == current + following_words or not semantic.endswith(following_words)
+                        or not quoted_argument_label_allowed(semantic)):
                     continue
                 word_end = len(semantic) - len(following_words)
                 insertion = semantic[len(earlier_words):word_end]
                 # Godot replaces one word and merges only a matching right-hand suffix.
                 # The words after that edit must already match the proved label.
-                if following_words and not IDENTIFIER.fullmatch(insertion):
+                if following_words and not quoted_argument_word_allowed(insertion):
                     continue
                 candidates[authored] = insertion
             if len(candidates) > ARGUMENT_LABEL_CANDIDATES:
@@ -1525,9 +1540,10 @@ def quoted_argument_completions(source_text, sources, output, env, prefix, compl
         return "- false false"
     before, _, after = source_text.partition(QUOTED_ARGUMENT_MARKER)
     quoted = re.search(rf"`((?:{QUOTED_ARGUMENT_WORD}{QUOTED_ARGUMENT_SEPARATOR})*)\Z", before)
-    right = re.match(rf"(\w*)((?:{QUOTED_ARGUMENT_SEPARATOR}{QUOTED_ARGUMENT_WORD})*)`", after)
+    right = re.match(rf"({QUOTED_ARGUMENT_WORD_PART}*)((?:{QUOTED_ARGUMENT_SEPARATOR}{QUOTED_ARGUMENT_WORD})*)`", after)
     if (quoted is None or right is None
             or not anchor_source_text(before[:quoted.start()]).rstrip().endswith(("(", ","))
+            or not quoted_argument_label_allowed(quoted[1] + prefix + right[1] + right[2])
             or not re.match(r"\s*=(?!=)", anchor_source_text(after[right.end():]))):
         return "- false false"
     return argument_label_completions(before[:quoted.start()], after[right.end():], sources, output, env, prefix,
@@ -3257,7 +3273,10 @@ def main():
                 lookup = ""
                 if paths and paths[0].startswith("--prefix="):
                     prefix = paths.pop(0).removeprefix("--prefix=")
-                    if len(prefix) > 256 or not IDENTIFIER.fullmatch(prefix):
+                    if len(prefix) > 256 or (
+                            not IDENTIFIER.fullmatch(prefix)
+                            and not (quoted_argument_word_allowed(prefix)
+                                     and QUOTED_ARGUMENT_MARKER in source.read_text(encoding="utf-8"))):
                         raise ValueError("invalid Kotlin completion prefix")
                 if paths and paths[0].startswith("--lookup="):
                     lookup = paths.pop(0).removeprefix("--lookup=")
