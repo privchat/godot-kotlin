@@ -530,6 +530,51 @@ def verify_root_spellings(root, admin, revisions, paths, *, old_missing=(), new_
                     need(exact_spelling(entries, leaf), "a Git tree has an aliased target path")
 
 
+def verify_recorded_blobs(root, admin, commit, files, role, limit):
+    # One literal query supplies every expected leaf. Unexpected descendants,
+    # missing leaves and aliased names cannot be substituted for a recorded path.
+    names = [name for name, _, _ in files]
+    raw = git(root, admin, "--literal-pathspecs", "ls-tree", "-r", "-z", commit, "--", *names, limit=limit)
+    leaves = {}
+    for row in raw.split(b"\0")[:-1]:
+        header, separator, name = row.partition(b"\t")
+        need(separator and name not in leaves, "invalid recorded Git tree entry")
+        leaves[name] = header.split(b" ")
+    objects = {}
+    for name, _, pair in files:
+        record = pair[role]
+        fields = leaves.pop(name.encode(), None)
+        if record is None:
+            need(fields is None, "expected absent path is still in the Git commit")
+            continue
+        mode = b"100755" if record[3] & stat.S_IXUSR else b"100644"
+        need(fields is not None and len(fields) == 3 and fields[:2] == [mode, b"blob"],
+             "recorded path is not an ordinary tracked file")
+        oid = fields[2]
+        need(len(oid) == len(commit) and OID.fullmatch(oid.decode("ascii")), "invalid recorded blob ID")
+        fingerprint = (record[4], record[5])
+        need(objects.setdefault(oid, fingerprint) == fingerprint, "recorded Git blob fingerprints disagree")
+    need(not leaves, "recorded Git tree contains unexpected descendants")
+    if not objects:
+        return
+    ids = b"".join(oid + b"\n" for oid in objects)
+    headers = [oid + f" blob {size}\n".encode() for oid, (size, _) in objects.items()]
+    expected = b"".join(headers)
+    actual = git(root, admin, "cat-file", "--batch-check", input_data=ids, limit=len(expected))
+    need(actual == expected, "recorded file size disagrees with the Git commit")
+    expected_size = len(expected) + sum(size + 1 for size, _ in objects.values())
+    blobs = git(root, admin, "cat-file", "--batch", input_data=ids, limit=expected_size)
+    need(len(blobs) == expected_size, "incomplete recorded Git blobs")
+    start = 0
+    for header, (size, digest) in zip(headers, objects.values(), strict=True):
+        offset = start + len(header)
+        end = offset + size
+        need(blobs[start:offset] == header and blobs[end:end + 1] == b"\n" and
+             hashlib.sha256(memoryview(blobs)[offset:end]).hexdigest() == digest,
+             "recorded file digest disagrees with the Git commit")
+        start = end + 1
+
+
 def verify_commit_pair(root, admin, manifest):
     old, new = manifest["old"], manifest["new"]
     files = journal_files(manifest)
@@ -541,6 +586,10 @@ def verify_commit_pair(root, admin, manifest):
                  limit=manifest_size_limit(manifest["schema"]))
     need(needed == b"".join(name.encode() + b"\0" for name, _, _ in files),
          "commit pair changes paths outside the recorded files")
+    if manifest["schema"] == LARGER_SCHEMA:
+        for role, commit in enumerate((old, new)):
+            verify_recorded_blobs(root, admin, commit, files, role, manifest_size_limit(LARGER_SCHEMA))
+        return
     for leaf, _, pair in files:
         for commit, record in zip((old, new), pair, strict=True):
             leaf_type = git(root, admin, "--literal-pathspecs", "ls-tree", "-z", commit, "--", leaf)

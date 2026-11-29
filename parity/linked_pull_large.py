@@ -149,6 +149,9 @@ def check(case, *, kind="large"):
             print(f"{marker} case={case} files={count} exit=1 preserved=true")
             return
 
+        # The maximum profile verifies the pair of trees, archive objects and
+        # worktree snapshots independently in preview, apply and inspection.
+        limit = 240 if larger and case == "maximum" else 150
         slot = "rolled-back" if case == "rollback" else "completed"
         selected = "--sealed-slot", slot
         with live[0].open("ab") as editor:
@@ -175,7 +178,7 @@ def check(case, *, kind="large"):
                 assert [row["path"] for row in preview["changes"]] == list(names), preview
                 assert snapshot(before) == before and not pending.exists()
                 status, detail = invoke("linked_pull_apply.py", linked, *options, mode,
-                                        "--expect-plan", preview["plan_sha256"], timeout=150)
+                                        "--expect-plan", preview["plan_sha256"], timeout=limit)
                 assert status == 0 and detail["files"] == list(names), detail
             if case == "finalize":
                 editor.write(LATE)
@@ -207,7 +210,7 @@ def check(case, *, kind="large"):
         output = root / "copy"
         output.mkdir(mode=0o700)
         status, detail = invoke("linked_pull_recovery.py", linked, *selected, "--bundle",
-                                "--copy-directory", str(output), timeout=130)
+                                "--copy-directory", str(output), timeout=limit if larger else 130)
         assert status == 0 and detail["schema"] == schema, detail
         if case == "minimum":
             assert detail["object_proof"] == "archived", detail
