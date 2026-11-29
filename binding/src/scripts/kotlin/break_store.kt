@@ -2379,6 +2379,67 @@ class BreakStore : GodotScript() {
 
     fun kotlin_structured_prefix_trace(): String = continuationTrace
 
+    fun kotlin_structured_infix(mode: Long): String {
+        continuationTrace = ""
+        var observed = 270L
+        class Left(val value: Long) {
+            infix fun plusValue(right: Long): Long {
+                continuationTrace += "m"
+                return value + right
+            }
+        }
+        infix fun Left.`plus offset`(right: Long): Long {
+            continuationTrace += "n"
+            return value + right + 10L
+        }
+        fun step(mark: String, number: Long): Long {
+            continuationTrace += mark
+            observed += 1L
+            return number
+        }
+        fun left(mark: String, number: Long): Left = Left(step(mark, number))
+        fun optional(mark: String): Long? {
+            step(mark, 0L)
+            return null
+        }
+        if (mode == 1L) {
+            val result = left("a", 2L) plusValue
+                (/* conditional infix member opener */
+                    if (mode == 1L) step("b", 3L) else step("x", 0L) // conditional infix member inner
+                )
+            return result.toString()
+        }
+        if (mode == 2L) {
+            val result = left("c", 4L) `plus offset`
+                (/* Elvis infix extension opener */
+                    optional("d") ?: step("e", 5L) // Elvis infix extension inner
+                )
+            return result.toString()
+        }
+        if (mode == 3L || mode == 4L) {
+            val result = mode == 3L && (left("f", 6L) plusValue
+                (/* try infix member opener */
+                    try { // try infix member inner
+                        step("g", 7L)
+                    } finally {
+                        step("h", 0L)
+                    }
+                )) == 13L
+            return result.toString()
+        }
+        if (mode == 5L) {
+            val result = left("i", 8L).plusValue(
+                (/* explicit member group opener */
+                    if (mode == 5L) step("j", 9L) else step("x", 0L) // explicit member group inner
+                )
+            )
+            return result.toString()
+        }
+        return observed.toString()
+    }
+
+    fun kotlin_structured_infix_trace(): String = continuationTrace
+
     private fun continuationBoolean(tag: String, value: Boolean): Boolean {
         continuationTrace += tag
         return value

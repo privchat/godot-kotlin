@@ -14249,6 +14249,10 @@ def main():
                        "--log", str(LOGS / "debugger-structured-prefix-engine.log")],
                       "debugger-structured-prefix", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
+                       "--case", "structured-infix",
+                       "--log", str(LOGS / "debugger-structured-infix-engine.log")],
+                      "debugger-structured-infix", timeout=150).strip())
+        print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "safe-values",
                        "--log", str(LOGS / "debugger-safe-values-engine.log")],
                       "debugger-safe-values", timeout=150).strip())

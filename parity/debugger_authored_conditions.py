@@ -868,6 +868,26 @@ def structured_prefix(source):
     return fixture, expected
 
 
+def structured_infix(source):
+    function = "kotlin_structured_infix"
+    body = method_lines(source, function)
+    markers = ("/* conditional infix member opener */", "/* Elvis infix extension opener */",
+               "/* try infix member opener */", "// explicit member group inner",
+               "// conditional infix member inner", "// Elvis infix extension inner",
+               "// try infix member inner", "/* explicit member group opener */")
+    anchors = [next(i for i, line in body if marker in line) for marker in markers]
+    trace = "kotlin_structured_infix_trace"
+    fixture = {
+        "anchors": anchors,
+        "calls": [call for mode in range(6) for call in ([function, mode], [trace])],
+        "integer_arguments": True,
+        "results": ["270", "", "5", "abm", "19", "cden", "true", "fghm", "false", "", "17", "ijm"],
+    }
+    expected = [([STORE, line, function], {"continuationTrace": prefix, "observed": 271})
+                for line, prefix in zip(anchors[:4], ("a", "c", "f", "i"), strict=True)]
+    return fixture, expected
+
+
 def grouped_custom_ranges(source):
     function = "kotlin_grouped_custom_ranges"
     body = method_lines(source, function)
@@ -2567,6 +2587,7 @@ CASES = {
     "structured-writes": structured_writes,
     "structured-when-labels": structured_when_labels,
     "structured-prefix": structured_prefix,
+    "structured-infix": structured_infix,
     "safe-values": safe_values,
     "grouped-membership": grouped_membership,
     "split-type-operands": split_type_operands,

@@ -1173,7 +1173,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var function = call.getSymbol().getOwner();
             if (!function.isInfix()) return value;
             var left = call.getArguments().get(0);
-            var right = splitOperandStart(value);
+            var right = operatorOperandStart(value);
             var leftEnd = left == null ? null : site(left.getEndOffset());
             if (leftEnd == null || right == null) return value;
             var token = splitOperators.infixOperands().get(
