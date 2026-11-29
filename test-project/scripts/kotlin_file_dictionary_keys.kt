@@ -6,6 +6,7 @@ import godot.scripting.ArrayDictionaryKey
 import godot.scripting.DictionaryVariantKey
 import godot.scripting.FileDictionarySnapshot
 import godot.scripting.PackedArray
+import godot.scripting.RID
 import godot.scripting.StringName
 import godot.scripting.Node
 import godot.scripting.NodePath
@@ -126,9 +127,15 @@ class KotlinFileDictionaryKeys : Node() {
             runCatching {
                 DictionaryVariantKey.createVariantEntries(listOf(ArrayDictionaryKey(List(256) { it.toLong() }) to true))
             }.isFailure
+        val ridDictionary = DictionaryVariantKey.createVariantEntries(listOf(RID(37) to RID(73)), VariantType.RID, VariantType.RID)
+        val ridArray = ArrayDictionaryKey(listOf(RID(37), RID(73)), VariantType.RID)
+        val ridKeys = arrayKeys[ridArray] == "rid_array" && dictionaryKeys[ridDictionary] == "rid_inner" &&
+            arrayKeys[ArrayDictionaryKey(listOf(RID(73), RID(37)), VariantType.RID)] == null &&
+            dictionaryKeys[DictionaryVariantKey.createVariantEntries(listOf(RID(37) to RID(74)), VariantType.RID, VariantType.RID)] == null &&
+            runCatching { DictionaryVariantKey.createVariantEntries(listOf(37L to RID(73)), VariantType.RID, VariantType.RID) }.isFailure
         val output = FileAccess.open(this, target, FileAccess.ModeFlags.WRITE) ?: return false
         try {
-            return width && disjoint && nested && nil && floating && arrays && dictionaries && mixed && innerKeys && scalarKeys && compoundKeys && nanKeys && output.storeVar(dictionary)
+            return width && disjoint && nested && nil && floating && arrays && dictionaries && mixed && innerKeys && scalarKeys && compoundKeys && nanKeys && ridKeys && output.storeVar(dictionary)
         } finally {
             output.close()
             output.release()

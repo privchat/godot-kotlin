@@ -96,7 +96,11 @@ func _probe() -> void:
 	var name_inner: Dictionary[StringName, String] = {&"雪": "name"}
 	var nested_key_inner := {["tag", 4]: "array", {2: "two"}: "dictionary", PackedInt32Array([3, 5]): "packed", null: "nil"}
 	var nan_inner: Dictionary[float, String] = {payload_nan: "nan"}
+	var rid_inner: Dictionary[RID, RID] = {rid_from_int64(37): rid_from_int64(73)}
+	var rid_array: Array[RID] = [rid_from_int64(37), rid_from_int64(73)]
+	array_keys[rid_array] = "rid_array"
 	var dictionary_keys: Dictionary[Dictionary, String] = {
+		rid_inner: "rid_inner",
 		nan_inner: "nan_inner",
 		name_inner: "name_inner", nested_key_inner: "compound_inner",
 		float_inner: "float_inner", vector_inner: "vector_inner", path_inner: "path_inner",
@@ -158,7 +162,7 @@ func _probe() -> void:
 		var actual_typed := actual_arrays.find_key("typed") as Array
 		var actual_ordered := actual_arrays.find_key("ordered") as Array
 		arrays = actual_arrays.get_typed_key_builtin() == TYPE_ARRAY \
-			and actual_arrays.get_typed_value_builtin() == TYPE_STRING and actual_arrays.size() == 11 \
+			and actual_arrays.get_typed_value_builtin() == TYPE_STRING and actual_arrays.size() == 12 \
 			and actual_arrays.get([1, "雪", [9], PackedInt32Array([2])]) == "ordered" \
 			and actual_ordered.size() == 4 and (actual_ordered[2] as Array).get_typed_builtin() == TYPE_INT \
 			and actual_typed.get_typed_builtin() == TYPE_INT and actual_arrays.get([3, 4]) == "typed" \
@@ -169,7 +173,7 @@ func _probe() -> void:
 		var actual_first := actual_dictionaries.find_key("first") as Dictionary
 		var actual_reverse := actual_dictionaries.find_key("reverse") as Dictionary
 		dictionaries = actual_dictionaries.get_typed_key_builtin() == TYPE_DICTIONARY \
-			and actual_dictionaries.get_typed_value_builtin() == TYPE_STRING and actual_dictionaries.size() == 19 + typed_inner_probes.size() \
+			and actual_dictionaries.get_typed_value_builtin() == TYPE_STRING and actual_dictionaries.size() == 20 + typed_inner_probes.size() \
 			and first == reverse and hash(first) != hash(reverse) and actual_dictionaries.get(first) == "first" \
 			and actual_dictionaries.get(reverse) == "reverse" and actual_first.keys() == ["a", "b"] \
 			and actual_reverse.keys() == ["b", "a"] and actual_first.get_typed_key_builtin() == TYPE_STRING \
@@ -198,6 +202,11 @@ func _probe() -> void:
 			and actual_dictionaries.get(float_inner) == "float_inner" \
 			and actual_dictionaries.get(vector_inner) == "vector_inner" \
 			and actual_dictionaries.get(path_inner) == "path_inner" \
+			and actual_dictionaries.get(rid_inner) == "rid_inner" \
+			and (actual_dictionaries.find_key("rid_inner") as Dictionary).get_typed_key_builtin() == TYPE_RID \
+			and (actual_dictionaries.find_key("rid_inner") as Dictionary).get_typed_value_builtin() == TYPE_RID \
+			and actual_arrays.get(rid_array) == "rid_array" \
+			and (actual_arrays.find_key("rid_array") as Array).get_typed_builtin() == TYPE_RID \
 			and actual_dictionaries.get({NAN: "nan"}) == "nan_inner" \
 			and actual_dictionaries.get(name_inner) == "name_inner" \
 			and actual_dictionaries.get(nested_key_inner) == "compound_inner" \

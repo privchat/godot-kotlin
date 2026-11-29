@@ -59,6 +59,7 @@ class ArrayDictionaryKey private constructor(
                 is String -> VariantType.STRING
                 is StringName -> VariantType.STRING_NAME
                 is NodePath -> VariantType.NODE_PATH
+                is RID -> VariantType.RID
                 is GodotObject -> {
                     encodeCompoundKeyObject(value)
                     VariantType.OBJECT
@@ -124,7 +125,7 @@ internal fun compoundMathType(value: Any?): VariantType? = mathComponents(value)
 
 internal fun supportsArrayKeyElementType(type: VariantType): Boolean = when (type) {
     VariantType.NIL, VariantType.OBJECT, VariantType.BOOL, VariantType.INT, VariantType.FLOAT, VariantType.STRING, VariantType.STRING_NAME,
-    VariantType.NODE_PATH, VariantType.ARRAY, VariantType.DICTIONARY, VariantType.PACKED_BYTE_ARRAY, VariantType.PACKED_INT32_ARRAY, VariantType.PACKED_INT64_ARRAY,
+    VariantType.NODE_PATH, VariantType.RID, VariantType.ARRAY, VariantType.DICTIONARY, VariantType.PACKED_BYTE_ARRAY, VariantType.PACKED_INT32_ARRAY, VariantType.PACKED_INT64_ARRAY,
     VariantType.PACKED_FLOAT32_ARRAY, VariantType.PACKED_FLOAT64_ARRAY, VariantType.PACKED_STRING_ARRAY,
     VariantType.PACKED_VECTOR2_ARRAY, VariantType.PACKED_VECTOR3_ARRAY, VariantType.PACKED_VECTOR4_ARRAY,
     VariantType.PACKED_COLOR_ARRAY -> true

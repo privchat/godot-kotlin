@@ -16,6 +16,7 @@ import godot.scripting.DictionaryVariantKey
 import godot.scripting.MAX_ARRAY_KEY_DEPTH
 import godot.scripting.MAX_ARRAY_KEY_ELEMENTS
 import godot.scripting.NodePath
+import godot.scripting.RID
 import godot.scripting.StringName
 import kotlinx.cinterop.*
 
@@ -34,6 +35,7 @@ private fun CValue.dictionaryKeyValueType(allowNan: Boolean): VariantType? = whe
     is CValue.Name -> VariantType.STRING_NAME.takeIf { value.length <= MAX_DICTIONARY_KEY_TEXT }
     is CValue.Prop -> when (val prop = value) {
         is NodePathValue -> VariantType.NODE_PATH.takeIf { prop.value.path.length <= MAX_DICTIONARY_KEY_TEXT }
+        is RidPropValue -> VariantType.RID
         is MathPropValue -> VariantType(prop.kind.variantType.toLong())
         else -> null
     }
@@ -109,6 +111,7 @@ private fun readKeyValue(
         ?.takeIf { it.length <= MAX_DICTIONARY_KEY_TEXT }?.let { CValue.Name(it) }
     GDEXTENSION_VARIANT_TYPE_OBJECT -> readCompoundKeyObject(slot, budget.allowBorrowedObjects)
     GDEXTENSION_VARIANT_TYPE_NODE_PATH -> readCompoundNodePath(slot)
+    GDEXTENSION_VARIANT_TYPE_RID -> containerElement(slot)
     GDEXTENSION_VARIANT_TYPE_NIL, GDEXTENSION_VARIANT_TYPE_BOOL, GDEXTENSION_VARIANT_TYPE_INT,
     GDEXTENSION_VARIANT_TYPE_FLOAT -> containerElement(slot)?.takeIf { it.dictionaryKeyValueType(allowNan) != null }
     GDEXTENSION_VARIANT_TYPE_ARRAY -> readFileArrayKey(slot, budget, rootDepth = depth, maxText = MAX_DICTIONARY_KEY_TEXT)
@@ -181,6 +184,7 @@ private fun encodeKeyEntries(
             is StringName -> CValue.Name(part.text)
             is GodotObject -> encodeCompoundKeyObject(part)
             is NodePath -> CValue.Prop(NodePathValue(part))
+            is RID -> CValue.Prop(RidPropValue(part.id))
             is ArrayDictionaryKey -> part.containerKey()
             is DictionaryVariantKey -> part.containerKey()
             is PackedArray -> part.asDictionaryKey().array.containerValue()

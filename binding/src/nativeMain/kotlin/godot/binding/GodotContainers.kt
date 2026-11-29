@@ -3070,7 +3070,8 @@ internal fun readFileArrayKey(
                     GDEXTENSION_VARIANT_TYPE_STRING_NAME -> readArrayKeyText(child, GDEXTENSION_VARIANT_TYPE_STRING_NAME, maxText)
                     GDEXTENSION_VARIANT_TYPE_OBJECT -> readCompoundKeyObject(child, budget.allowBorrowedObjects)
                     GDEXTENSION_VARIANT_TYPE_NODE_PATH -> readCompoundNodePath(child)
-                    GDEXTENSION_VARIANT_TYPE_NIL, GDEXTENSION_VARIANT_TYPE_BOOL, GDEXTENSION_VARIANT_TYPE_INT -> containerElement(child)
+                    GDEXTENSION_VARIANT_TYPE_NIL, GDEXTENSION_VARIANT_TYPE_BOOL, GDEXTENSION_VARIANT_TYPE_INT,
+                    GDEXTENSION_VARIANT_TYPE_RID -> containerElement(child)
                     GDEXTENSION_VARIANT_TYPE_FLOAT ->
                         containerElement(child)?.takeIf { it is CValue.Decimal && !it.value.isNaN() }
                     else -> readCompoundMath(child)
