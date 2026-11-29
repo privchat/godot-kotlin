@@ -148,7 +148,7 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_delegated_argument_labels")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kannotationvararglabels":
 		call_deferred("_kotlin_annotation_vararg_labels")
-	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kquotedlabelmiddle":
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") in ["kquotedlabelmiddle", "kquotedlabelglyphs"]:
 		call_deferred("_kotlin_quoted_label_middle")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kannotationargumentlabels":
 		call_deferred("_kotlin_annotation_argument_labels")
@@ -10422,8 +10422,18 @@ fun recover(): String? = try {
 } catch (caught: Exception) {
     caught.message
 }
+class Payload
+fun localTypes(value: Any): Int {
+    class Payload(val count: Int)
+    val candidate: Payload? =
+        value as? Payload
+    return candidate?.count ?: 0
+}
+fun outerType(value: Payload) = value
 """
-		var cases := [["loop", "item", 4, 3], ["local_control", "item", 6, 2], ["catch", "caught", 11, 10]]
+		var cases := [["loop", "item", 4, 3], ["local_control", "item", 6, 2], ["catch", "caught", 11, 10],
+			["shadowed_local_type", "Payload", 16, 15], ["local_safe_cast", "Payload", 17, 15],
+			["outer_type_control", "Payload", 20, 13]]
 		for fixture in cases:
 			var exact := await _analysis_probe_lookup(editor, source, fixture[1], fixture[2], fixture[3])
 			var unchanged := editor.text == source
@@ -10435,6 +10445,10 @@ fun recover(): String? = try {
 		var refused := await _p5295_lookup_refused(editor, base, "unbound", 11, editor.get_line(11).find("unbound") + 1)
 		print("KOTLIN_SCOPED_BINDING_LOOKUP invalid_refused=", refused)
 		_check(refused, "unbound local reference supplied a destination")
+		editor.text = source.replace("candidate: Payload?", "candidate: Payload<String>?")
+		var invalid_type := await _p5295_lookup_refused(editor, base, "Payload", 16, editor.get_line(16).find("Payload") + 1)
+		print("KOTLIN_SCOPED_BINDING_LOOKUP invalid_local_type_refused=", invalid_type)
+		_check(invalid_type, "invalid local type application supplied a destination")
 		editor.text = original
 		editor.tag_saved_version()
 		_check(scripts.close_file(path) == OK and FileAccess.get_file_as_string(path) == disk,
@@ -12081,6 +12095,20 @@ func _kotlin_quoted_label_middle() -> void:
 			["middle_dot_alias", "@get:audit.tags.MiddleDotAlias(`trace\u00b7ke+limit` = []) val test: Int get() = 0",
 				"`trace\u00b7k", "`trace\u00b7ke+limit`", "`trace\u00b7keys+limit`", "trace\u00b7keys"],
 		]
+		var glyphs := OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kquotedlabelglyphs"
+		if glyphs:
+			rows = [
+				["currency_before_caret", 'fun test() = audit.tags.mixedGlyphs(`trace€🚀∑、 key` = "keep")',
+					"`trace€", "`trace€🚀∑、 key`", "`trace€🚀∑、 keys`", "trace€🚀∑、 keys"],
+				["symbol_in_prefix", 'fun test() = audit.tags.mixedGlyphs(`trace€🚀∑、 ke` = "keep")',
+					"`trace€🚀∑、 k", "`trace€🚀∑、 ke`", "`trace€🚀∑、 keys`", "trace€🚀∑、 keys"],
+				["edge_separators", 'fun test() = audit.tags.edgeLabel(`-9tra keys+` = "keep")',
+					"`-9tr", "`-9tra keys+`", "`-9trace keys+`", "9trace"],
+				["trailing_separator", 'fun test() = audit.tags.edgeLabel(`-9trace ke+` = "keep")',
+					"`-9trace k", "`-9trace ke+`", "`-9trace keys+`", "keys"],
+				["leading_emoji_alias", "@get:audit.tags.SymbolAlias(`🚀move→ke+limit` = []) val test: Int get() = 0",
+					"`🚀", "`🚀move→ke+limit`", "`🚀move→keys+limit`", "🚀move→keys"],
+			]
 		for row in rows:
 			var source := "package test.project\n" + str(row[1]) + "\n"
 			var expected := source.replace(row[3], row[4])
@@ -12099,7 +12127,7 @@ func _kotlin_quoted_label_middle() -> void:
 			print("KOTLIN_QUOTED_LABEL_MIDDLE case=", row[0], " preserved=", passed)
 			_check(passed, "quoted label middle completion failed for " + row[0])
 		var refused := true
-		for row in [
+		var rejected_rows := [
 			["@audit.tags.QuotedTag(`search kez` = [\"keep\"]) fun test() = 0", "search ke"],
 			["@audit.tags.QuotedTag(`sear notes` = []) fun test() = 0", "sea"],
 			["@audit.tags.QuotedAlias(`search key` = [7]) fun test() = 0", "search ke"],
@@ -12112,7 +12140,13 @@ func _kotlin_quoted_label_middle() -> void:
 			["@get:audit.tags.DoubleQuoteAlias(`sear\"keys` = [7]) val test: Int get() = 0", "`se"],
 			["fun test() = audit.tags.dashLabel(`trace\u2013kez` = \"keep\")", "`trace\u2013ke"],
 			["@get:audit.tags.MiddleDotAlias(`trace\u00b7ke+limit` = [7]) val test: Int get() = 0", "`trace\u00b7k"],
-		]:
+		]
+		if glyphs:
+			rejected_rows = [
+				['fun test() = audit.tags.mixedGlyphs(`trace€🚀∑、 kez` = "keep")', "`trace€"],
+				["@get:audit.tags.SymbolAlias(`🚀move→ke+limit` = [7]) val test: Int get() = 0", "`🚀"],
+			]
+		for row in rejected_rows:
 			var untouched := "package test.project\n" + str(row[0]) + "\n"
 			editor.text = untouched
 			editor.set_caret_line(1)

@@ -854,8 +854,9 @@ internal object CompilerCompletion {
                 val right = request.source.substringAfter(QUOTED_ARGUMENT_COMPLETION_MARKER).substringBefore('`')
                 val suffix = right.takeWhile(Char::isQuotedArgumentWordPart)
                 val currentWord = request.prefix + suffix
-                if (!wireName.startsWith("~") || !quotedArgumentLabel.matches(value) ||
-                    value.any { it == '"' || it == '\'' } || !value.startsWith(currentWord) || value == currentWord ||
+                if (!wireName.startsWith("~") || !isQuotedArgumentLabel(value) ||
+                    value.any { it == '"' || it == '\'' } || !value.last().isQuotedArgumentWordPart() ||
+                    !value.startsWith(currentWord) || value == currentWord ||
                     (right.length != suffix.length && !value.all(Char::isQuotedArgumentWordPart))) return null
                 value
             } else wireName

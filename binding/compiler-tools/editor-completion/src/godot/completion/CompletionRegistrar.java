@@ -761,7 +761,20 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
         }
         if (!(original instanceof ConeClassLikeType type) || type instanceof ConeErrorType) return;
         var id = type.getLookupTag().getClassId();
-        if (id.isLocal()) return;
+        if (id.isLocal()) {
+            // Local classes have no provider entry by ClassId. FIR binds their lookup tag directly
+            // to the lexical declaration, even when an outer classifier has the same name.
+            if (!COMPLETE_SOURCE_SCOPE || annotation != null || parts.size() != 1) return;
+            var local = ToSymbolUtilsKt.toClassSymbol(context, type);
+            if (!(local instanceof FirRegularClassSymbol named) || !named.getClassId().isLocal()
+                    || !named.getName().equals(part.getName()) || !named.getOrigin().getFromSource()) return;
+            var declaration = named.getSource();
+            if (declaration == null || declaration.getKind() != KtRealSourceElementKind.INSTANCE
+                    || declaration.getElementType() != KtNodeTypes.CLASS) return;
+            System.out.println("GODOT_K2_LOCAL_CLASS_TYPE_CANDIDATE");
+            reportSourceLocation(context.getContainingFileSymbol().getFir(), declaration, part.getName(), 0);
+            return;
+        }
         if (selected < parts.size() - 1) {
             id = qualifiedTypePrefix(context, parts, selected, id);
             if (id == null) return;

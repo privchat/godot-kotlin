@@ -1292,6 +1292,7 @@ class ApiStore : Node2D() {
             godot.scripting.Vector2(1.0, 0.0), godot.scripting.Vector2(0.0, 1.0), godot.scripting.Vector2(-2.0, 3.0),
         )
         mesh2.colorArray = listOf(godot.scripting.Color(1.0, 0.0, 0.0), godot.scripting.Color(0.0, 1.0, 0.0))
+        mesh2.customDataArray = listOf(godot.scripting.Color(0.25, 0.5, 0.75, 1.0), godot.scripting.Color(1.0, 0.0, 0.5, 0.25))
         val mesh3 = godot.scripting.GodotObject.wrap(mesh3Id).asMultiMesh()
         mesh3.transformArray = listOf(
             godot.scripting.Vector3(1.0, 0.0, 0.0), godot.scripting.Vector3(0.0, 1.0, 0.0),

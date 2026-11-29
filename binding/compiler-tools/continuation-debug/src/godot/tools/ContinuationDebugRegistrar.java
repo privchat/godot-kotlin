@@ -5,6 +5,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.BitSet;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -284,7 +285,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
 
     private record SplitOperators(Map<Integer, Integer> selectors, Map<Integer, Integer> elvisFallbacks,
                                   Map<Integer, Integer> leadingTokens,
-                                  Set<Integer> trailingIndexOpeners,
+                                  Set<Integer> trailingIndexOpeners, BitSet statementHookLines,
                                   Set<SourcePosition> authoredConditionHeaders,
                                   Map<SourcePosition, Set<SourcePosition>> authoredWhenSubjects,
                                   Set<SourcePosition> authoredLoopConditions,
@@ -330,7 +331,10 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             Map.entry(KtTokens.PERCEQ, IrStatementOrigin.Companion.getPERCEQ())
         );
 
+        private static final String STATEMENT_HOOK = "godot.binding.ScriptBreaks.line";
+
         static SplitOperators read(List<String> lines) {
+            var statementHookLines = new BitSet(lines.size());
             var selectors = new HashMap<Integer, Integer>();
             var elvisFallbacks = new HashMap<Integer, Integer>();
             var leadingTokens = new HashMap<Integer, Integer>();
@@ -375,6 +379,14 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     line++;
                     lineStart = lineEnd + 1;
                     lineEnd = text.indexOf('\n', lineStart);
+                }
+                // A real argument-list opener distinguishes source hooks from identical bytes
+                // inside comments, ordinary strings, raw strings and short string templates.
+                if (token == KtTokens.LPAR) {
+                    int nameStart = start - STATEMENT_HOOK.length();
+                    if (nameStart >= lineStart && text.startsWith(STATEMENT_HOOK, nameStart) &&
+                        (nameStart == lineStart || !Character.isJavaIdentifierPart(text.codePointBefore(nameStart))))
+                        statementHookLines.set(line);
                 }
                 if (start < operatorEnd || KtTokens.WHITE_SPACE_OR_COMMENT_BIT_SET.contains(token)) continue;
                 int column = start - lineStart;
@@ -479,7 +491,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 }
                 if (pending != null) operatorLine = line;
             }
-            return new SplitOperators(selectors, elvisFallbacks, leadingTokens, trailingIndexOpeners,
+            return new SplitOperators(selectors, elvisFallbacks, leadingTokens, trailingIndexOpeners, statementHookLines,
                 authoredConditionHeaders,
                 authoredWhenSubjects, authoredLoopConditions, destructuringHeaders, operatorOperands, infixOperands,
                 typeOperands, indexGroups.operands, transferGroups.operands, templateOperands);
@@ -613,8 +625,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 body.getStatements().isEmpty()) return;
             // The source statement hooks store their snapshot on the caller's frame.
             // IR-only continuation hooks already restore it after each stop.
-            if (lines.subList(start.line(), end.line() + 1).stream()
-                .noneMatch(line -> line.contains("godot.binding.ScriptBreaks.line("))) return;
+            int firstHook = splitOperators.statementHookLines().nextSetBit(start.line());
+            if (firstHook < 0 || firstHook > end.line()) return;
 
             var types = context.getIrBuiltIns();
             int offset = start.offset();
@@ -757,7 +769,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if (location == null && value instanceof IrWhen guard && shortCircuitOperand(guard) != null) {
                 // Keep the entire authored short-circuit expression behind a single stop.
                 var first = site(guard.getBranches().get(0).getCondition().getStartOffset());
-                if (first != null && !lines.get(first.line()).contains("godot.binding.ScriptBreaks.line(")) {
+                if (first != null && !splitOperators.statementHookLines().get(first.line())) {
                     location = first;
                 }
             }
@@ -3394,7 +3406,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 // Match the source start of the intact conditional or nested null choice,
                 // keeping all branches and short circuits inside the single fallback.
                 var location = site(result.getStartOffset());
-                return location == null || lines.get(location.line()).contains("godot.binding.ScriptBreaks.line(")
+                return location == null || splitOperators.statementHookLines().get(location.line())
                     ? null : location;
             }
             return operatorOperandStart(result);
@@ -3447,7 +3459,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if (value != component || binding.line() <= header.line() ||
                 component.getStartOffset() != binding.offset() ||
                 !startsSplitOperand(splitOperators.leadingTokens(), binding) ||
-                lines.get(binding.line()).contains("godot.binding.ScriptBreaks.line(")) return value;
+                splitOperators.statementHookLines().get(binding.line())) return value;
             return instrument(component, binding);
         }
 
@@ -3636,7 +3648,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             var operand = constructor ? site(value.getStartOffset()) : expressionSite(value);
             if (operand != null && operand.line() > owner.line() &&
                 (operand.prefix().isEmpty() || constructor && CONSTRUCTOR_QUALIFIER.matcher(operand.prefix()).matches()) &&
-                !lines.get(operand.line()).contains("godot.binding.ScriptBreaks.line("))
+                !splitOperators.statementHookLines().get(operand.line()))
                 return instrument(value, operand, visibleComponents);
             var grouped = groupedTransferOperand(owner, value);
             return grouped == null ? value : instrument(value, grouped, visibleComponents);
@@ -3769,13 +3781,13 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             // at the first token of the authored operand.
             var start = value instanceof IrWhen when && shortCircuitOperand(when) != null
                 ? site(value.getStartOffset()) : expressionSite(value);
-            return start == null || lines.get(start.line()).contains("godot.binding.ScriptBreaks.line(") ? null : start;
+            return start == null || splitOperators.statementHookLines().get(start.line()) ? null : start;
         }
 
         private Site splitOperandLocation(SourcePosition operand) {
             var lineOffsets = entry.getLineStartOffsets();
             if (operand.line() >= lineOffsets.length ||
-                lines.get(operand.line()).contains("godot.binding.ScriptBreaks.line(")) return null;
+                splitOperators.statementHookLines().get(operand.line())) return null;
             var location = site(lineOffsets[operand.line()] + operand.column());
             return location != null && location.line() == operand.line() ? location : null;
         }
@@ -3802,7 +3814,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             // Pure primitive guards still feed the inline exactly-once proof intact.
             var location = site(condition.getStartOffset());
             return location != null && location.offset() == first.getStartOffset() &&
-                !lines.get(location.line()).contains("godot.binding.ScriptBreaks.line(") ? location : null;
+                !splitOperators.statementHookLines().get(location.line()) ? location : null;
         }
 
         private Site structuredBooleanConditionSite(IrExpression condition) {
@@ -4008,7 +4020,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if (value instanceof IrGetValue get && get.getSymbol().getOwner() instanceof IrVariable variable &&
                 isArgumentTemporary(variable)) return null;
             var location = site(value.getStartOffset());
-            if (location == null || lines.get(location.line()).contains("godot.binding.ScriptBreaks.line("))
+            if (location == null || splitOperators.statementHookLines().get(location.line()))
                 return null;
             if (value instanceof IrTry) {
                 var text = lines.get(location.line());

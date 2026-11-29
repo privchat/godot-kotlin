@@ -58,6 +58,50 @@ func _exercise() -> void:
 		"cleared player returns its defaults")
 	player.free()
 	await _exercise_scheduled(stream_script, playback_script)
+	if OS.get_cmdline_user_args().has("--require-rendering-device"):
+		if RenderingServer.get_rendering_device() == null:
+			_check(false, "GPU acceptance requires a RenderingDevice")
+		else:
+			await _exercise_rendered_frames(stream_script, playback_script)
+
+
+func _exercise_rendered_frames(stream_script: Script, playback_script: Script) -> void:
+	var image := Image.create(8, 8, false, Image.FORMAT_RGBA8)
+	image.fill(Color.RED)
+	image.fill_rect(Rect2i(4, 0, 4, 8), Color.GREEN)
+	var texture := ImageTexture.create_from_image(image)
+	var playback := VideoStreamPlayback.new()
+	playback.set_script(playback_script)
+	playback.call(&"kotlin_set_texture", texture.get_instance_id())
+	var stream := VideoStream.new()
+	stream.set_script(stream_script)
+	stream.call(&"kotlin_set_playback", playback.get_instance_id())
+
+	var viewport := SubViewport.new()
+	viewport.size = image.get_size()
+	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	add_child(viewport)
+	var player := VideoStreamPlayer.new()
+	player.expand = true
+	player.size = Vector2(viewport.size)
+	player.stream = stream
+	viewport.add_child(player)
+	for frame in 2:
+		if frame == 1:
+			image.fill(Color.BLUE)
+			image.fill_rect(Rect2i(4, 0, 4, 8), Color.WHITE)
+			texture.update(image)
+		await get_tree().process_frame
+		RenderingServer.force_draw(false)
+		var pixels := viewport.get_texture().get_image()
+		var matches := pixels != null and pixels.get_size() == image.get_size()
+		if matches:
+			for x in [1, 6]:
+				matches = matches and pixels.get_pixel(x, 4).is_equal_approx(image.get_pixel(x, 4))
+		_check(matches, "rendered video pixels in frame %d" % frame)
+		print("VIDEO_GPU_READBACK frame=", frame, " matches=", matches)
+	player.stream = null
+	viewport.free()
 
 
 func _exercise_update(player: VideoStreamPlayer, playback: VideoStreamPlayback) -> void:

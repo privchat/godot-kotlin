@@ -1384,6 +1384,7 @@ func _property_channel() -> void:
 	mesh2.transform_format = MultiMesh.TRANSFORM_2D
 	# `set_use_colors` refuses a non-zero instance count (multimesh.cpp:339), so the flag goes first.
 	mesh2.use_colors = true
+	mesh2.use_custom_data = true
 	mesh2.instance_count = 2
 	var mesh3 := MultiMesh.new()
 	mesh3.transform_format = MultiMesh.TRANSFORM_3D
@@ -1436,13 +1437,22 @@ func _property_channel() -> void:
 			and mesh3.transform_array.size() == 4,
 		"X16", "the packed channel writes answered %s" % str([xform2_hits.size(),
 			mesh2.transform_2d_array.size(), mesh2.color_array.size(), mesh3.transform_array.size()]))
-	mesh2.set_instance_transform_2d(1, Transform2D(0.0, Vector2(-2, 3)))
-	mesh2.set_instance_color(0, Color(1, 0, 0, 1))
-	mesh3.set_instance_transform(0, Transform3D(Basis(), Vector3(4, 5, 6)))
-	_check(mesh2.get_instance_transform_2d(1) == Transform2D() and mesh2.get_instance_color(0) == Color()
-			and mesh3.get_instance_transform(0) == Transform3D(),
-		"X16", "the dummy storage kept a value GDScript wrote itself: %s" % str([mesh2.get_instance_transform_2d(1),
-			mesh2.get_instance_color(0), mesh3.get_instance_transform(0)]))
+	if OS.get_cmdline_user_args().has("--require-rendering-device"):
+		_check(RenderingServer.get_rendering_device() != null, "X16", "GPU acceptance requires a RenderingDevice")
+	if RenderingServer.get_current_rendering_method() == "dummy" or DisplayServer.get_name() == "headless" and RenderingServer.get_rendering_device() == null:
+		mesh2.set_instance_transform_2d(1, Transform2D(0.0, Vector2(-2, 3)))
+		mesh2.set_instance_color(0, Color(1, 0, 0, 1))
+		mesh3.set_instance_transform(0, Transform3D(Basis(), Vector3(4, 5, 6)))
+		_check(mesh2.get_instance_transform_2d(1) == Transform2D() and mesh2.get_instance_color(0) == Color()
+				and mesh3.get_instance_transform(0) == Transform3D(),
+			"X16", "the dummy storage kept a value GDScript wrote itself: %s" % str([mesh2.get_instance_transform_2d(1),
+				mesh2.get_instance_color(0), mesh3.get_instance_transform(0)]))
+	else:
+		var transforms_ok := mesh2.get_instance_transform_2d(0) == Transform2D(0.0, Vector2(5, 6)) and mesh2.get_instance_transform_2d(1) == Transform2D(0.0, Vector2(-2, 3)) and mesh3.get_instance_transform(0) == Transform3D(Basis(), Vector3(4, 5, 6))
+		var colors_ok := mesh2.get_instance_color(0).is_equal_approx(Color.RED) and mesh2.get_instance_color(1).is_equal_approx(Color.GREEN)
+		var custom_ok := mesh2.get_instance_custom_data(0).is_equal_approx(Color(0.25, 0.5, 0.75, 1)) and mesh2.get_instance_custom_data(1).is_equal_approx(Color(1, 0, 0.5, 0.25))
+		_check(transforms_ok and colors_ok and custom_ok, "X16", "MultiMesh lost an authored instance component")
+		print("MULTIMESH_RENDERER_READBACK transforms=", transforms_ok, " colors=", colors_ok, " custom=", custom_ok)
 	# The Dictionary pair is the control for the key rule, not for the channel: `Image.data` goes through the same
 	# `Object.get` triple and the same reader and answers String keys (image.cpp:3495), while `_get_messages` builds
 	# `[msgctxt, msgid]` Array keys (translation.cpp:63). P5-303 gave that one property a named opt-in read

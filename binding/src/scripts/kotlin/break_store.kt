@@ -2610,7 +2610,7 @@ class BreakStore : GodotScript() {
         }
         if (mode == 1L || mode == 2L) {
             val result = optional("a", if (mode == 2L) 6L else null) ?:
-                (/* grouped bound Elvis when opener */
+                (/* grouped bound Elvis when opener */ /* godot.binding.ScriptBreaks.line( */
                     when (val key = step("b", mode)) { // grouped bound Elvis when inner
                         1L -> step("c", key + 7L)
                         else -> step("x", key)
@@ -2647,9 +2647,19 @@ class BreakStore : GodotScript() {
         }
         if (mode == 6L) {
             val result = optional("l", null) ?:
-                (/* grouped control Elvis if opener */
+                (/* grouped control Elvis if opener */ // godot.binding.ScriptBreaks.line(
                     if (mode == 6L) step("m", 13L) else step("x", 0L) // grouped control Elvis if inner
                 )
+            return result.toString()
+        }
+        if (mode == 7L || mode == 8L) {
+            val result = optional("n", if (mode == 8L) 15L else null) ?:
+                step("godot.binding.ScriptBreaks.line(", 14L) // literal hook spelling on fallback
+            return result.toString()
+        }
+        if (mode == 9L) {
+            val result = optional("o", null) ?:
+                step("""godot.binding.ScriptBreaks.line(""", 16L) // raw hook spelling on fallback
             return result.toString()
         }
         return observed.toString()

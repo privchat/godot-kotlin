@@ -41,12 +41,9 @@ ANNOTATION_MARKER = "__godot_kotlin_editor_annotation_42"
 QUOTED_ARGUMENT_MARKER = "__godot_kotlin_editor_quoted_label_42"
 # These separators split words in both stock CodeEdit confirmation modes.
 QUOTED_ARGUMENT_SEPARATOR = r"""[\t !"'#%&*+,\-.=?@^|~]+"""
-# Regexes collect whole words first. Validation checks the Unicode categories
-# without normalizing the authored spelling.
+# CodeEdit splits words on ASCII symbols. Collect Unicode scalars here and validate their categories
+# and the complete argument with the compiler before returning a candidate.
 QUOTED_ARGUMENT_WORD_PART = r"[\w\x80-\U0010ffff]"
-# Stock CodeEdit keeps these glyphs inside its editable word.
-QUOTED_ARGUMENT_WORD_GLYPHS = "\u00a0\u00b7\u2013"
-QUOTED_ARGUMENT_WORD = rf"[^\W\d]{QUOTED_ARGUMENT_WORD_PART}*"
 ANALYSIS_LOOKUP_SECONDS = 6.0
 ANALYSIS_FIR_RESERVE_SECONDS = 8.0
 BARE_EXPRESSION_CANDIDATES = 4
@@ -1484,13 +1481,18 @@ def bare_package_candidates(packages, sources, prefix, allow_calls, existing, *,
 
 
 def quoted_argument_word_allowed(word):
-    return (bool(word) and (word[0] == "_" or word[0].isalpha())
-            and all(character in QUOTED_ARGUMENT_WORD_GLYPHS or character == "_" or character.isalnum()
+    def symbol(char):
+        category = unicodedata.category(char)
+        return not char.isascii() and (category[0] in "PS" or category == "Zs")
+
+    return (bool(word) and (word[0] == "_" or word[0].isalnum() or symbol(word[0]))
+            and all(character == "_" or character.isalnum() or symbol(character)
                     or unicodedata.category(character).startswith("M") for character in word[1:]))
 
 
 def quoted_argument_label_allowed(name):
-    return all(quoted_argument_word_allowed(word) for word in re.split(QUOTED_ARGUMENT_SEPARATOR, name))
+    words = re.split(QUOTED_ARGUMENT_SEPARATOR, name)
+    return any(words) and all(quoted_argument_word_allowed(word) for word in words if word)
 
 
 def argument_label_completions(before, after, sources, output, env, prefix, compile_sources, *, quoted_context=None):
@@ -1500,9 +1502,7 @@ def argument_label_completions(before, after, sources, output, env, prefix, comp
     else:
         earlier_words, tail, following_words = quoted_context
         current = earlier_words + prefix + tail
-        parameter = re.compile(
-            rf"(`{re.escape(current)}{QUOTED_ARGUMENT_WORD_PART}*"
-            rf"(?:{QUOTED_ARGUMENT_SEPARATOR}{QUOTED_ARGUMENT_WORD})*`)\s*:(?![:=])")
+        parameter = re.compile(rf"(`{re.escape(current)}[^`\r\n]*`)\s*:(?![:=])")
     candidates = {}
     prefix_bytes = current.encode("utf-8")
     for source in sources:
@@ -1525,7 +1525,9 @@ def argument_label_completions(before, after, sources, output, env, prefix, comp
                 # Godot replaces one word and merges only a matching right-hand suffix.
                 # The words after that edit must already match the proved label.
                 # A quote can belong to the already authored label, never to the replacement text.
-                if '"' in insertion or "'" in insertion or (following_words and not quoted_argument_word_allowed(insertion)):
+                if ('"' in insertion or "'" in insertion or not insertion
+                        or re.fullmatch(QUOTED_ARGUMENT_SEPARATOR, insertion[-1])
+                        or (following_words and not quoted_argument_word_allowed(insertion))):
                     continue
                 candidates[authored] = insertion
             if len(candidates) > ARGUMENT_LABEL_CANDIDATES:
@@ -1546,15 +1548,16 @@ def quoted_argument_completions(source_text, sources, output, env, prefix, compl
     if not complete_scope or coverage or not prefix or source_text.count(QUOTED_ARGUMENT_MARKER) != 1:
         return "- false false"
     before, _, after = source_text.partition(QUOTED_ARGUMENT_MARKER)
-    quoted = re.search(rf"`((?:{QUOTED_ARGUMENT_WORD}{QUOTED_ARGUMENT_SEPARATOR})*)\Z", before)
-    right = re.match(rf"({QUOTED_ARGUMENT_WORD_PART}*)((?:{QUOTED_ARGUMENT_SEPARATOR}{QUOTED_ARGUMENT_WORD})*)`", after)
-    if (quoted is None or right is None
-            or not anchor_source_text(before[:quoted.start()]).rstrip().endswith(("(", ","))
-            or not quoted_argument_label_allowed(quoted[1] + prefix + right[1] + right[2])
-            or not re.match(r"\s*=(?!=)", anchor_source_text(after[right.end():]))):
+    preceding, opening, earlier = before.rpartition("`")
+    right, closing, following = after.partition("`")
+    if (not opening or not closing or not anchor_source_text(preceding).rstrip().endswith(("(", ","))
+            or (earlier and not re.fullmatch(QUOTED_ARGUMENT_SEPARATOR, earlier[-1]))
+            or not quoted_argument_label_allowed(earlier + prefix + right)
+            or not re.match(r"\s*=(?!=)", anchor_source_text(following))):
         return "- false false"
-    return argument_label_completions(before[:quoted.start()], after[right.end():], sources, output, env, prefix,
-                                      compile_sources, quoted_context=(quoted[1], right[1], right[2]))
+    tail = re.match(rf"{QUOTED_ARGUMENT_WORD_PART}*", right)[0]
+    return argument_label_completions(preceding, following, sources, output, env, prefix, compile_sources,
+                                      quoted_context=(earlier, tail, right[len(tail):]))
 
 
 def bare_expression_completions(source_text, sources, output, env, prefix, complete_scope, coverage, compile_sources,
@@ -1872,7 +1875,7 @@ def infer(sources, output, env, overlay_count, complete_scope, coverage, attachm
                             "GODOT_K2_ANNOTATION_ARGUMENT_CANDIDATE", "GODOT_K2_DELEGATED_ARGUMENT_CANDIDATE",
                             "GODOT_K2_IMPLICIT_INVOKE_ARGUMENT_CANDIDATE", "GODOT_K2_NAMED_VARARG_ARGUMENT_CANDIDATE",
                             "GODOT_K2_DATA_COPY_ARGUMENT_CANDIDATE",
-                            "GODOT_K2_TYPE_PARAMETER_CANDIDATE",
+                            "GODOT_K2_TYPE_PARAMETER_CANDIDATE", "GODOT_K2_LOCAL_CLASS_TYPE_CANDIDATE",
                             "GODOT_K2_BACKING_FIELD_CANDIDATE",
                             "GODOT_K2_THIS_RECEIVER_CANDIDATE", "GODOT_K2_SUPER_RECEIVER_CANDIDATE",
                             "GODOT_K2_RETURN_LABEL_CANDIDATE", "GODOT_K2_JUMP_LABEL_CANDIDATE",

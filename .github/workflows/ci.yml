@@ -27,19 +27,21 @@ jobs:
             ~/.konan
           key: kn-${{ hashFiles('binding/build.gradle.kts', 'binding/gradle/wrapper/gradle-wrapper.properties') }}
 
-      - name: Download and verify the pinned Godot archives
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - uses: actions/setup-dotnet@v4
+        env:
+          DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet-sdk
+        with:
+          dotnet-version: '10.0.403'
+
+      - name: Verify Apple Silicon and fetch pinned acceptance inputs
         run: |
-          mkdir -p ../godot-archives
-          python3 - <<'PY'
-          import hashlib, json, subprocess
-          lock = json.load(open("tools.lock.json"))
-          for item in lock["required"].values():
-              path = "../godot-archives/" + item["name"]
-              subprocess.run(["curl", "-sSfL", "-o", path, item["url"]], check=True)
-              digest = hashlib.sha256(open(path, "rb").read()).hexdigest()
-              assert digest == item["sha256"], (item["name"], digest)
-              print("verified", item["name"])
-          PY
+          test "$(uname -m)" = arm64
+          test "$(dotnet --version)" = 10.0.403
+          python3 .github/workflows/prepare_inputs.py ../godot-archives
 
       - name: Check out the pinned Godot source for the virtual API census
         run: |
@@ -61,11 +63,23 @@ jobs:
           PY
 
       - name: Clean-checkout acceptance
-        run: python3 ci.py --headless --tools ../godot-archives
+        id: acceptance
+        shell: bash
+        run: |
+          set -o pipefail
+          touch "$RUNNER_TEMP/parity-started"
+          python3 ci.py --headless --tools ../godot-archives \
+            --mono-archive "../godot-archives/$(cat ../godot-archives/mono-name)" \
+            --analysis-api-dir ../godot-archives/analysis 2>&1 | tee "$RUNNER_TEMP/acceptance.log"
+
+      - name: Package this run's evidence and exports
+        if: always() && steps.acceptance.outcome != 'skipped'
+        run: python3 .github/workflows/package_evidence.py "$RUNNER_TEMP/parity" "${{ steps.acceptance.outcome }}"
 
       - name: Keep the evidence
-        if: always()
+        if: always() && steps.acceptance.outcome != 'skipped'
         uses: actions/upload-artifact@v4
         with:
-          name: logs-development
-          path: logs/development
+          name: godot-kotlin-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/parity
+          if-no-files-found: error

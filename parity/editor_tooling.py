@@ -795,6 +795,8 @@ def main():
                        "KOTLIN_ANNOTATION_VARARG_LABEL_RESULT"))
         probes.append(("kquotedlabelmiddle", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
                        "KOTLIN_QUOTED_LABEL_MIDDLE_RESULT"))
+        probes.append(("kquotedlabelglyphs", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
+                       "KOTLIN_QUOTED_LABEL_MIDDLE_RESULT"))
         probes.append(("kdelegatedargumentlabels", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
                        "KOTLIN_DELEGATED_ARGUMENT_LABEL_RESULT"))
         probes.append(("kinheritedargumentlabels", ROOT / "tools/Godot.app/Contents/MacOS/Godot",
@@ -834,7 +836,7 @@ def main():
             parser.error(f"{args.only} is not enabled by the selected options")
         probes = [probe for probe in probes if probe[0] == args.only]
     source_modes = ("kparameterlookup", "kfunctionvaluelookup", "kbinaryreferences", "ktypeannotationlookup", "ktypeparameterlookup", "kscopedbindinglookup", "kbackingfieldlookup", "kthisreceiverlookup", "kthislabellookup", "kextensionreceiverlookup", "ksuperreceiverlookup", "kreturnlabellookup", "klooplabellookup", "kbareexpressioncompletion", "kindexedbarepackages", "kqualifiedpackagecalls", "kindexednestedsingletons", "kindexedconstructoraliases",
-                    "kannotationnamelookup", "kannotationcompletion", "kannotationpackages", "knamedargumentcompletion", "kannotationargumentlabels", "kannotationvararglabels", "kquotedlabelmiddle", "kdelegatedargumentlabels", "kinheritedargumentlabels", "kconstructoraliasargumentlabels", "kimportlookup", "kattachedbarecompletion",
+                    "kannotationnamelookup", "kannotationcompletion", "kannotationpackages", "knamedargumentcompletion", "kannotationargumentlabels", "kannotationvararglabels", "kquotedlabelmiddle", "kquotedlabelglyphs", "kdelegatedargumentlabels", "kinheritedargumentlabels", "kconstructoraliasargumentlabels", "kimportlookup", "kattachedbarecompletion",
                     "kcontextexactcompletion", "kcontextmembercompletion")
     for mode, source_engine, marker in probes:
         started = time.monotonic()
@@ -1072,7 +1074,7 @@ open class Panel(
 )
 fun neutral(detailValue: String): Int = detailValue.length
 """)
-                elif mode in ("kannotationvararglabels", "kquotedlabelmiddle"):
+                elif mode in ("kannotationvararglabels", "kquotedlabelmiddle", "kquotedlabelglyphs"):
                     (project / "scripts/AnnotationVarargLabels.kt").write_text("""package audit.tags
 @Target(AnnotationTarget.FUNCTION, AnnotationTarget.PROPERTY_GETTER)
 annotation class CollectionTag(
@@ -1113,6 +1115,11 @@ fun dashLabel(`trace\u2013keys`: String): Int = `trace\u2013keys`.length
 @Target(AnnotationTarget.FUNCTION, AnnotationTarget.PROPERTY_GETTER)
 annotation class MiddleDotLabel(vararg val `trace\u00b7keys+limit`: String)
 typealias MiddleDotAlias = MiddleDotLabel
+fun mixedGlyphs(`trace€🚀∑、 keys`: String) = `trace€🚀∑、 keys`.length
+@Target(AnnotationTarget.PROPERTY_GETTER)
+annotation class SymbolLabel(vararg val `🚀move→keys+limit`: String)
+typealias SymbolAlias = SymbolLabel
+fun edgeLabel(`-9trace keys+`: String) = `-9trace keys+`.length
 """)
                 elif mode == "kannotationargumentlabels":
                     (project / "scripts/AnnotationLabels.kt").write_text("""package audit.tags

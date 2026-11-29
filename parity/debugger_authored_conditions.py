@@ -958,16 +958,19 @@ def structured_elvis_when(source):
                "/* grouped nested Elvis outer opener */", "/* grouped nested Elvis when opener */",
                "/* grouped control Elvis if opener */", "// grouped bound Elvis when inner",
                "// grouped subjectless Elvis when inner", "// grouped nested Elvis when inner",
-               "// grouped control Elvis if inner")
+               "// grouped control Elvis if inner", "// literal hook spelling on fallback",
+               "// raw hook spelling on fallback")
     anchors = [next(i for i, line in body if marker in line) for marker in markers]
     trace = function + "_trace"
     fixture = {
         "anchors": anchors,
-        "calls": [call for mode in range(7) for call in ([function, mode], [trace])],
+        "calls": [call for mode in range(10) for call in ([function, mode], [trace])],
         "integer_arguments": True,
-        "results": ["300", "", "8", "abc", "6", "a", "9", "defg", "12", "hijk", "11", "hi", "13", "lm"],
+        "results": ["300", "", "8", "abc", "6", "a", "9", "defg", "12", "hijk", "11", "hi", "13", "lm",
+                    "14", "ngodot.binding.ScriptBreaks.line(", "15", "n", "16", "ogodot.binding.ScriptBreaks.line("],
     }
-    rows = ((0, "a", 301), (1, "d", 301), (2, "h", 301), (3, "hi", 302), (2, "h", 301), (4, "l", 301))
+    rows = ((0, "a", 301), (1, "d", 301), (2, "h", 301), (3, "hi", 302), (2, "h", 301), (4, "l", 301),
+            (9, "n", 301), (10, "o", 301))
     expected = [([STORE, anchors[index], function], {"continuationTrace": prefix, "observed": observed})
                 for index, prefix, observed in rows]
     return fixture, expected

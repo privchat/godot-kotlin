@@ -48,7 +48,7 @@ internal fun completionTarget(code: String, symbol: String? = null, qualifiedLoo
                     val name = code.substring(lastBacktick + 1, caret) + code.substring(caret + 1, closing)
                     if (name.isEmpty()) return null
                     if (symbol == null) {
-                        if (masked == null || !quotedArgumentLabel.matches(name)) return null
+                        if (masked == null || !isQuotedArgumentLabel(name)) return null
                         val before = masked.substring(0, lastBacktick).trimEnd()
                         val after = KotlinEditorSource(code.substring(closing + 1)).mask()?.trimStart()
                         if ((!before.endsWith('(') && !before.endsWith(',')) ||
@@ -164,16 +164,35 @@ internal fun completionTarget(code: String, symbol: String? = null, qualifiedLoo
 
 private const val RECEIVER_ARGUMENT_MARKER = "/*__godot_kotlin_editor_args_42__*/"
 
-// Stock CodeEdit keeps these Unicode glyphs inside its completion word.
-private const val QUOTED_ARGUMENT_WORD_GLYPHS = "\u00a0\u00b7\u2013"
-private const val QUOTED_ARGUMENT_WORD = """[\p{L}_][\p{L}\p{N}\p{M}_${QUOTED_ARGUMENT_WORD_GLYPHS}]*"""
-internal val quotedArgumentLabel = Regex("""$QUOTED_ARGUMENT_WORD(?:[\t !"'#%&*+,\-.=?@^|~]+$QUOTED_ARGUMENT_WORD)*""")
+// In stock CodeEdit only ASCII punctuation, space and tab split a completion word.
+// Admit printable Unicode punctuation, symbols and spacing characters after compiler proof.
+private val quotedArgumentSeparator = Regex("""[\t !"'#%&*+,\-.=?@^|~]+""")
+private val quotedArgumentWord = Regex("""(?:[\p{L}\p{N}_]|(?=[^\u0000-\u007f])[\p{P}\p{S}\p{Zs}])(?:[\p{L}\p{N}\p{M}_]|(?=[^\u0000-\u007f])[\p{P}\p{S}\p{Zs}])*""")
 
-internal fun Char.isQuotedArgumentWordPart(): Boolean =
-    this in QUOTED_ARGUMENT_WORD_GLYPHS || isIdentifierPart() || when (category) {
-        CharCategory.NON_SPACING_MARK, CharCategory.COMBINING_SPACING_MARK, CharCategory.ENCLOSING_MARK -> true
-        else -> false
+internal fun isQuotedArgumentLabel(name: String): Boolean {
+    val words = quotedArgumentSeparator.split(name)
+    return words.any(String::isNotEmpty) && words.all { it.isEmpty() || isQuotedArgumentWord(it) }
+}
+
+private fun isQuotedArgumentWord(word: String): Boolean {
+    // Kotlin/Native's regex categories only classify BMP characters. The host classifies the
+    // full scalar before returning the compiler-proved option. Reject unpaired surrogates here.
+    if (word.none(Char::isSurrogate)) return quotedArgumentWord.matches(word)
+    val shape = StringBuilder(word.length)
+    var i = 0
+    while (i < word.length) {
+        val char = word[i++]
+        if (char.isHighSurrogate() && i < word.length && word[i].isLowSurrogate()) {
+            shape.append('_')
+            i++
+        } else if (char.isSurrogate()) return false
+        else shape.append(char)
     }
+    return quotedArgumentWord.matches(shape)
+}
+
+// The full label is validated first. Keep both UTF-16 units of supplementary characters in the same word.
+internal fun Char.isQuotedArgumentWordPart(): Boolean = code > 0x7f || isIdentifierPart()
 
 private val lookupLabelStart = Regex("""(?<![\p{L}\p{N}_`])(?:return|break|continue|this)@\z""")
 private val genericCallStart = Regex("""^<[^\n]*>\s*[({]""")
