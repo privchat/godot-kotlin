@@ -412,8 +412,8 @@ class PreparedRefs:
         self.process.stdout.close()
 
 
-def stage_journal_proof(stack, files, root, admin, journal, manifest):
-    objects = prepare_object_proof(root, admin, manifest)
+def stage_journal_proof(stack, files, root, admin, journal, manifest, *, verified_blobs=None):
+    objects = prepare_object_proof(root, admin, manifest, verified_blobs=verified_blobs)
     if objects is None:
         return
     os.mkdir(OBJECT_PROOF, mode=0o700, dir_fd=journal)
@@ -495,9 +495,9 @@ def create_journal(stack, files, root, admin, project, entries, owner, manifest,
                     index=[old_index, fresh_index], lock=owned_file(journal, "lock-owner")[1])
     verify_slot_metadata(files, project, entries, journal, manifest, 0, "old")
     # Bind both candidate paths to real Git blobs before publishing a recovery intent.
-    verify_commit_pair(root, admin, manifest)
+    verified_blobs = verify_commit_pair(root, admin, manifest, retain_blobs=not flush)
     record = encode_manifest(manifest)
-    stage_journal_proof(stack, files, root, admin, journal, manifest)
+    stage_journal_proof(stack, files, root, admin, journal, manifest, verified_blobs=verified_blobs)
     new_file(files, journal, "manifest.json", record)
     files.sync(journal)
     checkpoint("initializing-ledger")

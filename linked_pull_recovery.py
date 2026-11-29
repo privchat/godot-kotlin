@@ -530,7 +530,7 @@ def verify_root_spellings(root, admin, revisions, paths, *, old_missing=(), new_
                     need(exact_spelling(entries, leaf), "a Git tree has an aliased target path")
 
 
-def verify_recorded_blobs(root, admin, commit, files, role, limit):
+def verify_recorded_blobs(root, admin, commit, files, role, limit, *, retain=False):
     # One literal query supplies every expected leaf. Unexpected descendants,
     # missing leaves and aliased names cannot be substituted for a recorded path.
     names = [name for name, _, _ in files]
@@ -556,7 +556,7 @@ def verify_recorded_blobs(root, admin, commit, files, role, limit):
         need(objects.setdefault(oid, fingerprint) == fingerprint, "recorded Git blob fingerprints disagree")
     need(not leaves, "recorded Git tree contains unexpected descendants")
     if not objects:
-        return
+        return {}
     ids = b"".join(oid + b"\n" for oid in objects)
     headers = [oid + f" blob {size}\n".encode() for oid, (size, _) in objects.items()]
     expected = b"".join(headers)
@@ -566,16 +566,21 @@ def verify_recorded_blobs(root, admin, commit, files, role, limit):
     blobs = git(root, admin, "cat-file", "--batch", input_data=ids, limit=expected_size)
     need(len(blobs) == expected_size, "incomplete recorded Git blobs")
     start = 0
-    for header, (size, digest) in zip(headers, objects.values(), strict=True):
+    saved = {}
+    for oid, header, (size, digest) in zip(objects, headers, objects.values(), strict=True):
         offset = start + len(header)
         end = offset + size
+        data = memoryview(blobs)[offset:end]
         need(blobs[start:offset] == header and blobs[end:end + 1] == b"\n" and
-             hashlib.sha256(memoryview(blobs)[offset:end]).hexdigest() == digest,
+             hashlib.sha256(data).hexdigest() == digest,
              "recorded file digest disagrees with the Git commit")
+        if retain:
+            saved[oid.decode("ascii")] = data
         start = end + 1
+    return saved
 
 
-def verify_commit_pair(root, admin, manifest):
+def verify_commit_pair(root, admin, manifest, *, retain_blobs=False):
     old, new = manifest["old"], manifest["new"]
     files = journal_files(manifest)
     git(root, admin, "merge-base", "--is-ancestor", old, new)
@@ -587,9 +592,11 @@ def verify_commit_pair(root, admin, manifest):
     need(needed == b"".join(name.encode() + b"\0" for name, _, _ in files),
          "commit pair changes paths outside the recorded files")
     if manifest["schema"] == LARGER_SCHEMA:
+        saved = {}
         for role, commit in enumerate((old, new)):
-            verify_recorded_blobs(root, admin, commit, files, role, manifest_size_limit(LARGER_SCHEMA))
-        return
+            saved.update(verify_recorded_blobs(root, admin, commit, files, role,
+                                               manifest_size_limit(LARGER_SCHEMA), retain=retain_blobs))
+        return saved
     for leaf, _, pair in files:
         for commit, record in zip((old, new), pair, strict=True):
             leaf_type = git(root, admin, "--literal-pathspecs", "ls-tree", "-z", commit, "--", leaf)
@@ -616,7 +623,9 @@ class ProofTooLarge(RuntimeError):
 
 def proof_git_oid(kind, data, width):
     header = f"{kind} {len(data)}".encode() + b"\0"
-    return hashlib.new("sha1" if width == 40 else "sha256", header + data).hexdigest()
+    digest = hashlib.new("sha1" if width == 40 else "sha256", header)
+    digest.update(data)
+    return digest.hexdigest()
 
 
 def root_tree_entries(data, width):
@@ -690,10 +699,15 @@ def verify_object_proof(manifest, payload):
         changed = {path for path in old.keys() | new.keys() if old.get(path) != new.get(path)}
         need(changed == expected, "archived Git trees changed unrecorded paths")
 
-def prepare_object_proof(root, admin, manifest):
+def prepare_object_proof(root, admin, manifest, *, verified_blobs=None):
     objects = {}
 
     def payload(label, kind, oid, cap):
+        if kind == "blob" and verified_blobs is not None:
+            data = verified_blobs.get(oid)
+            need(data is not None and len(data) <= cap, "Git blob is missing from the verified commit pair")
+            objects[label] = data
+            return data
         need(git(root, admin, "cat-file", "-t", oid) == kind.encode() + b"\n", "Git object has the wrong type")
         size = int(git(root, admin, "cat-file", "-s", oid))
         if kind in ("commit", "tree") and size > cap:
