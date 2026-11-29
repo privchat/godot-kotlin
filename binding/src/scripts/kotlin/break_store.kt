@@ -2002,6 +2002,85 @@ class BreakStore : GodotScript() {
 
     fun kotlin_structured_index_updates_trace(): String = continuationTrace
 
+    fun kotlin_structured_operator_operands(mode: Long): String {
+        continuationTrace = ""
+        var observed = 210L
+        fun step(mark: String, value: Long): Long {
+            continuationTrace += mark
+            observed += 1L
+            return value
+        }
+        fun optional(mark: String, value: Long?): Long? {
+            continuationTrace += mark
+            observed += 1L
+            return value
+        }
+        class Point(val value: Long) {
+            operator fun compareTo(right: Point): Int {
+                continuationTrace += "c"
+                return value.compareTo(right.value)
+            }
+            operator fun rangeTo(right: Long): LongRange {
+                continuationTrace += "r"
+                return value..right
+            }
+            operator fun contains(left: Long): Boolean {
+                continuationTrace += "m"
+                return left <= value
+            }
+        }
+        fun point(mark: String, value: Long): Point = Point(step(mark, value))
+        if (mode == 1L) {
+            val result = step("a", 1L) <=
+                (/* structured numeric comparison opener */
+                    if (mode == 1L) step("b", 2L) else step("x", 0L) // structured numeric comparison inner
+                )
+            return result.toString()
+        }
+        if (mode == 2L) {
+            val result = point("d", 1L) <
+                (/* structured custom comparison opener */
+                    when (mode) { // structured custom comparison inner
+                        2L -> point("e", 2L)
+                        else -> point("x", 0L)
+                    }
+                )
+            return result.toString()
+        }
+        if (mode == 3L) {
+            val result = (point("f", 2L) ..
+                (/* structured custom range opener */
+                    optional("g", null) ?: step("h", 5L) // structured custom range inner
+                )).last
+            return result.toString()
+        }
+        if (mode == 4L) {
+            val result = mode == 4L && (step("i", 2L) !in
+                (/* structured membership opener */
+                    if (mode == 4L) point("j", 5L) else point("x", 1L) // structured membership inner
+                ))
+            return result.toString()
+        }
+        if (mode == 5L) {
+            val result = mode == 0L && (step("x", 2L) in
+                (/* skipped structured membership opener */
+                    if (mode == 5L) point("x", 5L) else point("x", 1L)
+                ))
+            return result.toString()
+        }
+        if (mode == 6L) {
+            val result = point("k", 5L).compareTo(
+                (/* explicit structured comparison opener */
+                    if (mode == 6L) point("l", 2L) else point("x", 1L) // explicit structured comparison inner
+                )
+            )
+            return result.toString()
+        }
+        return observed.toString()
+    }
+
+    fun kotlin_structured_operator_operands_trace(): String = continuationTrace
+
     private fun continuationBoolean(tag: String, value: Boolean): Boolean {
         continuationTrace += tag
         return value

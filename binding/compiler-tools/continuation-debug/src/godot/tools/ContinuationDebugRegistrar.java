@@ -992,7 +992,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         }
 
         private IrExpression instrumentMembershipReceiver(IrCall call, IrExpression receiver) {
-            var proof = splitOperandToken(receiver);
+            var proof = splitOperandToken(operatorOperandStart(receiver));
             if (proof == null || proof.origin() != call.getOrigin()) return receiver;
             var location = splitOperandLocation(proof.operand());
             if (location == null) return receiver;
@@ -1088,7 +1088,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 return call;
             }
 
-            var location = splitOperandSite(right, origin, left.getEndOffset());
+            var location = splitOperandSite(operatorOperandStart(right), origin, left.getEndOffset());
             if (location == null) return call;
             // Keep the resolved operation and evaluate its RHS once, after the LHS.
             if (!(equality || identity) || !isNullConstant(right)) {
@@ -1173,7 +1173,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if (functionFile == null || !scriptFiles.contains(functionFile) ||
                 !function.getName().asString().equals(closed ? "rangeTo" : "rangeUntil")) return value;
             var lower = call.getArguments().get(0);
-            var location = lower == null ? null : splitOperandSite(value, origin, lower.getEndOffset());
+            var location = lower == null ? null : splitOperandSite(operatorOperandStart(value), origin, lower.getEndOffset());
             if (location == null) return value;
             if (frameFunction == null || frameFunction.isInline()) {
                 var legacy = expressionSite(value);
@@ -3637,6 +3637,14 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
         private SplitOperandToken splitOperandToken(Site start) {
             return start == null ? null : splitOperators.operatorOperands().get(
                 new SourcePosition(start.line(), entry.getColumnNumber(start.offset())));
+        }
+
+        private Site operatorOperandStart(IrExpression value) {
+            var start = splitOperandStart(value);
+            // Keep conditional IR inside inline helpers available for proving
+            // the invocation of an authored callback.
+            return start == null && frameFunction != null && !frameFunction.isInline()
+                ? structuredValueStart(value) : start;
         }
 
         private Site splitOperandStart(IrExpression value) {

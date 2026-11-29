@@ -719,6 +719,29 @@ def structured_index_updates(source):
     return fixture, expected
 
 
+def structured_operator_operands(source):
+    function = "kotlin_structured_operator_operands"
+    body = method_lines(source, function)
+    markers = ("structured numeric comparison opener", "structured custom comparison opener",
+               "structured custom range opener", "structured membership opener",
+               "explicit structured comparison inner", "structured numeric comparison inner",
+               "structured custom comparison inner", "structured custom range inner",
+               "structured membership inner", "skipped structured membership opener",
+               "explicit structured comparison opener")
+    anchors = [next(i for i, line in body if marker in line) for marker in markers]
+    trace = "kotlin_structured_operator_operands_trace"
+    fixture = {
+        "anchors": anchors,
+        "calls": [call for mode in range(7) for call in ([function, mode], [trace])],
+        "integer_arguments": True,
+        "results": ["210", "", "true", "ab", "true", "dec", "5", "fghr", "false", "jim", "false", "", "1", "klc"],
+    }
+    expected = [([STORE, line, function], {"continuationTrace": prefix, "observed": observed})
+                for line, prefix, observed in zip(anchors[:5], ("a", "d", "f", "", "k"),
+                                                   (211, 211, 211, 210, 211), strict=True)]
+    return fixture, expected
+
+
 def grouped_custom_ranges(source):
     function = "kotlin_grouped_custom_ranges"
     body = method_lines(source, function)
@@ -2412,6 +2435,7 @@ CASES = {
     "structured-template-operands": structured_template_operands,
     "structured-index-operands": structured_index_operands,
     "structured-index-updates": structured_index_updates,
+    "structured-operator-operands": structured_operator_operands,
     "safe-values": safe_values,
     "grouped-membership": grouped_membership,
     "split-type-operands": split_type_operands,
