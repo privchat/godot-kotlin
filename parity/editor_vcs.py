@@ -1672,7 +1672,8 @@ def submodule_alias_commit(repository, base, paths, author):
 
         def index(*args):
             return subprocess.check_output(
-                ["/usr/bin/git", "-C", str(repository), "-c", "core.ignorecase=false", *args],
+                ["/usr/bin/git", "-C", str(repository), "-c", "core.ignorecase=false",
+                 "-c", "core.precomposeUnicode=false", *args],
                 text=True, env=env,
             ).strip()
 
@@ -1680,8 +1681,11 @@ def submodule_alias_commit(repository, base, paths, author):
         for path in paths:
             index("update-index", "--add", "--cacheinfo", "100644", blob, path)
         tree = index("write-tree")
-    return git(repository, *author, "-c", "commit.gpgSign=false", "commit-tree", tree, "-p", base,
-               "-m", "Selected submodule tree aliases checkout names").strip()
+    commit = git(repository, *author, "-c", "commit.gpgSign=false", "commit-tree", tree, "-p", base,
+                 "-m", "Selected submodule tree aliases checkout names").strip()
+    actual = git(repository, "ls-tree", "-r", "-z", "--name-only", commit).split("\0")
+    assert set(paths).issubset(actual), (paths, actual)
+    return commit
 
 
 SUBMODULE_ALIAS_CASES = ("local-case-alias", "local-unicode-alias")
