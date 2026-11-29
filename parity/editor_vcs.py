@@ -1978,10 +1978,14 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
     git(leaf, "add", "--", "asset.txt")
     git(leaf, *author, "commit", "-qm", "Initial leaf")
     initial = git(leaf, "rev-parse", "HEAD").strip()
+    seed = scratch / "nested-leaf-seed.git"
+    git(scratch, "clone", "--bare", "-q", str(leaf), str(seed))
     (leaf / "asset.txt").write_bytes(b"after\x00")
     git(leaf, "add", "--", "asset.txt")
     git(leaf, *author, "commit", "-qm", "Target leaf")
     target = git(leaf, "rev-parse", "HEAD").strip()
+    remote = scratch / "nested-leaf-authorized.git"
+    git(scratch, "clone", "--bare", "-q", str(leaf), str(remote))
     owner = scratch / "nested-owner-source"
     owner.mkdir()
     git(owner, "init", "-qb", "main")
@@ -1989,7 +1993,7 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
     leaf_path = "internal/leaf"
     sibling_path = "sibling"
     owner_config = owner / ".gitmodules"
-    owner_config.write_text(f'[submodule "leaf"]\n\tpath = {leaf_path}\n\turl = {leaf.as_uri()}\n'
+    owner_config.write_text(f'[submodule "leaf"]\n\tpath = {leaf_path}\n\turl = {remote.as_uri()}\n'
                             f'[submodule "sibling"]\n\tpath = {sibling_path}\n\turl = {leaf.as_uri()}\n')
     git(owner, "add", "--", ".gitmodules")
     git(owner, "update-index", "--add", "--cacheinfo", "160000", target, leaf_path)
@@ -1998,7 +2002,8 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
     owner_tip = git(owner, "rev-parse", "HEAD").strip()
 
     results = {}
-    all_cases = ("managed", "embedded-owner", "misaligned-owner", "staged-owner", "edited-declaration",
+    all_cases = ("managed", "embedded-owner", "managed-fetch", "managed-refuse-fetch",
+                 "misaligned-owner", "staged-owner", "edited-declaration",
                  "dirty-leaf", "no-switch-grant", "no-write-grant")
     for case in cases or all_cases:
         root = scratch / f"nested-submodule-{case}"
@@ -2017,8 +2022,20 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
             git(root, "clone", "--no-hardlinks", "-q", str(owner), outer_path)
         else:
             git(root, "-c", "protocol.file.allow=always", "submodule", "update", "--init", "--", outer_path)
-        git(outer, "-c", "protocol.file.allow=always", "submodule", "update", "--init")
+        fetching = case in ("managed-fetch", "managed-refuse-fetch")
+        if fetching:
+            git(outer, "update-index", "--cacheinfo", "160000", initial, leaf_path)
+            git(outer, "submodule", "init", "--", leaf_path)
+            git(outer, "-c", "protocol.file.allow=always", "-c", f"submodule.leaf.url={seed.as_uri()}",
+                "submodule", "update", "--", leaf_path)
+            git(outer, "update-index", "--cacheinfo", "160000", target, leaf_path)
+            git(outer, "-c", "protocol.file.allow=always", "submodule", "update", "--init", "--", sibling_path)
+        else:
+            git(outer, "-c", "protocol.file.allow=always", "submodule", "update", "--init")
         git(child, "switch", "-qc", "keep-leaf-branch", initial)
+        objects = lambda: git(child, "cat-file", "--batch-all-objects", "--batch-check=%(objectname)").splitlines()
+        before_objects = objects()
+        assert (target not in before_objects) == fetching, case
         (sibling / "asset.txt").write_bytes(b"preserve unselected child\xff")
         if case in ("misaligned-owner", "staged-owner"):
             git(outer, "switch", "-qc", "owner-diverged")
@@ -2031,7 +2048,7 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
                 f.write("# preserve user text\n")
         elif case == "dirty-leaf":
             (child / "asset.txt").write_bytes(b"preserve local edit\xff")
-        allowed = case in ("managed", "embedded-owner")
+        allowed = case in ("managed", "embedded-owner", "managed-fetch")
         selected = f"{outer_path}/{leaf_path}"
         (root / "submodule-checkout.json").write_text(json.dumps({
             "path": selected, "expected": allowed, "update": True, "detach_attached": True,
@@ -2047,7 +2064,8 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
         leaf_paths = [admins[2] / "HEAD", admins[2] / "index", child / "asset.txt"]
         leaf_before = snapshot(leaf_paths)
         refs = [git(repo, "for-each-ref", "--format=%(refname) %(objectname)") for repo in repositories]
-        result = run(engine, root, "--editor", write=case != "no-write-grant", launch_options=(
+        result = run(engine, root, "--editor", write=case != "no-write-grant",
+                     remote_root=remote if case == "managed-fetch" else None, launch_options=(
             {} if case == "no-switch-grant" else {"GODOT_KOTLIN_VCS_SWITCH_WORKTREE_ROOT": str(root)}
         ))
         flag = str(allowed).lower()
@@ -2063,6 +2081,9 @@ def verify_nested_submodule_update(engine, scratch, extension_dir, *, cases=None
             assert (child / "asset.txt").read_bytes() == b"after\x00"
         else:
             assert snapshot(leaf_paths) == leaf_before
+        assert (target in objects()) == (allowed or not fetching), case
+        if not allowed or not fetching:
+            assert objects() == before_objects, case
         results[case] = {"exit": result["exit"], "updated": allowed, "ancestors_sibling_and_refs_preserved": True}
         print(f"VCS_NESTED_SUBMODULE case={case} updated={flag} preserved=true", flush=True)
     return results
