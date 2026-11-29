@@ -11679,11 +11679,13 @@ func _kotlin_parameter_lookup() -> void:
 	_check(editor != null and DisplayServer.get_name() == "headless", "parameter lookup requires the headless Kotlin CodeEdit")
 	if editor != null:
 		var previous := editor.text
-		if OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE_FOCUS") != "named_arguments":
+		var focus := OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE_FOCUS")
+		if focus != "named_arguments":
 			_check(await _parameter_lookup_workflow(editor, path), "parameter and local declaration lookup failed")
 			_check(await _destructured_lookup_workflow(editor, path), "destructured declaration lookup failed")
 			_check(await _implicit_invoke_lookup_workflow(editor), "implicit invocation lookup failed")
-		_check(await _named_argument_lookup_workflow(editor), "named argument label lookup failed")
+		if focus != "parameter_declarations":
+			_check(await _named_argument_lookup_workflow(editor), "named argument label lookup failed")
 		editor.text = previous
 		editor.tag_saved_version()
 		_check(scripts.close_file(path) == OK, "failed to close the parameter lookup tab")

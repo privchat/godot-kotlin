@@ -1452,6 +1452,10 @@ val String.p5244ExternalLength get() = length
             if mode == "kcompilercompletion" and focus == "compiler_context":
                 marker = "KOTLIN_COMPILER_CONTEXT_RESULT"
             sessions = [(engine, project, env, marker)]
+            if mode == "kparameterlookup" and not focus:
+                env["GODOT_KOTLIN_EDITOR_PROBE_FOCUS"] = "parameter_declarations"
+                named = dict(env, GODOT_KOTLIN_EDITOR_PROBE_FOCUS="named_arguments")
+                sessions.append((engine, project, named, marker))
             if mode == "kattachedbarecompletion":
                 valid, mismatch = attached_menu_library(scratch, env)
                 env["GODOT_KOTLIN_COMPLETION_LIBRARY_ATTACHMENTS"] = str(valid)
