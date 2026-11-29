@@ -33,6 +33,11 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- 独立 K2 可解析普通函数或点限定成员作为实参的重载。在真实 CodeEdit 中，独立 K2 命中从 3 项增至 5 项，三项无效输入拒绝，编辑缓冲区和磁盘保留。[嵌套调用验收](../logs/development/beta3-p0-nested-call-navigation/result.json)
+- 标准库同步回退回调的作者断点覆盖 ifEmpty、ifBlank、getOrElse 和 getOrPut。5 项无头回归核对 63 次停点，新增 11 次，其中 9 次取得完整局部值，2 次链式字符转换仍缺少回调内部变量。[回调断点验收](../logs/development/beta3-p0-inline-fallback-locals/result.json)
+- Kotlin 支持用活的非引用计数对象组成 Array 或 Dictionary 键。FileAccess 默认写入保留对象 ID，按身份匹配别名，释放后拒绝再次写入且游标不变。[对象键写入验收](../logs/development/beta3-p0-borrowed-compound-safe-write/result.json)
+- 关联工作树 Pull 可创建缺失的多级目录树，包括现有目录下的缺失子树。实际 SIGKILL 后恢复、回滚、既有父目录变更拒绝和报外来文件等路径均有证据。[目录树验收](../logs/development/beta3-p0-linked-pull-nested-directory-trees/result.json)
+
 - 完整索引内，独立 K2 按实参里的有界 if 或 when 表达式定位 Int／String 重载，无完整分支的调用拒绝。真实 CodeEdit 独立 K2 命中由 1 项增至 3 项，并保留缓冲区和磁盘内容。[条件实参导航](../logs/development/beta3-p0-conditional-call-navigation/result.json)
 - 调试器可在加法必然回绕但不归零、乘法可证明不溢出且非零时读取作者局部值。六项无头回归核对 80 次停点，其中新增场景 12 次，可能归零仍保留安全快照。[断点对照](../logs/development/beta3-p0-wrap-product-divisors/result.json)
 - 关联工作树 Pull 支持同一事务创建多个顶层目录。部分发布后可从已确认的位置恢复，回滚记录实际保留的目录，并拒绝覆盖外来文件。最终 10 个多目录、33 个事务、18 个边界和 6 个真实编辑器用例通过。用例之间有重叠。[多目录事务证据](../logs/development/beta3-p0-linked-pull-multiple-directories/result.json)
