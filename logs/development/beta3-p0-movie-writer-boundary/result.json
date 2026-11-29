@@ -1,0 +1,28 @@
+{
+  "engine_commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+  "stock_exit": 0,
+  "dotnet_exit": 0,
+  "census_gate_exit": 0,
+  "probe": "parity/movie-writer-registration/probe.gd",
+  "logs": [
+    "stock.log",
+    "dotnet.log",
+    "census-gate.log"
+  ],
+  "source_sites": [
+    "servers/movie_writer/movie_writer.cpp:44",
+    "servers/movie_writer/movie_writer.cpp:47",
+    "servers/movie_writer/movie_writer.cpp:52",
+    "servers/movie_writer/movie_writer.cpp:79",
+    "servers/movie_writer/movie_writer.cpp:138",
+    "servers/movie_writer/movie_writer.h:78"
+  ],
+  "inventory": {
+    "members": 1114,
+    "triggerable_names": 764,
+    "probe_override_spellings": 333,
+    "product_reachable_names": 495,
+    "product_probe_override_spellings": 198
+  },
+  "scope": "Public surface and source inventory only. No registered writer or frame output acceptance."
+}
