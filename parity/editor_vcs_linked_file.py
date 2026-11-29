@@ -12,13 +12,14 @@ from editor_vcs import ROOT, git, prepare, run
 from editor_vcs_buffer_panel import ADDON, PROJECT
 
 sys.path.insert(0, str(ROOT))
-from linked_pull_recovery import journal_files
+from linked_pull_recovery import EXPANDED_SCHEMA, EXPANDED_FILE_LIMIT, EXPANDED_PARENT_LIMIT, journal_files
 
 PROBE = r'''@tool
 extends EditorPlugin
 
 const PREVIEW := "Preview Linked Git Pull"
 const APPLY := "Verify and Apply Linked Git Files"
+const APPLY_EXPANDED := "Verify and Apply Expanded Linked Git Files"
 
 func _enter_tree() -> void:
 	_run.call_deferred()
@@ -51,8 +52,9 @@ func _run() -> void:
 	var code: CodeEdit
 	var original := ""
 	var drafted := ""
-	if mode in ["apply", "mixed", "deep-set", "deep-mixed", "deep-large-mixed", "open", "open-batch", "deep-open"]:
-		code = _open_buffer(leaf if mode in ["open", "open-batch", "deep-open"] else "unrelated.gd")
+	if mode in ["apply", "mixed", "deep-set", "deep-mixed", "deep-large-mixed", "open", "open-batch", "deep-open",
+			"expanded-max", "expanded-open"]:
+		code = _open_buffer(leaf if mode in ["open", "open-batch", "deep-open", "expanded-open"] else "unrelated.gd")
 		if code == null:
 			get_tree().quit(2)
 			return
@@ -69,7 +71,9 @@ func _run() -> void:
 	var input := preview.find_child("KotlinGitTrackerInput", true, false) as LineEdit
 	input.text = "refs/remotes/origin/linked"
 	preview.get_ok_button().pressed.emit()
-	if not _action(APPLY, true):
+	var apply_menu := APPLY_EXPANDED if bool(facts.expanded) else APPLY
+	if not _action(apply_menu, true):
+		print("VCS_LINKED_FILE_MISSING_ACTION ", apply_menu)
 		get_tree().quit(4)
 		return
 	var panel := base.find_child("KotlinGitBufferDiff", true, false) as TextEdit
@@ -78,7 +82,7 @@ func _run() -> void:
 	var expected: String = facts.expected
 	if bool(facts.refused):
 		outcome = dialog == null and expected in panel.text
-	elif dialog != null and dialog.visible and str(facts.new) in dialog.dialog_text:
+	elif dialog != null and dialog.visible and dialog.title == apply_menu and str(facts.new) in dialog.dialog_text:
 		var paths := dialog.find_child("KotlinGitApplyPaths", true, false) as TextEdit
 		var selection_ok := paths != null and not paths.editable and paths.text.split("\n").size() == int(facts.changes.size())
 		for change: String in facts.changes:
@@ -88,7 +92,7 @@ func _run() -> void:
 			await get_tree().process_frame
 			outcome = selection_ok and not dialog.visible
 		else:
-			if mode == "late-open":
+			if mode in ["late-open", "expanded-late-open"]:
 				code = _open_buffer(leaf)
 				if code == null:
 					get_tree().quit(5)
@@ -98,7 +102,7 @@ func _run() -> void:
 				code.set_caret_column(0)
 				code.insert_text_at_caret("# unsaved draft\n")
 				drafted = code.text
-			elif mode in ["late-disk", "deep-late-disk"]:
+			elif mode in ["late-disk", "deep-late-disk", "expanded-late-disk"]:
 				var file := FileAccess.open("res://" + leaf, FileAccess.WRITE)
 				file.store_string("outside editor\n")
 				file.close()
@@ -118,7 +122,7 @@ func _run() -> void:
 	await get_tree().process_frame
 	var cleanup := not is_instance_valid(panel) and not is_instance_valid(preview) and not is_instance_valid(dialog)
 	cleanup = cleanup and base.find_child("KotlinGitApplyPaths", true, false) == null
-	cleanup = cleanup and not _action(APPLY) and not _action(PREVIEW)
+	cleanup = cleanup and not _action(APPLY) and not _action(APPLY_EXPANDED) and not _action(PREVIEW)
 	var ok := outcome and undo and cleanup
 	print("VCS_LINKED_FILE case=", mode, " outcome=", outcome, " undo=", undo, " cleanup=", cleanup, " ok=", ok)
 	get_tree().quit(int(not ok))
@@ -128,10 +132,12 @@ CASES = ("apply", "cancel", "open", "late-open", "dirty", "late-disk", "no-tool"
          "no-grant", "mixed", "small-set", "wide-set", "extended-set", "full-root-set", "open-batch",
          "over-limit", "nested-large-mixed", "new-parent", "unsupported-type",
          "deep-set", "deep-open", "deep-late-disk", "deep-over-depth", "deep-mixed", "deep-large-mixed",
-         "deep-remove-parent")
+         "deep-remove-parent", "expanded-max", "expanded-legacy-limit", "expanded-over-count", "expanded-over-depth",
+         "expanded-open", "expanded-late-open", "expanded-late-disk", "expanded-no-grant")
 APPLIED = {"apply", "mixed", "small-set", "wide-set", "extended-set", "full-root-set", "deep-set",
-           "deep-mixed", "deep-large-mixed", "nested-large-mixed"}
-REFUSED = set(CASES) - APPLIED - {"cancel", "late-open", "late-disk", "deep-late-disk"}
+           "deep-mixed", "deep-large-mixed", "nested-large-mixed", "expanded-max"}
+REFUSED = set(CASES) - APPLIED - {"cancel", "late-open", "late-disk", "deep-late-disk",
+                                 "expanded-late-open", "expanded-late-disk"}
 AUTHOR = ("-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid")
 OLD = "extends Node\n# original\n"
 NEW = "extends Node\n# incoming\n"
@@ -153,10 +159,31 @@ EXPECTED = {
     "deep-remove-parent": "a Git tree has an aliased target path",
     "new-parent": "a Git tree has an aliased target path",
     "unsupported-type": "Only regular non-executable project text and script files",
+    "expanded-legacy-limit": "one to 64 changed files",
+    "expanded-over-count": "changed file count does not match the selected transaction mode",
+    "expanded-over-depth": "supported ordinary path",
+    "expanded-open": "Close the affected file",
+    "expanded-late-open": "after verification",
+    "expanded-late-disk": "has local contents",
+    "expanded-no-grant": "grants are required",
 }
 
 
 def changes_for(case):
+    if case.startswith("expanded-"):
+        count = EXPANDED_FILE_LIMIT + (case == "expanded-over-count")
+        depth = EXPANDED_PARENT_LIMIT + (case == "expanded-over-depth")
+        if case in ("expanded-open", "expanded-late-open", "expanded-late-disk", "expanded-no-grant",
+                    "expanded-over-depth"):
+            count = 2
+        parent = "/".join(f"p{i}" for i in range(depth))
+        changes = {f"{parent}/victim.gd": (OLD, NEW)}
+        if count > 2:
+            changes[f"{parent}/retired.txt"] = ("preserved in archive\n", None)
+            changes[f"{parent}/added.txt"] = (None, "added via menu\n")
+        changes.update({f"{parent}/notes {i:03}.txt": (f"before={i}\n", f"after={i}\n")
+                        for i in range(count - len(changes))})
+        return changes
     if case == "mixed":
         return {
             "story notes.txt": (OLD, NEW),
@@ -242,6 +269,7 @@ def check(case, engine, extension_dir):
         (linked / "addons/probe/probe.gd").write_text(PROBE)
         (linked / "commits.json").write_text(json.dumps({
             "mode": case, "leaf": leaf, "new": new, "refused": case in REFUSED,
+            "expanded": case.startswith("expanded-") and case != "expanded-legacy-limit",
             "expected": "Applied verified linked Pull" if case in APPLIED else EXPECTED.get(case, ""),
             "changes": [f"{'Add' if pair[0] is None else 'Delete' if pair[1] is None else 'Replace'} {path}"
                         for path, pair in changes.items()],
@@ -258,7 +286,7 @@ def check(case, engine, extension_dir):
         launch = {"GODOT_KOTLIN_LINKED_PULL_PYTHON": str(Path(sys.executable).resolve())}
         if case != "no-tool":
             launch["GODOT_KOTLIN_LINKED_PULL_TOOL"] = str(tool)
-        if case != "no-grant":
+        if case not in ("no-grant", "expanded-no-grant"):
             launch["GODOT_KOTLIN_VCS_SWITCH_WORKTREE_ROOT"] = str(linked)
         live = linked / leaf
         if case == "dirty":
@@ -267,7 +295,8 @@ def check(case, engine, extension_dir):
         primary_index = (primary / ".git/index").read_bytes()
         linked_index = (admin / "index").read_bytes()
         unrelated = (linked / "unrelated.gd").read_bytes()
-        result = run(engine, linked, "--editor", write=True, launch_options=launch)["output"]
+        timeout = 240 if case == "expanded-max" else 45
+        result = run(engine, linked, "--editor", write=True, launch_options=launch, timeout=timeout)["output"]
         assert f"VCS_LINKED_FILE case={case} outcome=true undo=true cleanup=true ok=true" in result
         assert "ERROR:" not in result and "factory: allocated=1 freed=1 live=0" in result
         assert (primary / ".git/index").read_bytes() == primary_index
@@ -284,11 +313,14 @@ def check(case, engine, extension_dir):
             if case in ("deep-mixed", "deep-large-mixed", "nested-large-mixed"):
                 assert manifest["schema"] == "godot-kotlin-linked-pull-10"
                 assert len(manifest["parents"]) == (1 if case == "nested-large-mixed" else 8)
+            if case == "expanded-max":
+                assert manifest["schema"] == EXPANDED_SCHEMA and len(manifest["parents"]) == EXPANDED_PARENT_LIMIT
+                assert len(manifest["paths"]) == EXPANDED_FILE_LIMIT
             originals = {path: (archive / slot).read_text() if (archive / slot).is_file() else None
                          for path, slot, _ in journal_files(manifest)}
             assert originals == before
         else:
-            if case in ("dirty", "late-disk", "deep-late-disk"):
+            if case in ("dirty", "late-disk", "deep-late-disk", "expanded-late-disk"):
                 before[leaf] = "outside editor\n"
             assert read_paths(linked, changes) == before
             assert (admin / "index").read_bytes() == linked_index

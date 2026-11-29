@@ -864,7 +864,7 @@ def prepare(project: Path, extension_dir: Path, positive: bool, *, gitlink_histo
 
 
 def run(engine: Path, project: Path, *args: str, write: bool = False, remote_root: Path | None = None,
-        launch_options: dict | None = None) -> dict:
+        launch_options: dict | None = None, timeout: int = 45) -> dict:
     env = dict(os.environ, HOME=str(project.parent / "home"), LANG="en_US.UTF-8", LC_ALL="en_US.UTF-8")
     env = {key: value for key, value in env.items() if not key.startswith("GODOT_KOTLIN_VCS_")}
     env.update(launch_options or {})
@@ -875,7 +875,7 @@ def run(engine: Path, project: Path, *args: str, write: bool = False, remote_roo
     try:
         result = subprocess.run(
             [str(engine), "--headless", "--path", str(project), *args], cwd=project,
-            env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=45)
+            env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=timeout)
     except subprocess.TimeoutExpired as error:
         # TimeoutExpired captures bytes even when subprocess.run uses text mode.
         print((error.output or b"").decode(errors="replace"), end="", flush=True)

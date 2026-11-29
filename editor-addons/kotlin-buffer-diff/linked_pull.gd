@@ -6,6 +6,9 @@ const PYTHON_ENV := "GODOT_KOTLIN_LINKED_PULL_PYTHON"
 const EDITABLE_EXTENSIONS := ["txt", "md", "kt", "gd", "cs"]
 const DEEP_REPLACEMENT_SCHEMA := "godot-kotlin-linked-pull-9"
 const DEEP_FILE_CHANGES_SCHEMA := "godot-kotlin-linked-pull-10"
+const EXPANDED_FILE_SET_SCHEMA := "godot-kotlin-linked-pull-11"
+const EXPANDED_FILE_LIMIT := 128
+const EXPANDED_PARENT_LIMIT := 16
 const RUN_TOOL := """
 import json
 from pathlib import Path
@@ -41,19 +44,26 @@ runpy.run_path(str(target), run_name="__main__")
 """
 
 
-static func inspect(snapshot: PackedStringArray) -> Dictionary:
+static func inspect(snapshot: PackedStringArray, expanded: bool) -> Dictionary:
 	var tools := _tools()
 	if tools.is_empty():
 		return {"reason": "Configure the trusted linked Pull tool and its Python interpreter outside the checkout."}
-	var result := _run(tools, snapshot, "--preview")
+	var result := _run(tools, snapshot, expanded, "--preview")
 	var changes: Variant = result.get("changes")
-	if result.get("state") != "preview" or not changes is Array or changes.is_empty() or changes.size() > 64:
+	var max_files := EXPANDED_FILE_LIMIT if expanded else 64
+	if result.get("state") != "preview" or not changes is Array or changes.is_empty() or changes.size() > max_files:
 		return {"reason": result.get("reason", "Git could not verify this file set.")}
 	if result.get("branch") != snapshot[0] or result.get("tracker") != snapshot[1] \
 		or result.get("old") != snapshot[2] or result.get("new") != snapshot[3]:
 		return {"reason": "The branch or tracker changed. Preview the tracker again."}
 	var schema: String = result.get("schema", "")
-	var max_parents := 8 if schema in [DEEP_REPLACEMENT_SCHEMA, DEEP_FILE_CHANGES_SCHEMA] else 3
+	if expanded != (schema == EXPANDED_FILE_SET_SCHEMA):
+		return {"reason": "The linked Pull tool reported a different file-set mode. Verify the update again."}
+	var max_parents := 3
+	if expanded:
+		max_parents = EXPANDED_PARENT_LIMIT
+	elif schema in [DEEP_REPLACEMENT_SCHEMA, DEEP_FILE_CHANGES_SCHEMA]:
+		max_parents = 8
 	var paths := PackedStringArray()
 	var operations := PackedStringArray()
 	for change in changes:
@@ -76,7 +86,8 @@ static func inspect(snapshot: PackedStringArray) -> Dictionary:
 	var digest: String = result.get("plan_sha256", "")
 	if digest.length() != 64 or not digest.is_valid_hex_number(false):
 		return {"reason": "The linked Pull tool returned an invalid confirmation ID."}
-	return {"paths": paths, "operations": operations, "digest": digest, "tools": tools, "snapshot": snapshot.duplicate()}
+	return {"paths": paths, "operations": operations, "digest": digest, "tools": tools,
+		"snapshot": snapshot.duplicate(), "expanded": expanded}
 
 
 static func apply(confirmation: Dictionary) -> Dictionary:
@@ -86,7 +97,7 @@ static func apply(confirmation: Dictionary) -> Dictionary:
 	if not _can_change(confirmation["paths"]):
 		return {"reason": "The affected file or a text tab opened after verification. Close it and verify again."}
 	var snapshot: PackedStringArray = confirmation["snapshot"]
-	var result := _run(tools, snapshot, "--expect-plan", confirmation["digest"])
+	var result := _run(tools, snapshot, confirmation["expanded"], "--expect-plan", confirmation["digest"])
 	if result.get("state") == "published" and result.get("old") == snapshot[2] \
 		and result.get("new") == snapshot[3] and result.get("retained_preimage") == true:
 		return {"applied": true}
@@ -259,12 +270,16 @@ static func _tools() -> PackedStringArray:
 	return PackedStringArray([python, tool])
 
 
-static func _run(tools: PackedStringArray, snapshot: PackedStringArray, flag: String, digest: String = "") -> Dictionary:
+static func _run(tools: PackedStringArray, snapshot: PackedStringArray, expanded: bool,
+		flag: String, digest: String = "") -> Dictionary:
 	var query := PackedStringArray([
 		"--tracker", snapshot[1], "--expect-old", snapshot[2], "--expect-incoming", snapshot[3],
-		"--auto-file-set", "--allow-deep-replacements", "--allow-deep-file-changes", "--allow-utf8-paths",
-		"--allow-nested-paths", "--allow-additions", "--allow-deletions", flag,
 	])
+	if expanded:
+		query.append("--expanded-file-set")
+	else:
+		query.append_array(PackedStringArray(["--auto-file-set", "--allow-deep-replacements", "--allow-deep-file-changes"]))
+	query.append_array(PackedStringArray(["--allow-utf8-paths", "--allow-nested-paths", "--allow-additions", "--allow-deletions", flag]))
 	if not digest.is_empty():
 		query.append(digest)
 	return _run_tool(tools, "apply", query)
