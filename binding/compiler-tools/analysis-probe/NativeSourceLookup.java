@@ -57,6 +57,7 @@ import org.jetbrains.kotlin.psi.KtDotQualifiedExpression;
 import org.jetbrains.kotlin.psi.KtExpression;
 import org.jetbrains.kotlin.psi.KtFile;
 import org.jetbrains.kotlin.psi.KtFunctionType;
+import org.jetbrains.kotlin.psi.KtIfExpression;
 import org.jetbrains.kotlin.psi.KtImportDirective;
 import org.jetbrains.kotlin.psi.KtLambdaExpression;
 import org.jetbrains.kotlin.psi.KtNameReferenceExpression;
@@ -81,6 +82,8 @@ import org.jetbrains.kotlin.psi.KtUserType;
 import org.jetbrains.kotlin.psi.KtValueArgument;
 import org.jetbrains.kotlin.psi.KtValueArgumentList;
 import org.jetbrains.kotlin.psi.KtValueArgumentName;
+import org.jetbrains.kotlin.psi.KtWhenConditionWithExpression;
+import org.jetbrains.kotlin.psi.KtWhenExpression;
 import org.jetbrains.kotlin.types.Variance;
 
 public final class NativeSourceLookup {
@@ -914,7 +917,8 @@ public final class NativeSourceLookup {
     }
 
     private static boolean isComputedArgument(KtExpression expression) {
-        return (expression instanceof KtBinaryExpression || expression instanceof KtParenthesizedExpression)
+        return (expression instanceof KtBinaryExpression || expression instanceof KtParenthesizedExpression
+                || expression instanceof KtIfExpression || expression instanceof KtWhenExpression)
                 && expression.getTextLength() <= 256 && isComputedOperand(expression, 8);
     }
 
@@ -924,12 +928,42 @@ public final class NativeSourceLookup {
         if (expression instanceof KtParenthesizedExpression parentheses) {
             return isComputedOperand(parentheses.getExpression(), remaining - 1);
         }
+        if (expression instanceof KtIfExpression conditional) {
+            return isBranchCondition(conditional.getCondition(), remaining - 1)
+                    && isComputedOperand(conditional.getThen(), remaining - 1)
+                    && isComputedOperand(conditional.getElse(), remaining - 1);
+        }
+        if (expression instanceof KtWhenExpression cases) {
+            return isBoundedWhen(cases, remaining - 1);
+        }
         if (!(expression instanceof KtBinaryExpression binary)) return false;
         var operator = binary.getOperationToken();
         if (operator != KtTokens.PLUS && operator != KtTokens.MINUS && operator != KtTokens.MUL
                 && operator != KtTokens.DIV && operator != KtTokens.PERC) return false;
         return isComputedOperand(binary.getLeft(), remaining - 1)
                 && isComputedOperand(binary.getRight(), remaining - 1);
+    }
+
+    private static boolean isBranchCondition(KtExpression expression, int remaining) {
+        return remaining > 0 && (expression instanceof KtNameReferenceExpression || isComputedOperand(expression, remaining));
+    }
+
+    private static boolean isBoundedWhen(KtWhenExpression cases, int remaining) {
+        if (remaining == 0 || cases.getSubjectVariable() != null) return false;
+        var subject = cases.getSubjectExpression();
+        if (subject != null && !isBranchCondition(subject, remaining)) return false;
+        var entries = cases.getEntries();
+        if (entries.isEmpty() || entries.size() > 8 || !entries.get(entries.size() - 1).isElse()) return false;
+        for (var entry : entries) {
+            if (!isComputedOperand(entry.getExpression(), remaining)) return false;
+            var conditions = entry.getConditions();
+            if (!entry.isElse() && conditions.length == 0 || conditions.length > 8) return false;
+            for (var condition : conditions) {
+                if (!(condition instanceof KtWhenConditionWithExpression value)
+                        || !isBranchCondition(value.getExpression(), remaining)) return false;
+            }
+        }
+        return true;
     }
 
     private static boolean matchesArguments(KaSession session, KaFunctionCall<?> call, List<KtValueArgument> arguments) {

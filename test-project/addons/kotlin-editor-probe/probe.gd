@@ -181,6 +181,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_context_exact_completion")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysislookup":
 		call_deferred("_kotlin_analysis_lookup")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisconditionalcall":
+		call_deferred("_kotlin_analysis_conditional_call")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysismemberlookup":
 		call_deferred("_kotlin_analysis_member_lookup")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kanalysisconstructorlookup":
@@ -10845,6 +10847,51 @@ func _kotlin_annotation_name_lookup() -> void:
 		_check(FileAccess.get_file_as_string(path) == disk, "annotation lookup touched the source file")
 		await _frames(3)
 	print("KOTLIN_ANNOTATION_NAME_LOOKUP_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+
+func _kotlin_analysis_conditional_call() -> void:
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var scripts := EditorInterface.get_script_editor()
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	var ready := await _until_ms(func():
+		var tab := scripts.get_current_editor()
+		var code := tab.get_base_editor() as CodeEdit if tab != null else null
+		return code != null and code.get_signal_connection_list("symbol_lookup").size() >= 2
+	, 2500)
+	_check(ready and DisplayServer.get_name() == "headless", "conditional call requires headless Kotlin CodeEdit")
+	if ready:
+		var editor := scripts.get_current_editor().get_base_editor() as CodeEdit
+		var original := editor.text
+		var base := EditorInterface.get_base_control()
+		var source := """package test.project
+import sdk.editor.members.Outer
+fun inspect(palette: Outer.Palette, flag: Boolean) = palette.format(7)
+"""
+		var arithmetic := await _analysis_source_preview(editor, base, source.replace("format(7)", "format(3 + 4)"), 4)
+		var conditional := await _analysis_source_preview(editor, base,
+			source.replace("format(7)", "format(if (flag) 7 else 9)"), 4)
+		var cases := await _analysis_source_preview(editor, base,
+			source.replace("format(7)", 'format(when (3) { 1, 3 -> "yes"; else -> "no" })'), 5)
+		_check(arithmetic and conditional and cases, "conditional argument selected the wrong overload")
+		var refused := true
+		for fixture in [
+			"format(if (flag) 7 else unavailable)",
+			"format(when (3) { 2 -> 7 })",
+		]:
+			editor.text = source.replace("format(7)", fixture)
+			refused = await _p5295_lookup_refused(editor, base, "format", 2, editor.get_line(2).find("format") + 1) and refused
+		_check(refused, "unresolved or non-exhaustive conditional argument opened a destination")
+		print("KOTLIN_ANALYSIS_CONDITIONAL_CALL arithmetic=", arithmetic, " if=", conditional, " when=", cases, " refused=", refused)
+		editor.text = original
+		editor.tag_saved_version()
+		_check(scripts.close_file(path) == OK and FileAccess.get_file_as_string(path) == disk,
+			"conditional call lookup changed the original project source")
+	await _frames(3)
+	print("KOTLIN_ANALYSIS_CONDITIONAL_CALL_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 

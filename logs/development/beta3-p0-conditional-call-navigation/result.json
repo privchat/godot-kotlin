@@ -1,0 +1,27 @@
+{
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "command": "python3 parity/editor_tooling.py --analysis-api-dir <locked-analysis-dependencies> --only kanalysisconditionalcall",
+  "verified": [
+    "An if expression with a resolved Boolean parameter chooses the authored Int overload",
+    "A subject when expression with comma-separated cases chooses the authored String overload",
+    "The arithmetic lookup control still selects through standalone K2",
+    "An unresolved branch and a non-exhaustive when do not open a destination",
+    "The read-only destination preview preserves the unsaved buffer and does not write to disk",
+    "The standalone worker declines directly when the complete-source flag is absent"
+  ],
+  "before_explanation": "FIR fallback selected the two conditional calls. Standalone selected only the arithmetic control, so the harness rejected the expected standalone trace.",
+  "before": {
+    "harness_exit": 1,
+    "engine_exit": 0,
+    "standalone_indexed_selections": 1,
+    "engine_seconds": 56.9,
+    "log": "before.log"
+  },
+  "after": {
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "standalone_indexed_selections": 3,
+    "engine_seconds": 55.3,
+    "log": "after.log"
+  }
+}
