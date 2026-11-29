@@ -410,10 +410,14 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                         @Override public void check(CheckerContext context, DiagnosticReporter reporter,
                                                     FirThisReceiverExpression receiver) {
                             if (receiver.isImplicit() || receiver.getConeTypeOrNull() instanceof ConeErrorType
-                                    || !(receiver.getCalleeReference().getBoundSymbol() instanceof FirRegularClassSymbol owner)
                                     || !matchesReceiverKeyword(context, receiver.getSource(), KtNodeTypes.THIS_EXPRESSION, "this")) return;
-                            System.out.println("GODOT_K2_THIS_RECEIVER_CANDIDATE");
-                            reportSourceClassifier(context, owner, Name.identifier("this"));
+                            var symbol = receiver.getCalleeReference().getBoundSymbol();
+                            if (symbol instanceof FirRegularClassSymbol owner) {
+                                System.out.println("GODOT_K2_THIS_RECEIVER_CANDIDATE");
+                                reportSourceClassifier(context, owner, Name.identifier("this"));
+                            } else if (symbol instanceof FirReceiverParameterSymbol parameter) {
+                                reportSourceExtensionReceiver(context, parameter);
+                            }
                         }
                     });
                 }
@@ -1303,6 +1307,19 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
         // The jump target is local to this file, with a real source span for its authored label.
         System.out.println("GODOT_K2_JUMP_LABEL_CANDIDATE");
         reportSourceLocation(context.getContainingFileSymbol().getFir(), declaration, Name.identifier(name), 0);
+    }
+
+    private static void reportSourceExtensionReceiver(CheckerContext context, FirReceiverParameterSymbol parameter) {
+        var declaration = parameter.getContainingDeclarationSymbol();
+        if (!(declaration instanceof FirCallableSymbol<?> callable)
+                || (!(callable instanceof FirNamedFunctionSymbol) && !(callable instanceof FirPropertySymbol))
+                || !callable.getOrigin().getFromSource() || callable.getReceiverParameterSymbol() != parameter) return;
+        var source = parameter.getFir().getTypeRef().getSource();
+        if (source == null || source.getKind() != KtRealSourceElementKind.INSTANCE
+                || source.getElementType() != KtNodeTypes.TYPE_REFERENCE) return;
+        // A named extension has an authored receiver type. Inferred lambda receivers don't share this declaration.
+        System.out.println("GODOT_K2_THIS_RECEIVER_CANDIDATE");
+        reportSourceLocation(declarationFile(context, callable), source, Name.identifier("this"), 0);
     }
 
     private static boolean matchesReceiverKeyword(CheckerContext context, KtSourceElement source,

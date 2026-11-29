@@ -124,6 +124,8 @@ func _enter_tree() -> void:
 		call_deferred("_kotlin_backing_field_lookup")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kthisreceiverlookup":
 		call_deferred("_kotlin_this_receiver_lookup")
+	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kextensionreceiverlookup":
+		call_deferred("_kotlin_extension_receiver_lookup")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "ksuperreceiverlookup":
 		call_deferred("_kotlin_super_receiver_lookup")
 	elif OS.get_environment("GODOT_KOTLIN_EDITOR_PROBE") == "kreturnlabellookup":
@@ -10179,6 +10181,56 @@ class Single : Base<String>() {
 			"super receiver lookup changed the saved file")
 	await _frames(3)
 	print("KOTLIN_SUPER_RECEIVER_LOOKUP_RESULT failures=", failures)
+	get_tree().quit(failures)
+
+
+func _kotlin_extension_receiver_lookup() -> void:
+	await _frames(15)
+	ProjectSettings.set_setting("godot_kotlin/editor/use_builtin_editor", true)
+	var scripts := EditorInterface.get_script_editor()
+	var path := "res://scripts/debug_store.kt"
+	var disk := FileAccess.get_file_as_string(path)
+	EditorInterface.edit_script(load(path), 1, 0, false)
+	await _frames(10)
+	var tab := scripts.get_current_editor()
+	var editor := tab.get_base_editor() as CodeEdit if tab != null else null
+	_check(editor != null and DisplayServer.get_name() == "headless", "extension receiver lookup requires CodeEdit")
+	if editor != null:
+		var original := editor.text
+		var source := """package test.project
+fun
+    String?.nullableReceiver(): String? =
+        this
+val
+    String.propertyReceiver: String
+    get() = this
+class Outer {
+    fun
+        String.memberReceiver(): String =
+            this@memberReceiver
+    fun dispatch(): Outer =
+        this
+}
+val inferred: String.() -> String = {
+    this
+}
+"""
+		for fixture in [["nullable_function", 3, 2], ["property", 6, 5], ["member_label", 10, 9], ["class_control", 12, 7]]:
+			var exact := await _analysis_probe_lookup(editor, source, "this", fixture[1], fixture[2])
+			var unchanged := editor.text == source
+			print("KOTLIN_EXTENSION_RECEIVER_LOOKUP case=", fixture[0], " exact=", exact, " unchanged=", unchanged)
+			_check(exact and unchanged, "this did not select its authored extension receiver")
+		var base := EditorInterface.get_base_control()
+		editor.text = source
+		var refused := await _p5295_lookup_refused(editor, base, "this", 15, editor.get_line(15).find("this") + 1)
+		print("KOTLIN_EXTENSION_RECEIVER_LOOKUP inferred_refused=", refused)
+		_check(refused, "inferred receiver returned an unproven source coordinate")
+		editor.text = original
+		editor.tag_saved_version()
+		_check(scripts.close_file(path) == OK and FileAccess.get_file_as_string(path) == disk,
+			"extension receiver lookup changed the saved file")
+	await _frames(3)
+	print("KOTLIN_EXTENSION_RECEIVER_LOOKUP_RESULT failures=", failures)
 	get_tree().quit(failures)
 
 
