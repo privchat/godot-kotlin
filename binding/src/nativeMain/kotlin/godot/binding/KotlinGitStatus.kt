@@ -2131,24 +2131,23 @@ private fun updateLocalSubmodule(
         val current = verifiedHead() ?: return@gitWrite false
         if (!cleanSubmoduleWorktree(checkout, admin, allowAttached = detachAttached)) return@gitWrite false
         if (current == indexed) return@gitWrite true
+        fun checkoutStillMatches(): Boolean =
+            editorAllowsWorktreeRewrite() && hasTrackedSubmoduleDeclarations(it) &&
+                indexedGitlink(it, path) == indexed && trackedSubmoduleName(it, path) == name &&
+                (!detachAttached || (verifiedSubmoduleWorktreeAdmin(it, path, name) == admin &&
+                    headReference() == originalHead)) &&
+                verifiedHead() == current && cleanSubmoduleWorktree(checkout, admin, allowAttached = detachAttached)
+
         val indexedType = runGit(checkout, "cat-file", "-t", indexed, gitDirectory = admin)?.trim()
         if (indexedType == null) {
-            // Detaching a user's branch is a local operation against an already present commit.
-            if (detachAttached) return@gitWrite false
-            if (!fetchLocalSubmoduleRevision(it, checkout, admin, name, current, indexed)) return@gitWrite false
-            // Re-read both sides after the fetch so an intervening editor or Git operation
-            // cannot silently change the requested revision or establish a branch checkout.
-            if (!editorAllowsWorktreeRewrite() || !hasTrackedSubmoduleDeclarations(it) ||
-                indexedGitlink(it, path) != indexed || trackedSubmoduleName(it, path) != name ||
-                verifiedHead() != current ||
-                !cleanSubmoduleWorktree(checkout, admin)) return@gitWrite false
+            // The authorized bare repository supplies only the exact indexed commit.
+            // Read both snapshots again before detaching the verified child HEAD.
+            if (!fetchLocalSubmoduleRevision(it, checkout, admin, name, current, indexed) ||
+                !checkoutStillMatches()) return@gitWrite false
         } else if (indexedType != "commit") return@gitWrite false
         if (runGit(checkout, "merge-base", "--is-ancestor", current, indexed, gitDirectory = admin) == null ||
             !worktreeChangesAllowed(checkout, current, indexed, admin)) return@gitWrite false
-        if (detachAttached && (!editorAllowsWorktreeRewrite() || !hasTrackedSubmoduleDeclarations(it) ||
-                indexedGitlink(it, path) != indexed || trackedSubmoduleName(it, path) != name ||
-                verifiedSubmoduleWorktreeAdmin(it, path, name) != admin || headReference() != originalHead ||
-                verifiedHead() != current || !cleanSubmoduleWorktree(checkout, admin, allowAttached = true))) return@gitWrite false
+        if (detachAttached && !checkoutStillMatches()) return@gitWrite false
         runGit(checkout, "switch", "--detach", "--no-recurse-submodules", "--no-overwrite-ignore",
             indexed, gitDirectory = admin) != null && verifiedHead() == indexed
     }

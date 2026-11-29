@@ -1840,6 +1840,14 @@ def verify_submodule_restore(engine, scratch, extension_dir):
     return results
 
 
+ATTACHED_FETCH_UPDATE_CASES = (
+    "attached-remote", "attached-embedded-remote", "attached-no-file-grant",
+    "attached-wrong-file-grant", "attached-no-worktree-grant", "attached-no-write-grant",
+    "attached-dirty", "attached-child-url-rewritten", "attached-unrelated",
+    "attached-nonregular", "attached-missing",
+)
+
+
 def verify_submodule_fetch_update(engine, scratch, extension_dir, *, cases=None):
     # Match the canonical file-remote grant when macOS TMPDIR spells /private/var as /var.
     scratch = scratch.resolve()
@@ -1878,8 +1886,11 @@ def verify_submodule_fetch_update(engine, scratch, extension_dir, *, cases=None)
     if cases is None:
         cases = ("approved", "approved-absolute", "approved-relative", "relative-noncanonical",
                  "relative-wrong-grant", "relative-child-url-rewritten", "nested-admin", "no-file-grant", "wrong-file-grant",
-                 "no-write-grant", "no-worktree-grant", "dirty", "child-url-rewritten", "missing", "nonregular", "unrelated")
+                 "no-write-grant", "no-worktree-grant", "dirty", "child-url-rewritten", "missing", "nonregular", "unrelated", *ATTACHED_FETCH_UPDATE_CASES)
     for case in cases:
+        attached = case.startswith("attached-")
+        shape = case.removeprefix("attached-")
+        embedded = shape == "embedded-remote"
         project = scratch / f"submodule-fetch-{case}"
         prepare(project, extension_dir, False)
         git(project, "init", "-q", "-b", "parity-main")
@@ -1895,50 +1906,65 @@ def verify_submodule_fetch_update(engine, scratch, extension_dir, *, cases=None)
         # Initial checkout has only 'initial'. The configured authorized remote now
         # contains the requested object and a different tip.
         git(project, "submodule", "init", "--", path)
-        git(project, "-c", "protocol.file.allow=always", "-c", f"submodule.{name}.url={seed.as_uri()}",
-            "submodule", "update", "--checkout", "--", path)
+        if embedded:
+            child.parent.mkdir()
+            git(project, "clone", "--no-hardlinks", "-q", str(seed), path)
+        else:
+            git(project, "-c", "protocol.file.allow=always", "-c", f"submodule.{name}.url={seed.as_uri()}",
+                "submodule", "update", "--checkout", "--", path)
+        if attached:
+            git(child, "switch", "-qc", "keep-local-branch")
         git(child, "remote", "set-url", "origin", remote.as_uri())
         if case.startswith("relative-") or case == "approved-relative":
             relative = "../" + remote.name
             if case == "relative-noncanonical":
                 relative = ".././" + remote.name
             git(project, "config", "--local", f"submodule.{name}.url", relative)
-        admin = project / ".git/modules" / name
-        if case == "dirty":
+        admin = child / ".git" if embedded else project / ".git/modules" / name
+        if shape == "dirty":
             (child / asset.name).write_bytes(b"uncommitted child edit\n")
-        if case in ("child-url-rewritten", "relative-child-url-rewritten"):
+        if shape in ("child-url-rewritten", "relative-child-url-rewritten"):
             git(child, "config", "--local", f"url.{rewritten.as_uri()}.insteadOf", remote.as_uri())
-        target = "1" * 40 if case == "missing" else revisions.get(case, revisions["indexed"])
+        target = "1" * 40 if shape == "missing" else revisions.get(shape, revisions["indexed"])
         git(project, "update-index", "--cacheinfo", "160000", target, path)
-        expected = case in ("approved", "approved-absolute", "approved-relative", "nested-admin")
-        (project / "submodule-checkout.json").write_text(json.dumps({"path": path, "expected": expected, "update": True}))
+        expected = shape in ("approved", "approved-absolute", "approved-relative", "nested-admin",
+                             "remote", "embedded-remote")
+        (project / "submodule-checkout.json").write_text(json.dumps({
+            "path": path, "expected": expected, "update": True, "detach_attached": attached,
+        }))
         (project / "addons/probe/probe.gd").write_text(SUBMODULE_CHECKOUT_PROBE)
 
         watched = (project / ".git/index", project / ".git/config", project / ".git/HEAD", modules,
                    child / ".git", admin / "config", admin / "FETCH_HEAD")
-        snapshot = {item: item.read_bytes() if item.exists() else None for item in watched}
+        snapshot = {item: item.read_bytes() if item.is_file() else None for item in watched}
         child_snapshot = {item: item.read_bytes() for item in (admin / "index", admin / "HEAD", child / asset.name)}
         local_objects = git(child, "cat-file", "--batch-all-objects", "--batch-check=%(objectname)").splitlines()
         assert target not in local_objects, case
         refs = git(child, "for-each-ref", "--format=%(refname) %(objectname)")
-        options = {} if case == "no-worktree-grant" else {"GODOT_KOTLIN_VCS_SWITCH_WORKTREE_ROOT": str(project.resolve())}
-        grant = None if case == "no-file-grant" else seed if case in ("wrong-file-grant", "relative-wrong-grant") else remote
-        result = run(engine, project, "--editor", write=case != "no-write-grant", remote_root=grant, launch_options=options)
+        options = {} if shape == "no-worktree-grant" else {"GODOT_KOTLIN_VCS_SWITCH_WORKTREE_ROOT": str(project.resolve())}
+        grant = None if shape == "no-file-grant" else seed if shape in ("wrong-file-grant", "relative-wrong-grant") else remote
+        result = run(engine, project, "--editor", write=shape != "no-write-grant", remote_root=grant, launch_options=options)
         flag = str(expected).lower()
         output = result["output"]
-        assert f"VCS_SUBMODULE_UPDATE refused=true checkout={flag} repeated={flag}" in output, (case, output)
+        marker = "VCS_SUBMODULE_DETACH_UPDATE" if attached else "VCS_SUBMODULE_UPDATE"
+        assert f"{marker} refused=true checkout={flag} repeated={flag}" in output, (case, output)
         assert "KotlinGitStatus factory: allocated=2 freed=2 live=0" in output and "ERROR:" not in output, (case, output)
-        assert snapshot == {item: item.read_bytes() if item.exists() else None for item in watched}, case
+        assert snapshot == {item: item.read_bytes() if item.is_file() else None for item in watched}, case
         assert git(child, "for-each-ref", "--format=%(refname) %(objectname)") == refs, case
         assert git(child, "rev-parse", "HEAD").strip() == (target if expected else initial), case
         if expected:
             assert (child / asset.name).read_text() == "indexed\n"
             assert git(child, "branch", "--show-current").strip() == ""
+            if attached:
+                assert git(child, "rev-parse", "refs/heads/keep-local-branch").strip() == initial
+            assert revisions["tip"] not in git(child, "cat-file", "--batch-all-objects",
+                                               "--batch-check=%(objectname)").splitlines(), case
         else:
             assert child_snapshot == {item: item.read_bytes() for item in child_snapshot}, case
             assert git(child, "cat-file", "--batch-all-objects", "--batch-check=%(objectname)").splitlines() == local_objects, case
         results[case] = {"exit": result["exit"], "updated": expected, "indexed_object_initially_absent": True,
-                         "parent_unchanged": True, "child_refs_and_fetch_head_unchanged": True}
+                         "parent_unchanged": True, "child_refs_and_fetch_head_unchanged": True,
+                         "attached": attached, "embedded": embedded}
     return results
 
 
