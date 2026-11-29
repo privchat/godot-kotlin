@@ -2,16 +2,25 @@
 
 package godot.scripting
 
+import godot.api.VariantType
 import godot.gdext.*
 
 /**
  * A Packed Variant in an untyped argument or container, such as a mesh surface's vertex or index array.
- * Generated methods with a declared Packed type already accept ordinary Kotlin lists.
+ * Untyped file Variant reads return an independent read-only list with its original [variantType].
+ * Generated methods with a declared Packed type accept ordinary Kotlin lists.
  */
-class PackedArray private constructor(internal val type: GDExtensionVariantType, values: List<Any>) {
+class PackedArray private constructor(internal val type: GDExtensionVariantType, values: List<Any>) : AbstractList<Any>() {
     internal val values: List<Any> = values.toList()
+    val variantType: VariantType get() = VariantType(type.toLong())
+
+    override val size: Int get() = values.size
+
+    override fun get(index: Int): Any = values[index]
 
     companion object {
+        internal fun snapshot(type: GDExtensionVariantType, values: List<Any>): PackedArray = PackedArray(type, values)
+
         fun bytes(values: List<Long>) = PackedArray(GDEXTENSION_VARIANT_TYPE_PACKED_BYTE_ARRAY, values)
         fun int32(values: List<Long>) = PackedArray(GDEXTENSION_VARIANT_TYPE_PACKED_INT32_ARRAY, values)
         fun int64(values: List<Long>) = PackedArray(GDEXTENSION_VARIANT_TYPE_PACKED_INT64_ARRAY, values)

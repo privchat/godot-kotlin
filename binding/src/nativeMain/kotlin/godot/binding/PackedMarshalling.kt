@@ -134,7 +134,7 @@ internal fun variantSArg(value: Any?): SArg = when (value) {
 }
 
 /** P2-8 — a read answer as the Kotlin value of its shape. */
-internal fun variantValue(answer: SArg, site: () -> String): Any? = when (answer) {
+internal fun variantValue(answer: SArg, preservePacked: Boolean = false, site: () -> String): Any? = when (answer) {
     is SArg.Nil -> null
     is SArg.Number -> answer.value
     is SArg.Decimal -> answer.value
@@ -146,9 +146,19 @@ internal fun variantValue(answer: SArg, site: () -> String): Any? = when (answer
     is SArg.Math -> mathValue(answer.mathKind, answer.components)
     is SArg.SignalValue -> answer.value
     is SArg.Object -> borrowedObject(answer.instanceId, site)
-    is SArg.Items -> answer.values.map { cvalueToKotlin(it, site) }
-    is SArg.Entries -> answer.values.associate { (key, value) -> cvalueToKotlin(key, site) to cvalueToKotlin(value, site) }
+    is SArg.Items -> indexedVariantValue(answer.values, answer.packedType, preservePacked, site)
+    is SArg.Entries -> answer.values.associate { (key, value) ->
+        cvalueToKotlin(key, preservePacked, site) to cvalueToKotlin(value, preservePacked, site)
+    }
     else -> error("${site()} answered a ${answer.kind()} Variant, which has no Kotlin value here")
+}
+
+private fun indexedVariantValue(
+    items: List<CValue>, packedType: GDExtensionVariantType?, preservePacked: Boolean, site: () -> String,
+): List<Any?> {
+    val values = items.map { cvalueToKotlin(it, preservePacked, site) }
+    if (!preservePacked || packedType == null) return values
+    return godot.scripting.PackedArray.snapshot(packedType, values.map { requireNotNull(it) })
 }
 
 private fun borrowedObject(id: Long, site: () -> String): godot.scripting.GodotObject {
@@ -164,7 +174,7 @@ private fun borrowedObject(id: Long, site: () -> String): godot.scripting.GodotO
  * P5-346b reuses it for a completion candidate's `default_value` (see [readCodeCompletionOptions]), so the value a
  * Variant carries cannot mean one thing on the `Any?` channel and another inside the engine's own Dictionary.
  */
-internal fun cvalueToKotlin(value: CValue, site: () -> String): Any? = when (value) {
+internal fun cvalueToKotlin(value: CValue, preservePacked: Boolean = false, site: () -> String): Any? = when (value) {
     is CValue.Number -> value.value
     is CValue.Decimal -> value.value
     is CValue.Flag -> value.value
@@ -178,8 +188,8 @@ internal fun cvalueToKotlin(value: CValue, site: () -> String): Any? = when (val
     }
     is CValue.Nil -> null
     // Matrix 1.6 — nested containers, one level of the same mapping each.
-    is CValue.Items -> value.items.map { cvalueToKotlin(it, site) }
-    is CValue.Entries -> value.entries.associate { (key, inner) -> key to cvalueToKotlin(inner, site) }
+    is CValue.Items -> indexedVariantValue(value.items, value.packedType, preservePacked, site)
+    is CValue.Entries -> value.entries.associate { (key, inner) -> key to cvalueToKotlin(inner, preservePacked, site) }
     else -> error("${site()} answered an element with no Kotlin value here")
 }
 

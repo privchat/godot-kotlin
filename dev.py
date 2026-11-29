@@ -10499,6 +10499,27 @@ def verify_visual_shader_code():
     print("Visual shader code: typed port names, engine source generation, refusal and cleanup passed")
 
 
+PACKED_FILE_VARIANTS_TRACE = [
+    "PACKED_FILE_VARIANTS_SHARED kinds=true values=true nested=true ordinary=true identical=true snapshot=true cleanup=true",
+    "PACKED_FILE_VARIANTS_RESULT failures=0",
+]
+
+
+def packed_file_variants_passed(output):
+    trace = [line for line in output.splitlines() if line.startswith("PACKED_FILE_VARIANTS_")]
+    return (trace == PACKED_FILE_VARIANTS_TRACE and not export_log_errors(output)
+            and not re.search(r"Leaked instance|leaked at exit", output))
+
+
+def verify_packed_file_variants():
+    name = "packed-file-variants"
+    output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
+                      "--script", str(ROOT / "parity/packed-file-variants/probe.gd")], name, timeout=60)
+    if not packed_file_variants_passed(output):
+        raise RuntimeError(f"Packed FileAccess Variant round trip failed; see logs/development/{name}.log")
+    print("FileAccess Variants: packed values and nested/empty payloads round-trip byte-identically")
+
+
 VISUAL_SHADER_HOOKS_TRACE = [
     "VISUAL_SHADER_HOOKS_SHARED options=true default=true selected=true persisted=true removed=true released=true",
     "VISUAL_SHADER_HOOKS_RESULT failures=0",
@@ -13424,6 +13445,7 @@ def main():
         verify_outline_rows()
         verify_visual_shader_code()
         verify_visual_shader_hooks()
+        verify_packed_file_variants()
         verify_named_2d_paths()
         verify_named_mesh_indices()
         verify_named_mesh_tangents()

@@ -68,7 +68,11 @@ internal sealed class SArg {
      * rules a handler applies to them are [ContainerRules] — the same functions a `List<Long>` parameter runs, which
      * is what makes "the element rule is the parameter rule applied elementwise" true on this channel too.
      */
-    class Items(val values: List<CValue>, val elementBuiltin: Long = 0) : SArg()
+    class Items(
+        val values: List<CValue>,
+        val elementBuiltin: Long = 0,
+        val packedType: GDExtensionVariantType? = null,
+    ) : SArg()
 
     /**
      * A `Dictionary` snapshot. Signals and script parameters keep their text-keyed contract.
@@ -499,7 +503,8 @@ internal fun readSignalArgument(
         GDEXTENSION_VARIANT_TYPE_SIGNAL -> SignalBridge.read(value)?.let { SArg.SignalValue(it) } ?: SArg.Unsupported("SIGNAL")
         GDEXTENSION_VARIANT_TYPE_NODE_PATH -> variantText(value)?.let { SArg.Path(it) } ?: SArg.Unsupported("NODE_PATH")
         GDEXTENSION_VARIANT_TYPE_RID -> readRid(value)?.let { SArg.Rid(it) } ?: SArg.Unsupported("RID")
-        in packedTypes -> memScoped { walkIndexed(this, value) }?.let { SArg.Items(it) } ?: SArg.Unsupported("PACKED_ARRAY")
+        in packedTypes -> memScoped { walkIndexed(this, value) }
+            ?.let { SArg.Items(it, packedType = type) } ?: SArg.Unsupported("PACKED_ARRAY")
         else -> MathKind.of(type)?.let { kind -> readMath(value, kind)?.let { SArg.Math(kind, it) } }
             ?: SArg.Unsupported(variantChannelName(type))
     }

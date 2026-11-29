@@ -140,3 +140,5 @@ glTF 导出由 `append_from_scene` 和 `generate_buffer` 触发 `GLTFDocumentExt
 `VisualShaderNodeCustom` 的 `_get_property_options` 返回 `PackedStringArray`，`_get_global_code` 和 `_get_func_code` 分别接收 `Shader.Mode` 与阶段枚举。官方 beta3 对照用实际 CanvasItem 图触发回调，检查默认及显式选择产生的全局常量、片元函数插入位置、资源保存重载、移除节点后的着色器源码和引用清理。图形界面下拉菜单和 GPU 渲染的验收仍需对应环境。[无头验证脚本](../parity/visual-shader-hooks/probe.gd)
 
 `GLTFDocumentExtension` 的 `_convert_scene_node`、`_export_post_convert` 和 `_export_preserialize` 接收非空的引擎对象及各自的返回类型。官方 beta3 对照按顺序修改转换节点的三个坐标，经 `generate_buffer` 和 `write_to_filesystem` 两条 GLB 路径重新导入。对照检查原场景、相邻节点、注销、重新注册和引用释放。两个导出阶段的 Error 返回值由引擎记录并继续处理。[无头验证脚本](../parity/gltf-export-conversion/probe.gd)
+
+`FileAccess.getVar` 将全部十种 Godot 打包数组读为带 `variantType` 的只读 `PackedArray` 快照，包括无类型数组或文本键字典中的嵌套值及空打包数组。`PackedArray` 兼容 `List` 读取，交回 `storeVar` 时保留打包类型。官方 beta3 对照验证十种类型、标量边界、嵌套数据以及读写前后文件逐字节一致。[无头验证脚本](../parity/packed-file-variants/probe.gd)

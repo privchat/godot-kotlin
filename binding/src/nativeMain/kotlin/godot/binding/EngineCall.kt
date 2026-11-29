@@ -387,6 +387,7 @@ internal object EngineCall {
         var value: Any? = null
         // SyntaxHighlighter returns a dictionary indexed by integer source columns.
         val allowDictionaryValueKeys = type == "SyntaxHighlighter" && name == "get_line_syntax_highlighting"
+        val preservePacked = type == "FileAccess" && name == "get_var"
         ContainerNesting.allowing {
             NodeAccess.callGenerated(
                 id, type, name, hash, declaredArgs, args.toList(),
@@ -395,7 +396,7 @@ internal object EngineCall {
                 value = if (type == "CodeEdit" && name == "get_code_completion_options") {
                     codeCompletionOptionMaps(answer)
                 } else {
-                    variantValue(answer) { site(type, name) }
+                    variantValue(answer, preservePacked) { site(type, name) }
                 }
             }
         }

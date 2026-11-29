@@ -140,7 +140,12 @@ internal sealed class CValue {
      */
     object Nil : CValue()
 
-    class Items(val items: List<CValue>, val elementBuiltin: Long = 0, val elementClass: String = "") : CValue()
+    class Items(
+        val items: List<CValue>,
+        val elementBuiltin: Long = 0,
+        val elementClass: String = "",
+        val packedType: GDExtensionVariantType? = null,
+    ) : CValue()
 
     /**
      * P5-187 — one `PackedStringArray`, the element of the nested string-array shape
@@ -1030,7 +1035,7 @@ internal object ContainerRules {
  * parameter's class (`Node` / `Node2D` / `RefCounted`) is what refuses a wrong one, so one walk serves all six
  * spellings.
  */
-internal fun containerElement(slot: VariantSlot): CValue? = when (variantTypeOf(slot.pointer)) {
+internal fun containerElement(slot: VariantSlot): CValue? = when (val type = variantTypeOf(slot.pointer)) {
     GDEXTENSION_VARIANT_TYPE_INT -> {
         val fromVariant = Gd.variantToTypeConstructor?.invoke(GDEXTENSION_VARIANT_TYPE_INT) ?: return null
         memScoped {
@@ -1063,7 +1068,10 @@ internal fun containerElement(slot: VariantSlot): CValue? = when (variantTypeOf(
     // engine-API answer* is read as one more level of the same values ([ContainerNesting.allowing]). Script
     // parameters and signal arguments keep refusing it at the walk, as their drivers pin. Bounded: a Godot Array may
     // hold itself, and the walk must not follow it forever.
-    GDEXTENSION_VARIANT_TYPE_ARRAY, in packedTypes -> nested { memScoped { walkIndexed(this, slot.pointer) }?.let { CValue.Items(it) } }
+    GDEXTENSION_VARIANT_TYPE_ARRAY -> nested { memScoped { walkIndexed(this, slot.pointer) }?.let { CValue.Items(it) } }
+    in packedTypes -> nested {
+        memScoped { walkIndexed(this, slot.pointer) }?.let { CValue.Items(it, packedType = type) }
+    }
     GDEXTENSION_VARIANT_TYPE_DICTIONARY -> nested {
         readDictionary(slot.pointer)?.let { pairs ->
             val entries = pairs.map { (key, value) -> ((key as? CValue.Text)?.value ?: return@let null) to value }
@@ -1071,7 +1079,7 @@ internal fun containerElement(slot: VariantSlot): CValue? = when (variantTypeOf(
         }
     }
     // P2-7 — the element of a Packed vector/colour array is a math struct; read it through the P2-1 codec.
-    else -> variantTypeOf(slot.pointer)?.let { MathKind.of(it) }?.let { kind -> readMathPropValue(slot.pointer, kind) }
+    else -> type?.let { MathKind.of(it) }?.let { kind -> readMathPropValue(slot.pointer, kind) }
         ?.let { CValue.Prop(it) }
 }
 
