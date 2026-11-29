@@ -78,7 +78,7 @@ func _ready() -> void:
 	_progress()
 	_collect()
 	_after()
-	_progress_after()
+	_invalid_progress(DIR + "/res.tres", "THR_PROGRESS_AFTER")
 	_unknown()
 	_spin()
 	_sub()
@@ -176,16 +176,15 @@ func _after() -> void:
 		"the language's post-collection channel disagrees with the engine's own answer: %s" % answer)
 	print("THR_AFTER ", answer)
 
-# --- 6.5 a path that was never requested answers the same pair (shared) -----------------------------------------
-func _progress_after() -> void:
+func _invalid_progress(path: String, marker: String) -> void:
 	var progress := []
-	var status := ResourceLoader.load_threaded_get_status(DIR + "/res.tres", progress)
-	var answer := str(store.call("kotlin_progress", DIR + "/res.tres"))
+	var status := ResourceLoader.load_threaded_get_status(path, progress)
+	var answer := str(store.call("kotlin_progress", path))
 	_check(status == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE and progress == [0.0] \
-		and answer == "size=1 value=0.0 loaded=false",
-		"collecting the resource did not clear the subsequent progress poll: %s" % answer)
-	print("THR_PROGRESS_AFTER ", answer)
+		and answer == "size=1 value=0.0 loaded=false", "invalid resource progress disagrees: %s" % answer)
+	print(marker, " ", answer)
 
+# --- 6.5 a path that was never requested answers the same pair (shared) -----------------------------------------
 func _unknown() -> void:
 	var path := DIR + "/unknown.tres"
 	var expected := ResourceLoader.load_threaded_get_status(path)
@@ -195,6 +194,7 @@ func _unknown() -> void:
 	_check(answer == "status_invalid=true get_null=true",
 		"the language's never-requested channel disagrees with the engine's own answer: %s" % answer)
 	print("THR_UNKNOWN ", answer)
+	_invalid_progress(path, "THR_PROGRESS_UNKNOWN")
 
 # --- 6.5 synchronous main-thread polling, default single-worker mode (shared) -----------------------------------
 func _spin() -> void:

@@ -157,4 +157,4 @@ glTF 导出由 `append_from_scene` 和 `generate_buffer` 触发 `GLTFDocumentExt
 
 `Callable.callResult(owner, ...)` 从 Godot 返回成功调用的 Variant。成功的 NIL 对应空值，过期回调和拒绝调用抛出错误。打包数组和受支持的字典类型标签得到保留，顶层引用计数对象与回调由调用方脚本实例持有。官方 beta3 .NET 对照覆盖计算结果、空值、新建资源、返回后再调用的回调、提前释放和所有者销毁。[无头验证脚本](../parity/callable-result/probe.gd)
 
-`ResourceLoader.loadThreadedProgress(path)` 返回同一次引擎轮询所得状态和进度。Kotlin 在 Godot 输出数组释放前复制进度。已完成和已收取的载入分别对照官方 beta3 C# 的 1.0 和 0.0。[无头验证场景](../test-project/scene/threaded_probe.gd)
+`ResourceLoader.loadThreadedProgress(path)` 返回同一次引擎轮询所得状态和进度。Kotlin 在 Godot 输出数组释放前复制进度。已完成的载入对照官方 beta3 C# 的 1.0，已收取和从未请求的路径均返回无效状态与 0.0。[无头验证场景](../test-project/scene/threaded_probe.gd)
