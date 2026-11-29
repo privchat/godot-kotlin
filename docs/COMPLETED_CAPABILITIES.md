@@ -31,6 +31,13 @@
 
 ## 本地已实现，待统一验收
 
+### Godot beta3 父类型跳转、when 标签断点、数学字典键与子模块获取
+
+- **源码导航**。`super` 关键字按 FIR 解析跳到父类型。官方 beta3 CodeEdit 验证普通父类型、泛型父类限定、接口限定和属性接收者，既有成员跳转与 `this` 跳转继续通过。错类型实参拒绝并保留未保存内容。[无头夹具](../test-project/addons/kotlin-editor-probe/probe.gd)
+- **调试**。作为 `when` 动态相等标签的分组条件和 `try` 在作者组起点停住。真远程调试覆盖 18 次停点；Kotlin/Native 对照核对六条路径、缓存 subject 只求值一次、逗号候选短路、副作用顺序与原有 Elvis 停点。[无头夹具](../parity/debugger_authored_conditions.py)
+- **文件与传输**。十二类浮点分量数学键经官方 beta3 Kotlin/C# 文件往返逐字节一致，保留类型标签和已测原始分量。覆盖单精度归并、负零、quiet NaN、等价键原子拒绝和句柄清理。代表性的 `Dictionary[Vector2, Rect2]` 另通过流和分包对照。[文件夹具](../parity/file-integral-keys/probe.gd) · [传输夹具](../parity/stream-packet-variants/probe.gd)
+- **Git**。已打开命名分支的子仓可从显式授权的本机裸仓获取父索引精确指定的缺失后继，再分离检出。官方 beta3 编辑器验证父仓管理和旧式内嵌布局，原命名分支、父索引、配置和 FETCH_HEAD 保持。拒绝缺权限、重写地址、脏子仓、无关历史和非普通文件的输入。[无头夹具](../parity/editor_vcs.py)
+
 ### Godot beta3 接收者跳转、赋值断点、浮点字典键与目录拆分
 
 - **源码导航**。显式 `this` 关键字跳到 FIR 绑定的作者类或对象声明，包括内层类、命名对象及同一位置的内外层标签。真实 CodeEdit 四种落点准确，未知标签拒绝，未保存缓冲区保留。标签文本本身和由扩展或 lambda 提供的接收者另按源码坐标验证。[无头夹具](../test-project/addons/kotlin-editor-probe/probe.gd)
