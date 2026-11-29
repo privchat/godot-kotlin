@@ -161,6 +161,7 @@ internal sealed class CValue {
         val entries: List<Pair<CValue, CValue>>,
         val keyBuiltin: Long = 0,
         val valueBuiltin: Long = 0,
+        val engineKeyHash: Long? = null,
     ) : CValue()
 
     /**
@@ -2950,7 +2951,7 @@ private fun <K : Any, T> readDictionaryValues(
 }
 
 /** Calls a zero-argument method on a Variant and hands back the constructed result slot (caller destroys it). */
-private fun callNoArgs(mem: MemScope, self: GDExtensionConstVariantPtr?, method: String): VariantSlot? {
+internal fun callNoArgs(mem: MemScope, self: GDExtensionConstVariantPtr?, method: String): VariantSlot? {
     val call = Gd.variantCall ?: return null
     val name = cachedStringName(method)
     val result = VariantSlot.uninitialized(mem)
@@ -2975,7 +2976,8 @@ internal fun readFileDictionary(value: GDExtensionConstVariantPtr?): CValue.File
     }
     val keyBuiltin = readBuiltin("get_typed_key_builtin") ?: return null
     val valueBuiltin = readBuiltin("get_typed_value_builtin") ?: return null
-    if (keyBuiltin !in fileContainerBuiltins || valueBuiltin !in fileContainerBuiltins) {
+    val supportedKey = keyBuiltin in fileContainerBuiltins || keyBuiltin == GDEXTENSION_VARIANT_TYPE_DICTIONARY.toLong()
+    if (!supportedKey || valueBuiltin !in fileContainerBuiltins) {
         // Other declared element types stay on the pre-existing untyped value view.
         return CValue.FileDictionary(entries)
     }
@@ -3028,7 +3030,7 @@ private fun readFileArrayKey(slot: VariantSlot): CValue? {
 private fun readFileDictionaryKey(slot: VariantSlot): CValue? {
     when (variantTypeOf(slot.pointer)) {
         GDEXTENSION_VARIANT_TYPE_ARRAY -> return readFileArrayKey(slot)
-        GDEXTENSION_VARIANT_TYPE_DICTIONARY -> return null
+        GDEXTENSION_VARIANT_TYPE_DICTIONARY -> return readDictionaryVariantKey(slot)
         else -> Unit
     }
     val value = containerElement(slot)
@@ -3109,6 +3111,7 @@ internal fun readDictionary(
 internal fun readArrayKeyDictionary(
     self: GDExtensionConstVariantPtr?,
     readKey: (VariantSlot) -> CValue? = ::containerElement,
+    readValue: (VariantSlot) -> CValue? = ::containerElement,
 ): List<Pair<CValue, CValue>>? = memScoped {
     val getKeyed = Gd.variantGetKeyed ?: return null
     val getIndexed = Gd.variantGetIndexed ?: return null
@@ -3129,13 +3132,19 @@ internal fun readArrayKeyDictionary(
             break
         }
         val key = readKey(keySlot)
+        if (key == null) {
+            keySlot.destroy()
+            keys.destroy()
+            KotlinScriptType.count("container_fail")
+            return null
+        }
         valid.value = 0.toUByte()
         getKeyed.invoke(self, keySlot.pointer, value.pointer, valid.ptr)
         value.markConstructed()
-        val held = if (valid.value != 0.toUByte()) containerElement(value) else null
+        val held = if (valid.value != 0.toUByte()) readValue(value) else null
         value.destroy()
         keySlot.destroy()
-        if (key == null || held == null) {
+        if (held == null) {
             keys.destroy()
             KotlinScriptType.count("container_fail")
             return null

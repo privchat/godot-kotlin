@@ -1,0 +1,102 @@
+@file:OptIn(kotlinx.cinterop.ExperimentalForeignApi::class)
+
+package godot.binding
+
+import godot.api.VariantType
+import godot.gdext.*
+import godot.scripting.DictionaryVariantKey
+import kotlinx.cinterop.*
+
+private const val MAX_DICTIONARY_KEY_ENTRIES = 128
+private const val MAX_DICTIONARY_KEY_TEXT = 1024
+
+private fun supportedKeyType(type: VariantType): Boolean =
+    type == VariantType.NIL || type == VariantType.STRING
+
+private fun supportedValueType(type: VariantType): Boolean = when (type) {
+    VariantType.NIL, VariantType.BOOL, VariantType.INT, VariantType.FLOAT, VariantType.STRING -> true
+    else -> false
+}
+
+private fun CValue.dictionaryKeyValueType(): VariantType? = when (this) {
+    is CValue.Nil -> VariantType.NIL
+    is CValue.Flag -> VariantType.BOOL
+    is CValue.Number -> VariantType.INT
+    is CValue.Decimal -> VariantType.FLOAT.takeUnless { value.isNaN() }
+    is CValue.Text -> VariantType.STRING.takeIf { value.length <= MAX_DICTIONARY_KEY_TEXT }
+    else -> null
+}
+
+private fun VariantSlot.readKeyInteger(method: String): Long? = memScoped {
+    val result = callNoArgs(this, pointer, method) ?: return@memScoped null
+    try { variantReadInt(result.pointer) } finally { result.destroy() }
+}
+
+private fun readKeyText(slot: VariantSlot): CValue.Text? {
+    if (variantTypeOf(slot.pointer) != GDEXTENSION_VARIANT_TYPE_STRING) return null
+    val length = slot.readKeyInteger("length") ?: return null
+    if (length !in 0L..MAX_DICTIONARY_KEY_TEXT.toLong()) return null
+    val value = containerElement(slot) as? CValue.Text ?: return null
+    return value.takeIf { it.value.length <= MAX_DICTIONARY_KEY_TEXT }
+}
+
+private fun readKeyValue(slot: VariantSlot): CValue? = when (variantTypeOf(slot.pointer)) {
+    GDEXTENSION_VARIANT_TYPE_STRING -> readKeyText(slot)
+    GDEXTENSION_VARIANT_TYPE_NIL, GDEXTENSION_VARIANT_TYPE_BOOL, GDEXTENSION_VARIANT_TYPE_INT,
+    GDEXTENSION_VARIANT_TYPE_FLOAT -> containerElement(slot)?.takeIf { it.dictionaryKeyValueType() != null }
+    else -> null
+}
+
+internal fun readDictionaryVariantKey(slot: VariantSlot): CValue.FileDictionary? {
+    val size = slot.readKeyInteger("size") ?: return null
+    if (size !in 0L..MAX_DICTIONARY_KEY_ENTRIES.toLong()) return null
+    val keyBuiltin = slot.readKeyInteger("get_typed_key_builtin") ?: return null
+    val valueBuiltin = slot.readKeyInteger("get_typed_value_builtin") ?: return null
+    if (!supportedKeyType(VariantType(keyBuiltin)) || !supportedValueType(VariantType(valueBuiltin))) return null
+    val entries = readArrayKeyDictionary(slot.pointer, ::readKeyText, ::readKeyValue) ?: return null
+    val hash = slot.readKeyInteger("hash") ?: return null
+    // HashMap reserves zero for empty buckets, so its actual hash comparison maps zero to one.
+    return CValue.FileDictionary(entries, keyBuiltin, valueBuiltin, if (hash == 0L) 1L else hash)
+}
+
+internal fun CValue.FileDictionary.dictionaryVariantKey(): DictionaryVariantKey =
+    DictionaryVariantKey(entries.map { (key, value) ->
+        (key as CValue.Text).value to cvalueToKotlin(value) { "serialized Dictionary key" }
+    }, VariantType(keyBuiltin), VariantType(valueBuiltin), requireNotNull(engineKeyHash))
+
+private fun encodeKeyEntries(entries: List<Pair<String, Any?>>, valueType: VariantType): List<Pair<CValue, CValue>> {
+    require(entries.size <= MAX_DICTIONARY_KEY_ENTRIES) { "Dictionary key has too many entries" }
+    return entries.map { (key, value) ->
+        require(key.length <= MAX_DICTIONARY_KEY_TEXT) { "Dictionary key text is too long" }
+        val encoded = when (value) {
+            null -> CValue.Nil
+            is Boolean -> CValue.Flag(value)
+            is Byte, is Short, is Int, is Long -> CValue.Number((value as Number).toLong())
+            is Float, is Double -> CValue.Decimal((value as Number).toDouble())
+            is String -> CValue.Text(value)
+            else -> error("Unsupported Dictionary key value")
+        }
+        val actualType = requireNotNull(encoded.dictionaryKeyValueType()) { "Unsupported Dictionary key value" }
+        require(valueType == VariantType.NIL || valueType == actualType) { "Mismatched typed Dictionary key value" }
+        CValue.Text(key) to encoded
+    }
+}
+
+internal fun DictionaryVariantKey.containerKey(): CValue.FileDictionary =
+    CValue.FileDictionary(encodeKeyEntries(entries, valueType), keyType.value, valueType.value)
+
+internal fun createDictionaryVariantKey(
+    entries: List<Pair<String, Any?>>,
+    keyType: VariantType,
+    valueType: VariantType,
+): DictionaryVariantKey = memScoped {
+    require(supportedKeyType(keyType) && supportedValueType(valueType)) { "Unsupported Dictionary key type" }
+    val encoded = encodeKeyEntries(entries, valueType)
+    val slot = buildDictionaryEntries(this, encoded, keyType.value, valueType.value, rejectDuplicateKeys = true)
+        ?: error("Godot refused to build a Dictionary key")
+    try {
+        requireNotNull(readDictionaryVariantKey(slot)) { "Godot refused to read its Dictionary key" }.dictionaryVariantKey()
+    } finally {
+        slot.destroy()
+    }
+}

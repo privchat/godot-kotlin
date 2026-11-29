@@ -141,7 +141,7 @@ internal fun serializedVariantSArg(value: Any?): SArg = when (value) {
         is CValue.FileDictionary -> SArg.Entries(
             container.entries, container.keyBuiltin, container.valueBuiltin, rejectDuplicateKeys = true,
         )
-        else -> error("Variant serialization accepts bounded lists and dictionaries with text, path, Boolean, integer, float, math, Array or Packed keys and Variant values")
+        else -> error("Variant serialization accepts bounded lists and dictionaries with text, path, Boolean, integer, float, math, Array, Dictionary or Packed keys and Variant values")
     }
     else -> variantSArg(value)
 }
@@ -175,6 +175,8 @@ private fun dictionaryVariantValue(
             } else {
                 key.arrayDictionaryKey(site)
             }
+        } else if (preservePacked && key is CValue.FileDictionary && key.engineKeyHash != null) {
+            key.dictionaryVariantKey()
         } else {
             cvalueToKotlin(key, preservePacked, site)
         }

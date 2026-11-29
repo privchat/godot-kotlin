@@ -3,6 +3,7 @@ package test.project
 import godot.api.FileAccess
 import godot.api.VariantType
 import godot.scripting.ArrayDictionaryKey
+import godot.scripting.DictionaryVariantKey
 import godot.scripting.FileDictionarySnapshot
 import godot.scripting.PackedArray
 import godot.scripting.StringName
@@ -41,9 +42,22 @@ class KotlinFileDictionaryKeys : Node() {
             arrayKeys[ArrayDictionaryKey(listOf(0.0))] == "zero" &&
             arrayKeys[ArrayDictionaryKey(listOf("id"))] == "text" &&
             arrayKeys[ArrayDictionaryKey(listOf(StringName("id")))] == "name"
+        val dictionaryKeys = dictionary["dictionary_keys"] as? FileDictionarySnapshot ?: return false
+        val first = DictionaryVariantKey.create(listOf("a" to 1L, "b" to 2L), VariantType.STRING, VariantType.INT)
+        val reverse = DictionaryVariantKey.create(listOf("b" to 2L, "a" to 1L))
+        val zero = DictionaryVariantKey.create(listOf("zero" to 0.0))
+        val absent = DictionaryVariantKey.create(listOf("v" to null))
+        val falseValue = DictionaryVariantKey.create(listOf("v" to false))
+        val storedFirst = dictionaryKeys.keys.filterIsInstance<DictionaryVariantKey>().firstOrNull { it == first }
+        val dictionaries = dictionaryKeys.keyType == VariantType.DICTIONARY && dictionaryKeys.valueType == VariantType.STRING &&
+            dictionaryKeys[first] == "first" && dictionaryKeys[reverse] == "reverse" && first != reverse &&
+            dictionaryKeys[absent] == "nil" && dictionaryKeys[falseValue] == "false" &&
+            absent != falseValue && absent.hashCode() == falseValue.hashCode() && dictionaryKeys[zero] == "zero" &&
+            storedFirst?.keyType == VariantType.STRING && storedFirst.valueType == VariantType.INT &&
+            storedFirst.entries.map { it.first } == listOf("a", "b")
         val output = FileAccess.open(this, target, FileAccess.ModeFlags.WRITE) ?: return false
         try {
-            return width && disjoint && nested && nil && floating && arrays && output.storeVar(dictionary)
+            return width && disjoint && nested && nil && floating && arrays && dictionaries && output.storeVar(dictionary)
         } finally {
             output.close()
             output.release()
@@ -58,7 +72,12 @@ class KotlinFileDictionaryKeys : Node() {
             mutableSource[0] = 99L
             (key.elements as? MutableList<Any?>)?.set(1, 99L)
             if (key.elements != listOf(1L, 2L)) return false
-            if (!output.storeVar(mapOf<Any, String>(-1 to "negative", "1" to "text", key to "array"))) return false
+            val entries = mutableListOf<Pair<String, Any?>>("a" to 1L, "b" to 2L)
+            val compound = DictionaryVariantKey.create(entries, VariantType.STRING, VariantType.INT)
+            entries[0] = "changed" to 99L
+            (compound.entries as? MutableList<Pair<String, Any?>>)?.set(1, "changed" to 99L)
+            if (compound.entries != listOf("a" to 1L, "b" to 2L)) return false
+            if (!output.storeVar(mapOf<Any, String>(-1 to "negative", "1" to "text", key to "array", compound to "dictionary"))) return false
             val before = output.getPosition()
             val wrongKind = runCatching { output.storeVar(listOf(mapOf(listOf(1L, 2L) to "unsupported"))) }.isFailure
             val duplicate = runCatching {
@@ -80,8 +99,17 @@ class KotlinFileDictionaryKeys : Node() {
             }.isFailure
             val invalidType = runCatching { ArrayDictionaryKey(listOf(1L), VariantType.STRING) }.isFailure
             val nanRefused = runCatching { ArrayDictionaryKey(listOf(Double.NaN)) }.isFailure
+            val oversizedDictionary = runCatching {
+                DictionaryVariantKey.create(List(129) { index -> "$index" to index })
+            }.isFailure
+            val mismatchedDictionary = runCatching {
+                DictionaryVariantKey.create(listOf("a" to 1L), valueType = VariantType.STRING)
+            }.isFailure
+            val nonreflexiveDictionary = runCatching { DictionaryVariantKey.create(listOf("a" to Double.NaN)) }.isFailure
+            val duplicateDictionary = runCatching { DictionaryVariantKey.create(listOf("a" to 1L, "a" to 2L)) }.isFailure
             return wrongKind && duplicate && duplicateWidth && duplicateZeros && duplicateNan &&
-                sizeRefused && depthRefused && invalidType && nanRefused && output.getPosition() == before
+                sizeRefused && depthRefused && invalidType && nanRefused && oversizedDictionary &&
+                mismatchedDictionary && nonreflexiveDictionary && duplicateDictionary && output.getPosition() == before
         } finally {
             output.close()
             output.release()
@@ -91,7 +119,7 @@ class KotlinFileDictionaryKeys : Node() {
     fun rejects_key_reads(source: String): Boolean {
         val input = FileAccess.open(this, source, FileAccess.ModeFlags.READ) ?: return false
         try {
-            for (tail in listOf("compound", "nan", "oversize")) {
+            for (tail in listOf("compound", "nan", "oversize", "dictionary_nested")) {
                 if (!runCatching { input.getVar() }.isFailure || input.getVar() != tail) return false
             }
             return true
