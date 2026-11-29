@@ -1,0 +1,26 @@
+{
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "kotlin_build_exit": 0,
+  "csharp_build_exit": 0,
+  "kotlin_exit": 0,
+  "csharp_exit": 0,
+  "file_ownership_exit": 0,
+  "stream_packet_exit": 0,
+  "library_sha256": "57c199788510b7066adbaf24c886c3c8bcb8a11d04e7289323929d837ad426d7",
+  "probe": "parity/file-dictionary-keys/probe.gd",
+  "logs": [
+    "kotlin.log",
+    "csharp.log",
+    "file-ownership.log",
+    "stream-packet.log"
+  ],
+  "verified": [
+    "typed Unicode StringName keys preserve Variant type",
+    "Array, Dictionary, PackedInt32Array and NIL used as keys within a compound Dictionary",
+    "byte-identical FileAccess round trips",
+    "Godot-equivalent String/StringName duplicates refused",
+    "recursive size bounds and long input refusal",
+    "existing object ownership and stream/packet controls"
+  ],
+  "scope": "Focused local test"
+}

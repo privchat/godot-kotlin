@@ -102,9 +102,25 @@ class KotlinFileDictionaryKeys : Node() {
         val scalarKeys = dictionaryKeys[floatInner] == "float_inner" && dictionaryKeys[vectorInner] == "vector_inner" &&
             dictionaryKeys[pathInner] == "path_inner" &&
             runCatching { DictionaryVariantKey.createVariantEntries(listOf(Double.NaN to true)) }.isFailure
+        val nameInner = DictionaryVariantKey.createVariantEntries(listOf(StringName("雪") to "name"), VariantType.STRING_NAME)
+        val nestedKeyInner = DictionaryVariantKey.createVariantEntries(listOf(
+            ArrayDictionaryKey(listOf("tag", 4L)) to "array",
+            DictionaryVariantKey.createVariantEntries(listOf(2L to "two")) to "dictionary",
+            PackedArray.int32(listOf(3, 5)).asDictionaryKey() to "packed",
+            null to "nil",
+        ))
+        val storedName = dictionaryKeys.keys.filterIsInstance<DictionaryVariantKey>().firstOrNull { it == nameInner }
+        val compoundKeys = dictionaryKeys[nestedKeyInner] == "compound_inner" && dictionaryKeys[nameInner] == "name_inner" &&
+            storedName?.keyType == VariantType.STRING_NAME && storedName.variantEntries.single().first == StringName("雪") &&
+            runCatching {
+                DictionaryVariantKey.createVariantEntries(listOf("duplicate" to 1, StringName("duplicate") to 2))
+            }.isFailure &&
+            runCatching {
+                DictionaryVariantKey.createVariantEntries(listOf(ArrayDictionaryKey(List(256) { it.toLong() }) to true))
+            }.isFailure
         val output = FileAccess.open(this, target, FileAccess.ModeFlags.WRITE) ?: return false
         try {
-            return width && disjoint && nested && nil && floating && arrays && dictionaries && mixed && innerKeys && scalarKeys && output.storeVar(dictionary)
+            return width && disjoint && nested && nil && floating && arrays && dictionaries && mixed && innerKeys && scalarKeys && compoundKeys && output.storeVar(dictionary)
         } finally {
             output.close()
             output.release()

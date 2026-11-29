@@ -1,0 +1,7 @@
+$ /private/tmp/godot-float-inner-reference/editor/Godot_mono.app/Contents/MacOS/Godot --headless --path /private/tmp/godot-float-inner-reference/project --script /private/tmp/godot-float-inner-reference/project/file_dictionary_keys_probe.gd -- --shared
+Godot Engine v4.8.beta3.mono.official.c51ff06e8 - https://godotengine.org
+
+FILE_DICTIONARY_KEYS_SHARED copied=true width=true disjoint=true nested=true nil=true float=true arrays=true dictionaries=true containers=true mixed=true identical=true cleanup=true
+FILE_DICTIONARY_KEYS_RESULT failures=0
+
+[exit 0]

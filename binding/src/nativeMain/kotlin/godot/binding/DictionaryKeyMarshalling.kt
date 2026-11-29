@@ -8,6 +8,8 @@ import godot.scripting.PackedArray
 import godot.scripting.RefCounted
 import godot.scripting.PackedArrayKey
 import godot.scripting.compoundMathType
+import godot.scripting.compoundKeyChildSize
+import godot.scripting.compoundKeyChildDepth
 import godot.scripting.ArrayDictionaryKey
 import godot.scripting.DictionaryVariantKey
 import godot.scripting.MAX_ARRAY_KEY_DEPTH
@@ -19,11 +21,8 @@ import kotlinx.cinterop.*
 private const val MAX_DICTIONARY_KEY_ENTRIES = 128
 private const val MAX_DICTIONARY_KEY_TEXT = 1024
 
-private fun supportedKeyType(type: VariantType): Boolean = when (type) {
-    VariantType.NIL, VariantType.STRING, VariantType.INT, VariantType.BOOL,
-    VariantType.FLOAT, VariantType.NODE_PATH -> true
-    else -> MathKind.entries.any { it.variantType.toLong() == type.value }
-}
+private fun supportedKeyType(type: VariantType): Boolean =
+    type != VariantType.OBJECT && supportedValueType(type)
 
 private fun supportedValueType(type: VariantType): Boolean = godot.scripting.supportsArrayKeyElementType(type)
 
@@ -77,14 +76,6 @@ private fun readKeyText(slot: VariantSlot): CValue.Text? {
     return value.takeIf { it.value.length <= MAX_DICTIONARY_KEY_TEXT }
 }
 
-private fun readInnerDictionaryKey(slot: VariantSlot): CValue? = when (variantTypeOf(slot.pointer)) {
-    GDEXTENSION_VARIANT_TYPE_STRING -> readKeyText(slot)
-    GDEXTENSION_VARIANT_TYPE_INT, GDEXTENSION_VARIANT_TYPE_BOOL, GDEXTENSION_VARIANT_TYPE_FLOAT ->
-        containerElement(slot)?.takeIf { it.dictionaryKeyValueType() != null }
-    GDEXTENSION_VARIANT_TYPE_NODE_PATH -> readCompoundNodePath(slot)
-    else -> readCompoundMath(slot)
-}
-
 internal fun readCompoundNodePath(slot: VariantSlot): CValue.Prop? {
     val path = variantText(slot.pointer, MAX_DICTIONARY_KEY_TEXT.toLong() * 4L)
         ?.takeIf { it.length <= MAX_DICTIONARY_KEY_TEXT } ?: return null
@@ -132,76 +123,69 @@ internal fun readDictionaryVariantKey(
     val keyBuiltin = slot.readKeyInteger("get_typed_key_builtin") ?: return null
     val valueBuiltin = slot.readKeyInteger("get_typed_value_builtin") ?: return null
     if (!supportedKeyType(VariantType(keyBuiltin)) || !supportedValueType(VariantType(valueBuiltin))) return null
-    val entries = readArrayKeyDictionary(slot.pointer, ::readInnerDictionaryKey) { value ->
-        readKeyValue(value, budget, depth + 1)
-    }?.takeIf { it.size.toLong() == size } ?: return null
+    val entries = readArrayKeyDictionary(slot.pointer, { key ->
+        if (variantTypeOf(key.pointer) == GDEXTENSION_VARIANT_TYPE_OBJECT) null
+        else readKeyValue(key, budget, depth + 1)
+    }) { value -> readKeyValue(value, budget, depth + 1) }
+        ?.takeIf { it.size.toLong() == size } ?: return null
     val hash = slot.compoundKeyHash() ?: return null
     val (name, script) = objectClassMetadata(slot.pointer, valueBuiltin, "value_") ?: return null
     return CValue.FileDictionary(entries, keyBuiltin, valueBuiltin, hash, DictionaryClasses("", name, valueScriptId = script))
 }
 
+private fun CValue.decodeDictionaryKeyPart(resolve: ((Long) -> RefCounted)?): Any? = when (this) {
+    is CValue.Items -> if (packedType == null) arrayDictionaryKey(resolve) { "serialized Dictionary key" }
+        else (cvalueToKotlin(this, preservePacked = true) { "serialized packed Dictionary key" } as PackedArray).asDictionaryKey()
+    is CValue.FileDictionary -> dictionaryVariantKey(resolve)
+    is CValue.Instance -> requireNotNull(resolve) { "Compound key object requires an owner" }(value)
+    else -> cvalueToKotlin(this) { "serialized Dictionary key" }
+}
+
 internal fun CValue.FileDictionary.dictionaryVariantKey(resolve: ((Long) -> RefCounted)?): DictionaryVariantKey =
     DictionaryVariantKey(entries.map { (key, value) ->
-        val decoded = when (value) {
-            is CValue.Items -> if (value.packedType == null) value.arrayDictionaryKey(resolve) { "serialized Dictionary key" }
-                else (cvalueToKotlin(value, preservePacked = true) { "serialized packed Dictionary key" } as PackedArray).asDictionaryKey()
-            is CValue.FileDictionary -> value.dictionaryVariantKey(resolve)
-            is CValue.Instance -> requireNotNull(resolve) { "Compound key object requires an owner" }(value.value)
-            else -> cvalueToKotlin(value) { "serialized Dictionary key" }
-        }
-        val decodedKey = requireNotNull(cvalueToKotlin(key) { "serialized inner Dictionary key" })
-        decodedKey to decoded
+        key.decodeDictionaryKeyPart(resolve) to value.decodeDictionaryKeyPart(resolve)
     }, VariantType(keyBuiltin), VariantType(valueBuiltin), requireNotNull(engineKeyHash), classes.value,
         classes.valueScriptId.takeIf { it != 0L }?.let { requireNotNull(resolve) { "Compound key Script requires an owner" }(it) })
 
 private fun encodeKeyEntries(
-    entries: List<Pair<Any, Any?>>,
+    entries: List<Pair<Any?, Any?>>,
     keyType: VariantType,
     valueType: VariantType,
 ): List<Pair<CValue, CValue>> {
     require(entries.size <= MAX_DICTIONARY_KEY_ENTRIES) { "Dictionary key has too many entries" }
     var remaining = MAX_ARRAY_KEY_ELEMENTS - entries.size
-    return entries.map { (key, value) ->
-        val (size, depth) = when (value) {
-            is PackedArrayKey -> value.array.size to 0
-            is PackedArray -> value.size to 0
-            is ArrayDictionaryKey -> value.sizeWithChildren to value.depth
-            is DictionaryVariantKey -> value.sizeWithChildren to value.depth
-            else -> 0 to 0
+    fun encode(part: Any?, expected: VariantType, allowObject: Boolean): CValue {
+        val size = compoundKeyChildSize(part)
+        require(compoundKeyChildDepth(part) < MAX_ARRAY_KEY_DEPTH && size <= remaining) {
+            "Dictionary key exceeds its compound bounds"
         }
-        require(depth < MAX_ARRAY_KEY_DEPTH && size <= remaining) { "Dictionary key exceeds its compound bounds" }
         remaining -= size
-        val encodedKey = when (key) {
-            is String -> CValue.Text(key)
-            is Byte, is Short, is Int, is Long -> CValue.Number((key as Number).toLong())
-            is Boolean -> CValue.Flag(key)
-            is Float, is Double -> CValue.Decimal((key as Number).toDouble())
-            is NodePath -> CValue.Prop(NodePathValue(key))
-            else -> if (compoundMathType(key) != null) requireNotNull(containerValue(key))
-                else error("Unsupported inner Dictionary key")
-        }
-        val actualKeyType = requireNotNull(encodedKey.dictionaryKeyValueType()) { "Unsupported or out-of-bounds inner Dictionary key" }
-        require(keyType == VariantType.NIL || keyType == actualKeyType) { "Mismatched typed inner Dictionary key" }
-        val encoded = when (value) {
+        val encoded = when (part) {
             null -> CValue.Nil
-            is Boolean -> CValue.Flag(value)
-            is Byte, is Short, is Int, is Long -> CValue.Number((value as Number).toLong())
-            is Float, is Double -> CValue.Decimal((value as Number).toDouble())
-            is String -> CValue.Text(value)
-            is StringName -> CValue.Name(value.text)
-            is RefCounted -> encodeCompoundKeyRef(value)
-            is NodePath -> CValue.Prop(NodePathValue(value))
-            is ArrayDictionaryKey -> value.containerKey()
-            is DictionaryVariantKey -> value.containerKey()
-            is PackedArray -> value.asDictionaryKey().array.containerValue()
-            is PackedArrayKey -> value.array.containerValue()
-            else -> if (compoundMathType(value) != null) requireNotNull(containerValue(value))
-                else error("Unsupported Dictionary key value")
+            is Boolean -> CValue.Flag(part)
+            is Byte, is Short, is Int, is Long -> CValue.Number((part as Number).toLong())
+            is Float, is Double -> CValue.Decimal((part as Number).toDouble())
+            is String -> CValue.Text(part)
+            is StringName -> CValue.Name(part.text)
+            is RefCounted -> {
+                require(allowObject) { "Object keys are unsupported inside a Dictionary key" }
+                encodeCompoundKeyRef(part)
+            }
+            is NodePath -> CValue.Prop(NodePathValue(part))
+            is ArrayDictionaryKey -> part.containerKey()
+            is DictionaryVariantKey -> part.containerKey()
+            is PackedArray -> part.asDictionaryKey().array.containerValue()
+            is PackedArrayKey -> part.array.containerValue()
+            else -> if (compoundMathType(part) != null) requireNotNull(containerValue(part))
+                else error("Unsupported Dictionary key entry")
         }
-        val actualType = requireNotNull(encoded.dictionaryKeyValueType()) { "Unsupported Dictionary key value" }
-        require(valueType == VariantType.NIL || valueType == actualType || (valueType == VariantType.OBJECT && actualType == VariantType.NIL)) { "Mismatched typed Dictionary key value" }
-        encodedKey to encoded
+        val actual = requireNotNull(encoded.dictionaryKeyValueType()) { "Unsupported or out-of-bounds Dictionary key entry" }
+        require(expected == VariantType.NIL || expected == actual || (expected == VariantType.OBJECT && actual == VariantType.NIL)) {
+            "Mismatched typed Dictionary key entry"
+        }
+        return encoded
     }
+    return entries.map { (key, value) -> encode(key, keyType, false) to encode(value, valueType, true) }
 }
 
 internal fun DictionaryVariantKey.containerKey(): CValue.FileDictionary =
@@ -209,7 +193,7 @@ internal fun DictionaryVariantKey.containerKey(): CValue.FileDictionary =
         classes = DictionaryClasses("", valueClassName, valueScriptId = valueScript?.let { encodeCompoundKeyRef(it).value } ?: 0L))
 
 internal fun createDictionaryVariantKey(
-    entries: List<Pair<Any, Any?>>,
+    entries: List<Pair<Any?, Any?>>,
     keyType: VariantType,
     valueType: VariantType,
 ): DictionaryVariantKey = memScoped {
@@ -229,11 +213,11 @@ internal fun createDictionaryVariantKey(
                 }
                 is DictionaryVariantKey -> {
                     remember(value.valueScript)
-                    value.variantEntries.forEach { remember(it.second) }
+                    value.variantEntries.forEach { (key, item) -> remember(key); remember(item) }
                 }
             }
         }
-        entries.forEach { remember(it.second) }
+        entries.forEach { (key, item) -> remember(key); remember(item) }
         requireNotNull(snapshot) { "Godot refused to read its Dictionary key" }.dictionaryVariantKey(supplied::getValue)
     } finally {
         slot.destroy()

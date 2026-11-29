@@ -8,6 +8,8 @@ import godot.scripting.FileDictionarySnapshot
 import godot.scripting.PackedArray
 import godot.scripting.StringName
 import godot.scripting.Node
+import godot.scripting.NodePath
+import godot.scripting.Vector2
 
 class KotlinFileDictionaryKeys : Node() {
     fun copy_dictionary(source: String, target: String): Boolean {
@@ -81,9 +83,44 @@ class KotlinFileDictionaryKeys : Node() {
             absentArray != falseArray && absentArray.hashCode() == falseArray.hashCode() &&
             arrayOfDictionaries?.elementType == VariantType.DICTIONARY &&
             (arrayOfDictionaries.elements.singleOrNull() as? DictionaryVariantKey)?.valueType == VariantType.INT
+        val integerInner = DictionaryVariantKey.createVariantEntries(
+            listOf(1 to "integer", -2 to "negative"), VariantType.INT, VariantType.STRING,
+        )
+        val mixedInner = DictionaryVariantKey.createVariantEntries(
+            listOf(true to "boolean", 1L to "integer", "1" to "text"),
+        )
+        val storedInteger = dictionaryKeys.keys.filterIsInstance<DictionaryVariantKey>().firstOrNull { it == integerInner }
+        val innerKeys = dictionaryKeys[integerInner] == "typed_inner" && dictionaryKeys[mixedInner] == "mixed_inner" &&
+            storedInteger?.keyType == VariantType.INT && storedInteger.variantEntries.map { it.first } == listOf(1L, -2L) &&
+            runCatching { DictionaryVariantKey.createVariantEntries(listOf(1 to true), VariantType.BOOL) }.isFailure &&
+            runCatching { DictionaryVariantKey.createVariantEntries(listOf(1 to true, 1L to false)) }.isFailure
+        val floatInner = DictionaryVariantKey.createVariantEntries(
+            listOf(0.0 to "zero", Double.POSITIVE_INFINITY to "infinite", 3.125 to "exact"), VariantType.FLOAT,
+        )
+        val vectorInner = DictionaryVariantKey.createVariantEntries(listOf(Vector2(1.25, -2.5) to "vector"), VariantType.VECTOR2)
+        val pathInner = DictionaryVariantKey.createVariantEntries(listOf(NodePath("Root/Child:origin") to "path"), VariantType.NODE_PATH)
+        val scalarKeys = dictionaryKeys[floatInner] == "float_inner" && dictionaryKeys[vectorInner] == "vector_inner" &&
+            dictionaryKeys[pathInner] == "path_inner" &&
+            runCatching { DictionaryVariantKey.createVariantEntries(listOf(Double.NaN to true)) }.isFailure
+        val nameInner = DictionaryVariantKey.createVariantEntries(listOf(StringName("雪") to "name"), VariantType.STRING_NAME)
+        val nestedKeyInner = DictionaryVariantKey.createVariantEntries(listOf(
+            ArrayDictionaryKey(listOf("tag", 4L)) to "array",
+            DictionaryVariantKey.createVariantEntries(listOf(2L to "two")) to "dictionary",
+            PackedArray.int32(listOf(3, 5)).asDictionaryKey() to "packed",
+            null to "nil",
+        ))
+        val storedName = dictionaryKeys.keys.filterIsInstance<DictionaryVariantKey>().firstOrNull { it == nameInner }
+        val compoundKeys = dictionaryKeys[nestedKeyInner] == "compound_inner" && dictionaryKeys[nameInner] == "name_inner" &&
+            storedName?.keyType == VariantType.STRING_NAME && storedName.variantEntries.single().first == StringName("雪") &&
+            runCatching {
+                DictionaryVariantKey.createVariantEntries(listOf("duplicate" to 1, StringName("duplicate") to 2))
+            }.isFailure &&
+            runCatching {
+                DictionaryVariantKey.createVariantEntries(listOf(ArrayDictionaryKey(List(256) { it.toLong() }) to true))
+            }.isFailure
         val output = FileAccess.open(this, target, FileAccess.ModeFlags.WRITE) ?: return false
         try {
-            return width && disjoint && nested && nil && floating && arrays && dictionaries && mixed && output.storeVar(dictionary)
+            return width && disjoint && nested && nil && floating && arrays && dictionaries && mixed && innerKeys && scalarKeys && compoundKeys && output.storeVar(dictionary)
         } finally {
             output.close()
             output.release()
