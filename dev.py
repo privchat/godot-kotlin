@@ -10139,6 +10139,12 @@ PROJECTED_OBSTRUCTIONS_SHARED_RESULT = (
 )
 
 
+PROJECTED_OBSTRUCTIONS_3D_SHARED_RESULT = (
+    "PROJECTED_OBSTRUCTIONS_3D_SHARED exact=true detached=true holes=true height=true inflation=true "
+    "refused=true binary=true text=true cleared=true released=true"
+)
+
+
 RPC_PAYLOAD_SHARED_RESULT = (
     "RPC_PAYLOAD_SHARED installed=true direct=true node=true deliveries=true copied=true refused=true "
     "restored=true no_target=true released=true"
@@ -10243,6 +10249,16 @@ def verify_projected_obstructions():
             or engine_diagnostic_lines(output) or re.search(r"Leaked instance|leaked at exit", output)):
         raise RuntimeError(f"Navigation projected obstructions failed; see logs/development/{name}.log")
     print("Projected obstructions: typed records, actual carve bake, persistence and release passed")
+
+
+def verify_projected_obstructions_3d():
+    name = "projected-obstructions-3d"
+    output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
+                      "--script", str(ROOT / "parity/projected-obstructions-3d/probe.gd")], name, timeout=60)
+    if (PROJECTED_OBSTRUCTIONS_3D_SHARED_RESULT not in output or "PROJECTED_OBSTRUCTIONS_3D_RESULT failures=0" not in output
+            or engine_diagnostic_lines(output) or re.search(r"Leaked instance|leaked at exit", output)):
+        raise RuntimeError(f"3D navigation projected obstructions failed; see logs/development/{name}.log")
+    print("3D projected obstructions: actual height and carve bake, persistence and release passed")
 
 
 NAMED_2D_PATHS_SHARED_RESULT = (
@@ -13376,6 +13392,7 @@ def main():
         verify_named_translation_rows()
         verify_named_animation_samples()
         verify_projected_obstructions()
+        verify_projected_obstructions_3d()
         verify_rpc_payload()
         verify_physics_shape_snapshots()
         verify_physics_ray_snapshots()

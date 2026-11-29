@@ -112,6 +112,8 @@ glTF 导出由 `append_from_scene` 和 `generate_buffer` 触发 `GLTFDocumentExt
 
 `NavigationMeshSourceGeometryData2D.replaceProjectedObstructions` 和 `projectedObstructionSnapshot` 在 Kotlin 中读写 `NavigationProjectedObstruction2D`。替换前验证全部 1 版记录和打包坐标，每批最多 128 个闭合多边形、4096 个顶点。退化、非有限或超过坐标范围的多边形拒绝整批。空列表只清除投影障碍，保留可通行轮廓。调用应在主线程且先于烘焙。官方 .NET 对照通过真实 NavigationServer2D 烘焙核对普通障碍的半径扩张和 carve 的精确裁切，并验证文本、二进制资源往返。
 
+`NavigationMeshSourceGeometryData3D.replaceProjectedObstructions` 与 `projectedObstructionSnapshot` 在主线程读写 `NavigationProjectedObstruction3D`。记录包含三维轮廓、底部高程、非负高度和 carve 标志。读写前校验最多 128 个多边形、4096 个点及 Float32 后的 XZ 投影面积。拒绝退化、非有限值和超限数据，原始三角形与先前的障碍物保持。清空只移除障碍物。官方 beta3 夹具直接烘焙 Recast 导航网格，核对不同高度、普通障碍物的半径扩张和 carve 的边界，另验资源重载及释放。[无头场景](../parity/projected-obstructions-3d/probe.gd)
+
 自定义 `MultiplayerAPIExtension._rpc` 可接收 `MultiplayerRpcPayload`。引擎的 Array 转成与对象生命周期无关的 Kotlin 快照，支持嵌套数组、字符串键字典、标量、PackedByteArray 和 PackedInt32Array。非法值、过深或超限输入在运行 Kotlin 回调前返回 ERR_INVALID_DATA。原有 Any? 签名仍可用。官方 .NET 的进程内对照覆盖 MultiplayerAPI.rpc、节点 rpc_id、路径注册／注销、快照独立性和释放。
 
 `AudioStreamWAV.importWav` 提供带 `WavImportOptions` 的运行时缓冲区与路径导入。支持重采样上限、声道和位深转换、归一化、修剪、音频循环以及 PCM、IMA ADPCM、QOA。自定义循环使用处理后的帧位置，超出输出长度会释放临时采样并返回空结果。正式 .NET 对照从实际 RIFF PCM 输入运行相同的 Godot 加载器，覆盖三类编码、错误选项和文本／二进制资源往返。测试只处理样本数据，无需音频设备。

@@ -40,7 +40,7 @@ fun NavigationMeshSourceGeometryData2D.projectedObstructionSnapshot(): List<Navi
 
 internal const val MAX_PROJECTED_OBSTRUCTIONS = 128
 internal const val MAX_PROJECTED_POINTS = 4096
-private const val MAX_PROJECTED_COORDINATE = 1_000_000_000_000.0
+internal const val MAX_PROJECTED_COORDINATE = 1_000_000_000_000.0
 
 internal fun validProjectedObstruction(points: List<Vector2>): Boolean {
     if (points.size < 3 || points.any { point ->
