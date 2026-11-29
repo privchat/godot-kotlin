@@ -33,6 +33,11 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- 隐式扩展属性的读取、直接赋值和复合赋值均可从 CodeEdit 跳到未保存标签中的准确声明。两项错误输入正确拒绝，显式属性回归通过。[扩展属性导航](../logs/development/beta3-p0-implicit-extension-property-navigation/result.json)
+- 带 try／catch 的自定义内联回调可在证明单次执行时读取作者局部值。六项真实回归核对 49 次停点，新增 13 次，重试回调保留安全快照。[异常回调验收](../logs/development/beta3-p0-authored-try-inline/result.json)
+- 空 Callable 在非空复合容器内保留 CALLABLE 标签，与 NIL 区分。官方 Kotlin 和 C# 无头文件往返及查找通过。[空 Callable 验收](../logs/development/beta3-p0-empty-callable-compound-keys/result.json)
+- 至多 16 个明确选中的本地子模块叶子支持整组只读预检，含已验证父级下的嵌套子模块。12 项真实编辑器测试及 3 项单个更新回归通过，预检保留文件、索引、引用与 Git 对象。[预检验收](../logs/development/beta3-p0-submodule-group-preflight/result.json)
+
 - 隐式扩展调用可跳转到另一个未保存标签页的对应重载。CodeEdit 验证 Int、String 两种重载和变更后的声明行，拒绝错误接收者及参数，并保全两个缓冲区与磁盘。[跨缓冲区导航](../logs/development/beta3-p0-implicit-extension-overlay-navigation/result.json)
 - 自定义内联回调可捕获不可变派生值，用于受保护的除法和分支选择。五项无头回归核对 52 次停点，其中 12 次为新增场景，可变来源仍保留安全快照。[派生局部值](../logs/development/beta3-p0-derived-inline-bindings/result.json)
 - Array<Signal> 和 Dictionary<Signal, Signal> 复合键可保留活对象 ID、信号名称及文件字节。官方普通版和 .NET 版均证实 Callable 方法目标不会写入文件。[Signal 对照](../logs/development/beta3-p0-compound-signal-keys/result.json)
