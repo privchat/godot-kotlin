@@ -41,12 +41,16 @@ class KotlinAnimationTrackValues : Node() {
     fun survived(): Boolean = first?.isAlive == true && sampled?.isAlive == true && payload_ok()
 
     fun release_tracks(): Boolean {
-        val releasedFirst = first?.release() == true
-        val secondStillAlive = sampled?.isAlive == true
-        val releasedSecond = sampled?.release() == true
+        val recorded = first ?: return false
+        val interpolated = sampled ?: return false
+        if (!recorded.ownsReference || !interpolated.ownsReference) return false
+        recorded.release()
+        val independent = !recorded.ownsReference && interpolated.ownsReference && interpolated.isAlive
+        interpolated.release()
+        val released = !interpolated.ownsReference
         first = null
         sampled = null
         packet = null
-        return releasedFirst && secondStillAlive && releasedSecond
+        return independent && released
     }
 }
