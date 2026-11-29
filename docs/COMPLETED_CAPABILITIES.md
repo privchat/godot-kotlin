@@ -33,8 +33,13 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- 独立 K2 可解析安全调用和 Elvis 实参的重载。真实 CodeEdit 中，独立 K2 命中从 1 项增至 3 项，可空性或回退类型不匹配时拒绝跳转。[安全调用导航验收](../logs/development/beta3-p0-safe-argument-navigation/result.json)
+- 两处字符回退转换停点现可读取回调局部值，回调退出恢复同名外部变量且内部变量不会外泄。六项无头回归核对 103 次预期停点。[局部作用域验收](../logs/development/beta3-p0-grouped-callback-locals/result.json)
+- 默认 StreamPeer 和 PacketPeer 写入保留借用对象复合键的原对象 ID。对象释放后，后续写入在传输前拒绝，前一条消息保持完整。[流和包验收](../logs/development/beta3-p0-borrowed-peer-keys/result.json)
+- 关联工作树 Pull 在一次确认中处理多个仅大小写或 Unicode 规范等价的普通文件改名以及其他变更。15 项 Git 和 4 项 Godot 编辑器无头用例通过，覆盖中断、原 inode 回滚、归档及外来路径保护。[文件改名验收](../logs/development/beta3-p0-linked-folded-leaf-batches/result.json)
+
 - 独立 K2 可解析普通函数或点限定成员作为实参的重载。在真实 CodeEdit 中，独立 K2 命中从 3 项增至 5 项，三项无效输入拒绝，编辑缓冲区和磁盘保留。[嵌套调用验收](../logs/development/beta3-p0-nested-call-navigation/result.json)
-- 标准库同步回退回调的作者断点覆盖 ifEmpty、ifBlank、getOrElse 和 getOrPut。5 项无头回归核对 63 次停点，新增 11 次，其中 9 次取得完整局部值，2 次链式字符转换仍缺少回调内部变量。[回调断点验收](../logs/development/beta3-p0-inline-fallback-locals/result.json)
+- 标准库同步回退回调的作者断点覆盖 ifEmpty、ifBlank、getOrElse 和 getOrPut。5 项无头回归核对 63 次停点，新增 11 次，其中 9 次取得完整局部值，2 次链式字符转换的变量缺口随后修复。[回调断点验收](../logs/development/beta3-p0-inline-fallback-locals/result.json)
 - Kotlin 支持用活的非引用计数对象组成 Array 或 Dictionary 键。FileAccess 默认写入保留对象 ID，按身份匹配别名，释放后拒绝再次写入且游标不变。[对象键写入验收](../logs/development/beta3-p0-borrowed-compound-safe-write/result.json)
 - 关联工作树 Pull 可创建缺失的多级目录树，包括现有目录下的缺失子树。实际 SIGKILL 后恢复、回滚、既有父目录变更拒绝和报外来文件等路径均有证据。[目录树验收](../logs/development/beta3-p0-linked-pull-nested-directory-trees/result.json)
 
