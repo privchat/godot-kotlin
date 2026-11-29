@@ -145,9 +145,9 @@ glTF 导出由 `append_from_scene` 和 `generate_buffer` 触发 `GLTFDocumentExt
 
 序列化字典支持全部十种打包数组作为键。`PackedArray.asDictionaryKey()` 构造带类型及内容标识的 `PackedArrayKey`，其 `array` 保留原有只读列表。不同打包类型即使内容相同或为空也保持独立。零符号和 NaN 载荷遵循 Godot 的内容比较规则，回写保留原始数组值。带打包键和值的字典保留类型标签。字节或 Int32 键的越界输入在构造时拒绝。[无头验证脚本](../parity/packed-file-variants/probe.gd)
 
-序列化字典的复合 Array 键通过 `ArrayDictionaryKey` 表示。支持布尔、整数、非 NaN 浮点数、字符串、StringName、NIL、打包数组与嵌套 Array。每个键最多 4 层 Array、256 个元素及子元素，保留键和嵌套 Array 的内置类型标签。查找按 Godot 的有序内容规则处理并忽略 Array 类型标签，区分不同 Variant 类型。超限、标量 NaN、Dictionary 和对象子元素拒绝整次操作。[无头验证脚本](../parity/file-dictionary-keys/probe.gd)
+序列化字典的复合 Array 键通过 `ArrayDictionaryKey` 表示。支持布尔、整数、非 NaN 浮点数、字符串、StringName、NIL、打包数组、嵌套 Array 与 `DictionaryVariantKey`。每个键最多 4 层 Array、256 个元素及子元素，保留键和嵌套 Array 的内置类型标签。查找按 Godot 的有序内容规则处理并忽略 Array 类型标签，区分不同 Variant 类型。包含字典的 Array 键在引擎线程生成，按 Godot 实际哈希区分内部字典的顺序，并按严格映射处理哈希碰撞。超限、标量 NaN 和对象子元素拒绝整次操作。[无头验证脚本](../parity/file-dictionary-keys/probe.gd)
 
-序列化字典可用 `DictionaryVariantKey.create(orderedEntries)` 在引擎线程构造复合 Dictionary 键。支持最多 128 个字符串键及布尔、整数、非 NaN 浮点、字符串或 NIL 值，每个字符串最多 1024 个 UTF-16 码元。保留内部字典的实际插入顺序和类型标签。键同时使用 Godot 的实际哈希和严格映射比较，因此不会合并顺序不同、哈希不同的同内容字典，也不会合并同哈希的不同映射。Dictionary 值可包含其他 `DictionaryVariantKey` 及 `ArrayDictionaryKey`。整个键树最多 4 层容器、256 个字典条目或数组元素。嵌套容器保留类型标签，嵌套字典作为值比较时采用严格映射语义。Array 内的 Dictionary、对象及其他未支持的子元素仍会拒绝。[无头验证脚本](../parity/file-dictionary-keys/probe.gd)
+序列化字典可用 `DictionaryVariantKey.create(orderedEntries)` 在引擎线程构造复合 Dictionary 键。支持最多 128 个字符串键及布尔、整数、非 NaN 浮点、字符串或 NIL 值，每个字符串最多 1024 个 UTF-16 码元。保留内部字典的实际插入顺序和类型标签。键同时使用 Godot 的实际哈希和严格映射比较，因此不会合并顺序不同、哈希不同的同内容字典，也不会合并同哈希的不同映射。Dictionary 值可包含其他 `DictionaryVariantKey` 及 `ArrayDictionaryKey`。整个键树最多 4 层容器、256 个字典条目或数组元素。嵌套容器保留类型标签，嵌套字典作为值比较时采用严格映射语义。Array 内的 Dictionary 可与其他容器交替嵌套并共用同一深度与元素预算。对象及其他未支持的子元素仍会拒绝。[无头验证脚本](../parity/file-dictionary-keys/probe.gd)
 
 `FileAccess.getVar` 与 `storeVar` 支持无类型字典混用文本及有符号整数键，覆盖有符号 64 位边界、空值与嵌套数组或字典。读取整数键得到 `Long`，写入支持 `Byte`、`Short`、`Int`、`Long`。写前拒绝超出支持范围的键和折叠成同一 Godot 整数的键，保持文件位置。beta3 .NET 对照的文件逐字节一致。[无头验证脚本](../parity/file-dictionary-keys/probe.gd)
 

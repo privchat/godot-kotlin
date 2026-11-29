@@ -29,17 +29,12 @@ class DictionaryVariantKey internal constructor(
         }
     } ?: 0)
 
-    private val mapping: Map<String, Any?> = snapshot.associate { (key, value) ->
-        key to when {
-            value is DictionaryVariantKey -> value.mapping
-            value is Double && value == 0.0 -> 0.0
-            else -> value
-        }
-    }
+    internal val semanticMapping: Map<String, Any?> =
+        snapshot.associate { (key, value) -> key to compoundKeySemanticValue(value) }
 
     // Godot first checks its order-sensitive hash, then compares the mapping, ignoring types of the container itself.
     override fun equals(other: Any?): Boolean =
-        other is DictionaryVariantKey && engineHash == other.engineHash && mapping == other.mapping
+        other is DictionaryVariantKey && engineHash == other.engineHash && semanticMapping == other.semanticMapping
 
     override fun hashCode(): Int = engineHash.toInt()
 

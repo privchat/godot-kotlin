@@ -19,6 +19,8 @@ func _matches(value: Variant, empty: Variant) -> bool:
 	var dict_key := dictionaries.find_key("forward") as Dictionary
 	var nested_key := dictionaries.find_key("nested") as Dictionary
 	var nested_rows := nested_key.get("rows", []) as Array
+	var mixed_arrays := map.get("mixed_arrays", {}) as Dictionary
+	var mixed_key := mixed_arrays.find_key("typed dictionary") as Array
 	return typeof(map.get("bytes")) == TYPE_PACKED_BYTE_ARRAY and map.get("bytes") == PackedByteArray([0, 255]) \
 		and typed.get_typed_key_builtin() == TYPE_INT and typed.get_typed_value_builtin() == TYPE_STRING \
 		and typed.get(-7) == "payload" and empty.is_empty() \
@@ -36,7 +38,10 @@ func _matches(value: Variant, empty: Variant) -> bool:
 		and dictionaries.get({"b": 2, "a": 1}) == "reverse" \
 		and dictionaries.get({"rows": [3, 5], "child": {"a": 1, "b": 2}}) == "nested" \
 		and nested_rows.get_typed_builtin() == TYPE_INT \
-		and (nested_key.get("child", {}) as Dictionary).get_typed_value_builtin() == TYPE_INT
+		and (nested_key.get("child", {}) as Dictionary).get_typed_value_builtin() == TYPE_INT \
+		and mixed_arrays.get([{"a": 1, "b": 2}]) == "typed dictionary" \
+		and mixed_arrays.get([{"b": 2, "a": 1}]) == "reverse dictionary" \
+		and mixed_key.get_typed_builtin() == TYPE_DICTIONARY
 
 func _probe() -> void:
 	var script := load(SOURCE) as Script
@@ -60,8 +65,10 @@ func _probe() -> void:
 	var dictionaries: Dictionary[Dictionary, String] = {
 		dict_key: "forward", {"b": 2, "a": 1}: "reverse", {"rows": nested_rows, "child": dict_key}: "nested"
 	}
+	var mixed_key: Array[Dictionary] = [dict_key]
+	var mixed_arrays: Dictionary[Array, String] = {mixed_key: "typed dictionary", [{"b": 2, "a": 1}]: "reverse dictionary"}
 	var payload := {"bytes": PackedByteArray([0, 255]), "typed": typed, "floats": floats,
-		"math": math, "packed": packed, "arrays": arrays, "dictionaries": dictionaries}
+		"math": math, "packed": packed, "arrays": arrays, "dictionaries": dictionaries, "mixed_arrays": mixed_arrays}
 	var empty := PackedStringArray()
 	var stream_input := StreamPeerBuffer.new()
 	var stream_output := StreamPeerBuffer.new()

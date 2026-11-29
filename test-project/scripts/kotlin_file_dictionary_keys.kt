@@ -71,9 +71,19 @@ class KotlinFileDictionaryKeys : Node() {
             nestedArrayType == VariantType.INT && dictionaryKeys[nestedForward] == "nested_forward" &&
             dictionaryKeys[nestedReverse] == "nested_reverse" && nestedForward != nestedReverse &&
             nestedDictValue?.keyType == VariantType.STRING && nestedDictValue.valueType == VariantType.INT
+        val forwardArray = ArrayDictionaryKey(listOf(first))
+        val reverseArray = ArrayDictionaryKey(listOf(reverse), VariantType.DICTIONARY)
+        val absentArray = ArrayDictionaryKey(listOf(absent))
+        val falseArray = ArrayDictionaryKey(listOf(falseValue))
+        val arrayOfDictionaries = arrayKeys.keys.filterIsInstance<ArrayDictionaryKey>().firstOrNull { it == forwardArray }
+        val mixed = arrayKeys[forwardArray] == "forward_dict" && arrayKeys[reverseArray] == "reverse_dict" &&
+            forwardArray != reverseArray && arrayKeys[absentArray] == "nil_dict" && arrayKeys[falseArray] == "false_dict" &&
+            absentArray != falseArray && absentArray.hashCode() == falseArray.hashCode() &&
+            arrayOfDictionaries?.elementType == VariantType.DICTIONARY &&
+            (arrayOfDictionaries.elements.singleOrNull() as? DictionaryVariantKey)?.valueType == VariantType.INT
         val output = FileAccess.open(this, target, FileAccess.ModeFlags.WRITE) ?: return false
         try {
-            return width && disjoint && nested && nil && floating && arrays && dictionaries && output.storeVar(dictionary)
+            return width && disjoint && nested && nil && floating && arrays && dictionaries && mixed && output.storeVar(dictionary)
         } finally {
             output.close()
             output.release()
@@ -133,10 +143,18 @@ class KotlinFileDictionaryKeys : Node() {
             val oversizedText = runCatching {
                 DictionaryVariantKey.create(listOf("a" to ArrayDictionaryKey(listOf("x".repeat(1025)))))
             }.isFailure
+            val tooManyCombined = runCatching {
+                val child = DictionaryVariantKey.create(listOf("wide" to ArrayDictionaryKey(List(255) { 1L })))
+                ArrayDictionaryKey(listOf(child))
+            }.isFailure
+            val tooDeepCombined = runCatching {
+                val child = DictionaryVariantKey.create(listOf("a" to ArrayDictionaryKey(listOf(ArrayDictionaryKey(emptyList())))))
+                ArrayDictionaryKey(listOf(ArrayDictionaryKey(listOf(child))))
+            }.isFailure
             return wrongKind && duplicate && duplicateWidth && duplicateZeros && duplicateNan &&
                 sizeRefused && depthRefused && invalidType && nanRefused && oversizedDictionary &&
                 mismatchedDictionary && nonreflexiveDictionary && duplicateDictionary && exhaustedDictionary &&
-                deepDictionary && oversizedText && output.getPosition() == before
+                deepDictionary && oversizedText && tooManyCombined && tooDeepCombined && output.getPosition() == before
         } finally {
             output.close()
             output.release()

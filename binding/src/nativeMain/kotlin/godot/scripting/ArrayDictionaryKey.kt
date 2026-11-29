@@ -1,18 +1,29 @@
 package godot.scripting
 
 import godot.api.VariantType
+import godot.binding.hashArrayDictionaryKey
 
 internal const val MAX_ARRAY_KEY_DEPTH = 4
 internal const val MAX_ARRAY_KEY_ELEMENTS = 256
 
-/** An ordered, detached Array key for serialized Variant dictionaries. */
-class ArrayDictionaryKey(elements: List<Any?>, val elementType: VariantType = VariantType.NIL) {
+/**
+ * An ordered, detached Array key for serialized Variant dictionaries.
+ * Construct a key containing DictionaryVariantKey on the engine thread to capture its Godot hash.
+ */
+class ArrayDictionaryKey private constructor(
+    elements: List<Any?>,
+    val elementType: VariantType,
+    storedHash: Long?,
+) {
+    constructor(elements: List<Any?>, elementType: VariantType = VariantType.NIL) : this(elements, elementType, null)
     private val snapshot: List<Any?>
     val elements: List<Any?> get() = snapshot.toList()
 
     internal val depth: Int
     internal val sizeWithChildren: Int
-    private val comparable: List<Any?>
+    internal val semanticElements: List<Any?>
+    internal val containsDictionary: Boolean
+    private val engineHash: Long?
 
     init {
         require(elements.size <= MAX_ARRAY_KEY_ELEMENTS && supportsArrayKeyElementType(elementType)) {
@@ -39,6 +50,7 @@ class ArrayDictionaryKey(elements: List<Any?>, val elementType: VariantType = Va
                 is StringName -> VariantType.STRING_NAME
                 is PackedArrayKey -> value.variantType
                 is ArrayDictionaryKey -> VariantType.ARRAY
+                is DictionaryVariantKey -> VariantType.DICTIONARY
                 else -> error("Unsupported Array dictionary key element")
             }
             require(elementType == VariantType.NIL || kind == elementType) {
@@ -47,9 +59,13 @@ class ArrayDictionaryKey(elements: List<Any?>, val elementType: VariantType = Va
             count += 1 + when (value) {
                 is PackedArrayKey -> value.array.size
                 is ArrayDictionaryKey -> value.sizeWithChildren
+                is DictionaryVariantKey -> value.sizeWithChildren
                 else -> 0
             }
-            if (value is ArrayDictionaryKey) maxDepth = maxOf(maxDepth, 1 + value.depth)
+            when (value) {
+                is ArrayDictionaryKey -> maxDepth = maxOf(maxDepth, 1 + value.depth)
+                is DictionaryVariantKey -> maxDepth = maxOf(maxDepth, 1 + value.depth)
+            }
             require(count <= MAX_ARRAY_KEY_ELEMENTS && maxDepth <= MAX_ARRAY_KEY_DEPTH) {
                 "Array dictionary key exceeds its element or nesting limit"
             }
@@ -57,18 +73,33 @@ class ArrayDictionaryKey(elements: List<Any?>, val elementType: VariantType = Va
         }
         depth = maxDepth
         sizeWithChildren = count
-        comparable = snapshot.map { if (it is Double && it == 0.0) 0.0 else it }
+        semanticElements = snapshot.map(::compoundKeySemanticValue)
+        containsDictionary = snapshot.any { it is DictionaryVariantKey || it is ArrayDictionaryKey && it.containsDictionary }
+        engineHash = if (containsDictionary) storedHash ?: hashArrayDictionaryKey(this) else null
     }
 
-    // Engine Array keys compare ordered Variant contents. Typed metadata affects the wire, not equality.
-    override fun equals(other: Any?): Boolean = other is ArrayDictionaryKey && comparable == other.comparable
+    // Typed metadata affects only the wire. Nested Dictionaries contribute ordered hashes but compare by mapping.
+    override fun equals(other: Any?): Boolean =
+        other is ArrayDictionaryKey && engineHash == other.engineHash && semanticElements == other.semanticElements
 
-    override fun hashCode(): Int = comparable.hashCode()
+    override fun hashCode(): Int = engineHash?.toInt() ?: semanticElements.hashCode()
+
+    companion object {
+        internal fun snapshot(elements: List<Any?>, elementType: VariantType, engineHash: Long?): ArrayDictionaryKey =
+            ArrayDictionaryKey(elements, elementType, engineHash)
+    }
+}
+
+internal fun compoundKeySemanticValue(value: Any?): Any? = when (value) {
+    is ArrayDictionaryKey -> value.semanticElements
+    is DictionaryVariantKey -> value.semanticMapping
+    is Double -> if (value == 0.0) 0.0 else value
+    else -> value
 }
 
 internal fun supportsArrayKeyElementType(type: VariantType): Boolean = when (type) {
     VariantType.NIL, VariantType.BOOL, VariantType.INT, VariantType.FLOAT, VariantType.STRING, VariantType.STRING_NAME,
-    VariantType.ARRAY, VariantType.PACKED_BYTE_ARRAY, VariantType.PACKED_INT32_ARRAY, VariantType.PACKED_INT64_ARRAY,
+    VariantType.ARRAY, VariantType.DICTIONARY, VariantType.PACKED_BYTE_ARRAY, VariantType.PACKED_INT32_ARRAY, VariantType.PACKED_INT64_ARRAY,
     VariantType.PACKED_FLOAT32_ARRAY, VariantType.PACKED_FLOAT64_ARRAY, VariantType.PACKED_STRING_ARRAY,
     VariantType.PACKED_VECTOR2_ARRAY, VariantType.PACKED_VECTOR3_ARRAY, VariantType.PACKED_VECTOR4_ARRAY,
     VariantType.PACKED_COLOR_ARRAY -> true

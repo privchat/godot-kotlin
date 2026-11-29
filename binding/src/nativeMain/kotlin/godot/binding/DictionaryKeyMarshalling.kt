@@ -46,6 +46,15 @@ private fun VariantSlot.readKeyInteger(method: String): Long? = memScoped {
     try { variantReadInt(result.pointer) } finally { result.destroy() }
 }
 
+internal fun VariantSlot.compoundKeyHash(): Long? =
+    readKeyInteger("hash")?.let { if (it == 0L) 1L else it }
+
+internal fun hashArrayDictionaryKey(key: ArrayDictionaryKey): Long = memScoped {
+    val slot = key.containerKey().build(this) ?: error("Godot refused to build an Array key")
+    try { requireNotNull(slot.compoundKeyHash()) { "Godot refused to hash an Array key" } }
+    finally { slot.destroy() }
+}
+
 private fun readKeyText(slot: VariantSlot): CValue.Text? {
     if (variantTypeOf(slot.pointer) != GDEXTENSION_VARIANT_TYPE_STRING) return null
     val length = slot.readKeyInteger("length") ?: return null
@@ -59,7 +68,7 @@ private fun readKeyValue(slot: VariantSlot, budget: CompoundKeyReadBudget, depth
     GDEXTENSION_VARIANT_TYPE_STRING -> readKeyText(slot)
     GDEXTENSION_VARIANT_TYPE_NIL, GDEXTENSION_VARIANT_TYPE_BOOL, GDEXTENSION_VARIANT_TYPE_INT,
     GDEXTENSION_VARIANT_TYPE_FLOAT -> containerElement(slot)?.takeIf { it.dictionaryKeyValueType() != null }
-    GDEXTENSION_VARIANT_TYPE_ARRAY -> readFileArrayKey(slot, budget, rootDepth = depth)
+    GDEXTENSION_VARIANT_TYPE_ARRAY -> readFileArrayKey(slot, budget, rootDepth = depth, maxText = MAX_DICTIONARY_KEY_TEXT)
     GDEXTENSION_VARIANT_TYPE_DICTIONARY -> readDictionaryVariantKey(slot, budget, depth)
     else -> null
 }
@@ -76,9 +85,8 @@ internal fun readDictionaryVariantKey(
     val valueBuiltin = slot.readKeyInteger("get_typed_value_builtin") ?: return null
     if (!supportedKeyType(VariantType(keyBuiltin)) || !supportedValueType(VariantType(valueBuiltin))) return null
     val entries = readArrayKeyDictionary(slot.pointer, ::readKeyText) { value -> readKeyValue(value, budget, depth + 1) } ?: return null
-    val hash = slot.readKeyInteger("hash") ?: return null
-    // HashMap reserves zero for empty buckets, so its actual hash comparison maps zero to one.
-    return CValue.FileDictionary(entries, keyBuiltin, valueBuiltin, if (hash == 0L) 1L else hash)
+    val hash = slot.compoundKeyHash() ?: return null
+    return CValue.FileDictionary(entries, keyBuiltin, valueBuiltin, hash)
 }
 
 internal fun CValue.FileDictionary.dictionaryVariantKey(): DictionaryVariantKey =

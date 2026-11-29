@@ -145,6 +145,7 @@ internal sealed class CValue {
         val elementBuiltin: Long = 0,
         val elementClass: String = "",
         val packedType: GDExtensionVariantType? = null,
+        val engineKeyHash: Long? = null,
     ) : CValue()
 
     /**
@@ -3006,8 +3007,8 @@ internal class CompoundKeyReadBudget(
     }
 }
 
-private fun readArrayKeyText(slot: VariantSlot, type: GDExtensionVariantType, budget: CompoundKeyReadBudget): CValue? {
-    val limit = budget.maxText ?: return containerElement(slot)
+private fun readArrayKeyText(slot: VariantSlot, type: GDExtensionVariantType, maxText: Int?): CValue? {
+    val limit = maxText ?: return containerElement(slot)
     val text = variantText(slot.pointer, limit.toLong() * 4L)?.takeIf { it.length <= limit } ?: return null
     return if (type == GDEXTENSION_VARIANT_TYPE_STRING_NAME) CValue.Name(text) else CValue.Text(text)
 }
@@ -3017,6 +3018,7 @@ internal fun readFileArrayKey(
     slot: VariantSlot,
     budget: CompoundKeyReadBudget = CompoundKeyReadBudget(),
     rootDepth: Int = 1,
+    maxText: Int? = budget.maxText,
 ): CValue? {
     fun readArray(array: VariantSlot, depth: Int): CValue? = nested {
         if (depth > godot.scripting.MAX_ARRAY_KEY_DEPTH) return@nested null
@@ -3029,21 +3031,24 @@ internal fun readFileArrayKey(
                 if (!budget.take()) return@walkIndexed null
                 when (val type = variantTypeOf(child.pointer)) {
                     GDEXTENSION_VARIANT_TYPE_ARRAY -> readArray(child, depth + 1)
+                    GDEXTENSION_VARIANT_TYPE_DICTIONARY -> readDictionaryVariantKey(child, budget, depth + 1)
                     in packedTypes -> walkIndexed(this, child.pointer) { element ->
                         if (!budget.take()) null
                         else if (type == GDEXTENSION_VARIANT_TYPE_PACKED_STRING_ARRAY)
-                            readArrayKeyText(element, GDEXTENSION_VARIANT_TYPE_STRING, budget)
+                            readArrayKeyText(element, GDEXTENSION_VARIANT_TYPE_STRING, maxText)
                         else containerElement(element)
                     }?.let { CValue.Items(it, packedType = type) }
-                    GDEXTENSION_VARIANT_TYPE_STRING -> readArrayKeyText(child, GDEXTENSION_VARIANT_TYPE_STRING, budget)
-                    GDEXTENSION_VARIANT_TYPE_STRING_NAME -> readArrayKeyText(child, GDEXTENSION_VARIANT_TYPE_STRING_NAME, budget)
+                    GDEXTENSION_VARIANT_TYPE_STRING -> readArrayKeyText(child, GDEXTENSION_VARIANT_TYPE_STRING, maxText)
+                    GDEXTENSION_VARIANT_TYPE_STRING_NAME -> readArrayKeyText(child, GDEXTENSION_VARIANT_TYPE_STRING_NAME, maxText)
                     GDEXTENSION_VARIANT_TYPE_NIL, GDEXTENSION_VARIANT_TYPE_BOOL, GDEXTENSION_VARIANT_TYPE_INT -> containerElement(child)
                     GDEXTENSION_VARIANT_TYPE_FLOAT ->
                         containerElement(child)?.takeIf { it is CValue.Decimal && !it.value.isNaN() }
                     else -> null
                 }
             } ?: return@memScoped null
-            CValue.Items(items, elementBuiltin = builtin)
+            val containsDictionary = items.any { it is CValue.FileDictionary || it is CValue.Items && it.engineKeyHash != null }
+            val hash = if (containsDictionary) array.compoundKeyHash() ?: return@memScoped null else null
+            CValue.Items(items, elementBuiltin = builtin, engineKeyHash = hash)
         }
     }
 
