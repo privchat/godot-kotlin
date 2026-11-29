@@ -44,7 +44,7 @@ RELEASE = ROOT / "tools" / "release-4.8-beta3.json"
 SOURCE = ROOT / "parity" / "csharp-reference"
 DRIVERS = ROOT / "test-project" / "scene"
 WORK = Path(os.environ.get("GODOT_KOTLIN_CSHARP_WORK", ROOT.parent / "godot-kotlin-csharp-work")).resolve()
-DOTNET = Path("/usr/local/share/dotnet/dotnet")
+DOTNET = Path(shutil.which("dotnet") or "/usr/local/share/dotnet/dotnet").resolve()
 
 SCRIPTS = {
     "lifecycle_store": "LifecycleStore", "control_virtuals": "ControlVirtuals", "physics_virtuals": "PhysicsVirtuals",
@@ -2416,6 +2416,38 @@ def compare_editor_inspector_authoring(binary, project, env, dev):
     return result
 
 
+def compare_editor_script(binary, project, env, dev):
+    """Choose or cancel the editor's own global EditorScript command on two different scenes."""
+    scripts = {"csharp": "KotlinEditorScriptProbe.cs", "kotlin": "kotlin_editor_script.kt"}
+
+    def prepare(workspace):
+        for name in ("First", "Second"):
+            (workspace / f"{name}.tscn").write_text(f'[gd_scene format=3]\n\n[node name="{name}" type="Node3D"]\n')
+
+    result = run_editor_asset_workflow(binary, project, env, dev, "editor-script", scripts, prepare)
+    expected = [f"CSHARP_EDITOR_SCRIPT_ROUND scene={scene} cancelled=true executed=true authored=true released=true"
+                for scene in ("First", "Second")] + ["CSHARP_EDITOR_SCRIPT_RESULT failures=0"]
+    for lang in scripts:
+        item = result.get(lang, {})
+        if "exit" not in item:
+            return result
+        # The headless display backend can emit this exact placement notice on each real popup.
+        placement = "ERROR: Window 0 spawned at invalid position: (0, 24)."
+        item["headless_placement_notices"] = item["diagnostics"].count(placement)
+        # Both fixture scripts exercise these two legacy getters alongside the current singleton API.
+        expected_warnings = [
+            "WARNING: EditorInterface is a global singleton and can be accessed directly by its name.",
+            "WARNING: EditorScript::get_scene is deprecated. Use EditorInterface::get_edited_scene_root instead.",
+        ]
+        item["passed"] = (item["exit"] == 0 and item["trace"] == expected
+                          and item["callbacks"].splitlines() == ["es:run scene=First", "es:run scene=Second"]
+                          and item["headless_placement_notices"] <= 4
+                          and [line for line in item["diagnostics"] if line != placement] == expected_warnings)
+    result["passed"] = (all(result[lang]["passed"] for lang in scripts)
+                        and result["kotlin"]["cleanup"] == dict(EXPECTED_KOTLIN_CLEANUP, instance_create="2", instance_free="2"))
+    return result
+
+
 def compare_editor_main_screen(binary, project, env, dev):
     scripts = {"csharp": "EditorMainScreenReference.cs", "kotlin": "kotlin_main_screen_probe.kt"}
 
@@ -3136,6 +3168,9 @@ def main():
     inspector_authoring_report = compare_editor_inspector_authoring(binary, project, env, dev)
     report["editor_inspector_authoring"] = inspector_authoring_report
     print(f"editor_inspector_authoring: {'passed' if inspector_authoring_report['passed'] else 'FAILED'}")
+    editor_script_report = compare_editor_script(binary, project, env, dev)
+    report["editor_script"] = editor_script_report
+    print(f"editor_script: {'passed' if editor_script_report['passed'] else 'FAILED'}")
     editor_main_screen_report = compare_editor_main_screen(binary, project, env, dev)
     report["editor_main_screen"] = editor_main_screen_report
     print(f"editor_main_screen: {'passed' if editor_main_screen_report['passed'] else 'FAILED'}")
@@ -3170,7 +3205,7 @@ def main():
     preview_registration_report = compare_editor_preview_registration(binary, project, env, dev)
     report["preview_registration"] = preview_registration_report
     print(f"preview_registration: {'passed' if preview_registration_report['passed'] else 'FAILED'}")
-    report["passed"] = preview_registration_report["passed"] and outline_rows_report["passed"] and visual_shader_code_report["passed"] and visual_shader_hooks_report["passed"] and packed_file_variants_report["passed"] and file_dictionary_keys_report["passed"] and file_dictionary_types_report["passed"] and file_name_path_keys_report["passed"] and file_integral_keys_report["passed"] and stream_packet_variants_report["passed"] and owned_metadata_report["passed"] and callable_result_value_report["passed"] and animation_track_values_report["passed"] and named_2d_paths_report["passed"] and named_mesh_indices_report["passed"] and named_mesh_tangents_report["passed"] and named_astar_routes_report["passed"] and named_translation_rows_report["passed"] and named_animation_samples_report["passed"] and projected_obstructions_report["passed"] and projected_obstructions_3d_report["passed"] and navigation_path_snapshots_report["passed"] and node_child_options_report["passed"] and packed_byte_rows_report["passed"] and ulong_rows_report["passed"] and ulong_key_rows_report["passed"] and nullable_ulong_rows_report["passed"] and int32_rows_report["passed"] and unsigned_boolean_rows_report["passed"] and unsigned_string_rows_report["passed"] and unsigned_integral_rows_report["passed"] and unsigned_narrow_rows_report["passed"] and unsigned_enum_rows_report["passed"] and keyed_ulong_rows_report["passed"] and float32_rows_report["passed"] and unsigned_double_rows_report["passed"] and tile_runtime_report["passed"] and audio_playlist_metadata_report["passed"] and wav_import_report["passed"] and font_metrics_text_server_report["passed"] and mesh_blend_shapes_report["passed"] and locale_text_server_report["passed"] and camera_report["passed"] and image_format_loader_report["passed"] and admission_report["passed"] and rpc_payload_report["passed"] and physics_shape_snapshots_report["passed"] and physics_ray_snapshots_report["passed"] and physics_motion_snapshots_report["passed"] and physics_contact_snapshots_report["passed"] and physics_body_motion_snapshots_report["passed"] and graph_draw_report["passed"] and graph_ports_report["passed"] and astar3d_report["passed"] and astar2d_routes_report["passed"] and export_preset_options_report["passed"] and dependency_report["passed"] and picker_report["passed"] and gltf_report["passed"] and gltf_export_report["passed"] and gltf_document_extras_report["passed"] and gltf_animation_pointer_report["passed"] and gltf_image_report["passed"] and gltf_image_export_report["passed"] and game_control_tooltip_report["passed"] and gltf_scene_node_report["passed"] and gltf_import_policy_report["passed"] and gltf_export_conversion_report["passed"] and gltf_node_injection_report["passed"] and stylebox_report["passed"] and export_customization_report["passed"] and nested_map_report["passed"] and material_report["passed"] and volume_report["passed"] and profile_report["passed"] and caption_report["passed"] and size_flags_report["passed"] and inspector_authoring_report["passed"] and breakpoint_panel_report["passed"] and scene_state_report["passed"] and editor_inspection_report["passed"] and editor_owned_dock_report["passed"] and editor_main_screen_report["passed"] and layout_report["passed"] and editor_play_report["passed"] and export_plugin_options_report["passed"] and scene_subresources_report["passed"] and converter_report["passed"] and translation_report["passed"] and postimport_report["passed"] and editor_report["passed"] and mixed_report["passed"] and importer_report["passed"] and all(p["csharp_passed"] and p["kotlin_passed"] and p["comparison_passed"] for p in probes) and \
+    report["passed"] = preview_registration_report["passed"] and outline_rows_report["passed"] and visual_shader_code_report["passed"] and visual_shader_hooks_report["passed"] and packed_file_variants_report["passed"] and file_dictionary_keys_report["passed"] and file_dictionary_types_report["passed"] and file_name_path_keys_report["passed"] and file_integral_keys_report["passed"] and stream_packet_variants_report["passed"] and owned_metadata_report["passed"] and callable_result_value_report["passed"] and animation_track_values_report["passed"] and named_2d_paths_report["passed"] and named_mesh_indices_report["passed"] and named_mesh_tangents_report["passed"] and named_astar_routes_report["passed"] and named_translation_rows_report["passed"] and named_animation_samples_report["passed"] and projected_obstructions_report["passed"] and projected_obstructions_3d_report["passed"] and navigation_path_snapshots_report["passed"] and node_child_options_report["passed"] and packed_byte_rows_report["passed"] and ulong_rows_report["passed"] and ulong_key_rows_report["passed"] and nullable_ulong_rows_report["passed"] and int32_rows_report["passed"] and unsigned_boolean_rows_report["passed"] and unsigned_string_rows_report["passed"] and unsigned_integral_rows_report["passed"] and unsigned_narrow_rows_report["passed"] and unsigned_enum_rows_report["passed"] and keyed_ulong_rows_report["passed"] and float32_rows_report["passed"] and unsigned_double_rows_report["passed"] and tile_runtime_report["passed"] and audio_playlist_metadata_report["passed"] and wav_import_report["passed"] and font_metrics_text_server_report["passed"] and mesh_blend_shapes_report["passed"] and locale_text_server_report["passed"] and camera_report["passed"] and image_format_loader_report["passed"] and admission_report["passed"] and rpc_payload_report["passed"] and physics_shape_snapshots_report["passed"] and physics_ray_snapshots_report["passed"] and physics_motion_snapshots_report["passed"] and physics_contact_snapshots_report["passed"] and physics_body_motion_snapshots_report["passed"] and graph_draw_report["passed"] and graph_ports_report["passed"] and astar3d_report["passed"] and astar2d_routes_report["passed"] and export_preset_options_report["passed"] and dependency_report["passed"] and picker_report["passed"] and gltf_report["passed"] and gltf_export_report["passed"] and gltf_document_extras_report["passed"] and gltf_animation_pointer_report["passed"] and gltf_image_report["passed"] and gltf_image_export_report["passed"] and game_control_tooltip_report["passed"] and gltf_scene_node_report["passed"] and gltf_import_policy_report["passed"] and gltf_export_conversion_report["passed"] and gltf_node_injection_report["passed"] and stylebox_report["passed"] and export_customization_report["passed"] and nested_map_report["passed"] and material_report["passed"] and volume_report["passed"] and profile_report["passed"] and caption_report["passed"] and size_flags_report["passed"] and inspector_authoring_report["passed"] and breakpoint_panel_report["passed"] and scene_state_report["passed"] and editor_inspection_report["passed"] and editor_owned_dock_report["passed"] and editor_script_report["passed"] and editor_main_screen_report["passed"] and layout_report["passed"] and editor_play_report["passed"] and export_plugin_options_report["passed"] and scene_subresources_report["passed"] and converter_report["passed"] and translation_report["passed"] and postimport_report["passed"] and editor_report["passed"] and mixed_report["passed"] and importer_report["passed"] and all(p["csharp_passed"] and p["kotlin_passed"] and p["comparison_passed"] for p in probes) and \
         all(s["exit"] == 0 for s in steps)
     save_report(report)
     for p in probes:

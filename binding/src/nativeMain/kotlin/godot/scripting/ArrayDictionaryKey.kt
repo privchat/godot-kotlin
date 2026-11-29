@@ -1,6 +1,10 @@
+@file:OptIn(kotlinx.cinterop.ExperimentalForeignApi::class)
+
 package godot.scripting
 
 import godot.api.VariantType
+import godot.binding.MathKind
+import godot.binding.mathComponents
 import godot.binding.hashArrayDictionaryKey
 import godot.binding.normalizeCompoundNodePath
 
@@ -55,7 +59,7 @@ class ArrayDictionaryKey private constructor(
                 is PackedArrayKey -> value.variantType
                 is ArrayDictionaryKey -> VariantType.ARRAY
                 is DictionaryVariantKey -> VariantType.DICTIONARY
-                else -> error("Unsupported Array dictionary key element")
+                else -> compoundMathType(value) ?: error("Unsupported Array dictionary key element")
             }
             require(elementType == VariantType.NIL || kind == elementType) {
                 "Array dictionary key element does not match its builtin type"
@@ -98,8 +102,14 @@ internal fun compoundKeySemanticValue(value: Any?): Any? = when (value) {
     is ArrayDictionaryKey -> value.semanticElements
     is DictionaryVariantKey -> value.semanticMapping
     is Double -> if (value == 0.0) 0.0 else value
-    else -> value
+    else -> mathComponents(value)?.let { (kind, parts) ->
+        if (kind.integer) value else CompoundMathKey(kind, parts.map(::float32KeyBits))
+    } ?: value
 }
+
+private data class CompoundMathKey(val kind: MathKind, val components: List<Int>)
+
+internal fun compoundMathType(value: Any?): VariantType? = mathComponents(value)?.first?.let { VariantType(it.variantType.toLong()) }
 
 internal fun supportsArrayKeyElementType(type: VariantType): Boolean = when (type) {
     VariantType.NIL, VariantType.BOOL, VariantType.INT, VariantType.FLOAT, VariantType.STRING, VariantType.STRING_NAME,
@@ -107,5 +117,5 @@ internal fun supportsArrayKeyElementType(type: VariantType): Boolean = when (typ
     VariantType.PACKED_FLOAT32_ARRAY, VariantType.PACKED_FLOAT64_ARRAY, VariantType.PACKED_STRING_ARRAY,
     VariantType.PACKED_VECTOR2_ARRAY, VariantType.PACKED_VECTOR3_ARRAY, VariantType.PACKED_VECTOR4_ARRAY,
     VariantType.PACKED_COLOR_ARRAY -> true
-    else -> false
+    else -> MathKind.entries.any { it.variantType.toLong() == type.value }
 }

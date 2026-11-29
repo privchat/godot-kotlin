@@ -5,6 +5,50 @@ const SOURCE := "res://scripts/kotlin_file_dictionary_types.kt"
 func _initialize() -> void:
 	_probe.call_deferred()
 
+func _trusted_metadata(copy: Node, source: String, target: String) -> bool:
+	# Full-object serialization only accepts script metadata at a real res:// path.
+	var fixture := load(SOURCE) as Script
+	if fixture == null:
+		return false
+	var script_keys := Dictionary({}, TYPE_OBJECT, &"Node", fixture, TYPE_OBJECT, &"Node", fixture)
+	var object_values: Dictionary[String, Resource] = {"live": Resource.new()}
+	var classes := Dictionary({}, TYPE_OBJECT, &"Node3D", null, TYPE_OBJECT, &"Resource", null)
+	var writer := FileAccess.open(source, FileAccess.WRITE)
+	if writer == null:
+		return false
+	writer.store_var(script_keys, true)
+	writer.store_var("script-tail")
+	writer.store_var(object_values)
+	writer.store_var("id-tail")
+	writer.store_var(classes, true)
+	var node := Node3D.new()
+	node.position = Vector3(1, 2, 3)
+	var nodes: Dictionary[String, Node3D] = {"saved": node}
+	writer.store_var(nodes, true)
+	writer.close()
+	node.free()
+	if not copy.call("trusted_metadata", source, target):
+		print("FILE_METADATA_BOUNDARY binding=false")
+		return false
+	var reader := FileAccess.open(target, FileAccess.READ)
+	if reader == null:
+		return false
+	var observed := reader.get_var(true) as Dictionary
+	var restored := reader.get_var(true) as Dictionary
+	var saved := restored.get("saved") as Node3D
+	var kept := saved != null and saved.position == Vector3(1, 2, 3) and restored.get_typed_value_class_name() == &"Node3D"
+	if saved:
+		saved.free()
+	var scripted := reader.get_var(true) as Dictionary
+	var ids := reader.get_var() as Dictionary
+	var encoded := ids.get("live") as EncodedObjectAsID
+	kept = kept and scripted.get_typed_key_script() == fixture and scripted.get_typed_value_script() == fixture \
+		and encoded != null and encoded.get_object_id() == object_values["live"].get_instance_id()
+	kept = kept and reader.get_position() == reader.get_length()
+	reader.close()
+	return kept and observed.is_empty() and observed.get_typed_key_class_name() == &"Node3D" \
+		and observed.get_typed_value_class_name() == &"Resource"
+
 func _probe() -> void:
 	var script := load(SOURCE) as Script
 	var copy := script.new() as Node if script and script.can_instantiate() else null
@@ -27,9 +71,24 @@ func _probe() -> void:
 		quit(1)
 		return
 	writer.store_var(integers)
-	writer.store_var([integers, empty, {"nested": floats}, key_only, value_only])
+	var children: Dictionary[String, Dictionary] = {"child": integers}
+	var handles: Dictionary[RID, RID] = {rid_from_int64(37): rid_from_int64(73)}
+	var object_values: Dictionary[String, Resource] = {"nil": null}
+	var object_keys: Dictionary[Node, int] = {}
+	var scripted_keys := Dictionary({}, TYPE_OBJECT, &"Node", script, TYPE_INT, &"", null)
+	var signals: Dictionary[String, Signal] = {}
+	writer.store_var([integers, empty, {"nested": floats, "dict": children, "handles": handles,
+		"nil_key": {null: "nil"}, "object": object_values, "object_keys": object_keys, "scripted_keys": scripted_keys, "signals": signals}, key_only, value_only])
 	writer.close()
 	var copied: bool = copy.call("copy_dictionary", source, target)
+	if not copied:
+		copy.free()
+		DirAccess.remove_absolute(source)
+		if FileAccess.file_exists(target):
+			DirAccess.remove_absolute(target)
+		print("FILE_DICTIONARY_TYPES_RESULT failures=1 copy=false")
+		quit(1)
+		return
 	var original := FileAccess.get_file_as_bytes(source)
 	var identical := not original.is_empty() and original == FileAccess.get_file_as_bytes(target)
 	var reader := FileAccess.open(target, FileAccess.READ)
@@ -52,6 +111,13 @@ func _probe() -> void:
 				and none.is_empty()
 			nested = child.get_typed_key_builtin() == TYPE_STRING and child.get_typed_value_builtin() == TYPE_FLOAT \
 				and child.get("value") == 0.75
+			var metadata: Dictionary = value[2]
+			nested = nested and metadata.nil_key.get(null) == "nil" and metadata.dict.get_typed_value_builtin() == TYPE_DICTIONARY \
+				and metadata.handles.get_typed_key_builtin() == TYPE_RID and metadata.handles.get(rid_from_int64(37)) == rid_from_int64(73) \
+				and metadata.object.get_typed_value_class_name() == &"EncodedObjectAsID" and metadata.object.has("nil") \
+				and metadata.object_keys.get_typed_key_class_name() == &"EncodedObjectAsID" \
+				and metadata.scripted_keys.get_typed_key_class_name() == &"EncodedObjectAsID" and metadata.scripted_keys.get_typed_key_script() == null \
+				and metadata.signals.get_typed_value_builtin() == TYPE_SIGNAL
 			partial = keys.get_typed_key_builtin() == TYPE_INT and keys.get_typed_value_builtin() == TYPE_NIL \
 				and keys.has(-3) and keys.get(-3) == null \
 				and values.get_typed_key_builtin() == TYPE_NIL and values.get_typed_value_builtin() == TYPE_INT \
@@ -59,6 +125,8 @@ func _probe() -> void:
 		typed = typed and header.get_typed_key_builtin() == TYPE_INT and header.get_typed_value_builtin() == TYPE_STRING \
 			and header.get(-7) == "example"
 		reader.close()
+	var trusted := copy.has_method("trusted_metadata") and _trusted_metadata(copy, source, target)
+	print("FILE_METADATA_OBJECTS mode=", "CSharp" if SOURCE.ends_with(".cs") else "Kotlin", " trusted=", trusted)
 	var source_removed := DirAccess.remove_absolute(source) == OK
 	var target_removed := DirAccess.remove_absolute(target) == OK
 	var reference: WeakRef = weakref(copy)
@@ -66,6 +134,6 @@ func _probe() -> void:
 	var cleanup := reference.get_ref() == null and source_removed and target_removed
 	print("FILE_DICTIONARY_TYPES_SHARED copied=", copied, " typed=", typed, " empty=", empty_typed,
 		" nested=", nested, " partial=", partial, " identical=", identical, " cleanup=", cleanup)
-	var passed := copied and typed and empty_typed and nested and partial and identical and cleanup
+	var passed := trusted and copied and typed and empty_typed and nested and partial and identical and cleanup
 	print("FILE_DICTIONARY_TYPES_RESULT failures=", 0 if passed else 1)
 	quit(0 if passed else 1)

@@ -1,6 +1,7 @@
 package godot.scripting
 
 import godot.api.VariantType
+import godot.binding.DictionaryClasses
 import godot.binding.MathKind
 import godot.binding.mathComponents
 
@@ -9,7 +10,19 @@ class FileDictionarySnapshot internal constructor(
     val keyType: VariantType,
     val valueType: VariantType,
     private val snapshot: Map<Any?, Any?>,
+    private val schema: DictionaryClasses,
+    val keyScript: RefCounted?,
+    val valueScript: RefCounted?,
 ) : AbstractMap<Any?, Any?>() {
+    val keyClassName: String get() = schema.key
+    val valueClassName: String get() = schema.value
+
+    internal fun writeSchema(): DictionaryClasses {
+        require(keyScript?.ownsReference != false && valueScript?.ownsReference != false) { "Dictionary Script lease was released" }
+        return schema
+    }
+
+    private val objectKeys = snapshot.keys.filterIsInstance<GodotObject>().associateBy { it.instanceId }
     private val mathKeys = snapshot.keys.mapNotNull { key ->
         mathLookupKey(key)?.let { it to key }
     }.toMap()
@@ -23,6 +36,7 @@ class FileDictionarySnapshot internal constructor(
     // Keep original components in entries for serialization. Godot compares through its
     // single-precision math types and treats both signs of zero and NaN payloads as equal.
     private fun lookupKey(key: Any?): Any? {
+        if (key is GodotObject) return objectKeys[key.instanceId] ?: key
         if (key is Double && key == 0.0 && !snapshot.containsKey(key)) return -key
         return mathLookupKey(key)?.let { mathKeys[it] } ?: key
     }

@@ -90,6 +90,14 @@ import kotlinx.cinterop.*
  * `const char *` literal (method_info.cpp:38-50).
  */
 
+internal data class DictionaryClasses(
+    val key: String, val value: String, val keyScriptId: Long = 0L, val valueScriptId: Long = 0L,
+) {
+    companion object {
+        val EMPTY = DictionaryClasses("", "")
+    }
+}
+
 /**
  * A value this binding can put inside a container.
  *
@@ -163,6 +171,7 @@ internal sealed class CValue {
         val keyBuiltin: Long = 0,
         val valueBuiltin: Long = 0,
         val engineKeyHash: Long? = null,
+        val classes: DictionaryClasses = DictionaryClasses.EMPTY,
     ) : CValue()
 
     /**
@@ -301,7 +310,7 @@ internal fun CValue.build(mem: MemScope): VariantSlot? = when (this) {
         }
         slot
     }
-    is CValue.FileDictionary -> buildDictionaryEntries(mem, entries, keyBuiltin, valueBuiltin, rejectDuplicateKeys = true)
+    is CValue.FileDictionary -> buildDictionaryEntries(mem, entries, keyBuiltin, valueBuiltin, rejectDuplicateKeys = true, classes = classes)
     is CValue.Entries -> {
         val slot = if (valueBuiltin == 0L && !typedStringKeys) {
             constructBasic(mem, GDEXTENSION_VARIANT_TYPE_DICTIONARY)
@@ -385,18 +394,19 @@ internal fun typedArraySlot(mem: MemScope, elementBuiltin: Long, elementClass: S
  */
 internal fun typedDictionarySlot(
     mem: MemScope, valueBuiltin: Long, valueClass: String,
-    keyBuiltin: Long = GDEXTENSION_VARIANT_TYPE_STRING.toLong(),
+    keyBuiltin: Long = GDEXTENSION_VARIANT_TYPE_STRING.toLong(), keyClass: String = "",
+    keyScriptId: Long = 0L, valueScriptId: Long = 0L,
 ): VariantSlot? =
     typedContainer(
         mem = mem,
         type = GDEXTENSION_VARIANT_TYPE_DICTIONARY,
         arguments = listOf(
             CValue.Number(keyBuiltin),
-            CValue.Name(""),
-            CValue.Nil,
+            CValue.Name(keyClass),
+            if (keyScriptId == 0L) CValue.Nil else CValue.Instance(keyScriptId),
             CValue.Number(valueBuiltin),
             CValue.Name(valueClass),
-            CValue.Nil,
+            if (valueScriptId == 0L) CValue.Nil else CValue.Instance(valueScriptId),
         ),
         cell = "typed_dict_fail",
     )
@@ -608,12 +618,12 @@ private fun dictAssign(mem: MemScope, dict: VariantSlot, key: VariantSlot, value
 /** Builds a snapshot, discarding the whole dictionary if an entry cannot be written. */
 internal fun buildDictionaryEntries(
     mem: MemScope, entries: List<Pair<CValue, CValue>>, keyBuiltin: Long, valueBuiltin: Long,
-    rejectDuplicateKeys: Boolean = false,
+    rejectDuplicateKeys: Boolean = false, classes: DictionaryClasses = DictionaryClasses.EMPTY,
 ): VariantSlot? {
     val dictionary = if (keyBuiltin == 0L && valueBuiltin == 0L) {
         constructBasic(mem, GDEXTENSION_VARIANT_TYPE_DICTIONARY)
     } else {
-        typedDictionarySlot(mem, valueBuiltin, "", keyBuiltin)
+        typedDictionarySlot(mem, valueBuiltin, classes.value, keyBuiltin, classes.key, classes.keyScriptId, classes.valueScriptId)
     } ?: return null
     for ((key, value) in entries) {
         val written = memScoped {
@@ -2967,34 +2977,38 @@ internal fun callNoArgs(mem: MemScope, self: GDExtensionConstVariantPtr?, method
     return result
 }
 
-/** Serialized dictionaries retain supported builtin tags without carrying Object classes or scripts. */
+/** Preserve the engine's actual declared types. Script resources and RefCounted entries require an explicit owner. */
 internal fun readFileDictionary(value: GDExtensionConstVariantPtr?): CValue.FileDictionary? {
     if (value == null) return null
-    val entries = readArrayKeyDictionary(value, ::readFileDictionaryKey) ?: return null
-    fun readBuiltin(name: String): Long? = memScoped {
-        val slot = callNoArgs(this, value, name) ?: return@memScoped null
+    fun builtin(method: String): Long? = memScoped {
+        val slot = callNoArgs(this, value, method) ?: return@memScoped null
         try { variantReadInt(slot.pointer) } finally { slot.destroy() }
     }
-    val keyBuiltin = readBuiltin("get_typed_key_builtin") ?: return null
-    val valueBuiltin = readBuiltin("get_typed_value_builtin") ?: return null
-    val supportedKey = keyBuiltin in fileContainerBuiltins || keyBuiltin == GDEXTENSION_VARIANT_TYPE_DICTIONARY.toLong()
-    if (!supportedKey || valueBuiltin !in fileContainerBuiltins) {
-        // Other declared element types stay on the pre-existing untyped value view.
-        return CValue.FileDictionary(entries)
+    fun objectClass(builtin: Long, side: String): Pair<String, Long>? = memScoped {
+        if (builtin != GDEXTENSION_VARIANT_TYPE_OBJECT.toLong()) return@memScoped "" to 0L
+        val script = callNoArgs(this, value, "get_typed_${side}_script") ?: return@memScoped null
+        val scriptId = try {
+            when (variantTypeOf(script.pointer)) {
+                GDEXTENSION_VARIANT_TYPE_NIL -> 0L
+                GDEXTENSION_VARIANT_TYPE_OBJECT -> Gd.variantGetObjectInstanceId?.invoke(script.pointer)?.toLong()
+                else -> null
+            }
+        } finally { script.destroy() }
+        if (scriptId == null) return@memScoped null
+        val name = callNoArgs(this, value, "get_typed_${side}_class_name") ?: return@memScoped null
+        try { variantText(name.pointer)?.let { it to scriptId } } finally { name.destroy() }
     }
-    return CValue.FileDictionary(entries, keyBuiltin, valueBuiltin)
+    val keyBuiltin = builtin("get_typed_key_builtin") ?: return null
+    val valueBuiltin = builtin("get_typed_value_builtin") ?: return null
+    val objectType = GDEXTENSION_VARIANT_TYPE_OBJECT.toLong()
+    val classes = if (keyBuiltin == objectType || valueBuiltin == objectType) {
+        val (key, keyScript) = objectClass(keyBuiltin, "key") ?: return null
+        val (item, valueScript) = objectClass(valueBuiltin, "value") ?: return null
+        DictionaryClasses(key, item, keyScript, valueScript)
+    } else DictionaryClasses.EMPTY
+    val entries = readArrayKeyDictionary(value, ::readFileDictionaryKey) ?: return null
+    return CValue.FileDictionary(entries, keyBuiltin, valueBuiltin, classes = classes)
 }
-
-private val fileContainerBuiltins = setOf(
-    GDEXTENSION_VARIANT_TYPE_NIL.toLong(),
-    GDEXTENSION_VARIANT_TYPE_INT.toLong(),
-    GDEXTENSION_VARIANT_TYPE_FLOAT.toLong(),
-    GDEXTENSION_VARIANT_TYPE_STRING.toLong(),
-    GDEXTENSION_VARIANT_TYPE_STRING_NAME.toLong(),
-    GDEXTENSION_VARIANT_TYPE_NODE_PATH.toLong(),
-    GDEXTENSION_VARIANT_TYPE_BOOL.toLong(),
-    GDEXTENSION_VARIANT_TYPE_ARRAY.toLong(),
-) + MathKind.entries.map { it.variantType.toLong() } + packedTypes.map { it.toLong() }
 
 internal class CompoundKeyReadBudget(
     private var remaining: Int = godot.scripting.MAX_ARRAY_KEY_ELEMENTS,
@@ -3005,6 +3019,22 @@ internal class CompoundKeyReadBudget(
         remaining -= count
         return true
     }
+}
+
+internal fun readCompoundMath(slot: VariantSlot): CValue.Prop? {
+    val kind = variantTypeOf(slot.pointer)?.let { MathKind.of(it) } ?: return null
+    return readMathPropValue(slot.pointer, kind)?.let { CValue.Prop(it) }
+}
+
+internal fun readCompoundPacked(slot: VariantSlot, budget: CompoundKeyReadBudget, maxText: Int?): CValue.Items? = memScoped {
+    val type = variantTypeOf(slot.pointer) ?: return@memScoped null
+    if (type !in packedTypes) return@memScoped null
+    walkIndexed(this, slot.pointer) { element ->
+        if (!budget.take()) null
+        else if (type == GDEXTENSION_VARIANT_TYPE_PACKED_STRING_ARRAY)
+            readArrayKeyText(element, GDEXTENSION_VARIANT_TYPE_STRING, maxText)
+        else containerElement(element)
+    }?.let { CValue.Items(it, packedType = type) }
 }
 
 private fun readArrayKeyText(slot: VariantSlot, type: GDExtensionVariantType, maxText: Int?): CValue? {
@@ -3032,19 +3062,14 @@ internal fun readFileArrayKey(
                 when (val type = variantTypeOf(child.pointer)) {
                     GDEXTENSION_VARIANT_TYPE_ARRAY -> readArray(child, depth + 1)
                     GDEXTENSION_VARIANT_TYPE_DICTIONARY -> readDictionaryVariantKey(child, budget, depth + 1)
-                    in packedTypes -> walkIndexed(this, child.pointer) { element ->
-                        if (!budget.take()) null
-                        else if (type == GDEXTENSION_VARIANT_TYPE_PACKED_STRING_ARRAY)
-                            readArrayKeyText(element, GDEXTENSION_VARIANT_TYPE_STRING, maxText)
-                        else containerElement(element)
-                    }?.let { CValue.Items(it, packedType = type) }
+                    in packedTypes -> readCompoundPacked(child, budget, maxText)
                     GDEXTENSION_VARIANT_TYPE_STRING -> readArrayKeyText(child, GDEXTENSION_VARIANT_TYPE_STRING, maxText)
                     GDEXTENSION_VARIANT_TYPE_STRING_NAME -> readArrayKeyText(child, GDEXTENSION_VARIANT_TYPE_STRING_NAME, maxText)
                     GDEXTENSION_VARIANT_TYPE_NODE_PATH -> readCompoundNodePath(child)
                     GDEXTENSION_VARIANT_TYPE_NIL, GDEXTENSION_VARIANT_TYPE_BOOL, GDEXTENSION_VARIANT_TYPE_INT -> containerElement(child)
                     GDEXTENSION_VARIANT_TYPE_FLOAT ->
                         containerElement(child)?.takeIf { it is CValue.Decimal && !it.value.isNaN() }
-                    else -> null
+                    else -> readCompoundMath(child)
                 }
             } ?: return@memScoped null
             val containsDictionary = items.any { it is CValue.FileDictionary || it is CValue.Items && it.engineKeyHash != null }
@@ -3064,9 +3089,9 @@ private fun readFileDictionaryKey(slot: VariantSlot): CValue? {
     }
     val value = containerElement(slot)
     return when (value) {
-        is CValue.Text, is CValue.Number, is CValue.Decimal, is CValue.Name, is CValue.Flag -> value
+        CValue.Nil, is CValue.Instance, is CValue.Text, is CValue.Number, is CValue.Decimal, is CValue.Name, is CValue.Flag -> value
         is CValue.Items -> value.takeIf { it.packedType != null }
-        is CValue.Prop -> value.takeIf { it.value is NodePathValue || it.value is MathPropValue }
+        is CValue.Prop -> value.takeIf { it.value is NodePathValue || it.value is MathPropValue || it.value is RidPropValue }
         else -> null
     }
 }

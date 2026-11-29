@@ -15,6 +15,7 @@ class DictionaryVariantKey internal constructor(
 
     internal val sizeWithChildren: Int = snapshot.sumOf { (_, value) ->
         1 + when (value) {
+            is PackedArrayKey -> value.array.size
             is ArrayDictionaryKey -> value.sizeWithChildren
             is DictionaryVariantKey -> value.sizeWithChildren
             else -> 0

@@ -247,7 +247,9 @@ internal object EngineCall {
         }
         is SArg.CallableArg -> retainCallableAnswer(owner, answer.value.incomingId, location)
             .takeIf { it > 0 }?.let { godot.scripting.Callable.ofRetained(it) }
-        else -> variantValue(answer, preservePacked = preservePacked, site = location)
+        else -> if (preservePacked) {
+            FileSnapshotRefs(owner).decode { holds -> variantValue(answer, preservePacked = true, holds = holds, site = location) }
+        } else variantValue(answer, site = location)
     }
 
     /**

@@ -23,9 +23,17 @@ func _matches(value: Variant, empty: Variant) -> bool:
 	var mixed_key := mixed_arrays.find_key("typed dictionary") as Array
 	var named_paths := map.get("named_paths", {}) as Dictionary
 	var path_key := named_paths.find_key("path") as Array
-	return typeof(map.get("bytes")) == TYPE_PACKED_BYTE_ARRAY and map.get("bytes") == PackedByteArray([0, 255]) \
+	var keys: Dictionary = map.get("object_keys", {})
+	var key_pair := keys.size() == 2 and keys.values().has("first") and keys.values().has("second")
+	for key in keys:
+		key_pair = key_pair and key is EncodedObjectAsID and key.get_object_id() == map.expect_id
+	return key_pair and typeof(map.get("bytes")) == TYPE_PACKED_BYTE_ARRAY and map.get("bytes") == PackedByteArray([0, 255]) \
 		and typed.get_typed_key_builtin() == TYPE_INT and typed.get_typed_value_builtin() == TYPE_STRING \
-		and typed.get(-7) == "payload" and empty.is_empty() \
+		and map.get("idkeys", {}).get_typed_key_builtin() == TYPE_RID \
+		and map.get("idkeys", {}).get(rid_from_int64(37)) == rid_from_int64(73) \
+		and map.get("classes", {}).get_typed_value_class_name() == &"EncodedObjectAsID" \
+		and map.get("classes", {}).has("null") and map.get("classes", {}).get("live") is EncodedObjectAsID \
+		and map.classes.live.get_object_id() == map.expect_id and typed.get(-7) == "payload" and empty.is_empty() \
 		and floats.get_typed_key_builtin() == TYPE_FLOAT and floats.get_typed_value_builtin() == TYPE_STRING \
 		and floats.get(0.0) == "negative zero" and floats.get(NAN) == "nan payload" \
 		and math.get_typed_key_builtin() == TYPE_VECTOR2 and math.get_typed_value_builtin() == TYPE_RECT2 \
@@ -44,6 +52,8 @@ func _matches(value: Variant, empty: Variant) -> bool:
 		and mixed_arrays.get([{"a": 1, "b": 2}]) == "typed dictionary" \
 		and mixed_arrays.get([{"b": 2, "a": 1}]) == "reverse dictionary" \
 		and mixed_key.get_typed_builtin() == TYPE_DICTIONARY \
+		and named_paths.get([Vector2(NAN, 0.0)]) == "math" \
+		and named_paths.get([{"colours": PackedColorArray([Color.RED])}]) == "packed" \
 		and path_key.get_typed_builtin() == TYPE_NODE_PATH \
 		and named_paths.get([NodePath("Node/雪:field")]) == "path" \
 		and named_paths.get([StringName("Node/雪:field")]) == "name" \
@@ -75,8 +85,17 @@ func _probe() -> void:
 	var mixed_arrays: Dictionary[Array, String] = {mixed_key: "typed dictionary", [{"b": 2, "a": 1}]: "reverse dictionary"}
 	var path_key: Array[NodePath] = [NodePath("Node//雪:field")]
 	var name := StringName("Node/雪:field")
-	var named_paths: Dictionary[Array, String] = {path_key: "path", [name]: "name", [{"name": name}]: "dictionary name"}
-	var payload := {"bytes": PackedByteArray([0, 255]), "typed": typed, "floats": floats,
+	var named_paths: Dictionary[Array, String] = {path_key: "path", [name]: "name", [{"name": name}]: "dictionary name",
+		[Vector2(NAN, -0.0)]: "math", [{"colours": PackedColorArray([Color.RED])}]: "packed"}
+	var idkeys: Dictionary[RID, RID] = {rid_from_int64(37): rid_from_int64(73)}
+	var live := Resource.new()
+	var classes: Dictionary[String, Resource] = {"null": null, "live": live}
+	var first := EncodedObjectAsID.new()
+	var second := EncodedObjectAsID.new()
+	first.set_object_id(live.get_instance_id())
+	second.set_object_id(live.get_instance_id())
+	var object_keys: Dictionary[RefCounted, String] = {first: "first", second: "second"}
+	var payload := {"object_keys": object_keys, "expect_id": live.get_instance_id(), "idkeys": idkeys, "classes": classes, "bytes": PackedByteArray([0, 255]), "typed": typed, "floats": floats,
 		"math": math, "packed": packed, "arrays": arrays, "dictionaries": dictionaries, "mixed_arrays": mixed_arrays,
 		"named_paths": named_paths}
 	var empty := PackedStringArray()

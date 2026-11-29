@@ -5,6 +5,8 @@ import godot.api.PacketPeerStream
 import godot.api.StreamPeerBuffer
 import godot.api.VariantType
 import godot.scripting.FileDictionarySnapshot
+import godot.scripting.RefCounted
+import godot.scripting.getOwnedVar
 import godot.scripting.Node
 import godot.scripting.PackedArray
 
@@ -16,9 +18,9 @@ class KotlinStreamPacketVariants : Node() {
         packetOutput: PacketPeerStream,
     ): Boolean {
         if (packetInput.getAvailablePacketCount() != 2L) return false
-        val streamDictionary = streamInput.getVar()
+        val streamDictionary = streamInput.getOwnedVar(this)
         val streamEmpty = streamInput.getVar()
-        val packetDictionary = packetInput.getVar()
+        val packetDictionary = packetInput.getOwnedVar(this)
         val packetEmpty = packetInput.getVar()
         if (packetInput.getPacketError() != GodotError.OK || packetInput.getAvailablePacketCount() != 0L) return false
         if (!matches(streamDictionary, streamEmpty) || !matches(packetDictionary, packetEmpty)) return false
@@ -34,6 +36,20 @@ class KotlinStreamPacketVariants : Node() {
         val bytes = map["bytes"] as? PackedArray ?: return false
         val typed = map["typed"] as? FileDictionarySnapshot ?: return false
         val strings = empty as? PackedArray ?: return false
+        val objects = map["classes"] as? FileDictionarySnapshot ?: return false
+        val id = objects["live"] as? RefCounted ?: return false
+        if (!id.ownsReference || id.className != "EncodedObjectAsID") return false
+        val keys = map["object_keys"] as? FileDictionarySnapshot ?: return false
+        if (keys.size != 2 || keys.keyClassName != "EncodedObjectAsID") return false
+        for ((key, value) in keys) {
+            if (key !is RefCounted || !key.ownsReference) return false
+            val alias = key.retainFor(this)
+            try {
+                if (keys[alias] != value) return false
+            } finally {
+                alias.release()
+            }
+        }
         return bytes.variantType == VariantType.PACKED_BYTE_ARRAY && bytes == listOf(0L, 255L) &&
             typed.keyType == VariantType.INT && typed.valueType == VariantType.STRING && typed[-7L] == "payload" &&
             strings.variantType == VariantType.PACKED_STRING_ARRAY && strings.isEmpty()

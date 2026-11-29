@@ -16,6 +16,26 @@ func _engine_collisions() -> bool:
 	return text.size() == 1 and text.get("雪") == 2 and paths.size() == 1 \
 		and paths.get(NodePath("Root/Child:field")) == 2 and disjoint.size() == 2
 
+func _compound_shapes() -> Array:
+	return [Vector2(1.25, 2), Vector2(NAN, -0.0), Vector2i(7,-3), Vector3(1,2,3), Rect2(1,2,3,4),
+		Color(0.25,0.5,0.75,1), Vector3i(-3,4,5), Vector4(1,2,3,4), Vector4i(1,2,3,4),
+		Rect2i(1,2,3,4), Quaternion(0,0,0,1), Plane(Vector3.UP,3), AABB(Vector3.ONE,Vector3.ONE),
+		Transform2D.IDENTITY, Basis.IDENTITY, Transform3D.IDENTITY, Projection.IDENTITY,
+		PackedByteArray([4]), PackedInt32Array([4]), PackedInt64Array([4]), PackedFloat32Array([1.5]),
+		PackedFloat64Array([1.5]), PackedStringArray(["雪"]), PackedVector2Array([Vector2.ONE]),
+		PackedVector3Array([Vector3.ONE]), PackedVector4Array([Vector4.ONE]), PackedColorArray([Color.RED])]
+
+func _shape_keys() -> Dictionary:
+	var result := {}
+	for item: Variant in _compound_shapes():
+		var inner_dictionary := Dictionary({}, TYPE_STRING, &"", null, typeof(item), &"", null)
+		inner_dictionary["value"] = item
+		var inner_array := Array([], typeof(item), &"", null)
+		inner_array.push_back(item)
+		result[inner_dictionary] = typeof(item)
+		result[inner_array] = typeof(item)
+	return result
+
 func _verify_refusals(copy: Node, path: String) -> bool:
 	var refused: bool = copy.call("rejects_collisions", path)
 	var reader := FileAccess.open(path, FileAccess.READ)
@@ -32,6 +52,12 @@ func _verify_refusals(copy: Node, path: String) -> bool:
 	writer.store_var("path-tail")
 	writer.store_var({{"value": StringName("x".repeat(1025))}: "oversized name"})
 	writer.store_var("name-tail")
+	writer.store_var({{"value": PackedStringArray(["x".repeat(1025)])}: "oversize"})
+	writer.store_var("packed-tail")
+	var big := PackedInt32Array()
+	big.resize(256)
+	writer.store_var({{"value": big}: "over budget"})
+	writer.store_var("budget-tail")
 	writer.close()
 	var rejected_reads: bool = copy.call("rejects_oversized_compound_paths", path)
 	var removed := DirAccess.remove_absolute(path) == OK
@@ -65,9 +91,17 @@ func _probe() -> void:
 	var array_keys: Dictionary[Array, String] = {path_array: "path", [content]: "text", [name]: "name", [name_dict]: "nested name"}
 	var dictionary_keys: Dictionary[Dictionary, String] = {path_dict: "path", {"value": content}: "text", name_dict: "name"}
 	writer.store_var({&"雪/name": "name", ^"same": "path", "same": "text", "names": names, "list": [paths],
-		"array_keys": array_keys, "dictionary_keys": dictionary_keys})
+		"array_keys": array_keys, "dictionary_keys": dictionary_keys, "shapes": _shape_keys()})
 	writer.close()
 	var copied: bool = copy.call("copy_dictionary", source, target)
+	if not copied:
+		copy.free()
+		DirAccess.remove_absolute(source)
+		if FileAccess.file_exists(target):
+			DirAccess.remove_absolute(target)
+		print("FILE_NAME_PATH_KEYS_RESULT failures=1 copy=false")
+		quit(1)
+		return
 	var original := FileAccess.get_file_as_bytes(source)
 	var identical := not original.is_empty() and original == FileAccess.get_file_as_bytes(target)
 	var reader := FileAccess.open(target, FileAccess.READ)
@@ -101,6 +135,11 @@ func _probe() -> void:
 			and dictionaries.get({"value": normalized}) == "path" \
 			and dictionaries.get({"value": content}) == "text" and dictionaries.get({"value": name}) == "name" \
 			and stored_name_dict.get_typed_value_builtin() == TYPE_STRING_NAME
+		var actual: Dictionary = value.get("shapes", {})
+		var expected := _shape_keys()
+		compound = compound and actual.size() == 54 and actual.size() == expected.size()
+		for key: Variant in expected:
+			compound = compound and actual.get(key, -1) == expected[key]
 		reader.close()
 	var engine_rules := _engine_collisions()
 	var refused := true

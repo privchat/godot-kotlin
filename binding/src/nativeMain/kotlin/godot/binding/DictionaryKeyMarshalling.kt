@@ -4,6 +4,9 @@ package godot.binding
 
 import godot.api.VariantType
 import godot.gdext.*
+import godot.scripting.PackedArray
+import godot.scripting.PackedArrayKey
+import godot.scripting.compoundMathType
 import godot.scripting.ArrayDictionaryKey
 import godot.scripting.DictionaryVariantKey
 import godot.scripting.MAX_ARRAY_KEY_DEPTH
@@ -18,11 +21,7 @@ private const val MAX_DICTIONARY_KEY_TEXT = 1024
 private fun supportedKeyType(type: VariantType): Boolean =
     type == VariantType.NIL || type == VariantType.STRING
 
-private fun supportedValueType(type: VariantType): Boolean = when (type) {
-    VariantType.NIL, VariantType.BOOL, VariantType.INT, VariantType.FLOAT, VariantType.STRING,
-    VariantType.STRING_NAME, VariantType.NODE_PATH, VariantType.ARRAY, VariantType.DICTIONARY -> true
-    else -> false
-}
+private fun supportedValueType(type: VariantType): Boolean = godot.scripting.supportsArrayKeyElementType(type)
 
 private fun CValue.dictionaryKeyValueType(): VariantType? = when (this) {
     is CValue.Nil -> VariantType.NIL
@@ -31,9 +30,12 @@ private fun CValue.dictionaryKeyValueType(): VariantType? = when (this) {
     is CValue.Decimal -> VariantType.FLOAT.takeUnless { value.isNaN() }
     is CValue.Text -> VariantType.STRING.takeIf { value.length <= MAX_DICTIONARY_KEY_TEXT }
     is CValue.Name -> VariantType.STRING_NAME.takeIf { value.length <= MAX_DICTIONARY_KEY_TEXT }
-    is CValue.Prop -> VariantType.NODE_PATH.takeIf {
-        (value as? NodePathValue)?.value?.let { it.path.length <= MAX_DICTIONARY_KEY_TEXT } == true
+    is CValue.Prop -> when (val prop = value) {
+        is NodePathValue -> VariantType.NODE_PATH.takeIf { prop.value.path.length <= MAX_DICTIONARY_KEY_TEXT }
+        is MathPropValue -> VariantType(prop.kind.variantType.toLong())
+        else -> null
     }
+    is CValue.Packed -> VariantType(type.toLong()).takeIf { fitsArrayTextLimit() }
     is CValue.Items -> VariantType.ARRAY.takeIf { packedType == null && fitsArrayTextLimit() }
     is CValue.FileDictionary -> VariantType.DICTIONARY
     else -> null
@@ -97,7 +99,8 @@ private fun readKeyValue(slot: VariantSlot, budget: CompoundKeyReadBudget, depth
     GDEXTENSION_VARIANT_TYPE_FLOAT -> containerElement(slot)?.takeIf { it.dictionaryKeyValueType() != null }
     GDEXTENSION_VARIANT_TYPE_ARRAY -> readFileArrayKey(slot, budget, rootDepth = depth, maxText = MAX_DICTIONARY_KEY_TEXT)
     GDEXTENSION_VARIANT_TYPE_DICTIONARY -> readDictionaryVariantKey(slot, budget, depth)
-    else -> null
+    in packedTypes -> readCompoundPacked(slot, budget, MAX_DICTIONARY_KEY_TEXT)
+    else -> readCompoundMath(slot)
 }
 
 internal fun readDictionaryVariantKey(
@@ -119,7 +122,8 @@ internal fun readDictionaryVariantKey(
 internal fun CValue.FileDictionary.dictionaryVariantKey(): DictionaryVariantKey =
     DictionaryVariantKey(entries.map { (key, value) ->
         val decoded = when (value) {
-            is CValue.Items -> value.arrayDictionaryKey { "serialized Dictionary key" }
+            is CValue.Items -> if (value.packedType == null) value.arrayDictionaryKey { "serialized Dictionary key" }
+                else (cvalueToKotlin(value, preservePacked = true) { "serialized packed Dictionary key" } as PackedArray).asDictionaryKey()
             is CValue.FileDictionary -> value.dictionaryVariantKey()
             else -> cvalueToKotlin(value) { "serialized Dictionary key" }
         }
@@ -131,6 +135,8 @@ private fun encodeKeyEntries(entries: List<Pair<String, Any?>>, valueType: Varia
     var remaining = MAX_ARRAY_KEY_ELEMENTS - entries.size
     return entries.map { (key, value) ->
         val (size, depth) = when (value) {
+            is PackedArrayKey -> value.array.size to 0
+            is PackedArray -> value.size to 0
             is ArrayDictionaryKey -> value.sizeWithChildren to value.depth
             is DictionaryVariantKey -> value.sizeWithChildren to value.depth
             else -> 0 to 0
@@ -148,7 +154,10 @@ private fun encodeKeyEntries(entries: List<Pair<String, Any?>>, valueType: Varia
             is NodePath -> CValue.Prop(NodePathValue(value))
             is ArrayDictionaryKey -> value.containerKey()
             is DictionaryVariantKey -> value.containerKey()
-            else -> error("Unsupported Dictionary key value")
+            is PackedArray -> value.asDictionaryKey().array.containerValue()
+            is PackedArrayKey -> value.array.containerValue()
+            else -> if (compoundMathType(value) != null) requireNotNull(containerValue(value))
+                else error("Unsupported Dictionary key value")
         }
         val actualType = requireNotNull(encoded.dictionaryKeyValueType()) { "Unsupported Dictionary key value" }
         require(valueType == VariantType.NIL || valueType == actualType) { "Mismatched typed Dictionary key value" }

@@ -135,11 +135,15 @@ internal fun variantSArg(value: Any?): SArg = when (value) {
 
 /** Godot Variant serialization preserves supported engine dictionary keys and typed metadata. */
 internal fun serializedVariantSArg(value: Any?): SArg = when (value) {
+    is godot.scripting.RefCounted -> {
+        require(value.referenceTicket == 0L || value.ownsReference) { "Serialized Variant reference lease was released" }
+        variantSArg(value)
+    }
     is godot.scripting.PackedArray -> variantSArg(value)
     is List<*>, is Map<*, *> -> when (val container = containerValue(value, fileDictionaryKeys = true)) {
         is CValue.Items -> SArg.Items(container.items)
         is CValue.FileDictionary -> SArg.Entries(
-            container.entries, container.keyBuiltin, container.valueBuiltin, rejectDuplicateKeys = true,
+            container.entries, container.keyBuiltin, container.valueBuiltin, rejectDuplicateKeys = true, classes = container.classes,
         )
         else -> error("Variant serialization accepts bounded lists and dictionaries with text, path, Boolean, integer, float, math, Array, Dictionary or Packed keys and Variant values")
     }
@@ -147,7 +151,7 @@ internal fun serializedVariantSArg(value: Any?): SArg = when (value) {
 }
 
 /** P2-8 — a read answer as the Kotlin value of its shape. */
-internal fun variantValue(answer: SArg, preservePacked: Boolean = false, site: () -> String): Any? = when (answer) {
+internal fun variantValue(answer: SArg, preservePacked: Boolean = false, holds: FileSnapshotRefs? = null, site: () -> String): Any? = when (answer) {
     is SArg.Nil -> null
     is SArg.Number -> answer.value
     is SArg.Decimal -> answer.value
@@ -159,36 +163,42 @@ internal fun variantValue(answer: SArg, preservePacked: Boolean = false, site: (
     is SArg.Math -> mathValue(answer.mathKind, answer.components)
     is SArg.SignalValue -> answer.value
     is SArg.Object -> borrowedObject(answer.instanceId, site)
-    is SArg.Items -> indexedVariantValue(answer.values, answer.packedType, preservePacked, site)
-    is SArg.Entries -> dictionaryVariantValue(answer.values, answer.keyBuiltin, answer.valueBuiltin, preservePacked, site)
+    is SArg.Items -> indexedVariantValue(answer.values, answer.packedType, preservePacked, holds, site)
+    is SArg.Entries -> dictionaryVariantValue(answer.values, answer.keyBuiltin, answer.valueBuiltin, answer.classes, preservePacked, holds, site)
     else -> error("${site()} answered a ${answer.kind()} Variant, which has no Kotlin value here")
 }
 
 private fun dictionaryVariantValue(
     entries: List<Pair<CValue, CValue>>, keyBuiltin: Long, valueBuiltin: Long,
-    preservePacked: Boolean, site: () -> String,
+    classes: DictionaryClasses, preservePacked: Boolean, holds: FileSnapshotRefs?, site: () -> String,
 ): Map<Any?, Any?> {
     val values = entries.associate { (key, value) ->
+        require(!preservePacked || key !is CValue.Instance || holds != null) { "${site()} requires an owner for object keys" }
         val snapshotKey = if (preservePacked && key is CValue.Items) {
             if (key.packedType != null) {
-                (cvalueToKotlin(key, preservePacked = true, site) as godot.scripting.PackedArray).asDictionaryKey()
+                (cvalueToKotlin(key, preservePacked = true, site = site) as godot.scripting.PackedArray).asDictionaryKey()
             } else {
                 key.arrayDictionaryKey(site)
             }
         } else if (preservePacked && key is CValue.FileDictionary && key.engineKeyHash != null) {
             key.dictionaryVariantKey()
         } else {
-            cvalueToKotlin(key, preservePacked, site)
+            cvalueToKotlin(key, preservePacked, holds, site)
         }
-        snapshotKey to cvalueToKotlin(value, preservePacked, site)
+        snapshotKey to cvalueToKotlin(value, preservePacked, holds, site)
     }
+    if (preservePacked) require(values.size == entries.size) {
+        "${site()} has distinct Godot keys that collide in Kotlin"
+    }
+    val keyScript = if (classes.keyScriptId == 0L) null else requireNotNull(holds) { "${site()} requires an owner for the key Script" }.retain(classes.keyScriptId)
+    val valueScript = if (classes.valueScriptId == 0L) null else requireNotNull(holds) { "${site()} requires an owner for the value Script" }.retain(classes.valueScriptId)
     if (keyBuiltin == 0L && valueBuiltin == 0L &&
         (!preservePacked || entries.none { (key, _) ->
-            key is CValue.Decimal || key is CValue.Prop && (key.value as? MathPropValue)?.kind?.integer == false
+            key is CValue.Instance || key is CValue.Decimal || key is CValue.Prop && (key.value as? MathPropValue)?.kind?.integer == false
         })
     ) return values
     return godot.scripting.FileDictionarySnapshot(
-        godot.api.VariantType(keyBuiltin), godot.api.VariantType(valueBuiltin), values,
+        godot.api.VariantType(keyBuiltin), godot.api.VariantType(valueBuiltin), values, classes, keyScript, valueScript,
     )
 }
 
@@ -197,7 +207,7 @@ internal fun CValue.Items.arrayDictionaryKey(site: () -> String): godot.scriptin
         when {
             item is CValue.Items && item.packedType == null -> item.arrayDictionaryKey(site)
             item is CValue.FileDictionary -> item.dictionaryVariantKey()
-            else -> cvalueToKotlin(item, preservePacked = true, site)
+            else -> cvalueToKotlin(item, preservePacked = true, site = site)
         }
     }, godot.api.VariantType(elementBuiltin), engineKeyHash)
 
@@ -214,9 +224,9 @@ internal fun godot.scripting.ArrayDictionaryKey.containerKey(): CValue.Items = C
 )
 
 private fun indexedVariantValue(
-    items: List<CValue>, packedType: GDExtensionVariantType?, preservePacked: Boolean, site: () -> String,
+    items: List<CValue>, packedType: GDExtensionVariantType?, preservePacked: Boolean, holds: FileSnapshotRefs?, site: () -> String,
 ): List<Any?> {
-    val values = items.map { cvalueToKotlin(it, preservePacked, site) }
+    val values = items.map { cvalueToKotlin(it, preservePacked, holds, site) }
     if (!preservePacked || packedType == null) return values
     return godot.scripting.PackedArray.snapshot(packedType, values.map { requireNotNull(it) })
 }
@@ -234,13 +244,13 @@ private fun borrowedObject(id: Long, site: () -> String): godot.scripting.GodotO
  * P5-346b reuses it for a completion candidate's `default_value` (see [readCodeCompletionOptions]), so the value a
  * Variant carries cannot mean one thing on the `Any?` channel and another inside the engine's own Dictionary.
  */
-internal fun cvalueToKotlin(value: CValue, preservePacked: Boolean = false, site: () -> String): Any? = when (value) {
+internal fun cvalueToKotlin(value: CValue, preservePacked: Boolean = false, holds: FileSnapshotRefs? = null, site: () -> String): Any? = when (value) {
     is CValue.Number -> value.value
     is CValue.Decimal -> value.value
     is CValue.Flag -> value.value
     is CValue.Text -> value.value
     is CValue.Name -> godot.scripting.StringName(value.value)
-    is CValue.Instance -> borrowedObject(value.value, site)
+    is CValue.Instance -> if (holds != null && NodeAccess.isRefCounted(value.value)) holds.retain(value.value) else borrowedObject(value.value, site)
     is CValue.Prop -> when (val inner = value.value) {
         is MathPropValue -> mathValue(inner.kind, inner.components())
         is RidPropValue -> godot.scripting.RID(inner.id)
@@ -249,10 +259,10 @@ internal fun cvalueToKotlin(value: CValue, preservePacked: Boolean = false, site
     }
     is CValue.Nil -> null
     // Matrix 1.6 — nested containers, one level of the same mapping each.
-    is CValue.Items -> indexedVariantValue(value.items, value.packedType, preservePacked, site)
-    is CValue.Entries -> value.entries.associate { (key, inner) -> key to cvalueToKotlin(inner, preservePacked, site) }
+    is CValue.Items -> indexedVariantValue(value.items, value.packedType, preservePacked, holds, site)
+    is CValue.Entries -> value.entries.associate { (key, inner) -> key to cvalueToKotlin(inner, preservePacked, holds, site) }
     is CValue.FileDictionary ->
-        dictionaryVariantValue(value.entries, value.keyBuiltin, value.valueBuiltin, preservePacked, site)
+        dictionaryVariantValue(value.entries, value.keyBuiltin, value.valueBuiltin, value.classes, preservePacked, holds, site)
     else -> error("${site()} answered an element with no Kotlin value here")
 }
 

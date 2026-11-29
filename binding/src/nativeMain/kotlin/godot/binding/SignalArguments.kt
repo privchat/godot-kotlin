@@ -83,6 +83,7 @@ internal sealed class SArg {
         val keyBuiltin: Long = 0,
         val valueBuiltin: Long = 0,
         val rejectDuplicateKeys: Boolean = false,
+        val classes: DictionaryClasses = DictionaryClasses.EMPTY,
     ) : SArg()
 
     /**
@@ -233,7 +234,10 @@ internal fun containerValue(value: Any?, nesting: Int = 0, fileDictionaryKeys: B
     is String -> CValue.Text(value)
     is Node2D -> CValue.Instance(value.instanceId)
     is Node -> CValue.Instance(value.instanceId)
-    is RefCounted -> CValue.Instance(value.instanceId)
+    is RefCounted -> {
+        if (fileDictionaryKeys && value.referenceTicket != 0L && !value.ownsReference) return null
+        CValue.Instance(value.instanceId)
+    }
     is GodotObject -> CValue.Instance(value.instanceId)
     // P5-95 — Callable and Signal elements of an emitted container, written by their own property writers.
     is Callable -> CValue.Prop(CallableValue(value))
@@ -255,6 +259,12 @@ internal fun containerValue(value: Any?, nesting: Int = 0, fileDictionaryKeys: B
         if (fileDictionaryKeys) {
             val entries = value.entries.map { (key, item) ->
                 val encoded = when (key) {
+                    null -> CValue.Nil
+                    is GodotObject -> {
+                        if (key is RefCounted && key.referenceTicket != 0L && !key.ownsReference) return null
+                        CValue.Instance(key.instanceId)
+                    }
+                    is godot.scripting.RID -> CValue.Prop(RidPropValue(key.id))
                     is String -> CValue.Text(key)
                     is StringName -> CValue.Name(key.text)
                     is godot.scripting.NodePath -> CValue.Prop(NodePathValue(key))
@@ -276,7 +286,8 @@ internal fun containerValue(value: Any?, nesting: Int = 0, fileDictionaryKeys: B
                 encoded to (containerValue(item, nesting + 1, fileDictionaryKeys = true) ?: return null)
             }
             val typed = value as? godot.scripting.FileDictionarySnapshot
-            CValue.FileDictionary(entries, typed?.keyType?.value ?: 0L, typed?.valueType?.value ?: 0L)
+            CValue.FileDictionary(entries, typed?.keyType?.value ?: 0L, typed?.valueType?.value ?: 0L,
+                classes = typed?.writeSchema() ?: DictionaryClasses.EMPTY)
         } else {
             CValue.Entries(value.entries.map { (key, item) ->
                 ((key as? String) ?: return null) to (containerValue(item, nesting + 1) ?: return null)
@@ -368,7 +379,7 @@ internal fun SArg.build(mem: MemScope): VariantSlot? = when (this) {
     }
     is SArg.Items -> CValue.Items(values, elementBuiltin).build(mem)
 
-    is SArg.Entries -> buildDictionaryEntries(mem, values, keyBuiltin, valueBuiltin, rejectDuplicateKeys)
+    is SArg.Entries -> buildDictionaryEntries(mem, values, keyBuiltin, valueBuiltin, rejectDuplicateKeys, classes)
 
     is SArg.CallableArg -> {
         val wrapper = value
@@ -517,7 +528,7 @@ internal fun readSignalArgument(
             memScoped { walkIndexed(this, value) }?.let { SArg.Items(it) } ?: SArg.Unsupported("ARRAY")
         GDEXTENSION_VARIANT_TYPE_DICTIONARY ->
             if (ContainerNesting.fileDictionaryKeys) {
-                readFileDictionary(value)?.let { SArg.Entries(it.entries, it.keyBuiltin, it.valueBuiltin) }
+                readFileDictionary(value)?.let { SArg.Entries(it.entries, it.keyBuiltin, it.valueBuiltin, classes = it.classes) }
                     ?: SArg.Unsupported("DICTIONARY")
             } else {
                 (if (allowDictionaryArrayKeys) readArrayKeyDictionary(value) else readDictionary(value, allowDictionaryValueKeys))
