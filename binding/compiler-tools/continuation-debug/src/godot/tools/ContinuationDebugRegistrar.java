@@ -2343,6 +2343,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 (isIncrementedBoundedBits(operation.getArguments().get(0), operation.getArguments().get(1), owner) ||
                  isIncrementedBoundedBits(operation.getArguments().get(1), operation.getArguments().get(0), owner)))
                 return true;
+            if (isNonzeroBoundedSumOrDifference(operation, owner)) return true;
             if (isNamedCall(operation, owner + ".times", 2)) {
                 // Same-width multiplication wraps modulo 2^32 or 2^64. An odd factor
                 // is invertible modulo that power of two, so it cannot map nonzero to zero.
@@ -2359,6 +2360,33 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             return isNamedCall(operation, owner + ".or", 2) &&
                 (isNonzeroRangeDivisor(operation.getArguments().get(0), owner, nonzero) ||
                  isNonzeroRangeDivisor(operation.getArguments().get(1), owner, nonzero));
+        }
+
+        private boolean isNonzeroBoundedSumOrDifference(IrCall operation, String owner) {
+            boolean sum = isNamedCall(operation, owner + ".plus", 2);
+            if (!sum && !isNamedCall(operation, owner + ".minus", 2)) return false;
+            var left = operation.getArguments().get(0);
+            var right = operation.getArguments().get(1);
+            if (left == null || right == null || !left.getType().equals(operation.getType()) ||
+                !right.getType().equals(operation.getType()) || !owner.equals(signedIntegerOwner(operation.getType())))
+                return false;
+
+            // Known bits bound the operand bit patterns as unsigned integers.
+            // The bounds remain conservative for correlated or sparse operands.
+            long mask = -1L >>> (64 - signedIntegerWidth(owner));
+            var leftBits = knownIntegerBits(left, owner);
+            var rightBits = knownIntegerBits(right, owner);
+            long leftMax = mask & ~leftBits.zeros();
+            long rightMax = mask & ~rightBits.zeros();
+            if (sum) {
+                // At least one operand is nonzero, and even the largest sum stays
+                // within the primitive width. Subtract first to avoid host overflow.
+                return (leftBits.ones() | rightBits.ones()) != 0L &&
+                    Long.compareUnsigned(leftMax, mask - rightMax) <= 0;
+            }
+            // Modular subtraction can reach zero only for equal bit patterns.
+            return Long.compareUnsigned(leftMax, rightBits.ones()) < 0 ||
+                Long.compareUnsigned(rightMax, leftBits.ones()) < 0;
         }
 
         private boolean isNonzeroChoice(IrWhen choice, String owner, Set<IrValueSymbol> nonzero) {

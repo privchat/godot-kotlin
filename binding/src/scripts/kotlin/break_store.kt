@@ -6036,6 +6036,35 @@ class BreakStore : GodotScript() {
         return "$first:$second:$third:$calls:$continuationTrace"
     }
 
+    private fun continuationBoundedDivisorScalar(value: Long): Long = value
+
+    fun kotlin_bounded_arithmetic_divisor_continuations(bits: Long): String {
+        continuationTrace = ""
+        var calls = 0L
+        val sum = continuationModuleBoundedSumDivisor(16L, bits) { selected ->
+            var delta = 2L
+            listOf(
+                run { continuationTrace += "s"; calls += 1L; delta += 5L; selected },
+                continuationBoundedDivisorScalar(selected + calls + delta), // bounded sum stop
+            ).sum()
+        }
+        val difference = continuationModuleBoundedDifferenceDivisor(16, bits.toInt()) { selected ->
+            var delta = 2L
+            listOf(
+                run { continuationTrace += "d"; calls += 1L; delta += 5L; selected },
+                continuationBoundedDivisorScalar(selected + calls + delta), // bounded difference stop
+            ).sum()
+        }
+        val control = continuationModuleWrappingSumControl(bits != 0L, 16, bits.toInt()) { selected ->
+            var delta = 2L
+            listOf(
+                run { continuationTrace += "c"; calls += 1L; delta += 5L; selected },
+                continuationBoundedDivisorScalar(selected + calls + delta), // wrapping sum control
+            ).sum()
+        }
+        return "$sum:$difference:$control:$calls:$continuationTrace"
+    }
+
     fun kotlin_split_comparisons(mode: Long): String {
         continuationTrace = ""
         var count = 1L

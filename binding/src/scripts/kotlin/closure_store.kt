@@ -1120,3 +1120,13 @@ internal inline fun continuationModuleForcedBitUnproven(enabled: Boolean, value:
 internal inline fun continuationModuleForcedBitOpaque(enabled: Boolean, value: Long, hit: Long, miss: Long,
                                                        supply: () -> Long, block: (Long) -> Long): Long =
     if (enabled && value % ((supply() and Long.MAX_VALUE) xor Long.MIN_VALUE) == 0L) block(hit) else block(miss)
+
+internal inline fun continuationModuleBoundedSumDivisor(value: Long, bits: Long, block: (Long) -> Long): Long =
+    if (value / ((bits and 6L) + 2L) < 3L) block(10L) else block(20L)
+
+internal inline fun continuationModuleBoundedDifferenceDivisor(value: Int, bits: Int, block: (Long) -> Long): Long =
+    if (value % (16 - (bits and 7)) == 0) block(30L) else block(40L)
+
+internal inline fun continuationModuleWrappingSumControl(enabled: Boolean, value: Int, bits: Int,
+                                                        block: (Long) -> Long): Long =
+    if (enabled && value / ((bits or Int.MIN_VALUE) + Int.MIN_VALUE) > 2) block(50L) else block(60L)
