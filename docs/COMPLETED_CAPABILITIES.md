@@ -33,6 +33,11 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- 独立 K2 在完整索引内定位字面量算术和括号字符串拼接的确切重载。在真实 CodeEdit 中，独立 K2 命中由 3 个增至 5 个，未解析、不可见与歧义的调用仍正确拒绝，超限保留 FIR 路径。[源码导航验收](../logs/development/beta3-p0-computed-call-navigation/result.json)
+- 调试器在可证明不为零的窄范围动态加减法中捕获作者局部值。可能回绕到零时使用已有安全快照。五项真实引擎回归共有 68 次预期停点，其中 9 次覆盖新增场景。[断点验收](../logs/development/beta3-p0-bounded-arithmetic-divisors/result.json)
+- 16 种数学类型与 10 种 PackedArray 在内层有类型字典键的实际查找、类型元数据及文件字节往返，全部通过 Kotlin 和官方 C# 同源夹具。[容器验收](../logs/development/beta3-p0-compound-inner-typed-families/result.json)
+- 关联工作树 Pull 可在同一事务创建一个缺失顶层目录及其直属文件，同时在其他目录增删改普通文件。24 个真实 Git 用例和 3 个官方编辑器无头用例通过，含恢复及更深缺失目录的拒绝。[VCS 验收](../logs/development/beta3-p0-mixed-created-directory/result.json)
+
 - CodeEdit 已在局部类与外层类同名时准确定位类型声明。已闭合的反引号参数支持 Unicode 标点、空格、符号以及已有分隔符；替换、合并和撤销均有真实编辑器对照。
 - 注释及字符串里的调试调用文字不再抑制实际停点。七项远程调试测试命中 42 个停点，对照检查返回值、副作用、局部值和实例清理。
 - 54 个复合键样本完成 Kotlin 与官方 C# 的 FileAccess 对照。文件、字节流和分包字典支持类型元数据；显式 owner 可保留对象身份及脚本类型，提前释放后拒绝写入。复合 Array 键及字符串键 Dictionary 中的 RefCounted 对象、别名、类与 Script 元数据通过文件和传输对照。另一份别名仍存活时，已经释放的凭证也会拒绝写入，游标保持原位。[复合键对象对照](../logs/development/beta3-compound-key-objects/result.json) 字典作为复合键时，内层整型和布尔键可与字符串键混用，保留键类型和顺序。官方 beta3 FileAccess 专项通过字节一致性、错型拒绝和归一化重复键拒绝。[专项结果](../logs/development/beta3-p0-compound-inner-scalar-keys/result.json) 内层浮点（含负零和无穷值）、Vector2 和 NodePath 的键类型和字节往返通过官方 Kotlin 与 C# 对照，Kotlin 专项也核对了 NaN 拒绝。[双语言证据](../logs/development/beta3-p0-compound-inner-value-keys/result.json) 内层 Unicode StringName、Array、Dictionary、PackedInt32Array 和 NIL 键通过官方 Kotlin 与 C# 的 FileAccess 往返，另验证 String 与同名 StringName 的重复键拒绝以及递归容量限制。[双语言与所有权回归](../logs/development/beta3-p0-compound-inner-container-keys/result.json) 内层引用计数对象及空键通过官方双语言 FileAccess 夹具，键侧原生类和 Script 元数据保留。Kotlin 核对了同对象别名、不同对象拒绝、脚本持有去重及释放后保持写入游标。[对象键对照](../logs/development/beta3-p0-compound-inner-object-keys/result.json) 内层 NaN 键按 Godot 规则匹配不同位型，往返保留输入位型，拒绝重复 NaN 键。非自反的标量 NaN 值仍拒绝。[NaN 键对照](../logs/development/beta3-p0-compound-inner-nan-keys/result.json)
