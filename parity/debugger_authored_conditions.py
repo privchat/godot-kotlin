@@ -698,6 +698,27 @@ def structured_index_operands(source):
     return fixture, expected
 
 
+def structured_index_updates(source):
+    function = "kotlin_structured_index_updates"
+    body = method_lines(source, function)
+    markers = ("structured compound plus opener", "structured compound minus opener",
+               "structured in-place opener", "structured throwing RHS opener",
+               "explicit structured arithmetic inner", "structured compound plus inner",
+               "structured compound minus inner", "structured in-place inner",
+               "structured throwing RHS inner", "explicit structured arithmetic opener")
+    anchors = [next(i for i, line in body if marker in line) for marker in markers]
+    trace = "kotlin_structured_index_updates_trace"
+    fixture = {
+        "anchors": anchors,
+        "calls": [call for mode in range(6) for call in ([function, mode], [trace])],
+        "integer_arguments": True,
+        "results": ["10", "", "17", "abcgdes", "7", "fhigjs", "15", "klmgnp", "10", "qrtgv", "17", "wyzgu"],
+    }
+    expected = [([STORE, line, function], {"continuationTrace": prefix, "observed": 202})
+                for line, prefix in zip(anchors[:5], ("abcg", "fhig", "klmg", "qrtg", "wyzg"), strict=True)]
+    return fixture, expected
+
+
 def grouped_custom_ranges(source):
     function = "kotlin_grouped_custom_ranges"
     body = method_lines(source, function)
@@ -2390,6 +2411,7 @@ CASES = {
     "null-boolean-headers": null_boolean_headers,
     "structured-template-operands": structured_template_operands,
     "structured-index-operands": structured_index_operands,
+    "structured-index-updates": structured_index_updates,
     "safe-values": safe_values,
     "grouped-membership": grouped_membership,
     "split-type-operands": split_type_operands,

@@ -964,7 +964,9 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if ((getter.getOrigin() != origin && getter.getOrigin() != IrStatementOrigin.Companion.getGET_ARRAY_ELEMENT()) ||
                 !function.isOperator() || !function.getName().asString().equals("get")) return value;
 
-            var proof = splitOperandToken(value);
+            var start = splitOperandStart(value);
+            if (start == null) start = structuredValueStart(value);
+            var proof = splitOperandToken(start);
             var end = site(getter.getEndOffset());
             if (proof == null || proof.origin() != origin || end == null || proof.leftEnd() == null) return value;
             int column = entry.getColumnNumber(end.offset());

@@ -1908,6 +1908,100 @@ class BreakStore : GodotScript() {
 
     fun kotlin_structured_index_operands_trace(): String = continuationTrace
 
+    fun kotlin_structured_index_updates(mode: Long): String {
+        continuationTrace = ""
+        var observed = 200L
+        class Target {
+            var stored = 10L
+            operator fun get(row: Long, column: Long): Long {
+                continuationTrace += "g"
+                return stored + row + column
+            }
+            operator fun set(row: Long, column: Long, value: Long) {
+                continuationTrace += "s"
+                stored = value - row - column
+            }
+        }
+        class Cell(var value: Long) {
+            operator fun plusAssign(amount: Long) {
+                continuationTrace += "p"
+                value += amount
+            }
+        }
+        class InPlace {
+            val cell = Cell(10L)
+            operator fun get(row: Long, column: Long): Cell {
+                continuationTrace += if (row + column == 3L) "g" else "x"
+                return cell
+            }
+            operator fun set(row: Long, column: Long, value: Cell) {
+                continuationTrace += "unexpected:$row:$column:${value.value}"
+            }
+        }
+        val target = Target()
+        val inPlace = InPlace()
+        fun owner(tag: String): Target {
+            continuationTrace += tag
+            return target
+        }
+        fun inplaceOwner(tag: String): InPlace {
+            continuationTrace += tag
+            return inPlace
+        }
+        fun step(tag: String, value: Long): Long {
+            continuationTrace += tag
+            observed += 1L
+            return value
+        }
+        fun optional(tag: String, value: Long?): Long? {
+            continuationTrace += tag
+            observed += 1L
+            return value
+        }
+        if (mode == 1L) {
+            owner("a")[step("b", 1L), step("c", 2L)] +=
+                (/* structured compound plus opener */
+                    optional("d", null) ?: step("e", 7L) // structured compound plus inner
+                )
+        }
+        if (mode == 2L) {
+            owner("f")[step("h", 1L), step("i", 2L)] -=
+                (/* structured compound minus opener */
+                    when (mode) { // structured compound minus inner
+                        2L -> step("j", 3L)
+                        else -> step("x", 0L)
+                    }
+                )
+        }
+        if (mode == 3L) {
+            inplaceOwner("k")[step("l", 1L), step("m", 2L)] +=
+                (/* structured in-place opener */
+                    optional("n", 5L) ?: step("x", 0L) // structured in-place inner
+                )
+            return inPlace.cell.value.toString()
+        }
+        if (mode == 4L) {
+            try {
+                owner("q")[step("r", 1L), step("t", 2L)] +=
+                    (/* structured throwing RHS opener */
+                        if (mode == 4L) throw IllegalStateException("expected") else step("x", 0L) // structured throwing RHS inner
+                    )
+            } catch (_: IllegalStateException) {
+                continuationTrace += "v"
+            }
+        }
+        if (mode == 5L) {
+            val value = owner("w").get(step("y", 1L), step("z", 2L)) +
+                (/* explicit structured arithmetic opener */
+                    if (mode == 5L) step("u", 4L) else step("x", 0L) // explicit structured arithmetic inner
+                )
+            return value.toString()
+        }
+        return target.stored.toString()
+    }
+
+    fun kotlin_structured_index_updates_trace(): String = continuationTrace
+
     private fun continuationBoolean(tag: String, value: Boolean): Boolean {
         continuationTrace += tag
         return value
