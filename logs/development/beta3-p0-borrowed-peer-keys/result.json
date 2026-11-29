@@ -1,0 +1,18 @@
+{
+  "engine": "Godot 4.8-beta3 c51ff06e8 macOS arm64",
+  "native_build_exit": 0,
+  "kotlin_exit": 0,
+  "csharp_reference_exit": 0,
+  "library_sha256": "459526d0c69437bbc73b476c20c2b2ef2b15f0c9caf15f4a5db0f60ddda15e8f",
+  "probe": "parity/stream-packet-variants/probe.gd",
+  "logs": [
+    "kotlin.log",
+    "csharp.log"
+  ],
+  "verified": [
+    "borrowed Node3D original ID survives default StreamPeer and PacketPeer serialization",
+    "freed object rejected before writing any bytes or another packet",
+    "existing Kotlin/C# wire byte comparison"
+  ],
+  "remaining": "Trusted compound key readback and cleanup not covered."
+}

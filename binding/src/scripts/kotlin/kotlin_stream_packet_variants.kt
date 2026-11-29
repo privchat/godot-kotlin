@@ -4,6 +4,8 @@ import godot.api.GodotError
 import godot.api.PacketPeerStream
 import godot.api.StreamPeerBuffer
 import godot.api.VariantType
+import godot.scripting.ArrayDictionaryKey
+import godot.scripting.DictionaryVariantKey
 import godot.scripting.FileDictionarySnapshot
 import godot.scripting.RefCounted
 import godot.scripting.getOwnedVar
@@ -11,6 +13,22 @@ import godot.scripting.Node
 import godot.scripting.PackedArray
 
 class KotlinStreamPacketVariants : Node() {
+    fun put_borrowed_keys(node: Node, stream: StreamPeerBuffer, packet: PacketPeerStream, packetBytes: StreamPeerBuffer): Boolean {
+        val payload = mapOf(
+            ArrayDictionaryKey(listOf(node, null)) to "array",
+            DictionaryVariantKey.createVariantEntries(listOf(node to "node")) to "dictionary",
+        )
+        stream.putVar(payload)
+        if (packet.putVar(payload) != GodotError.OK) return false
+        val streamEnd = stream.getPosition()
+        val packetEnd = packetBytes.getPosition()
+        node.free()
+        return streamEnd > 0 && packetEnd > 0 &&
+            runCatching { stream.putVar(payload) }.isFailure &&
+            runCatching { packet.putVar(payload) }.isFailure &&
+            stream.getPosition() == streamEnd && packetBytes.getPosition() == packetEnd
+    }
+
     fun copy_variants(
         streamInput: StreamPeerBuffer,
         streamOutput: StreamPeerBuffer,

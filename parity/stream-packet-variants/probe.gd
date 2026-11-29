@@ -65,6 +65,34 @@ func _matches(value: Variant, empty: Variant) -> bool:
 		and named_paths.get([StringName("Node/雪:field")]) == "name" \
 		and named_paths.get([{"name": StringName("Node/雪:field")}]) == "dictionary name"
 
+func _borrowed_key_ids(value: Variant, id: int) -> bool:
+	var keys := value as Dictionary
+	var array := keys.find_key("array") as Array
+	var dictionary := keys.find_key("dictionary") as Dictionary
+	var array_id := array[0] as EncodedObjectAsID if array.size() == 2 else null
+	var dictionary_id := dictionary.find_key("node") as EncodedObjectAsID
+	return array_id != null and dictionary_id != null \
+		and array_id.get_object_id() == id and dictionary_id.get_object_id() == id
+
+func _borrowed_keys(copy: Node) -> bool:
+	var node := Node3D.new()
+	var id := node.get_instance_id()
+	var stream := StreamPeerBuffer.new()
+	var packet_bytes := StreamPeerBuffer.new()
+	var packet := PacketPeerStream.new()
+	packet.stream_peer = packet_bytes
+	var written: bool = copy.call("put_borrowed_keys", node, stream, packet, packet_bytes)
+	var freed := not is_instance_id_valid(id)
+	if not freed:
+		node.free()
+	stream.seek(0)
+	packet_bytes.seek(0)
+	var stream_id := _borrowed_key_ids(stream.get_var(), id) and stream.get_position() == stream.get_size()
+	var packet_id := packet.get_available_packet_count() == 1 and _borrowed_key_ids(packet.get_var(), id) \
+		and packet.get_packet_error() == OK and packet.get_available_packet_count() == 0
+	print("BORROWED_PEER_KEYS written=", written, " freed=", freed, " stream=", stream_id, " packet=", packet_id)
+	return written and freed and stream_id and packet_id
+
 func _probe() -> void:
 	var script := load(SOURCE) as Script
 	var copy := script.new() as Node if script and script.can_instantiate() else null
@@ -135,6 +163,7 @@ func _probe() -> void:
 		and _matches(packet_output.get_var(), packet_output.get_var()) \
 		and packet_output.get_packet_error() == OK and packet_output.get_available_packet_count() == 0
 
+	var borrowed := not copy.has_method("put_borrowed_keys") or _borrowed_keys(copy)
 	var refs := [weakref(copy), weakref(stream_input), weakref(stream_output),
 		weakref(packet_source), weakref(packet_target), weakref(packet_input), weakref(packet_output)]
 	copy.free()
@@ -159,6 +188,6 @@ func _probe() -> void:
 		cleanup = cleanup and reference.get_ref() == null
 	print("STREAM_PACKET_VARIANTS_SHARED seeded=", seeded, " copied=", copied, " exact=", exact,
 		" stream=", stream_values, " packet=", packet_values, " cleanup=", cleanup)
-	var passed := seeded and copied and exact and stream_values and packet_values and cleanup
+	var passed := borrowed and seeded and copied and exact and stream_values and packet_values and cleanup
 	print("STREAM_PACKET_VARIANTS_RESULT failures=", 0 if passed else 1)
 	quit(0 if passed else 1)
