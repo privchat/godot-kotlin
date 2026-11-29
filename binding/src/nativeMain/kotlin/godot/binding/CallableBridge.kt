@@ -721,7 +721,8 @@ internal object CallableBridge {
             "cb_held_live=${incoming.count { it.value.slot != null && !it.value.frameCopy }} " +
             "cb_borrowed=$borrowed cb_invoke=$invokes cb_invoke_fail=$invokeFails cb_stale=$stale " +
             "cb_elem_copies=$elementCopies cb_elem_drops=$elementCopyDrops " +
-            "cb_elem_live=${incoming.count { it.value.frameCopy }}"
+            "cb_elem_live=${incoming.count { it.value.frameCopy }} " +
+            "cb_borrow_live=${incoming.count { it.value.slot == null }}"
 
     // --- internals ------------------------------------------------------------------------
 

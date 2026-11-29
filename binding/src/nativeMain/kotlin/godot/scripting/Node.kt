@@ -83,6 +83,14 @@ open class GodotObject : GodotScript() {
             RefCounted().also { value -> value.instanceId = id; value.referenceTicket = ticket }
         }
 
+    /**
+     * Reads metadata while retaining a top-level RefCounted object or Callable for [owner]'s script instance.
+     * Owning results can be released early. Ordinary objects are still borrowed and plain Variant values are copied.
+     */
+    fun getOwnedMeta(owner: GodotScript, name: StringName, default: Any? = null): Any? =
+        godot.binding.EngineCall.ownedVariant(owner, instanceId, "Object", "get_meta", 3990617847L, 2,
+            godot.binding.SArg.Name(name.text), godot.binding.variantSArg(default))
+
     internal companion object {
         /** A borrowed wrapper for any live object id — the shape every read channel hands out. */
         fun wrap(id: Long): GodotObject = GodotObject().also { it.instanceId = id }

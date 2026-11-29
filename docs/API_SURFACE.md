@@ -152,3 +152,5 @@ glTF 导出由 `append_from_scene` 和 `generate_buffer` 触发 `GLTFDocumentExt
 `FileAccess` 无类型及内置类型字典支持布尔、`Vector2i`、`Vector3i`、`Vector4i` 与 `Rect2i` 键和值。布尔 `true` 和整数 `1` 保持独立键，整型坐标保留 32 位范围。官方 beta3 .NET 对照验证嵌套类型声明、数值、逐字节文件往返及引用释放。[无头验证脚本](../parity/file-integral-keys/probe.gd)
 
 `StreamPeer` 与 `PacketPeer` 的 `getVar`／`putVar` 保留打包数组类型和受支持的字典快照，包括空包内数组与嵌套内置类型字典。官方 beta3 .NET 与 Kotlin 使用独立的 `StreamPeerBuffer` 和 `PacketPeerStream` 验证原始数据及带帧数据逐字节一致、接收队列读空和引用释放。[无头验证脚本](../parity/stream-packet-variants/probe.gd)
+
+`GodotObject.getOwnedMeta(owner, name, default)` 可读取顶层 `RefCounted` 和 `Callable` 元数据，按脚本实例保留引擎引用。可提前调用 `release()`，也可由脚本实例销毁回收。普通对象仍使用存活检查，空回调返回空值。无所有者的查询仍拒绝这两类结果。生成 API 在返回值销毁前清除临时 Callable 借用。官方 beta3 对照覆盖删除原元数据后调用、提前释放、所有者销毁和重复拒绝后的借用归零。[无头验证脚本](../parity/owned-metadata/probe.gd)

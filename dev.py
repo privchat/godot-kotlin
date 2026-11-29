@@ -10499,6 +10499,34 @@ def verify_visual_shader_code():
     print("Visual shader code: typed port names, engine source generation, refusal and cleanup passed")
 
 
+OWNED_METADATA_TRACE = [
+    "OWNED_METADATA_SHARED retained=true survived=true invoked=true released=true owner_drop=true",
+    "OWNED_METADATA_RESULT failures=0",
+]
+OWNED_METADATA_REFUSAL = "OWNED_METADATA_KOTLIN ownerless_refused=true"
+
+
+def owned_metadata_passed(output, shared=False):
+    trace = [line for line in output.splitlines() if line.startswith("OWNED_METADATA_")]
+    expected = OWNED_METADATA_TRACE if shared else [OWNED_METADATA_REFUSAL, *OWNED_METADATA_TRACE]
+    counters = [line for line in output.splitlines() if line.startswith("[godot-kotlin] script counters:")]
+    if not shared and len(counters) != 1:
+        return False
+    drained = all(all(counter in line for counter in ("cb_borrow_live=0", "cb_held_live=0", "owned_live=0"))
+                  for line in counters)
+    return (trace == expected and drained and not export_log_errors(output)
+            and not re.search(r"Leaked instance|leaked at exit", output))
+
+
+def verify_owned_metadata():
+    name = "owned-metadata"
+    output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
+                      "--script", str(ROOT / "parity/owned-metadata/probe.gd")], name, timeout=60)
+    if not owned_metadata_passed(output):
+        raise RuntimeError(f"Owner-aware metadata failed; see logs/development/{name}.log")
+    print("Object metadata: resource and callback owner retention, ownerless refusal and cleanup passed")
+
+
 STREAM_PACKET_VARIANTS_TRACE = [
     "STREAM_PACKET_VARIANTS_SHARED seeded=true copied=true exact=true stream=true packet=true cleanup=true",
     "STREAM_PACKET_VARIANTS_RESULT failures=0",
@@ -13562,6 +13590,7 @@ def main():
         verify_file_name_path_keys()
         verify_file_integral_keys()
         verify_stream_packet_variants()
+        verify_owned_metadata()
         verify_named_2d_paths()
         verify_named_mesh_indices()
         verify_named_mesh_tangents()

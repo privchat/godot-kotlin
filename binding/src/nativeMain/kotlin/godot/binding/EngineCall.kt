@@ -156,21 +156,7 @@ internal object EngineCall {
         var taken: Pair<Long, Long?>? = null
         val answer = NodeAccess.callGenerated(id, type, name, hash, declaredArgs, args.toList()) { result ->
             if (result !is SArg.Object) return@callGenerated
-            if (!NodeAccess.isRefCounted(result.instanceId)) {
-                taken = result.instanceId to null
-                return@callGenerated
-            }
-            val pointer = RefCountBridge.pointerOf(result.instanceId)
-                ?: error("${site(type, name)} answered object ${result.instanceId}, which is already gone")
-            check(RefCountBridge.reference(pointer)) { "${site(type, name)}: the answer could not be referenced" }
-            val ticket = try {
-                OwnedRefs.register(owner, result.instanceId)
-            } catch (failure: Throwable) {
-                RefCountBridge.release(pointer)
-                throw failure
-            }
-            taken = result.instanceId to ticket
-            KotlinScriptType.count("api_owned_return")
+            taken = retainObjectAnswer(owner, result.instanceId) { site(type, name) }
         }
         return when (answer) {
             is SArg.Object -> taken
@@ -198,22 +184,65 @@ internal object EngineCall {
         var kept = 0L
         val answer = NodeAccess.callGenerated(id, type, name, hash, declaredArgs, args.toList()) { result ->
             if (result !is SArg.CallableArg) return@callGenerated
-            val borrowed = result.value.incomingId
-            try {
-                val empty = (CallableBridge.builtin(0L, borrowed, "is_null", emptyList()) as? SArg.Flag)?.value == true
-                if (!empty) {
-                    kept = CallableBridge.hold(borrowed, owner.instanceId)
-                    check(kept > 0L) { "${site(type, name)}: the answered Callable could not be kept for instance ${owner.instanceId}" }
-                }
-            } finally {
-                CallableBridge.endCall(listOf(borrowed))
-            }
+            kept = retainCallableAnswer(owner, result.value.incomingId) { site(type, name) }
         }
         return when (answer) {
             is SArg.CallableArg -> if (kept > 0L) godot.scripting.Callable.ofRetained(kept) else null
             is SArg.Nil -> null
             else -> mismatch(type, name, "CALLABLE", answer)
         }
+    }
+
+    private fun retainObjectAnswer(owner: godot.scripting.GodotScript, instanceId: Long, location: () -> String): Pair<Long, Long?> {
+        if (!NodeAccess.isRefCounted(instanceId)) return instanceId to null
+        val pointer = RefCountBridge.pointerOf(instanceId)
+            ?: error("${location()} answered object $instanceId, which is already gone")
+        check(RefCountBridge.reference(pointer)) { "${location()}: the answer could not be referenced" }
+        val ticket = try {
+            OwnedRefs.register(owner, instanceId)
+        } catch (failure: Throwable) {
+            RefCountBridge.release(pointer)
+            throw failure
+        }
+        KotlinScriptType.count("api_owned_return")
+        return instanceId to ticket
+    }
+
+    private fun retainCallableAnswer(owner: godot.scripting.GodotScript, borrowed: Long, location: () -> String): Long {
+        if ((CallableBridge.builtin(0L, borrowed, "is_null", emptyList()) as? SArg.Flag)?.value == true) return 0
+        val retained = CallableBridge.hold(borrowed, owner.instanceId)
+        check(retained > 0L) { "${location()}: the answered Callable could not be kept for instance ${owner.instanceId}" }
+        return retained
+    }
+
+    /** Copies a top-level Callable or OBJECT reference for [owner] before the return Variant is destroyed. */
+    fun ownedVariant(
+        owner: godot.scripting.GodotScript,
+        id: Long,
+        type: String,
+        name: String,
+        hash: Long,
+        declaredArgs: Int,
+        vararg args: SArg,
+    ): Any? {
+        OwnedRefs.requireOwner(owner)
+        val location = { site(type, name) }
+        var retained: Any? = null
+        ContainerNesting.allowing {
+            NodeAccess.callGenerated(id, type, name, hash, declaredArgs, args.toList()) { answer ->
+                retained = when (answer) {
+                    is SArg.Object -> {
+                        val (instanceId, ticket) = retainObjectAnswer(owner, answer.instanceId, location)
+                        if (ticket == null) godot.scripting.GodotObject.wrap(instanceId)
+                        else godot.scripting.RefCounted.wrap(instanceId).also { it.referenceTicket = ticket }
+                    }
+                    is SArg.CallableArg -> retainCallableAnswer(owner, answer.value.incomingId, location)
+                        .takeIf { it > 0 }?.let { godot.scripting.Callable.ofRetained(it) }
+                    else -> variantValue(answer, site = location)
+                }
+            }
+        }
+        return retained
     }
 
     /**

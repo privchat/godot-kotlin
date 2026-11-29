@@ -542,18 +542,19 @@ internal object NodeAccess {
             val receiver = if (staticCall) null else objectOf(id, type)
             val result = VariantSlot.returnSlot(this)
             val callError = alloc<GDExtensionCallError>()
+            val borrows = ArrayList<Long>()
             try {
                 invoke.invoke(bind, receiver, args, built.size.toLong(), result.pointer, callError.ptr)
                 result.markConstructed()
                 check(callError.error == GDEXTENSION_CALL_OK) {
                     "Godot could not call $type.$name on object $id (engine call error ${callError.error})"
                 }
-                // The borrows list is dropped unread: a generated return type is a scalar or an object, so a
-                // CALLABLE ticket can only appear here if the dump and the engine disagree about the signature,
-                // and `EngineCall`'s reader refuses that answer by name.
-                readSignalArgument(result.pointer, ArrayList(), allowDictionaryValueKeys, allowDictionaryArrayKeys)
+                readSignalArgument(result.pointer, borrows, allowDictionaryValueKeys, allowDictionaryArrayKeys)
                     .also { answer -> whileAlive?.invoke(answer) }
-            } finally { result.destroy() }
+            } finally {
+                if (borrows.isNotEmpty()) CallableBridge.endCall(borrows)
+                result.destroy()
+            }
         } finally { for (slot in built) slot.destroy() }
     }
 
