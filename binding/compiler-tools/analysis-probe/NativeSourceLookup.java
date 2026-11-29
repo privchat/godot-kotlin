@@ -524,9 +524,7 @@ public final class NativeSourceLookup {
         if (!(applied.getSignature().getSymbol() instanceof KaKotlinPropertySymbol symbol)
                 || symbol.getSetter() == null || symbol.isDelegatedProperty()) return "";
         if (applied.getExtensionReceiver() != null) {
-            return target instanceof KtQualifiedExpression qualified
-                    ? authoredExtensionPropertyLocation(session, file, files, qualified, applied, symbol, requestedName, true)
-                    : "";
+            return authoredExtensionPropertyLocation(session, file, files, target, applied, symbol, requestedName, true);
         }
         if (target instanceof KtQualifiedExpression) {
             return memberPropertyLocation(session, file, files, target, applied, symbol, requestedName);
@@ -557,9 +555,10 @@ public final class NativeSourceLookup {
                 || !(success.getCall() instanceof KaSimpleVariableAccessCall access)
                 || !(access.getSimpleAccess() instanceof KaSimpleVariableAccess.Read)) return "";
         var applied = access.getPartiallyAppliedSymbol();
-        if (!(applied.getSignature().getSymbol() instanceof KaKotlinPropertySymbol symbol)
-                || applied.getExtensionReceiver() != null) return "";
-        return unqualifiedPropertyLocation(session, file, files, reference, applied, symbol, requestedName);
+        if (!(applied.getSignature().getSymbol() instanceof KaKotlinPropertySymbol symbol)) return "";
+        return applied.getExtensionReceiver() == null
+                ? unqualifiedPropertyLocation(session, file, files, reference, applied, symbol, requestedName)
+                : authoredExtensionPropertyLocation(session, file, files, reference, applied, symbol, requestedName, false);
     }
 
     private static String unqualifiedPropertyLocation(KaSession session, KtFile file, List<KtFile> files,
@@ -594,11 +593,11 @@ public final class NativeSourceLookup {
         if (symbol.getReceiverParameter() == null) {
             return memberPropertyLocation(session, file, files, (KtExpression) qualified, applied, symbol, requestedName);
         }
-        return authoredExtensionPropertyLocation(session, file, files, qualified, applied, symbol, requestedName, false);
+        return authoredExtensionPropertyLocation(session, file, files, (KtExpression) qualified, applied, symbol, requestedName, false);
     }
 
     private static String authoredExtensionPropertyLocation(KaSession session, KtFile file, List<KtFile> files,
-                                                            KtQualifiedExpression qualified, KaPartiallyAppliedSymbol<?, ?> applied,
+                                                            KtExpression use, KaPartiallyAppliedSymbol<?, ?> applied,
                                                             KaKotlinPropertySymbol symbol, String requestedName, boolean write) {
         if (!(symbol.getPsi() instanceof KtProperty declaration)
                 || !(declaration.getContainingFile() instanceof KtFile target)
@@ -606,7 +605,8 @@ public final class NativeSourceLookup {
                 || symbol.getGetter() == null || symbol.getGetter().getPsi() != declaration.getGetter()) return "";
         if (write && (declaration.getSetter() == null || symbol.getSetter() == null
                 || symbol.getSetter().getPsi() != declaration.getSetter())) return "";
-        return extensionLocation(session, file, files, (KtExpression) qualified, qualified, applied, symbol, declaration,
+        var qualified = use instanceof KtQualifiedExpression receiver ? receiver : null;
+        return extensionLocation(session, file, files, use, qualified, applied, symbol, declaration,
                 declaration.isLocal(), target, requestedName, 4);
     }
 
