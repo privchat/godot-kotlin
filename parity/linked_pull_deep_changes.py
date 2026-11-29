@@ -3,6 +3,7 @@
 
 import os
 from pathlib import Path
+import shutil
 import signal
 import subprocess
 import sys
@@ -114,6 +115,22 @@ def check(case, *, expanded=False, large_payload=False, depth=8):
             code, report = invoke("linked_pull_apply.py", linked, *args, *selected)
             assert "exceeds the size limit" in report["reason"], report
             assert not list(admin.glob("kotlin-pull-*"))
+        elif case == "parent-replaced":
+            code, plan = invoke("linked_pull_apply.py", linked, *args, *options, "--preview")
+            assert code == 0 and plan["schema"] == schema, plan
+            directory = linked / parent
+            moved = directory.with_name("retained-parent")
+            directory.rename(moved)
+            shutil.copytree(moved, directory)
+            originals = snapshot(moved.glob("*.txt"))
+            before = snapshot(checkout)
+            copied_keep = linked / keep
+            protected[copied_keep] = snapshot((copied_keep,))[copied_keep]
+            parents = [(linked / path).stat().st_ino for path in recovery.required_parents([added])]
+            code, report = invoke("linked_pull_apply.py", linked, *args, *options,
+                                  "--expect-plan", plan["plan_sha256"])
+            assert "confirmed Pull preview no longer matches" in report["reason"], report
+            assert snapshot(originals) == originals and not list(admin.glob("kotlin-pull-*"))
         elif case in ("unapproved", "local-addition", "byte-budget"):
             options = tuple(option for option in OPTIONS
                             if case != "unapproved" or option != "--allow-deep-file-changes")
@@ -127,7 +144,7 @@ def check(case, *, expanded=False, large_payload=False, depth=8):
 
         assert snapshot(protected) == protected, (case, report)
         assert [(linked / path).stat().st_ino for path in recovery.required_parents([added])] == parents
-        if case in ("unapproved", "local-addition", "late-addition", "byte-budget", "oversize", "legacy-size"):
+        if case in ("unapproved", "local-addition", "late-addition", "byte-budget", "oversize", "legacy-size", "parent-replaced"):
             assert code == 1 and snapshot(checkout) == before and run_git(primary, "show-ref") == refs, report
             assert (admin / "kotlin-pull-pending").exists() == (case == "late-addition")
             if case == "byte-budget":
@@ -192,6 +209,8 @@ if __name__ == "__main__":
             ("confirmed", "resume", "rollback", "finalize", "pruned", "oversize", "legacy-size") if large_payload else
             ("confirmed", "resume", "rollback", "finalize", "pruned", "local-addition", "late-addition")
             if expanded else CASES)
+        if extra_depth and not sys.argv[2:]:
+            cases += ("parent-replaced",)
         for case in cases:
             check(case, expanded=expanded, large_payload=large_payload, depth=32 if extra_depth else 8)
         marker = "LINKED_PULL_EXPANDED_MIXED" if expanded else "LINKED_PULL_DEEP_CHANGES"
