@@ -1,0 +1,42 @@
+{
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "scope": "Confirmed Larger linked Pull with independent same-parent folded regular-file renames interleaved with existing ordinary changes and an added nested directory tree",
+  "baseline": {
+    "commit": "26db93e4",
+    "exit": 1,
+    "refusal": "an absent Git path has an aliased target path",
+    "log": "before.log"
+  },
+  "cli": {
+    "exit": 0,
+    "batch_cases": 5,
+    "isolated_controls": 10,
+    "log": "cli.log"
+  },
+  "editor": {
+    "exit": 0,
+    "cases": 4,
+    "log": "editor.log"
+  },
+  "directory_boundary": {
+    "exit": 0,
+    "case_and_unicode_variants": 2,
+    "wrong_inode_parked_by_native_exclusive_rename": true,
+    "production_refusal_preserves_inode_index_refs_and_untracked_contents": true,
+    "log": "apfs-directory-boundary.log"
+  },
+  "verified": [
+    "preview deletion before its paired incoming spelling",
+    "resume and rollback around independent parked paths",
+    "refuse foreign spelling without overwriting",
+    "restore original inodes on rollback",
+    "archived Git object proof and export after pruning",
+    "no directory rename or removal"
+  ],
+  "source_sha256": {
+    "linked_pull_apply.py": "8d6f4753a80847815172bf906c923290f78497624d696d398f0a84f90099a250",
+    "linked_pull_recovery.py": "8bc294b3a3c10dc5dbe43c12a75214f2c6d27c49fe4d6049cf9c997a54ec44cf",
+    "parity/linked_pull_folded_rename.py": "cc6b5789165c0651fd0e0a4f59ac67e4e4a697b8e6fcb2f3ff2aa212437b894c",
+    "parity/editor_vcs_linked_file.py": "f634612efdc205489d8a9db6bddcb1507c2fbe5fe2dc2174c4a0215cb3fe6ca1"
+  }
+}

@@ -30,7 +30,7 @@ from linked_pull_recovery import (
     NESTED_SCHEMA,
     MULTI_SCHEMA, OBJECT_PROOF, OID, OWNER, OWNER_RECORD, PARENT_SCHEMAS,
     PUBLICATION, SCHEMA, SETTLEMENT, SLOTS, WIDE_SCHEMA, Refused, active_file, capture_parents, direct_refs, exact_spelling,
-    folded_rename, git, identity, journal_files, manifest_rename, load_manifest, manifest_size_limit, open_recovery_owner, optional_file, portable_leaf_name, proof_git_oid,
+    folded_rename, git, identity, journal_files, manifest_rename, load_manifest, manifest_size_limit, open_recovery_owner, optional_file, order_folded_paths, portable_leaf_name, proof_git_oid,
     pull_blob_budget, pull_file_limit, pull_parent_limit, supported_path, worktree_target,
     metadata, need, orientation, owned_directory, owned_file, pending_operation_id, publication_reflog_message, prepare_object_proof, publication_record, receipt, verify_archived_proof,
     verify_branch_owner, verify_commit_pair, verify_receipt, verify_root_spellings,
@@ -291,12 +291,10 @@ def changed_files(root, admin, old, new, schema, rows, *, allow_mode_change, all
                           old_missing={name for name, row in files.items() if row.original_blob is None},
                           new_missing={name for name, row in files.items() if row.incoming_bytes is None},
                           larger=schema == LARGER_SCHEMA)
-    if schema == LARGER_SCHEMA and folded_rename(tuple(files)):
-        removed = [name for name, row in files.items() if row.incoming_bytes is None]
-        added = [name for name, row in files.items() if row.original_blob is None]
-        need(len(removed) == len(added) == 1, "folded paths must be an isolated deletion and addition")
-        return {name: files[name] for name in (*removed, *added)}
-    return dict(sorted(files.items()))
+    alternates = folded_rename(files) if schema == LARGER_SCHEMA else {}
+    deleted = {name for name, row in files.items() if row.incoming_bytes is None}
+    added = {name for name, row in files.items() if row.original_blob is None}
+    return {name: files[name] for name in order_folded_paths(files, alternates, deleted, added)}
 
 
 def verify_ref_paths(admin, manifest, *, require_clear_locks):
@@ -322,9 +320,10 @@ def slot_orientations(project, entries, journal, manifest, *, allow_original_edi
     created = created_directories(manifest)
     live = live_created_directories(project, journal, manifest)
     states = []
+    alternates = manifest_rename(manifest)
     limit = pull_file_limit(manifest["schema"])
     for name, slot, pair in journal_files(manifest):
-        active = active_file(project, manifest, name)[1]
+        active = active_file(project, manifest, name, alternate=alternates.get(name))[1]
         parked = (optional_file if None in pair else owned_file)(journal, slot, limit=limit)[1]
         state = orientation(active, parked, pair)
         if (allow_original_edit and pair[0] is not None and active == pair[1] and
@@ -487,8 +486,9 @@ def create_journal(stack, files, root, admin, project, entries, owner, manifest,
     # F_FULLFSYNC on the journal before publication is a device barrier for
     # all preceding fsync calls on this same volume (macOS fcntl(2)).
     flush = manifest["schema"] != LARGER_SCHEMA
+    alternates = manifest_rename(manifest)
     for name, slot, pair in journal_files(manifest):
-        current = active_file(project, manifest, name)[1]
+        current = active_file(project, manifest, name, alternate=alternates.get(name))[1]
         if confirmed is not None:
             need(current == planned_paths[name], "a confirmed path changed before preparing the journal")
         path = incoming[name]
@@ -567,13 +567,14 @@ def verify_slot_metadata(files, project, entries, journal, manifest, prefix, ind
     flush = manifest["schema"] != LARGER_SCHEMA
     absent_parents = {directory for directory in created_directories(manifest)
                       if not checkout_parent_present(project, manifest, directory)}
+    alternates = manifest_rename(manifest)
     for position, (name, saved, pair) in enumerate(journal_files(manifest)):
         active, parked = pair[::-1] if position < prefix else pair
         if created_tree_root(manifest, name) in absent_parents:
             need(active is None and parked is not None, "absent directory should contain no active files")
             files.ordinary(journal, saved, parked, flush=flush)
             continue
-        alternate = manifest_rename(manifest).get(name)
+        alternate = alternates.get(name)
         with worktree_target(project, name, manifest.get("parents"), allow_absent=active is None, alternate=alternate) as (directory, leaf):
             verify_path_metadata(files, directory, leaf, journal, saved, active, parked, flush=flush, alternate=alternate)
     active, parked = manifest["index"][::-1] if index_state == "new" else manifest["index"]

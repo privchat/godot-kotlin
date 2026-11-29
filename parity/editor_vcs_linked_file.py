@@ -159,6 +159,9 @@ func _run() -> void:
 			selection_ok = selection_ok and "Create directory: outer" in dialog.dialog_text and "Create directory: stable/sub" in dialog.dialog_text
 		for change: String in facts.changes:
 			selection_ok = selection_ok and change in paths.text
+		if mode == "larger-folded-batch":
+			selection_ok = selection_ok and "Delete assets/shirt.gd\nAdd assets/Shirt.gd" in paths.text
+			selection_ok = selection_ok and "Delete maps/Café.txt\nAdd maps/Café.txt" in paths.text
 		if mode == "cancel":
 			dialog.get_cancel_button().pressed.emit()
 			await get_tree().process_frame
@@ -235,10 +238,10 @@ CASES = ("tab-filtered", "tab-undo", "tab-multi", "tab-crlf", "tab-builtin-dirty
          "expanded-open", "expanded-late-open", "expanded-late-disk", "expanded-no-grant",
          "expanded-payload", "expanded-payload-over", "larger-max", "larger-open",
          "larger-empty-parent", "larger-underscore-parent", "larger-last-file", "larger-missing-parent", "larger-mixed-nested-dir",
-         "larger-case-rename", "larger-unicode-rename", "larger-case-rename-open", "larger-new-dir", "larger-mixed-new-dir", "larger-multi-new-dir", "larger-dir-collision", "larger-retain-last-dir", "larger-keep-dir")
+         "larger-case-rename", "larger-unicode-rename", "larger-case-rename-open", "larger-folded-batch", "larger-new-dir", "larger-mixed-new-dir", "larger-multi-new-dir", "larger-dir-collision", "larger-retain-last-dir", "larger-keep-dir")
 APPLIED = {"tab-undo", "tab-multi", "tab-builtin-dirty", "tab-replace", "tab-unrelated", "apply", "mixed", "small-set", "wide-set", "extended-set", "full-root-set", "deep-set",
            "deep-mixed", "deep-large-mixed", "nested-large-mixed", "expanded-max", "expanded-payload", "larger-max", "larger-empty-parent",
-           "larger-underscore-parent", "larger-last-file", "larger-missing-parent", "larger-mixed-nested-dir", "larger-case-rename", "larger-unicode-rename", "larger-new-dir", "larger-mixed-new-dir", "larger-multi-new-dir", "larger-retain-last-dir", "larger-keep-dir"}
+           "larger-underscore-parent", "larger-last-file", "larger-missing-parent", "larger-mixed-nested-dir", "larger-case-rename", "larger-unicode-rename", "larger-folded-batch", "larger-new-dir", "larger-mixed-new-dir", "larger-multi-new-dir", "larger-retain-last-dir", "larger-keep-dir"}
 REFUSED = set(CASES) - APPLIED - {"tab-late-edit", "cancel", "late-open", "late-disk", "deep-late-disk",
                                  "expanded-late-open", "expanded-late-disk"}
 AUTHOR = ("-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid")
@@ -296,6 +299,10 @@ def changes_for(case):
                 "stable/added.txt": (None, "new note")}
     if case in ("larger-new-dir", "larger-dir-collision"):
         return {"levels/intro.txt": (None, "introduction"), "levels/outro.txt": (None, "epilogue")}
+    if case == "larger-folded-batch":
+        return {"assets/shirt.gd": (OLD, None), "assets/Shirt.gd": (None, NEW),
+                "maps/Café.txt": ("old name", None), "maps/Cafe\u0301.txt": (None, "new name"),
+                "stable.txt": ("before", "after"), "nested/new/note.txt": (None, "new note")}
     if case in ("larger-case-rename", "larger-case-rename-open"):
         return {"assets/shirt.gd": (OLD, None), "assets/Shirt.gd": (None, NEW)}
     if case == "larger-unicode-rename":
@@ -412,11 +419,14 @@ def check(case, engine, extension_dir):
         git(primary, "add", "-A")
         git(primary, *AUTHOR, "commit", "-qm", "base")
         old = git(primary, "rev-parse", "HEAD").strip()
-        if case in ("larger-case-rename", "larger-case-rename-open", "larger-unicode-rename"):
-            previous, incoming = changes
-            git(primary, "mv", previous, "assets/intermediate")
-            git(primary, "mv", "assets/intermediate", incoming)
-            (primary / incoming).write_text(after[incoming])
+        if case in ("larger-case-rename", "larger-case-rename-open", "larger-unicode-rename", "larger-folded-batch"):
+            renamed = list(changes)[:4] if case == "larger-folded-batch" else list(changes)
+            for previous, incoming in zip(renamed[::2], renamed[1::2], strict=True):
+                temporary = str(Path(previous).with_name("intermediate"))
+                git(primary, "mv", previous, temporary)
+                git(primary, "mv", temporary, incoming)
+                (primary / incoming).write_text(after[incoming])
+            write_paths(primary, {path: value for path, value in after.items() if path not in renamed})
         else:
             write_paths(primary, after)
         git(primary, "add", "-A")

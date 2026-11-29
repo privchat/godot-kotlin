@@ -1,0 +1,10 @@
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    from parity.linked_pull_folded_rename import check_multiple; check_multiple("confirmed")
+                                                                 ~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "/private/var/folders/k6/zx9csytj0fsdlgtqf78_dlsw0000gn/T/godot-vcs-folded-batch-before-k9h5vhjq/parity/linked_pull_folded_rename.py", line 142, in check_multiple
+    assert code == 0 and plan["created_trees"] == ["new-dir"], plan
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: {'state': 'refused', 'reason': 'an absent Git path has an aliased target path'}
+
+BASELINE_EXIT=1

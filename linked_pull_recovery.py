@@ -134,23 +134,43 @@ def folded_spelling(name):
 
 
 def folded_rename(names):
-    """An isolated pair of distinct spellings in one physical parent."""
-    if len(names) != 2:
-        return {}
-    left, right = names
-    parent, _, first = left.rpartition("/")
-    other_parent, _, second = right.rpartition("/")
-    # Admit canonical Unicode equivalence and case changes only. Compatibility
-    # aliases still count as collisions during directory enumeration.
-    first_fold = unicodedata.normalize("NFD", first).casefold()
-    second_fold = unicodedata.normalize("NFD", second).casefold()
-    if parent != other_parent or first == second or first_fold != second_fold:
-        return {}
-    return {left: second, right: first}
+    """Map each unambiguous canonical or case-folded leaf to its same-parent peer."""
+    groups = {}
+    for path in names:
+        parent, _, leaf = path.rpartition("/")
+        group = (parent, unicodedata.normalize("NFD", leaf).casefold())
+        groups.setdefault(group, []).append((path, leaf))
+    pairs = {}
+    for group in groups.values():
+        if len(group) == 2:
+            (first_path, first_leaf), (second_path, second_leaf) = group
+            if first_leaf != second_leaf:
+                pairs[first_path] = second_leaf
+                pairs[second_path] = first_leaf
+    return pairs
+
+
+def order_folded_paths(names, alternates, deletions, additions):
+    ordered = []
+    visited = set()
+    for path in sorted(names):
+        if path in visited:
+            continue
+        alternate = alternates.get(path)
+        if alternate is None:
+            ordered.append(path)
+            continue
+        parent = path.rpartition("/")[0]
+        peer = f"{parent}/{alternate}" if parent else alternate
+        first, second = (path, peer) if path in deletions else (peer, path)
+        need(first in deletions and second in additions, "folded paths must be a deletion and an addition")
+        ordered.extend((first, second))
+        visited.update((path, peer))
+    return ordered
 
 
 def manifest_rename(manifest):
-    if manifest["schema"] != LARGER_SCHEMA or len(manifest["paths"]) != 2:
+    if manifest["schema"] != LARGER_SCHEMA:
         return {}
     return folded_rename([row["path"] for row in manifest["paths"]])
 
@@ -347,14 +367,13 @@ def retained_directory(journal, manifest, *, live=None):
     return {"retained_directories": retained}
 
 
-def active_file(root, manifest, name):
+def active_file(root, manifest, name, *, alternate=None):
     schema = manifest["schema"]
     directory = created_tree_root(manifest, name)
     if directory is not None and not checkout_parent_present(root, manifest, directory):
         return None, None
     may_be_absent = schema in ABSENT_SLOT_SCHEMAS
     limit = pull_file_limit(schema)
-    alternate = manifest_rename(manifest).get(name)
     with worktree_target(root, name, manifest.get("parents"), allow_absent=may_be_absent, alternate=alternate) as (directory, leaf):
         if may_be_absent:
             return optional_file(directory, leaf, limit=limit, alternate=alternate)
@@ -515,9 +534,8 @@ def load_manifest(journal, root, admin, owner):
     need(all(supported_path(name, max_parents=max_parents, allow_leading_underscore=schema == LARGER_SCHEMA)
              for name in names), "unsupported journal paths")
     rename = manifest_rename(manifest)
-    if not rename:
-        need(names == sorted(names) and len({folded_spelling(name) for name in names}) == len(names),
-             "unsafe or unordered paths")
+    need(len(set(names)) == len(names) and len({folded_spelling(name) for name in names}) == len(names) - len(rename) // 2,
+         "unsafe or ambiguous paths")
     if schema in PARENT_SCHEMAS:
         parents = manifest["parents"]
         need(isinstance(parents, dict) and sorted(parents) == required_parents(names) and all(
@@ -536,9 +554,10 @@ def load_manifest(journal, root, admin, owner):
         need(children and all((nested or path.rpartition("/")[0] == directory) and
                               pair[0] is None and pair[1] is not None for path, pair in children),
              "created directory must contain only added regular files")
-    if rename:
-        need(pairs[0][0] is not None and pairs[0][1] is None and
-             pairs[1][0] is None and pairs[1][1] is not None, "rename must park the original before adding the new spelling")
+    deletions = {name for name, _, pair in files if pair[0] is not None and pair[1] is None}
+    additions = {name for name, _, pair in files if pair[0] is None and pair[1] is not None}
+    need(names == order_folded_paths(names, rename, deletions, additions),
+         "rename must park the original before adding the new spelling")
     if schema == DELETION_SCHEMA:
         need(any(pair[1] is None for pair in pairs[:-1]) and all(pair[0] is not None for pair in pairs) and
              pairs[-1][1] is not None, "deletion journal does not describe existing originals and indexes")
@@ -890,6 +909,7 @@ def root_tree_entries(data, width):
 
 def verify_object_proof(manifest, payload):
     files = journal_files(manifest)
+    alternates = manifest_rename(manifest)
     paths = [name for name, _, _ in files]
     parents = required_parents(paths)
     expected_changes = {}
@@ -939,7 +959,7 @@ def verify_object_proof(manifest, payload):
             names = [os.fsdecode(path) for path in table]
             if record is None:
                 matches = folded_matches(names, leaf)
-                alternate = manifest_rename(manifest).get(name)
+                alternate = alternates.get(name)
                 need(not matches or (alternate is not None and matches == [alternate]),
                      "an archived absence still has a matching path")
                 continue
@@ -1070,6 +1090,7 @@ def inspect_multiple(stack, root, primary, project, entries, journal, manifest, 
     copies = {}
     schema = manifest["schema"]
     rows = journal_files(manifest)
+    alternates = manifest_rename(manifest)
     remaining = pull_blob_budget(schema) if schema in EXPANDED_SCHEMAS else len(rows) * MAX_PAYLOAD
     for name, parked_name, pair in rows:
         try:
@@ -1077,7 +1098,7 @@ def inspect_multiple(stack, root, primary, project, entries, journal, manifest, 
         except (OSError, Refused):
             data, parked = None, False
         try:
-            _, active = active_file(project, manifest, name)
+            _, active = active_file(project, manifest, name, alternate=alternates.get(name))
         except (OSError, Refused):
             active = False
         state = orientation(active, parked, pair)

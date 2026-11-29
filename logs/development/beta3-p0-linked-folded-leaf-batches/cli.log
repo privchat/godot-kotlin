@@ -1,0 +1,17 @@
+LINKED_PULL_FOLDED_RENAME before='shirt.txt' after='Shirt.txt' case=confirmed passed
+LINKED_PULL_FOLDED_RENAME before='shirt.txt' after='Shirt.txt' case=resume passed
+LINKED_PULL_FOLDED_RENAME before='shirt.txt' after='Shirt.txt' case=rollback passed
+LINKED_PULL_FOLDED_RENAME before='shirt.txt' after='Shirt.txt' case=foreign passed
+LINKED_PULL_FOLDED_RENAME before='shirt.txt' after='Shirt.txt' case=archive passed
+LINKED_PULL_FOLDED_RENAME before='Caf\xe9.txt' after='Cafe\u0301.txt' case=confirmed passed
+LINKED_PULL_FOLDED_RENAME before='Caf\xe9.txt' after='Cafe\u0301.txt' case=resume passed
+LINKED_PULL_FOLDED_RENAME before='Caf\xe9.txt' after='Cafe\u0301.txt' case=rollback passed
+LINKED_PULL_FOLDED_RENAME before='Caf\xe9.txt' after='Cafe\u0301.txt' case=foreign passed
+LINKED_PULL_FOLDED_RENAME before='Caf\xe9.txt' after='Cafe\u0301.txt' case=archive passed
+LINKED_PULL_FOLDED_RENAME_RESULT cases=10 failures=0
+LINKED_PULL_FOLDED_BATCH case=confirmed passed
+LINKED_PULL_FOLDED_BATCH case=resume passed
+LINKED_PULL_FOLDED_BATCH case=rollback passed
+LINKED_PULL_FOLDED_BATCH case=foreign passed
+LINKED_PULL_FOLDED_BATCH case=archive passed
+LINKED_PULL_FOLDED_BATCH_RESULT cases=5 failures=0

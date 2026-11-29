@@ -1,0 +1,4 @@
+LINKED_PULL_DIRECTORY_RENAME_BOUNDARY before='Levels' after='levels' wrong_inode_parked=true
+LINKED_PULL_DIRECTORY_RENAME_REFUSED before='Levels' after='levels' branch_intact=true private_files_intact=true
+LINKED_PULL_DIRECTORY_RENAME_BOUNDARY before='Caf\xe9' after='Cafe\u0301' wrong_inode_parked=true
+LINKED_PULL_DIRECTORY_RENAME_REFUSED before='Caf\xe9' after='Cafe\u0301' branch_intact=true private_files_intact=true
