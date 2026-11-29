@@ -33,6 +33,15 @@
 
 以下条目记录在官方 beta3 通过的专项。十步统一回归、双配置导出和发布产物复验仍列在 TODO 中。
 
+### Godot beta3 类型约束跳转、算术断点、Array 内字典与子模块路径
+
+- **源码导航**。类和泛型函数的 `where T : Bound` 左侧按编译器的类型参数绑定跳到声明。真实 CodeEdit 覆盖两种声明，保留既有用法、非法类型应用拒绝、未知约束拒绝和未保存缓冲区。[无头夹具](../test-project/addons/kotlin-editor-probe/probe.gd)
+- **调试**。分组条件、Elvis 和 try 作为算术操作数时，在求值前停住。远程断点覆盖自定义运算、内建除法、`+=` 写入前的局部值及异常路径。显式方法调用保持原停点。[无头夹具](../parity/debugger_authored_conditions.py)
+- **文件与传输**。Array 复合键可包含 Dictionary，并保留内部容器类型标签和引擎哈希。官方 Kotlin/C# 文件、流和分包逐字节一致。超深、超量及不受支持的值被拒绝后，后续文件记录仍可读取。[文件夹具](../parity/file-dictionary-keys/probe.gd) · [传输夹具](../parity/stream-packet-variants/probe.gd)
+- **Git**。单个或显式选中的嵌套子模块更新会检查目标树中的文件和目录拼写。无头编辑器验证大小写或 Unicode 等价路径在切换前拒绝，授权本机远端的同类目标在获取前拒绝，保留父仓、子仓、兄弟子仓、索引和引用。[无头夹具](../parity/editor_vcs.py)
+
+[专项验收记录](../logs/development/beta3-where-arithmetic-array-dictionaries-submodule-spelling/scope.json)
+
 ### Godot beta3 接收者标签、动态除数、嵌套 Dictionary 键与下划线路径
 
 - **源码导航**。点击 `this@标签` 的标签可跳到编译器绑定的类或扩展函数声明。三个真实 CodeEdit 用例定位到声明，保留点击 `this` 时的接收者跳转、未知标签拒绝及未保存缓冲区。[无头夹具](../test-project/addons/kotlin-editor-probe/probe.gd)

@@ -1,0 +1,152 @@
+{
+  "native_build_commit": "82b8fff8",
+  "integrated_code_commit": "e3fa3d960bf42f438f31a63b36115f989cbc56f1",
+  "engines": [
+    "4.8.beta3.official.c51ff06e8",
+    "4.8.beta3.mono.official.c51ff06e8"
+  ],
+  "platform": "macOS arm64",
+  "exit_codes": {
+    "build": 0,
+    "source": 0,
+    "debugger": 0,
+    "api-file": 0,
+    "api-managed": 0,
+    "api-peer": 0,
+    "api-depth": 0,
+    "api-limit": 0,
+    "vcs-local": 0,
+    "vcs-nested": 0,
+    "vcs-red": 1
+  },
+  "scope": {
+    "vcs_red": "The old editor successfully switched twice to a target containing aliased directory names.",
+    "vcs_fixture": "The final fixture records both Unicode spellings explicitly in the synthetic Git index. The extension was built before this test-only fixture change.",
+    "vcs_nested": "For an authorized bare remote with an aliased target, the repository object set was unchanged, proving no fetch took place.",
+    "managed": "The C# probe binaries built for the API donor were reused to compare against the integrated Kotlin build.",
+    "api_depth": "Over-depth alternating Array and Dictionary keys are rejected without consuming a subsequent FileAccess record.",
+    "api_limit": "Over-budget alternating Array and Dictionary keys are rejected without consuming a subsequent FileAccess record.",
+    "release": "Unified CI, Debug and Release exports and release-package verification remain pending."
+  },
+  "results": {
+    "build": {
+      "raw_log_sha256": "b80ae2d206702ba1284a63acb1fd8fc779323ae14b5015b05f997b131a6b0262",
+      "markers": [
+        "verifyNativeOnly: 2466 Kotlin file(s) clean; targets androidNativeArm64:native,iosArm64:native,iosSimulatorArm64:native,linuxX64:native,macosArm64:native,metadata:common,mingwX64:native; 10 declared dependency(ies), none JVM",
+        "BUILD SUCCESSFUL in 2m 4s"
+      ]
+    },
+    "source-engine": {
+      "raw_log_sha256": "c763690a4cad2d269b1c91e0b1e2a6ed98197a31863be1c4f03249135b395ffb",
+      "markers": [
+        "KOTLIN_TYPE_PARAMETER_LOOKUP case=class exact=true unchanged=true",
+        "KOTLIN_TYPE_PARAMETER_LOOKUP case=shadowed_function exact=true unchanged=true",
+        "KOTLIN_TYPE_PARAMETER_LOOKUP case=call_type_argument exact=true unchanged=true",
+        "KOTLIN_TYPE_PARAMETER_LOOKUP case=alias_parameter exact=true unchanged=true",
+        "KOTLIN_TYPE_PARAMETER_LOOKUP case=class_control exact=true unchanged=true",
+        "KOTLIN_TYPE_PARAMETER_LOOKUP case=class_where exact=true unchanged=true",
+        "KOTLIN_TYPE_PARAMETER_LOOKUP case=function_where exact=true unchanged=true",
+        "KOTLIN_TYPE_PARAMETER_LOOKUP invalid_refused=true",
+        "KOTLIN_TYPE_PARAMETER_LOOKUP unknown_where_refused=true",
+        "KOTLIN_TYPE_PARAMETER_LOOKUP_RESULT failures=0"
+      ]
+    },
+    "debugger": {
+      "raw_log_sha256": "1002339a85fd6588775d89f056894eea2cac8eb93aeed98a597ff7a831f0cb2c",
+      "markers": [
+        "AUTHORED_CONDITIONS_REMOTE_CONTRACT game_exit=0 receiver_exit=0 stops=[2557, 2565, 2574, 2574, 2589] case=structured-arithmetic"
+      ]
+    },
+    "debugger-engine": {
+      "raw_log_sha256": "b61e359ec531f8074be86e78242999d592884c6b210dbf340670ca867edcd277",
+      "markers": [
+        "game_exit=0",
+        "receiver_exit=0",
+        "AUTHORED_CONDITIONS_REMOTE_STOP [[\"res://scripts/break_store.kt\",2557,\"kotlin_structured_arithmetic\"],{\"continuationTrace\":\"a\",\"heavy\":\"<lazy: not initialized>\",\"hits\":0,\"label\":\"breakstore\",\"mode\":1,\"observed\":291,\"origin\":\"(spawn, 7)\",\"recent\":[\"first\"],\"warm\":\"<lazy: not initialized>\"}]",
+        "AUTHORED_CONDITIONS_REMOTE_STOP [[\"res://scripts/break_store.kt\",2565,\"kotlin_structured_arithmetic\"],{\"continuationTrace\":\"\",\"heavy\":\"<lazy: not initialized>\",\"hits\":0,\"label\":\"breakstore\",\"local\":7,\"mode\":2,\"observed\":290,\"origin\":\"(spawn, 7)\",\"recent\":[\"first\"],\"warm\":\"<lazy: not initialized>\"}]",
+        "AUTHORED_CONDITIONS_REMOTE_STOP [[\"res://scripts/break_store.kt\",2574,\"kotlin_structured_arithmetic\"],{\"continuationTrace\":\"e\",\"heavy\":\"<lazy: not initialized>\",\"hits\":0,\"label\":\"breakstore\",\"local\":11,\"mode\":3,\"observed\":291,\"origin\":\"(spawn, 7)\",\"recent\":[\"first\"],\"warm\":\"<lazy: not initialized>\"}]",
+        "AUTHORED_CONDITIONS_REMOTE_STOP [[\"res://scripts/break_store.kt\",2574,\"kotlin_structured_arithmetic\"],{\"continuationTrace\":\"e\",\"heavy\":\"<lazy: not initialized>\",\"hits\":0,\"label\":\"breakstore\",\"local\":11,\"mode\":4,\"observed\":291,\"origin\":\"(spawn, 7)\",\"recent\":[\"first\"],\"warm\":\"<lazy: not initialized>\"}]",
+        "AUTHORED_CONDITIONS_REMOTE_STOP [[\"res://scripts/break_store.kt\",2589,\"kotlin_structured_arithmetic\"],{\"continuationTrace\":\"i\",\"heavy\":\"<lazy: not initialized>\",\"hits\":0,\"label\":\"breakstore\",\"mode\":5,\"observed\":291,\"origin\":\"(spawn, 7)\",\"recent\":[\"first\"],\"warm\":\"<lazy: not initialized>\"}]",
+        "AUTHORED_CONDITIONS_REMOTE_DONE [[\"290\",\"\",\"5\",\"abp\",\"12\",\"cd\",\"6\",\"efg\",\"11\",\"efgh\",\"13\",\"ijp\"],\"headless\",0]"
+      ]
+    },
+    "api-file": {
+      "raw_log_sha256": "55a7403c6fb48283873a1b669c8423fc1cf01d01020691fe5a88b934a07695b0",
+      "markers": [
+        "FILE_DICTIONARY_KEYS_KOTLIN write_refused=true stable=true read_refused=true cleaned=true",
+        "FILE_DICTIONARY_KEYS_SHARED copied=true width=true disjoint=true nested=true nil=true float=true arrays=true dictionaries=true containers=true mixed=true identical=true cleanup=true",
+        "FILE_DICTIONARY_KEYS_RESULT failures=0"
+      ]
+    },
+    "api-managed": {
+      "raw_log_sha256": "2f8051b7385e342f1db55c7b0e30131a349cd6ec0b0190c822000e1b861c6a55",
+      "markers": [
+        "FILE_DICTIONARY_KEYS_SHARED copied=true width=true disjoint=true nested=true nil=true float=true arrays=true dictionaries=true containers=true mixed=true identical=true cleanup=true",
+        "FILE_DICTIONARY_KEYS_RESULT failures=0"
+      ]
+    },
+    "api-depth": {
+      "raw_log_sha256": "55a7403c6fb48283873a1b669c8423fc1cf01d01020691fe5a88b934a07695b0",
+      "markers": [
+        "FILE_DICTIONARY_KEYS_KOTLIN write_refused=true stable=true read_refused=true cleaned=true",
+        "FILE_DICTIONARY_KEYS_SHARED copied=true width=true disjoint=true nested=true nil=true float=true arrays=true dictionaries=true containers=true mixed=true identical=true cleanup=true",
+        "FILE_DICTIONARY_KEYS_RESULT failures=0"
+      ]
+    },
+    "api-limit": {
+      "raw_log_sha256": "55a7403c6fb48283873a1b669c8423fc1cf01d01020691fe5a88b934a07695b0",
+      "markers": [
+        "FILE_DICTIONARY_KEYS_KOTLIN write_refused=true stable=true read_refused=true cleaned=true",
+        "FILE_DICTIONARY_KEYS_SHARED copied=true width=true disjoint=true nested=true nil=true float=true arrays=true dictionaries=true containers=true mixed=true identical=true cleanup=true",
+        "FILE_DICTIONARY_KEYS_RESULT failures=0"
+      ]
+    },
+    "vcs-local": {
+      "raw_log_sha256": "5d582d7415085d76c05190ce930cffa3a19dfdb331400228e85b5cbef7352f6a",
+      "markers": [
+        "VCS_SUBMODULE_UPDATE_WORKFLOW case=local-case-alias updated=false preserved=true",
+        "VCS_SUBMODULE_UPDATE_WORKFLOW case=local-unicode-alias updated=false preserved=true",
+        "VCS_SUBMODULE_UPDATE_WORKFLOW case=forward updated=true preserved=true",
+        "VCS_SUBMODULE_UPDATE_WORKFLOW case=detach-forward updated=true preserved=true"
+      ]
+    },
+    "vcs-nested": {
+      "raw_log_sha256": "91530e323c070d7410a03fa2b2a6290d56f3feb7da41379c4b91611dc98c51d7",
+      "markers": [
+        "VCS_NESTED_SUBMODULE case=managed-fetch-alias updated=false preserved=true",
+        "VCS_NESTED_SUBMODULE case=managed-fetch updated=true preserved=true",
+        "VCS_NESTED_SUBMODULE case=embedded-owner updated=true preserved=true"
+      ]
+    },
+    "vcs-red": {
+      "raw_log_sha256": "afbb34051131e1aa346755cfc1d2ab5699ab713a3db7e0f8517262a4ebc10620",
+      "markers": [
+        "VCS_SUBMODULE_UPDATE refused=true checkout=true repeated=true"
+      ]
+    },
+    "api-peer": {
+      "raw_report_sha256": "172393cad24a9cb09cfd759d73d05000f4f6edb7ecd34bf6b0d0fa66ded40459",
+      "markers": [
+        "STREAM_PACKET_VARIANTS_SHARED seeded=true copied=true exact=true stream=true packet=true cleanup=true",
+        "STREAM_PACKET_VARIANTS_RESULT failures=0"
+      ],
+      "exact_match": true
+    },
+    "source-red": {
+      "exit": 1,
+      "raw_log_sha256": "94fcf957d6768842c571187b2b86a8a0543cc24f7f8b052b12ba5fae6d76c388",
+      "markers": [
+        "KOTLIN_TYPE_PARAMETER_LOOKUP case=class exact=true unchanged=true",
+        "KOTLIN_TYPE_PARAMETER_LOOKUP case=shadowed_function exact=true unchanged=true",
+        "KOTLIN_TYPE_PARAMETER_LOOKUP case=call_type_argument exact=true unchanged=true",
+        "KOTLIN_TYPE_PARAMETER_LOOKUP case=alias_parameter exact=true unchanged=true",
+        "KOTLIN_TYPE_PARAMETER_LOOKUP case=class_control exact=true unchanged=true",
+        "KOTLIN_TYPE_PARAMETER_LOOKUP case=class_where exact=false unchanged=true",
+        "KOTLIN_TYPE_PARAMETER_LOOKUP case=function_where exact=false unchanged=true",
+        "KOTLIN_TYPE_PARAMETER_LOOKUP invalid_refused=true",
+        "KOTLIN_TYPE_PARAMETER_LOOKUP unknown_where_refused=true",
+        "KOTLIN_TYPE_PARAMETER_LOOKUP_RESULT failures=2"
+      ]
+    }
+  }
+}
