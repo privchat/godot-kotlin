@@ -31,6 +31,13 @@
 
 ## 本地已实现，待统一验收
 
+### Godot beta3 引号补全、控制流断点、整数键存档和 IPv4
+
+- **源码分析**。提交 `1164042d` 支持在光标右侧已有引号，或左侧引号已经闭合时补全反引号参数标签。官方无头 CodeEdit 十三案通过，两种确认和撤销均保留原文。处于未闭合引号内、需要新增引号或多个光标时继续拒绝。[补全说明](../binding/compiler-tools/editor-completion/README.md)
+- **调试**。提交 `bca31074` 补齐分组 Elvis 或安全调用作为 `when` 主体，以及 Elvis 作为 `for` 迭代源的断点。官方 beta3 远程断点命中五个准确作者行，确认分支、迭代副作用及空路径，游戏和调试接收端均退出 0。[夹具](../parity/debugger_authored_conditions.py)
+- **文件序列化**。提交 `ea90a95a` 支持 `FileAccess` 无类型字典的 String 与有符号 Int64 键，保留同字面文本的整数键与字符串键、嵌套打包值和 NIL。官方 beta3 Kotlin／C# 字节级往返一致。非法或归一后重复的键在写入前拒绝。[共享夹具](../parity/file-dictionary-keys/probe.gd)
+- **Git 接收**。提交 `a10c7d01` 支持绑定精确 URL 和提交 OID 的非回环规范 IPv4 Git daemon 接收。只读私有地址对端实跑七案，覆盖 Fetch、同树 Pull，以及未设或错设提交授权、异树写入与 Push 拒绝。[无头夹具](../parity/editor_vcs_protocols.py)
+
 ### Godot beta3 注解跳转、Elvis 断点、打包数组和扩容 Pull
 
 - **源码分析**。提交 `f09ea644` 在直接注解定位时核对编译器报告的完整注解范围。官方无头 CodeEdit 原先对错误实参类型和错误使用位置的两次误跳均已拒绝。直接注解、别名和无关函数体错误等五个合法控制仍准确跳转，保留未保存缓冲区。
