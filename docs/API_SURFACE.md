@@ -165,6 +165,8 @@ glTF 导出由 `append_from_scene` 和 `generate_buffer` 触发 `GLTFDocumentExt
 
 `FileDictionarySnapshot` 兼容只读 `Map`，在 FileAccess 和 peer 的 Variant 读写中保留字典实际的 `keyType`、`valueType`、`keyClassName` 和 `valueClassName`。涵盖顶层、嵌套、空字典和只声明一侧的类型；空字典也保留没有条目可采样的类型，例如 Signal。支持 RID 键值及嵌套 Dictionary 值。默认对象模式按 Godot 解码后的 `EncodedObjectAsID` 类保留空字典或空值；带非空 ID 包装的条目可用 `getOwnedVar(owner)` 显式保留，写回时由 Godot 保留原始对象 ID。显式可信文件读写保留类名和普通 Node 对象值，调用方负责释放恢复的节点。声明 Script 的字典在默认模式遵循引擎的 ID 类转换；可信模式下 `FileAccess.getOwnedVar(owner, true)` 在原始 Variant 释放前取得声明 Script 的凭证，`keyScript` 和 `valueScript` 可查看它，同一对象只占一份凭证。提前释放或销毁脚本 owner 会使旧快照的再写入失败。无 owner 的读取拒绝带脚本元数据的字典并保留后续记录。StreamPeer 和 PacketPeer 同样提供 `getOwnedVar`。独立 Godot 键如在 Kotlin 中折叠为同一键，序列化读取整次拒绝。[无头验证脚本](../parity/file-dictionary-types/probe.gd)
 
+复合键中的非 RefCounted 对象仍待 Kotlin 支持。官方普通版与 .NET 版实测，默认序列化在无类型内层字典中传递 EncodedObjectAsID，可信模式则新建 Node3D。清空所有字典后，新节点继续存活，需要显式释放。Kotlin 扩展此路径时须验证成功后的释放责任，以及内层字典解码拒绝时的清理。[引擎生命周期复现](../logs/development/beta3-p0-borrowed-compound-boundary/result.json)
+
 `FileAccess` 字典往返保留 `StringName` 和 `NodePath` 键和值的 Variant 类型及其内置类型标签。Kotlin 快照按键的实际类型查找，写入前由 Godot 检查暂存字典的键数。同文本的 `String`／`StringName`，以及规范化后相同的 `NodePath` 会在写入前整次拒绝；同文本的 `String` 和 `NodePath` 可并存。beta3 .NET 对照复验类型标签、Unicode 内容、引擎等价规则和文件逐字节一致。[无头验证脚本](../parity/file-name-path-keys/probe.gd)
 
 `FileAccess` 无类型及内置类型字典支持布尔、`Vector2i`、`Vector3i`、`Vector4i` 与 `Rect2i` 键和值。布尔 `true` 和整数 `1` 保持独立键，整型坐标保留 32 位范围。官方 beta3 .NET 对照验证嵌套类型声明、数值、逐字节文件往返及引用释放。[无头验证脚本](../parity/file-integral-keys/probe.gd)

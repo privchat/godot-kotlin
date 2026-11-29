@@ -1,0 +1,8 @@
+{
+  "engine_commit": "c51ff06e8",
+  "regular_exit": 0,
+  "dotnet_exit": 0,
+  "probe": "parity/borrowed-compound-objects/probe.gd",
+  "marker": "BORROWED_COMPOUND_ENGINE safe_id=true full_lookup=true distinct_instance=true alive_after_clear=true explicitly_freed=true",
+  "scope": "Engine lifecycle observation only. Kotlin nested non-RefCounted object support is pending."
+}
