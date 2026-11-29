@@ -2820,14 +2820,20 @@ private enum class LinkedTransportScope {
         protocol == "file" || (this == AUTHORIZED_RECEIVE && (protocol == "https" || protocol == "ssh" || protocol == "git"))
 }
 
-private val linkedGitDaemonAuthority =
-    Regex("(?:127\\.0\\.0\\.1|\\[::1\\]|\\[${scopedIpv6.pattern}\\]):(?<port>[1-9][0-9]{0,4})")
+private val linkedGitDaemonAuthority = Regex("(?<host>$gitScopedNetworkHost):(?<port>[1-9][0-9]{0,4})")
 
-/** A native Git daemon authenticates neither end. Link-scoped reads require a separately authorized commit. */
+/** A native Git daemon authenticates neither end. Linked reads require a separately authorized commit. */
 private fun linkedGitDaemonCommit(url: String, objectIdLength: Int): String? {
     val authority = url.removePrefix("git://").substringBefore('/')
-    val port = linkedGitDaemonAuthority.matchEntire(authority)?.groups?.get("port")?.value?.toIntOrNull()
-    if (port == null || port !in 1..65535 || !validBracketedHost(authority)) return null
+    val endpoint = linkedGitDaemonAuthority.matchEntire(authority) ?: return null
+    val port = endpoint.groups["port"]?.value?.toIntOrNull() ?: return null
+    val host = endpoint.groups["host"]?.value ?: return null
+    if (port !in 1..65535) return null
+    val approvedAddress = host == "127.0.0.1" || host == "[::1]" ||
+        canonicalNonLoopbackIpv4(host) ||
+        (host.startsWith('[') && scopedIpv6.matches(host.substring(1, host.length - 1)) &&
+            validBracketedHost(host))
+    if (!approvedAddress) return null
     return getenv("GODOT_KOTLIN_VCS_LINKED_GIT_REMOTE_COMMIT")?.toKString()?.takeIf {
         it.length == objectIdLength && objectIdPattern.matches(it) && it.any { digit -> digit != '0' }
     }

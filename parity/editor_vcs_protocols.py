@@ -3,6 +3,7 @@
 import argparse
 from contextlib import contextmanager
 import hashlib
+import ipaddress
 import json
 import os
 from pathlib import Path
@@ -1822,7 +1823,7 @@ def check_crisscross_merge(engine, scratch, extension, *, shapes=None):
 
 
 @contextmanager
-def linked_daemon_source(scratch, bare, case, base, incoming, host):
+def linked_daemon_source(scratch, bare, case, base, incoming, host, *, loopback_fixture=True):
     port = free_port(host)
     authority = f"[{host.replace('%', '%25')}]" if ":" in host else host
     url = f"git://{authority}:{port}/{bare.name}"
@@ -1841,8 +1842,9 @@ def linked_daemon_source(scratch, bare, case, base, incoming, host):
     log = scratch / "linked-git-daemon.log"
     # Deliberately give the local fixture a writable receive-pack. The adapter
     # must refuse Push before sending a command to the unauthenticated daemon.
+    receive = "--enable=receive-pack" if loopback_fixture else "--disable=receive-pack"
     command = ["/usr/bin/git", "daemon", "--verbose", "--reuseaddr", f"--listen={host}", f"--port={port}",
-               f"--base-path={scratch}", "--export-all", "--enable=receive-pack", "--strict-paths", str(bare)]
+               f"--base-path={scratch}", "--export-all", receive, "--strict-paths", str(bare)]
     with serve(command, port, log, host):
         yield url, options, log, ""
 
@@ -1928,7 +1930,13 @@ def main():
     focusing.add_argument("--directory-split-only", action="store_true")
     focusing.add_argument("--linked-ssh-receive-only", action="store_true")
     focusing.add_argument("--linked-git-daemon-receive-only", action="store_true")
+    focusing.add_argument("--linked-git-private-ipv4", type=ipaddress.IPv4Address,
+                          help="run the read-only daemon fixture on this private local interface")
     args = parser.parse_args()
+    address = args.linked_git_private_ipv4
+    if address is not None and (not address.is_private or address.is_loopback or address.is_unspecified
+                                or address.is_reserved or address.is_multicast):
+        parser.error("--linked-git-private-ipv4 requires a private non-loopback IPv4 interface")
     extension = ROOT / "test-project/addons/godot-kotlin"
     with tempfile.TemporaryDirectory(prefix="godot-vcs-protocols-") as directory:
         scratch = Path(directory).resolve()
@@ -1945,8 +1953,17 @@ def main():
             args.evidence.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n")
             print(f"VCS_LINKED_SSH_RECEIVE ipv4={len(results['ipv4'])} ipv6={len(results['ipv6'])} failures=0")
             return
-        if args.linked_git_daemon_receive_only:
-            results = check_linked_git_daemon_receive(engine, scratch, extension)
+        if address is not None or args.linked_git_daemon_receive_only:
+            if address is None:
+                results = check_linked_git_daemon_receive(engine, scratch, extension)
+            else:
+                def local_peer(home, bare, case, base, incoming):
+                    return linked_daemon_source(home, bare, case, base, incoming, str(address), loopback_fixture=False)
+
+                chosen = {"fetch-first", "pull-first", "fetch-no-commit-pin", "fetch-invalid-commit-pin",
+                          "fetch-wrong-commit-pin", "pull-different-tree", "push-refused"}
+                results = {"private_ipv4": check_linked_receive(engine, scratch, extension, cases=chosen,
+                                                                daemon_source=local_peer)}
             library = extension / "bin/debug/libgodot_kotlin_binding.dylib"
             data = {"engine": EXPECTED_VERSION, "library_sha256": hashlib.sha256(library.read_bytes()).hexdigest(),
                     "linked_git_daemon_receive": results}
