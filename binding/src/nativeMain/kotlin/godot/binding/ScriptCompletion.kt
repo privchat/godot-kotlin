@@ -27,7 +27,10 @@ internal data class CompletionLocation(val path: String, val line: Int)
 internal fun completionTarget(code: String, symbol: String? = null, qualifiedLookup: Boolean = false): CompletionTarget? {
     val caret = code.indexOf('\uFFFF')
     if (caret < 0 || caret > 256_000) return null
-    if (symbol != null) {
+    val canCompile = code.length <= 256_000 && COMPILER_COMPLETION_MARKER !in code &&
+        CALLABLE_REFERENCE_COMPLETION_MARKER !in code && BARE_EXPRESSION_COMPLETION_MARKER !in code &&
+        ANNOTATION_COMPLETION_MARKER !in code && QUOTED_ARGUMENT_COMPLETION_MARKER !in code
+    if (symbol != null || canCompile) {
         val lineStart = code.lastIndexOf('\n', caret - 1) + 1
         val lastBacktick = code.lastIndexOf('`', caret - 1)
         if (lastBacktick >= lineStart && code.length <= 256_000 && !code.contains(COMPILER_COMPLETION_MARKER)) {
@@ -43,6 +46,18 @@ internal fun completionTarget(code: String, symbol: String? = null, qualifiedLoo
                 if (lexer.escapedIdentifier == token && (masked != null || inTemplate)) {
                     val name = code.substring(lastBacktick + 1, caret) + code.substring(caret + 1, closing)
                     if (name.isEmpty()) return null
+                    if (symbol == null) {
+                        if (masked == null || closing != caret + 1 || !quotedArgumentWords.matches(name)) return null
+                        val before = masked.substring(0, lastBacktick).trimEnd()
+                        val after = KotlinEditorSource(code.substring(closing + 1)).mask()?.trimStart()
+                        if ((!before.endsWith('(') && !before.endsWith(',')) ||
+                            after == null || !after.startsWith('=') || after.startsWith("==")) return null
+                        // Godot replaces the current word, so keep any earlier words and both backticks.
+                        val prefix = name.substringAfterLast(' ')
+                        val source = code.substring(0, caret - prefix.length) +
+                            QUOTED_ARGUMENT_COMPLETION_MARKER + code.substring(closing)
+                        return CompletionTarget(prefix, null, before, compilerSource = source, compilerOnlyCompletion = true)
+                    }
                     // CodeEdit may report a word within the escaped identifier instead of its whole name.
                     val position = caret - lastBacktick - 1
                     var first = position
@@ -72,9 +87,6 @@ internal fun completionTarget(code: String, symbol: String? = null, qualifiedLoo
         if (end != caret + 1) return null
     } else if (symbol != identifier) return null
 
-    val canCompile = code.length <= 256_000 && COMPILER_COMPLETION_MARKER !in code &&
-        CALLABLE_REFERENCE_COMPLETION_MARKER !in code && BARE_EXPRESSION_COMPLETION_MARKER !in code &&
-        ANNOTATION_COMPLETION_MARKER !in code
     val masked = KotlinEditorSource(code.substring(0, end)).mask()
     if (masked?.get(caret) != '\uFFFF') {
         // Keep template text masked for completion and the generated-table lookup.
@@ -145,6 +157,8 @@ internal fun completionTarget(code: String, symbol: String? = null, qualifiedLoo
     return CompletionTarget(identifier, receiver?.second.orEmpty(), qualified.substring(0, receiver?.first ?: 0),
         safeCall, compilerSource, lookup)
 }
+
+internal val quotedArgumentWords = Regex("""[\p{L}_][\p{L}\p{N}_]*(?: [\p{L}_][\p{L}\p{N}_]*)*""")
 
 private val genericCallStart = Regex("""^<[^\n]*>\s*[({]""")
 private val qualifiedAnnotationStart = Regex(

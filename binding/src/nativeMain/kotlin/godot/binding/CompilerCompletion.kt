@@ -36,6 +36,7 @@ import kotlin.io.encoding.Base64
 internal const val COMPILER_COMPLETION_MARKER = "__godot_kotlin_editor_receiver_42"
 internal const val CALLABLE_REFERENCE_COMPLETION_MARKER = "__godot_kotlin_editor_reference_42"
 internal const val BARE_EXPRESSION_COMPLETION_MARKER = "__godot_kotlin_editor_value_42"
+internal const val QUOTED_ARGUMENT_COMPLETION_MARKER = "__godot_kotlin_editor_quoted_label_42"
 internal const val ANNOTATION_COMPLETION_MARKER = "__godot_kotlin_editor_annotation_42"
 
 private const val COMPILED_LOOKUP_SOURCE_LIMIT = 256_000
@@ -122,7 +123,8 @@ internal object CompilerCompletion {
     ) {
         val isExactCompletion: Boolean
             get() = lookup == null && (CALLABLE_REFERENCE_COMPLETION_MARKER in source ||
-                BARE_EXPRESSION_COMPLETION_MARKER in source || ANNOTATION_COMPLETION_MARKER in source)
+                BARE_EXPRESSION_COMPLETION_MARKER in source || ANNOTATION_COMPLETION_MARKER in source ||
+                QUOTED_ARGUMENT_COMPLETION_MARKER in source)
 
         val isOrdinaryCompletion: Boolean
             get() = lookup == null && !isExactCompletion
@@ -842,6 +844,12 @@ internal object CompilerCompletion {
                 val symbol = request.lookup.symbol
                 if (wireName != "~" + Base64.UrlSafe.encode(symbol.encodeToByteArray())) return null
                 symbol
+            } else if (request.lookup == null && QUOTED_ARGUMENT_COMPLETION_MARKER in request.source) {
+                val value = runCatching { Base64.UrlSafe.decode(wireName.removePrefix("~")).decodeToString() }
+                    .getOrNull() ?: return null
+                if (!wireName.startsWith("~") || !quotedArgumentWords.matches(value) ||
+                    !value.startsWith(request.prefix) || value == request.prefix) return null
+                value
             } else wireName
             if (request.lookup != null && name != request.lookup.symbol) return null
             val source = if (file == "-") librarySource?.second else snapshot?.takeIf { it.first == file }?.second

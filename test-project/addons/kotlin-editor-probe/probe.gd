@@ -11389,6 +11389,29 @@ func _kotlin_annotation_vararg_labels() -> void:
 			var exact := await _analysis_source_preview(editor, base, expected, row[5], row[4], "AnnotationVarargLabels.kt", row[2])
 			print("KOTLIN_ANNOTATION_VARARG_LABEL case=", row[0], " completion=", completed, " exact=", exact)
 			_check(completed and exact, "annotation vararg label failed for " + row[0])
+		var quoted_completions := [
+			["keyword", "package test.project\n@audit.tags.QuotedTag(`wh` = \"kept\") fun inspect() = 0\n",
+				"`wh", "`when", "when", true],
+			["first_word", "package test.project\n@audit.tags.QuotedTag(`searc` = [\"kept\"]) fun inspect() = 0\n",
+				"`searc", "`search keys", "search keys", true],
+			["existing_prefix", "package test.project\n@get:audit.tags.QuotedAlias(`search ke` = []) val inspect: Int get() = 0\n",
+				"`search ke", "`search keys", "keys", true],
+			["ordinary_merge", "package test.project\nfun inspect() = audit.tags.trace(`trace i` = \"kept\")\n",
+				"`trace i", "`trace id", "id", false],
+		]
+		for row in quoted_completions:
+			var expected := String(row[1]).replace(row[2], row[3])
+			var completed := await _await_compiler_options(editor, row[1], 1, row[2], [row[4]], 8000)
+			if completed:
+				editor.set_code_completion_selected_index(0)
+				editor.confirm_code_completion(row[5])
+				completed = editor.text == expected
+				if completed:
+					editor.undo()
+					completed = editor.text == row[1]
+			editor.cancel_code_completion()
+			print("KOTLIN_QUOTED_ARGUMENT_COMPLETION case=", row[0], " preserved=", completed)
+			_check(completed, "quoted argument label completion failed for " + row[0])
 		var quoted_labels := [
 			["quoted_scalar", "package test.project\n@audit.tags.QuotedTag(`when` = \"kept\") fun inspect() = 0\n",
 				"when", 11],
@@ -11406,6 +11429,16 @@ func _kotlin_annotation_vararg_labels() -> void:
 		var quoted_refused := await _p5295_lookup_refused(editor, base, "keys", 1, editor.get_line(1).find("keys") + 1)
 		print("KOTLIN_QUOTED_ARGUMENT_LABEL invalid_refused=", quoted_refused)
 		_check(quoted_refused, "invalid quoted annotation array navigated")
+		var invalid := "package test.project\n@audit.tags.QuotedAlias(`search ke` = [7]) fun inspect() = 0\n"
+		editor.text = invalid
+		editor.set_caret_line(1)
+		editor.set_caret_column(editor.get_line(1).find("search ke") + "search ke".length())
+		editor.request_code_completion(true)
+		var invalid_menu := await _until_ms(func(): return not editor.get_code_completion_options().is_empty(), 6000)
+		var rejected := not invalid_menu and editor.text == invalid
+		print("KOTLIN_QUOTED_ARGUMENT_COMPLETION invalid_refused=", rejected)
+		_check(rejected, "invalid annotation array offered a quoted label")
+		editor.cancel_code_completion()
 		editor.text = "package test.project\nimport audit.tags.CollectionTag\n@CollectionTag(names = [7]) fun inspect() = 0\n"
 		var wrong := await _p5295_lookup_refused(editor, base, "names", 2, editor.get_line(2).find("names") + 1)
 		print("KOTLIN_ANNOTATION_VARARG_LABEL invalid_refused=", wrong)

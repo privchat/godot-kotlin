@@ -35,6 +35,7 @@ LOOKUP = re.compile(r"[0-9]{1,6}:[0-9]{1,6}")
 CALLABLE_REFERENCE_MARKER = "__godot_kotlin_editor_reference_42"
 BARE_EXPRESSION_MARKER = "__godot_kotlin_editor_value_42"
 ANNOTATION_MARKER = "__godot_kotlin_editor_annotation_42"
+QUOTED_ARGUMENT_MARKER = "__godot_kotlin_editor_quoted_label_42"
 ANALYSIS_LOOKUP_SECONDS = 6.0
 ANALYSIS_FIR_RESERVE_SECONDS = 8.0
 BARE_EXPRESSION_CANDIDATES = 4
@@ -1470,28 +1471,52 @@ def bare_package_candidates(imports, sources, prefix, allow_calls, existing):
     return candidates
 
 
-def argument_label_completions(before, after, sources, output, env, prefix, compile_sources):
-    parameter = re.compile(r"(?<!\w)(" + re.escape(prefix) + r"\w+)\s*:(?![:=])")
+def argument_label_completions(before, after, sources, output, env, prefix, compile_sources, *, earlier_words=None):
+    quoted = earlier_words is not None
+    if quoted:
+        typed = earlier_words + prefix
+        parameter = re.compile(r"(`" + re.escape(typed) + r"\w*(?: [^\W\d]\w*)*`)\s*:(?![:=])")
+    else:
+        typed = prefix
+        parameter = re.compile(r"(?<!\w)(" + re.escape(prefix) + r"\w+)\s*:(?![:=])")
     names = set()
-    prefix_bytes = prefix.encode("utf-8")
+    prefix_bytes = typed.encode("utf-8")
     for source in sources:
         content = source.read_bytes()
         if prefix_bytes not in content:
             continue
         # Text only seeds spellings. A matching declaration type, property or
         # parameter of another callable cannot prove a label at the caret.
-        text = anchor_source_text(content.decode("utf-8"))
+        text = anchor_source_text(content.decode("utf-8"), keep_quoted_identifiers=quoted)
         for match in parameter.finditer(text):
-            names.add(match[1])
-            if len(names) > ARGUMENT_LABEL_CANDIDATES:
-                return "- false false"
+            if not quoted or match[1][1:-1] != typed:
+                names.add(match[1])
+                if len(names) > ARGUMENT_LABEL_CANDIDATES:
+                    return "- false false"
     result = verified_completion_rows(before, after, sorted(names), sources, output, env, compile_sources,
                                       kinds=("0",), proof=("GODOT_KOTLIN_COMPLETION_ARGUMENT_LABEL_PROOF",
-                                                          ARGUMENT_LABEL_CONFIRMED))
+                                                          ARGUMENT_LABEL_CONFIRMED), quoted_labels=quoted)
     header, *rows = result.splitlines()
-    # CodeEdit inserts a parameter label as a plain identifier. Its declaration
-    # coordinates are only used for proof, not carried by the menu row.
-    return "\n".join([header, *(f"4 {row.split(' ')[1]} - 0" for row in rows)])
+    inserts = [row.split(" ")[1] for row in rows]
+    if quoted:
+        semantic_by_wire = {completion_wire_name(name[1:-1]): name[1:-1] for name in names}
+        # The editor already owns the paired backticks and any earlier words.
+        inserts = ["~" + base64.urlsafe_b64encode(semantic_by_wire[wire][len(earlier_words):].encode("utf-8")).decode("ascii")
+                   for wire in inserts]
+    return "\n".join([header, *(f"4 {name} - 0" for name in inserts)])
+
+
+def quoted_argument_completions(source_text, sources, output, env, prefix, complete_scope, coverage, compile_sources):
+    if not complete_scope or coverage or not prefix or source_text.count(QUOTED_ARGUMENT_MARKER) != 1:
+        return "- false false"
+    before, _, after = source_text.partition(QUOTED_ARGUMENT_MARKER)
+    quoted = re.search(r"`((?:[^\W\d]\w* )*)\Z", before)
+    if (quoted is None or not after.startswith("`")
+            or not anchor_source_text(before[:quoted.start()]).rstrip().endswith(("(", ","))
+            or not re.match(r"\s*=(?!=)", anchor_source_text(after[1:]))):
+        return "- false false"
+    return argument_label_completions(before[:quoted.start()], after[1:], sources, output, env, prefix,
+                                      compile_sources, earlier_words=quoted[1])
 
 
 def bare_expression_completions(source_text, sources, output, env, prefix, complete_scope, coverage, compile_sources,
@@ -1594,8 +1619,14 @@ def annotation_completions(source_text, sources, output, env, prefix, complete_s
     return "\n".join([header, *(" ".join([*row.split(" ")[:2], "-", "0"]) for row in rows)])
 
 
+def completion_wire_name(name):
+    if IDENTIFIER.fullmatch(name):
+        return name
+    return "~" + base64.urlsafe_b64encode(name.encode("utf-8")).decode("ascii")
+
+
 def verified_completion_rows(before, after, names, sources, output, env, compile_sources, *, kinds,
-                             imported_names=None, indexed_names=None, attached_source=None, proof=None):
+                             imported_names=None, indexed_names=None, attached_source=None, proof=None, quoted_labels=False):
     empty = "- false false"
     if not names:
         return empty
@@ -1617,9 +1648,10 @@ def verified_completion_rows(before, after, names, sources, output, env, compile
             return None
         # A named symbol may still have an incompatible expected type, including when it was
         # resolved before FIR reported an assignment diagnostic. Require actual compilation.
-        if code != 0 or (proof is not None and set(proof[1].findall(stdout)) != {name}):
+        wire_name = completion_wire_name(name[1:-1]) if quoted_labels else name
+        if code != 0 or (proof is not None and set(proof[1].findall(stdout)) != {wire_name}):
             return ""
-        candidates = {row for row in MEMBER.findall(stdout) if row[0] in kinds and row[1] == name}
+        candidates = {row for row in MEMBER.findall(stdout) if row[0] in kinds and row[1] == wire_name}
         matches = {row for row in candidates if imported_names is None or row[2] == "buffer.kt"
                    or (name in imported_names and row[2] != "-")
                    or (indexed_names is not None and row[2] in indexed_names.get(name, ()))}
@@ -1726,6 +1758,9 @@ def infer(sources, output, env, overlay_count, complete_scope, coverage, attachm
         if CALLABLE_REFERENCE_MARKER in source_text:
             return reference_completions(source_text, sources, output, env, prefix, complete_scope,
                                          coverage, attachments, compile_sources)
+        if QUOTED_ARGUMENT_MARKER in source_text:
+            return quoted_argument_completions(source_text, sources, output, env, prefix, complete_scope,
+                                               coverage, compile_sources)
         if BARE_EXPRESSION_MARKER in source_text:
             def attached_source(stdout, property_read):
                 records = set(BINARY.findall(stdout))
@@ -3226,7 +3261,7 @@ def main():
                 if not lookup and project is not None:
                     request_source = source.read_bytes()
                     exact_completion = any(marker.encode("ascii") in request_source for marker in (
-                        CALLABLE_REFERENCE_MARKER, BARE_EXPRESSION_MARKER, ANNOTATION_MARKER))
+                        CALLABLE_REFERENCE_MARKER, BARE_EXPRESSION_MARKER, ANNOTATION_MARKER, QUOTED_ARGUMENT_MARKER))
                 scope_proof = [] if project is not None else None
                 standalone_scope = False
                 try:

@@ -86,6 +86,8 @@ When editing a non-empty prefix on an existing named Kotlin argument before its 
 
 Existing named annotation arguments can jump from a backtick-quoted label to the exact parameter declaration. FIR must match the authored token and the resolved parameter, including when an annotation type alias forwards a vararg array. Type errors keep the existing refusal behavior. The CodeEdit probe also checks that the navigation leaves the author buffer and caret intact.
 
+CodeEdit also offers completion before the closing backtick of a named label when a nonempty first or later word is already typed and the value is written. The compiler checks the whole quoted label and its mapped parameter. Confirmation inserts only the part that CodeEdit replaces, leaving the earlier words, both backticks and the existing value intact. This covers source functions and annotations, including a vararg array through an annotation type alias. An incomplete source scope or incompatible call produces no menu. The headless CodeEdit fixture is `python3 parity/editor_tooling.py --compiler --only kannotationvararglabels`.
+
 Top-level Kotlin objects are offered as values from the current package or a star import. FIR must resolve the substituted token to a source singleton and compile the full expression with its expected type. This check also covers data objects. Inaccessible declarations and incompatible values are left out of the menu.
 
 A nested object can be completed as a bare value when exactly one direct import proves the written name, including an import alias. Kotlin still verifies the original expected type and source object. A class name that Kotlin treats as its implicit companion does not enter this menu.
