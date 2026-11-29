@@ -1252,7 +1252,10 @@ def analysis_lookup(sources, scratch, compiler, build, env, deadline, cross_file
     qualified = before.rstrip().endswith(".")
     package = LOOKUP_PACKAGE.search(before) if qualified else None
     callable_reference = before.rstrip().endswith("::")
-    possible_call = call is not None or after.lstrip().startswith("{")
+    # A parenthesized first argument can be resolved by the same PSI worker.
+    # This launch filter does not grant a destination for unsupported expressions.
+    parenthesized_argument = re.match(r"\s*\(\s*(?:[^\W\d]\w*\s*=\s*)?\(", call_suffix)
+    possible_call = call is not None or parenthesized_argument is not None or after.lstrip().startswith("{")
     short_template = before.endswith("$")
     escaped_call = bool(re.fullmatch(INDEX_QUOTED_NAME, symbol) and possible_call and not qualified
                         and not callable_reference)

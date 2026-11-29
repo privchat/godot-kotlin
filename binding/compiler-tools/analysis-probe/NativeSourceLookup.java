@@ -144,11 +144,15 @@ public final class NativeSourceLookup {
         if (arguments.stream().anyMatch(argument -> !isLiteral(argument.getArgumentExpression())
                 && !(argument.getArgumentExpression() instanceof KtNameReferenceExpression)
                 && !(argument.getArgumentExpression() instanceof KtCallExpression)
-                && !(argument.getArgumentExpression() instanceof KtLambdaExpression))) return "";
+                && !(argument.getArgumentExpression() instanceof KtLambdaExpression)
+                && !isComputedArgument(argument.getArgumentExpression()))) return "";
+        var hasComputed = arguments.stream().anyMatch(argument -> isComputedArgument(argument.getArgumentExpression()));
+        if (hasComputed && !"1".equals(System.getenv("GODOT_KOTLIN_ANALYSIS_COMPLETE_SCOPE"))) return "";
         var hasLambda = arguments.stream().anyMatch(argument -> argument.getArgumentExpression() instanceof KtLambdaExpression);
         return AnalyzeKt.analyze(file, session -> {
             var resolved = session.resolveCall(call);
-            if (resolved == null || !matchesExplicitTypeArguments(session, call, resolved)) return "";
+            if (resolved == null || !matchesExplicitTypeArguments(session, call, resolved)
+                    || hasComputed && hasExpressionErrors(session, file, qualified == null ? call : (KtExpression) qualified)) return "";
             if (resolved instanceof KaImplicitInvokeCall invoke) {
                 return qualified == null ? functionValueLocation(session, file, files, invoke, call, reference) : "";
             }
@@ -909,6 +913,25 @@ public final class NativeSourceLookup {
         return expression instanceof KtStringTemplateExpression string && !string.hasInterpolation();
     }
 
+    private static boolean isComputedArgument(KtExpression expression) {
+        return (expression instanceof KtBinaryExpression || expression instanceof KtParenthesizedExpression)
+                && expression.getTextLength() <= 256 && isComputedOperand(expression, 8);
+    }
+
+    private static boolean isComputedOperand(KtExpression expression, int remaining) {
+        if (remaining == 0 || expression == null) return false;
+        if (isLiteral(expression)) return true;
+        if (expression instanceof KtParenthesizedExpression parentheses) {
+            return isComputedOperand(parentheses.getExpression(), remaining - 1);
+        }
+        if (!(expression instanceof KtBinaryExpression binary)) return false;
+        var operator = binary.getOperationToken();
+        if (operator != KtTokens.PLUS && operator != KtTokens.MINUS && operator != KtTokens.MUL
+                && operator != KtTokens.DIV && operator != KtTokens.PERC) return false;
+        return isComputedOperand(binary.getLeft(), remaining - 1)
+                && isComputedOperand(binary.getRight(), remaining - 1);
+    }
+
     private static boolean matchesArguments(KaSession session, KaFunctionCall<?> call, List<KtValueArgument> arguments) {
         var mapping = call.getValueArgumentMapping();
         if (mapping.size() != arguments.size()) return false;
@@ -943,6 +966,13 @@ public final class NativeSourceLookup {
                     || expected.isSuspend() || expected.getHasReceiver() || expected.getHasContextReceivers()) return false;
             return session.getExpressionType(expression) instanceof KaFunctionType actual
                     && session.isSubtypeOf(actual, expected, KaSubtypingErrorTypePolicy.STRICT);
+        }
+        if (!arrayArgument && isComputedArgument(expression)) {
+            var actual = session.getExpressionType(expression);
+            var expected = parameter.getReturnType();
+            return "1".equals(System.getenv("GODOT_KOTLIN_ANALYSIS_COMPLETE_SCOPE"))
+                    && concreteType(actual) && concreteType(expected)
+                    && session.semanticallyEquals(actual, expected, KaSubtypingErrorTypePolicy.STRICT);
         }
         var literal = expression;
         if (expression instanceof KtNameReferenceExpression reference) {

@@ -10874,12 +10874,16 @@ fun inspect(palette: Outer.Palette) = palette.format(7)
 		var direct := await _analysis_source_preview(editor, base, source, 4)
 		var revised := await _analysis_source_preview(editor, base, source.replace("format(7)", "format(\"text\")"), 5)
 		var safe := await _analysis_source_preview(editor, base, source.replace("Palette)", "Palette?)").replace("palette.", "palette?."), 4)
-		_check(direct and revised and safe, "Analysis API member lookup lost the receiver or selected the wrong overload")
+		var arithmetic := await _analysis_source_preview(editor, base, source.replace("format(7)", "format(2 + 5)"), 4)
+		var parenthesized := await _analysis_source_preview(editor, base, source.replace("format(7)", 'format(("te" + "xt"))'), 5)
+		_check(direct and revised and safe and arithmetic and parenthesized,
+			"Analysis API member lookup lost the receiver or selected the wrong overload")
 		var refused := true
 		for fixture in [
 			[source.replace("Palette)", "Palette?)"), "format"],
 			[source.replace("format(7)", "ambiguous(null)"), "ambiguous"],
 			[source.replace("format(7)", "hidden(7)"), "hidden"],
+			[source.replace("format(7)", "format(2 + unavailable)"), "format"],
 		]:
 			editor.text = fixture[0]
 			var symbol: String = fixture[1]
@@ -10900,7 +10904,8 @@ fun inspect(palette: Outer.Palette) = palette.format(7)
 		for filename in added:
 			_check(DirAccess.remove_absolute(filename) == OK, "failed to remove member index fixture")
 		print("KOTLIN_ANALYSIS_MEMBER_LOOKUP direct=", direct, " unsaved_revised=", revised,
-			" safe=", safe, " refused=", refused, " oversized_fallback=", fallback)
+			" safe=", safe, " arithmetic=", arithmetic, " parenthesized=", parenthesized,
+			" refused=", refused, " oversized_fallback=", fallback)
 		editor.text = original
 		editor.tag_saved_version()
 		_check(scripts.close_file(path) == OK, "failed to close the Analysis API member fixture tab")

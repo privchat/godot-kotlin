@@ -1,0 +1,26 @@
+{
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "command": "python3 parity/editor_tooling.py --analysis-api-dir <locked-analysis-dependencies> --only kanalysismemberlookup",
+  "before": {
+    "harness_exit": 1,
+    "engine_exit": 0,
+    "standalone_indexed_selections": 3,
+    "engine_seconds": 105.7,
+    "log": "before.log"
+  },
+  "after": {
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "standalone_indexed_selections": 5,
+    "engine_seconds": 104.6,
+    "log": "after.log"
+  },
+  "verified": [
+    "Int arithmetic and parenthesized String concatenation select exact authored member overloads via standalone K2",
+    "Existing direct, unsaved revised, and nullable safe calls retain exact destinations",
+    "Inaccessible, ambiguous, invalid receiver and unresolved operand refusals",
+    "The existing oversized corpus control falls back to FIR",
+    "Read-only destination preview leaves the editor's unsaved and on-disk source intact"
+  ],
+  "before_explanation": "The old standalone worker declined both computed expressions. Native FIR fallback still chose the right destinations, but the harness detected only three standalone selections."
+}

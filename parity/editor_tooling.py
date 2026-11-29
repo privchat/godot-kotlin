@@ -1620,7 +1620,7 @@ val String.p5244ExternalLength get() = length
         result = outcomes[0][0]
         if mode in ("kanalysismemberlookup", "kanalysisconstructorlookup", "kanalysisextensionlookup"):
             passed = (marker in result.stdout
-                      and output.splitlines().count(ANALYSIS_PROBES[mode][1]) == 3)
+                      and output.splitlines().count(ANALYSIS_PROBES[mode][1]) == (5 if mode == "kanalysismemberlookup" else 3))
             if mode == "kanalysisextensionlookup":
                 passed = passed and output.splitlines().count("KOTLIN_ANALYSIS_CODEEDIT selected") == 1
         elif mode == "kanalysiscontextlookup":
