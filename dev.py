@@ -10903,9 +10903,11 @@ def verify_int32_rows():
     expected = "INT32_ROWS_KOTLIN nullable=true defaults=true refused=true bound=true refused_return=true cleared=true"
     refusals = engine_diagnostic_lines(output)
     if (expected not in output or INT32_ROWS_SHARED_RESULT not in output or "INT32_ROWS_RESULT failures=0" not in output
-            or sum("Cannot convert argument 1 from Array to Array" in line for line in refusals) != 13
-            or sum("Cannot convert argument 1 from Dictionary to Dictionary" in line for line in refusals) != 13
-            or len(refusals) != 26
+            or "NARROW_INTEGER_ROWS shapes=10 expected=10" not in output
+            or "FLAT_INTEGER_KEYS shapes=14 expected=14" not in output
+            or sum("Cannot convert argument 1 from Array to Array" in line for line in refusals) != 58
+            or sum("Cannot convert argument 1 from Dictionary to Dictionary" in line for line in refusals) != 72
+            or len(refusals) != 130
             or re.search(r"Leaked instance|leaked at exit", output)):
         raise RuntimeError(f"Int32 row boundary failed; see logs/development/{name}.log")
 
