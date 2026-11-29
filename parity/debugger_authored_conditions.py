@@ -742,6 +742,24 @@ def structured_operator_operands(source):
     return fixture, expected
 
 
+def structured_spreads(source):
+    function = "kotlin_structured_spreads"
+    body = method_lines(source, function)
+    markers = ("split array spread star", "split array spread group", "direct spread control",
+               "conditional spread inner", "Elvis spread inner", "skipped spread star")
+    anchors = [next(i for i, line in body if marker in line) for marker in markers]
+    trace = "kotlin_structured_spreads_trace"
+    fixture = {
+        "anchors": anchors,
+        "calls": [call for mode in range(5) for call in ([function, mode], [trace])],
+        "integer_arguments": True,
+        "results": ["220", "", "334", "abcdt", "234", "efght", "378", "ijkt", "false", ""],
+    }
+    expected = [([STORE, line, function], {"continuationTrace": prefix, "observed": observed})
+                for line, prefix, observed in zip(anchors[:3], ("ab", "e", "i"), (222, 221, 221), strict=True)]
+    return fixture, expected
+
+
 def grouped_custom_ranges(source):
     function = "kotlin_grouped_custom_ranges"
     body = method_lines(source, function)
@@ -2436,6 +2454,7 @@ CASES = {
     "structured-index-operands": structured_index_operands,
     "structured-index-updates": structured_index_updates,
     "structured-operator-operands": structured_operator_operands,
+    "structured-spreads": structured_spreads,
     "safe-values": safe_values,
     "grouped-membership": grouped_membership,
     "split-type-operands": split_type_operands,

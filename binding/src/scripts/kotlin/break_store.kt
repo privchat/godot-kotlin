@@ -2081,6 +2081,54 @@ class BreakStore : GodotScript() {
 
     fun kotlin_structured_operator_operands_trace(): String = continuationTrace
 
+    fun kotlin_structured_spreads(mode: Long): String {
+        continuationTrace = ""
+        var observed = 220L
+        fun step(mark: String, value: Long): Long {
+            continuationTrace += mark
+            observed += 1L
+            return value
+        }
+        fun array(mark: String, value: Long): LongArray = longArrayOf(step(mark, value))
+        fun optionalArray(mark: String): LongArray? {
+            step(mark, 0L)
+            return null
+        }
+        fun total(first: Long, vararg rest: Long): Long {
+            continuationTrace += "t"
+            return first * 100L + rest.fold(0L) { sum, value -> sum * 10L + value }
+        }
+        if (mode == 1L) {
+            val result = total(step("a", 1L), step("b", 2L),
+                /* split array spread star */ *(
+                    if (mode == 1L) array("c", 3L) else array("x", 9L) // conditional spread inner
+                ), step("d", 4L))
+            return result.toString()
+        }
+        if (mode == 2L) {
+            val result = total(step("e", 2L), *
+                (/* split array spread group */
+                    optionalArray("f") ?: array("g", 3L) // Elvis spread inner
+                ), step("h", 4L))
+            return result.toString()
+        }
+        if (mode == 3L) {
+            val result = total(step("i", 3L),
+                *array("j", 7L) /* direct spread control */, step("k", 8L))
+            return result.toString()
+        }
+        if (mode == 4L) {
+            val result = mode == 0L && total(step("x", 0L),
+                /* skipped spread star */ *(
+                    if (mode == 4L) array("x", 3L) else array("x", 9L)
+                )) > 0L
+            return result.toString()
+        }
+        return observed.toString()
+    }
+
+    fun kotlin_structured_spreads_trace(): String = continuationTrace
+
     private fun continuationBoolean(tag: String, value: Boolean): Boolean {
         continuationTrace += tag
         return value

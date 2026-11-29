@@ -887,8 +887,9 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                             if (instrumented == element)
                                 instrumented = continuedStructuredArgument(element, site.line(), parameter.getName().asString());
                             elements.set(item, instrumented);
-                        } else if (elements.get(item) instanceof IrSpreadElement spread)
-                            spread.setExpression(continued(spread.getExpression(), site.line(), true, "*"));
+                        } else if (elements.get(item) instanceof IrSpreadElement spread) {
+                            spread.setExpression(continuedSpread(spread, site.line()));
+                        }
                     }
                 } else if (value instanceof IrFunctionExpression lambda &&
                            expression.getSymbol().getOwner().isInline() && !parameter.isNoinline()) {
@@ -932,6 +933,23 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 args.set(receiver, instrumentMembershipReceiver(call, args.get(receiver)));
             }
             return expression;
+        }
+
+        private IrExpression continuedSpread(IrSpreadElement spread, int callLine) {
+            var value = spread.getExpression();
+            var instrumented = continued(value, callLine, true, "*");
+            if (instrumented != value || frameFunction == null || frameFunction.isInline()) return instrumented;
+            var operand = operatorOperandStart(value);
+            var proof = splitOperandToken(operand);
+            var star = site(spread.getStartOffset());
+            if (proof == null || proof.origin() != IrStatementOrigin.Companion.getMUL() || star == null ||
+                !proof.operator().equals(new SourcePosition(star.line(), entry.getColumnNumber(star.offset()))))
+                return value;
+            // The star belongs to this resolved spread, so wrapping its operand
+            // keeps the compiler's spread and subsequent vararg evaluation intact.
+            var location = star.line() > callLine ? splitOperandLocation(proof.operator())
+                : splitOperandLocation(proof.operand());
+            return location == null ? value : instrument(value, location);
         }
 
         private IrExpression instrumentIndexedArgument(IrCall call, int receiverIndex, int argumentIndex,
