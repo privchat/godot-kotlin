@@ -1823,6 +1823,91 @@ class BreakStore : GodotScript() {
 
     fun kotlin_structured_template_operands_trace(): String = continuationTrace
 
+    fun kotlin_structured_index_operands(mode: Long): String {
+        continuationTrace = ""
+        var observed = 190L
+        class Target {
+            var stored = 10L
+            operator fun get(row: Long, column: Long): Long {
+                continuationTrace += "g"
+                return stored + row * 10L + column
+            }
+            operator fun set(row: Long, column: Long, value: Long) {
+                continuationTrace += "s"
+                stored = value + row * 10L + column
+            }
+        }
+        val target = Target()
+        fun owner(tag: String): Target {
+            continuationTrace += tag
+            return target
+        }
+        fun step(tag: String, value: Long): Long {
+            continuationTrace += tag
+            observed += 1L
+            return value
+        }
+        fun optional(tag: String, value: Long?): Long? {
+            continuationTrace += tag
+            observed += 1L
+            return value
+        }
+        fun guard(): Boolean {
+            continuationTrace += "r"
+            return false
+        }
+        if (mode == 1L) {
+            return owner("a")[
+                (/* read structured row opener */
+                    if (mode == 1L) step("b", 2L) else step("n", 0L) // read structured row inner
+                ),
+                (/* read structured column opener */
+                    optional("c", null) ?: step("d", 3L) // read structured column inner
+                )
+            ].toString()
+        }
+        if (mode == 2L) {
+            owner("e")[
+                (/* write structured row opener */
+                    when (mode) { // write structured row inner
+                        2L -> step("f", 1L)
+                        else -> step("n", 0L)
+                    }
+                ),
+                (/* write structured column opener */
+                    optional("h", 4L) ?: step("n", 0L) // write structured column inner
+                )
+            ] = step("i", 20L)
+        }
+        if (mode == 3L) {
+            owner("j")[
+                (/* update structured row opener */
+                    optional("k", 1L) ?: step("n", 0L) // update structured row inner
+                ),
+                (/* update structured column opener */
+                    if (mode == 3L) step("l", 2L) else step("n", 0L) // update structured column inner
+                )
+            ] += step("m", 5L)
+        }
+        if (mode == 4L) {
+            return owner("o").get(
+                (/* explicit structured call opener */
+                    if (mode == 4L) step("p", 1L) else step("n", 0L) // explicit structured call inner
+                ), step("q", 1L)
+            ).toString()
+        }
+        if (mode == 5L && guard()) {
+            return owner("n")[
+                (/* untaken structured index opener */
+                    optional("n", null) ?: step("n", 2L)
+                ), 3L
+            ].toString()
+        }
+        return target.stored.toString()
+    }
+
+    fun kotlin_structured_index_operands_trace(): String = continuationTrace
+
     private fun continuationBoolean(tag: String, value: Boolean): Boolean {
         continuationTrace += tag
         return value

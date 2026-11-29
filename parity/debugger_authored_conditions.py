@@ -674,6 +674,30 @@ def structured_template_operands(source):
     return fixture, expected
 
 
+def structured_index_operands(source):
+    function = "kotlin_structured_index_operands"
+    body = method_lines(source, function)
+    markers = ("read structured row opener", "read structured column opener",
+               "write structured row opener", "write structured column opener",
+               "update structured row opener", "update structured column opener",
+               "explicit structured call inner", "read structured row inner", "read structured column inner",
+               "write structured row inner", "write structured column inner",
+               "update structured row inner", "update structured column inner",
+               "explicit structured call opener", "untaken structured index opener")
+    anchors = [next(i for i, line in body if marker in line) for marker in markers]
+    trace = "kotlin_structured_index_operands_trace"
+    fixture = {
+        "anchors": anchors,
+        "calls": [call for mode in range(6) for call in ([function, mode], [trace])],
+        "integer_arguments": True,
+        "results": ["10", "", "33", "abcdg", "34", "efhis", "39", "jklgms", "21", "opqg", "10", "r"],
+    }
+    expected = [([STORE, line, function], {"continuationTrace": prefix, "observed": count})
+                for line, prefix, count in zip(anchors[:7], ("a", "ab", "e", "ef", "j", "jk", "o"),
+                                               (190, 191, 190, 191, 190, 191, 190), strict=True)]
+    return fixture, expected
+
+
 def grouped_custom_ranges(source):
     function = "kotlin_grouped_custom_ranges"
     body = method_lines(source, function)
@@ -2365,6 +2389,7 @@ CASES = {
     "null-control-operands": null_control_operands,
     "null-boolean-headers": null_boolean_headers,
     "structured-template-operands": structured_template_operands,
+    "structured-index-operands": structured_index_operands,
     "safe-values": safe_values,
     "grouped-membership": grouped_membership,
     "split-type-operands": split_type_operands,

@@ -980,6 +980,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             if (receiver == null || frameFunction == null || frameFunction.isInline()) return null;
             var receiverEnd = site(receiver.getEndOffset());
             var indexStart = splitOperandStart(index);
+            if (indexStart == null) indexStart = structuredValueStart(index);
             if (receiverEnd == null || indexStart == null) return null;
             var proof = splitOperators.indexOperands().get(
                 new SourcePosition(indexStart.line(), entry.getColumnNumber(indexStart.offset())));
