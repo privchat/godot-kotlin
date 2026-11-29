@@ -33,6 +33,13 @@
 
 以下条目记录在官方 beta3 通过的专项。十步统一回归、双配置导出和发布产物复验仍列在 TODO 中。
 
+### Godot beta3 循环标签、中缀停点、有界 Array 键与嵌套子模块
+
+- **源码导航**。显式 `break@` 和 `continue@` 跳到编译器解析的作者循环标签。官方 beta3 CodeEdit 验证外层、内层及同名遮蔽，保留裸 `break`、未知标签拒绝及未保存内容。先前 `return@` 回归通过。[无头夹具](../test-project/addons/kotlin-editor-probe/probe.gd)
+- **调试**。分组条件和 Elvis 作为成员或扩展 `infix` 的实参时，在作者组起点停住。真实远程调试验证四个停点，独立 Kotlin/Native 对照六条路径的接收者求值、局部值、跳过分支与显式方法调用。[无头夹具](../parity/debugger_authored_conditions.py)
+- **文件与传输**。`ArrayDictionaryKey` 保留有序内容及数组类型标签，支持已测标量、打包数组和嵌套数组组成的有界键。官方 Kotlin/C# 的文件、流与分包逐字节一致。拒绝超限、无法安全重建的标量 NaN 和不支持的子类型，保留文件位置、后续读取和资源清理。Dictionary 键的插入与哈希顺序另有边界证据。[文件夹具](../parity/file-dictionary-keys/probe.gd) · [传输夹具](../parity/stream-packet-variants/probe.gd)
+- **Git**。按显式路径更新已对齐祖先下的选定子模块。官方 beta3 编辑器十案覆盖父仓管理、旧式内嵌祖先、按授权精确获取、祖先不对齐和权限拒绝。原索引、祖先和兄弟子仓保持，叶子命名分支保留。既有单层 13 个用例通过。[无头夹具](../parity/editor_vcs.py)
+
 ### Godot beta3 返回标签、前缀断点、打包数组键与 Git 路径保护
 
 - **源码导航**。显式 `return@标签` 跳到作者写出的 lambda 标签。官方 beta3 CodeEdit 覆盖单层及嵌套同名标签，隐式调用名和未知标签拒绝，未保存缓冲区保留。[无头夹具](../test-project/addons/kotlin-editor-probe/probe.gd)
