@@ -552,7 +552,7 @@ def verify_slot_metadata(files, project, entries, journal, manifest, prefix, ind
     parent_absent = directory_name and not checkout_parent_present(project, manifest, directory_name)
     for position, (name, saved, pair) in enumerate(journal_files(manifest)):
         active, parked = pair[::-1] if position < prefix else pair
-        if parent_absent:
+        if parent_absent and name.rpartition("/")[0] == directory_name:
             need(active is None and parked is not None, "absent directory should contain no active files")
             files.ordinary(journal, saved, parked, flush=flush)
             continue
@@ -857,16 +857,25 @@ def apply(root, tracker, old, new, *, multi=False, wide=False, extended=False, l
             elif any("/" in name for name in incoming):
                 manifest["schema"] = schema = NESTED_SCHEMA
         alternates = folded_rename(tuple(incoming)) if schema == LARGER_SCHEMA else {}
-        parents = required_parents(incoming)
-        if (schema == LARGER_SCHEMA and len(parents) == 1 and len(additions) == len(incoming) and
-                all(name.rpartition("/")[0] == parents[0] for name in incoming) and
-                not folded_matches(os.listdir(project), parents[0])):
-            parent = parents[0]
-            need(absent(project, parent) and not git(root, admin, "--literal-pathspecs", "ls-tree", "-z", old, "--", parent),
-                 "an original or aliased checkout directory is missing")
-            manifest.update(created_parent=parent, parents={parent: None})
-        elif schema in PARENT_SCHEMAS:
-            manifest["parents"] = capture_parents(project, incoming, missing=additions, alternates=alternates)
+        if schema in PARENT_SCHEMAS:
+            missing_roots = []
+            if schema == LARGER_SCHEMA:
+                checkout_names = os.listdir(project)
+                missing_roots = [
+                    parent for parent in required_parents(incoming)
+                    if "/" not in parent and not folded_matches(checkout_names, parent)
+                ]
+            parent = missing_roots[0] if len(missing_roots) == 1 else None
+            inside = {name for name in incoming if parent is not None and name.startswith(parent + "/")}
+            if inside and inside <= additions and all(name.rpartition("/")[0] == parent for name in inside):
+                need(absent(project, parent) and not git(root, admin, "--literal-pathspecs", "ls-tree", "-z", old, "--", parent),
+                     "an original or aliased checkout directory is missing")
+                existing = [name for name in incoming if name not in inside]
+                manifest.update(created_parent=parent, parents=capture_parents(
+                    project, existing, missing=additions, alternates=alternates))
+                manifest["parents"][parent] = None
+            else:
+                manifest["parents"] = capture_parents(project, incoming, missing=additions, alternates=alternates)
         if schema != SCHEMA:
             manifest["paths"] = [{"path": name, "file": []} for name in incoming]
         else:
@@ -878,8 +887,9 @@ def apply(root, tracker, old, new, *, multi=False, wide=False, extended=False, l
         planned_paths = {}
         for name, row in incoming.items():
             added = name in additions
-            if "created_parent" in manifest:
-                need(not checkout_parent_present(project, manifest, manifest["created_parent"]), "incoming directory is occupied")
+            parent = manifest.get("created_parent")
+            if parent is not None and name.rpartition("/")[0] == parent:
+                need(not checkout_parent_present(project, manifest, parent), "incoming directory is occupied")
                 planned_paths[name] = None
                 if preview:
                     readiness.append({"path": name, "operation": "add", "old_mode": None,

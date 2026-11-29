@@ -1,0 +1,41 @@
+{
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "scope": "Larger linked fast-forward: direct file additions in one absent top-level directory plus ordinary changes in existing owned parents",
+  "reproduction": {
+    "exit": 1,
+    "reason": "checkout target spelling differs",
+    "log": "before.log"
+  },
+  "recovery": {
+    "exit": 0,
+    "mixed": 7,
+    "original_directory": 14,
+    "retained_directory": 3,
+    "log": "recovery.log"
+  },
+  "final_mixed": {
+    "exit": 0,
+    "cases": 7,
+    "log": "final-mixed.log"
+  },
+  "editor": {
+    "exit": 0,
+    "cases": 3,
+    "log": "editor.log",
+    "arguments": [
+      "--case",
+      "larger-mixed-new-dir",
+      "--case",
+      "larger-new-dir",
+      "--case",
+      "larger-missing-parent"
+    ]
+  },
+  "source_sha256": {
+    "linked_pull_apply.py": "e0709bb70e56004670e39794b313203d39746a73e48c48bd6f71e289650d40b6",
+    "linked_pull_recovery.py": "414f4491d3fa2de26781e8a2a743d38bd4988909e4af317edd0724f833333c3b",
+    "editor-addons/kotlin-buffer-diff/linked_pull.gd": "f4355f0515367ca1fc0e229fb9f36b648fb2e2eb4ff822ccdd9a10b46f01e47f",
+    "parity/linked_pull_created_directory.py": "8c0e165f2e23183cc11229cdbf2c3108dfb22bf7d6a673ccdaa2d7587f4b5c63",
+    "parity/editor_vcs_linked_file.py": "8d85089fd3ce5610a9baeb5e7f938ba6fe342fcfd533de7e5a67d3a0198cff9b"
+  }
+}

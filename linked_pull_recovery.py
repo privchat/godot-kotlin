@@ -257,7 +257,9 @@ def check_created_entries(project, manifest, names):
     descriptor = os.open(directory, DIR_FLAGS, dir_fd=project)
     try:
         need(identity(os.fstat(descriptor)) == manifest["parents"][directory] and
-             set(os.listdir(descriptor)) == {name.rpartition("/")[2] for name in names},
+             set(os.listdir(descriptor)) == {
+                 name.rpartition("/")[2] for name in names if name.rpartition("/")[0] == directory
+             },
              "created directory contains untracked files or changed identity")
     finally:
         os.close(descriptor)
@@ -292,7 +294,7 @@ def retained_directory(journal, manifest):
 def active_file(root, manifest, name):
     schema = manifest["schema"]
     directory = manifest.get("created_parent")
-    if directory and not checkout_parent_present(root, manifest, directory):
+    if directory and name.rpartition("/")[0] == directory and not checkout_parent_present(root, manifest, directory):
         return None, None
     may_be_absent = schema in ABSENT_SLOT_SCHEMAS
     limit = pull_file_limit(schema)
@@ -459,10 +461,12 @@ def load_manifest(journal, root, admin, owner):
     need(all(isinstance(pair, list) and len(pair) == 2 for pair in pairs), "malformed swap slots")
     if "created_parent" in manifest:
         directory = manifest["created_parent"]
-        need(isinstance(directory, str) and sorted(manifest["parents"]) == [directory] and
-             all(path.rpartition("/")[0] == directory for path in names) and
-             all(pair[0] is None and pair[1] is not None for pair in pairs[:-1]),
-             "created directory must contain only added regular files")
+        need(isinstance(directory, str) and "/" not in directory and directory in manifest["parents"],
+             "invalid created checkout directory")
+        children = [(path, pair) for path, _, pair in files if path.startswith(directory + "/")]
+        need(children and all(path.rpartition("/")[0] == directory and pair[0] is None and pair[1] is not None
+                              for path, pair in children),
+             "created directory must contain only direct added regular files")
     if rename:
         need(pairs[0][0] is not None and pairs[0][1] is None and
              pairs[1][0] is None and pairs[1][1] is not None, "rename must park the original before adding the new spelling")

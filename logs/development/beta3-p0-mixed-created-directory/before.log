@@ -1,0 +1,8 @@
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    from parity.linked_pull_created_directory import check; check("confirmed", mixed=True)
+                                                            ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/godot-beta3-p0-workflows.8sWO3Y/integration/parity/linked_pull_created_directory.py", line 90, in check
+    assert code == 0 and plan["created_parent"] == "levels" and not directory.exists(), plan
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: {'state': 'refused', 'reason': 'checkout target spelling differs'}

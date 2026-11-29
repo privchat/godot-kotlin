@@ -110,9 +110,16 @@ static func inspect(snapshot: PackedStringArray, file_set: FileSet) -> Dictionar
 		var parent: Variant = result["created_parent"]
 		if file_set != FileSet.LARGER or not parent is String or parent.is_empty() or parent.contains("/"):
 			return {"reason": "The linked Pull tool returned an invalid new directory."}
-		for path: String in paths:
-			if path.get_base_dir() != parent:
-				return {"reason": "The linked Pull tool returned a directory outside the verified file set."}
+		var found_addition := false
+		for change: Dictionary in changes:
+			var path: String = change.path
+			if not path.begins_with(parent + "/"):
+				continue
+			if path.get_base_dir() != parent or change.operation != "add":
+				return {"reason": "The linked Pull tool reported an invalid change inside the new directory."}
+			found_addition = true
+		if not found_addition:
+			return {"reason": "The linked Pull tool returned a directory outside the verified file set."}
 		directory_notice = "Create directory: " + str(parent) + " (retained if rolled back)"
 	return {"paths": paths, "replacements": replacements, "tabs": open_plan.tabs, "operations": operations, "directory_notice": directory_notice, "digest": digest, "tools": tools,
 		"snapshot": snapshot.duplicate(), "file_set": file_set}

@@ -19,6 +19,8 @@ from parity.linked_pull_rollback import wait_ref_locks
 
 def stop_at(phase, linked, old, new):
     os.environ.update(grants(linked))
+    mixed = phase.startswith("mixed:")
+    phase = phase.removeprefix("mixed:")
 
     def stop(current):
         if current == phase:
@@ -39,7 +41,7 @@ def stop_at(phase, linked, old, new):
     if phase in ("directory-retained", "rollback-unlocked") or phase.startswith("move:"):
         reverse.rollback(linked, old, new, checkpoint=stop)
     else:
-        writer.apply(linked, TRACKER, old, new, larger=True, allow_additions=True, checkpoint=stop)
+        writer.apply(linked, TRACKER, old, new, larger=True, allow_additions=True, allow_deletions=mixed, checkpoint=stop)
     raise AssertionError("checkpoint not reached")
 
 
@@ -50,12 +52,16 @@ def kill(phase, linked, primary, admin, old, new):
     wait_ref_locks(primary, admin)
 
 
-def check(case):
+def check(case, *, mixed=False):
     with tempfile.TemporaryDirectory(prefix="godot-pull-new-dir-") as work:
         root = Path(work).resolve()
         primary, linked = root / "primary", root / "linked"
         run_git(root, "init", "-qb", "main", str(primary))
         (primary / "untouched").write_text("base")
+        if mixed:
+            (primary / "before.txt").write_text("before")
+            (primary / "stable").mkdir()
+            (primary / "stable/replaced.txt").write_text("original")
         run_git(primary, "add", "--all")
         run_git(primary, *AUTHOR, "commit", "-qm", "Original")
         old = run_git(primary, "rev-parse", "HEAD")
@@ -63,6 +69,10 @@ def check(case):
         (primary / "levels").mkdir()
         for i in range(2):
             (primary / "levels" / f"{i}.txt").write_text(f"new:{i}")
+        if mixed:
+            (primary / "before.txt").unlink()
+            (primary / "stable/replaced.txt").write_text("replacement")
+            (primary / "stable/added.txt").write_text("added")
         run_git(primary, "add", "--all")
         run_git(primary, *AUTHOR, "commit", "-qm", "Add directory")
         new = run_git(primary, "rev-parse", "HEAD")
@@ -72,10 +82,12 @@ def check(case):
         commits = ("--expect-old", old, "--expect-incoming", new)
         args = ("--tracker", TRACKER, *commits)
         options = ("--larger-file-set", "--allow-additions")
+        if mixed:
+            options += ("--allow-deletions",)
         protected = snapshot((admin / "HEAD", linked / "untouched", primary / ".git/index"))
         original_index = snapshot((admin / "index",))
         code, plan = invoke("linked_pull_apply.py", linked, *args, *options, "--preview")
-        assert code == 0 and not directory.exists(), plan
+        assert code == 0 and plan["created_parent"] == "levels" and not directory.exists(), plan
         if case in ("confirmed", "collision"):
             if case == "collision":
                 directory.mkdir()
@@ -87,7 +99,7 @@ def check(case):
                 return
         else:
             phase, action = case.split("/")
-            kill(phase, linked, primary, admin, old, new)
+            kill(("mixed:" if mixed else "") + phase, linked, primary, admin, old, new)
             if action == "resume":
                 code, report = invoke("linked_pull_apply.py", linked, *args, "--resume")
             else:
@@ -131,8 +143,16 @@ def check(case):
         if case.endswith("resume") or case == "confirmed":
             assert run_git(linked, "rev-parse", BRANCH) == new and run_git(linked, "diff", "--name-only") == ""
             assert sorted(p.read_text() for p in directory.iterdir()) == ["new:0", "new:1"]
+            if mixed:
+                assert not (linked / "before.txt").exists()
+                assert (linked / "stable/replaced.txt").read_text() == "replacement"
+                assert (linked / "stable/added.txt").read_text() == "added"
         else:
             assert snapshot(original_index) == original_index and run_git(linked, "rev-parse", BRANCH) == old
+            if mixed:
+                assert (linked / "before.txt").read_text() == "before"
+                assert (linked / "stable/replaced.txt").read_text() == "original"
+                assert not (linked / "stable/added.txt").exists()
             if case == "journal/rollback":
                 assert not directory.exists() and "retained_directory" not in report, report
             else:
@@ -228,6 +248,12 @@ if __name__ == "__main__":
             check(case)
             print(f"LINKED_PULL_CREATED_DIRECTORY case={case} passed", flush=True)
         print(f"LINKED_PULL_CREATED_DIRECTORY_RESULT cases={len(cases)} failures=0")
+        mixed_cases = ("confirmed", "collision", "journal/rollback", "before-create-directory/resume",
+                       "file-1/resume", "file-2/rollback", "index/rollback")
+        for case in mixed_cases:
+            check(case, mixed=True)
+            print(f"LINKED_PULL_MIXED_DIRECTORY case={case} passed", flush=True)
+        print(f"LINKED_PULL_MIXED_DIRECTORY_RESULT cases={len(mixed_cases)} failures=0")
         for alternate in (None, 'moved "Café"', "LeVeLs"):
             check_deleted_files(alternate)
         print("LINKED_PULL_RETAINED_DIRECTORY_RESULT cases=3 failures=0")
