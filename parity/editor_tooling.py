@@ -1212,6 +1212,14 @@ fun nullableChoice(level: Int?) = 2
 class NamedDestination(
     val detail: Int,
 )
+fun gather(
+    vararg samples: Int,
+    factor: Int = 1,
+) = samples.sum() * factor
+fun gather(
+    vararg samples: String,
+    factor: Int = 1,
+) = samples.joinToString().length * factor
 """)
                 elif mode == "kbareexpressioncompletion":
                     prepare_bare_expression_imports(project)

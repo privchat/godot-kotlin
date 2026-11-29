@@ -11700,6 +11700,11 @@ func _named_argument_lookup_workflow(editor: CodeEdit) -> bool:
 		["string_overload", "choose", 'choose(level = "r", format = 7)', "level", 7, "level: String,"],
 		["constructor_parameter", "NamedDestination", "NamedDestination(detail = 7)", "detail", 13, "val detail: Int,"],
 		["callee", "choose", 'choose(format = "r", level = 7)', "choose", 2, "fun choose("],
+		["vararg_array", "gather", "gather(samples = intArrayOf(7, 8))", "samples", 16, "vararg samples: Int,"],
+		["vararg_spread", "gather", 'gather(samples = *arrayOf("ok"))', "samples", 20, "vararg samples: String,"],
+		["vararg_empty", "gather", "gather(samples = intArrayOf(), factor = 4)", "samples", 16, "vararg samples: Int,"],
+		["vararg_tail", "gather", "gather(7, 8, factor = 5)", "factor", 17, "factor: Int = 1,"],
+		["vararg_wrong_type", "gather", "gather(samples = booleanArrayOf(true))", "samples", 0, ""],
 		["unknown_label", "choose", 'choose(format = "r", missing = 7)', "missing", 0, ""],
 		["ambiguous_overload", "nullableChoice", "nullableChoice(level = null)", "level", 0, ""],
 	]

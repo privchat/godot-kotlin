@@ -711,13 +711,34 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                 || resolved instanceof FirResolvedArgumentListForErrorCall) return;
         for (var original : resolved.getOriginalArgumentList().getArguments()) {
             if (!(original instanceof FirNamedArgumentExpression named) || !matchesArgumentLabel(context, named.getSource())) continue;
-            // K2 strips the named wrapper from its mapping, but retains the very same value expression.
-            // A missing map entry is not proof, even when the target declares a similarly named parameter.
+            // K2 strips the named wrapper from its mapping. It holds the same expression directly,
+            // except for a vararg array lowered to a named spread in its parameter's group.
             var mapped = resolved.getMapping().get(named.getExpression());
-            if (mapped == null || !mapped.getName().equals(named.getName())) return;
-            reportArgumentLabel(context, named.getName(), mapped.getSymbol(), cleanCompileCandidate);
+            if (mapped == null) {
+                var vararg = namedVarargParameter(resolved, named);
+                if (vararg != null) reportArgumentLabel(context, named.getName(), vararg,
+                        "GODOT_K2_NAMED_VARARG_ARGUMENT_CANDIDATE");
+            } else if (mapped.getName().equals(named.getName())) {
+                reportArgumentLabel(context, named.getName(), mapped.getSymbol(), cleanCompileCandidate);
+            }
             return;
         }
+    }
+
+    private static FirValueParameterSymbol namedVarargParameter(FirResolvedArgumentList resolved,
+                                                                FirNamedArgumentExpression named) {
+        FirValueParameterSymbol selected = null;
+        for (var entry : resolved.getMapping().entrySet()) {
+            var parameter = entry.getValue();
+            if (!parameter.isVararg() || !parameter.getName().equals(named.getName())
+                    || !(entry.getKey() instanceof FirVarargArgumentsExpression group) || group.getArguments().size() != 1
+                    || !(group.getArguments().get(0) instanceof FirSpreadArgumentExpression spread)
+                    || !spread.isNamed() || spread.getExpression() != named.getExpression()
+                    || !Objects.equals(spread.getSource(), named.getSource())) continue;
+            if (selected != null) return null;
+            selected = parameter.getSymbol();
+        }
+        return selected;
     }
 
     private static void reportAnnotationArgumentLookup(CheckerContext context, FirAnnotationCall annotation) {
