@@ -76,6 +76,29 @@ func _trusted_metadata(copy: Node, source: String, target: String) -> bool:
 	return kept and observed.is_empty() and observed.get_typed_key_class_name() == &"Node3D" \
 		and observed.get_typed_value_class_name() == &"Resource"
 
+func _borrowed_compound_keys(copy: Node, path: String) -> bool:
+	var node := Node3D.new()
+	var id := node.get_instance_id()
+	var stored: bool = copy.call("store_borrowed_compound_keys", node, path)
+	var freed := not is_instance_id_valid(id)
+	if not freed:
+		node.free()
+	var input := FileAccess.open(path, FileAccess.READ)
+	if input == null:
+		return false
+	var value := input.get_var() as Dictionary
+	var array := value.find_key("array") as Array
+	var dictionary := value.find_key("dictionary") as Dictionary
+	var array_object := array[0] as EncodedObjectAsID if array.size() == 2 else null
+	var dictionary_object := dictionary.find_key("borrowed") as EncodedObjectAsID
+	var ids := array_object != null and dictionary_object != null \
+		and array_object.get_object_id() == id and dictionary_object.get_object_id() == id
+	var consumed := input.get_position() == input.get_length()
+	input.close()
+	var cleaned := DirAccess.remove_absolute(path) == OK
+	print("FILE_BORROWED_COMPOUND stored=", stored, " ids=", ids, " freed=", freed, " consumed=", consumed, " cleaned=", cleaned)
+	return stored and ids and freed and consumed and cleaned
+
 func _probe() -> void:
 	var script := load(SOURCE) as Script
 	var copy := script.new() as Node if script and script.can_instantiate() else null
@@ -154,6 +177,7 @@ func _probe() -> void:
 		reader.close()
 	var trusted := copy.has_method("trusted_metadata") and _trusted_metadata(copy, source, target)
 	print("FILE_METADATA_OBJECTS mode=", "CSharp" if SOURCE.ends_with(".cs") else "Kotlin", " trusted=", trusted)
+	var borrowed := not copy.has_method("store_borrowed_compound_keys") or _borrowed_compound_keys(copy, target + "-borrowed")
 	var source_removed := DirAccess.remove_absolute(source) == OK
 	var target_removed := DirAccess.remove_absolute(target) == OK
 	var reference: WeakRef = weakref(copy)
@@ -161,6 +185,6 @@ func _probe() -> void:
 	var cleanup := reference.get_ref() == null and source_removed and target_removed
 	print("FILE_DICTIONARY_TYPES_SHARED copied=", copied, " typed=", typed, " empty=", empty_typed,
 		" nested=", nested, " partial=", partial, " identical=", identical, " cleanup=", cleanup)
-	var passed := trusted and copied and typed and empty_typed and nested and partial and identical and cleanup
+	var passed := trusted and borrowed and copied and typed and empty_typed and nested and partial and identical and cleanup
 	print("FILE_DICTIONARY_TYPES_RESULT failures=", 0 if passed else 1)
 	quit(0 if passed else 1)

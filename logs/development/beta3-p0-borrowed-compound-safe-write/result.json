@@ -1,0 +1,20 @@
+{
+  "engine": "Godot 4.8-beta3 c51ff06e8 macOS arm64",
+  "native_build_exit": 0,
+  "kotlin_exit": 0,
+  "csharp_reference_exit": 0,
+  "library_sha256": "1c40eecc03dbd257f0ab695921e116791d2b3bf6256e073a66bebe61bdaee20f",
+  "probe": "parity/file-dictionary-types/probe.gd",
+  "logs": [
+    "kotlin.log",
+    "csharp.log"
+  ],
+  "verified": [
+    "live non-reference-counted objects in Array and Dictionary keys",
+    "alias equality by object identity",
+    "default serialization preserved their IDs",
+    "freed object rejected without advancing output",
+    "existing Kotlin and C# trusted dictionaries control"
+  ],
+  "remaining": "Trusted Kotlin decoding of live non-RefCounted compound key objects needs successful and failed decode lifetime cleanup."
+}

@@ -12,6 +12,25 @@ import godot.scripting.RID
 import godot.scripting.Node
 
 class KotlinFileDictionaryTypes : Node() {
+    fun store_borrowed_compound_keys(node: Node, target: String): Boolean {
+        val array = ArrayDictionaryKey(listOf(node, null))
+        val dictionary = DictionaryVariantKey.createVariantEntries(listOf(node to "borrowed"))
+        val alias = node.asNode()
+        val payload = mapOf(array to "array", dictionary to "dictionary")
+        if (payload[ArrayDictionaryKey(listOf(alias, null))] != "array" ||
+            payload[DictionaryVariantKey.createVariantEntries(listOf(alias to "borrowed"))] != "dictionary") return false
+        val output = FileAccess.open(this, target, FileAccess.ModeFlags.WRITE) ?: return false
+        try {
+            if (!output.storeVar(payload)) return false
+            val end = output.getPosition()
+            node.free()
+            return !alias.isAlive && runCatching { output.storeVar(payload) }.isFailure && output.getPosition() == end
+        } finally {
+            output.close()
+            output.release()
+        }
+    }
+
     fun copy_dictionary(source: String, target: String): Boolean {
         val input = FileAccess.open(this, source, FileAccess.ModeFlags.READ) ?: return false
         val (top, container) = try {

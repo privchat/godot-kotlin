@@ -3014,6 +3014,7 @@ internal fun readFileDictionary(value: GDExtensionConstVariantPtr?): CValue.File
 internal class CompoundKeyReadBudget(
     private var remaining: Int = godot.scripting.MAX_ARRAY_KEY_ELEMENTS,
     val maxText: Int? = null,
+    val allowBorrowedObjects: Boolean = false,
 ) {
     fun take(count: Int = 1): Boolean {
         if (count > remaining) return false
@@ -3067,7 +3068,7 @@ internal fun readFileArrayKey(
                     in packedTypes -> readCompoundPacked(child, budget, maxText)
                     GDEXTENSION_VARIANT_TYPE_STRING -> readArrayKeyText(child, GDEXTENSION_VARIANT_TYPE_STRING, maxText)
                     GDEXTENSION_VARIANT_TYPE_STRING_NAME -> readArrayKeyText(child, GDEXTENSION_VARIANT_TYPE_STRING_NAME, maxText)
-                    GDEXTENSION_VARIANT_TYPE_OBJECT -> readCompoundKeyObject(child)
+                    GDEXTENSION_VARIANT_TYPE_OBJECT -> readCompoundKeyObject(child, budget.allowBorrowedObjects)
                     GDEXTENSION_VARIANT_TYPE_NODE_PATH -> readCompoundNodePath(child)
                     GDEXTENSION_VARIANT_TYPE_NIL, GDEXTENSION_VARIANT_TYPE_BOOL, GDEXTENSION_VARIANT_TYPE_INT -> containerElement(child)
                     GDEXTENSION_VARIANT_TYPE_FLOAT ->

@@ -6,6 +6,7 @@ import godot.api.VariantType
 import godot.binding.MathKind
 import godot.binding.mathComponents
 import godot.binding.hashArrayDictionaryKey
+import godot.binding.encodeCompoundKeyObject
 import godot.binding.normalizeCompoundNodePath
 
 internal const val MAX_ARRAY_KEY_DEPTH = 4
@@ -58,8 +59,8 @@ class ArrayDictionaryKey private constructor(
                 is String -> VariantType.STRING
                 is StringName -> VariantType.STRING_NAME
                 is NodePath -> VariantType.NODE_PATH
-                is RefCounted -> {
-                    require(value.ownsReference) { "Compound key object needs a live reference lease" }
+                is GodotObject -> {
+                    encodeCompoundKeyObject(value)
                     VariantType.OBJECT
                 }
                 is PackedArrayKey -> value.variantType
@@ -108,7 +109,7 @@ class ArrayDictionaryKey private constructor(
 private data class ObjectKeyIdentity(val id: Long)
 
 internal fun compoundKeySemanticValue(value: Any?): Any? = when (value) {
-    is RefCounted -> ObjectKeyIdentity(value.instanceId)
+    is GodotObject -> ObjectKeyIdentity(value.instanceId)
     is ArrayDictionaryKey -> value.semanticElements
     is DictionaryVariantKey -> value.semanticMapping
     is Double -> if (value == 0.0) 0.0 else value

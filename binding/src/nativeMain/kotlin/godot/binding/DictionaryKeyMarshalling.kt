@@ -5,6 +5,7 @@ package godot.binding
 import godot.api.VariantType
 import godot.gdext.*
 import godot.scripting.PackedArray
+import godot.scripting.GodotObject
 import godot.scripting.RefCounted
 import godot.scripting.PackedArrayKey
 import godot.scripting.compoundMathType
@@ -90,9 +91,11 @@ internal fun normalizeCompoundNodePath(path: NodePath): NodePath = memScoped {
     }
 }
 
-internal fun readCompoundKeyObject(slot: VariantSlot): CValue? = containerElement(slot)?.takeIf {
-    it is CValue.Nil || it is CValue.Instance && NodeAccess.isRefCounted(it.value)
-}
+internal fun readCompoundKeyObject(slot: VariantSlot, allowBorrowed: Boolean): CValue? =
+    containerElement(slot)?.takeIf {
+        it is CValue.Nil || it is CValue.Instance &&
+            (NodeAccess.isRefCounted(it.value) || allowBorrowed && NodeAccess.isAlive(it.value))
+    }
 
 private fun readKeyValue(
     slot: VariantSlot,
@@ -104,7 +107,7 @@ private fun readKeyValue(
     GDEXTENSION_VARIANT_TYPE_STRING -> readKeyText(slot)
     GDEXTENSION_VARIANT_TYPE_STRING_NAME -> variantText(slot.pointer, MAX_DICTIONARY_KEY_TEXT.toLong() * 4L)
         ?.takeIf { it.length <= MAX_DICTIONARY_KEY_TEXT }?.let { CValue.Name(it) }
-    GDEXTENSION_VARIANT_TYPE_OBJECT -> readCompoundKeyObject(slot)
+    GDEXTENSION_VARIANT_TYPE_OBJECT -> readCompoundKeyObject(slot, budget.allowBorrowedObjects)
     GDEXTENSION_VARIANT_TYPE_NODE_PATH -> readCompoundNodePath(slot)
     GDEXTENSION_VARIANT_TYPE_NIL, GDEXTENSION_VARIANT_TYPE_BOOL, GDEXTENSION_VARIANT_TYPE_INT,
     GDEXTENSION_VARIANT_TYPE_FLOAT -> containerElement(slot)?.takeIf { it.dictionaryKeyValueType(allowNan) != null }
@@ -136,7 +139,7 @@ internal fun readDictionaryVariantKey(
         DictionaryClasses(keyClass, valueClass, keyScript, valueScript))
 }
 
-private fun CValue.decodeDictionaryKeyPart(resolve: ((Long) -> RefCounted)?): Any? = when (this) {
+private fun CValue.decodeDictionaryKeyPart(resolve: ((Long) -> GodotObject)?): Any? = when (this) {
     is CValue.Items -> if (packedType == null) arrayDictionaryKey(resolve) { "serialized Dictionary key" }
         else (cvalueToKotlin(this, preservePacked = true) { "serialized packed Dictionary key" } as PackedArray).asDictionaryKey()
     is CValue.FileDictionary -> dictionaryVariantKey(resolve)
@@ -144,15 +147,17 @@ private fun CValue.decodeDictionaryKeyPart(resolve: ((Long) -> RefCounted)?): An
     else -> cvalueToKotlin(this) { "serialized Dictionary key" }
 }
 
-internal fun CValue.FileDictionary.dictionaryVariantKey(resolve: ((Long) -> RefCounted)?): DictionaryVariantKey =
+internal fun CValue.FileDictionary.dictionaryVariantKey(resolve: ((Long) -> GodotObject)?): DictionaryVariantKey =
     DictionaryVariantKey(entries.map { (key, value) ->
         key.decodeDictionaryKeyPart(resolve) to value.decodeDictionaryKeyPart(resolve)
     }, VariantType(keyBuiltin), VariantType(valueBuiltin), requireNotNull(engineKeyHash), classes.value,
         resolveDictionaryKeyScript(classes.valueScriptId, resolve), classes.key,
         resolveDictionaryKeyScript(classes.keyScriptId, resolve))
 
-private fun resolveDictionaryKeyScript(id: Long, resolve: ((Long) -> RefCounted)?): RefCounted? =
-    id.takeIf { it != 0L }?.let { requireNotNull(resolve) { "Compound key Script requires an owner" }(it) }
+internal fun resolveDictionaryKeyScript(id: Long, resolve: ((Long) -> GodotObject)?): RefCounted? =
+    id.takeIf { it != 0L }?.let {
+        requireNotNull(requireNotNull(resolve) { "Compound key Script requires an owner" }(it) as? RefCounted)
+    }
 
 private fun encodeKeyEntries(
     entries: List<Pair<Any?, Any?>>,
@@ -174,7 +179,7 @@ private fun encodeKeyEntries(
             is Float, is Double -> CValue.Decimal((part as Number).toDouble())
             is String -> CValue.Text(part)
             is StringName -> CValue.Name(part.text)
-            is RefCounted -> encodeCompoundKeyRef(part)
+            is GodotObject -> encodeCompoundKeyObject(part)
             is NodePath -> CValue.Prop(NodePathValue(part))
             is ArrayDictionaryKey -> part.containerKey()
             is DictionaryVariantKey -> part.containerKey()
@@ -208,11 +213,14 @@ internal fun createDictionaryVariantKey(
     val slot = buildDictionaryEntries(this, encoded, keyType.value, valueType.value, rejectDuplicateKeys = true)
         ?: error("Godot refused to build a Dictionary key")
     try {
-        val snapshot = ContainerNesting.allowing(fileKeys = true) { readDictionaryVariantKey(slot) }
-        val supplied = mutableMapOf<Long, RefCounted>()
+        val snapshot = ContainerNesting.allowing(fileKeys = true) {
+            val budget = CompoundKeyReadBudget(maxText = MAX_DICTIONARY_KEY_TEXT, allowBorrowedObjects = true)
+            readDictionaryVariantKey(slot, budget)
+        }
+        val supplied = mutableMapOf<Long, GodotObject>()
         fun remember(value: Any?) {
             when (value) {
-                is RefCounted -> supplied[value.instanceId] = value
+                is GodotObject -> supplied[value.instanceId] = value
                 is ArrayDictionaryKey -> {
                     remember(value.elementScript)
                     value.elements.forEach(::remember)
