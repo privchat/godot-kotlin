@@ -291,9 +291,10 @@ internal object NodeAccess {
         Gd.objectDestroy?.invoke(objectOf(id)) ?: error("object_destroy is not available")
     }
 
-    fun addChild(parentId: Long, childId: Long) = memScoped {
-        val readable = alloc<UByteVar>().also { it.value = 0u }
-        val internal = alloc<UByteVar>().also { it.value = 0u }
+    fun addChild(parentId: Long, childId: Long, forceReadableName: Boolean, internalMode: Long) = memScoped {
+        val readable = alloc<UByteVar>().also { it.value = if (forceReadableName) 1u else 0u }
+        // Enum ptrcall arguments use Godot's int64_t storage, even for small enum values.
+        val internal = alloc<LongVar>().also { it.value = internalMode }
         val args = allocArray<GDExtensionConstTypePtrVar>(3)
         args[0] = objectSlot(childId, "Node")
         args[1] = readable.ptr
@@ -683,9 +684,9 @@ internal object NodeAccess {
             objectOf(id, "Node"), args, null)
     }
 
-    fun child(id: Long, index: Long): Long = memScoped {
+    fun child(id: Long, index: Long, includeInternal: Boolean): Long = memScoped {
         val number = alloc<LongVar>().also { it.value = index }
-        val internal = alloc<UByteVar>().also { it.value = 0u }
+        val internal = alloc<UByteVar>().also { it.value = if (includeInternal) 1u else 0u }
         val args = allocArray<GDExtensionConstTypePtrVar>(2)
         args[0] = number.ptr
         args[1] = internal.ptr

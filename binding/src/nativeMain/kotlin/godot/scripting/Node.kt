@@ -1,5 +1,6 @@
 package godot.scripting
 
+import godot.api.NodeInternalMode
 import godot.binding.NodeAccess
 
 @Target(AnnotationTarget.FUNCTION)
@@ -121,14 +122,30 @@ open class Node : GodotObject() {
 
     fun setProcess(enabled: Boolean) = NodeAccess.setProcess(instanceId, enabled)
 
-    fun getChild(index: Long): Node = Node().also { it.instanceId = NodeAccess.child(instanceId, index) }
-    fun getChild2D(index: Long): Node2D = Node2D().also {
-        it.instanceId = NodeAccess.child(instanceId, index)
+    fun getChild(index: Long): Node = getChild(index, includeInternal = false)
+
+    /** With [includeInternal], the index includes the internal front and back groups. */
+    fun getChild(index: Long, includeInternal: Boolean): Node =
+        Node().also { it.instanceId = NodeAccess.child(instanceId, index, includeInternal) }
+
+    fun getChild2D(index: Long): Node2D = getChild2D(index, includeInternal = false)
+
+    fun getChild2D(index: Long, includeInternal: Boolean): Node2D = Node2D().also {
+        it.instanceId = NodeAccess.child(instanceId, index, includeInternal)
         NodeAccess.require2D(it.instanceId)
     }
 
     /** Makes [child] a child of this node and hands Godot ownership of it. The child must be inside the caller's thread. */
-    fun addChild(child: Node) = NodeAccess.addChild(instanceId, child.instanceId)
+    fun addChild(child: Node) = addChild(child, false, NodeInternalMode.DISABLED)
+
+    fun addChild(child: Node, internalMode: NodeInternalMode) = addChild(child, false, internalMode)
+
+    /** Allows a readable generated name and placement in an internal child group. */
+    fun addChild(child: Node, forceReadableName: Boolean, internalMode: NodeInternalMode = NodeInternalMode.DISABLED) {
+        require(internalMode == NodeInternalMode.DISABLED || internalMode == NodeInternalMode.FRONT ||
+            internalMode == NodeInternalMode.BACK) { "Invalid Godot Node.InternalMode: ${internalMode.value}" }
+        NodeAccess.addChild(instanceId, child.instanceId, forceReadableName, internalMode.value)
+    }
 
     /** Removes [child] from this node without freeing it; the caller owns it again. */
     fun removeChild(child: Node) = NodeAccess.removeChild(instanceId, child.instanceId)
@@ -148,6 +165,10 @@ open class Node : GodotObject() {
     }
 
     fun getNode(path: String): Node = getNodeOrNull(path) ?: error("Node path does not exist: $path")
+
+    fun getNodeOrNull(path: NodePath): Node? = getNodeOrNull(path.path)
+
+    fun getNode(path: NodePath): Node = getNode(path.path)
 
     /** Returns null for a missing path or a node whose native type is not Node2D. */
     fun getNode2DOrNull(path: String): Node2D? = NodeAccess.nodeAtPath(instanceId, path)?.let { id ->

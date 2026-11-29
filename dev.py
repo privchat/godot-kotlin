@@ -10275,6 +10275,22 @@ def navigation_path_snapshots_passed(output):
             and not re.search(r"Leaked instance|leaked at exit", output))
 
 
+NODE_CHILD_OPTIONS_SHARED_RESULT = (
+    "NODE_CHILD_OPTIONS_SHARED readback=true regular=true all=true readable=true resolved=true freed=true"
+)
+
+
+def verify_node_child_options():
+    name = "node-child-options"
+    output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
+                      "--script", str(ROOT / "parity/node-child-options/probe.gd")], name, timeout=60)
+    if (NODE_CHILD_OPTIONS_SHARED_RESULT not in output or "NODE_CHILD_OPTIONS_RESULT failures=0" not in output
+            or "NODE_CHILD_OPTIONS_NATIVE invalid_mode_refused=true" not in output
+            or engine_diagnostic_lines(output) or re.search(r"Leaked instance|leaked at exit", output)):
+        raise RuntimeError(f"Node child options failed; see logs/development/{name}.log")
+    print("Node child options: internal placement, names, typed lookup and parent release passed")
+
+
 def verify_navigation_path_snapshots():
     name = "navigation-path-snapshots"
     output = execute([str(ENGINE), "--headless", "--path", str(PROJECT),
@@ -13417,6 +13433,7 @@ def main():
         verify_projected_obstructions()
         verify_projected_obstructions_3d()
         verify_navigation_path_snapshots()
+        verify_node_child_options()
         verify_rpc_payload()
         verify_physics_shape_snapshots()
         verify_physics_ray_snapshots()
