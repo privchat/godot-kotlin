@@ -31,6 +31,13 @@
 
 ## 本地已实现，待统一验收
 
+### Godot beta3 调用参数导航、插值断点、传输 Variant 与 Pull 预检
+
+- **源码导航**。提交 `30d27dc9` 用 K2 已解析映射为隐式 `operator invoke` 的命名实参定位参数。真实 CodeEdit 验证 Int、String 重载分别跳到对应声明，调用名仍跳到接收者变量，错型与未知标签拒绝，未保存文本保持。[无头夹具](../test-project/addons/kotlin-editor-probe/probe.gd)
+- **调试**。提交 `8b90e595` 为普通和原始字符串中多行插值的分组 if、when 与 Elvis 操作数添加作者行断点。官方 beta3 远程调试命中五个停点，覆盖同一原始字符串两段插值的局部值更新、普通插值及未进入路径。游戏、调试接收端均退出 0。[无头夹具](../parity/debugger_authored_conditions.py)
+- **Variant 传输**。提交 `1ae25d63` 让 `StreamPeer.getVar/putVar` 和 `PacketPeer.getVar/putVar` 保留打包数组与嵌套字典的内置类型标签。官方 beta3 Kotlin 与 C# 经过真实 StreamPeerBuffer 和 PacketPeerStream 的原始流及帧副本逐字节一致，队列和对象清理通过。此证据覆盖内置 Variant。[共享夹具](../parity/stream-packet-variants/probe.gd)
+- **Git**。提交 `c668afdd` 在预览或应用前拒绝路径及父目录身份本身已超过 128 KiB 的扩容事务。实际 Git/APFS 的 45 文件反例保持各工作区、引用和索引，且不产生恢复目录。可容纳的 128 长路径及 111125 字节日志仍可应用和恢复原件。[恢复说明](LINKED_PULL_RECOVERY.md)
+
 ### Godot beta3 整型几何字典键与长路径恢复日志
 
 - 提交 `d72e6255` 保留 `FileAccess` 字典的布尔及整型向量、矩形键，以及支持的键值类型标签。官方 Kotlin／C# 两端无头退出 0，嵌套文件逐字节一致，并核对布尔值与整数键的区分。已有定型字典、名称及路径、整数键和打包数组回归通过。[共享夹具](../parity/file-integral-keys/probe.gd)
