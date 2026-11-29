@@ -1247,7 +1247,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 if (!(args.get(index) instanceof IrFunctionExpression lambda) ||
                     IrUtilsKt.isSuspend(lambda.getFunction().getSymbol())) continue;
                 var block = parameters.get(index);
-                if (!eligibleInlineBlock(block)) continue;
+                if (!eligibleScriptInlineBlock(block) || block.isCrossinline() && (standardCallback || pairedSelectors))
+                    continue;
                 var start = site(lambda.getStartOffset());
                 if (start == null) continue;
                 var tail = lines.get(start.line()).substring(entry.getColumnNumber(start.offset()));
@@ -1267,8 +1268,12 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             return selectors == null ? List.of() : selectors;
         }
 
+        private static boolean eligibleScriptInlineBlock(IrValueParameter parameter) {
+            return parameter.getKind() == IrParameterKind.Regular && !parameter.isNoinline();
+        }
+
         private static boolean eligibleInlineBlock(IrValueParameter parameter) {
-            return parameter.getKind() == IrParameterKind.Regular && !parameter.isNoinline() && !parameter.isCrossinline();
+            return eligibleScriptInlineBlock(parameter) && !parameter.isCrossinline();
         }
 
         private boolean knownImmediateStdlibCallback(IrSimpleFunction callee) {
@@ -1989,6 +1994,8 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
             IrSimpleFunction callee() { return expression.getSymbol().getOwner(); }
         }
 
+        // A crossinline argument can be deferred. Only authored IR that
+        // reaches exactly one direct or proven synchronous invoke admits it.
         private boolean invokesScriptBlockOnce(InlineCall call, IrValueParameter block,
                                                Set<IrSimpleFunctionSymbol> activeHelpers) {
             var callee = call.callee();
@@ -2948,7 +2955,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 var argument = args.get(index);
                 if (argument instanceof IrGetValue read && read.getSymbol() == block.getSymbol()) {
                     var parameter = parameters.get(index);
-                    if (delegate != null || !eligibleInlineBlock(parameter)) return false;
+                    if (delegate != null || !eligibleScriptInlineBlock(parameter)) return false;
                     delegate = parameter;
                 } else if (!isPureForwardedValue(argument, owner, block, forwarded)) return false;
             }

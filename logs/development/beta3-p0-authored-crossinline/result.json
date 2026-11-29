@@ -1,0 +1,109 @@
+{
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "native_debug_library_sha256": "082315f996b8c16459462efdd96331bc95644d000af0bfefdc4a5470389f5844",
+  "build_exit": 0,
+  "command": "python3 parity/debugger_authored_conditions.py --case <case> --log <path>",
+  "cases": {
+    "crossinline-callback-locals": {
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        6256,
+        6263,
+        6270,
+        6279,
+        6279,
+        6282
+      ],
+      "log": "crossinline-callback-locals.log"
+    },
+    "inline-computed-callback-locals": {
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        6215,
+        6222,
+        6229,
+        6236,
+        6243,
+        6246,
+        6215,
+        6222,
+        6229,
+        6236,
+        6243,
+        6246
+      ],
+      "log": "inline-computed-callback-locals.log"
+    },
+    "earlier-inline": {
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        5513,
+        5522,
+        5530,
+        5539,
+        5547,
+        5547,
+        5556
+      ],
+      "log": "earlier-inline.log"
+    },
+    "inline-fallback-locals": {
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        6107,
+        6114,
+        6121,
+        6128,
+        6134,
+        6139,
+        6145,
+        6150,
+        6156,
+        6159,
+        6134,
+        6139,
+        6159,
+        6159,
+        6169,
+        6172
+      ],
+      "log": "inline-fallback-locals.log"
+    },
+    "result-selected-callbacks": {
+      "game_exit": 0,
+      "receiver_exit": 0,
+      "stops": [
+        6580,
+        6588,
+        6592,
+        6617,
+        6584,
+        6597,
+        6602,
+        6607,
+        6617,
+        6580,
+        6588,
+        6592,
+        6617,
+        6584,
+        6597,
+        6602,
+        6607,
+        6617
+      ],
+      "log": "result-selected-callbacks.log"
+    }
+  },
+  "verified": [
+    "Exactly-once authored crossinline callbacks refresh live locals for both direct and forwarding invocations.",
+    "Returned closure evaluates only when called; it retains the prior conservative snapshot.",
+    "A twice-invoked callback is not classified as exactly once and both executions stay ordered.",
+    "Caller after return contains no leaked callback local."
+  ],
+  "scope": "Focused headless native debugger probes."
+}

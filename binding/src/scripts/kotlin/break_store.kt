@@ -6246,6 +6246,42 @@ class BreakStore : GodotScript() {
         return "$direct:$relay:$binding:$choice:$opaque:$calls:$continuationTrace" // after computed callbacks
     }
 
+    fun kotlin_crossinline_callback_locals(): String {
+        continuationTrace = ""
+        var calls = 0L
+        val direct = continuationModuleCrossImmediate(9L) { selected ->
+            var delta = 2L
+            listOf(
+                run { continuationTrace += "d"; calls += 1L; delta += 5L; selected },
+                continuationBoundedDivisorScalar(selected + calls + delta), // crossinline direct callback
+            ).sum()
+        }
+        val relay = continuationModuleCrossRelay(9L) { selected ->
+            var delta = 2L
+            listOf(
+                run { continuationTrace += "r"; calls += 1L; delta += 5L; selected },
+                continuationBoundedDivisorScalar(selected + calls + delta), // crossinline relay callback
+            ).sum()
+        }
+        val deferred = continuationModuleCrossDeferred(13L) { selected ->
+            var delta = 2L
+            listOf(
+                run { continuationTrace += "l"; calls += 1L; delta += 5L; selected },
+                continuationBoundedDivisorScalar(selected + calls + delta), // crossinline deferred callback
+            ).sum()
+        }
+        val beforeDeferred = continuationTrace
+        val later = deferred()
+        val repeated = continuationModuleCrossRepeated(17L) { selected ->
+            var delta = 2L
+            listOf(
+                run { continuationTrace += "e"; calls += 1L; delta += 5L; selected },
+                continuationBoundedDivisorScalar(selected + calls + delta), // crossinline repeated callback
+            ).sum()
+        }
+        return "$direct:$relay:$later:$repeated:$calls:$beforeDeferred:$continuationTrace" // after crossinline callbacks
+    }
+
     fun kotlin_split_comparisons(mode: Long): String {
         continuationTrace = ""
         var count = 1L

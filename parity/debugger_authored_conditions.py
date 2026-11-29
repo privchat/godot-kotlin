@@ -1662,6 +1662,21 @@ def inline_computed_callback_locals(source):
     return fixture, expected
 
 
+def crossinline_callback_locals(source):
+    function = "kotlin_crossinline_callback_locals"
+    body = method_lines(source, function)
+    markers = tuple(f"crossinline {kind} callback" for kind in ("direct", "relay", "deferred", "repeated"))
+    markers += ("after crossinline callbacks",)
+    anchors = [next(i for i, line in body if line.rstrip().endswith(f"// {marker}")) for marker in markers]
+    fixture = {"anchors": anchors, "calls": [[function]], "results": ["26:31:36:91:5:dr:drlee"]}
+    snapshot = (("d", 1, 7), ("dr", 2, 7), ("drl", 2, 2), ("drle", 3, 2),
+                ("drlee", 4, 2), ("drlee", 5, None))
+    lines = anchors[:4] + anchors[3:]
+    expected = [([STORE, line, function], {"continuationTrace": trace, "calls": calls, "delta": delta})
+                for line, (trace, calls, delta) in zip(lines, snapshot)]
+    return fixture, expected
+
+
 def split_comparisons(source):
     primitive = "kotlin_split_comparisons"
     custom = "kotlin_split_custom_comparisons"
@@ -2818,6 +2833,7 @@ CASES = {
     "inline-fallback-locals": inline_fallback_locals,
     "inline-extrema-locals": inline_extrema_locals,
     "inline-computed-callback-locals": inline_computed_callback_locals,
+    "crossinline-callback-locals": crossinline_callback_locals,
     "earlier-inline": earlier_inline_callbacks,
     "standard-inline": standard_inline_callbacks,
     "repeat-inline-locals": repeat_inline_locals,

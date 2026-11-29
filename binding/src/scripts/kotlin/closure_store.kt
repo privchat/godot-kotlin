@@ -1157,3 +1157,15 @@ internal inline fun continuationModuleComputedChoice(value: Long, scale: Long, b
 
 internal inline fun continuationModuleComputedOpaque(supply: () -> Long, block: (Long) -> Long): Long =
     block(supply())
+
+internal inline fun continuationModuleCrossImmediate(value: Long, crossinline block: (Long) -> Long): Long =
+    block(value)
+
+internal inline fun continuationModuleCrossRelay(value: Long, crossinline block: (Long) -> Long): Long =
+    continuationModuleCrossImmediate(value + 2L, block)
+
+internal inline fun continuationModuleCrossDeferred(value: Long, crossinline block: (Long) -> Long): () -> Long =
+    { block(value) }
+
+internal inline fun continuationModuleCrossRepeated(value: Long, crossinline block: (Long) -> Long): Long =
+    block(value) + block(value)
