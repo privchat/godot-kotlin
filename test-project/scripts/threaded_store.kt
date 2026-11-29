@@ -12,19 +12,9 @@
 //    `GodotError(val value: Long)`. `load_threaded_get` answers Resource, which C# spells `Resource` and Kotlin
 //    spells `Resource?` behind an explicit `owner: GodotScript` because a RefCounted handout needs a lease
 //    (EngineCall.ownedRef). `load_threaded_get_status` answers the nested enum and takes the progress Array.
-//  * THE PROGRESS OUT-CHANNEL IS A REAL LANGUAGE DIFFERENCE, measured by kotlin_progress rather than assumed.
-//    core/core_bind.cpp:59-71 resizes the caller's Array to 1 and writes r_progress[0]; Godot's Array is a shared
-//    mutable reference (core/variant/array.cpp `operator=` only `_ref`s, `resize` mutates `_p->array` in place with
-//    no copy-on-write detach), and the C# generator passes the caller's own native handle
-//    (bindings_generator.cpp:5001-5003, cs_in_expr `(%1)(%0 ?? new()).NativeValue`, c_arg_in `&%s`), so a C#
-//    Godot.Collections.Array observes the write. Kotlin's generated parameter is `List<Any?>`
-//    (engine-resourceloader.kt:88-89) and `variantSArg` → `signalArgument` builds a FRESH native Array from it
-//    (PackedMarshalling.kt:127-134, SignalArguments.kt `is List<*> -> SArg.Items`); the engine writes into that
-//    temporary and the immutable Kotlin list can never see it. So C# reports size=1 and Kotlin size=0.
-//    A second, smaller consequence of the same shape: ClassDB::is_default_array_arg compares by IDENTITY
-//    (core/object/class_db.cpp:2084-2087, `Array::create_read_only()` sentinel), so Kotlin's `emptyList()` default
-//    is not the sentinel and a default-argument call still asks the engine to compute progress.
-//
+//  * core/core_bind.cpp:59-71 resizes the Godot progress Array to one element. Kotlin's
+//    loadThreadedProgress copies that element before the temporary Variant is released.
+
 // The engine semantics every cell leans on, read in the locked checkout:
 //  * CACHE_MODE_REUSE on an already-cached path never reaches a worker: core/io/resource_loader.cpp:800-810 sets
 //    status = THREAD_LOAD_LOADED and progress = 1.0 from ResourceCache and returns the token. CACHE_MODE_IGNORE
@@ -50,6 +40,7 @@ package test.project
 
 import godot.api.*
 import godot.scripting.GodotScript
+import godot.scripting.loadThreadedProgress
 
 class ThreadedStore : GodotScript() {
     fun kotlin_state(): String = "script=ThreadedStore"
@@ -79,17 +70,11 @@ class ThreadedStore : GodotScript() {
             " value=" + (status.value == expected)
     }
 
-    /**
-     * The progress out-channel. Kotlin hands the engine a fresh native Array built from an immutable List, so the
-     * write cannot come back: size stays 0 and there is no value to read. C# hands its own handle and reads 1.0.
-     * This cell is the language difference, printed rather than hidden — see the header.
-     */
+    /** Polls both the status and the engine's progress before the temporary Array is released. */
     fun kotlin_progress(path: String): String {
-        val progress = ArrayList<Any?>()
-        val status = ResourceLoader.loadThreadedGetStatus(path, progress)
-        val size = progress.size.toLong()
-        val value = if (size > 0) progress[0].toString() else "<none>"
-        return "size=$size value=$value loaded=" + (status == ResourceLoader.ThreadLoadStatus.LOADED)
+        val snapshot = ResourceLoader.loadThreadedProgress(path)
+        return "size=1 value=" + snapshot.progress + " loaded=" +
+            (snapshot.status == ResourceLoader.ThreadLoadStatus.LOADED)
     }
 
     /** Collect the token: a non-null Resource whose name is the one the driver saved. */
