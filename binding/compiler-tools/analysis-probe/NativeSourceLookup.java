@@ -939,6 +939,11 @@ public final class NativeSourceLookup {
         }
         if (!(expression instanceof KtBinaryExpression binary)) return false;
         var operator = binary.getOperationToken();
+        if (operator == KtTokens.ELVIS) {
+            var left = binary.getLeft();
+            return left instanceof KtSafeQualifiedExpression && nestedArgumentCall(left) != null
+                    && isComputedOperand(binary.getRight(), remaining - 1);
+        }
         if (operator != KtTokens.PLUS && operator != KtTokens.MINUS && operator != KtTokens.MUL
                 && operator != KtTokens.DIV && operator != KtTokens.PERC) return false;
         return isComputedOperand(binary.getLeft(), remaining - 1)
@@ -1052,7 +1057,8 @@ public final class NativeSourceLookup {
         KtCallExpression call;
         if (expression instanceof KtCallExpression direct) {
             call = direct;
-        } else if (expression instanceof KtDotQualifiedExpression qualified
+        } else if (expression instanceof KtQualifiedExpression qualified
+                && (qualified instanceof KtDotQualifiedExpression || qualified instanceof KtSafeQualifiedExpression)
                 && qualified.getReceiverExpression() instanceof KtNameReferenceExpression
                 && qualified.getSelectorExpression() instanceof KtCallExpression member) {
             call = member;
@@ -1072,9 +1078,17 @@ public final class NativeSourceLookup {
                 || hasExpressionErrors(session, expression.getContainingKtFile(), expression)) return false;
         var type = session.getExpressionType(expression);
         var expected = parameter.getReturnType();
+        var result = nested.getSignature().getReturnType();
+        if (expression instanceof KtSafeQualifiedExpression safe) {
+            var applied = nested.getPartiallyAppliedSymbol();
+            var receiver = applied.getExtensionReceiver() != null ? applied.getExtensionReceiver() : applied.getDispatchReceiver();
+            if (!(receiver instanceof KaExplicitReceiverValue explicit) || !explicit.isSafeNavigation()
+                    || explicit.getExpression() != safe.getReceiverExpression() || !concreteType(result)) return false;
+            result = session.withNullability(result, true);
+        }
         var strict = KaSubtypingErrorTypePolicy.STRICT;
         return concreteType(type) && concreteType(expected)
-                && session.semanticallyEquals(type, nested.getSignature().getReturnType(), strict)
+                && session.semanticallyEquals(type, result, strict)
                 && session.semanticallyEquals(type, expected, strict);
     }
 

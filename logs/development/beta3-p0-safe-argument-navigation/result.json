@@ -1,0 +1,26 @@
+{
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "command": "python3 parity/editor_tooling.py --analysis-api-dir <locked-analysis-dependencies> --only kanalysissafeargument",
+  "verified": [
+    "A nullable receiver and safe nested call select the authored nullable String overload",
+    "The same safe call with a String Elvis fallback selects the non-null String overload",
+    "The existing dot-qualified nested control retains its exact destination",
+    "A nullable expression passed to a non-null overload and a mismatched Elvis fallback both refuse navigation",
+    "The read-only preview preserves the unsaved buffer and leaves the source file untouched"
+  ],
+  "before_explanation": "Native FIR fallback selected the safe and Elvis calls. Standalone K2 selected only the dot-qualified control, which failed the new harness gate.",
+  "before": {
+    "harness_exit": 1,
+    "engine_exit": 0,
+    "standalone_indexed_selections": 1,
+    "engine_seconds": 55.4,
+    "log": "before.log"
+  },
+  "after": {
+    "harness_exit": 0,
+    "engine_exit": 0,
+    "standalone_indexed_selections": 3,
+    "engine_seconds": 55.7,
+    "log": "after.log"
+  }
+}
