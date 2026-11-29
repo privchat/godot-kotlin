@@ -1075,6 +1075,10 @@ fun submit(`channel route name`: String): Int = `channel route name`.length
 annotation class PunctuatedTag(val `search-keys`: String = "", vararg val `range-filter+limit`: String)
 typealias PunctuatedAlias = PunctuatedTag
 fun owners(`owner!trace-id`: String): Int = `owner!trace-id`.length
+@Target(AnnotationTarget.FUNCTION, AnnotationTarget.PROPERTY_GETTER)
+annotation class TabLabel(vararg val `trace\tkeys+limit`: String)
+typealias TabAlias = TabLabel
+fun tabLabel(`trace\tkeys`: String): Int = `trace\tkeys`.length
 """)
                 elif mode == "kannotationargumentlabels":
                     (project / "scripts/AnnotationLabels.kt").write_text("""package audit.tags

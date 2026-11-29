@@ -11480,6 +11480,10 @@ func _kotlin_quoted_label_middle() -> void:
 				"`range-f", "`range-fi+limit`", "`range-filter+limit`", "filter"],
 			["punctuation_right", "fun test() = audit.tags.owners(`owner!trac-id` = \"keep\")",
 				"`owner!tra", "`owner!trac-id`", "`owner!trace-id`", "trace"],
+			["tab_separator", "fun test() = audit.tags.tabLabel(`trace\tke` = \"keep\")",
+				"`trace\tke", "`trace\tke`", "`trace\tkeys`", "keys"],
+			["tab_vararg_alias", "@get:audit.tags.TabAlias(`trace\tke+limit` = []) val test: Int get() = 0",
+				"`trace\tk", "`trace\tke+limit`", "`trace\tkeys+limit`", "keys"],
 		]
 		for row in rows:
 			var source := "package test.project\n" + str(row[1]) + "\n"

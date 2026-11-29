@@ -36,8 +36,8 @@ CALLABLE_REFERENCE_MARKER = "__godot_kotlin_editor_reference_42"
 BARE_EXPRESSION_MARKER = "__godot_kotlin_editor_value_42"
 ANNOTATION_MARKER = "__godot_kotlin_editor_annotation_42"
 QUOTED_ARGUMENT_MARKER = "__godot_kotlin_editor_quoted_label_42"
-# These punctuation separators split words in both stock CodeEdit confirmation modes.
-QUOTED_ARGUMENT_SEPARATOR = r"[ !#%&*+,\-.=?@^|~]+"
+# These separators split words in both stock CodeEdit confirmation modes.
+QUOTED_ARGUMENT_SEPARATOR = r"[\t !#%&*+,\-.=?@^|~]+"
 QUOTED_ARGUMENT_WORD = r"[^\W\d]\w*"
 ANALYSIS_LOOKUP_SECONDS = 6.0
 ANALYSIS_FIR_RESERVE_SECONDS = 8.0

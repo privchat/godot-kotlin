@@ -159,7 +159,7 @@ internal fun completionTarget(code: String, symbol: String? = null, qualifiedLoo
         safeCall, compilerSource, lookup)
 }
 
-internal val quotedArgumentLabel = Regex("""[\p{L}_][\p{L}\p{N}_]*(?:[ !#%&*+,\-.=?@^|~]+[\p{L}_][\p{L}\p{N}_]*)*""")
+internal val quotedArgumentLabel = Regex("""[\p{L}_][\p{L}\p{N}_]*(?:[\t !#%&*+,\-.=?@^|~]+[\p{L}_][\p{L}\p{N}_]*)*""")
 
 private val genericCallStart = Regex("""^<[^\n]*>\s*[({]""")
 private val qualifiedAnnotationStart = Regex(
