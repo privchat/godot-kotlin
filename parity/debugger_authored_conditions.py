@@ -1611,6 +1611,38 @@ def inline_fallback_locals(source):
     return fixture, expected
 
 
+def inline_extrema_locals(source):
+    function = "kotlin_inline_extrema_locals"
+    body = method_lines(source, function)
+    markers = ("iterable extremum selector", "array extremum selector", "sequence extremum selector",
+               "map extremum selector", "after extrema selectors")
+    anchors = [next(i for i, line in body if line.rstrip().endswith(f"// {marker}")) for marker in markers]
+    fixture = {
+        "anchors": anchors, "calls": [[function, mode] for mode in range(3)], "integer_arguments": True,
+        "results": [],
+    }
+    expected = []
+    for numbers in ((3, 1, 3), (2,), ()):
+        trace = ""
+        calls = 0
+        for index, marker in enumerate("lasm"):
+            if len(numbers) < 2 and marker in "ls":
+                continue
+            for position, item in enumerate(numbers):
+                calls += 1
+                key = f"k{position}" if marker == "m" else None
+                trace += f"{marker}{key}={item};" if key is not None else f"{marker}{item};"
+                expected.append(([STORE, anchors[index], function], {
+                    "continuationTrace": trace, "calls": calls, "delta": index + 3, "item": item, "key": key,
+                }))
+        expected.append(([STORE, anchors[-1], function], {
+            "continuationTrace": trace, "calls": calls, "delta": None, "item": None, "key": None,
+        }))
+        low, high = (min(numbers), max(numbers)) if numbers else ("null", "null")
+        fixture["results"].append(f"{high}:{low}:{low}:{high}:{calls}:{trace}")
+    return fixture, expected
+
+
 def split_comparisons(source):
     primitive = "kotlin_split_comparisons"
     custom = "kotlin_split_custom_comparisons"
@@ -2765,6 +2797,7 @@ CASES = {
     "bounded-arithmetic-divisors": bounded_arithmetic_divisors,
     "wrap-and-product-divisors": wrap_and_product_divisors,
     "inline-fallback-locals": inline_fallback_locals,
+    "inline-extrema-locals": inline_extrema_locals,
     "earlier-inline": earlier_inline_callbacks,
     "standard-inline": standard_inline_callbacks,
     "repeat-inline-locals": repeat_inline_locals,

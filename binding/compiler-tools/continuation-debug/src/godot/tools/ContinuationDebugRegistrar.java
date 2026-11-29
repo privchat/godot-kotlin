@@ -873,7 +873,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                 if (callee instanceof IrSimpleFunction simple &&
                     (pairedSelectors || knownEagerCollectionResult(simple) || knownCollectionAccumulation(simple) ||
                      knownCollectionAssociation(simple) || knownGroupingCallbacks(simple, false) ||
-                     knownResultCallbacks(simple, false) || knownFallbackCallbacks(simple))) scopedResultBodies = inlineBodies;
+                     knownResultCallbacks(simple, false) || knownFallbackCallbacks(simple) || knownExtremaCallbacks(simple))) scopedResultBodies = inlineBodies;
             }
             try {
                 expression.transformChildren(this, null);
@@ -1312,7 +1312,7 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     callee.getReturnType().equals(context.getIrBuiltIns().getUnitType());
                 default -> knownCollectionAccumulation(callee) || knownCollectionAssociation(callee) ||
                     knownGroupingCallbacks(callee, false) || knownResultCallbacks(callee, false) ||
-                    knownFallbackCallbacks(callee);
+                    knownFallbackCallbacks(callee) || knownExtremaCallbacks(callee);
             };
         }
 
@@ -1720,6 +1720,65 @@ public final class ContinuationDebugRegistrar extends CompilerPluginRegistrar {
                     !expected[index].equals(argument.getType())) return false;
             }
             return true;
+        }
+
+        private boolean knownExtremaCallbacks(IrSimpleFunction callee) {
+            var name = IrUtilsKt.getFqNameWhenAvailable(callee);
+            if (name == null || IrUtilsKt.getFileOrNull(callee) != null) return false;
+            var operation = name.shortName().asString();
+            boolean returnsElement = switch (operation) {
+                case "minBy", "maxBy", "minByOrNull", "maxByOrNull" -> true;
+                default -> false;
+            };
+            if (!returnsElement && !Set.of("minOf", "maxOf", "minOfOrNull", "maxOfOrNull").contains(operation))
+                return false;
+
+            var parameters = callee.getParameters();
+            var generics = callee.getTypeParameters();
+            if (parameters.size() != 2 || parameters.get(0).getKind() != IrParameterKind.ExtensionReceiver ||
+                !eligibleInlineBlock(parameters.get(1)) ||
+                !(parameters.get(0).getType() instanceof IrSimpleType receiver) ||
+                !(parameters.get(1).getType() instanceof IrSimpleType selector) ||
+                !new FqName("kotlin.Function1").equals(IrTypesKt.getClassFqName(selector)) ||
+                selector.getArguments().size() != 2 ||
+                !(selector.getArguments().get(0) instanceof IrTypeProjection input) ||
+                !(selector.getArguments().get(1) instanceof IrTypeProjection output)) return false;
+
+            int inputParameters = receiver.getArguments().size();
+            if (generics.size() < inputParameters || generics.size() > inputParameters + 1) return false;
+            var element = input.getType();
+            var key = output.getType();
+            var packageName = name.parent().asString();
+            if (packageName.equals("kotlin.sequences")) {
+                if (inputParameters != 1 || !element.equals(IrTypesKt.getDefaultType(generics.get(0))) ||
+                    !hasTypeArguments(receiver, "kotlin.sequences.Sequence", element)) return false;
+            } else if (packageName.equals("kotlin.collections") && inputParameters == 2) {
+                var mapKey = IrTypesKt.getDefaultType(generics.get(0));
+                var mapValue = IrTypesKt.getDefaultType(generics.get(1));
+                if (!hasTypeArguments(receiver, "kotlin.collections.Map", mapKey, mapValue) ||
+                    !hasTypeArguments(element, "kotlin.collections.Map.Entry", mapKey, mapValue)) return false;
+            } else if (!packageName.equals("kotlin.collections") ||
+                       !element.equals(synchronousElement(receiver, false)) ||
+                       inputParameters == 1 && !element.equals(IrTypesKt.getDefaultType(generics.get(0)))) {
+                return false;
+            }
+
+            if (generics.size() == inputParameters + 1) {
+                var selectorType = generics.get(inputParameters);
+                if (!key.equals(IrTypesKt.getDefaultType(selectorType)) ||
+                    selectorType.getSuperTypes().stream().noneMatch(bound ->
+                        hasTypeArguments(bound, "kotlin.Comparable", key))) return false;
+            } else {
+                var types = context.getIrBuiltIns();
+                if (returnsElement || !key.equals(types.getFloatType()) && !key.equals(types.getDoubleType()))
+                    return false;
+            }
+
+            // These terminal operations run selectors inline, in iteration
+            // order. Some By overloads never evaluate the singleton's selector.
+            var result = returnsElement ? element : key;
+            if (operation.endsWith("OrNull")) result = IrTypesKt.makeNullable(result);
+            return result.equals(callee.getReturnType());
         }
 
         private boolean knownFallbackCallbacks(IrSimpleFunction callee) {

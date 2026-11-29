@@ -6172,6 +6172,38 @@ class BreakStore : GodotScript() {
         return "$value:$delta:$continuationTrace" // restored fallback local
     }
 
+    fun kotlin_inline_extrema_locals(mode: Long): String {
+        continuationTrace = ""
+        var calls = 0L
+        val numbers = when (mode) {
+            1L -> listOf(2L)
+            2L -> emptyList()
+            else -> listOf(3L, 1L, 3L)
+        }
+        val maximum = numbers.maxByOrNull { item ->
+            var delta = 1L
+            run { continuationTrace += "l$item;"; calls += 1L; delta += 2L; 0L } +
+                continuationBoundedDivisorScalar(item) // iterable extremum selector
+        }
+        val minimumValue = numbers.toLongArray().minOfOrNull { item ->
+            var delta = 1L
+            run { continuationTrace += "a$item;"; calls += 1L; delta += 3L; 0L } +
+                continuationBoundedDivisorScalar(item) // array extremum selector
+        }
+        val minimum = numbers.asSequence().minByOrNull { item ->
+            var delta = 1L
+            run { continuationTrace += "s$item;"; calls += 1L; delta += 4L; 0L } +
+                continuationBoundedDivisorScalar(item) // sequence extremum selector
+        }
+        val maximumValue = numbers.withIndex().associate { (index, value) -> "k$index" to value }
+            .maxOfOrNull { (key, item) ->
+                var delta = 1L
+                run { continuationTrace += "m$key=$item;"; calls += 1L; delta += 5L; 0L } +
+                    continuationBoundedDivisorScalar(item) // map extremum selector
+            }
+        return "$maximum:$minimumValue:$minimum:$maximumValue:$calls:$continuationTrace" // after extrema selectors
+    }
+
     fun kotlin_split_comparisons(mode: Long): String {
         continuationTrace = ""
         var count = 1L
