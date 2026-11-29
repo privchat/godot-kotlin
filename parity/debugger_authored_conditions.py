@@ -72,6 +72,8 @@ var frame := []
 var remaining := 0
 var locals := {}
 var step_after: Array[int] = []
+var unique_locals: Array = []
+var seen_locals := {}
 
 func _initialize() -> void:
     receive.call_deferred()
@@ -111,6 +113,7 @@ func receive() -> void:
             "authored_conditions_probe:ready":
                 thread = int(msg[1])
                 var fixture: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://fixture.json"))
+                unique_locals = fixture.get("unique_locals", [])
                 for line in fixture.get("step_after", []):
                     step_after.append(int(line))
                 for line in fixture.anchors:
@@ -124,11 +127,18 @@ func receive() -> void:
             "stack_frame_vars":
                 remaining = int(data[0])
                 locals.clear()
+                seen_locals.clear()
                 if remaining <= 0:
                     print("AUTHORED_CONDITIONS_REMOTE_EMPTY ", frame)
                     quit(1)
                     return
             "stack_frame_var":
+                if data.size() == 5 and int(data[1]) == 0 and data[0] in unique_locals:
+                    if seen_locals.has(data[0]):
+                        print("AUTHORED_CONDITIONS_REMOTE_DUPLICATE_LOCAL ", data[0], " ", frame)
+                        quit(1)
+                        return
+                    seen_locals[data[0]] = true
                 if data.size() == 5 and (int(data[1]) == 0 or (int(data[1]) == 1 and not locals.has(data[0]))):
                     locals[data[0]] = data[3]
                 remaining -= 1
@@ -763,6 +773,35 @@ def structured_spreads(source):
     }
     expected = [([STORE, line, function], {"continuationTrace": prefix, "observed": observed})
                 for line, prefix, observed in zip(anchors[:3], ("ab", "e", "i"), (222, 221, 221), strict=True)]
+    return fixture, expected
+
+
+def catch_scope(source):
+    function = "kotlin_catch_scope"
+    body = method_lines(source, function)
+    markers = ("catch masks parameter", "catch masks outer scalar", "catch rebound scalar",
+               "catch masks restored", "finally sees enclosing scope", "following statement sees enclosing scope")
+    anchors = [next(i for i, line in body if line.rstrip().endswith(f"// {marker}")) for marker in markers]
+    trace = "kotlin_catch_scope_trace"
+    fixture = {
+        "anchors": anchors,
+        "calls": [call for mode in range(3) for call in ([function, mode], [trace])],
+        "integer_arguments": True,
+        "unique_locals": ["mode", "observed"],
+        "results": ["230:17", "nef", "230:18", "aef", "230:40", "bcdef"],
+    }
+
+    def stop(anchor, prefix, mode, observed, stable):
+        return ([STORE, anchors[anchor], function],
+                {"continuationTrace": prefix, "mode": mode, "observed": observed, "stable": stable})
+
+    expected = [
+        stop(4, "n", 0, 230, 6), stop(5, "ne", 0, 230, 11),
+        stop(0, "", "ScopeFailure", 230, 5), stop(4, "a", 1, 230, 7), stop(5, "ae", 1, 230, 12),
+        stop(1, "", 2, "IllegalArgumentException", 5), stop(2, "b", 2, 17, 8),
+        stop(3, "bc", 2, "IllegalArgumentException", 25), stop(4, "bcd", 2, 230, 29),
+        stop(5, "bcde", 2, 230, 34),
+    ]
     return fixture, expected
 
 
@@ -2461,6 +2500,7 @@ CASES = {
     "structured-index-updates": structured_index_updates,
     "structured-operator-operands": structured_operator_operands,
     "structured-spreads": structured_spreads,
+    "catch-scope": catch_scope,
     "safe-values": safe_values,
     "grouped-membership": grouped_membership,
     "split-type-operands": split_type_operands,

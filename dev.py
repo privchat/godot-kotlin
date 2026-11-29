@@ -14228,6 +14228,10 @@ def main():
                        "--log", str(LOGS / "debugger-structured-spreads-engine.log")],
                       "debugger-structured-spreads", timeout=150).strip())
         print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
+                       "--case", "catch-scope",
+                       "--log", str(LOGS / "debugger-catch-scope-engine.log")],
+                      "debugger-catch-scope", timeout=150).strip())
+        print(execute([sys.executable, str(ROOT / "parity/debugger_authored_conditions.py"),
                        "--case", "safe-values",
                        "--log", str(LOGS / "debugger-safe-values-engine.log")],
                       "debugger-safe-values", timeout=150).strip())

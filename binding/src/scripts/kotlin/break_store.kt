@@ -2149,6 +2149,62 @@ class BreakStore : GodotScript() {
 
     fun kotlin_structured_spreads_trace(): String = continuationTrace
 
+    fun kotlin_catch_scope(mode: Long): String {
+        continuationTrace = ""
+        var observed = 230L
+        var stable = 5L
+        fun step(mark: String, value: Long) {
+            continuationTrace += mark
+            stable += value
+        }
+        class ScopeFailure : RuntimeException("outer") {
+            override fun toString(): String {
+                continuationTrace += "x"
+                return "unexpected exception formatting"
+            }
+        }
+        try {
+            when (mode) {
+                1L -> throw ScopeFailure()
+                2L -> throw IllegalArgumentException("inner")
+                else -> step("n", 1L)
+            }
+        } catch (mode: ScopeFailure) {
+            step(
+                "a", // catch masks parameter
+                2L
+            )
+        } catch (observed: IllegalArgumentException) {
+            step(
+                "b", // catch masks outer scalar
+                3L
+            )
+            if (stable == 8L) {
+                val observed = 17L
+                step(
+                    "c", // catch rebound scalar
+                    observed
+                )
+            }
+            step(
+                "d", // catch masks restored
+                4L
+            )
+        } finally {
+            step(
+                "e", // finally sees enclosing scope
+                5L
+            )
+        }
+        step(
+            "f", // following statement sees enclosing scope
+            6L
+        )
+        return observed.toString() + ":" + stable.toString()
+    }
+
+    fun kotlin_catch_scope_trace(): String = continuationTrace
+
     private fun continuationBoolean(tag: String, value: Boolean): Boolean {
         continuationTrace += tag
         return value
