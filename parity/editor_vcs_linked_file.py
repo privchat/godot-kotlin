@@ -70,8 +70,18 @@ func _run() -> void:
 	var code: CodeEdit
 	var target: CodeEdit
 	var second: CodeEdit
+	var script: GDScript
+	var live_script: Node
 	if mode.begins_with("tab-"):
-		target = _open_text("unrelated.txt" if mode == "tab-unrelated" else leaf)
+		if mode.begins_with("tab-gd-"):
+			script = load("res://" + leaf) as GDScript
+			target = _open_buffer(leaf)
+			live_script = script.new() as Node if script != null else null
+			if live_script == null or live_script.call("revision") != 1:
+				get_tree().quit(12)
+				return
+		else:
+			target = _open_text("unrelated.txt" if mode == "tab-unrelated" else leaf)
 		if target == null:
 			get_tree().quit(8)
 			return
@@ -85,6 +95,14 @@ func _run() -> void:
 				if filter.get_parent().get_class() == "DocumentList":
 					filter.text = "no-matching-document-zzzz"
 					filter.text_changed.emit(filter.text)
+		if mode == "tab-gd-undo":
+			var previous := target.text
+			target.text = "# prior saved history\n" + previous
+			target.text = previous
+			target.tag_saved_version()
+			if not target.has_undo() or target.has_redo() or script.source_code != previous:
+				get_tree().quit(13)
+				return
 		if mode == "tab-undo":
 			target.text = "older draft\n"
 			target.text = "original notes\n"
@@ -92,7 +110,7 @@ func _run() -> void:
 			if not target.has_undo() or target.has_redo():
 				get_tree().quit(11)
 				return
-		if mode == "tab-redo":
+		if mode in ["tab-redo", "tab-gd-redo"]:
 			target.insert_text_at_caret("draft")
 			target.undo()
 		if mode == "tab-unrelated":
@@ -181,8 +199,8 @@ func _run() -> void:
 				var file := FileAccess.open("res://" + leaf, FileAccess.WRITE)
 				file.store_string("outside editor\n")
 				file.close()
-			if mode == "tab-late-edit":
-				target.insert_text_at_caret("late edit ")
+			if mode in ["tab-late-edit", "tab-gd-late-edit"]:
+				target.insert_text_at_caret("# late edit\n" if mode == "tab-gd-late-edit" else "late edit ")
 			dialog.get_ok_button().pressed.emit()
 			outcome = selection_ok and expected in panel.text
 	if mode.begins_with("tab-"):
@@ -212,6 +230,28 @@ func _run() -> void:
 		outcome = outcome and target.text == "original notes\n" and target.has_redo()
 	elif mode == "tab-redo":
 		outcome = outcome and target.has_redo() and target.text == "original notes\n"
+	if mode == "tab-gd-undo":
+		var expected_source := FileAccess.get_file_as_string("res://" + leaf)
+		outcome = outcome and expected_source.contains("return 2") and target.text == expected_source \
+			and target.get_version() == target.get_saved_version() and target.has_undo() and not target.has_redo() \
+			and script == ResourceLoader.get_cached_ref("res://" + leaf) and script.source_code == expected_source \
+			and live_script.call("revision") == 2
+		target.undo()
+		outcome = outcome and target.text.contains("return 1") and target.has_undo() and target.has_redo()
+		target.undo()
+		outcome = outcome and target.text.begins_with("# prior saved history") and target.has_redo()
+		target.redo()
+		outcome = outcome and target.text.contains("return 1") and target.has_redo()
+		target.redo()
+		outcome = outcome and target.text == expected_source and target.get_version() == target.get_saved_version()
+	elif mode == "tab-gd-redo":
+		outcome = outcome and target.has_redo() and target.text.contains("return 1") and live_script.call("revision") == 1
+	elif mode == "tab-gd-late-edit":
+		outcome = outcome and target.text.contains("# late edit") and target.has_undo()
+		target.undo()
+		outcome = outcome and target.text.contains("return 1") and target.has_redo() and live_script.call("revision") == 1
+	if live_script != null:
+		live_script.free()
 	var undo := true
 	if code != null:
 		undo = drafted != original and code.text == drafted and code.has_undo()
@@ -230,7 +270,7 @@ func _run() -> void:
 	get_tree().quit(int(not ok))
 '''
 
-CASES = ("tab-filtered", "tab-undo", "tab-multi", "tab-crlf", "tab-builtin-dirty", "tab-replace", "tab-other-dirty", "tab-unrelated", "tab-redo", "tab-late-edit", "tab-timestamp", "apply", "cancel", "open", "late-open", "dirty", "late-disk", "no-tool", "foreign-tool", "aliased-tool",
+CASES = ("tab-gd-undo", "tab-gd-redo", "tab-gd-late-edit", "tab-filtered", "tab-undo", "tab-multi", "tab-crlf", "tab-builtin-dirty", "tab-replace", "tab-other-dirty", "tab-unrelated", "tab-redo", "tab-late-edit", "tab-timestamp", "apply", "cancel", "open", "late-open", "dirty", "late-disk", "no-tool", "foreign-tool", "aliased-tool",
          "no-grant", "mixed", "small-set", "wide-set", "extended-set", "full-root-set", "open-batch",
          "over-limit", "nested-large-mixed", "new-parent", "unsupported-type",
          "deep-set", "deep-open", "deep-late-disk", "deep-over-depth", "deep-mixed", "deep-large-mixed",
@@ -239,16 +279,17 @@ CASES = ("tab-filtered", "tab-undo", "tab-multi", "tab-crlf", "tab-builtin-dirty
          "expanded-payload", "expanded-payload-over", "larger-max", "larger-open",
          "larger-empty-parent", "larger-underscore-parent", "larger-last-file", "larger-missing-parent", "larger-mixed-nested-dir",
          "larger-case-rename", "larger-unicode-rename", "larger-case-rename-open", "larger-folded-batch", "larger-new-dir", "larger-mixed-new-dir", "larger-multi-new-dir", "larger-dir-collision", "larger-retain-last-dir", "larger-keep-dir")
-APPLIED = {"tab-undo", "tab-multi", "tab-builtin-dirty", "tab-replace", "tab-unrelated", "apply", "mixed", "small-set", "wide-set", "extended-set", "full-root-set", "deep-set",
+APPLIED = {"tab-gd-undo", "tab-undo", "tab-multi", "tab-builtin-dirty", "tab-replace", "tab-unrelated", "apply", "mixed", "small-set", "wide-set", "extended-set", "full-root-set", "deep-set",
            "deep-mixed", "deep-large-mixed", "nested-large-mixed", "expanded-max", "expanded-payload", "larger-max", "larger-empty-parent",
            "larger-underscore-parent", "larger-last-file", "larger-missing-parent", "larger-mixed-nested-dir", "larger-case-rename", "larger-unicode-rename", "larger-folded-batch", "larger-new-dir", "larger-mixed-new-dir", "larger-multi-new-dir", "larger-retain-last-dir", "larger-keep-dir"}
-REFUSED = set(CASES) - APPLIED - {"tab-late-edit", "cancel", "late-open", "late-disk", "deep-late-disk",
+REFUSED = set(CASES) - APPLIED - {"tab-late-edit", "tab-gd-late-edit", "cancel", "late-open", "late-disk", "deep-late-disk",
                                  "expanded-late-open", "expanded-late-disk"}
 AUTHOR = ("-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid")
 OLD = "extends Node\n# original\n"
 NEW = "extends Node\n# incoming\n"
 REF = "refs/remotes/origin/linked"
 EXPECTED = {
+    "tab-gd-redo": "Close the affected file", "tab-gd-late-edit": "after verification",
     "tab-filtered": "Close the affected file", "tab-crlf": "Close the affected file", "tab-other-dirty": "Close the affected file", "tab-redo": "Close the affected file",
     "tab-timestamp": "Close the affected file", "tab-late-edit": "after verification",
     "open": "Close the affected file",
@@ -282,6 +323,9 @@ EXPECTED = {
 
 
 def changes_for(case):
+    if case.startswith("tab-gd-"):
+        original = "extends Node\nfunc revision() -> int:\n\treturn 1\n"
+        return {"target.gd": (original, original.replace("return 1", "return 2"))}
     if case == "tab-multi":
         return {"notes.txt": ("original notes\n", "incoming notes\n"),
                 "docs/notes.txt": ("original second\n", "incoming second\n")}

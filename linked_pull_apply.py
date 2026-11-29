@@ -768,11 +768,11 @@ def require_grants(root, old, new):
 
 
 def editor_text_hashes(incoming):
-    """Hashes of replacement blobs the native plain-text editor can render byte-for-byte."""
+    """Hashes of replacement blobs known edit paths can reload byte-for-byte."""
     result = {}
     for path, row in incoming.items():
         data = row.incoming_bytes
-        if row.original_blob is None or data is None or not path.lower().endswith((".txt", ".md")):
+        if row.original_blob is None or data is None or not path.lower().endswith((".txt", ".md", ".gd")):
             continue
         if b"\r" in data or b"\x00" in data or data.startswith(b"\xef\xbb\xbf"):
             continue

@@ -1,0 +1,48 @@
+{
+  "engine": "Godot 4.8.beta3.official.c51ff06e8 macOS arm64",
+  "scope": "Confirmed linked Pull refreshes unchanged, saved native GDScript tabs with linear undo, verified before publication and restricted to the known global reload set",
+  "baseline": {
+    "commit": "85129d5f",
+    "exit": 1,
+    "observable": "Close the affected file and resolve any open text tabs before applying the update.",
+    "log": "before.log"
+  },
+  "editor": {
+    "exit": 0,
+    "cases": 6,
+    "log": "editor.log",
+    "case_names": [
+      "tab-gd-undo",
+      "tab-gd-redo",
+      "tab-gd-late-edit",
+      "tab-undo",
+      "tab-other-dirty",
+      "open"
+    ]
+  },
+  "verified": [
+    "same GDScript resource and tab",
+    "real live script method changed from return 1 to return 2 after native reload",
+    "saved text and two existing undo/redo steps",
+    "existing redo refusal without Git mutation",
+    "new edit after confirmation refusal without Git mutation",
+    "ordinary text and dirty script controls"
+  ],
+  "native_source": {
+    "commit": "c51ff06e8836a70ea905701c081bf94124dcd6ce",
+    "global_timestamp_scan": "editor/script/script_editor_plugin.cpp:1535",
+    "resource_reload_with_keep_state": "editor/script/script_editor_plugin.cpp:2864",
+    "buffer_reload_and_saved_version": "editor/script/script_editor_base.cpp:637"
+  },
+  "remaining": [
+    "affected open Kotlin and C# tabs",
+    "preserve pre-existing redo after changing an affected tab",
+    "unrelated external tabs while refreshing other tabs",
+    "attached external scripts in edited scene"
+  ],
+  "source_sha256": {
+    "linked_pull_apply.py": "7821823cdbafaed72722f275483362e8dd7a42057fe1101c47a08eb13c2d3de9",
+    "editor-addons/kotlin-buffer-diff/linked_pull.gd": "4056e631cca057b003e58e621e4f6dc113fe31dec4c151d16520293a32166a6f",
+    "parity/editor_vcs_linked_file.py": "20dde2634f12e8d9038eef56c56ff29ee7c6848ffe6f43d7459b4066ff44ceb5"
+  }
+}

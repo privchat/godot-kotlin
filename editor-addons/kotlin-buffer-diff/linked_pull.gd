@@ -163,9 +163,18 @@ static func apply(confirmation: Dictionary) -> Dictionary:
 					return {"applied": true, "refresh_warning": "Git published the update. The file changed again before editor refresh: " + path}
 			EditorInterface.get_script_editor().reload_open_files()
 			for path: String in current.tabs:
-				var code := instance_from_id(current.tabs[path]) as CodeEdit
-				if not is_instance_valid(code) or code.text.sha256_text() != confirmation.replacements[path.trim_prefix("res://")] or code.get_version() != code.get_saved_version():
+				var tab: Dictionary = current.tabs[path]
+				var code := instance_from_id(tab.editor) as CodeEdit
+				var resource := ResourceLoader.get_cached_ref(path)
+				var digest: String = confirmation.replacements[path.trim_prefix("res://")]
+				if not is_instance_valid(code) or not is_instance_valid(resource) \
+						or resource.get_instance_id() != tab.resource or code.text.sha256_text() != digest \
+						or code.get_version() != code.get_saved_version():
 					return {"applied": true, "refresh_warning": "Git published the update. Verify the open text tab before editing: " + path}
+				if tab.script:
+					var script := resource as GDScript
+					if script == null or script.source_code.sha256_text() != digest:
+						return {"applied": true, "refresh_warning": "Git published the update. Verify the reloaded GDScript before editing: " + path}
 		return {"applied": true}
 	return {"reason": result.get("reason", "Git could not confirm publication. Inspect the linked Pull recovery state.")}
 
@@ -346,8 +355,8 @@ static func _has_external_scene_script() -> bool:
 
 static func _open_file_plan(paths: PackedStringArray, replacements: Dictionary) -> Dictionary:
 	var editor := EditorInterface.get_script_editor()
-	if editor.get_open_scripts().size() == editor.get_open_script_editors().size():
-		return {"tabs": {}} if _can_change(paths) else {}
+	if editor.get_open_scripts().size() == editor.get_open_script_editors().size() and _can_change(paths):
+		return {"tabs": {}}
 	var directory := DirAccess.open("res://")
 	if directory == null:
 		return {}
@@ -367,13 +376,18 @@ static func _open_file_plan(paths: PackedStringArray, replacements: Dictionary) 
 			var target := "res://" + path
 			if resource_path.nocasecmp_to(target) != 0 and not directory.is_equivalent(resource_path, target):
 				continue
-			if tab.get_class() != "TextEditor" or document.resource_path != target or not path in replacements or not path.get_extension().to_lower() in ["txt", "md"] \
-				or document.get_class() != "TextFile" or document.get_script() != null or ResourceLoader.get_cached_ref(target) != document \
-				or tabs.has(target) or code.get_version() != code.get_saved_version() or code.has_redo() \
-				or FileAccess.get_modified_time(target) >= int(Time.get_unix_time_from_system()) \
-				or FileAccess.get_file_as_bytes(target) != code.text.to_utf8_buffer():
+			var extension := path.get_extension().to_lower()
+			var plain_text := tab.get_class() == "TextEditor" and extension in ["txt", "md"] and document.get_class() == "TextFile"
+			var script := document as GDScript
+			var gdscript := tab.get_class() == "ScriptTextEditor" and extension == "gd" and script != null \
+				and script.has_source_code() and script.source_code == code.text
+			if not (plain_text or gdscript) or document.resource_path != target or not path in replacements \
+					or document.get_script() != null or ResourceLoader.get_cached_ref(target) != document \
+					or tabs.has(target) or code.get_version() != code.get_saved_version() or code.has_redo() \
+					or FileAccess.get_modified_time(target) >= int(Time.get_unix_time_from_system()) \
+					or FileAccess.get_file_as_bytes(target) != code.text.to_utf8_buffer():
 				return {}
-			tabs[target] = code.get_instance_id()
+			tabs[target] = {"editor": code.get_instance_id(), "resource": document.get_instance_id(), "script": gdscript}
 			affected = true
 		if not affected and not document.is_built_in():
 			unrelated_external = true
