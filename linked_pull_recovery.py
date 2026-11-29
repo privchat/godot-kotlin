@@ -27,6 +27,7 @@ MAX_PAYLOAD = 1_048_576
 MAX_LEGACY_MANIFEST = 16_384
 MAX_MANIFEST = 65_536
 MAX_LARGE_BLOB_BYTES = 16 * MAX_PAYLOAD
+MAX_EXPANDED_BLOB_BYTES = 32 * MAX_PAYLOAD
 SCHEMA = "godot-kotlin-linked-pull-1"
 MULTI_SCHEMA = "godot-kotlin-linked-pull-2"
 WIDE_SCHEMA = "godot-kotlin-linked-pull-3"
@@ -120,6 +121,10 @@ def leaf_name(name):
 
 def folded_spelling(name):
     return unicodedata.normalize("NFKD", unicodedata.normalize("NFKD", name).casefold())
+
+
+def pull_blob_budget(schema):
+    return MAX_EXPANDED_BLOB_BYTES if schema == EXPANDED_SCHEMA else MAX_LARGE_BLOB_BYTES
 
 
 def pull_parent_limit(schema, *, legacy_nested=False):
@@ -352,7 +357,7 @@ def load_manifest(journal, root, admin, owner):
     need(all(map(file_record, records)) and len({tuple(value[:2]) for value in records}) == len(records),
          "invalid or aliased recovery fingerprint")
     if schema in LARGE_PAYLOAD_SCHEMAS:
-        need(sum(record[4] for pair in pairs[:-1] for record in pair if record is not None) <= MAX_LARGE_BLOB_BYTES,
+        need(sum(record[4] for pair in pairs[:-1] for record in pair if record is not None) <= pull_blob_budget(schema),
              "large Pull archive exceeds its file byte budget")
     need(all(value[0] == os.fstat(journal).st_dev and value[2] == os.getuid() for value in records),
          "swap data must belong to the same volume and owner")

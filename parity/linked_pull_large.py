@@ -25,7 +25,7 @@ REFUSED = ("below", "above", "old-option", "nested", "byte-budget")
 DEEP_REFUSED = ("above", "overdepth", "byte-budget", "addition", "deletion", "untracked-parent", "legacy-option")
 DEEP_CASES = ("single", "minimum", "maximum", "resume", "finalize", "rollback", *DEEP_REFUSED)
 EXPANDED_REFUSED = ("above", "overdepth", "byte-budget", "legacy-option")
-EXPANDED_CASES = ("maximum", "resume", "finalize", "rollback", *EXPANDED_REFUSED)
+EXPANDED_CASES = ("maximum", "wider-bytes", "resume", "finalize", "rollback", *EXPANDED_REFUSED)
 
 
 def worker(linked, old, new, interrupt, mode):
@@ -59,14 +59,16 @@ def check(case, *, kind="large"):
         primary, linked, admin, old, new, names = fixture(root, count, long=case == "maximum" and not expanded,
                                                           nested=case == "nested", depth=depth)
         names = tuple(sorted(names))
-        if case in ("byte-budget", "addition", "deletion"):
+        wider_payloads = set(names[:17]) if case == "wider-bytes" else set()
+        if case in ("byte-budget", "wider-bytes", "addition", "deletion"):
             source = root / "source"
             if case == "addition":
                 (source / names[0]).with_name("added.bin").write_bytes(b"new")
             elif case == "deletion":
                 (source / names[0]).unlink()
             else:
-                for name in names[:17]:
+                large_count = 33 if expanded and case == "byte-budget" else 17
+                for name in names[:large_count]:
                     (source / name).write_bytes(b"n" * recovery.MAX_PAYLOAD)
             run_git(source, "add", ".")
             run_git(source, *USER, "commit", "--amend", "--no-edit", "-q")
@@ -138,7 +140,9 @@ def check(case, *, kind="large"):
         commit = old if case == "rollback" else new
         assert run_git(linked, "rev-parse", BRANCH) == commit
         run_git(linked, "diff-index", "--cached", "--quiet", commit, "--")
-        assert all(path.read_bytes() == contents(name, slot == "completed") for path, name in zip(live, names, strict=True))
+        for path, name in zip(live, names, strict=True):
+            wanted = b"n" * recovery.MAX_PAYLOAD if name in wider_payloads else contents(name, slot == "completed")
+            assert path.read_bytes() == wanted, name
         assert snapshot(protected) == protected and not pending.exists() and not (admin / "index.lock").exists()
         if case == "rollback":
             assert snapshot(before) == before
