@@ -33,6 +33,11 @@
 
 ### 官方 beta3 编辑器、序列化与关联工作树
 
+- 隐式扩展调用可跳转到另一个未保存标签页的对应重载。CodeEdit 验证 Int、String 两种重载和变更后的声明行，拒绝错误接收者及参数，并保全两个缓冲区与磁盘。[跨缓冲区导航](../logs/development/beta3-p0-implicit-extension-overlay-navigation/result.json)
+- 自定义内联回调可捕获不可变派生值，用于受保护的除法和分支选择。五项无头回归核对 52 次停点，其中 12 次为新增场景，可变来源仍保留安全快照。[派生局部值](../logs/development/beta3-p0-derived-inline-bindings/result.json)
+- Array<Signal> 和 Dictionary<Signal, Signal> 复合键可保留活对象 ID、信号名称及文件字节。官方普通版和 .NET 版均证实 Callable 方法目标不会写入文件。[Signal 对照](../logs/development/beta3-p0-compound-signal-keys/result.json)
+- 关联工作树 Pull 支持普通 JSON 文件及原位刷新已打开的原生 JSON 标签，保留资源、解析值和撤销历史。八项正式无头测试覆盖无效或超限输入、已有重做及确认后缓存变更的拒绝。[JSON 标签验收](../logs/development/beta3-p0-linked-json-tabs/result.json)
+
 - 同一未保存文件内的普通、包限定和导入别名顶层调用可跳到正确重载。官方无头 CodeEdit 三项正例通过，另验证错型与歧义拒绝，不写回缓冲区或磁盘。[同一缓冲区重载](../logs/development/beta3-p0-same-buffer-overload-navigation/result.json)
 - 自定义 crossinline 回调在可证明同步单次执行时显示作者局部值，覆盖直接执行和经内联转发。五项回归共核对 59 次停点，延迟或重复回调仍采用安全快照。[crossinline 验收](../logs/development/beta3-p0-authored-crossinline/result.json)
 - 空复合键保留 Array<Signal> 和 Dictionary<Callable, Signal> 类型标签。官方 beta3 Kotlin 与 C# 的 FileAccess 字节往返通过。[空类型标签验收](../logs/development/beta3-p0-empty-compound-type-tags/result.json)
