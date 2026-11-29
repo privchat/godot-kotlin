@@ -1510,8 +1510,10 @@ val String.p5244ExternalLength get() = length
                                  "KOTLIN_COMPILER_CONTEXT_RESULT"))
 
             timeout = 120
-            if mode in ("kanalysisnamedargumentlookup", "kfunctionvaluelookup", "kanalysisfunctionvaluelookup"):
+            if mode in ("kanalysisnamedargumentlookup", "kanalysisfunctionvaluelookup"):
                 timeout = 90
+            elif mode == "kfunctionvaluelookup":
+                timeout = 150
             elif analysis or mode == "kcompilercompletion":
                 timeout = 1080
             elif mode == "ktypeannotationlookup":

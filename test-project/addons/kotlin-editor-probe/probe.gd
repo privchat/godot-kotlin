@@ -11895,12 +11895,46 @@ fun evaluate(callback: (Int) -> Int): Int {
 		_check(local and parameter and indexed and custom and wrong and unchanged, "function value lookup or fallback failed")
 		print("KOTLIN_FUNCTION_VALUE_LOOKUP local=", local, " parameter=", parameter, " indexed_alias=", indexed,
 			" custom_fir=", custom, " wrong_argument_refused=", wrong, " unchanged=", unchanged)
+		_check(await _named_invoke_lookup_workflow(editor), "implicit invoke argument did not resolve the authored parameter")
 		editor.text = original
 		editor.tag_saved_version()
 		_check(scripts.close_file(path) == OK, "could not close function value lookup tab")
 	await _frames(3)
 	print("KOTLIN_FUNCTION_VALUE_LOOKUP_RESULT failures=", failures)
 	get_tree().quit(failures)
+
+func _named_invoke_lookup_workflow(editor: CodeEdit) -> bool:
+	var source := """package test.project
+class Action {
+    operator fun invoke(
+        amount: Int,
+    ): Int = amount
+    operator fun invoke(
+        amount: String,
+    ): Int = amount.length
+}
+fun inspect(): Int {
+    val action = Action()
+    val number = action(amount = 7)
+    val text = action(amount = "ok")
+    return number + text
+}
+"""
+	var number := await _analysis_probe_lookup(editor, source, "amount", 11, 3)
+	var text := await _analysis_probe_lookup(editor, source, "amount", 12, 6)
+	var binding := await _analysis_probe_lookup(editor, source, "action", 11, 10)
+	var base := EditorInterface.get_base_control()
+	var refused := true
+	for argument: String in ["amount = true", "missing = 7"]:
+		var invalid := source.replace("amount = 7", argument)
+		var label := argument.get_slice(" ", 0)
+		editor.text = invalid
+		var rejected := await _p5295_lookup_refused(editor, base, label, 11, editor.get_line(11).find(label) + 1)
+		refused = refused and rejected and editor.text == invalid
+	print("KOTLIN_IMPLICIT_INVOKE_ARGUMENT_LOOKUP number=", number, " text=", text,
+		" binding=", binding, " refused=", refused)
+	return number and text and binding and refused
+
 
 func _implicit_invoke_lookup_workflow(editor: CodeEdit) -> bool:
 	var source := """package test.project

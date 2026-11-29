@@ -274,11 +274,11 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
                     return Set.of(new FirExpressionChecker<>(MppCheckerKind.Common) {
                         @Override public void check(CheckerContext context, DiagnosticReporter reporter, FirFunctionCall call) {
                             if (LOOKUP != null) {
+                                if (QUALIFIED_NAVIGATION || ARGUMENT_LABEL_PROOF) reportNamedArgumentLookup(context, call);
                                 // In `value()` the written selector names the receiver binding. FIR also
                                 // uses that token for its synthetic invoke reference.
                                 if (!(call instanceof FirImplicitInvokeCall)) {
                                     if (QUALIFIED_NAVIGATION) reportExpressionQualifierLookup(context, call);
-                                    if (QUALIFIED_NAVIGATION || ARGUMENT_LABEL_PROOF) reportNamedArgumentLookup(context, call);
                                     if (CONTEXT_PROOF) reportContextProof(context, call);
                                     reportFunctionLookup(context, call);
                                 }
@@ -699,7 +699,10 @@ public final class CompletionRegistrar extends CompilerPluginRegistrar {
         if (!isLookupBuffer(context) || !(call.getCalleeReference() instanceof FirResolvedNamedReference reference)
                 || reference instanceof FirResolvedErrorReference || call.getConeTypeOrNull() == null
                 || call.getConeTypeOrNull() instanceof ConeErrorType || !call.getNonFatalDiagnostics().isEmpty()) return;
-        reportResolvedArgumentLabel(context, call.getArgumentList(), null);
+        // Only the authored named argument can identify a parameter of an implicit invoke.
+        // The receiver's coordinate is handled by the property/variable access checker.
+        var validation = call instanceof FirImplicitInvokeCall ? "GODOT_K2_IMPLICIT_INVOKE_ARGUMENT_CANDIDATE" : null;
+        reportResolvedArgumentLabel(context, call.getArgumentList(), validation);
     }
 
     private static void reportResolvedArgumentLabel(CheckerContext context, FirArgumentList arguments,
